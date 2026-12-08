@@ -6,7 +6,7 @@ it with the game data from your own copy of Freelancer.
 
 The repository contains no game data. You need the `DATA` folder of an installed Freelancer.
 
-Documentation: [docs/README.md](docs/README.md).
+Documentation: [docs/README.md](docs/README.md). Code explorer: [tools/explorer/README.md](tools/explorer/README.md).
 
 ## Building and running
 

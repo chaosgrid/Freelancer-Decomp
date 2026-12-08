@@ -1,0 +1,200 @@
+{
+  "groups": {
+    "executables": {
+      "label": "Executables",
+      "order": 1
+    },
+    "game": {
+      "label": "Game Core",
+      "order": 2
+    },
+    "network": {
+      "label": "Network & RPC",
+      "order": 3
+    },
+    "engine_core": {
+      "label": "Engine Core",
+      "order": 4
+    },
+    "engine_render": {
+      "label": "Rendering & Media",
+      "order": 5
+    },
+    "third_party": {
+      "label": "Third-Party",
+      "order": 6
+    },
+    "resources": {
+      "label": "Resource DLLs",
+      "order": 7
+    }
+  },
+  "modules": {
+    "freelancer": {
+      "group": "executables",
+      "summary": "Game client executable: WinMain entry point, main menu, NeuroNet interface, space flight, HUD, base rooms, and client-side object representations."
+    },
+    "FLServer": {
+      "group": "executables",
+      "summary": "Dedicated multiplayer server executable: MFC administration window, server configuration, account management, chat console, and Server.dll host."
+    },
+    "listserver": {
+      "group": "executables",
+      "summary": "Port-only DirectPlay 8 list server: tracks active dedicated servers and serves server lists to clients through gundll.dll."
+    },
+    "Common": {
+      "group": "game",
+      "summary": "Shared game runtime linked by both client and server: object hierarchy, archetypes, equipment, AI behaviors, INI/XML readers, universe data, and IVP physics."
+    },
+    "Server": {
+      "group": "game",
+      "summary": "Authoritative world simulation DLL used in both single player and dedicated server: star systems, server-side objects, player accounts, character saves, and controller dispatch."
+    },
+    "Content": {
+      "group": "game",
+      "summary": "Game logic and campaign controllers loaded by Server.dll: story missions, random missions, space and base populators, NPC radio chatter, and docking queues."
+    },
+    "rpclocal": {
+      "group": "network",
+      "summary": "In-process RPC bridge for single player: connects freelancer.exe and Server.dll across the same IClientImpl and IServerImpl interfaces used in multiplayer."
+    },
+    "RemoteClient": {
+      "group": "network",
+      "summary": "Server-side multiplayer transport DLL: serializes IClientImpl calls into DirectPlay packets for remote clients and decodes incoming client requests."
+    },
+    "RemoteServer": {
+      "group": "network",
+      "summary": "Client-side multiplayer transport DLL: sends IServerImpl calls over DirectPlay to FLServer and dispatches incoming server packets to the client."
+    },
+    "gundll": {
+      "group": "network",
+      "summary": "List server communication library over DirectPlay 8: registers dedicated servers with a list server and retrieves server listings for the client."
+    },
+    "dacom": {
+      "group": "engine_core",
+      "summary": "Core DACOM component manager: DLL library loader, COM-style component factory registry, built-in IProfileParser INI reader, CRC utilities, and diagnostic logging."
+    },
+    "DALib": {
+      "group": "engine_core",
+      "summary": "Engine bootstrap and networking utilities: initializes the DACOM component chain, wraps DirectPlay 8 client/server transports with zlib packet compression, and loads gundll.dll."
+    },
+    "ReadFile": {
+      "group": "engine_core",
+      "summary": "Virtual file system components: DOS file access, UTF archive container reader/writer, memory file systems, and search-path resolution."
+    },
+    "x86math": {
+      "group": "engine_core",
+      "summary": "3D math engine component (I3DMathEngine): matrix, quaternion, vector, and transform operations."
+    },
+    "EngBase": {
+      "group": "engine_core",
+      "summary": "Base engine components: hierarchical scene instances, hardpoints, skeletal/channel animations, and compound object management."
+    },
+    "system": {
+      "group": "engine_core",
+      "summary": "System component container: aggregates and manages the lifetime of [System] DACOM components listed in DACOM.INI."
+    },
+    "Thorn": {
+      "group": "engine_core",
+      "summary": "Cutscene and room scripting engine: runs .thn scripts on an embedded Lua 3.2 VM, evaluates spline paths and parameter curves, and drives scene entities."
+    },
+    "luaprofile": {
+      "group": "engine_core",
+      "summary": "Embedded Lua 3.2 VM exposed as the DACOM ILua component; present in the solution but not loaded in normal runs."
+    },
+    "RP9": {
+      "group": "engine_render",
+      "summary": "Direct3D 9 render pipeline implementing the retail Direct3D 8 IRenderPipeline interface, texture/image loading, vertex buffers, and hardware quirk database."
+    },
+    "Shading": {
+      "group": "engine_render",
+      "summary": "Texture library, material library, material animations, and material batcher components."
+    },
+    "RendComp": {
+      "group": "engine_render",
+      "summary": "Mesh and renderable geometry components: VMesh, TriMesh, SphereMesh, LOD switching, and RenderManager."
+    },
+    "Deformable2": {
+      "group": "engine_render",
+      "summary": "Deformable character mesh engine: skeletal skinning, blend shapes, facial animation, and inverse kinematics."
+    },
+    "alchemy": {
+      "group": "engine_render",
+      "summary": "Particle and visual effects engine: ALE effect archetypes, emitters, fields, and billboard/beam/mesh/dust appearance renderers."
+    },
+    "flmaterials": {
+      "group": "engine_render",
+      "summary": "Freelancer-specific material shaders and FLAppearance wrappers built on top of Shading and RP9."
+    },
+    "ximage": {
+      "group": "engine_render",
+      "summary": "BigImage raster component for large intro screens and tiled 2D graphics."
+    },
+    "SoundManager": {
+      "group": "engine_render",
+      "summary": "DirectSound 2D/3D sound effect manager with ACM MP3 decoding and channel management."
+    },
+    "SoundStreamer": {
+      "group": "engine_render",
+      "summary": "Streaming audio engine for music and voice playback through DirectSound and ACM."
+    },
+    "movie": {
+      "group": "engine_render",
+      "summary": "Intro video playback library using Windows Media ASF Reader and DirectShow."
+    },
+    "imeui": {
+      "group": "engine_render",
+      "summary": "Input Method Editor (IME) UI support for CJK text entry in client text controls."
+    },
+    "zlib": {
+      "group": "third_party",
+      "isThirdParty": true,
+      "summary": "Third-party zlib 1.3.1 compression library built with retail's ordinal exports, used by DALib to compress and decompress DirectPlay network blocks."
+    },
+    "qhull": {
+      "group": "third_party",
+      "isThirdParty": true,
+      "summary": "Third-party qhull convex-hull static library linked into Common.dll for generating built-in IVP physics collision shapes."
+    },
+    "resources": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing core UI string tables, dialogs, and client resources."
+    },
+    "InfoCards": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing XML/HTML infocard descriptions for ships, systems, factions, and commodities."
+    },
+    "MiscText": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing rumors, news items, mission text, and miscellaneous string tables."
+    },
+    "NameResources": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing display names for objects, bases, systems, and characters."
+    },
+    "EquipResources": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing equipment names and equipment infocards."
+    },
+    "OfferBribeResources": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing random mission offer and faction bribe text resources."
+    },
+    "MiscTextInfo2": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing multiplayer UI strings and supplementary text."
+    },
+    "serverresources": {
+      "group": "resources",
+      "isResource": true,
+      "summary": "Resource-only DLL containing string resources used by FLServer.exe."
+    }
+  }
+}

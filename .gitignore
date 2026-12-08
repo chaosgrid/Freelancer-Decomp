@@ -74,3 +74,13 @@ Desktop.ini
 # Throwaway RE scratch: per-investigation emulators, listing dumps, audit dumps.
 tools/_*
 /references
+
+# Code Explorer generated data, caches, and npm dependencies (prebuilt UI shell in tools/explorer/ui/ is committed)
+!tools/explorer/data/
+!tools/explorer/data/**
+tools/explorer/.cache/
+tools/explorer/_site/
+tools/explorer/web/node_modules/
+tools/explorer/web/dist/
+tools/explorer/web/public/data/
+tools/explorer/**/__pycache__/

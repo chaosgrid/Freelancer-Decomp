@@ -1,0 +1,227 @@
+{
+  "_comment": "Retail image load ranges (preferred ImageBase and end VA) from the original 32-bit PE headers.",
+  "modules": {
+    "freelancer": {
+      "retailBinary": "freelancer.exe",
+      "imageBase": "0x00400000",
+      "end": "0x00686000",
+      "aliases": ["freelancer.exe", "freelancer_original.exe"]
+    },
+    "FLServer": {
+      "retailBinary": "FLServer.exe",
+      "imageBase": "0x00400000",
+      "end": "0x00432000",
+      "aliases": ["flserver.exe", "flserver"]
+    },
+    "alchemy": {
+      "retailBinary": "alchemy.dll",
+      "imageBase": "0x06200000",
+      "end": "0x06260000",
+      "aliases": ["alchemy.dll"]
+    },
+    "Common": {
+      "retailBinary": "Common.dll",
+      "imageBase": "0x06260000",
+      "end": "0x065a4000",
+      "aliases": ["common.dll"]
+    },
+    "dacom": {
+      "retailBinary": "dacom.dll",
+      "imageBase": "0x065b0000",
+      "end": "0x065bb000",
+      "aliases": ["dacom.dll"]
+    },
+    "DALib": {
+      "retailBinary": "DALib.dll",
+      "imageBase": "0x065c0000",
+      "end": "0x065cd000",
+      "aliases": ["dalib.dll"]
+    },
+    "Deformable2": {
+      "retailBinary": "deformable2.dll",
+      "imageBase": "0x065f0000",
+      "end": "0x06606000",
+      "aliases": ["deformable2.dll"]
+    },
+    "EngBase": {
+      "retailBinary": "engbase.dll",
+      "imageBase": "0x06610000",
+      "end": "0x0662e000",
+      "aliases": ["engbase.dll"]
+    },
+    "EquipResources": {
+      "retailBinary": "equipresources.dll",
+      "imageBase": "0x06630000",
+      "end": "0x066f0000",
+      "aliases": ["equipresources.dll"]
+    },
+    "flmaterials": {
+      "retailBinary": "flmaterials.dll",
+      "imageBase": "0x066f0000",
+      "end": "0x0670a000",
+      "aliases": ["flmaterials.dll"]
+    },
+    "imeui": {
+      "retailBinary": "imeui.dll",
+      "imageBase": "0x06710000",
+      "end": "0x06720000",
+      "aliases": ["imeui.dll"]
+    },
+    "InfoCards": {
+      "retailBinary": "infocards.dll",
+      "imageBase": "0x06720000",
+      "end": "0x067ff000",
+      "aliases": ["infocards.dll"]
+    },
+    "luaprofile": {
+      "retailBinary": "luaprofile.dll",
+      "imageBase": "0x06800000",
+      "end": "0x06811000",
+      "aliases": ["luaprofile.dll"]
+    },
+    "MiscText": {
+      "retailBinary": "misctext.dll",
+      "imageBase": "0x06820000",
+      "end": "0x06a57000",
+      "aliases": ["misctext.dll"]
+    },
+    "MiscTextInfo2": {
+      "retailBinary": "misctextinfo2.dll",
+      "imageBase": "0x06a60000",
+      "end": "0x06ab7000",
+      "aliases": ["misctextinfo2.dll"]
+    },
+    "movie": {
+      "retailBinary": "movie.dll",
+      "imageBase": "0x06ac0000",
+      "end": "0x06ae7000",
+      "aliases": ["movie.dll"]
+    },
+    "NameResources": {
+      "retailBinary": "nameresources.dll",
+      "imageBase": "0x06af0000",
+      "end": "0x06b3b000",
+      "aliases": ["nameresources.dll"]
+    },
+    "RemoteClient": {
+      "retailBinary": "RemoteClient.dll",
+      "imageBase": "0x06b30000",
+      "end": "0x06b79000",
+      "aliases": ["remoteclient.dll"]
+    },
+    "OfferBribeResources": {
+      "retailBinary": "offerbriberesources.dll",
+      "imageBase": "0x06b40000",
+      "end": "0x06b62000",
+      "aliases": ["offerbriberesources.dll"]
+    },
+    "ReadFile": {
+      "retailBinary": "readfile.dll",
+      "imageBase": "0x06b70000",
+      "end": "0x06b7d000",
+      "aliases": ["readfile.dll"]
+    },
+    "RemoteServer": {
+      "retailBinary": "remoteserver.dll",
+      "imageBase": "0x06bd0000",
+      "end": "0x06c19000",
+      "aliases": ["remoteserver.dll"]
+    },
+    "RendComp": {
+      "retailBinary": "rendcomp.dll",
+      "imageBase": "0x06c20000",
+      "end": "0x06c3b000",
+      "aliases": ["rendcomp.dll"]
+    },
+    "resources": {
+      "retailBinary": "resources.dll",
+      "imageBase": "0x06c40000",
+      "end": "0x06cf7000",
+      "aliases": ["resources.dll"]
+    },
+    "Server": {
+      "retailBinary": "Server.dll",
+      "imageBase": "0x06ce0000",
+      "end": "0x06da0000",
+      "aliases": ["server.dll"]
+    },
+    "RP9": {
+      "retailBinary": "rp8.dll",
+      "imageBase": "0x06d00000",
+      "end": "0x06d7b000",
+      "aliases": ["rp8.dll", "rp8", "rp9.dll", "rp9"]
+    },
+    "rpclocal": {
+      "retailBinary": "rpclocal.dll",
+      "imageBase": "0x06d80000",
+      "end": "0x06dc1000",
+      "aliases": ["rpclocal.dll"]
+    },
+    "serverresources": {
+      "retailBinary": "serverresources.dll",
+      "imageBase": "0x06e90000",
+      "end": "0x06eaa000",
+      "aliases": ["serverresources.dll"]
+    },
+    "Content": {
+      "retailBinary": "Content.dll",
+      "imageBase": "0x06ea0000",
+      "end": "0x06fe5000",
+      "aliases": ["content.dll"]
+    },
+    "Shading": {
+      "retailBinary": "shading.dll",
+      "imageBase": "0x06eb0000",
+      "end": "0x06edb000",
+      "aliases": ["shading.dll"]
+    },
+    "SoundManager": {
+      "retailBinary": "soundmanager.dll",
+      "imageBase": "0x06ee0000",
+      "end": "0x06eef000",
+      "aliases": ["soundmanager.dll"]
+    },
+    "SoundStreamer": {
+      "retailBinary": "soundstreamer.dll",
+      "imageBase": "0x06ef0000",
+      "end": "0x06f05000",
+      "aliases": ["soundstreamer.dll"]
+    },
+    "system": {
+      "retailBinary": "system.dll",
+      "imageBase": "0x06f10000",
+      "end": "0x06f16000",
+      "aliases": ["system.dll"]
+    },
+    "Thorn": {
+      "retailBinary": "thorn.dll",
+      "imageBase": "0x06f20000",
+      "end": "0x06f66000",
+      "aliases": ["thorn.dll"]
+    },
+    "x86math": {
+      "retailBinary": "x86math.dll",
+      "imageBase": "0x06f70000",
+      "end": "0x06f77000",
+      "aliases": ["x86math.dll"]
+    },
+    "ximage": {
+      "retailBinary": "ximage.dll",
+      "imageBase": "0x06f80000",
+      "end": "0x06f87000",
+      "aliases": ["ximage.dll"]
+    },
+    "gundll": {
+      "retailBinary": "gundll.dll",
+      "imageBase": "0x10000000",
+      "end": "0x1007e000",
+      "aliases": ["gundll.dll"]
+    },
+    "zlib": {
+      "retailBinary": "zlib.dll",
+      "imageBase": "0x10000000",
+      "end": "0x10011000",
+      "aliases": ["zlib.dll"]
+    }
+  }
+}

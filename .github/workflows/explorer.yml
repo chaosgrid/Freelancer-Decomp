@@ -1,0 +1,100 @@
+name: Build and Deploy Code Explorer
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'docs/architecture/**'
+      - 'tools/explorer/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: explorer-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: tools/explorer/web/package-lock.json
+
+      - name: Ensure libclang is available
+        shell: pwsh
+        run: |
+          python -c "from tools.explorer.generator.clang_extract import find_libclang_path; print(find_libclang_path())"
+          if ($LASTEXITCODE -ne 0) {
+            python -m pip install --upgrade libclang
+            python -c "from tools.explorer.generator.clang_extract import find_libclang_path; print(find_libclang_path())"
+          }
+
+      - name: Restore per-TU parse cache
+        uses: actions/cache@v4
+        with:
+          path: tools/explorer/.cache/tu
+          key: explorer-tu-v2-${{ runner.os }}-${{ hashFiles('tools/explorer/generator/*.py', 'src/Freelancer.sln', 'src/**/*.vcxproj') }}-${{ github.sha }}
+          restore-keys: |
+            explorer-tu-v2-${{ runner.os }}-${{ hashFiles('tools/explorer/generator/*.py', 'src/Freelancer.sln', 'src/**/*.vcxproj') }}-
+            explorer-tu-v2-${{ runner.os }}-
+
+      - name: Run generator unit tests
+        run: python -m unittest discover -s tools/explorer/generator/tests -v
+
+      - name: Extract model and validate stories
+        run: python -m tools.explorer.generator extract --out tools/explorer/_site/data
+
+      - name: Install web dependencies
+        run: npm --prefix tools/explorer/web ci
+
+      - name: Type-check web app
+        run: npm --prefix tools/explorer/web run check
+
+      - name: Build UI shell
+        run: npm --prefix tools/explorer/web run build
+
+      - name: Assemble Pages site
+        shell: pwsh
+        run: |
+          Copy-Item -Path tools/explorer/ui/* -Destination tools/explorer/_site/ -Recurse -Force
+
+      - name: Configure Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: tools/explorer/_site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

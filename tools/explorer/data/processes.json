@@ -1,0 +1,98 @@
+{
+  "processes": [
+    {
+      "id": "client",
+      "name": "Game Client (freelancer.exe)",
+      "entryModule": "freelancer",
+      "description": "Runs the interactive game client: rendering, audio, UI, space flight, and base rooms. In single player it also hosts Server.dll and Content.dll in-process through rpclocal.dll; in multiplayer it connects to FLServer through RemoteServer.dll.",
+      "linkedModules": [
+        "freelancer",
+        "dacom",
+        "DALib",
+        "Common",
+        "imeui",
+        "movie",
+        "zlib"
+      ],
+      "dacomLibraries": [
+        "ReadFile",
+        "x86math",
+        "EngBase",
+        "system",
+        "RP9",
+        "SoundStreamer",
+        "SoundManager",
+        "Deformable2",
+        "Thorn",
+        "Shading",
+        "RendComp",
+        "alchemy",
+        "ximage",
+        "flmaterials"
+      ],
+      "runtimeLoadedModules": [
+        "rpclocal",
+        "Server",
+        "Content",
+        "RemoteServer",
+        "gundll",
+        "resources",
+        "InfoCards",
+        "MiscText",
+        "NameResources",
+        "EquipResources",
+        "OfferBribeResources",
+        "MiscTextInfo2"
+      ],
+      "staticLibraries": [
+        "qhull"
+      ]
+    },
+    {
+      "id": "server",
+      "name": "Dedicated Server (FLServer.exe)",
+      "entryModule": "FLServer",
+      "description": "Runs the standalone multiplayer server with an MFC management window. Hosts Server.dll and Content.dll for world simulation, accepts remote clients through RemoteClient.dll, and registers with the list server through gundll.dll.",
+      "linkedModules": [
+        "FLServer",
+        "dacom",
+        "DALib",
+        "Common",
+        "Server",
+        "RemoteClient",
+        "rpclocal",
+        "zlib"
+      ],
+      "dacomLibraries": [
+        "ReadFile",
+        "EngBase",
+        "x86math",
+        "RendComp",
+        "system",
+        "Thorn",
+        "RP9",
+        "Shading"
+      ],
+      "runtimeLoadedModules": [
+        "Content",
+        "gundll",
+        "serverresources"
+      ],
+      "staticLibraries": [
+        "qhull"
+      ]
+    },
+    {
+      "id": "listserver",
+      "name": "List Server (listserver.exe)",
+      "entryModule": "listserver",
+      "description": "Port-only standalone DirectPlay 8 server directory. Dedicated servers register with it and clients query it for server listings through gundll.dll.",
+      "linkedModules": [
+        "listserver"
+      ],
+      "dacomLibraries": [],
+      "runtimeLoadedModules": [],
+      "staticLibraries": []
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+:root,
+[data-theme='light'] {
+  --bg: #f8fafc;
+  --bg-elev: #ffffff;
+  --bg-muted: #f1f5f9;
+  --bg-code: #ffffff;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --text-muted: #475569;
+  --text-faint: #64748b;
+  --accent: #2563eb;
+  --accent-soft: #dbeafe;
+  --accent-text: #1d4ed8;
+  --highlight-line: #fef9c3;
+  --badge-exe-bg: #fee2e2;
+  --badge-exe-fg: #991b1b;
+  --badge-dll-bg: #dbeafe;
+  --badge-dll-fg: #1e40af;
+  --badge-lib-bg: #f3e8ff;
+  --badge-lib-fg: #6b21a8;
+  --badge-tp-bg: #fef3c7;
+  --badge-tp-fg: #92400e;
+  --badge-res-bg: #e2e8f0;
+  --badge-res-fg: #475569;
+  --badge-pub-bg: #dcfce7;
+  --badge-pub-fg: #166534;
+  --badge-prot-bg: #fef3c7;
+  --badge-prot-fg: #92400e;
+  --badge-priv-bg: #fee2e2;
+  --badge-priv-fg: #991b1b;
+  --warn-bg: #fffbeb;
+  --warn-border: #f59e0b;
+  --warn-text: #92400e;
+  --graph-bg: #ffffff;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+[data-theme='dark'] {
+  --bg: #0b1120;
+  --bg-elev: #111827;
+  --bg-muted: #1e293b;
+  --bg-code: #0d1117;
+  --border: #1f2937;
+  --border-strong: #334155;
+  --text: #e2e8f0;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --accent: #60a5fa;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-text: #93c5fd;
+  --highlight-line: rgba(234, 179, 8, 0.22);
+  --badge-exe-bg: rgba(239, 68, 68, 0.2);
+  --badge-exe-fg: #fca5a5;
+  --badge-dll-bg: rgba(59, 130, 246, 0.2);
+  --badge-dll-fg: #93c5fd;
+  --badge-lib-bg: rgba(168, 85, 247, 0.2);
+  --badge-lib-fg: #d8b4fe;
+  --badge-tp-bg: rgba(245, 158, 11, 0.2);
+  --badge-tp-fg: #fcd34d;
+  --badge-res-bg: rgba(148, 163, 184, 0.18);
+  --badge-res-fg: #cbd5e1;
+  --badge-pub-bg: rgba(34, 197, 94, 0.18);
+  --badge-pub-fg: #86efac;
+  --badge-prot-bg: rgba(245, 158, 11, 0.18);
+  --badge-prot-fg: #fcd34d;
+  --badge-priv-bg: rgba(239, 68, 68, 0.18);
+  --badge-priv-fg: #fca5a5;
+  --warn-bg: rgba(245, 158, 11, 0.12);
+  --warn-border: #d97706;
+  --warn-text: #fcd34d;
+  --graph-bg: #0d1322;
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+code,
+pre,
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+}
+
+.container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 3rem;
+}
+
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-header {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.card-header h2,
+.card-header h3 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.card-body {
+  padding: 1rem;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.breadcrumbs .sep {
+  color: var(--text-faint);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.badge-exe {
+  background: var(--badge-exe-bg);
+  color: var(--badge-exe-fg);
+}
+.badge-dll {
+  background: var(--badge-dll-bg);
+  color: var(--badge-dll-fg);
+}
+.badge-lib {
+  background: var(--badge-lib-bg);
+  color: var(--badge-lib-fg);
+}
+.badge-tp {
+  background: var(--badge-tp-bg);
+  color: var(--badge-tp-fg);
+}
+.badge-res {
+  background: var(--badge-res-bg);
+  color: var(--badge-res-fg);
+}
+.badge-public {
+  background: var(--badge-pub-bg);
+  color: var(--badge-pub-fg);
+}
+.badge-protected {
+  background: var(--badge-prot-bg);
+  color: var(--badge-prot-fg);
+}
+.badge-private {
+  background: var(--badge-priv-bg);
+  color: var(--badge-priv-fg);
+}
+.badge-neutral {
+  background: var(--bg-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--bg-muted);
+}
+
+.btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.input {
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--text);
+  font-size: 0.86rem;
+}
+
+.input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+table.data-table th,
+table.data-table td {
+  padding: 0.45rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+table.data-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: var(--bg-muted);
+}
+
+table.data-table tr:hover td {
+  background: var(--bg-muted);
+}
+
+.code-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-code);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.code-table tr.highlighted {
+  background: var(--highlight-line);
+}
+
+.code-table td.ln {
+  user-select: none;
+  text-align: right;
+  padding: 0 0.75rem 0 0.5rem;
+  color: var(--text-faint);
+  width: 1%;
+  white-space: nowrap;
+  border-right: 1px solid var(--border);
+}
+
+.code-table td.code-line {
+  padding: 0 0.75rem;
+  white-space: pre;
+}
+
+.code-sym-link {
+  text-decoration: none;
+  border-bottom: 1px dotted transparent;
+}
+
+.code-sym-link:hover {
+  border-bottom-color: currentColor;
+  background: var(--accent-soft);
+  border-radius: 2px;
+  text-decoration: none;
+}
+
+.notice-banner {
+  padding: 0.65rem 0.9rem;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.faint {
+  color: var(--text-faint);
+}
