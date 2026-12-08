@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
+from tools.explorer.generator.guides import (
+    AnchorResolver,
+    build_and_validate_guides,
+    parse_and_validate_guide,
+)
 from tools.explorer.generator.ini_extract import build_ini_index, extract_ini_keys_from_text
 from tools.explorer.generator.model_builder import (
     _sanitize_type_spelling,
@@ -16,7 +22,6 @@ from tools.explorer.generator.model_builder import (
 )
 from tools.explorer.generator.projects import FileRecord, ModuleSpec, TranslationUnitSpec
 from tools.explorer.generator.retail_extract import extract_retail_address_above, resolve_retail_query
-from tools.explorer.generator.stories import AnchorResolver, parse_and_validate_story
 
 
 def _sample_symbols():
@@ -108,7 +113,7 @@ class TestAnchorResolver(unittest.TestCase):
         self.assertIn("unresolved", err or "")
 
 
-class TestStoryValidation(unittest.TestCase):
+class TestGuideValidation(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
@@ -142,12 +147,12 @@ class TestStoryValidation(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
-    def test_valid_story_resolves_excerpts_inline_and_mermaid(self):
-        story_p = self.root / "docs/architecture/test-ok.md"
-        story_p.parent.mkdir(parents=True, exist_ok=True)
-        story_p.write_text(
+    def test_valid_guide_resolves_excerpts_inline_and_mermaid(self):
+        guide_p = self.root / "docs/architecture/test-ok.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        guide_p.write_text(
             """---
-title: Test Story
+title: Test Guide
 summary: Summary text
 audience:
   - contributors
@@ -174,27 +179,27 @@ caption: Target update
 """,
             encoding="utf-8",
         )
-        story, errors = parse_and_validate_story(self.root, story_p, self.resolver)
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
         self.assertEqual(errors, [])
-        self.assertIsNotNone(story)
-        assert story is not None
-        self.assertTrue(story["pipelineTest"])
-        excerpts = [b for b in story["blocks"] if b["type"] == "excerpt"]
+        self.assertIsNotNone(guide)
+        assert guide is not None
+        self.assertTrue(guide["pipelineTest"])
+        excerpts = [b for b in guide["blocks"] if b["type"] == "excerpt"]
         self.assertEqual(len(excerpts), 1)
         self.assertEqual(excerpts[0]["startLine"], 12)
         self.assertEqual(excerpts[0]["endLine"], 13)
         self.assertIn("m_TargetID = id;", excerpts[0]["code"])
-        mermaids = [b for b in story["blocks"] if b["type"] == "mermaid"]
+        mermaids = [b for b in guide["blocks"] if b["type"] == "mermaid"]
         self.assertEqual(len(mermaids), 1)
         self.assertIn("A", mermaids[0]["anchors"])
         self.assertNotIn("%% anchor", mermaids[0]["code"])
 
     def test_broken_excerpt_inline_and_mermaid_fail_with_diagnostics(self):
-        story_p = self.root / "docs/architecture/test-bad.md"
-        story_p.parent.mkdir(parents=True, exist_ok=True)
-        story_p.write_text(
+        guide_p = self.root / "docs/architecture/test-bad.md"
+        guide_p.parent.mkdir(parents=True, exist_ok=True)
+        guide_p.write_text(
             """---
-title: Broken Story
+title: Broken Guide
 summary: Summary
 audience: [contributors]
 symbols: [MissingClass]
@@ -214,13 +219,138 @@ from: PatternThatDoesNotExist
 """,
             encoding="utf-8",
         )
-        story, errors = parse_and_validate_story(self.root, story_p, self.resolver)
-        self.assertIsNone(story)
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertIsNone(guide)
         formatted = "\n".join(e.format() for e in errors)
         self.assertIn("MissingClass", formatted)
         self.assertIn("DoesNotExist", formatted)
         self.assertIn("GhostSymbol", formatted)
         self.assertIn("PatternThatDoesNotExist", formatted)
+
+    def test_valid_media_blocks_image_video_and_inline_prose_images(self):
+        arch_dir = self.root / "docs/architecture"
+        media_dir = arch_dir / "media"
+        media_dir.mkdir(parents=True, exist_ok=True)
+        (media_dir / "ship_hp.png").write_bytes(b"\x89PNG\r\n\x1a\nPNG")
+        (media_dir / "cruise_loop.webm").write_bytes(b"\x1a\x45\xdf\xa3WEBM")
+
+        recipe_p = self.root / "tools/captures/ship_hp.py"
+        recipe_p.parent.mkdir(parents=True, exist_ok=True)
+        recipe_p.write_text("# capture script\n", encoding="utf-8")
+
+        guide_p = arch_dir / "media-ok.md"
+        guide_p.write_text(
+            """---
+title: Media Guide
+summary: Exercises image, video, and inline prose media handling.
+audience: [contributors, modders]
+symbols: [CShip]
+---
+
+Inline figure: ![Hardpoint layout](media/ship_hp.png) and literal `![ignored](missing.png)`.
+
+:::media media/ship_hp.png
+caption: Mounted hardpoints on CShip
+alt: CShip hardpoint diagram
+recipe: tools/captures/ship_hp.py
+symbols: [CShip, CShip::SetTarget]
+:::
+
+:::media media/cruise_loop.webm
+caption: Cruise loop sequence
+symbols:
+  - CShip::SetTarget
+:::
+""",
+            encoding="utf-8",
+        )
+
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertEqual(errors, [])
+        self.assertIsNotNone(guide)
+        assert guide is not None
+
+        self.assertEqual(guide["mediaFiles"], ["media/cruise_loop.webm", "media/ship_hp.png"])
+        self.assertEqual(guide["linkedSymbols"], ["CShip", "CShip::SetTarget"])
+
+        md_blocks = [b for b in guide["blocks"] if b["type"] == "markdown"]
+        self.assertEqual(len(md_blocks), 1)
+        self.assertIn("![Hardpoint layout](./data/guides/media/ship_hp.png)", md_blocks[0]["content"])
+        self.assertIn("`![ignored](missing.png)`", md_blocks[0]["content"])
+
+        media_blocks = [b for b in guide["blocks"] if b["type"] == "media"]
+        self.assertEqual(len(media_blocks), 2)
+
+        img_blk = media_blocks[0]
+        self.assertEqual(img_blk["mediaKind"], "image")
+        self.assertEqual(img_blk["src"], "media/ship_hp.png")
+        self.assertEqual(img_blk["alt"], "CShip hardpoint diagram")
+        self.assertEqual(img_blk["caption"], "Mounted hardpoints on CShip")
+        self.assertEqual(img_blk["recipe"], "tools/captures/ship_hp.py")
+        self.assertEqual([s["symbolId"] for s in img_blk["symbols"]], ["CShip", "CShip::SetTarget"])
+
+        vid_blk = media_blocks[1]
+        self.assertEqual(vid_blk["mediaKind"], "video")
+        self.assertEqual(vid_blk["src"], "media/cruise_loop.webm")
+        self.assertEqual(vid_blk["alt"], "Cruise loop sequence")
+        self.assertEqual(vid_blk["caption"], "Cruise loop sequence")
+        self.assertNotIn("recipe", vid_blk)
+        self.assertEqual([s["symbolId"] for s in vid_blk["symbols"]], ["CShip::SetTarget"])
+
+    def test_media_validation_failures_with_diagnostics(self):
+        arch_dir = self.root / "docs/architecture"
+        media_dir = arch_dir / "media"
+        media_dir.mkdir(parents=True, exist_ok=True)
+        (media_dir / "valid.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (media_dir / "clip.avi").write_bytes(b"RIFFAVI ")
+        (self.root / "docs/outside.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+
+        guide_p = arch_dir / "media-bad.md"
+        guide_p.write_text(
+            """---
+title: Broken Media Guide
+summary: Exercises media validation diagnostics.
+audience: [contributors]
+symbols: [CShip]
+---
+
+Inline external image: ![Remote](https://example.com/inline_remote.png)
+
+:::media media/missing.png
+caption: Missing file on disk
+:::
+
+:::media ../outside.png
+caption: Escapes docs/architecture
+:::
+
+:::media media/clip.avi
+caption: Unsupported format
+:::
+
+:::media https://example.com/remote.png
+caption: External URL
+:::
+
+:::media media/valid.png
+recipe: tools/captures/missing_recipe.py
+symbols: [NoSuchMediaSymbol]
+:::
+""",
+            encoding="utf-8",
+        )
+
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertIsNone(guide)
+        formatted = "\n".join(e.format() for e in errors)
+        self.assertIn("media/missing.png", formatted)
+        self.assertIn("not found on disk", formatted)
+        self.assertIn("escapes docs/architecture/", formatted)
+        self.assertIn("unsupported media extension '.avi'", formatted)
+        self.assertIn("https://example.com/remote.png", formatted)
+        self.assertIn("https://example.com/inline_remote.png", formatted)
+        self.assertIn("tools/captures/missing_recipe.py", formatted)
+        self.assertIn("NoSuchMediaSymbol", formatted)
 
 
 class TestRetailAddressLookup(unittest.TestCase):
@@ -849,6 +979,110 @@ public:
                 sym_shard["CEEngine"]["docComment"],
                 "Engine equipment controller. Applies thrust each physics step.",
             )
+
+    def test_write_model_shards_writes_guides_backlinks_and_copies_media(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exp = self._make_repo_with_explorer_meta(root)
+            out_dir = root / "out"
+            hdr = "src/include/Common/EngineEquip.h"
+            hdr_src = """#pragma once
+
+class CEEngine
+{
+public:
+    virtual ~CEEngine();
+};
+"""
+            (root / hdr).parent.mkdir(parents=True, exist_ok=True)
+            (root / hdr).write_text(hdr_src, encoding="utf-8")
+
+            arch_dir = root / "docs/architecture"
+            media_dir = arch_dir / "media"
+            media_dir.mkdir(parents=True, exist_ok=True)
+            media_bytes = b"\x89PNG\r\n\x1a\nTESTMEDIA"
+            (media_dir / "test.png").write_bytes(media_bytes)
+
+            (arch_dir / "engine-guide.md").write_text(
+                """---
+title: Engine Guide
+summary: Engine overview with media.
+audience: [contributors]
+symbols: [CEEngine]
+---
+
+:::media media/test.png
+caption: Engine diagram
+symbols: [CEEngine]
+:::
+""",
+                encoding="utf-8",
+            )
+
+            modules = {
+                "Common": ModuleSpec(
+                    name="Common",
+                    guid="G1",
+                    kind="dll",
+                    project_file="src/Game/Common/Common.vcxproj",
+                    source_dir="src/Game/Common",
+                    group="game",
+                    summary="Common",
+                    is_third_party=False,
+                    is_resource=False,
+                )
+            }
+            files = {hdr: FileRecord(hdr, "Common", "include/Common", 7, len(hdr_src), True, False)}
+            tu_results = [
+                {
+                    "module": "Common",
+                    "directIncludes": [],
+                    "decls": [
+                        {
+                            "key": "c:@S@CEEngine",
+                            "name": "CEEngine",
+                            "kind": "class",
+                            "where": f"{hdr}:3:7",
+                            "definition": True,
+                            "parent": "",
+                            "parentKind": "",
+                            "parentUsr": "",
+                            "parentLoc": "",
+                            "body": [3, 7],
+                        }
+                    ],
+                    "usrsig": [["c:@S@CEEngine", [f"{hdr}:3:7"]]],
+                    "refs": [],
+                    "usrinfo": [],
+                    "bases": [],
+                }
+            ]
+
+            model = assemble_model(root, exp, modules, files, tu_results, {"totalTus": 1}, verbose=False)
+            bundle, errors = build_and_validate_guides(root, model["symbols"], files)
+            self.assertEqual(errors, [])
+
+            write_model_shards(root, out_dir, files, model, guides_bundle=bundle, verbose=False)
+
+            index_json = json.loads((out_dir / "guides/index.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(index_json["guides"]), 1)
+            self.assertEqual(index_json["guides"][0]["slug"], "engine-guide")
+            self.assertEqual(index_json["guides"][0]["title"], "Engine Guide")
+
+            guide_json = json.loads((out_dir / "guides/engine-guide.json").read_text(encoding="utf-8"))
+            self.assertEqual(guide_json["mediaFiles"], ["media/test.png"])
+            self.assertEqual(guide_json["blocks"][0]["type"], "media")
+            self.assertEqual(guide_json["blocks"][0]["src"], "media/test.png")
+
+            sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                sym_shard["CEEngine"]["guides"],
+                [{"slug": "engine-guide", "title": "Engine Guide"}],
+            )
+
+            copied_media = out_dir / "guides/media/test.png"
+            self.assertTrue(copied_media.is_file())
+            self.assertEqual(copied_media.read_bytes(), media_bytes)
 
 
 if __name__ == "__main__":

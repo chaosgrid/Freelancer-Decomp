@@ -13,7 +13,7 @@ depends_on: []
 pipeline_test: true
 ---
 
-> **Pipeline test notice.** This short article is a Phase 1 fixture used to verify anchor validation, code excerpts, and diagram links. It will be replaced when Phase 2 stories are written.
+> **Pipeline test notice.** This short article is a Phase 1 fixture used to verify anchor validation, code excerpts, and diagram links. It will be replaced when Phase 2 guides are written.
 
 ## Purpose
 

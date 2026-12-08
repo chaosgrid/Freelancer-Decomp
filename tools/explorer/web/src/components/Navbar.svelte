@@ -127,8 +127,8 @@
         <a href="#/search" class:active={route.view === 'search'}>
           Search / INI / Retail
         </a>
-        <a href="#/stories" class:active={route.view === 'stories' || route.view === 'story'}>
-          Stories
+        <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
+          Guides
         </a>
       </nav>
     </div>

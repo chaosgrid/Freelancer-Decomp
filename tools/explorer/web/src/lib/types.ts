@@ -255,7 +255,7 @@ export interface SymbolRecord {
   enumerators: EnumeratorMember[];
   usedBy: UsedByEntry[];
   refCount: number;
-  stories: { slug: string; title: string }[];
+  guides: { slug: string; title: string }[];
 }
 
 export interface FileOutlineEntry {
@@ -350,7 +350,7 @@ export interface IniIndex {
   items: IniKeyItem[];
 }
 
-export interface StoryIndexEntry {
+export interface GuideIndexEntry {
   slug: string;
   title: string;
   summary: string;
@@ -361,17 +361,17 @@ export interface StoryIndexEntry {
   symbols: string[];
 }
 
-export interface StoryIndex {
+export interface GuideIndex {
   schemaVersion: number;
-  stories: StoryIndexEntry[];
+  guides: GuideIndexEntry[];
 }
 
-export interface StoryMarkdownBlock {
+export interface GuideMarkdownBlock {
   type: 'markdown';
   content: string;
 }
 
-export interface StoryExcerptBlock {
+export interface GuideExcerptBlock {
   type: 'excerpt';
   anchor: string;
   symbolId: string | null;
@@ -384,22 +384,42 @@ export interface StoryExcerptBlock {
   caption?: string;
 }
 
-export interface StoryMermaidAnchor {
+export interface GuideMermaidAnchor {
   kind: 'symbol' | 'file';
   target: string;
   name: string;
   module: string;
 }
 
-export interface StoryMermaidBlock {
+export interface GuideMermaidBlock {
   type: 'mermaid';
   code: string;
-  anchors: Record<string, StoryMermaidAnchor>;
+  anchors: Record<string, GuideMermaidAnchor>;
 }
 
-export type StoryBlock = StoryMarkdownBlock | StoryExcerptBlock | StoryMermaidBlock;
+export interface GuideMediaSymbol {
+  symbolId: string;
+  name: string;
+  module: string;
+}
 
-export interface StoryDetail {
+export interface GuideMediaBlock {
+  type: 'media';
+  mediaKind: 'image' | 'video';
+  src: string;
+  alt: string;
+  caption?: string;
+  recipe?: string;
+  symbols: GuideMediaSymbol[];
+}
+
+export type GuideBlock =
+  | GuideMarkdownBlock
+  | GuideExcerptBlock
+  | GuideMermaidBlock
+  | GuideMediaBlock;
+
+export interface GuideDetail {
   schemaVersion: number;
   slug: string;
   sourcePath: string;
@@ -410,5 +430,5 @@ export interface StoryDetail {
   dependsOn: string[];
   symbols: { symbolId: string; name: string; module: string; kind: string }[];
   linkedSymbols: string[];
-  blocks: StoryBlock[];
+  blocks: GuideBlock[];
 }

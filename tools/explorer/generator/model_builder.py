@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import time
 from collections import defaultdict
@@ -800,7 +801,7 @@ def assemble_model(
             "enumerators": [],
             "usedBy": [],
             "refCount": 0,
-            "stories": [],
+            "guides": [],
         }
         sym["docComment"] = extract_symbol_doc_comment(sym, get_file_lines)
         symbols[sid] = sym
@@ -1359,7 +1360,7 @@ def write_model_shards(
     out_data_dir: Path,
     files: dict[str, FileRecord],
     model: dict,
-    stories_bundle: dict | None = None,
+    guides_bundle: dict | None = None,
     verbose: bool = True,
 ) -> dict:
     """Write the sharded JSON files for the static web app and return size metrics."""
@@ -1368,8 +1369,8 @@ def write_model_shards(
     modules_dir = out_data_dir / "modules"
     symbols_dir = out_data_dir / "symbols"
     files_dir = out_data_dir / "files"
-    stories_dir = out_data_dir / "stories"
-    for d in (modules_dir, symbols_dir, files_dir, stories_dir):
+    guides_dir = out_data_dir / "guides"
+    for d in (modules_dir, symbols_dir, files_dir, guides_dir):
         d.mkdir(parents=True, exist_ok=True)
 
     def dump_json(path: Path, obj) -> int:
@@ -1378,17 +1379,17 @@ def write_model_shards(
         path.write_text(txt, encoding="utf-8")
         return len(txt.encode("utf-8"))
 
-    # Attach story backlinks to symbols if stories_bundle was provided
-    if stories_bundle:
-        for st in stories_bundle.get("stories", []):
-            slug = st["slug"]
-            title = st["title"]
-            for sid in st.get("linkedSymbols", []):
+    # Attach guide backlinks to symbols if guides_bundle was provided
+    if guides_bundle:
+        for g in guides_bundle.get("guides", []):
+            slug = g["slug"]
+            title = g["title"]
+            for sid in g.get("linkedSymbols", []):
                 sym = model["symbols"].get(sid)
                 if sym is not None:
                     entry = {"slug": slug, "title": title}
-                    if entry not in sym["stories"]:
-                        sym["stories"].append(entry)
+                    if entry not in sym["guides"]:
+                        sym["guides"].append(entry)
 
     sizes: dict[str, int] = {}
     sizes["overview.json"] = dump_json(out_data_dir / "overview.json", model["overview"])
@@ -1419,7 +1420,7 @@ def write_model_shards(
             "virtual", "pureVirtual", "static", "const", "type", "returnType",
             "displayName", "offset", "size", "enumValue", "docComment", "retailAddress",
             "bases", "derived", "overrides", "overriddenBy", "fields",
-            "methods", "nestedTypes", "enumerators", "usedBy", "stories",
+            "methods", "nestedTypes", "enumerators", "usedBy", "guides",
         ):
             v = sym.get(k)
             if v not in (None, False, "", [], {}):
@@ -1467,14 +1468,31 @@ def write_model_shards(
         written_files += 1
     sizes["files/*"] = file_bytes
 
-    story_bytes = 0
-    if stories_bundle is not None:
-        story_bytes += dump_json(stories_dir / "index.json", stories_bundle["index"])
-        for st in stories_bundle["stories"]:
-            story_bytes += dump_json(stories_dir / f"{st['slug']}.json", st)
+    guide_bytes = 0
+    media_bytes = 0
+    if guides_bundle is not None:
+        guide_bytes += dump_json(guides_dir / "index.json", guides_bundle["index"])
+        for g in guides_bundle["guides"]:
+            guide_bytes += dump_json(guides_dir / f"{g['slug']}.json", g)
+
+        arch_dir = Path(guides_bundle["guidesDir"]) if guides_bundle.get("guidesDir") else (repo_root / "docs" / "architecture")
+        media_rels: set[str] = set(guides_bundle.get("mediaFiles", []))
+        for g in guides_bundle["guides"]:
+            media_rels.update(g.get("mediaFiles", []))
+            for blk in g.get("blocks", []):
+                if blk.get("type") == "media" and blk.get("src"):
+                    media_rels.add(blk["src"])
+        for rel in sorted(media_rels):
+            src_media = arch_dir / rel
+            if src_media.is_file():
+                dst_media = guides_dir / rel
+                dst_media.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src_media, dst_media)
+                media_bytes += dst_media.stat().st_size
     else:
-        story_bytes += dump_json(stories_dir / "index.json", {"schemaVersion": SCHEMA_VERSION, "stories": []})
-    sizes["stories/*"] = story_bytes
+        guide_bytes += dump_json(guides_dir / "index.json", {"schemaVersion": SCHEMA_VERSION, "guides": []})
+    sizes["guides/*"] = guide_bytes
+    sizes["guides/media/*"] = media_bytes
 
     total_bytes = sum(sizes.values())
     if verbose:

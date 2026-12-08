@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { StoryMermaidAnchor } from '../lib/types';
+  import type { GuideMermaidAnchor } from '../lib/types';
   import type { Theme } from '../lib/theme';
   import { fileHref, symbolHref } from '../lib/router';
 
@@ -9,7 +9,7 @@
     theme,
   }: {
     code: string;
-    anchors: Record<string, StoryMermaidAnchor>;
+    anchors: Record<string, GuideMermaidAnchor>;
     theme: Theme;
   } = $props();
 

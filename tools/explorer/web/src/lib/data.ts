@@ -5,8 +5,8 @@ import type {
   OverviewData,
   RetailIndex,
   SearchItem,
-  StoryDetail,
-  StoryIndex,
+  GuideDetail,
+  GuideIndex,
   SymbolRecord,
 } from './types';
 
@@ -73,7 +73,7 @@ function hydrateSymbol(raw: Partial<SymbolRecord>): SymbolRecord {
     enumerators: raw.enumerators ?? [],
     usedBy: raw.usedBy ?? [],
     refCount: raw.refCount ?? 0,
-    stories: raw.stories ?? [],
+    guides: raw.guides ?? [],
   };
 }
 
@@ -125,10 +125,10 @@ export function loadIniIndex(): Promise<IniIndex> {
   return fetchJson<IniIndex>('ini_index.json');
 }
 
-export function loadStoriesIndex(): Promise<StoryIndex> {
-  return fetchJson<StoryIndex>('stories/index.json');
+export function loadGuidesIndex(): Promise<GuideIndex> {
+  return fetchJson<GuideIndex>('guides/index.json');
 }
 
-export function loadStoryDetail(slug: string): Promise<StoryDetail> {
-  return fetchJson<StoryDetail>(`stories/${encodeURIComponent(slug)}.json`);
+export function loadGuideDetail(slug: string): Promise<GuideDetail> {
+  return fetchJson<GuideDetail>(`guides/${encodeURIComponent(slug)}.json`);
 }

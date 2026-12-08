@@ -1,6 +1,6 @@
 # Freelancer Code Explorer
 
-Interactive static web explorer for the Freelancer C++ codebase: process/module dependency graph, subsystem trees, syntax-highlighted source with clickable symbol links, class hierarchies, cross-module symbol references, mechanically extracted INI data keys, retail address lookup, and build-validated architecture stories.
+Interactive static web explorer for the Freelancer C++ codebase: process/module dependency graph, subsystem trees, syntax-highlighted source with clickable symbol links, class hierarchies, cross-module symbol references, mechanically extracted INI data keys, retail address lookup, and build-validated architecture guides.
 
 ## Quick start (offline, no Node.js or pip packages required)
 
@@ -12,7 +12,7 @@ Double-click `tools/explorer/open.bat`. If the code model has not been extracted
 **Or from a terminal at the repository root (`fl-decomp/`):**
 
 ```powershell
-# 1. Extract the code model and validate stories (cached per TU under tools/explorer/.cache/tu/)
+# 1. Extract the code model and validate guides (cached per TU under tools/explorer/.cache/tu/)
 python -m tools.explorer.generator extract
 
 # 2. Start the local server and open in your browser
@@ -30,15 +30,15 @@ Optional `serve` flags:
 - `--no-browser`: start the server without launching a browser tab.
 - `--extract-if-missing`: run `extract` first when `overview.json` is not present.
 
-## Validating architecture stories (fast check)
+## Validating architecture guides (fast check)
 
-Validate all Markdown stories under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
+Validate all Markdown guides under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, `:::media` blocks, inline images, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
 
 ```powershell
-python -m tools.explorer.generator validate-stories
+python -m tools.explorer.generator validate-guides
 ```
 
-If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
+(`validate-stories` remains accepted as a compatibility alias.) If extracted symbol shards already exist under `tools/explorer/web/public/data/`, validation runs in under two seconds. Otherwise it runs the cached libclang extraction first. Pass `--reparse` to force re-checking against current sources.
 
 ## Running unit tests
 
@@ -67,14 +67,14 @@ tools/explorer/
     module_descriptions.json   Short module summaries and overview grouping
     processes.json             Client / dedicated server / list server module lists
     retail_bases.json          Original PE ImageBase and load ranges per module
-  generator/                   Python extractor, local server, story validator, and unit tests
+  generator/                   Python extractor, local server, guide validator, and unit tests
     projects.py                Solution (.sln) and .vcxproj parser
     clang_extract.py           ctypes libclang AST extractor with content-hash TU cache
     retail_extract.py          // Retail: 0x... extractor and address/offset resolver
     ini_extract.py             Mechanical INIReader / IProfileParser key extractor
     model_builder.py           Sharded versioned JSON model assembler
-    stories.py                 Markdown story parser, excerpt resolver, anchor validator
-    cli.py                     CLI entry point (`extract`, `validate-stories`, `serve`)
+    guides.py                  Markdown guide parser, excerpt/media resolver, anchor validator
+    cli.py                     CLI entry point (`extract`, `validate-guides`, `serve`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source
 ```
@@ -93,7 +93,7 @@ The workflow `.github/workflows/explorer.yml` implements **option (a): full extr
 1. Runs on `windows-latest`, which includes MSVC STL, ATL/MFC, and Windows 10/11 SDK headers.
 2. Locates `libclang.dll` from Visual Studio (or installs the PyPI `libclang` wheel if absent) and passes MSVC/SDK include paths explicitly via `-isystem`, so extraction does not require the v145 MSBuild toolset.
 3. Restores and saves the per-TU gzipped content-hash cache (`tools/explorer/.cache/tu`) with `actions/cache`.
-4. Validates all stories under `docs/architecture/`, builds the UI shell, combines it with the extracted `data/` shards, and deploys to GitHub Pages with `actions/deploy-pages`.
+4. Validates all guides under `docs/architecture/` (and copies referenced media assets), builds the UI shell, combines it with the extracted `data/` shards, and deploys to GitHub Pages with `actions/deploy-pages`.
 
 ### One-time repository setup
 

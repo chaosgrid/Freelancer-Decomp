@@ -2,7 +2,7 @@
   import HierarchyGraph from '../components/HierarchyGraph.svelte';
   import { loadFileDetail, loadSymbol } from '../lib/data';
   import { highlightCppLines, type CodeSpan } from '../lib/highlight';
-  import { fileHref, moduleHref, navigate, storyHref, symbolHref } from '../lib/router';
+  import { fileHref, guideHref, moduleHref, navigate, symbolHref } from '../lib/router';
   import type { FieldMember, MethodMember, SymbolRecord } from '../lib/types';
   import type { Theme } from '../lib/theme';
 
@@ -264,12 +264,12 @@
     </section>
   {/if}
 
-  {#if sym.stories.length > 0}
+  {#if sym.guides.length > 0}
     <section class="card" style="margin-bottom: 1rem;">
-      <div class="card-header"><h2>Mentioned in Architecture Stories ({sym.stories.length})</h2></div>
-      <div class="card-body story-chips">
-        {#each sym.stories as st}
-          <a class="btn active" href={storyHref(st.slug)}>📖 {st.title}</a>
+      <div class="card-header"><h2>Architecture Guides ({sym.guides.length})</h2></div>
+      <div class="card-body guide-chips">
+        {#each sym.guides as gd}
+          <a class="btn active" href={guideHref(gd.slug)}>📖 {gd.title}</a>
         {/each}
       </div>
     </section>
@@ -443,7 +443,7 @@
         {#if sym.nestedTypes.length > 0}
           <div class="access-group">
             <h4 class="sub-h3">Nested Types ({sym.nestedTypes.length})</h4>
-            <div class="story-chips">
+            <div class="guide-chips">
               {#each sym.nestedTypes as nt}
                 <a class="badge badge-neutral mono" href={symbolHref(nt.symbolId)}>{nt.kind} {nt.name}</a>
               {/each}
@@ -528,7 +528,7 @@
   .loc-grid dd {
     margin: 0;
   }
-  .story-chips {
+  .guide-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;

@@ -2,7 +2,7 @@
 
 Usage (from repository root):
   python -m tools.explorer.generator extract [--jobs N] [--out DIR] [--cache DIR]
-  python -m tools.explorer.generator validate-stories [--data DIR] [--cache DIR]
+  python -m tools.explorer.generator validate-guides [--data DIR] [--cache DIR]
   python -m tools.explorer.generator serve [--port PORT] [--no-browser] [--extract-if-missing]
 """
 
@@ -21,9 +21,9 @@ import webbrowser
 from pathlib import Path
 
 from .clang_extract import extract_all_tus
+from .guides import build_and_validate_guides
 from .model_builder import assemble_model, write_model_shards
 from .projects import parse_solution_projects
-from .stories import build_and_validate_stories
 
 
 def _find_roots() -> tuple[Path, Path]:
@@ -77,21 +77,21 @@ def cmd_extract(args: argparse.Namespace) -> int:
         verbose=True,
     )
 
-    stories_bundle, story_errors = build_and_validate_stories(repo_root, model["symbols"], files)
-    if story_errors:
-        print("\n[stories] VALIDATION FAILED:", file=sys.stderr)
-        for err in story_errors:
+    guides_bundle, guide_errors = build_and_validate_guides(repo_root, model["symbols"], files)
+    if guide_errors:
+        print("\n[guides] VALIDATION FAILED:", file=sys.stderr)
+        for err in guide_errors:
             print("  " + err.format(), file=sys.stderr)
         return 2
 
-    print(f"[stories] validated {len(stories_bundle['stories'])} story file(s) with 0 errors", flush=True)
+    print(f"[guides] validated {len(guides_bundle['guides'])} guide file(s) with 0 errors", flush=True)
 
     write_stats = write_model_shards(
         repo_root=repo_root,
         out_data_dir=out_dir,
         files=files,
         model=model,
-        stories_bundle=stories_bundle,
+        guides_bundle=guides_bundle,
         verbose=True,
     )
 
@@ -99,7 +99,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
         "totalSeconds": round(time.time() - t0, 2),
         "clang": clang_stats,
         "overview": model["overview"]["stats"],
-        "storiesCount": len(stories_bundle["stories"]),
+        "guidesCount": len(guides_bundle["guides"]),
         "write": write_stats,
     }
     if args.report:
@@ -108,7 +108,7 @@ def cmd_extract(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_validate_stories(args: argparse.Namespace) -> int:
+def cmd_validate_guides(args: argparse.Namespace) -> int:
     repo_root, explorer_root = _find_roots()
     data_dir = Path(args.data).resolve() if args.data else (explorer_root / "web" / "public" / "data")
     cache_dir = Path(args.cache).resolve() if args.cache else (explorer_root / ".cache" / "tu")
@@ -117,7 +117,7 @@ def cmd_validate_stories(args: argparse.Namespace) -> int:
     symbols = None if args.reparse else _load_existing_symbols_for_validation(data_dir)
 
     if symbols is None:
-        print("[validate-stories] no pre-extracted symbols found; extracting via libclang (cached)...", flush=True)
+        print("[validate-guides] no pre-extracted symbols found; extracting via libclang (cached)...", flush=True)
         tu_results, clang_stats = extract_all_tus(
             repo_root=repo_root,
             modules=modules,
@@ -137,16 +137,16 @@ def cmd_validate_stories(args: argparse.Namespace) -> int:
         )
         symbols = model["symbols"]
 
-    stories_dir = Path(args.stories_dir).resolve() if args.stories_dir else (repo_root / "docs" / "architecture")
-    bundle, errors = build_and_validate_stories(repo_root, symbols, files, stories_dir=stories_dir)
+    guides_dir = Path(args.guides_dir).resolve() if args.guides_dir else (repo_root / "docs" / "architecture")
+    bundle, errors = build_and_validate_guides(repo_root, symbols, files, guides_dir=guides_dir)
     if errors:
-        print(f"[validate-stories] FAILED with {len(errors)} error(s):", file=sys.stderr)
+        print(f"[validate-guides] FAILED with {len(errors)} error(s):", file=sys.stderr)
         for err in errors:
             print("  " + err.format(), file=sys.stderr)
         return 1
 
     print(
-        f"[validate-stories] OK: {len(bundle['stories'])} story file(s) validated against "
+        f"[validate-guides] OK: {len(bundle['guides'])} guide file(s) validated against "
         f"{len(symbols)} extracted symbols and {len(files)} source files."
     )
     return 0
@@ -237,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="tools.explorer.generator", description="Freelancer Code Explorer generator")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_ext = sub.add_parser("extract", help="Extract model from solution + libclang and validate stories")
+    p_ext = sub.add_parser("extract", help="Extract model from solution + libclang and validate guides")
     p_ext.add_argument("--jobs", type=int, default=None, help="Parallel libclang worker count")
     p_ext.add_argument("--out", type=str, default=None, help="Output data directory (default: tools/explorer/web/public/data)")
     p_ext.add_argument("--cache", type=str, default=None, help="Per-TU cache directory (default: tools/explorer/.cache/tu)")
@@ -245,13 +245,17 @@ def main(argv: list[str] | None = None) -> int:
     p_ext.add_argument("--report", type=str, default=None, help="Write JSON timing/size report to path")
     p_ext.set_defaults(func=cmd_extract)
 
-    p_val = sub.add_parser("validate-stories", help="Validate all docs/architecture/*.md story anchors without building the site")
+    p_val = sub.add_parser(
+        "validate-guides",
+        aliases=["validate-stories"],
+        help="Validate all docs/architecture/*.md guide anchors without building the site",
+    )
     p_val.add_argument("--data", type=str, default=None, help="Path to existing extracted data dir")
     p_val.add_argument("--cache", type=str, default=None, help="Per-TU cache directory if extraction is needed")
-    p_val.add_argument("--stories-dir", type=str, default=None, help="Override stories directory")
+    p_val.add_argument("--guides-dir", "--stories-dir", dest="guides_dir", type=str, default=None, help="Override guides directory")
     p_val.add_argument("--jobs", type=int, default=None, help="Parallel libclang workers if reparse is needed")
     p_val.add_argument("--reparse", action="store_true", help="Ignore existing symbols dir and run cached libclang extraction")
-    p_val.set_defaults(func=cmd_validate_stories)
+    p_val.set_defaults(func=cmd_validate_guides)
 
     p_srv = sub.add_parser("serve", help="Serve the prebuilt UI shell and extracted data locally (no Node/npm required)")
     p_srv.add_argument("--port", type=int, default=0, help="Localhost port (0 = choose a free port automatically)")

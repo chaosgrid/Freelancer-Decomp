@@ -5,8 +5,8 @@ export type Route =
   | { view: 'file'; path: string; line?: number; endLine?: number }
   | { view: 'symbol'; symbolId: string }
   | { view: 'search'; query: string; tab?: string; ini?: string }
-  | { view: 'stories' }
-  | { view: 'story'; slug: string };
+  | { view: 'guides' }
+  | { view: 'guide'; slug: string };
 
 export function parseHash(hash: string): Route {
   const cleaned = hash.replace(/^#\/?/, '');
@@ -63,11 +63,14 @@ export function parseHash(hash: string): Route {
       ini: params.get('ini') || undefined,
     };
   }
-  if (path === 'stories') {
-    return { view: 'stories' };
+  if (path === 'guides' || path === 'stories') {
+    return { view: 'guides' };
+  }
+  if (path.startsWith('guide/')) {
+    return { view: 'guide', slug: decodeURIComponent(path.slice('guide/'.length)) };
   }
   if (path.startsWith('story/')) {
-    return { view: 'story', slug: decodeURIComponent(path.slice('story/'.length)) };
+    return { view: 'guide', slug: decodeURIComponent(path.slice('story/'.length)) };
   }
   return { view: 'overview' };
 }
@@ -106,10 +109,10 @@ export function routeToHash(route: Route): string {
       const qs = sp.toString();
       return qs ? `#/search?${qs}` : '#/search';
     }
-    case 'stories':
-      return '#/stories';
-    case 'story':
-      return `#/story/${encodeURIComponent(route.slug)}`;
+    case 'guides':
+      return '#/guides';
+    case 'guide':
+      return `#/guide/${encodeURIComponent(route.slug)}`;
   }
 }
 
@@ -136,6 +139,6 @@ export function subsystemHref(moduleName: string, path: string): string {
   return routeToHash({ view: 'subsystem', module: moduleName, path });
 }
 
-export function storyHref(slug: string): string {
-  return routeToHash({ view: 'story', slug });
+export function guideHref(slug: string): string {
+  return routeToHash({ view: 'guide', slug });
 }

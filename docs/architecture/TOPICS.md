@@ -1,8 +1,8 @@
-# Proposed Architecture Stories (Phase 2)
+# Proposed Architecture Guides (Phase 2)
 
-This document lists 20 candidate architecture stories for Phase 2 of the Freelancer Code Explorer. No story will be written until the owner reviews and approves the list.
+This document lists 20 candidate architecture guides for Phase 2 of the Freelancer Code Explorer. No guide will be written until the owner reviews and approves the list.
 
-Topics are ranked in reading order by how much each helps a newcomer understand the codebase. Every entry lists the target audience, rough size (`S` ≈ 1–2 screens, `M` ≈ 2–4 screens, `L` ≈ 4–6 screens), prerequisite stories, main symbols, and main files. All symbol and file names match the current repository tree.
+Topics are ranked in reading order by how much each helps a newcomer understand the codebase. Every entry lists the target audience, rough size (`S` ≈ 1–2 screens, `M` ≈ 2–4 screens, `L` ≈ 4–6 screens), prerequisite guides, main symbols, and main files. All symbol and file names match the current repository tree.
 
 ## Dependency overview
 
@@ -38,7 +38,7 @@ Topics are ranked in reading order by how much each helps a newcomer understand 
 - **Main symbols:** `WinMain`, `DALib::Startup`, `CFLServerApp`, `IServerImpl`, `IClientImpl`
 - **Main files:** `src/Freelancer/Client/Core/Main.cpp`, `src/FLServer/FLServerApp.cpp`, `src/Engine/DALib/DALib.cpp`, `bin/DACOM.INI`, `bin/dacomsrv.ini`, `bin/freelancer.ini`
 
-Explains how `freelancer.exe` and `FLServer.exe` share `Common.dll`, `Server.dll`, `Content.dll`, and the DACOM engine DLLs. Traces the exact startup sequence from `WinMain` / `CFLServerApp::InitInstance` through `DALib::Startup`, `[Libraries]` loading, resource DLL loading, and entering the main frame loop. Serves as the orientation map for every later story.
+Explains how `freelancer.exe` and `FLServer.exe` share `Common.dll`, `Server.dll`, `Content.dll`, and the DACOM engine DLLs. Traces the exact startup sequence from `WinMain` / `CFLServerApp::InitInstance` through `DALib::Startup`, `[Libraries]` loading, resource DLL loading, and entering the main frame loop. Serves as the orientation map for every later guide.
 
 ### 2. The DACOM component system and `IProfileParser`
 - **Audience:** contributors, modders

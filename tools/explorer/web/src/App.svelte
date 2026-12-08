@@ -7,8 +7,8 @@
   import FileView from './views/FileView.svelte';
   import SymbolView from './views/SymbolView.svelte';
   import SearchView from './views/SearchView.svelte';
-  import StoriesIndexView from './views/StoriesIndexView.svelte';
-  import StoryView from './views/StoryView.svelte';
+  import GuidesIndexView from './views/GuidesIndexView.svelte';
+  import GuideView from './views/GuideView.svelte';
   import { loadOverview } from './lib/data';
   import { parseHash, type Route } from './lib/router';
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
@@ -72,9 +72,9 @@
     <SymbolView symbolId={route.symbolId} {theme} />
   {:else if route.view === 'search'}
     <SearchView initialQuery={route.query} initialTab={route.tab} initialIniId={route.ini} />
-  {:else if route.view === 'stories'}
-    <StoriesIndexView />
-  {:else if route.view === 'story'}
-    <StoryView slug={route.slug} {theme} />
+  {:else if route.view === 'guides'}
+    <GuidesIndexView />
+  {:else if route.view === 'guide'}
+    <GuideView slug={route.slug} {theme} />
   {/if}
 </main>
