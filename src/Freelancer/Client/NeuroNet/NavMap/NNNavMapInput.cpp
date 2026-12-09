@@ -9,7 +9,7 @@
 #include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
 #include "NeuroNet/Economy/NNCommodityByBase.h"       // IsCommodityByBaseListedName (FUN_004a2310)
 #include "GameFlow/GF.h"                // RequestMissionBriefingContinue (FUN_0043d580)
-#include "Space/HUD/HUD_Waypoint.h"            // HUDWaypointSelectPlayerWaypoint / BestPath
+#include "Space/HUD/HUD_Waypoint.h"            // CHUD_Waypoint::SelectPlayerWaypoint / BestPath
 #include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "NeuroNet/Economy/InfocardMap.h"            // InfocardMapFind (FUN_00458890)
@@ -413,13 +413,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
             if (item->Variant == 1)
-                HUDWaypointSelectPlayerWaypoint(0); // FUN_004ceeb0
+                CHUD_Waypoint::SelectPlayerWaypoint(0); // FUN_004ceeb0
             return 1;
         }
         if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
             if (item->Variant == 1)
-                HUDWaypointSelectBestPath(0); // FUN_004cef30
+                CHUD_Waypoint::SelectBestPath(0); // FUN_004cef30
             return 1;
         }
         SpaceSendSetTarget(item->ID, SUBOBJ_ID_NONE); // FUN_0054bcb0

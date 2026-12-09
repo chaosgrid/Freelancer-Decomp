@@ -51,6 +51,21 @@ public:
     CNNTextControl* GetText() const { return m_Text; }
     CNNTextControl* GetTitle() const { return m_Title; }
 
+    // FUN_00473c00 (cdecl) -- unless one is registered, build an NN_Error under Parent, centre it,
+    // hide the title (flags &= 0xfc), set the explanation to Ids and capture the mouse. Returns at
+    // once.
+    static void Open(unsigned ids, CWin3D* parent);
+    // FUN_00473ca0 (cdecl) -- FUN_0059d9c0("NN_Error").
+    static CWin3D* Find();
+    // FUN_00473cb0 (cdecl) -- Open's body, then pump frames (Sleep 10, FUN_005b0b60, server
+    // step, FUN_0059e080, draw) until the dialog is gone or the message queue sees WM_QUIT.
+    // bUpdateServer picks IServer::Update over the client/server run-permission handshake.
+    static void RunModal(unsigned ids, bool updateServer, CWin3D* parent);
+    // FUN_00473e00 (cdecl) -- true at once when an NN_Error is already up; otherwise raise one with
+    // the title shown and Message (narrow, converted with mbstowcs) as the explanation, pump frames
+    // until it goes away, and return DAT_0066dc04 == 0.
+    static bool RunModalMessage(char const* message);
+
 private:
     unsigned char m_CursorDrawFlag; // +0x330
     CNNTextControl* m_Text;           // +0x334
@@ -64,18 +79,3 @@ private:
     // FUN_0043d2a0 on every child, slot 10 Destroy, delete.
     void Dismiss();
 };
-
-// FUN_00473c00 (cdecl) -- unless one is registered, build an NN_Error under Parent, centre it,
-// hide the title (flags &= 0xfc), set the explanation to Ids and capture the mouse. Returns at
-// once.
-void NNErrorOpen(unsigned ids, CWin3D* parent);
-// FUN_00473ca0 (cdecl) -- FUN_0059d9c0("NN_Error").
-CWin3D* NNErrorFind();
-// FUN_00473cb0 (cdecl) -- NNErrorOpen's body, then pump frames (Sleep 10, FUN_005b0b60, server
-// step, FUN_0059e080, draw) until the dialog is gone or the message queue sees WM_QUIT.
-// bUpdateServer picks IServer::Update over the client/server run-permission handshake.
-void NNErrorRunModal(unsigned ids, bool updateServer, CWin3D* parent);
-// FUN_00473e00 (cdecl) -- true at once when an NN_Error is already up; otherwise raise one with
-// the title shown and Message (narrow, converted with mbstowcs) as the explanation, pump frames
-// until it goes away, and return DAT_0066dc04 == 0.
-bool NNErrorRunModalMessage(char const* message);

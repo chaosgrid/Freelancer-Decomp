@@ -24,7 +24,7 @@
 #include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // NavBarRefreshRepairTab (FUN_004427e0), NavBarShowDealerTab (FUN_00442850)
+#include "GameFlow/NavBar.h"                // CNavBar::RefreshBarRepairTab (FUN_004427e0), CNavBar::ShowDealerTab (FUN_00442850)
 #include "NNDealer.h"
 #include "NeuroNet/NNMainButton.h"         // NN_MainButton::FreeScaledBackground (FUN_0045dc60)
 #include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
@@ -284,7 +284,7 @@ CNNInventory::~CNNInventory()
             CWin3D::DeleteTree(attached);
         }
         Dealer = nullptr;
-        NavBarShowDealerTab(); // FUN_00442850
+        CNavBar::ShowDealerTab(); // FUN_00442850
     }
 
     Vector const panelOrigin = {0.0f, 0.076f, -1.288f};
@@ -887,7 +887,7 @@ void CNNInventory::SellSelected(int count)
             ClearInfoCard(); // FUN_0047e9e0
     }
 
-    NavBarRefreshRepairTab(false);
+    CNavBar::RefreshBarRepairTab(false);
 }
 
 int CNNInventory::GetMarketPackagePrice(unsigned goodID)

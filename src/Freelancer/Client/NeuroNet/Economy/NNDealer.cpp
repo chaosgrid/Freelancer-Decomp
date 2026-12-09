@@ -18,7 +18,7 @@
 #include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
 #include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // NavBarOpenButton (FUN_00442200), NavBarRefreshRepairTab (FUN_004427e0)
+#include "GameFlow/NavBar.h"                // CNavBar::OpenButton (FUN_00442200), CNavBar::RefreshBarRepairTab (FUN_004427e0)
 #include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/NNModal.h"               // NNMainButtonOnModalOpen
 #include "Interface/Controls/NNStaticControl.h"
@@ -1104,7 +1104,7 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             NNMainButtonOnModalOpen(); // FUN_0045a460
             // FUN_00442200(7) -- the NavBar activates its ship dealer tab.
-            NavBarOpenButton(7);
+            CNavBar::OpenButton(7);
             return 1;
         }
         if (control == m_ContinueButton && Inventory != nullptr) // +0x9e0
@@ -1342,7 +1342,7 @@ void CNNDealer::BuyShip()
 
     // FUN_004427e0(1) -- the NavBar's repair tab disabled (the new ship
     // is undamaged).
-    NavBarRefreshRepairTab(true);
+    CNavBar::RefreshBarRepairTab(true);
 
     g_WeaponGroups.Clear(); // FUN_004f6190
     HUDPostCommand(USER_INVENTORY_CLOSE, 0); // FUN_005763b0

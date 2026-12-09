@@ -15,7 +15,7 @@
 #include "Interface/Pages/MenuNavState.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
 #include "NNLoadSave.h"           // OpenNNLoadSave (FUN_00488970)
 #include "GameFlow/LocationController.h"    // GetClientLocationCurrentBase (DAT_0066873c)
-#include "GameFlow/NavBar.h"               // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"               // CNavBar::CloseBarService (FUN_004424f0)
 #include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
 #include "Core/Player.h"                     // IsPlayerDocked (FUN_004c4810)
 #include "NNModal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen
@@ -70,7 +70,7 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     // FUN_004a6ba0 (RET 8).
     // No DAT_0066d359 test before closing NN_MainButton's panel here, unlike NN_Exit.
     NNMainButtonOnModalOpen();
-    NavBarCloseService(true); // FUN_004424f0(1)
+    CNavBar::CloseBarService(true); // FUN_004424f0(1)
     NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 

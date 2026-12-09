@@ -18,7 +18,7 @@
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
 #include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10)
 #include "Interface/WinControl.h"        // WinControl::SetProperty (slot 42)
-#include "NavBar.h"                // NavBarDestroy (FUN_00442130)
+#include "NavBar.h"                // CNavBar::DestroyBar (FUN_00442130)
 #include "NeuroNet/NNArrivalText.h"        // NNArrivalTextDestroy (FUN_0045b380)
 #include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarForgetLastObjective (FUN_004b9b30)
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
@@ -294,7 +294,7 @@ void ClearClientLocationMaps()
     g_LocationRooms.clear();
     g_LocationBaseByID.clear();
 
-    NavBarDestroy();
+    CNavBar::DestroyBar();
 }
 
 RoomData* LookupClientLocationRoom(unsigned locationID)
@@ -396,7 +396,7 @@ namespace
             }
         }
         entry->Runtime->PlayScenes();
-        NavBarEnsure();
+        CNavBar::Ensure();
     }
 
     // FUN_004397a0 — load a base: its runtime, RoomData::load on every room, and (with +0x5a
@@ -1011,7 +1011,7 @@ void ChangeClientLocation(unsigned location)
         if (server != nullptr)
             server->BaseExit(oldBase, GetPlayerConnectionID());
         g_LocationCurrentBase = 0;
-        NavBarDestroy();
+        CNavBar::DestroyBar();
         g_LocationCurrentBase = newBase;
         server = GetLocationServer();
         if (server != nullptr)
@@ -1112,7 +1112,7 @@ void LeaveClientLocationBase()
     if (server != nullptr)
         server->BaseExit(base, GetPlayerConnectionID());
     g_LocationCurrentBase = 0;
-    NavBarDestroy(); // FUN_00442130
+    CNavBar::DestroyBar(); // FUN_00442130
 }
 
 void DrawClientLocation()

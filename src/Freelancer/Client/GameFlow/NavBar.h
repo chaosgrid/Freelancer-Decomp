@@ -136,6 +136,32 @@ public:
     // FUN_00441ea0 (RET 0xc) -- replace the "m_ScaledBackground" child and scale its instance.
     void MakeScaledBackground(float scale, char const* mesh, Vector const* position);
 
+    // --- cdecl entry points that find the "NavBar" window ---
+    // FUN_00442060 -- the "NavBar" window, created when missing, told the room was entered (slot
+    // 45). Caller: the room load FUN_00439d80.
+    static void Ensure();
+    // FUN_004420a0 -- every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
+    static void DeleteRoomControls();
+    // FUN_00442130 -- the "NavBar" window's background, the room controls and the bar itself
+    // destroyed. Callers: the LocationController and IntroFocus::Init.
+    static void DestroyBar();
+    // FUN_004421a0 -- the bar hands over to the dealer (FUN_00477bf0(Index, 0, 0)).
+    static void OpenDealer(int index);
+    // FUN_00442200 -- the first button of Type activated (unless a repair redirect runs).
+    static void OpenButton(unsigned type);
+    // FUN_004424f0 -- the open service tab closed (FUN_0043e600 first when bNotify).
+    static void CloseBarService(bool notify);
+    // FUN_00442720 -- a NavBar and one of the four service windows exist.
+    static bool HasServiceWindow();
+    // FUN_00442790 -- the NavBar's mover or scaler runs (no slot 2 test).
+    static bool IsBarAnimating();
+    // FUN_004427e0 -- FUN_0043e570(bForce) on the bar.
+    static void RefreshBarRepairTab(bool force);
+    // FUN_00442810 -- FUN_00441c70 on the bar; false without one.
+    static bool BarCharacterClicked(CCharacterObject* character, int role);
+    // FUN_00442850 -- FUN_00441a40(0) on the bar.
+    static void ShowDealerTab();
+
     bool IsAnimating() const { return CButtonMover::IsActive() || CButtonScaler::IsActive(); }
 
     unsigned char GetRepairRedirect() const { return m_RepairRedirect; }
@@ -176,29 +202,3 @@ private:
     CNavBar(CNavBar const&) = delete;
     CNavBar& operator=(CNavBar const&) = delete;
 };
-
-// --- cdecl entry points (RoomControl / NavBar.cpp) ---
-// FUN_00442060 -- the "NavBar" window, created when missing, told the room was entered (slot
-// 45). Caller: the room load FUN_00439d80.
-void NavBarEnsure();
-// FUN_004420a0 -- every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
-void NavBarDeleteRoomControls();
-// FUN_00442130 -- the "NavBar" window's background, the room controls and the bar itself
-// destroyed. Callers: the LocationController and IntroFocus::Init.
-void NavBarDestroy();
-// FUN_004421a0 -- the bar hands over to the dealer (FUN_00477bf0(Index, 0, 0)).
-void NavBarOpenDealer(int index);
-// FUN_00442200 -- the first button of Type activated (unless a repair redirect runs).
-void NavBarOpenButton(unsigned type);
-// FUN_004424f0 -- the open service tab closed (FUN_0043e600 first when bNotify).
-void NavBarCloseService(bool notify);
-// FUN_00442720 -- a NavBar and one of the four service windows exist.
-bool NavBarHasServiceWindow();
-// FUN_00442790 -- the NavBar's mover or scaler runs (no slot 2 test).
-bool NavBarIsAnimating();
-// FUN_004427e0 -- FUN_0043e570(bForce) on the bar.
-void NavBarRefreshRepairTab(bool force);
-// FUN_00442810 -- FUN_00441c70 on the bar; false without one.
-bool NavBarCharacterClicked(CCharacterObject* character, int role);
-// FUN_00442850 -- FUN_00441a40(0) on the bar.
-void NavBarShowDealerTab();

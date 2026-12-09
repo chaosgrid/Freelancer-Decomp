@@ -15,7 +15,7 @@
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
 #include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/Dialogs/NNError.h"          // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"          // CNNError::RunModal (FUN_00473cb0)
 #include "NeuroNet/NNLoadSave.h"      // NNLoadSaveEntryText (FUN_00488b70)
 #include "Interface/UIPage/UIListBox.h"
 #include "Interface/UIPage/UIRichTextWin.h"
@@ -542,7 +542,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                 if (destroyed != SERVER_WAIT_CANCELLED)
                 {
                     // The delete failed.
-                    NNErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
+                    CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
                     m_SlideT = -2.0;
                     g_LoginMgr.ReloadFactions();
                     int const relisted = g_LoginMgr.RequestCharacterInfo();
@@ -552,7 +552,7 @@ bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsign
                         return true;
                     }
                     if (relisted != SERVER_WAIT_CANCELLED)
-                        NNErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
+                        CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 }
                 m_Result = MENU_STATE_SERVER_SELECT;
                 RefillLists();

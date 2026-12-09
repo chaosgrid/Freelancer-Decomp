@@ -117,9 +117,8 @@ namespace
 
     CFLFXMesh::~CFLFXMesh()
     {
-        // FUN_004f6b50 (entered on the ObjectHandle face): FUN_004f6a70 called directly (not
-        // through the vtable), then FUN_00420d10.
-        CFLFXMesh::Destroy();
+        // FUN_004f6b50 (entered on the ObjectHandle face): FUN_004f6a70, then FUN_00420d10.
+        Destroy();
     }
 
     Genresult DACOM_API CFLFXMeshComponent::QueryInterface(const char* iid, void** out)

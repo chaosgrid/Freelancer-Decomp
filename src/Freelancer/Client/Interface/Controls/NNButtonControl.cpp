@@ -108,59 +108,6 @@ namespace
         return nullptr;
     }
 
-    // The mouse ray LAB_0055b660 builds inline from the software cursor through the Win3D
-    // camera: near-plane point, FUN_00423b90 with a copy of the camera
-    // orientation, normalised by 1 / sqrt.
-    void CursorRayForUpdate(Vector* ray)
-    {
-        CSpaceCamera* const cam = Win3DGetCamera(); // DAT_0067dbf8
-        int cursorX = 0;
-        int cursorY = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-        Vector local;
-        local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                     cam->XScale * cam->ZNear);
-        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                     cam->YScale * cam->ZNear);
-        local.z = -cam->ZNear;
-        Matrix camOrientation;
-        camOrientation = cam->WorldXform.rotation; // DAT_0067dbfc
-        Vector world;
-        Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
-        double const inv =
-            ONE / sqrt((double)world.x * world.x +
-                        (double)world.y * world.y +
-                        (double)world.z * world.z);
-        ray->x = (float)(world.x * inv);
-        ray->y = (float)(world.y * inv);
-        ray->z = (float)(world.z * inv);
-    }
-
-    // The mouse ray FUN_0055b950 and LAB_0055c690 build inline: the near-plane
-    // point (FUN_004bdd40), the 3DMathEngine's TransformMatrix (DAT_00679aec +0x2c) with a copy
-    // of the camera orientation (DAT_0067dbfc), normalised by 1 / sqrt.
-    void CursorRayThroughMathEngine(Vector* ray)
-    {
-        CSpaceCamera* const cam = Win3DGetCamera(); // DAT_0067dbf8
-        int cursorX = 0;
-        int cursorY = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
-        Vector local;
-        cam->ScreenToNearPlane(local, (float)cursorX,
-                               (float)cursorY);
-        Matrix camOrientation;
-        camOrientation = cam->WorldXform.rotation;
-        Vector world;
-        ButtonMathEngine()->TransformMatrix(world, camOrientation, local);
-        double const inv =
-            ONE / sqrt((double)world.x * world.x +
-                        (double)world.y * world.y +
-                        (double)world.z * world.z);
-        ray->x = (float)(world.x * inv);
-        ray->y = (float)(world.y * inv);
-        ray->z = (float)(world.z * inv);
-    }
-
     // The holder tint FUN_00559aa0 and Draw write before FUN_0059efa0: bytes 0..2 into +0x14 / +0x18 / +0x1c, byte 3 into +0x24,
     // each times 1/255.
     void SetHolderTint(CClientMeshHolder* holder, unsigned char const* rgba)
@@ -492,7 +439,7 @@ void CNNButtonControl::Update()
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
-        CursorRayForUpdate(&ray);
+        Win3DCursorRay(&ray);
         if (HitTest(&ray)) // slot 4
         {
             if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) == 0)
@@ -717,7 +664,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 
         // The cursor ray (FUN_004bdd40), through the math engine.
         Vector ray;
-        CursorRayThroughMathEngine(&ray);
+        Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
 
         if (!HitTest(&ray)) // slot 4
         {
@@ -1155,7 +1102,7 @@ void CNNToggleButtonControl::Update()
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
     {
         Vector ray;
-        CursorRayThroughMathEngine(&ray);
+        Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
 
         bool const hit = HitTest(&ray); // slot 4
         unsigned char const bits = m_ButtonBits; // read after the call (0x0055cb68)

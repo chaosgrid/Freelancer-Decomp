@@ -14,7 +14,7 @@
 #include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // NavBarHasServiceWindow (FUN_00442720), NavBarIsAnimating (FUN_00442790)
+#include "GameFlow/NavBar.h"                // CNavBar::HasServiceWindow (FUN_00442720), CNavBar::IsBarAnimating (FUN_00442790)
 #include "NeuroNet/NNModal.h"               // NNMainButtonHasActivePanel, g_NNScreenUp
 #include "NeuroNet/NavMap/NNNavMap.h"              // NavMapRequestFocus (FUN_004a2aa0)
 #include "Interface/Controls/NNButtonControl.h"
@@ -80,9 +80,9 @@ namespace
     {
         if (IsPlayerDocked()) // FUN_004c4810
         {
-            if (NavBarHasServiceWindow()) // FUN_00442720
+            if (CNavBar::HasServiceWindow()) // FUN_00442720
                 return true;
-            if (NavBarIsAnimating()) // FUN_00442790
+            if (CNavBar::IsBarAnimating()) // FUN_00442790
                 return true;
         }
         else if (GetPlayerObjRW() == nullptr) // FUN_0054baf0
@@ -632,30 +632,9 @@ void CNNCommodityByBase::Update()
 
     CWin3D::Update();
 
-    // The cursor ray through the Win3D camera DAT_0067dbf8.
-    CSpaceCamera* const cam = Win3DGetCamera();
-    int cursorX = 0;
-    int cursorY = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
-    Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                 cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                 cam->YScale * cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix orientation;
-    orientation = cam->WorldXform.rotation;
-    if (g_CommodityByBaseMath == nullptr)
-        g_CommodityByBaseMath = Acquire3DMathEngine(); // FUN_005b73e0
-    Vector world;
-    g_CommodityByBaseMath->TransformMatrix(world, orientation, local);
-    double const inv = 1.0 / sqrt((double)world.x * world.x +
-                                  (double)world.y * world.y +
-                                  (double)world.z * world.z);
+    // The cursor ray through the Win3D camera.
     Vector ray;
-    ray.x = (float)(world.x * inv);
-    ray.y = (float)(world.y * inv);
-    ray.z = (float)(world.z * inv);
+    Win3DCursorRayThroughEngine(&ray, g_CommodityByBaseMath);
 
     // Column titles: the sorted column is amber (DAT_00679ba4), one under the mouse pulses.
     CWinControl* const titles[5] = {nullptr, m_PriceTitle, m_BaseTitle, m_SystemTitle, m_BuySellTitle};

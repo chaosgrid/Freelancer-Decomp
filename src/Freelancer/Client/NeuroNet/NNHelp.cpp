@@ -21,7 +21,7 @@
                                     // (FUN_004d4d50), GetObjectIDsName (FUN_005472a0),
                                     // GetShipPilotName (FUN_005472d0), NavMapSectorName
                                     // (FUN_0048dc10), HUDWideText
-#include "Space/HUD/HUD_Waypoint.h"           // GetHUDWaypoint (DAT_00674bc8), GetWaypointEntry
+#include "Space/HUD/HUD_Waypoint.h"           // CHUD_Waypoint::GetInstance (DAT_00674bc8), GetWaypointEntry
                                     // (FUN_004f42a0)
 #include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
                                     // (FUN_0057da40), RdlAppendNode
@@ -715,7 +715,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
             unsigned char userWaypoint = 0; // [ESP+0x1f]
             int waypointIndex = 0;           // [ESP+0x18]
             // ECX = DAT_00674bc8, used untested as in retail.
-            if (GetHUDWaypoint()->GetWaypointEntry(&userWaypoint, &waypointIndex))
+            if (CHUD_Waypoint::GetInstance()->GetWaypointEntry(&userWaypoint, &waypointIndex))
             {
                 if (userWaypoint != 0)
                 {

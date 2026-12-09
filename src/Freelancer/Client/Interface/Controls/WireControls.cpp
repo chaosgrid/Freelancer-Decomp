@@ -449,28 +449,8 @@ void CWireButtonControl::Update()
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) == 0)
         return;
 
-    CSpaceCamera* const cam = Win3DGetCamera(); // DAT_0067dbf8
-    int cursorX = 0;
-    int cursorY = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr); // DAT_00616840 / DAT_00616844
-    Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                 cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                 cam->YScale * cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix camOrientation;
-    camOrientation = cam->WorldXform.rotation; // DAT_0067dbfc
-    Vector world;
-    Win3DTransformByMatrix(world, camOrientation, local); // FUN_00423b90
-    double const inv =
-        ONE / sqrt((double)world.x * world.x +
-                    (double)world.y * world.y +
-                    (double)world.z * world.z);
     Vector ray;
-    ray.x = (float)(world.x * inv);
-    ray.y = (float)(world.y * inv);
-    ray.z = (float)(world.z * inv);
+    Win3DCursorRay(&ray);
 
     if (HitTest(&ray)) // slot 4
     {
@@ -537,25 +517,8 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         CWin3D::RemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
-        CSpaceCamera* const cam = Win3DGetCamera();
-        int cursorX = 0;
-        int cursorY = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-        Vector local;
-        cam->ScreenToNearPlane(local, (float)cursorX,
-                               (float)cursorY);
-        Matrix camOrientation;
-        camOrientation = cam->WorldXform.rotation;
-        Vector world;
-        WireMathEngine()->TransformMatrix(world, camOrientation, local);
-        double const inv =
-            ONE / sqrt((double)world.x * world.x +
-                        (double)world.y * world.y +
-                        (double)world.z * world.z);
         Vector ray;
-        ray.x = (float)(world.x * inv);
-        ray.y = (float)(world.y * inv);
-        ray.z = (float)(world.z * inv);
+        Win3DCursorRayFromNearPlane(&ray, g_WireMathEngine);
 
         if (!HitTest(&ray)) // slot 4
         {

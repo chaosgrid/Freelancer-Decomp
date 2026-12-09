@@ -283,7 +283,7 @@ int CPatrolRoute::GetPointsToGo() const
 CCargoScanRoute::CCargoScanRoute(CContentNpcShip* inShip)
 {
     m_Ship = inShip;
-    CCargoScanRoute::SetShip(inShip);
+    SetShip(inShip);
 }
 
 // FUN_06f0c2c0: Ship; the directives copied and each AddRef'ed; +0x14..+0x2c; the two

@@ -13,7 +13,7 @@
 #include "Common/CliArch.h"   // Archetype::LoadMountedEquipmentCompanions / HookUpInstanceTreeMaterials
 #include "Space/Effects/ClientFuse.h"
 #include "Space/Objects/ClientShipGameobj.h"  // CClientShipGameobj (FUN_00543380)
-#include "Space/HUD/HUD_Waypoint.h"    // HUDWaypointOnPlayerWaypointsCleared (FUN_004f4cd0)
+#include "Space/HUD/HUD_Waypoint.h"    // CHUD_Waypoint::OnPlayerWaypointsCleared (FUN_004f4cd0)
 #include "Interface/LoadingScreen.h"  // LoadingScreenStart (FUN_00579290)
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Archetype.h"
@@ -91,7 +91,7 @@ void ResetPlayerWaypoints()
     if (g_PlayerWaypointCount > 0)
     {
         g_PlayerWaypointCount = 0;
-        HUDWaypointOnPlayerWaypointsCleared();
+        CHUD_Waypoint::OnPlayerWaypointsCleared();
     }
 }
 

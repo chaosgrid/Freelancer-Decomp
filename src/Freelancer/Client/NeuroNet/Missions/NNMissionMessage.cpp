@@ -16,7 +16,7 @@
 #include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
 #include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
 #include "Common/MiscUtil.h"
-#include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0), NavBarHasServiceWindow (FUN_00442720)
+#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0), CNavBar::HasServiceWindow (FUN_00442720)
 #include "NeuroNet/NNMainButton.h"         // NN_MainButton::ResetPanel (FUN_0045cef0)
 #include "NeuroNet/NNModal.h"               // g_NNMissionMessage, NNMissionMessageDestroy, g_NNScreenUp,
                                     // NNModalPauseGame / ResumeGame, NNMainButtonOnModalOpen,
@@ -340,7 +340,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     SetPosition(&Placement.translation);
 
     NNMainButtonOnModalOpen();
-    NavBarCloseService(true);
+    CNavBar::CloseBarService(true);
 
     // FUN_004b5060 with the window's OWN +0x04 parent, not the one Create was given (the
     // factory is always called with null, so it is a root window).
@@ -355,7 +355,7 @@ void CNNMissionMessage::Update()
     // Unless this window paused the game, another NeuroNet panel or a base-service window takes
     // it down; a pop-up answers "later" (4) first.
     if (m_PausedGame == 0 &&
-        (NNMainButtonHasActivePanel() || NavBarHasServiceWindow())) // FUN_0045a470 / FUN_00442720
+        (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow())) // FUN_0045a470 / FUN_00442720
     {
         if (m_Kind == KIND_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), 4);

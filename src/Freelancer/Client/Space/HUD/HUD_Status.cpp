@@ -168,7 +168,7 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     m_HomePosition.z = 0.0f;
 
     CHUDItem::m_Name = "Test_Status";
-    CHUD_Status::Create(nullptr, nullptr);   // direct (non-virtual) call
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Status");
     ClassName = "HUD_Status";
 
@@ -521,31 +521,8 @@ void CHUD_Status::RefreshWeaponRows()
 
     // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera DAT_0067dbf8,
     // through a copy of its orientation DAT_0067dbfc, then normalised.
-    CSpaceCamera* const cam = Win3DGetCamera();
-    int cursorX = 0;
-    int cursorY = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-    Vector local;
-    local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                 cam->XScale * cam->ZNear);
-    local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                 cam->YScale * cam->ZNear);
-    local.z = -cam->ZNear;
-    Matrix orientation;
-    orientation = cam->WorldXform.rotation;
-    if (g_HUDStatusMath == nullptr)
-    {
-        g_HUDStatusMath = Acquire3DMathEngine();
-    }
-    Vector world;
-    g_HUDStatusMath->TransformMatrix(world, orientation, local);
-    double const inv = 1.0 / sqrt((double)world.x * world.x +
-                                  (double)world.y * world.y +
-                                  (double)world.z * world.z);
     Vector ray;
-    ray.x = (float)(world.x * inv);
-    ray.y = (float)(world.y * inv);
-    ray.z = (float)(world.z * inv);
+    Win3DCursorRayThroughEngine(&ray, g_HUDStatusMath);
 
     // Up to ten rows from m_WeaponTopRow (signed compares against Count). The active launcher's
     // row is DAT_00679bac, the rest DAT_00679bb0; a hovered row is pulsed unless the mouse pick

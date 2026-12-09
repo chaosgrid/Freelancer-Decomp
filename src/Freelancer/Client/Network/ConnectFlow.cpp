@@ -14,7 +14,7 @@
 #include "Core/Player.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
 #include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarReset (FUN_004b9bb0), StoryStarSetRankUp (FUN_004b9b20)
 #include "LoginMgr.h"
-#include "NeuroNet/Dialogs/NNError.h"       // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"       // CNNError::RunModal (FUN_00473cb0)
 #include "Space/PlayerSpawn.h"   // GetPlayerConnectionID (DAT_00673344)
 #include "ServerConnect.h"
 #include "Resources/StringIDs.h"
@@ -37,15 +37,15 @@ bool ConnectToServer(char const* iniPath)
         // A generic failure is not reported when the server already dropped us (DAT_0067ecbe).
         if (result == SERVER_WAIT_SESSION_FULL)
         {
-            NNErrorRunModal(IDS_ERR_SERVER_FULL, true, nullptr);
+            CNNError::RunModal(IDS_ERR_SERVER_FULL, true, nullptr);
         }
         else if (result == SERVER_WAIT_WRONG_PASSWORD)
         {
-            NNErrorRunModal(IDS_ERR_WRONG_PASSWORD, true, nullptr);
+            CNNError::RunModal(IDS_ERR_WRONG_PASSWORD, true, nullptr);
         }
         else if (!g_ServerDisconnected)
         {
-            NNErrorRunModal(IDS_ERR_CONNECT_FAILED, true, nullptr);
+            CNNError::RunModal(IDS_ERR_CONNECT_FAILED, true, nullptr);
         }
     }
 
@@ -89,19 +89,19 @@ bool LoginToServer()
         // the server already dropped us (DAT_0067ecbe).
         if (g_LoginMgr.GetLoginStatus() == LOGIN_BANNED)
         {
-            NNErrorRunModal(IDS_ERR_ACCOUNT_BANNED, true, nullptr);
+            CNNError::RunModal(IDS_ERR_ACCOUNT_BANNED, true, nullptr);
         }
         else if (g_LoginMgr.GetLoginStatus() == LOGIN_ALREADY_LOGGED_IN)
         {
-            NNErrorRunModal(IDS_ERR_ACCOUNT_IN_USE, true, nullptr);
+            CNNError::RunModal(IDS_ERR_ACCOUNT_IN_USE, true, nullptr);
         }
         else if (g_LoginMgr.GetLoginStatus() == LOGIN_ACCOUNT_LOCKED)
         {
-            NNErrorRunModal(IDS_ERR_ACCOUNT_LOCKED_BY_ADMIN, true, nullptr);
+            CNNError::RunModal(IDS_ERR_ACCOUNT_LOCKED_BY_ADMIN, true, nullptr);
         }
         else if (!g_ServerDisconnected)
         {
-            NNErrorRunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
+            CNNError::RunModal(IDS_ERR_ACCOUNT_NOT_VALID, true, nullptr);
         }
     }
 

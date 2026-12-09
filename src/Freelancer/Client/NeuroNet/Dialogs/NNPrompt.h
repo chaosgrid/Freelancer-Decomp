@@ -100,6 +100,25 @@ public:
     void SetEditText(std::wstring* value) { m_EditText = value; }
     void SetResult(PromptAnswer* value) { m_Result = value; }
 
+    // FUN_00473f70 (cdecl) -- mode 0. Raise (or reuse) the NN_Prompt, centre it, show Ids in style
+    // 0x5c12, seed the edit with *Text, point the dialog at *Text and at a local result, capture the
+    // mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT; otherwise
+    // result == 1 (OK or event 0x13). Text is not null-tested.
+    static bool RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
+                             int okToolTipIDs);
+
+    // FUN_004740f0 (cdecl) -- mode 1, the same loop. True only when the answer was Yes (result 1).
+    static bool RunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
+                         int yesToolTipIDs, int noToolTipIDs);
+
+    // FUN_00474260 (cdecl) -- mode 2, the same loop with RDL text and captions. False on WM_QUIT
+    // or when the dialog was closed without a choice (result 0: the X box or events 0xf / 0x12);
+    // Yes (result 2) -> *OutChoice = 0, No (result 3) -> *OutChoice = 1; true. Any other result
+    // (1, from ProcessMessage 0xf004) returns true and leaves *OutChoice alone.
+    static bool RunChoice(RenderDisplayList const* text, unsigned short styleID,
+                          RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+                          int* outChoice, bool updateServer);
+
 private:
     unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
     unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
@@ -119,22 +138,3 @@ private:
     // 0x004733d0 / 0x004734ff / 0x004736b4: release the mouse, delete the window.
     void Close();
 };
-
-// FUN_00473f70 (cdecl) -- mode 0. Raise (or reuse) the NN_Prompt, centre it, show Ids in style
-// 0x5c12, seed the edit with *Text, point the dialog at *Text and at a local result, capture the
-// mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT; otherwise
-// result == 1 (OK or event 0x13). Text is not null-tested.
-bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
-                          int okToolTipIDs);
-
-// FUN_004740f0 (cdecl) -- mode 1, the same loop. True only when the answer was Yes (result 1).
-bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
-                      int yesToolTipIDs, int noToolTipIDs);
-
-// FUN_00474260 (cdecl) -- mode 2, the same loop with RDL text and captions. False on WM_QUIT
-// or when the dialog was closed without a choice (result 0: the X box or events 0xf / 0x12);
-// Yes (result 2) -> *OutChoice = 0, No (result 3) -> *OutChoice = 1; true. Any other result
-// (1, from ProcessMessage 0xf004) returns true and leaves *OutChoice alone.
-bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
-                       RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
-                       int* outChoice, bool updateServer);

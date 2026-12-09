@@ -43,7 +43,7 @@ CECloakingDevice::CECloakingDevice(CEqObj* ownerObj, unsigned short equipID,
 {
     // FUN_06294460. The pad bytes +0x52/+0x53 are not written; the timer is set only by
     // Activate and then overwritten with cloakOutTime.
-    CECloakingDevice::Activate(true);
+    Activate(true);
     m_CloakTimer = CloakArch()->CloakOutTime;
 }
 

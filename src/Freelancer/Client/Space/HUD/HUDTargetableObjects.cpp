@@ -45,7 +45,7 @@
 #include "Interface/EventHandler.h" // HUDCommandRecord, RegisterEvent
 #include "HUD_Core.h"  // HUDSampleShieldHitPoints (FUN_004d4b50)
 #include "HUDTarget.h"       // g_HUDObjectsMath, HUDIsMousePickBlocked
-#include "HUD_Waypoint.h"     // HUDWaypointSelectPlayerWaypoint / HUDWaypointSelectBestPath
+#include "HUD_Waypoint.h"     // CHUD_Waypoint::SelectPlayerWaypoint / CHUD_Waypoint::SelectBestPath
 #include "Common/Fonts/IDsStrings.h"      // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"    // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject (FUN_0040f130)
@@ -2567,11 +2567,11 @@ unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
 
 bool HUDIsWaypointObjectID(unsigned objectID)
 {
-    // FUN_004d4220. GetHUDWaypoint() (DAT_00674bc8) is not null-tested, as retail.
+    // FUN_004d4220. CHUD_Waypoint::GetInstance() (DAT_00674bc8) is not null-tested, as retail.
     if (GetPlayerWaypointCount() > 0)
     {
         PlayerWaypointRecord* const waypoint = GetPlayerWaypoint(0);
-        if (GetHUDWaypoint()->IsWaypointAt(&waypoint->Pos))
+        if (CHUD_Waypoint::GetInstance()->IsWaypointAt(&waypoint->Pos))
             return true;
         if (waypoint->ObjectID != 0 && waypoint->ObjectID == objectID)
             return true;
@@ -2586,7 +2586,7 @@ bool HUDIsWaypointObjectID(unsigned objectID)
     Vector position;
     unsigned system = 0;
     if (point->ResolvePosition(&position, &system) &&
-        GetHUDWaypoint()->IsWaypointAt(&position))
+        CHUD_Waypoint::GetInstance()->IsWaypointAt(&position))
     {
         return true;
     }

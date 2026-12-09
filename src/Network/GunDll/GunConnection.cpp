@@ -137,7 +137,7 @@ CGunConnection::CGunConnection()
 // harm.
 CGunConnection::~CGunConnection()
 {
-    CGunConnection::Disconnect();
+    Disconnect();
     if (m_EventQueue != nullptr)
     {
         // The queue is released without dispatching; the sinks of its release events are deleted

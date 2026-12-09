@@ -12,7 +12,7 @@
 #include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Network/LoginMgr.h"            // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"         // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
-#include "NeuroNet/Dialogs/NNError.h"             // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"             // CNNError::RunModal (FUN_00473cb0)
 #include "PageCharacterSelect.h" // g_CharacterCreateSelection (DAT_0067bcf8)
 #include "Space/Cameras/SpaceCamera.h"         // AsCamera, CSpaceCamera::SetHalfFovX (FUN_0040f8c0)
 #include "Space/SceneObjDraw.h" // CSpaceCamera::SetNearFar (FUN_0040fb60)
@@ -399,7 +399,7 @@ void CPageCharacterCreate::Confirm()
     if (code == SERVER_WAIT_NAME_REFUSED)
     {
         // Refused: the page stays.
-        NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
+        CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
         return;
     }
     m_LeaveDirection = CHAR_CREATE_LEAVE_FAILED;
@@ -571,7 +571,7 @@ void CPageCharacterCreate::Update()
             }
             else if (direction == CHAR_CREATE_LEAVE_NAME_IN_USE)
             {
-                NNErrorRunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
+                CNNError::RunModal(IDS_ERR_CHARACTER_NAME_IN_USE, false, nullptr);
                 m_Result = MENU_STATE_BACK_TO_CHARACTER_SELECT;
             }
             else if (direction == CHAR_CREATE_LEAVE_CREATED)

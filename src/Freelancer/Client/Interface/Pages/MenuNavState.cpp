@@ -52,7 +52,7 @@
 #include "Interface/WinControl.h"
 
 #include "GameFlow/GF.h"         // ResetGameflowRoomLetterbox (IntroFocus slot 11)
-#include "GameFlow/NavBar.h"     // NavBarDestroy (FUN_00442130)
+#include "GameFlow/NavBar.h"     // CNavBar::DestroyBar (FUN_00442130)
 
 #include "Common/PlayerAccount.h" // CPlayerAccount (cases 2 and 4)
 #include "Common/CmnMisc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
@@ -1020,7 +1020,7 @@ namespace
             m_Nav.ScriptTimeRemainder = 0.0f;
             ResetClientLocationController(); // FUN_00439200 on DAT_00668708
             EnterClientLocationBase(baseID); // FUN_0043b290
-            NavBarDestroy();                 // FUN_00442130
+            CNavBar::DestroyBar();                 // FUN_00442130
             return true;
         }
 

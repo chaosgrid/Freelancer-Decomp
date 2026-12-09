@@ -16,7 +16,7 @@
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
 #include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/Dialogs/NNError.h"          // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"          // CNNError::RunModal (FUN_00473cb0)
 #include "Core/RegKeyStack.h"     // RegKeyStack
 #include "Network/ServerConnect.h"    // ShutdownServerConnection (FUN_005a8260)
 #include "Interface/Controls/ToolTipHoverInfo.h"     // ToolTipHoverInfo
@@ -792,13 +792,13 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         }
         else
         {
-            NNErrorRunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
+            CNNError::RunModal(IDS_ERR_CHARACTER_NOT_DESTROYED, false, nullptr);
             g_LoginMgr.ReloadFactions();
             int const relisted = g_LoginMgr.RequestCharacterInfo();
             if (relisted != SERVER_WAIT_ANSWERED)
             {
                 if (relisted != SERVER_WAIT_CANCELLED)
-                    NNErrorRunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
+                    CNNError::RunModal(IDS_ERR_CHARACTER_LIST_FAILED, false, nullptr);
                 m_Result = MENU_STATE_SERVER_SELECT;
             }
         }

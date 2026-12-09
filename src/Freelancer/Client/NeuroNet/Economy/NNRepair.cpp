@@ -20,7 +20,7 @@
 #include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
 #include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
@@ -364,7 +364,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             HideAndDeactivate();
             CWin3D::Reparent(this, nullptr); // FUN_0059dd00
-            NavBarCloseService(false);    // FUN_004424f0(0)
+            CNavBar::CloseBarService(false);    // FUN_004424f0(0)
             CWin3D::DeleteTree(this);
             return 0;
         }
@@ -775,7 +775,7 @@ bool CNNRepair::OnEvent(unsigned msgID)
         return false;
     HideAndDeactivate();
     CWin3D::Reparent(this, nullptr); // FUN_0059dd00
-    NavBarCloseService(false);    // FUN_004424f0(0)
+    CNavBar::CloseBarService(false);    // FUN_004424f0(0)
     CWin3D::DeleteTree(this);
     return true;
 }

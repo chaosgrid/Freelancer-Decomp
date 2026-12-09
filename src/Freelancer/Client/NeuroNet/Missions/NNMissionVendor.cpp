@@ -14,7 +14,7 @@
 #include "GameFlow/LocationController.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
 #include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/Controls/RichDisplay.h"
@@ -587,7 +587,7 @@ void CNNMissionVendor::Update()
     if (m_CloseRequested != 0)
     {
         m_CloseRequested = 0;
-        NavBarCloseService(false); // FUN_004424f0(0)
+        CNavBar::CloseBarService(false); // FUN_004424f0(0)
         CWin3D::DeleteTree(this);
     }
 }
@@ -642,7 +642,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext, 0);
-            NavBarCloseService(false);
+            CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
         }
@@ -689,7 +689,7 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
         return false;
     if (m_ResultCallback != nullptr)
         m_ResultCallback(m_ResultContext, 0);
-    NavBarCloseService(false);
+    CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
     return true;
 }
@@ -697,7 +697,7 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
 void CNNMissionVendor::CloseWindow()
 {
     // FUN_0048c720. The NavBar goes first; retail then tests `this` (its caller already has).
-    NavBarCloseService(false);
+    CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
 }
 

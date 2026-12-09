@@ -1519,7 +1519,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
             CWin3D::DeleteTree(bar->m_ScaledBackground);
             bar->m_ScaledBackground = nullptr;
         }
-        NavBarDeleteRoomControls();
+        DeleteRoomControls();
         bar->Destroy();
         delete bar; // usually this -- nothing after it touches a member
         return;
@@ -1921,7 +1921,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }
 
-void NavBarEnsure()
+void CNavBar::Ensure()
 {
     // FUN_00442060: found or created (FUN_0059db20("NavBar", "NavBar", 0, 0)), then slot 2 and
     // slot 45 (+0xb4, tail jump).
@@ -1938,7 +1938,7 @@ void NavBarEnsure()
     static_cast<CNavBar*>(control)->OnLocationEntered();
 }
 
-void NavBarDeleteRoomControls()
+void CNavBar::DeleteRoomControls()
 {
     // FUN_004420a0: for 1..9 each "RoomControl%d", then "ButtonControl%d", window answering
     // slot 2 goes through its scalar deleting dtor (no slot 10 Destroy).
@@ -1965,7 +1965,7 @@ void NavBarDeleteRoomControls()
     }
 }
 
-void NavBarDestroy()
+void CNavBar::DestroyBar()
 {
     // FUN_00442130: the "NavBar" window (no slot 2 test) -- its background subtree, the room
     // controls (FUN_004420a0), slot 10 and the scalar deleting dtor.
@@ -1978,12 +1978,12 @@ void NavBarDestroy()
         CWin3D::DeleteTree(bar->GetScaledBackground());
         bar->SetScaledBackground(nullptr);
     }
-    NavBarDeleteRoomControls();
+    DeleteRoomControls();
     bar->Destroy();
     delete bar;
 }
 
-void NavBarOpenDealer(int index)
+void CNavBar::OpenDealer(int index)
 {
     // FUN_004421a0.
     CNavBar* const bar = FindNavBar();
@@ -1997,7 +1997,7 @@ void NavBarOpenDealer(int index)
     NNInventoryOpenShipDealer(index, nullptr, nullptr); // FUN_00477bf0
 }
 
-void NavBarOpenButton(unsigned type)
+void CNavBar::OpenButton(unsigned type)
 {
     // FUN_00442200: not during a repair redirect; a running slide finished first; the first
     // button (of either kind) of Type activated.
@@ -2026,7 +2026,7 @@ void NavBarOpenButton(unsigned type)
     }
 }
 
-void NavBarCloseService(bool notify)
+void CNavBar::CloseBarService(bool notify)
 {
     // FUN_004424f0: the first open tab closed when it is a service (2 / 3 / 7 / 0xc; the
     // FUN_00440260 body inlined).
@@ -2034,7 +2034,7 @@ void NavBarCloseService(bool notify)
     if (bar == nullptr)
         return;
     if (notify)
-        CNavBar::NotifyServiceWindows();
+        NotifyServiceWindows();
     std::list<NavBarButton>::iterator it;
     for (it = bar->Buttons.begin(); it != bar->Buttons.end(); ++it)
     {
@@ -2046,7 +2046,7 @@ void NavBarCloseService(bool notify)
     }
 }
 
-bool NavBarHasServiceWindow()
+bool CNavBar::HasServiceWindow()
 {
     // FUN_00442720.
     if (FindNavBar() == nullptr)
@@ -2060,7 +2060,7 @@ bool NavBarHasServiceWindow()
     return Win3DFindByName("NN_MissionVendor") != nullptr;
 }
 
-bool NavBarIsAnimating()
+bool CNavBar::IsBarAnimating()
 {
     // FUN_00442790: the "NavBar" window's +0x32c / +0x34c active flags, no slot 2 test.
     CWin3D* const found = Win3DFindByName("NavBar");
@@ -2069,7 +2069,7 @@ bool NavBarIsAnimating()
     return static_cast<CNavBar*>(found)->IsAnimating();
 }
 
-void NavBarRefreshRepairTab(bool force)
+void CNavBar::RefreshBarRepairTab(bool force)
 {
     // FUN_004427e0.
     CNavBar* const bar = FindNavBar();
@@ -2078,7 +2078,7 @@ void NavBarRefreshRepairTab(bool force)
     bar->RefreshRepairTab(force);
 }
 
-bool NavBarCharacterClicked(CCharacterObject* character, int role)
+bool CNavBar::BarCharacterClicked(CCharacterObject* character, int role)
 {
     // FUN_00442810.
     CNavBar* const bar = FindNavBar();
@@ -2087,7 +2087,7 @@ bool NavBarCharacterClicked(CCharacterObject* character, int role)
     return bar->CharacterClicked(character, role);
 }
 
-void NavBarShowDealerTab()
+void CNavBar::ShowDealerTab()
 {
     // FUN_00442850.
     CNavBar* const bar = FindNavBar();

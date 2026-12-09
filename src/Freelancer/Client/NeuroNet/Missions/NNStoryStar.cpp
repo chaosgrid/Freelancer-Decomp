@@ -23,7 +23,7 @@
 #include "Core/MainCommandHandler.h" // SetClientQuitRequested (FUN_005b2c50)
 #include "Interface/Pages/MenuNavState.h"     // MenuNavSetIntroModeRequest (FUN_00564b10)
 #include "Interface/UISounds.h"         // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "GameFlow/NavBar.h"              // NavBarCloseService (FUN_004424f0), NavBarHasServiceWindow (FUN_00442720)
+#include "GameFlow/NavBar.h"              // CNavBar::CloseBarService (FUN_004424f0), CNavBar::HasServiceWindow (FUN_00442720)
 #include "NeuroNet/NNArrivalText.h"      // CNNArrivalText::IsCaptionVisible (FUN_0045b2c0)
 #include "NeuroNet/NNLoadSave.h"         // OpenNNLoadSave (FUN_00488970)
 #include "NeuroNet/NNMainButton.h"       // NN_MainButton, g_NNKeepPanelOpen (DAT_0066d359)
@@ -783,7 +783,7 @@ void StoryStarTick()
         canShow = false;
     if (NNMainButtonHasActivePanel())
         return;
-    if (NavBarHasServiceWindow()) // FUN_00442720
+    if (CNavBar::HasServiceWindow()) // FUN_00442720
         return;
     if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
         return;
@@ -895,7 +895,7 @@ void CMissionObjectiveWindow::Update()
 
     // Another NeuroNet window cuts a banner still in its first half short: straight to the
     // fade-out, the objective kept.
-    if (NNMainButtonHasActivePanel() || NavBarHasServiceWindow() ||
+    if (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow() ||
         StoryStarMissionMessageUp() || Win3DFindByName("NN_Trade") != nullptr ||
         Win3DFindByName("NN_Scanner") != nullptr ||
         Win3DFindByName("NN_CommodityByBase") != nullptr)
@@ -1066,7 +1066,7 @@ CNNStoryStar::~CNNStoryStar()
 bool CNNStoryStar::Create(CWin3D* newParent, void* data)
 {
     // FUN_004bb810 (RET 8).
-    NavBarCloseService(true); // FUN_004424f0(1)
+    CNavBar::CloseBarService(true); // FUN_004424f0(1)
     SetMesh(g_StoryStarFrameMesh, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
@@ -1272,7 +1272,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // NN_MainButton's panel closes (FUN_0045a460), the NavBar collapses.
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true); // FUN_004424f0(1)
+        CNavBar::CloseBarService(true); // FUN_004424f0(1)
         return 1;
     }
     if (clicked == m_MissionButton)
@@ -1288,21 +1288,21 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (clicked == m_LoadAutosaveButton)
     {
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true);
+        CNavBar::CloseBarService(true);
         LoadAutosave(); // FUN_004bc830
         return 1;
     }
     if (clicked == m_LoadSavegameButton)
     {
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true);
+        CNavBar::CloseBarService(true);
         OpenNNLoadSave(NN_LOAD_SAVE_MODE_STORY_STAR); // FUN_00488970(3)
         return 1;
     }
     if (clicked == m_MainMenuButton)
     {
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true);
+        CNavBar::CloseBarService(true);
         SetClientQuitRequested(true); // FUN_005b2c50: DAT_0067ecbd = 1
         return 1;
     }
@@ -1310,7 +1310,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // DAT_0066d35a = 1, reload the character, USER_EXIT_GAME (0xc5).
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true);
+        CNavBar::CloseBarService(true);
         g_NNStoryStarKeepPending = 1;
         MenuNavSetIntroModeRequest(INTRO_MODE_RELOAD_CHARACTER); // FUN_00564b10(4)
         HUDPostCommand(USER_EXIT_GAME, 0);
@@ -1319,7 +1319,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (clicked == m_NewPlayerButton)
     {
         NNMainButtonOnModalOpen();
-        NavBarCloseService(true);
+        CNavBar::CloseBarService(true);
         MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, 0);
         return 1;
@@ -1329,7 +1329,7 @@ intptr_t CNNStoryStar::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     // The server link goes first (FUN_005a8260).
     NNMainButtonOnModalOpen();
-    NavBarCloseService(true);
+    CNavBar::CloseBarService(true);
     ShutdownServerConnection();
     MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
     HUDPostCommand(USER_EXIT_GAME, 0);

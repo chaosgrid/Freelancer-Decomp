@@ -11,7 +11,7 @@
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "MenuNavState.h"
-#include "NeuroNet/Dialogs/NNPrompt.h"    // NNPromptRunYesNo, NNPromptRunChoice
+#include "NeuroNet/Dialogs/NNPrompt.h"    // CNNPrompt::RunYesNo, CNNPrompt::RunChoice
 
 #include "Common/ErrorHandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
 #include "Resources/StringIDs.h"
@@ -416,7 +416,7 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
         // declined -> true, nothing started, the latch left clear.
         if (g_MultiplayerNoticeAccepted == 0)
         {
-            if (!NNPromptRunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
+            if (!CNNPrompt::RunYesNo(IDS_MP_ESRB_NOTICE, 0xc9b7, false, 0, 0))
                 return true;
         }
 
@@ -433,8 +433,8 @@ bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
             RdlRemoveLastParagraph(question);
 
         int choice = -1;
-        if (!NNPromptRunChoice(&question, 0xc9b7, &lanCaption, &internetCaption, &choice,
-                               false))
+        if (!CNNPrompt::RunChoice(&question, 0xc9b7, &lanCaption, &internetCaption, &choice,
+                                  false))
             return true;
 
         g_EnumerateLanHosts = 1;

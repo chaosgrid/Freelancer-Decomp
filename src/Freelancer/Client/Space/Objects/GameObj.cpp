@@ -51,7 +51,7 @@
 #include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
 #include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
-#include "Space/HUD/HUD_Waypoint.h"        // GetHUDWaypoint (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
+#include "Space/HUD/HUD_Waypoint.h"        // CHUD_Waypoint::GetInstance (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)

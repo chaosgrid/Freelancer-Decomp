@@ -16,8 +16,8 @@
                                     // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
 #include "NNDealer.h"              // CNNDealer::GetBaseFactionFeeling (FUN_00483df0)
-#include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0), NavBarShowDealerTab
-                                    // (FUN_00442850), NavBarOpenDealer (FUN_004421a0)
+#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0), CNavBar::ShowDealerTab
+                                    // (FUN_00442850), CNavBar::OpenDealer (FUN_004421a0)
 #include "NNInventory.h"           // resale values
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (+0x334)
 #include "Interface/Controls/TextScratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
@@ -601,8 +601,8 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
     // first.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 && key == VK_ESCAPE)
     {
-        NavBarCloseService(false); // FUN_004424f0(0)
-        NavBarShowDealerTab();     // FUN_00442850
+        CNavBar::CloseBarService(false); // FUN_004424f0(0)
+        CNavBar::ShowDealerTab();     // FUN_00442850
         CWin3D::DeleteTree(this);
     }
     return false;
@@ -620,8 +620,8 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // caseD_26: a click.
         if (sender == m_CancelButton)
         {
-            NavBarCloseService(false);
-            NavBarShowDealerTab();
+            CNavBar::CloseBarService(false);
+            CNavBar::ShowDealerTab();
             CWin3D::DeleteTree(this);
             return 1;
         }
@@ -630,7 +630,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // The window closes and the NavBar opens the dealer with the selected row's order.
             int const index = m_RowIndices[m_Selected];
             CWin3D::DeleteTree(this);
-            NavBarOpenDealer(index); // FUN_004421a0
+            CNavBar::OpenDealer(index); // FUN_004421a0
             return 1;
         }
         for (int row = 0; row < m_RowCount; ++row)
@@ -664,10 +664,10 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_RowStatus[row] != SHIP_ROW_BUYABLE)
             return 0;
         int const index = m_RowIndices[row];
-        NavBarCloseService(false);
-        NavBarShowDealerTab();
+        CNavBar::CloseBarService(false);
+        CNavBar::ShowDealerTab();
         CWin3D::DeleteTree(this);
-        NavBarOpenDealer(index);
+        CNavBar::OpenDealer(index);
         return 1;
     }
     case WIN_NOTIFY_HIGHLIGHT:
@@ -701,8 +701,8 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
         // caseD_4e: close. Retail tests `this` first.
-        NavBarCloseService(false);
-        NavBarShowDealerTab();
+        CNavBar::CloseBarService(false);
+        CNavBar::ShowDealerTab();
         CWin3D::DeleteTree(this);
         return 0;
     default:
@@ -715,8 +715,8 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
     // LAB_004b9370 (RET 4), the Event::Handler face (this - 0x32c): USER_CANCEL closes the window.
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    NavBarCloseService(false);
-    NavBarShowDealerTab();
+    CNavBar::CloseBarService(false);
+    CNavBar::ShowDealerTab();
     CWin3D::DeleteTree(this);
     return true;
 }

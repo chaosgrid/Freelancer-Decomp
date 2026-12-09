@@ -690,33 +690,8 @@ void CNNTextControl::Draw()
         FontAtlasSetDrawColor((unsigned)m_TextColour); // +0x348
         if (m_Clickable != 0)
         {
-            // The cursor (DAT_00616840 / DAT_00616844) onto the near plane of the Win3D camera
-            // DAT_0067dbf8, inline.
-            CSpaceCamera* const cam = Win3DGetCamera();
-            int cursorX = 0;
-            int cursorY = 0;
-            GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-            Vector nearObject;
-            nearObject.x = (float)(
-                ((double)cursorX - (double)cam->ScreenCenterX) /
-                (double)cam->XScale * (double)cam->ZNear);
-            nearObject.y = (float)(
-                ((double)cursorY - (double)cam->ScreenCenterY) /
-                (double)cam->YScale * (double)cam->ZNear);
-            nearObject.z = -cam->ZNear;
-            // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
-            // normalised inline.
-            Matrix camOrientation;
-            camOrientation = cam->WorldXform.rotation;
-            Vector dir;
-            Win3DTransformByMatrix(dir, camOrientation, nearObject);
-            double const inv = 1.0 / sqrt((double)dir.x * dir.x +
-                                          (double)dir.y * dir.y +
-                                          (double)dir.z * dir.z);
             Vector ray;
-            ray.x = (float)(dir.x * inv);
-            ray.y = (float)(dir.y * inv);
-            ray.z = (float)(dir.z * inv);
+            Win3DCursorRay(&ray);
             // A hit with m_HoverPulse set draws in the pulse colour (FUN_00561da0).
             if (HitTest(&ray) && m_HoverPulse != 0)
             {

@@ -384,8 +384,8 @@ namespace
     }
 } // namespace
 
-bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
-                          int okToolTipIDs)
+bool CNNPrompt::RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
+                             int okToolTipIDs)
 {
     // FUN_00473f70.
     NNPromptPayload payload = {okToolTipIDs, 0, PROMPT_MODE_TEXT_ENTRY};
@@ -409,8 +409,8 @@ bool NNPromptRunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
     return result == PROMPT_ANSWER_YES;
 }
 
-bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
-                      int yesToolTipIDs, int noToolTipIDs)
+bool CNNPrompt::RunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
+                         int yesToolTipIDs, int noToolTipIDs)
 {
     // FUN_004740f0.
     NNPromptPayload payload = {yesToolTipIDs, noToolTipIDs, PROMPT_MODE_YES_NO};
@@ -429,9 +429,9 @@ bool NNPromptRunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
     return result == PROMPT_ANSWER_YES;
 }
 
-bool NNPromptRunChoice(RenderDisplayList const* text, unsigned short styleID,
-                       RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
-                       int* outChoice, bool updateServer)
+bool CNNPrompt::RunChoice(RenderDisplayList const* text, unsigned short styleID,
+                          RenderDisplayList const* yesCaption, RenderDisplayList const* noCaption,
+                          int* outChoice, bool updateServer)
 {
     // FUN_00474260.
     NNPromptPayload payload = {0, 0, PROMPT_MODE_CHOICE};

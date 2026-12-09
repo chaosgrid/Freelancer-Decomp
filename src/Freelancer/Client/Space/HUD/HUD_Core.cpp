@@ -167,7 +167,7 @@ CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     // FUN_004d4db0. Create(0, 0) is a direct (non-virtual) call. Retail does not write the six
     // child pointers in the ctor; Create fills them before anything reads them.
     CHUDItem::m_Name = "Core";
-    CHUD_Core::Create(nullptr, nullptr);
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
     ClassName = "HUD_Core";
     m_LastVelocity = -999;

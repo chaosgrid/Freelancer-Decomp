@@ -38,7 +38,7 @@
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUD.h"
 #include "Space/Effects/JumpEffect.h"    // JumpShipEffect::Tunnel (+0x24)
-#include "Space/HUD/HUD_Waypoint.h"   // HUDWaypointGetObjectCount / HUDWaypointGetObject (FUN_004c83c0 / 83e0)
+#include "Space/HUD/HUD_Waypoint.h"   // CHUD_Waypoint::GetObjectCount / CHUD_Waypoint::GetObjectAt (FUN_004c83c0 / 83e0)
 #include "Common/Graphics/PartCache.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Cameras/GameCam.h"
@@ -1853,10 +1853,10 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
 
         // Then the HUD "Waypoint" item's watched object, one at most (FUN_004c83c0 /
         // FUN_004c83e0). Reached also when the bucket or its fill came back empty.
-        int const waypointObjects = HUDWaypointGetObjectCount();
+        int const waypointObjects = CHUD_Waypoint::GetObjectCount();
         for (int index = 0; index < waypointObjects; ++index)
         {
-            IObjRW* const waypointObj = HUDWaypointGetObject(index);
+            IObjRW* const waypointObj = CHUD_Waypoint::GetObjectAt(index);
             EnqueueObject(static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(waypointObj)),
                           cam);
         }

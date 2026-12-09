@@ -96,7 +96,7 @@ CMissionObject::~CMissionObject()
 {
     RandEncs.clear();
     while (!Players.empty() && Players.begin()->second != nullptr)
-        CMissionObject::RemovePlayer(CMissionObject::FindPlayer(Players.begin()->second->GetPlayerID()));
+        RemovePlayer(FindPlayer(Players.begin()->second->GetPlayerID()));
     // A jumper out of every system (state not 0) is owned by nobody else.
     std::list<MissionJumper>::iterator it = Jumpers.begin();
     for (; it != Jumpers.end(); ++it)

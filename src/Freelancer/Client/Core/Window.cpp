@@ -93,7 +93,7 @@ namespace
         // FUN_00471f30 raises NN_Exit.
         if (!RenderMgrFrameReady())
             return false;
-        if (NNErrorFind() != nullptr)      // FUN_00473ca0
+        if (CNNError::Find() != nullptr)      // FUN_00473ca0
             return false;
         if (NNNetworkOperationIsOpen())    // FUN_00473be0
             return false;

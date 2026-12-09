@@ -23,7 +23,7 @@
 #include "Core/GameOptions.h"  // GetGameOption, GAME_OPT_PLANETS, GAME_OPT_SUN
 #include "Common/Audio/ClientSoundArch.h"  // LookupClientSoundArch
 #include "Space/Effects/JumpEffect.h"  // JumpGateEffect
-#include "Space/HUD/HUD_Waypoint.h"  // CHUD_Waypoint, GetHUDWaypoint
+#include "Space/HUD/HUD_Waypoint.h"  // CHUD_Waypoint, CHUD_Waypoint::GetInstance
 #include "Common/Mouse.h"  // GetClientMouseCursorDrawFlag
 #include "Interface/Controls/UIPulse.h"  // g_NNPaletteViolet
 #include "Interface/Win3DEngineSubmit.h"  // SubmitWin3DMaterialEngineInstance, SubmitWin3DTintedEngineInstanceWrapped
@@ -215,14 +215,14 @@ unsigned* CClientSolarGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera
         *outLOD = lod;
         return outLOD;
     }
-    CHUD_Waypoint* const waypoint = GetHUDWaypoint();
+    CHUD_Waypoint* const waypoint = CHUD_Waypoint::GetInstance();
     if (waypoint == nullptr)
     {
         *outLOD = lod;
         return outLOD;
     }
-    bool const active = GetHUDWaypoint()->IsActive();
-    float const fade = GetHUDWaypoint()->GetScale();
+    bool const active = CHUD_Waypoint::GetInstance()->IsActive();
+    float const fade = CHUD_Waypoint::GetInstance()->GetScale();
     if (!active)
     {
         *outLOD = lod;

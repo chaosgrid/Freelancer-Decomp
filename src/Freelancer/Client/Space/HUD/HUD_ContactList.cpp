@@ -23,7 +23,7 @@
 #include "Interface/EventHandler.h"    // RegisterEvent, USER_NEXT_TARGET / USER_PREV_TARGET
 #include "HUD_Core.h"         // g_HUDTargetPanel (DAT_00674b04)
 #include "HUDTarget.h"              // CHUDTarget, HUDReputationColor, HUDIsUnvisitedSolar ...
-#include "HUD_Waypoint.h"            // GetHUDWaypoint (DAT_00674bc8), HudWaypointSelect*
+#include "HUD_Waypoint.h"            // CHUD_Waypoint::GetInstance (DAT_00674bc8), CHUD_Waypoint::Select*
 #include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
 #include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
@@ -242,7 +242,7 @@ namespace
                 return false;
             }
             PlayerWaypointRecord* const record = GetPlayerWaypoint(index); // FUN_004c46a0
-            if (GetHUDWaypoint()->IsWaypointAt(&record->Pos))     // FUN_004f4b90
+            if (CHUD_Waypoint::GetInstance()->IsWaypointAt(&record->Pos))     // FUN_004f4b90
             {
                 return true;
             }
@@ -260,7 +260,7 @@ namespace
         Vector pos;
         unsigned system = 0;
         if (waypoint->ResolvePosition(&pos, &system) && // FUN_004c52d0
-            GetHUDWaypoint()->IsWaypointAt(&pos))
+            CHUD_Waypoint::GetInstance()->IsWaypointAt(&pos))
         {
             return true;
         }
@@ -280,45 +280,6 @@ namespace
         unsigned type = 0;
         gameobj->GetType(type);
         return (type & OBJ_TRADELANE_RING) == 0;
-    }
-
-    // The cursor ray Draw builds for the hover test: the cursor pixel (DAT_00616840 / 44) onto
-    // the near plane of the Win3D camera DAT_0067dbf8, turned by a copy of its orientation
-    // DAT_0067dbfc -- through FUN_00423b90 in the refresh pass, through this TU's lazy
-    // 3DMathEngine in the layout pass -- then normalised.
-    void ContactCursorRay(Vector* outRay, bool throughEngine)
-    {
-        CSpaceCamera* const cam = Win3DGetCamera();
-        int cursorX = 0;
-        int cursorY = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, nullptr);
-        Vector local;
-        local.x = (float)(((double)cursorX - cam->ScreenCenterX) /
-                                     cam->XScale * cam->ZNear);
-        local.y = (float)(((double)cursorY - cam->ScreenCenterY) /
-                                     cam->YScale * cam->ZNear);
-        local.z = -cam->ZNear;
-        Matrix orientation;
-        orientation = cam->WorldXform.rotation;
-        Vector world;
-        if (throughEngine)
-        {
-            if (g_ContactListMath == nullptr)
-            {
-                g_ContactListMath = Acquire3DMathEngine();   // FUN_005b73e0
-            }
-            g_ContactListMath->TransformMatrix(world, orientation, local);
-        }
-        else
-        {
-            Win3DTransformByMatrix(world, orientation, local); // FUN_00423b90
-        }
-        double const inv = 1.0 / sqrt((double)world.x * world.x +
-                                      (double)world.y * world.y +
-                                      (double)world.z * world.z);
-        outRay->x = (float)(world.x * inv);
-        outRay->y = (float)(world.y * inv);
-        outRay->z = (float)(world.z * inv);
     }
 
     // The label both name paths of the layout pass build: the client object's Font::String
@@ -523,7 +484,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
     // FUN_004cf390. Create(0, 0) is a direct (non-virtual) call. m_RowLabels is not written by
     // the ctor (Draw zeroes it before any read).
     CHUDItem::m_Name = "ContactList";
-    CHUD_ContactList::Create(nullptr, nullptr);
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_ContactList");
     ClassName = "HUD_ContactList";
 
@@ -817,13 +778,13 @@ void CHUD_ContactList::SelectEntry(int index)
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT)
     {
         // FUN_004ceeb0 inlined.
-        HUDWaypointSelectPlayerWaypoint(entry.Index);
+        CHUD_Waypoint::SelectPlayerWaypoint(entry.Index);
         return;
     }
     if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
         // FUN_004cef30 inlined.
-        HUDWaypointSelectBestPath(entry.Index);
+        CHUD_Waypoint::SelectBestPath(entry.Index);
         return;
     }
     // Target the object, unless it is the player.
@@ -1950,7 +1911,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     else
     {
         Vector ray;
-        ContactCursorRay(&ray, false);
+        Win3DCursorRay(&ray);
         if ((m_Icons[row]->HitTest(&ray) || m_RangeTexts[row]->HitTest(&ray) ||
              m_NameTexts[row]->HitTest(&ray)) &&
             !HUDIsMousePickBlocked())
@@ -2055,7 +2016,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     else
     {
         Vector ray;
-        ContactCursorRay(&ray, true);
+        Win3DCursorRayThroughEngine(&ray, g_ContactListMath);
         if ((m_Icons[row]->HitTest(&ray) || m_RangeTexts[row]->HitTest(&ray) ||
              m_NameTexts[row]->HitTest(&ray)) &&
             !HUDIsMousePickBlocked())

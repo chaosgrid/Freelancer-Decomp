@@ -55,7 +55,7 @@ public:
     // FUN_004f42e0 (thiscall, RET 0x10) -- make Pos the waypoint: bUser / Index / Id say which
     // list entry it is. The same entry at (within 2 m) the same place only re-targets it;
     // otherwise the old waypoint Solar is released and a new one is spawned and targeted.
-    // Callers: Render, HUDWaypointSelectBestPath / SelectPlayerWaypoint (FUN_004cef30 /
+    // Callers: Render, SelectBestPath / SelectPlayerWaypoint (FUN_004cef30 /
     // FUN_004ceeb0), the contact list.
     void SetWaypoint(Vector const* pos, bool user, int index, int id);
     // FUN_004f42a0 (thiscall) -- with a live waypoint: its list and index, true.
@@ -73,6 +73,32 @@ public:
     BaseWatcher const& GetWaypoint() const { return m_Waypoint; }
     BaseWatcher& GetWaypoint() { return m_Waypoint; }
 
+    // DAT_00674bc8 -- the live HUD_Waypoint, or null.
+    static CHUD_Waypoint* GetInstance();
+
+    // FUN_004f4cd0 (cdecl) -- the player's waypoint list was emptied: with a live, active waypoint
+    // and a player ship, clear the ship's target (IObjAffect::set_target(0, SUBOBJ_ID_NONE,
+    // player connection)). Callers: FUN_004c46c0 (PlayerSpawn.cpp) and 0x004c4aaa.
+    static void OnPlayerWaypointsCleared();
+
+    // FUN_004c83c0 (cdecl) -- 1 when the waypoint has a Solar, else 0 (DAT_00674bc8 is not
+    // tested). Caller: the space draw.
+    static int GetObjectCount();
+    // FUN_004c83e0 (cdecl) -- object Index of that list: the waypoint Solar for 0, null otherwise.
+    // Caller: the space draw.
+    static IObjRW* GetObjectAt(int objectIndex);
+
+    // FUN_004cef30 (cdecl) -- make best-path point Index the waypoint: target the object its
+    // record names, else put the waypoint at the record's position. Retail keeps it with HUD_Comm;
+    // Render calls it with 0 when a best-path waypoint is lost.
+    static void SelectBestPath(int index);
+
+    // FUN_004ceeb0 (cdecl) -- make the player's waypoint Index the waypoint: a waypoint on an object
+    // sends "select target" (0x1c) for it; otherwise HUD_Waypoint::SetWaypoint(&Pos, true, Index,
+    // autoID). Retail keeps it with HUD_Comm. Callers: 0x00494017,
+    // HUD_Targetable_Objects::PickUnderCursor.
+    static void SelectPlayerWaypoint(int index);
+
 private:
     BaseWatcher m_Waypoint;          // +0x364 the waypoint Solar (its Watchable, IObjRW + 8)
     int m_SpawnCounter;              // +0x36c -1; "waypoint_target%d" uses it, then ++
@@ -89,29 +115,3 @@ private:
     CHUD_Waypoint(CHUD_Waypoint const&) = delete;
     CHUD_Waypoint& operator=(CHUD_Waypoint const&) = delete;
 };
-
-// DAT_00674bc8 -- the live HUD_Waypoint, or null.
-CHUD_Waypoint* GetHUDWaypoint();
-
-// FUN_004f4cd0 (cdecl) -- the player's waypoint list was emptied: with a live, active waypoint
-// and a player ship, clear the ship's target (IObjAffect::set_target(0, SUBOBJ_ID_NONE,
-// player connection)). Callers: FUN_004c46c0 (PlayerSpawn.cpp) and 0x004c4aaa.
-void HUDWaypointOnPlayerWaypointsCleared();
-
-// FUN_004c83c0 (cdecl) -- 1 when the waypoint has a Solar, else 0 (DAT_00674bc8 is not
-// tested). Caller: the space draw.
-int HUDWaypointGetObjectCount();
-// FUN_004c83e0 (cdecl) -- object Index of that list: the waypoint Solar for 0, null otherwise.
-// Caller: the space draw.
-IObjRW* HUDWaypointGetObject(int objectIndex);
-
-// FUN_004cef30 (cdecl) -- make best-path point Index the waypoint: target the object its
-// record names, else put the waypoint at the record's position. Retail keeps it with HUD_Comm;
-// Render calls it with 0 when a best-path waypoint is lost.
-void HUDWaypointSelectBestPath(int index);
-
-// FUN_004ceeb0 (cdecl) -- make the player's waypoint Index the waypoint: a waypoint on an object
-// sends "select target" (0x1c) for it; otherwise HUD_Waypoint::SetWaypoint(&Pos, true, Index,
-// autoID). Retail keeps it with HUD_Comm. Callers: 0x00494017,
-// HUD_Targetable_Objects::PickUnderCursor.
-void HUDWaypointSelectPlayerWaypoint(int index);

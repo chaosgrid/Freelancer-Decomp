@@ -7,7 +7,7 @@
 #include "Core/Globals.h"            // g_Client.window (DAT_0067eca0)
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"      // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
-#include "GameFlow/NavBar.h"            // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"            // CNavBar::CloseBarService (FUN_004424f0)
 #include "NeuroNet/NNPause.h"           // CNNPause::CloseNow (FUN_004a7560)
 #include "NeuroNet/NNMainButton.h"     // g_NNKeepPanelOpen (DAT_0066d359)
 #include "NeuroNet/NNModal.h"
@@ -54,7 +54,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     // Close NN_MainButton's panel unless something holds it open (DAT_0066d359).
     if (g_NNKeepPanelOpen == 0)
         NNMainButtonOnModalOpen();
-    NavBarCloseService(true); // FUN_004424f0(1)
+    CNavBar::CloseBarService(true); // FUN_004424f0(1)
 
     CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
     if (pause != nullptr)

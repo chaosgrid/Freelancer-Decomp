@@ -15,7 +15,7 @@
 #include "Common/CmnMisc.h"  // SUBOBJ_ID_NONE, SUBOBJ_ID_ROOT
 #include "Common/PhySys.h"  // PhySys::FindRayCollisions, PhySys::RayHit
 #include "Core/RenderMgr.h"  // g_RenderSurfaceWidth / g_RenderSurfaceHeight
-#include "HUD_Waypoint.h"  // HUDWaypointSelectPlayerWaypoint, HUDWaypointSelectBestPath
+#include "HUD_Waypoint.h"  // CHUD_Waypoint::SelectPlayerWaypoint, CHUD_Waypoint::SelectBestPath
 #include "Common/Mouse.h"  // GetClientSoftwareCursor
 #include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject
 #include "Space/PlayerBehavior.h"  // GetPlayerObjRW
@@ -165,7 +165,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         m_PickSubObjID = SUBOBJ_ID_NONE;
         if (quiet)
             return false;
-        HUDWaypointSelectPlayerWaypoint(0);   // FUN_004ceeb0
+        CHUD_Waypoint::SelectPlayerWaypoint(0);   // FUN_004ceeb0
         return true;
     }
     if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath != 0))
@@ -174,7 +174,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         m_PickSubObjID = SUBOBJ_ID_NONE;
         if (quiet)
             return false;
-        HUDWaypointSelectBestPath(0);   // FUN_004cef30
+        CHUD_Waypoint::SelectBestPath(0);   // FUN_004cef30
         return true;
     }
 
@@ -206,11 +206,11 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         if (record == &m_WaypointRecord)
         {
             if (!quiet)
-                HUDWaypointSelectPlayerWaypoint(0);   // FUN_004ceeb0
+                CHUD_Waypoint::SelectPlayerWaypoint(0);   // FUN_004ceeb0
         }
         else if (!quiet)
         {
-            HUDWaypointSelectBestPath(0);   // FUN_004cef30
+            CHUD_Waypoint::SelectBestPath(0);   // FUN_004cef30
         }
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;

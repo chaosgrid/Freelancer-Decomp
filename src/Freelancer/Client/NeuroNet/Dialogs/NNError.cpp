@@ -182,19 +182,19 @@ namespace
     }
 } // namespace
 
-void NNErrorOpen(unsigned ids, CWin3D* parent)
+void CNNError::Open(unsigned ids, CWin3D* parent)
 {
     // FUN_00473c00.
     RaiseWithIDs(ids, parent);
 }
 
-CWin3D* NNErrorFind()
+CWin3D* CNNError::Find()
 {
     // FUN_00473ca0.
     return Win3DFindByClassName("NN_Error");
 }
 
-void NNErrorRunModal(unsigned ids, bool updateServer, CWin3D* parent)
+void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
     // FUN_00473cb0.
     RaiseWithIDs(ids, parent);
@@ -227,7 +227,7 @@ void NNErrorRunModal(unsigned ids, bool updateServer, CWin3D* parent)
     } while (Win3DFindByClassName("NN_Error") != nullptr);
 }
 
-bool NNErrorRunModalMessage(char const* message)
+bool CNNError::RunModalMessage(char const* message)
 {
     // FUN_00473e00.
     if (Win3DFindByClassName("NN_Error") != nullptr)

@@ -371,5 +371,5 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
 
 // FUN_00477bf0 (cdecl) -- open the ship dealer on the Index-th ship package the current base's
 // market sells (market category 3; the first one when Index is out of range; nothing when the
-// market sells none). Caller: NavBarOpenDealer FUN_004421a0 (0x004421f0).
+// market sells none). Caller: CNavBar::OpenDealer FUN_004421a0 (0x004421f0).
 void NNInventoryOpenShipDealer(int index, NNInventoryResultFn resultFn, void* resultArg);

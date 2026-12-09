@@ -10,7 +10,7 @@
 #include "ObjectShip.h"     // GFObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
 #include "Common/Mouse.h"      // SetClientMouseCursorDrawFlag (FUN_0041dda0)
 #include "LocationController.h" // ApplyClientLocationAudio / QueueClientLocationChange
-#include "NavBar.h"            // NavBarCloseService (FUN_004424f0)
+#include "NavBar.h"            // CNavBar::CloseBarService (FUN_004424f0)
 #include "NeuroNet/Missions/NNMissionVendor.h"  // CNNMissionVendor::CloseWindow (FUN_0048c720)
 #include "Interface/Win3D.h"              // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/WinFactory.h"        // WinFactoryCreate (FUN_0059db20)
@@ -197,7 +197,7 @@ CNewsVendorButton::~CNewsVendorButton()
     CWin3D* const window = Win3DFindByName("NN_News");
     if (window != nullptr)
     {
-        NavBarCloseService(false);
+        CNavBar::CloseBarService(false);
         // FUN_0043d2a0's body inlined.
         CWin3D::DeleteTree(window);
     }
@@ -209,7 +209,7 @@ void CNewsVendorButton::Activate()
     CWin3D* const window = Win3DFindByName("NN_News");
     if (window != nullptr)
     {
-        NavBarCloseService(false);
+        CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(window);
     }
     // The result is dropped.

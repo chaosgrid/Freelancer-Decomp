@@ -19,7 +19,7 @@
 #include "Common/Fonts/FontString.h"   // FontString::Construct (FUN_004144b0)
 #include "Interface/Controls/NNRolloverControl.h"   // NNRolloverShowHoverGlobal (FUN_004b62d0)
 #include "Interface/Controls/ToolTipHoverInfo.h" // ToolTipHoverInfo, ToolTipHoverInfo::Reset (FUN_004963a0)
-#include "GameFlow/NavBar.h"       // NavBarHasServiceWindow (FUN_00442720)
+#include "GameFlow/NavBar.h"       // CNavBar::HasServiceWindow (FUN_00442720)
 #include "NNArrivalText.h"
 #include "NNMainButton.h"
 #include "NNMessaging.h"  // NNVoiceInit (FUN_00489de0)
@@ -153,7 +153,7 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
 
     if (g_NNMainButton == nullptr)
         return;
-    if (NavBarHasServiceWindow())
+    if (CNavBar::HasServiceWindow())
         return;
     if (g_NNMainButton->HasActivePanel())
         return;

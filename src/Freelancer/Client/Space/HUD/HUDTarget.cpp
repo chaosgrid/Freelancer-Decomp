@@ -426,8 +426,8 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     // read.
 
     CHUDItem::m_Name = "Target";
-    // Create(0, 0) is a direct (non-virtual) call, before the Win3D name is set.
-    CHUDTarget::Create(nullptr, nullptr);
+    // Create(0, 0) runs before the Win3D name is set.
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");
 
     m_HitCenter.x = -0.387f;     // 0xbec624dd

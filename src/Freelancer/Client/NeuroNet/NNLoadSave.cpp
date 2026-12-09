@@ -14,7 +14,7 @@
 #include "Network/LoginMgr.h"             // g_LoginMgr (DAT_0067e7b8), g_Server (DAT_0067ecd0)
 #include "Interface/Controls/NNButtonControl.h"     // CNNButtonControl::SetMontageMode (FUN_0055bfc0)
 #include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
-#include "NeuroNet/Dialogs/NNError.h"              // NNErrorOpen (FUN_00473c00)
+#include "NeuroNet/Dialogs/NNError.h"              // CNNError::Open (FUN_00473c00)
 #include "NNModal.h"              // NNModalPauseGame / NNModalResumeGame
 #include "Interface/Controls/NNTextControl.h"       // CNNTextControl (+0x381 / +0x385)
 #include "Interface/Controls/UIPulse.h"           // g_HUDChromeColorRGBA (DAT_00679bb4), g_NNPaletteAmber
@@ -778,7 +778,7 @@ void CNNLoadSave::RefreshSaveList()
             m_ConfirmMode = LOAD_SAVE_CONFIRM_SAVE_FAILED;
             if (m_DescripEdit != nullptr)
                 m_DescripEdit->Deactivate(false);
-            NNErrorOpen(IDS_ERR_SAVE_FAILED, this);
+            CNNError::Open(IDS_ERR_SAVE_FAILED, this);
         }
     }
     else

@@ -34,7 +34,7 @@
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
 #include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0)
 #include "GameFlow/LocationController.h"     // ResetClientLocationController / EnterClientLocationBase
-#include "GameFlow/NavBar.h"                // NavBarDestroy (FUN_00442130)
+#include "GameFlow/NavBar.h"                // CNavBar::DestroyBar (FUN_00442130)
 #include "Common/Audio/SoundConfig.h"           // SetClientAudioMode (FUN_00428030)
 #include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10)
 

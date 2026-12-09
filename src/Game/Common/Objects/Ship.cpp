@@ -154,7 +154,7 @@ CShip::~CShip()
     // FUN_062b09b0. flush_animations is inlined (called by name, no virtual dispatch); the rest
     // is member destruction in reverse declaration order.
     m_Actions.Free();
-    CShip::FlushAnimations();
+    FlushAnimations();
 }
 
 void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)

@@ -16,7 +16,7 @@
 #include "LocationController.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
 #include "MirrorPropertyBucket.h"
 #include "Common/MiscUtil.h"         // MiscUtilLoadEngineInstance, MiscUtilLoadIDsCopy, MiscUtilSphereInView
-#include "NavBar.h"           // NavBarCharacterClicked (FUN_00442810), NavBarOpenButton (FUN_00442200)
+#include "NavBar.h"           // CNavBar::BarCharacterClicked (FUN_00442810), CNavBar::OpenButton (FUN_00442200)
 #include "RoomControlHotspot.h"
 #include "Interface/Controls/NNToolTipControl.h"        // NNToolTipHideGlobal (FUN_004be390)
 #include "Space/PlayerSpawn.h"      // GetPlayerConnectionID (DAT_00673344)
@@ -66,18 +66,18 @@ namespace
     CharacterLODSet g_SharedCharacterLOD;
 
     // The dealer screen a role opens (inlined in FUN_00445c10 and LAB_00445d30): 2 -> 5,
-    // 3 -> 7, 4 -> 8 (NavBarOpenButton, FUN_00442200); the bartender (1) and no role open
+    // 3 -> 7, 4 -> 8 (CNavBar::OpenButton, FUN_00442200); the bartender (1) and no role open
     // nothing.
     void OpenRoleDealer(int role)
     {
         if (role == CHARACTER_ROLE_BARTENDER)
             return;
         if (role == CHARACTER_ROLE_TRADER)
-            NavBarOpenButton(HOTSPOT_START_DEALER);
+            CNavBar::OpenButton(HOTSPOT_START_DEALER);
         else if (role == CHARACTER_ROLE_SHIP_DEALER)
-            NavBarOpenButton(HOTSPOT_START_SHIP_DEALER);
+            CNavBar::OpenButton(HOTSPOT_START_SHIP_DEALER);
         else if (role == CHARACTER_ROLE_EQUIPMENT_DEALER)
-            NavBarOpenButton(HOTSPOT_START_EQUIP_DEALER);
+            CNavBar::OpenButton(HOTSPOT_START_EQUIP_DEALER);
     }
 
     // LAB_00445d30 (cdecl) -- the stop callback of a click's behaviour script: A is the
@@ -993,7 +993,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     }
 
     // The NavBar may take the click; a character under a script's control does nothing.
-    if (NavBarCharacterClicked(this, m_Role))
+    if (CNavBar::BarCharacterClicked(this, m_Role))
         return;
     if (m_ScriptState != CHARACTER_SCRIPT_OWN)
         return;

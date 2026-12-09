@@ -32,7 +32,7 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
     m_ChargingCaption[0] = 0;
     m_CountdownCaption[0] = 0;
     CHUDItem::m_Name = "HUD_CruiseProgress";
-    CHUD_CruiseProgress::Create(nullptr, nullptr);
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_CruiseProgress");
     Flags &= ~WIN3D_ACTIVE;
     ClassName = "HUD_CruiseProgress";

@@ -100,7 +100,7 @@ namespace
     }
 } // namespace
 
-CHUD_Waypoint* GetHUDWaypoint()
+CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 {
     return g_HUDWaypoint;
 }
@@ -244,7 +244,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                 ReleaseWaypointObject(m_Waypoint);
                 if (m_User != 0)
                     return;
-                HUDWaypointSelectBestPath(0);
+                SelectBestPath(0);
                 return;
             }
 
@@ -488,7 +488,7 @@ bool CHUD_Waypoint::IsActive() const
     return m_Active != 0;
 }
 
-void HUDWaypointOnPlayerWaypointsCleared()
+void CHUD_Waypoint::OnPlayerWaypointsCleared()
 {
     // FUN_004f4cd0.
     if (g_HUDWaypoint == nullptr)
@@ -504,13 +504,13 @@ void HUDWaypointOnPlayerWaypointsCleared()
                                                  (int)GetPlayerConnectionID());
 }
 
-int HUDWaypointGetObjectCount()
+int CHUD_Waypoint::GetObjectCount()
 {
     // FUN_004c83c0 (no null test of DAT_00674bc8).
     return g_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
-IObjRW* HUDWaypointGetObject(int objectIndex)
+IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 {
     // FUN_004c83e0.
     if (objectIndex != 0)
@@ -546,7 +546,7 @@ void CEqObj::CreateParms::SetDefaults()
     // constructors. +0x74..+0x90 (accessoryIDs) are not written.
 }
 
-void HUDWaypointSelectBestPath(int pointIndex)
+void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
     // FUN_004cef30 (cdecl).
     if (pointIndex >= BestPathGetWaypointCount())                  // signed
@@ -569,7 +569,7 @@ void HUDWaypointSelectBestPath(int pointIndex)
         g_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
-void HUDWaypointSelectPlayerWaypoint(int index)
+void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {
     // FUN_004ceeb0 (cdecl).
     if (index >= GetPlayerWaypointCount())                   // signed

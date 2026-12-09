@@ -217,7 +217,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     }
 
     CHUDItem::m_Name = "Maneuvers";
-    CHUD_Maneuvers::Create(nullptr, nullptr);   // direct (non-virtual) call
+    Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Maneuvers");
     ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;

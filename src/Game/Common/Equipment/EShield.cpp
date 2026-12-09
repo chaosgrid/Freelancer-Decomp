@@ -205,7 +205,7 @@ CEShield::CEShield(CEShield const& other)
 CEShield::~CEShield()
 {
     // FUN_0629bf00: CEShield::Destroy() inlined.
-    CEShield::Destroy();
+    Destroy();
     delete m_Gens;
     m_Gens = nullptr;
 }

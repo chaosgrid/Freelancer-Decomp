@@ -104,7 +104,7 @@ CRandomMissionObject::CRandomMissionObject(unsigned int const* inControllerID,
     MissionOffer = m_Data->Description;
     HeartbeatInterval = 1.0f;
     pub::Controller::SetHeartbeatInterval(ControllerID, 1.0f);
-    CRandomMissionObject::SetPlayer(m_Data->PlayerID);
+    SetPlayer(m_Data->PlayerID);
     ++g_RmMissionObjectCount;
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
     {

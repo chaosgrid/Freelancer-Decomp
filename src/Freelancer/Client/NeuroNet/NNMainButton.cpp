@@ -13,7 +13,7 @@
 #include "Common/Mouse.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
 #include "Network/LoginMgr.h"           // g_Server (DAT_0067ecd0)
 #include "Interface/UISounds.h"        // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "GameFlow/NavBar.h"             // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"             // CNavBar::CloseBarService (FUN_004424f0)
 #include "NNMessaging.h"        // NNVoiceTick (FUN_00489e00)
 #include "NNModal.h"            // g_NNMainButton, g_NNScreenUp
 #include "NeuroNet/NavMap/NNNavMap.h"           // NavMapPostPendingOpen (FUN_004a2a80)
@@ -633,7 +633,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
         return;
     }
 
-    NavBarCloseService(true);
+    CNavBar::CloseBarService(true);
 
     // Another panel is open: queue this one and close that.
     if (m_OpenButton != nullptr)

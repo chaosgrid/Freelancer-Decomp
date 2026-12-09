@@ -22,7 +22,7 @@
 #include "GameFlow/LocationController.h"     // GetClientLocationBaseNews (FUN_0043a630),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"                // NavBarCloseService (FUN_004424f0)
+#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
 #include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Interface/Controls/ButtonMontage.h"        // NNMontageFlushButtons / ButtonMontageEnsure
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
@@ -745,7 +745,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext);
-            NavBarCloseService(false); // FUN_004424f0(0)
+            CNavBar::CloseBarService(false); // FUN_004424f0(0)
             CWin3D::DeleteTree(this);
             return 0;
         }
@@ -781,7 +781,7 @@ bool CNNNews::OnEvent(unsigned msgID)
         return false;
     if (m_ResultCallback != nullptr)
         m_ResultCallback(m_ResultContext);
-    NavBarCloseService(false); // FUN_004424f0(0)
+    CNavBar::CloseBarService(false); // FUN_004424f0(0)
     CWin3D::DeleteTree(this);
     return true;
 }

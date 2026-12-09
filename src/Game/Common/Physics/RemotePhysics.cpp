@@ -32,7 +32,7 @@ CRemotePhysicsController::CRemotePhysicsController(IVP_Real_Object* inBody,
     : IVP_Controller_Golem(inBody, parms)
     , CRemotePhysicsSimulation()
 {
-    CRemotePhysicsController::RemoteUpdate(position, orientation, 0.0);
+    RemoteUpdate(position, orientation, 0.0);
 
     m_Velocity = velocity;                               // this+0x348
     m_RealObject = inBody;                                 // this+0x3b8

@@ -17,7 +17,7 @@
 #include "Interface/LoadingScreen.h"    // LoadingScreenStart (FUN_00579290)
 #include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8), g_InternetServerList
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "NeuroNet/Dialogs/NNPrompt.h"         // NNPromptRunTextEntry (FUN_00473f70)
+#include "NeuroNet/Dialogs/NNPrompt.h"         // CNNPrompt::RunTextEntry (FUN_00473f70)
 #include "Interface/Controls/NNTextControl.h"   // CNNTextControl (TextControl, FUN_0058a110)
 #include "Interface/Controls/UIPulse.h"       // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Core/RegKeyStack.h"     // RegKeyStack
@@ -1179,7 +1179,7 @@ bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 
     // A locked server asks for a password (OK tool tip 0xd48); cancelling ends the connect.
     std::wstring password(L"");
-    if (server->Password != 0 && !NNPromptRunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
+    if (server->Password != 0 && !CNNPrompt::RunTextEntry(IDS_MP_PASSWORD_PROMPT, &password, false, IDS_TIP_ACCEPT_PASSWORD))
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_IntroCpp, 0x14b4,
               "Password cancelled.\n");

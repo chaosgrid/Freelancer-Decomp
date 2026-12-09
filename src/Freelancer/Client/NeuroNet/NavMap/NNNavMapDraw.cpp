@@ -606,35 +606,9 @@ void CNNNavMap::Draw()
     // The base list (mode 7) -- each row lit by the cursor ray.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
-        // The cursor's ray through the Win3D camera: the screen point
-        // to the near plane, rotated by the camera (CI3DMathEngine slot 11), normalised.
-        CSpaceCamera* const winCamera = Win3DGetCamera(); // DAT_0067dbf8
-        int cursorX = 0;
-        int cursorY = 0;
-        int cursorZ = 0;
-        GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ); // DAT_00616840 / 44
-        Vector nearObject;
-        nearObject.x = (float)(((double)cursorX -
-                                     (double)winCamera->ScreenCenterX) /
-                                    (double)winCamera->XScale *
-                                    (double)winCamera->ZNear);
-        nearObject.y = (float)(((double)cursorY -
-                                     (double)winCamera->ScreenCenterY) /
-                                    (double)winCamera->YScale *
-                                    (double)winCamera->ZNear);
-        nearObject.z = -winCamera->ZNear;
-        Matrix cameraRotation;
-        cameraRotation = winCamera->WorldXform.rotation; // DAT_0067dbfc
-        Vector rotated;
-        NavMapMath()->TransformMatrix(rotated, cameraRotation, nearObject); // slot 11 (+0x2c)
-        double const length = sqrt((double)rotated.x * (double)rotated.x +
-                                   (double)rotated.y * (double)rotated.y +
-                                   (double)rotated.z * (double)rotated.z);
-        double const invLength = 1.0 / length; // FDIVR DAT_005c75dc
+        // The cursor's ray through the Win3D camera.
         Vector ray;
-        ray.x = (float)((double)rotated.x * invLength);
-        ray.y = (float)((double)rotated.y * invLength);
-        ray.z = (float)((double)rotated.z * invLength);
+        Win3DCursorRayThroughEngine(&ray, g_NavMapMath);
 
         // The fifteen base rows -- both halves shown, pulsed when the
         // ray hits either (slot 4), coloured through SetProperty(0x33, &colour, 1), drawn.

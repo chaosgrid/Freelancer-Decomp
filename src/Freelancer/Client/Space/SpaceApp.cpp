@@ -383,7 +383,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         {
             m_PlayerPreference = 1;
             if (m_CameraReady != 0)
-                CSpaceApp::SwitchCameraMode("third_person", nullptr);
+                SwitchCameraMode("third_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false); // FUN_004c8120(8, 0)
             return true;
         }
@@ -391,7 +391,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         {
             m_PlayerPreference = 0;
             if (m_CameraReady != 0)
-                CSpaceApp::SwitchCameraMode("first_person", nullptr);
+                SwitchCameraMode("first_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true); // FUN_004c8120(8, 1)
             return true;
         }
@@ -412,14 +412,14 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             if (manager != nullptr)
                 manager->ResetCurrentBehaviorDirection();
             if (m_CameraReady != 0)
-                CSpaceApp::SwitchCameraMode("turret", nullptr);
+                SwitchCameraMode("turret", nullptr);
         }
         else
         {
             // FUN_005763b0(0x36, 0), then "player".
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, 0);
             if (m_CameraReady != 0)
-                CSpaceApp::SwitchCameraMode("player", nullptr);
+                SwitchCameraMode("player", nullptr);
         }
         GetHUDStatus()->UpdateSpecialModeCaptions(); // FUN_004dca20
         return true;
@@ -434,7 +434,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
         if (GetHUDStatus()->RearView != 0)
         {
             if (m_CameraReady != 0)
-                CSpaceApp::SwitchCameraMode("rearview", nullptr);
+                SwitchCameraMode("rearview", nullptr);
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }

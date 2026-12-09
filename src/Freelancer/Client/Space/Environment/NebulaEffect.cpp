@@ -2271,7 +2271,7 @@ void CNebulaEffect::Shutdown()
 CNebulaEffect::~CNebulaEffect()
 {
     // FUN_00504cf0
-    CNebulaEffect::Shutdown();
+    Shutdown();
 
     // ~lightning (+0x100) is FUN_005526d0.
     m_Lightning.Disable();

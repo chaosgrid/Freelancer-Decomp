@@ -451,7 +451,7 @@ void CTexturePanels::Clear()
 CTexturePanels::~CTexturePanels()
 {
     // FUN_0050a170 (thiscall): no test of `this` or of the sentinel.
-    CTexturePanels::Clear(); // direct call during destruction
+    Clear();
     UnlinkAndDeleteList(m_ListSentinel);
     operator delete(m_ListSentinel);
     m_ListSentinel = nullptr;

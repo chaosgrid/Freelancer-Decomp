@@ -84,7 +84,7 @@ void TickClientFrame(double deltaSeconds)
     if (!ClientQuitRequested() && !SinglePlayer() && g_ServerDisconnected)
     {
         if (g_ServerConnected)
-            NNErrorRunModal(IDS_ERR_CONNECTION_LOST, false, nullptr);
+            CNNError::RunModal(IDS_ERR_CONNECTION_LOST, false, nullptr);
         g_ServerDisconnected = false;
         g_ServerConnected = false;
         ShutdownServerConnection();

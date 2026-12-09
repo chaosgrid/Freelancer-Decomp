@@ -65,7 +65,7 @@ CPhysControllerEquip::~CPhysControllerEquip()
 {
     if (m_ControllerEnabled)
     {
-        CPhysControllerEquip::DisableController();
+        DisableController();
     }
 }
 

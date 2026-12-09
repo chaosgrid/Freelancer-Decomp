@@ -494,7 +494,7 @@ namespace
     int __cdecl ClientAssertHandler(const char* message, const char* caption, bool okCancel)
     {
         if (g_Display.Fullscreen != 0 && Win3DGetFirstRegistered() != nullptr)
-            return NNErrorRunModalMessage(message) ? 5 : 4;
+            return CNNError::RunModalMessage(message) ? 5 : 4;
         const UINT flags = (okCancel ? 2u : 0x12u) | 2u;
         return MessageBoxA(nullptr, message, caption, flags);
     }

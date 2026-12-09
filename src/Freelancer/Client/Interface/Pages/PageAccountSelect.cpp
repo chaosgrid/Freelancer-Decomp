@@ -7,7 +7,7 @@
 
 #include "Core/FrameTimer.h"       // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/UISounds.h"     // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "NeuroNet/Dialogs/NNError.h"         // NNErrorRunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"         // CNNError::RunModal (FUN_00473cb0)
 #include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
 #include "Interface/UIPage/UIRichTextWin.h"
@@ -267,7 +267,7 @@ bool CPageAccountSelect::SubmitTypedKey()
     if (!CPlayerAccount::SetTextKey(narrow.data()))
     {
         // The "invalid key" error, run modally; the page stays.
-        NNErrorRunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr); // FUN_00473cb0
+        CNNError::RunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr); // FUN_00473cb0
         m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
         return true;
     }
