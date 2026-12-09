@@ -965,7 +965,7 @@ namespace
     // The cameraprops block of a START_CAMERA_PROP_ANIM event and the fields after it.
     void SaveCameraPropAnim(ThornSaveBuf* buf, const ThornEventDesc* descriptor)
     {
-        const ThornCameraEventDesc* packet = reinterpret_cast<const ThornCameraEventDesc*>(descriptor);
+        const ThornCameraEventDesc* packet = static_cast<const ThornCameraEventDesc*>(descriptor);
         static const char* const cameraKeys[] = {"fovh", "aspect", "near", "far"};
         static const int cameraBits[] = {
             THORN_CAM_BIT_FOVH, THORN_CAM_BIT_ASPECT, THORN_CAM_BIT_NEAR, THORN_CAM_BIT_FAR};
@@ -992,7 +992,7 @@ namespace
     // after it.
     void SaveSpatialPropAnim(ThornSaveBuf* buf, const ThornEventDesc* descriptor)
     {
-        const ThornSpatialEventDesc* packet = reinterpret_cast<const ThornSpatialEventDesc*>(descriptor);
+        const ThornSpatialEventDesc* packet = static_cast<const ThornSpatialEventDesc*>(descriptor);
         if (packet->TargetPart != nullptr)
             buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
         buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
@@ -1054,7 +1054,7 @@ namespace
     void SaveMotion(ThornSaveBuf* buf, const ThornEventDesc* descriptor,
                     const ThornEntitySnap* primary)
     {
-        const ThornMotionEventDesc* packet = reinterpret_cast<const ThornMotionEventDesc*>(descriptor);
+        const ThornMotionEventDesc* packet = static_cast<const ThornMotionEventDesc*>(descriptor);
         if (packet->Animation != nullptr)
             buf->AppendStringValue(", {animation = \"%s\"", packet->Animation);
         if (packet->LockedBone != nullptr)
@@ -1081,7 +1081,7 @@ namespace
     void SaveAudioPropAnim(ThornSaveBuf* buf, const ThornEventDesc* descriptor,
                            const ThornEntitySnap* secondary)
     {
-        const ThornAudioPropEventDesc* packet = reinterpret_cast<const ThornAudioPropEventDesc*>(descriptor);
+        const ThornAudioPropEventDesc* packet = static_cast<const ThornAudioPropEventDesc*>(descriptor);
         static const char* const audioKeys[] = {
             "attenuation", "pan", "dmin", "dmax", "ain", "aout", "atout", "rmix"};
         static const int audioBits[] = {0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80};
@@ -1159,7 +1159,7 @@ namespace
             // Size+1 allocation; the getter receives Size. Freed on every path.
             if (comContext != nullptr)
             {
-                ThornUserEventDesc* userDescriptor = reinterpret_cast<ThornUserEventDesc*>(descriptor);
+                ThornUserEventDesc* userDescriptor = static_cast<ThornUserEventDesc*>(descriptor);
                 const unsigned int size = comContext->GetUserEventStringLength(userDescriptor);
                 if (size != 0)
                 {
@@ -1173,7 +1173,7 @@ namespace
         }
         else if (evType == THORN_TYPE_START_SOUND)
         {
-            const ThornSoundEventDesc* packet = reinterpret_cast<const ThornSoundEventDesc*>(descriptor);
+            const ThornSoundEventDesc* packet = static_cast<const ThornSoundEventDesc*>(descriptor);
             if (packet->SoundStartTime != 0)
                 buf->AppendInteger(", start_time = %d", packet->SoundStartTime);
             if ((descriptor->Flags & (THORN_FLAG_USE_SCRIPT_DURATION | THORN_FLAG_POSITION | THORN_FLAG_ORIENTATION | THORN_FLAG_LOOK_AT)) != 0)
@@ -1192,7 +1192,7 @@ namespace
         }
         else if (evType == THORN_TYPE_LIGHT_PROP_ANIM)
         {
-            const ThornLightEventDesc* packet = reinterpret_cast<const ThornLightEventDesc*>(descriptor);
+            const ThornLightEventDesc* packet = static_cast<const ThornLightEventDesc*>(descriptor);
             buf->AppendLiteral(", lightprops = {");
             SaveLightProps(buf, "", "", &packet->Target,
                            (unsigned int)packet->Mask);
@@ -1206,8 +1206,7 @@ namespace
         }
         else if (evType == THORN_TYPE_PATH_ANIM)
         {
-            const ThornPathEventDesc* packet = static_cast<const ThornPathEventDesc*>(
-                static_cast<const void*>(descriptor));
+            const ThornPathEventDesc* packet = static_cast<const ThornPathEventDesc*>(descriptor);
             buf->AppendRawFloat(", start_percent = %.6f", &packet->StartPercent);
             buf->AppendRawFloat(", stop_percent = %.6f", &packet->StopPercent);
             buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
@@ -1224,7 +1223,7 @@ namespace
         }
         else if (evType == THORN_TYPE_ATTACH_ENTITY)
         {
-            const ThornAttachEventDesc* packet = reinterpret_cast<const ThornAttachEventDesc*>(descriptor);
+            const ThornAttachEventDesc* packet = static_cast<const ThornAttachEventDesc*>(descriptor);
             buf->AppendVector(", offset = { %.6f, %.6f, %.6f }", &packet->Offset);
             buf->AppendStringValue(", up = %s", g_AxisNames[packet->UpAxis]);
             buf->AppendStringValue(", front = %s", g_AxisNames[packet->FrontAxis]);
@@ -1236,7 +1235,7 @@ namespace
         }
         else if (evType == THORN_TYPE_CONNECT_HARDPOINTS)
         {
-            const ThornConnectEventDesc* packet = reinterpret_cast<const ThornConnectEventDesc*>(descriptor);
+            const ThornConnectEventDesc* packet = static_cast<const ThornConnectEventDesc*>(descriptor);
             buf->AppendStringValue(", hardpoint = \"%s\"", packet->Hardpoint);
             buf->AppendStringValue(", parent_hardpoint = \"%s\"", packet->ParentHardpoint);
             SaveUseScriptDuration(buf, descriptor);
@@ -1247,7 +1246,7 @@ namespace
         }
         else if (evType == THORN_TYPE_START_IK)
         {
-            const ThornStartIkDesc* packet = reinterpret_cast<const ThornStartIkDesc*>(descriptor);
+            const ThornStartIkDesc* packet = static_cast<const ThornStartIkDesc*>(descriptor);
             buf->AppendStringValue(", end_effector = \"%s\"", packet->EndEffector);
             buf->AppendInteger(", count_to_root = %d", packet->CountToRoot);
             if (packet->TargetPart != nullptr)
@@ -1264,7 +1263,7 @@ namespace
         }
         else if (evType == THORN_TYPE_START_SUB_SCENE)
         {
-            const ThornSubSceneEventDesc* packet = reinterpret_cast<const ThornSubSceneEventDesc*>(descriptor);
+            const ThornSubSceneEventDesc* packet = static_cast<const ThornSubSceneEventDesc*>(descriptor);
             if (ShouldSaveNonzeroFloat(&packet->StartTime))
                 buf->AppendPromotedFloatAsInteger(", start_time = %d", &packet->StartTime);
             // Flags are reread around the prefix append.
@@ -1278,7 +1277,7 @@ namespace
         }
         else if (evType == THORN_TYPE_PSYS_PROP_ANIM)
         {
-            const ThornPsysPropEventDesc* packet = reinterpret_cast<const ThornPsysPropEventDesc*>(descriptor);
+            const ThornPsysPropEventDesc* packet = static_cast<const ThornPsysPropEventDesc*>(descriptor);
             if (descriptor->EventFlags != 0)
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", psysprops = {");
@@ -1296,7 +1295,7 @@ namespace
         }
         else if (evType == THORN_TYPE_FOG_PROP_ANIM)
         {
-            const ThornFogEventDesc* packet = reinterpret_cast<const ThornFogEventDesc*>(descriptor);
+            const ThornFogEventDesc* packet = static_cast<const ThornFogEventDesc*>(descriptor);
             if (descriptor->EventFlags != 0)
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", fogprops = {");
@@ -1306,7 +1305,7 @@ namespace
         }
         else if (evType == THORN_TYPE_REVERB_PROP_ANIM)
         {
-            const ThornReverbEventDesc* packet = reinterpret_cast<const ThornReverbEventDesc*>(descriptor);
+            const ThornReverbEventDesc* packet = static_cast<const ThornReverbEventDesc*>(descriptor);
             if (descriptor->EventFlags != 0)
                 buf->AppendInteger(", event_flags = %d", descriptor->EventFlags);
             buf->AppendLiteral(", reverbprops = {");
@@ -1316,7 +1315,7 @@ namespace
         }
         else if (evType == THORN_TYPE_FLOOR_HEIGHT_ANIM)
         {
-            const ThornFloorEventDesc* packet = reinterpret_cast<const ThornFloorEventDesc*>(descriptor);
+            const ThornFloorEventDesc* packet = static_cast<const ThornFloorEventDesc*>(descriptor);
             if (packet->TargetPart != nullptr)
                 buf->AppendStringValue(", target_part = \"%s\"", packet->TargetPart);
             buf->AppendLiteral(packet->TargetType == THORN_TARGET_HARDPOINT ? ", target_type = HARDPOINT"
@@ -1329,7 +1328,7 @@ namespace
         }
         else if (evType == THORN_TYPE_SUBTITLE)
         {
-            const ThornSubtitleEventDesc* packet = reinterpret_cast<const ThornSubtitleEventDesc*>(descriptor);
+            const ThornSubtitleEventDesc* packet = static_cast<const ThornSubtitleEventDesc*>(descriptor);
             if (packet->Strid != 0)
                 buf->AppendUnsigned(", strid = %u", packet->Strid);
         }

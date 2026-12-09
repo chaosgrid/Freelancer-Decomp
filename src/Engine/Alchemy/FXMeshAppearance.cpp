@@ -270,10 +270,10 @@ namespace AlchemyImpl
         return WalkPropertyRows(g_MeshPropertyRows, callback, context);
     }
 
-    // FUN_06224c20: (this, Six, Age, Duration),
+    // FUN_06224c20: (this, Spawn, Age, Duration),
     // always returns 0. Reached through vtable 0x0624dd90 +0x68 and the this+0xc adjustor
     // thunk FUN_06227330.
-    Genresult DACOM_API CFXMeshAppearance::EmitOne(const float* six, float age,
+    Genresult DACOM_API CFXMeshAppearance::EmitOne(const ParticleSpawn* spawn, float age,
                                                   float duration)
     {
         // A full mesh pool (DAT_06257a58 == 0) first gives up its oldest particle through
@@ -300,16 +300,16 @@ namespace AlchemyImpl
         Transform* world12 = nullptr;
         GetNodeTransform(0, &world12);
 
-        // Both halves of Six are transformed as points (math engine DAT_06257a6c) -- the
+        // Both halves of Spawn are transformed as points (math engine DAT_06257a6c) -- the
         // velocity picks up the translation too, as in retail.
         CI3DMathEngine* const math = Acquire3DMath();
-        float worldSix[6];
-        math->TransformXform(*reinterpret_cast<Vector*>(&worldSix[0]),
+        ParticleSpawn worldSpawn;
+        math->TransformXform(worldSpawn.Pos,
                              *world12,
-                             *reinterpret_cast<const Vector*>(&six[0])); // +0x28
-        math->TransformXform(*reinterpret_cast<Vector*>(&worldSix[3]),
+                             spawn->Pos); // +0x28
+        math->TransformXform(worldSpawn.Vel,
                              *world12,
-                             *reinterpret_cast<const Vector*>(&six[3])); // +0x28
+                             spawn->Vel); // +0x28
 
         // IFxMeshFactory slot 3 with the set's MeshID (+0x60) and MeshName buffer (+0x74,
         // never null: assigned "" at construction). The only callee, freelancer.exe
@@ -318,7 +318,7 @@ namespace AlchemyImpl
         void* const meshIDArg = reinterpret_cast<void*>((std::uintptr_t)set->MeshID);
         void* const meshNameArg = set->MeshName.Buffer;
         IFxMeshFactory* const factory = g_FXMeshFactory;
-        if (factory->CreateMesh(meshIDArg, meshNameArg, worldSix, &mesh) != 0)
+        if (factory->CreateMesh(meshIDArg, meshNameArg, &worldSpawn.Pos, &mesh) != 0)
         {
             if (mesh != nullptr)
                 mesh->Release();
@@ -338,7 +338,7 @@ namespace AlchemyImpl
                 set->ParticleTransform->Evaluate(m_AppearanceOuterTime, phase, &anim);
             }
             const Transform t = { Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
-                                  { six[0], six[1], six[2] } };
+                                  spawn->Pos };
             Transform a;
             math->MulTransform(a,
                                *world12,
@@ -358,10 +358,10 @@ namespace AlchemyImpl
         PooledParticle* const particle = static_cast<PooledParticle*>(g_PoolMesh.AllocItem());
         if (particle != nullptr)
         {
-            // The caller's Six (not the transformed copy); the mesh through FUN_062257b0
+            // The caller's spawn values (not the transformed copy); the mesh through FUN_062257b0
             // (AddRef, no Release of the old).
-            particle->Pos = {six[0], six[1], six[2]};
-            particle->Vel = {six[3], six[4], six[5]};
+            particle->Pos = spawn->Pos;
+            particle->Vel = spawn->Vel;
             particle->Appearance = this;
             particle->Duration = duration;
             particle->Age = age;

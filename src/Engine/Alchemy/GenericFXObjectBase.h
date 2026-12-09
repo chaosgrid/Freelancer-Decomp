@@ -202,7 +202,7 @@ namespace AlchemyImpl
 
         // FUN_06215f40 / FUN_0620e430 / FUN_0620be90. Not at +0x68 (that is
         // GetSubtreeDuration); declared at the end of IGenericFx.
-        Genresult DACOM_API EmitOne(const float* six, float age,
+        Genresult DACOM_API EmitOne(const ParticleSpawn* spawn, float age,
                                     float duration) override;
         // Outer +0x68 (FxNode LAB_06202840): node+0x88.
         Genresult DACOM_API GetSubtreeDuration(float* outSeconds) override
@@ -299,13 +299,13 @@ namespace AlchemyImpl
         // every associated field.
         Genresult DACOM_API BeginFields() override;
         // Appearance +0xB8 (FUN_062445c0 via a this+0xc thunk, basic LAB_062195b0): will a
-        // particle spawned with (Six, Age, Duration) survive this frame's fields?
-        Genresult DACOM_API TestParticleSpawn(const float* six, float age, float duration) override;
+        // particle spawned with (Spawn, Age, Duration) survive this frame's fields?
+        Genresult DACOM_API TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration) override;
         // Appearance +0xBC: the spawn. Every appearance has its own body (basic
         // FUN_06215f40, rect FUN_0623b410, perp FUN_06235db0, oriented FUN_0622bd80,
         // beam FUN_0620e430, dust FUN_06212700, particle FUN_0622f6a0, mesh
         // FUN_06224c20) and overrides it; this default spawns nothing.
-        Genresult DACOM_API SpawnParticle(const float* /*Six*/, float /*Age*/,
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* /*Spawn*/, float /*Age*/,
                                           float /*Duration*/) override
         {
             return GR_OK;
@@ -455,7 +455,7 @@ namespace AlchemyImpl
         // SpawnListParticle: basic FUN_06215f40, rect FUN_0623b410 + FUN_0623a2e0,
         // perp FUN_06235db0 + FUN_06234ab0, oriented FUN_0622bd80. Returns the new
         // particle (the list tail) so perp can seed its axis.
-        PooledParticle* SpawnListParticle(AppearancePool* pool, const float* six, const float& age,
+        PooledParticle* SpawnListParticle(AppearancePool* pool, const ParticleSpawn* spawn, const float& age,
                                            const float& duration);
         PooledParticle* EraseListParticle(AppearancePool* pool, PooledParticle* particle);
         void EvictOldestListParticle(AppearancePool* pool);

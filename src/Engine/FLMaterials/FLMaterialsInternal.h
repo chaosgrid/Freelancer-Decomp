@@ -115,7 +115,7 @@ protected:
     ~CMaterialImpl() noexcept(false);
 
     void ReleaseMaterialResources();
-    void SeedWhiteMaterialBlock();
+    void SeedWhiteMaterial();
     void RecomputeOpacityFlags();
     void TeardownCandidateIgnoringResult(MaterialSubmitContext* context);
     Genresult SubmitCandidateGeometry(MaterialSubmitContext* context, unsigned long primType,
@@ -134,7 +134,7 @@ protected:
     char* m_InstanceName;                         // +14  owned, lowercase, at most 64 bytes
     unsigned long* m_TextureBlock;                // +18  0x2C-byte texture records
     unsigned long m_TextureVerifyCount;           // +1C  number of texture records
-    float m_MaterialBlock[17];                    // +20
+    D3DMATERIAL8 m_Material;                      // +20
     // +0x64: alpha-blended draw (diffuse alpha below the threshold, or a texture with more than
     // one alpha bit); selects the blend RS tables and render flag 2.
     unsigned char m_AlphaBlend;

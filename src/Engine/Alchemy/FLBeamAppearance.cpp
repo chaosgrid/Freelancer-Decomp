@@ -61,7 +61,7 @@ namespace AlchemyImpl
     // the new item (unlike the billboards) with +0x30 = node+0xdc (zero from the node
     // ctors), and node+0xe1 toggles. The prepend is unconditional in retail even when the
     // allocation failed.
-    Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFLBeamAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolBeam.FreeCount == 0)
             EvictOldestListParticle(&g_PoolBeam);
@@ -70,8 +70,8 @@ namespace AlchemyImpl
             static_cast<PooledParticle*>(g_PoolBeam.AllocItem());
         if (particle != nullptr)
         {
-            particle->Pos = {six[0], six[1], six[2]};
-            particle->Vel = {six[3], six[4], six[5]};
+            particle->Pos = spawn->Pos;
+            particle->Vel = spawn->Vel;
             particle->Appearance = this;
             particle->Age = age;
             particle->Duration = duration;

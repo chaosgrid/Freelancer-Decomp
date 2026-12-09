@@ -190,10 +190,10 @@ namespace
         }
     }
 
-    void BindMaterialAndContext(IRenderPipeline* pipeline, const float* material,
+    void BindMaterialAndContext(IRenderPipeline* pipeline, const D3DMATERIAL8* material,
                                 MaterialSubmitContext* context)
     {
-        SetMaterialBlock(pipeline, material);
+        pipeline->SetMaterial(material);
         if (context != nullptr)
         {
             const RpVertexSrcDesc* source = (context)->SourceVertices;
@@ -217,7 +217,7 @@ bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
     // FUN_06eb71f0: +0x74 is the pass count, +0x79 is stage-1 verification.
     if (m_DetailPassCount == 1)
     {
-        SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+        m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed18dc, true, 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed194c, true, 1);
@@ -226,7 +226,7 @@ bool CDetailMap2PassMaterial::ApplyDetailPassState(unsigned long pass)
     }
     if (pass == 0)
     {
-        SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+        m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed18dc, true, 0);
         unsigned long disabledStage = 1;
@@ -256,7 +256,7 @@ bool CIllumDetailMapMaterial::ApplyIllumDetailPassState(unsigned long pass)
     // FUN_06eb9b10: no pass-count test; pass 1 always uses the third block.
     if (pass == 0)
     {
-        SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+        m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed1ecc, true, 0);
         unsigned long disabledStage = 1;
@@ -290,7 +290,7 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
     // FUN_06ebb890: mode 1 ignores the requested pass.
     if (m_DetailPassCount == 1)
     {
-        SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+        m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed225c, true, 0);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed22cc, true, 1);
@@ -299,7 +299,7 @@ bool CMasked2DetailMapMaterial::ApplyMaskedDetailPassState(unsigned long pass)
     }
     if (pass == 0)
     {
-        SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+        m_Pipeline->SetMaterial(&m_Material);
         BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
         BindDetailTexture(m_Pipeline, m_TexBlocks[1], 1);
         ApplyDetailTable(m_Pipeline, g_DetailTable_06ed225c, true, 0);
@@ -1160,26 +1160,11 @@ CMaterial::CMaterial()
       m_InstanceName(nullptr),
       m_TexBlocks(nullptr),
       m_TexCount(0),
-      m_DiffuseR(1.0f),
-      m_DiffuseG(1.0f),
-      m_DiffuseB(1.0f),
-      m_Opacity(1.0f),
-      m_SpecularPower(0.0f),
+      // Diffuse and ambient white and opaque; specular, emissive and power zero.
+      m_Material{{1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f, 1.0f}, {}, {}, 0.0f},
       m_Alphablend(0),
       m_Alphatest(0)
 {
-    m_Ambient[0] = 1.0f;
-    m_Ambient[1] = 1.0f;
-    m_Ambient[2] = 1.0f;
-    m_Ambient[3] = 1.0f;
-    m_Specular[0] = 0.0f;
-    m_Specular[1] = 0.0f;
-    m_Specular[2] = 0.0f;
-    m_Specular[3] = 0.0f;
-    m_Emissive[0] = 0.0f;
-    m_Emissive[1] = 0.0f;
-    m_Emissive[2] = 0.0f;
-    m_Emissive[3] = 0.0f;
 }
 
 CSinglePassMaterial::CSinglePassMaterial() : m_MatAnim(nullptr) {}
@@ -1274,12 +1259,7 @@ struct CMaterial::LayoutCheck
     static_assert(offsetof(CMaterial, m_InstanceName) == 0x14, "instance name +14");
     static_assert(offsetof(CMaterial, m_TexBlocks) == 0x18, "texblock +18");
     static_assert(offsetof(CMaterial, m_TexCount) == 0x1C, "tex count +1C");
-    static_assert(offsetof(CMaterial, m_DiffuseR) == 0x20, "Diffuse +20");
-    static_assert(offsetof(CMaterial, m_Opacity) == 0x2C, "Opacity +2C");
-    static_assert(offsetof(CMaterial, m_Ambient) == 0x30, "Ambient +30");
-    static_assert(offsetof(CMaterial, m_Specular) == 0x40, "Specular +40");
-    static_assert(offsetof(CMaterial, m_Emissive) == 0x50, "Emissive +50");
-    static_assert(offsetof(CMaterial, m_SpecularPower) == 0x60, "SpecularPower +60");
+    static_assert(offsetof(CMaterial, m_Material) == 0x20, "material +20");
     static_assert(offsetof(CMaterial, m_Alphablend) == 0x64, "Oc flag +64");
     static_assert(offsetof(CMaterial, m_Alphatest) == 0x65, "alphatest +65");
 };
@@ -1899,7 +1879,7 @@ Genresult DACOM_API CDcDtEtMaterial::ResolveTextures(float delta)
 Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06ebd8b0: all SinglePass variants share this body.
-    BindMaterialAndContext(m_Pipeline, &m_DiffuseR, context);
+    BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed26dc, true, 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed2714, true, 1);
@@ -1921,7 +1901,7 @@ Genresult DACOM_API CSinglePassMaterial::Bind(MaterialSubmitContext* context)
 Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06eba720: unconditional stage tables.
-    BindMaterialAndContext(m_Pipeline, &m_DiffuseR, context);
+    BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed209c, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed20ac, true, 0);
@@ -1933,7 +1913,7 @@ Genresult DACOM_API CFLightMapMaterial::Bind(MaterialSubmitContext* context)
 Genresult DACOM_API CNebulaMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06ebc600: material first, then the optional mesh COLORVERTEX write.
-    SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+    m_Pipeline->SetMaterial(&m_Material);
     if (context != nullptr)
     {
         const RpVertexSrcDesc* source = (context)->SourceVertices;
@@ -1956,7 +1936,7 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/
     // FUN_06eb2b40: nothing is bound until the textures are resolved.
     if (m_AtmosphereReady == 0)
         return GR_OK;
-    SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+    m_Pipeline->SetMaterial(&m_Material);
     TexBlock* block = &m_TexBlocks[0];
     PipeSetTexture(m_Pipeline, 0, block->Handle);
     PipeSetTss(m_Pipeline, 0, TSS_TEX_COORD_INDEX, block->Flags < 4 ? 0 : block->Flags - 4);
@@ -1971,7 +1951,7 @@ Genresult DACOM_API CAtmosphereMaterial::Bind(MaterialSubmitContext* /*Context*/
 Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06eb61e0: enabled flag and the SECOND block's id control stage 1.
-    BindMaterialAndContext(m_Pipeline, &m_DiffuseR, context);
+    BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed16cc, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed16ec, true, 0);
@@ -1990,7 +1970,7 @@ Genresult DACOM_API CDcDtEtMaterial::Bind(MaterialSubmitContext* context)
 Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06eb8a40: mandatory material, optional marker, block0, fixed tables.
-    BindMaterialAndContext(m_Pipeline, &m_DiffuseR, context);
+    BindMaterialAndContext(m_Pipeline, &m_Material, context);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1c84, true, 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1cbc, true, 1);
@@ -2001,7 +1981,7 @@ Genresult DACOM_API CEcEtMaterial::Bind(MaterialSubmitContext* context)
 Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
 {
     // LAB_06eb81e0: mandatory material first, then optional mesh marker.
-    SetMaterialBlock(m_Pipeline, &m_DiffuseR);
+    m_Pipeline->SetMaterial(&m_Material);
     if (context != nullptr)
     {
         const RpVertexSrcDesc* source = (context)->SourceVertices;
@@ -2031,7 +2011,7 @@ Genresult DACOM_API CDetailMapMaterial::Bind(MaterialSubmitContext* context)
 Genresult DACOM_API CBtDetailMapMaterial::Bind(MaterialSubmitContext* context)
 {
     // FUN_06eb5100: +69 alone selects the optional second-stage body.
-    BindMaterialAndContext(m_Pipeline, &m_DiffuseR, context);
+    BindMaterialAndContext(m_Pipeline, &m_Material, context);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed1484, false, 0);
     BindDetailTexture(m_Pipeline, m_TexBlocks[0], 0);
     ApplyDetailTable(m_Pipeline, g_BindTable_06ed14a4, true, 0);
@@ -3049,7 +3029,7 @@ Genresult __thiscall CMaterial::Setup()
                   __FILE__, __LINE__, m_InstanceName, m_TexBlocks[index].Name);
     }
     // Only an ordered Opacity < 1 blends; NaN does not.
-    m_Alphablend = m_Opacity < 1.0f ? 1 : 0;
+    m_Alphablend = m_Material.Diffuse.a < 1.0f ? 1 : 0;
     m_Alphatest = 0;
     if (m_Alphablend != 0)
         return GR_OK;
@@ -3177,10 +3157,7 @@ Genresult __thiscall CMaterial::StoreParameterValue(unsigned long index, void* e
     if (std::strcmp(record->Name, "Dc") == 0)
     {
         // Copied as stored: the colour may come straight from a material file.
-        BitCopy(m_Ambient[0], m_DiffuseR);
-        BitCopy(m_Ambient[1], m_DiffuseG);
-        BitCopy(m_Ambient[2], m_DiffuseB);
-        BitCopy(m_Ambient[3], m_Opacity);
+        m_Material.Ambient = m_Material.Diffuse;
     }
     else if (std::strcmp(record->Name, "Oc") == 0)
         ApplyOcFlag();
@@ -3354,9 +3331,9 @@ void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case ATMOSPHERE_AMBIENT:
-        return m_Ambient;
+        return &m_Material.Ambient;
     case ATMOSPHERE_DIFFUSE:
-        return &m_DiffuseR;
+        return &m_Material.Diffuse;
     case ATMOSPHERE_FADE_TEXTURE_NAME:
         return &m_TexBlocks[0].Name;
     case ATMOSPHERE_FADE_TEXTURE_WRAP:
@@ -3383,7 +3360,7 @@ void* __thiscall CEcEtMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case EC_ET_EMISSIVE:
-        return m_Emissive;
+        return &m_Material.Emissive;
     case EC_ET_EMISSIVE_TEXTURE_NAME:
         return (char**)(&m_TexBlocks[0].Name);
     case EC_ET_EMISSIVE_TEXTURE_WRAP:
@@ -3403,7 +3380,7 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case DC_DT_ET_DIFFUSE:
-        return &m_DiffuseR;
+        return &m_Material.Diffuse;
     case DC_DT_ET_DIFFUSE_TEXTURE_NAME:
         return (char**)(&m_TexBlocks[0].Name);
     case DC_DT_ET_DIFFUSE_TEXTURE_WRAP:
@@ -3429,12 +3406,12 @@ void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
     switch (index)
     {
-    case BT_DETAIL_AMBIENT: return m_Ambient;
-    case BT_DETAIL_DIFFUSE: return &m_DiffuseR;
-    case BT_DETAIL_EMISSIVE: return m_Emissive;
-    case BT_DETAIL_SPECULAR: return m_Specular;
-    case BT_DETAIL_SPECULAR_POWER: return &m_SpecularPower;
-    case BT_DETAIL_OPACITY: return &m_Opacity;
+    case BT_DETAIL_AMBIENT: return &m_Material.Ambient;
+    case BT_DETAIL_DIFFUSE: return &m_Material.Diffuse;
+    case BT_DETAIL_EMISSIVE: return &m_Material.Emissive;
+    case BT_DETAIL_SPECULAR: return &m_Material.Specular;
+    case BT_DETAIL_SPECULAR_POWER: return &m_Material.Power;
+    case BT_DETAIL_OPACITY: return &m_Material.Diffuse.a;
     case BT_DETAIL_TEXTURE_NAME: return &m_TexBlocks[0].Name;
     case BT_DETAIL_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
     case BT_DETAIL_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
@@ -3452,8 +3429,8 @@ void* __thiscall CDetailMap2PassMaterial::GetParameterAddress(unsigned long inde
     // LAB_06eb6b80, shared with g_DetailMapMaterial.
     switch (index)
     {
-    case DETAIL_MAP_AMBIENT: return m_Ambient;
-    case DETAIL_MAP_DIFFUSE: return &m_DiffuseR;
+    case DETAIL_MAP_AMBIENT: return &m_Material.Ambient;
+    case DETAIL_MAP_DIFFUSE: return &m_Material.Diffuse;
     case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].Name;
     case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
     case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
@@ -3474,8 +3451,8 @@ void* __thiscall CDetailMapMaterial::GetParameterAddress(unsigned long index)
     // LAB_06eb6b80, shared with g_DetailMap2Dm1Msk2PassMaterial.
     switch (index)
     {
-    case DETAIL_MAP_AMBIENT: return m_Ambient;
-    case DETAIL_MAP_DIFFUSE: return &m_DiffuseR;
+    case DETAIL_MAP_AMBIENT: return &m_Material.Ambient;
+    case DETAIL_MAP_DIFFUSE: return &m_Material.Diffuse;
     case DETAIL_MAP_DIFFUSE_TEXTURE_NAME: return &m_TexBlocks[0].Name;
     case DETAIL_MAP_DIFFUSE_TEXTURE_WRAP: return &m_TexBlocks[0].Flags;
     case DETAIL_MAP_DIFFUSE_TEXTURE_ADDRESS_U: return &m_TexBlocks[0].AddressU;
@@ -3497,9 +3474,9 @@ void* __thiscall CTwoDetailMapMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case TWO_DETAIL_MAP_AMBIENT:
-        return m_Ambient;
+        return &m_Material.Ambient;
     case TWO_DETAIL_MAP_DIFFUSE:
-        return &m_DiffuseR;
+        return &m_Material.Diffuse;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_NAME:
         return &m_TexBlocks[0].Name;
     case TWO_DETAIL_MAP_DIFFUSE_TEXTURE_WRAP:
@@ -3543,17 +3520,17 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case SINGLE_PASS_AMBIENT:
-        return m_Ambient;
+        return &m_Material.Ambient;
     case SINGLE_PASS_DIFFUSE:
-        return &m_DiffuseR;
+        return &m_Material.Diffuse;
     case SINGLE_PASS_EMISSIVE:
-        return m_Emissive;
+        return &m_Material.Emissive;
     case SINGLE_PASS_SPECULAR:
-        return m_Specular;
+        return &m_Material.Specular;
     case SINGLE_PASS_SPECULAR_POWER:
-        return &m_SpecularPower;
+        return &m_Material.Power;
     case SINGLE_PASS_OPACITY:
-        return &m_Opacity;
+        return &m_Material.Diffuse.a;
     case SINGLE_PASS_TEXTURE_NAME:
         return (char**)(&m_TexBlocks[0].Name);
     case SINGLE_PASS_TEXTURE_WRAP:
@@ -3570,7 +3547,7 @@ void* __thiscall CSinglePassMaterial::GetParameterAddress(unsigned long index)
 void CMaterial::ApplyOcFlag()
 {
     // Run by FUN_06eb6c40 / FUN_06eb23c0 after a store to "Oc".
-    const bool opacityBlend = (m_Opacity < 1.0f);
+    const bool opacityBlend = (m_Material.Diffuse.a < 1.0f);
     m_Alphablend = opacityBlend ? 1 : 0;
     m_Alphatest = 0;
     if (opacityBlend)

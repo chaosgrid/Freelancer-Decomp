@@ -158,14 +158,14 @@ namespace AlchemyImpl
     // SpawnListParticle), then seed the new tail's axis at +0x30.
     // A velocity within DAT_0624eb68 (~1.0e-6, per squared component) of +X gets axis
     // (0, 0, 1); any other gets (1, 0, 0).
-    Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFXPerpAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        SpawnListParticle(&g_PoolPerp, six, age, duration);
+        SpawnListParticle(&g_PoolPerp, spawn, age, duration);
         const float epsilon = PerpAxisParallelEpsilon();
-        const double deltaX = (double)six[3] - 1.0f;
+        const double deltaX = (double)spawn->Vel.x - 1.0f;
         const bool parallel = deltaX * deltaX <= epsilon &&
-            (double)six[4] * six[4] <= epsilon &&
-            (double)six[5] * six[5] <= epsilon;
+            (double)spawn->Vel.y * spawn->Vel.y <= epsilon &&
+            (double)spawn->Vel.z * spawn->Vel.z <= epsilon;
         Vector* const axis = &static_cast<PooledPerpParticle*>(m_InstanceListTail)->Axis;
         if (parallel)
         {

@@ -214,7 +214,7 @@ namespace
     {
         virtual ~CFLFXMeshFactory() {} // FUN_004f6bf0; private implementation slot 4.
 
-        Genresult DACOM_API CreateMesh(void* argA, void* argB, float const* position,
+        Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
                                   IFxMesh** out) override;
     };
 
@@ -266,7 +266,7 @@ namespace
     }
 
     Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*ArgA*/, void* /*ArgB*/,
-                                               float const* position, IFxMesh** out)
+                                               Vector const* position, IFxMesh** out)
     {
         // FUN_004f6810 (RET 0x14). ArgA and ArgB (alchemy's appearance +0x60 / +0x74) are never
         // read. A failed allocation leaves a null mesh that the success path below would
@@ -290,7 +290,7 @@ namespace
         const ArchetypeIndex loaded = archHandle;
         mesh->SetMaterials(path.Text, nullptr);
         mesh->BindInstance(loaded);
-        mesh->SetPosition(reinterpret_cast<Vector const*>(position));
+        mesh->SetPosition(position);
         DALib::g_Engine->ReleaseHandle(loaded);
         return GR_OK;
     }

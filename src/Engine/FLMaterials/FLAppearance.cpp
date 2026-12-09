@@ -87,22 +87,6 @@ namespace
     unsigned char g_ShadowFadeForce = 0;       // DAT_06704640
     CI3DMathEngine* g_MathEngine = nullptr;
 
-    void IdentityTransform(float* m12)
-    {
-        m12[0] = 1.0f;
-        m12[1] = 0.0f;
-        m12[2] = 0.0f;
-        m12[3] = 0.0f;
-        m12[4] = 1.0f;
-        m12[5] = 0.0f;
-        m12[6] = 0.0f;
-        m12[7] = 0.0f;
-        m12[8] = 1.0f;
-        m12[9] = 0.0f;
-        m12[10] = 0.0f;
-        m12[11] = 0.0f;
-    }
-
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
     class CCameraBlob : public IDAComponent
     {
@@ -110,8 +94,8 @@ namespace
         CCameraBlob()
             : m_Inner(nullptr), m_BackdropClip(0), m_OwnTransform(0), m_RefCount(1)
         {
-            IdentityTransform(m_CameraTransform);
-            IdentityTransform(m_ViewTransform);
+            TransformSetIdentity(m_CameraTransform);
+            TransformSetIdentity(m_ViewTransform);
             m_SidePlaneX = {1.0f, 0.0f, 0.0f};
             m_SidePlaneY = {0.0f, 1.0f, 0.0f};
         }
@@ -149,19 +133,19 @@ namespace
         }
 
         // +0x0C LAB_066fdc60: byte+9 → this+0x30, else inner GetPosition.
-        virtual float const* DACOM_API GetPosition()
+        virtual const Vector* DACOM_API GetPosition()
         {
             if (m_OwnTransform != 0)
-                return m_CameraTransform + 9;
-            return (const float*)m_Inner->GetPosition();
+                return &m_CameraTransform.translation;
+            return m_Inner->GetPosition();
         }
 
         // +0x10 LAB_066fdc80: byte+9 → this+0x0C, else inner GetOrientation.
-        virtual float const* DACOM_API GetOrientation()
+        virtual const Matrix* DACOM_API GetOrientation()
         {
             if (m_OwnTransform != 0)
-                return m_CameraTransform;
-            return (const float*)m_Inner->GetOrientation();
+                return &m_CameraTransform.rotation;
+            return m_Inner->GetOrientation();
         }
 
         // +0x14 LAB_066fdcc0: tail-call inner GetViewport.
@@ -263,11 +247,11 @@ namespace
         }
 
         // +0x40 LAB_066fdca0: byte+9 → this+0x3C, else inner GetViewTransform.
-        virtual float const* DACOM_API GetViewTransform()
+        virtual const Transform* DACOM_API GetViewTransform()
         {
             if (m_OwnTransform != 0)
-                return m_ViewTransform;
-            return (const float*)m_Inner->GetViewTransform();
+                return &m_ViewTransform;
+            return m_Inner->GetViewTransform();
         }
 
         void BindArg(void* arg, unsigned char backdropClip, unsigned char ownTransform)
@@ -286,47 +270,43 @@ namespace
         void SetBackdropClip(unsigned char value) { m_BackdropClip = value; }
         unsigned char BackdropClip() const { return m_BackdropClip; }
         unsigned char OwnTransform() const { return m_OwnTransform; }
-        float* ViewTransform() { return m_ViewTransform; }
+        Transform* ViewTransform() { return &m_ViewTransform; }
         Vector* SidePlaneX() { return &m_SidePlaneX; }
         Vector* SidePlaneY() { return &m_SidePlaneY; }
         ICamera* Inner() const { return m_Inner; }
 
-        // FUN_066fe700: 9 floats from the orientation, then 3 from the second pointer, at +0x24.
-        void SetOrientationAndTranslation(const float* matrix9, const Vector* translation)
+        // FUN_066fe700.
+        void SetOrientationAndTranslation(const Matrix* orientation, const Vector* translation)
         {
-            for (int index = 0; index < 9; ++index)
-                m_CameraTransform[index] = matrix9[index];
-            m_CameraTransform[9] = translation->x;
-            m_CameraTransform[10] = translation->y;
-            m_CameraTransform[11] = translation->z;
+            m_CameraTransform.rotation = *orientation;
+            m_CameraTransform.translation = *translation;
         }
 
         // FUN_066fe4b0: preserve source; write inverse to the separate output transform.
-        void BuildInverseTransform(float* outTransform)
+        void BuildInverseTransform(Transform* outTransform)
         {
             if (g_MathEngine == nullptr)
                 g_MathEngine = Create3DMathEngine(); // FUN_067006d0
             CI3DMathEngine* math = g_MathEngine;
             Vector dest;
-            // These references view float storage without a numeric conversion.
             math->TransposeTransform(dest,
-                                     reinterpret_cast<const Matrix&>(m_CameraTransform[0]),
-                                     reinterpret_cast<const Vector&>(m_CameraTransform[9]));
-            float transposed[12];
-            transposed[0] = m_CameraTransform[0];
-            transposed[1] = m_CameraTransform[3];
-            transposed[2] = m_CameraTransform[6];
-            transposed[3] = m_CameraTransform[1];
-            transposed[4] = m_CameraTransform[4];
-            transposed[5] = m_CameraTransform[7];
-            transposed[6] = m_CameraTransform[2];
-            transposed[7] = m_CameraTransform[5];
-            transposed[8] = m_CameraTransform[8];
-            transposed[9] = -dest.x;
-            transposed[10] = -dest.y;
-            transposed[11] = -dest.z;
-            for (int index = 0; index < 12; ++index)
-                outTransform[index] = transposed[index];
+                                     m_CameraTransform.rotation,
+                                     m_CameraTransform.translation);
+            const Matrix& rotation = m_CameraTransform.rotation;
+            Transform transposed;
+            transposed.rotation.e[0][0] = rotation.e[0][0];
+            transposed.rotation.e[0][1] = rotation.e[1][0];
+            transposed.rotation.e[0][2] = rotation.e[2][0];
+            transposed.rotation.e[1][0] = rotation.e[0][1];
+            transposed.rotation.e[1][1] = rotation.e[1][1];
+            transposed.rotation.e[1][2] = rotation.e[2][1];
+            transposed.rotation.e[2][0] = rotation.e[0][2];
+            transposed.rotation.e[2][1] = rotation.e[1][2];
+            transposed.rotation.e[2][2] = rotation.e[2][2];
+            transposed.translation.x = -dest.x;
+            transposed.translation.y = -dest.y;
+            transposed.translation.z = -dest.z;
+            *outTransform = transposed;
         }
 
     private:
@@ -335,8 +315,8 @@ namespace
         unsigned char m_BackdropClip;
         // +0x09: starsphere draw: position / orientation / view come from the transforms below.
         unsigned char m_OwnTransform;
-        float m_CameraTransform[12]; // +0x0C: orientation 3x3, then position
-        float m_ViewTransform[12];   // +0x3C: inverse of m_CameraTransform
+        Transform m_CameraTransform; // +0x0C
+        Transform m_ViewTransform;   // +0x3C: inverse of m_CameraTransform
         Vector m_SidePlaneX;         // +0x6C: unit normal of the left/right frustum planes
         Vector m_SidePlaneY;         // +0x78: unit normal of the top/bottom frustum planes
         unsigned long m_RefCount;
@@ -1123,12 +1103,10 @@ namespace
         if (camera->OwnTransform() != 0)
         {
             const Vector translation = {};
-            camera->SetOrientationAndTranslation((const float*)(static_cast<ICamera*>(a))->GetOrientation(), &translation);
-            float inverse[12];
-            camera->BuildInverseTransform(inverse);
-            float* dest = camera->ViewTransform();
-            for (int index = 0; index < 12; ++index)
-                dest[index] = inverse[index];
+            camera->SetOrientationAndTranslation(static_cast<ICamera*>(a)->GetOrientation(), &translation);
+            Transform inverse;
+            camera->BuildInverseTransform(&inverse);
+            *camera->ViewTransform() = inverse;
         }
         // LAB_066fe41c: Inst is the second argument, Extra is the Backdrop override.
         IRenderer2* const renderer = m_Renderer;
@@ -1154,14 +1132,12 @@ namespace
         CCameraBlob* camera = m_Camera;
         camera->BindArg(a, 0, 1);
         {
-            const float* orientation = (const float*)(static_cast<ICamera*>(a))->GetOrientation();
+            const Matrix* orientation = static_cast<ICamera*>(a)->GetOrientation();
             Vector translation = {};
             camera->SetOrientationAndTranslation(orientation, &translation);
-            float inverse[12];
-            camera->BuildInverseTransform(inverse);
-            float* dest = camera->ViewTransform();
-            for (int index = 0; index < 12; ++index)
-                dest[index] = inverse[index];
+            Transform inverse;
+            camera->BuildInverseTransform(&inverse);
+            *camera->ViewTransform() = inverse;
         }
         // LAB_066fe667: Inst is the second argument, Extra is the Starsphere override.
         IRenderer2* const renderer = m_Renderer;

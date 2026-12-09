@@ -517,7 +517,7 @@ namespace AlchemyImpl
     // IAlchemy (DAT_06257b98) spawns nothing; DAT_06257b90 (the effect library) is not
     // tested. FUN_06231470 appends the record even when the allocation failed. The child
     // gets slot 6 / slot 14 only when node+0x8c != 0 / node+0x90 != 1.
-    Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFXParticleAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolParticle.FreeCount == 0)
         {
@@ -545,8 +545,7 @@ namespace AlchemyImpl
                                   &child.Value) == GR_OK)
         {
             ParticleEffectReference held(child.Value);
-            float capturedSix[6];
-            std::memcpy(capturedSix, six, sizeof(capturedSix));
+            const ParticleSpawn captured = *spawn;
 
             ParticleAppRecord* const record =
                 static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
@@ -554,7 +553,8 @@ namespace AlchemyImpl
             {
                 // FUN_06231d30.
                 record->Appearance = this;
-                std::memcpy(&record->Pos.x, capturedSix, sizeof(capturedSix));
+                record->Pos = captured.Pos;
+                record->Vel = captured.Vel;
                 record->Duration = duration;
                 record->Age = age;
                 record->LifeEffect = held.Value;

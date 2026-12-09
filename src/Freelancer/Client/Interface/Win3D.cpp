@@ -87,9 +87,8 @@ namespace
     CWin3D* g_Hover = nullptr;
 
     // DAT_0067dbcc -- the mouse ray, seeded (0, 0, -1); written by the Win3D input handler
-    // FUN_0059d140 case 2. A plain array: every caller of Win3DPick / Win3DPickWithin passes it,
-    // and the compiled code only folds it into them (and into HitTestWidescreen) as an array.
-    float g_MouseRay[3] = {0.0f, 0.0f, -1.0f};
+    // FUN_0059d140 case 2.
+    Vector g_MouseRay = {0.0f, 0.0f, -1.0f};
 
     // DAT_0067dcd0 -- how many registry nodes the last Win3DUpdateAll walked.
     int g_UpdateNodeCount = 0;
@@ -656,7 +655,7 @@ Vector* Win3DGetMouseRay(Vector* out)
         WidescreenHUDCursorRay(out);
         return out;
     }
-    *out = {g_MouseRay[0], g_MouseRay[1], g_MouseRay[2]};
+    *out = g_MouseRay;
     return out;
 }
 
@@ -977,11 +976,11 @@ void Win3DUpdateAll(double deltaSeconds)
     {
         if (g_CaptureHead == nullptr)
         {
-            picked = Win3DPick(reinterpret_cast<Vector const*>(g_MouseRay));
+            picked = Win3DPick(&g_MouseRay);
         }
         else
         {
-            picked = Win3DPickWithin(g_CaptureHead, reinterpret_cast<Vector const*>(g_MouseRay));
+            picked = Win3DPickWithin(g_CaptureHead, &g_MouseRay);
             if (picked == nullptr)
                 picked = g_CaptureHead;
         }
@@ -1369,7 +1368,7 @@ namespace
             // The wheel (DAT_0061684c): the capture head alone, otherwise the picked object.
             if (g_CaptureHead != nullptr)
                 return WheelWidescreen(g_CaptureHead, GetClientMouseWheel());
-            CWin3D* const picked = Win3DPick(reinterpret_cast<Vector const*>(g_MouseRay));
+            CWin3D* const picked = Win3DPick(&g_MouseRay);
             if (picked == nullptr)
                 return false;
             return WheelWidescreen(picked, GetClientMouseWheel());
@@ -1391,20 +1390,18 @@ namespace
             Vector world;
             Win3DTransformByMatrix(world, orientation, local);
             NormalizeInPlace(world);
-            g_MouseRay[0] = world.x;
-            g_MouseRay[1] = world.y;
-            g_MouseRay[2] = world.z;
+            g_MouseRay = world;
 
             // With a capture, the pick inside it, falling back to the capture head itself;
             // without one, the global pick. Consumed when there is a hover object.
             CWin3D* picked = nullptr;
             if (g_CaptureHead == nullptr)
             {
-                picked = Win3DPick(reinterpret_cast<Vector const*>(g_MouseRay));
+                picked = Win3DPick(&g_MouseRay);
             }
             else
             {
-                picked = Win3DPickWithin(g_CaptureHead, reinterpret_cast<Vector const*>(g_MouseRay));
+                picked = Win3DPickWithin(g_CaptureHead, &g_MouseRay);
                 if (picked == nullptr)
                     picked = g_CaptureHead;
             }
@@ -1437,7 +1434,7 @@ namespace
                 if (handled)
                     return handled;
                 CWin3D* const next = capture->CaptureNext;
-                CWin3D* const hit = Win3DPickWithin(capture, reinterpret_cast<Vector const*>(g_MouseRay));
+                CWin3D* const hit = Win3DPickWithin(capture, &g_MouseRay);
                 if (hit != nullptr)
                     handled = MouseEventWidescreen(hit, &event);
                 if (!handled && hit != capture)
@@ -1449,7 +1446,7 @@ namespace
         }
 
         // Nothing in the capture chain took it; the global pick gets it.
-        CWin3D* const picked = Win3DPick(reinterpret_cast<Vector const*>(g_MouseRay));
+        CWin3D* const picked = Win3DPick(&g_MouseRay);
         if (picked == nullptr)
             return handled;
         return MouseEventWidescreen(picked, &event);

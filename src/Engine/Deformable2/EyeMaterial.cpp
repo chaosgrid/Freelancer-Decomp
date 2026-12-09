@@ -438,14 +438,10 @@ CEyeMaterialImpl::CEyeMaterialImpl()
     , m_OneBitAlpha(0)
 {
     // Inlined in LAB_065fe070.
-    std::memset(&m_Colors, 0, sizeof(m_Colors));
-    int index = 0;
-    while (index < 4)
-    {
-        m_Colors.Diffuse[index] = 1.0f;
-        m_Colors.Ambient[index] = 1.0f;
-        index += 1;
-    }
+    const D3DCOLORVALUE white = {1.0f, 1.0f, 1.0f, 1.0f};
+    m_Material = {};
+    m_Material.Diffuse = white;
+    m_Material.Ambient = white;
 }
 
 CEyeMaterialImpl::~CEyeMaterialImpl()
@@ -728,7 +724,7 @@ namespace
 
 Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext* context)
 {
-    m_Pipeline->SetMaterial(reinterpret_cast<const D3DMATERIAL8*>(&m_Colors));
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextHasDiffuseStream(context))
         m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
     return GR_OK;
@@ -954,7 +950,7 @@ Genresult __thiscall CEyeMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
 
 Genresult CEyeMaterialImpl::UpdateTranslucency()
 {
-    m_Translucent = m_Colors.Diffuse[3] < 1.0f ? 1 : 0;
+    m_Translucent = m_Material.Diffuse.a < 1.0f ? 1 : 0;
     m_OneBitAlpha = 0;
     if (m_Translucent != 0)
         return 1;
@@ -1123,12 +1119,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
     const char* const key = (static_cast<const MaterialParamDesc*>(entry))->Key;
     if (key[0] == 'D' && key[1] == 'c' && key[2] == '\0')
     {
-        int component = 0;
-        while (component < 4)
-        {
-            m_Colors.Ambient[component] = m_Colors.Diffuse[component];
-            component += 1;
-        }
+        m_Material.Ambient = m_Material.Diffuse;
         return GR_OK;
     }
     if (key[0] == 'O' && key[1] == 'c' && key[2] == '\0')
@@ -1286,7 +1277,7 @@ unsigned long DACOM_API CEyeMaterial::Release()
 Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
 {
     MaterialSubmitContext* const ctx = context;
-    m_Pipeline->SetMaterial(reinterpret_cast<const D3DMATERIAL8*>(&m_Colors)); // +0xAC
+    m_Pipeline->SetMaterial(&m_Material); // +0xAC
     if (ContextHasDiffuseStream(ctx))
         m_Pipeline->SetRenderState(D3DRS_COLORVERTEX, TRUE);
 
@@ -1397,17 +1388,17 @@ void* __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
     switch (index)
     {
     case EYE_MATERIAL_AMBIENT:
-        return m_Colors.Ambient;
+        return &m_Material.Ambient;
     case EYE_MATERIAL_DIFFUSE:
-        return m_Colors.Diffuse;
+        return &m_Material.Diffuse;
     case EYE_MATERIAL_EMISSIVE:
-        return m_Colors.Emissive;
+        return &m_Material.Emissive;
     case EYE_MATERIAL_SPECULAR:
-        return m_Colors.Specular;
+        return &m_Material.Specular;
     case EYE_MATERIAL_SPECULAR_POWER:
-        return &m_Colors.Power;
+        return &m_Material.Power;
     case EYE_MATERIAL_OPACITY:
-        return &m_Colors.Diffuse[3];
+        return &m_Material.Diffuse.a;
     case EYE_MATERIAL_TEXTURE_NAME:
         return &m_TextureRows[0].Name;
     case EYE_MATERIAL_TEXTURE_WRAP:

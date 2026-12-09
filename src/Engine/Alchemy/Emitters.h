@@ -34,9 +34,9 @@
 namespace AlchemyImpl
 {
     __declspec(noinline) Genresult ForwardTestParticleSpawn(
-        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan);
+        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan);
     __declspec(noinline) Genresult ForwardSpawnParticle(
-        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan);
+        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan);
 
     // FUN_062455b0 (set vtable 0x0624fe18, table .data 0x06257700). Set-proper offsets:
     class CFXEmitterPropertySet : public CFXNodePropertySet
@@ -165,7 +165,7 @@ namespace AlchemyImpl
         // (Q + P) + PosOffset with x and y kept in the FPU and z rounded after Q + P;
         // velocity = W + VelIn; then Rotate / TransformXform by +0xbc and the
         // appearance's outer +0xB8 (TestParticleSpawn) and, when that is >= 0, +0xBC (SpawnParticle) with
-        // (Six = {Pos, Vel}, AgeOffset, InitLifeSpan).
+        // (Spawn = {Pos, Vel}, AgeOffset, InitLifeSpan).
         void SubmitParticle(const float* pos3, const float* vel3, const float& ageOffset,
                             const float* posOffset3, const float* velIn3);
 

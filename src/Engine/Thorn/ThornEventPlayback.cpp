@@ -1770,7 +1770,7 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
         Matrix orient;
         BuildIkPose(primary, secondaryEntry, &pos, &orient);
         PackIkDesc();
-        return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc.Common, &pos, &orient));
+        return HrToAl(primary->GetIkControl()->StartIk(&m_IkDesc, &pos, &orient));
     }
     if (m_NativeEventType == THORN_TYPE_START_SUB_SCENE)
     {
@@ -1792,15 +1792,15 @@ unsigned char CThornEvent::Start(ThornScene* scene, int timeMs)
             return 0;
         return HrToAl(primary->GetPsysControl()->Start());
     }
-    if (&m_Desc == &m_FloorDesc.Common)
+    if (&m_Desc == &m_FloorDesc)
         return StartFloorHeightAnim(scene);
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &m_ReverbDesc)
         return StartReverbPropAnim(scene);
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &m_FogDesc)
         return StartFogPropAnim(scene);
-    if (&m_Desc == &m_PsysPropDesc.Common)
+    if (&m_Desc == &m_PsysPropDesc)
         return StartPsysPropAnim(scene);
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &m_AudioPropDesc)
         return StartAudioPropAnim(scene);
     // Port-only check: the original has no such report, and the scene loop rejects event types
     // outside 1..19 before it calls Start, so the scene loop never reaches this branch.
@@ -1976,7 +1976,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 ICompoundControl* control = primary->GetCompoundControl();
                 PackMotionDesc();
-                control->StopMotion(&m_MotionDesc.Common);
+                control->StopMotion(&m_MotionDesc);
             }
             break;
         case THORN_TYPE_START_SOUND:
@@ -1989,7 +1989,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 IIKControl* control = primary->GetIkControl();
                 PackIkDesc();
-                control->StopIk(&m_IkDesc.Common);
+                control->StopIk(&m_IkDesc);
             }
             break;
         case THORN_TYPE_CONNECT_HARDPOINTS:
@@ -1997,7 +1997,7 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
             {
                 ICompoundControl* control = primary->GetCompoundControl();
                 PackConnectDesc();
-                control->DisconnectHardpoints(&m_ConnectDesc.Common);
+                control->DisconnectHardpoints(&m_ConnectDesc);
             }
             break;
         case THORN_TYPE_START_SUB_SCENE:
@@ -2019,17 +2019,17 @@ unsigned char CThornEvent::Stop(ThornScene* scene)
     // These Stop slots return 0 without touching the scene: FOG LAB_06f4a6b0,
     // REVERB LAB_06f4a6e0, CAMERA LAB_06f4a520, LIGHT LAB_06f4a4f0, SET
     // MONITOR LAB_06f4a480.
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &m_FogDesc)
         return 0;
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &m_ReverbDesc)
         return 0;
-    if (&m_Desc == &m_CameraDesc.Common)
+    if (&m_Desc == &m_CameraDesc)
         return 0;
-    if (&m_Desc == &m_LightDesc.Common)
+    if (&m_Desc == &m_LightDesc)
         return 0;
     if (&m_Desc == &m_MonitorCameraDesc)
         return 0;
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &m_AudioPropDesc)
         return 0;
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
@@ -2550,7 +2550,7 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
                 Matrix orient;
                 BuildIkPose(primary, secondaryEntry, &pos, &orient);
                 PackIkDesc();
-                primary->GetIkControl()->UpdateIk(&m_IkDesc.Common, &pos, &orient);
+                primary->GetIkControl()->UpdateIk(&m_IkDesc, &pos, &orient);
             }
         }
         return IsStillRunning(timeMs, m_EndTimeMs);
@@ -2569,13 +2569,13 @@ unsigned char CThornEvent::StillRunning(int timeMs, ThornScene* scene)
         return 0;
     if (m_FloorEventOwner)
         return TickFloorHeightAnim(timeMs, scene);
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &m_ReverbDesc)
         return TickReverbPropAnim(timeMs, scene);
-    if (&m_Desc == &m_FogDesc.Common)
+    if (&m_Desc == &m_FogDesc)
         return TickFogPropAnim(timeMs, scene);
-    if (&m_Desc == &m_PsysPropDesc.Common)
+    if (&m_Desc == &m_PsysPropDesc)
         return TickPsysPropAnim(timeMs, scene);
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &m_AudioPropDesc)
         return TickAudioPropAnim(timeMs, scene);
     if (m_Type == THORN_TYPE_CAMERA_PROP_ANIM)
         return TickCameraPropAnim(timeMs, scene);

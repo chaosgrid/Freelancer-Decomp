@@ -483,7 +483,7 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
     {
         ThornMotionEventDesc const* const desc =
             static_cast<ThornMotionEventDesc const*>(script->GetEventByIndex(index));
-        if (desc->Common.Type != THORN_TYPE_START_MOTION)
+        if (desc->Type != THORN_TYPE_START_MOTION)
             continue;
         // FUN_00435320 (queue) or FUN_00434eb0 (release).
         if (acquire)

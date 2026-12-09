@@ -95,23 +95,6 @@ struct MaterialTextureRow
     MaterialTextureRow& operator=(const MaterialTextureRow&) = delete;
 };
 
-// RGBA colours and shininess share the D3DMATERIAL8 storage layout.
-struct MaterialColors
-{
-    float Diffuse[4];   // +0x00
-    float Ambient[4];   // +0x10
-    float Specular[4];  // +0x20
-    float Emissive[4];  // +0x30
-    float Power;        // +0x40
-};
-
-static_assert(sizeof(MaterialColors) == 0x44, "D3DMATERIAL8 is 0x44 bytes");
-static_assert(offsetof(MaterialColors, Diffuse) == 0x00, "material diffuse +0x00");
-static_assert(offsetof(MaterialColors, Ambient) == 0x10, "material ambient +0x10");
-static_assert(offsetof(MaterialColors, Specular) == 0x20, "material specular +0x20");
-static_assert(offsetof(MaterialColors, Emissive) == 0x30, "material emissive +0x30");
-static_assert(offsetof(MaterialColors, Power) == 0x40, "material power +0x40");
-
 // CEyeMaterial parameter ids (the rows of its property table).
 enum EyeMaterialParam
 {
@@ -170,7 +153,7 @@ protected:
     char* m_Name;                           // +0x14
     MaterialTextureRow* m_TextureRows;     // +0x18 new[] block (count cookie at -4)
     unsigned long m_TextureRowCount;        // +0x1C
-    MaterialColors m_Colors;               // +0x20
+    D3DMATERIAL8 m_Material;               // +0x20
     unsigned char m_Translucent;           // +0x64 GetRenderFlags: 0xA : 8
     unsigned char m_OneBitAlpha;           // +0x65 texture format has 1 alpha bit
 
@@ -251,7 +234,7 @@ struct CEyeMaterial::LayoutCheck
     static_assert(offsetof(CEyeMaterial, m_Name) == 0x14, "EyeMaterial name +0x14");
     static_assert(offsetof(CEyeMaterial, m_TextureRows) == 0x18, "EyeMaterial texture rows +0x18");
     static_assert(offsetof(CEyeMaterial, m_TextureRowCount) == 0x1C, "EyeMaterial row count +0x1C");
-    static_assert(offsetof(CEyeMaterial, m_Colors) == 0x20, "EyeMaterial D3DMATERIAL8 +0x20");
+    static_assert(offsetof(CEyeMaterial, m_Material) == 0x20, "EyeMaterial D3DMATERIAL8 +0x20");
     static_assert(offsetof(CEyeMaterial, m_Translucent) == 0x64, "EyeMaterial translucent +0x64");
     static_assert(offsetof(CEyeMaterial, m_OneBitAlpha) == 0x65, "EyeMaterial 1-bit alpha +0x65");
     static_assert(offsetof(CEyeMaterial, m_Controlling) == 0x68, "EyeMaterial controlling +0x68");

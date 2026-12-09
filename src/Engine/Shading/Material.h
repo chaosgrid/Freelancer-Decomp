@@ -79,14 +79,7 @@ protected:
     const char* m_InstanceName;    // +14
     TexBlock* m_TexBlocks;        // +18
     unsigned long m_TexCount;      // +1C
-    float m_DiffuseR;              // +20
-    float m_DiffuseG;
-    float m_DiffuseB;
-    float m_Opacity;               // +2C
-    float m_Ambient[4];            // +30
-    float m_Specular[4];           // +40
-    float m_Emissive[4];           // +50
-    float m_SpecularPower;         // +60
+    D3DMATERIAL8 m_Material;       // +20  Diffuse.a is the opacity
     unsigned char m_Alphablend;   // +64  "Oc"
     unsigned char m_Alphatest;    // +65
 

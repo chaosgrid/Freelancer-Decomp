@@ -229,9 +229,9 @@ namespace AlchemyImpl
     }
 
     // Outer +0xBC -> FUN_06215f40 (thunk LAB_06219640): SpawnListParticle unchanged.
-    Genresult DACOM_API CFXBasicAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFXBasicAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        SpawnListParticle(&g_PoolBasic, six, age, duration);
+        SpawnListParticle(&g_PoolBasic, spawn, age, duration);
         return GR_OK;
     }
 

@@ -144,7 +144,7 @@ struct IFxMesh : IDAComponent
 // implementation deletes itself.
 struct IFxMeshFactory : IDAComponent
 {
-    virtual Genresult DACOM_API CreateMesh(void* argA, void* argB, float const* position,
+    virtual Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
                                       IFxMesh** out) = 0; // +0x0C FUN_004f6810 RET 0x14
 };
 

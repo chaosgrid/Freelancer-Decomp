@@ -344,6 +344,13 @@ namespace AlchemyImpl
         NODE_FLAG_DEAD = 0x80000000    // IsNodeDead
     };
 
+    // The start values of one particle, as an emitter hands them to its appearance.
+    struct ParticleSpawn
+    {
+        Vector Pos;
+        Vector Vel;
+    };
+
     // IFxNode returned by QI. The property protocol (retail IFxNodePropertySet, the set
     // reached through outer +0x80) is not on this interface: see CFXNodePropertySet above
     // and CGenericFXObjectBase's GetProp* / SetProp* (GenericFXObjectBase.h).
@@ -500,13 +507,13 @@ namespace AlchemyImpl
         // loop in FUN_06245bf0.
         virtual Genresult DACOM_API BeginFields() = 0;                               // +0xB4
         // +0xB8 -- on every appearance a this+0xc thunk into FUN_062445c0 (basic
-        // LAB_062195b0). The emitter samplers call it with the same (Six, Age, Duration) they
+        // LAB_062195b0). The emitter samplers call it with the same (Spawn, Age, Duration) they
         // then pass to +0xBC, and skip +0xBC when it returns negative.
-        virtual Genresult DACOM_API TestParticleSpawn(const float* six, float age,
+        virtual Genresult DACOM_API TestParticleSpawn(const ParticleSpawn* spawn, float age,
                                                       float duration) = 0;           // +0xB8
-        // +0xBC -- the spawn (rect FUN_0623b410). Six = 6 floats (pos+vel); Age lands at
-        // item+0x24 and Duration at +0x28, so the caller can seed a non-zero initial Age.
-        virtual Genresult DACOM_API SpawnParticle(const float* six, float age,
+        // +0xBC -- the spawn (rect FUN_0623b410). Age lands at item+0x24 and Duration at
+        // +0x28, so the caller can seed a non-zero initial Age.
+        virtual Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age,
                                                   float duration) = 0;               // +0xBC
         // +0xC0 -- appearance this+0xc thunk into FUN_06244660, the closing half of the
         // +0xB4 field pass: EndField on every associated field.
@@ -553,7 +560,7 @@ namespace AlchemyImpl
 
         // Port-only position. Retail has this method -- FUN_06215f40 / FUN_0620e430 /
         // FUN_0620be90 are its three bodies -- but its real slot is not known (not +0x68).
-        virtual Genresult DACOM_API EmitOne(const float* six, float age,
+        virtual Genresult DACOM_API EmitOne(const ParticleSpawn* spawn, float age,
                                             float duration) = 0;
 
         // Retail +0x9C / +0xA0 on the four batched appearances' outer vtables (basic

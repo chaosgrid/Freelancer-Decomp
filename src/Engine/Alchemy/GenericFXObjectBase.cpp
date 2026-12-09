@@ -33,11 +33,11 @@ namespace AlchemyImpl
 #pragma float_control(except, on, push)
         // FUN_06234ab0: divide before the copies, store its float result last.
         __declspec(noinline) void InitializeListParticle(PooledParticle& particle,
-            CGenericFXObjectBase* owner, const float* six, const float& age, const float& duration)
+            CGenericFXObjectBase* owner, const ParticleSpawn* spawn, const float& age, const float& duration)
         {
             const double reciprocal = 1.0 / (double)duration;
-            particle.Pos = {six[0], six[1], six[2]};
-            particle.Vel = {six[3], six[4], six[5]};
+            particle.Pos = spawn->Pos;
+            particle.Vel = spawn->Vel;
             particle.Age = age;
             particle.Appearance = owner;
             particle.Duration = duration;
@@ -395,13 +395,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult DACOM_API CGenericFXObjectBase::EmitOne(const float* six, float age,
+    Genresult DACOM_API CGenericFXObjectBase::EmitOne(const ParticleSpawn* spawn, float age,
                                                         float duration)
     {
         AppearancePool* pool = PoolForAppearanceFactory(m_FactoryName);
-        if (pool == nullptr || six == nullptr || duration == 0.0f)
+        if (pool == nullptr || spawn == nullptr || duration == 0.0f)
             return GR_GENERIC;
-        void* poolItem = EmitOneParticle(pool, this, six, age, duration);
+        void* poolItem = EmitOneParticle(pool, this, spawn, age, duration);
         if (poolItem == nullptr)
             return GR_GENERIC;
         // Link onto this instance's list (+0xd8/+0xdc), which retail FUN_06215f40 does
@@ -509,21 +509,19 @@ namespace AlchemyImpl
     // FUN_062445c0 (appearance +0xB8, the same this+0xc thunk on all eight appearance
     // vtables). The emitter calls it before the spawn (+0xBC) and spawns only when it is
     // not negative. Duration < 0.01 (DAT_0624fc60) returns -1; unordered continues.
-    // One Six/Age copy lives across the whole field walk; the fields are borrowed from the
+    // One Spawn/Age copy lives across the whole field walk; the fields are borrowed from the
     // vector, no QueryInterface. Field +0xa4 is ApplyFieldToVel (position and age).
-    Genresult DACOM_API CGenericFXObjectBase::TestParticleSpawn(const float* six, float age, float duration)
+    Genresult DACOM_API CGenericFXObjectBase::TestParticleSpawn(const ParticleSpawn* spawn, float age, float duration)
     {
         if ((double)duration < 0.01)
             return GR_GENERIC;
 
-        float sixCopy[6];
-        for (unsigned long copyIndex = 0; copyIndex < 6; ++copyIndex)
-            sixCopy[copyIndex] = six[copyIndex];
+        ParticleSpawn spawnCopy = *spawn;
 
         float ageCopy = age;
         for (unsigned long fieldIndex = 0; fieldIndex < m_FieldCount; ++fieldIndex)
         {
-            AsFXNode(m_AssociatedFields[fieldIndex])->ApplyFieldToVel(sixCopy, &ageCopy);
+            AsFXNode(m_AssociatedFields[fieldIndex])->ApplyFieldToVel(&spawnCopy.Pos.x, &ageCopy);
             if (ageCopy != age && ageCopy > duration)
                 return GR_GENERIC;
         }
@@ -581,7 +579,7 @@ namespace AlchemyImpl
     // FUN_0622d1a0). 1.0 / Duration has no zero check. An alloc failure faults in retail
     // on the append; after the eviction that only happens with an unallocated pool.
     PooledParticle* CGenericFXObjectBase::SpawnListParticle(AppearancePool* pool,
-                                                             const float* six, const float& age,
+                                                             const ParticleSpawn* spawn, const float& age,
                                                              const float& duration)
     {
         if (pool->FreeCount == 0)
@@ -602,7 +600,7 @@ namespace AlchemyImpl
         PooledParticle* particle = static_cast<PooledParticle*>(pool->AllocItem());
         if (particle != nullptr)
         {
-            InitializeListParticle(*particle, this, six, age, duration);
+            InitializeListParticle(*particle, this, spawn, age, duration);
             ++m_LiveInstanceCount;
         }
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);

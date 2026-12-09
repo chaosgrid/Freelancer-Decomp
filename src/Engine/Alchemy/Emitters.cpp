@@ -502,17 +502,17 @@ namespace AlchemyImpl
         math->Rotate(rotated,
                      m_EmitterXform,
                      vel); // +0x30
-        float six[6];
-        std::memcpy(six + 3, &rotated, sizeof(rotated));
+        ParticleSpawn spawn;
+        spawn.Vel = rotated;
         Vector placed = { 0.0f, 0.0f, 0.0f };
         math->TransformXform(placed,
                              m_EmitterXform,
                              pos); // +0x28
 
-        std::memcpy(six, &placed, sizeof(placed));
+        spawn.Pos = placed;
         IGenericFx* const appearance = AsFXNode(m_AssociatedAppearance);
-        if (ForwardTestParticleSpawn(appearance, six, ageOffset, m_InitLifeSpan) >= 0)
-            ForwardSpawnParticle(AsFXNode(m_AssociatedAppearance), six, ageOffset, m_InitLifeSpan);
+        if (ForwardTestParticleSpawn(appearance, &spawn, ageOffset, m_InitLifeSpan) >= 0)
+            ForwardSpawnParticle(AsFXNode(m_AssociatedAppearance), &spawn, ageOffset, m_InitLifeSpan);
     }
 
     // ---- CFXConeEmitter -------------------------------------------------------

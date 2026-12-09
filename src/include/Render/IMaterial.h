@@ -100,19 +100,6 @@ enum MaterialRenderFlag
     MATERIAL_RENDER_BATCHED = 0x10,    // added by FBatchedMaterial around the inner material's flags
 };
 
-// Material properties retain their contiguous 17-float storage.
-static_assert(sizeof(D3DMATERIAL8) == 17 * sizeof(float), "material render block size");
-
-inline Genresult SetMaterialBlock(IRenderPipeline* pipeline, const float* block)
-{
-    return pipeline->SetMaterial((const D3DMATERIAL8*)block);
-}
-
-inline Genresult GetMaterialBlock(IRenderPipeline* pipeline, float* block)
-{
-    return pipeline->GetMaterial((D3DMATERIAL8*)block);
-}
-
 // Borrowed index-buffer handle and draw offset.
 // Retail size 0x8.
 struct IBScratch

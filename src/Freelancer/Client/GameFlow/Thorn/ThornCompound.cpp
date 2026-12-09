@@ -150,7 +150,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     if (slot == -1)
         return GR_OK;
 
-    m_EventID[slot] = desc->Common.UniqueID;
+    m_EventID[slot] = desc->UniqueID;
     m_Playing[slot] = 1;
     unsigned long const playbackID = DALib::g_Anim->PlayScript(
         m_AnimScript, m_Instance, desc->Animation, nullptr, nullptr);
@@ -158,7 +158,7 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     if (playbackID == COMPOUND_NO_PLAYBACK)
         return GR_OK;
 
-    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->Common.EventFlags,
+    DALib::g_Anim->EvalPlayback(playbackID, (unsigned long)desc->EventFlags,
                               desc->StartTime, desc->TimeScale,
                               AsOpaqueDword(desc->TransTime), AsOpaqueDword(desc->Weight),
                               AsOpaqueDword(desc->TransScale), nullptr);
@@ -176,7 +176,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Playing[index] != 0 && m_EventID[index] == desc->Common.UniqueID)
+        if (m_Playing[index] != 0 && m_EventID[index] == desc->UniqueID)
         {
             slot = index;
             break;
@@ -203,9 +203,9 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    ConnectEntityHardpoints(desc->Common.PrimaryIndex, desc->Hardpoint,
-                            desc->Common.SecondaryIndex, desc->ParentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 1);
+    ConnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
+                            desc->SecondaryIndex, desc->ParentHardpoint);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
     return GR_OK;
 }
 
@@ -213,9 +213,9 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    DisconnectEntityHardpoints(desc->Common.PrimaryIndex, desc->Hardpoint,
-                               desc->Common.SecondaryIndex, desc->ParentHardpoint);
-    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 0);
+    DisconnectEntityHardpoints(desc->PrimaryIndex, desc->Hardpoint,
+                               desc->SecondaryIndex, desc->ParentHardpoint);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);
     return GR_OK;
 }
 

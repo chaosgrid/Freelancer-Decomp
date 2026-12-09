@@ -170,7 +170,7 @@ namespace AlchemyImpl
     IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value);
     void ReleaseComPtr(IDAComponent** slot);
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
-    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const float* six, float age,
+    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
                           float duration);
     double AlchemyRand01(); // FUN_0623f1f0: the x87 product, unrounded
     // Walks Owner's own particle list (m_InstanceListHead/Tail_).

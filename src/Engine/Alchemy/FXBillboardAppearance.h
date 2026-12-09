@@ -20,7 +20,7 @@
 // m_LiveInstanceCount (node+0xd8/+0xdc, pool +0xe0, count +0xe4), filled by
 // SpawnListParticle from SpawnParticle (IGenericFx slot 47, +0xBC; rect: FUN_0623b410 ->
 // FUN_0623a2e0) and aged by each leaf's UpdateNode. SpawnParticle is
-// (Six, Age, Duration): retail RET 0x10, Age lands at item+0x24 and Duration at +0x28
+// (Spawn, Age, Duration): retail RET 0x10, Age lands at item+0x24 and Duration at +0x28
 // (1/Duration at +0x2c). Basic/rect/oriented/perp draw from their per-type pools
 // g_PoolBasic/Rect/Oriented/Perp (DAT_06257a04/b68/a9c/b14). Mesh and particle use a
 // different 3-word {link, ?, pool} child pool with no count word.

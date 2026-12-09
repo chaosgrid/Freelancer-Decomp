@@ -595,20 +595,21 @@ CMaterialImpl::CMaterialImpl()
       m_AlphaBlend(0),
       m_OneBitAlpha(0)
 {
-    for (int index = 0; index < 17; ++index)
-        m_MaterialBlock[index] = 0.0f;
-    m_MaterialBlock[0] = 1.0f;
-    m_MaterialBlock[5] = 1.0f;
-    m_MaterialBlock[10] = 1.0f;
+    m_Material = {};
+    m_Material.Diffuse.r = 1.0f;
+    m_Material.Ambient.g = 1.0f;
+    m_Material.Specular.b = 1.0f;
 }
 
 // The Colorize (066f45bd), Wire (066fafc1), Wire2 (066fbc51), Shadow, EngineGlow (066f529b) and
-// HUDAnim (066ffa98) factories clear all 17 words, then seed only Diffuse and Ambient RGBA to
+// HUDAnim (066ffa98) factories clear the material, then set only Diffuse and Ambient RGBA to
 // white.
-void CMaterialImpl::SeedWhiteMaterialBlock()
+void CMaterialImpl::SeedWhiteMaterial()
 {
-    for (int index = 0; index < 17; ++index)
-        m_MaterialBlock[index] = index < 8 ? 1.0f : 0.0f;
+    const D3DCOLORVALUE white = {1.0f, 1.0f, 1.0f, 1.0f};
+    m_Material = {};
+    m_Material.Diffuse = white;
+    m_Material.Ambient = white;
 }
 
 // The base part is destroyed after the class's own destructor, also when that one throws
@@ -1160,10 +1161,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
-        m_MaterialBlock[4] = m_MaterialBlock[0];
-        m_MaterialBlock[5] = m_MaterialBlock[1];
-        m_MaterialBlock[6] = m_MaterialBlock[2];
-        m_MaterialBlock[7] = m_MaterialBlock[3];
+        m_Material.Ambient = m_Material.Diffuse;
         return GR_OK;
     }
     if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
@@ -1174,7 +1172,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
 void CMaterialImpl::RecomputeOpacityFlags()
 {
     // Shared 066f2bf5 and Colorize 066f4c43. Equal/greater/unordered clear the flag.
-    m_AlphaBlend = m_MaterialBlock[3] < (float)(CLOAK_COLORIZE_THRESHOLD) ? 1 : 0;
+    m_AlphaBlend = m_Material.Diffuse.a < (float)(CLOAK_COLORIZE_THRESHOLD) ? 1 : 0;
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
         return;
@@ -1235,7 +1233,7 @@ bool CMaterialImpl::ContextWantsColorVertex(MaterialSubmitContext* context) cons
 
 float CMaterialImpl::GetDiffuseAlpha() const
 {
-    return m_MaterialBlock[3];
+    return m_Material.Diffuse.a;
 }
 
 void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* context)

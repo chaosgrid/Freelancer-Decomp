@@ -806,7 +806,7 @@ namespace
     Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long primArg, unsigned long startArg, unsigned long countArg,
                                  unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
-                                 float* materialBlock)
+                                 D3DMATERIAL8* material)
     {
         const unsigned long prim = primArg;
         const unsigned long start = startArg;
@@ -826,12 +826,12 @@ namespace
             if (result != nullptr)
             {
                 const unsigned char* bytes = (const unsigned char*)(result);
-                std::memcpy(&materialBlock[3], bytes + 0x10, sizeof(float));
-                std::memcpy(&materialBlock[4], bytes, 3 * sizeof(float));
+                std::memcpy(&material->Diffuse.a, bytes + 0x10, sizeof(float));
+                std::memcpy(&material->Ambient, bytes, 3 * sizeof(float));
             }
         }
 
-        SetMaterialBlock(pipeline, materialBlock);
+        pipeline->SetMaterial(material);
 
         FlmMeshDrawPass(pipeline, rpDraw, vbMgr, context, prim, start, count, ibStart, indexSpan,
                         flags);
@@ -1021,12 +1021,12 @@ void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long ind
     void* result = nullptr;
     switch (index)
     {
-    case GENERIC_PROPERTY_AMBIENT: result = &m_MaterialBlock[4]; break;   // this+0x30
-    case GENERIC_PROPERTY_DIFFUSE: result = &m_MaterialBlock[0]; break;   // this+0x20
-    case GENERIC_PROPERTY_EMISSIVE: result = &m_MaterialBlock[12]; break;  // this+0x50
-    case GENERIC_PROPERTY_SPECULAR: result = &m_MaterialBlock[8]; break;   // this+0x40
-    case GENERIC_PROPERTY_SPECULAR_POWER: result = &m_MaterialBlock[16]; break;  // this+0x60
-    case GENERIC_PROPERTY_OPACITY: result = &m_MaterialBlock[3]; break;   // this+0x2C
+    case GENERIC_PROPERTY_AMBIENT: result = &m_Material.Ambient; break;
+    case GENERIC_PROPERTY_DIFFUSE: result = &m_Material.Diffuse; break;
+    case GENERIC_PROPERTY_EMISSIVE: result = &m_Material.Emissive; break;
+    case GENERIC_PROPERTY_SPECULAR: result = &m_Material.Specular; break;
+    case GENERIC_PROPERTY_SPECULAR_POWER: result = &m_Material.Power; break;
+    case GENERIC_PROPERTY_OPACITY: result = &m_Material.Diffuse.a; break;
     case GENERIC_PROPERTY_TEXTURE_NAME: result = m_TextureBlock; break;        // *m_TextureBlock (this+0x18)
     case GENERIC_PROPERTY_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x1c); break;
     case GENERIC_PROPERTY_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x20); break;
@@ -1194,8 +1194,8 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
         }
 
         // Read back the candidate material before composing opacity.
-        GetMaterialBlock(m_Pipeline, m_MaterialBlock);
-        base *= m_MaterialBlock[3];
+        m_Pipeline->GetMaterial(&m_Material);
+        base *= m_Material.Diffuse.a;
 
         // Batched's destructor balances QI here and on the retail EH path.
     }
@@ -1208,8 +1208,8 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
         PipelineApplyTssTable(m_Pipeline, 1, g_CloakTss);
     }
 
-    m_MaterialBlock[3] = base;
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Material.Diffuse.a = base;
+    m_Pipeline->SetMaterial(&m_Material);
     if ((double)(base) < CLOAK_COLORIZE_THRESHOLD)
     {
         m_AlphaBlend = 1;
@@ -1225,7 +1225,7 @@ Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 
 CColorizeMaterial::CColorizeMaterial() : m_ColorizeExtraW(0.0f), m_ColorizeOptionsFlags(0)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 Genresult DACOM_API CColorizeMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
@@ -1258,10 +1258,10 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
     const unsigned long* srcWords = (const unsigned long*)(value);
     if (index == COLORIZE_AMBIENT)
     {
-        m_MaterialBlock[4] = *(const float*)(&srcWords[1]);
-        m_MaterialBlock[5] = *(const float*)(&srcWords[2]);
-        m_MaterialBlock[6] = *(const float*)(&srcWords[3]);
-        m_MaterialBlock[7] = 1.0f;
+        m_Material.Ambient.r = *(const float*)(&srcWords[1]);
+        m_Material.Ambient.g = *(const float*)(&srcWords[2]);
+        m_Material.Ambient.b = *(const float*)(&srcWords[3]);
+        m_Material.Ambient.a = 1.0f;
         if (srcWords[0] == MATERIAL_PARAM_VECTOR4)
             m_ColorizeExtraW = *(const float*)(&srcWords[4]);
         return GR_OK;
@@ -1313,10 +1313,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
-        m_MaterialBlock[4] = m_MaterialBlock[0];
-        m_MaterialBlock[5] = m_MaterialBlock[1];
-        m_MaterialBlock[6] = m_MaterialBlock[2];
-        m_MaterialBlock[7] = m_MaterialBlock[3];
+        m_Material.Ambient = m_Material.Diffuse;
         return GR_OK;
     }
     if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
@@ -1338,12 +1335,12 @@ void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
     void* result = nullptr;
     switch (index)
     {
-    case COLORIZE_AMBIENT: result = &m_MaterialBlock[4]; break;   // this+0x30
-    case COLORIZE_DIFFUSE: result = &m_MaterialBlock[0]; break;   // this+0x20
-    case COLORIZE_EMISSIVE: result = &m_MaterialBlock[12]; break;  // this+0x50 (Emissive)
-    case COLORIZE_SPECULAR: result = &m_MaterialBlock[8]; break;   // this+0x40 (Specular Color)
-    case COLORIZE_SPECULAR_POWER: result = &m_MaterialBlock[16]; break;  // this+0x60 (Specular Power)
-    case COLORIZE_OPACITY: result = &m_MaterialBlock[3]; break;   // this+0x2C (Ambient alpha / Opacity)
+    case COLORIZE_AMBIENT: result = &m_Material.Ambient; break;
+    case COLORIZE_DIFFUSE: result = &m_Material.Diffuse; break;
+    case COLORIZE_EMISSIVE: result = &m_Material.Emissive; break;
+    case COLORIZE_SPECULAR: result = &m_Material.Specular; break;
+    case COLORIZE_SPECULAR_POWER: result = &m_Material.Power; break;
+    case COLORIZE_OPACITY: result = &m_Material.Diffuse.a; break;
     case COLORIZE_TEXTURE_NAME: result = m_TextureBlock; break;        // *m_TextureBlock (this+0x18)
     case COLORIZE_TEXTURE_WRAP: result = (void*)((uintptr_t)(m_TextureBlock) + 0x1c); break;
     case COLORIZE_TEXTURE_ADDRESS_U: result = (void*)((uintptr_t)(m_TextureBlock) + 0x20); break;
@@ -1411,8 +1408,8 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     }
 
     // Bind does not modify the cached bAlphaBlend/bOneBitAlpha.
-    m_MaterialBlock[3] = opacity;
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Material.Diffuse.a = opacity;
+    m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
     PipelineApplyRsTable(m_Pipeline, (double)(opacity) < CLOAK_COLORIZE_THRESHOLD
         ? g_CloakRsBlend : g_CloakRsPlain); // DAT_06701738 / DAT_06701718
@@ -1421,19 +1418,15 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
 
 CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // Reset the material block before EnvMap setup.
-    for (int index = 0; index < 17; ++index)
-        m_MaterialBlock[index] = 0.0f;
-    m_MaterialBlock[3] = 1.0f;
-    m_MaterialBlock[12] = 0.75f;
-    m_MaterialBlock[13] = 0.7f;
-    m_MaterialBlock[14] = 0.7f;
-    m_MaterialBlock[15] = 1.0f;
+    // Reset the material before EnvMap setup.
+    m_Material = {};
+    m_Material.Diffuse.a = 1.0f;
+    m_Material.Emissive = {0.75f, 0.7f, 0.7f, 1.0f};
 
     Setup();
     Bind(nullptr);
@@ -1467,12 +1460,12 @@ unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
 
 Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
 {
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineApplyTssTable(m_Pipeline, 0, g_EngineGlowTss);
     PipelineApplyRsTable(m_Pipeline, g_EngineGlowRs);
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     return GR_OK;
 }
 
@@ -1628,7 +1621,7 @@ Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* contex
                                                    unsigned long flags)
 {
     return SubmitExclusionGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags,
-                              m_MaterialBlock);
+                              &m_Material);
 }
 
 Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
@@ -1685,10 +1678,10 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
 {
     if (GetDiffuseAlpha() < GLASS_RAISE_THRESHOLD)
     {
-        m_MaterialBlock[3] = GLASS_RAISE_THRESHOLD;
-        m_MaterialBlock[7] = GLASS_RAISE_THRESHOLD;
+        m_Material.Diffuse.a = GLASS_RAISE_THRESHOLD;
+        m_Material.Ambient.a = GLASS_RAISE_THRESHOLD;
     }
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
@@ -1728,11 +1721,11 @@ Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
             g_FlmEngineOuter->GetInstanceUserData(submit->Inst));
         if (instanceValues != nullptr)
         {
-            std::memcpy(&m_MaterialBlock[4], instanceValues, 4 * sizeof(float));
-            m_MaterialBlock[3] = instanceValues[4];
+            std::memcpy(&m_Material.Ambient, instanceValues, 4 * sizeof(float));
+            m_Material.Diffuse.a = instanceValues[4];
         }
     }
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     // Unordered follows opaque when bAlphaBlend is clear, like equal/greater.
     if (!((double)(GetDiffuseAlpha()) < 1.0) && m_AlphaBlend == 0)
         PipelineApplyRsTable(m_Pipeline, g_HUDIconRsOpaque);
@@ -1942,7 +1935,7 @@ unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
 
 Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
 {
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
@@ -1974,7 +1967,7 @@ CShadowMaterial::CShadowMaterial()
       m_ShadowTextureRecord(nullptr),
       m_ShadowTextureInitialized(false)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 CShadowMaterial::~CShadowMaterial() noexcept(false)
@@ -2171,7 +2164,7 @@ CWireMaterial::CWireMaterial()
     : m_WireColorR(0.0f), m_WireColorG(0.0f), m_WireColorB(0.0f), m_WireColorA(0.0f), m_WireColorARGB(0),
       m_WireGroupIndex(0)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
@@ -2246,10 +2239,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
-        m_MaterialBlock[4] = m_MaterialBlock[0];
-        m_MaterialBlock[5] = m_MaterialBlock[1];
-        m_MaterialBlock[6] = m_MaterialBlock[2];
-        m_MaterialBlock[7] = m_MaterialBlock[3];
+        m_Material.Ambient = m_Material.Diffuse;
     }
     else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
         RecomputeOpacityFlags(); // FUN_066fb3e0, called before color writeback
@@ -2273,10 +2263,10 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     green = FlmWireColorByte(m_WireColorG);
     blue = FlmWireColorByte(m_WireColorB);
     m_WireColorARGB = (alpha << 24) | (red << 16) | (green << 8) | blue;
-    m_MaterialBlock[4] = m_WireColorR;
-    m_MaterialBlock[5] = m_WireColorG;
-    m_MaterialBlock[6] = m_WireColorB;
-    m_MaterialBlock[3] = m_WireColorA;
+    m_Material.Ambient.r = m_WireColorR;
+    m_Material.Ambient.g = m_WireColorG;
+    m_Material.Ambient.b = m_WireColorB;
+    m_Material.Diffuse.a = m_WireColorA;
     m_WireGroupIndex = 0;
     return GR_OK;
 }
@@ -2299,7 +2289,7 @@ void* __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
 
 Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if ((double)(m_WireColorA) < WIRE_BLEND_THRESHOLD)
         PipelineApplyRsTable(m_Pipeline, g_WireRsBlend);
     else
@@ -2311,7 +2301,7 @@ Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 
 CHUDAnimMaterial::CHUDAnimMaterial() : m_MatAnim(nullptr), m_HUDAnimFlag(0), m_MaterialLibrary(nullptr)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
@@ -2433,7 +2423,7 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
     // LAB_06700070: the enabled flag gates the entire bind, including COLORVERTEX.
     if (m_HUDAnimFlag == 0)
         return GR_OK;
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));

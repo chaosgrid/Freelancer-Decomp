@@ -223,15 +223,15 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
         return GR_OK;
 
     ThornSoundEventDesc const* const event = static_cast<ThornSoundEventDesc const*>(desc);
-    int const offset = event->SoundStartTime - event->Common.StartMs + timeMs;
-    unsigned char const loop = (event->Common.Flags & 8) != 0 ? 1 : 0;
+    int const offset = event->SoundStartTime - event->StartMs + timeMs;
+    unsigned char const loop = (event->Flags & 8) != 0 ? 1 : 0;
 
     if (m_Arch != nullptr)
     {
         Archetype::ISound* const soundArch = m_Arch;
         if (soundArch->IsStreamer() != 0)
         {
-            m_Handle = GetOwner()->PlayStreamedSoundEvent(event->Common.UniqueID, offset);
+            m_Handle = GetOwner()->PlayStreamedSoundEvent(event->UniqueID, offset);
         }
         else
         {

@@ -19,7 +19,7 @@ namespace AlchemyImpl
         CFXOrientedAppearance(const char* primaryIID, const char* factoryName);
         ~CFXOrientedAppearance() override;
 
-        Genresult DACOM_API SpawnParticle(const float* six, float age, float duration) override;
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
         // FUN_0622c500: one function that draws every particle of the node immediately
         // (oriented has no material-batcher branch -- the four FUN_06201c70 call sites

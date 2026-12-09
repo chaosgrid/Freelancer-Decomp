@@ -231,19 +231,19 @@ namespace AlchemyImpl
                                                   index * pool->Stride);
     }
 
-    // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + 6 floats + 1/duration. Not poolSize loop.
-    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const float* six, float age,
+    // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + the spawn values + 1/duration. Not poolSize loop.
+    void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
                           float duration)
     {
-        if (pool == nullptr || six == nullptr || duration == 0.0f)
+        if (pool == nullptr || spawn == nullptr || duration == 0.0f)
             return nullptr;
         unsigned char* item = static_cast<unsigned char*>(pool->AllocItem());
         if (item == nullptr)
             return nullptr;
         PooledParticle* particle = reinterpret_cast<PooledParticle*>(item);
         particle->Appearance = appearance;
-        particle->Pos = {six[0], six[1], six[2]};
-        particle->Vel = {six[3], six[4], six[5]};
+        particle->Pos = spawn->Pos;
+        particle->Vel = spawn->Vel;
         particle->Age = age;
         particle->Duration = duration;
         particle->InvDuration = 1.0f / duration;

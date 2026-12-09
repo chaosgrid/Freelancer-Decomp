@@ -18,7 +18,7 @@ namespace AlchemyImpl
         CFXBasicAppearance(const char* primaryIID, const char* factoryName);
         ~CFXBasicAppearance() override;
 
-        Genresult DACOM_API SpawnParticle(const float* six, float age, float duration) override;
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
         // FUN_06217640: draw now, or queue on batch list 0 when the material batcher is on.
         Genresult DACOM_API DrawOrEnqueue() override;

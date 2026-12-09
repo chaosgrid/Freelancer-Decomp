@@ -164,9 +164,9 @@ namespace AlchemyImpl
 
     // Outer +0xBC -> FUN_0622ee90 -> FUN_0622bd80. See
     // CGenericFXObjectBase::SpawnListParticle.
-    Genresult DACOM_API CFXOrientedAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFXOrientedAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
-        SpawnListParticle(&g_PoolOriented, six, age, duration);
+        SpawnListParticle(&g_PoolOriented, spawn, age, duration);
         return GR_OK;
     }
 

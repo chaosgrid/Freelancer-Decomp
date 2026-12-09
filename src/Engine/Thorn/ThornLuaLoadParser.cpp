@@ -752,7 +752,7 @@ namespace
         {
             descriptor->Mask |= THORN_SPATIAL_BIT_ORIENT;
             ReadSpatialEventVector(quaternion, &descriptor->Rotation, 4);
-            descriptor->Common.Flags |= THORN_FLAG_QUAT_ORIENT;
+            descriptor->Flags |= THORN_FLAG_QUAT_ORIENT;
             return;
         }
         const lua_Object orientation = GetFieldOrNil(spatial, "orient");
@@ -1370,7 +1370,7 @@ void CThornEvent::ParseUserEvent(lua_Object props, ThornEventDesc& common)
             int resultID;
             g_LoadScriptEngine->AddEvent(descriptor, &resultID);
             // 25fc8 changes only the temporary packet after the published copy.
-            temporary->m_UserEventDesc.Common.UniqueID = resultID;
+            temporary->m_UserEventDesc.UniqueID = resultID;
             const char* string = lua_getstring(stringObject);
             // Retail leaves this context null, so the call never happens there; the port
             // keeps it for modern context providers.
@@ -1405,7 +1405,7 @@ void CThornEvent::ParsePsysPropEvent(lua_Object props, ThornEventDesc& common)
     // 27b39 reads the module engine AFTER all property callbacks.
     g_LoadScriptEngine->AddEvent(descriptor, &resultID);
     // 27b51 modifies only this temporary packet AFTER the factory copy.
-    descriptor->Common.UniqueID = resultID;
+    descriptor->UniqueID = resultID;
     DestroyNative(temporary);
     if (common.ParamCurve != nullptr)
         common.ParamCurve->Release();
@@ -1487,7 +1487,7 @@ void CThornEvent::ParseAudioPropEvent(lua_Object props, ThornEventDesc& common)
             StoreLuaNumberFloat(rmix, &temporary->m_AudioTarget.Rmix);
         }
     }
-    ThornEventDesc* descriptor = &temporary->m_AudioPropDesc.Common;
+    ThornEventDesc* descriptor = &temporary->m_AudioPropDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1501,7 +1501,7 @@ void CThornEvent::ParseFogPropEvent(lua_Object props, ThornEventDesc& common)
         // mirror, deferred memcpy, or second Apply/Finalize callback.
         LoadFogKeys(fog, &temporary->m_FogTarget, &temporary->m_FogMask);
     }
-    ThornEventDesc* descriptor = &temporary->m_FogDesc.Common;
+    ThornEventDesc* descriptor = &temporary->m_FogDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1515,7 +1515,7 @@ void CThornEvent::ParseLightPropEvent(lua_Object props, ThornEventDesc& common)
         // 2687e calls this unconditionally after the accepted light table.
         ApplyLightEventPost(&temporary->m_LightTarget, &temporary->m_LightMask);
     }
-    ThornEventDesc* descriptor = &temporary->m_LightDesc.Common;
+    ThornEventDesc* descriptor = &temporary->m_LightDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1546,7 +1546,7 @@ void CThornEvent::ParseCameraPropEvent(lua_Object props, ThornEventDesc& common)
             }
         }
     }
-    void* descriptor = &temporary->m_CameraDesc.Common;
+    void* descriptor = &temporary->m_CameraDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1573,7 +1573,7 @@ void CThornEvent::ParseFloorHeightEvent(lua_Object props, ThornEventDesc& common
     if (lua_isnil(targetType) == 0)
         temporary->SetTargetType(LuaNumberToInt(targetType));
 
-    ThornEventDesc* descriptor = &temporary->m_FloorDesc.Common;
+    ThornEventDesc* descriptor = &temporary->m_FloorDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1583,7 +1583,7 @@ void CThornEvent::ParseReverbPropEvent(lua_Object props, ThornEventDesc& common)
     const lua_Object reverb = GetFieldOrNil(props, "reverbprops");
     if (lua_istable(reverb) != 0)
         LoadReverbProps(reverb, &temporary->m_ReverbTarget, &temporary->m_ReverbMask);
-    ThornEventDesc* descriptor = &temporary->m_ReverbDesc.Common;
+    ThornEventDesc* descriptor = &temporary->m_ReverbDesc;
     RegisterParsedEvent(temporary, descriptor, common);
 }
 
@@ -1636,7 +1636,7 @@ namespace
             const lua_Object loop = GetFieldOrNil(props, "loop");
             // 25dba FCOMP 0; TEST AH,41h/JNZ skips not-greater, fallthrough sets bit2.
             if (lua_isnil(loop) == 0 && lua_getnumber(loop) > 0.0)
-                descriptor->Common.Flags |= THORN_FLAG_MOTION_LOOP;
+                descriptor->Flags |= THORN_FLAG_MOTION_LOOP;
             // The primary type is read after all preceding property callbacks.
             if (primaryDesc->Type == THORN_ENTITY_COMPOUND)
                 ReadFloatField(props, "trans_scale", &descriptor->TransScale);
@@ -1749,7 +1749,7 @@ namespace
     {
         // A genuine complete modern input object supplies the constructor's float parameter.
         ThornSubSceneEventDesc input = {};
-        input.Common = common;
+        static_cast<ThornEventDesc&>(input) = common;
         CThornEvent* temporary = new CThornEvent(THORN_TYPE_START_SUB_SCENE, &input);
         ThornSubSceneEventDesc* descriptor = static_cast<ThornSubSceneEventDesc*>(temporary->GetDesc());
         descriptor->StartTime = 0.0f; // 2734c, after the constructor.

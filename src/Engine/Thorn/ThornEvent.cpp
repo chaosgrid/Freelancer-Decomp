@@ -177,7 +177,7 @@ void CThornEvent::ApplyFloorHeightDesc(const void* descIn)
     m_TargetPart = nullptr;
     m_TargetType = 0;
     const ThornFloorEventDesc* const in = static_cast<const ThornFloorEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_FLOOR_HEIGHT_ANIM)
+    if (in->Type == THORN_TYPE_FLOOR_HEIGHT_ANIM)
     {
         m_FloorTarget = in->FloorHeight;
         SetFloorTargetPart(in->TargetPart);
@@ -210,35 +210,35 @@ CThornEvent::CThornEvent(int descriptorStorageType)
     : m_ParentCsys(nullptr), m_OwnsParentCsys(0), m_SceneUpAxis(nullptr), m_SceneFrontAxis(nullptr), m_StartTimeMs(0), m_UniqueID((int)g_NextEventID++), m_Type(0), m_PrimaryIndex(-1), m_SecondaryIndex(-1),
       m_EndTimeMs(-1), m_Unused20(0), m_FloorEventOwner(descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM), m_NativeEventType(descriptorStorageType), m_UserEventDesc{}, m_FogDesc{}, m_PsysPropDesc{}, m_AudioPropDesc{}, m_LightDesc{}, m_ReverbDesc{}, m_CameraDesc{}, m_MonitorCameraDesc{}, m_FloorDesc{}, m_PathDesc{},
       m_ParamCurve(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? m_FogDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? m_PsysPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? m_AudioPropDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? m_LightDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? m_ReverbDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? m_CameraDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_SET_CAMERA
+          ? m_FogDesc.ParamCurve : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? m_PsysPropDesc.ParamCurve : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? m_AudioPropDesc.ParamCurve : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? m_LightDesc.ParamCurve : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? m_ReverbDesc.ParamCurve : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? m_CameraDesc.ParamCurve : descriptorStorageType == THORN_TYPE_SET_CAMERA
                                   ? m_MonitorCameraDesc.ParamCurve : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? m_FloorDesc.Common.ParamCurve : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common.ParamCurve : m_UserEventDesc.Common.ParamCurve),
+                                      ? m_FloorDesc.ParamCurve : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? m_PathDesc.ParamCurve : m_UserEventDesc.ParamCurve),
       m_Desc(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? m_FogDesc.Common : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? m_PsysPropDesc.Common : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? m_AudioPropDesc.Common : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? m_LightDesc.Common : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? m_ReverbDesc.Common : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? m_CameraDesc.Common : descriptorStorageType == THORN_TYPE_SET_CAMERA
+          ? static_cast<ThornEventDesc&>(m_FogDesc) : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? static_cast<ThornEventDesc&>(m_PsysPropDesc) : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? static_cast<ThornEventDesc&>(m_AudioPropDesc) : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? static_cast<ThornEventDesc&>(m_LightDesc) : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? static_cast<ThornEventDesc&>(m_ReverbDesc) : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? static_cast<ThornEventDesc&>(m_CameraDesc) : descriptorStorageType == THORN_TYPE_SET_CAMERA
                                   ? m_MonitorCameraDesc : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? m_FloorDesc.Common : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common : m_UserEventDesc.Common),
+                                      ? static_cast<ThornEventDesc&>(m_FloorDesc) : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? static_cast<ThornEventDesc&>(m_PathDesc) : static_cast<ThornEventDesc&>(m_UserEventDesc)),
       m_PcurvePeriod(descriptorStorageType == THORN_TYPE_FOG_PROP_ANIM
-          ? m_FogDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
-              ? m_PsysPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
-                  ? m_AudioPropDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
-                      ? m_LightDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
-                          ? m_ReverbDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
-                              ? m_CameraDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_SET_CAMERA
+          ? m_FogDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PSYS_PROP_ANIM
+              ? m_PsysPropDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_AUDIO_PROP_ANIM
+                  ? m_AudioPropDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_LIGHT_PROP_ANIM
+                      ? m_LightDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_REVERB_PROP_ANIM
+                          ? m_ReverbDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_CAMERA_PROP_ANIM
+                              ? m_CameraDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_SET_CAMERA
                                   ? m_MonitorCameraDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_FLOOR_HEIGHT_ANIM
-                                      ? m_FloorDesc.Common.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PATH_ANIM
-                                          ? m_PathDesc.Common.ParamCurvePeriod : m_UserEventDesc.Common.ParamCurvePeriod), m_SpatialMask(0),
+                                      ? m_FloorDesc.ParamCurvePeriod : descriptorStorageType == THORN_TYPE_PATH_ANIM
+                                          ? m_PathDesc.ParamCurvePeriod : m_UserEventDesc.ParamCurvePeriod), m_SpatialMask(0),
       m_AxisRotAngle(0.0f), m_AxisRotAxis(THORN_AXIS_Y), m_AxisRotApplied(0.0f), m_SpatialWrapLast(0.0f),
       m_HasTargetPos(false),
       m_HasTargetOrient(false), m_Captured(false), m_UserEventString(nullptr), m_CamMask(m_CameraDesc.Mask), m_CamTarget(m_CameraDesc.Target), m_LightMask(m_LightDesc.Mask), m_LightTarget(m_LightDesc.Target),
@@ -473,7 +473,7 @@ CThornEvent::~CThornEvent() noexcept(false)
         m_ParentCsys = nullptr;
         return;
     }
-    if (&m_Desc == &m_FloorDesc.Common)
+    if (&m_Desc == &m_FloorDesc)
     {
         // FUN_06f494e0: curve Release, string teardown, then parent clear.
         ReleaseFloorOwnedState();
@@ -502,7 +502,7 @@ CThornEvent::~CThornEvent() noexcept(false)
         ReleaseFloorOwnedState();
     else if (m_SpatialStorageActive)
         ReleaseSpatialOwnedState();
-    else if (&m_Desc == &m_CameraDesc.Common || cleanupType == THORN_TYPE_CAMERA_PROP_ANIM)
+    else if (&m_Desc == &m_CameraDesc || cleanupType == THORN_TYPE_CAMERA_PROP_ANIM)
         ReleaseCameraOwnedState();
     else if (cleanupType == THORN_TYPE_AUDIO_PROP_ANIM)
         ReleaseAudioOwnedState();
@@ -550,7 +550,7 @@ CThornEvent::~CThornEvent() noexcept(false)
 
 void CThornEvent::ApplyDesc(const void* descIn)
 {
-    if (&m_Desc == &m_FloorDesc.Common)
+    if (&m_Desc == &m_FloorDesc)
     {
         ApplyFloorHeightDesc(descIn);
         return;
@@ -560,17 +560,17 @@ void CThornEvent::ApplyDesc(const void* descIn)
         ApplySetCameraDesc(descIn);
         return;
     }
-    if (&m_Desc == &m_ReverbDesc.Common)
+    if (&m_Desc == &m_ReverbDesc)
     {
         ApplyReverbPropAnimDesc(descIn);
         return;
     }
-    if (&m_Desc == &m_LightDesc.Common)
+    if (&m_Desc == &m_LightDesc)
     {
         ApplyLightEventDesc(descIn);
         return;
     }
-    if (&m_Desc == &m_AudioPropDesc.Common)
+    if (&m_Desc == &m_AudioPropDesc)
     {
         ApplyAudioPropAnimDesc(descIn);
         return;
@@ -622,7 +622,7 @@ void CThornEvent::ApplyUserEventDesc(const void* descIn)
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_USER_EVENT;
     const ThornUserEventDesc* const in = static_cast<const ThornUserEventDesc*>(descIn);
-    m_UserEventDesc.ExternalPayloadWord = in->Common.Type == THORN_TYPE_USER_EVENT
+    m_UserEventDesc.ExternalPayloadWord = in->Type == THORN_TYPE_USER_EVENT
         ? in->ExternalPayloadWord : 0;
     FinalizeDesc();
 }
@@ -633,7 +633,7 @@ void CThornEvent::ApplySubtitleDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_SUBTITLE;
     // FUN_06f49d00: a mismatched descriptor keeps the existing subtitle id.
     const ThornSubtitleEventDesc* const in = static_cast<const ThornSubtitleEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_SUBTITLE)
+    if (in->Type == THORN_TYPE_SUBTITLE)
         m_Strid = (int)in->Strid;
     FinalizeDesc();
 }
@@ -644,7 +644,7 @@ void CThornEvent::ApplySubSceneDesc(const void* descIn, float startTimeValue)
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_START_SUB_SCENE;
     const ThornSubSceneEventDesc* const in = static_cast<const ThornSubSceneEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_START_SUB_SCENE)
+    if (in->Type == THORN_TYPE_START_SUB_SCENE)
         m_SubSceneStartTime = in->StartTime;
     else
         m_SubSceneStartTime = 0.0f;
@@ -673,7 +673,7 @@ void CThornEvent::ApplyConnectDesc(const void* descIn)
     m_Hardpoint = nullptr;
     m_ParentHardpoint = nullptr;
     const ThornConnectEventDesc* const in = static_cast<const ThornConnectEventDesc*>(descIn);
-    const bool matchingType = in->Common.Type == THORN_TYPE_CONNECT_HARDPOINTS;
+    const bool matchingType = in->Type == THORN_TYPE_CONNECT_HARDPOINTS;
     if (matchingType)
     {
         const char* hardpointName = in->Hardpoint;
@@ -694,7 +694,7 @@ void CThornEvent::ApplyAttachDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_ATTACH_ENTITY;
     m_TargetPart = nullptr;
     const ThornAttachEventDesc* const in = static_cast<const ThornAttachEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_ATTACH_ENTITY)
+    if (in->Type == THORN_TYPE_ATTACH_ENTITY)
     {
         m_PathOffset = in->Offset;
         m_TargetType = in->TargetType;
@@ -724,7 +724,7 @@ void CThornEvent::ApplyPathAnimDesc(const void* descIn)
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_PATH_ANIM;
     const ThornPathEventDesc* const in = static_cast<const ThornPathEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_PATH_ANIM)
+    if (in->Type == THORN_TYPE_PATH_ANIM)
     {
         m_StartPercent = in->StartPercent;
         m_StopPercent = in->StopPercent;
@@ -751,7 +751,7 @@ void CThornEvent::ApplyLightEventDesc(const void* descIn)
     // The type is forced before the input is reread.
     m_Desc.Type = THORN_TYPE_LIGHT_PROP_ANIM;
     const ThornLightEventDesc* const in = static_cast<const ThornLightEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_LIGHT_PROP_ANIM)
+    if (in->Type == THORN_TYPE_LIGHT_PROP_ANIM)
     {
         m_LightMask = in->Mask;
         // Forward DWORD copy (REP MOVSD); stays defined if the input aliases
@@ -782,7 +782,7 @@ void CThornEvent::ApplyMotionDesc(const void* descIn)
     m_Animation = nullptr;
     m_LockedBone = nullptr;
     const ThornMotionEventDesc* const in = static_cast<const ThornMotionEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_START_MOTION)
+    if (in->Type == THORN_TYPE_START_MOTION)
     {
         // Every scalar is stored before either string operation.
         m_Heading = in->Heading;
@@ -841,7 +841,7 @@ void CThornEvent::ApplySpatialPropAnimDesc(const void* descIn)
     m_TargetPart = nullptr; // Clears the pointer, not the owner.
     m_TargetType = 0;
     const ThornSpatialEventDesc* const in = static_cast<const ThornSpatialEventDesc*>(descIn);
-    if (in->Common.Type != THORN_TYPE_SPATIAL_PROP_ANIM)
+    if (in->Type != THORN_TYPE_SPATIAL_PROP_ANIM)
     {
         FinalizeDesc();
         return;
@@ -882,7 +882,7 @@ void CThornEvent::ApplyStartSoundDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_START_SOUND;
     // The input is reread after the common callbacks and the forced type.
     const ThornSoundEventDesc* const in = static_cast<const ThornSoundEventDesc*>(descIn);
-    m_SoundStartTime = in->Common.Type == THORN_TYPE_START_SOUND ? in->SoundStartTime : 0;
+    m_SoundStartTime = in->Type == THORN_TYPE_START_SOUND ? in->SoundStartTime : 0;
     FinalizeDesc();
 }
 
@@ -900,7 +900,7 @@ void CThornEvent::ApplyCameraPropAnimDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_CAMERA_PROP_ANIM;
     // The input type is read after the common curve callbacks.
     const ThornCameraEventDesc* const in = static_cast<const ThornCameraEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_CAMERA_PROP_ANIM)
+    if (in->Type == THORN_TYPE_CAMERA_PROP_ANIM)
     {
         m_CamMask = in->Mask;
         for (int index = 0; index < 4; ++index)
@@ -924,7 +924,7 @@ void CThornEvent::ApplyPsysPropAnimDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_PSYS_PROP_ANIM;
     // The input is reread after the common callbacks and the forced type.
     const ThornPsysPropEventDesc* const in = static_cast<const ThornPsysPropEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_PSYS_PROP_ANIM)
+    if (in->Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         m_PsysMask = in->Mask;
         // A raw dword move, as retail.
@@ -944,7 +944,7 @@ void CThornEvent::ApplyFogPropAnimDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_FOG_PROP_ANIM;
     // The input type is read after the common curve callbacks.
     const ThornFogEventDesc* const in = static_cast<const ThornFogEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_FOG_PROP_ANIM)
+    if (in->Type == THORN_TYPE_FOG_PROP_ANIM)
     {
         m_FogMask = in->Mask;
         // Forward DWORD copy, flag bytes and padding included.
@@ -966,7 +966,7 @@ void CThornEvent::ApplyReverbPropAnimDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_REVERB_PROP_ANIM;
     // Type reread after the callbacks; the four target words are copied raw.
     const ThornReverbEventDesc* const in = static_cast<const ThornReverbEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_REVERB_PROP_ANIM)
+    if (in->Type == THORN_TYPE_REVERB_PROP_ANIM)
     {
         m_ReverbMask = in->Mask;
         m_ReverbTarget = in->Target;
@@ -991,7 +991,7 @@ void CThornEvent::ApplyAudioPropAnimDesc(const void* descIn)
     m_Desc.Type = THORN_TYPE_AUDIO_PROP_ANIM;
     // Type reread after the callbacks; a mismatch clears only the mask.
     const ThornAudioPropEventDesc* const in = static_cast<const ThornAudioPropEventDesc*>(descIn);
-    if (in->Common.Type == THORN_TYPE_AUDIO_PROP_ANIM)
+    if (in->Type == THORN_TYPE_AUDIO_PROP_ANIM)
     {
         m_AudioMask = in->Mask;
         // Forward DWORD copy; defined for overlapping input.
@@ -1085,7 +1085,7 @@ namespace
 {
     int GetIkDescriptorType(const ThornStartIkDesc* descriptor)
     {
-        return descriptor->Common.Type;
+        return descriptor->Type;
     }
 } // namespace
 
@@ -1137,7 +1137,7 @@ void CThornEvent::ApplyStartIkDesc(const void* descIn)
     // ThornStartIkDesc has Key before CountToRoot; ThornIkEventDesc (the Lua
     // parser's) has none. The payload is read after the common callback.
     const ThornStartIkDesc* descriptor = static_cast<const ThornStartIkDesc*>(descIn);
-    ApplyCommonDesc(&descriptor->Common);
+    ApplyCommonDesc(descriptor);
     ApplyIkPayload(descriptor);
 }
 
@@ -1200,63 +1200,63 @@ void CThornEvent::PublishFloorTargetPart(const char* name)
 
 void* CThornEvent::GetDesc()
 {
-    if (&m_Desc == &m_PathDesc.Common)
+    if (&m_Desc == &m_PathDesc)
         return GetPathEventDesc(this);
-    if (&m_Desc == &m_FloorDesc.Common)
-        return &m_FloorDesc.Common;
+    if (&m_Desc == &m_FloorDesc)
+        return &m_FloorDesc;
     if (&m_Desc == &m_MonitorCameraDesc)
         return &m_MonitorCameraDesc;
     // Live descriptor, even if Type has changed since (LAB_06f4a6d0).
-    if (&m_Desc == &m_CameraDesc.Common)
-        return &m_CameraDesc.Common;
-    if (&m_Desc == &m_ReverbDesc.Common)
-        return &m_ReverbDesc.Common;
-    if (&m_Desc == &m_LightDesc.Common)
-        return &m_LightDesc.Common;
-    if (&m_Desc == &m_AudioPropDesc.Common)
-        return &m_AudioPropDesc.Common;
+    if (&m_Desc == &m_CameraDesc)
+        return &m_CameraDesc;
+    if (&m_Desc == &m_ReverbDesc)
+        return &m_ReverbDesc;
+    if (&m_Desc == &m_LightDesc)
+        return &m_LightDesc;
+    if (&m_Desc == &m_AudioPropDesc)
+        return &m_AudioPropDesc;
     if (m_Type == THORN_TYPE_START_SUB_SCENE)
     {
-        m_SubSceneDesc.Common = m_Desc;
+        static_cast<ThornEventDesc&>(m_SubSceneDesc) = m_Desc;
         m_SubSceneDesc.StartTime = m_SubSceneStartTime;
-        return &m_SubSceneDesc.Common;
+        return &m_SubSceneDesc;
     }
     if (m_Type == THORN_TYPE_ATTACH_ENTITY)
     {
         PackAttachDesc();
-        return &m_AttachDesc.Common;
+        return &m_AttachDesc;
     }
     if (m_Type == THORN_TYPE_USER_EVENT)
     {
-        return &m_UserEventDesc.Common;
+        return &m_UserEventDesc;
     }
     if (m_Type == THORN_TYPE_START_SOUND)
     {
         PackSoundDesc();
-        return &m_SoundDesc.Common;
+        return &m_SoundDesc;
     }
     // LAB_06f4a470: event +0x28. For START_MOTION the retail descriptor continues past the
     // common eleven words (FUN_06f43af0 layout); hand out the packed copy.
     if (m_Type == THORN_TYPE_START_MOTION)
     {
         PackMotionDesc();
-        return &m_MotionDesc.Common;
+        return &m_MotionDesc;
     }
     // START_IK's descriptor continues the same way (FUN_06f43f40 layout).
     if (m_Type == THORN_TYPE_START_IK)
     {
         PackIkDesc();
-        return &m_IkDesc.Common;
+        return &m_IkDesc;
     }
     // CONNECT_HARDPOINTS' descriptor continues with the two hardpoint names.
     if (m_Type == THORN_TYPE_CONNECT_HARDPOINTS)
     {
         PackConnectDesc();
-        return &m_ConnectDesc.Common;
+        return &m_ConnectDesc;
     }
     if (m_Type == THORN_TYPE_SPATIAL_PROP_ANIM)
     {
-        m_SpatialDesc.Common = m_Desc;
+        static_cast<ThornEventDesc&>(m_SpatialDesc) = m_Desc;
         m_SpatialDesc.Mask = m_SpatialMask;
         m_SpatialDesc.Orient = m_TargetOrient;
         m_SpatialDesc.Position = m_TargetPos;
@@ -1265,35 +1265,35 @@ void* CThornEvent::GetDesc()
         m_SpatialDesc.AxisRotAxis = m_AxisRotAxis;
         m_SpatialDesc.TargetPart = m_TargetPart;
         m_SpatialDesc.TargetType = m_TargetType;
-        return &m_SpatialDesc.Common;
+        return &m_SpatialDesc;
     }
     if (m_Type == THORN_TYPE_REVERB_PROP_ANIM)
-        return &m_ReverbDesc.Common;
+        return &m_ReverbDesc;
     if (m_Type == THORN_TYPE_AUDIO_PROP_ANIM)
     {
-        return &m_AudioPropDesc.Common;
+        return &m_AudioPropDesc;
     }
     if (m_Type == THORN_TYPE_PSYS_PROP_ANIM)
     {
         // The live 13-word packet, not repacked (LAB_06f4a670).
-        return &m_PsysPropDesc.Common;
+        return &m_PsysPropDesc;
     }
     if (m_Type == THORN_TYPE_FOG_PROP_ANIM)
     {
-        return &m_FogDesc.Common;
+        return &m_FogDesc;
     }
     if (m_Type == THORN_TYPE_SUBTITLE)
     {
-        m_SubtitleDesc.Common = m_Desc;
+        static_cast<ThornEventDesc&>(m_SubtitleDesc) = m_Desc;
         m_SubtitleDesc.Strid = (unsigned int)m_Strid;
-        return &m_SubtitleDesc.Common;
+        return &m_SubtitleDesc;
     }
     return &m_Desc;
 }
 
 void CThornEvent::PackAttachDesc()
 {
-    m_AttachDesc.Common = m_Desc;
+    static_cast<ThornEventDesc&>(m_AttachDesc) = m_Desc;
     m_AttachDesc.Offset = m_PathOffset;
     m_AttachDesc.TargetType = m_TargetType;
     m_AttachDesc.UpAxis = m_LookAtUpAxis;
@@ -1303,7 +1303,7 @@ void CThornEvent::PackAttachDesc()
 
 void CThornEvent::PackSoundDesc()
 {
-    m_SoundDesc.Common = m_Desc;
+    static_cast<ThornEventDesc&>(m_SoundDesc) = m_Desc;
     m_SoundDesc.SoundStartTime = m_SoundStartTime;
 }
 
@@ -1311,7 +1311,7 @@ void CThornEvent::PackConnectDesc()
 {
     // Event +0x28: the common words, then hardpoint (+0x54 = desc +0x2c) and parent_hardpoint
     // (+0x58 = desc +0x30), the name pointers themselves (not copies).
-    m_ConnectDesc.Common = m_Desc;
+    static_cast<ThornEventDesc&>(m_ConnectDesc) = m_Desc;
     m_ConnectDesc.Hardpoint = m_Hardpoint;
     m_ConnectDesc.ParentHardpoint = m_ParentHardpoint;
 }
@@ -1322,7 +1322,7 @@ void CThornEvent::PackIkDesc()
     // address at +0x2c, count_to_root +0x30, up +0x34, front +0x38, damping +0x3c,
     // point_at +0x40, move_to +0x41, transition_duration +0x44, the two name strings' c_str at
     // +0x48 / +0x4c (null without a name) and target_type +0x50.
-    m_IkDesc.Common = m_Desc;
+    static_cast<ThornEventDesc&>(m_IkDesc) = m_Desc;
     m_IkDesc.Key = this;
     m_IkDesc.CountToRoot = m_CountToRoot;
     m_IkDesc.LookAtUpAxis = m_LookAtUpAxis;
@@ -1341,7 +1341,7 @@ void CThornEvent::PackMotionDesc()
     // FUN_06f43af0's layout (Thorn.h ThornMotionEventDesc): the common words, then
     // start_time +0x2c, trans_time +0x30, time_scale +0x34, weight +0x38, animation +0x3c,
     // the byte +0x40, heading +0x44, locked_bone +0x48, trans_scale +0x4c, +0x50.
-    m_MotionDesc.Common = m_Desc;
+    static_cast<ThornEventDesc&>(m_MotionDesc) = m_Desc;
     m_MotionDesc.StartTime = m_MotionStartTime;
     m_MotionDesc.TransTime = m_TransTime;
     m_MotionDesc.TimeScale = m_TimeScale;

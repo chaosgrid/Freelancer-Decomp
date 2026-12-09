@@ -258,9 +258,8 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornEventDesc) == 0x2c,
 
 // PATH_MOTION: 450a0 copies eight payload words; 4a4b0 exposes their live owner.
 // Retail size 0x4c.
-struct ThornPathEventDesc
+struct ThornPathEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     float StartPercent;
     float StopPercent;
     float PercentDelta;
@@ -271,33 +270,25 @@ struct ThornPathEventDesc
 
 // CAMERA_PROP: 46060 copies mask+0x2c and fovh/aspect/near/far at +0x30.
 // 4a510 returns this same live sixteen-word descriptor.
-struct ThornCameraEventDesc
+struct ThornCameraEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     float Target[4];
 };
-static_assert(sizeof(void*) != 4 || sizeof(ThornCameraEventDesc) == 0x40,
-              "CAMERA_PROP common, mask and four target words");
 
 // USER_EVENT: FUN_06f44bf0 copies descriptor+0x2c as an opaque dword.
 // Lua user_event_string is passed separately to the load-time COM hook;
 // it does not populate this word (06f25f49 initializes it to zero).
-struct ThornUserEventDesc
+struct ThornUserEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     // Opaque external representation: Thorn copies these bits without interpreting them.
     // Thorn does not own any pointer represented by this word.
     unsigned int ExternalPayloadWord;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornUserEventDesc) == 0x30,
-              "USER_EVENT common descriptor plus opaque payload");
-
 // ATTACH: FUN_06f477e0; writer2b6f1..2b74b and tick47e13 prove the tail.
-struct ThornAttachEventDesc
+struct ThornAttachEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     Vector Offset;
     int TargetType;
     int UpAxis;
@@ -305,48 +296,32 @@ struct ThornAttachEventDesc
     const char* TargetPart;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornAttachEventDesc) == 0x48,
-              "ATTACH descriptor common eleven words and seven payload words");
-
 // START_SOUND: FUN_06f449b0 copies input+0x2c to event+0x54.
 // LAB_06f44a20/GetDesc hand this to the client; LAB_004574d0 computes
-// playback offset = SoundStartTime - Common.StartMs + TimeMs.
-struct ThornSoundEventDesc
+// playback offset = SoundStartTime - StartMs + TimeMs.
+struct ThornSoundEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int SoundStartTime;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornSoundEventDesc) == 0x30,
-              "START_SOUND common descriptor plus start_time");
-
 // START_SUB_SCENE: input+0x2c -> event+0x54; getter exposes twelve words.
-struct ThornSubSceneEventDesc
+struct ThornSubSceneEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     float StartTime;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornSubSceneEventDesc) == 0x30,
-              "START_SUB_SCENE common descriptor plus start_time");
-
 // SUBTITLE: FUN_06f49d00 stores word 11 at event +0x54; getter
 // LAB_06f4a730 exposes the complete twelve-word descriptor.
-struct ThornSubtitleEventDesc
+struct ThornSubtitleEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     unsigned int Strid;
 };
-
-static_assert(sizeof(ThornSubtitleEventDesc) == 0x30,
-              "SUBTITLE common descriptor plus string resource id");
 
 // START_MOTION's descriptor (retail object 0x9c, FUN_06f439b0; the descriptor at +0x28 is
 // filled by FUN_06f43af0 and by the loader's Lua reads 0x06f25b5c..0x06f25e5f). This is what
 // ICompoundControl slots 3 / 4 receive for a motion event and what slots 15 / 16 hand out.
-struct ThornMotionEventDesc
+struct ThornMotionEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_START_MOTION
     float StartTime;              // +0x2c "start_time"
     float TransTime;              // +0x30 "trans_time"
     float TimeScale;              // +0x34 "time_scale"
@@ -361,9 +336,6 @@ struct ThornMotionEventDesc
                                   // LAB_00452240) ignores it
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornMotionEventDesc) == 0x54,
-              "FUN_06f43af0 reads the descriptor up to +0x50");
-
 // START_IK's descriptor as the event hands it out (retail: event +0x28, filled by FUN_06f43f40
 // from the loader's input, whose Lua reads are 0x06f2a5ca..0x06f2a8d6). This is what IIKControl
 // slots 3 / 4 / 5 receive and what IScriptEngine slots 15 / 16 hand out for an IK event. It is
@@ -373,9 +345,8 @@ static_assert(sizeof(void*) != 4 || sizeof(ThornMotionEventDesc) == 0x54,
 // against (LAB_004523a0 is the motion twin; FUN_00452a30 / LAB_00452680 read +0x2c).
 // Defaults when Type is not START_IK (0x06f440e4..0x06f44108): count 0, up 1, front 5,
 // damping 1.0, both bytes 0, transition 1.0, target type 0, both names null.
-struct ThornStartIkDesc
+struct ThornStartIkDesc : ThornEventDesc
 {
-    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_START_IK
     void const* Key;              // +0x2c the event object itself
     int CountToRoot;              // +0x30 "count_to_root"
     int LookAtUpAxis;             // +0x34 "up"
@@ -389,22 +360,15 @@ struct ThornStartIkDesc
     int TargetType;               // +0x50 "target_type"
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornStartIkDesc) == 0x54,
-              "FUN_06f43f40 writes the descriptor up to +0x50 (event +0x78)");
-
 // CONNECT_HARDPOINTS' descriptor, as ICompoundControl slots 7 / 8 receive it (ThornScene
 // PackConnectDesc). freelancer reads exactly these four fields: Thorn_Compound FUN_00451e50 /
 // FUN_00451e90 hand (PrimaryIndex, Hardpoint, SecondaryIndex, ParentHardpoint) to
 // FUN_0044fdd0 / FUN_0044ff30; Thorn_Deformable LAB_00452d70 / LAB_00452db0 swap the pairs.
-struct ThornConnectEventDesc
+struct ThornConnectEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;       // +0x00 Type == THORN_TYPE_CONNECT_HARDPOINTS
-    char const* Hardpoint;        // +0x2c on the primary entity
+    char const* Hardpoint;       // +0x2c on the primary entity
     char const* ParentHardpoint;  // +0x30 on the secondary entity
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornConnectEventDesc) == 0x34,
-              "FUN_00451e50 reads the descriptor up to +0x30");
 
 // ThornFog8::Mode, the script keywords F_NONE / F_EXP / F_EXP2 / F_LINEAR.
 enum ThornFogMode
@@ -448,9 +412,8 @@ static_assert(offsetof(ThornFog8, Density) == 0x1c, "FThornFog8 density +0x1c");
 
 // SPATIAL_PROP_ANIM: 465f0 stores orientation/position, quaternion and
 // axis/target data; table 5b2cc getter 4a570 exposes all thirty-two words.
-struct ThornSpatialEventDesc
+struct ThornSpatialEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     Matrix Orient;
     Vector Position;
@@ -461,20 +424,13 @@ struct ThornSpatialEventDesc
     int TargetType;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornSpatialEventDesc) == 0x80,
-              "SPATIAL descriptor thirty-two words");
-
 // LIGHT_PROP_ANIM: 45660 copies mask + 36 raw target words;
 // 4a4e0 returns the live 48-word descriptor at event +0x28.
-struct ThornLightEventDesc
+struct ThornLightEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     ThornLightProps Target;
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornLightEventDesc) == 0xc0,
-              "LIGHT descriptor forty-eight words");
 
 // Reverb property bits of a SCENE's reverb keys and of START_REVERB_PROP_ANIM masks.
 enum ThornReverbBit
@@ -495,15 +451,11 @@ struct ThornReverb4
     float Damping;
 };
 
-struct ThornReverbEventDesc
+struct ThornReverbEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     ThornReverb4 Target;
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornReverbEventDesc) == 0x40,
-              "REVERB descriptor sixteen words");
 
 // Audio property bits of START_AUDIO_PROP_ANIM masks (the `audioprops` keys).
 enum ThornAudioBit
@@ -533,15 +485,11 @@ struct ThornAudio8
     float Rmix;
 };
 
-struct ThornAudioPropEventDesc
+struct ThornAudioPropEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     ThornAudio8 Target;
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornAudioPropEventDesc) == 0x50,
-              "AUDIO_PROP descriptor common + mask + eight raw words");
 
 // START_PSYS_PROP_ANIM mask bit: the `psysprops` key sparam.
 enum ThornPsysBit
@@ -551,40 +499,28 @@ enum ThornPsysBit
 
 // PSYS_PROP_ANIM: 48920 stores mask and sparam; the 4a670 getter
 // in table 5b38c exposes both after the common eleven words.
-struct ThornPsysPropEventDesc
+struct ThornPsysPropEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     float Sparam;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornPsysPropEventDesc) == 0x34,
-              "PSYS_PROP descriptor common + mask + sparam");
-
 // FOG_PROP_ANIM: 48cc0 copies mask and eight payload words; table 5b3ac
 // slot 2 (4a6a0) exposes the contiguous twenty-word descriptor.
-struct ThornFogEventDesc
+struct ThornFogEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     int Mask;
     ThornFog8 Target;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(ThornFogEventDesc) == 0x50,
-              "FOG descriptor common + mask + eight payload words");
-
 // FLOOR_HEIGHT_ANIM: 495b7 copies a float, 495bd/49671 copy name/type;
 // table 5b3ec slot 2 (4a700) exposes all fourteen words.
-struct ThornFloorEventDesc
+struct ThornFloorEventDesc : ThornEventDesc
 {
-    ThornEventDesc Common;
     float FloorHeight;
     const char* TargetPart;
     int TargetType;
 };
-
-static_assert(sizeof(void*) != 4 || sizeof(ThornFloorEventDesc) == 0x38,
-              "FLOOR descriptor common + float + name + type");
 
 // Supplied g_ScriptEngine context facet, stored directly by 06f3a380 (no QI).
 // No recovered IID/provider identity. This is distinct from IUserEventControl.

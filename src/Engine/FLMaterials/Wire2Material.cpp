@@ -42,7 +42,7 @@ CWire2Material::CWire2Material()
     : m_WireColorR(0.0f), m_WireColorG(0.0f), m_WireColorB(0.0f), m_WireColorA(0.0f), m_WireColorARGB(0),
       m_WireColorRGB555(0), m_WireGroupIndex(0)
 {
-    SeedWhiteMaterialBlock();
+    SeedWhiteMaterial();
 }
 
 Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, void* /*Extra*/)
@@ -142,10 +142,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
     {
-        m_MaterialBlock[4] = m_MaterialBlock[0];
-        m_MaterialBlock[5] = m_MaterialBlock[1];
-        m_MaterialBlock[6] = m_MaterialBlock[2];
-        m_MaterialBlock[7] = m_MaterialBlock[3];
+        m_Material.Ambient = m_Material.Diffuse;
     }
     else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
         RecomputeOpacityFlags(); // FUN_066fb3e0, called before color writeback
@@ -189,7 +186,7 @@ void* __thiscall CWire2Material::GetParameterAddress(unsigned long index)
 
 Genresult DACOM_API CWire2Material::Bind(MaterialSubmitContext* context)
 {
-    SetMaterialBlock(m_Pipeline, m_MaterialBlock);
+    m_Pipeline->SetMaterial(&m_Material);
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     return GR_OK;

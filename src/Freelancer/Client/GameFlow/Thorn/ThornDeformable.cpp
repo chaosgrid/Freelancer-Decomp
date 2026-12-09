@@ -71,7 +71,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
     char const* const lockedBone = desc->LockedBone;
     unsigned const scriptID = CreateID(desc->Animation);
-    int const eventID = desc->Common.UniqueID;
+    int const eventID = desc->UniqueID;
 
     int slot = -1;
     int index = 0;
@@ -106,7 +106,7 @@ Genresult DACOM_API CThornDeformable::StartMotion(void* descArg)
         m_Character->GetLOD().Instance, &m_Motions[slot].Handle, animScript,
         const_cast<char*>(desc->Animation), AsOpaqueDword(desc->StartTime),
         AsOpaqueDword(desc->TransTime), AsOpaqueDword(desc->TimeScale),
-        AsOpaqueDword(desc->Weight), AsOpaqueDword(desc->Common.EventFlags),
+        AsOpaqueDword(desc->Weight), AsOpaqueDword(desc->EventFlags),
         AsOpaqueDword(desc->Heading), nullptr);
     m_Character->AddMotionHandle(m_Motions[slot].Handle);
 
@@ -135,7 +135,7 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
     int index = 0;
     for (; index < MOTION_SLOTS; ++index)
     {
-        if (m_Motions[index].Active != 0 && m_Motions[index].EventID == desc->Common.UniqueID)
+        if (m_Motions[index].Active != 0 && m_Motions[index].EventID == desc->UniqueID)
         {
             slot = index;
             break;
@@ -190,9 +190,9 @@ Genresult DACOM_API CThornDeformable::AdvanceTime(int deltaMs)
 Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    ConnectEntityHardpoints(desc->Common.SecondaryIndex, desc->ParentHardpoint,
-                            desc->Common.PrimaryIndex, desc->Hardpoint);
-    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 1);
+    ConnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
+                            desc->PrimaryIndex, desc->Hardpoint);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 1);
     return GR_OK;
 }
 
@@ -200,9 +200,9 @@ Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
 Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
-    DisconnectEntityHardpoints(desc->Common.SecondaryIndex, desc->ParentHardpoint,
-                               desc->Common.PrimaryIndex, desc->Hardpoint);
-    GetOwner()->SetEntityPropDetached(desc->Common.PrimaryIndex, 0);
+    DisconnectEntityHardpoints(desc->SecondaryIndex, desc->ParentHardpoint,
+                               desc->PrimaryIndex, desc->Hardpoint);
+    GetOwner()->SetEntityPropDetached(desc->PrimaryIndex, 0);
     return GR_OK;
 }
 
@@ -323,7 +323,7 @@ Genresult DACOM_API CThornDeformable::StartIk(void* descArg, Vector* position, M
     aim.Active = 1;
     aim.Target.Orient = targetOrient;
 
-    unsigned long const eventFlags = (unsigned long)desc->Common.EventFlags;
+    unsigned long const eventFlags = (unsigned long)desc->EventFlags;
     DeformAimDesc aimDesc;
     aimDesc.Name = "";
     aimDesc.RootPart = root;

@@ -28,7 +28,7 @@ namespace AlchemyImpl
     public:
         CFLBeamAppearance(const char* primaryIID, const char* factoryName);
 
-        Genresult DACOM_API SpawnParticle(const float* six, float age, float duration) override;
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
         // FUN_0620de30: the per-node update on outer +0x14, run every frame by the
         // IAlchemy UpdateNodes walk. `*(outer+0x90) += Dt` is Age_.

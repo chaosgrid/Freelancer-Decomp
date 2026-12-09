@@ -30,7 +30,7 @@ namespace AlchemyImpl
         // Outer +0x8C -> FUN_0620f830 (thunk 06212510). See the .cpp.
         Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
         // Outer +0xBC FUN_06212700, the spawn. See the .cpp.
-        Genresult DACOM_API SpawnParticle(const float* six, float age, float duration) override;
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
         // Outer +0x18 -> FUN_0620fcb0: draws every particle at once, in view space (no
         // batcher branch). See the .cpp.
         Genresult DACOM_API DrawOrEnqueue() override;

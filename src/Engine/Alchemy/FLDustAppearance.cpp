@@ -24,11 +24,11 @@ namespace AlchemyImpl
     {
         // Math engine vt+0x28 TransformXform, the call both fills make for a point through the
         // lazily cached engine DAT_06257a28.
-        void CameraSpacePoint(const Transform* viewWorld, const float* point, Vector* out)
+        void CameraSpacePoint(const Transform* viewWorld, const Vector* point, Vector* out)
         {
             Acquire3DMath()->TransformXform(*out,
                                             *viewWorld,
-                                            *reinterpret_cast<const Vector*>(point));
+                                            *point);
         }
     } // namespace
 
@@ -186,7 +186,7 @@ namespace AlchemyImpl
     // (FUN_062121d0); then FUN_06211440 spawns, and the tail's +0x30 gets the spawn point
     // in camera space (node+0xec). A failed allocation stores through null in retail and
     // does here too.
-    Genresult DACOM_API CFLDustAppearance::SpawnParticle(const float* six, float age, float duration)
+    Genresult DACOM_API CFLDustAppearance::SpawnParticle(const ParticleSpawn* spawn, float age, float duration)
     {
         if (g_PoolDust.FreeCount == 0)
             EvictOldestListParticle(&g_PoolDust);
@@ -194,8 +194,8 @@ namespace AlchemyImpl
         PooledParticle* particle = static_cast<PooledParticle*>(g_PoolDust.AllocItem());
         if (particle != nullptr)
         {
-            particle->Pos = {six[0], six[1], six[2]};
-            particle->Vel = {six[3], six[4], six[5]};
+            particle->Pos = spawn->Pos;
+            particle->Vel = spawn->Vel;
             particle->Appearance = this;
             particle->Age = age;
             particle->Duration = duration;
@@ -205,7 +205,7 @@ namespace AlchemyImpl
         AppendParticleNode(&m_InstanceListHead, &m_InstanceListTail, particle);
 
         Vector* lastViewPos = &static_cast<PooledDustParticle*>(m_InstanceListTail)->LastViewPos;
-        CameraSpacePoint(&m_ViewXform, six, lastViewPos);
+        CameraSpacePoint(&m_ViewXform, &spawn->Pos, lastViewPos);
         return GR_OK;
     }
 

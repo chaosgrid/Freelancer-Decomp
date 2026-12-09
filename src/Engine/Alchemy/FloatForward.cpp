@@ -54,15 +54,15 @@ namespace AlchemyImpl
     }
 
     __declspec(noinline) Genresult ForwardTestParticleSpawn(
-        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
+        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan)
     {
-        return appearance->TestParticleSpawn(six, ageOffset, lifeSpan);
+        return appearance->TestParticleSpawn(spawn, ageOffset, lifeSpan);
     }
 
     __declspec(noinline) Genresult ForwardSpawnParticle(
-        IGenericFx* appearance, const float* six, const float& ageOffset, const float& lifeSpan)
+        IGenericFx* appearance, const ParticleSpawn* spawn, const float& ageOffset, const float& lifeSpan)
     {
-        return appearance->SpawnParticle(six, ageOffset, lifeSpan);
+        return appearance->SpawnParticle(spawn, ageOffset, lifeSpan);
     }
 
     // LAB_0621f7f0: node+0x64, with the original argument.

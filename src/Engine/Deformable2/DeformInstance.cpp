@@ -24,7 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    void AxisAngleToQuat(float* quat, const float* axis, float angle);
+    void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle);
 
     // .data:06602570 and .data:066026dc: the __FILE__ and message FUN_065f5400 pushes at line 0x44D.
     const char* const g_FdumpFileDeformableObject =
@@ -521,7 +521,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     pos.y = vec.y + y;
     pos.z = bonePos->z + vec.z;
 
-    float quat[4];
+    Quaternion quat;
     float upAxis[3];
     const float twist = FloatFromOpaqueDword(argH);
     if (twist < 0.0f)
@@ -531,21 +531,21 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
         const float angle = (float)(
             std::atan2((double)row[0], (double)row[2]));
         WriteVec3(upAxis, 0.0f, 1.0f, 0.0f);
-        AxisAngleToQuat(quat, upAxis, angle);
+        AxisAngleToQuat(&quat, upAxis, angle);
     }
     else
     {
         const double half = (double)twist * 0.5;
         WriteVec3(upAxis, 0.0f, 1.0f, 0.0f);
-        quat[0] = (float)(std::cos(half));
+        quat.w = (float)(std::cos(half));
         const float scale = (float)(std::sin(half) / std::sqrt(1.0));
-        ScaleVec3(&quat[1], upAxis, scale);
+        ScaleVec3(&quat.x, upAxis, scale);
     }
 
     Transform xform;
     CI3DMathEngine* math = AcquireMathEngine();
     math->QuaternionToMatrix(xform.rotation,
-                             *reinterpret_cast<const Quaternion*>(quat)); // +0x54
+                             quat); // +0x54
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
         (unsigned long)handle,
@@ -585,17 +585,17 @@ void ScaleVec3(float* out, const float* in, float scale)
 namespace
 {
     // FUN_065f45d0 (thiscall on the quaternion {w,x,y,z}: Axis, Angle).
-    void AxisAngleToQuat(float* quat, const float* axis, float angle)
+    void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle)
     {
         const double half = (double)angle * 0.5;
         const double length = std::sqrt((double)axis[0] * axis[0] +
                                         (double)axis[1] * axis[1] +
                                         (double)axis[2] * axis[2]);
         const float scale = (float)(std::sin(half) / length);
-        quat[0] = (float)(std::cos(half));
-        quat[1] = scale * axis[0];
-        quat[2] = scale * axis[1];
-        quat[3] = scale * axis[2];
+        quat->w = (float)(std::cos(half));
+        quat->x = scale * axis[0];
+        quat->y = scale * axis[1];
+        quat->z = scale * axis[2];
     }
 } // namespace
 

@@ -54,7 +54,7 @@ namespace AlchemyImpl
         // Outer +0x8C FUN_062320b0 -> FUN_0622fa10: the children's bounds merged.
         Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
         // Outer +0xBC FUN_06232270 -> FUN_0622f6a0: spawn one record + life effect.
-        Genresult DACOM_API SpawnParticle(const float* six, float age, float duration) override;
+        Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
         // Outer +0xD0 LAB_06232170 / +0xD4 LAB_06232180.
         Genresult DACOM_API GetQueuedVertCount(unsigned long* out) override;
