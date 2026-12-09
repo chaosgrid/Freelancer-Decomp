@@ -5,9 +5,9 @@
 
 #include "Deformable2Internal.h"
 #include "Render/Slots.h"
-#include "EyeMaterial.h"     // RegisterEyeMaterialFactory (FUN_065fdfd0)
-#include "Render/ICamera.h"   // ICamera (GetViewTransform +0x40, ClassifySphere +0x3C)
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "EyeMaterial.h"
+#include "Render/ICamera.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -44,7 +44,7 @@ void FsFindClose(IFileSystem* fs, int finder)
     fs->FindClose((unsigned long)finder);
 }
 
-// FUN_065fdc60 (via FUN_065fdca0, vtable slot 6).
+// Retail: 0x065fdc60
 CVmeshWrapper::~CVmeshWrapper()
 {
     if (m_EngineHandle != INVALID_ARCHETYPE_INDEX)
@@ -56,7 +56,7 @@ CVmeshWrapper::~CVmeshWrapper()
     }
 }
 
-// FUN_065fdcc0; vtable PTR_LAB_066013dc.
+// Retail: 0x065fdcc0
 CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart* part)
     : CDeformMesh(name)
     , m_EngineHandle(handle)
@@ -66,8 +66,7 @@ CVmeshWrapper::CVmeshWrapper(const char* name, ArchetypeIndex handle, IVMeshPart
         part->AddRef();
 }
 
-// Create3DMathEngine is retail FUN_06600de0 here. Retail keeps one lazily-filled cache per call
-// site (DAT_06603170, DAT_066031a4, ...); the port shares one.
+// The original keeps one lazily filled math engine cache per call site; here all share one.
 CI3DMathEngine* AcquireMathEngine()
 {
     if (g_MathEngine != nullptr)
@@ -76,8 +75,8 @@ CI3DMathEngine* AcquireMathEngine()
     return g_MathEngine;
 }
 
-// Saves one render state on construction and puts it back on destruction: LAB_065fdd10 keeps
-// three {pipeline, state, old value} triples and restores them in reverse order on return.
+// Saves one render state on construction and puts it back on destruction: CVmeshWrapper::Draw
+// keeps three of them and restores them in reverse order on return.
 struct SavedRenderState
 {
     IRenderPipeline* Pipeline;
@@ -102,13 +101,12 @@ struct SavedRenderState
 // Variables local to this file.
 namespace
 {
-    // DAT_06602a60: 1 in .data and never written (four reads, all in LAB_065fdd10). It gates the
-    // bone palette and feeds D3DRS_SOFTWAREVERTEXPROCESSING / D3DRS_INDEXEDVERTEXBLENDENABLE and,
-    // as 3 or 0, D3DRS_VERTEXBLEND.
+    // 1 and never written; only CVmeshWrapper::Draw reads it. It gates the bone palette and feeds
+    // D3DRS_SOFTWAREVERTEXPROCESSING / D3DRS_INDEXEDVERTEXBLENDENABLE and, as D3DVBF_3WEIGHTS or
+    // D3DVBF_DISABLE, D3DRS_VERTEXBLEND.
     unsigned long g_VmeshPaletteSkinning = 1;
 } // namespace
 
-// The VMesh wrapper's slot 5 (Camera, Part).
 // Retail: 0x065fdd10
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
@@ -129,8 +127,8 @@ unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
                 Transform composed;
                 AcquireMathEngine()->MulTransform(composed,
                                                   *view,
-                                                  bone->WorldMatrix); // +0x1C
-                Transform copy = composed; // FUN_065fdf80, a 0x30-byte copy
+                                                  bone->WorldMatrix);
+                Transform copy = composed;
                 g_Pipeline->SetWorldN(worldIndex, &copy);
             }
             else

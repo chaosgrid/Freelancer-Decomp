@@ -32,7 +32,7 @@ namespace
     {
         if (g_Fdump != nullptr)
         {
-            // .data:06602070: the __FILE__ of the three Initialize sites (lines 0xB5, 0xCC, 0xF4).
+            // The source file name the Initialize error messages report.
             g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s",
                   "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\Deformable.cpp",
                   line, message);
@@ -57,28 +57,29 @@ namespace
 
 } // namespace
 
-// FUN_065f1030 (thiscall: InverseRoot).
+// Sets WorldMatrix from the local transform, the bone-to-root transform and the inverse root.
+// Retail: 0x065f1030
 void CBoneRuntime::ComposeWorldMatrix(const Transform* inverseRoot)
 {
     Transform local;
     AcquireMathEngine()->MulTransform(
         local,
         LocalTransform,
-        Source->BoneToRoot); // +0x1C
+        Source->BoneToRoot);
     Transform localCopy = local;
     Transform world;
     AcquireMathEngine()->MulTransform(world,
                                       *inverseRoot,
-                                      localCopy); // +0x1C
+                                      localCopy);
     WorldMatrix = world;
 }
 
-// EngBase's IEngine, acquired by QI. Every slot this module calls (+0x20, +0x24,
-// +0x30, +0x3C, +0x48, +0x60) is IEngine's.
+// EngBase's IEngine, acquired by QI.
 IEngine* g_Engine = nullptr;
 
-// FUN_065f10c0: IEngine +0x3C on each loaded bone's +0 handle, then on +0x1e80 --
-// unconditionally, -1 included (a skeleton whose FUN_065f1100 failed still passes its -1 here).
+// Releases the engine handle of each loaded bone, then the skeleton's own handle,
+// unconditionally: a skeleton whose Load failed still passes its invalid handle here.
+// Retail: 0x065f10c0
 void Skeleton::DestroyHandles()
 {
     int index = 0;
@@ -94,11 +95,11 @@ void Skeleton::DestroyHandles()
 // Variables local to this file.
 namespace
 {
-    // DAT_06603150 / DAT_06603154, set by FUN_065f1d90.
+    // Set by RegisterBoneLinkCallback while AttachSkeleton creates the skeleton instance.
     bool (__cdecl* g_BoneLinkFn)(InstanceIndex, int, FLODHolder*) = nullptr;
 } // namespace
 
-// FUN_065f1100 (thiscall on the skeleton: Name, Fs).
+// Retail: 0x065f1100
 bool Skeleton::Load(const char* name, IFileSystem* fs)
 {
     WIN32_FIND_DATAA findData;
@@ -116,7 +117,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
             {
                 const int skeletonNode = child->OpenNode("DFMSkeleton");
                 BoneSlot* bone = &Bones[BoneCount];
-                // FUN_065f13e0 (an identity 3x4) on the buffer before the read.
+                // The buffer is set to identity before the read.
                 Transform buffer;
                 TransformSetIdentity(buffer);
                 FileSystemDesc boneDesc;
@@ -135,7 +136,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                     child->CloseFile((unsigned long)handle);
                 }
                 const Genresult result = read ? 0 : (Genresult)0x80004005;
-                // Retail: the ".." goes to the parent Fs, not to Child (065F12BB, [esp+214h]).
+                // As in the original, the ".." goes to the parent file system, not to the child.
                 if (skeletonNode != 0)
                     fs->OpenNode(g_ParentNode);
                 if (result >= 0)
@@ -188,7 +189,8 @@ int Skeleton::Release()
 // Helpers local to this file.
 namespace
 {
-    // LAB_065f1450 (cdecl): forwards to the thiscall FUN_065f14f0 with the holder as this.
+    // Forwards to FLODHolder::LinkBoneByParent on the given holder.
+    // Retail: 0x065f1450
     bool __cdecl LinkBoneCallback(InstanceIndex boneInst, int parent, FLODHolder* holder)
     {
         return holder->LinkBoneByParent(boneInst, parent);
@@ -210,7 +212,8 @@ void FLODHolder::DestroyBody()
     }
 }
 
-// FUN_065f14a0 (thiscall on the holder: Index, BoneInst).
+// Binds a bone slot to its engine bone instance; bit 0 of Flags is set for the root slot only.
+// Retail: 0x065f14a0
 CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
 {
     CBoneRuntime* slot = &m_BoneSlots[index];
@@ -244,22 +247,22 @@ bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
     return slot != nullptr;
 }
 
-// The per-slot body of the FUN_065f1550 construct loop.
+// The per-slot body of the AttachSkeleton construct loop.
 CBoneRuntime::CBoneRuntime()
 {
     Instance = INVALID_INSTANCE_INDEX;
     Source = nullptr;
     Flags = 0;
     std::memset(FlagPadding, 0, sizeof(FlagPadding));
-    TransformSetIdentity(WorldMatrix); // the rotation through FUN_065f1660
-    // Retail leaves the local transform as operator new left it; the port zeroes it.
+    TransformSetIdentity(WorldMatrix);
+    // The original leaves the local transform as allocated; here it starts at zero.
     LocalTransform = Transform();
 }
 
 // Helpers local to this file.
 namespace
 {
-    // The FUN_065f1550 construct loop body for one slot. No test of the slot.
+    // The AttachSkeleton construct loop body for one slot. No test of the slot.
     void InitBoneRuntimeSlot(CBoneRuntime* slot)
     {
         new (slot) CBoneRuntime();
@@ -274,7 +277,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f1550 (thiscall on the holder: Skel). Always returns 1.
+// Always returns 1.
+// Retail: 0x065f1550
 unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
 {
     if (m_Skeleton != skel)
@@ -321,20 +325,20 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     return 1;
 }
 
-// Slot 0: [this+4] = the instance. Retail leaves `this` in EAX; the
-// slot returns nothing.
+// Stores the engine instance.
 // Retail: 0x065f1690
 void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 {
     Instance = inst;
 }
 
-// --- CBoneRuntime : IEngineInstance, vtable PTR_LAB_066010a0 (14 slots) ---
-// Every slot is stdcall with the engine instance as its first argument (EngBase pushes it);
-// only slot 0 uses it. None of them tests `this` or a pointer argument.
+// --- CBoneRuntime : IEngineInstance ---
+// Every callback takes the engine instance as its first argument; only InitializeInstance
+// uses it. None of them tests `this` or a pointer argument.
 
-// FUN_065f16a0 (a bare RET 8), slot 1. The same empty body stands in slots 6, 9 and 12 of the
-// IEngineComponent table 066010dc (CDeformable::DestroyArchetype, DestroyInstance, Notify).
+// Does nothing. The original shares this empty body with DestroyInstance and with
+// CDeformable::DestroyArchetype, DestroyInstance and Notify.
+// Retail: 0x065f16a0
 void DACOM_API CBoneRuntime::CreateInstance(long /*Inst*/)
 {
 }
@@ -344,7 +348,6 @@ void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 {
 }
 
-// Slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
 // Retail: 0x065f16b0
 void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
@@ -360,8 +363,8 @@ Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
     return LocalTransform.translation;
 }
 
-// Slot 5. The copy is unconditional; the bit 0 test made before it only decides
-// the |= 2 after it.
+// The copy is unconditional; bit 0 of Flags, read before it, only decides whether
+// BONE_FLAG_POSE_CHANGED is set after it.
 // Retail: 0x065f16f0
 void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
@@ -371,21 +374,20 @@ void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
-// Slots 6 and 8.
 // Retail: 0x065f1720
 Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
 {
     return LocalTransform.rotation;
 }
 
-// Slot 8 (the same body as slot 6).
+// The same body as GetOrientation.
 // Retail: 0x065f1720
 Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
     return LocalTransform;
 }
 
-// Slot 7: as slot 5, with rotation + position.
+// As SetOrientation, with rotation and position.
 // Retail: 0x065f1730
 void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
@@ -395,8 +397,7 @@ void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
-// Slot 9. The instance is not read. Retail leaves OutCenter in EAX; the slot
-// returns nothing.
+// Clears the radius and the center. The instance is not read.
 // Retail: 0x065f1760
 void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
                                                  Vector* outCenter) const
@@ -413,8 +414,9 @@ void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
 {
 }
 
-// LAB_065f1790 (a bare RET 0Ch), slot 11. The same empty body stands in slots 5 and 10 of the
-// IEngineComponent table 066010dc (CDeformable::DuplicateArchetype, UpdateInstance).
+// Does nothing. The original shares this empty body with CDeformable::DuplicateArchetype and
+// UpdateInstance.
+// Retail: 0x065f1790
 void DACOM_API CBoneRuntime::SetInstanceFlags(long /*Inst*/, unsigned long /*InstFlags*/)
 {
 }
@@ -458,15 +460,15 @@ int FLODHolder::Release()
 // Variables local to this file.
 namespace
 {
-    // DAT_06603128 .. DAT_0660314c — module cache written by FUN_065f1810 / FUN_065f1900 / LAB_065f1bf0.
+    // Module interface cache, written by the CDeformable constructor, ApplyCreateInstanceInit
+    // and Initialize.
     IDAComponent* g_System = nullptr;
 } // namespace
 IMaterialLibrary* g_MaterialLibrary = nullptr;
 IRenderPipeline* g_Pipeline = nullptr;
 // EngBase's IAnimation2, acquired by QI (Iids::g_Animation2).
 IAnimation2* g_Animation = nullptr;
-// EngBase's IChannel, the facet at Animation+8. All five slots this module drives
-// (3, 5, 6, 7, 15) match EngBase.h's declaration argument for argument.
+// EngBase's IChannel, a facet of the IAnimation2 object.
 IChannel* g_Channel = nullptr;
 IRenderer2* g_Renderer = nullptr;
 
@@ -474,7 +476,6 @@ IRenderer2* g_Renderer = nullptr;
 namespace
 {
     // Stores 0 without Release.
-    // Retail: 0x065f1810
     void ZeroModuleInterfaceCaches()
     {
         g_System = nullptr;
@@ -488,32 +489,34 @@ namespace
 } // namespace
 
 
-// FUN_065f1810; vtables 06601110 / 066010dc (066011ac is IEngineComponent's own).
+// Retail: 0x065f1810
 CDeformable::CDeformable()
 {
     ZeroModuleInterfaceCaches();
 }
 
+// Retail: 0x065f2510
 unsigned long DACOM_API CDeformableObject::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x065f2520
 unsigned long DACOM_API CDeformableObject::Release()
 {
     return m_Controlling->Release();
 }
 
-// LAB_065f1e50 (IDeformable slot 3).
+// Retail: 0x065f1e50
 Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* parts, void* forwardSink, void* defaultScript,
                                         void* /*Arg5*/)
 {
-    // An empty parts table is rejected before an instance is built (retail).
+    // An empty parts table is rejected before an instance is built.
     if (parts->Count <= 0)
         return GR_INVALID_PARMS;
 
-    // `new CDeformInstance` sets the vtable FUN_065f3650 stores first (PTR_FUN_06601308 --
-    // EngBase calls it back as the playback's script); CDeformInstance::ConstructBody does the rest.
+    // The instance is the channel sink EngBase calls back during playback;
+    // CDeformInstance::ConstructBody does the rest of the construction.
     CDeformInstance* instance = new CDeformInstance;
     instance->ConstructBody();
     if (instance->ConnectParts(parts, forwardSink, defaultScript))
@@ -527,10 +530,11 @@ Genresult DACOM_API CDeformable::Create(void** outInstance, DeformPartTable* par
     return GR_GENERIC;
 }
 
+// Forwards to Create.
+// Retail: 0x065f1860
 Genresult DACOM_API CDeformable::CreateAlias(void** outInstance, DeformPartTable* parts, void* forwardSink,
                                                    void* defaultScript, void* arg5)
 {
-    // LAB_065f1860: tail-jumps to vtable+0x0C, slot 3 Create.
     return Create(outInstance, parts, forwardSink, defaultScript, arg5);
 }
 
@@ -540,64 +544,75 @@ Genresult DACOM_API CDeformable::CreateUnused(void* /*A*/, void* /*B*/, void* /*
     return GR_GENERIC;
 }
 
-// The empty slots answer -1. Retail folds each group into one body: LAB_065f1880 (RET 0Ch) for
-// slots 21-23, 28 and 30-32, LAB_065f1890 (RET 8) for 13 and 14, LAB_065f18a0 (RET 14h) for
-// 17, 25 and 34.
+// The unused methods answer GR_GENERIC. The original shares one body among the unused methods
+// with the same argument count.
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused21(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused22(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused23(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused28(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused30(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused31(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1880
 Genresult DACOM_API CDeformable::Unused32(void* /*A*/, void* /*B*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1890
 Genresult DACOM_API CDeformable::Unused13(void* /*A*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f1890
 Genresult DACOM_API CDeformable::Unused14(void* /*A*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f18a0
 Genresult DACOM_API CDeformable::Unused17(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f18a0
 Genresult DACOM_API CDeformable::Unused25(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f18a0
 Genresult DACOM_API CDeformable::Unused34(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/)
 {
     return GR_GENERIC;
@@ -610,6 +625,7 @@ Genresult DACOM_API CDeformable::Unused29(void* /*A*/, void* /*B*/, void* /*C*/,
     return GR_GENERIC;
 }
 
+// Retail: 0x065f18c0
 Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
 {
     return GR_GENERIC;
@@ -619,7 +635,6 @@ Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
 namespace
 {
     // Anim/Engine/Channel/Renderer are non-owning after QI+Release.
-    // Retail: 0x065f18d0
     void ReleaseComponentCaches()
     {
         ReleaseRenderCaches();
@@ -627,8 +642,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f18d0. Called by FUN_065f22f0's failure path and the inner Release, always right
-// before operator delete.
+// Called by the factory's failure path and the inner Release, always right before delete.
+// Retail: 0x065f18d0
 CDeformable::~CDeformable()
 {
     ReleaseComponentCaches();
@@ -639,7 +654,7 @@ namespace
 {
     const char* const g_RateCharset = "0123456789truefalsynoxTRUEFALSYNOX+-";
 
-    // FUN_065f1900's value parse; g_RateCharset is .data:06602138.
+    // The DeformRate value parse of ApplyCreateInstanceInit.
     unsigned long ParseDeformRateValue(char* text)
     {
         const size_t span = strspn(text, g_RateCharset);
@@ -680,7 +695,7 @@ namespace
     }
 } // namespace
 
-// FUN_065f1900 (thiscall on the component: Desc).
+// Retail: 0x065f1900
 Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 {
     g_System = desc->SystemContainer;
@@ -692,7 +707,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
     IProfileParser* first = nullptr;
     if (dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&first)) >= 0)
     {
-        IProfileParser* parser = nullptr; // the holder at entry+4
+        IProfileParser* parser = nullptr;
         if (first != nullptr)
         {
             parser = first;
@@ -703,8 +718,8 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
         if (parser == nullptr &&
             dacom->QueryInterface(Iids::g_ProfileParser, (void**)(&parser)) != 0)
         {
-            // Retail takes the failed query's out pointer as the rate here (065F1B23
-            // mov esi,[esp+54h]); the port keeps the rate 0 (no rate).
+            // The original takes the failed query's out pointer as the rate here; here the rate
+            // stays 0 (no rate).
             parse = false;
         }
         if (parse)
@@ -742,8 +757,8 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
 // Helpers local to this file.
 namespace
 {
-    // One QI of LAB_065f1bf0, straight into the module cache (no pre-clear, no test of Source or
-    // of the out pointer). Failure logs ERROR at Line and runs FUN_065f1df0.
+    // One query of Initialize, straight into the module cache (no pre-clear, no test of source
+    // or of the out pointer). A failure logs an error at line and releases the render caches.
     bool QueryRequired(IDAComponent* source, const char* iid, void** out, int line,
                        const char* error)
     {
@@ -758,9 +773,9 @@ namespace
 IRPVertexBuffer* g_VertexBuffer = nullptr;
 IRPIndexBuffer* g_IndexBuffer = nullptr;
 
-// --- IEngineComponent (table 066010dc; the compiler builds the this-adjusting thunks) ---
+// --- IEngineComponent ---
 
-// LAB_065f1bf0 (IEngineComponent slot 3).
+// Retail: 0x065f1bf0
 int DACOM_API CDeformable::Initialize()
 {
     ReleaseRenderCaches();
@@ -797,8 +812,8 @@ int DACOM_API CDeformable::Initialize()
     return GR_OK;
 }
 
-// LAB_065f1dc0 (IEngineComponent slot 8): calls DAT_06603150 (cdecl) with DAT_06603154 as the
-// third argument.
+// Calls the registered bone link callback with its holder as the third argument.
+// Retail: 0x065f1dc0
 int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex archetype)
 {
     if (g_BoneLinkFn == nullptr)
@@ -820,11 +835,12 @@ namespace
     }
 } // namespace
 
+// Retail: 0x065f1ed0
 Genresult DACOM_API CDeformable::Destroy(void* inInstance)
 {
     CDeformInstance* instance = static_cast<CDeformInstance*>(inInstance);
-    // FUN_065f1ed0. FUN_065f3ed0, then the dtor FUN_065f3640 runs it again (a no-op on the
-    // emptied instance).
+    // As in the original, Teardown runs a second time, where the original's destructor runs it
+    // (a no-op on the emptied instance).
     if (instance == nullptr)
         return GR_GENERIC;
     instance->Teardown();
@@ -881,11 +897,12 @@ Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
     return GR_OK;
 }
 
+// Retail: 0x065f1fe0
 Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned char* aimDesc,
                                                  void* blendDuration)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f1fe0 -> FUN_065f5400 start_aim. Only DeformInstance is tested.
+    // Only the instance is tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
 
@@ -896,21 +913,22 @@ Genresult DACOM_API CDeformable::StartAim(void* instance, void** out, unsigned c
     return GR_OK;
 }
 
+// Retail: 0x065f2010
 Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
     IkListNode* aimNode = static_cast<IkListNode*>(node);
-    // LAB_065f2010 → FUN_065f5950 stop_aim (node, not Event). Both null tests are retail.
+    // Both null tests are as in the original.
     if (deformInstance == nullptr || aimNode == nullptr)
         return GR_GENERIC;
     deformInstance->StopAimNode(aimNode);
     return GR_OK;
 }
 
+// Retail: 0x065f2040
 Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2040 -> FUN_065f3fd0(LodIds, Dt).
     if (deformInstance == nullptr)
         return GR_GENERIC;
     unsigned char changed = 0;
@@ -937,12 +955,12 @@ Genresult DACOM_API CDeformable::SetLOD(void* instance, float dt, int* lodIDs)
     return GR_OK;
 }
 
+// Retail: 0x065f2070
 Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* unusedB,
                                               void* renderArg, int* outLOD, unsigned int flags)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2070 -> FUN_065f4070(inst, B, A, D, C, E). A null DeformInstance still stores 0
-    // to *OutLod (no test).
+    // A null instance still stores 0 to *outLOD (no test).
     if (deformInstance == nullptr)
     {
         *outLOD = 0;
@@ -952,10 +970,11 @@ Genresult DACOM_API CDeformable::Draw(void* instance, void* camera, void* unused
     return GR_OK;
 }
 
+// Retail: 0x065f20b0
 Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f20b0. Out is never tested.
+    // out is never tested.
     if (deformInstance == nullptr)
     {
         *out = -1;
@@ -971,10 +990,10 @@ Genresult DACOM_API CDeformable::GetFirstBone(void* instance, int* out)
     return GR_OK;
 }
 
+// Retail: 0x065f20f0
 Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f20f0 -> FUN_065f4f00(Pos).
     if (deformInstance == nullptr)
         return GR_GENERIC;
     deformInstance->SweepExpiredList();
@@ -1018,10 +1037,10 @@ Genresult DACOM_API CDeformable::SetPosePos(void* instance, const Vector* pos)
     return GR_OK;
 }
 
+// Retail: 0x065f2110
 Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2110 -> FUN_065f5050(Ori).
     if (deformInstance == nullptr)
         return GR_GENERIC;
     IkListNode* node = deformInstance->ListHead;
@@ -1037,20 +1056,21 @@ Genresult DACOM_API CDeformable::SetPoseOri(void* instance, const Matrix* ori)
     return GR_OK;
 }
 
+// Retail: 0x065f2130
 Genresult DACOM_API CDeformable::GetOffset(void* instance, float* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2130. Out is not tested.
+    // out is not tested.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     *out = deformInstance->BaseHeight;
     return GR_OK;
 }
 
+// Retail: 0x065f2150
 Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2150 -> FUN_065f50b0(Height).
     if (deformInstance == nullptr)
         return GR_GENERIC;
     deformInstance->BaseHeight = height;
@@ -1097,10 +1117,11 @@ Genresult DACOM_API CDeformable::SetHeight(void* instance, float height)
     return GR_OK;
 }
 
+// Retail: 0x065f2170
 Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2170 -> FUN_065f51d0. Out is never tested.
+    // out is never tested.
     if (deformInstance == nullptr)
     {
         *out = 0;
@@ -1111,10 +1132,11 @@ Genresult DACOM_API CDeformable::GetListCount(void* instance, int* out)
     return GR_OK;
 }
 
+// Retail: 0x065f21a0
 Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f21a0 -> FUN_065f51e0. Both null tests are retail.
+    // Both null tests are as in the original.
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     IkListNode* node = deformInstance->ListHead;
@@ -1137,10 +1159,11 @@ Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, vo
     return GR_OK;
 }
 
+// Retail: 0x065f21f0
 Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f21f0 tests the instance, FUN_065f5ae0 Out (retail).
+    // Both null tests are as in the original.
     if (deformInstance == nullptr || out == nullptr)
         return GR_GENERIC;
     if (deformInstance->PartCount <= 0)
@@ -1165,8 +1188,8 @@ Genresult DACOM_API CDeformable::GetMeshStats(void* instance, unsigned int* out)
         CDeformMesh* mesh = part->Current;
         if (mesh != nullptr)
         {
-            // The raw reads go past the end of a VMesh wrapper (0x14 bytes), as they do in
-            // retail.
+            // As in the original, the raw reads of CMeshArchetype members go past the end of a
+            // CVmeshWrapper.
             out[2] += (unsigned int)(mesh->GetVertexCapacity());
             out[3] += (unsigned int)(mesh->GetIndexCount());
             const unsigned int* raw = (const unsigned int*)mesh;
@@ -1213,8 +1236,7 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
     return GR_OK;
 }
 
-// The factory FUN_065f2250 creates with operator new(0xC). Slots 0-2 of its table (066011e4) are
-// CDacomComponentFactory's (retail LAB_065fe020, LAB_065fe060, FUN_065f22c0).
+// The factory of the Deformable component; its IDAComponent methods are CDacomComponentFactory's.
 struct CDeformableComponentFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
@@ -1237,48 +1259,54 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     return TRUE;
 }
 
-// LAB_065f1db0 (IEngineComponent slot 4).
+// Retail: 0x065f1db0
 int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem* /*Arg2*/)
 {
     return GR_OK;
 }
 
-// The empty slots of table 066010dc. Retail shares their bodies with other slots of the module:
-// LAB_065f1790 (a bare RET 0Ch: slots 5 and 10, and CBoneRuntime::set_instance_flags),
-// FUN_065f16a0 (a bare RET 8: slots 6, 9 and 12, and CBoneRuntime::create_instance /
-// destroy_instance; retail leaves EAX unset, the port answers 0), LAB_065f18c0 (-1, RET 10h:
-// slots 7 and 11, and IDeformable slot 33).
+// The empty IEngineComponent methods. The original shares their bodies with other empty methods
+// of the module (CBoneRuntime::SetInstanceFlags, CreateInstance and DestroyInstance, and
+// Unused33). It leaves the result of DestroyArchetype, DestroyInstance and Notify undefined;
+// here they return 0.
 
+// Retail: 0x065f1790
 int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
 {
     return 0;
 }
 
+// Retail: 0x065f16a0
 int DACOM_API CDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
 {
     return 0;
 }
 
+// Retail: 0x065f18c0
 int DACOM_API CDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f16a0
 int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
 {
     return 0;
 }
 
+// Retail: 0x065f1790
 int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
 {
     return 0;
 }
 
+// Retail: 0x065f18c0
 int DACOM_API CDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
+// Retail: 0x065f16a0
 int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 {
     return 0;
@@ -1286,10 +1314,10 @@ int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 
 // --- factory ---
 
+// Retail: 0x065f22f0
 Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
-    // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
-    // No test of this, Desc, Out or either name.
+    // As in the original, a failed allocation is tested. No test of desc, out or either name.
     if (desc->Size != sizeof(EngineComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)
     {
         *out = nullptr;
@@ -1305,7 +1333,7 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* d
         return GR_OUT_OF_MEMORY;
     }
 
-    // FUN_065f1810 is CDeformable's constructor (it zeroes the module caches).
+    // The CDeformable constructor has zeroed the module caches.
     object->m_Inner.Init(object);
     IDAComponent* const innerUnknown = &object->m_Inner;
 
@@ -1332,12 +1360,12 @@ Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* d
     return GR_OK;
 }
 
-// --- inner IDAComponent @ +0x0C (CDeformableInner: LAB_065f2400 / 065fe060 / 065f24c0) ---
+// --- CDeformableInner, the inner IDAComponent ---
 
 // Constants local to this file.
 namespace
 {
-    // .rdata:066012d0: offsets from the owner; none is indirect.
+    // Interface offsets from the owner; none is indirect.
     const InterfaceEntry g_InnerIIDTable[] = {
         {g_IIDDeformableShort, 0},
         {g_IIDEngineComponentShort, 4},
@@ -1348,7 +1376,7 @@ namespace
     };
 } // namespace
 
-// Walks the table with an inlined strcmp.
+// Walks the interface table.
 // Retail: 0x065f2400
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
@@ -1362,7 +1390,8 @@ unsigned long DACOM_API CDeformableInner::AddRef()
     return m_RefCount;
 }
 
-// LAB_065f24c0; the owner goes through FUN_065f18d0 + operator delete.
+// The owner is destroyed through ~CDeformable and delete.
+// Retail: 0x065f24c0
 unsigned long DACOM_API CDeformableInner::Release()
 {
     if (m_RefCount > 0)
@@ -1378,9 +1407,10 @@ unsigned long DACOM_API CDeformableInner::Release()
     return 0;
 }
 
-// --- IDeformable @ +0: QI/AddRef/Release delegate to [this+8] (LAB_065f2500) ---
+// --- IDeformable: QueryInterface, AddRef and Release delegate to the controlling unknown ---
 
-// LAB_065f2500/2510/2520: tail-jump to Controlling ([this+8]); no tests.
+// No tests.
+// Retail: 0x065f2500
 Genresult DACOM_API CDeformableObject::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* controlling = this->m_Controlling;

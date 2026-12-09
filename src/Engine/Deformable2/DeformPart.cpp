@@ -48,10 +48,10 @@ void DeformPart::Reset()
     g_IndexBuffer->DestroyIB(&IB.Scratch.IndexBuffer);
     IB.Capacity = 0;
 
-    // FUN_065f17e0 on +0 with no null test.
+    // Releases the holder; the original has no null test here.
     if (LOD != nullptr)
         LOD->Release();
-    // The counted mesh array (header at -4), last to first.
+    // The counted mesh array (its count stored in front of it), last to first.
     if (Meshes != nullptr)
     {
         int* header = (int*)Meshes - 1;
@@ -67,9 +67,8 @@ void DeformPart::Reset()
         }
         delete[] (unsigned char*)header;
     }
-    // +0 is released a second time when still set. The holder carries two references for the
-    // part -- FUN_065f36c0 creates it at 1 and FUN_065f67f0 AddRefs it -- so this is not a
-    // double free.
+    // The holder is released a second time when still set. It carries two references for the
+    // part -- it is created with one and BindMeshes adds one -- so this is not a double free.
     if (LOD != nullptr)
     {
         LOD->Release();
@@ -77,7 +76,8 @@ void DeformPart::Reset()
     }
 }
 
-// FUN_065f67f0 (thiscall on the part: Holder, Meshes, Count). Returns 1.
+// Returns 1.
+// Retail: 0x065f67f0
 unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count)
 {
     if (LOD != holder)
@@ -125,7 +125,8 @@ unsigned char DeformPart::BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes,
     return 1;
 }
 
-// FUN_065f68c0 (thiscall on the part: OutRadius, OutCenter): the first mesh's slot 4.
+// The first mesh's bound sphere, its center moved by the root bone's local transform.
+// Retail: 0x065f68c0
 unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
 {
     const unsigned char ok = Meshes[0]->GetBoundSphere(outRadius, outCenter);
@@ -137,7 +138,7 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
     Vector transformed;
     math->TransformXform(transformed,
                          *boneAtC,
-                         *outCenter); // +0x28
+                         *outCenter);
     *outCenter = transformed;
     return ok;
 }
@@ -160,19 +161,19 @@ bool DeformPart::SelectLOD(int lodIndex)
         this->LODIndex = lodIndex;
         return old != Current;
     }
-    // Retail's XOR/AND/XOR sets bit 0 whatever it was (it does not toggle).
     Flags = (unsigned char)(Flags | DEFORM_PART_LOD_CHANGED);
     this->LODIndex = lodIndex;
     return old != Current;
 }
 
-// FUN_065f69c0 (thiscall; its one argument is never read). Retail returns AL = 1.
+// The original takes one argument that it never reads.
+// Retail: 0x065f69c0
 void DeformPart::MarkSkinDirty()
 {
     Flags = (unsigned char)(Flags | DEFORM_PART_SKIN_STALE);
 }
 
-// FUN_065f69d0 (thiscall on the part: Camera, Unused).
+// Retail: 0x065f69d0
 unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 {
     if (Current == nullptr)
@@ -240,7 +241,7 @@ namespace
     // Retail: 0x065f6b30
     void TransformPoint(float* out, const Transform* xform, const float* point)
     {
-        // Point is re-read per row, as retail does (matters only if Out aliases it).
+        // As in the original, point is re-read per row (matters only if out aliases it).
         out[0] = (float)((((double)xform->rotation.e[0][2] * point[2] +
                                       (double)xform->rotation.e[0][1] * point[1]) +
                                      (double)xform->rotation.e[0][0] * point[0]) +
@@ -255,8 +256,8 @@ namespace
                                     xform->translation.z);
     }
 
-    // FUN_065f6b90: out = M3x3 * direction; FUN_065f6b30 without the translation, same summation
-    // order.
+    // out = M3x3 * direction; TransformPoint without the translation, same summation order.
+    // Retail: 0x065f6b90
     void TransformDirection(float* out, const Transform* xform, const float* direction)
     {
         out[0] = (float)(((double)xform->rotation.e[0][2] * direction[2] +
@@ -291,7 +292,6 @@ namespace
     }
 } // namespace
 
-// The DFM mesh's slot 3 (Holder, &part+0x14, bForce).
 // Retail: 0x065f6bf0
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
 {
@@ -319,7 +319,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 m_SkinnedBoneCount += 1;
                 if (m_Skinned == 0)
                 {
-                    bone->ResetWorldMatrix(); // the rotation through FUN_065f1660
+                    bone->ResetWorldMatrix();
                 }
                 else
                 {
@@ -337,7 +337,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
         boneIndex += 1;
     }
 
-    const int stride = (int)FvfStride(m_ParseTag); // m_ParseTag 0x112: xyz 0xC + normal 0xC + uv0 8 = 0x20
+    // m_ParseTag is D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1: 32 bytes per vertex.
+    const int stride = (int)FvfStride(m_ParseTag);
     const VertexRemapList* const remap = m_RemapStart;
     unsigned char* locked = nullptr;
     const int capacity = GetVertexCapacity();
@@ -432,7 +433,7 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
 // Helpers local to this file.
 namespace
 {
-    // Dest = -this[0..2].
+    // dest = -source.
     // Retail: 0x065f70b0
     void NegateVec3(const Vector* source, Vector* dest)
     {
@@ -441,7 +442,7 @@ namespace
         dest->z = -source->z;
     }
 
-    // 3x3 transpose. Retail loads every element before the first store,
+    // 3x3 transpose. The original loads every element before the first store,
     // so an in-place transpose works; the copy keeps that.
     // Retail: 0x065f70d0
     void Transpose3X3(const Matrix* source, Matrix* dest)
@@ -459,18 +460,18 @@ namespace
     }
 } // namespace
 
-// FUN_065f7120: math (DAT_066031a4) +0x38 into a temp, copied to Dest. No tests.
+// TransposeTransform into a temporary, copied to dest. No tests.
+// Retail: 0x065f7120
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
 {
     CI3DMathEngine* math = AcquireMathEngine();
     Vector tmp;
     math->TransposeTransform(tmp,
                                                           *rotation,
-                                                          *in); // +0x38
+                                                          *in);
     *dest = tmp;
 }
 
-// The DFM mesh's slot 2 (&part+0x24).
 // Retail: 0x065f7240
 unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
@@ -509,8 +510,8 @@ unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
     return 1;
 }
 
-// FUN_065f7340 (thiscall on the face group: context, accumulated IB start). No tests of the
-// context or the material.
+// startIndex is the accumulated index buffer start. No tests of the context or the material.
+// Retail: 0x065f7340
 int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
 {
     if (IndexCount == 0)
@@ -526,7 +527,6 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
     return numVerts;
 }
 
-// The DFM mesh's slot 5 (Camera, Part).
 // Retail: 0x065f73a0
 unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
@@ -541,7 +541,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
         Transform composed;
         AcquireMathEngine()->MulTransform(composed,
                                           *view,
-                                          *root); // +0x1C
+                                          *root);
         Transform modelview = composed;
         g_Pipeline->SetModelview(&modelview);
     }
@@ -560,7 +560,7 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     context.Indices = nullptr;
     context.VertexListing = &part->VB.Listing;
     context.IndexScratch = &part->IB.Scratch;
-    // Retail leaves +0x1C as stack garbage; the port cannot reproduce that and stores 0.
+    // The original leaves ReplacedMaterial uninitialized; here it is null.
     context.ReplacedMaterial = nullptr;
     context.MaterialContext = nullptr;
 
@@ -588,8 +588,8 @@ unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
     return 1;
 }
 
-// FUN_065f7590: a face group whose material's ClassName (slot 20) is "EyeMaterial"
-// (.data:06602790) gets uvBoneIndex (+0x20) = 0. Retail returns AL = 1.
+// A face group whose material's ClassName is "EyeMaterial" gets UVBoneIndex 0.
+// Retail: 0x065f7590
 void CMeshArchetype::BindUVBoneIDsToFaceGroups()
 {
     for (int index = 0; index < m_FaceGroupCount; ++index)
@@ -598,8 +598,8 @@ void CMeshArchetype::BindUVBoneIDsToFaceGroups()
         if (group->Material == nullptr)
             continue;
         const char* name = group->Material->ClassName();
-        // strncmp over 12 == REPE CMPSB over 12 here: the 12th byte of "EyeMaterial" is its
-        // NUL, so both stop at the same first difference.
+        // The 12th byte of "EyeMaterial" is its terminator, so comparing 12 bytes compares the
+        // whole name.
         if (std::strncmp(name, g_EyeMaterialName, 12) == 0)
             group->UVBoneIndex = 0;
     }
@@ -639,7 +639,7 @@ namespace
     }
 } // namespace
 
-// Remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.
+// m_RemapStart[m_PointIndices[i]].push(i).
 // Retail: 0x065f75f0
 void CMeshArchetype::BuildVertexRemap()
 {

@@ -26,7 +26,7 @@ namespace
 {
     void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle);
 
-    // .data:06602570 and .data:066026dc: the __FILE__ and message FUN_065f5400 pushes at line 0x44D.
+    // The source file name the messages of this file report.
     const char* const g_FdumpFileDeformableObject =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableObject.cpp";
 } // namespace
@@ -34,8 +34,8 @@ namespace
 // Pair bone instances by hardpoint-name CRC for connection.
 struct HardpointInstancePair
 {
-    InstanceIndex First;  // node +0x10
-    InstanceIndex Second; // node +0x14
+    InstanceIndex First;
+    InstanceIndex Second;
 };
 
 struct HardpointConnectContext
@@ -47,7 +47,8 @@ struct HardpointConnectContext
 // Helpers local to this file.
 namespace
 {
-    // LAB_065f3540 (cdecl: BoneInst, Name, Context).
+    // Pairs the two bones that carry the same hardpoint name and connects them.
+    // Retail: 0x065f3540
     void __cdecl HardpointConnectCallback(InstanceIndex boneInst, char const* name, void* context)
     {
         HardpointConnectContext* ctx = static_cast<HardpointConnectContext*>(context);
@@ -102,8 +103,8 @@ void CDeformInstance::ConstructBody()
 // Helpers local to this file.
 namespace
 {
-    // Inlined in the skeleton ctor FUN_065f36c0: operator new(0x1e88). The per-bone ctor
-    // FUN_065f3e70 is empty, so the matrices stay uninitialised until FUN_065f1100 copies them.
+    // An empty skeleton for ConnectParts. The bone matrices stay uninitialized until
+    // Skeleton::Load copies them.
     Skeleton* ConstructSkeleton()
     {
         Skeleton* skel = new Skeleton;
@@ -121,7 +122,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f36c0 (thiscall on the instance: Parts, Arg3, Arg4). Returns 1.
+// Always returns true.
+// Retail: 0x065f36c0
 bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript)
 {
     ForwardSink = static_cast<IChannelSink*>(forwardSink);
@@ -291,7 +293,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* forwardSink, vo
                 }
             }
         }
-        // The skeleton reference taken by the ctor, then RootFs.
+        // The skeleton reference taken at construction, then the root file system.
         skel->Release();
         if (rootFs != nullptr)
         {
@@ -349,7 +351,7 @@ void CDeformInstance::UnlinkListNode(IkListNode* node)
     ListCount -= 1;
 }
 
-// FUN_065f3ed0 (thiscall on the instance).
+// Retail: 0x065f3ed0
 void CDeformInstance::Teardown()
 {
     IkListNode* node = ListHead;
@@ -358,7 +360,7 @@ void CDeformInstance::Teardown()
         if (node->Active != 0)
         {
             if (node->Event != nullptr)
-                delete node->Event;                              // FUN_065fbf40 + operator delete
+                delete node->Event;
             node->Event = nullptr;
         }
         else
@@ -393,7 +395,7 @@ void CDeformInstance::Teardown()
     PartCount = 0;
 }
 
-// The root-bone read retail inlines at several sites; PartArray (+8) is the only test.
+// The root-bone read of several sites; PartArray is the only test.
 InstanceIndex FirstBoneInstance(CDeformInstance* instance)
 {
     if (instance->PartArray == nullptr)
@@ -402,7 +404,7 @@ InstanceIndex FirstBoneInstance(CDeformInstance* instance)
 }
 
 
-// FUN_065f4070 (thiscall on the instance: Unused, Camera, OutLod, RenderArg, Flags).
+// Retail: 0x065f4070
 void CDeformInstance::DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, void* renderArg,
                                 unsigned long flags)
 {
@@ -422,7 +424,7 @@ void CDeformInstance::DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, 
         Vector viewCenter;
         AcquireMathEngine()->TransformXform(viewCenter,
                                             *view,
-                                            center); // +0x28
+                                            center);
         Vector probe = viewCenter;
         const int rank = camera->ClassifySphere(&probe, radius);
         if (rank > 2)
@@ -468,7 +470,7 @@ void CDeformInstance::LinkListNode(IkListNode* node)
     ListCount += 1;
 }
 
-// FUN_065f41d0 (thiscall on the instance, nine stack arguments).
+// Retail: 0x065f41d0
 int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE,
                               void* argF, void* argG, void* argH, void* scriptOrNull)
 {
@@ -496,7 +498,6 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
         IRootData* root = nullptr;
         if (g_Animation->QueryInterface(Iids::g_RootData, (void**)&root) == 0)
         {
-            // Retail pushes, last first: 1.0f, ArgF, ArgD, ArgE, ArgC, ArgG, &Vec, Handle.
             const unsigned char touched = root->Eval(
                 (unsigned long)handle, &vec,
                 (unsigned long)((ptrdiff_t)argG), argCFloat,
@@ -545,7 +546,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     Transform xform;
     CI3DMathEngine* math = AcquireMathEngine();
     math->QuaternionToMatrix(xform.rotation,
-                             quat); // +0x54
+                             quat);
     xform.translation = pos;
     const long applied = (long)(g_Animation->EvalPlayback(
         (unsigned long)handle,
@@ -584,7 +585,7 @@ void ScaleVec3(float* out, const float* in, float scale)
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f45d0 (thiscall on the quaternion {w,x,y,z}: Axis, Angle).
+    // Retail: 0x065f45d0
     void AxisAngleToQuat(Quaternion* quat, const float* axis, float angle)
     {
         const double half = (double)angle * 0.5;
@@ -599,7 +600,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f4660 (thiscall: Name, Extra, Time, ArgD, ArgE, ArgF, ArgG, ArgH, Joint).
+// argC is the sample time.
+// Retail: 0x065f4660
 int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE,
                                    void* argF, void* argG, void* argH, InstanceIndex joint)
 {
@@ -616,7 +618,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
 
     const InstanceIndex stop = FirstBoneInstance(this);
 
-    // EngBase FAnimBindOut {Kind, Sink, SinkContext, Instance}; +0x10 of the frame is outside it.
+    // EngBase's channel bind descriptor {Kind, Sink, SinkContext, Instance}.
     unsigned long query[4];
     query[0] = 0;
     query[1] = 0;
@@ -734,15 +736,15 @@ void SubVec3(float* out, const float* a, const float* b)
 // Helpers local to this file.
 namespace
 {
-    // The payload teardown every list walker inlines. An inactive node holds a script handle, which
-    // goes to IAnimation2 +0x28 (DestroyScript) with no test.
+    // The payload teardown of every list walker. An inactive node holds a script handle, which
+    // goes to IAnimation2::DestroyScript with no test.
     void DestroyNodePayload(IkListNode* node)
     {
         if (node->Active != 0)
         {
             CIkEvent* event = node->Event;
             if (event != nullptr)
-                delete event;                                        // FUN_065fbf40 + operator delete
+                delete event;
             node->Event = nullptr;
             return;
         }
@@ -751,7 +753,7 @@ namespace
     }
 } // namespace
 
-// The payload teardown, then the inlined unlink and operator delete.
+// The payload teardown, then the unlink and delete.
 void CDeformInstance::DeleteListNode(IkListNode* node)
 {
     DestroyNodePayload(node);
@@ -818,7 +820,8 @@ void CDeformInstance::SweepExpiredList()
     }
 }
 
-// IChannelSink slot 0 (called by EngBase FUN_0661b420), FUN_065f5210.
+// Called by EngBase during playback.
+// Retail: 0x065f5210
 void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
                                        ChannelKeyBatch* batch)
 {
@@ -843,7 +846,8 @@ void DACOM_API CDeformInstance::OnKeys(unsigned long channelKey, void* context,
     ForwardSink->OnKeys(cookie, context, batch);
 }
 
-// IChannelSink slot 1, LAB_065f5290: tail-jumps to ForwardSink's slot 1.
+// Forwards to ForwardSink.
+// Retail: 0x065f5290
 void DACOM_API CDeformInstance::OnOpaqueNotification(void* a, void* b)
 {
     if (ForwardSink == nullptr)
@@ -851,7 +855,8 @@ void DACOM_API CDeformInstance::OnOpaqueNotification(void* a, void* b)
     ForwardSink->OnOpaqueNotification(a, b);
 }
 
-// IChannelSink slot 2 (called by EngBase FUN_0661b420), LAB_065f52b0.
+// Called by EngBase during playback.
+// Retail: 0x065f52b0
 void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xform, void* context)
 {
     int handle = -1;
@@ -891,14 +896,14 @@ void DACOM_API CDeformInstance::OnLoop(unsigned long channelKey, Transform* xfor
     Matrix mat;
     CI3DMathEngine* math = AcquireMathEngine();
     math->QuaternionToMatrix(mat,
-                             quat); // +0x54
+                             quat);
     xform->rotation = mat;
     if (ForwardSink == nullptr)
         return;
     ForwardSink->OnLoop(channelKey, xform, context);
 }
 
-// The Euler rebuild FUN_065f5400 and FUN_065fb900 inline.
+// The Euler rebuild that AllocAimEvent and the IK code inline in the original.
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll)
 {
     const double sinY = std::sin((double)yaw);
@@ -933,10 +938,10 @@ void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
                                             *quat);
 }
 
-// The StartAim descriptor FUN_065f5400 reads is DeformAimDesc (IDeformable.h); +0x00 is not read,
-// rootPart is the chain root (the walk stops there), endPart the end joint (the walk starts
-// there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
-// joint ids follow the struct at +0x20.
+// The StartAim descriptor AllocAimEvent reads is DeformAimDesc (IDeformable.h); its first member
+// is not read, RootPart is the chain root (the walk stops there), EndPart the end joint (the walk
+// starts there), TargetPos the point or direction, TargetOrient the orientation target. LockCount
+// joint ids follow the struct.
 
 // The seven-dword play header IChannel::Play reads (EngBase's FPlayHeader).
 struct IkPlayHeader
@@ -944,14 +949,14 @@ struct IkPlayHeader
     float StartTime;             // [0]
     unsigned long LoopFlags;     // [1]
     float Rate;                  // [2]
-    void* BlendDuration;         // [3] the blend time slot; AllocAimEvent passes its PlayExtra dword
+    void* BlendDuration;         // [3] the blend time slot; AllocAimEvent passes its blendDuration
     float Scale;                 // [4]
     float TranslationScale;      // [5]
     const ::Transform* PlayTransform; // [6]
 };
 static_assert(sizeof(IkPlayHeader) == 7 * 4, "play header is seven dwords");
 
-// FUN_065f5400 (thiscall on the instance: Desc, PlayExtra).
+// Retail: 0x065f5400
 IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blendDuration)
 {
     const DeformAimDesc* const aim = reinterpret_cast<const DeformAimDesc*>(desc);
@@ -1016,7 +1021,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
     LinkListNode(node);
     node->Active = 1;
 
-    // operator new 0x44 (not cleared), then the inlined constructor (vtable 06601340).
+    // The event is not cleared on allocation; these writes stand in for its constructor.
     CIkEvent* event = new CIkEvent;
     event->m_TargetOrientation = aim->TargetOrient;
     event->m_StateFlags = (unsigned char)(event->m_StateFlags & (unsigned char)~IK_STATE_STOPPED);
@@ -1070,7 +1075,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
         g_Channel->Play(key, reinterpret_cast<float*>(&playHeader));
 
         const EngineJointBlock* relative = g_Engine->GetInstanceRelative(jointInstance);
-        // (hi + lo) * 0.5 (DAT_06601338) in double, rounded to float once.
+        // (hi + lo) * 0.5 in double, rounded to float once.
         const float yaw = (float)(
             ((double)relative->YawMax + (double)relative->YawMin) * 0.5);
         const float pitch = (float)(
@@ -1078,12 +1083,11 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
         const float roll = (float)(
             ((double)relative->RollMax + (double)relative->RollMin) * 0.5);
         // Written into m_BindMats[i], then overwritten whole below before anything reads it;
-        // retail does both.
+        // the original does both.
         IkEulerRebuild(&event->m_BindMats[index], yaw, pitch, roll);
 
-        // Retail's target is [E+0x78] with the matrix at [E+0x88]: a loose joint (seven
-        // floats from EngBase's GetJointParams) runs into the matrix slot before
-        // QuaternionToMatrix rewrites it, so the buffer here holds seven.
+        // A loose joint gets seven floats from EngBase's GetJointParams, so the buffer holds
+        // seven; in the original they run into the matrix that QuaternionToMatrix then rewrites.
         float jointQuat[7];
         g_Engine->GetJointParams(jointInstance, 0, jointQuat);
         Matrix liveMat;
@@ -1106,7 +1110,8 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* blen
     return node;
 }
 
-// FUN_065f5950 (thiscall; the instance in ECX is never read).
+// The instance is never read.
+// Retail: 0x065f5950
 void CDeformInstance::StopAimNode(IkListNode* node)
 {
     if (node == INVALID_AIM_NODE)
@@ -1123,7 +1128,7 @@ void CDeformInstance::StopAimNode(IkListNode* node)
     }
 }
 
-// Context for the LAB_065f59b0 thunk.
+// Context for HardpointWalkCallback.
 struct HardpointWalkCtx
 {
     HardpointUserFn UserFn;
@@ -1134,8 +1139,7 @@ struct HardpointWalkCtx
 // Helpers local to this file.
 namespace
 {
-    // Calls UserFn(bone instance, name, user data). The first argument is the
-    // hardpoint's NAME, not a blob (HardpointEnumProc).
+    // Calls userFn(bone instance, hardpoint name, user data).
     // Retail: 0x065f59b0
     void __cdecl HardpointWalkCallback(char const* name, void* context)
     {
@@ -1144,7 +1148,7 @@ namespace
     }
 } // namespace
 
-// FUN_065f59d0 (thiscall on the instance: UserFn, UserData).
+// Retail: 0x065f59d0
 unsigned char CDeformInstance::WalkHardpoints(HardpointUserFn userFn, void* userData)
 {
     IHardpoint* hardpoint = nullptr;

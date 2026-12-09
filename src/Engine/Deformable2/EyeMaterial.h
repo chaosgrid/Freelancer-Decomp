@@ -17,49 +17,52 @@ struct MaterialParamValue
     int Type;                // +0x00
     unsigned long Value[4];  // +0x04
 
-    // FUN_065ffc20 per cell (also inlined): Type = 0, Value[0] = 0 (the other three dwords are
-    // left as they were).
+    // Type = 0, Value[0] = 0 (the other three dwords are left as they were).
     MaterialParamValue();
-    // Inlined: default construction, then Clear() when the wanted type is not 0, then
-    // Type = InType. Value[0] is 0 either way.
+    // Default construction, then Clear() when the wanted type is not 0, then Type = inType.
+    // Value[0] is 0 either way.
     explicit MaterialParamValue(int inType);
-    // FUN_065fe5c0 at every scope exit, and per cell in FUN_066002c0.
+    // Clears the value.
     ~MaterialParamValue();
 
-    // FUN_065fef00; inlined twice in LAB_065fed30.
     MaterialParamValue& operator=(const MaterialParamValue& src);
     MaterialParamValue(const MaterialParamValue&) = delete;
 
-    // 5/7 HeapFree Value[0]; 6 Release; Value[0] = 0 in every case.
+    // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME free Value[0], MATERIAL_PARAM_COMPONENT
+    // releases it; Value[0] = 0 in every case.
     void Clear();
-    // HeapFree Value[0], then a HeapAlloc copy of Src (null Src leaves 0).
+    // HeapFree Value[0], then a HeapAlloc copy of src (null src leaves 0).
     void DupString(const char* src);
-    // Value[0] = NewCom, AddRef it, Release the old one.
+    // Value[0] = newCom, AddRef it, Release the old one.
     void SwapCom(IDAComponent* newCom);
-    // FUN_065ffab0 (Type, Arg). Arg is the value itself for 1/8/9/10, a pointer
-    // to the value for 2/3/4, the string for 5/7 and the object for 6.
+    // arg is the value itself for MATERIAL_PARAM_INTEGER, MATERIAL_PARAM_WRAP_MODE,
+    // MATERIAL_PARAM_ADDRESS_MODE and MATERIAL_PARAM_UNKNOWN_10, a pointer to the value for
+    // MATERIAL_PARAM_FLOAT, MATERIAL_PARAM_VECTOR3 and MATERIAL_PARAM_VECTOR4, the string for
+    // MATERIAL_PARAM_STRING and MATERIAL_PARAM_TEXTURE_NAME and the object for
+    // MATERIAL_PARAM_COMPONENT.
     void Set(int inType, unsigned long arg);
 };
 
 static_assert(sizeof(MaterialParamValue) == 0x14, "material parameter cell is 0x14 bytes");
 
-// One entry of a material's parameter table (0x4C bytes, the stride of IMaterial slots
-// 17/18/19).
+// One entry of a material's parameter table (0x4C bytes, the stride of the table).
 struct MaterialParamDesc
 {
-    unsigned long Flags;      // +0x00 bit0 = skipped by Load/SaveProperties; 0x20000 / 0x40000
-                              //       pick the U / V bit pair of an address-mode dword (type 9)
+    // +0x00 MATERIAL_PARAM_FLAG_NOT_SAVED: skipped by LoadFromFileSystem / SaveProperties;
+    // MATERIAL_PARAM_FLAG_ADDRESS_U / MATERIAL_PARAM_FLAG_ADDRESS_V pick the bit pair of a
+    // MATERIAL_PARAM_ADDRESS_MODE dword
+    unsigned long Flags;
     const char* Key;          // +0x04 file key ("Dc", "Dt_name", ...)
     const char* Name;         // +0x08 display name
-    const char* Description;  // +0x0C every EyeMaterial entry: the empty string .data:066031ac
+    const char* Description;  // +0x0C the empty string for every EyeMaterial entry
     MaterialParamValue Value; // +0x10 default
     MaterialParamValue Min;   // +0x24
     MaterialParamValue Max;   // +0x38
 
-    // FUN_065ffc20 (thiscall, no args): the four header dwords and every cell's Type/Value[0].
+    // Zeroes the four header dwords and every cell's Type/Value[0].
     MaterialParamDesc();
-    // The body of FUN_066002c0 per entry: the header is zeroed, then the cells are cleared
-    // Max, Min, Value -- member destruction order.
+    // The header is zeroed, then the cells are cleared Max, Min, Value -- member destruction
+    // order.
     ~MaterialParamDesc();
     MaterialParamDesc(const MaterialParamDesc&) = delete;
     MaterialParamDesc& operator=(const MaterialParamDesc&) = delete;
@@ -74,21 +77,18 @@ static_assert(offsetof(MaterialParamDesc, Value) == 0x10, "descriptor value cell
 static_assert(offsetof(MaterialParamDesc, Min) == 0x24, "descriptor min cell +0x24");
 static_assert(offsetof(MaterialParamDesc, Max) == 0x38, "descriptor max cell +0x38");
 
-// One texture row (the original's is 0x2C bytes), one per type-7 parameter (FUN_065fe1b0
-// counts them).
+// One texture row, one per MATERIAL_PARAM_TEXTURE_NAME parameter (Initialize counts them).
 struct MaterialTextureRow
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    char* Name;                 // +0x00 owned char[] from StoreParameterValue
-    int Handle;                 // +0x04 ITextureLibrary2 playback group id, -1 = none
-    unsigned long Frame;        // +0x08 current stage handle (+0x70 GetFrame)
-    // The original has 0x10 bytes here (+0x0C..+0x1B) that nothing writes or reads.
-    unsigned long WrapMode;     // +0x1C "Texture Wrap Mode", default 4
-    unsigned long AddressU;     // +0x20 "Texture U Address Mode"
-    unsigned long AddressV;     // +0x24 "Texture V Address Mode"
-    unsigned char SingleFrame; // +0x28 Setup: GetFrameCount == 1
+    char* Name;                 // owned char[] from StoreParameterValue
+    int Handle;                 // ITextureLibrary2 playback group id, -1 = none
+    unsigned long Frame;        // current stage handle (GetFrame)
+    // The original has 16 bytes here that nothing writes or reads.
+    unsigned long WrapMode;     // "Texture Wrap Mode", default 4
+    unsigned long AddressU;     // "Texture U Address Mode"
+    unsigned long AddressV;     // "Texture V Address Mode"
+    unsigned char SingleFrame; // Setup: GetFrameCount == 1
 
-    // Inlined at 065fe2c0.
     MaterialTextureRow();
     // Rows release their owned name buffers in reverse array order.
     ~MaterialTextureRow();
@@ -111,7 +111,7 @@ enum EyeMaterialParam
     EYE_MATERIAL_TEXTURE_ADDRESS_V = 9,
 };
 
-// Retail vtable 06601598.
+// The shared material base: pipeline interfaces, name, texture rows and the D3D material.
 class CEyeMaterialImpl : public IMaterial
 {
 public:
@@ -152,26 +152,24 @@ protected:
     IVertexBufferManager* m_VertexBufferMgr;
     IRPDraw* m_Draw;
     char* m_Name;
-    MaterialTextureRow* m_TextureRows;     // +0x18 new[] block (count cookie at -4)
+    MaterialTextureRow* m_TextureRows;     // new[] block
     unsigned long m_TextureRowCount;
     D3DMATERIAL8 m_Material;
-    unsigned char m_Translucent;           // +0x64 GetRenderFlags: 0xA : 8
-    unsigned char m_OneBitAlpha;           // +0x65 texture format has 1 alpha bit
+    unsigned char m_Translucent;           // GetRenderFlags: 0xA : 8
+    unsigned char m_OneBitAlpha;           // texture format has 1 alpha bit
 
-    // The tail of LAB_065ff250 and, inlined a second time, of FUN_065ff550 behind the "Oc" key.
-    // Returns the value Setup leaves in EAX.
+    // The tail of Setup, and of StoreParameterValue behind the "Oc" key. Returns Setup's result.
     Genresult UpdateTranslucency();
 };
 
-// The inner (non-delegating) unknown at +0x6C. Its vtable is 0660156c (IMaterial slots
-// 29..31 of 066014f8): LAB_06600910 / LAB_065fe060 / LAB_066009d0.
+// The inner (non-delegating) unknown of CEyeMaterial.
 class CEyeMaterial;
 
 struct CEyeMaterialInner : IDAComponent
 {
 private:
-    unsigned long m_RefCount;  // +0x04 (object +0x70) = 1 at construction
-    CEyeMaterial* m_Owner;     // +0x08 (object +0x74)
+    unsigned long m_RefCount;  // 1 at construction
+    CEyeMaterial* m_Owner;
 
 public:
     // The live inner unknown: one reference, pointing at its object.
@@ -186,7 +184,8 @@ public:
     unsigned long DACOM_API Release() override;
 };
 
-// Retail vtable 066014f8.
+// The EyeMaterial component: the material base with its parameter table, the bone-driven eye UV
+// offset and aggregation.
 class CEyeMaterial : public CEyeMaterialImpl
 {
 public:
@@ -198,7 +197,7 @@ public:
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
-    const char* __thiscall ClassName() override;                              // LAB_065fff10
+    const char* __thiscall ClassName() override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
@@ -206,7 +205,7 @@ public:
     unsigned long DACOM_API InnerRelease() override;
 
 private:
-    IDAComponent* m_Controlling;  // +0x68 desc+8, or &Inner when that is null
+    IDAComponent* m_Controlling;  // +0x68 the descriptor's outer, or &m_Inner when that is null
     CEyeMaterialInner m_Inner;    // +0x6C
 
     struct LayoutCheck;
@@ -242,5 +241,5 @@ struct CEyeMaterial::LayoutCheck
 };
 
 bool RegisterEyeMaterialFactory();
-// FUN_065fdfb0: registers the factory, then maps "^eye*" materials to it.
+// Registers the factory, then maps "^eye*" materials to it.
 void BindEyeMaterials(IMaterialLibrary* materialLib);

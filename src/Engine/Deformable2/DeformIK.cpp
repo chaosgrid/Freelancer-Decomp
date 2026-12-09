@@ -41,7 +41,7 @@ namespace
     Matrix g_IkNewRot[IK_MAX_JOINTS + 1];
 } // namespace
 
-// FUN_065f9d70 transpose; FUN_065faef0 A*B; FUN_065fafc0 A*x.
+// Retail: 0x065f9d70
 void SvdMatrix::Transpose(SvdMatrix* out) const
 {
     out->m_RowCount = m_ColCount;
@@ -57,7 +57,7 @@ void SvdMatrix::Transpose(SvdMatrix* out) const
 
 // Shared helpers for the two damped-least-squares solvers.
 
-// SvdMatrix-shaped vectors (FUN_065fafc0 writes its row count into the thirteenth dword).
+// SvdMatrix-shaped vectors; MulVec writes its row count into Count.
 struct IkVec
 {
     float Cell[12];
@@ -73,24 +73,24 @@ struct IkDlsJacobian
 
 static_assert(offsetof(IkDlsJacobian, j) == 0x24, "the Jacobian sits right after the scratch");
 
-// The locals both solvers share, by their frame slots (FUN_065fc000 / FUN_065fce60). Nothing
-// in the frame is cleared: J, the vectors, TargetPos / targetMat when their flag is clear and
-// Held3 before the first unlocked joint hold whatever was there, as in retail.
+// The locals both solvers share. Nothing in the frame is cleared: as in the original, the
+// Jacobian, the vectors, TargetPos / TargetMat when their flag is clear and Held3 before the
+// first unlocked joint hold whatever was there.
 struct IkDlsFrame
 {
-    bool Pos;               // [0x13] / [0x13]  m_AimFlags bit 5
-    bool Ori;               // [0x11] / [0x12]  m_AimFlags bit 6
-    int PosDim;              // [0x48] / [0x54]  pos ? 3 : 0
-    int TaskDim;             // [0x58] / [0x58]  posDim + (ori ? 3 : 0)
+    bool Pos;               // m_AimFlags bit 5
+    bool Ori;               // m_AimFlags bit 6
+    int PosDim;              // Pos ? 3 : 0
+    int TaskDim;             // PosDim + (Ori ? 3 : 0)
     int Dof;
     int JointIters;
-    int EndIndex;            // [0x64] / [0x70]  JointCount, the chain end's scratch row
+    int EndIndex;            // m_JointCount, the chain end's scratch row
     int Counter;
     int CounterFloor;
     float Alpha;
     float Accum;
-    Vector TargetPos;        // [0x68] / [0x5c]  m_TargetPosition, copied when pos
-    Matrix TargetMat;        // [0x2d0] / [0x2c4] m_TargetOrientation, copied when ori
+    Vector TargetPos;        // m_TargetPosition, copied when Pos
+    Matrix TargetMat;        // m_TargetOrientation, copied when Ori
     Quaternion TargetQ;
     Vector Held3;
     IkDlsJacobian Block;
@@ -107,8 +107,8 @@ struct IkDlsFrame
 // Helpers local to this file.
 namespace
 {
-    // The dimension stores before the first round. The J counts are the only ones read as stored;
-    // FUN_065f9d70, FUN_065faef0 and FUN_065fafc0 rewrite the others.
+    // The dimension stores before the first round. The Jacobian's counts are the only ones read
+    // as stored; Transpose, MulAB and MulVec rewrite the others.
     void IkDlsSetup(IkDlsFrame* frame)
     {
         frame->Block.j.SetSize(frame->TaskDim, frame->Dof);
@@ -125,7 +125,7 @@ namespace
     // Shared scratch used by the SVD scalar operations.
     float g_SvdSqrArg = 0.0f;
 
-    // FUN_065f9e00 (two floats; ECX unused).
+    // Retail: 0x065f9e00
     double SvdPythag(float left, float right)
     {
         const double absLeft = std::fabs((double)left);
@@ -149,8 +149,7 @@ namespace
         return std::sqrt(ratioF * ratioF + 1.0) * (double)absRight;
     }
 
-    // Retail rounds the sum to float once before the compare, as SSE float addition
-    // does.
+    // As in the original, the sum is rounded to float once before the compare.
     // Retail: 0x065f9ed0
     bool SvdIsNegligible(float value, float anorm)
     {
@@ -172,15 +171,13 @@ namespace
         return base[row * SVD_MAX_DIM + col];
     }
 
-    // Retail's sign test before each FSQRT / FABS sets C0 when below zero OR unordered (a NaN
-    // counts as negative).
+    // The original's sign test: true when below zero or unordered (a NaN counts as negative).
     bool SvdSignC0(float value)
     {
         return !((double)value >= 0.0);
     }
 
-    // |Value| negated unless the sign test set C0: the FABS / (C0 ? FCHS) / FCHS tail both
-    // Householder halves use.
+    // |value| when signNegative, else -|value|: the sign transfer both Householder halves use.
     double SvdNegSignOf(double value, bool signNegative)
     {
         double magnitude = std::fabs(value);
@@ -190,7 +187,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f9f00 (thiscall on the source matrix: A, W, V): Golub-Reinsch SVD.
+// Golub-Reinsch SVD.
+// Retail: 0x065f9f00
 unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
 {
     float rv1[12];
@@ -367,8 +365,7 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
         i -= 1;
     }
 
-    // Left-hand transforms into A, i from min(m, n)-1 down (IMIN through DAT_066032a4 /
-    // DAT_066032a0).
+    // Left-hand transforms into A, i from min(m, n)-1 down.
     g_SvdMinArg1 = m_RowCount;
     g_SvdMinArg2 = m_ColCount;
     const int minDim = (g_SvdMinArg1 < g_SvdMinArg2) ? g_SvdMinArg1 : g_SvdMinArg2;
@@ -452,7 +449,7 @@ unsigned char SvdMatrix::SvdCmp(float* a, float* w, float* v)
             }
             if (cancel && l <= k)
             {
-                // c is stored as float, s stays double on the FPU.
+                // c is stored as float, s stays double.
                 float cosValue = 0.0f;
                 double sinValue = 1.0;
                 for (int row = l; row <= k; ++row)
@@ -590,7 +587,8 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     out->m_RowCount = m_RowCount;
     out->m_ColCount = right->m_RowCount;
     const int rows = m_RowCount;
-    // Retail quirk: Out.n = Right.m, but the loop bound is Right.n (+0x244).
+    // As in the original, out's column count is right's row count, but the loop bound is right's
+    // column count.
     const int outCols = right->m_ColCount;
     const int inner = m_ColCount;
     // The cell is accumulated in place, so each step rounds to float once (the product never
@@ -609,7 +607,7 @@ void SvdMatrix::MulABt(const SvdMatrix* right, SvdMatrix* out) const
     }
 }
 
-// FUN_065fadb0 (thiscall on the source matrix: Out).
+// Retail: 0x065fadb0
 void SvdMatrix::PseudoInverse(SvdMatrix* out)
 {
     out->m_RowCount = m_ColCount;
@@ -651,12 +649,12 @@ void SvdMatrix::PseudoInverse(SvdMatrix* out)
 // Constants local to this file.
 namespace
 {
-    // .data:066029e8: the __FILE__ FUN_065fb030 pushes at line 0x15.
+    // The source file name SetJointCount reports.
     const char* const g_FdumpFileDeformIk =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\deformIK.cpp";
 } // namespace
 
-// FUN_065fb030 (thiscall on the event: JointCount).
+// Retail: 0x065fb030
 bool CIkEvent::SetJointCount(unsigned int jointCount)
 {
     if (jointCount > (unsigned int)IK_MAX_JOINTS)
@@ -674,7 +672,7 @@ bool CIkEvent::SetJointCount(unsigned int jointCount)
 // Helpers local to this file.
 namespace
 {
-    // Count of yaw/pitch/roll outside [min,max] on Relative.
+    // Count of yaw/pitch/roll outside [min,max] on bone.
     // Retail: 0x065fb090
     int IkEulerOutOfRange(const EngineJointBlock* bone, float yaw, float pitch, float roll)
     {
@@ -693,7 +691,7 @@ namespace
         *dest = *src;
     }
 
-    // FUN_065fb100 (Out, Dir, Parent 3x3, flags byte).
+    // Retail: 0x065fb100
     void IkLookAt(Matrix* out, const Vector* dir, const Matrix* parent, unsigned char flags)
     {
         Vector col0 = {0.0f, 0.0f, 0.0f};
@@ -740,7 +738,8 @@ namespace
         IkColsToMat(out, &col0, &col1, &col2);
     }
 
-    // FUN_065fb480 (ECX = vec): returned in ST0 as a double, never rounded to float.
+    // Returned as a double, never rounded to float.
+    // Retail: 0x065fb480
     double IkLen3(const Vector* vec)
     {
         const double x = (double)vec->x;
@@ -792,7 +791,7 @@ namespace
     }
 } // namespace
 
-// The single-joint body LAB_065fb540 inlines; Bone is the IEngine +0xC4 result.
+// The single-joint body of Apply; bone is the joint's GetInstanceRelative result.
 void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
 {
     const InstanceIndex joint = gate->Joint;
@@ -862,13 +861,13 @@ void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
     }
     Quaternion q;
     AcquireMathEngine()->MatrixToQuaternion(q,
-                                            result); // +0x50
+                                            result);
     IkCopy4(m_Quats, &q);
 }
 
-// LAB_065fb540, the IK event's only table slot (06601340): EngBase's FUN_0661b420 calls it on
-// the channel owner with (sampled value, channel key, bind descriptor, time).
-// LAB_065fb540 (IK event vtable slot 0: OutQuat, MatchId, Gate, Time).
+// EngBase calls it on the channel owner with the sampled value, the channel key, the bind
+// descriptor and the time.
+// Retail: 0x065fb540
 int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bindDesc, float time)
 {
     int matchID = (int)channelKey;
@@ -919,7 +918,8 @@ int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bi
 // Helpers local to this file.
 namespace
 {
-    // FUN_065fb900 (Out9, Bone, Mat9). Returns Out9.
+    // Returns out.
+    // Retail: 0x065fb900
     Matrix* IkEulerClamp(Matrix* out, const EngineJointBlock* bone, const Matrix* mat)
     {
         float yaw = 0.0f;
@@ -982,10 +982,10 @@ namespace
         return out;
     }
 
-    // DAT_066013a8: the float 0x36000000 = 2^-19, written out exactly.
+    // 2^-19, written out exactly.
     const float IK_GIMBAL_EPS = 1.9073486328125e-06f;
 
-    // FUN_065fbb90 (OutYaw, OutPitch, OutRoll, Mat9, bAlt byte).
+    // Retail: 0x065fbb90
     void IkEulerExtract(float* outYaw, float* outPitch, float* outRoll, const Matrix* mat,
                         bool alt)
     {
@@ -1020,10 +1020,11 @@ namespace
         *outRoll = (float)(std::atan2(m3, m0));
     }
 
-    // DAT_066013b0: the double widening of 1e-5f (bytes 00000080b5f8e43e).
+    // The double widening of 1e-5f.
     const double IK_LOG_EPS = (double)1.0e-5f;
 
-    // FUN_065fbc90 (Out3, Quat wxyz): quat -> log axis (acos / sin).
+    // quat -> log axis (acos / sin).
+    // Retail: 0x065fbc90
     void IkQuatLogVec(Vector* out, const Quaternion* quat)
     {
         const double w = (double)quat->w;
@@ -1038,10 +1039,10 @@ namespace
         out->z = (float)(scale * (double)quat->z);
     }
 
-    // DAT_06601348: the double 1e-5 (bytes f168e388b5f8e43e).
+    // The double 1e-5.
     const double IK_EXP_EPS = 1.0e-5;
 
-    // FUN_065fbd30 (Out4 wxyz, Axis).
+    // Retail: 0x065fbd30
     void IkQuatExp(Quaternion* out, const Vector* axis)
     {
         const double len = IkLen3(axis);
@@ -1058,7 +1059,7 @@ namespace
         out->z = (float)(scale * (double)axis->z);
     }
 
-    // FUN_065fbdf0 (Out3, A, B -- wxyz).
+    // Retail: 0x065fbdf0
     void IkQuatLog(Vector* out, const Quaternion* quatA, const Quaternion* quatB)
     {
         const double dot = (double)quatA->z * quatB->z +
@@ -1085,7 +1086,7 @@ namespace
         Quaternion prod;
         AcquireMathEngine()->MulQuat(prod,
                                      useB,
-                                     conjA); // +0x18
+                                     conjA);
         Vector log3;
         IkQuatLogVec(&log3, &prod);
         out->x = log3.x + log3.x;
@@ -1095,7 +1096,7 @@ namespace
 } // namespace
 
 
-// FUN_065fbf40; vtable 06601340.
+// Retail: 0x065fbf40
 CIkEvent::~CIkEvent()
 {
     int index = 0;
@@ -1121,13 +1122,14 @@ CIkEvent::~CIkEvent()
 // Helpers local to this file.
 namespace
 {
-    // The Jacobian's cells as the listing addresses them: flat, 12 per row, from Cell[0][0].
+    // The Jacobian's cells, flat, 12 per row, from the first cell.
     float* IkDlsCells(IkDlsJacobian* block)
     {
         return (float*)block + 9;
     }
 
-    // An unlocked joint's position rows: the skew matrix of the joint's lever arm (X, Y, Z) in columns Col..Col+2 of rows 0..2.
+    // An unlocked joint's position rows: the skew matrix of the joint's lever arm (x, y, z) in
+    // columns col..col+2 of rows 0..2.
     void IkDlsWriteSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
         cells[col] = 0.0f;
@@ -1142,7 +1144,7 @@ namespace
     }
 
     // A locked joint's position rows: its skew terms are ADDED into the previous three columns (the
-    // joint moves with the last unlocked one). Each add rounds to float once. No test of Col.
+    // joint moves with the last unlocked one). Each add rounds to float once. No test of col.
     void IkDlsAddSkew(float* cells, int col, float axisX, float axisY, float axisZ)
     {
         cells[col - 2] = axisZ + cells[col - 2];
@@ -1154,7 +1156,7 @@ namespace
     }
 
     // An unlocked joint's orientation rows: identity in the 3x3
-    // block at row posDim, column Col (First = Col + 12 * posDim).
+    // block at row PosDim, column col (first = col + 12 * PosDim).
     void IkDlsWriteIdentity(float* cells, int first)
     {
         cells[first] = 1.0f;
@@ -1174,8 +1176,8 @@ namespace
                                                 *mat);
     }
 
-    // The write-back: for each unlocked joint among the first JointIters, the local rotation
-    // transpose(NewRot[i]) x NewRot[i + 1] goes to Quats[i].
+    // The write-back: for each unlocked joint among the first jointIters, the local rotation
+    // transpose(g_IkNewRot[i]) x g_IkNewRot[i + 1] goes to the event's quaternion i.
     void IkDlsWriteQuats(CIkEvent* event, int jointIters)
     {
         int joint = 0;
@@ -1206,7 +1208,7 @@ namespace
         }
     }
 
-    // The entry reads of the chain's start: IEngine +0x90 (position) and +0x98 (orientation).
+    // The entry reads of the chain start's position and orientation.
     void IkDlsReadStart(CIkEvent* event)
     {
         const Vector* startPos = g_Engine->GetInstancePosition(event->GetStartJoint());
@@ -1231,6 +1233,7 @@ namespace
 
 } // namespace
 
+// Retail: 0x065faef0
 void SvdMatrix::MulAB(const SvdMatrix* right, SvdMatrix* out) const
 {
     out->m_RowCount = m_RowCount;
@@ -1253,11 +1256,12 @@ void SvdMatrix::MulAB(const SvdMatrix* right, SvdMatrix* out) const
     }
 }
 
+// Retail: 0x065fafc0
 void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
 {
     const int rows = m_RowCount;
     const int cols = m_ColCount;
-    // Retail stores the integer m bits, not float(m).
+    // Count holds the integer row count.
     out->Count = rows;
     for (int row = 0; row < rows; ++row)
     {
@@ -1271,8 +1275,8 @@ void SvdMatrix::MulVec(const IkVec* vec, IkVec* out) const
     }
 }
 
-// The damping: Lam2 = float(Damping * Damping); every diagonal cell becomes
-// float(Lam2 + cell).
+// The damping: lam2 = float(damp * damp); every diagonal cell becomes
+// float(lam2 + cell).
 void SvdMatrix::Damp(float damp)
 {
     const float lam2 = (float)((double)damp * (double)damp);
@@ -1329,7 +1333,7 @@ namespace
                                              *vec);
     }
 
-    // The trial step over the first JointIters joints.
+    // The trial step over the first jointIters joints.
     void IkDlsStepJoints(CIkEvent* event, int jointIters, const float* delta, Vector* held3)
     {
         const float* cursor = delta + 2;
@@ -1365,7 +1369,7 @@ namespace
         }
     }
 
-    // The squared residual, the difference and its square in double (0.0 is DAT_06601318).
+    // The squared residual, the difference and its square in double.
     double IkDlsResidual(const IkVec* error, const IkVec* achieved, int taskDim)
     {
         double sum = 0.0;
@@ -1487,8 +1491,8 @@ namespace
     }
 } // namespace
 
-// FUN_065fc000 (thiscall on the event): LAB_065fb540 calls it for a chain of two or more joints
-// when StateFlags bit 1 is clear.
+// Apply calls it for a chain of two or more joints when IK_STATE_SPHERE_AXIS is clear.
+// Retail: 0x065fc000
 void CIkEvent::SolveDls()
 {
     IkDlsFrame frame;
@@ -1584,8 +1588,8 @@ void CIkEvent::SolveDls()
     IkDlsWriteQuats(this, frame.JointIters);
 }
 
-// FUN_065fce60 (thiscall on the event): LAB_065fb540 calls it for a chain of two or more joints
-// when StateFlags bit 1 is set.
+// Apply calls it for a chain of two or more joints when IK_STATE_SPHERE_AXIS is set.
+// Retail: 0x065fce60
 void CIkEvent::SolveDlsAlt()
 {
     IkDlsFrame frame;
@@ -1671,8 +1675,7 @@ void CIkEvent::SolveDlsAlt()
 // Helpers local to this file.
 namespace
 {
-    // Float-array views of the math engine slots the IK solvers call (retail: DAT_066033a8, filled
-    // by FUN_06600de0 on first use). They add no checks.
+    // Wrappers of the math engine methods the IK solvers call. They add no checks.
     void IkMathMulMatrix(Matrix* out, const Matrix* left, const Matrix* right)
     {
         AcquireMathEngine()->MulMatrix(*out,

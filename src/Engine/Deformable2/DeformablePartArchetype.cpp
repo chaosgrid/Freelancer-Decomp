@@ -34,18 +34,16 @@ namespace
     void DropFileSystem(IFileSystem** slot);
 } // namespace
 
-// The 0x14-byte mapped node, two of which FUN_065f7760 keeps on its stack (Material_name,
-// Tristrip_indices): an open handle, its size, a file mapping and a view of it, and the
-// FileSystem they came from, AddRef'd (FUN_065f9150).
+// A mapped UTF node: an open handle, its size, a read-only file mapping and a view of it, and
+// the file system they came from, with a reference held.
 struct MappedFileNode
 {
-    int Handle;         // +0x00 IFileSystem +0x7C, -1 none
-    unsigned long Size; // +0x04 IFileSystem +0x28
-    int Mapping;        // +0x08 IFileSystem +0x3C (h, 0, PAGE_READONLY, 0, 0, 0), -1 none
-    void* View;         // +0x0C IFileSystem +0x40 (mapping, FILE_MAP_READ, 0, 0, 0)
+    int Handle;         // -1 none
+    unsigned long Size;
+    int Mapping;        // -1 none
+    void* View;
     IFileSystem* Fs;
 
-    // FUN_065f7d10.
     void Close();
 
     void Init(IFileSystem* fs);
@@ -56,7 +54,7 @@ struct MappedFileNode
 // Helpers local to this file.
 namespace
 {
-    // The open-and-map sequence FUN_065f7760 inlines twice.
+    // The open-and-map sequence of the loaders.
     void OpenMappedFileNode(MappedFileNode* node, const char* nodeName)
     {
         FileSystemDesc desc;
@@ -79,7 +77,7 @@ namespace
 // Return to the parent UTF node after loading a child.
 const char* const g_ParentNode = "..";
 
-// FUN_065f7760 (thiscall on the mesh: Fs).
+// Retail: 0x065f7760
 bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
 {
     if (fs->OpenNode("Face_groups") == 0)
@@ -153,9 +151,9 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
                             ->FindMaterialByCRC(&query, &group->Material) < 0)
                     {
                         char message[0x2000];
-                        // Retail passes the literal "???" (066027E0) and an empty string
-                        // (066031AC); the port logs the material name and the face group's node
-                        // name (the mesh keeps only the CRC of its own name).
+                        // The original logs "???" and an empty string here; here the message
+                        // names the material and the face group's node (the mesh keeps only the
+                        // CRC of its own name).
                         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s",
                               g_FdumpFileDeformablePartArchetype, 0x45,
                               FormatFdumpText(message, "couldnt find material %s for %s",
@@ -241,8 +239,9 @@ void FaceGroup::Construct()
     UVBoneIndex = 0xFFFFFFFF;
 }
 
-// FUN_065f7d10 / FUN_065f7ca0, the node's dtor (7ca0 repeats the final release, a no-op after
+// Also the node's destructor in the original, which repeats the final release (a no-op after
 // the first).
+// Retail: 0x065f7d10
 void MappedFileNode::Close()
 {
     if (Handle != -1)
@@ -265,8 +264,8 @@ void MappedFileNode::Close()
 // Helpers local to this file.
 namespace
 {
-    // Tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
-    // Count below 2 wraps, as in retail; no pointer tests.
+    // Tristrip -> triangle list. stripCount - 2 is tested unsigned, so only 0 skips and a
+    // stripCount below 2 wraps, as in the original; no pointer tests.
     // Retail: 0x065f7d70
     void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
                         int* outCount)
@@ -326,7 +325,7 @@ namespace
     }
 } // namespace
 
-// FUN_065f7e80 (thiscall on the mesh: Fs).
+// Retail: 0x065f7e80
 bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
 {
     if (fs->OpenNode("Geometry") == 0)
@@ -475,7 +474,7 @@ void MappedFileNode::Init(IFileSystem* fileSystem)
     View = nullptr;
 }
 
-// FUN_065f8390 (name, find handle).
+// Retail: 0x065f8390
 int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
 {
     FileSystemDesc desc;
@@ -495,7 +494,7 @@ int MappedFileNode::Map(const char* nodeName, unsigned long findHandle)
     return -1;
 }
 
-// FUN_065f8480 (thiscall on the mesh: Fs).
+// Retail: 0x065f8480
 bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 {
     if (fs->OpenNode("Geometry") == 0)
@@ -603,7 +602,7 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
     return true;
 }
 
-// FUN_065f89e0 tail: a counted array of Holder+8 (the bound bone count) vertex lists.
+// The tail of LoadTables: a counted array of vertex lists, one per bound bone.
 void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
 {
     const int boneCount = holder->GetBindCursor();
@@ -642,7 +641,7 @@ namespace
     const unsigned long PARSE_TAG_UTF = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1;
 } // namespace
 
-// FUN_065f89e0 (thiscall on the mesh: Holder, Fs).
+// Retail: 0x065f89e0
 bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
 {
     if (!LoadFaceGroups(fs))
@@ -662,7 +661,7 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
     return true;
 }
 
-// FUN_065f8b00, on the calloc(1, 0x84) block of FUN_065f26f0.
+// Retail: 0x065f8b00
 CMeshArchetype::CMeshArchetype(const char* name)
     : CDeformMesh(name)
 {
@@ -697,9 +696,8 @@ CMeshArchetype::CMeshArchetype(const char* name)
     m_RemapAllocator = (unsigned char)((uintptr_t)name);
 }
 
-// PTR_LAB_0660135c slot 0 (LAB_065f8b40) and slot 1 (LAB_065f8b60).
-// PTR_LAB_0660135c slot 0 LAB_065f8b40. Retail does not test the mesh or the group array for
-// null.
+// The original does not test the mesh or the group array for null.
+// Retail: 0x065f8b40
 int CMeshArchetype::GetIndexCount()
 {
     int total = 0;
@@ -708,14 +706,15 @@ int CMeshArchetype::GetIndexCount()
     return total;
 }
 
-// PTR_LAB_0660135c slot 1 LAB_065f8b60: [this+0x20] + [this+0x10] (see Field_0x20). Retail
-// does not test the mesh for null.
+// The original does not test the mesh for null.
+// Retail: 0x065f8b60
 int CMeshArchetype::GetVertexCapacity()
 {
     return (int)m_ExtraVertexCount + m_PointIndexCount;
 }
 
-// FUN_065f8b90 (via FUN_065f8b70, vtable slot 6). The stream buffers are deleted unconditionally.
+// The stream buffers are deleted unconditionally.
+// Retail: 0x065f8b90
 CMeshArchetype::~CMeshArchetype()
 {
     if (m_FaceGroups != nullptr)
@@ -786,7 +785,8 @@ int CDeformMesh::GetIndexCount()
     return 0;
 }
 
-// LAB_065f8ca0 (the same body in slot 1).
+// The same body as GetIndexCount.
+// Retail: 0x065f8ca0
 int CDeformMesh::GetVertexCapacity()
 {
     return 0;
@@ -798,7 +798,7 @@ unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
     return 0;
 }
 
-// LAB_065f8cc0: three arguments (RET 0xC), as FUN_065f69d0 pushes them.
+// Retail: 0x065f8cc0
 unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
                                 unsigned char /*bForce*/)
 {
@@ -817,7 +817,6 @@ CDeformMesh::~CDeformMesh()
 {
 }
 
-// The DFM mesh's slot 4.
 // Retail: 0x065f8d00
 unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
@@ -906,13 +905,11 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
                 index += 1;
             }
 
-            // Retail's passes above step through the 0x18-byte position+normal records with a
-            // 0xC stride (first pass 065f8e2f, 065f8e32; second pass 065f9072, looping back to
-            // 065f8f60), so they read the first half of the records with their normals as
-            // points. The sphere stays as retail computes it; the
-            // port then enlarges the radius, centre unchanged, until every position lies inside,
-            // so that nothing retail draws is culled by it. A sphere that already holds every
-            // position is not touched.
+            // As in the original, the passes above step through the 24-byte position and normal
+            // records with a 12-byte stride, so they read the first half of the records, normals
+            // included, as points. The original stops here; here the radius is then enlarged,
+            // center unchanged, until every position lies inside, so that nothing the original
+            // draws is culled by it. A sphere that already holds every position is not touched.
             double farthestSq = 0.0;
             for (unsigned int record = 0; record < count; ++record)
             {
@@ -979,7 +976,7 @@ namespace
             fs->AddRef();
     }
 
-    // Retail does not test the slot pointer itself for null.
+    // The original does not test the slot pointer itself for null.
     // Retail: 0x065f9170
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
     {
@@ -1001,7 +998,7 @@ namespace
     }
 } // namespace
 
-// Retail does not test the list pointer for null.
+// The original does not test the list pointer for null.
 // Retail: 0x065f9430
 void BoneVertexList::Destroy()
 {
@@ -1011,7 +1008,8 @@ void BoneVertexList::Destroy()
     CapacityEnd = nullptr;
 }
 
-// FUN_065f96b0 as FUN_065f89e0 calls it: one ushort inserted at the vector's finish.
+// Appends one index at the vector's finish, the only way the original's insert is called.
+// Retail: 0x065f96b0
 void BoneVertexList::PushBack(unsigned short vertexIndex)
 {
     int used = 0;
@@ -1040,8 +1038,8 @@ void BoneVertexList::PushBack(unsigned short vertexIndex)
     Finish += 1;
 }
 
-// FUN_065f9ba0 with flags 0 (bit 0 would also delete the list). Retail does not test the list
-// pointer for null.
+// Frees the index storage. The original does not test the list pointer for null.
+// Retail: 0x065f9ba0
 void VertexRemapList::Destroy()
 {
     delete[] (unsigned char*)Start;

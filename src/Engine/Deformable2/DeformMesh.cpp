@@ -27,9 +27,7 @@ namespace
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Deformable2\\DeformableMesh.cpp";
 
 
-    // DAT_06603158: the mesh cache -- an STL map from CRC32(name) to the mesh (FUN_065f2a40 find,
-    // FUN_065f2ab0 insert, FUN_065f3440/3320 + FUN_065f2cc0 erase). Both kinds of CDeformMesh
-    // live in it. The port uses the current std::map; no VC6 layout is kept.
+    // The mesh cache: maps CRC32(name) to the mesh. Both kinds of CDeformMesh live in it.
     std::map<unsigned long, CDeformMesh*> g_MeshCache;
 } // namespace
 
@@ -87,8 +85,6 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     return result;
 }
 
-// The base's slots.
-// Retail: 0x06601378
 CDeformMesh::CDeformMesh(const char* name)
     : m_RefCount(1)
     , m_NameCRC(DACOM_CRC::GetCRC32(name))
