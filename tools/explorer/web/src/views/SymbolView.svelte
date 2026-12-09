@@ -186,7 +186,7 @@
               : (sym.displayName || sym.qualifiedName)}
           </h1>
           {#if sym.type && !sym.displayName}
-            <div class="mono muted" style="margin-top: 0.25rem; font-size: 0.85rem;">Type: {sym.type}</div>
+            <div class="mono muted" style="margin-top: 0.25rem; font-size: var(--fs-sm);">Type: {sym.type}</div>
           {/if}
         </div>
       </div>
@@ -236,7 +236,7 @@
       <div class="card-header">
         <div>
           <h2 style="display: inline;">Implementation</h2>
-          <span class="mono faint" style="font-size: 0.8rem; margin-left: 0.5rem;">
+          <span class="mono faint" style="font-size: var(--fs-xs); margin-left: 0.5rem;">
             {sym.definition.file}:{sym.body[0]}–{sym.body[1]}
           </span>
         </div>
@@ -515,7 +515,7 @@
   }
   .sym-title {
     margin: 0;
-    font-size: 1.3rem;
+    font-size: var(--fs-h3);
     word-break: break-word;
   }
   .doc-block {
@@ -528,7 +528,7 @@
     margin: 1rem 0 0;
     padding-top: 0.9rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   .loc-grid dt {
     color: var(--text-muted);
@@ -538,7 +538,7 @@
     overflow-wrap: anywhere;
   }
   .loc-grid dd.mono {
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .guide-chips {
     display: flex;
@@ -558,9 +558,9 @@
   }
   .sub-h3 {
     margin: 0.6rem 0 0.45rem;
-    font-size: 14px;
+    font-size: var(--fs-label);
     font-weight: 600;
-    letter-spacing: 0.2em;
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--text-muted);
   }
@@ -568,7 +568,7 @@
     list-style: none;
     padding: 0;
     margin: 0;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
@@ -585,16 +585,16 @@
     gap: 0.3rem;
   }
   .line-pill {
-    font-size: 12px;
+    font-size: var(--fs-xs);
     padding: 0.05rem 0.35rem;
     background: var(--bg-muted);
     border: 1px solid var(--border-soft);
   }
   .member-doc {
     font-family: var(--font-body);
-    font-size: 13px;
+    font-size: var(--fs-sm);
     margin-top: 0.2rem;
     white-space: pre-wrap;
-    line-height: 1.45;
+    line-height: var(--lh-ui);
   }
 </style>

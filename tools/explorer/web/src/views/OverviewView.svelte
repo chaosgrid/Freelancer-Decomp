@@ -462,16 +462,16 @@
   }
   h1 {
     margin: 0;
-    font-size: 52px;
-    line-height: 1.05;
-    letter-spacing: 0.02em;
+    font-size: var(--fs-hero);
+    line-height: var(--lh-tight);
+    letter-spacing: var(--ls-heading);
     text-transform: uppercase;
   }
   .hero-lead {
     margin: 0;
     max-width: 640px;
     color: var(--text-lead);
-    font-size: 17px;
+    font-size: var(--fs-lead);
   }
   .hero-actions {
     display: flex;
@@ -493,7 +493,7 @@
   .stat-val {
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 40px;
+    font-size: var(--fs-stat);
     line-height: 1;
     color: var(--text-heading);
     font-variant-numeric: tabular-nums;
@@ -502,18 +502,18 @@
   .stat-lbl {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.14em;
+    font-size: var(--fs-label);
+    letter-spacing: var(--ls-label);
     color: var(--text-muted);
     text-transform: uppercase;
     margin-top: 6px;
   }
   @media (max-width: 640px) {
     h1 {
-      font-size: 38px;
+      font-size: var(--fs-title);
     }
     .stat-val {
-      font-size: 32px;
+      font-size: var(--fs-h2);
     }
   }
   .process-panel {
@@ -538,14 +538,14 @@
     margin-top: 0.85rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 14px;
+    font-size: var(--fs-body);
     color: var(--text-lead);
   }
   .proc-desc strong {
     color: var(--text-heading);
   }
   .proc-counts {
-    font-size: 13px;
+    font-size: var(--fs-sm);
     margin-top: 0.2rem;
   }
   .graph-layout {
@@ -564,7 +564,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1rem;
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   .toggle {
     display: inline-flex;
@@ -576,7 +576,7 @@
   }
   .compact {
     min-height: 34px;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .legend {
     display: flex;
@@ -584,7 +584,7 @@
     gap: 0.5rem 1.1rem;
     padding: 0.7rem 1.5rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 13px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .swatch {
@@ -614,7 +614,7 @@
     overflow-y: auto;
   }
   .inspector .card-header h2 {
-    font-size: 1.1rem;
+    font-size: var(--fs-panel);
   }
   .edge-title {
     word-break: break-word;
@@ -627,7 +627,7 @@
   }
   .summary-text {
     margin: 0 0 0.9rem;
-    font-size: 14px;
+    font-size: var(--fs-body);
     color: var(--text-lead);
   }
   .kv {
@@ -635,7 +635,7 @@
     grid-template-columns: 74px minmax(0, 1fr);
     gap: 0.45rem 0.75rem;
     margin: 0 0 1rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .kv dt {
     color: var(--text-muted);
@@ -651,10 +651,10 @@
   }
   .dep-section h3 {
     margin: 0 0 0.55rem;
-    font-size: 14px;
+    font-size: var(--fs-label);
     font-weight: 600;
     color: var(--text-muted);
-    letter-spacing: 0.2em;
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
   }
   .dep-list {
@@ -671,7 +671,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.3rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .dep-tags {
     display: inline-flex;

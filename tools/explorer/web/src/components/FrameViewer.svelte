@@ -5,6 +5,21 @@
 <script lang="ts">
   import { tick } from 'svelte';
   import { loadFrameCapture } from '../lib/data';
+  import {
+    initialNavState,
+    playTick,
+    selectDraw as navSelectDraw,
+    selectStage as navSelectStage,
+    showView,
+    stageDrawRange,
+    startPlay,
+    stepDraw as navStepDraw,
+    stepStage as navStepStage,
+    stopPlay,
+    type FrameNavLayout,
+    type FrameNavState,
+    type FrameViewMode,
+  } from '../lib/frame-nav';
   import { fileHref, symbolHref } from '../lib/router';
   import type { Theme } from '../lib/theme';
   import type {
@@ -14,8 +29,6 @@
     FrameStage,
     GuideFrameBlock,
   } from '../lib/types';
-
-  type ViewportMode = 'draw' | 'stage' | 'final' | 'video';
 
   let {
     block,
@@ -34,12 +47,15 @@
   let data = $state<FrameCaptureData | null>(null);
   let loadError = $state<string | null>(null);
 
-  let selectedIdx = $state(0);
-  let viewMode = $state<ViewportMode>('draw');
+  // Selection, view and playback; the transitions are the functions of lib/frame-nav.ts.
+  let nav = $state<FrameNavState>({ drawIdx: 0, stageId: null, mode: 'draw', playing: false });
   let showMask = $state(false);
   let showBbox = $state(false);
-  let playing = $state(false);
   let collapsedStages = $state<Record<string, boolean>>({});
+
+  let selectedIdx = $derived(nav.drawIdx);
+  let viewMode = $derived<FrameViewMode>(nav.mode);
+  let playing = $derived(nav.playing);
 
   const preloadedUrls = new Set<string>();
 
@@ -96,9 +112,7 @@
     const initStage = block.initialStage;
     data = null;
     loadError = null;
-    selectedIdx = 0;
-    viewMode = 'draw';
-    playing = false;
+    nav = { drawIdx: 0, stageId: null, mode: 'draw', playing: false };
     collapsedStages = {};
 
     let cancelled = false;
@@ -106,12 +120,13 @@
       .then((loaded) => {
         if (cancelled) return;
         data = loaded;
-        if (initStage && loaded.draws.length > 0) {
-          const matchIdx = loaded.draws.findIndex((d) => d.stage === initStage);
-          if (matchIdx >= 0) {
-            selectedIdx = matchIdx;
-          }
-        }
+        nav = initialNavState(
+          {
+            drawStages: loaded.draws.map((d) => d.stage),
+            stageIds: loaded.stages.map((s) => s.id),
+          },
+          initStage
+        );
       })
       .catch((err) => {
         if (!cancelled) {
@@ -142,20 +157,25 @@
     draws.length > 0 ? draws[Math.max(0, Math.min(selectedIdx, draws.length - 1))] : null
   );
 
-  let selectedStage = $derived.by<FrameStage | null>(() => {
-    if (!data || stages.length === 0) return null;
-    if (selectedDraw) {
-      const found = stages.find((s) => s.id === selectedDraw.stage);
-      if (found) return found;
-    }
-    return stages[0];
+  let layout = $derived<FrameNavLayout>({
+    drawStages: draws.map((d) => d.stage),
+    stageIds: stages.map((s) => s.id),
   });
+
+  let selectedStage = $derived<FrameStage | null>(
+    stages.find((s) => s.id === nav.stageId) ?? null
+  );
 
   let activeStageIdx = $derived.by(() => {
     if (!selectedStage) return 0;
     const idx = stages.findIndex((s) => s.id === selectedStage.id);
     return idx >= 0 ? idx : 0;
   });
+
+  // Draw indices of the selected stage; its end picture is the frame after its last draw.
+  let stageRange = $derived(stageDrawRange(layout, nav.stageId));
+  let stageLastDrawN = $derived(stageRange ? draws[stageRange[1]].n : null);
+  let atStageEnd = $derived(stageRange !== null && selectedIdx >= stageRange[1]);
 
   let groupedStages = $derived.by(() => {
     if (!data) return [] as { stage: FrameStage; items: { draw: FrameDraw; index: number }[] }[];
@@ -213,24 +233,25 @@
     selectedDraw ? Object.keys(selectedDraw.stateDelta ?? {}).length : 0
   );
 
+  // The picture of each view; no view falls back to the picture of another one.
   let mainImageUrl = $derived.by(() => {
     if (!data) return '';
-    if (viewMode === 'final') return bundleAssetUrl(data.capture.final);
-    if (viewMode === 'stage' && selectedStage) return bundleAssetUrl(selectedStage.image);
-    if (selectedDraw) return bundleAssetUrl(selectedDraw.thumb);
-    return bundleAssetUrl(data.capture.final);
+    if (viewMode === 'frame') return bundleAssetUrl(data.capture.final);
+    if (viewMode === 'stage') return selectedStage ? bundleAssetUrl(selectedStage.image) : '';
+    return selectedDraw ? bundleAssetUrl(selectedDraw.thumb) : '';
   });
 
   let mainImageAlt = $derived.by(() => {
     if (!data) return 'Frame capture';
-    if (viewMode === 'final') return `Final frame (${data.capture.width}x${data.capture.height})`;
-    if (viewMode === 'stage' && selectedStage) {
-      return `Stage ${selectedStage.id}: ${selectedStage.label}`;
+    if (viewMode === 'frame') {
+      return `Finished frame after all ${stages.length} stages (${data.capture.width}x${data.capture.height})`;
     }
-    if (selectedDraw) {
-      return `Draw #${selectedDraw.n} (${selectedDraw.api} ${selectedDraw.prim})`;
+    if (viewMode === 'stage') {
+      return selectedStage ? `End of stage ${selectedStage.id}: ${selectedStage.label}` : 'No stage selected';
     }
-    return 'Frame capture';
+    return selectedDraw
+      ? `Frame after draw #${selectedDraw.n} (${selectedDraw.api} ${selectedDraw.prim})`
+      : 'No draw selected';
   });
 
   let viewportBoxMaxWidth = $derived.by(() => {
@@ -335,15 +356,11 @@
     };
   });
 
-  // Play/pause auto-stepper
+  // Playback steps through the selected stage and stops on its last draw.
   $effect(() => {
-    if (!playing || draws.length === 0) return;
+    if (!playing) return;
     const timer = window.setInterval(() => {
-      if (selectedIdx >= draws.length - 1) {
-        playing = false;
-        return;
-      }
-      selectedIdx += 1;
+      nav = playTick(nav, layout);
     }, 160);
     return () => {
       window.clearInterval(timer);
@@ -409,54 +426,42 @@
     activeViewerToken = viewerToken;
   }
 
-  function selectDraw(idx: number) {
+  // Applies a navigation step and opens the selected stage's group in the draw list.
+  function applyNav(next: FrameNavState) {
     claimActive();
-    playing = false;
-    if (draws.length === 0) return;
-    const clamped = Math.max(0, Math.min(idx, draws.length - 1));
-    selectedIdx = clamped;
-    const stId = draws[clamped].stage;
-    if (collapsedStages[stId]) {
+    nav = next;
+    const stId = next.stageId;
+    if (stId !== null && collapsedStages[stId]) {
       collapsedStages = { ...collapsedStages, [stId]: false };
     }
-    if (viewMode !== 'draw') {
-      viewMode = 'draw';
-    }
+  }
+
+  function selectDraw(idx: number) {
+    applyNav(navSelectDraw(nav, layout, idx));
   }
 
   function stepDraw(delta: number) {
-    selectDraw(selectedIdx + delta);
+    applyNav(navStepDraw(nav, layout, delta));
   }
 
-  function selectStage(stage: FrameStage, mode: ViewportMode = 'draw') {
-    claimActive();
-    playing = false;
-    const firstIdx = draws.findIndex((d) => d.stage === stage.id);
-    if (firstIdx >= 0) {
-      selectedIdx = firstIdx;
-    }
-    if (collapsedStages[stage.id]) {
-      collapsedStages = { ...collapsedStages, [stage.id]: false };
-    }
-    viewMode = mode;
+  function selectStage(stage: FrameStage) {
+    applyNav(navSelectStage(nav, layout, stage.id));
+  }
+
+  function showStageEnd(stage: FrameStage) {
+    applyNav(showView(navSelectStage(nav, layout, stage.id), 'stage'));
   }
 
   function stepStage(delta: number) {
-    if (stages.length === 0) return;
-    const targetIdx = Math.max(0, Math.min(activeStageIdx + delta, stages.length - 1));
-    selectStage(stages[targetIdx], 'draw');
+    applyNav(navStepStage(nav, layout, delta));
+  }
+
+  function setView(mode: FrameViewMode) {
+    applyNav(showView(nav, mode));
   }
 
   function togglePlay() {
-    claimActive();
-    if (draws.length === 0) return;
-    if (viewMode !== 'draw') {
-      viewMode = 'draw';
-    }
-    if (!playing && selectedIdx >= draws.length - 1) {
-      selectedIdx = 0;
-    }
-    playing = !playing;
+    applyNav(playing ? stopPlay(nav) : startPlay(nav, layout));
   }
 
   function toggleStageCollapse(stageId: string) {
@@ -532,15 +537,16 @@
       <div class="fv-stage-strip" role="group" aria-label="Render stages">
         {#each stages as st, sIdx}
           {@const count = stageDrawCount(st)}
-          {@const active = selectedStage?.id === st.id}
+          {@const active = viewMode !== 'frame' && selectedStage?.id === st.id}
           <button
             type="button"
             class="fv-stage-seg"
             class:active
+            class:whole={viewMode === 'frame'}
             style="flex: {count} 1 0; --stage-color: {stageColor(st.kind, sIdx)};"
             title="{st.id}: {st.label} ({st.kind}, draws {st.firstDraw}–{st.lastDraw}, {count} draws, trigger: {st.reason})"
             aria-pressed={active}
-            onclick={() => selectStage(st, 'draw')}
+            onclick={() => selectStage(st)}
           >
             <span class="fv-stage-seg-id mono">{st.id}</span>
             <span class="fv-stage-seg-label">{st.label}</span>
@@ -548,7 +554,13 @@
         {/each}
       </div>
 
-      {#if selectedStage}
+      {#if viewMode === 'frame'}
+        <div class="fv-stage-info">
+          <span class="fv-stage-dot fv-dot-frame"></span>
+          <strong>Finished frame</strong>
+          <span class="muted">all {stages.length} stages, draws 1–{data.capture.drawCount}, as presented</span>
+        </div>
+      {:else if selectedStage}
         <div class="fv-stage-info">
           <span
             class="fv-stage-dot"
@@ -597,12 +609,14 @@
           type="button"
           class="btn fv-btn-sm"
           class:active={playing}
-          disabled={draws.length === 0}
+          disabled={stageRange === null || stageRange[0] === stageRange[1]}
           onclick={togglePlay}
-          title={playing ? 'Pause playback' : 'Play through draws'}
-          aria-label={playing ? 'Pause playback' : 'Play through draws'}
+          title={playing
+            ? 'Pause playback'
+            : `Play the draws of stage ${selectedStage?.id ?? ''}${atStageEnd ? ' from its first draw' : ''}; stops at the end of the stage`}
+          aria-label={playing ? 'Pause playback' : `Play stage ${selectedStage?.id ?? ''}`}
         >
-          {playing ? '⏸ Pause' : '▶ Play'}
+          {playing ? '⏸ Pause' : '▶ Play stage'}
         </button>
         <button
           type="button"
@@ -656,48 +670,29 @@
       <div class="fv-left-col">
         <!-- Viewport toolbar -->
         <div class="fv-view-toolbar">
-          <div class="fv-mode-pills" role="group" aria-label="Viewport source">
+          <div class="fv-mode-pills" role="group" aria-label="Viewport picture">
             <button
               type="button"
               class="btn fv-btn-sm"
               class:active={viewMode === 'draw'}
+              aria-pressed={viewMode === 'draw'}
               disabled={!selectedDraw}
-              onclick={() => { playing = false; viewMode = 'draw'; }}
+              onclick={() => setView('draw')}
+              title="Show the frame after the selected draw"
             >
-              Draw {selectedDraw ? `#${selectedDraw.n}` : ''}
+              After draw {selectedDraw ? `#${selectedDraw.n}` : ''}
             </button>
             <button
               type="button"
               class="btn fv-btn-sm"
               class:active={viewMode === 'stage'}
+              aria-pressed={viewMode === 'stage'}
               disabled={!selectedStage}
-              onclick={() => { playing = false; viewMode = 'stage'; }}
-              title="Show full-resolution image at the end of the current stage"
+              onclick={() => setView('stage')}
+              title="Show the frame at the end of stage {selectedStage?.id ?? ''}{stageLastDrawN !== null ? ` (after draw #${stageLastDrawN})` : ''}, full resolution"
             >
-              Stage {selectedStage?.id ?? ''} full-res
+              End of stage {selectedStage?.id ?? ''}
             </button>
-            <button
-              type="button"
-              class="btn fv-btn-sm"
-              class:active={viewMode === 'final'}
-              onclick={() => { playing = false; viewMode = 'final'; }}
-              title="Show full-resolution final frame"
-            >
-              Final frame
-            </button>
-            {#if data.capture.assemblyVideo}
-              <button
-                type="button"
-                class="btn fv-btn-sm"
-                class:active={viewMode === 'video'}
-                onclick={() => {
-                  playing = false;
-                  viewMode = viewMode === 'video' ? 'draw' : 'video';
-                }}
-              >
-                {viewMode === 'video' ? 'Exit assembly' : 'Watch assembly'}
-              </button>
-            {/if}
           </div>
 
           {#if viewMode === 'draw'}
@@ -725,6 +720,31 @@
               </button>
             </div>
           {/if}
+
+          <div class="fv-mode-pills fv-whole-pills" role="group" aria-label="Whole frame">
+            <button
+              type="button"
+              class="btn fv-btn-sm fv-btn-frame"
+              class:active={viewMode === 'frame'}
+              aria-pressed={viewMode === 'frame'}
+              onclick={() => setView('frame')}
+              title="Show the finished frame after all {stages.length} stages, as presented, full resolution"
+            >
+              Finished frame
+            </button>
+            {#if data.capture.assemblyVideo}
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={viewMode === 'video'}
+                aria-pressed={viewMode === 'video'}
+                onclick={() => setView(viewMode === 'video' ? 'draw' : 'video')}
+                title="Video of the whole frame being drawn"
+              >
+                {viewMode === 'video' ? 'Exit assembly' : 'Watch assembly'}
+              </button>
+            {/if}
+          </div>
         </div>
 
         <!-- Viewport display -->
@@ -745,7 +765,25 @@
               class="fv-media-box"
               style="max-width: {viewportBoxMaxWidth}px; aspect-ratio: {aspectRatioCss};"
             >
-              <img class="fv-main-img" src={mainImageUrl} alt={mainImageAlt} />
+              {#if mainImageUrl}
+                <img class="fv-main-img" src={mainImageUrl} alt={mainImageAlt} />
+              {/if}
+              {#if viewMode !== 'draw' || selectedDraw}
+                <span
+                  class="fv-view-tag"
+                  class:fv-tag-stage={viewMode === 'stage'}
+                  class:fv-tag-frame={viewMode === 'frame'}
+                  aria-hidden="true"
+                >
+                  {#if viewMode === 'frame'}
+                    Finished frame
+                  {:else if viewMode === 'stage'}
+                    End of stage {selectedStage?.id ?? ''}
+                  {:else if selectedDraw}
+                    After draw #{selectedDraw.n} · {selectedDraw.stage}
+                  {/if}
+                </span>
+              {/if}
               {#if viewMode === 'draw' && showMask}
                 <canvas
                   class="fv-mask-canvas"
@@ -773,13 +811,17 @@
         <div class="fv-viewport-status mono">
           {#if viewMode === 'video'}
             <span>Assembly video ({data.capture.assemblyVideo})</span>
-          {:else if viewMode === 'final'}
-            <span>Full frame · {data.capture.width}×{data.capture.height} · {data.capture.final}</span>
+          {:else if viewMode === 'frame'}
+            <span>Finished frame, all {stages.length} stages · {data.capture.width}×{data.capture.height} · {data.capture.final}</span>
           {:else if viewMode === 'stage' && selectedStage}
-            <span>Stage {selectedStage.id} end · {data.capture.width}×{data.capture.height} · {selectedStage.image}</span>
+            <span>
+              End of stage {selectedStage.id}{stageLastDrawN !== null ? ` (after draw #${stageLastDrawN})` : ''}
+              · {data.capture.width}×{data.capture.height} · {selectedStage.image}
+            </span>
           {:else if selectedDraw}
             <span>
-              Draw #{selectedDraw.n} · {selectedDraw.changedPixels.toLocaleString()} changed px
+              After draw #{selectedDraw.n} · {data.capture.thumbWidth}×{data.capture.thumbHeight}
+              · {selectedDraw.changedPixels.toLocaleString()} changed px
               {#if selectedDraw.changedPixels === 0}
                 <span class="fv-zero-tag">(0 px visible)</span>
               {/if}
@@ -825,10 +867,11 @@
                   <button
                     type="button"
                     class="fv-group-img-btn"
-                    onclick={() => selectStage(grp.stage, 'stage')}
-                    title="View full-resolution stage {grp.stage.id} image"
+                    class:active={viewMode === 'stage' && selectedStage?.id === grp.stage.id}
+                    onclick={() => showStageEnd(grp.stage)}
+                    title="Show the frame at the end of stage {grp.stage.id}, full resolution"
                   >
-                    Stage img
+                    End of stage
                   </button>
                 </div>
 
@@ -1061,20 +1104,20 @@
     gap: 0.5rem;
   }
   .fv-meta-text {
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     color: var(--text-muted);
   }
   .fv-hints {
     display: flex;
     gap: 0.65rem;
-    font-size: 0.74rem;
+    font-size: var(--fs-xs);
   }
   .fv-hints kbd {
     padding: 0.05rem 0.3rem;
     border: 1px solid var(--border-strong);
     background: var(--bg-elev);
     font-family: var(--font-mono);
-    font-size: 0.7rem;
+    font-size: var(--fs-2xs);
   }
 
   .fv-stage-section {
@@ -1101,7 +1144,7 @@
     align-items: center;
     gap: 0.3rem;
     overflow: hidden;
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
     text-align: left;
     border-bottom: 3px solid var(--stage-color);
   }
@@ -1112,6 +1155,11 @@
     background: color-mix(in srgb, var(--stage-color) 35%, var(--bg-elev));
     border-color: var(--stage-color);
     box-shadow: 0 0 0 1px var(--stage-color);
+  }
+  /* Finished frame shown: every stage is part of the picture, none is selected. */
+  .fv-stage-seg.whole {
+    background: color-mix(in srgb, var(--stage-color) 28%, var(--bg-muted));
+    border-top-color: var(--amber);
   }
   .fv-stage-seg-id {
     font-weight: 700;
@@ -1128,7 +1176,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.4rem;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
   }
   .fv-stage-dot {
     width: 9px;
@@ -1137,6 +1185,9 @@
     display: inline-block;
     flex-shrink: 0;
   }
+  .fv-dot-frame {
+    background: var(--amber);
+  }
   .fv-stage-callers {
     display: inline-flex;
     flex-wrap: wrap;
@@ -1144,7 +1195,7 @@
     margin-left: auto;
   }
   .fv-caller-pill {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
     padding: 0.08rem 0.35rem;
     background: var(--bg-muted);
     border: 1px solid var(--border);
@@ -1165,8 +1216,9 @@
     gap: 0.3rem;
   }
   .fv-btn-sm {
-    padding: 0.24rem 0.52rem;
-    font-size: 0.76rem;
+    min-height: 30px;
+    padding: 0 0.55rem;
+    font-size: var(--fs-sm);
   }
   .fv-btn-sm:disabled {
     opacity: 0.45;
@@ -1184,7 +1236,7 @@
     cursor: pointer;
   }
   .fv-draw-counter {
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     min-width: 105px;
     text-align: right;
@@ -1217,6 +1269,17 @@
     flex-wrap: wrap;
     gap: 0.3rem;
   }
+  /* The whole-frame pictures sit apart from the draw and stage pictures. */
+  .fv-whole-pills {
+    margin-left: auto;
+    padding-left: 0.6rem;
+    border-left: 1px solid var(--border);
+  }
+  .fv-btn-frame.active {
+    background: var(--amber-soft);
+    border-color: var(--amber);
+    color: var(--amber-text);
+  }
 
   .fv-viewport {
     background: var(--graph-bg);
@@ -1245,6 +1308,31 @@
     background: #000;
     display: block;
   }
+  /* Names the picture in the viewport: after a draw, end of a stage, or the finished frame. */
+  .fv-view-tag {
+    position: absolute;
+    left: 8px;
+    top: 8px;
+    z-index: 3;
+    padding: 2px 8px;
+    background: rgba(4, 10, 20, 0.78);
+    border: 1px solid var(--border-strong);
+    color: #dbe7f5;
+    font-family: var(--font-display);
+    font-size: var(--fs-label);
+    font-weight: 700;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  .fv-tag-stage {
+    border-color: var(--accent);
+    color: #a8e2ff;
+  }
+  .fv-tag-frame {
+    border-color: var(--amber);
+    color: #ffcf8a;
+  }
   .fv-mask-canvas {
     position: absolute;
     inset: 0;
@@ -1262,7 +1350,7 @@
 
   .fv-viewport-status {
     padding: 0.35rem 0.75rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--text-muted);
     background: var(--bg-muted);
     border-bottom: 1px solid var(--border);
@@ -1282,14 +1370,19 @@
     border-bottom: 1px solid var(--border);
     background: var(--bg-muted);
     font-family: var(--font-display);
-    font-size: 14px;
-    letter-spacing: 0.14em;
+    font-size: var(--fs-label);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--text-muted);
     font-weight: 600;
     display: flex;
     justify-content: space-between;
     align-items: center;
+  }
+  .fv-panel-title .mono {
+    font-size: var(--fs-2xs);
+    letter-spacing: 0;
+    text-transform: none;
   }
   .fv-draw-list {
     max-height: 300px;
@@ -1317,7 +1410,7 @@
     align-items: center;
     gap: 0.4rem;
     cursor: pointer;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     text-align: left;
   }
   .fv-group-toggle:hover {
@@ -1339,12 +1432,17 @@
     background: transparent;
     color: var(--accent-text);
     padding: 0.35rem 0.55rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
     cursor: pointer;
     flex-shrink: 0;
   }
-  .fv-group-img-btn:hover {
+  .fv-group-img-btn:hover,
+  .fv-group-img-btn.active {
     background: var(--accent-soft);
+  }
+  .fv-group-img-btn.active {
+    color: var(--accent-strong);
+    font-weight: 600;
   }
 
   .fv-draw-row {
@@ -1355,10 +1453,10 @@
     color: var(--text);
     padding: 0.3rem 0.65rem 0.3rem 1.4rem;
     display: grid;
-    grid-template-columns: 3.1rem minmax(0, 1.3fr) minmax(0, 1.2fr) 5.2rem;
+    grid-template-columns: 3.1rem minmax(0, 1.3fr) minmax(0, 1.2fr) 6.4rem;
     gap: 0.45rem;
     align-items: center;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     text-align: left;
     cursor: pointer;
   }
@@ -1387,7 +1485,7 @@
   }
   .fv-event-row {
     padding: 0.22rem 0.65rem 0.22rem 1.4rem;
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
     color: var(--text-faint);
     background: var(--bg);
     border-bottom: 1px solid var(--border);
@@ -1416,14 +1514,14 @@
     align-items: center;
     gap: 0.4rem;
     margin-bottom: 0.45rem;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
   }
   .fv-kv-grid {
     margin: 0;
     display: grid;
     grid-template-columns: 7.5rem minmax(0, 1fr);
     gap: 0.2rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
   }
   .fv-kv-grid dt {
     color: var(--text-faint);
@@ -1441,7 +1539,7 @@
   .fv-state-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.74rem;
+    font-size: var(--fs-xs);
   }
   .fv-state-table td {
     padding: 0.22rem 0.45rem;
@@ -1466,7 +1564,7 @@
   }
 
   .fv-empty-note {
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
   }
   .fv-tex-list {
     margin: 0;
@@ -1475,7 +1573,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
-    font-size: 0.74rem;
+    font-size: var(--fs-xs);
   }
   .fv-tex-list li {
     display: flex;
@@ -1508,7 +1606,7 @@
     padding: 0.4rem 0.5rem;
   }
   .fv-mat-title {
-    font-size: 0.72rem;
+    font-size: var(--fs-2xs);
     color: var(--text-muted);
     margin-bottom: 0.25rem;
   }
@@ -1516,7 +1614,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.15rem 0.35rem;
-    font-size: 0.7rem;
+    font-size: var(--fs-2xs);
     text-align: right;
   }
 
@@ -1541,7 +1639,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.35rem;
-    font-size: 0.74rem;
+    font-size: var(--fs-xs);
   }
   .fv-stack-idx {
     min-width: 1rem;
@@ -1551,7 +1649,7 @@
     font-weight: 600;
   }
   .fv-stack-file {
-    font-size: 0.7rem;
+    font-size: var(--fs-2xs);
     padding-left: 1.35rem;
     word-break: break-all;
   }
@@ -1565,13 +1663,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
   }
   .fv-caption {
     color: var(--text);
   }
   .fv-recipe {
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
     margin-left: auto;
   }
   .fv-recipe code {

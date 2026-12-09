@@ -20,6 +20,35 @@
   --radius: 0;
   --page-max: 1200px;
   --page-max-wide: 1440px;
+
+  /* Type scale: every font size, letter spacing and line height of the app comes from here.
+     Display sizes are for the headings face (Agency FB, else Rajdhani), the rest for Inter and
+     JetBrains Mono. */
+  --fs-hero: 40px; /* overview title */
+  --fs-title: 30px; /* page titles: guide, module, guides index, search */
+  --fs-stat: 30px; /* stat card numbers */
+  --fs-h2: 22px; /* guide section headings */
+  --fs-h3: 18px; /* guide sub-headings, guide card titles */
+  --fs-panel: 16px; /* panel titles in card headers */
+  --fs-nav: 15px; /* main navigation, call-to-action buttons */
+  --fs-btn: 14px; /* buttons, tabs, summaries, crumbs */
+  --fs-label: 12px; /* small upper-case labels: eyebrows, table heads, stat labels, badges */
+  --fs-lead: 16px; /* lead paragraphs under titles */
+  --fs-prose: 15px; /* guide text */
+  --fs-body: 14px; /* interface text */
+  --fs-sm: 13px; /* secondary text, table cells, code */
+  --fs-xs: 12px; /* chips, paths, meta lines, dense tool text */
+  --fs-2xs: 11px; /* keyboard hints, outline kinds, graph node labels */
+
+  --ls-heading: 0.01em; /* display headings */
+  --ls-display: 0.03em; /* upper-case navigation, buttons, panel titles */
+  --ls-label: 0.08em; /* small upper-case labels */
+
+  --lh-tight: 1.1; /* large display headings */
+  --lh-heading: 1.25; /* smaller headings */
+  --lh-ui: 1.5; /* interface text */
+  --lh-prose: 1.65; /* guide text */
+  --lh-code: 1.55; /* code listings */
 }
 
 /* Dark is the default theme ("Nav Map"). */
@@ -246,8 +275,8 @@ body {
   background-size: 48px 48px;
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: var(--fs-body);
+  line-height: var(--lh-ui);
 }
 
 h1,
@@ -257,12 +286,13 @@ h4 {
   font-family: var(--font-display);
   color: var(--text-heading);
   font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.2;
+  letter-spacing: var(--ls-heading);
+  line-height: var(--lh-heading);
 }
 
 h1 {
-  font-size: 2.1rem;
+  font-size: var(--fs-title);
+  line-height: var(--lh-tight);
 }
 
 a {
@@ -293,7 +323,7 @@ h2.mono,
 h3.mono {
   font-weight: 600;
   letter-spacing: 0;
-  font-size: 1.2rem;
+  font-size: var(--fs-lead);
   line-height: 1.4;
 }
 
@@ -311,19 +341,18 @@ h3.mono {
   max-width: var(--page-max-wide);
 }
 
-/* Upper-case display label with wide tracking ("SIRIUS SECTOR / SOURCE MAP", "GUIDE", "SYMBOL"). */
+/* Small upper-case display label ("SIRIUS SECTOR / SOURCE MAP", "GUIDE", "KEY SYMBOLS"). */
 .eyebrow {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 0.3em;
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
   text-transform: uppercase;
   color: var(--text-muted);
 }
 
 .eyebrow.amber {
   color: var(--amber);
-  font-size: 14px;
 }
 
 /* ---------- Panels ---------- */
@@ -392,15 +421,15 @@ h3.mono {
 .card-header h2,
 .card-header h3 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-panel);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--ls-display);
   text-transform: uppercase;
 }
 
 .card-header h2.mono,
 .card-header h3.mono {
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -424,14 +453,14 @@ h3.mono {
   gap: 0.5rem;
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 15px;
-  letter-spacing: 0.1em;
+  font-size: var(--fs-btn);
+  letter-spacing: var(--ls-display);
   color: var(--text-muted);
   margin-bottom: 1.1rem;
 }
 
 .breadcrumbs .mono {
-  font-size: 13px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0;
 }
@@ -448,9 +477,9 @@ h3.mono {
   padding: 2px 9px;
   border-radius: var(--radius);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: var(--fs-label);
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: var(--ls-label);
   line-height: 1.4;
   text-transform: uppercase;
   white-space: nowrap;
@@ -460,7 +489,7 @@ h3.mono {
 
 .badge.mono {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -525,9 +554,9 @@ a.badge:hover {
   background: var(--bg-muted);
   color: var(--text);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--fs-btn);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--ls-display);
   line-height: 1.2;
   text-transform: uppercase;
   text-decoration: none;
@@ -553,8 +582,8 @@ a.badge:hover {
   border-color: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.12em;
+  font-size: var(--fs-nav);
+  letter-spacing: var(--ls-display);
 }
 
 .btn-primary:hover {
@@ -570,8 +599,8 @@ a.badge:hover {
   border-color: var(--accent);
   color: var(--accent-strong);
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.12em;
+  font-size: var(--fs-nav);
+  letter-spacing: var(--ls-display);
 }
 
 /* Monospace link chip (module and symbol chips of the reference). */
@@ -584,7 +613,7 @@ a.badge:hover {
   background: var(--bg-muted);
   color: var(--accent-text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-decoration: none;
 }
@@ -603,7 +632,7 @@ a.badge:hover {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 
 .input::placeholder {
@@ -629,7 +658,7 @@ input[type='checkbox'] {
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 table.data-table th,
@@ -656,16 +685,16 @@ table.data-table th {
   color: var(--text-muted);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--fs-label);
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--ls-label);
   background: var(--bg-muted);
   white-space: nowrap;
 }
 
 table.data-table td.mono,
 table.data-table .mono {
-  font-size: 13px;
+  font-size: var(--fs-xs);
 }
 
 table.data-table tr:hover td {
@@ -681,8 +710,8 @@ table.data-table tr:hover td {
   color: var(--syn-fg);
   font-family: var(--font-mono);
   font-variant-ligatures: none;
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: var(--fs-sm);
+  line-height: var(--lh-code);
 }
 
 .code-table tr.highlighted {
@@ -736,7 +765,7 @@ table.data-table tr:hover td {
   border: 1px solid var(--warn-border);
   border-left-width: 3px;
   color: var(--warn-text);
-  font-size: 14px;
+  font-size: var(--fs-body);
   margin-bottom: 1rem;
 }
 
@@ -757,9 +786,9 @@ table.data-table tr:hover td {
   padding: 0.65rem 0.9rem;
   background: var(--bg-muted);
   border-left: 3px solid var(--amber);
-  font-size: 14px;
+  font-size: var(--fs-body);
   white-space: pre-wrap;
-  line-height: 1.55;
+  line-height: var(--lh-ui);
   color: var(--text-lead);
 }
 
@@ -769,7 +798,7 @@ table.data-table tr:hover td {
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 0.45rem 0.9rem;
   margin: 0;
-  font-size: 14px;
+  font-size: var(--fs-body);
 }
 
 .kv-grid dt {

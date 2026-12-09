@@ -34,7 +34,7 @@
           darkMode: theme === 'dark',
           background: c('--graph-bg', '#070d18'),
           fontFamily: themeVar('--font-mono', 'monospace'),
-          fontSize: '13px',
+          fontSize: themeVar('--fs-sm', '13px'),
           primaryColor: c('--graph-node', '#0d1626'),
           primaryBorderColor: c('--graph-dll', '#5cc8ff'),
           primaryTextColor: c('--graph-node-text', '#dbe7f5'),

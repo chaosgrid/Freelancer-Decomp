@@ -86,16 +86,14 @@
 <style>
   .page-title {
     margin: 0.35rem 0 0.5rem;
-    font-size: 40px;
-    line-height: 1.05;
+    font-size: var(--fs-title);
     text-transform: uppercase;
-    letter-spacing: 0.02em;
   }
   .lead {
     margin: 0;
     max-width: 680px;
     color: var(--text-lead);
-    font-size: 16px;
+    font-size: var(--fs-lead);
   }
   .guide-grid {
     display: grid;
@@ -114,8 +112,7 @@
   }
   .guide-title {
     margin: 0 0 0.5rem;
-    font-size: 26px;
-    letter-spacing: 0.03em;
+    font-size: var(--fs-h2);
   }
   .guide-card:hover .guide-title {
     color: var(--accent-strong);
@@ -123,6 +120,6 @@
   .guide-summary {
     margin: 0 0 0.9rem;
     color: var(--text-lead);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
 </style>

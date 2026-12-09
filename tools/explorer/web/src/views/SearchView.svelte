@@ -125,7 +125,7 @@
         {/each}
       </div>
     </div>
-    <p class="faint" style="margin: 0.75rem 0 0; font-size: 13px;">
+    <p class="faint" style="margin: 0.75rem 0 0; font-size: var(--fs-sm);">
       Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
       {#if !membersReady} Loading method & field index…{/if}
     </p>
@@ -137,7 +137,7 @@
     <div class="card-header">
       <h2>Retail Address Lookup</h2>
       {#if retailIndex}
-        <span class="faint" style="font-size: 13px;">
+        <span class="faint" style="font-size: var(--fs-sm);">
           {retailIndex.totalFunctionsTagged.toLocaleString()} functions currently carry <code>// Retail: 0x...</code> tags
         </span>
       {/if}
@@ -204,7 +204,7 @@
     </div>
     <div class="card-body">
       {#if iniIndex}
-        <p class="faint" style="margin: 0 0 0.75rem; font-size: 13px;">{iniIndex.disclaimer}</p>
+        <p class="faint" style="margin: 0 0 0.75rem; font-size: var(--fs-sm);">{iniIndex.disclaimer}</p>
       {/if}
       <table class="data-table">
         <thead>
@@ -247,7 +247,7 @@
     {#if !iniIndex}
       <p class="muted" style="padding: 1rem 1.5rem;">Loading INI index…</p>
     {:else}
-      <p class="faint" style="padding: 0.75rem 1.5rem 0; margin: 0; font-size: 13px;">{iniIndex.disclaimer}</p>
+      <p class="faint" style="padding: 0.75rem 1.5rem 0; margin: 0; font-size: var(--fs-sm);">{iniIndex.disclaimer}</p>
       <div style="overflow-x: auto; margin-top: 0.5rem;">
         <table class="data-table">
           <thead>
@@ -327,7 +327,7 @@
 <style>
   .page-title {
     margin: 0.35rem 0 1rem;
-    font-size: 34px;
+    font-size: var(--fs-title);
   }
   .search-row {
     display: flex;
@@ -337,7 +337,7 @@
   .search-big {
     width: 100%;
     min-height: 46px;
-    font-size: 15px;
+    font-size: var(--fs-body);
     padding: 0 14px;
   }
   .tabs {
@@ -352,7 +352,7 @@
     color: var(--accent-text);
     cursor: pointer;
     text-align: left;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .link-btn:hover {
     color: var(--accent-strong);

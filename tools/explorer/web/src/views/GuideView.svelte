@@ -125,7 +125,7 @@
           {:else if blk.type === 'excerpt'}
             <div class="excerpt-box card">
               <div class="card-header">
-                <span class="mono" style="font-size: 13px;">
+                <span class="mono excerpt-title">
                   {#if blk.symbolId}
                     <a href={symbolHref(blk.symbolId)}><strong>{blk.symbolName}</strong></a>
                   {:else}
@@ -151,7 +151,7 @@
                     </tbody>
                   </table>
                 {:else}
-                  <pre class="mono" style="padding: 0.75rem 1rem; margin: 0; font-size: 13px;">{blk.code}</pre>
+                  <pre class="mono excerpt-plain">{blk.code}</pre>
                 {/if}
               </div>
             </div>
@@ -284,14 +284,12 @@
   }
   .guide-title {
     margin: 0 0 0.6rem;
-    font-size: 40px;
-    line-height: 1.08;
-    letter-spacing: 0.03em;
+    font-size: var(--fs-title);
   }
   .guide-summary {
     margin: 0 0 1.25rem;
     color: var(--text-lead);
-    font-size: 17px;
+    font-size: var(--fs-lead);
   }
   .sym-bar {
     display: flex;
@@ -308,23 +306,22 @@
   }
   .md-prose {
     color: var(--text-lead);
+    font-size: var(--fs-prose);
   }
   .md-prose :global(h2) {
     margin: 2rem 0 0.6rem;
     padding-bottom: 0.4rem;
     border-bottom: 1px solid var(--border-soft);
-    font-size: 28px;
-    letter-spacing: 0.04em;
+    font-size: var(--fs-h2);
   }
   .md-prose :global(h3) {
     margin: 1.5rem 0 0.5rem;
-    font-size: 21px;
-    letter-spacing: 0.06em;
+    font-size: var(--fs-h3);
   }
   .md-prose :global(h4) {
     margin: 1.25rem 0 0.4rem;
-    font-size: 17px;
-    letter-spacing: 0.08em;
+    font-size: var(--fs-btn);
+    letter-spacing: var(--ls-display);
     text-transform: uppercase;
     color: var(--text-muted);
   }
@@ -333,7 +330,7 @@
   }
   .md-prose :global(p),
   .md-prose :global(li) {
-    line-height: 1.7;
+    line-height: var(--lh-prose);
   }
   .md-prose :global(p) {
     margin: 0.75rem 0;
@@ -363,8 +360,8 @@
     background: var(--bg-code);
     border: 1px solid var(--border-soft);
     overflow-x: auto;
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: var(--fs-sm);
+    line-height: var(--lh-code);
   }
   .md-prose :global(pre code) {
     padding: 0;
@@ -374,7 +371,7 @@
   }
   .md-prose :global(table) {
     border-collapse: collapse;
-    font-size: 14px;
+    font-size: var(--fs-body);
     margin: 1rem 0;
   }
   .md-prose :global(th),
@@ -386,7 +383,8 @@
   .md-prose :global(th) {
     font-family: var(--font-display);
     font-weight: 600;
-    letter-spacing: 0.12em;
+    font-size: var(--fs-label);
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
     color: var(--text-muted);
     background: var(--bg-muted);
@@ -405,9 +403,17 @@
   .excerpt-box .card-header {
     background: var(--bg-muted);
   }
+  .excerpt-title {
+    font-size: var(--fs-xs);
+  }
+  .excerpt-plain {
+    padding: 0.75rem 1rem;
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
   .excerpt-cap {
     padding: 0.5rem 1rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     border-bottom: 1px solid var(--border-soft);
   }
   .media-box {
@@ -439,21 +445,21 @@
   .media-meta {
     padding: 0.7rem 1rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 14px;
+    font-size: var(--fs-body);
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
   }
   .media-caption {
     color: var(--text);
-    line-height: 1.5;
+    line-height: var(--lh-ui);
   }
   .media-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .media-recipe {
     margin-left: auto;
@@ -493,7 +499,7 @@
   }
   .lightbox-caption {
     color: #f1f5f9;
-    font-size: 14px;
+    font-size: var(--fs-body);
     text-align: center;
     max-width: 820px;
   }

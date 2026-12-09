@@ -3,7 +3,7 @@
   import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
   import elk from 'cytoscape-elk';
   import type { GroupInfo, OverviewModule, ProcessInfo } from '../lib/types';
-  import { themeVar, type Theme } from '../lib/theme';
+  import { themeSize, themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
 
@@ -172,7 +172,7 @@
         selector: 'node',
         style: {
           label: 'data(label)',
-          'font-size': 11,
+          'font-size': themeSize('--fs-2xs', 11),
           'font-family': mono,
           'text-valign': 'center',
           'text-halign': 'center',
@@ -217,7 +217,7 @@
           'text-halign': 'center',
           'text-margin-y': -6,
           'font-family': display,
-          'font-size': 13,
+          'font-size': themeSize('--fs-xs', 12),
           'font-weight': 'bold',
           'text-transform': 'uppercase',
           'background-color': c('group-bg', '#0a1322'),
@@ -523,7 +523,7 @@
     align-items: center;
     gap: 0.5rem 0.75rem;
     pointer-events: none;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .graph-controls .btn {
     pointer-events: auto;

@@ -19,6 +19,12 @@ export function themeVar(name: string, fallback = ''): string {
   return value || fallback;
 }
 
+/** Reads a pixel size of the type scale (for example `--fs-2xs`) as a number for canvas drawing. */
+export function themeSize(name: string, fallback: number): number {
+  const value = parseFloat(themeVar(name));
+  return Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 export function applyTheme(theme: Theme): void {
   document.documentElement.dataset.theme = theme;
   try {

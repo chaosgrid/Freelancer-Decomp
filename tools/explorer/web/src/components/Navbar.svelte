@@ -237,8 +237,8 @@
     gap: 4px 22px;
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 16px;
-    letter-spacing: 0.08em;
+    font-size: var(--fs-nav);
+    letter-spacing: var(--ls-display);
     text-transform: uppercase;
   }
   .nav-links a {
@@ -294,11 +294,11 @@
   .dd-section {
     padding: 0.4rem 0.85rem 0.25rem;
     font-family: var(--font-display);
-    font-size: 13px;
+    font-size: var(--fs-label);
     font-weight: 600;
     text-transform: uppercase;
     color: var(--text-muted);
-    letter-spacing: 0.2em;
+    letter-spacing: var(--ls-label);
   }
   .dd-item {
     display: flex;
@@ -306,7 +306,7 @@
     gap: 0.55rem;
     padding: 0.45rem 0.85rem;
     color: var(--text);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   .dd-item:hover,
   .dd-item.selected {
@@ -316,7 +316,7 @@
   }
   .dd-name {
     font-weight: 600;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -324,7 +324,7 @@
   .dd-sub {
     margin-left: auto;
     color: var(--text-faint);
-    font-size: 12px;
+    font-size: var(--fs-xs);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -335,8 +335,8 @@
     padding: 0.6rem 0.85rem;
     border-top: 1px solid var(--border-soft);
     font-family: var(--font-display);
-    font-size: 15px;
+    font-size: var(--fs-btn);
     font-weight: 600;
-    letter-spacing: 0.06em;
+    letter-spacing: var(--ls-display);
   }
 </style>

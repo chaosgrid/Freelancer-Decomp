@@ -4,7 +4,7 @@
   import elk from 'cytoscape-elk';
   import { loadSymbol } from '../lib/data';
   import type { SymbolRecord } from '../lib/types';
-  import { themeVar, type Theme } from '../lib/theme';
+  import { themeSize, themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
 
@@ -154,7 +154,7 @@
           style: {
             label: 'data(label)',
             'text-wrap': 'wrap',
-            'font-size': 11,
+            'font-size': themeSize('--fs-2xs', 11),
             'font-family': themeVar('--font-mono', 'monospace'),
             'text-valign': 'center',
             'text-halign': 'center',
@@ -329,7 +329,7 @@
     position: absolute;
     top: 0.6rem;
     left: 0.75rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .graph-controls {
     position: absolute;
@@ -344,7 +344,7 @@
   }
   .hier-legend {
     padding: 0.45rem 0.8rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
     border-top: 1px solid var(--border-soft);
     background: var(--bg-muted);
   }

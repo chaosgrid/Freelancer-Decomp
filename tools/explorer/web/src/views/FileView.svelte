@@ -130,7 +130,7 @@
       <div class="file-head">
         <div>
           <h1 class="mono" style="margin: 0 0 0.35rem; word-break: break-word;">{detail.path}</h1>
-          <div class="muted" style="font-size: 14px;">
+          <div class="muted">
             Module <a href={moduleHref(detail.module)} class="mono">{detail.module}</a>
             · {detail.lines.toLocaleString()} lines
             · {detail.outline.length} symbols in outline
@@ -265,7 +265,7 @@
     margin-top: 1rem;
     padding-top: 0.9rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 14px;
+    font-size: var(--fs-body);
   }
   @media (max-width: 800px) {
     .inc-grid {
@@ -275,8 +275,8 @@
   .inc-grid summary {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 15px;
-    letter-spacing: 0.12em;
+    font-size: var(--fs-btn);
+    letter-spacing: var(--ls-display);
     text-transform: uppercase;
     color: var(--text-muted);
     min-height: 28px;
@@ -290,7 +290,7 @@
     margin: 0.4rem 0 0;
     max-height: 180px;
     overflow-y: auto;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .inc-list li {
     padding: 0.12rem 0;
@@ -333,13 +333,13 @@
     align-items: center;
     gap: 0.4rem;
     padding: 0.22rem 0.3rem;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .outline-row:hover {
     background: var(--bg-hover);
   }
   .outline-row .badge {
-    font-size: 11px;
+    font-size: var(--fs-2xs);
     padding: 1px 6px;
   }
   .line-jump {
@@ -347,7 +347,7 @@
     border: none;
     padding: 0;
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--fs-xs);
     min-width: 40px;
     min-height: 22px;
     text-align: right;
@@ -361,7 +361,7 @@
     white-space: nowrap;
   }
   .code-hint {
-    font-size: 13px;
+    font-size: var(--fs-sm);
     color: var(--text-muted);
   }
   .code-scroll {

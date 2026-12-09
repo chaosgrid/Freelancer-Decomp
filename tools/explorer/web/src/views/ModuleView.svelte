@@ -165,7 +165,7 @@
                   {/each}
                 </div>
               {:else}
-                <p class="faint" style="margin: 0.4rem 0 0; font-size: 0.8rem;">No direct cross-module symbol references recorded (build/runtime dependency).</p>
+                <p class="faint" style="margin: 0.4rem 0 0; font-size: var(--fs-sm);">No direct cross-module symbol references recorded (build/runtime dependency).</p>
               {/if}
             </details>
           {/each}
@@ -203,7 +203,7 @@
                   {/each}
                 </div>
               {:else}
-                <p class="faint" style="margin: 0.4rem 0 0; font-size: 0.8rem;">Build or runtime dependency.</p>
+                <p class="faint" style="margin: 0.4rem 0 0; font-size: var(--fs-sm);">Build or runtime dependency.</p>
               {/if}
             </details>
           {/each}
@@ -268,14 +268,14 @@
   }
   .mod-title {
     margin: 0.35rem 0 0.4rem;
-    font-size: 40px;
-    line-height: 1.05;
+    font-size: var(--fs-title);
+    line-height: var(--lh-tight);
   }
   .mod-summary {
     margin: 0;
     max-width: 760px;
     color: var(--text-lead);
-    font-size: 16px;
+    font-size: var(--fs-lead);
   }
   .badges {
     display: flex;
@@ -286,7 +286,7 @@
     margin-top: 0.9rem;
     padding-top: 0.75rem;
     border-top: 1px solid var(--border-soft);
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .two-col {
     display: grid;
@@ -320,7 +320,7 @@
     flex-wrap: wrap;
     gap: 0.3rem;
     align-items: center;
-    font-size: 13px;
+    font-size: var(--fs-sm);
   }
   .dep-syms {
     display: flex;
