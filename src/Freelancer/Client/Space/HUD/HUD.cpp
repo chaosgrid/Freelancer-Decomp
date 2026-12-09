@@ -1,5 +1,5 @@
-// The HUD element registry and the HUDItem base class, the HUDFACTORY registration chain, and
-// HUD_Steer (the mouse-flight steering arrow).
+// The HUD element registry and the CHUDItem base class, the CHudfactory registration chain, and
+// CHUD_Steer (the mouse-flight steering arrow).
 //
 // The classes are declared in HUD.h.
 //
@@ -45,24 +45,23 @@ namespace
     CHUDItem* g_HUDItemHead = nullptr;
     CHUDItem* g_HUDItemTail = nullptr;
 
-    // DAT_00673408 / DAT_0067340c -- FUN_004c7370's copy of the hud.ini path (cap 0x103).
+    // SetHUDINIPath()'s copy of the hud.ini path (at most 0x103 characters).
     unsigned g_HUDINIPathLength = 0;
     char g_HUDINIPath[0x104] = {};
 
-    // DAT_00673570 -- the [HUD] static_txm texture (TextureRef's ctor is the static
-    // initializer LAB_004cc950, its dtor the atexit thunk LAB_004cc970).
+    // The [HUD] static_txm texture.
     TextureRef g_HUDStaticTexture;
 
-    // DAT_00612374 -- [HUD] static_blend, initialised data 2.
+    // [HUD] static_blend.
     HUDStaticBlend g_HUDStaticBlend = HUD_STATIC_BLEND_SRCALPHA_ONE;
 
-    // DAT_00673548 -- HUD_Steer::Render's 3DMathEngine (FUN_005b73e0 on first use).
+    // CHUD_Steer::Render()'s 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_HUDSteerMath = nullptr;
 
-    char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp"; // .rdata 0x005d6dcc
+    char const g_HUDCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\HUD.cpp";
 
-    // Inlined in HUD_Steer::Render and FUN_004c7cb0: the player's IObjRW, its CBase sub-object
-    // tested against null, the CEqObj that CBase holds, and the ship class test.
+    // The player's ship: the player's IObjRW, its CBase sub-object tested against null, the
+    // CEqObj that CBase holds, and the ship class test.
     CEqObj* HUDPlayerShip()
     {
         IObjRW* const objRW = GetPlayerObjRW();
@@ -77,9 +76,8 @@ namespace
         return eqObj;
     }
 
-    // The cursor Y block Render repeats twice: with the mouse-flight lock on
-    // (FUN_0045a470 clear and DAT_0067354c set) or the hold timer past 0.25s, "INVERSE MOUSE"
-    // (option 0x17) flips the cursor against the laid-out surface height DAT_00610854.
+    // The cursor Y block Render() repeats twice: with the mouse-flight lock on or the hold
+    // timer past 0.25 s, "INVERSE MOUSE" flips the cursor against the surface height.
     int HUDSteerCursorY(int cursorY)
     {
         bool const flightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
@@ -89,9 +87,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004c8b10
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
 {
-    // FUN_004c8b10: Z uses the unrounded reciprocal, Y and X the reciprocal rounded to float.
+    // Z uses the unrounded reciprocal, Y and X the reciprocal rounded to float.
     double const invExact = 1.0 / static_cast<double>(length);
     float const inv = static_cast<float>(invExact);
     float const z = static_cast<float>(invExact * in->z);
@@ -145,12 +144,12 @@ void HUDMatrixRotateRows01(Matrix* m, float angle)
 }
 
 // ============================================================================================
-// HUDItem
+// CHUDItem
 // ============================================================================================
 
 CHUDItem::CHUDItem()
 {
-    // Always inlined in retail; the second set(nullptr) is the inlined SetTarget(0).
+    // The target is cleared twice, as in the original.
     m_Name.Length = 0;
     m_Name.Data[0] = '\0';
     m_Target.Set(nullptr);
@@ -159,9 +158,10 @@ CHUDItem::CHUDItem()
     m_ToolTipIDs = 0;
 }
 
+// Retail: 0x004c8630
 CHUDItem::~CHUDItem()
 {
-    // FUN_004c8630; the member's own destructor then finds nothing to unlink.
+    // The member's own destructor then finds nothing to unlink.
     if (m_Target.Target() != nullptr)
         m_Target.Set(nullptr);
 }
@@ -189,9 +189,10 @@ void CHUDItem::Shutdown()
 {
 }
 
+// Retail: 0x004c81a0
 void CHUDItem::SetTarget(IObjRW* newTarget)
 {
-    // FUN_004c81a0: watches the object's Watchable (null stays null).
+    // Watches the object's Watchable (null stays null).
     m_Target.Set(newTarget);
 }
 
@@ -234,8 +235,8 @@ void CHUDItem::ShowToolTip()
     if (m_ToolTipIDs == 0)
         return;
 
-    // The record's fields are reset, then filled: +0x04 = the id and +0x00 = this + id (the
-    // ToolTip's "same source" key).
+    // The record's fields are reset, then filled: IDsAlt = the id and IDs = this + id (the
+    // tool-tip's "same source" key).
     ToolTipHoverInfo info;
     info.IDsAlt = 0;
     info.IDs = -1;
@@ -247,12 +248,12 @@ void CHUDItem::ShowToolTip()
 }
 
 // ============================================================================================
-// HUDItem_Factory
+// CHUDItemFactory
 // ============================================================================================
 
 CHUDItemFactory::CHUDItemFactory(char const* name)
 {
-    // Always inlined in retail. A null name leaves it empty.
+    // A null name leaves it empty.
     m_SectionName.Length = 0;
     m_SectionName.Data[0] = '\0';
     m_Next = nullptr;
@@ -260,9 +261,9 @@ CHUDItemFactory::CHUDItemFactory(char const* name)
     AddToFactoryList();
 }
 
+// Retail: 0x004c8350
 CHUDItemFactory::~CHUDItemFactory()
 {
-    // LAB_004c8350 (FUN_004c72e0's body inlined).
     RemoveFromFactoryList();
 }
 
@@ -398,7 +399,7 @@ void HUDElementListShutdown()
     }
     g_HUDItemTail = nullptr;
     g_HUDItemHead = nullptr;
-    g_HUDShapeDB.Clear(); // FUN_00425a20 (tail jump)
+    g_HUDShapeDB.Clear();
 }
 
 // Retail: 0x004c7370
@@ -534,12 +535,11 @@ float HUDVectorAngle(float x, float y)
 }
 
 // ============================================================================================
-// HUD_Steer
+// CHUD_Steer
 // ============================================================================================
 
 CHUD_Steer::CHUD_Steer(INIReader& reader)
 {
-    // Inlined in FUN_004c84a0 after operator new(0x74).
     m_MeshHolder.Construct();
     m_MeshHolder.SetUserFloat(4, 1.0f);
     m_MeshHolder.SetUserFloat(3, 1.0f);
@@ -563,10 +563,10 @@ CHUD_Steer::CHUD_Steer(INIReader& reader)
     }
 }
 
+// Retail: 0x004c8c20
 CHUD_Steer::~CHUD_Steer()
 {
-    // FUN_004c8c20; the holder's own destructor then runs the same release again and finds
-    // nothing.
+    // The holder's own destructor then runs the same release again and finds nothing.
     if (m_MeshHolder.EngineInstance != INVALID_INSTANCE_INDEX)
         m_MeshHolder.ReleaseWithAnim();
 }
@@ -577,9 +577,10 @@ bool CHUD_Steer::Slot1()
     return m_Byte38 != 0;
 }
 
+// Retail: 0x004c8680
 void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
 {
-    // LAB_004c8680. Neither argument is read.
+    // Neither argument is read.
     (void)camera;
     (void)deltaSeconds;
 
@@ -622,7 +623,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     float const halfW = (float)(surfaceW / 2);
     float const halfH = (float)(surfaceH / 2);
     // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it
-    // (retail: the surface width SurfaceW).
+    // (the original uses the surface width).
     float const rangePixels = (float)(
         (double)m_Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
     int const cursorYi = (int)cursorYf;
@@ -632,7 +633,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     HUDVec3ScaleByInverse(&dir, &offset, -rangePixels);
     float const deadZone = (float)((double)m_Radius / m_Range);
 
-    // The length (FUN_00410190) clamped to 1, and zero inside the dead zone.
+    // The length clamped to 1, and zero inside the dead zone.
     double const lengthExact = sqrt((double)dir.x * dir.x +
                                     (double)dir.y * dir.y +
                                     (double)dir.z * dir.z);
@@ -643,7 +644,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     if (length <= deadZone)
         length = 0.0f;
 
-    // The arrow's roll; retail recomputes the cursor Y here.
+    // The arrow's roll; the cursor Y is computed again here, as in the original.
     int const cursorYi2 = (int)(float)HUDSteerCursorY(cursorY);
     float const dx = (float)(cursorX - surfaceW / 2);
     float const dy = (float)(surfaceH / 2 - cursorYi2);
@@ -658,15 +659,15 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     m_MeshHolder.SetUserFloat(2, (float)(g_HUDChromeColorRGBA[2] * inv255));
     m_MeshHolder.SetUserFloat(4, (float)(g_HUDChromeColorRGBA[3] * inv255));
 
-    // The roll is multiplied by -0.99999994f (DAT_005d6ee0), not negated.
+    // The roll is multiplied by -0.99999994f instead of negated.
     Matrix rotation;
     HUDMatrixRotationY(&rotation, 0.0f);
     HUDMatrixRotateRows12(&rotation, 0.0f);
     HUDMatrixRotateRows01(&rotation,
                           (float)((double)angle * -0.9999999403953552));
 
-    // One arrow segment every 0.15 (DAT_005d6edc) while below the length: placed at
-    // Rotation * (0, t * 0.265, 0) with z = -1, scaled by t * 0.5 + 0.1.
+    // One arrow segment every 0.15 while below the length: placed at
+    // rotation * (0, t * 0.265, 0) with z = -1, scaled by t * 0.5 + 0.1.
     float const step = 0.15000000596046448f;
     float t = step;
     if (step < length)
@@ -709,15 +710,14 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     Win3DEndDraw();
 }
 
+// Retail: 0x004c84a0
 CHUDItem* CHUD_SteerFactory::Create(INIReader& reader)
 {
-    // FUN_004c84a0: operator new(0x74); a failed allocation returns 0.
     return new CHUD_Steer(reader);
 }
 
 // Variables local to this file.
 namespace
 {
-    // DAT_006733dc (XC entry LAB_004c82f0, atexit LAB_004c8310).
     CHUD_SteerFactory g_HUDSteerFactory("Steer");
 } // namespace

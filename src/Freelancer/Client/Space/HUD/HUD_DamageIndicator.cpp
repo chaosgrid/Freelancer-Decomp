@@ -29,11 +29,10 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674a10 -- the live indicator.
+    // The live indicator.
     CHUD_DamageIndicator* g_HUDDamageIndicator = nullptr;
 
-    // DAT_00674a0c -- this TU's 3DMathEngine, FUN_005b73e0 on first use (retail repeats the
-    // test at every use site).
+    // This file's 3DMathEngine, acquired on first use.
     CI3DMathEngine* g_DamageIndicatorMath = nullptr;
 
     CI3DMathEngine* DamageIndicatorMath()
@@ -46,14 +45,14 @@ namespace
     }
 
     char const g_DamageIndicatorCpp[] =
-        "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_DamageIndicator.cpp"; // .rdata 0x005d8198
-    char const g_DamageBottomMesh[] = "interface\\hud\\HUD_damagebottom.3db"; // .rdata 0x005d8130
+        "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_DamageIndicator.cpp";
+    char const g_DamageBottomMesh[] = "interface\\hud\\HUD_damagebottom.3db";
 
-    float const FLASH_SECONDS = 0.7f;   // DAT_005d800c -- the hit amount and Draw's divisor
-    float const FLASH_AHEAD = 0.35f;    // DAT_005d8008 -- FlashTowards' straight-ahead bonus
+    float const FLASH_SECONDS = 0.7f;   // the hit amount and Draw()'s divisor
+    float const FLASH_AHEAD = 0.35f;    // FlashTowards()' straight-ahead bonus
     float const FLASH_MAX = 1.0f;
     float const ALPHA_MAX = 0.8f;
-    double const QUADRANT_TURN = 0.39269909262657166; // DAT_005d8158, pi/8
+    double const QUADRANT_TURN = 0.39269909262657166; // pi/8
     double const INV255 = 0.00392156862745098;
     double const BYTE_SCALE = 255.0;
 
@@ -80,7 +79,7 @@ namespace
         flash = sum < (double)FLASH_MAX ? (float)sum : FLASH_MAX;
     }
 
-    // The fade step of FUN_004d6af0 / FUN_004d6be0: above zero it loses the frame time,
+    // The fade step of Update() / UpdateInactive(): above zero it loses the frame time,
     // otherwise (NaN included) it is set to 0.
     void FadeFlash(float& flash, double frameTime)
     {
@@ -126,8 +125,8 @@ namespace
         return true;
     }
 
-    // The tint and draw tail shared by all four arrows: FUN_004a1af0 with the byte quad, then
-    // IRenderer2 slot 7 (&DAT_0067dbf8, instance, 1.0f, 0, 0, 0).
+    // The tint and draw tail shared by all four arrows: the byte quad into the holder, then the
+    // instance drawn with the Win3D camera.
     void DrawPart(HUDDamageIndicatorPart& part, unsigned char const* colour)
     {
         part.Holder.SetColor(colour);
@@ -135,10 +134,9 @@ namespace
                                nullptr);
     }
 
-    // The colour the first two arrows build inline: from DAT_00679ba8's bytes 0, 2, 1 and the
-    // alpha. Bytes 1 and 2 are rounded to float before the x255; byte 0 stays on the FPU stack,
-    // so its /255*255 round trip is taken at the FPU's precision (under 53-bit precision it
-    // lands one below for 24 byte values -- the same truncation the double arithmetic gives).
+    // The colour the first two arrows build: from g_NNPaletteRed's bytes 0, 2, 1 and the alpha.
+    // Bytes 1 and 2 are rounded to float before the x255; byte 0's /255*255 round trip stays in
+    // double (it lands one below for 24 byte values).
     void InlineColour(float alpha, unsigned char* outColour)
     {
         unsigned long const palette = g_NNPaletteRed;
@@ -161,8 +159,8 @@ namespace
             ClampByte((int)((double)alpha * BYTE_SCALE)));
     }
 
-    // FUN_004d6a40 (thiscall on a byte quad) -- each float x255.0, ftol, clamped to 0..255
-    // (inline, not through FUN_004104c0), into bytes 0..3.
+    // Each float x255, truncated, clamped to 0..255, into bytes 0..3.
+    // Retail: 0x004d6a40
     void ColourFromFloats(unsigned char* outColour, float r, float g, float b, float a)
     {
         outColour[0] = (unsigned char)(
@@ -175,8 +173,8 @@ namespace
             ClampByte((int)((double)a * BYTE_SCALE)));
     }
 
-    // The colour the last two arrows build through FUN_004d6a40: the same bytes 0, 2, 1, each
-    // rounded to a float first.
+    // The colour the last two arrows build through ColourFromFloats(): the same bytes 0, 2, 1,
+    // each rounded to a float first.
     void CalledColour(float alpha, unsigned char* outColour)
     {
         unsigned long const palette = g_NNPaletteRed;
@@ -189,7 +187,6 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00674a10
 CHUD_DamageIndicator* GetHUDDamageIndicator()
 {
     return g_HUDDamageIndicator;
@@ -204,12 +201,12 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     : Flash(0.0f)
 {
     Holder.Construct();
-    Holder.SetUserFloat(3, 1.0f);          // +0x20
-    Holder.SetUserFloat(2, 1.0f);          // +0x1c
-    Holder.SetUserFloat(1, 1.0f);          // +0x18
-    Holder.SetUserFloat(0, 1.0f);          // +0x14
-    Holder.SetUserFloat(4, 1.0f);          // +0x24
-    Holder.SetAnimOrArchIndex(-1);          // +0x10
+    Holder.SetUserFloat(3, 1.0f);
+    Holder.SetUserFloat(2, 1.0f);
+    Holder.SetUserFloat(1, 1.0f);
+    Holder.SetUserFloat(0, 1.0f);
+    Holder.SetUserFloat(4, 1.0f);
+    Holder.SetAnimOrArchIndex(-1);
     Holder.LoadFromPath(path, 0, true);
     if (!Holder.HasInstance())
     {
@@ -233,15 +230,16 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     xform.rotation.e[2][1] = 0.0f;
     xform.rotation.e[2][2] = 1.0f;
     xform.translation = {0.0f, 0.0f, -1.0f};
-    // The instance is used as it is, -1 included, as in retail.
-    DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);   // +0x9c
-    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);  // +0x6c
+    // The instance is used as it is, -1 included, as in the original.
+    DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &xform);
+    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);
 }
 
+// Retail: 0x004d7400
 HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 {
-    // FUN_004d7400: release with an instance bound; the holder's own destructor FUN_0059ef20
-    // then runs the same release again and finds nothing.
+    // Release with an instance bound; the holder's own destructor then runs the same release
+    // again and finds nothing.
     if (Holder.HasInstance())
     {
         Holder.ReleaseWithAnim();
@@ -249,17 +247,18 @@ HUDDamageIndicatorPart::~HUDDamageIndicatorPart()
 }
 
 // ============================================================================================
-// HUD_DamageIndicator
+// CHUD_DamageIndicator
 // ============================================================================================
 
+// Retail: 0x004d62d0
 CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
     : m_PartDeg180(g_DamageBottomMesh, 180.0f)
     , m_PartDeg0(g_DamageBottomMesh, 0.0f)
     , m_PartDegMinus90(g_DamageBottomMesh, -90.0f)
     , m_PartDeg90(g_DamageBottomMesh, 90.0f)
 {
-    // FUN_004d62d0: Create's body is inlined here (Win3D::Create called directly). Flags are
-    // not touched.
+    // Create()'s body is repeated here (CWin3D::Create() called directly). Flags are not
+    // touched.
     g_HUDDamageIndicator = this;
     CHUDItem::m_Name = "DamageIndicator";
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -269,23 +268,24 @@ CHUD_DamageIndicator::CHUD_DamageIndicator(INIReader& /*Reader*/)
     ClassName = "HUD_DamageIndicator";
 }
 
+// Retail: 0x004d64c0
 CHUD_DamageIndicator::~CHUD_DamageIndicator()
 {
-    // FUN_004d64c0: then the member and base destructors.
+    // Then the member and base destructors.
     g_HUDDamageIndicator = nullptr;
 }
 
+// Retail: 0x004f3d70
 bool CHUD_DamageIndicator::Create(CWin3D* newParent, void* data)
 {
-    // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004d6af0
 void CHUD_DamageIndicator::Update()
 {
-    // FUN_004d6af0 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
@@ -303,9 +303,9 @@ void CHUD_DamageIndicator::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x004d6be0
 void CHUD_DamageIndicator::UpdateInactive()
 {
-    // FUN_004d6be0 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
@@ -318,9 +318,9 @@ void CHUD_DamageIndicator::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Retail: 0x004d65f0
 void CHUD_DamageIndicator::Draw()
 {
-    // LAB_004d65f0 (this = the WinControl face).
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
     {
         return;
@@ -354,7 +354,7 @@ void CHUD_DamageIndicator::Draw()
     if (!FlashAlpha(m_PartDeg90.Flash, &alpha))
         return;
 
-    // FUN_004b5140 zeroes the quad before FUN_004d6a40 fills it.
+    // The quad is zeroed before CalledColour() fills it.
     memset(colour, 0, sizeof(colour));
     CalledColour(alpha, colour);
     DrawPart(m_PartDeg90, colour);
@@ -368,8 +368,7 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         return;
     }
-    // Slot 4's body is slot 3's (0x5F1F0 in Common, ICF), so the pointer is the whole
-    // transform the math engine reads.
+    // The ship's whole transform, which the math engine reads.
     Transform const& shipXform = player->GetTransform();
     Vector local;
     DamageIndicatorMath()->InverseTransform(local, shipXform,
@@ -384,30 +383,31 @@ void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);     // +0x38c
+            AddFlash(m_PartDeg180.Flash, FLASH_SECONDS);
         }
         else
         {
-            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS); // +0x3e4
+            AddFlash(m_PartDegMinus90.Flash, FLASH_SECONDS);
         }
     }
     else
     {
         if (turned.x > 0.0f)
         {
-            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);      // +0x410
+            AddFlash(m_PartDeg90.Flash, FLASH_SECONDS);
         }
         else
         {
-            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);       // +0x3b8
+            AddFlash(m_PartDeg0.Flash, FLASH_SECONDS);
         }
     }
 }
 
+// Retail: 0x004d6cd0
 void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* direction)
 {
-    // FUN_004d6cd0: each Direction component x -1000.0f (DAT_005d8154), plus Origin's. The z
-    // product is rounded to a float local before its add; x and y stay on the FPU.
+    // Each direction component x -1000.0f, plus origin's. The z product is rounded to a float
+    // local before its add; x and y stay unrounded.
     float const k = -1000.0f;
     float const zScaled = (float)((double)direction->z * k);
     Vector point;
@@ -444,7 +444,6 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
     back = {0.0f, 0.0f, -radius};
     Vector rotated;
     DamageIndicatorMath()->Rotate(rotated, frame, back);
-    // FUN_004d7270 (Vector::operator+=).
     frame.translation.x = rotated.x + frame.translation.x;
     frame.translation.y = rotated.y + frame.translation.y;
     frame.translation.z = rotated.z + frame.translation.z;
@@ -471,7 +470,7 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
         AddFlash(m_PartDeg90.Flash, FLASH_AHEAD);
     }
 
-    // The same quadrant pick as FlashFromPosition.
+    // The same quadrant pick as FlashFromPosition().
     Matrix const turn = QuadrantMatrix();
     Vector turned;
     DamageIndicatorMath()->TransposeTransform(turned, turn, source);
@@ -502,6 +501,5 @@ void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 // Variables local to this file.
 namespace
 {
-    // DAT_006749d4; see the header for the factory's retail functions.
     CHudfactory<CHUD_DamageIndicator> g_HUDDamageIndicatorFactory("DamageIndicator");
 } // namespace

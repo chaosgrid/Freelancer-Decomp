@@ -37,8 +37,8 @@
 #include "Common/Mouse.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNTextControl.h"     // CNNTextControl::SetNumberText (FUN_0058a580)
-#include "Interface/Controls/TextScratch.h"     // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
+#include "Interface/Controls/NNTextControl.h"
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -70,7 +70,7 @@
 // Constants local to this file.
 namespace
 {
-    // DAT_00674950 (static initializer LAB_004d4b30); FUN_004d4b50 is its only reader.
+    // HUDSampleShieldHitPoints() is its only reader.
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 } // namespace
 
@@ -91,8 +91,8 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
         CEShield* const shield = CEShield::Cast(item);
         if (shield != nullptr)
         {
-            // Cap stays on the FPU; the floor goes through ftol and is stored back as a float.
-            // The product of two floats is exact in a double.
+            // The floor is truncated to an integer and stored back as a float. The product of
+            // two floats is exact in a double.
             float const cap = shield->GetMaxHitPoints();
             int const floorInt = (int)((double)shield->GetOfflineThreshold() *
                                                   (double)cap);
@@ -133,13 +133,13 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
 CHUDTarget* g_HUDTargetPanel = nullptr;
 
 // ---------------------------------------------------------------------------------------------
-// HUD_Core
+// CHUD_Core
 // ---------------------------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // FUN_004d5410 constants (.rdata).
+    // DrawBars() constants.
     double const HALF_THICKNESS_PER_LINE = 0.005208333333333333;
     double const SEGMENT_WIDTH_A = 0.08544921875;
     double const SEGMENT_WIDTH_B = 0.125;
@@ -147,13 +147,13 @@ namespace
     double const HALF = 0.5;
     double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
-    // DAT_00674980 -- the screen-quad list key FUN_004d5410 flushes; its static initializer
-    // LAB_004d4af0 sets it to -1 and nothing else writes it. -1 equals FUN_00403ea0's "current
-    // list" key DAT_0061648c, so the flush takes the container of the current material key, the
+    // The screen-quad list key DrawBars() flushes; nothing changes it. -1 is ScreenQuadFlush()'s
+    // "current list" key, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
     unsigned long g_HUDCoreListKey = 0xffffffff;
 } // namespace
 
+// Retail: 0x004d4db0
 CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     : m_HealthBar(nullptr)
     , m_ShieldBar(nullptr)
@@ -164,8 +164,8 @@ CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     , m_LastThrust(0)
     , m_Background2(nullptr)
 {
-    // FUN_004d4db0. Create(0, 0) is a direct (non-virtual) call. Retail does not write the six
-    // child pointers in the ctor; Create fills them before anything reads them.
+    // Create(nullptr, nullptr) is a direct (non-virtual) call. The original leaves the six
+    // child pointers unset here; Create() fills them before anything reads them.
     CHUDItem::m_Name = "Core";
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Core");
@@ -174,14 +174,15 @@ CHUD_Core::CHUD_Core(INIReader& /*Reader*/)
     m_LastThrust = -1;
 }
 
+// Retail: 0x004d4f20
 CHUD_Core::~CHUD_Core()
 {
-    // FUN_004d4f20: only the base destructors.
+    // Only the base destructors.
 }
 
+// Retail: 0x004d4fa0
 bool CHUD_Core::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004d4fa0 (this = the WinControl face).
     SetMesh("Interface\\hud\\HUD_guagewindow.cmp", 0);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -243,7 +244,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     unsigned char const statusOpen = status->GetExpanded();
     if (statusOpen == 0 && target->GetExpanded() == 0)
     {
-        // Both closed -- both open, the target panel re-read from DAT_00674b04.
+        // Both closed -- both open, the target panel read again from g_HUDTargetPanel.
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
         static_cast<CEventHandler*>(g_HUDTargetPanel)->OnEvent(USER_MINIMIZE_HUD);
         NNMainButtonOnModalOpen();
@@ -251,7 +252,7 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     }
 
     // Close whichever is open (the target flag read after the status panel has handled the
-    // command, from a fresh DAT_00674b04 when the status panel was open).
+    // command, from g_HUDTargetPanel again when the status panel was open).
     if (statusOpen != 0)
     {
         static_cast<CEventHandler*>(status)->OnEvent(USER_MINIMIZE_HUD);
@@ -265,25 +266,26 @@ bool CHUD_Core::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x004d5410
 void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
 {
-    // FUN_004d5410. The surface size is read as signed.
+    // The surface size is read as signed.
     int const surfaceWidth = (int)g_RenderSurfaceWidth;
     int const surfaceHeight = (int)g_RenderSurfaceHeight;
 
     float const halfThickness =
         (float)((double)surfaceHeight * HALF_THICKNESS_PER_LINE);
     // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
-    // full surface below (retail: the segment width from the surface width itself).
+    // full surface below (the original takes the segment width from the surface width itself).
     int const segmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * SEGMENT_WIDTH_A *
-                                              SEGMENT_WIDTH_B); // ftol
+                                              SEGMENT_WIDTH_B);
     int const spanInt = segmentWidth << 4;
     double const segmentWidthD = (double)segmentWidth;
     float const firstChip = (float)(segmentWidthD * FIRST_CHIP_SCALE);
     float const span = (float)spanInt;
     float const halfSpan = (float)((double)spanInt * HALF);
 
-    // DAT_006101d8 is the constant {no texture, UV 0,0,1,1} descriptor (never written).
+    // g_ScreenQuadDefaultFrame is the constant {no texture, UV 0,0,1,1} descriptor.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
     ScreenQuadBeginBatchFrame(g_ScreenQuadDefaultFrame, SCREEN_QUAD_BLEND_OPAQUE, false);
 
@@ -303,9 +305,8 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         right = fillEnd;
     }
 
-    // One record per chip, appended inline into the node FUN_00402e30 returned (growth to
-    // count + 1 + 0x20 past the capacity), with no test of its extents: {old left, Y0, right,
-    // Y1, 1.0f, 1.0f, 0, 0, 1, 1, the colour dword}.
+    // One record per chip, with no test of its extents: {old left, y0, right, y1, 1.0f, 1.0f,
+    // 0, 0, 1, 1, the colour}.
     float const step = (float)segmentWidth;
     int chip = 0;
     do
@@ -340,20 +341,20 @@ void CHUD_Core::DrawBars(float designY, unsigned long color, float ratio)
         ++chip;
     } while (chip < 0x10);
 
-    // ZFUNC saved, forced to 8 around the flush and put back, whatever GetRenderState returned.
-    // (Retail reads the saved value even when the call fails; the port starts it at 0 instead of
-    // stack garbage.)
+    // ZFUNC saved, forced to D3DCMP_ALWAYS around the flush and put back, whatever
+    // GetRenderState() returned. (The original leaves the saved value unset when the call
+    // fails; here it starts at 0.)
     IRenderPipeline* const pipe = DALib::g_Pipeline;
     int saved = 0;
     pipe->GetRenderState(D3DRS_ZFUNC, &saved);
     pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-    ScreenQuadFlush(pipe, g_HUDCoreListKey); // FUN_00403ea0(Pipe, DAT_00674980)
+    ScreenQuadFlush(pipe, g_HUDCoreListKey);
     pipe->SetRenderState(D3DRS_ZFUNC, saved);
 }
 
+// Retail: 0x004d56d0
 void CHUD_Core::Draw()
 {
-    // LAB_004d56d0 (this = the WinControl face).
     if (CSpaceApp::IsInitInProgress())
     {
         return;
@@ -398,7 +399,7 @@ void CHUD_Core::Draw()
     }
     CShip* const ship = static_cast<CShip*>(object);
 
-    // Power; divides when m_MaxPower is above 0 or NaN.
+    // Power; divides when GetMaxPower() is above 0 or NaN.
     float powerRatio = 0.0f;
     if (!(ship->GetMaxPower() <= 0.0f))
     {
@@ -407,7 +408,7 @@ void CHUD_Core::Draw()
     }
     DrawBars(735.0f, 0xffa7a15e, powerRatio);
 
-    // Shield, through the IObjInspectImpl's CBase (+0xc) object.
+    // Shield, through the IObjInspectImpl's CBase object.
     CBase* const base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(player));
     float shieldMax = 0.0f;
     float shieldCur = 0.0f;
@@ -456,9 +457,9 @@ void CHUD_Core::Draw()
     }
     else
     {
-        float const axisX = ship->GetOrientation().e[0][2]; // +0x10
-        float const axisY = ship->GetOrientation().e[1][2]; // +0x1c
-        float const axisZ = ship->GetOrientation().e[2][2]; // +0x28
+        float const axisX = ship->GetOrientation().e[0][2];
+        float const axisY = ship->GetOrientation().e[1][2];
+        float const axisZ = ship->GetOrientation().e[2][2];
         Vector const velocity = ship->GetVelocity();
         double dot = (double)axisZ * (double)velocity.z +
                      (double)axisY * (double)velocity.y;
@@ -481,7 +482,7 @@ void CHUD_Core::Draw()
     {
         speed = -1.0f;
     }
-    int const speedInt = (int)speed; // ftol
+    int const speedInt = (int)speed;
 
     char text[32];
     if (m_LastVelocity != speedInt)
@@ -494,18 +495,18 @@ void CHUD_Core::Draw()
         else
         {
             sprintf(text, "%d", speedInt);
-            // Text is used as a printf format by the NumberString child (FUN_004159a0).
+            // text is used as a printf format by the NumberString child.
             m_VelocityText->SetNumberText(text);
         }
     }
 
-    // Thrust percentage (CShip retail +0x2a0 / retail +0x2a4).
+    // Thrust percentage.
     double thrustRatio = 0.0;
     if (!(ship->GetMaxThrustPower() <= 0.0f))
     {
         thrustRatio = (double)ship->GetThrustPower() / (double)ship->GetMaxThrustPower();
     }
-    int const thrust = (int)(thrustRatio * 100.0); // ftol
+    int const thrust = (int)(thrustRatio * 100.0);
     if (m_LastThrust != thrust)
     {
         m_LastThrust = thrust;
@@ -534,6 +535,5 @@ void CHUD_Core::Draw()
 // Variables local to this file.
 namespace
 {
-    // DAT_00674954; Create FUN_004d5af0.
     CHudfactory<CHUD_Core> g_HUDCoreFactory("Core");
 } // namespace
