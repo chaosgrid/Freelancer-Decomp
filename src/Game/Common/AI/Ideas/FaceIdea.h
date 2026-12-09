@@ -1,17 +1,16 @@
-// FaceIdea: the idea that turns the ship to face an object, a point, a direction, a basis or an
-// axis, with the FaceTargetKind tag its setters stamp. The setter and layout notes are below the
-// includes.
+// CFaceIdea: the idea that turns the ship to face an object, a point, a direction, a basis or an
+// axis, with the FaceTargetKind values its target setters store.
 //
 // Retail: Common.dll, class FaceIdea.
 
 #pragma once
 
-#include "Idea.h"  // BaseIdea
+#include "Idea.h"
 
 #include <cstddef>
-#include <cstring>  // std::memcpy (CopyBasisFrom)
+#include <cstring>
 
-// FaceIdea::m_TargetKind (+0xa0), the aim-mode tag the target setters stamp and Update switches on.
+// What CFaceIdea faces. The target setters store it in m_TargetKind and Update switches on it.
 enum FaceTargetKind
 {
     FACE_TARGET_NONE = 0,
@@ -22,89 +21,55 @@ enum FaceTargetKind
     FACE_TARGET_AXIS = 5,        // SetAxis
 };
 
-// ============================================================================
-// FaceIdea : public BaseIdea -- ".?AVFaceIdea@@", ctor FUN_062d6750, 0xc0 bytes.
-// ============================================================================
-// Ctor: zeroes Watcher, m_Direction, m_Basis (REP STOSD, 9 dwords), m_Field64,
-// m_TargetKind; +0x8c = 0.098175f, +0x90 = FUN_062e5ba0(Object, 1.0f) (0.0f, Object
-// still null), +0x94 = 1.0f, +0x98 = 0.61f, +0x9c = pi/16, +0xa8 = pi,
-// +0xbc = 0.976563f. Other bytes are left uninitialized.
-//
-// Slot 0 LAB_062d6820, slot 1 LAB_062d68b0 (FaceIdea.cpp), slot 3
-// LAB_062d74d0 (0x10), slot 4 LAB_062d74e0: Handle->Thrust.SetAxisThrottle(zero).
-//
-// Setters: GotoBehavior+0xa4 and BuzzBehavior+0xa4 are FaceIdeas (FUN_062d6750 on
-// them), and GotoBehavior::Update calls FUN_062d75e0/7560/7510/7610/9490 on +0xa4.
-// Each tag setter writes +0xa0 (m_TargetKind, the analogue of MoveIdea::m_TargetKind):
-//   FUN_062d7510  tag 1 / 0   watch an object      (Watcher at +0x14)
-//   FUN_062d7560  tag 2       face a fixed point   (Vector at +0x1c)
-//   FUN_062d7590  tag 3       face a direction     (Vector at +0x28)
-//   FUN_062d75c0  tag 4       face along a basis   (9 dwords at +0x34)
-//   FUN_062d75e0  tag 5       face an axis         (Vector at +0x58)
-//   FUN_062d7640  (no tag)    optional up-vector   (flag retail +0xad, Vector +0xb0)
-//   FUN_062d7610  (no tag)    throttle scale       (+0x90 raw, +0x94 derived)
-// .text:062d93c0 (+0x8c store) and .text:062d9490 (+0x94 store) are one-instruction
-// setters DodgeIdea / BreakAwayIdea may share by ICF (their ctors write those
-// offsets); the call sites at .text:062c84dd/062c84ee/062c84ff are probably
-// BreakAwayIdea's. Each caller has to prove its own receiver.
-// ============================================================================
+// Turns the ship toward its target. GotoBehavior, BuzzBehavior and CSplineMoveIdea embed one.
 class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 {
 public:
     CFaceIdea();
 
-    // Slot 0, LAB_062d6820: BaseIdea's binding, then m_AngularDistanceTravelled from the
-    // object's angular speed / distance (FUN_062e5b20 / FUN_062e5950), a discarded
-    // FUN_062e5b50 query, m_AngleWeight9c = pi/16 and m_UpValid = 0.
+    // Binds the idea as CBaseIdea does, then sets m_AngularDistanceTravelled from the ship's
+    // turn rate, m_AngleWeight9c to pi/16, and clears m_UpValid.
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
 
-    // Slot 1, LAB_062d68b0 (FaceIdea.cpp; helpers shared with
-    // DodgeIdea::Update in AISteer.cpp).
+    // Turns toward the target for one tick. Returns IDEA_RESULT_DONE once m_RemainingAngle is
+    // below m_FacingTolerance, IDEA_RESULT_FAILED when the watched object is gone,
+    // IDEA_RESULT_NO_TARGET without an object or a target, else IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x10; }
 
-    // Slot 4, LAB_062d74e0.
+    // Zeroes the axis throttle.
     void Commit() override;
 
-    // ---- Non-virtual setters (RET 4; see the table above). ----
+    // Each target setter stores its target and the matching FaceTargetKind.
 
-    // FUN_062d7510. m_TargetKind = 1 and Watcher.set(Object + 8) when Object is
-    // non-null, else m_TargetKind = 0 and Watcher.set(nullptr). No slot-array mirror.
+    // Watches the object (FACE_TARGET_OBJECT), or nothing (FACE_TARGET_NONE) for null. Unlike
+    // CMoveIdea's setter it does not tell the PathfindManager.
     void SetWatchObject(IObjRW const* object);
 
-    // FUN_062d7560. m_TargetKind = 2, m_Position = Point.
     void SetPosition(Vector const& point);
 
-    // FUN_062d7590. m_TargetKind = 3, m_Direction = Dir; not renormalized (unlike
-    // MoveIdea::SetDirection).
+    // Stores the direction as given; CMoveIdea::SetDirection normalises it.
     void SetDirection(Vector const& dir);
 
-    // FUN_062d75c0. m_TargetKind = 4, then `MOV ECX,0x9; REP MOVSD` from Basis into
-    // m_Basis.
     void SetBasis(Matrix const& basis);
 
-    // FUN_062d75e0. m_TargetKind = 5, m_Axis = Axis.
     void SetAxis(Vector const& axis);
 
-    // FUN_062d7610. m_TurnThrottle = Object->get_projected_axis_throttle_XY(Value)
-    // (FUN_062e5ba0); the original also stores Value in its unread +0x90.
+    // m_TurnThrottle becomes the ship's projected axis throttle for value.
     void SetThrottleScale(float value);
 
-    // FUN_062d7640. If every component of Up equals 0.0f (`TEST AH,0x44; JP`),
-    // m_UpValid = 0 and nothing else is written; otherwise m_UpValid = 1, m_UpVector = Up.
+    // An extra steering vector, in the ship's frame, that the next Update adds once. A zero
+    // vector only clears m_UpValid.
     void SetUpVector(Vector const& up);
 
-    // .text:062d93c0: m_FacingTolerance = Value. Possible ICF fold (see above).
     void SetFacingTolerance(float value);
 
-    // .text:062d9490: m_TurnThrottle = Value. Receiver proved FaceIdea at
-    // .text:062fe34f; same fold caveat.
     void SetTurnThrottle(float value);
 
     float GetRemainingAngle() const { return m_RemainingAngle; }
 
-    // Stores the direction (the point) first, then the target tag.
+    // As SetDirection and SetPosition, but the target is stored before its kind.
     void AimAlongDirection(Vector const& dir)
     {
         m_Direction = dir;
@@ -116,7 +81,7 @@ public:
         m_TargetKind = FACE_TARGET_POINT;
     }
 
-    // The basis tag, then the nine dwords of the basis copied from `block`.
+    // SetBasis from an untyped block of nine floats.
     void CopyBasisFrom(void const* block)
     {
         m_TargetKind = FACE_TARGET_BASIS;
@@ -128,62 +93,39 @@ public:
 private:
     struct LayoutCheck;
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // ---- Fields. ----
-    BaseWatcher m_Watcher;             // +0x14, ends +0x1c.
-    Vector m_Position;                 // +0x1c, ends +0x28. SetPosition(), tag 2.
-    Vector m_Direction;                  // +0x28, ends +0x34. Ctor-zeroed (three
-                                          // dwords). SetDirection(), tag 3.
-    Matrix m_Basis;                    // +0x34..+0x57. Ctor-zeroed; SetBasis(), tag 4.
-    Vector m_Axis;                          // +0x58, ends +0x64. SetAxis(), tag 5.
-    // +0x64. Ctor-zeroed byte. Update() reads it twice: case 1 aims along the
-    // watched node's up only when it is set (062d6959), case 2 takes the floats at
-    // +0x6c/+0x78/+0x84 as the up hint when it is set (062d6c53). No writer other
-    // than the ctor was found, so the meaning stays open.
-    unsigned char m_UseUpHint; // +0x64. Ctor 0, never set in retail. Update: aim with an explicit up (case 1 target's
-                              // up, case 2 +0x6c/78/84)
+    BaseWatcher m_Watcher;             // FACE_TARGET_OBJECT
+    Vector m_Position;                 // FACE_TARGET_POINT
+    Vector m_Direction;                // FACE_TARGET_DIRECTION
+    Matrix m_Basis;                    // FACE_TARGET_BASIS: the frame is used as it is
+    Vector m_Axis;                     // FACE_TARGET_AXIS
+    // Set: Update aims with an explicit up direction (an object target's own up axis, column 1
+    // of m_UpBasis for a point target). Only the constructor writes it, so it stays clear.
+    unsigned char m_UseUpHint;
     // Update reads its column 1 as the up hint while m_UseUpHint is set. Only the constructor
     // writes it.
     Matrix m_UpBasis;
-    // +0x8c. Ctor default 0.098175f (0x3dc90fdb);
-    // SetFacingTolerance(). Update() returns 1 (facing reached) when m_RemainingAngle is
-    // below it, 0 otherwise (062d7483-062d7499).
+    // Update reports the facing reached once m_RemainingAngle is below this angle; pi/32 at
+    // first.
     float m_FacingTolerance;
-    // The original has a float here (+0x90) that the constructor zeroes and SetThrottleScale() sets to its argument; nothing reads it.
-    // +0x94. Ctor default 1.0f; SetTurnThrottle(), and
-    // SetThrottleScale() stores get_projected_axis_throttle_XY into it. Update() caps
-    // the length of the axis-throttle vector it hands to ThrustManager::
-    // SetAxisThrottle at this value (062d7385-062d7406).
+    // The original has a float here that the constructor zeroes and SetThrottleScale() sets to its argument; nothing reads it.
+    // The longest axis-throttle vector Update hands to ThrustManager::SetAxisThrottle; 1 at
+    // first. SetTurnThrottle sets it, SetThrottleScale from the ship's projected axis throttle.
     float m_TurnThrottle;
-    float m_AngularDistanceTravelled;                                       // +0x98. Ctor default 0.61f
-                                                                // (0x3f1c28f6).
-    float m_AngleWeight9c;                                         // +0x9c. Ctor default
-                                                                  // 0.19634955f == pi/16 (0x3e490fdb).
-    // +0xa0. Ctor-zeroed. The aim-mode tag every setter above stamps and Update() switches
-    // on (062d68db) -- FaceIdea's analogue of MoveIdea::m_TargetKind.
+    // The reference angle Update passes to LimitAxisThrottleForTurn when no moving target leads
+    // the aim; 0.61 at first, then set by SetContext from the ship's turn rate.
+    float m_AngularDistanceTravelled;
+    float m_AngleWeight9c;             // pi/16; nothing reads it
     FaceTargetKind m_TargetKind;
-    // The original has four bytes here (+0xa4) that no code touches.
-    // +0xa8. Ctor default PI (0x40490fdb). Update() passes
-    // its address as TurnHelper::get_angular_throttle's OutAngle (062d7083), i.e. the
-    // rotation angle still between the current orientation and the target frame.
+    // The original has four bytes here that no code touches.
+    // The angle still between the ship's orientation and the target frame, written by Update
+    // through TurnHelper::GetAngularThrottle; pi at first.
     float m_RemainingAngle;
-    // Retail has a byte at +0xac that nothing reads or writes; the port leaves it out, so
-    // m_UpValid sits one lower than in retail.
-    unsigned char m_UpValid;                                               // +0xac (retail
-                                                                           // +0xad).
-                                                                           // SetUpVector()
-                                                                           // writes 1 when Up is
-                                                                           // any non-zero vector,
-                                                                           // 0 otherwise. NOT
-                                                                           // ctor-initialized in
-                                                                           // retail.
-    Vector m_UpVector;                                                              // +0xb0, ends +0xbc.
-                                                                               // SetUpVector(), only
-                                                                               // written when
-                                                                               // m_UpValid is set.
-    float m_ThresholdBc;                                                     // +0xbc. Ctor
-                                                                            // default 0.976563f
-                                                                            // (0x3f7ae148).
+    // The original has a byte here that nothing reads or writes.
+    // Set by SetUpVector for a non-zero vector; Update adds m_UpVector once and clears it. The
+    // original's constructor leaves it uninitialised.
+    unsigned char m_UpValid;
+    Vector m_UpVector;                 // written by SetUpVector
+    float m_ThresholdBc;               // 0.98 at first; nothing reads it
 };
 struct CFaceIdea::LayoutCheck
 {

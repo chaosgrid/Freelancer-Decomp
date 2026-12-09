@@ -1,17 +1,16 @@
-// DodgeIdea: the idea that jinks the ship in a weighted random direction at random intervals,
+// CDodgeIdea: the idea that jinks the ship in a weighted random direction at random intervals,
 // with the DodgeStyle values Update switches on. Its DirectionPicker is declared in Idea.h.
-// The vtable and layout notes are below the includes.
 //
 // Retail: Common.dll, class DodgeIdea.
 
 #pragma once
 
-#include "Idea.h"  // BaseIdea, DirectionPicker (m_Picker)
+#include "Idea.h"
 
 #include <cstddef>
 
-// DodgeIdea::m_DodgeStyle (+0xb4), named after the EvadeDodgeStyleWeight* personality keys
-// EvadeBehavior::PickDodgeStyle (FUN_062c8690) draws it from.
+// CDodgeIdea::m_DodgeStyle, named after the EvadeDodgeStyleWeight* personality keys
+// EvadeBehavior::PickDodgeStyle draws it from.
 enum DodgeStyle
 {
     DODGE_STYLE_WAGGLE = 0,
@@ -20,39 +19,27 @@ enum DodgeStyle
     DODGE_STYLE_CORKSCREW = 3,
 };
 
-// ============================================================================
-// DodgeIdea : public BaseIdea (+ DirectionPicker at +0x14) -- Common.dll RTTI
-// name ".?AVDodgeIdea@@". Ctor FUN_062d77d0 (vptr 063a04c8 at .text:062d7819).
-// ============================================================================
-// BuzzBehavior embeds one at +0x178 (its Dodge). Size 0xe0: BuzzBehavior's ctor
-// builds the next member (BreakAwayIdea) at +0x258, and this ctor's highest write
-// is +0xdc (.text:062d78f5).
-//
-// Vtable .rdata:063a04c8:
-//   0 LAB_062d7920  BaseIdea::SetContext
-//   1 LAB_062d7950  Update (1163 instructions, DodgeIdea.cpp)
-//   3 LAB_062d9be0  `MOV AX,0x12; RET`
-//   4 LAB_062d8830  Commit
-//   2 / 5           BaseIdea's shared stubs
-// ============================================================================
+// Jinks the ship: at random intervals it draws a new direction and steers or slides along it in
+// the way m_DodgeStyle says. EvadeBehavior and BuzzBehavior embed one.
 class CDodgeIdea : public CBaseIdea  // retail: DodgeIdea
 {
 public:
     CDodgeIdea();
 
-    // Slot 1, LAB_062d7950.
+    // Counts the interval down, draws a new dodge when it runs out, and steers for one tick.
+    // Always IDEA_RESULT_RUNNING once an object is bound.
     int Update(float deltaTime) override;
 
     short GetKind() const override { return 0x12; }
 
-    // Slot 4, LAB_062d8830.
+    // Clears the interval, the nudge, the axis throttle, the thrusters and the distance scale.
     void Commit() override;
 
-    // FUN_062d88c0 (RET 4): copies the three dwords of *Value
-    // into +0x58..+0x60, then `MOV byte [ECX+0x64],1`. Receivers: EvadeBehavior+0x30
-    // (.text:062c85c9) and BuzzBehavior's DodgeIdea.
+    // The forward direction the waggle styles build their frame around, instead of the ship's
+    // own. EvadeBehavior and BuzzBehavior set it.
     void SetPreferredForward(Vector const& value);
 
+    // The setters below take the behavior's personality keys of the same name.
     void SetIntervalTime(float value) { m_IntervalTime = value; }
     void SetIntervalTimeVariancePercent(float value) { m_IntervalTimeVariancePercent = value; }
     void SetConeAngle(float value) { m_ConeAngle = value; }
@@ -74,85 +61,60 @@ public:
     void SetPickerWatchObject(IObjRW const* object) { m_Picker.SetWatchObject(object); }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // ---- Confirmed own-data fields, ascending offset order. Every constant is
-    // ---- the raw IEEE-754 dword the ctor stores, decoded from .text bytes. ----
-    DirectionPicker m_Picker;         // +0x14, ends +0x34. The second base; see
-                                      // DirectionPicker (Idea.h). alongWatchedHeading gets 0.
-    // Field names from +0x34 on follow the personality keys both owners copy in, raw dword
-    // for raw dword: EvadeBehavior::Slot3 (.text:062c8308-062c83f7, [EvadeDodgeBlock]) and
-    // BuzzBehavior::RecomputeApproach (.text:062c5fa7-062c605b, [BuzzHeadTowardBlock]) store
-    // the same key of their block through the same setter address.
-    float m_IntervalTime;                // +0x34. Ctor default 5.0f
-                                       // (0x40a00000). evadeDodgeIntervalTime / buzzDodgeIntervalTime /
-                                       // buzzSlideIntervalTime (.text:063275d0).
-    float m_IntervalTimeVariancePercent; // +0x38. Ctor-zeroed. Update:
-                                       // m_IntervalTimeLeft = m_IntervalTime - m_IntervalTime *
-                                       // this * r (.text:062d79b0-062d79d7). The ...m_IntervalTime-
-                                       // VariancePercent keys (.text:063275f0).
-    float m_ConeAngle;                   // +0x3c. Ctor default 1.0471377f
-                                       // (0x3f860a92) -- close to pi/3 but NOT equal to it (pi/3
-                                       // is 0x3f860c48), so it is recorded as raw bits.
-                                       // evadeDodgeConeAngle / buzzDodgeConeAngle (.text:062a66b0).
-    float m_ConeAngleVariancePercent;    // +0x40. Ctor-zeroed. `FMUL [EBP+0x40]`
-                                       // at 062d7c0f/7e3f. ...DodgeConeAngleVariancePercent.
-    float m_WaggleAxisConeAngle;         // +0x44. Ctor-zeroed. `FMUL/FSUB
-                                       // [EBP+0x44]` at 062d7e6d/7e72. ...DodgeWaggleAxisConeAngle.
-    float m_RollAngle;                   // +0x48. Ctor-zeroed. Update pushes it as
-                                       // FUN_062e2630's bank angle (062d7df9). ...DodgeRollAngle.
-    float m_DodgeDistance;               // +0x4c. Ctor default 150.0f; Evade's
-                                       // SetContext seeds 50.0f. evadeDodgeDistance
-                                       // (.text:062a33d0); the limit in Update is Field50 * this.
-    float m_DodgeDistanceScale;                      // +0x50. Ctor-zeroed; Commit()
-                                                    // zeroes it again. Update FSTPs
-                                                    // (062d79fa) and FLDs (062d829f) it.
-    float m_DodgeDistanceVariance;                     // +0x54. Ctor default 0.2f
-                                                      // (0x3e4ccccd).
-    Vector m_PreferredForward;                           // +0x58, untouched by the ctor. Written
-                                                        // only by SetPreferredForward (FUN_062d88c0).
-    unsigned char m_HasPreferredForward;                  // +0x64. Ctor-zeroed byte.
-    Matrix m_WorkingFrame;                                     // +0x68..+0x8b. Ctor-zeroed
-                                                              // by `MOV ECX,9; REP STOSD`;
-                                                              // Update's steering frame
-                                                              // (every `LEA EDI,[EBP+0x68];
-                                                              // MOV ECX,9; REP MOVSD`).
-    float m_IntervalTimeLeft;            // +0x8c. Ctor-zeroed; Commit() zeroes
-                                       // it again. Update counts it down by DeltaTime (062d7975)
-                                       // and re-arms it from m_IntervalTime/-VariancePercent.
-    float m_TurnThrottle;                // +0x90. Ctor default 1.0f. Scales the
-                                       // angular throttle (062d8682-062d86d0).
-                                       // evadeDodgeTurnThrottle / buzzDodgeTurnThrottle (FUN_062d8910).
-    float m_Throttle;                    // +0x94. Untouched by the ctor. Update
-                                       // feeds it to the throttle command (062d8216/062d82bf).
-                                       // Writers (FUN_062d9490): EvadeBehavior::Slot3 passes the
-                                       // owner's IObjInspect::get_throttle (062c82ed),
-                                       // BuzzBehavior buzzHeadTowardEngineThrottle.
-    unsigned char m_Field98;                                           // +0x98. Ctor 0, no other writer. Update 062d7a63
-                                                                     // picks a point at +0x9c (else -column 2) by it;
-                                                                     // result unused
-    unsigned char m_Opaque99[0xb4 - 0x99];                               // +0x99, untouched.
-    // +0xb4. Ctor default 1. Update's two switches dispatch on it.
-    // EvadeBehavior::PickDodgeStyle (FUN_062c8690) picks it from the EvadeDodgeStyleWeight*
-    // keys: 0 = Waggle, 1 = WaggleRandom, 2 = Slide, 3 = Corkscrew. BuzzBehavior writes 2 with
-    // the BuzzSlide* keys, 0 for Waggle and 3 when buzzHeadTowardRollThrottle != 0.
+    // The direction draw and the watched object; AlongWatchedHeading starts clear.
+    DirectionPicker m_Picker;
+    // The members from here on are named after the personality keys EvadeBehavior
+    // ([EvadeDodgeBlock]) and BuzzBehavior ([BuzzHeadTowardBlock]) copy in.
+    float m_IntervalTime;                // seconds between dodges; 5 at first
+    // Each interval is m_IntervalTime shortened by up to this fraction, drawn at random.
+    float m_IntervalTimeVariancePercent;
+    // The spread angle of the waggle styles; pi/3 at first.
+    float m_ConeAngle;
+    // Each cone angle is m_ConeAngle shortened by up to this fraction, drawn at random.
+    float m_ConeAngleVariancePercent;
+    // DODGE_STYLE_WAGGLE: the second rotation is drawn between minus and plus this angle.
+    float m_WaggleAxisConeAngle;
+    float m_RollAngle;                   // DODGE_STYLE_WAGGLE_RANDOM: the bank of the spread
+    // The distance to the watched object Update aims to keep while following it, times
+    // m_DodgeDistanceScale; 150 at first. EvadeBehavior's SetContext sets 50.
+    float m_DodgeDistance;
+    // 1 plus a random part of m_DodgeDistanceVariance, drawn each interval; Commit zeroes it.
+    float m_DodgeDistanceScale;
+    float m_DodgeDistanceVariance;       // 0.2 at first
+    Vector m_PreferredForward;           // set by SetPreferredForward
+    unsigned char m_HasPreferredForward;  // set by SetPreferredForward
+    // The frame the waggle styles steer toward, rebuilt each interval.
+    Matrix m_WorkingFrame;
+    // The time left until the next dodge; Commit zeroes it.
+    float m_IntervalTimeLeft;
+    float m_TurnThrottle;                // scales the axis throttle of the waggle styles; 1 at first
+    // The engine throttle Update sets. EvadeBehavior passes the ship's own throttle,
+    // BuzzBehavior its buzzHeadTowardEngineThrottle key.
+    float m_Throttle;
+    // Only the constructor writes it. In the original it picks a point that nothing then
+    // uses.
+    unsigned char m_Field98;
+    unsigned char m_Opaque99[0xb4 - 0x99];  // no code touches these bytes
+    // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. EvadeBehavior::PickDodgeStyle draws
+    // it from the EvadeDodgeStyleWeight* keys. BuzzBehavior sets DODGE_STYLE_SLIDE with the
+    // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
+    // buzzHeadTowardRollThrottle is not 0.
     int m_DodgeStyle;
-    Vector m_VectorB8;                                                      // +0xb8, ends +0xc4.
-                                                                           // Ctor-zeroed.
-    // The original has a float here (+0xc4) that the constructor sets to 30.0f; nothing reads it.
-    float m_SlideThrottle;               // +0xc8. Ctor default 1.0f. Scales the
-                                       // slide nudge (062d86d0..). evadeDodgeSlideThrottle /
-                                       // buzzSlideThrottle (FUN_062d8930).
-    // +0xcc, ends +0xd8. Ctor default {0.1f, 0.0f, 1.0f}; Update transforms it by the own
-    // orientation as one Vector. .x is evadeDodgeCorkscrewTurnThrottle (FUN_062d8940),
-    // .z is evadeDodgeCorkscrewRollThrottle / buzzHeadTowardRollThrottle (FUN_062d8950).
+    // DODGE_STYLE_SLIDE: the slide direction, a random unit vector drawn each interval.
+    Vector m_VectorB8;
+    // The original has a float here that the constructor sets to 30.0f; nothing reads it.
+    float m_SlideThrottle;               // DODGE_STYLE_SLIDE: scales the nudge; 1 at first
+    // DODGE_STYLE_CORKSCREW: the axis throttle in the ship's frame; {0.1, 0, 1} at first.
+    // .x is the corkscrew turn throttle, .z the roll throttle.
     Vector m_CorkscrewThrottle;
-    unsigned char m_RollFlipDirection;  // +0xd8. Ctor-zeroed. Set: each style-3 reroll
-                                       // negates m_CorkscrewThrottle.z (062d8160). evadeDodgeCorkscrewRollFlipDirection /
-                                       // buzzHeadTowardRollFlipDirection (FUN_062d8960).
-    // +0xd9. Ctor-zeroed; no other access
+    // Set: each interval of DODGE_STYLE_CORKSCREW reverses the roll (m_CorkscrewThrottle.z).
+    unsigned char m_RollFlipDirection;
+    // Only the constructor writes it.
     unsigned char m_FlagD9;
-    // +0xda. Ctor 0. Set while Timers[4] (AfterburnerDamage) forces the afterburner on; switches it off after
+    // Set while the afterburner-damage timer forces the thrusters on; once it runs out, Update
+    // switches them off and clears this.
     unsigned char m_DamageAfterburner;
-    float m_ChaseSpeedScale;                                                            // +0xdc. Ctor
-                                                                                       // default 1.0f.
+    // Following the watched object from too far away, Update scales its speed by this; 1 at
+    // first.
+    float m_ChaseSpeedScale;
 };

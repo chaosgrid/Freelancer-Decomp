@@ -1,34 +1,29 @@
-// The shared part of the Idea family: BaseIdea, the small ideas (StopIdea, AfterburnerIdea,
-// IdleIdea), the DirectionPicker base of DodgeIdea and BreakAwayIdea, and the weighted pick.
+// The shared part of the idea family: CBaseIdea, the small ideas (CStopIdea, CAfterburnerIdea,
+// CIdleIdea), DirectionPicker, which CDodgeIdea and CBreakAwayIdea embed, and the weighted
+// direction pick.
 //
-// Ideas are the low-level execution units that Behaviors embed (move, face, dodge and so on);
-// the layouts and the RTTI write-up are in Idea.h. The other ideas each have their own
-// *Idea.cpp.
-// GenericWeightedPick draws one of four directions from DirectionPicker's weights.
+// Ideas are the low-level steps that behaviors embed (move, face, dodge and so on). The other
+// ideas each have their own *Idea.cpp.
 //
 // Retail: Common.dll, class BaseIdea and its subclasses.
 
-// The functions of this cluster follow the retail machine code.
-// GenericWeightedPick is FUN_062d76d0: the weighted pick over DirectionPicker's tag + four
-// weights.
-
 #include "Idea.h"
-#include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
+#include "Common/AISteer.h"
 #include "AI/Behavior.h"
-#include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
-#include "Common/Csys.h"      // Matrix / Transform
-#include "Common/IObjInspectImpl.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
-#include "Common/PathfindManager.h"  // PathfindManager (IBehaviorManager::Pathfind)
-#include "Common/SystemManager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "X86Math/X86Math.h"          // CI3DMathEngine::TransformMatrix
+#include "Common/Equip.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/PathfindManager.h"
+#include "Common/SystemManager.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
 // ----------------------------------------------------------------------------
-// BaseIdea
+// CBaseIdea
 // ----------------------------------------------------------------------------
 
 CBaseIdea::CBaseIdea()
@@ -39,8 +34,10 @@ CBaseIdea::CBaseIdea()
 {
 }
 
-// Slot 0 default implementation -- LAB_062d7920. Shared by 5 siblings (see
-// Idea.h); StopIdea/MoveIdea/FaceIdea override it.
+// Binds the idea to its object, system manager and behavior manager; fails when the object or
+// the system manager is null. CStopIdea, CMoveIdea, CFaceIdea, CMatchThrottle2Idea and
+// CSplineMoveIdea override it.
+// Retail: 0x062d7920
 bool CBaseIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
     if (inObject == nullptr || inHandle == nullptr)
@@ -55,49 +52,51 @@ bool CBaseIdea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorM
     return true;
 }
 
-// FUN_062d4e50; no null tests.
+// Gives the PathfindManager the id of the object its avoidance leaves out. Nothing is tested
+// for null.
+// Retail: 0x062d4e50
 void CBaseIdea::PublishTargetID(unsigned int id)
 {
     m_Context->GetPathfind()->SetAvoidExcludeID((int)id);
 }
 
 // ----------------------------------------------------------------------------
-// StopIdea
+// CStopIdea
 // ----------------------------------------------------------------------------
 
-// Retail's ctor only zeroes BaseIdea's span and installs the vtable.
 CStopIdea::CStopIdea()
     : CBaseIdea()
 {
 }
 
-// Own vtable slot 0 override -- LAB_062d76a0, `MOV AL,1; RET 0xc`.
-// Unconditionally succeeds; ignores all 3 incoming pointers.
-bool CStopIdea::SetContext(IObjRW* /*InObject*/, SystemManager* /*InHandle*/, IBehaviorManager* /*InContext*/)
+// Succeeds without storing anything.
+// Retail: 0x062d76a0
+bool CStopIdea::SetContext(IObjRW* /*inObject*/, SystemManager* /*inHandle*/, IBehaviorManager* /*inContext*/)
 {
     return true;
 }
 
-// Own vtable slot 1 override -- LAB_0632b010 (`33 C0 C2 04 00`: `XOR EAX,EAX; RET 4`,
-// ICF-folded in retail Common.dll).
-int CStopIdea::Update(float /*m_DeltaTime*/)
+// Does nothing and reports that it is still running.
+// Retail: 0x0632b010
+int CStopIdea::Update(float /*deltaTime*/)
 {
     return IDEA_RESULT_RUNNING;
 }
 
 // ----------------------------------------------------------------------------
-// AfterburnerIdea
+// CAfterburnerIdea
 // ----------------------------------------------------------------------------
 
-// FUN_062da500. No fields beyond BaseIdea; vtable PTR_LAB_063a0584.
+// Retail: 0x062da500
 CAfterburnerIdea::CAfterburnerIdea()
     : CBaseIdea()
 {
 }
 
-// Own vtable slot 1 override -- FUN_062da520. m_DeltaTime is never read.
-// Handle+0x18 is recomputed for each call and never tested.
-int CAfterburnerIdea::Update(float /*m_DeltaTime*/)
+// Afterburner on and the engine throttle at full while an object is bound. m_Handle is not
+// tested.
+// Retail: 0x062da520
+int CAfterburnerIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
     {
@@ -110,26 +109,28 @@ int CAfterburnerIdea::Update(float /*m_DeltaTime*/)
     return IDEA_RESULT_RUNNING;
 }
 
-// Own vtable slot 4 override -- LAB_062da570 (.rdata:063a0594). No null test on
-// Handle.
+// Switches the afterburner off. m_Handle is not tested.
+// Retail: 0x062da570
 void CAfterburnerIdea::Commit()
 {
     m_Handle->Thrust.SetThrustersActive(false);
 }
 
 // ----------------------------------------------------------------------------
-// IdleIdea
+// CIdleIdea
 // ----------------------------------------------------------------------------
 
-// FUN_062d9b10; vtable 063a054c.
+// Retail: 0x062d9b10
 CIdleIdea::CIdleIdea()
     : CBaseIdea()
 {
 }
 
-// LAB_062d9b30. No null test on Handle; retail re-zeroes the scratch Vector
-// between calls.
-int CIdleIdea::Update(float /*m_DeltaTime*/)
+// Brings the ship to rest: both throttles, the axis throttle and the nudge at zero, no strafe,
+// afterburner off. m_Handle is not tested. The zero vector is filled again before the second
+// call, as in the original.
+// Retail: 0x062d9b30
+int CIdleIdea::Update(float /*deltaTime*/)
 {
     if (m_Object == nullptr)
         return IDEA_RESULT_NO_TARGET;
@@ -152,10 +153,9 @@ int CIdleIdea::Update(float /*m_DeltaTime*/)
 }
 
 // ----------------------------------------------------------------------------
-// DirectionPicker -- the shared second base (+0x14..+0x33) of DodgeIdea and
-// BreakAwayIdea; retail inlines this init in both ctors. alongWatchedHeading is set by each
-// derived ctor.
+// DirectionPicker
 // ----------------------------------------------------------------------------
+
 DirectionPicker::DirectionPicker()
     : LastDirection(0)
     , WeightLeft(1.0f)
@@ -163,19 +163,19 @@ DirectionPicker::DirectionPicker()
     , WeightUp(1.0f)
     , WeightDown(1.0f)
     , Watcher()
-    , AlongWatchedHeading(0)       // each derived ctor overwrites this with its own constant
+    , AlongWatchedHeading(0)       // each derived constructor sets its own value
 {
 }
 
-// FUN_062d88e0 (RET 4). The receiver register is the Idea; +0x28 / +0x30 are this
-// picker's Watcher / alongWatchedHeading.
+// Watches the object (or nothing, for null) and sets AlongWatchedHeading in both cases.
+// Retail: 0x062d88e0
 void DirectionPicker::SetWatchObject(IObjRW const* object)
 {
     Watcher.Set(object);
-    AlongWatchedHeading = 1;            // unconditional
+    AlongWatchedHeading = 1;
 }
 
-// FUN_062d76b0.
+// Retail: 0x062d76b0
 void DirectionPicker::SetWeights(float left, float right, float up, float down)
 {
     WeightLeft = left;
@@ -184,21 +184,24 @@ void DirectionPicker::SetWeights(float left, float right, float up, float down)
     WeightDown = down;
 }
 
-// FUN_062d76d0. See AISteerInternal.h for the declaration comment.
+// Draws a direction with the picker's weights as odds. The direction drawn last time counts
+// with weight zero, so the same direction never comes twice in a row. Stores and returns it.
+// Retail: 0x062d76d0
 int GenericWeightedPick(DirectionPicker& picker)
 {
-    // Local copies of the four weights, the current tag's zeroed.
+    // Local copies of the four weights, the last direction's set to zero.
     int const tag = picker.LastDirection;
     float const w1 = (tag == DODGE_DIR_LEFT) ? 0.0f : picker.WeightLeft;
     float const w2 = (tag == DODGE_DIR_RIGHT) ? 0.0f : picker.WeightRight;
     float const w3 = (tag == DODGE_DIR_UP) ? 0.0f : picker.WeightUp;
     float const w4 = (tag == DODGE_DIR_DOWN) ? 0.0f : picker.WeightDown;
 
-    // Sum order W4+W3+W2+W1; DAT_063997d0 == 2^-15. The draw is never rounded.
+    // rand() / 32768 times the sum of the weights, summed from the last weight to the first.
+    // The draw stays in double.
     double const draw = ((double)rand() * ((((double)w4 + w3) + w2) + w1)) * (1.0 / 32768.0);
 
-    // Each test falls through on not-less or unordered, so a NaN draw ends at 4.
-    // The running sums are rebuilt each time, also unrounded.
+    // The running sums are formed in double for each test. A NaN draw fails every test and
+    // picks DODGE_DIR_DOWN.
     int newTag;
     if (draw < w1)
         newTag = DODGE_DIR_LEFT;

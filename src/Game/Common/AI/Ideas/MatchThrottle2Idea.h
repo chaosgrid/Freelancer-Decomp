@@ -1,108 +1,95 @@
-// MatchThrottle2Idea: the idea that matches a watched ship's throttle (and optionally its cruise
-// and nudge) to hold station on it. The RTTI, vtable and layout notes are below the includes.
+// CMatchThrottle2Idea: the idea that matches a watched ship's throttle (and optionally its cruise
+// and nudge) to hold station on it.
 //
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #pragma once
 
-#include "Idea.h"  // BaseIdea
+#include "Idea.h"
 
 #include <cstddef>
 
-// ============================================================================
-// MatchThrottle2Idea : public BaseIdea -- RTTI COL 063a9a48 at [vtable-4] of
-// .rdata:063a047c names ".?AVMatchThrottle2Idea@@"; its ClassHierarchyDescriptor
-// (063a9a38, numBaseClasses 2) is [MatchThrottle2Idea, BaseIdea]. Ctor FUN_062d5aa0,
-// sizeof 0x5c. Embedded at TrailBehavior+0x2c and at +0x34 of the FUN_062cb2b0
-// family (FollowBehavior, FormationBehavior).
-//
-// Its layout is not MoveIdea's: the ctor never writes +0x28, stores pi/4 as a float
-// at +0x34, and nothing reads +0x48. MoveIdea's setters FUN_062d5760/5840/5890/58f0/
-// 5980 are not its methods (every call site's receiver is a MoveIdea).
-//
-// The class matches the watched ship's throttle (and optionally its cruise and
-// nudge): Update measures the distance and closing speed to the watched object,
-// converts them through the owner's thrust model (IObjInspect get_projected_throttle,
-// get_speed, get_time_to_accelerate, get_distance_travelled) into a throttle and
-// drives the ThrustManager with it.
-//
-// Vtable .rdata:063a047c, six slots:
-//   0 LAB_062d5b50 SetContext   1 LAB_062d5ce0 Update   2 LAB_062d5bf0 Slot2
-//   3 LAB_062d6540 GetKind (6, folded with MoveIdea's)  4 LAB_062d6550 Commit
-//   5 .text:0632c0c0 BaseIdea::Slot5
-// Non-virtual members: FUN_062d65f0 SetWatchAndPosition, FUN_062d6670
-// SetWatchAndDistance, FUN_062d6700..062d6740 the five one-store setters, and
-// BaseIdea::PublishTargetID (FUN_062d4e50, called on TrailBehavior+0x2c).
-// ============================================================================
+// Matches the watched ship's throttle (and optionally its cruise and nudge). Update measures
+// the distance and closing speed to the watched object, turns them through the ship's thrust
+// model (projected throttle, speed, time to accelerate, distance travelled) into a throttle
+// and drives the ThrustManager with it. TrailBehavior, FollowBehavior and FormationBehavior
+// embed one. Its members are not CMoveIdea's, although GetKind returns the same number.
 class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 {
 public:
-    // FUN_062d5aa0 (.text:062d5aa0-062d5b48).
     CMatchThrottle2Idea();
 
-    // Slot 0, LAB_062d5b50 (RET 0xc): rejects a null Object or Handle; otherwise
-    // stores the three, Attached = 1, and seeds m_CruiseSpeed / m_EngineSpeed from the
-    // owner's thrust model (cruise and engine).
+    // Fails for a null inObject or inHandle; otherwise stores the three, sets m_Attached, and
+    // sets m_CruiseSpeed and m_EngineSpeed from the ship's thrust model.
     bool SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext) override;
 
-    // Slot 1, LAB_062d5ce0 (RET 4, 677 instructions).
+    // Sets throttle, thrusters and nudge for one tick. Returns IDEA_RESULT_NO_TARGET when
+    // nothing is watched or no object is bound, else IDEA_RESULT_RUNNING.
     int Update(float deltaTime) override;
 
-    // Slot 2, LAB_062d5bf0 (RET 4, argument unread): engage or drop cruise to
-    // follow the watched ship.
+    // Engages or drops cruise to follow the watched ship. The argument is not read.
     void SyncCruise(float deltaTime) override;
 
-    // Slot 3, LAB_062d6540 `MOV AX,0x6; RET` -- the same address as MoveIdea's.
     short GetKind() const override { return 6; }
 
-    // Slot 4, LAB_062d6550 (RET 0).
+    // Zeroes the nudge; zeroes the engine throttle and drops cruise unless
+    // m_KeepThrottleOnCommit is set; switches the thrusters off; clears the PathfindManager's
+    // cached target position.
     void Commit() override;
 
-    // FUN_062d65f0 (RET 8): watch Object, aim at Point, m_Distance = 0, and mirror
-    // the watched object's position into PathfindManager::CachedTargetPosition.
+    // Watches the object, aims at the point with m_Distance 0, and copies the watched
+    // object's position into PathfindManager::CachedTargetPosition.
     void SetWatchAndPosition(IObjRW const* object, Vector const& point);
 
-    // FUN_062d6670 (RET 8): watch Object, Position = 0, m_Distance = Distance, and
-    // the same mirror.
+    // Watches the object, zeroes m_Position, stores the distance in m_Distance, and copies the
+    // position as SetWatchAndPosition does.
     void SetWatchAndDistance(IObjRW const* object, float distance);
 
-    // FUN_062d6700 / 062d6710 / 062d6720 / 062d6730: `MOV AL,[ESP+4]; MOV
-    // [ECX+0x38+n],AL; RET 4` -- the raw argument byte is stored, not normalised
-    // (FollowBehavior::Slot27 passes m_KeepThrottleOnCommit's byte through at 062cd205-062cd210).
+    // The flag setters store the byte as given, not normalised to 0 or 1.
     void SetMatchCruise(unsigned char value) { m_MatchCruise = value; }
     void SetKeepThrottleOnCommit(unsigned char value) { m_KeepThrottleOnCommit = value; }
     void SetMatchNudge(unsigned char value) { m_MatchNudge = value; }
     void SetAllowAfterburner(unsigned char value) { m_AllowAfterburner = value; }
 
-    // FUN_062d6740: `MOV EAX,[ESP+4]; MOV [ECX+0x58],EAX; RET 4`.
     void SetCatchUpRange(float range) { m_CatchUpRange = range; }
 
-    // .text:063275d0 `MOV [ECX+0x34],EAX; RET 4` (ICF-folded; one call site on this
-    // class, TrailBehavior::SetContext at .text:062ca5cf with pi).
+    // TrailBehavior::SetContext passes pi.
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // ---- own fields (+0x14..+0x5b) ----
-    BaseWatcher m_Watcher;          // +0x14  the ship being matched
-    Vector m_Position;              // +0x1c  Update: the watched centre; FUN_062d65f0: the point
-    float m_Distance;             // +0x28  standoff distance; NOT written by the ctor
-    float m_ReferenceSpeed;                // +0x2c  ctor 0; Update: m_CruiseSpeed / m_EngineSpeed or a travel distance
-    float m_ThrottleBias;         // +0x30  ctor 0; Update's throttle correction
-    float m_MaxBearing;           // +0x34  ctor pi/4 (0x3f490fdb)
-    unsigned char m_MatchCruise;   // +0x38  ctor 1: follow the watched ship's cruise (SyncCruise, Update's
-                                  // is_cruise_active query)
-    unsigned char m_KeepThrottleOnCommit; // +0x39  ctor 0: Commit leaves throttle and cruise alone when set
-    unsigned char m_MatchNudge;    // +0x3a  ctor 0: copy the watched ship's nudge vector
-    unsigned char m_AllowAfterburner; // +0x3b  ctor 0: afterburner allowed (else SetThrustersActive(false) unless
-                                     // Timers[4] is active)
-    unsigned char m_AllowCatchUp;  // +0x3c  ctor 1: catch up (throttle 1.2, cruise) beyond m_CatchUpRange
-    unsigned char m_CatchingUp;    // +0x3d  catching up this tick (Update writes it); SyncCruise keeps cruise while set
-    float m_ClosingFloor;         // +0x40  ctor -200.0f
-    float m_ClosingBias;          // +0x44  ctor -0.5f
-    // The original has a float here (+0x48) that the constructor sets to 0.05f; nothing reads it.
-    float m_CruiseSpeed;                // +0x4c  SetContext: cruise-type speed + 300
-    float m_EngineSpeed;                // +0x50  SetContext: engine-type speed + 50
-    float m_ClosingWindow;        // +0x54  ctor 5.0f
-    float m_CatchUpRange;         // +0x58  ctor 500.0f; FUN_062d6740
+    BaseWatcher m_Watcher;          // the ship being matched
+    // Update: the watched centre; SetWatchAndPosition: the point to aim at.
+    Vector m_Position;
+    // The standoff distance from the watched ship; 0 aims at m_Position instead.
+    float m_Distance;
+    // Update: m_CruiseSpeed or m_EngineSpeed, or the distance covered while slowing down.
+    float m_ReferenceSpeed;
+    float m_ThrottleBias;           // Update's correction to the matched throttle
+    // Beyond this bearing (and 200 units out) Update skips catch-up and the thrusters; pi/4 at
+    // first.
+    float m_MaxBearing;
+    // Set: follow the watched ship's cruise (SyncCruise, and Update asks whether it cruises).
+    // Set at first.
+    unsigned char m_MatchCruise;
+    // Set: Commit leaves the throttle and cruise alone.
+    unsigned char m_KeepThrottleOnCommit;
+    // Set: copy the watched ship's nudge vector.
+    unsigned char m_MatchNudge;
+    // Set: the afterburner is allowed; clear: the thrusters are switched off unless the
+    // afterburner-damage timer runs.
+    unsigned char m_AllowAfterburner;
+    // Set: catch up (throttle 1.2, cruise) beyond m_CatchUpRange. Set at first.
+    unsigned char m_AllowCatchUp;
+    // Set by Update while catching up this tick; SyncCruise keeps cruise while it is set.
+    unsigned char m_CatchingUp;
+    float m_ClosingFloor;           // -200 at first
+    float m_ClosingBias;            // -0.5 at first
+    // The original has a float here that the constructor sets to 0.05f; nothing reads it.
+    // Set by SetContext: Behavior_GetTimeToAccelerate up to the ship's top cruise speed, plus
+    // 300. Update divides the closing distance by it.
+    float m_CruiseSpeed;
+    // The same for the engine, plus 50.
+    float m_EngineSpeed;
+    float m_ClosingWindow;          // 5 at first
+    float m_CatchUpRange;           // 500 at first
 };

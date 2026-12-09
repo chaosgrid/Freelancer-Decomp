@@ -1,4 +1,4 @@
-// DodgeMissileIdea: dodges one incoming missile, steering perpendicular to the line to it.
+// CDodgeMissileIdea: dodges one incoming missile, steering perpendicular to the line to it.
 //
 // The class is declared in DodgeMissileIdea.h. EvadeBehavior embeds it and feeds it the missile it is
 // watching.
@@ -6,24 +6,24 @@
 // Retail: Common.dll, class DodgeMissileIdea.
 
 #include "DodgeMissileIdea.h"
-#include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
+#include "Common/AISteer.h"
 #include "AI/Behavior.h"
-#include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
-#include "Common/Csys.h"      // Matrix / Transform
-#include "Common/IObjInspectImpl.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
-#include "Common/PathfindManager.h"  // PathfindManager (IBehaviorManager::Pathfind)
-#include "Common/SystemManager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "X86Math/X86Math.h"          // CI3DMathEngine::TransformMatrix
+#include "Common/Equip.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/PathfindManager.h"
+#include "Common/SystemManager.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
 // Helpers local to this file.
 namespace
 {
-    // DodgeMissileIdea::Update's two inline cross products (062d975d, 062d98cf):
-    // Dir x Axis in double, one float rounding per component.
+    // The two cross products of CDodgeMissileIdea::Update: dir x axis in double, one float
+    // rounding per component.
     Vector DodgeCross(Vector const& dir, Vector const& axis)
     {
         Vector result;
@@ -35,56 +35,51 @@ namespace
 } // namespace
 
 // ----------------------------------------------------------------------------
-// DodgeMissileIdea -- see DodgeMissileIdea.h for the RTTI walk and size proof.
+// CDodgeMissileIdea
 // ----------------------------------------------------------------------------
-// DAT_063a0540 is the qword 0x3FE6666660000000: float 0.7f widened to double, not
-// double 0.7 (MSVC's `fabs(<float expr>) > 0.7f`). The two gates against it point
-// opposite ways: 062d9728 continues only on strictly-greater, 062d9881's JP arm
-// (|dot| >= 0.7f or unordered) picks the UP column and the strictly-less
-// fall-through picks FORWARD.
+// The head-on gate compares against float 0.7f widened to double, not double 0.7. Its two
+// uses point opposite ways: the slide continues only on strictly greater, and the break takes
+// the up column on |dot| >= 0.7f or NaN and the forward column on strictly less.
 // ----------------------------------------------------------------------------
 
-// Ctor FUN_062d94b0. Retail writes only +0x04, +0x08, +0x10 (byte), +0x14, +0x18
-// and the vtable; Context (+0x0c) and m_Mode (+0x1c) are zeroed here as a
-// port-only safety init (see the header).
+// m_Context and m_Mode, which the original's constructor leaves unset, start at zero here.
+// Retail: 0x062d94b0
 CDodgeMissileIdea::CDodgeMissileIdea()
     : CBaseIdea()
     , m_MissileWatcher()
-    , m_Mode(DODGE_MISSILE_AFTERBURN)           // not written by retail's ctor
+    , m_Mode(DODGE_MISSILE_AFTERBURN)
 {
 }
 
-// Own vtable slot 1 -- LAB_062d94f0.
-int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
+// Retail: 0x062d94f0
+int CDodgeMissileIdea::Update(float /*deltaTime*/)
 {
-    // m_DeltaTime is unused by retail (RET 4, slot never read).
     if (m_Object == nullptr)
     {
         return IDEA_RESULT_NO_TARGET;
     }
 
-    // Retail's second downcast test can only fire on the raw value 8.
     IObjRW* const missile = WatchedObject(m_MissileWatcher);
     if (missile == nullptr)
     {
         return IDEA_RESULT_DONE;
     }
 
-    // Context is the IBehaviorManager; Context+0xc, Handle, Handle+0x14fc, its +0x84
-    // owner and Handle+0x18 are all used by retail without a test.
+    // m_Context, its PathfindManager, m_Handle and the ship's interface are used without a
+    // test.
     IBehaviorManager* const manager = m_Context;
     AITarget* const nav = &m_Handle->SelfTarget;
     AITarget* const navTarget = nav;
     IObjInspect const* const owner = nav->Iface;
     ThrustManager* const thrust = &m_Handle->Thrust;
 
-    // DAT_0639f534 == 0x3e490fdb == pi/16, also the spread angle.
+    // pi/16: the spread angle and the least turn the probe arm steers for.
     float const spreadAngle = 0.19634954f;
-    // DAT_063a0540: float 0.7f widened to double.
+    // Float 0.7f widened to double.
     double const headOnCosine = (double)0.7f;
 
-    // Volume probe: a zero return means "avoid, go this way instead" and takes
-    // over the whole tick; same shape as BreakAwayIdea::Update's probe arm.
+    // Zone probe: a zero return means "avoid, go this way instead" and takes over the whole
+    // tick, as in CBreakAwayIdea::Update.
     Vector probeDir;
     if (manager->GetPathfind()->GetUserZoneApproachDirection(&probeDir) == 0)
     {
@@ -105,24 +100,21 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
             ComputeBankedSteeringFrame(nav, up, spread, throttle, 1);
             command = throttle;
         }
-        // else: retail passes a separate zero-filled slot, so the small-turn arm
-        // commands a zero vector, not the unsteered throttle.
+        // Otherwise the axis throttle is zero, not the unbanked throttle.
 
-        // Unlike the mode ladder's tail, no SetThrustersActive here.
+        // Unlike the mode tail, no SetThrustersActive here.
         thrust->SetAxisThrottle(command);
         thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
         return IDEA_RESULT_RUNNING;
     }
 
-    // Mode ladder; values other than 0/1/2 return 0.
+    // The modes; any other value returns IDEA_RESULT_RUNNING.
     Vector command{ 0.0f, 0.0f, 0.0f };
 
     if (m_Mode == DODGE_MISSILE_SLIDE)
     {
         // Nudge sideways; never touches the throttle and returns on its own.
 
-        // Retail inlines AITarget::RefreshPos (FUN_062c47c0) here; mode 1 calls it
-        // out of line.
         navTarget->RefreshPos();
 
         Vector const& missilePos = missile->GetPosition();
@@ -133,8 +125,8 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
 
-        // Retail accumulates z, y, x; kept in that order (x87 addition is not
-        // associative).
+        // Summed z, y, x in double, in the original's order, since the rounding depends on
+        // it.
         Matrix const& rot = owner->GetTransform().rotation;
         Vector const fwd = MatrixColumn2(rot);
         double const headOnDot = (double)dir.z * fwd.z
@@ -145,8 +137,7 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
             return IDEA_RESULT_RUNNING;
         }
 
-        // Up is column 1 of a re-fetched get_transform (retail does not reuse the
-        // matrix it just read).
+        // Up is column 1 of the transform read again, as in the original.
         Matrix const& rot2 = owner->GetTransform().rotation;
         Vector const up{ rot2.e[0][1], rot2.e[1][1], rot2.e[2][1] };
         Vector const cross = DodgeCross(dir, up);
@@ -171,15 +162,15 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         Vector dir{ 0.0f, 0.0f, 0.0f };
         VecNormalize3(&delta, &dir);
 
-        // Same dot as mode 2, gated the other way (see the section comment).
+        // The same dot as the slide, gated the other way (see the section comment).
         Matrix const& rot = owner->GetTransform().rotation;
         Vector const fwd = MatrixColumn2(rot);
         double const headOnDot = (double)dir.z * fwd.z
                                + (double)dir.y * fwd.y
                                + (double)dir.x * fwd.x;
 
-        // |dot| >= 0.7f or unordered: UP column; strictly-less: FORWARD column.
-        // Both re-fetch get_transform.
+        // |dot| >= 0.7f or NaN: the up column; strictly less: the forward column. Both read
+        // the transform again.
         Matrix const& rot2 = owner->GetTransform().rotation;
         Vector axis{ 0.0f, 0.0f, 0.0f };
         if (!(std::fabs(headOnDot) < headOnCosine))
@@ -200,14 +191,14 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
         Vector escape;
         VecNormalize3(&cross, &escape);
 
-        // UpHint and the reference matrix are third and fourth get_transform fetches.
+        // upHint and the reference matrix read the transform a third and a fourth time.
         Matrix const& rot3 = owner->GetTransform().rotation;
         Vector const upHint{ rot3.e[0][1], rot3.e[1][1], rot3.e[2][1] };
         Matrix basis;
         BuildOrientationBasis(basis, owner->GetTransform().rotation, escape, &upHint);
 
-        // Null OutAngle and no angle gate, unlike the probe arm: banked steering
-        // always runs.
+        // No angle out and no angle gate, unlike the probe arm: banked steering always
+        // runs.
         Vector throttle = TurnHelper::GetAngularThrottle(owner->GetTransform().rotation,
                                                            basis, nullptr);
 
@@ -219,25 +210,25 @@ int CDodgeMissileIdea::Update(float /*m_DeltaTime*/)
     {
         return IDEA_RESULT_RUNNING;
     }
-    // else m_Mode == 0: zero command into the shared tail.
+    // DODGE_MISSILE_AFTERBURN: a zero command into the shared tail.
 
-    // Shared by modes 0 and 1, so SetThrustersActive(true) fires on both.
+    // Shared by DODGE_MISSILE_AFTERBURN and DODGE_MISSILE_BREAK, so both switch the
+    // thrusters on.
     thrust->SetAxisThrottle(command);
     thrust->SetThrottle(1.0f, THROTTLE_MODE_ENGINE);
     thrust->SetThrustersActive(true);
     return IDEA_RESULT_RUNNING;
 }
 
-// FUN_062d9ae0 (RET 4): BaseWatcher::set on m_MissileWatcher with the object's Watchable, or
-// null.
+// Retail: 0x062d9ae0
 void CDodgeMissileIdea::SetWatchObject(IObjRW const* object)
 {
     m_MissileWatcher.Set(object);
 }
 
-// Own vtable slot 4 -- LAB_062d9a70. Stand down: zero nudge and axis throttle,
-// thrusters off. Retail re-zeroes the stack scratch before each call; Handle +
-// 0x18 is recomputed per call and never tested.
+// The zero vector is cleared again before the second call, as in the original. m_Handle is
+// not tested.
+// Retail: 0x062d9a70
 void CDodgeMissileIdea::Commit()
 {
     Vector zeroVector{ 0.0f, 0.0f, 0.0f };

@@ -1,29 +1,28 @@
-// MatchThrottle2Idea: matches the throttle of a watched ship, from the distance and closing
+// CMatchThrottle2Idea: matches the throttle of a watched ship, from the distance and closing
 // speed to it, and so holds station behind it.
 //
 // The class is declared in MatchThrottle2Idea.h. Update converts the distance and speed through the
-// owner's thrust model into a throttle for the ThrustManager; TrailBehavior embeds it.
+// ship's thrust model into a throttle for the ThrustManager; TrailBehavior embeds it.
 //
 // Retail: Common.dll, class MatchThrottle2Idea.
 
 #include "MatchThrottle2Idea.h"
-#include "Port/BitCast.h"  // BitCast
-#include "Common/AISteer.h"   // BearingAngleToPoint, GetIfacePositionOrZero
-#include "AI/Behavior.h"  // Behavior_GetProjectedThrottle / D8, Behavior_GetTimeToAccelerate / ...
-#include "Common/Equip.h"    // ThrustEquipType (IObjInspect::get_speed's 2nd argument)
-#include "Common/Csys.h"      // Matrix / Transform
-#include "Common/IObjInspectImpl.h"     // IObjInspect / IObjRW / IBehaviorManager / ObjRwFromWatchable
-#include "Common/PathfindManager.h"  // PathfindManager (IBehaviorManager::Pathfind)
-#include "Common/SystemManager.h" // SystemManager / ThrustManager (BaseIdea::Handle)
-#include "X86Math/X86Math.h"          // CI3DMathEngine::TransformMatrix
+#include "Port/BitCast.h"
+#include "Common/AISteer.h"
+#include "AI/Behavior.h"
+#include "Common/Equip.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/PathfindManager.h"
+#include "Common/SystemManager.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
-#include "AI/AISteerInternal.h"  // the free AI geometry functions
+#include "AI/AISteerInternal.h"
 
 // ----------------------------------------------------------------------------
-// MatchThrottle2Idea. Handle is the SystemManager, Context the IBehaviorManager,
-// Object the owner IObjRW.
+// CMatchThrottle2Idea
 // ----------------------------------------------------------------------------
 
 // Helpers local to this file.
@@ -34,9 +33,9 @@ namespace
         return context->GetPathfind();
     }
 
-    // The shared tail of FUN_062d65f0 / FUN_062d6670: the watcher is re-read with no
-    // null test (a null watch faults in retail) and its position copied to
-    // Pathfind+0x200.
+    // The shared end of SetWatchAndPosition and SetWatchAndDistance: the watched object is
+    // read back with no null test (watching null crashes, as in the original) and its
+    // position copied to PathfindManager::CachedTargetPosition.
     void MirrorWatchedPosition(IBehaviorManager* context, BaseWatcher const& watcher)
     {
         PathfindManager* const pathfind = MatchPathfindOf(context);
@@ -44,16 +43,17 @@ namespace
     }
 } // namespace
 
-// FUN_062d5aa0. m_Distance (+0x28) and m_CruiseSpeed/m_EngineSpeed (+0x4c/+0x50) are not written by
-// retail's ctor (they are set by SetWatchAnd* / SetContext); the port zeroes them.
+// m_Distance, m_CruiseSpeed and m_EngineSpeed, which the original's constructor leaves unset
+// (SetWatchAnd* and SetContext set them), start at zero here.
+// Retail: 0x062d5aa0
 CMatchThrottle2Idea::CMatchThrottle2Idea()
     : CBaseIdea()
     , m_Watcher()
     , m_Position{ 0.0f, 0.0f, 0.0f }
-    , m_Distance(0.0f)              // not written by retail
+    , m_Distance(0.0f)
     , m_ReferenceSpeed(0.0f)
     , m_ThrottleBias(0.0f)
-    , m_MaxBearing(0.78539819f)     // 0x3f490fdb
+    , m_MaxBearing(0.78539819f)
     , m_MatchCruise(1)
     , m_KeepThrottleOnCommit(0)
     , m_MatchNudge(0)
@@ -62,14 +62,14 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_CatchingUp(0)
     , m_ClosingFloor(-200.0f)
     , m_ClosingBias(-0.5f)
-    , m_CruiseSpeed(0.0f)                 // not written by retail
-    , m_EngineSpeed(0.0f)                 // not written by retail
+    , m_CruiseSpeed(0.0f)
+    , m_EngineSpeed(0.0f)
     , m_ClosingWindow(5.0f)
     , m_CatchUpRange(500.0f)
 {
 }
 
-// Slot 0, LAB_062d5b50 (RET 0xc).
+// Retail: 0x062d5b50
 bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, IBehaviorManager* inContext)
 {
     if (inObject == nullptr || inHandle == nullptr)
@@ -82,21 +82,21 @@ bool CMatchThrottle2Idea::SetContext(IObjRW* inObject, SystemManager* inHandle, 
 
     IObjInspect const* const owner = m_Object;
 
-    // Retail shares one argument frame between the two calls: get_speed's result is
-    // stored over a pushed dword and reused as FUN_062e5850's third argument.
-    // 300.0f is .rdata:0639fe30.
+    // The top cruise speed is passed on as the target speed of
+    // Behavior_GetTimeToAccelerate; 300 is added in double.
     float const cruiseSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
     m_CruiseSpeed = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, cruiseSpeed, 0.0f, THRUST_EQUIP_CRUISE) + 300.0f);
 
-    // Same pair for Engine; 50.0f is .rdata:0639e6d4.
+    // The same pair for the engine, plus 50.
     float const engineSpeed = Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_ENGINE);
     m_EngineSpeed = (float)(
         (double)Behavior_GetTimeToAccelerate(owner, 0.0f, engineSpeed, 0.0f, THRUST_EQUIP_ENGINE) + 50.0f);
     return true;
 }
 
-// Slot 2, LAB_062d5bf0 (RET 4). The argument is never read.
+// The argument is never read.
+// Retail: 0x062d5bf0
 void CMatchThrottle2Idea::SyncCruise(float deltaTime)
 {
     (void)deltaTime;
@@ -114,11 +114,11 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
     bool cruise = false;
     watched->IsCruiseActive(cruise);
     Vector const velocity = watched->GetVelocity();
-    unsigned char const engaged = thrust.CruiseEngaged;           // Handle+0x2c
+    unsigned char const engaged = thrust.CruiseEngaged;
 
     if (cruise)
     {
-        // 900.0f is .rdata:063a0494; unordered leaves.
+        // Engage once the watched ship is faster than 30 (squared: 900); NaN leaves.
         double const speedSq = ((double)velocity.y * velocity.y +
                                 (double)velocity.z * velocity.z) +
                                (double)velocity.x * velocity.x;
@@ -131,7 +131,7 @@ void CMatchThrottle2Idea::SyncCruise(float deltaTime)
         thrust.EngageCruise(true);
 }
 
-// Slot 4, LAB_062d6550.
+// Retail: 0x062d6550
 void CMatchThrottle2Idea::Commit()
 {
     SystemManager* const sys = m_Handle;
@@ -146,7 +146,7 @@ void CMatchThrottle2Idea::Commit()
     MatchPathfindOf(m_Context)->CachedTargetPosition = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
-// FUN_062d65f0 (RET 8).
+// Retail: 0x062d65f0
 void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object2, Vector const& point)
 {
     m_Watcher.Set(object2);
@@ -155,8 +155,8 @@ void CMatchThrottle2Idea::SetWatchAndPosition(IObjRW const* object2, Vector cons
     MirrorWatchedPosition(m_Context, m_Watcher);
 }
 
-// FUN_062d6670 (RET 8). As FUN_062d65f0, but the point is zeroed and the float
-// lands in +0x28.
+// As SetWatchAndPosition, but the point is zeroed and the distance goes to m_Distance.
+// Retail: 0x062d6670
 void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object2, float distance)
 {
     m_Watcher.Set(object2);
@@ -165,7 +165,8 @@ void CMatchThrottle2Idea::SetWatchAndDistance(IObjRW const* object2, float dista
     MirrorWatchedPosition(m_Context, m_Watcher);
 }
 
-// Slot 1, LAB_062d5ce0 (RET 4). DeltaTime is never read.
+// deltaTime is never read.
+// Retail: 0x062d5ce0
 int CMatchThrottle2Idea::Update(float deltaTime)
 {
     (void)deltaTime;
@@ -186,8 +187,9 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     delta.y = nav->CachedPos.y - watchedPos.y;
     delta.x = nav->CachedPos.x - watchedPos.x;
 
-    // Distance by the 0x5f3759df trick: DistSq stays double except for the rounded
-    // copy that supplies the bit pattern; DistSq * s * (1.5 - 0.5 * s * s * DistSq).
+    // The distance by the fast inverse square root (one Newton step from the 0x5f3759df
+    // seed): distSq stays double except for the rounded copy that supplies the bit pattern;
+    // distSq * s * (1.5 - 0.5 * s * s * distSq).
     double const distSq = ((double)delta.x * delta.x + (double)delta.y * delta.y) +
                           (double)delta.z * delta.z;
     float const distSqF = (float)distSq;
@@ -197,7 +199,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     float const distance = (float)(
         ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq);
 
-    // m_MatchCruise: ask whether the watched ship cruises / rides a lane (slot 23).
+    // m_MatchCruise: ask whether the watched ship cruises or rides a lane.
     bool watchedCruise = false;
     bool watchedLane = false;
     if (m_MatchCruise != 0)
@@ -222,18 +224,17 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     if (m_Distance > 0.0f)
     {
         Vector watchedCenter;
-        GetIfacePositionOrZero(&watchedCenter, watched);   // FUN_062e60e0
+        GetIfacePositionOrZero(&watchedCenter, watched);
 
-        // Inside 95% of the standoff (0.95 is a double, .rdata:063a04a0) the aim is
-        // zero.
+        // Inside 95% of the standoff (0.95 as a double) the aim is zero.
         if ((double)m_Distance * 0.95 > distance)
         {
             aim = Vector{ 0.0f, 0.0f, 0.0f };
         }
         else
         {
-            // Standoff = max(radius, atmosphere) of the watched object (FUN_062e6010)
-            // + own cached radius + m_Distance.
+            // standoff = max(radius, atmosphere) of the watched object + the own cached
+            // radius + m_Distance.
             nav->RefreshPos();
             float const ownRadius = nav->CachedRadius;
             float const standoff = (float)(
@@ -246,7 +247,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
             away.x = nav->CachedPos.x - watchedCenter.x;
             Vector awayDir;
             VecNormalize3(&away, &awayDir);
-            // (Standoff * dir) rounded, then + the watched centre.
+            // (standoff * dir) rounded, then + the watched centre.
             aim.x = standoff * awayDir.x;
             aim.y = standoff * awayDir.y;
             aim.z = standoff * awayDir.z;
@@ -269,7 +270,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         aim.z = m_Position.z - nav->CachedPos.z;
     }
 
-    // Both forward vectors: the watched one by FUN_062e6150, the own one as -column 2.
+    // Both forward vectors: the watched one by GetNegatedIfaceDirection, the own one as minus
+    // column 2.
     Vector watchedFwd;
     GetNegatedIfaceDirection(&watchedFwd, watched);
     Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
@@ -280,7 +282,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
 
     float throttle;
     int mode;
-    // Dot accumulated x, z, y.
+    // Dot summed x, z, y.
     double const facing = ((double)ownFwd.x * watchedFwd.x + (double)ownFwd.z * watchedFwd.z) +
                           (double)ownFwd.y * watchedFwd.y;
     if (!(facing > 0.0) && !(m_Distance > 0.0f))
@@ -289,17 +291,17 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     }
     else
     {
-        // Closing = |Aim| * clamp(dot(WatchedFwd, unit(Aim))): how far ahead of the
-        // owner, along the watched heading, the aim point lies.
+        // closing = |aim| * clamp(dot(watchedFwd, unit(aim))): how far ahead of the ship,
+        // along the watched heading, the aim point lies.
         Vector aimDir;
         VecNormalize3(&aim, &aimDir);
-        double const cos = ClampedDot3(watchedFwd, aimDir);         // FUN_062e1630
+        double const cos = ClampedDot3(watchedFwd, aimDir);
         double const aimLen = std::sqrt(((double)aim.x * aim.x + (double)aim.z * aim.z) +
                                         (double)aim.y * aim.y);
         float const closing = (float)(aimLen * cos);
 
-        // Retail calls get_speed(1.0f, type) and discards the result; m_ReferenceSpeed takes
-        // the matching cached speed.
+        // The original asks for the top speed and drops the result; m_ReferenceSpeed takes
+        // the matching value from SetContext.
         if (watchedCruise)
         {
             (void)Behavior_GetSpeed(owner, 1.0f, THRUST_EQUIP_CRUISE);
@@ -314,14 +316,14 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         }
 
         m_ThrottleBias = 0.0f;
-        // Unordered skips the bias block.
+        // NaN skips the bias block.
         if (m_ClosingWindow < std::fabs(closing))
         {
             m_ThrottleBias = (float)((double)closing / m_ReferenceSpeed);
             if ((double)watchedSpeed > 0.01 && ownSpeed > watchedSpeed && closing > 0.0f)
             {
                 // Time to slow from the own speed to the watched one, and the
-                // distance covered meanwhile (stored to +0x2c).
+                // distance covered meanwhile (stored in m_ReferenceSpeed).
                 ThrustEquipType const type = (ThrustEquipType)mode;
                 float const slowTime = Behavior_GetTimeToAccelerate(owner, 0.0f, ownSpeed, watchedSpeed, type);
                 float const slowDistance = Behavior_GetDistanceTravelled(owner, 0.0f, ownSpeed, slowTime, type);
@@ -342,7 +344,7 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     {
         mode = THROTTLE_MODE_CRUISE;
         if (matchThrottle > 0.8f && throttle < 0.8f)
-            throttle = 0.8f;                                        // 0x3f4ccccd
+            throttle = 0.8f;
     }
     else
     {
@@ -350,9 +352,9 @@ int CMatchThrottle2Idea::Update(float deltaTime)
     }
 
     // Target outside the bearing cone and more than 200 out: set the throttle
-    // directly (Mode 2) or 0, skipping catch-up and the thruster notify.
-    if (BearingAngleToPoint(owner, m_Position) > m_MaxBearing &&                 // FUN_062e1c90
-        GetSignedRadialClearanceToPoint(nav, m_Position) > 200.0f)              // FUN_062e4ea0
+    // (cruise) or 0, skipping catch-up and the thrusters.
+    if (BearingAngleToPoint(owner, m_Position) > m_MaxBearing &&
+        GetSignedRadialClearanceToPoint(nav, m_Position) > 200.0f)
     {
         sys->Thrust.SetThrottle((mode == THROTTLE_MODE_CRUISE) ? throttle : 0.0f, mode);
     }
@@ -362,10 +364,10 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         if (m_AllowCatchUp != 0 && distance > m_CatchUpRange)
         {
             m_CatchingUp = 1;
-            throttle = 1.2f;                                        // 0x3f99999a
+            throttle = 1.2f;
             mode = THROTTLE_MODE_CRUISE;
         }
-        if (m_AllowAfterburner != 0 || sys->Timers.IsTimer4Active())   // FUN_062e8850
+        if (m_AllowAfterburner != 0 || sys->Timers.IsTimer4Active())
         {
             if (!sys->SelfTarget.Iface->IsPlayer() && mode == THROTTLE_MODE_ENGINE)
                 sys->Thrust.SetThrustersActive(throttle > 2.0f);
@@ -377,12 +379,12 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         sys->Thrust.SetThrottle(throttle, mode);
     }
 
-    // No nudge matching while PathfindManager::m_AvoidRecordKind bit 0 is set or m_MatchNudge is
-    // clear.
+    // No nudge matching while the avoidance record has its AVOID_RECORD_NUDGE bit or
+    // m_MatchNudge is clear.
     if ((MatchPathfindOf(m_Context)->GetAvoidRecordKind() & AVOID_RECORD_NUDGE) != 0 || m_MatchNudge == 0)
         return IDEA_RESULT_RUNNING;
 
-    // The watched ship's nudge vector (slot 21); its length is compared unrounded.
+    // The watched ship's nudge vector; its length is compared unrounded.
     Vector nudge{ 0.0f, 0.0f, 0.0f };
     watched->GetNudgeVec(nudge);
     double const nudgeLenD = std::sqrt(((double)nudge.z * nudge.z + (double)nudge.y * nudge.y) +
@@ -395,9 +397,8 @@ int CMatchThrottle2Idea::Update(float deltaTime)
         return IDEA_RESULT_RUNNING;
     }
 
-    // Watched speed for that nudge, the own throttle for that speed, along the unit
-    // nudge, into IObjAffect::set_nudge_vec (Object+4, slot 2). Direct vcalls, no
-    // null tests.
+    // The watched speed for that nudge, the own throttle for that speed, along the unit
+    // nudge, into IObjAffect::SetNudgeVec. No null tests.
     float const nudgeSpeed = watched->GetSpeed(nudgeLen, THRUST_EQUIP_TRADELANE);
     float const nudgeThrottle = owner->GetProjectedThrottle(nudgeSpeed, THRUST_EQUIP_TRADELANE);
     Vector nudgeDir;
