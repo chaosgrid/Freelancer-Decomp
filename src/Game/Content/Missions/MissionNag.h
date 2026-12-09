@@ -14,22 +14,22 @@
 struct MsnNpc;
 
 // ---------------------------------------------------------------------------------------
-// Nag objects: the values of the mission's +0x204 map (id -> object), created by
-// Act_NagGreet / Act_NagDistTowards / Act_NagDistLeaving, erased by Act_NagOff, fed by the
-// dispatcher tail (FUN_06ecef10) and deleted by slot 22 and the dtor.
+// Nag objects: the values of CMissionScript::Nags (id -> object), created by
+// Act_NagGreet / Act_NagDistTowards / Act_NagDistLeaving, erased by Act_NagOff, fed by
+// CMissionScript::DispatchNagMessage and deleted by CMissionScript::EndMission and the
+// mission's dtor.
 // ---------------------------------------------------------------------------------------
 
-// Base nag. Vtable 06fb5eb4 (set by the dtor body FUN_06ecc2e0): +0x00 FUN_06ecf4f0 (scalar
-// deleting dtor), +0x04 purecall, +0x08 FUN_06ecf190. No ctor of its own (inlined).
+// Base nag: one nag line source of a mission, fed the messages listed in MessageIDs.
 class CMissionNag
 {
 public:
     CMissionNag();
     virtual ~CMissionNag();
 
-    // +0x04 (RET 8): one message of MessageIDs.
+    // One message of MessageIDs.
     virtual bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) = 0;
-    // +0x08 FUN_06ecf190 (RET 4): send the nag line Name to the player.
+    // Sends the nag line name to the player.
     virtual void Say(char const* name);
 
     // The stores every nag Act makes after the new; the player state's system record is not
@@ -37,22 +37,22 @@ public:
     void FillSpeaker(CMissionScript* mission, MsnNpc* npc);
 
 
-    unsigned int SpeakerID;           // +0x04 SpaceObj id of the speaker label (0 = none)
+    unsigned int SpeakerID;           // SpaceObj id of the speaker label (0 = none)
 
     unsigned int PlayerID;
 
-    unsigned int SystemID;            // +0x0c the player's system (message 0x3b updates it)
+    unsigned int SystemID;            // the player's system (SYSTEM_ENTER updates it)
 
-    Costume const* SpeakerCostume;    // +0x10 &[NPC] space_costume of the speaker, or null
-    unsigned int VoiceID;             // +0x14 [NPC] voice, or 0
-    unsigned int LineID;              // +0x18 GetNicknameId of the last line
-    unsigned int SpeakerNameID;       // +0x1c [NPC] individual_name, or 1
+    Costume const* SpeakerCostume;    // &[NPC] space_costume of the speaker, or null
+    unsigned int VoiceID;             // [NPC] voice, or 0
+    unsigned int LineID;              // GetNicknameID of the last line
+    unsigned int SpeakerNameID;       // [NPC] individual_name, or 1
 
-    unsigned char Done;              // +0x20 set -> FUN_06ecef10 unlinks the object
-    std::vector<pub::Controller::Message> MessageIDs; // +0x24 messages HandleMessage gets
+    unsigned char Done;              // set: DispatchNagMessage removes the object
+    std::vector<pub::Controller::Message> MessageIDs; // messages HandleMessage gets
 };
 
-// Greet nag: new(0x34), ctor inline in LAB_06ecc080, vtable 06fb5ea8; messages {0x28}.
+// Greet nag: message LAUNCH_COMPLETE.
 class CMissionNagGreet : public CMissionNag
 {
 public:
@@ -60,15 +60,15 @@ public:
     bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 };
 
-// Distance nag: new(0x70), ctor FUN_06ecf3a0, vtable 06fb6098; messages
-// {0x20, 0xb, 0x3e, 0x16, 0x11, 0x27}.
+// Distance nag: messages HEARTBEAT, COMM_COMPLETE, TIMER_EXPIRED, TRADELANE_ENTER,
+// DOCK_COMPLETE and DOCK_EVENT.
 class CMissionNagDist : public CMissionNag
 {
 public:
     CMissionNagDist();
     bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
     void Say(char const* name) override;
-    // +0x0c LAB_06ecf5b0: one nag spent; the last one fails the mission with FailMadLibID.
+    // One nag spent; the last one fails the mission with FailMadLibID.
     virtual bool CountDown();
 
     // pub::SpaceObj::GetLocation of the target into Position.
@@ -81,22 +81,22 @@ private:
 
 public:
     CMissionScript* Mission;
-    unsigned int TargetID;            // +0x38 SpaceObj id of the target label (0 = position)
-    float Distance;                   // +0x3c (ctor 2000.0)
-    unsigned int FailMadLibID;        // +0x40 (ctor 1)
-    Vector Position;                  // +0x44 the target's position
-    Vector LastPosition;              // +0x50 the player's position at the last check
-    float Threshold;                  // +0x5c (900.0 per timer start)
-    unsigned char PositionMode;      // +0x60 Say speaks the position lines (ctor 0)
-    unsigned char NagInCombat;       // +0x61 (ctor 0)
-    unsigned char NagOutOfCombat;    // +0x62 (ctor 1)
-    unsigned char LeavingArea;       // +0x63 (ctor 0) "nag_leaving_mission_area"
-    unsigned int TimerID;             // +0x64 pub::SetTimer id (DAT_06fce76c)
-    unsigned char Armed;             // +0x68 (ctor 0)
-    int NagsLeft;                     // +0x6c (ctor 4)
+    unsigned int TargetID;            // SpaceObj id of the target label (0 = position)
+    float Distance;
+    unsigned int FailMadLibID;
+    Vector Position;                  // the target's position
+    Vector LastPosition;              // the player's position at the last check
+    float Threshold;                  // 900.0 per timer start
+    unsigned char PositionMode;      // Say speaks the position lines
+    unsigned char NagInCombat;
+    unsigned char NagOutOfCombat;
+    unsigned char LeavingArea;       // "nag_leaving_mission_area"
+    unsigned int TimerID;             // pub::SetTimer id
+    unsigned char Armed;
+    int NagsLeft;
 };
 
-// Act_NagGreet: new(0x44), ctor FUN_06ecbf90, vtable 06fb5e9c.
+// Act_NagGreet: adds a greet nag under m_NagID.
 class CActNagGreet : public CAct
 {
 public:
@@ -105,11 +105,11 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_NagID;      // +0x0c ID_String CreateID(s0)
+    unsigned int m_NagID;      // CreateID(s0)
     FixedString<0x30> m_Speaker;
 };
 
-// Act_NagDistLeaving: new(0x94), ctor FUN_06ecb4a0, vtable 06fb5e48.
+// Act_NagDistLeaving: adds a distance nag under m_NagID, replacing one with the same id.
 class CActNagDistLeaving : public CAct
 {
 public:
@@ -118,18 +118,18 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_NagID;             // +0x0c ID_String CreateID(s0)
+    unsigned int m_NagID;             // CreateID(s0)
     FixedString<0x30> m_Speaker;
-    FixedString<0x30> m_Target;           // +0x44 s2 (label, or "position")
-    Vector m_Position;                // +0x78 (ctor 0) f3..f5 with "position"
-    unsigned char m_HasPosition;     // +0x84 (ctor 0)
-    float m_Distance;                 // +0x88 (ctor 4000.0)
-    unsigned int m_FailMadLibID;      // +0x8c (ctor 1)
-    unsigned char m_NagInCombat;     // +0x90 (ctor 0)
-    unsigned char m_NagOutOfCombat;  // +0x91 (ctor 1)
+    FixedString<0x30> m_Target;           // s2 (label, or "position")
+    Vector m_Position;                // f3..f5 with "position"
+    unsigned char m_HasPosition;
+    float m_Distance;
+    unsigned int m_FailMadLibID;
+    unsigned char m_NagInCombat;
+    unsigned char m_NagOutOfCombat;
 };
 
-// Act_NagDistTowards: new(0x90), ctor FUN_06ecb9e0, vtable 06fb5e88.
+// Act_NagDistTowards: adds a distance nag under m_NagID, replacing one with the same id.
 class CActNagDistTowards : public CAct
 {
 public:
@@ -138,17 +138,17 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_NagID;             // +0x0c ID_String CreateID(s1)
+    unsigned int m_NagID;             // CreateID(s1)
     FixedString<0x30> m_Speaker;
-    FixedString<0x30> m_Target;           // +0x44 s3 ("OBJ" form)
-    float m_Distance;                 // +0x78 (ctor 4000.0)
-    unsigned int m_FailMadLibID;      // +0x7c (ctor 1)
-    Vector m_Position;                // +0x80 (ctor 0) f3..f5 ("POS" form)
-    unsigned char m_NagInCombat;     // +0x8c (ctor 0)
-    unsigned char m_NagOutOfCombat;  // +0x8d (ctor 1)
+    FixedString<0x30> m_Target;           // s3 ("OBJ" form)
+    float m_Distance;
+    unsigned int m_FailMadLibID;
+    Vector m_Position;                // f3..f5 ("POS" form)
+    unsigned char m_NagInCombat;
+    unsigned char m_NagOutOfCombat;
 };
 
-// Act_NagOff: new(0x10), ctor FUN_06ecc310, vtable 06fb5ec0.
+// Act_NagOff: removes the nag under m_NagID.
 class CActNagOff : public CAct
 {
 public:
@@ -157,5 +157,5 @@ public:
     bool Execute() override;
 
 private:
-    unsigned int m_NagID; // +0x0c ID_String CreateID(s0)
+    unsigned int m_NagID; // CreateID(s0)
 };

@@ -4,7 +4,7 @@
 
 #include "MissionDialogs.h"
 
-#include "Core/StaticIDs.h"   // TU28's 16 static-init thunks 06ef2070-06ef2250
+#include "Core/StaticIDs.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Universe/SystemInfo.h"
@@ -14,7 +14,6 @@
 #include <memory>
 #include <utility>
 
-// LAB_06ef2270 (atexit FUN_06ef22a0).
 std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
 // The id of the previous line starts at 0 and carries over from speaker to
@@ -48,7 +47,7 @@ void MissionDialog::Load(INIReader* reader)
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;
             line.Comm.TextID = pub::GetNicknameID(reader->GetValueString(2));
-            line.Comm.TargetID = 0;   // retail leaves +0x74 unset until StartMissionDialog
+            line.Comm.TargetID = 0;   // the original leaves it unset until StartMissionDialog
             line.First = (prevLineID & ID_VALUE_MASK) == 0 ? 1 : 0;
             it->second.push_back(line);
             prevLineID = line.Comm.TextID;
@@ -62,7 +61,7 @@ void MissionDialog::Load(INIReader* reader)
     }
 }
 
-// Speaker, TargetId and TextId are those of the last first line seen.
+// speaker, targetID and textID are those of the last first line seen.
 // Retail: 0x06ef2610
 bool MissionDialog::Start(unsigned int const* playerID)
 {
@@ -91,7 +90,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             MissionDialogLine& line = *lineIt;
             // The target. "Player" is the ship of the player whose ship has the resolved id,
             // else of the mission's player; any other name must be a ship or solar of the
-            // system. A miss clears bResult; the line keeps its old target id and its
+            // system. A miss clears result; the line keeps its old target id and its
             // first-line part is skipped.
             unsigned int lineTargetID = System->FindObjectIDByName(&line.Target, ControllerID);
             bool targetFound = false;
@@ -120,9 +119,8 @@ bool MissionDialog::Start(unsigned int const* playerID)
                 line.Comm.TargetID = lineTargetID;
                 if (line.First != 0)
                 {
-                    // Retail builds an unread TString copy of the speaker's name here; not
-                    // reproduced. A missing player state keeps the previous Speaker; a player
-                    // without a ship, or a missing object, sets it null. Both clear bResult.
+                    // A missing player state keeps the previous speaker; a player without a
+                    // ship, or a missing object, sets it null. Both clear result.
                     unsigned int speakerID = System->FindObjectIDByName(&line.Speaker, ControllerID);
                     if (line.Speaker == "Player")
                     {
@@ -154,7 +152,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
         }
 
         // The speaker object of this map entry (same resolution as the target) gets the
-        // comms (+0x108); a miss clears bResult.
+        // comms as its PendingComms; a miss clears result.
         unsigned int ownerID = System->FindObjectIDByName(&it->first, ControllerID);
         CContentSpaceObj* owner = nullptr;
         if (it->first == "Player")
@@ -175,8 +173,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
             result = false;
     }
 
-    // The first line from its speaker; 1.0f when the target is a player's ship (player map
-    // DAT_06fd0bbc), else 0.5f.
+    // The first line from its speaker; 1.0f when the target is a player's ship, else 0.5f.
     if (speaker == nullptr)
         return result;
     float duration = 0.5f;

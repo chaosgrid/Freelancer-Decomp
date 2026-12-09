@@ -1,9 +1,8 @@
 // The mission trigger conditions: one class per Cnd_* key of a mission ini [Trigger] section.
 //
-// Every Cnd_* key is one retail class created by the opcode factory FUN_06ebb850 and stored at
-// trigger+0x04 (one condition per trigger). The factory also pushes the message id(s) the
-// condition listens to into trigger+0x18; the id is noted on each class below ("event"). The
-// bodies are in MissionCnd.cpp.
+// Trigger::Load creates the condition of a [Trigger] section (one per trigger) and pushes the
+// message ids it listens to into the trigger's EventIDs; each class below names its messages.
+// The bodies are in MissionCnd.cpp.
 //
 // Retail: Content.dll.
 
@@ -16,56 +15,48 @@
 #include <cstdio>
 #include <list>
 
-// Recurring retail idioms:
-// - ID_String fields (ID_String::clear in the ctor) are held as unsigned int.
-// - "len dword + char[N]" fields are TString<N> (Common): the ctor writes 0/0 and then
-//   assigns "" (FUN_06ed0160 for N = 0x30, FUN_06ead6c0 for N = 0x20); every Parse copy
-//   is the same clamp-to-N-1 assignment with a null source giving the empty string.
-// - FUN_06f49b00(&mission+0x0c) followed by a read of the mission's cached player state
-//   (+0x08): the port looks the state up with FindContentPlayerState(PlayerId) (see
-//   MissionCnd.cpp GetMissionPlayerState).
+// Recurring forms:
+// - IDString fields (label ids from CreateID) are held as unsigned int.
+// - Text fields are FixedString<N>; every Parse copy clamps to N-1 characters, a null source
+//   giving the empty string.
+// - The mission's cached player state is read only after FindContentPlayerState(PlayerID)
+//   finds the player (see GetMissionPlayerState in MissionCnd.cpp).
 
 class INIReader;
 struct CMissionScript;
 
-// Base condition. Vtable 06fb565c: +0x00 LAB_06ebf6d0 (scalar deleting dtor),
-// +0x04/+0x08 purecall, +0x0c/+0x10 FUN_06ebf720 (no-op), +0x14/+0x18 FUN_06ebf6f0 (no-op).
-// Fields: +0x04 owning mission (trigger+0x14), +0x08 ID_String cleared by the ctor and set
-// to the owning trigger's id by the factory (trigger+0x2c).
-// Derived classes use the dtor FUN_06ec44a0 (FUN_06ec44c0 restores the base vptr).
+// Base condition: the condition of one trigger. m_Mission is the owning mission, m_TriggerID
+// the owning trigger's id (set by Trigger::Load).
 class CCnd
 {
 public:
     explicit CCnd(CMissionScript* inMission);
     virtual ~CCnd();
 
-    // +0x04: reads the rest of the Cnd_* line.
+    // Reads the rest of the Cnd_* line.
     virtual void Parse(INIReader& reader) = 0;
-    // +0x08: FUN_06eb9af0 passes (event id, message parms); FUN_06eb82c0 passes (-1, null)
-    // when the trigger is activated.
+    // CMissionScript::DispatchTriggerEvent passes (message id, message parms);
+    // CMissionScript::ActivateTrigger passes (-1, null) when the trigger is activated.
     virtual bool Matches(pub::Controller::Message eventID, void const* eventParms) = 0;
-    // +0x0c: called by FUN_06eb82c0 on activation and by FUN_06ebb830 on re-arm.
+    // Called by CMissionScript::ActivateTrigger on activation and by Trigger::Rearm on re-arm.
     virtual void OnActivate();
-    // +0x10: base FUN_06ebf720 (no-op). The name is a guess.
+    // Called by CMissionScript::EndMission for every active trigger; no condition overrides it.
     virtual void OnMissionEnd();
-    // +0x14: writes the condition state into the save file (Cnd_Timer LAB_06ec16c0 fprintf).
+    // Writes the condition state into the save file.
     virtual void Save(FILE* file);
-    // +0x18: reads it back (Cnd_Timer FUN_06ec16e0 walks the current section).
+    // Reads it back from the current section.
     virtual void Load(INIReader* reader);
 
-    // FUN_06ebf700 (shared with Act by /OPT:ICF): +0x08 = id.
     void SetTriggerID(unsigned int id);
 
 protected:
     CMissionScript* m_Mission;
 
 private:
-    unsigned int m_TriggerID;  // +0x08 ID_String
+    unsigned int m_TriggerID;
 };
 
-// Cnd_BaseEnter: new(0x10), ctor inline in FUN_06ebb850 (06ebb8c0), vtable 06fb5770,
-// event 1 (inline push at 06ebb8f4). Cnd_BaseExit: same class shape, vtable 06fb5744,
-// event 2. Parse FUN_06ebf770, Matches LAB_06ebf750 (both shared).
+// Cnd_BaseEnter (message BASE_ENTER) and Cnd_BaseExit (BASE_EXIT) share Parse and Matches.
 class CCndBaseEnter : public CCnd
 {
 public:
@@ -74,7 +65,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_BaseID; // +0x0c (ctor 0; "ANY" leaves 0 = any base)
+    unsigned int m_BaseID; // "ANY" leaves 0: any base
 };
 
 class CCndBaseExit : public CCnd
@@ -88,38 +79,37 @@ private:
     unsigned int m_BaseID;
 };
 
-// Cnd_CargoScanned: new(0x7c), ctor inline (06ebb9c2), vtable 06fb5710, event 3.
+// Cnd_CargoScanned: message CARGO_SCANNED.
 class CCndCargoScanned : public CCnd
 {
 public:
     explicit CCndCargoScanned(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ebf940
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
     void OnActivate() override;
 
 private:
     FixedString<0x30> m_ScannerLabel;
     FixedString<0x30> m_ScannedLabel;
-    unsigned int m_ScannerID;    // +0x74 (ctor 0) resolved id, written by OnActivate
-    unsigned int m_ScannedID;    // +0x78 (ctor 0) resolved id, written by OnActivate
+    unsigned int m_ScannerID;    // resolved id, written by OnActivate
+    unsigned int m_ScannedID;    // resolved id, written by OnActivate
 };
 
-// Cnd_CharSelect: new(0x38), ctor inline (06ebba73), vtable 06fb56e4, event 0x1b.
-// Cnd_RumorHeard shares the Parse (FUN_06ebfa20) and the layout (vtable 06fb51dc).
+// Cnd_CharSelect: message GF_OBJ_SELECT. Cnd_RumorHeard shares its Parse and its fields.
 class CCndCharSelect : public CCnd
 {
 public:
     explicit CCndCharSelect(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ebfac0
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID;  // +0x0c pub::GF::FindLocation(base, s1)
+    unsigned int m_LocationID;  // pub::GF::FindLocation(base, s1)
     FixedString<0x20> m_Character;
-    unsigned int m_BaseID;      // +0x34 pub::GetBaseID(s2)
+    unsigned int m_BaseID;      // pub::GetBaseID(s2)
 };
 
-// Cnd_CommComplete: new(0x48), ctor inline (06ebbb0e), vtable 06fb56b4, event 0xb.
+// Cnd_CommComplete: message COMM_COMPLETE.
 class CCndCommComplete : public CCnd
 {
 public:
@@ -129,19 +119,19 @@ public:
     void OnActivate() override;
 
 private:
-    FixedString<0x30> m_SourceLabel;  // +0x0c optional s1
-    unsigned int m_CommID;        // +0x40 pub::GetNicknameId(s0)
+    FixedString<0x30> m_SourceLabel;  // optional s1
+    unsigned int m_CommID;        // pub::GetNicknameID(s0)
     unsigned int m_SourceObjID;
 };
 
-// CCndCmpToPlane::Side, the "inside" / "outside" of the script line.
+// CCndCmpToPlane::m_Side, the "inside" / "outside" of the script line.
 enum CndPlaneSide
 {
     CND_PLANE_INSIDE = 0,
     CND_PLANE_OUTSIDE = 1
 };
 
-// Cnd_CmpToPlane: new(0x58), ctor inline (06ebbb9f), vtable 06fb5688, event 0x20.
+// Cnd_CmpToPlane: message HEARTBEAT.
 class CCndCmpToPlane : public CCnd
 {
 public:
@@ -152,16 +142,16 @@ public:
 
 private:
     FixedString<0x30> m_ObjectLabel;
-    float m_PlaneA;              // +0x40 f2 (not set by the ctor)
+    float m_PlaneA;              // f2
     float m_PlaneB;
     float m_PlaneC;
     float m_PlaneD;
-    int m_Side;                  // +0x50 "inside" 0 / "outside" 1 (not set by the ctor)
-    unsigned int m_ObjectID;     // +0x54 (ctor 0) FUN_06f15940(+0x0c)
+    int m_Side;                  // CndPlaneSide
+    unsigned int m_ObjectID;     // GetLabelShipID(m_ObjectLabel)
 };
 
-// CCndDestroyed::Mode: the s2 keywords; SILENT / EXPLODE are compared with message 0x39's
-// destroy type (parms +0x10).
+// CCndDestroyed::m_Mode: the s2 keywords; SILENT / EXPLODE are compared with the
+// ObjectDestroyedMessage's Kind.
 enum CndDestroyedMode
 {
     CND_DESTROYED_SILENT = 0x0,                 // "SILENT"
@@ -170,7 +160,7 @@ enum CndDestroyedMode
     CND_DESTROYED_ALL = 0x3e7,                  // "ALL"
 };
 
-// Cnd_Destroyed: new(0x54), ctor inline (06ebbc33), vtable 06fb5640, event 0x39.
+// Cnd_Destroyed: message OBJECT_DESTROYED.
 class CCndDestroyed : public CCnd
 {
 public:
@@ -182,15 +172,15 @@ public:
     void Load(INIReader* reader) override;
 
 private:
-    int m_Count;                 // +0x0c destroyed so far (OnActivate 0; not set by the ctor)
-    int m_Needed;                // +0x10 (ctor -1) i1 when >= -1
-    unsigned int m_Label;        // +0x14 ID_String CreateID(s0)
-    FixedString<0x30> m_KillerLabel; // +0x18 optional s3
-    unsigned int m_KillerObjID;  // +0x4c (ctor 0) FUN_06f15940(+0x18)
-    int m_Mode;                  // +0x50 CndDestroyedMode (ctor CND_DESTROYED_ALL_IGNORE_LANDING)
+    int m_Count;                 // destroyed so far (OnActivate 0)
+    int m_Needed;                // i1 when >= -1
+    unsigned int m_Label;        // CreateID(s0)
+    FixedString<0x30> m_KillerLabel; // optional s3
+    unsigned int m_KillerObjID;  // GetLabelShipID(m_KillerLabel)
+    int m_Mode;                  // CndDestroyedMode (default CND_DESTROYED_ALL_IGNORE_LANDING)
 };
 
-// Cnd_DistCircle: new(0xa4), ctor inline (06ebbce4), vtable 06fb5614, event 0x20.
+// Cnd_DistCircle: message HEARTBEAT.
 class CCndDistCircle : public CCnd
 {
 public:
@@ -202,16 +192,16 @@ public:
 private:
     FixedString<0x30> m_ObjectLabel;
     FixedString<0x30> m_CircleObj;
-    unsigned int m_CircleObjID;  // +0x74 (ctor 0) pub::GetNicknameId(+0x44)
-    // +0x78..+0xa3 are not set by the ctor; OnActivate fills them.
-    Vector m_LastPosition;       // +0x78 object position of the previous tick
-    Vector m_CircleCenter;       // +0x84 circle object location, then GetRadius's centre
-    Vector m_Normal;             // +0x90 circle axis: orientation * (0,0,-1), normalised
-    float m_Radius;              // +0x9c pub::SpaceObj::GetRadius
-    float m_PlaneOffset;         // +0xa0 -dot(Normal, location)
+    unsigned int m_CircleObjID;  // pub::GetNicknameID(m_CircleObj)
+    // OnActivate fills the fields below.
+    Vector m_LastPosition;       // object position of the previous tick
+    Vector m_CircleCenter;       // circle object location, then GetRadius's centre
+    Vector m_Normal;             // circle axis: orientation * (0,0,-1), normalised
+    float m_Radius;              // pub::SpaceObj::GetRadius
+    float m_PlaneOffset;         // -dot(m_Normal, location)
 };
 
-// Cnd_DistShip: new(0x98), ctor inline (06ebbd4b), vtable 06fb55e8, event 0x20.
+// Cnd_DistShip: message HEARTBEAT.
 class CCndDistShip : public CCnd
 {
 public:
@@ -225,23 +215,23 @@ public:
 private:
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
-    float m_DistanceSq;           // +0x74 f3, squared when > 0 (not set by the ctor)
-    unsigned char m_Inside;      // +0x78 (ctor 0) "inside" 1 / "outside" 0
-    float m_TickTimer;            // +0x7c (OnActivate = +0x80)
-    float m_TickInterval;         // +0x80 (ctor 0) f4 when > 0
-    int m_TickMode;               // +0x84 (ctor 0) TICK_ALWAYS 0, TICK_TOWARDS 1, TICK_AWAY 2
-    float m_LastDistanceSq;       // +0x88 (OnActivate 0) squared distance of the last tick
-    unsigned int m_ObjectAID;     // +0x8c (ctor 0) FUN_06f15b90(+0x0c)
-    unsigned int m_ObjectBID;     // +0x90 (ctor 0) FUN_06f15b90(+0x40)
+    float m_DistanceSq;           // f3, squared when > 0
+    unsigned char m_Inside;      // "inside" 1 / "outside" 0
+    float m_TickTimer;            // OnActivate sets it to m_TickInterval
+    float m_TickInterval;         // f4 when > 0
+    int m_TickMode;               // CndTickMode (MissionCnd.cpp)
+    float m_LastDistanceSq;       // squared distance of the last tick (OnActivate 0)
+    unsigned int m_ObjectAID;     // GetLabelObjectID(m_ObjectA)
+    unsigned int m_ObjectBID;     // GetLabelObjectID(m_ObjectB)
 };
 
-// Cnd_DistVec: new(0x6c), ctor inline (06ebbdf2), vtable 06fb55c0, event 0x20.
+// Cnd_DistVec: message HEARTBEAT.
 class CCndDistVec : public CCnd
 {
 public:
     explicit CCndDistVec(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ebfd20
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
     void OnActivate() override;
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
@@ -251,17 +241,16 @@ private:
     float m_PositionY;
     float m_PositionZ;
     FixedString<0x30> m_ObjectLabel;
-    float m_DistanceSq;          // +0x4c f5, squared when not <= 0
-    unsigned char m_Inside;     // +0x50 (ctor 0)
-    float m_TickTimer;           // +0x54 (OnActivate = +0x58)
-    float m_TickInterval;        // +0x58 (ctor 0) f6 when >= 0
-    int m_TickMode;              // +0x5c (ctor 0)
-    float m_LastDistanceSq;      // +0x60 (OnActivate 0) squared distance of the last tick
-    unsigned int m_ObjectID;     // +0x64 (ctor 0) FUN_06f15940(+0x18)
+    float m_DistanceSq;          // f5, squared when not <= 0
+    unsigned char m_Inside;
+    float m_TickTimer;           // OnActivate sets it to m_TickInterval
+    float m_TickInterval;        // f6 when >= 0
+    int m_TickMode;              // CndTickMode (MissionCnd.cpp)
+    float m_LastDistanceSq;      // squared distance of the last tick (OnActivate 0)
+    unsigned int m_ObjectID;     // GetLabelShipID in OnActivate, GetLabelObjectID in Matches
 };
 
-// Cnd_DistVecLbl: new(0x30), ctor inline (06ebbe6e), vtable 06fb5594, event 0x20 (inline
-// push at 06ebbecb).
+// Cnd_DistVecLbl: message HEARTBEAT.
 class CCndDistVecLbl : public CCnd
 {
 public:
@@ -272,7 +261,7 @@ public:
     void Save(FILE* file) override;
     void Load(INIReader* reader) override;
 
-    // FUN_06ec0000 ("any"): ticks while any labelled object is in range.
+    // With "any": ticks while any labelled object is in range.
     bool MatchesAny(float deltaSeconds);
     // Ticks only while every labelled object is in range.
     bool MatchesAll(float deltaSeconds);
@@ -281,17 +270,16 @@ private:
     float m_PositionX;
     float m_PositionY;
     float m_PositionZ;
-    unsigned int m_Label;    // +0x18 ID_String (ctor DAT_06fcefc8 = CreateID(null)) CreateID(s2)
-    float m_DistanceSq;      // +0x1c f6, squared when not <= 0
-    unsigned char m_Inside; // +0x20 (ctor 0)
-    unsigned char m_Any;    // +0x21 s1 == "any"
-    float m_TickTimer;       // +0x24 (OnActivate = +0x28)
-    float m_TickInterval;    // +0x28 (ctor 0) f7 when >= 0
+    unsigned int m_Label;    // CreateID(s2); CreateID(null) until parsed
+    float m_DistanceSq;      // f6, squared when not <= 0
+    unsigned char m_Inside;
+    unsigned char m_Any;    // s1 == "any"
+    float m_TickTimer;       // OnActivate sets it to m_TickInterval
+    float m_TickInterval;    // f7 when >= 0
 };
 
-// Cnd_EncLaunched: new(0x10), ctor inline (06ebbf24), vtable 06fb5568, event 0x100c.
-// The message parms are a std::list of launched encounter ids (retail +0x04 = list head,
-// node value at +0x08).
+// Cnd_EncLaunched: message ENCOUNTER_LAUNCHED. The message parms are a std::list of launched
+// encounter ids.
 class CCndEncLaunched : public CCnd
 {
 public:
@@ -300,22 +288,22 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_EncounterID; // +0x0c ID_String CreateID(s0)
+    unsigned int m_EncounterID; // CreateID(s0)
 };
 
-// Cnd_HasMsn: new(0x10), ctor inline (06ebbfaa), vtable 06fb5540, event 0x20.
+// Cnd_HasMsn: message HEARTBEAT.
 class CCndHasMsn : public CCnd
 {
 public:
     explicit CCndHasMsn(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec26b0
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    int m_Wanted; // +0x0c "yes" 0, "no" 1 (not set by the ctor)
+    int m_Wanted; // "yes" 0, "no" 1
 };
 
-// Cnd_HealthDec: new(0x80), ctor inline (06ebbffc), vtable 06fb5514, event 0xd.
+// Cnd_HealthDec: message OBJECT_DAMAGED.
 class CCndHealthDec : public CCnd
 {
 public:
@@ -326,13 +314,13 @@ public:
 
 private:
     FixedString<0x30> m_ObjectLabel;
-    FixedString<0x30> m_AttackerLabel; // +0x40 optional s2
-    float m_Health;                // +0x74 f1 (not set by the ctor)
-    unsigned int m_ObjectID;       // +0x78 (ctor 0) FUN_06f15b90(+0x0c)
-    unsigned int m_AttackerID;     // +0x7c (ctor 0) FUN_06f15b90(+0x40)
+    FixedString<0x30> m_AttackerLabel; // optional s2
+    float m_Health;                // f1
+    unsigned int m_ObjectID;       // GetLabelObjectID(m_ObjectLabel)
+    unsigned int m_AttackerID;     // GetLabelObjectID(m_AttackerLabel)
 };
 
-// Cnd_InSpace: new(0x10), ctor inline (06ebc0ad), vtable 06fb54ec, event 0x20.
+// Cnd_InSpace: message HEARTBEAT.
 class CCndInSpace : public CCnd
 {
 public:
@@ -341,23 +329,23 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned char m_InSpace; // +0x0c (ctor 1) b0
+    unsigned char m_InSpace; // b0
 };
 
-// Cnd_InTradelane: new(0x44), ctor inline (06ebc100), vtable 06fb54c0, event 0x20.
+// Cnd_InTradelane: message HEARTBEAT.
 class CCndInTradelane : public CCnd
 {
 public:
     explicit CCndInTradelane(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec27c0
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
     FixedString<0x30> m_ObjectLabel;
-    unsigned char m_InLane;     // +0x40 (ctor 1) b0
+    unsigned char m_InLane;     // b0
 };
 
-// Cnd_InZone: new(0x4c), ctor inline (06ebc15e), vtable 06fb5498, event 0x20.
+// Cnd_InZone: message HEARTBEAT.
 class CCndInZone : public CCnd
 {
 public:
@@ -367,14 +355,13 @@ public:
     void OnActivate() override;
 
 private:
-    unsigned char m_InZone;     // +0x0c (ctor 1) b0
-    unsigned int m_ZoneFlags;    // +0x10 (ctor 0) OBJECT_ZONE 0x7fc0, EXCLUSION_ZONE 0x30000,
-                               //       NEBULA_ZONE 0x8000, DUST_ZONE 0x200000
+    unsigned char m_InZone;     // b0
+    unsigned int m_ZoneFlags;    // Universe::ZONE_PROP_* mask named by s2 (0 without one)
     FixedString<0x30> m_ObjectLabel;
-    unsigned int m_ObjectID;     // +0x48 (ctor 0) FUN_06f15b90(+0x14)
+    unsigned int m_ObjectID;     // GetLabelObjectID in OnActivate, GetLabelShipID in Matches
 };
 
-// Cnd_JumpgateAct: new(0x44), ctor inline (06ebc1bb), vtable 06fb546c, event 0x1007.
+// Cnd_JumpgateAct: message JUMPGATE_ACT.
 class CCndJumpgateAct : public CCnd
 {
 public:
@@ -384,10 +371,10 @@ public:
 
 private:
     FixedString<0x30> m_Jumpgate;
-    unsigned int m_GateID;    // +0x40 (ctor 0) pub::GetNicknameId(+0x10)
+    unsigned int m_GateID;    // pub::GetNicknameID(m_Jumpgate)
 };
 
-// Cnd_JumpInComplete: new(0x10), ctor inline (06ebc24b), vtable 06fb543c, event 0x26.
+// Cnd_JumpInComplete: message JUMP_IN_COMPLETE.
 class CCndJumpInComplete : public CCnd
 {
 public:
@@ -396,10 +383,10 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID; // +0x0c (ctor 0; "ANY" leaves 0)
+    unsigned int m_SystemID; // "ANY" leaves 0
 };
 
-// Cnd_LaunchComplete: new(0x7c), ctor inline (06ebc2bc), vtable 06fb540c, event 0x28.
+// Cnd_LaunchComplete: message LAUNCH_COMPLETE.
 class CCndLaunchComplete : public CCnd
 {
 public:
@@ -409,24 +396,24 @@ public:
     void OnActivate() override;
 
 private:
-    FixedString<0x30> m_BaseNickname; // +0x0c optional s1
+    FixedString<0x30> m_BaseNickname; // optional s1
     FixedString<0x30> m_ShipLabel;
-    unsigned int m_BaseID;        // +0x74 (ctor 0) pub::GetNicknameId(+0x10)
-    unsigned int m_ShipID;        // +0x78 (ctor 0) FUN_06f15940(+0x40)
+    unsigned int m_BaseID;        // pub::GetNicknameID(m_BaseNickname)
+    unsigned int m_ShipID;        // GetLabelShipID(m_ShipLabel)
 };
 
-// Cnd_LocEnter: new(0x14), ctor inline (06ebc33a), vtable 06fb53e0, event 0x29.
-// Cnd_LocExit: vtable 06fb53b8, event 0x2a. Parse FUN_06ec2f70 and Matches FUN_06ec2fc0 shared.
+// Cnd_LocEnter (message LOCATION_ENTER) and Cnd_LocExit (LOCATION_EXIT) share Parse and
+// Matches.
 class CCndLocEnter : public CCnd
 {
 public:
     explicit CCndLocEnter(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec2fc0
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID; // +0x0c (ctor 0) pub::GF::FindLocation(base, s0)
-    unsigned int m_BaseID;     // +0x10 (ctor 0) pub::GetBaseID(s1)
+    unsigned int m_LocationID; // pub::GF::FindLocation(base, s0)
+    unsigned int m_BaseID;     // pub::GetBaseID(s1)
 };
 
 class CCndLocExit : public CCnd
@@ -441,8 +428,7 @@ private:
     unsigned int m_BaseID;
 };
 
-// Cnd_LootAcquired: new(0x4c), ctor inline (06ebc422), vtable 06fb5388, event 0x18 (inline
-// push at 06ebc486).
+// Cnd_LootAcquired: message LOOT_ACQUIRED.
 class CCndLootAcquired : public CCnd
 {
 public:
@@ -454,20 +440,20 @@ public:
     void Load(INIReader* reader) override;
 
 private:
-    unsigned int m_LootLabel;    // +0x0c ID_String (ctor DAT_06fcefc8) CreateID(s0)
+    unsigned int m_LootLabel;    // CreateID(s0); CreateID(null) until parsed
     FixedString<0x30> m_ShipLabel;
-    int m_Count;                 // +0x44 (OnActivate 0; not set by the ctor)
-    int m_Needed;                // +0x48 (ctor -1) optional i2
+    int m_Count;                 // OnActivate 0
+    int m_Needed;                // optional i2
 };
 
-// CCndMsnResponse::Response, the "accept" / "reject" of the script line.
+// CCndMsnResponse::m_Response, the "accept" / "reject" of the script line.
 enum CndMsnResponse
 {
     CND_MSN_RESPONSE_ACCEPT = 0,
     CND_MSN_RESPONSE_REJECT = 1
 };
 
-// Cnd_MsnResponse: new(0x10), ctor inline (06ebc4df), vtable 06fb535c, event 0x2c.
+// Cnd_MsnResponse: message MISSION_RESPONSE.
 class CCndMsnResponse : public CCnd
 {
 public:
@@ -476,20 +462,18 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    int m_Response; // +0x0c "accept" 0, "reject" 1 (not set by the ctor)
+    int m_Response; // CndMsnResponse
 };
 
-// One entry of the Cnd_NPCSystemEnter / Cnd_NPCSystemExit lists (list node 0x40, value
-// 0x38): +0x00 ship label, +0x34 system id the ship was last seen entering / leaving
-// (Matches 06ec36a1 / 06ec3f0d, saved as "%s,%u").
+// One entry of the Cnd_NPCSystemEnter / Cnd_NPCSystemExit lists: a ship label and the system
+// id the ship was last seen entering / leaving (saved as "%s,%u").
 struct NpcSystemEntry
 {
     FixedString<0x30> Label;
     unsigned int SystemID;
 };
 
-// Cnd_NPCSystemEnter: new(0x48), ctor FUN_06ec32e0, vtable 06fb59e4, events 0x100f, 0x20,
-// 0x1010 (06ebc56c-06ebc5b5).
+// Cnd_NPCSystemEnter: messages NPC_SYSTEM_ENTER, HEARTBEAT and NPC_SHIP_CREATED.
 class CCndNpcSystemEnter : public CCnd
 {
 public:
@@ -501,23 +485,21 @@ public:
     void Load(INIReader* reader) override;
 
 private:
-    std::list<NpcSystemEntry> m_Ships;       // +0x0c parsed labels ("Player" appended)
-    // +0x18: copy of +0x24 made by Load; while non-empty, labels without a ship are kept
-    // waiting, and message 0x1010 (NPC created) strikes them off by nickname.
+    std::list<NpcSystemEntry> m_Ships;       // parsed labels ("Player" appended)
+    // Copy of m_Pending made by Load; while non-empty, labels without a ship are kept
+    // waiting, and NPC_SHIP_CREATED strikes them off by nickname.
     std::list<NpcSystemEntry> m_Awaited;
-    std::list<NpcSystemEntry> m_Pending;     // +0x24 working copy (OnActivate = +0x0c)
-    unsigned int m_SystemID;                  // +0x30 (ctor 0) pub::GetSystemID(s0)
-    unsigned char m_AnySystem;               // +0x34 (ctor 0) s0 == "ANY"
-    unsigned char m_DelayRunning;            // +0x35 (ctor 0) set by Matches 0x100f / 0x1010
-    float m_DelayStart;                       // +0x38 (ctor 0) mission time (+0x30c) at start
-    float m_DelayElapsed;                     // +0x3c (ctor 0) mission time - start (msg 0x20)
-    float m_Delay;                            // +0x40 (ctor 0) 10.0 (0x100f) or 2.0 (0x1010)
-    unsigned char m_LoadedSameSystem;        // +0x44 (ctor 0) Load: every saved system id equal
+    std::list<NpcSystemEntry> m_Pending;     // working copy (OnActivate copies m_Ships)
+    unsigned int m_SystemID;                  // pub::GetSystemID(s0)
+    unsigned char m_AnySystem;               // s0 == "ANY"
+    unsigned char m_DelayRunning;            // set by Matches on NPC_SYSTEM_ENTER / NPC_SHIP_CREATED
+    float m_DelayStart;                       // mission time at start
+    float m_DelayElapsed;                     // mission time - start (HEARTBEAT)
+    float m_Delay;                            // 10.0 (NPC_SYSTEM_ENTER) or 2.0 (NPC_SHIP_CREATED)
+    unsigned char m_LoadedSameSystem;        // Load: every saved system id equal
 };
 
-// Cnd_NPCSystemExit: new(0x38), ctor inline (06ebc5ee, list ctors FUN_06ecffc0), vtable
-// 06fb5318, event 0x100a. Dtor FUN_06ec3bc0 and OnActivate LAB_06ec3530 are the same
-// bodies as Cnd_NPCSystemEnter's (the first 0x38 bytes have the same layout).
+// Cnd_NPCSystemExit: message NPC_SYSTEM_EXIT. Its OnActivate is Cnd_NPCSystemEnter's.
 class CCndNpcSystemExit : public CCnd
 {
 public:
@@ -530,14 +512,13 @@ public:
 
 private:
     std::list<NpcSystemEntry> m_Ships;
-    std::list<NpcSystemEntry> m_Awaited;     // +0x18 copy of +0x24 made by Load
+    std::list<NpcSystemEntry> m_Awaited;     // copy of m_Pending made by Load
     std::list<NpcSystemEntry> m_Pending;
-    unsigned int m_SystemID;                  // +0x30 (ctor 0)
-    unsigned char m_AnySystem;               // +0x34 (ctor 0)
+    unsigned int m_SystemID;
+    unsigned char m_AnySystem;
 };
 
-// Cnd_PlayerLaunch: new(0xc), ctor inline (06ebc6a9), vtable 06fb52e8, event 6.
-// Parse is the base no-op FUN_06ebf6f0.
+// Cnd_PlayerLaunch: message PLAYER_LAUNCH. Parse does nothing.
 class CCndPlayerLaunch : public CCnd
 {
 public:
@@ -546,7 +527,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 };
 
-// Cnd_PlayerManeuver: new(0x4c), ctor inline (06ebc717), vtable 06fb52b8, event 0x2f.
+// Cnd_PlayerManeuver: message PLAYER_MANEUVER.
 class CCndPlayerManeuver : public CCnd
 {
 public:
@@ -556,13 +537,13 @@ public:
     void OnActivate() override;
 
 private:
-    int m_BehaviorID;            // +0x0c BehaviorTypes::get_behavior_id(s0) (not set by the ctor)
-    FixedString<0x30> m_TargetLabel; // +0x10 optional s1
-    unsigned char m_Inverse;    // +0x44 (ctor 0) s1 contains "inverse"
-    unsigned int m_TargetID;     // +0x48 (ctor 0) FUN_06f15940(+0x10)
+    int m_BehaviorID;            // BehaviorTypes::GetBehaviorID(s0)
+    FixedString<0x30> m_TargetLabel; // optional s1
+    unsigned char m_Inverse;    // s1 contains "inverse"
+    unsigned int m_TargetID;     // GetLabelShipID(m_TargetLabel)
 };
 
-// Cnd_PopUpDialog: new(0x10), ctor inline (06ebc7ab), vtable 06fb528c, event 0x30.
+// Cnd_PopUpDialog: message POP_UP_DIALOG.
 class CCndPopUpDialog : public CCnd
 {
 public:
@@ -571,10 +552,10 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_ButtonMask; // +0x0c (ctor 0) YES 1, NO 2, LATER 4, CLOSE 8
+    unsigned int m_ButtonMask; // the POP_UP_BUTTON_* bit named by s0
 };
 
-// Cnd_ProjHit: new(0x84), ctor inline (06ebc827), vtable 06fb5264, event 0xd.
+// Cnd_ProjHit: message OBJECT_DAMAGED.
 class CCndProjHit : public CCnd
 {
 public:
@@ -587,14 +568,14 @@ public:
 
 private:
     FixedString<0x30> m_TargetLabel;
-    FixedString<0x30> m_ShooterLabel;  // +0x40 optional s2
-    int m_Needed;                  // +0x74 (ctor 1) i1
-    unsigned int m_TargetID;       // +0x78 (ctor 0) FUN_06f15b90(+0x0c)
-    unsigned int m_ShooterID;      // +0x7c (ctor 0) FUN_06f15b90(+0x40)
-    int m_Count;                   // +0x80 (ctor 0, OnActivate 0)
+    FixedString<0x30> m_ShooterLabel;  // optional s2
+    int m_Needed;                  // i1
+    unsigned int m_TargetID;       // GetLabelObjectID(m_TargetLabel)
+    unsigned int m_ShooterID;      // GetLabelObjectID(m_ShooterLabel)
+    int m_Count;                   // OnActivate 0
 };
 
-// Cnd_ProjHitShipToLbl: new(0x50), ctor inline (06ebc8c6), vtable 06fb5230, event 0xd.
+// Cnd_ProjHitShipToLbl: message OBJECT_DAMAGED.
 class CCndProjHitShipToLbl : public CCnd
 {
 public:
@@ -606,14 +587,14 @@ public:
     void Load(INIReader* reader) override;
 
 private:
-    unsigned int m_TargetLabel;   // +0x0c ID_String CreateID(s0)
-    FixedString<0x30> m_ShooterLabel; // +0x10 optional s2
-    int m_Needed;                 // +0x44 (ctor 1) i1
-    unsigned int m_ShooterID;     // +0x48 (ctor 0) FUN_06f15b90(+0x10)
-    int m_Count;                  // +0x4c (ctor 0, OnActivate 0)
+    unsigned int m_TargetLabel;   // CreateID(s0)
+    FixedString<0x30> m_ShooterLabel; // optional s2
+    int m_Needed;                 // i1
+    unsigned int m_ShooterID;     // GetLabelObjectID(m_ShooterLabel)
+    int m_Count;                  // OnActivate 0
 };
 
-// Cnd_RTCDone: new(0x90), ctor inline (06ebc941), vtable 06fb5208, event 0x22.
+// Cnd_RTCDone: message RTC_DONE.
 class CCndRTCDone : public CCnd
 {
 public:
@@ -622,25 +603,25 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    FixedString<0x80> m_RTCFile; // +0x0c s0 (clamped to 0x7f)
+    FixedString<0x80> m_RTCFile; // s0 (at most 0x7f characters)
 };
 
-// Cnd_RumorHeard: new(0x38), ctor inline (06ebc9b6), vtable 06fb51dc, event 0x100d.
+// Cnd_RumorHeard: message RUMOR_HEARD.
 class CCndRumorHeard : public CCnd
 {
 public:
     explicit CCndRumorHeard(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // LAB_06ec1cc0
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_LocationID; // +0x0c (ctor 0)
+    unsigned int m_LocationID;
     FixedString<0x20> m_Rumor;
-    unsigned int m_BaseID;     // +0x34 (ctor 0)
+    unsigned int m_BaseID;
 };
 
-// Cnd_SpaceEnter: new(0x10), ctor inline (06ebca2e), vtable 06fb51b0, event 0x36.
-// Cnd_SpaceExit: vtable 06fb5184, event 0x37. Parse FUN_06ec1d00, Matches LAB_06ebf750.
+// Cnd_SpaceEnter (message SPACE_ENTER) and Cnd_SpaceExit (SPACE_EXIT) share Parse and
+// Matches; Matches is Cnd_BaseEnter's.
 class CCndSpaceEnter : public CCnd
 {
 public:
@@ -649,7 +630,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID; // +0x0c (ctor 0)
+    unsigned int m_SystemID;
 };
 
 class CCndSpaceExit : public CCnd
@@ -663,20 +644,20 @@ private:
     unsigned int m_SystemID;
 };
 
-// Cnd_SystemEnter: new(0x14), ctor inline (06ebcb10), vtable 06fb5158, event 0x3b.
+// Cnd_SystemEnter: message SYSTEM_ENTER.
 class CCndSystemEnter : public CCnd
 {
 public:
     explicit CCndSystemEnter(CMissionScript* inMission);
     void Parse(INIReader& reader) override;
-    bool Matches(pub::Controller::Message eventID, void const* eventParms) override; // FUN_06ec1e30
+    bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_FromSystemID; // +0x0c (ctor 0) optional s1
-    unsigned int m_SystemID;     // +0x10 (ctor 0) s0
+    unsigned int m_FromSystemID; // optional s1
+    unsigned int m_SystemID;     // s0
 };
 
-// Cnd_SystemExit: new(0x14), ctor inline (06ebcb7f), vtable 06fb512c, event 0x3a.
+// Cnd_SystemExit: message SYSTEM_EXIT.
 class CCndSystemExit : public CCnd
 {
 public:
@@ -685,11 +666,11 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_SystemID;   // +0x0c (ctor 0) s0
-    unsigned int m_ToSystemID; // +0x10 (ctor 0) optional s1
+    unsigned int m_SystemID;   // s0
+    unsigned int m_ToSystemID; // optional s1
 };
 
-// Cnd_TetherBroke: new(0x98), ctor inline (06ebcc14), vtable 06fb5100, event 0x1011.
+// Cnd_TetherBroke: message TETHER_OBJECT.
 class CCndTetherBroke : public CCnd
 {
 public:
@@ -703,25 +684,24 @@ public:
 private:
     FixedString<0x30> m_ShipA;
     FixedString<0x30> m_ShipB;
-    unsigned int m_ShipAID;     // +0x74 (ctor 0) FUN_06f15940(+0x0c)
-    unsigned int m_ShipBID;     // +0x78 (ctor 0) FUN_06f15940(+0x40)
-    unsigned char m_Tethered; // +0x7c (ctor 0) tethered: event parms (A, B, .., +0xc byte 0)
-    float m_DistanceSq;         // +0x80 (ctor 0) f2, squared when > 0: broken beyond this
-    float m_InnerDistanceSq;         // +0x84 (ctor 0) optional f4, squared when not < 0: inside it
-                              //       only a growing distance counts
-    float m_LastDistanceSq;         // +0x88 (OnActivate 0) squared distance of the last check
-    float m_BreakDuration;         // +0x8c (ctor 0) f3: seconds beyond the tether that break it
-    float m_ElapsedBeyond;         // +0x90 (ctor 0, OnActivate 0) seconds beyond so far
-    float m_LastCheckTime;         // +0x94 (OnActivate 0) mission time (+0x30c) of the last check
+    unsigned int m_ShipAID;     // GetLabelShipID(m_ShipA)
+    unsigned int m_ShipBID;     // GetLabelShipID(m_ShipB)
+    unsigned char m_Tethered; // set by a TETHER_OBJECT message for A and B that does not release the tether
+    float m_DistanceSq;         // f2, squared when > 0: broken beyond this
+    // Optional f4, squared when not < 0: inside it only a growing distance counts.
+    float m_InnerDistanceSq;
+    float m_LastDistanceSq;         // squared distance of the last check (OnActivate 0)
+    float m_BreakDuration;         // f3: seconds beyond the tether that break it
+    float m_ElapsedBeyond;         // seconds beyond so far (OnActivate 0)
+    float m_LastCheckTime;         // mission time of the last check (OnActivate 0)
 };
 
-// FUN_06f242e0 (TU39; callers Cnd_TetherBroke 06ec13aa and TU60 06f82ae0): squared distance
-// of the two objects' locations, -1.0 when either GetLocation fails. The sum stays on the
-// x87 stack (returned as double).
+// Squared distance of the two objects' locations, -1.0 when either GetLocation fails. The sum
+// is returned unrounded, as double.
 double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* idB);
 
-// Cnd_Timer: new(0x18), ctor FUN_06ec1560, vtable 06fb5884, event 0x20.
-// +0x0c elapsed seconds, +0x10 duration, +0x14 byte "count while docked" (ctor 1).
+// Cnd_Timer: message HEARTBEAT. m_Elapsed counts seconds up to m_Duration; m_RunOnBase lets
+// docked time count.
 class CCndTimer : public CCnd
 {
 public:
@@ -738,7 +718,7 @@ private:
     unsigned char m_RunOnBase;
 };
 
-// Cnd_TLEntered: new(0xb4), ctor FUN_06ec1730, vtable 06fb58d0, event 0x16.
+// Cnd_TLEntered: message TRADELANE_ENTER.
 class CCndTlEntered : public CCnd
 {
 public:
@@ -751,13 +731,12 @@ private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
     FixedString<0x30> m_RingB;
-    unsigned int m_ShipID;     // +0xa8 (ctor 0) FUN_06f15940(+0x0c)
-    unsigned int m_RingAID;    // +0xac (ctor 0) pub::GetNicknameId(+0x44)
-    unsigned int m_RingBID;    // +0xb0 (ctor 0) pub::GetNicknameId(+0x78)
+    unsigned int m_ShipID;     // GetLabelShipID(m_ShipLabel)
+    unsigned int m_RingAID;    // pub::GetNicknameID(m_RingA)
+    unsigned int m_RingBID;    // pub::GetNicknameID(m_RingB)
 };
 
-// Cnd_TLExited: new(0xb4), ctor FUN_06ec1950, vtable 06fb58ec, event 0x17.
-// OnActivate FUN_06ec1b20 is Cnd_TLEntered's.
+// Cnd_TLExited: message TRADELANE_EXIT. Its OnActivate is Cnd_TLEntered's.
 class CCndTlExited : public CCnd
 {
 public:
@@ -769,14 +748,13 @@ public:
 private:
     FixedString<0x30> m_ShipLabel;
     FixedString<0x30> m_RingA;
-    FixedString<0x30> m_RingB;     // +0x74 optional s2 (the ctor only zeroes it)
-    unsigned int m_ShipID;     // +0xa8 (ctor 0)
-    unsigned int m_RingBID;    // +0xac (ctor 0) pub::GetNicknameId(+0x78)
-    unsigned int m_RingAID;    // +0xb0 (ctor 0) pub::GetNicknameId(+0x44) unless "ANY"
+    FixedString<0x30> m_RingB;     // optional s2
+    unsigned int m_ShipID;
+    unsigned int m_RingBID;    // pub::GetNicknameID(m_RingB)
+    unsigned int m_RingAID;    // pub::GetNicknameID(m_RingA) unless "ANY"
 };
 
-// Cnd_True: new(0xc), ctor FUN_06ec1bb0, vtable 06fb5908, event 0x20.
-// Parse FUN_06ebf6f0, Matches LAB_06ec1bd0 (always true), other slots base.
+// Cnd_True: message HEARTBEAT; always matches.
 class CCndTrue : public CCnd
 {
 public:
@@ -785,7 +763,7 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 };
 
-// Cnd_WatchTrigger: new(0x14), ctor FUN_06ec42a0, vtable 06fb5a40, event 0x20.
+// Cnd_WatchTrigger: message HEARTBEAT.
 class CCndWatchTrigger : public CCnd
 {
 public:
@@ -794,11 +772,11 @@ public:
     bool Matches(pub::Controller::Message eventID, void const* eventParms) override;
 
 private:
-    unsigned int m_WatchedTriggerID; // +0x0c ID_String CreateID(s0)
-    unsigned int m_WantedState;      // +0x10 ID_String CreateID(s1): ACTIVE/INACTIVE/COMPLETE/ON/OFF
+    unsigned int m_WatchedTriggerID; // CreateID(s0)
+    unsigned int m_WantedState;      // CreateID(s1): ACTIVE/INACTIVE/COMPLETE/ON/OFF
 };
 
-// CCndWatchVibe::Compare, the fourth value of the script line.
+// CCndWatchVibe::m_Compare, the fourth value of the script line.
 enum CndVibeCompare
 {
     CND_VIBE_LESS = 0,      // "lt"
@@ -806,7 +784,7 @@ enum CndVibeCompare
     CND_VIBE_EQUAL = 2      // "eq"
 };
 
-// Cnd_WatchVibe: new(0x84), ctor FUN_06ec43e0, vtable 06fb5a5c, event 0x20.
+// Cnd_WatchVibe: message HEARTBEAT.
 class CCndWatchVibe : public CCnd
 {
 public:
@@ -816,10 +794,10 @@ public:
     void OnActivate() override;
 
 private:
-    int m_Compare;               // +0x0c (ctor 0) "lt" 0, "gt" 1, "eq" 2
+    int m_Compare;               // CndVibeCompare
     FixedString<0x30> m_ObjectA;
     FixedString<0x30> m_ObjectB;
-    unsigned int m_ObjectAID;    // +0x78 (ctor 0) FUN_06f15b90(+0x10)
-    unsigned int m_ObjectBID;    // +0x7c (ctor 0) FUN_06f15b90(+0x44)
-    float m_Value;               // +0x80 (ctor 0) f2 or FUN_06ec9530(REP_* name)
+    unsigned int m_ObjectAID;    // GetLabelObjectID(m_ObjectA)
+    unsigned int m_ObjectBID;    // GetLabelObjectID(m_ObjectB)
+    float m_Value;               // f2, or GetRepValueFromName of a REP_* name
 };

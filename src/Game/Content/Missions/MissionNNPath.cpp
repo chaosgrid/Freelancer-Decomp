@@ -4,13 +4,13 @@
 // Retail: Content.dll.
 
 #include "MissionNNPath.h"
-#include "MissionObject.h"   // CMissionObject (the path's owner)
+#include "MissionObject.h"
 
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemConnections.h"
-#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
+#include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
@@ -18,10 +18,9 @@
 #include <cstdio>
 
 // ---------------------------------------------------------------------------------------
-// MissionNNPath (mission +0x21c)
+// MissionNNPath
 // ---------------------------------------------------------------------------------------
 
-// The timer block FUN_06f1be20 inlines five times (ids from DAT_06fce76c).
 void MissionNNPath::StartTimer()
 {
     unsigned int const id = g_ContentNextUniqueID;
@@ -33,8 +32,8 @@ void MissionNNPath::StartTimer()
     pub::SetTimer(m_Mission->ControllerID, timer, 1.0f);
 }
 
-// FUN_06f1be20 (GetLabelObjectID inlined twice). The cases that fall through rebuild, resend
-// and restart the timer.
+// The cases that fall through rebuild, resend and restart the timer.
+// Retail: 0x06f1be20
 int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
@@ -185,11 +184,12 @@ void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
     m_Mission = inMission;
 }
 
-// FUN_06f1c530. In the path's system with a ship, the target is the label's object (resolved
-// once; GetLocation runs even for 0); elsewhere it is the next gate (FUN_06f29c10) and the
-// destination its far side (FUN_06f2a190). BuildNNPath (TU53 FUN_06f5ea40) gets the radius
-// plus 200. One leg or none left in the path's system switches to TargetIds and, the first
-// time, State 5. Mission slot 11 builds the objectives (types 8, 9, 8).
+// In the path's system with a ship, the target is the label's object (resolved once;
+// GetLocation runs even for 0); elsewhere it is the next gate (GetNextHopConnectionObject) and
+// the destination its position (GetConnectionPosition). BuildNNPath gets the radius plus 200.
+// One leg or none left in the path's system switches to m_TargetIDs and, the first time,
+// NN_PATH_ARRIVED. BuildPathObjectives builds the objectives (types 8, 9, 8).
+// Retail: 0x06f1c530
 void MissionNNPath::Rebuild()
 {
     CMissionObject* owner = m_Mission;
@@ -200,7 +200,8 @@ void MissionNNPath::Rebuild()
         return;
 
     unsigned int target = 0;
-    // Retail's stack slot is left as it was when FUN_06f2a190 finds no connection.
+    // The original leaves the destination indeterminate when GetConnectionPosition finds no
+    // connection; here it is zero.
     Vector destination = {0.0f, 0.0f, 0.0f};
     bool const hasShip = owner->PlayerState->GetShipObject() != nullptr;
     if (system->GetSystemID() == m_SystemID)
@@ -233,7 +234,7 @@ void MissionNNPath::Rebuild()
     m_Objectives.Clear();
     m_Legs.clear();
     float const radius = m_TargetRadius + 200.0f;
-    // GetPosition = FUN_06f47af0; the BuildNNPath result is not read.
+    // The BuildNNPath result is not read.
     Vector playerPosition;
     BuildNNPath(system, owner->PlayerState->GetPosition(&playerPosition), &destination, &m_Legs,
                 0x19, &radius, 0);
@@ -298,7 +299,7 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
                                       m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
-// Retail clears the label twice and does not touch the list's +0x10 Owner.
+// The label is cleared twice and the list's Owner is left alone, as in the original.
 // Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {

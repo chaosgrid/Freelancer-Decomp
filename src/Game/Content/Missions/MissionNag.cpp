@@ -24,11 +24,11 @@
 // Helpers local to this file.
 namespace
 {
-    // The [NPC] record of the speaker: FUN_06f15560 (the [MsnShip] slot), then the mission's
-    // +0x184 map at the slot's npc id (+0x38).
-    // Deviation: retail Act_NagGreet and Act_NagDistLeaving do not test for end(), so a slot
-    // whose npc has no [NPC] section reads the map head's uninitialised value storage;
-    // Act_NagDistTowards tests it. The port takes Act_NagDistTowards' null branch for all three.
+    // The [NPC] record of the speaker: its [MsnShip] (FindMissionShip), then MissionNpcs at
+    // the ship's NpcID.
+    // The original Act_NagGreet and Act_NagDistLeaving do not test for end(), so a ship whose
+    // npc has no [NPC] section reads uninitialised storage; Act_NagDistTowards tests it. Here
+    // all three take Act_NagDistTowards' null branch.
     MsnNpc* FindNagSpeakerNpc(CMissionScript* mission, FixedString<0x30> const* speaker)
     {
         CMissionShip* const slot = mission->FindMissionShip(speaker);
@@ -40,7 +40,7 @@ namespace
         return &it->second;
     }
 
-    // The combat-mode tail of FUN_06ecb550 / LAB_06ecba90.
+    // The combat-mode tail of the Act_NagDistLeaving / Act_NagDistTowards parsers.
     void ParseNagCombatMode(INIReader& reader, unsigned int slot, unsigned char* inCombat,
                             unsigned char* outOfCombat)
     {
@@ -63,7 +63,7 @@ namespace
         }
     }
 
-    // Only an exact -1 (DAT_06fb5e84) becomes DAT_06fb4674.
+    // Only an exact -1 becomes the default 4000.
     float NagDistanceOrDefault(float value)
     {
         if (value == -1.0f)
@@ -72,7 +72,7 @@ namespace
     }
 } // namespace
 
-// FUN_06ecf050 (thiscall on the +0x204 map).
+// Retail: 0x06ecf050
 void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
 {
     std::map<unsigned int, CMissionNag*>::iterator it = Nags.find(id);
@@ -86,7 +86,7 @@ void CMissionScript::ReplaceNag(unsigned int id, CMissionNag* nag)
         delete nag;
 }
 
-// Inlined in the nag ctors. Retail leaves +0x10 unset; every creator writes it.
+// The original leaves SpeakerCostume unset; every creator writes it.
 CMissionNag::CMissionNag()
     : SpeakerID(0)
     , PlayerID(0)
@@ -99,7 +99,7 @@ CMissionNag::CMissionNag()
 {
 }
 
-// FUN_06ecf4f0 -> FUN_06ecc2e0.
+// Retail: 0x06ecc2e0
 CMissionNag::~CMissionNag()
 {
 }
@@ -127,14 +127,14 @@ void CMissionNag::Say(char const* name)
         return;
     if ((SpeakerID & ID_VALUE_MASK) == 0)
     {
-        // No speaker: the NN line "<Name>_01-".
+        // No speaker: the NN line "<name>_01-".
         char text[0x40];
         sprintf(text, "%s_0%d-", name, 1);
         LineID = pub::GetNicknameID(text);
         pub::Player::SendNNMessage(PlayerID, LineID);
         return;
     }
-    // A voice line of the speaker (DAT_06fb6064 = "-").
+    // A voice line of the speaker.
     FixedString<0x40> line;
     line.Clear();
     if (PickVoiceLine(name, "-", VoiceID, &line) != 0)
@@ -158,7 +158,6 @@ void CMissionNag::Say(char const* name)
     system->SendComm(0, state->GetShipID(), LineID, VoiceID, SpeakerNameID, SpeakerCostume, 0.5f);
 }
 
-// Inlined in LAB_06ecc080.
 CMissionNagGreet::CMissionNagGreet()
 {
     MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
@@ -166,7 +165,7 @@ CMissionNagGreet::CMissionNagGreet()
 
 // The player's ship, at its launch, greeted by a speaker of the player's system.
 // Retail: 0x06ecf310
-bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, void const* messageParms)
+bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*messageID*/, void const* messageParms)
 {
     pub::Controller::LaunchCompleteMessage const* launch =
         static_cast<pub::Controller::LaunchCompleteMessage const*>(messageParms);
@@ -178,7 +177,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
         return true;
     if ((state->GetShipID() & ID_VALUE_MASK) == 0)
         return true;
-    // The speaker taken as a ship; IsInCombat is its slot 2.
+    // The speaker taken as a ship.
     CContentShipBase* const speaker = static_cast<CContentShipBase*>(system->FindSpaceObj(SpeakerID));
     if (speaker == nullptr)
         return true;
@@ -191,7 +190,7 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
     return true;
 }
 
-// Retail leaves +0x5c unset (the timer start writes it before any reader).
+// The original leaves Threshold unset (the timer start writes it before any reader).
 // Retail: 0x06ecf3a0
 CMissionNagDist::CMissionNagDist()
     : Mission(nullptr)
@@ -217,7 +216,7 @@ CMissionNagDist::CMissionNagDist()
     MessageIDs.push_back(pub::Controller::Message::DOCK_EVENT);
 }
 
-// LAB_06ecf5b0 (SetDesiredMissionState = mission vtbl +0x74).
+// Retail: 0x06ecf5b0
 bool CMissionNagDist::CountDown()
 {
     --NagsLeft;
@@ -227,8 +226,8 @@ bool CMissionNagDist::CountDown()
     return false;
 }
 
-// No line while the speaker NPC flies in the player's formation (+0x154).
-// Without a speaker every line spends a nag (slot 3).
+// No line while the speaker NPC flies in the player's formation.
+// Without a speaker every line spends a nag.
 // Retail: 0x06ecf510
 void CMissionNagDist::Say(char const* name)
 {
@@ -249,7 +248,6 @@ void CMissionNagDist::Say(char const* name)
         CountDown();
 }
 
-// Inlined in LAB_06ecf5d0; the timer id comes from DAT_06fce76c.
 void CMissionNagDist::StartTimer()
 {
     Threshold = 900.0f;
@@ -262,7 +260,7 @@ void CMissionNagDist::StartTimer()
     pub::SetTimer(Mission->ControllerID, timer, 20.0f);
 }
 
-// True on every path but message 0xb, which returns CountDown's result.
+// True on every path but COMM_COMPLETE, which returns CountDown's result.
 // Retail: 0x06ecf5d0
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
@@ -354,7 +352,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
         {
             if ((type & OBJ_SHIP_MASK) != 0)
             {
-                // A ship target, by its combat flag (slot 2).
+                // A ship target, by its combat flag.
                 CContentShipBase* const target =
                     static_cast<CContentShipBase*>(system->FindSpaceObj(TargetID));
                 if (target != nullptr)
@@ -463,7 +461,6 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                 it->second->SystemID = systemEnter->SystemID;
         }
     }
-    // Retail reads it as the map's +0x14 (mission +0x218).
     if (m_NagClamp != 0)
         return;
     std::map<unsigned int, CMissionNag*>::iterator it = nags.begin();
@@ -486,9 +483,8 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
             continue;
         }
         nag->HandleMessage(messageID, messageParms);
-        // A done nag is unlinked (FUN_06f20e00). Retail does not delete the object (06ecefcd),
-        // so it leaks; the port deletes it as every other nag removal does (CActNagOff,
-        // ReplaceNag, EndMission).
+        // A done nag is unlinked and deleted, as every other nag removal does (CActNagOff,
+        // ReplaceNag, EndMission); the original only unlinks it, so it leaks.
         if (it->second->Done != 0)
         {
             delete it->second;
@@ -524,7 +520,6 @@ bool CActNagGreet::Execute()
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
     CMissionNagGreet* const nag = new CMissionNagGreet();
-    // DAT_06fb57a0 = "none".
     MsnNpc* npc = nullptr;
     if (_stricmp(m_Speaker.Data, "none") != 0)
         npc = FindNagSpeakerNpc(m_Mission, &m_Speaker);
@@ -556,7 +551,7 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* inMission)
     m_Target.Clear();
 }
 
-// "position" (06fb4678) takes f3..f5 and the optional i6 / f7 / s8, a label
+// "position" takes f3..f5 and the optional i6 / f7 / s8, a label
 // the optional i3 / f4 / s5.
 // Retail: 0x06ecb550
 void CActNagDistLeaving::Parse(INIReader& reader)
@@ -641,8 +636,8 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* inMission)
     m_Target.Clear();
 }
 
-// s0 "OBJ" (06fb5e98) / "POS" (06fb5e94) picks the form, POS by default. The POS
-// form calls is_value_empty(5) / (9) without using them, and its f7 has no -1 default.
+// s0 "OBJ" / "POS" picks the form, POS by default. The POS form calls IsValueEmpty(5) / (9)
+// without using them, and its f7 has no -1 default.
 // Retail: 0x06ecba90
 void CActNagDistTowards::Parse(INIReader& reader)
 {
