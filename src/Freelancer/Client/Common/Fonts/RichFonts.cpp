@@ -1,7 +1,7 @@
 // Loader for rich_fonts.ini: registers the standard fonts and turns each [Style] into a
 // RenderDisplayList stored under the CRC-16 of its name.
 //
-// Retail: freelancer.exe, FUN_0057e310.
+// Retail: freelancer.exe, the rich_fonts.ini loader.
 
 #include "RichFonts.h"
 
@@ -17,9 +17,9 @@
 namespace
 {
     // The style id is a CRC-16/CCITT of the "name" value, seeded 0xffff, byte-wise, with no
-    // final xor. Retail keeps it in a 32-bit register and replaces only the low word, so the
-    // upper half accumulates bits from the << 12 -- they never reach the low word, and
-    // StyleCollection::set_style takes an unsigned short.
+    // final xor. It is kept in 32 bits and only the low word is replaced, so the upper half
+    // accumulates bits from the << 12 -- they never reach the low word, and
+    // StyleCollection::SetStyle takes an unsigned short.
     unsigned int HashStyleName(char const* name)
     {
         unsigned int crc = 0xffff;
@@ -63,9 +63,8 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
     char faceName[0x80];
 
     // The style id. Written only by a "name" line and never reset per section.
-    // Deviation: before the first "name" retail reads whatever the stack slot holds (a [Style]
-    // with no "name" registers under the previous section's id, or under garbage if it is the
-    // first); the port starts it at 0.
+    // A [Style] with no "name" registers under the previous section's id. The original leaves
+    // it unset before the first "name"; here it starts at 0.
     unsigned int styleID = 0;
 
     do
@@ -100,7 +99,8 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                 desc.Bold = 0;
                 desc.Italic = 0;
                 desc.Underline = 0;
-                if (index < 0x20)                                // unsigned
+                // The index compare is unsigned.
+                if (index < 0x20)
                     SetStandardFont((int)index, desc);
             } while (reader.ReadValue());
             (void)faceLength;

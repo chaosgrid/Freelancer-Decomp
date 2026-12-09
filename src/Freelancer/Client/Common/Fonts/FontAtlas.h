@@ -1,62 +1,61 @@
 // The font string GPU atlas: a shared 256x256 GDI scratch bitmap that a string is drawn into
 // (ExtTextOutW, GetDIBits) and uploaded through the render pipeline as A1R5G5B5 texture pages.
 //
-// FontAtlasPage is one such page; FontString (FontString.h) keeps the pages it draws from.
+// FontAtlasPage is one such page; CFontStringChild (FontString.h) keeps the pages it draws from.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
 #pragma once
 
-// Retail Font.cpp FUN_00412670 / FUN_00412cc0 / FUN_004127d0.
-
 #include <windows.h>
 
 class IFont;
 
-// Atlas page — retail operator_new(0x28) from FUN_00412cc0.
+// One texture page of a string's glyph grid; the pages of a row link through NextX, the rows
+// through NextY.
 struct FontAtlasPage
 {
-    void* Texture;          // +0x00 Pipeline texture handle
-    unsigned PageW;         // +0x04 power-of-two
-    unsigned PageH;         // +0x08 power-of-two
-    unsigned ContentH;      // +0x0c measured string height (cache key)
-    int SrcX;               // +0x10 offset into string bitmap
+    void* Texture;          // Pipeline texture handle
+    unsigned PageW;         // power-of-two
+    unsigned PageH;         // power-of-two
+    unsigned ContentH;      // measured string height (cache key)
+    int SrcX;               // offset into string bitmap
     int SrcY;
-    unsigned UsedW;         // +0x18 tile used width
-    unsigned UsedH;         // +0x1c tile used height
-    FontAtlasPage* NextX;  // +0x20 horizontal sibling
-    FontAtlasPage* NextY;  // +0x24 next row
+    unsigned UsedW;         // tile used width
+    unsigned UsedH;         // tile used height
+    FontAtlasPage* NextX;  // horizontal sibling
+    FontAtlasPage* NextY;  // next row
 };
 
-// FUN_00412670 — (re)build the shared HDC / 256×256 DIB scratch (DAT_00616654..6c).
+// (Re)build the shared HDC / 256×256 DIB scratch.
 void FontAtlasEnsureScratch();
 
-// FUN_004180c0 — font device reset from the render-manager init: bump g_FontLayoutGeneration,
-// drop the number-face glyphs, delete and rebuild the GDI scratch (FUN_00412670).
+// Font device reset from the render-manager init: bump g_FontLayoutGeneration, drop the
+// number-face glyphs, delete and rebuild the GDI scratch (FontAtlasEnsureScratch).
 void FontDeviceReset();
 
-// The GDI scratch teardown inlined into FUN_004180c0 and FUN_004174a0.
+// The GDI scratch teardown of FontDeviceReset and FontShutdown.
 void FontAtlasReleaseScratch();
 
-// Part of FUN_004174a0: destroy every page of the free-page pool DAT_00616644..48 (textures
-// only when DALib::g_Pipeline is set).
+// Part of FontShutdown: destroy every page of the free-page pool (textures only when
+// DALib::g_Pipeline is set).
 void FontAtlasReleasePagePool();
 
-// Release glyph-grid pages back to DAT_00616648 free-list (keep GPU textures).
+// Release glyph-grid pages back to the free-page pool (keep GPU textures).
 void FontAtlasFreePages(FontAtlasPage*& head);
 
-// FUN_004127d0 (thiscall on a m_FontString, RET 4) — size through the string's GetSize (vt+0x18),
-// build or reuse its page grid (+0x14), ExtTextOutW each tile into the GDI scratch and upload
-// it as A1R5G5B5. bSkipSizeCheck == 0 runs the power-of-two / scratch-size check (a failure
-// returns 0) and builds the grid from the rounded extents; non-zero skips both. The NumberString
-// face callers pass 0; FUN_004152e0 passes its own argument.
+// CFontStringChild::Rasterize (FontAtlas.cpp) sizes the string through its GetSize, builds or
+// reuses its page grid (m_GlyphHead), draws each tile with ExtTextOutW into the GDI scratch and
+// uploads it as A1R5G5B5. skipSizeCheck == 0 runs the power-of-two / scratch-size check (a
+// failure returns 0) and builds the grid from the rounded extents; non-zero skips both. The
+// NumberString face callers pass 0; EnsurePages passes its own argument.
 // Returns 1 when the grid is current or every tile was drawn, 0 otherwise.
 class CFontStringChild;
 
-// Material key for ScreenQuadSetMaterialKey during m_FontString paint (DAT_00616670).
+// Material key for ScreenQuadSetMaterialKey during a font string paint.
 unsigned FontAtlasMaterialKey();
 void FontAtlasSetMaterialKey(unsigned key);
 
-// DAT_00616674 — packed ARGB tint written by FUN_00417780 before m_FontString draw.
+// Packed ARGB tint set before a font string draws.
 unsigned FontAtlasDrawColor();
 void FontAtlasSetDrawColor(unsigned packedARGB);

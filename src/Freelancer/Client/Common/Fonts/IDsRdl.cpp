@@ -3,7 +3,7 @@
 //
 // The two entry points and what they do are described in IDsRdl.h.
 //
-// Retail: freelancer.exe, FUN_0057da40 and FUN_0057db50.
+// Retail: freelancer.exe, the IDS text-to-RDL helpers.
 
 #include "IDsRdl.h"
 #include "IDsStrings.h"
@@ -13,24 +13,23 @@
 // Constants local to this file.
 namespace
 {
-    // Retail's cell is 0x0C: {next, prev, RDLNode*}, circular through a sentinel whose [0] is
-    // the head and [1] the tail (Common's RenderDisplayList ctor 0x06325bb0).
+    // A list cell: {next, prev, CRDLNode*}, circular through a sentinel whose [0] is the head
+    // and [1] the tail (as Common's RenderDisplayList builds it).
     const unsigned CELL_BYTES = 3 * sizeof(void*);
 
-    // The single space at .rdata 0x005cef90, which retail substitutes for an EMPTY run before a
-    // LF or a VT -- but never before a CR.
+    // The single space substituted for an EMPTY run before a LF or a VT -- but never before a
+    // CR.
     const wchar_t g_EmptyLineText[] = L" ";
 } // namespace
 
 void RdlAppendNode(RenderDisplayList& rdl, CRDLNode* node)
 {
-    // Retail clones TWICE at each site (the list clones the caller's clone into the cell and
-    // deletes the intermediate); the surviving object is the same, so the port stores the
-    // caller's clone directly.
+    // The original clones TWICE at each site (the list clones the caller's clone into the cell
+    // and deletes the intermediate); the surviving object is the same, so the caller's clone
+    // is stored directly.
     //
-    // FUN_0046bb00 / FUN_0046c800 (insert before the sentinel; a null tail gives the VC6
-    // _Buynode self-link). No test of the list or the node. Cells are malloc'd like every cell
-    // Common's RenderDisplayList makes and frees.
+    // Insert before the sentinel; a null tail gives the self-link. No test of the list or the
+    // node. Cells are malloc'd like every cell Common's RenderDisplayList makes and frees.
     void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** const tail = static_cast<void**>(sentinel[1]);
     void** const cell = static_cast<void**>(malloc(CELL_BYTES));
@@ -60,9 +59,10 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source)
     }
 }
 
+// Retail: 0x0046bb50
 void RdlClear(RenderDisplayList& rdl)
 {
-    // FUN_0046bb50 (fastcall on the list). The sentinel stays; nothing else is tested.
+    // The sentinel stays; nothing else is tested.
     void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** cur = static_cast<void**>(sentinel[0]);
     while (cur != sentinel)
@@ -82,11 +82,12 @@ void RdlClear(RenderDisplayList& rdl)
     }
 }
 
+// Retail: 0x0057eb40
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl)
 {
-    // FUN_0057eb40: scans from the tail (vt+0x38 = operator ParagraphNode*), stops after the
-    // head. Retail returns whatever is left in EAX; every call site ignores it. The port
-    // reports found / not found.
+    // Scans from the tail (operator CParagraphNode*), stops after the head. The original
+    // returns no defined value and every call site ignores it; here it reports found / not
+    // found.
     void** const sentinel = reinterpret_cast<void**>(rdl.GetNodeList());
     void** cur = static_cast<void**>(sentinel[1]);
 
@@ -124,7 +125,7 @@ namespace
         if (len <= 0)
             return;
 
-        // Retail builds the node on the stack and appends a CLONE of it.
+        // The node is built on the stack and a CLONE of it appended.
         if (useTextPtr)
         {
             CTextPtrNode node(start, len);
@@ -139,7 +140,7 @@ namespace
 
     void EmitEmptyLine(RenderDisplayList& rdl)
     {
-        // Always a TextNode, never a TextPtrNode, whatever the flag.
+        // Always a CTextNode, never a CTextPtrNode, whatever the flag.
         CTextNode node(g_EmptyLineText, -1);
         RdlAppendNode(rdl, node.Clone());
     }
@@ -151,20 +152,22 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0057e2c0
 void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                            bool useTextPtr)
 {
-    // FUN_0057e2c0: no test of either argument; a failed XML read falls into FUN_0057db50.
+    // No test of either argument; a failed XML read falls into AppendTextAsRdl.
     CXMLReader reader;
     if (reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * 2))
         return;
     AppendTextAsRdl(text, count, rdl, useTextPtr);
 }
 
+// Retail: 0x0057db50
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr)
 {
-    // FUN_0057db50. A zero length does nothing at all, not even an empty paragraph. Text itself
+    // A zero length does nothing at all, not even an empty paragraph. Text itself
     // is not tested.
     if (count == 0)
         return;
@@ -207,7 +210,7 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
             ++cursor;
             ++index;
 
-            // After a LF retail also swallows a following CR. A VT does not.
+            // After a LF a following CR is swallowed too. A VT does not.
             if (ch == L'\n' && index < count && *cursor == L'\r')
             {
                 ++cursor;
@@ -227,7 +230,7 @@ void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList&
 // Helpers local to this file.
 namespace
 {
-    // FUN_0057da40's two resource lookups. Retail's custom RDL type is 23.
+    // LoadIDsIntoRdl's two resource lookups. The custom RDL type is 23.
     const int RDL_RESOURCE_TYPE = 23;
     const int STRING_TABLE_RESOURCE_TYPE = 6;
 
@@ -298,8 +301,8 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
     if (text == nullptr)
         return false;
 
-    // FUN_0057da40: ordinary IDS strings are not XML and take the FUN_0057db50 split path;
-    // RDLX / HTML infocard resources succeed on the XML branch.
+    // Ordinary IDS strings are not XML and take the AppendTextAsRdl split path; RDLX / HTML
+    // infocard resources succeed on the XML branch.
     CXMLReader reader;
     if (!reader.ReadBuffer(rdl, reinterpret_cast<const char*>(text), count * 2))
         AppendTextAsRdl(text, count, rdl, true);
@@ -308,7 +311,7 @@ bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 
 bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t* debugText)
 {
-    // Inlined at ~143 retail sites, all the same five steps.
+    // The same five steps the original spells out at about 143 sites.
     if (LoadIDsIntoRdl(ids, rdl))
     {
         // Strip the resource's trailing break so the text does not push what follows it onto
@@ -317,7 +320,7 @@ bool LoadIDsTextIntoRdl(unsigned int ids, RenderDisplayList& rdl, const wchar_t*
         return true;
     }
 
-    // No resource: a left-justified English stub instead.
+    // No resource: a centred English stub instead.
     CJustifyNode justify((TextJustify)1);
     RdlAppendNode(rdl, justify.Clone());
 
@@ -353,6 +356,7 @@ void LoadStyledIDs(RenderDisplayList& rdl, unsigned short style, unsigned ids)
         RdlRemoveLastParagraph(rdl);
 }
 
+// Retail: 0x00571220
 TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
                                         unsigned char d, unsigned long rgb)
 {

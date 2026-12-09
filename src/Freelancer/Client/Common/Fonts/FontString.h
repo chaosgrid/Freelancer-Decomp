@@ -1,10 +1,10 @@
-// FontString, the 0x34-byte text holder of the font code, embedded at WinControl+0x7c, and the
+// FontString, the text holder of the font code, embedded in every CWinControl, and the
 // wide-string buffer the caption builders share.
 //
-// It has no vtable and so no RTTI; comments call it "Font::String", but retail's
-// `.?AUString@Font@@` is the abstract element its children derive from (CFontStringElement
-// below). The children are `.?AUFontString@@` (0x2c) and `.?AUFontNumberString@@` (0x34). The
-// measure provider is the IFont* at +0x1c (FontImp). This is not the RichTextPane RDL path.
+// FontString lays its text out into child elements derived from the abstract
+// CFontStringElement: CFontStringChild for a line of text, CNumberStringChild for a formatted
+// number. The measure provider is the IFont* in FontIface (CFontImp). This is not the
+// RichTextPane RDL path.
 //
 // Retail: freelancer.exe, Client\cmn\Font.cpp.
 
@@ -16,17 +16,17 @@
 #include <stddef.h>
 
 // The two-word heap wide string the caption builders fill: text and capacity in wide chars
-// (terminator included), the head retail's Font::String and the HUD_Status caption (+0x5d0)
-// share, and the low-machine warning text of InitializeEngine (FUN_005b0220). The owner frees
-// Text; the builders only grow it (FUN_004142a0 or the same code inline: realloc when there is
-// a buffer, else malloc with a zero first char, then Capacity = need).
+// (terminator included), the head FontString and the HUD_Status caption share, and the
+// low-machine warning text of InitializeEngine. The owner frees Text; the builders only grow it
+// (Reserve or the same code inline: realloc when there is a buffer, else malloc with a zero
+// first char, then Capacity = need).
 struct HUDWideText
 {
     wchar_t* Text;
     unsigned Capacity;
 
-    // Grow to Need wide chars when Capacity is smaller: realloc
-    // an existing buffer (Capacity = Need), else malloc Need * 2 bytes, Text[0] = 0, Capacity = Need.
+    // Grow to need wide chars when Capacity is smaller: realloc
+    // an existing buffer (Capacity = need), else malloc need * 2 bytes, Text[0] = 0, Capacity = need.
     void Reserve(unsigned need);
 
     // A non-null, non-empty Text gets Text[0] = 0.
@@ -35,40 +35,32 @@ struct HUDWideText
     // A non-null Text is freed and both words zeroed.
     void Free();
 
-    // A null Source clears a non-empty Text; otherwise Len
-    // (0xffffffff: wcslen) characters copied after growing the buffer to Len + 1, and [Len] = 0.
+    // A null source clears a non-empty Text; otherwise len
+    // (0xffffffff: wcslen) characters copied after growing the buffer to len + 1, and [len] = 0.
     void Assign(wchar_t const* source, unsigned len);
 };
 
-// Retail `.?AUString@Font@@` -- the abstract element both concrete strings derive from (RTTI:
-// m_FontString's hierarchy DAT_005e7e94 = {m_FontString, Font::String}; FontNumberString's
-// DAT_005e7ef8 = {FontNumberString, Font::NumberString, Font::String}). It has no data and no
-// destructor slot: the last Release deletes the object non-virtually (FUN_00414870 ->
-// FUN_00414c50, FUN_00414f80 -> FUN_004154f0). Every retail reader of a child slot calls these
-// ten slots virtually; the slot's kind byte is read only by FUN_00414640's reuse test.
-class CFontStringElement
+// The abstract element both concrete strings derive from. It has no data and no virtual
+// destructor: the last Release deletes the object through its own class. Every reader of a
+// child slot calls these ten functions virtually; the slot's kind byte is read only by
+// FontString::EnsureChild's reuse test.
+class CFontStringElement  // retail: Font::String
 {
 public:
-    // +0x00 AddRef (LAB_00414860 / LAB_00414f70)
     virtual int AddRef() = 0;
-    // +0x04 Release (FUN_00414870 / FUN_00414f80)
     virtual int Release() = 0;
-    // +0x08 the font (LAB_004148b0 / FUN_00414fb0)
+    // The font.
     virtual void BindFont(IFont* font) = 0;
-    // +0x0c (LAB_004148a0 / LAB_00415070)
     virtual IFont* GetFont() const = 0;
-    // +0x10 (LAB_004313f0 / LAB_00415080)
     virtual wchar_t const* GetText() const = 0;
-    // +0x14 (LAB_00414920 / LAB_0053e4a0)
     virtual void SetText(wchar_t const* text) = 0;
-    // +0x18 RET 4, returns OutWH (LAB_00414a40 / LAB_00415090)
+    // Returns outWH.
     virtual int* GetSize(int* outWH) = 0;
-    // +0x1c the shadow colour, then slot 8 with 1 (LAB_00414830 / LAB_004154c0)
+    // The shadow colour, then SetShadow(1).
     virtual void SetColor(unsigned const* argb) = 0;
-    // +0x20 the shadow flag (FUN_00414850 / FUN_004154e0)
+    // The shadow flag.
     virtual void SetShadow(unsigned char value) = 0;
-    // +0x24 RET 0xc (LAB_00412e50 / LAB_004137a0); DrawCtx / DrawArg are the left / right trim
-    // of the string box.
+    // drawCtx / drawArg are the left / right trim of the string box.
     virtual void Paint(void* origin, float drawCtx, float drawArg) = 0;
 
 protected:
@@ -79,46 +71,41 @@ protected:
 struct FontStringChildSlot
 {
     CFontStringElement* Child;
-    // +0x04 0 = m_FontString (0x2c), nonzero = NumberString (0x34). Written only when a slot is
-    // appended (FUN_00414640, the copy FUN_00418f10) and read only by FUN_00414640's reuse
+    // 0 = CFontStringChild, nonzero = CNumberStringChild. Written only when a slot is appended
+    // (FontString::EnsureChild, ChildSlotCopyConstruct) and read only by EnsureChild's reuse
     // test; an in-range replacement leaves it as it was.
     unsigned char Kind;
 };
 
-// Retail `.?AUFontString@@` — size 0x2c, vtable PTR_LAB_005c8cb8.
-class CFontStringChild final : public CFontStringElement
+// One line of text, drawn from its own grid of atlas pages.
+class CFontStringChild final : public CFontStringElement  // retail: FontString
 {
 public:
     CFontStringChild();
     // Reached only from Release.
     ~CFontStringChild();
 
-    // +0x00 LAB_00414860 AddRef
     int AddRef() override;
-    // +0x04 FUN_00414870 Release
     int Release() override;
-    // +0x08 LAB_004148b0 — bind IFont* into +0x0c
+    // Binds the IFont* into m_Font.
     void BindFont(IFont* font) override;
     IFont* GetFont() const override;
-    // +0x10 LAB_004313f0. The NumberString face build reads the glyph string through it
-    // (FUN_00414070, LAB_00415090).
+    // The NumberString face build reads the glyph string through it (NumberFaceBuildTable).
     wchar_t const* GetText() const override;
-    // +0x14 LAB_00414920 SetText
     void SetText(wchar_t const* text) override;
-    // +0x18 LAB_00414a40 GetSize → Out[0]=W Out[1]=H (IFont::MeasureString); returns OutWH.
+    // outWH[0] = width, outWH[1] = height (IFont::MeasureString); returns outWH.
     int* GetSize(int* outWH) override;
-    // +0x1c LAB_00414830 — Color_ (+0x24) = *Argb, then a tail jump into slot 8 with 1.
+    // m_Color = *argb, then SetShadow(1).
     void SetColor(unsigned const* argb) override;
-    // +0x20 FUN_00414850 — m_Shadow (+0x28) = Value.
     void SetShadow(unsigned char value) override;
-    // +0x24 LAB_00412e50 (RET 0xc) — the atlas pages as screen quads. The second and third
-    // arguments are the left / right trim of the string box.
+    // The atlas pages as screen quads. The second and third arguments are the left / right
+    // trim of the string box.
     void Paint(void* origin, float drawCtx, float drawArg) override;
 
     // The text buffer as stored (the non-virtual read of m_Text).
     wchar_t* GetTextBuffer() const { return m_Text; }
     unsigned GetCapacity() const { return m_Capacity; }
-    // FUN_00413df0 on the text and capacity. Defined in FontString.cpp.
+    // AssignWideCount on the text and capacity. Defined in FontString.cpp.
     void AssignText(wchar_t const* source, unsigned len);
 
 private:
@@ -129,12 +116,12 @@ private:
     unsigned m_Capacity;
     IFont* m_Font;
     int m_RefCount;
-    FontAtlasPage* m_GlyphHead; // +0x14 atlas page grid (FUN_004127d0)
+    FontAtlasPage* m_GlyphHead; // atlas page grid (Rasterize)
     int m_CachedW;
     int m_CachedH;
-    int m_LayoutGen;     // +0x20  vs g_FontLayoutGeneration
-    unsigned m_Color;    // +0x24  shadow colour, 0xff080808
-    unsigned char m_Shadow; // +0x28 draw the shadow quad
+    int m_LayoutGen;     // vs g_FontLayoutGeneration
+    unsigned m_Color;    // shadow colour, 0xff080808
+    unsigned char m_Shadow; // draw the shadow quad
 
 public:
     unsigned char Rasterize(unsigned char skipSizeCheck);
@@ -143,84 +130,79 @@ public:
     FontAtlasPage* EnsurePages(unsigned char skipSizeCheck);
 };
 
-// Retail `.?AUFontNumberString@@` — size 0x34, ctor FUN_00414d10, one vtable of 13 slots at
-// PTR_LAB_005c8ce8 (0x005c8d08 is slot 8 of it, not a second vtable). Retail derives it from the
-// interface `.?AUNumberString@Font@@` (slots 10..12 below), itself a Font::String; the port folds
-// that interface into this class, whose only user is FontString::SetNumberText. The text is a VC6
+// A formatted number. The original derives it from an interface Font::NumberString
+// (FormatFloat, FormatInt and Printf below), itself a CFontStringElement; here that interface
+// is folded into this class, whose only user is FontString::SetNumberText. The text is a
 // vector<char> of glyph indices (0..16 into "-.0123456789MK%/" plus NUL), drawn one quad per
 // glyph out of a per-font face atlas (NumberFace).
 struct NumberFace;
 
-class CNumberStringChild final : public CFontStringElement
+class CNumberStringChild final : public CFontStringElement  // retail: FontNumberString
 {
 public:
     CNumberStringChild();
     // Reached only from Release.
     ~CNumberStringChild();
 
-    // +0x00 LAB_00414f70 — ++m_RefCount.
     int AddRef() override;
-    // +0x04 FUN_00414f80 — --m_RefCount; at < 1 FUN_004154f0 + operator delete.
+    // --m_RefCount; below 1 the object is deleted.
     int Release() override;
-    // +0x08 FUN_00414fb0 — the face key; a change drops the face.
+    // The face key; a change drops the face.
     void BindFont(IFont* font) override;
-    // +0x0c LAB_00415070 — return Font_ (+0x14).
     IFont* GetFont() const override;
-    // +0x10 LAB_00415080 — return DAT_005c8ce0 (the shared empty wide string).
+    // The shared empty wide string.
     wchar_t const* GetText() const override;
-    // +0x14 LAB_0053e4a0 — RET 4, the text slot does nothing on a NumberString.
+    // The text slot does nothing on a NumberString.
     void SetText(wchar_t const* text) override;
-    // +0x18 LAB_00415090 — {Width_ (sum of glyph advances), Height_ (face glyph height)}.
+    // {m_Width (sum of glyph advances), m_Height (face glyph height)}.
     int* GetSize(int* outWH) override;
-    // +0x1c LAB_004154c0 — Color_ = *Argb, then a tail jump into slot 8 with 1.
+    // m_Color = *argb, then SetShadow(1).
     void SetColor(unsigned const* argb) override;
-    // +0x20 FUN_004154e0 — m_Shadow = Value (the ctor calls it with 1).
+    // The constructor calls it with 1.
     void SetShadow(unsigned char value) override;
-    // +0x24 LAB_004137a0 (RET 0xc) — per-glyph quads into the screen-quad batcher.
+    // Per-glyph quads into the screen-quad batcher.
     void Paint(void* origin, float drawCtx, float drawArg) override;
-    // +0x28 LAB_00414f00 (RET 0xc) — _snprintf("%%.%df%c") then slot 12 with (double)Value.
+    // _snprintf("%%.%df%c") then Printf with (double)value.
     virtual void FormatFloat(float value, int decimals, char suffix);
-    // +0x2c LAB_00414f50 (RET 8) — slot 12 with "%d%c" (DAT_005c8d28).
+    // Printf with "%d%c".
     virtual void FormatInt(int value, char suffix);
-    // +0x30 LAB_00414db0 (cdecl) — _vsnprintf into 0x20 bytes, then the glyph vector rebuilt
-    // through the DAT_00616538 map; m_LayoutGen = 0.
+    // _vsnprintf into 0x20 bytes, then the glyph vector rebuilt through the byte -> glyph map;
+    // m_LayoutGen = 0.
     virtual void Printf(char const* format, ...);
 
 private:
     // Defined in FontString.cpp.
     void AppendGlyph(unsigned char glyph);
 
-    unsigned char m_Alloc04;    // +0x04 the vector's allocator byte (ctor copies a stack byte)
-    unsigned char* m_GlyphFirst;  // +0x08 vector<char> begin
-    unsigned char* m_GlyphLast;   // +0x0c end
-    unsigned char* m_GlyphEnd;    // +0x10 capacity end
-    IFont* m_Font;                // +0x14 the face key
+    unsigned char m_Alloc04;    // the vector's allocator byte
+    unsigned char* m_GlyphFirst;  // vector<char> begin
+    unsigned char* m_GlyphLast;   // end
+    unsigned char* m_GlyphEnd;    // capacity end
+    IFont* m_Font;                // the face key
     int m_RefCount;
-    unsigned m_Color;             // +0x1c shadow colour, ctor 0xff080808
-    unsigned char m_Shadow;      // +0x20 draw the shadow quad (FUN_004154e0)
-    int m_LayoutGen;              // +0x24 vs g_FontLayoutGeneration (GetSize cache)
-    int m_Width;                  // +0x28 sum of advances
-    int m_Height;                 // +0x2c face glyph height
-    NumberFace* m_FaceCache;     // +0x30 FUN_00413710 face*
+    unsigned m_Color;             // shadow colour, 0xff080808
+    unsigned char m_Shadow;      // draw the shadow quad
+    int m_LayoutGen;              // vs g_FontLayoutGeneration (GetSize cache)
+    int m_Width;                  // sum of advances
+    int m_Height;                 // face glyph height
+    NumberFace* m_FaceCache;     // from NumberFaceGetOrCreate
 };
 
-// One glyph's texture rect in the face atlas (FUN_00414070).
-// Retail size 0x10.
+// One glyph's texture rect in the face atlas (NumberFaceBuildTable).
 struct NumberGlyphUV
 {
-    float u0; // +0x00 previous glyph's U1 (0 for the first)
-    float v0; // +0x04 always 0
-    float u1; // +0x08 running advance sum / page width
-    float v1; // +0x0c page used height / page height
+    float u0; // previous glyph's U1 (0 for the first)
+    float v0; // always 0
+    float u1; // running advance sum / page width
+    float v1; // page used height / page height
 };
 
-// FUN_00413710 — refcounted 0x164 face keyed by the NumberString's font (+0x14).
-// Retail size 0x164.
+// A refcounted face keyed by the NumberString's font (NumberFaceGetOrCreate).
 struct NumberFace
 {
-    CFontStringChild* Glyph;   // +0x00 m_FontString holding "-.0123456789MK%/" (FUN_00417620)
-    int LayoutGen;            // +0x04 zeroed by FUN_00413710 (new face) and FUN_00415050 (clear)
-    int Advance[17];          // +0x08 IFont slot 10 widths, one per glyph index
+    CFontStringChild* Glyph;   // CFontStringChild holding "-.0123456789MK%/" (NumberFaceCreateGlyph)
+    int LayoutGen;            // zeroed by NumberFaceGetOrCreate (new face) and NumberFaceResetAll
+    int Advance[17];          // IFont::GetCharWidths widths, one per glyph index
     NumberGlyphUV UV[17];
     IFont* FontKey;
     int RefCount;
@@ -231,18 +213,15 @@ struct NumberFace
 
 NumberFace* NumberFaceGetOrCreate(IFont* fontKey);
 void NumberFaceRelease(NumberFace* face);
-// The walk over DAT_00616524 inlined in FUN_004180c0: for every face, FUN_00415050 (release
-// +0, zero +4). Faces and nodes stay.
+// For every face in the face map: the glyph string released and LayoutGen zeroed. Faces and
+// nodes stay.
 void NumberFaceResetAll();
 
 struct FontString;
 
-// Font::String owns its text buffer and its child slots, so it is a RAII holder: retail
-// constructs it with FUN_004144b0 and tears it down with FUN_00444e50 on both the normal and the
-// unwind path of every frame and object that holds one (e.g. the hover records' Unwind@ funclets
-// around FUN_005a0530 / FUN_0055bde0, TextWin's member dtor). The retail class has no copy:
-// every copy site is a hand-written member walk (UIFastTable FUN_00590b40).
-// Retail size 0x34.
+// FontString owns its text buffer and its child slots, so it is a RAII holder: Construct and
+// Destroy run on both the normal and the unwind path of every frame and object that holds one.
+// It has no copy: every copy site is a hand-written member walk (CopyFrom).
 struct FontString
 {
     FontString() { Construct(); }
@@ -253,8 +232,8 @@ struct FontString
 private:
     wchar_t* m_Text;
     unsigned m_Capacity;
-    int m_MaxLines;                // +0x08  sentinel 0x7fff
-    unsigned char m_ChildAlloc;   // +0x0c the child vector's allocator byte (ctor: this >> 24)
+    int m_MaxLines;                // sentinel 0x7fff
+    unsigned char m_ChildAlloc;   // the child vector's allocator byte (Construct: this >> 24)
     FontStringChildSlot* m_ChildBegin;
     FontStringChildSlot* m_ChildEnd;
     FontStringChildSlot* m_ChildCap;
@@ -270,10 +249,9 @@ private:
     // The draw origin lays the children out and draws them (wrap key, layout rebuild, child walk).
     friend struct FontStringDrawOrigin;
 
-    // FUN_00418610 (thiscall on the child vector at Font::String +0xc, RET 0xc: Where, Count,
-    // Value) -- VC6 vector<child slot>::insert(Where, Count, Value). Both callers pass Where =
-    // last, so only the append paths are kept. The grown capacity is size + max(Count, size),
-    // clamped at 0 when negative.
+    // vector<child slot>::insert(where, count, value). Both callers pass where = end, so only
+    // the append paths are kept. The grown capacity is size + max(count, size), clamped at 0
+    // when negative.
     void InsertChildrenAtEnd(unsigned count, FontStringChildSlot const& value);
 
 public:
@@ -303,14 +281,14 @@ public:
         m_ChildCap = nullptr;
     }
 
-    // The Font::String copy FUN_00590b40 inlines, into a string that holds nothing: the text and
+    // The FontString copy CUIFastTable inlines, into a string that holds nothing: the text and
     // child buffers are set without freeing what was there. Defined in UIFastTable.cpp.
     void CopyFrom(FontString const* other);
 
     void Construct();
 
-    // FUN_00444e50 -- Font::String's destructor (~FontString): FUN_004144f0, the child vector's
-    // destructor, the text buffer freed. It leaves the string empty, so running it again is a no-op.
+    // FontString's destructor: ClearContents, the child vector's destructor, the text buffer
+    // freed. It leaves the string empty, so running it again is a no-op.
     void Destroy();
     void ClearContents();
 
@@ -325,32 +303,31 @@ public:
     // Caller: NN_News RefreshRows, which moves a one-line headline down.
     int ChildCount();
 
-    // Find-or-create child at Index (Kind 0 = m_FontString).
+    // Find-or-create child at index (kind 0 = CFontStringChild).
     CFontStringElement* EnsureChild(unsigned index, unsigned char kind);
 
-    // FUN_004155c0 (thiscall; the retail function starts with a stack probe).
     void Rebuild();
 
-    // FUN_004159a0 (thiscall, RET 8; the first argument is always 0 and never read) — when
-    // the wide text is non-empty it is freed and every child released (the FUN_004144f0 body,
-    // gated); then the NumberString child at 0 (FUN_00414640(0, 1)) gets Format through slot
-    // 12 (so it is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width /
-    // summed height over the children's slot 6. Sole caller: TextControl FUN_0058a580.
+    // When the wide text is non-empty it is freed and every child released (the ClearContents
+    // body, gated); then the NumberString child at 0 (EnsureChild(0, 1)) gets format through
+    // Printf (so it is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width /
+    // summed height over the children's GetSize. Sole caller: CNNTextControl::SetNumberText.
     void SetNumberText(char const* format);
 };
 
-// Release on every non-null child in [First, Last); the slots stay as they are.
+// Release on every non-null child in [first, last); the slots stay as they are.
 void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot* last);
 
-// FUN_004143c0 thiscall: ECX = draw origin (not Font::String).
+// The box a FontString is drawn into: position, size and alignment. DrawChildren belongs to the
+// origin, not to FontString.
 struct FontStringDrawOrigin
 {
     float x;
     float y;
-    float Scale; // +0x08 box width: ftol -> m_ScaleKey; FUN_004142f0 aligns X in it
-    float Height; // +0x0c box height; FUN_004142f0 aligns Y in it
-    unsigned HorizontalAlign; // +0x10 FontAlign (FUN_004142f0)
-    unsigned VerticalAlign; // +0x14 FontAlign
+    float Scale; // box width: truncated into m_ScaleKey; DrawChildAligned aligns x in it
+    float Height; // box height; DrawChildAligned aligns y in it
+    unsigned HorizontalAlign; // FontAlign
+    unsigned VerticalAlign; // FontAlign
 
     void DrawChildren(FontString* self, float drawCtx, float drawArg);
 

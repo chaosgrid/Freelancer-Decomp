@@ -22,38 +22,35 @@
 #include <vector>
 #include <wchar.h>
 
-// DAT_00616698 -- set to 1 when the string's grid does not fit the scratch bitmap
-// (FUN_004127d0, 0041288e `mov byte ptr [00616698h],1`). Nothing reads it; it is volatile so that
-// link-time optimisation keeps the store.
+// Set to 1 when the string's grid does not fit the scratch bitmap (Rasterize). Nothing reads it;
+// it is volatile so that link-time optimisation keeps the store.
 volatile unsigned char g_AtlasSizeCheckFailed = 0;
 
 // Types and helpers local to this file.
 namespace
 {
 
-// Retail DAT_00616654..6c — shared GDI scratch for glyph upload.
+// Shared GDI scratch for glyph upload.
 HBITMAP g_AtlasBitmap = nullptr;
 HGDIOBJ g_AtlasPrevObj = nullptr;
 unsigned short* g_AtlasBits = nullptr;
 BITMAPINFO* g_AtlasBmi = nullptr;
 HDC g_AtlasDc = nullptr;
-// DAT_00616668 / DAT_0061666c are 0 in the PE; FUN_00412670 (the scratch object's +0x14 / +0x18,
-// thiscall on DAT_00616654) is their only writer and sets both to 0x100.
+// Zero until FontAtlasEnsureScratch, their only writer, sets both to 256.
 unsigned g_AtlasMaxW = 0;
 unsigned g_AtlasMaxH = 0;
-// DAT_00616670 -- seeded at load time by XC thunk LAB_00412650. Swapped by FUN_00417790.
+// Set at static initialisation; FontAtlasSetMaterialKey replaces it.
 unsigned g_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
-// DAT_00616674 -- zeroed by XC thunk LAB_00412620; the only writer after that is
-// FUN_00417780 (FontAtlasSetDrawColor).
+// Zero at static initialisation; the only writer after that is FontAtlasSetDrawColor.
 unsigned g_AtlasDrawColor = 0;
 unsigned g_AtlasTexBytes = 0;
 
-// DAT_00616644..4c — free page pointer vector (FUN_00412cc0 / FUN_00537260 push).
+// The free pages, which CreateAtlasPage reuses and FontAtlasFreePages fills.
 std::vector<FontAtlasPage*> g_AtlasFreePages;
 
 unsigned RoundUpPow2(unsigned value)
 {
-    // Inlined in FUN_004127d0 / FUN_00412cc0. 0 is kept as it is.
+    // 0 is kept as it is.
     if ((value & (value - 1)) == 0)
     {
         return value;
@@ -75,10 +72,11 @@ IRenderPipeline* Pipe()
     return DALib::g_Pipeline;
 }
 
+// Retail: 0x00412cc0
 FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
 {
-    // FUN_00412cc0 (thiscall on the pool DAT_00616640, RET 8). A reused page keeps the offsets,
-    // used size and content height its last string left there.
+    // A reused page keeps the offsets, used size and content height its last string left
+    // there.
     for (std::vector<FontAtlasPage*>::iterator it = g_AtlasFreePages.begin();
          it != g_AtlasFreePages.end(); ++it)
     {
@@ -90,11 +88,10 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
         }
     }
 
-    // operator new(0x28).
     FontAtlasPage* const page = new FontAtlasPage();
     memset(page, 0, sizeof(*page));
 
-    // FUN_005b7050 -- 16-bit 5/5/5/1.
+    // 16-bit 5/5/5/1.
     unsigned long format = 0;
     PixelFormatFind(&format, 0x10, 5, 5, 5, 1);
 
@@ -119,13 +116,14 @@ FontAtlasPage* CreateAtlasPage(unsigned needW, unsigned needH)
     return page;
 }
 
-// FUN_00412cb0 -- the font selection FUN_004127d0 holds over its draw loop. Its destructor runs
-// inline on the normal exit and as the EH unwind funclet (005b87f0).
+// The font selection Rasterize holds over its draw loop. Its destructor restores the previous
+// object on every exit.
 struct AtlasFontSelection
 {
     HDC Dc;
     HGDIOBJ Previous;
 
+    // Retail: 0x00412cb0
     AtlasFontSelection(HDC deviceContext, HGDIOBJ font)
         : Dc(deviceContext)
         , Previous(SelectObject(deviceContext, font))
@@ -141,7 +139,7 @@ struct AtlasFontSelection
     AtlasFontSelection& operator=(AtlasFontSelection const&) = delete;
 };
 
-// The 0x20028-byte block FUN_00412670 mallocs: a packed DIB, the header g_AtlasBmi points at,
+// The 0x20028-byte block FontAtlasEnsureScratch mallocs: a packed DIB, the header g_AtlasBmi points at,
 // then the 256 x 256 16-bit pixels (biSizeImage 0x20000) g_AtlasBits points at.
 struct FontAtlasScratch
 {
@@ -154,12 +152,12 @@ static_assert(sizeof(FontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
 
 } // namespace
 
+// Retail: 0x00412670
 void FontAtlasEnsureScratch()
 {
-    // FUN_00412670 (thiscall on DAT_00616654, RET 4 with DALib::g_Pipeline, which it never reads).
-    // Its only caller is FUN_004180c0, which deletes the previous objects first: there is no
-    // lazy latch and no allocation check. Only the 0x28-byte header is zeroed; the pixel area
-    // is left as malloc returns it.
+    // Its only caller is FontDeviceReset, which deletes the previous objects first: there is no
+    // lazy latch and no allocation check. Only the header is zeroed; the pixel area is left as
+    // malloc returns it.
     g_AtlasMaxW = 256;
     g_AtlasMaxH = 256;
 
@@ -191,10 +189,10 @@ void FontAtlasEnsureScratch()
     SetTextColor(g_AtlasDc, RGB(255, 255, 255));
 }
 
+// Retail: 0x004180c0
 void FontDeviceReset()
 {
-    // FUN_004180c0 (called from the render-manager init).
-    // The layout generation skips 0 on wrap.
+    // Called from the render-manager init. The layout generation skips 0 on wrap.
     ++g_FontLayoutGeneration;
     if (g_FontLayoutGeneration == 0)
     {
@@ -207,7 +205,6 @@ void FontDeviceReset()
 
 void FontAtlasReleaseScratch()
 {
-    // Inlined in FUN_004180c0 and FUN_004174a0.
     std::free(g_AtlasBmi);
     g_AtlasBmi = nullptr;
     SelectObject(g_AtlasDc, g_AtlasPrevObj);
@@ -217,7 +214,7 @@ void FontAtlasReleaseScratch()
 
 void FontAtlasReleasePagePool()
 {
-    // Part of FUN_004174a0. DALib::g_Pipeline is re-read for every page.
+    // DALib::g_Pipeline is re-read for every page.
     while (!g_AtlasFreePages.empty())
     {
         FontAtlasPage* const page = g_AtlasFreePages.front();
@@ -232,10 +229,10 @@ void FontAtlasReleasePagePool()
     }
 }
 
+// Retail: 0x00413e80
 void FontAtlasFreePages(FontAtlasPage*& head)
 {
-    // FUN_00413e80 (thiscall on the pool DAT_00616640, RET 4). Textures stay alive. The
-    // callers clear their grid pointer (+0x14) afterwards -- done here through the reference.
+    // Textures stay alive. The caller's grid pointer is cleared through the reference.
     FontAtlasPage* row = head;
     while (row != nullptr)
     {
@@ -269,22 +266,22 @@ unsigned FontAtlasDrawColor()
     return g_AtlasDrawColor;
 }
 
+// Retail: 0x00417780
 void FontAtlasSetDrawColor(unsigned packedARGB)
 {
     g_AtlasDrawColor = packedARGB;
 }
 
+// Retail: 0x004127d0
 unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
 {
-    // FUN_004127d0 (thiscall on a m_FontString, RET 4).
     if (m_Font == nullptr)
     {
         return 0;
     }
 
-    // GetSize (vt+0x18, LAB_00414a40) may itself send a stale grid back to the pool before
-    // +0x14 is read below. The grid is checked and built with the Check extents, the text
-    // drawn with the raw ones.
+    // GetSize may itself send a stale grid back to the pool before m_GlyphHead is read below.
+    // The grid is checked and built with the check extents, the text drawn with the raw ones.
     int size[2];
     GetSize(size);
     int const rawW = size[0];
@@ -293,7 +290,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
     unsigned checkH = (unsigned)rawH;
 
     // With a zero argument both extents go to a power of two and must fit the scratch. On a
-    // miss retail also sets the byte DAT_00616698 (0041288e), which nothing reads.
+    // miss g_AtlasSizeCheckFailed is set as well, which nothing reads.
     if (skipSizeCheck == 0)
     {
         checkW = RoundUpPow2(checkW);
@@ -307,7 +304,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
 
     // An existing grid is kept when its first row's widths and first column's heights cover
     // the checked extents; with the head's content height equal to the raw height it needs no
-    // redraw. A grid that does not cover goes back to the pool (FUN_00413e80 inlined).
+    // redraw. A grid that does not cover goes back to the pool.
     if (m_GlyphHead != nullptr)
     {
         unsigned sumW = 0;
@@ -389,7 +386,7 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
         }
     }
 
-    // IFont vt+0x0c (LAB_00416570) returns the HFONT, selected without a test.
+    // The HFONT from GetHFont is selected without a test.
     unsigned char ok = 1;
     FontAtlasPage* row = m_GlyphHead;
     HFONT const font = m_Font->GetHFont();
@@ -421,7 +418,6 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
             clip.right = (LONG)tileW;
             clip.bottom = (LONG)tileH;
 
-            // ExtTextOutW goes through the unicows thunk FUN_005b7420 in retail.
             UINT const length =
                 m_Text != nullptr ? (UINT)wcslen(m_Text) : 0;
             if (ExtTextOutW(g_AtlasDc, -srcX, -srcY, ETO_OPAQUE, &clip, m_Text, length,
@@ -441,7 +437,8 @@ unsigned char CFontStringChild::Rasterize(unsigned char skipSizeCheck)
                 SelectObject(g_AtlasDc, g_AtlasBitmap);
                 unsigned short const* source = g_AtlasBits;
 
-                // Only out+0x10 is seeded, with FUN_005b7010(0). out+8 = pitch, out+0xc = bits.
+                // Only the format word lockOut[4] is seeded, with PixelFormatFromD3D(0);
+                // lockOut[2] is the pitch and lockOut[3] the bits.
                 unsigned long lockOut[5];
                 lockOut[4] = (unsigned long)PixelFormatFromD3D(0);
                 IRenderPipeline* const pipeline =

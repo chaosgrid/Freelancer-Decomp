@@ -6,10 +6,10 @@
 // Retail: freelancer.exe, the IDS string helpers.
 
 #include "IDsStrings.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h" // MsvcrtWtoi: MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "DACOM/DACOM.h"
-#include "Common/MiscUtil.h" // FormatGroupedNumber (FUN_004779a0)
+#include "Common/MiscUtil.h"
 #include "Resources/StringIDs.h"
 
 #include <stdarg.h>
@@ -23,14 +23,12 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067c3fc (the allocator byte) / DAT_0067c400..DAT_0067c408: the ids resource DLLs,
-    // a std::vector<HMODULE>. LAB_0057d7b0 (static init) zeroes it and registers LAB_0057d7e0,
-    // which frees the buffer, through atexit. An ids value's high word indexes it.
+    // The ids resource DLLs. An ids value's high word indexes it.
     std::vector<HMODULE> g_IDsModules;
 
-    // FUN_0057d980, cdecl(&ids): the module the high word of *Ids names. In range the high word
-    // is cleared and the element returned -- a registered null handle included; otherwise null
-    // and *Ids untouched.
+    // The module the high word of *ids names. In range the high word is cleared and the element
+    // returned -- a registered null handle included; otherwise null and *ids untouched.
+    // Retail: 0x0057d980
     HMODULE TakeIDsModule(unsigned int* ids)
     {
         unsigned int const index = *ids >> 16;
@@ -40,8 +38,8 @@ namespace
         return g_IDsModules[index];
     }
 
-    // FUN_0057d9c0, cdecl(module, id, &data, &words): the resource of type 0x17 named by the
-    // numeric id.
+    // The resource of type 0x17 named by the numeric id.
+    // Retail: 0x0057d9c0
     bool LoadRawTextResource(HMODULE module, unsigned int id, wchar_t const** outData,
                               unsigned int* outWordCount)
     {
@@ -67,10 +65,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0057d800
 unsigned int RegisterIDsResourceModule(HMODULE module)
 {
-    // FUN_0057d800, cdecl(module): returns the ids base of this DLL. No null test and no
-    // duplicate test.
+    // Returns the ids base of this DLL. No null test and no duplicate test.
     unsigned int const base = (unsigned int)g_IDsModules.size() << 16;
     g_IDsModules.push_back(module);
     return base;
@@ -81,13 +79,13 @@ HMODULE GetIDsResourceModule(unsigned int ids)
     return TakeIDsModule(&ids);
 }
 
+// Retail: 0x00434720
 unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
 {
-    // FUN_00434720, cdecl(unused, ids, dest, count); the first
-    // argument is never read. FUN_0057d980 runs on the ids copy first, so the block and entry
-    // below come from the low word only when the high word named a registered module; a null
-    // module (out of range, or a registered null handle) goes to FindResourceExA as is, which
-    // searches the process image.
+    // TakeIDsModule runs on the ids copy first, so the block and entry below come from the low
+    // word only when the high word named a registered module; a null module (out of range, or
+    // a registered null handle) goes to FindResourceExA as is, which searches the process
+    // image.
     HMODULE const module = TakeIDsModule(&ids);
     if (dest != nullptr && destChars < 1)
         return 0;
@@ -127,17 +125,16 @@ unsigned int GetIDsStringW(unsigned int ids, wchar_t* dest, int destChars)
     return count;
 }
 
+// Retail: 0x004347e0
 unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int destChars)
 {
-    // FUN_004347e0, cdecl(unused, ids, dest, count). Only a zero STRINGTABLE result falls back to
-    // the raw resource.
+    // Only a zero STRINGTABLE result falls back to the raw resource.
     unsigned int const copied = GetIDsStringW(ids, dest, destChars);
     if (copied != 0)
         return copied;
 
-    // Retail's room is DestChars - 1 taken unsigned (004347e0), so a destination of no
-    // characters receives the whole raw resource. The port copies nothing then, as
-    // GetIDsStringW does.
+    // The original takes the room as destChars - 1 unsigned, so a destination of no characters
+    // receives the whole raw resource; here nothing is copied then, as GetIDsStringW does.
     if (destChars < 1)
         return 0;
 
@@ -148,7 +145,7 @@ unsigned int GetIDsStringWWithRawFallback(unsigned int ids, wchar_t* dest, int d
     if (!LoadRawTextResource(module, ids & 0xffff, &rawData, &rawWordCount))
         return 0;
 
-    // Unsigned min; the text starts one word into the resource. Dest is written without a null
+    // Unsigned min; the text starts one word into the resource. dest is written without a null
     // test.
     unsigned int count = rawWordCount - 1;
     unsigned int const room = (unsigned int)(destChars - 1);
