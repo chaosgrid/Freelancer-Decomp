@@ -8,7 +8,7 @@
 #include "ReadFile/ReadFile.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
-#include "Render/ICamera.h" // ICamera::GetViewTransform (+0x40), read by PipelineApplySubmit
+#include "Render/ICamera.h"
 
 #include <cstdio>
 #include <cstring>
@@ -73,7 +73,7 @@ void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraX
     g_Pipeline->SetWorld(world);
 }
 
-// FUN_06c33090 (thiscall on Src). Only caller: IRenderer slot 7.
+// Retail: 0x06c33090
 void VectorNegate3(const Vector* src, Vector* dest)
 {
     dest->x = -src->x;
@@ -81,7 +81,7 @@ void VectorNegate3(const Vector* src, Vector* dest)
     dest->z = -src->z;
 }
 
-// FUN_06c330b0 (thiscall on Src).
+// Retail: 0x06c330b0
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
 {
     dest->e[0][0] = src->rotation.e[0][0];
@@ -96,7 +96,8 @@ Matrix* TransposeXform3X3(const Transform* src, Matrix* dest)
     return dest;
 }
 
-// FUN_06c33100: math engine DAT_06c37d48, TransposeTransform into a local. No fallback.
+// TransposeTransform through the g_MathRenderMgr cache into a local. No fallback.
+// Retail: 0x06c33100
 Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point)
 {
     Vector local;
@@ -172,13 +173,12 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06c34080
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
-    // FUN_06c34080: g_RenderManager inline, then FUN_06c21a90, FUN_06c2a000,
-    // FUN_06c2dae0 (which chains FUN_06c2ecf0 and FUN_06c2f490).
     DisableThreadLibraryCalls(module);
     RegisterFactoryUnchecked<CRenderManagerFactory>(g_NameRenderManager, Iids::g_Renderer2);
     RegisterTriMesh();

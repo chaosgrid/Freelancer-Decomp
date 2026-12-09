@@ -21,16 +21,15 @@
 #include <vector>
 
 // Retail __FILE__ strings, each passed as FDUMP's file argument by the functions of its source file.
-// .data 06c37048: the g_TriMesh plugin dtor FUN_06c21080.
+// The g_TriMesh plugin destructor.
 static const char* const g_FileTriMesh =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMesh.cpp";
-// .data 06c371b8: the g_TriMesh loader FUN_06c23fd0.
+// The g_TriMesh loader.
 static const char* const g_FileTriMeshArchetype =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\TriMesh\\TriMeshArchetype.cpp";
-// .data 06c37a38: every g_RenderManager FDUMP.
+// Every g_RenderManager FDUMP.
 static const char* const g_FileRenderMgr =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\RenderMgr.cpp";
-// .data 06c37550 / 06c37650 / 06c376c8 / 06c37778:
 static const char* const g_FileVMeshData =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshData.cpp";
 static const char* const g_FileVMeshLibrary =
@@ -39,7 +38,7 @@ static const char* const g_FileVMeshWire =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMeshWire.cpp";
 static const char* const g_FileVMPartArch =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\VMesh\\VMPartArch.cpp";
-// rendcomp.dll .data 06c37450 (the sphere archetype load FUN_06c2aa50).
+// The sphere archetype load.
 static const char* const g_FileSphereMeshArchetype =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\RendComp\\SphereMesh\\SphereMeshArchetype.cpp";
 
@@ -47,67 +46,58 @@ static const unsigned long REGISTER_PRIORITY = 0x80000000;
 static const unsigned long HANDLE_FAIL = 0xFFFFFFFF;
 static const float DEFAULT_LOD_DISTANCE = 1000000.0f;
 
-// The six RendComp factories; the registrars in RendComp.cpp allocate each with operator
-// new(0xC). Every factory has its own four-slot table: slots 0-2 are CDacomComponentFactory's in
-// all of them (retail LAB_06c221d0 QueryInterface, LAB_06c306b0 AddRef, FUN_06c2a3a0 Release,
-// whose operator delete is FUN_06c34ea0), slot 3 is the factory's own CreateInstance.
+// The six RendComp factories. All share CDacomComponentFactory's QueryInterface, AddRef and
+// Release; each has its own CreateInstance.
 
-// Table 06c367e8, registered inline in DllMain FUN_06c34080. CreateInstance in RenderManager.cpp.
-// Retail size 0xc.
+// Registered inline in DllMain. CreateInstance in RenderManager.cpp.
 struct CRenderManagerFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, FUN_06c34b90
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMesh.cpp.
-// Retail size 0xc.
+// Registered by RegisterTriMesh. CreateInstance in TriMesh.cpp.
 struct CTriMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c22210
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// Table 06c3629c, registrar FUN_06c2a000. CreateInstance in SphereMeshPlugin.cpp.
-// Retail size 0xc.
+// Registered by RegisterSphereMesh. CreateInstance in SphereMeshPlugin.cpp.
 struct CSphereMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2a3d0
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// Table 06c36414, registrar FUN_06c2dae0. CreateInstance in FVMeshPlugin.cpp.
-// Retail size 0xc.
+// Registered by RegisterVMesh. CreateInstance in FVMeshPlugin.cpp.
 struct CVMeshPluginFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2db50
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in FVMeshLibrary.cpp.
-// Retail size 0xc.
+// Registered by RegisterVMeshLibrary. CreateInstance in FVMeshLibrary.cpp.
 struct CVMeshLibraryFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2ed50
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// Table 06c36520, registrar FUN_06c2f490. CreateInstance in FVMeshWire.cpp.
-// Retail size 0xc.
+// Registered by RegisterVMeshWire. CreateInstance in FVMeshWire.cpp.
 struct CVMeshWireFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
-// The 0x10 descriptor g_RenderManager's plugin loader (FUN_06c33a10) hands DACOM CreateInstance
-// for every [g_RenderManager] name. The VMesh factory
-// (LAB_06c2db50) requires exactly this size, and FUN_06c2d720 requires +8 and +0xC non-null.
-// Size is 0x10; InterfaceName is the [g_RenderManager] line, cut at the first tab/space/';'.
+// The 0x10 descriptor g_RenderManager's plugin loader (LoadPlugins) hands DACOM CreateInstance
+// for every [RenderManager] name. The VMesh factory requires exactly this size, and Parent and
+// Engine non-null. InterfaceName is the [RenderManager] line, cut at the first tab/space/';'.
 struct RenderPluginDesc : ComponentDesc
 {
-    IDAComponent* Parent;       // +0x08 g_RenderManager +0x28 (the system container)
-    IEngine* Engine;            // +0x0C DAT_06c37d4c
+    IDAComponent* Parent;       // +0x08 the g_RenderManager's system container (m_Parent)
+    IEngine* Engine;            // +0x0C g_Engine
 };
 
 static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin creation descriptor 0x10");
@@ -119,8 +109,7 @@ struct PluginNode
     IRenderComponent* Plugin;
 };
 
-// One LOD of a render archetype, retail 8 bytes {handle, plugin}: the entry ctor FUN_06c31e40
-// seeds {-1, 0}, FUN_06c32020 / FUN_06c32000 write the two fields, FUN_06c31ff0 indexes them.
+// One LOD of a render archetype {handle, plugin}, seeded {-1, 0} by FLODSet::Resize.
 // The plugin pointer is a raw copy of the g_RenderManager plugin list value (no AddRef).
 struct FLODEntry
 {
@@ -128,16 +117,15 @@ struct FLODEntry
     IRenderComponent* Plugin;
 };
 
-// The value of g_RenderManager's archetype map (retail node+0x10, ctor FUN_06c31e60 zeroes it).
-// Retail keeps two raw new[] arrays; the port keeps vectors with the same sizes: Entries holds
-// LodCount entries, Switch LodCount + 1 switch distances (FUN_06c31f30).
+// The value of g_RenderManager's archetype map. Entries holds LODCount entries, LODRanges
+// LODCount + 1 switch distances (Resize).
 struct FLODSet
 {
     std::vector<FLODEntry> Entries;
     int LODCount;
     int CurrentLOD;
-    unsigned char RootLODSelection;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
-    std::vector<float> LODRanges;      // +0x10 Get/SetArchetypeLODRange, FUN_06c32040
+    unsigned char RootLODSelection;            // bit 0 of Set/GetArchetypeRootLODSelection
+    std::vector<float> LODRanges;      // Get/SetArchetypeLODRange, Pick
 
     FLODSet() : LODCount(0), CurrentLOD(0), RootLODSelection(0) {}
 
@@ -148,48 +136,46 @@ struct FLODSet
 
 struct VmeshGroup;
 
-// VMeshData, 0x38 bytes: operator new(0x38) + ctor FUN_06c2df60 in FUN_06c2dd20.
+// The vertex and face data of one .vms mesh, built by VMeshDataLoad.
 struct VmeshData
 {
-    unsigned long CRC;          // +0x00 DACOM_CRC::GetCRC32(Name)
-    char* Name;                 // +0x04 _strdup of the .vms directory name (case kept)
-    IMaterial** Materials;      // +0x08 one per facegroup, zeroed (FUN_06c2dd20)
-    void* VertexBuffer;         // +0x0C the group's VB (FUN_06c2d4a0)
-    unsigned long Fvf;          // +0x10 the group's FVF
-    unsigned long BaseVertex;   // +0x14 first vertex of this mesh inside the group VB
-    void* IndexBuffer;          // +0x18 the group's IB (FUN_06c2d5a0)
-    unsigned long StartIndex;   // +0x1C first index of this mesh inside the group IB
-    VmeshData* Next;           // +0x20 group list
+    unsigned long CRC;          // DACOM_CRC::GetCRC32(Name)
+    char* Name;                 // _strdup of the .vms directory name (case kept)
+    IMaterial** Materials;      // one per facegroup, zeroed (VMeshDataLoad)
+    void* VertexBuffer;         // the group's VB (VmeshGroup::EnsureVB)
+    unsigned long Fvf;          // the group's FVF
+    unsigned long BaseVertex;   // first vertex of this mesh inside the group VB
+    void* IndexBuffer;          // the group's IB (VmeshGroup::EnsureIB)
+    unsigned long StartIndex;   // first index of this mesh inside the group IB
+    VmeshData* Next;           // group list
     VmeshData* Prev;
     VmeshGroup* Group;
     int RefCount;
-    float SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
-    VmeshDataHeader* Header;   // +0x34 the whole VMeshData leaf, owned
+    float SizeKib;              // leaf size * (1/1024), "Memory_VMeshData" LogEvent
+    VmeshDataHeader* Header;   // the whole VMeshData leaf, owned
 
     // Defined in VmeshData.cpp.
     int AddRef();
 
     int Release();
 
-    // FUN_06c2df60. Defined in VmeshData.cpp.
+    // Defined in VmeshData.cpp.
     VmeshData* Construct(const char* name, unsigned long size);
 
-    // FUN_06c2df00. Defined in VmeshData.cpp.
+    // Defined in VmeshData.cpp.
     void Destruct();
 };
 
-// Shared-buffer group. The original's is 0x28 bytes: operator new(0x28) + ten zero stores
-// (LAB_06c2ee30).
+// Shared-buffer group.
 struct VmeshGroup
 {
     int GetCount() const { return m_Count; }
 
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned long m_VertexTotal;  // +0x00 sum of member Header->Vertices
-    unsigned long m_IndexTotal;   // +0x04 sum of member Header->Indices
-    unsigned long m_Fvf;          // +0x08 0 until the first member is added
-    // The original has two dwords here (+0x0C, +0x10) that construction zeroes; nothing reads them.
+    unsigned long m_VertexTotal;  // sum of member Header->Vertices
+    unsigned long m_IndexTotal;   // sum of member Header->Indices
+    unsigned long m_Fvf;          // 0 until the first member is added
+    // The original has two dwords here that construction zeroes; nothing reads them.
     void* m_VertexBuffer;
     void* m_IndexBuffer;
     VmeshData* m_First;
@@ -217,44 +203,43 @@ public:
 
 void ReleaseIf(IDAComponent* object);
 
-// The four per-caller caches (.data, zero-initialised), each filled through MathEngineCached
-// (Create3DMathEngine is FUN_06c34e60 here).
-extern CI3DMathEngine* g_MathTriMeshDraw; // DAT_06c37cc0: g_TriMesh draw FUN_06c294f0 (4 sites)
-extern CI3DMathEngine* g_MathSphere;      // DAT_06c37cc8: sphere draw (9 sites)
-extern CI3DMathEngine* g_MathVMesh;       // DAT_06c37d44: VMesh draw LAB_06c319e0 (4 sites)
-extern CI3DMathEngine* g_MathRenderMgr;   // DAT_06c37d48: g_RenderManager (6 sites)
+// The four per-caller caches (zero-initialised), each filled through MathEngineCached.
+extern CI3DMathEngine* g_MathTriMeshDraw; // g_TriMesh draw (PipelineApplySubmit)
+extern CI3DMathEngine* g_MathSphere;      // sphere draw
+extern CI3DMathEngine* g_MathVMesh;       // VMesh draw (CFVMeshPart::Draw)
+extern CI3DMathEngine* g_MathRenderMgr;   // g_RenderManager
 
 // Materials use the shared vertex/index submission records.
 
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
-                         const Transform** outCameraView, const Transform** outWorld); // FUN_06c294f0 part
+                         const Transform** outCameraView, const Transform** outWorld);
 void VectorNegate3(const Vector* src, Vector* dest);
 Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
-Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point); // FUN_06c33100
+Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point);
 
 // VMeshData layer (src/Engine/RendComp/VmeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
 VmeshData* VMeshDataFind(const NameKey* key);
 
-// DAT_06c37ce0 triples {channelId, fvfTestMask, elemByteSize}, filled lazily by the first
-// channel query (flag DAT_06c37d70).
+// One channel of a VMeshData vertex range, described by the {channelId, fvfTestMask,
+// elemByteSize} channel table.
 struct VmeshChannelRecord
 {
-    void* Pointer;              // +0x00 first element of the channel
-    int ElemBytes;              // +0x04 table entry +8
-    int Stride;                 // +0x08 FVF vertex stride
-    int IndexArray;             // +0x0C index array ptr (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
+    void* Pointer;              // first element of the channel
+    int ElemBytes;              // the channel table's element size
+    int Stride;                 // FVF vertex stride
+    int IndexArray;             // index array pointer (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
     int VertexCount;
 };
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
-// FUN_06c2e020 (VertexStart 0, VertexCount Header->Vertices) and FUN_06c31500 (the VMeshRef's
-// range): false and Out untouched when the channel is absent.
+// For a whole mesh (vertexStart 0, vertexCount Header->Vertices) or a VmeshRef's range: false
+// and out untouched when the channel is absent.
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
                             VmeshChannelRecord* out);
-// FUN_06c2e510 / FUN_06c31730: the 0x70 vertex-source descriptor.
+// The vertex-source descriptor of a vertex range.
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out);
 

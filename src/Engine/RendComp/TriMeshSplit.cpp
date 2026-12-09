@@ -19,8 +19,8 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06c26c40 (cdecl; map, count, sentinel): every entry equal to the sentinel is renumbered
-    // 0, 1, 2, ... in order.
+    // Every entry equal to the sentinel is renumbered 0, 1, 2, ... in order.
+    // Retail: 0x06c26c40
     void TriMeshDenseMap(long* map, long count, long sentinel)
     {
         long next = 0;
@@ -68,7 +68,7 @@ namespace
         }
     }
 
-    // 0 after compacting into Dest, -1 when every vertex and element is used.
+    // 0 after compacting into dest, -1 when every vertex and element is used.
     // Retail: 0x06c26700
     int TriMeshCompactInto(TriMeshGroup** list, int groupCount, const RpVertexSrcDesc* source,
                            RpVertexSrcDesc* dest)
@@ -199,10 +199,10 @@ namespace
     }
 } // namespace
 
-// FUN_06c27aa0. Retail runs the copy fallback on a result of 1 (`call 06C26700; cmp eax,1;
-// jne`), which FUN_06c26700 never returns: its -1 means every shared vertex is used and nothing
-// was written, and retail then keeps the fresh, empty descriptor. The port copies the shared
-// descriptor on -1.
+// The original runs the copy fallback on a result of 1, which TriMeshCompactInto never
+// returns: its -1 means every shared vertex is used and nothing was written, and the original
+// then keeps the fresh, empty descriptor. Here the shared descriptor is copied on -1.
+// Retail: 0x06c27aa0
 void TriMeshGroup::PrivatizeVertices()
 {
     if (Vertices != SharedVertices)
@@ -214,7 +214,8 @@ void TriMeshGroup::PrivatizeVertices()
         TriMeshDescCopy(SharedVertices, Vertices);
 }
 
-// FUN_06c26610: in m_EditMode 2 the edited group is made private (FUN_06c27aa0). 0.
+// In MESH_OPEN_EDIT mode the edited group is made private (PrivatizeVertices). Returns 0.
+// Retail: 0x06c26610
 int CTriMeshArch::PrivatizeCursorGroup()
 {
     if (m_EditMode == MESH_OPEN_EDIT)
@@ -256,8 +257,8 @@ int CTriMeshArch::ShareGroupVertices(bool all)
 // Helpers local to this file.
 namespace
 {
-    // Copies Count elements of Bytes bytes from Source (at SourceStride) to Dest + (Offset + i) *
-    // DestStride -- the element loops of FUN_06c25140.
+    // Copies count elements of bytes bytes from source (at sourceStride) to dest + (offset + i) *
+    // destStride -- the element loops of CompactVertices.
     void TriMeshAppendElements(unsigned char* dest, unsigned long destStride, unsigned long offset,
                                const unsigned char* source, unsigned long sourceStride, unsigned long count,
                                unsigned long bytes)
@@ -266,7 +267,7 @@ namespace
             std::memcpy(dest + (element + offset) * destStride, source + sourceStride * element, bytes);
     }
 
-    // The index loops of FUN_06c25140: Dest[VertexOffset + v] = Source[v] + ElementOffset.
+    // The index loops of CompactVertices: dest[vertexOffset + v] = source[v] + elementOffset.
     void TriMeshAppendIndices(unsigned long* dest, unsigned long vertexOffset, const unsigned long* source,
                               unsigned long vertexCount, unsigned long elementOffset)
     {
@@ -504,8 +505,8 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
             stripCount = source->IndexCount;
             stripIndices = source->Indices;
             const unsigned long slots = stripCount - 2;
-            // Retail allocates (n-2)*2 bytes (06c24d9c) for up to 3 * Slots ushorts written; the
-            // port allocates 3 * Slots, as ConvertStripToList (FUN_06c29090) does.
+            // The original allocates (n - 2) * 2 bytes for up to 3 * slots ushorts written; here
+            // 3 * slots are allocated, as ConvertStripToList does.
             unsigned short* list = (unsigned short*)new unsigned char[slots * 3 * 2];
             source->Indices = list;
             source->IndexCount = 0;
@@ -638,9 +639,10 @@ int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char s
 // Helpers local to this file.
 namespace
 {
-    // FUN_06c28ed0 (cdecl; stream, old vertex count, new vertex count): the element buffer grows by
-    // (New - Old) elements (Count elements copied over), the index array is reallocated to New dwords
-    // (Old copied over). Count is not changed.
+    // The element buffer grows by (newCount - oldCount) elements (Count elements copied over),
+    // the index array is reallocated to newCount dwords (oldCount copied over). Count is not
+    // changed.
+    // Retail: 0x06c28ed0
     void TriMeshStreamGrow(RpVertexStream* stream, unsigned long oldCount, unsigned long newCount)
     {
         unsigned char* elements = new unsigned char[(newCount - oldCount + stream->Count) * stream->Stride];
@@ -653,7 +655,7 @@ namespace
         stream->IndexArray = indices;
     }
 
-    // One corner of FUN_06c27cc0's output: byteSize bytes appended to the stream, the vertex's index
+    // One corner of ClipStraddling's output: ByteSize bytes appended to the stream, the vertex's index
     // slot set to the element just written.
     void TriMeshStreamAppend(RpVertexStream* stream, unsigned long vertex, const unsigned char* source)
     {
@@ -669,8 +671,8 @@ namespace
         return stream->Base + indices[vertex] * stream->Stride;
     }
 
-    // One output vertex of FUN_06c27cc0: position always, normal / tex0 / tex1 / diffuse per the source FVF, then the group gets the new
-    // vertex's index and srcCount grows.
+    // One output vertex of ClipStraddling: position always, normal / tex0 / tex1 / diffuse per
+    // the source FVF, then the group gets the new vertex's index and SrcCount grows.
     void TriMeshClipEmit(RpVertexSrcDesc* desc, TriMeshGroup* group, const unsigned char* position,
                          const unsigned char* normal, const unsigned char* tex0, const unsigned char* tex1,
                          const unsigned char* color, bool normalFlag, bool tex0Flag, bool tex1Flag, bool colorFlag)
@@ -689,7 +691,7 @@ namespace
     }
 
     // A group still drawing its archetype's shared descriptor gets a zeroed private one carrying the
-    // source's Flags, srcFvf and the byteSize / Stride of every stream.
+    // source's Flags, SrcFvf and the ByteSize / Stride of every stream.
     void TriMeshClipPrepareDesc(TriMeshGroup* group, const RpVertexSrcDesc* source)
     {
         if (group->SharedVertices != group->Vertices)
@@ -715,7 +717,7 @@ namespace
         return (float)(((double)a + (double)b) * 0.5);
     }
 
-    // The midpoint's z in all three FUN_06c27cc0 cases: the sum is rounded to a float local first,
+    // The midpoint's z in all three ClipStraddling cases: the sum is rounded to a float local first,
     // then halved and rounded again.
     float TriMeshHalfSumStored(float a, float b)
     {
@@ -724,9 +726,10 @@ namespace
     }
 } // namespace
 
-// FUN_06c27cc0. Retail averages element [2] of the 2-float UVs (06C2828A, 06C2831D) for the
-// second tex0 / tex1 midpoint component; the port averages [1]. Retail also gives new clip
-// vertices the position midpoint as their normal, and so does the port.
+// The original averages element [2] of the 2-float UVs for the second tex0 / tex1 midpoint
+// component; here [1] is averaged. The original also gives new clip vertices the position
+// midpoint as their normal, and so does this code.
+// Retail: 0x06c27cc0
 void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const unsigned long* classes, int straddleCount) const
 {
     if (straddleCount < 1)
@@ -811,7 +814,8 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
         else if ((classValue & TRI_MESH_PATTERN_BACK_FRONT_BACK) != 0 || (classValue & TRI_MESH_PATTERN_FRONT_BACK_FRONT) != 0)
             cut = 1;
         // A = (Keep0, Keep1, M) / B = (M, Keep2, Keep3) in corner indices, per the table above
-        // (the 0x18 / 0x208 case puts M second in A).
+        // (the TRI_MESH_TRIANGLE_FRONT_BACK_BACK / TRI_MESH_TRIANGLE_BACK_FRONT_FRONT case puts M
+        // second in A).
         int a0 = 0;
         int a1 = 0;
         int b1 = 0;
@@ -921,7 +925,8 @@ void TriMeshGroup::ClipStraddling(TriMeshGroup* front, TriMeshGroup* back, const
             colorB[0] = midC; colorB[1] = c[b1]; colorB[2] = c[b2];
         }
 
-        // The front takes B when that class bit is clear (0x88, 0x108, 0x208), A when it is set.
+        // The front takes B when that class bit is clear (TRI_MESH_TRIANGLE_FRONT_FRONT_BACK,
+        // TRI_MESH_TRIANGLE_FRONT_BACK_FRONT, TRI_MESH_TRIANGLE_BACK_FRONT_FRONT), A when it is set.
         const bool frontTakesB = ((classValue >> sideShift) & 1) == 0;
         for (int cornerIndex = 0; cornerIndex < 3; ++cornerIndex)
         {

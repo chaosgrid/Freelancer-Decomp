@@ -25,9 +25,10 @@ namespace
 // VMeshData.
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c2dd20 (cdecl File, Name). A CRC hit is AddRef'd and returned. Otherwise the
-// "VMeshData" leaf of the given (per-.vms) file system is read whole; a failed open or read
-// is an ERROR and 0. Old-format leaves (flag bit 0 clear) are refused with a WARNING.
+// A CRC hit is AddRef'd and returned. Otherwise the "VMeshData" leaf of the given (per-.vms)
+// file system is read whole; a failed open or read is an ERROR and 0. Old-format leaves (flag
+// bit 0 clear) are refused with a WARNING.
+// Retail: 0x06c2dd20
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
 {
     NameKey key;
@@ -89,8 +90,9 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     return data;
 }
 
-// FUN_06c2df00: map entry, group membership, name, leaf bytes and the material array go (the
-// materials themselves are released by the parts, FUN_06c30980), then the negative event.
+// Map entry, group membership, name, leaf bytes and the material array go (the materials
+// themselves are released by the parts' destructors), then the negative event.
+// Retail: 0x06c2df00
 void VmeshData::Destruct()
 {
     VMeshDataMapErase(this);
@@ -103,7 +105,8 @@ void VmeshData::Destruct()
     LogStream::LogEvent("Memory_VMeshData", -SizeKib, 0x610);
 }
 
-// FUN_06c2df60 (thiscall): sizeKib = (int)Size * (double)1/1024 (DAT_06c36490) stored as float.
+// SizeKib = (int)size * (double)1/1024, stored as float.
+// Retail: 0x06c2df60
 VmeshData* VmeshData::Construct(const char* meshName, unsigned long size)
 {
     SizeKib = (float)((double)((int)size) * 0.0009765625);
@@ -191,8 +194,9 @@ bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID)
     return present;
 }
 
-// FUN_06c31280 / the offset loop of FUN_06c2e020: absent channel -> 0; otherwise the element
-// sizes of every present channel that precedes it in the table.
+// Absent channel -> 0; otherwise the element sizes of every present channel that precedes it
+// in the table.
+// Retail: 0x06c31280
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID)
 {
     int offset = 0;
@@ -223,9 +227,11 @@ namespace
     }
 } // namespace
 
-// FUN_06c2e020 / FUN_06c31500. Vertices start after the facegroups and the index array:
-// header + 0x10 + 12 * FaceGroups + 2 * Indices; the VMeshRef variant adds VertexStart*stride.
-// +0x0C of the record is never written.
+// Vertices start after the facegroups and the index array:
+// header + 0x10 + 12 * FaceGroups + 2 * Indices; a VmeshRef's range adds VertexStart * stride.
+// The record's IndexArray is never written. The original has one copy for a whole mesh and one
+// for a VmeshRef's range.
+// Retail: 0x06c2e020
 bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexStart,
                             unsigned long vertexCount, unsigned int channelID,
                             VmeshChannelRecord* out)
@@ -248,8 +254,6 @@ bool VMeshFillChannelRecord(const VmeshDataHeader* header, unsigned long vertexS
 // Helpers local to this file.
 namespace
 {
-    // FUN_06c2e510 / FUN_06c31730: zero 0x70 bytes, channel records 1 @+4, 8 @+0x18, 2 @+0x40,
-    // 4 @+0x54, 0x10 @+0x2C, [0] = 2, +0x68 = FVF, +0x6C = vertex count.
     void VMeshFillVertexStream(const VmeshDataHeader* header, unsigned long vertexStart,
                                unsigned long vertexCount, unsigned int channelID,
                                RpVertexStream* out)
@@ -265,6 +269,10 @@ namespace
     }
 } // namespace
 
+// A zeroed descriptor with the position, normal, two texcoord and diffuse streams that are
+// present, the interleaved flag, the FVF and the vertex count. The original has one copy for a
+// whole mesh and one for a VmeshRef's range.
+// Retail: 0x06c2e510
 void VMeshBuildVertexDesc(const VmeshDataHeader* header, unsigned long vertexStart,
                           unsigned long vertexCount, RpVertexSrcDesc* out)
 {
@@ -298,7 +306,7 @@ VmeshData* VMeshDataFind(const NameKey* key)
 // Helpers local to this file.
 namespace
 {
-    // Map[data->Crc] = data (an existing node keeps its key and gets the new value).
+    // Map[data->CRC] = data (an existing node keeps its key and gets the new value).
     // Retail: 0x06c2e780
     bool VMeshDataMapInsert(VmeshData* data)
     {
@@ -308,7 +316,7 @@ namespace
         return true;
     }
 
-    // Erase every node keyed by data->Crc.
+    // Erase every node keyed by data->CRC.
     // Retail: 0x06c2e8b0
     void VMeshDataMapErase(VmeshData* data)
     {

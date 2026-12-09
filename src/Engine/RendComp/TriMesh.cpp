@@ -12,10 +12,10 @@
 #include "LuaProfile/LuaProfile.h"
 #include "Port/BitCast.h"
 #include "RenderPlugin.h"
-#include "TriMeshArch.h"         // the g_TriMesh archetype (CTriMeshArch)
+#include "TriMeshArch.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "Render/ICamera.h"     // ICamera (the sphere draw reads the camera)
-#include "Shading/Shading.h" // IMaterialLibrary, ShadingPropertyValue (the sphere archetype)
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 #include <cmath>
 #include <cstddef>
@@ -34,13 +34,13 @@ class CTriMeshAnim;
 // Helpers local to this file.
 namespace
 {
-    // DAT_06c37cac (five dwords): the archetype's
-    // texcoord-0 stream (+0x5C) saved while a g_TriMesh instance with a UV0 track draws.
+    // The archetype's texcoord-0 stream, saved while a g_TriMesh instance with a UV0 track
+    // draws.
     RpVertexStream g_TriMeshSavedUV0;
 
     Genresult TriMeshAnimQueryInterface(CTriMeshAnim* anim, const char* iid, void** out);
 
-    // DAT_06c37d80: the 0x400-byte buffer FUN_06c211a0 reads the "Tristrips" value into.
+    // The buffer TriMeshPluginReadProfile reads the "Tristrips" value into.
     char g_TriMeshProfileValue[0x400];
 
     Genresult TriMeshPluginReadProfile(int* flag, const RenderPluginDesc* desc)
@@ -99,7 +99,8 @@ namespace
         return GR_OK;
     }
 
-    // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep EAX.
+    // MSVCRT _ftol: truncation towards zero into a 64-bit integer; the callers keep the low
+    // 32 bits.
     unsigned long TriMeshFtol(double value)
     {
         return (unsigned long)((long long)value);
@@ -121,13 +122,14 @@ public:
         {
         }
 
-        // LAB_06c29ac0 (this - 4, then LAB_06c29a00).
+        // Retail: 0x06c29ac0
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // LAB_06c27670 -> FUN_06c2b100, which returns 1.
+        // Returns 1.
+        // Retail: 0x06c27670
         unsigned long DACOM_API AddRef() override
         {
             return 1;
@@ -138,7 +140,7 @@ public:
             return 1;
         }
 
-        // Tail-jumps to the live archetype's (+0x10) IMatHookUp facet, slot 3.
+        // Forwards to the live archetype's HookUpMaterials.
         // Retail: 0x06c29830
         int DACOM_API HookUpMaterials() override
         {
@@ -157,13 +159,14 @@ public:
         {
         }
 
-        // LAB_06c29ad0 (this - 8, then LAB_06c29a00).
+        // Retail: 0x06c29ad0
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // LAB_06c27690 -> FUN_06c2b100, which returns 1.
+        // Returns 1.
+        // Retail: 0x06c27690
         unsigned long DACOM_API AddRef() override
         {
             return 1;
@@ -239,8 +242,8 @@ private:
     CAnimFacet m_AnimFacet;
     CTriMeshArch* m_Mesh;
     CTriMeshArch* m_MeshLive;
-    RpVertexStream* m_UVTrack;     // +0x14 operator new(0x14), FUN_06c24c60 copy of the UV0 stream
-    float m_Clock;                  // +0x18 UV0_anim clock (LAB_06c293a0)
+    RpVertexStream* m_UVTrack;     // TriMeshStreamCopy copy of the UV0 stream
+    float m_Clock;                  // UV0_anim clock
     InstanceIndex m_InstID;
 
 public:
@@ -256,8 +259,9 @@ public:
     {
     }
 
-    // FUN_06c29310: an archetype with UV0_anim lookup entries (+0x8C) also gets a 0x14 track
-    // copied from its texcoord-0 stream (+0x5C) with srcCount (+0x88) indices (FUN_06c24c60).
+    // An archetype with UV0_anim lookup entries also gets a track copied from its texcoord-0
+    // stream with SrcCount entries (TriMeshStreamCopy).
+    // Retail: 0x06c29310
     int Init(CTriMeshArch* inMesh, InstanceIndex inInstID)
     {
         m_MeshLive = inMesh;
@@ -271,7 +275,8 @@ public:
         return 0;
     }
 
-    // FUN_06c29360; a track is freed with FUN_06c23dc0.
+    // A track is freed with TriMeshStreamFree.
+    // Retail: 0x06c29360
     int Reset()
     {
         m_MeshLive = nullptr;
@@ -353,7 +358,7 @@ public:
         return 1;
     }
 
-    // FUN_06c292f0: the vtables reset, then FUN_06c29360.
+    // Retail: 0x06c292f0
     virtual ~CTriMeshAnim()
     {
         Reset();
@@ -396,8 +401,7 @@ public:
         return 1;
     }
 
-    // LAB_06c29850..LAB_06c299f0: each tail-jumps to the same IMesh slot of the live archetype
-    // (+0x10).
+    // Each forwards to the same IMesh method of the live archetype.
     int DACOM_API ResetMesh() override
     {
         return m_MeshLive->ResetMesh();
@@ -519,8 +523,8 @@ namespace
     }
 } // namespace
 
-// FUN_06c25730 (thiscall on the archetype): operator new(0x20). A failed init returns -1
-// without freeing the instance.
+// A failed init returns -1 without freeing the instance.
+// Retail: 0x06c25730
 int CTriMeshArch::CreateInstance(InstanceIndex instID, CTriMeshAnim** out)
 {
     *out = nullptr;
@@ -569,18 +573,18 @@ void CRenderPlugin::DropInstance(void* instID)
     m_InstanceMap.erase(reinterpret_cast<long>(instID));
 }
 
-// The IRenderComponent tick argument Arg is a float passed in a dword stack slot.
+// The IRenderComponent tick argument arg carries the bits of a float.
 void CRenderPlugin::TickInstance(void* instID, void* arg)
 {
     m_LookupCount += 1;
     CTriMeshAnim* anim = FindInstance(instID);
     if (anim == nullptr)
         return;
-    // FUN_06c21940: the instance's ITriMeshAnim facet (+8), slot 3.
+    // Through the instance's ITriMeshAnim facet.
     anim->AdvanceUVAnimation(BitCast<float>((unsigned long)(uintptr_t)arg));
 }
 
-// Arg as in TickInstance.
+// arg as in TickInstance.
 void CRenderPlugin::TickAllInstances(void* arg)
 {
     std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
@@ -602,6 +606,7 @@ CRenderPlugin::~CRenderPlugin()
     DestroyInstanceMap();
 }
 
+// Retail: 0x06c21a00
 int DACOM_API CRenderPlugin::BindMeshInstance(InstanceIndex instID, void* handle)
 {
     if (handle == (void*)((intptr_t)-1) || handle == nullptr)
@@ -628,7 +633,7 @@ int DACOM_API CRenderPlugin::QueryMeshInstance(InstanceIndex instID, void* /*Han
 class CTriMeshPlugin : public CRenderPlugin
 {
 private:
-    int m_Tristrips; // retail +0x30: FUN_06c211a0 fills it, Claim LAB_06c21450 passes it on
+    int m_Tristrips; // Initialize fills it, Claim passes it on
 
 public:
     CTriMeshPlugin()
@@ -636,6 +641,7 @@ public:
     {
     }
 
+    // Retail: 0x06c21080
     ~CTriMeshPlugin()
     {
         std::map<long, CTriMeshAnim*>::iterator walk = m_InstanceMap.begin();
@@ -655,7 +661,8 @@ public:
         return TriMeshPluginReadProfile(&m_Tristrips, desc);
     }
 
-    // LAB_06c214d0; the clone is FUN_06c24aa0.
+    // The clone is CTriMeshArch::Clone.
+    // Retail: 0x06c214d0
     int DACOM_API CloneHandle(void* handle) override
     {
         if (handle == (void*)HANDLE_FAIL || handle == nullptr)
@@ -700,6 +707,7 @@ public:
         return 0;
     }
 
+    // Retail: 0x06c21450
     int DACOM_API Claim(IFileSystem* file) override
     {
         CTriMeshArch* arch = new CTriMeshArch();
@@ -711,8 +719,9 @@ public:
         return (int)HANDLE_FAIL;
     }
 
-    // FUN_06c21510: the dtor FUN_06c22550 and free -- no reference count. Retail leaves EAX
-    // unset; the port returns 0.
+    // Deletes the archetype; there is no reference count. The original leaves the result
+    // unset; here it is 0.
+    // Retail: 0x06c21510
     int DACOM_API DestroyHandle(void* handle) override
     {
         if (handle == (void*)HANDLE_FAIL || handle == nullptr)
@@ -721,7 +730,8 @@ public:
         return 0;
     }
 
-    // LAB_06c215a0: mode 0 / 2 = triangle count (FUN_06c26220), 3 = vertex count (FUN_06c26260).
+    // Mode 0 / 2 = triangle count, 3 = vertex count.
+    // Retail: 0x06c215a0
     int DACOM_API QueryGeometry(void* handle, int /*Lod*/, void* a, void* b, void* /*C*/, int* out,
                          void* /*E*/) override
     {
@@ -740,7 +750,8 @@ public:
         return 1;
     }
 
-    // LAB_06c21620; the FUN_06c25790 result is not checked.
+    // The GetBox result is not checked.
+    // Retail: 0x06c21620
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
         if (IrcHandleOk(handle) == 0)
@@ -749,7 +760,8 @@ public:
         return 1;
     }
 
-    // LAB_06c219a0; the FUN_06c25d40 result is not checked.
+    // The GetCenter result is not checked.
+    // Retail: 0x06c219a0
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
         if (IrcHandleOk(handle) == 0)
@@ -799,9 +811,9 @@ public:
     }
 };
 
-// LAB_06c22210 (factory table 06c360b0 slot 3). Only a 0x10 creation descriptor whose name matches the
-// factory's (else *Out = 0, -3); then calloc(1, 0x38), the ctor and FUN_06c211a0; a failure
-// runs the dtor FUN_06c21080 and frees the plugin.
+// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3); then
+// the plugin is created and Initialize runs; a failure destroys the plugin.
+// Retail: 0x06c22210
 Genresult DACOM_API CTriMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)

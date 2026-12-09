@@ -1,7 +1,7 @@
 // The g_VMeshWire component: archetypes that hold the wire (line) data of a mesh and draw it
 // as lines through IRPDraw.
 //
-// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp (06c2f4e0..06c308b0).
+// Retail: RendComp.dll, Src\RendComp\VMesh\VMeshWire.cpp.
 
 #include "RendCompInternal.h"
 #include "Render/IMesh.h"
@@ -12,7 +12,7 @@
 #include <new>
 #include <utility>
 
-// The per-archetype wrapper, 0xC bytes: {vtable PTR_LAB_06c365a4, VWireData blob, refcount}.
+// The per-archetype wrapper: the VWireData blob and a reference count.
 class CVmeshWireInstance : public IVMeshWire
 {
 public:
@@ -23,11 +23,11 @@ public:
     }
 
 private:
-    VwireDataHeader* m_Blob;     // +0x04 the whole VWireData leaf, owned
+    VwireDataHeader* m_Blob;     // the whole VWireData leaf, owned
     unsigned long m_RefCount;
 
 public:
-    // Table {"1.11_IVMeshWire", 0}; hit -> AddRef, *Out = this, 0; miss -> 0, -3.
+    // Table {"1.11_IVMeshWire", 0}; hit -> AddRef, *out = this, 0; miss -> 0, -3.
     // Retail: 0x06c304f0
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -48,8 +48,9 @@ public:
         return m_RefCount;
     }
 
-    // FUN_06c305b0: decrement when above 0; at 0 pin the count at 1, free the blob and the
-    // object (the base vtable 06c365cc is stored first; there is no destructor body), return 0.
+    // Decrement when above 0; at 0 pin the count at 1, free the blob and the object (there is
+    // no destructor body), return 0.
+    // Retail: 0x06c305b0
     unsigned long DACOM_API Release() override
     {
         if (m_RefCount > 0)
@@ -62,7 +63,7 @@ public:
         return 0;
     }
 
-    // FUN_06c2f7d0 (thiscall in retail).
+    // Retail: 0x06c2f7d0
     void* DACOM_API GetWireData() override
     {
         return m_Blob;
@@ -95,7 +96,8 @@ public:
         return draw->DrawIndexedPrimitive(D3DPT_LINELIST, 0, m_Blob->NumVertices, startIndex, m_Blob->Count);
     }
 
-    // FUN_06c2f7e0 (thiscall in retail): the VMeshData header for the blob's CRC, or 0.
+    // The VMeshData header for the blob's CRC, or 0.
+    // Retail: 0x06c2f7e0
     void* DACOM_API GetMeshData() override
     {
         NameKey key;
@@ -108,12 +110,12 @@ public:
     }
 };
 
-// The g_VMeshWire engine component, 0x28 bytes: {vtable PTR_LAB_06c36530, archetype map at +4
-// (VC6 std::map<int, smart ptr>, 0x14), Outer +0x18, non-delegating unknown +0x1C}.
+// The g_VMeshWire engine component: a map from archetype to its wire wrapper, aggregatable
+// through a non-delegating unknown.
 class CFVMeshWire : public IEngineComponent
 {
 public:
-    // +0x1C: vtable PTR_LAB_06c36564.
+    // The non-delegating unknown.
     struct CInner : public IDAComponent
     {
     private:
@@ -147,11 +149,11 @@ public:
 private:
     // Stored instances retain their own references.
     std::map<int, CVmeshWireInstance*> m_Archetypes;
-    IDAComponent* m_Outer;        // +0x18 creation descriptor+8, or &Inner when not aggregated
+    IDAComponent* m_Outer;        // the creation descriptor's Outer, or &m_Inner when not aggregated
     CInner m_Inner;
 
 public:
-    // Releases every value, then drops the nodes (the map clear in LAB_06c306c0).
+    // Releases every value, then drops the nodes.
     void ClearArchetypes()
     {
         std::map<int, CVmeshWireInstance*>::iterator it = m_Archetypes.begin();
@@ -164,7 +166,7 @@ public:
         m_Archetypes.clear();
     }
 
-    // FUN_06c2fe10 range erase: every value in the range is released.
+    // Erases the key; its value is released.
     void EraseArchetype(int key)
     {
         std::map<int, CVmeshWireInstance*>::iterator it = m_Archetypes.find(key);
@@ -175,7 +177,7 @@ public:
         m_Archetypes.erase(it);
     }
 
-    // LAB_06c307c0 / 06c307d0 / 06c307e0: forward to the controlling unknown.
+    // Forward to the controlling unknown.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         return m_Outer->QueryInterface(iid, out);
@@ -208,14 +210,14 @@ public:
         return 0;
     }
 
-    // Empty, EAX undefined in retail; 0 here.
+    // Empty. The original leaves the result unset; here it is 0.
     // Retail: 0x06c2fb50
     int DACOM_API DestroyInstance(InstanceIndex /*Instance*/) override
     {
         return 0;
     }
 
-    // Empty, EAX undefined in retail; 0 here.
+    // Empty. The original leaves the result unset; here it is 0.
     // Retail: 0x06c2da60
     int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, void* /*Arg*/) override
     {
@@ -224,7 +226,7 @@ public:
 
     int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
 
-    // FUN_06c2fb50 again (slot 12).
+    // Retail: 0x06c2fb50
     int DACOM_API Notify(void* /*Arg*/) override
     {
         return 0;
@@ -232,7 +234,7 @@ public:
 };
 
 // Table {"1.11_IEngineComponent", 0}, {"1.11_IAggregateComponent", 0}; a hit
-// AddRefs through the main vtable (so the outer) and hands out the component; a miss writes 0
+// AddRefs through the IEngineComponent face (so the outer) and hands out the component; a miss writes 0
 // and returns -3.
 // Retail: 0x06c305f0
 Genresult DACOM_API CFVMeshWire::CInner::QueryInterface(const char* iid, void** out)
@@ -330,8 +332,8 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
 }
 
 // Look up the OLD archetype; on a hit the NEW key shares its wrapper
-// (the previous value released, the shared one AddRef'd). The blob is not copied. EAX is not
-// set on either path in retail; 0 here.
+// (the previous value released, the shared one AddRef'd). The blob is not copied. The
+// original leaves the result unset on either path; here it is 0.
 // Retail: 0x06c2fa20
 int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
@@ -355,8 +357,8 @@ int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, Arche
     return 0;
 }
 
-// A present key is erased (its wrapper released). EAX is not set in
-// retail; 0 here.
+// A present key is erased (its wrapper released). The original leaves the result unset;
+// here it is 0.
 // Retail: 0x06c2f900
 int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 {
@@ -365,7 +367,7 @@ int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 }
 
 // Only "1.11_IVMeshWire" (exact 16-byte compare); a
-// wrong IID or an unknown archetype returns -1 with Out untouched. A hit AddRefs the wrapper.
+// wrong IID or an unknown archetype returns -1 with out untouched. A hit AddRefs the wrapper.
 // Retail: 0x06c2fac0
 int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* name, void** out)
 {
@@ -380,8 +382,8 @@ int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* 
     return 0;
 }
 
-// The instance's archetype (IEngine +0x64, -1 -> -1), the handle
-// released again (+0x3C), then this component's own QueryArchetype through the vtable.
+// The instance's archetype (INVALID_ARCHETYPE_INDEX -> -1), the handle released again, then
+// this component's own QueryArchetype.
 // Retail: 0x06c2fb60
 int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
@@ -392,9 +394,10 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
     return QueryArchetype(archetype, iid, out);
 }
 
-// LAB_06c2f4e0 (factory table 06c36520 slot 3). Only a 0x18 creation descriptor whose name matches the
-// factory's; otherwise *Out = 0, -3. Allocation failure -> *Out = 0, -4. Outer = creation descriptor+8;
-// when set the inner goes to *(creation descriptor+0xC), otherwise the object is its own outer.
+// Only a 0x18 creation descriptor whose name matches the factory's; otherwise *out = 0, -3.
+// Allocation failure -> *out = 0, -4. m_Outer = the descriptor's Outer; when set the inner goes
+// to *InnerOut, otherwise the object is its own outer.
+// Retail: 0x06c2f4e0
 Genresult DACOM_API CVMeshWireFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)

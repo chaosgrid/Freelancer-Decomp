@@ -13,24 +13,24 @@
 #include <new>
 
 // ---------------------------------------------------------------------------------------
-// Shared vertex/index buffer group (0x28).
+// Shared vertex/index buffer group.
 // ---------------------------------------------------------------------------------------
 
-// DestroyVB(&group->VertexBuffer).
+// DestroyVB(&m_VertexBuffer).
 // Retail: 0x06c2d480
 void VmeshGroup::DestroyVB()
 {
     g_VertexBuffer->DestroyVB(&m_VertexBuffer);
 }
 
-// DestroyIB(&group->IndexBuffer).
+// DestroyIB(&m_IndexBuffer).
 // Retail: 0x06c2d490
 void VmeshGroup::DestroyIB()
 {
     g_IndexBuffer->DestroyIB(&m_IndexBuffer);
 }
 
-// Fvf = 0, then both buffers.
+// m_Fvf = 0, then both buffers.
 // Retail: 0x06c2d460
 void VmeshGroup::ReleaseBuffers()
 {
@@ -39,8 +39,9 @@ void VmeshGroup::ReleaseBuffers()
     DestroyIB();
 }
 
-// FUN_06c2d330 (thiscall on the group). Already a member -> true. The first member
-// fixes the FVF; a different FVF -> false. Totals grow before the old group lets go.
+// Already a member -> true. The first member fixes the FVF; a different FVF -> false.
+// Totals grow before the old group lets go.
+// Retail: 0x06c2d330
 bool VmeshGroup::Add(VmeshData* data)
 {
     if (data->Group == this)
@@ -109,9 +110,10 @@ int VmeshGroup::Remove(VmeshData* data)
     return result;
 }
 
-// FUN_06c2d4a0 (ECX = group). A VB that still selects is kept. Otherwise it is rebuilt for
-// m_VertexTotal vertices and every member copies its vertices in at a running base; a failed
-// copy stops the walk. Returns the final select_vb result (or the create failure).
+// A VB that still selects is kept. Otherwise it is rebuilt for m_VertexTotal vertices and
+// every member copies its vertices in at a running base; a failed copy stops the walk.
+// Returns the final SelectVB result (or the create failure).
+// Retail: 0x06c2d4a0
 int VmeshGroup::EnsureVB()
 {
     int result = g_VertexBuffer->SelectVB(m_VertexBuffer);
@@ -152,7 +154,7 @@ int VmeshGroup::EnsureVB()
     return g_VertexBuffer->SelectVB(m_VertexBuffer);
 }
 
-// FUN_06c2d5a0 (ECX = group).
+// Retail: 0x06c2d5a0
 int VmeshGroup::EnsureIB(unsigned long baseVertex)
 {
     int result = g_IndexBuffer->SelectIB(m_IndexBuffer, baseVertex, 0, 0);
@@ -212,18 +214,16 @@ int VmeshGroup::EnsureIB(unsigned long baseVertex)
 }
 
 // ---------------------------------------------------------------------------------------
-// g_VMeshLibrary aggregate (0x18).
+// g_VMeshLibrary aggregate.
 // ---------------------------------------------------------------------------------------
 
-// The handle Load returns: retail news a 0xC VC6 std::list<smart ptr to VMeshData>
-// (FUN_06c2f2b0 head, FUN_06c2f250 push_back with AddRef, FUN_06c2f2e0 / FUN_06c2f230 erase
-// with Release, FUN_06c2f330 iterator step).
+// The handle Load returns: a list of VmeshData, each entry holding a reference.
 typedef std::list<VmeshData*> VmeshDataList;
 
 class CFVMeshLibrary : public IAggregateComponent, public IVMeshLibrary
 {
 public:
-    // +0xC: non-delegating unknown (vtable PTR_LAB_06c364f8).
+    // The non-delegating unknown.
     struct CInner : public IDAComponent
     {
     private:
@@ -255,12 +255,11 @@ public:
     }
 
 private:
-    IDAComponent* m_Outer;        // +0x08 AggregatedComponentDesc+8, or &Inner when not aggregated
+    IDAComponent* m_Outer;        // AggregatedComponentDesc::Outer, or &m_Inner when not aggregated
     CInner m_Inner;
 
 public:
-    // LAB_06c2f430 / 440 / 450 (and the -4 thunks 06c2f460 / 470 / 480 for the IVMeshLibrary
-    // face): everything goes to the controlling unknown.
+    // Both faces send everything to the controlling unknown.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         return m_Outer->QueryInterface(iid, out);
@@ -434,7 +433,7 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
     delete list;
 }
 
-// LAB_06c2ed50 (factory table 06c364ac slot 3).
+// Retail: 0x06c2ed50
 Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x14 || std::strcmp(desc->InterfaceName, Name) != 0)

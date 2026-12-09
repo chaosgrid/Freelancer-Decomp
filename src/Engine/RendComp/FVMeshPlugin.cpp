@@ -37,8 +37,8 @@ public:
     }
 
 private:
-    CFVMeshPart* m_Bound;          // +0x04 set by BindMeshInstance
-    unsigned long m_Field08;      // +0x08 TODO: calloc-zeroed, no reader in 06c2d710..06c2dd19
+    CFVMeshPart* m_Bound;          // set by BindMeshInstance
+    unsigned long m_Field08;      // zeroed by calloc; nothing reads it
     unsigned long m_RefCount;
 
 public:
@@ -82,7 +82,7 @@ public:
         int handle = -1;
         if (file->OpenNode("VMeshPart") == 0)
             return handle;
-        // Retail calls the claim on a null part when operator new(0x90) fails; the throwing
+        // The original calls the claim on a null part when operator new fails; the throwing
         // new is the C++ form of that (no null test either way).
         CFVMeshPart* part = new CFVMeshPart();
         if (part->Claim(file) < 0)
@@ -96,7 +96,8 @@ public:
         return handle;
     }
 
-    // LAB_06c2d7e0: FUN_06c31070 (clone, not implemented: NOTICE 0x211, -7) -> -1.
+    // The part clone is not implemented (a NOTICE, -7), so this returns -1.
+    // Retail: 0x06c2d7e0
     int DACOM_API CloneHandle(void* /*Handle*/) override
     {
         void* clone = nullptr;
@@ -108,7 +109,7 @@ public:
         return (int)((intptr_t)clone);
     }
 
-    // A valid handle is destroyed. EAX is not set in retail; 0 here.
+    // A valid handle is destroyed. The original leaves the result unset; here it is 0.
     // Retail: 0x06c2d820
     int DACOM_API DestroyHandle(void* handle) override
     {
@@ -133,8 +134,8 @@ public:
         CFVMeshPart* part = static_cast<CFVMeshPart*>(handle);
         part->IncrementUseCount();
         part->AddRef();
-        // Retail passes the Handle argument's own stack slot as the radius out-parameter
-        // (@ 06c2d958), so the start value is the handle's bits.
+        // As in the original, the handle argument doubles as the radius out-parameter, so
+        // the start value is the handle's bits.
         float radius;
         BitCopy(radius, handle);
         Vector center;
@@ -148,7 +149,7 @@ public:
         return 1;
     }
 
-    int DACOM_API DestroyMeshInstance(InstanceIndex /*InstId*/, void* handle) override
+    int DACOM_API DestroyMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
         if (!VMeshHandleValid(handle))
             return 0;
@@ -162,22 +163,22 @@ public:
         return (int)(part->Release());
     }
 
-    // Empty, EAX undefined in retail; 0 here.
+    // Empty. The original leaves the result unset; here it is 0.
     // Retail: 0x06c2da60
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*InstId*/, void* /*Arg*/) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*Arg*/) override
     {
         return 0;
     }
 
     // Retail: 0x06c2daa0
-    int DACOM_API QueryMeshInstance(InstanceIndex /*InstId*/, void* handle, const char* iid, void** out) override
+    int DACOM_API QueryMeshInstance(InstanceIndex /*instID*/, void* handle, const char* iid, void** out) override
     {
         return QueryHandle(handle, iid, out);
     }
 
-    // Empty, EAX undefined in retail; 0 here.
+    // Empty. The original leaves the result unset; here it is 0.
     // Retail: 0x06c2fb50
-    int DACOM_API UpdateMeshInstances(void* /*InstId*/) override
+    int DACOM_API UpdateMeshInstances(void* /*instID*/) override
     {
         return 0;
     }
@@ -204,7 +205,8 @@ public:
         return 1;
     }
 
-    // LAB_06c2d8f0 -> AL: FUN_06c310a0 copies VMeshRef +0x14 (6 dwords).
+    // Copies VmeshRef::Bounds (6 dwords).
+    // Retail: 0x06c2d8f0
     int DACOM_API GetBounds(void* handle, float /*Lod*/, float* out) override
     {
         if (!VMeshHandleValid(handle))
@@ -213,7 +215,8 @@ public:
         return 1;
     }
 
-    // LAB_06c2da70 -> AL: FUN_06c310f0 copies VMeshRef +0x2C (3 floats).
+    // Copies VmeshRef::Center (3 floats).
+    // Retail: 0x06c2da70
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
         if (!VMeshHandleValid(handle))
@@ -230,8 +233,9 @@ public:
         return 0;
     }
 
-    // LAB_06c2da10 -> AL: draw the part bound by BindMeshInstance (the Handle argument is
-    // not read) with the flag word translated: 0x4000 clear -> 0x40, 0x1000 -> 2, 0x8000 -> 0x80.
+    // Draw the part bound by BindMeshInstance (the handle argument is not read) with the
+    // flag word translated: 0x4000 clear -> 0x40, 0x1000 -> 2, 0x8000 -> 0x80.
+    // Retail: 0x06c2da10
     int DACOM_API RenderInstance(ICamera* camera, void* /*Handle*/, InstanceIndex inst, unsigned long flags,
                          const Transform* xform, void* extra) override
     {
@@ -256,9 +260,10 @@ public:
     }
 };
 
-// LAB_06c2db50 (factory table 06c36414 slot 3). Only a 0x10 creation descriptor whose name matches the
-// factory's (else *Out = 0, -3); calloc failure -> *Out = 0, -4. FUN_06c2d720 then requires
-// creation descriptor +8 and +0xC to be set, otherwise the object is freed, *Out = 0, -2.
+// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3);
+// calloc failure -> *out = 0, -4. The descriptor's Parent and Engine must then be set,
+// otherwise the object is freed, *out = 0, -2.
+// Retail: 0x06c2db50
 Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)

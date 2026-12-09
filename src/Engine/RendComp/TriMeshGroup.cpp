@@ -29,8 +29,9 @@ void TriMeshStreamFree(RpVertexStream* stream)
     stream->Count = 0;
 }
 
-// FUN_06c24c60 (cdecl; source, dest, index count): byteSize / Stride / Count copied; the elements
-// (Count * Stride bytes) and the index array (IndexCount dwords) duplicated when present.
+// ByteSize / Stride / Count copied; the elements (Count * Stride bytes) and the index array
+// (indexCount dwords) duplicated when present.
+// Retail: 0x06c24c60
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsigned long indexCount)
 {
     dest->ByteSize = source->ByteSize;
@@ -54,7 +55,7 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
         dest->IndexArray = nullptr;
 }
 
-// Free the five streams, then zero the whole 0x70 descriptor.
+// Free the five streams, then zero the whole descriptor.
 // Retail: 0x06c23f90
 void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
@@ -66,8 +67,9 @@ void TriMeshDescFree(RpVertexSrcDesc* desc)
     std::memset(desc, 0, sizeof(RpVertexSrcDesc));
 }
 
-// FUN_06c29190 / FUN_06c24be0 (cdecl; source, dest; two identical bodies): Flags, srcFvf and
-// srcCount copied, each stream duplicated with srcCount indices.
+// Flags, SrcFvf and SrcCount copied, each stream duplicated with SrcCount indices. The
+// original has two identical copies of this function.
+// Retail: 0x06c29190
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest)
 {
     dest->Flags = source->Flags;
@@ -88,8 +90,8 @@ RpVertexSrcDesc* TriMeshDescNew()
 // Helpers local to this file.
 namespace
 {
-    // FUN_06c29250 (cdecl; desc, channel bits): false when a requested channel has no index array
-    // (1 position +0x10, 8 normal +0x24, 2 tex0 +0x4C, 4 tex1 +0x60, 0x10 diffuse +0x38).
+    // False when a requested channel has no index array.
+    // Retail: 0x06c29250
     bool TriMeshDescHasIndexArrays(const RpVertexSrcDesc* desc, unsigned char channels)
     {
         if ((channels & MESH_CHANNEL_POSITION) != 0 && desc->Position.IndexArray == nullptr)
@@ -138,8 +140,8 @@ TriMeshGroup* TriMeshGroupNew()
     return group;
 }
 
-// With no extra streams yet, a zeroed 0x10 count block (+0x34) and a
-// zeroed 0x50 block of four streams (+0x38).
+// With no extra streams yet, a zeroed block of four counts and a zeroed block of four
+// streams.
 // Retail: 0x06c29000
 void TriMeshGroup::AllocateExtraStreams()
 {
@@ -168,7 +170,7 @@ void TriMeshGroup::AppendIndex(unsigned short index)
     IndexCount += 1;
 }
 
-// Count ushorts and, with angles, Count / 2 floats.
+// count ushorts and, with angles, count / 2 floats.
 // Retail: 0x06c27910
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
@@ -216,8 +218,9 @@ void TriMeshGroup::Unrebase()
     MinIndex = 0;
 }
 
-// FUN_06c279a0 (thiscall): FUN_06c27a20, then Min/Max seeded from the first and the last index
-// (read even when IndexCount is 0, as retail), widened over every index, and Min subtracted.
+// Unrebase, then MinIndex/MaxIndex seeded from the first and the last index (read even when
+// IndexCount is 0, as in the original), widened over every index, and MinIndex subtracted.
+// Retail: 0x06c279a0
 void TriMeshGroup::Rebase()
 {
     Unrebase();
@@ -306,7 +309,8 @@ void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
         FreeExtraStreams();
 }
 
-// operator new(0x40) + FUN_06c276e0 (the copy ctor: FUN_06c276a0, then FUN_06c27780).
+// The copy constructor: Initialize, then CopyFrom.
+// Retail: 0x06c276e0
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
 {
     TriMeshGroup* group = TriMeshGroupNew();

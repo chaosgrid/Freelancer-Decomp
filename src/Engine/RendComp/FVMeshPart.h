@@ -12,7 +12,7 @@
 
 class CFVMeshPart;
 
-// +0x04: IMesh face (PTR_LAB_06c36638, 30 slots).
+// The IMesh face.
 class CFVMeshPartMesh : public IMesh
 {
 public:
@@ -54,7 +54,7 @@ public:
     int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 };
 
-// +0x08: IMatHookUp face (PTR_LAB_06c36628, four entries).
+// The IMatHookUp face.
 class CFVMeshPartHook : public IMatHookUp
 {
 public:
@@ -70,7 +70,7 @@ public:
     int DACOM_API HookUpMaterials() override;
 };
 
-// +0x0C: IRenderableMesh face (PTR_LAB_06c3660c).
+// The IRenderableMesh face.
 class CFVMeshPartRenderable : public IRenderableMesh
 {
 public:
@@ -89,9 +89,7 @@ public:
     int DACOM_API CopyIndices(unsigned short** dest, int count) override;
 };
 
-// The VMesh part archetype (retail 0x90: four vtables, Cursor +0x10, UseCount +0x14,
-// Data +0x18, Ref +0x1C, 0x70 vertex descriptor +0x20). The plugin hands its address out as
-// the LOD handle.
+// The VMesh part archetype. The plugin hands its address out as the LOD handle.
 class CFVMeshPart : public IVMeshPart
 {
 public:
@@ -109,11 +107,11 @@ private:
     CFVMeshPartMesh m_Mesh;
     CFVMeshPartHook m_Hook;
     CFVMeshPartRenderable m_Renderable;
-    int m_Cursor;                 // +0x10 selected facegroup, -1 = none
-    int m_UseCount;               // +0x14 Create/DestroyMeshInstance
+    int m_Cursor;                 // selected facegroup, -1 = none
+    int m_UseCount;               // counted by Create/DestroyMeshInstance
     VmeshData* m_Data;
-    VmeshRef* m_Ref;             // +0x1C the VMeshRef leaf, owned
-    RpVertexSrcDesc m_VertexDesc;       // +0x20 FUN_06c31730, built by the first HookUp
+    VmeshRef* m_Ref;             // the VMeshRef leaf, owned
+    RpVertexSrcDesc m_VertexDesc;       // built by the first HookUp
 
 public:
     CFVMeshPart();

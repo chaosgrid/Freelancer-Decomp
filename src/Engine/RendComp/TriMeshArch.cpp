@@ -20,8 +20,9 @@ namespace
 {
     const Genresult TRI_MESH_READ_FAILED = (Genresult)0x80004005;
 
-    // FUN_06c249d0 (file, name, buffer size, buffer): at most Size - 1 bytes; success needs the read
-    // to report exactly that many, and then terminates the string.
+    // At most size - 1 bytes; success needs the read to report exactly that many, and then
+    // terminates the string.
+    // Retail: 0x06c249d0
     Genresult TriMeshReadString(IFileSystem* file, const char* name, unsigned long size, char* buffer)
     {
         FileSystemDesc desc;
@@ -45,7 +46,8 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // FUN_06c271f0 (file, name, out): four bytes; only an exact 4-byte read stores.
+    // Four bytes; only an exact 4-byte read stores.
+    // Retail: 0x06c271f0
     Genresult TriMeshReadInt(IFileSystem* file, const char* name, unsigned long* out)
     {
         FileSystemDesc desc;
@@ -66,7 +68,8 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // FUN_06c27390: FUN_06c271f0 for a float (FLD/FSTP of the four bytes).
+    // TriMeshReadInt for a float.
+    // Retail: 0x06c27390
     Genresult TriMeshReadFloat(IFileSystem* file, const char* name, float* out)
     {
         FileSystemDesc desc;
@@ -87,9 +90,9 @@ namespace
         return (ok != 0) ? GR_OK : TRI_MESH_READ_FAILED;
     }
 
-    // FUN_06c27450 (2-byte elements) / FUN_06c27530 (4) / FUN_06c272b0 (8): Count = Size / element,
-    // a Count * element buffer, one read of the whole leaf size. A non-zero read result stores the
-    // count and the buffer (the read length is not checked); a zero result deletes the buffer.
+    // count = size / element, a count * element buffer, one read of the whole leaf size. A
+    // non-zero read result stores the count and the buffer (the read length is not checked); a
+    // zero result deletes the buffer. The original has one copy per element size (2, 4, 8).
     template<typename ElementType>
     Genresult TriMeshReadArray(IFileSystem* file, const char* name, unsigned int shift,
                                unsigned long* outCount, ElementType** outData)
@@ -122,6 +125,7 @@ namespace
 // Construction, reset, destruction
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x06c22440
 CTriMeshArch::CTriMeshArch()
     : m_HookFacet(this)
     , m_RenderableFacet(this)
@@ -142,9 +146,10 @@ CTriMeshArch::CTriMeshArch()
     ResetMesh();
 }
 
-// FUN_06c22550. The reset (FUN_06c23ea0), the three interfaces released in the order +0x224,
-// +0x220, +0x21C, the two UV0 arrays deleted and the UV0 block zeroed; the vector storage
+// The reset, the three interfaces released in the order m_VBManager, m_Pipeline,
+// m_MaterialLibrary, the two UV0 arrays deleted and the UV0 block zeroed; the vector storage
 // (already emptied by the reset) is freed by std::vector.
+// Retail: 0x06c22550
 CTriMeshArch::~CTriMeshArch()
 {
     Reset();
@@ -200,7 +205,7 @@ int CTriMeshArch::Reset()
 // IDAComponent
 // ---------------------------------------------------------------------------------------
 
-// Exact compares, no AddRef; a miss leaves Out untouched.
+// Exact compares, no AddRef; a miss leaves out untouched.
 // Retail: 0x06c26530
 Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
 {
@@ -239,12 +244,13 @@ unsigned long DACOM_API CTriMeshArch::Release()
     return 1;
 }
 
-// LAB_06c27660 / LAB_06c27670: this - 4, then the archetype QI / FUN_06c2b100.
+// Retail: 0x06c27660
 Genresult DACOM_API CTriMeshArch::CHookFacet::QueryInterface(const char* iid, void** out)
 {
     return m_Owner->QueryInterface(iid, out);
 }
 
+// Retail: 0x06c27670
 unsigned long DACOM_API CTriMeshArch::CHookFacet::AddRef()
 {
     return 1;
@@ -255,12 +261,13 @@ unsigned long DACOM_API CTriMeshArch::CHookFacet::Release()
     return 1;
 }
 
-// LAB_06c27680 / LAB_06c27690: this - 8, then the archetype QI / FUN_06c2b100.
+// Retail: 0x06c27680
 Genresult DACOM_API CTriMeshArch::CRenderableFacet::QueryInterface(const char* iid, void** out)
 {
     return m_Owner->QueryInterface(iid, out);
 }
 
+// Retail: 0x06c27690
 unsigned long DACOM_API CTriMeshArch::CRenderableFacet::AddRef()
 {
     return 1;
@@ -336,7 +343,7 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     return (failed != 0) ? -1 : 0;
 }
 
-// The shared descriptor's srcCount (+0x88).
+// The shared descriptor's SrcCount.
 // Retail: 0x06c23df0
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
@@ -370,7 +377,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 }
 
 // ---------------------------------------------------------------------------------------
-// IMesh (PTR_FUN_06c36148)
+// IMesh
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c225f0
@@ -388,7 +395,8 @@ int DACOM_API CTriMeshArch::NoOp()
     return 0;
 }
 
-// FUN_06c22620: the hook-up result is dropped; flag bit 2 calls FUN_06c2e3e0, which is empty.
+// The hook-up result is dropped; the original's call for flag bit 2 does nothing.
+// Retail: 0x06c22620
 int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
 {
     m_HookFacet.HookUpMaterials();
@@ -407,7 +415,8 @@ int DACOM_API CTriMeshArch::RejectOperation()
     return -1;
 }
 
-// LAB_06c22670 (0 for a vector that never allocated).
+// 0 for a vector that never allocated.
+// Retail: 0x06c22670
 int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
 {
     if (m_Groups.data() == nullptr)
@@ -419,7 +428,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
     return 0;
 }
 
-// Open an edit on group Index.
+// Open an edit on group index.
 // Retail: 0x06c226a0
 int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
 {
@@ -448,7 +457,8 @@ int DACOM_API CTriMeshArch::CloseFaceGroup()
     return 0;
 }
 
-// FUN_06c22740: the new group of type A is appended (FUN_06c26fa0).
+// The new group of type a is appended.
+// Retail: 0x06c22740
 int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
 {
     if (!CursorAtEnd())
@@ -460,9 +470,9 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
     return 0;
 }
 
-// Retail erases the pointer without freeing the group (its indices, vertices and
-// material reference leak) and without a range test on Index; the port fails (-1) for an index
-// outside the list and frees the group as Reset does.
+// The original erases the pointer without freeing the group (its indices, vertices and
+// material reference leak) and without a range test on index; here an index outside the list
+// fails (-1) and the group is freed as Reset does.
 // Retail: 0x06c227a0
 int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
@@ -510,10 +520,11 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// LAB_06c22880. Retail releases the old material twice (the second time through the re-read
-// group pointer) and AddRefs the new one twice (on assignment, then unconditionally at
-// 06c22922), although the group holds one reference (ReleaseResources releases once); the port
-// releases once and AddRefs once.
+// The original releases the old material twice (the second time through the re-read group
+// pointer) and AddRefs the new one twice (on assignment, then unconditionally), although the
+// group holds one reference (ReleaseResources releases once); here it is released once and
+// AddRef'd once.
+// Retail: 0x06c22880
 int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
 {
     if (CursorAtEnd())
@@ -563,8 +574,9 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* a)
     return 0;
 }
 
-// FUN_06c229c0: a missing channel (FUN_06c28f50) -> 0xFFFFFFF8; else the group is made private
-// in mode 2 (FUN_06c26610).
+// A missing channel (HasChannels) -> 0xFFFFFFF8; else the group is made private in mode 2
+// (PrivatizeCursorGroup).
+// Retail: 0x06c229c0
 int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
@@ -790,7 +802,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void
 // Helpers local to this file.
 namespace
 {
-    // The locked-copy slot of a channel (+0x1F0 + 4 * n): 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
+    // The m_Locked slot of a channel: 1 -> 0, 8 -> 1, 2 -> 2, 4 -> 3, 0x10 -> 4,
     // 0x100 -> 5, 0x4000 -> 6, 0x8000 -> 7, 0x10000 -> 8, 0x20000 -> 9.
     int TriMeshLockedSlot(unsigned long channel)
     {
@@ -1053,15 +1065,15 @@ int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 }
 
 // ---------------------------------------------------------------------------------------
-// Loader (FUN_06c23fd0)
+// Loader
 // ---------------------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
-    // One pool of the "Geometry" node, inline in retail: Count = Size / ElementSize, a Count *
-    // ElementSize buffer, one read of the whole leaf. A non-zero read keeps the buffer (Pool) and
-    // reports the count; a zero read deletes it. Returns false when the leaf is missing.
+    // One pool of the "Geometry" node: count = size / elementSize, a count * elementSize
+    // buffer, one read of the whole leaf. A non-zero read keeps the buffer and reports the
+    // count; a zero read deletes it. Returns false when the leaf is missing.
     template<typename ElementType>
     bool TriMeshReadPool(IFileSystem* file, const char* name, unsigned long elementSize,
                          ElementType** outBuffer, unsigned long* outCount, bool* outRead)
@@ -1090,7 +1102,7 @@ namespace
         return true;
     }
 
-    // A "*_indices" leaf: dwords, Count = Size >> 2. A good read sets srcCount (+0x88) and the
+    // A "*_indices" leaf: dwords, count = size >> 2. A good read sets SrcCount and the
     // stream's index array; a failed one deletes the buffer.
     void TriMeshReadCornerIndices(IFileSystem* file, const char* name, RpVertexSrcDesc* desc,
                                   RpVertexStream* stream)
@@ -1167,7 +1179,6 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
             TriMeshReadCornerIndices(file, "UV0_indices", &Vertices, &Vertices.Tex[0]);
         }
 
-        // UV1 is allocated through the vector-new helper (FUN_06c22410, trivial 8-byte element).
         if (TriMeshReadPool(file, "UV1", 0x8, &buffer, &count, &read) && read)
         {
             Vertices.Tex[1].Count = count;
@@ -1303,7 +1314,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
 }
 
 // ---------------------------------------------------------------------------------------
-// Clone (FUN_06c24aa0)
+// Clone
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x06c24aa0
@@ -1339,7 +1350,7 @@ int CTriMeshArch::Clone(CTriMeshArch** out)
 // Channel locking (Lock/UnlockFaceGroupChannels)
 // ---------------------------------------------------------------------------------------
 
-// The per-vertex index array a channel locks (FUN_06c25e30 / FUN_06c26000): 1 position, 8 normal,
+// The per-vertex index array a channel locks: 1 position, 8 normal,
 // 2 tex0, 4 tex1, 0x10 diffuse; 0x4000..0x20000 extra stream 0..3. Null for anything else.
 const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
 {
@@ -1368,8 +1379,8 @@ int CTriMeshArch::LockChannel(unsigned long channel)
         if (group->ExtraStreams == nullptr)
             group->AllocateExtraStreams();
     }
-    // TriMeshGroup::ChannelIndexArray is non-null exactly for the nine channels retail maps, and for
-    // those TriMeshLockedSlot gives retail's slot (never 5).
+    // TriMeshGroup::ChannelIndexArray is non-null exactly for the nine lockable channels, and for
+    // those TriMeshLockedSlot gives their slot (never 5).
     const unsigned long** indexArray = group->ChannelIndexArray(channel);
     if (indexArray == nullptr)
         return -1;
@@ -1402,8 +1413,8 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
             slot = &m_Locked[TriMeshLockedSlot(channel)];
         }
     }
-    // Retail (FUN_06c26000) goes on with a null slot for an unmapped channel (or an extra one
-    // without streams) and dereferences it; LockChannel answers -1 there, and so does the port.
+    // The original goes on with a null slot for an unmapped channel (or an extra one without
+    // streams) and dereferences it; LockChannel answers -1 there, and so does this code.
     if (slot == nullptr)
         return -1;
     if (m_EditMode == MESH_OPEN_EDIT)
@@ -1420,7 +1431,7 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
     return 0;
 }
 
-// Locked[5] (+0x204) holds 0, 1, 2, ...
+// m_Locked[5] holds 0, 1, 2, ...
 // Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
@@ -1462,7 +1473,7 @@ int CTriMeshArch::TriangleCount()
     return (int)total;
 }
 
-// Vertices over every group -- a private descriptor's srcCount each time, the
+// Vertices over every group -- a private descriptor's SrcCount each time, the
 // shared descriptor's once.
 // Retail: 0x06c26260
 int CTriMeshArch::VertexCount()
@@ -1534,9 +1545,9 @@ int CTriMeshArch::GetBox(float* out)
     return 0;
 }
 
-// Retail never advances the point pointer in the summing loop (the result is the
-// first vertex) and tests the sphere bit 0x2 while recording 0x8; the port sums every vertex and
-// tests 0x8.
+// The original never advances the point pointer in the summing loop (the result is the first
+// vertex) and tests TRI_MESH_ARCH_SPHERE_CACHED while recording TRI_MESH_ARCH_CENTER_CACHED;
+// here every vertex is summed and TRI_MESH_ARCH_CENTER_CACHED is tested.
 // Retail: 0x06c25d40
 int CTriMeshArch::GetCenter(Vector* out)
 {
@@ -1560,7 +1571,7 @@ int CTriMeshArch::GetCenter(Vector* out)
             m_Center.y = point[1] + m_Center.y;
             m_Center.z = point[2] + m_Center.z;
         }
-        // The count converts unsigned; 1 / count (1.0f is DAT_06c361ec) stays on the x87 stack.
+        // The count converts unsigned; 1 / count stays in double (x87).
         const double scale = 1.0 / (double)count;
         m_Center.x = (float)(scale * m_Center.x);
         m_Center.y = (float)(scale * m_Center.y);
@@ -1619,7 +1630,7 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         const float sumX = points[minX * 3] + points[maxX * 3];
         const float sumY = points[maxY * 3 + 1] + points[minY * 3 + 1];
         const float sumZ = points[maxZ * 3 + 2] + points[minZ * 3 + 2];
-        // FUN_06c25d10 (Out = In * 0.5f), each product stored as float.
+        // Each product of 0.5f stored as float.
         m_SphereCenter = {0.5f * sumX, 0.5f * sumY, 0.5f * sumZ};
         // The largest extent, ties going to the later operand.
         float largest = 0.0f;
@@ -1634,7 +1645,7 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
         for (unsigned long index = 0; index < count; ++index)
         {
             const float* point = points + index * 3;
-            // FUN_06c25ce0: Delta = Point - Centre, stored as float.
+            // Delta = Point - Centre, stored as float.
             const float deltaX = point[0] - m_SphereCenter.x;
             const float deltaY = point[1] - m_SphereCenter.y;
             const float deltaZ = point[2] - m_SphereCenter.z;
@@ -1650,8 +1661,8 @@ int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
             m_SphereRadius = (float)newRadius;
             radiusSquared = (float)(newRadius * newRadius);
             const float toward = (float)((double)distanceFloat - newRadius);
-            // FUN_06c25d10 twice (Point * (d - r'), Centre * r'), summed (FUN_06c25cc0), then each
-            // component times 1 / d and FUN_06c25cc0 again.
+            // Point * (d - r') plus Centre * r', then each component times 1 / d; every step is
+            // stored as float.
             const float partX = toward * point[0];
             const float partY = toward * point[1];
             const float partZ = toward * point[2];

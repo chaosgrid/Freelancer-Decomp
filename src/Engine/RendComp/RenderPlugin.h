@@ -22,7 +22,7 @@ static int IrcHandleOk(void* handle)
     return 1;
 }
 
-// LAB_06c215a0's QueryGeometry test: the mode is argument A, the flags B, the out pointer D.
+// The QueryGeometry test: the mode is argument a, the flags b, the out pointer d.
 static int QueryGeometryCanWrite(int queryMode, unsigned long flags, void* out)
 {
     if (queryMode != 0 && queryMode != 2 && queryMode != 3)
@@ -116,7 +116,7 @@ public:
         return object->QueryInterface(iid, out);
     }
 
-    int DACOM_API CreateMeshInstance(InstanceIndex /*InstId*/, void* handle) override
+    int DACOM_API CreateMeshInstance(InstanceIndex /*instID*/, void* handle) override
     {
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
@@ -129,7 +129,7 @@ public:
         return 0;
     }
 
-    int DACOM_API UpdateMeshInstance(InstanceIndex /*InstId*/, void* /*Arg*/) override
+    int DACOM_API UpdateMeshInstance(InstanceIndex /*instID*/, void* /*Arg*/) override
     {
         return 0;
     }
@@ -137,7 +137,7 @@ public:
     // Defined in TriMesh.cpp, after CTriMeshAnim.
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override;
 
-    int DACOM_API UpdateMeshInstances(void* /*InstId*/) override
+    int DACOM_API UpdateMeshInstances(void* /*instID*/) override
     {
         return 0;
     }
@@ -168,7 +168,7 @@ public:
         return 1;
     }
 
-    // As g_SphereMesh LAB_06c29bc0, whose FUN_06c2aef0 always fails: 0 either way.
+    // As in g_SphereMesh, whose split always fails: 0 either way.
     int DACOM_API SplitByPlane(void* handle, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/, void* /*E*/,
                          void* /*F*/) override
     {
@@ -177,7 +177,6 @@ public:
         return 0;
     }
 
-    // FUN_06c21a00 (g_TriMesh table 06c36114; g_SphereMesh overrides it). Defined after
-    // CTriMeshAnim.
+    // g_SphereMesh overrides it. Defined in TriMesh.cpp, after CTriMeshAnim.
     int DACOM_API BindMeshInstance(InstanceIndex instID, void* handle) override;
 };

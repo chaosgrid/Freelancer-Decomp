@@ -9,10 +9,10 @@
 #include "RendCompInternal.h"
 #include "Port/BitCast.h"
 #include "RenderPlugin.h"
-#include "TriMeshArch.h"         // the g_TriMesh archetype (CTriMeshArch)
+#include "TriMeshArch.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
-#include "Render/ICamera.h"     // ICamera (the sphere draw reads the camera)
-#include "Shading/Shading.h" // IMaterialLibrary, ShadingPropertyValue (the sphere archetype)
+#include "Render/ICamera.h"
+#include "Shading/Shading.h"
 
 #include <cmath>
 #include <cstddef>
@@ -27,7 +27,7 @@
 #include <vector>
 
 // ---------------------------------------------------------------------------------------
-// g_SphereMesh (retail FDUMP path Src\RendComp\g_SphereMesh\SphereMeshArchetype.cpp).
+// g_SphereMesh (retail FDUMP path Src\RendComp\SphereMesh\SphereMeshArchetype.cpp).
 // ---------------------------------------------------------------------------------------
 
 // Sphere archetype and material hooks.
@@ -35,16 +35,18 @@ class CSphereHandle : public IMatHookUp
 {
 
 public:
-    IMaterial** Materials;       // +0x04 operator new(Sides * 4), zeroed; filled by HookUpMaterials
-    unsigned long Sides;          // +0x08 "Sides": the number of materials
-    float Radius;                 // +0x0C "Radius"; -1.0f after a reset
-    float Scale;                  // +0x10 not written by the ctor; the load seeds 1.0f and an
-                                  //       g_AtmosphereMaterial's parameter 8 overwrites it
-    char** MaterialNames;         // +0x14 operator new(Sides * 4): _strdup'd, lowercased "M%d"
-                                  //       names, 0 where the name did not load
-    IMaterialLibrary* Library;    // +0x18 the load's library argument, AddRef'd
+    IMaterial** Materials;       // Sides entries, zeroed; filled by HookUpMaterials
+    unsigned long Sides;          // "Sides": the number of materials
+    float Radius;                 // "Radius"; -1.0f after a reset
+    // Not written by the constructor; the load seeds 1.0f and an AtmosphereMaterial's
+    // parameter 8 overwrites it.
+    float Scale;
+    // Sides entries: _strdup'd, lowercased "M%d" names, 0 where the name did not load.
+    char** MaterialNames;
+    IMaterialLibrary* Library;    // the load's library argument, AddRef'd
 
-    // FUN_06c2a950, then the reset FUN_06c2a9a0.
+    // Ends with the reset.
+    // Retail: 0x06c2a950
     CSphereHandle()
         : Materials(nullptr)
         , Sides(0)
@@ -98,7 +100,8 @@ public:
         return (Reset() >= 0) ? 0 : -1;
     }
 
-    int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VbManager*/,
+    // Retail: 0x06c2aa50
+    int Load(IFileSystem* file, IRenderPipeline* /*Pipeline*/, IVertexBufferManager* /*VBManager*/,
              IMaterialLibrary* inLibrary)
     {
         Scale = 1.0f;
@@ -240,7 +243,7 @@ public:
         return 0;
     }
 
-    // No AddRef; *Out is left untouched on a miss.
+    // No AddRef; *out is left untouched on a miss.
     // Retail: 0x06c2b020
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -292,8 +295,8 @@ public:
 // Helpers local to this file.
 namespace
 {
-    // DAT_06c37ccc: a byte the sphere draw reads to skip the atmosphere pass. Nothing in
-    // rendcomp.dll writes it (one XREF, the read) and it is not exported, so it stays 0.
+    // A byte the sphere draw reads to skip the atmosphere pass. Nothing in rendcomp.dll writes
+    // it and it is not exported, so it stays 0.
     unsigned char g_SphereNoAtmosphere = 0;
 
     void SphereFaceRotation(Transform& out, int face, float halfPi)
@@ -363,11 +366,11 @@ namespace
 struct SphereMaterialSlot
 {
     IMaterial* Material;
-    unsigned long BaseVertex;   // +0x04 FUN_06c2c690 argument 4; IMaterial::Submit Start
-    unsigned long VertexCount;  // +0x08 vertices written by FUN_06c2c690; Submit Count
-    unsigned short* Indices;    // +0x0C realloc'd by FUN_06c2c690, freed by FUN_06c2c660;
-                                //       the submit context's CPU indices (+0x10)
-    unsigned long IndexCount;   // +0x10 indices written by FUN_06c2c690; Submit IndexSpan
+    unsigned long BaseVertex;   // Tessellate's base vertex argument; IMaterial::Submit Start
+    unsigned long VertexCount;  // vertices written by Tessellate; Submit Count
+    // Realloc'd by Tessellate, freed by ReleaseContents; the submit context's Indices.
+    unsigned short* Indices;
+    unsigned long IndexCount;   // indices written by Tessellate; Submit IndexSpan
 
     SphereMaterialSlot()
         : Material(nullptr)
@@ -390,17 +393,17 @@ struct SphereMaterialSlot
         Indices = nullptr;
     }
 
-    // One index store of FUN_06c2c690: the value (ftol of a float index) as a word at
-    // Indices[IndexCount], then IndexCount + 1.
+    // One index store of Tessellate: the value as a word at Indices[IndexCount], then
+    // IndexCount + 1.
     void PushIndex(int value)
     {
         Indices[IndexCount] = (unsigned short)value;
         IndexCount += 1;
     }
 
-    // One vertex store of FUN_06c2c690 at BaseVertex + VertexCount: position = normal * Radius
-    // (each product rounded to float), the unit normal, texcoord (S, T) rounded to float.
-    // Streams: Desc+4 position (12 bytes), Desc+0x18 normal (12), Desc+0x40 texcoord 0 (8).
+    // One vertex store of Tessellate at BaseVertex + VertexCount: position = normal * radius
+    // (each product rounded to float), the unit normal, texcoord (s, t) rounded to float.
+    // Streams: Position (12 bytes), Normal (12), Tex[0] (8).
     void WriteVertex(RpVertexSrcDesc* desc, float nx, float ny, float nz, float radius, double s,
                      double t)
     {
@@ -420,6 +423,7 @@ struct SphereMaterialSlot
         tex[vertex * 2 + 1] = (float)t;
     }
 
+    // Retail: 0x06c2c690
     void Tessellate(float radius, int face, int level, unsigned long inBaseVertex,
                     unsigned long /*Count*/, RpVertexSrcDesc* desc)
     {
@@ -710,13 +714,14 @@ public:
         {
         }
 
-        // LAB_06c2c600 (this - 4, then FUN_06c2c230).
+        // Retail: 0x06c2c600
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             return m_Owner->QueryInterface(iid, out);
         }
 
-        // LAB_06c27670 -> FUN_06c2b100: returns 1.
+        // Returns 1.
+        // Retail: 0x06c27670
         unsigned long DACOM_API AddRef() override
         {
             return 1;
@@ -736,29 +741,30 @@ public:
 
 private:
     CHook m_Hook;
-    unsigned long m_Flags;          // +0x08 bit 1: rebuild requested (SetMaxTessellationLevel /
-                                  //       SetRadius / RequestRebuild); FUN_06c2c430 clears it
-                                  //       and sets bit 0 after a rebuild
-    float m_Radius;                 // +0x0C archetype radius (Set/GetRadius); the tessellation
-                                  //       radius and the level formula's scale
+    // Bit 1: rebuild requested (SetMaxTessellationLevel / SetRadius / RequestRebuild);
+    // UpdateLevel clears it and sets bit 0 after a rebuild.
+    unsigned long m_Flags;
+    // Archetype radius (Set/GetRadius); the tessellation radius and the level formula's scale.
+    float m_Radius;
     CSphereHandle* m_Arch;
     InstanceIndex m_InstID;
-    float m_LODDistanceScale;             // +0x18 1.5f (Set/GetLODDistanceScale). The draw multiplies
-                                  //       the camera distance by it before the level update; the
-                                  //       exe's level_of_detail option writes it
-    int m_LevelMin;                 // +0x1C 3, lower clamp of FUN_06c2c430
-    int m_LevelMax;                 // +0x20 9, upper clamp of FUN_06c2c430 (Set/GetMaxTessellationLevel)
-    int Field_0x24;               // +0x24 0 (FUN_06c2b230); no other access in the sphere code
-    int m_CachedLevel;              // +0x28 -1, level of the current tessellation (FUN_06c2c430)
-    std::list<SphereMaterialSlot*> m_MaterialSlots; // +0x2C..+0x34 (VC6 list: allocator, head, size)
-    std::list<void*> List_0x38;   // +0x38..+0x40: built by the ctor and freed by the dtor; no
-                                  //       other access in the sphere code
-    RpVertexSrcDesc m_Desc;        // +0x44..+0xB3: 0x1C dwords zeroed by FUN_06c2b110
-    unsigned long m_VertexCount;    // +0xB4 vertices the streams are sized for (FUN_06c2c430)
-    unsigned char m_HasAtmosphere; // +0xB8 more than 6 archetype materials
+    // 1.5f (Set/GetLODDistanceScale). The draw multiplies the camera distance by it before the
+    // level update; the exe's level_of_detail option writes it.
+    float m_LODDistanceScale;
+    int m_LevelMin;                 // 3, lower clamp of UpdateLevel
+    int m_LevelMax;                 // 9, upper clamp of UpdateLevel (Set/GetMaxTessellationLevel)
+    int Field_0x24;               // 0 (Init); no other access in the sphere code
+    int m_CachedLevel;              // -1, level of the current tessellation (UpdateLevel)
+    std::list<SphereMaterialSlot*> m_MaterialSlots;
+    // Built by the constructor and freed by the destructor; no other access in the sphere code.
+    std::list<void*> List_0x38;
+    RpVertexSrcDesc m_Desc;        // zeroed by the constructor
+    unsigned long m_VertexCount;    // vertices the streams are sized for (UpdateLevel)
+    unsigned char m_HasAtmosphere; // more than 6 archetype materials
 
 public:
-    // FUN_06c2b110, then FUN_06c2b230(0, -1).
+    // Ends with Init(nullptr, -1).
+    // Retail: 0x06c2b110
     CSphereAnim()
         : m_Hook(this)
         , m_Flags(0)
@@ -777,7 +783,8 @@ public:
         Init(nullptr, (intptr_t)-1);
     }
 
-    // FUN_06c2b190: FUN_06c2b3c0, then both lists are emptied and their heads freed.
+    // Reset, then both lists are emptied and their heads freed.
+    // Retail: 0x06c2b190
     ~CSphereAnim()
     {
         Reset();
@@ -819,6 +826,7 @@ public:
         return 0;
     }
 
+    // Retail: 0x06c2b230
     int Init(CSphereHandle* inArch, InstanceIndex inInstID)
     {
         Reset();
@@ -876,6 +884,7 @@ public:
         return 0;
     }
 
+    // Retail: 0x06c2c430
     void UpdateLevel(float distance)
     {
         const double halfPi = 3.141592653589793 * 0.5;
@@ -948,7 +957,7 @@ public:
         // The face normals.
         Vector normals[6] = {{0.0f, 0.0f, 1.0f},  {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f},
                               {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, -1.0f, 0.0f}};
-        // The cube corners, +-k with k = 0x3f13cd3a.
+        // The cube corners, +-k with k = 1/sqrt(3).
         const float k = 0.57735026f;
         Vector corners[8] = {{k, k, k},   {k, k, -k},   {-k, k, -k},  {-k, k, k},
                               {k, -k, k},  {k, -k, -k},  {-k, -k, -k}, {-k, -k, k}};
@@ -1001,7 +1010,7 @@ public:
             visible[corner] = (dot > threshold) ? 1 : 0;
         }
 
-        // The modelview origin into a local nothing reads afterwards (as retail).
+        // The modelview origin into a local nothing reads afterwards (as in the original).
         Vector origin = {0.0f, 0.0f, 0.0f};
         Vector viewCentre;
         MathEngineCached(g_MathSphere)->TransformXform(viewCentre, pipelined, origin);
@@ -1021,7 +1030,7 @@ public:
             lock.Listing.VertexBuffer = nullptr;
 
         const float halfPi = (float)(3.141592653589793 * 0.5);
-        // Context +0x18 is never written by retail (a stack leftover); the port passes 0.
+        // The original never writes IndexScratch (a leftover value); here it is null.
         MaterialSubmitContext context;
         context.Inst = m_InstID;
         context.World = nullptr;
@@ -1144,7 +1153,7 @@ public:
         return true;
     }
 
-    // No AddRef; *Out is left untouched on a miss.
+    // No AddRef; *out is left untouched on a miss.
     // Retail: 0x06c2c230
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
@@ -1193,7 +1202,7 @@ public:
         return 0;
     }
 
-    // LAB_06c2c2d0 again (06c36360).
+    // Retail: 0x06c2c2d0
     int DACOM_API NoOp06(void* /*Arg*/) override
     {
         return 0;
@@ -1293,9 +1302,9 @@ class CSphereMeshPlugin : public CRenderPlugin
 {
 private:
     std::map<void*, CSphereAnim*> m_SphereMap;
-    // Retail keeps one last-hit cache (+0x24 node / +0x28 flag) per plugin. The port's base
-    // cache is typed for CTriMeshAnim, so the sphere plugin keeps its own pointer and shares
-    // m_LastHit / m_LastHitKey / LookupCount / m_HitCount with the base.
+    // The original keeps one last-hit cache per plugin. The base cache here is typed for
+    // CTriMeshAnim, so the sphere plugin keeps its own pointer and shares
+    // m_LastHit / m_LastHitKey / m_LookupCount / m_HitCount with the base.
     CSphereAnim* m_LastHitSphere;
 
 public:
@@ -1304,8 +1313,8 @@ public:
     {
     }
 
-    // The FUN_06c29f70 lookup over the sphere map: cached key -> m_HitCount++, else map find and
-    // on a hit the cache is set. The caller bumps LookupCount (+4), as for the g_TriMesh map.
+    // The lookup over the sphere map: cached key -> m_HitCount++, else map find and on a hit
+    // the cache is set. The caller bumps m_LookupCount, as for the g_TriMesh map.
     CSphereAnim* FindSphereCached(void* instID)
     {
         if (m_LastHit != 0 && m_LastHitKey == instID)
@@ -1322,7 +1331,7 @@ public:
         return m_LastHitSphere;
     }
 
-    // FUN_06c29f70 (the g_SphereMesh table entry 06c362e8).
+    // Retail: 0x06c29f70
     int DACOM_API QueryMeshInstance(InstanceIndex instID, void* /*Handle*/, const char* iid, void** out) override
     {
         m_LookupCount += 1;
@@ -1332,9 +1341,9 @@ public:
         return (anim->QueryInterface(iid, out) >= 0) ? 0 : -1;
     }
 
-    // FUN_06c2a6c0 at refcount 0 only erases the map nodes (FUN_06c2a2e0 / FUN_06c21b10) and
-    // frees the head/nil nodes and the plugin; the instances in the map are not released or
-    // freed, and nothing is reported. m_SphereMap's own destructor does exactly the node part.
+    // At refcount 0 the original only erases the map nodes and frees the plugin; the instances
+    // in the map are not released or freed, and nothing is reported. m_SphereMap's own
+    // destructor does exactly the node part.
     ~CSphereMeshPlugin()
     {
     }
@@ -1344,23 +1353,21 @@ public:
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
             return 0;
         CSphereHandle* sphere = static_cast<CSphereHandle*>(handle);
-        // FUN_06c2af00: operator new(0xBC) (null -> -1) + FUN_06c2b110, then FUN_06c2b230 Init;
-        // a failed Init returns -1 WITHOUT freeing the instance (retail leaks it, so does the port).
+        // A failed Init returns without freeing the instance; as in the original, it leaks.
         CSphereAnim* anim = new (std::nothrow) CSphereAnim();
         if (anim == nullptr)
             return 0;
         if (anim->Init(sphere, instID) < 0)
             return 0;
-        // FUN_06c2afb0: radius < 0.0f (unordered included) -> extent = radius, else
-        // Scale * Radius.
+        // Radius < 0.0f (unordered included) -> extent = Radius, else Scale * Radius.
         Vector center = {0.0f, 0.0f, 0.0f};
         float extent = sphere->Radius;
         if (0.0f <= sphere->Radius)
             extent = sphere->Scale * sphere->Radius;
         g_Engine->SetInstanceExtent(instID, 1, extent, &center);
-        // FUN_06c2a060: a non-multi insert. An InstId already mapped keeps its old node and the
-        // new instance leaks; the returned iterator is never end(), so retail's == end branch
-        // (FUN_06c2b3c0 on the instance, return 0) cannot run.
+        // A non-multi insert. An instID already mapped keeps its old node and the new instance
+        // leaks; the returned iterator is never end(), so the original's == end branch (Reset on
+        // the instance, return 0) cannot run.
         std::pair<std::map<void*, CSphereAnim*>::iterator, bool> inserted =
             m_SphereMap.insert(std::map<void*, CSphereAnim*>::value_type((void*)instID, anim));
         m_LastHitKey = inserted.first->first;
@@ -1396,8 +1403,9 @@ public:
         return -1;
     }
 
-    // FUN_06c29b90: the archetype dtor FUN_06c2a970 and free -- no reference count. Retail
-    // leaves EAX unset; the port returns 0.
+    // Deletes the archetype; there is no reference count. The original leaves the result
+    // unset; here it is 0.
+    // Retail: 0x06c29b90
     int DACOM_API DestroyHandle(void* handle) override
     {
         if (handle == nullptr || handle == (void*)HANDLE_FAIL)
@@ -1444,7 +1452,8 @@ public:
         return 1;
     }
 
-    // LAB_06c29f40; FUN_06c2aff0 zeroes the three floats.
+    // Zeroes the three floats.
+    // Retail: 0x06c29f40
     int DACOM_API GetCentroid(void* handle, float /*Lod*/, void* out) override
     {
         if (IrcHandleOk(handle) == 0)
@@ -1477,9 +1486,9 @@ public:
     }
 };
 
-// LAB_06c2a3d0 (factory table 06c3629c slot 3). Only a 0x10 creation descriptor whose name matches the
-// factory's (else *Out = 0, -3); then calloc(1, 0x34), the ctor and FUN_06c2d720 (creation descriptor +8
-// and +0xC must be set, else -2).
+// Only a 0x10 creation descriptor whose name matches the factory's (else *out = 0, -3); then
+// the plugin is created and the descriptor's Parent and Engine must be set, else -2.
+// Retail: 0x06c2a3d0
 Genresult DACOM_API CSphereMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)

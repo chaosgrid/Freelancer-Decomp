@@ -7,9 +7,6 @@
 
 #pragma once
 
-// RendComp.dll — documented IIDs and on-disk records (docs/re/render.md).
-// Method names describe observed behavior; slot order is unchanged.
-
 #include "DACOM/DACOM.h"
 #include "Render/IMaterial.h"
 
@@ -23,12 +20,12 @@ static const char* const g_NameVMeshWire = "VMeshWire";
 
 // IEngineComponent is declared in src/include/EngBase/EngBase.h.
 
-// The Flags of IRenderer2::RenderInstance that g_RenderManager::RenderInstance (LAB_06c32a80)
-// acts on; the plugins' RenderInstance take further bits (0x200, 0x1000, 0x4000, 0x8000) that
-// are only passed on.
+// The flags of IRenderer2::RenderInstance that g_RenderManager's RenderInstance acts on; the
+// plugins' RenderInstance take further bits (0x200, 0x1000, 0x4000, 0x8000) that are only
+// passed on.
 enum RenderInstanceFlag
 {
-    DRAW_PICK_SWITCH = 0x08,     // pick the LOD by distance (FUN_06c32040)
+    DRAW_PICK_SWITCH = 0x08,     // pick the LOD by distance (FLODSet::Pick)
     DRAW_ROTATE_OFFSET = 0x10,   // rotate the matrix offset by its own 3x3
     DRAW_CONJUGATE = 0x20,      // matrix := World * matrix * World^-1
     DRAW_MATRIX_READY = 0x40,    // the matrix is used as given
@@ -37,7 +34,7 @@ enum RenderInstanceFlag
     DRAW_NO_CHILDREN = 0x2000,   // do not recurse into child instances
 };
 
-// ICamera is declared in ICamera.h (slot 16 +0x40 GetViewTransform is what RendComp reads).
+// ICamera is declared in ICamera.h.
 struct ICamera;
 
 struct IRenderer2 : IDAComponent
@@ -114,14 +111,14 @@ struct VmeshDataHeader;
 // The library component exposes a different facet for the same IID.
 struct IVMeshPart : IDAComponent
 {
-    // +0x0C LAB_06c319e0 (RET 0x14): draw every facegroup of the part.
+    // Draw every facegroup of the part.
     virtual bool DACOM_API Draw(ICamera* camera, InstanceIndex inst, unsigned long flags,
                                 const Transform* xform, IMaterial* override) = 0;
-    // +0x10 FUN_06c31950 (RET 8): make the group VB/IB current; fills a 12-byte VB listing
-    // {VB, FVF, base vertex} and an 8-byte IB scratch {IB, start index}.
+    // Make the group VB/IB current; fills a VB listing {VB, FVF, base vertex} and an IB scratch
+    // {IB, start index}.
     virtual bool DACOM_API Prepare(VBListing* listing, IBScratch* scratch) = 0;
-    virtual VmeshRef* DACOM_API GetRef() = 0;               // +0x14 FUN_06c30900
-    virtual VmeshDataHeader* DACOM_API GetHeader() = 0;     // +0x18 FUN_06c30910 (0 w/o data)
+    virtual VmeshRef* DACOM_API GetRef() = 0;
+    virtual VmeshDataHeader* DACOM_API GetHeader() = 0;     // 0 without data
 };
 
 struct ISphereMesh : IDAComponent
@@ -145,7 +142,7 @@ struct ITriMeshAnim : IDAComponent
     virtual void AdvanceUVAnimation(float dt) = 0;
 };
 
-// IVMeshLibrary lives at object+4 (DALib / MaterialLib::Load). 5 slots.
+// The g_VMeshLibrary loading face (DALib / MaterialLib::Load).
 struct IVMeshLibrary : IDAComponent
 {
     virtual void* DACOM_API Load(IFileSystem* file, int lodFilter) = 0;
@@ -155,42 +152,43 @@ struct IVMeshLibrary : IDAComponent
 // IVMeshWire — see Render/IMesh.h (shared with FLMaterialsInternal.h).
 
 // VMeshData leaf header. Facegroups (0xC each) follow at +0x10, then Indices ushorts, then the
-// vertices (stride from Fvf). +0x01..+0x03 are unread (do not invent).
+// vertices (stride from Fvf). +0x01..+0x03 are unread.
 #pragma pack(push, 1)
 struct VmeshDataHeader
 {
-    unsigned char Flags;        // +0x00 bit0 set = facegroup-relative indices (FUN_06c2d5a0);
-                                //        clear = "mesh in old format" (FUN_06c2dd20 refuses it)
+    // +0x00 bit0 set = facegroup-relative indices (VmeshGroup::EnsureIB);
+    // clear = "mesh in old format" (VMeshDataLoad refuses it)
+    unsigned char Flags;
     unsigned char Unread01[3];  // +0x01..+0x03 unread
-    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType (LAB_06c319e0), IMesh GetFaceGroupPrimitiveType
+    unsigned long PrimitiveType; // +0x04 IMaterial::Submit PrimType, IMesh GetFaceGroupPrimitiveType
     unsigned short FaceGroups;  // +0x08
     unsigned short Indices;     // +0x0A
     unsigned short Fvf;         // +0x0C
     unsigned short Vertices;    // +0x0E
 };
 
-// VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC (LAB_06c317b0).
+// VMeshRef record 0x3C. +0x00 unread. +0x04 is the VMeshData CRC.
 struct VmeshRef
 {
     unsigned long Unread00;     // +0x00 unread
-    unsigned long CRC;          // +0x04 VMeshData key (LAB_06c317b0)
-    unsigned short VertexStart; // +0x08 FUN_06c31500 / FUN_06c31950
+    unsigned long CRC;          // +0x04 VMeshData key (CFVMeshPart::HookUp)
+    unsigned short VertexStart; // +0x08 VMeshFillChannelRecord / CFVMeshPart::Prepare
     unsigned short VertexCount; // +0x0A
-    unsigned short IndexStart;  // +0x0C FUN_06c31950 / LAB_06c319e0
-    unsigned short IndexCount;  // +0x0E IRenderableMesh GetIndexCount / CopyIndices (LAB_06c30f70 / LAB_06c30f10)
+    unsigned short IndexStart;  // +0x0C CFVMeshPart::Prepare / Draw
+    unsigned short IndexCount;  // +0x0E IRenderableMesh GetIndexCount / CopyIndices
     unsigned short FacegroupStart; // +0x10
     unsigned short FacegroupCount; // +0x12
-    unsigned long Bounds[6];    // +0x14 bounding box, copied out whole by FUN_06c310a0 (IRenderComponent GetBounds)
-    Vector Center;              // +0x2C (FUN_06c310c0 / FUN_06c310f0)
-    float Radius;               // +0x38 (FUN_06c310c0 / SetInstanceExtent)
+    unsigned long Bounds[6];    // +0x14 bounding box, copied out whole by IRenderComponent GetBounds
+    Vector Center;              // +0x2C (CreateMeshInstance / GetCentroid)
+    float Radius;               // +0x38 (CreateMeshInstance / SetInstanceExtent)
 };
 
 // Facegroup 0xC (header +0x10 + 12 * index).
 struct VmeshFacegroup
 {
-    unsigned long MaterialCRC;  // +0x00 IMaterialLibrary FindMaterialByCRC key (LAB_06c317b0)
-    unsigned short VertexBegin; // +0x04 added onto each index (FUN_06c2d5a0), Submit Start
-    unsigned short VertexEnd;   // +0x06 Submit Count = End - Begin + 1 (LAB_06c319e0)
+    unsigned long MaterialCRC;  // +0x00 IMaterialLibrary FindMaterialByCRC key (CFVMeshPart::HookUp)
+    unsigned short VertexBegin; // +0x04 added onto each index (VmeshGroup::EnsureIB), Submit Start
+    unsigned short VertexEnd;   // +0x06 Submit Count = End - Begin + 1 (CFVMeshPart::Draw)
     unsigned short IndexCount;  // +0x08
     unsigned short Unread0A;    // +0x0A
 };
@@ -200,8 +198,8 @@ struct VwireDataHeader
 {
     unsigned short Unread00;    // +0x00
     unsigned short Unread02;    // +0x02
-    unsigned long CRC;          // +0x04 VMeshData key (FUN_06c2f7e0 / FUN_06c2f820)
-    unsigned short IBBias;      // +0x08 added to VMeshData+0x14 for select_ib (FUN_06c2f820)
+    unsigned long CRC;          // +0x04 VMeshData key (GetMeshData / Draw)
+    unsigned short IBBias;      // +0x08 added to VmeshData::BaseVertex for SelectIB (Draw)
     unsigned short RemapCount;  // +0x0A unread in RendComp (the exe part cache reads it)
     unsigned short Count;       // +0x0C index count: CopyIndices and the draw count
     unsigned short NumVertices; // +0x0E IRPDraw numVertices
