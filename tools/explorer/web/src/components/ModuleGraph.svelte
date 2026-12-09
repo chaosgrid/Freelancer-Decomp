@@ -383,7 +383,17 @@
         },
       },
       {
-        // Routed by ELK: the bend points as segments relative to the line between the nodes.
+        // Routed by ELK: the edge starts and ends at the route's own end points on the node
+        // outlines, so the arrowhead sits on the line and touches the node.
+        selector: 'edge[srcEnd]',
+        style: {
+          'curve-style': 'straight',
+          'source-endpoint': 'data(srcEnd)',
+          'target-endpoint': 'data(tgtEnd)',
+        },
+      },
+      {
+        // The bend points as segments relative to the line between the node centres.
         selector: 'edge[segW]',
         style: {
           'curve-style': 'segments',
@@ -645,11 +655,13 @@
             const section = edge.sections?.[0];
             if (!section) continue;
             const ele = core.getElementById(edge.id);
-            const route = routeAsSegments(
-              ele.source().position(),
-              ele.target().position(),
-              [section.startPoint, ...(section.bendPoints ?? []), section.endPoint]
-            );
+            const src = ele.source().position();
+            const tgt = ele.target().position();
+            const offset = (p: ElkPoint, node: { x: number; y: number }) =>
+              `${(p.x - node.x).toFixed(2)}px ${(p.y - node.y).toFixed(2)}px`;
+            ele.data({ srcEnd: offset(section.startPoint, src), tgtEnd: offset(section.endPoint, tgt) });
+            const bends = section.bendPoints ?? [];
+            const route = bends.length > 0 ? routeAsSegments(src, tgt, bends) : null;
             if (route) ele.data({ segW: route.weights, segD: route.distances });
           }
         });
