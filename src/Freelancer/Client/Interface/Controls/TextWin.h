@@ -51,7 +51,7 @@ public:
     void SetFont(char const* fontName, float scale);
 
     void SetEnabled(unsigned char value) { m_Enabled = value; }
-    void SetHAlign(unsigned value) { m_HAlign = value; }
+    void SetHorizontalAlign(unsigned value) { m_HorizontalAlign = value; }
 
 protected:
     FontString m_Text;               // +0x07c (0x34)
@@ -74,7 +74,7 @@ protected:
     unsigned char m_FieldE4;          // +0x0e4 -- TextMsgButton FUN_005753b0 only; never read
     unsigned char m_FieldE5;          // +0x0e5 -- TextMsgButton FUN_005753b0 only; never read
     unsigned char m_Enabled;         // +0x0e6 -- Draw: idle / pulse colour, else m_ColorInactive
-    unsigned m_HAlign;                // +0x0e8 -- FontAlign of the Font::String draw origin
+    unsigned m_HorizontalAlign;       // +0x0e8 -- FontAlign of the Font::String draw origin
 
 private:
     CTextWin(CTextWin const&) = delete;

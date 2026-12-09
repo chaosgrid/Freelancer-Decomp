@@ -147,9 +147,9 @@ namespace
     {
         DWORD alpha = g_SupportLevel == IME_SUPPORT_DRAW_COMPOSITION ? 0xff000000 : DWORD(g_Appearance.CompositionAlpha) << 24;
         g_CompositionBackgrounds[ATTR_INPUT] = g_Appearance.CompositionInputColor | alpha;
-        g_CompositionBackgrounds[ATTR_TARGET_CONVERTED] = g_Appearance.CompositionTargetColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_CONVERTED] = g_Appearance.CompositionTargetConvertedColor | alpha;
         g_CompositionBackgrounds[ATTR_CONVERTED] = g_Appearance.CompositionConvertedColor | alpha;
-        g_CompositionBackgrounds[ATTR_TARGET_NOTCONVERTED] = g_Appearance.CompositionTargetConvertedColor | alpha;
+        g_CompositionBackgrounds[ATTR_TARGET_NOTCONVERTED] = g_Appearance.CompositionTargetNotConvertedColor | alpha;
         g_CompositionBackgrounds[ATTR_INPUT_ERROR] = g_Appearance.CompositionErrorColor | alpha;
     }
 } // namespace
@@ -319,9 +319,9 @@ void IMEUI_SetAppearance(const IMEUIAPPEARANCE* appearance)
     g_Appearance.SymbolOffColor &= 0x00ffffff;
     g_Appearance.SymbolBackgroundColor &= 0x00ffffff;
     g_Appearance.CompositionInputColor &= 0x00ffffff;
-    g_Appearance.CompositionTargetColor &= 0x00ffffff;
-    g_Appearance.CompositionConvertedColor &= 0x00ffffff;
     g_Appearance.CompositionTargetConvertedColor &= 0x00ffffff;
+    g_Appearance.CompositionConvertedColor &= 0x00ffffff;
+    g_Appearance.CompositionTargetNotConvertedColor &= 0x00ffffff;
     g_Appearance.CompositionErrorColor &= 0x00ffffff;
     UpdateCompositionColors();
 }

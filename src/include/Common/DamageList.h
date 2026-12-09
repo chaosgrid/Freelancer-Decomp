@@ -76,7 +76,7 @@ struct COMMON_API DamageEntry
         NONE = 0,
         DESTROYED = 1,
         SEPARATED = 2,
-        HEALTH_PROXY = 3,
+        DISAPPEAR = 3,
         LOOT = 4,
     };
 

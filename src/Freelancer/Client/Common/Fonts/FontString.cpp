@@ -1024,14 +1024,14 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
 
     FontStringDrawOrigin local;
     // Centring reads the width unsigned, right alignment signed.
-    unsigned const hMode = HAlign;
-    if (hMode == FONT_ALIGN_CENTER)
+    unsigned const horizontalMode = HorizontalAlign;
+    if (horizontalMode == FONT_ALIGN_CENTER)
     {
         double const span =
             (double)Scale - (double)(unsigned)size[0];
         local.x = (float)(span * 0.5 + (double)x);
     }
-    else if (hMode == FONT_ALIGN_END)
+    else if (horizontalMode == FONT_ALIGN_END)
     {
         local.x = (float)((double)Scale +
                                      (double)x -
@@ -1041,14 +1041,14 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
     {
         local.x = x;
     }
-    unsigned const vMode = VAlign;
-    if (vMode == FONT_ALIGN_CENTER)
+    unsigned const verticalMode = VerticalAlign;
+    if (verticalMode == FONT_ALIGN_CENTER)
     {
         double const span =
             (double)Height - (double)(unsigned)size[1];
         local.y = (float)(span * 0.5 + (double)y);
     }
-    else if (vMode == FONT_ALIGN_END)
+    else if (verticalMode == FONT_ALIGN_END)
     {
         local.y = (float)((double)Height +
                                      (double)y -
@@ -1062,8 +1062,8 @@ void FontStringDrawOrigin::DrawChildAligned(CFontStringElement* child, float dra
     // unconverted into the float Scale / Height fields; the child paints read only x and y.
     BitCopy(local.Scale, size[0]);
     BitCopy(local.Height, size[1]);
-    local.HAlign = FONT_ALIGN_START;
-    local.VAlign = FONT_ALIGN_START;
+    local.HorizontalAlign = FONT_ALIGN_START;
+    local.VerticalAlign = FONT_ALIGN_START;
 
     child->Paint(&local, drawCtx, drawArg);
 }

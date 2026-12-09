@@ -54,9 +54,9 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
 
         if (equip->IsDestroyed()) {
             // The pushed 0 is a float bit pattern (the other arm FSTPs into the
-            // same slot). SubObjFate(3) is HEALTH_PROXY.
+            // same slot).
             out.AddDamageEntry(equip->GetID(), 0.0f,
-                                 DamageEntry::SubObjFate::HEALTH_PROXY);
+                                 DamageEntry::SubObjFate::DISAPPEAR);
             continue;
         }
 

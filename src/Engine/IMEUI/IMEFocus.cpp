@@ -433,9 +433,9 @@ const IMEUIAPPEARANCE* IMEFocus::GetDefaultAppearance()
     g_DefaultAppearance.CandidateSelectedTextColor = ParseAppearanceNumber(LoadAppearanceString(module, 8));
     g_DefaultAppearance.CandidateColor = ParseAppearanceNumber(LoadAppearanceString(module, 9));
     g_DefaultAppearance.CompositionInputColor = ParseAppearanceNumber(LoadAppearanceString(module, 10));
-    g_DefaultAppearance.CompositionTargetColor = ParseAppearanceNumber(LoadAppearanceString(module, 11));
+    g_DefaultAppearance.CompositionTargetConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 11));
     g_DefaultAppearance.CompositionConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 12));
-    g_DefaultAppearance.CompositionTargetConvertedColor = ParseAppearanceNumber(LoadAppearanceString(module, 13));
+    g_DefaultAppearance.CompositionTargetNotConvertedColor =ParseAppearanceNumber(LoadAppearanceString(module, 13));
     g_DefaultAppearance.CompositionErrorColor = ParseAppearanceNumber(LoadAppearanceString(module, 14));
     g_DefaultAppearance.CompositionAlpha = (BYTE)ParseAppearanceNumber(LoadAppearanceString(module, 15));
     g_DefaultAppearance.CompositionColor = ParseAppearanceNumber(LoadAppearanceString(module, 16));

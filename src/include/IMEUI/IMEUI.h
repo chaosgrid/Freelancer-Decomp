@@ -202,9 +202,9 @@ struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
     unsigned CandidateSelectedTextColor;    // +0x18, resource 8
     unsigned CandidateColor;               // +0x1c, resource 9 (candidate font color)
     unsigned CompositionInputColor;         // +0x20, resource 10
-    unsigned CompositionTargetColor;        // +0x24, resource 11
+    unsigned CompositionTargetConvertedColor; // +0x24, resource 11
     unsigned CompositionConvertedColor;     // +0x28, resource 12
-    unsigned CompositionTargetConvertedColor; // +0x2c, resource 13
+    unsigned CompositionTargetNotConvertedColor; // +0x2c, resource 13
     unsigned CompositionErrorColor;         // +0x30, resource 14
     BYTE CompositionAlpha;                 // +0x34, resource 15
     BYTE Reserved35[3];

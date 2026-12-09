@@ -1069,8 +1069,8 @@ void CNNNavMap::DrawItemLabel(IFont* font, NavMapItem* item)
     // and its corner projected through the Win3D camera; the zoomed view takes x from a point
     // just in front and y from one behind.
     FontStringDrawOrigin origin;
-    origin.HAlign = FONT_ALIGN_START;
-    origin.VAlign = FONT_ALIGN_START;
+    origin.HorizontalAlign = FONT_ALIGN_START;
+    origin.VerticalAlign = FONT_ALIGN_START;
     TextWinProjectExtent(1.0f, NAV_MAP_LABEL_BOX_H, depth, &origin.Scale, &origin.Height); // FUN_004176c0
     float const liftedY = static_cast<float>(static_cast<double>(y) + static_cast<double>(NAV_MAP_LABEL_LIFT));
     if (zoomed)

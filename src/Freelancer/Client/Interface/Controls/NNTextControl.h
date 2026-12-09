@@ -140,7 +140,7 @@ private:
     float m_TrimRight;                // +0x350 -- property 0x23 B (the float's bits): right trim of the text box; Draw passes
                                     // it to the glyph paint
     unsigned char m_Highlighted;     // +0x354 -- property 0xc (A != 0); Draw uses the amber colour
-    int m_Justification;              // +0x358 -- Init's 8th argument, INI "justification"; HAlign
+    int m_Justification;              // +0x358 -- Init's 8th argument, INI "justification"; HorizontalAlign
     unsigned char m_Clickable;       // +0x35c -- property 0x24 (A != 0); hit test, 0x26 / 0x27
     unsigned char m_ColourOverride;  // +0x35d -- property 0x33 (B == 1); property 0x51 sets it
     unsigned char m_OverrideColour[4]; // +0x35e -- property 0x33: *(DWORD*)A (unaligned dword)

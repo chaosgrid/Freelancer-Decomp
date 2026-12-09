@@ -292,8 +292,8 @@ void CNNToolTipControl::Draw()
     origin.y = screen.y;
     origin.Scale = m_Width;
     origin.Height = m_Height;
-    origin.HAlign = FONT_ALIGN_CENTER;
-    origin.VAlign = FONT_ALIGN_START;
+    origin.HorizontalAlign = FONT_ALIGN_CENTER;
+    origin.VerticalAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
     Win3DEnable(WIN3D_DEPTH_TEST);

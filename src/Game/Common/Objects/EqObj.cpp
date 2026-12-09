@@ -340,7 +340,7 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
         ArchGroup* const group = new ArchGroup(*groupArch, this);
         group->SetRelativeHealth(it->Health);
         if (it->Health == 0.0f)
-            group->Kill(DamageEntry::SubObjFate::HEALTH_PROXY);
+            group->Kill(DamageEntry::SubObjFate::DISAPPEAR);
         m_ArchGroups.AddNewArchGroup(group);
     }
     m_ArchGroups.DestroyDeadGroups();
@@ -1344,7 +1344,7 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
             {
                 if (entry.Fate == DamageEntry::SubObjFate::SEPARATED && !allowSeparation)
                 {
-                    attached->SetFate(DamageEntry::SubObjFate::HEALTH_PROXY);
+                    attached->SetFate(DamageEntry::SubObjFate::DISAPPEAR);
                     equip->Destroy();
                     continue;
                 }

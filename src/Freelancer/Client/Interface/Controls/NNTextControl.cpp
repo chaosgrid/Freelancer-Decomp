@@ -732,8 +732,8 @@ void CNNTextControl::Draw()
     FontStringDrawOrigin origin;
     origin.x = 0.0f;
     origin.y = 0.0f;
-    origin.HAlign = FONT_ALIGN_START;
-    origin.VAlign = FONT_ALIGN_START;
+    origin.HorizontalAlign = FONT_ALIGN_START;
+    origin.VerticalAlign = FONT_ALIGN_START;
     float screenWidth = 0.0f;
     float screenHeight = 0.0f;
     TextWinProjectExtent(m_Width, m_Height, world.z, &screenWidth, &screenHeight);
@@ -760,14 +760,14 @@ void CNNTextControl::Draw()
             m_CachedSurfaceWidth = g_RenderSurfaceWidth;
         }
         // Left-aligned at the cached point.
-        origin.HAlign = FONT_ALIGN_START;
+        origin.HorizontalAlign = FONT_ALIGN_START;
         origin.x = m_CachedX;
         origin.y = m_CachedY;
     }
     else
     {
         // Aligned by Justification at FUN_00417730(World).
-        origin.HAlign = (unsigned)m_Justification;
+        origin.HorizontalAlign = (unsigned)m_Justification;
         TextWinProjectPoint(&world, &origin.x, &origin.y);
     }
     origin.DrawChildren(m_FontString, m_TrimLeft, m_TrimRight);

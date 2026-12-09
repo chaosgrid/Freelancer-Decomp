@@ -30,7 +30,7 @@ namespace Archetype
         unsigned long PathCRC;
         int TextureID;
         int MaterialID;
-        void* VMeshHandle;
+        void* MeshHandle;
         void* MatAnimHandle;
         int RefCount;
 
@@ -44,7 +44,7 @@ namespace Archetype
         PathCRC = DACOM_CRC::GetCRC32(path);
         TextureID = -1;
         MaterialID = -1;
-        VMeshHandle = nullptr;
+        MeshHandle = nullptr;
         MatAnimHandle = nullptr;
         RefCount = 1;
     }
@@ -152,10 +152,10 @@ namespace Archetype
                 entry->MatAnimHandle = nullptr;
             }
 
-            if (entry->VMeshHandle != nullptr)
+            if (entry->MeshHandle != nullptr)
             {
-                DALib::g_VMeshLibrary->Unload(entry->VMeshHandle);
-                entry->VMeshHandle = nullptr;
+                DALib::g_VMeshLibrary->Unload(entry->MeshHandle);
+                entry->MeshHandle = nullptr;
             }
         }
     } // namespace
@@ -205,11 +205,11 @@ namespace Archetype
                 if (DALib::g_MatAnimLibrary != nullptr)
                     entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
                 if (DALib::g_VMeshLibrary != nullptr)
-                    entry->VMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                    entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
                 // Nothing loaded at all -> the entry leaves the cache (FUN_0041ba10 +
                 // FUN_0041b590 under the lock) and the result becomes null.
-                if (!texOk && materialResult < 0 && entry->VMeshHandle == nullptr &&
+                if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
                     entry->MatAnimHandle == nullptr)
                 {
                     unsigned long const key = entry->PathCRC;   // the node dies with the erase
@@ -257,10 +257,10 @@ namespace Archetype
             if (DALib::g_MatAnimLibrary != nullptr)
                 entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
             if (DALib::g_VMeshLibrary != nullptr)
-                entry->VMeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
+                entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
             // Erasing the node frees the entry (FUN_0041bd40 / FUN_0041bd10, FUN_0041b590).
-            if (!texOk && materialResult < 0 && entry->VMeshHandle == nullptr &&
+            if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
                 entry->MatAnimHandle == nullptr)
             {
                 unsigned long const key = entry->PathCRC;       // the node dies with the erase
