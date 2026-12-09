@@ -48,6 +48,6 @@ int ConsumePendingClientState(int stateID);
 // 14) with the frame time when there is a state, the answer dropped.
 void CallClientStateUpdateSlot(float deltaSeconds);
 
-// FUN_005b0880: the current state is the intro menu (GetEnvironmentType() == 2). The types:
+// The current state is the intro menu (GetEnvironmentType() == 2). The types:
 // 0 space, 1 GF, 2 IntroFocus, 3 MissionBriefing.
 bool IsClientIntroEnvironment();

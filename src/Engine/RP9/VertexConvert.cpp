@@ -27,7 +27,8 @@ namespace
         }
     }
 
-    // FUN_06d1f5fd: retail's empty no-op jump-table target.
+    // retail's empty no-op jump-table target.
+    // Retail: 0x06d1f5fd
     void ConvNoOp(unsigned char*, unsigned int, const RpVertexSrcDesc*, unsigned int, unsigned int)
     {
     }

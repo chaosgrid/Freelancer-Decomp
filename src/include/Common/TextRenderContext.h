@@ -7,7 +7,7 @@
 
 #include "Common/RichText.h"
 
-#include <windows.h> // RECT, HDC, HFONT
+#include <windows.h>
 #include <list>
 
 // ============================================================================
@@ -15,10 +15,10 @@
 // ============================================================================
 struct VisualSize
 {
-    int Width;      // +0x00
-    int Height;     // +0x04
-    int Ascent;     // +0x08
-    int Descent;    // +0x0C
+    int Width;
+    int Height;
+    int Ascent;
+    int Descent;
 };
 
 // The bit fields of TextRenderAttributes::Packed (the "data" / "mask" of an RDLX <TRA> node):
@@ -82,11 +82,11 @@ public:
     // LOGFONTA, reads exactly these.
     struct FontDesc
     {
-        char const* Name;       // +0x00
+        char const* Name;
         unsigned long Size;     // +0x04 — scaled by the RichText screen factor before use
-        unsigned char Bold;    // +0x08
-        unsigned char Italic;  // +0x09
-        unsigned char Underline; // +0x0A
+        unsigned char Bold;
+        unsigned char Italic;
+        unsigned char Underline;
         unsigned char Unused0B; // alignment byte, never read
         // 0x0C bytes: DeviceTRC::static_set_font builds one in a 0x0C-byte stack frame for
         // the LOGFONT builder FUN_063277f0.
@@ -102,8 +102,8 @@ public:
 
         // ImageNode::GetVisualSize reads both through the base pointer;
         // DeviceTRC::BMPImage's ctor (FUN_06327880) fills them.
-        float Width;    // +0x04
-        float Height;   // +0x08
+        float Width;
+        float Height;
     };
 
     virtual ~CTextRenderContext();
@@ -142,19 +142,19 @@ public:
     // Virtual device interface. TextRenderContext's vftable (.rdata:063a3de8) holds the dtor
     // and then eleven _purecall slots (0x06391fb0), and retail exports none of these for the
     // base class, so they are pure here. DeviceTRC (.rdata:063a3e1c) fills them in this order.
-    virtual int GetCellWidth() const = 0;                                          // +0x04
-    virtual int GetCellHeight() const = 0;                                         // +0x08
-    virtual void GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const = 0; // +0x0C
-    virtual void GetFontMetrics(int& ascent, int& descent) const = 0;              // +0x10
+    virtual int GetCellWidth() const = 0;
+    virtual int GetCellHeight() const = 0;
+    virtual void GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const = 0;
+    virtual void GetFontMetrics(int& ascent, int& descent) const = 0;
     virtual void GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
-                              int* widths, VisualSize& size, int len) const = 0;     // +0x14
-    virtual void ExecuteText(const wchar_t* text, bool draw, int len) = 0;         // +0x18
+                              int* widths, VisualSize& size, int len) const = 0;
+    virtual void ExecuteText(const wchar_t* text, bool draw, int len) = 0;
     // ImageNode::Execute (0x06329620) passes its image and its own bool through.
-    virtual void ExecuteImage(const CTextImage* img, bool draw) = 0;                    // +0x1C
-    virtual void SetClipRect(const RECT& clipRect) = 0;                            // +0x20
-    virtual void GetClipRect(RECT& outRect) = 0;                                   // +0x24
-    virtual CTextImage* CreateImage(const char* const filename) = 0;                     // +0x28
-    virtual void DestroyImage(CTextImage* img) = 0;                                      // +0x2C
+    virtual void ExecuteImage(const CTextImage* img, bool draw) = 0;
+    virtual void SetClipRect(const RECT& clipRect) = 0;
+    virtual void GetClipRect(RECT& outRect) = 0;
+    virtual CTextImage* CreateImage(const char* const filename) = 0;
+    virtual void DestroyImage(CTextImage* img) = 0;
 
 private:
     // State save/restore. Private in retail; besides the class only LayoutRichText calls them,
@@ -174,8 +174,8 @@ private:
     // LayoutRichText and RenderDisplayList::get_dimensions push onto m_StateStack directly
     // (FUN_0632c0d0 = push_front). In the Debug CRT a std::list is 12 bytes, which keeps every
     // later field at its retail offset.
-    std::list<State> m_StateStack;                // +0x04
-    std::list<TextRenderAttributes> m_AttrStack;  // +0x10
+    std::list<State> m_StateStack;
+    std::list<TextRenderAttributes> m_AttrStack;
 
 protected:
     TextRenderAttributes m_CurrentAttrs; // +0x1C  current attributes
@@ -244,14 +244,14 @@ public:
         // TextRenderContext.cpp.
         void BuildRichTextLogFont(CTextRenderContext::FontDesc const& desc);
 
-        LOGFONTA LogFont;           // +0x00
+        LOGFONTA LogFont;
         int UnscaledSize;           // +0x3C  FUN_063277f0 stashes the unscaled size here; FILD (signed)
-        HFONT FontHandle;           // +0x40
-        TEXTMETRICA Metrics;        // +0x44
+        HFONT FontHandle;
+        TEXTMETRICA Metrics;
     };
 
     // Static methods
-    // .text:06327d50: rebuilds the eight fonts of one style from Desc, scaled by Scale.
+    // Rebuilds the eight fonts of one style from Desc, scaled by Scale.
     // retail: static_set_font
     static void __cdecl StaticSetFont(int index, const FontDesc& desc, float scale);
     static void __cdecl SetImageRoot(const char* path);  // retail: set_image_root
@@ -295,7 +295,7 @@ private:
     static int s_DropShadowY;  // retail: mDropShadowY
     static WinFont s_Font[256];  // retail: mFont
 
-    HDC m_MHdc;                   // +0x3C
+    HDC m_MHdc;
     // +0x40..+0x4C: the cached clip rectangle in context coordinates. set_clip_rect stores
     // its argument here; get_clip_rect refreshes it from the DC's clip region (zeroed when
     // the DC has none) and returns it. DeviceTRC() zeroes it, DeviceTRC(HDC) leaves it.

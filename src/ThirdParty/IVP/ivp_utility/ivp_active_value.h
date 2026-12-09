@@ -62,13 +62,13 @@ extern int GActiveValueChangeCounter;
 class IVP_U_Active_Float_Listener
 {
 public:
-    virtual void ActiveFloatChanged(IVP_U_Active_Float* Value) = 0; // slot 0
+    virtual void ActiveFloatChanged(IVP_U_Active_Float* Value) = 0;
 };
 
 class IVP_U_Active_Int_Listener
 {
 public:
-    virtual void ActiveIntChanged(IVP_U_Active_Int* Value) = 0; // slot 0
+    virtual void ActiveIntChanged(IVP_U_Active_Int* Value) = 0;
 };
 
 // The second base of the terminal values (at +0x20). Its own vtable
@@ -78,16 +78,15 @@ public:
 class IVP_U_Active_Float_Delayed
 {
 public:
-    virtual void FireIfChanged() = 0; // slot 0
+    virtual void FireIfChanged() = 0;
 };
 
 class IVP_U_Active_Int_Delayed
 {
 public:
-    virtual void FireIfChanged() = 0; // slot 0
+    virtual void FireIfChanged() = 0;
 };
 
-// Retail size 0xc.
 class IVP_U_Active_Value
 {
 public:
@@ -101,15 +100,14 @@ public:
     virtual ~IVP_U_Active_Value();
 };
 
-// Retail size 0x20.
 class IVP_U_Active_Float : public IVP_U_Active_Value
 {
 public:
-    IVP_U_Vector<IVP_U_Active_Float_Listener> Listeners; // +0x0c
+    IVP_U_Vector<IVP_U_Active_Float_Listener> Listeners;
     IVP_U_Active_Value_Manager* Manager;                 // +0x14: set by insert_active_float
     uint32_t Field_0x18;                                 // +0x18: zeroed by the ctor (FUN_06361e80, .text:06361eb3); no
                                                          // other access
-    float DoubleValue;                                   // +0x1c
+    float DoubleValue;
 
     // FUN_06361e80 (thiscall, RET 4).
     explicit IVP_U_Active_Float(const char* NameIn);
@@ -120,19 +118,18 @@ public:
     // its type name. PORT-LOCAL NAME.
     virtual int PrintTypeName() = 0;
 
-    // FUN_06362060: calls every listener, highest index first.
+    // Calls every listener, highest index first.
     void FireListeners();
 };
 
-// Retail size 0x20.
 class IVP_U_Active_Int : public IVP_U_Active_Value
 {
 public:
-    IVP_U_Vector<IVP_U_Active_Int_Listener> Listeners; // +0x0c
+    IVP_U_Vector<IVP_U_Active_Int_Listener> Listeners;
     IVP_U_Active_Value_Manager* Manager;               // +0x14: set by insert_active_int
     uint32_t Field_0x18;                               // +0x18: zeroed by the ctor (FUN_06361f00, .text:06361f33); no
                                                        // other access
-    int32_t IntValue;                                  // +0x1c
+    int32_t IntValue;
 
     // FUN_06361f00 (thiscall, RET 4).
     explicit IVP_U_Active_Int(const char* NameIn);
@@ -145,7 +142,6 @@ public:
     void FireListeners();
 };
 
-// Retail size 0x28.
 class IVP_U_Active_Terminal_Double : public IVP_U_Active_Float, public IVP_U_Active_Float_Delayed
 {
 public:
@@ -155,27 +151,24 @@ public:
     IVP_U_Active_Terminal_Double(const char* NameIn, float Value);
     // slot 0: FUN_063620c0 (deleting) -> FUN_06361f80 directly.
     virtual ~IVP_U_Active_Terminal_Double() {}
-    // slot 1: LAB_063621f0.
     virtual int PrintTypeName() override;
-    // slot 2: LAB_063621a0 (RET 8). PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void SetDoubleValue(float Value, int32_t bDelayed);
     // secondary slot 0: LAB_06362160 (this adjusted by -0x20).
     virtual void FireIfChanged() override;
 };
 
-// Retail size 0x28.
 class IVP_U_Active_Terminal_Int : public IVP_U_Active_Int, public IVP_U_Active_Int_Delayed
 {
 public:
-    int32_t LastFiredValue; // +0x24
+    int32_t LastFiredValue;
 
     // FUN_063620f0 (thiscall, RET 8): IntValue = LastFiredValue = Value.
     IVP_U_Active_Terminal_Int(const char* NameIn, int32_t Value);
     // slot 0: FUN_06362130 (deleting) -> FUN_06361ff0 directly.
     virtual ~IVP_U_Active_Terminal_Int() {}
-    // slot 1: LAB_06362260.
     virtual int PrintTypeName() override;
-    // slot 2: LAB_06362210 (RET 8). PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void SetIntValue(int32_t Value, int32_t bDelayed);
     // secondary slot 0: LAB_06362180.
     virtual void FireIfChanged() override;
@@ -202,15 +195,14 @@ public:
     unsigned GetHashIndex(IVP_U_Active_Value* Value);
 };
 
-// Retail size 0x28.
 class IVP_U_Active_Value_Manager
 {
 public:
     int32_t DeleteOnEnvDelete;                             // +0x04: ctor argument
-    IVP_U_Active_Value_Hash* FloatHash;                    // +0x08
-    IVP_U_Active_Value_Hash* IntHash;                      // +0x0c
-    IVP_U_Vector<IVP_U_Active_Float_Delayed> DelayedFloats; // +0x10
-    IVP_U_Vector<IVP_U_Active_Int_Delayed> DelayedInts;     // +0x18
+    IVP_U_Active_Value_Hash* FloatHash;
+    IVP_U_Active_Value_Hash* IntHash;
+    IVP_U_Vector<IVP_U_Active_Float_Delayed> DelayedFloats;
+    IVP_U_Vector<IVP_U_Active_Int_Delayed> DelayedInts;
     IVP_U_Active_Terminal_Double* CurrentTime;             // +0x20: "current_time"
     IVP_U_Active_Value* SearchTemplate;                    // +0x24: lookup key whose
                                                            // Name is set per lookup
@@ -220,35 +212,33 @@ public:
 
     // slot 0: FUN_063616c0 (deleting) -> FUN_063616e0.
     virtual ~IVP_U_Active_Value_Manager();
-    // slot 1: LAB_063616a0 (RET 4): `if (+4) delete this`.
+    // `if (+4) delete this`.
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Environment);
-    // slot 2: FUN_06361860.
     virtual void InsertActiveFloat(IVP_U_Active_Float* Value);
-    // slot 3: LAB_06361980. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void RemoveActiveFloat(IVP_U_Active_Float* Value);
-    // slot 4: FUN_063618f0.
     virtual void InsertActiveInt(IVP_U_Active_Int* Value);
-    // slot 5: LAB_063619c0. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void RemoveActiveInt(IVP_U_Active_Int* Value);
-    // slot 6: LAB_06361a00. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void AddDelayedFloat(IVP_U_Active_Float_Delayed* Value);
-    // slot 7: LAB_06361a50. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void AddDelayedInt(IVP_U_Active_Int_Delayed* Value);
-    // slot 8: FUN_06361aa0. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void FireDelayed();
-    // slot 9: FUN_063617b0. PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual void InitActiveValuesGeneric();
-    // slot 10: LAB_06361b30 (RET 4); called by IVP_Environment::simulate_psi:
+    // Called by IVP_Environment::simulate_psi:
     // sets "current_time", then FireDelayed. PORT-LOCAL NAME.
     virtual void RefreshPsiActiveValues(IVP_Environment* Environment);
-    // slot 11: LAB_06361b80 (RET 8): the named float, created if missing.
+    // The named float, created if missing.
     // PORT-LOCAL NAME.
     virtual IVP_U_Active_Float* GetActiveFloat(const char* Name, float Value);
-    // slot 12: LAB_06361c20 (RET 8): a new named float, or null if the name
+    // A new named float, or null if the name
     // exists. PORT-LOCAL NAME.
     virtual IVP_U_Active_Float* CreateActiveFloat(const char* Name, float Value);
-    // slot 13: LAB_06361d60 (RET 8). PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual IVP_U_Active_Int* GetActiveInt(const char* Name, int32_t Value);
-    // slot 14: LAB_06361cc0 (RET 8). PORT-LOCAL NAME.
+    // PORT-LOCAL NAME.
     virtual IVP_U_Active_Int* CreateActiveInt(const char* Name, int32_t Value);
 };

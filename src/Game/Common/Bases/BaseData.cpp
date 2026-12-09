@@ -8,10 +8,10 @@
 
 #include "Common/BaseData.h"
 #include "Common/GoodList.h"
-#include "Archetypes/GoodsInternal.h" // PATH_CHARS
+#include "Archetypes/GoodsInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -57,7 +57,7 @@ BaseData::BaseData()
 {
 }
 
-// 06264a40
+// Retail: 0x06264a40
 BaseData::~BaseData()
 {
     for (std::list<RoomData*>::iterator it = Rooms.begin(); it != Rooms.end(); ++it)
@@ -85,15 +85,15 @@ unsigned BaseData::GetStartLocation() const
     return StartRoomID;
 }
 
+// Retail: 0x06261dc0
 std::map<unsigned, MarketGoodInfo> const* BaseData::GetMarket() const
 {
-    // .text:06261dc0 (+0x10)
     return &Market;
 }
 
+// Retail: 0x06261dd0
 std::list<RoomData*>* BaseData::GetRoomDataList()
 {
-    // .text:06261dd0 (+0x24)
     return &Rooms;
 }
 
@@ -130,7 +130,8 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
     Market[goodID] = entry;
 }
 
-// 0x06264d80 -- [Base]/[BaseInfo] block.
+// [Base]/[BaseInfo] block.
+// Retail: 0x06264d80
 void BaseData::ReadBaseBlock(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -164,10 +165,11 @@ void BaseData::ReadBaseBlock(INIReader* reader)
     }
 }
 
-// 0x06264ea0 -- [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
+// [Room] block. The RoomData is new-ed and appended BEFORE the keys are read; when
 // the block lacks a nickname or a file the never-initialised RoomData stays in the list, its
 // BaseId / RoomId / Loaded whatever the heap held (RoomData's ctor does not write them), as in
 // retail.
+// Retail: 0x06264ea0
 void BaseData::ReadRoomBlock(INIReader* reader)
 {
     // VC6 new: a (possibly null) pointer is appended either way.
@@ -203,7 +205,8 @@ void BaseData::ReadRoomBlock(INIReader* reader)
     }
 }
 
-// 0x06265100. BaseId is stored before the open.
+// BaseId is stored before the open.
+// Retail: 0x06265100
 void BaseData::ReadFromINI(char const* relPath, unsigned newBaseID)
 {
     BaseID = newBaseID;
@@ -245,12 +248,13 @@ namespace
     BaseDataList* g_BaseDataList = nullptr;
 } // namespace
 
-// 06265450. Copy ctor / operator= are defaulted.
+// Copy ctor / operator= are defaulted.
+// Retail: 0x06265450
 BaseDataList::BaseDataList()
 {
 }
 
-// 06265560
+// Retail: 0x06265560
 BaseDataList::~BaseDataList()
 {
     for (std::list<BaseData*>::iterator it = m_Bases.begin(); it != m_Bases.end(); ++it)
@@ -280,7 +284,8 @@ std::list<BaseData*> const* BaseDataList::GetConstBaseDataList() const
     return &m_Bases;
 }
 
-// 06266080: the same body as get_unloaded_room_data (map at +0x20). It does not load the room.
+// The same body as get_unloaded_room_data (map at +0x20). It does not load the room.
+// Retail: 0x06266080
 RoomData* BaseDataList::GetRoomData(unsigned roomID) const
 {
     std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
@@ -291,7 +296,7 @@ RoomData* BaseDataList::GetRoomData(unsigned roomID) const
     return nullptr;
 }
 
-// 06266000
+// Retail: 0x06266000
 RoomData* BaseDataList::GetUnloadedRoomData(unsigned roomID) const
 {
     std::map<unsigned, RoomData*>::const_iterator found = m_RoomByID.find(roomID);
@@ -339,7 +344,8 @@ void BaseDataList::Load()
     }
 }
 
-// 06265900. An unknown "base" name only warns and leaves the current base as it was.
+// An unknown "base" name only warns and leaves the current base as it was.
+// Retail: 0x06265900
 void BaseDataList::LoadMarketData(char const* relPath)
 {
     char fullPath[PATH_CHARS];
@@ -453,14 +459,16 @@ void BaseDataList::LoadMarketData(char const* relPath)
     reader.Close();
 }
 
-// 06266110. The previous list is not destroyed -- it is simply overwritten, as in retail.
+// The previous list is not destroyed -- it is simply overwritten, as in retail.
+// Retail: 0x06266110
 void __cdecl BaseDataListLoad()
 {
     g_BaseDataList = new BaseDataList();
     g_BaseDataList->Load();
 }
 
-// 06266270: no null test of the global.
+// No null test of the global.
+// Retail: 0x06266270
 void __cdecl BaseDataListLoadMarketData(char const* relPath)
 {
     g_BaseDataList->LoadMarketData(relPath);

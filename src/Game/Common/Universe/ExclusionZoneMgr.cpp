@@ -32,14 +32,14 @@ AsteroidExclusionZone::AsteroidExclusionZone()
     , MaxDistSq(10000000.0f)   // 0x4b189680 == 1e7
     , ExcludeBillboards(0)
     , ExcludeDynamicAsteroids(0)
-    , EmptyCubeFrequency(-1.0f)       // 0xbf800000
+    , EmptyCubeFrequency(-1.0f)
     , BillboardCount(-1.0f)
 {
 }
 
+// Retail: 0x062bc4a0
 void AsteroidExclusionZone::UpdateDist(const Vector& pos)
 {
-    // .text:062bc4a0.
     if (ZonePtr == nullptr)
         return;
 
@@ -91,9 +91,9 @@ AsteroidExclusionZone::~AsteroidExclusionZone()
     // .text:062a8920 (empty)
 }
 
+// Retail: 0x06261d90
 Universe::IZone const* AsteroidExclusionZone::GetZone()
 {
-    // .text:06261d90
     return ZonePtr;
 }
 
@@ -112,7 +112,7 @@ NebulaExclusionZone::NebulaExclusionZone()
     : ZonePtr(nullptr)
     // .text:062bcbc0: +0x04, the same 1e7 "far away" sentinel as AsteroidExclusionZone's.
     , MaxDistSq(10000000.0f)
-    , FogFar(-1.0f)          // +0x08
+    , FogFar(-1.0f)
 {
     // Retail calls ID_String::clear on +0x0c twice (before and after the stores).
     ZoneShellName.Clear();
@@ -123,21 +123,21 @@ NebulaExclusionZone::~NebulaExclusionZone()
     // .text:062a8920 (empty)
 }
 
+// Retail: 0x06261d90
 Universe::IZone const* NebulaExclusionZone::GetZone()
 {
-    // .text:06261d90
     return ZonePtr;
 }
 
+// Retail: 0x06261da0
 float NebulaExclusionZone::GetFogFar()
 {
-    // .text:06261da0
     return FogFar;
 }
 
+// Retail: 0x0631d940
 void NebulaExclusionZone::SetFogFar(float farValue)
 {
-    // .text:0631d940
     FogFar = farValue;
 }
 
@@ -195,15 +195,15 @@ bool NebulaExclusionZone::SetZone(Universe::IZone const* zone, Universe::IZone c
     return inside > 0.0f;
 }
 
+// Retail: 0x062a2db0
 IDString NebulaExclusionZone::GetZoneShellName()
 {
-    // .text:062a2db0 (+0x0C)
     return ZoneShellName;
 }
 
+// Retail: 0x062bcd50
 void NebulaExclusionZone::SetZoneShellName(const char* name)
 {
-    // .text:062bcd50
     ZoneShellName.ID = CreateID(name);
 }
 
@@ -358,9 +358,9 @@ CAsteroidExclusionZoneMgr& CAsteroidExclusionZoneMgr::operator=(const CAsteroidE
     return *this;
 }
 
+// Retail: 0x062bbd70
 CAsteroidExclusionZoneMgr::~CAsteroidExclusionZoneMgr()
 {
-    // .text:062bbd70.
     ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
 }
 
@@ -507,9 +507,9 @@ bool CAsteroidExclusionZoneMgr::IsBillboardExcluded(const Vector& pos, float* ou
     return false;
 }
 
+// Retail: 0x062bc370
 bool CAsteroidExclusionZoneMgr::IsDynamicAsteroidExcluded(const Vector& pos)
 {
-    // .text:062bc370
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
     {
         AsteroidExclusionZone* const zone = *it;
@@ -553,9 +553,9 @@ CNebulaExclusionZoneMgr& CNebulaExclusionZoneMgr::operator=(const CNebulaExclusi
     return *this;
 }
 
+// Retail: 0x062bc6b0
 CNebulaExclusionZoneMgr::~CNebulaExclusionZoneMgr()
 {
-    // .text:062bc6b0.
     ZoneArrayDestroy(m_Begin, m_End, m_CapacityEnd);
 }
 

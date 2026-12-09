@@ -130,21 +130,24 @@ namespace AlchemyImpl
         m_MeshPropertySet = set;
     }
 
-    // LAB_06227230: the meshes draw themselves; nothing goes into a batched buffer.
+    // The meshes draw themselves; nothing goes into a batched buffer.
+    // Retail: 0x06227230
     Genresult DACOM_API CFXMeshAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = 0;
         return GR_OK;
     }
 
-    // LAB_06227240: 0, as the vertex count.
+    // 0, as the vertex count.
+    // Retail: 0x06227240
     Genresult DACOM_API CFXMeshAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = 0;
         return GR_OK;
     }
 
-    // FUN_06224a90: as basic's clone, with the set cache at +0xc0.
+    // As basic's clone, with the set cache at +0xc0.
+    // Retail: 0x06224a90
     Genresult DACOM_API CFXMeshAppearance::CloneNode(IDAComponent** out)
     {
         CFXMeshAppearance* const node = new CFXMeshAppearance(m_PrimaryIID, m_FactoryName);
@@ -154,7 +157,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06225000: list order, point spheres, then the node transform even if empty.
+    // List order, point spheres, then the node transform even if empty.
+    // Retail: 0x06225000
     Genresult DACOM_API CFXMeshAppearance::GetBoundingSphere(float* outSphere)
     {
         unsigned long count = 0;
@@ -179,7 +183,7 @@ namespace AlchemyImpl
             ++count;
         }
         if (g_G3DMath == nullptr)
-            g_G3DMath = Create3DMathEngine(); // FUN_0623e830
+            g_G3DMath = Create3DMathEngine();
         const Vector localCenter = {outSphere[0], outSphere[1], outSphere[2]};
         Vector worldCenter;
         g_G3DMath->TransformXform(worldCenter, m_NodeWorldXform, localCenter);
@@ -190,7 +194,8 @@ namespace AlchemyImpl
     // ---- CFXMeshAppearancePropertySet's slots (inner 0x0624dff0; +0x3c is FUN_06244330
     // itself, inherited from CFXAppearancePropertySet) ----
 
-    // FUN_06226b80: the byte as stored.
+    // The byte as stored.
+    // Retail: 0x06226b80
     Genresult DACOM_API CFXMeshAppearancePropertySet::GetPropBool(unsigned long hash,
                                                                   unsigned char* out)
     {
@@ -200,7 +205,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226bb0: stored as passed (not normalised to 0/1).
+    // Stored as passed (not normalised to 0/1).
+    // Retail: 0x06226bb0
     Genresult DACOM_API CFXMeshAppearancePropertySet::SetPropBool(unsigned long hash,
                                                                   unsigned char value)
     {

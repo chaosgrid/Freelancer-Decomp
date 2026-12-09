@@ -129,7 +129,7 @@ public:
     // (FUN_00422950).
     void BeginFrame();
 
-    // FUN_0051b500: m_Flags bit 0 clears the colour buffer with m_ClearColor/255 (black first over the
+    // m_Flags bit 0 clears the colour buffer with m_ClearColor/255 (black first over the
     // whole surface when the letterbox shows and the colour is not black, then the colour inside
     // the camera's viewport), bit 1 adds the depth buffer; the first clear is always full-surface.
     void Clear();
@@ -188,7 +188,7 @@ public:
     // (+0x158/+0x188).
     void UpdateShake();
 
-    // FUN_0051dbd0: CHUDCamera::UpdateShake, then with a positive amplitude two random rotations of the
+    // CHUDCamera::UpdateShake, then with a positive amplitude two random rotations of the
     // 3x3 orientation (rows 0/2, then rows 0/1) by angles in [-amp, amp). Called by the m_FirstPerson
     // and m_RearView updates.
     void ApplyShake(Matrix* orientation);

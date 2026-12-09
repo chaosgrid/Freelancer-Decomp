@@ -5,7 +5,7 @@
 // FUN_06f32f60, _Buynode FUN_06f331b0, iterator step FUN_06f331d0, pair copy FUN_06f33230, map
 // ctor FUN_06f32ce0, _Tidy LAB_06f32c20) are the std::map objects below.
 //
-// Retail: Content.dll, TU42.
+// Retail: Content.dll.
 
 #include "NpcArchetypes.h"
 
@@ -35,12 +35,13 @@ NpcShipArch::NpcShipArch()
     Pilot.Clear();
 }
 
+// Retail: 0x06f32910
 int NpcShipArch::GetLevel() const
 {
     return Level;
 }
 
-// FUN_06f32510.
+// Retail: 0x06f32510
 void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
 {
     while (reader->ReadHeader())
@@ -100,13 +101,13 @@ void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map)
     }
 }
 
-// FUN_06f32850.
+// Retail: 0x06f32850
 void __cdecl ClearNpcShipArchs()
 {
     g_NpcShipArchs.erase(g_NpcShipArchs.begin(), g_NpcShipArchs.end());
 }
 
-// FUN_06f32480.
+// Retail: 0x06f32480
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map)
 {
     NpcShipArchMap::iterator it = map->find(*id);
@@ -115,7 +116,7 @@ NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map
     return &it->second;
 }
 
-// FUN_06f324d0.
+// Retail: 0x06f324d0
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map)
 {
     for (NpcShipArchMap::iterator it = map->begin(); it != map->end(); ++it)
@@ -126,7 +127,7 @@ NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipAr
     return nullptr;
 }
 
-// FUN_06f31390.
+// Retail: 0x06f31390
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
 {
     outCostume->PartIDs[0] = pub::GF::GetBodyPart(reader->GetValueString(0), 1);
@@ -140,7 +141,7 @@ bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader)
     return outCostume->PartIDs[0] != 0 && outCostume->PartIDs[1] != 0;
 }
 
-// FUN_06f32920.
+// Retail: 0x06f32920
 NpcCharacterDesc::NpcCharacterDesc()
 {
     Appearance.PartIDs[0] = 0;
@@ -154,7 +155,7 @@ NpcCharacterDesc::NpcCharacterDesc()
     Nickname.Clear();
 }
 
-// FUN_06f32950.
+// Retail: 0x06f32950
 bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
 {
     if (reader->IsValue("base_appr"))
@@ -215,19 +216,18 @@ bool NpcCharacterDesc::ParseValue(INIReader* reader, IDString* outNickname)
     return false;
 }
 
-// FUN_06f32b50.
+// Retail: 0x06f32b50
 bool NpcCharacterDesc::IsComplete() const
 {
     return Appearance.PartIDs[1] != 0 && Voice != 0 && IndividualName != 0;
 }
 
-// FUN_06f32b70.
+// Retail: 0x06f32b70
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader)
 {
     while (reader->ReadValue())
         desc->ParseValue(reader, outNickname);
 
-    // FUN_06f32b50 inlined.
     return !outNickname->IsEmpty() && desc->IsComplete();
 }
 
@@ -241,7 +241,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f322a0.
+// Retail: 0x06f322a0
 bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, int* outA, int* outB)
 {
     *outB = 1;
@@ -272,7 +272,7 @@ bool __cdecl GetSecondNameValues(FmtStr const* /*First*/, FmtStr const* second, 
     }
 }
 
-// FUN_06f32320.
+// Retail: 0x06f32320
 bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* second, int* out)
 {
     *out = 1;
@@ -282,7 +282,7 @@ bool __cdecl GetSecondNameThirdValue(FmtStr const* /*First*/, FmtStr const* seco
     return true;
 }
 
-// FUN_06f32350.
+// Retail: 0x06f32350
 bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
 {
     *out = 1;
@@ -303,7 +303,7 @@ bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* /*Second*/, in
     }
 }
 
-// FUN_06f323c0.
+// Retail: 0x06f323c0
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/, int* out)
 {
     *out = -1;
@@ -324,14 +324,14 @@ bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* /*Second*/
     }
 }
 
-// FUN_06f32420.
+// Retail: 0x06f32420
 bool __cdecl RollNpcNameValue(FmtStr const* /*First*/, FmtStr const* /*Second*/, int* out)
 {
     *out = RandomIndex(5) + 1;
     return false;
 }
 
-// FUN_06f31430.
+// Retail: 0x06f31430
 MsnNpc::MsnNpc()
 {
     Affiliation = 0xFFFFFFFF;
@@ -346,7 +346,7 @@ MsnNpc::MsnNpc()
     Nickname.Clear();
 }
 
-// FUN_06f31470.
+// Retail: 0x06f31470
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader)
 {
     npc->Voice = 0;

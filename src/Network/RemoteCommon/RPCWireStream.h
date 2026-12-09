@@ -10,7 +10,7 @@
 #pragma once
 
 #include "RPC/Packet.h"
-#include "Common/Archetype.h" // Canonical CollisionGroupDesc.
+#include "Common/Archetype.h"
 #include <cstring>
 #include <intrin.h> // __movsd/__movsb: native REP MOVS encode block copies.
 #include <list>

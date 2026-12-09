@@ -38,5 +38,5 @@
 
 #include "Core/IEnvironment.h"
 
-// FUN_0043d560. Slot 8 is sent by InitializeEngine, slot 9 by the client teardown.
+// Slot 8 is sent by InitializeEngine, slot 9 by the client teardown.
 IEnvironment* GetMissionBriefingState();

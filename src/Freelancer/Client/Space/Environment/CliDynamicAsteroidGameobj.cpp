@@ -10,36 +10,36 @@
 #include "Common/Projectile.h"
 
 #include "DALib/DALib.h"
-#include "CliAsteroidMed.h"       // CliAsteroidSlot1BcBody (LAB_005250f0)
+#include "CliAsteroidMed.h"
 #include "Space/Effects/CliLauncher.h"
 #include "Common/CliArch.h"          // CliDynamicAsteroidHasParticleEffect / ...ParticleEffect
 #include "Space/Effects/Action_Explode.h"       // Action_Explode (FUN_005361e0)
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
+#include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
-#include "Common/CmnMisc.h"            // random_on_unit_sphere, ICamera, SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer::MineAsteroid (slot 62)
-#include "Common/Universe.h"        // Archetype::GetDynamicAsteroidID
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "EngBase/EngBase.h"         // IEngine::QueryEngineComponent
-#include "Common/Graphics/GameLight.h"           // CGameLight, CGameLight::Release (FUN_00537ad0)
-#include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
-#include "Space/Effects/ParticleEffect.h"        // CParticleEffect, CliCreateEffectOneShot (FUN_00503070)
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerCharacterID / GetPlayerConnectionID
+#include "Common/Graphics/GameLight.h"
+#include "Core/GameOptions.h"
+#include "Space/Effects/ParticleEffect.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "Render/IMaterial.h"
 #include "Render/IRenderPipeline.h"
-#include "Render/IMesh.h"      // IMesh
+#include "Render/IMesh.h"
 #include "RendComp/RendComp.h"        // IRenderableMesh, IRenderer2
 #include "Render/Slots.h"          // Render::PipelineState
-#include "Network/ServerConnect.h"         // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"           // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"           // AsCamera
+#include "Network/ServerConnect.h"
+#include "SoundManager/SoundManager.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h"   // GameobjEffectList::Sweep (FUN_004fd040)
-#include "StarSys.h"               // StarSysGetActiveSystemID (FUN_00554e90)
-#include "Common/Graphics/VisEffectArch.h"        // FindEffectArch (FUN_0040f080)
+#include "StarSys.h"
+#include "Common/Graphics/VisEffectArch.h"
 #include "X86Math/X86Math.h"                // CI3DMathEngine::MulTransform, Transform
 
 #include <cstdint>
@@ -226,6 +226,7 @@ unsigned short* CCliDynamicAsteroidGameobj::Slot1bc(unsigned short* out, unsigne
     return CliAsteroidSlot1BcBody(out);
 }
 
+// Retail: 0x00525200
 void CCliDynamicAsteroidGameobj::Place(Vector const* pos, float maxVelocity,
                                        float maxAngularVelocity)
 {
@@ -297,6 +298,7 @@ void CCliDynamicAsteroidGameobj::SetOwner(CliDynamicAsteroid* owner)
 // The [DynamicAsteroids] manager
 // ===========================================================================
 
+// Retail: 0x005256a0
 CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cmnField)
 {
     // In retail store order. m_SlotCount (+0x14), m_CameraPos (+0x28), m_MeshDesc (+0x38),
@@ -333,6 +335,7 @@ CliDynamicAsteroid* CliDynamicAsteroid::Construct(CmnAsteroid::AsteroidField* cm
     return this;
 }
 
+// Retail: 0x005267b0
 void CliDynamicAsteroid::ReleaseSlots()
 {
     if (m_SlotPtrs == nullptr)
@@ -346,6 +349,7 @@ void CliDynamicAsteroid::ReleaseSlots()
     }
 }
 
+// Retail: 0x00525760
 void CliDynamicAsteroid::Destroy()
 {
     // Arch (+8) is left as it is after the release.
@@ -374,6 +378,7 @@ void CliDynamicAsteroid::Destroy()
     ::operator delete(mesh);
 }
 
+// Retail: 0x00525800
 void CliDynamicAsteroid::ParseINI(INIReader& reader)
 {
     if (reader.ReadValue())
@@ -505,6 +510,7 @@ void CliDynamicAsteroid::ParseINI(INIReader& reader)
                                 (unsigned short)m_MeshVertTotal);
 }
 
+// Retail: 0x00526650
 CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
 {
     CCliDynamicAsteroidGameobj* const go = new CCliDynamicAsteroidGameobj(this);
@@ -529,6 +535,7 @@ CCliDynamicAsteroidGameobj* CliDynamicAsteroid::Spawn()
     return go;
 }
 
+// Retail: 0x00525c80
 void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
                                  Exclusion::CAsteroidExclusionZoneMgr* exclusionMgr)
 {
@@ -724,6 +731,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
     }
 }
 
+// Retail: 0x005261b0
 void CliDynamicAsteroid::Draw(CSpaceCamera* cam, unsigned char* ambientDone, CliAsteroid* field)
 {
     if (GetGameOption(GAME_OPT_DYN_ASTEROIDS) == 0)

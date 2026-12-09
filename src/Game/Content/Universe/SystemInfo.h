@@ -8,13 +8,13 @@
 // members that hold them. The code is in SystemInfo.cpp,
 // SystemInfoTradeLanes.cpp and SystemZoneEnumerator.cpp.
 //
-// Retail: Content.dll, TU58.
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/FLIDMaker.h"      // ID_String
-#include "Common/INIReader.h"     // Vector
-#include "Server/Pub.h"  // pub::System::ZoneEnumerator
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 #include "X86Math/X86Math.h"        // Matrix
 #include "Encounters/PatrolPath.h"    // PatrolPath (CSystemInfo +0x50)
 #include "NPCs/SolarNpc.h"      // CSolarNpc (CSystemInfo +0x88)
@@ -88,11 +88,11 @@ struct CSystemInfo : public CCommReferrable
 {
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned int m_SystemID;                          // +0x48
-    int m_LoadCount = 0;                              // +0x4c FUN_06f74ae0 / FUN_06f75840
+    unsigned int m_SystemID;
+    int m_LoadCount = 0;
     // +0x50: the zone paths, one per path_label (FUN_06f76380); FUN_06f75840 keeps them.
     std::vector<PatrolPath> m_Paths;
-    std::vector<SystemZone> m_Zones;                 // +0x60
+    std::vector<SystemZone> m_Zones;
     std::map<unsigned int, SystemZone*> m_ZoneByID;  // +0x70 points into Zones
     unsigned int m_LocalFaction = 0;                  // +0x84 [System] local_faction
     // +0x88: the solar NPCs of the system's [Object] sections, only filled by the full
@@ -113,42 +113,41 @@ private:
     // +0xdc: the space objects (NPC ships) of the system: FUN_06f74380 appends and sets
     // their system, FUN_06f74310 removes; node value = the object.
     std::list<CContentSpaceObj*> m_SpaceObjs;
-    std::vector<TradeLane> m_TradeLanes;             // +0xe8 FUN_06f76b10 / FUN_06f77090
+    std::vector<TradeLane> m_TradeLanes;
     // +0xf8: ring id -> its lane in m_TradeLanes (FUN_06f77090; read by FUN_06f77b40 /
     // FUN_06f77bd0 / FUN_06f77e00).
     std::map<unsigned int, TradeLane*> m_TradeLaneByRing;
-    std::vector<SystemJump> m_Jumps;                 // +0x10c
-    bool m_RpopSolarDetection = true;                // +0x11c
+    std::vector<SystemJump> m_Jumps;
+    bool m_RpopSolarDetection = true;
     // +0x120: only non-null while an encounter load runs (FUN_06f74ae0 creates it and
     // deletes it with every value after the zones are read).
     std::map<unsigned int, EncounterParameters*>* m_EncounterParameters = nullptr;
 
 public:
-    // FUN_06f721c0.
     explicit CSystemInfo(unsigned int const* inSystemID);
 
     unsigned int GetSystemID() const { return m_SystemID; }
     std::list<CContentSpaceObj*> const& GetSpaceObjs() const { return m_SpaceObjs; }
     std::vector<SystemJump> const& GetJumps() const { return m_Jumps; }
 
-    // FUN_06f75830: LoadFromReader(nullptr, bLoadEncounters).
+    // LoadFromReader(nullptr, bLoadEncounters).
     void Load(bool loadEncounters);
-    // FUN_06f74ae0: reference-counted; only the first call reads the system.
+    // Reference-counted; only the first call reads the system.
     void LoadFromReader(INIReader* reader, bool loadEncounters);
-    // FUN_06f75840: the last release clears the jumps and the zones.
+    // The last release clears the jumps and the zones.
     void Unload();
-    // FUN_06f748a0: [Object] sections -> m_SolarNpcs, [m_SystemInfo] rpop_solar_detection; ends
+    // [Object] sections -> m_SolarNpcs, [m_SystemInfo] rpop_solar_detection; ends
     // with Reader->reset().
     void LoadSolarNpcs(INIReader* reader);
-    // FUN_06f75940: the full load (solar NPCs, then LoadFromReader with encounters). Caller
+    // The full load (solar NPCs, then LoadFromReader with encounters). Caller
     // SpaceSupport.
     void LoadFull();
-    // FUN_06f75bc0: the full unload. Caller SpaceSupport.
+    // The full unload. Caller SpaceSupport.
     void UnloadFull();
 
-    // FUN_06f72a20: append Player unless it is already listed.
+    // Append Player unless it is already listed.
     void AddPlayer(CContentPlayerState* player);
-    // FUN_06f72c30: drop Player from Players (when listed); in single player then
+    // Drop Player from Players (when listed); in single player then
     // DestroyObjectsIfUnoccupied. Caller SpaceSupport.
     void RemovePlayer(CContentPlayerState* player);
     // FUN_06f72c90 (the argument is not read): in single player, DestroyObjectsIfUnoccupied.
@@ -158,41 +157,40 @@ public:
     // m_SpaceObjs (FUN_06f34670) and the mission objects.
     void DestroyObjectsIfUnoccupied();
 
-    // FUN_06f743e0.
     void AddMissionObject(unsigned int spaceObjID);
-    // FUN_06f74620: erase SpaceObjId from m_MissionObjects -- when it was there, its reputation
+    // Erase SpaceObjId from m_MissionObjects -- when it was there, its reputation
     // (pub::SpaceObj::GetRep) is freed on success -- then from m_DeferredDestroyObjects.
     void RemoveMissionObject(unsigned int spaceObjID);
-    // FUN_06f745a0: bFlag adds SpaceObjId to m_DeferredDestroyObjects unless present, !bFlag
+    // bFlag adds SpaceObjId to m_DeferredDestroyObjects unless present, !bFlag
     // erases it.
     void SetObjectFlag(unsigned int spaceObjID, bool flag);
-    // FUN_06f746e0. Caller TU56.
+    // Caller TU56.
     std::vector<unsigned int>* GetMissionObjects();
-    // FUN_06f746f0: destroys every id of a copy of m_MissionObjects (the RemoveMissionObject
+    // Destroys every id of a copy of m_MissionObjects (the RemoveMissionObject
     // body inlined). Caller TU38.
     void DestroyMissionObjects();
     // FUN_06f74380: append Object to m_SpaceObjs and set its system to this (FUN_06eb7090).
     // Callers TU43, TU53.
     void AddSpaceObj(CContentSpaceObj* object);
-    // FUN_06f74310: unlink the first object with this space object id; deleted through its
+    // Unlink the first object with this space object id; deleted through its
     // virtual dtor when bDelete. Callers TU43, TU53.
     void RemoveSpaceObj(unsigned int spaceObjID, bool deleteFlag);
-    // FUN_06f73930: the ship of the first player in Players whose ship has this space object
+    // The ship of the first player in Players whose ship has this space object
     // id, else the first object of m_SpaceObjs with it, else null.
     CContentSpaceObj* FindShip(unsigned int spaceObjID);
-    // FUN_06f73a40: as FindShip; on a miss, the LAST solar NPC with this id (the loop over
+    // As FindShip; on a miss, the LAST solar NPC with this id (the loop over
     // m_SolarNpcs does not stop at a match), else null.
     CContentSpaceObj* FindShipOrSolar(unsigned int spaceObjID);
-    // FUN_06f73990: the first object of m_SpaceObjs with this space object id, or null.
+    // The first object of m_SpaceObjs with this space object id, or null.
     CContentSpaceObj* FindSpaceObj(unsigned int spaceObjID);
-    // FUN_06f739c0: the first object of m_SpaceObjs whose nickname (+0xd8) equals Nickname
+    // The first object of m_SpaceObjs whose nickname (+0xd8) equals Nickname
     // (retail takes a TString), or null. Callers TU40.
     CContentSpaceObj* FindSpaceObjByNickname(char const* nickname);
-    // FUN_06f72980: every object of m_SpaceObjs, every solar NPC and every player's ship gets
+    // Every object of m_SpaceObjs, every solar NPC and every player's ship gets
     // SendPendingComm(Arg1, Key, 1). Caller SpaceSupport.
     void SendPendingComms(unsigned int speakerID, unsigned int unused2, unsigned int key);
 
-    // FUN_06f72dd0: true when the ship of a player of Players is within *Radius
+    // True when the ship of a player of Players is within *Radius
     // of Point (squared distance <= Radius^2, compared against the float square); then
     // *OutDistanceSq = -1. Otherwise false and *OutDistanceSq = the smallest squared
     // distance to a player's ship (-1 when no player has a ship).
@@ -205,10 +203,10 @@ public:
     // ship's placement).
     bool IsSeenByPlayerShip(Vector const* point, float const* maxDistance,
                             float const* coneAngle);
-    // FUN_06f73130: some player's ship is in a trade lane (IsInTradeLane) and the end ring of
+    // Some player's ship is in a trade lane (IsInTradeLane) and the end ring of
     // its lane run (TradeLaneEndRing, ship +0x124) is within *Radius of Point.
     bool IsNearPlayerTradeLaneEndRing(Vector const* point, float const* radius);
-    // FUN_06f73210: some player's ship is in a trade lane and Point is within *Radius of the
+    // Some player's ship is in a trade lane and Point is within *Radius of the
     // segment from its entry ring (+0x120) to its end ring (+0x124).
     bool IsNearPlayerTradeLaneSegment(Vector const* point, float const* radius);
     // FUN_06f732e0: creates one NPC ship in this system from a copy of *Params
@@ -252,9 +250,9 @@ public:
     // reads the map's head node for an unknown id). Caller: the zone "encounter" key (TU30).
     void GetEncounterParameters(unsigned int id, EncounterParameters* out);
 
-    // FUN_06f72cb0: the zone with this id, or null.
+    // The zone with this id, or null.
     SystemZone* FindZone(unsigned int zoneID);
-    // FUN_06f72d10: of the zones containing Position, the one with the smallest radius, or
+    // Of the zones containing Position, the one with the smallest radius, or
     // null.
     SystemZone* FindSmallestZoneAt(Vector const* position);
 
@@ -263,13 +261,13 @@ public:
     // near the paths. Returns the path count.
     int BuildPatrolPaths(std::vector<ZonePathLabel>* labels);
 
-    // FUN_06f767c0: &m_TradeLanes.
+    // &m_TradeLanes.
     std::vector<TradeLane>* GetTradeLanes();
-    // FUN_06f767d0: Out = the lanes whose start-end segment passes closer than
+    // Out = the lanes whose start-end segment passes closer than
     // Radius to Position (every lane when Radius == -1), each once.
     void FindTradeLanesNear(Vector const* position, float radius,
                             std::vector<TradeLane*>* out);
-    // FUN_06f76970: as FindTradeLanesNear, but Out receives copies of the lanes'
+    // As FindTradeLanesNear, but Out receives copies of the lanes'
     // ring lists, unique by their first ring.
     void FindTradeLaneRingListsNear(Vector const* position, float radius,
                                     std::vector<std::vector<TradeLaneRing>>* out);
@@ -280,7 +278,7 @@ public:
     // ring *RingId (m_TradeLaneByRing), true; false (OutRings untouched) when the ring is unknown.
     bool GetTradeLaneRingsByRing(unsigned int const* ringID,
                                  std::vector<TradeLaneRing>* outRings);
-    // FUN_06f76b10: rebuilds m_TradeLanes from the loader's ring map by following prev_ring /
+    // Rebuilds m_TradeLanes from the loader's ring map by following prev_ring /
     // next_ring; empties Rings. Returns the lane count.
     int BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings);
     // FUN_06f77090 (caller LoadFull): m_TradeLanes rebuilt from the live trade lane
@@ -313,10 +311,9 @@ public:
     // in forwardShips (lastForwardLeaveTime = now), and -- until some lane matched -- in
     // backwardShips (lastBackwardLeaveTime = now).
     void RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID);
-    // FUN_06f78ee0.
     std::vector<CContentPlayerState*>* GetPlayers();
 
-    // FUN_06f72930: one-line comm through SendSpaceComm (TextCount 1, PermutationIds 0,
+    // One-line comm through SendSpaceComm (TextCount 1, PermutationIds 0,
     // interrupt). Returns pub::SpaceObj::SendComm's result.
     int SendComm(unsigned int senderID, unsigned int targetID, unsigned int textID,
                  unsigned int voiceID, unsigned int captionIDs, Costume const* commCostume,
@@ -381,9 +378,9 @@ int __cdecl SendSpaceComm(void const* unused, unsigned int senderID, unsigned in
 // DAT_06fd3a5c: static init LAB_06f75ee0, atexit FUN_06f75f10.
 extern std::map<unsigned int, CSystemInfo> g_SystemInfos;
 
-std::map<unsigned int, CSystemInfo>* __cdecl GetSystemInfos();     // FUN_06f75f20
-CSystemInfo* __cdecl FindSystemInfo(unsigned int const* systemID);  // FUN_06f75f30
-void __cdecl BuildSystemInfos();                                    // FUN_06f75f80
-void __cdecl ClearSystemInfos();                                    // FUN_06f76140
-void __cdecl LoadDynSysInfo(INIReader* reader);                    // FUN_06f76200
-void __cdecl VisitSystemInfos();                                    // FUN_06f76350
+std::map<unsigned int, CSystemInfo>* __cdecl GetSystemInfos();
+CSystemInfo* __cdecl FindSystemInfo(unsigned int const* systemID);
+void __cdecl BuildSystemInfos();
+void __cdecl ClearSystemInfos();
+void __cdecl LoadDynSysInfo(INIReader* reader);
+void __cdecl VisitSystemInfos();

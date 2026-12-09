@@ -1,22 +1,22 @@
 // Implementation of the faction, NPC ship arch and cargo helpers declared in Cargo.h.
 //
-// Retail: Content.dll, TU44 (06f34ef0-06f36f10).
+// Retail: Content.dll.
 
 #include "Cargo.h"
 
-#include "Bases/BaseDB.h"             // CContentBase, BaseCommodity (TU17)
+#include "Bases/BaseDB.h"
 #include "Core/ContentPlayerState.h" // CContentPlayerStateBase::GetAffiliation (FUN_06eb6bb0)
-#include "Core/IDLists.h"            // Contains, AppendUnique, IntersectIDs (FUN_06f36d80)
+#include "Core/IDLists.h"
 #include "Core/StaticIDs.h"   // TU44's 16 static-init thunks 06f34ef0-06f350d0
 #include "Core/RandomIndex.h"
-#include "Encounters/EncounterParameters.h"    // EncounterShip
-#include "FactionProps.h"       // GetFactionProps, GetFactionGroups (TU48)
-#include "Guides/Guides.h"             // CGuideDesc (TU37)
-#include "ContentNpcShip.h"            // CContentNpcShipParams (TU43)
-#include "NpcArchetypes.h"           // NpcShipArch, g_NpcShipArchs, FindNpcShipArch (TU42)
-#include "RandomMissions/RandomMissionDB.h"    // FindShipClass, g_RmShipMissionProperties (TU51)
-#include "Server/Pub.h"      // pub::Reputation::GetReputation, pub::GetCargoHoldSize
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc
+#include "Encounters/EncounterParameters.h"
+#include "FactionProps.h"
+#include "Guides/Guides.h"
+#include "ContentNpcShip.h"
+#include "NpcArchetypes.h"
+#include "RandomMissions/RandomMissionDB.h"
+#include "Server/Pub.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <cstdlib>
 
@@ -91,11 +91,11 @@ void __cdecl GetHostileFactionShares(WeightedVector<unsigned int> const* faction
 void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
                                 std::vector<unsigned int>* out)
 {
-    std::vector<unsigned int>* const groups = GetFactionGroups();         // FUN_06f50760
+    std::vector<unsigned int>* const groups = GetFactionGroups();
     out->clear();
     for (std::vector<unsigned int>::iterator group = groups->begin(); group != groups->end(); ++group)
     {
-        CFactionProps* const props = GetFactionProps(&*group);             // FUN_06f50650
+        CFactionProps* const props = GetFactionProps(&*group);
         if (props == nullptr)
             continue;
         bool all = true;
@@ -118,15 +118,15 @@ void __cdecl GetNpcArchFactions(std::vector<unsigned int> const* npcArchs,
 void __cdecl GetNpcClassFactions(std::vector<unsigned int> const* classIDs,
                                  std::vector<unsigned int>* out)
 {
-    std::vector<unsigned int>* const groups = GetFactionGroups();         // FUN_06f50760
+    std::vector<unsigned int>* const groups = GetFactionGroups();
     out->clear();
     for (std::vector<unsigned int>::iterator group = groups->begin(); group != groups->end(); ++group)
     {
-        CFactionProps* const props = GetFactionProps(&*group);             // FUN_06f50650
+        CFactionProps* const props = GetFactionProps(&*group);
         for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
              id != props->NpcShips.end(); ++id)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
+            NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
             bool const shared = !IntersectIDs(*classIDs, arch->NpcClasses).empty();
             if (shared)
             {
@@ -148,8 +148,8 @@ void __cdecl GetShipLineFactions(EncounterShip const* ship, std::vector<unsigned
         for (std::vector<unsigned int>::const_iterator id = props->NpcShips.begin();
              id != props->NpcShips.end(); ++id)
         {
-            NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs); // FUN_06f32480
-            if (NpcArchFitsShipLine(ship, arch))                           // FUN_06f35640
+            NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
+            if (NpcArchFitsShipLine(ship, arch))
             {
                 AppendUnique(out, *group);
                 break;
@@ -164,7 +164,7 @@ bool __cdecl NpcArchFitsShipLine(EncounterShip const* ship, NpcShipArch const* a
     for (std::vector<unsigned int>::const_iterator classObject = ship->ShipClasses.begin();
          classObject != ship->ShipClasses.end(); ++classObject)
     {
-        std::vector<unsigned int>* const members = FindShipClass(&*classObject);   // FUN_06f58080
+        std::vector<unsigned int>* const members = FindShipClass(&*classObject);
         if (members == nullptr)
         {
             // The arch's own npc classes, then the ship's mission properties (DAT_06fd0dc8).
@@ -249,7 +249,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
         {
             NpcShipArch* const arch = FindNpcShipArch(&*id, &g_NpcShipArchs);
             if (NpcArchFitsShipLine(ship, arch))
-                candidates.push_back(arch);                                // FUN_06ecfc30
+                candidates.push_back(arch);
         }
 
         // With a level, drop archs more than one level off it and keep the closest one (only
@@ -262,7 +262,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
                 ++it;
                 continue;
             }
-            int const archLevel = (*it)->GetLevel();                       // FUN_06f32910
+            int const archLevel = (*it)->GetLevel();
             bool const keep = archLevel >= level - 1 && archLevel <= level + 1;
             if (closest == nullptr || abs(level - archLevel) < abs(level - closest->GetLevel()))
                 closest = *it;
@@ -274,7 +274,7 @@ NpcShipArch* __cdecl PickFactionShipLineArch(unsigned int group, EncounterShip c
 
         // Nothing in range -> the closest one is the only candidate.
         if (closest != nullptr && candidates.empty())
-            candidates.push_back(closest);                                 // FUN_06f1e390
+            candidates.push_back(closest);
     }
 
     // A random candidate: index 0 for a single one (no rand call), else
@@ -326,8 +326,8 @@ namespace
     void MatchCargoPicks(std::vector<BaseCommodity> const& market,
                          std::vector<CargoPick> const& picks, std::vector<CargoPick>* out)
     {
-        std::vector<CargoPick> const picksCopy(picks);                    // FUN_06f52f60
-        std::vector<BaseCommodity> const marketCopy(market);              // FUN_06f55880
+        std::vector<CargoPick> const picksCopy(picks);
+        std::vector<BaseCommodity> const marketCopy(market);
         for (std::vector<BaseCommodity>::const_iterator entry = marketCopy.begin();
              entry != marketCopy.end(); ++entry)
         {
@@ -406,7 +406,7 @@ void __cdecl FilterCargoPicks(std::vector<unsigned int> const* goods,
             if (entry->GoodID != *good)
                 continue;
             float const weight = CargoWeightOf(entry->Count);
-            CargoPick const pick(&*entry, &weight);                       // FUN_06f36cf0
+            CargoPick const pick(&*entry, &weight);
             out->insert(out->end(), 1, pick);
         }
     }
@@ -446,7 +446,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
                            std::vector<CargoPick>* out)
 {
     (void)unused;
-    out->clear();                                                          // FUN_06f36d30
+    out->clear();
     // +0xfc taken as an CGuideDesc without a type check, as retail does: this path only runs
     // for encounter ships.
     CGuideDesc* const desc = static_cast<CGuideDesc*>(params->GuideDesc.Pointer);  // +0xfc
@@ -454,14 +454,14 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
     unsigned int toTargetID;                                               // +0x58, unused
     CContentBase* fromBase = nullptr;                                      // +0x5c
     CContentBase* toBase = nullptr;                                        // +0x60
-    desc->GetTargets(&fromTargetID, &toTargetID, &fromBase, &toBase);      // FUN_06f062d0
+    desc->GetTargets(&fromTargetID, &toTargetID, &fromBase, &toBase);
 
     int attempt = 0;
     do
     {
         ++attempt;
-        unsigned int faction = params->ReputationHandle->GetAffiliation();  // FUN_06eb6bb0
-        CFactionProps* const props = GetFactionProps(&faction);           // FUN_06f50650
+        unsigned int faction = params->ReputationHandle->GetAffiliation();
+        CFactionProps* const props = GetFactionProps(&faction);
         bool picked = false;
         unsigned int good = 0;                                             // -> +0x4c
         unsigned int returnGood = 0;                                       // -> +0x50
@@ -564,7 +564,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
             // A random good of the faction; none -> nothing is written.
             if (props->MarketGoods.empty())
                 continue;
-            int const count = (int)props->MarketGoods.size(); // FUN_06fa3db0
+            int const count = (int)props->MarketGoods.size();
             good = props->MarketGoods[RandomIndex(count)];
         }
 
@@ -575,7 +575,7 @@ void __cdecl GenerateCargo(CSystemInfo* unused, CContentNpcShipParams* params,
 
         // One unit of weight 1.0f, fitted to the hold, then appended to the ship's cargo.
         CargoPick const pick(good, 1, 1.0f);
-        out->insert(out->end(), pick);                                     // FUN_06f38170
+        out->insert(out->end(), pick);
         FitCargoToHold(params->ShipArchID, out);
         for (std::vector<CargoPick>::const_iterator it = out->begin(); it != out->end(); ++it)
         {

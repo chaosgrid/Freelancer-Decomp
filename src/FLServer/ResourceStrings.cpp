@@ -10,9 +10,10 @@
 
 std::vector<HMODULE> g_ResourceDlls;
 
-// .text:00417480 — the returned base is computed before the push_back (size 0 when the vector
+// The returned base is computed before the push_back (size 0 when the vector
 // has no storage yet). Retail's inlined VC6 insert grows to size + max(size, 1); the port lets
 // std::vector choose its capacity, which nothing observes.
+// Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {
 	const unsigned int idsBase = (unsigned int)g_ResourceDlls.size() << 16;
@@ -20,7 +21,7 @@ unsigned int AddResourceDll(HMODULE module)
 	return idsBase;
 }
 
-// .text:00417600
+// Retail: 0x00417600
 int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufChars)
 {
 	if (buf != nullptr && bufChars < 1)
@@ -71,7 +72,7 @@ int LoadResourceString(HMODULE module, unsigned int id, wchar_t* buf, int bufCha
 	return (int)count;
 }
 
-// .text:004176b0
+// Retail: 0x004176b0
 int LoadIDsString(void* unused, unsigned int ids, wchar_t* buf, int bufChars)
 {
 	(void)unused;

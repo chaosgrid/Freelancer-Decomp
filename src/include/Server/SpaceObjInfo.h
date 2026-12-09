@@ -63,15 +63,15 @@ struct CargoDesc {
     unsigned int GoodID;   // +0x00  GoodList::find_by_id (.text:06d5faa4), Good2Arch (.text:06d5fc9d)
     // FILD qword with a zeroed high dword (.text:06d5fad6 .. 06d5fae5), so the
     // division reads it unsigned; set_count takes it raw (.text:06d5fcb5).
-    unsigned int Count;    // +0x04
+    unsigned int Count;
 };
 
 struct ShipInfo {
     // FUN_06d43820 (Server_ControllerExists, Dlls.cpp) is called with &info
     // (.text:06cf7f60) and dereferences it as the controller's FLID; the same
     // dword is stored into the new controller-map entry's +0x10 (.text:06cf7fe1).
-    unsigned int ControllerID;       // +0x00
-    unsigned int SystemID;           // +0x04  FUN_06d00280 (.text:06cf7cfe)
+    unsigned int ControllerID;
+    unsigned int SystemID;
     unsigned int ShipArchID;         // +0x08  request +0x08 (.text:06cf7e08), Archetype::GetShip (.text:06cf7eca)
     Vector Position;                 // +0x0c  request +0x4c (.text:06cf7e0b)            -> Parms +0x10
     Vector AngularVelocity;          // +0x18  request +0xc4 (.text:06cf7e9d)            -> Parms +0x4c
@@ -79,7 +79,7 @@ struct ShipInfo {
     // CI3DMathEngine::MatrixToQuaternion on &info+0x30 (.text:06cf7e4b / 06cf7e55),
     // quaternion -> request +0x58; FUN_06d0a880 turns it back into a matrix
     // (QuaternionToMatrix, .text:06d0aaed) and copies 9 dwords -> Parms +0x1c.
-    Matrix Orientation;              // +0x30 .. +0x53
+    Matrix Orientation;
     // +0x54  request +0xb0 (.text:06cf7e01) -> Parms +0xec (retail CShip+0x21c); CShip::get_group_name
     // (common.dll 062b2640) returns it when nonzero, else the affiliation's name.
     unsigned int GroupNameID;
@@ -90,7 +90,7 @@ struct ShipInfo {
     // MetaNode<CargoDesc> {Next, Prev, Data}, i.e. the OwnerList<CargoDesc>
     // (vptr +0x5c, Head +0x60, Tail +0x64, m_UseHeap +0x68, FreeList +0x6c)
     // whose members Server.dll exports. sizeof 0x14 fills +0x5c..+0x6f exactly.
-    COwnerList<CargoDesc> Cargo;      // +0x5c
+    COwnerList<CargoDesc> Cargo;
     // pub::Costume (13 dwords), copied field by field and then a counted loop:
     unsigned int CostumeHead;        // +0x70  request +0x14 (.text:06cf7d8c)       -> Parms +0x64
     unsigned int CostumeBody;        // +0x74  request +0x18 (.text:06cf7d89)       -> Parms +0x68
@@ -126,11 +126,11 @@ struct SolarInfo {
     // +0x00 holds the controller id pub::SpaceObj::Create checks (.text:06cf7f60).
     unsigned int ControllerID;
     unsigned int SolarArchID;        // +0x04  request +0x08 (.text:06cf818c), Archetype::GetSolar (.text:06cf8254)
-    unsigned int SystemID;           // +0x08  FUN_06d00280 (.text:06cf80f4)
+    unsigned int SystemID;
     Vector Position;                 // +0x0c  request +0x4c (.text:06cf8200)       -> Parms +0x10
     // MatrixToQuaternion on &info+0x18 (.text:06cf8234 / 06cf823e) -> request
     // +0x58; FUN_06d0a200 QuaternionToMatrix (.text:06d0a3b0) -> Parms +0x1c.
-    Matrix Orientation;              // +0x18 .. +0x3b
+    Matrix Orientation;
     unsigned int LoadoutID;          // +0x3c  request +0x6c (.text:06cf8263); Loadout::Get in FUN_06d0a200 (.text:06d0a455)
     unsigned int CostumeHead;        // +0x40  request +0x14 (.text:06cf81b5)       -> Parms +0x64
     unsigned int CostumeBody;        // +0x44  request +0x18 (.text:06cf81ae)       -> Parms +0x68
@@ -147,7 +147,7 @@ struct SolarInfo {
     // Inline, not a pointer: CreateSolar tests the first byte (.text:06cf815a,
     // empty -> -4) and passes &info+0x88 to CreateID (.text:06cf8179). Nothing
     // in either function bounds it; 0x44 is the gap up to the next read.
-    char Nickname[0x44];             // +0x88 .. +0xcb
+    char Nickname[0x44];
     // +0xcc  request +0xbc (.text:06cf828e); FUN_06d0a200 calls FUN_06cef3b0(value, 1)
     // when `value & 0x3fffffff` (.text:06d0a53d .. 06d0a54f): the mark list
     // pub::Player::MarkObj (06d54970) adds its client id to.

@@ -29,7 +29,7 @@
 
 namespace AlchemyImpl
 {
-    const unsigned long ALE_VERSION10_BITS = 0x3F800000; // 1.0f DAT_0624bac4
+    const unsigned long ALE_VERSION10_BITS = 0x3F800000;
     const unsigned long ALE_VERSION11_BITS = 0x3F8CCCCD; // 1.1f
     template <typename InterfaceType>
     struct AlchemyReaderRef
@@ -49,7 +49,8 @@ namespace AlchemyImpl
         }
     };
 
-    // FUN_0622ae40: target mutations are interleaved with the chunk reads.
+    // Target mutations are interleaved with the chunk reads.
+    // Retail: 0x0622ae40
     int ReadRampSingleBlock(ALEChunk* chunk, IRampSingle* target)
     {
         if (target == nullptr)
@@ -77,7 +78,8 @@ namespace AlchemyImpl
         return result;
     }
 
-    // FUN_0622af10: mode/count bytes followed by time and three-float colour.
+    // Mode/count bytes followed by time and three-float colour.
+    // Retail: 0x0622af10
     int ReadRampColorBlock(ALEChunk* chunk, IRampColor* target)
     {
         if (target == nullptr)
@@ -112,7 +114,8 @@ namespace AlchemyImpl
               line, "Unknown version");
     }
 
-    // FUN_06227a20: Reset, header, SetWeight, keys, then SetLoopType.
+    // Reset, header, SetWeight, keys, then SetLoopType.
+    // Retail: 0x06227a20
     int ReadAnimatedSingleBlock(ALEChunk* chunk, IFxAnimatedSingle* target)
     {
         if (target == nullptr)
@@ -149,7 +152,8 @@ namespace AlchemyImpl
         return -1;
     }
 
-    // FUN_06227c70: the temporary child exists before its time is read.
+    // The temporary child exists before its time is read.
+    // Retail: 0x06227c70
     int ReadAnimatedSingleRamp(ALEChunk* chunk, INestedSingleRamp* outer,
                                unsigned long versionBits)
     {
@@ -192,7 +196,8 @@ namespace AlchemyImpl
         return -1;
     }
 
-    // FUN_062280a0: packed modes and, under the header sign gate, nine channels.
+    // Packed modes and, under the header sign gate, nine channels.
+    // Retail: 0x062280a0
     int ReadAnimatedTransform(ALEChunk* chunk, IAnimatedTransform* anim,
                               unsigned long versionBits)
     {
@@ -329,7 +334,8 @@ namespace AlchemyImpl
         return static_cast<IGenericFx*>(node);
     }
 
-    // FUN_06201e90: PUSH child; CALL [child+0x28]; TEST EAX.
+    // PUSH child; CALL [child+0x28]; TEST EAX.
+    // Retail: 0x06201e90
     IDAComponent* CallGetAttachParent(void* node)
     {
         return (node != nullptr) ? AsFXNode(node)->GetAttachParent() : nullptr;
@@ -345,7 +351,8 @@ namespace AlchemyImpl
         return (node != nullptr) ? AsFXNode(node)->GetNextSibling() : nullptr;
     }
 
-    // FUN_06201e00: node-tree link (sort-key ordered), not a particle update.
+    // Node-tree link (sort-key ordered), not a particle update.
+    // Retail: 0x06201e00
     void LinkNodeTree(IDAComponent* parent, IDAComponent* child)
     {
         IGenericFx* const parentNode = AsFXNode(parent);
@@ -409,7 +416,8 @@ namespace AlchemyImpl
     static const char g_FXNodeLibraryCppPath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\Alchemy\\FxNodeLibrary.cpp";
 
-    // FUN_062291a0: one property; its caller ignores EAX and continues the stream.
+    // One property; its caller ignores EAX and continues the stream.
+    // Retail: 0x062291a0
     static void ReadNodeLibProperty(ALEChunk* chunk, IFxNodePropertySet* set,
                                     unsigned long hash, unsigned long type,
                                     unsigned long versionBits)
@@ -575,8 +583,9 @@ namespace AlchemyImpl
             }
         }
 
-        // FUN_0622ad90: the same over FxRampColor -- Mode +0x34, count +0x3c, GetKeyTime
+        // The same over FxRampColor -- Mode +0x34, count +0x3c, GetKeyTime
         // +0x24, GetKeyRGB +0x28 (twelve bytes).
+        // Retail: 0x0622ad90
         void WriteRampColorBlock(ALEChunk* chunk, IRampColor* ramp)
         {
             const unsigned char mode = (unsigned char)ramp->GetMode();
@@ -824,7 +833,6 @@ namespace AlchemyImpl
             }
             else
             {
-                // 0x062289a7.
                 g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_FXNodeLibraryCppPath, 0x257,
                       "Unknown type of property");
             }
@@ -847,7 +855,7 @@ namespace AlchemyImpl
             }
             IFxNodePropertySet* Set;
         } owner;
-        AsFXNode(node)->GetPropertySet(&owner.Set); // 0x06228280
+        AsFXNode(node)->GetPropertySet(&owner.Set);
         const char* className = nullptr;
         owner.Set->GetPropName(NODE_CLASS_NAME_HASH, &className);
         chunk->WriteString(className);

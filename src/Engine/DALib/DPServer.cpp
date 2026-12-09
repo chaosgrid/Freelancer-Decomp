@@ -111,7 +111,8 @@ void CDPServer::SetGUID(GUID& guid)
     m_AppDesc.guidApplication = guid;
 }
 
-// Retail .text:065c4e70: unbounded wcscpy into +0x50; UpdateDescription is inlined in retail.
+// Unbounded wcscpy into +0x50; UpdateDescription is inlined in retail.
+// Retail: 0x065c4e70
 void CDPServer::SetSessionName(const wchar_t* name)
 {
     wcscpy(m_SessionName, name);
@@ -126,8 +127,9 @@ void CDPServer::SetMaxPlayers(int maxPlayers)
     UpdateDescription();
 }
 
-// Retail .text:065c4ec0: no null check on newPassword, unbounded wcscpy into +0x258,
+// No null check on newPassword, unbounded wcscpy into +0x258,
 // UpdateDescription inlined.
+// Retail: 0x065c4ec0
 void CDPServer::SetPassword(const wchar_t* newPassword)
 {
     if (newPassword[0] == L'\0')
@@ -259,8 +261,9 @@ void CDPServer::DisconnectClient(unsigned long playerID)
         m_Server->DestroyClient(playerID, nullptr, 0, 0);
 }
 
-// Retail .text:065c53f0: dwSize = 0x5c, proxy dpnid at +0x8. True only for exactly S_OK, not for
+// dwSize = 0x5c, proxy dpnid at +0x8. True only for exactly S_OK, not for
 // any SUCCEEDED code.
+// Retail: 0x065c53f0
 bool CDPServer::GetConnectionStats(CDPClientProxy* proxy, DPN_CONNECTION_INFO* info)
 {
     if (m_Server == nullptr || proxy == nullptr || info == nullptr)
@@ -269,7 +272,8 @@ bool CDPServer::GetConnectionStats(CDPClientProxy* proxy, DPN_CONNECTION_INFO* i
     return m_Server->GetConnectionInfo(proxy->m_PlayerID, info, 0) == S_OK;
 }
 
-// Retail .text:065c5440 -- server-local stats via m_OwnPlayerID (+0x568); same `== S_OK` result.
+// Server-local stats via m_OwnPlayerID (+0x568); same `== S_OK` result.
+// Retail: 0x065c5440
 bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* info)
 {
     if (m_Server == nullptr || info == nullptr)
@@ -315,7 +319,7 @@ bool CDPServer::SetEnumResponse(void* data, unsigned long size)
     return true;
 }
 
-// Retail .text:065c5560.
+// Retail: 0x065c5560
 unsigned long CDPServer::GetLastMsgTimestamp()
 {
     return s_LastMsgReceivedTime;

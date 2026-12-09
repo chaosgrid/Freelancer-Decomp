@@ -53,9 +53,9 @@ bool CTextWin::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x004b5180
 bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_004b5180 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -65,9 +65,9 @@ bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Retail: 0x005a1c10
 void CTextWin::Destroy()
 {
-    // FUN_005a1c10.
     m_Text.ClearContents();
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
@@ -75,9 +75,9 @@ void CTextWin::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Retail: 0x005a1d40
 void CTextWin::Draw()
 {
-    // FUN_005a1d40.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (!HasFlag(WIN3D_VISIBLE))
@@ -115,27 +115,27 @@ void CTextWin::Draw()
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 }
 
+// Retail: 0x005a1cb0
 void CTextWin::SetText(wchar_t const* newText)
 {
-    // LAB_005a1cb0.
     m_Text.SetText(newText);
 }
 
+// Retail: 0x005a1c50
 void CTextWin::InitTextDefaults()
 {
-    // FUN_005a1c50.
     m_DrawBackground = 0;
     m_Enabled = 1;
     m_HorizontalAlign = FONT_ALIGN_START;
-    m_TextScale = 0.002f; // DAT_005e5f88
+    m_TextScale = 0.002f;
     m_ColorIdle = g_NNPaletteCyan;
     m_ColorPulse = g_NNPaletteAmber;
     m_ColorInactive = g_NNPaletteGrey;
 }
 
+// Retail: 0x005a1cc0
 void CTextWin::SetFont(char const* fontName, float scale)
 {
-    // FUN_005a1cc0.
     // The call does not look at the child slot's kind byte: a m_FontString child binds the font
     // (LAB_004148b0), a NumberString child takes it as its face key (FUN_00414fb0); both are
     // slot +8.
@@ -158,9 +158,9 @@ void TextWinProjectExtent(float width, float height, float z, float* outWidth,
     *outHeight = static_cast<float>(-(invNear * cam->YScale * nearOverDepth * height));
 }
 
+// Retail: 0x00417730
 void TextWinProjectPoint(Vector const* world, float* outX, float* outY)
 {
-    // FUN_00417730.
     float x = 0.0f;
     float y = 0.0f;
     float z = 0.0f;

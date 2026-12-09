@@ -18,10 +18,10 @@
 struct StreamerInitDesc
 {
     unsigned long Size;        // +0x00 must be 0x18
-    IDirectSound* DirectSound; // +0x04
-    HWND Window;               // +0x08
+    IDirectSound* DirectSound;
+    HWND Window;
     unsigned long Extra;       // +0x0C never read after store
-    unsigned long Unused10;    // +0x10
+    unsigned long Unused10;
     float Gain;                // +0x14; 0 → 1.0f
 };
 
@@ -38,15 +38,15 @@ struct IStreamer2 : IDAComponent
 {
     virtual int DACOM_API InitializeDevice(StreamerInitDesc* desc) = 0; // +0x0C BOOL
     virtual void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
-                                         unsigned long flags) = 0; // +0x10
-    virtual Genresult DACOM_API DestroyStream(void* handle) = 0;   // +0x14
-    virtual Genresult DACOM_API StopStream(void* handle) = 0;      // +0x18
-    virtual Genresult DACOM_API StartStream(void* handle) = 0;     // +0x1C
-    virtual Genresult DACOM_API SetVolume(void* handle, long volume) = 0; // +0x20
-    virtual Genresult DACOM_API GetVolume(void* handle, long* out) = 0;   // +0x24
-    virtual unsigned long DACOM_API QueryStatus(void* handle) = 0;        // +0x28
-    virtual unsigned long DACOM_API GetReserved58() = 0;                  // +0x2C
-    virtual unsigned long DACOM_API GetReserved5C() = 0;                  // +0x30
-    virtual Genresult DACOM_API SetPan(void* handle, long pan) = 0;       // +0x34
-    virtual Genresult DACOM_API GetPan(void* handle, long* out) = 0;      // +0x38
+                                         unsigned long flags) = 0;
+    virtual Genresult DACOM_API DestroyStream(void* handle) = 0;
+    virtual Genresult DACOM_API StopStream(void* handle) = 0;
+    virtual Genresult DACOM_API StartStream(void* handle) = 0;
+    virtual Genresult DACOM_API SetVolume(void* handle, long volume) = 0;
+    virtual Genresult DACOM_API GetVolume(void* handle, long* out) = 0;
+    virtual unsigned long DACOM_API QueryStatus(void* handle) = 0;
+    virtual unsigned long DACOM_API GetReserved58() = 0;
+    virtual unsigned long DACOM_API GetReserved5C() = 0;
+    virtual Genresult DACOM_API SetPan(void* handle, long pan) = 0;
+    virtual Genresult DACOM_API GetPan(void* handle, long* out) = 0;
 };

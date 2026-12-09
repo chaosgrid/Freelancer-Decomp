@@ -9,25 +9,26 @@
 
 #include "CreateAccountDlg.h"
 #include "ErrorDlg.h"
-#include "FLServerApp.h"           // LockServer / UnlockServer
+#include "FLServerApp.h"
 #include "RichEditText.h"
 #include "Server/PlayerDB.h"    // Players, CaseInsensitiveWString
 
-// .text:00406fb0
+// Retail: 0x00406fb0
 CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 	, m_CreatedAccount(nullptr)
 {
 }
 
-// .text:004070f0
+// Retail: 0x004070f0
 void CCreateAccountDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_NAME, m_NameEdit);
 	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
-// .rdata:0041c728: no entries.
+// No entries.
+// Retail: 0x0041c728
 BEGIN_MESSAGE_MAP(CCreateAccountDlg, CDialog)
 END_MESSAGE_MAP()
 

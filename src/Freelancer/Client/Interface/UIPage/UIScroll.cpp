@@ -39,7 +39,6 @@ namespace
 
     // DAT_0067d9e0 — the one-time UITextures.ini load latch in the ctor.
     bool g_ScrollShapesLoaded = false;
-    // DAT_0067d9e4 / DAT_0067d9e8 / DAT_0067d9ec.
     TexShape const* g_ScrollArrowShape = nullptr;
     TexShape const* g_ScrollTopBottomShape = nullptr;
     TexShape const* g_ScrollMidShape = nullptr;
@@ -104,13 +103,15 @@ namespace
     }
 } // namespace
 
-// FUN_00595400 -- called at WinMain shutdown. The latch itself is left set, as in retail.
+// Called at WinMain shutdown. The latch itself is left set, as in retail.
+// Retail: 0x00595400
 void UIScrollClearShapes()
 {
     if (g_ScrollShapesLoaded)
         g_UIShapeDB.Clear();
 }
 
+// Retail: 0x00595420
 CUIScroll::CUIScroll()
     : m_Active(true)
     , m_CustomColorFlag(false)
@@ -130,7 +131,6 @@ CUIScroll::CUIScroll()
     , m_DefaultPage(0.0f)
     , m_Horizontal(false)
 {
-    // FUN_00595420.
     memcpy(m_CustomColor, &g_NNPaletteGrey, sizeof(m_CustomColor));
     ScrollHitRect* const rects[5] = { &m_TopArrow, &m_BottomArrow, &m_TrackBefore, &m_TrackAfter,
                                        &m_Thumb };
@@ -171,9 +171,9 @@ CUIScroll::CUIScroll()
     m_HitRects.insert(m_HitRects.end(), 1, &m_Thumb);
 }
 
+// Retail: 0x00595800
 CUIScroll::~CUIScroll()
 {
-    // FUN_00595800.
 }
 
 void CUIScroll::SetPosition(Vector const* newPosition)
@@ -196,9 +196,9 @@ void CUIScroll::SetPosition(Vector const* newPosition)
     m_InverseLayout = inverse;
 }
 
+// Retail: 0x00595e90
 bool CUIScroll::Create(CWin3D* newParent, void* payload)
 {
-    // FUN_00595e90 (RET 8).
     bool const result = CWin3D::Create(newParent, nullptr);
     if (payload != nullptr)
     {
@@ -339,9 +339,9 @@ void CUIScroll::Relayout()
         m_RangeMax = static_cast<float>(static_cast<double>(m_RangeMax) + 1.0);
 }
 
+// Retail: 0x00595ca0
 void CUIScroll::ClampValues()
 {
-    // FUN_00595ca0.
     if (m_RangeMin > m_RangeMax)
         m_RangeMin = m_RangeMax;
     double const span = static_cast<double>(m_RangeMax) - m_RangeMin;
@@ -361,34 +361,34 @@ void CUIScroll::ClampValues()
         m_Value = static_cast<float>(last);
 }
 
+// Retail: 0x00595d60
 void CUIScroll::SetRange(float minimum, float maximum)
 {
-    // FUN_00595d60.
     m_RangeMin = minimum;
     m_RangeMax = maximum;
     ClampValues();
     Relayout();
 }
 
+// Retail: 0x00595d90
 void CUIScroll::GetRange(float* outMin, float* outMax) const
 {
-    // FUN_00595d90.
     *outMin = m_RangeMin;
     *outMax = m_RangeMax;
 }
 
+// Retail: 0x00595db0
 bool CUIScroll::SetValue(float value)
 {
-    // FUN_00595db0.
     m_Value = value;
     ClampValues();
     Relayout();
     return true;
 }
 
+// Retail: 0x00595de0
 bool CUIScroll::SetPage(float page)
 {
-    // FUN_00595de0.
     m_Page = page;
     m_DefaultPage = page;
     ClampValues();
@@ -396,18 +396,18 @@ bool CUIScroll::SetPage(float page)
     return true;
 }
 
+// Retail: 0x00595e10
 bool CUIScroll::SetStep(float step)
 {
-    // FUN_00595e10.
     m_Step = step;
     ClampValues();
     Relayout();
     return true;
 }
 
+// Retail: 0x00595e30
 void CUIScroll::SetSize(float width, float height)
 {
-    // FUN_00595e30.
     m_Width = width;
     m_Height = height;
     if (height > width)
@@ -417,16 +417,16 @@ void CUIScroll::SetSize(float width, float height)
     Relayout();
 }
 
+// Retail: 0x00595f30
 void CUIScroll::SetArrowColors(unsigned long const* idle, unsigned long const* hot)
 {
-    // FUN_00595f30.
     m_ArrowIdleColor = *idle;
     m_ArrowHotColor = *hot;
 }
 
+// Retail: 0x00595f50
 void CUIScroll::SetBarColors(unsigned long const* idle, unsigned long const* hot)
 {
-    // FUN_00595f50.
     m_BarIdleColor = *idle;
     m_BarHotColor = *hot;
 }
@@ -489,9 +489,9 @@ void CUIScroll::NotifyParent()
                        (uintptr_t)static_cast<int>(m_Value));
 }
 
+// Retail: 0x005971e0
 bool CUIScroll::HitTest(Vector const* ray)
 {
-    // LAB_005971e0 (RET 4).
     Vector const local = RayToLocal(ray);
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return false;
@@ -532,9 +532,9 @@ void CUIScroll::BeginDraw()
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 }
 
+// Retail: 0x00596140
 void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
 {
-    // FUN_00596140 (RET 0xc).
     Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
@@ -574,9 +574,9 @@ void CUIScroll::DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up)
                                                                      : &m_ArrowIdleColor));
 }
 
+// Retail: 0x005962c0
 void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left)
 {
-    // FUN_005962c0 (RET 0xc).
     Win3DBindTexture(g_ScrollArrowShape->GetGPUHandle(0));
     if (draw)
     {
@@ -828,16 +828,16 @@ void CUIScroll::MouseOver(Vector const* ray)
     NotifyParent();
 }
 
+// Retail: 0x00596d20
 void CUIScroll::MouseLeave(Vector const* ray)
 {
-    // LAB_00596d20 (RET 4).
     (void)ray;
     m_DragPart = -1;
 }
 
+// Retail: 0x00596d30
 bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_00596d30 (RET 4).
     if (!m_Active)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)
@@ -949,9 +949,9 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     return CWinControl::MouseEvent(event);
 }
 
+// Retail: 0x00597350
 intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00597350 (RET 0xc).
     switch (msg)
     {
     case WIN_PROP_OFFSET:

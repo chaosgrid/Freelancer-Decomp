@@ -75,36 +75,35 @@ public:
     // destructor is 0x10033980.
     virtual ~CGunEndpointBuffer();
 
-    // 0x100339c0: a new buffer of max(Size, 0x578) bytes (16-bit) behind the 0xc-byte header,
+    // A new buffer of max(Size, 0x578) bytes (16-bit) behind the 0xc-byte header,
     // whose first word is Owner. E_INVALIDARG when header and data reach 0x10000 bytes,
     // E_OUTOFMEMORY when the block cannot be allocated. *Data (when given) is the data start.
     HRESULT AllocBuffer(unsigned long size, unsigned char** data);
-    // 0x10033a40: the buffer moved to a block of Size (16-bit) data bytes, its content kept.
+    // The buffer moved to a block of Size (16-bit) data bytes, its content kept.
     HRESULT GrowBuffer(unsigned long size, unsigned char** data);
-    // 0x10033ad0
     unsigned char* GetBuffer();
-    // 0x10033ae0: forgets the buffer (after DirectPlay took it, or after it was freed).
+    // Forgets the buffer (after DirectPlay took it, or after it was freed).
     void ResetBuffer();
-    // 0x10033af0: frees the block and forgets it.
+    // Frees the block and forgets it.
     void FreeBuffer();
-    // 0x10033c10: appends the low 16 bits of Length bytes; E_FAIL for none or when they do not
+    // Appends the low 16 bits of Length bytes; E_FAIL for none or when they do not
     // fit. *WritePosition (when given) is where they went, null on E_FAIL.
     HRESULT AppendBytes(unsigned char** writePosition, const void* data, unsigned long length);
-    // 0x10033ca0: the capacity, 0x578 without a buffer.
+    // The capacity, 0x578 without a buffer.
     unsigned short GetCapacity();
-    // 0x10033cc0: bytes written, 0 without a buffer.
+    // Bytes written, 0 without a buffer.
     unsigned short GetUsed();
-    // 0x10033ce0: capacity minus used.
+    // Capacity minus used.
     unsigned long GetFree();
 
 protected:
     unsigned long m_Owner;               // +0x04 first word of every buffer's header (0 for the client)
 
 private:
-    CGunAllocator* m_Allocator;          // +0x08
+    CGunAllocator* m_Allocator;
     unsigned char* m_Data;               // +0x0c the data, 0xc bytes into the block; null without one
-    unsigned char* m_WritePosition;      // +0x10
-    unsigned short m_Capacity;           // +0x14
+    unsigned char* m_WritePosition;
+    unsigned short m_Capacity;
 };
 
 // The endpoint (0x38 bytes, vtable 0x1004b180 at +0x00, the send interface at +0x18).
@@ -117,11 +116,11 @@ public:
     // 0x10033e00 / 0x10033e20: the buffer part's destructor.
     ~CGunClientEndpoint() override;
 
-    // 0x10033fd0: one DirectPlay send of the buffer through Sender, then the buffer is forgotten.
+    // One DirectPlay send of the buffer through Sender, then the buffer is forgotten.
     // Flags: DPNSEND_NOCOPY with GUN_PRIORITY_HIGH (0x80), GUN_PRIORITY_LOW (0x40); DPNSEND_GUARANTEED unless
     // m_NoGuarantee. DPNSUCCESS_PENDING counts as S_OK.
     HRESULT SendBuffer();
-    // 0x10034060: grows the buffer for Length more bytes: to used + Length when that is more than
+    // Grows the buffer for Length more bytes: to used + Length when that is more than
     // half again the capacity, else to half again the capacity.
     HRESULT GrowFor(unsigned long length, unsigned char** data);
 

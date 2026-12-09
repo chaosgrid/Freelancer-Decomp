@@ -146,11 +146,11 @@ public:
     friend class CBinaryRDLWriter; // write_buffer (0x0632a970) reads the fields directly
 
 private:
-    TextRenderAttributes m_Attrs; // +0x04
+    TextRenderAttributes m_Attrs;
     unsigned int m_Unused08;      // +0x08  no ctor writes it and nothing reads it
                                 //        (retail leaves garbage; the port zeroes it)
-    unsigned int m_Mask;          // +0x0C
-    unsigned int m_DefaultMask;   // +0x10
+    unsigned int m_Mask;
+    unsigned int m_DefaultMask;
 };
 
 // TextNode — owns a wide string. Retail: vtable + one VC6 basic_string<unsigned short> at +0x04
@@ -172,7 +172,6 @@ public:
     void SetText(const wchar_t* inText, int len);         // 0x06328ba0; retail: set_text
     void AppendText(const wchar_t* inText, int len);      // 0x06328c60; retail: append_text
     void AppendText(const std::wstring& inText, int len); // 0x06328d30; retail: append_text
-    // 0x0632e7a0.
     const std::wstring& GetText() const;  // retail: get_text
 
     virtual CRDLNode* Clone() const override;
@@ -188,7 +187,7 @@ public:
     friend class CBinaryRDLWriter; // write_buffer (0x0632a970) reads the fields directly
 
 private:
-    std::wstring m_Text;          // +0x04
+    std::wstring m_Text;
 };
 
 // TextPtrNode — references external text (no ownership). Size 0x0C.
@@ -218,7 +217,7 @@ public:
 
 private:
     // 0x0C bytes: Clone (.text:06329470) allocates operator new(0xc).
-    const wchar_t* m_TextPtr;        // +0x04
+    const wchar_t* m_TextPtr;
     int m_TextLen;                   // +0x08  signed: the ctor tests it with JGE (06329334)
 };
 
@@ -252,7 +251,7 @@ public:
     virtual operator const CAttribStackNode*() const override;
 
 private:
-    Op m_Operation;               // +0x04
+    Op m_Operation;
 };
 
 // ImageNode — displays an image. Size 0x08.
@@ -284,7 +283,7 @@ public:
     virtual operator const CImageNode*() const override;
 
 private:
-    CTextRenderContext::CTextImage const* m_Img;  // +0x04
+    CTextRenderContext::CTextImage const* m_Img;
 };
 
 // PositionNode — sets cursor position. Size 0x10.
@@ -296,7 +295,7 @@ public:
 
     CPositionNode& operator=(const CPositionNode& other);
 
-    // .text:06329720: two floats, stored raw.
+    // Two floats, stored raw.
     void SetPos(float h, float v);  // retail: set_pos
     // Retail accessors, all non-const (QAE):
     float GetPosH();              // 0x06261db0  FLD [ECX+0xC]; retail: get_pos_h
@@ -324,10 +323,10 @@ public:
 private:
     // Retail layout (ctor .text:063296f0): two separate relative-flag bytes, then the
     // position as two floats, V before H.
-    bool m_RelH;                 // +0x04
-    bool m_RelV;                 // +0x05
-    float m_PosV;                 // +0x08
-    float m_PosH;                 // +0x0C
+    bool m_RelH;
+    bool m_RelV;
+    float m_PosV;
+    float m_PosH;
 };
 
 // ParagraphNode — paragraph break. Size 0x04.
@@ -376,7 +375,7 @@ public:
     virtual operator const CJustifyNode*() const override;
 
 private:
-    TextJustify m_JustifyMode;    // +0x04
+    TextJustify m_JustifyMode;
 };
 
 // ClipNode — clipping rectangle. Size 0x14.
@@ -390,9 +389,9 @@ public:
 
     CClipNode& operator=(const CClipNode& other);
 
-    // 06329970 -- retail takes a single RECT reference, not four ints.
+    // Retail takes a single RECT reference, not four ints.
     void SetRect(tagRECT const& rect);  // retail: set_rect
-    // 0x0632e7a0: a reference to the RECT at +0x04. Non-const.
+    // A reference to the RECT at +0x04. Non-const.
     const tagRECT& GetRect();  // retail: get_rect
 
     virtual CRDLNode* Clone() const override;
@@ -408,7 +407,7 @@ public:
 
 private:
     // One RECT (left/top/right/bottom at +0x04..+0x10): get_rect hands out its address.
-    tagRECT m_ClipRect;           // +0x04
+    tagRECT m_ClipRect;
 };
 
 // StyleNode — references a style by ID. Size 0x08.
@@ -422,7 +421,7 @@ public:
 
     CStyleNode& operator=(const CStyleNode& other);
 
-    // 0x06329a30; non-const.
+    // Non-const.
     unsigned short GetStyleID();  // retail: get_style_id
     void SetStyleID(unsigned short id);  // retail: set_style_id
 
@@ -438,7 +437,7 @@ public:
     virtual operator const CStyleNode*() const override;
 
 private:
-    unsigned short m_StyleID;     // +0x04
+    unsigned short m_StyleID;
 };
 
 // RDLRefNode — references another RenderDisplayList. Size 0x08.
@@ -448,7 +447,7 @@ public:
     CRDLRefNode(RenderDisplayList& ref);
     CRDLRefNode(const CRDLRefNode& other);
 
-    // 0x062d1ad0. The +0x04 member is a reference, which also deletes the implicit copy
+    // The +0x04 member is a reference, which also deletes the implicit copy
     // assignment -- retail exports no operator= either.
     const RenderDisplayList& GetList();  // retail: get_list
 
@@ -466,7 +465,7 @@ public:
     friend class CBinaryRDLWriter; // write_buffer (0x0632a970) reads the fields directly
 
 private:
-    RenderDisplayList& m_List;    // +0x04
+    RenderDisplayList& m_List;
 };
 
 // ============================================================================
@@ -477,9 +476,9 @@ private:
 // sentinel is a cell too; its Node is never read.
 struct RdlListNode
 {
-    RdlListNode* Next;         // +0x00
-    RdlListNode* Prev;         // +0x04
-    CRDLNode* Node;              // +0x08
+    RdlListNode* Next;
+    RdlListNode* Prev;
+    CRDLNode* Node;
 };
 
 class COMMON_API RenderDisplayList
@@ -498,7 +497,7 @@ public:
     int GetElementCount() const;  // retail: get_element_count
     // retail: get_element_pos
     bool GetElementPos(CTextRenderContext& ctx, int index, float& outH, float& outV, float& outDepth);
-    // 0x062a8920, an empty body in retail.
+    // An empty body in retail.
     void Optimize();  // retail: optimize
 
     RdlListNode* GetNodeList() const { return m_NodeList; }
@@ -534,7 +533,7 @@ public:
     class Style : public RenderDisplayList
     {
     public:
-        // FUN_0632a2f0, set_style(Id, Attrs)'s body: erases every node and appends one
+        // set_style(Id, Attrs)'s body: erases every node and appends one
         // TRANode carrying attrs (RenderDisplayList.cpp).
         void ResetToAttributes(TextRenderAttributes const& attrs);
     };
@@ -544,7 +543,7 @@ public:
     // retail: set_style
     static void __cdecl SetStyle(unsigned short id, const TextRenderAttributes& attrs);
     static RenderDisplayList& __cdecl GetStyle(unsigned short id);  // retail: get_style
-    // 0x062a8920, an empty body in retail: it never removes anything.
+    // An empty body in retail: it never removes anything.
     static void __cdecl RemoveStyle(unsigned short id);  // retail: remove_style
 
 protected:
@@ -589,15 +588,14 @@ public:
     // 0x0632a560.
     // retail: read_buffer
     virtual bool ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size);
-    // 0x0632c0c0, a shared "return false" stub.
+    // A shared "return false" stub.
     virtual bool ReadFile(RenderDisplayList& rdl, const char* filename);  // retail: read_file
-    // 0x0632a8a0: concatenates the text of every Type 2 record. Retail never touches OutSize.
+    // Concatenates the text of every Type 2 record. Retail never touches OutSize.
     // retail: extract_text_from_buffer
     virtual bool ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize, unsigned int& outSize,
                                           const char* buffer, unsigned int size);
 };
 
-// Retail size 0x4.
 class COMMON_API CBinaryRDLWriter  // retail: BinaryRDLWriter
 {
 public:
@@ -610,7 +608,7 @@ public:
     // retail: write_buffer
     virtual bool WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                               unsigned int& outSize);
-    // 0x0632c0c0, a shared "return false" stub.
+    // A shared "return false" stub.
     // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };
@@ -641,7 +639,6 @@ public:
                                           const char* buffer, unsigned int size);
 };
 
-// Retail size 0x4.
 class COMMON_API CXMLWriter  // retail: XMLWriter
 {
 public:
@@ -653,7 +650,7 @@ public:
     // retail: write_buffer
     virtual bool WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                               unsigned int& outSize);
-    // .text:0632c0c0, the shared "return false" stub.
+    // The shared "return false" stub.
     // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };

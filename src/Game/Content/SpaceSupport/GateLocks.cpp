@@ -1,17 +1,17 @@
 // The locked gates (DAT_06fd1ca8): locks per player and for NPC ships, with their save-game
 // load and save. Declared in GateLocks.h.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #include "GateLocks.h"
 
-#include "Core/ContentInternal.h"       // ID_VALUE_MASK
-#include "Core/IDLists.h"               // Contains
-#include "Core/ContentPlayerState.h"    // FindContentPlayerStateByShip
-#include "NPCs/ContentNpcShip.h"        // CContentNpcShip::IsSpacePopShip
-#include "Universe/SystemInfo.h"        // FindSystemInfo, CSystemInfo::FindShip
+#include "Core/ContentInternal.h"
+#include "Core/IDLists.h"
+#include "Core/ContentPlayerState.h"
+#include "NPCs/ContentNpcShip.h"
+#include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
-#include "Server/Pub.h"                 // pub::SinglePlayer, pub::SpaceObj::GetSystem
+#include "Server/Pub.h"
 
 #include <cstdio>
 #include <vector>
@@ -221,12 +221,12 @@ void LoadContentGateLocks(INIReader* reader)
             if (reader->IsValue("locked_gate"))
             {
                 unsigned int gateID = (unsigned int)reader->GetValueInt(0);
-                RegisterContentGateLock(0, gateID);                            // FUN_06f6d400
+                RegisterContentGateLock(0, gateID);
             }
             else if (reader->IsValue("npc_locked_gate"))
             {
                 unsigned int gateID = (unsigned int)reader->GetValueInt(0);
-                RegisterContentNpcGateLock(&gateID);                            // FUN_06f6d1c0
+                RegisterContentNpcGateLock(&gateID);
             }
         }
     }
@@ -236,7 +236,7 @@ void LoadContentGateLocks(INIReader* reader)
 void SaveContentGateLocks(FILE* file)
 {
     std::vector<unsigned int> gates;
-    CollectContentGateLocks(0, gates);                                         // FUN_06f6d2b0
+    CollectContentGateLocks(0, gates);
     if (!g_ContentNpcGateLocks.empty() || !gates.empty())
         fprintf(file, "[%s]\n", "locked_gates");
     for (std::vector<unsigned int>::iterator it = g_ContentNpcGateLocks.begin();

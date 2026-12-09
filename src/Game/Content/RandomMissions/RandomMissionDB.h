@@ -48,7 +48,6 @@ public:
             RmRefAddRef(m_Object);
     }
     RmRef& operator=(RmRef const&) = delete;
-    // FUN_06fa0330.
     ~RmRef()
     {
         Reset();
@@ -119,8 +118,8 @@ struct RmRankDifficulty
 
 extern std::vector<RmRankDifficulty> g_RmRankDifficulties;
 
-void __cdecl LoadRankDifficulties(INIReader* reader);   // FUN_06f4a9f0
-void __cdecl ClearRankDifficulties();                     // FUN_06f4ad30
+void __cdecl LoadRankDifficulties(INIReader* reader);
+void __cdecl ClearRankDifficulties();
 
 struct CContentPlayerState;
 
@@ -139,8 +138,8 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
 // ---------------------------------------------------------------------------------------
 extern std::list<unsigned int> g_RmDestSystems;
 
-void __cdecl RegisterRmDestSystem(unsigned int systemID);  // FUN_06f4d5e0
-void __cdecl ReleaseRmDestSystems();                       // FUN_06f4d650
+void __cdecl RegisterRmDestSystem(unsigned int systemID);
+void __cdecl ReleaseRmDestSystems();
 
 // ---------------------------------------------------------------------------------------
 // TU51 -- ship classes (DAT_06fd0ddc: map<class id, member ids>, static init
@@ -148,11 +147,11 @@ void __cdecl ReleaseRmDestSystems();                       // FUN_06f4d650
 // ---------------------------------------------------------------------------------------
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 
-void __cdecl LoadShipClasses(INIReader* reader);                                  // FUN_06f58190
+void __cdecl LoadShipClasses(INIReader* reader);
 void __cdecl ClearShipClasses();                                                   // FUN_06f57fc0
-std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID);  // FUN_06f58080
+std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID);
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
-                                    std::vector<unsigned int> const& members);     // FUN_06f580d0
+                                    std::vector<unsigned int> const& members);
 
 // ---------------------------------------------------------------------------------------
 // TU51 -- ship mission properties (DAT_06fd0dc8: map<ship arch id, property ids>,
@@ -160,37 +159,37 @@ bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
 // ---------------------------------------------------------------------------------------
 extern std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
-void __cdecl LoadShipMissionProperties(INIReader* reader);                       // FUN_06f584d0
+void __cdecl LoadShipMissionProperties(INIReader* reader);
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
-                                      std::vector<unsigned int>* inOutProperties); // FUN_06f587d0
+                                      std::vector<unsigned int>* inOutProperties);
 
 // ---------------------------------------------------------------------------------------
 // TU51 -- solar formations (DAT_06fd0e34: map<nickname id, formation>, static init
 // LAB_06f58e10, atexit FUN_06f58e40).
 // ---------------------------------------------------------------------------------------
-struct RmSolarFormationSlot    // retail 0x38 bytes
+struct RmSolarFormationSlot
 {
     unsigned char Mandatory;   // +0x00 "mandatory" = 1, "optional" = 0
     Matrix Orientation;        // +0x04 identity unless a quaternion follows the position
-    Vector Position;           // +0x28
+    Vector Position;
     int SolarType;              // +0x34 index in {big_solar, defensive_solar,
                                 //       killable_neutral, background_solar}
 };
 
 struct RmSolarFormation        // map value, retail 0x14 bytes
 {
-    unsigned int Nickname;      // +0x00
+    unsigned int Nickname;
     int Type;                   // +0x04 index in {big_solar_formation,
                                 //       battle_background_formation,
                                 //       defensive_outpost_formation, loot_group_formation},
                                 //       -1 when "type" is absent or unknown
     std::vector<RmSolarFormationSlot> Slots;   // +0x08 (alloc byte) / +0x0c..+0x14
 
-    void CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const;   // FUN_06f592f0
-    void CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const;  // FUN_06f593a0
-    int GetSlotCount() const;                                            // FUN_06f59450
-    RmSolarFormationSlot* GetSlot(unsigned int index);                  // FUN_06f59480
+    void CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const;
+    void CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const;
+    int GetSlotCount() const;
+    RmSolarFormationSlot* GetSlot(unsigned int index);
 };
 
-std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations();          // FUN_06f58f20
-void __cdecl LoadSolarFormations(INIReader* reader);                              // FUN_06f58f30
+std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations();
+void __cdecl LoadSolarFormations(INIReader* reader);

@@ -32,33 +32,33 @@ namespace Universe
 
 IObjDB* GetClientObjDB();
 
-// FUN_00540c30: link Go into its m_ManagerKind bucket; a kind-2 Gameobj also goes into
+// Link Go into its m_ManagerKind bucket; a kind-2 Gameobj also goes into
 // the large-solar vector (radius > 200, get_type bit 7 clear) and the spatial partition;
 // bRemotePhysics appends a CRemotePhysicsSimulation block for its CShip.
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics = false);
 
-// FUN_00541040: drop Go's remote-physics block, unlink it from its bucket, and for a
+// Drop Go's remote-physics block, unlink it from its bucket, and for a
 // solar erase it from the large-solar vector and the partition. Does not delete Go.
 void ClientObjDB_Unregister(CClientGameobj* go);
 
-// FUN_00541380: the per-frame Gameobj update -- buckets 1, 3, 4, 5, 6, then (while the
+// The per-frame Gameobj update -- buckets 1, 3, 4, 5, 6, then (while the
 // partition exists) every solar within 10000 of the listener camera plus every large solar,
 // then buckets 10, the eleventh list, 7, 8, 9.
 void ClientObjDB_UpdateAll(float dt);
 
-// FUN_00541510: unregister and delete every Gameobj whose slot 86 (+0x158) reports it done.
+// Unregister and delete every Gameobj whose slot 86 (+0x158) reports it done.
 void ClientObjDB_Reap();
 
-// FUN_005419a0: the Gameobj wrapping Obj, found in the bucket its ObjectClass selects.
+// The Gameobj wrapping Obj, found in the bucket its ObjectClass selects.
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj);
 
 // FUN_00540e90 -- FreeSpatial(DAT_00678ae0) and null it (StarSysLoadINI entry).
 void ClientObjDB_FreeSpatial();
-// FUN_00541210 -- the star-system unload's ObjDB clear: every remote-physics block and
+// The star-system unload's ObjDB clear: every remote-physics block and
 // every Gameobj not named in Keep (null = keep nothing) is removed and deleted, the large-solar
 // vector emptied and the spatial partition freed.
 void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep);
-// FUN_00540eb0 -- clear/create the "BSP" partition and bulk-add every solar whose get_type
+// Clear/create the "BSP" partition and bulk-add every solar whose get_type
 // & 0xfdff (StarSysLoadINI exit).
 void ClientObjDB_RebuildSpatial();
 
@@ -71,9 +71,9 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind);
 // the new slot, or null at the end.
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it);
 CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it);
-// FUN_00540a40: Go is in the large-solar vector (the walk stops at a null entry).
+// Go is in the large-solar vector (the walk stops at a null entry).
 bool ClientObjDB_IsLargeSolar(CClientGameobj const* go);
-// FUN_00540bd0: CBeam::move(Dt) on the CBeam of every bucket-3 Gameobj.
+// CBeam::move(Dt) on the CBeam of every bucket-3 Gameobj.
 void ClientObjDB_MoveBeams(float dt);
 // FUN_0052fc20: PhySys::GenerateCollisions for every live bucket-3
 // beam, then every PhySys collision of the active system resolved on both sides (FUN_0052fe60)
@@ -83,7 +83,7 @@ void ClientObjDB_ProcessCollisions();
 // (DAT_00678a30) advances its time and CRemotePhysicsSimulation by Dt; a ship CheckForSync
 // flags is sent to the server (IServer::SPObjUpdate) and fed back through RemoteUpdate.
 void ClientObjDB_UpdateRemotePhysics(float dt);
-// FUN_005416c0 -- the Gameobj whose get_id is ObjectId: Kind 0 searches buckets
+// The Gameobj whose get_id is ObjectId: Kind 0 searches buckets
 // 1, 4, 5, 6, 7, 2 in that order, any other Kind searches only that bucket. Null for an id
 // with no bits under 0x3fffffff.
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind);

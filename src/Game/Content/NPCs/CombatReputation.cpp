@@ -1,22 +1,22 @@
 // Implementation of the combat reputation reactions declared in CombatReputation.h.
 //
-// Retail: Content.dll, TU56 (06f6fd90-06f70dd0).
+// Retail: Content.dll.
 
 #include "CombatReputation.h"
 #include "Core/StaticIDs.h"     // TU56's 16 static-init thunks 06f6fd90-06f6ff70
 #include "ContentShipBase.h"         // CContentShipBase (m_FormationID, HasField120, Slot08)
-#include "Core/ContentInternal.h"      // g_SpaceSupportControllerID (DAT_06fd1c74)
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0), ...
-#include "FactionProps.h"         // ApplyFactionReputationChange (FUN_06f50c50), GetFactionEventRate
-#include "ContentSpaceObj.h"              // CContentSpaceObj, SpaceObjAttacker (TU20)
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
+#include "FactionProps.h"
+#include "ContentSpaceObj.h"
 #include "ContentNpcShip.h"              // CContentNpcShip::m_CreationKind (+0x1b4)
-#include "SpaceSupport/SpacePop.h"           // g_SpacePopAttackClamp (DAT_06fd1c78)
+#include "SpaceSupport/SpacePop.h"
 #include "SpaceSupport/SpacePaths.h"           // FastLength (the 0x5f3759df length)
-#include "Universe/SystemInfo.h"           // CSystemInfo (TU58), GetSystemInfos, FindSystemInfo
-#include "Common/INIReader.h"           // Vector
+#include "Universe/SystemInfo.h"
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"    // ObjectDamagedMessage
+#include "Server/GameObjectEvents.h"
 
 #include <algorithm>
 #include <cmath>
@@ -83,7 +83,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f6ff90.
+// Retail: 0x06f6ff90
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
 {
     ObjectDamagedMessage event = *inEvent;
@@ -119,7 +119,7 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     {
         pub::SpaceObj::GetType(event.ObjID, victimType);
         if ((victimType & (OBJ_SHIP_MASK | OBJ_MISSION_SATELLITE | OBJ_DESTROYABLE_DEPOT |
-                           OBJ_WEAPONS_PLATFORM | OBJ_STATION | OBJ_SATELLITE)) == 0)   // 0x7fb110
+                           OBJ_WEAPONS_PLATFORM | OBJ_STATION | OBJ_SATELLITE)) == 0)
             return;
     }
 
@@ -243,13 +243,13 @@ void __cdecl HandleDamageReputation(ObjectDamagedMessage const* inEvent)
     SendDamageReputation(0, event, system);
 }
 
-// FUN_06f70490.
+// Retail: 0x06f70490
 void __cdecl OnDamageReputation(ObjectDamagedMessage const* event)
 {
     HandleDamageReputation(event);
 }
 
-// FUN_06f704a0.
+// Retail: 0x06f704a0
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID)
 {
     // The random-population attack clamp.
@@ -271,7 +271,7 @@ void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int cons
     ApplyFactionReputationChange(killer->GetReputation(), rate, affiliation, true);
 }
 
-// FUN_06f70580.
+// Retail: 0x06f70580
 void __cdecl UpdateNpcReputations(float /*Unused*/)
 {
     bool const multiplayer = !pub::SinglePlayer();
@@ -299,7 +299,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
             unsigned int const systemID = system->GetSystemID();
             pub::System::ScanObjects(systemID, found, 0x20, position, 5000.0f,
                                      OBJ_SHIP_MASK | OBJ_DESTROYABLE_DEPOT | OBJ_WEAPONS_PLATFORM | OBJ_STATION |
-                                     OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);   // 0x7f31e0
+                                     OBJ_TRADELANE_RING | OBJ_JUMP_GATE | OBJ_DOCKING_RING, count);
             std::vector<unsigned int>* missionObjects = system->GetMissionObjects();
 
             // Fill the table.
@@ -521,7 +521,7 @@ void __cdecl UpdateNpcReputations(float /*Unused*/)
     }
 }
 
-// FUN_06f70480.
+// Retail: 0x06f70480
 void __cdecl OnHeartbeatReputation(float heartbeatPeriod)
 {
     UpdateNpcReputations(heartbeatPeriod);

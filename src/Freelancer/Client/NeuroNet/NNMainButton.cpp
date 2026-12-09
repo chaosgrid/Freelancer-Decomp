@@ -6,32 +6,32 @@
 #include "NNMainButton.h"
 
 #include "Common/Graphics/MeshHolder.h"    // CClientMeshHolder::ReleaseWithAnim (FUN_0059eee0), CClientMeshHolder::LoadFromPath (FUN_0059ec80)
-#include "Core/FrameTimer.h"          // IsClientServerTickPaused (FUN_0042d730), GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0), Hud{Push,Remove}CancelHandler
-#include "Space/HUD/HUDTarget.h"          // HUDIsMousePickBlocked (FUN_0045a740)
-#include "GameFlow/LocationController.h"  // IsClientLocationInTransition (DAT_00668761)
+#include "Space/HUD/HUDTarget.h"
+#include "GameFlow/LocationController.h"
 #include "Common/Mouse.h"       // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0), MouseSetCursor
-#include "Network/LoginMgr.h"           // g_Server (DAT_0067ecd0)
-#include "Interface/UISounds.h"        // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "GameFlow/NavBar.h"             // CNavBar::CloseBarService (FUN_004424f0)
-#include "NNMessaging.h"        // NNVoiceTick (FUN_00489e00)
-#include "NNModal.h"            // g_NNMainButton, g_NNScreenUp
-#include "NeuroNet/NavMap/NNNavMap.h"           // NavMapPostPendingOpen (FUN_004a2a80)
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
+#include "GameFlow/NavBar.h"
+#include "NNMessaging.h"
+#include "NNModal.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "NeuroNet/Missions/NNStoryStar.h"       // StoryStarTick (FUN_004bc990), StoryStarRequeueLastObjective
-#include "NeuroNet/Economy/NNTrade.h"            // g_NNTrade (DAT_006724b4)
-#include "Interface/Controls/UIPulse.h"         // g_NNPaletteRed (DAT_00679ba8)
-#include "Space/PlayerSpawn.h"        // GetPlayerConnectionID (DAT_00673344)
-#include "Space/Letterbox.h"     // SetLetterboxTarget (FUN_0041a0f0), IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/Win3D.h"               // Win3DFindByName, CWin3D::Reparent, CWin3D::DeleteTree, Win3DDrawChildrenOf
-#include "Interface/WinFactory.h"         // WINFACTORY, WinFactoryCreate (FUN_0059db20)
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "NeuroNet/Economy/NNTrade.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerSpawn.h"
+#include "Space/Letterbox.h"
+#include "Interface/Win3D.h"
+#include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"
-#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"   // IServer
-#include "Common/CmnMisc.h"         // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -39,7 +39,7 @@
 #include <string.h>
 #include <windows.h>
 
-unsigned char g_NNKeepPanelOpen = 0; // DAT_0066d359
+unsigned char g_NNKeepPanelOpen = 0;
 
 // Retail DAT_0066d39c -- WINFACTORY<NN_MainButton> static (LAB_0045b6d0 -> FUN_0045dce0; Create
 // FUN_0045dd50; atexit LAB_0045b6f0 -> FUN_00579380).
@@ -145,9 +145,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0045b700
 CNNMainButton::CNNMainButton()
 {
-    // FUN_0045b700.
     m_ClosingStart = {0.0f, 0.0f, 0.0f};
     m_OpenButton = nullptr;
     m_ClosingButton = nullptr;
@@ -158,22 +158,22 @@ CNNMainButton::CNNMainButton()
     m_InfoCardLayout = 0;
     m_InventoryAfterDealer = 0;
     m_InventoryWithDealer = 0;
-    g_NNMainButton = this; // DAT_0066d3f0
+    g_NNMainButton = this;
     m_ForceMissionLog = 0;
 }
 
+// Retail: 0x0045b820
 CNNMainButton::~CNNMainButton()
 {
-    // FUN_0045b820.
     if (g_NNMainButton == this)
     {
         g_NNMainButton = nullptr;
     }
 }
 
+// Retail: 0x0045b8f0
 bool CNNMainButton::Create(CWin3D* newParent, void* data)
 {
-    // LAB_0045b8f0 (RET 8).
     // (0.403, 0.366, -1) in single player, (0.362, 0.366, -1) otherwise.
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector const zero338 = {0.0f, 0.0f, 0.0f};
@@ -289,12 +289,12 @@ bool CNNMainButton::Create(CWin3D* newParent, void* data)
     m_PanelScale[5] = 0.08f;
     m_PanelScale[6] = 0.08f;
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x0045c8c0
 void CNNMainButton::Update()
 {
-    // LAB_0045c8c0.
     // Multiplayer with +0x52f set: open the mission log, with DAT_0067dcc8 lowered around the
     // call.
     if (!SinglePlayer() && m_ForceMissionLog != 0 && m_OpenButton == nullptr &&
@@ -309,8 +309,8 @@ void CNNMainButton::Update()
     }
 
     CWin3D::Update();
-    CButtonMover::Update();  // FUN_0055e170
-    CButtonScaler::Update(); // FUN_0055e5e0
+    CButtonMover::Update();
+    CButtonScaler::Update();
 
     // The story star's per-frame decision whether to show itself.
     StoryStarTick();
@@ -336,9 +336,9 @@ void CNNMainButton::Update()
     }
 }
 
+// Retail: 0x0045ca00
 void CNNMainButton::Draw()
 {
-    // LAB_0045ca00.
     // The HUD stopped picking (and no NeuroNet screen holds it): close the open panel unless
     // the mover runs or DAT_0066d359 holds it, and draw nothing.
     if (HUDIsMousePickBlocked() && !g_NNScreenUp)
@@ -381,9 +381,9 @@ void CNNMainButton::Draw()
     NavMapPostPendingOpen(); // tail call FUN_004a2a80
 }
 
+// Retail: 0x0045d550
 intptr_t CNNMainButton::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0045d550 (RET 0xc).
     if (msg == WIN_NOTIFY_TOOL_TIP && (CButtonScaler::IsActive() || CButtonMover::IsActive()))
     {
         return 1;
@@ -399,7 +399,7 @@ bool CNNMainButton::OnEvent(unsigned msgID)
         // The mission log is refused only by the screen/cursor/pause gates, not by the docked /
         // no-ship half of FUN_0045a740.
         if (g_NNScreenUp || GetClientMouseCursorDrawFlag() == 0 || IsClientServerTickPaused() ||
-            IsClientLocationInTransition()) // DAT_00668761
+            IsClientLocationInTransition())
         {
             return false;
         }
@@ -595,22 +595,22 @@ void CNNMainButton::OnScaleFinished()
     UpdateRootHighlights();
 }
 
+// Retail: 0x0045c7a0
 void CNNMainButton::SetPanelOrigin(int panelID, Vector const* origin)
 {
-    // FUN_0045c7a0 (RET 8).
     Vector* const out = &m_PanelOrigin[NNPanelSlot(panelID)];
     *out = *origin;
 }
 
+// Retail: 0x0045c820
 CWinControl* CNNMainButton::GetPanelButton(int panelID) const
 {
-    // FUN_0045c820 (RET 4).
     return m_Buttons[NNPanelSlot(panelID)];
 }
 
+// Retail: 0x0045ccf0
 void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
 {
-    // FUN_0045ccf0 (RET 8).
     // A queued open goes ahead even while a NeuroNet screen is up.
     if (m_QueuedButton == nullptr && g_NNScreenUp)
     {
@@ -668,9 +668,9 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     UpdateRootHighlights();
 }
 
+// Retail: 0x0045cef0
 void CNNMainButton::ResetPanel()
 {
-    // FUN_0045cef0.
     if (m_OpenButton != nullptr)
     {
         m_OpenButton->HideAndDeactivate();
@@ -684,9 +684,9 @@ void CNNMainButton::ResetPanel()
     CButtonMover::Finish(); // tail call FUN_0055e290
 }
 
+// Retail: 0x0045cf60
 void CNNMainButton::ClosePanel()
 {
-    // FUN_0045cf60.
     if (CButtonMover::IsActive() || CButtonScaler::IsActive() || m_OpenButton == nullptr)
     {
         return;
@@ -730,9 +730,9 @@ void CNNMainButton::ClosePanel()
     UpdateRootHighlights();
 }
 
+// Retail: 0x0045d770
 void CNNMainButton::MakeScaledBackground(float scale)
 {
-    // FUN_0045d770 (RET 4).
     if (m_ScaledBackground != nullptr)
     {
         CWin3D::DeleteTree(m_ScaledBackground);
@@ -773,9 +773,9 @@ void CNNMainButton::MakeScaledBackground(float scale)
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }
 
+// Retail: 0x0045da00
 bool CNNMainButton::HasActivePanel() const
 {
-    // FUN_0045da00.
     return m_OpenButton != nullptr;
 }
 
@@ -787,20 +787,20 @@ void CNNMainButton::SetGroupButtonAlert(bool alert)
     m_GroupRoot->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), flag);
 }
 
+// Retail: 0x0045da50
 void CNNMainButton::SetGroupButtonMesh(int mode)
 {
-    // FUN_0045da50 (RET 4).
     char const* path = nullptr;
     switch (mode)
     {
     case GROUP_BUTTON_MESH_REQUEST:
-        path = "interface\\NeuroNet\\icons\\NN_request.3db"; // 0x005ceb1c
+        path = "interface\\NeuroNet\\icons\\NN_request.3db";
         break;
     case GROUP_BUTTON_MESH_TRADE_REQUEST:
-        path = "interface\\NeuroNet\\icons\\NN_traderequest.3db"; // 0x005cedd8
+        path = "interface\\NeuroNet\\icons\\NN_traderequest.3db";
         break;
     case GROUP_BUTTON_MESH_GROUP_REQUEST:
-        path = "interface\\NeuroNet\\icons\\NN_grouprequest.3db"; // 0x005cee08
+        path = "interface\\NeuroNet\\icons\\NN_grouprequest.3db";
         break;
     default:
         return;
@@ -832,9 +832,9 @@ void CNNMainButton::SetGroupButtonMesh(int mode)
     }
 }
 
+// Retail: 0x0045dc60
 void CNNMainButton::FreeScaledBackground()
 {
-    // FUN_0045dc60.
     if (m_ScaledBackground != nullptr)
     {
         CWin3D::DeleteTree(m_ScaledBackground);
@@ -842,21 +842,21 @@ void CNNMainButton::FreeScaledBackground()
     }
 }
 
+// Retail: 0x0045dcb0
 void CNNMainButton::SetInfoCardLayout()
 {
-    // FUN_0045dcb0.
     m_InfoCardLayout = 1;
 }
 
+// Retail: 0x0045dcc0
 void CNNMainButton::SetForceMissionLog(bool force)
 {
-    // FUN_0045dcc0 (RET 4).
     m_ForceMissionLog = force ? 1 : 0;
 }
 
+// Retail: 0x0045dcd0
 bool CNNMainButton::GetForceMissionLog() const
 {
-    // FUN_0045dcd0.
     return m_ForceMissionLog != 0;
 }
 

@@ -9,14 +9,14 @@
 
 #include "GameLight.h"
 
-#include "Common/Csys.h"          // Acquire3DMathEngine
-#include "Common/Heap.h"          // Heap (g_GameLightHeap)
-#include "Common/INIReader.h"     // INIReader (LightAnimationLoad, CGameLight::Load)
-#include "DALib/DALib.h"          // DALib::g_Engine
+#include "Common/Csys.h"
+#include "Common/Heap.h"
+#include "Common/INIReader.h"
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
-#include "DACOM/DACOM.h"          // g_Fdump
-#include "Core/Globals.h"         // CopyBoundedString
-#include "X86Math/X86Math.h"      // CI3DMathEngine::MulTransform
+#include "DACOM/DACOM.h"
+#include "Core/Globals.h"
+#include "X86Math/X86Math.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -134,7 +134,6 @@ void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
     Transform const* const instance =
         DALib::g_Engine->GetInstanceTransform(engineIndex);
 
-    // DAT_006789c0.
     if (g_GameLightMath == nullptr)
         g_GameLightMath = Acquire3DMathEngine();
 
@@ -167,6 +166,7 @@ namespace
 
 } // namespace
 
+// Retail: 0x005374e0
 CGameLight* GameLightConstruct(CGameLight* light)
 {
     return ::new (light) CGameLight;
@@ -198,10 +198,10 @@ CGameLight* CGameLight::CreatePoint(Vector const* pos3, unsigned char const rgb[
     if (mem == nullptr)
         return nullptr;
     CGameLight* const light = GameLightConstruct(static_cast<CGameLight*>(mem));
-    light->SetType(LIGHT_POINT, true);           // FUN_004110c0(1, 1)
-    light->SetPosition(pos3);          // FUN_00410ef0
-    light->SetColorBytesAlt(rgb);      // FUN_004115b0
-    light->SetRadius(range);           // FUN_00411300
+    light->SetType(LIGHT_POINT, true);
+    light->SetPosition(pos3);
+    light->SetColorBytesAlt(rgb);
+    light->SetRadius(range);
     if (light->Enable()) // vtable slot 1
         return light;
 
@@ -291,15 +291,15 @@ void LightAnimationLoad(char const* path)
     } while (reader.ReadHeader());
 }
 
+// Retail: 0x00538ab0
 void LightAnimationFreeAll()
 {
-    // FUN_00538ab0.
     g_LightAnimations.Free();
 }
 
+// Retail: 0x00538e80
 Light::CAnimationArch* GameLightFindAnimByName(char const* name)
 {
-    // FUN_00538e80.
     for (MetaNode<Light::CAnimationArch>* node = g_LightAnimations.GetHead(); node != nullptr;
          node = node->Next)
     {
@@ -361,10 +361,10 @@ void GameLightAnimSlot::BindAnimKeys(Light::CAnimationArch* anim, float newRange
     }
 }
 
+// Retail: 0x00537960
 bool CGameLight::AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
                             float startTime)
 {
-    // FUN_00537960.
     this->m_Anim.BindAnimKeys(anim, GetD3d().Range, intensityScale, timeScale,
                             startTime);
     bool const bound = this->m_Anim.Keys != nullptr;
@@ -421,7 +421,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
             rgb[channel] = (unsigned char)(
                 (int)(delta * (double)blend + from.Color[channel]));
         }
-        light->SetColorBytesAlt(rgb); // FUN_004115b0
+        light->SetColorBytesAlt(rgb);
 
         double const intensity =
             ((double)to.Intensity - from.Intensity) * blend + from.Intensity;
@@ -431,7 +431,6 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
 
     if (last->EndMarker == -1)
     {
-        // FUN_005379b0, inlined in retail.
         light->AnimDetach();
         return;
     }
@@ -440,7 +439,7 @@ void GameLightAnimSlot::TickAnim(float dt, CGameLight* light)
     light->SetRadius(last->Intensity * RangeScale);
 }
 
-CI3DMathEngine* g_GameLightMath = nullptr; // DAT_006789c0
+CI3DMathEngine* g_GameLightMath = nullptr;
 
 void CGameLight::Tick(float dt)
 {
@@ -490,9 +489,9 @@ void GameLightTickAll(float dt)
     }
 }
 
+// Retail: 0x005383c0
 void CGameLight::LeaveSystem()
 {
-    // FUN_005383c0.
     CGameLight* localHead = nullptr;
     CGameLight* localTail = nullptr;
     int localCount = 0;              // never read
@@ -501,7 +500,6 @@ void CGameLight::LeaveSystem()
     {
         CGameLight* const next = light->m_ListNext;
         ++light->m_RefCount;
-        // FUN_005379b0, inlined in retail.
         if (light->m_Anim.Keys != nullptr)
         {
             if (light->m_Anim.Def != nullptr)
@@ -594,9 +592,9 @@ void* GameLightHeapAlloc(size_t size)
     return g_GameLightHeap.Malloc();
 }
 
+// Retail: 0x00537ab0
 void GameLightHeapShrink()
 {
-    // FUN_00537ab0.
     g_GameLightHeap.Shrink();
 }
 
@@ -620,9 +618,9 @@ int CGameLight::Release()
     return next;
 }
 
+// Retail: 0x005379b0
 void CGameLight::AnimDetach()
 {
-    // FUN_005379b0.
     if (m_Anim.Keys == nullptr)
         return;
     if (m_Anim.Def != nullptr)
@@ -742,7 +740,8 @@ namespace
         return node;
     }
 
-    // FUN_00537d20 — insert light record into the XZ quadtree (thiscall on pool owner).
+    // Insert light record into the XZ quadtree (thiscall on pool owner).
+    // Retail: 0x00537d20
     void LightGridInsert(FLightGridNode* node, int const* record5)
     {
         if (node == nullptr || record5 == nullptr)

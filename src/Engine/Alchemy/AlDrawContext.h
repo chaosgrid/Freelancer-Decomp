@@ -65,22 +65,22 @@ namespace AlchemyImpl
 
     private:
         // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-        unsigned long m_Prim;          // +0x00
+        unsigned long m_Prim;
     public:
-        unsigned short VertCount;    // +0x04
+        unsigned short VertCount;
     private:
-        unsigned short m_IndexCount;   // +0x06
-        unsigned char m_InBegin;      // +0x08
+        unsigned short m_IndexCount;
+        unsigned char m_InBegin;
         // The original has a word here (+0x0a) that each per-frame update zeroes; nothing reads it.
-        unsigned short m_PrimCount;    // +0x0c
+        unsigned short m_PrimCount;
     public:
-        AlchemyVertex* LockedVerts;    // +0x10
+        AlchemyVertex* LockedVerts;
     private:
-        unsigned short* m_LockedIndices;  // +0x14
-        unsigned long m_RequestedVerts;   // +0x18
-        unsigned long m_RequestedIndices; // +0x1c
-        unsigned int m_VBOffset;       // +0x20
-        unsigned int m_IBOffset;       // +0x24
+        unsigned short* m_LockedIndices;
+        unsigned long m_RequestedVerts;
+        unsigned long m_RequestedIndices;
+        unsigned int m_VBOffset;
+        unsigned int m_IBOffset;
     };
 
     struct AlchemyVertex
@@ -100,33 +100,33 @@ namespace AlchemyImpl
     extern const char g_MsgMoreVerts[];
     extern const char g_MsgMoreIndices[];
     extern const char g_MsgEndBeforeDraw[];
-    extern unsigned long g_MaxVertices; // FUN_06202260 / DAT_06255064
-    extern unsigned long g_MaxIndices;  // FUN_06202270 / DAT_06255068
+    extern unsigned long g_MaxVertices;
+    extern unsigned long g_MaxIndices;
 
-    extern bool g_InDraw;              // DAT_06257918
+    extern bool g_InDraw;
     extern IDAComponent* g_PipelineOuter;   // DAT_0625790c desc+8
-    extern IRenderPipeline* g_RenderPipeline;  // DAT_06257bc0
-    extern ITextureLibrary2* g_TextureLibrary;  // DAT_06257bbc
-    extern IRPVertexBuffer* g_RpVertexBuffer;  // DAT_06257bc4
-    extern IRPIndexBuffer* g_RpIndexBuffer;   // DAT_06257bc8
-    extern IRPDraw* g_RpDraw;          // DAT_06257bcc
-    extern void* g_VBHandle;                // DAT_0625791c
-    extern ICamera* g_DrawCookie;            // DAT_06257908
-    extern unsigned long g_DrawCounters[9];       // DAT_062578e4
-    extern unsigned char g_UseDynamicVB;             // DAT_06255060
-    extern unsigned char g_CopyToDynamicVB;             // DAT_06255061
+    extern IRenderPipeline* g_RenderPipeline;
+    extern ITextureLibrary2* g_TextureLibrary;
+    extern IRPVertexBuffer* g_RpVertexBuffer;
+    extern IRPIndexBuffer* g_RpIndexBuffer;
+    extern IRPDraw* g_RpDraw;
+    extern void* g_VBHandle;
+    extern ICamera* g_DrawCookie;
+    extern unsigned long g_DrawCounters[9];
+    extern unsigned char g_UseDynamicVB;
+    extern unsigned char g_CopyToDynamicVB;
 
     extern BatchList g_BatchLists[];
 
     // The six draw contexts (each FUN_06240f40-initialised from the __xc table) and the VB
     // handle FUN_06240f50 snapshots for all of them.
-    extern AlDrawContext g_BeamDrawContext;     // DAT_0625792c
-    extern AlDrawContext g_DustDrawContext;     // DAT_0625797c
-    extern AlDrawContext g_BasicDrawContext;    // DAT_062579dc
-    extern AlDrawContext g_OrientedDrawContext; // DAT_06257a74
-    extern AlDrawContext g_PerpDrawContext;     // DAT_06257aec
-    extern AlDrawContext g_RectDrawContext;     // DAT_06257b40
-    extern void* g_DrawVBHandle;                 // DAT_06257bd4
+    extern AlDrawContext g_BeamDrawContext;
+    extern AlDrawContext g_DustDrawContext;
+    extern AlDrawContext g_BasicDrawContext;
+    extern AlDrawContext g_OrientedDrawContext;
+    extern AlDrawContext g_PerpDrawContext;
+    extern AlDrawContext g_RectDrawContext;
+    extern void* g_DrawVBHandle;
 
     ICamera* DrawCameraFromCookie();
     const Transform* GetDrawCameraTransform();

@@ -39,11 +39,11 @@
 // Helpers local to this file.
 namespace
 {
-    CHUDItemFactory* g_HUDFactoryHead = nullptr; // DAT_00673510
-    CHUDItemFactory* g_HUDFactoryTail = nullptr; // DAT_00673514
+    CHUDItemFactory* g_HUDFactoryHead = nullptr;
+    CHUDItemFactory* g_HUDFactoryTail = nullptr;
 
-    CHUDItem* g_HUDItemHead = nullptr; // DAT_00673518
-    CHUDItem* g_HUDItemTail = nullptr; // DAT_0067351c
+    CHUDItem* g_HUDItemHead = nullptr;
+    CHUDItem* g_HUDItemTail = nullptr;
 
     // DAT_00673408 / DAT_0067340c -- FUN_004c7370's copy of the hud.ini path (cap 0x103).
     unsigned g_HUDINIPathLength = 0;
@@ -100,9 +100,9 @@ void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length)
     *out = {x, y, z};
 }
 
+// Retail: 0x004c8b40
 void HUDMatrixRotationY(Matrix* m, float angle)
 {
-    // FUN_004c8b40.
     double const c = cos(static_cast<double>(angle));
     double const s = sin(static_cast<double>(angle));
     m->e[0][1] = 0.0f;
@@ -116,9 +116,9 @@ void HUDMatrixRotationY(Matrix* m, float angle)
     m->e[2][2] = static_cast<float>(c);
 }
 
+// Retail: 0x004c8b80
 void HUDMatrixRotateRows12(Matrix* m, float angle)
 {
-    // FUN_004c8b80.
     double const c = cos(static_cast<double>(angle));
     double const s = sin(static_cast<double>(angle));
     for (int col = 0; col < 3; ++col)
@@ -130,9 +130,9 @@ void HUDMatrixRotateRows12(Matrix* m, float angle)
     }
 }
 
+// Retail: 0x004c8bc0
 void HUDMatrixRotateRows01(Matrix* m, float angle)
 {
-    // FUN_004c8bc0.
     double const c = cos(static_cast<double>(angle));
     double const s = sin(static_cast<double>(angle));
     for (int col = 0; col < 3; ++col)
@@ -166,27 +166,27 @@ CHUDItem::~CHUDItem()
         m_Target.Set(nullptr);
 }
 
+// Retail: 0x0044fd00
 bool CHUDItem::Slot1()
 {
-    // FUN_0044fd00.
     return false;
 }
 
+// Retail: 0x0053e4a0
 void CHUDItem::SetViewport(int const* viewRect4)
 {
-    // FUN_0053e4a0.
     (void)viewRect4;
 }
 
+// Retail: 0x004b6c50
 bool CHUDItem::Init()
 {
-    // FUN_004b6c50.
     return true;
 }
 
+// Retail: 0x00401e90
 void CHUDItem::Shutdown()
 {
-    // FUN_00401e90.
 }
 
 void CHUDItem::SetTarget(IObjRW* newTarget)
@@ -195,42 +195,42 @@ void CHUDItem::SetTarget(IObjRW* newTarget)
     m_Target.Set(newTarget);
 }
 
+// Retail: 0x0053aaa0
 void CHUDItem::Render(CSpaceCamera* camera, float deltaSeconds)
 {
-    // FUN_0053aaa0.
     (void)camera;
     (void)deltaSeconds;
 }
 
+// Retail: 0x0053f330
 bool CHUDItem::Slot7(SpaceCommand* command)
 {
-    // FUN_0053f330.
     (void)command;
     return false;
 }
 
+// Retail: 0x0053f330
 bool CHUDItem::Slot8(SpaceCommand* command)
 {
-    // FUN_0053f330.
     (void)command;
     return false;
 }
 
+// Retail: 0x0053f330
 bool CHUDItem::Slot9(SpaceCommand* command)
 {
-    // FUN_0053f330.
     (void)command;
     return false;
 }
 
+// Retail: 0x00401e90
 void CHUDItem::Slot10()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x004c81d0
 void CHUDItem::ShowToolTip()
 {
-    // FUN_004c81d0.
     if (m_ToolTipIDs == 0)
         return;
 
@@ -243,7 +243,7 @@ void CHUDItem::ShowToolTip()
     info.Live = 0;
     info.IDsAlt = m_ToolTipIDs;
     info.IDs = (int)(reinterpret_cast<intptr_t>(this) + m_ToolTipIDs);
-    NNToolTipFeedHover(&info); // FUN_004be370
+    NNToolTipFeedHover(&info);
 }
 
 // ============================================================================================
@@ -266,16 +266,16 @@ CHUDItemFactory::~CHUDItemFactory()
     RemoveFromFactoryList();
 }
 
+// Retail: 0x0053e180
 CHUDItem* CHUDItemFactory::Create(INIReader& reader)
 {
-    // FUN_0053e180.
     (void)reader;
     return nullptr;
 }
 
+// Retail: 0x0053e180
 CHUDItem* CHUDItemFactory::Slot1(void* arg)
 {
-    // FUN_0053e180.
     (void)arg;
     return nullptr;
 }
@@ -284,16 +284,16 @@ CHUDItem* CHUDItemFactory::Slot1(void* arg)
 // Registry
 // ============================================================================================
 
+// Retail: 0x004c72a0
 void HUDElementFactoryListInit()
 {
-    // LAB_004c72a0.
     g_HUDFactoryHead = nullptr;
     g_HUDFactoryTail = nullptr;
 }
 
+// Retail: 0x004c72b0
 void CHUDItemFactory::AddToFactoryList()
 {
-    // FUN_004c72b0.
     if (g_HUDFactoryTail != nullptr)
     {
         g_HUDFactoryTail->m_Next = this;
@@ -304,9 +304,9 @@ void CHUDItemFactory::AddToFactoryList()
     g_HUDFactoryTail = this;
 }
 
+// Retail: 0x004c72e0
 void CHUDItemFactory::RemoveFromFactoryList()
 {
-    // FUN_004c72e0.
     CHUDItemFactory* prev = nullptr;
     CHUDItemFactory* cur = g_HUDFactoryHead;
     if (cur == nullptr)
@@ -327,39 +327,39 @@ void CHUDItemFactory::RemoveFromFactoryList()
     m_Next = nullptr;
 }
 
+// Retail: 0x004c7260
 void HUDElementListInit()
 {
-    // LAB_004c7260.
     g_HUDItemHead = nullptr;
     g_HUDItemTail = nullptr;
 }
 
+// Retail: 0x004c7330
 void HUDElementListSetTarget(IObjRW* newTarget)
 {
-    // FUN_004c7330.
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->SetTarget(newTarget);
 }
 
+// Retail: 0x004c78a0
 void HUDElementListSetViewport(int const* viewRect4)
 {
-    // FUN_004c78a0.
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->SetViewport(viewRect4);
 }
 
+// Retail: 0x004c8090
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds)
 {
-    // FUN_004c8090.
     DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
         item->Render(camera, deltaSeconds);
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
+// Retail: 0x004c7820
 bool HUDElementListAnySlot7(SpaceCommand* command)
 {
-    // FUN_004c7820.
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot7(command))
@@ -368,9 +368,9 @@ bool HUDElementListAnySlot7(SpaceCommand* command)
     return false;
 }
 
+// Retail: 0x004c7860
 bool HUDElementListAnySlot8(SpaceCommand* command)
 {
-    // FUN_004c7860.
     for (CHUDItem* item = g_HUDItemHead; item != nullptr; item = item->Next)
     {
         if (item->Slot8(command))
@@ -379,9 +379,9 @@ bool HUDElementListAnySlot8(SpaceCommand* command)
     return false;
 }
 
+// Retail: 0x004c77a0
 void HUDElementListShutdown()
 {
-    // FUN_004c77a0.
     if (g_HUDStaticTexture.Texture != nullptr)
     {
         DALib::g_TextureLib->ReleaseTextureRecord(g_HUDStaticTexture.Texture);
@@ -401,9 +401,9 @@ void HUDElementListShutdown()
     g_HUDShapeDB.Clear(); // FUN_00425a20 (tail jump)
 }
 
+// Retail: 0x004c7370
 void SetHUDINIPath(char const* path)
 {
-    // FUN_004c7370.
     if (path == nullptr)
     {
         g_HUDINIPathLength = 0;
@@ -428,9 +428,9 @@ HUDStaticBlend GetHUDStaticBlend()
     return g_HUDStaticBlend;
 }
 
+// Retail: 0x004c73d0
 void LoadHUDElementsFromINI()
 {
-    // FUN_004c73d0.
     INIReader reader;
     if (!reader.Open(g_HUDINIPath, false))
     {
@@ -447,11 +447,11 @@ void LoadHUDElementsFromINI()
                 {
                     if (reader.IsValue("shapes"))
                     {
-                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_00425b30
+                        g_HUDShapeDB.Load(reader.GetValueString(), DALib::g_DataFileSystem);
                     }
                     else if (reader.IsValue("static_txm"))
                     {
-                        g_HUDStaticTexture.Load(reader.GetValueString()); // FUN_004255c0
+                        g_HUDStaticTexture.Load(reader.GetValueString());
                     }
                     else if (reader.IsValue("static_blend"))
                     {
@@ -505,17 +505,17 @@ void LoadHUDElementsFromINI()
     ResetMouseFlightState();
 }
 
+// Retail: 0x0053eb10
 float HUDVectorAngle(float x, float y)
 {
-    // FUN_0053eb10.
     float const absX = fabsf(x);
     float const absY = fabsf(y);
     if (x == 0.0f && y == 0.0f)
         return 0.0f;
 
-    double const halfPi = 1.5707963705062866;  // DAT_005dc88c
-    double const pi = 3.1415927410125732;      // DAT_005c8a5c
-    double const minusPi = -3.1415927410125732; // DAT_005df814
+    double const halfPi = 1.5707963705062866;
+    double const pi = 3.1415927410125732;
+    double const minusPi = -3.1415927410125732;
 
     if (absX > absY)
     {
@@ -571,9 +571,9 @@ CHUD_Steer::~CHUD_Steer()
         m_MeshHolder.ReleaseWithAnim();
 }
 
+// Retail: 0x004c8670
 bool CHUD_Steer::Slot1()
 {
-    // LAB_004c8670.
     return m_Byte38 != 0;
 }
 
@@ -613,8 +613,8 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    int const surfaceW = (int)g_RenderSurfaceWidth;   // DAT_00610850
-    int const surfaceH = (int)g_RenderSurfaceHeight;  // DAT_00610854
+    int const surfaceW = (int)g_RenderSurfaceWidth;
+    int const surfaceH = (int)g_RenderSurfaceHeight;
 
     // The cursor's offset from the surface centre, divided by -(range * width * 0.00125), and
     // radius / range as the dead zone.
@@ -627,7 +627,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
         (double)m_Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
     int const cursorYi = (int)cursorYf;
     float const cursor[3] = {(float)cursorX, (float)cursorYi, 0.0f};
-    Vector const offset = {cursor[0] - halfW, cursor[1] - halfH, 0.0f}; // FUN_00423b60
+    Vector const offset = {cursor[0] - halfW, cursor[1] - halfH, 0.0f};
     Vector dir;
     HUDVec3ScaleByInverse(&dir, &offset, -rangePixels);
     float const deadZone = (float)((double)m_Radius / m_Range);
@@ -652,7 +652,7 @@ void CHUD_Steer::Render(CSpaceCamera* camera, float deltaSeconds)
     Win3DBeginDraw();
 
     // The HUD chrome colour into the holder's user floats.
-    double const inv255 = 0.003921568859368563; // DAT_005c7f68
+    double const inv255 = 0.003921568859368563;
     m_MeshHolder.SetUserFloat(0, (float)(g_HUDChromeColorRGBA[0] * inv255));
     m_MeshHolder.SetUserFloat(1, (float)(g_HUDChromeColorRGBA[1] * inv255));
     m_MeshHolder.SetUserFloat(2, (float)(g_HUDChromeColorRGBA[2] * inv255));

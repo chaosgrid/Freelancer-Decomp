@@ -35,11 +35,11 @@ struct COMMON_API ICRSplineSegment
     // the six methods.
     unsigned char Reserved38[0x08];
 
-    // 0x063327e0. Retail only sets SampleCount; P0..P3/ArcLength/Reserved38 stay
+    // Retail only sets SampleCount; P0..P3/ArcLength/Reserved38 stay
     // uninitialized, so callers must fill in P0..P3 before evaluating the curve.
     ICRSplineSegment() : SampleCount(20) {}
 
-    // 0x063327f0. Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
+    // Uniform Catmull-Rom basis at T (0 == P1, 1 == P2):
     //   0.5 * ( 2*P1 + T*(P2-P0) + T^2*(2*P0-5*P1+4*P2-P3) + T^3*(-P0+3*P1-3*P2+P3) )
     // Terms in retail's order and stores (ICRSplineSegment.cpp).
     Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
@@ -48,16 +48,16 @@ struct COMMON_API ICRSplineSegment
     // calculate_spline_vector(T-eps)), eps == 0.001 (double at .rdata:0639c9f0).
     Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
-    // 0x06332c60. Sums SampleCount chord lengths (T = i/SampleCount, i in [1, SampleCount])
+    // Sums SampleCount chord lengths (T = i/SampleCount, i in [1, SampleCount])
     // into ArcLength. Retail quirk kept: the first chord starts from the raw control point
     // P0, not from calculate_spline_vector(0) == P1 (compare get_spline_length).
     void CalculateArclength();  // retail: calculate_arclength
 
-    // 0x06332d30. Same integration as calculate_arclength, but the running chord starts
+    // Same integration as calculate_arclength, but the running chord starts
     // from P1 and the sum is returned rather than stored.
     float GetSplineLength();  // retail: get_spline_length
 
-    // 0x06332df0. A coarse one-directional line search, not a closest-point solve:
+    // A coarse one-directional line search, not a closest-point solve:
     // from T = StartT step by StepT while the squared distance to Point does not get
     // worse, and return the last accepted T. Like retail, it can loop indefinitely if
     // the distance never stops decreasing.

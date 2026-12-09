@@ -8,8 +8,8 @@
 
 #include "GameOptions.h"
 #include "Globals.h"
-#include "Network/LoginMgr.h"    // g_Server (DAT_0067ecd0)
-#include "Space/PlayerSpawn.h" // GetPlayerConnectionID (DAT_00673344)
+#include "Network/LoginMgr.h"
+#include "Space/PlayerSpawn.h"
 
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer::SetInterfaceState (slot 77)
@@ -141,9 +141,9 @@ namespace
     unsigned g_SessionFlags = SESSION_TARGET_PANEL_EXPANDED | SESSION_STATUS_PANEL_EXPANDED;
 } // namespace
 
+// Retail: 0x004c8120
 void SetGameSessionFlags(unsigned mask, bool set)
 {
-    // FUN_004c8120.
     if (!set)
         g_SessionFlags &= ~mask;
     else
@@ -157,14 +157,14 @@ void SetGameSessionFlags(unsigned mask, bool set)
         g_Server->SetInterfaceState(GetPlayerConnectionID(), buffer, 4);
 }
 
+// Retail: 0x004c8190
 void AssignGameSessionFlags(unsigned value)
 {
-    // FUN_004c8190.
     g_SessionFlags = value;
 }
 
+// Retail: 0x004c8110
 bool TestGameSessionFlags(unsigned mask)
 {
-    // FUN_004c8110.
     return (g_SessionFlags & mask) != 0;
 }

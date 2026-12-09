@@ -1,14 +1,14 @@
 // The zone population block of a system zone (ZonePopulation, zone +0x18) with its density
 // restrictions, and the TU30 encounter-density globals. The code is in ZonePopulation.cpp.
 //
-// Retail: Content.dll, TU30.
+// Retail: Content.dll.
 
 #pragma once
 
 #include "NPCs/ContentSpaceObj.h"
 
-#include "Common/FLIDMaker.h"      // ID_String
-#include "EncounterParameters.h" // ZoneEncounter
+#include "Common/FLIDMaker.h"
+#include "EncounterParameters.h"
 
 #include <list>
 #include <vector>
@@ -45,7 +45,7 @@ struct ZonePopulation
     float ReliefTime = 15.0f;                           // +0x3c "relief_time"
     CSystemInfo* System = nullptr;                      // +0x40 written by FUN_06ef9000
 
-    // FUN_06ef9000: one [Zone] value; false when the key is not a population key.
+    // One [Zone] value; false when the key is not a population key.
     bool ParseValue(INIReader* reader, CSystemInfo* inSystem, SystemZone* zone);
     // FUN_06ef9dd0: bValid = every encounter passes FUN_06ef52d0(0).
     bool Validate();
@@ -56,7 +56,7 @@ struct ZonePopulation
     // until one spawns. Returns the number of ships created.
     int Populate(SpawnRequest const* request, float const* time, float const* densityScale,
                  unsigned int const* maxDensity);
-    // FUN_06ef9940: the chance of a spawn -- clamp((MaxDensity * Scale - ships
+    // The chance of a spawn -- clamp((MaxDensity * Scale - ships
     // within the density radius) / (RepopTime / Scale), 0, 1) -- against rand(). MaxDensity -1
     // means the zone's own density. False (without rand) when the zone is already full.
     bool RollSpawnChance(SpaceObjPlacement const* placement, float const* densityScale,
@@ -65,7 +65,7 @@ struct ZonePopulation
     // draw repeats (a successful encounter stays in the pool) until the ships created reach
     // *MaxCount or the pool empties.
     int PopulateUpTo(SpawnRequest const* request, float const* time, unsigned int const* maxCount);
-    // FUN_06ef9dc0: the density; the callers compare it unsigned and widen it to 64 bits
+    // The density; the callers compare it unsigned and widen it to 64 bits
     // before converting it to floating point.
     unsigned int GetDensity() const
     {

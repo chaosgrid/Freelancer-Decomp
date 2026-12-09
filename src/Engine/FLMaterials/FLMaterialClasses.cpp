@@ -5,10 +5,10 @@
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp and shadows_inl.h.
 
 #include "FLMaterialsInternal.h"
-#include "EngBase/EngBase.h" // IEngine
+#include "EngBase/EngBase.h"
 #include "Port/BitCast.h"
 #include "Render/FvfSize.h"
-#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstring>
@@ -107,7 +107,8 @@ namespace
 
     unsigned char g_EnvMapGlassGuard = 0;
     unsigned long g_EnvMapGlassCRC = 0;
-    void FlmDestroyEnvMapGlassCRC() {} // 066f6320: RET, registered at first CRC use.
+    // Retail: 0x066f6320
+    void FlmDestroyEnvMapGlassCRC() {} // RET, registered at first CRC use.
 
     const unsigned long g_EnvMapTss0[] = {
         D3DTSS_COLOROP, D3DTOP_MODULATE2X, D3DTSS_COLORARG1, D3DTA_TEXTURE,
@@ -344,7 +345,6 @@ namespace
         return &table.Descriptors[0].Entry;
     }
 
-    // DAT_06704060 / 067022C4 / 067022C8 / 06701394 — FUN_066F8C50.
     const float NOMAD_PERIOD = 5.0f;
     const float NOMAD_COLOR_SCALE = 255.0f;
     const double NOMAD_HALF = 0.5; // double DAT_067022c8
@@ -382,10 +382,11 @@ namespace
         return (char*)(lockOut->Vertices);
     }
 
-    void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out) // FUN_066f9500
+    // Retail: 0x066f9500
+    void NomadComposeViewWorld(const Transform* world, const Transform* view, Transform* out)
     {
         if (g_NomadMath == nullptr)
-            g_NomadMath = Create3DMathEngine(); // FUN_067006d0
+            g_NomadMath = Create3DMathEngine();
         Transform combined;
         g_NomadMath->MulTransform(combined, *view, *world);
         *out = combined;
@@ -397,7 +398,7 @@ namespace
         NomadComposeViewWorld(world, view, &combined);
         // Retail re-reads the cache after MulTransform, independently of its helper.
         if (g_NomadMath == nullptr)
-            g_NomadMath = Create3DMathEngine(); // FUN_067006d0
+            g_NomadMath = Create3DMathEngine();
         const Vector minusZ = {0.0f, 0.0f, -1.0f};
         g_NomadMath->InverseRotate(*outLight, combined, minusZ);
     }
@@ -548,8 +549,9 @@ namespace
         return BitCast<float>((unsigned long)((intptr_t)(found)));
     }
 
-    // 066f8c84: the engine is captured before the root lookup; a non-null Context always
+    // The engine is captured before the root lookup; a non-null Context always
     // calls slot 49 (GetInstanceRelative), result unused.
+    // Retail: 0x066f8c84
     float NomadFadeLookup(MaterialSubmitContext* context)
     {
         IEngine* engine = g_FlmEngineOuter;
@@ -628,7 +630,8 @@ namespace
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
-    // FUN_066f9ea0: normal and EH paths restore 0x17 before 0x0e.
+    // Normal and EH paths restore 0x17 before 0x0e.
+    // Retail: 0x066f9ea0
     Genresult SubmitPlanetWaterGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                 unsigned long prim, unsigned long start, unsigned long count,
                                 unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
@@ -646,8 +649,9 @@ namespace
         return result;
     }
 
-    // LAB_06700260: both initial gates return zero before reading Context.
+    // Both initial gates return zero before reading Context.
     // Enabled HUDAnim then uses the complete shared granted-FVF draw sequence.
+    // Retail: 0x06700260
     Genresult SubmitHUDAnimatedGeometry(unsigned long hudAnimFlag, IRPDraw* rpDraw, IRenderPipeline* pipeline,
                             IVertexBufferManager* vbMgr, MaterialSubmitContext* context, unsigned long prim, unsigned long start,
                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -722,8 +726,9 @@ namespace
         }
     };
 
-    // 066fb540: mandatory Context, optional mesh/count/engine gates.
+    // Mandatory Context, optional mesh/count/engine gates.
     // QI owners and state savers unwind in reverse construction order.
+    // Retail: 0x066fb540
     Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
@@ -752,8 +757,9 @@ namespace
         return WireDrawEdges(pipeline, vertexBufferManager, mesh, wireColor, 0, false);
     }
 
-    // LAB_066f5dc0: Candidate forwarding or two passes. The resolved handle
+    // Candidate forwarding or two passes. The resolved handle
     // is borrowed by reference because retail reloads it after draw/query calls.
+    // Retail: 0x066f5dc0
     Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
                               unsigned long envMapFlag, const unsigned long& envMapResolvedHandle,
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
@@ -802,7 +808,8 @@ namespace
         return (Genresult)(count);
     }
 
-    // 066f6b40: engine/userdata may be null, Context and material are mandatory.
+    // Engine/userdata may be null, Context and material are mandatory.
+    // Retail: 0x066f6b40
     Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long primArg, unsigned long startArg, unsigned long countArg,
                                  unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
@@ -1015,9 +1022,9 @@ Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexB
     return GR_OK;
 }
 
+// Retail: 0x066f7f70
 void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long index)
 {
-    // 066f7f70.
     void* result = nullptr;
     switch (index)
     {
@@ -1038,11 +1045,13 @@ void* __thiscall CGenericPropertyMaterial::GetParameterAddress(unsigned long ind
 
 CBackdropMaterial::CBackdropMaterial() : m_Backdrop(0), m_BackdropNameMatchCopy(0) {}
 
+// Retail: 0x066f2e30
 Genresult DACOM_API CBackdropMaterial::Teardown(MaterialSubmitContext* context)
 {
     return TeardownBackdrop(context);
 }
 
+// Retail: 0x066f2ec0
 Genresult DACOM_API CBackdropMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                               unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                               unsigned long flags)
@@ -1056,6 +1065,7 @@ const char* __thiscall CBackdropMaterial::ClassName()
     return (m_Backdrop != 0) ? g_NameBackdropMaterial : g_NameStarsphereMaterial;
 }
 
+// Retail: 0x066f2cf0
 Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
 {
     const AggregatedComponentDesc* agg = static_cast<const AggregatedComponentDesc*>(arg);
@@ -1064,6 +1074,7 @@ Genresult __thiscall CBackdropMaterial::InitializeFromDescriptor(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x066f2da0
 Genresult DACOM_API CBackdropMaterial::Bind(MaterialSubmitContext* context)
 {
     if (context == nullptr)
@@ -1126,14 +1137,15 @@ Genresult CBackdropMaterial::DrawBackdrop(MaterialSubmitContext* context, unsign
     return result;
 }
 
+// Retail: 0x066f4000
 Genresult DACOM_API CCloakMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     return GR_OK;
 }
 
+// Retail: 0x066f42e0
 Genresult DACOM_API CCloakMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // LAB_066f42e0.
     TeardownCandidateIgnoringResult(context);
     return GR_OK;
 }
@@ -1152,9 +1164,10 @@ Genresult DACOM_API CCloakMaterial::Submit(MaterialSubmitContext* context, unsig
                                   forwardFlags);
 }
 
+// Retail: 0x066f3ff0
 Genresult DACOM_API CCloakMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x2a; // 066f3ff0
+    *out = 0x2a;
     return GR_OK;
 }
 
@@ -1170,10 +1183,11 @@ unsigned long __thiscall CCloakMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x066f4010
 Genresult DACOM_API CCloakMaterial::Bind(MaterialSubmitContext* context)
 {
     // Cloak inherits opacity from the root-instance value and candidate material.
-    float base = FlmRootInstanceValue(context, 1.0f); // 0x3f800000
+    float base = FlmRootInstanceValue(context, 1.0f);
 
     IMaterial* candidate = nullptr;
     if (context != nullptr)
@@ -1228,14 +1242,15 @@ CColorizeMaterial::CColorizeMaterial() : m_ColorizeExtraW(0.0f), m_ColorizeOptio
     SeedWhiteMaterial();
 }
 
+// Retail: 0x066f4000
 Genresult DACOM_API CColorizeMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     return GR_OK;
 }
 
+// Retail: 0x066f5010
 Genresult DACOM_API CColorizeMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // LAB_066f5010.
     TeardownCandidateIgnoringResult(context);
     return GR_OK;
 }
@@ -1321,6 +1336,7 @@ Genresult __thiscall CColorizeMaterial::StoreParameterValue(unsigned long index,
     return GR_OK;
 }
 
+// Retail: 0x066f4680
 unsigned long __thiscall CColorizeMaterial::GetParameterTable(void** outBase)
 {
     // The eleven-property schema.
@@ -1330,6 +1346,7 @@ unsigned long __thiscall CColorizeMaterial::GetParameterTable(void** outBase)
     return 11;
 }
 
+// Retail: 0x066f4a00
 void* __thiscall CColorizeMaterial::GetParameterAddress(unsigned long index)
 {
     void* result = nullptr;
@@ -1360,7 +1377,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         // Only this branch binds our texture/TSS.
         PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
         ApplyTssFromTextureBlock(0, m_TextureBlock);
-        PipelineApplyTssTable(m_Pipeline, 0, g_CloakTss); // DAT_06701768
+        PipelineApplyTssTable(m_Pipeline, 0, g_CloakTss);
         PipelineApplyTssTable(m_Pipeline, 1, g_CloakTss);
     }
     else
@@ -1412,7 +1429,7 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
     m_Pipeline->SetMaterial(&m_Material);
     // Equal/greater/unordered take the plain table.
     PipelineApplyRsTable(m_Pipeline, (double)(opacity) < CLOAK_COLORIZE_THRESHOLD
-        ? g_CloakRsBlend : g_CloakRsPlain); // DAT_06701738 / DAT_06701718
+        ? g_CloakRsBlend : g_CloakRsPlain);
     return GR_OK;
 }
 
@@ -1421,6 +1438,7 @@ CEngineGlowMaterial::CEngineGlowMaterial() : m_Unread68(0)
     SeedWhiteMaterial();
 }
 
+// Retail: 0x066f5700
 Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     // Reset the material before EnvMap setup.
@@ -1435,21 +1453,23 @@ Genresult DACOM_API CEngineGlowMaterial::ApplyVerify(void* /*Context*/, void* /*
     return verify;
 }
 
+// Retail: 0x066f56e0
 Genresult DACOM_API CEngineGlowMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08; // 066f56e0
+    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
     return GR_OK;
 }
 
 const char* __thiscall CEngineGlowMaterial::ClassName() { return g_NameEngineGlowMaterial; }
 
+// Retail: 0x066f6a40
 Genresult __thiscall CEngineGlowMaterial::InitializeFromDescriptor(void* /*Arg*/)
 {
-    // 066f6a40.
     m_Unread68 = 0;
     return GR_OK;
 }
 
+// Retail: 0x066f5370
 unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CEngineGlowMaterial>();
@@ -1458,6 +1478,7 @@ unsigned long __thiscall CEngineGlowMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x066f5760
 Genresult DACOM_API CEngineGlowMaterial::Bind(MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
@@ -1486,6 +1507,7 @@ CEnvMapMaterial::~CEnvMapMaterial() noexcept(false)
     m_EnvMapTexNameCRC = 0;
 }
 
+// Retail: 0x066f6240
 Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext* context)
 {
     // EnvMap restores its dynamic stage state using the retained texture handle.
@@ -1500,6 +1522,7 @@ Genresult DACOM_API CEnvMapMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x066f5dc0
 Genresult DACOM_API CEnvMapMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                             unsigned long flags)
@@ -1508,9 +1531,10 @@ Genresult DACOM_API CEnvMapMaterial::Submit(MaterialSubmitContext* context, unsi
                            m_EnvMapResolvedHandle, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
+// Retail: 0x066f56e0
 Genresult DACOM_API CEnvMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08; // 066f56e0
+    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
     return GR_OK;
 }
 
@@ -1616,6 +1640,7 @@ Genresult DACOM_API CEnvMapMaterial::Bind(MaterialSubmitContext* context)
 
 CExclusionZoneMaterial::CExclusionZoneMaterial() : m_Unread68(0) {}
 
+// Retail: 0x066f6b40
 Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                    unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                    unsigned long flags)
@@ -1624,21 +1649,23 @@ Genresult DACOM_API CExclusionZoneMaterial::Submit(MaterialSubmitContext* contex
                               &m_Material);
 }
 
+// Retail: 0x066f8010
 Genresult DACOM_API CExclusionZoneMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x2a : 0x28; // 066f8010
+    *out = m_AlphaBlend != 0 ? 0x2a : 0x28;
     return GR_OK;
 }
 
 const char* __thiscall CExclusionZoneMaterial::ClassName() { return g_NameExclusionZoneMaterial; }
 
+// Retail: 0x066f6a40
 Genresult __thiscall CExclusionZoneMaterial::InitializeFromDescriptor(void* /*Arg*/)
 {
-    // 066f6a40.
     m_Unread68 = 0;
     return GR_OK;
 }
 
+// Retail: 0x066f66e0
 unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CExclusionZoneMaterial>();
@@ -1647,6 +1674,7 @@ unsigned long __thiscall CExclusionZoneMaterial::GetParameterTable(void** outBas
     return 10;
 }
 
+// Retail: 0x066f6a60
 Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
@@ -1657,6 +1685,7 @@ Genresult DACOM_API CExclusionZoneMaterial::Bind(MaterialSubmitContext* /*Contex
     return GR_OK;
 }
 
+// Retail: 0x066f7640
 Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
@@ -1666,6 +1695,7 @@ Genresult DACOM_API CGlassMaterial::Submit(MaterialSubmitContext* context, unsig
 
 const char* __thiscall CGlassMaterial::ClassName() { return g_NameGlassMaterial; }
 
+// Retail: 0x066f7190
 unsigned long __thiscall CGlassMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CGlassMaterial>();
@@ -1674,6 +1704,7 @@ unsigned long __thiscall CGlassMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x066f7500
 Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
 {
     if (GetDiffuseAlpha() < GLASS_RAISE_THRESHOLD)
@@ -1692,14 +1723,16 @@ Genresult DACOM_API CGlassMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x066f8010
 Genresult DACOM_API CHUDIconMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x2a : 0x28; // 066f8010
+    *out = m_AlphaBlend != 0 ? 0x2a : 0x28;
     return GR_OK;
 }
 
 const char* __thiscall CHUDIconMaterial::ClassName() { return g_NameHUDIconMaterial; }
 
+// Retail: 0x066f7c10
 unsigned long __thiscall CHUDIconMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CHUDIconMaterial>();
@@ -1708,6 +1741,7 @@ unsigned long __thiscall CHUDIconMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x066f8030
 Genresult DACOM_API CHUDIconMaterial::Bind(MaterialSubmitContext* context)
 {
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
@@ -1768,6 +1802,7 @@ Genresult DACOM_API CNomadMaterial::ApplyVerify(void* /*Context*/, void* /*Extra
     return verifyResult;
 }
 
+// Retail: 0x066f88b0
 Genresult DACOM_API CNomadMaterial::ResolveTextures(float delta)
 {
     if (m_NomadRegular != 0)
@@ -1783,6 +1818,7 @@ Genresult DACOM_API CNomadMaterial::Teardown(MaterialSubmitContext* /*Context*/)
     return GR_OK;
 }
 
+// Retail: 0x066f8c50
 Genresult DACOM_API CNomadMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
@@ -1791,14 +1827,16 @@ Genresult DACOM_API CNomadMaterial::Submit(MaterialSubmitContext* context, unsig
                        m_Pipeline, context, primType, start, count, ibStart, indexSpan);
 }
 
+// Retail: 0x066f8930
 Genresult DACOM_API CNomadMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa2; // 066f8930
+    *out = 0xa2;
     return GR_OK;
 }
 
 const char* __thiscall CNomadMaterial::ClassName() { return g_NameNomadMaterial; }
 
+// Retail: 0x066f8840
 Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
 {
     // Both accumulators are reset before the required name lookup.
@@ -1810,6 +1848,7 @@ Genresult __thiscall CNomadMaterial::InitializeFromDescriptor(void* arg)
     return GR_OK;
 }
 
+// Retail: 0x066f84a0
 unsigned long __thiscall CNomadMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmNomadParamsBase();
@@ -1818,6 +1857,7 @@ unsigned long __thiscall CNomadMaterial::GetParameterTable(void** outBase)
     return 9;
 }
 
+// Retail: 0x066f87a0
 void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
 {
     void* result = nullptr;
@@ -1837,6 +1877,7 @@ void* __thiscall CNomadMaterial::GetParameterAddress(unsigned long index)
     return result;
 }
 
+// Retail: 0x066f8940
 Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_StageCounter = 0;
@@ -1866,9 +1907,9 @@ Genresult DACOM_API CNomadMaterial::Bind(MaterialSubmitContext* /*Context*/)
 
 CPlanetWaterMaterial::CPlanetWaterMaterial() : m_MatAnim(nullptr) {}
 
+// Retail: 0x066fa160
 CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
 {
-    // 066fa160.
     if (m_MatAnim != nullptr)
     {
         m_MatAnim->Release();
@@ -1876,6 +1917,7 @@ CPlanetWaterMaterial::~CPlanetWaterMaterial() noexcept(false)
     }
 }
 
+// Retail: 0x066f9c00
 Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     struct AnimationLibraryReference
@@ -1907,24 +1949,25 @@ Genresult DACOM_API CPlanetWaterMaterial::ApplyVerify(void* /*Context*/, void* /
     return verify;
 }
 
+// Retail: 0x066f9e50
 Genresult DACOM_API CPlanetWaterMaterial::Teardown(MaterialSubmitContext* context)
 {
-    // 066f9e50.
     if (m_MatAnim != nullptr)
         PipelineSetTextureStageState(m_Pipeline, 0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
     return CMaterialImpl::Teardown(context);
 }
 
+// Retail: 0x066f9ea0
 Genresult DACOM_API CPlanetWaterMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                  unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                  unsigned long flags)
 {
-    // FUN_066f9ea0.
     return SubmitPlanetWaterGeometry(m_Pipeline, m_RpDraw, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 const char* __thiscall CPlanetWaterMaterial::ClassName() { return g_NamePlanetWaterMaterial; }
 
+// Retail: 0x066f9890
 unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CPlanetWaterMaterial>();
@@ -1933,6 +1976,7 @@ unsigned long __thiscall CPlanetWaterMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x066f9cd0
 Genresult DACOM_API CPlanetWaterMaterial::Bind(MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
@@ -1970,9 +2014,9 @@ CShadowMaterial::CShadowMaterial()
     SeedWhiteMaterial();
 }
 
+// Retail: 0x066faad0
 CShadowMaterial::~CShadowMaterial() noexcept(false)
 {
-    // 066faad0.
     if (m_ShadowTextureRecord != nullptr)
     {
         m_ShadowTextureLibrary->ReleaseTextureRecord(m_ShadowTextureRecord);
@@ -1981,11 +2025,13 @@ CShadowMaterial::~CShadowMaterial() noexcept(false)
     }
 }
 
+// Retail: 0x066fa530
 Genresult DACOM_API CShadowMaterial::Teardown(MaterialSubmitContext* context)
 {
     return ShadowCandidateDispatch(context);
 }
 
+// Retail: 0x066fa5c0
 Genresult DACOM_API CShadowMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                             unsigned long flags)
@@ -2131,6 +2177,7 @@ Genresult CShadowMaterial::ShadowCandidateDispatch(MaterialSubmitContext* contex
     return submit->ReplacedMaterial->Teardown(context);
 }
 
+// Retail: 0x066fadb0
 Genresult DACOM_API CVisibleCounterMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
     return GR_OK;
@@ -2147,14 +2194,16 @@ Genresult DACOM_API CVisibleCounterMaterial::Submit(MaterialSubmitContext* conte
     return GR_OK;
 }
 
+// Retail: 0x066f56e0
 Genresult DACOM_API CVisibleCounterMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08; // 066f56e0
+    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
     return GR_OK;
 }
 
 const char* __thiscall CVisibleCounterMaterial::ClassName() { return g_NameVisibleCounterMaterial; }
 
+// Retail: 0x066fadb0
 Genresult DACOM_API CVisibleCounterMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     return GR_OK;
@@ -2167,6 +2216,7 @@ CWireMaterial::CWireMaterial()
     SeedWhiteMaterial();
 }
 
+// Retail: 0x066fb540
 Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                           unsigned long flags)
@@ -2175,9 +2225,10 @@ Genresult DACOM_API CWireMaterial::Submit(MaterialSubmitContext* context, unsign
                       count, indexSpan);
 }
 
+// Retail: 0x066fb1e0
 Genresult DACOM_API CWireMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa0; // 066fb1e0
+    *out = 0xa0;
     return GR_OK;
 }
 
@@ -2271,6 +2322,7 @@ Genresult __thiscall CWireMaterial::StoreParameterValue(unsigned long index, voi
     return GR_OK;
 }
 
+// Retail: 0x066fb090
 unsigned long __thiscall CWireMaterial::GetParameterTable(void** outBase)
 {
     void* table = FlmWireColorDescBase(false);
@@ -2287,6 +2339,7 @@ void* __thiscall CWireMaterial::GetParameterAddress(unsigned long index)
     return &m_WireColorR;
 }
 
+// Retail: 0x066fb490
 Genresult DACOM_API CWireMaterial::Bind(MaterialSubmitContext* /*Context*/)
 {
     m_Pipeline->SetMaterial(&m_Material);
@@ -2304,9 +2357,9 @@ CHUDAnimMaterial::CHUDAnimMaterial() : m_MatAnim(nullptr), m_HUDAnimFlag(0), m_M
     SeedWhiteMaterial();
 }
 
+// Retail: 0x06700590
 CHUDAnimMaterial::~CHUDAnimMaterial() noexcept(false)
 {
-    // 06700590.
     if (m_MatAnim != nullptr)
     {
         m_MatAnim->Release();
@@ -2393,23 +2446,25 @@ Genresult DACOM_API CHUDAnimMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06700260
 Genresult DACOM_API CHUDAnimMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                              unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                              unsigned long flags)
 {
-    // LAB_06700260.
     return SubmitHUDAnimatedGeometry(m_HUDAnimFlag, m_RpDraw, m_Pipeline, m_VertexBufferManager, context, primType, start, count,
                          ibStart, indexSpan, flags);
 }
 
+// Retail: 0x066f56e0
 Genresult DACOM_API CHUDAnimMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_AlphaBlend != 0 ? 0x0a : 0x08; // 066f56e0
+    *out = m_AlphaBlend != 0 ? 0x0a : 0x08;
     return GR_OK;
 }
 
 const char* __thiscall CHUDAnimMaterial::ClassName() { return g_NameHUDAnimMaterial; }
 
+// Retail: 0x066ffb70
 unsigned long __thiscall CHUDAnimMaterial::GetParameterTable(void** outBase)
 {
     const void* table = FlmGenericParamsBase<CHUDAnimMaterial>();
@@ -2428,8 +2483,8 @@ Genresult DACOM_API CHUDAnimMaterial::Bind(MaterialSubmitContext* context)
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, TRUE);
     PipelineSetTextureStageTexture(m_Pipeline, 0, TextureHandleAt(m_TextureBlock));
     ApplyTssFromTextureBlock(0, m_TextureBlock);
-    PipelineApplyTssTable(m_Pipeline, 0, g_GlassTss0); // DAT_067030c4
-    PipelineApplyTssTable(m_Pipeline, 1, g_HUDAnimTss1); // DAT_067030fc
+    PipelineApplyTssTable(m_Pipeline, 0, g_GlassTss0);
+    PipelineApplyTssTable(m_Pipeline, 1, g_HUDAnimTss1);
     PipelineApplyRsTable(m_Pipeline, m_AlphaBlend != 0 ? g_HUDIconRsBlend : g_HUDIconRsOpaque);
     if (m_MatAnim == nullptr)
         return GR_OK;

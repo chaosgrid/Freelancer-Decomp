@@ -27,23 +27,23 @@
 #include "Network/ConnectFlow.h"
 #include "GameFlow/GF.h"
 #include "Space/SpaceApp.h"
-#include "Player.h" // GetPlayerBaseID (FUN_004c4810's DAT_00673358)
-#include "MainCommandHandler.h"   // SetClientQuitRequested (DAT_0067ecbd)
-#include "NeuroNet/NNModal.h"               // g_NNScreenUp (DAT_0067dcc8)
+#include "Player.h"
+#include "MainCommandHandler.h"
+#include "NeuroNet/NNModal.h"
 #include "Space/PlayerSpawn.h"           // ResetMissionOfferAnswer (FUN_004c55b0)
 #include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate / SetFadeTarget (FUN_00412070 / 00412050)
 #include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0)
 #include "GameFlow/LocationController.h"     // ResetClientLocationController / EnterClientLocationBase
 #include "GameFlow/NavBar.h"                // CNavBar::DestroyBar (FUN_00442130)
 #include "Common/Audio/SoundConfig.h"           // SetClientAudioMode (FUN_00428030)
-#include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10)
+#include "Interface/Win3D.h"
 
-#include "Common/Universe.h"        // Universe::get_base_id
+#include "Common/Universe.h"
 
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer (CharacterSkipAutosave)
-#include "Server/IServerTypes.h"    // CHARACTER_ID
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Server/IServerTypes.h"
+#include "DACOM/DACOM.h"
 
 #include <stdarg.h>
 #include <stddef.h>
@@ -148,7 +148,6 @@ namespace
         // reproduced.
         DestroyPreviousState(previousState);
 
-        // FUN_005a8260, FUN_005a8960(&DAT_00679d04), FUN_005aa680.
         ShutdownServerConnection();
         if (!ConnectAndLogin(g_Display.INIPath.Text))
             return previousState;

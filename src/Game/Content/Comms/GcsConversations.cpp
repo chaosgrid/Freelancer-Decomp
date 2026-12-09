@@ -6,25 +6,25 @@
 
 #include "GcsInternal.h"
 
-#include "NPCs/ContentShipBase.h"            // CContentShipBase
+#include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"     // game time
-#include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
-#include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220), FindFormationLeader
+#include "Core/ContentPlayerState.h"
+#include "SpaceSupport/ShipFormations.h"
 #include "Port/Vc6Sort.h"
 #include "Core/RandomIndex.h"
 #include "Guides/Guides.h"            // CContentGuide::GetTargets (slot +0x34)
 #include "Guides/GuidesInternal.h"    // CTradeGuide slots +0x4c / +0x50
-#include "NPCs/ContentNpcShip.h"             // CContentNpcShip
-#include "Universe/SystemInfo.h"      // CSystemInfo, GetSystemInfos
+#include "NPCs/ContentNpcShip.h"
+#include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 
 // =======================================================================================
 // Conversations
 // =======================================================================================
 
+// Retail: 0x06ee2b70
 CGcsConversation::~CGcsConversation()
 {
-    // FUN_06ee2b70.
     while (!m_Lines.empty())
     {
         if (m_Lines.front() != nullptr)
@@ -33,16 +33,16 @@ CGcsConversation::~CGcsConversation()
     }
 }
 
+// Retail: 0x06ee1f40
 void CGcsConversation::Start()
 {
-    // LAB_06ee1f40.
     if (!m_Lines.empty())
         m_Lines.front()->Play();
 }
 
+// Retail: 0x06ee1f60
 bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
-    // FUN_06ee1f60.
     for (std::vector<CGcsLine*>::iterator it = m_Lines.begin(); it != m_Lines.end(); ++it)
     {
         if (!(*it)->IsDone(done))
@@ -61,9 +61,9 @@ bool CGcsConversation::OnMessage(pub::Controller::CommCompleteMessage const* don
     return false;
 }
 
+// Retail: 0x06ed6da0
 bool CGcsConversation::IsFinished()
 {
-    // LAB_06ed6da0.
     return m_Finished;
 }
 
@@ -84,6 +84,7 @@ bool CGcsConversation::AddLine(CGcsLine* line)
 // Conversation classes
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x06ee8880
 CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
@@ -91,7 +92,6 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
     , m_DockIndex(event->DockIndex)
     , m_TerminalType(event->TerminalType)
 {
-    // FUN_06ee8880.
     m_Lines.reserve(2);
     if (!AddLine(new CGcsLineLaunchClearance(m_System, m_Speaker, m_Listener, m_TerminalType)))
     {
@@ -104,18 +104,18 @@ CGcsLaunchConversation::CGcsLaunchConversation(CGcsLaunchEvent const* event)
         m_System = nullptr;
 }
 
+// Retail: 0x06ee8870
 bool CGcsLaunchConversation::IsValid()
 {
-    // LAB_06ee8870.
     return m_System != nullptr;
 }
 
+// Retail: 0x06ee4cd0
 CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent const* event)
     : m_System(event->System)
     , m_Player(event->Player)
     , m_Object(event->Object)
 {
-    // FUN_06ee4cd0.
     m_Lines.reserve(2);
 
     // The leader is not null-tested.
@@ -213,9 +213,9 @@ CGcsPlayerHailConversation::CGcsPlayerHailConversation(CGcsPlayerObjectEvent con
         m_System = nullptr;
 }
 
+// Retail: 0x06ee8870
 bool CGcsPlayerHailConversation::IsValid()
 {
-    // LAB_06ee8870.
     return m_System != nullptr;
 }
 
@@ -593,9 +593,9 @@ void CGcsCombatConversation::AddFleeLines(CGcsCombatFleeEvent const* event,
     AddFormationAcks(ship);
 }
 
+// Retail: 0x06ee8870
 bool CGcsCombatConversation::IsValid()
 {
-    // LAB_06ee8870.
     return m_System != nullptr;
 }
 
@@ -654,12 +654,12 @@ bool CGcsCombatConversation::AddEnemySightedLine(CContentShipBase* ship)
     return AddLineOrClear(line);
 }
 
+// Retail: 0x06ee55f0
 CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
 {
-    // FUN_06ee55f0.
     m_Lines.reserve(2);
     CGcsLine* line = nullptr;
     switch (event->GetType())
@@ -722,9 +722,9 @@ CGcsScanConversation::CGcsScanConversation(CGcsScanEvent const* event)
     m_System = nullptr;
 }
 
+// Retail: 0x06ee8870
 bool CGcsScanConversation::IsValid()
 {
-    // LAB_06ee8870.
     return m_System != nullptr;
 }
 
@@ -762,12 +762,12 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06ee7b00
 CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
     : m_System(event->System)
     , m_Ship(event->Ship)
     , m_Kind(event->Kind)
 {
-    // FUN_06ee7b00.
     m_Lines.reserve(1);
 
     // The guide is not null-tested; retail calls its type getter (slot +0x28) again for every
@@ -889,15 +889,15 @@ CGcsFidgetConversation::CGcsFidgetConversation(CGcsFidgetEvent const* event)
         m_System = nullptr;
 }
 
+// Retail: 0x06ee8870
 bool CGcsFidgetConversation::IsValid()
 {
-    // LAB_06ee8870.
     return m_System != nullptr;
 }
 
+// Retail: 0x06ee7c72
 bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const& members)
 {
-    // E.g. 06ee7c72.
     unsigned int const shipID = m_Ship->SpaceObjID;
     if (!AddLine(new CGcsLineFidgetStatusQuery(m_System, shipID, 0)))
     {
@@ -916,6 +916,7 @@ bool CGcsFidgetConversation::AddStatusQuery(std::vector<CContentShipBase*> const
     return true;
 }
 
+// Retail: 0x06ee6e60
 CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
@@ -925,7 +926,6 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
     , m_Response(event->Response)
     , m_WaitedInQueue(event->WaitedInQueue)
 {
-    // FUN_06ee6e60.
     m_Lines.reserve(2);
     unsigned int targetType = 0;
     pub::SpaceObj::GetType(m_Speaker, targetType);
@@ -1036,12 +1036,12 @@ CGcsDockConversation::CGcsDockConversation(CGcsDockGrantedEvent const* event)
         m_System = nullptr;
 }
 
+// Retail: 0x06ee2000
 CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     : m_System(event->System)
     , m_Speaker(event->Speaker)
     , m_Listener(event->Listener)
 {
-    // FUN_06ee2000.
     m_Lines.reserve(4);
 
     // A station without a reputation handle (+8) gets no line; the object is not null-tested.
@@ -1050,7 +1050,7 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     CContentSpaceObj* const station = m_System->FindShipOrSolar(m_Speaker);
     if (station->ReputationHandle == nullptr)
         return;
-    int stationRep = station->ReputationHandle->GetReputation();       // FUN_06f33f80
+    int stationRep = station->ReputationHandle->GetReputation();
     float attitude = 0.0f;
     pub::Reputation::GetAttitude(stationRep, shipRep, attitude);
 
@@ -1127,16 +1127,16 @@ CGcsDockHailConversation::CGcsDockHailConversation(CGcsObjectEvent const* event)
     }
 }
 
+// Retail: 0x06ee6e20
 bool CGcsDockHailConversation::IsValid()
 {
-    // FUN_06ee6e20.
     return m_System != nullptr && m_System->FindShip(m_Listener) != nullptr &&
            m_System->FindShipOrSolar(m_Speaker) != nullptr;
 }
 
+// Retail: 0x06ee6e20
 bool CGcsDockConversation::IsValid()
 {
-    // FUN_06ee6e20.
     return m_System != nullptr && m_System->FindShip(m_Listener) != nullptr &&
            m_System->FindShipOrSolar(m_Speaker) != nullptr;
 }

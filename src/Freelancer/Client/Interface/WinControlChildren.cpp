@@ -39,34 +39,34 @@ CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const*
     return static_cast<CNNButtonControl*>(created);
 }
 
+// Retail: 0x005a0d00
 CWireButtonControl* CWinControl::CreateWireButtonControl(char const* name, char const* soundName,
                                                        Vector const* position, Vector const* halfExtents,
                                                        unsigned char alwaysWhite, unsigned char noZEnable,
                                                        int toolTipIDs, int commandID, int edgeMask)
 {
-    // FUN_005a0d00.
     CWin3D* const created = WinFactoryCreate(name, "WireButtonControl", this, nullptr);
     if (created != nullptr)
     {
         CWireButtonControl* const wire = static_cast<CWireButtonControl*>(created);
         wire->Init(soundName, position, halfExtents, alwaysWhite, noZEnable, toolTipIDs, commandID,
-                   (unsigned)edgeMask); // FUN_005a3ee0
+                   (unsigned)edgeMask);
     }
     return static_cast<CWireButtonControl*>(created);
 }
 
+// Retail: 0x005a0d60
 CWireStaticControl* CWinControl::CreateWireStaticControl(char const* name, Vector const* position,
                                                        Vector const* halfExtents, unsigned char alwaysWhite,
                                                        unsigned char noZEnable, int toolTipIDs,
                                                        int edgeMask)
 {
-    // FUN_005a0d60.
     CWin3D* const created = WinFactoryCreate(name, "WireStaticControl", this, nullptr);
     if (created != nullptr)
     {
         CWireStaticControl* const wire = static_cast<CWireStaticControl*>(created);
         wire->Init(position, halfExtents, alwaysWhite, noZEnable, toolTipIDs,
-                   (unsigned)edgeMask); // FUN_005a3360
+                   (unsigned)edgeMask);
     }
     return static_cast<CWireStaticControl*>(created);
 }
@@ -107,11 +107,11 @@ CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* sty
     return text;
 }
 
+// Retail: 0x005a17e0
 CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position, float width,
                                      float height, int minimum, int maximum, int page,
                                      unsigned char horizontal)
 {
-    // FUN_005a17e0.
     UIPayloadScrollCycle payload;
     payload.Right = width;
     payload.Bottom = height;
@@ -124,9 +124,9 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
                                                                       &payload));
     if (scroll != nullptr)
     {
-        scroll->SetScrollOffset(position);   // FUN_005972d0
-        scroll->SetValue(0.0f);              // FUN_00595db0
-        scroll->SetHorizontal(horizontal != 0); // FUN_00597550
+        scroll->SetScrollOffset(position);
+        scroll->SetValue(0.0f);
+        scroll->SetHorizontal(horizontal != 0);
     }
     return scroll;
 }
@@ -148,9 +148,9 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
                                                                      &payload));
     if (cycle != nullptr)
     {
-        cycle->SetScrollOffset(position);   // FUN_005972d0
-        cycle->SetValue(0.0f);              // FUN_00595db0
-        cycle->SetHorizontal(horizontal != 0); // FUN_00597550
+        cycle->SetScrollOffset(position);
+        cycle->SetValue(0.0f);
+        cycle->SetHorizontal(horizontal != 0);
     }
     return cycle;
 }
@@ -161,16 +161,16 @@ CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, floa
     // FUN_005a10e0: retail does not test the factory's result for null.
     CRichTextWin* const text =
         static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", this, nullptr));
-    text->SetNormSize(width, height);          // FUN_00579cc0
-    text->SetAttachOffset(attachOffset);       // FUN_00579c40
-    text->SetAutoScrollbar(autoScrollbar);    // FUN_005799f0
+    text->SetNormSize(width, height);
+    text->SetAttachOffset(attachOffset);
+    text->SetAutoScrollbar(autoScrollbar);
     return text;
 }
 
+// Retail: 0x005a1900
 CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* attachOffset,
                                               float width, float height, wchar_t* caption)
 {
-    // FUN_005a1900.
     UIPayloadText payload;
     payload.Right = width;
     payload.Bottom = height;
@@ -182,6 +182,7 @@ CRichTextEditWin* CWinControl::CreateUITextEdit(char const* name, Vector const* 
     return edit;
 }
 
+// Retail: 0x005a1950
 CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(char const* name, char const* soundName,
                                                                        Vector const* position,
                                                                        Vector const* halfExtents,
@@ -190,13 +191,12 @@ CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(char co
                                                                        unsigned captionIDs, int commandID,
                                                                        int edgeMask)
 {
-    // FUN_005a1950.
     CWin3D* const created = WinFactoryCreate(name, "RichTextWireButtonControl", this, nullptr);
     if (created != nullptr)
     {
         CRichTextWireButtonControl* const wire = static_cast<CRichTextWireButtonControl*>(created);
         wire->Init(soundName, position, halfExtents, alwaysWhite, noZEnable, toolTipIDs, captionIDs,
-                   commandID, (unsigned)edgeMask); // FUN_005a4810
+                   commandID, (unsigned)edgeMask);
     }
     return static_cast<CRichTextWireButtonControl*>(created);
 }
@@ -212,7 +212,7 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
     {
         CNNEditControl* const edit = static_cast<CNNEditControl*>(created);
         edit->Init(styleName, position, hardpoint, width, height, fontScale, ids, justification, textToolTipIDs,
-                   0); // FUN_0058a110
+                   0);
     }
     return static_cast<CNNEditControl*>(created);
 }
@@ -239,9 +239,9 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
     return static_cast<CNNToggleButtonControl*>(created);
 }
 
+// Retail: 0x005a1340
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder)
 {
-    // FUN_005a1340.
     ClientMeshAABB box;
     if (!holder->QueryAABB(&box))
         return false;

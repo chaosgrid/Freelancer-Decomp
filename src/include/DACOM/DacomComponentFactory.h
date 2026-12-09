@@ -57,7 +57,7 @@ public:
         return remaining;
     }
 
-    unsigned long RefCount; // +0x04
+    unsigned long RefCount;
     const char* Name;       // +0x08  the registered component name
 };
 

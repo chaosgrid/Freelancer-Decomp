@@ -10,7 +10,7 @@
 
 #include "RandomMissionDB.h"
 #include "Core/ContentInternal.h"
-#include "Core/IDLists.h"   // AppendUnique
+#include "Core/IDLists.h"
 #include "Core/RandomIndex.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -33,7 +33,6 @@
 // DAT_06fd0d2c (static init LAB_06f56040, atexit FUN_06f56070).
 std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 
-// DAT_06fd0d84.
 float g_RmBonusLootDropChance = 0.0f;
 
 // Types and helpers local to this file.
@@ -72,14 +71,15 @@ namespace
     }
 } // namespace
 
-// FUN_06f56150.
+// Retail: 0x06f56150
 float __cdecl GetRmBonusLootDropChance()
 {
     return g_RmBonusLootDropChance;
 }
 
-// FUN_06f56160: values of one [RMBonusLoot] section (the header is already read by the
+// Values of one [RMBonusLoot] section (the header is already read by the
 // caller).
+// Retail: 0x06f56160
 void __cdecl LoadRmBonusLootSection(INIReader* reader)
 {
     RmBonusLootEntry record;
@@ -147,7 +147,8 @@ void __cdecl LoadRmBonusLootSection(INIReader* reader)
     }
 }
 
-// FUN_06f566a0. [Global] BonusLootDropChance / [RMBonusLoot].
+// [Global] BonusLootDropChance / [RMBonusLoot].
+// Retail: 0x06f566a0
 void __cdecl LoadRmLootInfo(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -174,8 +175,9 @@ void __cdecl LoadRmLootInfo(INIReader* reader)
     }
 }
 
-// FUN_06f564d0: weighted pick among the "all" records and then the
+// Weighted pick among the "all" records and then the
 // faction's records whose difficulty range contains Difficulty.
+// Retail: 0x06f564d0
 RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty)
 {
     RmBonusLootEntry const* picked = nullptr;
@@ -227,8 +229,8 @@ RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float diff
 // TU62 -- killable solars and vignette critical loot
 // =======================================================================================
 
-std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;   // DAT_06fd3c20
-std::vector<RmCriticalLoot> g_RmCriticalLoot;                  // DAT_06fd3c10
+std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
+std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
 // FUN_06f95040 -- RandomMissions\KillableSolars.ini, called by the generator ctor.
 void __cdecl LoadKillableSolars(INIReader* reader)
@@ -411,7 +413,7 @@ RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
         Candidate candidate;
         candidate.Entry = &entry;
         candidate.Difficulty = difficulty;
-        candidates.insert(candidates.end(), candidate);           // FUN_06f96770
+        candidates.insert(candidates.end(), candidate);
     }
 
     if (candidates.empty())
@@ -443,7 +445,7 @@ void __cdecl LoadVignetteCriticalLoot(INIReader* reader)
             fresh.Name = 0;
             fresh.ArchetypeID = 0;
             fresh.AnyFaction = 0;
-            g_RmCriticalLoot.insert(g_RmCriticalLoot.end(), fresh);   // FUN_06f969c0
+            g_RmCriticalLoot.insert(g_RmCriticalLoot.end(), fresh);
         }
         RmCriticalLoot* record = &g_RmCriticalLoot.back();
 
@@ -508,7 +510,7 @@ RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type
             continue;
         if (std::find(it->Types.begin(), it->Types.end(), type) == it->Types.end())
             continue;
-        candidates.insert(candidates.end(), &*it);               // FUN_06f937c0
+        candidates.insert(candidates.end(), &*it);
     }
 
     if (candidates.empty())

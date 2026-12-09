@@ -71,16 +71,16 @@ constexpr int EFFECT_LOD_TABLE_ROWS = 8;
 struct EffectTypeInfo
 {
     char const* Nickname;     // +0x00  "EFT_*"
-    float Priority;           // +0x04
-    float GenericPriority;    // +0x08
+    float Priority;
+    float GenericPriority;
     int LODType;              // +0x0C  index into EFT_LOD_* / EffectLOD row
-    float Radius;             // +0x10
+    float Radius;
     unsigned char VisibilityOffscreen; // +0x14  EXIST_OFFSCREEN
     unsigned char UpdateOffscreen;     // +0x15  UPDATE_OFFSCREEN
     float RunTime;            // +0x18  <0 → EffectArch flags bit0
-    float Fps;                // +0x1C
-    float PbubbleNear;        // +0x20
-    float PbubbleFar;         // +0x24
+    float Fps;
+    float PbubbleNear;
+    float PbubbleFar;
 };
 
 struct ICamera;
@@ -102,7 +102,7 @@ struct EffectLODSizes
 extern EffectTypeInfo g_EffectTypeTable[EFFECT_TYPE_COUNT];
 extern EffectLODSizes g_EffectLODTable[EFFECT_LOD_TABLE_ROWS];
 
-// FUN_004fd500 — name → index; returns EFFECT_TYPE_COUNT (0x2f) if unknown.
+// Name → index; returns EFFECT_TYPE_COUNT (0x2f) if unknown.
 int EffectTypeIndexFromName(char const* nickname);
 
 // FUN_004fd560 — index → row (0x00612a68 + Index * 0x28), no range test. It never returns null;
@@ -113,10 +113,10 @@ EffectTypeInfo* EffectTypeInfoByIndex(int index);
 // test on Index, as retail. Caller: the splash-hit one-shot FUN_0053a230 (0x0053a268).
 bool EffectTypeWithinPerf(int index);
 
-// FUN_004fd5a0 — parse one [EffectType] section into g_EffectTypeTable.
+// Parse one [EffectType] section into g_EffectTypeTable.
 bool LoadEffectTypeSection(class INIReader* reader);
 
-// FUN_0042dae0 — parse one [EffectLOD] section into g_EffectLODTable.
+// Parse one [EffectLOD] section into g_EffectLODTable.
 bool LoadEffectLODSection(class INIReader* reader);
 
 // FUN_0042dcd0 — the type's lod_type 1..6 selects the g_EffectLODTable row for

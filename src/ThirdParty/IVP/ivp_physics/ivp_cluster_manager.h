@@ -33,19 +33,19 @@ struct IVP_Event_Collision; // ivp_listener.h
 // ============================================================================
 struct IVP_Universe_Manager_Settings
 {
-    int32_t num_objects_in_environment_threshold_0; // +0x00
-    int32_t check_objects_per_second_threshold_0;   // +0x04
-    int32_t num_objects_in_environment_threshold_1; // +0x08
-    int32_t check_objects_per_second_threshold_1;   // +0x0c
+    int32_t num_objects_in_environment_threshold_0;
+    int32_t check_objects_per_second_threshold_0;
+    int32_t num_objects_in_environment_threshold_1;
+    int32_t check_objects_per_second_threshold_1;
 };
 
 class IVP_Universe_Manager
 {
 public:
-    virtual void ensure_objects_in_environment(IVP_Real_Object* Object, float* SphereCenter, float SphereRadius) = 0; // slot 0
-    virtual void object_no_longer_needed(IVP_Object* Object) = 0;                                                   // slot 1
-    virtual void event_object_deleted(IVP_Object* Object) = 0;                                                      // slot 2
-    virtual const IVP_Universe_Manager_Settings* provide_universe_settings() = 0;                                   // slot 3
+    virtual void ensure_objects_in_environment(IVP_Real_Object* Object, float* SphereCenter, float SphereRadius) = 0;
+    virtual void object_no_longer_needed(IVP_Object* Object) = 0;
+    virtual void event_object_deleted(IVP_Object* Object) = 0;
+    virtual const IVP_Universe_Manager_Settings* provide_universe_settings() = 0;
 };
 
 // ============================================================================
@@ -58,16 +58,15 @@ public:
 class IVP_Object_Callback_Table
 {
 public:
-    IVP_Real_Object* real_object;                 // +0x00
-    IVP_U_Vector<IVP_Listener_Object> listeners;  // +0x04
+    IVP_Real_Object* real_object;
+    IVP_U_Vector<IVP_Listener_Object> listeners;
 };
 
-// Retail size 0xc.
 class IVP_Collision_Callback_Table
 {
 public:
-    IVP_Real_Object* real_object;                   // +0x00
-    IVP_U_Vector<IVP_Listener_Collision> listeners; // +0x04
+    IVP_Real_Object* real_object;
+    IVP_U_Vector<IVP_Listener_Collision> listeners;
 };
 
 // The two hashes. Built by the cluster manager's ctor (0634ad70) as
@@ -97,8 +96,8 @@ public:
     ~IVP_Collision_Callback_Table_Hash() override;
     int Compare(void* Elem0, void* Elem1) override;
 
-    IVP_Collision_Callback_Table* find_table(IVP_Real_Object* Object);   // 0634aef0
-    IVP_Collision_Callback_Table* remove_table(IVP_Real_Object* Object); // 0634b350
+    IVP_Collision_Callback_Table* find_table(IVP_Real_Object* Object);
+    IVP_Collision_Callback_Table* remove_table(IVP_Real_Object* Object);
 };
 
 // ============================================================================
@@ -113,16 +112,14 @@ public:
     // FUN_0634ad70 (RET 4).
     explicit IVP_Cluster_Manager(IVP_Environment* Environment);
 
-    // FUN_0634b300.
     ~IVP_Cluster_Manager();
 
-    // FUN_0634b3d0 (RET 4): number_of_real_objects++ (the object is not read).
+    // number_of_real_objects++ (the object is not read).
     void add_object(IVP_Real_Object* Object);
 
-    // FUN_0634b3e0 (RET 4).
     void remove_object(IVP_Real_Object* Object);
 
-    // FUN_0634b1a0 (RET 4): the object after `Object`
+    // The object after `Object`
     // in a depth-first walk of the cluster tree, skipping clusters (object_type
     // 1); null when there are no real objects or the walk is exhausted. A null
     // `Object` starts at the root.
@@ -133,26 +130,26 @@ public:
     void check_for_unused_objects(IVP_Universe_Manager* UniverseManager);
 
     // The obj_callback_hash fire loops (+0x08), listener slots 0 / 3 / 2:
-    void fire_event_object_deleted(IVP_Environment_Object_Notify_Event* Event); // 0634ae90
-    void fire_event_object_frozen(IVP_Environment_Object_Notify_Event* Event);  // 0634af70
-    void fire_event_object_revived(IVP_Environment_Object_Notify_Event* Event); // 0634afd0
+    void fire_event_object_deleted(IVP_Environment_Object_Notify_Event* Event);
+    void fire_event_object_frozen(IVP_Environment_Object_Notify_Event* Event);
+    void fire_event_object_revived(IVP_Environment_Object_Notify_Event* Event);
 
     // The collision_callback_hash fire loops (+0x0c), gated on the listener's
     // enabled_callbacks (+0x04):
-    void fire_event_pre_collision(IVP_Real_Object* Object, IVP_Event_Collision* Event);  // 0634b030, flag 1, slot 0
-    void fire_event_collision_object_deleted(IVP_Real_Object* Object);    // 0634b090, flag 2, slot 1
-    void fire_event_friction_created(IVP_Real_Object* Object, void* Event); // 0634b0e0, flag 4, slot 2
-    void fire_event_friction_deleted(IVP_Real_Object* Object, void* Event); // 0634b140, flag 4, slot 3
+    void fire_event_pre_collision(IVP_Real_Object* Object, IVP_Event_Collision* Event);  // Flag 1, slot 0
+    void fire_event_collision_object_deleted(IVP_Real_Object* Object);    // Flag 2, slot 1
+    void fire_event_friction_created(IVP_Real_Object* Object, void* Event); // Flag 4, slot 2
+    void fire_event_friction_deleted(IVP_Real_Object* Object, void* Event); // Flag 4, slot 3
 
     // The ICF-shared getter 06261d90 (returns +0x00) reached through
     // IVP_Environment::get_root_cluster (0634cb90).
     IVP_Cluster* get_root_cluster() { return root_cluster; }
 
-    IVP_Cluster* root_cluster;                                  // +0x00
-    IVP_Environment* environment;                               // +0x04
-    IVP_Object_Callback_Table_Hash* obj_callback_hash;          // +0x08
-    IVP_Collision_Callback_Table_Hash* collision_callback_hash; // +0x0c
+    IVP_Cluster* root_cluster;
+    IVP_Environment* environment;
+    IVP_Object_Callback_Table_Hash* obj_callback_hash;
+    IVP_Collision_Callback_Table_Hash* collision_callback_hash;
     IVP_Object* an_object_to_be_checked;                        // +0x10 round-robin cursor of check_for_unused_objects
-    int32_t number_of_real_objects;                             // +0x14
+    int32_t number_of_real_objects;
 };
 

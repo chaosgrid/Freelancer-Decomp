@@ -47,8 +47,8 @@ private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
-    Vector m_HardpointPos;              // +0x100
-    Matrix m_HardpointOrient;             // +0x10c
+    Vector m_HardpointPos;
+    Matrix m_HardpointOrient;
 
     Vector m_TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
                                         //         also what the output transform's translation
@@ -63,9 +63,9 @@ private:
     float m_LookOffsetZ;                  // +0x148  ICliObj camera_offset[1]
     // A second offset vector added to it; zeroed by the ctor and on every attach, never
     // written otherwise.
-    float m_ExtraOffsetX;                 // +0x14c
-    float m_ExtraOffsetY;                 // +0x150
-    float m_ExtraOffsetZ;                 // +0x154
+    float m_ExtraOffsetX;
+    float m_ExtraOffsetY;
+    float m_ExtraOffsetZ;
     Matrix m_ResetOrient;                 // +0x158  the camera orientation as of the last solve;
                                         //         seeded from the target on a reset
 
@@ -96,14 +96,14 @@ private:
 public:
                                         //         update skips its own solve and clears it
 
-    // FUN_005187d0. Opens the cockpit ini and validates it; returns false when the file is missing
+    // Opens the cockpit ini and validates it; returns false when the file is missing
     // or the aspect ratio is off, which is exactly when retail emits its two FDUMP warnings.
     bool Load(const char* cockpitINIPath);
 
-    // FUN_00518600: HUDCamera's ctor, the two vptrs, then this class's defaults (see the .cpp).
+    // HUDCamera's ctor, the two vptrs, then this class's defaults (see the .cpp).
     void Construct();
 
-    // FUN_00518f20: the chase-camera solver. Out12 = {3x3, position}; false (Out12
+    // The chase-camera solver. Out12 = {3x3, position}; false (Out12
     // untouched) when the watcher does not hold a client ship. bReset seeds the speed tracker, the
     // level axis and the orientation history from the ship.
     bool Solve(Transform* out12, float deltaSeconds, bool reset);

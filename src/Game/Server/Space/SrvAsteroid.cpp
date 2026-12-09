@@ -14,7 +14,7 @@
 #include "Common/Reputation.h"
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "Common/IObjDB.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
+#include "Common/IObjDB.h"
 #include "DALib/DALib.h"          // DALib::g_DataFileSystem (SrvAsteroid's GetFileSysPath calls)
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
@@ -56,7 +56,8 @@ SrvAsteroidSystemMap g_SrvAsteroidSystems;
 
 } // namespace
 
-// FUN_06d032b0: 2 when the system is already loaded (ref-counted), else 1 after loading.
+// 2 when the system is already loaded (ref-counted), else 1 after loading.
+// Retail: 0x06d032b0
 int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path) {
     SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
     if (it != g_SrvAsteroidSystems.end()) {
@@ -70,7 +71,8 @@ int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path) {
     return 1;
 }
 
-// FUN_06d03410: 0 when missing, 2 while still referenced, 1 after the erase.
+// 0 when missing, 2 while still referenced, 1 after the erase.
+// Retail: 0x06d03410
 int SrvAsteroid_UnloadSystem(unsigned int systemID) {
     SrvAsteroidSystemMap::iterator it = g_SrvAsteroidSystems.find(systemID);
     if (it == g_SrvAsteroidSystems.end())
@@ -83,10 +85,10 @@ int SrvAsteroid_UnloadSystem(unsigned int systemID) {
 
 // The value of a field entry's cube map, 0x24 bytes (offsets from FUN_06d04480).
 struct SrvAsteroidCube {
-    CmnAsteroid::AsteroidCube* Cube;              // +0x00
+    CmnAsteroid::AsteroidCube* Cube;
     unsigned int SystemID;                         // +0x04 (FUN_06d04ab0 reads it for SysMap)
-    unsigned long CubeID;                          // +0x08
-    int CubeSize;                                  // +0x0c
+    unsigned long CubeID;
+    int CubeSize;
     // +0x10..+0x20: asteroid_marker::AsteroidId -> the server object (node+0x10).
     // Size at +0x20 is what FUN_06d04480's prune pass tests (node+0x30).
     std::map<unsigned long, CSrvGameObject*> Objects;
@@ -109,10 +111,10 @@ struct SrvAsteroidCube {
 
 // A field entry, operator_new(0x20).
 struct SrvAsteroidField {
-    CmnAsteroid::AsteroidField* Field;                   // +0x00
+    CmnAsteroid::AsteroidField* Field;
     std::map<unsigned long, SrvAsteroidCube> Cubes;      // +0x04..+0x14, keyed by CubeId
-    int CubeSize;                                         // +0x18
-    unsigned int SystemID;                                // +0x1c
+    int CubeSize;
+    unsigned int SystemID;
 
     SrvAsteroidField()
         : Field(nullptr)
@@ -132,8 +134,9 @@ struct SrvAsteroidField {
     void Update();
 };
 
-// FUN_06d03480 (cdecl). The argument is the StarSystem as an IObjDB; GetZoneDB gives its
+// The argument is the StarSystem as an IObjDB; GetZoneDB gives its
 // Universe::ISystem, whose id (NicknameId in this port) keys the map.
+// Retail: 0x06d03480
 void SrvAsteroid_UpdateSystem(IObjDB* db) {
     Universe::ISystem const* info = db->GetZoneDB();
     unsigned int systemID = info->NicknameID;
@@ -145,8 +148,9 @@ void SrvAsteroid_UpdateSystem(IObjDB* db) {
         (*field)->Update();
 }
 
-// FUN_06d03500 (cdecl), single player. No find first: an existing entry is kept and reused,
+// Single player. No find first: an existing entry is kept and reused,
 // and its fields are mapped again.
+// Retail: 0x06d03500
 void SrvAsteroid_MapSystem(unsigned int systemID) {
     CmnAsteroid::AsteroidSystem* cmn = CmnAsteroid::Find(systemID);
     if (cmn == nullptr)
@@ -204,8 +208,9 @@ namespace {
 // .rdata:06d6777c -- the __FILE__ of SrvAsteroidSystem::load's FDUMP.
 char const* const g_SrvAsteroidSource = "E:\\FL\\Scratch\\Source\\Server\\Space\\SrvAsteroid.cpp";
 
-// FUN_06d03cf0 (cdecl); the same body is CopyBoundedString in CharacterFile.cpp.
+// The same body is CopyBoundedString in CharacterFile.cpp.
 // SrvAsteroidSystem::load inlines the null arm itself.
+// Retail: 0x06d03cf0
 unsigned int SrvAsteroid_CopyBounded(char* dst, unsigned int size, char const* src) {
     unsigned int length = (unsigned int)strlen(src);
     if (!(length < size))
@@ -400,7 +405,8 @@ void SrvAsteroidField::Update() {
     }
 }
 
-// FUN_06d04810. The previous field is not released.
+// The previous field is not released.
+// Retail: 0x06d04810
 void SrvAsteroidField::SetField(CmnAsteroid::AsteroidField* inField) {
     Field = inField;
     if (inField != nullptr) {
@@ -459,22 +465,25 @@ CSrvMedAsteroid::~CSrvMedAsteroid()
         operator delete(Field_0x64);
 }
 
-// LAB_06d02cb0: returns false; the same body sits in 21 slots across Server.dll's wrappers.
+// Returns false; the same body sits in 21 slots across Server.dll's wrappers.
+// Retail: 0x06d02cb0
 bool CSrvMedAsteroid::Create(Archetype::CRootArchetype* arch)
 {
     (void)arch;
     return false;
 }
 
-// LAB_06d02cb0 -- see MedAsteroid::create.
+// See MedAsteroid::create.
+// Retail: 0x06d02cb0
 bool CSrvMedMine::Create(Archetype::CRootArchetype* arch)
 {
     (void)arch;
     return false;
 }
 
-// LAB_06d04c30, shared by MedAsteroid and MedMine. Unlike Ship::find
+// Shared by MedAsteroid and MedMine. Unlike Ship::find
 // (GameObject::FindOfClass), advise runs only on a hit.
+// Retail: 0x06d04c30
 bool CSrvMedAsteroid::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
@@ -483,7 +492,8 @@ bool CSrvMedAsteroid::Find(unsigned int const& id)
     return m_Object != nullptr;
 }
 
-// LAB_06d04c30 -- see MedAsteroid::find (the same body, CLASS_ASTEROID 0x1003).
+// See MedAsteroid::find (the same body, CLASS_ASTEROID 0x1003).
+// Retail: 0x06d04c30
 bool CSrvMedMine::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_ASTEROID);
@@ -570,10 +580,11 @@ void CSrvMedMine::Slot1bc(unsigned int arg1, unsigned int arg2)
     (void)arg2;
 }
 
-// FUN_06d04d60: a phantom of the detect radius at the mine's position, listening through
+// A phantom of the detect radius at the mine's position, listening through
 // the CObjectCB sub-object (+0x60), attached to the raw CBase::Object; then the explosion,
 // offset and recharge time from the archetype. Name[1..9] of the parms is never written
 // (stack garbage in retail).
+// Retail: 0x06d04d60
 void CSrvMedMine::Arm(float detectRadius, unsigned int systemID)
 {
     m_IntruderCount = 0;
@@ -634,9 +645,10 @@ bool CSrvMedMine::Update(float dt)
     return !IsDestroyed();
 }
 
-// LAB_06d04fb0 -- CObjectCB slot 0 (this + 0x60). A ship root counts as an intruder; the
+// CObjectCB slot 0 (this + 0x60). A ship root counts as an intruder; the
 // direction is from the mine to the ARGUMENT's own position (not its root), normalised with
 // no zero test.
+// Retail: 0x06d04fb0
 void CSrvMedMine::Added(CObject* obj)
 {
     CObject* const root = GetRoot(obj);
@@ -660,7 +672,8 @@ void CSrvMedMine::Added(CObject* obj)
     ++m_IntruderCount;
 }
 
-// LAB_06d05070 -- CObjectCB slot 1.
+// CObjectCB slot 1.
+// Retail: 0x06d05070
 void CSrvMedMine::Deleted(CObject* obj)
 {
     CObject* const root = GetRoot(obj);

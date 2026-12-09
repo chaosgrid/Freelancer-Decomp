@@ -73,8 +73,9 @@ namespace
 // PlayerGroup.cpp's CPlayerGroup senders use the same global, hence extern.
 extern const unsigned int GROUP_CHAT_SOURCE_ID = 0x00010004;
 
-// FUN_06d19110 (cdecl): the control block to every active slot, through the IChatClient
+// The control block to every active slot, through the IChatClient
 // with no null test. The ushort param is read once, before the loop.
+// Retail: 0x06d19110
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
     PlayerData* slot = g_Players.TraverseActive(nullptr);
     if (slot == nullptr)
@@ -124,7 +125,7 @@ namespace
 // &{Type, ClientID}).
 // ---------------------------------------------------------------------------
 struct ChatGroupControl {
-    unsigned int Type;        // +0x00
+    unsigned int Type;
     unsigned int ClientID;    // +0x04, a ushort zero-extended
 };
 
@@ -140,8 +141,9 @@ namespace
                                                   ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }
 
-    // FUN_06d19f20 (cdecl): Inviter asks Invitee into his group. Name, when given, must match
+    // Inviter asks Invitee into his group. Name, when given, must match
     // the invitee's character name (_wcsicmp).
+    // Retail: 0x06d19f20
     void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
     {
         // The inviter's slot is indexed unchecked.
@@ -185,7 +187,8 @@ namespace
         ChatGroup_Send(inviteeSlot.ClientID, BaseGroupMessage::INVITE_RECEIVED, inviter);
     }
 
-    // FUN_06d1a2e0 (cdecl): Joiner accepts Inviter's invitation.
+    // Joiner accepts Inviter's invitation.
+    // Retail: 0x06d1a2e0
     void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
     {
         PlayerData& joinerSlot = g_Players[joiner];                  // unchecked
@@ -229,8 +232,9 @@ namespace
         group->DelInvite(joinerSlot.ClientID);
     }
 
-    // FUN_06d1a6b0 (cdecl): Player leaves his group; a groupless player is told so with type
+    // Player leaves his group; a groupless player is told so with type
     // 0x12.
+    // Retail: 0x06d1a6b0
     void ChatGroup_Leave(unsigned int player)
     {
         PlayerData& slot = g_Players[player];                        // unchecked
@@ -249,10 +253,10 @@ namespace
 
 // SubmitChat's on-stack context, handed to every command callback.
 struct ChatCommandContext {
-    ChatID Sender;         // +0x00
-    ChatID Target;         // +0x04
+    ChatID Sender;
+    ChatID Target;
     const char* Data;       // +0x08 the encoded message (RenderDisplayList bytes)
-    unsigned long Size;     // +0x0C
+    unsigned long Size;
     bool PassThrough;      // +0x10  set: continue with the rewritten message
 };
 
@@ -300,7 +304,7 @@ namespace
     {
         std::wstring classObject;
         classObject.push_back(L'[');
-        classObject.push_back((wchar_t)0x09);   // 0x09 .. 0x0D
+        classObject.push_back((wchar_t)0x09);
         classObject.push_back(L'-');
         classObject.push_back((wchar_t)0x0d);
         classObject.push_back((wchar_t)0x20);
@@ -319,7 +323,6 @@ struct ChatCommand {
     std::wregex* Pattern;
     ChatCommandFn Callback;
 
-    // FUN_06d18be0.
     bool Match(ChatCommandContext* ctx, const wchar_t* text) const;
 };
 
@@ -331,8 +334,9 @@ namespace
     std::list<ChatCommand> g_ChatCommands;
     bool g_ChatCommandsBuilt = false;   // .data:DAT_06d8f610
 
-    // FUN_06d18ac0 (thiscall). A failed allocation leaves Pattern null (VC6 operator new
+    // A failed allocation leaves Pattern null (VC6 operator new
     // returns null), hence the nothrow new.
+    // Retail: 0x06d18ac0
     ChatCommand ChatCommand_Make(const wchar_t* text, ChatCommandFn callback)
     {
         ChatCommand entry;
@@ -395,8 +399,9 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
 // Helpers local to this file.
 namespace
 {
-    // FUN_06d1aa70 (cdecl): rewrite the message for a channel command -- target := Channel,
+    // Rewrite the message for a channel command -- target := Channel,
     // payload := StyleNode(Style) + TextNode(Message) -- and ask SubmitChat to carry on with it.
+    // Retail: 0x06d1aa70
     void ChatCommand_Redirect(ChatCommandContext* ctx, const std::wstring& message,
                               unsigned int channel, unsigned short style)
     {
@@ -420,8 +425,9 @@ namespace
         }
     }
 
-    // FUN_06d1a800: "/echo <text>" -- send the text back to the sender alone, styled 0x3ea8.
+    // "/echo <text>" -- send the text back to the sender alone, styled 0x3ea8.
     // Swallows the message.
+    // Retail: 0x06d1a800
     bool __cdecl ChatCommand_Echo(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         RenderDisplayList rdl;
@@ -445,8 +451,9 @@ namespace
         return true;
     }
 
-    // LAB_06d1a1a0: "/invite <name>", "/i <name>". Only players (byte 2 of the sender clear);
+    // "/invite <name>", "/i <name>". Only players (byte 2 of the sender clear);
     // the name is looked up among account characters.
+    // Retail: 0x06d1a1a0
     bool __cdecl ChatCommand_Invite(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (((ctx->Sender.ID >> 16) & 0xff) != 0)
@@ -460,7 +467,8 @@ namespace
         return true;
     }
 
-    // LAB_06d1a570: "/join <name>", "/j <name>" -- the invite handler's twin.
+    // "/join <name>", "/j <name>" -- the invite handler's twin.
+    // Retail: 0x06d1a570
     bool __cdecl ChatCommand_Join(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (((ctx->Sender.ID >> 16) & 0xff) != 0)
@@ -616,9 +624,9 @@ namespace
         }
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(g_ChatText, (int)senderSlot->SystemID);
-        SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->SystemID);   // FUN_06d15d10
+        SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->SystemID);
         if (found != SysDB::g_SysMap.end()) {
-            std::set<unsigned int> owners;                     // FUN_06d1b150
+            std::set<unsigned int> owners;
             found->second.CollectCreatedOwners(senderWord, &owners);
             std::set<unsigned int>::const_iterator it = owners.begin();
             for (; it != owners.end(); ++it) {
@@ -817,8 +825,8 @@ void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data
 // int) (VC6's wchar_t); the text is the decoded chat message (DAT_06d8e9b0).
 typedef void (__cdecl *ChatHookFn)(wchar_t*, int);
 
-SERVER_API ChatHookFn g_UniverseChatHook = nullptr;  // RVA 0xAF604
+SERVER_API ChatHookFn g_UniverseChatHook = nullptr;
 
-SERVER_API ChatHookFn g_PrivateChatHook = nullptr;   // RVA 0xAF608
+SERVER_API ChatHookFn g_PrivateChatHook = nullptr;
 
-SERVER_API ChatHookFn g_SystemChatHook = nullptr;    // RVA 0xAF60C
+SERVER_API ChatHookFn g_SystemChatHook = nullptr;

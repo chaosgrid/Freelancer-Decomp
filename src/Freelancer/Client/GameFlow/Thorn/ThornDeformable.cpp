@@ -7,9 +7,9 @@
 
 #include "DALib/DALib.h"
 #include "Deformable2/IDeformable.h"
-#include "GameFlow/CharacterInfoDB.h"      // GetCharacterInfoDB
-#include "Common/FLIDMaker.h"           // CreateID
-#include "Common/CmnMisc.h"         // malloc_strfree
+#include "GameFlow/CharacterInfoDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
 #include "GameFlow/CharacterObject.h"
 #include "Script.h"
 
@@ -36,12 +36,12 @@ namespace
     }
 } // namespace
 
-// LAB_00451f50.
+// Retail: 0x00451f50
 CThornDeformable::MotionSlot::MotionSlot() : Handle(-1), ScriptID(0), EventID(-1), Active(0)
 {
 }
 
-// LAB_00451f70.
+// Retail: 0x00451f70
 CThornDeformable::AimSlot::AimSlot() : Handle(nullptr), Key(nullptr), Active(0), Started(0)
 {
     Target.Pos = {0.0f, 0.0f, 0.0f};
@@ -168,7 +168,8 @@ Genresult DACOM_API CThornDeformable::StopMotion(void* descArg)
     return GR_OK;
 }
 
-// LAB_00452d00. The character gets the world y of the script-frame point (0, Height, 0).
+// The character gets the world y of the script-frame point (0, Height, 0).
+// Retail: 0x00452d00
 Genresult DACOM_API CThornDeformable::SetFloorHeight(float height)
 {
     m_FloorHeight = height;
@@ -186,7 +187,8 @@ Genresult DACOM_API CThornDeformable::AdvanceTime(int deltaMs)
     return GR_OK;
 }
 
-// FUN_00452d70. The entity order is the Compound's swapped.
+// The entity order is the Compound's swapped.
+// Retail: 0x00452d70
 Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
@@ -196,7 +198,7 @@ Genresult DACOM_API CThornDeformable::ConnectHardpoints(void* descArg)
     return GR_OK;
 }
 
-// FUN_00452db0.
+// Retail: 0x00452db0
 Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
@@ -206,8 +208,9 @@ Genresult DACOM_API CThornDeformable::DisconnectHardpoints(void* descArg)
     return GR_OK;
 }
 
-// LAB_00452730. Unlike the Compound's, the answer is converted into the script frame; an unknown
+// Unlike the Compound's, the answer is converted into the script frame; an unknown
 // target type answers the origin / identity.
+// Retail: 0x00452730
 Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char const* name,
                                                         Transform* out)
 {
@@ -263,14 +266,15 @@ Genresult DACOM_API CThornDeformable::GetHardpointXform(int targetType, char con
     return GR_OK;
 }
 
-// LAB_00452d50.
+// Retail: 0x00452d50
 Genresult DACOM_API CThornDeformable::GetFloorHeight(float* outHeight)
 {
     *outHeight = m_FloorHeight;
     return GR_OK;
 }
 
-// LAB_00452b50. Position first.
+// Position first.
+// Retail: 0x00452b50
 Genresult DACOM_API CThornDeformable::SetTransform(const Transform* transform12)
 {
     Transform const* in = transform12;
@@ -281,7 +285,7 @@ Genresult DACOM_API CThornDeformable::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_00452c70.
+// Retail: 0x00452c70
 Genresult DACOM_API CThornDeformable::GetTransform(Transform* outTransform12)
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
@@ -391,7 +395,7 @@ Genresult DACOM_API CThornDeformable::StopIk(void* descArg)
     return result;
 }
 
-// LAB_00452680.
+// Retail: 0x00452680
 Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, Matrix* orientation)
 {
     ThornStartIkDesc const* desc = static_cast<ThornStartIkDesc const*>(descArg);
@@ -418,7 +422,7 @@ Genresult DACOM_API CThornDeformable::UpdateIk(void* descArg, Vector* position, 
     return GR_OK;
 }
 
-// LAB_00452ab0.
+// Retail: 0x00452ab0
 Genresult DACOM_API CThornDeformable::SetPosition(const Vector* position)
 {
     Vector worldPos = GetFrame().TransFromFrame(*position);
@@ -426,7 +430,7 @@ Genresult DACOM_API CThornDeformable::SetPosition(const Vector* position)
     return GR_OK;
 }
 
-// LAB_00452b00.
+// Retail: 0x00452b00
 Genresult DACOM_API CThornDeformable::SetOrientation(const Matrix* orient9)
 {
     Matrix worldOrient = GetFrame().TransFromFrame(*orient9);
@@ -434,7 +438,7 @@ Genresult DACOM_API CThornDeformable::SetOrientation(const Matrix* orient9)
     return GR_OK;
 }
 
-// LAB_00452bd0.
+// Retail: 0x00452bd0
 Genresult DACOM_API CThornDeformable::GetPosition(Vector* outPosition)
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
@@ -442,7 +446,7 @@ Genresult DACOM_API CThornDeformable::GetPosition(Vector* outPosition)
     return GR_OK;
 }
 
-// LAB_00452c20.
+// Retail: 0x00452c20
 Genresult DACOM_API CThornDeformable::GetOrientation(Matrix* outOrient9)
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
@@ -486,7 +490,8 @@ void CThornDeformable::Stop()
     m_Character->ResetScriptState(GetOwner()->GetOwnScript());
 }
 
-// LAB_00452df0. Hands out the character's +0x1b4 (voice id) and the character itself.
+// Hands out the character's +0x1b4 (voice id) and the character itself.
+// Retail: 0x00452df0
 bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, CCharacterObject** outActor)
 {
     if (inActorName == nullptr)
@@ -498,19 +503,22 @@ bool CThornDeformable::FindActor(char const* inActorName, void** outActorField, 
     return true;
 }
 
-// LAB_00452200 -- tail jump to the character's RoomObject slot 6.
+// Tail jump to the character's RoomObject slot 6.
+// Retail: 0x00452200
 InstanceIndex CThornDeformable::GetEngineInstance()
 {
     return m_Character->GetEngineInstance();
 }
 
-// LAB_00452ec0 -- no gate, unlike the Compound's.
+// No gate, unlike the Compound's.
+// Retail: 0x00452ec0
 void CThornDeformable::SetScene(void* scene)
 {
     m_Character->AmbientSource = scene;
 }
 
-// LAB_00452ed0 -- no null check.
+// No null check.
+// Retail: 0x00452ed0
 void CThornDeformable::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                                 unsigned char runningLights)
 {
@@ -520,7 +528,7 @@ void CThornDeformable::SetFlags(unsigned char visible, unsigned char lit, unsign
     m_Character->RunningLights = runningLights;
 }
 
-// FUN_00452e40.
+// Retail: 0x00452e40
 Csys CThornDeformable::GetCharacterCsys() const
 {
     const InstanceIndex instance = m_Character->GetEngineInstance();
@@ -530,7 +538,7 @@ Csys CThornDeformable::GetCharacterCsys() const
     return out;
 }
 
-// FUN_00452eb0.
+// Retail: 0x00452eb0
 void* CThornDeformable::GetDeformInstance() const
 {
     return m_Character->GetLOD().Instance;

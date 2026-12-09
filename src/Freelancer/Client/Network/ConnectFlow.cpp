@@ -6,26 +6,26 @@
 
 #include "ConnectFlow.h"
 
-#include "NeuroNet/Chat/ChatInit.h"      // ChatResetForConnect (FUN_0046b2b0)
-#include "Common/INIReader.h"     // RefreshLoadingProgress
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Common/CmnMisc.h"    // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "NeuroNet/Missions/BestPath.h"              // g_BestPaths -- DAT_0067294c
 #include "Core/Player.h" // the player-state lists (DAT_00672960 / DAT_0067296c / ...)
-#include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarReset (FUN_004b9bb0), StoryStarSetRankUp (FUN_004b9b20)
+#include "NeuroNet/Missions/NNStoryStar.h"
 #include "LoginMgr.h"
-#include "NeuroNet/Dialogs/NNError.h"       // CNNError::RunModal (FUN_00473cb0)
+#include "NeuroNet/Dialogs/NNError.h"
 #include "Space/PlayerSpawn.h"   // GetPlayerConnectionID (DAT_00673344)
 #include "ServerConnect.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
 
-// FUN_005a8770 (cdecl).
+// Retail: 0x005a8770
 bool ConnectToServer(char const* iniPath)
 {
     RefreshLoadingProgress();
-    PreConnectReset();                      // FUN_004c4a80
+    PreConnectReset();
 
     if (StartServer(iniPath))
     {
@@ -53,7 +53,7 @@ bool ConnectToServer(char const* iniPath)
     return false;
 }
 
-// FUN_005a8840 (cdecl).
+// Retail: 0x005a8840
 bool LoginToServer()
 {
     if (g_Server == nullptr)
@@ -64,7 +64,7 @@ bool LoginToServer()
     int result;
     if (SinglePlayer())
     {
-        g_LoginMgr.SetCreateAccount(0);      // DAT_0067e960
+        g_LoginMgr.SetCreateAccount(0);
         result = g_LoginMgr.Login();
         if (result != SERVER_WAIT_ANSWERED && g_LoginMgr.GetLoginStatus() == LOGIN_NO_ACCOUNT)
         {
@@ -109,7 +109,7 @@ bool LoginToServer()
     return false;
 }
 
-// FUN_005a8960 (cdecl).
+// Retail: 0x005a8960
 bool ConnectAndLogin(char const* iniPath)
 {
     if (!ConnectToServer(iniPath))
@@ -125,21 +125,21 @@ namespace
     // The steps FUN_004c4a80 and FUN_004c4bc0 share, in retail order.
     void ClearPlayerConnectLists()
     {
-        GetPlayerCollisionGroupList().clear(); // DAT_0067296c
+        GetPlayerCollisionGroupList().clear();
         // DAT_00672960; neither revision counter is touched.
         GetPlayerEquipDescList().Clear();
-        g_BestPaths.clear();                         // DAT_0067294c (FUN_004c5a80)
-        ClearPlayerVisitMap();                 // DAT_00673320
+        g_BestPaths.clear();
+        ClearPlayerVisitMap();
         StoryStarReset();
         StoryStarSetRankUp(0);
     }
 } // namespace
 
+// Retail: 0x004c4a80
 void PreConnectReset()
 {
-    // FUN_004c4a80.
-    ClearPlayerShipArchAndHealth(); // DAT_0067337c, DAT_00673380
-    ResetPlayerWaypoints();         // FUN_004c46c0 inlined
+    ClearPlayerShipArchAndHealth();
+    ResetPlayerWaypoints();
     ClearPlayerConnectLists();
 }
 

@@ -13,6 +13,7 @@
 
 std::wstring g_Motd;
 
+// Retail: 0x0040ac80
 void SaveMotd()
 {
 	char path[0x400] = "";

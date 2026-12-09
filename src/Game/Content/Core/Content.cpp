@@ -6,7 +6,7 @@
 // Mission_01a .. Mission_13, GenericMission), each with its own factory function. The file
 // also holds the GCS clamp switch and the lazily acquired 3DMathEngine the module shares.
 //
-// Retail: Content.dll, TU26 (CreateInstance, FUN_06eeec50).
+// Retail: Content.dll.
 
 #include "ContentInternal.h"
 #include "StaticIDs.h" // TU26 static IDs 06eeea30..06eeec10
@@ -18,7 +18,6 @@
 
 HMODULE g_ContentModule = nullptr;
 
-// Retail DAT_06fce76c.
 unsigned int g_ContentNextUniqueID = 1;
 
 // Variables local to this file.
@@ -28,15 +27,15 @@ namespace
     unsigned char g_ContentGcsClampDisabled = 1;
 } // namespace
 
+// Retail: 0x06eeba10
 void __cdecl ContentSetGcsClampEnabled(unsigned char enabledByte)
 {
-    // FUN_06eeba10.
     g_ContentGcsClampDisabled = enabledByte == 0 ? 1 : 0;
 }
 
+// Retail: 0x06eeba20
 bool __cdecl ContentIsGcsClampEnabled()
 {
-    // FUN_06eeba20.
     return g_ContentGcsClampDisabled == 0;
 }
 

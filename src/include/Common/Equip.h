@@ -22,7 +22,7 @@
 #include "EquipDesc.h"
 #include "EquipmentArchetype.h"
 #include "Hardpoint.h"
-#include "DamageList.h"     // DamageEntry::SubObjFate (CAttachedEquip::SetFate)
+#include "DamageList.h"
 
 #include <cstddef>
 #include <list>
@@ -117,7 +117,7 @@ enum EquipType
 // Retail size 0x4.
 struct AnimScriptRef
 {
-    int Index;                        // +0x00
+    int Index;
 
     AnimScriptRef()
         : Index(-1)
@@ -181,7 +181,6 @@ struct INotify
     virtual void Notify(Event code, void* param) = 0;
 };
 
-// Retail size 0x20.
 class COMMON_API CEquip
 {
 public:
@@ -221,7 +220,7 @@ public:
     virtual float GetMaxHitPoints() const;
     virtual float GetHitPoints() const;
     virtual void SetHitPoints(float hit);
-    // .text:0629af90: the quotient is left unrounded in ST0 (FDIV, RET) and every retail caller
+    // The quotient is left unrounded in ST0 (FDIV, RET) and every retail caller
     // consumes it there, so it is double here (export ?GetRelativeHealth@CEquip, same
     // class/method/arity).
     virtual double GetRelativeHealth() const;
@@ -241,23 +240,23 @@ public:
     // Listing 0x71ad0 (ICF-shared): return [this+0x4].
     CEqObj* GetOwner() const;
     char const* IdentifyEquipment() const;
-    void ConnectServerEquip(INotify* notifyParam);  // 0x3afd0
-    void ConnectClientEquip(INotify* notifyParam);  // 0xbd950
-    void NotifyDisconnecting(INotify* notifyParam); // 0x3afe0
-    void Notify(INotify::Event code, void* param);  // 0x3b010
+    void ConnectServerEquip(INotify* notifyParam);
+    void ConnectClientEquip(INotify* notifyParam);
+    void NotifyDisconnecting(INotify* notifyParam);
+    void Notify(INotify::Event code, void* param);
 
 protected:
-    CEqObj* m_Owner;                    // +0x04
+    CEqObj* m_Owner;
     unsigned short m_ID;                // +0x08 (+0x0a: alignment, the ctor 0629ad70 leaves it)
-    Archetype::CEquipmentArchetype* m_Arch;       // +0x0c
-    unsigned char m_Active;            // +0x10
-    unsigned char m_Destroyed;         // +0x11
+    Archetype::CEquipmentArchetype* m_Arch;
+    unsigned char m_Active;
+    unsigned char m_Destroyed;
     unsigned char m_Mission;           // +0x12 (+0x13: alignment, the ctor leaves it)
 
 private:
-    unsigned m_Type;                    // +0x14
-    INotify* m_ServerNotify;                 // +0x18
-    INotify* m_ClientNotify;                 // +0x1c
+    unsigned m_Type;
+    INotify* m_ServerNotify;
+    INotify* m_ClientNotify;
 
 private:
     // ??0CEquip@@AAE@XZ (listing 0x26d60): private default constructor.
@@ -299,7 +298,6 @@ public:
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual bool Update(float dt, unsigned flags) override;
-    // 0x0629ee00.
     virtual bool GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const override;
     // Virtuals introduced here, declared in retail's ??_7CExternalEquip@@6B@ slot order
     // (listing 0x0639c4f4..0x0639c510): IsConnected, Connect, GetParentHPName,
@@ -310,13 +308,13 @@ public:
     virtual CacheString GetParentHPName() const;
     // 0x3eed0 (?GetParentConnector@CExternalEquip@@UBEJ_N@Z, public virtual).
     virtual long GetParentConnector(bool search) const;
-    // 0x0629ef60, vtable+0x68. Queries the engine's hardpoint store for m_ConnectionIndex +
+    // Vtable+0x68. Queries the engine's hardpoint store for m_ConnectionIndex +
     // HardpointName on every call (no cache), so a moving parent is reflected.
     virtual bool GetHardPointInfo(HardpointInfo& info) const;
-    // 0x0629efe0, vtable+0x6c. Zeroes Out; when connected copies Owner->get_velocity()
+    // Vtable+0x6c. Zeroes Out; when connected copies Owner->get_velocity()
     // (no null check on Owner). Retail quirk kept: always returns false.
     virtual bool GetVelocity(Vector& out) const;
-    // 0x0629f030, vtable+0x70. Zeroes Out; when connected, the connector instance's world
+    // Vtable+0x70. Zeroes Out; when connected, the connector instance's world
     // position via DALib::g_Engine vtable+0x90 on GetParentConnector(false). Retail quirk kept:
     // always returns false.
     virtual bool GetCenterOfMass(Vector& out) const;
@@ -331,8 +329,8 @@ public:
     int GetConnectionIndex() const { return m_ConnectionIndex; }
 
 private:
-    CacheString m_HardpointName;        // +0x20
-    int m_ConnectionIndex;              // +0x24  -1
+    CacheString m_HardpointName;
+    int m_ConnectionIndex;
 };
 
 // Listing CAttachmentObj / CNonPhys 0x10 / CPhys 8. vtable+4 GetRootIndex, +0x10 Connect.
@@ -350,7 +348,6 @@ public:
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris) = 0;
 };
 
-// Retail size 0x10.
 class COMMON_API CNonPhysAttachment : public CAttachmentObj
 {
 public:
@@ -366,17 +363,16 @@ public:
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
 private:
-    long m_EngineInstanceID;            // +0x04  -1
-    unsigned m_HPCRC;                   // +0x08
-    unsigned char m_Collisions;        // +0x0c
+    long m_EngineInstanceID;
+    unsigned m_HPCRC;
+    unsigned char m_Collisions;
     // +0x0d: caches the is_shield_part-style byte (CObject PartMap word[2]) of this
     // attachment's PartMap entry across EnableCollisions(false)/(true) (.text:06293815 /
     // 0629386c). The copy ctor/operator= copy this byte but not +0x0e/+0x0f.
-    unsigned char m_CachedShieldFlag;   // +0x0d
+    unsigned char m_CachedShieldFlag;
     // +0x0e..+0x0f: alignment padding; retail never writes or copies it.
 };
 
-// Retail size 0x8.
 class COMMON_API CPhysAttachment : public CAttachmentObj
 {
 public:
@@ -391,7 +387,7 @@ public:
     virtual CObject* Disconnect(CAttachedEquip* equip, bool makeDebris);
 
 private:
-    CObject* m_EquipObject;             // +0x04
+    CObject* m_EquipObject;
 };
 
 // Listing CAttachedEquip 0x4c. Ctor Arch->load (slot 3). Connect: CNonPhys if parent
@@ -423,10 +419,10 @@ public:
     // GetRootIndex, SetFate, ComputeBoundingSphere.
     // Listing 0x33200 (?GetToughness@CAttachedEquip@@UBEHXZ): return Arch->Toughness.
     virtual int GetToughness() const;
-    // 0x06293650, vtable+0x7c. Same IsConnected guard and lazy m_BoundsValid cache as
+    // Vtable+0x7c. Same IsConnected guard and lazy m_BoundsValid cache as
     // GetCenterOfMass; returns the cached m_BoundRadius (local space, not re-transformed).
     virtual bool GetRadius(float& outRadius) const;
-    // 0x062936a0, vtable+0x80. True when InstIndex is GetRootIndex() (vtable+0x84) or a
+    // Vtable+0x80. True when InstIndex is GetRootIndex() (vtable+0x84) or a
     // descendant of it.
     virtual bool IsInstOnEquip(long instIndex) const;
     virtual long GetRootIndex() const;
@@ -451,9 +447,9 @@ public:
     CObject* GetDebris() const { return m_Debris; }
 
 private:
-    CAttachmentObj* m_Attachment;       // +0x28
-    CObject* m_Debris;                  // +0x2c
-    float m_HitPts;                     // +0x30
+    CAttachmentObj* m_Attachment;
+    CObject* m_Debris;
+    float m_HitPts;
 
 protected:
     int m_Fate;                         // +0x34  ctor 1
@@ -462,11 +458,10 @@ private:
     // mutable: GetCenterOfMass/GetRadius (both const per retail's vtable signature) lazily
     // populate this cache on first read, matching retail's const-method-mutates-cache pattern.
     mutable unsigned char m_BoundsValid; // +0x38 (+0x39..+0x3b: alignment)
-    mutable float m_BoundRadius;          // +0x3c
-    mutable Vector m_BoundCenter;         // +0x40
+    mutable float m_BoundRadius;
+    mutable Vector m_BoundCenter;
 };
 
-// Retail size 0x2c.
 class COMMON_API CECargo : public CInternalEquip
 {
 public:
@@ -479,7 +474,7 @@ public:
     virtual bool IsDestroyed() const override;
     virtual void Destroy() override;
     virtual float GetHitPoints() const override;
-    virtual void SetHitPoints(float hit) override;  // 0x35820
+    virtual void SetHitPoints(float hit) override;
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
     // ??_7CECargo@@6B@ adds two slots after CEquip's: GetType (listing 0x35740, returns the
     // constant 0x10000 -- a virtual that hides the non-virtual CEquip::GetType) and Init.
@@ -493,7 +488,7 @@ public:
     void RemoveFromStack(unsigned amount);
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
-    void SetCount(unsigned count);  // 0xdbae0
+    void SetCount(unsigned count);
     static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
@@ -503,11 +498,10 @@ public:
 
 private:
     CECargoPod* m_CargoPod;             // +0x20  linked pod (FillPod / EmptyPod)
-    float m_HitPts;                     // +0x24
-    unsigned m_Count;                   // +0x28
+    float m_HitPts;
+    unsigned m_Count;
 };
 
-// Retail size 0x10.
 class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {
 public:
@@ -530,13 +524,12 @@ public:
         STATE_SECOND_LIST = 2,
         STATE_INTERNAL = 3,
     };
-    unsigned TypeMask;                // +0x00
+    unsigned TypeMask;
     unsigned char IncludeDestroyed;  // +0x04 (+0x05..+0x07: alignment padding)
     int State;                       // +0x08  0 ext-start, 1 ext, 2 int-start, 3 int
     CEquip* Current;                  // +0x0c  last returned (port: not VC6 node*)
 };
 
-// Retail size 0x20.
 class COMMON_API EquipManager  // retail: CEquipManager
 {
 public:
@@ -602,12 +595,12 @@ public:
     int GetDecayingCargoCount() const { return m_DecayingCargoCount; }
 
 private:
-    CEqObj* m_Owner;                    // +0x00
+    CEqObj* m_Owner;
     unsigned m_ExternalAllocator;       // +0x04  retail VC6 list allocator byte
     std::list<CEquip*>* m_External;     // +0x08  retail dummy node*
-    unsigned m_ExternalCount;           // +0x0c
+    unsigned m_ExternalCount;
     unsigned m_InternalAllocator;       // +0x10  retail VC6 list allocator byte
     std::list<CEquip*>* m_Internal;     // +0x14  retail dummy node*
-    unsigned m_InternalCount;           // +0x18
-    int m_DecayingCargoCount;           // +0x1c
+    unsigned m_InternalCount;
+    int m_DecayingCargoCount;
 };

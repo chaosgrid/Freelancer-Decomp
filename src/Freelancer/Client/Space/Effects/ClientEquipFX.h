@@ -5,8 +5,8 @@
 
 #pragma once
 
-#include "Common/Equip.h" // INotify, CEquip
-#include "Common/Explosion.h"  // Archetype::Explosion
+#include "Common/Equip.h"
+#include "Common/Explosion.h"
 
 class CClientGameobj;
 struct ClientCollisionRecord; // Objects/GameObj.h
@@ -27,16 +27,16 @@ struct CClientEquip : INotify
     // CliLauncher / MineDropper / CounterMeasureDropper (FUN_0052cd40), CliGun (FUN_0052dbf0),
     // CliAttachedFX (FUN_00532490) and CliTradeLaneEquip (FUN_00516ea0).
     virtual bool Update(float dt);
-    // FUN_00531b20: code 0xa -> CEquip::NotifyDisconnecting(this) (no test), Equip = 0.
+    // Code 0xa -> CEquip::NotifyDisconnecting(this) (no test), Equip = 0.
     void Notify(Event code, void* param) override;
 
     CClientEquip(CClientEquip const&) = delete;
     CClientEquip& operator=(CClientEquip const&) = delete;
 
 protected:
-    CEquip* m_Equip;                              // +0x04
-    CClientGameobj* m_Host;                       // +0x08
-    Archetype::Explosion* m_SeparationExplosion;  // +0x0c
+    CEquip* m_Equip;
+    CClientGameobj* m_Host;
+    Archetype::Explosion* m_SeparationExplosion;
 
 public:
     CEquip* GetEquip() const { return m_Equip; }
@@ -52,9 +52,9 @@ public:
 // node whose sentinel is at +0xb8 and whose size is at +0xbc.
 struct EquipFXListNode
 {
-    EquipFXListNode* Next;   // +0x00
-    EquipFXListNode* Prev;   // +0x04
-    CClientEquip* Wrapper;    // +0x08
+    EquipFXListNode* Next;
+    EquipFXListNode* Prev;
+    CClientEquip* Wrapper;
 };
 
 // FUN_00532170 -- IFLAppearance from DALib::g_Engine, RemoveInstanceValue(Key) when the query

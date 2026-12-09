@@ -8,11 +8,11 @@
 #include "StdAfx.h"
 
 #include "FLSummaryForm.h"
-#include "FLServerApp.h"           // g_App
-#include "FLServerDoc.h"        // CFLServerDoc::GetAverageLoad / GetStats
-#include "ResourceStrings.h"    // LoadResourceString
-#include "RichEditText.h"       // SetRichEditText
-#include "ServerControl.h"      // LoadStringChecked
+#include "FLServerApp.h"
+#include "FLServerDoc.h"
+#include "ResourceStrings.h"
+#include "RichEditText.h"
+#include "ServerControl.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -77,13 +77,14 @@ CFLSummaryForm::CFLSummaryForm()
 	m_Initialized = false;
 }
 
-// .text:0040ec60 — the strings, the font and the brush, then the controls, are released by
+// The strings, the font and the brush, then the controls, are released by
 // their destructors in reverse declaration order, as retail does explicitly.
+// Retail: 0x0040ec60
 CFLSummaryForm::~CFLSummaryForm()
 {
 }
 
-// .text:0040edc0
+// Retail: 0x0040edc0
 void CFLSummaryForm::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_BANNER, m_Banner);
@@ -93,7 +94,7 @@ void CFLSummaryForm::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_LOAD_BAR, m_LoadBar);
 }
 
-// .text:0040ee50
+// Retail: 0x0040ee50
 void CFLSummaryForm::ScrollMarquee()
 {
 	if (!m_Initialized || g_App == NULL)
@@ -113,7 +114,7 @@ void CFLSummaryForm::ScrollMarquee()
 	ShowBannerText(this, m_Banner, m_Marquee.c_str());
 }
 
-// .text:0040f030
+// Retail: 0x0040f030
 void CFLSummaryForm::Refresh()
 {
 	if (!m_Initialized || g_App == NULL || g_App->IsShuttingDown())
@@ -197,7 +198,7 @@ void CFLSummaryForm::Refresh()
 	m_ShownStats = stats;
 }
 
-// .text:0040f3d0
+// Retail: 0x0040f3d0
 void CFLSummaryForm::OnInitialUpdate()
 {
 	m_Initialized = false;
@@ -281,7 +282,7 @@ void CFLSummaryForm::OnInitialUpdate()
 	Refresh();
 }
 
-// .text:0040f950
+// Retail: 0x0040f950
 void CFLSummaryForm::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent == TIMER_REFRESH)
@@ -297,15 +298,16 @@ void CFLSummaryForm::OnTimer(UINT_PTR idEvent)
 	Default();
 }
 
-// .text:0040f980
+// Retail: 0x0040f980
 void CFLSummaryForm::OnUpdate(CView* sender, LPARAM hint, CObject* hintObject)
 {
 	Refresh();
 }
 
-// .text:0040f990 — statics get the banner colour on a transparent background; statics, the
+// Statics get the banner colour on a transparent background; statics, the
 // dialog, edits and message boxes paint with the background brush; everything else keeps the
 // base brush.
+// Retail: 0x0040f990
 HBRUSH CFLSummaryForm::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 {
 	HBRUSH result = CWnd::OnCtlColor(dc, wnd, ctlColor);

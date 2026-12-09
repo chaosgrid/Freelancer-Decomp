@@ -9,34 +9,34 @@
 
 #include "NeuroNet/Missions/BestPath.h"               // BestPath* (FUN_004c4fb0 / 004c4ff0 / 004c5110 / 004c52d0)
 #include "Core/Player.h"  // GetPlayerStarSystemID (FUN_004c4830), character name
-#include "Space/Objects/GameObj.h"          // CClientGameobj, GameobjWatchList (DAT_0066d33c)
-#include "Common/Geometry.h"            // Geometry::Sphere
+#include "Space/Objects/GameObj.h"
+#include "Common/Geometry.h"
 #include "Common/Solar.h"
-#include "Common/Graphics/MeshHolder.h"        // Win3DModelCachePreload (FUN_0059e980)
+#include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"            // ClientObjDb_* (FUN_00540fc0 / 00540a00 / 005416c0 ...)
-#include "Common/Fonts/FontImp.h"                // FindMenuFontImp (FUN_004177b0)
-#include "Common/Fonts/FontString.h"             // FontString::SetFont / SetScale / SetText
-#include "Core/GameOptions.h"            // GetGameOption (FUN_005792b0)
-#include "Core/FrameTimer.h"              // GetClientFrameTimeCapped, ShouldSkipLocalServerTick
+#include "Common/Fonts/FontImp.h"
+#include "Common/Fonts/FontString.h"
+#include "Core/GameOptions.h"
+#include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
-#include "HUDComm.h"                // HUDCommIsWatchedObjectID (FUN_004cc880)
-#include "Interface/EventHandler.h"    // RegisterEvent, USER_NEXT_TARGET / USER_PREV_TARGET
-#include "HUD_Core.h"         // g_HUDTargetPanel (DAT_00674b04)
+#include "HUDComm.h"
+#include "Interface/EventHandler.h"
+#include "HUD_Core.h"
 #include "HUDTarget.h"              // CHUDTarget, HUDReputationColor, HUDIsUnvisitedSolar ...
 #include "HUD_Waypoint.h"            // CHUD_Waypoint::GetInstance (DAT_00674bc8), CHUD_Waypoint::Select*
-#include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
-#include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
+#include "Interface/UISounds.h"
 #include "Space/PlayerGroup.h"         // GetFormationMemberCount / GetFormationMemberID (FUN_004c5890 / 004c58b0)
 #include "Common/MiscUtil.h"
 #include "Interface/Controls/NNButtonControl.h"       // CNNButtonControl::MontageTile (+0x338)
-#include "Interface/Controls/ButtonMontage.h"         // FindButtonMontageTile (FUN_0055a360)
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNTextControl.h"         // CNNTextControl (+0x334 Font::String)
 #include "Interface/Controls/UIPulse.h"             // NNUIPulseBlendFromARGB (FUN_00561f20), palette
-#include "Space/PlayerBehavior.h"         // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"            // player waypoints (FUN_004c4690 / 004c46a0)
-#include "Space/Cameras/SpaceCamera.h"            // CSpaceCamera
-#include "Space/Letterbox.h"         // IsLetterboxVisible (FUN_0041a3e0)
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/Letterbox.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                   // Win3DGetCamera
 #include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
@@ -47,11 +47,11 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
 #include "Common/IObjInspectImpl.h"
-#include "Common/CmnMisc.h"             // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
 #include "Common/Universe.h"         // Universe::get_system, SpatialFill
 
-#include "DACOM/DACOM.h"                   // FDUMP
+#include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
 #include <math.h>
@@ -112,17 +112,17 @@ namespace
     float const UNLIMITED_RANGE = 1.0e30f;          // 0x7149f2ca stored inline (0x004d05f4)
     float const SPATIAL_QUERY_RADIUS = 14000.0f;     // 0x465ac000 stored inline (0x004d1749)
     float const NEAR_RANGE_SQ = 196000000.0f;        // DAT_005d7968 = 14000^2
-    float const REBUILD_SECONDS = 3.0f;             // DAT_005d7964
-    float const NAME_REFRESH_SECONDS = 30.0f;        // DAT_005d3e40
+    float const REBUILD_SECONDS = 3.0f;
+    float const NAME_REFRESH_SECONDS = 30.0f;
     float const LABEL_WIDTH_SCALE = 125.0f;          // .data DAT_00612430
-    float const LABEL_WIDTH_FACTOR = 0.00125f;       // DAT_005c8d30
-    float const LABEL_SCALE = 0.16f;                // DAT_005d795c
+    float const LABEL_WIDTH_FACTOR = 0.00125f;
+    float const LABEL_SCALE = 0.16f;
     double const GROUP_NAME_DROP = 0.004;            // DAT_005d7bf0 (double)
-    float const ROW_STEP = 0.018f;                  // DAT_005d3ee8
-    float const ROW_TOP = -0.00199999847f;          // DAT_005d7bc4 (0xbb031268)
-    float const RANGE_ROW_OFFSET = 0.0075f;          // DAT_005d7bc0
-    float const NAME_ROW_OFFSET = 0.015f;            // DAT_005d1f04
-    float const ICON_ROW_TOP = 0.00100000016f;       // DAT_005d7b90 (0x3a831270)
+    float const ROW_STEP = 0.018f;
+    float const ROW_TOP = -0.00199999847f;
+    float const RANGE_ROW_OFFSET = 0.0075f;
+    float const NAME_ROW_OFFSET = 0.015f;
+    float const ICON_ROW_TOP = 0.00100000016f;
 
     // Watchable is IObjRW's third base; null stays null.
     CWatchable const* WatchableOf(IObjRW* obj)
@@ -200,7 +200,7 @@ namespace
         unsigned const group = ShipGroupID(ship);
         if (group != 0)
         {
-            IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+            IObjRW* const player = GetPlayerObjRW();
             if (player != nullptr && ShipGroupID(PlayerShipForGroup(player)) == group)
             {
                 return CONTACT_GROUP_MEMBER;
@@ -241,8 +241,8 @@ namespace
             {
                 return false;
             }
-            PlayerWaypointRecord* const record = GetPlayerWaypoint(index); // FUN_004c46a0
-            if (CHUD_Waypoint::GetInstance()->IsWaypointAt(&record->Pos))     // FUN_004f4b90
+            PlayerWaypointRecord* const record = GetPlayerWaypoint(index);
+            if (CHUD_Waypoint::GetInstance()->IsWaypointAt(&record->Pos))
             {
                 return true;
             }
@@ -256,16 +256,16 @@ namespace
         {
             return false;
         }
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index); // FUN_004c4ff0
+        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         Vector pos;
         unsigned system = 0;
-        if (waypoint->ResolvePosition(&pos, &system) && // FUN_004c52d0
+        if (waypoint->ResolvePosition(&pos, &system) &&
             CHUD_Waypoint::GetInstance()->IsWaypointAt(&pos))
         {
             return true;
         }
         // 0x004d41ee: the object is resolved before bByObject is looked at.
-        IObjRW* const object = waypoint->ResolveObject(); // FUN_004c5110
+        IObjRW* const object = waypoint->ResolveObject();
         return byObject && object != nullptr && object->GetID() == targetID;
     }
 
@@ -497,7 +497,7 @@ CHUD_ContactList::CHUD_ContactList(INIReader& /*Reader*/)
 
     // The player ship's scanner. Retail runs FindFirst on `EAX + 0xe4` with EAX null for a
     // player that is not a ship (faults here too).
-    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         CShip const* const ship = AsShip(player->Cobject());       // slot +0x150
@@ -524,7 +524,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
         Win3DModelCachePreload(g_ContactIconPaths[index], nullptr);
 
     // The formation-list title, hidden.
-    Vector const titlePos = {-0.189f, 0.043f, 0.0f};   // 0xbe418937, 0x3d3020c5
+    Vector const titlePos = {-0.189f, 0.043f, 0.0f};
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
                                        0.015f, 1.7f, IDS_FORMATION, FONT_ALIGN_CENTER, 0, 1);
     m_FormationTitle->HideAndDeactivate();
@@ -551,10 +551,10 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                              ROW_STEP, 0.9f, 0, FONT_ALIGN_START, 0, 1);
         m_NameTexts[index]->SetHomeOffset(namePos);
         m_NameTexts[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
-        m_NameTexts[index]->SetMaxLines(1); // FUN_0058b770
+        m_NameTexts[index]->SetMaxLines(1);
     }
 
-    Vector const iconHalf = {0.006f, 0.006f, 0.0f};    // 0x3bc49ba6
+    Vector const iconHalf = {0.006f, 0.006f, 0.0f};
     for (int index = 0; index < 8; ++index)
     {
         char controlName[0x100];
@@ -569,7 +569,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
                                            &iconHalf, 0, 1, 0, 0, IDS_BLANK, 0, 0);
     }
 
-    Vector const filterHalf = {0.014f, 0.014f, 0.0f};  // 0x3c656042
+    Vector const filterHalf = {0.014f, 0.014f, 0.0f};
     Vector const importantPos = {-0.128f, 0.024f, 0.0f};
     m_ImportantButton = CreateButtonControl("ImportantFilterButton",
                                           "interface\\HUD\\HUD_contactimportant.3db", nullptr,
@@ -620,7 +620,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
 void CHUD_ContactList::Render(CSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
 {
     // FUN_004d0170 (this = the HUDItem face).
-    int const mode = g_HUDTargetPanel->GetMode(false); // FUN_004e5470
+    int const mode = g_HUDTargetPanel->GetMode(false);
     if (mode != TARGET_PANEL_CONTACT_LIST && mode != TARGET_PANEL_FORMATION)
     {
         m_LastPanelMode = -1;
@@ -656,7 +656,7 @@ void CHUD_ContactList::Render(CSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
 void CHUD_ContactList::Update()
 {
     // LAB_004d3db0 (this = the WinControl face).
-    if (!HUDIsMousePickBlocked())                // FUN_0045a740
+    if (!HUDIsMousePickBlocked())
     {
         CWin3D::Update();
     }
@@ -721,7 +721,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 a == reinterpret_cast<uintptr_t>(m_NameTexts[row]))
             {
                 SelectEntry((int)m_ScrollPos + row);
-                PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);      // FUN_005645c0(0)
+                PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
                 return 1;
             }
         }
@@ -739,7 +739,7 @@ intptr_t CHUD_ContactList::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 continue;
 
             SelectEntry((int)m_ScrollPos + row);
-            g_HUDTargetPanel->SetMode(TARGET_PANEL_TARGET); // FUN_004e5460
+            g_HUDTargetPanel->SetMode(TARGET_PANEL_TARGET);
             PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
             return 1;
         }
@@ -777,13 +777,11 @@ void CHUD_ContactList::SelectEntry(int index)
     HUDContactEntry& entry = *it;
     if (entry.Kind == CONTACT_PLAYER_WAYPOINT)
     {
-        // FUN_004ceeb0 inlined.
         CHUD_Waypoint::SelectPlayerWaypoint(entry.Index);
         return;
     }
     if (entry.Kind == CONTACT_BEST_PATH_WAYPOINT)
     {
-        // FUN_004cef30 inlined.
         CHUD_Waypoint::SelectBestPath(entry.Index);
         return;
     }
@@ -793,7 +791,7 @@ void CHUD_ContactList::SelectEntry(int index)
     {
         return;
     }
-    SpaceSendSetTarget(entry.ID, SUBOBJ_ID_NONE); // FUN_0054bcb0
+    SpaceSendSetTarget(entry.ID, SUBOBJ_ID_NONE);
 }
 
 bool CHUD_ContactList::OnEvent(unsigned msgID)
@@ -892,9 +890,9 @@ bool CHUD_ContactList::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x004d3fd0
 int CHUD_ContactList::ClassifyContact(CSimple const* object)
 {
-    // FUN_004d3fd0.
     if (object == nullptr)
     {
         return -1;
@@ -948,9 +946,9 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
     return (typeBits & OBJ_LOOT) != 0 ? CONTACT_LOOT : -1;
 }
 
+// Retail: 0x004d0250
 void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
 {
-    // FUN_004d0250.
     unsigned const typeBits = ship->GetType();
     if (gameobj == nullptr)
     {
@@ -983,7 +981,7 @@ void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
 void CHUD_ContactList::RebuildContacts()
 {
     // FUN_004d0490 (this = the HUDItem face).
-    if (ShouldSkipLocalServerTick())                 // FUN_0042d740
+    if (ShouldSkipLocalServerTick())
     {
         return;
     }
@@ -1207,7 +1205,7 @@ void CHUD_ContactList::AddShipContacts(IObjRW* player, Vector const& playerPos, 
                 continue;
             }
 
-            int const attitude = gameobj->GetCachedAttitude();   // FUN_0053a960
+            int const attitude = gameobj->GetCachedAttitude();
             if (!ship->IsPlayer())
             {
                 // An NPC needs a faction.
@@ -1370,7 +1368,7 @@ void CHUD_ContactList::AddSolarContacts(Vector const& playerPos, bool limited, f
             unsigned const typeBits = eqObj->GetType();
             if ((typeBits & (OBJ_MOON | OBJ_PLANET | OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
             {
-                if (HUDIsUnvisitedSolar(eqObj))  // FUN_004d4c70
+                if (HUDIsUnvisitedSolar(eqObj))
                 {
                     continue;
                 }
@@ -1684,7 +1682,7 @@ void CHUD_ContactList::AddWatchListContacts(unsigned excludeID)
     }
     if (deadWatcher != 0)
     {
-        GameobjWatchListRemove(nullptr);             // FUN_0045a990(0)
+        GameobjWatchListRemove(nullptr);
     }
 }
 
@@ -1789,7 +1787,7 @@ void CHUD_ContactList::Draw()
         }
 
         SwapRowLabels();
-        CWinControl::Draw();                          // FUN_005a0760
+        CWinControl::Draw();
         SwapRowLabels();
         PostDraw();                                  // slot 39 (+0x9c)
         return;
@@ -1853,9 +1851,9 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     else
     {
         CClientGameobj* const gameobj = static_cast<CClientGameobj*>(obj);
-        if (gameobj->GetFlag3IfSurfaceWidthUnchanged())   // FUN_0053a9f0
+        if (gameobj->GetFlag3IfSurfaceWidthUnchanged())
         {
-            m_RowLabels[row] = gameobj->GetFontString48();  // FUN_0053a9e0
+            m_RowLabels[row] = gameobj->GetFontString48();
         }
     }
 
@@ -1886,7 +1884,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
     else
     {
         unsigned long repColour = 0;
-        HUDReputationColor(&repColour, player, entry.Object());   // FUN_0045a4e0
+        HUDReputationColor(&repColour, player, entry.Object());
         colour = repColour;
         if ((colour & 0xffffff) == (g_NNPaletteWhite & 0xffffff))
         {
@@ -1917,7 +1915,7 @@ bool CHUD_ContactList::RefreshRow(int row, HUDContactEntry& entry, IObjRW* playe
             !HUDIsMousePickBlocked())
         {
             unsigned long pulsed = 0;
-            NNUIPulseBlendFromARGB(&pulsed, colour);   // FUN_00561f20
+            NNUIPulseBlendFromARGB(&pulsed, colour);
             colour = pulsed;
         }
     }
@@ -1962,7 +1960,7 @@ bool CHUD_ContactList::LayOutRow(int row, HUDContactEntry& entry, IObjRW* player
     {
         if (m_RowLabels[row] == nullptr)
         {
-            nameText->SetFont(m_PlayerNameFont);        // FUN_0058a740
+            nameText->SetFont(m_PlayerNameFont);
         }
         nameText->RestoreHomeOffset();
         nameText->Offset.y = (float)((double)nameText->Offset.y - GROUP_NAME_DROP);
@@ -2043,7 +2041,7 @@ void CHUD_ContactList::SetRowRange(int row, HUDContactEntry const& entry)
     if (metres < 2000)
     {
         _snprintf(rangeText, 0x2000, "%d", metres);
-        rangeControl->SetNumberText(rangeText);      // FUN_0058a580
+        rangeControl->SetNumberText(rangeText);
     }
     else if (metres < 10000)
     {
@@ -2095,7 +2093,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
         }
         else
         {
-            wcscat(name, L"???");                    // DAT_005d0214
+            wcscat(name, L"???");
         }
     }
     else if (gameobj->GetFlag3IfSurfaceWidthUnchanged() &&
@@ -2136,7 +2134,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         wchar_t faction[0x80];
                         IDsInto(shortName, faction, 0x80);
                         wcscat(name, faction);
-                        wcscat(name, L" - "); // DAT_005d01f4
+                        wcscat(name, L" - ");
                     }
                     wchar_t pilot[0xff];
                     nameB.Sprintf(pilot, 0xff);
@@ -2166,7 +2164,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                             wcscat(name, L" - ");
                         }
                         wchar_t typeName[0x80];
-                        IDsInto(GetObjectIDsName(simple), typeName, 0x80); // FUN_005472a0
+                        IDsInto(GetObjectIDsName(simple), typeName, 0x80);
                         wcscat(name, typeName);
                     }
                 }
@@ -2199,7 +2197,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 }
                 if (player != nullptr && entry.ID == player->GetID())
                 {
-                    wcscat(name, GetPlayerCharacterName());   // DAT_006732f0
+                    wcscat(name, GetPlayerCharacterName());
                     ownPlayer = true;
                 }
                 else
@@ -2246,7 +2244,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                 {
                     // An unvisited solar shows its type only.
                     wchar_t typeName[0x80];
-                    IDsInto(HUDObjectTypeIDs(simple), typeName, 0x80); // FUN_004d4d50
+                    IDsInto(HUDObjectTypeIDs(simple), typeName, 0x80);
                     wcscat(name, typeName);
                 }
                 else
@@ -2257,7 +2255,7 @@ bool CHUD_ContactList::SetRowName(int row, HUDContactEntry const& entry, IObjRW*
                         HUDWideText caption;
                         caption.Text = nullptr;
                         caption.Capacity = 0;
-                        if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, false)) // FUN_004e8100
+                        if (HUDBuildObjectCaption(simple, &caption, CAPTION_LOCATION, false))
                         {
                             wcscpy(name, caption.Text);
                         }

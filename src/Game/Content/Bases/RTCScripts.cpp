@@ -1,14 +1,14 @@
 // Loader for the [CharacterEncounter] RTC scripts and the code of the script object declared
 // in RTCScripts.h.
 //
-// Retail: Content.dll, TU23 (06ed4220-06ed5390).
+// Retail: Content.dll.
 
 #include "RTCScripts.h"
 
-#include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
+#include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h"   // TU23's 16 static-init thunks 06ed4220-06ed4400
-#include "NPCs/NpcArchetypes.h"           // g_SpecificNpcs (DAT_06fd081c)
-#include "Common/FLIDMaker.h"          // CreateID
+#include "NPCs/NpcArchetypes.h"
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"         // INI_Reader
 #include "Server/Pub.h"      // pub::GetBaseID, pub::GF::*
 

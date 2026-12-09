@@ -34,7 +34,6 @@ namespace
     unsigned char g_RngSeed[0x50];
     unsigned char g_Rc4Box[0x102];
 
-    // DAT_06ae0c34, DAT_06ae0c38, DAT_06ae0d58 (0x10), DAT_06ae0d68 (0x101).
     unsigned int g_ComputerNameLength = 0;
     RngState g_RngState;
     unsigned char g_ComputerName[0x10];
@@ -50,14 +49,12 @@ typedef long (__stdcall* GetMessageTimeFn)();
 // Variables local to this file.
 namespace
 {
-    // DAT_06ae0e6c, DAT_06ae0e70, DAT_06ae0e74, DAT_06ae0e78, DAT_06ae0e7c.
     NtQuerySystemInformationFn g_NtQuerySystemInformation = 0;
     NtOpenFileFn g_NtOpenFile = 0;
     RtlInitUnicodeStringFn g_RtlInitUnicodeString = 0;
     GetCursorPosFn g_GetCursorPos = 0;
     GetMessageTimeFn g_GetMessageTime = 0;
 
-    // DAT_06ae0e80, DAT_06ae0e84.
     unsigned int g_RngReady = 0;
     unsigned int g_PlatformReady = 0;
 } // namespace
@@ -143,7 +140,8 @@ namespace
         return Commit(cursor, remaining, returned);
     }
 
-    // 0x06acd1bf. RET 0. Cached after the first call. 1 means the NT branch.
+    // RET 0. Cached after the first call. 1 means the NT branch.
+    // Retail: 0x06acd1bf
     unsigned int __stdcall QueryRngPlatform()
     {
         OSVERSIONINFOA version;
@@ -193,8 +191,9 @@ namespace
         return g_PlatformNt;
     }
 
-    // 0x06acd11d. RET 0x10. Opens \Device\KsecDD and issues IOCTL 0x390008.
+    // RET 0x10. Opens \Device\KsecDD and issues IOCTL 0x390008.
     // Returns the DeviceIoControl result. Every miss returns 0.
+    // Retail: 0x06acd11d
     int __stdcall ReadKsecRandom(void* input, unsigned int inputLength, void* output, unsigned int* outputLength)
     {
         KernelUnicodeString name;
@@ -410,11 +409,11 @@ namespace
         return remaining;
     }
 
-    // 0x06accca6. RET 0x10.
     // Ksec success returns 1. Otherwise the 0xE00 buffer is mixed into the seed,
     // the previous seed keys RC4 over the new seed, and that ciphertext is written
     // back. The output is then RC4'd under the new seed. The box is cleared
     // (0x40 dwords and one word).
+    // Retail: 0x06accca6
     int __stdcall GatherRngBytes(const unsigned char* seed, unsigned int seedLength, unsigned char* output, unsigned int* outputLength)
     {
         unsigned char scratch[0xE04];
@@ -438,11 +437,11 @@ namespace
         return mixed;
     }
 
-    // 0x06accbd0. RET 8.
     // Stirs Data into the pool. When the cursor is not below the capacity, refills
     // the RC4 box from 0x100 gathered bytes and clears those bytes. Returns the
     // byte count written, 0 on a failed stir or refill, or 1 after forcing the
     // caller's count to 0 when the unsigned remainder exceeds the capacity.
+    // Retail: 0x06accbd0
     unsigned int __stdcall ReadRngChunk(unsigned char* data, unsigned int* count)
     {
         unsigned char* pool = 0;
@@ -483,7 +482,8 @@ namespace
         return *count;
     }
 
-    // 0x06accb95. RET 0xC. The first argument is unread.
+    // RET 0xC. The first argument is unread.
+    // Retail: 0x06accb95
     int __stdcall ReadRngStream(unsigned int, unsigned char* output, unsigned int length)
     {
         unsigned int done = 0;
@@ -503,8 +503,9 @@ namespace
         return 1;
     }
 
-    // 0x06accb47. RET 8. Always returns 1. Copies min(Count, pool size) bytes
+    // RET 8. Always returns 1. Copies min(Count, pool size) bytes
     // from the pool when both arguments are non-zero and the pool query succeeds.
+    // Retail: 0x06accb47
     int __stdcall CopyRngPrefix(void* dest, unsigned int count)
     {
         unsigned char* pool = 0;
@@ -527,10 +528,11 @@ namespace
         return 1;
     }
 
-    // 0x06accaf0. RET 8. Always returns 1.
+    // RET 8. Always returns 1.
     // The first call inits the global pool (step 7, mode 1, flags 0) and reads
     // 0x50 seed bytes. A following call only stirs when both slots are present
     // and the length dword is non-zero.
+    // Retail: 0x06accaf0
     int __stdcall StirRngSeed(unsigned int* dataSlot, unsigned int* lengthSlot)
     {
         if (g_RngReady == 0)
@@ -546,10 +548,11 @@ namespace
         return 1;
     }
 
-    // 0x06acca22. RET 0xC. Magic other than 0x10 returns 0.
+    // RET 0xC. Magic other than 0x10 returns 0.
     // Bit 0 of Flags selects GatherRngBytes; otherwise the pool stream is used.
     // When Seed and Length are both non-zero they are stirred in and then the
     // pool prefix is copied over the seed buffer. The return is the fill result.
+    // Retail: 0x06acca22
     int __stdcall FillRngBuffer(RngRequest* request, unsigned char* output, unsigned int length)
     {
         unsigned int* dataSlot = 0;
@@ -581,7 +584,7 @@ namespace
     }
 } // namespace
 
-// 0x06acca95. RET 0x10.
+// Retail: 0x06acca95
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length)
 {
     RngRequest request;
@@ -601,9 +604,9 @@ void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, un
     *seedLength = request.Length;
 }
 
-// 0x06acd2b0. RET 0x1C.
 // Work is 0x251c bytes: the square at +0, the shift slot at +0x100, the product scratch at +0x200.
 // Square becomes P*P - (Q<<2). The loop walks exponent bits from (bit length - 2) down to 0.
+// Retail: 0x06acd2b0
 void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsigned int* third, unsigned int count, unsigned int* fourth, unsigned int* fifth, unsigned int* context)
 {
     int bitLength = LimbBitLength(reinterpret_cast<int>(third), (int)count);

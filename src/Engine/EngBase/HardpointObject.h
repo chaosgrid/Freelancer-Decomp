@@ -29,8 +29,8 @@ private:
 
 public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override; // FUN_06627f40 (+0x00)
-    unsigned long DACOM_API AddRef() override;                                // FUN_06627f50 (+0x04)
-    unsigned long DACOM_API Release() override;                               // FUN_06627f60 (+0x08)
+    unsigned long DACOM_API AddRef() override;
+    unsigned long DACOM_API Release() override;
     unsigned long DACOM_API GetHardpoint(ArchetypeIndex handle, NameKey const* key,
                                          void* out) override;
     unsigned long DACOM_API AddHardpoint(ArchetypeIndex handle, NameKey const* key,
@@ -41,21 +41,21 @@ public:
                                               NameKey const* keyB) override;
     char const* DACOM_API FindHardpoint(ArchetypeIndex handle, unsigned long const* crc) override;
     // IEngineComponent @ +4 (this = obj+4 in retail).
-    int DACOM_API Initialize() override;                                                          // LAB_06625e00 (+0x0C)
-    int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;     // LAB_06625e60 (+0x10)
-    int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override; // LAB_06626b90 (+0x14)
-    int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override;                            // LAB_06626a30 (+0x18)
-    int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override; // LAB_06626cf0 (+0x1C)
-    int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;      // LAB_06626cd0 (+0x20)
+    int DACOM_API Initialize() override;
+    int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) override;
+    int DACOM_API DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype) override;
+    int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override;
+    int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* iid, void** out) override;
+    int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) override;
     int DACOM_API DestroyInstance(InstanceIndex instance) override;                               // 06612160 (+0x24)
-    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) override;                     // 06626ce0 (+0x28)
-    int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;    // LAB_06626cf0 (+0x2C)
-    int DACOM_API Notify(void* arg) override;                                                     // 06612160 (+0x30)
+    int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) override;
+    int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) override;
+    int DACOM_API Notify(void* arg) override;
 
-    // FUN_06625c70. Defined in HardpointObject.cpp.
+    // Defined in HardpointObject.cpp.
     void Construct();
 
-    // FUN_06625d00 (thiscall). Defined in HardpointObject.cpp.
+    // Defined in HardpointObject.cpp.
     void Destroy();
 
 private:

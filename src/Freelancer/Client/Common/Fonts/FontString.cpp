@@ -14,7 +14,7 @@
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
 #include "Common/Graphics/ScreenQuadState.h"
-#include "Interface/Win3D.h" // Win3DGetCamera (DAT_0067dbf8)
+#include "Interface/Win3D.h"
 #include "Port/TextOrEmpty.h"
 #include "Space/Cameras/SpaceCamera.h"
 
@@ -270,9 +270,9 @@ struct FontStringChildTemp
             Slot.Child->AddRef();
     }
 
+    // Retail: 0x00414790
     ~FontStringChildTemp()
     {
-        // FUN_00414790.
         ReleaseChildSlot(Slot);
     }
 
@@ -304,16 +304,16 @@ void HUDWideText::Reserve(unsigned need)
     Capacity = need;
 }
 
+// Retail: 0x00414280
 void HUDWideText::Clear()
 {
-    // FUN_00414280.
     if (Text != nullptr && Text[0] != 0)
         Text[0] = 0;
 }
 
+// Retail: 0x00444e20
 void HUDWideText::Free()
 {
-    // FUN_00444e20.
     if (Text != nullptr)
     {
         free(Text);
@@ -340,6 +340,7 @@ CFontStringChild::CFontStringChild()
 {
 }
 
+// Retail: 0x00414c50
 CFontStringChild::~CFontStringChild()
 {
     FreeGlyphList();
@@ -348,9 +349,9 @@ CFontStringChild::~CFontStringChild()
     m_Capacity = 0;
 }
 
+// Retail: 0x00414860
 int CFontStringChild::AddRef()
 {
-    // LAB_00414860
     ++m_RefCount;
     return m_RefCount;
 }
@@ -367,9 +368,9 @@ int CFontStringChild::Release()
     return next;
 }
 
+// Retail: 0x004148b0
 void CFontStringChild::BindFont(IFont* font)
 {
-    // LAB_004148b0
     if (m_Font == font)
     {
         return;
@@ -379,9 +380,9 @@ void CFontStringChild::BindFont(IFont* font)
     m_Font = font;
 }
 
+// Retail: 0x004148a0
 IFont* CFontStringChild::GetFont() const
 {
-    // LAB_004148a0
     return m_Font;
 }
 
@@ -452,7 +453,6 @@ int* CFontStringChild::GetSize(int* outWH)
             // The text pointer goes as it is (FontImp measures a null string as 0 x 0).
             int measure[2];
             m_Font->MeasureString(measure, m_Text, -1);
-            // FUN_00413e80 inlined.
             if (measure[0] != m_CachedW || measure[1] != m_CachedH)
             {
                 FreeGlyphList();
@@ -473,9 +473,9 @@ void CFontStringChild::SetColor(unsigned const* argb)
     SetShadow(1);
 }
 
+// Retail: 0x00414850
 void CFontStringChild::SetShadow(unsigned char value)
 {
-    // FUN_00414850.
     m_Shadow = value;
 }
 
@@ -526,7 +526,6 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
         }
     }
 
-    // FUN_00402d30(DAT_00616670).
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     FontAtlasPage* row = EnsurePages(1);
     if (row == nullptr)
@@ -639,9 +638,9 @@ void CFontStringChild::Paint(void* origin, float drawCtx, float drawArg)
 // Font::String host
 // ---------------------------------------------------------------------------
 
+// Retail: 0x004144b0
 void FontString::Construct()
 {
-    // FUN_004144b0
     m_Text = nullptr;
     m_Capacity = 0;
     m_MaxLines = 0x7fff;
@@ -737,9 +736,9 @@ void FontString::SetFont(IFont* font)
     m_LayoutGen = 0;
 }
 
+// Retail: 0x00415860
 void FontString::SetText(wchar_t const* text)
 {
-    // FUN_00415860
     if (this->m_Text == text)
     {
         return;
@@ -853,7 +852,6 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
 
     if (!reuse)
     {
-        // FUN_00414d10 (0x34) / FUN_004147a0 (0x2c).
         if (kind != 0)
             result = new CNumberStringChild();
         else
@@ -1000,9 +998,9 @@ int* FontString::GetExtent(int* outWH)
     return outWH;
 }
 
+// Retail: 0x004145a0
 int FontString::ChildCount()
 {
-    // FUN_004145a0 (thiscall).
     if (m_LayoutGen != g_FontLayoutGeneration)
     {
         Rebuild();
@@ -1275,7 +1273,7 @@ void NumberFaceBuildTable(NumberFace* face, CFontStringChild* glyph, FontAtlasPa
     // usedH read unsigned, pageH signed; stays on the FPU stack for the loop.
     double const vRatio = (double)page->UsedH /
                           (double)(int)page->PageH;
-    float previous = 0.0f; // DAT_005c7474
+    float previous = 0.0f;
     float sum = 0.0f;
     for (unsigned index = 0; index < 17; ++index)
     {
@@ -1416,16 +1414,16 @@ CNumberStringChild::~CNumberStringChild()
     m_GlyphEnd = nullptr;
 }
 
+// Retail: 0x00414f70
 int CNumberStringChild::AddRef()
 {
-    // LAB_00414f70
     ++m_RefCount;
     return m_RefCount;
 }
 
+// Retail: 0x00414f80
 int CNumberStringChild::Release()
 {
-    // FUN_00414f80.
     int const remaining = --m_RefCount;
     if (remaining < 1)
     {
@@ -1434,9 +1432,9 @@ int CNumberStringChild::Release()
     return remaining;
 }
 
+// Retail: 0x00414fb0
 void CNumberStringChild::BindFont(IFont* font)
 {
-    // FUN_00414fb0 (RET 4).
     if (m_Font == font)
     {
         return;
@@ -1451,9 +1449,9 @@ void CNumberStringChild::BindFont(IFont* font)
     m_LayoutGen = 0;
 }
 
+// Retail: 0x00415070
 IFont* CNumberStringChild::GetFont() const
 {
-    // LAB_00415070.
     return m_Font;
 }
 
@@ -1469,15 +1467,14 @@ void CNumberStringChild::SetText(wchar_t const* text)
     (void)text;
 }
 
+// Retail: 0x00415090
 int* CNumberStringChild::GetSize(int* outWH)
 {
-    // LAB_00415090 (RET 4).
     if (m_LayoutGen != g_FontLayoutGeneration)
     {
         m_LayoutGen = g_FontLayoutGeneration;
         m_Width = 0;
         m_Height = 0;
-        // FUN_00413710.
         if (m_FaceCache == nullptr)
         {
             m_FaceCache = NumberFaceGetOrCreate(m_Font);
@@ -1534,15 +1531,15 @@ void CNumberStringChild::SetColor(unsigned const* argb)
     SetShadow(1);
 }
 
+// Retail: 0x004154e0
 void CNumberStringChild::SetShadow(unsigned char value)
 {
-    // FUN_004154e0.
     m_Shadow = value;
 }
 
+// Retail: 0x00414f00
 void CNumberStringChild::FormatFloat(float value, int decimals, char suffix)
 {
-    // LAB_00414f00 (RET 0xc).
     char format[0xc];
     _snprintf(format, 10, "%%.%df%c", decimals, (int)suffix);
     Printf(format, (double)value);
@@ -1653,7 +1650,6 @@ void CNumberStringChild::Paint(void* origin, float drawCtx, float drawArg)
         return;
     }
 
-    // FUN_00402d30(DAT_00616670).
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     // The shadow offset / pixel scale -- 2 above an 800-wide surface (signed), else 1.
     int const scaleInt = (int)g_RenderSurfaceWidth > 0x320 ? 2 : 1;
@@ -1832,7 +1828,6 @@ void NumberFaceRelease(NumberFace* face)
     int const remaining = --face->RefCount;
     if (remaining <= 0)
     {
-        // FUN_00415050.
         if (face->Glyph != nullptr)
         {
             face->Glyph->Release();

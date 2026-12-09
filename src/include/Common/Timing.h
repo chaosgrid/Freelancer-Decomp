@@ -61,7 +61,7 @@ namespace Timing
         long long m_StopTicks;            // +0x10  QPC stop
         unsigned long m_StartTickCount;   // +0x18  GetTickCount start
         unsigned long m_StopTickCount;    // +0x1c  GetTickCount stop
-        bool m_Started;                  // +0x20
-        bool m_Stopped;                  // +0x21
+        bool m_Started;
+        bool m_Stopped;
     };
 }

@@ -1,7 +1,7 @@
 // The dock launch queue: ships queued to launch from a dock target (defined in DockQueues.cpp,
 // consumed by LaunchQueuedShips) and the math engine of the launch placement.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -12,7 +12,7 @@ class CContentNpcShip;
 struct CI3DMathEngine;
 struct CContentNpcShipParams;
 
-extern std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;    // DAT_06fd1b84
+extern std::map<unsigned int, std::list<CContentNpcShipParams>> g_DockLaunchQueues;
 
 CI3DMathEngine* GetSpaceMathEngine();
 

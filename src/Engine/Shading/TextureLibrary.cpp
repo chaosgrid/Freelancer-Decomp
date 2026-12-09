@@ -59,7 +59,8 @@ namespace
         return (unsigned long)MsvcrtAtoi(value);
     }
 
-    // FUN_06ec09a0: the supplied output survives a failed parser acquisition.
+    // The supplied output survives a failed parser acquisition.
+    // Retail: 0x06ec09a0
     unsigned long ReadProfileInteger(ICOManager* manager, IProfileParser* suppliedParser,
                                      const char* sectionName, const char* key,
                                      unsigned long defaultValue, unsigned long* out)
@@ -403,7 +404,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ebe5d0 (thiscall): the active rate first aliases the source's tileRate.
+// The active rate first aliases the source's tileRate.
+// Retail: 0x06ebe5d0
 void TexturePlayback::Initialize(TextureEntry* entry)
 {
     Source = entry;
@@ -419,7 +421,8 @@ void TexturePlayback::Initialize(TextureEntry* entry)
         TotalDuration = PlaybackDuration(FrameCount, rate);
 }
 
-// FUN_06ebe940 (thiscall): checks the live source count; the cached count is not updated.
+// Checks the live source count; the cached count is not updated.
+// Retail: 0x06ebe940
 Genresult TexturePlayback::SetFrame(unsigned int index)
 {
     if (Source->Frames.data() == nullptr || index >= Source->Frames.size())
@@ -428,8 +431,9 @@ Genresult TexturePlayback::SetFrame(unsigned int index)
     return GR_OK;
 }
 
-// FUN_06ebe8c0 (thiscall): computes fmod even for an empty source; it writes the result before
+// Computes fmod even for an empty source; it writes the result before
 // calling the bounds setter and discards that return.
+// Retail: 0x06ebe8c0
 void TexturePlayback::SetElapsed(float seconds)
 {
     ElapsedTime = (double)seconds;
@@ -440,7 +444,7 @@ void TexturePlayback::SetElapsed(float seconds)
     SetFrame(CurrentFrame);
 }
 
-// FUN_06ebe660 (thiscall).
+// Retail: 0x06ebe660
 void TexturePlayback::Advance(float milliseconds)
 {
     // Each sum is rounded to double when it is stored to ElapsedTime, and the
@@ -1768,9 +1772,9 @@ Genresult DACOM_API CTextureLibrary::SetTileRate(void* record, float value)
     return GR_OK;
 }
 
+// Retail: 0x06ec2fe0
 Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
 {
-    // LAB_06ec2fe0.
     *out = 0.0f;
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)
@@ -1779,9 +1783,9 @@ Genresult DACOM_API CTextureLibrary::GetTileRate(void* record, float* out)
     return GR_OK;
 }
 
+// Retail: 0x06ec3000
 Genresult DACOM_API CTextureLibrary::GetFrameCount(void* record, int* out)
 {
-    // LAB_06ec3000.
     *out = 0;
     TextureEntry* entry = static_cast<TextureEntry*>(record);
     if (entry == nullptr)

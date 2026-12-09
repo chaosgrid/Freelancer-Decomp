@@ -24,7 +24,7 @@
 #include "Space/SceneObjDraw.h"
 #include "SolarWorld.h"
 #include "Space/Cameras/SpaceCamera.h" // CSpaceCamera: the listener camera
-#include "StarSphere.h" // StarSphereDestroyAll (FUN_0050c6e0)
+#include "StarSphere.h"
 #include "TexturePanels.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
@@ -81,18 +81,18 @@ namespace
     // DAT_006798d0..e4 -- the scripted music override (FUN_00553340 / FUN_00553380).
     // Retail .bss (no static initializer writes d0/d4/6c); FUN_005545a0 stores 1 / -1.0f /
     // 1000.0f on every system enter.
-    unsigned char g_MusicOverrideNoFade = 0; // DAT_006798d0
-    float g_MusicOverrideFade = 0.0f;        // DAT_006798d4
-    unsigned g_MusicOverrideTrack = 0;       // DAT_006798d8
-    unsigned g_MusicOverrideBattle = 0;      // DAT_006798dc
-    unsigned g_MusicOverrideDanger = 0;      // DAT_006798e0
-    unsigned g_MusicOverrideSpace = 0;       // DAT_006798e4
+    unsigned char g_MusicOverrideNoFade = 0;
+    float g_MusicOverrideFade = 0.0f;
+    unsigned g_MusicOverrideTrack = 0;
+    unsigned g_MusicOverrideBattle = 0;
+    unsigned g_MusicOverrideDanger = 0;
+    unsigned g_MusicOverrideSpace = 0;
     // DAT_006798e8..f4 -- the system's own tracks ([Music] battle/danger/space; e8 is only
     // ever zeroed).
-    unsigned g_MusicSystemOverride = 0;      // DAT_006798e8
-    unsigned g_MusicSystemBattle = 0;        // DAT_006798ec
-    unsigned g_MusicSystemDanger = 0;        // DAT_006798f0
-    unsigned g_MusicSystemSpace = 0;         // DAT_006798f4
+    unsigned g_MusicSystemOverride = 0;
+    unsigned g_MusicSystemBattle = 0;
+    unsigned g_MusicSystemDanger = 0;
+    unsigned g_MusicSystemSpace = 0;
 
     // DAT_00679954 -- the current system.
     Universe::ISystem const* g_System = nullptr;
@@ -107,13 +107,13 @@ namespace
         MUSIC_STATE_OVERRIDE = 3,
         MUSIC_STATE_SILENT = 4 // the player's ship is jumping
     };
-    int g_MusicState = MUSIC_STATE_SPACE;     // DAT_00679958
-    unsigned g_MusicTrack = 0;               // DAT_0067995c
-    unsigned char g_MusicCrossFading = 0;   // DAT_00679960
-    float g_MusicCrossFadeTime = 0.0f;       // DAT_00679964
-    unsigned char g_MusicBattleHit = 0;     // DAT_00679968
-    float g_MusicDangerScanTime = 0.0f;      // DAT_0067996c
-    unsigned char g_MusicDanger = 0;        // DAT_00679970
+    int g_MusicState = MUSIC_STATE_SPACE;
+    unsigned g_MusicTrack = 0;
+    unsigned char g_MusicCrossFading = 0;
+    float g_MusicCrossFadeTime = 0.0f;
+    unsigned char g_MusicBattleHit = 0;
+    float g_MusicDangerScanTime = 0.0f;
+    unsigned char g_MusicDanger = 0;
 
     // DAT_00679978 -- player collisions are not reported until this client time.
     double g_PlayerCollisionsSuppressedUntil = 0.0;
@@ -186,12 +186,12 @@ namespace
 
         if (arch == nullptr)
             return;
-        Archetype::CliObjPreloadMaterials(arch->Companion, false); // FUN_00407310(0)
+        Archetype::CliObjPreloadMaterials(arch->Companion, false);
         arch->AddRef();
         g_ObjectArchetypes.push_back(arch);
     }
 
-    // ------------------------------------------------------------ FUN_00553590
+    // Retail: 0x00553590
     void PreloadVoiceLine(unsigned voiceID, unsigned msgID)
     {
         CVoiceProfile* const voice = LookupClientVoice(voiceID);
@@ -201,22 +201,22 @@ namespace
                   voiceID);
             return;
         }
-        CVoiceMsg* const msg = voice->FindMessage(msgID); // slot 5 (+0x14)
+        CVoiceMsg* const msg = voice->FindMessage(msgID);
         if (msg == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Voice message %u is invalid for voice %u\n",
                   g_StarSysFile, 0x2cc, msgID, voiceID);
             return;
         }
-        msg->Acquire(); // slot 3 (+0x0c)
+        msg->Acquire();
         StarSysVoiceLine line;
         line.VoiceID = voiceID;
         line.MsgID = msgID;
         g_PreloadVoices.push_back(line);
     }
 
-    // ------------------------------------------------------------ FUN_005547c0
     // Walk the system file's [Object] blocks and pin every archetype= as a solar.
+    // Retail: 0x005547c0
     void PreloadSystemObjectArchetypes(unsigned const* systemID)
     {
         char path[0x104];
@@ -260,12 +260,12 @@ namespace
         return (unsigned char)(int)value;
     }
 
-    // ------------------------------------------------------------ FUN_00553740
     // Load the system INI. Retail parses the file in one pass, section by section.
+    // Retail: 0x00553740
     void StarSysLoadINI(char const* path)
     {
-        ClientObjDB_FreeSpatial(); // FUN_00540e90
-        SpaceResetFarClip();       // FUN_00410130
+        ClientObjDB_FreeSpatial();
+        SpaceResetFarClip();
 
         bool asteroidsLoaded = false; // once per call
 
@@ -292,7 +292,7 @@ namespace
                     }
                     else if (reader.IsValue("space_farclip"))
                     {
-                        SpaceSetFarClip(reader.GetValueFloat(0)); // FUN_00410150
+                        SpaceSetFarClip(reader.GetValueFloat(0));
                     }
                 }
             }
@@ -357,7 +357,7 @@ namespace
                         arch->Load(); // Root slot 3
                         if (arch->Companion != nullptr)
                             arch->Companion->Load(1); // ICliObj slot 8
-                        g_PreloadArchetypes.push_back(arch); // FUN_005556b0
+                        g_PreloadArchetypes.push_back(arch);
                     }
                     else
                     {
@@ -381,9 +381,9 @@ namespace
             else if (reader.IsHeader("Background"))
             {
                 StarSphereBackground& bg = g_StarSphereBackground;
-                bg.Layers[1].Name.Value = StringAlloc("", false); // DAT_00679924
-                bg.Layers[2].Name.Value = StringAlloc("", false); // DAT_00679938
-                bg.Layers[0].Name.Value = StringAlloc("", false); // DAT_00679910
+                bg.Layers[1].Name.Value = StringAlloc("", false);
+                bg.Layers[2].Name.Value = StringAlloc("", false);
+                bg.Layers[0].Name.Value = StringAlloc("", false);
                 while (reader.ReadValue())
                 {
                     if (reader.IsValue("basic_stars"))
@@ -405,20 +405,20 @@ namespace
                     if (reader.IsValue("spacedust"))
                         dust.Value = StringAlloc(reader.GetValueString(), false);
                 }
-                SpaceDustSetSystemDust(&dust); // FUN_0054bde0
+                SpaceDustSetSystemDust(&dust);
             }
             else if (reader.IsHeader("LightSource"))
             {
-                void* const mem = GameLightHeapAlloc(sizeof(CGameLight)); // FUN_00537a90
+                void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
                 CGameLight* light = nullptr;
                 if (mem != nullptr)
-                    light = GameLightConstruct(static_cast<CGameLight*>(mem)); // FUN_005374e0
-                light->Load(&reader);                               // FUN_00537a40
-                light->Release();                                     // FUN_00537ad0
+                    light = GameLightConstruct(static_cast<CGameLight*>(mem));
+                light->Load(&reader);
+                light->Release();
             }
             else if (reader.IsHeader("Object"))
             {
-                SpawnWorldSolarFromObjectSection(reader); // FUN_00548a20
+                SpawnWorldSolarFromObjectSection(reader);
             }
             else if (reader.IsHeader("TexturePanels"))
             {
@@ -426,7 +426,7 @@ namespace
                 {
                     if (reader.IsValue("file"))
                         g_StarSysShapeDB.Load(GetFullFilename(reader.GetValueString()),
-                                              nullptr); // FUN_00425b30
+                                              nullptr);
                 }
             }
             else if (reader.IsHeader("Asteroids"))
@@ -447,7 +447,7 @@ namespace
                     else if (reader.IsValue("zone"))
                         CopyTruncated(zone, sizeof(zone), reader.GetValueString());
                 }
-                CliAsteroidCreateAndLoad(file, zone); // FUN_0051ff50
+                CliAsteroidCreateAndLoad(file, zone);
             }
             else if (reader.IsHeader("Nebula"))
             {
@@ -472,17 +472,17 @@ namespace
                 }
                 if (nebula != nullptr)
                 {
-                    nebula->Load(file, zone); // slot 0
+                    nebula->Load(file, zone);
                     g_Nebulae.push_back(nebula);
                 }
             }
         }
         reader.Close();
-        ClientObjDB_RebuildSpatial(); // FUN_00540eb0
+        ClientObjDB_RebuildSpatial();
     }
 
-    // ------------------------------------------------------------ FUN_00554ce0
     // Drop the [Archetype] preloads of the system being left.
+    // Retail: 0x00554ce0
     void ReleaseSystemPreloads()
     {
         for (std::list<Archetype::CRootArchetype*>::iterator it = g_PreloadArchetypes.begin();
@@ -495,7 +495,7 @@ namespace
         {
             IDString snd;
             snd.ID = *it;
-            UnloadClientSoundArch(&snd); // FUN_00427a40
+            UnloadClientSoundArch(&snd);
         }
         g_PreloadSounds.clear();
 
@@ -562,7 +562,7 @@ namespace
 
         unsigned const ownerA = objA != nullptr ? static_cast<CSimple*>(objA)->GetOwnerPlayer() : 0;
         unsigned const ownerB = objB != nullptr ? static_cast<CSimple*>(objB)->GetOwnerPlayer() : 0;
-        unsigned const self = GetPlayerConnectionID(); // DAT_00673344
+        unsigned const self = GetPlayerConnectionID();
         if (ownerA != self && ownerB != self)
             return IVP_FALSE;
 
@@ -572,8 +572,8 @@ namespace
         return IVP_TRUE;
     }
 
-    // ------------------------------------------------------------ FUN_00555240
     // Is anything on the player's scanner hostile to the player?
+    // Retail: 0x00555240
     bool ScannerSeesHostile()
     {
         IObjRW* const player = PlayerObjRW();
@@ -604,20 +604,20 @@ namespace
 
 } // namespace
 
-// ------------------------------------------------------------ FUN_00552fd0
 // Load one background layer's mesh when it is not bound yet.
+// Retail: 0x00552fd0
 void StarSphereLayer::Load()
 {
     if (!Holder.HasInstance())
     {
-        if (Holder.Load(Name.Value, nullptr)) // FUN_00420dd0
+        if (Holder.Load(Name.Value, nullptr))
         {
             float extent = 0.0f;
             Vector center = {0.0f, 0.0f, 0.0f};
             DALib::g_Engine->GetInstanceExtent(Holder.EngineInstance, 0, &extent,
                                              &center);
-            Holder.SetPosition(&center); // FUN_00420fd0
-            Holder.Update();              // FUN_00421070
+            Holder.SetPosition(&center);
+            Holder.Update();
         }
         if (!Holder.HasInstance())
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
@@ -626,7 +626,7 @@ void StarSphereLayer::Load()
     (void)Holder.HasInstance(); // the return value is unused
 }
 
-// ------------------------------------------------------------ FUN_00552ea0
+// Retail: 0x00552ea0
 void StarSphereBackground::Render(CSpaceCamera* camera)
 {
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0)
@@ -678,8 +678,8 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
 
 // ------------------------------------------------------------------------ globals
 
-unsigned char g_StarSysAmbientRGB[3] = {0, 0, 0};     // DAT_006798f8
-unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0}; // DAT_0067986c
+unsigned char g_StarSysAmbientRGB[3] = {0, 0, 0};
+unsigned char g_StarSysAmbientWorkRGB[3] = {0, 0, 0};
 
 StarSphereBackground g_StarSphereBackground; // DAT_00679900, static ctor LAB_00552b60
 
@@ -703,9 +703,9 @@ StarSphereBackground::~StarSphereBackground()
     // the helper's vptr; the instance is not destroyed here.
 }
 
+// Retail: 0x00552e70
 void StarSphereDraw(CSpaceCamera* camera)
 {
-    // FUN_00552e70
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && GetGameOption(GAME_OPT_STARS) != 0)
         g_StarSphereBackground.Render(camera);
 }
@@ -734,7 +734,7 @@ void StarSphereApplyDetail(float value)
 
 Universe::ISystem const* StarSysGetSystem()
 {
-    return g_System; // FUN_005556a0
+    return g_System;
 }
 
 unsigned StarSysGetActiveSystemID()
@@ -747,12 +747,12 @@ unsigned StarSysGetActiveSystemID()
 
 std::list<CNebulaEffect*>& StarSysNebulaList()
 {
-    return g_Nebulae; // FUN_005553a0
+    return g_Nebulae;
 }
 
+// Retail: 0x005553b0
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint)
 {
-    // FUN_005553b0.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_NEBULA) != 0)
     {
         if (hint != nullptr)
@@ -783,9 +783,9 @@ CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEff
     return nullptr;
 }
 
+// Retail: 0x005552e0
 void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
 {
-    // FUN_005552e0.
     float factor = 0.0f;
     CNebulaEffect* const nebula = StarSysFindNebula(pos, &factor, nullptr);
     if (nebula != nullptr && factor >= 1.0f)
@@ -804,7 +804,7 @@ void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB)
 
 unsigned char const* StarSysSpaceColor()
 {
-    return g_SpaceColor; // FUN_00555460
+    return g_SpaceColor;
 }
 
 unsigned char const* StarSysAmbientColor()
@@ -820,9 +820,9 @@ unsigned char const* StarSysAmbientColor()
     return g_StarSysAmbientWorkRGB;
 }
 
+// Retail: 0x005545a0
 void StarSysEnter(unsigned systemID)
 {
-    // FUN_005545a0.
     RefreshLoadingProgress();
     g_System = Universe::GetSystem(systemID);
     if (g_System == nullptr)
@@ -851,13 +851,13 @@ void StarSysEnter(unsigned systemID)
     g_MusicDangerScanTime = 1000.0f;
     g_MusicDanger = 0;
 
-    PreloadSystemObjectArchetypes(&systemID); // FUN_005547c0
+    PreloadSystemObjectArchetypes(&systemID);
 
-    PhySys::g_CollisionFilter = &StarSysCollisionFilter; // LAB_005544e0
+    PhySys::g_CollisionFilter = &StarSysCollisionFilter;
     PhySys::Startup(systemID);
     RefreshLoadingProgress();
 
-    StarSysLoadINI(path); // FUN_00553740
+    StarSysLoadINI(path);
     RefreshLoadingProgress();
 
     for (std::list<Archetype::CRootArchetype*>::iterator it = g_ObjectArchetypes.begin();
@@ -880,9 +880,9 @@ void StarSysEnter(unsigned systemID)
     g_KeepAliveRoots.clear();
 }
 
+// Retail: 0x00554ab0
 void StarSysLeave(IObjRW* player)
 {
-    // FUN_00554ab0
     if (player != nullptr)
     {
         CKeepLoadedRoots keep; // vtable PTR_FUN_005e1210 -> FUN_00554e20
@@ -908,7 +908,7 @@ void StarSysLeave(IObjRW* player)
     if (!SinglePlayer())
         CmnAsteroid::Unload(StarSysGetActiveSystemID());
     RefreshLoadingProgress();
-    TradeLaneShutdown(); // FUN_00515500
+    TradeLaneShutdown();
     // FUN_00541210 -- the ObjDB cleared except the list.
     ClientObjDB_ClearExcept(&keepObjects);
     // FUN_005382f0 (light grid reset), then FUN_005383c0 (every GameLight detached and
@@ -924,33 +924,33 @@ void StarSysLeave(IObjRW* player)
     g_StarSphereBackground.CurrentQuality = STAR_SPHERE_QUALITY_OFF;
     RefreshLoadingProgress();
 
-    SpaceDustShutdown(); // FUN_0054be20
+    SpaceDustShutdown();
     RefreshLoadingProgress();
-    StarSphereDestroyAll(); // FUN_0050c6e0
+    StarSphereDestroyAll();
 
     for (std::list<CNebulaEffect*>::iterator it = g_Nebulae.begin(); it != g_Nebulae.end(); ++it)
         NebulaDestroy(*it); // FUN_00509b70: slot 22 (+0x58) with 1
     g_Nebulae.clear();
 
-    TexturePanelsDestroyAll();  // FUN_0050c040
-    g_StarSysShapeDB.Clear();   // FUN_00425a20
-    ReleaseSystemPreloads();    // FUN_00554ce0
+    TexturePanelsDestroyAll();
+    g_StarSysShapeDB.Clear();
+    ReleaseSystemPreloads();
     RefreshLoadingProgress();
 }
 
+// Retail: 0x00554e80
 void StarSysLeaveWithoutPlayer()
 {
-    // FUN_00554e80
     StarSysLeave(nullptr);
 }
 
+// Retail: 0x00554eb0
 void StarSysUpdate(float dt)
 {
-    // FUN_00554eb0
-    CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject()); // FUN_0040f130
+    CSpaceCamera* const camera = static_cast<CSpaceCamera*>(GetClientSoundListenerObject());
     if (camera != nullptr)
     {
-        SpaceDustUpdate(g_System, camera); // FUN_0054beb0
+        SpaceDustUpdate(g_System, camera);
     }
     else
     {
@@ -970,11 +970,11 @@ void StarSysUpdate(float dt)
         TexturePanelsUpdateAll(camera, dt); // FUN_00509f20 walk, slot 3 (+0x0c)
     }
 
-    if ((int)CliAsteroidRegistryCount() > 0) // FUN_005201c0
+    if ((int)CliAsteroidRegistryCount() > 0)
     {
         if (!SinglePlayer() && GetGameOption(GAME_OPT_ASTEROIDS) != 0)
             CmnAsteroid::Update(GetClientObjDB(), dt);
-        CliAsteroidUpdateFields(camera, dt); // FUN_00520130
+        CliAsteroidUpdateFields(camera, dt);
     }
 
     // ---- music ----
@@ -1060,7 +1060,7 @@ void StarSysUpdate(float dt)
     g_MusicDangerScanTime = (float)scanTime;
     if (scanTime >= 2.0)
     {
-        g_MusicDanger = ScannerSeesHostile() ? 1 : 0; // FUN_00555240
+        g_MusicDanger = ScannerSeesHostile() ? 1 : 0;
         g_MusicDangerScanTime = 0.0f;
     }
 
@@ -1103,14 +1103,14 @@ void StarSysUpdate(float dt)
 
     if (g_MusicTrack != track)
     {
-        SetClientBackgroundMusic(track, g_MusicOverrideNoFade, g_MusicOverrideFade); // FUN_004288e0
+        SetClientBackgroundMusic(track, g_MusicOverrideNoFade, g_MusicOverrideFade);
         g_MusicTrack = track;
     }
 }
 
+// Retail: 0x00553660
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
 {
-    // FUN_00553660.
     for (std::list<StarSysVoiceLine>::iterator it = g_PreloadVoices.begin();
          it != g_PreloadVoices.end(); ++it)
     {
@@ -1120,9 +1120,9 @@ bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID)
     return false;
 }
 
+// Retail: 0x00553590
 void StarSysPreloadVoiceMessage(unsigned voiceID, unsigned msgID)
 {
-    // FUN_00553590.
     PreloadVoiceLine(voiceID, msgID);
 }
 
@@ -1176,9 +1176,9 @@ void StarSysNoteDamage(IObjRW* victim, DamageList const* damage)
         g_MusicBattleHit = 1;
 }
 
+// Retail: 0x005532d0
 void StarSysNoteTargetChange(unsigned shipID)
 {
-    // FUN_005532d0.
     IObjRW* const player = PlayerObjRW();
     if (player == nullptr)
         return;
@@ -1199,9 +1199,9 @@ void StarSysNoteTargetChange(unsigned shipID)
         g_MusicBattleHit = 1;
 }
 
+// Retail: 0x005544d0
 void StarSysSuppressPlayerCollisions(double seconds)
 {
-    // FUN_005544d0.
     g_PlayerCollisionsSuppressedUntil = GetClientElapsedTime() + seconds;
 }
 

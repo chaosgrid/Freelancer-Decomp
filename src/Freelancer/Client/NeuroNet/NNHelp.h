@@ -20,7 +20,7 @@
 #include "Interface/WinControl.h"
 #include "Common/RenderDisplayList.h"
 
-#include "NeuroNet/Economy/BaseMarket.h" // ClientMarketGood
+#include "NeuroNet/Economy/BaseMarket.h"
 
 #include <list>
 #include <stddef.h>
@@ -35,12 +35,12 @@ class CNNHelp : public CWinControl
 public:
     CNNHelp() = default;
 
-    // slot 9 FUN_00474b90 (RET 8) -- the mesh, the close button, the title and the text; then
+    // The mesh, the close button, the title and the text; then
     // the text: the ship's current target when there is one (and the player is in space), else
     // the base the player is docked at (its system, its infocard, the base goods sections) or,
     // in space, the system, the sector and the zone the player is in. Win3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 23 LAB_00475430 (RET 0xc) -- 0xef02 removes the window from its parent and deletes it
+    // 0xef02 removes the window from its parent and deletes it
     // (every child first); anything else is WinControl's ProcessMessage.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // slot 42 LAB_00475400 (RET 0xc) -- a click (0x26) on the close button closes the NeuroNet
@@ -48,7 +48,7 @@ public:
     // is not called).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_004754a0 (thiscall, RET 4) -- fill the title and the text with what the player knows
+    // Fill the title and the text with what the player knows
     // of Object: its name (or, never visited, its type and ids 0xd6ef), pilot, attitude, hull,
     // shield, group, affiliation, waypoint number, the base goods sections of its dock base and
     // the infocards. Nothing at all for a null Object, one without a CObject, or a non-CSimple.

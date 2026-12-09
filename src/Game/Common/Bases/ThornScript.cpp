@@ -7,8 +7,8 @@
 // Retail: Common.dll, Common\ThornScript.cpp.
 
 #include "Common/ThornScript.h"
-#include "Port/MsvcrtCompat.h"         // MsvcrtAtoi
-#include "Core/MsvcrtAtof.h"      // MsvcrtAtof
+#include "Port/MsvcrtCompat.h"
+#include "Core/MsvcrtAtof.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
@@ -48,9 +48,9 @@ bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char const* key, 
     return true;
 }
 
+// Retail: 0x0627bca0
 bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key, float* out)
 {
-    // 0627bca0
     char const* text = ThornGetUserString(engine, index, key);
     if (text == nullptr)
         return false;
@@ -69,9 +69,9 @@ unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* 
     return result;
 }
 
+// Retail: 0x0627b8f0
 IScriptEngine* __cdecl ThornScriptLoad(char const* path)
 {
-    // RVA 0x1b8f0.
     if (path == nullptr || path[0] == '\0')
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ThornScriptSource, 0x18,
@@ -115,6 +115,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* path)
     return nullptr;
 }
 
+// Retail: 0x0627ba10
 void __cdecl ThornScriptDestroy(IScriptEngine** engine)
 {
     // RVA 0x1ba10, ICF-folded with DAEngine_release_filesystem. The outer pointer is not

@@ -128,14 +128,14 @@ CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
 // UIFastTable::RefCounter and its handle
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x00467ee0
 CUIFastTableRefCounter::~CUIFastTableRefCounter()
 {
-    // FUN_00467ee0.
 }
 
+// Retail: 0x00599980
 unsigned CUIFastTableRefCounter::Release()
 {
-    // FUN_00599980
     if (m_RefCount > 0)
         --m_RefCount;
     if (m_RefCount != 0)
@@ -145,10 +145,10 @@ unsigned CUIFastTableRefCounter::Release()
     return 0;
 }
 
+// Retail: 0x005999d0
 UIFastTableRefPtr::UIFastTableRefPtr(UIFastTableRefPtr const& other)
     : Object(nullptr)
 {
-    // FUN_005999d0.
     Object = other.Object;
     if (Object != nullptr)
         Object->AddRef();
@@ -159,9 +159,9 @@ UIFastTableRefPtr::~UIFastTableRefPtr()
     Reset();
 }
 
+// Retail: 0x00590400
 UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
 {
-    // FUN_00590400
     if (Object != nullptr)
     {
         Object->Release();
@@ -190,9 +190,9 @@ CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
     return Object;
 }
 
+// Retail: 0x00599a60
 void UIFastTableRefPtr::Reset()
 {
-    // FUN_00599a60
     if (Object == nullptr)
         return;
     Object->Release();
@@ -206,7 +206,7 @@ void UIFastTableRefPtr::Reset()
 UIFastTableTip::UIFastTableTip()
 {
     // The caption and the Font::String (FUN_004144b0): ToolTipHoverInfo's own ctor.
-    Info.Reset(); // FUN_004963a0
+    Info.Reset();
     for (int axis = 0; axis < 3; ++axis)
     {
         Info.WorldPos[axis] = 0.0f;
@@ -327,37 +327,37 @@ Vector CUIFastTable::RayToLocal(Vector const* ray) const
     return local;
 }
 
+// Retail: 0x0058cb70
 void CUIFastTable::SetDrawColumnLines(bool draw)
 {
-    // FUN_0058cb70
     m_DrawColumnLines = draw ? 1 : 0;
 }
 
+// Retail: 0x0058cb80
 void CUIFastTable::SetBorders(bool left, bool right, bool top, bool bottom)
 {
-    // FUN_0058cb80
     m_BorderTop = top ? 1 : 0;
     m_BorderBottom = bottom ? 1 : 0;
     m_BorderLeft = left ? 1 : 0;
     m_BorderRight = right ? 1 : 0;
 }
 
+// Retail: 0x0058cbb0
 void CUIFastTable::SetHeaderRows(unsigned rows)
 {
-    // FUN_0058cbb0
     if (!m_RowEdges.empty() && rows < m_RowEdges.size())
         m_HeaderRows = rows;
 }
 
+// Retail: 0x0058cbe0
 void CUIFastTable::SetRowHighlights(bool quads)
 {
-    // FUN_0058cbe0
     m_RowHighlights = quads ? 1 : 0;
 }
 
+// Retail: 0x0058cbf0
 bool CUIFastTable::ClearCell(unsigned row, unsigned column)
 {
-    // FUN_0058cbf0
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return false;
     if (m_ColEdges.empty() || column >= m_ColEdges.size())
@@ -370,9 +370,9 @@ bool CUIFastTable::ClearCell(unsigned row, unsigned column)
     return true;
 }
 
+// Retail: 0x0058cd00
 bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outCell)
 {
-    // FUN_0058cd00
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return false;
     if (m_ColEdges.empty() || column >= m_ColEdges.size())
@@ -394,9 +394,9 @@ void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
     MarkDirty(true, true);
 }
 
+// Retail: 0x0058ce10
 void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
 {
-    // FUN_0058ce10
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return;
     if (m_ColEdges.empty() || column >= m_ColEdges.size())
@@ -434,9 +434,9 @@ bool CUIFastTable::SetColumnEdge(unsigned index, float x)
     return true;
 }
 
+// Retail: 0x0058cfb0
 bool CUIFastTable::SetRowEdge(unsigned index, float y)
 {
-    // FUN_0058cfb0
     if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
         return false;
     double const gap2 = (double)m_GrabDistance + m_GrabDistance;
@@ -464,7 +464,8 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
     return true;
 }
 
-// FUN_0058c370. Each vector is copied into an _alloca buffer first.
+// Each vector is copied into an _alloca buffer first.
+// Retail: 0x0058c370
 bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 {
     size_t const colBytes = Cols.size() * sizeof(float);
@@ -524,7 +525,7 @@ namespace
     }
 } // namespace
 
-// FUN_0058c470.
+// Retail: 0x0058c470
 bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
 {
     LoadEdgeVector(stack, "Columns", Cols);
@@ -532,9 +533,9 @@ bool UIFastTableEdges::LoadFromRegistry(RegKeyStack* stack)
     return true;
 }
 
+// Retail: 0x0058d0b0
 UIFastTableRow* CUIFastTable::GetRow(unsigned row)
 {
-    // FUN_0058d0b0
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return nullptr;
     return &m_Rows[row];
@@ -548,9 +549,9 @@ void CUIFastTable::GetEdges(UIFastTableEdges* out)
     out->Rows = m_RowEdges;
 }
 
+// Retail: 0x0058d250
 void CUIFastTable::SetEdges(UIFastTableEdges const* in)
 {
-    // FUN_0058d250
     if (in->Cols.size() != m_ColEdges.size() || in->Rows.size() != m_RowEdges.size())
     {
         g_Fdump(FDUMP_NOTICE, "%s(%d) : NOTICE:General:%s", g_UIFastTableSource, 0x1c9,
@@ -573,15 +574,15 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
         MarkDirty(true, true);
 }
 
+// Retail: 0x0058d4a0
 void CUIFastTable::ClearSelection()
 {
-    // FUN_0058d4a0
     m_Selected = 0;
 }
 
+// Retail: 0x0058d4b0
 bool CUIFastTable::SelectRow(unsigned row)
 {
-    // FUN_0058d4b0
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return false;
     UIFastTableRow const& state = m_Rows[row];
@@ -595,18 +596,18 @@ bool CUIFastTable::SelectRow(unsigned row)
     return true;
 }
 
+// Retail: 0x0058d540
 bool CUIFastTable::GetSelectedRow(unsigned* outRow)
 {
-    // FUN_0058d540
     if (m_Selected == 0)
         return false;
     *outRow = m_SelectedRow;
     return true;
 }
 
+// Retail: 0x0058d560
 void CUIFastTable::SetFrameColor(unsigned long const* rgba)
 {
-    // FUN_0058d560
     m_FrameRGBA = *rgba;
 }
 
@@ -617,29 +618,29 @@ void CUIFastTable::SetGrabDistance(float distance)
         m_GrabDistance = distance;
 }
 
+// Retail: 0x0058d590
 void CUIFastTable::SetResizable(bool rows, bool columns)
 {
-    // FUN_0058d590
     m_RowsResizable = rows ? 1 : 0;
     m_ColumnsResizable = columns ? 1 : 0;
 }
 
+// Retail: 0x0058d5b0
 void CUIFastTable::SetCellMargins(int x, int y)
 {
-    // FUN_0058d5b0
     m_CellMarginX = x;
     m_CellMarginY = y;
 }
 
+// Retail: 0x0058d5d0
 void CUIFastTable::SetLayoutFlag(bool flag)
 {
-    // FUN_0058d5d0
     m_LayoutFlag = flag ? 1 : 0;
 }
 
+// Retail: 0x0058d5e0
 void CUIFastTable::SetTipMode(int mode)
 {
-    // FUN_0058d5e0
     if (mode == m_TipMode)
         return;
     m_TipMode = mode;
@@ -680,25 +681,25 @@ void CUIFastTable::SetTipMode(int mode)
     }
 }
 
+// Retail: 0x0058d8f0
 ToolTipHoverInfo* CUIFastTable::GetToolTipHoverInfo()
 {
-    // LAB_0058d8f0
     if (m_TipMode == TABLE_TIP_SINGLE)
         return &m_HoverInfo;
     return nullptr;
 }
 
+// Retail: 0x0058d910
 ToolTipHoverInfo* CUIFastTable::GetRowTip(unsigned row)
 {
-    // FUN_0058d910
     if (m_TipMode != TABLE_TIP_ROW || m_Tips.empty() || row >= m_Tips.size())
         return nullptr;
     return &m_Tips[row].Info;
 }
 
+// Retail: 0x0058d960
 ToolTipHoverInfo* CUIFastTable::GetCellTip(unsigned row, unsigned column)
 {
-    // FUN_0058d960
     if (m_TipMode != TABLE_TIP_CELL)
         return nullptr;
     unsigned const index = (unsigned)m_ColEdges.size() * row + column;
@@ -854,7 +855,7 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
         for (unsigned index = 0; !m_ColEdges.empty() && index < m_ColEdges.size(); ++index)
             m_ColEdges[index] = (float)((double)index * columnStep);
     }
-    SetNormSize(m_Width, m_Height);   // FUN_00579cc0
+    SetNormSize(m_Width, m_Height);
     return result;
 }
 
@@ -1102,9 +1103,9 @@ void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
     Win3DEnd();
 }
 
+// Retail: 0x0058eb30
 void CUIFastTable::Draw()
 {
-    // LAB_0058eb30
     Win3DBindModelview(nullptr, &Placement);   // FUN_00422690(0, this + 0x3c)
     UIFastTableSetDrawStates();
     if (m_RowHighlights != 0)
@@ -1115,7 +1116,7 @@ void CUIFastTable::Draw()
             DrawRowQuad(&m_HoveredRGBA, m_HoveredRow);
     }
 
-    CBaseRichTextWin::Draw();   // FUN_0057ab10
+    CBaseRichTextWin::Draw();
 
     Win3DBindModelview(nullptr, &Placement);
     UIFastTableSetDrawStates();
@@ -1205,15 +1206,15 @@ void CUIFastTable::Draw()
     Win3DEnd();
 }
 
+// Retail: 0x0058f210
 void CUIFastTable::MouseLeave(Vector const* /*Ray*/)
 {
-    // LAB_0058f210 (RET 4).
     MouseSetCursor("Arrow", false);
 }
 
+// Retail: 0x0058f230
 bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_0058f230
     if (event->Button != WIN3D_MOUSE_LEFT)
         return CWinControl::MouseEvent(event);
 
@@ -1305,14 +1306,14 @@ CUIScrollTable::CUIScrollTable()
 {
 }
 
+// Retail: 0x0058f4d0
 CUIScrollTable::~CUIScrollTable()
 {
-    // FUN_0058f4d0.
 }
 
+// Retail: 0x0058f7a0
 bool CUIScrollTable::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0058f7a0
     if (!CUIFastTable::Create(newParent, data))
         return false;
     m_ScrollBar = CreateScrollBarV();
@@ -1321,9 +1322,9 @@ bool CUIScrollTable::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x0058f640
 void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
 {
-    // FUN_0058f640
     m_ItemCount = newItemCount;
     m_FixedRows = newFixedRows;
     unsigned const visible = (unsigned)m_RowEdges.size() - newFixedRows;
@@ -1344,15 +1345,15 @@ void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
     MarkDirty(true, true);
 }
 
+// Retail: 0x0058f730
 int CUIScrollTable::GetFirstItem()
 {
-    // FUN_0058f730
     return (int)m_ScrollBar->GetValue();
 }
 
+// Retail: 0x0058f740
 void CUIScrollTable::SetCallback(UIScrollTableCallback newCallback, void* context)
 {
-    // FUN_0058f740
     m_Callback = newCallback;
     m_CallbackContext = context;
     if (newCallback == nullptr)
@@ -1361,9 +1362,9 @@ void CUIScrollTable::SetCallback(UIScrollTableCallback newCallback, void* contex
     newCallback(m_CallbackContext, first, (unsigned)m_RowEdges.size() - m_FixedRows);
 }
 
+// Retail: 0x0058f810
 void CUIScrollTable::SetScrollBarGap(float gap)
 {
-    // FUN_0058f810.
     m_ScrollBarGap = gap;
     if (m_ScrollBar == nullptr)
         return;

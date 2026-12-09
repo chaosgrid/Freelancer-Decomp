@@ -36,7 +36,8 @@ namespace
         out.z = (float)((double)(deltaZ) * t + segment.Start.z);
     }
 
-    // FUN_06334ac0 (cdecl): where the segment enters the sphere.
+    // Where the segment enters the sphere.
+    // Retail: 0x06334ac0
     bool ClipSegmentSphere(Geometry::Sphere const& sphere, ZoneSegment const& segment, Vector& out)
     {
         Vector const d = MakeVector(segment.End.x - segment.Start.x, segment.End.y - segment.Start.y,
@@ -89,9 +90,10 @@ namespace
         return true;
     }
 
-    // FUN_06334d10 (cdecl): the ellipsoid clip. Both ends go into the ellipsoid's local frame
+    // The ellipsoid clip. Both ends go into the ellipsoid's local frame
     // (engine vt+0x38), are divided per axis by the radii, clipped against the unit sphere,
     // and a hit is scaled back, rotated (engine vt+0x2c) and moved to the ellipsoid.
+    // Retail: 0x06334d10
     bool ClipSegmentEllipsoid(ZoneFrame const& ellipsoid, ZoneSegment const& segment, Vector& out)
     {
         Vector const startRel = Vec3Sub(segment.Start, ellipsoid.xform.translation);
@@ -191,7 +193,8 @@ namespace
         return true;
     }
 
-    // FUN_06334f30 (cdecl): the cylinder clip, dim = {radius, height}.
+    // The cylinder clip, dim = {radius, height}.
+    // Retail: 0x06334f30
     bool ClipSegmentCylinder(ZoneFrame const& cylinder, ZoneSegment const& segment, Vector& out)
     {
         Vector const startRel = MakeVector(segment.Start.x - cylinder.xform.translation.x, segment.Start.y - cylinder.xform.translation.y,
@@ -239,7 +242,8 @@ namespace
         return true;
     }
 
-    // FUN_06335440 (cdecl): the ring clip, dim = {outer radius, inner radius, height}.
+    // The ring clip, dim = {outer radius, inner radius, height}.
+    // Retail: 0x06335440
     bool ClipSegmentRing(ZoneFrame const& ring, ZoneSegment const& segment, Vector& out)
     {
         Vector const startRel = MakeVector(segment.Start.x - ring.xform.translation.x, segment.Start.y - ring.xform.translation.y,
@@ -304,7 +308,8 @@ namespace
         return MakeVector(ls.x + scaled.x, ls.y + scaled.y, ls.z + scaled.z);
     }
 
-    // FUN_06335b10 (cdecl): the box clip, dim = the full size.
+    // The box clip, dim = the full size.
+    // Retail: 0x06335b10
     bool ClipSegmentBox(ZoneFrame const& box, ZoneSegment const& segment, Vector& out)
     {
         Vector const startRel = MakeVector(segment.Start.x - box.xform.translation.x, segment.Start.y - box.xform.translation.y,
@@ -460,7 +465,7 @@ CZone::CZone()
 // destructor releases them again, as in retail (see InsertZone).
 CZone::CZone(CZone const& other) = default;
 
-// FUN_06339010.
+// Retail: 0x06339010
 CZone::~CZone()
 {
     if (m_MeshHandle != -1)
@@ -473,7 +478,7 @@ CZone::~CZone()
         free(m_OwnedLootEntry);
 }
 
-// LAB_0633ac30.
+// Retail: 0x0633ac30
 double CZone::GetImmersion(Vector const& point) const
 {
     // Outside the bounding sphere the answer is 0.
@@ -499,13 +504,13 @@ double CZone::GetImmersion(Vector const& point) const
     return (1.0 - valueF) / m_EdgeFraction; // left on the stack
 }
 
-// 062d1ad0 (ICF) [+0x4]
+// Retail: 0x062d1ad0
 unsigned CZone::GetID() const
 {
     return m_NicknameID;
 }
 
-// 062a66a0 (ICF) [+0x8]
+// Retail: 0x062a66a0
 unsigned CZone::GetSystem() const
 {
     return SystemID;
@@ -518,7 +523,7 @@ Transform const& CZone::GetTransform() const
     return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 
-// 063390a0 [+0x30]
+// Retail: 0x063390a0
 Vector const& CZone::GetPos() const
 {
     return m_Pos;
@@ -530,43 +535,43 @@ Matrix const& CZone::GetOrientation() const
     return m_Orientation;
 }
 
-// 0626c6b0 (ICF) [+0x3c]
+// Retail: 0x0626c6b0
 unsigned CZone::GetShape() const
 {
     return m_Shape;
 }
 
-// 062a6690 (ICF) [+0x40]
+// Retail: 0x062a6690
 unsigned long CZone::GetProperties() const
 {
     return m_PropertyFlags;
 }
 
-// 063390b0
+// Retail: 0x063390b0
 bool CZone::Slot20() const
 {
     return (m_PropertyFlags & 0x18000) != 0;
 }
 
-// 063390c0 [+0x78]
+// Retail: 0x063390c0
 Vector const& CZone::GetFogColor() const
 {
     return m_FogColor;
 }
 
-// 063390d0 [+0x44]
+// Retail: 0x063390d0
 Vector CZone::GetSize() const
 {
     return m_Size;
 }
 
-// 063390f0 (ICF) [+0x50]
+// Retail: 0x063390f0
 long CZone::GetMeshHandle() const
 {
     return m_MeshHandle;
 }
 
-// LAB_06339100.
+// Retail: 0x06339100
 float CZone::GetRadius() const
 {
     // The cached value (+0x68) is returned unless it is below 0.0f (a NaN is returned too).
@@ -615,7 +620,7 @@ float CZone::GetRadius() const
     return m_CachedRadius;
 }
 
-// LAB_06339220.
+// Retail: 0x06339220
 bool CZone::InZone(Vector const& point, float margin) const
 {
     // z's difference is multiplied unrounded by its own float rounding. 1e-4f is
@@ -715,7 +720,8 @@ bool CZone::InZone(Vector const& point, float margin) const
     }
 }
 
-// LAB_06339670: slot +0x34 in the zone's XZ plane -- the y difference is 0.0f throughout.
+// Slot +0x34 in the zone's XZ plane -- the y difference is 0.0f throughout.
+// Retail: 0x06339670
 bool CZone::InZoneXZ(Vector const& point, float margin) const
 {
     float const dx = point.x - m_Pos.x;
@@ -813,7 +819,8 @@ bool CZone::InZoneXZ(Vector const& point, float margin) const
     }
 }
 
-// LAB_06339b00. Ring, mesh and invalid shapes take the general path.
+// Ring, mesh and invalid shapes take the general path.
+// Retail: 0x06339b00
 double CZone::GetDistance(Vector const& point) const
 {
     switch (m_Shape)
@@ -898,8 +905,9 @@ double CZone::GetDistance(Vector const& point) const
     }
 }
 
-// LAB_06339ff0. The radius along a world direction, left on the x87 stack (callers inside ZONE
+// The radius along a world direction, left on the x87 stack (callers inside ZONE
 // consume it in-register through vt+0x40).
+// Retail: 0x06339ff0
 double CZone::GetRadiusAlong(Vector const& direction) const
 {
     switch (m_Shape)
@@ -950,7 +958,7 @@ double CZone::GetRadiusAlong(Vector const& direction) const
     }
 }
 
-// LAB_0633a290.
+// Retail: 0x0633a290
 Vector CZone::GetSurfacePoint(Vector const& point) const
 {
     if (m_Shape == Universe::ZONE_SHAPE_BOX)
@@ -1079,7 +1087,7 @@ double CZone::ClassifyBox(Vector const& point) const
     return (valueF + radiusSq) / radiusSq;
 }
 
-// LAB_0633aa40.
+// Retail: 0x0633aa40
 bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) const
 {
     ZoneSegment segment;
@@ -1128,13 +1136,14 @@ bool CZone::Intersect(Vector const& start, Vector const& end, Vector& outHit) co
     return ClipSegmentSphere(sphere, segment, outHit);
 }
 
-// LAB_0633ac20 [+0x54]
+// Retail: 0x0633ac20
 float CZone::GetEdgeFraction() const
 {
     return m_EdgeFraction;
 }
 
-// LAB_0633ad10: +0x58 is computed once and cached.
+// +0x58 is computed once and cached.
+// Retail: 0x0633ad10
 bool CZone::HasPhysicalEffect() const
 {
     if (m_PhysicalEffect >= 0)
@@ -1168,7 +1177,7 @@ float CZone::GetInterference() const
     return m_Interference;
 }
 
-// LAB_0633add0
+// Retail: 0x0633add0
 int CZone::GetPopulationCount() const
 {
     if (m_Population.Items.data() == nullptr)
@@ -1176,7 +1185,7 @@ int CZone::GetPopulationCount() const
     return (int)m_Population.Items.size();
 }
 
-// FUN_0633adf0
+// Retail: 0x0633adf0
 bool CZone::GetPopulationEntry(int index, unsigned& outID, float& outWeight) const
 {
     if (index < 0)
@@ -1190,19 +1199,19 @@ bool CZone::GetPopulationEntry(int index, unsigned& outID, float& outWeight) con
     return true;
 }
 
-// LAB_0633ae40 [+0x8c]
+// Retail: 0x0633ae40
 WeightedVector<unsigned int> const& CZone::GetPopulation() const
 {
     return m_Population;
 }
 
-// LAB_0633ae50 [+0x88]
+// Retail: 0x0633ae50
 bool CZone::HasPathLabel() const
 {
     return m_PathLabel;
 }
 
-// LAB_0633ada0 [+0x6c]
+// Retail: 0x0633ada0
 IDString CZone::GetMusic() const
 {
     IDString result;
@@ -1210,7 +1219,7 @@ IDString CZone::GetMusic() const
     return result;
 }
 
-// LAB_0633adb0 [+0x70 / +0x74]
+// Retail: 0x0633adb0
 bool CZone::GetSpacedust(char const*& outSpacedust, int& outMaxParticles) const
 {
     outSpacedust = m_Spacedust.Value;
@@ -1224,25 +1233,25 @@ CmnAsteroid::LootableZoneEntry* CZone::GetLootableInfo() const
     return m_OwnedLootEntry;
 }
 
-// LAB_0633ae60 [+0x9c]
+// Retail: 0x0633ae60
 unsigned char CZone::GetVisit() const
 {
     return m_Visit;
 }
 
-// LAB_0633ae80 [+0xa0]
+// Retail: 0x0633ae80
 int CZone::GetName() const
 {
     return m_IDsName;
 }
 
-// 0633ae90 [+0xa4]
+// Retail: 0x0633ae90
 int CZone::GetIDsInfo() const
 {
     return m_IDsInfo;
 }
 
-// FUN_0633aea0
+// Retail: 0x0633aea0
 void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
 {
     if (m_OwnedLootEntry != nullptr)
@@ -1253,7 +1262,7 @@ void CZone::SetLootableInfo(CmnAsteroid::LootableZoneEntry* lootEntry)
     m_OwnedLootEntry = lootEntry;
 }
 
-// FUN_0633ae70
+// Retail: 0x0633ae70
 void CZone::SetVisit(unsigned char newVisit)
 {
     m_Visit = (unsigned char)(newVisit | 0x20);

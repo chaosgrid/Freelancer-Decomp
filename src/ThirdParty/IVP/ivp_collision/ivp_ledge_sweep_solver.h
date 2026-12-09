@@ -59,7 +59,7 @@
 
 #include "../ivp_utility/ivp_math.h"
 
-#include "../ivp_physics/ivp_core.h" // IVP_Time
+#include "../ivp_physics/ivp_core.h"
 
 class IVP_Real_Object;
 class IVP_Core;
@@ -86,16 +86,15 @@ class IVP_Environment;
 // IVP_NarrowPhaseCacheSlot: the library's IVP_Cache_Object (ivp_real_object.h).
 struct IVP_NarrowPhaseCacheSlot;
 
-// Retail size 0x5a8.
 struct IVP_Sweep_Frame_Cache
 {
-    IVP_Real_Object *Object;            // +0x00
-    IVP_Core *Core;                     // +0x04
+    IVP_Real_Object *Object;
+    IVP_Core *Core;
     int Field_0x08;                     // +0x08 -- never written by Init (FUN_0635de90) nor read by the solvers
     int Field_0x0c;                     // +0x0c -- never written by Init (FUN_0635de90) nor read by the solvers
     int32_t LastRefreshTick;            // +0x10 -- ctor: `= Source->LastRefreshTick`
-    IVP_U_Matrix *FrameAtSlot[21];      // +0x14
-    IVP_U_Matrix FrameStorage[21];      // +0x68
+    IVP_U_Matrix *FrameAtSlot[21];
+    IVP_U_Matrix FrameStorage[21];
 
     // FUN_0635de90, thiscall. Never reads `this`, so the drivers hand it raw
     // stack memory. Source is non-const because the cache stores
@@ -145,8 +144,8 @@ public:
                            float LoDistance, float HiDistance,
                            IVP_Real_Object *ObjectA, IVP_Real_Object *ObjectB);
 
-    float MaxRelativeSpeed;   // +0x04
-    float IMaxRelativeSpeed;  // +0x08
+    float MaxRelativeSpeed;
+    float IMaxRelativeSpeed;
     int Field_0x0c;           // +0x0c -- never written by the drivers nor read by the solvers
     int Field_0x10;           // +0x10 -- never written by the drivers nor read by the solvers
 };
@@ -170,8 +169,8 @@ struct FIVP_Sweep_Ledge_Side
 {
     const IVP_U_Float_Point *Points;    // +0x00 -- IVP_U_Float_Point[], 0x10 stride
     const IVP_Compact_Ledge *Ledge;     // +0x04 -- IVP_Compact_Ledge *
-    IVP_NarrowPhaseCacheSlot *Source;    // +0x08
-    IVP_Real_Object *Object;            // +0x0c
+    IVP_NarrowPhaseCacheSlot *Source;
+    IVP_Real_Object *Object;
 };
 
 // ----------------------------------------------------------------------------
@@ -190,16 +189,16 @@ struct IVP_Sweep_Estimator_Context
 {
     float SurfaceRotSpeedSum;   // +0x00: both cores' MaxSurfaceRotSpeed
     float RelativeSpeed;        // +0x04: closing speed along the separating normal
-    float ClosingBound;         // +0x08
+    float ClosingBound;
     float MaxSpeedSum;          // +0x0c: SurfaceRotSpeedSum + both CurrentSpeeds + 2e-10f
-    IVP_Ledge_Mindist *Mindist; // +0x10
-    IVP_Environment *Env;       // +0x14
-    float NowBase;              // +0x18
-    float NowOffset;            // +0x1c
-    float NextBase;             // +0x20
-    float NextOffset;           // +0x24
-    int32_t OutCode;            // +0x28
-    IVP_Time OutEvent;          // +0x2c
+    IVP_Ledge_Mindist *Mindist;
+    IVP_Environment *Env;
+    float NowBase;
+    float NowOffset;
+    float NextBase;
+    float NextOffset;
+    int32_t OutCode;
+    IVP_Time OutEvent;
 
     // FUN_0635df00, thiscall, RET 0xc. From LAB_0635fd10's ShapeTypeB == 2 arm.
     void EstimateBallVsLedgeFaceContact(const IVP_Compact_Edge *FeatureEdge,
@@ -282,20 +281,17 @@ struct IVP_Sweep_Estimator_Context
 
 typedef void (*FIVP_Sweep_Estimator_Handler)(IVP_Sweep_Estimator_Context *Ctx);
 
-// LAB_0635fd10.
 void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx);
 
-// FUN_0635fe30.
 void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx);
 
-// LAB_0635fef0.
 void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx);
 
-// LAB_06360080: a deliberate null store, asserting that this shape-pair
+// A deliberate null store, asserting that this shape-pair
 // index is never dispatched.
 void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context *Ctx);
 
-// FUN_06360090. Fills the 16-slot table.
+// Fills the 16-slot table.
 void IVP_InitSweepEstimatorTable();
 
 // `CALL dword ptr [Index*4 + DAT_0658af9c]`, FUN_0634f320 at :0634f5ea.

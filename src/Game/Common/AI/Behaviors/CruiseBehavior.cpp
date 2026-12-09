@@ -28,21 +28,22 @@ bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return BindContext(owner, manager, sys);
 }
 
-// Slot 3, FUN_062ce380.
+// Retail: 0x062ce380
 void CCruiseBehavior::Engage()
 {
-    CBehavior::OnEngage();                                               // FUN_062d20d0
+    CBehavior::OnEngage();
     m_SysMgr->Thrust.EngageCruise(true);
 }
 
-// Slot 4, FUN_062ce3a0.
+// Retail: 0x062ce3a0
 void CCruiseBehavior::Disengage()
 {
     m_SysMgr->Thrust.EngageCruise(false);
-    CBehavior::OnDisengage();                                               // FUN_062d20f0
+    CBehavior::OnDisengage();
 }
 
-// Slot 5, LAB_062ce3c0; ICF-shared with IdleBehavior::SetModeFromFlags.
+// ICF-shared with IdleBehavior::SetModeFromFlags.
+// Retail: 0x062ce3c0
 int CCruiseBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
@@ -50,7 +51,7 @@ int CCruiseBehavior::SetModeFromFlags()
     return mode;
 }
 
-// Slot 7, LAB_062ce3e0.
+// Retail: 0x062ce3e0
 int CCruiseBehavior::Update()
 {
     m_UpdateResult = (m_OwnerContext != nullptr) ? BEHAVIOR_UPDATE_RUNNING : BEHAVIOR_UPDATE_ABORTED;

@@ -6,40 +6,40 @@
 
 #include "GF.h"
 
-#include "CharacterInfoDB.h"         // LoadCharacterInfo / PreloadCharacterScripts / ...
-#include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
-#include "Core/Player.h" // GetPlayerBaseID / SetPlayerBaseID / ...
-#include "Common/CliArch.h"          // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
-#include "Core/FrameTick.h"      // FUN_0041b2e0
-#include "Core/RenderMgr.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140
+#include "CharacterInfoDB.h"
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Core/Player.h"
+#include "Common/CliArch.h"
+#include "Core/FrameTick.h"
+#include "Core/RenderMgr.h"
 #include "Core/ClientState.h"
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/FadeToBlack.h"
-#include "Space/Effects/FlashLight.h"            // LoadFlashlightTextures / ReleaseFlashlightTextures
-#include "CharacterObject.h"    // ReleaseSharedCharacterLOD (FUN_00443e90)
+#include "Space/Effects/FlashLight.h"
+#include "CharacterObject.h"
 #include "Hotspot.h"
-#include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/Script.h"
 #include "Core/FrameTimer.h"
-#include "Interface/EventHandler.h"   // HUDCommandRecord (FUN_00576240)
+#include "Interface/EventHandler.h"
 #include "Common/Mouse.h"
-#include "Interface/LoadingScreen.h"         // FUN_00579190 / FUN_00579290
-#include "Core/MainCommandHandler.h"   // ClientQuitRequested (FUN_005b2c60)
-#include "Common/Audio/ClientSoundArch.h"        // TickClientSoundMixer (FUN_00428040)
+#include "Interface/LoadingScreen.h"
+#include "Core/MainCommandHandler.h"
+#include "Common/Audio/ClientSoundArch.h"
 #include "LocationController.h"     // the LocationController (DAT_00668708)
-#include "NeuroNet/NNArrivalText.h"        // NNArrivalTextShowBase (FUN_0045b2d0)
-#include "NeuroNet/NNModal.h"               // NNSystemInit / NNSystemShutdown (FUN_0045a100 / FUN_0045a140)
+#include "NeuroNet/NNArrivalText.h"
+#include "NeuroNet/NNModal.h"
 #include "RoomCamera.h"             // CRoomCamera (FUN_0041a140's receiver)
 #include "RoomControl.h"
-#include "Common/Audio/SoundConfig.h"           // SetClientAudioMode (FUN_00428030)
+#include "Common/Audio/SoundConfig.h"
 #include "Space/Letterbox.h"
-#include "Interface/Win3D.h"                  // Win3DDrawAll (FUN_0059e300)
+#include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h"         // RtcSlider
-#include "Common/CmnMisc.h"            // SinglePlayer
-#include "DACOM/DACOM.h"                  // FDUMP
-#include "DALib/DALib.h"                  // DALib::g_Engine
+#include "Common/RTCSlider.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"              // IEngine::ReleaseHandle
 
 #include <math.h>
@@ -77,14 +77,14 @@ namespace
     // it is read there; its only other writer is GFScriptSequence::AddScript
     // (SetGameflowArrivalDelayMs).
     unsigned g_GameflowArrivalDelayMs = 0;
-    unsigned g_GameflowHoldUntilFrame = 0;     // DAT_006799e8 -- FUN_00558bf0
+    unsigned g_GameflowHoldUntilFrame = 0;
 
     // DAT_006799fc / DAT_00679a00 -- the last cursor point the tracking saw (LAB_00558da0, a
     // static initializer, zeroes both).
     int g_HotspotLastCursor[2] = {0, 0};
-    bool g_HotspotTracking = false;           // DAT_00679a04
-    CHotspot* g_HoveredHotspot = nullptr;      // DAT_00679a08
-    int g_HotspotInputLock = 0;                // DAT_00679a0c -- FUN_00559290 / FUN_005592a0
+    bool g_HotspotTracking = false;
+    CHotspot* g_HoveredHotspot = nullptr;
+    int g_HotspotInputLock = 0;
 
     // DAT_00668784 -- FUN_0043d590's store; the MissionBriefing state's +0x10, which its update
     // LAB_0043d360 hands to FUN_004c4910 by address.
@@ -120,8 +120,9 @@ namespace
         out[1] = (int)(packed >> 16);
     }
 
-    // FUN_00558e00 (cdecl) -- the tracking for a mouse move. Locked -> false. Otherwise record
+    // The tracking for a mouse move. Locked -> false. Otherwise record
     // Point, move the hover, and answer whether something is hovered.
+    // Retail: 0x00558e00
     bool TrackHotspotMouseMove(int const* point)
     {
         if (g_HotspotInputLock != 0)
@@ -171,15 +172,15 @@ namespace
     class CGameflowHotspotHandler : public CEventHandler
     {
     public:
+        // Retail: 0x00559050
         CGameflowHotspotHandler()
         {
-            // FUN_00559050.
             static unsigned const IDS[2] = {USER_MOVE, USER_BUTTON0};
             for (unsigned index = 0; index < 2; ++index)
                 RegisterEvent(IDS[index]);
         }
 
-        // LAB_005590c0.
+        // Retail: 0x005590c0
         bool OnEvent(unsigned msgID) override
         {
             int point[2] = {0, 0};
@@ -265,7 +266,7 @@ namespace
         double const milliseconds = floor(sum * 1000.0);
         g_GameflowMsRemainder =
             (float)((double)sumAsFloat - milliseconds * 0.001);
-        g_GFScriptManager.Update((int)milliseconds); // FUN_00456650
+        g_GFScriptManager.Update((int)milliseconds);
 
         float const dt = (float)deltaSeconds;
         TickClientLocationController(dt); // FUN_00439540 on DAT_00668708
@@ -283,8 +284,8 @@ namespace
         // which the space camera uses).
         CRoomCamera::UpdateLetterbox(
             static_cast<CRoomCamera*>(GetClientRoomCamera()), dt);
-        UpdateFade(dt);              // FUN_00412360
-        RefreshHoveredHotspot();     // FUN_00558f80
+        UpdateFade(dt);
+        RefreshHoveredHotspot();
 
         // With the letterbox and the fade all exactly 0.0 (x87 equality: a NaN does not pass), a
         // current room runtime whose +0x1338 is clear, and the software cursor not drawn: draw
@@ -308,7 +309,8 @@ namespace
         SetClientMouseCursorDrawFlag(1);
     }
 
-    // FUN_00558c10 (cdecl) -- the base frame: tick, draw, sound, and the next state code.
+    // The base frame: tick, draw, sound, and the next state code.
+    // Retail: 0x00558c10
     int UpdateGameflowBaseFrame()
     {
         // Zeroed while the frame counter has not passed DAT_006799e8 (unsigned).
@@ -320,32 +322,32 @@ namespace
         if (!ShouldSkipLocalServerTick())
         {
             TickGameflow(dt);
-            TickMaterialAnimationPlayback((float)dt); // FUN_0041b2e0
+            TickMaterialAnimationPlayback((float)dt);
         }
         else
         {
-            ReleaseHoveredHotspot(); // FUN_00558e90
+            ReleaseHoveredHotspot();
         }
 
         if (BeginClientRenderFrame())
         {
-            Win3DSetViewport(nullptr, g_SupportCpp, 0x222);  // FUN_00422610
-            Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f); // FUN_004214d0
-            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH); // FUN_004215e0(0x4100)
+            Win3DSetViewport(nullptr, g_SupportCpp, 0x222);
+            Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+            ClearWin3DBuffers(WIN3D_CLEAR_COLOUR | WIN3D_CLEAR_DEPTH);
             DrawClientLocation();                           // FUN_0043bbc0 on DAT_00668708
-            ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);            // FUN_004215e0(0x100)
-            Win3DSetDepthFunc(4);                           // FUN_00422120
-            Win3DDrawAll();                                 // FUN_0059e300
-            if (!IsClientServerTickPaused())                // FUN_0042d730
-                DrawFade(GetClientRoomCamera()); // FUN_00412430
-            EndClientRenderScene();                         // FUN_00425080
-            PresentClientRenderFrame();                     // FUN_00425140
+            ClearWin3DBuffers(WIN3D_CLEAR_DEPTH);
+            Win3DSetDepthFunc(4);
+            Win3DDrawAll();
+            if (!IsClientServerTickPaused())
+                DrawFade(GetClientRoomCamera());
+            EndClientRenderScene();
+            PresentClientRenderFrame();
         }
 
-        CLoadingScreen::Reset(); // FUN_00579190
+        CLoadingScreen::Reset();
 
-        SetClientAudioMode(CLIENT_AUDIO_MODE_RTC); // FUN_00428030
-        TickClientSoundMixer(GetClientRoomCamera(), (float)dt); // FUN_00428040
+        SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
+        TickClientSoundMixer(GetClientRoomCamera(), (float)dt);
 
         int result = CLIENT_STATE_STAY;
         if (g_GameflowMissionBriefing)
@@ -388,9 +390,9 @@ namespace
     private:
         // Its static initializer LAB_00437140 only stamps the vptr; the three bytes start at 0
         // (.bss).
-        unsigned char m_FirstFramePending = 0; // +0x04
-        unsigned char m_BaseEntered = 0;       // +0x05
-        unsigned char m_FromIntro = 0;         // +0x06
+        unsigned char m_FirstFramePending = 0;
+        unsigned char m_BaseEntered = 0;
+        unsigned char m_FromIntro = 0;
     };
 
     // Slot 0 (LAB_00437150) -- a key message. With the "CTID" window up (FUN_0046a480) it is
@@ -402,7 +404,7 @@ namespace
         (void)message;
         (void)b;
         (void)c;
-        if (Win3DFindByName("CTID") != nullptr) // FUN_0059da10
+        if (Win3DFindByName("CTID") != nullptr)
             return true;
         GetKeyState(VK_SHIFT);
         GetKeyState(VK_CONTROL);
@@ -469,7 +471,6 @@ namespace
 
     void CGF::PreInit()
     {
-        // LAB_00437270: FUN_00558850(DAT_0067eca0).
         InitGameflowData();
         m_FirstFramePending = 0;
         m_BaseEntered = 0;
@@ -477,7 +478,6 @@ namespace
 
     void CGF::Shutdown()
     {
-        // LAB_00437290: FUN_00558870.
         ShutdownGameflow();
     }
 
@@ -504,11 +504,11 @@ namespace
         return true;
     }
 
+    // Retail: 0x004372c0
     void CGF::Destroy()
     {
-        // FUN_004372c0.
-        LeaveGameflowBase();  // FUN_00558a50
-        NNSystemShutdown();   // FUN_0045a140
+        LeaveGameflowBase();
+        NNSystemShutdown();
         m_FirstFramePending = 0;
     }
 
@@ -526,8 +526,8 @@ namespace
             NNSystemInit(true);
             RefreshLoadingProgress();
 
-            unsigned const base = GetPlayerBaseID();        // *FUN_004c4900()
-            unsigned location = GetPlayerLocationID();  // FUN_004c4a00
+            unsigned const base = GetPlayerBaseID();
+            unsigned location = GetPlayerLocationID();
             if (!SinglePlayer() && location != 0)
             {
                 g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Invalid non-empty location %d in multiplayer\n",
@@ -561,7 +561,7 @@ namespace
             EndClientRenderScene();
             PresentClientRenderFrame();
         }
-        CLoadingScreen::Reset(); // FUN_00579190
+        CLoadingScreen::Reset();
         return CLIENT_STATE_STAY;
     }
 
@@ -588,14 +588,15 @@ namespace
             Reset();
         }
 
-        // FUN_004348b0. Count is re-read after every release; the handle goes to IEngine slot
+        // Count is re-read after every release; the handle goes to IEngine slot
         // 15 without a -1 test.
+        // Retail: 0x004348b0
         void Reset()
         {
             for (int index = 0; index < Count; ++index)
             {
-                Archetype::ReleaseMaterialEntrySlot(&Entries[index]); // FUN_0041b030
-                DALib::g_Engine->ReleaseHandle(Handles[index]);         // vt+0x3c
+                Archetype::ReleaseMaterialEntrySlot(&Entries[index]);
+                DALib::g_Engine->ReleaseHandle(Handles[index]);
             }
             for (int index = 0; index < 0x100; ++index)
             {
@@ -605,12 +606,12 @@ namespace
             Count = 0;
         }
 
-        ArchetypeIndex Handles[0x100];                // +0x000
-        Archetype::CliMaterialEntry* Entries[0x100]; // +0x400 (DAT_00668250)
-        int Count;                                    // +0x800 (DAT_00668650)
+        ArchetypeIndex Handles[0x100];
+        Archetype::CliMaterialEntry* Entries[0x100];
+        int Count;
     };
 
-    EngineInstanceCache g_EngineInstanceCache; // DAT_00667e50
+    EngineInstanceCache g_EngineInstanceCache;
 } // namespace
 
 void ResetEngineInstanceCache()
@@ -619,9 +620,9 @@ void ResetEngineInstanceCache()
     g_EngineInstanceCache.Reset();
 }
 
+// Retail: 0x00437420
 IEnvironment* GetGameflowState()
 {
-    // FUN_00437420.
     return &g_Gameflow;
 }
 
@@ -629,49 +630,49 @@ void InitGameflowData()
 {
     // FUN_00558850. Retail first calls an ICF-folded empty body (IDPMsgHandler::OnDisconnect).
     BuildClientLocationMaps();   // FUN_004393b0 on DAT_00668708
-    LoadCharacterInfo();         // FUN_004354e0
-    PreloadCharacterScripts();   // FUN_004355e0
+    LoadCharacterInfo();
+    PreloadCharacterScripts();
 }
 
+// Retail: 0x00558870
 bool ShutdownGameflow()
 {
-    // FUN_00558870.
-    CharacterInfoDB::Shutdown(); // FUN_00435500
+    CharacterInfoDB::Shutdown();
     ClearClientLocationMaps();   // FUN_00439260 on DAT_00668708
-    ClearRoomObjectList();       // FUN_00559380
+    ClearRoomObjectList();
     ResetEngineInstanceCache();  // FUN_004348b0 on DAT_00667e50
-    return ReportLeakedHotspots(); // FUN_00556200
+    return ReportLeakedHotspots();
 }
 
+// Retail: 0x005588a0
 bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 {
-    // FUN_005588a0.
-    LoadingScreenStart();                     // FUN_00579290
+    LoadingScreenStart();
     ResetClientLocationController();         // FUN_00439200 on DAT_00668708
     SetClientLocationInTransition();          // DAT_00668761 (controller +0x59) = 1
-    g_GameflowArrivalDelayMs = 0;             // DAT_006799e4
+    g_GameflowArrivalDelayMs = 0;
     SetPlayerBaseID(baseID);            // FUN_004c4910(&BaseId)
     SetPlayerLocationID(locationID); // FUN_004c4a10(LocationId)
-    SetGameflowLocationBase(baseID);          // FUN_0043d590
-    LoadFlashlightTextures();                 // FUN_00557550
-    PreloadClientSoundArchesByCategory(2);    // FUN_0042acb0
+    SetGameflowLocationBase(baseID);
+    LoadFlashlightTextures();
+    PreloadClientSoundArchesByCategory(2);
     RefreshLoadingProgress();
-    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);                    // FUN_00428030(3)
+    SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
     RefreshLoadingProgress();
-    SetFadeImmediate(1.0f);                   // FUN_00412070(1.0f)
+    SetFadeImmediate(1.0f);
     // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
     SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
     RefreshLoadingProgress();
-    ResetHotspotTracking();                   // FUN_00558db0
+    ResetHotspotTracking();
     MouseSetCursor("arrow", false);           // FUN_0041dde0("arrow", 0)
     RefreshLoadingProgress();
     g_GFScriptManager.RegisterEvents();       // FUN_004564d0 on DAT_0066d2d0
-    g_GameflowMsRemainder = 0.0f;             // DAT_006799e0
+    g_GameflowMsRemainder = 0.0f;
     RefreshLoadingProgress();
-    g_GameflowMissionBriefing = false;       // DAT_006799dc
-    g_GameflowStateFive = false;             // DAT_006799dd
-    g_GameflowQuit = false;                  // DAT_006799de
-    RoomControlSetLandingPending(fromIntro ? 0 : 1); // FUN_004489f0
+    g_GameflowMissionBriefing = false;
+    g_GameflowStateFive = false;
+    g_GameflowQuit = false;
+    RoomControlSetLandingPending(fromIntro ? 0 : 1);
     // DAT_00668760 = 1 -- the LocationController's +0x58, which the next FUN_0043bab0 reads and
     // clears.
     SetClientLocationKeepAudio();
@@ -679,11 +680,11 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
 
     if (locationID == 0)
     {
-        EnterClientLocationBase(baseID);      // FUN_0043b290
+        EnterClientLocationBase(baseID);
     }
     else
     {
-        SetClientLocationBase(baseID);        // FUN_0043b570
+        SetClientLocationBase(baseID);
         // FUN_0043bab0 (room audio) then FUN_0043b6b0 (the location).
         ApplyClientLocationAudio(locationID);
         ChangeClientLocation(locationID);
@@ -701,34 +702,34 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro)
         // The delay is loaded unsigned and multiplied by the float 0.001f.
         float const delaySeconds = static_cast<float>(
             static_cast<double>(g_GameflowArrivalDelayMs) * static_cast<double>(0.001f));
-        NNArrivalTextShowBase(delaySeconds);  // FUN_0045b2d0
+        NNArrivalTextShowBase(delaySeconds);
     }
     RefreshLoadingProgress();
-    SetClientFpsCap(RtcSlider::GetFpsCap()); // DAT_00610a0c
+    SetClientFpsCap(RtcSlider::GetFpsCap());
     return true;
 }
 
+// Retail: 0x00558a30
 void RequestGameflowMissionBriefing()
 {
-    // FUN_00558a30.
     SetFadeImmediate(1.0f);
     g_GameflowMissionBriefing = true;
 }
 
+// Retail: 0x00558a50
 void LeaveGameflowBase()
 {
-    // FUN_00558a50.
-    SetClientFpsCap(RtcSlider::GetDefaultFpsCap()); // DAT_00610a0c
+    SetClientFpsCap(RtcSlider::GetDefaultFpsCap());
     LeaveClientLocationBase();                // FUN_0043b3e0 on DAT_00668708
     g_GFScriptManager.Shutdown();             // FUN_004564e0 on DAT_0066d2d0
-    ReleaseSharedCharacterLOD();              // FUN_00443e90 (DAT_00668948)
-    CharacterInfoDB::ResetScripts();          // FUN_00435630
-    StopAllClientSounds();                    // FUN_004284f0
-    UnloadClientSoundArchesByCategory(2);     // FUN_0042ad30
-    ReleaseFlashlightTextures();              // FUN_005575e0
+    ReleaseSharedCharacterLOD();
+    CharacterInfoDB::ResetScripts();
+    StopAllClientSounds();
+    UnloadClientSoundArchesByCategory(2);
+    ReleaseFlashlightTextures();
     ResetEngineInstanceCache();               // FUN_004348b0 on DAT_00667e50
-    SetPlayerBaseID(0);                 // FUN_004c4910(&0)
-    SetPlayerLocationID(0);         // FUN_004c4a10(0)
+    SetPlayerBaseID(0);
+    SetPlayerLocationID(0);
 }
 
 void SetGameflowArrivalDelayMs(unsigned delayMs)
@@ -736,21 +737,21 @@ void SetGameflowArrivalDelayMs(unsigned delayMs)
     g_GameflowArrivalDelayMs = delayMs;
 }
 
+// Retail: 0x00558bf0
 void HoldGameflowTime()
 {
-    // FUN_00558bf0.
     g_GameflowHoldUntilFrame = GetClientFrameCount() + 2;
 }
 
+// Retail: 0x00558c00
 void RequestGameflowStateFive()
 {
-    // FUN_00558c00.
     g_GameflowStateFive = true;
 }
 
+// Retail: 0x0043d590
 void SetGameflowLocationBase(unsigned baseID)
 {
-    // FUN_0043d590.
     g_GameflowLocationBase = baseID;
 }
 
@@ -763,53 +764,53 @@ unsigned GetGameflowLocationBase()
 unsigned char g_MissionBriefingNavMapUp = 0;
 unsigned char g_MissionBriefingContinue = 0;
 
+// Retail: 0x0043d570
 unsigned char IsMissionBriefingNavMapUp()
 {
-    // FUN_0043d570.
     return g_MissionBriefingNavMapUp;
 }
 
+// Retail: 0x0043d580
 void RequestMissionBriefingContinue()
 {
-    // FUN_0043d580.
     g_MissionBriefingContinue = 1;
 }
 
+// Retail: 0x00558d60
 void ResetGameflowRoomLetterbox()
 {
-    // FUN_00558d60.
     ICamera* const camera = GetClientRoomCamera();
     if (camera == nullptr)
         return;
-    ForgetLetterboxCamera(); // FUN_0041a3d0
+    ForgetLetterboxCamera();
     // FUN_0041a140(Camera, 0.0f).
     CRoomCamera::UpdateLetterbox(static_cast<CRoomCamera*>(camera), 0.0f);
 }
 
+// Retail: 0x00558db0
 void ResetHotspotTracking()
 {
-    // FUN_00558db0.
     g_HotspotTracking = false;
     g_HoveredHotspot = nullptr;
     g_HotspotInputLock = 0;
 }
 
+// Retail: 0x00558dd0
 void ClearHoveredHotspot()
 {
-    // FUN_00558dd0.
     g_HoveredHotspot = nullptr;
 }
 
+// Retail: 0x00558de0
 void ClearHoveredHotspotIf(CHotspot* hotspot)
 {
-    // FUN_00558de0.
     if (hotspot == g_HoveredHotspot)
         g_HoveredHotspot = nullptr;
 }
 
+// Retail: 0x00558e90
 void ReleaseHoveredHotspot()
 {
-    // FUN_00558e90.
     g_HotspotTracking = false;
     if (g_HoveredHotspot != nullptr)
     {
@@ -820,14 +821,14 @@ void ReleaseHoveredHotspot()
     g_HoveredHotspot = nullptr;
 }
 
+// Retail: 0x00559290
 void LockHotspotInput()
 {
-    // FUN_00559290.
     g_HotspotInputLock = 1;
 }
 
+// Retail: 0x005592a0
 void UnlockHotspotInput()
 {
-    // FUN_005592a0.
     g_HotspotInputLock = 0;
 }

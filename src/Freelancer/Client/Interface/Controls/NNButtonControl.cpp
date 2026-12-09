@@ -6,25 +6,25 @@
 #include "NNButtonControl.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"   // port-only (widescreen)
 
-#include "Core/GameOptions.h"         // GetGameOption (FUN_005792b0)
-#include "Core/FrameTimer.h"           // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
+#include "Core/GameOptions.h"
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
 #include "Common/Mouse.h"        // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Common/Audio/ClientSoundArch.h"      // LookupClientSoundArch / PlayClientSoundArchIfIdle
-#include "Interface/UISounds.h"         // FindUISoundSlot / PlayOrRewindUISoundSlot / PlayUIRolloverSound
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/UISounds.h"
 #include "ButtonMontage.h"      // ButtonMontage tiles, NNMontageDrawTileAt (FUN_00559900)
-#include "NNToolTipControl.h"           // NNToolTipHideGlobal (FUN_004be390)
+#include "NNToolTipControl.h"
 #include "UIPulse.h"          // NNUIPulseReset / NNUIPulseBlendARGB / palette
 #include "Space/Cameras/SpaceCamera.h"         // CSpaceCamera (DAT_0067dbf8)
-#include "Space/Cameras/ThirdPersonCamera.h"   // CockpitMulMatrix (FUN_0051a140)
-#include "ToolTipHoverInfo.h"        // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
+#include "Space/Cameras/ThirdPersonCamera.h"
+#include "ToolTipHoverInfo.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DEngineSubmit.h"  // CClientMeshHolder::CClientMeshHolder::SubmitWin3DEngineInstance / ..TintedEngineInstanceWrapped
-#include "Common/Graphics/OpenGL.h"      // Win3DDisable (FUN_00421ed0)
+#include "Interface/Win3DEngineSubmit.h"
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"          // RotateMatrix, Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/FLIDMaker.h"            // CreateID
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"           // INI_Reader
 #include "X86Math/X86Math.h"
 
@@ -62,9 +62,7 @@ namespace
         return g_ButtonMathEngine;
     }
 
-    // DAT_005c75dc
     float const ONE = 1.0f;
-    // DAT_005c7f68 -- 1/255 (0x3b808081)
     float const INV255 = 1.0f / 255.0f;
     // 0x3cb43958 -- FUN_00559aa0's icon size without a tile scale
     float const DEFAULT_ICON_SIZE = 0.022f;
@@ -143,7 +141,7 @@ namespace
         Vector where;
         if (HasInstance(button))
         {
-            const Vector* const placed = button->GetMeshHolder().GetPosition(); // FUN_00420fb0
+            const Vector* const placed = button->GetMeshHolder().GetPosition();
             where = *placed;
         }
         else
@@ -153,12 +151,12 @@ namespace
             where.z = button->Placement.translation.z + button->Offset.z;
         }
 
-        if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f)) // FUN_00559900
+        if (NNMontageDrawTileAt(tile, &where.x, rgba, size, MONTAGE_MIRROR_NONE, 0.0f))
             return;
         if (!HasInstance(button))
             return;
         SetHolderTint(&button->GetMeshHolder(), rgba);
-        button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0); // FUN_0059efa0
+        button->GetMeshHolder().SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     }
 
     void SetRGBA(unsigned char* out, unsigned char r, unsigned char g, unsigned char b,
@@ -171,9 +169,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0055a490
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs)
 {
-    // FUN_0055a490.
     *outCommandID = 0;
     *outToolTipIDs = 0;
     if (_stricmp(keyName, "tractor") == 0)
@@ -182,13 +180,13 @@ void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outTool
         *outToolTipIDs = 0xbc2;
         return;
     }
-    if (_stricmp(keyName, "next") == 0) // DAT_005e15d4
+    if (_stricmp(keyName, "next") == 0)
     {
         *outCommandID = 0x1d;
         *outToolTipIDs = 0xbb9;
         return;
     }
-    if (_stricmp(keyName, "prev") == 0) // DAT_005e15cc
+    if (_stricmp(keyName, "prev") == 0)
     {
         *outCommandID = 0x1e;
         *outToolTipIDs = 0xbba;
@@ -219,7 +217,7 @@ CNNButtonControl::CNNButtonControl()
     , m_Glow(0)
     , MontageTile(nullptr)
     , m_SpinAngle(0.0f)
-    , m_SpinSpeed(180.0f) // 0x43340000
+    , m_SpinSpeed(180.0f)
     , m_BlinkTimer(0.0f)
     , m_GlowARGB(0)
     , m_CommandID(0)
@@ -246,9 +244,9 @@ CNNButtonControl::~CNNButtonControl()
         CWin3D::RemoveCapture(this);
 }
 
+// Retail: 0x0055b4a0
 void CNNButtonControl::SetPosition(Vector const* newPosition)
 {
-    // FUN_0055b4a0 (RET 4).
     m_RequestedPosition = *newPosition;
     m_Attached = 1;
 
@@ -256,7 +254,7 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
         Vector attach;
-        GetAttachPosition(&attach); // slot 41
+        GetAttachPosition(&attach);
         placed.x = newPosition->x + attach.x;
         placed.y = attach.y + newPosition->y;
         placed.z = attach.z + newPosition->z;
@@ -265,7 +263,7 @@ void CNNButtonControl::SetPosition(Vector const* newPosition)
     {
         placed = *newPosition;
     }
-    CWinControl::SetPosition(&placed); // FUN_005a0880
+    CWinControl::SetPosition(&placed);
 
     // The instance is placed again, at +0x60 (+ +0xa8 under m_PositionFlags bit 0).
     if (!HasInstance(this))
@@ -303,11 +301,11 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Retail: 0x0055a6b0
 bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0055a6b0 (RET 8).
-    CWin3D::Reparent(this, newParent); // FUN_0059dd00
-    Win3DRegister(this);            // FUN_0059dbf0
+    CWin3D::Reparent(this, newParent);
+    Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     INIReader* const ini = static_cast<INIReader*>(data);
@@ -317,7 +315,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
         {
             if (ini->IsValue("mesh"))
             {
-                SetMesh(ini->GetValueString(), 0); // slot 38
+                SetMesh(ini->GetValueString(), 0);
                 continue;
             }
             if (ini->IsValue("mesh2"))
@@ -331,7 +329,7 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 if (value[0] == '\0')
                     continue;
                 m_SoundName.assign(value);
-                m_UISoundSlot = FindUISoundSlot(m_SoundName.c_str()); // FUN_00564610
+                m_UISoundSlot = FindUISoundSlot(m_SoundName.c_str());
                 continue;
             }
             if (ini->IsValue("event"))
@@ -341,9 +339,9 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
                 char const* const value = ini->GetValueString();
                 if (value != nullptr && value[0] == '\0')
                     continue;
-                ButtonKeyCommandLookup(value, &m_CommandID, &m_ToolTipIDs); // FUN_0055a490
+                ButtonKeyCommandLookup(value, &m_CommandID, &m_ToolTipIDs);
                 if (m_CommandID != 0 || m_ToolTipIDs != 0)
-                    RefreshAttachment(); // slot 35
+                    RefreshAttachment();
                 continue;
             }
             if (ini->IsValue("offset"))
@@ -440,7 +438,7 @@ void CNNButtonControl::Update()
     {
         Vector ray;
         Win3DCursorRay(&ray);
-        if (HitTest(&ray)) // slot 4
+        if (HitTest(&ray))
         {
             if ((m_ButtonBits & BUTTON_LIT_WHILE_PRESSED) == 0)
             {
@@ -448,7 +446,7 @@ void CNNButtonControl::Update()
                 TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
                 {
-                    NNUIPulseReset(); // FUN_0059d580
+                    NNUIPulseReset();
                     TellParent(this, WIN_NOTIFY_HIGHLIGHT);
                 }
             }
@@ -465,7 +463,7 @@ void CNNButtonControl::Update()
     // (x87: "not above", unordered included, stops).
     if (m_Blink == 0)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer; // FUN_0042d680
+    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > ONE))
         return;
@@ -479,18 +477,18 @@ void CNNButtonControl::Update()
     m_BlinkPhase = phase;
 }
 
+// Retail: 0x0055af90
 void CNNButtonControl::Draw()
 {
     // Port-only: owners that walk their children themselves (CHUDTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
-    // FUN_0055af90.
     m_GlowARGB = 0;
-    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0) // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0) // (9)
         return;
-    if (GetGameOption(GAME_OPT_DRAW_BUTTON_CONTROLS) == 0) // (0x14)
+    if (GetGameOption(GAME_OPT_DRAW_BUTTON_CONTROLS) == 0)
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
@@ -499,14 +497,14 @@ void CNNButtonControl::Draw()
     if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
 
-    DrawChildren(); // FUN_0059e5c0
+    DrawChildren();
     unsigned char const savedSelected = (unsigned char)((m_ButtonBits >> 6) & 1);
 
     if (m_Spin != 0)
     {
         // The spin. With a positive speed the angle runs forward while bit 0 is
         // set, otherwise it winds back to 0 the short way (up through 359, down through 1).
-        double const frame = GetClientFrameTimeCapped(); // FUN_0042d680
+        double const frame = GetClientFrameTimeCapped();
         if (m_SpinSpeed > 0.0f) // FCOMP 0 / TEST AH,0x41 / JNZ: not above skips
         {
             double const step = frame * m_SpinSpeed;
@@ -514,11 +512,11 @@ void CNNButtonControl::Draw()
             {
                 m_SpinAngle = (float)(step + m_SpinAngle);
             }
-            else if (m_SpinAngle > 180.0f) // DAT_005da41c
+            else if (m_SpinAngle > 180.0f)
             {
                 double const angle = step + step + m_SpinAngle;
                 m_SpinAngle = (float)angle;
-                if (angle > 359.0) // DAT_005e1734
+                if (angle > 359.0)
                     m_SpinAngle = 0.0f;
             }
             else
@@ -592,7 +590,7 @@ void CNNButtonControl::Draw()
             if (HasInstance(this))
             {
                 SetHolderTint(&m_MeshHolder, body);
-                m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0); // FUN_0059efa0
+                m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
             }
         }
         else
@@ -601,7 +599,7 @@ void CNNButtonControl::Draw()
         }
     }
 
-    Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
+    Win3DDisable(WIN3D_DEPTH_TEST);
     if (((m_ButtonOptionBits & BUTTON_NO_MESH_RENDER) != 0 || m_Glow != 0) && HasInstance(this))
     {
         m_GlowARGB = ((unsigned long)glow[3] << 24) |
@@ -609,45 +607,45 @@ void CNNButtonControl::Draw()
                    ((unsigned long)glow[1] << 8) |
                    (unsigned long)glow[2];
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance,
-                                              1, glow, 1, 1.0f, 0); // FUN_00434630
+                                              1, glow, 1, 1.0f, 0);
     }
-    Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
+    Win3DDisable(WIN3D_DEPTH_TEST);
 
     // Bit 6 goes back to what it was before the inactive arm could clear it.
     m_ButtonBits = (unsigned char)((m_ButtonBits & ~BUTTON_SELECTED) | (savedSelected << 6));
     PostDraw(); // vt+0x9c
 }
 
+// Retail: 0x0055b8a0
 void CNNButtonControl::MouseEnter(Vector const* /*Ray*/)
 {
-    // FUN_0055b8a0 (RET 4).
     if (m_Parent != nullptr)
     {
-        NNUIPulseReset(); // FUN_0059d580
+        NNUIPulseReset();
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_HOVERED);
     if ((m_ButtonOptionBits & BUTTON_ENABLED) != 0)
-        PlayUIRolloverSound(); // FUN_00564700
+        PlayUIRolloverSound();
 }
 
+// Retail: 0x0055b900
 void CNNButtonControl::MouseLeave(Vector const* /*Ray*/)
 {
-    // FUN_0055b900 (RET 4).
     if (m_ToolTipIDs != 0)
-        NNToolTipHideGlobal(); // FUN_004be390
+        NNToolTipHideGlobal();
     TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
     m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_HOVERED);
 }
 
+// Retail: 0x0055b950
 bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_0055b950 (RET 4).
     if ((m_ButtonOptionBits & BUTTON_ENABLED) == 0)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does
     // not hold it ignores the event.
-    if (m_Parent != nullptr && Win3DAnyCaptured()) // FUN_0059e6a0
+    if (m_Parent != nullptr && Win3DAnyCaptured())
     {
         CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr && !parentControl->IsCaptured())
@@ -660,13 +658,13 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (event->Button != WIN3D_MOUSE_LEFT || event->Action != WIN3D_MOUSE_RELEASE)
             return false;
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
-        CWin3D::RemoveCapture(this); // FUN_0059d960
+        CWin3D::RemoveCapture(this);
 
         // The cursor ray (FUN_004bdd40), through the math engine.
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
 
-        if (!HitTest(&ray)) // slot 4
+        if (!HitTest(&ray))
         {
             // Released off the button.
             TellParent(this, WIN_NOTIFY_RELEASE);
@@ -678,14 +676,14 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         // a non-empty +0x360.
         if (m_UISoundSlot != -1)
         {
-            PlayOrRewindUISoundSlot((unsigned)m_UISoundSlot); // FUN_005645c0
+            PlayOrRewindUISoundSlot((unsigned)m_UISoundSlot);
         }
         else if (!m_SoundName.empty())
         {
             IDString soundID;
             soundID.ID = CreateID(m_SoundName.c_str());
-            Archetype::ISound* const arch = LookupClientSoundArch(&soundID); // FUN_0042ae40
-            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);          // FUN_004285f0
+            Archetype::ISound* const arch = LookupClientSoundArch(&soundID);
+            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);
         }
 
         if ((m_ButtonBits & BUTTON_DOUBLE_CLICK) != 0)
@@ -694,7 +692,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
             TellParent(this, WIN_NOTIFY_DOUBLE_CLICK);
             return true;
         }
-        Activate(); // slot 45
+        Activate();
         return true;
     }
 
@@ -711,10 +709,10 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED);
     if (m_Parent != nullptr)
     {
-        NNUIPulseReset(); // FUN_0059d580
+        NNUIPulseReset();
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
-    CWin3D::PushCapture(this); // FUN_0059d8d0
+    CWin3D::PushCapture(this);
     return true;
 }
 
@@ -794,17 +792,18 @@ intptr_t CNNButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x0055a660
 void CNNButtonControl::Activate()
 {
-    // FUN_0055a660.
     if (m_CommandID != 0)
     {
-        HUDPostCommand((unsigned)m_CommandID, 0); // FUN_005763b0
+        HUDPostCommand((unsigned)m_CommandID, 0);
         return;
     }
     TellParent(this, WIN_NOTIFY_CLICK);
 }
 
+// Retail: 0x0055ac30
 void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                            char const* newSoundName, char const* keyCommandName,
                            Vector const* newOffset, char const* hardpoint,
@@ -813,7 +812,6 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                            unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
                            int newCommandID)
 {
-    // FUN_0055ac30 (RET 0x38).
     if (newMeshPath != nullptr)
     {
         strcpy(m_MeshPath, newMeshPath);
@@ -828,13 +826,13 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
     if (newSoundName != nullptr && newSoundName[0] != '\0')
     {
         m_SoundName.assign(newSoundName);
-        m_UISoundSlot = FindUISoundSlot(m_SoundName.c_str()); // FUN_00564610
+        m_UISoundSlot = FindUISoundSlot(m_SoundName.c_str());
     }
     if (keyCommandName != nullptr && keyCommandName[0] != '\0')
     {
-        ButtonKeyCommandLookup(keyCommandName, &m_CommandID, &m_ToolTipIDs); // FUN_0055a490
+        ButtonKeyCommandLookup(keyCommandName, &m_CommandID, &m_ToolTipIDs);
         if (m_CommandID != 0 || m_ToolTipIDs != 0)
-            RefreshAttachment(); // slot 35
+            RefreshAttachment();
     }
 
     Offset = *newOffset;
@@ -967,14 +965,14 @@ void CNNToggleButtonControl::PlaceToggleMesh()
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
         }
     }
-    RefreshAttachment(); // slot 35
+    RefreshAttachment();
 }
 
 bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
 {
     // FUN_0055bfd0 (RET 8): montage mode first, then ButtonControl's INI parser.
-    m_MontageMode = 1; // +0x335
-    bool const result = CNNButtonControl::Create(newParent, data); // FUN_0055a6b0
+    m_MontageMode = 1;
+    bool const result = CNNButtonControl::Create(newParent, data);
 
     // A non-empty "mesh2" goes into the +0x378 holder (FUN_0059ec80(path, 0, 0)),
     // whose instance takes the main holder's floats +0x94 as user data (Engine vt+0x7c).
@@ -989,11 +987,12 @@ bool CNNToggleButtonControl::Create(CWin3D* newParent, void* data)
     m_ToggleState = 0;
     m_SoundState0 = m_SoundName;
     m_SoundState1 = m_SoundName;
-    m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str()); // FUN_00564610
+    m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
     m_UISoundSlotState1 = FindUISoundSlot(m_SoundState1.c_str());
     return result;
 }
 
+// Retail: 0x0055c1c0
 void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  char const* newSoundName, char const* keyCommandName,
                                  Vector const* newOffset, char const* hardpoint,
@@ -1002,12 +1001,11 @@ void CNNToggleButtonControl::Init(char const* newMeshPath, char const* newMesh2,
                                  unsigned char newNoZEnable, int newToolTipIDs,
                                  int newToolTip2IDs)
 {
-    // FUN_0055c1c0 (RET 0x34).
-    m_MontageMode = 1; // +0x335
+    m_MontageMode = 1;
     CNNButtonControl::Init(newMeshPath, newMesh2, newSoundName, keyCommandName, newOffset,
                           hardpoint, newHalfExtents, noMeshRender, actionButton,
                           noColorChange, newNoZEnable, newToolTipIDs, newToolTip2IDs,
-                          0); // FUN_0055ac30
+                          0);
 
     // A non-null NewMesh2 (only null is tested here) into the +0x378 holder.
     if (newMesh2 != nullptr)
@@ -1029,7 +1027,7 @@ void CNNToggleButtonControl::SetPosition(Vector const* newPosition)
 {
     // LAB_0055c510 (RET 4): ButtonControl's, then with both instances bound the main
     // instance's whole transform onto the +0x378 one (Engine vt+0x9c).
-    CNNButtonControl::SetPosition(newPosition); // FUN_0055b4a0
+    CNNButtonControl::SetPosition(newPosition);
     if (!HasToggleInstance(this))
         return;
     if (!HasInstance(this))
@@ -1049,7 +1047,7 @@ void CNNToggleButtonControl::SetOrientation(Matrix const* newOrientation)
     Matrix attach;
     GetAttachOrientation(&attach);
     Matrix result;
-    CockpitMulMatrix(&result, newOrientation, &attach); // FUN_0051a140
+    CockpitMulMatrix(&result, newOrientation, &attach);
     Placement.rotation = result;
     if (HasInstance(this))
     {
@@ -1070,13 +1068,13 @@ void CNNToggleButtonControl::Update()
 {
     // LAB_0055c690. The +0x378 mesh is loaded late when it is still unbound and
     // "mesh2" is set -- without the user data Create / Init give it.
-    if (!m_ToggleMesh.HasInstance() && m_Mesh2.c_str()[0] != '\0') // FUN_00420d60
+    if (!m_ToggleMesh.HasInstance() && m_Mesh2.c_str()[0] != '\0')
     {
         m_ToggleMesh.LoadFromPath(m_Mesh2.c_str(), 0, false); // FUN_0059ec80(path, 0, 0)
         PlaceToggleMesh();
     }
 
-    CWin3D::Update(); // FUN_005a17b0
+    CWin3D::Update();
 
     // Under the cached mouse ray (FUN_0059da70, slot 4) the tooltip of the current
     // state: +0x32c in state 1, else +0xcc -- each only when non-zero.
@@ -1104,7 +1102,7 @@ void CNNToggleButtonControl::Update()
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray, g_ButtonMathEngine);
 
-        bool const hit = HitTest(&ray); // slot 4
+        bool const hit = HitTest(&ray);
         unsigned char const bits = m_ButtonBits; // read after the call (0x0055cb68)
         if (hit)
         {
@@ -1113,7 +1111,7 @@ void CNNToggleButtonControl::Update()
                 TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
                 if (m_Parent != nullptr)
                 {
-                    NNUIPulseReset(); // FUN_0059d580
+                    NNUIPulseReset();
                     TellParent(this, WIN_NOTIFY_HIGHLIGHT);
                 }
             }
@@ -1128,7 +1126,7 @@ void CNNToggleButtonControl::Update()
     // The blink, as ButtonControl's.
     if (m_Blink == 0)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer; // FUN_0042d680
+    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > ONE))
         return;
@@ -1152,16 +1150,16 @@ void CNNToggleButtonControl::Draw()
         instance = m_ToggleMesh.EngineInstance;
         const InstanceIndex saved = m_MeshHolder.EngineInstance;
         m_MeshHolder.EngineInstance = instance;
-        CNNButtonControl::Draw(); // FUN_0055af90
+        CNNButtonControl::Draw();
         m_MeshHolder.EngineInstance = saved;
     }
     else
     {
         instance = m_MeshHolder.EngineInstance;
-        CNNButtonControl::Draw(); // FUN_0055af90
+        CNNButtonControl::Draw();
     }
 
-    Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
+    Win3DDisable(WIN3D_DEPTH_TEST);
     // After a glow pass (+0x348 non-zero) the glow again, half a turn about y --
     // the orientation {C,0,S, 0,1,0, -S,0,C} of DAT_005e1738 replaces the instance's (updated),
     // the tinted submit FUN_00434630 in the glow colour, and the saved orientation goes back
@@ -1190,10 +1188,10 @@ void CNNToggleButtonControl::Draw()
         glow[2] = (unsigned char)m_GlowARGB;
         glow[3] = (unsigned char)(m_GlowARGB >> 24);
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), instance, 1, glow, 1, 1.0f,
-                                               0); // FUN_00434630
+                                               0);
         DALib::g_Engine->SetInstanceOrientation(instance, &saved);
     }
-    Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
+    Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
 bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
@@ -1210,12 +1208,12 @@ bool CNNToggleButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_SoundName = m_SoundState1;
         m_UISoundSlot = m_UISoundSlotState1;
     }
-    return CNNButtonControl::MouseEvent(event); // FUN_0055b950
+    return CNNButtonControl::MouseEvent(event);
 }
 
+// Retail: 0x0055cf90
 intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0055cf90.
     switch (msg)
     {
     case WIN_PROP_OFFSET:
@@ -1240,7 +1238,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
             DALib::g_Engine->SetInstancePosition(m_ToggleMesh.EngineInstance, &placed);
             DALib::g_Engine->UpdateInstance(m_ToggleMesh.EngineInstance, 0, nullptr);
         }
-        return CNNButtonControl::SetProperty(msg, a, b); // FUN_0055bc30
+        return CNNButtonControl::SetProperty(msg, a, b);
     }
     case BUTTON_TOGGLE_PROP_GET_STATE:
         *reinterpret_cast<int*>(a) = m_ToggleState;
@@ -1254,7 +1252,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (a != 0)
         {
             m_SoundState0.assign(reinterpret_cast<char const*>(a));
-            m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str()); // FUN_00564610
+            m_UISoundSlotState0 = FindUISoundSlot(m_SoundState0.c_str());
         }
         if (b != 0)
         {
@@ -1263,7 +1261,7 @@ intptr_t CNNToggleButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         return 0;
     default:
-        return CNNButtonControl::SetProperty(msg, a, b); // FUN_0055bc30
+        return CNNButtonControl::SetProperty(msg, a, b);
     }
 }
 

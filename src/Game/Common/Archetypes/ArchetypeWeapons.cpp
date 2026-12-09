@@ -41,7 +41,7 @@ namespace Archetype
         }
     } // namespace
 
-    // 0x062f6f90 (+0x7c).
+    // Retail: 0x062f6f90
     CEquipmentArchetype* CProjectileArchetype::GetLootAppearance()
     {
         if (LootAppearance != nullptr)
@@ -123,7 +123,8 @@ namespace Archetype
         return A_CLASS_LAUNCHER;
     }
 
-    // Retail 0626e8d0. No self test.
+    // No self test.
+    // Retail: 0x0626e8d0
     CLauncherArchetype& CLauncherArchetype::operator=(CLauncherArchetype const& other)
     {
         CAttachedEquipmentArchetype::operator=(other);
@@ -495,8 +496,9 @@ namespace Archetype
         return A_CLASS_PROJECTILE;
     }
 
-    // Retail 0626f250. The "inherit=" donor copy never calls it directly (the Munition / Mine /
+    // The "inherit=" donor copy never calls it directly (the Munition / Mine /
     // CounterMeasure operator= inline the same copy). No self test.
+    // Retail: 0x0626f250
     CProjectileArchetype& CProjectileArchetype::operator=(CProjectileArchetype const& other)
     {
         CEquipmentArchetype::operator=(other);
@@ -713,7 +715,8 @@ namespace Archetype
         return HP_TYPE_MUNITION;
     }
 
-    // Retail 0626f3e0, used by the "inherit=" donor copy. No self test.
+    // Used by the "inherit=" donor copy. No self test.
+    // Retail: 0x0626f3e0
     CMunitionArchetype& CMunitionArchetype::operator=(CMunitionArchetype const& other)
     {
         CProjectileArchetype::operator=(other);
@@ -808,7 +811,8 @@ namespace Archetype
         return HP_TYPE_MUNITION;
     }
 
-    // Retail 0626f5f0, used by the "inherit=" donor copy. No self test.
+    // Used by the "inherit=" donor copy. No self test.
+    // Retail: 0x0626f5f0
     CMineArchetype& CMineArchetype::operator=(CMineArchetype const& other)
     {
         CProjectileArchetype::operator=(other);
@@ -873,7 +877,8 @@ namespace Archetype
         return A_CLASS_COUNTER_MEASURE;
     }
 
-    // Retail 0626f790, used by the "inherit=" donor copy. No self test.
+    // Used by the "inherit=" donor copy. No self test.
+    // Retail: 0x0626f790
     CCounterMeasureArchetype& CCounterMeasureArchetype::operator=(CCounterMeasureArchetype const& other)
     {
         CProjectileArchetype::operator=(other);

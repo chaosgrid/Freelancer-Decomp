@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class GuideBehavior.
 
 #include "GuideBehavior.h"
-#include "GotoBehavior.h"   // GotoKind
+#include "GotoBehavior.h"
 #include "BaseFollowerBehavior.h" // the Follow delegate's fields (constructor)
 #include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
 #include "Common/SystemManager.h" // SystemManager::Targeting / ExternalIface
@@ -20,7 +20,8 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062cf230. Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (PubAI.h).
+// Embedded ops: m_GotoOp at +0x68, m_FollowOp at +0xd8 (PubAI.h).
+// Retail: 0x062cf230
 CGuideBehavior::CGuideBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_EscortWatcher()
@@ -64,7 +65,7 @@ bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return BindContext(owner, manager, sys);
 }
 
-// Slot 3, LAB_062cf3f0.
+// Retail: 0x062cf3f0
 void CGuideBehavior::OnEngage()
 {
     CBehavior::OnEngage();
@@ -92,13 +93,13 @@ void CGuideBehavior::OnEngage()
     m_LastSampleDistance = (float)std::sqrt((dx * dx + dz * dz) + dy * dy);
 }
 
-// Slot 4, FUN_062cf4f0.
+// Retail: 0x062cf4f0
 void CGuideBehavior::OnDisengage()
 {
     if (m_GotoDelegate != nullptr)
     {
         m_GotoDelegate->OnDisengage();
-        m_GotoDelegate->ReleaseDirectiveTarget();               // FUN_062d21c0
+        m_GotoDelegate->ReleaseDirectiveTarget();
     }
     if (m_FollowDelegate != nullptr)
     {
@@ -129,8 +130,9 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
     return m_Readiness;
 }
 
-// Slot 10, LAB_062cfc70. The argument is a pub::AI::DirectiveGuideOp. The escort is the goto's
+// The argument is a pub::AI::DirectiveGuideOp. The escort is the goto's
 // tether object (op+0x68); its follow fields are read straight off the op (+0x8c..+0x98).
+// Retail: 0x062cfc70
 bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
@@ -181,7 +183,7 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return result;
 }
 
-// Slot 21, LAB_062cf300.
+// Retail: 0x062cf300
 void CGuideBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     IObjRW* const lead = WatchedObject(m_EscortWatcher);
@@ -191,7 +193,7 @@ void CGuideBehavior::OnObjectLeftSystem(unsigned int leftID)
         m_EscortWatcher.Set(nullptr);
 }
 
-// Slot 24, LAB_062cf2f0.
+// Retail: 0x062cf2f0
 IObjRW const* CGuideBehavior::GetTarget()
 {
     return WatchedObject(m_EscortWatcher);
@@ -259,9 +261,9 @@ int CGuideBehavior::Update()
     // ---- this tick's three steering measurements, each rounded to float ----
     Vector watchedAPos;
     GetIfacePositionOrZero(&watchedAPos, objA);
-    float const clearance = (float)GetInterceptClearanceOfIface(navElem, objA);            // FUN_062e4bb0
-    float const radialClearance = (float)GetSignedRadialClearanceToPoint(navElem, m_GuideDestination); // FUN_062e4ea0
-    float const dist = (float)Distance3(&watchedAPos, &m_GuideDestination);                 // FUN_062e4f20
+    float const clearance = (float)GetInterceptClearanceOfIface(navElem, objA);
+    float const radialClearance = (float)GetSignedRadialClearanceToPoint(navElem, m_GuideDestination);
+    float const dist = (float)Distance3(&watchedAPos, &m_GuideDestination);
 
     // Both flags gate the event table further down.
     bool const insideRadial = (dist < radialClearance);
@@ -285,7 +287,7 @@ int CGuideBehavior::Update()
 
     // ---- ... or listed among my own formation followers ----
     if (m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(
-            objA->GetID())) // FUN_062ec520
+            objA->GetID()))
     {
         m_EscortFollowing = 0;
     }
@@ -311,8 +313,8 @@ int CGuideBehavior::Update()
 
         // VecNormalize3's port takes (Src, Out); retail pushes (Out, Src).
         Vector normDelta;
-        VecNormalize3(&delta, &normDelta);                                // FUN_062e1680
-        m_ApproachAngleRad = std::acos(ClampedDot3(negForward, normDelta));          // FUN_062e1630
+        VecNormalize3(&delta, &normDelta);
+        m_ApproachAngleRad = std::acos(ClampedDot3(negForward, normDelta));
 
         m_LastSampleDistance = dist;
         sampled = true;

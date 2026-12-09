@@ -7,7 +7,7 @@
 // Port-only: replaces a call into the old MSVCRT so that ini values parse identically.
 
 #include "MsvcrtAtof.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 
 #include <cctype>
 #include <cstdint>

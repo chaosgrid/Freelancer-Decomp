@@ -10,11 +10,11 @@
 
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
-#include "GoodsInternal.h" // PATH_CHARS
+#include "GoodsInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"   // GetFileSysPath
-#include "Server/Pub.h" // OWNERLIST_CARGODESC_EXPORTS
+#include "Common/CmnMisc.h"
+#include "Server/Pub.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
@@ -55,14 +55,15 @@ void GoodDesc::operator delete(void* ptr)
     free(ptr);
 }
 
-// .text:0627be30
+// Retail: 0x0627be30
 CGoodDescList::CGoodDescList()
     : COwnerList<GoodDesc>()
 {
 }
 
-// .text:0630e350: OwnerList<GoodDesc>() (m_UseHeap = 0), then m_UseHeap taken from
+// OwnerList<GoodDesc>() (m_UseHeap = 0), then m_UseHeap taken from
 // Other, then operator='s append loop inlined.
+// Retail: 0x0630e350
 CGoodDescList::CGoodDescList(CGoodDescList const& other)
     : COwnerList<GoodDesc>()
 {
@@ -70,9 +71,10 @@ CGoodDescList::CGoodDescList(CGoodDescList const& other)
     *this = other;
 }
 
-// .text:0630e450: walks Other forward and appends a default-constructed GoodDesc
+// Walks Other forward and appends a default-constructed GoodDesc
 // overwritten with each source element. This list is not cleared first, there is
 // no self-assignment check, and m_UseHeap is left alone.
+// Retail: 0x0630e450
 CGoodDescList const& CGoodDescList::operator=(CGoodDescList const& other)
 {
     MetaNode<GoodDesc>* node = nullptr;
@@ -172,7 +174,6 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 // TradeResponseInfo -- a network message.
 // ---------------------------------------------------------------------------
 
-// 0x1c2b0
 void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
 {
     buf->PutInt(Field00);
@@ -182,7 +183,6 @@ void TradeResponseInfo::Marshal(MarshalBuffer* buf) const
     buf->PutGoodDescList(RequestedGoods);
 }
 
-// 0x1c310
 void TradeResponseInfo::Unmarshal(MarshalBuffer* buf)
 {
     Field00 = buf->GetInt();
@@ -241,7 +241,7 @@ GoodInfoList::~GoodInfoList()
     Destroy();
 }
 
-// 0x062704a0
+// Retail: 0x062704a0
 void GoodInfoList::Destroy()
 {
     std::list<CGoodInfo*>::iterator it = m_Goods.begin();
@@ -263,7 +263,7 @@ CGoodInfo const* GoodInfoList::FindByID(unsigned id) const
     return found->second;
 }
 
-// 0x06271290
+// Retail: 0x06271290
 CGoodInfo const* GoodInfoList::FindByName(char const* name) const
 {
     return FindByID(CreateID(name));
@@ -380,8 +380,8 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
             // once. The double product is exact for any |price| < 2^29.
             int const whole = reader->GetValueInt(0);
             double const exact = whole;
-            float const LOW = 0.949999988079071f;   // .rdata:06399e78
-            float const HIGH = 1.0499999523162842f; // .rdata:06399e74
+            float const LOW = 0.949999988079071f;
+            float const HIGH = 1.0499999523162842f;
             info->Price = (float)exact;
             if (info->GoodBuyPrice == 0.0f)
                 info->GoodBuyPrice = (float)(LOW * exact);
@@ -528,7 +528,7 @@ void GoodInfoList::ReadGoodBlock(INIReader* reader, CGoodInfo* info)
         info->ShopArchetype = info->AttachmentArchetype;
 }
 
-// 0x06270e50 ?load@GoodInfoList@@QAEXPBD@Z.
+// Retail: 0x06270e50
 void GoodInfoList::Load(char const* relPath)
 {
     char fullPath[PATH_CHARS];

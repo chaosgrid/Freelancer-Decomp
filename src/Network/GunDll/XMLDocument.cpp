@@ -22,7 +22,7 @@ namespace
     // the characters it adds besides its strings. The formats of the first four entries are
     // XMLWriter.h's g_XMLFormatOpen, g_XMLFormatStringAttr, g_XMLFormatEmptyEnd and
     // g_XMLFormatTagEnd.
-    const wchar_t g_XMLTreeEnd[] = L"</%hs>";          // 0x10050cf8, 3
+    const wchar_t g_XMLTreeEnd[] = L"</%hs>";
     const int XML_TREE_OPEN_LENGTH = 2;
     const int XML_TREE_ATTR_LENGTH = 4;
     const int XML_TREE_EMPTY_LENGTH = 2;
@@ -34,7 +34,7 @@ namespace
 // Nodes and the document
 // ---------------------------------------------------------------------------------------------
 
-// 0x1001d100
+// Retail: 0x1001d100
 FXMLNode::FXMLNode(FXMLNode* parentIn)
 {
     Name = nullptr;
@@ -48,7 +48,7 @@ FXMLNode::FXMLNode(FXMLNode* parentIn)
     Parent = parentIn;
 }
 
-// 0x1001d130
+// Retail: 0x1001d130
 void FXMLNode::Free()
 {
     Magic = GUN_XML_NODE_FREED;
@@ -56,7 +56,7 @@ void FXMLNode::Free()
     GunFree(Values);
 }
 
-// 0x1001d150
+// Retail: 0x1001d150
 CXmlDocument::CXmlDocument()
 {
     m_Root = nullptr;
@@ -64,7 +64,7 @@ CXmlDocument::CXmlDocument()
     m_TextBuffer = nullptr;
 }
 
-// 0x1001d170
+// Retail: 0x1001d170
 CXmlDocument::~CXmlDocument()
 {
     GunFree(m_TextBuffer);
@@ -85,7 +85,7 @@ CXmlDocument::~CXmlDocument()
     m_Root = nullptr;
 }
 
-// 0x1001cca0
+// Retail: 0x1001cca0
 HRESULT __stdcall GunXMLRelease(CXmlDocument* document)
 {
     if (document != nullptr)
@@ -96,7 +96,7 @@ HRESULT __stdcall GunXMLRelease(CXmlDocument* document)
     return S_OK;
 }
 
-// 0x1001d210
+// Retail: 0x1001d210
 void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
 {
     while (node != nullptr)
@@ -114,7 +114,7 @@ void __stdcall CXmlDocument::FreeTree(CXmlDocument* document, FXMLNode* node)
     }
 }
 
-// 0x1001d260
+// Retail: 0x1001d260
 HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
 {
     if (node == nullptr)
@@ -125,7 +125,7 @@ HRESULT __stdcall CXmlDocument::GetName(FXMLNode* node, char** name)
     return S_OK;
 }
 
-// 0x1001d590
+// Retail: 0x1001d590
 HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* count)
 {
     if (node == nullptr)
@@ -136,7 +136,7 @@ HRESULT __stdcall CXmlDocument::GetAttrCount(FXMLNode* node, unsigned long* coun
     return S_OK;
 }
 
-// 0x1001d5c0
+// Retail: 0x1001d5c0
 HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, char** name, wchar_t** value)
 {
     if (node == nullptr)
@@ -150,13 +150,13 @@ HRESULT __stdcall CXmlDocument::GetAttrAt(FXMLNode* node, unsigned long index, c
     return S_OK;
 }
 
-// 0x1001d290
+// Retail: 0x1001d290
 HRESULT __stdcall CXmlDocument::GetAttrStr(FXMLNode* node, const char* name, wchar_t** value)
 {
     return GetAttr(node, name, value);
 }
 
-// 0x1001d2a0
+// Retail: 0x1001d2a0
 HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_t** value)
 {
     if (node == nullptr)
@@ -179,7 +179,7 @@ HRESULT __stdcall CXmlDocument::GetAttr(FXMLNode* node, const char* name, wchar_
     return GUN_E_ATTRIBUTENOTFOUND;
 }
 
-// 0x1001d340
+// Retail: 0x1001d340
 HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int* value)
 {
     wchar_t* text;
@@ -193,7 +193,7 @@ HRESULT __stdcall CXmlDocument::GetAttrInt(FXMLNode* node, const char* name, int
     return result;
 }
 
-// 0x1001d380
+// Retail: 0x1001d380
 HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GUID* guid)
 {
     (void)guid;
@@ -205,7 +205,7 @@ HRESULT __stdcall CXmlDocument::GetAttrGUID(FXMLNode* node, const char* name, GU
     return CLSIDFromString(text, &local);
 }
 
-// 0x1001d3c0
+// Retail: 0x1001d3c0
 HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int* value)
 {
     wchar_t* text;
@@ -219,7 +219,7 @@ HRESULT __stdcall CXmlDocument::GetAttrHex(FXMLNode* node, const char* name, int
     return result;
 }
 
-// 0x1001d400
+// Retail: 0x1001d400
 HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, int* value)
 {
     wchar_t* text;
@@ -233,7 +233,7 @@ HRESULT __stdcall CXmlDocument::GetAttrHex2(FXMLNode* node, const char* name, in
     return result;
 }
 
-// 0x1001d440
+// Retail: 0x1001d440
 HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
 {
     if (node == nullptr)
@@ -244,7 +244,7 @@ HRESULT __stdcall CXmlDocument::GetText(FXMLNode* node, wchar_t** text)
     return S_OK;
 }
 
-// 0x1001d470
+// Retail: 0x1001d470
 HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode* node, unsigned long* count)
 {
     if (node == nullptr)
@@ -258,7 +258,7 @@ HRESULT __stdcall CXmlDocument::GetChildCount(FXMLNode* node, unsigned long* cou
     return S_OK;
 }
 
-// 0x1001d4c0
+// Retail: 0x1001d4c0
 HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FXMLNode** child)
 {
     if (node == nullptr)
@@ -278,7 +278,7 @@ HRESULT __stdcall CXmlDocument::GetChild(FXMLNode* node, unsigned long index, FX
     return S_OK;
 }
 
-// 0x1001d520
+// Retail: 0x1001d520
 HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name, FXMLNode** child)
 {
     if (node == nullptr)
@@ -296,7 +296,7 @@ HRESULT __stdcall CXmlDocument::GetChildByName(FXMLNode* node, const char* name,
     return GUN_E_XML_NOTFOUND;
 }
 
-// 0x1001d620
+// Retail: 0x1001d620
 HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     if (buffer == nullptr)
@@ -311,7 +311,7 @@ HRESULT __stdcall CXmlDocument::Serialize(wchar_t* buffer, int maxChars, int* le
     return result;
 }
 
-// 0x1001d680
+// Retail: 0x1001d680
 int __stdcall CXmlDocument::MeasureNode(CXmlDocument* document, FXMLNode* node)
 {
     int size = (int)strlen(node->Name) + XML_TREE_OPEN_LENGTH;
@@ -400,14 +400,14 @@ HRESULT __stdcall CXmlDocument::WriteNode(CXmlDocument* document, FXMLNode* node
     return result;
 }
 
-// 0x1001d970
+// Retail: 0x1001d970
 HRESULT __stdcall CXmlDocument::SetText(CXmlDocument* document, wchar_t* text)
 {
     document->m_TextBuffer = text;
     return S_OK;
 }
 
-// 0x1001d980
+// Retail: 0x1001d980
 HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeOut, FXMLNode* parent, char* name,
                                         unsigned long attrCount, char** names, wchar_t** values)
 {
@@ -450,7 +450,7 @@ HRESULT __stdcall CXmlDocument::AddNode(CXmlDocument* document, FXMLNode** nodeO
     return E_INVALIDARG;
 }
 
-// 0x1001da50
+// Retail: 0x1001da50
 HRESULT __stdcall CXmlDocument::OpenElement(CXmlDocument* document, char* name, unsigned long attrCount,
                                             char** names, wchar_t** values)
 {
@@ -461,14 +461,14 @@ HRESULT __stdcall CXmlDocument::OpenElement(CXmlDocument* document, char* name, 
     return result;
 }
 
-// 0x1001daa0
+// Retail: 0x1001daa0
 HRESULT __stdcall CXmlDocument::CloseElement(CXmlDocument* document)
 {
     document->m_Current = document->m_Current->Parent;
     return S_OK;
 }
 
-// 0x1001dac0
+// Retail: 0x1001dac0
 HRESULT __stdcall CXmlDocument::SetNodeText(CXmlDocument* document, wchar_t* text)
 {
     document->m_Current->Text = text;

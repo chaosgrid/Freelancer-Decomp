@@ -64,7 +64,8 @@ unsigned const g_RsAsteroidBlend[11] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE,
 // Helpers local to this file.
 namespace
 {
-    // Retail DAT_00613844 — graphics/detail scalar (default 1.0f in .data).
+    // Graphics/detail scalar (default 1.0f in .data).
+    // Retail: 0x00613844
     float& AsteroidDetailScalar()
     {
         static float detail = 1.0f;
@@ -206,8 +207,9 @@ namespace
     }
 } // namespace
 
-// FUN_00524880 — always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded). No null
+// Always writes m_FillDetailScale; the rest only for a loaded field (m_Loaded). No null
 // test of `this`, as retail.
+// Retail: 0x00524880
 void CliAsteroid::ApplyDetail(float detail)
 {
     // (1 - d) is kept as a float for the dynamic block below, while m_FillDetailScale uses the
@@ -276,11 +278,12 @@ void CliDynamicAsteroid::ResizeSlots(float detailScale, float invDetailScale)
         m_SlotPtrs[i] = nullptr;
 }
 
-// FUN_005201e0. No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
+// No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
 // operator new's result. Stores in retail order. Retail writes no byte of +0x00 (m_TestPlacement),
 // +0x30..+0x9f (m_MeshDesc), +0xb0 (m_PrimitiveType) or the padding bytes here. The three members
 // are written before they are read: m_TestPlacement by the field-ini load (= 0 before the section
 // loop), m_MeshDesc and m_PrimitiveType by the mesh build inside the same load.
+// Retail: 0x005201e0
 CliAsteroid::CliAsteroid()
 {
     // The cube map at +0x08 (allocator bytes +0x08 / +0x09, byte +0x14, FUN_005274a0).
@@ -459,6 +462,7 @@ void CliAsteroid::ParseFieldSection(INIReader& reader, int& lod)
     } while (reader.ReadValue());
 }
 
+// Retail: 0x00520850
 void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 {
     // No entry null test of `this` or the file name, as retail.
@@ -788,6 +792,7 @@ void CliAsteroidUpdateFields(CSpaceCamera* camera, float dt)
         (*it)->Update(camera, dt);
 }
 
+// Retail: 0x005200b0
 void CliAsteroidDestroyAll()
 {
     // Retail returns 1, which no caller reads.
@@ -804,6 +809,7 @@ void CliAsteroidDestroyAll()
     list.clear();
 }
 
+// Retail: 0x005205d0
 void CliAsteroid::Destruct()
 {
     // Explicit releases in retail order, then the inlined member destructors.
@@ -860,6 +866,7 @@ void CliAsteroid::Destruct()
     CubeMapDestruct();
 }
 
+// Retail: 0x00521fa0
 void CliAsteroidClampColorToOne(float* rgb)
 {
     for (int index = 0; index < 3; ++index)
@@ -869,6 +876,7 @@ void CliAsteroidClampColorToOne(float* rgb)
     }
 }
 
+// Retail: 0x00522000
 ColorRGB* CliAsteroidMulColor(ColorRGB* out, float const* a, float const* b)
 {
     // Products computed z, y, x, stored x, y, z.
@@ -898,6 +906,7 @@ void CliAsteroidApplyGlobalDetail(float detail)
         (*it)->ApplyDetail(detail);
 }
 
+// Retail: 0x00524730
 int CliAsteroid::PieceCount()
 {
     // No null test, as retail.
@@ -1006,6 +1015,7 @@ void CliAsteroid::Update(CSpaceCamera* cam, float dt)
     }
 }
 
+// Retail: 0x00524740
 float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
 {
     // A piece in [0, band count +0x154) comes from the field's own band.
@@ -1032,6 +1042,7 @@ float* CliAsteroid::GetPiecePos(int pieceIndex, float* outXYZ)
     return outXYZ;
 }
 
+// Retail: 0x005247f0
 float CliAsteroid::GetPieceRadius(int pieceIndex)
 {
     // Same band lookup as FCliAsteroid::GetPiecePos.
@@ -1050,7 +1061,7 @@ float CliAsteroid::GetPieceRadius(int pieceIndex)
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
           "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0x6ad,
           "bad piece number supplied to get_piece_radius in asteroid field");
-    return 1.0f; // DAT_005c75dc
+    return 1.0f;
 }
 
 void CliAsteroidForEach(CliAsteroidVisitFn fn, void* ctx)
@@ -1202,7 +1213,8 @@ void CliAsteroid::LightAround(CSpaceCamera* cam, float scale)
 // Types and helpers local to this file.
 namespace
 {
-    // FUN_0051feb0 — no null test of Desc or Verts, as retail.
+    // No null test of Desc or Verts, as retail.
+    // Retail: 0x0051feb0
     void CliAsteroidFillMeshDesc(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount)
     {
         unsigned char* const base = static_cast<unsigned char*>(verts);
@@ -1837,7 +1849,7 @@ void CliAsteroid::DrawNearField(CSpaceCamera* cam)
                     }
                 }
 
-                if (!(Zone->GetImmersion(cubePos) > 0.001f)) // DAT_005d1494
+                if (!(Zone->GetImmersion(cubePos) > 0.001f))
                     continue;
 
                 // An exclusion distance not below 0 replaces the frequency when not
@@ -1990,6 +2002,7 @@ void CliAsteroid::Tick(CSpaceCamera* cam)
                                                        this);
 }
 
+// Retail: 0x0051feb0
 void CliAsteroidFillVertexSource(RpVertexSrcDesc* desc, void* verts, unsigned short vertCount)
 {
     CliAsteroidFillMeshDesc(desc, verts, vertCount);

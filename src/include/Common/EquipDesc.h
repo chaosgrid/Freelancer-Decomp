@@ -10,7 +10,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Archetype.h" // CacheString
+#include "Archetype.h"
 #include "WeightedVector.h" // weighted_vector<T>
 
 #include <cstdlib>
@@ -177,10 +177,10 @@ private:
     void PushBack(EquipDesc const& item);
 
 public:
-    unsigned AllocPad; // +0x00
-    EquipDesc* Begin;    // +0x04
-    EquipDesc* End;      // +0x08
-    EquipDesc* Cap;      // +0x0C
+    unsigned AllocPad;
+    EquipDesc* Begin;
+    EquipDesc* End;
+    EquipDesc* Cap;
 };
 
 // ---------------------------------------------------------------------------

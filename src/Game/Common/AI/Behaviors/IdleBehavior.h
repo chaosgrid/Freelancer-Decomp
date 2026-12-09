@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"      // IdleIdea (m_Idle)
+#include "AI/Ideas/Idea.h"
 
 #include <cstddef>
 
@@ -73,9 +73,9 @@ public:
     bool RequestFlag();
 
     // Slots 4/5/10 as overrides; 5 and 10 are `RET 4` with the argument unread.
-    void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
-    bool OnApplyDirective(pub::AI::CBaseOp const*) override { return RequestFlag(); }            // 10 LAB_062cd630
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
+    bool OnApplyDirective(pub::AI::CBaseOp const*) override { return RequestFlag(); }
 
 public:
     // ------------------------------------------------------------------
@@ -83,5 +83,5 @@ public:
     // ------------------------------------------------------------------
 
 private:
-    CIdleIdea m_Idle;        // +0x2c, ends +0x40.
+    CIdleIdea m_Idle;
 };

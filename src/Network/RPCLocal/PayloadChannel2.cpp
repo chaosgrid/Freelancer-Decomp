@@ -102,8 +102,9 @@ namespace
         return true;
     }
 
-    // FUN_06d97b00: payload+0x00 = size (3rd argument), payload+0x04 = an owned copy of the
+    // Payload+0x00 = size (3rd argument), payload+0x04 = an owned copy of the
     // buffer at the 2nd argument.
+    // Retail: 0x06d97b00
     template<typename PacketType>
     bool MarshalServerBlob(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadServerBlob* wire = &packet.Wire;
@@ -112,7 +113,8 @@ namespace
         return true;
     }
 
-    // FUN_06d90a00: the same, fields the other way round.
+    // The same, fields the other way round.
+    // Retail: 0x06d90a00
     bool MarshalServerBlobReversed(CServerGFUpdateAmbientScriptPacket& packet,
                                        const unsigned int* args, unsigned int argCount) {
         PayloadServerBlobReversed* wire = &packet.Wire;
@@ -832,61 +834,61 @@ namespace
 // ===========================================================================
 
 RPC_SERVER_DELIVER_DWORD(DeliverSetShipArch, CServerSetShipArchPacket,
-                      SendServerSetShipArch, unsigned int)    // 0x23 -> +0x054
+                      SendServerSetShipArch, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteCharList, CServerGFCompleteCharListPacket,
-                      SendServerGFCompleteCharList, unsigned int)  // 0x0f -> +0x07c
+                      SendServerGFCompleteCharList, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteScriptBehaviorList, CServerGFCompleteScriptBehaviorListPacket,
-                      SendServerGFCompleteScriptBehaviorList, unsigned int)  // 0x11 -> +0x088
+                      SendServerGFCompleteScriptBehaviorList, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteAmbientScriptList, CServerGFCompleteAmbientScriptListPacket,
-                      SendServerGFCompleteAmbientScriptList, unsigned int)  // 0x13 -> +0x094
+                      SendServerGFCompleteAmbientScriptList, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteMissionComputerList, CServerGFCompleteMissionComputerListPacket,
-                      SendServerGFCompleteMissionComputerList, unsigned int)  // 0x10 -> +0x0a0
+                      SendServerGFCompleteMissionComputerList, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverGFCompleteNewsBroadcastList, CServerGFCompleteNewsBroadcastListPacket,
-                      SendServerGFCompleteNewsBroadcastList, unsigned int)  // 0x0e -> +0x0b4
+                      SendServerGFCompleteNewsBroadcastList, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverSendNNMessage, CServerSendNNMessagePacket,
-                      SendServerSendNNMessage, unsigned int)  // 0x56 -> +0x114
+                      SendServerSendNNMessage, unsigned int)
 RPC_SERVER_DELIVER_DWORD(DeliverMissionSaveA, CServerMissionSaveAPacket,
-                      SendServerMissionSaveA, unsigned long)  // 0x5b -> +0x128
+                      SendServerMissionSaveA, unsigned long)
 RPC_SERVER_DELIVER_DWORD(DeliverPlaySoundEffect, CServerPlaySoundEffectPacket,
-                      SendServerPlaySoundEffect, unsigned int)  // 0x59 -> +0x1f0
+                      SendServerPlaySoundEffect, unsigned int)
 
 RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetCash, CServerSetCashPacket,
-                            SendServerSetCash, int)           // 0x30 -> +0x134
+                            SendServerSetCash, int)
 RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetNumKills, CServerSetNumKillsPacket,
-                            SendServerSetNumKills, int)       // 0x3e -> +0x138
+                            SendServerSetNumKills, int)
 RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetMissionSuccesses, CServerSetMissionSuccessesPacket,
-                            SendServerSetMissionSuccesses, int)  // 0x3f -> +0x13c
+                            SendServerSetMissionSuccesses, int)
 RPC_SERVER_DELIVER_DWORD_BYREF(DeliverSetMissionFailures, CServerSetMissionFailuresPacket,
-                            SendServerSetMissionFailures, int)  // 0x40 -> +0x140
+                            SendServerSetMissionFailures, int)
 
 RPC_SERVER_DELIVER_PAIR(DeliverSetStartRoom, CServerSetStartRoomPacket,
-                     SendServerSetStartRoom)                  // 0x0d -> +0x070
+                     SendServerSetStartRoom)
 RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyCharacter, CServerGFDestroyCharacterPacket,
-                     SendServerGFDestroyCharacter)            // 0x15 -> +0x074
+                     SendServerGFDestroyCharacter)
 RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyScriptBehavior, CServerGFDestroyScriptBehaviorPacket,
-                     SendServerGFDestroyScriptBehavior)       // 0x17 -> +0x084
+                     SendServerGFDestroyScriptBehavior)
 RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyAmbientScript, CServerGFDestroyAmbientScriptPacket,
-                     SendServerGFDestroyAmbientScript)        // 0x19 -> +0x090
+                     SendServerGFDestroyAmbientScript)
 RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyMissionComputer, CServerGFDestroyMissionComputerPacket,
-                     SendServerGFDestroyMissionComputer)      // 0x16 -> +0x098
+                     SendServerGFDestroyMissionComputer)
 RPC_SERVER_DELIVER_PAIR(DeliverGFDestroyNewsBroadcast, CServerGFDestroyNewsBroadcastPacket,
-                     SendServerGFDestroyNewsBroadcast)        // 0x14 -> +0x0ac
+                     SendServerGFDestroyNewsBroadcast)
 RPC_SERVER_DELIVER_PAIR(DeliverScanNotify, CServerScanNotifyPacket,
-                     SendServerScanNotify)                    // 0x39 -> +0x1b4
+                     SendServerScanNotify)
 
 RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateChar, CServerGFUpdateCharPacket,
-                     SendServerGFUpdateChar)                  // 0x26 -> +0x078
+                     SendServerGFUpdateChar)
 RPC_SERVER_DELIVER_BLOB(DeliverGFScriptBehavior, CServerGFScriptBehaviorPacket,
-                     SendServerGFScriptBehavior)              // 0x1a -> +0x080
+                     SendServerGFScriptBehavior)
 RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateMissionComputer, CServerGFUpdateMissionComputerPacket,
-                     SendServerGFUpdateMissionComputer)       // 0x1d -> +0x09c
+                     SendServerGFUpdateMissionComputer)
 RPC_SERVER_DELIVER_BLOB(DeliverGFMissionVendorAcceptance, CServerGFMissionVendorAcceptancePacket,
-                     SendServerGFMissionVendorAcceptance)     // 0x20 -> +0x0a4
+                     SendServerGFMissionVendorAcceptance)
 RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateNewsBroadcast, CServerGFUpdateNewsBroadcastPacket,
-                     SendServerGFUpdateNewsBroadcast)         // 0x1e -> +0x0b0
+                     SendServerGFUpdateNewsBroadcast)
 
 RPC_SERVER_DELIVER_BLOB(DeliverGFUpdateAmbientScript, CServerGFUpdateAmbientScriptPacket,
-                     SendServerGFUpdateAmbientScript)         // 0x1f -> +0x08c
+                     SendServerGFUpdateAmbientScript)
 
 // Types and helpers local to this file.
 namespace {
@@ -1024,7 +1026,7 @@ bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
     const std::list<CollisionGroupDesc>& source =
         *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[1]);
     // Walks the caller's nodes into the list the packet constructor built.
-    packet.AssignGroups(source);                                       // FUN_06d8f710
+    packet.AssignGroups(source);
     return true;
 }
 
@@ -1246,15 +1248,17 @@ bool DeliverPlayerList(const CServerPlayerListPacket& packet, IClient* client,
 // bitmask at payload+0x00. See the flag/setter table in Payloads.h.
 // ===========================================================================
 
-// FUN_06d98b20: basic_string<unsigned short>::assign(source, 0, npos) into packet+0x40.
+// basic_string<unsigned short>::assign(source, 0, npos) into packet+0x40.
 // The string is wide: the MSVCP60 imports are the basic_string<G> instantiation.
+// Retail: 0x06d98b20
 void PayloadServerMiscObjUpdate::SetText(const std::wstring& source) {
     Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_TEXT);
     Text.assign(source, 0, std::wstring::npos);
 }
 
-// FUN_06d98cf0, called once per element; an empty vector leaves the flag clear and the
+// Called once per element; an empty vector leaves the flag clear and the
 // receiver never calls slot 120.
+// Retail: 0x06d98cf0
 void PayloadServerMiscObjUpdate::AddID(unsigned int value) {
     Flags = (unsigned short)(Flags | MISC_OBJ_UPDATE_FLAG_IDS);
     IDs.push_back(value);
@@ -1272,7 +1276,7 @@ namespace
         PayloadServerMiscObjUpdate* wire = &packet.Wire;
 
         switch (args[0]) {
-        case MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP:   // 0x06d8c1f0: FUN_06d98ac0 + FUN_06d98af0
+        case MISC_OBJ_UPDATE_VARIANT_OBJECT_GROUP:
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_OBJECT_ID);
             wire->ObjectID = args[1];
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_GROUP_ID);
@@ -1285,14 +1289,14 @@ namespace
             wire->MissionSetBy = args[2];
             return true;
 
-        case MISC_OBJ_UPDATE_VARIANT_MOTD: { // 0x06d8c430: FUN_06d98b20
+        case MISC_OBJ_UPDATE_VARIANT_MOTD: {
             // The wide string's address (Server's PlayerDB::SetMOTD, 0x746e0), read untested.
             const std::wstring* source = reinterpret_cast<const std::wstring*>(args[1]);
             wire->SetText(*source);
             return true;
         }
 
-        case MISC_OBJ_UPDATE_VARIANT_AFFILIATION:   // 0x06d8c240: FUN_06d98ac0 + FUN_06d98ae0
+        case MISC_OBJ_UPDATE_VARIANT_AFFILIATION:
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_OBJECT_ID);
             wire->ObjectID = args[1];
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_AFFILIATION);
@@ -1306,14 +1310,14 @@ namespace
             wire->Rank = (unsigned short)(args[2] & 0xffff);
             return true;
 
-        case MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP:   // 0x06d8c390: FUN_06d98ad0 + FUN_06d98af0
+        case MISC_OBJ_UPDATE_VARIANT_PLAYER_GROUP:
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
             wire->PlayerID = args[1];
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_GROUP_ID);
             wire->GroupID = args[2];
             return true;
 
-        case MISC_OBJ_UPDATE_VARIANT_SYSTEM:   // 0x06d8c3e0: FUN_06d98ad0 + FUN_06d98cd0
+        case MISC_OBJ_UPDATE_VARIANT_SYSTEM:
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_PLAYER_ID);
             wire->PlayerID = args[1];
             wire->Flags = (unsigned short)(wire->Flags | MISC_OBJ_UPDATE_FLAG_SYSTEM_ID);
@@ -1484,7 +1488,7 @@ namespace
             out.OrientZBits = BitCast<unsigned int>(in.Orientation.z);                // record +0x34
             out.MarkedBy = in.MarkedBy;                                     // record +0x46
             out.Temporary = in.Temporary;                                    // record +0x45
-            packet.PushBackLoot(out);                                         // FUN_06d93160
+            packet.PushBackLoot(out);
         }
         return true;
     }
@@ -2412,7 +2416,7 @@ bool DeliverCreateSolar(const CServerCreateSolarPacket& packet, IClient* client,
     static CSolarCreateInfo createSolarStatic;
     RPCCreateObjectHeaderRead(createSolarStatic, &wire->Header);
     createSolarStatic.Destructible = wire->Destructible;
-    createSolarStatic.MarkedBy = wire->MarkedBy;                     // +0xa8
+    createSolarStatic.MarkedBy = wire->MarkedBy;
     if (!SinglePlayer()) {
         FmtStr nameA;
         FmtStr nameB;
@@ -2596,7 +2600,7 @@ struct CharacterInfoLocalList {
         while (node != List.Head) {
             RPCCharacterInfoWireNode* erased = node;
             node = node->Next;
-            erased->Prev->Next = erased->Next;                       // FUN_06d901f0
+            erased->Prev->Next = erased->Next;
             erased->Next->Prev = erased->Prev;
             ::operator delete(erased);
             --List.Size;

@@ -1,18 +1,18 @@
 // Building, loading and writing of the shortest-path tables, and the readers over them. See
 // SystemConnections.h for the table layout.
 //
-// Retail: Content.dll, TU41 (the table builder is FUN_06f2a400).
+// Retail: Content.dll.
 
 #include "SystemConnections.h"
 
-#include "Core/ContentInternal.h"    // OpenContentDataINI (FUN_06f24280)
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "SpaceSupport/GateLocks.h" // IsContentGateLocked (TU53 FUN_06f6ce90)
+#include "SpaceSupport/GateLocks.h"
 #include "Core/StaticIDs.h"   // TU41's 16 static-init thunks
-#include "SystemInfo.h"         // g_SystemInfos, FindSystemInfo
-#include "Server/Pub.h"  // pub::System::EnumerateConnections, ConnectionEnumerator
-#include "Common/FixedString.h"     // TString
-#include "ReadFile/ReadFile.h"           // IFileSystem (pub::GetDataPath)
+#include "SystemInfo.h"
+#include "Server/Pub.h"
+#include "Common/FixedString.h"
+#include "ReadFile/ReadFile.h"
 
 #include <cstdio>
 #include <stdlib.h>
@@ -20,9 +20,9 @@
 
 // The three path tables. Retail: static map objects (their init/teardown thunks are the
 // TU41 static-initializer entries); filled by FUN_06f29750 (load) or FUN_06f2a400 (build).
-SystemPathTable g_SystemPathsAll;   // DAT_06fd07c4
-SystemPathTable g_SystemPathsGate;  // DAT_06fd07ac
-SystemPathTable g_SystemPathsHole;  // DAT_06fd0794
+SystemPathTable g_SystemPathsAll;
+SystemPathTable g_SystemPathsGate;
+SystemPathTable g_SystemPathsHole;
 
 // Helpers local to this file.
 namespace
@@ -169,7 +169,7 @@ void WriteSystemPathFile(FILE* file, bool writePathSystems, SystemPathTable cons
 }
 } // namespace
 
-// FUN_06f29b20.
+// Retail: 0x06f29b20
 int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {
     SystemPathTable* table = GetSystemPathTable(type);
@@ -190,7 +190,7 @@ int GetSystemPathLength(unsigned int fromSystemID, unsigned int toSystemID, int 
     return (int)inner->second.size();
 }
 
-// FUN_06f29c10.
+// Retail: 0x06f29c10
 unsigned int GetNextHopConnectionObject(unsigned int fromSystemID, unsigned int toSystemID, int type)
 {
     std::list<unsigned int> path = GetSystemPath(fromSystemID, toSystemID, type);
@@ -247,7 +247,7 @@ std::list<unsigned int> GetSystemPath(unsigned int fromSystemID, unsigned int to
     return path;
 }
 
-// FUN_06f2a190.
+// Retail: 0x06f2a190
 int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* outPosition)
 {
     pub::System::ConnectionEnumerator enumerator;
@@ -266,7 +266,7 @@ int GetConnectionPosition(unsigned int systemID, unsigned int objectID, Vector* 
     return -2;
 }
 
-// FUN_06f2a240.
+// Retail: 0x06f2a240
 int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsigned int* outGotoSystemID)
 {
     pub::System::ConnectionEnumerator enumerator;
@@ -285,10 +285,11 @@ int GetConnectionGotoSystem(unsigned int systemID, unsigned int objectID, unsign
     return -2;
 }
 
-// FUN_06f29320. Every value line -- "Path" or not -- inserts
+// Every value line -- "Path" or not -- inserts
 // {To, the systems read so far} into the section's map (a unique insert) and empties the
 // list; a line other than "Path" re-inserts the previous To (no-op) or {0, empty} first.
 // The section's map goes into Table under the last From, unless From & 0x3fffffff is 0.
+// Retail: 0x06f29320
 void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
 {
     unsigned int toSystemID = 0;
@@ -316,8 +317,9 @@ void __cdecl LoadSystemPathSection(INIReader* reader, SystemPathTable* table)
         table->insert(SystemPathTable::value_type(fromSystemID, paths));
 }
 
-// FUN_06f29750. The three readers are constructed in this order and destroyed together at the
+// The three readers are constructed in this order and destroyed together at the
 // end.
+// Retail: 0x06f29750
 void __cdecl LoadSystemPathTables()
 {
     g_SystemPathsAll.clear();
@@ -352,7 +354,8 @@ void __cdecl LoadSystemPathTables()
     holeReader.Close();
 }
 
-// FUN_06f29a90: the existence test keeps the file open until after the load.
+// The existence test keeps the file open until after the load.
+// Retail: 0x06f29a90
 void __cdecl InitSystemPathTables()
 {
     char dataDir[0x104];
@@ -370,7 +373,7 @@ void __cdecl InitSystemPathTables()
     fclose(file);
 }
 
-// FUN_06f2a0b0.
+// Retail: 0x06f2a0b0
 void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsigned int>* out,
                                           ConnectionType type)
 {
@@ -387,7 +390,8 @@ void __cdecl CollectOpenConnectionSystems(unsigned int systemID, std::list<unsig
     }
 }
 
-// FUN_06f2a2e0: a later path of equal length does not replace the first.
+// A later path of equal length does not replace the first.
+// Retail: 0x06f2a2e0
 int __cdecl CopyShortestPath(std::list<std::list<unsigned int>>* paths, std::list<unsigned int>* out)
 {
     int bestLength = -1;

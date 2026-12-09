@@ -20,54 +20,54 @@
 #include "Space/Effects/ClientEquipFX.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
 #include "Space/Effects/Action_Explode.h"    // Action_Explode (FUN_005361e0)
 #include "Space/Effects/ClientFuse.h"         // FuseBurnNode
-#include "ClientObjDB.h"        // GetClientObjDB (DAT_00678a2c)
+#include "ClientObjDB.h"
 #include "Common/Csys.h"         // Transform (the launch camera's Csys)
-#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"          // INI_Reader (Solar ReadINI, FUN_005485c0)
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h"  // pub::StateGraph::GetStateGraph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"      // DestroyType
 #include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "DACOM/DACOM.h"               // FDUMP
+#include "DACOM/DACOM.h"
 #include "Common/Constants.h"
 #include "Common/PhySys.h"       // Collision::CalcCollisionDamage
 #include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
 #include "EngBase/EngBase.h"
-#include "Common/Graphics/FadeToBlack.h"       // SetFadeImmediate (FUN_00412070)
+#include "Common/Graphics/FadeToBlack.h"
 #include "Common/Graphics/EngineLight.h"        // m_EngineLight setters (FUN_00544230)
-#include "Common/Graphics/GameLight.h"           // CGameLight, GameLightConstruct / GameLightHeapAlloc
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Core/FrameTimer.h"           // ShouldSkipLocalServerTick (FUN_0042d740)
+#include "Common/Graphics/GameLight.h"
+#include "Core/GameOptions.h"
+#include "Core/FrameTimer.h"
 #include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
-#include "NeuroNet/NNMessaging.h"        // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
+#include "NeuroNet/NNMessaging.h"
+#include "NeuroNet/NNModal.h"
+#include "Interface/EventHandler.h"
 #include "Space/HUD/HUD_DamageIndicator.h" // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6d40 / 004d6cd0
-#include "Space/HUD/HUD_Status.h"     // GetHUDStatus (DAT_00674aa0)
+#include "Space/HUD/HUD_Status.h"
 #include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
 #include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
-#include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
-#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
+#include "Common/Graphics/PartCache.h"
+#include "Render/IFLAppearance.h"
 #include "Space/HUD/HUD_Waypoint.h"        // CHUD_Waypoint::GetInstance (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
-#include "Space/ActionLand.h"  // Action_Land (FUN_00542b70)
+#include "Space/ActionLand.h"
 #include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
-#include "Space/PlayerBehavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
-#include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"        // ISoundSource
-#include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode, SpaceCommand, ActivateSubOp
+#include "Network/ServerConnect.h"
+#include "SoundManager/SoundManager.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
-#include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
+#include "Space/SpaceApp.h"
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
 #include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
 #include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "Common/Graphics/VisEffectArch.h"
 #include "CreateEffect.h"
 
 #include <cmath>
@@ -103,7 +103,7 @@ CClientShipGameobj::CClientShipGameobj()
     m_AtmosphereBurnCompanion.Effect = nullptr;
     m_AtmosphereBurnCompanion.Light = nullptr;
     m_PilotMeshArch = nullptr;
-    m_PilotMeshHolder.Construct();                                         // FUN_00420d40
+    m_PilotMeshHolder.Construct();
     m_PilotTransform.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     m_PilotTransform.translation = {0.0f, 0.0f, 0.0f};
     m_FireFailedSoundArch = nullptr;
@@ -135,7 +135,7 @@ CClientShipGameobj::~CClientShipGameobj()
 {
     // FUN_005444a0. It runs with ESI = this + 0xc (the CBase sub-object), so retail's
     // ESI-relative offsets are 0xc below the gameobj offsets used here.
-    m_PilotMeshHolder.Release(); // FUN_00420f70
+    m_PilotMeshHolder.Release();
     if (m_PilotMeshArch != nullptr)
     {
         m_PilotMeshArch->Release();
@@ -207,7 +207,7 @@ namespace
         }
         ~ScopedEffectCompanion()
         {
-            Slots.Clear(); // FUN_00502d90
+            Slots.Clear();
         }
         EffectCompanion Slots;
 
@@ -467,21 +467,21 @@ void CClientShipGameobj::Notify(Event code, void* param)
     CClientEquippedObj::Notify(code, param);
 }
 
+// Retail: 0x00546550
 void CClientShipGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // LAB_00546550
     CreateOpenConnect(this, CObject::CLASS_SHIP, arch);
 }
 
+// Retail: 0x005465d0
 bool CClientShipGameobj::Find(unsigned const& id)
 {
-    // FUN_005465d0
     return FindAndConnect(this, CObject::CLASS_SHIP, id);
 }
 
+// Retail: 0x005447b0
 void CClientShipGameobj::PostCreateInit()
 {
-    // FUN_005447b0
     CClientEquippedObj::PostCreateInit();
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     SetJumpState(JUMP_STATE_NONE);
@@ -500,9 +500,9 @@ void CClientShipGameobj::PostCreateInit()
         ship->EnableCollisionsR(true);
 }
 
+// Retail: 0x00544380
 void CClientShipGameobj::AttachPilotMesh(IDString const* pilotMesh)
 {
-    // FUN_00544380
     if (pilotMesh->IsEmpty())
         return;
 
@@ -599,9 +599,9 @@ IObjRW* CClientShipGameobj::PickNextTarget(int connectionID)
     return nearest;
 }
 
+// Retail: 0x00544b90
 void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTarget)
 {
-    // FUN_00544b90
     static_cast<IObjAffect*>(this)->SetTarget(target, subTarget,
                                                (int)GetPlayerConnectionID());
 
@@ -619,9 +619,9 @@ void CClientShipGameobj::SetTargetWithGuns(IObjRW* target, unsigned short subTar
     }
 }
 
+// Retail: 0x00544c30
 bool CClientShipGameobj::RequestTractor(IObjRW* target)
 {
-    // FUN_00544c30
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
     CEquip* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
     if (tractor == nullptr)
@@ -646,18 +646,18 @@ bool CClientShipGameobj::RequestTractor(IObjRW* target)
 
 // DAT_00613f58 / DAT_00613f5c / DAT_00613f60 (.data, read only by the ship update): the
 // "fade the tunnel out" latch (initially set) and the two fade times.
-unsigned char g_JumpTunnelFadeOutPending = 1; // DAT_00613f58
-float g_JumpTunnelFadeOutTime = 1.5f;          // DAT_00613f5c
-float g_JumpTunnelFadeInTime = 1.5f;           // DAT_00613f60
+unsigned char g_JumpTunnelFadeOutPending = 1;
+float g_JumpTunnelFadeOutTime = 1.5f;
+float g_JumpTunnelFadeInTime = 1.5f;
 
 // The three NN voice lines of the atmosphere / corona warning (static-init CreateID entries).
 unsigned g_ShipVoiceDangerID = CreateID("danger");                           // DAT_00678b48, LAB_00542990
 unsigned g_ShipVoiceEnteringSunCoronaID = CreateID("entering_sun_corona");   // DAT_00678b44, LAB_005429b0
 unsigned g_ShipVoiceEnteringAtmosphereID = CreateID("entering_atmosphere");  // DAT_00678b40, LAB_005429d0
 
+// Retail: 0x00545050
 void CClientShipGameobj::Update(float dt)
 {
-    // FUN_00545050
     if (IsDead())
         return;
 
@@ -850,7 +850,7 @@ void CClientShipGameobj::UpdateDrawLighting(CSpaceCamera* camera)
     if ((m_JumpState == JUMP_STATE_JUMP_OUT_TUNNEL || m_JumpState == JUMP_STATE_JUMP_IN_TUNNEL) &&
         this == GetPlayerObjRW())
     {
-        CEngineLight::ClearRegisteredList(); // FUN_004101e0
+        CEngineLight::ClearRegisteredList();
         JumpShipEffect* const effect = m_JumpEffect;
         if (effect == nullptr)
             return;
@@ -891,7 +891,8 @@ namespace
         return ok;
     }
 
-    // FUN_00546380 -- the same QI around Slot6 (+0x18).
+    // The same QI around Slot6 (+0x18).
+    // Retail: 0x00546380
     void SetAppearanceDirectionalLight(float const* first, float const* second)
     {
         IFLAppearance* ifl = nullptr;
@@ -901,7 +902,8 @@ namespace
             ifl->Release();
     }
 
-    // FUN_00546400 -- the same around Slot7 (+0x1c).
+    // The same around Slot7 (+0x1c).
+    // Retail: 0x00546400
     void SetAppearanceDirectionalLightEnabled(unsigned char flag)
     {
         IFLAppearance* ifl = nullptr;
@@ -1014,13 +1016,13 @@ void CClientShipGameobj::ApplyDamageList(DamageList const& damage)
         }
     }
 
-    StarSysNoteDamage(this, &damage); // FUN_00553250
+    StarSysNoteDamage(this, &damage);
 }
 
+// Retail: 0x00545e90
 void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                                  void const* d)
 {
-    // LAB_00545e90
     CClientEquippedObj::OnSurfaceCollisionHit(contact, b, other, d);
     // The player's damage-indicator arrow towards the contact point.
     if (this != GetPlayerObjRW())
@@ -1031,9 +1033,9 @@ void CClientShipGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
     indicator->FlashFromPosition(&contact->Point);
 }
 
+// Retail: 0x00545ed0
 void CClientShipGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_00545ed0
     CClientEquippedObj::OnMunitionHit(a, b, munition);
 
     unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
@@ -1103,10 +1105,10 @@ void CClientShipGameobj::UpdateNebula(float dt)
     m_NebulaUpdateTimer = (float)clock;
 }
 
+// Retail: 0x00545a90
 bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
                                  unsigned short subObjID, float atT, float lifetime)
 {
-    // FUN_00545a90
     bool const lit = CClientEquippedObj::LightFuse(sourceID, fuseID, subObjID, atT, lifetime);
     if (!lit)
         return lit;
@@ -1288,7 +1290,6 @@ void CClientEquippedObj::ShipLeadAimFire()
     }
     else
     {
-        // DAT_005dd55c.
         dirX = static_cast<float>(static_cast<double>(dirX) * static_cast<double>(1e10f));
         dirY = static_cast<float>(static_cast<double>(dirY) * static_cast<double>(1e10f));
         dirZ = static_cast<float>(static_cast<double>(dirZ) * static_cast<double>(1e10f));
@@ -1404,9 +1405,9 @@ int CClientShipGameobj::SetAxisThrottle(Vector const& axisThrottle)
     return 0;
 }
 
+// Retail: 0x005466c0
 int CClientShipGameobj::SetNudgeVec(Vector const& nudgeVec)
 {
-    // LAB_005466c0
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetNudgeVec(nudgeVec);
     return 0;
 }
@@ -1440,23 +1441,23 @@ int CClientShipGameobj::SetFormationLeader(IObjRW* leader)
     return 0;
 }
 
+// Retail: 0x005470f0
 int CClientShipGameobj::SetFormationOffset(Vector const& offset)
 {
-    // LAB_005470f0
     ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->FormationOffset = offset;
     return 0;
 }
 
+// Retail: 0x00547190
 int CClientShipGameobj::AddFormationFollower(IObjRW* follower)
 {
-    // LAB_00547190
     return (int)(
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->AddFormationFollower(follower));
 }
 
+// Retail: 0x005471c0
 int CClientShipGameobj::RemoveFormationFollower(IObjRW* follower)
 {
-    // LAB_005471c0
     return (int)(
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->RemoveFormationFollower(follower));
 }
@@ -1494,7 +1495,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
 {
     // LAB_005468e0 (on the IObjAffect sub-object). Nothing is null-tested except the CShip
     // narrowing's own chain, whose result is used untested.
-    int const localID = (int)GetPlayerConnectionID(); // FUN_0054bb00
+    int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
     if (sourceClient == -1 || sourceClient == localID)
         local = 1;
@@ -1636,9 +1637,9 @@ int CClientShipGameobj::RequestEvent(int requestType, unsigned const* targetID,
     return 0;
 }
 
+// Retail: 0x00546e40
 int CClientShipGameobj::RequestCancel(int requestType, unsigned const* targetID, int arg3)
 {
-    // LAB_00546e40
     m_PendingRequestCB = nullptr;
     unsigned const target = *targetID;
     unsigned const selfID = GetID();
@@ -1704,7 +1705,7 @@ int CClientShipGameobj::StopTradelane()
     unsigned const selfID = GetID();
     GetLocalServerInterface()->StopTradelane(GetPlayerConnectionID(), selfID, entranceID, exitID);
 
-    TradeLaneShipStop(this); // FUN_00515e20
+    TradeLaneShipStop(this);
     return 0;
 }
 
@@ -1735,9 +1736,9 @@ int CClientShipGameobj::PlayShipVoice(int argA, int argB)
     return 0;
 }
 
+// Retail: 0x00546d00
 void CClientShipGameobj::RequestReturned(int result, int code, int extra)
 {
-    // FUN_00546d00
     if (m_PendingRequestCB == nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_ShipSourceFile, 0x863,
@@ -1817,9 +1818,9 @@ int CClientShipGameobj::JumpInComplete(unsigned systemID)
     return 0;
 }
 
+// Retail: 0x00543b40
 void CClientShipGameobj::RequestLand(CClientGameobj* dockGo, unsigned const* baseID)
 {
-    // FUN_00543b40
     m_ShipFlags |= SHIP_FLAG_LANDING;
 
     if (dockGo != nullptr)
@@ -1905,14 +1906,14 @@ void CClientShipGameobj::SetJumpState(int state)
             static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
             ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetControlExclusion(0);
-            g_NNScreenUp = false; // DAT_0067dcc8
+            g_NNScreenUp = false;
         }
         break;
     }
     case JUMP_STATE_JUMP_OUT:
     {
         if (m_JumpEffect != nullptr)
-            m_JumpEffect->StartJumpOut(); // FUN_00503ea0
+            m_JumpEffect->StartJumpOut();
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
             CSpaceApp::RequestCameraMode("player");
         // Control exclusion 7 (after a 0 when 7 is already set).
@@ -1922,7 +1923,7 @@ void CClientShipGameobj::SetJumpState(int state)
             if (ship->IsControlExcluded(7))
                 ship->SetControlExclusion(0);
             ship->SetControlExclusion(7);
-            g_NNScreenUp = true; // DAT_0067dcc8
+            g_NNScreenUp = true;
         }
         // Every ship drops its target.
         ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetTarget(nullptr);
@@ -1931,7 +1932,7 @@ void CClientShipGameobj::SetJumpState(int state)
     case JUMP_STATE_JUMP_OUT_TUNNEL:
     {
         if (m_JumpEffect != nullptr)
-            m_JumpEffect->EnterTunnel(); // FUN_00504210
+            m_JumpEffect->EnterTunnel();
         IAction* const jumpOut = m_Actions.Find("JumpOut");
         if (jumpOut != nullptr)
             m_Actions.Remove(jumpOut);
@@ -2012,9 +2013,9 @@ void CClientShipGameobj::SetJumpState(int state)
     m_JumpState = state;
 }
 
+// Retail: 0x00543530
 void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
 {
-    // FUN_00543530
     if (m_JumpEffect != nullptr)
     {
         delete m_JumpEffect;
@@ -2034,9 +2035,9 @@ void CClientShipGameobj::BeginJumpOut(CClientGameobj* gate)
                                    gateType));
 }
 
+// Retail: 0x00543630
 void CClientShipGameobj::BeginJumpIn(Vector const* pos, Matrix const* orient)
 {
-    // FUN_00543630
     m_JumpInReady = 1;
 
     // The player's ship: its effect takes the exit frame and the active camera's cut flag is
@@ -2086,9 +2087,9 @@ void CClientShipGameobj::AirlockIn(Vector const& pos, Matrix const& orient)
 static_assert(offsetof(Transform, translation) == 0x24, "Csys12: position after 3x3");
 static_assert(sizeof(Transform) == 0x30, "Csys12: twelve floats");
 
+// Retail: 0x00543d50
 void CClientShipGameobj::LaunchFromDock(CClientGameobj* dockGo, int launchIndex)
 {
-    // FUN_00543d50
     if (GetID() != GetPlayerCharacterID())
         return;
 

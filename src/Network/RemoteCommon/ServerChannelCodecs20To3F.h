@@ -122,8 +122,8 @@ public:
     }
     unsigned int ShipID; // +0x20 object id (argument +0x00)
     unsigned int JumpObjTypeBits; // +0x24 jump object type bits (argument +0x04)
-    Vector Position;         // +0x28
-    Quaternion Orientation;  // +0x34
+    Vector Position;
+    Quaternion Orientation;
 };
 
 // 0x31 FLPACKET_SERVER_EXPLODEASTEROIDMINE: RC factory 06b4ab50 / ctor 06b4ab90, RS
@@ -268,7 +268,7 @@ public:
     }
     unsigned int MissionID;  // +0x20 mission id (argument +0x00)
     unsigned int ObjectiveIndex;       // +0x24 argument byte +0x20, zero-extended
-    unsigned int TextSize;    // +0x28
+    unsigned int TextSize;
     unsigned char* TextData;  // +0x2c owned, flattened argument +0x04 FmtStr
 };
 
@@ -287,7 +287,7 @@ struct RPCServerFlatTextBlock {
     }
     RPCServerFlatTextBlock(const RPCServerFlatTextBlock&) = delete;
     RPCServerFlatTextBlock& operator=(const RPCServerFlatTextBlock&) = delete;
-    unsigned int Size;   // +0x00
+    unsigned int Size;
     unsigned char* Data; // +0x04 owned
 };
 
@@ -330,8 +330,8 @@ public:
     unsigned int MissionType;       // +0x24 argument byte +0x3c, zero-extended
     RPCServerFlatTextBlock Title; // +0x28 flattened argument +0x0c FmtStr
     RPCServerFlatTextBlock Description; // +0x30 flattened argument +0x24 FmtStr
-    unsigned int Count;       // +0x38
-    std::list<RPCServerMissionObjectiveRecord*> Objectives; // retail +0x3c..+0x44
+    unsigned int Count;
+    std::list<RPCServerMissionObjectiveRecord*> Objectives;
 };
 
 // 0x3c FLPACKET_SERVER_REPAIROBJECT: RC factory 06b4c490 / ctor 06b4c4d0, RS 06be7090 /
@@ -449,7 +449,7 @@ public:
     void AddLoot(const RPCServerLootRecord& record);
     unsigned int OwnerID; // +0x20 request +0x00
     unsigned char Kind;   // +0x24 request +0x04, low byte
-    std::list<RPCServerLootRecord> Loot; // retail +0x28..+0x30
+    std::list<RPCServerLootRecord> Loot;
 };
 
 // --- relation lists: 0x29 SETREPUTATION, 0x2b SETGROUPFEELINGS ---
@@ -497,7 +497,7 @@ public:
     unsigned int MaskRelationsByte; // +0x40 ctor 8
     unsigned int MaskRelationsWord; // +0x44 ctor 0x10
     std::list< ::Reputation::Relation*> Relations; // retail +0x48..+0x50, owned values
-    unsigned char Flags;            // +0x54
+    unsigned char Flags;
     unsigned int Target;            // +0x58 argument +0x00, Dump label "Target"
     unsigned int Affiliation;       // +0x5c argument +0x08, Dump label "Affiliation"; ctor -1
     int DisplayNameLength;          // +0x60 wide characters, terminator included

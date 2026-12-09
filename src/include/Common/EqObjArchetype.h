@@ -40,7 +40,7 @@ namespace Archetype
         CollisionGroup const* GetGroupByName(CacheString const& name) const;
         bool TraverseGroups(CollisionGroup const*& cursor) const;  // retail: traverse_groups
         bool DockTerminalValid(int index) const;  // retail: dock_terminal_valid
-        // 0x06291f00. Archetype-level (not per-instance) group list: clears
+        // Archetype-level (not per-instance) group list: clears
         // OutDescs then appends one CollisionGroupDesc per CollisionGroup in the +0x5C
         // chain, each with Health forced to 1.0f -- the archetype has no damage state, so
         // "undamaged" just means every group at full health. See CEqObj::get_collision_
@@ -55,7 +55,7 @@ namespace Archetype
         // byte and zero the three pointers, the dtor frees the elements). Same treatment as
         // dockingSpheres below: the vector object stands in place, its first word where
         // retail's allocator word is.
-        std::vector<ShieldLink> ShieldLinks;      // +0x64
+        std::vector<ShieldLink> ShieldLinks;
         // +0x74 fuse list. Retail is a VC6 std::list<GroupFuse> (allocator byte +0x74, head
         // +0x78 holding a 0x14-byte sentinel, size +0x7c; the ctors store the byte, allocate the
         // sentinel and zero the size, the dtor erases through +0x74), filled by EqObj::read's
@@ -69,7 +69,7 @@ namespace Archetype
         std::vector<GroupFuse>* Fuses;           // +0x74 heap
         unsigned FusesHeadSlot;                  // +0x78 retail: the list's head node*
         unsigned FusesSize;                      // +0x7c retail: the list's size
-        bool Nomad;                              // +0x80
+        bool Nomad;
         bool DockingCamera;                      // +0x81 default true
         struct DockingSphere
         {
@@ -89,7 +89,7 @@ namespace Archetype
             std::string AnimName;
             unsigned Type;
         };
-        std::vector<DockingSphere> DockingSpheres; // +0x84
+        std::vector<DockingSphere> DockingSpheres;
     };
 
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
@@ -104,12 +104,12 @@ namespace Archetype
         virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
-        bool Destructible;       // +0x94
+        bool Destructible;
         float SolarRadius;        // +0x98 default 500
-        int Toughness;            // +0x9C
-        CacheString OpenAnim;     // +0xA0
-        CacheString JumpOutHP;    // +0xA4
-        IDString Loadout;        // +0xA8
+        int Toughness;
+        CacheString OpenAnim;
+        CacheString JumpOutHP;
+        IDString Loadout;
     };
 
     // One element of retail's Ship+0x130 vector -- 0x14 bytes: the HpAttachmentType at +0x00 and a
@@ -119,7 +119,7 @@ namespace Archetype
     {
         LegalHPTypes() : Type(HP_TYPE_NONE) {}
 
-        HPAttachmentType Type;              // +0x00
+        HPAttachmentType Type;
         std::vector<CacheString> Hardpoints; // +0x04 (retail: 0x10-byte VC6 vector)
     };
 
@@ -150,26 +150,26 @@ namespace Archetype
         // retail: get_legal_hps
         std::vector<CacheString> const* GetLegalHps(HPAttachmentType type) const;
 
-        CacheString BayDoorAnim;                // +0xDC
-        CacheString HPBaySurface;               // +0xE0
-        CacheString HPBayExternal;              // +0xE4
-        CacheString HPTractorSource;            // +0xE8
-        int IDsInfo1;                           // +0xEC
-        int IDsInfo2;                           // +0xF0
-        int IDsInfo3;                           // +0xF4
-        int ShipClass;                          // +0xF8
-        int NumExhaustNozzles;                  // +0xFC
-        float HoldSize;                         // +0x100
-        float LinearDrag;                       // +0x104
-        float AngularDragX;                     // +0x108
-        float AngularDragY;                     // +0x10C
-        float AngularDragZ;                     // +0x110
-        float SteeringTorqueX;                  // +0x114
-        float SteeringTorqueY;                  // +0x118
-        float SteeringTorqueZ;                  // +0x11C
-        float NudgeForce;                       // +0x120
-        float StrafeForce;                      // +0x124
-        float StrafePowerUsage;                 // +0x128
+        CacheString BayDoorAnim;
+        CacheString HPBaySurface;
+        CacheString HPBayExternal;
+        CacheString HPTractorSource;
+        int IDsInfo1;
+        int IDsInfo2;
+        int IDsInfo3;
+        int ShipClass;
+        int NumExhaustNozzles;
+        float HoldSize;
+        float LinearDrag;
+        float AngularDragX;
+        float AngularDragY;
+        float AngularDragZ;
+        float SteeringTorqueX;
+        float SteeringTorqueY;
+        float SteeringTorqueZ;
+        float NudgeForce;
+        float StrafeForce;
+        float StrafePowerUsage;
         float MaxBankAngle;                     // +0x12C radians
 
         // Retail +0x130: a VC6 std::vector of 0x14-byte LegalHPTypes records, filled by the
@@ -177,8 +177,8 @@ namespace Archetype
         // differs from VC6's 0x10 and between Debug and Release, so the two members after it
         // are not at retail's +0x140/+0x144 and neither they nor sizeof(Ship) are asserted.
         // Every access is by name.
-        std::vector<LegalHPTypes> LegalHps;     // retail +0x130
-        int NanobotLimit;                       // retail +0x140
-        int ShieldBatteryLimit;                 // retail +0x144
+        std::vector<LegalHPTypes> LegalHps;
+        int NanobotLimit;
+        int ShieldBatteryLimit;
     };
 }

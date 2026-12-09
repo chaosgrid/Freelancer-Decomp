@@ -10,7 +10,7 @@
 #include "Common/INIReader.h"
 
 #include "Exports.h"
-#include "FLIDMaker.h" // ID_String
+#include "FLIDMaker.h"
 
 class INIReader;
 

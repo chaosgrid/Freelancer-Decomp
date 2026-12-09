@@ -4,42 +4,42 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY / TEXT_STYLE_CARD_TITLE
-#include "NeuroNet/Missions/BestPath.h"               // g_BestPaths (DAT_00672950), BestPathGetFirst / HasText
-#include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
-#include "NeuroNet/Economy/NNCommodityByBase.h"       // IsCommodityByBaseListedName (FUN_004a2310)
-#include "GameFlow/GF.h"                // RequestMissionBriefingContinue (FUN_0043d580)
-#include "Space/HUD/HUD_Waypoint.h"            // CHUD_Waypoint::SelectPlayerWaypoint / BestPath
-#include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
-#include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/Economy/InfocardMap.h"            // InfocardMapFind (FUN_00458890)
-#include "NeuroNet/NNHelp.h"                 // NNHelpAppendBaseGoods (FUN_00476080)
-#include "Common/Mouse.h"           // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Network/LoginMgr.h"               // g_Server (DAT_0067ecd0)
-#include "Interface/UISounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
+#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/Missions/BestPath.h"
+#include "Core/Player.h"
+#include "NeuroNet/Economy/NNCommodityByBase.h"
+#include "GameFlow/GF.h"
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "NeuroNet/Economy/InfocardMap.h"
+#include "NeuroNet/NNHelp.h"
+#include "Common/Mouse.h"
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
 #include "Common/MiscUtil.h"
-#include "NeuroNet/NNModal.h"                // NNMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/Missions/NNStoryStar.h"           // StoryStarReset (FUN_004b9bb0)
-#include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "Interface/Controls/NNToolTipControl.h"              // NNToolTipHideGlobal (FUN_004be390)
-#include "Space/PlayerBehavior.h"         // GetPlayerObjRW (FUN_0054baf0)
+#include "NeuroNet/NNModal.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "Interface/Controls/TextScratch.h"
+#include "Interface/Controls/NNToolTipControl.h"
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"            // the player's waypoints, RequestPlayerBestPath
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
-#include "Common/Object.h"          // CObject::beam_object
-#include "Common/IObjInspectImpl.h"            // IObjRW, IObjInspectImpl
-#include "Common/FLIDMaker.h"               // CreateID
-#include "Common/CmnMisc.h"             // SUBOBJ_ID_NONE
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"       // IServer
 #include "Common/Universe.h"
-#include "DACOM/DACOM.h"                   // FDUMP
-#include "Space/Cameras/SpaceCamera.h" // SpaceSendSetTarget (FUN_0054bcb0)
+#include "DACOM/DACOM.h"
+#include "Space/Cameras/SpaceCamera.h"
 
 #include <stdint.h>
 #include <string.h>
 #include <wchar.h>
-#include <windows.h>                 // CharUpperW (FUN_005b74d9)
+#include <windows.h>
 
 // Helpers local to this file.
 namespace
@@ -71,7 +71,7 @@ bool CNNNavMap::ShowZoneInfoCard()
     pos.y = (float)(invScale * (double)m_ClickMapPos.y);
     pos.z = (float)(invScale * (double)m_ClickMapPos.z);
     Universe::IZone const* const zone =
-        NavMapZoneAt(m_CurrentSystem, &pos, 0, 1, m_DebugShowAll); // FUN_004a1b50
+        NavMapZoneAt(m_CurrentSystem, &pos, 0, 1, m_DebugShowAll);
     if (zone == nullptr)
         return false;
     unsigned char visit = 0;
@@ -93,7 +93,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
     if (item->ID != 0)
     {
         unsigned char flags = 0;
-        GetPlayerVisitFlags(item->ID, &flags, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(item->ID, &flags, 0, 0);
         item->Visit = (unsigned char)(item->Visit | flags);
         item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
@@ -104,7 +104,7 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
     unsigned char visit = 0;
     GetPlayerVisitFlags(item->ID, &visit, 0, 0);
     visit = (unsigned char)(visit | item->Visit);
-    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID)); // FUN_004978c0
+    ShowInfoCard(idsName, idsInfo, visit, ObjectBaseID(item->ID));
 }
 
 // Not a retail function: the tail SetProperty's waypoint buttons share (LAB_00493aad and
@@ -112,13 +112,13 @@ void CNNNavMap::ShowItemInfoCard(NavMapItem* item)
 // objectives follow the best path, then the objectives and the jump links again.
 void CNNNavMap::RefreshWaypointButtons()
 {
-    uintptr_t hide = GetPlayerWaypointCount() == 0 ? 1 : 0; // FUN_004c4690
+    uintptr_t hide = GetPlayerWaypointCount() == 0 ? 1 : 0;
     if (m_BestPathObjectives != 0)
         hide = 1;
     m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
-    RefreshObjectives(); // FUN_0049f7a0
-    BuildJumpLinks();    // FUN_004975a0
+    RefreshObjectives();
+    BuildJumpLinks();
 }
 
 // ----------------------------------------------------------------------------------------
@@ -150,13 +150,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (a == reinterpret_cast<uintptr_t>(m_ObjectiveScroll))
         {
             m_ObjectiveFirstRow = (int)b;
-            RefreshObjectives(); // FUN_0049f7a0
+            RefreshObjectives();
             return 1;
         }
         if (a == reinterpret_cast<uintptr_t>(m_BaseListScroll))
         {
             m_BaseListFirstRow = (int)b;
-            RefreshBaseList(); // FUN_004a2930
+            RefreshBaseList();
             return 1;
         }
     }
@@ -184,12 +184,12 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (a == reinterpret_cast<uintptr_t>(m_AbortMissionButton))
     {
-        AskAbortMission(); // FUN_0049f2e0
+        AskAbortMission();
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_AbortYesButton))
     {
-        ConfirmAbortMission(); // FUN_0049f540
+        ConfirmAbortMission();
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_AbortNoButton))
@@ -198,12 +198,12 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_AbortYesText->Hide();
         m_AbortNoButton->Hide();
         m_AbortNoText->Hide();
-        RefreshMissionInfo(); // FUN_0049a580
+        RefreshMissionInfo();
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_CloseInfocardButton))
     {
-        SetFilterMode(m_FilterModeBeforeInfoCard); // FUN_004a0220
+        SetFilterMode(m_FilterModeBeforeInfoCard);
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_LabelButton))
@@ -216,7 +216,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // The item at the click (waypoint markers skipped), else the
         // zone there.
-        NavMapItem* const item = ItemAt(&m_ClickMapPos, 1); // FUN_00496d40
+        NavMapItem* const item = ItemAt(&m_ClickMapPos, 1);
         if (item != nullptr)
         {
             ShowItemInfoCard(item);
@@ -229,7 +229,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // Nothing while the best path shows its text; else a
         // waypoint at the clicked item (not a waypoint marker) or point.
-        if (BestPathHasText()) // FUN_004c58e0
+        if (BestPathHasText())
             return 1;
         NavMapItem* const item = ItemAt(&m_ClickMapPos, 0);
         if (item != nullptr && item->Kind != NAV_MAP_ITEM_WAYPOINT && item->Kind != NAV_MAP_ITEM_BEST_PATH)
@@ -241,9 +241,9 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         pos.x = (float)((double)m_ClickMapPos.x * invScale);
         pos.y = (float)((double)m_ClickMapPos.y * invScale);
         pos.z = (float)((double)m_ClickMapPos.z * invScale);
-        AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), 0); // FUN_004c4780
+        AddPlayerWaypoint(pos, m_CurrentSystem->GetID(), 0);
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
-        HideObjectTools(); // FUN_0049f0e0
+        HideObjectTools();
         if (m_BestPathObjectives != 0)
         {
             m_BestPathObjectives = 0;
@@ -266,13 +266,13 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         float const savedScale = m_SystemScale;
         m_SystemScale = 1.0f;
         Universe::ISystem const* const playerSystem =
-            Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
+            Universe::GetSystem(GetPlayerStarSystemID());
         if (playerSystem != nullptr)
             m_SystemScale = playerSystem->GetNavMapScale();
         float const playerScale = m_SystemScale;
         Vector playerPos;
         float playerHeading = 0.0f;
-        PlayerMapPosition(&playerPos, &playerHeading); // FUN_00491be0
+        PlayerMapPosition(&playerPos, &playerHeading);
         double const invSaved = 1.0 / (double)savedScale;
         m_SystemScale = savedScale;
         Vector to;
@@ -284,7 +284,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         from.x = (float)((double)playerPos.x * invPlayer);
         from.y = (float)((double)playerPos.y * invPlayer);
         from.z = (float)((double)playerPos.z * invPlayer);
-        RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID()); // FUN_004c4eb0
+        RequestPlayerBestPath(from, to, targetID, m_CurrentSystem->GetID());
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
         HideObjectTools();
         RefreshWaypointButtons();
@@ -303,7 +303,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
                     continue;
                 if (index <= m_ObjectiveFirstRow)
                     m_ObjectiveFirstRow = 0;
-                RemovePlayerWaypoint(index); // FUN_004c46e0
+                RemovePlayerWaypoint(index);
                 PlayOrRewindUISoundSlot(UI_SOUND_HUD_WAYPOINT);
                 break;
             }
@@ -317,18 +317,18 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     if (a == reinterpret_cast<uintptr_t>(m_ClearAllWaypointsButton))
     {
         m_BestPathObjectives = 1;
-        ResetPlayerWaypoints(); // FUN_004c46c0
+        ResetPlayerWaypoints();
         RefreshWaypointButtons();
         return 0;
     }
     if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
-        NNMainButtonOnModalOpen(); // FUN_0045a460
+        NNMainButtonOnModalOpen();
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_ContinueButton))
     {
-        RequestMissionBriefingContinue(); // FUN_0043d580
+        RequestMissionBriefingContinue();
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
         return 1;
     }
@@ -340,8 +340,8 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     if (a == reinterpret_cast<uintptr_t>(m_BaseListFilter))
     {
-        BuildBaseList();   // FUN_004a2370
-        RefreshBaseList(); // FUN_004a2930
+        BuildBaseList();
+        RefreshBaseList();
         SetFilterMode(NAV_MAP_FILTER_BASE_LIST);
         return 0;
     }
@@ -413,16 +413,16 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
             if (item->Variant == 1)
-                CHUD_Waypoint::SelectPlayerWaypoint(0); // FUN_004ceeb0
+                CHUD_Waypoint::SelectPlayerWaypoint(0);
             return 1;
         }
         if (item->Kind == NAV_MAP_ITEM_BEST_PATH)
         {
             if (item->Variant == 1)
-                CHUD_Waypoint::SelectBestPath(0); // FUN_004cef30
+                CHUD_Waypoint::SelectBestPath(0);
             return 1;
         }
-        SpaceSendSetTarget(item->ID, SUBOBJ_ID_NONE); // FUN_0054bcb0
+        SpaceSendSetTarget(item->ID, SUBOBJ_ID_NONE);
         return 1;
     }
     if (a == reinterpret_cast<uintptr_t>(m_JumpGateButton))
@@ -443,7 +443,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
         {
             PlayerWaypointRecord const* const record =
-                GetPlayerWaypoint(item->Ordinal - 1); // FUN_004c46a0
+                GetPlayerWaypoint(item->Ordinal - 1);
             if (record != nullptr && record->ObjectID != 0)
             {
                 for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end();
@@ -489,7 +489,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (m_ViewMode == NAV_MAP_VIEW_SYSTEM)
         {
-            ZoomToClick(); // FUN_0049f1a0
+            ZoomToClick();
             return 1;
         }
         if (m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED || m_Dragging != 0)
@@ -509,7 +509,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_TransitionView = NAV_MAP_VIEW_SYSTEM;
         m_TransitionTime = 0.0f;
         m_TransitionDuration = NAV_MAP_ZOOM_OUT_SECONDS;
-        NNToolTipHideGlobal(); // FUN_004be390
+        NNToolTipHideGlobal();
         PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_OUT);
         return 1;
     }
@@ -517,7 +517,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         a == reinterpret_cast<uintptr_t>(m_SystemTitleText))
     {
         // Sort by the clicked column.
-        SortBaseList(a == reinterpret_cast<uintptr_t>(m_BaseTitleText) ? 1 : 0); // FUN_004a2760
+        SortBaseList(a == reinterpret_cast<uintptr_t>(m_BaseTitleText) ? 1 : 0);
         RefreshBaseList();
         return 1;
     }
@@ -528,7 +528,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // LAB_00494226: open the system of the clicked objective.
         if (m_BestPathObjectives != 0)
         {
-            m_PendingSystem = BestPathWaypointSystem(m_ObjectiveFirstRow + row); // FUN_0049a8f0
+            m_PendingSystem = BestPathWaypointSystem(m_ObjectiveFirstRow + row);
             return 1;
         }
         int const waypoint = m_ObjectiveFirstRow + row;
@@ -565,7 +565,7 @@ intptr_t CNNNavMap::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_ZoomScale = 1.0f;
         m_ViewSwitch = 0;
         m_Transition = 0;
-        EnterSystemView(); // FUN_0049e1d0
+        EnterSystemView();
 
         // The base in map-frame fractions of the new system (x kept in
         // the FPU, z * scale stored as a float first).
@@ -593,7 +593,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     // LAB_00497d30 (RET 4). Only the -1 / -2 button records (FUN_0059d140).
     if (event->Button != WIN3D_MOUSE_LEFT && event->Button != WIN3D_MOUSE_RIGHT)
         return false;
-    NNToolTipHideGlobal(); // FUN_004be390
+    NNToolTipHideGlobal();
 
     // Nothing in the legend, info card and base list modes.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
@@ -603,7 +603,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
     // unordered) offset is rejected, as is one at or past the size.
     int mouseX = 0;
     int mouseY = 0;
-    GetClientSoftwareCursor(&mouseX, &mouseY, nullptr); // DAT_00616840 / DAT_00616844
+    GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
     double const dx = (double)mouseX - (double)m_ScreenRectMin.x;
     float const dy = (float)((double)mouseY -
                                         (double)m_ScreenRectMin.y);
@@ -626,7 +626,7 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         // The info card of the star under the cursor, else of the
         // zone at the LAST CLICK (retail reads m_ClickMapPos here, not the cursor's point).
         Vector mapPos;
-        if (!MapPointUnderCursor(&mapPos)) // FUN_00492410
+        if (!MapPointUnderCursor(&mapPos))
             return true;
         NavMapItem* const item = ItemAt(&mapPos, 0);
         if (item != nullptr)
@@ -647,19 +647,19 @@ bool CNNNavMap::MouseEvent(Win3DMouseEvent const* event)
         return true;
     if (m_DebugTeleportMode == 0 || (m_ViewMode != NAV_MAP_VIEW_SYSTEM && m_ViewMode != NAV_MAP_VIEW_SYSTEM_ZOOMED))
     {
-        ShowObjectTools(); // FUN_0049ea50
+        ShowObjectTools();
         return true;
     }
 
     // The debug beam -- the player ship to the cursor's point.
-    if (IsPlayerDocked()) // FUN_004c4810
+    if (IsPlayerDocked())
         return true;
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE) // retail's own test
         return true;
     Vector mapPos;
     if (!MapPointUnderCursor(&mapPos))
         return true;
-    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return true;
     double const invScale = 1.0 / (double)m_SystemScale;
@@ -726,14 +726,14 @@ void CNNNavMap::ShowObjectTools()
     if (m_Transition != 0)
         return;
     Vector mapPos;
-    if (!MapPointUnderCursor(&mapPos)) // FUN_00492410
+    if (!MapPointUnderCursor(&mapPos))
         return;
     Vector rayPos;
-    if (!CursorRayPoint(&rayPos)) // FUN_0049e890
+    if (!CursorRayPoint(&rayPos))
         return;
     float u = 0.0f;
     float v = 0.0f;
-    if (!CursorMapFraction(&u, &v)) // FUN_004980d0
+    if (!CursorMapFraction(&u, &v))
         return;
 
     // Filter modes 1 / 2 -- none in the corner right of U 0.81 and below V -0.0133 (x87
@@ -775,7 +775,7 @@ void CNNNavMap::ShowObjectTools()
     unsigned char jump = 0;
     unsigned char waypointEnd = 0;
     unsigned char waypointMarker = 0;
-    NavMapItem* const item = ItemAt(&mapPos, 0); // FUN_00496d40
+    NavMapItem* const item = ItemAt(&mapPos, 0);
     if (item != nullptr)
     {
         if (item->Kind == NAV_MAP_ITEM_WAYPOINT)
@@ -784,12 +784,12 @@ void CNNNavMap::ShowObjectTools()
             // smallest / largest autoID marks the route's ends; its record's target object
             // (ObjectId, +0x10), when shown and a star, allows the jump.
             waypointMarker = 1;
-            int const count = GetPlayerWaypointCount(); // FUN_004c4690
+            int const count = GetPlayerWaypointCount();
             int maxID = -1;
             int minID = 0x7fffffff;
             for (int index = 0; index < count; ++index)
             {
-                int const id = GetPlayerWaypoint(index)->AutoID; // FUN_004c46a0
+                int const id = GetPlayerWaypoint(index)->AutoID;
                 if (id > maxID)
                     maxID = id;
                 if (id < minID)
@@ -849,7 +849,7 @@ void CNNNavMap::ShowObjectTools()
         scaled.x = (float)((double)mapPos.x * invScale);
         scaled.y = (float)((double)mapPos.y * invScale);
         scaled.z = (float)(invScale * (double)mapPos.z);
-        if (NavMapZoneAt(m_CurrentSystem, &scaled, 0, 1, m_DebugShowAll) != nullptr) // FUN_004a1b50
+        if (NavMapZoneAt(m_CurrentSystem, &scaled, 0, 1, m_DebugShowAll) != nullptr)
         {
             info = 1;
             zoneHit = 1;
@@ -893,7 +893,6 @@ void CNNNavMap::ShowObjectTools()
             select = 0;
         if (waypointEnd != 0)
         {
-            // LAB_0049f022
             if (item->Variant != 1)
                 select = 0;
             if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
@@ -913,7 +912,7 @@ void CNNNavMap::ShowObjectTools()
     // A best path with text blocks a new one; a zone is neither
     // selectable nor a waypoint target.
     unsigned char bestPathLocked = 0;
-    if (BestPathGetWaypointCount() > 0 && BestPathHasText()) // FUN_004c4fb0 / FUN_004c58e0
+    if (BestPathGetWaypointCount() > 0 && BestPathHasText())
         bestPathLocked = 1;
     if (zoneHit != 0)
     {
@@ -958,9 +957,9 @@ unsigned CNNNavMap::ObjectBaseID(unsigned objectID)
     return 0;
 }
 
+// Retail: 0x00497970
 void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID)
 {
-    // FUN_00497970 (RET 0x10).
     if (idsName == 0 && idsInfo == 0)
         return;
 
@@ -976,7 +975,7 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
         GetIDsStringWWithRawFallback((unsigned)idsName, g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
         CharUpperW(g_NNTextScratchB);
-        wcscat(g_NNTextScratchB, L"\n"); // DAT_005d0a08
+        wcscat(g_NNTextScratchB, L"\n");
         AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                               card, false);
     }
@@ -990,9 +989,9 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     // base) and the extra ids (visit bit 1).
     if (idsInfo != 0)
     {
-        LoadIDsIntoRdl((unsigned)idsInfo, card); // FUN_0057da40
+        LoadIDsIntoRdl((unsigned)idsInfo, card);
         InfocardMapEntry const* entry = nullptr;
-        if (InfocardMapFind((unsigned)idsInfo, &entry)) // FUN_00458890
+        if (InfocardMapFind((unsigned)idsInfo, &entry))
         {
             if (baseID != 0)
             {
@@ -1022,9 +1021,9 @@ void CNNNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsi
     m_InfoCard->ShowAndActivate();
     m_CloseInfocardButton->ShowAndActivate();
     m_CloseInfocardText->ShowAndActivate();
-    m_InfoCard->ClearContent();       // FUN_0057b370
-    m_InfoCard->AppendContent(card);  // FUN_0057b3e0
-    m_InfoCard->SetScrollOrigin(0, 0); // FUN_005798b0
+    m_InfoCard->ClearContent();
+    m_InfoCard->AppendContent(card);
+    m_InfoCard->SetScrollOrigin(0, 0);
     m_FilterModeBeforeInfoCard = g_NavMapFilterMode;
     SetFilterMode(NAV_MAP_FILTER_INFO_CARD);
     for (int index = 0; index < 4; ++index)
@@ -1038,11 +1037,11 @@ void CNNNavMap::AskAbortMission()
     // in single player, 0x689 in multiplayer) replace the info text, with yes / no.
     m_AbortMissionButton->Hide();
     m_AbortMissionText->Hide();
-    if (g_BestPaths.empty()) // DAT_00672950
+    if (g_BestPaths.empty())
         return;
 
     g_BestPaths.begin()->second.Title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    wcscat(g_NNTextScratchB, L"\n"); // DAT_005d0a08
+    wcscat(g_NNTextScratchB, L"\n");
     GetIDsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, g_NNTextScratchA,
                                  g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, g_NNTextScratchA);
@@ -1092,19 +1091,19 @@ void CNNNavMap::ConfirmAbortMission()
 
     // Abort the first route's mission (not kinds 7 / 8), then leave
     // the briefing (continue + close) or the NeuroNet screen.
-    BestPath const* const first = BestPathGetFirst(); // FUN_004c5040
+    BestPath const* const first = BestPathGetFirst();
     if (first == nullptr || first->MissionType == 7 || first->MissionType == 8)
         return;
     g_Server->AbortMission(GetPlayerConnectionID(), first->MissionType); // IServer slot 68
-    StoryStarReset(); // FUN_004b9bb0
+    StoryStarReset();
     if (m_Briefing != 0)
     {
-        RequestMissionBriefingContinue(); // FUN_0043d580
+        RequestMissionBriefingContinue();
         ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
     else
     {
-        NNMainButtonOnModalOpen(); // FUN_0045a460
+        NNMainButtonOnModalOpen();
     }
 }
 
@@ -1112,14 +1111,14 @@ void CNNNavMap::ConfirmAbortMission()
 // The known-bases list
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004a2370
 void CNNNavMap::BuildBaseList()
 {
-    // FUN_004a2370.
     if (m_BaseListBuilt != 0)
         return;
     m_BaseListBuilt = 1;
-    m_BaseEntries.clear(); // FUN_004a2fd0
-    m_BaseNames.clear();   // FUN_004a3240
+    m_BaseEntries.clear();
+    m_BaseNames.clear();
     m_SystemNames.clear();
 
     int baseIndex = 0;
@@ -1129,7 +1128,7 @@ void CNNNavMap::BuildBaseList()
     {
         // Visited systems only (the visit map | the system's own).
         unsigned char systemVisit = 0;
-        GetPlayerVisitFlags(system->GetID(), &systemVisit, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(system->GetID(), &systemVisit, 0, 0);
         systemVisit = (unsigned char)(systemVisit | system->GetVisit());
         if ((systemVisit & VISIT_SHOWN) == 0)
             continue;
@@ -1137,7 +1136,7 @@ void CNNNavMap::BuildBaseList()
         // The system's name, whether or not it has a listed base.
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        m_SystemNames.push_back(std::wstring(g_NNTextScratchB)); // FUN_00413df0 + FUN_004a3360
+        m_SystemNames.push_back(std::wstring(g_NNTextScratchB));
         ++systemIndex;
 
         // Every visited [Object] with a base and a listed name.
@@ -1163,7 +1162,7 @@ void CNNNavMap::BuildBaseList()
             entry.BaseIndex = baseIndex;
             entry.SystemIndex = systemIndex;
             ++baseIndex;
-            m_BaseEntries.push_back(entry); // FUN_004a3680
+            m_BaseEntries.push_back(entry);
 
             // The base's name (FUN_004142a0 + wcsncpy + NUL).
             GetIDsStringWWithRawFallback((unsigned)object.IDsName, g_NNTextScratchB,

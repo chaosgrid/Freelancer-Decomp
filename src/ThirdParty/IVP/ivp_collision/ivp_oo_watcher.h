@@ -11,9 +11,9 @@
 
 #include <cstdint>
 
-#include "ivp_collision.h"                  // IVP_Collision, IVP_Collision_Delegator
-#include "../ivp_physics/ivp_listener.h"    // IVP_Listener_Hull
-#include "../ivp_utility/ivp_u_vector.h"    // IVP_U_Vector
+#include "ivp_collision.h"
+#include "../ivp_physics/ivp_listener.h"
+#include "../ivp_utility/ivp_u_vector.h"
 
 class IVP_Real_Object;
 class IVP_Hull_Manager;
@@ -52,22 +52,20 @@ class IVP_Synapse_OO : public IVP_Listener_Hull
 public:
     // +0x04 HullPoolSlot (IVP_Listener_Hull): the slot the object's hull pool
     // returned for this listener.
-    IVP_Real_Object* object;   // +0x08
-    IVP_OO_Watcher*  watcher;  // +0x0c
+    IVP_Real_Object* object;
+    IVP_OO_Watcher*  watcher;
 
-    // LAB_06369cb0: vptr only.
+    // Vptr only.
     IVP_Synapse_OO() {}
 
     // FUN_06369b30 (+ deleting wrapper FUN_06369b50).
     virtual ~IVP_Synapse_OO();
 
-    // FUN_06369b70 (RET 8).
     void init_synapse_oo(IVP_OO_Watcher* Watcher, IVP_Real_Object* Object);
 
-    // 062d1740 (ICF-shared `MOV EAX,2; RET`).
     int32_t get_type() override { return 2; }
 
-    // LAB_06369a00 (RET 8): watcher->hull_limit_exceeded_event(); the two
+    // Watcher->hull_limit_exceeded_event(); the two
     // arguments are not read.
     void hull_limit_exceeded_event(IVP_Hull_Manager* HullManager, float HullIntrusionValue) override;
 
@@ -81,7 +79,7 @@ public:
 class IVP_OO_Watcher : public IVP_Collision, public IVP_Collision_Delegator
 {
 public:
-    IVP_Synapse_OO synapses[2];             // +0x18 / +0x28
+    IVP_Synapse_OO synapses[2];
     IVP_U_Vector<IVP_Collision> mindists;   // +0x38: memsize 8, 0x20-byte heap buffer from the ctor
 
     // FUN_06369be0, RET 0xc.

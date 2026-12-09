@@ -59,17 +59,17 @@ public:
         : m_PositionDRV(other.m_PositionDRV)
         , m_OrientAxisXDRV(other.m_OrientAxisXDRV)
         , m_OrientAxisYDRV(other.m_OrientAxisYDRV)
-        , m_Velocity(other.m_Velocity)                          // +0x278
-        , m_BlendFromVelocity(other.m_BlendFromVelocity)        // +0x284
-        , m_BlendToVelocity(other.m_BlendToVelocity)            // +0x290
-        , m_Orientation(other.m_Orientation)                    // +0x29c
-        , m_ProjectedPosition(other.m_ProjectedPosition)        // +0x2ac
-        , m_SampleCount(other.m_SampleCount)                    // +0x2b8
-        , m_SimulationTime(other.m_SimulationTime)              // +0x2c0
-        , m_ConvergeWindow(other.m_ConvergeWindow)              // +0x2c8
-        , m_Unread2D0{other.m_Unread2D0[0], other.m_Unread2D0[1]}  // +0x2d0
-        , m_SyncBackoff(other.m_SyncBackoff)                    // +0x2d8
-        , m_Logging(other.m_Logging)                          // +0x2e0
+        , m_Velocity(other.m_Velocity)
+        , m_BlendFromVelocity(other.m_BlendFromVelocity)
+        , m_BlendToVelocity(other.m_BlendToVelocity)
+        , m_Orientation(other.m_Orientation)
+        , m_ProjectedPosition(other.m_ProjectedPosition)
+        , m_SampleCount(other.m_SampleCount)
+        , m_SimulationTime(other.m_SimulationTime)
+        , m_ConvergeWindow(other.m_ConvergeWindow)
+        , m_Unread2D0{other.m_Unread2D0[0], other.m_Unread2D0[1]}
+        , m_SyncBackoff(other.m_SyncBackoff)
+        , m_Logging(other.m_Logging)
     {
     }
 
@@ -87,18 +87,18 @@ public:
         m_PositionDRV = other.m_PositionDRV;
         m_OrientAxisXDRV = other.m_OrientAxisXDRV;
         m_OrientAxisYDRV = other.m_OrientAxisYDRV;
-        m_Velocity = other.m_Velocity;                                // +0x278
-        m_BlendFromVelocity = other.m_BlendFromVelocity;              // +0x284
-        m_BlendToVelocity = other.m_BlendToVelocity;                  // +0x290
-        m_Orientation = other.m_Orientation;                          // +0x29c
-        m_ProjectedPosition = other.m_ProjectedPosition;              // +0x2ac
-        m_SampleCount = other.m_SampleCount;                          // +0x2b8
-        m_SimulationTime = other.m_SimulationTime;                    // +0x2c0
-        m_ConvergeWindow = other.m_ConvergeWindow;                    // +0x2c8
-        m_Unread2D0[0] = other.m_Unread2D0[0];                        // +0x2d0
-        m_Unread2D0[1] = other.m_Unread2D0[1];                        // +0x2d4
-        m_SyncBackoff = other.m_SyncBackoff;                          // +0x2d8
-        m_Logging = other.m_Logging;                                // +0x2e0
+        m_Velocity = other.m_Velocity;
+        m_BlendFromVelocity = other.m_BlendFromVelocity;
+        m_BlendToVelocity = other.m_BlendToVelocity;
+        m_Orientation = other.m_Orientation;
+        m_ProjectedPosition = other.m_ProjectedPosition;
+        m_SampleCount = other.m_SampleCount;
+        m_SimulationTime = other.m_SimulationTime;
+        m_ConvergeWindow = other.m_ConvergeWindow;
+        m_Unread2D0[0] = other.m_Unread2D0[0];
+        m_Unread2D0[1] = other.m_Unread2D0[1];
+        m_SyncBackoff = other.m_SyncBackoff;
+        m_Logging = other.m_Logging;
         return *this;
     }
 
@@ -186,35 +186,35 @@ protected:
     // m_BlendToVelocity inside the blend window, the position DRV's ProjectVelocity after
     // it. Read by PhySys::GetVelocity, copied into the golem's TargetSpeed by
     // do_simulation_controller, seeded by the controller's ctor.
-    Vector m_Velocity;                        // +0x278
+    Vector m_Velocity;
 
 private:
     // m_Velocity as of the last RemoteUpdate: the lerp's "from".
-    Vector m_BlendFromVelocity;               // +0x284
+    Vector m_BlendFromVelocity;
     // Velocity + 0.5*Acceleration*Window^2 of the new fit (RemoteUpdate): the lerp's "to".
-    Vector m_BlendToVelocity;                 // +0x290
+    Vector m_BlendToVelocity;
 
 protected:
     // The orthonormal basis Doit() rebuilds each tick, written by
     // CI3DMathEngine::MatrixToQuaternion in (W,X,Y,Z) order.
-    Quaternion m_Orientation;                 // +0x29C
+    Quaternion m_Orientation;
     // Mirror of m_PositionDRV.m_ProjectedPosition.
-    Vector m_ProjectedPosition;               // +0x2AC
-    unsigned long m_SampleCount;              // +0x2B8
+    Vector m_ProjectedPosition;
+    unsigned long m_SampleCount;
 
 private:
     // (+0x2BC: alignment padding, not copied by the copy ctor / operator=)
-    double m_SimulationTime;                  // +0x2C0
+    double m_SimulationTime;
     // The blend window: RemoteUpdate copies m_PositionDRV.m_ConvergeWindow here, Reset
     // zeroes it, Doit compares the clock with it.
-    double m_ConvergeWindow;                  // +0x2C8
+    double m_ConvergeWindow;
     // Eight bytes the copy ctor and operator= copy as two dwords; no other Common.dll code
     // reads or writes them (the ctor and Reset leave them alone). Their type is unknown.
-    unsigned long m_Unread2D0[2];             // +0x2D0
+    unsigned long m_Unread2D0[2];
     // CheckForSync's resync backoff timer: 5.0 from the ctor/Reset, doubled each time
     // m_SimulationTime outgrows it, back to 5.0 once a resync is forced.
-    double m_SyncBackoff;                     // +0x2D8
-    bool m_Logging;                          // +0x2E0
+    double m_SyncBackoff;
+    bool m_Logging;
 };
 
 // ============================================================================
@@ -255,7 +255,6 @@ public:
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* affectedCores) override;
 
-    // FUN_06292570
     virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
 
     // FUN_062923a0
@@ -263,5 +262,5 @@ public:
                               double timestamp) override;
 
 private:
-    IVP_Real_Object* m_RealObject;  // +0x3b8
+    IVP_Real_Object* m_RealObject;
 };

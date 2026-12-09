@@ -49,14 +49,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06235bb0: six indices per particle.
+    // Six indices per particle.
+    // Retail: 0x06235bb0
     Genresult DACOM_API CFXPerpAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
-    // FUN_06232a00: as basic's clone.
+    // As basic's clone.
+    // Retail: 0x06232a00
     Genresult DACOM_API CFXPerpAppearance::CloneNode(IDAComponent** out)
     {
         CFXPerpAppearance* const node = new (std::nothrow) CFXPerpAppearance(m_PrimaryIID, m_FactoryName);
@@ -100,8 +102,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06232cc0: XYZ distance retains its unrounded squared length; the peeled
+    // XYZ distance retains its unrounded squared length; the peeled
     // tail merge re-evaluates the head's age. Tail is captured after the first callback.
+    // Retail: 0x06232cc0
     Genresult DACOM_API CFXPerpAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* head = m_InstanceListHead;
@@ -248,6 +251,7 @@ namespace AlchemyImpl
 
     // FUN_06233330: Perp basis, camera fade, atlas and four-vertex list walk.
 #pragma float_control(except, on, push)
+    // Retail: 0x06233330
     void CFXPerpAppearance::FillGeometry()
     {
         const float tinyLength = BitCast<float>(0x358637bdu);

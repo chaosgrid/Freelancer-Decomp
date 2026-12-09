@@ -37,7 +37,7 @@ void RdlAppendCopy(RenderDisplayList& dst, RenderDisplayList const& source);
 // Releases every node and empties the list.
 void RdlClear(RenderDisplayList& rdl);
 
-// FUN_0057db50. Count is in CHARACTERS. bUseTextPtr picks TextPtrNode (which keeps the caller's
+// Count is in CHARACTERS. bUseTextPtr picks TextPtrNode (which keeps the caller's
 // pointer) over TextNode (which copies); retail passes true from the IDS path.
 void AppendTextAsRdl(const wchar_t* text, unsigned int count, RenderDisplayList& rdl,
                      bool useTextPtr);
@@ -55,7 +55,7 @@ void AppendTextMaybeXMLRdl(const wchar_t* text, unsigned int count, RenderDispla
 // resource ends in a newline would carry an extra blank line.
 bool RdlRemoveLastParagraph(RenderDisplayList& rdl);
 
-// FUN_0057da40: resolve resource, XMLReader::read_buffer, else AppendTextAsRdl.
+// Resolve resource, XMLReader::read_buffer, else AppendTextAsRdl.
 // Appends to whatever the list already holds. Returns false only when no module/resource.
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl);
 

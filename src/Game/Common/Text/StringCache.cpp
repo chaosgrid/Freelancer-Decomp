@@ -32,11 +32,11 @@ namespace
     // temporary ones down from the top cursor; nothing is ever freed or moved, so every pointer
     // stays valid until the process ends (StringShutdown only drops the index).
     const unsigned int STRING_CACHE_POOL_BYTES = 0x180000;
-    char g_StringCachePool[STRING_CACHE_POOL_BYTES];                // DAT_0640a810
+    char g_StringCachePool[STRING_CACHE_POOL_BYTES];
     unsigned int g_StringCacheBottom = 1;                         // DAT_063edb6c (.data = 1)
     unsigned int g_StringCacheTop = STRING_CACHE_POOL_BYTES;         // DAT_063edb70 (.data = 0x180000)
     unsigned int g_StringCacheInternedCount = 1;                  // DAT_063edb74 (.data = 1)
-    unsigned int g_StringCacheTemporaryCount = 0;                 // DAT_0658a810
+    unsigned int g_StringCacheTemporaryCount = 0;
 
     // The intern index (DAT_0658a814): a unique map keyed by the pooled copy, ordered by DACOM
     // stricmp (06333ea0 find, 06333f30 insert, 06333af0 clear), so interning is
@@ -50,7 +50,7 @@ namespace
     };
 
     typedef std::map<char const*, char*, StringCacheLess> StringCacheIndex;
-    StringCacheIndex* g_StringCacheIndex = nullptr;              // DAT_0658a814
+    StringCacheIndex* g_StringCacheIndex = nullptr;
 
     // FUN_06333bb0 (thiscall on the StringCache object at DAT_0640a800, which it never reads):
     // operator new of the index the first time an interned string is requested.
@@ -165,9 +165,9 @@ void __cdecl StringCacheSetSource(unsigned int clientID)
     g_StringCacheSource = clientID < STRING_CACHE_SOURCE_COUNT ? clientID : 0;
 }
 
+// Retail: 0x06333ca0
 char* __cdecl StringAlloc(char const* text, bool temporary)
 {
-    // 06333ca0.
     if (text == nullptr || *text == '\0')
         return g_StringCachePool;
 

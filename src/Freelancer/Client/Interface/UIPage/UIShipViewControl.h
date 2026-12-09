@@ -16,16 +16,13 @@ class CUIShipViewControl : public CShipViewControl
 public:
     // Inlined into FUN_0059ccf0; +0x570..+0x578 are written by Create.
     CUIShipViewControl();
-    // FUN_0059bff0.
     ~CUIShipViewControl() override;
 
-    // slot 8 (+0x20) -- LAB_0059c100 (RET 4).
     void SetTransform(Transform const* newXform) override;
-    // slot 9 (+0x24) -- FUN_0059c010 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
 
 private:
-    Vector m_HalfExtent; // +0x570
+    Vector m_HalfExtent;
 
 private:
     CUIShipViewControl(CUIShipViewControl const&) = delete;

@@ -79,7 +79,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad4091. Allocate the group table (16 groups) and set the threshold.
+// Allocate the group table (16 groups) and set the threshold.
+// Retail: 0x06ad4091
 int MovieSbhInit(unsigned int threshold)
 {
     g_MovieSbhGroups = static_cast<MovieSbhGroup*>(HeapAlloc(g_MovieCrtHeap, 0, 0x10 * sizeof(MovieSbhGroup)));
@@ -98,7 +99,8 @@ int MovieSbhInit(unsigned int threshold)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ad4736. Grow the group vector and reserve a 1MB region.
+    // Grow the group vector and reserve a 1MB region.
+    // Retail: 0x06ad4736
     MovieSbhGroup* MovieSbhGrow()
     {
         if (g_MovieSbhCount == g_MovieSbhCapacity)
@@ -132,7 +134,8 @@ namespace
         return group;
     }
 
-    // FUN_06ad47e7. Commit one 32KB page inside the reserved region.
+    // Commit one 32KB page inside the reserved region.
+    // Retail: 0x06ad47e7
     int MovieSbhCommit(MovieSbhGroup* group)
     {
         uint8_t* header = group->Header;
@@ -196,7 +199,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad442d. V6 small-block allocate.
+// V6 small-block allocate.
+// Retail: 0x06ad442d
 void* MovieSbhAlloc(unsigned int size)
 {
     MovieSbhGroup* end = g_MovieSbhGroups + g_MovieSbhCount;
@@ -337,7 +341,8 @@ void* MovieSbhAlloc(unsigned int size)
     return user + 1;
 }
 
-// FUN_06ad40d9. Group whose 1MB region contains the pointer, or null.
+// Group whose 1MB region contains the pointer, or null.
+// Retail: 0x06ad40d9
 MovieSbhGroup* MovieSbhFind(void* block)
 {
     MovieSbhGroup* group = g_MovieSbhGroups;
@@ -354,7 +359,8 @@ MovieSbhGroup* MovieSbhFind(void* block)
     return nullptr;
 }
 
-// FUN_06ad4104. Return a V6 block to its size class.
+// Return a V6 block to its size class.
+// Retail: 0x06ad4104
 void MovieSbhFree(MovieSbhGroup* group, void* block)
 {
     uint8_t* header = group->Header;

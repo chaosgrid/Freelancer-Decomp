@@ -1,6 +1,6 @@
 // Implementation of the StateMachine message router declared in ContentMessageRouter.h.
 //
-// Retail: Content.dll, TU36 (06f056d0-06f05d00).
+// Retail: Content.dll.
 
 #include "ContentMessageRouter.h"
 #include "ContentInternal.h"
@@ -13,7 +13,7 @@ CContentMessageRouterBase::CContentMessageRouterBase()
     g_MessageRouter = static_cast<CContentMessageRouter*>(this);
 }
 
-// FUN_06f05cf0.
+// Retail: 0x06f05cf0
 CContentMessageRouterBase::~CContentMessageRouterBase()
 {
     g_MessageRouter = nullptr;

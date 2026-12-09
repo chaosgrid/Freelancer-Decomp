@@ -46,7 +46,7 @@ public:
     void AssignEquipment(const RPCServerEquipHandle& source);
     // RS 06bdc770 (0x24) / 06bdce60 (0x25): deep-copy the handle, if any, into dest.
     void ExtractEquipment(RPCServerEquipHandle* dest) const;
-    RPCServerEquipHandle* Equipment; // +0x20
+    RPCServerEquipHandle* Equipment;
 protected:
     // RC 06b4f8d0 / RS 06becfb0 and RC 06b4fb10 / RS 06bed1f0 (thiscall on the
     // packet, running on its marshal scratch).

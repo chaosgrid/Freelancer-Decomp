@@ -28,8 +28,8 @@ namespace
     const int SERIAL_CHARS = 0xffff;
 
     // Formats of the base classes' open tags (wide strings 0x10050c24, 0x10050c3c).
-    const wchar_t g_FormatCx[] = L"%hs=\"0x%x\" ";                                // 0x10050c24
-    const wchar_t g_FormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";                 // 0x10050c3c
+    const wchar_t g_FormatCx[] = L"%hs=\"0x%x\" ";
+    const wchar_t g_FormatCxHr[] = L"%hs=\"0x%x\" %hs=\"0x%x\" ";
 
     const char* ElementOf(unsigned long type)
     {
@@ -38,7 +38,7 @@ namespace
     }
 } // namespace
 
-// 0x1001c480
+// Retail: 0x1001c480
 void GunInitSerialLock()
 {
     g_SerialLock = 0;
@@ -62,7 +62,7 @@ namespace
 // Base classes
 // ---------------------------------------------------------------------------------------------
 
-// 0x1001c3f0
+// Retail: 0x1001c3f0
 CGunMessage::CGunMessage(unsigned long typeIn)
 {
     m_Ready = 0;
@@ -73,7 +73,7 @@ CGunMessage::CGunMessage(unsigned long typeIn)
     m_TextCapacity = 0;
 }
 
-// 0x1001c3a0
+// Retail: 0x1001c3a0
 CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
 {
     m_Type = typeIn;
@@ -84,7 +84,7 @@ CGunMessage::CGunMessage(unsigned long typeIn, CXmlDocument* documentIn)
     m_TextCapacity = 0;
 }
 
-// 0x1001c420
+// Retail: 0x1001c420
 CGunMessage::~CGunMessage()
 {
     if (m_Document != nullptr)
@@ -99,15 +99,16 @@ CGunMessage::~CGunMessage()
     }
 }
 
-// 0x1001c460
+// Retail: 0x1001c460
 HRESULT __stdcall CGunMessage::Parse()
 {
     m_Ready = 1;
     return S_OK;
 }
 
-// 0x1001c490. The spin waits with Sleep(0) (its counter starts and stays at 0). A serialiser
+// The spin waits with Sleep(0) (its counter starts and stays at 0). A serialiser
 // failing with anything but 0xC1120002 is not noticed; the text is then converted as it stands.
+// Retail: 0x1001c490
 HRESULT __stdcall CGunMessage::Render()
 {
     int chars = 0;
@@ -166,7 +167,7 @@ HRESULT __stdcall CGunMessage::Render()
     return result;
 }
 
-// 0x1001c600
+// Retail: 0x1001c600
 HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsigned long* length)
 {
     HRESULT result = S_OK;
@@ -185,7 +186,7 @@ HRESULT __stdcall CGunMessage::GetBytes(char* buffer, unsigned long size, unsign
     return result;
 }
 
-// 0x1001c6a0
+// Retail: 0x1001c6a0
 HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
     const int written = _snwprintf(buffer, maxChars, g_XMLFormatOpen, name);
@@ -195,37 +196,37 @@ HRESULT __stdcall CGunMessage::WriteOpenTag(wchar_t* buffer, const char* name, i
     return S_OK;
 }
 
-// 0x1001c9a0
+// Retail: 0x1001c9a0
 CGunMessageEvent::CGunMessageEvent(unsigned long typeIn)
     : CGunMessage(typeIn)
 {
 }
 
-// 0x1001c9e0
+// Retail: 0x1001c9e0
 CGunMessageEvent::CGunMessageEvent(unsigned long typeIn, CXmlDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
 }
 
-// 0x1001ca00
+// Retail: 0x1001ca00
 CGunMessageEvent::~CGunMessageEvent()
 {
 }
 
-// 0x1001ca20
+// Retail: 0x1001ca20
 HRESULT __stdcall CGunMessageEvent::Parse()
 {
     return CGunMessage::Parse();
 }
 
-// 0x1001ca10
+// Retail: 0x1001ca10
 HRESULT __stdcall CGunMessageEvent::SetHeader(unsigned long unused)
 {
     (void)unused;
     return S_OK;
 }
 
-// 0x1001ca30
+// Retail: 0x1001ca30
 HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
     int written = 0;
@@ -235,26 +236,26 @@ HRESULT __stdcall CGunMessageEvent::WriteEventOpenTag(wchar_t* buffer, const cha
     return result;
 }
 
-// 0x1001c6e0
+// Retail: 0x1001c6e0
 CGunMessageCx::CGunMessageCx(unsigned long typeIn)
     : CGunMessage(typeIn)
 {
     m_Cx = 0;
 }
 
-// 0x1001c720
+// Retail: 0x1001c720
 CGunMessageCx::CGunMessageCx(unsigned long typeIn, CXmlDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
     m_Cx = 0;
 }
 
-// 0x1001c750
+// Retail: 0x1001c750
 CGunMessageCx::~CGunMessageCx()
 {
 }
 
-// 0x1001c770
+// Retail: 0x1001c770
 HRESULT __stdcall CGunMessageCx::Parse()
 {
     const HRESULT result = CGunMessage::Parse();
@@ -263,14 +264,14 @@ HRESULT __stdcall CGunMessageCx::Parse()
     return GetDocument()->GetAttrHex(g_RootNode, g_GunAttr_Cx,reinterpret_cast<int*>(&m_Cx));
 }
 
-// 0x1001c760
+// Retail: 0x1001c760
 HRESULT __stdcall CGunMessageCx::SetCx(unsigned long cxIn)
 {
     m_Cx = cxIn;
     return S_OK;
 }
 
-// 0x1001c7a0
+// Retail: 0x1001c7a0
 HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
     int written = 0;
@@ -284,7 +285,7 @@ HRESULT __stdcall CGunMessageCx::WriteCxOpenTag(wchar_t* buffer, const char* nam
     return result;
 }
 
-// 0x1001c820
+// Retail: 0x1001c820
 CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn)
     : CGunMessage(typeIn)
 {
@@ -292,7 +293,7 @@ CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn)
     m_HR = 0;
 }
 
-// 0x1001c870
+// Retail: 0x1001c870
 CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn)
     : CGunMessage(typeIn, documentIn)
 {
@@ -300,12 +301,12 @@ CGunMessageCxHr::CGunMessageCxHr(unsigned long typeIn, CXmlDocument* documentIn)
     m_HR = 0;
 }
 
-// 0x1001c8a0
+// Retail: 0x1001c8a0
 CGunMessageCxHr::~CGunMessageCxHr()
 {
 }
 
-// 0x1001c8d0
+// Retail: 0x1001c8d0
 HRESULT __stdcall CGunMessageCxHr::Parse()
 {
     HRESULT result = CGunMessage::Parse();
@@ -317,7 +318,7 @@ HRESULT __stdcall CGunMessageCxHr::Parse()
     return GetDocument()->GetAttrHex2(g_RootNode, g_GunAttr_HR, reinterpret_cast<int*>(&m_HR));
 }
 
-// 0x1001c8b0
+// Retail: 0x1001c8b0
 HRESULT __stdcall CGunMessageCxHr::SetCxHr(unsigned long cxIn, HRESULT hrIn)
 {
     m_Cx = cxIn;
@@ -325,7 +326,7 @@ HRESULT __stdcall CGunMessageCxHr::SetCxHr(unsigned long cxIn, HRESULT hrIn)
     return S_OK;
 }
 
-// 0x1001c920
+// Retail: 0x1001c920
 HRESULT __stdcall CGunMessageCxHr::WriteCxHrOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length)
 {
     int written = 0;

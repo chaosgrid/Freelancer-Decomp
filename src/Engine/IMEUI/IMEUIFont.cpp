@@ -11,7 +11,8 @@
 #include <cwchar>
 #include <vector>
 
-// FUN_067120f0: caret prefixes use an explicit count, not NUL termination.
+// Caret prefixes use an explicit count, not NUL termination.
+// Retail: 0x067120f0
 BOOL IMEUI_GetTextExtent(HDC dc, const wchar_t* text, int count, SIZE* size)
 {
     static bool checked = false;

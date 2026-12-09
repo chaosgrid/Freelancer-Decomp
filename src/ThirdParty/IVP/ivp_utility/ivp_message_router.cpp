@@ -32,14 +32,15 @@ IVP_Message_Router::~IVP_Message_Router()
 {
 }
 
-// 063922a0: the category is not read.
+// The category is not read.
+// Retail: 0x063922a0
 void IVP_Message_Router::Print(int32_t Category, const char* Text)
 {
     (void)Category;
     printf("%s", Text);
 }
 
-// 06392220.
+// Retail: 0x06392220
 int32_t IVP_Message_Router::IsCategoryEnabled(int32_t Category) const
 {
     if (Category >= 0x800)
@@ -57,7 +58,8 @@ int32_t IVP_Message_Router::IsCategoryEnabled(int32_t Category) const
     return 1;
 }
 
-// 06392250: vsprintf into a 0x1000-byte stack buffer, then slot 0.
+// Vsprintf into a 0x1000-byte stack buffer, then slot 0.
+// Retail: 0x06392250
 void IVP_Message_Router::Report(int32_t Category, const char* Format, ...)
 {
     char Buffer[0x1000];
@@ -77,7 +79,7 @@ void IVP_Message_Router::Report(int32_t Category, const char* Format, ...)
 // the first 1000 bytes of the buffer are zeroed.
 extern "C" void ivp_message(const char* Format, ...)
 {
-    char Buffer[10000]; // 0x2710
+    char Buffer[10000];
     memset(Buffer, 0, 1000); // retail only zero-fills the first 0xfa dwords
     sprintf(Buffer, "ERROR: "); // dead write, as in retail
     va_list Args;

@@ -99,7 +99,7 @@ namespace
         if (g_UniverseDirFs == nullptr)
             return;
 
-        g_UniverseDirFs->Release(); // +0x08
+        g_UniverseDirFs->Release();
         g_UniverseDirFs = nullptr;
     }
 
@@ -527,8 +527,9 @@ namespace
         return Universe::SOLAR_GATE_NONE;
     }
 
-    // FUN_06336380: read one [Object] section of a system file into a pool record. The key
+    // Read one [Object] section of a system file into a pool record. The key
     // order below is retail's is_value order.
+    // Retail: 0x06336380
     void ReadSystemObject(Universe::SystemObject& record, INIReader& reader)
     {
         memset(&record, 0, sizeof(record));
@@ -627,8 +628,9 @@ namespace
 
 namespace CmnUniverse
 {
-    // FUN_06336750: refill the shared object pool from one system file. Returns false when
+    // Refill the shared object pool from one system file. Returns false when
     // the file does not open (the pool is left empty).
+    // Retail: 0x06336750
     bool LoadSystemObjectPool(char const* relFile)
     {
         g_SystemObjectPool.clear();
@@ -790,7 +792,7 @@ namespace
                 if (inserted != nullptr)
                 {
                     entry.Zone = inserted;
-                    system.AddZone(entry);      // FUN_0633e920
+                    system.AddZone(entry);
                 }
             }
             else if (reader.IsHeader("Music"))
@@ -935,7 +937,7 @@ namespace
     unsigned LoadUniverseINI(char const* fullPath)
     {
         ClearUniverseTables();
-        Reputation::Vibe::FreeStatic();          // thunk_FUN_06320550
+        Reputation::Vibe::FreeStatic();
 
         UniverseLoadCarry carry;
         carry.SystemPos.x = 0.0f;
@@ -947,7 +949,7 @@ namespace
         if (!reader.Open(fullPath, false))
             return (unsigned)g_Systems.size();
 
-        Reputation::Vibe::BeginStaticLoad();     // FUN_06320430
+        Reputation::Vibe::BeginStaticLoad();
 
         while (reader.ReadHeader())
         {
@@ -1048,9 +1050,9 @@ namespace Universe
         return g_UniverseDirFs != nullptr;
     }
 
+    // Retail: 0x0633bd80
     void __cdecl Shutdown()
     {
-        // 0633bd80
         g_UniverseRefCount -= 1;
         if (g_UniverseRefCount != 0)
             return;

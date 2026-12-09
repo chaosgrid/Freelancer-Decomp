@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "GameObj.h"     // CClientSimpleGameobj, ClientCollisionRecord
+#include "GameObj.h"
 #include "Space/Effects/EffectBase.h" // EffectCompanion (+0xb0, Beam +0xc0)
 
 // ===========================================================================
@@ -75,7 +75,6 @@ private:
     EffectCompanion m_OneShotCompanion;  // +0xb0  {EffectArch, ISoundSource*, particle, light}
 };
 
-// Retail size 0xc0.
 class CClientMunitionGameobj : public CClientProjectileGameobj
 {
 public:
@@ -91,7 +90,6 @@ public:
 
 struct CBeamEffect; // BeamEffect.h
 
-// Retail size 0xd4.
 class CClientBeamGameobj : public CClientMunitionGameobj
 {
 public:
@@ -120,7 +118,6 @@ public:
     // IServer::SPMunitionCollision (slot 53, +0xd4) -- in multiplayer only for the player's
     // own shots.
     void ReportCollisionToServer(ClientCollisionRecord const* a, void const* b, CClientGameobj* other, void const* d) override;
-    // 111 +0x1bc LAB_0052e130: 0x2000000.
     unsigned GetTypeBits() const override;
 
 private:
@@ -215,7 +212,6 @@ public:
     void Explode(Vector const* pos) override;
     // 110 +0x1b8 FUN_0053ea60: Mine's.
     void UpdateNebula(float dt) override;
-    // 111 +0x1bc LAB_0053d430: 0x1000000.
     unsigned GetTypeBits() const override;
     // 112 +0x1c0 LAB_0053f030: the const_effect / trail frame -- the munition companion's
     // HP_trail_parent hardpoint, else the mesh's bounds on the renderer.

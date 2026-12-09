@@ -10,8 +10,8 @@
 #include "Common/Geometry.h"
 #include "Common/Hierarchy.h"
 #include "Common/Solar.h"
-#include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
-#include "Port/BitCast.h"  // BitCast
+#include "ObjectInternal.h"
+#include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"   // retail's inline FSIN / FCOS (CShip::generate_follow_offset)
 
@@ -70,7 +70,7 @@ CShip::CShip()
     m_Steering.SetOwner(this);          // CNudgeEngine::SetOwner by ICF
     m_NudgeEngine.SetOwner(this);
     m_StrafeEngine.SetOwner(this);      // inlined in retail: retail +0x294 = this
-    m_Throttle = 0.0f;                  // retail +0x29c..retail +0x2b8
+    m_Throttle = 0.0f;
     m_ThrustPower = 0.0f;
     m_MaxThrustPower = 0.0f;
     m_BayDoorCounter = 0;
@@ -99,16 +99,17 @@ void AnimScriptRef::Release()
 {
     if (Index != -1)
     {
-        DALib::g_Anim->StopPlayback(Index);                          // slot 0x38
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(Index));                  // slot 0x28
+        DALib::g_Anim->StopPlayback(Index);
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(Index));
         Index = -1;
     }
 }
 
-// FUN_06287bb0. No callers in Common.dll, Server.dll or freelancer.exe (exported only because
+// No callers in Common.dll, Server.dll or freelancer.exe (exported only because
 // the class is). Retail has CSimple's, CEqObj's and PhySys::Controller's copy constructors
 // inlined here; the port calls them, then copies the CShip fields. The
 // watcher vectors are copied exact-size with the Watcher copy ctor, as std::vector does.
+// Retail: 0x06287bb0
 CShip::CShip(CShip const& other)
     : CEqObj(other)
     , PhySys::CController(other)
@@ -187,9 +188,9 @@ void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Retail: 0x062b2690
 void CShip::Init(CreateParms const& parms)
 {
-    // FUN_062b2690
     CEqObj::Init(parms);
 
     m_GroupNameID = parms.GroupNameID;                                  // Parms +0xec
@@ -286,9 +287,9 @@ unsigned CShip::GetName() const
     return (unsigned)GetArchetype()->IDsName;
 }
 
+// Retail: 0x062b1660
 bool CShip::AnyThrustersOn() const
 {
-    // FUN_062b1660
     EquipTraverser walk(EQUIP_TYPE_THRUSTER);
     CEquip* equip = const_cast<EquipManager&>(GetEquipManager()).Traverse(walk);
     while (equip != nullptr)
@@ -312,15 +313,15 @@ bool CShip::GetTgtLeadFirePos(Vector& outPos) const
     return GetTgtLeadFirePos(nullptr, outPos);
 }
 
+// Retail: 0x062b2300
 unsigned short CShip::GetSubTarget() const
 {
-    // FUN_062b2300 (retail +0x228)
     return m_SubTargetIndex;
 }
 
+// Retail: 0x062b23c0
 IObjRW* CShip::GetTarget() const
 {
-    // FUN_062b23c0
     return m_Target.Get();
 }
 
@@ -504,9 +505,9 @@ int CShip::GetShieldBatteryCapacityRemaining() const
     return limit;
 }
 
+// Retail: 0x062b3210
 int CShip::GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const
 {
-    // FUN_062b3210
     return GetAmmoCapacityRemaining(arch->GetID());
 }
 
@@ -604,15 +605,15 @@ wchar_t const* CShip::GetPilotName() const
     return wideName;
 }
 
+// Retail: 0x062b1a00
 bool CShip::IsLaunching() const
 {
-    // FUN_062b1a00
     return m_Actions.Find("Launch") != nullptr;
 }
 
+// Retail: 0x062b1a20
 bool CShip::IsJumping() const
 {
-    // FUN_062b1a20
     return m_Actions.Find("JumpIn") != nullptr;
 }
 
@@ -637,9 +638,9 @@ bool CShip::IsEnemy(IObjInspect* otherInspect)
     return attitude <= -0.6f;
 }
 
+// Retail: 0x062b2640
 unsigned CShip::GetGroupName() const
 {
-    // FUN_062b2640
     if (m_GroupNameID != 0)
         return m_GroupNameID;
     unsigned affiliation = 0;
@@ -649,9 +650,9 @@ unsigned CShip::GetGroupName() const
     return 0;
 }
 
+// Retail: 0x062b24a0
 int CShip::GetTargetedEnemyCount()
 {
-    // FUN_062b24a0
     int count = 0;
     for (std::vector<SimpleWatcher>::const_iterator it = m_Targeters.begin(); it != m_Targeters.end(); ++it)
     {
@@ -661,15 +662,15 @@ int CShip::GetTargetedEnemyCount()
     return count;
 }
 
+// Retail: 0x062b4ee0
 IObjRW* CShip::GetFollowLeader()
 {
-    // FUN_062b4ee0
     return m_FollowLeader.Get();
 }
 
+// Retail: 0x062b4a90
 int CShip::GetFormationFollowerCount()
 {
-    // FUN_062b4a90
     int count = 0;
     for (std::vector<ObjRWWatcher>::const_iterator it = m_FormationFollowers.begin();
          it != m_FormationFollowers.end(); ++it)
@@ -772,9 +773,9 @@ FormationRtype CShip::AddFollowFollower(IObjRW* follower)
     return FORMATION_RTYPE_OK;
 }
 
+// Retail: 0x062b4f10
 bool CShip::GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const
 {
-    // FUN_062b4f10
     if (inspect == nullptr)
         return false;
 
@@ -868,9 +869,9 @@ unsigned CShip::GetTradelaneExitRing()
     return lane->GetLegStartXform().Ring->GetID();
 }
 
+// Retail: 0x062b17c0
 float CShip::GetTradelaneSpeed()
 {
-    // FUN_062b17c0 (retail +0x2bc, retail +0x2b8)
     if (m_UsingTradelane != 0)
         return m_TradelaneSpeed;
     return 0.0f;
@@ -922,9 +923,9 @@ float CShip::CloseBay()
 
     m_BayState = BAY_CLOSING;
     DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                              AsOpaqueDword(1.0f), nullptr);   // slot 0x2c
+                              AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_BayAnim.Index);
-    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);   // slot 0x40
+    float const result = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
 
     if (GetNotify() != nullptr)
     {
@@ -1206,9 +1207,9 @@ float CShip::GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle
     return GetTimeToAccelerate(combinedAccel, combinedInertia, drag, fromAngVel, toAngVel);
 }
 
+// Retail: 0x062b3db0
 float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, float toAngVel) const
 {
-    // FUN_062b3db0
     Vector const inertia = ShipMomentOfInertia(this);
     Archetype::CShipArchetype const* const shipArch = Shiparch();
     float const rollAccel = m_Steering.GetAxisSteeringTorque(2, throttle) / inertia.z;
@@ -1216,10 +1217,10 @@ float CShip::GetTimeToAccelerateAngularly(float throttle, float fromAngVel, floa
     return GetTimeToAccelerate(rollAccel, inertia.z, drag, fromAngVel, toAngVel);
 }
 
+// Retail: 0x062b3900
 float CShip::GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                     ThrustEquipType thrustType) const
 {
-    // FUN_062b3900
     if (time < 0.0f)
         return 0.0f;
     if (fromSpeed < 0.0f)
@@ -1275,9 +1276,9 @@ float CShip::GetInitialSpeedToCoastDistance(float speed, bool stop) const
     return (float)((double)(drag) / mass * speed);
 }
 
+// Retail: 0x062b3c30
 float CShip::GetSpeed(float throttleVal, ThrustEquipType thrustType) const
 {
-    // FUN_062b3c30
     if (throttleVal > 1.0f)
         throttleVal = 1.0f;
     else if (throttleVal < -1.0f)
@@ -1415,9 +1416,9 @@ float CShip::GetMaxBankAngle() const
     return Shiparch()->MaxBankAngle;
 }
 
+// Retail: 0x06288270
 float CShip::GetThrustPowerRatio() const
 {
-    // FUN_06288270
     if (m_MaxThrustPower <= 0.0f)
         return 0.0f;
     return m_ThrustPower / m_MaxThrustPower;
@@ -1450,9 +1451,9 @@ void CShip::VerifyTarget()
         m_SubTargetIndex = SUBOBJ_ID_NONE;
 }
 
+// Retail: 0x062b1290
 bool CShip::GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const
 {
-    // FUN_062b1290
     if (targetInspect == nullptr)
         return false;
 
@@ -1560,17 +1561,17 @@ void CShip::FlushAnimations()
     AnimDB::Rem(m_BayAnim.Index);
     if (m_BayAnim.Index != -1)
     {
-        DALib::g_Anim->StopPlayback(m_BayAnim.Index);                         // slot 0x38
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_BayAnim.Index));                 // slot 0x28
+        DALib::g_Anim->StopPlayback(m_BayAnim.Index);
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(m_BayAnim.Index));
         m_BayAnim.Index = -1;
     }
 
     CEqObj::FlushAnimations();
 }
 
+// Retail: 0x062b0d30
 void CShip::DisableControllers()
 {
-    // FUN_062b0d30
     CEqObj::DisableControllers();
     m_Steering.DisableController();
     m_NudgeEngine.DisableController();
@@ -1578,9 +1579,9 @@ void CShip::DisableControllers()
     PhySys::CController::UnRegister(this);
 }
 
+// Retail: 0x062b0d80
 void CShip::EnableControllers()
 {
-    // FUN_062b0d80
     CEqObj::EnableControllers();
     m_Steering.EnableController();
     m_NudgeEngine.EnableController();
@@ -1735,7 +1736,7 @@ double CShip::OpenBay()
 
     m_BayState = BAY_OPENING;
     DALib::g_Anim->EvalPlayback(m_BayAnim.Index, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
-                              AsOpaqueDword(1.0f), nullptr);   // slot 0x2c
+                              AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_BayAnim.Index);
     float const stored = DALib::g_Anim->GetStoredDuration(m_BayAnim.Index);
     float const script = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(m_BayAnim.Index));
@@ -1808,7 +1809,8 @@ void CShip::Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex)
     action->Start();
 }
 
-// FUN_0632ed40: always 0.
+// Always 0.
+// Retail: 0x0632ed40
 int CShip::GetStatus(char* p1, int p2) const
 {
     (void)p1;
@@ -1844,9 +1846,9 @@ void CShip::SetStrafeDir(StrafeDir strafeDirValue)
     m_StrafeEngine.SetStrafe((StrafeDir)strafeDirValue);
 }
 
+// Retail: 0x062b22f0
 void CShip::SetSubTarget(unsigned short subTargetID)
 {
-    // FUN_062b22f0 (retail +0x228)
     m_SubTargetIndex = subTargetID;
 }
 
@@ -1855,9 +1857,9 @@ void CShip::SetSubTarget(unsigned short subTargetID)
 // CShip tradelane methods
 // ============================================================================
 
+// Retail: 0x062b17a0
 void CShip::UseTradelane(bool useTradelane)
 {
-    // FUN_062b17a0 (retail +0x2bc)
     m_UsingTradelane = useTradelane ? 1 : 0;
 }
 
@@ -1882,7 +1884,7 @@ void CShip::RequestExitTradelane()
     IAction* const lane = m_Actions.Find("LaneAction");
     if (lane == nullptr)
         return;
-    static_cast<CLaneAction*>(lane)->RequestExit();   // FUN_062c2300
+    static_cast<CLaneAction*>(lane)->RequestExit();
 
     // Every follow follower with a behaviour manager gets the case-4 tradelane event (and a
     // warning is logged per follower). Payload byte +3 is never written.
@@ -1916,19 +1918,18 @@ void CShip::RequestExitTradelane()
 
 void CShip::SetTradelaneSpeed(float speed)
 {
-    // retail +0x2b8
     m_TradelaneSpeed = speed;
 }
 
+// Retail: 0x062b4f00
 Vector const& CShip::GetFollowOffset()
 {
-    // FUN_062b4f00 (retail +0x1e8)
     return m_FollowOffset;
 }
 
+// Retail: 0x062b4ec0
 void CShip::SetFollowOffset(Vector const& offset)
 {
-    // FUN_062b4ec0
     m_FollowOffset.x = offset.x;
     m_FollowOffset.y = offset.y;
     m_FollowOffset.z = offset.z;
@@ -1938,9 +1939,9 @@ void CShip::SetFollowOffset(Vector const& offset)
 // CShip formation methods
 // ============================================================================
 
+// Retail: 0x062b4e90
 void CShip::SetFollowLeader(IObjRW* leader)
 {
-    // FUN_062b4e90
     m_FollowLeader.Watch(leader);
 }
 
@@ -2255,7 +2256,6 @@ Archetype::CShipArchetype const* CShip::Shiparch() const
     return static_cast<Archetype::CShipArchetype const*>(GetArchetype());
 }
 
-// DAT_0639e574
 float const CShip::JETTISON_CLEARANCE_TIME = 4.0f;
 
 // ============================================================================

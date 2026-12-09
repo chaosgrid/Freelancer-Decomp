@@ -12,7 +12,6 @@
 #include <map>
 #include <memory>
 
-// Retail size 0xf0.
 struct BatchRecord
 {
     unsigned long InternalFlags; // +0x00

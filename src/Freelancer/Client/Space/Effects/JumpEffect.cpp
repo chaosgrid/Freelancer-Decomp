@@ -7,21 +7,21 @@
 
 #include "JumpEffect.h"
 
-#include "CliLauncher.h" // CliEffectCompanionArmStop / Clear
-#include "Common/Solar.h"     // CSolar
+#include "CliLauncher.h"
+#include "Common/Solar.h"
 #include "Common/Graphics/GameLight.h" // CGameLight::AttachLocalXform (FUN_005377c0)
 #include "Space/Objects/ClientSolarGameobj.h"
 #include "Space/Objects/ClientShipGameobj.h"
-#include "Common/Object.h"    // CObject
+#include "Common/Object.h"
 #include "Common/INIReader.h"        // INI_Reader, StringAlloc
-#include "Common/CmnMisc.h"       // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "GateTunnel.h"
 #include "Core/Globals.h"           // g_Display (DAT_00679bc0), [Data] m_JumpEffect at +0x770
 #include "ParticleEffect.h"   // the effect factories, FUN_00503f40 / FUN_00503070 / FUN_004f7d20
-#include "Space/PlayerBehavior.h"   // GetPlayerObjRW (FUN_0054baf0)
-#include "Common/Graphics/VisEffectArch.h"   // FindEffectArch (FUN_0040f080)
+#include "Space/PlayerBehavior.h"
+#include "Common/Graphics/VisEffectArch.h"
 
-#include "DACOM/DACOM.h" // FDUMP
+#include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"      // ISoundSource::SetPose
 
 #include <list>
@@ -53,15 +53,15 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00502d90
 JumpFXCompanion::~JumpFXCompanion()
 {
-    // FUN_00502d90.
     Clear();
 }
 
+// Retail: 0x00502de0
 JumpGateRingFX::JumpGateRingFX()
 {
-    // LAB_00502de0.
     Created = 0;
     CreateTime = 0.0f;
     Position = {0.0f, 0.0f, 0.0f};
@@ -170,9 +170,9 @@ void JumpGateEffect::Update(float dt)
     }
 }
 
+// Retail: 0x00503380
 void JumpGateEffect::Fire()
 {
-    // FUN_00503380.
     Firing = 1;
 }
 
@@ -220,7 +220,6 @@ void JumpEffectINILoad()
             record.Nickname.Clear();
             for (int ring = 0; ring < 5; ++ring)
             {
-                // FUN_00502a80.
                 record.Rings[ring].Effect.Clear();
                 record.Rings[ring].HP.Clear();
             }
@@ -388,7 +387,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
 
     TransformSetIdentity(GateHardpointFrame);
 
-    // FUN_00502b00 inlined.
     Desc = JumpShipEffectDescGet();
     if (Desc == nullptr)
     {
@@ -410,9 +408,9 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     Ship = inShip;
 }
 
+// Retail: 0x00503440
 JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* gateSolar)
 {
-    // FUN_00503440.
     TunnelEffect.Clear();
     TransformSetIdentity(GateHardpointFrame);
 
@@ -619,9 +617,9 @@ void JumpShipEffect::StartJumpOut()
     TunnelEffectKilled = 0;
 }
 
+// Retail: 0x00504210
 void JumpShipEffect::EnterTunnel()
 {
-    // FUN_00504210.
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_IN_TUNNEL);
 
@@ -651,9 +649,9 @@ void JumpShipEffect::EnterTunnel()
           g_JumpEffectCpp, 0x25e, TunnelEffect.GetString());
 }
 
+// Retail: 0x00504470
 void JumpShipEffect::StartJumpIn()
 {
-    // FUN_00504470.
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_JUMP_IN);
 
@@ -680,9 +678,9 @@ void JumpShipEffect::StartJumpIn()
     SkipFirstJumpInTick = 1;
 }
 
+// Retail: 0x00504640
 void JumpShipEffect::FinishJump()
 {
-    // FUN_00504640.
     if (Tunnel != nullptr)
         Tunnel->SetState(GATE_TUNNEL_STATE_IDLE);
 

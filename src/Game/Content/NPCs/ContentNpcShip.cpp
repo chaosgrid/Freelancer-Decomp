@@ -2,27 +2,27 @@
 //
 // SpaceSupport's NPC ship event list is in SpaceSupport/NpcShipEventList.cpp.
 //
-// Retail: Content.dll, TU43.
+// Retail: Content.dll.
 
 #include "ContentNpcShip.h"
 #include "SpaceSupport/NpcShipEventList.h"
-#include "Bases/BaseDB.h"               // CContentBase::BaseId
+#include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"      // g_SpaceSupportControllerID, g_ContentNextUniqueID, GetContentGameTime
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "SpaceSupport/DockQueues.h"           // RelocateShip (TU53 FUN_06f67740)
-#include "FactionProps.h"         // GetFactionProps (TU48 FUN_06f50650)
-#include "Comms/Gcs.h"                  // PickVoiceLine (TU25 FUN_06eeb010)
+#include "SpaceSupport/DockQueues.h"
+#include "FactionProps.h"
+#include "Comms/Gcs.h"
 #include "Guides/Guides.h"               // CContentGuide, CGuideDesc, CreateGuide
 #include "Missions/MissionObjList.h"       // CreateObjListDirective, the TU40 directive classes
-#include "NpcArchetypes.h"             // NpcShipArch, FindNpcShipArch, g_NpcShipArchs
+#include "NpcArchetypes.h"
 #include "Missions/ObjListDirective.h"
-#include "PilotPersonalities.h"   // GetPilotPersonalityWithJob
-#include "SpaceSupport/SpacePop.h"           // g_SpacePopControllerID
-#include "RandomMissions/RandomMissionDB.h"      // GetShipMissionProperties
+#include "PilotPersonalities.h"
+#include "SpaceSupport/SpacePop.h"
+#include "RandomMissions/RandomMissionDB.h"
 #include "Universe/SystemInfo.h"
 #include "Core/StaticIDs.h"     // TU43's 16 static-init thunks 06f33300-06f334e0
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h"   // pub::StateGraph::get_state_graph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
@@ -47,7 +47,8 @@ namespace
 // Parameters
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f33500. The member initializers in ContentNpcShip.h carry the retail ctor values.
+// The member initializers in ContentNpcShip.h carry the retail ctor values.
+// Retail: 0x06f33500
 CContentNpcShipParams::CContentNpcShipParams()
 {
     Pilot.Clear();
@@ -90,7 +91,7 @@ CContentNpcShipParams::CContentNpcShipParams(CContentNpcShipParams const& other)
 // LabelIds (+0x118), Pilot, guideDesc (FUN_06f28e10), Cargo (+0x80), then the base.
 CContentNpcShipParams::~CContentNpcShipParams() = default;
 
-// FUN_06f348f0.
+// Retail: 0x06f348f0
 void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job)
 {
@@ -138,7 +139,8 @@ void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* 
     }
 }
 
-// FUN_06f34a40: the arch lookup result is passed on even when null.
+// The arch lookup result is passed on even when null.
+// Retail: 0x06f34a40
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job)
 {
@@ -147,7 +149,8 @@ bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int co
     return arch != nullptr;
 }
 
-// FUN_06f34a80. Both pick results are ignored.
+// Both pick results are ignored.
+// Retail: 0x06f34a80
 bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpcShipParams* params)
 {
     CFactionProps* factionProps = GetFactionProps(&factionID);
@@ -162,7 +165,7 @@ bool __cdecl ApplyNpcShipFaction(unsigned int factionID, int gender, CContentNpc
 // The ship
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f336a0.
+// Retail: 0x06f336a0
 CContentNpcShip::CContentNpcShip(CContentNpcShipParams const* params)
     : CContentShipBase(params)
     , m_CreationKind(params->CreationType)
@@ -334,19 +337,20 @@ CContentNpcShip::~CContentNpcShip()
     ReputationHandle->Release();
 }
 
-// 06ea1460.
+// Retail: 0x06ea1460
 bool CContentNpcShip::IsNpcShip()
 {
     return true;
 }
 
-// 06f33e70.
+// Retail: 0x06f33e70
 pub::AI::Personality* CContentNpcShip::GetPersonality()
 {
     return &m_Personality;
 }
 
-// LAB_06f341f0. No null check on the faction properties.
+// No null check on the faction properties.
+// Retail: 0x06f341f0
 int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 {
     unsigned int affiliation = ReputationHandle->GetAffiliation();
@@ -371,7 +375,8 @@ void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveRe
         m_Guide->OnDirectivesDone(completedBehavior, directiveResult);
 }
 
-// LAB_06f34250. Unlike lead_object_event, the early returns skip the controller message too.
+// Unlike lead_object_event, the early returns skip the controller message too.
+// Retail: 0x06f34250
 void CContentNpcShip::TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
                                           Vector const& position)
 {
@@ -502,7 +507,7 @@ void CContentNpcShip::LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgre
     pub::Controller::_SendMessage(controller, pub::Controller::Message::LEAD_OBJECT, &msg);
 }
 
-// LAB_06f34000.
+// Retail: 0x06f34000
 void CContentNpcShip::ShipInSightsEvent(Uint objectID)
 {
     pub::Controller::ObjectPairMessage msg;
@@ -513,8 +518,9 @@ void CContentNpcShip::ShipInSightsEvent(Uint objectID)
                                   &msg);
 }
 
-// LAB_06f34ce0. m_FleeState 0 asks the guide; when it answers, a goto directive to the
+// m_FleeState 0 asks the guide; when it answers, a goto directive to the
 // destination becomes the active directive. ObjectId is not read.
+// Retail: 0x06f34ce0
 bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
                                                FleeDestinationType& outType,
                                                Vector& outPosition, Uint& outParam,
@@ -597,14 +603,15 @@ bool CContentNpcShip::RequestFleeDestination(Uint objectID, FleeReason reason,
     return result;
 }
 
-// LAB_06f34ad0.
+// Retail: 0x06f34ad0
 void CContentNpcShip::ScanStateChange(bool scanning)
 {
     if (m_Guide != nullptr)
         m_Guide->OnScanStateChange(scanning);
 }
 
-// LAB_06f34090. The message goes to controller 0.
+// The message goes to controller 0.
+// Retail: 0x06f34090
 void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
     pub::Controller::CombatStateMessage msg;
@@ -617,7 +624,7 @@ void CContentNpcShip::CombatStateNotification(CSNType type, Uint objectID, Uint 
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
 }
 
-// LAB_06f34050.
+// Retail: 0x06f34050
 void CContentNpcShip::CombatDriftEvent()
 {
     pub::Controller::NpcShipSystemMessage msg;
@@ -627,7 +634,7 @@ void CContentNpcShip::CombatDriftEvent()
                                   &msg);
 }
 
-// LAB_06f34cb0.
+// Retail: 0x06f34cb0
 pub::AI::CContentCallback::CreationType CContentNpcShip::GetCreationType()
 {
     if (m_CreationKind == NPC_CREATION_MISSION)
@@ -637,13 +644,13 @@ pub::AI::CContentCallback::CreationType CContentNpcShip::GetCreationType()
     return m_CreationKind == NPC_CREATION_RANDOM_MISSION ? CREATION_RANDOM_MISSION : CREATION_NONE;
 }
 
-// FUN_06f33e80.
+// Retail: 0x06f33e80
 bool CContentNpcShip::IsSpacePopShip() const
 {
     return GetControllerID() == g_SpacePopControllerID;
 }
 
-// FUN_06f33ea0.
+// Retail: 0x06f33ea0
 void CContentNpcShip::SetFleePosition(Vector const* position, float const* distance)
 {
     m_FleeState = FLEE_STATE_POSITION;
@@ -651,7 +658,7 @@ void CContentNpcShip::SetFleePosition(Vector const* position, float const* dista
     m_FleeDistance = *distance;
 }
 
-// FUN_06f33ee0.
+// Retail: 0x06f33ee0
 void CContentNpcShip::SetFleeObject(unsigned int const* objectID, float const* distance, bool dock)
 {
     m_FleeObjectID = *objectID;
@@ -666,7 +673,7 @@ void CContentNpcShip::SetLastHailPlayer(CContentPlayerState* player)
     m_LastHailPlayer = player;
 }
 
-// FUN_06f33f40.
+// Retail: 0x06f33f40
 void CContentNpcShip::ClearFlee()
 {
     m_FleePosition = {0.0f, 0.0f, 0.0f};
@@ -675,7 +682,7 @@ void CContentNpcShip::ClearFlee()
     m_FleeDistance = 0.0f;
 }
 
-// FUN_06f33fd0.
+// Retail: 0x06f33fd0
 void CContentNpcShip::SetCommMuted(bool value)
 {
     m_CommMuted = value;
@@ -683,7 +690,7 @@ void CContentNpcShip::SetCommMuted(bool value)
         g_NpcShipEvents.ClearTimer(this);
 }
 
-// FUN_06f33ff0.
+// Retail: 0x06f33ff0
 bool CContentNpcShip::IsCommMuted() const
 {
     return m_CommMuted;
@@ -728,7 +735,7 @@ void CContentNpcShip::OnCommLineDone()
     pub::Controller::_SendMessage(controller, pub::Controller::Message::GUIDE_NOT_FOLLOWED, &msg);
 }
 
-// FUN_06f34800.
+// Retail: 0x06f34800
 void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
                                Matrix const* orientation)
 {
@@ -772,7 +779,7 @@ void CContentNpcShip::Relocate(CSystemInfo* newSystem, Vector const* position,
         System = nullptr;
 }
 
-// FUN_06f34af0.
+// Retail: 0x06f34af0
 void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
 {
     if (m_Guide != nullptr)
@@ -793,7 +800,7 @@ void CContentNpcShip::SetGuideFromDesc(CGuideDescBase* desc, bool start)
         m_Guide->Start();
 }
 
-// FUN_06f34b70.
+// Retail: 0x06f34b70
 void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
 {
     if (newGuide != nullptr)
@@ -828,7 +835,7 @@ void CContentNpcShip::SetGuide(CContentGuide* newGuide, bool start, bool reset)
     }
 }
 
-// FUN_06f34c30.
+// Retail: 0x06f34c30
 void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, void const* parms)
 {
     if (m_Guide == nullptr)
@@ -841,7 +848,7 @@ void CContentNpcShip::ForwardToGuide(pub::Controller::Message msgID, void const*
     }
 }
 
-// FUN_06f34c80.
+// Retail: 0x06f34c80
 int CContentNpcShip::GetGuideType() const
 {
     if (m_Guide == nullptr)
@@ -849,7 +856,7 @@ int CContentNpcShip::GetGuideType() const
     return m_Guide->GetType();
 }
 
-// FUN_06f34ca0.
+// Retail: 0x06f34ca0
 CContentGuide* CContentNpcShip::GetGuide() const
 {
     return m_Guide;

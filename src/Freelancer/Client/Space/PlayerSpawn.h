@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "Common/INIReader.h" // Vector
+#include "Common/INIReader.h"
 
 struct CShip;
 struct CWatchable;
@@ -23,18 +23,18 @@ class CClientShipGameobj;
 // waypoint sits on, 0 for none (FUN_005416c0 lookup and the target command in the HUD).
 struct PlayerWaypointRecord
 {
-    Vector Pos;          // +0x00
-    unsigned SystemID;   // +0x0c
-    unsigned ObjectID;   // +0x10
+    Vector Pos;
+    unsigned SystemID;
+    unsigned ObjectID;
     int AutoID;          // +0x14  largest id + 1 at insert time
 };
 
-int GetPlayerWaypointCount();                    // FUN_004c4690
+int GetPlayerWaypointCount();
 PlayerWaypointRecord* GetPlayerWaypoint(int index); // FUN_004c46a0 (null out of range)
 void ResetPlayerWaypoints();                     // FUN_004c46c0
-void RemovePlayerWaypoint(int index);            // FUN_004c46e0
-int GetPlayerWaypointMaxID();                    // FUN_004c4750
-bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID); // FUN_004c4780
+void RemovePlayerWaypoint(int index);
+int GetPlayerWaypointMaxID();
+bool AddPlayerWaypoint(Vector const& pos, unsigned systemID, unsigned objectID);
 // FUN_004c4ea0 -- DAT_00673390, the third argument IClient slot 93 gives its last waypoint.
 // Its only writer is FUN_004c4eb0 below.
 unsigned GetPlayerWaypointTailTag();
@@ -48,15 +48,15 @@ void RequestPlayerBestPath(Vector const& from, Vector const& to, unsigned tag, u
 // FUN_004557d0 closes the NN_OfferDialog and clears it). DAT_00673348 is non-zero once the
 // server answered; DAT_0067334c is the connection id of the player whose answer it is.
 struct GFScriptSequence;
-void ResetMissionOfferAnswer();                                       // FUN_004c55b0
+void ResetMissionOfferAnswer();
 void SetMissionOfferAnswer(unsigned answered, unsigned acceptorID);   // IClient slot 114
-unsigned GetMissionOfferAnswered();                                   // DAT_00673348
-unsigned GetMissionOfferAcceptorID();                                 // DAT_0067334c
-GFScriptSequence* GetMissionOfferSequence();                         // DAT_00673350
-void SetMissionOfferSequence(GFScriptSequence* sequence);            // DAT_00673350
+unsigned GetMissionOfferAnswered();
+unsigned GetMissionOfferAcceptorID();
+GFScriptSequence* GetMissionOfferSequence();
+void SetMissionOfferSequence(GFScriptSequence* sequence);
 
 float GetPlayerShipHoldSize();    // retail FUN_004c4610 (0 if no ship archetype yet)
-unsigned GetPlayerCharacterID();       // retail DAT_00673378
+unsigned GetPlayerCharacterID();
 // IClient slot 61 (LAB_0053d920, REQUESTCREATESHIPRESP): DAT_00678b95 = 1, DAT_00678b94 = Result,
 // DAT_00673378 = CharacterId. The waiter on +0x95 is FUN_0054ab40 (SpaceApp::Init).
 void SetPlayerCreateShipResponse(unsigned char result, unsigned characterID);
@@ -66,7 +66,7 @@ bool IsPlayerShipID(unsigned id);
 // DAT_00679774 itself -- read directly by the system-switch step FUN_0054a940, which hands it
 // to IServer::SystemSwitchOutComplete.
 unsigned GetPlayerShipID();
-unsigned GetPlayerConnectionID();        // retail DAT_00673344
+unsigned GetPlayerConnectionID();
 // Writers of DAT_00673344 outside the spawn code: CLoginMgr::OnConnectResponse, the disconnect
 // paths of FUN_005a8080 / 005a8260 / 005a8770 / 005a8840 (store 0) and IClient slot 17
 // (store 0).
@@ -85,4 +85,4 @@ void ClearPlayerCreateShipResponse();
 unsigned char* GetPlayerCreateShipAnsweredByte();
 unsigned char* GetPlayerLaunchAcknowledgedByte();
 
-CClientShipGameobj* SpawnPlayerShip();                   // FUN_0054b520
+CClientShipGameobj* SpawnPlayerShip();

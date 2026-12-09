@@ -1,20 +1,21 @@
 // Implementation of the ship base class declared in ContentShipBase.h: the directive list (add,
 // advance, restart, follow a leader's), damage tracking, and formation and trade lane state.
 //
-// Retail: Content.dll, TU50 (06f56f50-06f57cb0).
+// Retail: Content.dll.
 
 #include "ContentShipBase.h"
-#include "SpaceSupport/DockQueues.h"        // GetShipDockingTarget (FollowDirectivesOf)
-#include "Missions/MissionObjList.h"    // CObjListDock (FollowDirectivesOf)
+#include "SpaceSupport/DockQueues.h"
+#include "Missions/MissionObjList.h"
 #include "Missions/ObjListDirective.h"
 #include "Core/ContentRef.h"          // RefHandle (AdvanceDirective's Next)
 #include "Core/ContentPlayerState.h"
-#include "RandomMissions/RandomMissionDB.h"   // FindShipClass (TU51 FUN_06f58080)
+#include "RandomMissions/RandomMissionDB.h"
 #include "Core/StaticIDs.h"  // TU50's 16 static-init thunks 06f56f50-06f57130
-#include "Core/ContentInternal.h"     // ID_VALUE_MASK
+#include "Core/ContentInternal.h"
 #include "Server/Pub.h"
 
-// FUN_06f571a0. Retail does not write +0x164 (see ContentShipBase.h).
+// Retail does not write +0x164 (see ContentShipBase.h).
+// Retail: 0x06f571a0
 CContentShipBase::CContentShipBase(CContentShipParams const* params)
     : CContentSpaceObj(params)
     , m_ClassIDs(params->ClassIDs)
@@ -39,25 +40,25 @@ CContentShipBase::~CContentShipBase()
     }
 }
 
-// 06ea1480.
+// Retail: 0x06ea1480
 bool CContentShipBase::IsNpcShip()
 {
     return false;
 }
 
-// 06f33cf0.
+// Retail: 0x06f33cf0
 bool CContentShipBase::IsInCombat()
 {
     return m_InCombat != 0;
 }
 
-// 06f57c30.
+// Retail: 0x06f57c30
 CObjListDirective** CContentShipBase::GetActiveDirectiveSlot()
 {
     return &m_ActiveDirective;
 }
 
-// 06f57c40.
+// Retail: 0x06f57c40
 void CContentShipBase::ReleaseActiveDirective()
 {
     if (m_ActiveDirective != nullptr)
@@ -67,7 +68,8 @@ void CContentShipBase::ReleaseActiveDirective()
     }
 }
 
-// FUN_06f57820; both arguments unused.
+// Both arguments unused.
+// Retail: 0x06f57820
 void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
     (void)completedBehavior;
@@ -76,7 +78,8 @@ void CContentShipBase::OnDirectiveComplete(int completedBehavior, int directiveR
         AdvanceDirective();
 }
 
-// FUN_06f33e40. The handle is not null-tested; a failed GetRank leaves Rank uninitialised.
+// The handle is not null-tested; a failed GetRank leaves Rank uninitialised.
+// Retail: 0x06f33e40
 int CContentShipBase::GetReputationRank() const
 {
     int rep = ReputationHandle->GetReputation();
@@ -85,7 +88,8 @@ int CContentShipBase::GetReputationRank() const
     return (int)rank;
 }
 
-// FUN_06f57150. Retail's local is uninitialised; the Server export writes it.
+// Retail's local is uninitialised; the Server export writes it.
+// Retail: 0x06f57150
 unsigned int CContentShipBase::GetCargoHoldSize() const
 {
     unsigned int size = 0;
@@ -93,7 +97,7 @@ unsigned int CContentShipBase::GetCargoHoldSize() const
     return size;
 }
 
-// FUN_06f57170.
+// Retail: 0x06f57170
 unsigned int CContentShipBase::GetCargoSpaceOccupied() const
 {
     unsigned int occupied = 0;
@@ -102,7 +106,7 @@ unsigned int CContentShipBase::GetCargoSpaceOccupied() const
     return occupied;
 }
 
-// FUN_06f57310.
+// Retail: 0x06f57310
 void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
 {
     unsigned int id = *attackerID;
@@ -119,7 +123,8 @@ void CContentShipBase::AddDamage(unsigned int const* attackerID, float amount)
     m_Damage.push_back(std::pair<unsigned int, float>(id, amount));
 }
 
-// FUN_06f57500. The last entry with damage >= the current maximum wins (x87: unordered skips).
+// The last entry with damage >= the current maximum wins (x87: unordered skips).
+// Retail: 0x06f57500
 void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* outTopAny) const
 {
     unsigned int topAny = 0;
@@ -143,7 +148,7 @@ void CContentShipBase::GetTopDamagers(unsigned int* outTopPlayer, unsigned int* 
     *outTopAny = topAny;
 }
 
-// FUN_06f575a0.
+// Retail: 0x06f575a0
 bool CContentShipBase::HasClassID(unsigned int const* classID) const
 {
     for (std::vector<unsigned int>::const_iterator it = m_ClassIDs.begin(); it != m_ClassIDs.end(); ++it)
@@ -179,7 +184,7 @@ CContentShipBase* CContentShipBase::GetFormationLeader()
     return members.front();
 }
 
-// FUN_06f576c0.
+// Retail: 0x06f576c0
 void CContentShipBase::SetFormation(unsigned int inFormationID, unsigned int inFormationSlot,
                                     Formation* inFormation)
 {
@@ -188,27 +193,28 @@ void CContentShipBase::SetFormation(unsigned int inFormationID, unsigned int inF
     m_Formation = inFormation;
 }
 
-// FUN_06f576f0.
+// Retail: 0x06f576f0
 void CContentShipBase::SetTradeLaneRings(unsigned int const* entryRing, unsigned int const* endRing)
 {
     m_TradeLaneEntryRing = *entryRing;
     m_TradeLaneEndRing = *endRing;
 }
 
-// FUN_06f57710.
+// Retail: 0x06f57710
 bool CContentShipBase::IsInTradeLane() const
 {
     return m_TradeLaneEntryRing != 0;
 }
 
-// FUN_06f57720.
+// Retail: 0x06f57720
 void CContentShipBase::GetTradeLaneRings(unsigned int* entryRing, unsigned int* endRing) const
 {
     *entryRing = m_TradeLaneEntryRing;
     *endRing = m_TradeLaneEndRing;
 }
 
-// FUN_06f57740. No null check on the released directives.
+// No null check on the released directives.
+// Retail: 0x06f57740
 void CContentShipBase::CancelDirectives()
 {
     pub::AI::CDirectiveCancelOp op;
@@ -229,8 +235,9 @@ void CContentShipBase::AddDirective(CObjListDirective* directive)
     directive->AddRef();
 }
 
-// FUN_06f57840. No set_directive_priority here. The second release + clear pass over the now
+// No set_directive_priority here. The second release + clear pass over the now
 // empty list is retail's, kept.
+// Retail: 0x06f57840
 void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newList, int inPriority)
 {
     m_Priority = inPriority;
@@ -255,7 +262,8 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
     AdvanceDirective();
 }
 
-// FUN_06f57b00. Next is a ref-holding local, released on every exit.
+// Next is a ref-holding local, released on every exit.
+// Retail: 0x06f57b00
 void CContentShipBase::AdvanceDirective()
 {
     RefHandle<CObjListDirective> next;
@@ -292,7 +300,7 @@ void CContentShipBase::AdvanceDirective()
         AdvanceDirective();
 }
 
-// FUN_06f57c00.
+// Retail: 0x06f57c00
 void CContentShipBase::RestartDirectives()
 {
     m_CurrentDirective = m_Directives.Items.end();
@@ -350,7 +358,7 @@ void CContentShipBase::FollowDirectivesOf(CContentShipBase* leader)
     AdvanceDirective();
 }
 
-// FUN_06f14400.
+// Retail: 0x06f14400
 std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
 {
     std::list<CObjListDirective*> copy = m_Directives.Items;
@@ -359,25 +367,25 @@ std::list<CObjListDirective*> CContentShipBase::CopyDirectives() const
     return copy;
 }
 
-// FUN_06f57c20.
+// Retail: 0x06f57c20
 bool CContentShipBase::HasNoDirectives() const
 {
     return m_Directives.Items.empty();
 }
 
-// FUN_06f57c60.
+// Retail: 0x06f57c60
 bool CContentShipBase::SubmitDirective(pub::AI::CBaseOp* op)
 {
     return pub::AI::SubmitDirective(SpaceObjID, op) == 1;
 }
 
-// FUN_06f57c80.
+// Retail: 0x06f57c80
 int CContentShipBase::GetPriority() const
 {
     return m_Priority;
 }
 
-// FUN_06f57c90.
+// Retail: 0x06f57c90
 void CContentShipBase::SetPriority(int const* inPriority)
 {
     m_Priority = *inPriority;

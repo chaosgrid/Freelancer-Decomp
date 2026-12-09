@@ -57,8 +57,8 @@
 #include "Interface/Controls/UIListBoxBase.h"
 #include "Interface/WinControl.h"
 
-#include "Server/IServerTypes.h" // CHARACTER_ID
-#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo
+#include "Server/IServerTypes.h"
+#include "Server/CharacterSet.h"
 
 #include <stddef.h>
 
@@ -102,64 +102,60 @@ class CNNLoadSave : public CWinControl, public CEventHandler
 public:
     // FUN_00485960
     CNNLoadSave();
-    // FUN_00485a60 -- vptrs back; the members and the bases go in reverse order.
+    // Vptrs back; the members and the bases go in reverse order.
     ~CNNLoadSave() override;
 
     // slot 9 LAB_00485be0 (RET 8); Data points at the mode.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_004881f0
     void Update() override;
-    // slot 13 FUN_00486c10
     void Draw() override;
-    // slot 23 LAB_00486c50 (RET 0xc)
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_00486ca0 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00486b80 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_00487550 -- save under the edit box's name (or a generated one); an existing save of
+    // Save under the edit box's name (or a generated one); an existing save of
     // that name asks first (NN_Confirm, +0x338 = 4).
     void SaveGame();
     // FUN_004877f0 -- rebuild the list from a fresh character list (FUN_005aa680).
     void RefreshSaveList();
-    // FUN_00487cb0 (RET 4) -- show row Index in the info panel and set the buttons; -1 clears.
+    // Show row Index in the info panel and set the buttons; -1 clears.
     void SelectSave(int index);
     // FUN_004880f0 (RET 4) -- load row Index: queue the character (FUN_005b2c70), close, fade in.
     void LoadSave(int index);
 
 private:
-    unsigned char m_CursorDrawFlag;             // +0x330
-    int m_Mode;                                  // +0x334
-    int m_ConfirmMode;                           // +0x338
-    unsigned char m_ExitToMainMenu;             // +0x33c
-    unsigned char m_SaveAllowed;                // +0x33d
-    unsigned char m_ListRefreshed;              // +0x33e
+    unsigned char m_CursorDrawFlag;
+    int m_Mode;
+    int m_ConfirmMode;
+    unsigned char m_ExitToMainMenu;
+    unsigned char m_SaveAllowed;
+    unsigned char m_ListRefreshed;
     // Retail's VC6 std::vector object (allocator byte +0x340, first/last/end +0x344..+0x34f);
     // +0x33f is the alignment gap in front of it.
-    std::vector<NNLoadSaveEntry> m_Entries;     // +0x340
+    std::vector<NNLoadSaveEntry> m_Entries;
     std::wstring m_SaveNamePrefix;               // retail +0x350 (allocator byte), +0x354..+0x35c
-    int m_SaveNamePrefixLength;                  // retail +0x360
-    int m_NextSaveNumber;                        // retail +0x364
-    CharacterID m_OverwriteID;                  // retail +0x368
-    wchar_t m_SaveName[0x20];                    // retail +0x568
-    CWinControl* m_Title;                         // retail +0x5a8
-    CNNButtonControl* m_Buttons[5];               // retail +0x5ac
-    CNNTextControl* m_ButtonTexts[5];             // retail +0x5c0
-    unsigned char m_ButtonEnabled[5];           // retail +0x5d4
-    CUIListBoxBase m_NameList;                          // retail +0x5dc
-    float m_NameListOffset[3];                   // retail +0xe8c
-    CUIListBoxBase m_TimeList;                          // retail +0xe98
-    float m_TimeListOffset[3];                   // retail +0x1748
-    int m_VisibleRows;                           // retail +0x1754
-    CUIScroll* m_Scroll;                          // retail +0x1758
-    CWinControl* m_DescripText;                   // retail +0x175c
-    CNNButtonControl* m_DescripButton;            // retail +0x1760
-    CRichTextEditWin* m_DescripEdit;              // retail +0x1764
+    int m_SaveNamePrefixLength;
+    int m_NextSaveNumber;
+    CharacterID m_OverwriteID;
+    wchar_t m_SaveName[0x20];
+    CWinControl* m_Title;
+    CNNButtonControl* m_Buttons[5];
+    CNNTextControl* m_ButtonTexts[5];
+    unsigned char m_ButtonEnabled[5];
+    CUIListBoxBase m_NameList;
+    float m_NameListOffset[3];
+    CUIListBoxBase m_TimeList;
+    float m_TimeListOffset[3];
+    int m_VisibleRows;
+    CUIScroll* m_Scroll;
+    CWinControl* m_DescripText;
+    CNNButtonControl* m_DescripButton;
+    CRichTextEditWin* m_DescripEdit;
     CWinControl* m_InfoTitles[4];                 // retail +0x1768 location, credits, rank, ship
     CWinControl* m_InfoValues[4];                 // retail +0x1778 location, credits, rank, ship
-    CNNButtonControl* m_CloseButton;              // retail +0x1788
+    CNNButtonControl* m_CloseButton;
 
 private:
     // Port-only helper for the close retail inlines on every path (OnEvent 0x00486b93, Update

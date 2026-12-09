@@ -124,7 +124,8 @@ void CEventHandler::RegisterEvent(unsigned msgID)
     registry.insert(it, entry);
 }
 
-// FUN_005760f0 — erase Handler's entries for one MsgId (the tree is kept even if it empties).
+// Erase Handler's entries for one MsgId (the tree is kept even if it empties).
+// Retail: 0x005760f0
 void CEventHandler::UnregisterEvent(unsigned msgID)
 {
     // FUN_005760f0: erase the nodes of equal_range(MsgId) whose +0x10 is this handler. The tree
@@ -142,16 +143,16 @@ void CEventHandler::UnregisterEvent(unsigned msgID)
     }
 }
 
-// FUN_00576190 — erase every entry whose handler == Handler; free the tree once it is empty.
+// Erase every entry whose handler == Handler; free the tree once it is empty.
+// Retail: 0x00576190
 void CEventHandler::UnregisterAllEvents()
 {
-    // FUN_00576190.
     EraseAllRegistrations(this);
 }
 
+// Retail: 0x005762f0
 void CEventHandler::RemoveCancelHandler(int skip)
 {
-    // FUN_005762f0.
     if (g_HUDCmdCancelCount == 0)
         return;
     if (g_HUDCmdCancelNodes->empty())
@@ -176,9 +177,9 @@ void CEventHandler::RemoveCancelHandler(int skip)
     }
 }
 
+// Retail: 0x00576360
 void CEventHandler::PushCancelHandler(int skip)
 {
-    // FUN_00576360.
     RemoveCancelHandler(skip);
     g_HUDCmdCancelNodes->push_back(this);
     g_HUDCmdCancelCount = g_HUDCmdCancelCount + 1;
@@ -266,9 +267,9 @@ int HUDPostCommand(unsigned msgID, int skipMods)
     return HUDDispatchCommand(msgID, 0);
 }
 
+// Retail: 0x00577b40
 void HUDPushInputFocus(CEventHandler* handler)
 {
-    // FUN_00577b40.
     if (g_HUDCmdMode1Filter != nullptr)
     {
         // The stack object is allocated on first use.
@@ -279,9 +280,9 @@ void HUDPushInputFocus(CEventHandler* handler)
     g_HUDCmdMode1Filter = handler;
 }
 
+// Retail: 0x00577c30
 void HUDPopInputFocus(CEventHandler* handler)
 {
-    // FUN_00577c30.
     if (g_HUDCmdMode1Filter == handler)
     {
         if (g_HUDCmdFocusStack == nullptr)
@@ -317,15 +318,15 @@ void HUDPopInputFocus(CEventHandler* handler)
     }
 }
 
+// Retail: 0x00577d50
 CEventHandler* HUDGetInputFocus()
 {
-    // FUN_00577d50.
     return g_HUDCmdMode1Filter;
 }
 
+// Retail: 0x00576240
 HUDCmdRecord* HUDCommandRecord()
 {
-    // FUN_00576240.
     return &g_HUDCmdRecord;
 }
 

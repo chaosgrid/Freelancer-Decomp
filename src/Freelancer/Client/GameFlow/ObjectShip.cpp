@@ -8,23 +8,23 @@
 
 #include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060) & co.
 #include "Common/CliArch.h"          // CliObjMaterialPaths, CliEngine*, CliObjRecomputeLODPickExplicit
-#include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
-#include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
-#include "GF.h"               // FUN_00558a30 / FUN_00558c00
-#include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0)
-#include "Common/Audio/ClientSoundArch.h"        // LookupClientSoundArch (FUN_0042ae40), PlayClientSoundArch
-#include "Common/MiscUtil.h"              // MiscUtilLoadEngineInstance (FUN_0041c540)
-#include "Common/Graphics/VisEffectArch.h"        // FindEffectArch (FUN_0040f080)
+#include "Common/Graphics/FadeToBlack.h"
+#include "Core/GameOptions.h"
+#include "GF.h"
+#include "GameFlow/Thorn/Script.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Common/MiscUtil.h"
+#include "Common/Graphics/VisEffectArch.h"
 
 #include "DALib/DALib.h"
 #include "Alchemy/Alchemy.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Common/Hierarchy.h"  // CompoundInstanceList
-#include "Common/INIReader.h"       // StringAlloc
-#include "Common/CmnMisc.h"      // malloc_strcpy / malloc_strfree
+#include "Common/Hierarchy.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h"   // RtcSlider
+#include "Common/RTCSlider.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "SoundManager/SoundManager.h"
@@ -106,7 +106,7 @@ namespace
     }
 } // namespace
 
-// FUN_00447be0.
+// Retail: 0x00447be0
 void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v)
 {
     Vector scratch;
@@ -118,17 +118,17 @@ void ShipTransposeRotate(Vector& out, Matrix const& m, Vector const& v)
 // The description
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00446bf0
 ObjectShipDesc::ObjectShipDesc()
     : Ship(nullptr), LaunchScript(nullptr), Shadow(0), FloorHeight(0.0f), Equipment(nullptr)
 {
-    // FUN_00446bf0.
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
+// Retail: 0x00446c50
 ObjectShipDesc::~ObjectShipDesc()
 {
-    // FUN_00446c50.
     MallocStrfree(&LaunchScript);
 }
 
@@ -143,19 +143,19 @@ ObjectShipEngineFX::ObjectShipEngineFX()
     Particles.Clear();
 }
 
+// Retail: 0x00446c80
 ObjectShipEngineFX::~ObjectShipEngineFX()
 {
-    // FUN_00446c80.
     Particles.Destroy();
     Instance = ROOM_OBJECT_NO_INSTANCE;
     Stopping = 0;
     Lifetime = 0.0f;
 }
 
+// Retail: 0x00446ca0
 void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex inInstance,
                                 Vector const& inPos, Matrix const& inOrient)
 {
-    // FUN_00446ca0.
     Particles.Destroy();
     Orient = inOrient;
     Instance = inInstance;
@@ -193,9 +193,9 @@ void ObjectShipEngineFX::Start(unsigned archID, float inLifetime, InstanceIndex 
     Update(0.0f);
 }
 
+// Retail: 0x00446d90
 void ObjectShipEngineFX::Update(float delta)
 {
-    // FUN_00446d90.
     if (Particles.GetEffect() == nullptr)
         return;
 
@@ -241,15 +241,15 @@ void ObjectShipEngineFX::Update(float delta)
 // Engine sounds (+0xa4 / +0xa8)
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00446eb0
 ObjectShipEngineSound::ObjectShipEngineSound()
     : Instance(ROOM_OBJECT_NO_INSTANCE), Source(nullptr)
 {
-    // LAB_00446eb0.
 }
 
+// Retail: 0x00446ec0
 ObjectShipEngineSound::~ObjectShipEngineSound()
 {
-    // FUN_00446ec0.
     if (Source != nullptr)
         Source->SetLooping(0);
     Instance = ROOM_OBJECT_NO_INSTANCE;
@@ -260,12 +260,13 @@ ObjectShipEngineSound::~ObjectShipEngineSound()
 // ObjectShip
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00446be0
 CObjectShip* GFObjectShip()
 {
-    // FUN_00446be0.
     return g_GFObjectShip;
 }
 
+// Retail: 0x00446ef0
 CObjectShip::CObjectShip(CRoomRuntime* inOwner, ObjectShipDesc const& desc)
     : CRoomObject(inOwner),
       m_Ship(nullptr),
@@ -278,14 +279,13 @@ CObjectShip::CObjectShip(CRoomRuntime* inOwner, ObjectShipDesc const& desc)
       m_RumbleSounds(nullptr),
       m_ScriptState(SHIP_SCRIPT_NONE)
 {
-    // FUN_00446ef0.
     m_Visuals.ResetFields();
     Load(desc);
 }
 
+// Retail: 0x00446fb0
 CObjectShip::~CObjectShip()
 {
-    // FUN_00446fb0.
     if (m_Equipment != nullptr)
         delete m_Equipment;
     MallocStrfree(&m_LaunchScript);
@@ -306,15 +306,15 @@ CObjectShip::~CObjectShip()
     g_GFObjectShip = nullptr;
 }
 
+// Retail: 0x0044fd00
 bool CObjectShip::IsVisible()
 {
-    // FUN_0044fd00.
     return false;
 }
 
+// Retail: 0x00447120
 void CObjectShip::Load(ObjectShipDesc const& desc)
 {
-    // FUN_00447120.
     m_Ship = desc.Ship;
     m_Pos = desc.Pos;
     m_Orient = desc.Orient;
@@ -331,9 +331,9 @@ void CObjectShip::Load(ObjectShipDesc const& desc)
     RunningLights = 0;
 }
 
+// Retail: 0x00447210
 void CObjectShip::RebuildModel()
 {
-    // FUN_00447210.
     g_GFObjectShip = this;
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
@@ -383,9 +383,9 @@ void CObjectShip::RebuildModel()
     RecomputeShipCompanionLOD(companion, handle);
 }
 
+// Retail: 0x00447690
 void CObjectShip::BuildHardpointArrays()
 {
-    // FUN_00447690.
     int const hpCount = m_Visuals.GetCount();
     m_EngineFX = new ObjectShipEngineFX[hpCount];
     m_LoopSounds = new ObjectShipEngineSound[hpCount];
@@ -401,9 +401,9 @@ void CObjectShip::BuildHardpointArrays()
     }
 }
 
+// Retail: 0x004473a0
 void CObjectShip::Update(double deltaSeconds)
 {
-    // LAB_004473a0.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
@@ -437,15 +437,15 @@ void CObjectShip::Update(double deltaSeconds)
         m_Visuals.UpdateFlashLights(delta);
 }
 
+// Retail: 0x00451360
 InstanceIndex CObjectShip::GetEngineInstance()
 {
-    // LAB_00451360.
     return m_Instance;
 }
 
+// Retail: 0x00447500
 void CObjectShip::DrawOpaque(ICamera* camera)
 {
-    // LAB_00447500.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
@@ -464,9 +464,9 @@ void CObjectShip::DrawOpaque(ICamera* camera)
     Owner->DrawObject(this);
 }
 
+// Retail: 0x00447570
 void CObjectShip::DrawTranslucent(ICamera* camera)
 {
-    // LAB_00447570.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
@@ -476,9 +476,9 @@ void CObjectShip::DrawTranslucent(ICamera* camera)
     m_Visuals.DrawFlashLights(camera);
 }
 
+// Retail: 0x004475b0
 void CObjectShip::DrawEffects(ICamera* camera)
 {
-    // LAB_004475b0.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_SHIPS) == 0)
@@ -524,9 +524,9 @@ void CObjectShip::StartEngineEffects()
     }
 }
 
+// Retail: 0x00447f00
 void CObjectShip::StopEngineEffects()
 {
-    // FUN_00447f00.
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
@@ -590,9 +590,9 @@ void CObjectShip::StartEngineSound()
     }
 }
 
+// Retail: 0x004481b0
 void CObjectShip::StopEngineSound()
 {
-    // FUN_004481b0.
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
@@ -603,9 +603,9 @@ void CObjectShip::StopEngineSound()
     }
 }
 
+// Retail: 0x00448210
 void CObjectShip::SetEngineSoundAttenuation(float attenuation)
 {
-    // FUN_00448210.
     int index = 0;
     for (index = 0; index < m_Visuals.GetCount(); ++index)
     {
@@ -616,18 +616,18 @@ void CObjectShip::SetEngineSoundAttenuation(float attenuation)
     }
 }
 
+// Retail: 0x00448540
 void CObjectShip::SetEquipment(EquipDescList const* list)
 {
-    // FUN_00448540.
     if (m_Equipment != nullptr)
         delete m_Equipment;
     m_Equipment = new EquipDescList();
     *m_Equipment = *list;
 }
 
+// Retail: 0x00448680
 void CObjectShip::SetShipArchetype(unsigned archID)
 {
-    // FUN_00448680.
     m_Ship = Archetype::GetShip(archID);
 }
 
@@ -649,10 +649,10 @@ void CObjectShip::MountEquipment(int combined, unsigned archID, unsigned short /
         m_Visuals.Attach(index, Archetype::GetEquipment(archID));
 }
 
+// Retail: 0x00447850
 void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsigned /*Id*/,
                                    CacheString const* hardpoint, unsigned /*Count*/)
 {
-    // FUN_00447850.
     if (hardpoint->Value == EquipDesc::CARGO_BAY_HP_NAME.Value)
         return;
     int const index = m_Visuals.GetSummary()->FindName(hardpoint->Value);
@@ -667,9 +667,9 @@ void CObjectShip::UnmountEquipment(int removeResult, unsigned /*ArchId*/, unsign
         m_Visuals.Detach(index);
 }
 
+// Retail: 0x00447cd0
 void CObjectShip::PlayLaunchScript()
 {
-    // FUN_00447cd0.
     if (m_LaunchScript == nullptr)
     {
         RequestGameflowMissionBriefing();
@@ -694,9 +694,9 @@ void CObjectShip::PlayLaunchScript()
     RequestGameflowStateFive();
 }
 
+// Retail: 0x00447c30
 void CObjectShip::PlayLandingScript(char const* script)
 {
-    // FUN_00447c30.
     SetFadeImmediate(1.0f);
     // 1.0 / DAT_0061650c divided in double, then rounded to float.
     SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
@@ -717,9 +717,9 @@ void CObjectShip::PlayLandingScript(char const* script)
     m_ScriptState = SHIP_SCRIPT_LANDING;
 }
 
+// Retail: 0x00448270
 void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*Unused*/, unsigned char /*bArg*/)
 {
-    // LAB_00448270.
     CObjectShip* const ship = static_cast<CObjectShip*>(shipPtr);
     if (ship->m_ScriptState == SHIP_SCRIPT_NONE)
         return;
@@ -737,39 +737,39 @@ void __cdecl CObjectShip::OnScriptStopped(void* shipPtr, void* /*Unused*/, unsig
 // DealerShipObject
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00443770
 DealerShipDesc::DealerShipDesc()
     : Ship(nullptr), Shadow(0), Height(0.0f), Loadout(nullptr)
 {
-    // FUN_00443770.
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
+// Retail: 0x004437d0
 CDealerShipObject::CDealerShipObject(CRoomRuntime* inOwner, DealerShipDesc const& desc)
     : CRoomObject(inOwner), m_Instance(ROOM_OBJECT_NO_INSTANCE), m_Shadow(0)
 {
-    // FUN_004437d0.
     m_Visuals.ResetFields();
     Load(desc);
 }
 
+// Retail: 0x004438a0
 CDealerShipObject::~CDealerShipObject()
 {
-    // FUN_004438a0.
     m_Visuals.Clear();
     if (m_Instance != ROOM_OBJECT_NO_INSTANCE)
         DALib::g_Engine->DestroyInstance(m_Instance);
 }
 
+// Retail: 0x0044fd00
 bool CDealerShipObject::IsVisible()
 {
-    // FUN_0044fd00.
     return false;
 }
 
+// Retail: 0x00443920
 void CDealerShipObject::Load(DealerShipDesc const& desc)
 {
-    // FUN_00443920.
     m_Shadow = desc.Shadow;
     // 1.6f is the float DAT_005cb908.
     SetFloorHeight((float)((double)desc.Height - (double)1.6f));
@@ -804,9 +804,9 @@ void CDealerShipObject::Update(double deltaSeconds)
     DALib::g_Engine->UpdateInstance(m_Instance, 0, AsOpaqueDword((float)deltaSeconds));
 }
 
+// Retail: 0x00443870
 InstanceIndex CDealerShipObject::GetEngineInstance()
 {
-    // LAB_00443870.
     return m_Instance;
 }
 
@@ -931,9 +931,9 @@ void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame)
     DALib::g_Engine->UpdateInstance(instance, 0, nullptr);
 }
 
+// Retail: 0x004478c0
 Csys GFShipMountOffset(CHardpointSummary const* summary, char const* hpName, InstanceIndex rootInstance)
 {
-    // FUN_004478c0.
     Csys out;
     int const index = summary->FindName(hpName);
     if (index == -1)

@@ -13,9 +13,9 @@
 #include "Space/Objects/ClientObjDB.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
-#include "Common/IObjInspectImpl.h" // IObjRW::is_using_tradelane (FUN_00511b90)
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // ICamera
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
@@ -42,14 +42,14 @@
 #include <cstring>
 #include <new>
 
-constexpr float PI = 3.14159274f; // 0x40490fdb
+constexpr float PI = 3.14159274f;
 constexpr float TINY_FADE = 1.0e-7f; // 0x33d6bf95 — Load clamp for zero fades
-constexpr float HALF = 0.5f;       // DAT_00613458
-constexpr float SPINE_BLEND = 0.8f; // DAT_0061346c
-constexpr int CORONA_RING_COUNT = 13; // DAT_0061345c
-constexpr int CORONA_OUTER_COUNT = 12; // DAT_00613460
-constexpr int CORONA_OUTER_FAN_ENABLE = 1; // DAT_00613464
-constexpr int CORONA_OUTER_FAN_COUNT = 12; // DAT_00613468
+constexpr float HALF = 0.5f;
+constexpr float SPINE_BLEND = 0.8f;
+constexpr int CORONA_RING_COUNT = 13;
+constexpr int CORONA_OUTER_COUNT = 12;
+constexpr int CORONA_OUTER_FAN_ENABLE = 1;
+constexpr int CORONA_OUTER_FAN_COUNT = 12;
 
 // DAT_0067509c — written by LAB_00510bf0 (SunEffect perf apply).
 float g_SunEffectQuality = 0.0f; // .data past raw size -> zero-initialised in the PE
@@ -175,7 +175,7 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
         // g_StarSphereShapeDB.Find(Name) → record; probe format alpha into *AlphaFlagSlot.
         if (*cacheSlot != nullptr)
             return *cacheSlot;
-        TexShape const* const shape = g_StarSphereShapeDB.Find(name); // DAT_006750a0
+        TexShape const* const shape = g_StarSphereShapeDB.Find(name);
         *cacheSlot = shape;
         if (alphaFlagSlot != nullptr)
             *alphaFlagSlot = ProbeShapeAlpha(shape);
@@ -208,7 +208,8 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
         return current;
     }
 
-    // FUN_00512460 — per-corona-slot alpha approach toward (1-param1)*param4.
+    // Per-corona-slot alpha approach toward (1-param1)*param4.
+    // Retail: 0x00512460
     void SunCoronaSlot::ApproachAlpha(float param1, float stepUp, float stepDown, float param4)
     {
         Touched = 1;
@@ -280,7 +281,8 @@ StarFXChild40* StarFXChild40::Create(float minRadius, float maxRadius)
             m_InteriorSlots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
     }
 
-    // FUN_0050f2a0 — weighted corona alpha → Draw stores 1−result at m_CoronaOcclusion.
+    // Weighted corona alpha → Draw stores 1−result at m_CoronaOcclusion.
+    // Retail: 0x0050f2a0
     float SunEffectBody::ComputeCoronaFactor()
     {
         int const lod = m_LOD;
@@ -788,7 +790,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DVertex3f(screenX, screenY, 0.0f);
     }
 
-    // FUN_0050e6f0 — corona/glow via Win3D. LOD<3 fan + LOD≥3 triangle adjacency + outer fan.
+    // Corona/glow via Win3D. LOD<3 fan + LOD≥3 triangle adjacency + outer fan.
+    // Retail: 0x0050e6f0
     void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
     {
         // Retail tests neither `this` nor the sphere.
@@ -901,7 +904,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 }
                 ++index;
             }
-            // FUN_00421690
             Win3DEnd();
 
             // With DAT_00613464 the texture bound again and a fan
@@ -1018,7 +1020,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             ++it;
         }
 
-        // FUN_00421690
         Win3DEnd();
     }
 
@@ -1145,7 +1146,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             return sum / 24;
         }
         default:
-            // 0.0 (DAT_005c7474).
             return 0.0;
         }
     }
@@ -1331,11 +1331,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             Win3DVertex3f(outerPosX, outerPosY, 0.0f);
         }
 
-        // FUN_00421690
         Win3DEnd();
     }
 
-    // FUN_0050cd50 — Cam-basis oriented star_glow / star_center triangle fan (world verts).
+    // Cam-basis oriented star_glow / star_center triangle fan (world verts).
+    // Retail: 0x0050cd50
     void StarGlowDesc::DrawBillboard(Vector const* pos, float drawScale, Vector const* right,
                                      Vector const* up, float drawAlpha)
     {
@@ -1510,19 +1510,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                     }
                     else if (lensFlare == 0 && reader.IsValue("lens_flare"))
                     {
-                        // FUN_0050f3a0
                         lensFlare = (unsigned char)(
                             m_LensFlare->LensFlareLoadFromINI(iniPath, reader.GetValueString()) == 0);
                     }
                     else if (lensGlow == 0 && reader.IsValue("lens_glow"))
                     {
-                        // FUN_0050d420
                         lensGlow = (unsigned char)(
                             m_SunBody->LensGlowLoadFromINI(iniPath, reader.GetValueString()) == 0);
                     }
                     else if (spines == 0 && reader.IsValue("spines"))
                     {
-                        // FUN_0050fba0
                         spines = (unsigned char)(
                             m_Spines->SpinesLoadFromINI(iniPath, reader.GetValueString()) == 0);
                     }
@@ -1602,9 +1599,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         if (g_StarBillboardEnabled == 0)
             return;
 
-        Win3DDisable(WIN3D_CULL_FACE);  // FUN_00421ed0(0xb44)
-        Win3DDisable(WIN3D_DEPTH_TEST); // FUN_00421ed0(0xb71)
-        Win3DSetDepthWrite(0);         // FUN_00422190(0)
+        Win3DDisable(WIN3D_CULL_FACE);
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        Win3DSetDepthWrite(0);
 
         // The far plane pushed to 250000 (FUN_0040fb60 with DAT_00610534) and the camera
         // applied (FUN_00422950).
@@ -1677,9 +1674,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         spaceCam->ZNear = savedNear;
         spaceCam->ZFar = savedFar;
         Win3DApplyCamera(camera);
-        Win3DSetDepthWrite(1);        // FUN_00422190(1)
-        Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)
-        Win3DEnable(WIN3D_CULL_FACE);  // FUN_00421dd0(0xb44)
+        Win3DSetDepthWrite(1);
+        Win3DEnable(WIN3D_DEPTH_TEST);
+        Win3DEnable(WIN3D_CULL_FACE);
     }
 
     void CStarSphere::DrawSimple(CSpaceCamera* cam)
@@ -1688,10 +1685,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         DrawBillboard(cam, 1.0f, 1.0f);
     }
 
-    // LAB_00511ca0 (vtable slot 4). Retail tests neither the sphere, the camera, the owner,
+    // Retail tests neither the sphere, the camera, the owner,
     // m_SunBody nor Spines. The
     // step it uses is the Dt stored at retail +0x60 by UpdateIntensity; its own second stack argument
     // (declared here as Dt) is never read.
+    // Retail: 0x00511ca0
     void CStarSphere::Draw(CSpaceCamera* cam, float dt)
     {
         (void)dt;
@@ -1840,7 +1838,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         if (bodyOnScreen)
         {
-            // FUN_0050da20
             body->UpdateOcclusion(cam, this, this->m_Dt);
         }
         else if (!spinesOnScreen)
@@ -1869,7 +1866,6 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             }
         }
 
-        // FUN_00421dd0(0xbe2), FUN_00421ed0(0xb44), FUN_00421ed0(0xb71).
         Win3DEnable(WIN3D_BLEND);
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_DEPTH_TEST);
@@ -1933,8 +1929,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         Win3DApplyCamera(camera);
     }
 
-// -------------------------------------------------------------------- FUN_0050d300
 
+// Retail: 0x0050d300
 SunEffectBody* SunEffectBody::Init()
 {
     // The 13 rim slots (retail walks a pointer at +8 of each), then the 12 interior slots:
@@ -1971,14 +1967,14 @@ SunEffectBody* SunEffectBody::Init()
     m_OuterColor.g = 1.0f;
     m_OuterColor.b = 1.0f;
     m_InteriorRayTween = 1.0f;
-    m_GlowFadeIn = 0.25f; // 0x3e800000
+    m_GlowFadeIn = 0.25f;
     m_GlowFadeOut = 0.25f;
     m_ShapeAlpha = 0;
     m_Shape = nullptr;
     m_LOD = 0;
     m_LODReduction = 0;
-    m_InteriorTween = 0.5f; // 0x3f000000
-    m_RadiusScale = 2.0f;  // 0x40000000
+    m_InteriorTween = 0.5f;
+    m_RadiusScale = 2.0f;
     m_MaxLOD = 5;
     m_LODPixelThresholds[0] = 8;
     m_LODPixelThresholds[1] = 15;
@@ -1989,8 +1985,8 @@ SunEffectBody* SunEffectBody::Init()
     return this;
 }
 
-// -------------------------------------------------------------------- FUN_0050c950
 
+// Retail: 0x0050c950
 int StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
@@ -2066,8 +2062,8 @@ int StarGlowDesc::LoadFromINI(char const* iniPath, char const* nickname)
     return found ? 0 : 1;
 }
 
-// -------------------------------------------------------------------- FUN_0050d420
 
+// Retail: 0x0050d420
 int SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
@@ -2179,7 +2175,6 @@ int SunEffectBody::LensGlowLoadFromINI(char const* iniPath, char const* nickname
     return found ? 0 : 1;
 }
 
-// -------------------------------------------------------------------- FUN_0050f340 / 0050fb50
 
 void StarFXChild40::LensFlareFree()
 {
@@ -2278,8 +2273,8 @@ void StarFXChild40::SpinesFree()
         m_SpineEnd = end;
     }
 
-// -------------------------------------------------------------------- FUN_0050f3a0
 
+// Retail: 0x0050f3a0
 int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
@@ -2365,8 +2360,8 @@ int StarFXChild40::LensFlareLoadFromINI(char const* iniPath, char const* nicknam
     return found ? 0 : 1;
 }
 
-// -------------------------------------------------------------------- FUN_0050fba0
 
+// Retail: 0x0050fba0
 int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
 {
     if (iniPath == nullptr || nickname == nullptr)
@@ -2467,8 +2462,8 @@ int StarFXChild40::SpinesLoadFromINI(char const* iniPath, char const* nickname)
     return found ? 0 : 1;
 }
 
-// -------------------------------------------------------------------- FUN_0050d930
 
+// Retail: 0x0050d930
 int SunEffectBody::BakeCorona()
 {
     if (this == nullptr)
@@ -2505,7 +2500,6 @@ int SunEffectBody::BakeCorona()
 
 }
 
-// -------------------------------------------------------------------- FUN_00510f90
 
 void LoadSolarStarArchINI()
 {
@@ -2523,7 +2517,6 @@ void LoadSolarStarArchINI()
     pipe->SetPipelineState(Render::PIPELINE_STATE_TEXTURE_ALLOW32_BIT, saved);
 }
 
-// -------------------------------------------------------------------- FUN_00511010
 
 void ClearSolarStarArchShapes()
 {
@@ -2532,7 +2525,6 @@ void ClearSolarStarArchShapes()
     g_StarSphereShapeDB.Clear();
 }
 
-// -------------------------------------------------------------------- FUN_00510d10 / 00510f10
 
 CStarSphere::CStarSphere(IObjInspect* inOwner)
 {
@@ -2547,7 +2539,7 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     // front (m_WorldPos.z < 0), DrawFlare's FUN_0050f850 reads m_ScreenZFlat / m_PixelScale that
     // only a successful Project path writes.
     m_Owner = inOwner;
-    m_Radius = 1000.0f; // 0x447a0000
+    m_Radius = 1000.0f;
 
     SunEffectBody* body = static_cast<SunEffectBody*>(operator new(sizeof(SunEffectBody)));
     if (body != nullptr)
@@ -2555,8 +2547,8 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_SunBody = body;
 
     // Ctor allocates two 0x40 children (lens_flare defaults 5/800, spines 1/1000).
-    m_LensFlare = StarFXChild40::Create(5.0f, 800.0f);   // 0x40a00000 / 0x44480000
-    m_Spines = StarFXChild40::Create(1.0f, 1000.0f);     // 1.0 / 0x447a0000
+    m_LensFlare = StarFXChild40::Create(5.0f, 800.0f);
+    m_Spines = StarFXChild40::Create(1.0f, 1000.0f);
 
     m_IntensityFadeIn = 1.0f;
     m_IntensityFadeOut = 1.0f;
@@ -2605,13 +2597,13 @@ CStarSphere::~CStarSphere()
     }
     if (m_LensFlare != nullptr)
     {
-        m_LensFlare->LensFlareFree(); // FUN_0050f340
+        m_LensFlare->LensFlareFree();
         operator delete(m_LensFlare);
         m_LensFlare = nullptr;
     }
     if (m_Spines != nullptr)
     {
-        m_Spines->SpinesFree(); // FUN_0050fb50
+        m_Spines->SpinesFree();
         operator delete(m_Spines);
         m_Spines = nullptr;
     }
@@ -2664,15 +2656,15 @@ namespace
     StarSphereListOwner g_StarSphereListOwner;
 } // namespace
 
+// Retail: 0x0050c620
 StarSphereList* GetStarSphereList()
 {
-    // FUN_0050c620
     return &g_StarSphereListOwner.List;
 }
 
+// Retail: 0x005125f0
 Vector* CStarSphere::GetOwnerPosition(Vector* out) const
 {
-    // FUN_005125f0
     Vector const& pos = static_cast<IObjInspect const*>(m_Owner)->GetPosition();
     *out = pos;
     return out;

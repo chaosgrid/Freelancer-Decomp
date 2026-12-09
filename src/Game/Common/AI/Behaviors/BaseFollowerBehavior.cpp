@@ -8,14 +8,14 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BaseFollowerBehavior.
 
 #include "BaseFollowerBehavior.h"
-#include "GotoBehavior.h"   // GotoKind
-#include "Common/AISteer.h" // GetIfacePositionOrZero, IsWithinInterceptRangeOfIface
+#include "GotoBehavior.h"
+#include "Common/AISteer.h"
 #include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
 #include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
 #include "Common/Object.h"
 #include "Common/Csys.h"  // Matrix, Transform
 #include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
-#include "X86Math/X86Math.h"      // Vector, Matrix
+#include "X86Math/X86Math.h"
 #include "Common/PathfindManager.h" // PathfindManager
 #include "DockBehavior.h" // DockBehavior::SetDestPointOffset (FUN_062c50c0)
 
@@ -239,7 +239,7 @@ int CBaseFollowerBehavior::OnUpdate()
                     pub::AI::CDirectiveGotoOp op;
                     op.GotoKind = GOTO_KIND_OBJECT;
                     op.TargetID = (int32_t)watched->GetID();
-                    op.ArrivalRange = 100.0f;   // 0x42c80000
+                    op.ArrivalRange = 100.0f;
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
                     // Retail then tests the literal 1 it just stored; that branch is dead.
@@ -304,7 +304,7 @@ int CBaseFollowerBehavior::OnUpdate()
         // pushed dword, not the order block), i.e. IObjInspect::get_physical_radius.
         // The candidate is not null-tested.
         IObjInspect const* const candidate =
-            sys->Timers.FindVerifiedObject(&order.DockObjectID);   // FUN_062e74a0
+            sys->Timers.FindVerifiedObject(&order.DockObjectID);
         float candidateRadius = 0.0f;
         Vector candidateCenter = { 0.0f, 0.0f, 0.0f };
         candidate->GetPhysicalRadius(candidateRadius, candidateCenter);
@@ -328,7 +328,7 @@ int CBaseFollowerBehavior::OnUpdate()
             // IObjAffect (IObjRW's second base, +4) slot 25 go_tradelane; named from Server.dll's
             // Ship forwarder .text:06d028c0. Retail pushes a dword holding midLane plus pad;
             // the callee reads only the low byte.
-            IObjRW* const secondary = sys->Timers.FindVerifiedObject(&order.SecondaryObjectID);   // FUN_062e74a0
+            IObjRW* const secondary = sys->Timers.FindVerifiedObject(&order.SecondaryObjectID);
             IObjAffect* const affect = owner;
             int const committed =
                 affect->GoTradelane(candidate, secondary,
@@ -351,7 +351,7 @@ int CBaseFollowerBehavior::OnUpdate()
             m_DockDelegate->OnApplyDirective(&op);
             // FUN_062c50c0 copies the offset into the delegate's +0x444.
             Vector const offset = GetRotatedOffset();
-            static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);   // FUN_062c50c0
+            static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
             m_DockDelegate->OnEngage();
         }
         m_DockDelegateActive = 1;
@@ -384,7 +384,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
     if (reachedPayload)
     {
-        UpdateTickPayload(m_DeltaTime);   // FUN_062cbcf0
+        UpdateTickPayload(m_DeltaTime);
     }
     else
     {
@@ -394,7 +394,8 @@ int CBaseFollowerBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// FUN_062cbcf0. Switches on formationParams.formationExitMode (SystemManager+0x1810), unsigned.
+// Switches on formationParams.formationExitMode (SystemManager+0x1810), unsigned.
+// Retail: 0x062cbcf0
 void CBaseFollowerBehavior::UpdateTickPayload(float delta)
 {
     SystemManager* const sys = m_SysMgr;
@@ -410,16 +411,16 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
         // The cached physical centre (latch +0x157a).
         sys->SelfTarget.RefreshPos();
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
-        GetIfacePositionOrZero(&leaderPos, leader);   // FUN_062e60e0
+        GetIfacePositionOrZero(&leaderPos, leader);
         Vector const away{ sys->SelfTarget.CachedPos.x - leaderPos.x,
                            sys->SelfTarget.CachedPos.y - leaderPos.y,
                            sys->SelfTarget.CachedPos.z - leaderPos.z };
-        m_Face.SetDirection(away);                            // FUN_062d7590
+        m_Face.SetDirection(away);
         m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
         (void)m_Face.Update(delta);
         // Move along minus the own forward column.
         Matrix const& ownBasis = sys->SelfTarget.Iface->GetTransform().rotation;
-        m_Move.SetDirection(Vector{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] }); // FUN_062d5890
+        m_Move.SetDirection(Vector{ -ownBasis.e[0][2], -ownBasis.e[1][2], -ownBasis.e[2][2] });
         (void)m_Move.Update(delta);
         return;
     }
@@ -441,10 +442,10 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     }
 }
 
-// Slot 1, LAB_062cb470.
+// Retail: 0x062cb470
 bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const bound = BindContext(owner, manager, sys);           // FUN_062d2090
+    bool const bound = BindContext(owner, manager, sys);
     if (!bound)
         return bound;
 
@@ -452,24 +453,24 @@ bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
     // Each Idea gets (this->Owner, this->Sys, Manager); the results are discarded.
     (void)m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     (void)m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_MatchThrottle.SetMatchNudge(true);                              // FUN_062d6720
-    m_MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
+    m_MatchThrottle.SetMatchNudge(true);
+    m_MatchThrottle.SetAllowAfterburner(true);
     (void)m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
     (void)m_BreakAway.SetContext(m_OwnerContext, m_SysMgr, manager);
     (void)m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
     return bound;
 }
 
-// Slot 3, FUN_062cb540.
+// Retail: 0x062cb540
 void CBaseFollowerBehavior::OnEngage()
 {
-    CBehavior::OnEngage();                                              // FUN_062d20d0
+    CBehavior::OnEngage();
     m_LeaderLeftSystem = 0;
     m_InTradeLane = 0;
     m_LeftTradeLane = 0;
-    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);                     // FUN_062e9030
-    m_SysMgr->Thrust.SetThrustersActive(false);                    // FUN_062e9120
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
+    m_SysMgr->Thrust.SetThrustersActive(false);
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_DockDelegateActive = 0;
     m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];        // Manager+0x190
     m_GotoDelegateActive = 0;
@@ -478,7 +479,7 @@ void CBaseFollowerBehavior::OnEngage()
     m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];        // Manager+0x17c
 }
 
-// Slot 4, FUN_062cb5e0.
+// Retail: 0x062cb5e0
 void CBaseFollowerBehavior::OnDisengage()
 {
     if (m_InTradeLane != 0)
@@ -506,10 +507,11 @@ void CBaseFollowerBehavior::OnDisengage()
     m_GotoDelegateActive = 0;
     m_GotoDelegate = nullptr;
     m_DockDelegate = nullptr;
-    CBehavior::OnDisengage();                                              // FUN_062d20f0
+    CBehavior::OnDisengage();
 }
 
-// Slot 8, LAB_062cb6d0: unless the dock delegate runs or a lane order is out.
+// Unless the dock delegate runs or a lane order is out.
+// Retail: 0x062cb6d0
 void CBaseFollowerBehavior::PostUpdate()
 {
     if (m_DockDelegateActive != 0 || m_InTradeLane != 0)
@@ -517,14 +519,15 @@ void CBaseFollowerBehavior::PostUpdate()
     m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-// Slot 17, LAB_062cbfc0: the base Behavior body with its argument overwritten by 0.
+// The base Behavior body with its argument overwritten by 0.
+// Retail: 0x062cbfc0
 void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 {
     (void)dir;
     m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
 }
 
-// Slot 21, LAB_062cf300.
+// Retail: 0x062cf300
 void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     IObjRW* const lead = WatchedObject(m_LeadWatcher);
@@ -534,7 +537,7 @@ void CBaseFollowerBehavior::OnObjectLeftSystem(unsigned int leftID)
         m_LeadWatcher.Set(nullptr);
 }
 
-// Slot 22, FUN_062cbea0.
+// Retail: 0x062cbea0
 void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     if (m_DockDelegateActive != 0 && m_DockDelegate != nullptr)

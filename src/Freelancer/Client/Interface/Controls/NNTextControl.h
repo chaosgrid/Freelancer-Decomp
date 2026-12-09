@@ -26,10 +26,9 @@ class CNNTextControl : public CWinControl
 public:
     // FUN_00589ba0.
     CNNTextControl();
-    // FUN_00589d50.
     ~CNNTextControl() override;
 
-    // FUN_0058a110 (thiscall, RET 0x28). FontScale is never read by the retail body.
+    // FontScale is never read by the retail body.
     void Init(char const* styleName, Vector const* inPosition, char const* hardpoint,
               float inWidth, float inHeight, float fontScale, unsigned ids, int inJustification,
               int inTextToolTipIDs, unsigned char inTopLeftAnchor);
@@ -48,7 +47,7 @@ public:
     // 0x004d2c26, 0x004d2c87, 0x004d59ba, 0x004d5a49, 0x004ddfb0, 0x004ddfec, 0x004eeffa.
     void SetNumberText(char const* format);
 
-    // FUN_0058a740 (thiscall, RET 4) -- a different font is stored in the Font::String (+0x1c),
+    // A different font is stored in the Font::String (+0x1c),
     // every child slot gets vt+8 with it, and +0x28 = 0. Init inlines the same body.
     void SetFont(IFont* font);
 
@@ -65,7 +64,7 @@ public:
     // +0xb0 + +0x68). Callers: NN_Preferences::RefreshRows 0x004b098e / 0x004b1350.
     void SetWidth(float newWidth);
 
-    // LAB_0058ae70: anchor text to the centre of the requested rectangle.
+    // Anchor text to the centre of the requested rectangle.
     void SetPosition(Vector const* newPosition) override;
 
     // slot 9 FUN_00589ed0 (RET 8) -- Win3D's Create body inlined (reparent, register, flags),
@@ -80,7 +79,7 @@ public:
     // the parent's WinControl face property 0x46 with this control; true.
     bool HitTest(Vector const* ray) override;
 
-    // slot 19 FUN_0058ad90 (RET 4) -- only with +0x35c: a {-1, 3} event tells the parent
+    // Only with +0x35c: a {-1, 3} event tells the parent
     // property 0x27; a captured control leaves the capture stack and on {-1, 1} tells the
     // parent 0x26 (true); any other {-1, n != 1} event pushes it on the capture stack (true).
     bool MouseEvent(Win3DMouseEvent const* event) override;
@@ -90,7 +89,7 @@ public:
     // WinControl's FUN_005a0950, no mesh update and no child walk.
     void SetOrientation(Matrix const* newOrientation) override;
 
-    // slot 12 LAB_0058afd0 -- slot 12 on every inactive child; a running typewriter (+0x389) is
+    // Slot 12 on every inactive child; a running typewriter (+0x389) is
     // stopped and the whole pending text (+0x370) shown.
     void UpdateInactive() override;
 
@@ -123,8 +122,8 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    float m_Width;                    // +0x32c
-    float m_Height;                   // +0x330
+    float m_Width;
+    float m_Height;
 
 protected:
     FontString* m_FontString;        // +0x334 -- operator_new(0x34) + FUN_004144b0 in the ctor
@@ -152,7 +151,7 @@ private:
     float m_TypeElapsed;              // +0x368 -- ctor 0; property 0x50 resets it to 0
     float m_TypeInterval;             // +0x36c -- ctor 0.05f; property 0x50: B * 0.001f
     wchar_t* m_PendingText;           // +0x370 -- the typewriter's full text (free()d)
-    unsigned m_PendingCapacity;       // +0x374
+    unsigned m_PendingCapacity;
     unsigned char m_TopLeftAnchor;   // +0x378 -- Init's last argument; 0 = property 6 re-centres
     unsigned char m_Blink;           // +0x379 -- property 0x51; Update's colour blink runs
     unsigned char m_BlinkPhase;       // +0x37a -- toggled once per whole second of blink time
@@ -196,7 +195,7 @@ public:
     // 0.5 s the cursor is appended or removed; then TextControl's Update FUN_0058b060. Not
     // editable: nothing at all (not even TextControl's Update).
     void Update() override;
-    // slot 20 LAB_0058b7a0 (RET 8) -- Enter, Backspace and characters (numpad digits folded
+    // Enter, Backspace and characters (numpad digits folded
     // onto '0'..'9', UTF-8 byte -> wide char) while active and editable.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
     // slot 42 LAB_0058c030 (RET 0xc) -- 0x1d drops the cursor flag before TextControl's text

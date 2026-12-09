@@ -7,34 +7,34 @@
 #include "NNModal.h"
 
 #include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
-#include "NeuroNet/Economy/BaseMarket.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
+#include "NeuroNet/Economy/BaseMarket.h"
 #include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
 #include "Space/HUD/HUDComm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
 #include "Common/Fonts/IDsStrings.h"   // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/Mouse.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
 #include "GameFlow/LocationController.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
-#include "NeuroNet/Economy/InfocardMap.h"  // InfocardMapCreate / InfocardMapDestroy (FUN_00458790 / FUN_00458860)
-#include "NeuroNet/Missions/KnowledgeMap.h" // KnowledgeMapCreate / KnowledgeMapDestroy (FUN_00459830 / FUN_00459900)
+#include "NeuroNet/Economy/InfocardMap.h"
+#include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"   // FontString::Construct (FUN_004144b0)
-#include "Interface/Controls/NNRolloverControl.h"   // NNRolloverShowHoverGlobal (FUN_004b62d0)
-#include "Interface/Controls/ToolTipHoverInfo.h" // ToolTipHoverInfo, ToolTipHoverInfo::Reset (FUN_004963a0)
-#include "GameFlow/NavBar.h"       // CNavBar::HasServiceWindow (FUN_00442720)
+#include "Interface/Controls/NNRolloverControl.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
+#include "GameFlow/NavBar.h"
 #include "NNArrivalText.h"
 #include "NNMainButton.h"
-#include "NNMessaging.h"  // NNVoiceInit (FUN_00489de0)
-#include "NeuroNet/Economy/NNTrade.h"      // g_NNTrade (DAT_006724b4)
+#include "NNMessaging.h"
+#include "NeuroNet/Economy/NNTrade.h"
 #include "NeuroNet/Missions/NNStoryStar.h" // g_MissionObjectiveWindow (DAT_00672400), StoryStarReset
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
 #include "Interface/Controls/UIPulse.h"   // g_NNPalettePaleGreen (DAT_00679b90)
-#include "Space/PlayerBehavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
+#include "Space/PlayerBehavior.h"
 #include "GameFlow/RoomControl.h"  // CRoomRuntime::GetRoomID (runtime +0x38)
 #include "Space/Letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/Win3D.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
-#include "Interface/WinFactory.h"   // WinFactoryCreate (FUN_0059db20)
+#include "Interface/Win3D.h"
+#include "Interface/WinFactory.h"
 
-#include "Common/FLIDMaker.h"     // CreateID, MakeLocationID
+#include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
@@ -42,8 +42,8 @@
 #include <wchar.h>
 #include <windows.h>
 
-bool g_NNScreenUp = false;              // DAT_0067dcc8
-CNNMainButton* g_NNMainButton = nullptr; // DAT_0066d3f0
+bool g_NNScreenUp = false;
+CNNMainButton* g_NNMainButton = nullptr;
 
 // Constants local to this file.
 namespace
@@ -53,39 +53,39 @@ namespace
     unsigned const NN_VOICE_CLICK_ON_CHARACTERS_ID = CreateID("click_on_characters_and_buttons");
 } // namespace
 
+// Retail: 0x0045a460
 void NNMainButtonOnModalOpen()
 {
-    // FUN_0045a460.
     if (g_NNMainButton == nullptr)
         return;
     g_NNMainButton->ClosePanel();
 }
 
+// Retail: 0x0045a780
 void NNMainButtonSetPanelOrigin(int panelID, Vector const* origin)
 {
-    // FUN_0045a780.
     if (g_NNMainButton == nullptr)
         return;
     g_NNMainButton->SetPanelOrigin(panelID, origin);
 }
 
+// Retail: 0x0045a7a0
 CWinControl* NNMainButtonGetPanelButton(int panelID)
 {
-    // FUN_0045a7a0.
     if (g_NNMainButton == nullptr)
         return nullptr;
     return g_NNMainButton->GetPanelButton(panelID);
 }
 
+// Retail: 0x0045a470
 bool NNMainButtonHasActivePanel()
 {
-    // FUN_0045a470.
     if (g_NNMainButton == nullptr)
         return false;
     return g_NNMainButton->HasActivePanel();
 }
 
-CWinControl* g_NNMissionMessage = nullptr; // DAT_00671ff4
+CWinControl* g_NNMissionMessage = nullptr;
 
 void NNMissionMessageDestroy()
 {
@@ -97,7 +97,7 @@ void NNMissionMessageDestroy()
     CWin3D::DeleteTree(window);
 }
 
-unsigned char g_NNStoryStarKeepPending = 0; // DAT_0066d35a
+unsigned char g_NNStoryStarKeepPending = 0;
 
 void NNSystemInit(bool createMainButton)
 {
@@ -112,9 +112,9 @@ void NNSystemInit(bool createMainButton)
     NNVoiceInit();
 }
 
+// Retail: 0x0045a140
 void NNSystemShutdown()
 {
-    // FUN_0045a140 (cdecl).
     // The pointer is re-read between Destroy and delete.
     if (g_NNMainButton != nullptr)
     {
@@ -177,18 +177,18 @@ void NNMainButtonOnUnclaimedMouse(unsigned msg, unsigned wParam, unsigned lParam
     NNVoiceEnqueue(NN_VOICE_CLICK_ON_CHARACTERS_ID, 0);
 }
 
+// Retail: 0x004a7670
 unsigned char NNModalPauseGame()
 {
-    // FUN_004a7670.
     SetClientServerTickPause(true);
     unsigned char const previous = GetClientMouseCursorDrawFlag();
     SetClientMouseCursorDrawFlag(1);
     return previous;
 }
 
+// Retail: 0x004a7690
 void NNModalResumeGame(unsigned char cursorDrawFlag)
 {
-    // FUN_004a7690.
     SetClientServerTickPause(false);
     SetClientMouseCursorDrawFlag(cursorDrawFlag);
 }

@@ -129,7 +129,6 @@ struct CharacterDescription
     unsigned Filter;
 };
 
-// Retail size 0x60.
 class COMMON_API MissionVendorProperties
 {
 public:
@@ -150,13 +149,13 @@ public:
     // Server.dll's BaseDB stamps the handle into Key (FUN_06d13070 .text:06d131c3)
     // and keys the offer by BaseId.
     int Key;                    // +0x00  default -1
-    unsigned BaseID;            // +0x04
-    unsigned OfferID;           // +0x08
-    unsigned OfferKind;         // +0x0C
+    unsigned BaseID;
+    unsigned OfferID;
+    unsigned OfferKind;
     unsigned MissionClass;      // +0x10  1=destroy,2=destroyinstall,3=assassinate,...
     FmtStr Title;               // +0x14  sizeof 0x18 (6 DWORDs)
-    FmtStr Description;         // +0x2C
-    FmtStr Briefing;            // +0x44
+    FmtStr Description;
+    FmtStr Briefing;
     // +0x5C. freelancer.exe's NN_MissionVendor reads it as the reward in credits
     // (0x0048ca94..0x0048cab7: nonzero -> FmtStr mad-lib 0x732 + append_int(value), zero ->
     // mad-lib 0x741).
@@ -190,12 +189,11 @@ public:
     // Server.dll's FUN_06d13270 fills a local one field by field (.text:06d1329f)
     // before marshalling it.
     int Key;              // +0x00  default -1
-    unsigned TargetID;     // +0x04
-    bool Accepted;        // +0x08
+    unsigned TargetID;
+    bool Accepted;
     FmtStr Reason;         // +0x0C  sizeof 0x18
 };
 
-// Retail size 0x60.
 class COMMON_API NewsBroadcastProperties
 {
 public:
@@ -216,11 +214,11 @@ public:
     // Server.dll's BaseDB stamps Key (FUN_06d13350 .text:06d134a3) and keys the
     // broadcast by BaseId.
     int Key;                    // +0x00  default -1
-    unsigned BaseID;            // +0x04
+    unsigned BaseID;
     bool Breaking;             // +0x08  from NewsBroadcastDescription::bBreaking
     bool Autoselect;           // +0x09  from NewsBroadcastDescription::bAutoselect (+2 bytes padding follows)
     unsigned Icon;              // +0x0C  from NewsBroadcastDescription::Icon
-    FmtStr CategoryName;        // +0x10
+    FmtStr CategoryName;
     FmtStr Headline;            // +0x28  the list entry and the story title (freelancer NNNews.cpp)
     FmtStr Text;                // +0x40  the story text
     char* LogoTexture;          // +0x58  heap-owned (malloc_strcpy/malloc_strfree); nullptr => fall back to "genericnews"
@@ -248,15 +246,15 @@ public:
     //         by BaseDB::ExitLocation, FUN_06d143e0),
     //   +0x08 the room (FUN_06d14870 .text:06d1487b keys the LOCATION map by it),
     //   +0x5c the script-behaviour handle (FUN_06d14ac0 .text:06d14b5f).
-    unsigned Key;               // +0x00
-    unsigned SessionID;         // +0x04
-    unsigned RoomID;            // +0x08
+    unsigned Key;
+    unsigned SessionID;
+    unsigned RoomID;
     // +0x0C / +0x10 / +0x58: init fills them from CharacterDescription's VoiceId / FactionId / Script, and freelancer.exe's
     // CharacterObject reads +0x0C as the ids of the name it shows (FUN_00444290 0x004447f6,
     // FUN_0041c770), +0x10 as the faction marked met on a click (FUN_00445c10 0x00445c32 and
     // FUN_00445720 0x004459ee), and +0x58 as the idle script it plays (0x00444812).
-    unsigned NameIDs;           // +0x0C
-    unsigned FactionID;         // +0x10
+    unsigned NameIDs;
+    unsigned FactionID;
     wchar_t* NameWide;          // +0x14  wide string
     // +0x1c / +0x20 / +0x60: Server's BaseDB stores CharType 1 for a player (.text:06d1201a) and 0 for a placed character
     // (.text:06d121fb), with the placement's posture (.text:06d12202); freelancer.exe's
@@ -264,12 +262,12 @@ public:
     // CharacterObject treats CharType 1 as the shared-deform player. VoiceId is
     // CreateID(voice) on the server (.text:06d12005) and Content's voice on a bar character.
     char* NameAnsi;             // +0x18  heap-owned (malloc_strcpy); the character-placement name
-    unsigned CharType;          // +0x1C
-    unsigned Posture;           // +0x20
+    unsigned CharType;
+    unsigned Posture;
     Costume Cost;               // +0x24  4+8+1 dwords = 0x34 bytes
     char* Script;               // +0x58  heap-owned (malloc_strcpy); the idle script (Thorn file)
-    unsigned BehaviorID;        // +0x5C
-    unsigned VoiceID;           // +0x60
+    unsigned BehaviorID;
+    unsigned VoiceID;
 };
 
 // AmbientScriptDescription — input to pub::GF::AmbientScriptCreate.
@@ -281,9 +279,9 @@ public:
 struct AmbientScriptDescription
 {
     unsigned RoomID;      // +0x00  BaseDB room/location key (BaseDB::FindLocation)
-    unsigned ScriptID;    // +0x04
+    unsigned ScriptID;
     unsigned Flags;       // +0x08  only the low byte is read (AmbientScriptProperties::init)
-    char const* Name;     // +0x0C
+    char const* Name;
     // +0x10. pub::GF::AmbientScriptCreate reads one dword here (.text:06d1851a `MOV EAX,[ESI+0x10]`) and FUN_06d15390 /
     // FUN_06d12520 store it as the new record's session filter (record+0x04,
     // .text:06d1267f), the value FUN_06d11b50 compares against each session id.
@@ -394,10 +392,9 @@ protected:
     // copies whatever the source has); CostumeHint::CostumeHint() (0xb1370) sets it
     // to 1 explicitly, consistent with a type-tag/kind discriminator for the
     // BaseHint-derived hint family (CostumeHint is the only known subclass).
-    unsigned m_Kind;              // +0x04
+    unsigned m_Kind;
 };
 
-// Retail size 0x3c.
 struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 {
     CCostumeHint();
@@ -418,7 +415,7 @@ private:
     // copy ctor (06311280) copies all thirteen dwords, operator= (063112b0) is Costume's
     // count-bounded operator=, and Serialize / UnSerialize move exactly sizeof(Costume) = 0x34
     // bytes. Content's FUN_06eba720 fills it from a dialog Costume.
-    Costume m_Cost;               // +0x08..+0x3B
+    Costume m_Cost;
 };
 
 // ---------------------------------------------------------------------------
@@ -445,5 +442,5 @@ struct COMMON_API CBase
     CObject* GetCObject() const { return m_Object; }
 
 protected:
-    CObject* m_Object;            // +0x04
+    CObject* m_Object;
 };

@@ -10,8 +10,8 @@
 #include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Space/Effects/JumpEffect.h"        // JumpShipEffect (the Ship's +0x188)
-#include "SpaceApp.h"        // SetPendingLandBase (FUN_00548ef0)
-#include "PlayerBehavior.h"    // GetPlayerObjRW (FUN_0054baf0)
+#include "SpaceApp.h"
+#include "PlayerBehavior.h"
 
 #include <cmath>
 #include <cstring>
@@ -94,9 +94,9 @@ CAction_Land::~CAction_Land()
     // FUN_00542d40: the compiler's own sequence for this class.
 }
 
+// Retail: 0x00542d10
 char const* CAction_Land::GetID() const
 {
-    // LAB_00542d10
     return "Land";
 }
 
@@ -156,9 +156,9 @@ void CAction_Land::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
     object->BeamObject(newPosition, object->GetOrientation(), false);
 }
 
+// Retail: 0x00542f10
 CAction_JumpOut::CAction_JumpOut(CClientShipGameobj* inShip, float inDuration, unsigned inGateType)
 {
-    // FUN_00542f10
     m_Ship = inShip;
     m_Done = false;
     m_Elapsed = 0.0f;
@@ -209,9 +209,9 @@ CAction_JumpOut::~CAction_JumpOut()
     // FUN_00543130: the compiler's own sequence for this class.
 }
 
+// Retail: 0x00543100
 char const* CAction_JumpOut::GetID() const
 {
-    // LAB_00543100
     return "JumpOut";
 }
 

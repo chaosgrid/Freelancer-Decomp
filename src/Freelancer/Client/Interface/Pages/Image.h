@@ -17,9 +17,7 @@ struct IImage
 {
     // FUN_00565080 (body) / LAB_00565090 (deleting): only the vptr store.
     virtual ~IImage();
-    // slot 1
     virtual bool Load(char const* path) = 0;
-    // slot 2
     virtual void Draw() = 0;
 };
 
@@ -32,25 +30,25 @@ struct CUIImage : public IImage  // retail: Image
     // FUN_00565010 (FUN_005650b0 deleting).
     ~CUIImage() override;
 
-    // FUN_00565430 (RET 4): by the extension after the last '.', "bmp" (DACOM stricmp) goes to
+    // By the extension after the last '.', "bmp" (DACOM stricmp) goes to
     // LoadBmp; everything else, including no extension, to LoadTGA.
     bool Load(char const* path) override;
-    // FUN_00565a10: nothing without a BigImage; otherwise the 2D ortho set-up, seven saved
+    // Nothing without a BigImage; otherwise the 2D ortho set-up, seven saved
     // render states, two texture stages, and the BigImage drawn over the whole surface.
     void Draw() override;
 
-    // FUN_005650d0: release the BigImage and clear +0x14.
+    // Release the BigImage and clear +0x14.
     void Release();
-    // FUN_005650f0 (RET 4): LoadImageA the DIB <data path>[\]<tgaPath><Path> into a BigImage.
+    // LoadImageA the DIB <data path>[\]<tgaPath><Path> into a BigImage.
     bool LoadBmp(char const* path);
-    // FUN_00565490 (RET 4): map the TGA through a "FileSystem" rooted at tgaPath and build a
+    // Map the TGA through a "FileSystem" rooted at tgaPath and build a
     // BigImage from the mapped pixels (32-bit formats only).
     bool LoadTGA(char const* path);
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has 0x10 bytes here (+0x04..+0x13) that nothing writes or reads.
-    IBigImage2* m_BigImage; // +0x14
+    IBigImage2* m_BigImage;
 
     CUIImage(CUIImage const&) = delete;
     CUIImage& operator=(CUIImage const&) = delete;

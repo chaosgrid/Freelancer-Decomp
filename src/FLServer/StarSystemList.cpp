@@ -10,7 +10,7 @@
 #include "StarSystemList.h"
 #include "IFLListBox.h"
 #include "ResourceStrings.h"
-#include "Server/StarSystem.h"     // SysDB::SysMap
+#include "Server/StarSystem.h"
 #include "Server/PlayerDB.h"  // Players
 #include "Common/Universe.h"  // Universe::get_system / GetFirstSystem / GetNextSystem
 
@@ -37,7 +37,8 @@ void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 	UnlockServer();
 }
 
-// .text:004177d0 — retail inlines GetSystemName.
+// Retail inlines GetSystemName.
+// Retail: 0x004177d0
 void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
 {
 	LockServer();

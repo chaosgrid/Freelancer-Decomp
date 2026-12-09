@@ -14,12 +14,12 @@
 
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"     // ComputeExplosiveImpulses (Disconnect)
-#include "Common/PhyArch.h"  // PhyArch::Part (Connect)
+#include "Common/CmnMisc.h"
+#include "Common/PhyArch.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
@@ -81,9 +81,9 @@ CAttachedEquip::CAttachedEquip(CAttachedEquip const& other)
     // is copied; the pad bytes +0x39..+0x3b are not.
 }
 
+// Retail: 0x06293160
 CAttachedEquip::~CAttachedEquip()
 {
-    // FUN_06293160
     if (m_Debris != nullptr)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CAttachedEquipSource, 0x22,
@@ -120,7 +120,6 @@ void CAttachedEquip::SetHitPoints(float hit)
     m_HitPts = hit;
 }
 
-// RVA 0xc75d0
 void CAttachedEquip::SetFate(DamageEntry::SubObjFate fateValue)
 {
     m_Fate = (int)(fateValue);
@@ -157,9 +156,9 @@ bool CAttachedEquip::Connect(char const* hpName)
     return m_Attachment->Connect(this);
 }
 
+// Retail: 0x06293380
 void CAttachedEquip::Disconnect()
 {
-    // FUN_06293380
     if (IsConnected())
     {
         if (m_Fate == FATE_DEBRIS)
@@ -214,7 +213,6 @@ long CAttachedEquip::GetRootIndex() const
 
 bool CAttachedEquip::GetVelocity(Vector& out) const
 {
-    // RVA 0x334e0
     out.x = 0.0f;
     out.y = 0.0f;
     out.z = 0.0f;
@@ -279,6 +277,7 @@ CObject* CAttachedEquip::GetPhysicsOwner() const
     return m_Attachment->GetPhysicsOwner();
 }
 
+// Retail: 0x062936a0
 bool CAttachedEquip::IsInstOnEquip(long instIndex) const
 {
     // RVA 0x336a0: the virtual GetRootIndex is called again for IsDescendant.

@@ -78,21 +78,15 @@ public:
     // FUN_0055d610 (slot 0 FUN_0055a640 is its scalar deleting wrapper)
     ~CNNButtonControl() override;
 
-    // slot 5 FUN_0055b4a0 (RET 4)
     void SetPosition(Vector const* newPosition) override;
-    // slot 7 LAB_0055b5c0 (RET 4)
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 9 FUN_0055a6b0 (RET 8) -- Data is the INI_Reader positioned on this control's section
+    // Data is the INI_Reader positioned on this control's section
     bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_0055b660
     void Update() override;
-    // slot 13 FUN_0055af90
     void Draw() override;
-    // slot 15 FUN_0055b8a0 (RET 4)
     void MouseEnter(Vector const* ray) override;
-    // slot 16 FUN_0055b900 (RET 4)
     void MouseLeave(Vector const* ray) override;
-    // slot 19 FUN_0055b950 (RET 4)
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 34 FUN_0055bde0
     void ShowToolTip() override;
@@ -111,7 +105,7 @@ public:
               unsigned char newNoZEnable, int newToolTipIDs, int newToolTip2IDs,
               int newCommandID);
 
-    // FUN_0055bfc0 (RET 4) -- +0x335. Callers: NN_LoadSave and NN_Preferences.
+    // +0x335. Callers: NN_LoadSave and NN_Preferences.
     void SetMontageMode(unsigned char mode) { m_MontageMode = mode; }
 
     // Retail +0x330 / +0x331 / +0x337, for owners that write a button's state directly rather
@@ -126,27 +120,27 @@ public:
     void SetColour(void const* rgba) { memcpy(m_Colour, rgba, sizeof(m_Colour)); }
 
 protected:
-    int m_ToolTip2IDs;               // +0x32c
-    unsigned char m_ButtonBits;      // +0x330
-    unsigned char m_ButtonOptionBits;     // +0x331
-    unsigned char m_Spin;           // +0x332
-    unsigned char m_Blink;          // +0x333
-    unsigned char m_BlinkPhase;     // +0x334
-    unsigned char m_MontageMode;     // +0x335
-    unsigned char m_UseColour;      // +0x336
-    unsigned char m_Glow;           // +0x337
+    int m_ToolTip2IDs;
+    unsigned char m_ButtonBits;
+    unsigned char m_ButtonOptionBits;
+    unsigned char m_Spin;
+    unsigned char m_Blink;
+    unsigned char m_BlinkPhase;
+    unsigned char m_MontageMode;
+    unsigned char m_UseColour;
+    unsigned char m_Glow;
 public:
-    ButtonMontageTile* MontageTile; // +0x338
+    ButtonMontageTile* MontageTile;
 protected:
-    float m_SpinAngle;               // +0x33c
-    float m_SpinSpeed;               // +0x340
-    float m_BlinkTimer;              // +0x344
-    unsigned long m_GlowARGB;        // +0x348
-    int m_CommandID;                 // +0x34c
+    float m_SpinAngle;
+    float m_SpinSpeed;
+    float m_BlinkTimer;
+    unsigned long m_GlowARGB;
+    int m_CommandID;
     std::string m_Mesh2;             // retail +0x350 (VC6 std::string)
     std::string m_SoundName;         // retail +0x360 (VC6 std::string)
-    unsigned char m_Colour[4];       // retail +0x370
-    int m_UISoundSlot;               // retail +0x374
+    unsigned char m_Colour[4];
+    int m_UISoundSlot;
 
 private:
     CNNButtonControl(CNNButtonControl const&) = delete;
@@ -175,19 +169,12 @@ public:
     // FUN_0055d710 (slot 0 FUN_0055d6f0 is its scalar deleting wrapper)
     ~CNNToggleButtonControl() override;
 
-    // slot 5 LAB_0055c510 (RET 4)
     void SetPosition(Vector const* newPosition) override;
-    // slot 7 LAB_0055c5a0 (RET 4)
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 9 FUN_0055bfd0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_0055c690
     void Update() override;
-    // slot 13 LAB_0055c3b0
     void Draw() override;
-    // slot 19 LAB_0055cd20 (RET 4)
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 42 LAB_0055cf90 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
     // slot 45 FUN_0055cc90
     void Activate() override;
@@ -208,11 +195,11 @@ private:
     // retail +0x378: torn down after the two strings declared behind it -- the retail order of
     // FUN_0055d710.
     CClientMeshHolder m_ToggleMesh;
-    int m_ToggleState;               // retail +0x3a0
+    int m_ToggleState;
     std::string m_SoundState0;       // retail +0x3a4 (VC6 std::string)
     std::string m_SoundState1;       // retail +0x3b4 (VC6 std::string)
-    int m_UISoundSlotState0;         // retail +0x3c4
-    int m_UISoundSlotState1;         // retail +0x3c8
+    int m_UISoundSlotState0;
+    int m_UISoundSlotState1;
 
 private:
     // The block Create, Init and Update inline after loading the +0x378 holder: with an instance, the
@@ -243,7 +230,7 @@ private:
     CNNRichTextButtonControl& operator=(CNNRichTextButtonControl const&) = delete;
 };
 
-// FUN_0055a490 (cdecl) -- both outputs zeroed, then "tractor" 0x8b / 0xbc2, "next" 0x1d / 0xbb9,
+// Both outputs zeroed, then "tractor" 0x8b / 0xbc2, "next" 0x1d / 0xbb9,
 // "prev" 0x1e / 0xbba, "next_subtarget" 0x21 / 0x41f, "prev_subtarget" 0x22 / 0x420 (stricmp,
 // first match wins). Callers: Create's "event" and Init.
 void ButtonKeyCommandLookup(char const* keyName, int* outCommandID, int* outToolTipIDs);

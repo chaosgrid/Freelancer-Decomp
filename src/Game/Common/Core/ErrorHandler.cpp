@@ -10,7 +10,7 @@
 #include "Common/INIReader.h"  // INI_Reader (activate)
 #include "Common/CmnMisc.h"
 #include "Common/File.h"    // File (the log node's embedded file)
-#include "DACOM/DACOM.h"       // FDUMP
+#include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstdarg>
@@ -28,8 +28,8 @@ namespace
     // The log-channel node, sizeof 0xA0 (operator new(0xa0) in new_log and activate).
     struct LogEntry
     {
-        LogEntry* Next;   // +0x00
-        bool Enabled;    // +0x04
+        LogEntry* Next;
+        bool Enabled;
         int LogID;         // +0x08  FdumpHook matches it against (Flags >> 4) unless -1
         int SeverityLimit; // +0x0C  FdumpHook drops a call whose severity nibble is
                            //        above it (unsigned compare); 100 by default, the exe
@@ -42,17 +42,17 @@ namespace
         ::File LogFile;       // +0x14  the exported File class (File.h);
                            //        File.Handle is node +0x94
 
-        // FUN_0630b0d0: default-reset a freshly allocated node.
+        // Default-reset a freshly allocated node.
         void ResetDefaults();
 
-        // FUN_0630b0f0: (re)configure the node's name/routing.
+        // (re)configure the node's name/routing.
         void Configure(char const* name, int id, int limit, bool flagText, bool flagWindow);
 
-        // FUN_0630b220: closes the file before the member File is destroyed.
+        // Closes the file before the member File is destroyed.
         ~LogEntry();
     };
 
-    // FUN_0630b0d0
+    // Retail: 0x0630b0d0
     void LogEntry::ResetDefaults()
     {
         LogID = -1;
@@ -63,9 +63,10 @@ namespace
         Enabled = true;
     }
 
-    // FUN_0630b0f0. Name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
+    // Name[0]=='$' selects a virtual sink (DACOM stricmp) instead of opening a
     // real file ("wb"). Deviation: retail copies Name into the 0x80-byte buffer with an
     // unbounded loop; the port stops at the buffer.
+    // Retail: 0x0630b0f0
     void LogEntry::Configure(char const* name, int id, int limit, bool flagText,
                              bool flagWindow)
     {
@@ -100,7 +101,8 @@ namespace
         Active = Enabled && (Text || Window || LogFile.IsOpen());
     }
 
-    // FUN_0630b220. The callers delete the node (operator delete after the destructor).
+    // The callers delete the node (operator delete after the destructor).
+    // Retail: 0x0630b220
     LogEntry::~LogEntry()
     {
         LogFile.Close();
@@ -115,8 +117,8 @@ namespace
         return e->Active;
     }
 
-    LogEntry* g_ErrorLogListHead = nullptr;  // DAT_063fcf28
-    LogEntry* g_ErrorLogListTail = nullptr;  // DAT_063fcf2c
+    LogEntry* g_ErrorLogListHead = nullptr;
+    LogEntry* g_ErrorLogListTail = nullptr;
     void(__cdecl* g_PreviousFdump)(int, char const*, ...) = nullptr;  // DAT_063fcf38
     // DAT_063fcf30 / DAT_063fcf34: FdumpHook counts warnings and errors; activate zeroes both.
     // Retail never reads them back.
@@ -132,11 +134,12 @@ namespace
     }
 
     int(__cdecl* g_ErrorAssertHandler)(char const*, char const*, bool) =
-        &AssertHandlerDefault;  // PTR_LAB_063ed214
+        &AssertHandlerDefault;
 } // namespace
 
 namespace ErrorHandler
 {
+    // Retail: 0x0630b320
     void* __cdecl NewLog(char const* name, int logID, int severityLimit, bool text, bool window)
     {
         // 0xab320. Retail's operator new returns null on failure and the next read faults; the
@@ -176,7 +179,6 @@ namespace ErrorHandler
 
     void __cdecl LogEnable(int logID)
     {
-        // 0xab460
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (logID == -1 || e->LogID == logID)
@@ -189,7 +191,6 @@ namespace ErrorHandler
 
     void __cdecl LogDisable(int logID)
     {
-        // 0xab4b0
         for (LogEntry* e = g_ErrorLogListHead; e != nullptr; e = e->Next)
         {
             if (logID == -1 || e->LogID == logID)
@@ -200,6 +201,7 @@ namespace ErrorHandler
         }
     }
 
+    // Retail: 0x0630b4e0
     bool __cdecl IsLogEnabled(int logID)
     {
         // 0xab4e0. No -1 wildcard here, unlike log_enable/log_disable.
@@ -285,8 +287,9 @@ namespace ErrorHandler
     // Helpers local to this file.
     namespace
     {
-        // LAB_0630abd0, installed as FDUMP by activate. Retail returns 0 in EAX; the port's
+        // Installed as FDUMP by activate. Retail returns 0 in EAX; the port's
         // FDUMP pointer type (DACOM.h) is void.
+        // Retail: 0x0630abd0
         void __cdecl FdumpHook(int flags, char const* format, ...)
         {
             // Severity is the signed low nibble of Flags; 2 counts a warning, 1 an error.

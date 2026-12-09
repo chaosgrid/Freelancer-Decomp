@@ -59,7 +59,7 @@ void IVP_Triangle::calc_hesse()
     tmp_hesse.normize_plane();
 }
 
-// FUN_06378a40.
+// Retail: 0x06378a40
 IVP_Tri_Edge* IVP_Tri_Edge::other_side()
 {
     IVP_Triangle* const Other = triangle->other_side;
@@ -102,7 +102,8 @@ IVP_Triangle::~IVP_Triangle()
 // IVP_Poly_Surface
 // ---------------------------------------------------------------------------
 
-// FUN_06379b00, RET 8: writes only +0x04.
+// Writes only +0x04.
+// Retail: 0x06379b00
 void IVP_Poly_Surface::set(IVP_Template_Surface* TemplSurface, IVP_Object_Polygon_Tetra* Tetra)
 {
     (void)TemplSurface;
@@ -113,7 +114,8 @@ void IVP_Poly_Surface::set(IVP_Template_Surface* TemplSurface, IVP_Object_Polygo
 // P_Sur_2D_Point / P_Sur_2D_Line / P_Sur_2D_Triangle
 // ---------------------------------------------------------------------------
 
-// FUN_06378aa0: 7 zero dwords, +0x10 = arg.
+// 7 zero dwords, +0x10 = arg.
+// Retail: 0x06378aa0
 P_Sur_2D_Point::P_Sur_2D_Point(int32_t PointNum)
     : point_num(PointNum)
     , chain_mark(0)
@@ -125,8 +127,9 @@ P_Sur_2D_Point::P_Sur_2D_Point(int32_t PointNum)
     k[3] = 0.0f;
 }
 
-// FUN_06378ac0: 6 zero dwords; start /
+// 6 zero dwords; start /
 // end stored; only when both are set: delta = end - start for x and y.
+// Retail: 0x06378ac0
 P_Sur_2D_Line::P_Sur_2D_Line(P_Sur_2D_Point* StartPoint, P_Sur_2D_Point* EndPoint)
     : next(nullptr)
     , prev(nullptr)
@@ -142,8 +145,9 @@ P_Sur_2D_Line::P_Sur_2D_Line(P_Sur_2D_Point* StartPoint, P_Sur_2D_Point* EndPoin
     }
 }
 
-// FUN_06378a70: five zero dwords, then the three
+// Five zero dwords, then the three
 // point numbers at +0x08 / +0x0c / +0x10.
+// Retail: 0x06378a70
 P_Sur_2D_Triangle::P_Sur_2D_Triangle(int32_t Point0, int32_t Point1, int32_t Point2)
     : next(nullptr)
     , prev(nullptr)
@@ -153,8 +157,9 @@ P_Sur_2D_Triangle::P_Sur_2D_Triangle(int32_t Point0, int32_t Point1, int32_t Poi
     point_nums[2] = Point2;
 }
 
-// FUN_06378c10: (p.y - s.y) * dx + (s.x - p.x) * dy,
+// (p.y - s.y) * dx + (s.x - p.x) * dy,
 // returned on the x87 stack.
+// Retail: 0x06378c10
 double P_Sur_2D_Line::hesse_dist_to_point(const P_Sur_2D_Point* Point) const
 {
     const double A = ((double)(Point->k[1]) - start_point->k[1]) * delta_x;
@@ -179,7 +184,7 @@ int32_t P_Sur_2D_Line::point_lies_to_the_left(const P_Sur_2D_Point* Point) const
     return 1;
 }
 
-// FUN_06378b40, RET 8.
+// Retail: 0x06378b40
 int32_t P_Sur_2D_Line::has_points(const P_Sur_2D_Point* A, const P_Sur_2D_Point* B) const
 {
     if (B == nullptr)
@@ -214,10 +219,11 @@ double P_Sur_2D_Line::dist_to_point(const P_Sur_2D_Point* Point) const
     return Hesse / std::sqrt(Len2);
 }
 
-// FUN_06378c30. The dominant axis is x when |dx| > 1e-10f, else y when
+// The dominant axis is x when |dx| > 1e-10f, else y when
 // |dy| > 1e-10f, else the result is 0. On that axis: sign = +1 when delta > 0
 // else -1 (an int multiply), v = (p - s) * sign; v <= 1e-4f (or unordered)
 // -> 0; v >= float(|delta|) - 1e-4f -> 0; otherwise 1.
+// Retail: 0x06378c30
 int32_t P_Sur_2D_Line::point_lies_in_interval(const P_Sur_2D_Point* Point) const
 {
     int32_t Axis = 0;
@@ -250,13 +256,14 @@ int32_t P_Sur_2D_Line::point_lies_in_interval(const P_Sur_2D_Point* Point) const
     return 1;
 }
 
-// FUN_06378d10. Axis x when |dx| > 1e-8f, else y
+// Axis x when |dx| > 1e-8f, else y
 // when |dy| > 1e-8f, else Other->point_lies_in_interval(start_point).
 // On the axis: delta > 0 -> lo = start, hi = end, else lo = end, hi = start;
 // MinV = float(lo + 1e-8f), MaxV = float(hi - 1e-8f); with os / oe the other
 // line's start / end coordinate:
 //   os <= MinV (or unordered) and oe <= MinV (or unordered) -> 0;
 //   os < MaxV (or unordered) -> 1; oe < MaxV (or unordered) -> 1; else 0.
+// Retail: 0x06378d10
 int32_t P_Sur_2D_Line::overlaps_with_line(const P_Sur_2D_Line* Other) const
 {
     int32_t Axis;
@@ -374,8 +381,9 @@ int32_t P_Sur_2D_Line::is_crossing_line(const P_Sur_2D_Line* Other) const
 // P_Sur_2D
 // ---------------------------------------------------------------------------
 
-// FUN_06378fd0: all 8 dwords zero, then
+// All 8 dwords zero, then
 // tetra / orig_surface.
+// Retail: 0x06378fd0
 P_Sur_2D::P_Sur_2D(IVP_Object_Polygon_Tetra* Tetra, IVP_Template_Surface* OrigSurface)
     : tetra(Tetra)
     , orig_surface(OrigSurface)
@@ -455,7 +463,6 @@ P_Sur_2D::~P_Sur_2D()
     }
 }
 
-// FUN_06379100.
 // Projection axis = argmax |normal| (strictly greater replaces, x first);
 // (U, V) = axis 0: (2, 1), axis 1: (2, 0), axis 2: (1, 0); a 2D point is
 // x = coord[V], y = coord[U], z = 0. flip = normal[axis] < 0 (or unordered),
@@ -466,6 +473,7 @@ P_Sur_2D::~P_Sur_2D()
 // flipped by flip), its points are created once per point number (and their
 // coordinates rewritten on every use), the line is pushed at the head of the
 // line list, recorded in line_array[k] and becomes its start point's line.
+// Retail: 0x06379100
 const char* P_Sur_2D::calc_line_representation()
 {
     IVP_Template_Surface* const Surface = orig_surface;
@@ -587,7 +595,7 @@ const char* P_Sur_2D::calc_line_representation()
     return nullptr;
 }
 
-// FUN_063793d0.
+// Retail: 0x063793d0
 int32_t P_Sur_2D::mark_point_chain(P_Sur_2D_Point* Point)
 {
     int32_t Count = 0;
@@ -600,8 +608,9 @@ int32_t P_Sur_2D::mark_point_chain(P_Sur_2D_Point* Point)
     return Count;
 }
 
-// FUN_06379400: a = P2 - P0, b = P2 - P1, all on
+// A = P2 - P0, b = P2 - P1, all on
 // the x87 stack; sum = ((((bz^2 + by^2) + bx^2) + az^2) + ay^2) + ax^2.
+// Retail: 0x06379400
 double P_Sur_2D::sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, const IVP_U_Point* P2)
 {
     const double Ax = (double)(P2->k[0]) - P0->k[0];
@@ -618,7 +627,7 @@ double P_Sur_2D::sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, co
     return Sum;
 }
 
-// FUN_06379460: ear clipping of the outline.
+// Ear clipping of the outline.
 // Each pass (at most 101; the 102nd fails with "Cannot convert" after
 // printing every remaining line's start point) takes the head line as the
 // base, ranks every line by sum_quad_dists(base.start, base.end, line.start)
@@ -629,6 +638,7 @@ double P_Sur_2D::sum_quad_dists(const IVP_U_Point* P0, const IVP_U_Point* P1, co
 // the base and both sides. An accepted ear becomes a 2D triangle (base.start,
 // apex, base.end), the base line is deleted, a line equal to a new side is
 // deleted (it cancels) or else the side is added at the head.
+// Retail: 0x06379460
 const char* P_Sur_2D::calc_triangle_representation()
 {
     // Retail reads lines->start_point with no null check (:06379482);
@@ -646,7 +656,6 @@ const char* P_Sur_2D::calc_triangle_representation()
         ++Pass;
         if (ThisPass > 100)
         {
-            // LAB_06379949.
             for (P_Sur_2D_Line* Line = lines; Line != nullptr; Line = Line->next)
             {
                 const P_Sur_2D_Point* const Start = Line->start_point;
@@ -711,7 +720,6 @@ const char* P_Sur_2D::calc_triangle_representation()
                             && SideA->point_lies_to_the_left(Point) != 0)
                         {
                             bReject = true;
-                            // LAB_0637968e.
                             bNoMatch = (Candidate->next == nullptr);
                             break;
                         }
@@ -822,12 +830,10 @@ const char* P_Sur_2D::calc_triangle_representation()
                 }
             }
 
-            // LAB_063796af.
             MinHash.remove_min();
         }
     }
 
-    // LAB_063798cd / LAB_063798fd.
     delete SideA;
     delete SideB;
     for (int32_t I = orig_surface->n_lines - 1; I >= 0; --I)
@@ -900,10 +906,11 @@ IVP_Object_Polygon_Tetra::~IVP_Object_Polygon_Tetra()
     }
 }
 
-// FUN_06379ff0: unlinks the head triangle
+// Unlinks the head triangle
 // (next = 0xffffffff, n_triangles--) and deletes it through vtable slot 0
 // until the list is empty; then operator-deletes the extra_points chain and
 // clears it.
+// Retail: 0x06379ff0
 void IVP_Object_Polygon_Tetra::free_triangles()
 {
     while (triangles != nullptr)
@@ -936,9 +943,10 @@ void IVP_Object_Polygon_Tetra::free_triangles()
     extra_points = nullptr;
 }
 
-// FUN_063799b0: key = {min(A, B), max(A, B)}
+// Key = {min(A, B), max(A, B)}
 // (unsigned pointer compare); a stored edge -> both opposite links set to
 // each other, otherwise Edge is stored under the key.
+// Retail: 0x063799b0
 void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_Poly_Point* B, IVP_Tri_Edge* Edge)
 {
     uintptr_t Key[2];
@@ -964,7 +972,6 @@ void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_
     Found->opposite = Edge;
 }
 
-// FUN_06379b50.
 // Edge hash (point pair -> edge) of (n_points - 2) * 6 buckets. For every
 // template surface in order: a P_Sur_2D, its lines and its ear-clipped 2D
 // triangles (an error prints "make_triangles:...: %s\n" and returns with the
@@ -975,6 +982,7 @@ void IVP_Object_Polygon_Tetra::link_edge(IVP_Hash* Hash, IVP_Poly_Point* A, IVP_
 // unordered); its surface is surfaces[template surface index]. Then each
 // front triangle gets its back side copy (reversed edges, is_back_side = 1),
 // whose edges are linked with the front edges and registered in edge_hash.
+// Retail: 0x06379b50
 const char* IVP_Object_Polygon_Tetra::make_triangles()
 {
     IVP_Template_Polygon* const Templ = template_polygon;
@@ -1111,8 +1119,9 @@ const char* IVP_Object_Polygon_Tetra::make_triangles()
     return nullptr;
 }
 
-// FUN_0637a060: for each of the three edges:
+// For each of the three edges:
 // triangle = Triangle, behind = the edge itself, opposite = other_side().
+// Retail: 0x0637a060
 void IVP_Object_Polygon_Tetra::init_tri_edges(IVP_Triangle* Triangle)
 {
     IVP_Tri_Edge* Edge = &Triangle->three_edges[0];
@@ -1124,8 +1133,9 @@ void IVP_Object_Polygon_Tetra::init_tri_edges(IVP_Triangle* Triangle)
     }
 }
 
-// FUN_0637a090: key = {min, max} of the edge's start point and its next
+// Key = {min, max} of the edge's start point and its next
 // edge's start point (unsigned compare); stored in edge_hash only when the key is absent.
+// Retail: 0x0637a090
 void IVP_Object_Polygon_Tetra::add_edge_to_hash(IVP_Tri_Edge* Edge)
 {
     uintptr_t Key[2];
@@ -1143,11 +1153,12 @@ void IVP_Object_Polygon_Tetra::add_edge_to_hash(IVP_Tri_Edge* Edge)
     }
 }
 
-// FUN_0637a140: front triangle P1 -> P2 -> P3 and
+// Front triangle P1 -> P2 -> P3 and
 // its reverse P2 -> P1 -> P3 (array order P2, P3, P1 linked e0 -> e2 -> e1),
 // other_side linked both ways, init_tri_edges and calc_hesse on both, then
 // every edge's start_point_index = its start point's compact_index (three steps
 // along next from e0, front then back). Returns the front triangle.
+// Retail: 0x0637a140
 IVP_Triangle* IVP_Object_Polygon_Tetra::make_double_triangle(IVP_Poly_Point* P1, IVP_Poly_Point* P2, IVP_Poly_Point* P3)
 {
     IVP_Triangle* const Front = new IVP_Triangle();
@@ -1207,11 +1218,12 @@ IVP_Triangle* IVP_Object_Polygon_Tetra::make_double_triangle(IVP_Poly_Point* P1,
     return Front;
 }
 
-// FUN_0637a240: clears every pierce_partner; then every front triangle
+// Clears every pierce_partner; then every front triangle
 // without a partner takes the front triangle whose hesse normal gives the
 // smallest dot product below -1e-6f (the running minimum is stored as a
 // float; a NaN dot also replaces it) and the two are
 // paired both ways. With no such triangle the partner stays null.
+// Retail: 0x0637a240
 void IVP_Object_Polygon_Tetra::pair_pierce_triangles()
 {
     for (IVP_Triangle* Triangle = triangles; Triangle != nullptr; Triangle = Triangle->next)

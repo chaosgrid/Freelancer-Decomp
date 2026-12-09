@@ -6,12 +6,12 @@
 
 #include "FLMaterialsInternal.h"
 #include "Render/Slots.h"
-#include "Render/ICamera.h" // ICamera
-#include "EngBase/EngBase.h" // IEngine
-#include "RendComp/RendComp.h" // IRenderer2
-#include "Shading/Shading.h"  // IMaterialLibrary, ITextureLibrary2
-#include "X86Math/X86Math.h"         // CI3DMathEngine
-#include "Math/VectorX87.h"         // LengthX87
+#include "Render/ICamera.h"
+#include "EngBase/EngBase.h"
+#include "RendComp/RendComp.h"
+#include "Shading/Shading.h"
+#include "X86Math/X86Math.h"
+#include "Math/VectorX87.h"
 
 #include <cmath>
 #include <cstddef>
@@ -48,14 +48,14 @@ namespace
     std::map<int, void*> g_IDValues;
 
     // Slot 11/12 flags: initialized DATA bytes are 1; BSS flag bytes stay zero.
-    unsigned char g_FadingShadowFadeAlpha = 1; // DAT_0670406C
-    unsigned char g_FadingShadowScaleQuad = 1; // DAT_06704068
-    unsigned char g_FadingShadowAddExtent = 0; // DAT_0670463C
-    unsigned char g_FadingShadowUseBounds = 1; // DAT_06704064
-    unsigned char g_FixedShadowFadeAlpha = 0; // DAT_0670464C
-    unsigned char g_FixedShadowScaleQuad = 0; // DAT_06704648
-    unsigned char g_FixedShadowAddExtent = 1; // DAT_06704094
-    unsigned char g_FixedShadowUseBounds = 0; // DAT_06704644
+    unsigned char g_FadingShadowFadeAlpha = 1;
+    unsigned char g_FadingShadowScaleQuad = 1;
+    unsigned char g_FadingShadowAddExtent = 0;
+    unsigned char g_FadingShadowUseBounds = 1;
+    unsigned char g_FixedShadowFadeAlpha = 0;
+    unsigned char g_FixedShadowScaleQuad = 0;
+    unsigned char g_FixedShadowAddExtent = 1;
+    unsigned char g_FixedShadowUseBounds = 0;
 
     const unsigned long g_ShadowDrawRs[] = {
         D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
@@ -69,23 +69,23 @@ namespace
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    const float CAMERA_NEAR_CONST = 1.0f;       // DAT_06701394
-    const float CAMERA_FAR_CONST = 200000.0f;   // DAT_06702A8C
-    const float HALF = 0.5f;                  // DAT_06702FB0
-    const float SHADOW_EXTENT_X = 0.28f;        // DAT_06704090
-    const float SHADOW_EXTENT_Z = 0.24f;        // DAT_0670408C
-    const float SHADOW_EXTENT_ADD = 0.05f;      // DAT_06704088
-    const float SHADOW_Z_BIAS = -0.1f;          // DAT_06704084
-    const float SHADOW_FADE_RANGE = 50.0f;      // DAT_06704080
-    const float SHADOW_FADE_QUAD = 4.0f;        // DAT_0670407C
-    const float SHADOW_ALPHA_SUB = 0.8f;        // DAT_06704074
-    const float SHADOW_ALPHA_CONST = 0.6f;      // DAT_06704070
-    const float SHADOW_COLOR_SCALE = 255.0f;    // DAT_067022C4
-    const float SHADOW_FADE_FORCE = 10.0f;      // DAT_06702FC0
-    const double SHADOW_SCALE_BIAS = 0.8;       // DAT_06702FB8
+    const float CAMERA_NEAR_CONST = 1.0f;
+    const float CAMERA_FAR_CONST = 200000.0f;
+    const float HALF = 0.5f;
+    const float SHADOW_EXTENT_X = 0.28f;
+    const float SHADOW_EXTENT_Z = 0.24f;
+    const float SHADOW_EXTENT_ADD = 0.05f;
+    const float SHADOW_Z_BIAS = -0.1f;
+    const float SHADOW_FADE_RANGE = 50.0f;
+    const float SHADOW_FADE_QUAD = 4.0f;
+    const float SHADOW_ALPHA_SUB = 0.8f;
+    const float SHADOW_ALPHA_CONST = 0.6f;
+    const float SHADOW_COLOR_SCALE = 255.0f;
+    const float SHADOW_FADE_FORCE = 10.0f;
+    const double SHADOW_SCALE_BIAS = 0.8;
     const unsigned long SHADOW_FVF = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
-    float g_ShadowQuadScale = 1.0f;            // DAT_06704078
-    unsigned char g_ShadowFadeForce = 0;       // DAT_06704640
+    float g_ShadowQuadScale = 1.0f;
+    unsigned char g_ShadowFadeForce = 0;
     CI3DMathEngine* g_MathEngine = nullptr;
 
     // Camera wrapper borrows its inner camera and adjusts the projected scale.
@@ -276,14 +276,15 @@ namespace
         Vector* SidePlaneY() { return &m_SidePlaneY; }
         ICamera* Inner() const { return m_Inner; }
 
-        // FUN_066fe700.
+        // Retail: 0x066fe700
         void SetOrientationAndTranslation(const Matrix* orientation, const Vector* translation)
         {
             m_CameraTransform.rotation = *orientation;
             m_CameraTransform.translation = *translation;
         }
 
-        // FUN_066fe4b0: preserve source; write inverse to the separate output transform.
+        // Preserve source; write inverse to the separate output transform.
+        // Retail: 0x066fe4b0
         void BuildInverseTransform(Transform* outTransform)
         {
             if (g_MathEngine == nullptr)
@@ -776,7 +777,7 @@ namespace
         unsigned long saved;
     };
 
-    struct ShadowTextureScope // FUN_066ff260
+    struct ShadowTextureScope
     {
         explicit ShadowTextureScope(ITextureLibrary2* library) : Library(library), Record(nullptr) {}
         ~ShadowTextureScope() noexcept(false)
@@ -791,7 +792,7 @@ namespace
         void* Record;
     };
 
-    struct ShadowRenderStateScope // FUN_066f3080
+    struct ShadowRenderStateScope
     {
         ShadowRenderStateScope(IRenderPipeline* pipeline, D3DRENDERSTATETYPE state, unsigned long value)
             : Pipeline(pipeline), State(state)

@@ -8,7 +8,7 @@
 #include "FirstPersonCamera.h"  // g_FirstPersonMathEngine (DAT_00675220, shared Cockpit.cpp cache)
 
 #include "Common/Object.h"
-#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"        // IObjRW (thiscall getters)
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
@@ -29,9 +29,9 @@ namespace
     const double REAR_VIEW_YAW = 3.1415927410125732;
 } // namespace
 
+// Retail: 0x0051ad30
 void CRearViewCamera::Construct()
 {
-    // FUN_0051ad30.
     CHUDCamera::Construct();
 
     m_ViewPosition = {0.0f, 5.0f, 20.0f};
@@ -40,15 +40,15 @@ void CRearViewCamera::Construct()
     // (FUN_0051d7f0); the port shares it.
 }
 
+// Retail: 0x0051ad70
 const char* RearViewCameraGetName()
 {
-    // 0x0051ad70.
     return "RearView";
 }
 
+// Retail: 0x0051b0d0
 void CRearViewCamera::Update(float deltaSeconds)
 {
-    // LAB_0051b0d0 (slot 0x6c).
     CSpaceCamera* const space = SpaceCameraOf(this);
 
     // Only with a watched client ship (CObject mask 0x503); HUDCamera's update runs either way.

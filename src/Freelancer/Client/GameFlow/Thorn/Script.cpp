@@ -13,7 +13,7 @@
 #include "EngBase/EngBase.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "Common/INIReader.h"   // RefreshLoadingProgress
-#include "Common/CmnMisc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "DACOM/DACOM.h"
 #include "Common/Graphics/FadeToBlack.h"
@@ -61,7 +61,8 @@ GFScript::GFScript()
     Init();
 }
 
-// FUN_0044eb20. Spawned objects are deleted through identity slot 13 (the scalar deleting dtor).
+// Spawned objects are deleted through identity slot 13 (the scalar deleting dtor).
+// Retail: 0x0044eb20
 GFScript::~GFScript()
 {
     int index = 0;
@@ -76,7 +77,8 @@ GFScript::~GFScript()
     m_SoundEvents.clear();
 }
 
-// FUN_0044ebf0. +0x34, +0x5c and +0x60 are not touched.
+// +0x34, +0x5c and +0x60 are not touched.
+// Retail: 0x0044ebf0
 void GFScript::Init()
 {
     m_Frame.SetIdentity();
@@ -105,15 +107,16 @@ void GFScript::Init()
     m_ScriptFile = nullptr;
 }
 
-// FUN_0044ece0 (RET 8).
+// Retail: 0x0044ece0
 void GFScript::SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence)
 {
     m_Room = inRoom;
     m_Sequence = inSequence;
 }
 
-// FUN_0044ed00. The engine is not tested for null. The spawned objects themselves stay (the
+// The engine is not tested for null. The spawned objects themselves stay (the
 // dtor deletes them).
+// Retail: 0x0044ed00
 void GFScript::Teardown()
 {
     if (m_TornDown != 0)
@@ -137,8 +140,9 @@ void GFScript::Teardown()
     m_TornDown = 1;
 }
 
-// FUN_0044f270. Every early exit leaves the rest of Out as it was, including the fields
+// Every early exit leaves the rest of Out as it was, including the fields
 // already written.
+// Retail: 0x0044f270
 bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
 {
     if (m_Engine == nullptr)
@@ -169,7 +173,7 @@ bool GFScript::CollectSoundEvent(int eventID, GFScriptSoundEvent* out)
     return true;
 }
 
-// FUN_0044f310.
+// Retail: 0x0044f310
 void GFScript::CollectSoundEvents()
 {
     if (m_Engine == nullptr)
@@ -191,7 +195,8 @@ void GFScript::CollectSoundEvents()
     }
 }
 
-// FUN_0044f410. A node is marked started even without an archetype.
+// A node is marked started even without an archetype.
+// Retail: 0x0044f410
 void GFScript::StartScriptSounds()
 {
     std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
@@ -239,7 +244,8 @@ int GFScript::GetSoundTailMs()
     return tail;
 }
 
-// FUN_0044f550. A node is marked not started even without an archetype.
+// A node is marked not started even without an archetype.
+// Retail: 0x0044f550
 void GFScript::StopScriptSounds()
 {
     std::list<GFScriptSoundEvent>::iterator it = m_SoundEvents.begin();
@@ -267,7 +273,7 @@ void GFScript::StopScriptSounds()
     }
 }
 
-// FUN_0044f5c0.
+// Retail: 0x0044f5c0
 void GFScript::RemoveSoundEvent(ISoundSource* handle)
 {
     if (handle == nullptr)
@@ -315,8 +321,9 @@ ISoundSource* GFScript::PlayStreamedSoundEvent(int eventID, int offset)
     return result;
 }
 
-// FUN_0044f720. The name is copied into +0xa0 without freeing the old one (retail); the file
+// The name is copied into +0xa0 without freeing the old one (retail); the file
 // is freed first.
+// Retail: 0x0044f720
 void GFScript::Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
                       unsigned char inLoop, unsigned char inOwnScript,
                       unsigned char inApplySpatial, int inPriority, unsigned char inFade,
@@ -407,7 +414,7 @@ bool GFScript::Update(int ms)
     return m_Finished != 0;
 }
 
-// FUN_0044f950.
+// Retail: 0x0044f950
 void GFScript::Restart()
 {
     if (m_Engine == nullptr)
@@ -416,7 +423,7 @@ void GFScript::Restart()
     m_Engine->StartPlayback(0);
 }
 
-// FUN_0044f970.
+// Retail: 0x0044f970
 void GFScript::DrawEffects(ICamera* camera)
 {
     int index = 0;
@@ -435,13 +442,14 @@ void GFScript::SetEntityPropDetached(int index, unsigned char detached)
     m_Sequence->SetPropDetached(instance, detached);
 }
 
-// FUN_0044f9d0.
+// Retail: 0x0044f9d0
 void GFScript::Pause()
 {
     m_Paused = 1;
 }
 
-// FUN_0044f9e0. One more millisecond unless Scale < 1.0 (a NaN Scale counts as less).
+// One more millisecond unless Scale < 1.0 (a NaN Scale counts as less).
+// Retail: 0x0044f9e0
 void GFScript::Advance(float scale)
 {
     unsigned const remainingMs =
@@ -456,8 +464,9 @@ void GFScript::Advance(float scale)
     Update(ms);
 }
 
-// FUN_0044fa60. No check for a -1 instance on the way (the one caller tests the result
+// No check for a -1 instance on the way (the one caller tests the result
 // afterwards).
+// Retail: 0x0044fa60
 InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels)
 {
     InstanceIndex current = instance;
@@ -473,9 +482,9 @@ InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels)
     return current;
 }
 
+// Retail: 0x0044fa90
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
 {
-    // FUN_0044fa90.
     if (script == nullptr)
         return;
     int const count = (int)script->GetEventCount();
@@ -493,10 +502,10 @@ void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire)
     }
 }
 
+// Retail: 0x0044faf0
 void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,
                                  unsigned char* outMusic)
 {
-    // FUN_0044faf0.
     if (outAmbient != nullptr)
         *outAmbient = 0;
     if (outMusic != nullptr)
@@ -538,12 +547,12 @@ void GFScriptTouchEntities(IScriptEngine* script, bool acquire)
 // GFMirrorDatabase
 // =========================================================================================
 
-// FUN_004539b0.
+// Retail: 0x004539b0
 GFMirrorDatabase::GFMirrorDatabase()
 {
 }
 
-// FUN_004539e0.
+// Retail: 0x004539e0
 GFMirrorDatabase::~GFMirrorDatabase()
 {
     Entries.clear();
@@ -558,7 +567,7 @@ void GFMirrorDatabase::Add(CCharacterObject* object, char const* objName)
     Entries.push_back(entry);
 }
 
-// FUN_00453b50.
+// Retail: 0x00453b50
 CCharacterObject* GFMirrorDatabase::First() const
 {
     if (Entries.empty())
@@ -566,7 +575,8 @@ CCharacterObject* GFMirrorDatabase::First() const
     return Entries.front().Object;
 }
 
-// FUN_00453b60. A node with null string storage reads as "".
+// A node with null string storage reads as "".
+// Retail: 0x00453b60
 CCharacterObject* GFMirrorDatabase::Find(char const* objName) const
 {
     std::list<Entry>::const_iterator it = Entries.begin();

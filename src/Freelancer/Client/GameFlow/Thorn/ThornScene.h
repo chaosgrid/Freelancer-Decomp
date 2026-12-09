@@ -39,62 +39,61 @@ void GFSetSceneAmbient(float r, float g, float b);
 // RoomControl ctor clears it (FUN_004546d0).
 struct GFFogState
 {
-    unsigned char On;       // +0x00 DAT_0066d2a8
+    unsigned char On;
     unsigned Color;          // +0x04 DAT_0066d2ac, 0x00RRGGBB
-    float Start;             // +0x08 DAT_0066d2b0
-    float End;               // +0x0c DAT_0066d2b4
-    float Density;           // +0x10 DAT_0066d2b8
-    unsigned TableMode;      // +0x14 DAT_0066d2bc
-    unsigned VertexMode;     // +0x18 DAT_0066d2c0
+    float Start;
+    float End;
+    float Density;
+    unsigned TableMode;
+    unsigned VertexMode;
 };
 
 extern GFFogState g_GFFog;
 
 void GFFogReset();                                           // FUN_004546d0 / LAB_00454220
-void GFFogSetOn(unsigned char on);                          // LAB_00454450
+void GFFogSetOn(unsigned char on);
 bool GFFogIsActive();                                        // FUN_00454700 / LAB_00454480
-void GFFogSetColor(int const* rgb3);                         // LAB_00454500
-void GFFogGetColor(int* rgb3);                               // LAB_00454530
-void GFFogSetRangeValue(const float* start, const float* end, const float* density);   // LAB_00454570
-void GFFogGetRange(float* start, float* end, float* density); // LAB_004545a0
-void GFFogSetMode(unsigned char table, unsigned mode);      // LAB_004545d0
-void GFFogGetMode(unsigned char* table, unsigned* mode);    // LAB_00454600
+void GFFogSetColor(int const* rgb3);
+void GFFogGetColor(int* rgb3);
+void GFFogSetRangeValue(const float* start, const float* end, const float* density);
+void GFFogGetRange(float* start, float* end, float* density);
+void GFFogSetMode(unsigned char table, unsigned mode);
+void GFFogGetMode(unsigned char* table, unsigned* mode);
 void GFFogApply();                                           // FUN_00454760 -> FUN_00454250
 
 struct CThornScene : CThornComponent
 {
-    // FUN_00454390 (thiscall, RET 0xc).
     CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // IFogControl (0x005cdec0; none of them reads `this`)
     Genresult DACOM_API SetOn(unsigned char on) override;                         // 3  LAB_00454450
     Genresult DACOM_API GetOn(unsigned char* outOn) override;                     // 4  LAB_00454480
-    Genresult DACOM_API SetColor(int const* rgb3) override;                       // 5  LAB_00454500
-    Genresult DACOM_API GetColor(int* outRGB3) override;                          // 6  LAB_00454530
-    Genresult DACOM_API SetRange(float start, float end, float density) override; // 7  LAB_00454570
+    Genresult DACOM_API SetColor(int const* rgb3) override;
+    Genresult DACOM_API GetColor(int* outRGB3) override;
+    Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
-                                 float* outDensity) override;                     // 8  LAB_004545a0
-    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override; // 9 LAB_004545d0
+                                 float* outDensity) override;
+    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override;
     Genresult DACOM_API GetTableMode(unsigned char* outTable,
-                                     unsigned int* outMode) override;             // 10 LAB_00454600
-    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;             // 11 FUN_00454640
-    Genresult DACOM_API GetPacked(ThornFog8* out) override;                      // 12 FUN_00454690
+                                     unsigned int* outMode) override;
+    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
+    Genresult DACOM_API GetPacked(ThornFog8* out) override;
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override; // modern 13 +0x34
 
     // IReverbControl (0x005cdeac)
     Genresult DACOM_API SetReverb(unsigned int environment, float volume, float decay,
-                                  float damping) override;                        // 3  LAB_00454790
+                                  float damping) override;
     Genresult DACOM_API GetReverb(float* outEnvironment, float* outVolume, float* outDecay,
-                                  float* outDamping) override;                    // 4  LAB_004547c0
+                                  float* outDamping) override;
 
     // identity tail
-    InstanceIndex GetEngineInstance() override;                                           // 17 FUN_00450870
+    InstanceIndex GetEngineInstance() override;
 
     // The scene's own identity slots (stdcall, `this` on the stack). No caller of either is
     // known in Freelancer.exe; the RoomObject reads +0x6c directly.
-    virtual Genresult DACOM_API SetAmbient(float const* rgb3);                    // 23 LAB_00453ec0
-    virtual Genresult DACOM_API GetAmbient(float* outRGB3);                       // 24 LAB_00454770
+    virtual Genresult DACOM_API SetAmbient(float const* rgb3);
+    virtual Genresult DACOM_API GetAmbient(float* outRGB3);
 
 private:
     // +0x6c: three values copied from the scene blob. The room draw (FRoomObject::

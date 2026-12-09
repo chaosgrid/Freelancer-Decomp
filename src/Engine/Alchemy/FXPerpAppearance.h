@@ -44,7 +44,7 @@ namespace AlchemyImpl
         void CreatePropertySet() override;
 
     private:
-        // FUN_06233330: one node-local quad per particle into the open draw context.
+        // One node-local quad per particle into the open draw context.
         void FillGeometry();
     };
 

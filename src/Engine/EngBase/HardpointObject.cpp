@@ -26,8 +26,9 @@ namespace
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out);
 } // namespace
 
-// FUN_06625c70 (ctor): the map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
+// The map is set up empty, +0x20 / +0x24 / +0x08 / +0x0C zeroed and the
 // cache byte cleared. Called on calloc'd memory through placement new.
+// Retail: 0x06625c70
 void CHardpointObject::Construct()
 {
     new (this) CHardpointObject();
@@ -190,6 +191,7 @@ int DACOM_API CHardpointObject::CreateArchetype(ArchetypeIndex archetype, IFileS
     return entry != m_Archetypes.end() ? 1 : 0;
 }
 
+// Retail: 0x06627ef0
 unsigned long DACOM_API CHardpointInner::AddRef()
 {
     m_RefCount += 1;
@@ -442,6 +444,7 @@ int DACOM_API CHardpointObject::QueryArchetype(ArchetypeIndex archetype, const c
     return -1;
 }
 
+// Retail: 0x06626cf0
 int DACOM_API CHardpointObject::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
     (void)instance;
@@ -459,6 +462,7 @@ int DACOM_API CHardpointObject::DestroyInstance(InstanceIndex instance)
     return GR_GENERIC;
 }
 
+// Retail: 0x06626ce0
 int DACOM_API CHardpointObject::UpdateInstance(InstanceIndex instance, void* arg)
 {
     (void)instance;
@@ -466,6 +470,7 @@ int DACOM_API CHardpointObject::UpdateInstance(InstanceIndex instance, void* arg
     return GR_GENERIC;
 }
 
+// Retail: 0x06612160
 int DACOM_API CHardpointObject::Notify(void* arg)
 {
     (void)arg;
@@ -489,7 +494,8 @@ namespace
         return 0;
     }
 
-    // FUN_06627b30: the same open as ReadHardpointField, a 0x24-byte read.
+    // The same open as ReadHardpointField, a 0x24-byte read.
+    // Retail: 0x06627b30
     Genresult ReadHardpointOrientation(IFileSystem* fs, const char* name, float* out)
     {
         FileSystemDesc desc;
@@ -513,7 +519,8 @@ namespace
     }
 } // namespace
 
-// FUN_06627c40. No checks of Desc / Out.
+// No checks of Desc / Out.
+// Retail: 0x06627c40
 Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_HARDPOINT || std::strcmp(desc->InterfaceName, Name) != 0)
@@ -601,11 +608,13 @@ Genresult DACOM_API CHardpointObject::QueryInterface(const char* iid, void** out
     return m_Controller->QueryInterface(iid, out);
 }
 
+// Retail: 0x06627f50
 unsigned long DACOM_API CHardpointObject::AddRef()
 {
     return m_Controller->AddRef();
 }
 
+// Retail: 0x06627f60
 unsigned long DACOM_API CHardpointObject::Release()
 {
     return m_Controller->Release();

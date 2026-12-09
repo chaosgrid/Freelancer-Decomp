@@ -8,8 +8,8 @@
 #include "SwappedMaterial.h"
 
 #include "DALib/DALib.h"
-#include "Common/CmnMisc.h"   // malloc_strcpy / malloc_strfree, DAEngine_create_filesystem / DAEngine_release_filesystem
-#include "DACOM/DACOM.h"         // FDUMP, DACOM_CRC::GetCRC32
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "Shading/Shading.h" // IMaterialLibrary, ITextureLibrary2, ShadingPropertyRecord
 
 #include <string.h>
@@ -66,9 +66,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0042cc10
 SwappedMaterial::SwappedMaterial()
 {
-    // FUN_0042cc10
     MaterialName = nullptr;
     OriginalTexture = nullptr;
     OriginalTexRecord = nullptr;
@@ -76,9 +76,9 @@ SwappedMaterial::SwappedMaterial()
     Swapped = 0;
 }
 
+// Retail: 0x0042cc30
 void SwappedMaterial::Reset()
 {
-    // FUN_0042cc30
     MaterialName = nullptr;
     OriginalTexture = nullptr;
     OriginalTexRecord = nullptr;
@@ -124,9 +124,9 @@ void SwappedMaterial::Release()
     OriginalTexture = nullptr;
 }
 
+// Retail: 0x0042cd00
 bool SwappedMaterial::CaptureOriginal()
 {
-    // FUN_0042cd00.
     IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
         return false;
@@ -160,9 +160,9 @@ bool SwappedMaterial::CaptureOriginal()
     return true;
 }
 
+// Retail: 0x0042d1d0
 void SwappedMaterial::SetDtName(char const* textureName)
 {
-    // FUN_0042d1d0.
     IMaterial* const material = FindMaterial(MaterialName);
     if (material == nullptr)
     {
@@ -214,9 +214,9 @@ void SwappedMaterial::SetDtName(char const* textureName)
     material->Release();
 }
 
+// Retail: 0x0042d4c0
 bool SwappedMaterial::Init(char const* newMaterialName)
 {
-    // FUN_0042d4c0.
     MallocStrcpy(&MaterialName, newMaterialName);
     bool const result = CaptureOriginal();
     Swapped = 0;

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "PubTypes.h"
-#include "Personality.h" // Personality (SetPersonalityParams)
+#include "Personality.h"
 
 namespace pub { namespace AI {
 
@@ -28,7 +28,7 @@ public:
     CBaseOp(OpType type);
     CBaseOp(CBaseOp const& other);
 
-    virtual bool Validate() = 0;   // vftable slot 0 (+0x00)
+    virtual bool Validate() = 0;
 
     OpType  OperationType;               // +0x04  operation type
     // +0x08  0. The directive's priority (DirectivePriority values): Server.dll
@@ -117,17 +117,16 @@ static_assert(offsetof(CDirectiveGotoOp, ArrivalRange) == 0x50, "CDirectiveGotoO
 static_assert(offsetof(CDirectiveGotoOp, DisableAvoidance) == 0x6C, "CDirectiveGotoOp +0x6C");
 static_assert(sizeof(CDirectiveGotoOp) == 0x70, "CDirectiveGotoOp size");
 
-// Retail size 0x24.
 class COMMON_API CDirectiveFollowOp : public CBaseOp  // retail: DirectiveFollowOp
 {
 public:
     Uint   TargetID;               // +0x0C  0      object to follow (validate: != 0)
-    float  FollowDistance;         // +0x10  150.0
+    float  FollowDistance;
     // +0x14..+0x1C: the offset from the leader FollowBehavior hands to set_follow_offset
     // (Content's Follow / Guide "offset" values, Server's m_FollowOffset).
-    float  FollowOffsetX;          // +0x14  0.0
-    float  FollowOffsetY;          // +0x18  0.0
-    float  FollowOffsetZ;          // +0x1C  0.0
+    float  FollowOffsetX;
+    float  FollowOffsetY;
+    float  FollowOffsetZ;
     float  EngageRange;            // +0x20  400.0  FollowBehavior's readiness range
 
     CDirectiveFollowOp();
@@ -158,7 +157,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x10.
 class COMMON_API CDirectiveStrafeOp : public CBaseOp  // retail: DirectiveStrafeOp
 {
 public:
@@ -171,12 +169,11 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x1c.
 class COMMON_API CDirectiveTrailOp : public CBaseOp  // retail: DirectiveTrailOp
 {
 public:
     Uint   TargetID;               // +0x0C  0      object to trail (validate: != 0)
-    float  TrailDistance;          // +0x10  150.0
+    float  TrailDistance;
     // +0x14 / +0x18  0.0: written by the ctor and the client's HUD trail request (0); copied by
     // the copy ctor. TrailBehavior::OnApplyDirective reads only +0x0c / +0x10.
     float  Field14;
@@ -189,7 +186,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x10.
 class COMMON_API CDirectiveRamOp : public CBaseOp  // retail: DirectiveRamOp
 {
 public:
@@ -202,7 +198,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x14.
 class COMMON_API CDirectiveTractorBeamOp : public CBaseOp  // retail: DirectiveTractorBeamOp
 {
 public:
@@ -219,7 +214,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0xc.
 class COMMON_API CDirectiveFormationOp : public CBaseOp  // retail: DirectiveFormationOp
 {
 public:
@@ -232,7 +226,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x10.
 class COMMON_API CDirectiveEvadeOp : public CBaseOp  // retail: DirectiveEvadeOp
 {
 public:
@@ -245,18 +238,17 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x30.
 class COMMON_API CDirectiveDrasticEvadeOp : public CBaseOp  // retail: DirectiveDrasticEvadeOp
 {
 public:
     // +0x0C: DrasticEvadeBehavior's mode (LAB_062c87c0 / LAB_062c8800): 0 = nudge sideways
     // along nudge.x / nudge.y for Duration seconds, 1 = full reverse throttle for Duration,
     // other values end at once. validate() always returns true.
-    Uint     Mode;                 // +0x0C  0
+    Uint     Mode;
     // +0x10: copied whole into the behavior only in mode 0; its z is not used there. Never sent
     // to a client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
-    Vector   Nudge;              // +0x10  0, 0, 0
-    float    Duration;             // +0x1C  1.0
+    Vector   Nudge;
+    float    Duration;
     // +0x20..+0x2C  0: written by the ctor, copied by the copy ctor; DrasticEvadeBehavior
     // reads only +0x0c..+0x1c.
     uint32_t Field20;             // +0x20  0; ctor/copy ctor only, DrasticEvadeBehavior reads +0x0c..+0x1c
@@ -299,7 +291,6 @@ static_assert(offsetof(CDirectiveDockOp, DockPortIndex) == 0x18, "CDirectiveDock
 static_assert(offsetof(CDirectiveDockOp, TetherNearRange) == 0x20, "CDirectiveDockOp +0x20");
 static_assert(sizeof(CDirectiveDockOp) == 0x2C, "CDirectiveDockOp size");
 
-// Retail size 0x18.
 class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunchOp
 {
 public:
@@ -307,7 +298,7 @@ public:
     int32_t DockPortIndex;         // +0x10  -1     (validate: != -1); LaunchBehavior's dockPortIndex
     // +0x14: Content's Launch terminal kind, NONE / BERTH / PAD / MOOR_SMALL / MOOR_MEDIUM /
     // MOOR_LARGE / RING / JUMP_GATE = 0..7 (validate: != 0).
-    int32_t TerminalType;          // +0x14  0
+    int32_t TerminalType;
 
     CDirectiveLaunchOp();
     CDirectiveLaunchOp(CDirectiveLaunchOp const& other);
@@ -324,9 +315,9 @@ public:
     Uint    TradeLaneID;           // +0x0C  0      tradelane to use (validate: != 0)
     // +0x10: InstantTradeLaneBehavior's exit ring (go_tradelane's second ring); 0 lets
     // get_lane_start find it.
-    int32_t ExitRingID;            // +0x10  0
+    int32_t ExitRingID;
     // +0x14: float bits, go_tradelane's Speed (InstantTradeLaneBehavior::laneSpeed).
-    int32_t LaneSpeed;             // +0x14  0
+    int32_t LaneSpeed;
 
     CDirectiveInstantTradelaneOp();
     CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other);
@@ -335,7 +326,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x10.
 class COMMON_API CDirectiveDelayOp : public CBaseOp  // retail: DirectiveDelayOp
 {
 public:
@@ -348,7 +338,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0xc.
 class COMMON_API CDirectiveCancelOp : public CBaseOp  // retail: DirectiveCancelOp
 {
 public:
@@ -361,7 +350,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0x14.
 class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWaitForShip
 {
 public:
@@ -391,7 +379,6 @@ public:
     bool Validate() override;  // retail: validate
 };
 
-// Retail size 0xc.
 class COMMON_API CDirectiveIdleOp : public CBaseOp  // retail: DirectiveIdleOp
 {
 public:
@@ -440,7 +427,6 @@ public:
 // BaseOp's vftable and then their own. Default ctors 0x7B3C0 / 0x7B330, validate()
 // 0x7B3F0 / 0x7B360.
 
-// Retail size 0x14.
 struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 {
     int32_t  FlagID;               // +0x0C  2      (validate: != 2)
@@ -466,7 +452,7 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonal
     CContentCallback*   ContentCallbackObject;    // +0x10  (ContentCallback*)-1 = keep
     CDirectiveCallback* DirectiveCallbackObject;  // +0x14  (DirectiveCallback*)-1 = keep
     uint8_t            SetPersonality;          // +0x18  0  (+0x19..+0x1B padding)
-    Personality Value;              // +0x1C  size 0x3D8
+    Personality Value;
 
     CSetPersonalityParams();
     CSetPersonalityParams(CSetPersonalityParams const& other);

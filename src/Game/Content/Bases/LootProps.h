@@ -3,7 +3,7 @@
 // Both loot loaders are called from the game-table loader (LoadContentGameTables,
 // GameTables.cpp) with an open INI_Reader.
 //
-// Retail: Content.dll, TU35 (06f03fa0-06f056d0).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -25,10 +25,10 @@ struct FLootProps
     // (capped at the count; the count itself for a 0 divisor) + bonusCount, at most
     // maxCandidates and the count; each candidate drops with dropChance, at most maxDrops.
     int MinWorth;                                             // +0x08 below it nothing drops
-    int WorthPerUnit;                                         // +0x0c
-    int BonusCount;                                           // +0x10
-    int MaxCandidates;                                        // +0x14
-    int MaxDrops;                                             // +0x18
+    int WorthPerUnit;
+    int BonusCount;
+    int MaxCandidates;
+    int MaxDrops;
 };
 
 // [PhantomLoot] record, 0x18 bytes (vector DAT_06fd05d4..DAT_06fd05e0).

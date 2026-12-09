@@ -18,47 +18,51 @@
 #include <cstdint>
 #include <cstring>
 
-// FUN_062e5b70. Null-guarded IObjInspect slot 0xd4 (get_projected_throttle) trampoline. See
+// Null-guarded IObjInspect slot 0xd4 (get_projected_throttle) trampoline. See
 // Behavior.h.
+// Retail: 0x062e5b70
 float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustEquipType type)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
 
     return obj->GetProjectedThrottle(value, type);
 }
 
-// FUN_062d21c0. See Behavior.h for the receiver. No null test, as retail: every call
+// See Behavior.h for the receiver. No null test, as retail: every call
 // site has already called through the same pointer.
+// Retail: 0x062d21c0
 void CBehavior::ReleaseDirectiveTarget()
 {
     m_StateFlags = (unsigned char)((m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
 }
 
-// FUN_062e5af0. Same shape as Behavior_GetProjectedThrottle, slot 0xd8 (get_speed).
+// Same shape as Behavior_GetProjectedThrottle, slot 0xd8 (get_speed).
+// Retail: 0x062e5af0
 float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
 
     return obj->GetSpeed(value, type);
 }
 
-// FUN_062e5950.
+// Retail: 0x062e5950
 float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
                                            float maxSpeed)
 {
     if (obj == nullptr)
-        return 0.0f;                                   // DAT_06399408
+        return 0.0f;
     // Written as `< || ==` so NaN goes on to the call, as retail's flag test does.
     if (maxSpeed < 0.0f || maxSpeed == 0.0f)
         return 0.0f;
     if (static_cast<double>(dt) < 0.001)
         dt = 0.0f;
-    return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);   // slot 0xec
+    return obj->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
 }
 
-// FUN_062e6010. No null test of its own, as retail: every caller pre-validates Iface.
+// No null test of its own, as retail: every caller pre-validates Iface.
+// Retail: 0x062e6010
 float Behavior_GetIfaceMaxScalarAttribute(IObjInspect const* iface)
 {
     // Slot 0x2c is get_physical_radius(float& Radius, Vector& Center).
@@ -72,12 +76,13 @@ float Behavior_GetIfaceMaxScalarAttribute(IObjInspect const* iface)
     return (atmosphereRange > radius) ? atmosphereRange : radius;
 }
 
-// FUN_062e5850. See Behavior.h.
+// See Behavior.h.
+// Retail: 0x062e5850
 float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float fromSpeed, float toSpeed,
                                    ThrustEquipType type)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
 
     // Only a strict less-than clamps (NaN is kept).
     if (fromSpeed < 0.0f)
@@ -96,12 +101,13 @@ float Behavior_GetTimeToAccelerate(IObjInspect const* obj, float throttle, float
     return obj->GetTimeToAccelerate(throttle, fromSpeed, toSpeed, type);
 }
 
-// FUN_062e58f0. See Behavior.h.
+// See Behavior.h.
+// Retail: 0x062e58f0
 float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, float fromSpeed, float time,
                                     ThrustEquipType type)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
 
     // No vtable call when Time is strictly negative (NaN continues).
     if (time < 0.0f)
@@ -114,19 +120,20 @@ float Behavior_GetDistanceTravelled(IObjInspect const* obj, float throttle, floa
     return obj->GetDistanceTravelled(throttle, fromSpeed, time, type);
 }
 
-// FUN_062e59b0. Retail inlines the slot calls of Behavior_GetSpeed / GetTimeToAccelerate / GetDistanceTravelled
+// Retail inlines the slot calls of Behavior_GetSpeed / GetTimeToAccelerate / GetDistanceTravelled
 // (their null tests and the 0/0 early-out drop away because the arguments are known);
 // the clamps that remain are reproduced in retail's order.
+// Retail: 0x062e59b0
 float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, int selector)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
 
     IObjInspect const* const inspect = obj;
     ThrustEquipType const type = (ThrustEquipType)selector;
 
     // Value stays on the FPU.
-    double value = (double)inspect->GetSpeed(1.0f, type) - 1.0;           // slot 0xd8
+    double value = (double)inspect->GetSpeed(1.0f, type) - 1.0;
     if (value < 0.0)
         value = 0.0;
     if (value < radius)
@@ -150,38 +157,42 @@ float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, in
     return inspect->GetDistanceTravelled(1.0f, radius, radiusResult, type);
 }
 
-// FUN_062e5ab0. See Behavior.h.
+// See Behavior.h.
+// Retail: 0x062e5ab0
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
-    if (speed < 0.001f) // DAT_0639e6c8
+        return 0.0f;
+    if (speed < 0.001f)
         return 0.0f;
 
     // Throttle 0, 1000 s (DAT_063a0760); thrust type fixed to literal 1.
     return Behavior_GetDistanceTravelled(obj, 0.0f, speed, 1000.0f, THRUST_EQUIP_ENGINE);
 }
 
-// FUN_062e5bc0. Slot 0xdc (get_initial_speed_to_coast_distance). See Behavior.h.
+// Slot 0xdc (get_initial_speed_to_coast_distance). See Behavior.h.
+// Retail: 0x062e5bc0
 float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
     if (value == 0.0f)
         return 0.0f;
 
     return obj->GetInitialSpeedToCoastDistance(value, true);
 }
 
-// FUN_062e5b20. See Behavior.h.
+// See Behavior.h.
+// Retail: 0x062e5b20
 float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxSpeed)
 {
     if (obj == nullptr)
-        return 0.0f; // DAT_06399408
+        return 0.0f;
     return obj->GetAngularSpeedXY(speed, maxSpeed);
 }
 
-// FUN_062e5b50, cdecl: IObjInspect::get_angular_speed_Z (slot 0xf4) or 0.0f for a null object.
+// IObjInspect::get_angular_speed_Z (slot 0xf4) or 0.0f for a null object.
+// Retail: 0x062e5b50
 float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed)
 {
     if (obj == nullptr)
@@ -189,7 +200,8 @@ float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed)
     return obj->GetAngularSpeedZ(speed);
 }
 
-// FUN_062e5ba0, cdecl: IObjInspect::get_projected_axis_throttle_XY (slot 0xf8) or 0.0f.
+// IObjInspect::get_projected_axis_throttle_XY (slot 0xf8) or 0.0f.
+// Retail: 0x062e5ba0
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
 {
     if (obj == nullptr)
@@ -197,9 +209,10 @@ float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value)
     return obj->GetProjectedAxisThrottleXY(value);
 }
 
-// FUN_062e61f0: a `Node->vtbl[0xc](Node)` tail-thunk, no null test. Slot 0xc is
+// A `Node->vtbl[0xc](Node)` tail-thunk, no null test. Slot 0xc is
 // get_transform(); slots 3 and 4 are COMDAT-folded onto one address, so the pointer this hands
 // back is equally the object's orientation Matrix (IObjInspectImpl.h).
+// Retail: 0x062e61f0
 Transform const* Behavior_GetTransform(IObjInspect const* node)
 {
     return &node->GetTransform();
@@ -209,8 +222,9 @@ Transform const* Behavior_GetTransform(IObjInspect const* node)
 // Behavior -- the base class's own members (+0x04..+0x29, Behavior.h).
 // ============================================================================
 
-// FUN_062d2020, the vptr store aside; stores in retail order. Retail leaves m_BehaviorMgr and
+// The vptr store aside; stores in retail order. Retail leaves m_BehaviorMgr and
 // bits 2..7 of StateFlags as operator new left them; the port zeroes them first.
+// Retail: 0x062d2020
 CBehavior::CBehavior(int inTypeID)
     : m_BehaviorMgr(nullptr)
     , m_StateFlags(0)
@@ -258,7 +272,8 @@ void CBehavior::OnDisengage()
     m_Disabled = 0;
 }
 
-// FUN_062d2090, RET 0xc. get_id is IObjInspect slot 0x20.
+// get_id is IObjInspect slot 0x20.
+// Retail: 0x062d2090
 bool CBehavior::BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     if (owner == nullptr || sys == nullptr)

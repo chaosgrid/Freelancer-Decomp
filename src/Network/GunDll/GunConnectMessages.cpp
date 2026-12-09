@@ -16,10 +16,10 @@
 namespace
 {
     // Formats of the leaf serialisers (wide strings 0x10050228..0x10050298).
-    const wchar_t g_FormatStrEmpty[] = L"%hs=\"%ls\" />";                         // 0x10050228
-    const wchar_t g_FormatIntOpen[] = L"%hs=\"%d\" >";                            // 0x10050254
-    const wchar_t g_FormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";             // 0x1005026c
-    const wchar_t g_FormatIntEmpty[] = L"%hs=\"%d\" />";                          // 0x10050298
+    const wchar_t g_FormatStrEmpty[] = L"%hs=\"%ls\" />";
+    const wchar_t g_FormatIntOpen[] = L"%hs=\"%d\" >";
+    const wchar_t g_FormatIntStrOpen[] = L"%hs=\"%d\" %hs=\"%ls\" >";
+    const wchar_t g_FormatIntEmpty[] = L"%hs=\"%d\" />";
 
     // Element names (.rdata 0x10049eb8..).
     const char g_ElementConnect[] = "Connect";
@@ -35,28 +35,28 @@ namespace
 // 0x1100 Connect
 // ---------------------------------------------------------------------------------------------
 
-// 0x1000cba0
+// Retail: 0x1000cba0
 CGunConnectMsg::CGunConnectMsg()
     : CGunMessageCx(GUN_TYPE_CONNECT)
 {
     m_ProtoVer = nullptr;
 }
 
-// 0x1000cbe0
+// Retail: 0x1000cbe0
 CGunConnectMsg::CGunConnectMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CONNECT, documentIn)
 {
     m_ProtoVer = nullptr;
 }
 
-// 0x1000cd00
+// Retail: 0x1000cd00
 CGunConnectMsg::~CGunConnectMsg()
 {
     if (GetDocument() == nullptr)
         GunFree(m_ProtoVer);
 }
 
-// 0x1000cc10
+// Retail: 0x1000cc10
 HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoVerIn)
 {
     if (GetDocument() != nullptr)
@@ -72,7 +72,7 @@ HRESULT __stdcall CGunConnectMsg::Init(unsigned long cxIn, const wchar_t* protoV
     return S_OK;
 }
 
-// 0x1000cc70
+// Retail: 0x1000cc70
 HRESULT __stdcall CGunConnectMsg::Parse()
 {
     wchar_t* value = nullptr;
@@ -98,7 +98,7 @@ HRESULT __stdcall CGunConnectMsg::Parse()
     return result;
 }
 
-// 0x1000cd60
+// Retail: 0x1000cd60
 HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     wchar_t* escaped = nullptr;
@@ -126,7 +126,7 @@ HRESULT __stdcall CGunConnectMsg::Serialize(wchar_t* buffer, int maxChars, int* 
 // 0x1103 ConInfo
 // ---------------------------------------------------------------------------------------------
 
-// 0x1000d110
+// Retail: 0x1000d110
 CGunConInfoMsg::CGunConInfoMsg()
     : CGunMessageCx(GUN_TYPE_CON_INFO)
 {
@@ -136,7 +136,7 @@ CGunConInfoMsg::CGunConInfoMsg()
     m_Random = nullptr;
 }
 
-// 0x1000d160
+// Retail: 0x1000d160
 CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_CON_INFO, documentIn)
 {
@@ -146,7 +146,7 @@ CGunConInfoMsg::CGunConInfoMsg(CXmlDocument* documentIn)
     m_Random = nullptr;
 }
 
-// 0x1000d3e0
+// Retail: 0x1000d3e0
 CGunConInfoMsg::~CGunConInfoMsg()
 {
     GunFreeBlob(GetDocument() != nullptr, m_CDKey);
@@ -155,7 +155,7 @@ CGunConInfoMsg::~CGunConInfoMsg()
         GunFree(m_AppGUID);
 }
 
-// 0x1000d190
+// Retail: 0x1000d190
 HRESULT __stdcall CGunConInfoMsg::Init(unsigned long cxIn, int localeIn, const GunBlob* cdKeyIn,
                                        const wchar_t* appGUIDIn, const GunBlob* randomIn)
 {
@@ -240,7 +240,7 @@ Failed:
     return result;
 }
 
-// 0x1000d470
+// Retail: 0x1000d470
 HRESULT __stdcall CGunConInfoMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     wchar_t* escaped = nullptr;
@@ -288,7 +288,7 @@ Done:
 // 0x1200 ConnectRes
 // ---------------------------------------------------------------------------------------------
 
-// 0x1000ce10
+// Retail: 0x1000ce10
 CGunConnectResMsg::CGunConnectResMsg()
     : CGunMessageCxHr(GUN_TYPE_CONNECT_RES)
 {
@@ -296,7 +296,7 @@ CGunConnectResMsg::CGunConnectResMsg()
     m_RsaKey = nullptr;
 }
 
-// 0x1000ce50
+// Retail: 0x1000ce50
 CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CONNECT_RES, documentIn)
 {
@@ -304,13 +304,13 @@ CGunConnectResMsg::CGunConnectResMsg(CXmlDocument* documentIn)
     m_RsaKey = nullptr;
 }
 
-// 0x1000cff0
+// Retail: 0x1000cff0
 CGunConnectResMsg::~CGunConnectResMsg()
 {
     GunFreeBlob(GetDocument() != nullptr, m_RsaKey);
 }
 
-// 0x1000ce80
+// Retail: 0x1000ce80
 HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int randomIn, const GunBlob* rsaKeyIn)
 {
     GunBlob* keyCopy = nullptr;
@@ -333,7 +333,7 @@ HRESULT __stdcall CGunConnectResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     return result;
 }
 
-// 0x1000cf10
+// Retail: 0x1000cf10
 HRESULT __stdcall CGunConnectResMsg::Parse()
 {
     int randomValue = 0;
@@ -361,8 +361,9 @@ Failed:
     return result;
 }
 
-// 0x1000d050. GunWriteBlob reports a text that does not fit as Length -1 with S_OK; the
+// GunWriteBlob reports a text that does not fit as Length -1 with S_OK; the
 // original goes on with it (the buffer pointer then moves back one character).
+// Retail: 0x1000d050
 HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -395,26 +396,26 @@ HRESULT __stdcall CGunConnectResMsg::Serialize(wchar_t* buffer, int maxChars, in
 // 0x1203 ConInfoRes
 // ---------------------------------------------------------------------------------------------
 
-// 0x1000d5c0
+// Retail: 0x1000d5c0
 CGunConInfoResMsg::CGunConInfoResMsg()
     : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES)
 {
     m_Time = 0;
 }
 
-// 0x1000d600
+// Retail: 0x1000d600
 CGunConInfoResMsg::CGunConInfoResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_CON_INFO_RES, documentIn)
 {
     m_Time = 0;
 }
 
-// 0x1000d6e0
+// Retail: 0x1000d6e0
 CGunConInfoResMsg::~CGunConInfoResMsg()
 {
 }
 
-// 0x1000d630
+// Retail: 0x1000d630
 HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int timeIn)
 {
     if (GetDocument() != nullptr)
@@ -428,7 +429,7 @@ HRESULT __stdcall CGunConInfoResMsg::Init(unsigned long cxIn, HRESULT hrIn, int 
     return result;
 }
 
-// 0x1000d670
+// Retail: 0x1000d670
 HRESULT __stdcall CGunConInfoResMsg::Parse()
 {
     int value = 0;
@@ -448,7 +449,7 @@ HRESULT __stdcall CGunConInfoResMsg::Parse()
     return result;
 }
 
-// 0x1000d6f0
+// Retail: 0x1000d6f0
 HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -468,26 +469,26 @@ HRESULT __stdcall CGunConInfoResMsg::Serialize(wchar_t* buffer, int maxChars, in
 // 0x1300 ConnectEv, 0x1301 DisconnectEv, 0x1302 ConnectFailedEv
 // ---------------------------------------------------------------------------------------------
 
-// 0x1000d760
+// Retail: 0x1000d760
 CGunConnectEvMsg::CGunConnectEvMsg()
     : CGunMessageEvent(GUN_TYPE_CONNECT_EV)
 {
     m_Time = 0;
 }
 
-// 0x1000d7a0
+// Retail: 0x1000d7a0
 CGunConnectEvMsg::CGunConnectEvMsg(CXmlDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_CONNECT_EV, documentIn)
 {
     m_Time = 0;
 }
 
-// 0x1000d880
+// Retail: 0x1000d880
 CGunConnectEvMsg::~CGunConnectEvMsg()
 {
 }
 
-// 0x1000d7d0
+// Retail: 0x1000d7d0
 HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
 {
     if (GetDocument() != nullptr)
@@ -501,7 +502,7 @@ HRESULT __stdcall CGunConnectEvMsg::Init(unsigned long unused, int timeIn)
     return result;
 }
 
-// 0x1000d810
+// Retail: 0x1000d810
 HRESULT __stdcall CGunConnectEvMsg::Parse()
 {
     int value = 0;
@@ -521,7 +522,7 @@ HRESULT __stdcall CGunConnectEvMsg::Parse()
     return result;
 }
 
-// 0x1000d890
+// Retail: 0x1000d890
 HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -537,24 +538,24 @@ HRESULT __stdcall CGunConnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int
     return result;
 }
 
-// 0x1000d900
+// Retail: 0x1000d900
 CGunDisconnectEvMsg::CGunDisconnectEvMsg()
     : CGunMessageEvent(GUN_TYPE_DISCONNECT_EV)
 {
 }
 
-// 0x1000d940
+// Retail: 0x1000d940
 CGunDisconnectEvMsg::CGunDisconnectEvMsg(CXmlDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_DISCONNECT_EV, documentIn)
 {
 }
 
-// 0x1000d9b0
+// Retail: 0x1000d9b0
 CGunDisconnectEvMsg::~CGunDisconnectEvMsg()
 {
 }
 
-// 0x1000d960
+// Retail: 0x1000d960
 HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
 {
     if (GetDocument() != nullptr)
@@ -565,7 +566,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Init(unsigned long unused)
     return result;
 }
 
-// 0x1000d990
+// Retail: 0x1000d990
 HRESULT __stdcall CGunDisconnectEvMsg::Parse()
 {
     if (GetDocument() == nullptr)
@@ -573,7 +574,7 @@ HRESULT __stdcall CGunDisconnectEvMsg::Parse()
     return CGunMessageEvent::Parse();
 }
 
-// 0x1000d9c0
+// Retail: 0x1000d9c0
 HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -589,24 +590,24 @@ HRESULT __stdcall CGunDisconnectEvMsg::Serialize(wchar_t* buffer, int maxChars, 
     return result;
 }
 
-// 0x1000da30
+// Retail: 0x1000da30
 CGunConnectFailedEvMsg::CGunConnectFailedEvMsg()
     : CGunMessageEvent(GUN_TYPE_CONNECT_FAILED_EV)
 {
 }
 
-// 0x1000da70
+// Retail: 0x1000da70
 CGunConnectFailedEvMsg::CGunConnectFailedEvMsg(CXmlDocument* documentIn)
     : CGunMessageEvent(GUN_TYPE_CONNECT_FAILED_EV, documentIn)
 {
 }
 
-// 0x1000dae0
+// Retail: 0x1000dae0
 CGunConnectFailedEvMsg::~CGunConnectFailedEvMsg()
 {
 }
 
-// 0x1000da90
+// Retail: 0x1000da90
 HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
 {
     if (GetDocument() != nullptr)
@@ -617,7 +618,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Init(unsigned long unused)
     return result;
 }
 
-// 0x1000dac0
+// Retail: 0x1000dac0
 HRESULT __stdcall CGunConnectFailedEvMsg::Parse()
 {
     if (GetDocument() == nullptr)
@@ -625,7 +626,7 @@ HRESULT __stdcall CGunConnectFailedEvMsg::Parse()
     return CGunMessageEvent::Parse();
 }
 
-// 0x1000daf0
+// Retail: 0x1000daf0
 HRESULT __stdcall CGunConnectFailedEvMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;

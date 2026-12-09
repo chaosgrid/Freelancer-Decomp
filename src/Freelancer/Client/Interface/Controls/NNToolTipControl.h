@@ -34,25 +34,25 @@ public:
     // FUN_004bd770 — style + default scalars.
     void InitToolTipDefaults();
 
-    // slot 4 FUN_0053f330 -- never picked.
+    // Never picked.
     bool HitTest(Vector const* ray) override;
 
-    // slot 9 FUN_004bd830 -- TextWin's setup, hidden, sub-layer 7.
+    // TextWin's setup, hidden, sub-layer 7.
     bool Create(CWin3D* newParent, void* data) override;
 
     // FUN_004bdea0 — thiscall; hover info on stack.
     void UpdateFromHover(ToolTipHoverInfo const* info);
 
-    // FUN_004bd880 — copy hover into live fields + resolve caption + KeyMap append.
+    // Copy hover into live fields + resolve caption + KeyMap append.
     void ApplyHover(ToolTipHoverInfo const* info);
 
-    // FUN_004bdda0 — per-frame delay timers; param is delta seconds.
+    // Per-frame delay timers; param is delta seconds.
     void TickToolTip(double deltaSeconds);
 
-    // FUN_004be390 — clear sticky-visible + hover flag.
+    // Clear sticky-visible + hover flag.
     void HideNow();
 
-    // LAB_004bdfe0 — gates + background quads + FontStringDrawOrigin::DrawChildren.
+    // Gates + background quads + FontStringDrawOrigin::DrawChildren.
     void Draw() override;
 
     // The body of FUN_004be2f0: the live hover's ids (+0xf4 / +0xf8), position (+0x13c),
@@ -75,9 +75,9 @@ private:
     // +0x159: set to 1 only by FUN_004bdda0 while a mouse button is down (DAT_00616850 & 3);
     // FUN_004bdea0 then hides a repeated hover and clears it on a new one.
     unsigned char m_HasText;
-    unsigned char m_FedThisFrame; // +0x164
-    float m_DelayRemain;          // +0x15c
-    float m_DelayAccum;           // +0x160
+    unsigned char m_FedThisFrame;
+    float m_DelayRemain;
+    float m_DelayAccum;
     float m_DelayThreshold;       // +0x168 = 0.25f
     float m_OffsetX;              // +0xec = 4.0f
     float m_OffsetY;              // +0xf0 = -42.0f
@@ -87,7 +87,6 @@ private:
 // FUN_0059e080 as two dwords.
 void NNToolTipTickGlobal(double deltaSeconds);
 
-// FUN_004be390.
 void NNToolTipHideGlobal();
 
 // FUN_004be2d0 -- the singleton's +0x164 byte (set by FUN_004bdea0 when a hover is fed, cleared

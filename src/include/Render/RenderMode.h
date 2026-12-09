@@ -5,7 +5,6 @@
 
 #pragma once
 
-// 0x28 bytes.
 struct RenderMode
 {
     int ModeIndex;    // +0x00 an adapter mode index; < 0 lets CreateBuffers select one

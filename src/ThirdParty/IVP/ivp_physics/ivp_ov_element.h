@@ -58,22 +58,21 @@ public:
     // +0x00..+0x10: the five key dwords. They are copied from the manager's
     // QueryCell, hashed by FUN_06369200 and compared by LAB_06369240 (which
     // skips the redundant LevelPlus1).
-    int32_t CellX;      // +0x00
-    int32_t CellY;      // +0x04
-    int32_t CellZ;      // +0x08
-    int32_t Level;      // +0x0c
-    int32_t LevelPlus1; // +0x10
+    int32_t CellX;
+    int32_t CellY;
+    int32_t CellZ;
+    int32_t Level;
+    int32_t LevelPlus1;
     IVP_OV_Node* Parent; // +0x14: returned by FUN_0635d270 after deleting an empty node.
     // +0x18: the child vector. Soft-capped at 27: grow_root and
     // link_node_under only print a warning, they never refuse the append.
-    IVP_U_Vector<IVP_OV_Node> Children;    // +0x18
-    IVP_U_Vector<IVP_OV_Element> Elements; // +0x20
+    IVP_U_Vector<IVP_OV_Node> Children;
+    IVP_U_Vector<IVP_OV_Element> Elements;
 
     // FUN_0635c2c0: zeroes Parent and both vector headers only; the cell
     // fields stay as allocated until the caller fills them.
     IVP_OV_Node();
 
-    // FUN_0635c310
     ~IVP_OV_Node();
 };
 
@@ -109,26 +108,25 @@ public:
     // FUN_0635c090; slot 4 (0635c070) is its scalar deleting wrapper.
     virtual ~IVP_OV_Element();
 
-    // 0626c9a0 (ICF-shared).
     int32_t get_type() override { return 3; }
 
-    // LAB_0635c1e0: real_object->environment->mindist_manager->
+    // real_object->environment->mindist_manager->
     // RecheckOvElement(real_object); the arguments are not read.
     void hull_limit_exceeded_event(IVP_Hull_Manager* HullManager, float HullIntrusionValue) override;
 
     // LAB_0634dc10 (shared with IVP_Collision's slot 3): delete this.
     void hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* HullManager) override;
 
-    // FUN_0635c130: re-key this element in its owner's hull-manager pool (drop
+    // Re-key this element in its owner's hull-manager pool (drop
     // the old slot, evaluate the hull value for now, insert a fresh slot).
     // NewHullMgr is only used when the element has no hull manager yet.
     void InsertIntoHullManager(IVP_Hull_Manager* NewHullMgr, float KeyBias);
 
-    // FUN_0635c200: append Collision and record its slot in whichever of the
+    // Append Collision and record its slot in whichever of the
     // collision's back-indices is still -1 (+0xc first, else +0x10).
     void add_oo_collision(IVP_Collision* Collision);
 
-    // FUN_0635c250: swap-with-last removal using the collision's back-indices,
+    // Swap-with-last removal using the collision's back-indices,
     // then reset the one that pointed here to -1.
     void remove_oo_collision(IVP_Collision* Collision);
 };
@@ -167,7 +165,7 @@ public:
     // ctor (operator new(0x17c)).
     IVP_OV_Tree_Manager();
 
-    // FUN_0635c500: deletes NodeHash, then ~QueryCell. The tree's own nodes
+    // Deletes NodeHash, then ~QueryCell. The tree's own nodes
     // are not touched.
     ~IVP_OV_Tree_Manager();
 
@@ -196,10 +194,10 @@ public:
     void* Unmodeled_0x174;    // +0x174: zeroed by the ctor, never read by anything traced.
     IVP_OV_Node* CurrentRoot; // +0x178: the tree's current root cell.
 
-    // FUN_0635d2e0: detach Element from its node.
+    // Detach Element from its node.
     void remove_ov_element(IVP_OV_Element* Element);
 
-    // FUN_0635d030: returns the element's new radius (on the x87 stack in
+    // Returns the element's new radius (on the x87 stack in
     // retail) and, when TouchingOut is non-null, appends every element whose
     // volume overlaps the inserted one.
     float insert_ov_element(IVP_OV_Element* Element,
@@ -207,7 +205,7 @@ public:
                             float MaxRadius,
                             IVP_U_Vector<IVP_OV_Element>* TouchingOut);
 
-    // FUN_0635d270: deletes Node if empty and returns its parent; null when
+    // Deletes Node if empty and returns its parent; null when
     // nothing was collapsed.
     IVP_OV_Node* collapse_empty_node(IVP_OV_Node* Node);
 
@@ -217,33 +215,33 @@ public:
 
     // ---- the tree machinery insert_ov_element drives ----
 
-    // FUN_0635c620: choose the level for Element and write its cell key into
+    // Choose the level for Element and write its cell key into
     // QueryCell. Returns whichever of the two radii it fitted.
     float compute_query_cell(IVP_OV_Element* Element, float MinRadius, float MaxRadius);
 
-    // FUN_0635cbd0: replace CurrentRoot with a cell one level coarser that
+    // Replace CurrentRoot with a cell one level coarser that
     // still contains it, biased toward Target.
     void grow_root(const IVP_OV_Node* Target);
 
-    // FUN_0635c980: the deepest existing node under Start that contains Target.
+    // The deepest existing node under Start that contains Target.
     IVP_OV_Node* find_deepest_container(IVP_OV_Node* Start, const IVP_OV_Node* Target);
 
-    // FUN_0635c9d0: create the intermediate cells between Ancestor and Node and
+    // Create the intermediate cells between Ancestor and Node and
     // link Node in.
     void link_node_under(IVP_OV_Node* Ancestor, IVP_OV_Node* Node);
 
-    // FUN_0635cdd0: append every element in Node's subtree whose sphere
+    // Append every element in Node's subtree whose sphere
     // touches Element's to CollectVector.
     void collect_subtree(const IVP_OV_Element* Element, IVP_OV_Node* Node);
 
-    // FUN_0635ce90: the same, descending only into children that can reach
+    // The same, descending only into children that can reach
     // Target.
     void collect_touching(const IVP_OV_Element* Element, IVP_OV_Node* Node, const IVP_OV_Node* Target);
 
-    // FUN_0635c590: does Coarse, scaled down by LevelDelta levels, contain Fine?
+    // Does Coarse, scaled down by LevelDelta levels, contain Fine?
     static bool cell_contains(const IVP_OV_Node* Coarse, const IVP_OV_Node* Fine, int32_t LevelDelta);
 
-    // FUN_0635c8d0: same scaling, overlap instead of containment.
+    // Same scaling, overlap instead of containment.
     static bool cell_overlaps(const IVP_OV_Node* Coarse, const IVP_OV_Node* Fine, int32_t LevelDelta);
 };
 static_assert(offsetof(IVP_OV_Tree_Manager, QueryCell) == 0x144, "IVP_OV_Tree_Manager+0x144");
@@ -252,7 +250,7 @@ static_assert(offsetof(IVP_OV_Tree_Manager, NodeHash) == 0x170, "IVP_OV_Tree_Man
 static_assert(offsetof(IVP_OV_Tree_Manager, CurrentRoot) == 0x178, "IVP_OV_Tree_Manager+0x178");
 static_assert(sizeof(IVP_OV_Tree_Manager) == 0x17c, "IVP_OV_Tree_Manager size must be 0x17c (IVP_Environment+0x14's documented allocation size)");
 
-// FUN_06369200: NodeHash's tag, a table CRC32 over the node's first 20 bytes,
+// NodeHash's tag, a table CRC32 over the node's first 20 bytes,
 // ORed with 0x80000000 so a live tag never equals the hash's "slot empty" zero.
 uint32_t IVP_OV_HashNodeKey(const IVP_OV_Node* Node);
 
@@ -265,28 +263,27 @@ public:
     // FUN_06350390. Built by the environment ctor (operator new(0x18)).
     explicit IVP_Mindist_Manager(IVP_Environment* Environment);
 
-    // FUN_063503c0: deletes every mindist on the +0x08 list, then the +0x14
+    // Deletes every mindist on the +0x08 list, then the +0x14
     // list (next link read before each delete), then clears the +0x0c vector.
     ~IVP_Mindist_Manager();
 
     // +0x00: re-entrancy guard. RecheckOvElement sets it around the universe
     // manager callback and takes a stripped-down path when it is already set.
     int32_t InListenerCallback;
-    IVP_Environment* environment;   // +0x04
+    IVP_Environment* environment;
 
     // +0x08: head of the exact mindist list, threaded through
     // IVP_Ledge_Mindist::ManagerNext (+0x74) / ManagerPrev (+0x78).
-    IVP_Ledge_Mindist* ActiveMindistHead; // +0x08
+    IVP_Ledge_Mindist* ActiveMindistHead;
 
     // +0x0c: an IVP_U_Vector (the ctor zeroes its three fields individually;
     // FUN_0634fec0 removes from it with the remove-and-allow-sort idiom).
-    IVP_U_Vector<IVP_Ledge_Mindist> ActiveMindists; // +0x0c..+0x13
+    IVP_U_Vector<IVP_Ledge_Mindist> ActiveMindists;
 
     // +0x14: head of the invalid mindist list (same links); FUN_0634e960
     // pushes onto it.
-    IVP_Ledge_Mindist* InvalidMindistHead; // +0x14
+    IVP_Ledge_Mindist* InvalidMindistHead;
 
-    // FUN_0634ebd0
     void RecheckOvElement(IVP_Real_Object* Object);
 
     // FUN_0634f180
@@ -297,7 +294,7 @@ public:
     // removes it from ActiveMindists). Defined in ivp_mindist_manager.cpp.
     void DetachMindist(IVP_Ledge_Mindist* Mindist);
 
-    // FUN_0634e9f0: called by IVP_Ledge_Mindist::init_mindist when neither
+    // Called by IVP_Ledge_Mindist::init_mindist when neither
     // object has a phantom (+0x1c). Links the mindist in, runs the first
     // narrow-phase pass, then queues its event or hands it to slot 7.
     // Defined in ivp_mindist_manager.cpp.
@@ -306,7 +303,7 @@ public:
     // FUN_0634eb00: the phantom variant. Defined in ivp_mindist_manager.cpp.
     void insert_lazy_mindist(IVP_Ledge_Mindist* Mindist);
 
-    // FUN_0634e960: push the mindist onto InvalidMindistHead and both synapses
+    // Push the mindist onto InvalidMindistHead and both synapses
     // onto their objects' invalid_synapse_list_head.
     void insert_invalid_mindist(IVP_Ledge_Mindist* Mindist);
 
@@ -329,7 +326,7 @@ public:
     // Callers 063454cb, 0634f259, 0634f311.
     void recalc_exact_mindist(IVP_Ledge_Mindist* Mindist);
 
-    // FUN_0634f300: recalc_exact_mindist over the exact list (next read before
+    // recalc_exact_mindist over the exact list (next read before
     // each call). Called by Simulate_Psi.
     void recalc_all_exact_mindists();
 
@@ -343,7 +340,7 @@ public:
     void recalc_all_exact_mindists_events();
 };
 
-// FUN_0634f140: spread hash of a collision's partner object (the record's two
+// Spread hash of a collision's partner object (the record's two
 // objects XORed with Object, then (h >> 8) * 0x3ff + h). Returned unmasked.
 uint32_t IVP_HashCollisionPartner(IVP_Collision* Collision, IVP_Real_Object* Object);
 

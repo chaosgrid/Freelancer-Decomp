@@ -34,8 +34,8 @@ namespace
         void* Other;           // +0x00 the other table; null: nothing matches
         bool Second;          // +0x04 false: only values without a match are reported, as
                                // (null, value); true: every value, as (value, match or null)
-        Callback DiffCallback;    // +0x08
-        void* Context;         // +0x0c
+        Callback DiffCallback;
+        void* Context;
     };
 
     // 0x10037b0e (_wcsicmp) in the "C" locale, which the library never changes: A-Z are folded
@@ -56,7 +56,8 @@ namespace
         return (int)leftChar - (int)rightChar;
     }
 
-    // 0x1001bc00: a visitor of the old items when there is no new list: the item's id to Del.
+    // A visitor of the old items when there is no new list: the item's id to Del.
+    // Retail: 0x1001bc00
     bool __stdcall GunCollectDeletedID(GunAttributeTable* item, GunItemList::Node* node, void* dataIn)
     {
         (void)node;
@@ -84,8 +85,9 @@ namespace
         return result >= 0;
     }
 
-    // 0x1001c000: the matching visitor of attribute tables: Attribute is looked up by name in
+    // The matching visitor of attribute tables: Attribute is looked up by name in
     // the pass's other table and reported to the callback. Always true.
+    // Retail: 0x1001c000
     bool __stdcall GunMatchAttribute(GunAttribute* attribute, GunAttributeTable::Node* node, void* passIn)
     {
         (void)node;
@@ -99,10 +101,11 @@ namespace
         return true;
     }
 
-    // 0x1001bc20: one item. New (no old): a copy of all its properties into Data->New. Gone (no
+    // One item. New (no old): a copy of all its properties into Data->New. Gone (no
     // new): its id to Data->Del. Both: a table of the properties added, changed or removed
     // (GunDiffAttribute over the new, then over the old properties) into Data->Mod when it is not
     // empty. False when a table cannot be allocated or linked.
+    // Retail: 0x1001bc20
     bool __stdcall GunDiffItem(GunAttributeTable* old, GunAttributeTable* newObject, void* dataIn)
     {
         GunHostData* const data = static_cast<GunHostData*>(dataIn);
@@ -148,8 +151,9 @@ namespace
         return false;
     }
 
-    // 0x1001c0c0: the matching visitor of item lists: Item is looked up by id in the pass's
+    // The matching visitor of item lists: Item is looked up by id in the pass's
     // other list and reported to the callback. Always true.
+    // Retail: 0x1001c0c0
     bool __stdcall GunMatchItem(GunAttributeTable* item, GunItemList::Node* node, void* passIn)
     {
         (void)node;
@@ -164,7 +168,7 @@ namespace
     }
 } // namespace
 
-// 0x1001b800
+// Retail: 0x1001b800
 HRESULT GunHostData::Allocate(unsigned long delCapacity)
 {
     GunItemList* const newList = GunItemList::Create();
@@ -425,7 +429,7 @@ long __stdcall CGunConnection::EnumProperties(unsigned long itemID, IGunHostEnum
     return E_NOTIMPL;
 }
 
-// 0x10005a90
+// Retail: 0x10005a90
 void CGunConnection::FreeLastSentHostData()
 {
     if (m_LastSentItems != nullptr)
@@ -435,8 +439,9 @@ void CGunConnection::FreeLastSentHostData()
     }
 }
 
-// 0x10005ac0. The HostData message has Cx 0. A failure leaves the changed flag set; the flush is
+// The HostData message has Cx 0. A failure leaves the changed flag set; the flush is
 // not posted again until the next change.
+// Retail: 0x10005ac0
 HRESULT __stdcall CGunConnection::SendHostData()
 {
     CGunHostDataMsg message;
@@ -487,8 +492,9 @@ HRESULT __stdcall CGunConnection::SendHostData()
     return result;
 }
 
-// 0x10005d90. Item 0 of the copy gets the connection's properties (CopyAttribute over the
+// Item 0 of the copy gets the connection's properties (CopyAttribute over the
 // connection's table) and NumP = items - 1. 0xC1120003 when the copy has no item 0.
+// Retail: 0x10005d90
 HRESULT __stdcall CGunConnection::CopyHostTables(GunItemList** copy)
 {
     if (m_SessionItems == nullptr)

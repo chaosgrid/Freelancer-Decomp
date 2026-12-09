@@ -72,10 +72,10 @@ namespace
 
     // Compiler / matcher globals (not reentrant, as retail).
     const char* g_RegParse = nullptr; // DAT_065b8b80; borrowed pattern cursor
-    int g_RegNpar = 0;             // DAT_065b8b78
-    char g_RegDummy = 0;           // DAT_065b8b84
-    char* g_RegCode = nullptr;     // DAT_065b8b88
-    long g_RegSize = 0;            // DAT_065b8b8c
+    int g_RegNpar = 0;
+    char g_RegDummy = 0;
+    char* g_RegCode = nullptr;
+    long g_RegSize = 0;
     const char* g_RegInput = nullptr; // DAT_065b8b7c; borrowed subject cursor
     const char* g_RegBol = nullptr;   // DAT_065b8b98; subject start
     const char** g_RegStartP = nullptr; // DAT_065b8b90; writable capture pointers
@@ -87,7 +87,7 @@ namespace
 
     char* RegOperand(char* node) { return node + 3; }
 
-    // Retail FUN_065b5a00.
+    // Retail: 0x065b5a00
     char* RegNext(char* node)
     {
         if (node == &g_RegDummy)
@@ -100,7 +100,8 @@ namespace
         return node + offset;
     }
 
-    // Retail FUN_065b5340: emits a node (or only counts it in the sizing pass).
+    // Emits a node (or only counts it in the sizing pass).
+    // Retail: 0x065b5340
     char* RegNode(char op)
     {
         char* ret = g_RegCode;
@@ -117,7 +118,7 @@ namespace
         return ret;
     }
 
-    // Retail FUN_065b5380.
+    // Retail: 0x065b5380
     void RegC(char byte)
     {
         if (g_RegCode != &g_RegDummy)
@@ -126,7 +127,8 @@ namespace
             ++g_RegSize;
     }
 
-    // Retail FUN_065b53b0: inserts a node in front of Operand, moving the code up 3 bytes.
+    // Inserts a node in front of Operand, moving the code up 3 bytes.
+    // Retail: 0x065b53b0
     void RegInsert(char op, char* operand)
     {
         if (g_RegCode == &g_RegDummy)
@@ -145,7 +147,8 @@ namespace
         *place++ = '\0';
     }
 
-    // Retail FUN_065b5400: points the last node of a chain at Value.
+    // Points the last node of a chain at Value.
+    // Retail: 0x065b5400
     void RegTail(char* node, char* value)
     {
         if (node == &g_RegDummy)
@@ -167,7 +170,8 @@ namespace
         scan[2] = (char)(offset & 0xff);
     }
 
-    // Retail FUN_065b5460: RegTail on the operand of a BRANCH.
+    // RegTail on the operand of a BRANCH.
+    // Retail: 0x065b5460
     void RegOpTail(char* node, char* value)
     {
         if (node == nullptr || node == &g_RegDummy || node[0] != REG_OP_BRANCH)
@@ -175,8 +179,9 @@ namespace
         RegTail(RegOperand(node), value);
     }
 
-    // Retail FUN_065b4b60: alternation, optionally parenthesised. Alternatives are separated
+    // Alternation, optionally parenthesised. Alternatives are separated
     // by '|' or a newline.
+    // Retail: 0x065b4b60
     char* Reg(int paren, int* flagP)
     {
         int parenNumber = 0;
@@ -231,7 +236,8 @@ namespace
         return ret;
     }
 
-    // Retail FUN_065b4c80: one alternative - a run of pieces.
+    // One alternative - a run of pieces.
+    // Retail: 0x065b4c80
     char* RegBranch(int* flagP)
     {
         *flagP = REG_WORST;
@@ -257,7 +263,8 @@ namespace
 
     bool RegIsMultiplier(char ch) { return ch == '*' || ch == '+' || ch == '?'; }
 
-    // Retail FUN_065b4d20: an atom with an optional '*', '+' or '?'.
+    // An atom with an optional '*', '+' or '?'.
+    // Retail: 0x065b4d20
     char* RegPiece(int* flagP)
     {
         int flags = 0;
@@ -316,9 +323,10 @@ namespace
         return ret;
     }
 
-    // Retail FUN_065b4e90: the lowest level. Besides Spencer's original this build knows "\<"
+    // The lowest level. Besides Spencer's original this build knows "\<"
     // and "\>" (word start / end), backslash escapes inside literal runs, and the class
     // escapes \- \\ \d \n \r \s \t (any other class escape is dropped).
+    // Retail: 0x065b4e90
     char* RegAtom(int* flagP)
     {
         char* ret = nullptr;
@@ -497,9 +505,10 @@ namespace
         return ret;
     }
 
-    // Retail FUN_065b4a10: two passes (size, then emit). Unlike Spencer's original there is
+    // Two passes (size, then emit). Unlike Spencer's original there is
     // no regerror; every failure just returns null (the second-pass failure leaks the block,
     // as retail).
+    // Retail: 0x065b4a10
     RegexpProgram* RegComp(const char* expression)
     {
         if (expression == nullptr)
@@ -561,8 +570,9 @@ namespace
 
     int RegMatch(char* program);
 
-    // Retail FUN_065b5910: how many times the simple node
+    // How many times the simple node
     // at Node matches from g_RegInput; g_RegInput is left after the run.
+    // Retail: 0x065b5910
     int RegRepeat(char* node)
     {
         int count = 0;
@@ -607,7 +617,8 @@ namespace
     // so the modern CRT's range assertion cannot fire. Same result for ASCII.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
-    // Retail FUN_065b55f0: the matcher proper.
+    // The matcher proper.
+    // Retail: 0x065b55f0
     int RegMatch(char* program)
     {
         char* scan = program;
@@ -740,7 +751,8 @@ namespace
         return 0;
     }
 
-    // Retail FUN_065b5580: one attempt at Start.
+    // One attempt at Start.
+    // Retail: 0x065b5580
     int RegTry(RegexpProgram* program, const char* start)
     {
         g_RegInput = start;
@@ -760,7 +772,7 @@ namespace
         return 0;
     }
 
-    // Retail FUN_065b5490.
+    // Retail: 0x065b5490
     int RegExec(RegexpProgram* program, const char* string)
     {
         if (program == nullptr || string == nullptr)
@@ -816,7 +828,7 @@ namespace
     public:
         CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr), m_RefCount(1) {}
 
-        // Retail FUN_065b5a50.
+        // Retail: 0x065b5a50
         ~CRegExp()
         {
             if (m_Program != nullptr)
@@ -842,10 +854,10 @@ namespace
             return GR_INTERFACE_UNSUPPORTED;
         }
 
-        // Retail LAB_065b5e10.
+        // Retail: 0x065b5e10
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
-        // Retail FUN_065b5e20.
+        // Retail: 0x065b5e20
         unsigned long DACOM_API Release() override
         {
             if (m_RefCount > 0)
@@ -857,7 +869,7 @@ namespace
             return 0;
         }
 
-        // Retail FUN_065b5ac0.
+        // Retail: 0x065b5ac0
         bool DACOM_API CompilePattern(const char* pattern) override
         {
             if (m_Program != nullptr)
@@ -869,7 +881,7 @@ namespace
             return m_Program != nullptr;
         }
 
-        // Retail LAB_065b5b00.
+        // Retail: 0x065b5b00
         int DACOM_API Search(const char* subjectIn) override
         {
             m_Subject = subjectIn;
@@ -879,7 +891,7 @@ namespace
             return m_MatchResult;
         }
 
-        // Retail LAB_065b5b30.
+        // Retail: 0x065b5b30
         char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) override
         {
             if (m_Program != nullptr && m_MatchResult != 0 && m_Program->StartP[index] != nullptr &&
@@ -912,7 +924,7 @@ namespace
             return nullOnFail != 0 ? nullptr : destination;
         }
 
-        // Retail LAB_065b5be0.
+        // Retail: 0x065b5be0
         int DACOM_API GetCaptureOffsetFromMatch(int index) override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
@@ -920,7 +932,7 @@ namespace
             return (int)(m_Program->StartP[index] - m_Program->StartP[0]);
         }
 
-        // Retail LAB_065b5c10.
+        // Retail: 0x065b5c10
         int DACOM_API GetCaptureOffsetFromSubject(int index) override
         {
             if (m_Program == nullptr || m_MatchResult == 0 || m_Program->StartP[index] == nullptr)
@@ -929,14 +941,14 @@ namespace
         }
 
     private:
-        // Retail FUN_065b5a80.
+        // Retail: 0x065b5a80
         void AllocateBuffer(unsigned int bytes)
         {
             FreeBuffer();
             m_CaptureBuffer = new char[bytes];
         }
 
-        // Retail FUN_065b5aa0.
+        // Retail: 0x065b5aa0
         void FreeBuffer()
         {
             if (m_CaptureBuffer != nullptr)
@@ -946,11 +958,11 @@ namespace
             }
         }
 
-        char* m_CaptureBuffer;     // +0x04
-        RegexpProgram* m_Program; // +0x08
+        char* m_CaptureBuffer;
+        RegexpProgram* m_Program;
         int m_MatchResult;         // +0x0C, not initialised by retail
-        const char* m_Subject;     // +0x10
-        unsigned long m_RefCount;  // +0x14
+        const char* m_Subject;
+        unsigned long m_RefCount;
     };
 
     // "g_RegExp" factory, vtable 065b71ac: 0xC bytes {vtable, RefCount, Name}; QI / AddRef /
@@ -983,7 +995,8 @@ namespace
             return 0;
         }
 
-        // Retail LAB_065b5cc0: plain 8-byte ComponentDesc whose name matches (strcmp).
+        // Plain 8-byte ComponentDesc whose name matches (strcmp).
+        // Retail: 0x065b5cc0
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
@@ -1007,7 +1020,8 @@ namespace
     };
 } // namespace
 
-// Retail FUN_065b5c40, called from DllMain.
+// Called from DllMain.
+// Retail: 0x065b5c40
 void RegisterRegExpComponent()
 {
     CRegExpFactory* factory = new (std::nothrow) CRegExpFactory("RegExp");

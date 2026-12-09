@@ -8,19 +8,19 @@
 
 #include "DataConfigProgress.h"
 
-#include "Space/Objects/Debris.h" // LoadDebrisArchFile (FUN_00530d20)
+#include "Space/Objects/Debris.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Globals.h"
 #include "Common/Fonts/FontImp.h"
 #include "Common/Graphics/GraphLibrary.h"
 #include "Space/HUD/HUD.h"
-#include "Common/Fonts/IDsStrings.h"   // RegisterIDsResourceModule (FUN_0057d800)
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Fonts/RichFonts.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "Common/Audio/SoundConfig.h"  // LoadClientSoundCfgINI (FUN_00427a70)
+#include "Common/Audio/SoundConfig.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "Common/Audio/Voice.h"
@@ -112,26 +112,26 @@ namespace
         char path[MAX_PATH];
         if (reader.IsValue("fonts"))
         {
-            LoadFonts(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_00417800
+            LoadFonts(reader.GetValueString(), DALib::g_DataFileSystem);
         }
         else if (reader.IsValue("rich_fonts"))
         {
-            LoadRichFontsFromINI(reader.GetValueString(), DALib::g_DataFileSystem); // FUN_0057e310
+            LoadRichFontsFromINI(reader.GetValueString(), DALib::g_DataFileSystem);
         }
         else if (reader.IsValue("sounds"))
         {
             GetFileSysPath(path, reader.GetValueString(), nullptr);
-            LoadClientSoundArchINI(path, false); // FUN_0042b030
+            LoadClientSoundArchINI(path, false);
         }
         else if (reader.IsValue("voices"))
         {
             GetFileSysPath(path, reader.GetValueString(), nullptr);
-            CVoiceProfile::LoadClientVoicesINI(path); // FUN_00430b00
+            CVoiceProfile::LoadClientVoicesINI(path);
         }
         else if (reader.IsValue("effects"))
         {
             GetFileSysPath(path, reader.GetValueString(), nullptr);
-            EffectArchLoadINI(path, false); // FUN_0040eac0
+            EffectArchLoadINI(path, false);
         }
         else if (reader.IsValue("effect_shapes"))
         {
@@ -142,7 +142,7 @@ namespace
         else if (reader.IsValue("debris"))
         {
             GetFileSysPath(path, reader.GetValueString(), nullptr);
-            LoadDebrisArchFile(path, false); // FUN_00530d20
+            LoadDebrisArchFile(path, false);
         }
         else if (reader.IsValue("intro"))
         {
@@ -158,7 +158,6 @@ namespace
         }
         else if (reader.IsValue("igraph"))
         {
-            // FUN_004197e0.
             GetFileSysPath(path, reader.GetValueString(), nullptr);
             GraphLibraryLoad(path);
         }

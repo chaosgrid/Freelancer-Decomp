@@ -1,7 +1,7 @@
 // The DATA path helper (OpenContentDataINI) used by the mission controller constructors and by
 // the ini loaders of several Content subsystems, and the PlaceFacingAnchor placement helper.
 //
-// Retail: Content.dll, TU39 (06f24080-06f24670).
+// Retail: Content.dll.
 
 #include "ContentInternal.h"
 #include "StaticIDs.h" // TU39 static IDs 06f24080..06f24260

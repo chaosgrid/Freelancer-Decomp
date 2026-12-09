@@ -24,14 +24,14 @@
 struct GraphRange
 {
     unsigned char Clamp; // +0x00 non-zero: clamp to [Min, Max - 0.001]; zero: wrap
-    float Min;            // +0x04
-    float Max;            // +0x08
+    float Min;
+    float Max;
 
-    // FUN_00419460 -- __thiscall on an GraphRange: clamp T into [Min, Max - 0.001] or wrap it
+    // __thiscall on an GraphRange: clamp T into [Min, Max - 0.001] or wrap it
     // into [0, Max - Min).
     double Wrap(float t) const;
 
-    // FUN_004194e0 -- __thiscall on an GraphRange: (T - Min) / (Max - Min).
+    // __thiscall on an GraphRange: (T - Min) / (Max - Min).
     double Normalize(float t) const;
 };
 
@@ -91,7 +91,7 @@ public:
     // FUN_00419f50 (reached from FUN_00419ec0's node construct): memberwise copy -- the name,
     // then +0x14..+0x2C verbatim, so the key buffer is shared, not duplicated.
     CGraphData(CGraphData const& other);
-    // FUN_00419100: free the key buffer, then the name.
+    // Free the key buffer, then the name.
     ~CGraphData();
 
     char const* GetName() override;
@@ -105,25 +105,25 @@ public:
     int AddRef() override;
     int Release() override;
 
-    // FUN_00419d50: name a fresh graph and take the library's reference. Refused once the
+    // Name a fresh graph and take the library's reference. Refused once the
     // graph has references or keys.
     bool SetName(char const* newName);
 
 private:
     CGraphData& operator=(CGraphData const&) = delete;
 
-    std::string m_Name;     // +0x04
-    int m_ElemType;         // +0x14
-    unsigned m_Count;       // +0x18
+    std::string m_Name;
+    int m_ElemType;
+    unsigned m_Count;
     GraphPoint* m_Data;    // +0x1C malloc/realloc'd, Count keys
     GraphRange m_Range;    // +0x20 clamp is always 0 here (wrap); Min/Max = key X extent
-    int m_RefCount;         // +0x2C
+    int m_RefCount;
 };
 
-// FUN_00419760 -- find by nickname (case-insensitive), AddRef and return; null plus an FDUMP
+// Find by nickname (case-insensitive), AddRef and return; null plus an FDUMP
 // warning when absent.
 IGraph* GraphLibraryFind(char const* name);
-// FUN_004197e0 -- load every [IGraph] section of Path; returns the number of graphs created.
+// Load every [IGraph] section of Path; returns the number of graphs created.
 int GraphLibraryLoad(char const* path);
-// FUN_00419e50 -- release every graph until the library is empty.
+// Release every graph until the library is empty.
 void GraphLibraryShutdown();

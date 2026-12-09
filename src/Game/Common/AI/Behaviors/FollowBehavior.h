@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "BaseFollowerBehavior.h" // BaseFollowerBehavior
-#include "Common/INIReader.h"       // Vector
+#include "Common/INIReader.h"
 
 #include <cstddef>
 
@@ -36,19 +36,17 @@ public:
     // +0x2b0 = 2.0f; +0x2b4 = 400.0f; +0x2b8 = 100.0f; +0x2a4 = 1.
     explicit CFollowBehavior(int inTypeID);
 
-    // Slot 3, FUN_062ccc80.
     void OnEngage() override;
-    // Slot 4, FUN_062ccce0.
     void OnDisengage() override;
     // Slot 5, FUN_062ccb70 (RET 4, argument unread).
     int OnEvaluateReadiness(float value) override;
     // Slot 6, LAB_062ccc10 (RET 4, argument unread).
     EvaluateResult Evaluate(unsigned int context) override;
-    // Slot 10, FUN_062cd3d0 (RET 4): take a pub::AI::DirectiveFollowOp.
+    // Take a pub::AI::DirectiveFollowOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // Slot 27, LAB_062ccd30 (536 instructions): the per-tick follow work.
     void UpdateFollowerSteering() override;
-    // Slot 28, LAB_062cd4c0: m_Offset290 rotated out of the leader's frame, by value.
+    // m_Offset290 rotated out of the leader's frame, by value.
     Vector GetRotatedOffset() override;
 
 private:

@@ -15,21 +15,21 @@
 
 struct AnimScriptSet;
 
-// FUN_0041d440 -- the %R expansion: the reputation instance's display name, rebuilt from its
+// The %R expansion: the reputation instance's display name, rebuilt from its
 // second name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
 // End is taken but never read, as in retail.
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end);
 
-// FUN_0041d5b0 -- append one ids string at *Cursor, FDUMP on a miss, and re-terminate the last
+// Append one ids string at *Cursor, FDUMP on a miss, and re-terminate the last
 // character when the copy lands exactly on End.
 void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids);
 
-// FUN_004779a0 -- a number with thousands separators ("1,234,567"), after an optional ids
+// A number with thousands separators ("1,234,567"), after an optional ids
 // prefix: PrefixIds < 0 loads ids 0x2140, PrefixIds > 0 loads that ids, 0 starts empty.
 // The prefix is loaded with a 0xff-character limit whatever Out's real size is.
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs);
 
-// FUN_0041c770 -- load ids Ids into a 0x400-character buffer (FDUMP an error on a miss) and
+// Load ids Ids into a 0x400-character buffer (FDUMP an error on a miss) and
 // heap-copy it into *Out with Common's malloc_wstrcpy; returns what malloc_wstrcpy returns.
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids);
 
@@ -38,11 +38,11 @@ wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids);
 // FUN_00557550 for fx\efx.txm.
 int MiscUtilLoadTextureLibrary(char const* file);
 
-// FUN_0041c830 (cdecl) -- DALib::g_TextureLib slot 7 on Group: release a group
+// DALib::g_TextureLib slot 7 on Group: release a group
 // MiscUtilLoadTextureLibrary loaded.
 void MiscUtilReleaseTextureLibrary(int group);
 
-// FUN_0041c850 (cdecl) -- open File as a file system (implementation 0), load its material
+// Open File as a file system (implementation 0), load its material
 // library into a new group (DALib::g_MaterialLib slot 8), apply-verify it at 1.0 (slot 11) and
 // resolve its textures (slot 12); returns the group id (-1 when the load wrote none). Released
 // with MaterialLib slot 10 (DeleteGroup). Used by NN_MissionVendor::Create.

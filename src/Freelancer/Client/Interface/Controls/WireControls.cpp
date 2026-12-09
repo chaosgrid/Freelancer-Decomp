@@ -5,25 +5,25 @@
 
 #include "WireControls.h"
 
-#include "NeuroNet/Chat/ChatInit.h"        // TEXT_STYLE_BUTTON
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Core/FrameTimer.h"          // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
-#include "Common/Fonts/IDsRdl.h"             // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode (FUN_0046c800)
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Core/GameOptions.h"
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
+#include "Common/Fonts/IDsRdl.h"
 #include "Common/Mouse.h"       // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch / PlayClientSoundArchIfIdle
-#include "Interface/UISounds.h"        // FindUISoundSlot / PlayOrRewindUISoundSlot / PlayUIRolloverSound
-#include "NNToolTipControl.h"          // NNToolTipHideGlobal (FUN_004be390)
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/UISounds.h"
+#include "NNToolTipControl.h"
 #include "UIPulse.h"         // NNUIPulseReset / NNUIPulseBlendARGB / idle palette
 #include "Space/Cameras/SpaceCamera.h"        // CSpaceCamera (DAT_0067dbf8)
-#include "ToolTipHoverInfo.h"       // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
+#include "ToolTipHoverInfo.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
-#include "Interface/Win3DRenderables.h"   // Win3DImmedBatchFlushAll / Win3DImmedBatchReset
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"         // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/FLIDMaker.h"           // CreateID
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
 #include "X86Math/X86Math.h"
 
 #include <math.h>
@@ -50,9 +50,7 @@ namespace
         return g_WireMathEngine;
     }
 
-    // DAT_005c75dc
     float const ONE = 1.0f;
-    // 0x3b449ba6
     float const WIRE_LINE_WIDTH = 0.003f;
 
     // FUN_005a2a40 on the batcher DAT_0067dd90.
@@ -138,20 +136,20 @@ CWireStaticControl::CWireStaticControl()
     // +0x364 (m_ToolTipAux) and +0x384 (m_EdgeMask) are not written here; Init writes the mask.
 }
 
+// Retail: 0x005a3310
 CWireStaticControl::~CWireStaticControl()
 {
-    // FUN_005a3310.
 }
 
+// Retail: 0x0053f330
 bool CWireStaticControl::HitTest(Vector const* ray)
 {
-    // FUN_0053f330.
     return CWin3D::HitTest(ray);
 }
 
+// Retail: 0x005a3950
 void CWireStaticControl::SetPosition(Vector const* newPosition)
 {
-    // LAB_005a3950 (RET 4).
     m_RequestedPosition = *newPosition;
     m_Attached = 1;
 
@@ -159,7 +157,7 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
         Vector attach;
-        GetAttachPosition(&attach); // slot 41
+        GetAttachPosition(&attach);
         placed.x = newPosition->x + attach.x;
         placed.y = attach.y + newPosition->y;
         placed.z = attach.z + newPosition->z;
@@ -168,7 +166,7 @@ void CWireStaticControl::SetPosition(Vector const* newPosition)
     {
         placed = *newPosition;
     }
-    CWinControl::SetPosition(&placed); // FUN_005a0880
+    CWinControl::SetPosition(&placed);
 
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
@@ -198,8 +196,8 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
-    CWin3D::Reparent(this, newParent); // FUN_0059dd00
-    Win3DRegister(this);            // FUN_0059dbf0
+    CWin3D::Reparent(this, newParent);
+    Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     if (m_Parent != nullptr)
         m_Parent->SetPosition(&m_Parent->Placement.translation);
@@ -212,7 +210,7 @@ void CWireStaticControl::UpdateBlink()
     // unordered result stops.
     if (m_Blink == 0)
         return;
-    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer; // FUN_0042d680
+    double timer = GetClientFrameTimeCapped() + (double)m_BlinkTimer;
     m_BlinkTimer = (float)timer;
     if (!(timer > ONE))
         return;
@@ -226,19 +224,19 @@ void CWireStaticControl::UpdateBlink()
     m_BlinkPhase = phase;
 }
 
+// Retail: 0x005a3aa0
 void CWireStaticControl::Update()
 {
-    // FUN_005a3aa0.
     CWin3D::Update();
     UpdateBlink();
 }
 
+// Retail: 0x005a3420
 void CWireStaticControl::Draw()
 {
-    // LAB_005a3420.
-    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0) // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
-    if (GetGameOption(GAME_OPT_NEURONET) == 0)       // FUN_005792b0(9)
+    if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
@@ -247,7 +245,7 @@ void CWireStaticControl::Draw()
     if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
 
-    DrawChildren(); // FUN_0059e5c0
+    DrawChildren();
 
     unsigned char const savedLit = (unsigned char)((m_WireState >> 4) & 1);
     unsigned char rgba[4];
@@ -278,7 +276,7 @@ void CWireStaticControl::Draw()
     }
     else
     {
-        memcpy(rgba, &g_NNPaletteCyan, sizeof(rgba)); // DAT_00679bb0
+        memcpy(rgba, &g_NNPaletteCyan, sizeof(rgba));
     }
     if ((m_WireState & WIRE_ALWAYS_WHITE) != 0)
     {
@@ -359,15 +357,15 @@ void CWireStaticControl::Draw()
     }
 }
 
+// Retail: 0x005a3c30
 void CWireStaticControl::ShowToolTip()
 {
-    // FUN_005a3c30.
     FeedWireToolTip(this, m_ToolTipAux);
 }
 
+// Retail: 0x005a3b00
 intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_005a3b00.
     switch (msg)
     {
     case WIN_PROP_LIT:
@@ -398,11 +396,11 @@ intptr_t CWireStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x005a3360
 void CWireStaticControl::Init(Vector const* newOffset, Vector const* newHalfExtents,
                              unsigned char alwaysWhite, unsigned char newNoZEnable,
                              int newToolTipIDs, unsigned newEdgeMask)
 {
-    // FUN_005a3360.
     m_EdgeMask = (newEdgeMask != 0) ? newEdgeMask : WIRE_EDGE_ALL;
     Offset = *newOffset;
     m_WireCenter.x = Offset.x + Placement.translation.x;
@@ -426,23 +424,23 @@ CWireButtonControl::CWireButtonControl()
     m_CommandID = 0;
 }
 
+// Retail: 0x005a3db0
 CWireButtonControl::~CWireButtonControl()
 {
-    // FUN_005a3db0.
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
         CWin3D::RemoveCapture(this);
 }
 
+// Retail: 0x005a42c0
 bool CWireButtonControl::HitTest(Vector const* ray)
 {
-    // LAB_005a42c0.
     return CWinControl::HitTest(ray);
 }
 
+// Retail: 0x005a4080
 void CWireButtonControl::Update()
 {
-    // LAB_005a4080.
-    CWin3D::Update(); // FUN_005a17b0
+    CWin3D::Update();
     UpdateBlink();
 
     // While the button holds the capture, light / unlight as the cursor moves on and off.
@@ -452,7 +450,7 @@ void CWireButtonControl::Update()
     Vector ray;
     Win3DCursorRay(&ray);
 
-    if (HitTest(&ray)) // slot 4
+    if (HitTest(&ray))
     {
         if ((m_WireState & WIRE_PRESSED) != 0)
             return;
@@ -460,7 +458,7 @@ void CWireButtonControl::Update()
         TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
         if (m_Parent == nullptr)
             return;
-        NNUIPulseReset(); // FUN_0059d580
+        NNUIPulseReset();
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
         return;
     }
@@ -471,31 +469,31 @@ void CWireButtonControl::Update()
     TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
 }
 
+// Retail: 0x005a42d0
 void CWireButtonControl::MouseEnter(Vector const* /*Ray*/)
 {
-    // FUN_005a42d0.
     if (m_Parent != nullptr)
     {
-        NNUIPulseReset(); // FUN_0059d580
+        NNUIPulseReset();
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
     m_WireState = (unsigned char)(m_WireState | WIRE_HOVERED);
     if ((m_ButtonState & WIRE_BUTTON_ENABLED) != 0)
-        PlayUIRolloverSound(); // FUN_00564700
+        PlayUIRolloverSound();
 }
 
+// Retail: 0x005a4330
 void CWireButtonControl::MouseLeave(Vector const* /*Ray*/)
 {
-    // FUN_005a4330.
     if (m_ToolTipIDs != 0)
-        NNToolTipHideGlobal(); // FUN_004be390
+        NNToolTipHideGlobal();
     TellParent(this, WIN_NOTIFY_UNHIGHLIGHT);
     m_WireState = (unsigned char)(m_WireState & ~WIRE_HOVERED);
 }
 
+// Retail: 0x005a4380
 bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_005a4380.
     if ((m_ButtonState & WIRE_BUTTON_ENABLED) == 0)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does not hold it
@@ -514,13 +512,13 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
             return false;
         m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
-        CWin3D::RemoveCapture(this); // FUN_0059d960
+        CWin3D::RemoveCapture(this);
 
         // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
         Vector ray;
         Win3DCursorRayFromNearPlane(&ray, g_WireMathEngine);
 
-        if (!HitTest(&ray)) // slot 4
+        if (!HitTest(&ray))
         {
             // Released off the button.
             TellParent(this, WIN_NOTIFY_RELEASE);
@@ -531,14 +529,14 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         // The click sound: the UI sound slot, else the sound archetype by name.
         if (m_SoundSlot != -1)
         {
-            PlayOrRewindUISoundSlot((unsigned)m_SoundSlot); // FUN_005645c0
+            PlayOrRewindUISoundSlot((unsigned)m_SoundSlot);
         }
         else
         {
             IDString soundID;
             soundID.ID = CreateID(m_SoundName.c_str());
-            Archetype::ISound* const arch = LookupClientSoundArch(&soundID); // FUN_0042ae40
-            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);          // FUN_004285f0
+            Archetype::ISound* const arch = LookupClientSoundArch(&soundID);
+            PlayClientSoundArchIfIdle(arch, nullptr, nullptr);
         }
 
         if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
@@ -555,7 +553,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
             parentControl->SetProperty(WIN_NOTIFY_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
             return true;
         }
-        Activate(); // slot 45
+        Activate();
         return true;
     }
 
@@ -573,10 +571,10 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_CAPTURED);
     if (m_Parent != nullptr)
     {
-        NNUIPulseReset(); // FUN_0059d580
+        NNUIPulseReset();
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
-    CWin3D::PushCapture(this); // FUN_0059d8d0
+    CWin3D::PushCapture(this);
     return true;
 }
 
@@ -586,9 +584,9 @@ void CWireButtonControl::ShowToolTip()
     FeedWireToolTip(this, m_CommandID);
 }
 
+// Retail: 0x005a4690
 intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_005a4690.
     if (msg == BUTTON_PROP_GET_COMMAND)
     {
         *reinterpret_cast<int*>(a) = m_CommandID;
@@ -597,12 +595,12 @@ intptr_t CWireButtonControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWireStaticControl::SetProperty(msg, a, b);
 }
 
+// Retail: 0x005a3e50
 void CWireButtonControl::Activate()
 {
-    // FUN_005a3e50.
     if (m_CommandID != 0)
     {
-        HUDPostCommand((unsigned)m_CommandID, 0); // FUN_005763b0
+        HUDPostCommand((unsigned)m_CommandID, 0);
         return;
     }
     TellParent(this, WIN_NOTIFY_CLICK);
@@ -613,7 +611,6 @@ void CWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
                              unsigned char newNoZEnable, int newToolTipIDs, int newCommandID,
                              unsigned newEdgeMask)
 {
-    // FUN_005a3ee0 (FUN_005a3360 inlined).
     CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
                             newToolTipIDs, newEdgeMask);
     m_CommandID = newCommandID;
@@ -634,15 +631,15 @@ CRichTextWireButtonControl::~CRichTextWireButtonControl()
 {
 }
 
+// Retail: 0x005a4810
 void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* newOffset,
                                      Vector const* newHalfExtents, unsigned char alwaysWhite,
                                      unsigned char newNoZEnable, int newToolTipIDs,
                                      unsigned captionIDs, int newCommandID,
                                      unsigned newEdgeMask)
 {
-    // FUN_005a4810.
     CWireStaticControl::Init(newOffset, newHalfExtents, alwaysWhite, newNoZEnable,
-                            newToolTipIDs, newEdgeMask); // FUN_005a3360
+                            newToolTipIDs, newEdgeMask);
     m_CommandID = newCommandID;
     StoreSoundName(newSoundName);
 
@@ -650,7 +647,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     std::string nickname(GetName());
     nickname.append("Text");
     m_TextWin = static_cast<CRichTextWin*>(
-        WinFactoryCreate(nickname.c_str(), "RichTextWin", this, nullptr)); // FUN_0059db20
+        WinFactoryCreate(nickname.c_str(), "RichTextWin", this, nullptr));
     if (m_TextWin == nullptr)
         return;
 
@@ -659,12 +656,12 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     attachOffset.x = Offset.x - HalfExtents.x;
     attachOffset.y = Offset.y + HalfExtents.y;
     attachOffset.z = Offset.z;
-    m_TextWin->SetAttachOffset(&attachOffset);                               // FUN_00579c40
+    m_TextWin->SetAttachOffset(&attachOffset);
     m_TextWin->SetNormSize(HalfExtents.x + HalfExtents.x,
-                         HalfExtents.y + HalfExtents.y);                // FUN_00579cc0
-    m_TextWin->SetAutoScrollbar(false);                                     // FUN_005799f0
-    m_TextWin->SetNeverHit(true);                                           // FUN_00579880
-    m_TextWin->SetAlignMode(RICH_ALIGN_MIDDLE);                                             // FUN_00579a60
+                         HalfExtents.y + HalfExtents.y);
+    m_TextWin->SetAutoScrollbar(false);
+    m_TextWin->SetNeverHit(true);
+    m_TextWin->SetAlignMode(RICH_ALIGN_MIDDLE);
 
     if (captionIDs == 0)
         return;
@@ -679,9 +676,9 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     m_TextWin->AppendContent(caption);
 }
 
+// Retail: 0x005a4b50
 void CWireStaticControl::JoinColumn(CWinControl* const* controls, int count)
 {
-    // FUN_005a4b50.
     CWireStaticControl* prev = nullptr;
     for (int index = 0; index < count; ++index)
     {

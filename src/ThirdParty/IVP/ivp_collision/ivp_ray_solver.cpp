@@ -32,7 +32,8 @@ namespace
         Out->k[2] = (float)(Ax * By - Ay * Bx);
     }
 
-    // FUN_062c4780: (x*x + y*y) + z*z, left on the stack.
+    // (x*x + y*y) + z*z, left on the stack.
+    // Retail: 0x062c4780
     double IVP_RayQuadLength(const IVP_U_Point* V)
     {
         return ((double)(V->k[0]) * V->k[0] + (double)(V->k[1]) * V->k[1]) +
@@ -58,9 +59,10 @@ namespace
 // IVP_Ray_Solver
 // ============================================================================
 
-// FUN_06349a60. Copies direction (+0x34), start (+0x04), length (+0x44) and flags (+0x48)
+// Copies direction (+0x34), start (+0x04), length (+0x44) and flags (+0x48)
 // from the template, then centre = start + (length * 0.5) * dir and
 // end = start + length * dir, each component float(h * d + s) with h extended.
+// Retail: 0x06349a60
 IVP_Ray_Solver::IVP_Ray_Solver(const IVP_Ray_Solver_Template* Template)
 {
     ray_normized_direction.k[0] = Template->ray_normized_direction.k[0];
@@ -72,7 +74,7 @@ IVP_Ray_Solver::IVP_Ray_Solver(const IVP_Ray_Solver_Template* Template)
     ray_length = Template->ray_length;
     ray_flags = Template->ray_flags;
 
-    const double Half = (double)(ray_length) * 0.5; // DAT_063a5460
+    const double Half = (double)(ray_length) * 0.5;
     ray_center_point.k[0] = (float)(Half * ray_normized_direction.k[0] + ray_start_point.k[0]);
     ray_center_point.k[1] = (float)(Half * ray_normized_direction.k[1] + ray_start_point.k[1]);
     ray_center_point.k[2] = (float)(Half * ray_normized_direction.k[2] + ray_start_point.k[2]);
@@ -83,9 +85,10 @@ IVP_Ray_Solver::IVP_Ray_Solver(const IVP_Ray_Solver_Template* Template)
     ray_end_point.k[2] = (float)(Length * ray_normized_direction.k[2] + ray_start_point.k[2]);
 }
 
-// FUN_06349ba0. The two axis words form a 2-entry array walked from the second entry down.
+// The two axis words form a 2-entry array walked from the second entry down.
 // Per axis, V = dir[k] * length * PlaneDist must satisfy (Lo[k] - start[k]) * Scale <= V
 // (unordered fails) and V <= (Hi[k] - start[k]) * Scale.
+// Retail: 0x06349ba0
 int IVP_Ray_Solver::check_ray_against_box_face(float PlaneDist, float Scale, const float* Lo, const float* Hi,
                                                int16_t AxisA, int16_t AxisB)
 {
@@ -104,12 +107,13 @@ int IVP_Ray_Solver::check_ray_against_box_face(float PlaneDist, float Scale, con
     return 1;
 }
 
-// FUN_06349c30. Cohen-Sutherland codes of start (+0x04) and end (+0x14) against [Min, Max]:
+// Cohen-Sutherland codes of start (+0x04) and end (+0x14) against [Min, Max]:
 // per axis bit 1/4/0x10 when p < Min (unordered also sets it), otherwise bit 2/8/0x20 when
 // p > Max. Either code 0 -> 1; common
 // bit -> 0; then one box face per bit set in the start code and clear in the end code, in
 // retail's order 0x10, 0x2, 0x20, 0x1, 0x4, 0x8. Every plane distance / scale is spilled
 // as a float before the call.
+// Retail: 0x06349c30
 int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
 {
     int32_t StartCode = 0;
@@ -207,8 +211,9 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
     return 0;
 }
 
-// FUN_0634a600. Ray against a sphere of radius Ball+0x94 around the cached world position
+// Ray against a sphere of radius Ball+0x94 around the cached world position
 // (cache slot +0x4c).
+// Retail: 0x0634a600
 void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
 {
     IVP_NarrowPhaseCacheSlot* Cache = Ball->get_cache_object_no_lock();
@@ -235,7 +240,7 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
     Coefficients.k[2] = (float)(QuadDist - RadiusSq);
 
     IVP_U_Point Solution;
-    Solution.set_quadratic_roots(&Coefficients); // FUN_06347fa0
+    Solution.set_quadratic_roots(&Coefficients);
     if (!(Solution.k[0] >= 0.0f))
         return;
 
@@ -257,7 +262,7 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
     Normal.k[0] = (float)(HitX - Cx);
     Normal.k[1] = (float)((double)(HitY) - Cy);
     Normal.k[2] = (float)((double)(HitZ) - Cz);
-    if (Normal.normize() != 1) // FUN_06347ef0
+    if (Normal.normize() != 1)
     {
         Normal.k[0] = 1.0f;
         Normal.k[1] = 0.0f;
@@ -344,7 +349,8 @@ void IVP_Ray_Solver::check_ray_against_ov_node(IVP_OV_Node* Node, IVP_OV_Tree_Ma
         check_ray_against_ov_node(Node->Children.elems[Index], Manager);
 }
 
-// FUN_0634a990. Environment+0x14 is the OV tree manager; +0x178 its current root cell.
+// Environment+0x14 is the OV tree manager; +0x178 its current root cell.
+// Retail: 0x0634a990
 void IVP_Ray_Solver::check_ray_against_all_objects_in_sim(const IVP_Environment* Environment)
 {
     IVP_OV_Tree_Manager* Manager = Environment->ov_tree_manager;
@@ -374,7 +380,7 @@ IVP_Ray_Solver_Os::IVP_Ray_Solver_Os(IVP_Ray_Solver* RaySolver, IVP_Real_Object*
     ray_end_point.k[1] = (float)(Length * ray_normized_direction.k[1] + ray_start_point.k[1]);
     ray_end_point.k[2] = (float)(Length * ray_normized_direction.k[2] + ray_start_point.k[2]);
 
-    const double Half = Length * 0.5; // DAT_063a5460
+    const double Half = Length * 0.5;
     ray_center_point.k[0] = (float)(Half * ray_normized_direction.k[0] + ray_start_point.k[0]);
     ray_center_point.k[1] = (float)(Half * ray_normized_direction.k[1] + ray_start_point.k[1]);
     ray_center_point.k[2] = (float)(Half * ray_normized_direction.k[2] + ray_start_point.k[2]);
@@ -407,7 +413,7 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
             return 0;
 
         const float HitFraction = (float)(StartDist / (StartDist - EndDist));
-        HitPoint.set_interpolate(&ray_start_point, &ray_end_point, HitFraction); // FUN_06347e00
+        HitPoint.set_interpolate(&ray_start_point, &ray_end_point, HitFraction);
         IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(Ledge, Edge, &HitPoint, &QR);
 
         // Any sign bit set (including -0.0) -> outside the triangle.
@@ -417,11 +423,11 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
 
         if (!(StartDist >= 0.0f)) // hit from the back: flip the normal
         {
-            Normal.k[0] = (float)((double)(Normal.k[0]) * -1.0); // DAT_063a5498
+            Normal.k[0] = (float)((double)(Normal.k[0]) * -1.0);
             Normal.k[1] = (float)((double)(Normal.k[1]) * -1.0);
             Normal.k[2] = (float)((double)(Normal.k[2]) * -1.0);
         }
-        Normal.normize(); // FUN_06347ef0
+        Normal.normize();
 
         const float HitDist = (float)((double)(HitFraction) * ray_length);
         ray_solver->add_hit_object(object, Ledge, Triangle, HitDist, &Normal);
@@ -433,7 +439,7 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
     const double Dx = ray_normized_direction.k[0];
     const double Dy = ray_normized_direction.k[1];
     const double Dz = ray_normized_direction.k[2];
-    const double FacingLimit = (double)(-1e-6f); // DAT_063a54a8
+    const double FacingLimit = (double)(-1e-6f);
 
     if (NTriangles <= 0)
         return 0;
@@ -492,7 +498,7 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
         {
             if (!(QR.Checks[Check] > 0.0f)) // not positive (or unordered): cross here
                 break;
-            CrossEdge = CrossEdge->GetNextEdge(); // DAT_063ee4e0
+            CrossEdge = CrossEdge->GetNextEdge();
         }
 
         if (Check == 3)
@@ -508,10 +514,11 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
     return 0;
 }
 
-// FUN_0634a3f0. Sphere test of the node (radius + half the ray length around the ray
+// Sphere test of the node (radius + half the ray length around the ray
 // centre), then -- when the ray centre is outside the node sphere -- the distance of the
 // node centre from the ray line (|dir x d|^2 may exceed r^2 by at most 0.01). Terminal
 // nodes go to the virtual ledge test, inner nodes recurse left and loop right.
+// Retail: 0x0634a3f0
 void IVP_Ray_Solver_Os::check_ray_against_ledge_tree_node(const IVP_Compact_Ledgetree_Node* Node)
 {
     for (;;)
@@ -523,7 +530,7 @@ void IVP_Ray_Solver_Os::check_ray_against_ledge_tree_node(const IVP_Compact_Ledg
         Delta.k[0] = (float)((double)(Node->center[0]) - ray_center_point.k[0]);
         Delta.k[1] = (float)((double)(Node->center[1]) - ray_center_point.k[1]);
         Delta.k[2] = (float)((double)(Node->center[2]) - ray_center_point.k[2]);
-        const double QuadDist = IVP_RayQuadLength(&Delta); // FUN_062c4780
+        const double QuadDist = IVP_RayQuadLength(&Delta);
 
         // q >= reach^2 misses.
         if (QuadDist >= (double)(Reach) * Reach)
@@ -533,7 +540,7 @@ void IVP_Ray_Solver_Os::check_ray_against_ledge_tree_node(const IVP_Compact_Ledg
         if (QuadDist >= RadiusSq) // the line test is skipped when q < r^2 (or unordered)
         {
             IVP_U_Point Cross;
-            IVP_RayCrossProduct(&ray_normized_direction, &Delta, &Cross); // FUN_0628bed0
+            IVP_RayCrossProduct(&ray_normized_direction, &Delta, &Cross);
             if (!((double)(RadiusSq) - IVP_RayQuadLength(&Cross) >= (double)(-0.01f)))
                 return;
         }
@@ -549,15 +556,16 @@ void IVP_Ray_Solver_Os::check_ray_against_ledge_tree_node(const IVP_Compact_Ledg
     }
 }
 
-// FUN_0634a4e0.
+// Retail: 0x0634a4e0
 void IVP_Ray_Solver_Os::check_ray_against_compact_surface(const IVP_Compact_Surface* Surface)
 {
     check_ray_against_ledge_tree_node(Surface->get_compact_ledge_tree_root());
 }
 
-// LAB_06349b40, RET 0x14, IVP_Ray_Solver_Min_Hash::add_hit_object. The slot is
+// IVP_Ray_Solver_Min_Hash::add_hit_object. The slot is
 // hits[counter] (this+0x5c); a full table (counter >= 0x100, signed) drops the
 // hit. The counter is raised by min_hash.add, not here.
+// Retail: 0x06349b40
 void IVP_Ray_Solver_Min_Hash::add_hit_object(IVP_Real_Object* Object, const IVP_Compact_Ledge* Ledge,
                                              const IVP_Compact_Triangle* Triangle, float HitDist,
                                              IVP_U_Point* HitSurfaceNormal)
@@ -575,5 +583,5 @@ void IVP_Ray_Solver_Min_Hash::add_hit_object(IVP_Real_Object* Object, const IVP_
     Hit->hit_surface_direction_os.x = HitSurfaceNormal->x;
     Hit->hit_surface_direction_os.y = HitSurfaceNormal->y;
     Hit->hit_distance = HitDist;
-    min_hash.add(Hit, HitDist); // FUN_0634d3e0
+    min_hash.add(Hit, HitDist);
 }

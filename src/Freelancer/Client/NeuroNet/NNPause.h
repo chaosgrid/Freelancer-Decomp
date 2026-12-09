@@ -54,36 +54,30 @@ class CNNPause : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_004a7720.
     CNNPause();
-    // FUN_004a6b20
     ~CNNPause() override;
 
-    // slot 9 FUN_004a6ba0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_004a70d0
     void Update() override;
-    // slot 13 FUN_00488960
     void Draw() override;
-    // slot 23 LAB_004a70a0 (RET 0xc)
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_004a7130 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004a7070 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004a7210 (thiscall, RET 4) -- carry out a button's action.
+    // Carry out a button's action.
     void DoAction(int action);
     // FUN_004a7560 (thiscall) -- close at once: resume, release the mouse, delete the window.
     // Caller: NN_Exit::Create 0x00471844.
     void CloseNow();
 
 private:
-    unsigned char m_CursorDrawFlag;   // +0x330
-    unsigned char m_ClosePending;     // +0x331
-    CWinControl* m_Title;               // +0x334
-    CWireButtonControl* m_ButtonBox[5]; // +0x338
-    CWinControl* m_ButtonText[5];       // +0x34c
-    PauseAction m_ButtonAction[5];     // +0x360
+    unsigned char m_CursorDrawFlag;
+    unsigned char m_ClosePending;
+    CWinControl* m_Title;
+    CWireButtonControl* m_ButtonBox[5];
+    CWinControl* m_ButtonText[5];
+    PauseAction m_ButtonAction[5];
 
 private:
     // Port-only helper for the tail every closing path inlines (0x004a7222 and the copies after

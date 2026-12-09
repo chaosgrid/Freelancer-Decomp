@@ -52,7 +52,8 @@ namespace
         return &it->second;
     }
 
-    // FUN_0627a8a0; an id already present keeps its first record.
+    // An id already present keeps its first record.
+    // Retail: 0x0627a8a0
     void InsertSliderSetting(unsigned nameID, float threshold, int compareMode)
     {
         if (g_RTCSliderSettings.find(nameID) != g_RTCSliderSettings.end())

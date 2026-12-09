@@ -109,22 +109,22 @@ public:
     // LAB_004f93f0 inlines the same body.
     void Destroy();
 
-    // FUN_0046ecd0 — grow Vertices when m_VertCapacity <= VertCount (step Growth, stride 0x18).
+    // Grow Vertices when m_VertCapacity <= VertCount (step Growth, stride 0x18).
     void GrowVertices();
 
-    // FUN_0046ebc0 — zero VertCount/IndexCount/strip state; ensure index capacity >= 1.
+    // Zero VertCount/IndexCount/strip state; ensure index capacity >= 1.
     void Reset();
 
-    // FUN_0046eab0 — append one vertex from current Color/UV; returns new index (count-1).
+    // Append one vertex from current Color/UV; returns new index (count-1).
     int Append(float x, float y, float z);
 
-    // FUN_004fcb40 — ensure m_IndexCapacity >= IndexCount + Needed (growth Growth*3).
+    // Ensure m_IndexCapacity >= IndexCount + Needed (growth Growth*3).
     void EnsureIndices(int needed);
 
-    // FUN_004fc9a0 — push one triangle (3 indices); grows as needed.
+    // Push one triangle (3 indices); grows as needed.
     void PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2);
 
-    // FUN_004fca50 — push quad as two triangles (I0,I1,I2) + (I0,I2,I3).
+    // Push quad as two triangles (I0,I1,I2) + (I0,I2,I3).
     void PushQuad(unsigned short i0, unsigned short i1, unsigned short i2, unsigned short i3);
 
     // FUN_004fc950 — colour bytes = low byte of ftol(component * 255.0), alpha 0xff.

@@ -89,7 +89,7 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return bound;
 }
 
-// Slot 3, FUN_062fd920.
+// Retail: 0x062fd920
 void CGotoBehavior::OnEngage()
 {
     CBehavior::OnEngage();
@@ -98,28 +98,28 @@ void CGotoBehavior::OnEngage()
     int const cruiseResult =
         m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_Cruising));
     // Mode 2 only when the flag came back set AND the call returned 0.
-    m_Move.SetMode((m_Cruising != 0 && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);    // FUN_062d5980
+    m_Move.SetMode((m_Cruising != 0 && cruiseResult == 0) ? MOVE_MODE_CRUISE : MOVE_MODE_ENGINE);
     m_CruiseRangePending = 1;
     m_WaitForFace = 1;
-    m_Move.SetMaxThrustBearing(3.14159274f);                             // 0x40490fdb
+    m_Move.SetMaxThrustBearing(3.14159274f);
     m_UserThrottle = m_MaxThrottle;
     m_SteerAxisSet = 0;
     m_BrakeReverse = 0;
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer())
         SetCruise(true);
 }
 
-// Slot 4, FUN_062fd9c0.
+// Retail: 0x062fd9c0
 void CGotoBehavior::OnDisengage()
 {
     m_Face.Commit();
     SystemManager* const sys = m_SysMgr;
     if (sys->SelfTarget.Iface->IsPlayer() && m_GotoKind == GOTO_KIND_OBJECT)
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                   // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     m_Move.Commit();
-    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE); // FUN_062e9030(+0x18, 0)
+    m_SysMgr->Thrust.SetStrafeDir(STRAFE_NONE);
     CBehavior::OnDisengage();
 }
 
@@ -175,7 +175,7 @@ EvaluateResult CGotoBehavior::Evaluate(unsigned int context)
     return (speedSq > 25.0) ? EVAL_SKIP : EVAL_BLOCKED;
 }
 
-// Slot 21, FUN_062c6d30.
+// Retail: 0x062c6d30
 void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     IObjRW* const dest = WatchedObject(m_DestinationWatcher);
@@ -186,7 +186,7 @@ void CGotoBehavior::OnObjectLeftSystem(unsigned int leftID)
         m_ProxWatcher.TargetWatcher.Set(nullptr);
 }
 
-// Slot 24, LAB_062c6db0.
+// Retail: 0x062c6db0
 IObjRW const* CGotoBehavior::GetTarget()
 {
     return WatchedObject(m_DestinationWatcher);
@@ -592,7 +592,8 @@ bool CGotoBehavior::WaitsForTether() const
     return WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0;
 }
 
-// Slot 10, LAB_062fe670: apply a pub::AI::DirectiveGotoOp.
+// Apply a pub::AI::DirectiveGotoOp.
+// Retail: 0x062fe670
 bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
@@ -635,7 +636,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         BitCopy(m_Spline.P3.y, op.SplineP3Y);
         BitCopy(m_Spline.P3.z, op.SplineP3Z);
         m_Spline.CalculateArclength();
-        m_SplineMove.SetSpline(&m_Spline);                              // FUN_062da380
+        m_SplineMove.SetSpline(&m_Spline);
         m_SplineMove.SetWideMode(op.GotoCruise);                        // FUN_062da410 (raw byte)
         m_ActiveTargetPos = m_Spline.P2;
         break;
@@ -655,7 +656,7 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         m_MaxThrottle = 1.0f;
     m_FlyThrough = op.FlyThrough;
     m_Move.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
-    m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);               // FUN_062da400
+    m_SplineMove.SetStopStyle(op.FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
     SetAvoidanceAllowed(op.DisableAvoidance == 0 ? 1 : 0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoCruise = op.GotoCruise;
     m_GotoNoCruise = op.GotoNoCruise;
@@ -674,15 +675,16 @@ bool CGotoBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         proxRatio = *reinterpret_cast<float const*>(&op.TetherCruiseRatio);
     }
     m_ProxWatcher.Init(m_SysMgr, proxTarget,
-                    proxNear, proxFar, proxRatio);                  // FUN_062c29f0
+                    proxNear, proxFar, proxRatio);
 
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     m_SteerAxisSet = 0;
     return true;
 }
 
-// FUN_062fe940: copies the goto op back out (the inverse of OnApplyDirective's copy) and
+// Copies the goto op back out (the inverse of OnApplyDirective's copy) and
 // returns StateFlags bit 0x2.
+// Retail: 0x062fe940
 bool CGotoBehavior::CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const
 {
     *out = m_GotoOp;
@@ -703,7 +705,7 @@ namespace
     }
 } // namespace
 
-// Slot 12, FUN_062fe970.
+// Retail: 0x062fe970
 void CGotoBehavior::SetDirection(Vector const& dir)
 {
     // Kind 1 always proceeds; kind 0 only on a strictly positive |Dir|^2.
@@ -743,7 +745,7 @@ void CGotoBehavior::SetDirection(Vector const& dir)
     m_SteerAxis.z = -dir.z;
 }
 
-// Slot 13, LAB_062feae0.
+// Retail: 0x062feae0
 void CGotoBehavior::SetThrottle(float throttle)
 {
     m_Flag2eb = 1;
@@ -751,7 +753,7 @@ void CGotoBehavior::SetThrottle(float throttle)
     m_UserEngineOn = 1;
 }
 
-// Slot 14, LAB_062feb00.
+// Retail: 0x062feb00
 void CGotoBehavior::SetCruise(bool on)
 {
     if (on)
@@ -768,7 +770,7 @@ void CGotoBehavior::SetCruise(bool on)
     m_UserEngineOn = 1;
 }
 
-// Slot 18, LAB_062feb60.
+// Retail: 0x062feb60
 void CGotoBehavior::BrakeReverse(bool on)
 {
     m_BrakeReverse = on ? 1 : 0;

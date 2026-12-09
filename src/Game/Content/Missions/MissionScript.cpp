@@ -2,7 +2,7 @@
 // mission ini and [Trigger] sections, trigger dispatch, mission state changes, RTC scripts and
 // the mission save and load.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #include "MissionScript.h"
 #include "Core/StaticIDs.h"   // TU21's 16 static-init thunks 06eb7360-06eb7540
@@ -15,12 +15,12 @@
 #include "MissionNag.h"
 #include "MissionCnd.h"
 #include "MissionDialogs.h"
-#include "MissionObjList.h"     // CreateObjListDirective, CObjListAvoidance (FUN_06eb8d10)
-#include "Core/ContentRef.h"          // RefHandle
+#include "MissionObjList.h"
+#include "Core/ContentRef.h"
 #include "NPCs/ContentShipBase.h"       // CContentShipBase::SetDirectives
 #include "SpaceSupport/DockQueues.h"
 #include "NPCs/NpcArchetypes.h"
-#include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
+#include "NPCs/PilotPersonalities.h"
 #include "SpaceSupport/SpacePop.h"
 #include "RandomMissions/RandomMissionDB.h"
 #include "Bases/RTCScripts.h"
@@ -234,8 +234,9 @@ namespace
     };
 } // namespace
 
-// FUN_06ebb850. A second Cnd_* key replaces the condition without deleting the first (a leak,
+// A second Cnd_* key replaces the condition without deleting the first (a leak,
 // as retail). An unknown InitState and "repeatable = false" leave the field.
+// Retail: 0x06ebb850
 void Trigger::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -328,7 +329,7 @@ void CMissionScript::LoadTriggerSection(INIReader* reader)
     }
 }
 
-// FUN_06ebb830.
+// Retail: 0x06ebb830
 void Trigger::Rearm()
 {
     State = TRIGGER_STATE_ACTIVE;
@@ -336,7 +337,7 @@ void Trigger::Rearm()
         Condition->OnActivate();
 }
 
-// FUN_06ebb7f0.
+// Retail: 0x06ebb7f0
 void Trigger::DeleteContents()
 {
     if (Condition != nullptr)
@@ -349,7 +350,7 @@ void Trigger::DeleteContents()
     }
 }
 
-// FUN_06eb82c0.
+// Retail: 0x06eb82c0
 void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
 {
     TriggerMap::iterator found = m_TriggerMap.find(*triggerID);
@@ -394,7 +395,7 @@ void CMissionScript::ActivateTrigger(unsigned int const* triggerID)
         m_ActiveTriggers.push_back(found);
 }
 
-// FUN_06eb83e0.
+// Retail: 0x06eb83e0
 void CMissionScript::DeactivateTrigger(unsigned int const* triggerID)
 {
     // Only the first active node with this key whose trigger is not COMPLETE.
@@ -472,7 +473,7 @@ void CMissionScript::DispatchTriggerEvent(Message const* eventID, void const* ev
     m_PendingActivations.clear();
 }
 
-// FUN_06eb9c60.
+// Retail: 0x06eb9c60
 void CMissionScript::TickTimers(float deltaSeconds)
 {
     std::list<MissionTimer>::iterator it = m_Timers.begin();
@@ -503,7 +504,7 @@ int CMissionScript::MissionStateFromName(char const* name)
     return -1;
 }
 
-// LAB_06eb9730.
+// Retail: 0x06eb9730
 void CMissionScript::SetDesiredMissionState(int state, unsigned int madLibID)
 {
     if (m_IgnoreFail == 1 && state == MISSION_STATE_FAIL_ALIAS)
@@ -533,7 +534,7 @@ namespace
     }
 } // namespace
 
-// FUN_06eba430.
+// Retail: 0x06eba430
 void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
 {
     std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
@@ -563,7 +564,7 @@ void CMissionScript::RemoveRTC(FixedString<0x80> const* path)
     }
 }
 
-// FUN_06ebb540.
+// Retail: 0x06ebb540
 void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -597,8 +598,9 @@ void CMissionScript::MovePlayer(Vector const* position, float radiusSq)
 // CMissionScript (TU21 script mission, vtable 06fb4710)
 // =======================================================================================
 
-// FUN_06eb75a0. Slots 18 and 2 are called directly, not through the vtable.
+// Slots 18 and 2 are called directly, not through the vtable.
 // +0x2b4/+0x2b8/+0x2c0/+0x2c4 and +0x308 are left to the mission ctors.
+// Retail: 0x06eb75a0
 CMissionScript::CMissionScript(unsigned int const* inControllerID,
                                CStoryMissionCreateParms const* parms)
     : CMissionObject(inControllerID, parms)
@@ -660,7 +662,7 @@ CMissionScript::~CMissionScript()
     AmbientScenes.clear();
 }
 
-// FUN_06eb8b70.
+// Retail: 0x06eb8b70
 void CMissionScript::ReleaseRTCScripts()
 {
     CContentBase* base = nullptr;
@@ -684,7 +686,7 @@ void CMissionScript::ReleaseRTCScripts()
     m_RTCScripts.clear();
 }
 
-// FUN_06eb8a20.
+// Retail: 0x06eb8a20
 void CMissionScript::StartRTCScript(MissionRTC* rtc)
 {
     // operator new(0x54) + FUN_06ed4420.
@@ -708,7 +710,7 @@ void CMissionScript::StartRTCScript(MissionRTC* rtc)
     delete script;
 }
 
-// FUN_06eb8d10.
+// Retail: 0x06eb8d10
 void CMissionScript::RevertStaticCam()
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -760,15 +762,16 @@ void CMissionScript::UpdateObjectiveTimer(Message messageID, void const* message
     CMissionObject::UpdateObjectiveTimer(messageID, messageParms);
 }
 
-// FUN_06ebab90.
+// Retail: 0x06ebab90
 void CMissionScript::OnNpcSystemEnter(void const* parms)
 {
     Message eventID = Message::NPC_SYSTEM_ENTER;
     DispatchTriggerEvent(&eventID, parms);
 }
 
-// FUN_06eb9aa0. OnMissionFail / OnMissionSucceed are vtbl +0x60 / +0x5c; OnMissionEvent is
+// OnMissionFail / OnMissionSucceed are vtbl +0x60 / +0x5c; OnMissionEvent is
 // m_StoryEvents vtbl 0.
+// Retail: 0x06eb9aa0
 void CMissionScript::ApplyDesiredMissionState()
 {
     int desired = m_MissionState;
@@ -787,7 +790,8 @@ void CMissionScript::ApplyDesiredMissionState()
         m_StoryEvents->OnMissionEvent(STORY_MISSION_EVENT_SUCCEEDED, (unsigned int)m_JoinedChapter, ControllerID);
 }
 
-// FUN_06eb9760: the default mad lib 1 becomes 0x4cf.
+// The default mad lib 1 becomes 0x4cf.
+// Retail: 0x06eb9760
 void CMissionScript::OnMissionSucceed()
 {
     if (m_StateMessageID != 0 && FindContentPlayerState(PlayerID) != nullptr)
@@ -798,14 +802,14 @@ void CMissionScript::OnMissionSucceed()
         missionMsg.BeginMadLib(m_StateMessageID);
         missionMsg.EndMadLib();
         pub::Player::DisplayMissionMessage(PlayerID, missionMsg, MISSION_MSG_SUCCESS, true);
-        // FUN_06f49090.
         PlayerState->CountRandomMissionCompleted(7);
         DestroyMissionObjects();
     }
     CMissionObject::OnMissionSucceed();
 }
 
-// LAB_06eb9870: the default mad lib 1 becomes 0x412.
+// The default mad lib 1 becomes 0x412.
+// Retail: 0x06eb9870
 void CMissionScript::OnMissionFail()
 {
     if (m_StateMessageID == 1)
@@ -821,7 +825,7 @@ void CMissionScript::OnMissionFail()
     CMissionObject::OnMissionFail();
 }
 
-// LAB_06eb8070.
+// Retail: 0x06eb8070
 void CMissionScript::EndMission()
 {
     std::map<unsigned int, CMissionNag*>::iterator nagIt = Nags.begin();
@@ -876,7 +880,7 @@ void CMissionScript::AddDialogCostume(Costume const* speakerCostume)
     m_DialogCostumes.push_back(*speakerCostume);
 }
 
-// FUN_06eb84c0.
+// Retail: 0x06eb84c0
 void CMissionScript::LoadMission(INIReader* reader)
 {
     CMissionObject::LoadMission(reader);
@@ -1217,7 +1221,7 @@ void CMissionScript::HandleMissionMessage(Message messageID, void const* message
     ApplyDesiredMissionState();
 }
 
-// FUN_06eb9dc0.
+// Retail: 0x06eb9dc0
 void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
 {
     // Every RTC script not yet started is started.
@@ -1255,7 +1259,7 @@ void CMissionScript::OnBaseEnter(pub::Controller::BaseMessage const* baseEnter)
     DispatchTriggerEvent(&eventID, baseEnter);
 }
 
-// FUN_06eb9ef0.
+// Retail: 0x06eb9ef0
 void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
 {
     // The scripts are only walked with a base record (FUN_06eac0c0).
@@ -1293,7 +1297,7 @@ void CMissionScript::OnBaseExit(pub::Controller::BaseMessage const* baseExit)
     DispatchTriggerEvent(&eventID, baseExit);
 }
 
-// FUN_06eba350.
+// Retail: 0x06eba350
 void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessage const* select)
 {
     std::list<MissionRTC>::iterator it = m_RTCScripts.begin();
@@ -1324,7 +1328,7 @@ void CMissionScript::OnCharacterSelect(pub::Controller::BarCharacterSelectMessag
     DispatchTriggerEvent(&eventID, select);
 }
 
-// FUN_06eba530.
+// Retail: 0x06eba530
 void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* location)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1366,7 +1370,7 @@ void CMissionScript::OnLocationExit(pub::Controller::LocationMessage const* loca
     DispatchTriggerEvent(&eventID, location);
 }
 
-// FUN_06eba030.
+// Retail: 0x06eba030
 void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage const* response)
 {
     Message eventID = Message::MISSION_RESPONSE;
@@ -1404,7 +1408,7 @@ void CMissionScript::OnOfferResponse(pub::Controller::MissionResponseMessage con
     PlayerState->JoinMissionAsGroup(ControllerID, 0, &noVnpc, true, m_JoinSaveStringID);
 }
 
-// FUN_06eba720.
+// Retail: 0x06eba720
 void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spaceEnter)
 {
     if (spaceEnter->PlayerID != PlayerID)
@@ -1432,7 +1436,7 @@ void CMissionScript::OnSpaceEnter(pub::Controller::SpaceEnterMessage const* spac
     m_NeedsObjectiveRenumber = 0;
 }
 
-// FUN_06ebaae0.
+// Retail: 0x06ebaae0
 void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
 {
     Message eventID = Message::OBJECT_DESTROYED;
@@ -1452,7 +1456,7 @@ void CMissionScript::OnObjectDestroyed(ObjectDestroyedMessage const* destroyed)
         PendingDestroy = 1;
 }
 
-// FUN_06eba860.
+// Retail: 0x06eba860
 void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* systemEnter)
 {
     if (systemEnter->PlayerID != PlayerID || FindContentPlayerState(PlayerID) == nullptr)
@@ -1471,7 +1475,7 @@ void CMissionScript::OnSystemEnter(pub::Controller::SystemEnterMessage const* sy
     DispatchTriggerEvent(&eventID, &npcEnter);
 }
 
-// FUN_06eba1f0.
+// Retail: 0x06eba1f0
 void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage const* systemEnter)
 {
     if (m_RepPopUpArmed == 0 || systemEnter->SystemID != m_RepPopUpSystemID ||
@@ -1487,7 +1491,7 @@ void CMissionScript::OnSystemEnterPopUp(pub::Controller::SystemEnterMessage cons
     m_RepPopUpShown = 1;
 }
 
-// FUN_06eb9cd0.
+// Retail: 0x06eb9cd0
 void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* abort)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1503,7 +1507,7 @@ void CMissionScript::OnAbortMission(pub::Controller::AbortMissionMessage const* 
     PendingDestroy = 1;
 }
 
-// FUN_06eb99a0.
+// Retail: 0x06eb99a0
 void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage const* reputation)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1526,7 +1530,6 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
     pub::SpaceObj::GetRep(reputation->VictimID, victimRep);
     pub::SpaceObj::GetRep(reputation->AttackerID, shipRep);
     pub::Reputation::GetAttitude(victimRep, shipRep, attitude);
-    // DAT_06fb4668 (0.2f).
     if (attitude > 0.2f)
     {
         SetDesiredMissionState(MISSION_STATE_FAIL, 0x5460);
@@ -1537,7 +1540,7 @@ void CMissionScript::CheckFriendlyFire(pub::Controller::DamageReputationMessage 
         SetDesiredMissionState(MISSION_STATE_FAIL, 0x5463);
 }
 
-// FUN_06eba8f0.
+// Retail: 0x06eba8f0
 void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed)
 {
     if (FindContentPlayerState(PlayerID) != nullptr && PlayerState->GetShipObject() != nullptr
@@ -1589,11 +1592,11 @@ void CMissionScript::OnPlayerMissionChanged(pub::Controller::PlayerMissionChange
     first->Objective.Type = savedType;
 }
 
-// FUN_06ebabb0. The player state is not null-tested.
+// The player state is not null-tested.
+// Retail: 0x06ebabb0
 void CMissionScript::SaveMissionState(FILE* file)
 {
     fprintf(file, "mission_accepted = %d\n", PlayerState->GetLiveMission() == ControllerID ? 1 : 0);
-    // DAT_06fd1c78.
     fprintf(file, g_SpacePopAttackClamp == 1 ? "att_clamp = true\n" : "att_clamp = false\n");
     fprintf(file, SpacePopGetEncounterEnabled() == 1 ? "tradelane_attacks = true\n"
                                                       : "tradelane_attacks = false\n");
@@ -1638,9 +1641,10 @@ void CMissionScript::SaveMissionState(FILE* file)
     }
 }
 
-// FUN_06ebae10. Four local flags: [MissionState] seen (the [NNObjective]
+// Four local flags: [MissionState] seen (the [NNObjective]
 // gate), the RTC list released, the active triggers dropped, the objectives cleared. The
 // header loop ends at [BStoryMissionDone]; any other header is skipped.
+// Retail: 0x06ebae10
 void CMissionScript::LoadMissionState(INIReader* reader)
 {
     bool missionStateSeen = false;
@@ -1711,7 +1715,7 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("tradelane_attacks"))
                 {
-                    SpacePopSetEncounterEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a820
+                    SpacePopSetEncounterEnabled(reader->GetValueBool(0) ? 1 : 0);
                     continue;
                 }
                 if (reader->IsValue("scan_clamp"))
@@ -1721,17 +1725,17 @@ void CMissionScript::LoadMissionState(INIReader* reader)
                 }
                 if (reader->IsValue("gcs_clamp"))
                 {
-                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5cf60
+                    SpacePopSetGcsClampEnabled(reader->GetValueBool(0) ? 1 : 0);
                     continue;
                 }
                 if (reader->IsValue("random_pop"))
                 {
-                    SpacePopSetPopulationEnabled(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a800
+                    SpacePopSetPopulationEnabled(reader->GetValueBool(0) ? 1 : 0);
                     continue;
                 }
                 if (reader->IsValue("hostile_clamp"))
                 {
-                    SpacePopSetHostileClamp(reader->GetValueBool(0) ? 1 : 0); // FUN_06f5a7b0
+                    SpacePopSetHostileClamp(reader->GetValueBool(0) ? 1 : 0);
                     continue;
                 }
                 // A non-zero id rebuilds the offer / title mad lib (i0 is read again).

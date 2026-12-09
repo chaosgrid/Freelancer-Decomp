@@ -54,7 +54,8 @@ namespace
         { 0xFF, "runtime error " }
     };
 
-    // FUN_06ad6790. Load user32 MessageBoxA / GetActiveWindow / GetLastActivePopup.
+    // Load user32 MessageBoxA / GetActiveWindow / GetLastActivePopup.
+    // Retail: 0x06ad6790
     int MovieRuntimeMessageBox(const char* text, const char* caption, unsigned int flags)
     {
         static int (WINAPI* gMessageBoxA)(HWND, LPCSTR, LPCSTR, UINT) = nullptr;
@@ -88,7 +89,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad2df1. MessageBox, or WriteFile when the error mode asks for the console.
+// MessageBox, or WriteFile when the error mode asks for the console.
+// Retail: 0x06ad2df1
 void MovieRuntimeError(unsigned int code)
 {
     int count = (int)(sizeof(g_MovieRuntimeErrors) / sizeof(g_MovieRuntimeErrors[0]));
@@ -134,8 +136,9 @@ void MovieRuntimeError(unsigned int code)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ad2db8. Extra report before the numbered message. Not taken while both
+    // Extra report before the numbered message. Not taken while both
     // mode globals stay 0.
+    // Retail: 0x06ad2db8
     void MovieRuntimeErrorBanner()
     {
         if (!(g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1)))
@@ -149,7 +152,8 @@ namespace
         MovieRuntimeError(0xFF);
     }
 
-    // 06ad532e. SetUnhandledExceptionFilter(saved).
+    // SetUnhandledExceptionFilter(saved).
+    // Retail: 0x06ad532e
     void MovieRestoreUnhandledFilter()
     {
         SetUnhandledExceptionFilter(g_MovieSavedFilter);
@@ -167,7 +171,8 @@ namespace
         MovieUnlock(2);
     }
 
-    // 06ad5c72. Called from the slow exit range, not from __exit (param_2 != 0).
+    // Called from the slow exit range, not from __exit (param_2 != 0).
+    // Retail: 0x06ad5c72
     void MovieCrtTermIo()
     {
         MovieFlushStreams();
@@ -193,8 +198,9 @@ namespace
     void (__cdecl* g_MoviePreTerms[2])() = { nullptr, MovieCrtTermIo };
     void (__cdecl* g_MovieTerms[2])() = { nullptr, MovieRestoreUnhandledFilter };
 
-    // FUN_06ad14d5. __exit passes (code, 1, 0): skip the onexit walk, run the
+    // __exit passes (code, 1, 0): skip the onexit walk, run the
     // second terminator, ExitProcess.
+    // Retail: 0x06ad14d5
     void MovieDoExit(unsigned int code, int skipOnexit, int quickFlag)
     {
         MovieLockOnexit();
@@ -258,9 +264,10 @@ void MovieAmsgExit(int runtimeError)
 // Helpers local to this file.
 namespace
 {
-    // LAB_06acf888. malloc(0x80). Failure is __amsg_exit(0x18).
+    // malloc(0x80). Failure is __amsg_exit(0x18).
     // Deviation: returns 0 explicitly. Retail leaves the nonzero g_MovieOnexitEnd in
     // EAX, which the UCRT would treat as a failed .CRT$XI initializer.
+    // Retail: 0x06acf888
     int __cdecl MovieInitOnexitTable()
     {
         MovieInitStaticLocks();

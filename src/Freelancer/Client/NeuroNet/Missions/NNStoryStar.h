@@ -73,17 +73,13 @@ class CMissionObjectiveWindow : public CWinControl  // retail: MissionObjectiveW
 public:
     // Inlined into FUN_004bd170 (0x004bd1a8).
     CMissionObjectiveWindow();
-    // FUN_004bb1e0
     ~CMissionObjectiveWindow() override;
 
-    // slot 9 FUN_004bb270 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_004bb390
     void Update() override;
-    // slot 13 FUN_004bb680
     void Draw() override;
 
-    // FUN_004bb6b0 (thiscall) -- the first pending objective into the text (property 0x1d),
+    // The first pending objective into the text (property 0x1d),
     // new lines dropped; one other than ids 0x762 also becomes the "last objective".
     void ShowFrontObjective();
 
@@ -123,23 +119,21 @@ public:
     // FUN_004bb780
     ~CNNStoryStar() override;
 
-    // slot 9 FUN_004bb810 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_004bc970
     void Update() override;
     // slot 13 FUN_004bc940
     void Draw() override;
-    // slot 23 LAB_004bc090 (RET 0xc) -- 0xef01 show / 0xef02 tear down
+    // 0xef01 show / 0xef02 tear down
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_004bc110 (RET 0xc) -- 0x26, a button was clicked
+    // 0x26, a button was clicked
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // FUN_004bbfb0 (RET 4) -- switch the history text between the objectives (true) and the log
     // (false), keeping each one's scroll position.
     void SetMissionMode(bool mission);
-    // FUN_004bc2a0 -- rebuild the history text from the history list.
+    // Rebuild the history text from the history list.
     void RebuildHistoryText();
-    // FUN_004bc830 -- "Load Autosave": reload the auto-save character.
+    // "Load Autosave": reload the auto-save character.
     void LoadAutosave();
 
 private:
@@ -148,26 +142,26 @@ private:
     CWinControl* m_CloseButton;       // +0x330 "StoryStarCloseButton"
     CRichTextWin* m_HistoryText;       // +0x334 "StoryStarHistoryText"
     int m_HistoryShownCount;          // +0x338 -- DAT_00672338 when the text was built
-    CWinControl* m_LoadAutosaveButton; // +0x33c
-    CWinControl* m_LoadSavegameButton; // +0x340
-    CWinControl* m_MainMenuButton;     // +0x344
-    CWinControl* m_LoadAutosaveText;   // +0x348
-    CWinControl* m_LoadSavegameText;   // +0x34c
-    CWinControl* m_MainMenuText;       // +0x350
-    CWinControl* m_RespawnButton;      // +0x354
-    CWinControl* m_NewPlayerButton;    // +0x358
-    CWinControl* m_NewServerButton;    // +0x35c
-    CWinControl* m_RespawnText;        // +0x360
-    CWinControl* m_NewPlayerText;      // +0x364
-    CWinControl* m_NewServerText;      // +0x368
-    CWinControl* m_MissionButton;      // +0x36c
-    CWinControl* m_MissionText;        // +0x370
-    CWinControl* m_LogButton;          // +0x374
-    CWinControl* m_LogText;            // +0x378
+    CWinControl* m_LoadAutosaveButton;
+    CWinControl* m_LoadSavegameButton;
+    CWinControl* m_MainMenuButton;
+    CWinControl* m_LoadAutosaveText;
+    CWinControl* m_LoadSavegameText;
+    CWinControl* m_MainMenuText;
+    CWinControl* m_RespawnButton;
+    CWinControl* m_NewPlayerButton;
+    CWinControl* m_NewServerButton;
+    CWinControl* m_RespawnText;
+    CWinControl* m_NewPlayerText;
+    CWinControl* m_NewServerText;
+    CWinControl* m_MissionButton;
+    CWinControl* m_MissionText;
+    CWinControl* m_LogButton;
+    CWinControl* m_LogText;
     unsigned char m_MissionMode;     // +0x37c -- ctor 1
     unsigned char m_SavedCursorDrawFlag; // +0x37d -- FUN_004a7670's result
-    int m_MissionScrollY;             // +0x380
-    int m_LogScrollY;                 // +0x384
+    int m_MissionScrollY;
+    int m_LogScrollY;
     int m_PendingScrollY;             // +0x388 -- applied by the next Draw, then -1
     unsigned char m_PausedGame;      // +0x38c -- Create paused the game (FUN_004a7670)
 
@@ -190,10 +184,9 @@ class CMissionLogMoveToNNWindow : public CWinControl, public CButtonMover
 public:
     // Inlined into FUN_004bd2c0 (0x004bd2f9), with the ButtonMover ctor FUN_0055dec0.
     CMissionLogMoveToNNWindow();
-    // FUN_004bd510 -- the mover's list freed, then the WinControl dtor.
+    // The mover's list freed, then the WinControl dtor.
     ~CMissionLogMoveToNNWindow() override;
 
-    // slot 9 FUN_004bcd30 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_004bce50 -- shared with MissionLogMoveFromNNWindow
     void Update() override;
@@ -216,7 +209,6 @@ public:
     // Inlined into FUN_004bd3f0 (0x004bd429).
     CMissionLogMoveFromNNWindow();
 
-    // slot 9 FUN_004bceb0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
 };
 
@@ -258,17 +250,17 @@ void StoryStarReset();
 // FUN_004b9c60 (cdecl) -- a mission message of kind Type (IClient slot 70, 0x005a5ba9; the
 // lost-ship path 0x00471efe).
 void StoryStarOnMissionMessage(FmtStr const* text, int type);
-// FUN_004b9f90 (cdecl) -- queue an objective for the banner.
+// Queue an objective for the banner.
 void StoryStarPushPending(FmtStr const* text);
-// FUN_004ba0f0 (cdecl) -- keep only the log lines of the history, re-send it to the server in
+// Keep only the log lines of the history, re-send it to the server in
 // single player, and drop the pending objectives.
 void StoryStarPruneHistory();
-// FUN_004ba2a0 (cdecl) -- add an entry to the front of the history (single player: send it).
+// Add an entry to the front of the history (single player: send it).
 void StoryStarAddHistory(FmtStr const* text);
 // FUN_004ba430 (cdecl) -- replace the history with the server's packed log (IClient slot 97,
 // 0x0053c43a): +0x04 the record count, the FmtStr records from +0x08, Size bytes in all.
 void StoryStarLoadHistory(unsigned char* data, int size);
-// FUN_004ba5a0 (cdecl) -- turn the game ids in Text's values into ids-string ids in place.
+// Turn the game ids in Text's values into ids-string ids in place.
 void StoryStarResolveIDs(FmtStr* text);
 // FUN_004bc990 (cdecl) -- the per-frame driver: show the banner for the next pending objective
 // (or the rank-up) when no other NeuroNet window is in the way. Caller: NN_MainButton::Update

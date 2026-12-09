@@ -42,9 +42,9 @@ void __cdecl FuseDB::AddFuseINIFile(char const* path)
     s_FuseINIFiles.push_back(stored);
 }
 
+// Retail: 0x062be310
 void __cdecl FuseDB::Shutdown()
 {
-    // .text:062be310
     s_FuseINIFiles.clear();
 }
 
@@ -52,15 +52,16 @@ void __cdecl FuseDB::Shutdown()
 // FuseAction -- Common.dll .text:062bd3d0-062bd790 / 062bee90-062bef64.
 // ---------------------------------------------------------------------------
 
+// Retail: 0x062bd3d0
 CFuseAction::CFuseAction()
     : m_AtT(MINUS_ONE)
     , m_AtTEnd(MINUS_ONE)
     , m_RefCount(0)
     , m_Triggered(false)
 {
-    // .text:062bd3d0
 }
 
+// Retail: 0x062bd460
 CFuseAction::CFuseAction(CFuseAction const& other)
     : m_AtT(other.m_AtT)
     , m_AtTEnd(other.m_AtTEnd)
@@ -68,12 +69,11 @@ CFuseAction::CFuseAction(CFuseAction const& other)
     , m_Triggered(other.m_Triggered)
     , m_TriggeredSubObjs(other.m_TriggeredSubObjs)
 {
-    // .text:062bd460
 }
 
+// Retail: 0x062bd400
 CFuseAction::~CFuseAction()
 {
-    // .text:062bd400
 }
 
 CFuseAction& CFuseAction::operator=(CFuseAction const& other)
@@ -88,16 +88,16 @@ CFuseAction& CFuseAction::operator=(CFuseAction const& other)
     return *this;
 }
 
+// Retail: 0x062bee90
 int CFuseAction::Load()
 {
-    // .text:062bee90
     m_RefCount = m_RefCount + 1;
     return m_RefCount;
 }
 
+// Retail: 0x062beea0
 int CFuseAction::UnLoad()
 {
-    // .text:062beea0
     m_RefCount = m_RefCount - 1;
     return m_RefCount;
 }
@@ -108,9 +108,9 @@ bool CFuseAction::IsTriggered() const
     return m_Triggered;
 }
 
+// Retail: 0x062bd6f0
 bool CFuseAction::IsTriggered(unsigned short subObjID) const
 {
-    // .text:062bd6f0
     if (!m_Triggered)
         return false;
     std::vector<unsigned short>::const_iterator it =
@@ -158,9 +158,9 @@ float CFuseAction::Randomize()
     return m_AtT;
 }
 
+// Retail: 0x062bd450
 float CFuseAction::GetTriggerTime() const
 {
-    // .text:062bd450
     return m_AtT;
 }
 
@@ -187,13 +187,13 @@ bool CFuseAction::ReadFuseActionValue(INIReader& reader)
 // Fuse -- Common.dll .text:062bd020-062be255.
 // ---------------------------------------------------------------------------
 
+// Retail: 0x062bd020
 CFuse::CFuse(IDString const& nicknameIn, float lifetimeIn)
     : m_Nickname(nicknameIn)
     , m_LifetimeSec(lifetimeIn)
     , m_DeathFuse(false)
     , m_NeedsRandomize(false)
 {
-    // .text:062bd020
 }
 
 CFuse::CFuse(CFuse const& other)
@@ -213,9 +213,9 @@ CFuse::CFuse(CFuse const& other)
     }
 }
 
+// Retail: 0x062bd7e0
 CFuse::~CFuse()
 {
-    // .text:062bd7e0
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
          ++it)
     {
@@ -241,9 +241,9 @@ CFuse& CFuse::operator=(CFuse const& other)
     return *this;
 }
 
+// Retail: 0x062bdb80
 void CFuse::FreeActions()
 {
-    // .text:062bdb80
     for (std::multimap<float, CFuseAction*>::iterator it = m_Actions.begin(); it != m_Actions.end();
          ++it)
     {
@@ -273,9 +273,9 @@ bool CFuse::ReadFuseValues(INIReader& reader)
     return true;
 }
 
+// Retail: 0x062bd0f0
 bool CFuse::IsBurning() const
 {
-    // .text:062bd0f0
     return !m_Burns.empty();
 }
 

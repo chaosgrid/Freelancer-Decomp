@@ -52,8 +52,9 @@ CMD5Hash::CMD5Hash()
 
 CMD5Hash::~CMD5Hash() = default;
 
-// .text:065c67d0: length is a BYTE count. A length that is not a multiple of 4 still writes the
+// Length is a BYTE count. A length that is not a multiple of 4 still writes the
 // whole last word, as retail does.
+// Retail: 0x065c67d0
 void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long length)
 {
     for (unsigned long offset = 0; offset < length; offset += 4)
@@ -66,7 +67,8 @@ void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long
     }
 }
 
-// .text:065c6820: length is a BYTE count, same loop shape as Encode.
+// Length is a BYTE count, same loop shape as Encode.
+// Retail: 0x065c6820
 void CMD5Hash::Decode(unsigned long* output, unsigned char* input, unsigned long length)
 {
     for (unsigned long offset = 0; offset < length; offset += 4)
@@ -168,8 +170,9 @@ void CMD5Hash::Transform(unsigned char* block)
     m_State[3] += d;
 }
 
-// Retail .text:065c6870. No null/zero-length early-out: retail runs the counter update and a
+// No null/zero-length early-out: retail runs the counter update and a
 // zero-byte copy for length 0, and would fault on a null data.
+// Retail: 0x065c6870
 bool CMD5Hash::AddData(void* const data, unsigned long length)
 {
     unsigned char* const input = (unsigned char*)data;
@@ -224,13 +227,14 @@ const char* CMD5Hash::AsString()
     return m_StringValue;
 }
 
-// Retail .text:065c69e0 -- no NULL check.
+// No NULL check.
+// Retail: 0x065c69e0
 void CMD5Hash::FromString(const char* text)
 {
     sscanf(text, "%x-%x-%x-%x", &m_State[0], &m_State[1], &m_State[2], &m_State[3]);
 }
 
-// Retail .text:065c6a10.
+// Retail: 0x065c6a10
 bool CMD5Hash::Compare(CMD5Hash& other)
 {
     return m_State[0] == other.m_State[0] && m_State[1] == other.m_State[1] &&

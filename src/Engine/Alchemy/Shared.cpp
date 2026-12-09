@@ -154,8 +154,9 @@ namespace AlchemyImpl
     const char g_FdumpWarningFmt[] = "%s(%d) : WARNING:General:%s";
 
     // Retail loads DACOM's FDUMP pointer and calls through it with no null test (e.g.
-    // 0x06201511: MOV EAX,[->FDUMP]; CALL [EAX]); ours is statically initialised to
+    // MOV EAX,[->FDUMP]; CALL [EAX]); ours is statically initialised to
     // DefaultFdump (DACOM.cpp), so the port calls it unconditionally too.
+    // Retail: 0x06201511
     void FdumpAlchemyError(int line, const char* message)
     {
         g_Fdump(FDUMP_ERROR, g_FdumpErrorFmt, g_AlchemyCppPath, line, message);
@@ -186,15 +187,15 @@ namespace AlchemyImpl
     }
 
 
-    IAlchemy* g_EffectAlchemy = nullptr;             // DAT_06257a3c
-    IFxNodeLibrary* g_EffectNodeLibrary = nullptr;    // DAT_06257a38
+    IAlchemy* g_EffectAlchemy = nullptr;
+    IFxNodeLibrary* g_EffectNodeLibrary = nullptr;
     // DAT_06257b9c: IFxRuntime +0x24 LAB_0623b6a0 store / +0x28 LAB_0623b740 get+AddRef.
     // Client FUN_004f70d0 writes DAT_00674cdc = FUN_004f67e0 (8-byte, vtable 005d98bc).
     // Not IEngine. Mesh Extra2 is the OUT of factory+0x0C = FUN_004f6810, not this pointer.
     IFxMeshFactory* g_FXMeshFactory = nullptr;
-    IAlchemy* g_RuntimeAlchemy = nullptr;       // DAT_06257b98
-    void* g_RuntimeUnknown = nullptr;       // DAT_06257b94
-    IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr; // DAT_06257b90
+    IAlchemy* g_RuntimeAlchemy = nullptr;
+    void* g_RuntimeUnknown = nullptr;
+    IFxEffectLibrary* g_RuntimeEffectLibrary = nullptr;
     CI3DMathEngine* g_G3DMath = nullptr;    // DAT_06257a6c via FUN_0623e830
     IDAComponent* g_RootNode = nullptr;  // DAT_062578b0 — GetRootNode / Detach root
     // FUN_06206c70: identity 3x3 at [0,4,8]=1. FUN_0622ff00 then copies pos

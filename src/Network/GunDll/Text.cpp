@@ -11,7 +11,7 @@
 #include <string.h>
 #include <wchar.h>
 
-// 0x10001d90
+// Retail: 0x10001d90
 char* GunStrDupA(const char* text)
 {
     if (text == nullptr)
@@ -29,7 +29,7 @@ char* GunStrDupA(const char* text)
     return copy;
 }
 
-// 0x10001dd0
+// Retail: 0x10001dd0
 wchar_t* GunStrDupW(const wchar_t* text)
 {
     if (text == nullptr)
@@ -41,7 +41,8 @@ wchar_t* GunStrDupW(const wchar_t* text)
     return copy;
 }
 
-// 0x10001e10. Characters without an ANSI form are replaced by 'X' and reported.
+// Characters without an ANSI form are replaced by 'X' and reported.
+// Retail: 0x10001e10
 HRESULT GunWideToAnsi(const wchar_t* text, char* buffer, int size, int* length)
 {
     char defaultValue = 'X';
@@ -88,7 +89,7 @@ HRESULT GunWideToUTF8(const wchar_t* text, char* buffer, int size, int* length)
     return S_OK;
 }
 
-// 0x10002080
+// Retail: 0x10002080
 HRESULT GunWideToUTF8Alloc(const wchar_t* text, char** utf8, int* length)
 {
     int written = 0;
@@ -142,7 +143,7 @@ HRESULT GunGUIDToAnsiAlloc(const GUID* guid, char** text)
     return copy != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// 0x10002300
+// Retail: 0x10002300
 HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text)
 {
     wchar_t wide[40];
@@ -153,9 +154,10 @@ HRESULT GunGUIDToWideAlloc(const GUID* guid, wchar_t** text)
     return copy != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// 0x10002480. A '-' may stand anywhere, once; it makes the result negative and, like every
+// A '-' may stand anywhere, once; it makes the result negative and, like every
 // character, multiplies the value by ten and adds the last digit again ("1-2" is -112). The value
 // wraps around on overflow.
+// Retail: 0x10002480
 HRESULT GunParseDecimalW(const wchar_t* text, int* value)
 {
     wchar_t character = *text;
@@ -216,8 +218,9 @@ HRESULT GunParseHexW(const wchar_t* text, int* value)
     return S_OK;
 }
 
-// 0x10002660. The six bits of each character are appended above the bits not yet written; every
+// The six bits of each character are appended above the bits not yet written; every
 // full byte is written, lowest first.
+// Retail: 0x10002660
 HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int* length)
 {
     wchar_t character = *text;
@@ -263,8 +266,9 @@ HRESULT GunDecodeText(const wchar_t* text, unsigned char* buffer, int size, int*
     return S_OK;
 }
 
-// 0x10002790. Three bytes give four characters, a last group of one or two bytes two or three;
+// Three bytes give four characters, a last group of one or two bytes two or three;
 // each group must leave room for the NUL. The NUL is written also for Length 0, whatever Size is.
+// Retail: 0x10002790
 HRESULT GunEncodeText(char* buffer, int size, const unsigned char* data, unsigned long length)
 {
     char* out = buffer;

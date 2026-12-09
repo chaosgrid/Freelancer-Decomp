@@ -39,15 +39,15 @@ UIPageDesc::UIPageDesc()
     m_Data.Entries = nullptr;
 }
 
+// Retail: 0x00592080
 UIPageDesc::~UIPageDesc()
 {
-    // FUN_00592080.
     ClearAllocations();
 }
 
+// Retail: 0x00594540
 void UIPageDesc::ClearAllocations()
 {
-    // FUN_00594540.
     std::set<void*>::iterator it = m_Allocations.begin();
     while (it != m_Allocations.end())
     {

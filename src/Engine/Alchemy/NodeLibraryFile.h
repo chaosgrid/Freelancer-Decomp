@@ -9,7 +9,7 @@
 
 namespace AlchemyImpl
 {
-    extern const unsigned long ALE_VERSION10_BITS; // 1.0f DAT_0624bac4
+    extern const unsigned long ALE_VERSION10_BITS;
     extern const unsigned long ALE_VERSION11_BITS; // 1.1f
     // ---- ALE node-lib parsing helpers (shared by CAlchemy / CFXEffectArchetype
     //      / CFXEffectObject / FGenericFxObject) ------------------------------

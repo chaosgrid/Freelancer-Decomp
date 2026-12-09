@@ -5,7 +5,7 @@
 // and deletes it in its dtor (FUN_06efebb0: DAT_06fcf254->vtbl[+0x10](1)). The methods are in
 // ContentMessageRouter.cpp.
 //
-// Retail: Content.dll, TU36 (06f056d0-06f05d00).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -55,5 +55,5 @@ private:
     std::list<CStateMachineMessage*> m_PendingMessages;   // +0x04 ordered by delivery time
     unsigned int m_TimerID;                               // +0x10 DAT_06fce76c++ at construction
     unsigned int m_LastHandlerID;                         // +0x14 last handler id handed out
-    std::list<CMessageHandler*> m_Handlers;                // +0x18
+    std::list<CMessageHandler*> m_Handlers;
 };

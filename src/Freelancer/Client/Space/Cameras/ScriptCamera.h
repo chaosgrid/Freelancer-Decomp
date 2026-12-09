@@ -34,7 +34,7 @@ struct CScriptCamSink : IGeoTransformControl
 {
 private:
     //                              // +0x00  vtable
-    int            m_RefCount;        // +0x04  1
+    int            m_RefCount;
 
 public:
     CScriptCamSink() : m_RefCount(1) {}
@@ -99,7 +99,7 @@ enum { SCRIPT_CAMERA_NAME_MAX = 0x103, SCRIPT_CAMERA_NAME_BYTES = 0x104 };
 
 struct CScriptCamera : CGameCamera
 {
-    // 0x0051dfc0. Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
+    // Releases the two sinks and unhooks both watchers. Retail's destructor does NOT
     // release the script engine (slot 0x68 is expected to have); the port matches that.
     ~CScriptCamera();
     char const* GetName() override;
@@ -121,19 +121,19 @@ private:
     int                        m_CameraEntity;    // +0x104  script entity handle, -1 when unbound
     int                        m_ObjectEntity;    // +0x108  script entity handle, -1 when unbound
 
-    unsigned                   m_NameLength;      // +0x10c
-    char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];   // +0x110 .. +0x214
+    unsigned                   m_NameLength;
+    char                       m_Name[SCRIPT_CAMERA_NAME_BYTES];
 
     // +0x214 .. +0x244  the transform the script starts from, copied in
     // as one run of twelve floats.
     Transform                  m_StartTransform;
 
 public:
-    // 0x0051e100. Runs the CGameCamera ctor, then allocates the two transform sinks. Either
+    // Runs the CGameCamera ctor, then allocates the two transform sinks. Either
     // allocation may fail and retail simply stores the null -- so may this.
     void Construct();
 
-    // 0x0051e3b0. Points the camera at an object, under a script name, from a starting transform.
+    // Points the camera at an object, under a script name, from a starting transform.
     // Every argument is optional:
     //
     //   * a script already loaded is torn down first (both entity handles returned, engine released,

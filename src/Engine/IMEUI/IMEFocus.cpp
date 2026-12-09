@@ -48,7 +48,7 @@ private:
 // Variables local to this file.
 namespace
 {
-    CSymbolFont g_SymbolFont; // DAT_06719390
+    CSymbolFont g_SymbolFont;
     ImeuiAppearance g_DefaultAppearance;
     bool g_DefaultAppearanceReady = false;
     wchar_t g_ResourceStrings[4][1024];
@@ -84,7 +84,8 @@ struct IMEListConstructionGuard
 // Helpers local to this file.
 namespace
 {
-    // FUN_067121e0: invalid hex characters repeat the preceding digit.
+    // Invalid hex characters repeat the preceding digit.
+    // Retail: 0x067121e0
     unsigned ParseAppearanceNumber(const wchar_t* text)
     {
         unsigned value = 0;

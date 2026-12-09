@@ -10,8 +10,8 @@
 #pragma once
 
 #include "BeamEffect.h"
-#include "EffectBase.h"       // EffectCompanion
-#include "ClientEquipFX.h" // CClientEquip
+#include "EffectBase.h"
+#include "ClientEquipFX.h"
 #include "Common/ELauncher.h"
 #include "Common/Graphics/VisEffectArch.h"
 #include "X86Math/X86Math.h"
@@ -57,7 +57,7 @@ struct ISoundSource;      // SoundManager.h
 struct FLauncherAnimHandle
 {
     int Value; // IAnimation PlayScript handle
-    // FUN_0052ca50: a handle other than -1 -> IAnimation vtable +0x38 (StopPlayback) and +0x28
+    // A handle other than -1 -> IAnimation vtable +0x38 (StopPlayback) and +0x28
     // (DestroyScript) on it, then -1. No AnimDB::Rem (unlike the class body's release).
     ~FLauncherAnimHandle();
 };
@@ -69,7 +69,6 @@ struct FLauncherEffectCompanion : EffectCompanion
     ~FLauncherEffectCompanion();
 };
 
-// Retail size 0x40.
 struct CCliLauncherFX : CClientEquip
 {
     // The +0x04 equipment as the launcher it always is here (FUN_0052c830's argument).
@@ -102,7 +101,6 @@ public:
     // LAB_0052ccb0: code 0xa -- the use-animation dropped, the companion out of the host's
     // effect list, the muzzle effect killed and released -- then FUN_00531b20.
     void Notify(Event code, void* param) override;
-    // FUN_0052cd40.
     bool Update(float dt) override;
 
     // The three fire slots every launcher-family table adds after Update (see the tables
@@ -122,7 +120,7 @@ public:
     // archetype (slot 12) nickname id (+0x04), or a cleared id -- the key FUN_00534870 groups
     // the launchers that fired together by.
     IDString OneShotSoundID() const;
-    // FUN_0052ced0: with a one-shot sound (+0x18), the fire voice (+0x1c, made on first
+    // With a one-shot sound (+0x18), the fire voice (+0x1c, made on first
     // use) goes to Pos, attenuated by the archetype's attenuation times (ShotCount - 1),
     // negated, pitched by its random pitch, and started (idle) or rewound (playing).
     void PlayFireSound(Vector const* pos, int shotCount);
@@ -133,7 +131,7 @@ protected:
     void DropOnDestroying();
 
 public:
-    // FUN_0052dde0 — CliLauncher fire → new Beam → create/init → activate → register.
+    // CliLauncher fire → new Beam → create/init → activate → register.
     void FireProjectiles(Vector const* target);
 
     // FUN_0052cfd0 — muzzle: AnimDB / player gamelit / ParticleEffect(004f8060+004f8160).
@@ -143,14 +141,12 @@ public:
 // FUN_0052d570: the mine dropper -- the launcher with vtable PTR_FUN_005dd564.
 struct CCliMineDropperFX : CCliLauncherFX
 {
-    // FUN_0052d5c0.
     void Notify(Event code, void* param) override;
 };
 
 // FUN_0052d6e0: the countermeasure dropper -- vtable PTR_FUN_005dd598.
 struct CCliCmDropperFX : CCliLauncherFX
 {
-    // FUN_0052d700.
     void Notify(Event code, void* param) override;
 };
 
@@ -158,9 +154,7 @@ struct CCliCmDropperFX : CCliLauncherFX
 // Retail size 0x44.
 struct CCliGunFX : CCliLauncherFX
 {
-    // LAB_0052da00.
     void Notify(Event code, void* param) override;
-    // FUN_0052dbf0.
     bool Update(float dt) override;
     // Slot 3 -- FUN_0052dd00: FUN_0052d410 (non-virtual), then an unguided munition
     // (Seeker +0x90 == 0) launches its projectiles (FUN_0052dde0).
@@ -189,7 +183,7 @@ class CClientEquippedObj; // Objects/EquippedObj.h
 // FUN_005379b0 then disable.
 void CliEffectCompanionArmStop(EffectCompanion* companion);
 
-// FUN_004fd480 — copy 4 pointers + AddRef particle(+8) / sound(+4) / light(+0xc).
+// Copy 4 pointers + AddRef particle(+8) / sound(+4) / light(+0xc).
 void CliEffectListCopyPayload(EffectCompanion* dst, EffectCompanion const* src);
 
 // The fire hooks FUN_0052d410 / FUN_0052d280 / FUN_0052d510 / FUN_0052dd00 / FUN_0052dd40 are

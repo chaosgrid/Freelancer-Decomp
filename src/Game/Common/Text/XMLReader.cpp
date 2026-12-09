@@ -193,7 +193,8 @@ namespace CmnText
 // Helpers local to this file.
 namespace
 {
-    // FUN_0632bd10: single hex digit -> value, anything else -> 0.
+    // Single hex digit -> value, anything else -> 0.
+    // Retail: 0x0632bd10
     unsigned int RdlxHexNibble(wchar_t ch)
     {
         if (iswdigit(ch)) return (unsigned int)ch - 0x30;
@@ -202,11 +203,12 @@ namespace
         return 0;
     }
 
-    // FUN_0632bd50, also inlined at every numeric RDLX attribute. Retail copies Len+1
+    // Also inlined at every numeric RDLX attribute. Retail copies Len+1
     // characters (the one after the value, normally the closing quote, too) into an alloca
     // buffer without a terminator; "0x" is case-sensitive. The port copies the same Len+1
     // characters and terminates them; retail's parse could run on into uninitialised stack
     // (undefined behaviour, not reproduced).
+    // Retail: 0x0632bd50
     unsigned long ParseRdlxNumber(wchar_t const* value, int len)
     {
         std::wstring temp(value, (std::wstring::size_type)len + 1);
@@ -596,7 +598,6 @@ namespace
     }
 } // namespace
 
-// RVA 0xc5ea0
 CXMLReader::CXMLReader() {}
 CXMLReader::CXMLReader(const CXMLReader&) {}
 
@@ -690,8 +691,9 @@ namespace
     };
 } // namespace
 
-// 0x0632bf80. The sink is constructed FIRST and the reader is created straight into its +0x04;
+// The sink is constructed FIRST and the reader is created straight into its +0x04;
 // only the sink's destructor releases it.
+// Retail: 0x0632bf80
 bool CXMLReader::ReadFile(RenderDisplayList& rdl, const char* filename)
 {
     CRDLXParser handler(rdl);
@@ -783,7 +785,6 @@ bool CXMLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned
     return parseHr == S_OK;
 }
 
-// RVA 0xc5ec0
 CXMLWriter::CXMLWriter() {}
 CXMLWriter::CXMLWriter(const CXMLWriter&) {}
 
@@ -793,7 +794,8 @@ bool CXMLWriter::WriteBuffer(const RenderDisplayList&, char*, unsigned int, unsi
     return false;
 }
 
-// .text:0632c0c0: always fails (ICF stub shared with BinaryRDLWriter::write_file).
+// Always fails (ICF stub shared with BinaryRDLWriter::write_file).
+// Retail: 0x0632c0c0
 bool CXMLWriter::WriteFile(const RenderDisplayList&, const char*)
 {
     return false;

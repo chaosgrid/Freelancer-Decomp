@@ -50,16 +50,16 @@ public:
     // iterator runs on each element).
     void Construct();
 
-    // FUN_004058b0 — free one entry's vertex/index buffers.
+    // Free one entry's vertex/index buffers.
     void Destroy();
 
-    // FUN_00405fb0 — g_VMeshWire path: weld part verts through TransformXform.
+    // g_VMeshWire path: weld part verts through TransformXform.
     void BuildFromWire(IVMeshWire* wire, Transform const* xform);
 
-    // FUN_00406230 — IMesh path: walk groups, weld positions (channel 0x100).
+    // IMesh path: walk groups, weld positions (channel 0x100).
     unsigned BuildFromMesh(IMesh* mesh, Transform const* xform);
 
-    // FUN_00406200 — call BuildFromMesh twice; store first return in Entry->IndexCount.
+    // Call BuildFromMesh twice; store first return in Entry->IndexCount.
     void BuildFromMeshTwice(IMesh* mesh, Transform const* xform);
 
     // FUN_00405a00's per-record body (inlined twice): m_Active set; for a new tag, the tag
@@ -76,26 +76,26 @@ struct PartCache
 {
 private:
     PartCacheEntry* m_Entries;       // +0x00  points past VC6 array count prefix
-    unsigned m_PartCount;             // +0x04
-    unsigned m_TotalIndices;          // +0x08
-    unsigned m_TotalVertices;         // +0x0C
-    unsigned short* m_MergedIndices;  // +0x10
+    unsigned m_PartCount;
+    unsigned m_TotalIndices;
+    unsigned m_TotalVertices;
+    unsigned short* m_MergedIndices;
 
 public:
     // FUN_004058e0 — destroy all entries + merged IB.
     void Clear();
 
-    // FUN_00405b10 — rebuild whole hierarchy cache for Instance with Tag color.
+    // Rebuild whole hierarchy cache for Instance with Tag color.
     // Returns true on success (m_TotalIndices <= 16000); false on invalid instance or overflow.
     bool Build(InstanceIndex instance, unsigned tag);
 
-    // FUN_00405930 — mark part (and optional children) hidden.
+    // Mark part (and optional children) hidden.
     void MarkHidden(InstanceIndex instance, bool recurseChildren);
 
-    // FUN_004059d0 — clear bActive on non-root parts that are hidden.
+    // Clear bActive on non-root parts that are hidden.
     void ClearHiddenActive();
 
-    // FUN_00405a00 — activate part, optionally retag vertices; recurse children if asked.
+    // Activate part, optionally retag vertices; recurse children if asked.
     // Returns true if the instance was found in the cache.
     bool ActivatePart(InstanceIndex instance, bool recurseChildren, unsigned tag);
     void Draw(ICamera* camera, Transform const* xform);
@@ -106,10 +106,10 @@ private:
     PartCacheEntry* FindRecord(InstanceIndex instance);
 };
 
-// FUN_004061a0 — byte size of packed FVF texcoord block.
+// Byte size of packed FVF texcoord block.
 int FvfTexcoordBlockBytes(unsigned fvf);
 
-// FUN_00406880 — copy 12 dwords (Transform / instance matrix).
+// Copy 12 dwords (Transform / instance matrix).
 void CopyTransform12(Transform* dest, Transform const* source);
 
 // FUN_00406510 (thiscall on the cache, RET 8) — draw the active parts as one line list (FVF

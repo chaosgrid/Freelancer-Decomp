@@ -16,7 +16,7 @@
 #include "NeuroNet/Dialogs/NNNetworkOperation.h"
 
 #include "DALib/DALib.h"
-#include "Common/CmnMisc.h" // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Render/IRenderPipeline.h"
 
 #include <windows.h>
@@ -93,9 +93,9 @@ namespace
         // FUN_00471f30 raises NN_Exit.
         if (!RenderMgrFrameReady())
             return false;
-        if (CNNError::Find() != nullptr)      // FUN_00473ca0
+        if (CNNError::Find() != nullptr)
             return false;
-        if (NNNetworkOperationIsOpen())    // FUN_00473be0
+        if (NNNetworkOperationIsOpen())
             return false;
         if (!g_QuitDialogReady)
         {
@@ -107,6 +107,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00615ba8
 bool ClientPresentAllowed()
 {
     return g_PresentAllowed;
@@ -158,10 +159,10 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
     switch (msg)
     {
     case WM_SETFOCUS:
-        ClientInputOnFocusGained(); // FUN_0041eac0
+        ClientInputOnFocusGained();
         break;
     case WM_KILLFOCUS:
-        ClientInputOnFocusLost(); // FUN_0041ecf0
+        ClientInputOnFocusLost();
         break;
     case WM_ERASEBKGND:
         // FUN_00425160 returns DAT_00610864; non-zero means "the engine owns the surface, do

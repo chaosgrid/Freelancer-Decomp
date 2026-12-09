@@ -48,7 +48,7 @@ public:
     IVP_U_Vector<IVP_Core> PushedCores;               // +0x08: cores whose speed the system changed
     IVP_U_Vector<IVP_Core> SyncedCores;               // +0x10: cores whose IVP_Old_Sync_Rot_Z the system owns
     IVP_U_Vector<IVP_ListManager_CorePairEntry> Pairs; // +0x18: core pairs taking part
-    IVP_ListManager* AssociatedFs;                    // +0x20
+    IVP_ListManager* AssociatedFs;
 
     IVP_Impact_System()
         : PushedCores(0)
@@ -57,7 +57,6 @@ public:
     {
     }
 
-    // FUN_06358f40
     void init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist, IVP_ListManager* Fs,
                                       IVP_ListManager_CorePairEntry* Pair, IVP_Contact_Point* Cp);
 
@@ -69,7 +68,6 @@ public:
     // FUN_063590c0 (`this` is not read).
     void synchronize_core_if_simulated(IVP_Core* Core);
 
-    // FUN_063590e0
     void add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_ListManager_CorePairEntry* PairNot);
 
     // FUN_063591a0: one impact of the system; 1 when an impact was done, 0
@@ -79,7 +77,6 @@ public:
     // FUN_06359340
     void clear_processed_state_of_core_dists(IVP_Core* Core);
 
-    // FUN_063596b0
     void recalc_all_affected_cores();
 };
 

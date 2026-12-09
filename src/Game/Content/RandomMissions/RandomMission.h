@@ -10,10 +10,10 @@
 #pragma once
 
 #include "Bases/BaseDB.h"
-#include "Core/ContentRef.h"       // CContentRefObject
+#include "Core/ContentRef.h"
 #include "Server/Controller.h"
 #include "Common/FmtStr.h"
-#include "X86Math/X86Math.h"         // Vector
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <list>
@@ -55,8 +55,8 @@ struct CRmTreePath
 {
     std::vector<char> Bits;                     // +0x04 (alloc byte) / +0x08..+0x10
 
-    virtual void Save(FILE* file);              // LAB_06f99ea0
-    virtual void Load(INIReader* reader);      // FUN_06f99f10
+    virtual void Save(FILE* file);
+    virtual void Load(INIReader* reader);
 };
 
 // ---------------------------------------------------------------------------------------
@@ -69,13 +69,13 @@ struct CRmTreePath
 class CRmMissionDataBase : public pub::Controller::CCreateParms, public CContentRefObject
 {
 public:
-    unsigned int PlayerID = 0;              // +0x0c
+    unsigned int PlayerID = 0;
     unsigned int DestSys = 0;               // +0x10 "dest_sys = %u"
     int OfferGroup = -1;                    // +0x14 "offer_group = %d"
     unsigned int EnemyGroup = 0xffffffff;  // +0x18 "enemy_group = %u" (saved by TU27)
     unsigned int OfferBase = 0;             // +0x1c "offer_base = %u"
     int OfferIDs = 0;                       // +0x20 "offer_ids = %d"
-    FmtStr Description;                     // +0x24
+    FmtStr Description;
     int Reward = 0;                         // +0x3c "reward = %d"
     float RepReward = 0.0f;                 // +0x40 "rep_reward = %g"
     float RepHit = 0.0f;                    // +0x44 "rep_hit = %g"
@@ -87,7 +87,6 @@ public:
 
     CRmMissionDataBase() = default;         // FUN_06f4d2e0
     ~CRmMissionDataBase() override;         // FUN_06ef0570
-    // Slot 1 (FUN_06f4d390).
     virtual void Save(FILE* file);
     // Slot 2 (FUN_06f4d420): one key of a [RandomMission] section, first match wins.
     virtual void LoadValue(INIReader* reader);
@@ -114,12 +113,12 @@ public:
     // and loader slot 6 read the first one.
     std::list<CRmOffer*> Offers;
 
-    // FUN_06ef0600 (cdecl): new 0x88; *OutMission = it (0 when new fails). Always 1.
+    // New 0x88; *OutMission = it (0 when new fails). Always 1.
     static bool Create(CRandomMissionData** outMission);
 
     ~CRandomMissionData() override;         // FUN_06ef06d0
-    void Save(FILE* file) override;         // FUN_06ef0810
-    void LoadValue(INIReader* reader) override; // LAB_06ef0890
+    void Save(FILE* file) override;
+    void LoadValue(INIReader* reader) override;
 
 private:
     CRandomMissionData() = default;
@@ -205,7 +204,7 @@ private:
     // FUN_06ef0c90: true when no route leads from FromSystem to ToSystem for PlayerId, or it
     // passes a gate locked for him.
     bool IsRouteBlocked(unsigned int fromSystem, unsigned int toSystem, unsigned int playerID);
-    // FUN_06ef15b0: a random objective zone within Range of Position, 0 if none.
+    // A random objective zone within Range of Position, 0 if none.
     unsigned int PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                    Vector const* position, float range);
     // FUN_06ef0e30 / FUN_06ef0f20 / FUN_06ef1240: candidate zones of System, along its trade
@@ -219,10 +218,10 @@ private:
     void CollectZonesThroughJumps(unsigned int playerID, CSystemInfo* system,
                                   Vector const* position, float range,
                                   std::vector<unsigned int>* outZones);
-    // FUN_06ef1810: a random group hostile to OfferGroup populating System, or -1.
+    // A random group hostile to OfferGroup populating System, or -1.
     unsigned int PickEnemyGroup(CSystemInfo* system, Vector const* position, int offerGroup);
 };
 
-// FUN_06f4d220: new loader (count 1, no mission) into *OutLoader; the type string is not
+// New loader (count 1, no mission) into *OutLoader; the type string is not
 // read; always returns 1 (a failed new stores 0 and still returns 1).
 bool __cdecl CreateRandomMissionLoader(char const* missionType, CRandomMissionLoader** outLoader);

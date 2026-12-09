@@ -12,15 +12,15 @@
 #include "Common/Mouse.h"
 #include "Common/Fonts/RichFonts.h"
 #include "Interface/KeyMap.h"
-#include "NNRolloverControl.h"   // NNRolloverFeedHoverGlobal (FUN_004b62b0)
+#include "NNRolloverControl.h"
 #include "UIPulse.h"
 #include "Core/PerfOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Letterbox.h"
-#include "Interface/Win3D.h"              // Win3DGetMouseRay
+#include "Interface/Win3D.h"
 
-#include "Common/Csys.h"        // Acquire3DMathEngine (FUN_005b73e0)
-#include "X86Math/X86Math.h"            // CI3DMathEngine, Vector, Matrix
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"
 
@@ -33,9 +33,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    CNNToolTipControl* g_ToolTipSingleton = nullptr; // DAT_0067244c
-    int g_TipCursorX = 0;                           // DAT_00672450
-    int g_TipCursorY = 0;                           // DAT_00672454
+    CNNToolTipControl* g_ToolTipSingleton = nullptr;
+    int g_TipCursorX = 0;
+    int g_TipCursorY = 0;
 
     // DAT_00672448 -- this file's 3DMathEngine, FUN_005b73e0 on first use.
     CI3DMathEngine* g_ToolTipMath = nullptr;
@@ -108,19 +108,19 @@ void CNNToolTipControl::InitToolTipDefaults()
     m_Text.EnableMultiLine();
 }
 
+// Retail: 0x0053f330
 bool CNNToolTipControl::HitTest(Vector const* /*Ray*/)
 {
-    // slot 4 FUN_0053f330.
     return false;
 }
 
+// Retail: 0x004bd830
 bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_004bd830 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    InitTextDefaults(); // FUN_005a1c50
+    InitTextDefaults();
     m_Width = 0.1f;
     m_Height = 0.1f;
     Flags &= ~WIN3D_VISIBLE;
@@ -159,7 +159,7 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     Win3DTransformByMatrix(bottomRight, orientation, bottomRightLocal);
 
     Vector ray;
-    Win3DGetMouseRay(&ray); // FUN_0059da70
+    Win3DGetMouseRay(&ray);
 
     // The ray scaled onto z = -1; the reciprocal stays unrounded for all three products.
     double const rayScale = -1.0 / (double)ray.z;
@@ -210,9 +210,9 @@ void CNNToolTipControl::RepositionAfterCaption(ToolTipHoverInfo const* info)
     SetPosition(&newPosition);
 }
 
+// Retail: 0x004bdfe0
 void CNNToolTipControl::Draw()
 {
-    // LAB_004bdfe0.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
     {
         return;
@@ -225,12 +225,12 @@ void CNNToolTipControl::Draw()
     {
         return;
     }
-    if (IsLetterboxVisible()) // FUN_0041a3e0
+    if (IsLetterboxVisible())
     {
         return;
     }
 
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
+    Win3DFlushBeforeOverlayDraw();
 
     Win3DSetDepthWrite(0);
     Win3DDisable(WIN3D_DEPTH_TEST);
@@ -285,7 +285,7 @@ void CNNToolTipControl::Draw()
         Win3DPopProjection();
     }
 
-    FontAtlasSetDrawColor(m_ColorIdle); // FUN_00417780
+    FontAtlasSetDrawColor(m_ColorIdle);
 
     FontStringDrawOrigin origin;
     origin.x = screen.x + 1.0f;
@@ -362,7 +362,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     }
 
     SetText(resolved);            // TextWin slot 28
-    RepositionAfterCaption(info); // FUN_004bda70
+    RepositionAfterCaption(info);
 }
 
 void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
@@ -376,7 +376,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
         return;
     }
 
-    NNRolloverFeedHoverGlobal(info); // FUN_004b62b0
+    NNRolloverFeedHoverGlobal(info);
 
     // The applied value of "enable_tooltips" against 0.999 (DAT_005c8b68, a double): only a
     // value below it bails. No null test.
@@ -417,9 +417,9 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     ShowAndActivate();
 }
 
+// Retail: 0x004bdda0
 void CNNToolTipControl::TickToolTip(double deltaSeconds)
 {
-    // FUN_004bdda0.
     if (m_FedThisFrame == 0)
     {
         Flags &= ~WIN3D_VISIBLE;
@@ -472,9 +472,9 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_HasText = 1;
 }
 
+// Retail: 0x004be390
 void CNNToolTipControl::HideNow()
 {
-    // FUN_004be390.
     Flags &= ~WIN3D_VISIBLE;
     m_HasText = 0;
 }
@@ -501,9 +501,9 @@ void CNNToolTipControl::ReadHover(ToolTipHoverInfo* out) const
     out->Live = m_Hover.Live;
 }
 
+// Retail: 0x004be2f0
 bool NNToolTipReadHover(ToolTipHoverInfo* out)
 {
-    // FUN_004be2f0.
     if (g_ToolTipSingleton == nullptr)
         return false;
     g_ToolTipSingleton->ReadHover(out);
@@ -521,14 +521,15 @@ void ToolTipHoverInfo::Reset()
     Live = 0;
 }
 
+// Retail: 0x004be2b0
 void NNToolTipTickGlobal(double deltaSeconds)
 {
-    // FUN_004be2b0.
     if (g_ToolTipSingleton == nullptr)
         return;
     g_ToolTipSingleton->TickToolTip(deltaSeconds);
 }
 
+// Retail: 0x004be390
 void NNToolTipHideGlobal()
 {
     if (g_ToolTipSingleton == nullptr)

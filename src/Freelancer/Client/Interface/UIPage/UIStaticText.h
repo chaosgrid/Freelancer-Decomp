@@ -21,11 +21,9 @@ public:
     CUIStaticText();
     ~CUIStaticText() override;
 
-    // slot 8 (+0x20) -- LAB_00599b70.
     void SetTransform(Transform const* newXform) override;
     // slot 9 (+0x24) -- FUN_00599ac0; args (Parent, UIPayloadText*). Always returns true.
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 13 (+0x34) -- 0x00599ce0.
     void Draw() override;
 
 private:

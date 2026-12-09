@@ -9,23 +9,23 @@
                                     // GetPlayerEquipDescList, GetPlayerRankLevel
 #include "BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510) and the market
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
-#include "Common/Fonts/IDsRdl.h"                // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"          // GetClientMouseButtons (DAT_00616850)
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
 #include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c),
                                     // GetClientCurrentBaseStridName (FUN_0043bbe0)
-#include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "NNDealer.h"              // CNNDealer::GetBaseFactionFeeling (FUN_00483df0)
+#include "Common/MiscUtil.h"
+#include "NNDealer.h"
 #include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0), CNavBar::ShowDealerTab
                                     // (FUN_00442850), CNavBar::OpenDealer (FUN_004421a0)
 #include "NNInventory.h"           // resale values
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (+0x334)
-#include "Interface/Controls/TextScratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetMouseRay
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -33,7 +33,7 @@
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
-#include "Common/CmnMisc.h"            // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Resources/StringIDs.h"
 
 #include <list>
@@ -104,7 +104,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     m_Hovered = -1;
     m_Selected = -1;
     m_DragStart = 1;
-    SetMesh(g_ShipTraderMesh, 0); // slot 38
+    SetMesh(g_ShipTraderMesh, 0);
     HalfExtents.x = 0.66f;      // +0xb4
     HalfExtents.y = 0.64f;
     HalfExtents.z = 0.0f;
@@ -184,7 +184,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
         // The row offset is stored as a float first.
         float const rowStep = (float)((double)row * 0.068f);
-        float const frameY = (float)(-0.2f - (double)rowStep); // DAT_005d58c8
+        float const frameY = (float)(-0.2f - (double)rowStep);
         {
             sprintf(name, "ShipTraderShipNameIconFrame%d", row);
             Vector const position = {0.916f, frameY, 0.0f};
@@ -204,14 +204,14 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         {
             sprintf(name, "ShipTraderShipName%d", row);
             Vector const position = {
-                0.97f, (float)(-0.167f - (double)rowStep), 0.0f}; // DAT_005d5890
+                0.97f, (float)(-0.167f - (double)rowStep), 0.0f};
             m_ShipNames[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.264f, 0.03f,
                                                1.6f, (unsigned)nameIDs, FONT_ALIGN_START, 0, 1);
             m_RowNameIDs[row] = nameIDs;
         }
 
         // The class; its y is kept for the price.
-        float const classY = (float)(-0.195f - (double)rowStep); // DAT_005d5874
+        float const classY = (float)(-0.195f - (double)rowStep);
         {
             sprintf(name, "ShipTraderShipClass%d", row);
             Vector const position = {0.97f, classY, 0.0f};
@@ -226,7 +226,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
             Vector const position = {1.078f, classY, 0.0f};
             m_ShipPrices[row] = CreateTextControl(name, "ItemName", &position, nullptr, 0.153f, 0.03f,
                                                 1.6f, (unsigned)nameIDs, FONT_ALIGN_END, 0, 1);
-            FormatGroupedNumber(priceText, price, -1); // FUN_004779a0
+            FormatGroupedNumber(priceText, price, -1);
             m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
         }
 
@@ -288,7 +288,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
         m_PlayerCash = CreateTextControl("PlayerCash", "Normal", &position, nullptr, 0.413f, 0.03f,
                                        1.6f, 0, FONT_ALIGN_CENTER, 0, 0);
         wchar_t cashText[0x100];
-        FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR); // FUN_004c4ce0
+        FormatGroupedNumber(cashText, (int)GetPlayerCredits(), IDS_CREDITS_DOLLAR);
         m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(cashText), 0);
     }
 
@@ -302,7 +302,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
     // The player's current ship.
     m_CurrentShipButton = nullptr;
     m_CurrentShipFrame = nullptr;
-    unsigned const playerShipArchID = GetPlayerShipArchetypeID(); // FUN_004c3e10
+    unsigned const playerShipArchID = GetPlayerShipArchetypeID();
     if (playerShipArchID != 0)
     {
         {
@@ -407,7 +407,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     // With a base name, the title is swprintf(ids 0x477, base name, ids 0x48d) upper-cased
     // (FUN_005b74d9, the delay-loaded CharUpperW).
-    int const baseNameIDs = GetClientCurrentBaseStridName(); // FUN_0043bbe0
+    int const baseNameIDs = GetClientCurrentBaseStridName();
     if (baseNameIDs != 0)
     {
         wchar_t dealer[0x40];     // [ESP+0x240]
@@ -436,27 +436,27 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 
     // What the player is worth: cash, loadout and ship at this market.
     m_PlayerWorth = (int)GetPlayerCredits();
-    m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescList(), nullptr, nullptr); // FUN_004c6f70
-    m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeID(), true);              // FUN_004c6e90
+    m_PlayerWorth += NNLoadoutResaleValue(&GetPlayerEquipDescList(), nullptr, nullptr);
+    m_PlayerWorth += NNShipResaleValue(GetPlayerShipArchetypeID(), true);
 
     DrawLayer = 100;
     SetOffset(-0.64f, 0.33f, -1.288f);
     SetPosition(&Placement.translation);
 
-    m_BaseFeeling = CNNDealer::GetBaseFactionFeeling(); // FUN_00483df0
+    m_BaseFeeling = CNNDealer::GetBaseFactionFeeling();
     if (SinglePlayer())
-        HUDMessageQueueRequestRankRefresh(); // FUN_004c55f0
+        HUDMessageQueueRequestRankRefresh();
     RefreshRows();
 
     // The ship list goes either way.
-    PushCancelHandler(0); // FUN_00576360
-    return CWin3D::Create(newParent, data);      // FUN_004b5060
+    PushCancelHandler(0);
+    return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004b93f0
 void CNNShipTrader::RefreshRows()
 {
-    // FUN_004b93f0.
-    int const level = GetPlayerRankLevel(); // FUN_004c55d0
+    int const level = GetPlayerRankLevel();
     m_RankLevel = level;
     ClientMarket const* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
 
@@ -465,8 +465,8 @@ void CNNShipTrader::RefreshRows()
         unsigned const goodID = m_RowGoodIDs[row];
         m_RowIndices[row] = row;
         m_RowStatus[row] = SHIP_ROW_BUYABLE;
-        float const minLevel = ClientMarketGetMinLevel(market, goodID); // FUN_00438160
-        float const minRep = ClientMarketGetMinRep(market, goodID);     // FUN_004381c0
+        float const minLevel = ClientMarketGetMinLevel(market, goodID);
+        float const minRep = ClientMarketGetMinRep(market, goodID);
         m_RowRequiredLevels[row] = (int)minLevel;
 
         // A known level (0..0x3e6) below the requirement (unordered counts as below): in single
@@ -531,7 +531,7 @@ void CNNShipTrader::RefreshRows()
         m_ShipNames[row]->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)m_RowNameIDs[row], 0);
         m_RowClassTexts[row]->SetProperty(
             0x1e, (uintptr_t)g_ShipTraderClassIDs[m_RowShipClasses[row]], 0);
-        FormatGroupedNumber(priceText, m_RowPrices[row], -1); // FUN_004779a0
+        FormatGroupedNumber(priceText, m_RowPrices[row], -1);
         m_ShipPrices[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(priceText), 0);
 
         uintptr_t const locked = m_RowStatus[row] != SHIP_ROW_BUYABLE ? 1 : 0;
@@ -549,7 +549,7 @@ void CNNShipTrader::Update()
 {
     // FUN_004b93d0: the children (FUN_005a17b0), then a refresh when the rank level moved.
     CWin3D::Update();
-    if (GetPlayerRankLevel() != m_RankLevel) // FUN_004c55d0
+    if (GetPlayerRankLevel() != m_RankLevel)
         RefreshRows();
 }
 
@@ -562,7 +562,7 @@ void CNNShipTrader::Draw()
         child->DrawLayer = 0;
         if (m_Hovered >= 0)
         {
-            CWinControl* const control = child->AsWinControl(); // slot 2
+            CWinControl* const control = child->AsWinControl();
             if (control == m_NameFrames[m_Hovered] || control == m_NameIconFrames[m_Hovered])
                 child->DrawLayer = 1;
         }
@@ -574,19 +574,19 @@ void CNNShipTrader::Draw()
         }
     }
 
-    CWireStaticControl::JoinColumn(m_NameFrames, m_RowCount);     // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_NameFrames, m_RowCount);
     CWireStaticControl::JoinColumn(m_NameIconFrames, m_RowCount);
-    CWinControl::Draw(); // FUN_005a0760
+    CWinControl::Draw();
 
     // Under the mouse, a held button (DAT_00616850 & 3) drags the ship round; otherwise the next
     // drag starts afresh.
     Vector ray;
-    if (!m_ShipView->HitTest(Win3DGetMouseRay(&ray))) // FUN_0059da70, slot 4
+    if (!m_ShipView->HitTest(Win3DGetMouseRay(&ray)))
         return;
 
     if ((GetClientMouseButtons() & 3) != 0)
     {
-        m_ShipView->DragRotate(m_DragStart != 0); // FUN_00584c80
+        m_ShipView->DragRotate(m_DragStart != 0);
         m_DragStart = 0;
     }
     else
@@ -601,8 +601,8 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
     // first.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 && key == VK_ESCAPE)
     {
-        CNavBar::CloseBarService(false); // FUN_004424f0(0)
-        CNavBar::ShowDealerTab();     // FUN_00442850
+        CNavBar::CloseBarService(false);
+        CNavBar::ShowDealerTab();
         CWin3D::DeleteTree(this);
     }
     return false;
@@ -630,7 +630,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
             // The window closes and the NavBar opens the dealer with the selected row's order.
             int const index = m_RowIndices[m_Selected];
             CWin3D::DeleteTree(this);
-            CNavBar::OpenDealer(index); // FUN_004421a0
+            CNavBar::OpenDealer(index);
             return 1;
         }
         for (int row = 0; row < m_RowCount; ++row)
@@ -721,9 +721,9 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x004b8a00
 void CNNShipTrader::SelectRow(int row)
 {
-    // FUN_004b8a00 (RET 4).
     m_Selected = row;
 
     // Only Row's frames are checked (property 0xc).
@@ -784,7 +784,7 @@ void CNNShipTrader::SelectRow(int row)
     {
         Archetype::CShipArchetype const* const ship = Archetype::GetShip(GetPlayerShipArchetypeID());
         m_ShipView->LoadShip(&ship->Nickname, true, false);
-        m_ShipView->LoadEquipment(&GetPlayerEquipDescList()); // FUN_004c4060
+        m_ShipView->LoadEquipment(&GetPlayerEquipDescList());
         m_ViewName->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)ship->IDsName, 0);
         m_ViewClass->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)g_ShipTraderClassIDs[m_CurrentShipClass],
                                0);
@@ -796,9 +796,9 @@ void CNNShipTrader::SelectRow(int row)
     {
         RenderDisplayList text;
         BuildInfoText(text, factsIDs);
-        m_InfoFacts->SetScrollOrigin(0, 0); // FUN_005798b0
-        m_InfoFacts->ClearContent();        // FUN_0057b370
-        m_InfoFacts->AppendContent(text);   // FUN_0057b3e0
+        m_InfoFacts->SetScrollOrigin(0, 0);
+        m_InfoFacts->ClearContent();
+        m_InfoFacts->AppendContent(text);
     }
     {
         RenderDisplayList text;
@@ -806,7 +806,7 @@ void CNNShipTrader::SelectRow(int row)
         m_InfoStats->SetScrollOrigin(0, 0);
         m_InfoStats->ClearContent();
         m_InfoStats->AppendContent(text);
-        m_InfoStats->SetAutoScrollbar(false); // FUN_005799f0(0)
+        m_InfoStats->SetAutoScrollbar(false);
     }
     {
         RenderDisplayList text;
@@ -819,8 +819,8 @@ void CNNShipTrader::SelectRow(int row)
 
     {
         Vector const ypr = {162.581f, -71.6442f, 0.0f};
-        m_ShipView->SetObjectYpr(&ypr); // FUN_00586900
-        m_ShipView->SetDragYpr(&ypr);   // FUN_00585070
+        m_ShipView->SetObjectYpr(&ypr);
+        m_ShipView->SetDragYpr(&ypr);
     }
 
     // The current ship cannot be bought.
@@ -837,7 +837,7 @@ void CNNShipTrader::SelectRow(int row)
     if (status == SHIP_ROW_RANK_TOO_LOW)
     {
         // Ids 0x61b with the required rank level.
-        GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity); // FUN_004347e0
+        GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity);
         swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
         m_ErrorHelp->Show();

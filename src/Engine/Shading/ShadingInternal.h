@@ -203,7 +203,7 @@ struct TextureEntry
         Name[0] = '\0';
     }
 
-    // 06ec0ca4: release the owned name, then child storage, then frames.
+    // Release the owned name, then child storage, then frames.
     ~TextureEntry()
     {
         std::string().swap(FullName);
@@ -247,7 +247,7 @@ struct MaterialMapRule
         std::string().swap(Pattern);
         std::string().swap(Type);
     }
-    // 06ecd320: move owning fields, retain the source key.
+    // Move owning fields, retain the source key.
     MaterialMapRule(MaterialMapRule&& other) noexcept
         : Key(other.Key), NamePattern(other.NamePattern),
           Expression(std::move(other.Expression)), Pattern(std::move(other.Pattern)),

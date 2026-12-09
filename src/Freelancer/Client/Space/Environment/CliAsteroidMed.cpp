@@ -9,14 +9,14 @@
 
 #include "CliAsteroid.h"
 #include "Space/Effects/Action_Explode.h"   // Action_Explode (FUN_005361e0)
-#include "Space/Objects/ClientObjDB.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
+#include "Space/Objects/ClientObjDB.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"  // IServer::SPBadLandsObjCollision (slot 54)
 #include "Server/IServerTypes.h"
-#include "Common/CmnMisc.h"        // SinglePlayer
-#include "DACOM/DACOM.h"              // FDUMP
-#include "Space/PlayerSpawn.h"       // GetPlayerConnectionID (DAT_00673344)
-#include "Network/ServerConnect.h"     // GetLocalServerInterface (DAT_0067ecd0)
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
+#include "Space/PlayerSpawn.h"
+#include "Network/ServerConnect.h"
 
 #include <cstdint>
 #include <new>
@@ -142,6 +142,7 @@ unsigned short* CCliMedAsteroidGameobj::Slot1bc(unsigned short* out, unsigned a,
     return CliAsteroidSlot1BcBody(out);
 }
 
+// Retail: 0x005250f0
 unsigned short* CliAsteroidSlot1BcBody(unsigned short* out)
 {
     out[0] = 0;
@@ -159,6 +160,7 @@ CliAsteroidCube::CliAsteroidCube()
 {
 }
 
+// Retail: 0x00524af0
 CliAsteroidCube::~CliAsteroidCube()
 {
     for (std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator it = Asteroids.begin();
@@ -168,6 +170,7 @@ CliAsteroidCube::~CliAsteroidCube()
     }
 }
 
+// Retail: 0x00524cb0
 void CliAsteroidCube::ApplyEvent(CmnAsteroid::AsteroidMarker const* event)
 {
     std::map<unsigned long, CCliMedAsteroidGameobj*>::iterator const it =
@@ -211,6 +214,7 @@ CliAsteroidCubeMap& CliAsteroid::CubeMap()
     return *reinterpret_cast<CliAsteroidCubeMap*>(m_CubeMapStorage);
 }
 
+// Retail: 0x005274a0
 void CliAsteroid::CubeMapConstruct()
 {
     // Retail's allocator bytes (+0x08, +0x09), the byte at +0x14 and the head node -- one

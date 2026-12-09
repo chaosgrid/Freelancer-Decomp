@@ -13,14 +13,14 @@ const GunClassEntry g_GunClasses[1] = {
     {&CLSID_GunConnection, &CGunConnection::CreateInstance, "GUN 2.0 API Object", "Both"},
 };
 
-// 0x10001180
+// Retail: 0x10001180
 CGunClassFactory::CGunClassFactory(unsigned long classIndexIn)
 {
     m_RefCount = 1;
     m_ClassIndex = classIndexIn;
 }
 
-// 0x100011f0
+// Retail: 0x100011f0
 HRESULT __stdcall CGunClassFactory::QueryInterface(REFIID iid, void** object)
 {
     if (iid != IID_IUnknown && iid != IID_IClassFactory)
@@ -30,14 +30,14 @@ HRESULT __stdcall CGunClassFactory::QueryInterface(REFIID iid, void** object)
     return S_OK;
 }
 
-// 0x100011a0
+// Retail: 0x100011a0
 ULONG __stdcall CGunClassFactory::AddRef()
 {
     InterlockedIncrement(&m_RefCount);
     return m_RefCount;
 }
 
-// 0x100011c0
+// Retail: 0x100011c0
 ULONG __stdcall CGunClassFactory::Release()
 {
     const long count = InterlockedDecrement(&m_RefCount);
@@ -46,7 +46,8 @@ ULONG __stdcall CGunClassFactory::Release()
     return count;
 }
 
-// 0x10001240. Object is not written on a failure.
+// Object is not written on a failure.
+// Retail: 0x10001240
 HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, void** object)
 {
     IUnknown* instance = nullptr;
@@ -60,7 +61,8 @@ HRESULT __stdcall CGunClassFactory::CreateInstance(IUnknown* outer, REFIID iid, 
     return result;
 }
 
-// 0x100012a0. An unlock can free the factory.
+// An unlock can free the factory.
+// Retail: 0x100012a0
 HRESULT __stdcall CGunClassFactory::LockServer(BOOL lock)
 {
     if (lock)

@@ -8,14 +8,14 @@
 // ParseGuideBehavior give the type numbers (1 nothing, 2 trade, 3 patrol_path, 4 wander,
 // 5 goto_guide, 6 dock_guide).
 //
-// Retail: Content.dll, TU37 (06f05d00-06f0e000).
+// Retail: Content.dll.
 
 #pragma once
 
 #include "Core/ContentRef.h" // CContentRefObject (the ref-counted base 06fb43f8), RefHandle
 #include "Common/PubAI.h"       // pub::AI::ContentCallback flee enums, Vector
-#include "Server/Controller.h" // pub::Controller::Message (HandleEvent)
-#include "Common/FixedString.h"   // TString
+#include "Server/Controller.h"
+#include "Common/FixedString.h"
 
 #include <list>
 #include <vector>
@@ -84,10 +84,10 @@ using ContentGuideHandle = RefHandle<CContentGuide>;
 enum SpawnPlanKind
 {
     SPAWN_PLAN_NONE = 0,         // not placed
-    SPAWN_PLAN_TRADELANE = 1,    // FUN_06f65d20
+    SPAWN_PLAN_TRADELANE = 1,
     SPAWN_PLAN_DOCK = 2,         // FUN_06f65900; TU58 CreateNpcShips launches from DockTarget
-    SPAWN_PLAN_CRUISE = 7,       // FUN_06f64800
-    SPAWN_PLAN_BUZZ = 8,         // FUN_06f64fc0
+    SPAWN_PLAN_CRUISE = 7,
+    SPAWN_PLAN_BUZZ = 8,
 };
 
 struct SpawnPlan
@@ -102,8 +102,8 @@ struct SpawnPlan
     // index the ships head for, +0x34 the direction along the path (+1 / -1; FUN_06f61800).
     PatrolPath* Path = nullptr;
     int PathPoint = -1;                 // +0x2c FUN_06f63cc0: the path point of the trade target
-    int PathTargetPoint = -1;           // +0x30
-    int PathDirection = 0;              // +0x34
+    int PathTargetPoint = -1;
+    int PathDirection = 0;
 };
 
 // Guide description of the types 1-4 (0x64 bytes, vtable 06fb8224 = the three base slots).
@@ -128,24 +128,23 @@ struct CGuideDesc : public CGuideDescBase
     // +0x54 / +0x58: where the ship comes from and where it goes (the GCS "home" lines read
     // the origin, "going to" the destination), +0x5c / +0x60: the bases reached from them
     // (FUN_06f06260 through FUN_06f06300). The guides of types 1-4 copy them (+0x14..+0x20).
-    unsigned int OriginID = 0;                  // +0x54
-    unsigned int DestinationID = 0;                  // +0x58
-    CContentBase* OriginBase = nullptr;         // +0x5c
-    CContentBase* DestinationBase = nullptr;         // +0x60
+    unsigned int OriginID = 0;
+    unsigned int DestinationID = 0;
+    CContentBase* OriginBase = nullptr;
+    CContentBase* DestinationBase = nullptr;
 
-    // FUN_06f061b0.
     CGuideDesc()
         : CGuideDescBase(0, nullptr)
     {
     }
 
-    // FUN_06f06200 (RET 8): the default values with Type and Ship.
+    // The default values with Type and Ship.
     CGuideDesc(int inType, CContentNpcShip* inShip)
         : CGuideDescBase(inType, inShip)
     {
     }
 
-    // FUN_06f062d0 (RET 0x10): *OutId1 = +0x54, *OutId2 = +0x58; the bases only when their
+    // *OutId1 = +0x54, *OutId2 = +0x58; the bases only when their
     // out-pointer is given (the +0x60 one only after a given +0x5c one).
     void GetTargets(unsigned int* outID1, unsigned int* outID2, CContentBase** outBase1,
                     CContentBase** outBase2) const
@@ -164,7 +163,7 @@ struct CGuideDesc : public CGuideDescBase
     // target ids and their bases (FindTargetBase; ClassIds goes to it by value).
     void SetTargets(unsigned int const* id1, unsigned int const* id2,
                     std::vector<unsigned int> const* classIDs, int const* rep);
-    // FUN_06f06300 (RET 0x18): the base of target *ObjectId -- through a jump gate / hole
+    // The base of target *ObjectId -- through a jump gate / hole
     // (type 0x40) a random base of the destination system accepting *Rep's affiliation
     // (TU53 IsBaseOfAffiliation), else the object's docking target; FindContentBaseInfo of
     // it. ClassIds is passed by value and not read.
@@ -206,7 +205,6 @@ public:
     // FUN_06f06840: frees Legs.
     ~CMbGotoGuide() override;
 
-    // FUN_06f07c30 (RET 4).
     void Parse(INIReader* reader) override;
 
     // +0x114: the priority the goto guide gives its Guide directives (their Op.Priority):
@@ -234,7 +232,6 @@ class CMbDockGuide : public CMbGotoGuide
 public:
     CMbDockGuide() = default;
 
-    // FUN_06f0a030 (RET 4).
     void Parse(INIReader* reader) override;
 
     unsigned int DockTargetID = 0;               // +0x178 value 4 (GetNicknameId)
@@ -302,17 +299,14 @@ public:
         (void)msgID;
         (void)parms;
     }
-    // +0x20, 06ebf700.
     virtual void SetShip(CContentNpcShip* inShip)
     {
         m_Ship = inShip;
     }
-    // +0x24, 06f06190.
     virtual bool IsDone()
     {
         return m_Done;
     }
-    // +0x28, 06fa8130.
     virtual int GetType()
     {
         return m_Type;

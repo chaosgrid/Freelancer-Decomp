@@ -34,8 +34,9 @@ namespace
     }
 } // namespace
 
-// FUN_0634d210. Retail first runs a power-of-two search loop over size whose result is never
+// Retail first runs a power-of-two search loop over size whose result is never
 // used; it is not reproduced.
+// Retail: 0x0634d210
 IVP_U_Min_Hash::IVP_U_Min_Hash(uint32_t Size)
     : size(Size)
 {
@@ -45,7 +46,7 @@ IVP_U_Min_Hash::IVP_U_Min_Hash(uint32_t Size)
     counter = 0;
 }
 
-// FUN_0634d260
+// Retail: 0x0634d260
 IVP_U_Min_Hash::~IVP_U_Min_Hash()
 {
     // Every chain, element by element (FUN_06391d5a).
@@ -73,8 +74,9 @@ IVP_U_Min_Hash::~IVP_U_Min_Hash()
     }
 }
 
-// FUN_0634d2d0: the new element enters at its leaf and climbs while it is below the entry it
+// The new element enters at its leaf and climbs while it is below the entry it
 // meets (an empty entry is always replaced).
+// Retail: 0x0634d2d0
 void IVP_U_Min_Hash::add_sort(IVP_U_Min_Hash_Elem* Elem, int32_t Pos)
 {
     float const Value = Elem->value;
@@ -94,8 +96,9 @@ void IVP_U_Min_Hash::add_sort(IVP_U_Min_Hash_Elem* Elem, int32_t Pos)
     }
 }
 
-// FUN_0634d320: Removed has already left bucket Pos. The bucket's new minimum becomes the
+// Removed has already left bucket Pos. The bucket's new minimum becomes the
 // leaf, and every ancestor that still names Removed is recomputed from its two children.
+// Retail: 0x0634d320
 void IVP_U_Min_Hash::remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos)
 {
     // The bucket minimum (lower value; equal values: lower seq).
@@ -139,7 +142,7 @@ void IVP_U_Min_Hash::remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos)
     }
 }
 
-// FUN_0634d3e0
+// Retail: 0x0634d3e0
 void IVP_U_Min_Hash::add(void* Elem, float Value)
 {
     uint32_t const Index = MinHash_Index(Elem, size);
@@ -159,7 +162,7 @@ void IVP_U_Min_Hash::add(void* Elem, float Value)
         add_sort(New, static_cast<int32_t>(Index));
 }
 
-// FUN_0634d470
+// Retail: 0x0634d470
 void IVP_U_Min_Hash::remove(void* Elem)
 {
     uint32_t const Index = MinHash_Index(Elem, size);
@@ -189,7 +192,7 @@ void IVP_U_Min_Hash::remove(void* Elem)
     --counter;
 }
 
-// FUN_0634d4f0
+// Retail: 0x0634d4f0
 void IVP_U_Min_Hash::remove_min()
 {
     IVP_U_Min_Hash_Elem* const Min = stadium[1];

@@ -3,11 +3,11 @@
 //
 // SpacePopSetGcsClampEnabled is declared in ContentInternal.h (defined in Content.cpp).
 //
-// Retail: Content.dll, TU52 (06f5a2e0-06f5c760).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "NPCs/ContentSpaceObj.h"          // SpaceObjPlacement, Vector
+#include "NPCs/ContentSpaceObj.h"
 
 #include <vector>
 
@@ -61,7 +61,7 @@ struct SpawnRequest
     // +0x4c: a copy of g_SpacePopExclusionSpheres (the ctor's vector assignment).
     std::vector<SpacePopExclusionSphere> ExclusionSpheres;
 
-    // FUN_06f63a80: retail writes the identity placement first and then overwrites it with
+    // Retail writes the identity placement first and then overwrites it with
     // the by-value argument.
     SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int inControllerID,
                   CContentPlayerShip* inPlayerShip, SpaceObjPlacement const& inPlacement,

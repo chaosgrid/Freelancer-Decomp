@@ -13,7 +13,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"
-#include "Common/Csys.h" // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/GoodList.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
@@ -38,9 +38,9 @@ namespace
     char const* const g_FailedToLoadIDs = "%s(%d) : *** WARNING: Failed to load ids: %u";
 } // namespace
 
+// Retail: 0x0041c940
 FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
-    // 0041c940.
     for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->Next)
     {
         if (node->TypeTag == code && node->Flags == index)
@@ -49,9 +49,9 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
     return nullptr;
 }
 
+// Retail: 0x0041c770
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 {
-    // 0041c770.
     wchar_t text[0x400]; // local_800
     if (GetIDsStringWWithRawFallback(ids, text, 0x400) == 0)
     {
@@ -96,9 +96,9 @@ int MiscUtilLoadMaterialLibrary(char const* file)
     return (int)group;
 }
 
+// Retail: 0x0041d5b0
 void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
 {
-    // 0041d5b0.
     int const copied = (int)(
         GetIDsStringWWithRawFallback(ids, *cursor, (int)(end - *cursor)));
     if (copied == 0)
@@ -112,9 +112,9 @@ void MiscUtilAppendIDs(wchar_t** cursor, wchar_t* end, unsigned ids)
     }
 }
 
+// Retail: 0x004779a0
 void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 {
-    // 004779a0.
     if (prefixIDs < 0)
         GetIDsStringWWithRawFallback(IDS_DOLLAR_SIGN, out, 0xff);
     else if (prefixIDs != 0)
@@ -124,7 +124,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
 
     if (value == 0)
     {
-        wcscat(out, L"0"); // DAT_005d0ed8
+        wcscat(out, L"0");
         return;
     }
 
@@ -140,7 +140,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
             swprintf(text, 64, started ? L"%03d" : L"%d", group);
             wcscat(out, text);
             if (divisor > 1)
-                wcscat(out, L","); // DAT_005d0ec0
+                wcscat(out, L",");
             value -= group * divisor;
             started = true;
         }
@@ -173,9 +173,9 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     *cursor += length;
 }
 
+// Retail: 0x0041c970
 int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 {
-    // 0041c970.
     wchar_t* const end = dest + destChars;
     if (end == dest)
         return 0;
@@ -450,6 +450,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
     return (int)(cursor - dest);
 }
 
+// Retail: 0x0041c540
 InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/, AnimScriptSet* scripts,
                                  void* /*Unused*/,
                                  Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> const*
@@ -457,7 +458,6 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
                                  std::vector<Archetype::CliMaterialEntry*>* entries,
                                  long* outHandle)
 {
-    // FUN_0041c540.
     InstanceIndex instance = INVALID_INSTANCE_INDEX;
     NameKey key;
     key.Name = file;
@@ -539,7 +539,7 @@ namespace
     CI3DMathEngine* g_MiscUtilMath = nullptr;
 } // namespace
 
-// FUN_0041c8d0.
+// Retail: 0x0041c8d0
 bool MiscUtilSphereInView(ICamera* camera, Vector const* center, float radius)
 {
     Transform const* const view = camera->GetViewTransform();

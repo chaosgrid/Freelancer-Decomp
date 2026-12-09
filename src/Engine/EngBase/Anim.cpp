@@ -22,7 +22,8 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06611190: From itself, then its descendants through IEngine GetRelatedInstance.
+    // From itself, then its descendants through IEngine GetRelatedInstance.
+    // Retail: 0x06611190
     EngineInstance* AnimEngineFindInstanceByName(EngineInstance* from, const char* name)
     {
         ArchetypeName out;
@@ -64,7 +65,8 @@ namespace
     }
 } // namespace
 
-// FUN_06611350. No checks.
+// No checks.
+// Retail: 0x06611350
 void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
 {
     if (fileSystem->OpenNode(g_NameChannel) == 0) // +0x60
@@ -103,7 +105,8 @@ namespace
     unsigned long g_EventMapLength = 0;
 } // namespace
 
-// FUN_06611440. Retail returns 1, which no caller reads.
+// Retail returns 1, which no caller reads.
+// Retail: 0x06611440
 void AnimNameEntry::LoadScriptMaps(const char* scriptName, IFileSystem* fileSystem)
 {
     this->Name = _strdup(scriptName);
@@ -292,7 +295,8 @@ unsigned long LoadAnimScriptsByNameList(CAnimScript* script, IFileSystem* fileSy
     return 0;
 }
 
-// FUN_06611f90. Record +0 is the name entry.
+// Record +0 is the name entry.
+// Retail: 0x06611f90
 void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
 {
     Name = entry;
@@ -311,7 +315,7 @@ void AnimPlayback::CloneTypedChannels(AnimNameEntry* entry)
     }
 }
 
-// FUN_06612250.
+// Retail: 0x06612250
 unsigned long AnimPlayback::FilterTyped(IChannel* filter)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
@@ -342,7 +346,7 @@ unsigned long AnimPlayback::HasTyped(void* object)
     return 0;
 }
 
-// FUN_066122d0.
+// Retail: 0x066122d0
 unsigned long AnimPlayback::TouchMappedTyped(Vector* outPos, Vector* outSampledPos)
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
@@ -377,7 +381,7 @@ bool FindAnimHandle(unsigned long key)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06612320.
+    // Retail: 0x06612320
     unsigned char BindTrackTarget(AnimBindOut* out, EngineInstance* root, AnimTrack* track,
                                  void* sink, void* sinkContext, unsigned char* already)
     {
@@ -434,7 +438,8 @@ namespace
     }
 } // namespace
 
-// FUN_066124e0. Record +4 is Root.
+// Record +4 is Root.
+// Retail: 0x066124e0
 void AnimPlayback::BindTracks(EngineInstance* root, void* sink, void* sinkContext)
 {
     this->Root = root;
@@ -551,8 +556,9 @@ namespace
     }
 } // namespace
 
-// FUN_066126e0: build the play header and bind every channel with it. The three float fields
+// Build the play header and bind every channel with it. The three float fields
 // after Rate arrive as raw dwords and are stored bit for bit.
+// Retail: 0x066126e0
 unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float speed,
                                        unsigned long blendDurationBits, unsigned long scaleBits,
                                        unsigned long translationScaleBits, const ::Transform* transform)
@@ -575,7 +581,8 @@ unsigned long AnimPlayback::EvalTyped(unsigned long flags, float start, float sp
     return PlaybackBindAll(this, &header, result);
 }
 
-// FUN_066127e0: rebind every channel from the longest one's own state.
+// Rebind every channel from the longest one's own state.
+// Retail: 0x066127e0
 unsigned long AnimPlayback::EvalStoredTyped()
 {
     CTypedChannel* longest = LongestTyped;
@@ -591,7 +598,8 @@ unsigned long AnimPlayback::EvalStoredTyped()
     return PlaybackBindAll(this, &header, 0);
 }
 
-// FUN_066128f0: clear the play bit first, then pose (unlike ChannelStopGraph).
+// Clear the play bit first, then pose (unlike ChannelStopGraph).
+// Retail: 0x066128f0
 void AnimPlayback::StopTyped()
 {
     unsigned long index = 0;
@@ -604,7 +612,7 @@ void AnimPlayback::StopTyped()
     }
 }
 
-// FUN_06612920.
+// Retail: 0x06612920
 void AnimPlayback::ApplyTyped()
 {
     unsigned long index = 0;
@@ -615,8 +623,9 @@ void AnimPlayback::ApplyTyped()
     }
 }
 
-// FUN_06612940: match on the bind descriptor (typed +8). Kinds 0/1 compare the instance (+0xC),
+// Match on the bind descriptor (typed +8). Kinds 0/1 compare the instance (+0xC),
 // kind 2 the sink (+4); other kinds never match.
+// Retail: 0x06612940
 CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
 {
     unsigned long index = 0;
@@ -642,7 +651,7 @@ CTypedChannel* AnimPlayback::FindTypedByHeader(const AnimBindOut* header)
     return INVALID_TYPED_CHANNEL;
 }
 
-// FUN_066129c0.
+// Retail: 0x066129c0
 void AnimPlayback::SetTypedTime(float time)
 {
     unsigned long index = 0;
@@ -654,7 +663,8 @@ void AnimPlayback::SetTypedTime(float time)
     }
 }
 
-// FUN_066129f0: the longest channel's current time (+0x1C), despite the caller's name.
+// The longest channel's current time (+0x1C), despite the caller's name.
+// Retail: 0x066129f0
 float AnimPlayback::StoredDuration()
 {
     return LongestTyped->Time;
@@ -695,7 +705,7 @@ void UnregisterAnimHandle(unsigned long key)
     }
 }
 
-// FUN_06612a00.
+// Retail: 0x06612a00
 void AnimPlayback::FreeTyped()
 {
     std::vector<CTypedChannel*>::iterator cursor = this->Typed.begin();
@@ -713,12 +723,14 @@ void AnimPlayback::FreeTyped()
     LongestTyped = nullptr;
 }
 
+// Retail: 0x06612d20
 unsigned long DACOM_API CAnimScript::AddRef()
 {
     RefCount += 1;
     return RefCount;
 }
 
+// Retail: 0x06612d30
 unsigned long DACOM_API CAnimScript::Release()
 {
     RefCount -= 1;
@@ -736,6 +748,7 @@ unsigned long DACOM_API CAnimScript::RejectOperation(void* argA, void* argB)
     return 0xFFFFFFFF;
 }
 
+// Retail: 0x066131d0
 AnimTrack::~AnimTrack()
 {
     if (ParentName != nullptr)

@@ -65,7 +65,8 @@ unsigned long MixerJointValueCount(unsigned long jointType)
     }
 }
 
-// FUN_0661d050: the ease table, built on first use, indexed without a range check.
+// The ease table, built on first use, indexed without a range check.
+// Retail: 0x0661d050
 float MixerEase(long index)
 {
     if (g_MixerEaseReady != 0)
@@ -82,8 +83,9 @@ float MixerEase(long index)
     return g_MixerEaseTable[index];
 }
 
-// FUN_0661d460: vec3 lerp, then 3DMath +0x58 slerp of the quaternions at +0xC into a local,
+// vec3 lerp, then 3DMath +0x58 slerp of the quaternions at +0xC into a local,
 // copied to Out+3.
+// Retail: 0x0661d460
 void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
 {
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
@@ -94,14 +96,15 @@ void MixerBlendPosQuat(float* out, const float* a, const float* b, float t)
     local[1] = (float)(((double)(poseB->Pos.y) - poseA->Pos.y) * t + poseA->Pos.y);
     local[2] = (float)(((double)(poseB->Pos.z) - poseA->Pos.z) * t + poseA->Pos.z);
     outPose->Pos = {local[0], local[1], local[2]};
-    CI3DMathEngine* math = Acquire3DMathEngine();                 // DAT_0662b0f8
+    CI3DMathEngine* math = Acquire3DMathEngine();
     math->QuatSlerp(*reinterpret_cast<Quaternion*>(local),
                     poseA->Quat,
                     poseB->Quat, t);
     outPose->Quat = {local[0], local[1], local[2], local[3]};
 }
 
-// FUN_0661d510: both quaternions go through locals before the slerp.
+// Both quaternions go through locals before the slerp.
+// Retail: 0x0661d510
 void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
 {
     Quaternion localB;
@@ -109,7 +112,7 @@ void MixerSlerpQuat(float* out, const float* a, const float* b, float t)
     Quaternion result;
     std::memcpy(&localB, b, sizeof(localB));
     std::memcpy(&localA, a, sizeof(localA));
-    CI3DMathEngine* math = Acquire3DMathEngine();                 // DAT_0662b0f8
+    CI3DMathEngine* math = Acquire3DMathEngine();
     math->QuatSlerp(result, localA, localB, t);
     std::memcpy(out, &result, sizeof(result));
 }
@@ -160,14 +163,16 @@ void MixerList::InsertBefore(CMixerNode* where, CMixerNode* node)
     Count += 1;
 }
 
-// FUN_0661d0b0. No bound check in retail.
+// No bound check in retail.
+// Retail: 0x0661d0b0
 void MixerStack::Push(CMixerNode* node)
 {
     m_Nodes[m_Count] = node;
     m_Count += 1;
 }
 
-// FUN_0661d0d0: 0 when empty.
+// 0 when empty.
+// Retail: 0x0661d0d0
 CMixerNode* MixerStack::Pop()
 {
     if (m_Count == 0)
@@ -176,8 +181,9 @@ CMixerNode* MixerStack::Pop()
     return m_Nodes[m_Count];
 }
 
-// FUN_0661d0f0: pop, then tail-jump into the node's Evaluate, reusing the Kind argument slot
+// Pop, then tail-jump into the node's Evaluate, reusing the Kind argument slot
 // for the stack pointer. Kind is never read.
+// Retail: 0x0661d0f0
 void MixerStack::Evaluate(float* out, unsigned long kind)
 {
     (void)kind;
@@ -197,28 +203,32 @@ unsigned long CMixerLeaf::Tick(float dt)
     return Typed->Tick(dt);
 }
 
-// LAB_0661d120: typed slot 0x18. The stack argument is not read.
+// Typed slot 0x18. The stack argument is not read.
+// Retail: 0x0661d120
 void CMixerLeaf::Evaluate(float* out, MixerStack* stack)
 {
     (void)stack;
     Typed->CopySampled(out);
 }
 
-// LAB_06616400: tail-jumps to typed slot 0x34.
+// Tail-jumps to typed slot 0x34.
+// Retail: 0x06616400
 void CMixerLeaf::UpdateDeltaRate(float dt)
 {
     Typed->UpdateDeltaRate(dt);
 }
 
-// FUN_06616410: typed slot 0x38.
+// Typed slot 0x38.
+// Retail: 0x06616410
 Vector* CMixerLeaf::SampleDisplacement(Vector* out, float dt)
 {
     Typed->Step(out, dt);
     return out;
 }
 
-// LAB_0661d130: the unrounded sum is compared; "less" and unordered answer 0, so only
+// The unrounded sum is compared; "less" and unordered answer 0, so only
 // Sum >= Duration answers 1.
+// Retail: 0x0661d130
 unsigned long CMixerBlend::Tick(float dt)
 {
     const double sum = (double)(dt) + (double)(Time);
@@ -228,7 +238,7 @@ unsigned long CMixerBlend::Tick(float dt)
     return 0;
 }
 
-// LAB_0661d160.
+// Retail: 0x0661d160
 void CMixerBlend::Evaluate(float* out, MixerStack* stack)
 {
     CMixerNode* right = stack->Pop();
@@ -347,13 +357,15 @@ void CMixerBlend::Evaluate(float* out, MixerStack* stack)
     }
 }
 
-// FUN_0661ad30: empty.
+// Empty.
+// Retail: 0x0661ad30
 void CMixerBlend::UpdateDeltaRate(float dt)
 {
     (void)dt;
 }
 
-// LAB_066156d0: forwards to the predecessor.
+// Forwards to the predecessor.
+// Retail: 0x066156d0
 Vector* CMixerBlend::SampleDisplacement(Vector* out, float dt)
 {
     Prev->SampleDisplacement(out, dt);
@@ -378,7 +390,7 @@ void CMixerBlend::SetPoseCurve(const Vector* rate, const Vector& predicted)
     PoseCtrl.z = (float)((double)(scaled2) - PoseRate.z);
 }
 
-// FUN_0661d5b0.
+// Retail: 0x0661d5b0
 CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
 {
     InitNode(MIXER_OVERLAY_NODE);
@@ -402,7 +414,7 @@ CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
         m_Values[1] = position->y;
         m_Values[2] = position->z;
         const Matrix* orientation = g_AnimEngine->GetInstanceOrientation((InstanceIndex)desc->Instance); // +0x98
-        CI3DMathEngine* math = Acquire3DMathEngine();             // DAT_0662b0f8
+        CI3DMathEngine* math = Acquire3DMathEngine();
         Quaternion quat;
         math->MatrixToQuaternion(quat,
                                  *orientation); // +0x50
@@ -415,14 +427,16 @@ CMixerOverlay::CMixerOverlay(const AnimBindOut* desc)
     m_Count = 0;
 }
 
-// FUN_0661d700: returns 0.
+// Returns 0.
+// Retail: 0x0661d700
 unsigned long CMixerOverlay::Tick(float dt)
 {
     (void)dt;
     return 0;
 }
 
-// LAB_0661d710: Count dwords from +0x18.
+// Count dwords from +0x18.
+// Retail: 0x0661d710
 void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
 {
     (void)stack;
@@ -430,13 +444,15 @@ void CMixerOverlay::Evaluate(float* out, MixerStack* stack)
         std::memcpy(out, m_Values, m_Count * sizeof(float));
 }
 
-// FUN_0661ad30: empty.
+// Empty.
+// Retail: 0x0661ad30
 void CMixerOverlay::UpdateDeltaRate(float dt)
 {
     (void)dt;
 }
 
-// LAB_06612170: zero three floats.
+// Zero three floats.
+// Retail: 0x06612170
 Vector* CMixerOverlay::SampleDisplacement(Vector* out, float dt)
 {
     (void)dt;
@@ -460,13 +476,14 @@ bool AnimBindLess::operator()(const AnimBindOut& left, const AnimBindOut& right)
 // List primitives
 // ---------------------------------------------------------------------------------------------
 
-// FUN_066281d0: operator delete. The node classes have no destructor in retail's vtables.
+// Operator delete. The node classes have no destructor in retail's vtables.
+// Retail: 0x066281d0
 void MixerFreeNode(CMixerNode* node)
 {
     ::operator delete(node);
 }
 
-// FUN_06617220.
+// Retail: 0x06617220
 void MixerList::Unlink(CMixerNode* node)
 {
     if (node->Prev == nullptr)
@@ -480,14 +497,15 @@ void MixerList::Unlink(CMixerNode* node)
     Count -= 1;
 }
 
-// FUN_06617260.
+// Retail: 0x06617260
 void MixerList::UnlinkAndFree(CMixerNode* node)
 {
     Unlink(node);
     MixerFreeNode(node);
 }
 
-// FUN_066172c0: the head is read once, then each successor is taken before its node goes.
+// The head is read once, then each successor is taken before its node goes.
+// Retail: 0x066172c0
 void MixerList::FreeList()
 {
     CMixerNode* node = Head;
@@ -500,8 +518,9 @@ void MixerList::FreeList()
     }
 }
 
-// FUN_066156f0: drop the blend, what it was fading from and, with bOuter, what it was fading
+// Drop the blend, what it was fading from and, with bOuter, what it was fading
 // to. A blend two back is unwound the same way, recursively.
+// Retail: 0x066156f0
 void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
 {
     CMixerNode* inner = node->Prev;
@@ -528,7 +547,8 @@ void MixerList::UnlinkParentBlend(CMixerNode* node, unsigned char outerFlag)
 // Maps
 // ---------------------------------------------------------------------------------------------
 
-// FUN_06614f70: lower_bound on the signed key plus the equality check; null on a miss.
+// lower_bound on the signed key plus the equality check; null on a miss.
+// Retail: 0x06614f70
 MixerDescMap* CAnimationObject::MixerFindKey(long key)
 {
     MixerKeyMap::iterator it = m_Mixers->find(key);
@@ -537,7 +557,8 @@ MixerDescMap* CAnimationObject::MixerFindKey(long key)
     return &it->second;
 }
 
-// FUN_06614e20: find-or-insert, returns the inner map.
+// Find-or-insert, returns the inner map.
+// Retail: 0x06614e20
 MixerDescMap* CAnimationObject::MixerFindOrAddKey(long key)
 {
     return &(*m_Mixers)[key];
@@ -710,7 +731,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
             const PosQuatSample* const pose = reinterpret_cast<const PosQuatSample*>(out);
             g_AnimEngine->SetInstancePosition((InstanceIndex)desc->Instance, &pose->Pos); // IEngine+0x8C
             Matrix mat;
-            CI3DMathEngine* math = Acquire3DMathEngine();                   // DAT_0662ace8
+            CI3DMathEngine* math = Acquire3DMathEngine();
             math->QuaternionToMatrix(mat,
                                      pose->Quat); // +0x54
             g_AnimEngine->SetInstanceOrientation((InstanceIndex)desc->Instance, &mat); // IEngine+0x94
@@ -731,7 +752,7 @@ void CAnimationObject::MixerWalkPlayback(const AnimBindOut* desc, MixerList* lis
     }
 }
 
-// FUN_06616090.
+// Retail: 0x06616090
 void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags)
 {
     MixerDescMap* inner = MixerFindOrAddKey(typed->MixerKey());
@@ -739,7 +760,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
         return;
 
     AnimBindOut* desc = typed->BindDesc();
-    MixerDescMap::iterator entry = inner->find(*desc);          // FUN_06618fa0
+    MixerDescMap::iterator entry = inner->find(*desc);
     if (entry == inner->end())
     {
         // The list's +0xC word is copied from an uninitialised stack slot in retail; the port
@@ -829,7 +850,7 @@ void CAnimationObject::MixerBlendAttach(CTypedChannel* typed, float duration, un
     blend->SetPoseCurve(rate, predicted);
 }
 
-// FUN_06615ec0.
+// Retail: 0x06615ec0
 void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
 {
     MixerDescMap* inner = MixerFindKey(typed->MixerKey());
@@ -884,7 +905,7 @@ void CAnimationObject::MixerUnbindTyped(CTypedChannel* typed)
         MixerFreeNode(leaf);
     }
 
-    if (list->Count == 0)                                        // FUN_06618ad0
+    if (list->Count == 0)
         inner->erase(entry);
 }
 
@@ -903,7 +924,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalk(unsigned long inKey, float d
     {
         MixerWalkPlayback(&entry->first, &entry->second, dt);
         if (entry->second.Count == 0)
-            entry = inner->erase(entry);                         // FUN_06618ad0
+            entry = inner->erase(entry);
         else
             ++entry;
     }
@@ -934,12 +955,12 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
         {
             MixerWalkPlayback(&entry->first, &entry->second, dt);
             if (entry->second.Count == 0)
-                entry = inner.erase(entry);                      // FUN_06618ad0
+                entry = inner.erase(entry);
             else
                 ++entry;
         }
         if (inner.empty())
-            outer = m_Mixers->erase(outer);             // FUN_066181e0
+            outer = m_Mixers->erase(outer);
         else
             ++outer;
     }
@@ -963,7 +984,7 @@ unsigned long DACOM_API CAnimationObject::MixerWalkAll(float dt)
     return 0;
 }
 
-// FUN_06612a70.
+// Retail: 0x06612a70
 void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
 {
     unsigned long index = 0;
@@ -992,11 +1013,12 @@ void AnimPlayback::WriteOverlayPos(const Vector* pos, MixerDescMap* inner)
     }
 }
 
-// FUN_06612b80: the orientation goes to the channels as the matrix it came in as and to the
+// The orientation goes to the channels as the matrix it came in as and to the
 // overlays as a quaternion, converted once up front.
+// Retail: 0x06612b80
 void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
 {
-    CI3DMathEngine* math = Acquire3DMathEngine();                 // DAT_0662ace0
+    CI3DMathEngine* math = Acquire3DMathEngine();
     Quaternion quat;
     math->MatrixToQuaternion(quat,
                              *mat);
@@ -1026,7 +1048,7 @@ void AnimPlayback::WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner)
     }
 }
 
-// FUN_06612c60.
+// Retail: 0x06612c60
 void AnimPlayback::AddOverlayPos(const Vector* delta, MixerDescMap* inner)
 {
     unsigned long index = 0;

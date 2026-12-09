@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\CTiming.cpp (06307f20..063089d0).
 
 #include "Common/Timing.h"
-#include "DACOM/DACOM.h" // FDUMP
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstddef>
@@ -83,10 +83,11 @@ double Timing::Delta::CalculateDeltaSeconds()
 namespace
 {
 
-    // FUN_06307ff0. Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
+    // Each round takes six RDTSC deltas across a 20 ms Sleep (a sample that goes
     // backward is retaken), drops the smallest and largest, and converges when the rest
     // deviate from their mean by under 0.1%: Hz = mean * 50. After 25 failed rounds it warns
     // and returns 750 MHz. The RDTSC readings are compared signed.
+    // Retail: 0x06307ff0
     double TestClockSpeed()
     {
         for (int round = 0; round <= 0x18; ++round)
@@ -151,7 +152,6 @@ namespace Timing
 {
     void __cdecl Init()
     {
-        // RVA 0xa8270
         if (g_TimingFrequency != 0.0)
             return;
 
@@ -173,20 +173,17 @@ namespace Timing
 
     long long __cdecl ReadTicks()
     {
-        // RVA 0xa8300
         Init();
         return ReadPerformanceCounterOrZero();
     }
 
     double __cdecl Seconds(const long long& ticks)
     {
-        // RVA 0xa83e0
         return (double)ticks * g_TimingPeriod;
     }
 
     double __cdecl Read()
     {
-        // RVA 0xa83f0
         Init();
         const long long ticks = ReadPerformanceCounterOrZero();
         return (double)ticks * g_TimingPeriod;
@@ -194,13 +191,11 @@ namespace Timing
 
     void __cdecl UpdateGlobalTime(double dt)
     {
-        // RVA 0xa7f60
         g_TimingGlobal += dt;
     }
 
     double __cdecl GetGlobalTime()
     {
-        // RVA 0xa7f80
         return g_TimingGlobal;
     }
 
@@ -230,7 +225,6 @@ namespace Timing
 
     void Delta::Init()
     {
-        // RVA 0xa8520
         if (m_Started)
             return;
         CaptureStart();
@@ -238,13 +232,11 @@ namespace Timing
 
     void Delta::Start()
     {
-        // RVA 0xa8620
         CaptureStart();
     }
 
     void Delta::Stop()
     {
-        // RVA 0xa8720
         if (!m_Started)
             CaptureStart();
         CaptureStop();
@@ -252,7 +244,6 @@ namespace Timing
 
     void Delta::swap()
     {
-        // RVA 0xa8900
         if (!m_Stopped)
             return;
         m_StartTicks = m_StopTicks;
@@ -263,7 +254,6 @@ namespace Timing
 
     double Delta::CalcDt()
     {
-        // RVA 0xa8930
         return CalculateDeltaSeconds();
     }
 

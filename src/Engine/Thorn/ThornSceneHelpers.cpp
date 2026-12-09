@@ -84,8 +84,9 @@ void Copy9(Matrix* dst, const Matrix* src)
     Copy9(&dst->e[0][0], &src->e[0][0]);
 }
 
-// FUN_06f23090: all three components are read before the first store, so Result may be
+// All three components are read before the first store, so Result may be
 // Source.
+// Retail: 0x06f23090
 void NegateVector3(Vector* result, const Vector* source)
 {
     const float z = -source->z;
@@ -94,10 +95,11 @@ void NegateVector3(Vector* result, const Vector* source)
     *result = {x, y, z};
 }
 
-// FUN_06f3b670: every word is read before the first store, so Out9 may be In9. Retail moves
+// Every word is read before the first store, so Out9 may be In9. Retail moves
 // the [1][0] word with integer moves and the other eight through FLD/FSTP; here all nine are
 // plain assignments (docs/deviations.md, "Float copies through the x87 stack are plain
 // assignments").
+// Retail: 0x06f3b670
 void Transpose9(Matrix* out9, const Matrix* in9)
 {
     const float e22 = in9->e[2][2];
@@ -120,9 +122,10 @@ void Transpose9(Matrix* out9, const Matrix* in9)
     out9->e[2][2] = e22;
 }
 
-// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
+// Math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
 // Retail consumes the result without testing the Genresult and has no
 // manual-math fallback.
+// Retail: 0x06f3b9a0
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
 {
     CI3DMathEngine* math = AcquireSceneCsysMathEngine();
@@ -136,8 +139,9 @@ void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys)
     *out3 = result;
 }
 
-// FUN_06f3b970: nine then three forward DWORD copies. Reading each word
+// Nine then three forward DWORD copies. Reading each word
 // just before its store keeps overlapping buffers right.
+// Retail: 0x06f3b970
 void PackCsysWords(void* destination, const void* orientation, const void* position)
 {
     unsigned char* output = static_cast<unsigned char*>(destination);
@@ -254,18 +258,19 @@ void SpatialMatrixToQuaternion(CI3DMathEngine* math, Quaternion& destination, co
     math->MatrixToQuaternion(destination, matrixInput);
 }
 
-// FUN_06f2eb20: the script fields of a light (Color .. Infinite) to its D3DLIGHT8. Position,
+// The script fields of a light (Color .. Infinite) to its D3DLIGHT8. Position,
 // Direction and, for a directional light, Theta and Phi are not written.
+// Retail: 0x06f2eb20
 void ConvertCompactLightToD3d(const ThornLightProps* source, D3DLight8* target)
 {
-    const float LIGHT_PI = 3.14159274101257324f;             // 0x40490fdb
-    const double LIGHT_PI_DOUBLE = 3.1415927410125732421875; // 0x400921fb60000000
-    const float DEGREES_TO_RADIANS = 0.0174532924f;          // 0x3c8efa35
-    const float CUTOFF_WIDEN = 1.1f;                         // 0x3f8ccccd
-    const float COLOR_SCALE = 1.0f / 255.0f;                 // 0x3b808081
-    const double MINIMUM_RANGE = 0.0001;                     // 0x3f1a36e2eb1c432d
-    const double FLOAT_MAXIMUM = FLT_MAX;                    // 0x47efffffe0000000
-    const float MINIMUM_ATTENUATION = 0.0001f;               // 0x38d1b717
+    const float LIGHT_PI = 3.14159274101257324f;
+    const double LIGHT_PI_DOUBLE = 3.1415927410125732421875;
+    const float DEGREES_TO_RADIANS = 0.0174532924f;
+    const float CUTOFF_WIDEN = 1.1f;
+    const float COLOR_SCALE = 1.0f / 255.0f;
+    const double MINIMUM_RANGE = 0.0001;
+    const double FLOAT_MAXIMUM = FLT_MAX;
+    const float MINIMUM_ATTENUATION = 0.0001f;
     // Type 3 leaves Theta and Phi untouched; type 1 is an ordered negative cutoff.
     if (source->Infinite != 0)
         target->Type = 3;
@@ -384,9 +389,10 @@ int LightColorToInteger(const float* value)
     return result;
 }
 
+// Retail: 0x06f41b00
 void CThornEntity::ApplyLightProps(const ThornLightProps* props)
 {
-    static const float piOver180 = 0.017453292f; // Retail 0x3c8efa35.
+    static const float piOver180 = 0.017453292f;
     ID3DLightControl* d3DLight = m_D3DLightControl;
     ThornLightProps& live = m_LightEntityDescriptor;
     for (int index = 0; index < 36; ++index)

@@ -29,9 +29,7 @@ public:
     // +0x2a0 = 200.0f; +0x2a4 = 500.0f.
     explicit CFormationBehavior(int inTypeID);
 
-    // Slot 3, FUN_062cc3b0.
     void OnEngage() override;
-    // Slot 4, LAB_062cc410.
     void OnDisengage() override;
     // Slot 5, FUN_062cc030 (RET 4, argument unread).
     int OnEvaluateReadiness(float value) override;
@@ -41,7 +39,6 @@ public:
     // Slot 10, LAB_062cd630: `OR byte [ECX+0x28],0x2; MOV AL,1; RET 4` (shared with
     // IdleBehavior's slot 10).
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // Slot 12, LAB_062cc990 (RET 4).
     void SetDirection(Vector const& dir) override;
 
     // Slot 27, LAB_062cc470 (362 instructions): place the ship in the leader's formation slot.
@@ -54,12 +51,12 @@ private:
     // ---- FormationBehavior's own fields (+0x2a0..+0x2b8) ----
     // +0x2a0 / +0x2a4: the standoff UpdateFollowerSteering adds to the own physical radius -- +0x2a4 when
     // cruising outside a trade lane, +0x2a0 otherwise. Ctor 200.0f / 500.0f (062cc007/062cc011).
-    float m_StandoffDistance;       // +0x2a0
-    float m_CruiseStandoffDistance; // +0x2a4
+    float m_StandoffDistance;
+    float m_CruiseStandoffDistance;
     // +0x2a8: SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
     // steers along m_FaceAxis while it is set. Ctor 0.
-    unsigned char m_DirectionSet;  // +0x2a8
+    unsigned char m_DirectionSet;
     // +0x2ac: SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering hands
     // it to FaceIdea::SetAxis. Not ctor-initialised in retail.
-    Vector m_FaceAxis;              // +0x2ac
+    Vector m_FaceAxis;
 };

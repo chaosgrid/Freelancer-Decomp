@@ -65,9 +65,9 @@
 
 #include "Common/Object.h"    // CObject, CollisionGroupDesc
 #include "Common/DamageList.h"    // DamageList, DamageEntry
-#include "Common/EquipDesc.h"     // EquipDesc, EquipDescVector
-#include "Common/FLIDMaker.h"         // ID_String
-#include "Common/PhySys.h"     // Quaternion
+#include "Common/EquipDesc.h"
+#include "Common/FLIDMaker.h"
+#include "Common/PhySys.h"
 
 // The objects the fill functions below read, by pointer.
 struct CLoot;        // Loot.h
@@ -270,12 +270,12 @@ struct CEqObjCreateInfo
     // the shape: .text:06d077b9/.../06d077ca move the four head dwords,
     // .text:06d077d4 moves the count, and .text:06d077e8 copies exactly `count`
     // dwords starting at source+0x10 into record+0x24.
-    unsigned int CostumeHead;           // +0x14
-    unsigned int CostumeBody;           // +0x18
-    unsigned int CostumeLeftHand;       // +0x1c
-    unsigned int CostumeRightHand;      // +0x20
-    unsigned int CostumeAccessory[8];   // +0x24 .. +0x43
-    int CostumeAccessoryCount;          // +0x44
+    unsigned int CostumeHead;
+    unsigned int CostumeBody;
+    unsigned int CostumeLeftHand;
+    unsigned int CostumeRightHand;
+    unsigned int CostumeAccessory[8];
+    int CostumeAccessoryCount;
     unsigned int VoiceID;               // +0x48  CEqObj+0x13c
     Vector Position;                    // +0x4c  CObject::m_WorldPosition (+0x2c)
     // Wire order is x,y,z,w; rpclocal's header codec FLDs all four as floats
@@ -288,7 +288,7 @@ struct CEqObjCreateInfo
     EquipDescVector Equipment;          // +0x70  CEqObj::get_equip_desc_list, vtable +0xac
     // Node operator_new(0x10) -> an 8-byte value; the destructor erases it
     // through .rdata:06d643d0, COMMON.DLL::std::list<CollisionGroupDesc>::erase.
-    std::list<CollisionGroupDesc> CollisionGroups;  // +0x80 .. +0x8b
+    std::list<CollisionGroupDesc> CollisionGroups;
     // ONE Common.dll DamageList, retail 0x1c bytes (+0x8c .. +0xa7): the list
     // header at +0x8c (node operator_new(0x14) -> a 12-byte DamageEntry, erased
     // through .rdata:06d641e8, std::list<DamageEntry>::erase) and then the
@@ -300,7 +300,7 @@ struct CEqObjCreateInfo
     //         (rpclocal .text:06d8cab4 / .text:06d8caba / .text:06d8cac1, the
     //         dwords at +0x10/+0x14/+0x18 of the same object)
     // which is exactly DamageList.h's DamageList.
-    DamageList Damage;                  // +0x8c .. +0xa7
+    DamageList Damage;
     unsigned char MarkedBy;            // +0xa8  GameObject::IsMarkedBy(PlayerId),
                                         //        .text:06cf58b8 / .text:06cf58c3 (ship),
                                         //        .text:06d0a636 / .text:06d0a63b (solar)
@@ -396,8 +396,8 @@ struct CShipCreateInfo : CEqObjCreateInfo
 struct CShipCreateRequest : CShipCreateInfo
 {
     SubObjectID::EquipIDMaker EquipIDs;   // +0xe0 (a word)
-    void const* EquipStateData;           // +0xe4
-    unsigned int MarkPlayerID;            // +0xe8
+    void const* EquipStateData;
+    unsigned int MarkPlayerID;
 };
 
 // ===========================================================================
@@ -439,18 +439,18 @@ struct CSolarCreateInfo : CEqObjCreateInfo
 
     // pub::SpaceObj::CreateSolar stores 1 (.text:06cf82af); FUN_06d0a200
     // hands it to CSolar::init's parameter block (.text:06d0a512 / .text:06d0a530).
-    unsigned char Dynamic;       // +0xac
+    unsigned char Dynamic;
     // pub::SpaceObj::CreateSolar stores 1 (.text:06cf82b7). Wire payload+0x7c
     // (rpclocal .text:06d891d8 out, .text:06d82d90 back in).
-    unsigned char Destructible;       // +0xad
+    unsigned char Destructible;
     // The second group of Reputation::Vibe::AttitudeTowards (rpclocal
     // .text:06d89239). FUN_06d0a200 stores PlayerData::RepVibe here per
     // player (.text:06d0a64f / .text:06d0a65b), the same `id*0x418 - 0x100`
     // expression the ship path uses for its +0xd4.
     int VibeOtherGroupID;           // +0xb0  ctor seeds -1
-    unsigned char VisitValue;       // +0xb4
-    IDString NicknameSrc;           // +0xb8
-    unsigned int MarkPlayerID;        // +0xbc
+    unsigned char VisitValue;
+    IDString NicknameSrc;
+    unsigned int MarkPlayerID;
 };
 
 // ===========================================================================
@@ -482,7 +482,7 @@ struct ServerLootDesc
     unsigned char MarkedBy;          // +0x46  caller, .text:06cf57ba, IsMarkedBy(PlayerId)
     unsigned char Pad47;              // +0x47
 
-    // FUN_06d08e80, retail's constructor. Its only retail caller runs it over raw storage
+    // retail's constructor. Its only retail caller runs it over raw storage
     // (StarSystem::CreateLoot), and the other places that make one do not call it, so it
     // is an explicit member here rather than a C++ constructor. Defined in CreateInfo.cpp.
     void Init();
@@ -493,10 +493,10 @@ struct ServerCreateLootRequest
 {
     unsigned int OwnerID;             // +0x00  .text:06cf57c7, CLoot::OwnerId (+0xe4)
     unsigned int Kind;                // +0x04  .text:06cf57df  MOV [ESP + 0x74],0x5
-    unsigned char MarkedBy;          // +0x08  .text:06cf57fe
+    unsigned char MarkedBy;
     unsigned char Temporary;         // +0x09  .text:06cf5808, CLoot::bTemporary (+0xfd)
     unsigned char Pad0a[2];
-    ServerLootDesc* Items;           // +0x0c  .text:06cf57e7
+    ServerLootDesc* Items;
     unsigned char Count;              // +0x10  .text:06cf57eb  MOV byte [ESP + 0x80],0x1
     unsigned char Pad11[3];
 };
@@ -506,12 +506,12 @@ struct ServerCreateLootRequest
 struct ServerCreateProjectileInfo
 {
     unsigned int ObjID;               // +0x00  .text:06d07c95, CObject::Id (+0xb0)
-    unsigned int ArchetypeNickname;   // +0x04  .text:06d07ca0
+    unsigned int ArchetypeNickname;
     unsigned int OwnerID;             // +0x08  .text:06d07cf6, CProjectile::OwnerId (+0xe4)
     unsigned short SubObjID;          // +0x0c  .text:06d07cac, SUBOBJ_ID_NONE
     unsigned short Pad0e;
-    Vector Position;                  // +0x10  .text:06d07d01/06d07d06/06d07d0c
-    Quaternion Orientation;           // +0x1c  .text:06d07cdd .. .text:06d07ced
+    Vector Position;
+    Quaternion Orientation;
     Vector Velocity;                  // +0x2c  .text:06d07d27/06d07d2c/06d07d33, vtable +0x54
     // +0x38 is a THIRD Vector, not padding. Neither builder ever writes it, but
     // both call sites construct it: the countermeasure branch at
@@ -519,7 +519,7 @@ struct ServerCreateProjectileInfo
     // and the mine branch at .text:06cf5b17 (`LEA ECX,[ESP + 0x19c]`, record at
     // S+0x158) both hand record+0x38 to FUN_06ce7c10, the three-float Vector
     // constructor, with three zeroes.
-    Vector AngularVelocity;                // +0x38
+    Vector AngularVelocity;
     unsigned int OwnerPlayer;          // +0x44  .text:06d07d13  MOV [ESI + 0x44],0x0
 };
 

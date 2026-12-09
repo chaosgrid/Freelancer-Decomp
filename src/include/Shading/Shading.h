@@ -217,9 +217,9 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API GetGenericSlot(int index, unsigned long* out) = 0;
     // LAB_06ec1c40: load every child below "Texture library" and return the
     // id of the resulting texture group.
-    virtual Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) = 0; // 5 +0x14 RET 0xC
+    virtual Genresult DACOM_API LoadTextureGroup(IFileSystem* fileSystem, int* outGroupID) = 0;
     // FUN_06ec18b0: load one named child below "Texture library".
-    virtual Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) = 0; // 6 +0x18 RET 0xC
+    virtual Genresult DACOM_API LoadTextureLibrary(IFileSystem* fileSystem, const char* name) = 0;
     // +0x1C: RET 8 includes stack this; ECX is unused at entry (06ec1f30, exe 0041b080).
     virtual Genresult DACOM_API GarbageCollect(int groupID) = 0;
     // 8 +0x20 LAB_06ec2060: advance every playing entry's frame clock.
@@ -264,7 +264,7 @@ struct ITextureLibrary2 : IDAComponent
     // 27 +0x6C FUN_06ec3290: resolve an id-map entry to the corresponding
     // texture record. Retail returns -1 for id==-1/miss and leaves Out intact.
     virtual Genresult DACOM_API ResolveTextureRecord(int id, void** out) = 0;
-    virtual Genresult DACOM_API GetFrame(int id, int frame, unsigned long* out) = 0; // 28 +0x70 RET 0x10
+    virtual Genresult DACOM_API GetFrame(int id, int frame, unsigned long* out) = 0;
     // 29–37 playback-state accessors on record+0x18, keyed by id.
     virtual Genresult DACOM_API SetElapsedTime(int id, float seconds) = 0;
     virtual Genresult DACOM_API GetElapsedTime(int id, float* out) = 0;
@@ -282,10 +282,10 @@ struct ITextureLibrary2 : IDAComponent
     virtual Genresult DACOM_API EnumGroup(int index, int* outID) = 0;
     // 40 +0xA0: root canonical count or named-group playback member count.
     virtual Genresult DACOM_API GetSubCount(int id, int* out) = 0;
-    virtual Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) = 0; // 41 +0xA4
+    virtual Genresult DACOM_API EnumTexture(int id, int index, void** outRecord) = 0;
     virtual Genresult DACOM_API AddSubTexture(int groupID, void* record) = 0;
     virtual Genresult DACOM_API RemoveSubTexture(int groupID, void* record) = 0;
-    virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0; // 44 +0xB0 RET 0xC
+    virtual Genresult DACOM_API PickGPUFormat(const unsigned long* src, unsigned long* outID) = 0;
     // 45 +0xB4 FUN_06ec1950: allocate a fresh unnamed group with no playback members.
     virtual Genresult DACOM_API AllocateNewTextureID(int* outID) = 0;
 };
@@ -366,8 +366,8 @@ struct IMaterialLibrary : IDAComponent
                                           void* unused, char* outType) = 0;
     // 6 +0x18 06ecd480: remove the first exact Key/Pattern rule.
     virtual Genresult DACOM_API RemoveMapRule(int key, const char* pattern) = 0;
-    virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0; // 7 +0x1C
-    virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* extra) = 0; // 8 +0x20 RET 0xC
+    virtual Genresult DACOM_API AllocateGroup(unsigned long* outID) = 0;
+    virtual Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem, void* extra) = 0;
     // 9 +0x24 LAB_06eccce0: unimplemented in retail
     // — unconditional `return 0xFFFFFFF9` ignoring both args.
     virtual Genresult DACOM_API UnsupportedOperation(void* arg1, void* arg2) = 0;
@@ -381,12 +381,12 @@ struct IMaterialLibrary : IDAComponent
     virtual Genresult DACOM_API SetGroupName(int groupID, const char* name) = 0;
     virtual Genresult DACOM_API GetGroupName(int groupID, char* buffer, unsigned long size) = 0;
     virtual Genresult DACOM_API FindOrCreate(const char* name, const char* type,
-                                             IDAComponent* aggregateOuter, IMaterial** out) = 0; // 15 +0x3C
+                                             IDAComponent* aggregateOuter, IMaterial** out) = 0;
     // 16 +0x40 RET 0xC LAB_06ecd5c0: lookup by the query's CRC, AddRef, no create. Miss → −1.
     virtual Genresult DACOM_API FindMaterialByCRC(const NameKey* query, IMaterial** out) = 0;
     // Add to the material map and, for nonzero GroupId, to the group.
     virtual Genresult DACOM_API AddMaterial(int groupID, const NameKey* record, IMaterial* material) = 0;
-    virtual Genresult DACOM_API RemoveMaterial(unsigned long groupID, const NameKey* record) = 0; // 18 +0x48 RET 0xC
+    virtual Genresult DACOM_API RemoveMaterial(unsigned long groupID, const NameKey* record) = 0;
     // 19 +0x4C LAB_06ecd830: group-tree size plus reserved group zero.
     virtual Genresult DACOM_API GetGroupCount(unsigned long* outCount) = 0;
     // Enumerate group IDs, including the reserved group zero.
@@ -413,10 +413,10 @@ struct IMaterialLibrary : IDAComponent
 // Flush callbacks; FieldA/FieldB are borrowed tags stored with the queued record.
 struct IMaterialBatcherEvents : IDAComponent
 {
-    virtual void DACOM_API BeginFlush(unsigned char clear) = 0;                         // 3 +0x0c
-    virtual void DACOM_API EndFlush(unsigned char clear) = 0;                           // 4 +0x10
-    virtual void DACOM_API BeginRecord(void* material, void* fieldA, void* fieldB) = 0; // 5 +0x14
-    virtual void DACOM_API EndRecord(void* material, void* fieldA, void* fieldB) = 0;   // 6 +0x18
+    virtual void DACOM_API BeginFlush(unsigned char clear) = 0;
+    virtual void DACOM_API EndFlush(unsigned char clear) = 0;
+    virtual void DACOM_API BeginRecord(void* material, void* fieldA, void* fieldB) = 0;
+    virtual void DACOM_API EndRecord(void* material, void* fieldA, void* fieldB) = 0;
 };
 
 // Kind of a batching rule (IMaterialBatcher2::AddRule; the "type" and "name" keys of the

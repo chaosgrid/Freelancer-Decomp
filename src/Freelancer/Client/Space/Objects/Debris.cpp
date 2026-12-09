@@ -7,17 +7,17 @@
 #include "Debris.h"
 
 #include "Space/Effects/Action_Explode.h"   // Action_Explode (FUN_005361e0)
-#include "ClientObjDB.h"       // ClientObjDB_RegisterGameobj (FUN_00540c30)
-#include "Common/Csys.h"        // LookMatrix, Acquire3DMathEngine
+#include "ClientObjDB.h"
+#include "Common/Csys.h"
 #include "Common/INIReader.h"         // INI_Reader
 #include "Common/PhySys.h"
-#include "Common/Universe.h"    // Archetype::GetExplosion
-#include "DACOM/DACOM.h"              // FDUMP
-#include "GameFlow/ObjectShip.h"     // ShipTransposeRotate (FUN_00447be0)
-#include "Space/Effects/ParticleEffect.h"    // CliCreateEffectOneShot (FUN_00503070)
-#include "Space/Environment/StarSys.h"           // StarSysGetActiveSystemID / StarSysFindNebula
-#include "Common/Graphics/VisEffectArch.h"    // FindEffectArch (FUN_0040f080)
-#include "X86Math/X86Math.h"            // CI3DMathEngine, Transform
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "GameFlow/ObjectShip.h"
+#include "Space/Effects/ParticleEffect.h"
+#include "Space/Environment/StarSys.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "X86Math/X86Math.h"
 
 #include <cfloat>
 #include <cstdint>
@@ -64,7 +64,7 @@ namespace
 DebrisArch::DebrisArch()
 {
     LifetimeMin = 0.0f;
-    LifetimeMax = FLT_MAX; // 0x7f7fffff
+    LifetimeMax = FLT_MAX;
     DeathMethod = 1;
     Explosion.Clear();
     Trail.Clear();
@@ -72,9 +72,9 @@ DebrisArch::DebrisArch()
     AngularDrag = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x00530a20
 bool ReadDebrisArch(INIReader* reader, bool quiet)
 {
-    // FUN_00530a20
     DebrisArch arch;
     IDString nickname;
     nickname.Clear();
@@ -149,9 +149,9 @@ bool ReadDebrisArch(INIReader* reader, bool quiet)
     return false;
 }
 
+// Retail: 0x00530d20
 int LoadDebrisArchFile(char const* path, bool quiet)
 {
-    // FUN_00530d20
     size_t const sizeBefore = g_DebrisArchDB.size();
     INIReader reader;
     if (reader.Open(path, false))
@@ -170,24 +170,24 @@ int LoadDebrisArchFile(char const* path, bool quiet)
     return (int)(g_DebrisArchDB.size() - sizeBefore);
 }
 
+// Retail: 0x00530fa0
 void ShutdownDebrisArchDB()
 {
-    // FUN_00530fa0
     g_DebrisArchDB.clear();
 }
 
+// Retail: 0x005309c0
 DebrisArch* FindDebrisArch(IDString const* nickname)
 {
-    // FUN_005309c0
     std::map<unsigned, DebrisArch>::iterator const it = g_DebrisArchDB.find(nickname->ID);
     if (it == g_DebrisArchDB.end())
         return nullptr;
     return &it->second;
 }
 
+// Retail: 0x00530a10
 DebrisArch* GetDefaultDebrisArch()
 {
-    // FUN_00530a10
     return &g_DefaultDebrisArch;
 }
 
@@ -211,9 +211,9 @@ CClientDebrisGameobj::~CClientDebrisGameobj()
         ExplosionArchRelease(m_Explosion);
 }
 
+// Retail: 0x00530610
 int CClientDebrisGameobj::GetType(Uint& outType) const
 {
-    // LAB_00530610
     outType = OBJ_DEBRIS;
     return 0;
 }
@@ -225,16 +225,16 @@ void CClientDebrisGameobj::Create(Archetype::CRootArchetype* arch)
     m_Object->Open(arch);
 }
 
+// Retail: 0x0053f330
 bool CClientDebrisGameobj::Find(unsigned const& id)
 {
-    // FUN_0053f330
     (void)id;
     return false;
 }
 
+// Retail: 0x005304d0
 void CClientDebrisGameobj::Update(float dt)
 {
-    // LAB_005304d0
     m_Object->Update(dt, CObject::UPDATE_DEFAULT);
     CClientGameobj::Update(dt);
 
@@ -280,12 +280,12 @@ unsigned* CClientDebrisGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera,
     return outLOD;
 }
 
+// Retail: 0x005305a0
 void CClientDebrisGameobj::Explode(Vector const* pos)
 {
-    // LAB_005305a0
     if (m_Explosion == nullptr)
     {
-        CClientGameobj::Explode(pos); // FUN_0053a880
+        CClientGameobj::Explode(pos);
         return;
     }
     // Unlike GameObject's slot 108 the effect list is not cleared.
@@ -294,9 +294,9 @@ void CClientDebrisGameobj::Explode(Vector const* pos)
     m_Actions.Add(CAction_Explode::Create(m_Explosion, this, &copy));
 }
 
+// Retail: 0x005301d0
 void CClientDebrisGameobj::Init(DebrisArch const* arch)
 {
-    // FUN_005301d0
     // GameObject's slot 92 FUN_00539740, called directly. It reads bWatchListed only after
     // get_type, and Debris's get_type (0x80000000) has none of the bits it tests.
     CClientGameobj::PostCreateInit();
@@ -395,9 +395,9 @@ void CClientDebrisGameobj::Init(DebrisArch const* arch)
     m_CurrentNebula = nebula;
 }
 
+// Retail: 0x00530620
 CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch const* arch)
 {
-    // FUN_00530620
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     debris->CBase::Cobject(object);
     debris->Advise(true);
@@ -406,11 +406,11 @@ CClientDebrisGameobj* CreateDebrisGameobjForObject(CObject* object, DebrisArch c
     return debris;
 }
 
+// Retail: 0x005306e0
 CClientDebrisGameobj* CreateDebrisGameobjFromArch(Archetype::CRootArchetype* arch,
                                                   DebrisArch const* debrisArch,
                                                   Vector const* pos)
 {
-    // FUN_005306e0
     CClientDebrisGameobj* const debris = new CClientDebrisGameobj();
     arch->Load();
     arch->Companion->Load(1);

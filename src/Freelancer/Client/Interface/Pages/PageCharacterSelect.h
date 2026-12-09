@@ -20,8 +20,8 @@
 // Member offsets are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no retail
 // byte layout (see PageOptions.h), so the members keep only the order.
 
-#include "Server/CharacterSet.h" // CHARACTER_ID, CharacterSet::CharacterInfo
-#include "Interface/UIPage/UIFastTable.h" // CUIFastTableRefCounter, UIFastTableEdges
+#include "Server/CharacterSet.h"
+#include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -41,8 +41,8 @@ extern CharacterID g_NoCharacterID;
 // into Info.Name.
 struct CharacterCreateSelection
 {
-    CreateCharacterInfo Info; // +0x00 .. +0x3f
-    int FactionIndex;          // +0x40 DAT_0067bd38
+    CreateCharacterInfo Info;
+    int FactionIndex;
 };
 extern CharacterCreateSelection g_CharacterCreateSelection;
 
@@ -78,21 +78,16 @@ public:
         explicit CCharacterRowData(CharacterID const& source);
         ~CCharacterRowData() override;
 
-        CharacterID ID; // +0x08
+        CharacterID ID;
     };
 
     // FUN_00567020.
     CPageCharacterSelect();
-    // FUN_0056aeb0.
     ~CPageCharacterSelect() override;
 
-    // slot 9 LAB_005674a0 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 10 FUN_00567290.
     void Destroy() override;
-    // slot 11 LAB_0056a360.
     void Update() override;
-    // slot 23 FUN_00569670 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_0056a300 (RET 4).
     bool OnEvent(unsigned msgID) override;
@@ -107,7 +102,7 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    CharacterID m_CurrentCharacter;          // +0x8c  -- DAT_0067b20c
+    CharacterID m_CurrentCharacter;
     UIPageDesc m_Desc;                        // +0x28c -- DAT_0067b40c, EnterState case 9 loads it
     int m_Result;                              // +0x2b4 -- DAT_0067b434: the next IntroFocus state
     CUIFastTable* m_CharacterTable;             // +0x2b8 -- "m_CharacterTable"
@@ -136,17 +131,17 @@ private:
     // colour 0x52eaf5; nothing reads them.
     CTextRenderContext::CTextImage* m_UpPip;         // +0x388 -- interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // +0x38c -- m_DownPip.bmp
-    unsigned m_SortColumn;                     // +0x390 -- 0
+    unsigned m_SortColumn;
     unsigned char m_Ascending[5];             // +0x394 -- constructor 0, Create 1
-    CharacterID m_SelectedCharacter;          // +0x399 -- DAT_0067b519
+    CharacterID m_SelectedCharacter;
     unsigned char m_CharacterChosen;          // +0x599 -- set once the load sequence picked one
     int m_FirstVisible;                        // +0x59c -- ftol(scroll value) at the last rebuild
     UIFastTableEdges m_Edges;                 // +0x5a0 -- HKCU\...\m_CharacterTable "Columns"/"Rows"
     Vector m_CharacterBoxHome;               // +0x5c0 -- m_CharacterBox's position after Create
-    Vector m_MotdBoxHome;                    // +0x5cc
-    Vector m_DetailsBoxHome;                 // +0x5d8
+    Vector m_MotdBoxHome;
+    Vector m_DetailsBoxHome;
     double m_SlideT;                           // +0x5e8 -- Create -1.0; 0..2 in, 0..-0.9 leaving
-    unsigned char m_Leaving;                  // +0x5f0
+    unsigned char m_Leaving;
     int m_LeaveDirection;                      // +0x5f4 -- 1 load, 2 new, -1 main menu, -2 back
     unsigned char m_LoadRequested;            // +0x5f8 -- DAT_0067b778: IntroFocus poll 3 reads it
     unsigned char m_IntroBaseLeft;            // +0x5f9 -- DAT_0067b779: IntroFocus poll 3 sets it
@@ -155,28 +150,27 @@ private:
     // FUN_00567350 -- the table's edges into HKCU\Software\Microsoft\Microsoft Games\
     // Freelancer\1.0\m_CharacterTable (FUN_0058c370); true when saved.
     bool SaveEdges();
-    // FUN_00568880 (RET 0x14) -- Content into the cell (Row, Column) behind a style (the header
+    // Content into the cell (Row, Column) behind a style (the header
     // row: the sort column's, with its sort arrow after the content) and a justification.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content, bool enabled,
                  bool selected);
-    // FUN_00568d10 -- the sorted roster into the visible rows, the rest emptied.
+    // The sorted roster into the visible rows, the rest emptied.
     void RebuildTable();
-    // FUN_00569170 (RET 8) -- one character into the five cells of Row and the row payload.
+    // One character into the five cells of Row and the row payload.
     void FillRow(unsigned row, CharacterSet::CharacterInfo const* character);
-    // FUN_0056a150 -- the tool tips of the five buttons, m_ServerDetails and MOTD off.
+    // The tool tips of the five buttons, m_ServerDetails and MOTD off.
     void DisableToolTips();
-    // FUN_0056a1b0 (RET 4) -- every cell of Row emptied, its payload released.
+    // Every cell of Row emptied, its payload released.
     void ClearRow(unsigned row);
-    // FUN_0056a230 -- Load / Delete live only with a selection, New only under five characters.
+    // Load / Delete live only with a selection, New only under five characters.
     void UpdateButtons();
-    // FUN_0056abb0 -- MOTD re-filled when the server's message of the day changed.
+    // MOTD re-filled when the server's message of the day changed.
     void RefreshMotd();
-    // FUN_0056ad40 -- the leave sequence (no direction); ProcessMessage spells it inline four times.
+    // The leave sequence (no direction); ProcessMessage spells it inline four times.
     void BeginLeave();
 
     CPageCharacterSelect(CPageCharacterSelect const&) = delete;
     CPageCharacterSelect& operator=(CPageCharacterSelect const&) = delete;
 };
 
-// DAT_0067b180.
 CPageCharacterSelect& GetPageCharacterSelect();

@@ -17,9 +17,9 @@
 #include <cstring>
 #include <new>
 
-CDosFileSystem* g_DosFactory = nullptr; // DAT_06b7a224
+CDosFileSystem* g_DosFactory = nullptr;
 CRITICAL_SECTION* g_DosRootLock = nullptr;
-ICOManager* g_Dacom = nullptr;          // DAT_06b7a220
+ICOManager* g_Dacom = nullptr;
 
 Genresult DACOM_API CNamedFactory::QueryInterface(const char* iid, void** out)
 {
@@ -77,6 +77,7 @@ Genresult DACOM_API CMemFactory::CreateInstance(ComponentDesc* desc, void** inst
     return GR_OK;
 }
 
+// Retail: 0x06b78090
 Genresult DACOM_API CSearchPathFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)

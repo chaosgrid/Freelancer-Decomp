@@ -26,7 +26,7 @@
 
 const wchar_t g_GunProtocolVersion[] = L"3.3";
 
-// 0x10008070
+// Retail: 0x10008070
 GunComInit::GunComInit()
 {
     m_AllocatorReady = 0;
@@ -34,15 +34,16 @@ GunComInit::GunComInit()
     Field_0x02 = 0;
 }
 
-// 0x10008080
+// Retail: 0x10008080
 GunComInit::~GunComInit()
 {
     if (m_ComInitialized)
         CoUninitialize();
 }
 
-// 0x10008090. A failing CoInitializeEx (e.g. the thread is in a single-threaded apartment) is
+// A failing CoInitializeEx (e.g. the thread is in a single-threaded apartment) is
 // not an error; the flag stays clear and the destructor does not uninitialise.
+// Retail: 0x10008090
 HRESULT GunComInit::Start()
 {
     if (CoInitializeEx(nullptr, COINIT_MULTITHREADED) >= 0)
@@ -88,7 +89,7 @@ namespace
     };
 } // namespace
 
-// 0x10001560
+// Retail: 0x10001560
 HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)
 {
     IUnknown* interfaceObject = nullptr;
@@ -103,7 +104,8 @@ HRESULT __stdcall CGunConnection::CreateInstance(IUnknown** object)
     return S_OK;
 }
 
-// 0x100015c0. m_AppGUID (+0x48) and the padding are not initialised.
+// m_AppGUID (+0x48) and the padding are not initialised.
+// Retail: 0x100015c0
 CGunConnection::CGunConnection()
 {
     m_RefCount = 1;
@@ -170,8 +172,9 @@ CGunConnection::~CGunConnection()
     DeleteCriticalSection(&m_Lock);
 }
 
-// 0x10001810. The ids are compared in this order; the secondary interfaces are the object's
+// The ids are compared in this order; the secondary interfaces are the object's
 // base subobjects (+0x04..+0x1c).
+// Retail: 0x10001810
 HRESULT __stdcall CGunConnection::QueryInterface(REFIID iid, void** object)
 {
     if (object == nullptr)
@@ -202,14 +205,14 @@ HRESULT __stdcall CGunConnection::QueryInterface(REFIID iid, void** object)
     return S_OK;
 }
 
-// 0x100017c0
+// Retail: 0x100017c0
 ULONG __stdcall CGunConnection::AddRef()
 {
     InterlockedIncrement(&m_RefCount);
     return m_RefCount;
 }
 
-// 0x100017e0
+// Retail: 0x100017e0
 ULONG __stdcall CGunConnection::Release()
 {
     const long count = InterlockedDecrement(&m_RefCount);
@@ -218,7 +221,7 @@ ULONG __stdcall CGunConnection::Release()
     return count;
 }
 
-// 0x100019e0
+// Retail: 0x100019e0
 HRESULT __stdcall CGunConnection::CreateQueue()
 {
     CGunAllocator* newAllocator = nullptr;
@@ -241,7 +244,7 @@ HRESULT __stdcall CGunConnection::CreateQueue()
     return result;
 }
 
-// 0x10001a70
+// Retail: 0x10001a70
 HRESULT __stdcall CGunConnection::InitCom()
 {
     GunComInit* const newComInit = new (std::nothrow) GunComInit;
@@ -255,8 +258,9 @@ HRESULT __stdcall CGunConnection::InitCom()
     return result;
 }
 
-// 0x10002880. AppGuidIn is not checked. A failure after the queue or the COM init object was
+// AppGuidIn is not checked. A failure after the queue or the COM init object was
 // made leaves them in place (a further call makes new ones).
+// Retail: 0x10002880
 long __stdcall CGunConnection::Initialize(GUID* appGUIDIn, const wchar_t* gameVersionIn, unsigned long localeIn,
                                           const wchar_t* keyNameIn)
 {
@@ -356,7 +360,7 @@ long __stdcall CGunConnection::Disconnect()
     return S_OK;
 }
 
-// 0x10002af0
+// Retail: 0x10002af0
 long __stdcall CGunConnection::GetStatus(ConnectStatus* statusOut)
 {
     if (!m_Initialized)
@@ -367,7 +371,7 @@ long __stdcall CGunConnection::GetStatus(ConnectStatus* statusOut)
     return S_OK;
 }
 
-// 0x10002b20
+// Retail: 0x10002b20
 long __stdcall CGunConnection::GetLastError()
 {
     if (!m_Initialized)
@@ -375,9 +379,10 @@ long __stdcall CGunConnection::GetLastError()
     return m_Status == IGunConnection::STATUS_FAILED ? m_LastError : S_OK;
 }
 
-// 0x10002b50. The sink's Pump result is not used. Pop returns S_OK after each item handled,
+// The sink's Pump result is not used. Pop returns S_OK after each item handled,
 // S_FALSE when the handler failed and E_PENDING when the queue is empty; the loop stops at the
 // first result other than S_OK.
+// Retail: 0x10002b50
 long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
 {
     if (!m_Initialized)
@@ -399,7 +404,7 @@ long __stdcall CGunConnection::DispatchQueue(Gun2::IGUNQueueRead* readerIn)
     return result;
 }
 
-// 0x10006e90
+// Retail: 0x10006e90
 HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
 {
     switch (item->Kind)
@@ -415,9 +420,10 @@ HRESULT __stdcall CGunConnection::OnQueueItem(Gun2::GUNQueueMessage* item)
     }
 }
 
-// 0x100073d0. ConnectRes and ConInfoRes are acted on in any status, also when no handshake runs
+// ConnectRes and ConInfoRes are acted on in any status, also when no handshake runs
 // (a repeated ConnectRes repeats the key exchange and sends ConInfo again; a ConInfoRes without
 // a ConnectRes gives status 2). HostDataRes is dropped whatever its HR.
+// Retail: 0x100073d0
 HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
 {
     CGunMessage* const message = reinterpret_cast<CGunMessage*>(item->Body);
@@ -441,7 +447,7 @@ HRESULT __stdcall CGunConnection::OnMessage(Gun2::GUNQueueMessage* item)
     return result;
 }
 
-// 0x10007450
+// Retail: 0x10007450
 HRESULT __stdcall CGunConnection::OnHostDataFlush()
 {
     m_FlushPosted = 0;
@@ -450,7 +456,7 @@ HRESULT __stdcall CGunConnection::OnHostDataFlush()
     return S_OK;
 }
 
-// 0x10001970
+// Retail: 0x10001970
 HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
 {
     char* bytes = nullptr;
@@ -463,10 +469,11 @@ HRESULT __stdcall CGunConnection::SendGunMessage(CGunMessage* message)
     return result;
 }
 
-// 0x10001b10. The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up
+// The buffer is on the stack, 4 bytes per character and 12 more (_alloca, rounded up
 // to 4 by the original): always enough for the UTF-8 text, which RC4 does not lengthen. The
 // original keeps the length in one variable (the Text argument's slot) that Encrypt overwrites,
 // so an encryption that fails with last error 0 - a success - sends the plain text.
+// Retail: 0x10001b10
 HRESULT __stdcall CGunConnection::EncryptString(GunBlob** blob, const wchar_t* text)
 {
     GunBlob* newBlob = nullptr;
@@ -663,7 +670,7 @@ Done:
     return result;
 }
 
-// 0x100072b0
+// Retail: 0x100072b0
 HRESULT __stdcall CGunConnection::OnConInfoRes(CGunConInfoResMsg* message)
 {
     if (!message->IsReady())

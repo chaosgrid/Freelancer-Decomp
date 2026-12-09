@@ -32,7 +32,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API Bind(void* a) = 0;                      // +0x18 LAB_06203300
         virtual Genresult DACOM_API Teardown(void* a) = 0;                  // +0x1C LAB_06203310
         virtual Genresult DACOM_API Submit(void* a, void* b, void* c, void* d,
-                                           void* e, void* f, void* g) = 0;  // +0x20 LAB_062032f0
+                                           void* e, void* f, void* g) = 0;
     };
 
     class CFALBatchedMaterialFacet final : public IALBatchedMaterial
@@ -67,7 +67,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API Bind(void* a) = 0;                      // +0x20 LAB_06203320
         virtual Genresult DACOM_API Teardown(void* a) = 0;                  // +0x24 LAB_06203330
         virtual Genresult DACOM_API Submit(void* a, void* b, void* c, void* d,
-                                           void* e, void* f, void* g) = 0;  // +0x28 LAB_062032e0, -1
+                                           void* e, void* f, void* g) = 0;
         virtual Genresult DACOM_API SetName(void* a) = 0;                   // +0x2C LAB_06203220, -1
         virtual Genresult DACOM_API GetName(void* a, void* b) = 0;          // +0x30 LAB_06203230, -1
         virtual Genresult DACOM_API CopyClassName(void* a, void* b) = 0;    // +0x34 LAB_06203240, -1

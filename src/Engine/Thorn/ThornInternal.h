@@ -63,7 +63,7 @@ void CoreQuatSlerpWithMath(CI3DMathEngine* math, Quaternion& dst,
     const Quaternion& a, const Quaternion& b, const float* t);
 void CoreQuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, const float* t);
 void BuildLookAtFromTangent(const Vector& tangent, float* outXform);
-// FUN_06f21770: Catmull-Rom quaternion on Q0..Q3 at U. No inner math result is tested and
+// Catmull-Rom quaternion on Q0..Q3 at U. No inner math result is tested and
 // the function always succeeds.
 bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
                        const Quaternion& q3, float u, Quaternion& out);

@@ -57,11 +57,12 @@ IVP_Hash::IVP_Hash(int32_t Size, int32_t KeySize, unsigned NotFoundValue)
     BucketCount = Size;
     KeyLength = KeySize;
     DefaultValue = NotFoundValue;
-    Buckets = static_cast<IVP_Hash_Elem**>(calloc(4, (size_t)Size)); // FUN_06343f80
+    Buckets = static_cast<IVP_Hash_Elem**>(calloc(4, (size_t)Size));
 }
 
-// FUN_06356a70: frees every node, then the bucket array (and nulls it). The
+// Frees every node, then the bucket array (and nulls it). The
 // object itself is released by its owner.
+// Retail: 0x06356a70
 IVP_Hash::~IVP_Hash()
 {
     for (int32_t I = 0; I < BucketCount; ++I) // signed, count re-read
@@ -70,18 +71,18 @@ IVP_Hash::~IVP_Hash()
         while (Node != nullptr)
         {
             IVP_Hash_Elem* Next = Node->Next;
-            free(Node); // FUN_06343fb0
+            free(Node);
             Node = Next;
         }
     }
     if (Buckets != nullptr)
     {
-        free(Buckets); // FUN_06343fb0
+        free(Buckets);
         Buckets = nullptr;
     }
 }
 
-// FUN_06356ac0
+// Retail: 0x06356ac0
 unsigned IVP_Hash::Find(const void* Key)
 {
     const unsigned char* KeyBytes = static_cast<const unsigned char*>(Key);
@@ -98,15 +99,16 @@ unsigned IVP_Hash::Find(const void* Key)
     return DefaultValue;
 }
 
-// FUN_06356b40: head insert with no duplicate check (a repeated key shadows
+// Head insert with no duplicate check (a repeated key shadows
 // and leaks the earlier node, as in retail).
+// Retail: 0x06356b40
 void IVP_Hash::Add(const void* Key, unsigned Value)
 {
     const unsigned char* KeyBytes = static_cast<const unsigned char*>(Key);
     const unsigned Hash = HashKeyBytes(KeyBytes, KeyLength);
     const unsigned BucketIndex = Hash % (unsigned)BucketCount;
 
-    IVP_Hash_Elem* Node = static_cast<IVP_Hash_Elem*>(malloc((size_t)KeyLength + 0xc)); // FUN_06343f70
+    IVP_Hash_Elem* Node = static_cast<IVP_Hash_Elem*>(malloc((size_t)KeyLength + 0xc));
     memcpy(Node->KeyBytes(), KeyBytes, (size_t)KeyLength);
 
     Node->Next = Buckets[BucketIndex];

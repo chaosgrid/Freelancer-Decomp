@@ -39,7 +39,7 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    CEShield* m_LinkedShield;           // +0x4c
+    CEShield* m_LinkedShield;
     // The original has a float here (+0x50) that the constructor zeroes and the copy
     // constructor copies; nothing reads it.
     double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
@@ -63,11 +63,11 @@ private:
 class CEShieldIntruderChecker : public PhySys::CObjectCB
 {
 public:
-    // .text:0629cd10: INC [this+0xc] (an intruder entered the phantom).
+    // INC [this+0xc] (an intruder entered the phantom).
     virtual void Added(CObject* obj) override;
-    // .text:0629cd20: DEC [this+0xc] (an intruder left it).
+    // DEC [this+0xc] (an intruder left it).
     virtual void Deleted(CObject* obj) override;
-    // FUN_0629cb70 (thiscall, RET 4): (re)build the phantom on the shield's geometry.
+    // (re)build the phantom on the shield's geometry.
     void Attach(CEShield* shield);
 
     void* GetPhantom() const { return m_Phantom; }
@@ -81,7 +81,6 @@ public:
     int IntruderCount;  // +0x0c  -1 while torn down, 0 after Attach, +1/-1 per intruder
 };
 
-// Retail size 0x88.
 class COMMON_API CEShield : public CAttachedEquip
 {
 public:
@@ -124,8 +123,8 @@ public:
     static CEShield const* __cdecl Cast(CEquip const* equip);  // retail: cast
     virtual float GetMaxHitPoints() const override;
     float GetOfflineThreshold() const;
-    float GetOfflineRebuildTime() const;  // 0x3ba50
-    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;  // 0x3ba60
+    float GetOfflineRebuildTime() const;
+    Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldArchetype const* ShieldArch() const;
     // 0x3c9b0: average, over Gens, of WeaponModDBGetShieldMod(WeaponType.Id,
@@ -175,10 +174,10 @@ private:
     // AddGen (0x3c5e0): the linked generator with the highest
     // Arch->Toughness (Archetype::AttachedEquipment+0x84). Retail stores the WINNING
     // GENERATOR'S ARCHETYPE pointer here, not the CEShieldGenerator* itself.
-    Archetype::CShieldGeneratorArchetype* m_DominantGenArch; // +0x70
-    float m_OfflineThreshold;       // +0x74
-    float m_OfflineRebuildTime;     // +0x78
-    float m_MaxHitPoints;           // +0x7c
+    Archetype::CShieldGeneratorArchetype* m_DominantGenArch;
+    float m_OfflineThreshold;
+    float m_OfflineRebuildTime;
+    float m_MaxHitPoints;
     // See CEShieldIntruderChecker above (never created by retail code).
-    CEShieldIntruderChecker* m_IntruderChecker; // +0x80
+    CEShieldIntruderChecker* m_IntruderChecker;
 };

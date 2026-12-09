@@ -1,23 +1,23 @@
 // The SpacePop controller (the population of the zones around each player), with the
 // population flags and the exclusion spheres. See SpacePop.h.
 //
-// Retail: Content.dll, TU52 (06f5a2e0-06f5c760).
+// Retail: Content.dll.
 
 #include "SpacePop.h"
 
 #include "Bases/BaseDB.h"                    // CContentBase, BarCharacterList (TU17)
 #include "Core/StaticIDs.h"          // TU52 static-init thunks
 #include "Core/ContentInternal.h"
-#include "Core/ContentPlayerState.h"        // CContentPlayerState, CContentPlayerShip (TU46)
+#include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
-#include "DockQueues.h"                // CountNpcShipsNear (TU53 FUN_06f67440)
+#include "DockQueues.h"
 #include "Bases/GenericScripts.h"            // StartBarCharacterScript (TU34 FUN_06f00b60)
-#include "NPCs/ContentNpcShip.h"                   // CContentNpcShip, CContentNpcShipParams (TU43)
+#include "NPCs/ContentNpcShip.h"
 #include "RandomMissions/RandomMissionDB.h"           // ReleaseRmDestSystems (TU47 FUN_06f4d650)
-#include "SpaceSupport.h"              // TestExclusionSpheres (TU53 FUN_06f616e0)
+#include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"                // CSystemInfo, SystemZone, ZonePopulation
 #include "Universe/SystemZoneEnumerator.h"
-#include "Server/Pub.h"             // pub::SinglePlayer
+#include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
@@ -72,7 +72,7 @@ SpawnRequest::SpawnRequest(bool inArrival, unsigned int inZoneList, unsigned int
     ExclusionSpheres = *inExclusionSpheres;
 }
 
-// FUN_06f5be70 (RET 4).
+// Retail: 0x06f5be70
 void SpaceObjPlacement::SetAt(Vector const* atPosition)
 {
     for (int row = 0; row < 3; ++row)
@@ -83,7 +83,7 @@ void SpaceObjPlacement::SetAt(Vector const* atPosition)
     Position = *atPosition;
 }
 
-// FUN_06f5c6d0 (RET 8).
+// Retail: 0x06f5c6d0
 Vector SpaceObjPlacement::TransformPoint(Vector const* point) const
 {
     Transform placementXform;
@@ -110,16 +110,18 @@ namespace
     float const SPACE_POP_ATTITUDE_FLOOR =
         (float)((double)(-0.6f) + 0.01);
 
-    // FUN_06f5bb10: DAT_06fbbb68.
+    // DAT_06fbbb68.
+    // Retail: 0x06f5bb10
     float GetSpacePopAheadStep()
     {
         return 2500.0f;
     }
 
-    // FUN_06f5bb40 (cdecl): each zone's share of the population. Weight = max density /
+    // Each zone's share of the population. Weight = max density /
     // repop_time * the average repop_time (all float stores); the share is the weight over
     // the sum of weights (0 when the sum is 0). AtShip zones count with their density, Near
     // zones with ftol(density * 0.6).
+    // Retail: 0x06f5bb40
     void ComputeZoneShares(std::vector<SystemZone*> const* atShip,
                            std::vector<SystemZone*> const* nearObject,
                            std::vector<float>* outAtShipShares,
@@ -158,14 +160,14 @@ namespace
         {
             float const weight = (float)((double)maxDensityF /
                 (double)(*it)->Population.RepopTime * (double)average);
-            weights.push_back(weight);                                      // FUN_06eb5770
+            weights.push_back(weight);
             weightSum = weight + weightSum;
         }
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin(); it != nearObject->end(); ++it)
         {
             float const weight = (float)((double)maxDensityF /
                 (double)(*it)->Population.RepopTime * (double)average);
-            weights.insert(weights.end(), 1, weight);                       // FUN_06f937c0
+            weights.insert(weights.end(), 1, weight);
             weightSum = weight + weightSum;
         }
 
@@ -190,22 +192,22 @@ namespace
         explicit CSpacePop(unsigned int const* controllerID);
         void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
 
-        // FUN_06f5ac10 (RET 0xc): the arrival population around Position.
+        // The arrival population around Position.
         void PopulateAround(CSystemInfo* system, CContentPlayerShip* ship, Vector const* position);
-        // FUN_06f5aee0 (RET 0x10): PopulateAround 1200 beyond the lane ring *RingIndex (away
+        // PopulateAround 1200 beyond the lane ring *RingIndex (away
         // from its neighbour ring).
         void PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int const* ringIndex,
                                CContentPlayerShip* ship);
-        // FUN_06f5b4e0: the heartbeat population around every player ship.
+        // The heartbeat population around every player ship.
         void PopulatePlayers();
-        // FUN_06f5b690 (RET 0x1c): one encounter at most, from the first zone list that
+        // One encounter at most, from the first zone list that
         // yields one.
         void PopulateZones(CSystemInfo* system, CContentPlayerShip* ship,
                            SpaceObjPlacement const* placement, Vector const* velocity,
                            std::vector<SystemZone*> const* atShip,
                            std::vector<SystemZone*> const* nearObject,
                            std::vector<SystemZone*> const* ahead);
-        // FUN_06f5beb0 (RET 0x14): fills the zones up to their share of the density budget.
+        // Fills the zones up to their share of the density budget.
         void PopulateArrival(CSystemInfo* system, CContentPlayerShip* ship,
                              SpaceObjPlacement const* placement,
                              std::vector<SystemZone*> const* atShip,
@@ -214,14 +216,14 @@ namespace
         // The original has a dword at +0x04 (the object is 8 bytes) that nothing writes or reads.
     };
 
-    // FUN_06f5a550.
+    // Retail: 0x06f5a550
     CSpacePop::CSpacePop(unsigned int const* controllerID)
     {
         g_SpacePopControllerID = *controllerID;
         pub::Controller::SetHeartbeatInterval(g_SpacePopControllerID, 3.0f);
     }
 
-    // FUN_06f5ac10.
+    // Retail: 0x06f5ac10
     void CSpacePop::PopulateAround(CSystemInfo* system, CContentPlayerShip* ship,
                                    Vector const* position)
     {
@@ -243,7 +245,7 @@ namespace
             PopulateArrival(system, ship, &placement, &atShip, &nearObject);
     }
 
-    // FUN_06f5aee0.
+    // Retail: 0x06f5aee0
     void CSpacePop::PopulateAtLaneEnd(CSystemInfo* system, TradeLane* lane, int const* ringIndex,
                                       CContentPlayerShip* ship)
     {
@@ -278,7 +280,7 @@ namespace
         PopulateAround(system, ship, &target);
     }
 
-    // FUN_06f5b4e0.
+    // Retail: 0x06f5b4e0
     void CSpacePop::PopulatePlayers()
     {
         // The player states of DAT_06fd0bbc in key order.
@@ -292,10 +294,10 @@ namespace
                 continue;
             CSystemInfo* system = state->GetSystemRecord();
             SpaceObjPlacement placement;
-            ship->GetPlacement(&placement);                                 // FUN_06eb70a0
+            ship->GetPlacement(&placement);
             Vector linear;
             Vector angular;
-            ship->GetMotion(linear, angular);                               // FUN_06eb7170
+            ship->GetMotion(linear, angular);
             std::vector<SystemZone*> atShip;
             std::vector<SystemZone*> nearObject;
             std::vector<SystemZone*> ahead;
@@ -310,7 +312,7 @@ namespace
         }
     }
 
-    // FUN_06f5b690.
+    // Retail: 0x06f5b690
     void CSpacePop::PopulateZones(CSystemInfo* system, CContentPlayerShip* ship,
                                   SpaceObjPlacement const* placement, Vector const* velocity,
                                   std::vector<SystemZone*> const* atShip,
@@ -333,13 +335,13 @@ namespace
                   (double)density * (double)0.6f))
                 maxDensity = density;
         }
-        float const time = (float)GetContentGameTime();          // FUN_06efec10
+        float const time = (float)GetContentGameTime();
 
         // The position must be outside every exclusion sphere.
         bool const all = true;
         bool const inside = false;
         if (!TestExclusionSpheres(&placement->Position, &g_SpacePopExclusionSpheres, &all,
-                                  &inside))                                  // FUN_06f616e0
+                                  &inside))
             return;
 
         int spawned = 0;
@@ -351,7 +353,7 @@ namespace
                                   &g_SpacePopExclusionSpheres);
             float const scale = 1.0f;
             unsigned int const limit = maxDensity;
-            spawned = (*it)->Population.Populate(&request, &time, &scale, &limit);   // FUN_06ef95d0
+            spawned = (*it)->Population.Populate(&request, &time, &scale, &limit);
         }
         // The near zones.
         for (std::vector<SystemZone*>::const_iterator it = nearObject->begin();
@@ -369,7 +371,7 @@ namespace
              it != ahead->end() && spawned == 0; ++it)
         {
             Vector offset;
-            offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};                         // DAT_06fbbb64
+            offset = {0.0f, 0.0f, GetSpacePopAheadStep() * -2.0f};
             Vector const aheadPoint = placement->TransformPoint(&offset);
             SpaceObjPlacement aheadPlacement;
             aheadPlacement.SetAt(&aheadPoint);
@@ -385,7 +387,7 @@ namespace
         }
     }
 
-    // FUN_06f5beb0.
+    // Retail: 0x06f5beb0
     void CSpacePop::PopulateArrival(CSystemInfo* system, CContentPlayerShip* ship,
                                     SpaceObjPlacement const* placement,
                                     std::vector<SystemZone*> const* atShip,
@@ -413,18 +415,18 @@ namespace
         {
             float const noCone = 0.0f;
             budget -= CountNpcShipsNear(system, placement, &g_EncounterDensityRadiusMP, &noCone,
-                                        nullptr);                             // FUN_06f67440
+                                        nullptr);
         }
 
         std::vector<float> atShipShares;
         std::vector<float> nearShares;
-        ComputeZoneShares(atShip, nearObject, &atShipShares, &nearShares);         // FUN_06f5bb40
-        float const time = (float)GetContentGameTime();          // FUN_06efec10
+        ComputeZoneShares(atShip, nearObject, &atShipShares, &nearShares);
+        float const time = (float)GetContentGameTime();
 
         bool const all = true;
         bool const inside = false;
         if (!TestExclusionSpheres(&placement->Position, &g_SpacePopExclusionSpheres, &all,
-                                  &inside))                                  // FUN_06f616e0
+                                  &inside))
             return;
 
         Vector noVelocity;
@@ -456,10 +458,10 @@ namespace
                 {
                     unsigned int const maxCount = limit;
                     int const created = (*zones)[index]->Population.PopulateUpTo(&request, &time,
-                                                                                &maxCount);   // FUN_06ef9a60
+                                                                                &maxCount);
                     count += created;
                     if (ship != nullptr)
-                        ship->UpdateHostileContacts(0.0f);                  // FUN_06f47590
+                        ship->UpdateHostileContacts(0.0f);
                     if (created == 0)
                         break;
                     if (!((float)count < target))
@@ -487,7 +489,7 @@ namespace
                 break;
             pub::Controller::SystemEnterMessage const* const event =
                 static_cast<pub::Controller::SystemEnterMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerState(event->PlayerID);    // FUN_06f49b00
+            CContentPlayerState* state = FindContentPlayerState(event->PlayerID);
             CContentPlayerShip* ship = state->GetShipObject();
             if (ship == nullptr || event->OtherSystemID == 0)
                 break;
@@ -503,7 +505,7 @@ namespace
             CContentPlayerState* state =
                 FindContentPlayerState(static_cast<pub::Controller::SpaceEnterMessage const*>(parms)->PlayerID);
             Vector position;
-            state->GetShipObject()->GetPosition(&position);                      // FUN_06eb70f0
+            state->GetShipObject()->GetPosition(&position);
             PopulateAround(state->GetSystemRecord(), state->GetShipObject(), &position);
             break;
         }
@@ -512,10 +514,10 @@ namespace
             pub::Controller::TradelaneMessage const* entered =
                 static_cast<pub::Controller::TradelaneMessage const*>(parms);
             CSystemInfo* system = FindSystemInfo(&entered->SystemID);         // not null-tested
-            if (system->FindShip(entered->ShipID) == nullptr)                // FUN_06f73930
+            if (system->FindShip(entered->ShipID) == nullptr)
                 break;
             TradeLane* lane;
-            system->FindTradeLaneByRing(&entered->EntranceRingID, &lane);    // FUN_06f77e00
+            system->FindTradeLaneByRing(&entered->EntranceRingID, &lane);
             // Retail reads the lane without a test; the port skips a ring that has no lane.
             if (lane == nullptr)
                 break;
@@ -541,7 +543,7 @@ namespace
             }
             if (g_SpacePopPopulationEnabled == 0)
                 break;
-            CContentPlayerState* state = FindContentPlayerStateByShip(&entered->ShipID); // FUN_06f49bc0
+            CContentPlayerState* state = FindContentPlayerStateByShip(&entered->ShipID);
             if (state == nullptr)
                 break;
             CContentPlayerShip* ship = state->GetShipObject();
@@ -551,7 +553,7 @@ namespace
                 if (g_SpacePopEncounterEnabled != 0)
                 {
                     int const direction = 1;
-                    system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);   // FUN_06f782e0
+                    system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);
                 }
                 int const lastRing = (int)lane->Rings.size() - 1;
                 PopulateAtLaneEnd(system, lane, &lastRing, ship);
@@ -561,7 +563,7 @@ namespace
                 if (g_SpacePopEncounterEnabled != 0)
                 {
                     int const direction = -1;
-                    system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);   // FUN_06f782e0
+                    system->SpawnTradeLaneAttack(ship, &direction, entryIndex, &lane);
                 }
                 int const firstRing = 0;
                 PopulateAtLaneEnd(system, lane, &firstRing, ship);
@@ -574,7 +576,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f5a5d0.
+// Retail: 0x06f5a5d0
 void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
                                          CContentNpcShipParams const* params)
 {
@@ -594,7 +596,7 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     Vector origin;
     origin = {0.0f, 0.0f, 0.0f};
     pub::System::ScanObjects(systemID, objects, 0x40, origin, -1.0f, OBJ_SHIP_MASK, objectCount);
-    int const blockRep = params->ReputationHandle->GetReputation();          // FUN_06f33f80
+    int const blockRep = params->ReputationHandle->GetReputation();
 
     for (unsigned int index = 0; index < objectCount; ++index)
     {
@@ -626,13 +628,13 @@ void __cdecl SpacePopClampBlockAttitudes(CContentPlayerShip* playerShip,
     }
 }
 
-// FUN_06f5b000.
+// Retail: 0x06f5b000
 void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* placement,
                                   std::vector<SystemZone*>* outAtShip,
                                   std::vector<SystemZone*>* outNear,
                                   std::vector<SystemZone*>* outAhead, bool* outBlocked)
 {
-    outAtShip->clear();                                                     // FUN_06eb5910
+    outAtShip->clear();
     outNear->clear();
     outAhead->clear();
     Vector const* position = &placement->Position;
@@ -647,12 +649,12 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     float bestRadius = -1.0f;
     for (unsigned int index = 0; index < atShipCount; ++index)
     {
-        SystemZone* zone = system->FindZone(atShipIDs[index]);             // FUN_06f72cb0
+        SystemZone* zone = system->FindZone(atShipIDs[index]);
         if (zone == nullptr || zone->Unpopulated)
             continue;
         if (zone->Path != nullptr)
         {
-            outAtShip->push_back(zone);                                     // FUN_06eb5770
+            outAtShip->push_back(zone);
             continue;
         }
         float const radius = zone->Tradelane ? 0.0f : pub::Zone::GetRadius(zone->ZoneID);
@@ -674,7 +676,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
         SystemZone* bestZone = system->FindZone(atShipIDs[best]);
         int const count = (int)outAtShip->size();
         int const slot = RandomIndex(count + 1);
-        outAtShip->insert(outAtShip->begin() + slot, 1, bestZone);          // FUN_06f937c0
+        outAtShip->insert(outAtShip->begin() + slot, 1, bestZone);
     }
 
     // A zone at the ship with density 0 blocks the population.
@@ -707,7 +709,7 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
             continue;
         SystemZone* zone = system->FindZone(nearIDs[index]);
         if (zone != nullptr && !zone->Unpopulated && zone->Population.PopulationAdditive)
-            outNear->insert(outNear->end(), 1, zone);                       // FUN_06f937c0
+            outNear->insert(outNear->end(), 1, zone);
     }
 
     // The population_additive zones of the view frustum (70 x 55.4 degrees, 4000 deep) whose
@@ -717,8 +719,8 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     view.translation = placement->Position;
     unsigned int aheadIDs[0x14];
     unsigned int aheadCount = 0;
-    float const angleX = 1.2217305f;                                        // 0x3f9c61aa
-    float const angleY = 0.9671219f;                                        // 0x3f77954d
+    float const angleX = 1.2217305f;
+    float const angleY = 0.9671219f;
     pub::System::InZones(system->GetSystemID(), view, angleX, angleY, 4000.0f, aheadIDs, 0x14,
                          aheadCount);
     for (unsigned int index = 0; index < aheadCount; ++index)
@@ -751,26 +753,29 @@ void __cdecl CollectSpacePopZones(CSystemInfo* system, SpaceObjPlacement const* 
     }
 }
 
-// FUN_06f5a7a0.
+// Retail: 0x06f5a7a0
 unsigned char __cdecl SpacePopGetHostileClamp()
 {
     return g_SpacePopHostileClamp;
 }
 
-// FUN_06f5a7b0: the byte as passed.
+// The byte as passed.
+// Retail: 0x06f5a7b0
 void __cdecl SpacePopSetHostileClamp(unsigned char enabledByte)
 {
     g_SpacePopHostileClamp = enabledByte;
 }
 
-// FUN_06f5a7c0: stored only in single player.
+// Stored only in single player.
+// Retail: 0x06f5a7c0
 void __cdecl SpacePopSetSolarDetection(unsigned char enabledByte)
 {
     if (pub::SinglePlayer())
         g_SpacePopSolarDetection = enabledByte;
 }
 
-// FUN_06f5a7e0: the stored byte in single player, else 1.
+// The stored byte in single player, else 1.
+// Retail: 0x06f5a7e0
 unsigned char __cdecl SpacePopGetSolarDetection()
 {
     if (!pub::SinglePlayer())
@@ -784,9 +789,9 @@ void __cdecl SpacePopSetPopulationEnabled(unsigned char enabledByte)
     g_SpacePopPopulationEnabled = enabledByte;
 }
 
+// Retail: 0x06f5a810
 unsigned char __cdecl SpacePopGetPopulationEnabled()
 {
-    // FUN_06f5a810.
     return g_SpacePopPopulationEnabled;
 }
 
@@ -796,9 +801,9 @@ void __cdecl SpacePopSetEncounterEnabled(unsigned char enabledByte)
     g_SpacePopEncounterEnabled = enabledByte;
 }
 
+// Retail: 0x06f5a830
 unsigned char __cdecl SpacePopGetEncounterEnabled()
 {
-    // FUN_06f5a830.
     return g_SpacePopEncounterEnabled;
 }
 
@@ -818,8 +823,9 @@ Vector __cdecl SubtractVectors(Vector const& a, Vector const& b)
     return result;
 }
 
-// FUN_06f5aeb0 (cdecl): the 0x5f3759df inverse square root with one Newton step
+// The 0x5f3759df inverse square root with one Newton step
 // (0.5f DAT_06fb605c, 1.5f DAT_06fb6058); returned unrounded on the x87 stack, so double here.
+// Retail: 0x06f5aeb0
 double __cdecl FastReciprocalSqrt(float value)
 {
     int const bits = 0x5f3759df - (BitCast<int>(value) >> 1);

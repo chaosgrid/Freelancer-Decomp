@@ -63,7 +63,7 @@ struct COMMON_API CCommReferrable  // retail: CommReferrable
     void SetMsgIDPrefix(char const* prefix) { m_MsgIDPrefix = prefix; }
 
 private:
-    FixedString<64> m_MsgIDPrefix;    // +0x04
+    FixedString<64> m_MsgIDPrefix;
 };
 
 struct IObjRW;
@@ -89,7 +89,7 @@ struct BaseWatcher
 
     COMMON_API void Set(CWatchable const* target);  // retail: set
     CWatchable const* Target() const { return m_Watched; }
-    // FUN_062c2ab0: 0 if nothing watched, else the watched
+    // 0 if nothing watched, else the watched
     // IObjRW's unique id (vtable slot +0x20, the same "GetId" slot used throughout
     // this cluster -- see CEScanner::add_obj / ScanList::add_in_range).
     unsigned int GetWatchedID() const;

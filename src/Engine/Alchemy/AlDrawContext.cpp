@@ -48,26 +48,26 @@ namespace AlchemyImpl
         "Max Indices exceeded\n  (%d) vertices requested from DynamicVB of size %d\n";
     const char g_MsgEndBeforeDraw[] =
         "ALDrawContext::End() must be called before ALDrawContext::Draw()";
-    unsigned long g_MaxVertices = 4096; // FUN_06202260 / DAT_06255064
-    unsigned long g_MaxIndices = 8192;  // FUN_06202270 / DAT_06255068
-    unsigned long g_DrawMaxVertices = 0; // DAT_06257bd8
-    unsigned long g_DrawMaxIndices = 0;  // DAT_06257bdc
+    unsigned long g_MaxVertices = 4096;
+    unsigned long g_MaxIndices = 8192;
+    unsigned long g_DrawMaxVertices = 0;
+    unsigned long g_DrawMaxIndices = 0;
 
-    bool g_InDraw = false;              // DAT_06257918
+    bool g_InDraw = false;
     IDAComponent* g_PipelineOuter = nullptr;   // DAT_0625790c desc+8
-    IRenderPipeline* g_RenderPipeline = nullptr;  // DAT_06257bc0
-    ITextureLibrary2* g_TextureLibrary = nullptr;  // DAT_06257bbc
-    IRPVertexBuffer* g_RpVertexBuffer = nullptr;  // DAT_06257bc4
-    IRPIndexBuffer* g_RpIndexBuffer = nullptr;   // DAT_06257bc8
-    IRPDraw* g_RpDraw = nullptr;          // DAT_06257bcc
-    void* g_VBHandle = nullptr;                // DAT_0625791c
+    IRenderPipeline* g_RenderPipeline = nullptr;
+    ITextureLibrary2* g_TextureLibrary = nullptr;
+    IRPVertexBuffer* g_RpVertexBuffer = nullptr;
+    IRPIndexBuffer* g_RpIndexBuffer = nullptr;
+    IRPDraw* g_RpDraw = nullptr;
+    void* g_VBHandle = nullptr;
     // The camera given as IAlchemy::DrawNodes's first argument, stored before the node walk.
     // The draw code reads its position and view transform, e.g. in the dust fade and the
     // rect appearance's camera-facing axis.
-    ICamera* g_DrawCookie = nullptr;           // DAT_06257908
-    unsigned long g_DrawCounters[9] = {};      // DAT_062578e4
-    unsigned char g_UseDynamicVB = 1;             // DAT_06255060
-    unsigned char g_CopyToDynamicVB = 1;             // DAT_06255061
+    ICamera* g_DrawCookie = nullptr;
+    unsigned long g_DrawCounters[9] = {};
+    unsigned char g_UseDynamicVB = 1;
+    unsigned char g_CopyToDynamicVB = 1;
 
 
     BatchList g_BatchLists[BATCH_LIST_COUNT] = {};
@@ -76,13 +76,13 @@ namespace AlchemyImpl
     // Zero-initialised .data, then FUN_06240f40 from the __xc table (0x06204ec5 beam,
     // 0x0620f5d5 dust, 0x06215d55 basic, 0x0622bb95 oriented, 0x062329d5 perp, 0x06238025
     // rect) zeroes +8 / +0xa / +0xc again -- no observable difference on zeroed storage.
-    AlDrawContext g_BeamDrawContext = {};     // DAT_0625792c
-    AlDrawContext g_DustDrawContext = {};     // DAT_0625797c
-    AlDrawContext g_BasicDrawContext = {};    // DAT_062579dc
-    AlDrawContext g_OrientedDrawContext = {}; // DAT_06257a74
-    AlDrawContext g_PerpDrawContext = {};     // DAT_06257aec
-    AlDrawContext g_RectDrawContext = {};     // DAT_06257b40
-    void* g_DrawVBHandle = nullptr;            // DAT_06257bd4
+    AlDrawContext g_BeamDrawContext = {};
+    AlDrawContext g_DustDrawContext = {};
+    AlDrawContext g_BasicDrawContext = {};
+    AlDrawContext g_OrientedDrawContext = {};
+    AlDrawContext g_PerpDrawContext = {};
+    AlDrawContext g_RectDrawContext = {};
+    void* g_DrawVBHandle = nullptr;
 
 
     // DrawNodes forwards the caller's canonical camera through the draw cookie.
@@ -129,22 +129,25 @@ namespace AlchemyImpl
         return (long)left > (long)right ? left : right;
     }
 
-    // FUN_06202260: the VB hint and draw-context limit have distinct initial values.
+    // The VB hint and draw-context limit have distinct initial values.
+    // Retail: 0x06202260
     static void SetAlchemyMaxVertices(unsigned long value)
     {
         g_MaxVertices = value;
         g_DrawMaxVertices = value;
     }
 
-    // FUN_06202270: the IB hint and draw-context limit have distinct initial values.
+    // The IB hint and draw-context limit have distinct initial values.
+    // Retail: 0x06202270
     static void SetAlchemyMaxIndices(unsigned long value)
     {
         g_MaxIndices = value;
         g_DrawMaxIndices = value;
     }
 
-    // FUN_06203480: products wrap to 32 bits before the signed JLE/JG comparisons.
+    // Products wrap to 32 bits before the signed JLE/JG comparisons.
     // Basic/Rect/Perp/Oriented/Dust use *4/*6; Beam uses *5/*0x18.
+    // Retail: 0x06203480
     void ComputeDrawBufferHints()
     {
         unsigned long vertices = g_Defaults.BasicPoolSize * 4;
@@ -282,8 +285,9 @@ namespace AlchemyImpl
         m_LockedIndices = index + 3;
     }
 
-    // FUN_0623f590. Scalar SSE intrinsics preserve each MULSS/ADDSS store
+    // Scalar SSE intrinsics preserve each MULSS/ADDSS store
     // precision and CVTTSS2SI's indefinite result, without C++ conversion UB.
+    // Retail: 0x0623f590
     static void ComputeSinCosSse(float angleRadians, float* out)
     {
         const unsigned long angleBits = BitCast<unsigned long>(angleRadians);
@@ -338,17 +342,18 @@ namespace AlchemyImpl
         _mm_store_ss(&out[1], sinValue);
     }
 
-    // FUN_0623f6b0: cos to Output[0], sin to Output[1]. Retail uses FCOS and FSIN;
+    // Cos to Output[0], sin to Output[1]. Retail uses FCOS and FSIN;
     // the CRT functions can differ in the last bit and for |AngleRadians| >= 2^63
     // (docs/deviations.md, "alchemy.dll: sine and cosine of the particle angle on
     // CPUs without SSE come from the CRT").
+    // Retail: 0x0623f6b0
     static void ComputeSinCosFpu(float angleRadians, float* output)
     {
         output[0] = std::cos(angleRadians);
         output[1] = std::sin(angleRadians);
     }
 
-    FnAlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu; // PTR_FUN_062572a0
+    FnAlchemySinCosFn g_AlchemySinCos = ComputeSinCosFpu;
 
     // CPUID leaf 1, EDX bit 25: SSE.
     const int CPUID_FEATURE_SSE = 0x02000000;

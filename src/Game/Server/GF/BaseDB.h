@@ -14,7 +14,7 @@
 #include "Common/MetaList.h" // MetaList<T>, OwnerList<T>
 #include "Common/BaseData.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/ScriptBehavior.h"     // ScriptBehavior
+#include "Common/ScriptBehavior.h"
 #include <map>
 
 class BaseData;
@@ -70,7 +70,7 @@ struct FmtStr;
 class SessionList
 {
 public:
-    // FUN_06d115c0: MetaList<unsigned int>(false) on the member -- Head, Tail,
+    // MetaList<unsigned int>(false) on the member -- Head, Tail,
     // FreeList = 0, m_UseHeap = 0 -- and the only vptr store is MetaList's.
     SessionList()
         : m_List(false)
@@ -97,10 +97,10 @@ public:
     // (MetaList::AllocNode), tail link.
     void Add(unsigned int sessionID);
 
-    // FUN_06d11720: find, delete the payload, unlink, pool-or-delete the node.
+    // Find, delete the payload, unlink, pool-or-delete the node.
     void Remove(unsigned int sessionID);
 
-    // FUN_06d117c0: `MOV EAX,[ECX+4] / TEST / SETZ` -- Head == 0.
+    // Head == 0.
     bool empty() const { return m_List.GetHead() == nullptr; }
 
     // MetaList<unsigned int>::traverse on the list itself: the record lists walk
@@ -112,7 +112,7 @@ public:
     }
 
 private:
-    CMetaList<unsigned int> m_List; // +0x00 .. +0x13
+    CMetaList<unsigned int> m_List;
 
     SessionList(SessionList const&) = delete;
     SessionList& operator=(SessionList const&) = delete;
@@ -159,9 +159,9 @@ protected:
     ~CBroadcastRecord() {}
 
 private:
-    unsigned int m_Filter; // +0x04
+    unsigned int m_Filter;
 public:
-    bool Dirty;         // +0x08
+    bool Dirty;
 };
 
 // operator new(0x70), vtable .rdata:06d68374. Slots: FUN_06d118c0 (IClient
@@ -178,7 +178,7 @@ public:
     void SetProps(CharacterProperties const& value) { m_Props = value; }
 
 private:
-    CharacterProperties m_Props; // +0x0c
+    CharacterProperties m_Props;
 };
 
 // operator new(0x26c), vtable .rdata:06d68394. Slots: FUN_06d11950 (IClient
@@ -195,7 +195,7 @@ public:
     void SetProps(ScriptBehavior const& value) { m_Props = value; }
 
 private:
-    ScriptBehavior m_Props; // +0x0c
+    ScriptBehavior m_Props;
 };
 
 // operator new(0x20), vtable .rdata:06d683c0. Slots: FUN_06d119d0 (IClient
@@ -212,7 +212,7 @@ public:
     void SetProps(AmbientScriptProperties const& value) { m_Props = value; }
 
 private:
-    AmbientScriptProperties m_Props; // +0x0c
+    AmbientScriptProperties m_Props;
 };
 
 // operator new(0x6c), vtable .rdata:06d6843c. Slots: FUN_06d11a50 (IClient
@@ -229,7 +229,7 @@ public:
     void SetProps(MissionVendorProperties const& value) { m_Props = value; }
 
 private:
-    MissionVendorProperties m_Props; // +0x0c
+    MissionVendorProperties m_Props;
 };
 
 // operator new(0x6c), vtable .rdata:06d6844c. Slots: FUN_06d11ad0 (IClient
@@ -246,7 +246,7 @@ public:
     void SetProps(NewsBroadcastProperties const& value) { m_Props = value; }
 
 private:
-    NewsBroadcastProperties m_Props; // +0x0c
+    NewsBroadcastProperties m_Props;
 };
 
 // ----------------------------------------------------------------------------
@@ -309,7 +309,7 @@ public:
         m_Records.Remove(node);
     }
 
-    // FUN_06d17120: SendUpdate to every session the record's filter admits.
+    // SendUpdate to every session the record's filter admits.
     void Broadcast(T* record) const
     {
         MetaNode<unsigned int>* session = nullptr;
@@ -338,9 +338,9 @@ public:
 
     CMetaList<T> const& GetRecords() const { return m_Records; }
 
-    SessionList* Sessions; // +0x00
+    SessionList* Sessions;
 private:
-    CMetaList<T> m_Records;    // +0x04
+    CMetaList<T> m_Records;
 
 
     RecordList(RecordList const&) = delete;
@@ -386,8 +386,8 @@ public:
     unsigned int AllocateIndex();
 
 private:
-    unsigned int m_Bits[0x80]; // +0x000
-    unsigned int m_Last;       // +0x200
+    unsigned int m_Bits[0x80];
+    unsigned int m_Last;
 };
 
 // ----------------------------------------------------------------------------
@@ -398,23 +398,20 @@ class RoomEntry
 public:
     // FUN_06d11b70: members, then the init() body.
     RoomEntry();
-    // FUN_06d11c20.
     ~RoomEntry();
 
     // FUN_06d11ec0.
     void Init();
 
-    // FUN_06d11ee0: the entering player's own character record.
+    // The entering player's own character record.
     void Enter(unsigned int sessionID);
 
-    // FUN_06d120b0: an NPC character; returns its handle.
+    // An NPC character; returns its handle.
     int CreateCharacter(CharacterProperties const& props, unsigned int recordFilter);
-    // FUN_06d122f0.
     unsigned int CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter);
     // FUN_06d12520.
     unsigned int CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter);
 
-    // FUN_06d127d0.
     unsigned int GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const;
 
     // Stores the base id, the room id and the room's data (BaseEntry::Load).
@@ -429,11 +426,11 @@ public:
 
     unsigned int BaseID;                      // +0x00  RoomData+0x00
     unsigned int RoomID;                       // +0x04  RoomData+0x04
-    RoomData* Data;                            // +0x08
+    RoomData* Data;
     RecordList<CCharacterRecord> Characters;   // +0x0c (list +0x10)
     RecordList<CBehaviorRecord> Behaviors;     // +0x24 (list +0x28)
     AmbientScriptList AmbientScripts;         // +0x3c (list +0x40)
-    SessionList Sessions;                     // +0x54
+    SessionList Sessions;
 
 private:
     RoomEntry(RoomEntry const&) = delete;
@@ -448,32 +445,28 @@ class BaseEntry
 public:
     // FUN_06d12860: members, then the init() body.
     BaseEntry();
-    // FUN_06d12900.
     ~BaseEntry();
 
     // FUN_06d12b10.
     void Init();
-    // FUN_06d12b30.
     void Load(BaseData* source);
 
-    // FUN_06d12be0: IClient +0x70 (sid, base id, start room).
+    // IClient +0x70 (sid, base id, start room).
     void SendStartRoom(unsigned int sessionID);
 
     // FUN_06d13070.
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter);
-    // FUN_06d13270.
     void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                    unsigned int sessionID);
-    // FUN_06d13350.
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
 
-    unsigned int BaseID;                              // +0x00
-    BaseData* Data;                                    // +0x04
+    unsigned int BaseID;
+    BaseData* Data;
     RoomEntry* Rooms;                                 // +0x08  new[] with a count prefix
-    int NumRooms;                                      // +0x0c
+    int NumRooms;
     RecordList<CMissionComputerRecord> MissionVendors; // +0x10 (list +0x14)
     RecordList<CNewsBroadcastRecord> NewsBroadcasts;   // +0x28 (list +0x2c)
-    SessionList Sessions;                             // +0x40
+    SessionList Sessions;
 
 private:
     BaseEntry(BaseEntry const&) = delete;
@@ -488,7 +481,6 @@ class BaseDB
 public:
     // FUN_06d13550.
     BaseDB();
-    // FUN_06d13960.
     ~BaseDB();
 
     // FUN_06d13cc0 (IServerImpl::Startup through the thunk FUN_06d18840).
@@ -534,7 +526,7 @@ public:
 
 private:
     BaseEntry* m_Bases;                                    // +0x00  new[] with a count prefix
-    int m_NumBases;                                         // +0x04
+    int m_NumBases;
     std::map<unsigned int, BaseEntry*> m_BaseMap;          // +0x08  base id -> base
     std::map<unsigned int, RoomEntry*> m_LocationMap;      // +0x1c  room id -> room
     std::map<unsigned int, RoomEntry*> m_CharacterMap;     // +0x30  character handle -> room

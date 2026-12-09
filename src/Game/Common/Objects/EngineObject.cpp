@@ -4,7 +4,7 @@
 // Retail: Common.dll.
 
 #include "Common/Object.h"
-#include "ObjectInternal.h" // CmnCobject::CopyMatrix9
+#include "ObjectInternal.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -24,9 +24,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x063098a0
 CEngineObject::CEngineObject()
 {
-    // FUN_063098a0
     m_EngineInstanceID = -1;
     memset(&m_Orientation, 0, sizeof(m_Orientation));
     m_Orientation.e[0][0] = 1.0f;
@@ -46,9 +46,9 @@ CEngineObject::~CEngineObject()
 {
 }
 
+// Retail: 0x06309910
 void DACOM_API CEngineObject::InitializeInstance(long inst)
 {
-    // FUN_06309910 (+0x04)
     m_EngineInstanceID = (int)inst;
 }
 
@@ -58,9 +58,9 @@ void DACOM_API CEngineObject::CreateInstance(long inst)
     (void)inst;
 }
 
+// Retail: 0x06309920
 void DACOM_API CEngineObject::DestroyInstance(long inst)
 {
-    // FUN_06309920
     (void)inst;
     m_EngineInstanceID = -1;
 }
@@ -136,9 +136,9 @@ bool DACOM_API CEngineObject::JointChanged(long inst)
     return false;
 }
 
+// Retail: 0x063099b0
 Vector const& DACOM_API CEngineObject::GetVelocity(long inst) const
 {
-    // FUN_063099b0
     (void)inst;
     static const Vector zero = {0.0f, 0.0f, 0.0f};
     return zero;
@@ -151,9 +151,9 @@ void DACOM_API CEngineObject::SetVelocity(long inst, Vector const& vel)
     (void)vel;
 }
 
+// Retail: 0x063099f0
 Vector const& DACOM_API CEngineObject::GetAngularVelocity(long inst) const
 {
-    // FUN_063099f0
     (void)inst;
     static const Vector zero = {0.0f, 0.0f, 0.0f};
     return zero;
@@ -166,21 +166,21 @@ void DACOM_API CEngineObject::SetAngularVelocity(long inst, Vector const& angVel
     (void)angVel;
 }
 
+// Retail: 0x0627cb10
 void CEngineObject::SetPosition(Vector const& pos)
 {
-    // FUN_0627cb10
     m_WorldPosition = pos;
 }
 
+// Retail: 0x0627cb30
 void CEngineObject::SetOrientation(Matrix const& orient)
 {
-    // FUN_0627cb30 (+0x08)
     CopyMatrix9(m_Orientation, orient);
 }
 
+// Retail: 0x0627cb50
 void CEngineObject::SetTransform(Transform const& xform)
 {
-    // FUN_0627cb50
     CopyMatrix9(m_Orientation, xform.rotation);
     m_WorldPosition = xform.translation;
 }
@@ -191,21 +191,21 @@ Transform const& CEngineObject::GetTransform() const
     return *reinterpret_cast<Transform const*>(&m_Orientation);
 }
 
+// Retail: 0x06263b80
 Matrix const& CEngineObject::GetOrientation() const
 {
-    // FUN_06263b80 (+0x08)
     return m_Orientation;
 }
 
+// Retail: 0x06356500
 Vector const& CEngineObject::GetPosition() const
 {
-    // FUN_06356500 (+0x2c)
     return m_WorldPosition;
 }
 
+// Retail: 0x062d1ad0
 long CEngineObject::GetIndex() const
 {
-    // FUN_062d1ad0 (+0x04)
     return m_EngineInstanceID;
 }
 
@@ -214,9 +214,9 @@ float const CEngineObject::GetRadius() const
     return m_Radius;
 }
 
+// Retail: 0x0627caf0
 void CEngineObject::UpdateTree() const
 {
-    // FUN_0627caf0
     UpdateEngineInstance(m_EngineInstanceID);
 }
 

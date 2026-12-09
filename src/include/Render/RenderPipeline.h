@@ -14,15 +14,15 @@
 // Pipeline / library slot numbers from docs/re/render.md and docs/re/shading.md.
 // Call through the live vtable. Do not invent C++ method names for unnamed slots.
 
-static const int PIPELINE_SET_TEXTURE_STAGE_TRANSFORM = 64; // +0x100
-static const int ENGINE_GET_INSTANCE_TRANSFORM = 40;    // +0xA0
+static const int PIPELINE_SET_TEXTURE_STAGE_TRANSFORM = 64;
+static const int ENGINE_GET_INSTANCE_TRANSFORM = 40;
 // IEngine::GetInstanceRelative (GetInstanceParent is slot 53).
 static const int ENGINE_GET_INSTANCE_RELATIVE = 49;     // +0xC4 (parent ? inst+0x5C : 0)
-static const int RENDERER_GET_EXTENTS = 4;             // +0x10
+static const int RENDERER_GET_EXTENTS = 4;
 
 static const int BATCHED_SLOT7 = 7;  // +0x1C (Shadow's Slot9, LAB_066fa530, calls it on the
                                       // QI'd IBatchedMaterial; Backdrop/Cloak use slot 6)
-static const int BATCHED_SLOT8 = 8;  // +0x20
+static const int BATCHED_SLOT8 = 8;
 
 // Ordinary virtual calls on IRenderPipeline; the kPipeline* numbers above are the offset map,
 // the arity is IRenderPipeline.h's.

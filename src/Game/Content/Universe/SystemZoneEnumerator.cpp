@@ -3,13 +3,13 @@
 // The rest of the retail unit is shared STL instantiations (ported as std containers at their
 // use site) and import thunks (CommReferrable slots of the m_SystemInfo vtable).
 //
-// Retail: Content.dll, TU64.
+// Retail: Content.dll.
 
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
 #include "Core/ContentInternal.h"
-#include "Core/IDLists.h"   // AppendUnique
+#include "Core/IDLists.h"
 #include "Core/StaticIDs.h"   // TU64 static-init thunks
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -26,7 +26,6 @@ namespace
     }
 } // namespace
 
-// FUN_06fa7ff0.
 bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
 {
     Vector size;
@@ -52,7 +51,6 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     GetZoneMath()->TransformXform(transformed, placement, offset);     // slot +0x28
     *outFirst = transformed;
 
-    // (0, y * -0.5f, 0), DAT_06fbd6c4.
     offset.x = 0.0f;
     offset.y = size.y * -0.5f;
     offset.z = 0.0f;
@@ -61,13 +59,11 @@ bool SystemZone::GetPathEnds(Vector* outFirst, Vector* outSecond)
     return true;
 }
 
-// FUN_06fa8120.
 void SystemZone::SetPath(PatrolPath* inPath)
 {
     Path = inPath;
 }
 
-// FUN_06fa8130.
 PatrolPath* SystemZone::GetPath()
 {
     return Path;
@@ -81,7 +77,6 @@ WeightedVector<unsigned int> const* SystemZone::GetPopulationFactions()
     return factions;
 }
 
-// FUN_06fa7fd0.
 float SystemZone::GetTradelaneAttack() const
 {
     if (Unpopulated)
@@ -104,7 +99,6 @@ SystemZone& SystemZone::operator=(SystemZone const& other)
     return *this;
 }
 
-// FUN_06fa77c0.
 void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader)
 {
     SystemZone zone;
@@ -123,7 +117,6 @@ void CSystemZoneEnumerator::OnZone(unsigned int const* zoneID, INIReader* reader
     }
 }
 
-// FUN_06fa7980.
 bool SystemZone::Parse(INIReader* reader, ZonePathLabel* pathLabel, bool loadEncounters)
 {
     while (reader->ReadValue())

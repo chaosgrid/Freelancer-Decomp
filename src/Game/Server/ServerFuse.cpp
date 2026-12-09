@@ -9,11 +9,11 @@
 #include "ServerFuse.h"
 
 #include "Common/INIReader.h"
-#include "Common/Equip.h"      // CEquipTraverser, CExternalEquip (DestroyHardpoint)
+#include "Common/Equip.h"
 #include "Space/SrvGameObject.h"  // EqObj / GameObject slots every Trigger calls
 #include "Server/StarSystem.h"       // StarSystem::FindObject (FUN_06d0c8d0)
-#include "Server/CreateInfo.h"  // Server_MathEngine (FUN_06d5ff70)
-#include "Server/IServerTypes.h"  // INVINCIBILITY_FUSE
+#include "Server/CreateInfo.h"
+#include "Server/IServerTypes.h"
 #include "X86Math/X86Math.h"            // CI3DMathEngine::Rotate (TumbleAction)
 
 #include <cstdlib> // rand (retail: MSVCRT.DLL::rand)
@@ -70,12 +70,12 @@ CServerFuse::CServerFuse(CServerFuse const& other)
 {
 }
 
-// .text:06cec7c0.
+// Retail: 0x06cec7c0
 CServerFuse::~CServerFuse()
 {
 }
 
-// FUN_06cfc650.
+// Retail: 0x06cfc650
 bool CServerFuse::Read(INIReader& reader)
 {
     if (!ReadFuseValues(reader))
@@ -157,7 +157,8 @@ bool CServerFuse::Read(INIReader& reader)
     }
 }
 
-// FUN_06cfd1e0: the fuse and every action get the owner.
+// The fuse and every action get the owner.
+// Retail: 0x06cfd1e0
 void CServerFuse::SetOwner(CSrvEqObj* newOwner)
 {
     m_Owner = newOwner;
@@ -189,7 +190,7 @@ CIgniteFuseAction::CIgniteFuseAction()
     m_FuseID.Clear();
 }
 
-// FUN_06cfcea0.
+// Retail: 0x06cfcea0
 CFuseAction* CIgniteFuseAction::Clone() const
 {
     CIgniteFuseAction* copy = new CIgniteFuseAction();
@@ -197,7 +198,7 @@ CFuseAction* CIgniteFuseAction::Clone() const
     return copy;
 }
 
-// FUN_06cfefd0.
+// Retail: 0x06cfefd0
 bool CIgniteFuseAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -212,7 +213,8 @@ bool CIgniteFuseAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cff150, shared with DestroyGroupAction and DestroyHardpointAttachmentAction.
+// Shared with DestroyGroupAction and DestroyHardpointAttachmentAction.
+// Retail: 0x06cff150
 void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -220,7 +222,8 @@ void CIgniteFuseAction::CopyArchProperties(CIgniteFuseAction const& other)
     m_FuseT = other.m_FuseT;
 }
 
-// FUN_06cff050. The LightFuse result is unused; FuseAction::Trigger is inlined in retail.
+// The LightFuse result is unused; FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cff050
 void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -228,8 +231,9 @@ void CIgniteFuseAction::Trigger(unsigned sourceID, unsigned short subObjID)
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
-// LAB_06cff0e0. Unlike the base body, this clears m_Triggered; UnlightFuse runs whether or
+// Unlike the base body, this clears m_Triggered; UnlightFuse runs whether or
 // not the sub-object was present.
+// Retail: 0x06cff0e0
 void CIgniteFuseAction::UnTrigger(unsigned short subObjID)
 {
     CFuseAction::UnTrigger(subObjID);
@@ -246,7 +250,7 @@ CDestroyRootAction::CDestroyRootAction()
 {
 }
 
-// LAB_06cfcb30.
+// Retail: 0x06cfcb30
 CFuseAction* CDestroyRootAction::Clone() const
 {
     CDestroyRootAction* copy = new CDestroyRootAction();
@@ -254,7 +258,8 @@ CFuseAction* CDestroyRootAction::Clone() const
     return copy;
 }
 
-// FUN_06cfe040: ReadFuseActionValue's result is not tested.
+// ReadFuseActionValue's result is not tested.
+// Retail: 0x06cfe040
 bool CDestroyRootAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -262,7 +267,8 @@ bool CDestroyRootAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cfe070. FuseAction::Trigger is inlined in retail.
+// FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cfe070
 void CDestroyRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -280,7 +286,7 @@ CDamageRootAction::CDamageRootAction()
 {
 }
 
-// LAB_06cfcb90.
+// Retail: 0x06cfcb90
 CFuseAction* CDamageRootAction::Clone() const
 {
     CDamageRootAction* copy = new CDamageRootAction();
@@ -288,7 +294,7 @@ CFuseAction* CDamageRootAction::Clone() const
     return copy;
 }
 
-// FUN_06cfe0f0.
+// Retail: 0x06cfe0f0
 bool CDamageRootAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -311,7 +317,7 @@ bool CDamageRootAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cfe330.
+// Retail: 0x06cfe330
 void CDamageRootAction::CopyArchProperties(CDamageRootAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -319,7 +325,8 @@ void CDamageRootAction::CopyArchProperties(CDamageRootAction const& other)
     m_CanKill = other.m_CanKill;
 }
 
-// LAB_06cfe180. FuseAction::Trigger is inlined in retail.
+// FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cfe180
 void CDamageRootAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -342,7 +349,7 @@ CDestroyGroupAction::CDestroyGroupAction()
     m_GroupName.Clear();
 }
 
-// FUN_06cfcc00.
+// Retail: 0x06cfcc00
 CFuseAction* CDestroyGroupAction::Clone() const
 {
     CDestroyGroupAction* copy = new CDestroyGroupAction();
@@ -350,7 +357,7 @@ CFuseAction* CDestroyGroupAction::Clone() const
     return copy;
 }
 
-// FUN_06cfe370.
+// Retail: 0x06cfe370
 bool CDestroyGroupAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -384,7 +391,8 @@ void CDestroyGroupAction::CopyArchProperties(CDestroyGroupAction const& other)
     m_Fate = other.m_Fate;
 }
 
-// LAB_06cfe490. FuseAction::Trigger is inlined in retail.
+// FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cfe490
 void CDestroyGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -449,7 +457,7 @@ CDamageGroupAction::CDamageGroupAction()
     m_GroupName.Clear();
 }
 
-// FUN_06cfcca0.
+// Retail: 0x06cfcca0
 CFuseAction* CDamageGroupAction::Clone() const
 {
     CDamageGroupAction* copy = new CDamageGroupAction();
@@ -457,7 +465,7 @@ CFuseAction* CDamageGroupAction::Clone() const
     return copy;
 }
 
-// FUN_06cfe6c0.
+// Retail: 0x06cfe6c0
 bool CDamageGroupAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -486,7 +494,7 @@ bool CDamageGroupAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cfe950.
+// Retail: 0x06cfe950
 void CDamageGroupAction::CopyArchProperties(CDamageGroupAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -495,7 +503,8 @@ void CDamageGroupAction::CopyArchProperties(CDamageGroupAction const& other)
     m_CanKill = other.m_CanKill;
 }
 
-// LAB_06cfe7d0. No "random" pick here -- the name goes out as read.
+// No "random" pick here -- the name goes out as read.
+// Retail: 0x06cfe7d0
 void CDamageGroupAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -519,7 +528,7 @@ CDestroyHardpointAttachmentAction::CDestroyHardpointAttachmentAction()
     m_Hardpoint.Clear();
 }
 
-// FUN_06cfcd50.
+// Retail: 0x06cfcd50
 CFuseAction* CDestroyHardpointAttachmentAction::Clone() const
 {
     CDestroyHardpointAttachmentAction* copy = new CDestroyHardpointAttachmentAction();
@@ -527,7 +536,7 @@ CFuseAction* CDestroyHardpointAttachmentAction::Clone() const
     return copy;
 }
 
-// FUN_06cfe9a0.
+// Retail: 0x06cfe9a0
 bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -554,7 +563,7 @@ bool CDestroyHardpointAttachmentAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cff150 (ICF).
+// Retail: 0x06cff150
 void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAttachmentAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -562,7 +571,8 @@ void CDestroyHardpointAttachmentAction::CopyArchProperties(CDestroyHardpointAtta
     m_Fate = other.m_Fate;
 }
 
-// LAB_06cfeae0. FuseAction::Trigger is inlined in retail.
+// FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cfeae0
 void CDestroyHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -635,7 +645,7 @@ CDamageHardpointAttachmentAction::CDamageHardpointAttachmentAction()
     m_Hardpoint.Clear();
 }
 
-// FUN_06cfcdf0.
+// Retail: 0x06cfcdf0
 CFuseAction* CDamageHardpointAttachmentAction::Clone() const
 {
     CDamageHardpointAttachmentAction* copy = new CDamageHardpointAttachmentAction();
@@ -643,7 +653,7 @@ CFuseAction* CDamageHardpointAttachmentAction::Clone() const
     return copy;
 }
 
-// FUN_06cfed40.
+// Retail: 0x06cfed40
 bool CDamageHardpointAttachmentAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -681,8 +691,9 @@ void CDamageHardpointAttachmentAction::CopyArchProperties(CDamageHardpointAttach
     m_CanKill = other.m_CanKill;
 }
 
-// LAB_06cfee50 -- DamageGroupAction's body with InflictEquipDamage (+0x1cc). No "random"
+// DamageGroupAction's body with InflictEquipDamage (+0x1cc). No "random"
 // pick.
+// Retail: 0x06cfee50
 void CDamageHardpointAttachmentAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -709,7 +720,7 @@ CImpulseAction::CImpulseAction()
     m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
-// FUN_06cfcf60.
+// Retail: 0x06cfcf60
 CFuseAction* CImpulseAction::Clone() const
 {
     CImpulseAction* copy = new CImpulseAction();
@@ -717,7 +728,7 @@ CFuseAction* CImpulseAction::Clone() const
     return copy;
 }
 
-// FUN_06cff170.
+// Retail: 0x06cff170
 bool CImpulseAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -752,7 +763,8 @@ bool CImpulseAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cff550. The hardpoint IS copied here, unlike in the exe-side impulse action.
+// The hardpoint IS copied here, unlike in the exe-side impulse action.
+// Retail: 0x06cff550
 void CImpulseAction::CopyArchProperties(CImpulseAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -832,7 +844,7 @@ CTumbleAction::CTumbleAction()
     m_TurnThrottleHigh = {1.0f, 1.0f, 1.0f};
 }
 
-// LAB_06cfd010.
+// Retail: 0x06cfd010
 CFuseAction* CTumbleAction::Clone() const
 {
     CTumbleAction* copy = new CTumbleAction();
@@ -840,7 +852,7 @@ CFuseAction* CTumbleAction::Clone() const
     return copy;
 }
 
-// FUN_06cff5a0.
+// Retail: 0x06cff5a0
 bool CTumbleAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -879,8 +891,9 @@ bool CTumbleAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cff940. The two turn-throttle vectors are NOT copied, so a clone keeps the
+// The two turn-throttle vectors are NOT copied, so a clone keeps the
 // constructor's (0,0,0) / (1,1,1) -- retail.
+// Retail: 0x06cff940
 void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
@@ -890,8 +903,9 @@ void CTumbleAction::CopyArchProperties(CTumbleAction const& other)
     m_EngineKill = other.m_EngineKill;
 }
 
-// LAB_06cff6c0. Retail's null tests on the Owner -> CBase conversion come after Owner is
+// Retail's null tests on the Owner -> CBase conversion come after Owner is
 // already dereferenced, so they are not guards and have no counterpart here.
+// Retail: 0x06cff6c0
 void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -954,7 +968,7 @@ CMakeInvincibleAction::CMakeInvincibleAction()
 {
 }
 
-// LAB_06cfd0a0.
+// Retail: 0x06cfd0a0
 CFuseAction* CMakeInvincibleAction::Clone() const
 {
     CMakeInvincibleAction* copy = new CMakeInvincibleAction();
@@ -962,7 +976,7 @@ CFuseAction* CMakeInvincibleAction::Clone() const
     return copy;
 }
 
-// FUN_06cff970.
+// Retail: 0x06cff970
 bool CMakeInvincibleAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -975,15 +989,16 @@ bool CMakeInvincibleAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cffa80.
+// Retail: 0x06cffa80
 void CMakeInvincibleAction::CopyArchProperties(CMakeInvincibleAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
     m_TurnOn = other.m_TurnOn;
 }
 
-// LAB_06cff9d0. Type 4 is the invincibility list key; turning off sets MaxHpLoss to 1.0f.
+// Type 4 is the invincibility list key; turning off sets MaxHpLoss to 1.0f.
 // Bytes +0x0a/+0x0b are stack residue in retail, zeroed here.
+// Retail: 0x06cff9d0
 void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -1007,7 +1022,7 @@ CDumpCargoAction::CDumpCargoAction()
     m_OriginHardpoint.Clear();
 }
 
-// FUN_06cfd110.
+// Retail: 0x06cfd110
 CFuseAction* CDumpCargoAction::Clone() const
 {
     CDumpCargoAction* copy = new CDumpCargoAction();
@@ -1015,7 +1030,7 @@ CFuseAction* CDumpCargoAction::Clone() const
     return copy;
 }
 
-// FUN_06cffaa0.
+// Retail: 0x06cffaa0
 bool CDumpCargoAction::Read(INIReader& reader)
 {
     while (reader.ReadValue())
@@ -1028,14 +1043,15 @@ bool CDumpCargoAction::Read(INIReader& reader)
     return true;
 }
 
-// FUN_06cffc80.
+// Retail: 0x06cffc80
 void CDumpCargoAction::CopyArchProperties(CDumpCargoAction const& other)
 {
     CFuseAction::CopyArchProperties(other);
     m_OriginHardpoint = other.m_OriginHardpoint;
 }
 
-// LAB_06cffb10. FuseAction::Trigger is inlined in retail.
+// FuseAction::Trigger is inlined in retail.
+// Retail: 0x06cffb10
 void CDumpCargoAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
     if (!IsTriggered())
@@ -1060,13 +1076,14 @@ char const* g_RandomHardpointName = StringAlloc("random", false); // DAT_06d8d8a
 // destruction; neither deletes the ServerFuse values.
 std::map<unsigned, CServerFuse*> ServerFuseDB::s_Fuses;
 
-// FUN_06cfd390.
+// Retail: 0x06cfd390
 std::map<unsigned, CServerFuse*>& ServerFuseDB::Get()
 {
     return s_Fuses;
 }
 
-// FUN_06cfd3a0: every non-null prototype deleted in key order, then the map cleared.
+// Every non-null prototype deleted in key order, then the map cleared.
+// Retail: 0x06cfd3a0
 void ServerFuseDB::Clear()
 {
     for (std::map<unsigned, CServerFuse*>::iterator it = s_Fuses.begin(); it != s_Fuses.end(); ++it)
@@ -1077,14 +1094,15 @@ void ServerFuseDB::Clear()
     s_Fuses.clear();
 }
 
-// FUN_06cfd4b0: one LoadFile per path in FuseDB::m_FuseINIFiles.
+// One LoadFile per path in FuseDB::m_FuseINIFiles.
+// Retail: 0x06cfd4b0
 void ServerFuseDB::LoadAll()
 {
     for (std::list<FixedString<260>>::iterator it = s_FuseINIFiles.begin(); it != s_FuseINIFiles.end(); ++it)
         LoadFile(it->Data);
 }
 
-// FUN_06cfd4e0.
+// Retail: 0x06cfd4e0
 void ServerFuseDB::LoadFile(char const* path)
 {
     INIReader reader;

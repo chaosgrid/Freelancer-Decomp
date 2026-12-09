@@ -27,7 +27,7 @@ struct ToolTipHoverInfo
           WorldPos{0.0f, 0.0f, 0.0f}, HalfExtents{0.0f, 0.0f, 0.0f}, Live(0)
     {
     }
-    // FUN_00444ee0. The Font::String member dtor that follows finds it already empty.
+    // The Font::String member dtor that follows finds it already empty.
     ~ToolTipHoverInfo() { Destroy(); }
     ToolTipHoverInfo(ToolTipHoverInfo const&) = delete;
     ToolTipHoverInfo& operator=(ToolTipHoverInfo const&) = delete;
@@ -58,6 +58,6 @@ static_assert(offsetof(ToolTipHoverInfo, Live) == 0x60, "hover +0x60");
 static_assert(offsetof(ToolTipHoverInfo, Text) == 0x10, "hover +0x10 Font::String");
 static_assert(sizeof(ToolTipHoverInfo) == 0x64, "CBaseRichTextWin +0x40c..+0x470");
 
-// FUN_004be370 -- guarded forward to the ToolTip singleton's UpdateFromHover.
+// Guarded forward to the ToolTip singleton's UpdateFromHover.
 void NNToolTipFeedHover(ToolTipHoverInfo const* info);
 

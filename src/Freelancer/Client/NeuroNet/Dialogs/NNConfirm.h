@@ -48,25 +48,22 @@ public:
     // FUN_00488320
     ~CNNConfirm() override;
 
-    // slot 9 FUN_004883b0 (RET 8); Data is an NNConfirmPayload.
+    // Data is an NNConfirmPayload.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 FUN_00488960
     void Draw() override;
-    // slot 23 LAB_004887d0 (RET 0xc)
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_00488800 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00488700 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
 private:
-    CWinControl* m_Frame;   // +0x330
-    CNNTextControl* m_Text; // +0x334
-    CWinControl* m_YesBox;  // +0x338
-    CWinControl* m_NoBox;   // +0x33c
-    CWinControl* m_YesText; // +0x340
-    CWinControl* m_NoText;  // +0x344
+    CWinControl* m_Frame;
+    CNNTextControl* m_Text;
+    CWinControl* m_YesBox;
+    CWinControl* m_NoBox;
+    CWinControl* m_YesText;
+    CWinControl* m_NoText;
 
 private:
     // The answer sequence retail inlines four times: the
@@ -82,6 +79,6 @@ private:
 // as a call.
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style);
 
-// FUN_00488a80 (cdecl) -- the same box with ids 0x75c formatted (swprintf) with Name, and Style
+// The same box with ids 0x75c formatted (swprintf) with Name, and Style
 // defaulting to "ConfirmPlayerText". Returns nothing.
 void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style);

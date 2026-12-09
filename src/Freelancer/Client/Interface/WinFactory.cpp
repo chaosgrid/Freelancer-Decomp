@@ -36,22 +36,22 @@ CWinFactory::CWinFactory(char const* name)
     WinFactoryRegister(this);
 }
 
+// Retail: 0x00579380
 CWinFactory::~CWinFactory()
 {
-    // FUN_00579380
     WinFactoryUnregister(this);
 }
 
+// Retail: 0x0059dab0
 void WinFactoryRegister(CWinFactory* factory)
 {
-    // FUN_0059dab0
     factory->Next = g_WinFactoryHead;
     g_WinFactoryHead = factory;
 }
 
+// Retail: 0x0059dad0
 void WinFactoryUnregister(CWinFactory* factory)
 {
-    // FUN_0059dad0
     CWinFactory* prev = nullptr;
     CWinFactory* walk = g_WinFactoryHead;
     while (walk != nullptr)
@@ -70,10 +70,10 @@ void WinFactoryUnregister(CWinFactory* factory)
     factory->Next = nullptr;
 }
 
+// Retail: 0x0059db20
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
                         void* payload)
 {
-    // FUN_0059db20
     if (className == nullptr)
         return nullptr;
 

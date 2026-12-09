@@ -8,16 +8,16 @@
 #include "FlashLight.h"
 #include "Port/BitCast.h"
 
-#include "Common/ClientMath.h"              // ScaleVec3 (FUN_00411d60)
-#include "Common/CliArch.h"                 // Archetype::CCliEQLightArchetype
+#include "Common/ClientMath.h"
+#include "Common/CliArch.h"
 #include "Core/GameOptions.h"
-#include "Common/MiscUtil.h"      // MiscUtilLoadTextureLibrary (FUN_0041c7e0)
+#include "Common/MiscUtil.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "Common/Hardpoint.h"
-#include "Common/CmnMisc.h"    // ICamera
+#include "Common/CmnMisc.h"
 #include "DALib/DALib.h"
-#include "DACOM/DACOM.h"          // DACOM_CRC::GetCRC32
+#include "DACOM/DACOM.h"
 #include "Shading/Shading.h" // ITextureLibrary2
 
 #include <math.h>
@@ -41,7 +41,6 @@ namespace
     // DAT_006799c8 -- set by FUN_00558580 when a set holds more than 0x20 lights.
     bool g_FlashlightBatchOverflow = false;
 
-    // DAT_005caeec (1 / 32768), DAT_005da4c0 (0.2), DAT_005da4b8 (0.9).
     float const RAND_SCALE = 3.0517578125e-05f;
     double const JITTER_SPAN = 0.20000004768371582;
     double const JITTER_BASE = 0.8999999761581421;
@@ -107,9 +106,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00557700
 FlashLight::FlashLight(Archetype::ICliObj* companion)
 {
-    // FUN_00557700.
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
 
@@ -146,10 +145,10 @@ FlashLight::FlashLight(Archetype::ICliObj* companion)
     // sets both before anything reads them.
 }
 
+// Retail: 0x00557630
 FlashLight::FlashLight(Vector const* inColor, Vector const* inMinColor, float period,
                          float inPhase, float blinkDuration, float inBulbSize, float inGlowSize)
 {
-    // FUN_00557630.
     MatrixSetIdentity(m_Orient);
     m_Pos = {0.0f, 0.0f, 0.0f};
 
@@ -177,16 +176,16 @@ FlashLight::FlashLight(Vector const* inColor, Vector const* inMinColor, float pe
     // +0x18 / +0x24 (m_BlendColor / m_GlowColor) are not written, as in FUN_00557700.
 }
 
+// Retail: 0x00557810
 void FlashLight::SetFrame(Csys const& frame)
 {
-    // FUN_00557810.
     m_Orient = frame.Orient;
     m_Pos = frame.Pos;
 }
 
+// Retail: 0x00557860
 void FlashLight::Update(float delta)
 {
-    // FUN_00557860.
     m_BlendColor = m_Color;
     m_GlowColor = m_Color;
     if (m_Rate == 0.0f)
@@ -291,14 +290,14 @@ void FlashLight::DrawBulb(ICamera* camera)
     EmitFlareQuad(&center, &r, &u);
 }
 
+// Retail: 0x00558180
 FlashLightSet::FlashLightSet()
 {
-    // FUN_00558180.
 }
 
+// Retail: 0x005581b0
 FlashLightSet::~FlashLightSet()
 {
-    // FUN_005581b0.
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
     for (; it != m_Entries.end(); ++it)
     {
@@ -311,9 +310,9 @@ FlashLightSet::~FlashLightSet()
     }
 }
 
+// Retail: 0x005582a0
 void FlashLightSet::Clear()
 {
-    // FUN_005582a0.
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
     for (; it != m_Entries.end(); ++it)
     {
@@ -327,9 +326,9 @@ void FlashLightSet::Clear()
     m_Entries.clear();
 }
 
+// Retail: 0x00558310
 void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
 {
-    // FUN_00558310.
     FlashLightEntry* entry = new FlashLightEntry;
     FlashLight* light = new FlashLight(companion);
     // An identity frame copied in again (the constructor already left the same values there).
@@ -342,9 +341,9 @@ void FlashLightSet::Add(Archetype::ICliObj* companion, int hardpointIndex)
     m_Entries.push_back(entry);
 }
 
+// Retail: 0x00558470
 void FlashLightSet::Update(CHardpointSummary const* hardpoints, float delta)
 {
-    // FUN_00558470.
     std::list<FlashLightEntry*>::iterator it = m_Entries.begin();
     for (; it != m_Entries.end(); ++it)
     {
@@ -381,9 +380,9 @@ void FlashLightSet::Draw(ICamera* camera)
         DrawFlashlightFlares(batch, count, camera);
 }
 
+// Retail: 0x00558000
 void DrawFlashlightFlares(FlashLight* const* lights, int count, ICamera* camera)
 {
-    // FUN_00558000.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 0)

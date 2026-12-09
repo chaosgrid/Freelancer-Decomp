@@ -43,8 +43,8 @@ public:
     // Retail size 0xc.
     struct FLootTarget
     {
-        BaseWatcher Watcher;            // +0x00
-        unsigned char Directed;        // +0x08
+        BaseWatcher Watcher;
+        unsigned char Directed;
     };
 
     // FUN_062ce400 (.text:062ce400-062ce48f).
@@ -56,17 +56,14 @@ public:
     CLootBehavior(CLootBehavior const&) = delete;
     CLootBehavior& operator=(CLootBehavior const&) = delete;
 
-    // Slot 1, LAB_062ce550 (RET 0xc).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
     // Slot 3, LAB_062cd5d0: `JMP FUN_062d20d0`.
     void OnEngage() override;
-    // Slot 4, FUN_062ce660.
     void OnDisengage() override;
     // Slot 5, FUN_062ce6b0 (RET 4, argument unread). Result stored at +0x0c.
     int OnEvaluateReadiness(float unused) override;
-    // Slot 7, LAB_062ceb50. Result stored at +0x10 (except the "collected" exit).
+    // Result stored at +0x10 (except the "collected" exit).
     int OnUpdate() override;
-    // Slot 10, FUN_062cedd0 (RET 4).
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // FUN_062ce740 (RET 4, non-virtual): true unless the loot object is a nearly-empty
@@ -78,12 +75,12 @@ public:
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- LootBehavior's own fields ----
-    CMoveIdea m_Move;                  // +0x2c
-    CFaceIdea m_Face;                  // +0xa4
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
     unsigned char m_HasTractor;   // +0x164, SetContext: the owner carries tractor equipment
     float m_TractorReach;          // +0x168, SetContext: tractor range * 0.75
     unsigned char m_Flag16c;          // +0x16c, ctor 1; OnApplyDirective copies DirectiveTractorBeamOp::m_Field10; no
                                     // reader
     // The original has a float here (+0x170) that the constructor sets to 13.0f; nothing reads it.
-    FLootTarget m_Target;             // +0x174
+    FLootTarget m_Target;
 };

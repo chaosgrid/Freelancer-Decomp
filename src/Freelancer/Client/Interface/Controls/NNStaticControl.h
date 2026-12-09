@@ -48,21 +48,16 @@ public:
     // FUN_00587f60 (slot 0 FUN_00587f40 is its scalar deleting wrapper)
     ~CNNStaticControl() override;
 
-    // slot 5 LAB_005896b0 (RET 4)
     void SetPosition(Vector const* newPosition) override;
-    // slot 7 LAB_00588d00 (RET 4)
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 9 LAB_00587fc0 (RET 8) -- Data is the INI_Reader positioned on this control's section
+    // Data is the INI_Reader positioned on this control's section
     bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_00588e80
     void Update() override;
-    // slot 13 LAB_00588770
     void Draw() override;
-    // slot 19 FUN_00588fe0 (RET 4)
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 34 FUN_005897d0
     void ShowToolTip() override;
-    // slot 42 LAB_00589050 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // FUN_00588540 (RET 0x3c). Callers: WinControl::CreateStaticControl FUN_005a0db0
@@ -94,25 +89,25 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
-    float m_CurRoll;                 // +0x32c
-    float m_CurPitch;                // +0x330
-    float m_CurYaw;                  // +0x334
+    float m_CurRoll;
+    float m_CurPitch;
+    float m_CurYaw;
     Vector m_StartYpr;             // +0x338 yaw, +0x33c pitch, +0x340 roll
-    unsigned char m_NoMeshRender;   // +0x344
-    unsigned char m_NoWireRender;   // +0x345
-    unsigned char m_NoColoring;     // +0x346
+    unsigned char m_NoMeshRender;
+    unsigned char m_NoWireRender;
+    unsigned char m_NoColoring;
     // The original has a byte here (+0x347) that the constructor zeroes and property 0xc (lit)
     // sets to A != 0; nothing reads it.
-    unsigned char m_UseColours;     // +0x348
-    unsigned char m_EnableRotation; // +0x349
-    unsigned char m_NoClearRender;  // +0x34a
-    unsigned char m_RenderToWindow; // +0x34b
-    unsigned char m_ZClear;         // +0x34c
-    CSpaceCamera m_Camera;           // +0x350
-    unsigned char m_MeshColour[4];   // +0x410
-    unsigned char m_WireColour[4];   // +0x414
-    float m_ForceRadius;             // +0x418
-    float m_RotationSpeed;           // +0x41c
+    unsigned char m_UseColours;
+    unsigned char m_EnableRotation;
+    unsigned char m_NoClearRender;
+    unsigned char m_RenderToWindow;
+    unsigned char m_ZClear;
+    CSpaceCamera m_Camera;
+    unsigned char m_MeshColour[4];
+    unsigned char m_WireColour[4];
+    float m_ForceRadius;
+    float m_RotationSpeed;
 
 private:
     CNNStaticControl(CNNStaticControl const&) = delete;

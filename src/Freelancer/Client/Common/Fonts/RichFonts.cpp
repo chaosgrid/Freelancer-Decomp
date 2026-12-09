@@ -6,9 +6,9 @@
 #include "RichFonts.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
-#include "Core/Globals.h"                   // CopyBoundedString (FUN_00417c50)
-#include "IDsRdl.h"                   // RdlAppendNode
+#include "Common/CmnMisc.h"
+#include "Core/Globals.h"
+#include "IDsRdl.h"
 
 #include <string.h>
 #include <windows.h>
@@ -46,9 +46,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0057e310
 void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
 {
-    // FUN_0057e310.
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, relPath, filesys);
 
@@ -90,7 +90,7 @@ void LoadRichFontsFromINI(char const* relPath, IFileSystem* filesys)
                 }
                 else
                 {
-                    faceLength = CopyBoundedString(faceName, 0x80, face);  // FUN_00417c50
+                    faceLength = CopyBoundedString(faceName, 0x80, face);
                 }
 
                 // The three style bytes are always 0.

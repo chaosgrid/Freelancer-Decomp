@@ -50,12 +50,12 @@ struct RepairItem
 {
     int Kind;                   // +0x00 0 hull, 1 collision group, 2 equipment
     unsigned short ID;          // +0x04 CollisionGroupDesc::Id / EquipDesc::Id (0 for the hull)
-    int NameIDs;                // +0x08
+    int NameIDs;
     int Cost;                   // +0x0c credits
     int HealthPercent;          // +0x10 ftol(health * 100)
     char const* IconMesh;       // +0x14 equipment only
     char const* IconMaterial;   // +0x18 equipment only
-    unsigned char Selected;    // +0x1c
+    unsigned char Selected;
 };
 
 class CNNRepair : public CWinControl, public CEventHandler
@@ -66,13 +66,13 @@ public:
     // FUN_004b2c10 (FUN_004b2bf0 the scalar deleting wrapper).
     ~CNNRepair() override;
 
-    // slot 9 FUN_004b2c90 (RET 8) -- every control, then Win3D's Create. The list is filled by
+    // Every control, then Win3D's Create. The list is filled by
     // the first Update (the revisions start at -1).
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_004b4670 -- closes without a base; otherwise Win3D's Update and, when the
+    // Closes without a base; otherwise Win3D's Update and, when the
     // player's equipment, collision groups or hull moved, the list rebuilt.
     void Update() override;
-    // slot 13 FUN_004b43b0 -- the OK button against the credits, the row layers and the three
+    // The OK button against the credits, the row layers and the three
     // frame columns, then WinControl's Draw.
     void Draw() override;
     // slot 42 LAB_004b3530 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), a check box (0x30),
@@ -113,12 +113,12 @@ private:
     float m_HealthScale;                   // +0x490 FUN_004c4f70 when the list was built
 
 private:
-    // FUN_004b39b0 -- the list rebuilt from the player's hull, collision groups and equipment,
+    // The list rebuilt from the player's hull, collision groups and equipment,
     // and the scroll range.
     void PopulateList();
-    // FUN_004b3dd0 -- the nine rows filled from m_ScrollOffset.
+    // The nine rows filled from m_ScrollOffset.
     void RefreshRows();
-    // FUN_004b40d0 -- pay for the checked items and ask the server to repair them.
+    // Pay for the checked items and ask the server to repair them.
     void DoRepair();
     // Port-only helper: the checked items' cost, inlined at 0x004b36c3, 0x004b38eb, 0x004b40f1,
     // 0x004b43c1 and 0x004b46ec.

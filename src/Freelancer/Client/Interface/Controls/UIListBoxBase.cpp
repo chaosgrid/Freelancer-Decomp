@@ -16,8 +16,8 @@
 #include <stdint.h>
 #include <string.h>
 
-unsigned char g_ListBoxShadeRGBA[4] = {0x37u, 0x49u, 0x5au, 0xffu}; // LAB_005a1e70
-unsigned char g_ListBoxLightRGBA[4] = {0x9bu, 0xcdu, 0xffu, 0xffu}; // LAB_005a1e90
+unsigned char g_ListBoxShadeRGBA[4] = {0x37u, 0x49u, 0x5au, 0xffu};
+unsigned char g_ListBoxLightRGBA[4] = {0x9bu, 0xcdu, 0xffu, 0xffu};
 
 // Constants local to this file.
 namespace
@@ -40,7 +40,7 @@ CUIListBoxBase::CUIListBoxBase()
     DrawRowRules = 0;
     Selectable = 1;
     Font = FindMenuFontImp("ListText");
-    TextScale = 0.002f;                 // DAT_005e5f88
+    TextScale = 0.002f;
 }
 
 CUIListBoxBase::~CUIListBoxBase()
@@ -76,9 +76,9 @@ bool CUIListBoxBase::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x005a2070
 bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // LAB_005a2070 (RET 8).
     SelectedIndex = -1;
     HoverIndex = -1;
     HighlightIndex = -1;
@@ -94,9 +94,9 @@ bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Retail: 0x005a2230
 void CUIListBoxBase::Update()
 {
-    // LAB_005a2230.
     CWin3D::Update();
 
     float screenX = 0.0f;
@@ -134,9 +134,9 @@ void CUIListBoxBase::Update()
     HoverIndex = FirstVisible + row;
 }
 
+// Retail: 0x005a2360
 void CUIListBoxBase::Draw()
 {
-    // LAB_005a2360.
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_TEXTURE2D);
 
@@ -308,9 +308,9 @@ void CUIListBoxBase::SetRowText(int index, wchar_t const* text)
     row->SetText(text);
 }
 
+// Retail: 0x005a1eb0
 bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
 {
-    // FUN_005a1eb0 (RET 8).
     if (index >= ItemCount)
         return false;
     if (index >= 0x100)
@@ -319,9 +319,9 @@ bool CUIListBoxBase::SetItemText(int index, wchar_t const* text)
     return true;
 }
 
+// Retail: 0x005a1f20
 int CUIListBoxBase::GetItemData(int index)
 {
-    // FUN_005a1f20 (RET 4).
     if (index == -1)
         return 0;
     if (index >= ItemCount)
@@ -331,9 +331,9 @@ int CUIListBoxBase::GetItemData(int index)
     return ItemData[index];
 }
 
+// Retail: 0x005a1f50
 int CUIListBoxBase::AddItem(wchar_t const* text, int data)
 {
-    // FUN_005a1f50 (RET 8).
     int const index = ItemCount;
     if (index >= 0x100)
         return -1;

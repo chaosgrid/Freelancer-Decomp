@@ -35,7 +35,7 @@ namespace
         return MakeVector(rotation.e[0][column], rotation.e[1][column], rotation.e[2][column]);
     }
 
-    // FUN_062c5a70
+    // Retail: 0x062c5a70
     Vector VecNegate(Vector const& v)
     {
         return MakeVector(-v.x, -v.y, -v.z);
@@ -43,8 +43,9 @@ namespace
 
 } // namespace
 
-// FUN_0632f8b0 (thiscall). D is computed from the unrounded normalised components. No guard:
+// D is computed from the unrounded normalised components. No guard:
 // a zero normal gives inf * 0, as in retail.
+// Retail: 0x0632f8b0
 void CullPlane::Set(Vector const& point, Vector const& n)
 {
     Normal = n;
@@ -63,7 +64,7 @@ void CullPlane::Set(Vector const& point, Vector const& n)
 // Helpers local to this file.
 namespace
 {
-    // FUN_0633d150 (thiscall).
+    // Retail: 0x0633d150
     void CullQuatFromAxisAngle(Quaternion& quat, Vector const& axis, float angle)
     {
         double const half = (double)(angle) * CULL_HALF;
@@ -143,9 +144,10 @@ namespace
     }
 } // namespace
 
-// FUN_0633cc20: side index of the frustum as a plane. 0 near,
+// Side index of the frustum as a plane. 0 near,
 // 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
 // above 5 the point and normal are zero.
+// Retail: 0x0633cc20
 CullPlane Geometry::Frustum::GetPlane(unsigned index) const
 {
     Vector const& apex = xform.translation;
@@ -512,8 +514,9 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     return false;
 }
 
-// .text:0633d770: true when the sphere does not reach the zone. The shape is asked again before
+// True when the sphere does not reach the zone. The shape is asked again before
 // each test, as retail does.
+// Retail: 0x0633d770
 bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone)
 {
     if (zone == nullptr)

@@ -282,6 +282,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0057da40
 bool LoadIDsIntoRdl(unsigned int ids, RenderDisplayList& rdl)
 {
     HMODULE const module = GetIDsResourceModule(ids);

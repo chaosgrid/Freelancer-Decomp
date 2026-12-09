@@ -17,15 +17,14 @@ class CWinFactory  // retail: WinFactory
 public:
     // Inline head of every WINFACTORY<T> ctor (e.g. FUN_0059c360).
     explicit CWinFactory(char const* name);
-    // FUN_00579380. Not virtual: retail's WinFactory vftable has the single Create slot.
+    // Not virtual: retail's WinFactory vftable has the single Create slot.
     ~CWinFactory();
 
-    // slot 0 (+0x00)
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
     CWinFactory* Next;        // +0x04 -- list head DAT_0067dcec
-    unsigned NameLength;     // +0x08
-    char ClassName[32];      // +0x0c
+    unsigned NameLength;
+    char ClassName[32];
 
 private:
     CWinFactory(CWinFactory const&) = delete;
@@ -54,13 +53,12 @@ public:
     }
 };
 
-// FUN_0059dab0 — push-front.
+// Push-front.
 void WinFactoryRegister(CWinFactory* factory);
 
-// FUN_0059dad0
 void WinFactoryUnregister(CWinFactory* factory);
 
-// FUN_0059db20 (cdecl) — the first factory whose name equals ClassName creates the widget,
+// The first factory whose name equals ClassName creates the widget,
 // which then takes Nickname as its name (clamped to 31 chars; null -> empty). Null when
 // ClassName is null, no factory matches or Create fails.
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,

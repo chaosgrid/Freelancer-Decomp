@@ -1,15 +1,15 @@
 // The bar characters of a base (the people standing in a room while players are in it), the
 // offers they carry and the bar scenes RTC scripts put into a room. The code is in BarCharacters.cpp.
 //
-// Retail: Content.dll, TU17 (06ea7750-06eb2670).
+// Retail: Content.dll.
 
 #pragma once
 
 #include "NPCs/NpcArchetypes.h"
 
 #include "Common/Reputation.h"
-#include "Common/FixedString.h"  // TString
-#include "Common/FLIDMaker.h"    // IDString
+#include "Common/FixedString.h"
+#include "Common/FLIDMaker.h"
 #include "Core/ContentRef.h"     // CContentRefObject (vtable 06fb43f8)
 
 #include <list>
@@ -48,7 +48,7 @@ public:
 // FUN_06ea8370, filled by TU35 FUN_06f041c0, then the body of CBarMissionOffer.
 struct BarMissionOfferData
 {
-    CRandomMissionLoader* Loader = nullptr;     // +0x00 FUN_06f4d220
+    CRandomMissionLoader* Loader = nullptr;
     CRandomMissionData* Mission = nullptr;      // +0x04 CRandomMissionLoader::CreateMission
     FixedString<24> Type;                           // +0x08 the GF_NPC "misn" type
 
@@ -72,7 +72,7 @@ public:
     BarMissionOfferData const& GetData() const { return m_Data; }
 
 private:
-    BarMissionOfferData m_Data;                  // +0x08
+    BarMissionOfferData m_Data;
 };
 
 // {kind, object} held by a bar character (8 bytes). Kind 1 = CBarBribeOffer, 2 =
@@ -89,13 +89,13 @@ enum BarOfferKind
 
 struct BarOffer
 {
-    int Kind = BAR_OFFER_NONE;                  // +0x00
+    int Kind = BAR_OFFER_NONE;
     union
     {
         CContentRefObject* Object;              // kinds 1, 2
         BaseNpcRumor const* Rumor;             // kind 3
         BaseNpcKnow const* Know;               // kind 4
-    };                                          // +0x04
+    };
 
     BarOffer() : Object(nullptr) {}
     // FUN_06eb15b0 06eb16b7-06eb16e2 (the copy inside the character copy).
@@ -127,7 +127,7 @@ struct BarCharacterDesc
     Costume Appearance;                 // +0x0c parts and count zeroed by the ctor
     unsigned int Voice;                 // +0x40 not initialised by the ctor
     unsigned int RoomID;                // +0x44 not initialised by the ctor
-    int Placement;                      // +0x48 -1
+    int Placement;
     FixedString<32> Role;                   // +0x4c empty
     FixedString<64> Fidget;                 // +0x70 empty
     IDString Nickname;                 // +0xb4 cleared
@@ -160,18 +160,18 @@ struct BarCharacter
     unsigned long Behavior;         // +0x04 -1, pub::GF::CharacterBehaviorCreate handle
     // The original has an int here (+0x08) that only the copy constructor writes; nothing reads it.
     unsigned int CharacterID;       // +0x0c 0, pub::GF::CharacterCreate
-    unsigned int RoomID;            // +0x10 0
-    unsigned int Affiliation;       // +0x14 -1
-    int Placement;                  // +0x18 -1
+    unsigned int RoomID;
+    unsigned int Affiliation;
+    int Placement;
     FixedString<32> Role;               // +0x1c empty
-    unsigned int PlayerID;          // +0x40 0
+    unsigned int PlayerID;
     int Gender;                     // +0x44 -1, pub::GF::GetCostumeSkeletonGender
-    unsigned int Voice;             // +0x48 0
+    unsigned int Voice;
     IDString Nickname;             // +0x4c cleared
     int TalkCount;                  // +0x50 0; ++ by CountTalk (BaseSupport msg 0x1b);
                                     // non-zero picks the bartender scripts 0xd/0xe + 0x15
                                     // (TU34 FUN_06f01420)
-    BarOffer Offer;                // +0x54
+    BarOffer Offer;
 };
 
 typedef std::list<BarCharacter> BarCharacterList;
@@ -188,8 +188,8 @@ extern std::map<int, CContentBase*> g_BarSceneBases;
 // BaseRoomState::Locks element (0xc, node 0x14): FUN_06eac1c0 adds / counts.
 struct BarPlacementLock
 {
-    unsigned int PlayerID;          // +0x00
-    int Placement;                  // +0x04
+    unsigned int PlayerID;
+    int Placement;
     int Count;                      // +0x08 1 on insert, ++ on a repeat
 };
 
@@ -197,8 +197,8 @@ struct BarPlacementLock
 // FUN_06eae320, dtor FUN_06eacf80.
 struct BaseRoomState
 {
-    std::list<BarPlacementLock> Locks;                     // +0x00
-    BarCharacterList Characters;                           // +0x0c
+    std::list<BarPlacementLock> Locks;
+    BarCharacterList Characters;
     std::list<BarCharacterList::iterator> CharacterRefs;   // +0x18 one per visit
 
     // FUN_06eac160 (thiscall, RET 8): a Locks entry for (PlayerId, Placement).
@@ -235,10 +235,10 @@ struct RTCScriptRole
 // FUN_06ea9f90 (the two vector destructors, member-wise here).
 struct BarScene
 {
-    CContentBase* Base;                                 // +0x00
-    int SceneID;                                        // +0x04 DAT_06fce2f8++
-    unsigned int PlayerID;                              // +0x08
-    unsigned int RoomID;                                // +0x0c
+    CContentBase* Base;
+    int SceneID;
+    unsigned int PlayerID;
+    unsigned int RoomID;
     std::vector<int> Placements;                        // +0x10 one AddLock each
     std::vector<BarCharacterList::iterator> Characters; // +0x20 one use each
 

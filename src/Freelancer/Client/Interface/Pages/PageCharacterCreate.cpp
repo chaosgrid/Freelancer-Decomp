@@ -5,35 +5,35 @@
 
 #include "PageCharacterCreate.h"
 
-#include "NeuroNet/Chat/ChatInit.h"            // ChatGetBaseName (FUN_0046b890), ChatGetShipArchName (FUN_0046b6c0)
-#include "Common/Graphics/EngineCharacter.h"     // EngineCharacterBody
-#include "Core/FrameTimer.h"           // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Common/Fonts/IDsRdl.h"              // RdlClear, LoadIDsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph
-#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Network/LoginMgr.h"            // g_LoginMgr (DAT_0067e7b8)
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Common/Graphics/EngineCharacter.h"
+#include "Core/FrameTimer.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"         // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
-#include "NeuroNet/Dialogs/NNError.h"             // CNNError::RunModal (FUN_00473cb0)
-#include "PageCharacterSelect.h" // g_CharacterCreateSelection (DAT_0067bcf8)
-#include "Space/Cameras/SpaceCamera.h"         // AsCamera, CSpaceCamera::SetHalfFovX (FUN_0040f8c0)
-#include "Space/SceneObjDraw.h" // CSpaceCamera::SetNearFar (FUN_0040fb60)
+#include "NeuroNet/Dialogs/NNError.h"
+#include "PageCharacterSelect.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/SceneObjDraw.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"        // ToolTipHoverInfo
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
 #include "Interface/UIPage/UIWinDeform.h"
 #include "Interface/UIPage/UIWinObject.h"
-#include "Interface/Win3D.h"                // Win3DGetCamera (FUN_0059da60), Win3DGetMouseRay (FUN_0059da70)
-#include "Common/Graphics/OpenGL.h"      // Win3DVec3Add (FUN_00423b30)
+#include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"
 #include "MenuNavState.h"
 
-#include "Common/FLIDMaker.h"            // CreateID, ID_String
-#include "Common/NewCharDB.h"       // NewChar::TheDB, NewCharPackage, NewCharPilot
-#include "Server/IServerTypes.h"  // SCreateCharacterInfo
-#include "Common/Universe.h"      // Archetype::GetShipID
-#include "DACOM/DACOM.h"                // FDUMP
+#include "Common/FLIDMaker.h"
+#include "Common/NewCharDB.h"
+#include "Server/IServerTypes.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
-#include <stdint.h>               // uintptr_t
+#include <stdint.h>
 #include <string.h>
 #include <wchar.h>                // wcscmp, wcscpy
 #include <sstream>
@@ -100,6 +100,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0067a890
 CPageCharacterCreate& GetPageCharacterCreate()
 {
     return g_PageCharacterCreate;
@@ -129,16 +130,18 @@ CPageCharacterCreate::CPageCharacterCreate(CreateCharacterInfo* newSelection)
     // is what the initialisers above reproduce.
 }
 
+// Retail: 0x005600c0
 CPageCharacterCreate::~CPageCharacterCreate()
 {
-    // FUN_005600c0.
 }
 
+// Retail: 0x005602a0
 int CPageCharacterCreate::GetResult() const
 {
     return m_Result;
 }
 
+// Retail: 0x005602b0
 bool CPageCharacterCreate::Load(char const* fullPath)
 {
     if (!m_Desc.LoadFromFile(fullPath))
@@ -147,14 +150,15 @@ bool CPageCharacterCreate::Load(char const* fullPath)
     return true;
 }
 
+// Retail: 0x005602e0
 bool CPageCharacterCreate::HasResult() const
 {
     return m_Result != MENU_STATE_NONE;
 }
 
+// Retail: 0x005602f0
 void CPageCharacterCreate::Destroy()
 {
-    // FUN_005602f0.
     UnregisterEvent(USER_CANCEL);
     UIPage::CMasterWin::Destroy();
 }
@@ -267,9 +271,9 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x00560c00
 void CPageCharacterCreate::ShowSelection(bool withCostume)
 {
-    // FUN_00560c00 (RET 4).
     m_CharacterName->ClearText();
     m_CharacterName->SetText(m_Selection->Name, nullptr);
 
@@ -380,9 +384,9 @@ void CPageCharacterCreate::ReadNameIntoSelection()
     }
 }
 
+// Retail: 0x00561560
 void CPageCharacterCreate::Confirm()
 {
-    // FUN_00561560.
     ReadNameIntoSelection();
 
     if (m_Selection->Name[0] == L'\0')
@@ -407,9 +411,9 @@ void CPageCharacterCreate::Confirm()
     BeginLeave();
 }
 
+// Retail: 0x00561630
 bool CPageCharacterCreate::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
-    // LAB_00561630 (RET 0xc).
     bool back = false;
     bool confirm = false;
     if (msg == WIN_MSG_COMMAND)
@@ -466,9 +470,9 @@ bool CPageCharacterCreate::MouseEvent(Win3DMouseEvent const* event)
     return false;
 }
 
+// Retail: 0x00561b20
 void CPageCharacterCreate::BeginLeave()
 {
-    // FUN_00561b20.
     m_Leaving = 1;
     m_SlideT = 0.0;
 
@@ -490,9 +494,9 @@ void CPageCharacterCreate::BeginLeave()
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
+// Retail: 0x00561790
 void CPageCharacterCreate::Update()
 {
-    // LAB_00561790.
     // m_SelectShip is enabled only while the name box holds text.
     unsigned char const hasName = (m_CharacterName->GetTextDisplay().GetElementCount() != 0) ? 1 : 0;
     m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
@@ -590,8 +594,8 @@ void CPageCharacterCreate::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x00566500
 void CPageCharacterCreate::Draw()
 {
-    // FUN_00566500.
     CWin3D::Draw();
 }

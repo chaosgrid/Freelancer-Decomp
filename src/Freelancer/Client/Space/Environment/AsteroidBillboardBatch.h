@@ -35,20 +35,20 @@ struct BillboardVertexCursor
     explicit BillboardVertexCursor(int inStride);
     ~BillboardVertexCursor();
 
-    // FUN_00552b10: Ptr += Stride. The argument is never read.
+    // Ptr += Stride. The argument is never read.
     void Advance(int unused);
 
-    unsigned char* Ptr; // +0x00
-    int Stride;         // +0x04
+    unsigned char* Ptr;
+    int Stride;
 };
 
 // One saved vertex, 0x18 bytes (batch +0x28 and +0x40).
 struct BillboardSavedVertex
 {
-    Vector Pos;         // +0x00
-    unsigned Color;     // +0x0c
-    float u;            // +0x10
-    float v;            // +0x14
+    Vector Pos;
+    unsigned Color;
+    float u;
+    float v;
 };
 
 // DAT_006797d0, 0x84 bytes.
@@ -60,7 +60,6 @@ enum BillboardBatchFlag
     BILLBOARD_FLAG_QUADS = 0x4      // vertices 0 and 2 of each four are saved and rewritten, turning the quad into two triangles
 };
 
-// Retail size 0x84.
 class AsteroidBillboardBatch
 {
 public:
@@ -69,15 +68,15 @@ public:
     // FUN_0054db70.
     ~AsteroidBillboardBatch();
 
-    // FUN_0054f960: release the held pipeline (+0x0c) and vertex-buffer manager (+0x10), then
+    // Release the held pipeline (+0x0c) and vertex-buffer manager (+0x10), then
     // hold and AddRef the new ones that are not null.
     void SetInterfaces(IRenderPipeline* inPipeline, IVertexBufferManager* inVBMgr);
-    // FUN_0054f9c0: flags bits 0..2, the counters, colour -1, UV 0, primitive 0x7fffffff.
+    // Flags bits 0..2, the counters, colour -1, UV 0, primitive 0x7fffffff.
     void Reset();
-    // FUN_0054f830: the three cursors from the locked vertex pointer. The strides come from
+    // The three cursors from the locked vertex pointer. The strides come from
     // the batch's own lock FVF (+0x18); the offsets from InFvf.
     void BindCursors(unsigned char* base, unsigned inFvf);
-    // FUN_0054fd30: one vertex at the current colour and UV.
+    // One vertex at the current colour and UV.
     void Vertex(float x, float y, float z);
 
     unsigned Prim;                  // +0x00 0x7fffffff when idle, 4 (triangle list) in use
@@ -86,25 +85,24 @@ public:
     IRenderPipeline* Pipeline;      // +0x0c AddRef'd
     IVertexBufferManager* VBMgr;    // +0x10 AddRef'd
     VertexMemoryLock Lock;         // +0x14 borrowed listing and locked vertices
-    int LockedCount;                // +0x24
-    BillboardSavedVertex Saved[2]; // +0x28
+    int LockedCount;
+    BillboardSavedVertex Saved[2];
     unsigned char Flags;            // +0x58 bit 0 save-first, bit 1 close-loop, bit 2 quads
-    unsigned QuadCounter;           // +0x5c
-    float u;                        // +0x60
-    float v;                        // +0x64
+    unsigned QuadCounter;
+    float u;
+    float v;
     unsigned Color;                 // +0x68 D3DCOLOR
-    BillboardVertexCursor PosCursor;   // +0x6c
-    BillboardVertexCursor ColorCursor; // +0x74
-    BillboardVertexCursor UVCursor;    // +0x7c
+    BillboardVertexCursor PosCursor;
+    BillboardVertexCursor ColorCursor;
+    BillboardVertexCursor UVCursor;
 
 private:
     AsteroidBillboardBatch(AsteroidBillboardBatch const&) = delete;
     AsteroidBillboardBatch& operator=(AsteroidBillboardBatch const&) = delete;
 };
 
-// DAT_006797d0.
 extern AsteroidBillboardBatch g_AsteroidBillboardBatch;
 
-// FUN_0054f800 (cdecl): SetRenderState for each {state, value} pair up to a zero state.
+// SetRenderState for each {state, value} pair up to a zero state.
 void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table);
 

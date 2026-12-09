@@ -123,14 +123,13 @@ public:
 
     // Inlined in ChatInit.
     ChatChannelTable();
-    // FUN_00469e60
     ~ChatChannelTable();
 
-    // FUN_0045f860 (thiscall, RET 8) -- a copy of Name under Id. A new id also gets a zeroed
+    // A copy of Name under Id. A new id also gets a zeroed
     // ChatPlayerInfo; an existing one gets its name replaced and its info zeroed. Either way
     // the generation goes up and an FDUMP notice says which case it was.
     void AddChannel(ChatID id, RenderDisplayList const& name);
-    // FUN_0045fb40 -- drop every player entry (byte 2 == 0 and not CHAT_ID_NONE) with its info
+    // Drop every player entry (byte 2 == 0 and not CHAT_ID_NONE) with its info
     // and name; generation + 1.
     void RemovePlayerChannels();
     // The inlined find at every caller: the name RDL for Id, or null.
@@ -138,9 +137,9 @@ public:
     // FUN_0046e610-based lookups of the +0x18 map.
     ChatPlayerInfo* FindPlayerInfo(ChatID id);
 
-    NameMap Names;                                 // +0x00
-    int Generation;                                 // +0x14
-    std::map<unsigned, ChatPlayerInfo> PlayerInfo; // +0x18
+    NameMap Names;
+    int Generation;
+    std::map<unsigned, ChatPlayerInfo> PlayerInfo;
 
 private:
     ChatChannelTable(ChatChannelTable const&) = delete;
@@ -156,8 +155,8 @@ private:
 // An entry is 0x10: RenderDisplayList + a second-rounded clock stamp at +0x0c.
 struct ChatMessageEntry
 {
-    RenderDisplayList Body;     // +0x00
-    int TimestampMs = 0;        // +0x0c
+    RenderDisplayList Body;
+    int TimestampMs = 0;
 };
 
 // +0x18 / +0x28: a generation followed by the RenderDisplayList it versions. The two DAT_
@@ -179,16 +178,15 @@ struct ChatMessageStore
 {
     // FUN_004699d0 (thiscall, RET 0xc)
     ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs);
-    // FUN_004688b0
     ~ChatMessageStore();
 
     // FUN_004683b0 -- the entry to write the next message into (see ChatInit.cpp).
     ChatMessageEntry* Acquire();
-    // FUN_0046a300 -- recycle the oldest active entry into the pool (no-op when none).
+    // Recycle the oldest active entry into the pool (no-op when none).
     void RecycleOldest();
-    // FUN_004684e0 -- rebuild Recent from the newest messages within the age and count limits.
+    // Rebuild Recent from the newest messages within the age and count limits.
     void RebuildRecent();
-    // FUN_004686e0 -- rebuild All from every active message.
+    // Rebuild All from every active message.
     void RebuildAll();
     // The inlined "unlink this entry from the active list and return it to the pool" tail of
     // FUN_00463630 and FUN_0046a150. False when Entry is not on the active list.
@@ -197,13 +195,13 @@ struct ChatMessageStore
     // snapshots rebuilt.
     void DiscardAll();
 
-    std::list<ChatMessageEntry*> Active;   // +0x00
-    std::list<ChatMessageEntry*> Free;     // +0x0c
-    ChatDisplaySnapshot All;               // +0x18
-    ChatDisplaySnapshot Recent;            // +0x28
-    int LastClockMs;                        // +0x38
-    int MaxAgeMs;                           // +0x3c
-    int MaxCount;                           // +0x40
+    std::list<ChatMessageEntry*> Active;
+    std::list<ChatMessageEntry*> Free;
+    ChatDisplaySnapshot All;
+    ChatDisplaySnapshot Recent;
+    int LastClockMs;
+    int MaxAgeMs;
+    int MaxCount;
 
 private:
     ChatMessageStore(ChatMessageStore const&) = delete;
@@ -212,16 +210,16 @@ private:
 
 // ---------------------------------------------------------------------------------------------
 // Globals (see the table at the top).
-extern ChatMessageStore* g_ChatMessageStore;                 // DAT_0066da60
-extern ChatDisplaySnapshot* g_ChatAllMessages;               // DAT_0066da64
-extern ChatDisplaySnapshot* g_ChatRecentMessages;            // DAT_0066da68
-extern std::map<unsigned, RenderDisplayList*>* g_ChatSystemNameCache; // DAT_0066da70
-extern std::map<unsigned, RenderDisplayList*>* g_ChatShipArchNameCache; // DAT_0066da74
-extern std::map<unsigned, RenderDisplayList*>* g_ChatBaseNameCache; // DAT_0066da78
-extern ChatChannelTable* g_ChatChannelTable;                 // DAT_0066da7c
+extern ChatMessageStore* g_ChatMessageStore;
+extern ChatDisplaySnapshot* g_ChatAllMessages;
+extern ChatDisplaySnapshot* g_ChatRecentMessages;
+extern std::map<unsigned, RenderDisplayList*>* g_ChatSystemNameCache;
+extern std::map<unsigned, RenderDisplayList*>* g_ChatShipArchNameCache;
+extern std::map<unsigned, RenderDisplayList*>* g_ChatBaseNameCache;
+extern ChatChannelTable* g_ChatChannelTable;
 extern CMsgWin* g_ChatMsgWin;                                  // DAT_0066da80 (MsgWin.h)
-extern CNNGroupControl* g_ChatGroupControl;                    // DAT_0066da84
-extern bool g_ChatMsgWinWanted;                              // DAT_0066da88
+extern CNNGroupControl* g_ChatGroupControl;
+extern bool g_ChatMsgWinWanted;
 
 // The four "system notice" prefixes FUN_004690c0 builds (style 0x3ea8 + an IDS string, or the
 // English debug text when the resource is missing).
@@ -243,19 +241,19 @@ ChatMessageEntry* ChatAcquireEntry();
 void ChatCommitEntries();
 
 // ---------------------------------------------------------------------------------------------
-// FUN_004690c0 -- build everything above (called once from the pre-init tail).
+// Build everything above (called once from the pre-init tail).
 void ChatInit();
 // FUN_00469b30 -- tear it all down (atexit teardown 0x005b222d).
 void ChatShutdown();
 
-// FUN_0046a150 (cdecl) -- IChatClient slot 0: a chat message from Sender. The group channel goes
+// IChatClient slot 0: a chat message from Sender. The group channel goes
 // to NN_GroupControl's wire handler; everything else is decoded into a new message entry.
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes);
 
-// FUN_0046aa10 (cdecl) -- IClient slot 110: a player joined. Name becomes the player's channel
+// IClient slot 110: a player joined. Name becomes the player's channel
 // name; with bNotify the "New player:" notice is posted.
 void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify);
-// FUN_0046aeb0 (cdecl) -- IClient slot 111: a player left. With bNotify the "Departing player:"
+// IClient slot 111: a player left. With bNotify the "Departing player:"
 // notice (with the player's name) is posted; the player's info and name are dropped.
 void ChatPlayerLeft(unsigned playerID, bool notify);
 // FUN_0046ad60 / FUN_0046add0 / FUN_0046ae40 (cdecl) -- set one ChatPlayerInfo field of an
@@ -277,7 +275,7 @@ bool ChatIsInputOpen();
 void ChatShowMsgWin(bool show);
 // FUN_0046b650 -- destroy the MsgWin tree (caller 0x005739ef).
 void ChatDestroyMsgWin();
-// FUN_0046b450 (cdecl) -- NN_Trade moves the chat window: Mode 0 to the normal place, 1 to the
+// NN_Trade moves the chat window: Mode 0 to the normal place, 1 to the
 // trade layout. No-op without a MsgWin or for any other Mode.
 void ChatPlaceMsgWinForTrade(int mode);
 
@@ -292,9 +290,7 @@ void ChatGroupTradeRequestRemoved(unsigned shipID);
 // FUN_0046b0f0 (IClient slot 115): empty the list, FUN_0057db50(Text, wcslen(Text), &list, 0),
 // ++counter. No null test on Text.
 void ChatSetServerMotd(const wchar_t* text);
-// FUN_0046b0d0
 RenderDisplayList* ChatGetServerMotdRdl();
-// FUN_0046b0e0
 int ChatGetServerMotdVersion();
 
 // ---------------------------------------------------------------------------------------------
@@ -309,7 +305,7 @@ RenderDisplayList* ChatGetShipArchName(unsigned shipArchID);
 // FUN_0046b890 -> FUN_0046b8b0: Universe::get_base(Id), IBase vt+8 (strid_name).
 RenderDisplayList* ChatGetBaseName(unsigned baseID);
 
-// FUN_0046a3c0 (cdecl) -- open (bOpen) or close the chat input line "CTID" (ChatTextInputDisplay).
+// Open (bOpen) or close the chat input line "CTID" (ChatTextInputDisplay).
 void ChatSetInputOpen(bool open);
 
 // FUN_0046b170 / FUN_0046b2b0 (cdecl) -- multiplayer only: forget the group and its requests,

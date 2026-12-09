@@ -351,9 +351,10 @@ namespace Archetype
 
 }  // namespace Archetype
 
-// .text:062ef3d0, ?DecodeType@@YAIPBD@Z -- a global export. No match warns and answers 0; no
+// ?DecodeType@@YAIPBD@Z -- a global export. No match warns and answers 0; no
 // null test of Name in retail. Keys Collision::Load's damage-by-object-type map
 // (Collision.cpp) and the archetype `type =` handler.
+// Retail: 0x062ef3d0
 unsigned __cdecl DecodeType(char const* name)
 {
     unsigned count = sizeof(Archetype::g_ObjectTypes) / sizeof(Archetype::g_ObjectTypes[0]);
@@ -420,10 +421,11 @@ namespace Archetype
         ExplosionArch.Clear();
     }
 
-    // FUN_062f01f0: the three string members cleared, an empty surfaces map, then
+    // The three string members cleared, an empty surfaces map, then
     // operator=(Other). Deviation: retail never initialises Companion (+0x04), so operator='s
     // Release of the old companion runs on garbage; the port starts it at null. The only
     // callers are the leaf copy constructors, reachable only through the export table.
+    // Retail: 0x062f01f0
     CRootArchetype::CRootArchetype(CRootArchetype const& other)
     {
         Companion = nullptr;
@@ -728,7 +730,6 @@ namespace Archetype
 
     PhyArch::Part const* CRootArchetype::GetPhyPart(unsigned partID) const
     {
-        // Retail 0x90d70.
         std::map<unsigned int, PhyArch::Part>::const_iterator it = PhyParts.find(partID);
         if (it == PhyParts.end())
             return nullptr;

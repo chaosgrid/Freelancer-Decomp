@@ -33,17 +33,17 @@ class CWinControl;
 // Retail 0x1c-byte ButtonMover entry.
 struct ButtonMoveEntry
 {
-    Vector Start;      // +0x00
-    Vector End;        // +0x0c
-    CWinControl* Control; // +0x18
+    Vector Start;
+    Vector End;
+    CWinControl* Control;
 };
 
 // Retail 0x0c-byte ButtonScaler entry.
 struct ButtonScaleEntry
 {
-    float From;          // +0x00
-    float To;            // +0x04
-    CWinControl* Control; // +0x08
+    float From;
+    float To;
+    CWinControl* Control;
 };
 
 class CButtonMover  // retail: ButtonMover
@@ -58,15 +58,15 @@ public:
     // lets Update apply it through the control's SetProperty(6, Position, 0).
     virtual bool OnMoveStep(CWinControl* control, Vector const* position);
 
-    // FUN_0055dee0 (RET 0xc) -- append {Start, End, Control}.
+    // Append {Start, End, Control}.
     void AddButton(CWinControl* control, Vector const* start, Vector const* end);
-    // FUN_0055e120 (RET 4) -- also clears the list, so callers Start first and AddButton after.
+    // Also clears the list, so callers Start first and AddButton after.
     void Start(float seconds);
-    // FUN_0055e170 -- advance by the frame time and move every control.
+    // Advance by the frame time and move every control.
     void Update();
-    // FUN_0055e280 -- the +0x18 active flag (the same function serves ButtonScaler).
+    // The +0x18 active flag (the same function serves ButtonScaler).
     bool IsActive() const { return m_Active; }
-    // FUN_0055e290 -- when active: stop and put every control at its End, then OnFinished.
+    // When active: stop and put every control at its End, then OnFinished.
     void Finish();
     // Port-only (WidescreenHUDShiftScope.cpp): how far the running move is, 0..1; 1 when idle.
     float GetProgress() const { return m_Active && m_Duration > 0.0f ? m_Elapsed / m_Duration : 1.0f; }
@@ -75,10 +75,10 @@ protected:
     // No destructor in retail; derived destructors free the list inline.
     ~CButtonMover() {}
 
-    std::vector<ButtonMoveEntry> m_Entries; // +0x04
-    float m_Elapsed;                         // +0x14
-    bool m_Active;                          // +0x18
-    float m_Duration;                        // +0x1c
+    std::vector<ButtonMoveEntry> m_Entries;
+    float m_Elapsed;
+    bool m_Active;
+    float m_Duration;
 };
 
 class CButtonScaler  // retail: ButtonScaler
@@ -93,20 +93,20 @@ public:
     // Update rescale the control's engine instance.
     virtual bool OnScaleStep(CWinControl* control, float const* scale);
 
-    // FUN_0055e360 (RET 0xc) -- append {From, To, Control}.
+    // Append {From, To, Control}.
     void AddButton(CWinControl* control, float from, float to);
-    // FUN_0055e590 (RET 4) -- also clears the list.
+    // Also clears the list.
     void Start(float seconds);
-    // FUN_0055e5e0 -- advance by the frame time and rescale every control.
+    // Advance by the frame time and rescale every control.
     void Update();
-    // FUN_0055e280 -- shared with ButtonMover (same +0x18 byte).
+    // Shared with ButtonMover (same +0x18 byte).
     bool IsActive() const { return m_Active; }
 
 protected:
     ~CButtonScaler() {}
 
-    std::vector<ButtonScaleEntry> m_Entries; // +0x04
-    float m_Elapsed;                          // +0x14
-    bool m_Active;                           // +0x18
-    float m_Duration;                         // +0x1c
+    std::vector<ButtonScaleEntry> m_Entries;
+    float m_Elapsed;
+    bool m_Active;
+    float m_Duration;
 };

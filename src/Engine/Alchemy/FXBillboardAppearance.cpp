@@ -209,37 +209,37 @@ namespace AlchemyImpl
         // FUN_06215b50, rect FUN_06237e20, perp FUN_062354d0, oriented FUN_0622b990, dust
         // FUN_06212010, beam FUN_06204cb0.
         const BillboardRampSlot g_BasicSingleRamps[] = {
-            {0x04FC9016u, &CSet::SizeRamp},           // +0x70
-            {0xF7C2EBA9, &CSet::PrimarySizeRamp},    // +0x78
-            {0x05DB630Eu, &CSet::TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &CSet::AxisOverrideRamp},   // +0x80
-            {0xE0E97650, &CSet::CommonTexFrameRamp}, // +0x88
+            {0x04FC9016u, &CSet::SizeRamp},
+            {0xF7C2EBA9, &CSet::PrimarySizeRamp},
+            {0x05DB630Eu, &CSet::TexFrameRamp},
+            {0x015A6F47u, &CSet::AxisOverrideRamp},
+            {0xE0E97650, &CSet::CommonTexFrameRamp},
         };
         const BillboardRampSlot g_RectSingleRamps[] = {
-            {0x04FC9016u, &CSet::SizeRamp},         // +0x70
-            {0xFBA203B8, &CSet::PrimarySizeRamp},  // +0x78
-            {0xE48DDAE2, &CSet::TexFrameRamp},     // +0x7c
-            {0x1266735Fu, &CSet::AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &CSet::FrameRamp},        // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},
+            {0xFBA203B8, &CSet::PrimarySizeRamp},
+            {0xE48DDAE2, &CSet::TexFrameRamp},
+            {0x1266735Fu, &CSet::AxisOverrideRamp},
+            {0x015A6F47u, &CSet::FrameRamp},
         };
         const BillboardRampSlot g_PerpSingleRamps[] = {
-            {0x04FC9016u, &CSet::SizeRamp},        // +0x70
-            {0xF7C2EBA9, &CSet::PrimarySizeRamp}, // +0x78
-            {0x015A6F47u, &CSet::TexFrameRamp},    // +0x7c
+            {0x04FC9016u, &CSet::SizeRamp},
+            {0xF7C2EBA9, &CSet::PrimarySizeRamp},
+            {0x015A6F47u, &CSet::TexFrameRamp},
         };
         const BillboardRampSlot g_OrientedSingleRamps[] = {
-            {0x04FC9016u, &CSet::SizeRamp},         // +0x70
-            {0xFBA203B8, &CSet::PrimarySizeRamp},  // +0x78
-            {0xF267B8E1, &CSet::TexFrameRamp},     // +0x7c
-            {0xFA03992F, &CSet::AxisOverrideRamp}, // +0x80
-            {0x015A6F47u, &CSet::FrameRamp},        // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},
+            {0xFBA203B8, &CSet::PrimarySizeRamp},
+            {0xF267B8E1, &CSet::TexFrameRamp},
+            {0xFA03992F, &CSet::AxisOverrideRamp},
+            {0x015A6F47u, &CSet::FrameRamp},
         };
         const BillboardRampSlot g_BeamSingleRamps[] = {
-            {0x04FC9016u, &CSet::SizeRamp},           // +0x70
-            {0xFBA203B8, &CSet::PrimarySizeRamp},    // +0x78
-            {0xE48DDAE2, &CSet::CommonTexFrameRamp}, // +0x88
-            {0x1266735Fu, &CSet::TexFrameRamp},       // +0x7c
-            {0x015A6F47u, &CSet::FrameRamp},          // +0x84
+            {0x04FC9016u, &CSet::SizeRamp},
+            {0xFBA203B8, &CSet::PrimarySizeRamp},
+            {0xE48DDAE2, &CSet::CommonTexFrameRamp},
+            {0x1266735Fu, &CSet::TexFrameRamp},
+            {0x015A6F47u, &CSet::FrameRamp},
         };
 
         // Kind 0x202 getters (+0x40), BasicApp_CommonTexFrame 0xF52B8DD5 in all six: basic
@@ -590,7 +590,7 @@ namespace AlchemyImpl
         MakeRampColorRamp(grey, &descriptor.ColorRamp);
     }
 
-    // FUN_06215570.
+    // Retail: 0x06215570
     void BuildBasicDescriptorRamps(CAppearanceRampDescriptor& descriptor)
     {
         BuildDescriptorHead(descriptor);

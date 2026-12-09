@@ -34,6 +34,7 @@ CDosFileSystem::CDosFileSystem()
     m_RootPath[1] = '\0';
 }
 
+// Retail: 0x06b74470
 Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
     // Retail compares 0xB bytes, which equals strcmp.

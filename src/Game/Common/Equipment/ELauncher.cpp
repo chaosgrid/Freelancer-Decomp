@@ -11,11 +11,11 @@
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"    // EquipStatus, EquipStatusFlag*
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"     // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
@@ -208,7 +208,6 @@ bool CELauncher::Connect(char const* hpName)
 
 void CELauncher::Disconnect()
 {
-    // RVA 0x3a1f0
     for (unsigned barrel = 0; barrel < 8; ++barrel)
         m_Barrels[barrel].EngineIndex = INVALID_ENGINE_INSTANCE;
     CAttachedEquip::Disconnect();
@@ -505,6 +504,5 @@ Archetype::CLauncherArchetype const* CELauncher::LauncherArch() const
 
 Archetype::CProjectileArchetype const* CELauncher::ProjectileArch() const
 {
-    // RVA 0x369c0 (ICF-shared).
     return static_cast<Archetype::CProjectileArchetype const*>(m_Projectile);
 }

@@ -6,18 +6,18 @@
 #include "NNStaticControl.h"
 #include "Space/HUD/WidescreenHUDShiftScope.h"   // port-only (widescreen)
 
-#include "Common/Graphics/EngineLight.h"         // CEngineLight::ClearRegisteredList (FUN_004101e0)
-#include "Core/GameOptions.h"         // GetGameOption (FUN_005792b0)
+#include "Common/Graphics/EngineLight.h"
+#include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"            // g_RenderSurfaceWidth / Height
-#include "Core/FrameTimer.h"           // GetClientFrameTimeCapped
-#include "UIPulse.h"          // g_NNPaletteCyan / _679b94
-#include "ToolTipHoverInfo.h"        // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
+#include "Core/FrameTimer.h"
+#include "UIPulse.h"
+#include "ToolTipHoverInfo.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DEngineSubmit.h"  // FUN_0059efa0 / FUN_00434630 / FUN_00434670
+#include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"      // Win3DEnable / Disable, viewport and projection helpers
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/INIReader.h"           // INI_Reader
 #include "X86Math/X86Math.h"
 
@@ -43,7 +43,6 @@ namespace
 
     // DAT_005db098 -- Update's "already at the start angle" threshold.
     float const ANGLE_EPSILON = 9.99999975e-05f;
-    // DAT_005c7f68
     float const INV255 = 1.0f / 255.0f;
     // The render-to-window camera's vertical field of view.
     float const WINDOW_FOV_Y = 35.0f;
@@ -151,16 +150,16 @@ CNNStaticControl::~CNNStaticControl()
     // FUN_00587f60. Nothing to free.
 }
 
+// Retail: 0x005896b0
 void CNNStaticControl::SetPosition(Vector const* newPosition)
 {
-    // LAB_005896b0 (RET 4).
     m_RequestedPosition = *newPosition;
 
     Vector placed;
     if ((m_PositionFlags & WIN_POSITION_ADD_OFFSET) != 0)
     {
         Vector attach;
-        GetAttachPosition(&attach); // slot 41
+        GetAttachPosition(&attach);
         placed.x = attach.x + newPosition->x;
         placed.y = attach.y + newPosition->y;
         placed.z = attach.z + newPosition->z;
@@ -216,11 +215,11 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Retail: 0x00587fc0
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
-    // LAB_00587fc0 (RET 8).
-    CWin3D::Reparent(this, newParent); // FUN_0059dd00
-    Win3DRegister(this);            // FUN_0059dbf0
+    CWin3D::Reparent(this, newParent);
+    Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     INIReader* const ini = static_cast<INIReader*>(data);
@@ -228,9 +227,9 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
     {
         while (ini->ReadValue())
         {
-            if (ini->IsValue("mesh")) // DAT_005dba88
+            if (ini->IsValue("mesh"))
             {
-                SetMesh(ini->GetValueString(), 0); // slot 38
+                SetMesh(ini->GetValueString(), 0);
                 continue;
             }
             if (ini->IsValue("mouse_size"))
@@ -353,8 +352,8 @@ void CNNStaticControl::Update()
     {
         m_CurYaw = (float)(GetClientFrameTimeCapped() *
                                         (double)m_RotationSpeed +
-                                    (double)m_CurYaw); // FUN_0042d680
-        SetOrientation(&identity); // slot 7
+                                    (double)m_CurYaw);
+        SetOrientation(&identity);
         CWin3D::Update();
         return;
     }
@@ -372,25 +371,25 @@ void CNNStaticControl::Update()
         m_CurPitch = m_StartYpr.y;
         m_CurYaw = m_StartYpr.x;
         m_CurRoll = m_StartYpr.z;
-        SetOrientation(&identity); // slot 7
+        SetOrientation(&identity);
     }
     CWin3D::Update();
 }
 
+// Retail: 0x00588770
 void CNNStaticControl::Draw()
 {
     // Port-only: owners that walk their children themselves (CHUDTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
-    // LAB_00588770.
-    CWin3D::Draw(); // FUN_0059e5c0
+    CWin3D::Draw();
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0)
         return;
-    CEngineLight::ClearRegisteredList(); // FUN_004101e0
+    CEngineLight::ClearRegisteredList();
     if (!HasInstance(this))
     {
         PostDraw(); // slot 39 (+0x9c), 0x00588ce2
@@ -429,15 +428,15 @@ void CNNStaticControl::Draw()
     if (m_ForceRadius != 0.0f)
         scale = m_ForceRadius / radius;
 
-    CSpaceCamera* viewCamera = Win3DGetCamera(); // DAT_0067dbf8
+    CSpaceCamera* viewCamera = Win3DGetCamera();
     int savedViewport[4];
     Vector placed;
     if (m_RenderToWindow != 0)
     {
         // The instance's box projected by the Win3D camera, truncated, shrunk by two pixels and
         // flipped in y; off-screen or clipped boxes draw nothing.
-        Win3DGetViewport(0xba2, savedViewport); // FUN_00422390
-        float const* const at = (const float*)m_MeshHolder.GetPosition(); // FUN_00420fb0
+        Win3DGetViewport(0xba2, savedViewport);
+        float const* const at = (const float*)m_MeshHolder.GetPosition();
         placed = {at[0], at[1], at[2]};
         ICamera* const winCamera = AsCamera(Win3DGetCamera());
         float x = 0.0f;
@@ -468,10 +467,10 @@ void CNNStaticControl::Draw()
         rect[1] = top + 2;
         rect[2] = right - 2;
         rect[3] = bottom - 2;
-        int const height = (int)g_RenderSurfaceHeight; // DAT_00610854
+        int const height = (int)g_RenderSurfaceHeight;
         if (rect[1] >= height || rect[3] >= height)
             return;
-        int const width = (int)g_RenderSurfaceWidth; // DAT_00610850
+        int const width = (int)g_RenderSurfaceWidth;
         if (rect[0] >= width || rect[2] >= width)
             return;
         if (rect[0] < 0 || rect[2] < 0 || rect[1] < 0 || rect[3] < 0)
@@ -480,15 +479,15 @@ void CNNStaticControl::Draw()
         // The instance moved in front of the window camera, fitted to the rect with the Win3D
         // camera's near / far (FUN_0040fb60).
         Vector const behind = {0.0f, 0.0f, WINDOW_DEPTH};
-        m_MeshHolder.SetPosition(&behind); // FUN_00420fd0
+        m_MeshHolder.SetPosition(&behind);
         DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
-        m_Camera.SetViewportEx(rect, 1); // FUN_0040fb80
+        m_Camera.SetViewportEx(rect, 1);
         CSpaceCamera const* const sceneCamera = Win3DGetCamera();
-        m_Camera.ZNear = sceneCamera->ZNear; // DAT_0067dc9c
-        m_Camera.ZFar = sceneCamera->ZFar;   // DAT_0067dca0
-        m_Camera.SetFovY(WINDOW_FOV_Y);                  // FUN_0040fa10
-        Win3DSetViewport(AsCamera(&m_Camera), g_StaticControlCpp, 0x13d); // FUN_00422610
-        Win3DApplyCameraPerspective(AsCamera(&m_Camera));             // FUN_00422910
+        m_Camera.ZNear = sceneCamera->ZNear;
+        m_Camera.ZFar = sceneCamera->ZFar;
+        m_Camera.SetFovY(WINDOW_FOV_Y);
+        Win3DSetViewport(AsCamera(&m_Camera), g_StaticControlCpp, 0x13d);
+        Win3DApplyCameraPerspective(AsCamera(&m_Camera));
         viewCamera = &m_Camera;
     }
 
@@ -498,7 +497,7 @@ void CNNStaticControl::Draw()
         SetHolderTint(&m_MeshHolder, mesh);
         if (m_NoZEnable != 0)
         {
-            Win3DEnable(0xb71); // FUN_00421dd0
+            Win3DEnable(0xb71);
             if (m_ZClear != 0)
             {
                 // Drawn straight through IRenderer2 +0x1c with a scaled identity (flags 0x30).
@@ -513,12 +512,12 @@ void CNNStaticControl::Draw()
             }
             else
             {
-                m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 1, scale, 0); // FUN_0059efa0
+                m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 1, scale, 0);
             }
         }
         else
         {
-            Win3DDisable(0xb71); // FUN_00421ed0
+            Win3DDisable(0xb71);
             m_MeshHolder.SubmitWin3DEngineInstance(viewCamera, 0, scale, 0);
         }
     }
@@ -530,21 +529,21 @@ void CNNStaticControl::Draw()
         if (m_NoZEnable != 0)
         {
             SubmitWin3DTintedEngineInstanceWrapped(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
-                                                   0, scale, 0); // FUN_00434630
+                                                   0, scale, 0);
         }
         else
         {
             SubmitWin3DOutlinedEngineInstance(viewCamera, m_MeshHolder.EngineInstance, 1, wire,
-                                              scale, 0); // FUN_00434670
+                                              scale, 0);
         }
     }
 
     // The Win3D camera, the saved viewport and the instance's place restored.
     if (m_RenderToWindow != 0)
     {
-        Win3DApplyCamera(AsCamera(Win3DGetCamera())); // FUN_00422950(&DAT_0067dbf8)
+        Win3DApplyCamera(AsCamera(Win3DGetCamera()));
         Win3DSetViewportRect(savedViewport[0], savedViewport[1], savedViewport[2],
-                             savedViewport[3], g_StaticControlCpp, 0x185); // FUN_00421620
+                             savedViewport[3], g_StaticControlCpp, 0x185);
         m_MeshHolder.SetPosition(&placed);
     }
     Win3DDisable(0xb71);
@@ -599,9 +598,9 @@ void CNNStaticControl::ShowToolTip()
     NNToolTipFeedHover(&info);
 }
 
+// Retail: 0x00589050
 intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00589050 (RET 0xc).
     switch (msg)
     {
     case WIN_PROP_LIT:
@@ -667,7 +666,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (m_EnableRotation != 0)
             return 0;
         Matrix const identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
-        SetOrientation(&identity); // slot 7
+        SetOrientation(&identity);
         return 0;
     }
     case STATIC_PROP_FORCE_RADIUS:
@@ -675,10 +674,11 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_ForceRadius = (float)(unsigned long long)(unsigned)a;
         return 0;
     default:
-        return CWinControl::SetProperty(msg, a, b); // FUN_005a13c0
+        return CWinControl::SetProperty(msg, a, b);
     }
 }
 
+// Retail: 0x00588540
 void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, unsigned char newNoZEnable,
                            unsigned char newZClear, unsigned char newNoMeshRender,
@@ -687,9 +687,8 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
                            int newForceRadius, int newRotationSpeed,
                            unsigned char newEnableRotation, Vector const* newStartYpr)
 {
-    // FUN_00588540 (RET 0x3c).
     if (newMeshPath != nullptr)
-        SetMesh(newMeshPath, 0); // slot 38
+        SetMesh(newMeshPath, 0);
     HalfExtents = *newHalfExtents;
     Offset = *newOffset;
     if (HasInstance(this))

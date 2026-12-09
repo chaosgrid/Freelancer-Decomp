@@ -12,8 +12,8 @@
 
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Archetype.h" // CacheString
-#include "EffectBase.h" // EffectCompanion
+#include "Common/Archetype.h"
+#include "EffectBase.h"
 
 #include <cstddef>
 
@@ -36,9 +36,9 @@ class CClientShipGameobj;     // Objects/ClientShipGameobj.h
 // glow_ring_effect (+0, CreateID), glow_ring_hp (+4, StringAlloc), glow_create_time (+8).
 struct JumpGateGlowRing
 {
-    IDString Effect;  // +0x00
-    CacheString HP;    // +0x04
-    float CreateTime;  // +0x08
+    IDString Effect;
+    CacheString HP;
+    float CreateTime;
 
     JumpGateGlowRing()
     {
@@ -55,7 +55,7 @@ struct JumpGateGlowRing
 struct JumpEffectDesc
 {
     IDString Nickname;               // +0x00  nickname
-    JumpGateGlowRing Rings[5];       // +0x04
+    JumpGateGlowRing Rings[5];
     int RingCount;                    // +0x40  min of the three per-ring key counts
     float JumpOutTime;                // +0x44  jump_out_time
     float JumpOutTunnelTime;          // +0x48  jump_out_tunnel_time
@@ -111,7 +111,7 @@ struct JumpGateRingFX
     unsigned char Created;  // +0x00  FUN_00502f00 sets it when the ring's effect is made
     float CreateTime;        // +0x04  descriptor ring +8
     Vector Position;         // +0x08  the ring hardpoint (FindHardpoint_PS, parent space)
-    JumpFXCompanion FX;     // +0x14
+    JumpFXCompanion FX;
 
     JumpGateRingFX();
 };
@@ -136,18 +136,17 @@ struct JumpGateEffect
     void Update(float dt);
 
     JumpEffectDesc* Desc;             // +0x00  the DAT_00674fd8 record, or null
-    CClientSolarGameobj* Solar;        // +0x04
+    CClientSolarGameobj* Solar;
     float Clock;                       // +0x08  FUN_00502f00 advances it
     Vector JumpOutPosition;            // +0x0c  the archetype's jumpOutHP (parent space)
     unsigned char Firing;               // +0x18  FUN_00503380 sets it
-    JumpFXCompanion FX;               // +0x1c
-    JumpGateRingFX Rings[5];          // +0x2c
+    JumpFXCompanion FX;
+    JumpGateRingFX Rings[5];
 
-    // FUN_00503380 -- fire = 1. Caller: the solar notify.
+    // Fire = 1. Caller: the solar notify.
     void Fire();
 };
 
-// Retail size 0xdc.
 struct JumpShipEffect
 {
     // FUN_005038c0 -- the no-gate constructor.
@@ -155,13 +154,12 @@ struct JumpShipEffect
     // FUN_00503440 -- the constructor for a jump through GateSolar (a jump gate / hole solar
     // gameobj). Caller: FUN_00543530 (GameObj.cpp).
     JumpShipEffect(CClientShipGameobj* ship, CClientSolarGameobj* gateSolar);
-    // FUN_00503a80.
     ~JumpShipEffect();
 
     JumpShipEffect(JumpShipEffect const&) = delete;
     JumpShipEffect& operator=(JumpShipEffect const&) = delete;
 
-    // FUN_00503e20 -- the camera-shake amplitude for the ship's jump state, unrounded. Caller:
+    // The camera-shake amplitude for the ship's jump state, unrounded. Caller:
     // CHUDCamera::UpdateShake.
     double ShakeAmplitude() const;
 
@@ -171,13 +169,13 @@ struct JumpShipEffect
     // FUN_00503ea0, state 1: with a tunnel, tunnel state 1 and the tunnel effect (+0x18)
     // started at +0xa8 into FXB.
     void StartJumpOut();
-    // FUN_00504210, state 2: tunnel state 2; FXB moved onto the ship, and the
+    // State 2: tunnel state 2; FXB moved onto the ship, and the
     // descriptor's jump_out_effect started at the ship into FXA and moved onto the ship too.
     void EnterTunnel();
-    // FUN_00504470, state 4: tunnel state 3; the descriptor's jump_in_effect
+    // State 4: tunnel state 3; the descriptor's jump_in_effect
     // started at the ship into FXC and moved onto it; +0xd8 = 1.
     void StartJumpIn();
-    // FUN_00504640, state 5: tunnel state 0; the descriptor's jump done
+    // State 5: tunnel state 0; the descriptor's jump done
     // effect (player or non-player) started on the ship into FXD.
     void FinishJump();
 
@@ -188,32 +186,32 @@ struct JumpShipEffect
     void Update(float dt);
 
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    JumpShipEffectDesc* Desc;        // +0x00  FUN_00502b00 / DAT_00674fd0
+    JumpShipEffectDesc* Desc;
     // +0x04 .. +0x20 -- FUN_00503440 copies them from the gate's JumpEffectDesc (+0x44..+0x63;
     // JumpOutTime is 0 when the gate's type has bit 0x800). FUN_00503e20 divides by JumpOutTime
     // in state 1 and by JumpInTime in state 4, against the clock at +0x70.
     float JumpOutTime;                 // +0x04  ctor 0
     float JumpOutTunnelTime;           // +0x08  ctor 5.0f
     float JumpInTunnelTime;            // +0x0c  ctor 5.0f
-    float JumpInTime;                  // +0x10  FUN_005038c0 0.5f, FUN_00503440 0
+    float JumpInTime;
     float KillTimeBeforeDone;          // +0x14  ctor 0.5f
     IDString TunnelEffect;            // +0x18  clear(); FUN_00503440: jump_tunnel_effect
     unsigned char const* Ambient;      // +0x1c  &desc jump_ambient (FUN_00503440), else 0
     unsigned char const* Color;        // +0x20  &desc jump_background_color; FUN_00504880
     CGateTunnel* Tunnel;               // +0x24  the GateTunnel (FUN_004fedd0), player only
-    JumpFXCompanion FXA;              // +0x28
-    JumpFXCompanion FXB;              // +0x38
-    JumpFXCompanion FXC;              // +0x48
+    JumpFXCompanion FXA;
+    JumpFXCompanion FXB;
+    JumpFXCompanion FXC;
     JumpFXCompanion FXD;              // +0x58  also linked into the ship's +0x28 effect list
-    CClientShipGameobj* Ship;          // +0x68
+    CClientShipGameobj* Ship;
     // The original has a byte here (+0x6c) that both constructors zero; nothing reads it.
     unsigned char TunnelEffectKilled;          // +0x6d  ctor 0; FUN_00503cd0 sets 1, FUN_00503ea0 0
     float Clock;                  // +0x70  ctor 0; the effect's clock (FUN_00503e20)
     // +0x74 / +0x80 -- where the ship comes out of the jump: FUN_00543630 copies its Vector and
     // Matrix arguments here; FUN_005437d0 case 4 hands both to CShip::jump_in /
     // CObject::beam_object.
-    Vector JumpInPosition;             // +0x74
-    Matrix JumpInOrientation;          // +0x80
+    Vector JumpInPosition;
+    Matrix JumpInOrientation;
     unsigned DestSystem;               // +0xa4  FUN_00503440: the gate CSolar's +0x1b4 (player)
     Transform GateHardpointFrame;              // +0xa8  identity; FUN_00503440: the gate hardpoint
     unsigned char SkipFirstJumpInTick;          // +0xd8  ctor 0; FUN_00503cd0 clears it

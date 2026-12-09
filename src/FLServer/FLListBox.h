@@ -10,7 +10,7 @@
 #pragma once
 
 #include <map>
-#include "Server/PlayerDB.h" // CaseInsensitiveWString
+#include "Server/PlayerDB.h"
 #include "IFLListBox.h"      // the 10-slot base at offset 0 (MFC-free, see that header)
 
 // Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at
@@ -50,7 +50,7 @@ private:
 	CFont m_BoldFont;       // +0x54  weight 700
 	CFont m_BoldItalicFont; // +0x5c  weight 700, italic
 
-	std::map<DWORD_PTR, COLORREF> m_ItemColors; // +0x64
-	std::map<DWORD_PTR, bool> m_ItalicItems;    // +0x78
-	std::map<DWORD_PTR, bool> m_BoldItems;      // +0x8c
+	std::map<DWORD_PTR, COLORREF> m_ItemColors;
+	std::map<DWORD_PTR, bool> m_ItalicItems;
+	std::map<DWORD_PTR, bool> m_BoldItems;
 };

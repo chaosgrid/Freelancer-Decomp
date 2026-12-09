@@ -7,9 +7,9 @@
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::explode / FindObject
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE
-#include "Common/FLIDMaker.h"      // ID_String::IsEmpty
-#include "Common/PhySys.h"  // PhySys::FindSphereCollisions
+#include "Common/CmnMisc.h"
+#include "Common/FLIDMaker.h"
+#include "Common/PhySys.h"
 #include "DALib/DALib.h"          // DALib::g_Engine (CounterMeasure::create)
 #include "EngBase/EngBase.h"      // IEngine +0x6c
 #include "Common/Projectile.h"
@@ -24,12 +24,13 @@ namespace
     CObject* g_CounterMeasureHits[0x1e];
 } // namespace
 
-// FUN_06ce6170. No field of its own is written.
+// No field of its own is written.
+// Retail: 0x06ce6170
 CSrvCounterMeasure::CSrvCounterMeasure()
 {
 }
 
-// LAB_06ce61f0.
+// Retail: 0x06ce61f0
 unsigned int CSrvCounterMeasure::GetTypeBits() const
 {
     return OBJ_COUNTERMEASURE;
@@ -43,7 +44,7 @@ CCounterMeasure* CSrvCounterMeasure::Ccountermeasure() const
     return static_cast<CCounterMeasure*>(obj);
 }
 
-// LAB_06ce6200 -- vtable +0x164.
+// Retail: 0x06ce6200
 bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_COUNTER_MEASURE);
@@ -63,14 +64,15 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// .text:06d02cb0 -- vtable +0x168: always false.
+// Vtable +0x168: always false.
+// Retail: 0x06d02cb0
 bool CSrvCounterMeasure::Find(unsigned int const& id)
 {
     (void)id;
     return false;
 }
 
-// FUN_06ce6280 -- vtable +0x16c.
+// Retail: 0x06ce6280
 bool CSrvCounterMeasure::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
@@ -87,7 +89,7 @@ bool CSrvCounterMeasure::Update(float dt)
     return !IsDestroyed();
 }
 
-// FUN_06ce6300.
+// Retail: 0x06ce6300
 void CSrvCounterMeasure::DivertMissiles()
 {
     // The archetype's Range, read through the raw CBase::Object.
@@ -128,7 +130,7 @@ void CSrvCounterMeasure::DivertMissiles()
     }
 }
 
-// LAB_06ce63f0 -- vtable +0x158.
+// Retail: 0x06ce63f0
 bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
 {
     // The base result is not used.
@@ -165,13 +167,15 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// LAB_06cf4230 -- vtable +0x17c AND +0x180: any hit destroys it.
+// Vtable +0x17c AND +0x180: any hit destroys it.
+// Retail: 0x06cf4230
 void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;
 }
 
+// Retail: 0x06cf4230
 void CSrvCounterMeasure::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     (void)hit;

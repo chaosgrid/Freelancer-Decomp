@@ -32,8 +32,8 @@
 // One slot of IVP_VHash::Elems.
 struct IVP_VHash_Slot
 {
-    unsigned HashIndex; // +0x0
-    void* Elem;         // +0x4
+    unsigned HashIndex;
+    void* Elem;
 };
 
 class IVP_VHash
@@ -66,18 +66,18 @@ public:
         }
     }
 
-    // FUN_06352580: the stored element equal to Elem, or null.
+    // The stored element equal to Elem, or null.
     void* FindElem(void* Elem, unsigned HashIndex);
 
-    // FUN_063523d0: insert (grows to twice the size first at half load).
+    // Insert (grows to twice the size first at half load).
     void AddElem(void* Elem, unsigned HashIndex);
 
-    // FUN_06352480: removes and returns the stored element equal to Elem.
+    // Removes and returns the stored element equal to Elem.
     // Retail writes to address 0 when the element is absent.
     void* RemoveElem(void* Elem, unsigned HashIndex);
 
 protected:
-    // FUN_06352320: regrow to exactly NewSize slots and re-insert every
+    // Regrow to exactly NewSize slots and re-insert every
     // stored element.
     void Rehash(int NewSize);
 };
@@ -109,9 +109,9 @@ unsigned __fastcall IVP_VHash_HashPointer(unsigned Key);
 // One slot of IVP_VHash_Store::ElemsStore.
 struct IVP_VHash_Store_Slot
 {
-    unsigned hash; // +0x0
-    void* key;     // +0x4
-    void* value;   // +0x8
+    unsigned hash;
+    void* key;
+    void* value;
 };
 
 class IVP_VHash_Store
@@ -150,12 +150,12 @@ public:
     // FUN_06352980: the raw find with a caller-supplied hash index.
     void* FindElem(void* Key, unsigned HashIndex);
 
-    // FUN_063529e0: overwrite the value of an existing Key; no insert when
+    // Overwrite the value of an existing Key; no insert when
     // Key is absent.
     void ChangeElem(void* Key, void* NewValue);
 
 private:
-    // FUN_06352650: regrow to NewSize entries and re-insert every occupied one.
+    // Regrow to NewSize entries and re-insert every occupied one.
     void Rehash(int NewSize);
 };
 static_assert(sizeof(IVP_VHash_Store) == 0x14, "IVP_VHash_Store is 0x14 bytes (operator new(0x14), FUN_06344710)");

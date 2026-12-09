@@ -27,8 +27,8 @@ unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src);
 // Retail size 0x108.
 struct ClientPathString
 {
-    unsigned Length;  // +0x00
-    char Text[0x104]; // +0x04
+    unsigned Length;
+    char Text[0x104];
 
     const char* CStr() const { return Text; }
 };
@@ -59,7 +59,7 @@ struct DisplaySettings : RenderMode
     // FUN_005621a0 -- thiscall on the options object at DAT_00679bc0, argument WinMain's command line.
     void LoadStartupConfig(const ClientCommandLine* commandLine);
 
-    // FUN_004242e0 -- thiscall on the render mode (the RenderMode base): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
+    // Thiscall on the render mode (the RenderMode base): applies "+B/-B", "+F/-F", "+W", "+M<size>". True if any of those letters was seen.
     bool ApplyCmdlineOverrides(const ClientCommandLine* commandLine);
 };
 static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x879");
@@ -70,12 +70,12 @@ static_assert(sizeof(DisplaySettings) == 0x87c, "options object ends after +0x87
 // copied length, and neither does the port.
 struct ClientCommandLine
 {
-    unsigned Count;     // +0x000
-    char* Argv[16];     // +0x004
-    char Buffer[0x200]; // +0x044
+    unsigned Count;
+    char* Argv[16];
+    char Buffer[0x200];
 
-    ClientCommandLine();                // FUN_005b33f0
-    void Parse(const char* commandLine); // FUN_005b3400
+    ClientCommandLine();
+    void Parse(const char* commandLine);
 };
 
 struct IEnvironment;
@@ -89,7 +89,7 @@ struct ClientGlobals
     IEnvironment* CurrentState; // DAT_0067ecac — the current client state (IEnvironment.h)
 };
 
-extern DisplaySettings g_Display; // DAT_00679bc0
+extern DisplaySettings g_Display;
 extern ClientGlobals g_Client;
 
 // DAT_0067ecbc -- "+X"/"-X" (FUN_005621a0's second command-line loop); WinMain and the frame
@@ -103,8 +103,8 @@ extern bool g_FpExceptionTrap;
 struct CWin3D;
 extern CWin3D* g_WinDebugRoot;
 
-bool InitializeEngine(const ClientCommandLine* commandLine); // FUN_005b1300
-void OpenSpewLog();               // FUN_005b2800
+bool InitializeEngine(const ClientCommandLine* commandLine);
+void OpenSpewLog();
 // FUN_005b27c0 — developer FPU-exception-trap toggle, "+X"/"-X"-gated (g_FpExceptionTrap).
 // Retail calls this every frame (off in FUN_00424f30, on again in FUN_00425080), not just once at
 // WinMain startup.

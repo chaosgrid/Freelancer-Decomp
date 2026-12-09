@@ -23,30 +23,23 @@
 
 #include <stddef.h>
 
-// Retail size 0xec.
 class CTextWin : public CWin3D  // retail: TextWin
 {
 public:
     CTextWin();
-    // FUN_005a1af0
     ~CTextWin() override;
 
-    // slot 4 FUN_004b51d0
     bool HitTest(Vector const* ray) override;
-    // slot 9 FUN_004b5180
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 10 FUN_005a1c10
     void Destroy() override;
-    // slot 13 FUN_005a1d40
     void Draw() override;
 
-    // slot 28 (+0x70) LAB_005a1cb0
     virtual void SetText(wchar_t const* newText);
 
-    // FUN_005a1c50 (thiscall) -- the text defaults Create installs.
+    // The text defaults Create installs.
     void InitTextDefaults();
 
-    // FUN_005a1cc0 (thiscall, RET 8) -- a new font is handed to every child and resets the
+    // A new font is handed to every child and resets the
     // layout generation; m_TextScale = Scale on both paths.
     void SetFont(char const* fontName, float scale);
 
@@ -55,17 +48,17 @@ public:
 
 protected:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    FontString m_Text;               // +0x07c (0x34)
-    float m_TextScale;                // +0x0b0 -- 0.002f
+    FontString m_Text;
+    float m_TextScale;
     float m_Width;                    // +0x0b4 -- the text box, in world units at this depth
-    float m_Height;                   // +0x0b8
+    float m_Height;
     float m_Bounds[4];                // +0x0bc -- {0, 0, width, -height}, rebuilt by Draw
-    unsigned long m_ColorIdle;        // +0x0cc -- DAT_00679bb0
+    unsigned long m_ColorIdle;
     unsigned long m_ColorPulse;       // +0x0d0 -- pulse base, DAT_00679ba4
     // The original has a colour dword here (+0x0d4) that the constructor zeroes and the tool tip's
     // ApplyHover() sets; nothing reads it.
     unsigned long m_BackgroundColor;  // +0x0d8 -- the box Rollover / ToolTip Draw fill
-    unsigned long m_ColorInactive;    // +0x0dc -- DAT_00679b94
+    unsigned long m_ColorInactive;
 
     // The original has a byte here (+0x0e0) that InitTextDefaults() and the rollover's Create()
     // zero and the tool tip's ApplyHover() sets to 1; nothing reads it.

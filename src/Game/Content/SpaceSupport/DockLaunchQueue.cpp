@@ -1,19 +1,19 @@
 // The dock launch queue (DAT_06fd1b84, declared in DockLaunchQueue.h): ships queued to launch
 // from a dock target, and their launch.
 //
-// Retail: Content.dll, TU53 (FUN_06f60340, FUN_06f603d0, FUN_06f607e0).
+// Retail: Content.dll.
 
 #include "DockLaunchQueue.h"
 
-#include "Comms/Gcs.h"                 // CGcsLaunchEvent, CGcsDockHailHandler, GetGcsHandler, g_GcsConversations
+#include "Comms/Gcs.h"
 #include "Core/ContentInternal.h"
-#include "Missions/MissionObjList.h"   // CreateObjListDirective, CObjListDelay, CObjListLaunch
+#include "Missions/MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
-#include "DockQueues.h"   // CheckDockPermission, DockQueueEntry, g_DockingShips
+#include "DockQueues.h"
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
-#include "Server/Controller.h"         // pub::Controller::_SendMessage
-#include "Server/SpaceObjInfo.h"       // TerminalInfo, GetTerminalInfo
+#include "Server/Controller.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -53,13 +53,14 @@ namespace
         directive->AddRef();
     }
 
-    // FUN_06f603d0: where a ship launched from a terminal starts. A docking ring only offsets
+    // Where a ship launched from a terminal starts. A docking ring only offsets
     // the position (constants DAT_06fb4448, DAT_06fbbc38, DAT_06fbbc30); otherwise a non-moor
     // terminal turns the orientation half a circle about its own column 1 (pi/2 is double
     // DAT_06fb74e8). Every intermediate sum is stored as float.
     // Retail quirks kept: FindHardpoint's result is not tested (the port's outputs start at
     // zero, retail's keep earlier values); the mount-orientation product is computed into a
     // local that is never read. |column 1| is x87 extended in retail; the port uses double.
+    // Retail: 0x06f603d0
     void PlaceLaunchedShip(CContentNpcShipParams* params, unsigned int const* targetType,
                            unsigned int terminalType, Vector const* hardpointPosition,
                            Matrix const* hardpointOrientation)
@@ -159,7 +160,7 @@ bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int d
     return !g_DockLaunchQueues[dockTarget].empty();
 }
 
-// FUN_06f607e0. A gate-type target gives a non-follower a leading 2 s Delay directive; a
+// A gate-type target gives a non-follower a leading 2 s Delay directive; a
 // base / ring target asks CheckDockPermission (0, 2 erase the block, 5 the whole queue, 3 keeps
 // the block while Longevity < 0 else erases the queue) and gives a Launch directive unless
 // Longevity is exactly -1.0f (an integer compare) and the terminal is 2..5.
@@ -167,6 +168,7 @@ bool __cdecl QueueDockLaunch(CContentNpcShipParams const* params, unsigned int d
 // earlier block's values (the port's start at zero); after a created ship the loop increment
 // runs on the iterator erase returned, so the next block is skipped this pass, and erasing the
 // last one wraps to the queue's first block (the VC6 list head links back to it).
+// Retail: 0x06f607e0
 CContentNpcShip* __cdecl LaunchQueuedShips()
 {
     CContentNpcShip* result = nullptr;
@@ -211,7 +213,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             }
             else if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
                                     OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE |
-                                    OBJ_CAPITAL | OBJ_MINING)) != 0)   // 0x600de0
+                                    OBJ_CAPITAL | OBJ_MINING)) != 0)
             {
                 if ((targetType & OBJ_DOCKING_RING) != 0)
                     dockIndex = 1;
@@ -277,7 +279,7 @@ CContentNpcShip* __cdecl LaunchQueuedShips()
             }
             else if ((targetType & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING |
                                     OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE |
-                                    OBJ_CAPITAL | OBJ_MINING)) != 0)   // 0x600de0
+                                    OBJ_CAPITAL | OBJ_MINING)) != 0)
             {
                 DockQueueEntry entry;
                 entry.SystemID = params.System->GetSystemID();

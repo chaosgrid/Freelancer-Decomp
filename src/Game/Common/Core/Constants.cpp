@@ -6,10 +6,10 @@
 // Retail: Common.dll, Common\Constants.cpp.
 
 #include "Common/Constants.h"
-#include "Archetypes/GoodsInternal.h" // PATH_CHARS
+#include "Archetypes/GoodsInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"   // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h" // PhySys constants (DEFAULT_LINEAR_DAMPING, etc.)
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -172,27 +172,27 @@ namespace
 // [Constants] tuning values (declared in Common/Constants.h). The defaults are the original's
 // .data values, which follow TestValue without a gap. FIRE_FAILED_SOUND and SND_CARGO_JETTISONED
 // are ID_String globals defined in CmnMisc.cpp.
-float g_CollisionDamageFactor = 0.25f;          // DAT_063ed184
-float g_LootOwnerSafeTime = 1.0f;               // DAT_063ed188
-float g_LootUnseenLifeTime = 60.0f;             // DAT_063ed18c
-float g_LootUnseenRadius = 2500.0f;             // DAT_063ed190
-float g_JettisonedCargoVelocity = 10.0f;        // DAT_063ed194
-float g_MusicCrossFadeDelay = 30.0f;            // DAT_063ed198
-float g_CommPlayerFarDist = 2000.0f;            // DAT_063ed19c
-float g_CommPlayerFarDistAtten = -15.0f;        // DAT_063ed1a0
-float g_ChatterMaxDist = 2000.0f;               // DAT_063ed1a4
-float g_ChatterStartAtten = -5.0f;              // DAT_063ed1a8
-float g_ChatterMaxDistAtten = -20.0f;           // DAT_063ed1ac
+float g_CollisionDamageFactor = 0.25f;
+float g_LootOwnerSafeTime = 1.0f;
+float g_LootUnseenLifeTime = 60.0f;
+float g_LootUnseenRadius = 2500.0f;
+float g_JettisonedCargoVelocity = 10.0f;
+float g_MusicCrossFadeDelay = 30.0f;
+float g_CommPlayerFarDist = 2000.0f;
+float g_CommPlayerFarDistAtten = -15.0f;
+float g_ChatterMaxDist = 2000.0f;
+float g_ChatterStartAtten = -5.0f;
+float g_ChatterMaxDistAtten = -20.0f;
 int g_CommConflictPriorityCutoff = -2;          // DAT_063ed1b0 (retail default; ini can override)
-float g_WallaMaxDist = 2500.0f;                 // DAT_063ed1b4
-float g_WallaMaxDistAtten = -26.0f;             // DAT_063ed1b8
-float g_WallaStartAtten = -8.0f;                // DAT_063ed1bc
-int g_WallaPriorityCutoff = -4;                 // DAT_063ed1c0
-float g_MuzzleConeAngle = 90.0f;                // DAT_063ed1c4
-float g_FireFailedDelay = 1.0f;                 // DAT_063ed1c8
-float g_PlayerCollisionGroupHitPtsScale = 1.0f; // DAT_063ed1cc
-float g_PlayerAttachedEquipHitPtsScale = 1.0f;  // DAT_063ed1d0
-int g_MaxPlayerAmmo = 50;                       // DAT_063ed1d4
+float g_WallaMaxDist = 2500.0f;
+float g_WallaMaxDistAtten = -26.0f;
+float g_WallaStartAtten = -8.0f;
+int g_WallaPriorityCutoff = -4;
+float g_MuzzleConeAngle = 90.0f;
+float g_FireFailedDelay = 1.0f;
+float g_PlayerCollisionGroupHitPtsScale = 1.0f;
+float g_PlayerAttachedEquipHitPtsScale = 1.0f;
+int g_MaxPlayerAmmo = 50;
 
 namespace EngineEquipConsts
 {

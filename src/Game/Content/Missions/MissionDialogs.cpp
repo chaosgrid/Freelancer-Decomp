@@ -1,15 +1,15 @@
 // Loading of the [Dialog] section and StartMissionDialog. See MissionDialogs.h.
 //
-// Retail: Content.dll, TU28 (06ef2070-06ef3630).
+// Retail: Content.dll.
 
 #include "MissionDialogs.h"
 
 #include "Core/StaticIDs.h"   // TU28's 16 static-init thunks 06ef2070-06ef2250
-#include "Core/ContentInternal.h"     // ID_VALUE_MASK
-#include "Core/ContentPlayerState.h" // FindContentPlayerState (FUN_06f49b00), ...ByShip (FUN_06f49bc0)
-#include "Universe/SystemInfo.h"         // CSystemInfo (TU58), FindSystemInfo (FUN_06f75f30)
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
+#include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
-#include "Server/Pub.h"      // pub::GetSystemID, pub::GetNicknameId
+#include "Server/Pub.h"
 
 #include <memory>
 #include <utility>
@@ -17,8 +17,9 @@
 // LAB_06ef2270 (atexit FUN_06ef22a0).
 std::map<unsigned int, MissionDialog> g_MissionDialogs;
 
-// FUN_06ef2380. The id of the previous line starts at 0 and carries over from speaker to
+// The id of the previous line starts at 0 and carries over from speaker to
 // speaker.
+// Retail: 0x06ef2380
 void MissionDialog::Load(INIReader* reader)
 {
     unsigned int prevLineID = 0;
@@ -61,7 +62,8 @@ void MissionDialog::Load(INIReader* reader)
     }
 }
 
-// FUN_06ef2610. Speaker, TargetId and TextId are those of the last first line seen.
+// Speaker, TargetId and TextId are those of the last first line seen.
+// Retail: 0x06ef2610
 bool MissionDialog::Start(unsigned int const* playerID)
 {
     bool result = true;
@@ -192,7 +194,7 @@ bool MissionDialog::Start(unsigned int const* playerID)
     return result;
 }
 
-// FUN_06ef2a10.
+// Retail: 0x06ef2a10
 bool __cdecl StartMissionDialog(unsigned int const* dialogID, unsigned int const* playerID)
 {
     std::map<unsigned int, MissionDialog>::iterator it = g_MissionDialogs.find(*dialogID);

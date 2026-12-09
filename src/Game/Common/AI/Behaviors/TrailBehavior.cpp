@@ -10,10 +10,10 @@
 #include "Common/AISteer.h"        // AITarget, GetIfaceVectorMagnitude, GetIfacePositionOrZero,
                                    // ClampedDot3, BearingAngleToIface, IsAlignedAndOutsideHeadingCone,
                                    // GetInterceptClearanceOfIface, GetObjectTypeOrZero
-#include "Common/Csys.h"           // Transform, Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, IBehaviorManager, ObjInspectOf, ObjRwFromWatchable
-#include "Common/CmnMisc.h"           // PlayerTrailAvailable
-#include "Common/PubAI.h"            // pub::AI::ContentCallback, TrailUseStruct
+#include "Common/CmnMisc.h"
+#include "Common/PubAI.h"
 #include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
 #include "X86Math/X86Math.h"               // CI3DMathEngine::TransformMatrix (+0x2c)
 
@@ -101,11 +101,11 @@ CTrailBehavior::~CTrailBehavior()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 1, LAB_062ca570.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca570
 bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);              // FUN_062d2090
+    bool const ok = BindContext(owner, manager, sys);
     if (!ok)
         return ok;
 
@@ -114,25 +114,25 @@ bool CTrailBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetMaxBearing(3.14159274f);                       // ICF fold 063275d0
-    m_MatchThrottle.SetCatchUpRange(m_CatchUpRange);                 // FUN_062d6740
+    m_MatchThrottle.SetCatchUpRange(m_CatchUpRange);
     if (!m_OwnerContext->IsPlayer())
-        m_MatchThrottle.SetAllowAfterburner(true);                              // FUN_062d6730
+        m_MatchThrottle.SetAllowAfterburner(true);
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_Move.SetMode(MOVE_MODE_TRADELANE);                                                // FUN_062d5980
+    m_Move.SetMode(MOVE_MODE_TRADELANE);
     m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
     return ok;
 }
 
 // ----------------------------------------------------------------------------
-// Slot 3, LAB_062ca640.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca640
 void CTrailBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     // The owner's target, else the directive target.
-    IObjRW* leader = m_SysMgr->Targeting.GetTarget();              // FUN_062ed5a0
+    IObjRW* leader = m_SysMgr->Targeting.GetTarget();
     if (leader == nullptr)
         leader = WatchedObject(m_DirectiveTarget);
 
@@ -145,7 +145,7 @@ void CTrailBehavior::OnEngage()
         // The owner's own cruise state into m_MatchThrottle's +0x38.
         bool cruise = false;
         m_OwnerContext->IsCruiseActive(cruise);
-        m_MatchThrottle.SetMatchCruise(cruise);                           // FUN_062d6700
+        m_MatchThrottle.SetMatchCruise(cruise);
     }
 
     m_DirectionSet = 0;
@@ -156,7 +156,7 @@ void CTrailBehavior::OnEngage()
 
     if (leader != nullptr)
     {
-        m_Move.PublishTargetID(leader->GetID());                     // FUN_062d4e50
+        m_Move.PublishTargetID(leader->GetID());
         m_Face.PublishTargetID(leader->GetID());
         m_LeaderID = leader->GetID();
     }
@@ -174,20 +174,20 @@ void CTrailBehavior::OnEngage()
     m_BreakRollThrottle = p.TrailBreakRollThrottle;
     m_BreakAfterburner = p.TrailBreakAfterburner;
     m_MaxTurnThrottle = p.TrailMaxTurnThrottle;
-    m_Face.SetTurnThrottle(p.TrailMaxTurnThrottle);                        // FUN_062d9490
+    m_Face.SetTurnThrottle(p.TrailMaxTurnThrottle);
     m_AxisArmed = 0;
     m_MatchThrottleDriving = 0;
 }
 
 // ----------------------------------------------------------------------------
-// Slot 4, FUN_062ca7b0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca7b0
 void CTrailBehavior::OnDisengage()
 {
     m_HasDirectiveTarget = 0;
     m_DirectiveTarget.Set(nullptr);
     m_Face.Commit();
-    m_MatchThrottle.SetKeepThrottleOnCommit(true);                                  // FUN_062d6710
+    m_MatchThrottle.SetKeepThrottleOnCommit(true);
     m_MatchThrottle.Commit();
     m_Move.Commit();
     m_Afterburner.Commit();
@@ -195,15 +195,15 @@ void CTrailBehavior::OnDisengage()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 5, LAB_062ca820.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca820
 int CTrailBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
 
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())     // FUN_062ecb20
+    if (!sys->FormationLeaders.FollowerDirectiveGateA())
     {
         IObjRW* const leader = sys->Targeting.GetTarget();
         if (leader != nullptr)
@@ -238,8 +238,8 @@ int CTrailBehavior::OnEvaluateReadiness(float unused)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 6, LAB_062ca940.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca940
 EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
 {
     (void)context;
@@ -274,13 +274,13 @@ EvaluateResult CTrailBehavior::Evaluate(unsigned int context)
     if ((typeAgain & OBJ_SHIP_MASK) == 0 || (typeAgain & (OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_STATION | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING)) != 0)
         return EVAL_SKIP;
 
-    m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);     // FUN_062ee940
+    m_SysMgr->Targeting.RetargetOwner(target, SUBOBJ_ID_NONE);
     return EVAL_BLOCKED;
 }
 
 // ----------------------------------------------------------------------------
-// Slot 8, LAB_062caa40.
 // ----------------------------------------------------------------------------
+// Retail: 0x062caa40
 void CTrailBehavior::PostUpdate()
 {
     if (m_MatchThrottleDriving != 0)
@@ -288,8 +288,8 @@ void CTrailBehavior::PostUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062caa60.
 // ----------------------------------------------------------------------------
+// Retail: 0x062caa60
 int CTrailBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
@@ -299,7 +299,7 @@ int CTrailBehavior::OnUpdate()
     }
 
     SystemManager* const sys = m_SysMgr;
-    if (sys->Timers.IsTimer0Active())                              // FUN_062e8810
+    if (sys->Timers.IsTimer0Active())
     {
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
@@ -336,7 +336,7 @@ int CTrailBehavior::OnUpdate()
     }
 
     // Every idea watches the leader's id; a new leader re-engages (virtual slot 3).
-    m_MatchThrottle.PublishTargetID(leader->GetID());                // FUN_062d4e50
+    m_MatchThrottle.PublishTargetID(leader->GetID());
     m_Face.PublishTargetID(leader->GetID());
     m_Move.PublishTargetID(leader->GetID());
     if (leader->GetID() != m_LeaderID)
@@ -356,7 +356,7 @@ int CTrailBehavior::OnUpdate()
         toLeader.y = leaderCenter.y - nav->CachedPos.y;
         toLeader.z = leaderCenter.z - nav->CachedPos.z;
         Vector toLeaderDir;
-        VecNormalize3(&toLeader, &toLeaderDir);                     // FUN_062e1680
+        VecNormalize3(&toLeader, &toLeaderDir);
 
         // The own forward (column 2 negated) and the facing cosine.
         Transform const& ownXf = sys->SelfTarget.Iface->GetTransform();
@@ -364,7 +364,7 @@ int CTrailBehavior::OnUpdate()
         ownFwd.x = -ownXf.rotation.e[0][2];
         ownFwd.y = -ownXf.rotation.e[1][2];
         ownFwd.z = -ownXf.rotation.e[2][2];
-        float const facingCos = static_cast<float>(ClampedDot3(toLeaderDir, ownFwd));   // FUN_062e1630
+        float const facingCos = static_cast<float>(ClampedDot3(toLeaderDir, ownFwd));
 
         // The "face the axis" pause.
         if (m_AxisArmed != 0 && m_Lagging == 0 &&
@@ -378,7 +378,7 @@ int CTrailBehavior::OnUpdate()
                 axis.x = 0.0f;
                 axis.y = 0.0f;
                 axis.z = m_BreakRollThrottle;
-                m_Face.SetAxis(axis);                                 // FUN_062d75e0
+                m_Face.SetAxis(axis);
                 m_Face.Update(m_DeltaTime);
                 m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
                 return BEHAVIOR_UPDATE_RUNNING;
@@ -402,9 +402,9 @@ int CTrailBehavior::OnUpdate()
             if (m_BreakAfterburner != 0)
                 m_Afterburner.Update(m_DeltaTime);
             m_Face.Update(m_DeltaTime);
-            m_Move.SetMode(MOVE_MODE_ENGINE);                                        // FUN_062d5980
+            m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetThrottle(1.0f);                                  // ICF fold 062a33e0
-            m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);   // FUN_062d58f0
+            m_Move.SetDirectionFrom(&sys->SelfTarget.Iface->GetTransform().rotation);
             m_Move.SetMaxThrustBearing(3.14159274f);                           // ICF fold 063275f0
             m_Move.Update(m_DeltaTime);
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
@@ -446,7 +446,7 @@ int CTrailBehavior::OnUpdate()
     if (!OwnShipIsPlayer(sys))
         m_TrailDistance = TrailParamsOf(sys).TrailDistance;        // Sys+0x16c4
     m_TrailOffset = static_cast<float>(
-        static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailDistance);   // FUN_062e6010
+        static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailDistance);
     m_TrailExtent = static_cast<float>(
         static_cast<double>(Behavior_GetIfaceMaxScalarAttribute(leader)) + m_TrailOffset);
 
@@ -476,14 +476,14 @@ int CTrailBehavior::OnUpdate()
     CBaseIdea* driver;
     if (m_MatchThrottleDriving != 0)
     {
-        m_MatchThrottle.SetWatchAndPosition(leader, trailPoint);      // FUN_062d65f0
+        m_MatchThrottle.SetWatchAndPosition(leader, trailPoint);
         driver = &m_MatchThrottle;
     }
     else
     {
         m_Move.SetMode(MOVE_MODE_ENGINE);
         m_Move.SetThrottle(1.0f);
-        m_Move.SetWatchObject(leader);                                // FUN_062d5760
+        m_Move.SetWatchObject(leader);
         m_Move.SetMaxThrustBearing(3.14159274f);
         m_Move.SetArrivalRange(m_TrailDistance);                          // ICF fold 062a66b0
         driver = &m_Move;
@@ -495,14 +495,14 @@ int CTrailBehavior::OnUpdate()
         (void)GetInterceptClearanceOfIface(NavOf(sys), leader);
 
     // Face the leader, upright when the timer table asks for it.
-    m_Face.SetWatchObject(leader);                                    // FUN_062d7510
-    if (sys->Timers.IsTimer5Active())                              // FUN_062e8840
+    m_Face.SetWatchObject(leader);
+    if (sys->Timers.IsTimer5Active())
     {
         Vector up;
         up.x = 0.0f;
         up.y = 0.0f;
         up.z = 1.0f;
-        m_Face.SetUpVector(up);                                       // FUN_062d7640
+        m_Face.SetUpVector(up);
     }
     m_Face.Update(m_DeltaTime);
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -510,15 +510,15 @@ int CTrailBehavior::OnUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 10, LAB_062cb110.
 // ----------------------------------------------------------------------------
+// Retail: 0x062cb110
 bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
     {
         pub::AI::CDirectiveTrailOp const* const op = static_cast<pub::AI::CDirectiveTrailOp const*>(directiveOp);
         m_TrailDistance = op->TrailDistance;
-        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);   // FUN_062e74a0
+        IObjRW* const target = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
         if (target != nullptr)
         {
             m_DirectiveTarget.Set(target);
@@ -532,8 +532,8 @@ bool CTrailBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 12, FUN_062cb170.
 // ----------------------------------------------------------------------------
+// Retail: 0x062cb170
 void CTrailBehavior::SetDirection(Vector const& dir)
 {
     m_DirectionSet = 1;

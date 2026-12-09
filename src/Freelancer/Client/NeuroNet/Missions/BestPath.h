@@ -23,7 +23,7 @@
 // slot 73 (SETMISSIONOBJECTIVESTATE, LAB_005a5e80: one record's +0x18) and the connect-list
 // clears FUN_004c4b11 / 0x004c4c0f (FUN_004c5a80 erase(begin, end)).
 
-#include "Common/FmtStr.h" // FmtStr
+#include "Common/FmtStr.h"
 
 #include <map>
 #include <vector>
@@ -51,7 +51,7 @@ enum ObjectiveStateBits
 // (0x4e) data block, so +0x00..+0x17 is a FmtStr (0x18 bytes).
 struct BestPathWaypoint
 {
-    FmtStr Marker;                  // +0x00
+    FmtStr Marker;
     // +0x18 -- from the server (IClient slots 71 / 72 / 73). The low nibble is the record kind
     // the nav map's objective list (FUN_0049f7a0) reads: 9 is not listed, 0xa is a numbered
     // stop (ids 0x4df), anything else ids 0x331c; FUN_004c5490 looks for the first one not 3.
@@ -85,18 +85,17 @@ struct BestPath
     unsigned char MissionType;
 };
 
-// DAT_0067294c.
 extern std::map<unsigned, BestPath> g_BestPaths;
 
-// FUN_004c4fb0 (cdecl) -- the number of waypoints in the first route; 0 with no route or an
+// The number of waypoints in the first route; 0 with no route or an
 // unallocated vector.
 int BestPathGetWaypointCount();
 
-// FUN_004c4ff0 (cdecl) -- waypoint Index of the first route; null with no route, a negative
+// Waypoint Index of the first route; null with no route, a negative
 // index, an unallocated vector or an index past the end (unsigned compare).
 BestPathWaypoint* BestPathGetWaypoint(int index);
 
-// FUN_004c5040 (cdecl) -- the first route, null with none. Retail returns the address of the
+// The first route, null with none. Retail returns the address of the
 // node's +0x10 (the waypoint vector) and its callers index from there (+0x40 = node +0x50); the
 // port hands out the route itself.
 BestPath* BestPathGetFirst();
@@ -124,12 +123,12 @@ struct ServerReplaceMissionObjectiveInfo; // IClientArgs.h
 struct ServerSetMissionObjectivesInfo;
 struct ServerMissionObjectiveStateInfo;
 
-// FUN_005a5b60 -- IClient slot 71 (REPLACEMISSIONOBJECTIVE). Info: +0x00 key, +0x04 FmtStr,
+// IClient slot 71 (REPLACEMISSIONOBJECTIVE). Info: +0x00 key, +0x04 FmtStr,
 // +0x1c the record's +0x18, +0x20 byte record index.
 void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info);
-// LAB_005a5bc0 -- IClient slot 72 (SETMISSIONOBJECTIVES). Info: +0x00 key, +0x04 record array
+// IClient slot 72 (SETMISSIONOBJECTIVES). Info: +0x00 key, +0x04 record array
 // (0x1c each), +0x08 count, +0x0c FmtStr title, +0x24 FmtStr text, +0x3c byte.
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info);
-// LAB_005a5e80 -- IClient slot 73 (SETMISSIONOBJECTIVESTATE). Info: +0x00 key, +0x04 byte
+// IClient slot 73 (SETMISSIONOBJECTIVESTATE). Info: +0x00 key, +0x04 byte
 // record index, +0x08 the record's new +0x18.
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info);

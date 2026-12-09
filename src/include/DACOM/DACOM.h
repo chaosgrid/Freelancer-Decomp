@@ -41,7 +41,7 @@ struct IDAComponent
 // Aggregate initialization is defined by the concrete component.
 struct IAggregateComponent : IDAComponent
 {
-    virtual Genresult DACOM_API Initialize() = 0; // +0x0C
+    virtual Genresult DACOM_API Initialize() = 0;
 };
 
 // One entry of an aggregate's interface table: an interface id and the byte offset of its face
@@ -129,23 +129,23 @@ typedef int(__cdecl* ComponentEnumCallback)(IDAComponent* factory, const char* n
 // ICOManager singleton from DACOM_Acquire(), vtable 065b70cc (docs/re/dacom.md).
 struct ICOManager : IDAComponent
 {
-    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;          // +0x0C
+    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
-                                                  void* priority) = 0;                       // +0x10
+                                                  void* priority) = 0;
     // 065b23a0, RET 0xC. A null name searches every registration.
-    virtual Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) = 0; // +0x14
+    virtual Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) = 0;
     // 065b24e0, RET 0x10. A null name walks every registration.
     virtual Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
-                                                    void* context) = 0;                     // +0x18
-    virtual Genresult DACOM_API AddLibrary(const char* dllName) = 0;                        // +0x1C
-    virtual Genresult DACOM_API RemoveLibrary(const char* dllName) = 0;                     // +0x20
-    virtual Genresult DACOM_API Shutdown() = 0;                                              // +0x24
-    virtual Genresult DACOM_API SetINIConfig(const char* iniPath, unsigned int flags) = 0;  // +0x28
+                                                    void* context) = 0;
+    virtual Genresult DACOM_API AddLibrary(const char* dllName) = 0;
+    virtual Genresult DACOM_API RemoveLibrary(const char* dllName) = 0;
+    virtual Genresult DACOM_API Shutdown() = 0;
+    virtual Genresult DACOM_API SetINIConfig(const char* iniPath, unsigned int flags) = 0;
 };
 
 struct IComponentFactory : IDAComponent
 {
-    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0; // +0x0C
+    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
 };
 
 // "g_RegExp" component: the compiled program is owned; pattern and subject are borrowed.

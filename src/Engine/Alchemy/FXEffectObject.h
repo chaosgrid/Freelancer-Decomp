@@ -43,7 +43,7 @@ namespace AlchemyImpl
         // (0 composed, 1 raw -- FUN_062400f0), B the 12-float source; ScriptPsys Tick
         // passes (1, Xform).
         Genresult DACOM_API SetTransform(unsigned long a, const Transform* b) override;
-        // LAB_0621f6a0: m_TransformExtra's node IFxNode+0x40 (A, B) when set, else the
+        // m_TransformExtra's node IFxNode+0x40 (A, B) when set, else the
         // first list node's; no count or null test.
         Genresult DACOM_API GetTransform(unsigned long a, Transform** b) override;
         Genresult DACOM_API SetAge(float age) override;
@@ -53,18 +53,18 @@ namespace AlchemyImpl
         Genresult DACOM_API Draw(void* arg) override;
         // LAB_0621fa40: find list rec+8 == id, *out = rec[0]. Empty → -1.
         Genresult DACOM_API FindNodeByID(void* idRaw, void** out) override;
-        // LAB_0621fa80: empty list → AL=1 (kept). Non-empty: per-node flag
+        // Empty list → AL=1 (kept). Non-empty: per-node flag
         // dispatch to +0x94/+0x98/+0x90, aborting (return 0) on flags==7 or
         // on any callback out-flag. See WalkNodesFlagged.
         Genresult DACOM_API IsFinished(void* arg) override;
-        // LAB_0621fb50: per-node {Id,Node} enumeration callback. See WalkNodesEnumerate.
+        // Per-node {Id,Node} enumeration callback. See WalkNodesEnumerate.
         Genresult DACOM_API EnumerateNodes(void* a, void* b) override;
-        // FUN_0621fba0: destroy/free effect nodes by bitmask (1=emitters, 2=fields,
+        // Destroy/free effect nodes by bitmask (1=emitters, 2=fields,
         // 4=appearances, 7=all).
         Genresult DACOM_API DestroyNodes(void* arg) override;
-        // LAB_0621f850: per-node call to node+0x88(node, Arg). See WalkNodes.
+        // Per-node call to node+0x88(node, Arg). See WalkNodes.
         Genresult DACOM_API SetLODInput(float lodInput) override;
-        // LAB_0621f880: combined bounding-sphere merge over node+0x8C
+        // Combined bounding-sphere merge over node+0x8C
         // spheres (Ritter two-sphere merge). See MergeNodeBoundsSphere.
         Genresult DACOM_API GetBoundingSphere(void* arg) override;
         Genresult DACOM_API GetBoundComponent(void** out) override;
@@ -90,7 +90,7 @@ namespace AlchemyImpl
         Genresult WalkNodesAlchemy(Genresult (DACOM_API IAlchemy::*method)(void*, IDAComponent*),
                                    void* arg);
 
-        // LAB_0621fa80: empty list → 1. Else per node (skipping a self match
+        // Empty list → 1. Else per node (skipping a self match
         // against *m_TransformExtra, then any node+0x1C-disabled node): flags==7
         // aborts (return 0) immediately; else each set bit in {1,2,4} calls
         // node+0x94/+0x98/+0x90(node, &outFlag) and aborts (return 0) if the
@@ -104,18 +104,18 @@ namespace AlchemyImpl
         // records and sets vector end=begin without freeing its capacity.
         Genresult DispatchFlagsToAlchemy(unsigned long flags);
 
-        // LAB_0621fb50: for each node build a {Id, Node} pair and invoke the
+        // For each node build a {Id, Node} pair and invoke the
         // caller-supplied CDECL Callback(&pair, Context) until it returns
         // nonzero or the list is exhausted. Always returns GR_OK.
         Genresult WalkNodesEnumerate(void* callback, void* context);
 
-        // LAB_0621f880: merge the captured node range's float[4] spheres.
+        // Merge the captured node range's float[4] spheres.
         // Distance uses 0x5f3759df and one Newton refinement. The float
         // stores, strict containment tests and unordered epsilon branch
         // are retained; no contributing sphere returns GR_GENERIC.
         Genresult MergeNodeBoundsSphere(void* arg);
 
-        // FUN_0621ee50: recursive max-duration walk over a sibling chain.
+        // Recursive max-duration walk over a sibling chain.
         // Per sibling: read its own duration via +0x68 (out-param accessor;
         // this call shape differs from IGenericFx::EmitOne's declared 3-arg
         // form at the same offset, so it is read through a local vtable
@@ -148,7 +148,7 @@ namespace AlchemyImpl
                                                const FXEffectCreateDesc* desc);
         IDAComponent* FindNodeByID(unsigned long id) const;
 
-        // 0621f2ce: root parent comes from the descriptor; the captured end is
+        // Root parent comes from the descriptor; the captured end is
         // reused after the association phase for the duration walk.
         FXEffectNodeRec* AttachAlchemyTree(const FXEffectCreateDesc* desc);
 

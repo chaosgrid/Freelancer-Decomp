@@ -7,7 +7,7 @@
 
 #include "ShapeDB.h"
 
-#include "FLFXMesh.h"      // FLFXMeshFactoryCreate (FUN_004f67e0), DAT_00674cdc
+#include "FLFXMesh.h"
 
 #include "Alchemy/Alchemy.h"         // IFxRuntime::BindMeshFactory
 #include "Common/INIReader.h"
@@ -41,10 +41,10 @@ namespace
     char const g_Empty[] = "";
 
     // FUN_004256c0 constants.
-    float const ZERO = 0.0f;     // DAT_005c7474
-    float const ONE = 1.0f;      // DAT_005c75dc
+    float const ZERO = 0.0f;
+    float const ONE = 1.0f;
     float const HALF = 0.5f;     // DAT_005c75e0 (and an immediate 0x3f000000)
-    float const UV_INSET = 0.01f; // DAT_005c99c8
+    float const UV_INSET = 0.01f;
 
 
     // The `[Data] effect_shapes =` queue, a VC6 vector<CacheString> at DAT_00674f14..20.
@@ -66,7 +66,7 @@ TextureRef::TextureRef() : Texture(nullptr), AlphaCache(-1)
 {
 }
 
-// FUN_00426f80
+// Retail: 0x00426f80
 TextureRef::TextureRef(TextureRef const& other)
 {
     Texture = nullptr;
@@ -86,8 +86,8 @@ TextureRef::~TextureRef()
     }
 }
 
-// -------------------------------------------------------------------- FUN_004255c0
 
+// Retail: 0x004255c0
 bool TextureRef::Load(char const* name)
 {
     if (Texture != nullptr)
@@ -107,8 +107,8 @@ bool TextureRef::Load(char const* name)
     return Texture != nullptr;
 }
 
-// -------------------------------------------------------------------- FUN_00425640
 
+// Retail: 0x00425640
 void* TextureRef::GetGPUHandle(int frame) const
 {
     if (Texture == nullptr)
@@ -119,8 +119,8 @@ void* TextureRef::GetGPUHandle(int frame) const
     return reinterpret_cast<void*>(frameInfo[0]);
 }
 
-// -------------------------------------------------------------------- FUN_00425680
 
+// Retail: 0x00425680
 void TextureRef::SetTexture(void* value)
 {
     if (this->Texture != nullptr)
@@ -133,8 +133,8 @@ void TextureRef::SetTexture(void* value)
         DALib::g_TextureLib->CreatePlaybackGroup(value, nullptr);
 }
 
-// -------------------------------------------------------------------- FUN_004256c0
 
+// Retail: 0x004256c0
 void TexShape::SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
                         float lowerRightU, float lowerRightV)
 {
@@ -238,7 +238,6 @@ unsigned ShapeDB::Count() const
     return (unsigned)m_Shapes.size();
 }
 
-// -------------------------------------------------------------------- FUN_00426e20
 
 TexShape* ShapeDB::FindOrCreate(FixedString<24> const& key)
 {
@@ -275,8 +274,8 @@ TexShape* ShapeDB::Find(char const* name, char const* sourceFile)
     return &hit->second;
 }
 
-// -------------------------------------------------------------------- FUN_00425a20
 
+// Retail: 0x00425a20
 void ShapeDB::Clear()
 {
     for (ShapeMap::iterator it = m_Shapes.begin(); it != m_Shapes.end(); ++it)
@@ -291,7 +290,6 @@ void ShapeDB::Clear()
     m_LastFound = nullptr;
 }
 
-// -------------------------------------------------------------------- FUN_00425b30
 
 // The locals of FUN_00425b30 that live across its header loop: what one section of a shapes INI
 // leaves for the sections after it.
@@ -306,6 +304,7 @@ struct ShapeDB::LoadState
     bool ExpectTexture;
 };
 
+// Retail: 0x00425b30
 int ShapeDB::Load(char const* path, IFileSystem* baseDir)
 {
     // A function-local static vector of the texture groups this call loaded (guard
@@ -378,7 +377,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             state.ExpectTexture = true;
             currentShape = nullptr;
 
-            FixedString<260> value; // FUN_004271f0
+            FixedString<260> value;
             value.Length = 0;
             value.Data[0] = '\0';
             value = reader.GetValueString(0);
@@ -467,7 +466,7 @@ void ShapeDB::ReadTextureSection(INIReader& reader, LoadState& state)
             if (value != nullptr)
                 shapeName.Length = CopyBoundedString(shapeName.Data, 0x104, value);
 
-            FixedString<24> key; // FUN_004205c0
+            FixedString<24> key;
             key = shapeName.Data;
             TexShape* const shape = FindOrCreate(key);
             if (shape->Texture != nullptr)
@@ -710,22 +709,21 @@ ShapeDB* ShapeDBAt(void* storage)
     return static_cast<ShapeDB*>(storage);
 }
 
-// -------------------------------------------------------------------- FUN_004f7230
 
+// Retail: 0x004f7230
 void AddEffectShapesFile(char const* path)
 {
     g_EffectShapeFiles.push_back(StringAlloc(path, true));
 }
 
-// -------------------------------------------------------------------- FUN_004f73b0
 
+// Retail: 0x004f73b0
 void ClearEffectShapesFiles()
 {
     // The queued StringAlloc'd paths are not freed, and the capacity stays.
     g_EffectShapeFiles.clear();
 }
 
-// -------------------------------------------------------------------- FUN_004f70d0
 
 int WarmUpEffectShapes()
 {

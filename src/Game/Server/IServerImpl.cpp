@@ -13,21 +13,21 @@
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Space/SrvGameObject.h"
 #include "Common/DataConfig.h" // DataConfig::startup / shutdown
-#include "Common/Timing.h" // Timing::Delta
+#include "Common/Timing.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/GoodList.h"
 #include "Common/Universe.h"
 #include "Server/PlayerData.h"
-#include "Server/ISave.h"     // ISave (Server_SaveSinglePlayerState)
-#include "Server/CharacterSet.h" // CharacterSet (CharacterInfoReq)
+#include "Server/ISave.h"
+#include "Server/CharacterSet.h"
 #include "Common/CmnMisc.h"      // safe_strcpy (CharacterSelect key)
 #include "Server/Controller.h"
 #include "Server/StarSystem.h"
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
-#include "DALib/DALib.h"           // DALib::g_DataFileSystem (FUN_06d44ca0)
+#include "RPC/IClientArgs.h"
+#include "DALib/DALib.h"
 #include "ReadFile/ReadFile.h"        // IFileSystem::GetFileSysPath (+0x84)
 #include "Common/PhySys.h"
 #include "Common/AsteroidSystem.h"   // CmnAsteroid::Update
@@ -121,7 +121,8 @@ namespace
 // IServerImpl and the exported object `Server` (ordinal 524) are declared in
 // src/include/Server/IServerImpl.h; `Server` is defined at the end of this file.
 
-// Retail .text:06d44b70. Retail writes no boot diagnostics here.
+// Retail writes no boot diagnostics here.
+// Retail: 0x06d44b70
 bool IServerImpl::Startup(const StartupInfo& info) {
     g_ServerTimeBase = 0.0;             // the base only; g_ElapsedTimeAccum is not reset
     g_TimingDelta.Start();
@@ -244,7 +245,6 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
 }
 
 void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
-    // Retail .text:06d45220.
     if (!g_Players.IsValid(sessionID)) return;
 
     CharacterSet set;
@@ -259,7 +259,6 @@ void IServerImpl::CharacterInfoReq(unsigned int sessionID, bool sendEmpty) {
 }
 
 void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessionID) {
-    // Retail .text:06d453f0.
     if (!g_Players.IsValid(sessionID)) return;
     PlayerData& slot = g_Players[sessionID];
 
@@ -337,7 +336,6 @@ void IServerImpl::CreateNewCharacter(const CreateCharacterInfo& info, unsigned i
 }
 
 void IServerImpl::DestroyCharacter(const CharacterID& charID, unsigned int sessionID) {
-    // Retail .text:06d456b0.
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* player = &g_Players[sessionID];
 
@@ -469,7 +467,7 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     slot.LastBaseID = baseID;
     slot.EnteredBaseID = baseID;
 
-    GetBaseDB()->LoadBase(sessionID, baseID);   // FUN_06d14230
+    GetBaseDB()->LoadBase(sessionID, baseID);
 
     pub::Controller::BaseMessage baseEvent = { baseID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::BASE_ENTER, &baseEvent);
@@ -500,7 +498,7 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
 
     pub::Controller::BaseMessage exitEvent = { baseID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::BASE_EXIT, &exitEvent);
-    GetBaseDB()->UnloadBase(sessionID, baseID);   // FUN_06d142c0
+    GetBaseDB()->UnloadBase(sessionID, baseID);
     g_Players[sessionID].AutoSave();
 
     g_Players[sessionID].ExitedBaseID = g_Players[sessionID].CurrentBase;
@@ -534,7 +532,7 @@ void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) 
     }
     pub::Controller::LocationMessage roomEvent = { locationID, sessionID };
     Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, &roomEvent);
-    GetBaseDB()->ExitLocation(sessionID, locationID);   // FUN_06d143e0
+    GetBaseDB()->ExitLocation(sessionID, locationID);
     g_Players[sessionID].CurrentLocation = 0;
 }
 
@@ -655,10 +653,9 @@ void IServerImpl::InterfaceItemUsed(unsigned int sessionID, unsigned int itemID)
     Server_ControllerDispatch(0, pub::Controller::Message::INTERFACE_ITEM_USED, &msgData);
 }
 void IServerImpl::AbortMission(unsigned int sessionID, unsigned int missionID) {
-    // Retail .text:06d45810.
     pub::Controller::AbortMissionMessage msgData = { sessionID, missionID };
     Server_ControllerDispatch(0, pub::Controller::Message::ABORT_MISSION, &msgData);
-    g_ServerStats.AbortMissionCount++;                  // .data:06d8f9b4
+    g_ServerStats.AbortMissionCount++;
 }
 void IServerImpl::RTCDone(unsigned int sessionID, unsigned int rtcID) {
     pub::Controller::RTCDoneMessage msgData = { sessionID, rtcID };
@@ -709,7 +706,8 @@ void IServerImpl::GetServerStats(ServerStats& outStats) {
 // Helpers local to this file.
 namespace
 {
-    // FUN_06d448d0 -- reads [Freelancer] initial_world from freelancer.ini.
+    // Reads [Freelancer] initial_world from freelancer.ini.
+    // Retail: 0x06d448d0
     void Server_ReadWorldINI(const char* configPath) {
         INIReader reader;
         if (!reader.Open(configPath, false)) return;
@@ -796,9 +794,10 @@ extern "C" SERVER_API IServerImpl g_Server;
 IServerImpl g_Server;
 
 extern "C" {
-    // 0x06d44760
+    // Retail: 0x06d44760
     SERVER_API IServer* __cdecl GetServerInterface() { return &g_Server; }
-    // 0x06d44770 -- Server + 4, the IChatServer subobject (second base).
+    // Server + 4, the IChatServer subobject (second base).
+    // Retail: 0x06d44770
     SERVER_API void* __cdecl GetChatServerInterface() {
         return static_cast<IChatServer*>(&g_Server);
     }

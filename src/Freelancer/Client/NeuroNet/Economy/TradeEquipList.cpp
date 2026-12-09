@@ -20,13 +20,12 @@
 #include <stdio.h>
 #include <wchar.h>
 
-char g_TradeWidgetName[0x400];       // DAT_006724b8
+char g_TradeWidgetName[0x400];
 int g_TradeWidgetNameCounter = 0;    // DAT_006728b8 (.bss)
 
 // Helpers local to this file.
 namespace
 {
-    // PTR_DAT_005d0ec4 -- L"%d".
     wchar_t const* const g_CountFormat = L"%d";
 
     // s_equipment\models\commodities\nn_icons\COMMOD_credits.3db_005d6134.
@@ -91,10 +90,10 @@ void FormatTradeWidgetName(char const* base)
     ++g_TradeWidgetNameCounter;
 }
 
+// Retail: 0x004be6c0
 void GetTradeItemVisuals(EquipDesc const* item, CacheString* outMesh, CacheString* outMaterial,
                          int* outIDsName, int* outIDsInfo, bool shopArchetype)
 {
-    // FUN_004be6c0 (cdecl).
     CGoodInfo const* const good = GoodList::FindByArchetype(item->ArchID);
     outMesh->Clear();
     outMaterial->Clear();
@@ -235,7 +234,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     IconMesh->HalfExtentsFromMesh();
     InfoFrame->SetUserData(PointerField(IconMesh));
 
-    // DAT_005c99c8.
     iconAt.x = base.x - 0.01f;
     iconAt.y = base.y;
     iconAt.z = base.z;
@@ -243,7 +241,6 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     ItemName = parent->CreateTextControl(g_TradeWidgetName, "ItemName", &iconAt, nullptr, 0.23f,
                                          0.066f, 1.5f, 0, FONT_ALIGN_START, 0, 0);
 
-    // DAT_005d011c, DAT_005c99c8.
     iconAt.x = base.x + 0.03f;
     iconAt.y = base.y - 0.01f;
     iconAt.z = base.z;
@@ -265,9 +262,9 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
     HealthBar->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
 }
 
+// Retail: 0x004bed40
 void CTradeEquipListLine::Hide()
 {
-    // FUN_004bed40.
     IconFrame->Hide();
     IconMesh->Hide();
     InfoFrame->Hide();
@@ -293,9 +290,9 @@ void CTradeEquipListLine::Show()
         InfoCard->Hide();
 }
 
+// Retail: 0x004bee70
 void CTradeEquipListLine::SetHighlight(unsigned char on)
 {
-    // FUN_004bee70.
     unsigned char const bit2 = (unsigned char)(on << 2);
     unsigned char const bit3 = (unsigned char)(on << 3);
     IconFrame->SetButtonOptionBits(MergeBits(IconFrame->GetButtonOptionBits(), bit2, 0x04));
@@ -304,9 +301,9 @@ void CTradeEquipListLine::SetHighlight(unsigned char on)
     InfoFrame->SetButtonOptionBits(MergeBits(InfoFrame->GetButtonOptionBits(), bit3, 0x08));
 }
 
+// Retail: 0x004bef00
 void CTradeEquipListLine::SetItem(EquipDesc* newItem)
 {
-    // FUN_004bef00.
     Show();
 
     if (newItem->ArchID == 0)
@@ -397,7 +394,7 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
 
     CTradeEquipListLine* line = new CTradeEquipListLine(this);
     line->Init(Parent, &rowAt);
-    Lines.insert(Lines.end(), line); // FUN_00537260
+    Lines.insert(Lines.end(), line);
 
     // The row pitch is the first info frame's full height.
     float rowHeight;
@@ -439,9 +436,9 @@ CTradeEquipList::CTradeEquipList(CWinControl* newParent, char const* rowsHP,
     Refresh(-1);
 }
 
+// Retail: 0x004bf540
 CTradeEquipList::~CTradeEquipList()
 {
-    // FUN_004bf540.
     for (size_t index = 0; index < Lines.size(); ++index)
     {
         if (Lines[index] != nullptr)
@@ -450,9 +447,9 @@ CTradeEquipList::~CTradeEquipList()
     Lines.clear();
 }
 
+// Retail: 0x004bf620
 int CTradeEquipList::SetMoney(int count)
 {
-    // FUN_004bf620.
     EquipDesc* credits = Items.TraverseEquipmentType(0, nullptr);
     if (credits != nullptr)
     {
@@ -477,7 +474,7 @@ int CTradeEquipList::SetMoney(int count)
     }
     else if (count != 0)
     {
-        Items.Add(CreditsTemplate); // FUN_004b7390
+        Items.Add(CreditsTemplate);
         credits = Items.TraverseEquipmentType(0, nullptr);
         if (credits != nullptr)
             credits->SetCount(count);
@@ -488,13 +485,13 @@ int CTradeEquipList::SetMoney(int count)
     return count;
 }
 
+// Retail: 0x004bf720
 void CTradeEquipList::Rebuild()
 {
-    // FUN_004bf720.
-    EquipDescList& playerList = GetPlayerEquipDescList(); // FUN_004c4060
+    EquipDescList& playerList = GetPlayerEquipDescList();
     Items.Clear(); // list::erase(begin, end)
 
-    if (GetPlayerCredits() != 0) // FUN_004c4ce0
+    if (GetPlayerCredits() != 0)
     {
         CreditsTemplate.SetCount((int)GetPlayerCredits());
         Items.Add(CreditsTemplate); // list::insert(end, template)
@@ -518,9 +515,9 @@ void CTradeEquipList::Rebuild()
     ScrollBar->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)range);
 }
 
+// Retail: 0x004bf850
 void CTradeEquipList::Refresh(int index)
 {
-    // FUN_004bf850.
     size_t const size = Items.Count();
 
     if (index < 0)
@@ -550,7 +547,6 @@ void CTradeEquipList::Refresh(int index)
             }
             else
             {
-                // FUN_004bee70 inlined.
                 line->SetHighlight(Highlight);
             }
             ++node;

@@ -54,8 +54,9 @@ ArchetypeHandle::ArchetypeHandle(const ArchetypeName* source)
 {
 }
 
-// FUN_0661eab0: ref at +0x14; every child of the vector at +0x1C (stride 0x48) goes through
+// Ref at +0x14; every child of the vector at +0x1C (stride 0x48) goes through
 // IEngine slot 14 with its +0x44 handle. No tests.
+// Retail: 0x0661eab0
 unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
 {
     RefCount += 1;
@@ -65,7 +66,8 @@ unsigned long ArchetypeHandle::AddRef(CEngineObject* engine)
     return RefCount;
 }
 
-// FUN_0661eaf0: no floor on the decrement; children go through IEngine slot 15.
+// No floor on the decrement; children go through IEngine slot 15.
+// Retail: 0x0661eaf0
 unsigned long ArchetypeHandle::Release(CEngineObject* engine)
 {
     RefCount -= 1;
@@ -75,7 +77,8 @@ unsigned long ArchetypeHandle::Release(CEngineObject* engine)
     return RefCount;
 }
 
-// FUN_0661eb30: the first child whose +0x40 equals the CRC. No tests.
+// The first child whose +0x40 equals the CRC. No tests.
+// Retail: 0x0661eb30
 ArchetypeChild* ArchetypeHandle::FindChildByCRC(unsigned long childCRC)
 {
     for (std::vector<ArchetypeChild>::iterator child = Children.begin();
@@ -118,7 +121,7 @@ void EngineInstance::InitInstanceMatrix()
     InitIdentity3X4(&LocalTransform);
 }
 
-// FUN_0661eb80.
+// Retail: 0x0661eb80
 EngineInstance* EngineInstance::Init(ArchetypeHandle* handle)
 {
     *this = EngineInstance();
@@ -149,7 +152,8 @@ unsigned char EngineInstance::UnlinkChild(EngineInstance* node)
     return 1;
 }
 
-// FUN_0661ec90: copy 0x17 dwords from constraint+8 to inst+0x5C, then link as the last child.
+// Copy 0x17 dwords from constraint+8 to inst+0x5C, then link as the last child.
+// Retail: 0x0661ec90
 unsigned char EngineInstance::ConnectChild(EngineInstance* child, const unsigned long* payload)
 {
     child->WorldDirty = 1;
@@ -182,14 +186,16 @@ void EngineInstance::SetExtentAndInvalidate(float extent, const Vector* vec, uns
     InvalidateExtentChain(0);
 }
 
-// FUN_0661ed40: the transform at +4, slot 9. No checks.
+// The transform at +4, slot 9. No checks.
+// Retail: 0x0661ed40
 void EngineInstance::TransformExtra(float* outExtent, Vector* outVec)
 {
     Callbacks->GetCenteredRadius((long)this, outExtent, outVec);
 }
 
-// FUN_0661ed60: walk up the parents (+0x10), writing -1 to the extent (+0xD8) until one already
+// Walk up the parents (+0x10), writing -1 to the extent (+0xD8) until one already
 // holds -1 (a dword compare). No test of this.
+// Retail: 0x0661ed60
 unsigned char EngineInstance::InvalidateExtentChain(unsigned char fromThis)
 {
     EngineInstance* cursor = this;
@@ -219,7 +225,8 @@ namespace
     }
 } // namespace
 
-// FUN_0661ed90: the bounding sphere of the instance and its children, cached in +0xD8.
+// The bounding sphere of the instance and its children, cached in +0xD8.
+// Retail: 0x0661ed90
 void EngineInstance::ComputeInstanceExtent(unsigned char recursive, float* outExtent,
                                             Vector* outVec)
 {
@@ -327,7 +334,8 @@ namespace
         return (unsigned char)instance->Callbacks->JointChanged((long)instance);
     }
 
-    // FUN_0661f210. No tests.
+    // No tests.
+    // Retail: 0x0661f210
     void EngineWalkDirtyChildren(EngineInstance* instance)
     {
         for (EngineInstance* child = instance->FirstChild; child != nullptr; child = child->NextSibling)
@@ -341,7 +349,8 @@ namespace
     CI3DMathEngine* g_ComposeMath = nullptr;
 } // namespace
 
-// FUN_0661f250, in retail order.
+// In retail order.
+// Retail: 0x0661f250
 unsigned char EngineInstance::ComposeWorld()
 {
     if (Parent == nullptr)
@@ -381,7 +390,8 @@ namespace
     }
 } // namespace
 
-// LAB_0661f320 (slot 13): returns 0.
+// Returns 0.
+// Retail: 0x0661f320
 bool DACOM_API CInstanceTransform::JointChanged(long inst)
 {
     (void)inst;
@@ -397,7 +407,8 @@ void CInstanceTransform::Free()
 
 // Engine-owned transform.
 
-// LAB_0661f340 (slot 0). +0x44 (the instance flags) is NOT touched.
+// +0x44 (the instance flags) is NOT touched.
+// Retail: 0x0661f340
 void DACOM_API CInstanceTransform::InitializeInstance(long inst)
 {
     (void)inst;
@@ -412,26 +423,28 @@ void DACOM_API CInstanceTransform::CreateInstance(long inst)
     (void)inst;
 }
 
+// Retail: 0x06612160
 void DACOM_API CInstanceTransform::DestroyInstance(long inst)
 {
     (void)inst;
 }
 
-// LAB_0661f380 (slot 3): +0x28.
+// Retail: 0x0661f380
 void DACOM_API CInstanceTransform::SetPosition(long inst, Vector const& pos)
 {
     (void)inst;
     m_Xform.translation = pos;
 }
 
-// LAB_0661f3a0 (slot 4): +0x28.
+// Retail: 0x0661f3a0
 Vector const& DACOM_API CInstanceTransform::GetPosition(long inst) const
 {
     (void)inst;
     return m_Xform.translation;
 }
 
-// LAB_0661f3b0 (slot 5): nine dwords to +4.
+// Nine dwords to +4.
+// Retail: 0x0661f3b0
 void DACOM_API CInstanceTransform::SetOrientation(long inst, Matrix const& orient)
 {
     (void)inst;
@@ -445,20 +458,22 @@ Matrix const& DACOM_API CInstanceTransform::GetOrientation(long inst) const
     return m_Xform.rotation;
 }
 
+// Retail: 0x0661f3d0
 Transform const& DACOM_API CInstanceTransform::GetTransform(long inst) const
 {
     (void)inst;
     return m_Xform;
 }
 
-// LAB_0661f3e0 (slot 7): twelve dwords to +4.
+// Twelve dwords to +4.
+// Retail: 0x0661f3e0
 void DACOM_API CInstanceTransform::SetTransform(long inst, Transform const& newXform)
 {
     (void)inst;
     m_Xform = newXform;
 }
 
-// LAB_0661f400 (slot 9): +0x34, +0x38..+0x40.
+// Retail: 0x0661f400
 void DACOM_API CInstanceTransform::GetCenteredRadius(long inst, float* outRadius,
                                                        Vector* outCenter) const
 {
@@ -467,7 +482,7 @@ void DACOM_API CInstanceTransform::GetCenteredRadius(long inst, float* outRadius
     *outCenter = m_Center;
 }
 
-// LAB_0661f430 (slot 10).
+// Retail: 0x0661f430
 void DACOM_API CInstanceTransform::SetCenteredRadius(long inst, float newRadius,
                                                        Vector const& newCenter)
 {
@@ -476,14 +491,14 @@ void DACOM_API CInstanceTransform::SetCenteredRadius(long inst, float newRadius,
     m_Center = newCenter;
 }
 
-// LAB_0661f460 (slot 11).
+// Retail: 0x0661f460
 void DACOM_API CInstanceTransform::SetInstanceFlags(long inst, unsigned long flags)
 {
     (void)inst;
     m_InstanceFlags = flags;
 }
 
-// LAB_0661f470 (slot 12).
+// Retail: 0x0661f470
 unsigned long DACOM_API CInstanceTransform::GetInstanceFlags(long inst) const
 {
     (void)inst;
@@ -505,7 +520,8 @@ namespace
     }
 } // namespace
 
-// FUN_0661f550, in retail order.
+// In retail order.
+// Retail: 0x0661f550
 void CEngineObject::Construct()
 {
     new (this) CEngineObject();
@@ -529,7 +545,8 @@ namespace
     EngBaseFreeList g_ArchetypeHandlePool = {sizeof(ArchetypeHandle), nullptr, 0x40, 0}; // DAT_0662b168
 } // namespace
 
-// FUN_0661f750, in retail order (including the repeated erase of the engine-component list).
+// In retail order (including the repeated erase of the engine-component list).
+// Retail: 0x0661f750
 void CEngineObject::Destruct()
 {
     g_ArchetypeHandlePool.Drain();
@@ -983,7 +1000,8 @@ namespace
     }
 } // namespace
 
-// FUN_066201b0. Retries CreateFileSystem without the parent FS when the first attempt fails.
+// Retries CreateFileSystem without the parent FS when the first attempt fails.
+// Retail: 0x066201b0
 Genresult CEngineObject::LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs,
                                              unsigned long findHandle, IFileSystem* parentFs,
                                              ArchetypeChild* child)
@@ -1205,7 +1223,7 @@ namespace
         "Engine: create_compound_archetype: unable to create part archetype, ignoring...";
 } // namespace
 
-// FUN_06620500.
+// Retail: 0x06620500
 Genresult CEngineObject::ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs,
                                             IFileSystem* parentFs)
 {
@@ -1432,7 +1450,8 @@ InstanceIndex DACOM_API CEngineObject::CreateInstance(ArchetypeIndex inHandle, I
     return (InstanceIndex)CreateLeafInstance(handle, transform);
 }
 
-// FUN_06621710, in retail order.
+// In retail order.
+// Retail: 0x06621710
 void CEngineObject::DestroyInstanceBody(EngineInstance* instance)
 {
     while (instance->FirstChild != nullptr)
@@ -1476,7 +1495,7 @@ NameKey* DACOM_API CEngineObject::GetArchetypeName(NameKey* out, ArchetypeIndex 
     }
     // Retail returns the string's _Ptr (+4), or MSVCP60's _Nullstr when it has none.
     out->Name = handle->Name.c_str();
-    out->CRC = handle->CRC;                                  // +0x10
+    out->CRC = handle->CRC;
     return out;
 }
 
@@ -1613,7 +1632,8 @@ namespace
     }
 } // namespace
 
-// LAB_06621ab0, IEngine slot 34 (+0x88).
+// IEngine slot 34 (+0x88).
+// Retail: 0x06621ab0
 Genresult DACOM_API CEngineObject::GetInstanceExtent(InstanceIndex inInstance, unsigned long flags,
                                                       float* outExtent, Vector* outCenter)
 {
@@ -1697,6 +1717,7 @@ float* DACOM_API CEngineObject::GetIdentityMatrix(void* unused)
     return &g_IdentityMatrix.translation.x;
 }
 
+// Retail: 0x06621c30
 float* DACOM_API CEngineObject::GetIdentityMatrix2(void* unused)
 {
     (void)unused;
@@ -1751,7 +1772,7 @@ void CEngineObject::FanoutUpdateInstance(EngineInstance* instance, void* arg)
         AsEngineComponent(node->Object)->UpdateInstance((InstanceIndex)instance, arg);
 }
 
-// FUN_06621ea0.
+// Retail: 0x06621ea0
 void CEngineObject::UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg)
 {
     if ((flags & 2) == 2)
@@ -1796,7 +1817,7 @@ Genresult DACOM_API CEngineObject::UpdateInstance(InstanceIndex inInstance, unsi
 // Helpers local to this file.
 namespace
 {
-    // FUN_06621f20.
+    // Retail: 0x06621f20
     void EngineComposeAncestors(EngineInstance* instance)
     {
         if (instance == nullptr || instance->Parent == nullptr)
@@ -2193,7 +2214,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
     if (handle == INVALID_ARCHETYPE || handle == nullptr)
         return INVALID_INSTANCE;
 
-    std::map<unsigned long, EngineInstance*> parts; // FUN_06623730
+    std::map<unsigned long, EngineInstance*> parts;
 
     // The caller's transform goes to every child until the first one is created
     // successfully; every later part then gets its own engine-owned transform.
@@ -2230,7 +2251,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                 NameKey archName;
                 const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
                 if (archText == nullptr)
-                    archText = "";               // DAT_0662ace4
+                    archText = "";
                 char message[0x2000];
                 _snprintf(message, sizeof(message),
                           "Unable to find child part '%s' in archetype '%s'",
@@ -2247,7 +2268,7 @@ EngineInstance* CEngineObject::CreateInstanceTree(ArchetypeHandle* handle,
                     NameKey archName;
                     const char* archText = GetArchetypeName(&archName, (ArchetypeIndex)handle)->Name;
                     if (archText == nullptr)
-                        archText = "";           // DAT_0662ace4
+                        archText = "";
                     char message[0x2000];
                     _snprintf(message, sizeof(message),
                               "Unable to find parent part '%s' in archetype '%s'",
@@ -2342,7 +2363,7 @@ void CEngineObject::EraseRootInstance(EngineInstance* instance)
     m_Instances.erase(key);
 }
 
-// LAB_06625380.
+// Retail: 0x06625380
 Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_ENGINE || std::strcmp(desc->InterfaceName, Name) != 0)
@@ -2371,14 +2392,16 @@ Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** o
     return GR_OK;
 }
 
-// LAB_06625460: count at +0x60.
+// Count at +0x60.
+// Retail: 0x06625460
 unsigned long DACOM_API CEngineObject::AddRef()
 {
     m_RefCount += 1;
     return m_RefCount;
 }
 
-// FUN_06625470: at zero the count is pinned to 1 before the dtor runs.
+// At zero the count is pinned to 1 before the dtor runs.
+// Retail: 0x06625470
 unsigned long DACOM_API CEngineObject::Release()
 {
     if (m_RefCount > 0)
@@ -2615,7 +2638,8 @@ void* EngBaseFreeList::Alloc()
     return std::malloc(ElementSize);
 }
 
-// FUN_06625c00: a negative limit means unbounded.
+// A negative limit means unbounded.
+// Retail: 0x06625c00
 void EngBaseFreeList::Free(void* element)
 {
     if (FreeLimit > FreeCount || FreeLimit < 0)
@@ -2628,7 +2652,8 @@ void EngBaseFreeList::Free(void* element)
     std::free(element);
 }
 
-// FUN_06625c40. Live elements are not tracked and are not touched.
+// Live elements are not tracked and are not touched.
+// Retail: 0x06625c40
 void EngBaseFreeList::Drain()
 {
     void* element = FreeHead;
@@ -2652,6 +2677,7 @@ Genresult DACOM_API CEngineObject::NoOp41(void* a, void* b)
     return GR_GENERIC;
 }
 
+// Retail: 0x06626ce0
 Genresult DACOM_API CEngineObject::NoOp43(void* a, void* b)
 {
     (void)a;

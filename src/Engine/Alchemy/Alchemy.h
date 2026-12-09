@@ -57,19 +57,19 @@ namespace AlchemyImpl
         {
             return HashNameCRC(name);
         }
-        // FUN_062274b0: name, prototype, optional output hash.
+        // Name, prototype, optional output hash.
         Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
-        // FUN_06228b00: enumerate node-lib entries, Callback(Node, Context),
+        // Enumerate node-lib entries, Callback(Node, Context),
         // stop at first nonzero result.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
-        // FUN_062277e0: MakeUniqueName-style "#N" collision avoidance.
+        // MakeUniqueName-style "#N" collision avoidance.
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
-        // LAB_06227710: find prototype by hash, then CloneNode(Out).
+        // Find prototype by hash, then CloneNode(Out).
         Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
-        // LAB_06227770: find CRC, write stored ptr, AddRef.
+        // Find CRC, write stored ptr, AddRef.
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 
         Genresult DACOM_API CreateVertexBuffer() override;
@@ -88,7 +88,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SubmitNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
         Genresult DACOM_API GetRootNode(IDAComponent** out) override;
-        // FUN_06202180: Out is written through; StartNode is never read.
+        // Out is written through; StartNode is never read.
         Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode) override;
         Genresult DACOM_API SetUpdateCallback(void* fn) override;
         Genresult DACOM_API SetFilterCallback(void* fn) override;
@@ -133,7 +133,7 @@ namespace AlchemyImpl
 
         Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
-        // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
+        // Shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
         // FUN_06201810 (thiscall, RET 8; used by UpdateNodes): A is the first argument.
         void WalkNodeChainFlagDispatch(void* a, IDAComponent* node);

@@ -1,7 +1,7 @@
 // The locked gates of TU53 (DAT_06fd1ca8): locks per player and for NPC ships, with their
 // save-game load and save. The code is in GateLocks.cpp.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 

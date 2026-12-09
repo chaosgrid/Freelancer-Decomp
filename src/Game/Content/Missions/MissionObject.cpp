@@ -6,7 +6,7 @@
 // loader in MissionObjectLoad.cpp and the NN path in MissionNNPath.cpp. The objectives are in
 // MissionObjective.cpp, the snapshot and save half of the class in MissionObjectSave.cpp.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionObject.h"
 
@@ -14,12 +14,12 @@
 #include "Core/StaticIDs.h"
 #include "Core/DefaultID.h"
 
-#include "Core/ContentInternal.h"    // ID_VALUE_MASK
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68)
-#include "SpaceSupport/DockQueues.h"         // RemoveFromFormation / FormFormation (TU53)
+#include "SpaceSupport/DockQueues.h"
 #include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator
-#include "Universe/SystemConnections.h"  // TU41 GetConnectionGotoSystem (FUN_06f2a240)
+#include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -27,7 +27,7 @@
 #include "Server/Controller.h"
 #include "Port/MsvcrtCompat.h"
 #include "Server/SpaceObjInfo.h"
-#include "Server/GameObjectEvents.h"     // ObjectDestroyedMessage
+#include "Server/GameObjectEvents.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -41,7 +41,7 @@
 // Helpers local to this file.
 namespace
 {
-    // LAB_06f0e240.
+    // Retail: 0x06f0e240
     FixedString<0x30> MakePlayerLabel()
     {
         FixedString<0x30> label;
@@ -58,7 +58,8 @@ extern FixedString<0x30> const PLAYER_LABEL = MakePlayerLabel();
 // LAB_06f0e290: DAT_06fd068c.
 extern unsigned int const ID_MISSION_RANDOM_ENCOUNTER = CreateID("Mission_Random_Encounter");
 
-// FUN_06f683b0: GetType writes into the first argument's stack slot, hence the seeded Type.
+// GetType writes into the first argument's stack slot, hence the seeded Type.
+// Retail: 0x06f683b0
 bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
 {
     (void)unused;
@@ -68,7 +69,8 @@ bool __cdecl IsSpaceObjTypeSet(unsigned int objID, CSystemInfo* unused)
     return (type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0;
 }
 
-// FUN_06f0e3e0. The heartbeat interval is 0x3d088889 (1/30 s).
+// The heartbeat interval is 0x3d088889 (1/30 s).
+// Retail: 0x06f0e3e0
 CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* parms)
     : ControllerID(*inControllerID)
     , PlayerState(nullptr)
@@ -107,7 +109,8 @@ CMissionObject::~CMissionObject()
     }
 }
 
-// FUN_06f0f100. Slot 21 is vtbl +0x54.
+// Slot 21 is vtbl +0x54.
+// Retail: 0x06f0f100
 void CMissionObject::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     if (Destroyed != 0)
@@ -122,7 +125,7 @@ void CMissionObject::HandleMessage(pub::Controller::Message messageID, void cons
     Destroyed = 1;
 }
 
-// LAB_06ea1450.
+// Retail: 0x06ea1450
 int CMissionObject::Slot07() { return 0; }
 int CMissionObject::GetTargetSystemID() { return 0; }
 int CMissionObject::GetJumpPreference() { return 0; }
@@ -260,12 +263,12 @@ bool CMissionObject::BuildPathObjectives(CSystemInfo* system, std::list<NNPathLe
     return true;
 }
 
-// LAB_06ea1460.
+// Retail: 0x06ea1460
 bool CMissionObject::FailOnPlayerDeath() { return true; }
-// LAB_06ea1470.
+// Retail: 0x06ea1470
 bool CMissionObject::FailOnGroupMemberDeath(unsigned int arg) { (void)arg; return false; }
 bool CMissionObject::FailOnSoloPlayerDeath() { return true; }
-// LAB_06ea1480.
+// Retail: 0x06ea1480
 bool CMissionObject::FailOnPlayerLeave() { return false; }
 bool CMissionObject::FailOnGroupMemberLeave(unsigned int arg) { (void)arg; return false; }
 bool CMissionObject::Slot17() { return true; }
@@ -274,7 +277,7 @@ bool CMissionObject::Slot17() { return true; }
 // CMissionObject player slots
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f1b6d0.
+// Retail: 0x06f1b6d0
 CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
@@ -292,7 +295,7 @@ CMissionPlayer* CMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
     return player;
 }
 
-// FUN_06f1b830.
+// Retail: 0x06f1b830
 CMissionPlayer* CMissionObject::FindPlayer(unsigned int inPlayerID)
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.find(inPlayerID);
@@ -301,7 +304,8 @@ CMissionPlayer* CMissionObject::FindPlayer(unsigned int inPlayerID)
     return it->second;
 }
 
-// FUN_06f1b8c0: the now empty list is resent before the record goes.
+// The now empty list is resent before the record goes.
+// Retail: 0x06f1b8c0
 void CMissionObject::RemovePlayer(CMissionPlayer* player)
 {
     if (player == nullptr)
@@ -312,13 +316,13 @@ void CMissionObject::RemovePlayer(CMissionPlayer* player)
     delete player;
 }
 
-// FUN_06f1b8a0.
+// Retail: 0x06f1b8a0
 void CMissionObject::RemovePlayerByID(unsigned int inPlayerID)
 {
     RemovePlayer(FindPlayer(inPlayerID));
 }
 
-// LAB_06f1b890.
+// Retail: 0x06f1b890
 CMissionPlayer* CMissionObject::GetFirstPlayer()
 {
     if (Players.empty())
@@ -326,7 +330,8 @@ CMissionPlayer* CMissionObject::GetFirstPlayer()
     return Players.begin()->second;
 }
 
-// FUN_06f0fc40. The +0xd0 loot records are not touched.
+// The +0xd0 loot records are not touched.
+// Retail: 0x06f0fc40
 void CMissionObject::EndMission()
 {
     CMissionPlayer* player = GetFirstPlayer();
@@ -347,7 +352,7 @@ void CMissionObject::EndMission()
     PendingDestroy = 1;
 }
 
-// FUN_06f1ca50.
+// Retail: 0x06f1ca50
 void CMissionObject::SetPlayer(unsigned int inPlayerID)
 {
     PlayerID = inPlayerID;
@@ -361,9 +366,10 @@ namespace
     bool g_ObjectiveTimerRunning = true;
 } // namespace
 
-// FUN_06f1b4f0. Messages 2 / 0x36 for this mission's player stop / restart the timer. Every
+// Messages 2 / 0x36 for this mission's player stop / restart the timer. Every
 // 180 s (DAT_06fb8df8; unordered skips) the objectives are force-resent; SendObjectives
 // zeroes the timer.
+// Retail: 0x06f1b4f0
 void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
                                           void const* messageParms)
 {
@@ -406,7 +412,7 @@ void CMissionObject::UpdateObjectiveTimer(pub::Controller::Message messageID,
     }
 }
 
-// FUN_06f1b260.
+// Retail: 0x06f1b260
 bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool visible)
 {
     bool found = false;
@@ -429,7 +435,8 @@ bool CMissionObject::SetObjectiveVisible(unsigned int const* nicknameID, bool vi
     return found;
 }
 
-// FUN_06f1b310: no early exit, every match of every player.
+// No early exit, every match of every player.
+// Retail: 0x06f1b310
 void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state)
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
@@ -453,7 +460,8 @@ void CMissionObject::SetObjectiveState(unsigned int const* nicknameID, int state
     }
 }
 
-// FUN_06f1b3d0: no null test on the records.
+// No null test on the records.
+// Retail: 0x06f1b3d0
 void CMissionObject::ClearObjectives()
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
@@ -465,7 +473,8 @@ void CMissionObject::ClearObjectives()
     }
 }
 
-// FUN_06f1b480: null records skipped.
+// Null records skipped.
+// Retail: 0x06f1b480
 void CMissionObject::HideAllObjectives()
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
@@ -480,7 +489,7 @@ void CMissionObject::HideAllObjectives()
     }
 }
 
-// FUN_06f1b610.
+// Retail: 0x06f1b610
 void CMissionObject::RenumberAllObjectives()
 {
     std::map<unsigned int, CMissionPlayer*>::iterator it = Players.begin();
@@ -488,7 +497,8 @@ void CMissionObject::RenumberAllObjectives()
         RenumberObjectives(it->first);
 }
 
-// FUN_06f1b670: the record is not null-tested.
+// The record is not null-tested.
+// Retail: 0x06f1b670
 void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
 {
     CMissionPlayer* player = FindPlayer(inPlayerID);
@@ -510,15 +520,16 @@ void CMissionObject::RenumberObjectives(unsigned int inPlayerID)
     player->SendObjectives();
 }
 
-// FUN_06ea1490.
+// Retail: 0x06ea1490
 void CMissionObject::Slot20(unsigned int arg0, unsigned int arg1)
 {
     (void)arg0;
     (void)arg1;
 }
 
-// FUN_06f0f150. Every case ends at the common tail, which forwards the message to slot 19
+// Every case ends at the common tail, which forwards the message to slot 19
 // while this is the player's live mission.
+// Retail: 0x06f0f150
 void CMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                           void const* messageParms)
 {
@@ -961,7 +972,7 @@ void CMissionObject::OnMissionFail()
     EndMission();
 }
 
-// FUN_06eef520.
+// Retail: 0x06eef520
 int CMissionObject::MissionStateFromName(char const* name)
 {
     (void)name;
@@ -975,13 +986,13 @@ char const* CMissionObject::MissionStateToName(int state)
     return "NOT_IMPLEMENTED";
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CMissionObject::OnNpcSystemEnter(void const* parms)
 {
     (void)parms;
 }
 
-// FUN_06f15940.
+// Retail: 0x06f15940
 unsigned int CMissionObject::GetLabelShipID(FixedString<0x30> const* label)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1060,7 +1071,8 @@ CContentNpcShip* CMissionObject::FindFormationNpc(FixedString<0x30> const* label
     return FindRandEncFormationNpc(label);
 }
 
-// FUN_06f15490: the same leader test over the random-encounter formation arms named Label.
+// The same leader test over the random-encounter formation arms named Label.
+// Retail: 0x06f15490
 CContentNpcShip* CMissionObject::FindRandEncFormationNpc(FixedString<0x30> const* label)
 {
     std::list<MissionRandEnc>::iterator encIt = RandEncs.begin();
@@ -1121,7 +1133,7 @@ unsigned int CMissionObject::GetLootID(FixedString<0x30> const* label)
     return 0;
 }
 
-// FUN_06f159f0.
+// Retail: 0x06f159f0
 unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1147,7 +1159,7 @@ unsigned int CMissionObject::GetSolarID(FixedString<0x30> const* label)
     return 0;
 }
 
-// FUN_06f156b0.
+// Retail: 0x06f156b0
 CContentNpcShip* CMissionObject::FindNpcByID(unsigned int const* id)
 {
     std::map<unsigned int, CContentNpcShip*>::iterator it = NpcObjects.lower_bound(*id);
@@ -1156,7 +1168,7 @@ CContentNpcShip* CMissionObject::FindNpcByID(unsigned int const* id)
     return it->second;
 }
 
-// FUN_06f15ae0.
+// Retail: 0x06f15ae0
 MissionLoot* CMissionObject::FindLootByID(unsigned int const* spaceObjID)
 {
     unsigned int const id = *spaceObjID;
@@ -1169,7 +1181,7 @@ MissionLoot* CMissionObject::FindLootByID(unsigned int const* spaceObjID)
     return nullptr;
 }
 
-// FUN_06f15560.
+// Retail: 0x06f15560
 CMissionShip* CMissionObject::FindMissionShip(FixedString<0x30> const* nickname)
 {
     std::list<MissionShipGroup>::iterator groupIt = MissionShips.begin();
@@ -1185,7 +1197,8 @@ CMissionShip* CMissionObject::FindMissionShip(FixedString<0x30> const* nickname)
     return nullptr;
 }
 
-// FUN_06f155f0: a ship slot's [NPC] space_costume, else a [MsnSolar]'s costume (+0x478).
+// A ship slot's [NPC] space_costume, else a [MsnSolar]'s costume (+0x478).
+// Retail: 0x06f155f0
 Costume* CMissionObject::GetMissionCostume(FixedString<0x30> const* nickname)
 {
     CMissionShip* ship = FindMissionShip(nickname);
@@ -1205,7 +1218,7 @@ Costume* CMissionObject::GetMissionCostume(FixedString<0x30> const* nickname)
     return nullptr;
 }
 
-// FUN_06f159c0.
+// Retail: 0x06f159c0
 MissionSolar* CMissionObject::FindSolarByID(unsigned int const* objID)
 {
     unsigned int const id = *objID;
@@ -1218,7 +1231,8 @@ MissionSolar* CMissionObject::FindSolarByID(unsigned int const* objID)
     return nullptr;
 }
 
-// FUN_06f15c70: NPC, solar, "Player", then loot.
+// NPC, solar, "Player", then loot.
+// Retail: 0x06f15c70
 FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID)
 {
     FixedString<0x30> name;
@@ -1258,7 +1272,7 @@ FixedString<0x30> CMissionObject::GetMissionObjectName(unsigned int const* objID
     return name;
 }
 
-// FUN_06f199f0.
+// Retail: 0x06f199f0
 bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString<0x30> name)
 {
     bool result = true;
@@ -1292,7 +1306,7 @@ bool CMissionObject::MarkMissionObject(unsigned int objID, int mode, FixedString
     return result;
 }
 
-// FUN_06f14980.
+// Retail: 0x06f14980
 MissionJumper* CMissionObject::FindJumperNpc(FixedString<0x30> const* nickname)
 {
     std::list<MissionJumper>::iterator it = Jumpers.begin();
@@ -1304,7 +1318,7 @@ MissionJumper* CMissionObject::FindJumperNpc(FixedString<0x30> const* nickname)
     return nullptr;
 }
 
-// FUN_06f14e30.
+// Retail: 0x06f14e30
 void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
 {
     std::list<MissionJumper>::iterator it = Jumpers.begin();
@@ -1318,7 +1332,7 @@ void CMissionObject::RemoveJumperNpc(unsigned int const* objID)
     }
 }
 
-// FUN_06f149f0.
+// Retail: 0x06f149f0
 void CMissionObject::OnShipJump(unsigned int const* shipID)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -1356,7 +1370,8 @@ void CMissionObject::OnShipJump(unsigned int const* shipID)
     }
 }
 
-// FUN_06f14b40. JumpDelay is an int loaded onto the x87 stack.
+// JumpDelay is an int loaded onto the x87 stack.
+// Retail: 0x06f14b40
 void CMissionObject::UpdateJumpers(float deltaTime)
 {
     if (JumpPending == 0)
@@ -1391,8 +1406,9 @@ void CMissionObject::UpdateJumpers(float deltaTime)
     JumpTimer = -1.0f;
 }
 
-// FUN_06f14c10. Without a player state retail leaves the selection kind and the orientation
+// Without a player state retail leaves the selection kind and the orientation
 // unset (stack garbage); the port starts them at 0 / identity.
+// Retail: 0x06f14c10
 void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage const* systemEnter)
 {
     std::list<MissionJumper>::iterator it = Jumpers.begin();
@@ -1467,7 +1483,7 @@ void CMissionObject::PlaceJumpersAtLaunch(pub::Controller::SystemEnterMessage co
     }
 }
 
-// FUN_06f145d0.
+// Retail: 0x06f145d0
 void CMissionObject::RespawnMissionObjects(bool keepHitPoints)
 {
     std::list<MissionShipGroup>::iterator groupIt = RespawnShips.begin();
@@ -1574,10 +1590,11 @@ MissionRandEnc::MissionRandEnc()
 // FUN_06f21c50 and FUN_06ed3710 are the implicit copy constructor and destructor
 // (MissionObject.h).
 
-// FUN_06f14e80: the encounter whose nickname id is in the NPC's label list (+0x17c) takes it
+// The encounter whose nickname id is in the NPC's label list (+0x17c) takes it
 // (NPC +0x1bc = 24.0f, DAT_06fb8588). Once all of the encounter's ships exist, an encounter
 // with an arrival object (Params +0x8c) regroups them into a formation picked by weight, then
 // message 0x100c (Cnd_EncLaunched) goes out.
+// Retail: 0x06f14e80
 void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
 {
     CContentNpcShip* npc = *npcParms;
@@ -1686,7 +1703,7 @@ void CMissionObject::AttachRandEncNpc(CContentNpcShip* const* npcParms)
     encIt->NpcCount = 0;
 }
 
-// FUN_06f19c70.
+// Retail: 0x06f19c70
 bool MissionSolar::HasLabel(unsigned int const* labelID) const
 {
     std::list<unsigned int>::const_iterator it = LabelIDs.begin();
@@ -1698,7 +1715,7 @@ bool MissionSolar::HasLabel(unsigned int const* labelID) const
     return false;
 }
 
-// FUN_06f19ca0.
+// Retail: 0x06f19ca0
 bool MissionLoot::HasLabel(unsigned int const* labelID) const
 {
     std::list<unsigned int>::const_iterator it = LabelIDs.begin();
@@ -1710,8 +1727,9 @@ bool MissionLoot::HasLabel(unsigned int const* labelID) const
     return false;
 }
 
-// FUN_06f19b80. All three lookups run first; then the NPC's, the solar's and the loot's label
+// All three lookups run first; then the NPC's, the solar's and the loot's label
 // lists are tested in that order.
+// Retail: 0x06f19b80
 bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labelID)
 {
     std::map<unsigned int, CContentNpcShip*>::iterator npcIt = NpcObjects.find(objID);
@@ -1748,7 +1766,7 @@ bool CMissionObject::HasObjectLabel(unsigned int objID, unsigned int const* labe
     return false;
 }
 
-// FUN_06f15df0.
+// Retail: 0x06f15df0
 bool CMissionObject::IsPlayerDocked(unsigned int inPlayerID)
 {
     std::vector<unsigned int>::iterator it = DockedPlayerIDs.begin();

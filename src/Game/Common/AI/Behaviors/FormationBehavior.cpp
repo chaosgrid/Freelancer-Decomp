@@ -20,7 +20,8 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062cbfe0. m_FaceAxis is not written by retail; the port zeroes it.
+// m_FaceAxis is not written by retail; the port zeroes it.
+// Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
     , m_StandoffDistance(200.0f)
@@ -32,7 +33,7 @@ CFormationBehavior::CFormationBehavior(int inTypeID)
     m_InTradeLane = 0;
 }
 
-// Slot 3, FUN_062cc3b0.
+// Retail: 0x062cc3b0
 void CFormationBehavior::OnEngage()
 {
     CBaseFollowerBehavior::OnEngage();
@@ -41,18 +42,18 @@ void CFormationBehavior::OnEngage()
     {
         m_KeepThrottleOnCommit = 1;
         m_MatchThrottle.SetKeepThrottleOnCommit(true);
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                         // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     }
     m_DirectionSet = 0;
 }
 
-// Slot 4, LAB_062cc410.
+// Retail: 0x062cc410
 void CFormationBehavior::OnDisengage()
 {
     CBaseFollowerBehavior::OnDisengage();
     if (!m_SysMgr->SelfTarget.Iface->IsPlayer())
         return;
-    (void)m_SysMgr->FormationLeaders.RequestRelease();     // FUN_062ecd30
+    (void)m_SysMgr->FormationLeaders.RequestRelease();
     unsigned int const id = m_OwnerContext->GetID();
     (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_FORMATION, &id, -1);
 }
@@ -178,7 +179,7 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     return EVAL_SKIP;
 }
 
-// Slot 10, LAB_062cd630.
+// Retail: 0x062cd630
 bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     (void)directiveOp;
@@ -186,7 +187,7 @@ bool CFormationBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return true;
 }
 
-// Slot 12, LAB_062cc990.
+// Retail: 0x062cc990
 void CFormationBehavior::SetDirection(Vector const& dir)
 {
     // Unordered |Dir|^2 counts as not set.
@@ -222,7 +223,7 @@ void CFormationBehavior::UpdateFollowerSteering()
     // Re-point m_LeadWatcher at the directive record's formation leader. FollowBehavior's
     // slot 27 has no such step. m_SysMgr is dereferenced with no null test.
     {
-        IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader(); // FUN_062ecab0
+        IObjRW* const directed = m_SysMgr->FormationLeaders.GetFormationLeader();
         m_LeadWatcher.Set(directed);
     }
 

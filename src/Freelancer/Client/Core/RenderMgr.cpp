@@ -31,18 +31,18 @@
 #include <windows.h>
 
 // RenderMgr.cpp .data and .bss (declared in RenderMgr.h).
-int g_FpuPrecisionWanted = 0x35; // DAT_00610848
-int g_FpuPrecisionFound = 0x18;  // DAT_0061084c
+int g_FpuPrecisionWanted = 0x35;
+int g_FpuPrecisionFound = 0x18;
 HWND g_RenderMgrWindow = nullptr;          // DAT_006679f4, written by FUN_004246e0
 unsigned g_RenderSurfaceWidth = 0x280;     // DAT_00610850 (initialised .data)
 unsigned g_RenderSurfaceHeight = 0x1e0;    // DAT_00610854 (initialised .data)
-bool g_RenderSurfaceFullscreen = false;   // DAT_006679f0
+bool g_RenderSurfaceFullscreen = false;
 bool g_RenderMgrShuttingDown = false;     // DAT_006679f9, FUN_004247c0's re-entry latch
 bool g_RenderPostCreate = true;           // DAT_00610864 (initialised .data 01h)
 bool g_RenderFrameBegun = false;          // DAT_006679f8 (.data, no initialiser)
-float g_RenderGamma = 1.3f;  // DAT_00610858
-int g_RenderDither = 1;     // DAT_0061085c
-int g_RenderMipFilter = 1;   // DAT_00610860
+float g_RenderGamma = 1.3f;
+int g_RenderDither = 1;
+int g_RenderMipFilter = 1;
 
 // Helpers local to this file.
 namespace
@@ -103,7 +103,7 @@ namespace
         // colorBpp is DAT_00679bd0, g_RenderDither DAT_0061085c.
         const int ditherEnable = (g_Display.ColorBpp == 16 && g_RenderDither != 0) ? 1 : 0;
         FramePipeline()->SetRenderState(D3DRS_DITHERENABLE, ditherEnable);
-        FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter); // DAT_00610860
+        FramePipeline()->SetTextureStageState(0, D3DTSS_MIPFILTER, g_RenderMipFilter);
 
         return g_RenderFrameBegun;
     }
@@ -118,12 +118,12 @@ namespace
         FramePipeline()->EndScene(); // result not read
 
         // The state the next frame starts from, through the OpenGL.cpp layer.
-        Win3DDisable(WIN3D_FOG);            // FUN_00421ed0(0xb60)
-        Win3DSetDepthWrite(1);              // FUN_00422190(1)
-        Win3DDisable(WIN3D_BLEND);          // FUN_00421ed0(0xbe2)
-        Win3DEnable(WIN3D_DEPTH_TEST);       // FUN_00421dd0(0xb71)
-        Win3DSetDepthFunc(4);               // FUN_00422120(4)
-        Win3DEnable(WIN3D_CULL_FACE);        // FUN_00421dd0(0xb44)
+        Win3DDisable(WIN3D_FOG);
+        Win3DSetDepthWrite(1);
+        Win3DDisable(WIN3D_BLEND);
+        Win3DEnable(WIN3D_DEPTH_TEST);
+        Win3DSetDepthFunc(4);
+        Win3DEnable(WIN3D_CULL_FACE);
 
         // FUN_005b27c0(1) behind DAT_0067ecbc.
         if (g_FpExceptionTrap)
@@ -143,10 +143,10 @@ namespace
             _control87(0, 0);
     }
 
-    // FUN_00425140.
+    // Retail: 0x00425140
     void PresentHalf()
     {
-        Win3DOnPresentFrame(); // FUN_004214a0
+        Win3DOnPresentFrame();
         // DAT_00610864 = (result == 0), not (result >= 0).
         g_RenderPostCreate = FramePipeline()->SwapBuffers() == 0;
     }
@@ -198,8 +198,9 @@ void ApplyMipFilterControlOption(float value)
     g_RenderMipFilter = 1;
 }
 
-// FUN_004249c0 (cdecl): create the device buffers for
+// Create the device buffers for
 // a mode and bring everything that depends on the surface size up to date.
+// Retail: 0x004249c0
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
 {
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
@@ -209,7 +210,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
         return false;
 
     RenderMode local = *mode;
-    g_RenderPostCreate = false; // DAT_00610864
+    g_RenderPostCreate = false;
 
     if (local.Fullscreen == 0)
     {
@@ -306,7 +307,7 @@ bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out)
     return true;
 }
 
-// FUN_004247c0.
+// Retail: 0x004247c0
 void ShutdownRenderMgr(bool restoreWindowedMode)
 {
     if (g_RenderMgrShuttingDown)
@@ -408,7 +409,7 @@ void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned 
     InvalidateRect(nullptr, nullptr, TRUE);
 }
 
-// FUN_004247a0.
+// Retail: 0x004247a0
 bool StartupRenderPipeline()
 {
     IRenderPipeline* const pipeline = DALib::g_Pipeline;
@@ -417,7 +418,7 @@ bool StartupRenderPipeline()
     return pipeline->Startup(nullptr) >= 0;
 }
 
-// FUN_00424cb0.
+// Retail: 0x00424cb0
 bool RenderMgrFrameReady()
 {
     return ClientAppIsActive() && g_RenderPostCreate && g_RenderFrameBegun;
@@ -429,9 +430,10 @@ bool RenderMgrFrameReadyToDraw()
     return ClientAppDrawsFrames() && g_RenderPostCreate && g_RenderFrameBegun;
 }
 
-// FUN_00424ce0 (cdecl): try the mode; a windowed mode
+// Try the mode; a windowed mode
 // with a non-zero options size then retries with Format 32/24/16 (WantedZ any); after that
 // the options object itself; failing all of it, lay the window out at 640x480 windowed.
+// Retail: 0x00424ce0
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
 {
     RenderMode local = *mode;
@@ -466,10 +468,11 @@ bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode)
     return ok;
 }
 
-// FUN_00424dd0 (cdecl). With a sized mode
+// With a sized mode
 // the ladder is {mode size and Format, 800x600 at that Format, 800x600x16}; without one the
 // first rung is 800x600x16, or 1024x768x32 on an adapter reporting more than 16 MB of video
 // memory (QueryDeviceAbility 3, >> 20) and ability 4. WantedZ is always "any".
+// Retail: 0x00424dd0
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen)
 {
     RenderMode local;

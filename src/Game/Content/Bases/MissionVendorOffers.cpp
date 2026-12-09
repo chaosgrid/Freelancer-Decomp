@@ -1,18 +1,18 @@
 // The mission offers a bar character or a mission vendor makes from random missions, declared
 // in MissionVendorOffers.h.
 //
-// Retail: Content.dll, TU35 (06f041c0-06f04be0).
+// Retail: Content.dll.
 
 #include "MissionVendorOffers.h"
 
-#include "BaseDB.h"              // CContentBase, BaseFaction, BaseNpcMission
-#include "BaseSupport.h"         // BaseVisit, BaseVendorOffer
-#include "NPCs/Cargo.h"                // GetVibeFeelingMask (FUN_06f35140)
+#include "BaseDB.h"
+#include "BaseSupport.h"
+#include "NPCs/Cargo.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "Universe/SystemInfo.h"       // CSystemInfo::SystemId
+#include "Universe/SystemInfo.h"
 #include "Server/Pub.h"                // pub::GF::MissionVendorOffer*, ReportWhyMissionVendorEmpty
 #include "Common/WeightedVector.h"     // weighted_vector<unsigned int> (vendor candidates)
 
@@ -226,7 +226,7 @@ namespace
                 ++attempt;
             }
 
-            ReleaseRmDestSystems();                                         // FUN_06f4d650
+            ReleaseRmDestSystems();
         }
 
         if (!out->empty())
@@ -292,7 +292,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
         record.OfferID = desc.OfferID;
         record.Data = *offer;
 
-        visit->VendorOffers.push_back(record);                              // FUN_06f04b90
+        visit->VendorOffers.push_back(record);
     }
 
     // Retail frees both blocks without element dtors.
@@ -305,8 +305,8 @@ void __cdecl ClearMissionVendorOffers(BaseVisit* visit)
          it != visit->VendorOffers.end(); ++it)
     {
         pub::GF::MissionVendorOfferDestroy(&it->VendorHandle);
-        it->Data.Loader->ReleaseMission(it->Data.Mission);                         // +0x14
-        it->Data.Loader->Release();                                        // +0x04
+        it->Data.Loader->ReleaseMission(it->Data.Mission);
+        it->Data.Loader->Release();
     }
     visit->VendorOffers.clear();
 }

@@ -9,17 +9,17 @@
 
 #include "Alchemy/Alchemy.h"
 #include "AnimScriptSet.h"
-#include "Core/Player.h" // GetPlayerShipArchetypeID / GetPlayerEquipDescList
-#include "NeuroNet/Economy/BaseMarket.h"     // ClientMarket, GetClientLocationBaseMarket (FUN_0043a510)
-#include "Common/Graphics/FadeToBlack.h"          // SetFadeImmediate (FUN_00412070), SetFadeTarget (FUN_00412050)
+#include "Core/Player.h"
+#include "NeuroNet/Economy/BaseMarket.h"
+#include "Common/Graphics/FadeToBlack.h"
 #include "Space/Effects/FlashLight.h"
-#include "GF.h"               // HoldGameflowTime / ClearHoveredHotspot / UnlockHotspotInput
-#include "Common/Mouse.h"          // MouseSetCursor (FUN_0041dde0), SetClientMouseCursorDrawFlag
-#include "Space/Letterbox.h"        // SetLetterboxTarget (FUN_0041a0f0)
+#include "GF.h"
+#include "Common/Mouse.h"
+#include "Space/Letterbox.h"
 #include "ObjectProp.h"
 #include "Core/GameOptions.h"
-#include "Space/PlayerSpawn.h"       // GetPlayerConnectionID (DAT_00673344)
-#include "Network/ServerConnect.h"     // GetLocalServerInterface (DAT_0067ecd0)
+#include "Space/PlayerSpawn.h"
+#include "Network/ServerConnect.h"
 #include "GameFlow/Thorn/ScriptLight.h"
 #include "GameFlow/Thorn/ThornScene.h"
 #include "CharacterObject.h"
@@ -27,7 +27,7 @@
 #include "GameFlow/Thorn/Script.h"
 #include "LocationController.h"
 #include "MirrorPropertyBucket.h"
-#include "NeuroNet/NNMainButton.h"     // g_NNKeepPanelOpen (DAT_0066d359)
+#include "NeuroNet/NNMainButton.h"
 #include "RoomCamera.h"
 #include "RoomControlHotspot.h" // RoomButton family (Client\Gf\RoomControlHotspot.cpp)
 #include "Common/CliArch.h"
@@ -37,7 +37,7 @@
 #include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
-#include "Common/Archetype.h"   // Archetype::GetShip
+#include "Common/Archetype.h"
 #include "Common/Csys.h"
 #include "X86Math/X86Math.h"            // CI3DMathEngine (the room camera move's quaternions)
 #include "Common/GoodList.h"
@@ -97,9 +97,9 @@ namespace
     std::list<CRoomObject*> g_RoomObjects;
 } // namespace
 
+// Retail: 0x005593c0
 std::list<CRoomObject*>& GetRoomObjectList()
 {
-    // FUN_005593c0.
     return g_RoomObjects;
 }
 
@@ -142,33 +142,33 @@ CRoomObject::~CRoomObject()
     }
 }
 
+// Retail: 0x0044fd00
 bool CRoomObject::Slot1()
 {
-    // FUN_0044fd00.
     return false;
 }
 
+// Retail: 0x00444050
 bool CRoomObject::IsVisible()
 {
-    // LAB_00444050.
     return Visible != 0;
 }
 
+// Retail: 0x00443850
 void CRoomObject::SetFloorHeight(float value)
 {
-    // LAB_00443850.
     FloorHeight = value;
 }
 
+// Retail: 0x00443860
 float CRoomObject::GetFloorHeight()
 {
-    // LAB_00443860.
     return FloorHeight;
 }
 
+// Retail: 0x00450870
 InstanceIndex CRoomObject::GetEngineInstance()
 {
-    // FUN_00450870.
     return ROOM_OBJECT_NO_INSTANCE;
 }
 
@@ -177,14 +177,14 @@ void CRoomObject::DrawOpaque(ICamera* /*Camera*/)
     // 0x0053e4a0 (ICF-folded empty body, IDPMsgHandler::OnAddHost).
 }
 
+// Retail: 0x0053e4a0
 void CRoomObject::DrawTranslucent(ICamera* /*Camera*/)
 {
-    // 0x0053e4a0.
 }
 
+// Retail: 0x0053e4a0
 void CRoomObject::DrawEffects(ICamera* /*Camera*/)
 {
-    // 0x0053e4a0.
 }
 
 void CRoomObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Point*/)
@@ -192,14 +192,14 @@ void CRoomObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Point*/)
     // 0x0053aaa0 (ICF-folded empty body, IDPMsgHandler::OnReceive).
 }
 
+// Retail: 0x0053aaa0
 void CRoomObject::OnHotspotLeave(unsigned long /*Cookie*/, int const* /*Point*/)
 {
-    // 0x0053aaa0.
 }
 
+// Retail: 0x0053aaa0
 void CRoomObject::OnHotspotClick(unsigned long /*Cookie*/, int const* /*Point*/)
 {
-    // 0x0053aaa0.
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +237,8 @@ namespace
         }
     }
 
-    // FUN_00435b40 (cdecl) -- a costume worth drawing: any of the four part ids, or accessories.
+    // A costume worth drawing: any of the four part ids, or accessories.
+    // Retail: 0x00435b40
     bool CostumeHasParts(Costume const& cost)
     {
         bool has = false;
@@ -376,7 +377,7 @@ CRoomRuntime::CRoomRuntime()
     m_FrameAmbient.r = 0.0f;
     m_FrameAmbient.g = 0.0f;
     m_FrameAmbient.b = 0.0f;
-    GFFogReset(); // FUN_004546d0
+    GFFogReset();
 
     m_SingleLightIndex = 0;
     m_SingleLight = 0;
@@ -394,7 +395,7 @@ CRoomRuntime::CRoomRuntime()
         m_Flashlights[index] = nullptr;
     m_FlashlightCount = 0;
 
-    ClearButtons(); // FUN_0044ceb0
+    ClearButtons();
 
     // One index of each array per pass, as retail.
     for (index = 0; index < 0x10; ++index)
@@ -427,7 +428,7 @@ CRoomRuntime::~CRoomRuntime()
     for (sceneIndex = 0; sceneIndex < m_SceneOnceCount; ++sceneIndex)
         MallocStrfree(&m_SceneOnce[sceneIndex]);
 
-    DeleteButtons(); // FUN_0044d1c0
+    DeleteButtons();
 
     // Only with RoomData+0x1a4 (the FlashLightSet records) not empty.
     if (!m_Room->FlashLightSets.empty())
@@ -472,14 +473,14 @@ CRoomRuntime::~CRoomRuntime()
 
     int animIndex = 0;
     for (animIndex = 0; animIndex < m_Room->AnimationCount; ++animIndex)
-        AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]); // FUN_00555ca0
+        AnimScriptSetStopPlayback(&m_AnimationPlaybacks[animIndex]);
 
     m_Scripts.Destroy();
     m_MainInstance = ROOM_OBJECT_NO_INSTANCE;
     m_MainScript = 0xffffffff;
     m_Room->Unfixup();
 
-    SetFadeImmediate(1.0f); // FUN_00412070
+    SetFadeImmediate(1.0f);
 
     // Then, as retail: the m_ShipPads member's destructor FUN_004488f0 first, the Placements
     // member's FUN_004de730, the +0x4c member's FUN_00555a90 (a second pass over the emptied
@@ -545,9 +546,9 @@ void CRoomRuntime::AddProp(CObjectProp* prop)
     ++m_PropCount;
 }
 
+// Retail: 0x0044c4a0
 unsigned char CRoomRuntime::IsCameraMoving()
 {
-    // FUN_0044c4a0.
     return m_CameraMoving;
 }
 
@@ -558,9 +559,9 @@ void CRoomRuntime::ClearCameraMoving()
     g_NNKeepPanelOpen = 0;
 }
 
+// Retail: 0x0044d240
 void CRoomRuntime::NotifyControllers(int /*A*/, int b, int c)
 {
-    // FUN_0044d240.
     if (c == -1)
         return;
     if (b != 3)
@@ -710,10 +711,10 @@ bool CRoomRuntime::SnapCamera(char const* cameraName)
     return true;
 }
 
+// Retail: 0x0044ba60
 bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback done, void* a,
                                void* b)
 {
-    // FUN_0044ba60.
     if (m_CameraMoving != 0)
         return false;
     RoomCameraInfo const* const info = FindRoomDataCamera(cameraName);
@@ -754,9 +755,9 @@ bool CRoomRuntime::TrackCamera(char const* cameraName, RoomCameraDoneCallback do
     return m_CameraMoving != 0;
 }
 
+// Retail: 0x00449990
 void CRoomRuntime::UpdateCameraMove(float delta)
 {
-    // FUN_00449990.
     if (m_CameraMoving == 0)
         return;
 
@@ -977,9 +978,9 @@ CCharacterObject* CRoomRuntime::FindCharacterByName(char const* name)
     return nullptr;
 }
 
+// Retail: 0x00449e10
 void CRoomRuntime::DeleteCharacter(int slot)
 {
-    // FUN_00449e10.
     CCharacterObject* const character = m_Characters[slot];
     if (character == nullptr)
         return;
@@ -1268,7 +1269,7 @@ void CRoomRuntime::StartScenes()
         return;
     }
 
-    if (m_ShipPads.PlayLanding()) // FUN_00448a20
+    if (m_ShipPads.PlayLanding())
         m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] = 1;
 
     if (GFObjectShip() != nullptr && room->GoodscartScript != nullptr &&
@@ -1327,9 +1328,9 @@ void CRoomRuntime::StartScenes()
     RoomControlSetLandingPending(0);
 }
 
+// Retail: 0x0044aca0
 void CRoomRuntime::PlayScenes()
 {
-    // FUN_0044aca0.
     StartScenes();
     if (m_SceneFlags[ROOM_ENTRY_SCRIPT_STARTED] != 0)
         return;
@@ -1342,7 +1343,8 @@ void CRoomRuntime::PlayScenes()
     m_SceneFlags[ROOM_START_SCRIPT_CHECKED] = 1;
 }
 
-// FUN_0044d200 -- the count is re-read each pass and the entries are not null-tested.
+// The count is re-read each pass and the entries are not null-tested.
+// Retail: 0x0044d200
 void CRoomRuntime::UpdateButtons(float delta)
 {
     int index = 0;
@@ -1391,9 +1393,9 @@ namespace
     unsigned char g_RoomControlLandingPending = 0;
 } // namespace
 
+// Retail: 0x004489f0
 void RoomControlSetLandingPending(unsigned char value)
 {
-    // FUN_004489f0.
     g_RoomControlLandingPending = value;
 }
 
@@ -1425,8 +1427,8 @@ void RoomShipPad::CreatePlayerShip()
     desc.Shadow = 1;
     desc.FloorHeight = Place->Frame.Pos.y; // +0x3c, the pad's y
     MallocStrcpy(&desc.LaunchScript, Place->LaunchingScript);
-    desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID()); // FUN_004c3e10
-    desc.Equipment = &GetPlayerEquipDescList();                  // FUN_004c4060
+    desc.Ship = Archetype::GetShip(GetPlayerShipArchetypeID());
+    desc.Equipment = &GetPlayerEquipDescList();
     Ship = new CObjectShip(Room, desc); // operator new(0xb0), FUN_00446ef0
 }
 
@@ -1476,9 +1478,9 @@ RoomShipPadTable::~RoomShipPadTable()
         Pads[index].Clear();
 }
 
+// Retail: 0x00448a60
 void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
 {
-    // FUN_00448a60.
     std::vector<ShipPlaceInfo*> const& placements = runtime->GetRoom()->ShipPlacements;
     Count = (int)placements.size();
 
@@ -1536,17 +1538,17 @@ void RoomShipPadTable::Build(CRoomRuntime* runtime, ClientMarket* market)
     }
 }
 
+// Retail: 0x00448a00
 bool RoomShipPadTable::HasLandingScript() const
 {
-    // FUN_00448a00.
     if (PlayerPad == -1)
         return false;
     return Pads[PlayerPad].Place->LandingScript != nullptr;
 }
 
+// Retail: 0x00448a20
 bool RoomShipPadTable::PlayLanding()
 {
-    // FUN_00448a20.
     if (g_RoomControlLandingPending == 0)
         return false;
     if (PlayerPad == -1)
@@ -1583,7 +1585,7 @@ void CRoomRuntime::StartAnimations()
     for (index = 0; index < room->AnimationCount; ++index)
     {
         char const* name = room->Animations[index];
-        int const script = m_Scripts.Find(name); // FUN_00555b20
+        int const script = m_Scripts.Find(name);
         if (script == -1)
         {
             g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: animation name %s is not present in room mesh",
@@ -1663,7 +1665,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     runtime->LoadProps();
     room->Fixup(reinterpret_cast<long>(runtime->m_MainInstance));
     if (runtime->m_MainScript != 0xffffffff)
-        runtime->m_Scripts.Load(runtime->m_MainScript); // FUN_00555bf0
+        runtime->m_Scripts.Load(runtime->m_MainScript);
     runtime->StartAnimations();
 
     // One FUN_00556fd0 wrapper per RoomData+0x144 light, no bound check.
@@ -1677,7 +1679,7 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
     }
     runtime->m_RoomLightCount = (int)room->Lights.size();
 
-    CRoomCamera* cam = RoomCameraCreate(); // FUN_00556be0
+    CRoomCamera* cam = RoomCameraCreate();
     runtime->m_Camera = cam;
     InstallRoomDataCamera(cam, room->Camera);
 
@@ -1692,11 +1694,10 @@ CRoomRuntime* CRoomRuntime::Create(RoomData* room)
 
     // The fade opened at the speed of its current duration (DAT_0061650c); DAT_005c89b8 is 1.0.
     SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
-    SetLetterboxTarget(0.0f, 3.0f);     // FUN_0041a0f0
-    SetClientMouseCursorDrawFlag(1);    // FUN_0041dda0
+    SetLetterboxTarget(0.0f, 3.0f);
+    SetClientMouseCursorDrawFlag(1);
     runtime->RegisterEvent(USER_CANCEL);        // FUN_005760d0 on the +0x30 face
-    MouseSetCursor("arrow", false);     // FUN_0041dde0
-    // FUN_00558bf0, FUN_00558dd0, FUN_005592a0.
+    MouseSetCursor("arrow", false);
     HoldGameflowTime();
     ClearHoveredHotspot();
     UnlockHotspotInput();
@@ -1769,9 +1770,9 @@ void CRoomRuntime::CollectLights(ICamera* /*Camera*/)
     }
 }
 
+// Retail: 0x00559590
 int const* CRoomObject::GetAmbientOverride() const
 {
-    // FUN_00559590.
     if (AmbientSource == nullptr)
         return nullptr;
     return reinterpret_cast<int const*>(static_cast<unsigned char const*>(AmbientSource) + 0x6c);
@@ -1800,9 +1801,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0044af60
 void CRoomRuntime::DrawObject(CRoomObject* object)
 {
-    // FUN_0044af60.
     const InstanceIndex instance = object->GetEngineInstance();
     if (instance == ROOM_OBJECT_NO_INSTANCE)
         return;
@@ -1983,9 +1984,9 @@ void CRoomRuntime::LightObject(CRoomObject* object)
     CEngineLight::ClearRegisteredList();
 }
 
+// Retail: 0x0044b570
 void CRoomRuntime::Draw()
 {
-    // FUN_0044b570.
     RoomBatcherBegin();
 
     // The camera is applied through FUN_00422950.
@@ -1999,7 +2000,7 @@ void CRoomRuntime::Draw()
     Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 
     CollectLights(m_Camera);
-    GFFogApply(); // FUN_00454760
+    GFFogApply();
 
     // The layer set's compare FUN_0044c520 is signed, so negative background layers precede
     // layer 0 in all three draw passes.
@@ -2023,7 +2024,6 @@ void CRoomRuntime::Draw()
     }
     RoomBatcherEnd();
 
-    // Slot 8.
     for (layerIt = layers.begin(); layerIt != layers.end(); ++layerIt)
     {
         ForEachRoomObjectInLayer(this, (unsigned char)(*layerIt), [this](CRoomObject* object) {
@@ -2031,7 +2031,6 @@ void CRoomRuntime::Draw()
         });
     }
 
-    // FUN_00558000.
     if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0 && GetGameOption(GAME_OPT_FLASHLIGHTS) > 0)
         DrawFlashlightFlares(m_Flashlights, m_FlashlightCount, m_Camera);
 
@@ -2059,7 +2058,7 @@ void CRoomRuntime::Draw()
                 object->DrawEffects(m_Camera);
             });
         }
-        g_GFScriptManager.DrawEffects(this, m_Camera); // FUN_00456740
+        g_GFScriptManager.DrawEffects(this, m_Camera);
         DALib::g_Alchemy->EndDraw();
     }
 

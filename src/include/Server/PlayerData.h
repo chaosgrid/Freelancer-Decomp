@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "IServerTypes.h"   // CHARACTER_ID (PlayerData::SelectedCharacter)
+#include "IServerTypes.h"
 #include "Common/Costume.h"
 #include "Common/EquipDesc.h"            // EquipDescList (PlayerData::equipment, +0x278)
 #include "Common/Reputation.h"
@@ -82,29 +82,29 @@ struct PlayerData {
         unsigned int TimestampHigh;                  // +0x228 `tstamp` value 0
         unsigned int ShipArchetype;                  // +0x22c `ShipArchetype`
         int Money;                                   // +0x230 `money` (ftol of a float)
-        int NumKills;                                // +0x234
-        int NumMissionSuccesses;                     // +0x238
-        int NumMissionFailures;                      // +0x23c
+        int NumKills;
+        int NumMissionSuccesses;
+        int NumMissionFailures;
         float HullStatus;                            // +0x240 ctor 1.0f
         // +0x244 / +0x260 are Common.dll EquipDescLists: the record's EH funclets destroy
         // them with the imported EquipDescList::~EquipDescList.
         EquipDescList Equipment;                     // +0x244 `equip` + `cargo`
-        std::list<CollisionGroupDesc> CollisionGroups;     // +0x250
+        std::list<CollisionGroupDesc> CollisionGroups;
         float BaseHullStatus;                        // +0x25c ctor 1.0f
         EquipDescList BaseEquipment;                 // +0x260 `base_equip` + `base_cargo`
-        std::list<CollisionGroupDesc> BaseCollisionGroups; // +0x26c
-        unsigned int BaseID;                         // +0x278
-        unsigned int LastBaseID;                     // +0x27c
-        unsigned int LocationID;                     // +0x280
-        unsigned int SystemID;                       // +0x284
+        std::list<CollisionGroupDesc> BaseCollisionGroups;
+        unsigned int BaseID;
+        unsigned int LastBaseID;
+        unsigned int LocationID;
+        unsigned int SystemID;
         Vector Position;                             // +0x288 (ctor: untouched)
         Matrix Orientation;                          // +0x294 (ctor: untouched)
         unsigned int StartingRing;                   // +0x2b8 an ID_String; ctor ID_String::clear
-        unsigned int Rank;                           // +0x2bc
+        unsigned int Rank;
         std::vector< ::Reputation::Relation> Relations; // +0x2c0 `house` / `group` / `initial_rep`
         unsigned int RepGroup;                       // +0x2d0 ctor 0xffffffff
         Costume ComCostume;                          // +0x2d4 the `com_*` keys
-        FixedString<32> Voice;                           // +0x308
+        FixedString<32> Voice;
         Costume BaseCostume;                         // +0x32c the bare costume keys
         SubObjectID::EquipIDMaker EquipIDGenerator;      // +0x360 ctor 0x21 (Common.dll 0xd4580)
         std::string WeaponGroups;                    // +0x364 `wg` lines, verbatim
@@ -146,7 +146,7 @@ struct PlayerData {
     // is exported, so the names are the port's, in the style of Server.dll's exported ones.
     // ---------------------------------------------------------------------------
 
-    // FUN_06d4efc0. Appends one EquipDesc to the slot's list and returns the sub-object id it
+    // Appends one EquipDesc to the slot's list and returns the sub-object id it
     // was given (SUBOBJ_ID_NONE when the MP gate refuses).
     //   bMission -- stored in EquipDesc::bMission (+0x18). When clear and
     //     arch_is_combinable(ArchId), reuses the Id of an existing stack found with
@@ -159,7 +159,7 @@ struct PlayerData {
                                  float health, unsigned char equipped, bool mission,
                                  bool notify);
 
-    // FUN_06d4f100. remove_equipment_item(Id, Count); IClient slot 27 (+0x6c) with
+    // remove_equipment_item(Id, Count); IClient slot 27 (+0x6c) with
     // (ClientID, result, Id, Count) when bNotify.
     void RemoveEquipment(unsigned short id, int count, bool notify);
 
@@ -167,12 +167,12 @@ struct PlayerData {
     // PlayerData::RemoveEquipment(hit->Id, Count, bNotify).
     void RemoveCargo(unsigned int archID, int count, float health, bool notify);
 
-    // FUN_06d4f170. find_equipment_item(Id) then set_hardpoint/set_count/set_status/
+    // find_equipment_item(Id) then set_hardpoint/set_count/set_status/
     // set_equipped; FDUMPs when the id is absent.
     void ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count, float health,
                           unsigned char equipped);
 
-    // FUN_06d4fc30. No MP gate.
+    // No MP gate.
     void SnapshotEquipment();
 
     // FUN_06d4f560, FUN_06d4f460, FUN_06d4f480, FUN_06d4f4e0: +0x320 = total equipment
@@ -188,7 +188,7 @@ struct PlayerData {
     // position is out of bounds.
     bool CheckPositionBound(Vector const* position);
 
-    // FUN_06d4a200, PlayerData::ReloadShipData by its FDUMP text. Puts the ship back to the
+    // PlayerData::ReloadShipData by its FDUMP text. Puts the ship back to the
     // selected character's last-base loadout; the save serializer calls it for a dead MP ship.
     void ReloadShipData();
 
@@ -200,7 +200,7 @@ struct PlayerData {
     // IClient slot 22 (+0x58) with (ClientID, the same dword). No MP gate.
     void SetRelativeHealth(float relativeHealth, bool notify);
 
-    // FUN_06d50af0. With a live trade offer at +0x3CC, calls
+    // With a live trade offer at +0x3CC, calls
     // IServerImpl::TerminateTrade(ClientID, 0) on the `Server` singleton.
     void TerminateTrade();
 
@@ -215,7 +215,7 @@ struct PlayerData {
     // slot 107 (+0x1ac).
     void SetTradeRequest(unsigned int targetID);
 
-    // FUN_06d4f320. Replaces the list at +0x26C wholesale and reports it with IClient
+    // Replaces the list at +0x26C wholesale and reports it with IClient
     // slot 23 (+0x5c). No gate of its own.
     void SetCollisionGroups(std::list<CollisionGroupDesc> const& groups);
 
@@ -223,7 +223,7 @@ struct PlayerData {
     // refills +0x26c with the hull's undamaged collision groups.
     void SetShipArch(unsigned int shipArch);
 
-    // FUN_06d4eeb0. Replaces the slot's whole equipment list with NewList, minting a fresh
+    // Replaces the slot's whole equipment list with NewList, minting a fresh
     // EquipIdMaker id for every element that carries SUBOBJ_ID_NONE.
     void LoadEquipment(EquipDescList const& newList);
 
@@ -232,14 +232,14 @@ struct PlayerData {
     bool CheckForCheats();
 
     // The four detectors CheckForCheats runs, in its order (PlayerData.cpp).
-    // FUN_06d50120: an equipped shield or gun outranks the hull's best special hardpoint.
+    // An equipped shield or gun outranks the hull's best special hardpoint.
     bool EquipmentExceedsShipSpecs() const;
-    // FUN_06d4fd20: ship or equipment the current base does not sell.
+    // Ship or equipment the current base does not sell.
     bool EquipmentNotSoldOnBase() const;
     // FUN_06d4faf0: cash plus the equipment and 0.8 of the hull priced at the current base,
     // saturating at 999999999; 0 when not on a base.
     int TotalEquipmentValue() const;
-    // FUN_06d4faa0: cargo over the hull's hold size.
+    // Cargo over the hull's hold size.
     bool HoldOverCapacity() const;
 
     // FUN_06d4b450. Drains the pending-visit queue (+0x3B8) into the committed map (+0x3A0),
@@ -247,11 +247,11 @@ struct PlayerData {
     // serializing the map.
     void FlushPendingVisits();
 
-    // FUN_06d4b200. Folds the committed byte for Key into Flags and answers false only when
+    // Folds the committed byte for Key into Flags and answers false only when
     // both 0x10 and 0x08 are then set.
     bool ShouldQueueVisit(unsigned int key, unsigned char flags) const;
 
-    // FUN_06d4b270. Appends {Key, Flags} to the pending-visit vector.
+    // Appends {Key, Flags} to the pending-visit vector.
     void QueueVisit(unsigned int key, unsigned char flags);
 
     // FUN_06d4ccd0 (CharacterFile.cpp). FileName is a base file name, not a path: the
@@ -266,25 +266,23 @@ struct PlayerData {
     // seen (the byte set at .text:06d472ea).
     bool LoadSaveRecord(char const* path, SavedCharacter& record);
 
-    // Retail FUN_06d48d50 (thiscall, `RET 8`): parse <Dir>\<FileName> into
+    // Parse <Dir>\<FileName> into
     // SavedCharacters[FileName]; on failure warn and erase the entry.
     bool LoadSavedCharacter(char const* dir, char const* fileName);
 
-    // Retail FUN_06d4b5a0 (thiscall, `RET 4`): re-read a file the slot has just
+    // Re-read a file the slot has just
     // written into its own record container.
     void ReloadSavedCharacter(char const* fileName);
 
-    // Retail FUN_06d4c800 (thiscall, `RET 0xc`). Name "" picks a free "Save%04x".
+    // Name "" picks a free "Save%04x".
     bool SaveGame(char const* name, wchar_t const* description, unsigned int descripStrID);
 
-    // Retail FUN_06d4c600 (thiscall, `RET 4`). Returns CopyFileA's result, or false
+    // Returns CopyFileA's result, or false
     // when the save itself failed.
     bool MissionSave(unsigned int descripStrID);
 
-    // Retail FUN_06d4c430 (thiscall, `RET`).
     bool AutoSave();
 
-    // Retail FUN_06d4c5f0: `MOV byte ptr [ECX + 0x340],0x1 / RET`.
     void SkipNextAutosave();
 
     // The record -> live slot copy of retail FUN_06d4a5d0 (.text:06d4ac77 ..
@@ -313,12 +311,12 @@ struct PlayerData {
     // reloads it into SavedCharacters through FUN_06d4b5a0.
     bool CreateNewCharacter(CreateCharacterInfo const& info);
 
-    // Retail FUN_06d4a4a0 (thiscall, `RET 4`) -- MP only: leave the world
+    // MP only: leave the world
     // (system, base, trade, events 0x3a / 8 / 7, group logout, player-list
     // removal) and clear +0x64. Defined in PlayerData.cpp.
     void DeselectCharacter(unsigned int sessionID);
 
-    // Retail FUN_06d4a5d0 (thiscall, `RET 8`), IServerImpl::CharacterSelect's worker:
+    // IServerImpl::CharacterSelect's worker:
     // find the record (miss -> false); in MP leave the world if a character is
     // selected, drop from the player lists when the id changes, assign +0x64,
     // IClient +0x1c0 and the reputation / player-list exchange with every session;
@@ -333,21 +331,21 @@ struct PlayerData {
     // counter moves into Out.SaveFailureCount. Defined in PlayerData.cpp.
     void BuildCharacterSet(CharacterSet& out);
 
-    // Retail FUN_06d49f60 (thiscall, `RET 8`), IServerImpl::DestroyCharacter's
+    // IServerImpl::DestroyCharacter's
     // worker: deselect if selected, find the record, refuse Restart.fl, drop the
     // character from Players' id map and its account, unlink the file, erase the
     // record, FDUMP in MP. Defined in PlayerData.cpp.
     bool DestroyCharacter(CharacterID const& id, unsigned int sessionID);
 
-    // FUN_06d48d20: outside single player, IClient::PushToClient(ClientID, a null packet).
+    // Outside single player, IClient::PushToClient(ClientID, a null packet).
     // Defined in PlayerData.cpp.
     void SendClientNullPacket();
 
-    // FUN_06d4eda0: the character's name from its reputation vibe, or the ">>>BAD   NAME<<<"
+    // The character's name from its reputation vibe, or the ">>>BAD   NAME<<<"
     // fallback. Defined in PlayerData.cpp.
     const wchar_t* GetCharacterName() const;
 
-    // FUN_06d4a1e0: true in single player, otherwise whether a character is selected. Defined
+    // True in single player, otherwise whether a character is selected. Defined
     // in PlayerData.cpp.
     bool HasSelectedCharacter() const;
 
@@ -366,14 +364,14 @@ struct PlayerData {
     // PlayerDB.cpp.
     void ReportCheat(CheatReason reason);
 
-    // FUN_06d49230: the slot teardown the destructor runs first. Defined in PlayerData.cpp.
+    // The slot teardown the destructor runs first. Defined in PlayerData.cpp.
     void Teardown();
 
-    // FUN_06d508a0 (thiscall, RET 8): ORs visitFlags into the committed byte for systemID
+    // ORs visitFlags into the committed byte for systemID
     // (+0x3A0), inserting the key when absent. Defined in PlayerData.cpp.
     void MergeVisitFlags(unsigned int systemID, unsigned char visitFlags);
 
-    // FUN_06d505a0 (thiscall, RET 8), IServerImpl::SetMissionLog's worker: op 0 clears the
+    // IServerImpl::SetMissionLog's worker: op 0 clears the
     // log, op 1 pushes a signed count of entries to its front. Defined in
     // CharacterFile.cpp.
     void ApplyMissionLogUpdate(unsigned char* data, int dataLen);
@@ -383,17 +381,17 @@ struct PlayerData {
     // ---------------------------------------------------------------------------
 
     // Location and ship.
-    Vector const& GetInitialPos() const { return InitialPos; }        // FUN_06d4ebe0
-    Matrix const& GetInitialOrnt() const { return InitialOrnt; }      // FUN_06d4ebf0
+    Vector const& GetInitialPos() const { return InitialPos; }
+    Matrix const& GetInitialOrnt() const { return InitialOrnt; }
 
     // Ship, equipment and appearance.
-    unsigned int GetShipArchetype() const { return ShipArchetype; }   // FUN_06d4ed90
-    float GetRelativeHealth() const { return RelativeHealth; }        // FUN_06d4ed00
-    EquipDescList const& GetEquipment() const { return Equipment; }   // FUN_06d4efb0
-    std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return CollisionGroups; }  // FUN_06d4f420
+    unsigned int GetShipArchetype() const { return ShipArchetype; }
+    float GetRelativeHealth() const { return RelativeHealth; }
+    EquipDescList const& GetEquipment() const { return Equipment; }
+    std::list<CollisionGroupDesc> const& GetCollisionGroups() const { return CollisionGroups; }
 
     // Rank, statistics, reputation.
-    unsigned int GetRankLevel() const { return RankLevel; }           // FUN_06d4ec00
+    unsigned int GetRankLevel() const { return RankLevel; }
 
     // Group.
     // The group mission pair (+0x408 / +0x40C), mission first. Retail has no such function.
@@ -401,7 +399,7 @@ struct PlayerData {
     void SetGroupMission(unsigned int missionID, unsigned int setBy);
 
     // Session, account and character.
-    // FUN_06d504f0: the std::string assign at +0x380.
+    // The std::string assign at +0x380.
     void SetWeaponGroupName(char const* text) { WeaponGroupName = text; }
     // FUN_06d50730 (retail takes the packet block and its length and stores its first dword).
     void SetInterfaceState(unsigned int value) { InterfaceState = value; }
@@ -455,14 +453,14 @@ public:
     //   node+0x10 -> EquipDesc::Hardpoint node+0x14 -> EquipDesc::bEquipped
     //   node+0x18 -> EquipDesc::Health    node+0x1c -> EquipDesc::Count
     // ------------------------------------------------------------------
-    EquipDescList Equipment;           // +0x278
+    EquipDescList Equipment;
 
     // ------------------------------------------------------------------
     // +0x26C: the hull's undamaged collision groups, a VC6 std::list. Only writer:
     // PlayerData::SetShipArch (.text:06d4ec10), which clears it and refills it through
     // EqObj::get_undamaged_collision_group_list(std::list<CollisionGroupDesc>&).
     // ------------------------------------------------------------------
-    std::list<CollisionGroupDesc> CollisionGroups;   // +0x26C
+    std::list<CollisionGroupDesc> CollisionGroups;
 
     // +0x324 / +0x328: the "what the player had when they last landed" snapshot, written by
     // FUN_06d4fc30 (PlayerData::SnapshotEquipment): ShipArchetype, then a list assignment
@@ -473,20 +471,20 @@ public:
     // +0x2E4: the session Costume. pub::Player::SetMonkey / SetRobot write single
     // PartIDs; SetTrent passes the same address to
     // CostumeDescriptions::get_costume.
-    Costume BaseCostume;                   // +0x2E4
+    Costume BaseCostume;
 
     // +0x28C: the second Costume, saved under the "com_" key prefix (com_body, com_head,
     // ...); the save serializer calls the costume writer FUN_06d46930 for +0x28C with
     // "com_" and for +0x2E4 with "".
-    Costume ComCostume;               // +0x28C
+    Costume ComCostume;
 
     // +0x2C4: the `voice` nickname the save file records, an inline char buffer (retail
     // passes its address to the "%s = %s\n" fprintf); 0x20 bytes up to +0x2E4.
-    char Voice[0x20];                  // +0x2C4
+    char Voice[0x20];
 
     // +0x2C0: the Length half of the TString<32> whose Data is `voice`; CharacterSelect's
     // record copy stores it.
-    unsigned int VoiceLength;         // +0x2C0
+    unsigned int VoiceLength;
 
     // Rank & difficulty (retail offsets +0x284, +0x3C4)
     unsigned int RankLevel;           // -0x194: player rank level
@@ -505,7 +503,7 @@ public:
     float RelativeHealth;             // -0x1b0 (+0x268): normalized hull health (0..1)
 
     // The player's group, nullptr when none.
-    CPlayerGroup* Group;              // -0x14 (+0x404)
+    CPlayerGroup* Group;
 
     // Group mission state. Retail keeps it PER PLAYER, not on CPlayerGroup:
     // CPlayerGroup::GetMissionID (0x06d5c330) walks its member set and returns
@@ -517,7 +515,7 @@ public:
 
     // Running total of cash awarded. PlayerData::AdjustCash (FUN_06d4f4e0) adds the delta
     // here first when its bool argument is true, then clamps cash to [0, 999999999].
-    int TotalEarned;                  // +0x320
+    int TotalEarned;
 
     // Retail's slot-occupied gate: a client id (not an IClient*; the IClient is the global
     // DAT_06d8fb14), passed by address to IClient methods and tested for zero by
@@ -526,22 +524,22 @@ public:
 
     // +0x34C: "a cheat has already been reported for this session" latch; the cheat report
     // path bails out when set and sets it after PlayerData::ReportCheat.
-    unsigned char CheatReported;      // -0xcc (+0x34C)
+    unsigned char CheatReported;
 
     // +0x340: one-shot "skip the next autosave" byte. Set by FUN_06d4c5f0 and by
     // pub::Player::DisplayMissionMessage for a type-0 message; the autosave FUN_06d4c430
     // clears it instead of saving when set (or when the base forbids autosaving);
     // CharacterSelect clears it.
-    unsigned char AutosaveSkipPending;   // +0x340
+    unsigned char AutosaveSkipPending;
 
     // +0x344: failed-save counter, incremented by FUN_06d4c800 when FUN_06d4ccd0 fails;
     // CharacterSelect zeroes it.
-    unsigned int SaveFailureCount;   // +0x344
+    unsigned int SaveFailureCount;
 
     // +0x414: the save record's `StartingRing` (record+0x2b8), copied by CharacterSelect: the
     // ring solar's nickname id. Retail treats it as an ID_String (Server_GetLaunchPosition calls
     // ID_String::IsEmpty on it; the slot reset stores CreateID("NO WHERE")).
-    IDString StartingRing;            // +0x414
+    IDString StartingRing;
 
     // +0x64: the CHARACTER_ID this session has selected (CharacterSelect worker FUN_06d4a5d0
     // assigns it with CHARACTER_ID::operator=; slot init/reset and deselect store "").
@@ -562,7 +560,7 @@ public:
     // recursing into a nested record for TypeTag 0x21; the loader FUN_06d4ca60 rebuilds it
     // with FmtStr::begin_mad_lib / append / end_mad_lib.
     // -----------------------------------------------------------------------
-    std::list<FmtStr> MissionLog;     // +0x390
+    std::list<FmtStr> MissionLog;
 
     // Visit tracking, two containers:
     //   +0x3A0  std::map<unsigned int, unsigned char>  -- the persistent table
@@ -576,7 +574,7 @@ public:
 
     // +0x3C8: the per-player counter that hands out sub-object ids for the equipment on
     // this player's ship; the slot teardown calls EquipIdMaker::Reset on logout.
-    SubObjectID::EquipIDMaker EquipIDGenerator; // +0x3C8
+    SubObjectID::EquipIDMaker EquipIDGenerator;
 
     // Trade state
     // +0x3CC: the live trade offer (PlayerTradeOffer.h). IServerImpl::InitiateTrade
@@ -586,7 +584,7 @@ public:
     // +0x3D4: retail std::list of session ids with an outstanding trade request pointed at
     // this player. The slot teardown clears each requester's +0x3D0, notifies it through
     // IClient slot 108 and erases the list.
-    std::vector<unsigned int> InboundTradeRequests; // +0x3D4
+    std::vector<unsigned int> InboundTradeRequests;
     unsigned int ShipObjectID;       // +0x3E4 (-0x34): current ship FLID, 0 when docked
 
     // +0x3F0: the base the save file records as `last_base`, distinct from CurrentBase.
@@ -596,7 +594,7 @@ public:
     unsigned int LastBaseID;         // +0x3F0: the base `last_base` names
 
     // The account of this player.
-    CAccount* Account;                // -0x18 (+0x400)
+    CAccount* Account;
 
     // +0x00: the login account name; the internal-login helper FUN_06d48e80 wcscpy's it into
     // the slot base. 0x50 bytes (40 wide characters): +0x50 is the saved-characters map,
@@ -606,7 +604,7 @@ public:
     // The saved characters of the account directory (SavedCharacter above), keyed by
     // CHARACTER_ID, i.e. ordered by Common.dll's operator< (stricmp,
     // Common.dll 0xce740) -- which is why retail never lowercases the key.
-    std::map<CharacterID, SavedCharacter> SavedCharacters; // +0x50
+    std::map<CharacterID, SavedCharacter> SavedCharacters;
 
     // +0x3E8: the ship id IServerImpl::RequestCreateShip reserved for the session (the
     // masked CFLIDMaker id; RequestCreateShip answers with it when already set);

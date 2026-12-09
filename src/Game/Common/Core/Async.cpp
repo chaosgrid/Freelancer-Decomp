@@ -22,7 +22,6 @@ namespace Async
 {
     void __cdecl Startup()
     {
-        // 0x9d5d0
         ++g_AsyncRefcount;
     }
 
@@ -31,9 +30,9 @@ namespace Async
         --g_AsyncRefcount;
     }
 
+    // Retail: 0x062fd400
     CAction::CAction(bool inDeleteWhenDone)
     {
-        // 0x062fd400
         m_DeleteWhenDone = inDeleteWhenDone;
         m_Event = nullptr;
     }
@@ -45,9 +44,9 @@ namespace Async
         m_Event = other.m_Event;
     }
 
+    // Retail: 0x062fd540
     CAction::~CAction()
     {
-        // 0x062fd540
         if (m_Event != nullptr)
             CloseHandle(m_Event);
     }
@@ -64,9 +63,9 @@ namespace Async
         free(ptr);
     }
 
+    // Retail: 0x062fd580
     bool __cdecl AddWork(CAction* work)
     {
-        // 0x062fd580
         if (!work->IsDeleteWhenDone())
             work->SetEvent(CreateEventA(nullptr, FALSE, FALSE, nullptr));
 
@@ -87,9 +86,9 @@ namespace Async
         // 0x062a8920 (empty)
     }
 
+    // Retail: 0x06325390
     int __cdecl WorkQueueSize()
     {
-        // 0x06325390
         return 0;
     }
 }

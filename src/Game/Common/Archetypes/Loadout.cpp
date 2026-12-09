@@ -67,7 +67,8 @@ namespace
     std::map<unsigned, Loadout::Map> g_Loadouts;
 } // namespace
 
-// 06311b70: equipped, count 1, arch, hardpoint (internal when empty), health.
+// Equipped, count 1, arch, hardpoint (internal when empty), health.
+// Retail: 0x06311b70
 bool __cdecl Loadout::ReadEquipLine(INIReader& reader, EquipDesc& desc)
 {
     desc.SetEquipped(true);

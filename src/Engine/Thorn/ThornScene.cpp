@@ -53,7 +53,8 @@ namespace
         }
     };
 
-    // LAB_06f38d20: the Count gate precedes signed-map selection and traversal.
+    // The Count gate precedes signed-map selection and traversal.
+    // Retail: 0x06f38d20
     const char* NthSortedUserPropKey(const CThornEntity* entity, int n)
     {
         if ((unsigned int)n >= entity->GetUserProps().size())

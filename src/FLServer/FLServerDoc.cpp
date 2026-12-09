@@ -39,7 +39,7 @@ CFLServerDoc::CFLServerDoc()
 	memset(&m_Stats, 0, sizeof(m_Stats));
 }
 
-// .text:0040d990
+// Retail: 0x0040d990
 CFLServerDoc::~CFLServerDoc()
 {
 	if (m_Mutex != NULL)
@@ -49,32 +49,34 @@ CFLServerDoc::~CFLServerDoc()
 	}
 }
 
-// .text:0040d9c0
+// Retail: 0x0040d9c0
 BOOL CFLServerDoc::OnNewDocument()
 {
 	return CRichEditDoc::OnNewDocument() ? TRUE : FALSE;
 }
 
-// .text:0040d9d0
+// Retail: 0x0040d9d0
 CRichEditCntrItem* CFLServerDoc::CreateClientItem(REOBJECT* preo) const
 {
 	return new CFLServerCntrItem(preo, (CFLServerDoc*)this);
 }
 
-// .text:0040da40 — plain text, not RTF.
+// Plain text, not RTF.
+// Retail: 0x0040da40
 void CFLServerDoc::Serialize(CArchive& ar)
 {
 	m_bRTF = FALSE;
 	CRichEditDoc::Serialize(ar);
 }
 
-// .text:0040da70
+// Retail: 0x0040da70
 BOOL CFLServerDoc::SaveModified()
 {
 	return TRUE;
 }
 
-// .text:0040da80 — the document title is always the server's title string.
+// The document title is always the server's title string.
+// Retail: 0x0040da80
 void CFLServerDoc::SetTitle(LPCTSTR title)
 {
 	if (g_App != NULL)
@@ -84,7 +86,7 @@ void CFLServerDoc::SetTitle(LPCTSTR title)
 	CRichEditDoc::SetTitle(title);
 }
 
-// .text:0040daa0
+// Retail: 0x0040daa0
 int CFLServerDoc::GetLoad()
 {
 	if (m_Mutex == NULL)
@@ -96,7 +98,7 @@ int CFLServerDoc::GetLoad()
 	return result;
 }
 
-// .text:0040dae0
+// Retail: 0x0040dae0
 int CFLServerDoc::GetAverageLoad()
 {
 	if (m_Mutex == NULL)
@@ -118,7 +120,7 @@ int CFLServerDoc::GetAverageLoad()
 	return result;
 }
 
-// .text:0040db50
+// Retail: 0x0040db50
 bool CFLServerDoc::SetLoad(int newLoad)
 {
 	if (m_Mutex != NULL)
@@ -143,7 +145,7 @@ bool CFLServerDoc::SetLoad(int newLoad)
 	return true;
 }
 
-// .text:0040dbe0
+// Retail: 0x0040dbe0
 bool CFLServerDoc::SetStats(const ServerStats* newStats)
 {
 	if (m_Mutex != NULL)
@@ -161,7 +163,7 @@ bool CFLServerDoc::SetStats(const ServerStats* newStats)
 	return true;
 }
 
-// .text:0040dc50
+// Retail: 0x0040dc50
 void CFLServerDoc::GetStats(ServerStats* outStats)
 {
 	if (m_Mutex != NULL)
@@ -174,7 +176,8 @@ void CFLServerDoc::GetStats(ServerStats* outStats)
 	*outStats = m_Stats;
 }
 
-// .text:0040dcb0 — the rich-edit selection always comes from the app's main view.
+// The rich-edit selection always comes from the app's main view.
+// Retail: 0x0040dcb0
 COleClientItem* CFLServerDoc::GetPrimarySelectedItem(CView* view)
 {
 	if (view != g_App->GetMainView())

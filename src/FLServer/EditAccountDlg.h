@@ -51,7 +51,7 @@ private:
 	CRichEditCtrl m_AccountNameEdit; // +0x1c0, control 1037
 
 	// Set by the creator before DoModal; the retail ctor leaves it uninitialised.
-	CAccount* m_Account; // +0x200
+	CAccount* m_Account;
 
 public:
 	void SetAccount(CAccount* value) { m_Account = value; }

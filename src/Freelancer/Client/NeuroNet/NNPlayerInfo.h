@@ -66,8 +66,8 @@ struct PlayerStatsRepEntry; // NNDealer.h
 // One faction row (the 8-byte element of the vector at +0x410).
 struct NNPlayerInfoFaction
 {
-    unsigned GroupID; // +0x00
-    float Attitude;   // +0x04
+    unsigned GroupID;
+    float Attitude;
 };
 
 class CNNPlayerInfo : public CWinControl
@@ -80,17 +80,17 @@ public:
     // FUN_004a7870 -- DAT_006721bc = 0 (no test that it is this one).
     ~CNNPlayerInfo() override;
 
-    // slot 9 FUN_004a78c0 (RET 8) -- the controls (the infocard and its close pair hidden; Worth
+    // The controls (the infocard and its close pair hidden; Worth
     // and the next-level line hidden outside single player), then Win3D's Create.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 LAB_004a8200 -- with the HUD option on: fill the six rows from m_FirstRow, join the
+    // With the HUD option on: fill the six rows from m_FirstRow, join the
     // frame column, WinControl's Draw, a darkening quad over each visible row's reputation bar,
     // then once a second (+0x424) ask the server for fresh stats (IServer slot 73).
     void Draw() override;
-    // slot 23 LAB_00475430 (RET 0xc) -- 0xef02 removes the window from its parent and deletes it
+    // 0xef02 removes the window from its parent and deletes it
     // (every child first); anything else is WinControl's ProcessMessage.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_004a80e0 (RET 0xc) -- 0x3e from the scroll: m_FirstRow = B. 0x26: the close
+    // 0x3e from the scroll: m_FirstRow = B. 0x26: the close
     // button closes the NeuroNet screen; the infocard's close button restores the statistics;
     // a faction frame opens that faction's infocard. Everything else returns 0.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
@@ -100,10 +100,10 @@ public:
     // visit map, FUN_004c4da0) that is not a story faction; sorted, and the scroll's range set.
     void OnPlayerStats(NNPlayerStatsBlock const* stats, NNPlayerStatsShipKills const* shipKills,
                        PlayerStatsRepEntry const* reputations);
-    // FUN_004a8750 (thiscall) -- bubble passes over the faction rows until one swaps nothing,
+    // Bubble passes over the faction rows until one swaps nothing,
     // ascending by attitude, the player's own affiliation (multiplayer) counted 10 higher.
     void SortFactions();
-    // FUN_004a8e80 (thiscall, RET 4) -- the infocard of the faction in Row (not tested against
+    // The infocard of the faction in Row (not tested against
     // the count): the title becomes its name, the statistics are hidden, the card and its close
     // button shown. Nothing without rows or without an infocard.
     void ShowFactionInfocard(int row);
@@ -126,7 +126,7 @@ private:
     std::vector<NNPlayerInfoFaction> m_Factions; // +0x410 (retail begin / end / capacity)
     int m_FactionCount;                        // +0x41c -- kept next to the vector, as retail does
     int m_FirstRow;                            // +0x420 -- the scroll's value
-    float m_StatsRequestTimer;                 // +0x424
+    float m_StatsRequestTimer;
 
 private:
     CNNPlayerInfo(CNNPlayerInfo const&) = delete;
@@ -143,7 +143,6 @@ public:
     {
     }
 
-    // FUN_004a9100 (RET 8).
     CWin3D* Create(CWin3D* parent, void* payload) override;
 };
 

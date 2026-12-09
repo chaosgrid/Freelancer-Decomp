@@ -21,7 +21,7 @@ namespace
     constexpr unsigned short GUN_BUFFER_MINIMUM = 0x578;
 } // namespace
 
-// 0x10033950
+// Retail: 0x10033950
 CGunEndpointBuffer::CGunEndpointBuffer(unsigned long newOwner, CGunAllocator* newAllocator)
 {
     m_Owner = newOwner;
@@ -32,14 +32,15 @@ CGunEndpointBuffer::CGunEndpointBuffer(unsigned long newOwner, CGunAllocator* ne
     newAllocator->AddRef();
 }
 
-// 0x100339a0
+// Retail: 0x100339a0
 CGunEndpointBuffer::~CGunEndpointBuffer()
 {
     if (m_Allocator != nullptr)
         m_Allocator->Release();
 }
 
-// 0x100339c0. Only the low 16 bits of Size count.
+// Only the low 16 bits of Size count.
+// Retail: 0x100339c0
 HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newData)
 {
     if (newData != nullptr)
@@ -63,7 +64,8 @@ HRESULT CGunEndpointBuffer::AllocBuffer(unsigned long size, unsigned char** newD
     return block != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// 0x10033a40. The allocator's Realloc copies the old block whole into the new one.
+// The allocator's Realloc copies the old block whole into the new one.
+// Retail: 0x10033a40
 HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newData)
 {
     if (newData != nullptr)
@@ -86,13 +88,13 @@ HRESULT CGunEndpointBuffer::GrowBuffer(unsigned long size, unsigned char** newDa
     return block != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// 0x10033ad0
+// Retail: 0x10033ad0
 unsigned char* CGunEndpointBuffer::GetBuffer()
 {
     return m_Data;
 }
 
-// 0x10033ae0
+// Retail: 0x10033ae0
 void CGunEndpointBuffer::ResetBuffer()
 {
     m_Data = nullptr;
@@ -100,14 +102,15 @@ void CGunEndpointBuffer::ResetBuffer()
     m_Capacity = 0;
 }
 
-// 0x10033af0
+// Retail: 0x10033af0
 void CGunEndpointBuffer::FreeBuffer()
 {
     m_Allocator->Free(m_Data - GUN_BUFFER_HEADER_SIZE);
     ResetBuffer();
 }
 
-// 0x10033c10. A buffer is allocated for the first bytes (its size from the 16-bit length).
+// A buffer is allocated for the first bytes (its size from the 16-bit length).
+// Retail: 0x10033c10
 HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** written, const void* bytes, unsigned long length)
 {
     HRESULT result = S_OK;
@@ -141,7 +144,7 @@ HRESULT CGunEndpointBuffer::AppendBytes(unsigned char** written, const void* byt
     return result;
 }
 
-// 0x10033ca0
+// Retail: 0x10033ca0
 unsigned short CGunEndpointBuffer::GetCapacity()
 {
     if (m_Data == nullptr)
@@ -149,7 +152,7 @@ unsigned short CGunEndpointBuffer::GetCapacity()
     return m_Capacity;
 }
 
-// 0x10033cc0
+// Retail: 0x10033cc0
 unsigned short CGunEndpointBuffer::GetUsed()
 {
     if (m_Data == nullptr)
@@ -157,14 +160,14 @@ unsigned short CGunEndpointBuffer::GetUsed()
     return (unsigned short)(reinterpret_cast<uintptr_t>(m_WritePosition) - reinterpret_cast<uintptr_t>(GetBuffer()));
 }
 
-// 0x10033ce0
+// Retail: 0x10033ce0
 unsigned long CGunEndpointBuffer::GetFree()
 {
     const unsigned long used = GetUsed();
     return (unsigned long)GetCapacity() - used;
 }
 
-// 0x10033d00
+// Retail: 0x10033d00
 CGunClientEndpoint::CGunClientEndpoint(CGunDP8Sender* newSender, unsigned long newOwner, CGunAllocator* newAllocator)
     : CGunEndpointBuffer(newOwner, newAllocator)
 {
@@ -181,9 +184,10 @@ CGunClientEndpoint::~CGunClientEndpoint()
 {
 }
 
-// 0x10033fd0. The buffer descriptor is {used, data}; the send also gets the capacity (for the
+// The buffer descriptor is {used, data}; the send also gets the capacity (for the
 // glue's pre-send hook), the time-out, the flags and the word +0x2c. The buffer is forgotten
 // whatever the result: DirectPlay owns it on success, the client freed it on failure.
+// Retail: 0x10033fd0
 HRESULT CGunClientEndpoint::SendBuffer()
 {
     DPN_BUFFER_DESC buffer;
@@ -204,7 +208,7 @@ HRESULT CGunClientEndpoint::SendBuffer()
     return result;
 }
 
-// 0x10034060
+// Retail: 0x10034060
 HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newData)
 {
     const unsigned long wanted = (unsigned long)GetUsed() + (unsigned short)length;
@@ -214,8 +218,9 @@ HRESULT CGunClientEndpoint::GrowFor(unsigned long length, unsigned char** newDat
     return GrowBuffer((unsigned long)((long)GetCapacity() * 3 / 2), newData);
 }
 
-// 0x10033e30: the original appends a record built from pieces; no path of the library calls it
+// The original appends a record built from pieces; no path of the library calls it
 // on the client. R1: not rebuilt.
+// Retail: 0x10033e30
 HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* out, unsigned long arg2, unsigned long arg3, const void* pieces,
                                                 int pieceCount)
 {
@@ -227,8 +232,9 @@ HRESULT __stdcall CGunClientEndpoint::Slot_0x00(void* out, unsigned long arg2, u
     return E_NOTIMPL;
 }
 
-// 0x10033ed0. When the bytes do not fit, the buffer is flushed (auto flush) or grown, then the
+// When the bytes do not fit, the buffer is flushed (auto flush) or grown, then the
 // append is tried once more.
+// Retail: 0x10033ed0
 HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsigned long length)
 {
     unsigned char** const written = static_cast<unsigned char**>(out);
@@ -245,79 +251,80 @@ HRESULT __stdcall CGunClientEndpoint::Append(void* out, const void* bytes, unsig
     return result;
 }
 
-// 0x10033d50
+// Retail: 0x10033d50
 unsigned long __stdcall CGunClientEndpoint::Slot_0x08()
 {
     return m_Owner;
 }
 
-// 0x10033d60
+// Retail: 0x10033d60
 unsigned long __stdcall CGunClientEndpoint::GetCapacity()
 {
     return CGunEndpointBuffer::GetCapacity();
 }
 
-// 0x10033d70
+// Retail: 0x10033d70
 unsigned long __stdcall CGunClientEndpoint::GetUsed()
 {
     return CGunEndpointBuffer::GetUsed();
 }
 
-// 0x10033d80
+// Retail: 0x10033d80
 unsigned long __stdcall CGunClientEndpoint::GetFree()
 {
     return CGunEndpointBuffer::GetFree();
 }
 
-// 0x10033f30
+// Retail: 0x10033f30
 void __stdcall CGunClientEndpoint::SetPriority(unsigned long value)
 {
     m_Priority = value;
 }
 
-// 0x10033d90
+// Retail: 0x10033d90
 unsigned long __stdcall CGunClientEndpoint::GetPriority()
 {
     return m_Priority;
 }
 
-// 0x10033f40
+// Retail: 0x10033f40
 void __stdcall CGunClientEndpoint::SetNoGuarantee(unsigned long value)
 {
     m_NoGuarantee = value;
 }
 
-// 0x10033da0
+// Retail: 0x10033da0
 unsigned long __stdcall CGunClientEndpoint::GetNoGuarantee()
 {
     return m_NoGuarantee;
 }
 
-// 0x10033f50
+// Retail: 0x10033f50
 void __stdcall CGunClientEndpoint::SetTimeout(unsigned long value)
 {
     m_Timeout = value;
 }
 
-// 0x10033db0
+// Retail: 0x10033db0
 unsigned long __stdcall CGunClientEndpoint::GetTimeout()
 {
     return m_Timeout;
 }
 
-// 0x10033dc0
+// Retail: 0x10033dc0
 void __stdcall CGunClientEndpoint::SetHeaderWord(unsigned long value)
 {
     m_HeaderWord = value;
 }
 
-// 0x10033dd0
+// Retail: 0x10033dd0
 unsigned long __stdcall CGunClientEndpoint::GetHeaderWord()
 {
     return m_HeaderWord;
 }
 
-// 0x10033f60: the flush only when bytes wait (16-bit test).
+// The flush only when bytes wait (16-bit test).
+// Retail: 0x10033f60
 HRESULT __stdcall CGunClientEndpoint::Flush()
 {
     if ((unsigned short)GetUsed() == 0)
@@ -325,32 +332,32 @@ HRESULT __stdcall CGunClientEndpoint::Flush()
     return SendBuffer();
 }
 
-// 0x10033f90
+// Retail: 0x10033f90
 HRESULT __stdcall CGunClientEndpoint::Discard()
 {
     FreeBuffer();
     return S_OK;
 }
 
-// 0x10033fb0
+// Retail: 0x10033fb0
 void __stdcall CGunClientEndpoint::SetAutoFlush(unsigned long value)
 {
     m_AutoFlush = value;
 }
 
-// 0x10033fc0
+// Retail: 0x10033fc0
 unsigned long __stdcall CGunClientEndpoint::GetAutoFlush()
 {
     return m_AutoFlush;
 }
 
-// 0x10033de0
+// Retail: 0x10033de0
 void __stdcall CGunClientEndpoint::SetCompletionFlag(unsigned char value)
 {
     m_CompletionFlag = value;
 }
 
-// 0x10033df0
+// Retail: 0x10033df0
 unsigned char __stdcall CGunClientEndpoint::GetCompletionFlag()
 {
     return m_CompletionFlag;

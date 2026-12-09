@@ -4,16 +4,16 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "NeuroNet/Chat/ChatInit.h"                 // TEXT_STYLE_BODY
+#include "NeuroNet/Chat/ChatInit.h"
 #include "NeuroNet/Missions/BestPath.h"               // BestPathGetWaypointCount / BestPathGetWaypoint / First
-#include "Core/Player.h"  // GetPlayerStarSystemID, GetPlayerVisitFlags
-#include "Space/HUD/HUDTarget.h"              // NavMapSectorName (FUN_0048dc10)
-#include "Common/Fonts/IDsRdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0)
-#include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Core/Player.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/MiscUtil.h"
-#include "Interface/Controls/TextScratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
-#include "Interface/Controls/UIPulse.h"             // g_NNPaletteCyan
-#include "Space/PlayerSpawn.h"            // GetPlayerWaypointCount / GetPlayerWaypoint
+#include "Interface/Controls/TextScratch.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Universe.h"
@@ -36,9 +36,9 @@ namespace
 // Jump links (universe view)
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004975a0
 void CNNNavMap::BuildJumpLinks()
 {
-    // FUN_004975a0.
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         return;
 
@@ -60,7 +60,7 @@ void CNNNavMap::BuildJumpLinks()
             Universe::SystemConnection connection;
             system->GetConnection((unsigned)index, &connection);
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlags(connection.ObjectID, &visitFlags, 0, 0); // FUN_004c4da0
+            GetPlayerVisitFlags(connection.ObjectID, &visitFlags, 0, 0);
             unsigned char const flags = (unsigned char)(visitFlags | connection.Visit);
             if ((flags & 1) == 0)
                 continue;
@@ -79,9 +79,9 @@ void CNNNavMap::BuildJumpLinks()
     }
 }
 
+// Retail: 0x004976e0
 void CNNNavMap::AddJumpLink(NavMapItem* from, NavMapItem* to)
 {
-    // FUN_004976e0.
     // The same pair is ignored; the reverse pair becomes two-way.
     for (std::list<NavMapJumpLink*>::iterator it = m_JumpLinks.begin(); it != m_JumpLinks.end();
          ++it)
@@ -226,9 +226,9 @@ Universe::ISystem const* CNNNavMap::BestPathWaypointSystem(int index)
 // Panels
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0049a580
 void CNNNavMap::RefreshMissionInfo()
 {
-    // FUN_0049a580.
     BestPath* const path = g_BestPaths.empty() ? nullptr : &g_BestPaths.begin()->second;
     if (path == nullptr)
     {
@@ -273,16 +273,16 @@ void CNNNavMap::RefreshMissionInfo()
 
     // The abort button is hidden for routes of kind 7 and 8.
     unsigned char hideAbort = 1;
-    BestPath const* const first = BestPathGetFirst(); // FUN_004c5040
+    BestPath const* const first = BestPathGetFirst();
     if (first != nullptr && first->MissionType != 7 && first->MissionType != 8)
         hideAbort = 0;
     m_AbortMissionButton->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
     m_AbortMissionText->SetProperty(WIN_PROP_HIDE, hideAbort, 0);
 }
 
+// Retail: 0x0049f0e0
 void CNNNavMap::HideObjectTools()
 {
-    // FUN_0049f0e0.
     m_InZoomButton->Hide();
     m_OutZoomButton->Hide();
     m_InfoButton->Hide();
@@ -295,9 +295,9 @@ void CNNNavMap::HideObjectTools()
     m_ObjectToolsShown = 0;
 }
 
+// Retail: 0x0049f7a0
 void CNNNavMap::RefreshObjectives()
 {
-    // FUN_0049f7a0.
     g_NavMapRouteChanged = 0;
     int row = 0;
 
@@ -429,9 +429,9 @@ void CNNNavMap::RefreshObjectives()
         m_ObjectiveFirstRow = 0;
 }
 
+// Retail: 0x004a0220
 void CNNNavMap::SetFilterMode(int mode)
 {
-    // FUN_004a0220.
     // The known-base rows (and their titles) take property 0x24 = mode 7.
     uintptr_t const baseList = mode == NAV_MAP_FILTER_BASE_LIST ? 1 : 0;
     for (int index = 0; index < 15; ++index)
@@ -509,10 +509,10 @@ void CNNNavMap::SetFilterMode(int mode)
     m_FilterTitle->SetProperty(TEXT_PROP_SET_IDS, g_NavMapFilterTitleIDs[g_NavMapFilterMode], 0);
 }
 
+// Retail: 0x004a0580
 void CNNNavMap::RefreshMissionZones()
 {
-    // FUN_004a0580.
-    m_ShadeRecheckTimer = 1.0f; // DAT_005d2ed0
+    m_ShadeRecheckTimer = 1.0f;
 
     m_MissionZoneIDs.clear();
 

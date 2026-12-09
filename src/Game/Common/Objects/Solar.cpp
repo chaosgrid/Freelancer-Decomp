@@ -8,14 +8,14 @@
 #include "Common/Object.h"
 #include "Common/Solar.h"
 #include "Common/UtilityEquip.h"
-#include "ObjectInternal.h" // CmnCobject::GetObjectDBSystemID
+#include "ObjectInternal.h"
 
 #include "Common/Loadout.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
 #include "Common/AnimDB.h"  // AnimDB::Add/Rem (AnimDB.cpp)
 #include "Common/Universe.h"
-#include "Common/CmnMisc.h"    // SinglePlayer()
+#include "Common/CmnMisc.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -29,13 +29,14 @@
 
 using CmnCobject::GetObjectDBSystemID;
 
+// Retail: 0x0629ad10
 IDString const& CSolar::GetLoadout() const
 {
-    // FUN_0629ad10 (+0x1b0)
     return m_Loadout;
 }
 
-// FUN_062b7320. ContinualAnims (+0x1cc) default-constructs.
+// ContinualAnims (+0x1cc) default-constructs.
+// Retail: 0x062b7320
 CSolar::CSolar(Class objectClass)
     : CEqObj(objectClass), m_Destructible(false), m_Dynamic(false), m_AtmosphereRange(0.0f),
       m_DestSystem(0), m_GateAnimDirection(0), m_GateAnimState(4), m_GateAnimTimer(0.0f),
@@ -49,8 +50,9 @@ CSolar::CSolar(Class objectClass)
     m_ParentNickname.Clear();
 }
 
-// FUN_0629a860. No callers (exported only). Retail has the CEqObj copy constructor inlined
+// No callers (exported only). Retail has the CEqObj copy constructor inlined
 // here; the port calls it. m_GateAnim's handle is copied raw, as in retail.
+// Retail: 0x0629a860
 CSolar::CSolar(CSolar const& other)
     : CEqObj(other), m_Nickname(other.m_Nickname), m_Destructible(other.m_Destructible),
       m_Dynamic(other.m_Dynamic),
@@ -64,8 +66,9 @@ CSolar::CSolar(CSolar const& other)
 {
 }
 
-// FUN_062b7420: flush_animations inlined and the vibe release; the AnimScriptRef member
+// flush_animations inlined and the vibe release; the AnimScriptRef member
 // destructors then stop and destroy the scripts.
+// Retail: 0x062b7420
 CSolar::~CSolar()
 {
     for (std::list<AnimScriptRef>::const_iterator it = m_ContinualAnims.begin();
@@ -262,63 +265,63 @@ bool CSolar::IsSystemGate() const
     return m_TypeBits == (m_TypeBits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE));
 }
 
+// Retail: 0x0629a820
 bool CSolar::IsWaypoint() const
 {
-    // FUN_0629a820
     return ((m_TypeBits >> 9) & 1) != 0;
 }
 
+// Retail: 0x0629a830
 bool CSolar::IsLaneRing() const
 {
-    // FUN_0629a830
     return ((m_TypeBits >> 7) & 1) != 0;
 }
 
+// Retail: 0x0629a840
 bool CSolar::IsDestructible() const
 {
-    // FUN_0629a840 (+0x1a8)
     return m_Destructible;
 }
 
+// Retail: 0x0629a850
 bool CSolar::IsDynamic() const
 {
-    // FUN_0629a850
     return m_Dynamic;
 }
 
+// Retail: 0x0629ad40
 float CSolar::GetAtmosphereRange() const
 {
-    // FUN_0629ad40
     return m_AtmosphereRange;
 }
 
+// Retail: 0x0629ad50
 unsigned CSolar::GetPrevTradeRing() const
 {
-    // FUN_0629ad50
     return m_PrevRing;
 }
 
+// Retail: 0x0629ad60
 unsigned CSolar::GetNextTradeRing() const
 {
-    // FUN_0629ad60
     return m_NextRing;
 }
 
+// Retail: 0x062b4f00
 IDString const& CSolar::GetParentNickname() const
 {
-    // FUN_062b4f00 (+0x1e8)
     return m_ParentNickname;
 }
 
+// Retail: 0x0629ad20
 unsigned CSolar::GetDestSystem() const
 {
-    // FUN_0629ad20
     return m_DestSystem;
 }
 
+// Retail: 0x0629ad30
 IDString const& CSolar::GetDestGate() const
 {
-    // FUN_0629ad30
     return m_DestGate;
 }
 
@@ -327,9 +330,9 @@ unsigned char CSolar::GetVisitValue() const
     return m_VisitValue;
 }
 
+// Retail: 0x062b8a60
 void CSolar::SetVisitValue(unsigned char newValue)
 {
-    // FUN_062b8a60
     m_VisitValue = newValue;
 }
 
@@ -512,9 +515,9 @@ void CSolar::UpdateSystemGate(float dt)
     }
 }
 
+// Retail: 0x062b7cc0
 ObjActivateResult CSolar::Activate(bool on, unsigned dockIndex)
 {
-    // FUN_062b7cc0
     if (IsSystemGate())
     {
         if (dockIndex != 0)

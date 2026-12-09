@@ -3,7 +3,7 @@
 //
 // Load, statistics and rank are in ContentPlayerStateLoad.cpp.
 //
-// Retail: Content.dll, TU46 (06f46940-06f4a780).
+// Retail: Content.dll.
 
 // 06f46940-06f46b20: TU46's own 16 static-ID initializers (DAT_06fd0c1c..DAT_06fd0be0),
 // before the TU's other dynamic initializers (the player-state map DAT_06fd0bbc).
@@ -12,12 +12,12 @@
 #include "ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
 #include "Bases/BaseDB.h"
-#include "ContentInternal.h"      // GetContentGameTime
-#include "IDLists.h"              // AppendUnique
+#include "ContentInternal.h"
+#include "IDLists.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h"   // pub::StateGraph::GetStateGraph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 
@@ -62,13 +62,14 @@ unsigned int CContentPlayerStateBase::GetAffiliation() const
     return affiliation;
 }
 
-// FUN_06f33f80.
+// Retail: 0x06f33f80
 int CContentPlayerStateBase::GetReputation() const
 {
     return m_Reputation;
 }
 
-// LAB_06f479a0. Never deletes: the map owns the object.
+// Never deletes: the map owns the object.
+// Retail: 0x06f479a0
 unsigned int CContentPlayerState::Release()
 {
     --m_ReferenceCount;
@@ -140,7 +141,7 @@ void CContentPlayerState::SetShipObject(CContentPlayerShip* newShip)
     m_ShipObject = newShip;
 }
 
-// FUN_06f478c0.
+// Retail: 0x06f478c0
 CSystemInfo* CContentPlayerState::GetSystemRecord() const
 {
     return m_SystemRecord;
@@ -196,10 +197,10 @@ Vector* CContentPlayerState::GetPosition(Vector* out) const
 // FUN_06f478d0 (06f478d0-06f47971).
 void CContentPlayerState::OnSystemChange(unsigned int systemID)
 {
-    m_SystemRecord = FindSystemInfo(&systemID);                                 // FUN_06f75f30
+    m_SystemRecord = FindSystemInfo(&systemID);
     if (m_ShipObject != nullptr)
     {
-        m_ShipObject->SetSystem(m_SystemRecord);                                  // FUN_06eb7090
+        m_ShipObject->SetSystem(m_SystemRecord);
     }
 
     if ((systemID & ID_VALUE_MASK) == 0)
@@ -222,7 +223,7 @@ void CContentPlayerState::OnBaseChange(unsigned int baseID)
     AppendUnique(&Stats.BasesVisited, baseID);
 }
 
-// FUN_06f47b90.
+// Retail: 0x06f47b90
 void CContentPlayerState::SetLocation(unsigned int inLocationID)
 {
     m_LocationID = inLocationID;
@@ -317,37 +318,41 @@ int CContentPlayerState::GetRandomMissionsFailed(unsigned char missionType) cons
     return FindMissionCount(Stats.RandomMissionsFailed, missionType);
 }
 
-// FUN_06f49330: vector at +0xb0.
+// Vector at +0xb0.
+// Retail: 0x06f49330
 int CContentPlayerState::GetBasesVisitedCount() const
 {
     return (int)Stats.BasesVisited.size();
 }
 
-// FUN_06f49350: vector at +0xc0.
+// Vector at +0xc0.
+// Retail: 0x06f49350
 int CContentPlayerState::GetHolesVisitedCount() const
 {
     return (int)Stats.HolesVisited.size();
 }
 
-// FUN_06f49370: vector at +0xa0.
+// Vector at +0xa0.
+// Retail: 0x06f49370
 int CContentPlayerState::GetSystemsVisitedCount() const
 {
     return (int)Stats.SystemsVisited.size();
 }
 
-// FUN_06f49390: +0x98.
+// Retail: 0x06f49390
 int CContentPlayerState::GetTotalCashEarned() const
 {
     return (int)Stats.TotalCashEarned;
 }
 
-// FUN_06f493a0: +0x9c.
+// Retail: 0x06f493a0
 int CContentPlayerState::GetTotalTimePlayed() const
 {
     return (int)Stats.TotalTimePlayed;
 }
 
-// FUN_06f493b0: map at +0x48.
+// Map at +0x48.
+// Retail: 0x06f493b0
 unsigned int CContentPlayerState::GetShipTypesKilledCount() const
 {
     return (unsigned int)Stats.ShipTypesKilled.size();
@@ -669,7 +674,7 @@ unsigned int CContentPlayerState::GetGroupSize() const
     return size;
 }
 
-// FUN_06f487c0.
+// Retail: 0x06f487c0
 unsigned int CContentPlayerState::GetLiveMission() const
 {
     return m_LiveMissionID;
@@ -922,7 +927,7 @@ bool IsContentSystemOccupied(unsigned int systemID)
 void CContentPlayerShip::ResetHostileState()
 {
     m_InCombat = 0;
-    m_CalmSince = (double)(-1.0f);                                   // DAT_06fb7d70
+    m_CalmSince = (double)(-1.0f);
     m_HostileContactCount = 0;
 }
 
@@ -953,9 +958,9 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         it->TimeSinceSeen = it->TimeSinceSeen + deltaTime;
     }
 
-    CSystemInfo* shipSystem = GetSystem();                                    // FUN_06eea860
+    CSystemInfo* shipSystem = GetSystem();
     Vector position;
-    GetPosition(&position);                                                   // FUN_06eb70f0
+    GetPosition(&position);
     for (std::list<CContentSpaceObj*>::const_iterator objIt = shipSystem->GetSpaceObjs().begin();
          objIt != shipSystem->GetSpaceObjs().end(); ++objIt)
     {
@@ -1002,7 +1007,7 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         newContact.Object = object;
         newContact.TimeNear = deltaTime;
         newContact.TimeSinceSeen = 0.0f;
-        m_HostileContacts.push_back(newContact);                                // FUN_06eaed40
+        m_HostileContacts.push_back(newContact);
         ++m_HostileContactCount;
     }
 
@@ -1020,11 +1025,11 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
         if (m_InCombat == 0)
             return;
         m_InCombat = 0;
-        m_CalmSince = GetContentGameTime();                                     // FUN_06efec10
+        m_CalmSince = GetContentGameTime();
         m_HostileContactCount = 0;
         CSystemInfo* calmSystem = GetSystem();
         if (calmSystem != nullptr)
-            calmSystem->SetNpcShipsCommEnabled(true);                            // FUN_06f73bb0
+            calmSystem->SetNpcShipsCommEnabled(true);
         return;
     }
 
@@ -1034,5 +1039,5 @@ void CContentPlayerShip::UpdateHostileContacts(float deltaTime)
     m_CalmSince = (double)(-1.0f);
     CSystemInfo* hostileSystem = GetSystem();
     if (hostileSystem != nullptr)
-        hostileSystem->SetNpcShipsCommEnabled(false);                            // FUN_06f73bb0
+        hostileSystem->SetNpcShipsCommEnabled(false);
 }

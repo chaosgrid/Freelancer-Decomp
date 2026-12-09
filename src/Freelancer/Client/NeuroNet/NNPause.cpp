@@ -5,29 +5,29 @@
 
 #include "NNPause.h"
 
-#include "Core/FrameTimer.h"            // IsClientServerTickPaused (FUN_0042d730), SetClientServerTickPause
-#include "GameFlow/Thorn/Script.h"      // g_GFScriptManager (DAT_0066d2d0), CanSkipAll (FUN_004568a0)
-#include "Interface/EventHandler.h"  // HUDPushInputFocus / HUDPopInputFocus / HUDPostCommand
+#include "Core/FrameTimer.h"
+#include "GameFlow/Thorn/Script.h"
+#include "Interface/EventHandler.h"
 #include "Space/HUD/HUDTarget.h"
-#include "Common/Fonts/IDsStrings.h"           // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"         // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
 #include "Interface/Controls/WireControls.h"          // WireButtonControl::m_FlushFlags (+0x35d)
-#include "Interface/Pages/MenuNavState.h"      // MenuNavSetIntroModeRequest (FUN_00564b10, DAT_0067c200)
-#include "NNLoadSave.h"           // OpenNNLoadSave (FUN_00488970)
-#include "GameFlow/LocationController.h"    // GetClientLocationCurrentBase (DAT_0066873c)
-#include "GameFlow/NavBar.h"               // CNavBar::CloseBarService (FUN_004424f0)
-#include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
-#include "Core/Player.h"                     // IsPlayerDocked (FUN_004c4810)
-#include "NNModal.h"              // g_NNScreenUp, NNMainButtonOnModalOpen
-#include "Interface/Controls/NNRolloverControl.h"           // NNRolloverHideGlobal (FUN_004b65a0)
+#include "Interface/Pages/MenuNavState.h"
+#include "NNLoadSave.h"
+#include "GameFlow/LocationController.h"
+#include "GameFlow/NavBar.h"
+#include "NeuroNet/Dialogs/NNConfirm.h"
+#include "Core/Player.h"
+#include "NNModal.h"
+#include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Space/PlayerBehavior.h"       // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/CmnMisc.h"           // SinglePlayer
-#include "DACOM/DACOM.h"                 // FDUMP
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
 #include <stdio.h>
@@ -40,8 +40,8 @@ CWinfactory<CNNPause> g_NNPauseFactory("NN_Pause");
 // Constants local to this file.
 namespace
 {
-    char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db"; // 005d21b0
-    char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";  // 005d4720
+    char const g_PauseBlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const g_PauseFrameMesh[] = "Interface\\NeuroNet\\Options\\escapewindow2.cmp";
 } // namespace
 
 CNNPause::CNNPause()
@@ -59,18 +59,18 @@ CNNPause::CNNPause()
     }
 }
 
+// Retail: 0x004a6b20
 CNNPause::~CNNPause()
 {
-    // FUN_004a6b20.
     HUDPopInputFocus(this);
 }
 
+// Retail: 0x004a6ba0
 bool CNNPause::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004a6ba0 (RET 8).
     // No DAT_0066d359 test before closing NN_MainButton's panel here, unlike NN_Exit.
     NNMainButtonOnModalOpen();
-    CNavBar::CloseBarService(true); // FUN_004424f0(1)
+    CNavBar::CloseBarService(true);
     NNRolloverHideGlobal();
     MouseSetCursor("arrow", false);
 
@@ -203,12 +203,12 @@ bool CNNPause::Create(CWin3D* newParent, void* data)
     DrawSubLayer = 6;
     // FUN_004a7670's body, inlined in retail.
     m_CursorDrawFlag = NNModalPauseGame();
-    HUDPushInputFocus(this); // FUN_00577b40
+    HUDPushInputFocus(this);
     RegisterEvent(USER_ENTER);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_PAUSE);
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNPause::Update()
@@ -219,13 +219,13 @@ void CNNPause::Update()
         SetClientMouseCursorDrawFlag(1);
     if (m_ClosePending == 0)
         return;
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x00488960
 void CNNPause::Draw()
 {
-    // FUN_00488960.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
+    Win3DFlushBeforeOverlayDraw();
     CWinControl::Draw();            // tail call FUN_005a0760
 }
 
@@ -274,9 +274,9 @@ intptr_t CNNPause::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x004a7070
 bool CNNPause::OnEvent(unsigned msgID)
 {
-    // LAB_004a7070 (RET 4).
     if (msgID == USER_CANCEL || msgID == USER_ENTER || msgID == USER_PAUSE)
     {
         DoAction(1);
@@ -289,12 +289,12 @@ void CNNPause::ResumeAndDelete()
 {
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x004a7210
 void CNNPause::DoAction(int action)
 {
-    // FUN_004a7210 (thiscall, RET 4).
     wchar_t text[0x400];
     switch (action)
     {
@@ -329,7 +329,7 @@ void CNNPause::DoAction(int action)
         NNConfirmOpen(this, text, nullptr);
         return;
     case PAUSE_ACTION_EXIT_GAME:
-        MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT); // DAT_0067c200
+        MenuNavSetIntroModeRequest(INTRO_MODE_CHARACTER_SELECT);
         HUDPostCommand(USER_EXIT_GAME, 0);
         ResumeAndDelete();
         return;
@@ -343,20 +343,20 @@ void CNNPause::DoAction(int action)
     }
 }
 
+// Retail: 0x004a7560
 void CNNPause::CloseNow()
 {
-    // FUN_004a7560.
     ResumeAndDelete();
 }
 
+// Retail: 0x004a75c0
 void NNPauseOpen()
 {
-    // FUN_004a75c0.
     if (g_NNScreenUp)
         return;
     if (IsClientServerTickPaused())
         return;
-    if (IsClientLocationInTransition()) // DAT_00668761
+    if (IsClientLocationInTransition())
         return;
     if (GetClientMouseCursorDrawFlag() != 0)
     {

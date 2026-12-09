@@ -13,8 +13,8 @@
 struct ISystemContainer : IAggregateComponent
 {
     // +0x10 is also ISystemComponent::Shutdown on the shared vtable (src/Engine/System/SystemContainer.cpp).
-    virtual Genresult DACOM_API Shutdown() = 0;                  // +0x10
-    virtual Genresult DACOM_API LoadSystemComponents() = 0;      // +0x14
-    virtual Genresult DACOM_API UnloadSystemComponents() = 0;    // +0x18
-    virtual Genresult DACOM_API AddComponent(ComponentDesc* desc) = 0; // +0x1C
+    virtual Genresult DACOM_API Shutdown() = 0;
+    virtual Genresult DACOM_API LoadSystemComponents() = 0;
+    virtual Genresult DACOM_API UnloadSystemComponents() = 0;
+    virtual Genresult DACOM_API AddComponent(ComponentDesc* desc) = 0;
 };

@@ -4,12 +4,12 @@
 // (FMissionScript::StartRtcScript, FUN_06eb8a20) and hand to the base's scene creator
 // (FUN_06ea9640).
 //
-// Retail: Content.dll, TU23 (06ed4220-06ed5390).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "BaseDB.h"          // RTCScriptRole
-#include "Common/FixedString.h"  // TString
+#include "BaseDB.h"
+#include "Common/FixedString.h"
 
 #include <vector>
 

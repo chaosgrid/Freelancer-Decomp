@@ -20,17 +20,17 @@
 namespace
 {
     // The four literals the controller writes after the base ctor.
-    const float DEATH_DRIFT_SPEED = 1.0f;        // 0x3f800000
-    const float DEATH_SHAKE_DURATION = 1.5f;     // 0x3fc00000
-    const float DEATH_DRIFT_DAMPING = 0.85f;     // 0x3f59999a
-    const float DEATH_MAX_DRIFT_SPEED = 100.0f;   // 0x42c80000
+    const float DEATH_DRIFT_SPEED = 1.0f;
+    const float DEATH_SHAKE_DURATION = 1.5f;
+    const float DEATH_DRIFT_DAMPING = 0.85f;
+    const float DEATH_MAX_DRIFT_SPEED = 100.0f;
 
     // The attach slot's override for a live ship: half the speed cap, and the same damping the
     // controller already wrote -- retail rewrites it anyway.
-    const float DEATH_SHIP_MAX_DRIFT_SPEED = 50.0f;   // 0x42480000
+    const float DEATH_SHIP_MAX_DRIFT_SPEED = 50.0f;
 
     // The no-object drift direction: straight along -X.
-    const float DEATH_FALLBACK_DIRECTION_X = -1.0f;  // 0xbf800000
+    const float DEATH_FALLBACK_DIRECTION_X = -1.0f;
 
     // The shake lives inside a two-second window (.rdata 0x005d55b4).
     const float SHAKE_WINDOW_SECONDS = 2.0f;

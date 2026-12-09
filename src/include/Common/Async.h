@@ -10,7 +10,7 @@
 #include "Exports.h"
 
 #include <cstddef>
-#include <windows.h> // HANDLE
+#include <windows.h>
 
 namespace Async
 {
@@ -38,7 +38,7 @@ namespace Async
         CAction& operator=(CAction const&) = delete;
 
         virtual void Run() = 0;    // +0x00  formerly Slot00: the work body AddWork runs
-        virtual ~CAction();         // +0x04  0x062fd540 ??1Action@Async@@UAE@XZ
+        virtual ~CAction();
 
         // ??2/??3Action@Async: a bare jump to msvcrt malloc / free (0x062fd560 / 0x062fd570,
         // ICF-shared with GoodDesc, IAction, StateMachineMessage, FmtStr::Val).
@@ -51,8 +51,8 @@ namespace Async
         void SetEvent(HANDLE value) { m_Event = value; }
 
     private:
-        bool m_DeleteWhenDone; // +0x04
-        HANDLE m_Event;        // +0x08
+        bool m_DeleteWhenDone;
+        HANDLE m_Event;
     };
 
     // 0x062fd580 ?AddWork@Async@@YA_NPAUAction@1@@Z. Unless the action deletes itself when

@@ -7,9 +7,9 @@
 
 #include "StdAfx.h"
 #include "FLServerCommandLineInfo.h"
-#include "FLServerApp.h"        // g_App, ServerControl
-#include "FLServerView.h"    // ServerLogf, ErrorCode
-#include "Port/MsvcrtCompat.h"   // MsvcrtAtoi
+#include "FLServerApp.h"
+#include "FLServerView.h"
+#include "Port/MsvcrtCompat.h"
 
 #include <cstdio>
 #include <ctime>
@@ -30,11 +30,12 @@ namespace
 	}
 } // namespace
 
-// .text:00413880 — only flags are parsed, and only once the app pointer exists; everything
+// Only flags are parsed, and only once the app pointer exists; everything
 // else goes to CCommandLineInfo::ParseParam. Numeric switches use (MSVCRT) atoi; a rejected
 // value is logged with resource strings 0xf01f..0xf024. 'C' falls through into the unknown-
 // switch path (retail has no break there): it sets m_ServerControl's flag, logs 0xf025 and hands
 // the parameter to MFC as well.
+// Retail: 0x00413880
 void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL last)
 {
 	if (!flag || g_App == NULL)

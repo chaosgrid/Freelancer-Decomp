@@ -6,7 +6,7 @@
 // Retail: Common.dll, class MPCritSec.
 
 #include "Common/MarshalBuffer.h"
-#include "Common/CmnMisc.h" // g_SinglePlayer
+#include "Common/CmnMisc.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -24,9 +24,9 @@ MPCritSec::MPCritSec()
     memset(&m_CriticalSection, 0, sizeof(m_CriticalSection));
 }
 
+// Retail: 0x06304760
 MPCritSec::~MPCritSec()
 {
-    // FUN_06304760
     if (m_Initialized)
     {
         m_Initialized = false;

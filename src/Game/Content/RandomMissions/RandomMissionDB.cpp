@@ -11,7 +11,7 @@
 
 #include "RandomMission.h"
 #include "Core/ContentInternal.h"
-#include "Core/IDLists.h"   // AppendUnique
+#include "Core/IDLists.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 std::sort, FUN_06f4a9f0's tail)
@@ -45,7 +45,8 @@
 // DAT_06fd0c38 (static init LAB_06f4a9a0, atexit FUN_06f4a9d0).
 std::vector<RmRankDifficulty> g_RmRankDifficulties;
 
-// FUN_06f4a9f0. [RankDiffDB] rank_diff = <stage name>, <difficulty>.
+// [RankDiffDB] rank_diff = <stage name>, <difficulty>.
+// Retail: 0x06f4a9f0
 void __cdecl LoadRankDifficulties(INIReader* reader)
 {
     // Retail keeps the matched stage in the stack slot of the Reader argument: a name
@@ -96,7 +97,7 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
                   });
 }
 
-// FUN_06f4ad30.
+// Retail: 0x06f4ad30
 void __cdecl ClearRankDifficulties()
 {
     g_RmRankDifficulties.clear();
@@ -130,7 +131,7 @@ namespace
 float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float minDifficulty,
                                       float maxDifficulty)
 {
-    double const rankStep = (double)1.3689f;        // DAT_06fbb230
+    double const rankStep = (double)1.3689f;
     if (!pub::SinglePlayer())
     {
         // Two times out of three the top grows by RankStep^(2, 4 or 6).
@@ -208,7 +209,8 @@ float __cdecl PickRmMissionDifficulty(CContentPlayerState const* player, float m
 
 std::list<unsigned int> g_RmDestSystems;   // DAT_06fd0c2c (head) / DAT_06fd0c30 (size)
 
-// FUN_06f4d5e0; callers in TU27, TU34 and TU63. No null check on FindSystemInfo.
+// Callers in TU27, TU34 and TU63. No null check on FindSystemInfo.
+// Retail: 0x06f4d5e0
 void __cdecl RegisterRmDestSystem(unsigned int systemID)
 {
     for (std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
@@ -221,7 +223,8 @@ void __cdecl RegisterRmDestSystem(unsigned int systemID)
     FindSystemInfo(&systemID)->Load(false);
 }
 
-// FUN_06f4d650; callers BasePop and TU34.
+// Callers BasePop and TU34.
+// Retail: 0x06f4d650
 void __cdecl ReleaseRmDestSystems()
 {
     std::list<unsigned int>::iterator it = g_RmDestSystems.begin();
@@ -286,7 +289,8 @@ std::map<unsigned int, std::vector<unsigned int>> g_RmShipClasses;
 // DAT_06fd0dc8 (static init LAB_06f583c0, atexit FUN_06f583f0).
 std::map<unsigned int, std::vector<unsigned int>> g_RmShipMissionProperties;
 
-// FUN_06f58190. [ShipClass] nickname / member.
+// [ShipClass] nickname / member.
+// Retail: 0x06f58190
 void __cdecl LoadShipClasses(INIReader* reader)
 {
     while (reader->ReadHeader())
@@ -338,7 +342,7 @@ void __cdecl ClearShipClasses()
     g_RmShipClasses.clear();
 }
 
-// FUN_06f58080.
+// Retail: 0x06f58080
 std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID)
 {
     std::map<unsigned int, std::vector<unsigned int>>::iterator it =
@@ -348,8 +352,9 @@ std::vector<unsigned int>* __cdecl FindShipClass(unsigned int const* shipClassID
     return &it->second;
 }
 
-// FUN_06f580d0: the first class, in key order, whose member list equals Members (same
+// The first class, in key order, whose member list equals Members (same
 // order).
+// Retail: 0x06f580d0
 bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
                                     std::vector<unsigned int> const& members)
 {
@@ -366,7 +371,8 @@ bool __cdecl FindShipClassByMembers(unsigned int* outShipClassID,
     return false;
 }
 
-// FUN_06f584d0. [Ship] nickname / mission_property; runs once.
+// [Ship] nickname / mission_property; runs once.
+// Retail: 0x06f584d0
 void __cdecl LoadShipMissionProperties(INIReader* reader)
 {
     if (g_RmShipMissionPropertiesLoaded)
@@ -407,7 +413,7 @@ void __cdecl LoadShipMissionProperties(INIReader* reader)
     g_RmShipMissionPropertiesLoaded = true;
 }
 
-// FUN_06f587d0.
+// Retail: 0x06f587d0
 bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
                                       std::vector<unsigned int>* inOutProperties)
 {
@@ -425,13 +431,14 @@ bool __cdecl GetShipMissionProperties(unsigned int shipArchID,
     return true;
 }
 
-// FUN_06f58f20.
+// Retail: 0x06f58f20
 std::map<unsigned int, RmSolarFormation>* __cdecl GetSolarFormations()
 {
     return &g_RmSolarFormations;
 }
 
-// FUN_06f58f30. [SolarFormation] nickname / type / pos.
+// [SolarFormation] nickname / type / pos.
+// Retail: 0x06f58f30
 void __cdecl LoadSolarFormations(INIReader* reader)
 {
     // These live for the whole call: a "pos" line whose first value is neither "mandatory"
@@ -523,7 +530,7 @@ void __cdecl LoadSolarFormations(INIReader* reader)
     }
 }
 
-// FUN_06f592f0.
+// Retail: 0x06f592f0
 void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) const
 {
     int count = (int)Slots.size();
@@ -534,7 +541,7 @@ void RmSolarFormation::CollectOptionalSlotTypes(std::vector<int>* inOutTypes) co
     }
 }
 
-// FUN_06f593a0.
+// Retail: 0x06f593a0
 void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) const
 {
     int count = (int)Slots.size();
@@ -545,13 +552,13 @@ void RmSolarFormation::CollectMandatorySlotTypes(std::vector<int>* inOutTypes) c
     }
 }
 
-// FUN_06f59450.
+// Retail: 0x06f59450
 int RmSolarFormation::GetSlotCount() const
 {
     return (int)Slots.size();
 }
 
-// FUN_06f59480.
+// Retail: 0x06f59480
 RmSolarFormationSlot* RmSolarFormation::GetSlot(unsigned int index)
 {
     if (index < (unsigned int)Slots.size())

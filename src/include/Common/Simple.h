@@ -49,7 +49,6 @@ public:
     virtual void CachePhysicalProps();  // retail: cache_physical_props
     // Listing 0x55f70. Returns archetype nickname ID.
     virtual unsigned GetName() const;  // retail: get_name
-    // .text:06281190: `MOV AL,[this+0xa0] / AND AL,1 / RET`.
     virtual bool IsTargetable() const;  // retail: is_targetable
     virtual void Connect(IObjDB* objDB);  // retail: connect
     virtual void Disconnect(IObjDB* objDB);  // retail: disconnect

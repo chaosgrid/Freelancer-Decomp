@@ -24,7 +24,7 @@
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
-#include "Server/CreateInfo.h" // Server_MathEngine (FUN_06d5ff70)
+#include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "Common/AsteroidSystem.h"
@@ -231,7 +231,7 @@ SERVER_API int __cdecl Destroy(unsigned int objID, DestroyType destroyType) {
     int result = -2;
     CSrvGameObject* obj = nullptr;
     CStarSystem* system = nullptr;
-    if (!Server_FindLiveObject(objID, obj, system))                     // FUN_06d00630
+    if (!Server_FindLiveObject(objID, obj, system))
         return result;
 
     if (system != nullptr) {
@@ -872,7 +872,7 @@ SERVER_API int __cdecl Activate(const unsigned int& objID, bool activate, int pa
     unsigned int flags;
     obj->GetType(flags);
     if (!activate && (flags & OBJ_AIRLOCK_GATE) != 0) return 0;
-    return owner->ActivateObject(obj, activate, (unsigned int)param) ? 0 : -3; // FUN_06d0d8a0
+    return owner->ActivateObject(obj, activate, (unsigned int)param) ? 0 : -3;
 }
 
 // SpaceObj::RequestSpaceScript -- retail 0x19b40. One 0x118-byte
@@ -916,7 +916,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             count = system->ScanObjects(ids, 0x400, &baseTransform.translation, radius,
                                          0xffffffff);
         if (count == 0) {
-            float const noRadius = -1.0f;                                // .rdata:06d66b14
+            float const noRadius = -1.0f;
             count = 0;
             system = SysDB_LookupSystem(systemIDRef);
             if (system != nullptr)
@@ -929,7 +929,7 @@ SERVER_API int __cdecl GetEmptyPos(const unsigned int& systemIDRef, const Transf
             if (selection > POS_SEL_3D_VOLUME) return result;
             Vector offset;
             double const step = 3.0517578125e-05;                        // .rdata:06d656b8 (float 2^-15)
-            double const twoPi = 6.2831854820251465;                     // .rdata:06d66b80
+            double const twoPi = 6.2831854820251465;
             if (selection == POS_SEL_3D_VOLUME) {
                 double const u1 = (double)rand() * step;
                 double const u2 = (double)rand() * step;
@@ -1024,9 +1024,9 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     }
     unsigned int ids[0x400];
     unsigned int const count1 =
-        system->ScanObjects(ids, 0x400, &pos, searchRadius, 0xffffffff); // FUN_06d0bcd0
+        system->ScanObjects(ids, 0x400, &pos, searchRadius, 0xffffffff);
     if (count1 == 0) {
-        searchRadius = -1.0f;                                            // .rdata:06d66b14
+        searchRadius = -1.0f;
         system = SysDB_LookupSystem(systemIDRef);                      // looked up again
         if (system != nullptr) {
             count2 = system->ScanObjects(ids, 0x400, &pos, searchRadius, OBJ_PLANET);
@@ -1088,7 +1088,7 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
     static_cast<CSrvSolar*>(gateObj)->ChooseSystemArrivalLocation(shipObj, pos, orient);
     if (gateSystem != shipSystem)
         gateSystem->AddShip(shipObj, &parms, pos, orient);
-    gateSystem->ArriveShip(shipObj, gateObj, pos, orient);             // FUN_06d0cc00
+    gateSystem->ArriveShip(shipObj, gateObj, pos, orient);
     return 0;
 }
 
@@ -1153,13 +1153,13 @@ SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned in
 
     if (dockSystem != launchSystem) {
         PhySys::CreateParms parms;
-        launchSystem->RemoveShip(shipRw, &parms);                       // FUN_06d0d000
+        launchSystem->RemoveShip(shipRw, &parms);
         Vector pos;
         pos = {0.0f, 0.0f, 0.0f};
         Matrix const orient(1.0f, 0.0f, 0.0f,
                             0.0f, 1.0f, 0.0f,
                             0.0f, 0.0f, 1.0f);
-        dockSystem->AddShip(shipRw, &parms, pos, orient);               // FUN_06d0d100
+        dockSystem->AddShip(shipRw, &parms, pos, orient);
     }
     dockSystem->Launch(shipRw, dockEq, launchType);
     return 0;
@@ -1171,7 +1171,7 @@ SERVER_API int __cdecl DockRequest(const unsigned int& objID, const unsigned int
     CSrvGameObject* obj = Server_LookupLiveObject(objID);
     if (!obj) return 0;
     // The third argument is the address of four zero bytes.
-    static unsigned const zeroSecondID = 0;   // .rdata:06d66b04
+    static unsigned const zeroSecondID = 0;
     return obj->RequestEvent(REQUEST_EVENT_DOCK, &targetID, &zeroSecondID, 1, nullptr);
 }
 
@@ -1233,9 +1233,9 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     if (host == nullptr) return -3;
     ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
     if (dockPort >= 0)
-        hostEq->QueueDockRequest(dockPort, shipID);                  // FUN_06ce7880
+        hostEq->QueueDockRequest(dockPort, shipID);
     else
-        hostEq->DequeueDockRequest(dockPort, shipID);                // FUN_06ce78d0
+        hostEq->DequeueDockRequest(dockPort, shipID);
     return 0;
 }
 
@@ -1259,7 +1259,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
 
     unsigned int const flags = hostEq->GetTypeBits();
     if (flags == (flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE))) {
-        owner->CompleteDock(shipRw, hostEq);                            // FUN_06d0c970
+        owner->CompleteDock(shipRw, hostEq);
         return -2;
     }
 
@@ -1268,7 +1268,7 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
         static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
     unsigned int const kind = arch->DockingSpheres[dockPort].Type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
-    owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land); // FUN_06d0d370
+    owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land);
     return -2;
 }
 

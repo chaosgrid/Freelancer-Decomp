@@ -7,7 +7,7 @@
 // Retail: Common.dll.
 
 #include "Common/Equip.h"
-#include "Common/ActionDB.h"  // IAction, ActionDB
+#include "Common/ActionDB.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -17,21 +17,21 @@
 // IAction
 // ============================================================================
 
+// Retail: 0x06287720
 IAction::IAction()
 {
-    // FUN_06287720
     Next = nullptr;
 }
 
+// Retail: 0x06287730
 IAction::IAction(IAction const& other)
 {
-    // FUN_06287730
     Next = other.Next;
 }
 
+// Retail: 0x0629ff20
 IAction::~IAction()
 {
-    // FUN_0629ff20
 }
 
 IAction& IAction::operator=(IAction const& other)
@@ -63,16 +63,16 @@ char const* IAction::GetID() const
 // ActionDB
 // ============================================================================
 
+// Retail: 0x062877e0
 ActionDB::ActionDB()
     : m_Head(nullptr)
     , m_Tail(nullptr)
 {
-    // FUN_062877e0
 }
 
+// Retail: 0x062a00c0
 ActionDB::~ActionDB()
 {
-    // FUN_062a00c0
     Free();
 }
 
@@ -169,9 +169,9 @@ IAction* ActionDB::Find(char const* name) const
     return nullptr;
 }
 
+// Retail: 0x062a00a0
 int ActionDB::GetActionCount() const
 {
-    // FUN_062a00a0
     int count = 0;
     for (IAction* curr = m_Head; curr != nullptr; curr = curr->Next)
     {
@@ -180,9 +180,9 @@ int ActionDB::GetActionCount() const
     return count;
 }
 
+// Retail: 0x062a00c0
 void ActionDB::Free()
 {
-    // FUN_062a00c0
     IAction* curr = m_Head;
     while (curr != nullptr)
     {

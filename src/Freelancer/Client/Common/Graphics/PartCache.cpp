@@ -9,7 +9,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Csys.h"
-#include "Common/CmnMisc.h"               // ICamera
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "EngBase/EngBase.h"
@@ -37,7 +37,8 @@ namespace
         return g_PartCacheMath;
     }
 
-    // FUN_00526a20: release the held interface, if any, and clear the slot.
+    // Release the held interface, if any, and clear the slot.
+    // Retail: 0x00526a20
     void ReleaseCom(IDAComponent** pp)
     {
         IDAComponent* component = *pp;
@@ -79,7 +80,7 @@ namespace
     }
 } // namespace
 
-// FUN_004061a0
+// Retail: 0x004061a0
 int FvfTexcoordBlockBytes(unsigned fvf)
 {
     int total = 0;
@@ -106,7 +107,7 @@ int FvfTexcoordBlockBytes(unsigned fvf)
     return total;
 }
 
-// FUN_00406880
+// Retail: 0x00406880
 void CopyTransform12(Transform* dest, Transform const* source)
 {
     *dest = *source;
@@ -121,7 +122,7 @@ void PartCacheEntry::Destroy()
     m_Indices = nullptr;
 }
 
-// LAB_00405f80
+// Retail: 0x00405f80
 void PartCacheEntry::Construct()
 {
     m_VertexCount = 0;
@@ -381,7 +382,7 @@ unsigned PartCacheEntry::BuildFromMesh(IMesh* mesh, Transform const* xform)
     return returnCursor;
 }
 
-// FUN_00406200
+// Retail: 0x00406200
 void PartCacheEntry::BuildFromMeshTwice(IMesh* mesh, Transform const* xform)
 {
     unsigned first = BuildFromMesh(mesh, xform);
@@ -434,8 +435,9 @@ void PartCache::MarkHidden(InstanceIndex instance, bool recurseChildren)
     }
 }
 
-// FUN_004059d0 (thiscall): from the second record on, a hidden record loses its active flag.
+// From the second record on, a hidden record loses its active flag.
 // PartCount (re-read each pass) compared signed.
+// Retail: 0x004059d0
 void PartCache::ClearHiddenActive()
 {
     for (int partIndex = 1; partIndex < (int)m_PartCount; ++partIndex)
@@ -659,9 +661,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00406510
 void PartCache::Draw(ICamera* camera, Transform const* xform)
 {
-    // FUN_00406510.
     PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawStatesOff);
     DALib::g_Pipeline->SetTextureStageTexture(0, nullptr);
     PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOn);
@@ -781,7 +783,7 @@ void PartCache::Draw(ICamera* camera, Transform const* xform)
     PartDrawApplyStates(DALib::g_Pipeline, g_PartDrawColourVertexOff);
 }
 
-// FUN_00402580
+// Retail: 0x00402580
 int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* saved)
 {
     int largestMax = 0;
@@ -835,7 +837,7 @@ int BindRendererLods(InstanceIndex instance, int preferredLOD, RendererLODMap* s
     return largestMax;
 }
 
-// FUN_00402720
+// Retail: 0x00402720
 void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, RendererLODMap const* saved)
 {
     for (RendererLODMap::const_iterator it = saved->begin(); it != saved->end(); ++it)

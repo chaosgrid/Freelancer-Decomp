@@ -11,7 +11,7 @@
 #include <cstdint>
 
 #include "../ivp_collision/ivp_compact_ledge.h"
-#include "../ivp_collision/ivp_compact_surface.h" // IVP_Compact_Ledgetree_Node
+#include "../ivp_collision/ivp_compact_surface.h"
 #include "../ivp_utility/ivp_u_vector.h"
 #include "../ivp_utility/ivp_vhash.h"
 
@@ -43,7 +43,7 @@ class IVP_SurfaceBuilder_Ledge_Soup
 public:
     IVP_SurfaceBuilder_Ledge_Soup();
 
-    // FUN_0636a050. A null ledge is dropped (retail logs a warning first).
+    // A null ledge is dropped (retail logs a warning first).
     void InsertLedge(IVP_Compact_Ledge* ledge);
 
 private:
@@ -103,10 +103,10 @@ private:
     // accumulator of FUN_0636d580 / FUN_0636d040.
     struct FAxisIntegralAccumulator
     {
-        const IVP_U_Matrix* Csys; // +0x00
-        float Mass;               // +0x04
-        float SumA;               // +0x08
-        float SumB;               // +0x0c
+        const IVP_U_Matrix* Csys;
+        float Mass;
+        float SumA;
+        float SumB;
 
         explicit FAxisIntegralAccumulator(const IVP_U_Matrix* InCsys)
             : Csys(InCsys)
@@ -169,7 +169,7 @@ private:
     // retail function).
     static float GetCenterAxis(const BuildNode* node, int axis) { return node->Center[axis]; }
 
-    // FUN_0635aa60: AABB of one ledge over every triangle edge's start point.
+    // AABB of one ledge over every triangle edge's start point.
     static void ComputeLedgeBounds(const IVP_Compact_Ledge* ledge, float outMin[3], float outMax[3]);
 
     // FUN_0636a350: one leaf BuildNode per ledge (center = bbox midpoint,
@@ -188,12 +188,12 @@ private:
     // via CompileNode(), then clears the root index.
     void CompileTree();
 
-    // FUN_0636a2b0: frees m_LeafNodes's array (its nodes are shared with
+    // Frees m_LeafNodes's array (its nodes are shared with
     // m_AllNodes), every BuildNode in m_AllNodes and its array, and
     // m_BuildTreeScratch.
     void FreeBuildState();
 
-    // FUN_0636a640: collects m_BuildTreeScratch's root chain, seeds
+    // Collects m_BuildTreeScratch's root chain, seeds
     // m_SplitNodeCount = m_LeafCount, reduces the chain to one root via
     // SplitBuildNodeList() and stores it in the root slot. The float
     // argument (Compile() passes 1.0f) is unused.
@@ -249,9 +249,9 @@ private:
     // FUN_0636d360: one triangle's volume / first-moment contribution.
     static void AccumulateTriangleVolume(FVolumeIntegralAccumulator& Acc, const IVP_Compact_Ledge* Ledge,
                                          const IVP_Compact_Triangle* Triangle);
-    // FUN_0636d510: every triangle of one ledge, ascending.
+    // Every triangle of one ledge, ascending.
     static void AccumulateLedgeVolume(FVolumeIntegralAccumulator& Acc, const IVP_Compact_Ledge* Ledge);
-    // FUN_0636d550: every leaf ledge, descending.
+    // Every leaf ledge, descending.
     static void AccumulateVolumeIntegral(FVolumeIntegralAccumulator& Acc, const IVP_SurfaceManager_OutList& Leaves);
 
     // FUN_0636d040: one triangle's axis-integral contribution (A, B, C an
@@ -304,7 +304,7 @@ private:
     void ApplyMassPropertyHeader();
 
 public:
-    // FUN_0636a0b0: builds and returns the compact surface (owned by the
+    // Builds and returns the compact surface (owned by the
     // caller); nullptr when no ledge was inserted.
     // Order: BuildLeafNodes, FinalizeBuildTree,
     // [BuildRootConvexHull], BuildCompactSurface, CompileTree,

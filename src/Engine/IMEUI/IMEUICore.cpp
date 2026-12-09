@@ -11,7 +11,7 @@
 #include "IMEUICore.h"
 #include "IMEUIFont.h"
 #include <imm.h>
-#include <immdev.h> // INPUTCONTEXT
+#include <immdev.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <wchar.h>
@@ -1236,7 +1236,8 @@ namespace
             g_ShowReadingWindow = reinterpret_cast<PfnShowreadingwindowFn>(GetProcAddress(library, "ShowReadingWindow"));
         }
     }
-    // FUN_067142e0: synthesized cursor keys do not feed the client's normal key filtering.
+    // Synthesized cursor keys do not feed the client's normal key filtering.
+    // Retail: 0x067142e0
     void SendKey(unsigned key, unsigned count)
     {
         if (!count) return;

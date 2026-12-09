@@ -9,7 +9,7 @@
 
 #include "ivp_real_object.h"
 #include "ivp_environment.h"
-#include "../ivp_collision/ivp_mindist.h"   // IVP_Ledge_Mindist / IVP_Synapse_Real
+#include "../ivp_collision/ivp_mindist.h"
 #include "ivp_ov_element.h" // IVP_Mindist_Manager::RecheckOvElement
 
 // Helpers local to this file.
@@ -26,16 +26,16 @@ namespace
     // object, or synapse[1]'s when synapse[0]'s is the phantom's own object.
     IVP_Real_Object* IVP_Phantom_OtherObject(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* PhantomObject)
     {
-        IVP_Real_Object* Other = Mindist->synapse[0].l_obj; // +0x28
+        IVP_Real_Object* Other = Mindist->synapse[0].l_obj;
         if (Other == PhantomObject)
         {
-            Other = Mindist->synapse[1].l_obj; // +0x44
+            Other = Mindist->synapse[1].l_obj;
         }
         return Other;
     }
 } // namespace
 
-// FUN_06344710
+// Retail: 0x06344710
 IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template)
     : listeners()
     , mindist_set(0x10)     // IVP_VHash(0x10), listener vector(0)
@@ -71,7 +71,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     if (Template->dont_check_for_unmoveables == 0 && static_cast<uint8_t>(object->flags) == 0x10)
     {
         object->flags = (object->flags & 0xffffff09u) | 0x9u;
-        object->environment->mindist_manager->RecheckOvElement(object); // FUN_0634ebd0
+        object->environment->mindist_manager->RecheckOvElement(object);
     }
 
     exit_policy_extra_radius = Template->exit_policy_extra_radius;
@@ -136,7 +136,7 @@ IVP_Controller_Phantom::IVP_Controller_Phantom(IVP_Real_Object* Object, const IV
     // +0x38 / +0x3c are not written (left as allocated).
 }
 
-// FUN_063442c0
+// Retail: 0x063442c0
 IVP_Controller_Phantom::~IVP_Controller_Phantom()
 {
     // Every listener, last first, slot 2.
@@ -162,7 +162,7 @@ IVP_Controller_Phantom::~IVP_Controller_Phantom()
     // member destructors.
 }
 
-// FUN_06344400
+// Retail: 0x06344400
 void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
 {
     IVP_Mindist_Base* const MindistBase = IVP_Phantom_AsMindistBase(Mindist);
@@ -174,14 +174,14 @@ void IVP_Controller_Phantom::mindist_entered_volume(IVP_Ledge_Mindist* Mindist)
     if (set_of_objects != nullptr)
     {
         IVP_Real_Object* const Other = IVP_Phantom_OtherObject(Mindist, object);
-        const int32_t Count = static_cast<int32_t>(reinterpret_cast<intptr_t>(object_store->FindElem(Other))); // FUN_06352930
+        const int32_t Count = static_cast<int32_t>(reinterpret_cast<intptr_t>(object_store->FindElem(Other)));
         if (Count != 0)
         {
-            object_store->ChangeElem(Other, reinterpret_cast<void*>(static_cast<intptr_t>(Count + 1))); // FUN_063529e0
+            object_store->ChangeElem(Other, reinterpret_cast<void*>(static_cast<intptr_t>(Count + 1)));
         }
         else
         {
-            object_store->AddElem(Other, reinterpret_cast<void*>(static_cast<intptr_t>(1))); // FUN_063526d0
+            object_store->AddElem(Other, reinterpret_cast<void*>(static_cast<intptr_t>(1)));
             set_of_objects->add_element(Other);
         }
     }
@@ -227,7 +227,7 @@ void IVP_Controller_Phantom::mindist_left_volume(IVP_Ledge_Mindist* Mindist)
         }
         else
         {
-            object_store->RemoveElem(Other); // FUN_063527e0
+            object_store->RemoveElem(Other);
             set_of_objects->remove_element(Other);
         }
     }
@@ -254,13 +254,14 @@ void IVP_Controller_Phantom::mindist_left_volume(IVP_Ledge_Mindist* Mindist)
     }
 }
 
-// FUN_06344230
+// Retail: 0x06344230
 void IVP_Controller_Phantom::add_listener_phantom(IVP_Listener_Phantom* Listener)
 {
     listeners.Add(Listener);
 }
 
-// FUN_06344260: inlined remove_element (backward search, then shift down).
+// Inlined remove_element (backward search, then shift down).
+// Retail: 0x06344260
 void IVP_Controller_Phantom::remove_listener_phantom(IVP_Listener_Phantom* Listener)
 {
     // Index ends at -1 when Listener is absent or the vector is empty.

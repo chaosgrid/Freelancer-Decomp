@@ -18,8 +18,9 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_0635aa50 (thiscall): the IVP_Compact_Ledge constructor, four zero
+    // The IVP_Compact_Ledge constructor, four zero
     // dwords over the 16-byte header. Only caller is generate_compact_ledge.
+    // Retail: 0x0635aa50
     void IVP_Compact_Ledge_Construct(IVP_Compact_Ledge* Ledge)
     {
         uint32_t* const Words = reinterpret_cast<uint32_t*>(Ledge);
@@ -32,7 +33,8 @@ namespace
     static_assert(sizeof(IVP_Tri_Edge*) == 4, "edge_hash keys are 4-byte edge pointers");
 } // namespace
 
-// FUN_0637a2e0: both vectors empty, then the whole object zeroed.
+// Both vectors empty, then the whole object zeroed.
+// Retail: 0x0637a2e0
 IVP_Compact_Ledge_Generator::IVP_Compact_Ledge_Generator()
     : point_hash(nullptr)
     , n_points(0)
@@ -45,9 +47,10 @@ IVP_Compact_Ledge_Generator::IVP_Compact_Ledge_Generator()
 {
 }
 
-// FUN_0637a750. Retail recomputes calc_hesse on every input triangle before
+// Retail recomputes calc_hesse on every input triangle before
 // freeing. The vectors are released explicitly and again by their member
 // destructors, as retail does.
+// Retail: 0x0637a750
 IVP_Compact_Ledge_Generator::~IVP_Compact_Ledge_Generator()
 {
     for (int32_t I = 0; I < n_triangles; ++I)
@@ -72,10 +75,11 @@ IVP_Compact_Ledge_Generator::~IVP_Compact_Ledge_Generator()
     c_triangles.Clear();
 }
 
-// FUN_0637a330. Numbers the distinct points, builds one compact triangle per
+// Numbers the distinct points, builds one compact triangle per
 // triangle, keys every edge in edge_hash by its 4-byte unit index
 // (i * 4 + 1 + k), then stores each edge's opposite offset as the difference
 // of unit indices. Returns (n_points + n_triangles + 1) * 16.
+// Retail: 0x0637a330
 int32_t IVP_Compact_Ledge_Generator::prepare_compact_ledge(IVP_U_Vector<IVP_Triangle>* Triangles)
 {
     triangles = Triangles;
@@ -168,8 +172,9 @@ int32_t IVP_Compact_Ledge_Generator::prepare_compact_ledge(IVP_U_Vector<IVP_Tria
     return (n_points + n_triangles + 1) << 4;
 }
 
-// FUN_0637a6a0. Layout: header, compact triangles from +0x10, then the points
+// Layout: header, compact triangles from +0x10, then the points
 // (x, y, z, 0). Dword +8 gets the size / 16 in bits 8..31 and bit 2 set.
+// Retail: 0x0637a6a0
 void IVP_Compact_Ledge_Generator::generate_compact_ledge(IVP_Compact_Ledge* Buffer)
 {
     IVP_Compact_Ledge* const Ledge = Buffer;

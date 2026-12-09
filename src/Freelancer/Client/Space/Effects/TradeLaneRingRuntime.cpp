@@ -21,7 +21,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
 #include "Server/IServerTypes.h"
-#include "Common/CmnMisc.h" // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Space/HUD/HUDTarget.h"
 #include "NeuroNet/NNArrivalText.h"
@@ -48,13 +48,11 @@ namespace
         TradeLaneRingRuntime* Tail;
         int Count;
 
-        // FUN_00404d50
         void Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before);
-        // FUN_00404d90
         void Remove(TradeLaneRingRuntime* node);
     };
-    TlRingList g_TlLiveRings = {nullptr, nullptr, 0}; // DAT_006751c0
-    TlRingList g_TlFreeRings = {nullptr, nullptr, 0}; // DAT_006751b4
+    TlRingList g_TlLiveRings = {nullptr, nullptr, 0};
+    TlRingList g_TlFreeRings = {nullptr, nullptr, 0};
 
     // FUN_00514110's statics: DAT_006751fc (cached once), DAT_006751dc/e0/e4 (HpRightLane) and
     // DAT_006751d0/d4/d8 (HpLeftLane). DAT_006751e8 only guards the atexit registration of the two
@@ -77,8 +75,9 @@ namespace
         return g_TlMath;
     }
 
-    // FUN_0042a7e0: operator_new(0xc), Next / Prev as given, a null one pointing back at the
+    // operator_new(0xc), Next / Prev as given, a null one pointing back at the
     // node itself.
+    // Retail: 0x0042a7e0
     TlShipListNode* TlNewShipListNode(TlShipListNode* next, TlShipListNode* prev)
     {
         TlShipListNode* const node = static_cast<TlShipListNode*>(operator new(sizeof(TlShipListNode)));
@@ -122,7 +121,8 @@ TlShipListNode* TradeLaneRingRuntime::FindShipNode(unsigned shipID)
 
 namespace
 {
-    // FUN_00404d50 -- insert Node before Before (null: at the tail).
+    // Insert Node before Before (null: at the tail).
+    // Retail: 0x00404d50
     void TlRingList::Insert(TradeLaneRingRuntime* node, TradeLaneRingRuntime* before)
     {
         TradeLaneRingRuntime* prev = nullptr;
@@ -145,7 +145,8 @@ namespace
         ++Count;
     }
 
-    // FUN_00404d90 -- unlink Node; its own links are left as they are.
+    // Unlink Node; its own links are left as they are.
+    // Retail: 0x00404d90
     void TlRingList::Remove(TradeLaneRingRuntime* node)
     {
         if (node->LivePrev == nullptr)
@@ -180,8 +181,9 @@ namespace
         return static_cast<CSolar*>(obj);
     }
 
-    // FUN_005140c0 -- the ring solar's TradeLane equipment (0x800000) companion: the
+    // The ring solar's TradeLane equipment (0x800000) companion: the
     // CliEQTradeLane. FindFirst runs on the narrowed solar with no null test.
+    // Retail: 0x005140c0
     Archetype::CCliTradeLaneArchetype* TlTradeLaneCompanion(CClientGameobj* ringGameobj)
     {
         CSolar* const solar = TlNarrowSolar(ringGameobj);
@@ -368,9 +370,10 @@ void TradeLaneRingRuntime::NotifyGlowScale(float glow)
     effect->SetIntensity(glow);
 }
 
-// FUN_00514260 -- the next ring of the lane in the node's direction (traverse_rings with the
+// The next ring of the lane in the node's direction (traverse_rings with the
 // side key) while the current ring's health is not exactly 0.0f (NaN goes on), from ObjDB
 // bucket 2.
+// Retail: 0x00514260
 CClientGameobj* TradeLaneRingRuntime::NextRingGameobj()
 {
     unsigned nextID = 0;
@@ -656,7 +659,7 @@ void TradeLaneRingRuntime::AssignShipToRing(CClientGameobj* ship)
 CClientGameobj* TradeLaneRingRuntime::UpdateShips()
 {
     CClientGameobj* nearest = nullptr;
-    float nearestDist = 1.0e7f; // 0x4b189680
+    float nearestDist = 1.0e7f;
     TlShipListNode* const head = ShipListSentinel;
     TlShipListNode* node = head->Next;
     while (node != head)
@@ -686,7 +689,7 @@ CClientGameobj* TradeLaneRingRuntime::UpdateShips()
         delta.z = shipPos.z - ringPos.z;
         float const dist = (float)TlVecLength(&delta);
 
-        double speed = 2500.0; // DAT_005db7d8
+        double speed = 2500.0;
         if ((ship->GetTradeLaneShipFlags() & TRADE_LANE_FLAG_RIDING) == 0)
         {
             Vector const velocity = ship->GetVelocity();
@@ -928,9 +931,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00514010
 void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation)
 {
-    // FUN_00514010.
     MatrixSetIdentity(out->rotation);
     out->translation = *translation;
 }
@@ -1025,10 +1028,10 @@ TradeLaneRingRuntime* TradeLaneRingRuntime::FindOrCreate(CClientGameobj* ringGam
     return ring;
 }
 
+// Retail: 0x00515890
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRing,
                            CClientGameobj* ship, unsigned char sideByte)
 {
-    // FUN_00515890.
     CClientShipGameobj* const shipGameobj = static_cast<CClientShipGameobj*>(ship);
     unsigned nextID = 0;
     unsigned char laneSide = 1;
@@ -1121,9 +1124,9 @@ bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
     return TradeLaneStartCommand(ringA, ringB, ship, 0);
 }
 
+// Retail: 0x005135b0
 void TradeLaneDetachTick(float dt)
 {
-    // FUN_005135b0.
     CClientShipGameobj* const player = static_cast<CClientShipGameobj*>(TlPlayerGameobj());
     if (player != nullptr)
     {
@@ -1214,13 +1217,13 @@ void TradeLaneShutdown()
         freeAfter = node->LiveNext;
         g_TlFreeRings.Remove(node);
         node->Destruct();
-        delete node; // FUN_005b7e1d
+        delete node;
     }
 }
 
+// Retail: 0x00516060
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate)
 {
-    // FUN_00516060.
     CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(
         ClientObjDB_FindObject(shipID, (int)ClientGameobjKind::SHIP));
     if (ship == nullptr)
@@ -1349,9 +1352,9 @@ unsigned char TradeLaneSolarLaneSwitch(CClientGameobj* solarGo, unsigned char sh
     return noShips;
 }
 
+// Retail: 0x0053d940
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID)
 {
-    // FUN_0053d940.
     CClientGameobj* const go = ClientObjDB_FindObject(objectID, 0);
     if (go == nullptr)
     {

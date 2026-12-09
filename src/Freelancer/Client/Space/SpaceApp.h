@@ -48,19 +48,19 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     void Slot06(unsigned a) override;
     int GetEnvironmentType() override;
     void PreInit() override;
-    void Shutdown() override;          // FUN_0054ab20 -- SpaceApp::Shutdown (SpaceApp.cpp)
+    void Shutdown() override;          // SpaceApp::Shutdown (SpaceApp.cpp)
     void Slot10() override;
-    void Resize(int width, int height) override; // LAB_0054a540
-    bool Init(int param) override;     // FUN_0054ab40 -- SpaceApp::Init
-    void Destroy() override;           // FUN_0054aec0 -- SpaceApp::Destroy
-    int Update(float deltaSeconds) override;     // LAB_0054b000 -- SpaceApp::Update
+    void Resize(int width, int height) override;
+    bool Init(int param) override;     // SpaceApp::Init
+    void Destroy() override;           // SpaceApp::Destroy
+    int Update(float deltaSeconds) override;     // SpaceApp::Update
 
     // CEventHandler: the command ids Init registers. LAB_0054a580.
     bool OnEvent(unsigned msgID) override;
 
     // The in-flight camera controller. These work on the static instance g_SpaceApp.
 
-    // 0x0054ad25: the in-flight init opens the cockpit ini once and runs all four cockpit camera
+    // The in-flight init opens the cockpit ini once and runs all four cockpit camera
     // loaders over it, in the order m_FirstPerson, m_ThirdPerson, m_Turret, m_RearView. Returns
     // false when any of them complained (a missing file, or an aspect that is not 4:3).
     static bool LoadCockpitCameras(const char* cockpitINIPath);
@@ -138,7 +138,7 @@ struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceAp
     // the listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
     static void ArmDeathCamera();
 
-    // FUN_0054bb50: the static camera's Csys and view-dirty byte, then "static" when the
+    // The static camera's Csys and view-dirty byte, then "static" when the
     // controller is up. Caller: IClient SET_CAMERA.
     static void SetStaticCameraTransform(const Transform* csys);
 
@@ -179,7 +179,7 @@ private:
     // DAT_0067dbf8), [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera] and
     // [DeathCamera] to that camera's slot 0x4c. Caller: Init.
     void LoadCamerasINI();
-    // FUN_0054b230: the launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
+    // The launch / docking camera state (m_ScriptCameraLatch..m_DockingActive).
     // Caller: Update.
     void UpdateSpaceDocking();
 

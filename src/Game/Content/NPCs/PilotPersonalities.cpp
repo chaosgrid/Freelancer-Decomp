@@ -4,7 +4,7 @@
 // / _Lrotate / _Rrotate / iterator steps) and the per-map construct / atexit-destroy thunks
 // are the std::map objects themselves.
 //
-// Retail: Content.dll, TU45.
+// Retail: Content.dll.
 
 #include "PilotPersonalities.h"
 
@@ -47,23 +47,23 @@ namespace
 
     // Retail construction order (_initterm 06fcdca0.., one construct/atexit
     // thunk pair per map): pilots first, Job last.
-    std::map<unsigned int, PilotRefs> g_Pilots;                                             // DAT_06fd0aa0
-    std::map<unsigned int, Personality::EvadeDodgeUseStruct> g_EvadeDodgeBlocks;           // DAT_06fd0a8c
-    std::map<unsigned int, Personality::EvadeBreakUseStruct> g_EvadeBreakBlocks;           // DAT_06fd0a78
-    std::map<unsigned int, Personality::BuzzHeadTowardUseStruct> g_BuzzHeadTowardBlocks;   // DAT_06fd0a64
-    std::map<unsigned int, Personality::BuzzPassByUseStruct> g_BuzzPassByBlocks;           // DAT_06fd0a50
-    std::map<unsigned int, Personality::TrailUseStruct> g_TrailBlocks;                     // DAT_06fd0a3c
-    std::map<unsigned int, Personality::StrafeUseStruct> g_StrafeBlocks;                   // DAT_06fd0a28
-    std::map<unsigned int, Personality::EngineKillUseStruct> g_EngineKillBlocks;           // DAT_06fd0a14
-    std::map<unsigned int, Personality::RepairUseStruct> g_RepairBlocks;                   // DAT_06fd0a00
-    std::map<unsigned int, Personality::GunUseStruct> g_GunBlocks;                         // DAT_06fd09ec
-    std::map<unsigned int, Personality::MineUseStruct> g_MineBlocks;                       // DAT_06fd09d8
-    std::map<unsigned int, Personality::MissileUseStruct> g_MissileBlocks;                 // DAT_06fd09c4
-    std::map<unsigned int, Personality::DamageReactionStruct> g_DamageReactionBlocks;      // DAT_06fd09b0
-    std::map<unsigned int, Personality::MissileReactionStruct> g_MissileReactionBlocks;    // DAT_06fd099c
-    std::map<unsigned int, Personality::CountermeasureUseStruct> g_CountermeasureBlocks;   // DAT_06fd0988
-    std::map<unsigned int, Personality::FormationUseStruct> g_FormationBlocks;             // DAT_06fd0974
-    std::map<unsigned int, Personality::JobStruct> g_JobBlocks;                            // DAT_06fd0960
+    std::map<unsigned int, PilotRefs> g_Pilots;
+    std::map<unsigned int, Personality::EvadeDodgeUseStruct> g_EvadeDodgeBlocks;
+    std::map<unsigned int, Personality::EvadeBreakUseStruct> g_EvadeBreakBlocks;
+    std::map<unsigned int, Personality::BuzzHeadTowardUseStruct> g_BuzzHeadTowardBlocks;
+    std::map<unsigned int, Personality::BuzzPassByUseStruct> g_BuzzPassByBlocks;
+    std::map<unsigned int, Personality::TrailUseStruct> g_TrailBlocks;
+    std::map<unsigned int, Personality::StrafeUseStruct> g_StrafeBlocks;
+    std::map<unsigned int, Personality::EngineKillUseStruct> g_EngineKillBlocks;
+    std::map<unsigned int, Personality::RepairUseStruct> g_RepairBlocks;
+    std::map<unsigned int, Personality::GunUseStruct> g_GunBlocks;
+    std::map<unsigned int, Personality::MineUseStruct> g_MineBlocks;
+    std::map<unsigned int, Personality::MissileUseStruct> g_MissileBlocks;
+    std::map<unsigned int, Personality::DamageReactionStruct> g_DamageReactionBlocks;
+    std::map<unsigned int, Personality::MissileReactionStruct> g_MissileReactionBlocks;
+    std::map<unsigned int, Personality::CountermeasureUseStruct> g_CountermeasureBlocks;
+    std::map<unsigned int, Personality::FormationUseStruct> g_FormationBlocks;
+    std::map<unsigned int, Personality::JobStruct> g_JobBlocks;
 
     // .rdata DAT_06fb6060: degrees -> radians (a float multiply).
     float const DEG_TO_RAD = 0.017453292f;
@@ -101,7 +101,8 @@ namespace
     // stride 0xC, terminated by class 0xC.
     typedef Personality::JobStruct::AttackPreference AttackPreference;
 
-    // FUN_06f3c970, also inlined at every other TRUE/FALSE key of the block loaders.
+    // Also inlined at every other TRUE/FALSE key of the block loaders.
+    // Retail: 0x06f3c970
     bool ParseTrueFalse(char const* text)
     {
         if (_stricmp(text, "TRUE") == 0)
@@ -123,7 +124,8 @@ namespace
         return _stricmp(text, "HARDEST") == 0 ? 4 : 2;
     }
 
-    // FUN_06f3a2d0: [EvadeDodgeBlock] values.
+    // [EvadeDodgeBlock] values.
+    // Retail: 0x06f3a2d0
     void LoadEvadeDodgeBlock(INIReader* reader, Personality::EvadeDodgeUseStruct* out, IDString* outNickname)
     {
         char name[256];
@@ -190,7 +192,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3a690: [EvadeBreakBlock] values.
+    // [EvadeBreakBlock] values.
+    // Retail: 0x06f3a690
     void LoadEvadeBreakBlock(INIReader* reader, Personality::EvadeBreakUseStruct* out, IDString* outNickname)
     {
         char name[256];
@@ -243,7 +246,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3a940: [BuzzHeadTowardBlock] values.
+    // [BuzzHeadTowardBlock] values.
+    // Retail: 0x06f3a940
     void LoadBuzzHeadTowardBlock(INIReader* reader, Personality::BuzzHeadTowardUseStruct* out,
                                  IDString* outNickname)
     {
@@ -315,7 +319,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3ad40: [BuzzPassByBlock] values.
+    // [BuzzPassByBlock] values.
+    // Retail: 0x06f3ad40
     void LoadBuzzPassByBlock(INIReader* reader, Personality::BuzzPassByUseStruct* out, IDString* outNickname)
     {
         char name[256];
@@ -364,7 +369,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b030: [TrailBlock] values.
+    // [TrailBlock] values.
+    // Retail: 0x06f3b030
     void LoadTrailBlock(INIReader* reader, Personality::TrailUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -390,7 +396,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b190: [StrafeBlock] values.
+    // [StrafeBlock] values.
+    // Retail: 0x06f3b190
     void LoadStrafeBlock(INIReader* reader, Personality::StrafeUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -408,7 +415,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b240: [EngineKillBlock] values.
+    // [EngineKillBlock] values.
+    // Retail: 0x06f3b240
     void LoadEngineKillBlock(INIReader* reader, Personality::EngineKillUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -433,7 +441,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b370: [RepairBlock] values.
+    // [RepairBlock] values.
+    // Retail: 0x06f3b370
     void LoadRepairBlock(INIReader* reader, Personality::RepairUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -457,7 +466,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b470: [GunBlock] values.
+    // [GunBlock] values.
+    // Retail: 0x06f3b470
     void LoadGunBlock(INIReader* reader, Personality::GunUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -512,7 +522,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b6c0: [MineBlock] values.
+    // [MineBlock] values.
+    // Retail: 0x06f3b6c0
     void LoadMineBlock(INIReader* reader, Personality::MineUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -530,7 +541,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b770: [MissileBlock] values.
+    // [MissileBlock] values.
+    // Retail: 0x06f3b770
     void LoadMissileBlock(INIReader* reader, Personality::MissileUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -560,7 +572,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3b900: [DamageReactionBlock] values.
+    // [DamageReactionBlock] values.
+    // Retail: 0x06f3b900
     void LoadDamageReactionBlock(INIReader* reader, Personality::DamageReactionStruct* out,
                                  IDString* outNickname)
     {
@@ -603,7 +616,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3bb00: [MissileReactionBlock] values.
+    // [MissileReactionBlock] values.
+    // Retail: 0x06f3bb00
     void LoadMissileReactionBlock(INIReader* reader, Personality::MissileReactionStruct* out,
                                   IDString* outNickname)
     {
@@ -624,7 +638,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3bbd0: [FormationBlock] values.
+    // [FormationBlock] values.
+    // Retail: 0x06f3bbd0
     void LoadFormationBlock(INIReader* reader, Personality::FormationUseStruct* out, IDString* outNickname)
     {
         if (!reader->ReadValue())
@@ -698,8 +713,9 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3c9b0: one attack_preference line "<class>, <range>, <weapon types>"
+    // One attack_preference line "<class>, <range>, <weapon types>"
     // into record Index.
+    // Retail: 0x06f3c9b0
     void LoadAttackPreference(Personality::JobStruct* job, INIReader* reader, int index)
     {
         if (index == 0xC)
@@ -734,8 +750,9 @@ namespace
         records[index + 1].ShipClass = JobStruct::ATTACK_CLASS_END;
     }
 
-    // FUN_06f3cad0: attack_subtarget_order token list -> JobStruct +0xAC ints,
+    // attack_subtarget_order token list -> JobStruct +0xAC ints,
     // terminated by 7.
+    // Retail: 0x06f3cad0
     void LoadAttackSubtargetOrder(Personality::JobStruct* job, char* text)
     {
         char delimiters[] = " ,\t\n";
@@ -768,7 +785,8 @@ namespace
         order[count] = JobStruct::ATTACK_SUBTARGET_END;
     }
 
-    // FUN_06f3c190: [JobBlock] values.
+    // [JobBlock] values.
+    // Retail: 0x06f3c190
     void LoadJobBlock(INIReader* reader, Personality::JobStruct* out, IDString* outNickname)
     {
         int preferenceIndex = 0;
@@ -836,7 +854,7 @@ namespace
                             continue;
 
                         records[count].ShipClass = g_ShipClassNames[classIndex].ClassID;
-                        records[count].Range = 5000.0f; // 0x459c4000
+                        records[count].Range = 5000.0f;
                         records[count].WeaponFlags = JobStruct::ATTACK_WEAPON_GUNS | JobStruct::ATTACK_WEAPON_GUIDED | JobStruct::ATTACK_WEAPON_UNGUIDED | JobStruct::ATTACK_WEAPON_TORPEDO;
                         ++count;
                     }
@@ -875,7 +893,8 @@ namespace
         } while (reader->ReadValue());
     }
 
-    // FUN_06f3cc10: one [Pilot] section into DAT_06fd0aa0.
+    // One [Pilot] section into DAT_06fd0aa0.
+    // Retail: 0x06f3cc10
     void LoadPilot(INIReader* reader)
     {
         PilotRefs refs;
@@ -992,7 +1011,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f3d400
+// Retail: 0x06f3d400
 bool __cdecl LoadPilotPersonalities(INIReader* reader)
 {
     if (!reader->ReadHeader())
@@ -1165,7 +1184,7 @@ bool __cdecl LoadPilotPersonalities(INIReader* reader)
     return true;
 }
 
-// FUN_06f3a040
+// Retail: 0x06f3a040
 void __cdecl ClearPilotPersonalities()
 {
     g_EvadeDodgeBlocks.clear();
@@ -1187,7 +1206,7 @@ void __cdecl ClearPilotPersonalities()
     g_Pilots.clear();
 }
 
-// FUN_06f3df10
+// Retail: 0x06f3df10
 bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality)
 {
     if (jobID->IsEmpty())
@@ -1214,7 +1233,7 @@ bool __cdecl ApplyPilotJob(IDString* jobID, pub::AI::Personality* outPersonality
     return true;
 }
 
-// FUN_06f3e020
+// Retail: 0x06f3e020
 bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* outPersonality)
 {
     std::map<unsigned int, PilotRefs>::iterator pilot = g_Pilots.find(*pilotID);
@@ -1342,7 +1361,7 @@ bool __cdecl GetPilotPersonality(unsigned int* pilotID, pub::AI::Personality* ou
     return true;
 }
 
-// FUN_06f3dfd0
+// Retail: 0x06f3dfd0
 bool __cdecl GetPilotPersonalityWithJob(unsigned int* pilotID, IDString* jobID,
                                         pub::AI::Personality* outPersonality)
 {

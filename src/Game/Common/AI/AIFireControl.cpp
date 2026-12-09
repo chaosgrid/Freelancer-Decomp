@@ -11,14 +11,14 @@
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
 #include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
-#include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit
-#include "Common/CmnMisc.h"          // RandomVector, SUBOBJ_ID_NONE
+#include "Common/PhySys.h"
+#include "Common/CmnMisc.h"
 #include "Common/ELauncher.h"    // CELauncher::cast/GetBarrelPosWS
-#include "Common/Equip.h"        // CEquipManager::FindByID
+#include "Common/Equip.h"
 #include "Common/Object.h"
-#include "Common/SystemManager.h" // SystemManager, SystemManagerGunGroupManager
+#include "Common/SystemManager.h"
 #include "Common/IObjDB.h"        // IObjDB::GetZoneDB
-#include "Common/Universe.h"      // Universe::ISystem
+#include "Common/Universe.h"
 #include "AITargetList.h"  // SystemManagerTimerTable::BuildAITargetList (HasTargetInForwardArc)
 #include "Math/X87Trig.h"             // X87Tan (062eabf0 FPTAN)
 
@@ -28,7 +28,8 @@
 
 using namespace CmnAiSteer;
 
-// FUN_062e6a20, thiscall, RET 8. Both compares need strictly-greater (unordered fails).
+// Both compares need strictly-greater (unordered fails).
+// Retail: 0x062e6a20
 bool SustainedThresholdTimer::Update(float deltaTime, float level)
 {
     if (level > 0.0f && level > TriggerThreshold)
@@ -120,7 +121,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
     return true;
 }
 
-// FUN_062ea770, RET 0xc.
+// Retail: 0x062ea770
 int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target,
                                                           float rangeThreshold)
 {
@@ -179,7 +180,8 @@ int SystemManagerGunGroupManager::CanFireLauncherAtTarget(unsigned short hardpoi
     return result;
 }
 
-// FUN_062ea450, RET 8. Results are cached per (target, hardpoint) in 16 slots.
+// Results are cached per (target, hardpoint) in 16 slots.
+// Retail: 0x062ea450
 bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID)
 {
     SystemManager* const sys = m_Owner;
@@ -306,7 +308,7 @@ bool SystemManagerGunGroupManager::IsLineOfFireBlocked(IObjRW* target, unsigned 
     return slot.Blocked != 0;
 }
 
-// FUN_062ea960, RET 0x18.
+// Retail: 0x062ea960
 void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjRW* target,
                                                            unsigned short unusedSubobjSlot,
                                                            unsigned char useDirectAim, float spreadAngle,
@@ -405,8 +407,9 @@ void SystemManagerGunGroupManager::ComputeLeadFirePosition(Vector* outPos, IObjR
     outPos->z = (float)((double)offsetZ + (double)leadPos.z);
 }
 
-// FUN_062eb020: thiscall on a Transform, RET 8. The math engine's InverseTransform
+// Thiscall on a Transform, RET 8. The math engine's InverseTransform
 // (+0x3c) writes a local that is copied to *Out.
+// Retail: 0x062eb020
 Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* in)
 {
     Vector local;
@@ -708,7 +711,7 @@ void SystemManagerGunGroupManager::DropAllMines()
     } while (index < (unsigned)m_MineDropperCount);
 }
 
-// FUN_062eb5a0, RET 8.
+// Retail: 0x062eb5a0
 bool SystemManagerGunGroupManager::ComputeGunRangeStats(float* outAverage, float* outMax)
 {
     if (m_GunCount == 0)
@@ -832,7 +835,7 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
         int index = 0;
         do
         {
-            RandomizeSlotTiming(&m_Guns[index]);   // FUN_062e9500
+            RandomizeSlotTiming(&m_Guns[index]);
             ++index;
         } while (index < m_GunCount);
     }
@@ -850,7 +853,8 @@ bool SystemManagerGunGroupManager::RefreshFromPersonality()
     return true;
 }
 
-// FUN_062eb910. The first ready slot ends the scan with true.
+// The first ready slot ends the scan with true.
+// Retail: 0x062eb910
 bool SystemManagerGunGroupManager::HasReadyWeaponSlot()
 {
     if (m_GunCount == 0)
@@ -891,7 +895,7 @@ bool SystemManagerGunGroupManager::RunFireControlTick(IObjRW* target)
     if (m_Enabled == 0)
         return false;
 
-    if (!Retarget(target))   // FUN_062e9ae0
+    if (!Retarget(target))
         return false;
 
     m_LastGunFireResult = UpdateGunFireState();
@@ -900,7 +904,7 @@ bool SystemManagerGunGroupManager::RunFireControlTick(IObjRW* target)
     return true;
 }
 
-// FUN_062ebb10.
+// Retail: 0x062ebb10
 void CmDropperWatcher::SetActive(unsigned char newState)
 {
     if (Active == newState)
@@ -932,7 +936,7 @@ void CmDropperWatcher::SetActive(unsigned char newState)
     Active = newState;
 }
 
-// FUN_062eb9d0.
+// Retail: 0x062eb9d0
 bool CmDropperWatcher::Bind(SystemManager* newOwner)
 {
     if (newOwner == nullptr)
@@ -979,8 +983,9 @@ bool CmDropperWatcher::Bind(SystemManager* newOwner)
     return true;
 }
 
-// FUN_062eba70. Cycles the droppers on for countermeasureActiveTime, then off until
+// Cycles the droppers on for countermeasureActiveTime, then off until
 // countermeasureUnactiveTime.
+// Retail: 0x062eba70
 void CmDropperWatcher::Update(float dt)
 {
     // is_player is called untested.

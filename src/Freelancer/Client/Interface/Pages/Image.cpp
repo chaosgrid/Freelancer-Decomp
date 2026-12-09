@@ -7,13 +7,13 @@
 
 #include "Image.h"
 
-#include "Core/DataConfigProgress.h" // GetIntroConfigState: tgaPath DAT_0067c18c
-#include "Core/Globals.h"             // g_Display.DataPath DAT_00679e0c
-#include "Core/RenderMgr.h"           // g_RenderSurfaceWidth/Height
+#include "Core/DataConfigProgress.h"
+#include "Core/Globals.h"
+#include "Core/RenderMgr.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "Render/PixelFormat.h"
-#include "Common/Graphics/ScreenQuadState.h"    // ScreenQuadDrawBigImageTile (FUN_00404720)
-#include "Common/Graphics/OpenGL.h"     // Win3DSetOrtho2D (FUN_004225e0)
+#include "Common/Graphics/ScreenQuadState.h"
+#include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -36,8 +36,8 @@ namespace
     constexpr unsigned char TGA_COLOUR_MAPPED = 1;
     constexpr unsigned char TGA_GREYSCALE = 3;
 
-    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp"; // 0x005e2724
-    char const g_BigImageFailed[] = "Failed to create a BigImage from an image source!\n"; // 0x005e2754
+    char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
+    char const g_BigImageFailed[] = "Failed to create a BigImage from an image source!\n";
 
     // The render-state saver FUN_00565a10 builds seven of; its destructor FUN_00405840 puts the
     // saved value back. Destroyed in reverse order, as the EH states 6..0 unwind them.
@@ -50,9 +50,9 @@ namespace
             Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
             Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, value);
         }
+        // Retail: 0x00405840
         ~ImageRenderStateSave()
         {
-            // FUN_00405840.
             Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Saved);
         }
 
@@ -82,9 +82,9 @@ namespace
     // runs.
     struct ImageMappedFile
     {
+        // Retail: 0x00575570
         explicit ImageMappedFile(IFileSystem* newFs)
         {
-            // FUN_00575570 (RET 4).
             Fs = newFs;
             if (Fs != nullptr)
                 Fs->AddRef();
@@ -107,8 +107,9 @@ namespace
             }
         }
 
-        // FUN_005658d0 (thiscall, RET 8): 0 when the file is mapped; -8 open failed, -6 mapping
+        // 0 when the file is mapped; -8 open failed, -6 mapping
         // failed, -1 view failed.
+        // Retail: 0x005658d0
         int Open(char const* path, unsigned long findHandle)
         {
             FileSystemDesc desc;
@@ -127,7 +128,7 @@ namespace
             return -1;
         }
 
-        // FUN_005659b0.
+        // Retail: 0x005659b0
         void Close()
         {
             if (Handle != 0xffffffff)
@@ -151,11 +152,11 @@ namespace
             }
         }
 
-        unsigned long Handle;  // +0x00
-        unsigned long Size;    // +0x04
-        unsigned long Mapping; // +0x08
-        unsigned long View;    // +0x0c
-        IFileSystem* Fs;       // +0x10
+        unsigned long Handle;
+        unsigned long Size;
+        unsigned long Mapping;
+        unsigned long View;
+        IFileSystem* Fs;
 
     private:
         ImageMappedFile(ImageMappedFile const&) = delete;
@@ -230,9 +231,9 @@ CUIImage::~CUIImage()
     }
 }
 
+// Retail: 0x005650d0
 void CUIImage::Release()
 {
-    // FUN_005650d0.
     if (m_BigImage != nullptr)
     {
         m_BigImage->Release();
@@ -240,9 +241,9 @@ void CUIImage::Release()
     }
 }
 
+// Retail: 0x00565430
 bool CUIImage::Load(char const* path)
 {
-    // FUN_00565430.
     char const* const dot = strrchr(path, '.');
     if (dot != nullptr)
     {
@@ -255,9 +256,9 @@ bool CUIImage::Load(char const* path)
     return LoadTGA(path);
 }
 
+// Retail: 0x005650f0
 bool CUIImage::LoadBmp(char const* path)
 {
-    // FUN_005650f0.
     if (m_BigImage != nullptr)
         return true;
 
@@ -331,9 +332,9 @@ bool CUIImage::LoadBmp(char const* path)
     return result;
 }
 
+// Retail: 0x00565490
 bool CUIImage::LoadTGA(char const* path)
 {
-    // FUN_00565490.
     if (m_BigImage != nullptr)
         return true;
 
@@ -440,13 +441,13 @@ void ImageSetWidescreenAlign(int side)
     g_ImageWidescreenAlign = side;
 }
 
+// Retail: 0x00565a10
 void CUIImage::Draw()
 {
-    // FUN_00565a10.
     if (m_BigImage == nullptr)
         return;
 
-    Win3DSetOrtho2D(); // FUN_004225e0
+    Win3DSetOrtho2D();
 
     // D3DRS_CULLMODE none, ZFUNC always, ZWRITEENABLE off, ZENABLE off, SRCBLEND SRCALPHA,
     // DESTBLEND INVSRCALPHA, ALPHABLENDENABLE on.

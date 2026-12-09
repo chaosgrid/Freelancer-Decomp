@@ -42,9 +42,9 @@ struct Invincibility
 struct SubObjDamage
 {
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    unsigned int InflictorID;   // +0x00
-    unsigned short SubObjID;    // +0x04
-    float Damage;               // +0x08
+    unsigned int InflictorID;
+    unsigned short SubObjID;
+    float Damage;
     // The original has a byte here (+0x0c) that the builder sets to the low byte of its
     // record pointer; nothing reads it.
 };
@@ -53,10 +53,10 @@ struct SubObjDamage
 // .text:06ceeb5f/06ceeb66 the munition archetype at +4 (its +0x80 hullDamage).
 struct MunitionImpact
 {
-    unsigned int ShooterID;                  // +0x00
-    Archetype::CMunitionArchetype const* Munition;     // +0x04
-    unsigned short SubObjID;                 // +0x08
-    Vector HitPos;                           // +0x0c
+    unsigned int ShooterID;
+    Archetype::CMunitionArchetype const* Munition;
+    unsigned short SubObjID;
+    Vector HitPos;
 };
 
 // +0x184 ExplosionHit's record (and +0x1fc..+0x208). .text:06ceeb80 reads the
@@ -64,18 +64,18 @@ struct MunitionImpact
 // +0xc); EqObj's bodies read the inflictor at +4 and the cause at +8.
 struct ExplosionDamageEvent
 {
-    unsigned int ExplodingObjID;             // +0x00
-    unsigned int InflictorID;                // +0x04
-    DamageCause Cause;                       // +0x08
-    Vector Position;                         // +0x0c
-    Archetype::Explosion const* ExplosionArch;   // +0x18
+    unsigned int ExplodingObjID;
+    unsigned int InflictorID;
+    DamageCause Cause;
+    Vector Position;
+    Archetype::Explosion const* ExplosionArch;
     // +0x1c -- a collision-group name the blast skips. StarSystem's explosion
     // (FUN_06d0b260) reads it per candidate: .text:06d0b36a `MOV ECX,[ESP+0x188]`
     // (the record) / .text:06d0b371 `MOV ECX,[ECX+0x1c]`, and when both it and
     // PhySys::GetCollisionGroup(candidate) are non-null and DACOM stricmp says
     // equal (.text:06d0b381), the candidate is not collected. The MedMine blast
     // stores 0 here (.text:06d04eaa `MOV [ESP+0x40],EDI`, record base S+0x24).
-    char const* SkipCollisionGroup;          // +0x1c
+    char const* SkipCollisionGroup;
 };
 
 // +0x1a4 OnCollision's record, 0x30 bytes, built twice per PhySys collision by
@@ -85,9 +85,9 @@ struct ExplosionDamageEvent
 // vectors at +0x18/+0x24 NEGATED for side B (FCHS at .text:06ce3618..06ce367b).
 struct CollisionEvent
 {
-    unsigned short SubObjID;                 // +0x00
-    CSrvGameObject* Other;                       // +0x04
-    unsigned short OtherSubObjID;            // +0x08
+    unsigned short SubObjID;
+    CSrvGameObject* Other;
+    unsigned short OtherSubObjID;
     Vector Point;                            // +0x0c  same for both sides
     Vector SurfaceNormal;                    // +0x18  negated for side B
     Vector RelativeVelocity;                 // +0x24  negated for side B
@@ -102,16 +102,16 @@ struct FLootRecord
 {
     unsigned int ID;                                 // +0x00  CFLIDMaker id & 0x3fffffff
     Archetype::CEquipmentArchetype const* Arch;                // +0x04  the loot object's archetype
-    float HitPts;                                    // +0x08
+    float HitPts;
     Archetype::CEquipmentArchetype const* ContentsArch;        // +0x0c  what it carries (itself unless a cargo pod)
-    float ContentsHitPts;                            // +0x10
-    int Count;                                       // +0x14
+    float ContentsHitPts;
+    int Count;
     unsigned int MarkForPlayer;                      // +0x18  optional player id to mark loot for (0 = none; 0x06cf85c0 / MarkForPlayer)
     unsigned int NameID;                         // +0x1c  -> CLoot::CreateParms +0x60 (CLoot+0xe8 IDS override; CreateLoot); LootInfo +0x08, else 0
-    Vector Velocity;                                 // +0x20
-    Vector Position;                                 // +0x2c
+    Vector Velocity;
+    Vector Position;
     Matrix Orientation;                              // +0x38  (9 dwords, copied with REP MOVSD ECX=9)
-    Vector AngularVelocity;                          // +0x5c
+    Vector AngularVelocity;
     unsigned char CanAITractor;                        // +0x68  BuildLoot stores 1 (.text:06cebecf)
     unsigned char Mission;                          // +0x69  EquipDesc+0x18 / CEquip vt+0x14
 };
@@ -164,11 +164,11 @@ struct ObjectDamagedMessage
 // Retail size 0x30.
 struct EquipDropLootMessage
 {
-    unsigned int SystemID;                   // +0x00
-    unsigned int InflictorID;                // +0x04
-    unsigned int ObjID;                      // +0x08
-    DamageCause Cause;                       // +0x0c
-    EquipDesc Desc;                          // +0x10
+    unsigned int SystemID;
+    unsigned int InflictorID;
+    unsigned int ObjID;
+    DamageCause Cause;
+    EquipDesc Desc;
 };
 
 // DEATH_FUSE_LIT (0x38) (FUN_06d43650), raised the first time a death fuse is
@@ -178,8 +178,8 @@ struct EquipDropLootMessage
 // Retail size 0x10.
 struct DeathFuseLitMessage
 {
-    unsigned int SystemID;                   // +0x00
-    unsigned int ObjID;                      // +0x04
+    unsigned int SystemID;
+    unsigned int ObjID;
     unsigned int ObjType;                    // +0x08  IObjInspect slot 34 get_type
     float Lifetime;                          // +0x0c  zeroed before the dispatch
 };
@@ -190,10 +190,10 @@ struct DeathFuseLitMessage
 // Retail size 0x14.
 struct LootAcquiredMessage
 {
-    unsigned int LootID;          // +0x00
-    unsigned int ShipID;          // +0x04
+    unsigned int LootID;
+    unsigned int ShipID;
     unsigned short SubObjID;      // +0x08  AddCargo's result
-    unsigned short Field_0x0a;    // +0x0a
-    unsigned int GoodID;          // +0x0c
+    unsigned short Field_0x0a;
+    unsigned int GoodID;
     unsigned int Count;           // +0x10  Take
 };

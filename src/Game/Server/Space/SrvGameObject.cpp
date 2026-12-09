@@ -11,9 +11,9 @@
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
 #include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
-#include "Server/CreateInfo.h" // Server_MathEngine (DAT_06d8d71c)
+#include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
-#include "Common/PhySys.h"   // PhySys::RCBegin/RCEnd, Collision::CalcCollisionDamage
+#include "Common/PhySys.h"
 #include <cmath>
 #include <windows.h>
 #include "RPC/IClient.h"   // IClient (Ship::RequestReturned / set_formation_*)
@@ -27,11 +27,12 @@
 // GameObject
 // ---------------------------------------------------------------------------
 
-// .text:06cee360. The IObjRW / IObjInspectImpl prefix is built by the base
+// The IObjRW / IObjInspectImpl prefix is built by the base
 // initialiser; this sets GameObject's own state: m_MarkedByPlayers (+0x14),
 // LastDamageTime (+0x20) = 0, m_OwnerSystem (+0x28) = 0, Invincibilities (+0x2c),
 // +0x38 / +0x39 = 0, +0x3c = 1.0f, m_Destroyed (+0x40) / m_InDamageCallback
 // (+0x41) = 0, m_PendingDamage (+0x44) with Cause (+0x54) = 0x18.
+// Retail: 0x06cee360
 CSrvGameObject::CSrvGameObject()
     : m_LastDamageTime(0.0)
     , m_Invincible(0)
@@ -58,7 +59,7 @@ CSrvGameObject::~CSrvGameObject()
     m_Object->Release();
 }
 
-// +0x158 -- .text:06cee630
+// Retail: 0x06cee630
 bool CSrvGameObject::Destroy(int kind, unsigned int objID)
 {
     // No null test on the guarded CSimple in retail.
@@ -73,7 +74,7 @@ bool CSrvGameObject::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// +0x15c -- .text:06cee670
+// Retail: 0x06cee670
 void CSrvGameObject::DestroyNotify()
 {
     m_Destroyed = 1;
@@ -91,7 +92,7 @@ void CSrvGameObject::DestroyNotify()
     Csimple()->Disconnect(m_OwnerSystem);
 }
 
-// +0x160 -- .text:06cee6d0
+// Retail: 0x06cee6d0
 bool CSrvGameObject::IsDestroyed() const
 {
     return m_Destroyed != 0;
@@ -102,7 +103,7 @@ bool CSrvGameObject::IsDestroyed() const
 // slot order, see SrvGameObject.h).
 // ---------------------------------------------------------------------------
 
-// +0x170 -- .text:06cee6e0.
+// Retail: 0x06cee6e0
 void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* parms)
 {
     m_OwnerSystem = sys;
@@ -132,7 +133,7 @@ void CSrvGameObject::EnterSystem(CStarSystem* sys, PhySys::CreateParms const* pa
     Csimple()->Connect(sys);
 }
 
-// +0x174 -- .text:06cee810.
+// Retail: 0x06cee810
 void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
 {
     // Every physics read below goes through the raw Object (no guard).
@@ -183,7 +184,7 @@ void CSrvGameObject::LeaveSystem(PhySys::CreateParms* outParms)
     m_OwnerSystem = nullptr;
 }
 
-// +0x178 -- .text:06cee980.
+// Retail: 0x06cee980
 void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
 {
     // Only a CEqObj (class mask 0x103) does anything.
@@ -208,14 +209,15 @@ void CSrvGameObject::OnObjectLeftSystem(unsigned int objID)
     behavior->OnEvent(&event);
 }
 
-// FUN_06cee9e0. The float argument is ignored.
+// The float argument is ignored.
+// Retail: 0x06cee9e0
 bool CSrvGameObject::Update(float dt)
 {
     (void)dt;
     return !IsDestroyed();
 }
 
-// +0x1a4 -- .text:06cee9f0.
+// Retail: 0x06cee9f0
 void CSrvGameObject::OnCollision(CollisionEvent const& hit)
 {
     // Nothing for an id-less partner or a player-owned partner (its CSimple
@@ -250,21 +252,21 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
     m_OwnerSystem->CollisionDamage(record, hit.Other);
 }
 
-// +0x17c -- .text:06ceeb00.
+// Retail: 0x06ceeb00
 void CSrvGameObject::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
         DamageHull(hit.Damage, damage);
 }
 
-// +0x180 -- .text:06ceeb40.
+// Retail: 0x06ceeb40
 void CSrvGameObject::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     if (hit.SubObjID == SUBOBJ_ID_ROOT || hit.SubObjID == SUBOBJ_ID_NONE)
         DamageHull(hit.Munition->HullDamage, damage);     // Munition+0x80
 }
 
-// +0x184 -- .text:06ceeb80.
+// Retail: 0x06ceeb80
 void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
     // Inner bands are the squares of 2/3 and 1/3 of the radius
@@ -305,7 +307,7 @@ void CSrvGameObject::ExplosionHit(ExplosionDamageEvent const& blast, DamageList&
     DamageHull(amount, damage);
 }
 
-// +0x1b0 -- .text:06ceec90.
+// Retail: 0x06ceec90
 bool CSrvGameObject::DamageHull(float amount, DamageList& damage)
 {
     if (amount == 0.0f)
@@ -397,7 +399,7 @@ void CSrvGameObject::GetDamageList(DamageList& out, float statusCeiling) const
                          DamageEntry::SubObjFate::NONE);
 }
 
-// +0x188 -- .text:06ceee70.
+// Retail: 0x06ceee70
 void CSrvGameObject::ApplyDamageList(DamageList& damage)
 {
     // Re-entry is reported, not refused.
@@ -437,7 +439,7 @@ void CSrvGameObject::ApplyRootDamage(DamageEntry const& entry)
     Csimple()->SetHitPts(entry.HitPts);
 }
 
-// +0x18c -- .text:06ce6190.
+// Retail: 0x06ce6190
 bool CSrvGameObject::IsInDamageCallback() const
 {
     return m_InDamageCallback != 0;
@@ -461,7 +463,7 @@ void CSrvGameObject::FlushPendingDamage(DamageList& pending)
     ApplyDamageList(local);
 }
 
-// +0x190 -- .text:06ceefa0.
+// Retail: 0x06ceefa0
 void CSrvGameObject::SetInDamageCallback(bool in)
 {
     m_InDamageCallback = in ? 1 : 0;
@@ -471,7 +473,7 @@ void CSrvGameObject::SetInDamageCallback(bool in)
     FlushPendingDamage(m_PendingDamage);
 }
 
-// +0x1b8 -- .text:06cef0b0.
+// Retail: 0x06cef0b0
 bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
 {
     // Signed compare of the cause (JGE).
@@ -482,7 +484,7 @@ bool CSrvGameObject::IsDamageBlocked(DamageList const& damage) const
     return IsInvincible();
 }
 
-// +0x194 -- .text:06cef0f0.
+// Retail: 0x06cef0f0
 void CSrvGameObject::SetInvincible(Invincibility const& cmd)
 {
     // The command's own values start the reduction.
@@ -533,14 +535,14 @@ CObject* CSrvGameObject::Cobj() const
 // header for the vtable arithmetic that pins them down.
 // ---------------------------------------------------------------------------
 
-// +0x154 -- .text:06cef1c0
+// Retail: 0x06cef1c0
 unsigned int CSrvGameObject::GetTypeBits() const
 {
     // Retail reads through the guarded pointer with no null test or default.
     return Csimple()->GetType();
 }
 
-// +0x1ac -- .text:06cef1e0.
+// Retail: 0x06cef1e0
 void CSrvGameObject::SetRelativeHealth(float relative)
 {
     m_PendingDamage.AddDamageEntry(SUBOBJ_ID_ROOT, Csimple()->GetMaxHitPts() * relative,
@@ -554,53 +556,77 @@ void CSrvGameObject::SetRelativeHealth(float relative)
     FlushPendingDamage(m_PendingDamage);
 }
 
-int CSrvGameObject::SetFormationLeader(IObjRW*) { return -8; }                         // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::SetFormationLeader(IObjRW*) { return -8; }
 
-int CSrvGameObject::SetFormationOffset(Vector const&) { return -8; }                   // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::SetFormationOffset(Vector const&) { return -8; }
 
-int CSrvGameObject::AddFormationFollower(IObjRW*) { return -8; }                       // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::AddFormationFollower(IObjRW*) { return -8; }
 
-int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return -8; }                    // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::RemoveFormationFollower(IObjRW*) { return -8; }
 
-int CSrvGameObject::SetFollowLeader(IObjRW*) { return -8; }                            // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::SetFollowLeader(IObjRW*) { return -8; }
 
-int CSrvGameObject::SetFollowOffset(Vector const&) { return -8; }                      // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::SetFollowOffset(Vector const&) { return -8; }
 
-int CSrvGameObject::AddFollowFollower(IObjRW*) { return -8; }                          // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::AddFollowFollower(IObjRW*) { return -8; }
 
-int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return -8; }                       // 06cef340
+// Retail: 0x06cef340
+int CSrvGameObject::RemoveFollowFollower(IObjRW*) { return -8; }
 
-int CSrvGameObject::GetFormationFollowerCount() { return 0; }                         // 06d567c0
+// Retail: 0x06d567c0
+int CSrvGameObject::GetFormationFollowerCount() { return 0; }
 
-int CSrvGameObject::ToggleThrusters(bool, int) { return -3; }                                    // 06cef350
+// Retail: 0x06cef350
+int CSrvGameObject::ToggleThrusters(bool, int) { return -3; }
 
-int CSrvGameObject::PlayShipVoice(int, int) { return -3; }                                     // 06cef350
+// Retail: 0x06cef350
+int CSrvGameObject::PlayShipVoice(int, int) { return -3; }
 
-int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }  // 06cef360
+// Retail: 0x06cef360
+int CSrvGameObject::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }
 
-int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return -3; }                     // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::JettisonCargo(unsigned short, int, int) { return -3; }
 
-int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }
 
-int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }          // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }
 
-int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return -3; }              // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::SetTarget(IObjRW*, unsigned short, int) { return -3; }
 
-int CSrvGameObject::ToggleItem(unsigned short const*, bool, int) { return -3; }             // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::ToggleItem(unsigned short const*, bool, int) { return -3; }
 
-int CSrvGameObject::ToggleCruise(bool, bool, int) { return -3; }                              // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::ToggleCruise(bool, bool, int) { return -3; }
 
-int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return -3; }                // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::UseItem(unsigned short, unsigned, int) { return -3; }
 
-int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return -3; }                    // 06cef370
+// Retail: 0x06cef370
+int CSrvGameObject::RequestCancel(int, unsigned const*, int) { return -3; }
 
-int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 06cef380
+// Retail: 0x06cef380
+int CSrvGameObject::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }
 
-int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 06cef380
+// Retail: 0x06cef380
+int CSrvGameObject::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }
 
-int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 06cef380
+// Retail: 0x06cef380
+int CSrvGameObject::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }
 
-int CSrvGameObject::StopTradelane() { return -3; }                                      // 06cef390
+// Retail: 0x06cef390
+int CSrvGameObject::StopTradelane() { return -3; }
 
 // Ship::create's body (.text:06d01040). Only Ship uses it: Solar::create opens
 // before it advises and Loot::create has a different order and return value, so
@@ -643,17 +669,23 @@ bool CSrvGameObject::FindOfClass(CObject::Class objectClass, unsigned int const&
 // ---------------------------------------------------------------------------
 int CSrvGameObject::SetThrottle(float) { return -3; }                                   // 06cef3a0
 
-int CSrvGameObject::SetAxisThrottle(Vector const&) { return -3; }                      // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::SetAxisThrottle(Vector const&) { return -3; }
 
-int CSrvGameObject::SetNudgeVec(Vector const&) { return -3; }                          // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::SetNudgeVec(Vector const&) { return -3; }
 
-int CSrvGameObject::SetStrafeDir(StrafeDir) { return -3; }                             // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::SetStrafeDir(StrafeDir) { return -3; }
 
-int CSrvGameObject::LaunchComplete(unsigned) { return -3; }                             // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::LaunchComplete(unsigned) { return -3; }
 
-int CSrvGameObject::JumpInComplete(unsigned) { return -3; }                            // 06cef3a0
+// Retail: 0x06cef3a0
+int CSrvGameObject::JumpInComplete(unsigned) { return -3; }
 
-// FUN_06cef3b0. See the declaration for why the element is a player id.
+// See the declaration for why the element is a player id.
+// Retail: 0x06cef3b0
 void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
 {
     // The search runs before MarkType is looked at and stops on the first match.
@@ -674,7 +706,7 @@ void CSrvGameObject::MarkForPlayer(unsigned int playerID, int markType)
     }
 }
 
-// FUN_06cef450.
+// Retail: 0x06cef450
 bool CSrvGameObject::IsMarkedBy(unsigned int playerID) const
 {
     for (std::list<unsigned int>::const_iterator it = m_MarkedByPlayers.begin();

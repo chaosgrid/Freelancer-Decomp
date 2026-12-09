@@ -7,11 +7,11 @@
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath, GetUserDataPath
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "EventHandler.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Common/Mouse.h" // GetClientMouseButtons (DAT_00616850)
+#include "Common/Mouse.h"
 #include "Resources/StringIDs.h"
 
 #include <stdarg.h>
@@ -42,8 +42,8 @@ namespace
     // atexit LAB_00577430). The walkers read a node's next pointer after its body, as a list
     // iterator does.
     std::list<KeyMapGroup*> g_ActiveGroups;
-    bool g_KeyMapLoaded = false;                     // DAT_0067c3b0
-    char g_UserKeyMapPath[0x104] = {};                 // DAT_0067c2a0
+    bool g_KeyMapLoaded = false;
+    char g_UserKeyMapPath[0x104] = {};
 
     // DAT_0067c260..DAT_0067c268 -- the keys held down, each with the modifier mask captured at
     // its key-down (0x10-byte nodes; static init LAB_005768b0, atexit LAB_005768f0).
@@ -78,7 +78,8 @@ namespace
         return nullptr;
     }
 
-    // FUN_005765b0 -- parse one "key" value into virtualKey + Modifiers.
+    // Parse one "key" value into virtualKey + Modifiers.
+    // Retail: 0x005765b0
     bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
     {
         outBinding->VirtualKey = 0;
@@ -196,7 +197,8 @@ namespace
         return cmd->NicknameID != 0;
     }
 
-    // FUN_00576410 -- the body is in EventHandler.cpp (KeyMap handler tree).
+    // The body is in EventHandler.cpp (KeyMap handler tree).
+    // Retail: 0x00576410
     bool DispatchKeyCommand(unsigned nicknameID, int eventKind)
     {
         return HUDDispatchCommand(nicknameID, eventKind) != 0;
@@ -374,9 +376,9 @@ int SaveUserKeyMapINI(char const* fullPath)
     return 1;
 }
 
+// Retail: 0x00575d60
 char const* GetKeyMapINIRelPath()
 {
-    // FUN_00575d60.
     return "interface/KeyMap.ini";
 }
 
@@ -393,9 +395,9 @@ char const* EnsureUserKeyMapPath()
     return g_UserKeyMapPath;
 }
 
+// Retail: 0x00577ef0
 KeyCmd* FindKeyCmdByNickname(char const* nickname)
 {
-    // FUN_00577ef0.
     return FindKeyCmdByNicknameID(ResolveNicknameID(nickname));
 }
 
@@ -418,27 +420,27 @@ bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsign
     return false;
 }
 
+// Retail: 0x00577e80
 bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    // FUN_00577e80
     return KeyMapFindCommandBinding(nicknameID, out, 0);
 }
 
+// Retail: 0x00577ea0
 bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    // FUN_00577ea0
     return KeyMapFindCommandBinding(nicknameID, out, 1);
 }
 
+// Retail: 0x00577ec0
 KeyCmd* FindKeyCmdByID(unsigned nicknameID)
 {
-    // FUN_00577ec0.
     return FindKeyCmdByNicknameID(nicknameID);
 }
 
+// Retail: 0x00575dc0
 unsigned KeyMapGetModifierState()
 {
-    // FUN_00575dc0.
     unsigned mods = 0;
     if (GetKeyState(VK_SHIFT) < 0)
         mods = KEY_MOD_SHIFT;
@@ -518,9 +520,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00577490
 bool RegisterAcceleratorGroup(char const* groupNickname)
 {
-    // FUN_00577490.
     EnsureKeyMapLoaded();
 
     KeyMapGroup* const group = FindKeyMapGroup(groupNickname);

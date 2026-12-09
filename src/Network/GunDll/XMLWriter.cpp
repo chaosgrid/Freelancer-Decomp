@@ -39,7 +39,7 @@ namespace
     }
 } // namespace
 
-// 0x1001c660
+// Retail: 0x1001c660
 HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const wchar_t* format, ...)
 {
     va_list arguments;
@@ -52,8 +52,9 @@ HRESULT __cdecl GunXMLPrintf(wchar_t* buffer, int maxChars, int* length, const w
     return S_OK;
 }
 
-// 0x1002af80. The new block has room for every replacement: (length + 5 * count) characters and
+// The new block has room for every replacement: (length + 5 * count) characters and
 // the NUL.
+// Retail: 0x1002af80
 HRESULT __stdcall GunXMLEscape(const wchar_t* text, wchar_t** escaped)
 {
     if (text == nullptr)

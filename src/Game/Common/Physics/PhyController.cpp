@@ -13,12 +13,13 @@ using namespace CmnPhySys;
 // PhySys::Controller
 // ============================================================================
 
-// FUN_06285b50.
+// Retail: 0x06285b50
 PhySys::CController::CController()
 {
 }
 
-// FUN_0627ccf0: a shallow copy; the core array is shared, not duplicated (retail).
+// A shallow copy; the core array is shared, not duplicated (retail).
+// Retail: 0x0627ccf0
 PhySys::CController::CController(CController const& other)
 {
     m_Cores.memsize = other.m_Cores.memsize;
@@ -26,8 +27,9 @@ PhySys::CController::CController(CController const& other)
     m_Cores.elems = other.m_Cores.elems;
 }
 
-// FUN_06285b90: with cores registered, the controller comes off every core and the vector is
+// With cores registered, the controller comes off every core and the vector is
 // emptied; the vector member's own destructor then clears again.
+// Retail: 0x06285b90
 PhySys::CController::~CController()
 {
     if (m_Cores.n_elems != 0)
@@ -37,7 +39,8 @@ PhySys::CController::~CController()
     }
 }
 
-// FUN_0627cd30: the same shallow copy, no self test.
+// The same shallow copy, no self test.
+// Retail: 0x0627cd30
 PhySys::CController& PhySys::CController::operator=(CController const& other)
 {
     m_Cores.memsize = other.m_Cores.memsize;
@@ -46,7 +49,8 @@ PhySys::CController& PhySys::CController::operator=(CController const& other)
     return *this;
 }
 
-// FUN_06285c30: the destructor's first block.
+// The destructor's first block.
+// Retail: 0x06285c30
 void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
 {
     (void)core;
@@ -57,26 +61,27 @@ void PhySys::CController::core_is_going_to_be_deleted_event(IVP_Core* core)
     }
 }
 
+// Retail: 0x06285c80
 IVP_CONTROLLER_PRIORITY PhySys::CController::get_controller_priority()
 {
-    // FUN_06285c80: 1500.
     return IVP_CP_MOTION;
 }
 
+// Retail: 0x0632e7a0
 IVP_U_Vector<IVP_Core>* PhySys::CController::get_associated_controlled_cores()
 {
-    // FUN_0632e7a0 (ICF)
     return &m_Cores;
 }
 
-// FUN_06285c90
+// Retail: 0x06285c90
 void PhySys::CController::Wakeup()
 {
     if (m_Cores.n_elems != 0)
-        IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(this);   // FUN_06348fe0
+        IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(this);
 }
 
-// FUN_06285cb0. No null tests.
+// No null tests.
+// Retail: 0x06285cb0
 void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
 {
     IVP_Core* const core = object->BodyPtr->core;
@@ -86,10 +91,11 @@ void __cdecl PhySys::CController::Register(CController* ctrl, CObject* object)
     IVP_Environment* const* const holder = &core->Environment->controller_manager->environment;
     IVP_Controller_Reconcile_Associated_Cores(holder, ctrl);
 
-    IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);   // FUN_06348fe0
+    IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(ctrl);
 }
 
-// FUN_06285d10: core_is_going_to_be_deleted_event's body on Ctrl. No null test.
+// core_is_going_to_be_deleted_event's body on Ctrl. No null test.
+// Retail: 0x06285d10
 void __cdecl PhySys::CController::UnRegister(CController* ctrl)
 {
     if (ctrl->m_Cores.n_elems != 0)
@@ -99,7 +105,8 @@ void __cdecl PhySys::CController::UnRegister(CController* ctrl)
     }
 }
 
-// FUN_06285d60: only the first registered core, no loop and no test (push_core_linear).
+// Only the first registered core, no loop and no test (push_core_linear).
+// Retail: 0x06285d60
 void PhySys::CController::Push(Vector const& force, float dt)
 {
     IVP_Core* const core = m_Cores.elems[0];
@@ -107,7 +114,8 @@ void PhySys::CController::Push(Vector const& force, float dt)
     core->push_core_linear(&copy, dt);
 }
 
-// FUN_06285da0: the same on elems[0] through push_core_angular_ws.
+// The same on elems[0] through push_core_angular_ws.
+// Retail: 0x06285da0
 void PhySys::CController::Rotate(Vector const& torque, float dt)
 {
     IVP_Core* const core = m_Cores.elems[0];

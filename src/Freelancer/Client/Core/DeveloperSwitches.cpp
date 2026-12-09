@@ -7,10 +7,10 @@
 
 #include "GameOptions.h"
 #include "Globals.h"
-#include "Interface/UIPage/UIPage.h" // g_UIPageLayoutFrames (DAT_0067dbc4)
+#include "Interface/UIPage/UIPage.h"
 
 #include "Common/INIReader.h"
-#include "DACOM/DACOM.h" // FDUMP
+#include "DACOM/DACOM.h"
 
 #include <string.h>
 

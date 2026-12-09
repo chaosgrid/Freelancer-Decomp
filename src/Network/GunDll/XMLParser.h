@@ -11,7 +11,7 @@
 
 class CXmlDocument;
 
-// 0x1001cfb0: replaces the four entities in Text (Length characters) in place and writes the NUL;
+// Replaces the four entities in Text (Length characters) in place and writes the NUL;
 // 0xC1121C06 for any other '&'. Length and Text without '&' are left alone (OutLength is then
 // not written).
 HRESULT __stdcall GunXMLDecodeEntities(wchar_t* text, unsigned long length, unsigned long* outLength);

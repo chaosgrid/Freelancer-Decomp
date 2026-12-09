@@ -87,25 +87,25 @@ float CEPower::GetChargeRate() const
     return PowerArch()->ChargeRate;
 }
 
+// Retail: 0x06294b60
 float CEPower::GetCapacity() const
 {
-    // FUN_06294b60
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->Capacity;
 }
 
+// Retail: 0x06294ba0
 float CEPower::GetThrustCapacity() const
 {
-    // FUN_06294ba0
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->ThrustCapacity;
 }
 
+// Retail: 0x06294b80
 float CEPower::GetThrustChargeRate() const
 {
-    // FUN_06294b80
     if (IsDestroyed())
         return 0.0f;
     return PowerArch()->ThrustChargeRate;

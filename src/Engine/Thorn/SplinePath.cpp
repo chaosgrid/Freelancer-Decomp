@@ -216,7 +216,6 @@ namespace
         ThornSplineMath::CatmullRomTangent3D(&p0.x, &p1.x, &p2.x, &p3.x, u, &out.x);
     }
 
-    // FUN_06f34bc0 / FUN_06f35580 / LAB_06f34ca0 / LAB_06f356c0
     static const char g_PersistOpen[] = "OPEN";
     static const char g_PersistClosed[] = "CLOSED";
     static const char g_PersistFlagFmt[] = "%s, ";
@@ -300,11 +299,11 @@ namespace
         // FUN_06f36460 (thiscall): the two retail sentinel nodes and size = 0; the map's own
         // constructor.
         PersistPointTree() = default;
-        // FUN_06f35e40 (thiscall, RET 8): the VC6 _Tree::insert(value), arguments the hidden
+        // The VC6 _Tree::insert(value), arguments the hidden
         // pair<iterator, bool> return and the (key, point) value. The port's member takes the key,
         // the point and the out pointer to the stored point, and returns the pair's bool.
         bool Insert(unsigned int key, const Vector& point, Vector*& outPoint);
-        // FUN_06f35cc0 (thiscall, RET 4): _Tree::begin, argument the hidden iterator return. The
+        // _Tree::begin, argument the hidden iterator return. The
         // port's member hands out the first point (null when empty) and returns whether there is one.
         bool Begin(Vector*& outPoint);
     };
@@ -331,7 +330,8 @@ namespace
         return true;
     }
 
-    // FUN_06f35cc0: return the first in-order node (retail head->Next).
+    // Return the first in-order node (retail head->Next).
+    // Retail: 0x06f35cc0
     bool PersistPointTree::Begin(Vector*& outPoint)
     {
         std::map<unsigned int, Vector>::iterator found = Entries.begin();
@@ -500,9 +500,10 @@ namespace
             return LoadPointsInternal(pts, (int)count);
         }
 
-        // FUN_06f22880: update one live point, repair the endpoint ghosts, and
+        // Update one live point, repair the endpoint ghosts, and
         // rebuild the arc-length samples. The public wrapper validates the
         // live-point index before reaching this mutator.
+        // Retail: 0x06f22880
         Genresult SetPointInternal(int index, const float* point)
         {
             // Retail +0x10 is the complete allocated point count (N+3).
@@ -557,8 +558,9 @@ namespace
                 return (Genresult)(-1);
             return GetKeyTime(index, outValue);
         }
-        // LAB_06f347a0: forward the requested open/closed byte to the inner
+        // Forward the requested open/closed byte to the inner
         // path, repair its ghost points and rebuild normalized arc lengths.
+        // Retail: 0x06f347a0
         Genresult DACOM_API SetClosed(unsigned char closed) override
         {
             m_Closed = closed;
@@ -795,8 +797,9 @@ namespace
             return GR_OK;
         }
 
-        // LAB_06f34640: inner slot 0 is the tangent evaluator, not the
+        // Inner slot 0 is the tangent evaluator, not the
         // composite transform slot. Both core vtables dispatch three words.
+        // Retail: 0x06f34640
         Genresult EvaluateLookAt(const float* t, float* outVec3) const
         {
             if (!m_InnerAllocated)
@@ -1037,7 +1040,8 @@ namespace
             return EvaluateTransform(&t, &outXform->rotation.e[0][0]);
         }
 
-        // Slot 4, LAB_06f343f0: checks the inner core, not the public facade.
+        // Checks the inner core, not the public facade.
+        // Retail: 0x06f343f0
         Genresult DACOM_API GetPositionAt(float t, Vector* outVec3) override
         {
             if (!HasInnerSpline())
@@ -1053,13 +1057,14 @@ namespace
             return EvaluateOrientation(&t, &out->w);
         }
 
-        // Slot 6, LAB_06f34640.
+        // Retail: 0x06f34640
         Genresult DACOM_API GetTangentAt(float t, Vector* outVec3) override
         {
             return EvaluateLookAt(&t, &outVec3->x);
         }
 
-        // Slot 7, LAB_06f34670: the inner core at object+0xc, null -> -1; see PathLength.
+        // The inner core at object+0xc, null -> -1; see PathLength.
+        // Retail: 0x06f34670
         Genresult DACOM_API GetPathLength(float* outLength) override
         {
             return PathLength(outLength);
@@ -1145,7 +1150,8 @@ namespace
             destination->z = source[3];
         }
 
-        // FUN_06f22a20: indexed orientation write followed by endpoint ghosts.
+        // Indexed orientation write followed by endpoint ghosts.
+        // Retail: 0x06f22a20
         Genresult SetOrientationInternal(unsigned int index, const float* orientation)
         {
             if (!m_OrientationReady)
@@ -1479,7 +1485,8 @@ namespace
         return segment >= (unsigned int)m_FirstLive && segment < last;
     }
 
-    // FUN_06f22f80: locate sample i and lerp fraction inside the 17-entry table.
+    // Locate sample i and lerp fraction inside the 17-entry table.
+    // Retail: 0x06f22f80
     inline bool CSplinePath::FindSample(int seg, const float* t,
         int& sampleIndex, float& fraction) const
     {

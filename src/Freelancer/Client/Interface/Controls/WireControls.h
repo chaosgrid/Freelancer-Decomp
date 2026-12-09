@@ -93,27 +93,19 @@ class CWireStaticControl : public CWinControl  // retail: WireStaticControl
 public:
     // FUN_005a3210
     CWireStaticControl();
-    // FUN_005a3310
     ~CWireStaticControl() override;
 
-    // slot 4 FUN_0053f330 -- Win3D's pick: false
+    // Win3D's pick: false
     bool HitTest(Vector const* ray) override;
-    // slot 5 LAB_005a3950
     void SetPosition(Vector const* newPosition) override;
     // slot 7 LAB_005a3a30
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 9 FUN_005a3ea0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_005a3aa0
     void Update() override;
-    // slot 13 LAB_005a3420
     void Draw() override;
-    // slot 34 FUN_005a3c30
     void ShowToolTip() override;
-    // slot 42 LAB_005a3b00 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_005a3360 (RET 0x18)
     void Init(Vector const* newOffset, Vector const* newHalfExtents, unsigned char alwaysWhite,
               unsigned char newNoZEnable, int newToolTipIDs, unsigned newEdgeMask);
 
@@ -140,19 +132,19 @@ protected:
     // A non-empty name replaces the sound name and its UI sound slot is looked up.
     void StoreSoundName(char const* newSoundName);
 
-    Matrix m_WireOrientation;        // +0x32c
-    Vector m_WireCenter;           // +0x350
-    unsigned char m_WireState;       // +0x35c
+    Matrix m_WireOrientation;
+    Vector m_WireCenter;
+    unsigned char m_WireState;
     unsigned char m_FlushFlags;      // +0x35d WireFlushFlags bits
-    unsigned char m_Blink;          // +0x35e
-    unsigned char m_BlinkPhase;     // +0x35f
-    float m_BlinkTimer;              // +0x360
+    unsigned char m_Blink;
+    unsigned char m_BlinkPhase;
+    float m_BlinkTimer;
     int m_ToolTipAux;                // +0x364 -- not written by any WireStaticControl code
     std::string m_SoundName;         // retail +0x368 (VC6 std::string)
-    unsigned char m_Colour[4];       // retail +0x378
-    unsigned char m_UseColour;      // retail +0x37c
-    int m_SoundSlot;                 // retail +0x380
-    unsigned m_EdgeMask;             // retail +0x384
+    unsigned char m_Colour[4];
+    unsigned char m_UseColour;
+    int m_SoundSlot;
+    unsigned m_EdgeMask;
 
     // The blink half of both slot 11 overrides (inlined in each in retail).
     void UpdateBlink();
@@ -167,22 +159,16 @@ class CWireButtonControl : public CWireStaticControl  // retail: WireButtonContr
 public:
     // Inlined in the factory Creates FUN_005a4e10 / FUN_005a4f40.
     CWireButtonControl();
-    // FUN_005a3db0
     ~CWireButtonControl() override;
 
     // slot 4 LAB_005a42c0 -- WinControl's HitTest FUN_005a0340
     bool HitTest(Vector const* ray) override;
-    // slot 11 LAB_005a4080
     void Update() override;
-    // slot 15 FUN_005a42d0 (RET 4)
     void MouseEnter(Vector const* ray) override;
-    // slot 16 FUN_005a4330 (RET 4)
     void MouseLeave(Vector const* ray) override;
-    // slot 19 FUN_005a4380 (RET 4)
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 34 FUN_005a46c0
     void ShowToolTip() override;
-    // slot 42 LAB_005a4690 (RET 0xc) -- 0x2e reads the command id, the rest is WireStatic's
+    // 0x2e reads the command id, the rest is WireStatic's
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // slot 45 (+0xb4) FUN_005a3e50 -- a left click: post the command, else tell the parent 0x26
@@ -203,10 +189,10 @@ public:
     }
 
 private:
-    unsigned char m_ButtonState;     // retail +0x388
+    unsigned char m_ButtonState;
 
 protected:
-    int m_CommandID;                 // retail +0x38c
+    int m_CommandID;
 
 private:
     CWireButtonControl(CWireButtonControl const&) = delete;
@@ -222,7 +208,6 @@ public:
     // is a child and goes with the tree.
     ~CRichTextWireButtonControl() override;
 
-    // FUN_005a4810 (RET 0x24)
     void Init(char const* newSoundName, Vector const* newOffset, Vector const* newHalfExtents,
               unsigned char alwaysWhite, unsigned char newNoZEnable, int newToolTipIDs,
               unsigned captionIDs, int newCommandID, unsigned newEdgeMask);
@@ -230,7 +215,7 @@ public:
     CRichTextWin** GetTextWinRef() const { return m_TextWinRef; }
 
 private:
-    CRichTextWin* m_TextWin;         // retail +0x390
+    CRichTextWin* m_TextWin;
     CRichTextWin** m_TextWinRef;      // retail +0x394 -- &TextWin
 
 private:

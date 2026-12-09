@@ -4,7 +4,7 @@
 //
 // The name part of the same translation unit is NpcNames.h.
 //
-// Retail: Content.dll, TU42.
+// Retail: Content.dll.
 
 #pragma once
 
@@ -31,7 +31,6 @@ struct NpcShipArch
     // The per-section defaults (inlined in FUN_06f32510).
     NpcShipArch();
 
-    // FUN_06f32910.
     int GetLevel() const;
 };
 
@@ -48,17 +47,17 @@ extern NpcShipArchMap g_NpcShipArchs;
 // 06f18910.
 void __cdecl LoadNpcShipArchs(INIReader* reader, NpcShipArchMap* map);
 
-// FUN_06f32850 (cdecl); called by UnloadContentGameTables.
+// Called by UnloadContentGameTables.
 void __cdecl ClearNpcShipArchs();
 
-// FUN_06f32480 (cdecl): null when absent.
+// Null when absent.
 NpcShipArch* __cdecl FindNpcShipArch(unsigned int const* id, NpcShipArchMap* map);
 
-// FUN_06f324d0 (cdecl): the first entry, in key order, whose ShipArchetype is
+// The first entry, in key order, whose ShipArchetype is
 // ShipArchetype; &value, or null.
 NpcShipArch* __cdecl FindNpcShipArchByShip(unsigned int shipArchetype, NpcShipArchMap* map);
 
-// FUN_06f31390 (cdecl): the space_costume value "head, body, accessory..." of the
+// The space_costume value "head, body, accessory..." of the
 // current INI_Reader line. Accessories are appended (the count is not reset). true
 // when both head and body resolved.
 bool __cdecl ParseSpaceCostume(Costume* outCostume, INIReader* reader);
@@ -74,14 +73,12 @@ struct NpcCharacterDesc
     unsigned int Affiliation;  // +0x3C affiliation, pub::Reputation::GetReputationGroup
     IDString Nickname;        // +0x40 nickname
 
-    // FUN_06f32920.
     NpcCharacterDesc();
 
-    // FUN_06f32950: one key of the current line; false for an unknown key.
+    // One key of the current line; false for an unknown key.
     // nickname also writes OutNickname->Id.
     bool ParseValue(INIReader* reader, IDString* outNickname);
 
-    // FUN_06f32b50.
     bool IsComplete() const;
 };
 
@@ -92,7 +89,7 @@ typedef std::map<unsigned int, NpcCharacterDesc> NpcCharacterDescMap;
 // LAB_06f32be0 (FUN_06f32ce0), destroyed by the atexit thunk FUN_06f32c10.
 extern NpcCharacterDescMap g_SpecificNpcs;
 
-// FUN_06f32b70 (cdecl): parse the rest of the current section.
+// Parse the rest of the current section.
 bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc, INIReader* reader);
 
 // 0x4c-byte mission [NPC] block (mission ini FUN_06eb84c0; random mission runtime).
@@ -107,7 +104,6 @@ struct MsnNpc
     unsigned int Voice;        // +0x44 voice, pub::GetVoiceID
     IDString Nickname;        // +0x48 nickname
 
-    // FUN_06f31430.
     MsnNpc();
 };
 
@@ -116,21 +112,18 @@ struct MsnNpc
 // appended values (FmtStr::Val::Data of the Nth node) out of them. All cdecl.
 struct FmtStr;
 
-// FUN_06f322a0: true for the Second mad-lib ids that carry these values.
+// True for the Second mad-lib ids that carry these values.
 bool __cdecl GetSecondNameValues(FmtStr const* first, FmtStr const* second, int* outA, int* outB);
 
-// FUN_06f32320.
 bool __cdecl GetSecondNameThirdValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// FUN_06f32350.
 bool __cdecl GetFirstNameValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// FUN_06f323c0.
 bool __cdecl GetFirstNameLastValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// FUN_06f32420: *Out in 1..5; returns false.
+// *Out in 1..5; returns false.
 bool __cdecl RollNpcNameValue(FmtStr const* first, FmtStr const* second, int* out);
 
-// FUN_06f31470 (cdecl): read the rest of the current [NPC] section into Npc. true
+// Read the rest of the current [NPC] section into Npc. true
 // when a nickname was read.
 bool __cdecl LoadMsnNpc(IDString* outNickname, MsnNpc* npc, INIReader* reader);

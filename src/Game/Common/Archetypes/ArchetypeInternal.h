@@ -12,7 +12,7 @@
 #include "Common/EquipmentArchetype.h"
 #include "Common/INIReader.h"     // INI_Reader
 #include "DALib/DALib.h"          // DALib.h must come first, it declares the distinct IEngine2 before EngBase.h is seen
-#include "EngBase/EngBase.h"      // NameKey
+#include "EngBase/EngBase.h"
 #include "DACOM/CallDacomStricmp.h"
 
 namespace Archetype

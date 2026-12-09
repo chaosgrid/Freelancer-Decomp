@@ -41,17 +41,15 @@ struct COMMON_API OptionSpec  // retail: option_spec
     // VC6 had none, and retail exports exactly the copy assignment.
     OptionSpec& operator=(OptionSpec const&) = default;
 
-    char const* Name;     // +0x00
-    unsigned long Value;  // +0x04
+    char const* Name;
+    unsigned long Value;
 };
 
 // retail: select_option_from_string
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName);
 
-// ?malloc_strcpy@@YAPBDPAPADPBD@Z  RVA 0xd4400
 COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy
 
-// ?malloc_strfree@@YAXPAPAD@Z  RVA 0xd4430
 COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
 
 // Retail ?malloc_wstrcpy@@YAPBGPAPAGPBG@Z  RVA 0xd4450 (VC6 spells wchar_t `unsigned short`, G;
@@ -59,7 +57,6 @@ COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
 // retail: malloc_wstrcpy
 COMMON_API wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src);
 
-// Retail ?malloc_wstrfree@@YAXPAPAG@Z  RVA 0xd4430 (ICF-folded)
 COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfree
 
 // ============================================================================
@@ -69,16 +66,12 @@ COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfr
 // again, so a dead peer degrades to "everyone runs" instead of deadlocking.
 // ============================================================================
 
-// ?WaitForClientRunPermission@@YAXXZ  RVA 0xbd9b0
 COMMON_API void __cdecl WaitForClientRunPermission();
 
-// ?WaitForServerRunPermission@@YAXXZ  RVA 0xbd9f0
 COMMON_API void __cdecl WaitForServerRunPermission();
 
-// ?GiveClientRunPermission@@YAXXZ  RVA 0xbda30
 COMMON_API void __cdecl GiveClientRunPermission();
 
-// ?GiveServerRunPermission@@YAXXZ  RVA 0xbda40
 COMMON_API void __cdecl GiveServerRunPermission();
 
 // ?SafeWaitForSingleObject@@YAKPAXK@Z  RVA 0x9d4c0. WaitForSingleObject that keeps pumping the
@@ -137,9 +130,9 @@ COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocat
 
 // Constants
 // Values: NONE=0, ROOT=1, POWER=2 -- see CmnMisc.cpp for the retail-address verification note.
-COMMON_API extern unsigned short const SUBOBJ_ID_NONE;   // .rdata:063a4aa4
-COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;   // .rdata:063a4aa6
-COMMON_API extern unsigned short const SUBOBJ_ID_POWER;  // .rdata:063a4aa8
+COMMON_API extern unsigned short const SUBOBJ_ID_NONE;
+COMMON_API extern unsigned short const SUBOBJ_ID_ROOT;
+COMMON_API extern unsigned short const SUBOBJ_ID_POWER;
 
 // State-machine message-type ids, NOT tuning values. Retail declares both as
 // `unsigned int const` (?SMM_TIMEOUT@@3IB ord 1949, ?SMM_CHANGE_STATE@@3IB ord 1948) but leaves

@@ -110,20 +110,20 @@ public:
     CDPMessage() = default;
     virtual ~CDPMessage() = default;
 
-    // .text:065c3240: MOV EAX,[ECX+0x8]; RET.
+    // MOV EAX,[ECX+0x8]; RET.
     unsigned char* const GetData()
     {
         return Data;
     }
-    // .text:065c3250: MOV EAX,[ECX+0xc]; RET (ICF-shared with CGunWrapper::GetConnection).
+    // MOV EAX,[ECX+0xc]; RET (ICF-shared with CGunWrapper::GetConnection).
     const unsigned long GetSize()
     {
         return Size;
     }
 
     unsigned long Type = 0;         // +0x04 -- 0 receive, 1 connect complete, 3 terminated, 4 enum response
-    unsigned char* Data = nullptr;  // +0x08
-    unsigned long Size = 0;         // +0x0c
+    unsigned char* Data = nullptr;
+    unsigned long Size = 0;
     DPNHANDLE ReceiveBufferHandle = 0; // +0x10 -- returned to DirectPlay after dispatch
     unsigned long SenderID = 0;     // +0x14 -- DPNID of the sender; ExtractMsgs filters on this
     void* Owner = nullptr;          // +0x18 -- owning CDPClient / CDPClientProxy
@@ -216,14 +216,14 @@ protected:
     static unsigned long s_LinkQuality;         // .data:065ca020; retail: m_dwLinkQuality
 
 private:
-    IDirectPlay8Client* m_Client = nullptr;    // +0x04
-    bool m_Connected = false;                 // +0x08
+    IDirectPlay8Client* m_Client = nullptr;
+    bool m_Connected = false;
     unsigned long Reserved0xC = 0;           // +0x0c -- set by ctor, never read within DALib.dll
 
     CDPMsgList m_IncomingMsgs;                 // +0x10 -- fed by HandleClientMsg (IO thread)
     CDPMsgList m_WorkingMsgs;                  // +0x3c -- DispatchMsgs's own working copy
 
-    GUID m_ApplicationGUID{};                  // +0x68..+0x74
+    GUID m_ApplicationGUID{};
 
 protected:
     // +0x78: the handle of the host enumeration (EnumerateHosts); read by client subclasses
@@ -231,10 +231,10 @@ protected:
     DPNHANDLE m_EnumHostsHandle = 0;
 
 private:
-    long m_ConnectResult = 0;                  // +0x7c
+    long m_ConnectResult = 0;
 
-    std::list<std::pair<std::wstring, std::wstring>> m_PendingConnectAttempts; // +0x80
-    bool m_CoInitialized = false;             // +0x8c
+    std::list<std::pair<std::wstring, std::wstring>> m_PendingConnectAttempts;
+    bool m_CoInitialized = false;
 };
 
 // Server-side client proxy; game subclasses provide event handlers.
@@ -257,19 +257,19 @@ public:
     void OnMsgSent(unsigned long sendTime);
 
 private:
-    CDPServer* m_Owner = nullptr;       // +0x04
-    unsigned long m_PlayerID = 0;       // +0x08
-    bool m_Connected = true;           // +0x60
+    CDPServer* m_Owner = nullptr;
+    unsigned long m_PlayerID = 0;
+    bool m_Connected = true;
 
     friend class CDPServer;
 
-    DWORD m_LastActivityTime = 0;       // +0x0c
-    CDPMsgList m_SendQueue;             // +0x10
-    int m_QueuedBytes = 0;              // +0x3c
-    int m_QueuedCount = 0;              // +0x40
-    unsigned long m_QueueHistory[3] = {1000, 1000, 1000}; // +0x44,+0x48,+0x4c
-    DWORD m_LastHistoryUpdateTime = 0;  // +0x50
-    double m_LinkSaturation = 0.0;      // +0x58
+    DWORD m_LastActivityTime = 0;
+    CDPMsgList m_SendQueue;
+    int m_QueuedBytes = 0;
+    int m_QueuedCount = 0;
+    unsigned long m_QueueHistory[3] = {1000, 1000, 1000};
+    DWORD m_LastHistoryUpdateTime = 0;
+    double m_LinkSaturation = 0.0;
 };
 
 // Server owns a proxy-creation hook and has no IDPMsgHandler base.
@@ -314,21 +314,21 @@ protected:
     static CDPServer* s_Server;                  // .data:065ca284; retail: m_pServer
 
 private:
-    IDirectPlay8Server* m_Server = nullptr; // +0x04
+    IDirectPlay8Server* m_Server = nullptr;
     DPN_APPLICATION_DESC m_AppDesc{};       // +0x08 (pwszSessionName / pwszPassword point below)
-    wchar_t m_SessionName[260]{};           // +0x50
-    wchar_t m_Password[260]{};              // +0x258
+    wchar_t m_SessionName[260]{};
+    wchar_t m_Password[260]{};
 
-    IDirectPlay8Address* m_HostAddresses[64]{}; // +0x460
-    DWORD m_NumHostAddresses = 0;               // +0x560
+    IDirectPlay8Address* m_HostAddresses[64]{};
+    DWORD m_NumHostAddresses = 0;
 
-    bool m_Hosting = false;         // +0x564
-    unsigned long m_OwnPlayerID = 0; // +0x568
+    bool m_Hosting = false;
+    unsigned long m_OwnPlayerID = 0;
 
-    CDPMsgList m_IncomingMsgs;       // +0x56c
+    CDPMsgList m_IncomingMsgs;
 
-    unsigned char m_EnumResponseData[0x400]{}; // +0x598
-    unsigned long m_EnumResponseSize = 0;      // +0x998
+    unsigned char m_EnumResponseData[0x400]{};
+    unsigned long m_EnumResponseSize = 0;
 };
 
 // GUN queue reader and COM-reference lifetime owner.
@@ -373,12 +373,12 @@ private:
     HMODULE m_Module;                         // +0x04 -- LoadLibraryA(dllPath)
     unsigned char Field_0x08;               // +0x08 zeroed by ctor (065c5840) and dtor, copied by copy ctor /
                                             // operator=, never read
-    IGunConnection* m_Connection;             // +0x0c
-    IGunHost* m_Host;                         // +0x10
-    IGunBrowser* m_Browser;                   // +0x14
-    IGunConnection::ConnectStatus m_Status;   // +0x18
+    IGunConnection* m_Connection;
+    IGunHost* m_Host;
+    IGunBrowser* m_Browser;
+    IGunConnection::ConnectStatus m_Status;
     char* m_ServerName;                       // +0x1c -- _strdup(serverName)
-    unsigned long m_Port;                     // +0x20
+    unsigned long m_Port;
     unsigned long m_RetryTime;                // +0x24 -- timeGetTime() deadline for the next reconnect
 };
 

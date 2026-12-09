@@ -8,8 +8,8 @@
 
 #include "PhySysInternal.h"
 #include "Common/Hierarchy.h"
-#include "Math/VectorX87.h" // LengthSquaredX87
-#include "IVP/ivp_phantom.h" // IVP_Template_Phantom, IVP_Controller_Phantom
+#include "Math/VectorX87.h"
+#include "IVP/ivp_phantom.h"
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 
 using namespace CmnPhySys;
@@ -23,7 +23,7 @@ using namespace CmnPhySys;
 // the three listener slots (no destructor slot). Retail does not export the type. All three
 // CreatePhantom bodies allocate it with operator new(0x1c) and zero every field; DestroyPhantom
 // inlines its non-virtual destructor.
-#include "ivp_utility/ivp_malloc.h" // ivp_free_aligned (FUN_06343ff0)
+#include "ivp_utility/ivp_malloc.h"
 
 namespace PhySys
 {
@@ -42,11 +42,8 @@ namespace PhySys
         // Inlined into DestroyPhantom.
         ~CPhantom();
 
-        // Slot 0, FUN_0628aa70
         void element_added(IVP_U_Set_Active<IVP_Real_Object>* set, IVP_Real_Object* elem) override;
-        // Slot 1, FUN_0628aa90
         void element_removed(IVP_U_Set_Active<IVP_Real_Object>* set, IVP_Real_Object* elem) override;
-        // Slot 2, FUN_0628aab0
         void pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* set) override;
 
         // The tail of the three CreatePhantom bodies.
@@ -67,13 +64,14 @@ PhySys::CPhantom::~CPhantom()
     if (Body != nullptr)
         PhySys_DeleteBody(Body);
     if (Surface != nullptr)
-        ivp_free_aligned(Surface); // FUN_06343ff0
+        ivp_free_aligned(Surface);
     if (SurfaceManager != nullptr)
         delete SurfaceManager;
 }
 
 // An object entered the phantom: with a listener and a client object (IVP_Real_Object+0xa4),
 // the listener's slot 0 gets the client.
+// Retail: 0x0628aa70
 void PhySys::CPhantom::element_added(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* elem)
 {
     if (Listener == nullptr)
@@ -85,6 +83,7 @@ void PhySys::CPhantom::element_added(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/,
 }
 
 // The same, slot 1.
+// Retail: 0x0628aa90
 void PhySys::CPhantom::element_removed(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/, IVP_Real_Object* elem)
 {
     if (Listener == nullptr)
@@ -96,6 +95,7 @@ void PhySys::CPhantom::element_removed(IVP_U_Set_Active<IVP_Real_Object>* /*Set*
 }
 
 // The set goes away: only the listener pointer is dropped.
+// Retail: 0x0628aab0
 void PhySys::CPhantom::pset_is_going_to_be_deleted(IVP_U_Set_Active<IVP_Real_Object>* /*Set*/)
 {
     Listener = nullptr;
@@ -123,7 +123,8 @@ void PhySys::CPhantom::ConvertToPhantom(PhantomParms const& parms)
 // PhySys_BeamObject, is in PhySysQuery.cpp.
 namespace CmnPhySys
 {
-    // FUN_0628b740: null handle -> 1; else the body's position (the quaternion is dropped), 0.
+    // Null handle -> 1; else the body's position (the quaternion is dropped), 0.
+    // Retail: 0x0628b740
     int PhySys_GetPhantomPosition(void* handle, Vector* outPosition)
     {
         if (handle == nullptr)
@@ -137,8 +138,9 @@ namespace CmnPhySys
         return 0;
     }
 
-    // FUN_0628b6e0: null handle -> 1; else beam the body to the target keeping its current
+    // Null handle -> 1; else beam the body to the target keeping its current
     // orientation, 0. Retail never writes the target's fourth float; the beam reads x/y/z only.
+    // Retail: 0x0628b6e0
     int PhySys_SetPhantomPosition(void* handle, Vector const* newPosition)
     {
         if (handle == nullptr)
@@ -154,7 +156,8 @@ namespace CmnPhySys
     }
 }
 
-// FUN_0628aac0. A box phantom; HalfExtents are the box's half sizes.
+// A box phantom; HalfExtents are the box's half sizes.
+// Retail: 0x0628aac0
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfExtents, void*& outHandle)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
@@ -219,7 +222,8 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, Vector const& halfE
     return 0;
 }
 
-// FUN_0628b0a0. A ball phantom.
+// A ball phantom.
+// Retail: 0x0628b0a0
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*& outHandle)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
@@ -240,7 +244,8 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, float radius, void*
     return 0;
 }
 
-// FUN_0628b200. A phantom over a part's compact surface.
+// A phantom over a part's compact surface.
+// Retail: 0x0628b200
 int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const& part,
                                    void*& outHandle)
 {
@@ -285,7 +290,7 @@ int __cdecl PhySys::CreatePhantom(PhantomParms const& parms, PhyArch::Part const
     return 0;
 }
 
-// FUN_0628b440
+// Retail: 0x0628b440
 void __cdecl PhySys::DestroyPhantom(void* handle)
 {
     if (handle == nullptr)
@@ -330,7 +335,7 @@ int __cdecl PhySys::AttachPhantom(CObject* object, void* handle)
     const double dz = (double)(object->GetPosition().z) - phantomPosition.z;
     const float distance = (float)(sqrt((dz * dz + dy * dy) + dx * dx));
 
-    IVP_Merge_Object_Into_Core(object->BodyPtr, attachedPhantom->Body, distance);   // FUN_06343700
+    IVP_Merge_Object_Into_Core(object->BodyPtr, attachedPhantom->Body, distance);
 
     object->Phantoms.push_back(handle);
     attachedPhantom->Owner = object;
@@ -357,7 +362,7 @@ int __cdecl PhySys::DetachPhantom(void* handle)
         ++it;
     owner->Phantoms.erase(it);
 
-    IVP_Split_Object_From_Core(detachedPhantom->Body, &vpRealObjectConstructionTemplate);   // FUN_06343940
+    IVP_Split_Object_From_Core(detachedPhantom->Body, &vpRealObjectConstructionTemplate);
     return 0;
 }
 
@@ -543,8 +548,9 @@ enum PhySysSynapseFeature
 // Helpers local to this file.
 namespace
 {
-    // FUN_0634d8d0: one compact-mesh vertex from the cached slot's local space to world space.
+    // One compact-mesh vertex from the cached slot's local space to world space.
     // Only the first three floats of either side are touched.
+    // Retail: 0x0634d8d0
     void PhySys_SlotPointToWorld(IVP_NarrowPhaseCacheSlot* slot,
                                   IVP_U_Float_Point const* localPoint, Vector& outWorld)
     {

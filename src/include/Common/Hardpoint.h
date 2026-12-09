@@ -78,7 +78,7 @@ private:
     static void __cdecl FillHardpointNameCallback(char const* name, void* context);
 
     // +0x00 is the vftable pointer (virtual destructor).
-    int m_Count;                  // +0x04
+    int m_Count;
     char const** m_Names;         // +0x08  array[Count] of malloc'd strings
     HardpointInfo* m_Infos;       // +0x0C  array[Count] of HardpointInfo
     long* m_Instances;            // +0x10  array[Count] of instance handles
@@ -86,7 +86,7 @@ private:
     // current instance and its archetype (part) handle; hardpoint_callback2 records the
     // instance in Instances[cursor] and queries the part's hardpoints. Both are -1 whenever
     // no fill is running (ctor / clear / analyze_instance's end).
-    long m_FillInstance;           // +0x14
+    long m_FillInstance;
     ArchetypeIndex m_FillPart;     // +0x18  IEngine archetype handle
     int m_FillCursor;              // +0x1C  array-fill cursor, 0..Count-1
 };

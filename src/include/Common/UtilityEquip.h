@@ -88,17 +88,12 @@ public:
     CETractor(CETractor const& other);
     virtual ~CETractor();
 
-    // 0x3e440.
     virtual bool Update(float dt, unsigned flags) override;
 
     float GetRange() const;
-    // 0x3e240.
     int CountActiveArms() const;
-    // 0x3e270.
     TractorFailureCode AddTarget(CLoot* target);
-    // 0x3e3d0.
     void RemoveTarget(unsigned targetID);
-    // 0x3e4a0.
     TractorFailureCode VerifyTarget(CLoot const* target) const;
     // 0x3e730. World-space position of the tractor beam's source
     // hardpoint (owner ship's world Transform composed with this equip's own m_HPXform).
@@ -152,17 +147,17 @@ public:
     // 0x3d870: the watched Watchable* minus CSimple::m_SelfWatchable's offset (0x9c), as in
     // CGuided::get_target.
     CLoot* GetTarget() const;
-    void SetTarget(CLoot* target);  // 0x3ded0
-    void TurnOff();                 // 0x3dea0
-    void Update(float dt);          // 0x3dc40
-    Vector GetTipPos() const;       // 0x3df10
+    void SetTarget(CLoot* target);
+    void TurnOff();
+    void Update(float dt);
+    Vector GetTipPos() const;
 
-    CETractor* Owner;             // +0x00
+    CETractor* Owner;
     unsigned State;               // +0x04  Mode
     BaseWatcher TargetWatch;      // +0x08  watches Target's CSimple::m_SelfWatchable
     Vector PullOffset;            // +0x10  accumulated pull toward beam tip (State == MODE_REACHING)
     float Timer;                  // +0x1c  countdown after reaching the tip (State == MODE_HOLDING)
-    TractorFailureCode ErrorCode; // +0x20
+    TractorFailureCode ErrorCode;
 
 protected:
     // Retail `protected: static float const` exports (defined in TractorArm.cpp).
@@ -210,8 +205,8 @@ struct COMMON_API ScanList
     int GetCount() const { return m_Count; }
 
 private:
-    BaseWatcher m_Entries[256];   // +0x000 .. +0x7FF
-    int m_Count;                  // +0x800
+    BaseWatcher m_Entries[256];
+    int m_Count;
     int m_Capacity;               // +0x804  always 256 in practice (retail never resizes)
 };
 
@@ -263,16 +258,15 @@ public:
     }
 
     // +0x20: the ScanList::Filter vptr.
-    ScanList Scans;                   // +0x24 .. +0x82B
+    ScanList Scans;
     unsigned char MissionFlag;       // +0x82c (+0x82d..+0x82f: alignment)
     // VC6 std::vector<EquipDesc> for cargo scan results (3 pointers, matches EquipDescVector layout).
-    EquipDesc* CargoVecBegin;         // +0x830
-    EquipDesc* CargoVecEnd;           // +0x834
-    EquipDesc* CargoVecCapacityEnd;   // +0x838
-    unsigned CachedTypeMask;          // +0x83c
+    EquipDesc* CargoVecBegin;
+    EquipDesc* CargoVecEnd;
+    EquipDesc* CargoVecCapacityEnd;
+    unsigned CachedTypeMask;
 };
 
-// Retail size 0x20.
 class COMMON_API CEArmor : public CInternalEquip
 {
 public:
@@ -286,7 +280,6 @@ public:
     static CEArmor const* __cdecl Cast(CEquip const* equip);  // retail: cast
 };
 
-// Retail size 0x50.
 class COMMON_API CECargoPod : public CAttachedEquip
 {
 public:
@@ -309,7 +302,6 @@ public:
     // Listing 0x369c0 (ICF-shared): return [this+0x4c], the cargo stack in the pod.
     CECargo const* GetContents() const;
 
-    // 0x359a0.
     static CECargoPod* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECargoPod const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
@@ -317,10 +309,9 @@ public:
     CECargo* GetCargo() const { return m_Cargo; }
 
 private:
-    CECargo* m_Cargo;                   // +0x4c
+    CECargo* m_Cargo;
 };
 
-// Retail size 0x28.
 class COMMON_API CELightEquip : public CExternalEquip
 {
 public:
@@ -330,7 +321,6 @@ public:
     CELightEquip(CELightEquip const& other);
     virtual ~CELightEquip();
 
-    // 0x3f270.
     static CELightEquip* __cdecl Cast(CEquip* equip);  // retail: cast
     static CELightEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
@@ -340,7 +330,6 @@ public:
     virtual void NotifyArchGroupDestroyed(unsigned short subObjID) override;
 };
 
-// Retail size 0x28.
 class COMMON_API CEAttachedFX : public CExternalEquip
 {
 public:
@@ -374,7 +363,6 @@ public:
     // dtor) before chaining to the non-virtual CEquip::Destroy().
     virtual void Destroy();
 
-    // 0x3fec0.
     static CEInternalFX* __cdecl Cast(CEquip* equip);  // retail: cast
     static CEInternalFX const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
@@ -423,17 +411,15 @@ public:
     // 0x3fc50. Stores Hit; at or below 0.0f calls Activate(false) through vtable+0x30.
     virtual void SetHitPoints(float hit);
 
-    // 0x3fc80.
     static CERepairDroid* __cdecl Cast(CEquip* equip);  // retail: cast
     static CERepairDroid const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CRepairDroidArchetype const* RepairDroidArch() const;
 
 private:
-    float m_HitPts; // +0x20
+    float m_HitPts;
 };
 
-// Retail size 0x54.
 class COMMON_API CECloakingDevice : public CAttachedEquip
 {
 public:

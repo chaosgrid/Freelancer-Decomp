@@ -18,7 +18,7 @@
 // initializer (LAB_00564a60 on).
 struct IntroPathString
 {
-    unsigned Length;  // +0x00
+    unsigned Length;
     char Text[0x44];  // +0x04  (FUN_00417c50 capacity 0x40)
 };
 

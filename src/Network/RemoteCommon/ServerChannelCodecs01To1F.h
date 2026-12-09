@@ -9,7 +9,7 @@
 #pragma once
 
 #include "ServerChannelCodecs.h"
-#include "Server/CharacterSet.h" // CharacterSet::CharacterInfo (CHARACTERINFO)
+#include "Server/CharacterSet.h"
 
 // 0x01 FLPACKET_SERVER_CONNECTRESPONSE and 0x02 FLPACKET_SERVER_LOGINRESPONSE: one scalar each,
 // the types OnConnect and CClientImpl::SendServerLoginResponse take.
@@ -56,7 +56,7 @@ public:
     // Dest <- packet, returns 0): both are DamageList::operator= inlined (list
     // overwrite/insert/erase, then the byte and three dwords of the tail).
     unsigned int ObjectID; // +0x20, IClient::SendServerDamageObject's objectID
-    DamageList Damage;     // +0x24
+    DamageList Damage;
 };
 
 // 0x06 FLPACKET_SERVER_DESTROYOBJECT. RC factory 06b4a610 / ctor 06b4a650,
@@ -213,7 +213,7 @@ public:
     float Attitude;                      // +0xe4 Vibe::AttitudeTowards, 127-scale byte
     unsigned char MarkedBy;             // +0xe8 <- bMarkedBy (+0xa8)
 
-    // FUN_06b3f970. Defined in ClientImplServerChannel.cpp.
+    // Defined in ClientImplServerChannel.cpp.
     void SetDisplayName(const wchar_t* name);
 };
 
@@ -262,7 +262,7 @@ struct RPCServerCharacterRecord {
     // The receiver's fill of one CharacterInfo (HandleCharacterInfo, RS 06bd48e7).
     void FillInfo(CharacterSet::CharacterInfo* dest) const;
 
-    CharacterID Name;               // +0x000
+    CharacterID Name;
     unsigned char IsRestart;       // +0x200 CharacterInfo::IsRestart, raw on the wire
     unsigned char IsAutoSave;       // +0x201 CharacterInfo::IsAutoSave, raw on the wire
     std::wstring CharacterName;              // +0x204 CharacterInfo::Name

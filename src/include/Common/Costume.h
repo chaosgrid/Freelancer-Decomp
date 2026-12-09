@@ -25,7 +25,7 @@ class INIReader;
 class COMMON_API DetailSwitchTable
 {
 public:
-    // 0x062febf0: zeroed vector, room for 16 pairs, then 20.0f / 1280.0f.
+    // Zeroed vector, room for 16 pairs, then 20.0f / 1280.0f.
     DetailSwitchTable() : m_FovXHalf(20.0f), m_SizeX(1280.0f) { m_Table.reserve(0x10); }
 
     // FUN_063011b0, a std::vector<std::pair<float,float>>::reserve instantiation that
@@ -47,11 +47,11 @@ public:
     // (`RET 0xc`, never read); kept for signature parity.
     // retail: adjust_distance
     float AdjustDistance(float distance, float angleDeg, float unused) const;
-    // 0x062fef70. Parses "switch"/"fovx"/"sizex" values until the next header.
+    // Parses "switch"/"fovx"/"sizex" values until the next header.
     void ReadFromINI(INIReader* reader);  // retail: read_from_ini
 
 private:
-    // 0x062fed90. Always appends; relies on the INI order (see the class note).
+    // Always appends; relies on the INI order (see the class note).
     void AddTableEntry(float key, float value);  // retail: add_table_entry
 
     std::vector<std::pair<float, float>> m_Table;
@@ -81,7 +81,6 @@ struct COMMON_API Bodypart  // retail: bodypart
     ~Bodypart() = default;                          // 0x06315710
     Bodypart& operator=(Bodypart const& other) = default; // 0x062b6790
 
-    // 0x062ff060
     // retail: init
     void Init(char const* nickname, char const* inMesh, int inSex,
               std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch);
@@ -94,15 +93,15 @@ struct COMMON_API Bodypart  // retail: bodypart
     DetailSwitchTable* GetSwitchTable() const;    // 0x062a0160  [+0x18]; retail: get_switch_table
     std::list<std::string>* GetPetalAnims() const; // 0x062629e0 [+0x1c]; retail: get_petal_anims
 
-    unsigned long ID;                               // +0x00
-    std::string Mesh;                               // +0x04
-    int Sex;                                        // +0x14
+    unsigned long ID;
+    std::string Mesh;
+    int Sex;
     // Borrowed, non-owning pointer into CostumeDescriptions::m_DetailSwitchTables (node-stable
     // std::list, as in retail). Null when no "[DetailSwitchTable]" preceded this bodypart.
-    DetailSwitchTable* SwitchTable;                      // +0x18
+    DetailSwitchTable* SwitchTable;
     // Borrowed, non-owning pointer into CostumeDescriptions::m_PetalAnimations (the most
     // recently parsed "[m_PetalAnimations]" block).
-    std::list<std::string>* PetalAnimations;        // +0x1c
+    std::list<std::string>* PetalAnimations;
 };
 
 // accessory -- one [Accessory] entry of bodyparts.ini. Layout from the ctor (0x062ff160),
@@ -115,7 +114,6 @@ struct COMMON_API Accessory  // retail: accessory
     ~Accessory() = default;                         // 0x062ff1f0
     Accessory& operator=(Accessory const& other) = default; // 0x062b6a30
 
-    // 0x062ff2f0
     // retail: init
     void Init(char const* nickname, char const* inMesh, char const* inAccessoryHardpoint,
               char const* inCharacterHardpoint, std::list<std::string> const& inMaterials);
@@ -130,22 +128,22 @@ struct COMMON_API Accessory  // retail: accessory
     char const* GetCharacterHardpoint() const;    // 0x062b6910  [+0x24].c_str()
     std::list<std::string> const& GetMaterials() const; // 0x06295a30 [+0x34]; retail: get_materials
 
-    unsigned long ID;                               // +0x00
-    std::string Mesh;                               // +0x04
-    std::string AccessoryHardpoint;                 // +0x14
-    std::string CharacterHardpoint;                 // +0x24
-    std::list<std::string> Materials;               // +0x34
+    unsigned long ID;
+    std::string Mesh;
+    std::string AccessoryHardpoint;
+    std::string CharacterHardpoint;
+    std::list<std::string> Materials;
 };
 
 // costume -- the 0x3c-byte value of the costume map, as CostumeDescriptions::load_costumes
 // builds it and get_costume / get_costume_gender(id) read it. Retail stores no nickname.
 struct CostumeEntry  // retail: costume
 {
-    unsigned ID;                        // +0x00
+    unsigned ID;
     int Gender;                         // +0x04, the first non-zero part sex
     Bodypart const* Parts[4];           // +0x08, indexed by body-part type (body/head/lhand/rhand)
-    Accessory const* Accessories[8];    // +0x18
-    unsigned AccessoryCount;            // +0x38
+    Accessory const* Accessories[8];
+    unsigned AccessoryCount;
 };
 
 // Shared runtime costume: head/body/left hand/right hand IDs. Bodypart TypeIds are
@@ -238,7 +236,7 @@ public:
     int GetCostumeGender(unsigned long nicknameID) const;  // retail: get_costume_gender
 
 private:
-    // 0x062ffc50. Switch is the sticky "[DetailSwitchTable]" pointer from load_bodyparts.
+    // Switch is the sticky "[DetailSwitchTable]" pointer from load_bodyparts.
     // retail: load_bodypart
     void LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable, INIReader* reader);
     void LoadAccessory(INIReader* reader);  // retail: load_accessory
@@ -270,7 +268,7 @@ private:
 };
 
 COMMON_API void __cdecl LoadBodypartDescriptions(char const* path);
-// 06301030, ?Costume_is_equal@@YA_NABUCostume@@0@Z. Compares the four body
+// ?Costume_is_equal@@YA_NABUCostume@@0@Z. Compares the four body
 // part ids, the accessory count, and only the accessories the count claims are in use.
 // retail: Costume_is_equal
 COMMON_API bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b);

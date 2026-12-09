@@ -262,7 +262,7 @@ namespace
         }
     }
 
-    // FUN_06d19c30.
+    // Retail: 0x06d19c30
     void FillStageStateMap(Rp9PropertyMap* map, bool firstStage)
     {
         map->clear();
@@ -1268,8 +1268,9 @@ bool CDirectX9::CheckTextureFormat(unsigned int format, unsigned long usage, D3D
     return hr == 0;
 }
 
-// Retail FUN_06d04693: linear scan for the node whose Key matches (node stride 0xC).
+// Linear scan for the node whose Key matches (node stride 0xC).
 // RP8: FDirectX8::FindFormatClass
+// Retail: 0x06d04693
 FormatClassNode* CDirectX9::FindFormatClass(unsigned int key)
 {
     for (FormatClassNode* node = m_FormatCatalogBegin; node != m_FormatCatalogEnd; ++node)
@@ -1308,10 +1309,11 @@ FormatClassNode* CDirectX9::FindOrInsertFormatClass(unsigned int key)
     return m_FormatCatalogBegin + (count + 1 - 1);
 }
 
-// Retail FUN_06d16530 -- resets one node's candidate list (frees Values, Count=0), used by
+// Resets one node's candidate list (frees Values, Count=0), used by
 // PopulateFormatCatalog's ini-override path when a "TextureFormatClasses" line replaces an
 // existing class's candidates instead of appending to them.
 // RP8: FDirectX8::ClearFormatClassCandidates
+// Retail: 0x06d16530
 void CDirectX9::ClearFormatClassCandidates(FormatClassNode* node)
 {
     if (node == nullptr)
@@ -1508,7 +1510,6 @@ void CDirectX9::PopulateFormatCatalog()
             parser->CloseSection(section);
         }
     }
-    // FUN_06d167a0.
     if (parser != nullptr)
     {
         parser->Release();
@@ -1674,7 +1675,7 @@ namespace
     CI3DMathEngine* Rp9MathEngine()
     {
         if (g_Rp9MathEngine == nullptr)
-            g_Rp9MathEngine = Create3DMathEngine(); // FUN_06d5cd40
+            g_Rp9MathEngine = Create3DMathEngine();
         return g_Rp9MathEngine;
     }
 
@@ -1835,10 +1836,10 @@ void CDirectX9::ApplyDefaultTextureStages()
 // RP8: FDirectX8::ApplyPostDeviceHelpers
 void CDirectX9::ApplyPostDeviceHelpers()
 {
-    ApplyDefaultRenderStates();  // FUN_06d0376f
-    ApplyDefaultTextureStages(); // FUN_06d038ba
-    ApplyIdentityTransforms();   // FUN_06d03c94
-    PopulateFormatCatalog();     // FUN_06d047df
+    ApplyDefaultRenderStates();
+    ApplyDefaultTextureStages();
+    ApplyIdentityTransforms();
+    PopulateFormatCatalog();
     ApplyDeviceViewport();
     // FUN_06d2ce6a: the StateCache light records are re-queued for the new device (data resent,
     // requested-on lights re-enabled at the next draw).
@@ -1943,10 +1944,8 @@ Genresult DACOM_API CDirectX9::Initialize()
     Rp9MathEngine();
     FillPropertyMap(&m_PropertyMap, g_PipelineProperties,
                     sizeof(g_PipelineProperties) / sizeof(g_PipelineProperties[0]), true);
-    // FUN_06d19530.
     FillPropertyMap(&m_AbilityMap, g_AbilityProperties,
                     sizeof(g_AbilityProperties) / sizeof(g_AbilityProperties[0]), true);
-    // FUN_06d176e0.
     FillPropertyMap(&m_RenderStateMap, g_RenderStateProperties,
                     sizeof(g_RenderStateProperties) / sizeof(g_RenderStateProperties[0]), true);
     // Retail quirk: FUN_06d19c30(stage 0, 1), then FUN_06d19c30(stage i, 0) for i = 0..7 --
@@ -2089,7 +2088,6 @@ Genresult DACOM_API CDirectX9::Startup(const char* sectionName)
             ReadProfileNumber(dacom, m_Parser, sectionName, state.Name, state.DefaultValue, &state.Value);
     }
 
-    // FUN_06d2b6e0.
     m_VidMem = QueryVidMem();
     // GetDeviceCaps(+0x1A8, +0x1AC) -- the result is kept in a local nobody reads --
     // then FUN_06d020ab. (RP8 passes its uninitialised local on when the call fails; RP9's
@@ -2128,10 +2126,11 @@ Genresult DACOM_API CDirectX9::ShutdownPipeline()
     return GR_OK;
 }
 
-// FUN_06d081c2 (slot 5): no startup check, no id range check. Slot = +0x354 + Id*0xC; unless
+// No startup check, no id range check. Slot = +0x354 + Id*0xC; unless
 // it already holds this value (Slot[2] != 0 && Slot[0] == Value), and only while Slot[1] != 0:
 // Slot[2] = 1, Slot[0] = Value. Always 0.
 // RP8: FDirectX8::SetPipelineState
+// Retail: 0x06d081c2
 Genresult DACOM_API CDirectX9::SetPipelineState(int id, int value)
 {
     unsigned long* slotValue = nullptr;
@@ -2170,9 +2169,9 @@ Genresult DACOM_API CDirectX9::GetPipelineState(int id, int* out)
 }
 
 // RP8: FDirectX8::GetDeviceInfo. The record keeps RP8's D3D8 shape (Rp9Adapter).
+// Retail: 0x06d082d1
 Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
 {
-    // FUN_06d082d1.
     const Genresult ready =
         NeedStartup("get_device_info() called outside of startup/shutdown", 1771);
     if (ready != GR_OK)
@@ -2186,9 +2185,9 @@ Genresult DACOM_API CDirectX9::GetDeviceInfo(void* adapterOut)
 }
 
 // RP8: FDirectX8::QueryDeviceAbility
+// Retail: 0x06d083d2
 Genresult DACOM_API CDirectX9::QueryDeviceAbility(unsigned int index, unsigned long* out)
 {
-    // FUN_06d083d2.
     const Genresult ready =
         NeedStartup("query_device_ability() called outside of startup/shutdown", 1788);
     if (ready != GR_OK)
@@ -2276,9 +2275,9 @@ Genresult DACOM_API CDirectX9::SelectMode(const RenderMode* mode, unsigned int* 
 }
 
 // RP8: FDirectX8::CreateBuffers
+// Retail: 0x06d08811
 Genresult DACOM_API CDirectX9::CreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* outMode)
 {
-    // FUN_06d08811.
     const Genresult ready =
         NeedStartup("create_buffers() called outside of startup/shutdown", 1991);
     if (ready != GR_OK)
@@ -2654,7 +2653,6 @@ Genresult DACOM_API CDirectX9::BeginScene()
         "begin_scene() called outside of create_buffers/destroy_buffers", 3524);
     if (ready != GR_OK)
         return ready;
-    // FUN_06d0f786.
     const HRESULT hr = m_Device->BeginScene();
     if (hr < 0)
         FdumpHr("begin_scene: %s", hr, 3544);
@@ -2668,7 +2666,6 @@ Genresult DACOM_API CDirectX9::EndScene()
         "end_scene() called outside of create_buffers/destroy_buffers", 3556);
     if (ready != GR_OK)
         return ready;
-    // FUN_06d0f8b5.
     const HRESULT hr = m_Device->EndScene();
     if (hr < 0)
         FdumpHr("end_scene: %s", hr, 3560);
@@ -2853,9 +2850,9 @@ Genresult DACOM_API CDirectX9::LockBuffer(void* out)
 }
 
 // RP8: FDirectX8::UnlockBuffer
+// Retail: 0x06d0a6c1
 Genresult DACOM_API CDirectX9::UnlockBuffer()
 {
-    // FUN_06d0a6c1.
     const Genresult ready = NeedBuffers(
         "unlock_buffer() called outside of create_buffers/destroy_buffers", 2541);
     if (ready != GR_OK)
@@ -3174,9 +3171,9 @@ Genresult DACOM_API CDirectX9::SetProjection(const float* m16)
 }
 
 // RP8: FDirectX8::GetProjection
+// Retail: 0x06d0c438
 Genresult DACOM_API CDirectX9::GetProjection(float* out16)
 {
-    // FUN_06d0c438.
     const Genresult ready =
         NeedDeviceLifetime("get_projection() called outside of device lifetime", 0xaed);
     if (ready != GR_OK)
@@ -3186,10 +3183,10 @@ Genresult DACOM_API CDirectX9::GetProjection(float* out16)
 }
 
 // RP8: FDirectX8::SetLookat
+// Retail: 0x06d0c57c
 Genresult DACOM_API CDirectX9::SetLookat(float eyeX, float eyeY, float eyeZ, float atX, float atY,
                                          float atZ, float upX, float upY, float upZ)
 {
-    // FUN_06d0c57c.
     const Genresult ready =
         NeedDeviceLifetime("set_lookat() called outside of device lifetime", 0xaf6);
     if (ready != GR_OK)
@@ -3415,7 +3412,6 @@ Genresult DACOM_API CDirectX9::SetMaterial(const D3DMATERIAL8* material)
         "set_material() called outside of create_buffers/destroy_buffers", 3020);
     if (ready != GR_OK)
         return ready;
-    // FUN_06d0d1dc.
     const HRESULT hr = m_Device->SetMaterial(material);
     if (hr < 0)
         FdumpHr("set_material: %s", hr, 3024);
@@ -3429,7 +3425,6 @@ Genresult DACOM_API CDirectX9::GetMaterial(D3DMATERIAL8* material)
         "get_material() called outside of create_buffers/destroy_buffers", 3035);
     if (ready != GR_OK)
         return ready;
-    // FUN_06d0d310.
     const HRESULT hr = m_Device->GetMaterial(material);
     if (hr < 0)
         FdumpHr("get_material: %s", hr, 3039);
@@ -3439,7 +3434,6 @@ Genresult DACOM_API CDirectX9::GetMaterial(D3DMATERIAL8* material)
 // RP8: FDirectX8::ResetRenderStatesToDefaults
 Genresult DACOM_API CDirectX9::ResetRenderStatesToDefaults()
 {
-    // FUN_06d0f9e4: FUN_06d0376f + FUN_06d038ba.
     const Genresult ready = NeedBuffers(
         "reset_render_states_to_defaults() called outside of create_buffers/destroy_buffers",
         3572);
@@ -3522,10 +3516,10 @@ Genresult DACOM_API CDirectX9::VerifyState()
 }
 
 // RP8: FDirectX8::DrawPrimitive
+// Retail: 0x06d1067f
 Genresult DACOM_API CDirectX9::DrawPrimitive(unsigned long prim, unsigned int fvf, const void* verts,
                                             unsigned int count, void* /*Unused*/)
 {
-    // FUN_06d1067f.
     const Genresult ready = NeedBuffers(
         "draw_primitive() called outside of create_buffers/destroy_buffers", 3789);
     if (ready != GR_OK)
@@ -3575,10 +3569,10 @@ Genresult DACOM_API CDirectX9::DrawIndexedPrimitiveUp(unsigned long prim, unsign
 }
 
 // RP8: FDirectX8::DrawPrimitiveVb
+// Retail: 0x06d10c89
 Genresult DACOM_API CDirectX9::DrawPrimitiveVB(unsigned long prim, void* vb, unsigned int startVertex,
                                               unsigned int count, void* /*Unused*/)
 {
-    // FUN_06d10c89.
     const Genresult ready = NeedBuffers(
         "draw_primitive_vb() called outside of create_buffers/destroy_buffers", 3853);
     if (ready != GR_OK)
@@ -3766,9 +3760,9 @@ Genresult DACOM_API CDirectX9::UnsupportedManagerOperation()
 }
 
 // RP8: FDirectX8::SetGammaEnable
+// Retail: 0x06d1535d
 Genresult DACOM_API CDirectX9::SetGammaEnable(unsigned char enable)
 {
-    // FUN_06d1535d.
     if (m_Ability[1] == 0 || m_Ability[2] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     m_DeviceReady = (m_DeviceReady & ~(unsigned long)DEVICE_READY_GAMMA_ENABLE) | ((unsigned long)(enable & 1) << 1);
@@ -3776,9 +3770,9 @@ Genresult DACOM_API CDirectX9::SetGammaEnable(unsigned char enable)
 }
 
 // RP8: FDirectX8::GetGammaEnable
+// Retail: 0x06d153a4
 Genresult DACOM_API CDirectX9::GetGammaEnable()
 {
-    // FUN_06d153a4.
     if (m_Ability[1] == 0 || m_Ability[2] == 0)
         return GR_INTERFACE_UNSUPPORTED;
     if (((m_DeviceReady >> 1) & 1) == 0)
@@ -3854,9 +3848,9 @@ Genresult DACOM_API CDirectX9::SetGammaRamp(unsigned int channelMask, const unsi
 }
 
 // RP8: FDirectX8::GetGammaRamp
+// Retail: 0x06d15757
 Genresult DACOM_API CDirectX9::GetGammaRamp(unsigned int channel, unsigned short* outRamp)
 {
-    // FUN_06d15757.
     if (m_AdapterIndex == 0xFFFFFFFF)
     {
         Rp9Fdump(FDUMP_WARNING, 4900, "WARNING",

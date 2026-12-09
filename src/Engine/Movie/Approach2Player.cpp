@@ -60,8 +60,9 @@ void CApproach2Player::Nop28() {}
 // Helpers local to this file.
 namespace
 {
-    // 0x06ac15a9. Catch of the string grow. pType of HandlerType_06adb3a8 is null (catch-all).
+    // Catch of the string grow. pType of HandlerType_06adb3a8 is null (catch-all).
     // Replaces the rounded capacity with the requested size and allocates that size plus 2.
+    // Retail: 0x06ac15a9
     uint8_t* Approach2StringGrowOnAllocFailure(uint32_t size, uint32_t* capacity)
     {
         *capacity = size;
@@ -74,7 +75,8 @@ namespace
     }
 } // namespace
 
-// 0x06ac1000. WNDPROC of MPMCIParent.
+// WNDPROC of MPMCIParent.
+// Retail: 0x06ac1000
 LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     CApproach2Player* player;
@@ -96,7 +98,8 @@ LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wPar
     return DefWindowProcA(hwnd, message, wParam, lParam);
 }
 
-// 0x06ac1060. RegisterClassExA("MPMCIParent").
+// RegisterClassExA("MPMCIParent").
+// Retail: 0x06ac1060
 void __cdecl Approach2RegisterParentClass()
 {
     WNDCLASSEXA windowClass;
@@ -109,14 +112,16 @@ void __cdecl Approach2RegisterParentClass()
     RegisterClassExA(&windowClass);
 }
 
-// 0x06ac10b0. UnregisterClassA("MPMCIParent").
+// UnregisterClassA("MPMCIParent").
+// Retail: 0x06ac10b0
 void __cdecl Approach2UnregisterParentClass()
 {
     HMODULE instance = GetModuleHandleA(nullptr);
     UnregisterClassA("MPMCIParent", instance);
 }
 
-// 0x06ac10d0. Constructor of the 0x20-byte approach-2 player.
+// Constructor of the 0x20-byte approach-2 player.
+// Retail: 0x06ac10d0
 CApproach2Player::CApproach2Player()
 {
     // Retail quirk: the allocator byte is the high byte of this (read off the
@@ -132,7 +137,8 @@ CApproach2Player::CApproach2Player()
     m_ParentWindow = nullptr;
 }
 
-// 0x06ac1120. Destroy the MCI child and release the VC6 path.
+// Destroy the MCI child and release the VC6 path.
+// Retail: 0x06ac1120
 CApproach2Player::~CApproach2Player()
 {
     if (m_ParentWindow != nullptr)
@@ -162,7 +168,8 @@ CApproach2Player::~CApproach2Player()
     m_Path.Capacity = 0;
 }
 
-// 0x06ac1190. Parent window procedure body. WM_CREATE creates the MCI child.
+// Parent window procedure body. WM_CREATE creates the MCI child.
+// Retail: 0x06ac1190
 LRESULT CApproach2Player::HandleParentMessage(UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (message > WM_PAINT)
@@ -220,7 +227,8 @@ LRESULT CApproach2Player::HandleParentMessage(UINT message, WPARAM wParam, LPARA
     return DefWindowProcA(m_MciWindow, message, wParam, lParam);
 }
 
-// 0x06ac12f0. Assign the VC6 path and create the MPMCIParent window.
+// Assign the VC6 path and create the MPMCIParent window.
+// Retail: 0x06ac12f0
 bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
 {
     DestroyWindows();
@@ -312,7 +320,8 @@ bool CApproach2Player::Open(HWND hwnd, const RECT* clientRect, const char* path)
     return created != nullptr;
 }
 
-// 0x06ac1400. Destroy the MCI child if the parent window exists.
+// Destroy the MCI child if the parent window exists.
+// Retail: 0x06ac1400
 void CApproach2Player::DestroyWindows()
 {
     if (m_ParentWindow != nullptr)
@@ -323,7 +332,8 @@ void CApproach2Player::DestroyWindows()
     }
 }
 
-// 0x06ac1430. MCIWNDM_OPENA (0x499).
+// MCIWNDM_OPENA (0x499).
+// Retail: 0x06ac1430
 bool CApproach2Player::OpenFile(const char* file)
 {
     LRESULT result = SendMessageA(m_MciWindow, MCIWNDM_OPENA, 0, (LPARAM)file);
@@ -335,7 +345,8 @@ bool CApproach2Player::OpenFile(const char* file)
     return false;
 }
 
-// 0x06ac1460. MCI_PLAY (0x806). The stack dword is not read.
+// MCI_PLAY (0x806). The stack dword is not read.
+// Retail: 0x06ac1460
 void CApproach2Player::Play(int /*Unused*/)
 {
     LRESULT result = SendMessageA(m_MciWindow, MCI_PLAY, 0, 0);
@@ -347,19 +358,22 @@ void CApproach2Player::Play(int /*Unused*/)
     m_Stopped = 1;
 }
 
-// 0x06ac1490. MCI_STOP (0x808).
+// MCI_STOP (0x808).
+// Retail: 0x06ac1490
 LRESULT CApproach2Player::MciStop()
 {
     return SendMessageA(m_MciWindow, MCI_STOP, 0, 0);
 }
 
-// 0x06ac14b0. MCI_CLOSE (0x804).
+// MCI_CLOSE (0x804).
+// Retail: 0x06ac14b0
 LRESULT CApproach2Player::MciClose()
 {
     return SendMessageA(m_MciWindow, MCI_CLOSE, 0, 0);
 }
 
-// 0x06ac14d0. True when m_Stopped is 0.
+// True when m_Stopped is 0.
+// Retail: 0x06ac14d0
 bool CApproach2Player::IsPlaying()
 {
     uint8_t flag = m_Stopped;
@@ -373,13 +387,15 @@ bool CApproach2Player::ReturnFalse()
     return false;
 }
 
-// 0x06ac14f0. Returns m_Error (+0x0d). UpdateMovie is the only caller.
+// Returns m_Error (+0x0d). UpdateMovie is the only caller.
+// Retail: 0x06ac14f0
 uint8_t CApproach2Player::GetError()
 {
     return m_Error;
 }
 
-// 0x06ac1500. VC6 string tidy. FreeBuffers == 0 only zeros ptr/len/cap.
+// VC6 string tidy. FreeBuffers == 0 only zeros ptr/len/cap.
+// Retail: 0x06ac1500
 void  Approach2String::Release(char freeBuffers)
 {
     if (freeBuffers != 0 && Ptr != nullptr)
@@ -399,7 +415,8 @@ void  Approach2String::Release(char freeBuffers)
     Capacity = 0;
 }
 
-// 0x06ac1550. VC6 basic_string grow.
+// VC6 basic_string grow.
+// Retail: 0x06ac1550
 void Approach2String::Grow(uint32_t size)
 {
     uint32_t newCapacity = size | 0x1F;
@@ -425,8 +442,9 @@ void Approach2String::Grow(uint32_t size)
     GrowInstall(block, newCapacity);
 }
 
-// 0x06ac15d0. Continuation after the allocation, a block of Grow: EBX = this, ESI = capacity,
+// Continuation after the allocation, a block of Grow: EBX = this, ESI = capacity,
 // [EBP+8] = block.
+// Retail: 0x06ac15d0
 void Approach2String::GrowInstall(uint8_t* block, uint32_t newCapacity)
 {
     uint32_t oldLength = Length;

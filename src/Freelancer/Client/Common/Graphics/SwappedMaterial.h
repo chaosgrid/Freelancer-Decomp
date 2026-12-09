@@ -24,7 +24,7 @@ struct SwappedMaterial
     SwappedMaterial(SwappedMaterial const&) = delete;
     SwappedMaterial& operator=(SwappedMaterial const&) = delete;
 
-    // FUN_0042cc30 (thiscall) -- every field zero again (the same stores as the ctor).
+    // Every field zero again (the same stores as the ctor).
     void Reset();
 
     // FUN_0042cc50 (thiscall) -- put the original texture back when swapped, release both
@@ -36,19 +36,19 @@ struct SwappedMaterial
     // no material in DALib::g_MaterialLib's group 0 starts with the name).
     bool Init(char const* newMaterialName);
 
-    // FUN_0042d4f0 (thiscall, RET 8) -- undo an earlier swap, open UtfFile as a "UTF" file
+    // Undo an earlier swap, open UtfFile as a "UTF" file
     // system, load TextureName from it and set it as the material's Dt_name. The texture name
     // is the first argument, the file the second: NN_MissionVendor passes (offer icon texture,
     // "...MissionVendor.txm").
     void Swap(char const* textureName, char const* utfFile);
 
-    // FUN_0042cd00 (thiscall) -- find the first material of MaterialLib group 0 whose name
+    // Find the first material of MaterialLib group 0 whose name
     // starts with materialName (_strnicmp over materialName's length) and keep its string
     // Dt_name (originalTexture, its TextureLib record in originalTexRecord). FDUMP when the
     // material has no string Dt_name. False only when no material matches.
     bool CaptureOriginal();
 
-    // FUN_0042d1d0 (thiscall, RET 4) -- set the matching material's string Dt_name parameter
+    // Set the matching material's string Dt_name parameter
     // to TextureName (slot 19), then apply-verify the material at 1.0 (slot 6). FDUMP when no
     // material matches or it has no string Dt_name.
     void SetDtName(char const* textureName);
@@ -57,5 +57,5 @@ struct SwappedMaterial
     char* OriginalTexture;     // +0x04 malloc_strcpy of the captured Dt_name
     void* OriginalTexRecord;   // +0x08 TextureLib slot 12 record of originalTexture
     void* SwapTexRecord;       // +0x0c TextureLib slot 12 record of the swapped-in texture
-    unsigned char Swapped;    // +0x10
+    unsigned char Swapped;
 };

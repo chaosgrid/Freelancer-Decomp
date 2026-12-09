@@ -7,7 +7,7 @@
 #include "Common/Equip.h"
 #include "Common/UtilityEquip.h"
 #include "Common/Object.h"
-#include "Common/Loot.h"   // CLoot
+#include "Common/Loot.h"
 #include "Common/Archetype.h"
 
 #include <cmath>
@@ -71,9 +71,9 @@ TractorArm::~TractorArm()
     ErrorCode = TRACTOR_OK;
 }
 
+// Retail: 0x0629d870
 CLoot* TractorArm::GetTarget() const
 {
-    // FUN_0629d870
     CWatchable const* watched = TargetWatch.Target();
     if (watched == nullptr)
         return nullptr;
@@ -82,9 +82,9 @@ CLoot* TractorArm::GetTarget() const
     return static_cast<CLoot*>(ownerObject);
 }
 
+// Retail: 0x0629ded0
 void TractorArm::SetTarget(CLoot* target)
 {
-    // FUN_0629ded0
     TargetWatch.Set(LootWatchable(target));
     PullOffset = Vector{0.0f, 0.0f, 0.0f};
     Timer = 0.0f;
@@ -92,9 +92,9 @@ void TractorArm::SetTarget(CLoot* target)
     State = MODE_REACHING;
 }
 
+// Retail: 0x0629dea0
 void TractorArm::TurnOff()
 {
-    // FUN_0629dea0
     TargetWatch.Set(nullptr);
     State = MODE_OFF;
     PullOffset = Vector{0.0f, 0.0f, 0.0f};

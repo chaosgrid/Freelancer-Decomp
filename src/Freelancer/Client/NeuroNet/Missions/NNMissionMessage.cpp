@@ -7,26 +7,26 @@
 
 #include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060),
                                     // FindPlayerNonMissionEquip (FUN_004c45d0)
-#include "Space/Objects/GameObj.h"         // CClientGameobj
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/HUDTarget.h"             // GetShipPilotName (FUN_005472d0), HUDWideText
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUDTarget.h"
 #include "Common/Fonts/IDsRdl.h"                // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
-#include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
-#include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
+#include "Network/LoginMgr.h"
+#include "Core/MainCommandHandler.h"
 #include "Common/MiscUtil.h"
-#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0), CNavBar::HasServiceWindow (FUN_00442720)
+#include "GameFlow/NavBar.h"
 #include "NeuroNet/NNMainButton.h"         // NN_MainButton::ResetPanel (FUN_0045cef0)
 #include "NeuroNet/NNModal.h"               // g_NNMissionMessage, NNMissionMessageDestroy, g_NNScreenUp,
                                     // NNModalPauseGame / ResumeGame, NNMainButtonOnModalOpen,
                                     // NNMainButtonHasActivePanel
-#include "Interface/Controls/TextScratch.h"        // g_NNTextScratchB (DAT_0066fc60), DAT_006119f8
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
+#include "Interface/Controls/TextScratch.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Server/Pub.h"             // PopUpButton
-#include "Space/Environment/StarSys.h"               // GetAttitudeClass (FUN_0045a490)
+#include "Space/Environment/StarSys.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
@@ -35,8 +35,8 @@
 #include "Interface/Controls/NNTextControl.h"
 
 #include "Common/Object.h"         // CObject::ObjectClass
-#include "Common/GoodList.h"           // Arch2Good / Good2Arch, EquipDesc
-#include "Common/IObjInspectImpl.h"           // IObjRW, IObjAffect::slot_38
+#include "Common/GoodList.h"
+#include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer::PopUpDialog (slot 74)
 #include "Resources/StringIDs.h"
@@ -45,7 +45,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <wchar.h>
-#include <windows.h>                // CharUpperW (FUN_005b74d9)
+#include <windows.h>
 
 // ---------------------------------------------------------------------------------------------
 // The builders' state. Only retail NN_Messaging.cpp references these.
@@ -67,10 +67,10 @@ namespace
     int const KIND_SCAN_NOTICE = 4;
     int const KIND_POP_UP = 6;
 
-    char const g_FrameMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 005ce994
-    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";              // 005d01d0
-    char const g_SelectSound[] = "ui_select_item";                                   // 005ced30
-    char const g_ButtonTextStyle[] = "ButtonText";                                   // 005d0410
+    char const g_FrameMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
+    char const g_SelectSound[] = "ui_select_item";
+    char const g_ButtonTextStyle[] = "ButtonText";
 } // namespace
 
 // LAB_00489fe0 -> FUN_0048b150 ("NeuroNetMissionMessage"); atexit LAB_0048a000 -> FUN_00579380.
@@ -79,9 +79,9 @@ CWinfactory<CNNMissionMessage> g_NNMissionMessageFactory("NeuroNetMissionMessage
 // ---------------------------------------------------------------------------------------------
 // The builders.
 
+// Retail: 0x0048a180
 void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
 {
-    // FUN_0048a180 (cdecl).
     g_NNMissionMessageScanner = scannerID;
     g_NNMissionMessageGood = goodID;
 
@@ -89,7 +89,7 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     int count = 0;
 
     // Retail searches a copy of the player's equipment list, kept to the end of the function.
-    std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems()); // FUN_004c4060
+    std::list<EquipDesc> const cargo(GetPlayerEquipDescList().GetItems());
     for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != cargo.end(); ++it)
     {
         if (Arch2Good(it->ArchID) == goodID)
@@ -115,13 +115,13 @@ void NNMissionMessageShowScanNotice(unsigned scannerID, unsigned goodID)
     WinFactoryCreate("NeuroNetMissionMessage", "NeuroNetMissionMessage", nullptr, nullptr);
 }
 
+// Retail: 0x0048a380
 void NNMissionMessagePopUp(FmtStr const* title, FmtStr const* text, unsigned buttons)
 {
-    // FUN_0048a380 (cdecl).
     g_NNMissionMessageTitle = *title;
     g_NNMissionMessageButtons = buttons;
     if (g_NNMainButton != nullptr)
-        g_NNMainButton->ResetPanel(); // FUN_0045cef0
+        g_NNMainButton->ResetPanel();
     // FUN_0048a130's body, inlined in retail.
     NNMissionMessageDestroy();
     g_NNMissionMessageText = *text;
@@ -155,20 +155,20 @@ CNNMissionMessage::CNNMissionMessage()
     g_NNMissionMessage = this;
 }
 
+// Retail: 0x0048a440
 CNNMissionMessage::~CNNMissionMessage()
 {
-    // FUN_0048a440.
     g_NNMissionMessage = nullptr;
     if (m_PausedGame != 0)
     {
         m_PausedGame = 0;
-        NNModalResumeGame(m_SavedCursorDrawFlag); // FUN_004a7690
+        NNModalResumeGame(m_SavedCursorDrawFlag);
     }
 }
 
+// Retail: 0x0048a4c0
 bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0048a4c0 (RET 8).
     (void)newParent;
 
     m_Kind = g_NNMissionMessageKind;
@@ -178,13 +178,13 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     // The pop-up needs the cursor. In space the game also pauses (undone by the dtor).
     if (m_Kind == KIND_POP_UP)
     {
-        if (!IsPlayerDocked()) // FUN_004c4810
+        if (!IsPlayerDocked())
         {
-            m_SavedCursorDrawFlag = NNModalPauseGame(); // FUN_004a7670
+            m_SavedCursorDrawFlag = NNModalPauseGame();
             m_PausedGame = 1;
         }
-        g_NNScreenUp = true;                  // DAT_0067dcc8
-        SetClientMouseCursorDrawFlag(1);       // FUN_0041dda0(1)
+        g_NNScreenUp = true;
+        SetClientMouseCursorDrawFlag(1);
         MouseSetCursor("Arrow", false);        // FUN_0041dde0("Arrow", 0)
     }
 
@@ -305,7 +305,7 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
                     }
                 };
                 PilotName pilot = {{nullptr, 0}};
-                GetShipPilotName(object, &pilot.Name); // FUN_005472d0
+                GetShipPilotName(object, &pilot.Name);
                 if (pilot.Name.Text != nullptr && pilot.Name.Text[0] != 0)
                 {
                     wcscpy(g_NNTextScratchB, pilot.Name.Text);
@@ -330,9 +330,9 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                           body, false);
 
-    m_Text->SetScrollOrigin(0, 0); // FUN_005798b0
-    m_Text->ClearContent();        // FUN_0057b370
-    m_Text->AppendContent(body);   // FUN_0057b3e0
+    m_Text->SetScrollOrigin(0, 0);
+    m_Text->ClearContent();
+    m_Text->AppendContent(body);
 
     // (0, 0.076, -1.288)
     SetOffset(0.0f, 0.076f, -1.288f);
@@ -346,15 +346,15 @@ bool CNNMissionMessage::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(m_Parent, data);
 }
 
+// Retail: 0x0048adf0
 void CNNMissionMessage::Update()
 {
-    // FUN_0048adf0.
     CWin3D::Update();
 
     // Unless this window paused the game, another NeuroNet panel or a base-service window takes
     // it down; a pop-up answers "later" (4) first.
     if (m_PausedGame == 0 &&
-        (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow())) // FUN_0045a470 / FUN_00442720
+        (NNMainButtonHasActivePanel() || CNavBar::HasServiceWindow()))
     {
         if (m_Kind == KIND_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), 4);
@@ -366,7 +366,7 @@ void CNNMissionMessage::Update()
     // (FUN_0045a490 == -1) sets the count to 20 at once, so any running frame time closes it.
     if (m_Kind != KIND_SCAN_NOTICE)
         return;
-    IObjRW const* const player = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW const* const player = GetPlayerObjRW();
     CClientGameobj* const scanner = ClientObjDB_FindObject(g_NNMissionMessageScanner, 0);
     bool scannerOk = false;
     if (scanner != nullptr && player != nullptr)
@@ -380,7 +380,7 @@ void CNNMissionMessage::Update()
         }
     }
     if (!scannerOk)
-        m_Elapsed = 20.0f; // 0x41a00000
+        m_Elapsed = 20.0f;
 
     // Retail compares the double sum, before rounding, against 20.0f (DAT_005d2688).
     double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
@@ -411,8 +411,8 @@ intptr_t CNNMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         unsigned const arch = Good2Arch(g_NNMissionMessageGood);
         if (arch != 0)
         {
-            EquipDesc* const desc = FindPlayerNonMissionEquip(arch); // FUN_004c45d0
-            IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+            EquipDesc* const desc = FindPlayerNonMissionEquip(arch);
+            IObjRW* const player = GetPlayerObjRW();
             if (desc != nullptr && !desc->Equipped && player != nullptr)
             {
                 IObjAffect* const affect = player;

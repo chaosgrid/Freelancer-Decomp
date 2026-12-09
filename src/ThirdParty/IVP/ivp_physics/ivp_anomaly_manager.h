@@ -43,14 +43,13 @@ class IVP_Anomaly_Limits
 public:
     explicit IVP_Anomaly_Limits(int32_t bDeleteWithEnvironment);
 
-    // vtable slot 0 (LAB_06360e90).
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Env);
     // vtable slot 1 (FUN_06360e60 / FUN_06360e80).
     virtual ~IVP_Anomaly_Limits();
 
     int32_t bDeleteOnEnvironmentDelete; // +0x04: ctor argument, 1 for the Environment-owned singleton
-    float   MaxVelocity;                // +0x08: 2000.0f
-    int32_t MaxCollisionsPerPsi;        // +0x0C: 70000
+    float   MaxVelocity;
+    int32_t MaxCollisionsPerPsi;
     float   MaxAngularVelocityPerPsi;   // +0x10: 1.5707964f (pi/2)
 };
 
@@ -94,7 +93,7 @@ public:
     // exceeds Limits->MaxCollisionsPerPsi (0635731d).
     virtual int32_t MaxCollisionsExceededCheckFreezing(IVP_Anomaly_Limits* Limits, IVP_Core* Core);
 
-    // slot 4, LAB_06360f00 (RET 4): as IVP_Anomaly_Limits' slot 0, through
+    // As IVP_Anomaly_Limits' slot 0, through
     // this class's destructor slot. Called by ~IVP_Environment.
     virtual void EnvironmentWillBeDeleted(IVP_Environment* Env);
 

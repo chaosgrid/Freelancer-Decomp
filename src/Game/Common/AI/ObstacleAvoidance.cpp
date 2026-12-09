@@ -8,10 +8,10 @@
 #include "Common/AISteer.h"
 #include "Common/Geometry.h"
 #include "AISteerInternal.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
-#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
-#include "Common/PhySys.h"        // PhySys::FindRayCollisions, RayHit, Quaternion
+#include "Common/Csys.h"
+#include "Common/PhySys.h"
 #include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
 #include "Common/Equip.h"
 #include "Common/Object.h"       // CObject::CLASS_SHIP
@@ -19,7 +19,7 @@
 #include "Common/SystemManager.h" // SystemManager, SystemManagerTimerTable
 #include "Common/PathfindManager.h"      // PathfindManager (embeds ObstacleAvoidance at +0x268)
 #include "Common/IObjDB.h"        // IObjDB
-#include "Common/Spatial.h"       // ISpatialPartition, SpatialQueryResult (ClassifyShipObstaclePhase)
+#include "Common/Spatial.h"
 #include "Math/X87Trig.h"             // retail's inline FSIN / FCOS
 
 #include <cmath>
@@ -92,9 +92,9 @@ void ObstacleAvoidance::AttachOwner(IBehaviorManager* newOwner)
     Breadth = (spanX > spanY) ? spanX : spanY;
 }
 
+// Retail: 0x062df2d0
 float ObstacleAvoidance::GetCloseRateScale() const
 {
-    // FUN_062df2d0
     if (Active == 0)
     {
         return 1.0f;
@@ -117,9 +117,9 @@ float ObstacleAvoidance::GetCloseRateScale() const
     return (float)(std::pow(excess, 2.0) * 0.4f + 0.4f);
 }
 
+// Retail: 0x062df360
 bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, unsigned* outObjectID) const
 {
-    // FUN_062df360
     if (Active == 0)
     {
         return false;
@@ -129,9 +129,9 @@ bool ObstacleAvoidance::GetAvoidDirection(Vector* outDirection, unsigned* outObj
     return true;
 }
 
+// Retail: 0x062df3a0
 bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) const
 {
-    // FUN_062df3a0
     if (Active == 0)
     {
         return false;
@@ -602,11 +602,11 @@ void ObstacleAvoidance::Update(float dt)
     SteerAlongEscape(*this, frame, escape, speed);
 }
 
+// Retail: 0x062de2a0
 bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,
                                               Transform const& ship,
                                               Vector& outDirection)
 {
-    // FUN_062de2a0
     Vector sum{ 0.0f, 0.0f, 0.0f };
     int count = 0;
     for (int index = 0; index < 25; ++index)
@@ -819,8 +819,9 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     return 0;
 }
 
-// FUN_062dbbe0. A PathfindManager thiscall in retail whose `this` is never read, RET 8
+// A PathfindManager thiscall in retail whose `this` is never read, RET 8
 // (Candidate, Slot).
+// Retail: 0x062dbbe0
 bool ResolveObstacleCandidateSlot(IObjRW* candidate, ObstacleAvoidance::Slot& outSlot)
 {
     IObjRW* const obj = candidate;
@@ -997,7 +998,7 @@ int PathfindManager::ClassifyObstaclePhase()
     // Pass 0 walks the scan list (mask 0xfd58), pass 1 the sphere query (mask 7). A candidate
     // id missing from m_RecentObstacleIDs takes the next deflection slot, refilled by
     // FUN_062dbbe0.
-    float bestDistance = 3.40282347e+38f; // 0x7f7fffff
+    float bestDistance = 3.40282347e+38f;
     IObjRW* bestCandidate = nullptr;
     ObstacleAvoidance::Slot bestSlot{};   // read only after a candidate set it
     for (int pass = 0; pass < 2; ++pass)
@@ -1225,7 +1226,7 @@ int PathfindManager::ClassifyObstaclePhase()
     return nudge == 0 ? commitReaction(outPoint) : nudge;
 }
 
-// FUN_062dc590
+// Retail: 0x062dc590
 void PathfindManager::UpdateHeadingBlend(float dt)
 {
     // The ship transform is fetched before any branch.

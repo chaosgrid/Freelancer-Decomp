@@ -121,7 +121,7 @@ void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(lon
 // Helpers local to this file.
 namespace
 {
-    // FUN_06303550
+    // Retail: 0x06303550
     void __cdecl CompoundInstanceCountAnalyzeCallback(long /*Instance*/, void* context)
     {
         int* const count = static_cast<int*>(context);
@@ -129,9 +129,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06303560
 int __cdecl CompoundInstanceCount(long instance)
 {
-    // FUN_06303560
     int count = 1;
     long child = -1;
     do
@@ -171,7 +171,7 @@ namespace
         char const* Name;
     };
 
-    // FUN_06303680
+    // Retail: 0x06303680
     void __cdecl CountMatchingName(long instance, void* context)
     {
         NameScan* const scan = static_cast<NameScan*>(context);
@@ -179,7 +179,7 @@ namespace
             *scan->MatchCount += 1;
     }
 
-    // FUN_063036a0
+    // Retail: 0x063036a0
     void __cdecl AppendMatchingName(long instance, void* context)
     {
         NameScan* const scan = static_cast<NameScan*>(context);
@@ -189,7 +189,7 @@ namespace
         scan->Cursor += 1;
     }
 
-    // FUN_063035b0
+    // Retail: 0x063035b0
     void __cdecl AppendInstance(long instance, void* context)
     {
         long** const cursor = static_cast<long**>(context);
@@ -410,18 +410,18 @@ namespace
     // engine's joint block; it is copied as bytes (zeroes for a null Joint) and never read.
     struct JointEnumNode
     {
-        JointEnumNode* Next;            // +0x00
-        JointEnumNode* Prev;            // +0x04
+        JointEnumNode* Next;
+        JointEnumNode* Prev;
         long Parent;                    // +0x08  the parent handle the engine passed
         long Child;                     // +0x0c  the child handle
-        EngineJointBlock JointCopy;     // +0x10
+        EngineJointBlock JointCopy;
     };
 
     struct JointEnumContext
     {
         unsigned char Allocator;        // +0x00  the list's allocator byte
         JointEnumNode* Head;            // +0x04  sentinel
-        int Count;                      // +0x08
+        int Count;
     };
 } // namespace
 
@@ -511,8 +511,9 @@ namespace
     // The engine handle sentinel the whole hardpoint block compares against.
     long const NO_ENGINE_HANDLE = -1;
 
-    // FUN_0630e870 — the search shared by FindHardpoint and FindHardpoint_OS. Returns the
+    // The search shared by FindHardpoint and FindHardpoint_OS. Returns the
     // handle it matched on, which for a child hit is the child's, not the caller's.
+    // Retail: 0x0630e870
     bool FindHardpointCore(long handle, char const* name, long* outHandle, HardpointInfo* outInfo)
     {
         // No null checks on Engine, Hardpoint, Name or the out pointers, as in retail.
@@ -642,7 +643,7 @@ void __cdecl HardpointToWorld(long handle, HardpointInfo& info)
 // HardpointSummary
 // ---------------------------------------------------------------------------
 
-// 063345c0
+// Retail: 0x063345c0
 CHardpointSummary::CHardpointSummary()
     : m_Count(0)
     , m_Names(nullptr)
@@ -654,8 +655,9 @@ CHardpointSummary::CHardpointSummary()
 {
 }
 
-// 06273150: a shallow copy -- the three array pointers are shared, so destroying both copies
+// A shallow copy -- the three array pointers are shared, so destroying both copies
 // frees them twice (retail's own hazard).
+// Retail: 0x06273150
 CHardpointSummary::CHardpointSummary(CHardpointSummary const& other)
     : m_Count(other.m_Count)
     , m_Names(other.m_Names)
@@ -667,13 +669,15 @@ CHardpointSummary::CHardpointSummary(CHardpointSummary const& other)
 {
 }
 
-// 063345f0: destroy() inlined.
+// destroy() inlined.
+// Retail: 0x063345f0
 CHardpointSummary::~CHardpointSummary()
 {
     Destroy();
 }
 
-// 06273190: shallow; no self test, nothing freed.
+// Shallow; no self test, nothing freed.
+// Retail: 0x06273190
 CHardpointSummary& CHardpointSummary::operator=(CHardpointSummary const& other)
 {
     m_Count = other.m_Count;
@@ -698,7 +702,8 @@ void CHardpointSummary::Clear()
     m_FillCursor = 0;
 }
 
-// 06334680. No null tests (Count > 0 implies the name array exists).
+// No null tests (Count > 0 implies the name array exists).
+// Retail: 0x06334680
 void CHardpointSummary::Destroy()
 {
     int index = 0;
@@ -717,25 +722,29 @@ int CHardpointSummary::GetCount() const
     return m_Count;
 }
 
-// 063346f0: Names[Index], unchecked.
+// Names[Index], unchecked.
+// Retail: 0x063346f0
 char const* CHardpointSummary::GetName(int index) const
 {
     return m_Names[index];
 }
 
-// 06334700: Infos + Index * 0x48, unchecked.
+// Infos + Index * 0x48, unchecked.
+// Retail: 0x06334700
 HardpointInfo const& CHardpointSummary::GetInfo(int index) const
 {
     return m_Infos[index];
 }
 
-// 06334710: Instances[Index], unchecked.
+// Instances[Index], unchecked.
+// Retail: 0x06334710
 long CHardpointSummary::GetInstance(int index) const
 {
     return m_Instances[index];
 }
 
-// 06334720: whole scan with MSVCRT _stricmp, the LAST match wins; -1 when none.
+// Whole scan with MSVCRT _stricmp, the LAST match wins; -1 when none.
+// Retail: 0x06334720
 int CHardpointSummary::FindName(char const* name) const
 {
     int result = -1;
@@ -748,7 +757,8 @@ int CHardpointSummary::FindName(char const* name) const
     return result;
 }
 
-// 06334770: the same scan (MSVCRT _stricmp, last match wins); Instances[match] or -1.
+// The same scan (MSVCRT _stricmp, last match wins); Instances[match] or -1.
+// Retail: 0x06334770
 long CHardpointSummary::FindNameInstance(char const* name) const
 {
     int result = -1;
@@ -763,7 +773,8 @@ long CHardpointSummary::FindNameInstance(char const* name) const
     return m_Instances[result];
 }
 
-// 063347c0: the same scan with DACOM.DLL!stricmp; &Infos[last match] or null.
+// The same scan with DACOM.DLL!stricmp; &Infos[last match] or null.
+// Retail: 0x063347c0
 HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
 {
     HardpointInfo const* result = nullptr;
@@ -776,7 +787,7 @@ HardpointInfo const* CHardpointSummary::GetInfoByName(char const* name) const
     return result;
 }
 
-// 06334810
+// Retail: 0x06334810
 void CHardpointSummary::CountHardpointNameCallback(char const* name, void* context)
 {
     (void)name;
@@ -784,7 +795,8 @@ void CHardpointSummary::CountHardpointNameCallback(char const* name, void* conte
     self->m_Count++;
 }
 
-// 06334820. No null tests.
+// No null tests.
+// Retail: 0x06334820
 void CHardpointSummary::CountHardpointsCallback(long instance, void* context)
 {
     const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
@@ -792,15 +804,16 @@ void CHardpointSummary::CountHardpointsCallback(long instance, void* context)
     DALib::g_Engine->ReleaseHandle(part);
 }
 
-// 06334860
+// Retail: 0x06334860
 void CHardpointSummary::CountHardpoints(long instance)
 {
     m_Count = 0;
     CompoundInstanceAnalyze(instance, CountHardpointsCallback, this);
 }
 
-// 06334880. The info is copied only when the low byte of the lookup result is non-zero. No
+// The info is copied only when the low byte of the lookup result is non-zero. No
 // bounds or null tests.
+// Retail: 0x06334880
 void CHardpointSummary::FillHardpointNameCallback(char const* name, void* context)
 {
     CHardpointSummary* const self = static_cast<CHardpointSummary*>(context);
@@ -818,7 +831,8 @@ void CHardpointSummary::FillHardpointNameCallback(char const* name, void* contex
     self->m_FillCursor++;
 }
 
-// 06334900. No null tests.
+// No null tests.
+// Retail: 0x06334900
 void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
 {
     const ArchetypeIndex part = DALib::g_Engine->GetInstanceArchetype(instance);
@@ -829,7 +843,7 @@ void CHardpointSummary::FillHardpointsCallback(long instance, void* context)
     DALib::g_Engine->ReleaseHandle(part);
 }
 
-// 06334950
+// Retail: 0x06334950
 void CHardpointSummary::FillHardpoints(long instance)
 {
     m_FillCursor = 0;
@@ -866,7 +880,7 @@ int CHardpointSummary::AnalyzeInstance(long instance)
     return m_Count;
 }
 
-// 06334a60
+// Retail: 0x06334a60
 void CHardpointSummary::ExpireInstance()
 {
     int index = 0;

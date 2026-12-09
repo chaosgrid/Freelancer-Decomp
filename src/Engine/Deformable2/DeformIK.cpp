@@ -82,26 +82,26 @@ struct IkDlsFrame
     bool Ori;               // [0x11] / [0x12]  m_AimFlags bit 6
     int PosDim;              // [0x48] / [0x54]  pos ? 3 : 0
     int TaskDim;             // [0x58] / [0x58]  posDim + (ori ? 3 : 0)
-    int Dof;                 // [0x38] / [0x40]
-    int JointIters;          // [0x30] / [0x44]
+    int Dof;
+    int JointIters;
     int EndIndex;            // [0x64] / [0x70]  JointCount, the chain end's scratch row
-    int Counter;             // [0x24] / [0x20]
-    int CounterFloor;        // [0xa8] / [0x9c]
-    float Alpha;             // [0x20] / [0x28]
-    float Accum;             // [0x1c] / [0x24]
+    int Counter;
+    int CounterFloor;
+    float Alpha;
+    float Accum;
     Vector TargetPos;        // [0x68] / [0x5c]  m_TargetPosition, copied when pos
     Matrix TargetMat;        // [0x2d0] / [0x2c4] m_TargetOrientation, copied when ori
-    Quaternion TargetQ;      // [0x124] / [0x118]
-    Vector Held3;            // [0xac] / [0xac]
-    IkDlsJacobian Block;    // [0x2f4] / [0x2e8]
-    SvdMatrix JtJ;          // [0x560] / [0x554]
-    SvdMatrix Jt;           // [0x7a8] / [0x79c]
-    SvdMatrix Pinv;         // [0x9f0] / [0x9e4]
-    IkVec Error;            // [0x134] / [0x128]
-    IkVec Achieved;         // [0x168] / [0x15c]
-    IkVec JtE;              // [0x19c] / [0x190]
-    IkVec Delta;            // [0x268] / [0x25c]
-    IkVec Pull;             // [0x29c] / [0x290]
+    Quaternion TargetQ;
+    Vector Held3;
+    IkDlsJacobian Block;
+    SvdMatrix JtJ;
+    SvdMatrix Jt;
+    SvdMatrix Pinv;
+    IkVec Error;
+    IkVec Achieved;
+    IkVec JtE;
+    IkVec Delta;
+    IkVec Pull;
 };
 
 // Helpers local to this file.
@@ -149,8 +149,9 @@ namespace
         return std::sqrt(ratioF * ratioF + 1.0) * (double)absRight;
     }
 
-    // FUN_065f9ed0. Retail rounds the sum to float once before the compare, as SSE float addition
+    // Retail rounds the sum to float once before the compare, as SSE float addition
     // does.
+    // Retail: 0x065f9ed0
     bool SvdIsNegligible(float value, float anorm)
     {
         return (value + anorm) == anorm;
@@ -673,7 +674,8 @@ bool CIkEvent::SetJointCount(unsigned int jointCount)
 // Helpers local to this file.
 namespace
 {
-    // FUN_065fb090: count of yaw/pitch/roll outside [min,max] on Relative.
+    // Count of yaw/pitch/roll outside [min,max] on Relative.
+    // Retail: 0x065fb090
     int IkEulerOutOfRange(const EngineJointBlock* bone, float yaw, float pitch, float roll)
     {
         int count = 0;
@@ -747,7 +749,8 @@ namespace
         return std::sqrt(x * x + y * y + z * z);
     }
 
-    // FUN_065fb4b0: each component is a difference of two double products, stored once as float.
+    // Each component is a difference of two double products, stored once as float.
+    // Retail: 0x065fb4b0
     void IkCross3(Vector* dest, const Vector* left, const Vector* right)
     {
         const double z = (double)left->x * right->y - (double)left->y * right->x;
@@ -756,7 +759,8 @@ namespace
         *dest = {(float)x, (float)y, (float)z};
     }
 
-    // FUN_065fb4f0: columns → 3×3.
+    // Columns → 3×3.
+    // Retail: 0x065fb4f0
     void IkColsToMat(Matrix* out, const Vector* col0, const Vector* col1, const Vector* col2)
     {
         out->e[0][0] = col0->x;
@@ -1167,7 +1171,7 @@ namespace
     void IkMathMatrixToQuat(Quaternion* out, const Matrix* mat)
     {
         AcquireMathEngine()->MatrixToQuaternion(*out,
-                                                *mat); // +0x50
+                                                *mat);
     }
 
     // The write-back: for each unlocked joint among the first JointIters, the local rotation
@@ -1322,7 +1326,7 @@ namespace
     {
         AcquireMathEngine()->TransformMatrix(*out,
                                              *mat,
-                                             *vec); // +0x2C
+                                             *vec);
     }
 
     // The trial step over the first JointIters joints.
@@ -1673,6 +1677,6 @@ namespace
     {
         AcquireMathEngine()->MulMatrix(*out,
                                        *left,
-                                       *right); // +0x20
+                                       *right);
     }
 } // namespace

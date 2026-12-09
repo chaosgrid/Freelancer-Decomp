@@ -48,18 +48,18 @@ namespace CmnUniverse
         : m_Spatial(nullptr)
         , m_SpaceMusicID(0)
     {
-        NicknameID = 0;         // +0x4c
-        Nickname.Clear();       // +0x50
-        File.Clear();           // +0x70
-        StridName = 0;          // +0x68
-        IDsInfo = 0;            // +0x6c
-        Visit = 0;              // +0x64
-        NavMapScale = 1.0f;     // +0x90
+        NicknameID = 0;
+        Nickname.Clear();
+        File.Clear();
+        StridName = 0;
+        IDsInfo = 0;
+        Visit = 0;
+        NavMapScale = 1.0f;
         // +0x74 (pos) is not written by retail's construction; LoadUniverseINI gives the stack
         // CSystem the previous block's position (UniverseLoadCarry).
     }
 
-    // FUN_0633aee0
+    // Retail: 0x0633aee0
     CSystem::~CSystem()
     {
         if (m_Spatial != nullptr)
@@ -75,7 +75,8 @@ namespace CmnUniverse
         return NicknameID;
     }
 
-    // Slot 1, 0633afa0: a this-adjusting thunk.
+    // A this-adjusting thunk.
+    // Retail: 0x0633afa0
     FixedString<64> const& CSystem::GetMsgIDPrefix() const
     {
         return CCommReferrable::GetMsgIDPrefix();
@@ -87,13 +88,13 @@ namespace CmnUniverse
         return Nickname.Value;
     }
 
-    // Slot 3, 0633aff0
+    // Retail: 0x0633aff0
     int CSystem::GetStridName() const
     {
         return StridName;
     }
 
-    // Slot 4, 0633b000
+    // Retail: 0x0633b000
     int CSystem::GetIDsInfo() const
     {
         return IDsInfo;
@@ -105,7 +106,7 @@ namespace CmnUniverse
         return File.Value;
     }
 
-    // Slot 6, 0633b020
+    // Retail: 0x0633b020
     std::list<Universe::SystemZone> const* CSystem::GetZones() const
     {
         return &m_Zones;
@@ -131,15 +132,17 @@ namespace CmnUniverse
         return m_Spatial;
     }
 
-    // Slot 7, 0633b030: build the zone tree on first use and return it.
+    // Build the zone tree on first use and return it.
+    // Retail: 0x0633b030
     ISpatialPartition* CSystem::GetZoneTree() const
     {
         return BuildZoneTree();
     }
 
-    // Slot 8, 0633b0c0: property flags at a sphere. Zones whose flags carry any of 0x7fc0 are
+    // Property flags at a sphere. Zones whose flags carry any of 0x7fc0 are
     // exclusive -- only the smallest-radius one of them counts (ties keep the first); all other
     // zones' flags are OR-ed together.
+    // Retail: 0x0633b0c0
     unsigned CSystem::GetSphereProperties(Geometry::Sphere const* query) const
     {
         ISpatialPartition* tree = BuildZoneTree();
@@ -177,7 +180,7 @@ namespace CmnUniverse
         return combined | exclusiveFlags;
     }
 
-    // Slot 9, 0633b230
+    // Retail: 0x0633b230
     unsigned CSystem::GetNestedProperties(Geometry::Sphere const* query) const
     {
         ISpatialPartition* tree = BuildZoneTree();
@@ -197,7 +200,8 @@ namespace CmnUniverse
         return combined;
     }
 
-    // Slot 10, 0633b350: the smallest-radius zone containing Point.
+    // The smallest-radius zone containing Point.
+    // Retail: 0x0633b350
     Universe::IZone const* CSystem::GetSmallestZoneAt(Vector const* point) const
     {
         BuildZoneTree();
@@ -231,8 +235,9 @@ namespace CmnUniverse
         return best;
     }
 
-    // Slot 11, 0633b4b0: as slot 10 for physical zones; the radius test comes before the
+    // As slot 10 for physical zones; the radius test comes before the
     // containment test.
+    // Retail: 0x0633b4b0
     Universe::IZone const* CSystem::GetSmallestPhysicalZoneAt(Vector const* point) const
     {
         Universe::IZone const* best = nullptr;
@@ -268,7 +273,8 @@ namespace CmnUniverse
         return best;
     }
 
-    // Slot 12, 0633b620: as slot 11 with a property filter and a query radius of 1.0f.
+    // As slot 11 with a property filter and a query radius of 1.0f.
+    // Retail: 0x0633b620
     Universe::IZone const* CSystem::GetSmallestZoneWithPropertiesAt(Vector const* point, unsigned mask) const
     {
         Universe::IZone const* best = nullptr;
@@ -304,15 +310,16 @@ namespace CmnUniverse
         return best;
     }
 
-    // Slot 13, 0633b790
+    // Retail: 0x0633b790
     int CSystem::GetConnectionCount() const
     {
         return (int)m_Connections.size();
     }
 
-    // Slot 14, 0633b7b0. Retail returns false on every path, even after the copy (XOR AL,AL);
+    // Retail returns false on every path, even after the copy (XOR AL,AL);
     // the port returns true when it copied, as GetSystemObject does. No caller in the game
     // reads the result.
+    // Retail: 0x0633b7b0
     bool CSystem::GetConnection(unsigned index, Universe::SystemConnection* out) const
     {
         if (index >= m_Connections.size())
@@ -321,7 +328,8 @@ namespace CmnUniverse
         return true;
     }
 
-    // Slot 15, 0633b7f0: reloads the shared object pool unless it already holds this system.
+    // Reloads the shared object pool unless it already holds this system.
+    // Retail: 0x0633b7f0
     int CSystem::GetObjectCount() const
     {
         if (this != g_SystemObjectPoolOwner)
@@ -332,8 +340,9 @@ namespace CmnUniverse
         return (int)g_SystemObjectPool.size();
     }
 
-    // Slot 16, 0633b840. Slot 15 is called through the vtable, so it reloads the pool when
+    // Slot 15 is called through the vtable, so it reloads the pool when
     // needed.
+    // Retail: 0x0633b840
     bool CSystem::GetSystemObject(unsigned index, Universe::SystemObject* out) const
     {
         if (index >= (unsigned)GetObjectCount())
@@ -357,31 +366,31 @@ namespace CmnUniverse
         return true;
     }
 
-    // Slot 17, 0633b010
+    // Retail: 0x0633b010
     Vector const* CSystem::GetPos() const
     {
         return &Pos;
     }
 
-    // Slot 18, 0633afb0
+    // Retail: 0x0633afb0
     unsigned char CSystem::GetVisit() const
     {
         return Visit;
     }
 
-    // Slot 19, 0633afe0
+    // Retail: 0x0633afe0
     void CSystem::SetVisit(unsigned char newVisit)
     {
         Visit = newVisit;
     }
 
-    // Slot 20, 0633afc0
+    // Retail: 0x0633afc0
     float CSystem::GetNavMapScale() const
     {
         return NavMapScale;
     }
 
-    // Slot 21, 0633afd0
+    // Retail: 0x0633afd0
     unsigned CSystem::GetSpaceMusic() const
     {
         return m_SpaceMusicID;

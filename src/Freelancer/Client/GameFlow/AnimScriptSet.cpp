@@ -15,16 +15,18 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_00555b90 (cdecl) -- the counting callback: ++*Context. The name is not read.
+    // The counting callback: ++*Context. The name is not read.
+    // Retail: 0x00555b90
     void __cdecl CountScriptName(char const* /*Name*/, void* context)
     {
         AnimScriptSet* set = static_cast<AnimScriptSet*>(context);
         ++set->Count;
     }
 
-    // FUN_00555ba0 (cdecl) -- the filling callback: copy the name into Names[cursor], store
+    // The filling callback: copy the name into Names[cursor], store
     // Anim +0x18 (GetNamedDuration) of it on the script being enumerated into
     // Durations[cursor], advance the cursor.
+    // Retail: 0x00555ba0
     void __cdecl FillScriptName(char const* name, void* context)
     {
         AnimScriptSet* set = static_cast<AnimScriptSet*>(context);
@@ -35,9 +37,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00555a40
 void AnimScriptSet::Init()
 {
-    // FUN_00555a40.
     Count = 0;
     Names = nullptr;
     Durations = nullptr;
@@ -46,9 +48,9 @@ void AnimScriptSet::Init()
     FillCursor = 0;
 }
 
+// Retail: 0x00555a70
 void AnimScriptSet::Reset()
 {
-    // FUN_00555a70.
     Count = 0;
     Names = nullptr;
     Durations = nullptr;
@@ -57,9 +59,9 @@ void AnimScriptSet::Reset()
     FillCursor = 0;
 }
 
+// Retail: 0x00555a90
 void AnimScriptSet::Destroy()
 {
-    // FUN_00555a90.
     int index = 0;
     for (index = 0; index < Count; ++index)
         MallocStrfree(&Names[index]);
@@ -99,9 +101,9 @@ int AnimScriptSet::Find(char const* name) const
     return -1;
 }
 
+// Retail: 0x00555bf0
 int AnimScriptSet::Load(unsigned long newScript)
 {
-    // FUN_00555bf0.
     Script = newScript;
     LoadScript = newScript;
     if (newScript != 0xffffffff)

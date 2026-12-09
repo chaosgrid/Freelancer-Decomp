@@ -2,7 +2,7 @@
 // declared in Gcs.h. The voice line names and the line classes are in GcsLines.cpp, the
 // conversations in GcsConversations.cpp.
 //
-// Retail: Content.dll, TU25 (06ed5a70-06eeea30).
+// Retail: Content.dll.
 
 // The std::map / std::list / std::vector instantiations retail emits for these members
 // (map find FUN_06eeca70 / FUN_06f7b0f0, insert
@@ -14,18 +14,18 @@
 #include "Gcs.h"
 #include "GcsInternal.h"     // the conversation classes QueueConversation builds
 
-#include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
-#include "NPCs/ContentShipBase.h"       // CContentShipBase
+#include "Bases/BaseDB.h"
+#include "NPCs/ContentShipBase.h"
 #include "Core/ContentInternal.h"    // g_ContentNextUniqueID, g_SpaceSupportControllerID, game time
-#include "Core/ContentPlayerState.h" // FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "SpaceSupport/DockQueues.h"         // CollectFormationMembers (FUN_06f66220)
+#include "Core/ContentPlayerState.h"
+#include "SpaceSupport/DockQueues.h"
 #include "Core/StaticIDs.h"   // TU25's 16 static ids (06ed5a70-06ed5c50)
 #include "Core/RandomIndex.h"
-#include "NPCs/ContentNpcShip.h"            // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"
 #include "RandomMissions/RandomMissionOffer.h" // CRmConversationBase (FUN_06ee9140's argument)
-#include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30), CSystemInfo
+#include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
-#include "Server/Controller.h"   // pub::SetTimer, pub::Controller
+#include "Server/Controller.h"
 #include "Server/GameObjectEvents.h" // the records of controller messages 0x0d, 0x38, 0x39
 
 #include <algorithm>
@@ -80,27 +80,27 @@ CGcsHandlerSet g_GcsHandlers;
 // Events
 // =======================================================================================
 
+// Retail: 0x06ee9e10
 int CGcsDockHailEvent::GetType() const
 {
-    // LAB_06ee9e10.
     return GCS_EVENT_DOCK_HAIL;
 }
 
+// Retail: 0x06ee9660
 int CGcsDockGrantedEvent::GetType() const
 {
-    // LAB_06ee9660 (ICF-shared).
     return GCS_EVENT_DOCK_GRANTED;
 }
 
+// Retail: 0x06f5e540
 int CGcsLaunchEvent::GetType() const
 {
-    // LAB_06f5e540.
     return GCS_EVENT_LAUNCH;
 }
 
+// Retail: 0x06ee99a0
 int CGcsPlayerObjectEvent::GetType() const
 {
-    // LAB_06ee99a0.
     return GCS_EVENT_PLAYER_HAIL;
 }
 
@@ -116,9 +116,9 @@ int CGcsScanEvent::GetType() const
     return Type;
 }
 
+// Retail: 0x06eea870
 int CGcsFidgetEvent::GetType() const
 {
-    // LAB_06eea870.
     return GCS_EVENT_FIDGET;
 }
 
@@ -143,9 +143,9 @@ CGcsConversationManager::CGcsConversationManager()
     // FUN_06ee8a70: base first, then the members (in-class initialisers).
 }
 
+// Retail: 0x06ee8af0
 CGcsConversationManager::~CGcsConversationManager()
 {
-    // FUN_06ee8af0.
     std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
     while (it != m_Conversations.end())
     {
@@ -156,11 +156,11 @@ CGcsConversationManager::~CGcsConversationManager()
     // Then m_DelayedMessages, Conversations and the base (clears DAT_06fcf1b0), in that order.
 }
 
+// Retail: 0x06ee91b0
 void CGcsConversationManager::QueueMessage(unsigned int const* a, unsigned int const* b,
                                            unsigned int const* c, unsigned int const* d,
                                            float const* delay)
 {
-    // LAB_06ee91b0.
     GcsDelayedMessage entry;
     entry.SystemID = *a;
     entry.Speaker = *b;
@@ -187,9 +187,9 @@ bool CGcsConversationManager::Add(CRmConversationBase* conversation)
     return true;
 }
 
+// Retail: 0x06ee8bd0
 void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage const* done)
 {
-    // FUN_06ee8bd0.
     if (!m_Enabled)
         return;
     for (std::list<CGcsConversation*>::iterator it = m_Conversations.begin();
@@ -207,9 +207,9 @@ void CGcsConversationManager::OnMessage(pub::Controller::CommCompleteMessage con
     }
 }
 
+// Retail: 0x06ee8c50
 void CGcsConversationManager::Update(float deltaTime)
 {
-    // FUN_06ee8c50.
     if (pub::SinglePlayer())
         return;
 
@@ -366,9 +366,9 @@ CGcsHandler* __cdecl GetGcsHandler(int const* type)
     return handler;
 }
 
+// Retail: 0x06ee9690
 CGcsHandlerSet::~CGcsHandlerSet()
 {
-    // FUN_06ee9690.
     while (!m_Handlers.empty())
     {
         if (m_Handlers.front() != nullptr)
@@ -377,9 +377,9 @@ CGcsHandlerSet::~CGcsHandlerSet()
     }
 }
 
+// Retail: 0x06ee9900
 void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
-    // FUN_06ee9900.
     if (messageID != pub::Controller::Message::HAIL)
     {
         for (std::vector<CGcsHandler*>::iterator it = m_Handlers.begin(); it != m_Handlers.end();
@@ -404,9 +404,9 @@ void CGcsHandlerSet::HandleMessage(pub::Controller::Message messageID, void cons
         g_GcsConversations.QueueConversation(&event);
 }
 
+// Retail: 0x06ee9740
 void CGcsHandlerSet::AddHandler(int const* type)
 {
-    // FUN_06ee9740.
     CGcsHandler* const handler = GetGcsHandler(type);
     m_Handlers.insert(m_Handlers.end(), 1, handler);
 }
@@ -422,16 +422,16 @@ CGcsDockHailHandler::~CGcsDockHailHandler()
     OnSystemUnloaded(&allSystems);
 }
 
+// Retail: 0x06ea1450
 int CGcsDockHailHandler::GetType() const
 {
-    // LAB_06ea1450.
     return GCS_HANDLER_DOCK_HAIL;
 }
 
+// Retail: 0x06ee9b70
 void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* phantom,
                                        int delay)
 {
-    // FUN_06ee9b70.
     m_RecentHails.push_back(std::make_pair(*phantom, *ship));
     pub::Controller::TimerExpired timer;
     timer.TimerID = GCS_DOCK_HAIL_TIMER_ID;
@@ -439,10 +439,10 @@ void CGcsDockHailHandler::SuppressHail(unsigned int const* ship, void* const* ph
     pub::SetTimer(g_SpaceSupportControllerID, timer, (float)delay);
 }
 
+// Retail: 0x06ee9c10
 void CGcsDockHailHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     using pub::Controller::Message;
-    // LAB_06ee9c10.
     switch (messageID)
     {
     case Message::TIMER_EXPIRED:
@@ -546,9 +546,9 @@ void CGcsDockHailHandler::OnSystemLoaded(unsigned int const* systemID)
     }
 }
 
+// Retail: 0x06eea080
 void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
 {
-    // FUN_06eea080.
     if (*systemID != 0)
     {
         // The system's (empty) entry stays.
@@ -583,6 +583,7 @@ void CGcsDockHailHandler::OnSystemUnloaded(unsigned int const* systemID)
 // Handlers 1 and 2
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x06eea160
 void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void const* parms)
 {
     using pub::Controller::Message;
@@ -845,9 +846,9 @@ void CGcsCombatHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
 }
 
+// Retail: 0x06ee9e10
 int CGcsCombatHandler::GetType() const
 {
-    // LAB_06ee9e10.
     return GCS_HANDLER_COMBAT;
 }
 
@@ -894,7 +895,7 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
             continue;
         if (std::find(handled.begin(), handled.end(), player) != handled.end())
             continue;
-        if (!IsRandBelow(0.0083333338f)) // DAT_06fb6230 (1/120)
+        if (!IsRandBelow(0.0083333338f))
             continue;
         CContentPlayerShip* const playerShip = player->GetShipObject();
         if (!IsGcsCommAllowed(GCS_EVENT_FIDGET, playerShip->GetSystem(), 0, playerShip->SpaceObjID))
@@ -1011,9 +1012,9 @@ void CGcsFidgetHandler::HandleMessage(pub::Controller::Message messageID, void c
     }
 }
 
+// Retail: 0x06ee9660
 int CGcsFidgetHandler::GetType() const
 {
-    // LAB_06ee9660.
     return GCS_HANDLER_FIDGET;
 }
 
@@ -1021,9 +1022,9 @@ int CGcsFidgetHandler::GetType() const
 // Admission
 // =======================================================================================
 
+// Retail: 0x06eeba30
 void __cdecl SetGcsDefaultInterval(double interval)
 {
-    // FUN_06eeba30.
     g_GcsDefaultInterval = interval;
 }
 
@@ -1033,21 +1034,21 @@ void __cdecl SetGcsCategoryInterval(int category, float interval)
     g_GcsCategoryIntervals.insert(std::make_pair(category, interval));
 }
 
+// Retail: 0x06eebb00
 void __cdecl SetGcsCategoryChance(int category, float chance)
 {
-    // FUN_06eebb00.
     g_GcsCategoryChances.insert(std::make_pair(category, chance));
 }
 
+// Retail: 0x06eebbb0
 void __cdecl EnableGcsSpeakerCategory(int category)
 {
-    // FUN_06eebbb0.
     g_GcsSpeakerCategories.insert(std::make_pair(category, true));
 }
 
+// Retail: 0x06eebc60
 void __cdecl EnableGcsListenerCategory(int category)
 {
-    // FUN_06eebc60.
     g_GcsListenerCategories.insert(std::make_pair(category, true));
 }
 

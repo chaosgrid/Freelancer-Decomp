@@ -15,7 +15,7 @@
 // (DAT_00667cac; 3 = RTC); FUN_004569b0/d0/a40 and FUN_00456990 the Gf audio fade object at
 // DAT_0066d2d0 (FUN_00456650 ticks it).
 
-// FUN_00427a70. Defaults stay in place for keys the file omits.
+// Defaults stay in place for keys the file omits.
 void LoadClientSoundCfgINI(char const* fullPath);
 
 // The audio mode (DAT_00667cac): the space frame sets its camera's GetSoundMode, every other
@@ -31,7 +31,7 @@ enum ClientAudioMode : int
 void SetClientAudioMode(int mode);
 int GetClientAudioMode();
 
-// FUN_00428be0 — any out pointer may be null.
+// Any out pointer may be null.
 void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime);
 
 // DAT_006108d0 / DAT_006108d4 — used by the [Sound] background writers FUN_004288e0 /

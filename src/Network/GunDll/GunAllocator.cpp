@@ -18,8 +18,9 @@ namespace
 
 CGunAllocator* g_GunAllocator = nullptr;
 
-// 0x1002f650. The object is built in place: the original stores the reference count, the vtable
+// The object is built in place: the original stores the reference count, the vtable
 // and the heap into the new block without a constructor call.
+// Retail: 0x1002f650
 HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
 {
     if (allocator == nullptr)
@@ -36,7 +37,8 @@ HRESULT __stdcall CGunAllocator::Create(CGunAllocator** allocator)
     return newAllocator != nullptr ? S_OK : E_OUTOFMEMORY;
 }
 
-// 0x1002f6c0. On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
+// On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
+// Retail: 0x1002f6c0
 HRESULT __stdcall CGunAllocator::QueryInterface(REFIID iid, void** object)
 {
     if (std::memcmp(&iid, &GUN_ALLOCATOR_IID, sizeof(GUID)) != 0 && std::memcmp(&iid, &IID_IUnknown, sizeof(GUID)) != 0)
@@ -49,13 +51,14 @@ HRESULT __stdcall CGunAllocator::QueryInterface(REFIID iid, void** object)
     return S_OK;
 }
 
-// 0x1002f720
+// Retail: 0x1002f720
 ULONG __stdcall CGunAllocator::AddRef()
 {
     return (ULONG)InterlockedIncrement(&m_RefCount);
 }
 
-// 0x1002f740: operator delete of the block, no destructor.
+// Operator delete of the block, no destructor.
+// Retail: 0x1002f740
 ULONG __stdcall CGunAllocator::Release()
 {
     const long count = InterlockedDecrement(&m_RefCount);
@@ -64,14 +67,15 @@ ULONG __stdcall CGunAllocator::Release()
     return (ULONG)count;
 }
 
-// 0x1002f780
+// Retail: 0x1002f780
 void* __stdcall CGunAllocator::Alloc(SIZE_T size)
 {
     return HeapAlloc(m_Heap, 0, size);
 }
 
-// 0x1002f7a0. The copy takes the old block's size, also when the new block is smaller (no
+// The copy takes the old block's size, also when the new block is smaller (no
 // caller shrinks a block).
+// Retail: 0x1002f7a0
 void* __stdcall CGunAllocator::Realloc(void* block, SIZE_T size)
 {
     const SIZE_T oldSize = GetSize(block);
@@ -84,37 +88,37 @@ void* __stdcall CGunAllocator::Realloc(void* block, SIZE_T size)
     return newBlock;
 }
 
-// 0x1002f810
+// Retail: 0x1002f810
 void __stdcall CGunAllocator::Free(void* block)
 {
     HeapFree(m_Heap, 0, block);
 }
 
-// 0x1002f7f0
+// Retail: 0x1002f7f0
 SIZE_T __stdcall CGunAllocator::GetSize(void* block)
 {
     return HeapSize(m_Heap, 0, block);
 }
 
-// 0x1002f830
+// Retail: 0x1002f830
 int __stdcall CGunAllocator::DidAlloc(void* block)
 {
     (void)block;
     return -1;
 }
 
-// 0x1002f840
+// Retail: 0x1002f840
 void __stdcall CGunAllocator::HeapMinimize()
 {
 }
 
-// 0x1002f770
+// Retail: 0x1002f770
 void __stdcall CGunAllocator::Slot_0x24(void* argument)
 {
     (void)argument;
 }
 
-// 0x10008dc0
+// Retail: 0x10008dc0
 CGunAllocator* GunCreateGlobalAllocator()
 {
     if (g_GunAllocator == nullptr)

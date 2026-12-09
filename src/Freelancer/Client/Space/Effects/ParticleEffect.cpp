@@ -14,12 +14,12 @@
 #include "EffectBase.h"
 #include "EffectTypes.h"
 #include "EffectTypeBucket.h"
-#include "EffectVertexBatch.h" // g_EffectMathEngine (DAT_00674f50)
+#include "EffectVertexBatch.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
-#include "Common/Graphics/FadeToBlack.h"       // FadeOutColoured / FadeInColoured / IsFadeOpaque (CameraParticles)
+#include "Common/Graphics/FadeToBlack.h"
 #include "Core/GameOptions.h"
-#include "Core/FrameTimer.h"          // ShouldSkipLocalServerTick (FUN_0042d740)
+#include "Core/FrameTimer.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Core/PerfOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -28,7 +28,7 @@
 
 #include "DALib/DALib.h"
 #include "Common/Object.h"
-#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "DACOM/DACOM.h"
 #include "SoundManager/SoundManager.h"
 #include "Port/BitCast.h"
@@ -656,9 +656,9 @@ namespace
 
 } // namespace
 
+// Retail: 0x004f8e10
 unsigned char CCameraParticles::Start(EffectArch* arch)
 {
-    // LAB_004f8e10.
     Transform world;
     GetWorldTransform(&world);
 
@@ -695,9 +695,9 @@ unsigned char CCameraParticles::Start(EffectArch* arch)
     return CEffectBase::Start(arch);
 }
 
+// Retail: 0x004f8df0
 float CCameraParticles::GetWorldPos(Vector* out)
 {
-    // LAB_004f8df0.
     *out = {0.0f, 0.0f, 0.0f};
     return 100.0f;
 }
@@ -728,6 +728,7 @@ unsigned char CCameraParticles::TickDraw(float dt, CSpaceCamera* cam)
     return 0;
 }
 
+// Retail: 0x004f8d00
 CCameraParticles::CCameraParticles() : CEffectBase(EFT_CODE_PROJ_EFFECT)
 {
     m_Camera = nullptr;
@@ -893,7 +894,6 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
 
     if (companionOut != nullptr)
     {
-        // FUN_00502d90.
         std::memset(companionOut, 0, sizeof(*companionOut));
         companionOut->EffectArchetype = effectArch;
         companionOut->Sound = sound;

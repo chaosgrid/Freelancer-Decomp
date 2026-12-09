@@ -15,50 +15,50 @@
 
 #include "Core/Player.h"   // player equip / collision / health setters (0x004c4xxx)
 #include "Space/Effects/CliLauncher.h"        // CCliLauncherFX::FireDirect (the dropper tails, slots 49..51)
-#include "Common/CliArch.h"            // Archetype::LoadMountedEquipmentCompanions (FUN_004252d0)
+#include "Common/CliArch.h"
 #include "Space/Effects/ClientEquipFX.h"          // CClientGameobj::FindEquipFX / CliTractorEquipFXDropLoot (slot 64)
-#include "Space/Objects/ClientSolarGameobj.h" // CClientSolarGameobj
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj
+#include "Space/Objects/ClientSolarGameobj.h"
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Space/Objects/Munition.h" // projectiles, mines, countermeasures, loot
-#include "Space/Objects/ClientObjDB.h"             // ClientObjDB_FindObject (FUN_005416c0)
+#include "Space/Objects/ClientObjDB.h"
 #include "Common/Archetype.h"
-#include "Common/Equip.h"            // CEquip, CECargo
-#include "Common/Object.h"           // CObject
-#include "Common/Csys.h"              // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Equip.h"
+#include "Common/Object.h"
+#include "Common/Csys.h"
 #include "Common/Loadout.h"
-#include "Common/IObjInspectImpl.h"             // IBehaviorManager, IDirectiveInfo, BehaviorManagerEvent
+#include "Common/IObjInspectImpl.h"
 #include "Server/SpaceObjInfo.h"            // DestroyType
-#include "Common/CmnMisc.h"              // SUBOBJ_ID_NONE / SUBOBJ_ID_ROOT
-#include "Common/PhySys.h"            // PhySys::AnyActive / RCSet / RCEnd
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
 #include "Common/PubAI.h"               // pub::AI::Directive*Op (slot 100)
 #include "Common/Reputation.h"        // Reputation::set / Vibe::SetAffiliation / SetRank
-#include "Server/IServerTypes.h"      // XFireWeaponInfo .. XJettisonCargo
+#include "Server/IServerTypes.h"
 #include "Common/FixedString.h"           // TString<16> (slot 82)
 #include "Common/Universe.h"  // Universe::get_base (SendServerLand)
-#include "DACOM/DACOM.h"                    // FDUMP
-#include "Core/GameOptions.h"             // AssignGameSessionFlags (FUN_004c8190)
-#include "Space/HUD/HUDComm.h"                 // ClientSendComm / HUDCommPreloadCostume
-#include "Space/HUD/HUD_Waypoint.h"             // slot 46
-#include "Space/HUD/WeaponGroups.h"        // g_WeaponGroups (DAT_00674c0c)
+#include "DACOM/DACOM.h"
+#include "Core/GameOptions.h"
+#include "Space/HUD/HUDComm.h"
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Space/HUD/WeaponGroups.h"
 #include "Common/MiscUtil.h"
-#include "Common/Audio/ClientSoundArch.h"          // LookupClientSoundArch / PlayClientSoundArch
+#include "Common/Audio/ClientSoundArch.h"
 #include "PlayerGroup.h"          // ClearFormationMembers / AddFormationMember (slot 120)
 #include "NeuroNet/Chat/ChatInit.h"                // ChatSetServerMotd (slot 115), player info (117..119)
-#include "GameFlow/Thorn/Script.h"         // GFScriptSequence::OnMissionOfferAnswered (FUN_004557d0)
-#include "NeuroNet/NNMessaging.h"             // NNVoiceEnqueue (FUN_00489e80)
+#include "GameFlow/Thorn/Script.h"
+#include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/Missions/NNMissionMessage.h"       // NNMissionMessagePopUp (slot 95), ShowScanNotice (109)
-#include "NeuroNet/NavMap/NNNavMap.h"                // g_NavMapNoBestPath (DAT_006720a8), FUN_0048d8a0
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "NeuroNet/NNPlayerInfo.h"           // NNPlayerInfoOnPlayerStats (FUN_004a8e40, slot 94)
 #include "NeuroNet/Missions/NNStoryStar.h"            // StoryStarLoadHistory (slot 97), StoryStarSetRankUp (117)
-#include "PlayerBehavior.h"          // GetPlayerObjRW (FUN_0054baf0)
+#include "PlayerBehavior.h"
 #include "PlayerSpawn.h"             // IsPlayerShipID, player ids, waypoints
 #include "RPC/IClientArgs.h"         // the slot argument structs shared with Server / rpclocal, MineExplosion
 #include "Server/CreateInfo.h"        // CEqObjCreateInfo (slots 46 / 47)
-#include "Space/Cameras/SpaceCamera.h"             // CSpaceApp::SetupScriptCamera / CSpaceApp::RequestCameraMode
-#include "SpaceApp.h"                // CSpaceApp::ArmDeathCamera / CSpaceApp::SetStaticCameraTransform
-#include "Space/Environment/StarSys.h"                 // StarSysSetMusicOverride / StarSysClearMusicOverride
+#include "Space/Cameras/SpaceCamera.h"
+#include "SpaceApp.h"
+#include "Space/Environment/StarSys.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"             // the trade-lane receivers (slots 6, 7, 56)
-#include "X86Math/X86Math.h"                  // CI3DMathEngine
+#include "X86Math/X86Math.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
@@ -139,8 +139,9 @@ namespace
 // Shared stubs
 // ---------------------------------------------------------------------------------------------
 
-// LAB_0053aaa0 -- empty (PushToClient, SendServerSetCargo, SendServerRepairObject,
+// Empty (PushToClient, SendServerSetCargo, SendServerRepairObject,
 // SendServerSetStoryCue; also LocationController's GFDESTROYCHARACTER target).
+// Retail: 0x0053aaa0
 void IClientImpl::PushToClient(unsigned int /*ClientId*/, CDAPacket* /*Packet*/)
 {
 }
@@ -157,7 +158,8 @@ void IClientImpl::SendServerSetStoryCue(const unsigned int& /*ClientId*/, const 
 {
 }
 
-// LAB_0053e180: returns 0 (GetSendQSize and GetSendQBytes).
+// Returns 0 (GetSendQSize and GetSendQBytes).
+// Retail: 0x0053e180
 unsigned int IClientImpl::GetSendQSize(unsigned int /*ClientId*/)
 {
     return 0;
@@ -174,13 +176,15 @@ double IClientImpl::GetLinkSaturation(unsigned int /*ClientId*/)
     return 0.0;
 }
 
-// FUN_0053d4f0: empty (also Projectile's slot 104).
+// Empty (also Projectile's slot 104).
+// Retail: 0x0053d4f0
 void IClientImpl::SendServerSetGuidedTarget(unsigned int /*ClientId*/, unsigned int /*GuidedId*/,
                                             unsigned int /*TargetId*/, unsigned short /*targetSubObjID*/)
 {
 }
 
-// LAB_0053e4a0: empty (SendServerPlayerListClear and DumpPacketStats).
+// Empty (SendServerPlayerListClear and DumpPacketStats).
+// Retail: 0x0053e4a0
 void IClientImpl::SendServerPlayerListClear(unsigned int /*ClientId*/)
 {
 }
@@ -193,7 +197,8 @@ void IClientImpl::DumpPacketStats(const char* /*Name*/)
 // Equipment traffic (slots 0..8)
 // ---------------------------------------------------------------------------------------------
 
-// FUN_0053c2c0 -- ch1 FIREWEAPON: IObjAffect slot 13 on the gameobj (any bucket).
+// ch1 FIREWEAPON: IObjAffect slot 13 on the gameobj (any bucket).
+// Retail: 0x0053c2c0
 void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const FireWeaponInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -205,7 +210,8 @@ void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const FireWeap
                 &info.TargetPos, 0);
 }
 
-// FUN_0053c730 -- ch1 ACTIVATEEQUIP: IObjAffect slot 19.
+// ch1 ACTIVATEEQUIP: IObjAffect slot 19.
+// Retail: 0x0053c730
 void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const ActivateEquipInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -216,7 +222,8 @@ void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const Activ
     go->ToggleItem(&info.EquipID, info.Activate, 0);
 }
 
-// FUN_0053c940 -- ch1 ACTIVATECRUISE: the ship (bucket 1), IObjAffect slot 20.
+// ch1 ACTIVATECRUISE: the ship (bucket 1), IObjAffect slot 20.
+// Retail: 0x0053c940
 void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const ActivateCruiseInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
@@ -227,7 +234,8 @@ void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const Acti
     go->ToggleCruise(info.Activate, info.DisruptCruise != 0, 0);
 }
 
-// FUN_0053c980 -- ch1 ACTIVATETHRUSTERS: the ship (bucket 1), IObjAffect slot 21.
+// ch1 ACTIVATETHRUSTERS: the ship (bucket 1), IObjAffect slot 21.
+// Retail: 0x0053c980
 void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const ActivateThrustersInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, (int)ClientGameobjKind::SHIP);
@@ -238,8 +246,9 @@ void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const A
     go->ToggleThrusters(info.Activate, 0);
 }
 
-// FUN_0053c9b0 -- ch1 SETTARGET. Outside single player slot 106 first; the target gameobj is
+// ch1 SETTARGET. Outside single player slot 106 first; the target gameobj is
 // not tested. SUBOBJ_ID_NONE goes to set_target, a gun sub-object to slot 17.
+// Retail: 0x0053c9b0
 void IClientImpl::SendCommonSetTarget(unsigned int /*ClientId*/, const SetTargetInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -261,8 +270,9 @@ void IClientImpl::SendCommonSetTarget(unsigned int /*ClientId*/, const SetTarget
     go->SetGunTarget(&info.SubObjID, target, info.TargetSubObjID, 0);
 }
 
-// FUN_0053c470 -- ch1 TRACTOROBJECTS: every target id that resolves, as a non-empty vector, to
+// ch1 TRACTOROBJECTS: every target id that resolves, as a non-empty vector, to
 // IObjAffect slot 15. The count is taken once, before the loop.
+// Retail: 0x0053c470
 void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const TractorObjectsInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -286,15 +296,17 @@ void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const Trac
     }
 }
 
-// LAB_0053c830 -- ch2 GOTRADELANE. The client id is not read; the body is
+// ch2 GOTRADELANE. The client id is not read; the body is
 // TradeLaneIClientGoTradelane (TradeLaneRingRuntime.cpp).
+// Retail: 0x0053c830
 void IClientImpl::SendCommonGoTradeLane(unsigned int /*ClientId*/, const GoTradelaneInfo& info)
 {
     TradeLaneIClientGoTradelane(&info);
 }
 
-// LAB_0053c760 -- ch2 STOPTRADELANE: (client id, ship id, entrance ring id, unused);
+// ch2 STOPTRADELANE: (client id, ship id, entrance ring id, unused);
 // the body is TradeLaneIClientStopTradelane (TradeLaneRingRuntime.cpp).
+// Retail: 0x0053c760
 void IClientImpl::SendCommonStopTradeLane(unsigned int /*ClientId*/, unsigned int shipID,
                                           unsigned int tradelaneRing1, unsigned int /*tradelaneRing2*/)
 {
@@ -751,8 +763,9 @@ namespace
     }
 } // namespace
 
-// FUN_0053b910 -- ch2 CREATELOOT: one Loot gameobj per item (ServerLootDesc stride 0x48);
+// ch2 CREATELOOT: one Loot gameobj per item (ServerLootDesc stride 0x48);
 // then, for a kind-1 request, the owner's gameobj plays the cargo-jettisoned sound.
+// Retail: 0x0053b910
 void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCreateLootRequest& info)
 {
     if (!PhySys::AnyActive())
@@ -838,7 +851,8 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const ServerCr
     }
 }
 
-// FUN_0053ca40 -- ch2 CREATEMINE.
+// ch2 CREATEMINE.
+// Retail: 0x0053ca40
 void IClientImpl::SendServerCreateMine(unsigned int /*ClientId*/, const ServerCreateProjectileInfo& info)
 {
     if (!PhySys::AnyActive())
@@ -849,7 +863,8 @@ void IClientImpl::SendServerCreateMine(unsigned int /*ClientId*/, const ServerCr
                             &info);
 }
 
-// FUN_0053d080 -- ch2 CREATEGUIDED. ClientId is not read.
+// ch2 CREATEGUIDED. ClientId is not read.
+// Retail: 0x0053d080
 void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const ServerCreateGuidedInfo& info)
 {
     if (!PhySys::AnyActive())
@@ -931,7 +946,8 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     launcher->FireDirect(&target);
 }
 
-// FUN_0053cd70 -- ch2 CREATECOUNTER. ClientId is not read.
+// ch2 CREATECOUNTER. ClientId is not read.
+// Retail: 0x0053cd70
 void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
                                           const ServerCreateProjectileInfo& info)
 {
@@ -947,8 +963,9 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
 // Object state (slots 52..63)
 // ---------------------------------------------------------------------------------------------
 
-// FUN_0053d480 -- ch2 EXPLODEASTEROIDMINE: the gameobj of bucket 8 explodes at its world
+// ch2 EXPLODEASTEROIDMINE: the gameobj of bucket 8 explodes at its world
 // position + offset. No null test on the narrowed object.
+// Retail: 0x0053d480
 void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const MineExplosion& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.MineID, (int)ClientGameobjKind::MED_ASTEROID);
@@ -965,8 +982,9 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
     go->Explode(&pos);
 }
 
-// LAB_0053bd40 -- ch1 UPDATEOBJECT: PhySys::RCSet (a failed CSimple narrow passes null); a
+// ch1 UPDATEOBJECT: PhySys::RCSet (a failed CSimple narrow passes null); a
 // CShip also takes the throttle and the state byte (+0x1a0).
+// Retail: 0x0053bd40
 void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const CommonUpdateObjectInfo& info)
 {
     CClientGameobj* const go = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -1023,14 +1041,16 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
     delete go;
 }
 
-// FUN_0053d940 -- ch2 ACTIVATEOBJECT; the body is TradeLaneSPObjActivate (TradeLaneRingRuntime.cpp).
+// ch2 ACTIVATEOBJECT; the body is TradeLaneSPObjActivate (TradeLaneRingRuntime.cpp).
 // Retail reads the argument with no null test.
+// Retail: 0x0053d940
 void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const PayloadServerActivateObject& info)
 {
     TradeLaneSPObjActivate(info.ObjectID, info.Activate != 0, info.ActivateParam);
 }
 
-// LAB_0053d500 -- ch2 SYSTEM_SWITCH_OUT.
+// ch2 SYSTEM_SWITCH_OUT.
+// Retail: 0x0053d500
 void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const ServerSystemSwitchOutInfo& info)
 {
     CClientShipGameobj* const ship =
@@ -1238,7 +1258,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
         ObjectCast<CObject>(ship->GetObject(), CObject::CLASS_OBJECT)->BeamObject(info.Position, orient, false);
     }
 
-    SetPlayerLaunchAcknowledged(true); // DAT_00678b96
+    SetPlayerLaunchAcknowledged(true);
 }
 
 // LAB_0053d920 -- ch2 REQUESTCREATESHIPRESP: DAT_00678b95 = 1, DAT_00678b94 = bSuccess,
@@ -1248,7 +1268,8 @@ void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*ClientId*/, boo
     SetPlayerCreateShipResponse((unsigned char)success, shipID);
 }
 
-// LAB_0053d9d0 -- ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
+// ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
+// Retail: 0x0053d9d0
 void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const ServerRequestSpaceScriptInfo& info)
 {
     CClientGameobj* const object = ClientObjDB_FindObject(info.ObjectID, 0);
@@ -1416,9 +1437,10 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
 // Comm / reputation / cargo (slots 68..89)
 // ---------------------------------------------------------------------------------------------
 
-// LAB_0053bfb0 -- ch2 SENDCOMM. CommCostume is the sender's Costume by value (four
+// ch2 SENDCOMM. CommCostume is the sender's Costume by value (four
 // parts, eight accessories, the count -- 13 of the 23 dwords), TextIds the text-id array.
 // HUDComm.cpp ClientSendComm.
+// Retail: 0x0053bfb0
 void IClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderID, unsigned int receiverID,
                                      unsigned int voiceID, Costume commCostume, unsigned int captionIDs,
                                      const unsigned int* textIDs, int textCount, unsigned int permutationIDs,
@@ -1428,7 +1450,8 @@ void IClientImpl::SendServerSendComm(unsigned int clientID, unsigned int senderI
                    permutationIDs, duration, receiverIsOwnShip);
 }
 
-// LAB_0053c2a0 -- ch2 SENDNNMESSAGE: the NeuroNet voice queue.
+// ch2 SENDNNMESSAGE: the NeuroNet voice queue.
+// Retail: 0x0053c2a0
 void IClientImpl::SendServerSendNNMessage(unsigned int /*ClientId*/, unsigned int messageID)
 {
     NNVoiceEnqueue(messageID, 0);
@@ -1447,8 +1470,9 @@ void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, CBaseHint
     }
 }
 
-// FUN_0053da90 -- ch2 SETGROUPFEELINGS: the relations copied, the name into a TString<16>
+// ch2 SETGROUPFEELINGS: the relations copied, the name into a TString<16>
 // (clamped to 15), Reputation::set.
+// Retail: 0x0053da90
 void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const ServerSetGroupFeelingsInfo& info)
 {
     // Untested; a zero count still allocates.
@@ -1479,7 +1503,8 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*ClientId*/, un
     static_cast<CClientShipGameobj*>(go)->RequestReturned(requestType, response, extra);
 }
 
-// FUN_0053deb0 -- ch2 REMOTEOBJECTCARGOUPDATE: a CShip syncs its cargo. Flag is not read.
+// ch2 REMOTEOBJECTCARGOUPDATE: a CShip syncs its cargo. Flag is not read.
+// Retail: 0x0053deb0
 void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*ClientId*/, unsigned int objectID,
                                                     const EquipDescVector& cargo, unsigned char /*Flag*/)
 {
@@ -1581,7 +1606,8 @@ void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const Pa
     CSpaceApp::SetStaticCameraTransform(&csys);
 }
 
-// LAB_0053e170 -- ch2 REVERT_CAMERA.
+// ch2 REVERT_CAMERA.
+// Retail: 0x0053e170
 void IClientImpl::SendServerRevertCamera(const unsigned int& /*ClientId*/)
 {
     CSpaceApp::RequestCameraMode("player");
@@ -1745,10 +1771,11 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned
     SetPlayerRankLevel(*reinterpret_cast<int const*>(data));
 }
 
-// FUN_0053db60 -- ch2 SETDIRECTIVE on the player's ship (no null test on the narrowed CEqObj or
+// ch2 SETDIRECTIVE on the player's ship (no null test on the narrowed CEqObj or
 // its behavior manager). Kinds 0..4 build the op and set it; 5 sets the idle directive with no
 // op and zeroes the current behavior's throttle and cruise. The IDirectiveInfo is a behavior
 // directive for Delay, Dock, Follow, Goto or Idle, or a cancel with behavior -1.
+// Retail: 0x0053db60
 void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const PayloadServerSetDirective& info)
 {
     IObjRW* const playerObj = GetPlayerObjRW();
@@ -1857,8 +1884,9 @@ void IClientImpl::SendServerScanNotify(unsigned int /*ClientId*/, unsigned int s
     NNMissionMessageShowScanNotice(scannerID, goodID);
 }
 
-// LAB_0053e2b0 -- MISCOBJUPDATE 0x0009: a CShip's multiplayer group id (+0x1b4; the server
+// MISCOBJUPDATE 0x0009: a CShip's multiplayer group id (+0x1b4; the server
 // sends it from SystemPlayerView_SendGroupChange).
+// Retail: 0x0053e2b0
 void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, unsigned int objectID,
                                                      unsigned int groupID)
 {
@@ -1917,37 +1945,40 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
     {
         return;
     }
-    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 -> DAT_0061226c
+    int const playerVibe = GetPlayerRepVibe();
     Reputation::Vibe::SetAffiliation(playerVibe, affiliation, true);
 }
 
-// FUN_0053e200 -- MISCOBJUPDATE 0x0044.
+// MISCOBJUPDATE 0x0044.
+// Retail: 0x0053e200
 void IClientImpl::SendServerMiscObjUpdateRank(unsigned int clientID, unsigned int playerID, int rank)
 {
-    ChatSetPlayerRank(playerID, (unsigned)rank); // FUN_0046add0
+    ChatSetPlayerRank(playerID, (unsigned)rank);
     if (clientID == playerID)
     {
-        int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670
+        int const playerVibe = GetPlayerRepVibe();
         Reputation::Vibe::SetRank(playerVibe, (unsigned)rank);
     }
     if (SinglePlayer())
     {
-        StoryStarSetRankUp(rank); // FUN_004b9b20
+        StoryStarSetRankUp(rank);
     }
 }
 
-// LAB_0053e1e0 -- MISCOBJUPDATE 0x0005.
+// MISCOBJUPDATE 0x0005.
+// Retail: 0x0053e1e0
 void IClientImpl::SendServerMiscObjUpdatePlayerGroup(unsigned int /*ClientId*/, unsigned int playerID,
                                                      unsigned int groupID)
 {
-    ChatSetPlayerGroupID(playerID, groupID); // FUN_0046ad60
+    ChatSetPlayerGroupID(playerID, groupID);
 }
 
-// LAB_0053e250 -- MISCOBJUPDATE 0x0084.
+// MISCOBJUPDATE 0x0084.
+// Retail: 0x0053e250
 void IClientImpl::SendServerMiscObjUpdateSystem(unsigned int /*ClientId*/, unsigned int playerID,
                                                 unsigned int systemID)
 {
-    ChatSetPlayerSystemID(playerID, systemID); // FUN_0046ae40
+    ChatSetPlayerSystemID(playerID, systemID);
 }
 
 // LAB_0053e270: outside single player, the formation member queue is cleared (FUN_004c5680)
@@ -2002,7 +2033,8 @@ void IClientImpl::SendServerCancelMusic(unsigned int /*ClientId*/)
     StarSysClearMusicOverride();
 }
 
-// LAB_0053e400 -- ch2 PLAY_SOUND_EFFECT.
+// ch2 PLAY_SOUND_EFFECT.
+// Retail: 0x0053e400
 void IClientImpl::SendServerPlaySoundEffect(unsigned int /*ClientId*/, unsigned int soundID)
 {
     IDString sound;

@@ -8,7 +8,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/MatchThrottle2Idea.h"
 #include "AI/Ideas/FaceIdea.h"
@@ -63,30 +63,24 @@ public:
     CBaseFollowerBehavior(CBaseFollowerBehavior const&) = delete;
     CBaseFollowerBehavior& operator=(CBaseFollowerBehavior const&) = delete;
 
-    // Slot 1, LAB_062cb470 (RET 0xc).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    // Slot 3, FUN_062cb540.
     void OnEngage() override;
-    // Slot 4, FUN_062cb5e0.
     void OnDisengage() override;
     // Slots 5, 6 and 10 are _purecall in this table.
     int OnEvaluateReadiness(float value) override = 0;
     EvaluateResult Evaluate(unsigned int context) override = 0;
     // Slot 7, LAB_062cb700 (488 instructions).
     int OnUpdate() override;
-    // Slot 8, LAB_062cb6d0.
     void PostUpdate() override;
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override = 0;
-    // Slot 16, 062ed730: a bare `RET 4`.
+    // A bare `RET 4`.
     void SetAfterburner(bool on) override { (void)on; }
-    // Slot 17, LAB_062cbfc0.
     void SlideStrafeBurst(StrafeDir dir) override;
-    // Slot 19, 0629ba00: `XOR AL,AL; RET`.
     bool AllowHeadTracking() override { return false; }
     // Slot 21, LAB_062cf300 (RET 4). The argument is an object id (the manager's loop at
     // .text:062d405c hands every entry the dword at [Data+8]).
     void OnObjectLeftSystem(unsigned int leftID) override;
-    // Slot 22, FUN_062cbea0 (RET 4). The argument is the manager's BehaviorManagerEvent.
+    // The argument is the manager's BehaviorManagerEvent.
     void OnEvent(BehaviorManagerEvent const* event) override;
     // Slots 27 and 28, _purecall here.
     virtual void UpdateFollowerSteering() = 0;
@@ -105,7 +99,7 @@ protected:
     // +0x2c: the ship being followed. OnUpdate re-points it every tick from the SystemManager's
     // +0x1364 directive record (FUN_062ecaf0); FormationBehavior's slots 5/27 from
     // FUN_062ecab0 / FUN_062ecad0, FollowBehavior's slot 10 from the directive op.
-    BaseWatcher m_LeadWatcher;        // +0x2c
+    BaseWatcher m_LeadWatcher;
     CMatchThrottle2Idea m_MatchThrottle; // +0x34 (ctor FUN_062d5aa0)
     CFaceIdea m_Face;                  // +0x90 (ctor FUN_062d6750)
     CMoveIdea m_Move;                  // +0x150 (ctor FUN_062d4e60)
@@ -115,8 +109,8 @@ protected:
     // Goto (m_BehaviorDispatchTable[2], Manager+0x17c) behaviors, captured by OnEngage
     // (062cb58f / 062cb5c7). OnUpdate drives them as child behaviors: it stores its m_DeltaTime
     // to their +0x1c and dispatches slots 3/4/7/10, the manager's own protocol.
-    CBehavior* m_DockDelegate;         // +0x278
-    CBehavior* m_GotoDelegate;         // +0x27c
+    CBehavior* m_DockDelegate;
+    CBehavior* m_GotoDelegate;
     unsigned char m_LeftTradeLane;      // +0x280: OnEvent sets it when the owner left a trade lane
     unsigned char m_InTradeLane;        // +0x281: go_tradelane accepted the record's lane order (returned 0)
     unsigned char m_DockDelegateActive; // +0x282: m_DockDelegate is running
@@ -131,6 +125,6 @@ protected:
                                          // FollowBehavior's forced Commit
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);
     // FollowBehavior: the follow offset its slot 10 copies from the directive op.
-    Vector m_FollowOffset;               // +0x290
+    Vector m_FollowOffset;
     // The original has an int here (+0x29c) that OnDisengage() zeroes; nothing reads it.
 };

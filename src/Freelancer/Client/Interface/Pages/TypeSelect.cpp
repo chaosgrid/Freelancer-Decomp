@@ -7,13 +7,13 @@
 
 #include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
-#include "Common/Fonts/IDsRdl.h"      // LoadIDsIntoRdl (FUN_0057da40), RdlRemoveLastParagraph (FUN_0057eb40)
+#include "Common/Fonts/IDsRdl.h"
 #include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"
 #include "MenuNavState.h"
-#include "NeuroNet/Dialogs/NNPrompt.h"    // CNNPrompt::RunYesNo, CNNPrompt::RunChoice
+#include "NeuroNet/Dialogs/NNPrompt.h"
 
-#include "Common/ErrorHandler.h" // ErrorHandler::log_last_error, SEVERITY_LEVEL_WARNING
+#include "Common/ErrorHandler.h"
 #include "Resources/StringIDs.h"
 
 #include <mmsystem.h>
@@ -45,12 +45,12 @@ namespace
     };
     typedef HRESULT(CALLBACK* DllGetVersionFn)(DllVersionInfo* info);
 
-    float const SLIDE_X = -0.455000013f;  // 0xbee8f5c3
-    float const COLUMN_TOP_Y = 0.172499999f; // DAT_005e28c0
-    float const COLUMN_STEP_Y = 0.0822000017f; // DAT_005e28c4
-    float const COLUMN_Z = -1.0f;           // DAT_005c7500
+    float const SLIDE_X = -0.455000013f;
+    float const COLUMN_TOP_Y = 0.172499999f;
+    float const COLUMN_STEP_Y = 0.0822000017f;
+    float const COLUMN_Z = -1.0f;
 
-    CTypeSelect g_TypeSelect; // DAT_0067b780
+    CTypeSelect g_TypeSelect;
 } // namespace
 
 // Button i's slide position for the current m_AnimTime; retail inlines it in both the
@@ -58,8 +58,8 @@ namespace
 void CTypeSelect::PlaceColumnButton(unsigned index)
 {
     int const count = 6 - (int)index;
-    double const offset = (double)count * 0.1; // DAT_005c7720
-    double const slideX = offset + m_AnimTime - 0.45500001311302185; // DAT_005e28d0
+    double const offset = (double)count * 0.1;
+    double const slideX = offset + m_AnimTime - 0.45500001311302185;
     Vector position;
     position.y = (float)((double)COLUMN_TOP_Y -
                                      (double)index *
@@ -86,27 +86,28 @@ void CTypeSelect::PlaceColumnButton(unsigned index)
 // TextMsgButton
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00566380
 CTextMsgButton::CTextMsgButton()
     : m_Command(0)
 {
-    // FUN_00566380.
     m_Enabled = 1;
 }
 
+// Retail: 0x0059cda0
 CTextMsgButton::~CTextMsgButton()
 {
 }
 
+// Retail: 0x005664e0
 void CTextMsgButton::MouseEnter(Vector const* /*Ray*/)
 {
-    // FUN_005664e0.
     if (m_Enabled != 0)
         PlayUIRolloverSound();
 }
 
+// Retail: 0x005664a0
 bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_005664a0.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
     if (m_Enabled == 0)
@@ -118,10 +119,10 @@ bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
     return m_Parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_Command, 0);
 }
 
+// Retail: 0x005753d0
 void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWidth,
                          float boxHeight, int newCommand)
 {
-    // FUN_005753d0.
     m_Command = newCommand;
     m_Enabled = 1;
     Create(newParent, nullptr); // result not checked
@@ -154,9 +155,9 @@ CTypeSelect::CTypeSelect()
         m_Statics[index] = nullptr;
 }
 
+// Retail: 0x005661b0
 CTypeSelect::~CTypeSelect()
 {
-    // FUN_005661b0.
     if (m_SensApi != nullptr)
     {
         if (!FreeLibrary(m_SensApi))
@@ -178,9 +179,9 @@ unsigned char CTypeSelect::ProbeMultiplayerAvailable()
     return m_IsNetworkAlive(&flags) != 0 ? 1 : 0;
 }
 
+// Retail: 0x005668f0
 bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_005668f0.
     m_AnimTime = 1.0;
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
@@ -271,9 +272,9 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
     return true;
 }
 
+// Retail: 0x00566ab0
 void CTypeSelect::Destroy()
 {
-    // FUN_00566ab0.
     UnregisterAllEvents();
     if (m_SensApi != nullptr)
     {
@@ -313,9 +314,9 @@ void CTypeSelect::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Retail: 0x00566510
 void CTypeSelect::Update()
 {
-    // FUN_00566510.
     CWin3D::Update();
 
     unsigned const now = timeGetTime();
@@ -341,7 +342,6 @@ void CTypeSelect::Update()
         for (unsigned index = 0; index < 5; ++index)
             PlaceColumnButton(index);
 
-        // DAT_005d5078 / DAT_005d5070.
         if (!(m_AnimTime > -0.80000000000000004))
             return;
         if (m_AnimTime < -0.10000000000000001)
@@ -354,7 +354,6 @@ void CTypeSelect::Update()
     for (unsigned index = 0; index < 5; ++index)
         PlaceColumnButton(index);
 
-    // DAT_005e28b8 / DAT_005c8ba8.
     if (m_AnimTime < 0.0 && m_AnimTime > -0.40000000000000002)
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 
@@ -375,15 +374,15 @@ void CTypeSelect::Update()
     }
 }
 
+// Retail: 0x00566500
 void CTypeSelect::Draw()
 {
-    // FUN_00566500.
     DrawChildren();
 }
 
+// Retail: 0x00566bd0
 bool CTypeSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
-    // FUN_00566bd0.
     if (msg != WIN_MSG_COMMAND)
         return false;
     PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -468,6 +467,7 @@ bool CTypeSelect::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x0067b780
 CTypeSelect& GetTypeSelect()
 {
     return g_TypeSelect;

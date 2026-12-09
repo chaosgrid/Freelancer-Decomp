@@ -8,7 +8,7 @@
 
 #include "PatrolPath.h"
 
-#include "Core/ContentInternal.h"    // SubtractVectors (FUN_06eeaee0)
+#include "Core/ContentInternal.h"
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Core/IDLists.h"
@@ -17,7 +17,8 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f0bb80 (cdecl): Out = A + B, each component stored as a float.
+    // Out = A + B, each component stored as a float.
+    // Retail: 0x06f0bb80
     Vector AddVectors(Vector const& a, Vector const& b)
     {
         Vector result;
@@ -27,9 +28,10 @@ namespace
         return result;
     }
 
-    // FUN_06f37d00 (cdecl): Out = V * (1.0f / Divisor). Retail stores the rounded reciprocal
+    // Out = V * (1.0f / Divisor). Retail stores the rounded reciprocal
     // but keeps the unrounded one on the x87 stack: z is scaled by the unrounded value, y and
     // x by the reloaded float.
+    // Retail: 0x06f37d00
     Vector DivideVector(Vector const& v, float divisor)
     {
         double const exactReciprocal = 1.0 / (double)divisor;
@@ -59,7 +61,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f37110.
+// Retail: 0x06f37110
 PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                          CSystemInfo* inSystem)
 {
@@ -83,9 +85,9 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         ZonePathLabel* step = *first;
         while (step != *last && !Contains(step->Indices, index))
             ++step;
-        SystemZone* zone = System->FindZone(step->ZoneID);                   // FUN_06f72cb0
-        zone->GetPathEnds(&step->Start, &step->End);                        // FUN_06fa7ff0
-        steps.insert(steps.end(), step);                                     // FUN_06eb5770
+        SystemZone* zone = System->FindZone(step->ZoneID);
+        zone->GetPathEnds(&step->Start, &step->End);
+        steps.insert(steps.end(), step);
     }
 
     // One step -> its two ends.
@@ -93,7 +95,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
     {
         ZonePathLabel* step = steps.front();
         Loop = false;
-        Points.insert(Points.end(), 1, step->Start);                         // FUN_06f6f3e0
+        Points.insert(Points.end(), 1, step->Start);
         Points.insert(Points.end(), 1, step->End);
     }
     else
@@ -120,12 +122,12 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         Vector current;
         if (deltaX * deltaX <= 1.0 && deltaY * deltaY <= 1.0 && deltaZ * deltaZ <= 1.0)
         {
-            Points.insert(Points.end(), firstStep->End);                    // FUN_06f38170
+            Points.insert(Points.end(), firstStep->End);
             current = firstStep->Start;
         }
         else
         {
-            Points.insert(Points.end(), firstStep->Start);                  // FUN_06f38170
+            Points.insert(Points.end(), firstStep->Start);
             current = firstStep->End;
         }
 
@@ -147,7 +149,7 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                 joint = DivideVector(AddVectors(current, step->End), 2.0f);
                 current = step->Start;
             }
-            Points.insert(Points.end(), 1, joint);                           // FUN_06f6f3e0
+            Points.insert(Points.end(), 1, joint);
         }
 
         // A path whose last end lies within 5000 of its first point (DAT_06fb95d0 = 25e6,
@@ -184,16 +186,15 @@ PatrolPath::PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
         std::map<unsigned int, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);
         if (found == ZoneSteps.end())
         {
-            // FUN_06f38410.
             found = ZoneSteps.insert(
                 std::pair<unsigned int const, std::vector<int>>(zoneID, std::vector<int>())).first;
         }
-        found->second.insert(found->second.end(), 1, stepIndex);            // FUN_06f937c0
+        found->second.insert(found->second.end(), 1, stepIndex);
         ++stepIndex;
     }
 }
 
-// FUN_06f378c0.
+// Retail: 0x06f378c0
 bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
 {
     bool registered = false;
@@ -229,7 +230,7 @@ bool PatrolPath::RegisterObject(unsigned int objectID, Vector const* position)
     return registered;
 }
 
-// FUN_06f37aa0.
+// Retail: 0x06f37aa0
 void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                                      unsigned int typeMask)
 {
@@ -271,7 +272,7 @@ void PatrolPath::FindObjectsInRange(std::vector<PatrolPathObject>* out, int firs
     }
 }
 
-// FUN_06f37d30.
+// Retail: 0x06f37d30
 void PatrolPath::GetObjectPointIndices(unsigned int const* objectID, std::vector<int>* out)
 {
     out->clear();
@@ -285,12 +286,12 @@ void PatrolPath::GetObjectPointIndices(unsigned int const* objectID, std::vector
     *out = found->PointIndices;
 }
 
-// FUN_06f37ea0.
+// Retail: 0x06f37ea0
 bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out)
 {
     out->clear();
 
-    std::map<unsigned int, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);  // FUN_06f7b0f0
+    std::map<unsigned int, std::vector<int>>::iterator found = ZoneSteps.find(zoneID);
     if (found == ZoneSteps.end())
         return false;
 
@@ -308,7 +309,7 @@ bool PatrolPath::GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegm
     return true;
 }
 
-// FUN_06f37ff0.
+// Retail: 0x06f37ff0
 int PatrolPath::GetZoneIDs(std::vector<unsigned int>* out)
 {
     out->clear();

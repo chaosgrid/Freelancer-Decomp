@@ -8,7 +8,7 @@
 #include "Common/WeaponModDB.h"
 
 #include "Common/INIReader.h"
-#include "Common/FLIDMaker.h" // CreateID
+#include "Common/FLIDMaker.h"
 #include "DALib/DALib.h"
 
 #include <algorithm>

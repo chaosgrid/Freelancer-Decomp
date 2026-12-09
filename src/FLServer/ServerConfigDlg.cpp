@@ -12,9 +12,9 @@
 #include <imm.h>
 
 #include "ServerConfigDlg.h"
-#include "FLServerApp.h"           // g_App, ServerControl
+#include "FLServerApp.h"
 #include "RichEditText.h"
-#include "Port/MsvcrtCompat.h"      // MsvcrtAtoi
+#include "Port/MsvcrtCompat.h"
 #include "Server/PlayerDB.h"    // Players
 
 // Types and helpers local to this file.
@@ -37,9 +37,9 @@ namespace
 	struct ServerConfigFile
 	{
 		int Version;                   // 3 when written
-		wchar_t ServerName[0x21];      // 0x42 bytes
-		wchar_t Description[0x81];     // 0x102 bytes
-		wchar_t Password[0x11];        // 0x22 bytes
+		wchar_t ServerName[0x21];
+		wchar_t Description[0x81];
+		wchar_t Password[0x11];
 		bool AllowNewPlayers;         // 1 byte
 		bool InternetAccessible;      // 1 byte
 		int MaxPlayers;                // 4 bytes
@@ -56,13 +56,14 @@ CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 	// assigns them before anything reads them.
 }
 
-// .text:00407040 — empty (shared, ICF-folded).
+// Empty (shared, ICF-folded).
+// Retail: 0x00407040
 void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);
 }
 
-// .text:004067f0
+// Retail: 0x004067f0
 BOOL CServerConfigDlg::OnInitDialog()
 {
 	m_MaxPlayersSpin = GetDlgItem(CONTROL_MAX_PLAYERS_SPIN);
@@ -135,7 +136,7 @@ BOOL CServerConfigDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00406b70
+// Retail: 0x00406b70
 void CServerConfigDlg::OnOK()
 {
 	ServerConfigFile config;

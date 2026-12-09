@@ -5,10 +5,10 @@
 
 #include "NNRolloverControl.h"
 
-#include "CargoBarControl.h" // ToolTipHoverSetCaption
+#include "CargoBarControl.h"
 #include "Core/ClientState.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontImp.h"
 #include "Common/Fonts/FontString.h"
@@ -29,9 +29,9 @@
 // Helpers local to this file.
 namespace
 {
-    CNNRolloverControl* g_RolloverSingleton = nullptr; // DAT_00672288
-    int g_RolloverCursorX = 0;                        // DAT_0067228c
-    int g_RolloverCursorY = 0;                        // DAT_00672290
+    CNNRolloverControl* g_RolloverSingleton = nullptr;
+    int g_RolloverCursorX = 0;
+    int g_RolloverCursorY = 0;
 
     // The applied value (+0x14) of "enable_rollover" against 0.999 (DAT_005c8b68, a double):
     // only a value below it bails (equal and unordered go on). No null test in retail.
@@ -77,35 +77,36 @@ CNNRolloverControl::~CNNRolloverControl()
         g_RolloverSingleton = nullptr;
 }
 
+// Retail: 0x004b4f10
 void CNNRolloverControl::InitRolloverDefaults()
 {
-    // FUN_004b4f10.
-    DrawLayer = 10;                // +0x70
-    m_HoldSeconds = 0.0f;            // +0x164
-    m_HiddenGrace = 0.0f;            // +0x17c
-    m_CursorStillSeconds = 0.0f;     // +0x180
+    DrawLayer = 10;
+    m_HoldSeconds = 0.0f;
+    m_HiddenGrace = 0.0f;
+    m_CursorStillSeconds = 0.0f;
     m_AnchorXSpace = -0.51f;         // +0x184 = 0xbf028f5c
     m_AnchorXIntro = 0.2f;           // +0x188 = 0x3e4ccccd
-    m_WasVisible = 0;               // +0x178
+    m_WasVisible = 0;
 
     // TextWin::SetFont's body without the scale store.
     m_Text.SetFont(FindMenuFontImp("Rollover"));
-    m_Text.SetMaxLines(4); // +0x84
+    m_Text.SetMaxLines(4);
     m_Text.EnableMultiLine();
 }
 
+// Retail: 0x0053f330
 bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)
 {
     return false;
 }
 
+// Retail: 0x004b54d0
 bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_004b54d0 (RET 8).
-    CWin3D::Reparent(this, newParent); // FUN_0059dd00
-    Win3DRegister(this);            // FUN_0059dbf0
+    CWin3D::Reparent(this, newParent);
+    Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    InitTextDefaults(); // FUN_005a1c50
+    InitTextDefaults();
     m_Width = 0.1f;       // +0xb4 = 0x3dcccccd
     m_Height = 0.1f;      // +0xb8
     Flags &= ~WIN3D_VISIBLE;
@@ -117,16 +118,16 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 
     // FUN_005b0880: in the intro menu +0x188, else +0x184.
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = 0.385f; // 0x3ec51eb8
-    m_Anchor.z = -1.0f;  // 0xbf800000
+    m_Anchor.y = 0.385f;
+    m_Anchor.z = -1.0f;
 
-    LoadRolloverTable(); // FUN_004b59b0
+    LoadRolloverTable();
     return true;
 }
 
+// Retail: 0x004b59b0
 void CNNRolloverControl::LoadRolloverTable()
 {
-    // FUN_004b59b0.
     char fullPath[0x104];
     GetFileSysPath(fullPath, "interface\\Rollover.ini", nullptr);
 
@@ -154,9 +155,9 @@ void CNNRolloverControl::LoadRolloverTable()
     } while (reader.ReadHeader());
 }
 
+// Retail: 0x004b5700
 bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
 {
-    // LAB_004b5700 (RET 0xc).
     if (msg != WIN_MSG_HIDE)
         return false;
     Flags &= ~WIN3D_VISIBLE;
@@ -166,7 +167,7 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /
 void CNNRolloverControl::TickRollover(double deltaSeconds)
 {
     // FUN_004b5600 (RET 8, the frame time as a double).
-    if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
+    if (GetClientMouseCursorDrawFlag() == 0)
     {
         Flags &= ~WIN3D_VISIBLE;
         m_HoldSeconds = 0.0f;
@@ -221,9 +222,9 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     Flags &= ~WIN3D_VISIBLE;
 }
 
+// Retail: 0x004b5ca0
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
 {
-    // FUN_004b5ca0 (RET 4).
     if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
@@ -278,7 +279,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     if (record.IDsAlt != 0)
     {
         GetIDsStringWWithRawFallback((unsigned)record.IDsAlt, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity); // FUN_004347e0
+                                     g_NNTextScratchCapacity);
         SetText(g_NNTextScratchB);                             // slot 28 (+0x70)
     }
     else
@@ -286,12 +287,12 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         SetText(record.CaptionW);
     }
     SetPosition(&m_Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal((unsigned)record.IDsAlt); // FUN_00459930
+    KnowledgeMapReveal((unsigned)record.IDsAlt);
 }
 
+// Retail: 0x004b5fd0
 void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
 {
-    // FUN_004b5fd0 (RET 8).
     if (info->IDsAlt == 0)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
@@ -310,8 +311,8 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     }
 
     m_Anchor.x = IsClientIntroEnvironment() ? m_AnchorXIntro : m_AnchorXSpace;
-    m_Anchor.y = 0.385f; // 0x3ec51eb8
-    m_Anchor.z = -1.0f;  // 0xbf800000
+    m_Anchor.y = 0.385f;
+    m_Anchor.z = -1.0f;
     m_HoldSeconds = hold; // +0x164
     Flags |= WIN3D_VISIBLE;
     m_Entry.IDs = info->IDs;       // +0xec
@@ -319,7 +320,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     if (info->IDsAlt != 0)
     {
         GetIDsStringWWithRawFallback((unsigned)info->IDsAlt, g_NNTextScratchB,
-                                     g_NNTextScratchCapacity); // FUN_004347e0
+                                     g_NNTextScratchCapacity);
         SetText(g_NNTextScratchB);                             // slot 28 (+0x70)
     }
     else
@@ -327,7 +328,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
         SetText(info->CaptionW);
     }
     SetPosition(&m_Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal((unsigned)info->IDsAlt); // FUN_00459930
+    KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
 void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, float anchorX)
@@ -368,23 +369,23 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
     KnowledgeMapReveal((unsigned)info->IDsAlt);
 }
 
+// Retail: 0x004b5720
 void CNNRolloverControl::Draw()
 {
-    // LAB_004b5720.
-    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0) // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if (IsLetterboxVisible()) // FUN_0041a3e0
+    if (IsLetterboxVisible())
         return;
 
-    Win3DSetDepthWrite(0);           // FUN_00422190(0)
-    Win3DDisable(WIN3D_DEPTH_TEST);   // FUN_00421ed0(0xb71)
-    Win3DDisable(WIN3D_CULL_FACE);    // FUN_00421ed0(0xb44)
+    Win3DSetDepthWrite(0);
+    Win3DDisable(WIN3D_DEPTH_TEST);
+    Win3DDisable(WIN3D_CULL_FACE);
 
     m_Text.SetScale(0.29f, Placement.translation.z); // FUN_004145d0(0x3e947ae1, +0x68)
     int extent[2];
-    m_Text.GetExtent(extent); // FUN_00414570
+    m_Text.GetExtent(extent);
     // Both extents are widened as unsigned.
     float const extentW = (float)(unsigned)extent[0];
     float const extentH = (float)(unsigned)extent[1];
@@ -408,27 +409,27 @@ void CNNRolloverControl::Draw()
         float const y0 = (float)floor((double)screenY);
         float const padW = m_Width + 3.0f;
         float const padH = m_Height + 2.0f;
-        Win3DPushProjection(); // FUN_00422a70
-        Win3DSetOrtho2D();     // FUN_004225e0
+        Win3DPushProjection();
+        Win3DSetOrtho2D();
         // FUN_00421ba0(+0xd8)
         Win3DColor4Ubv(reinterpret_cast<unsigned char const*>(&m_BackgroundColor));
-        Win3DDisable(WIN3D_TEXTURE2D); // FUN_00421ed0(0xde1)
+        Win3DDisable(WIN3D_TEXTURE2D);
         float const x1 = x0 + padW;
         float const y1 = y0 + padH;
-        Win3DBegin(WIN3D_QUADS); // FUN_00421670(8)
-        Win3DVertex3f(x0, y0, 0.0f);
-        Win3DVertex3f(x1, y0, 0.0f);
-        Win3DVertex3f(x1, y1, 0.0f);
-        Win3DVertex3f(x0, y1, 0.0f);
-        Win3DEnd(); // FUN_00421690
-        Win3DColor4Ubv(g_HUDChromeColorRGBA); // DAT_00679bb4
-        Win3DBegin(WIN3D_LINE_LOOP);           // FUN_00421670(7)
+        Win3DBegin(WIN3D_QUADS);
         Win3DVertex3f(x0, y0, 0.0f);
         Win3DVertex3f(x1, y0, 0.0f);
         Win3DVertex3f(x1, y1, 0.0f);
         Win3DVertex3f(x0, y1, 0.0f);
         Win3DEnd();
-        Win3DPopProjection(); // FUN_00422ab0
+        Win3DColor4Ubv(g_HUDChromeColorRGBA);
+        Win3DBegin(WIN3D_LINE_LOOP);
+        Win3DVertex3f(x0, y0, 0.0f);
+        Win3DVertex3f(x1, y0, 0.0f);
+        Win3DVertex3f(x1, y1, 0.0f);
+        Win3DVertex3f(x0, y1, 0.0f);
+        Win3DEnd();
+        Win3DPopProjection();
     }
 
     FontAtlasSetDrawColor((unsigned)m_ColorIdle); // FUN_00417780(+0xcc)
@@ -443,8 +444,8 @@ void CNNRolloverControl::Draw()
     origin.VerticalAlign = FONT_ALIGN_START;
     origin.DrawChildren(&m_Text, 0.0f, 0.0f);
 
-    Win3DEnable(WIN3D_DEPTH_TEST); // FUN_00421dd0(0xb71)
-    Win3DSetDepthWrite(1);        // FUN_00422190(1)
+    Win3DEnable(WIN3D_DEPTH_TEST);
+    Win3DSetDepthWrite(1);
 }
 
 void CNNRolloverControl::HideRollover()
@@ -468,33 +469,33 @@ CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
     return tip;
 }
 
+// Retail: 0x004b6290
 void NNRolloverTickGlobal(double deltaSeconds)
 {
-    // FUN_004b6290.
     if (g_RolloverSingleton == nullptr)
         return;
     g_RolloverSingleton->TickRollover(deltaSeconds);
 }
 
+// Retail: 0x004b62b0
 void NNRolloverFeedHoverGlobal(ToolTipHoverInfo const* info)
 {
-    // FUN_004b62b0.
     if (g_RolloverSingleton == nullptr)
         return;
     g_RolloverSingleton->FeedHover(info);
 }
 
+// Retail: 0x004b62d0
 void NNRolloverShowHoverGlobal(ToolTipHoverInfo const* info, float holdSeconds)
 {
-    // FUN_004b62d0.
     if (g_RolloverSingleton == nullptr)
         return;
     g_RolloverSingleton->ShowHover(info, holdSeconds);
 }
 
+// Retail: 0x004b62f0
 void NNRolloverShowIDsGlobal(int ids, float holdSeconds)
 {
-    // FUN_004b62f0.
     if (g_RolloverSingleton == nullptr)
         return;
     ToolTipHoverInfo record;
@@ -521,9 +522,9 @@ void NNRolloverShowIDsAtGlobal(int ids, float holdSeconds, float anchorX)
     g_RolloverSingleton->ShowHoverAt(&record, holdSeconds, anchorX);
 }
 
+// Retail: 0x004b65a0
 void NNRolloverHideGlobal()
 {
-    // FUN_004b65a0.
     if (g_RolloverSingleton == nullptr)
         return;
     g_RolloverSingleton->HideRollover();

@@ -11,7 +11,7 @@
 #pragma once
 
 #include "RandomMissionDB.h"
-#include "Common/INIReader.h"                 // Vector
+#include "Common/INIReader.h"
 #include "Common/StateMachine.h"
 
 #include <vector>
@@ -111,9 +111,9 @@ extern unsigned int const RM_MSG_MACHINE_FAILED;      // DAT_06fd3bb0: machine f
 extern unsigned int const RM_MSG_REFRESH_OBJECTIVES;  // DAT_06fd3bac: mission +0x25c = 1, objectives refreshed
 // DAT_06fd3ba8..ba0: ship machine -> runtime machine (CRmShipMessage {group, ship}): a ship
 // destroyed; every member of its group destroyed; the group's last alive flagged member died.
-extern unsigned int const RM_MSG_SHIP_DESTROYED;          // DAT_06fd3ba8
-extern unsigned int const RM_MSG_GROUP_DESTROYED;         // DAT_06fd3ba4
-extern unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED;  // DAT_06fd3ba0
+extern unsigned int const RM_MSG_SHIP_DESTROYED;
+extern unsigned int const RM_MSG_GROUP_DESTROYED;
+extern unsigned int const RM_MSG_GROUP_TARGETS_DESTROYED;
 extern unsigned int const RM_MSG_SOLAR_DESTROYED;         // DAT_06fd3b9c: solar machine, CRmSolarMessage
 // DAT_06fd3b98..b80: loot machine -> runtime machine (CRmLootMessage {loot, value}).
 extern unsigned int const RM_MSG_CRITICAL_LOOT_SPAWNED;    // DAT_06fd3b98: SpawnLoot, a critical loot created
@@ -147,7 +147,7 @@ class CRmTriggerFiredMessage : public CStateMachineMessage
 {
 public:
     CRmTriggerFiredMessage(unsigned int inCookie, bool inFinal, unsigned int inActivator);
-    // FUN_06f71840: StateMachineMessage::operator new(0x28); a failed new returns null.
+    // StateMachineMessage::operator new(0x28); a failed new returns null.
     CStateMachineMessage* Clone() const override;
 
     unsigned int Cookie;            // +0x1c the trigger's Cookie
@@ -176,20 +176,20 @@ enum RmTriggerState
 class CRmTrigger : public CStateMachineMessageHandler
 {
 public:
-    // FUN_06f70ff0: MessageHandler(DAT_06fcf254) at +0x10.
+    // MessageHandler(DAT_06fcf254) at +0x10.
     CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOneShot,
                float inRearmDelay);
 
-    // LAB_06f71090: State 0..4 -> slots 5..9 with (Event, State); always false.
+    // State 0..4 -> slots 5..9 with (Event, State); always false.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    virtual void SetActivator(unsigned int inActivator);            // [4] FUN_06f71080
-    virtual bool OnIdle(CSMEventData const* event, int const& state);    // [5] LAB_06f71100
+    virtual void SetActivator(unsigned int inActivator);
+    virtual bool OnIdle(CSMEventData const* event, int const& state);
     virtual bool OnArmed(CSMEventData const* event, int const& state) = 0; // [6] purecall
-    virtual bool OnFired(CSMEventData const* event, int const& state);   // [7] LAB_06f71140
+    virtual bool OnFired(CSMEventData const* event, int const& state);
     virtual bool OnRearmWait(CSMEventData const* event, int const& state); // [8] FUN_06f711c0
-    virtual bool OnDone(CSMEventData const* event, int const& state);    // [9] LAB_06f9a6f0
-    virtual void Fire();                                            // [10] LAB_06f71240
+    virtual bool OnDone(CSMEventData const* event, int const& state);
+    virtual void Fire();
 
 private:
     unsigned int m_OwnerID;           // +0x1c handler id the fired message goes to
@@ -205,16 +205,16 @@ private:
 class CRmProximityTrigger : public CRmTrigger
 {
 public:
-    // FUN_06f712e0: the base inline with m_OneShot 1 and m_RearmDelay 1.0.
+    // The base inline with m_OneShot 1 and m_RearmDelay 1.0.
     CRmProximityTrigger(unsigned int inCookie, unsigned int inOwnerID, unsigned int inSystemID,
                         Vector const* inCenter, float inRadius,
                         std::vector<CContentPlayerState*> const* inPlayers);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
-    Vector m_Center;                  // +0x40
-    float m_RadiusSq;                 // +0x4c
-    unsigned int m_SystemID;          // +0x50
+    Vector m_Center;
+    float m_RadiusSq;
+    unsigned int m_SystemID;
     std::vector<CContentPlayerState*> const* m_Players;  // +0x54 (the TU61 machine's list)
 };
 
@@ -223,12 +223,12 @@ private:
 class CRmTimerTrigger : public CRmTrigger
 {
 public:
-    // FUN_06f714d0: the base inline with m_OneShot 1 and m_RearmDelay 1.0.
+    // The base inline with m_OneShot 1 and m_RearmDelay 1.0.
     CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay);
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
-    float m_Delay;                    // +0x40
+    float m_Delay;
 };
 
 // TU57 -- fires once no player ship of System is within Radius of Center; the activator is
@@ -245,10 +245,10 @@ public:
     bool OnArmed(CSMEventData const* event, int const& state) override;
 
 private:
-    Vector m_Center;                  // +0x40
-    float m_RadiusSq;                 // +0x4c
-    unsigned int m_SystemID;          // +0x50
-    std::vector<CContentPlayerState*> const* m_Players;  // +0x54
+    Vector m_Center;
+    float m_RadiusSq;
+    unsigned int m_SystemID;
+    std::vector<CContentPlayerState*> const* m_Players;
 };
 
 // TU57 -- machine group (retail 0x54 bytes; vtable 06fbbec0: [0] scalar deleting dtor
@@ -262,20 +262,20 @@ class CRmMachineGroup : public CStateMachineGroup
 public:
     // FUN_06f718b0.
     explicit CRmMachineGroup(IMessageRouter* inRouter);
-    // FUN_06f71920: every id of Machines, then of m_StateMachines, goes to
+    // Every id of Machines, then of m_StateMachines, goes to
     // remove_state_machine(unsigned) (front first); then ~StateMachineGroup.
     ~CRmMachineGroup() override;
 
-    // FUN_06f71bd0: add_state_machine(Machine), then its handler id appended to m_StateMachines.
+    // add_state_machine(Machine), then its handler id appended to m_StateMachines.
     void AddAndRecordStateMachine(CStateMachineMessageHandler* machine);
-    // FUN_06f71da0: the same into Machines.
+    // The same into Machines.
     void AddMachine(CStateMachineMessageHandler* machine);
     // FUN_06f71af0: remove_state_machine(Id); then Id is removed from m_StateMachines, or, when
     // it is not there, from Machines (FUN_06f71f70).
     void RemoveMachine(unsigned int id);
 
 protected:
-    // LAB_06f71a30: while a change is pending: slot 2 with an exit event (type 2), every
+    // While a change is pending: slot 2 with an exit event (type 2), every
     // m_StateMachines id removed, the new state, slot 2 with an enter event (type 1).
     void HandleStateChange() override;
 
@@ -299,7 +299,7 @@ public:
     explicit CRmMachineFailedMessage(int inReason);
     CStateMachineMessage* Clone() const override;
 
-    int Reason;                                     // +0x1c
+    int Reason;
 };
 
 // Vtable 06fbc824: ctor FUN_06f86e40, clone FUN_06f86e70. DestroyMission sends it to every
@@ -310,7 +310,7 @@ public:
     explicit CRmPlayerLeftMessage(unsigned int inPlayerID);
     CStateMachineMessage* Clone() const override;
 
-    unsigned int PlayerID;                          // +0x1c
+    unsigned int PlayerID;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -327,18 +327,18 @@ struct CRmParamText
 protected:
     FmtStr m_Text;                   // +0x04 built by slot 2
 public:
-    int StrID;                      // +0x1c
+    int StrID;
 protected:
     std::vector<int> m_Params;        // +0x20 (alloc byte) / +0x24..+0x2c g_RmTextParamNames values
 
 public:
     CRmParamText();
-    virtual ~CRmParamText();                                  // FUN_06f85550
-    virtual void Parse(INIReader* reader, unsigned int index); // FUN_06f84540
-    // Slot 2, LAB_06f84740: builds Text once (mad lib StrId, Source slot 0 per
+    virtual ~CRmParamText();
+    virtual void Parse(INIReader* reader, unsigned int index);
+    // Builds Text once (mad lib StrId, Source slot 0 per
     // parameter) and returns &Text.
     virtual FmtStr* Build(IRmTextParamSource* source);
-    virtual bool IsEmpty() const;                             // LAB_06f85430
+    virtual bool IsEmpty() const;
 
     std::vector<int> const& GetParams() const { return m_Params; }
 };
@@ -387,20 +387,19 @@ public:
     // The base part of the derived ctors (inlined in FUN_06f90a50 and FUN_06f855f0).
     CRmObjective() = default;
 
-    // Slot 4, FUN_06f85440: new 0x48 member copy; null when new fails.
+    // New 0x48 member copy; null when new fails.
     virtual CRmObjective* Clone() const;
-    // Slot 5, LAB_06ee9e10 (ICF): 1.
     virtual int GetType() const;
-    // Slot 6, LAB_06f85590: a type 7 mission objective whose Type is m_ObjectiveType and whose
+    // A type 7 mission objective whose Type is m_ObjectiveType and whose
     // text is slot 2 built with Machine's text-parameter source (+0x54; null without a
     // machine).
     virtual CMissionObjective* CreateMissionObjective(CMissionObject* inMission,
                                                       CRmRuntimeMachine* machine);
-    // Slot 7, LAB_06ea1470 (ICF): no position.
+    // No position.
     virtual bool GetPosition(Vector* out);
-    // Slot 8, LAB_06f85580: nothing.
+    // Nothing.
     virtual void SetPosition(Vector inPosition);
-    // Slot 9, LAB_06ea1470 (ICF): no system.
+    // No system.
     virtual bool GetSystemID(unsigned int* out);
 
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
@@ -431,20 +430,16 @@ public:
     // FUN_06f855f0: the defaults, then StrId and Params of Source.
     explicit CRmObjectiveNavMarker(CRmParamText const* source);
 
-    // Slot 2, LAB_06f860a0: CRmParamText::Build, and when the text was rebuilt the marker
+    // CRmParamText::Build, and when the text was rebuilt the marker
     // appended after end_mad_lib.
     FmtStr* Build(IRmTextParamSource* source) override;
-    // Slot 4, FUN_06f85790: new 0x5c member copy.
+    // New 0x5c member copy.
     CRmObjective* Clone() const override;
-    // Slot 5, LAB_06ee9660 (ICF): 2.
     int GetType() const override;
-    // Slot 7, LAB_06f86060.
     bool GetPosition(Vector* out) override;
-    // Slot 8, LAB_06f86080.
     void SetPosition(Vector inPosition) override;
-    // Slot 9, LAB_06f858b0.
     bool GetSystemID(unsigned int* out) override;
-    // Slot 10, LAB_06f86030: the three marker fields.
+    // The three marker fields.
     virtual void SetMarker(unsigned int inSystemID, int inValue, Vector inPosition);
 
 protected:
@@ -466,7 +461,7 @@ class CRmObjectiveTargets : public CRmObjectiveNavMarker
 public:
     // FUN_06f858c0: as CRmObjectiveNavMarker's; +0x6c not written (the port starts it null).
     explicit CRmObjectiveTargets(CRmParamText const* source);
-    // FUN_06f85f60: every id unmarked for every player of Players.
+    // Every id unmarked for every player of Players.
     ~CRmObjectiveTargets() override;
 
     // Slot 2 of 06fbc73c is CRmParamText's LAB_06f84740 (no nav marker), not
@@ -475,16 +470,15 @@ public:
     {
         return CRmParamText::Build(source);
     }
-    // Slot 4, FUN_06f85aa0: new 0x70 member copy.
+    // New 0x70 member copy.
     CRmObjective* Clone() const override;
-    // Slot 5, LAB_06f5e540 (ICF): 3.
     int GetType() const override;
-    // Slot 11, LAB_06f85d90: the marker (value 0), InPlayers kept, the text reset; the old
+    // The marker (value 0), InPlayers kept, the text reset; the old
     // ids unmarked for InPlayers, the new ids marked.
     virtual void SetTargets(std::vector<unsigned int> const* inIDs,
                             std::vector<CContentPlayerState*>* inPlayers, unsigned int inSystemID,
                             Vector inPosition);
-    // Slot 12, LAB_06f85c40: slot 11 with the ids of Records' records that are
+    // Slot 11 with the ids of Records' records that are
     // alive (State 2) and have a bit of Mask in Flags.
     virtual void SetTargetRecords(CRmRecordList* records,
                                   std::vector<CContentPlayerState*>* inPlayers,
@@ -513,14 +507,13 @@ public:
     {
         return CRmObjective::Clone();
     }
-    // Slot 2, LAB_06f86230: built once; the marker only when the position is away from the
+    // Built once; the marker only when the position is away from the
     // origin, then append_int(Seconds).
     FmtStr* Build(IRmTextParamSource* source) override;
-    // Slot 5, LAB_06f25080 (ICF): 4.
     int GetType() const override;
-    // Slot 7, LAB_06f861c0: the marker position, only when it is away from the origin.
+    // The marker position, only when it is away from the origin.
     bool GetPosition(Vector* out) override;
-    // Slot 11, LAB_06f86120: the text reset; the marker only for a position away from the
+    // The text reset; the marker only for a position away from the
     // origin; Seconds always.
     virtual void SetCountdown(int inSeconds, unsigned int inSystemID, int inValue,
                               Vector inPosition);

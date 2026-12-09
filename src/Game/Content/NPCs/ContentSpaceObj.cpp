@@ -1,6 +1,6 @@
 // Implementation of the space object base class declared in ContentSpaceObj.h.
 //
-// Retail: Content.dll, TU20 (06eb6c00-06eb7360).
+// Retail: Content.dll.
 
 #include "ContentSpaceObj.h"
 #include "Core/ContentPlayerState.h"
@@ -9,7 +9,8 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::Destroy, DestroyType
 
-// FUN_06eb7260. Nickname chars past [0] are left as they are.
+// Nickname chars past [0] are left as they are.
+// Retail: 0x06eb7260
 CContentSpaceObjParams::CContentSpaceObjParams()
 {
     Nickname.Clear();
@@ -37,7 +38,8 @@ CContentSpaceObjParams::CContentSpaceObjParams(CContentSpaceObjParams const& oth
         ReputationHandle->AddRef();
 }
 
-// FUN_06eb7190. The attacker loop leaves each slot's padding unwritten.
+// The attacker loop leaves each slot's padding unwritten.
+// Retail: 0x06eb7190
 CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
     : SpaceObjID(0)
     , ReputationHandle(params->ReputationHandle)
@@ -61,7 +63,8 @@ CContentSpaceObj::CContentSpaceObj(CContentSpaceObjParams const* params)
 // FUN_06eb7230. ReputationHandle is not released here.
 CContentSpaceObj::~CContentSpaceObj() = default;
 
-// FUN_06eb6e00. Only the first match is sent and erased.
+// Only the first match is sent and erased.
+// Retail: 0x06eb6e00
 void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, unsigned int unused3)
 {
     (void)unused1;
@@ -79,7 +82,7 @@ void CContentSpaceObj::SendPendingComm(unsigned int unused1, unsigned int key, u
     }
 }
 
-// FUN_06eb7070.
+// Retail: 0x06eb7070
 unsigned int CContentSpaceObj::GetAffiliation() const
 {
     if (ReputationHandle != nullptr)
@@ -87,7 +90,7 @@ unsigned int CContentSpaceObj::GetAffiliation() const
     return 0xffffffff;
 }
 
-// FUN_06eb7080.
+// Retail: 0x06eb7080
 int CContentSpaceObj::GetReputation() const
 {
     if (ReputationHandle != nullptr)
@@ -95,13 +98,14 @@ int CContentSpaceObj::GetReputation() const
     return -1;
 }
 
-// FUN_06eb7090.
+// Retail: 0x06eb7090
 void CContentSpaceObj::SetSystem(CSystemInfo* inSystem)
 {
     System = inSystem;
 }
 
-// FUN_06eb70a0. GetLocation's status is ignored here and in the two getters below.
+// GetLocation's status is ignored here and in the two getters below.
+// Retail: 0x06eb70a0
 void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
 {
     Vector position;
@@ -111,7 +115,7 @@ void CContentSpaceObj::GetPlacement(SpaceObjPlacement* out) const
     out->Position = position;
 }
 
-// FUN_06eb70f0.
+// Retail: 0x06eb70f0
 void CContentSpaceObj::GetPosition(Vector* out) const
 {
     Vector position;
@@ -120,7 +124,7 @@ void CContentSpaceObj::GetPosition(Vector* out) const
     *out = position;
 }
 
-// FUN_06eb7130.
+// Retail: 0x06eb7130
 void CContentSpaceObj::GetOrientation(Matrix* out) const
 {
     Vector position;

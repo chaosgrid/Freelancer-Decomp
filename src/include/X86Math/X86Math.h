@@ -30,44 +30,44 @@ struct MathDesc : ComponentDesc
 // Retail vtable slots 0–25. Overload grouping does not match reconstructed Liberty 3dMath.h.
 struct CI3DMathEngine : IDAComponent
 {
-    virtual Genresult DACOM_API Inverse(Matrix& dst, const Matrix& source) = 0;                 // +0x0C
-    virtual Genresult DACOM_API Scale(Matrix& dst, const Matrix& source, float scale) = 0;     // +0x10
-    virtual float DACOM_API Det(const Matrix& source) = 0;                                      // +0x14
+    virtual Genresult DACOM_API Inverse(Matrix& dst, const Matrix& source) = 0;
+    virtual Genresult DACOM_API Scale(Matrix& dst, const Matrix& source, float scale) = 0;
+    virtual float DACOM_API Det(const Matrix& source) = 0;
     virtual Genresult DACOM_API MulQuat(Quaternion& dst, const Quaternion& a,
-                                        const Quaternion& b) = 0;                               // +0x18
+                                        const Quaternion& b) = 0;
     virtual Genresult DACOM_API MulTransform(Transform& dst, const Transform& a,
-                                             const Transform& b) = 0;                           // +0x1C
-    virtual Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) = 0; // +0x20
+                                             const Transform& b) = 0;
+    virtual Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) = 0;
     virtual Genresult DACOM_API TransformQuat(Vector& dst, const Quaternion& quat,
-                                              const Vector& source) = 0;                        // +0x24
+                                              const Vector& source) = 0;
     virtual Genresult DACOM_API TransformXform(Vector& dst, const Transform& xform,
-                                               const Vector& source) = 0;                       // +0x28
+                                               const Vector& source) = 0;
     virtual Genresult DACOM_API TransformMatrix(Vector& dst, const Matrix& mat,
-                                                const Vector& source) = 0;                      // +0x2C
+                                                const Vector& source) = 0;
     virtual Genresult DACOM_API Rotate(Vector& dst, const Transform& xform,
-                                       const Vector& source) = 0;                               // +0x30
+                                       const Vector& source) = 0;
     virtual Genresult DACOM_API InverseRotate(Vector& dst, const Transform& xform,
-                                              const Vector& source) = 0;                        // +0x34
+                                              const Vector& source) = 0;
     virtual Genresult DACOM_API TransposeTransform(Vector& dst, const Matrix& mat,
-                                                   const Vector& source) = 0;                   // +0x38
+                                                   const Vector& source) = 0;
     virtual Genresult DACOM_API InverseTransform(Vector& dst, const Transform& xform,
-                                                 const Vector& source) = 0;                     // +0x3C
+                                                 const Vector& source) = 0;
     virtual Genresult DACOM_API TransformListXform(Vector* dst, const Transform& xform,
-                                                   const Vector* source, int count) = 0;        // +0x40
+                                                   const Vector* source, int count) = 0;
     virtual Genresult DACOM_API TransformListMatrix(Vector* dst, const Matrix& mat,
-                                                    const Vector* source, int count) = 0;       // +0x44
+                                                    const Vector* source, int count) = 0;
     virtual Genresult DACOM_API TransposeTransformList(Vector* dst, const Matrix& mat,
-                                                       const Vector* source, int count) = 0;    // +0x48
+                                                       const Vector* source, int count) = 0;
     virtual Genresult DACOM_API InverseTransformList(Vector* dst, const Transform& xform,
-                                                     const Vector* source, int count) = 0;      // +0x4C
-    virtual Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) = 0; // +0x50
-    virtual Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) = 0;   // +0x54
+                                                     const Vector* source, int count) = 0;
+    virtual Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) = 0;
+    virtual Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) = 0;
     virtual Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a,
-                                          const Quaternion& b, float t) = 0;                    // +0x58
+                                          const Quaternion& b, float t) = 0;
     virtual Genresult DACOM_API GeneralInverse(Transform& dst, float& w,
-                                               const Transform& source) = 0;                    // +0x5C
-    virtual Genresult DACOM_API InvSqrt(float& dst, float x) = 0;                                // +0x60
-    virtual Genresult DACOM_API Sqrt(float& dst, float x) = 0;                                   // +0x64
+                                               const Transform& source) = 0;
+    virtual Genresult DACOM_API InvSqrt(float& dst, float x) = 0;
+    virtual Genresult DACOM_API Sqrt(float& dst, float x) = 0;
 };
 
 // Port-only call helper, not part of the interface: QuatSlerp (+0x58) with the weight's 32 bits

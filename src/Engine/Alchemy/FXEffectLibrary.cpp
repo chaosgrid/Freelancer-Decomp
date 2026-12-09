@@ -57,9 +57,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0621fd50: the unsigned-key map owns archetypes; each stable map
+    // The unsigned-key map owns archetypes; each stable map
     // record also carries borrowed Next/Prev links for insertion-order iteration.
     // Temporary smart-pointer copies preserve the individual reference calls.
+    // Retail: 0x0621fd50
     Genresult DACOM_API CFXEffectLibrary::InsertArchetype(IFxEffectArchetype* archetype,
                                                           unsigned long* outHash)
     {
@@ -211,9 +212,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06220310: failed header reads close only; failed record-count reads
+    // Failed header reads close only; failed record-count reads
     // take the successful leave/close epilogue. Neither path releases the current
     // archetype. Its construction EH owns storage only until construction ends.
+    // Retail: 0x06220310
     Genresult DACOM_API CFXEffectLibrary::LoadALE(IFileSystem* filesys)
     {
         if (filesys->OpenNode(g_ALENodeName) == 0)

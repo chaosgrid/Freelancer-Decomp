@@ -37,17 +37,17 @@ public:
     // restores the vtable.
     virtual ~IVP_Message_Router();
 
-    // 06392220: Category < 0x800 (signed) && CategoryLevels[Category] != 0
+    // Category < 0x800 (signed) && CategoryLevels[Category] != 0
     // && bEnabled != 0.
     int32_t IsCategoryEnabled(int32_t Category) const;
 
-    // 06392250: vsprintf into a 0x1000-byte stack buffer, then slot 0
+    // Vsprintf into a 0x1000-byte stack buffer, then slot 0
     // (Category, Buffer). Retail is a cdecl variadic with the router as the
     // first stack argument -- the MSVC variadic member convention.
     void Report(int32_t Category, const char* Format, ...);
 
-    int32_t bEnabled;                  // +0x04
-    int32_t CategoryLevels[0x800];     // +0x08
+    int32_t bEnabled;
+    int32_t CategoryLevels[0x800];
 };
 
 // DAT_0658c730: constructed by the CRT static-init entry 06392310 and

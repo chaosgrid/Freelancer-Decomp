@@ -15,7 +15,7 @@
 
 #include "Space/Objects/GameObj.h"
 #include "Common/AsteroidSystem.h"
-#include "Common/Csys.h" // Matrix, Vector
+#include "Common/Csys.h"
 
 #include <map>
 
@@ -52,7 +52,7 @@ public:
                                     unsigned d);
 };
 
-// LAB_005250f0 -- the slot-111 body MedAsteroid and DynamicAsteroid share.
+// The slot-111 body MedAsteroid and DynamicAsteroid share.
 unsigned short* CliAsteroidSlot1BcBody(unsigned short* out);
 
 // The value of the field's cube map: one CmnAsteroid cube as the client last saw it, and the
@@ -64,13 +64,13 @@ struct CliAsteroidCube
     CliAsteroidCube();
     // FUN_00526a40 -- memberwise.
     CliAsteroidCube(CliAsteroidCube const& other) = default;
-    // FUN_00524af0: every asteroid still in the map gets MarkForRemoval(true) in map order (the
+    // Every asteroid still in the map gets MarkForRemoval(true) in map order (the
     // ObjDB reap deletes them later), then the inner map is destroyed.
     ~CliAsteroidCube();
 
     CliAsteroidCube& operator=(CliAsteroidCube const&) = delete;
 
-    // FUN_00524cb0 -- one CmnAsteroid change event for this cube: an active cube creates the
+    // One CmnAsteroid change event for this cube: an active cube creates the
     // MedAsteroid for a new asteroid id, an inactive one releases it (FDUMP warnings for a
     // duplicate / an unknown id).
     void ApplyEvent(CmnAsteroid::AsteroidMarker const* event);

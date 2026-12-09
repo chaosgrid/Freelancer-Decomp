@@ -2,32 +2,32 @@
 // loaders, the offer request and tree walk, the path filters of each mission type, and the
 // building of the offers.
 //
-// Retail: Content.dll, TU63.
+// Retail: Content.dll.
 
 #include "RandomMissionGen.h"
 
-#include "Comms/Gcs.h"                // CGcsLine
+#include "Comms/Gcs.h"
 #include "Comms/Voices.h"             // VoiceProperties (g_VoiceProperties is defined here)
 #include "Core/ContentInternal.h"
-#include "Core/IDLists.h"   // AppendUnique
+#include "Core/IDLists.h"
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionDB.h"
-#include "RandomMissionMachine.h"   // RM_RECORD_FLAG_TARGET
-#include "NPCs/Cargo.h"              // GetFactionShipLineArchs (TU44 FUN_06f357d0)
-#include "Encounters/EncounterParameters.h"    // EncounterShip
-#include "Encounters/Formations.h"         // FindFormation (FUN_06efd1a0)
-#include "NPCs/FactionProps.h"       // GetFactionProps, GetFactionNames
-#include "NPCs/NpcNames.h"           // NpcNameRequest, BuildNpcName
-#include "NPCs/NpcArchetypes.h"           // NpcShipArch
-#include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "RandomMission.h"      // CRmTreePath
+#include "RandomMissionMachine.h"
+#include "NPCs/Cargo.h"
+#include "Encounters/EncounterParameters.h"
+#include "Encounters/Formations.h"
+#include "NPCs/FactionProps.h"
+#include "NPCs/NpcNames.h"
+#include "NPCs/NpcArchetypes.h"
+#include "NPCs/PilotPersonalities.h"
+#include "RandomMission.h"
 #include "RandomMissionOffer.h"
-#include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (GetRmZoneAtPosition)
+#include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"        // random_inside_ring (FUN_06f9c100)
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
 #include "Port/MsvcrtCompat.h"
@@ -159,8 +159,8 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 // TU63 -- NpcRankToDiff / Diff2Money
 // =======================================================================================
 
-std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;   // DAT_06fd3cd4
-std::map<float, int> g_RmDiff2Money;                        // DAT_06fd3cec
+std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
+std::map<float, int> g_RmDiff2Money;
 
 // FUN_06f98540 -- [RankAndFormationSizeToDifficulty] "NPCRank = rank, diff1, diff2, ...".
 // A repeated rank appends to the existing entry.
@@ -250,22 +250,19 @@ unsigned int __cdecl RoundRmMoney(unsigned int amount)
 // TU63 -- all reputation groups (DAT_06fd3cb8)
 // =======================================================================================
 
-CRmAllGroupsEnumerator* g_RmAllGroups = nullptr;   // DAT_06fd3d8c
+CRmAllGroupsEnumerator* g_RmAllGroups = nullptr;
 
-// FUN_06f98bf0
 CRmAllGroupsEnumerator::CRmAllGroupsEnumerator()
     : Enumerated(false)
 {
     g_RmAllGroups = this;
 }
 
-// FUN_06f98c90.
 CRmAllGroupsEnumerator::~CRmAllGroupsEnumerator()
 {
     g_RmAllGroups = nullptr;
 }
 
-// LAB_06f98c20.
 char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
 {
     std::vector<unsigned int>::iterator it = m_Groups.begin();
@@ -282,14 +279,14 @@ char CRmAllGroupsEnumerator::Execute(unsigned int groupID)
 // Variables local to this file.
 namespace
 {
-    CRmAllGroupsEnumerator g_RmAllGroupsInstance;   // DAT_06fd3cb8
+    CRmAllGroupsEnumerator g_RmAllGroupsInstance;
 } // namespace
 
 // =======================================================================================
 // TU63 -- generator root (DAT_06fd3c78)
 // =======================================================================================
 
-CRandomMissionGenerator* g_RandomMissionGenerator = nullptr;   // DAT_06fcf25c
+CRandomMissionGenerator* g_RandomMissionGenerator = nullptr;
 
 // Published before the members are built.
 CRmGeneratorRegistration::CRmGeneratorRegistration(CRandomMissionGenerator* generator)
@@ -313,7 +310,7 @@ CRandomMissionGenerator::CRandomMissionGenerator()
     INIReader reader;
     if (OpenContentDataINI("RandomMissions\\NpcRankToDiff.ini", &reader))
     {
-        LoadNpcRankToDifficulty(&reader);                               // FUN_06f98540
+        LoadNpcRankToDifficulty(&reader);
         reader.Close();
     }
 
@@ -339,22 +336,22 @@ CRandomMissionGenerator::CRandomMissionGenerator()
 
     if (OpenContentDataINI("RandomMissions\\RMLootInfo.ini", &reader))
     {
-        LoadRmLootInfo(&reader);                                        // FUN_06f566a0
+        LoadRmLootInfo(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\SolarFormations.ini", &reader))
     {
-        LoadSolarFormations(&reader);                                   // FUN_06f58f30
+        LoadSolarFormations(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\KillableSolars.ini", &reader))
     {
-        LoadKillableSolars(&reader);                                    // FUN_06f95040
+        LoadKillableSolars(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\VignetteCriticalLoot.ini", &reader))
     {
-        LoadVignetteCriticalLoot(&reader);                              // FUN_06f95890
+        LoadVignetteCriticalLoot(&reader);
         reader.Close();
     }
     if (OpenContentDataINI("RandomMissions\\VignetteParams.ini", &reader))
@@ -403,7 +400,7 @@ void CRandomMissionGenerator::Load(INIReader* reader)
         }
         m_Nodes.insert(std::make_pair(node.NodeID, node));
     }
-    Link();                                                             // FUN_06f9dd50
+    Link();
     m_Loaded = true;
 }
 
@@ -422,14 +419,14 @@ void CRandomMissionGenerator::Link()
         for (unsigned int index = 0; index < parent.Children.size(); ++index)
         {
             CRmVignetteNode& child = m_Nodes[parent.Children[index]];
-            child.Parents.insert(child.Parents.end(), parent.NodeID);  // FUN_06eb5770
+            child.Parents.insert(child.Parents.end(), parent.NodeID);
         }
     }
 
     m_RootNodeID = m_Nodes.begin()->first;
     for (;;)
     {
-        CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;           // FUN_06f7b0f0
+        CRmVignetteNode& node = m_Nodes.find(m_RootNodeID)->second;
         if (node.Parents.empty())
             break;
         m_RootNodeID = node.Parents[0];
@@ -457,14 +454,13 @@ void CRandomMissionGenerator::Link()
     {
         CRmVignetteNode& node = it->second;
         if (node.Implemented && node.Children.empty())
-            m_LeafNodeIDs.insert(m_LeafNodeIDs.end(), node.NodeID);        // FUN_06f937c0
+            m_LeafNodeIDs.insert(m_LeafNodeIDs.end(), node.NodeID);
     }
 
     PropagateDifficultyWindows(m_RootNodeID);
     m_Linked = true;
 }
 
-// FUN_06f9da60.
 void CRandomMissionGenerator::DisableChildren(std::vector<unsigned int> const* childIDs)
 {
     for (unsigned int index = 0; index < childIDs->size(); ++index)
@@ -539,7 +535,6 @@ CRmDifficultyWindow::CRmDifficultyWindow()
 {
 }
 
-// FUN_06f9d500
 CRmDifficultyWindow::CRmDifficultyWindow(float inMin, float inMax)
     : m_Min(inMin)
     , m_Max(inMax)
@@ -576,7 +571,6 @@ void CRmDifficultyWindow::Parse(INIReader* reader)
     m_Max = reader->GetValueFloat(1);
 }
 
-// LAB_06f9cfd0
 void CRmDifficultyWindow::Set(float inMin, float inMax)
 {
     m_Min = inMin;
@@ -589,19 +583,16 @@ bool CRmDifficultyWindow::Equals(CRmDifficultyWindow const* other) const
     return other->m_Min == m_Min && other->m_Max == m_Max;
 }
 
-// FUN_06f9dcb0.
 void CRmDifficultyWindow::Add(CRmDifficultyWindow const* other)
 {
     m_Min = other->m_Min + m_Min;
     m_Max = other->m_Max + m_Max;
 }
 
-// FUN_06f9dcd0.
 CRmDifficultyWindowList::~CRmDifficultyWindowList()
 {
 }
 
-// FUN_06f98d40.
 void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
 {
     for (std::list<CRmDifficultyWindow>::iterator it = Windows.begin(); it != Windows.end();
@@ -610,10 +601,9 @@ void CRmDifficultyWindowList::AddUnique(CRmDifficultyWindow const* window)
         if (window->GetMin() == it->GetMin() && window->GetMax() == it->GetMax())
             return;
     }
-    Windows.push_back(*window);                                         // FUN_06fa4160
+    Windows.push_back(*window);
 }
 
-// FUN_06f9f860.
 void CRmDifficultyWindowList::PushBack(CRmDifficultyWindow const* window)
 {
     Windows.push_back(*window);
@@ -651,7 +641,7 @@ void CRmOfferText::Parse(INIReader* reader)
         if (newEntry)
         {
             newEntry = false;
-            m_Entries.insert(m_Entries.end(), RmOfferTextEntry());         // FUN_06fa1eb0
+            m_Entries.insert(m_Entries.end(), RmOfferTextEntry());
             entry = &m_Entries.back();
         }
 
@@ -688,7 +678,6 @@ void CRmOfferText::Parse(INIReader* reader)
     }
 }
 
-// LAB_06f99390.
 bool CRmOfferText::IsEmpty() const
 {
     return m_Entries.empty();
@@ -879,14 +868,12 @@ void RmCommSequence::Parse(INIReader* reader)
     }
 }
 
-// FUN_06f9efb0
 CRmVignetteParams::CRmVignetteParams()
     : Weight(0.0f)
     , AllowableZoneTypes(VIGNETTE_ZONE_OPEN | VIGNETTE_ZONE_FIELD | VIGNETTE_ZONE_EXCLUSION)
 {
 }
 
-// FUN_06f9f100
 CRmVignetteParams::~CRmVignetteParams()
 {
 }
@@ -1008,7 +995,6 @@ void CRmVignetteNode::Load(INIReader* reader)
         Params.Weight = 1.0f;
 }
 
-// FUN_06f99d60.
 bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
 {
     if (reader->IsValue("node_id"))
@@ -1038,14 +1024,13 @@ bool CRmVignetteNode::ParseCommonKey(INIReader* reader)
 // Variables local to this file.
 namespace
 {
-    CRandomMissionGenerator g_RandomMissionGeneratorInstance;   // DAT_06fd3c78
+    CRandomMissionGenerator g_RandomMissionGeneratorInstance;
 } // namespace
 
 // =======================================================================================
 // TU63 -- offer request, tree path, path filters
 // =======================================================================================
 
-// FUN_06f9cac0.
 RmOfferQuery::RmOfferQuery()
     : OfferGroup(-1)
     , EnemyGroup(0xffffffff)
@@ -1110,7 +1095,7 @@ CRmPathFilter::CRmPathFilter()
 {
 }
 
-// FUN_06ea1450.
+// Retail: 0x06ea1450
 int CRmPathFilter::Slot00() const
 {
     return 0;
@@ -1218,7 +1203,7 @@ CRmDestroySolarsFilter::CRmDestroySolarsFilter()
 {
 }
 
-// FUN_06f06190.
+// Retail: 0x06f06190
 bool CRmDestroySolarsFilter::HasMissionType() const
 {
     return m_Cavalry;
@@ -1292,37 +1277,34 @@ int CRmDestroySolarsFilter::Slot06() const
     return 1;
 }
 
-// FUN_06ea1480.
+// Retail: 0x06ea1480
 bool CRmCavalryFilter::HasMissionType() const
 {
     return false;
 }
 
-// FUN_06f9a6f0.
 bool CRmCavalryFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
 }
 
-// FUN_06ea1480.
+// Retail: 0x06ea1480
 bool CRmDestroyShipsFilter::HasMissionType() const
 {
     return false;
 }
 
-// FUN_06f9a6f0.
 bool CRmDestroyShipsFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
 }
 
-// FUN_06ea1480.
+// Retail: 0x06ea1480
 bool CRmLootItemFilter::HasMissionType() const
 {
     return false;
 }
 
-// FUN_06f9a6f0.
 bool CRmLootItemFilter::ApplyNode(CRmVignetteNode const* /*Node*/, char /*Bit*/)
 {
     return false;
@@ -1341,20 +1323,18 @@ char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT] = {
     "friendly_ships_after_30_s", "friendly_ships_come_in_to_whoop_up",
 };
 
-// FUN_06f9b390.
 CRmAssassinateFilter::CRmAssassinateFilter()
 {
     for (int index = 0; index < RM_ASN_NODE_COUNT; ++index)
         m_Flags[index] = false;
 }
 
-// LAB_06f9a400.
 int CRmAssassinateFilter::Slot00() const
 {
     return m_Flags[RM_ASN_ASSASSINATE_SHIP] ? 2 : 3;
 }
 
-// FUN_06ea1480.
+// Retail: 0x06ea1480
 bool CRmAssassinateFilter::HasMissionType() const
 {
     return false;
@@ -1380,7 +1360,7 @@ bool CRmAssassinateFilter::ApplyNode(CRmVignetteNode const* node, char bit)
     return false;
 }
 
-// FUN_06ea1450 (slot 3).
+// Retail: 0x06ea1450
 CRmPathFilter* CRmAssassinateFilter::Specialize() const
 {
     return nullptr;
@@ -1601,7 +1581,7 @@ bool CRandomMissionGenerator::ChooseTreePath(CRmTreePath* outPath, unsigned int 
 
 // Declared in Comms/Voices.h with its loader and lookup (Voices.cpp); the definition stays
 // here so that its static initialiser keeps its place in this TU.
-std::vector<VoiceProperties> g_VoiceProperties;   // DAT_06fd3d90
+std::vector<VoiceProperties> g_VoiceProperties;
 
 // =======================================================================================
 // TU63 -- building the TU61 offer (RandomMissionOffer.h)
@@ -1643,13 +1623,13 @@ namespace
     // 0.5 is DAT_06fb74e0.
     float RemapRmOfferDifficulty(float difficulty)
     {
-        double const logThreshold = 0.900376;       // DAT_06fbccd0 3feccfe1'54434e33
-        double const logScale = 6.3693;             // DAT_06fbcca8 40197a29'c779a6b5
-        double const logOffset = 13.668;            // DAT_06fbcca0 402b5604'189374bc
-        double const cubeScale = 15.193;            // DAT_06fbccc8 402e62d0'e5604189
-        double const squareScale = 28.236;          // DAT_06fbccc0 403c3c6a'7ef9db23
-        double const linearScale = 28.682;          // DAT_06fbccb8 403cae97'8d4fdf3b
-        double const cubicOffset = 1.0113;          // DAT_06fbccb0 3ff02e48'e8a71de7
+        double const logThreshold = 0.900376;
+        double const logScale = 6.3693;
+        double const logOffset = 13.668;
+        double const cubeScale = 15.193;
+        double const squareScale = 28.236;
+        double const linearScale = 28.682;
+        double const cubicOffset = 1.0113;
 
         double const d = (double)difficulty;
         double mapped = 0.0;
@@ -2188,7 +2168,7 @@ namespace
                     solar.ArchetypeID = arch->ArchetypeID;
                     solar.LoadoutID = arch->LoadoutID;
 
-                    float const fractionCap = 0.999f;                                   // 0x3f7fbe77
+                    float const fractionCap = 0.999f;
                     float fraction = (scaled - arch->DifficultyMin) /
                                      (arch->DifficultyMax - arch->DifficultyMin);
                     if (!(fraction < fractionCap))
@@ -2219,7 +2199,6 @@ namespace
     }
 } // namespace
 
-// FUN_06f9af40.
 void CRmDestroySolarsFilter::SpawnSolars(
     RmOfferQuery const* query, unsigned int enemyGroup, float difficulty,
     RmSolarFormation* formation,

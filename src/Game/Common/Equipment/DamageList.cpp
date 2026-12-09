@@ -12,25 +12,25 @@
 // DamageEntry
 // ============================================================================
 
+// Retail: 0x06280f00
 DamageEntry::DamageEntry()
     : SubObjID(0)
     , HitPts(-1.0f)
     , Fate(SubObjFate::NONE)
 {
-    // FUN_06280f00
 }
 
+// Retail: 0x062bbb20
 bool DamageEntry::operator==(DamageEntry const& other) const
 {
-    // FUN_062bbb20
     return SubObjID == other.SubObjID
         && HitPts == other.HitPts
         && Fate == other.Fate;
 }
 
+// Retail: 0x062bbb50
 bool DamageEntry::operator!=(DamageEntry const& other) const
 {
-    // FUN_062bbb50
     return !(*this == other);
 }
 
@@ -70,6 +70,7 @@ DamageList::DamageList()
     // Cause/InflictorId/inflictorOwner are +0x08/+0x0c/+0x10/+0x14/+0x18.
 }
 
+// Retail: 0x06280fc0
 DamageList::DamageList(DamageList const& other)
     : Entries(other.Entries)
     , Count(other.Count)
@@ -78,12 +79,11 @@ DamageList::DamageList(DamageList const& other)
     , InflictorID(other.InflictorID)
     , InflictorOwner(other.InflictorOwner)
 {
-    // FUN_06280fc0
 }
 
+// Retail: 0x06281070
 DamageList& DamageList::operator=(DamageList const& other)
 {
-    // FUN_06281070
     if (this != &other)
     {
         Entries = other.Entries;
@@ -144,9 +144,9 @@ float DamageList::GetHitPtsLeft(unsigned short subObjID) const
     return -1.0f;
 }
 
+// Retail: 0x06263a70
 DamageCause DamageList::GetCause() const
 {
-    // FUN_06263a70 (ICF-folded)
     return Cause;
 }
 
@@ -162,9 +162,9 @@ unsigned int DamageList::GetInflictorID() const
     return InflictorID;
 }
 
+// Retail: 0x0633bad0
 void DamageList::SetInflictorID(unsigned int id)
 {
-    // FUN_0633bad0
     InflictorID = id;
 }
 
@@ -173,9 +173,9 @@ unsigned int DamageList::GetInflictorOwnerPlayer() const
     return InflictorOwner;
 }
 
+// Retail: 0x0629afd0
 void DamageList::SetInflictorOwnerPlayer(unsigned int player)
 {
-    // FUN_0629afd0
     InflictorOwner = player;
 }
 
@@ -184,15 +184,15 @@ bool DamageList::IsDestroyed() const
     return Destroyed;
 }
 
+// Retail: 0x06309b50
 void DamageList::SetDestroyed(bool value)
 {
-    // FUN_06309b50
     Destroyed = value;
 }
 
+// Retail: 0x06280fb0
 bool DamageList::IsInflictorAPlayer() const
 {
-    // FUN_06280fb0
     return InflictorOwner != 0;
 }
 

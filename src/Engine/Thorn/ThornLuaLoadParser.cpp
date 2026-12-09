@@ -62,7 +62,8 @@ namespace
     unsigned int g_LoadDurationMs = 0; // DAT_06f61df8, SCENE descriptor duration.
     unsigned int g_TableEntryCount = 0; // DAT_06f61e04, first-pass table entries.
 
-    // LAB_06f25320: count argument 2 only when it is a table.
+    // Count argument 2 only when it is a table.
+    // Retail: 0x06f25320
     void CountTableEntry()
     {
         if (lua_istable(lua_lua2C(2)) != 0)
@@ -137,7 +138,8 @@ namespace
         return lua_istable(table) != 0 ? GetIndex(table, index) : g_ThornLuaNil;
     }
 
-    // FUN_06f2e140: table/key lookup, cached fallback, nil gate, _ftol.
+    // Table/key lookup, cached fallback, nil gate, _ftol.
+    // Retail: 0x06f2e140
     bool ReadIntField(lua_Object table, const char* key, int* outValue)
     {
         const lua_Object value = GetFieldOrNil(table, key);
@@ -147,7 +149,8 @@ namespace
         return true;
     }
 
-    // FUN_06f2e060: the float store happens before caller-side conversion.
+    // The float store happens before caller-side conversion.
+    // Retail: 0x06f2e060
     bool ReadFloatField(lua_Object table, const char* key, float* outValue)
     {
         const lua_Object value = GetFieldOrNil(table, key);
@@ -157,7 +160,8 @@ namespace
         return true;
     }
 
-    // FUN_06f2a1e0: the component is temporary; QI publishes into owner+24.
+    // The component is temporary; QI publishes into owner+24.
+    // Retail: 0x06f2a1e0
     int CreateCurveFromLua(IParamCurve** output, lua_Object curveTable)
     {
         struct CurveComponentOwner
@@ -600,8 +604,9 @@ namespace
         return lua_gettable();
     }
 
-    // FUN_06f27c10, shared by traced LIGHT/entity consumers. A pointer keeps the float
+    // Shared by traced LIGHT/entity consumers. A pointer keeps the float
     // argument's bits intact until the retail FLD after lua_pushobject.
+    // Retail: 0x06f27c10
     lua_Object GetLightFloatIndex(lua_Object table, const float* index)
     {
         if (lua_istable(table) == 0)
@@ -621,7 +626,8 @@ namespace
         return GetLightFloatIndex(table, &floatIndex);
     }
 
-    // FUN_06f28750: X and Y are float locals; Z goes from the double straight to the output.
+    // X and Y are float locals; Z goes from the double straight to the output.
+    // Retail: 0x06f28750
     bool ReadVec3Complete(lua_Object table, float* output)
     {
         for (unsigned int index = 1; index <= 3; ++index)
@@ -821,7 +827,8 @@ namespace
         ReadLightInlineVector(table, &out->x, floatProbe);
     }
 
-    // FUN_06f27fe0 — entity LIGHT and event type 4 share this table.
+    // Entity LIGHT and event type 4 share this table.
+    // Retail: 0x06f27fe0
     void LoadLightProps(lua_Object light, ThornLightProps* props, int* mask)
     {
         int loadedMask = 0;
@@ -924,7 +931,7 @@ namespace
         const int entryMask = *mask;
         if ((entryMask & THORN_LIGHT_BIT_COLOR) != 0)
         {
-            const float COLOR_SCALE = 1.0f / 255.0f; // 0x3b808081
+            const float COLOR_SCALE = 1.0f / 255.0f;
             const int* colors = props->Color;
             float* diffuse = props->D3d.Diffuse;
             // Each integer is widened to double, so it enters the product unrounded as with FILD.
@@ -996,7 +1003,8 @@ namespace
         return !(number >= 0.0 && number <= 0.0);
     }
 
-    // FUN_06f2a5b0: mutate the live packet in the order of the Lua callbacks.
+    // Mutate the live packet in the order of the Lua callbacks.
+    // Retail: 0x06f2a5b0
     int LoadIkProps(lua_Object props, ThornStartIkDesc* destination)
     {
         lua_Object value = GetFieldOrNil(props, "end_effector");
@@ -1911,7 +1919,8 @@ namespace
             RegisterThornLuaConstants();
         }
 
-        ~CThornLuaLoadParser() { lua_setstate(m_OldState); } // FUN_06f250c0.
+        // Retail: 0x06f250c0
+        ~CThornLuaLoadParser() { lua_setstate(m_OldState); }
 
         void* DACOM_API Destroy(unsigned int flags) override
         {

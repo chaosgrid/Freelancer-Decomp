@@ -323,7 +323,7 @@ public:
     // call the scalar deleting dtor (delete flag) and return 0, else re-read the count.
     unsigned int Release();
 
-    unsigned int UsageCount;                    // +0x04
+    unsigned int UsageCount;
 };
 
 // ===========================================================================
@@ -458,8 +458,8 @@ const unsigned int PACKET_NO_MEMORY = 5;
 // (src/Network/RPCLocal/Transport.h).
 // ===========================================================================
 struct PacketTypeInfo {
-    PacketFactoryFn Factory;    // +0x00
-    std::string Name;            // +0x04
+    PacketFactoryFn Factory;
+    std::string Name;
 };
 
 // A CRPCRefObject of 0x1c bytes (FUN_06d95e50): use count 1, the map at +0x08, its own

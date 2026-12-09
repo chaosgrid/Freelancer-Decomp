@@ -57,9 +57,10 @@ namespace
         *value = static_cast<float>(widened * RPC_SERVER_INVERSE_255);
     }
 
-    // 06c089bc, the hull byte: the int hit points are rounded to a float before the divide by
+    // The hull byte: the int hit points are rounded to a float before the divide by
     // GetArchMaxHitPts (widened to double, exact), then * 255.0, _ftol, low byte. A zero maximum
     // divides to an infinity whose _ftol result (0x8000000000000000) has a low byte of 0, as in retail.
+    // Retail: 0x06c089bc
     unsigned char RPCServerQuantizeHull(int hitPts, unsigned int archetypeID) {
         const float points = (float)hitPts;
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
@@ -67,7 +68,8 @@ namespace
             (__int64)(points / (double)maxHitPts * RPC_SERVER_SCALE_255));
     }
 
-    // 06c0928a, the inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
+    // The inverse: max * (zero-extended byte * 1/255), _ftol; the low dword is stored.
+    // Retail: 0x06c0928a
     int RPCServerExpandHull(unsigned char encoded, unsigned int archetypeID) {
         const int maxHitPts = Archetype::GetArchMaxHitPts(archetypeID);
         const int widened = (int)encoded;
@@ -136,7 +138,8 @@ RPCServerCreateObjectFields::RPCServerCreateObjectFields()
 // Helpers local to this file.
 namespace
 {
-    // 06c08ac0, one record; the node's record is used untested.
+    // One record; the node's record is used untested.
+    // Retail: 0x06c08ac0
     bool RPCServerEncodeCreateObjectEquip(RPCWireStream& stream,
         const RPCEquipWireRecord* record) {
         unsigned char flags = 0;
@@ -265,8 +268,9 @@ unsigned int CDAPacket::EncodeCreateObject(RPCWireStream& stream,
 // Helpers local to this file.
 namespace
 {
-    // 06c09341, one record into the zeroed 0x18 block. Returns 0, the stream error, or (RC) 5
+    // One record into the zeroed 0x18 block. Returns 0, the stream error, or (RC) 5
     // when the hardpoint text allocation fails.
+    // Retail: 0x06c09341
     unsigned int RPCServerDecodeCreateObjectEquip(CDAPacket& packet,
         RPCWireStream& stream, RPCEquipWireRecord* record) {
         unsigned char flags = 0;

@@ -30,7 +30,7 @@ namespace AlchemyImpl
 
         Genresult DACOM_API SpawnParticle(const ParticleSpawn* spawn, float age, float duration) override;
 
-        // FUN_0620de30: the per-node update on outer +0x14, run every frame by the
+        // The per-node update on outer +0x14, run every frame by the
         // IAlchemy UpdateNodes walk. `*(outer+0x90) += Dt` is Age_.
         Genresult DACOM_API UpdateNode(float dt) override;
         // Outer +0x8C FUN_0620e1b0 (`ADD [ESP+4],0xc; JMP`) -> FUN_062050c0. See the .cpp.
@@ -61,23 +61,23 @@ namespace AlchemyImpl
         // node+0x4c) and the previous ring's centre.
         struct BeamRingState
         {
-            unsigned short Idx[4];  // +0x00
-            long Counter;           // +0x08
-            CFLBeamAppearance* Node; // +0x0c
-            Transform Xform;        // +0x10
-            float PrevPos[3];       // +0x40
+            unsigned short Idx[4];
+            long Counter;
+            CFLBeamAppearance* Node;
+            Transform Xform;
+            float PrevPos[3];
         };
 
-        // FUN_06206850: blend, texture, fill mode (scoped) and the node's view transform.
+        // Blend, texture, fill mode (scoped) and the node's view transform.
         void ApplyDrawState();
-        // FUN_06205720: the ribbon over the particle list (newest first).
+        // The ribbon over the particle list (newest first).
         void FillRibbon();
-        // FUN_06205f00: half width, {R, G, B, A} and the ring's V for particle P.
+        // Half width, {R, G, B, A} and the ring's V for particle P.
         void EvalRingParams(const BeamRingState& state, const PooledParticle* p, float* outHalfWidth,
                             float* outRGBA, float* outV);
         // The callers' packing of that {R, G, B, A} into a diffuse colour.
         static unsigned long PackRingColor(const float* rgba);
-        // FUN_06206020: one ring of four vertices at Pos, joined to the previous ring.
+        // One ring of four vertices at Pos, joined to the previous ring.
         void EmitRing(BeamRingState& state, const PooledParticle* p, const float* pos);
         // The join both of them inline once Idx[0] != 0xffff: flag 2 -> a centre vertex and
         // eight triangles (FUN_06208b00 order), else two quads (FUN_06208b50 order).

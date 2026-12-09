@@ -94,7 +94,7 @@ CDPClient::~CDPClient()
 
 // Copy ctor @ 0x2ec0 / operator= @ 0x3030 are the compiler's memberwise members (implicit).
 
-// Retail .text:065c22e0.
+// Retail: 0x065c22e0
 IDirectPlay8Client* CDPClient::GetClient()
 {
     return m_Client;
@@ -120,7 +120,7 @@ void CDPClient::Cleanup()
 
 // Retail DALib.dll.c CDPClient::AddConnectAttempt @ 0x2340. host and password are stored
 // verbatim (DirectPlay consumes wchar_t URLs); a null password is stored as the empty string
-// (0x065c7470).
+// Retail: 0x065c7470
 bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
 {
     if (m_Connected)
@@ -327,25 +327,25 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
     return true;
 }
 
-// Retail .text:065c2bc0.
+// Retail: 0x065c2bc0
 unsigned long CDPClient::GetLastMsgTimestamp()
 {
     return s_LastMsgReceivedTime;
 }
 
-// Retail .text:065c2c40.
+// Retail: 0x065c2c40
 bool CDPClient::IsPingOutstanding()
 {
     return s_PingReceiveCount < s_PingSendCount;
 }
 
-// Retail .text:065c2c50.
+// Retail: 0x065c2c50
 void CDPClient::SetSourcePort(unsigned long port)
 {
     s_SourcePort = port;
 }
 
-// Retail .text:065c2c60.
+// Retail: 0x065c2c60
 unsigned long CDPClient::GetLinkQuality()
 {
     return s_LinkQuality;
@@ -391,7 +391,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     {
     case DPN_MSGID_ASYNC_OP_COMPLETE:
     {
-        // .text:065c1b33
         if (self == nullptr)
             break;
         const DPNMSG_ASYNC_OP_COMPLETE* const msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(msgData);
@@ -401,7 +400,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_CONNECT_COMPLETE:
     {
-        // .text:065c1acd
         if (self == nullptr)
             break;
         s_LastMsgReceivedTime = timeGetTime();
@@ -535,7 +533,6 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_TERMINATE_SESSION:
     {
-        // .text:065c1b5a
         if (self == nullptr)
             break;
         s_LastMsgReceivedTime = timeGetTime();
@@ -597,7 +594,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         }
         case MSG_CONNECT_COMPLETE:
         {
-            // .text:065c1eda
             if (msg->ConnectResult == 0)
             {
                 m_Connected = true;
@@ -619,7 +615,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             break;
         }
         case MSG_DISCONNECTED:
-            // .text:065c1fc8
             s_PingSendTime = timeGetTime();
             s_PingReceiveTime = 0;
             s_PingSendCount = 0;
@@ -630,7 +625,6 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             break;
         case MSG_ENUM_HOSTS_RESPONSE:
         {
-            // .text:065c1ff8
             DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msg->Data);
             OnAddHost(response);
             response->pAddressSender->Release();

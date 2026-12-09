@@ -35,7 +35,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <stdexcept>   // std::out_of_range (Server_VibeID_Free, FUN_06d15f90)
+#include <stdexcept>
 #include <vector>
 #include <list>
 #include <cwchar>      // wcslen / wcstombs / swprintf
@@ -140,7 +140,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
              active = g_Players.TraverseActive(active)) {
             g_ClientInterface->SendServerSetReputation(active->ClientID, info);
         }
-        ::operator delete(info.Relations);                              // FUN_06d5ffb0
+        ::operator delete(info.Relations);
         return;
     }
 
@@ -168,6 +168,7 @@ namespace Reputation {
 
 // pub::Reputation::Alloc -- retail 0x7f0f0: Server_VibeID_Alloc, Vibe::Alloc, Vibe::SetName,
 // Server_NotifyRepChange.
+// Retail: 0x06320720
 SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const FmtStr& nicknameFmtstr) {
     unsigned int vibeID = (unsigned int)vibeHandle;
     Server_VibeID_Alloc(&vibeID);
@@ -184,6 +185,7 @@ SERVER_API int __cdecl Alloc(int& vibeHandle, const FmtStr& nameFmtstr, const Fm
 
 // pub::Reputation::Free -- retail 0x7f3e0. No guard: Vibe::Free, then the bitmap bit is
 // cleared through the same reference (Server_VibeID_Free throws for >= 0x1000).
+// Retail: 0x06320ae0
 SERVER_API int __cdecl Free(const int& vibeHandle) {
     int result = GlobalReputation::Vibe::Free(vibeHandle);
     Server_VibeID_Free(reinterpret_cast<unsigned int const*>(&vibeHandle));
@@ -191,6 +193,7 @@ SERVER_API int __cdecl Free(const int& vibeHandle) {
 }
 
 // pub::Reputation::GetAffiliation -- retail 0x7f400. 0xFFFFFFFF on failure.
+// Retail: 0x06321720
 SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAffiliation) {
     int result = GlobalReputation::Vibe::GetAffiliation(vibeHandle, outAffiliation, true);
     if (result == 0) return 0;
@@ -199,6 +202,7 @@ SERVER_API int __cdecl GetAffiliation(const int& vibeHandle, unsigned int& outAf
 }
 
 // pub::Reputation::SetAffiliation -- retail 0x7f430. No guard.
+// Retail: 0x063213b0
 SERVER_API int __cdecl SetAffiliation(const int& vibeHandle, const unsigned int& affiliation) {
     int result = GlobalReputation::Vibe::SetAffiliation(vibeHandle, affiliation, false);
     if (result == 0) {
@@ -376,6 +380,7 @@ SERVER_API int __cdecl GetShortGroupName(const unsigned int& groupID, unsigned i
 }
 
 // pub::Reputation::GetGroupFeelingsTowards -- retail 0x7f870. Only -1 maps to -2.
+// Retail: 0x06320fc0
 SERVER_API int __cdecl GetGroupFeelingsTowards(const int& vibeHandle, const unsigned int& groupID, float& outFeeling) {
     int result = GlobalReputation::Vibe::GetGroupFeelingsTowards(vibeHandle, groupID, outFeeling);
     if (result != -1) return 0;

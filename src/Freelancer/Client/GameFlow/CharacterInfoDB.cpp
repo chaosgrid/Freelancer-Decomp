@@ -6,14 +6,14 @@
 
 #include "CharacterInfoDB.h"
 
-#include "DALib/DALib.h"              // DALib::g_Anim
-#include "Common/FLIDMaker.h"          // CreateID
+#include "DALib/DALib.h"
+#include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
-#include "Common/Costume.h"     // CostumeDescriptions, GetCostumeDescriptions
-#include "Common/CmnMisc.h"        // DAEngine_create_filesystem / DAEngine_release_filesystem
-#include "DACOM/DACOM.h"              // FDUMP
+#include "Common/Costume.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"     // IAnimation2
-#include "ReadFile/ReadFile.h"           // IFileSystem
+#include "ReadFile/ReadFile.h"
 
 #include <cstdint>
 #include <string.h>
@@ -21,7 +21,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    char const g_CharacterInfoCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp"; // 0x005caddc
+    char const g_CharacterInfoCpp[] = "E:\\FL\\Scratch\\Source\\Client\\gf\\CharacterInfo.cpp";
     char const g_FailedToOpen[] = "%s(%d) : *** WARNING: Failed to open %s\n";                 // 0x005cadb0
 
     // The "no script" value of +0x2c.
@@ -38,21 +38,21 @@ namespace
         std::string const* File;
     };
 
-    // LAB_00434f20 (cdecl): one Animation\Script directory -> AddScript(Name, Ctx->File).
+    // One Animation\Script directory -> AddScript(Name, Ctx->File).
+    // Retail: 0x00434f20
     void __cdecl AddEnumeratedScript(char const* name, void* context)
     {
         ScriptEnumContext* const ctx = static_cast<ScriptEnumContext*>(context);
         ctx->DB->AddScript(name, ctx->File);
     }
 
-    // DAT_00668660.
     CharacterInfoDB g_CharacterInfoDB;
 } // namespace
 
+// Retail: 0x004349f0
 CharacterInfoDB::CharacterInfoDB()
     : m_AnimScript(NoAnimScript())
 {
-    // FUN_004349f0.
 }
 
 CharacterInfoDB::~CharacterInfoDB()
@@ -86,7 +86,7 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
         {
             char const* names[1];
             names[0] = script.Name.c_str();
-            DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, 1); // slot 30
+            DALib::g_Anim->AddScriptNames(m_AnimScript, file, names, 1);
             DAEngineReleaseFilesystem(&file);
         }
         else
@@ -99,9 +99,9 @@ void* CharacterInfoDB::AcquireScript(unsigned id)
     return m_AnimScript;
 }
 
+// Retail: 0x00434e20
 void CharacterInfoDB::ReleaseScript(unsigned id)
 {
-    // FUN_00434e20.
     std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(id);
     if (it == m_Scripts.end())
     {
@@ -116,18 +116,17 @@ void CharacterInfoDB::ReleaseScript(unsigned id)
     }
     char const* names[1];
     names[0] = script.Name.c_str();
-    DALib::g_Anim->RemoveScriptNames(m_AnimScript, names, 1); // slot 31
+    DALib::g_Anim->RemoveScriptNames(m_AnimScript, names, 1);
 }
 
+// Retail: 0x00434e90
 void* CharacterInfoDB::AcquireScriptByName(char const* name)
 {
-    // FUN_00434e90.
     return AcquireScript(CreateID(name));
 }
 
 void CharacterInfoDB::ReleaseScriptByName(char const* name)
 {
-    // FUN_00434eb0 (FUN_00434e20 inlined).
     ReleaseScript(CreateID(name));
 }
 
@@ -193,9 +192,9 @@ void CharacterInfoDB::Load(CostumeDescriptions const* descs)
     }
 }
 
+// Retail: 0x00435320
 void CharacterInfoDB::QueueScript(char const* name)
 {
-    // FUN_00435320.
     std::map<unsigned, CharacterScript>::iterator const it = m_Scripts.find(CreateID(name));
     if (it == m_Scripts.end())
     {
@@ -204,9 +203,9 @@ void CharacterInfoDB::QueueScript(char const* name)
     m_Queued.push_back(&it->second);
 }
 
+// Retail: 0x004353a0
 void CharacterInfoDB::FlushQueuedScripts()
 {
-    // FUN_004353a0.
     for (;;)
     {
         if (m_Queued.empty())
@@ -268,15 +267,15 @@ void CharacterInfoDB::FlushQueuedScripts()
     }
 }
 
+// Retail: 0x004356c0
 CharacterInfoDB* GetCharacterInfoDB()
 {
-    // FUN_004356c0.
     return &g_CharacterInfoDB;
 }
 
+// Retail: 0x004354e0
 void LoadCharacterInfo()
 {
-    // FUN_004354e0.
     g_CharacterInfoDB.Load(GetCostumeDescriptions());
 }
 
@@ -293,9 +292,9 @@ void CharacterInfoDB::Shutdown()
     }
 }
 
+// Retail: 0x004355e0
 void PreloadCharacterScripts()
 {
-    // FUN_004355e0.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     for (std::list<std::string>::const_iterator it = descs->PreloadNames.begin();
          it != descs->PreloadNames.end(); ++it)
@@ -304,9 +303,9 @@ void PreloadCharacterScripts()
     }
 }
 
+// Retail: 0x00435630
 void CharacterInfoDB::ResetScripts()
 {
-    // FUN_00435630.
     for (std::map<unsigned, CharacterScript>::iterator it = g_CharacterInfoDB.m_Scripts.begin();
          it != g_CharacterInfoDB.m_Scripts.end(); ++it)
     {

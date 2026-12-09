@@ -14,7 +14,8 @@ namespace
     constexpr int NULL_NODE = -1;
     constexpr int DUMMY_NODE = -2;
 
-    // 06ed0ab0: links are unsigned, big-endian, and BACK reverses direction.
+    // Links are unsigned, big-endian, and BACK reverses direction.
+    // Retail: 0x06ed0ab0
     int NextRegexNode(const unsigned char* program, int node)
     {
         if (node == DUMMY_NODE)
@@ -71,7 +72,8 @@ namespace
                 m_Program[m_Cursor++] = character;
         }
 
-        // 06ed0460: insert the three-byte prefix before an existing atom.
+        // Insert the three-byte prefix before an existing atom.
+        // Retail: 0x06ed0460
         void InsertNode(unsigned char opcode, int node)
         {
             if (m_Program == nullptr)
@@ -87,7 +89,8 @@ namespace
             m_Program[node + 2] = 0;
         }
 
-        // 06ed04b0: patch the final link, with the BACK sign convention.
+        // Patch the final link, with the BACK sign convention.
+        // Retail: 0x06ed04b0
         void PatchTail(int node, int target)
         {
             if (node == DUMMY_NODE)
@@ -103,14 +106,16 @@ namespace
             m_Program[node + 2] = (unsigned char)offset;
         }
 
-        // 06ed0510: only branch nodes have an operand tail to patch.
+        // Only branch nodes have an operand tail to patch.
+        // Retail: 0x06ed0510
         void PatchOperandTail(int node, int target)
         {
             if (node != NULL_NODE && node != DUMMY_NODE && m_Program[node] == REGEX_BRANCH)
                 PatchTail(node + 3, target);
         }
 
-        // 06ecfc30: parentheses, newline/pipe alternatives and closing nodes.
+        // Parentheses, newline/pipe alternatives and closing nodes.
+        // Retail: 0x06ecfc30
         int CompileExpression(bool parenthesized, unsigned int& flags)
         {
             flags = REGEX_HAS_WIDTH;
@@ -159,7 +164,8 @@ namespace
             return result;
         }
 
-        // 06ecfd50: concatenation; an empty branch owns a NOTHING operand.
+        // Concatenation; an empty branch owns a NOTHING operand.
+        // Retail: 0x06ecfd50
         int CompileBranch(unsigned int& flags)
         {
             flags = 0;
@@ -183,7 +189,8 @@ namespace
             return result;
         }
 
-        // 06ecfdf0: simple repetitions use STAR/PLUS; composite ones branch back.
+        // Simple repetitions use STAR/PLUS; composite ones branch back.
+        // Retail: 0x06ecfdf0
         int CompilePiece(unsigned int& flags)
         {
             unsigned int atomFlags;
@@ -244,7 +251,8 @@ namespace
             return IsRegexQuantifier(*m_Parse) ? NULL_NODE : result;
         }
 
-        // 06ecff60: this is the retail dialect, including its class-only escapes.
+        // This is the retail dialect, including its class-only escapes.
+        // Retail: 0x06ecff60
         int CompileAtom(unsigned int& flags)
         {
             flags = 0;
@@ -398,7 +406,8 @@ namespace
         const char* m_Ends[10] = {};
 
     public:
-        // 06ed09c0: maximal consumption of simple repeat operands.
+        // Maximal consumption of simple repeat operands.
+        // Retail: 0x06ed09c0
         int Repeat(int node)
         {
             const char* scan = m_Input;
@@ -425,7 +434,8 @@ namespace
             return count;
         }
 
-        // 06ed06a0: ordered recursive backtracking with deferred capture writes.
+        // Ordered recursive backtracking with deferred capture writes.
+        // Retail: 0x06ed06a0
         bool Match(int node)
         {
             while (node != NULL_NODE)
@@ -522,7 +532,8 @@ namespace
             return false;
         }
 
-        // 06ed0630: every attempted start clears all ten capture pairs.
+        // Every attempted start clears all ten capture pairs.
+        // Retail: 0x06ed0630
         bool Try(const char* start)
         {
             m_Input = start;
@@ -540,7 +551,8 @@ namespace
     };
 } // namespace
 
-// 06ecfae0: count pass, bounded allocation, emit pass, then search hints.
+// Count pass, bounded allocation, emit pass, then search hints.
+// Retail: 0x06ecfae0
 std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
 {
     if (pattern == nullptr)
@@ -593,7 +605,8 @@ std::unique_ptr<MaterialRegex> MaterialRegex::Compile(const char* pattern)
     return result;
 }
 
-// 06ed0540: mandatory-substring precheck, anchored/start-character/general search.
+// Mandatory-substring precheck, anchored/start-character/general search.
+// Retail: 0x06ed0540
 bool MaterialRegex::Search(const MaterialRegex* expression, const char* text)
 {
     if (expression == nullptr || text == nullptr || expression->m_Program[0] != REGEX_MAGIC)

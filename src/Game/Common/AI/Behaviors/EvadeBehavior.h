@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/DodgeIdea.h"
 #include "AI/Ideas/BreakAwayIdea.h"
@@ -57,7 +57,6 @@ enum EvadeMode
     EVADE_MODE_MISSILE = 4,        // the DodgeMissileIdea against an incoming missile
 };
 
-// Retail size 0x2c0.
 class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
@@ -79,7 +78,7 @@ public:
     // +0x2b0 = 0. Returns the binder's result.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Slot 3, LAB_062c8260: re-arms the evade from the personality's EvadeDodge /
+    // Re-arms the evade from the personality's EvadeDodge /
     // EvadeBreak blocks (see the .cpp).
     void OnEngage() override;
 
@@ -93,17 +92,16 @@ public:
     // Slot 7, LAB_062c7d60 (391 instructions). Result stored at +0x10.
     int OnUpdate() override;
 
-    // Slot 8, FUN_062c7d00 (RET 0).
     void PostUpdate() override;
 
     // Slot 10, LAB_062c8630 (RET 4): watch the op's target (FUN_062e74a0 on Sys+0x34) or,
     // with no op, the closest hostile (SystemManagerTimerTable::FindClosestHostileTarget); StateFlags |= 2; true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    // Slot 21, LAB_062c7870 (RET 4): drop the watched object when its id is Id.
+    // Drop the watched object when its id is Id.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // Slot 24, LAB_062c78c0: the watched object (Watched - 8) or null.
+    // The watched object (Watched - 8) or null.
     IObjRW const* GetTarget() override;
 
     // FUN_062c8690 (RET 0, non-virtual, one caller .text:062c8417): a rand()-weighted pick
@@ -113,11 +111,11 @@ public:
 private:
     // ---- EvadeBehavior's own fields ----
     int m_EvadeMode;                  // +0x2c. OnUpdate's mode 1..4; ctor and OnEngage zero it.
-    CDodgeIdea m_Dodge;             // +0x30
-    CBreakAwayIdea m_BreakAway;     // +0x110
-    CDodgeMissileIdea m_DodgeMissile; // +0x1ac
-    CFaceIdea m_Face;               // +0x1cc
-    CAfterburnerIdea m_Afterburner; // +0x28c
+    CDodgeIdea m_Dodge;
+    CBreakAwayIdea m_BreakAway;
+    CDodgeMissileIdea m_DodgeMissile;
+    CFaceIdea m_Face;
+    CAfterburnerIdea m_Afterburner;
     BaseWatcher m_EvadedWatcher;      // +0x2a0, the object being evaded.
     float m_DodgeTime;          // +0x2a8. SetContext 10.0f; OnEngage: EvadeDodge.Field_30.
     float m_BreakTime;          // +0x2ac. Ctor 3.0f; OnEngage: EvadeBreak.Field_00.

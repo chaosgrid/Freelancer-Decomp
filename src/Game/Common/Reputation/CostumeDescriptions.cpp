@@ -23,7 +23,7 @@
 #include <cstring>
 #include <new>
 
-#include "Math/X87Trig.h" // X87Tan (DetailSwitchTable::adjust_distance FPTAN)
+#include "Math/X87Trig.h"
 
 // Helpers local to this file.
 namespace
@@ -108,13 +108,13 @@ namespace
     char g_CostumeNameBuffer[0x100];
 } // namespace
 
+// Retail: 0x062ff030
 Bodypart::Bodypart()
     : ID(0)
     , Sex(0)
     , SwitchTable(nullptr)
     , PetalAnimations(nullptr)
 {
-    // FUN_062ff030
 }
 
 void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
@@ -130,53 +130,53 @@ void Bodypart::Init(char const* nickname, char const* inMesh, int inSex,
     SwitchTable = inSwitch;
 }
 
+// Retail: 0x06261d90
 unsigned long Bodypart::GetNameCRC() const
 {
-    // FUN_06261d90
     return ID;
 }
 
+// Retail: 0x062ff140
 char const* Bodypart::GetName() const
 {
-    // FUN_062ff140
     _ultoa(ID, g_CostumeNameBuffer, 10);
     return g_CostumeNameBuffer;
 }
 
+// Retail: 0x062b68f0
 char const* Bodypart::GetMesh() const
 {
-    // FUN_062b68f0
     return Mesh.c_str();
 }
 
+// Retail: 0x06263bb0
 int Bodypart::GetGender() const
 {
-    // FUN_06263bb0 (+0x14)
     return Sex;
 }
 
+// Retail: 0x062a0160
 DetailSwitchTable* Bodypart::GetSwitchTable() const
 {
-    // FUN_062a0160 (+0x18)
     return SwitchTable;
 }
 
+// Retail: 0x062629e0
 std::list<std::string>* Bodypart::GetPetalAnims() const
 {
-    // FUN_062629e0 (+0x1c)
     return PetalAnimations;
 }
 
+// Retail: 0x062ff160
 Accessory::Accessory()
     : ID(0)
 {
-    // FUN_062ff160
 }
 
+// Retail: 0x062ff2f0
 void Accessory::Init(char const* nickname, char const* inMesh, char const* inAccessoryHardpoint,
                      char const* inCharacterHardpoint, std::list<std::string> const& inMaterials)
 {
-    // FUN_062ff2f0
     ID = (unsigned long)MsvcrtAtoi(nickname);
     if (ID == 0)
         ID = CreateID(nickname);
@@ -187,9 +187,9 @@ void Accessory::Init(char const* nickname, char const* inMesh, char const* inAcc
         Materials = inMaterials;
 }
 
+// Retail: 0x06261d90
 unsigned long Accessory::GetNameCRC() const
 {
-    // FUN_06261d90
     return ID;
 }
 
@@ -200,27 +200,27 @@ char const* Accessory::GetName() const
     return g_CostumeNameBuffer;
 }
 
+// Retail: 0x062b68f0
 char const* Accessory::GetMesh() const
 {
-    // FUN_062b68f0 (+0x08)
     return Mesh.c_str();
 }
 
+// Retail: 0x062b6900
 char const* Accessory::GetAccessoryHardpoint() const
 {
-    // FUN_062b6900 (+0x18)
     return AccessoryHardpoint.c_str();
 }
 
+// Retail: 0x062b6910
 char const* Accessory::GetCharacterHardpoint() const
 {
-    // FUN_062b6910 (+0x28)
     return CharacterHardpoint.c_str();
 }
 
+// Retail: 0x06295a30
 std::list<std::string> const& Accessory::GetMaterials() const
 {
-    // FUN_06295a30 (+0x34)
     return Materials;
 }
 
@@ -240,12 +240,14 @@ CostumeDescriptions::~CostumeDescriptions()
     // four bodypart maps +0x30, the lists at +0x24 / +0x18 / +0x0c / +0x00).
 }
 
+// Retail: 0x062fed90
 void DetailSwitchTable::AddTableEntry(float key, float value)
 {
     m_Table.emplace_back(key, value);
 }
 
-// FUN_063011b0, vector<pair<float,float>>::reserve (unexported; a friend, not a member).
+// Vector<pair<float,float>>::reserve (unexported; a friend, not a member).
+// Retail: 0x063011b0
 void DetailSwitchTableReserve(DetailSwitchTable& target, std::size_t count)
 {
     target.m_Table.reserve(count);
@@ -294,6 +296,7 @@ float DetailSwitchTable::AdjustDistance(float distance, float angleDeg, float /*
     return (float)((tanAngle / tanFov) * (double)distance);
 }
 
+// Retail: 0x062fef70
 void DetailSwitchTable::ReadFromINI(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -619,9 +622,9 @@ Bodypart const* CostumeDescriptions::FindBodypart(int typeID, char const* name) 
     return FindBodypart(typeID, NicknameToCreateID(name));
 }
 
+// Retail: 0x062ff8b0
 Accessory const* CostumeDescriptions::FindAccessory(unsigned long nicknameID) const
 {
-    // FUN_062ff8b0
     std::map<unsigned, Accessory>::const_iterator it =
         m_Accessories.find((unsigned)nicknameID);
     if (it == m_Accessories.end())
@@ -634,9 +637,9 @@ Accessory const* CostumeDescriptions::FindAccessory(char const* name) const
     return FindAccessory(NicknameToCreateID(name));
 }
 
+// Retail: 0x062ff990
 CostumeEntry const* CostumeDescriptions::FindCostume(unsigned long nicknameID) const
 {
-    // FUN_062ff990
     std::map<unsigned, CostumeEntry>::const_iterator it =
         m_Costumes.find((unsigned)nicknameID);
     if (it == m_Costumes.end())
@@ -788,9 +791,9 @@ bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b)
     return equal;
 }
 
+// Retail: 0x06301100
 void __cdecl LoadCostumeDescriptions(char const* path)
 {
-    // FUN_06301100
     EnsureCostumeDescriptions()->LoadCostumes(path);
 }
 
@@ -805,9 +808,9 @@ CostumeDescriptions const* __cdecl GetCostumeDescriptions()
     return g_CostumeDescriptions;
 }
 
+// Retail: 0x062febc0
 bool __cdecl CostumeGenderAdjust(int* gender, int adjustment)
 {
-    // FUN_062febc0
     if (adjustment == 0)
         return true;
     if (*gender == 0) {

@@ -61,10 +61,14 @@ namespace
     // DAT_0658aa18[Index] -- retail's unclamped ramp index (<= 0x3f, see
     // IVP_MindistSettingsRamp).
     float IVP_ToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
-    float IVP_ToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; } // DAT_0658aa10
-    float IVP_ToleranceMinRate() { return G_IVP_MindistSettings.speed_after_keeper_dist; } // DAT_0658ab24
-    float IVP_ToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; } // DAT_0658ab34
-    float IVP_ToleranceEpsScale() { return G_IVP_MindistSettings.EventNudgeEpsScale; } // DAT_0658ab40
+    // Retail: 0x0658aa10
+    float IVP_ToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; }
+    // Retail: 0x0658ab24
+    float IVP_ToleranceMinRate() { return G_IVP_MindistSettings.speed_after_keeper_dist; }
+    // Retail: 0x0658ab34
+    float IVP_ToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; }
+    // Retail: 0x0658ab40
+    float IVP_ToleranceEpsScale() { return G_IVP_MindistSettings.EventNudgeEpsScale; }
 
     // DAT_0658ab44 (+0x134), only read/written by FUN_0634f320 (:0634f57b /
     // :0634f586 / :0634f5a6) as a plain int counter.
@@ -105,7 +109,7 @@ void IVP_Ledge_Mindist::do_impact()
     IVP_Mindist_Do_Impact(this, ObjA, ObjB);
 
     --Env->sim_unit_mem->State;
-    Env->sim_unit_mem->reset_chunks(); // FUN_06344070
+    Env->sim_unit_mem->reset_chunks();
 }
 
 // ---------------------------------------------------------------------------
@@ -154,7 +158,7 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
             break;
         if (Result == IVP_MRC_BACKSIDE)
         {
-            Solver.proove_polypoly(); // FUN_06352b30
+            Solver.proove_polypoly();
             if (++RetryCount >= 2)
                 break;
             continue;
@@ -164,7 +168,7 @@ int32_t IVP_Ledge_Mindist::DispatchNarrowPhaseSolve()
     }
 
     if ((StateFlags & 0x3000u) != 0x1000u && (StateFlags & 0x3c0000u) != 0x100000u)
-        mindist_rescue_push(); // slot 5
+        mindist_rescue_push();
 
     return Result;
 }
@@ -205,7 +209,7 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
             break;
         if (Result == IVP_MRC_BACKSIDE)
         {
-            Solver.proove_polypoly(); // FUN_06352b30
+            Solver.proove_polypoly();
             break;
         }
         // The library's CORE trap (:06352c68); retail then repeats the dispatch.
@@ -213,7 +217,7 @@ int32_t IVP_Ledge_Mindist::recalc_mindist()
     }
 
     if ((StateFlags & 0x3000u) != 0x1000u && (StateFlags & 0x3c0000u) != 0x100000u)
-        mindist_rescue_push(); // slot 5
+        mindist_rescue_push();
 
     return Result;
 }
@@ -251,8 +255,8 @@ void IVP_Mindist_Base::GetLedges(const IVP_Compact_Ledge* Out[2]) const
 // mindist manager and is `this` of both calls.
 void IVP_Ledge_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
-    Manager->DetachMindist(this);          // FUN_0634fec0
-    Manager->insert_invalid_mindist(this); // FUN_0634e960
+    Manager->DetachMindist(this);
+    Manager->insert_invalid_mindist(this);
 }
 
 // ===========================================================================
@@ -291,11 +295,11 @@ namespace
 
 
     // ---------------------------------------------------------------------------
-    // FUN_06350050
     // ---------------------------------------------------------------------------
     // Re-keys both sides' hull managers for the slack this pair may still consume
     // before its cached mindist stops being valid, and caches the resulting total
     // spread on the mindist.
+    // Retail: 0x06350050
     void IVP_RefreshHullKeysAndSpread(IVP_Ledge_Mindist* M, float SlackA, float SlackB)
     {
         M->StateFlags = (M->StateFlags & 0xffd7ffffu) | 0x140000u;
@@ -337,9 +341,9 @@ namespace
     }
 
     // ---------------------------------------------------------------------------
-    // FUN_06350140
     // ---------------------------------------------------------------------------
     // Splits one separation slack between the two sides' hull managers. __cdecl.
+    // Retail: 0x06350140
     void IVP_DistributeHullSlack(IVP_Ledge_Mindist* M, float Slack)
     {
         IVP_Real_Object* const ObjA = M->synapse[0].l_obj;
@@ -413,7 +417,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     // 3. De-queue whatever slot this pair holds (env+0x04, FUN_063609f0).
     if (EventQueueHandle != 0xffff)
     {
-        Env->sim_unit_manager->CancelEvent(EventQueueHandle); // FUN_063609f0
+        Env->sim_unit_manager->CancelEvent(EventQueueHandle);
         EventQueueHandle = 0xffff;
     }
 
@@ -431,7 +435,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
         //    watchdog so the pair wakes once the objects close by that much.
         if (RearmWhenFar == 0)
             return;
-        Env->mindist_manager->DetachMindist(this); // FUN_0634fec0
+        Env->mindist_manager->DetachMindist(this);
         IVP_DistributeHullSlack(this, (float)((double)(SeparationGap) - ToleranceValue));
         return;
     }
@@ -476,7 +480,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
     // `TEST` clears CF, so the `JBE` at :0634f579 is a plain JZ.
     if ((FlagsAfterDequeue & 0x3fc00000u) != 0)
     {
-        int32_t& Counter = IVP_ToleranceRecomputeCounter(); // DAT_0658ab44
+        int32_t& Counter = IVP_ToleranceRecomputeCounter();
         const int32_t Previous = Counter;
         Counter = Previous + 1;
         if (Previous > 2)
@@ -608,7 +612,7 @@ void IVP_Ledge_Mindist::RescheduleCollisionEvent(int32_t RearmWhenFar, int32_t E
 //   else (<= or unordered) reschedule (0, 2).
 void IVP_Ledge_Mindist::UpdatePerTick()
 {
-    DispatchNarrowPhaseSolve(); // FUN_06352cf0
+    DispatchNarrowPhaseSolve();
 
     if ((StateFlags & 0xc000u) != 0)
         return;
@@ -724,7 +728,8 @@ IVP_Ledge_Mindist::~IVP_Ledge_Mindist()
     delegator->collision_is_going_to_be_deleted_event(this);
 }
 
-// FUN_0634ded0. See the declaration.
+// See the declaration.
+// Retail: 0x0634ded0
 const IVP_Compact_Ledge* IVP_Synapse_Real::get_ledge() const
 {
     const IVP_Compact_Triangle* const Triangle = reinterpret_cast<const IVP_Compact_Triangle*>(
@@ -743,7 +748,8 @@ void IVP_Synapse_Real::hull_limit_exceeded_event(IVP_Hull_Manager* /*HullManager
     get_mindist()->hull_limit_exceeded_event(HullIntrusionValue);
 }
 
-// LAB_0634fa00, RET 4: the mindist's scalar deleting destructor, null-tested.
+// The mindist's scalar deleting destructor, null-tested.
+// Retail: 0x0634fa00
 void IVP_Synapse_Real::hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* /*HullManager*/)
 {
     IVP_Ledge_Mindist* const Mindist = get_mindist();
@@ -760,8 +766,9 @@ void IVP_Synapse_Real::hull_manager_is_reset(float DeltaTime, float CenterDeltaT
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628be60 (thiscall, RET 0xc): Out = A + B * Scale, one float
+    // Out = A + B * Scale, one float
     // rounding per component.
+    // Retail: 0x0628be60
     void IVP_PointAddMultiple(Vector& Out, const Vector& A, const Vector& B, float Scale)
     {
         Out.x = (float)((double)(Scale) * B.x + A.x);
@@ -885,6 +892,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0634def0
 void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* Object1,
                                      IVP_Compact_Edge* Edge0, IVP_Compact_Edge* Edge1)
 {
@@ -897,7 +905,7 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
     case IVP_POLYGON: // polygon: status 0, take a ledge reference
         Syn1->init_synapse_real(this, Object1);
         Syn1->set_edge(Edge1, IVP_SYNAPSE_POINT);
-        Object1->surface_manager->add_reference_to_ledge(Edge1->GetCompactLedge()); // slot 7
+        Object1->surface_manager->add_reference_to_ledge(Edge1->GetCompactLedge());
         break;
     case IVP_BALL: // ball
         // Two balls are ordered by the unsigned dword at +0xa4: Object0 keeps
@@ -944,11 +952,11 @@ void IVP_Ledge_Mindist::init_mindist(IVP_Real_Object* Object0, IVP_Real_Object* 
     IVP_Mindist_Manager* Manager = Object0->environment->mindist_manager;
     if (Object0->controller_phantom == nullptr && Object1->controller_phantom == nullptr)
     {
-        Manager->insert_exact_mindist(this);                  // FUN_0634e9f0
+        Manager->insert_exact_mindist(this);
         return;
     }
     StateFlags = (StateFlags & 0xffffdfffu) | 0x1000u;
-    Manager->insert_lazy_mindist(this);                       // FUN_0634eb00
+    Manager->insert_lazy_mindist(this);
 }
 
 // ---------------------------------------------------------------------------

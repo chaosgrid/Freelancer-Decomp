@@ -80,35 +80,35 @@ public:
         CMaterialImpl* m_Owner;
     };
 
-    Genresult DACOM_API Initialize(IDAComponent* outer) override;                  // 066f1210
-    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;             // 066f13e0
-    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;                 // 066f14f0
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f15d0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // LAB_066f1610
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066f3330
+    Genresult DACOM_API Initialize(IDAComponent* outer) override;
+    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
+    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_066f3370
-    Genresult DACOM_API SetName(const char* name) override;                        // LAB_066f1670
+                               unsigned long flags) override;
+    Genresult DACOM_API SetName(const char* name) override;
     Genresult DACOM_API GetName(char* out, unsigned long size) override;
     Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
     Genresult DACOM_API GetPassCount(int* out) override;
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f2d80
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
     Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066fad90
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;             // 066fad90
-    Genresult __thiscall Setup() override;                                         // 066f1da0
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // 066f2ad0
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
     // FUN_066f1fc0 / FUN_066f24a0: one declared parameter loaded from / saved to the file system.
     bool LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry, unsigned long index);
     bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                    unsigned long index);
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // FUN_066F2CD0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066fad90
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CMaterialImpl();
@@ -161,20 +161,20 @@ enum GenericPropertyParam
 class CGenericPropertyMaterial : public CMaterialImpl
 {
 public:
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066f7f70
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // "BackdropMaterial" / "StarsphereMaterial" (object vtable 067010e0).
 class CBackdropMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f2da0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066f2e30
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f2ec0
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066f2cf0
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
 
 protected:
     CBackdropMaterial();
@@ -190,15 +190,15 @@ protected:
 class CCloakMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f4000
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f4010
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // LAB_066f42e0
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f4220
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f3ff0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f37d0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 };
 
 // CColorizeMaterial parameter ids: the generic rows, then the "flcopt" options dword.
@@ -221,14 +221,14 @@ enum ColorizeParam
 class CColorizeMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f4000
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f4d20
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // LAB_066f5010
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f4a90
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // 066f4ad0
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f4680
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066f4a00
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CColorizeMaterial();
@@ -241,12 +241,12 @@ protected:
 class CEngineGlowMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f5700
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f5760
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f56e0
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066f6a40
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f5370
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CEngineGlowMaterial();
@@ -260,17 +260,17 @@ protected:
 class CEnvMapMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f5af0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066f6240
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f5dc0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f56e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 
 protected:
     CEnvMapMaterial();
-    ~CEnvMapMaterial() noexcept(false);                                             // FUN_066f6450
+    ~CEnvMapMaterial() noexcept(false);
 
     unsigned long m_EnvMapTextureRecord;  // +68  retained texture record
     unsigned long m_EnvMapFlag;
@@ -282,14 +282,14 @@ protected:
 class CExclusionZoneMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f6a60
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f6b40
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f8010
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066f6a40
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f66e0
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CExclusionZoneMaterial();
@@ -301,22 +301,22 @@ protected:
 class CGlassMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f7500
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f7640
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f7190
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 };
 
 // "HUDIconMaterial" (object vtable 06701fb8).
 class CHUDIconMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f8030
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f8010
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f7c10
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 };
 
 // CNomadMaterial parameter ids: diffuse colour, diffuse texture, then the "nt" texture.
@@ -338,17 +338,17 @@ class CNomadMaterial : public CMaterialImpl
 {
 public:
     Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f8bf0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // 066f88b0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f8940
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066f8bd0
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066f8c50
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f8930
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066f8840
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f84a0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066f87a0
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CNomadMaterial();
@@ -372,18 +372,18 @@ protected:
 class CPlanetWaterMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f9c00
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f9cd0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066f9e50
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // FUN_066f9ea0
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066f9890
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CPlanetWaterMaterial();
-    ~CPlanetWaterMaterial() noexcept(false);                                        // 066fa160
+    ~CPlanetWaterMaterial() noexcept(false);
 
     IImaInstance* m_MatAnim; // +68
 };
@@ -392,16 +392,16 @@ protected:
 class CShadowMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066fa3f0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066fa530
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066fa5c0
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
 
 protected:
     CShadowMaterial();
-    ~CShadowMaterial() noexcept(false);                                             // 066faad0
+    ~CShadowMaterial() noexcept(false);
     Genresult ShadowCandidateDispatch(MaterialSubmitContext* context);
     Genresult DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
@@ -417,12 +417,12 @@ protected:
 class CVisibleCounterMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066fadb0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 066fadb0
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_066FADC0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f56e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 };
 
@@ -430,16 +430,16 @@ public:
 class CWireMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066fb490
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066fb540
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066fb1e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066fb1b0
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // 066fb1f0
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066fb090
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066fbe40
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CWireMaterial();
@@ -456,18 +456,18 @@ protected:
 class CWire2Material : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066fc0d0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 066f32e0
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 066fc150
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066fb1e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // 066fbe60
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;             // 066fc060
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // 066fbe90
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066fbd20
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 066fbe40
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
     CWire2Material();
@@ -485,20 +485,20 @@ protected:
 class CHUDAnimMaterial : public CGenericPropertyMaterial
 {
 public:
-    Genresult DACOM_API Initialize(IDAComponent* outer) override;                  // LAB_066ffee0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // LAB_066fff20
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // 06700070
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // 06700200
+    Genresult DACOM_API Initialize(IDAComponent* outer) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06700260
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 066f56e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 066ffb70
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     CHUDAnimMaterial();
-    ~CHUDAnimMaterial() noexcept(false);                                            // 06700590
+    ~CHUDAnimMaterial() noexcept(false);
 
     IImaInstance* m_MatAnim;             // +68
     // The object is 0x84 bytes; the order of the two members below is not verified.
@@ -525,8 +525,8 @@ public:
         // LAB_066f51c0: the public face always delegates to its controlling outer.
         return m_ControllingOuter->QueryInterface(iid, out);
     }
-    unsigned long DACOM_API AddRef() override { return m_ControllingOuter->AddRef(); }   // LAB_066f58f0
-    unsigned long DACOM_API Release() override { return m_ControllingOuter->Release(); } // LAB_066f5900
+    unsigned long DACOM_API AddRef() override { return m_ControllingOuter->AddRef(); }
+    unsigned long DACOM_API Release() override { return m_ControllingOuter->Release(); }
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override
     {
         return m_Inner.QueryInterface(iid, out);
@@ -579,14 +579,14 @@ struct FlmMaterialParamDesc
     unsigned long Type2;
     unsigned long Value2[4];
 
-    // FUN_066f3ca0 (thiscall), the retail constructor body: only the first payload word of
+    // The retail constructor body: only the first payload word of
     // each typed block is cleared. Called where retail constructs the entry.
     FlmMaterialParamDesc* Construct();
     // FUN_066f3de0 (thiscall).
     void Set(int type, unsigned long flags, const char* tag, const char* nameText,
              const char* metadataText, const void* currentValue, const void* minimumValue,
              const void* maximumValue);
-    // FUN_066f3cd0 (thiscall), the retail destructor body.
+    // The retail destructor body.
     void Reset();
 };
 static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");

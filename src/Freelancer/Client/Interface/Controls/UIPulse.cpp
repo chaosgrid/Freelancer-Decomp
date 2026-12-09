@@ -4,21 +4,20 @@
 
 #include "UIPulse.h"
 
-// LAB_00561be0.
 unsigned char g_HUDChromeColorRGBA[4] = {0x87u, 0xC3u, 0xE0u, 0xC0u};
 
 // LAB_00561c00 .. LAB_00561d80 (bytes R,G,B,A in memory = little-endian 0xAABBGGRR).
-unsigned long g_NNPaletteCyan = 0xFFE0C387;      // DAT_00679bb0, LAB_00561c00
-unsigned long g_NNPaletteGreen = 0xFF1DBF3B;     // DAT_00679bac, LAB_00561c20
-unsigned long g_NNPaletteRed = 0xFF1D1DBF;       // DAT_00679ba8, LAB_00561c40
-unsigned long g_NNPaletteAmber = 0xFF52EAF5;     // DAT_00679ba4, LAB_00561c60
-unsigned long g_NNPalettePurple = 0xFFC20088;    // DAT_00679b9c, LAB_00561ca0
-unsigned long g_NNPaletteBlue = 0xFFE04848;      // DAT_00679b98, LAB_00561cc0
-unsigned long g_NNPaletteGrey = 0xFF808080;      // DAT_00679b94, LAB_00561ce0
-unsigned long g_NNPalettePaleGreen = 0xFFC5FBA8; // DAT_00679b90, LAB_00561d00
-unsigned long g_NNPalettePink = 0xFFFD7EFF;      // DAT_00679b88, LAB_00561d40
-unsigned long g_NNPaletteWhite = 0xFFFFFFFF;     // DAT_00679b84, LAB_00561d60
-unsigned long g_NNPaletteViolet = 0xFFFF5ACE;    // DAT_00679b80, LAB_00561d80
+unsigned long g_NNPaletteCyan = 0xFFE0C387;
+unsigned long g_NNPaletteGreen = 0xFF1DBF3B;
+unsigned long g_NNPaletteRed = 0xFF1D1DBF;
+unsigned long g_NNPaletteAmber = 0xFF52EAF5;
+unsigned long g_NNPalettePurple = 0xFFC20088;
+unsigned long g_NNPaletteBlue = 0xFFE04848;
+unsigned long g_NNPaletteGrey = 0xFF808080;
+unsigned long g_NNPalettePaleGreen = 0xFFC5FBA8;
+unsigned long g_NNPalettePink = 0xFFFD7EFF;
+unsigned long g_NNPaletteWhite = 0xFFFFFFFF;
+unsigned long g_NNPaletteViolet = 0xFFFF5ACE;
 
 // Helpers local to this file.
 namespace
@@ -94,15 +93,15 @@ float NNUIPulsePhaseNorm()
     return g_PulsePhase / 0.3f;
 }
 
+// Retail: 0x0059d560
 unsigned char NNUIPulseDirection()
 {
-    // FUN_0059d560.
     return g_PulseDir;
 }
 
+// Retail: 0x00561da0
 void NNUIPulseBlendARGB(unsigned long* outARGB)
 {
-    // FUN_00561da0.
     if (!g_PulseMidInited)
     {
         // The local static's atexit registration is not ported.
@@ -110,7 +109,6 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
         g_PulseMidARGB = 0xFFB9B9B9;
     }
 
-    // FUN_0059d570.
     float const norm = g_PulsePhase / 0.3f;
     unsigned long from = 0;
     unsigned long to = 0;
@@ -150,9 +148,9 @@ void NNUIPulseBlendARGB(unsigned long* outARGB)
     *outARGB = BlendARGB(from, to, t);
 }
 
+// Retail: 0x00561f20
 void NNUIPulseBlendFromARGB(unsigned long* outARGB, unsigned long baseARGB)
 {
-    // FUN_00561f20.
     float const norm = g_PulsePhase / 0.3f;
     unsigned char const dir = g_PulseDir;
 

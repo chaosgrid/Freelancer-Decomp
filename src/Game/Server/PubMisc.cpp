@@ -40,18 +40,18 @@
 // Variables local to this file.
 namespace
 {
-    unsigned int g_TimerCount = 0;            // DAT_06d9046c
+    unsigned int g_TimerCount = 0;
 } // namespace
 
 // Timer node of the FUN_06d5df60 timer list.
 struct TimerNode {
-    TimerNode* Prev;             // +0x00
-    TimerNode* Next;             // +0x04
+    TimerNode* Prev;
+    TimerNode* Next;
     unsigned int TargetController; // +0x08  target controller flid
     // +0x0c/+0x10 are pub::Controller::TimerExpired's two dwords, copied by pub::SetTimer
     // and handed back to the controller as the message payload when the timer fires.
-    unsigned int TimerID;          // +0x0C
-    unsigned int UserData;          // +0x10
+    unsigned int TimerID;
+    unsigned int UserData;
     float RemainingTime;          // +0x14  countdown
 };
 
@@ -95,7 +95,8 @@ namespace
     }
 } // namespace
 
-// FUN_06d5df60 -- timer firing.
+// Timer firing.
+// Retail: 0x06d5df60
 void Server_TimerFiring(float dt) {
     TimerNode* expired[128];
     unsigned int expiredCount = 0;
@@ -533,7 +534,6 @@ SERVER_API int __cdecl GetSystemID(unsigned int& outID, const char* nickname) {
 }
 
 SERVER_API int __cdecl GetSystemGateConnection(const unsigned int& gateID, unsigned int& outConnectedSystemID) {
-    // Retail 0x7e9a0.
     unsigned int sysID = Universe::GetGateSystem(gateID);
     outConnectedSystemID = sysID;
     if ((sysID & 0x3fffffff) != 0) {

@@ -44,19 +44,17 @@ struct CWinButton : public CWinObject  // retail: WinButton
     // slot 4 FUN_0059f2e0 -- the cursor (DAT_00616840 / DAT_00616844) inside the mesh's
     // projected screen rectangle, edges included. The ray is not read.
     bool HitTest(Vector const* ray) override;
-    // slot 5 LAB_004c9320 -- position into +0x60 and the rest pose, then the live transform
+    // Position into +0x60 and the rest pose, then the live transform
     // rebuilt from the rest pose
     void SetPosition(Vector const* newPosition) override;
-    // slot 7 LAB_004c92e0 -- orientation into +0x3c, then the live transform becomes the rest
+    // Orientation into +0x3c, then the live transform becomes the rest
     // pose
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 11 FUN_0059f360
     void Update() override;
-    // slot 13 FUN_0059f510
     void Draw() override;
-    // slot 14 FUN_004c9380 -- m_Hover = slot 4 (Ray)
+    // m_Hover = slot 4 (Ray)
     void MouseOver(Vector const* ray) override;
-    // slot 16 LAB_004c93a0 -- m_Hover = 0
+    // m_Hover = 0
     void MouseLeave(Vector const* ray) override;
 
     // FUN_004c92b0 -- the twelve dwords into +0x3c, then the holder's
@@ -65,12 +63,12 @@ struct CWinButton : public CWinObject  // retail: WinButton
 
 protected:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    Transform m_RestPose;         // +0xac
-    unsigned char m_Hover;        // +0xdc
+    Transform m_RestPose;
+    unsigned char m_Hover;
 
 private:
-    float m_SpinAngle;             // +0xe0
-    float m_SpinSpeed;             // +0xe4
+    float m_SpinAngle;
+    float m_SpinSpeed;
     // The original has a float here (+0xe8) that the constructor sets to 0.85f; nothing reads it.
     // The original has a float here (+0xec) that the constructor sets to 0.75f; nothing reads it.
     // The original has a byte here (+0xf0) that the constructor zeroes; nothing reads it.
@@ -87,7 +85,6 @@ struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
 {
     // FUN_004c8d40 after operator new(0x154) and WinObject's ctor
     explicit CHUD_Button(INIReader& reader);
-    // FUN_004c94b0
     ~CHUD_Button() override;
 
     // slot 11 LAB_004c93d0

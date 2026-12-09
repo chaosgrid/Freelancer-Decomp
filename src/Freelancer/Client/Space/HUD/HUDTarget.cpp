@@ -8,53 +8,53 @@
 
 #include "HUDTarget.h"
 
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
-#include "NeuroNet/Chat/ChatInit.h"              // ChatFindPlayerName (FUN_0046b400), ChatAcquireEntry, ...
+#include "Core/Player.h"
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
-#include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
+#include "Space/Objects/ClientShipGameobj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/Fonts/FontImp.h"
 #include "Core/GameOptions.h"           // GetGameOption, Test/SetGameSessionFlags
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"   // HUDPostCommand, RegisterEvent, USER_* ids
-#include "HUD_Core.h"        // g_HUDTargetPanel (DAT_00674b04)
+#include "HUD_Core.h"
 #include "Common/Fonts/IDsRdl.h"                // RdlAppendNode, LoadIDsIntoRdl, RdlRemoveLastParagraph
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
-#include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
+#include "Common/Fonts/IDsStrings.h"
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
 #include "Space/PlayerGroup.h"        // RetailU32Queue*
-#include "NeuroNet/NNGroupControl.h"       // NNGroupSendWireMessage (FUN_0045e360)
-#include "NeuroNet/NNHelp.h"                // CNNHelp::ShowObjectInfo (FUN_004754a0)
-#include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
-#include "Interface/Controls/NNTextControl.h"        // CNNTextControl::SetFont (FUN_0058a740)
+#include "NeuroNet/NNGroupControl.h"
+#include "NeuroNet/NNHelp.h"
+#include "NeuroNet/NNMessaging.h"
+#include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60)
-#include "Interface/Controls/NNToolTipControl.h"             // NNToolTipHideGlobal (FUN_004be390)
-#include "NeuroNet/NNScanner.h"             // OpenNNScanner (FUN_004b6b60)
+#include "Interface/Controls/NNToolTipControl.h"
+#include "NeuroNet/NNScanner.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "NeuroNet/Economy/NNTrade.h"               // NNTradeIsOpen (DAT_006724b4 != 0)
-#include "Interface/Controls/UIPulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
-#include "Space/Cameras/SpaceCamera.h"           // AsCamera
-#include "Space/SpaceApp.h"                      // CSpaceApp::IsInitInProgress (FUN_0054bd40)
-#include "Space/Letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
-#include "Space/Environment/StarSys.h"               // GetAttitudeClass (FUN_0045a490)
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/SpaceApp.h"
+#include "Space/Letterbox.h"
+#include "Space/Environment/StarSys.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "Common/Equip.h"
 #include "Common/Object.h"
-#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE, ICamera
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Resources/StringIDs.h"
-#include "SDK/D3D8Min.h"           // D3DBLEND_INVSRCCOLOR
+#include "SDK/D3D8Min.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -77,21 +77,21 @@ namespace
 
     // Retail's shared scratch buffers (TextScratch.h): the rank line (capacity read from
     // DAT_006119f8) and its " %d" suffix.
-    wchar_t* const g_RankLine = g_NNTextScratchB;   // DAT_0066fc60
-    wchar_t* const g_RankSuffix = g_NNTextScratchA; // DAT_0066dc60
+    wchar_t* const g_RankLine = g_NNTextScratchB;
+    wchar_t* const g_RankSuffix = g_NNTextScratchA;
 
     // .rdata constants.
-    float const ONE = 1.0f;                   // DAT_005d8864
-    float const ANIM_SECONDS = 0.3f;           // DAT_005d8860
+    float const ONE = 1.0f;
+    float const ANIM_SECONDS = 0.3f;
     float const SCALE_SMALL = 0.1f;            // 0x3dcccccd pushed inline
-    float const TRADE_RANGE = 1500.0f;         // DAT_005d8d08
+    float const TRADE_RANGE = 1500.0f;
     float const SCAN_DEFAULT_DISTANCE = 999999.0f; // 0x497423f0 stored inline
-    float const FAR_TARGET_SQUARED = 1.0e8f;    // DAT_005d15b8
-    float const RANK_MAX = 10000.0f;           // DAT_005ca218
-    float const SWEEP_STEP = 0.3f;             // DAT_005d3e08
-    float const SWEEP_RATE = 3.3333333f;       // DAT_005d8d44
-    float const SWEEP_ROUND = 0.49999f;        // DAT_005d1910
-    float const FLASH_EXPONENT = 7.0f;         // DAT_005d8850
+    float const FAR_TARGET_SQUARED = 1.0e8f;
+    float const RANK_MAX = 10000.0f;
+    float const SWEEP_STEP = 0.3f;
+    float const SWEEP_RATE = 3.3333333f;
+    float const SWEEP_ROUND = 0.49999f;
+    float const FLASH_EXPONENT = 7.0f;
 
     // The slide targets: the toggle button's expanded spot and the y every bottom-row button
     // drops to while the panel animates.
@@ -158,7 +158,8 @@ namespace
         return sqrtf(dz * dz + dy * dy + dx * dx);
     }
 
-    // FUN_004e45b0 -- the IHardpoint::EnumerateHardpoints callback of OnViewObjectChanged.
+    // The IHardpoint::EnumerateHardpoints callback of OnViewObjectChanged.
+    // Retail: 0x004e45b0
     void __cdecl CollectHardpointName(char const* name, void* context)
     {
         static_cast<CHUDTarget*>(context)->AddHardpointName(name);
@@ -181,11 +182,11 @@ HUDSubTargetFlash::HUDSubTargetFlash()
     m_Color[3] = 0;
     SubID = SUBOBJ_ID_NONE;
     m_Timer = 0.0f;
-    m_Duration = 0.6f;         // 0x3f19999a
-    m_BaseSize = 16.0f;        // 0x41800000
-    m_CornerFrac = 0.22727273f;  // 0x3e68ba2f
-    m_TickFrac = 0.27272728f;    // 0x3e8ba2e9
-    m_TickLenFrac = 0.36363637f; // 0x3eba2e8c
+    m_Duration = 0.6f;
+    m_BaseSize = 16.0f;
+    m_CornerFrac = 0.22727273f;
+    m_TickFrac = 0.27272728f;
+    m_TickLenFrac = 0.36363637f;
     m_Color[0] = 0xff;
     m_Color[1] = 0;
     m_Color[2] = 0;
@@ -193,9 +194,9 @@ HUDSubTargetFlash::HUDSubTargetFlash()
     // +0x02/+0x03 are never written (padding).
 }
 
+// Retail: 0x004dfc40
 void HUDSubTargetFlash::Update(float deltaSeconds, unsigned short newSubID)
 {
-    // FUN_004dfc40.
     if (newSubID != SubID)
     {
         SubID = newSubID;
@@ -343,7 +344,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
             dim[index] = (unsigned char)value;
         }
         Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * 1.4)); // DAT_005d8848
+        DrawBracket(screenPos, (float)((double)size * 1.4));
 
         // Colour * 0.5 (DAT_005c75e0).
         for (int index = 0; index < 3; ++index)
@@ -360,7 +361,7 @@ void HUDSubTargetFlash::Draw(CSpaceCamera* camera, float* screenPos) const
             dim[index] = (unsigned char)value;
         }
         Win3DColor3Ub(dim[0], dim[1], dim[2]);
-        DrawBracket(screenPos, (float)((double)size * 1.2)); // DAT_005d3ed0
+        DrawBracket(screenPos, (float)((double)size * 1.2));
     }
 
     // The full colour (FUN_00421aa0: three bytes, alpha 0xff).
@@ -415,8 +416,8 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     // FUN_004e08b0; publishes this in DAT_00674b04.
     g_HUDTargetPanel = this;
 
-    m_HomePosition.x = -0.296f;  // 0xbe978d50
-    m_HomePosition.y = -0.367f;  // 0xbebbe76d
+    m_HomePosition.x = -0.296f;
+    m_HomePosition.y = -0.367f;
     m_HomePosition.z = 0.0f;
     // m_CloseButton is left alone (Create below sets it). Port-only: retail never writes
     // m_HardpointCount / m_HardpointCursor, the sweep block, the trail count or
@@ -429,11 +430,11 @@ CHUDTarget::CHUDTarget(INIReader& /*Reader*/)
     Create(nullptr, nullptr);
     CWin3D::SetName("HUD_Target");
 
-    m_HitCenter.x = -0.387f;     // 0xbec624dd
-    m_HitCenter.y = -0.29f;      // 0xbe947ae1
+    m_HitCenter.x = -0.387f;
+    m_HitCenter.y = -0.29f;
     m_HitCenter.z = -1.0f;
     ClassName = "HUD_Target";
-    m_HitHalfWidth = 0.11f;      // 0x3de147ae
+    m_HitHalfWidth = 0.11f;
     m_HitHalfHeight = 0.11f;
 
     // Retail's inlined test-and-set_pointer (see CHUDTargetBase::~CHUDTargetBase).
@@ -486,11 +487,11 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
                                          nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
 
     // The collapsed hit box.
-    HalfExtents.x = 0.109f;  // 0x3ddf3b64
-    HalfExtents.y = 0.02f;   // 0x3ca3d70a
+    HalfExtents.x = 0.109f;
+    HalfExtents.y = 0.02f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = -0.402f;   // 0xbecdd2f2
-    m_HitOffset.y = -0.371f;   // 0xbebdf3b6
+    m_HitOffset.x = -0.402f;
+    m_HitOffset.y = -0.371f;
     m_HitOffset.z = 0.0f;
 
     Vector const toggleHalf = {0.02f, 0.02f, 0.0f};
@@ -511,7 +512,7 @@ bool CHUDTarget::Create(CWin3D* newParent, void* data)
     m_SubtargetName->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x14);
     m_SubtargetName->SetHomeOffset(subNamePos);
 
-    Vector const smallHalf = {0.014f, 0.014f, 0.0f}; // 0x3c656042
+    Vector const smallHalf = {0.014f, 0.014f, 0.0f};
 
     Vector const previousPos = {-0.262f, -0.237f, 0.0f};
     m_PreviousButton = CreateButtonControl("TargetPreviousButton",
@@ -655,9 +656,9 @@ void CHUDTarget::ToggleExpanded()
     m_FormationButton->HideAndDeactivate();
 }
 
+// Retail: 0x004e1930
 void CHUDTarget::HideExpandedControls(bool hideFlag)
 {
-    // FUN_004e1930.
     uintptr_t const hide = hideFlag ? 1 : 0;
     m_ViewPanel->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_ShipName->SetProperty(WIN_PROP_HIDE, hide, 0);
@@ -710,7 +711,7 @@ void CHUDTarget::DrawViewObject()
             Win3DDisable(WIN3D_DEPTH_TEST);
             m_ViewCamera.SetFovY(45.0f);
             Win3DApplyCameraPerspective(AsCamera(&m_ViewCamera));
-            unsigned char const* const chrome = g_HUDChromeColorRGBA; // DAT_00679bb4
+            unsigned char const* const chrome = g_HUDChromeColorRGBA;
             unsigned char colour[4];
             for (int byte = 0; byte < 4; ++byte)
             {
@@ -773,9 +774,9 @@ void CHUDTarget::DrawViewObject()
     m_SubTargetFlash.Draw(Win3DGetCamera(), &screen.x);
 }
 
+// Retail: 0x004e3f80
 void CHUDTarget::UpdateLabels()
 {
-    // FUN_004e3f80.
     if (m_ShipName == nullptr || m_SubtargetName == nullptr)
     {
         return;
@@ -937,9 +938,9 @@ void CHUDTarget::UpdateLabels()
     }
 }
 
+// Retail: 0x004e4690
 void CHUDTarget::OnViewObjectChanged()
 {
-    // FUN_004e4690.
     m_SubTargetFlash.SubID = SUBOBJ_ID_NONE;
     // NN_Scanner is a Win3D window (NNScanner.h), not a flat MenuUi record.
     CWin3D* const scanner = Win3DFindByName("NN_Scanner");
@@ -1021,9 +1022,9 @@ void CHUDTarget::OnViewObjectChanged()
 // WinControl face
 // =============================================================================================
 
+// Retail: 0x004e19e0
 intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_004e19e0.
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
@@ -1085,9 +1086,9 @@ intptr_t CHUDTarget::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CHUDTargetBase::SetProperty(msg, a, b);
 }
 
+// Retail: 0x004e1bb0
 void CHUDTarget::Draw()
 {
-    // FUN_004e1bb0.
     if (CSpaceApp::IsInitInProgress())
     {
         return;
@@ -1352,9 +1353,9 @@ bool CHUDTarget::MouseEvent(Win3DMouseEvent const* event)
 // Animation faces
 // =============================================================================================
 
+// Retail: 0x004e3320
 void CHUDTarget::OnMoveFinished()
 {
-    // FUN_004e3320.
     if (m_Expanded == 0)
     {
         // The slide ended: show the panel controls, hide the toggle and the minimized frame,
@@ -1379,15 +1380,15 @@ void CHUDTarget::OnMoveFinished()
     m_LabelRefreshTimer = ONE;
 }
 
+// Retail: 0x004e3480
 void CHUDTarget::OnScaleFinished()
 {
-    // FUN_004e3480.
     if (m_Expanded == 0)
     {
         // The view panel reached full size: the panel is open.
         m_Expanded = 1;
         SetGameSessionFlags(SESSION_TARGET_PANEL_EXPANDED, true);
-        float const topY = -0.171f; // 0xbe2f1aa0
+        float const topY = -0.171f;
         SetPos(m_NextEnemyButton, -0.465f, topY, 0.0f);
         SetPos(m_ScanButton, -0.397f, topY, 0.0f);
         SetPos(m_TractorButton, -0.397f, topY, 0.0f);
@@ -1430,11 +1431,11 @@ void CHUDTarget::OnScaleFinished()
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
         m_FormationButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_FORMATION ? 1 : 0, 0);
-        HalfExtents.x = 0.131f;  // 0x3e0624dd
-        HalfExtents.y = 0.117f;  // 0x3def9db2
+        HalfExtents.x = 0.131f;
+        HalfExtents.y = 0.117f;
         HalfExtents.z = 0.0f;
-        m_HitOffset.x = -0.379f;   // 0xbec20c4a
-        m_HitOffset.y = -0.266f;   // 0xbe883127
+        m_HitOffset.x = -0.379f;
+        m_HitOffset.y = -0.266f;
         m_HitOffset.z = 0.0f;
         return;
     }
@@ -1682,15 +1683,15 @@ bool CHUDTarget::OnEvent(unsigned msgID)
 // Public helpers
 // =============================================================================================
 
+// Retail: 0x004e5460
 void CHUDTarget::SetMode(int newMode)
 {
-    // FUN_004e5460.
     m_Mode = newMode;
 }
 
+// Retail: 0x004e5470
 int CHUDTarget::GetMode(bool raw)
 {
-    // FUN_004e5470.
     if (raw)
     {
         return m_Mode;
@@ -1899,9 +1900,9 @@ RankDone:
     UpdateTradeButton();
 }
 
+// Retail: 0x004e27e0
 void CHUDTarget::UpdateTradeButton()
 {
-    // FUN_004e27e0.
     CObject* const viewCObject = CObjectOfObjRw(WatchedObject(m_ViewObject));
     CSimple* const viewShip = (viewCObject != nullptr && IsObjectClass(viewCObject, CObject::CLASS_SHIP))
                                   ? static_cast<CSimple*>(viewCObject)
@@ -1962,9 +1963,9 @@ IObjRW* CHUDTarget::SyncPlayerTarget()
     return ship->GetTarget();
 }
 
+// Retail: 0x004e4ba0
 void CHUDTarget::SelectNextSubTarget()
 {
-    // FUN_004e4ba0.
     if (m_SubTargetCount != RebuildSubTargets(&m_SubTargets))
     {
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
@@ -2000,9 +2001,9 @@ void CHUDTarget::SelectNextSubTarget()
     SpaceSendSetTarget(WatchedObject(m_ViewObject)->GetID(), key);
 }
 
+// Retail: 0x004e4cc0
 void CHUDTarget::SelectPreviousSubTarget()
 {
-    // FUN_004e4cc0.
     if (m_SubTargetCount != RebuildSubTargets(&m_SubTargets))
     {
         m_SubTargetCount = RebuildSubTargets(&m_SubTargets);
@@ -2069,9 +2070,9 @@ int CHUDTarget::RebuildSubTargets(std::map<unsigned short, long>* map)
     return (int)map->size();
 }
 
+// Retail: 0x004e49c0
 void CHUDTarget::GetSubTargetName(wchar_t* out)
 {
-    // FUN_004e49c0.
     out[0] = 0;
     if (m_SubTargetFlash.SubID == SUBOBJ_ID_NONE)
     {
@@ -2187,7 +2188,6 @@ void CHUDTarget::DrawScanSweep()
         NextHardpointScreenPos(&m_SweepTo);
     }
     float const t = m_SweepTime * SWEEP_RATE;
-    // FUN_00422b80.
     float const deltaX = m_SweepTo.x - m_SweepFrom.x;
     float const deltaY = m_SweepTo.y - m_SweepFrom.y;
     float const pointX = deltaX * t + m_SweepFrom.x;

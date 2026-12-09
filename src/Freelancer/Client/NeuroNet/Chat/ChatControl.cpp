@@ -10,13 +10,13 @@
 #include "Interface/Controls/NNButtonControl.h"
 #include "Common/Fonts/IDsRdl.h"               // LoadIDsTextIntoRdl, LoadIDsIntoRdl, RdlRemoveLastParagraph, RdlAppendNode, RdlClear
 #include "NeuroNet/NNGroupControl.h"      // CNNGroupControl::m_GroupMembers (DAT_0066da84 +0x340)
-#include "NeuroNet/NNModal.h"              // NNMainButtonOnModalOpen (FUN_0045a460)
-#include "Interface/Controls/UIPulse.h"           // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
+#include "NeuroNet/NNModal.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"         // ToolTipHoverInfo
-#include "Interface/UIPage/UIPageDesc.h"          // UIPayloadTable
-#include "Interface/Win3D.h"                 // CWin3D::Reparent (FUN_0059dd00), Win3DFindByName (FUN_0059da10)
+#include "Interface/Controls/ToolTipHoverInfo.h"
+#include "Interface/UIPage/UIPageDesc.h"
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 #include "Resources/StringIDs.h"
 
@@ -34,20 +34,20 @@ namespace
     // The CRT initializers LAB_0045fc50..LAB_0045fd50, in table order. Only DAT_0066d4d8 and
     // DAT_0066d4a8..DAT_0066d4b8 are read (by Create); the rest are read only by the next
     // initializer.
-    float g_ChatHistoryWidth = 0.46f;                                   // DAT_0066d4d8
-    float g_ChatUnused4d4 = 0.8f * -0.5f;                               // DAT_0066d4d4
-    float g_ChatUnused4d0 = g_ChatUnused4d4;                            // DAT_0066d4d0
+    float g_ChatHistoryWidth = 0.46f;
+    float g_ChatUnused4d4 = 0.8f * -0.5f;
+    float g_ChatUnused4d0 = g_ChatUnused4d4;
     float g_ChatUnused4cc = (float)((double)0.6f * 0.7);   // DAT_0066d4cc
-    float g_ChatUnused4c8 = -0.45f;                                     // DAT_0066d4c8
+    float g_ChatUnused4c8 = -0.45f;
     float g_ChatUnused4c4 = (float)((double)0.46f +
                                                (double)(-0.05f) -
                                                (double)0.35f);        // DAT_0066d4c4
-    float g_ChatUnused4c0 = g_ChatUnused4c4;                            // DAT_0066d4c0
+    float g_ChatUnused4c0 = g_ChatUnused4c4;
     float g_ChatUnused4bc = (float)(0.2 - (double)(g_ChatUnused4cc * 0.5f)); // DAT_0066d4bc
-    float g_ChatBroadcastWidth = 0.35f;                                 // DAT_0066d4b8
-    float g_ChatBroadcastX = -0.45f;                                    // DAT_0066d4b4
-    float g_ChatPrivateWidth = 0.35f;                                   // DAT_0066d4b0
-    float g_ChatPrivateX = -0.45f;                                      // DAT_0066d4ac
+    float g_ChatBroadcastWidth = 0.35f;
+    float g_ChatBroadcastX = -0.45f;
+    float g_ChatPrivateWidth = 0.35f;
+    float g_ChatPrivateX = -0.45f;
     float g_ChatPrivateY = (float)((double)0.215f - 0.075 -
                                               (double)0.03f);         // DAT_0066d4a8
 
@@ -55,7 +55,6 @@ namespace
     unsigned const g_ChatHeaderIDs[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
     // DAT_005cef48 -- the private list's first four column edges.
     float const g_ChatPrivateColumnEdges[4] = {0.0f, 0.086143f, 0.163329f, 0.234f};
-    // DAT_005cfb78 -- u"  "
     wchar_t const g_ChatGap[] = L"  ";
 
     // DAT_0067ed80 (guard DAT_0067ed78 bit 0, atexit IDPMsgHandler::OnDisconnect -- an empty
@@ -79,25 +78,25 @@ namespace
     }
 
     // The qsort comparators. Entries are ChatControlEntry.
+    // Retail: 0x004666d0
     int __cdecl ChatCompareNameAsc(void const* a, void const* b)
     {
-        // LAB_004666d0
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return LexCompare(*ea->Name, *eb->Name, false);
     }
 
+    // Retail: 0x004666f0
     int __cdecl ChatCompareGroupAsc(void const* a, void const* b)
     {
-        // LAB_004666f0
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return (int)(ea->Info->GroupID - eb->Info->GroupID);
     }
 
+    // Retail: 0x00466710
     int __cdecl ChatCompareRankAsc(void const* a, void const* b)
     {
-        // LAB_00466710
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return (int)(ea->Info->Rank - eb->Info->Rank);
@@ -113,33 +112,33 @@ namespace
         return LexCompare(*nameA, *nameB, false);
     }
 
+    // Retail: 0x00466920
     int __cdecl ChatCompareNameDesc(void const* a, void const* b)
     {
-        // LAB_00466920
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return -LexCompare(*ea->Name, *eb->Name, false);
     }
 
+    // Retail: 0x00466940
     int __cdecl ChatCompareGroupDesc(void const* a, void const* b)
     {
-        // LAB_00466940
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return (int)(eb->Info->GroupID - ea->Info->GroupID);
     }
 
+    // Retail: 0x00466960
     int __cdecl ChatCompareRankDesc(void const* a, void const* b)
     {
-        // LAB_00466960
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         return (int)(eb->Info->Rank - ea->Info->Rank);
     }
 
+    // Retail: 0x00466980
     int __cdecl ChatCompareSystemDesc(void const* a, void const* b)
     {
-        // LAB_00466980
         ChatControlEntry const* const ea = static_cast<ChatControlEntry const*>(a);
         ChatControlEntry const* const eb = static_cast<ChatControlEntry const*>(b);
         RenderDisplayList* const nameB = ChatGetSystemName(eb->Info->SystemID);
@@ -155,14 +154,14 @@ namespace
     ChatCompareFn const g_ChatCompareDesc[4] = {ChatCompareNameDesc, ChatCompareGroupDesc,
                                                 ChatCompareRankDesc, ChatCompareSystemDesc};
 
-    // LAB_004650f0 (cdecl)
+    // Retail: 0x004650f0
     void ChatControlBroadcastCallback(void* context, int firstItem, unsigned visibleRows)
     {
         if (context != nullptr)
             static_cast<CChatControl*>(context)->FillBroadcast(firstItem, visibleRows);
     }
 
-    // LAB_00465a90 (cdecl)
+    // Retail: 0x00465a90
     void ChatControlPrivateCallback(void* context, int firstItem, unsigned visibleRows)
     {
         if (context != nullptr)
@@ -221,9 +220,9 @@ CChatControl::CChatControl()
     m_SortAscending[3] = 0;
 }
 
+// Retail: 0x00464f40
 CChatControl::~CChatControl()
 {
-    // FUN_00464f40.
 }
 
 bool CChatControl::Create(CWin3D* newParent, void* data)
@@ -234,7 +233,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         return false;
 
     Offset.x = 0.0f;
-    Offset.y = 0.056f;     // 0x3d656042
+    Offset.y = 0.056f;
     Offset.z = 0.0f;
     SetMesh("Interface\\NeuroNet\\Chat\\CHAT_background.cmp", 0);
 
@@ -265,12 +264,12 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     m_HistoryDisplay = static_cast<CMsgWin*>(WinFactoryCreate("HistoryDisplay", "MsgWin", this, nullptr));
     if (m_HistoryDisplay != nullptr)
     {
-        Vector const attachOffset = {-0.05f, 0.215f, 0.0f};  // DAT_005cef00 / DAT_005cef04
+        Vector const attachOffset = {-0.05f, 0.215f, 0.0f};
         m_HistoryDisplay->SetAttachOffset(&attachOffset);
-        m_HistoryDisplay->SetNormSize(g_ChatHistoryWidth, 0.335f);  // DAT_0066d4d8 / DAT_005cef08
+        m_HistoryDisplay->SetNormSize(g_ChatHistoryWidth, 0.335f);
         m_HistoryDisplay->SetAutoScrollbar(true);
         m_HistoryDisplay->SetSnapshotGeneration(0);
-        m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);           // DAT_0066da64
+        m_HistoryDisplay->SetSnapshot(g_ChatAllMessages);
         m_HistoryDisplay->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_HistoryDisplay->SetDrawFrame(false);
         m_HistoryDisplay->SetKeepScrolledToEnd(true);
@@ -279,8 +278,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     }
 
     {
-        Vector const position = {0.44f, 0.23f, 0.0f};     // 0x3ee147ae / 0x3e6b851f
-        Vector const half = {0.02f, 0.02f, 0.0f};         // 0x3ca3d70a
+        Vector const position = {0.44f, 0.23f, 0.0f};
+        Vector const half = {0.02f, 0.02f, 0.0f};
         m_BtnCCClose = CreateButtonControl("BtnCCClose", "Interface\\NeuroNet\\Inventory\\X.3db",
                                          nullptr, "ui_select_item", nullptr, &position, nullptr,
                                          &half, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
@@ -288,8 +287,8 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
 
     {
         UIPayloadTable payload;
-        payload.Right = g_ChatBroadcastWidth;   // DAT_0066d4b8
-        payload.Bottom = 0.05f;                 // DAT_005cef1c
+        payload.Right = g_ChatBroadcastWidth;
+        payload.Bottom = 0.05f;
         payload.Int5 = 2;
         payload.Int6 = 1;
         m_BroadcastList = static_cast<CUIScrollTable*>(
@@ -297,7 +296,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     }
     if (m_BroadcastList != nullptr)
     {
-        Vector const attachOffset = {g_ChatBroadcastX, 0.215f, 0.0f};   // DAT_0066d4b4 / DAT_005cef20
+        Vector const attachOffset = {g_ChatBroadcastX, 0.215f, 0.0f};
         m_BroadcastList->SetAttachOffset(&attachOffset);
         m_BroadcastList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_BroadcastList->SetResizable(false, false);
@@ -306,15 +305,15 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
         m_BroadcastList->SetRowHighlights(false);
         m_BroadcastList->SetTipMode(TABLE_TIP_ROW);
         m_BroadcastList->SetToolTipEnabled(true);
-        m_BroadcastList->SetScrollBarGap(m_BroadcastList->GetScrollBarGap() * 4.0f);   // DAT_005cfc9c
+        m_BroadcastList->SetScrollBarGap(m_BroadcastList->GetScrollBarGap() * 4.0f);
         m_BroadcastList->SetCallback(ChatControlBroadcastCallback, this);
         ChatControlSeedRowPayloads(m_BroadcastList, 2);
     }
 
     {
         UIPayloadTable payload;
-        payload.Right = g_ChatPrivateWidth;     // DAT_0066d4b0
-        payload.Bottom = 0.235f;                // DAT_005cef24
+        payload.Right = g_ChatPrivateWidth;
+        payload.Bottom = 0.235f;
         payload.Int5 = 0xb;
         payload.Int6 = 4;
         m_PrivateList = static_cast<CUIScrollTable*>(
@@ -322,7 +321,7 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     }
     if (m_PrivateList != nullptr)
     {
-        Vector const attachOffset = {g_ChatPrivateX, g_ChatPrivateY, 0.0f};   // DAT_0066d4ac / DAT_0066d4a8
+        Vector const attachOffset = {g_ChatPrivateX, g_ChatPrivateY, 0.0f};
         m_PrivateList->SetAttachOffset(&attachOffset);
         m_PrivateList->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
         m_PrivateList->SetResizable(false, false);
@@ -399,9 +398,9 @@ void CChatControl::Destroy()
     CWinControl::Destroy();  // tail jump FUN_0059fb60
 }
 
+// Retail: 0x00468260
 void CChatControl::Update()
 {
-    // FUN_00468260
     if (m_Table != nullptr && m_TableGeneration != m_Table->Generation)
     {
         RefreshAll();
@@ -433,9 +432,9 @@ void CChatControl::RefreshCounts()
     m_BroadcastList->SetItemCount(channels, 0);
 }
 
+// Retail: 0x00465110
 void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
 {
-    // FUN_00465110
     if (m_Table == nullptr)
         return;
 
@@ -599,9 +598,9 @@ void CChatControl::FillBroadcast(int firstItem, unsigned visibleRows)
     }
 }
 
+// Retail: 0x00465ab0
 void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled)
 {
-    // FUN_00465ab0
     ChatID const current = g_ChatInputTarget;     // DAT_0066d3fc, read once
     unsigned char const enabledByte = enabled ? 1 : 0;
     UIFastTableCell* cell = nullptr;
@@ -671,7 +670,7 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
         }
         if (entry->Info->GroupID != 0)
         {
-            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);   // DAT_005cfb80
+            swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L"%u", entry->Info->GroupID);
             CTextNode value(buffer, -1);
             RdlAppendClone(text, value);
         }
@@ -734,9 +733,9 @@ void CChatControl::RenderPrivateRow(unsigned row, ChatControlEntry const* entry,
     static_cast<CRowData*>(detailRow->Payload.Object)->ChatChannel = ChatID(entry->Key);
 }
 
+// Retail: 0x004669c0
 void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
 {
-    // FUN_004669c0
     if (m_Table == nullptr)
         return;
 
@@ -867,16 +866,16 @@ void CChatControl::FillPrivate(int firstItem, unsigned visibleRows)
         m_PrivateTitle->AppendNode(ref);
     }
     wchar_t buffer[64];
-    swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L" (%d)", total);   // u" (%d)" 0x005cfb88
+    swprintf(buffer, sizeof(buffer) / sizeof(buffer[0]), L" (%d)", total);
     {
         CTextNode count(buffer, -1);
         m_PrivateTitle->AppendNode(count);
     }
 }
 
+// Retail: 0x00467f10
 bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_00467f10
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
@@ -959,12 +958,12 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Retail: 0x00468220
 intptr_t CChatControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00468220
     if (msg == WIN_NOTIFY_CLICK && reinterpret_cast<CWinControl*>(a) == m_BtnCCClose)
     {
-        NNMainButtonOnModalOpen();  // FUN_0045a460
+        NNMainButtonOnModalOpen();
         return 1;
     }
     return CWinControl::SetProperty(msg, a, b);

@@ -10,8 +10,8 @@
 #include "Server/StarSystem.h"   // StarSystem::explode / FindObject, StarSystem::DamageObject
 #include "Server/Controller.h"
 #include "Common/CmnMisc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
-#include "Common/FLIDMaker.h"      // ID_String::IsEmpty / get_string
-#include "DACOM/DACOM.h"          // FDUMP
+#include "Common/FLIDMaker.h"
+#include "DACOM/DACOM.h"
 #include "DALib/DALib.h"          // DALib::g_Engine (Loot::create)
 #include "EngBase/EngBase.h"      // IEngine +0x6c
 #include "Common/Loot.h"
@@ -31,8 +31,8 @@ char const g_LootCppPath[] = "E:\\FL\\Scratch\\Source\\Server\\Space\\Loot.cpp";
 } // namespace
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2440 -- vtable +0x164.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2440
 bool CSrvLoot::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_LOOT);
@@ -86,8 +86,8 @@ bool CSrvLoot::Find(unsigned int const& id)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf24c0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf24c0
 bool CSrvLoot::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
@@ -150,8 +150,8 @@ bool CSrvLoot::Update(float dt)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2660 -- vtable +0x158.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2660
 bool CSrvLoot::Destroy(int kind, unsigned int objID)
 {
     // Controller message 0x39 with an empty drop list; read order is id, system id
@@ -171,16 +171,16 @@ bool CSrvLoot::Destroy(int kind, unsigned int objID)
     // A real kill also blows the crate up and spills its cargo.
     if (kind == DESTROY_FUSE)
     {
-        ExplodeOnDestroy(); // FUN_06cf2b10
-        SplitStack();        // FUN_06cf2c10
+        ExplodeOnDestroy();
+        SplitStack();
     }
 
     return true;
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2750 -- vtable +0x188.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2750
 void CSrvLoot::ApplyDamageList(DamageList& damage)
 {
     // Re-entry is reported, not refused. Retail evaluates the cause string, then the
@@ -222,7 +222,6 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
                 Cloot()->SetContentsHitPts(Cloot()->ContentsArch()->HitPts);
             }
         }
-        // FUN_06d0b800.
         GetOwnerSystem()->DamageObject(this, &damage);
     }
 
@@ -234,8 +233,8 @@ void CSrvLoot::ApplyDamageList(DamageList& damage)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2910.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2910
 bool CSrvLoot::UpdateDecay(float dt)
 {
     // Only commodities decay; the CLoot narrowing is not null-tested.
@@ -278,8 +277,8 @@ bool CSrvLoot::UpdateDecay(float dt)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2b10.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2b10
 void CSrvLoot::ExplodeOnDestroy()
 {
     // explosion_arch is Root+0x24.
@@ -316,8 +315,9 @@ void CSrvLoot::ExplodeOnDestroy()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf2c10: a destroyed CargoPod spills its units as new loot crates.
+// A destroyed CargoPod spills its units as new loot crates.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf2c10
 void CSrvLoot::SplitStack()
 {
     if (Cloot()->GetArchetype()->GetClassType() != Archetype::A_CLASS_CARGO_POD)
@@ -425,7 +425,7 @@ void CSrvLoot::SplitStack()
     }
 }
 
-// .text:06d08eb0.
+// Retail: 0x06d08eb0
 unsigned int CSrvLoot::GetTypeBits() const
 {
     return OBJ_LOOT;

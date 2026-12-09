@@ -5,10 +5,10 @@
 
 #include "ServerFilter.h"
 
-#include "Core/Globals.h"   // g_Client.packedVersion (DAT_0067ecb8)
-#include "Network/LoginMgr.h" // ServerInfo, g_LoginMgr (DAT_0067e7b8)
+#include "Core/Globals.h"
+#include "Network/LoginMgr.h"
 
-// FUN_005628e0.
+// Retail: 0x005628e0
 CServerFilter::CServerFilter()
     : FilterPing(0)
     , FilterKnown(0)
@@ -27,7 +27,7 @@ CServerFilter::CServerFilter()
 {
 }
 
-// FUN_00562930.
+// Retail: 0x00562930
 CServerFilter& CServerFilter::operator=(CServerFilter const& other)
 {
     FilterPing = other.FilterPing;
@@ -47,7 +47,7 @@ CServerFilter& CServerFilter::operator=(CServerFilter const& other)
     return *this;
 }
 
-// FUN_00562990.
+// Retail: 0x00562990
 bool CServerFilter::Match(ServerInfo const& server) const
 {
     if (FilterPing)

@@ -52,7 +52,6 @@ public:
     // Slot 2. 062ed730: the change is ignored.
     virtual void change_spawned_mindist_count(int32_t /*Change*/) {}
 
-    // Slot 3. 06306080.
     virtual int32_t get_spawned_mindist_count() { return -1; }
 };
 
@@ -68,7 +67,7 @@ public:
 class IVP_Collision : public IVP_Time_Event
 {
 public:
-    IVP_Collision_Delegator* delegator;  // +0x08
+    IVP_Collision_Delegator* delegator;
     int32_t IndexInElement0;             // +0x0c: index in one object's IVP_OV_Element::collision_fvector, -1 = none
     int32_t IndexInElement1;             // +0x10: index in the other object's, -1 = none
 
@@ -92,7 +91,6 @@ public:
     // Slot 3. LAB_0634dc10: `delete this`; the argument is not read.
     virtual void delegator_is_going_to_be_deleted_event(IVP_Collision_Delegator* Delegator);
 
-    // Slot 4. LAB_0634dc30.
     virtual ~IVP_Collision() {}
 };
 
@@ -107,14 +105,12 @@ public:
 class IVP_Collision_Delegator_Root : public IVP_Collision_Delegator
 {
 public:
-    // Slot 4.
     virtual void object_is_removed_from_collision_detection(IVP_Real_Object* Object) = 0;
 
     // Slot 5. Returns the new collision record (never null in retail).
     virtual IVP_Collision* delegate_collisions_for_object(IVP_Real_Object* BaseObject,
                                                           IVP_Real_Object* CollidingElement) = 0;
 
-    // Slot 6.
     virtual void environment_is_going_to_be_deleted_event(IVP_Environment* Environment) = 0;
 };
 
@@ -127,19 +123,15 @@ public:
 class IVP_Collision_Delegator_Root_Mindist : public IVP_Collision_Delegator_Root
 {
 public:
-    // Slot 0. LAB_06360c40.
     void collision_is_going_to_be_deleted_event(IVP_Collision* Collision) override;
 
     // Slot 1. FUN_06360e10 -> FUN_06360dc0.
     ~IVP_Collision_Delegator_Root_Mindist() override {}
 
-    // Slot 4. LAB_06360c00.
     void object_is_removed_from_collision_detection(IVP_Real_Object* Object) override;
 
-    // Slot 5. FUN_06360c80.
     IVP_Collision* delegate_collisions_for_object(IVP_Real_Object* BaseObject,
                                                   IVP_Real_Object* CollidingElement) override;
 
-    // Slot 6. LAB_06360c30.
     void environment_is_going_to_be_deleted_event(IVP_Environment* Environment) override;
 };

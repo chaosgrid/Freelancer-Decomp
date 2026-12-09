@@ -51,15 +51,15 @@ struct TextureRef
     ~TextureRef();
     TextureRef& operator=(TextureRef const& other) = delete;
 
-    // FUN_004255c0 -- release the current record, then look Name up through Slot12 with its CRC32;
+    // Release the current record, then look Name up through Slot12 with its CRC32;
     // FDUMP an error when it is not defined. Returns whether a record is now held.
     bool Load(char const* name);
 
-    // FUN_00425680 -- swap the record a reference holds: release the old one, store the new one and
+    // Swap the record a reference holds: release the old one, store the new one and
     // take a reference on it (slot +0x34).
     void SetTexture(void* texture);
 
-    // FUN_00425640 -- TextureLib Slot22(Ref->Texture, Frame, out5); returns out5[0], the GPU
+    // TextureLib Slot22(Ref->Texture, Frame, out5); returns out5[0], the GPU
     // handle, or null when no record is held.
     void* GetGPUHandle(int frame = 0) const;
 };
@@ -68,18 +68,18 @@ struct TextureRef
 // copy is TextureRef's copy plus a member-wise copy of the rest.
 struct TexShape : TextureRef
 {
-    float u0;      // +0x08
-    float v0;      // +0x0c
-    float u1;      // +0x10
-    float v1;      // +0x14
+    float u0;
+    float v0;
+    float u1;
+    float v1;
     int PixelW;    // +0x18 ftol(w)
     int PixelH;    // +0x1c ftol(h)
-    float ScaleU;  // +0x20
-    float ScaleV;  // +0x24
-    float OffsetU; // +0x28
-    float OffsetV; // +0x2c
+    float ScaleU;
+    float ScaleV;
+    float OffsetU;
+    float OffsetV;
 
-    // FUN_004256c0 -- recompute the UV rect and the centred scale/offset from a pixel (or
+    // Recompute the UV rect and the centred scale/offset from a pixel (or
     // normalised) rect plus an optional explicit upper-left / lower-right pair. Negative
     // upper-left / lower-right components mean "derive from the rect".
     void SetRect(float x, float y, float w, float h, float upperLeftU, float upperLeftV,
@@ -107,11 +107,11 @@ public:
     ShapeDB(ShapeDB const& other) = delete;
     ShapeDB& operator=(ShapeDB const& other) = delete;
 
-    // FUN_00425b30 -- __thiscall, RET 8. Loads one shapes INI (resolved against BaseDir when it
+    // __thiscall, RET 8. Loads one shapes INI (resolved against BaseDir when it
     // is given) and returns the number of shapes the DB now holds.
     int Load(char const* path, IFileSystem* baseDir);
 
-    // FUN_00425a20 -- release every shape's record, empty the map, reset the last-found cache.
+    // Release every shape's record, empty the map, reset the last-found cache.
     void Clear();
 
     // FUN_00426e20 -- the shape under Key, inserted with a null record when it is missing.
@@ -148,15 +148,15 @@ void ShapeDBDestructAt(void* storage);
 ShapeDB* ShapeDBAt(void* storage);
 
 // The global ShapeDB instances (see the table at the top).
-extern ShapeDB g_MouseShapeDB;      // DAT_00616728
-extern ShapeDB g_HUDShapeDB;        // DAT_00673520
-extern ShapeDB g_EffectShapeDB;     // DAT_00674f24
-extern ShapeDB g_StarSphereShapeDB; // DAT_006750a0
-extern ShapeDB g_UIShapeDB;         // DAT_0067d9c8
+extern ShapeDB g_MouseShapeDB;
+extern ShapeDB g_HUDShapeDB;
+extern ShapeDB g_EffectShapeDB;
+extern ShapeDB g_StarSphereShapeDB;
+extern ShapeDB g_UIShapeDB;
 
-// FUN_004f7230 -- queue a `[Data] effect_shapes =` path (Common StringAlloc'd) for the drain.
+// Queue a `[Data] effect_shapes =` path (Common StringAlloc'd) for the drain.
 void AddEffectShapesFile(char const* path);
-// FUN_004f73b0 -- empty that queue (WinMain teardown), strings not freed.
+// Empty that queue (WinMain teardown), strings not freed.
 void ClearEffectShapesFiles();
 // FUN_004f70d0 -- load every queued file into g_EffectShapeDB, then create the FLFxMeshFactory
 // (FLFXMesh.h, DAT_00674cdc) and hand it to IFxRuntime::BindMeshFactory. Returns the last

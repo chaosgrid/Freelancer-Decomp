@@ -36,31 +36,28 @@ class CNNRolloverControl : public CTextWin
 public:
     // FUN_004b6630's inlined part, ending in FUN_004b4f10.
     CNNRolloverControl();
-    // FUN_004b5340.
     ~CNNRolloverControl() override;
 
-    // slot 4 FUN_0053f330 -- always false.
+    // Always false.
     bool HitTest(Vector const* ray) override;
-    // slot 9 FUN_004b54d0.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 LAB_004b5720.
     void Draw() override;
-    // slot 23 LAB_004b5700 -- message 0xef02 hides the rollover.
+    // Message 0xef02 hides the rollover.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
-    // FUN_004b4f10 -- the post-vtable part of the factory constructor.
+    // The post-vtable part of the factory constructor.
     void InitRolloverDefaults();
 
-    // FUN_004b59b0 -- interface\Rollover.ini [RolloverTable] map = key, value into +0x150.
+    // Interface\Rollover.ini [RolloverTable] map = key, value into +0x150.
     void LoadRolloverTable();
 
     // FUN_004b5600 (thiscall, double dt).
     void TickRollover(double deltaSeconds);
 
-    // FUN_004b5ca0 (RET 4) -- the ToolTip's hover mapped through the table.
+    // The ToolTip's hover mapped through the table.
     void FeedHover(ToolTipHoverInfo const* info);
 
-    // FUN_004b5fd0 (RET 8) -- show a record for HoldSeconds at the environment's anchor.
+    // Show a record for HoldSeconds at the environment's anchor.
     void ShowHover(ToolTipHoverInfo const* info, float holdSeconds);
 
     // FUN_004b6130 (RET 0xc) -- the same with an explicit anchor X.
@@ -70,13 +67,13 @@ public:
     void HideRollover();
 
 private:
-    ToolTipHoverInfo m_Entry;      // +0x0ec
-    std::map<int, int> m_Table;     // +0x150
-    float m_HoldSeconds;            // +0x164
-    Vector m_Anchor;                // +0x16c
-    unsigned char m_WasVisible;    // +0x178
-    float m_HiddenGrace;            // +0x17c
-    float m_CursorStillSeconds;     // +0x180
+    ToolTipHoverInfo m_Entry;
+    std::map<int, int> m_Table;
+    float m_HoldSeconds;
+    Vector m_Anchor;
+    unsigned char m_WasVisible;
+    float m_HiddenGrace;
+    float m_CursorStillSeconds;
     float m_AnchorXSpace;           // +0x184 = -0.51f
     float m_AnchorXIntro;           // +0x188 = 0.2f
 };

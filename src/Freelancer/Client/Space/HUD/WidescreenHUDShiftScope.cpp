@@ -9,14 +9,14 @@
 
 #include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/ButtonMover.h"        // ButtonMover::IsActive
-#include "HUDComm.h"            // HUD_Receiver
-#include "Common/Mouse.h"       // GetClientSoftwareCursor
+#include "HUDComm.h"
+#include "Common/Mouse.h"
 #include "NeuroNet/NNMainButton.h"      // NN_MainButton
 #include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Pages/TypeSelect.h"         // TypeSelect (the main menu column)
 #include "Core/Widescreen.h"
 #include "Interface/Win3D.h"
-#include "Common/Graphics/OpenGL.h"     // Win3DApplyCamera
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/Win3DRenderables.h"   // the immediate batches
 
 #include <math.h>

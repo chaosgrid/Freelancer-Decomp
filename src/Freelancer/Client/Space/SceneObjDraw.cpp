@@ -34,7 +34,7 @@
 #include "Space/Effects/EffectTypes.h"
 #include "Space/Effects/EffectTypeBucket.h"
 #include "Core/GameOptions.h"
-#include "Space/Effects/GateTunnel.h"    // CGateTunnel::Draw (FUN_004ffab0)
+#include "Space/Effects/GateTunnel.h"
 #include "Core/FrameTimer.h"
 #include "Space/HUD/HUD.h"
 #include "Space/Effects/JumpEffect.h"    // JumpShipEffect::Tunnel (+0x24)
@@ -45,7 +45,7 @@
 #include "PlayerBehavior.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/ScreenQuadState.h"
-#include "Space/Environment/StarSphere.h"    // GetStarSphereList (FUN_0050c620)
+#include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
 #include "Space/Environment/TexturePanels.h"
 #include "Common/Graphics/OpenGL.h"
@@ -123,8 +123,8 @@ namespace
     // Retail size 0xc.
     struct CFZItem
     {
-        virtual void Draw(CSpaceCamera* cam) = 0; // vt+0x00
-        virtual int GetCategory() = 0;                 // vt+0x04
+        virtual void Draw(CSpaceCamera* cam) = 0;
+        virtual int GetCategory() = 0;
         float DistSq;           // +0x04  sort key
         void* Object;           // +0x08  Gameobj* / CNebulaEffect* / FCliAsteroid* / CTexturePanels*
     };
@@ -133,10 +133,11 @@ namespace
     // Retail size 0xc.
     struct CFZItemNebula final : CFZItem
     {
-        // LAB_0051ba00: Object vt+0x10 (DrawFogShell)(Cam), then Object vt+0x14
+        // Object vt+0x10 (DrawFogShell)(Cam), then Object vt+0x14
         // (DrawExteriorBitsPass)(Cam). No test of the object or either slot.
         void Draw(CSpaceCamera* cam) override;
-        // LAB_00517320: return 2.
+        // Return 2.
+        // Retail: 0x00517320
         int GetCategory() override { return 2; }
         CNebulaEffect* Nebula() const { return static_cast<CNebulaEffect*>(Object); }
     };
@@ -145,9 +146,9 @@ namespace
     // Retail size 0x10.
     struct CFZItemGameObject final : CFZItem
     {
-        // LAB_0051f7a0: Object->vt+0x188(discarded OutLod, Cam, LodWord, 0, 0).
+        // Object->vt+0x188(discarded OutLod, Cam, LodWord, 0, 0).
         void Draw(CSpaceCamera* cam) override;
-        // LAB_0051f780: Object +0x1c (ManagerKind) 1 -> 0, 2 -> 1, anything else -> 2.
+        // Object +0x1c (ManagerKind) 1 -> 0, 2 -> 1, anything else -> 2.
         int GetCategory() override;
         CClientGameobj* Gameobj() const
         {
@@ -162,7 +163,8 @@ namespace
     {
         // LAB_0051bdf0: FUN_00522850(this = Object, Cam, LodWord).
         void Draw(CSpaceCamera* cam) override;
-        // LAB_00517320: return 2.
+        // Return 2.
+        // Retail: 0x00517320
         int GetCategory() override { return 2; }
         CliAsteroid* Field() const { return static_cast<CliAsteroid*>(Object); }
         unsigned LODWord;       // +0x0c  piece index
@@ -172,10 +174,11 @@ namespace
     // Retail size 0x10.
     struct CFZItemPlanetRing final : CFZItem
     {
-        // LAB_0051c1e0: Object vt+0x10 (slot 4 DrawPiece)(Cam, LodWord), dispatched
+        // Object vt+0x10 (slot 4 DrawPiece)(Cam, LodWord), dispatched
         // through the object's vtable by TexturePanelsDrawPiece (TexturePanels.h).
         void Draw(CSpaceCamera* cam) override;
-        // LAB_00517320: return 2.
+        // Return 2.
+        // Retail: 0x00517320
         int GetCategory() override { return 2; }
         CTexturePanels* Panels() const { return static_cast<CTexturePanels*>(Object); }
         unsigned LODWord;       // +0x0c  piece index
@@ -192,7 +195,8 @@ namespace
     // DAT_006752f0..0x0067533f -- five 0x10-byte vectors (LAB_0051ecb0 constructs them).
     DrawBucket g_Buckets[DRAW_BUCKET_COUNT];
 
-    // FUN_0051ec80 -- every caller passes 0xc or 0x10.
+    // Every caller passes 0xc or 0x10.
+    // Retail: 0x0051ec80
     void* ZItemAlloc(size_t size)
     {
         if (size == 0xc)
@@ -217,7 +221,6 @@ namespace
     float g_DrawCtxZFar = 250000.0f;
     // DAT_00675364 (draw-queue object +4) — FUN_0051c200's second argument. Nothing reads it.
     unsigned g_DrawCtxParam2 = 0;
-    // DAT_00610534
     constexpr float DEFAULT_Z_FAR = 250000.0f;
     // DAT_006164d4 — FUN_00410130: 1000+20000; jump-arm SetNearFar far arg.
     float g_SpaceDrawFar = 21000.0f;
@@ -397,9 +400,10 @@ namespace
     CI3DMathEngine* g_GameobjMathEngine = nullptr;
 } // namespace
 
-    // FUN_00533880 -- QI DALib::g_Engine (no null test) for IFLAppearance; a failed QI still
+    // QI DALib::g_Engine (no null test) for IFLAppearance; a failed QI still
     // releases a non-null local. Then Slot3 with no null test on the interface. The local is a
     // smart pointer in retail; nothing between QI and the release can throw.
+    // Retail: 0x00533880
     bool SetAppearanceInstanceValue(InstanceIndex instID, void* archPath)
     {
         IFLAppearance* ifl = nullptr;
@@ -491,7 +495,8 @@ namespace
         return count;
     }
 
-    // FUN_00537f40. Nothing is tested and nothing is capped but the sorted list (0x100).
+    // Nothing is tested and nothing is capped but the sorted list (0x100).
+    // Retail: 0x00537f40
     int CollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                             unsigned char flag)
     {
@@ -618,7 +623,7 @@ namespace
                                     CNebulaEffect* nebula, float fogFactor,
                                     unsigned char flag)
     {
-        Win3DDisable(WIN3D_FOG); // FUN_00421ed0(0xb60)
+        Win3DDisable(WIN3D_FOG);
 
         if (GetGameOption(GAME_OPT_LIGHTING) == 0)
         {
@@ -658,7 +663,7 @@ namespace
                                      (double)work + 0.5;
                     g_AmbientLerpRGB[c] = (unsigned char)(int)v;
                 }
-                ambientPtr = g_AmbientLerpRGB; // DAT_00679868
+                ambientPtr = g_AmbientLerpRGB;
             }
 
             // FUN_00422440 with the arguments evaluated right to left: the fog end for a
@@ -911,8 +916,9 @@ namespace
         return pivot;
     }
 
-    // FUN_0051fd90 — Hoare-style partition, DistSq descending (far first).
+    // Hoare-style partition, DistSq descending (far first).
     // Pivot is a node object*; returns the split iterator.
+    // Retail: 0x0051fd90
     CFZItem** PartitionDescending(CFZItem** first, CFZItem** last,
                                          CFZItem* pivot)
     {
@@ -985,7 +991,8 @@ namespace
         }
     }
 
-    // FUN_0051fc90 — recursive introsort body; leaves runs < 17 for the top finish.
+    // Recursive introsort body; leaves runs < 17 for the top finish.
+    // Retail: 0x0051fc90
     void SortRangeIntrosort(CFZItem** first, CFZItem** last)
     {
         for (;;)
@@ -1148,7 +1155,7 @@ namespace
                 if (typedEffect->IsAlive() != 0)
                     continue;
             }
-            e->UnlinkFromTypeListAndRelease();   // LAB_004f7910
+            e->UnlinkFromTypeListAndRelease();
         }
     }
 
@@ -1160,7 +1167,7 @@ namespace
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) == 0)
             return;
 
-        CameraApplyPerspective(cam);   // FUN_00422910
+        CameraApplyPerspective(cam);
 
         // Two render-state savers (retail RAII objects): 0x17 -> 4, 0x1a -> 0.
         IRenderPipeline* const pipe = DALib::g_Pipeline;
@@ -1255,6 +1262,7 @@ namespace
         pipe->SetRenderState(D3DRS_ZFUNC, savedRs17);
     }
 
+    // Retail: 0x0051f7a0
     void CFZItemGameObject::Draw(CSpaceCamera* cam)
     {
         // The OutLod written by the slot is never read.
@@ -1262,6 +1270,7 @@ namespace
         Gameobj()->SubmitDraw(&outLOD, cam, LODWord, nullptr, nullptr);
     }
 
+    // Retail: 0x0051f780
     int CFZItemGameObject::GetCategory()
     {
         ClientGameobjKind const managerKind =
@@ -1271,9 +1280,9 @@ namespace
         return (managerKind != ClientGameobjKind::SOLAR) ? 2 : 1;
     }
 
+    // Retail: 0x0051ba00
     void CFZItemNebula::Draw(CSpaceCamera* cam)
     {
-        // LAB_0051ba00
         Nebula()->DrawFogShell(cam);
         Nebula()->DrawExteriorBitsPass(cam);
     }
@@ -1283,13 +1292,15 @@ namespace
         Field()->DrawFarPiece(cam, (int)LODWord);
     }
 
+    // Retail: 0x0051c1e0
     void CFZItemPlanetRing::Draw(CSpaceCamera* cam)
     {
         Panels()->DrawPiece(cam, (int)LODWord);
     }
 
-    // FUN_0051f810 -- the bucket's begin / end are read once. No test of the bucket index, a
+    // The bucket's begin / end are read once. No test of the bucket index, a
     // node, the pipeline or the batcher.
+    // Retail: 0x0051f810
     void DrainBucket(CSpaceCamera* cam, unsigned bucket, bool toggleDepthRs)
     {
         CameraApplyPerspective(cam);
@@ -1313,8 +1324,9 @@ namespace
         }
     }
 
-    // FUN_0051f8d0 -- the far drain of bucket 2 at the 250000 far plane. No test of the camera
+    // The far drain of bucket 2 at the 250000 far plane. No test of the camera
     // or the pipeline.
+    // Retail: 0x0051f8d0
     void DrainBucket2Special(CSpaceCamera* cam)
     {
         if (g_Buckets[2].Nodes.empty())
@@ -1439,7 +1451,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
             // No test of the zone.
             Universe::IZone* const zone = field->Zone;
 
-            int const pieces = field->PieceCount(); // FUN_00524730
+            int const pieces = field->PieceCount();
             if (pieces == 1)
             {
                 // The difference built as a float Vector (FUN_00422b80).
@@ -1546,7 +1558,7 @@ void CGameCamera::EnqueueAsteroidFarHelpers()
 // Constants local to this file.
 namespace
 {
-    char const g_GamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp"; // 005dbfe8
+    char const g_GamecamCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Gamecam.cpp";
 } // namespace
 
 // FUN_0051be10 (thiscall on the camera, called from FUN_0051c200): every TexturePanels
@@ -1718,9 +1730,10 @@ namespace
             tunnel->Draw(cam);
     }
 
-    // FUN_00504880: the dword at +0x20. On the JumpShipEffect object it is the descriptor's
+    // The dword at +0x20. On the JumpShipEffect object it is the descriptor's
     // colour bytes (descriptor + 0x63). The nebula's vtable shares the same body as its
     // GetZone slot.
+    // Retail: 0x00504880
     unsigned char const* JumpShipEffectColor(void* jumpFX)
     {
         return static_cast<JumpShipEffect*>(jumpFX)->Color;
@@ -1796,8 +1809,8 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
     if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE)
     {
         cam->SetNearFar(camera->GetZNear(), DEFAULT_Z_FAR);
-        EnqueueAsteroidFarHelpers();   // FUN_0051ba20
-        EnqueueTexturePanelPieces();   // FUN_0051be10
+        EnqueueAsteroidFarHelpers();
+        EnqueueTexturePanelPieces();
         cam->SetNearFar(camera->GetZNear(), g_SpaceDrawFar);
     }
 
@@ -1908,21 +1921,21 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             EnqueueByManagerKind(ClientGameobjKind::DEBRIS, cam);
     }
 
-    SortBuckets(); // FUN_0051eda0
+    SortBuckets();
     pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
 
     // The background star sphere, unless the camera sits fully inside a
     // nebula (DAT_0067524c == 2), BACKGROUND (option 0x19) is off, or layer bit 0 is clear.
     if (g_FieldEnclosure != FIELD_ENCLOSURE_INSIDE && GetGameOption(GAME_OPT_BACKGROUND_GROUP) != 0 && (layerFlags & SCENE_LAYER_BACKGROUND) != 0)
-        StarSphereDraw(cam); // FUN_00552e70
+        StarSphereDraw(cam);
 
-    DrainBucket2Special(cam);   // FUN_0051f8d0
-    DrainMeshAndAsteroids(cam); // FUN_0051f950
+    DrainBucket2Special(cam);
+    DrainMeshAndAsteroids(cam);
 
     // Layer bit 0x100 -- the effects.
     if ((layerFlags & SCENE_LAYER_EFFECTS) != 0)
     {
-        CEngineLight::ClearRegisteredList(); // FUN_004101e0
+        CEngineLight::ClearRegisteredList();
         pipe->SetRenderState(D3DRS_LIGHTING, 0);
         if (GetGameOption(GAME_OPT_EFFECTS_GROUP) != 0)
         {
@@ -1938,7 +1951,7 @@ void CGameCamera::DrawScene(unsigned layerFlags, unsigned param2)
             }
             else
             {
-                Win3DDisable(WIN3D_FOG); // FUN_00421ed0(0xb60)
+                Win3DDisable(WIN3D_FOG);
             }
             // Back to the pass's far plane.
             cam->SetNearFar(camera->GetZNear(), farValue);
@@ -2036,6 +2049,7 @@ void CSpaceCamera::EnvFXEndCockpitPass()
     }
 }
 
+// Retail: 0x00537f40
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag)
 {
@@ -2059,21 +2073,21 @@ void SpaceSetFarClip(float farClip)
     g_SpaceDrawRange = farClip - 1000.0f;
 }
 
+// Retail: 0x00675244
 CNebulaEffect* GetSpaceFieldController()
 {
-    // DAT_00675244.
     return g_FieldController;
 }
 
+// Retail: 0x0067524c
 int GetSpaceFieldEnclosure()
 {
-    // DAT_0067524c.
     return g_FieldEnclosure;
 }
 
+// Retail: 0x00675248
 float GetSpaceFieldRadiusSq()
 {
-    // DAT_00675248.
     return g_FieldRadiusSq;
 }
 

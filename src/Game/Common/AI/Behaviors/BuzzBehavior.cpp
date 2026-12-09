@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BuzzBehavior.
 
 #include "BuzzBehavior.h"
-#include "Common/CmnMisc.h"  // RandomVector
+#include "Common/CmnMisc.h"
 #include "Common/AISteer.h"  // AITarget + IsTargetCoAlignedAndAhead / GetInterceptClearance /
                               // IsWithinInterceptRange -- Update()'s three intercept probes.
 #include "Common/Csys.h"   // Matrix / Transform -- FetchNavCandidateBasis's real result type
@@ -67,11 +67,11 @@ CBuzzBehavior::~CBuzzBehavior()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 1, LAB_062c5cf0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c5cf0
 bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(owner, manager, sys))   // FUN_062d2090
+    if (!BindContext(owner, manager, sys))
         return false;
 
     // MoveIdea::SetContext (LAB_062d4f20).
@@ -106,9 +106,9 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 // ----------------------------------------------------------------------------
 void CBuzzBehavior::RecomputeApproach()
 {
-    CBehavior::OnEngage();   // FUN_062d20d0
+    CBehavior::OnEngage();
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);   // FUN_062d21d0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     m_FastPathRange = 300.0f;
     m_FastPathElapsed = 0.0f;
@@ -180,23 +180,23 @@ void CBuzzBehavior::RecomputeApproach()
     m_Dodge.SetRollAngle(head.BuzzDodgeRollAngle);                        // [0x1660] .text:062a33c0, +0x48
     m_Dodge.SetTurnThrottle(head.BuzzDodgeTurnThrottle);                  // [0x1650] FUN_062d8910, +0x90
     // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::WeightLeft/Right/Up/Down.
-    m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,   // [0x1640] [0x1644]
-                             head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);    // [0x1648] [0x164c]
+    m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,
+                             head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);
     // FUN_062d8950 writes +0xd4, which is m_CorkscrewThrottle.z, not a field of its own.
     m_Dodge.SetCorkscrewRollThrottle(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
     // The only byte-sized copy in the chain.
     m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
     m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
     // The second FUN_062d76b0, on m_BreakAway's picker.
-    m_BreakAway.SetPickerWeights(pass.BuzzBreakDirectionWeightLeft, pass.BuzzBreakDirectionWeightRight,   // [0x1690] [0x1694]
-                                 pass.BuzzBreakDirectionWeightUp, pass.BuzzBreakDirectionWeightDown);    // [0x1698] [0x169c]
+    m_BreakAway.SetPickerWeights(pass.BuzzBreakDirectionWeightLeft, pass.BuzzBreakDirectionWeightRight,
+                                 pass.BuzzBreakDirectionWeightUp, pass.BuzzBreakDirectionWeightDown);
 
-    m_PassByRollThrottle = pass.BuzzPassByRollThrottle;                             // [0x16a8]
+    m_PassByRollThrottle = pass.BuzzPassByRollThrottle;
 }
 
 // ----------------------------------------------------------------------------
-// Slot 4, FUN_062c60a0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c60a0
 void CBuzzBehavior::Disengage()
 {
     // Retail's order: Face, A, C, D, E.
@@ -206,12 +206,12 @@ void CBuzzBehavior::Disengage()
     m_Dodge.Commit();
     m_BreakAway.Commit();
 
-    CBehavior::OnDisengage();   // FUN_062d20f0
+    CBehavior::OnDisengage();
 }
 
 // ----------------------------------------------------------------------------
-// Slot 5, FUN_062c60f0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c60f0
 int CBuzzBehavior::EvaluateReadiness()
 {
     // Retail's JNZ is taken on less-or-unordered, so the reset runs only on a true >=.
@@ -727,17 +727,17 @@ Matrix const& CBuzzBehavior::FetchNavCandidateBasis(SystemManager* sysMgr)
 // The three SysMgr+0x34 byte probes (the timer table's getters).
 bool CBuzzBehavior::CheckNavHelperTimeout(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer0Active();   // FUN_062e8810
+    return sysMgr->Timers.IsTimer0Active();
 }
 
 bool CBuzzBehavior::IsRollDamageTimerActive(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer5Active();   // FUN_062e8840
+    return sysMgr->Timers.IsTimer5Active();
 }
 
 bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
 {
-    return sysMgr->Timers.IsTimer4Active();   // FUN_062e8850
+    return sysMgr->Timers.IsTimer4Active();
 }
 
 // FUN_062e1e20 = AngleToBasisZColumn3 (VectorOps.h), cdecl. The lead point is the own

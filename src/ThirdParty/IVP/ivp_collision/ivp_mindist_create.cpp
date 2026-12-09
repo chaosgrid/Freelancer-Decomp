@@ -8,13 +8,13 @@
 
 #include "ivp_mindist_create.h"
 
-#include "ivp_collision.h"                            // IVP_Collision, IVP_Collision_Delegator
-#include "ivp_compact_ledge.h" // IVP_Compact_Ledge
-#include "ivp_mindist.h"               // IVP_Ledge_Mindist, IVP_Complex_Mindist
-#include "../ivp_physics/ivp_real_object.h"           // IVP_Real_Object, IVP_NarrowPhaseCacheSlot::transform_world_to_slot_space
+#include "ivp_collision.h"
+#include "ivp_compact_ledge.h"
+#include "ivp_mindist.h"
+#include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_surface_manager.h"       // IVP_SurfaceManager, IVP_SurfaceManager_OutList
-#include "../ivp_physics/ivp_environment.h"           // IVP_Environment
-#include "../ivp_physics/ivp_core.h"                  // IVP_Core
+#include "../ivp_physics/ivp_environment.h"
+#include "../ivp_physics/ivp_core.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,7 +36,8 @@ namespace
         IVP_SurfaceManager_OutList List;
         IVP_Compact_Ledge* InlineBuffer[0x100];
 
-        FLedgeList() // FUN_06350540
+        // Retail: 0x06350540
+        FLedgeList()
         {
             List.Elems = InlineBuffer;
             List.Capacity = 0x100;
@@ -47,14 +48,14 @@ namespace
         ~FLedgeList()
         {
             if (List.Elems != InlineBuffer && List.Elems != nullptr)
-                std::free(List.Elems); // FUN_06343fb0
+                std::free(List.Elems);
         }
 
         // FUN_06350590 + the store (inlined for object 1 at :0634e340).
         void Add(const IVP_Compact_Ledge* Ledge)
         {
             if (List.Count >= List.Capacity)
-                List.grow(); // FUN_0635d3e0
+                List.grow();
             List.Elems[List.Count] = const_cast<IVP_Compact_Ledge*>(Ledge);
             ++List.Count;
         }
@@ -82,10 +83,10 @@ namespace
     // FUN_0634e7f0 / FUN_0634e860. Only the two ledges are read.
     struct FMindistPairKey
     {
-        IVP_Real_Object* Object0;        // +0x00
-        IVP_Real_Object* Object1;        // +0x04
-        const IVP_Compact_Ledge* Ledge0; // +0x08
-        const IVP_Compact_Ledge* Ledge1; // +0x0c
+        IVP_Real_Object* Object0;
+        IVP_Real_Object* Object1;
+        const IVP_Compact_Ledge* Ledge0;
+        const IVP_Compact_Ledge* Ledge1;
     };
 
     // The mix both hashes share; the shift is arithmetic (SAR).
@@ -97,14 +98,16 @@ namespace
         return static_cast<uint32_t>(Shifted) * 0x3ffu + Mixed;
     }
 
-    // FUN_0634e7f0, cdecl: hash of a pair key.
+    // Hash of a pair key.
+    // Retail: 0x0634e7f0
     uint32_t HashPairKey(const FMindistPairKey* Key)
     {
         return HashLedgePair(Key->Ledge0, Key->Ledge1);
     }
 
-    // FUN_0634e820, cdecl: hash of a collision's own ledge pair (get_ledges).
+    // Hash of a collision's own ledge pair (get_ledges).
     // The caller's second stack argument (0) is never read.
+    // Retail: 0x0634e820
     uint32_t HashCollision(IVP_Collision* Collision)
     {
         const IVP_Compact_Ledge* Ledges[2];
@@ -112,7 +115,8 @@ namespace
         return HashLedgePair(Ledges[0], Ledges[1]);
     }
 
-    // FUN_0634e860, cdecl: the collision's ledges are exactly the key's.
+    // The collision's ledges are exactly the key's.
+    // Retail: 0x0634e860
     bool CollisionMatchesKey(IVP_Collision* Collision, const FMindistPairKey* Key)
     {
         const IVP_Compact_Ledge* Ledges[2];
@@ -171,17 +175,17 @@ namespace
     }
 } // namespace
 
-// FUN_06350560.
+// Retail: 0x06350560
 FCollisionIndexTable::~FCollisionIndexTable()
 {
     if (bHeap != 0 && Table != nullptr)
     {
-        std::free(Table); // FUN_06343fb0
+        std::free(Table);
         Table = nullptr;
     }
 }
 
-// FUN_063505a0.
+// Retail: 0x063505a0
 void IVP_SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA, int32_t IndexB)
 {
     IVP_Collision* A = Vector->elems[IndexA];
@@ -200,7 +204,7 @@ void IVP_SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA,
         B->IndexInElement1 = IndexA;
 }
 
-// FUN_0634e0b0.
+// Retail: 0x0634e0b0
 void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object1, float ScanRadius,
                                IVP_U_Vector<IVP_Collision>* Mindists,
                                const IVP_Compact_Ledge* SingleLedge0, const IVP_Compact_Ledge* SingleLedge1,
@@ -259,7 +263,7 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
             } while (HeapSize <= Twice);
         }
         Hash.Mask = HeapSize - 1;
-        Hash.Table = static_cast<int16_t*>(std::malloc(static_cast<size_t>(HeapSize) * 2)); // FUN_06343f70
+        Hash.Table = static_cast<int16_t*>(std::malloc(static_cast<size_t>(HeapSize) * 2));
     }
     int16_t* const Table = Hash.Table;
     const int32_t Mask = Hash.Mask;
@@ -345,9 +349,9 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
                 IVP_Ledge_Mindist* Mindist;
                 if ((Ledge0->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0 &&
                     (Ledge1->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0)
-                    Mindist = new IVP_Ledge_Mindist(Environment, Delegator);   // FUN_0634dd10
+                    Mindist = new IVP_Ledge_Mindist(Environment, Delegator);
                 else
-                    Mindist = new IVP_Complex_Mindist(Environment, Delegator); // FUN_06362ab0
+                    Mindist = new IVP_Complex_Mindist(Environment, Delegator);
 
                 // FUN_0634def0 with each ledge's first triangle's first edge.
                 Mindist->init_mindist(Object0, Object1,

@@ -8,7 +8,7 @@
 #include "Globals.h"
 #include "RenderMgr.h"   // the device, the first render mode and the frame bracket
 #include "FrameTimer.h"
-#include "Interface/WinFactory.h"   // WinFactoryCreate (FUN_0059db20)
+#include "Interface/WinFactory.h"
 #include "GameFlow/CharacterInfoDB.h"
 #include "Interface/ClientIMEFocus.h"
 #include "DALib/DALib.h"
@@ -19,23 +19,23 @@
 #include "Common/Csys.h" // Acquire3DMathEngine (this module's own copy, defined below)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/Async.h"      // Async::Startup
+#include "Common/Async.h"
 #include "Common/DataConfig.h" // DataConfig::startup, DataConfig::ProgressCB
 #include "Common/Timing.h"     // Timing::init
 #include "DACOM/DACOM.h"
 #include "DataConfigProgress.h"
 #include "Common/Fonts/FontAtlas.h"
-#include "Common/Fonts/FontString.h"   // HUDWideText, HUDWideText::Reserve / HUDWideText::Free
+#include "Common/Fonts/FontString.h"
 #include "GameFlow/GF.h"
-#include "Interface/Pages/MenuNavState.h"  // GetIntroFocusState (FUN_00575430)
-#include "Space/SpaceApp.h"   // GetSpaceState (FUN_0054bd30)
+#include "Interface/Pages/MenuNavState.h"
+#include "Space/SpaceApp.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "IMEUI/IMEUI.h"
 #include "Common/Mouse.h"
 #include "Interface/Pages/Image.h"
 #include "Interface/LoadingScreen.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DSetViewport / Win3DSetPipelineClearColor
-#include "Interface/KeyMap.h" // KeyMapRouteInputMessage (FUN_00577850)
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/KeyMap.h"
 #include "Interface/UISounds.h"
 #include "NeuroNet/Chat/ChatInit.h"
 #include "Common/Graphics/ShapeDB.h"
@@ -44,11 +44,11 @@
 #include "NeuroNet/NNPreferences.h"
 #include "PerfOptions.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "Interface/Win3D.h"                // Win3DStartupManager (FUN_0059d5a0)
+#include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
 #include "Render/IRenderPipeline.h"
 #include "Resources/StringIDs.h"
-#include "X86Math/X86Math.h"  // Create3DMathEngine
+#include "X86Math/X86Math.h"
 
 #include <float.h>
 #include <stdarg.h>
@@ -97,8 +97,9 @@ namespace
     // No data members; InitializeEngine keeps one on the stack for DataConfig::startup.
     struct CDataConfigPump : public DataConfig::CProgressCB  // retail: DataConfigPump
     {
-        // LAB_005b1fe0 (thiscall, RET 4): the value string is not read. The same loop as
+        // The value string is not read. The same loop as
         // PumpInitMessages; WM_QUIT returns 1, an empty queue 0.
+        // Retail: 0x005b1fe0
         int OnProgress(char const* valueString) override
         {
             (void)valueString;
@@ -185,14 +186,15 @@ namespace
     void LowMachineWarningAppendIDs(HUDWideText* text, unsigned ids)
     {
         wchar_t line[0x100];
-        if (GetIDsStringWWithRawFallback(ids, line, 0x100) == 0) // FUN_004347e0
+        if (GetIDsStringWWithRawFallback(ids, line, 0x100) == 0)
             wcscpy(line, L"");
         LowMachineWarningAppend(text, line);
         LowMachineWarningAppend(text, L"\n\n");
     }
 
-    // FUN_005b0220 (cdecl): the low-machine warning text for InitializeEngine. True when the
+    // The low-machine warning text for InitializeEngine. True when the
     // text is non-empty.
+    // Retail: 0x005b0220
     bool BuildLowMachineWarning(HUDWideText* text)
     {
         // Retail quirk: dwLength is never set before GlobalMemoryStatus.
@@ -232,7 +234,8 @@ namespace
         return text->Text != nullptr && wcslen(text->Text) != 0;
     }
 
-    // FUN_005b05a0 -- the DLGPROC of dialog 0x82.
+    // The DLGPROC of dialog 0x82.
+    // Retail: 0x005b05a0
     INT_PTR CALLBACK LowMachineWarningDialogProc(HWND dialog, UINT message, WPARAM wParam,
                                                  LPARAM lParam)
     {
@@ -301,7 +304,8 @@ namespace
     }
 } // namespace
 
-// FUN_005b1300 -- Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
+// Client/main.cpp InitializeEngine, cdecl(ClientCommandLine*).
+// Retail: 0x005b1300
 bool InitializeEngine(const ClientCommandLine* commandLine)
 {
     if (!DALib::Startup(g_Client.Window, nullptr))
@@ -430,7 +434,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     if (!perfOptionsCurrent)
     {
         CNNPreferences::SeedGraphicsDefaults(); // FUN_004a9380 (result not read)
-        ApplyChangedPerfOptions(); // FUN_005b40f0
+        ApplyChangedPerfOptions();
     }
     // FUN_005b3ec0 writes [Display] from the options object.
     SavePerfOptions("PerfOptions.ini");
@@ -459,23 +463,23 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     // The loading screen is registered with Common.dll, gets the same picture as its Image,
     // and runs once.
-    LoadingScreenRegister();              // FUN_00579180
-    CLoadingScreen::SetImage(splashPath);    // FUN_00579220
-    LoadingScreenStart();                 // FUN_00579290
+    LoadingScreenRegister();
+    CLoadingScreen::SetImage(splashPath);
+    LoadingScreenStart();
 
     // A stack Image shows the picture for two frames, then drops its BigImage. The object
     // itself lives to the end of the function.
     CUIImage splash;
     Win3DSetViewport(nullptr, g_MainCppPath, 0x3a4);   // FUN_00422610(0, main.cpp, 0x3a4)
-    Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f); // FUN_004214d0
-    if (splash.Load(splashPath))                        // FUN_00565430
+    Win3DSetPipelineClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    if (splash.Load(splashPath))
     {
-        if (BeginClientRenderFrame()) // FUN_00424f30
+        if (BeginClientRenderFrame())
         {
-            ClearWin3DBuffers(0x4100); // FUN_004215e0
-            splash.Draw();             // FUN_00565a10
-            EndClientRenderScene();    // FUN_00425080
-            PresentClientRenderFrame(); // FUN_00425140
+            ClearWin3DBuffers(0x4100);
+            splash.Draw();
+            EndClientRenderScene();
+            PresentClientRenderFrame();
         }
         if (BeginClientRenderFrame())
         {
@@ -485,7 +489,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
             PresentClientRenderFrame();
         }
     }
-    splash.Release(); // FUN_005650d0
+    splash.Release();
 
     RefreshLoadingProgress();
     if (!PumpInitMessages())
@@ -527,7 +531,7 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
 
     RefreshLoadingProgress();
     Win3DStartupManager(g_Display.Width, g_Display.Height);
-    InitUISoundTable(); // FUN_00564520
+    InitUISoundTable();
     // No factory answers to "WinDebug", so this stores null (see Globals.h).
     g_WinDebugRoot = WinFactoryCreate("WinDebug", "WinDebug", nullptr, nullptr);
     if (!PumpInitMessages())
@@ -544,22 +548,22 @@ bool InitializeEngine(const ClientCommandLine* commandLine)
     // LAB_00437270 -> FUN_00558850: the location maps, the gf\CharacterInfo.cpp script
     // database, the "preload =" scripts.
     GetGameflowState()->PreInit();
-    GetMissionBriefingState()->PreInit(); // LAB_0043d170
+    GetMissionBriefingState()->PreInit();
 
-    EnsureClientIMEFocus();                                   // FUN_00564060
+    EnsureClientIMEFocus();
     InitializeRichText((int)g_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
     CDeviceTRC::SetImageRoot(g_Display.DataPath.CStr());
-    ChatInit();                                               // FUN_004690c0
+    ChatInit();
     MenuUIInitToolTipAndRollover(); // FUN_0059db20("ToolTip") + FUN_0059db20("Rollover")
     RefreshLoadingProgress();
-    WarmUpEffectShapes(); // FUN_004f70d0
+    WarmUpEffectShapes();
     RefreshLoadingProgress();
 
     // Its Delta is a CRT-constructed static that the first stop() starts by itself, and its
     // time base was seeded at CRT init -- nothing to start here.
-    TickClientFrameTimer(); // FUN_0042d770
-    CLoadingScreen::Reset(); // FUN_00579190
+    TickClientFrameTimer();
+    CLoadingScreen::Reset();
 
     return true;
 }

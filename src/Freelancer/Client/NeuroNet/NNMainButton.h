@@ -61,47 +61,41 @@ public:
     ~CNNMainButton() override;
 
     // --- WinControl / Win3D overrides ---
-    // slot 9 LAB_0045b8f0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_0045c8c0
     void Update() override;
-    // slot 13 LAB_0045ca00
     void Draw() override;
     // slot 42 LAB_0045d550 (RET 0xc) -- property 0x4f is swallowed (returns 1) while either
     // animation runs; everything else goes to WinControl's FUN_005a13c0.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // --- Event::Handler ---
-    // FUN_0045cae0 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
     // --- ButtonMover / ButtonScaler ---
-    // LAB_0045d5a0 -- a slide finished.
+    // A slide finished.
     void OnMoveFinished() override;
-    // LAB_0045d210 -- a scale finished.
+    // A scale finished.
     void OnScaleFinished() override;
 
-    // FUN_0045c7a0 (RET 8) -- m_PanelOrigin[slot(PanelId)] = Origin.
+    // m_PanelOrigin[slot(PanelId)] = Origin.
     void SetPanelOrigin(int panelID, Vector const* origin);
-    // FUN_0045c820 (RET 4) -- Buttons[slot(PanelId)].
+    // Buttons[slot(PanelId)].
     CWinControl* GetPanelButton(int panelID) const;
-    // FUN_0045ccf0 (RET 8) -- slide Button out and open panel PanelId.
+    // Slide Button out and open panel PanelId.
     void OpenPanel(CWinControl* button, int panelID);
-    // FUN_0045cef0 -- drop the open button at once (no animation) and snap the mover.
+    // Drop the open button at once (no animation) and snap the mover.
     void ResetPanel();
-    // FUN_0045cf60 -- close the open panel (its window gets 0xef02, the background shrinks).
+    // Close the open panel (its window gets 0xef02, the background shrinks).
     void ClosePanel();
-    // FUN_0045d770 (RET 4) -- rebuild "m_ScaledBackground" for the open panel at Scale.
+    // Rebuild "m_ScaledBackground" for the open panel at Scale.
     void MakeScaledBackground(float scale);
-    // FUN_0045da00 -- [+0x3a8] != 0.
     bool HasActivePanel() const;
     // FUN_0045da10 (RET 4) -- the group button pair's colour override (0x33, DAT_00679ba8).
     void SetGroupButtonAlert(bool alert);
-    // FUN_0045da50 (RET 4) -- the group button pair's mesh: 0 request, 1 trade, 2 group.
+    // The group button pair's mesh: 0 request, 1 trade, 2 group.
     void SetGroupButtonMesh(int mode);
-    // FUN_0045dc60 -- delete "m_ScaledBackground".
+    // Delete "m_ScaledBackground".
     void FreeScaledBackground();
-    // FUN_0045dcb0 -- +0x52c = 1.
     void SetInfoCardLayout();
     // FUN_0045dcc0 (RET 4) / FUN_0045dcd0 -- +0x52f.
     void SetForceMissionLog(bool force);
@@ -111,37 +105,37 @@ public:
     CWinControl* GetClosingButton() const { return m_ClosingButton; }
 
 private:
-    CWinControl* m_NavmapButton;        // +0x370
-    CWinControl* m_InventoryButton;     // +0x374
-    CWinControl* m_MissionLogButton;    // +0x378
-    CWinControl* m_PlayerInfoButton;    // +0x37c
+    CWinControl* m_NavmapButton;
+    CWinControl* m_InventoryButton;
+    CWinControl* m_MissionLogButton;
+    CWinControl* m_PlayerInfoButton;
     CWinControl* m_ChatButton;          // +0x380 (multiplayer only)
     CWinControl* m_GroupButton;         // +0x384 (multiplayer only)
-    CWinControl* m_HelpButton;          // +0x388
-    CWinControl* m_NavmapRoot;          // +0x38c
-    CWinControl* m_InventoryRoot;       // +0x390
-    CWinControl* m_MissionLogRoot;      // +0x394
-    CWinControl* m_PlayerInfoRoot;      // +0x398
+    CWinControl* m_HelpButton;
+    CWinControl* m_NavmapRoot;
+    CWinControl* m_InventoryRoot;
+    CWinControl* m_MissionLogRoot;
+    CWinControl* m_PlayerInfoRoot;
     CWinControl* m_ChatRoot;            // +0x39c (multiplayer only)
     CWinControl* m_GroupRoot;           // +0x3a0 (multiplayer only)
-    CWinControl* m_HelpRoot;            // +0x3a4
-    CWinControl* m_OpenButton;          // +0x3a8
-    int m_OpenPanelID;                 // +0x3ac
-    int m_SavedToolTipIDs;             // +0x3b0
-    CWinControl* m_Background;          // +0x3b4
-    CWinControl* m_Buttons[7];          // +0x3b8
-    CWinControl* m_Roots[7];            // +0x3d4
-    Vector m_OpenTarget[7];            // +0x3f0
-    Vector m_PanelOrigin[7];           // +0x444
-    float m_PanelScale[7];             // +0x498
-    Vector m_BackgroundPosition[7];    // +0x4b4
-    CWinControl* m_ScaledBackground;    // +0x508
-    CWinControl* m_ClosingButton;       // +0x50c
-    int m_ClosingPanelID;              // +0x510
-    int m_ClosingToolTipIDs;           // +0x514
-    Vector m_ClosingStart;           // +0x518
-    CWinControl* m_QueuedButton;        // +0x524
-    int m_QueuedPanelID;               // +0x528
+    CWinControl* m_HelpRoot;
+    CWinControl* m_OpenButton;
+    int m_OpenPanelID;
+    int m_SavedToolTipIDs;
+    CWinControl* m_Background;
+    CWinControl* m_Buttons[7];
+    CWinControl* m_Roots[7];
+    Vector m_OpenTarget[7];
+    Vector m_PanelOrigin[7];
+    float m_PanelScale[7];
+    Vector m_BackgroundPosition[7];
+    CWinControl* m_ScaledBackground;
+    CWinControl* m_ClosingButton;
+    int m_ClosingPanelID;
+    int m_ClosingToolTipIDs;
+    Vector m_ClosingStart;
+    CWinControl* m_QueuedButton;
+    int m_QueuedPanelID;
     // +0x52c -- the panels open onto the inventory info-card layout (FUN_0045dcb0 sets it,
     // NN_Inventory 0x00477b41; the scaler's open branch clears it).
     unsigned char m_InfoCardLayout;

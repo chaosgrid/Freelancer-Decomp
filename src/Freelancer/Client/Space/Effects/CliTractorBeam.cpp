@@ -6,18 +6,18 @@
 
 #include "CliTractorBeam.h"
 
-#include "ClientEquipFX.h"   // CClientEquip
-#include "Common/UtilityEquip.h"  // CETractor
-#include "EffectTypes.h"  // EFT_TRACTORBEAM
-#include "Space/Cameras/SpaceCamera.h"      // CSpaceCamera
-#include "Common/Graphics/ShapeDB.h"    // g_EffectShapeDB (DAT_00674f24)
+#include "ClientEquipFX.h"
+#include "Common/UtilityEquip.h"
+#include "EffectTypes.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"   // Win3DDrawFuzzyLine (FUN_00423be0), state setters
 
 #include "Common/Equip.h"     // CEquip::IsFunctioning
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Common/Loot.h"      // CLoot
-#include "Common/Csys.h"       // LookMatrixYup, Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Loot.h"
+#include "Common/Csys.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>
@@ -29,7 +29,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_005c7f68 (0x3b808081): 1/255.
     constexpr float BYTE_TO_UNIT = 1.0f / 255.0f;
 
     // The tractor effect's type bucket, EFT_TRACTORBEAM.
@@ -85,7 +84,6 @@ unsigned char CCliTractorBeam::UpdateVisibility(float dt, CSpaceCamera* cam)
 unsigned char CCliTractorBeam::BuildGeometry(CSpaceCamera* cam)
 {
     CCliTractorBeam* const self = this;
-    // LAB_00512da0.
     CETractor* const tractor = BeamTractor(self);
     if (!tractor->IsFunctioning())
         return 0;
@@ -271,9 +269,9 @@ CCliTractorBeam* CliTractorBeamCreate()
     return beam;
 }
 
+// Retail: 0x00512be0
 unsigned char CCliTractorBeam::Init(CClientEquip* owner)
 {
-    // FUN_00512be0.
     this->m_Owner = owner;
 
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.

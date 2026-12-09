@@ -230,7 +230,7 @@ enum UserCmd : unsigned
 // Retail size 0x1c.
 struct HUDCmdRecord
 {
-    unsigned MsgID;          // +0x00
+    unsigned MsgID;
     unsigned Key;            // +0x04 -- key code (event 1)
     unsigned Modifiers;      // +0x08 -- DAT_0067c280: Shift 1 / Ctrl 4 / Alt 0x10 (FUN_005763b0)
     unsigned WindowMessage;  // +0x0c -- DAT_0067c284: raw window message (FUN_00577850)
@@ -257,7 +257,7 @@ int HUDDispatchCommand(unsigned msgID, int mode);
 // pushed onto DAT_0067c3a8. Modal NeuroNet dialogs call it when they open.
 void HUDPushInputFocus(CEventHandler* handler);
 
-// FUN_00577c30 — drop Handler: if it is the active filter the last pushed one comes back,
+// Drop Handler: if it is the active filter the last pushed one comes back,
 // otherwise it is unlinked from the stack. An emptied stack is freed.
 void HUDPopInputFocus(CEventHandler* handler);
 
@@ -286,10 +286,10 @@ public:
     // FUN_005760d0 (thiscall, RET 4) -- add (MsgId, this) to the registry.
     void RegisterEvent(unsigned msgID);
 
-    // FUN_005760f0 (thiscall, RET 4) -- drop this handler's entries for MsgId.
+    // Drop this handler's entries for MsgId.
     void UnregisterEvent(unsigned msgID);
 
-    // FUN_00576190 (thiscall) -- drop every entry of this handler.
+    // Drop every entry of this handler.
     void UnregisterAllEvents();
 
 protected:

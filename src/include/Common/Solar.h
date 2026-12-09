@@ -6,7 +6,6 @@
 
 #include "Common/EqObj.h"
 
-// Retail size 0x1ec.
 struct COMMON_API CSolar : public CEqObj
 {
 public:
@@ -42,18 +41,18 @@ public:
     void Init(CreateParms const& parms);  // retail: init
 
     virtual void CachePhysicalProps() override;  // retail: cache_physical_props
-    virtual float GetMass() const override;  // 0x0629ad00; retail: get_mass
-    // 0x0629ac70. Same
+    virtual float GetMass() const override;  // retail: get_mass
+    // Same
     // object-space-to-world rotation as CObject::get_angular_velocity, gated on m_TypeBits & 7.
     virtual Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
     // .text:063623d0 (ICF-folded with CAsteroid::get_velocity): always the zero vector.
     virtual Vector GetVelocity() const override;  // retail: get_velocity
-    virtual void FlushAnimations() override;  // 0x062b7fa0; retail: flush_animations
+    virtual void FlushAnimations() override;  // retail: flush_animations
 
-    // 0x062b7a70. Delegates to CEqObj::update, then drives the
+    // Delegates to CEqObj::update, then drives the
     // system-gate open/close state machine when this solar is a gate (is_system_gate()).
     virtual int Update(float dt, unsigned flags) override;  // retail: update
-    // 0x062b7cc0. System gates repurpose activate() as the
+    // System gates repurpose activate() as the
     // open/close command (bOn selects m_GateAnimDirection, DockIndex must be 0); lane rings
     // (is_lane_ring()) reject it outright; everything else falls back to CEqObj::activate.
     virtual ObjActivateResult Activate(bool on, unsigned dockIndex) override;  // retail: activate
@@ -63,7 +62,7 @@ public:
     // retail: get_activate_state
     virtual bool GetActivateState(std::vector<bool>& outStates) override;
 
-    // 0x062b7ff0. Static per-object-class INI loader: parses one
+    // Static per-object-class INI loader: parses one
     // Solar-section's worth of keys (archetype/nickname/pos/rotate/spin/visit/parent/goto/
     // base/dock_with/loadout/atmosphere_range/anim/prev_ring/next_ring/
     // tradelane_space_name/destructible/space_costume/voice/comm_appr) into OutParms and
@@ -97,16 +96,16 @@ private:
     // The object-instance nickname: CSolar::init copies CreateParms::NicknameSrc (+0xb8) here
     // after CEqObj::init, and uses it to name the object in its "dockable but no destination"
     // warning. The ctor clears it.
-    IDString m_Nickname;             // +0x1a4
+    IDString m_Nickname;
     bool m_Destructible;             // +0x1a8  is_destructible() (0x0629a840)
     bool m_Dynamic;                  // +0x1a9
                                     // +0x1aa .. +0x1ab: alignment
-    float m_AtmosphereRange;          // +0x1ac
+    float m_AtmosphereRange;
     // is_planetary/is_system_gate/is_waypoint/is_lane_ring (0x0629a7f0-0x0629a830) read
     // CSimple::m_TypeBits (+0xe0), not a CSolar field.
     IDString m_Loadout;              // +0x1b0  (retail get_loadout() returns this+0x1b0 directly)
-    unsigned m_DestSystem;            // +0x1b4
-    IDString m_DestGate;             // +0x1b8
+    unsigned m_DestSystem;
+    IDString m_DestGate;
 
     // System-gate open/close animation state machine (configure_system_gate/update_system_gate,
     // 0x062b7a00/0x062b7ab0). m_GateAnimState cycles 0->2->3->4 as the gate opens then
@@ -115,26 +114,26 @@ private:
                                      // +0x1bd .. +0x1bf: alignment
     // +0x1c0: the gate open/close animation script (-1 = none), a member with a destructor --
     // Unwind@063947d8 of the ctor frames jumps to FUN_0629abd0 with this+0x1c0.
-    AnimScriptRef m_GateAnim;         // +0x1c0
+    AnimScriptRef m_GateAnim;
     int m_GateAnimState;                // +0x1c4  0/1/2/3 mid-cycle, 4 = closed (ctor default)
     float m_GateAnimTimer;             // +0x1c8  seconds accumulator for the current m_GateAnimState
     // +0x1cc: std::list<AnimScriptRef> of continual animations (VC6: allocator byte +0x1cc,
     // head +0x1d0, size +0x1d4). The ctor's byte store at +0x1cc is that allocator copy, not a
     // class id; Unwind@063947e6 destroys the list (FUN_062b8e30), ~CSolar erases node by node
     // (FUN_062b94c0), init_continual_anim inserts at begin() (FUN_0627f280).
-    std::list<AnimScriptRef> m_ContinualAnims; // +0x1cc .. +0x1d7
+    std::list<AnimScriptRef> m_ContinualAnims;
 
-    unsigned m_PrevRing;              // +0x1d8
-    unsigned m_NextRing;              // +0x1dc
+    unsigned m_PrevRing;
+    unsigned m_NextRing;
     // get_tradelane_space_name() (0x062b8a70) returns this field; it is not m_ParentNickname.Id
     // (CSolar::init loads them from CreateParms +0xd8 and +0xc0).
-    unsigned m_TradelaneSpaceNameID;  // +0x1e0
+    unsigned m_TradelaneSpaceNameID;
     unsigned char m_VisitValue;       // +0x1e4
                                     // +0x1e5 .. +0x1e7: alignment
     IDString m_ParentNickname;       // +0x1e8  GetParentNickname() (0x062b4f00)
 
 protected:
-    // 0x062b7780. Builds a PhySys::CreateParms (mass from the
+    // Builds a PhySys::CreateParms (mass from the
     // archetype, damping mode selected by whether AngularVelocity is ~zero) and calls
     // BuildIVP_Sphere for a ".sph" mesh or BuildIVP_Real otherwise, then adds
     // AngularVelocity via PhySys::AddToAngularVelocityOS when it's non-zero. Retail never
@@ -145,11 +144,11 @@ protected:
     // same sequence CSolar::init inlines for the archetype's open_anim); a no-op when
     // AnimName is empty.
     void ConfigureSystemGate(char const* animName);  // retail: configure_system_gate
-    // 0x062b7ab0. System-gate open/close animation state machine,
+    // System-gate open/close animation state machine,
     // driven each update() tick while is_system_gate() is true. See the .cpp for the full
     // m_GateAnimState/m_GateAnimDirection transition table.
     void UpdateSystemGate(float dt);  // retail: update_system_gate
-    // 0x062b7f00. Special-cases A_CLASS_TRADE_LANE archetypes (jump
+    // Special-cases A_CLASS_TRADE_LANE archetypes (jump
     // gates/holes) into a CETradeLaneEquip; everything else falls back to CEqObj::alloc_equip.
     // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,

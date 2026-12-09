@@ -11,7 +11,7 @@
 #include "Archetype.h" // SubObjectID, CollisionGroupDesc
 #include "Csys.h"
 #include "CmnMisc.h"
-#include "Common/DamageList.h"  // DamageEntry::SubObjFate
+#include "Common/DamageList.h"
 
 #include <cstddef>
 #include <map>
@@ -23,7 +23,6 @@ struct CEqObj;
 // SubObjectID and CollisionGroupDesc are declared in Archetype.h, so that PlayerData
 // (PlayerData.h) can hold them by value without this header.
 
-// Retail size 0x34.
 class COMMON_API ArchGroup  // retail: CArchGroup
 {
     // Destroy is protected in retail (?Destroy@CArchGroup@@IAEXXZ), yet its only four callers
@@ -46,21 +45,21 @@ public:
     double GetRelativeHealth() const;
     void Kill(DamageEntry::SubObjFate fateValue);
     DamageEntry::SubObjFate GetFate() const;
-    // 0x062a0130. True once State is 2 (killed) or 3 (destroyed).
+    // True once State is 2 (killed) or 3 (destroyed).
     bool IsDead() const;
-    // .text:062a0150. True once State is 3 (destroyed).
+    // True once State is 3 (destroyed).
     bool IsDestroyed() const;
-    // 0x062a0280. Fills Out.Id from Arch->Id and Out.Health from
+    // Fills Out.Id from Arch->Id and Out.Health from
     // HitPts / Arch->HitPts (same ratio as GetRelativeHealth).
     void GetCollisionGroupDesc(CollisionGroupDesc& out) const;
     CacheString const& Name() const;
-    // .text:062a0120: Arch->Id (word at CollisionGroup+0x04), no null check.
+    // Arch->Id (word at CollisionGroup+0x04), no null check.
     unsigned short GetID() const;
-    // 0x062a02a0. -1 once State==3 (destroyed), else m_RootIndex.
+    // -1 once State==3 (destroyed), else m_RootIndex.
     long GetRootIndex() const;
-    // 0x062a02b0. False once State==3; else IsDescendant(m_RootIndex, InstIndex).
+    // False once State==3; else IsDescendant(m_RootIndex, InstIndex).
     bool IsInstInGroup(long instIndex) const;
-    // 0x062a0300. Out=(0,0,0); false once State==3 or m_RootIndex==-1; else
+    // Out=(0,0,0); false once State==3 or m_RootIndex==-1; else
     // Out=PhySys::GetVelocity(Owner), true.
     bool GetVelocity(Vector& out) const;
     // Listing 0x40360 (?GetCenterOfMass@CArchGroup@@QBE_NAAVVector@@@Z, export 1511).
@@ -74,7 +73,7 @@ public:
     // same one-shot cache fill, but hands back m_BoundRadius untransformed (retail never
     // re-scales it).
     bool GetRadius(float& out) const;
-    // 0x062a0690. -1 once State==3; else Hierarchy::GetDepth(m_RootIndex, InstIndex).
+    // -1 once State==3; else Hierarchy::GetDepth(m_RootIndex, InstIndex).
     int InstDepthInGroup(long instIndex) const;
     float GetHitPoints() const;
     void SetHitPoints(float newHitPts);
@@ -98,7 +97,7 @@ public:
     // check on Arch).
     Archetype::DamageObjInfoList const& ParentDamageObjs() const;
     Archetype::DamageObjInfoList const& GroupDamageObjs() const;
-    // 0x062a0760: reinterpret Arch+0x58 as Archetype::FuseIgnitionList (no null-check).
+    // Reinterpret Arch+0x58 as Archetype::FuseIgnitionList (no null-check).
     Archetype::FuseIgnitionList const& FuseIgnitions() const;
 
 protected:
@@ -140,20 +139,20 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    CEqObj* m_Owner;                              // +0x00
-    Archetype::CollisionGroup const* m_Arch;      // +0x04
+    CEqObj* m_Owner;
+    Archetype::CollisionGroup const* m_Arch;
     int m_RootIndex;                              // +0x08 FindChild, -1
-    float m_HitPts;                               // +0x0c
+    float m_HitPts;
     // The original has an int here (+0x10) that the constructor sets to 1; nothing reads it.
     int m_State;                                  // +0x14 STATE_*
-    int m_Fate;                                   // +0x18
-    CObject* m_DestroyedObj;                      // +0x1c
+    int m_Fate;
+    CObject* m_DestroyedObj;
     // +0x20..+0x33: bounds cache. The ctor zeroes the byte at +0x20 and the dwords at
     // +0x24..+0x30; GetCenterOfMass and GetRadius test +0x20 and pass &(+0x24) / &(+0x28) to
     // GetBoundingSphere. Mutable because all three are const in retail.
-    mutable bool m_BoundsValid;                  // +0x20
-    mutable float m_BoundRadius;                  // +0x24
-    mutable Vector m_BoundCenter;                 // +0x28 .. +0x33
+    mutable bool m_BoundsValid;
+    mutable float m_BoundRadius;
+    mutable Vector m_BoundCenter;
 };
 
 // Stateful cursor for CArchGroupManager::Traverse(): an "at start" flag (+0x00) plus the
@@ -166,13 +165,13 @@ private:
 class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
-    ArchGrpTraverser();  // .text:06280ec0
+    ArchGrpTraverser();
     ArchGrpTraverser& operator=(ArchGrpTraverser const&) = default;
-    void Restart();       // .text:06280ed0
+    void Restart();
 
 private:
     friend class ArchGroupManager;
-    bool m_AtStart;               // +0x00
+    bool m_AtStart;
     unsigned short m_CurrentKey;  // retail +0x04: node pointer; here the node's key
 };
 
@@ -194,14 +193,14 @@ public:
     bool Init(CEqObj* ownerObj);
     bool AddNewArchGroup(ArchGroup* group);
     int Clear();
-    // 0x062a17a0. Walks every group via Traverse() (a fresh
+    // Walks every group via Traverse() (a fresh
     // traverser), counting each whose State isn't Killed(2) or Destroyed(3).
     int NumLiving() const;
     bool DestroyDeadGroups();
-    // 0x062a18b0. Unlike DestroyDeadGroups/DestroyGroups (which Destroy() a group in place
+    // Unlike DestroyDeadGroups/DestroyGroups (which Destroy() a group in place
     // and keep its map entry), destructs and frees the CArchGroup and erases the entry.
     bool DeleteArchGroup(unsigned short groupID);
-    // 0x062a1960. Kills groups named by List's ArchGroupID entries, then
+    // Kills groups named by List's ArchGroupID entries, then
     // sweeps Groups for anything left in the Killed state and destroys it (same tail as
     // DestroyDeadGroups, but this also runs DestroyLowerGroups first, see .cpp).
     bool DestroyGroups(DamageList const& list, bool allowSeparation);
@@ -209,7 +208,7 @@ public:
     ArchGroup const* FindByID(unsigned short groupID) const;  // retail QBE overload, same body .text:062a1540
     // .text:06263bb0 (ICF fold): Count at +0x14.
     int Size() const;
-    // 0x062a1460. Looks a group up via the
+    // Looks a group up via the
     // same tree-find as FindByID/FindByName; if not found returns false, else returns
     // (Group->State == 3) when CheckDestroyed, else true.
     bool IsOnMap(unsigned short groupID, bool checkDestroyed) const;
@@ -220,15 +219,15 @@ public:
     ArchGroup const* FindByName(CacheString const& name) const;  // retail QBE overload identical/ICF-folded into 0x62a14e0
     ArchGroup* Traverse(ArchGrpTraverser& traverser);              // 0x062a15a0
     ArchGroup const* Traverse(ArchGrpTraverser& traverser) const;  // retail QBE overload identical/ICF-folded into 0x62a15a0
-    // 0x062a1600. Finds the group whose InstDepthInGroup(InstIndex) is smallest
+    // Finds the group whose InstDepthInGroup(InstIndex) is smallest
     // (nearest ancestor) among all groups where it isn't -1, returns that group's GetID(), or 0
     // if InstIndex==-1 or no group contains it.
     unsigned short InstToSubObjID(long instIndex) const;
 
 protected:
-    // 0x062a1c10. DestroyLowerGroups then Destroy.
+    // DestroyLowerGroups then Destroy.
     void DestroyDeadGroup(ArchGroup& group);
-    // 0x062a1ac0. Force-destroys any OTHER group in Groups that both (a) sits
+    // Force-destroys any OTHER group in Groups that both (a) sits
     // under DeadGroup's instance (IsInstInGroup on DeadGroup, indexed by the entry's own
     // GetRootIndex()) and (b) isn't itself already Killed/Destroyed -- an inconsistent
     // "UnDead lower group" retail logs and force-deletes. An entry already Killed/Destroyed
@@ -240,7 +239,7 @@ protected:
     static int const MAX_GROUP_DEPTH;
 
 private:
-    CEqObj* m_Owner;                                      // +0x00
+    CEqObj* m_Owner;
     unsigned char m_TreeAllocator;                        // +0x04 never read
     unsigned char m_TreeCompare;                          // +0x05 never read
     std::map<unsigned short, ArchGroup*>* m_Groups;      // +0x08 retail: tree head node

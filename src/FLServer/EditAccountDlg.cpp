@@ -12,13 +12,14 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// .text:00409200 — Account is not written.
+// Account is not written.
+// Retail: 0x00409200
 CEditAccountDlg::CEditAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:00409390
+// Retail: 0x00409390
 void CEditAccountDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_BANNED, m_BannedCheck);
@@ -53,19 +54,19 @@ BOOL CEditAccountDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00409410
+// Retail: 0x00409410
 void CEditAccountDlg::OnSelChangeCharacterList()
 {
 	m_DeleteCharacterButton.EnableWindow(TRUE);
 }
 
-// .text:00409420
+// Retail: 0x00409420
 void CEditAccountDlg::OnSelCancelCharacterList()
 {
 	m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
-// .text:004094e0
+// Retail: 0x004094e0
 void CEditAccountDlg::OnDeleteCharacter()
 {
 	CAreYouSureDlg confirm(nullptr);
@@ -88,7 +89,8 @@ void CEditAccountDlg::OnDeleteCharacter()
 	m_DeleteCharacterButton.EnableWindow(FALSE);
 }
 
-// .text:00409610 — rows are as tall as the list box's regular font.
+// Rows are as tall as the list box's regular font.
+// Retail: 0x00409610
 void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
 	if (idCtl != CONTROL_CHARACTER_LIST)
@@ -105,8 +107,9 @@ void CEditAccountDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	measureInfo->itemHeight = metrics.tmHeight;
 }
 
-// .text:004096e0 — the "Banned" box is applied only when it differs from the account's state
+// The "Banned" box is applied only when it differs from the account's state
 // (NotBanned equal to the check state means they disagree).
+// Retail: 0x004096e0
 void CEditAccountDlg::OnOK()
 {
 	const bool banned = ::SendMessageA(m_BannedCheck.m_hWnd, BM_GETCHECK, 0, 0) != 0;
@@ -121,9 +124,10 @@ void CEditAccountDlg::OnOK()
 	CDialog::OnOK();
 }
 
-// .text:00409770 — "Kick Account From Server": applies the "Banned" box like OnOK, but with the
+// "Kick Account From Server": applies the "Banned" box like OnOK, but with the
 // account access lock taken unconditionally, then closes the dialog with IDCANCEL. Retail does
 // nothing else here (no logout call of its own).
+// Retail: 0x00409770
 void CEditAccountDlg::OnKickAccount()
 {
 	LockServer();

@@ -35,7 +35,6 @@ class IVP_Compact_Surface;
 
 #pragma pack(push, 4)
 
-// Retail size 0x8.
 class IVP_SurfaceManager_Polygon : public IVP_SurfaceManager
 {
 public:
@@ -45,21 +44,21 @@ public:
     // 0634ad60 (+ the scalar deleting wrapper 0628b050). Only restores the vptr.
     ~IVP_SurfaceManager_Polygon() override;
 
-    // Slot 0, 0634ad40: the root's ledge when the root is terminal, otherwise the root's
+    // The root's ledge when the root is terminal, otherwise the root's
     // hull ledge if it has one, otherwise null. Returns const IVP_Compact_Ledge*.
     IVP_Compact_Ledge* get_single_convex() override;
 
-    // Slot 1, 0634ac70: copies IVP_Compact_Surface::mass_center (3 floats) to OutVec3.
+    // Copies IVP_Compact_Surface::mass_center (3 floats) to OutVec3.
     float* get_mass_center(float* OutVec3) override;
 
-    // Slot 2, 0634acb0: Param1 = const IVP_U_Point* center, Param2 = float* radius,
+    // Param1 = const IVP_U_Point* center, Param2 = float* radius,
     // Param3 = float* radius_deviation.
     void get_radius_and_radius_dev_to_given_center(void* Param1, float* Param2, float* Param3) override;
 
-    // Slot 3, 0634ac90: Param1 = float* out (3 floats of rotation_inertia).
+    // Param1 = float* out (3 floats of rotation_inertia).
     void get_rotation_inertia(void* Param1) override;
 
-    // Slot 4, 0634ab90: Center3 = observer position in object space, Param3 = root ledge
+    // Center3 = observer position in object space, Param3 = root ledge
     // (const IVP_Compact_Ledge*, may be null), Param4/Param5 (other object / other reference
     // ledge) are not read by this implementation.
     void get_all_ledges_within_radius(const float* Center3, float Radius, void* Param3,
@@ -72,10 +71,9 @@ public:
     // Slot 6, 0634ab60: Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
     void insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2) override;
 
-    // Slot 10, 06325390.
     int32_t get_type() override;
 
-    const IVP_Compact_Surface* compact_surface; // +0x04
+    const IVP_Compact_Surface* compact_surface;
 };
 
 #pragma pack(pop)

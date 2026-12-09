@@ -22,15 +22,14 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0066d130 / DAT_0066d230.
     const int GF_LIGHT_REGISTRY_SIZE = 0x40;
     GFLightWrapper* g_GFLightRegistry[GF_LIGHT_REGISTRY_SIZE] = {};
     unsigned char g_GFLightEnabled[GF_LIGHT_REGISTRY_SIZE] = {};
 } // namespace
 
+// Retail: 0x00452f70
 int GFLightRegistryCount()
 {
-    // FUN_00452f70.
     return GF_LIGHT_REGISTRY_SIZE;
 }
 
@@ -91,9 +90,9 @@ GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* sourc
     return wrapper;
 }
 
+// Retail: 0x00557130
 void GFLightWrapperDestroy(GFLightWrapper** field)
 {
-    // FUN_00557130.
     GFLightWrapper* wrapper = *field;
     if (wrapper == nullptr)
         return;
@@ -158,11 +157,11 @@ bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const*
     return true;
 }
 
+// Retail: 0x00557170
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
                            float radius, unsigned char group, int maxCount,
                            CEngineLight** outLights, float* outScores, int* inOutCount)
 {
-    // FUN_00557170 (cdecl).
     int index = 0;
     for (index = 0; index < *inOutCount; ++index)
     {
@@ -210,10 +209,10 @@ void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* 
         *inOutCount = maxCount;
 }
 
+// Retail: 0x005572b0
 void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex instance,
                           unsigned char group, ICamera* camera)
 {
-    // FUN_005572b0 (cdecl).
     const Vector* pos = DALib::g_Engine->GetInstancePosition(instance);
     // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
     // seeded to 0x40.
@@ -222,7 +221,6 @@ void GFLightsApplyNearest(GFLightWrapper* const* list, int count, InstanceIndex 
     int selected = 0x40;
     float const posCopy[3] = {pos->x, pos->y, pos->z};
     GFLightsSelectNearest(list, count, posCopy, 10000.0f, group, 4, lights, scores, &selected);
-    // FUN_004102c0.
     EngineLightApplyList(lights, (unsigned)selected, camera, nullptr);
 }
 
@@ -287,7 +285,8 @@ CThornLight::CThornLight(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
     m_RegistryIndex = GFLightRegistryAdd(m_Wrapper, desc->Light.On != 0);
 }
 
-// LAB_004531e0. No script-frame transform.
+// No script-frame transform.
+// Retail: 0x004531e0
 Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -298,7 +297,8 @@ Genresult DACOM_API CThornLight::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_004532d0. Without a light the position part of Out is not written.
+// Without a light the position part of Out is not written.
+// Retail: 0x004532d0
 Genresult DACOM_API CThornLight::GetTransform(Transform* outTransform12)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -319,7 +319,7 @@ Genresult DACOM_API CThornLight::SetPosition(const Vector* position)
     return GR_OK;
 }
 
-// LAB_00453150.
+// Retail: 0x00453150
 Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
 {
     m_Orient = *orient9;
@@ -327,7 +327,8 @@ Genresult DACOM_API CThornLight::SetOrientation(const Matrix* orient9)
     return GR_OK;
 }
 
-// LAB_00453280. Without a light nothing is written.
+// Without a light nothing is written.
+// Retail: 0x00453280
 Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -338,14 +339,14 @@ Genresult DACOM_API CThornLight::GetPosition(Vector* outPosition)
     return GR_OK;
 }
 
-// LAB_004532b0.
+// Retail: 0x004532b0
 Genresult DACOM_API CThornLight::GetOrientation(Matrix* outOrient9)
 {
     *outOrient9 = m_Orient;
     return GR_OK;
 }
 
-// LAB_00453310.
+// Retail: 0x00453310
 Genresult DACOM_API CThornLight::SetOn(int on)
 {
     if (m_RegistryIndex != -1)
@@ -362,7 +363,7 @@ Genresult DACOM_API CThornLight::SetLight(void const* d3DLight8)
     return GR_OK;
 }
 
-// LAB_00453330.
+// Retail: 0x00453330
 Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
 {
     m_Direction = *dir;
@@ -370,7 +371,7 @@ Genresult DACOM_API CThornLight::SetDirection(Vector* dir)
     return GR_OK;
 }
 
-// LAB_004533f0.
+// Retail: 0x004533f0
 Genresult DACOM_API CThornLight::GetOn(int* outOn)
 {
     *outOn = 0;
@@ -379,7 +380,8 @@ Genresult DACOM_API CThornLight::GetOn(int* outOn)
     return GR_OK;
 }
 
-// LAB_00453450. 0x1a dwords from the light's +0x0c.
+// 0x1a dwords from the light's +0x0c.
+// Retail: 0x00453450
 Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
 {
     CEngineLight* const light = EngineLightOf(m_Wrapper);
@@ -388,14 +390,15 @@ Genresult DACOM_API CThornLight::GetLight(void* outD3DLight8)
     return GR_OK;
 }
 
-// LAB_00453420.
+// Retail: 0x00453420
 Genresult DACOM_API CThornLight::GetDirection(Vector* outDir)
 {
     *outDir = m_Direction;
     return GR_OK;
 }
 
-// LAB_00453100. No -1 test on the registry index.
+// No -1 test on the registry index.
+// Retail: 0x00453100
 void CThornLight::Stop()
 {
     GFLightRegistryRemove(m_RegistryIndex);
@@ -403,7 +406,7 @@ void CThornLight::Stop()
     GFLightWrapperDestroy(&m_Wrapper);
 }
 
-// FUN_00450870.
+// Retail: 0x00450870
 InstanceIndex CThornLight::GetEngineInstance()
 {
     return (intptr_t)(-1);
@@ -413,7 +416,8 @@ InstanceIndex CThornLight::GetEngineInstance()
 // Thorn_LightReference
 // ---------------------------------------------------------------------------------------
 
-// FUN_00453480. The lookup uses the snap's name, not the malloc'd copy.
+// The lookup uses the snap's name, not the malloc'd copy.
+// Retail: 0x00453480
 CThornLightReference::CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
@@ -432,6 +436,7 @@ Genresult DACOM_API CThornLightReference::SetOn(int on)
     return static_cast<ID3DLightControl*>(GetTarget())->SetOn(on);
 }
 
+// Retail: 0x004535e0
 Genresult DACOM_API CThornLightReference::SetLight(void const* d3DLight8)
 {
     if (GetTarget() == nullptr)
@@ -439,6 +444,7 @@ Genresult DACOM_API CThornLightReference::SetLight(void const* d3DLight8)
     return GetTarget()->SetLight(d3DLight8);
 }
 
+// Retail: 0x004535c0
 Genresult DACOM_API CThornLightReference::SetDirection(Vector* dir)
 {
     if (GetTarget() == nullptr)
@@ -446,6 +452,7 @@ Genresult DACOM_API CThornLightReference::SetDirection(Vector* dir)
     return GetTarget()->SetDirection(dir);
 }
 
+// Retail: 0x00453600
 Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
 {
     if (GetTarget() == nullptr)
@@ -453,6 +460,7 @@ Genresult DACOM_API CThornLightReference::GetOn(int* outOn)
     return GetTarget()->GetOn(outOn);
 }
 
+// Retail: 0x00453640
 Genresult DACOM_API CThornLightReference::GetLight(void* outD3DLight8)
 {
     if (GetTarget() == nullptr)
@@ -460,6 +468,7 @@ Genresult DACOM_API CThornLightReference::GetLight(void* outD3DLight8)
     return GetTarget()->GetLight(outD3DLight8);
 }
 
+// Retail: 0x00453620
 Genresult DACOM_API CThornLightReference::GetDirection(Vector* outDir)
 {
     if (GetTarget() == nullptr)

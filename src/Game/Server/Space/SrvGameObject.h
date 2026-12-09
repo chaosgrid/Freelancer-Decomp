@@ -91,9 +91,9 @@ enum ServerEquipMask
 {
     EQUIP_MASK_ATTACHED_NO_SHIELD = EQUIP_TYPE_MINE_DROPPER | EQUIP_TYPE_CM_DROPPER | EQUIP_TYPE_GUN |
                                  EQUIP_TYPE_SHIELD_GEN | EQUIP_TYPE_THRUSTER | EQUIP_TYPE_CARGO_POD |
-                                 EQUIP_TYPE_CLOAK,                                   // 0x1ee0
-    EQUIP_MASK_ATTACHED = EQUIP_MASK_ATTACHED_NO_SHIELD | EQUIP_TYPE_SHIELD,             // 0x1fe0
-    EQUIP_MASK_EXTERNAL = EQUIP_MASK_ATTACHED | EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX, // 0x1fe3
+                                 EQUIP_TYPE_CLOAK,
+    EQUIP_MASK_ATTACHED = EQUIP_MASK_ATTACHED_NO_SHIELD | EQUIP_TYPE_SHIELD,
+    EQUIP_MASK_EXTERNAL = EQUIP_MASK_ATTACHED | EQUIP_TYPE_LIGHT | EQUIP_TYPE_ATTACHED_FX,
 };
 static_assert(EQUIP_MASK_ATTACHED_NO_SHIELD == 0x1ee0 && EQUIP_MASK_ATTACHED == 0x1fe0 &&
                   EQUIP_MASK_EXTERNAL == 0x1fe3, "the retail traverser masks");
@@ -284,7 +284,7 @@ public:
     // others). Non-virtual on purpose -- retail inlines the guard everywhere.
     CObject* Cobj() const;
     CSimple* Csimple() const;
-    // FUN_06ce6870 (RET 0): cobj() narrowed to the equipment-carrying CObject by the
+    // cobj() narrowed to the equipment-carrying CObject by the
     // (ObjectClass & 0x103) test; null when it is not one.
     CEqObj* Ceqobj() const;
 
@@ -298,11 +298,10 @@ protected:
     std::list<unsigned int> m_MarkedByPlayers;
 
 public:
-    // FUN_06cef3b0. Retail tests MarkType against the literals 1 (add when absent) and 0
+    // Retail tests MarkType against the literals 1 (add when absent) and 0
     // (erase when present); any other value does nothing -- keep the int, not a bool.
     void MarkForPlayer(unsigned int playerID, int markType);
 
-    // FUN_06cef450.
     bool IsMarkedBy(unsigned int playerID) const;
 
     CStarSystem* GetOwnerSystem() const { return m_OwnerSystem; }
@@ -466,13 +465,13 @@ public:
     // batteries that took. EquipId is not read.
     int UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatteryArchetype const* battery,
                              int count);
-    bool Destroy(int kind, unsigned int objID) override;                 // +0x158 .text:06ce8080
+    bool Destroy(int kind, unsigned int objID) override;
     void DestroyNotify() override;                                      // +0x15c .text:06ce7c80
     void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;      // +0x17c .text:06ce9250
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;      // +0x180 .text:06ce9350
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override; // +0x184 .text:06ce9500
-    void ApplyDamageList(DamageList& damage) override;                 // +0x188 .text:06ceb330
-    bool DamageHull(float amount, DamageList& damage) override;         // +0x1b0 .text:06cea3a0
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
+    void ApplyDamageList(DamageList& damage) override;
+    bool DamageHull(float amount, DamageList& damage) override;
 
     // -- EqObj's own extension slots, +0x1bc .. +0x24c, in retail order -----
     // Retail bodies are identical in EqObj's, Ship's and Solar's tables except
@@ -541,9 +540,9 @@ public:
     // DamageHull); +0x200 walks the attached equipment (CEquipTraverser 0x1ee0,
     // DamageEquip) and then every arch group (DamageGroup).
     virtual void ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out);    // +0x1fc .text:06ce9550 (Solar .text:06d02f20)
-    virtual void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out); // +0x200 .text:06ce9690
-    virtual bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);  // +0x204 .text:06ce9a90
-    virtual void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);   // +0x208 .text:06ce9940
+    virtual void ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out);
+    virtual bool ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList& out);
+    virtual void ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out);
     // +0x20c .text:06ce94b0 (RET 0xc). A munition hitting the shield bubble.
     virtual void MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetype const* munition,
                                      DamageList& out);
@@ -563,13 +562,11 @@ public:
     // +0x21c .text:06ceafc0 (RET 8). Energy (power) damage; true when the new
     // power entry is <= 0 (`MOV EAX,1` at .text:06ceb1e3).
     virtual bool DamagePower(float damage, DamageList& out);
-    // +0x220 .text:06cea9f0 (RET 0x10).
     virtual void DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                                bool withChildren);
     // +0x224 .text:06ce9f70 (RET 0xc). Destroys one equip; fates 4/5 (loot)
     // spawn it as loot, cargo pods (type 0x800) go through DestroyCargo.
     virtual void DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
-    // +0x228 .text:06ce9c50 (RET 0xc).
     virtual void DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out);
     // +0x22c .text:06ceadc0 (RET 8). CArchGroup::LinkedEquipmentType's equipment
     // takes LinkedEquipmentDamage * its max hit points (DamageEquip); linked
@@ -583,8 +580,8 @@ public:
     // .. 06ceb463): root, equip, power, arch group. Pushed as (Entry, List), so
     // the List is the FIRST parameter.
     virtual void ApplyRootEntry(DamageList const& damage, DamageEntry const& entry);   // +0x234 .text:06ceb550
-    virtual void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);  // +0x238 .text:06ceb7b0
-    virtual void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);  // +0x23c .text:06cebd40
+    virtual void ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry);
+    virtual void ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry);
     // Group entries are written: retail clears Entry+8 (the fate) at .text:06cebd1a
     // while a death fuse burns and the cause is < 0x10.
     virtual void ApplyGroupEntry(DamageList const& damage, DamageEntry& entry);        // +0x240 .text:06ceba40
@@ -697,20 +694,20 @@ public:
     // .text:06ce8c20): CEquip::NotifyDisconnecting(this) while an equip is held.
     virtual ~CServerEquip();
 
-    // slot 0 -- .text:06ced360 (RET 8). Event 0xa (the equip is being destroyed):
+    // Event 0xa (the equip is being destroyed):
     // NotifyDisconnecting(this) and forget the equip.
     void Notify(Event code, void* param) override;
-    // slot 2 -- .text:06ced350 (RET 4): `Equip != 0`; Dt is not read.
+    // `Equip != 0`; Dt is not read.
     virtual bool Update(float dt);
 
     CEquip* GetEquip() const { return m_Equip; }
     CSrvEqObj* GetOwner() const { return m_Owner; }
 
 protected:
-    CEquip* m_Equip;        // +0x04
+    CEquip* m_Equip;
 
 private:
-    CSrvEqObj* m_Owner;        // +0x08
+    CSrvEqObj* m_Owner;
 };
 
 // .rdata:06d65564 -- notify .text:06ced380 (RET 8).
@@ -792,7 +789,7 @@ public:
     CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner);
     bool Fire(Vector const& target) override;
     bool FireUnchecked(Vector const& target) override;
-    // FUN_06ced9d0 (RET 4): one StarSystem::CreateMine per launch record.
+    // One StarSystem::CreateMine per launch record.
     void Launch(Vector const& target);
 };
 
@@ -801,7 +798,7 @@ class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeas
 {
 public:
     CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner);
-    // .text:06cedb30 (RET 8): event 0x19 on an AI-owned dropper fires it through
+    // Event 0x19 on an AI-owned dropper fires it through
     // the owner's IObjAffect slot +0x34; event 0xa as the base.
     void Notify(Event code, void* param) override;
     bool Fire(Vector const& target) override;
@@ -835,7 +832,7 @@ struct ServerLaunchRecord
 {
     unsigned int OwnerPlayer;                // +0x00  owner's CSimple+0xb4
     unsigned int OwnerID;                    // +0x04  owner's get_id()
-    unsigned short EquipID;                  // +0x08
+    unsigned short EquipID;
     Archetype::CEquipmentArchetype const* Arch;        // +0x0c  Mine / CounterMeasure / Munition
     Vector Position;                         // +0x10  ProjLaunchInfo+0x00
     Matrix Orientation;                      // +0x1c  ProjLaunchInfo+0x0c
@@ -847,12 +844,12 @@ struct ServerLaunchRecord
 // SrvGun::LaunchBullets' record (.text:06cee23f .. 06cee2b2), for FUN_06d099e0.
 struct ServerBulletRecord
 {
-    unsigned int OwnerID;                    // +0x00
-    Archetype::CMunitionArchetype const* Arch;         // +0x04
-    unsigned short EquipID;                  // +0x08
-    Vector Position;                         // +0x0c
-    Matrix Orientation;                      // +0x18
-    Vector Velocity;                         // +0x3c
+    unsigned int OwnerID;
+    Archetype::CMunitionArchetype const* Arch;
+    unsigned short EquipID;
+    Vector Position;
+    Matrix Orientation;
+    Vector Velocity;
 };
 
 // ---------------------------------------------------------------------------
@@ -870,7 +867,7 @@ public:
     // Retail LAB_06d01450 (.text:06d01450) — Ship vtable +0x16c.
     bool Update(float dt) override;
 
-    // Retail .text:06d02ae0 -- Ship's override of IObjInspect::get_data (main
+    // Ship's override of IObjInspect::get_data (main
     // vtable slot 42, +0xA8): `*OutData = [this+0xb4]; return 0` (RET 0x4).
     // The base IObjInspectImpl::get_data returns null and -3.
     int GetData(void const*& outData) const override;
@@ -897,30 +894,30 @@ public:
     //    (.text:06ce68a0 / 06ce6d80 / 06ce6ba0 / 06ce6f60 / 06ce70b0 /
     //    06ce7210) and slot 27 is GameObject's; everything else is here. ----
     int SetThrottle(float throttle) override;                                   //  0 .text:06d01f30
-    int SetAxisThrottle(Vector const& axisThrottle) override;                  //  1 .text:06d01f50
-    int SetNudgeVec(Vector const& nudgeVec) override;                          //  2 .text:06d01f70
-    int SetStrafeDir(StrafeDir dir) override;                                  //  3 .text:06d01f90
-    int SetFormationLeader(IObjRW* leader) override;                           //  4 .text:06d029c0
-    int SetFormationOffset(Vector const& offset) override;                     //  5 .text:06d02940
+    int SetAxisThrottle(Vector const& axisThrottle) override;
+    int SetNudgeVec(Vector const& nudgeVec) override;
+    int SetStrafeDir(StrafeDir dir) override;
+    int SetFormationLeader(IObjRW* leader) override;
+    int SetFormationOffset(Vector const& offset) override;
     int AddFormationFollower(IObjRW* follower) override;                       //  6 .text:06d02a50
-    int RemoveFormationFollower(IObjRW* follower) override;                    //  7 .text:06d02a60
-    int GetFormationFollowerCount() override;                                 //  8 .text:06d02a70
-    int SetFollowLeader(IObjRW* leader) override;                              //  9 .text:06d02aa0
-    int SetFollowOffset(Vector const& offset) override;                        // 10 .text:06d02a80
-    int AddFollowFollower(IObjRW* follower) override;                          // 11 .text:06d02ac0
-    int RemoveFollowFollower(IObjRW* follower) override;                       // 12 .text:06d02ad0
+    int RemoveFormationFollower(IObjRW* follower) override;
+    int GetFormationFollowerCount() override;
+    int SetFollowLeader(IObjRW* leader) override;
+    int SetFollowOffset(Vector const& offset) override;
+    int AddFollowFollower(IObjRW* follower) override;
+    int RemoveFollowFollower(IObjRW* follower) override;
     int JettisonCargo(unsigned short equipID, int count, int sourceClient) override;   // 14 .text:06d020d0
     int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) override; // 18 .text:06d02340
     int ToggleCruise(bool engage, bool instant, int sourceClient) override;            // 20 .text:06d02410
     int ToggleThrusters(bool activate, int sourceClient) override;                      // 21 .text:06d02500
     int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
-                int flag, CRequestCB* callback) override;                        // 23 .text:06d02670
+                int flag, CRequestCB* callback) override;
     int RequestCancel(int requestType, unsigned const* targetID, int arg3) override;   // 24 .text:06d027a0
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                     bool fastExit, float speed) override;                      // 25 .text:06d028c0
+                     bool fastExit, float speed) override;
     int StopTradelane() override;                                               // 26 .text:06d02880
-    int LaunchComplete(unsigned baseObjID) override;                            // 28 .text:06d02000
-    int JumpInComplete(unsigned systemID) override;                            // 29 .text:06d02070
+    int LaunchComplete(unsigned baseObjID) override;
+    int JumpInComplete(unsigned systemID) override;
 
     // Retail FUN_06d01e80 (.text:06d01e80, RET 0xc) -- the answer to the
     // request slot_5c raised. Callers: pub::SpaceObj's three response exports
@@ -954,7 +951,7 @@ public:
     //   .text:06d0ad5e  LEA EAX,[ESP + 0x24] / PUSH EAX / CALL FUN_06d010e0
     struct EquipState
     {
-        SubObjectID::EquipIDMaker EquipIDs;   // +0x00
+        SubObjectID::EquipIDMaker EquipIDs;
         void const* Data;                     // +0x04  -> m_EquipStateData
     };
 
@@ -1063,7 +1060,7 @@ private:
     // imported EquipDescList::~EquipDescList on it.
     EquipDescList m_Jettison;
     float m_JettisonTimer;                  // +0xAC  JETTISON_CLEARANCE_TIME countdown
-    int m_PendingBayCloses;                 // +0xB0
+    int m_PendingBayCloses;
     // +0xB4 -- the constructor leaves it alone; FUN_06d010e0 (.text:06d010f9)
     // is the only writer, copying dword 1 of the same two-field record whose
     // word 0 seeds EquipIds (.text:06d010ef). Its only reader is get_data
@@ -1074,12 +1071,12 @@ private:
     // .text:06d0cf66) sets it and calls the +0x194 slot exactly once per ship with an
     // Invincibility {1, 1, 1, 0.0f}.
     unsigned char m_LaunchInvincible;
-    float m_AccumulatedDamage;              // +0xBC
-    float m_AccumulatedDamageTime;          // +0xC0
+    float m_AccumulatedDamage;
+    float m_AccumulatedDamageTime;
 
     // Retail Ship+0xC4, the last dword of the 0xC8 bytes Ship::Ship allocates
     // (.text:06d00e80, `operator new(200)`).
-    SubObjectID::EquipIDMaker m_EquipIDs;   // +0xC4
+    SubObjectID::EquipIDMaker m_EquipIDs;
 };
 
 // ---------------------------------------------------------------------------
@@ -1095,8 +1092,8 @@ public:
     // this, then ~EqObj (FUN_06ce6710).
     virtual ~CSrvSolar();
 
-    bool Create(Archetype::CRootArchetype* arch) override;                                  // +0x164 .text:06d02c50
-    bool Find(unsigned int const& id) override;                                   // +0x168 .text:06d02cb0 `XOR AL,AL / RET 4`
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
 
     // FUN_06d02c20 (.text:06d02c20, RET 4; the name is the port's). Wraps a
     // CObject that already exists: CBase::Object = Obj, CObject::AddRef(Obj),
@@ -1207,13 +1204,13 @@ public:
     // LAB_06cf3c60 are its deleting forms.
     virtual ~CSrvMine();
 
-    unsigned int GetTypeBits() const override;              // .text:06cf3400
+    unsigned int GetTypeBits() const override;
     bool Destroy(int kind, unsigned int objID) override;      // .text:06cf3870
-    bool Create(Archetype::CRootArchetype* arch) override;              // .text:06cf34e0
-    bool Find(unsigned int const& id) override;               // .text:06d02cb0
-    bool Update(float dt) override;                           // .text:06cf36a0
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;   // .text:06cf4230
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;   // .text:06cf4240
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
+    bool Update(float dt) override;
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
 
     // PhySys::CObjectCB (retail +0x70): FUN_06cf3990 / FUN_06cf3a50.
     void Added(CObject* obj) override;
@@ -1280,14 +1277,14 @@ public:
     // LAB_06cf4ec0 are its deleting forms.
     virtual ~CSrvGuided();
 
-    unsigned int GetTypeBits() const override;              // .text:06cf3d70
+    unsigned int GetTypeBits() const override;
     bool Destroy(int kind, unsigned int objID) override;      // .text:06cf4450
-    bool Create(Archetype::CRootArchetype* arch) override;              // .text:06cf3e50
-    bool Find(unsigned int const& id) override;               // .text:06cf3ed0
-    bool Update(float dt) override;                           // .text:06cf3f10
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;   // .text:06cf4230
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;   // .text:06cf4240
-    void OnCollision(CollisionEvent const& hit) override;   // .text:06cf4270
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
+    bool Update(float dt) override;
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void OnCollision(CollisionEvent const& hit) override;
 
     // +0x1bc, LAB_06cf4310 (RET 0). Registers the controller and builds the proximity
     // phantom. Only caller: the missile spawner, right after EnterSystem
@@ -1334,14 +1331,14 @@ private:
 class CSrvBullet : public CSrvMunition  // retail: Bullet
 {
 public:
-    unsigned int GetTypeBits() const override;              // .text:06d09b90
-    bool Create(Archetype::CRootArchetype* arch) override;              // .text:06cf4d40
-    bool Find(unsigned int const& id) override;               // .text:06d02cb0
-    bool Update(float dt) override;                           // .text:06cf4dc0
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;          // .text:06d28880
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;          // .text:06d28880
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;  // .text:06d28880
-    void OnCollision(CollisionEvent const& hit) override;   // .text:06cf4e40
+    unsigned int GetTypeBits() const override;
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
+    bool Update(float dt) override;
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
+    void OnCollision(CollisionEvent const& hit) override;
 
     // +0x1bc, .text:06d28880 `RET 8`: Bullet's own two-argument slot, an empty body. No
     // call through a Bullet's +0x1bc exists in Server.dll; name and argument types are
@@ -1368,16 +1365,15 @@ public:
 class CSrvCounterMeasure : public CSrvProjectile  // retail: CounterMeasure
 {
 public:
-    // FUN_06ce6170 (.text:06ce6170, RET 0).
     CSrvCounterMeasure();
 
-    unsigned int GetTypeBits() const override;              // .text:06ce61f0
-    bool Destroy(int kind, unsigned int objID) override;      // .text:06ce63f0
-    bool Create(Archetype::CRootArchetype* arch) override;              // .text:06ce6200
-    bool Find(unsigned int const& id) override;               // .text:06d02cb0
-    bool Update(float dt) override;                           // .text:06ce6280
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;   // .text:06cf4230
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;   // .text:06cf4230
+    unsigned int GetTypeBits() const override;
+    bool Destroy(int kind, unsigned int objID) override;
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
+    bool Update(float dt) override;
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
 
     // FUN_06ce6300 (.text:06ce6300, RET 0). The decoy pass: every guided missile
     // of another owner inside the archetype's Range may be retargeted onto this
@@ -1430,11 +1426,11 @@ public:
     // +0x64 when it is set, then GameObject's destructor (.text:06d04c2a JMP).
     virtual ~CSrvMedAsteroid();
 
-    bool Create(Archetype::CRootArchetype* arch) override;       // .text:06d02cb0
-    bool Find(unsigned int const& id) override;        // .text:06d04c30
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;          // .text:06d28880
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;          // .text:06d28880
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;  // .text:06d28880
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
     void ApplyDamageList(DamageList& damage) override;                                  // .text:06ce1050
 
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
@@ -1462,12 +1458,12 @@ public:
     // test -- then +0x64 = 0, then GameObject's destructor.
     virtual ~CSrvMedMine();
 
-    bool Create(Archetype::CRootArchetype* arch) override;       // .text:06d02cb0
-    bool Find(unsigned int const& id) override;        // .text:06d04c30
+    bool Create(Archetype::CRootArchetype* arch) override;
+    bool Find(unsigned int const& id) override;
     bool Update(float dt) override;                    // .text:06d04e50
-    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;          // .text:06d28880
-    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;          // .text:06d28880
-    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;  // .text:06d28880
+    void DamageSubObj(SubObjDamage const& hit, DamageList& damage) override;
+    void MunitionHit(MunitionImpact const& hit, DamageList& damage) override;
+    void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;
 
     // +0x1bc, .text:06d28880 `RET 8`: MedMine's own two-argument slot, the 112th entry of
     // its main vtable (.rdata:06d67ca8, right before the float data at .rdata:06d67cac);
@@ -1489,7 +1485,7 @@ private:
     unsigned int m_IntruderCount;                   // +0x68  ships inside (unsigned: JBE at .text:06d04e78)
     Vector m_Direction;                             // +0x6c  unit vector mine -> last ship that entered
     Archetype::Explosion const* m_Explosion;        // +0x78  GetExplosion(arch m_ExplosionArch)
-    float m_RechargeTimer;                          // +0x7c
+    float m_RechargeTimer;
     float m_RechargeTime;                           // +0x80  Archetype::Asteroid::m_RechargeTime
     float m_ExplosionOffset;                        // +0x84  Archetype::Asteroid::m_ExplosionOffset
 };
@@ -1516,7 +1512,7 @@ private:
 // ---------------------------------------------------------------------------
 extern std::list<CSrvShip*> g_DockExitedShips;
 void ShipQueueDockExited(CSrvShip* exitedShip);      // FUN_06d00130
-void ShipForgetDockExited(CSrvShip* exitedShip);     // FUN_06d00180
+void ShipForgetDockExited(CSrvShip* exitedShip);
 
 // ---------------------------------------------------------------------------
 // Objects between star systems. Retail keeps them in a global std::list at
@@ -1530,7 +1526,7 @@ void ShipForgetDockExited(CSrvShip* exitedShip);     // FUN_06d00180
 struct InTransitObject
 {
     PhySys::CreateParms Parms;   // +0x00  the physics state LeaveSystem handed back
-    CSrvGameObject* Obj;             // +0x34
+    CSrvGameObject* Obj;
 };
 extern std::list<InTransitObject> g_InTransitObjects;
 

@@ -1,20 +1,20 @@
 // The trigger state machines and the machine group of the random-mission runtime, declared in
 // RandomMissionRuntime.h.
 //
-// Retail: Content.dll, TU57.
+// Retail: Content.dll.
 
 #include "Core/StaticIDs.h"       // TU57's 16 static-init thunks
 
 #include "RandomMissionRuntime.h"
 
-#include "RandomMissionEvents.h"        // RmIsEnterEvent, IsRmControllerEvent, IsRmMessage
+#include "RandomMissionEvents.h"
 #include "NPCs/ContentShipBase.h"           // CContentShipBase (CContentPlayerShip's base)
-#include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
-#include "Core/ContentMessageRouter.h"   // g_MessageRouter (DAT_06fcf254)
+#include "Core/ContentInternal.h"
+#include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip
 #include "NPCs/ContentSpaceObj.h"                // CContentSpaceObj::GetPosition
-#include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
-#include "Common/CmnMisc.h"            // SMM_TIMEOUT
+#include "Universe/SystemInfo.h"
+#include "Common/CmnMisc.h"
 
 #include <algorithm>
 
@@ -51,7 +51,7 @@ CRmTriggerFiredMessage::CRmTriggerFiredMessage(unsigned int inCookie, bool inFin
 {
 }
 
-// FUN_06f71840.
+// Retail: 0x06f71840
 CStateMachineMessage* CRmTriggerFiredMessage::Clone() const
 {
     return new CRmTriggerFiredMessage(*this);
@@ -61,7 +61,8 @@ CStateMachineMessage* CRmTriggerFiredMessage::Clone() const
 // CRmTrigger
 // =======================================================================================
 
-// FUN_06f70ff0. +0x30 is not written (only read after Fire stores it).
+// +0x30 is not written (only read after Fire stores it).
+// Retail: 0x06f70ff0
 CRmTrigger::CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOneShot,
                        float inRearmDelay)
     : CStateMachineMessageHandler(g_MessageRouter)
@@ -72,7 +73,8 @@ CRmTrigger::CRmTrigger(unsigned int inCookie, unsigned int inOwnerID, bool inOne
 {
 }
 
-// LAB_06f71090: the slot's result is dropped.
+// The slot's result is dropped.
+// Retail: 0x06f71090
 bool CRmTrigger::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0)
@@ -96,7 +98,7 @@ void CRmTrigger::SetActivator(unsigned int inActivator)
     m_Activator = inActivator;
 }
 
-// LAB_06f71100.
+// Retail: 0x06f71100
 bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
 {
     if (state == RM_TRIGGER_IDLE && RmIsEnterEvent(event))
@@ -107,7 +109,8 @@ bool CRmTrigger::OnIdle(CSMEventData const* event, int const& state)
     return false;
 }
 
-// LAB_06f71140. An unordered m_RearmDelay re-arms at once.
+// An unordered m_RearmDelay re-arms at once.
+// Retail: 0x06f71140
 bool CRmTrigger::OnFired(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_FIRED || !RmIsEnterEvent(event))
@@ -145,8 +148,9 @@ bool CRmTrigger::OnDone(CSMEventData const* /*Event*/, int const& /*State*/)
     return false;
 }
 
-// LAB_06f71240. The final flag is m_OneShot unless the time is the -1.0 sentinel
+// The final flag is m_OneShot unless the time is the -1.0 sentinel
 // (DAT_06fb78f0).
+// Retail: 0x06f71240
 void CRmTrigger::Fire()
 {
     m_LastFireTime = GetContentGameTime();
@@ -161,7 +165,7 @@ void CRmTrigger::Fire()
 // CRmProximityTrigger
 // =======================================================================================
 
-// FUN_06f712e0.
+// Retail: 0x06f712e0
 CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inOwnerID,
                                          unsigned int inSystemID, Vector const* inCenter,
                                          float inRadius,
@@ -174,7 +178,8 @@ CRmProximityTrigger::CRmProximityTrigger(unsigned int inCookie, unsigned int inO
 {
 }
 
-// LAB_06f713f0. The system record is not null-tested. True for every heartbeat in state 1.
+// The system record is not null-tested. True for every heartbeat in state 1.
+// Retail: 0x06f713f0
 bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED ||
@@ -200,14 +205,14 @@ bool CRmProximityTrigger::OnArmed(CSMEventData const* event, int const& state)
 // CRmTimerTrigger
 // =======================================================================================
 
-// FUN_06f714d0.
+// Retail: 0x06f714d0
 CRmTimerTrigger::CRmTimerTrigger(unsigned int inCookie, unsigned int inOwnerID, float inDelay)
     : CRmTrigger(inCookie, inOwnerID, true, 1.0f)
     , m_Delay(inDelay)
 {
 }
 
-// LAB_06f71560.
+// Retail: 0x06f71560
 bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
@@ -230,7 +235,7 @@ bool CRmTimerTrigger::OnArmed(CSMEventData const* event, int const& state)
 // CRmProximityLeaveTrigger
 // =======================================================================================
 
-// FUN_06f71660.
+// Retail: 0x06f71660
 CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
     unsigned int inCookie, unsigned int inOwnerID, unsigned int inSystemID,
     Vector const* inCenter, float inRadius, std::vector<CContentPlayerState*> const* inPlayers)
@@ -242,7 +247,8 @@ CRmProximityLeaveTrigger::CRmProximityLeaveTrigger(
 {
 }
 
-// LAB_06f71740. 1e10 is DAT_06fb781c; unordered distances are neither inside nor kept.
+// 1e10 is DAT_06fb781c; unordered distances are neither inside nor kept.
+// Retail: 0x06f71740
 bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED ||
@@ -271,13 +277,13 @@ bool CRmProximityLeaveTrigger::OnArmed(CSMEventData const* event, int const& sta
 // CRmMachineGroup
 // =======================================================================================
 
-// FUN_06f718b0.
+// Retail: 0x06f718b0
 CRmMachineGroup::CRmMachineGroup(IMessageRouter* inRouter)
     : CStateMachineGroup(inRouter)
 {
 }
 
-// FUN_06f71920.
+// Retail: 0x06f71920
 CRmMachineGroup::~CRmMachineGroup()
 {
     while (!m_Machines.empty())
@@ -292,7 +298,7 @@ CRmMachineGroup::~CRmMachineGroup()
     }
 }
 
-// FUN_06f71bd0.
+// Retail: 0x06f71bd0
 void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
@@ -300,7 +306,7 @@ void CRmMachineGroup::AddAndRecordStateMachine(CStateMachineMessageHandler* mach
     m_StateMachines.insert(m_StateMachines.end(), 1, id);
 }
 
-// FUN_06f71da0.
+// Retail: 0x06f71da0
 void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
 {
     AddStateMachine(machine);
@@ -308,7 +314,7 @@ void CRmMachineGroup::AddMachine(CStateMachineMessageHandler* machine)
     m_Machines.insert(m_Machines.end(), 1, id);
 }
 
-// FUN_06f71af0.
+// Retail: 0x06f71af0
 void CRmMachineGroup::RemoveMachine(unsigned int id)
 {
     RemoveStateMachine(id);
@@ -322,7 +328,8 @@ void CRmMachineGroup::RemoveMachine(unsigned int id)
     m_Machines.erase(std::remove(m_Machines.begin(), m_Machines.end(), id), m_Machines.end());
 }
 
-// LAB_06f71a30. The events are stack SMEventData (Content's copy of the table 06fb7620).
+// The events are stack SMEventData (Content's copy of the table 06fb7620).
+// Retail: 0x06f71a30
 void CRmMachineGroup::HandleStateChange()
 {
     while (m_PendingChange)

@@ -31,14 +31,16 @@ namespace
     void Transpose3X3(const Matrix* source, Matrix* dest);
 } // namespace
 
-// FUN_065f6720. No test.
+// No test.
+// Retail: 0x065f6720
 void DeformPart::Construct()
 {
     *this = DeformPart();
     Flags = 1;
 }
 
-// FUN_065f6760, the part dtor.
+// The part dtor.
+// Retail: 0x065f6760
 void DeformPart::Reset()
 {
     g_VertexBuffer->DestroyVB(&VB.Listing.VertexBuffer);
@@ -140,7 +142,7 @@ unsigned char DeformPart::BoundSphere(float* outRadius, Vector* outCenter)
     return ok;
 }
 
-// FUN_065f6930.
+// Retail: 0x065f6930
 bool DeformPart::SelectLOD(int lodIndex)
 {
     CDeformMesh* old = Current;
@@ -205,7 +207,8 @@ unsigned char DeformPart::DrawLive(ICamera* camera, void* /*Unused*/)
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f6ad0: out[i] = weight * matrix[i] (12 floats).
+    // Out[i] = weight * matrix[i] (12 floats).
+    // Retail: 0x065f6ad0
     void ScaleBoneMatrix(Transform* out, const Transform* bone, float weight)
     {
         float* const outFloats = &out->rotation.e[0][0];
@@ -218,7 +221,8 @@ namespace
         }
     }
 
-    // FUN_065f6b00: out[i] += weight * matrix[i], one float rounding per element.
+    // Out[i] += weight * matrix[i], one float rounding per element.
+    // Retail: 0x065f6b00
     void AccumulateBoneMatrix(Transform* out, const Transform* bone, float weight)
     {
         float* const outFloats = &out->rotation.e[0][0];
@@ -232,7 +236,8 @@ namespace
         }
     }
 
-    // FUN_065f6b30: out = M3x4 * point (translation m[9..11]).
+    // Out = M3x4 * point (translation m[9..11]).
+    // Retail: 0x065f6b30
     void TransformPoint(float* out, const Transform* xform, const float* point)
     {
         // Point is re-read per row, as retail does (matters only if Out aliases it).
@@ -286,7 +291,8 @@ namespace
     }
 } // namespace
 
-// LAB_065f6bf0, the DFM mesh's slot 3 (Holder, &part+0x14, bForce).
+// The DFM mesh's slot 3 (Holder, &part+0x14, bForce).
+// Retail: 0x065f6bf0
 unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force)
 {
     const Transform* const root =
@@ -426,7 +432,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f70b0 (thiscall): dest = -this[0..2].
+    // Dest = -this[0..2].
+    // Retail: 0x065f70b0
     void NegateVec3(const Vector* source, Vector* dest)
     {
         dest->x = -source->x;
@@ -434,8 +441,9 @@ namespace
         dest->z = -source->z;
     }
 
-    // FUN_065f70d0 (thiscall): 3x3 transpose. Retail loads every element before the first store,
+    // 3x3 transpose. Retail loads every element before the first store,
     // so an in-place transpose works; the copy keeps that.
+    // Retail: 0x065f70d0
     void Transpose3X3(const Matrix* source, Matrix* dest)
     {
         Matrix copy = *source;
@@ -462,7 +470,8 @@ void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in)
     *dest = tmp;
 }
 
-// LAB_065f7240, the DFM mesh's slot 2 (&part+0x24).
+// The DFM mesh's slot 2 (&part+0x24).
+// Retail: 0x065f7240
 unsigned char CMeshArchetype::FillIndexBuffer(DeformIBDesc* ib)
 {
     const int indexCount = GetIndexCount();
@@ -517,7 +526,8 @@ int FaceGroup::Draw(MaterialSubmitContext* context, int startIndex)
     return numVerts;
 }
 
-// LAB_065f73a0, the DFM mesh's slot 5 (Camera, Part).
+// The DFM mesh's slot 5 (Camera, Part).
+// Retail: 0x065f73a0
 unsigned char CMeshArchetype::Draw(ICamera* camera, DeformPart* part)
 {
     CBoneRuntime* const boneSlots = part->LOD->GetBoneSlots();
@@ -629,7 +639,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f75f0: remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.
+// Remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.
+// Retail: 0x065f75f0
 void CMeshArchetype::BuildVertexRemap()
 {
     if (m_VertexCount == 0)

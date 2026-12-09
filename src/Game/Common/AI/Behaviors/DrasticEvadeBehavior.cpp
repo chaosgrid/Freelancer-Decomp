@@ -32,21 +32,21 @@ bool CDrasticEvadeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
     return BindContext(owner, manager, sys);
 }
 
-// Slot 3, FUN_062c8790.
+// Retail: 0x062c8790
 void CDrasticEvadeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_Elapsed = 0.0f;
 }
 
-// Slot 4, FUN_062c87b0.
+// Retail: 0x062c87b0
 void CDrasticEvadeBehavior::OnDisengage()
 {
     CBehavior::OnDisengage();
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
 }
 
-// Slot 5, LAB_062c8760.
+// Retail: 0x062c8760
 int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
@@ -59,7 +59,7 @@ int CDrasticEvadeBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
-// Slot 7, LAB_062c8800.
+// Retail: 0x062c8800
 int CDrasticEvadeBehavior::OnUpdate()
 {
     if (m_EvadeMode == DRASTIC_EVADE_NUDGE)
@@ -102,7 +102,7 @@ int CDrasticEvadeBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_ABORTED;
 }
 
-// Slot 10, LAB_062c87c0.
+// Retail: 0x062c87c0
 bool CDrasticEvadeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveDrasticEvadeOp const* const op =

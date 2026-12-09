@@ -2,11 +2,11 @@
 //
 // Retail object is 8 bytes: vptr 06fb43c0 (slot 0 LAB_06ea6f50) + ControllerId at +4.
 //
-// Retail: Content.dll, TU16 (06ea6d50-06ea7750).
+// Retail: Content.dll.
 
-#include "Core/ContentInternal.h"  // OpenContentDataINI (FUN_06f24280), g_ContentModule
+#include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h" // TU16 static IDs 06ea6d50..06ea6f30
-#include "NPCs/NpcArchetypes.h"         // NpcCharacterDesc, LoadNpcCharacterDesc, g_SpecificNpcs (DAT_06fd081c)
+#include "NPCs/NpcArchetypes.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
@@ -50,14 +50,16 @@ namespace
         }
     }
 
-    // FUN_06ea7350: empties the process-wide table DAT_06fd081c.
+    // Empties the process-wide table DAT_06fd081c.
+    // Retail: 0x06ea7350
     CStoryLauncher::~CStoryLauncher()
     {
         g_SpecificNpcs.clear();
     }
 
-    // LAB_06ea6f50: message 7 carries the player id. The parameter object has a vtable
+    // Message 7 carries the player id. The parameter object has a vtable
     // (06fb439c).
+    // Retail: 0x06ea6f50
     void CStoryLauncher::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
     {
         if (messageID != pub::Controller::Message::PLAYER_LOGIN)
@@ -71,8 +73,8 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06eeec50
 IDLL* CreateStoryLauncher(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)
 {
-    // FUN_06eeec50.
     return new (std::nothrow) CStoryLauncher(&controllerID);
 }

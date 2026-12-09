@@ -87,8 +87,8 @@ public:
     struct CInner : public IDAComponent
     {
     private:
-        unsigned long m_RefCount; // +0x38
-        CRenderManager* m_Owner;  // +0x3C
+        unsigned long m_RefCount;
+        CRenderManager* m_Owner;
 
     public:
         void Init(CRenderManager* owner)
@@ -114,10 +114,10 @@ public:
     }
 
 private:
-    ArchetypeMap m_Archetypes; // +0x08
+    ArchetypeMap m_Archetypes;
     IDAComponent* m_Parent;     // +0x28, FUN_06c32350 from creation descriptor+0x14
     IDAComponent* m_Outer;      // +0x30, creation descriptor+8, or &Inner when not aggregated
-    CInner m_Inner;             // +0x34
+    CInner m_Inner;
     unsigned char m_PluginsLoaded;
     PluginNode m_PluginSentinel;
     unsigned long m_PluginCount;
@@ -149,8 +149,9 @@ void FLODSet::Resize(int count)
     LODRanges.assign((size_t)count + 1, 0.0f);
 }
 
-// FUN_06c31eb0: resize to the source's count, copy every entry and switch value (the last
+// Resize to the source's count, copy every entry and switch value (the last
 // switch value too, only when the count is positive), then the flag byte.
+// Retail: 0x06c31eb0
 void FLODSet::Assign(const FLODSet& src)
 {
     Resize(src.LODCount);
@@ -168,8 +169,9 @@ void FLODSet::Assign(const FLODSet& src)
     RootLODSelection = src.RootLODSelection;
 }
 
-// FUN_06c32040: Distance < 0 (ordered) -> none. Otherwise the first LOD whose upper switch value
+// Distance < 0 (ordered) -> none. Otherwise the first LOD whose upper switch value
 // Switch[i + 1] is >= Distance (an unordered compare never matches); none -> null.
+// Retail: 0x06c32040
 FLODEntry* FLODSet::Pick(float distance)
 {
     if (distance < 0.0f)
@@ -719,7 +721,7 @@ int DACOM_API CRenderManager::GetCentroid(ArchetypeIndex id, float lod, void* ou
     return entry->Plugin->GetCentroid(entry->Handle, lod, out) & 0xFF;
 }
 
-// LAB_06c33450.
+// Retail: 0x06c33450
 int DACOM_API CRenderManager::NoOp(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/, void* /*E*/, void* /*F*/,
                                     void* /*G*/)
 {
@@ -1050,7 +1052,8 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
     return GetArchetypeRootLODSelection(arch, a, b);
 }
 
-// FUN_06c32350: the system container from creation descriptor+0x14, AddRef'd; none -> -2.
+// The system container from creation descriptor+0x14, AddRef'd; none -> -2.
+// Retail: 0x06c32350
 int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 {
     if (desc == nullptr || desc->SystemContainer == nullptr)

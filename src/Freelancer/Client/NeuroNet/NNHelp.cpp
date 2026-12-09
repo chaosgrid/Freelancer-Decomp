@@ -5,18 +5,18 @@
 
 #include "NNHelp.h"
 
-#include "NeuroNet/Chat/ChatInit.h"                // TEXT_STYLE_BODY / TEXT_STYLE_CARD_TITLE
-#include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypoint (FUN_004c4ff0), BestPathWaypoint
+#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830),
                                     // GetPlayerBaseID (*FUN_004c4900),
                                     // GetPlayerVisitFlags (FUN_004c4da0)
 #include "NeuroNet/Economy/BaseMarket.h"     // ClientMarketFill (FUN_00437de0),
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
-#include "Space/Objects/GameObj.h"         // CClientGameobj
-#include "Common/Loot.h"           // CLoot
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
-#include "Space/HUD/HUD_Core.h"        // HUDSampleShieldHitPoints (FUN_004d4b50)
+#include "Space/Objects/GameObj.h"
+#include "Common/Loot.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Space/HUD/HUD_Core.h"
 #include "Space/HUD/HUDTarget.h"             // HUDObjectVisitFlags (FUN_004d4d00), HUDObjectTypeIDs
                                     // (FUN_004d4d50), GetObjectIDsName (FUN_005472a0),
                                     // GetShipPilotName (FUN_005472d0), NavMapSectorName
@@ -25,28 +25,28 @@
                                     // (FUN_004f42a0)
 #include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDsIntoRdl
                                     // (FUN_0057da40), RdlAppendNode
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "NeuroNet/Economy/InfocardMap.h"           // InfocardMapFind (FUN_00458890)
-#include "GameFlow/LocationController.h"     // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "Common/Fonts/IDsStrings.h"
+#include "NeuroNet/Economy/InfocardMap.h"
+#include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0),
                                     // FmtStr::Sprintf (FUN_0041c970)
-#include "Space/Environment/MissionCreatedSolars.h" // LoadMissionCreatedSolars (FUN_00476c40)
-#include "NNModal.h"               // NNMainButtonOnModalOpen (FUN_0045a460)
-#include "NeuroNet/NavMap/NNNavMap.h"              // NavMapZoneAt (FUN_004a1b50)
+#include "Space/Environment/MissionCreatedSolars.h"
+#include "NNModal.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchA / B, g_NNTextScratchCapacity
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Interface/Controls/RichDisplay.h"
-#include "Space/Environment/StarSys.h"               // GetAttitudeClass (FUN_0045a490)
-#include "Interface/Win3D.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree (FUN_0043d2a0)
+#include "Space/Environment/StarSys.h"
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Archetype.h"       // Archetype::GetEquipment / GetShip
-#include "Common/Object.h"         // CObject
-#include "Common/GoodList.h"           // GoodList, CGoodInfo, Good2Arch
-#include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl
-#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/Archetype.h"
+#include "Common/Object.h"
+#include "Common/GoodList.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetInfocard,
                                     // Reputation::get_info_card
 #include "Common/Universe.h"        // Universe::get_system, ISystem, IZone, SystemObject
@@ -58,7 +58,7 @@
 #include <string.h>
 #include <vector>
 #include <wchar.h>
-#include <windows.h>                // CharUpperW (FUN_005b74d9)
+#include <windows.h>
 
 // Retail DAT_0066dc18 -- WINFACTORY<NN_Help> static (LAB_00474b60 -> FUN_00477070; Create
 // FUN_004770e0; atexit LAB_00474b80 -> FUN_00579380).
@@ -67,15 +67,15 @@ CWinfactory<CNNHelp> g_NNHelpFactory("NN_Help");
 // Types and helpers local to this file.
 namespace
 {
-    char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 0x005ce994
-    char const g_CloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";            // 0x005d01d0
+    char const g_InfoWindowMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const g_CloseButtonMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
-    wchar_t const g_LineBreak[] = L"\n";                                    // DAT_005d0254
-    wchar_t const g_DoubleLineBreak[] = L"\n\n";                            // DAT_005d0a08
-    wchar_t const g_EmptyParagraph[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";  // 0x005d09c8
-    wchar_t const g_TitleTail[] = L"\n    ";                                // 0x005d0a64
-    wchar_t const g_ItemTail[] = L"\n     ";                                // 0x005d0a54
-    wchar_t const g_PriceLead[] = L" ";                                     // DAT_005cef90
+    wchar_t const g_LineBreak[] = L"\n";
+    wchar_t const g_DoubleLineBreak[] = L"\n\n";
+    wchar_t const g_EmptyParagraph[] = L"<RDL><TEXT><PARA/></TEXT></RDL>";
+    wchar_t const g_TitleTail[] = L"\n    ";
+    wchar_t const g_ItemTail[] = L"\n     ";
+    wchar_t const g_PriceLead[] = L" ";
 
     // DAT_0066dc54 / DAT_0066dc58 -- the id of the ship's target, kept by Create between its
     // head and its text; nothing else reads or writes them.
@@ -152,9 +152,9 @@ namespace
     };
 } // namespace
 
+// Retail: 0x00475dd0
 void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
 {
-    // FUN_00475dd0 (cdecl).
     int const count = (int)goods->size();
     std::vector<NNHelpNameSortRecord> records((size_t)count);
     std::vector<wchar_t> names((size_t)count * 0x40);
@@ -202,10 +202,10 @@ void NNHelpSortGoodsByName(std::list<ClientMarketGood const*>* goods)
         goods->push_back(records[out].Entry);
 }
 
+// Retail: 0x00476080
 void NNHelpAppendBaseGoods(RenderDisplayList* card, unsigned baseID, unsigned char commoditiesFlag,
                            unsigned char equipment, unsigned char ships)
 {
-    // FUN_00476080 (cdecl).
     if (commoditiesFlag == 0 && equipment == 0 && ships == 0)
         return;
 
@@ -350,7 +350,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
 
     // The window mesh (slot 38) and the hit box from it.
     SetMesh(g_InfoWindowMesh, 0);
-    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); // FUN_005a1340
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
         Vector const position = {0.397f, 0.238f, 0.0f};
@@ -393,7 +393,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         {
             // The base's strid_name; nothing more without it or the
             // system's.
-            int const baseName = GetClientCurrentBaseStridName(); // FUN_0043bbe0
+            int const baseName = GetClientCurrentBaseStridName();
             if (baseName != 0 && systemName != 0)
             {
                 // ids 0x55c formatted with the base name and the system
@@ -401,7 +401,7 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
                 wchar_t format[0x80]; // [ESP+0x158]
                 GetIDsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, format, 0x80);
                 int const half = g_NNTextScratchCapacity / 2;
-                wchar_t* const secondHalf = &g_NNTextScratchA[half]; // DAT_0066ec60
+                wchar_t* const secondHalf = &g_NNTextScratchA[half];
                 GetIDsStringWWithRawFallback((unsigned)baseName, g_NNTextScratchA,
                                              half);
                 GetIDsStringWWithRawFallback((unsigned)systemName, secondHalf, half);
@@ -538,34 +538,34 @@ bool CNNHelp::Create(CWin3D* newParent, void* data)
         }
 
         // The text replaced by the card, the card destroyed.
-        m_Text->ClearContent();     // FUN_0057b370
-        m_Text->AppendContent(card); // FUN_0057b3e0
+        m_Text->ClearContent();
+        m_Text->AppendContent(card);
     }
 
     SetOffset(0.0f, 0.0f, 0.0f);
     SetPosition(&Placement.translation);
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x00475430
 bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_00475430.
     if (msg != WIN_MSG_HIDE)
-        return CWinControl::ProcessMessage(msg, a, b); // FUN_005a0840
+        return CWinControl::ProcessMessage(msg, a, b);
 
     // Out of the parent (no parent test), then the whole subtree deleted (FUN_0043d2a0).
-    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+    CWin3D::Reparent(this, nullptr);
     CWin3D::DeleteTree(this);
     return true;
 }
 
+// Retail: 0x00475400
 intptr_t CNNHelp::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00475400 (RET 0xc).
     (void)b;
     if (msg == WIN_NOTIFY_CLICK && a == reinterpret_cast<uintptr_t>(m_CloseButton))
     {
-        NNMainButtonOnModalOpen(); // FUN_0045a460
+        NNMainButtonOnModalOpen();
         return 1;
     }
     return 0;
@@ -630,7 +630,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
         // hostile / 0x467 neutral / 0x468 friendly).
         if (player != nullptr && (typeBits & (OBJ_SHIP_MASK | OBJ_STATION)) != 0)
         {
-            int const attitude = GetAttitudeClass(player, object); // FUN_0045a490
+            int const attitude = GetAttitudeClass(player, object);
             GetIDsStringWWithRawFallback(IDS_ATTITUDE, g_NNTextScratchA, capacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
             unsigned attitudeIDs = 0;
@@ -802,7 +802,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
     }
 
     // The text replaced by the card and scrolled to the top.
-    m_Text->ClearContent();     // FUN_0057b370
-    m_Text->AppendContent(card); // FUN_0057b3e0
-    m_Text->ScrollToTop();      // FUN_00579a40
+    m_Text->ClearContent();
+    m_Text->AppendContent(card);
+    m_Text->ScrollToTop();
 }

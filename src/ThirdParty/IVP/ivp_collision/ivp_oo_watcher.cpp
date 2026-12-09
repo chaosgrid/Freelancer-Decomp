@@ -5,8 +5,8 @@
 
 #include "ivp_oo_watcher.h"
 
-#include "ivp_mindist_create.h"                 // IVP_Create_Exact_Mindists (FUN_0634e0b0)
-#include "../ivp_physics/ivp_real_object.h"     // IVP_Real_Object, IVP_Hull_Manager
+#include "ivp_mindist_create.h"
+#include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_environment.h"     // IVP_Environment, IVP_Range_Manager
 #include "../ivp_physics/ivp_core.h"            // IVP_Time
 
@@ -53,7 +53,7 @@ IVP_Synapse_OO::~IVP_Synapse_OO()
     object->hull_manager.PoolRemove(static_cast<uint16_t>(HullPoolSlot));
 }
 
-// LAB_06369a00, RET 8.
+// Retail: 0x06369a00
 void IVP_Synapse_OO::hull_limit_exceeded_event(IVP_Hull_Manager* /*HullManager*/, float /*HullIntrusionValue*/)
 {
     watcher->hull_limit_exceeded_event();
@@ -101,7 +101,7 @@ IVP_OO_Watcher::~IVP_OO_Watcher()
     delegator->collision_is_going_to_be_deleted_event(this);
 }
 
-// FUN_06369a10.
+// Retail: 0x06369a10
 void IVP_OO_Watcher::hull_limit_exceeded_event()
 {
     IVP_Real_Object* Object0 = synapses[0].object;
@@ -133,14 +133,14 @@ void IVP_OO_Watcher::hull_limit_exceeded_event()
         &synapses[1], HullKeyAtTime(Object1->hull_manager, TimeHi, TimeLo, Range1));
 }
 
-// LAB_06369e20, RET 4.
+// Retail: 0x06369e20
 void IVP_OO_Watcher::get_objects(IVP_Real_Object* Out[2])
 {
-    Out[0] = synapses[0].object; // +0x20
-    Out[1] = synapses[1].object; // +0x30
+    Out[0] = synapses[0].object;
+    Out[1] = synapses[1].object;
 }
 
-// LAB_06369e40, RET 4.
+// Retail: 0x06369e40
 void IVP_OO_Watcher::get_ledges(const IVP_Compact_Ledge* Out[2])
 {
     Out[0] = nullptr;

@@ -7,15 +7,15 @@
 #include "ChatInit.h"
 #include "Interface/EventHandler.h"
 
-#include "Core/Player.h"   // GetPlayerRepVibeRetail (FUN_004c4670)
+#include "Core/Player.h"
 #include "Common/EqObjArchetype.h"
 #include "MsgWin.h"
 #include "ChatTextInputDisplay.h"          // ChatTextInputDisplay ("CTID")
-#include "Interface/EventHandler.h"     // CEventHandler::RegisterEvent / ~CEventHandler
+#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
 #include "Common/Fonts/IDsStrings.h"              // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "NeuroNet/NNGroupControl.h"
-#include "Interface/Controls/UIPulse.h"              // g_HUDChromeColorRGBA (DAT_00679bb4), g_NNPaletteAmber
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"             // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
@@ -23,7 +23,7 @@
 
 #include "Common/Archetype.h"          // Archetype::Ship (Root +0x14 ids_name)
 #include "Common/Reputation.h"
-#include "Common/CmnMisc.h"              // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Common/Universe.h"           // Universe::get_system / get_base, Archetype::GetShip
 #include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
@@ -49,32 +49,32 @@ namespace
     // 0x0060f4a0): byte +0 = the flags byte, the dword at +1 = (old & 0xff000000) | RGB over
     // zeroed .data -- so Packed = flags | RGB << 8. Retail spaces them 8 bytes apart; only the
     // first dword is ever read (StyleCollection::set_style copies Packed).
-    TextRenderAttributes g_ChatStyleAttrs_d5ec = {0xffffff10}; // DAT_0066da14, LAB_0045df30
-    TextRenderAttributes g_ChatStyleAttrsConsole = {0x1dbf3b16u}; // DAT_0066da0c, LAB_0045df50
-    TextRenderAttributes g_ChatStyleAttrsUniverse = {0xffffff00}; // DAT_0066da04, LAB_0045df70
-    TextRenderAttributes g_ChatStyleAttrsSystem = {0xe0c38700}; // DAT_0066d9fc, LAB_0045df90
-    TextRenderAttributes g_ChatStyleAttrsLocal = {0x1dbf3b00u}; // DAT_0066d9f4, LAB_0045dfb0
-    TextRenderAttributes g_ChatStyleAttrsPlayer = {0x1dbf3b02u}; // DAT_0066d9ec, LAB_0045dfd0
-    TextRenderAttributes g_ChatStyleAttrs_e784 = {0xffffff01}; // DAT_0066d9e4, LAB_0045dff0
-    TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u}; // DAT_0066d9dc, LAB_0045e010
-    TextRenderAttributes g_ChatStyleAttrsGroup = {0xfd7eff00}; // DAT_0066d9d4, LAB_0045e030
-    TextRenderAttributes g_ChatStyleAttrs_66b7 = {0x52eaf501u}; // DAT_0066d9cc, LAB_0045e050
-    TextRenderAttributes g_ChatStyleAttrs_2b34 = {0x52eaf506u}; // DAT_0066d9c4, LAB_0045e070
-    TextRenderAttributes g_ChatStyleAttrs_66ac = {0xffffff00}; // DAT_0066d9bc, LAB_0045e090
-    TextRenderAttributes g_ChatStyleAttrsButton = {0xe0c38708}; // DAT_0066d9b4, LAB_0045e0b0
-    TextRenderAttributes g_ChatStyleAttrsScreenTitle = {0xe0c38718}; // DAT_0066d9ac, LAB_0045e0d0
-    TextRenderAttributes g_ChatStyleAttrsScreenSubtitle = {0xe0c38718}; // DAT_0066d9a4, LAB_0045e0f0
-    TextRenderAttributes g_ChatStyleAttrsColumnHeader = {0xe0c38708}; // DAT_0066d99c, LAB_0045e110
-    TextRenderAttributes g_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u}; // DAT_0066d994, LAB_0045e130
-    TextRenderAttributes g_ChatStyleAttrsRow = {0xe0c38700}; // DAT_0066d98c, LAB_0045e150
-    TextRenderAttributes g_ChatStyleAttrsRowSelected = {0x52eaf500u}; // DAT_0066d984, LAB_0045e170
-    TextRenderAttributes g_ChatStyleAttrsDisabled = {0xb6b6b600}; // DAT_0066d97c, LAB_0045e190
-    TextRenderAttributes g_ChatStyleAttrsRowDetail = {0xe0c38708}; // DAT_0066d974, LAB_0045e1b0
-    TextRenderAttributes g_ChatStyleAttrsRowDetailSelected = {0x52eaf508u}; // DAT_0066d96c, LAB_0045e1d0
-    TextRenderAttributes g_ChatStyleAttrs_867f = {0xb6b6b608}; // DAT_0066d964, LAB_0045e1f0
-    TextRenderAttributes g_ChatStyleAttrsBody = {0xe0c38700}; // DAT_0066d95c, LAB_0045e210
-    TextRenderAttributes g_ChatStyleAttrs_686c = {0xe0c38728}; // DAT_0066d954, LAB_0045e230
-    TextRenderAttributes g_ChatStyleAttrsCardTitle = {0xe0c38701}; // DAT_0066d94c, LAB_0045e250
+    TextRenderAttributes g_ChatStyleAttrs_d5ec = {0xffffff10};
+    TextRenderAttributes g_ChatStyleAttrsConsole = {0x1dbf3b16u};
+    TextRenderAttributes g_ChatStyleAttrsUniverse = {0xffffff00};
+    TextRenderAttributes g_ChatStyleAttrsSystem = {0xe0c38700};
+    TextRenderAttributes g_ChatStyleAttrsLocal = {0x1dbf3b00u};
+    TextRenderAttributes g_ChatStyleAttrsPlayer = {0x1dbf3b02u};
+    TextRenderAttributes g_ChatStyleAttrs_e784 = {0xffffff01};
+    TextRenderAttributes g_ChatStyleAttrsNotice = {0x1d1dbf01u};
+    TextRenderAttributes g_ChatStyleAttrsGroup = {0xfd7eff00};
+    TextRenderAttributes g_ChatStyleAttrs_66b7 = {0x52eaf501u};
+    TextRenderAttributes g_ChatStyleAttrs_2b34 = {0x52eaf506u};
+    TextRenderAttributes g_ChatStyleAttrs_66ac = {0xffffff00};
+    TextRenderAttributes g_ChatStyleAttrsButton = {0xe0c38708};
+    TextRenderAttributes g_ChatStyleAttrsScreenTitle = {0xe0c38718};
+    TextRenderAttributes g_ChatStyleAttrsScreenSubtitle = {0xe0c38718};
+    TextRenderAttributes g_ChatStyleAttrsColumnHeader = {0xe0c38708};
+    TextRenderAttributes g_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u};
+    TextRenderAttributes g_ChatStyleAttrsRow = {0xe0c38700};
+    TextRenderAttributes g_ChatStyleAttrsRowSelected = {0x52eaf500u};
+    TextRenderAttributes g_ChatStyleAttrsDisabled = {0xb6b6b600};
+    TextRenderAttributes g_ChatStyleAttrsRowDetail = {0xe0c38708};
+    TextRenderAttributes g_ChatStyleAttrsRowDetailSelected = {0x52eaf508u};
+    TextRenderAttributes g_ChatStyleAttrs_867f = {0xb6b6b608};
+    TextRenderAttributes g_ChatStyleAttrsBody = {0xe0c38700};
+    TextRenderAttributes g_ChatStyleAttrs_686c = {0xe0c38728};
+    TextRenderAttributes g_ChatStyleAttrsCardTitle = {0xe0c38701};
 
     // FUN_00468c20's colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
@@ -84,9 +84,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00468c20
 void ChatRegisterTextStyles()
 {
-    // FUN_00468c20.
     StyleCollection::SetStyle(0xd5ec, g_ChatStyleAttrs_d5ec);
     StyleCollection::SetStyle(TEXT_STYLE_CHAT_CONSOLE, g_ChatStyleAttrsConsole);
     StyleCollection::SetStyle(TEXT_STYLE_CHAT_UNIVERSE, g_ChatStyleAttrsUniverse);
@@ -165,7 +165,6 @@ namespace
 {
     const char g_NNChatCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_Chat.cpp";
 
-    // DAT_0066d430 / DAT_0066d43c
     RenderDisplayList g_ChatServerMotd;
     int g_ChatServerMotdVersion = 0;
 
@@ -194,7 +193,8 @@ namespace
         LoadIDsTextIntoRdl(ids, prefix, debugText);
     }
 
-    // FUN_00469d20 -- every cached name list deleted, then the map itself.
+    // Every cached name list deleted, then the map itself.
+    // Retail: 0x00469d20
     void DestroyNameCache(std::map<unsigned, RenderDisplayList*>*& cache)
     {
         if (cache == nullptr)
@@ -293,9 +293,9 @@ ChatChannelTable::ChatChannelTable()
 {
 }
 
+// Retail: 0x00469e60
 ChatChannelTable::~ChatChannelTable()
 {
-    // FUN_00469e60.
     for (NameMap::iterator it = Names.begin(); it != Names.end(); ++it)
     {
         delete it->second;
@@ -305,6 +305,7 @@ ChatChannelTable::~ChatChannelTable()
     Generation = 0;
 }
 
+// Retail: 0x0045f860
 void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
 {
     NameMap::iterator it = Names.find(id.ID);
@@ -333,9 +334,9 @@ void ChatChannelTable::AddChannel(ChatID id, RenderDisplayList const& name)
     ++Generation;
 }
 
+// Retail: 0x0045fb40
 void ChatChannelTable::RemovePlayerChannels()
 {
-    // FUN_0045fb40.
     NameMap::iterator it = Names.begin();
     while (it != Names.end())
     {
@@ -371,19 +372,19 @@ ChatPlayerInfo* ChatChannelTable::FindPlayerInfo(ChatID id)
 // ---------------------------------------------------------------------------------------------
 // ChatMessageStore
 
+// Retail: 0x004699d0
 ChatMessageStore::ChatMessageStore(int capacity, int inMaxCount, int inMaxAgeMs)
     : LastClockMs(0)
     , MaxAgeMs(inMaxAgeMs)
     , MaxCount(inMaxCount)
 {
-    // FUN_004699d0.
     for (int index = 0; index < capacity; ++index)
         Free.push_back(new ChatMessageEntry());
 }
 
+// Retail: 0x004688b0
 ChatMessageStore::~ChatMessageStore()
 {
-    // FUN_004688b0.
     for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
     {
         ChatMessageEntry* const entry = *it;
@@ -399,9 +400,9 @@ ChatMessageStore::~ChatMessageStore()
     Free.clear();
 }
 
+// Retail: 0x0046a300
 void ChatMessageStore::RecycleOldest()
 {
-    // FUN_0046a300.
     if (Active.empty())
         return;
     ChatMessageEntry* const oldest = Active.front();
@@ -455,9 +456,9 @@ void ChatMessageStore::RebuildRecent()
         AppendMessageLine(Recent.Display, (*fwd)->Body);
 }
 
+// Retail: 0x004686e0
 void ChatMessageStore::RebuildAll()
 {
-    // FUN_004686e0.
     RdlClear(All.Display);
     for (std::list<ChatMessageEntry*>::iterator it = Active.begin(); it != Active.end(); ++it)
         AppendMessageLine(All.Display, (*it)->Body);
@@ -496,6 +497,7 @@ void ChatMessageStore::DiscardAll()
 // ---------------------------------------------------------------------------------------------
 // Init / shutdown
 
+// Retail: 0x004690c0
 void ChatInit()
 {
     g_ChatImageRoot.assign("Interface\\NeuroNet\\Chat\\");
@@ -547,12 +549,11 @@ void ChatInit()
     }
 }
 
+// Retail: 0x00469b30
 void ChatShutdown()
 {
-    // FUN_00469b30
     if (g_ChatGroupControl != nullptr)
     {
-        // FUN_0043d2a0 inlined.
         CWin3D::DeleteTree(g_ChatGroupControl);
         g_ChatGroupControl = nullptr;
     }
@@ -581,9 +582,9 @@ void ChatShutdown()
 // ---------------------------------------------------------------------------------------------
 // Incoming chat
 
+// Retail: 0x0046a150
 void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 {
-    // FUN_0046a150
     if (sender.ID == CHAT_ID_GROUP_INVITE.ID)
     {
         if (g_ChatGroupControl != nullptr)
@@ -607,9 +608,9 @@ void ChatDispatchIncoming(ChatID sender, void const* buffer, unsigned sizeBytes)
 // ---------------------------------------------------------------------------------------------
 // Players
 
+// Retail: 0x0046aa10
 void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
 {
-    // FUN_0046aa10
     if (g_ChatChannelTable != nullptr)
     {
         RenderDisplayList label;
@@ -628,9 +629,9 @@ void ChatPlayerJoined(wchar_t const* name, unsigned playerID, bool notify)
     ChatCommitEntries();
 }
 
+// Retail: 0x0046aeb0
 void ChatPlayerLeft(unsigned playerID, bool notify)
 {
-    // FUN_0046aeb0
     ChatID const key = ChatIDForPlayer(playerID);
     ChatChannelTable* table = g_ChatChannelTable;
     if (table == nullptr)
@@ -659,9 +660,9 @@ void ChatPlayerLeft(unsigned playerID, bool notify)
     ++table->Generation;
 }
 
+// Retail: 0x0046ad60
 void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
 {
-    // FUN_0046ad60
     if (g_ChatChannelTable == nullptr)
         return;
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
@@ -671,9 +672,9 @@ void ChatSetPlayerGroupID(unsigned playerID, unsigned value)
     ++g_ChatChannelTable->Generation;
 }
 
+// Retail: 0x0046add0
 void ChatSetPlayerRank(unsigned playerID, unsigned rank)
 {
-    // FUN_0046add0
     if (g_ChatChannelTable == nullptr)
         return;
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
@@ -683,9 +684,9 @@ void ChatSetPlayerRank(unsigned playerID, unsigned rank)
     ++g_ChatChannelTable->Generation;
 }
 
+// Retail: 0x0046ae40
 void ChatSetPlayerSystemID(unsigned playerID, unsigned value)
 {
-    // FUN_0046ae40
     if (g_ChatChannelTable == nullptr)
         return;
     ChatPlayerInfo* const info = g_ChatChannelTable->FindPlayerInfo(ChatIDForPlayer(playerID));
@@ -723,9 +724,9 @@ bool ChatIsInputOpen()
     return Win3DFindByName("CTID") != nullptr;
 }
 
+// Retail: 0x0046a3c0
 void ChatSetInputOpen(bool open)
 {
-    // FUN_0046a3c0
     CWin3D* input = Win3DFindByName("CTID");   // FUN_0059da10, name at 0x005cf04c
     if (open)
     {
@@ -734,7 +735,7 @@ void ChatSetInputOpen(bool open)
             input = WinFactoryCreate("CTID", "ChatTextInputDisplay", nullptr, nullptr);
             if (input == nullptr)
                 return;
-            Vector const position = {CHAT_INPUT_X, -0.265f, -1.0f};   // DAT_005ceee4
+            Vector const position = {CHAT_INPUT_X, -0.265f, -1.0f};
             input->SetPosition(&position);
         }
         CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
@@ -767,25 +768,24 @@ namespace
         CChatCommandHandler();
         ~CChatCommandHandler();
 
-        // LAB_0046a110 (thiscall, RET 4).
         bool OnEvent(unsigned msgID) override;
 
     };
 
+    // Retail: 0x0046a0c0
     CChatCommandHandler::CChatCommandHandler()
     {
-        // FUN_0046a0c0.
         RegisterEvent(CHAT_OPEN_COMMAND);
     }
 
+    // Retail: 0x0046a140
     CChatCommandHandler::~CChatCommandHandler()
     {
-        // LAB_0046a140.
     }
 
+    // Retail: 0x0046a110
     bool CChatCommandHandler::OnEvent(unsigned msgID)
     {
-        // LAB_0046a110.
         if (msgID != CHAT_OPEN_COMMAND)
             return false;
         if (SinglePlayer())
@@ -796,7 +796,7 @@ namespace
         return true;
     }
 
-    CChatCommandHandler g_ChatCommandHandler; // DAT_0066d3f8
+    CChatCommandHandler g_ChatCommandHandler;
 } // namespace
 
 // Helpers local to this file.
@@ -815,19 +815,19 @@ namespace
             group->RefreshRequestDisplay();
         }
         if (g_ChatChannelTable != nullptr)
-            g_ChatChannelTable->RemovePlayerChannels();   // FUN_0045fb40
+            g_ChatChannelTable->RemovePlayerChannels();
 
         g_ChatMsgWinWanted = false;
         if (g_ChatMsgWin != nullptr)
             g_ChatMsgWin->HideAndDeactivate();
 
-        ChatSetInputOpen(false);   // FUN_0046a3c0(0)
+        ChatSetInputOpen(false);
 
         if (g_ChatMessageStore != nullptr)
             g_ChatMessageStore->DiscardAll();
 
         g_ChatInputTarget = CHAT_ID_CHANNEL1;   // DAT_0066d3fc = DAT_0066da40
-        CWin3D* const input = Win3DFindByName("CTID");   // FUN_0059da10
+        CWin3D* const input = Win3DFindByName("CTID");
         if (input != nullptr)
         {
             CChatTextInputDisplay* const line = static_cast<CChatTextInputDisplay*>(input);
@@ -837,21 +837,21 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0046b170
 void ChatResetForDisconnect()
 {
-    // FUN_0046b170
     ChatResetMultiplayerState();
 }
 
+// Retail: 0x0046b2b0
 void ChatResetForConnect()
 {
-    // FUN_0046b2b0
     ChatResetMultiplayerState();
 }
 
+// Retail: 0x0046b500
 void ChatGroupTradeRequestReceived(unsigned shipID)
 {
-    // FUN_0046b500
     if (g_ChatGroupControl != nullptr)
         g_ChatGroupControl->AddTradeRequest(shipID);
 }
@@ -868,9 +868,9 @@ void ChatGroupTradeRequestRemoved(unsigned shipID)
 // ---------------------------------------------------------------------------------------------
 // MOTD
 
+// Retail: 0x0046b0f0
 void ChatSetServerMotd(const wchar_t* text)
 {
-    // FUN_0046b0f0
     RdlClear(g_ChatServerMotd);
     AppendTextAsRdl(text, (unsigned int)wcslen(text), g_ChatServerMotd, false);
     ++g_ChatServerMotdVersion;
@@ -915,11 +915,13 @@ RenderDisplayList* ChatGetBaseName(unsigned baseID)
                         base != nullptr ? (unsigned)base->StridName : 0);
 }
 
+// Retail: 0x0046b0d0
 RenderDisplayList* ChatGetServerMotdRdl()
 {
     return &g_ChatServerMotd;
 }
 
+// Retail: 0x0046b0e0
 int ChatGetServerMotdVersion()
 {
     return g_ChatServerMotdVersion;

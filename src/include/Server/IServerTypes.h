@@ -29,7 +29,7 @@ struct RetailVector {
     // alignment bytes. Retail's FIREWEAPON / TRACTOROBJECTS packet ctors (rpclocal) store
     // this one byte; nothing reads it.
     unsigned char AllocPad;
-    unsigned char Pad_0x01[3]; // +0x01
+    unsigned char Pad_0x01[3];
     T* Begin;                // +0x04  _First
     T* End;                  // +0x08  _Last
     T* Cap;                  // +0x0c  _End
@@ -115,7 +115,7 @@ struct FireWeaponInfo {  // retail: XFireWeaponInfo
         TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     }
 
-    unsigned int ObjectID;                     // +0x00
+    unsigned int ObjectID;
     Vector TargetPos;                          // +0x04  3 floats (rpclocal FUN_06d8f510)
     std::vector<unsigned short> Hardpoints;    // +0x10  element stride 2 ((last-first) >> 1)
 };
@@ -123,74 +123,74 @@ struct FireWeaponInfo {  // retail: XFireWeaponInfo
 // XActivateEquip — 8 bytes. Slot 1.
 // Retail size 0x8.
 struct ActivateEquipInfo {  // retail: XActivateEquip
-    unsigned int ObjectID;   // +0x00
-    unsigned short EquipID;  // +0x04
-    bool Activate;          // +0x06
-    unsigned char Pad_0x07;  // +0x07
+    unsigned int ObjectID;
+    unsigned short EquipID;
+    bool Activate;
+    unsigned char Pad_0x07;
 };
 
 // XActivateCruise — 8 bytes. Slot 2.
 // Retail size 0x8.
 struct ActivateCruiseInfo {  // retail: XActivateCruise
-    unsigned int ObjectID;      // +0x00
-    bool Activate;             // +0x04
+    unsigned int ObjectID;
+    bool Activate;
     unsigned char DisruptCruise; // +0x05  2nd arg of IObjAffect::slot_50 (ToggleCruise)
-    unsigned char Pad_0x06[2];  // +0x06
+    unsigned char Pad_0x06[2];
 };
 
 // XActivateThrusters — 8 bytes. Slot 3.
 // Retail size 0x8.
 struct ActivateThrustersInfo {  // retail: XActivateThrusters
-    unsigned int ObjectID;      // +0x00
-    bool Activate;             // +0x04
-    unsigned char Pad_0x05[3];  // +0x05
+    unsigned int ObjectID;
+    bool Activate;
+    unsigned char Pad_0x05[3];
 };
 
 // XSetTarget — 0x10 bytes. Slot 4.
 struct SetTargetInfo {  // retail: XSetTarget
-    unsigned int ObjectID;          // +0x00
+    unsigned int ObjectID;
     unsigned short SubObjID;        // +0x04  compared against the SUBOBJ_ID_NONE export
-    unsigned short Pad_0x06;        // +0x06
-    unsigned int TargetObjectID;    // +0x08
-    unsigned short TargetSubObjID;  // +0x0c
-    unsigned short Pad_0x0e;        // +0x0e
+    unsigned short Pad_0x06;
+    unsigned int TargetObjectID;
+    unsigned short TargetSubObjID;
+    unsigned short Pad_0x0e;
 };
 
 // XTractorObjects — IServer slot 5. Retail's VC6 vector at +0x08 owns its ids; the port
 // uses a modern std::vector.
 struct TractorObjectsInfo {  // retail: XTractorObjects
-    unsigned int ObjectID;                  // +0x00
-    unsigned short TractorEquipID;          // +0x04
-    unsigned short Pad_0x06;                // +0x06
+    unsigned int ObjectID;
+    unsigned short TractorEquipID;
+    unsigned short Pad_0x06;
     std::vector<unsigned int> TargetIDs;
 };
 
 // XGoTradelane — 0x10 bytes. Slot 6.
 struct GoTradelaneInfo {  // retail: XGoTradelane
     unsigned int ObjectID;        // +0x00  compared against the player's ship id (player+0x3e4)
-    unsigned int TradelaneRing1;  // +0x04
-    unsigned int TradelaneRing2;  // +0x08
+    unsigned int TradelaneRing1;
+    unsigned int TradelaneRing2;
     // One byte, Server.dll FUN_06d0df40's 5th argument: copied unread into the type-4 message
     // it hands the other ships' IBehaviorManager and into the IClient +0x18 notification to
     // the observing players. Nothing in Server.dll tests it; the name is the port's.
-    bool MidLane;              // +0x0c
-    unsigned char Pad_0x0d[3];    // +0x0d
+    bool MidLane;
+    unsigned char Pad_0x0d[3];
 };
 
 // XJettisonCargo — 0x0c bytes. Slot 8.
 struct JettisonCargoInfo {  // retail: XJettisonCargo
-    unsigned int ObjectID;    // +0x00
-    unsigned short ItemID;    // +0x04
-    unsigned short Pad_0x06;  // +0x06
-    unsigned int Count;       // +0x08
+    unsigned int ObjectID;
+    unsigned short ItemID;
+    unsigned short Pad_0x06;
+    unsigned int Count;
 };
 
 // SSPUseItem — 8 bytes. Slot 56.
 // Retail size 0x8.
 struct SPUseItem {  // retail: SSPUseItem
-    unsigned int ObjectID;   // +0x00
-    unsigned short ItemID;   // +0x04
-    unsigned short Count;    // +0x06
+    unsigned int ObjectID;
+    unsigned short ItemID;
+    unsigned short Count;
 };
 
 // SGFGoodBuyInfo — 0x10 bytes (rpclocal 0x06d8d5a0, Server 0x06d17bb0, ClientMarketRequestBuy).
@@ -205,9 +205,9 @@ static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 // SGFGoodSellInfo — size unproven. Three dwords are serialized (rpclocal 0x06d8d600 /
 // Server 0x06d17bf0 / ClientMarketRequestSell); no reader touches past +0x08.
 struct GFGoodSellInfo {  // retail: SGFGoodSellInfo
-    unsigned int BaseID;   // +0x00
-    unsigned int GoodID;   // +0x04
-    unsigned int Count;    // +0x08
+    unsigned int BaseID;
+    unsigned int GoodID;
+    unsigned int Count;
 };
 
 // SGFGoodVaporizedInfo — as SGFGoodSellInfo (rpclocal 0x06d8d650 / Server 0x06d17c30).
@@ -225,13 +225,13 @@ struct GFGoodVaporizedInfo {  // retail: SGFGoodVaporizedInfo
 
 // SSPObjUpdateInfo — 0x30 bytes. Slot 52.
 struct SPObjUpdateInfo {  // retail: SSPObjUpdateInfo
-    unsigned int ObjectID;       // +0x00
+    unsigned int ObjectID;
     Quaternion Orientation;      // +0x04  4 floats (rpclocal FUN_06d8f4f0)
     Vector Position;             // +0x14  3 floats (rpclocal FUN_06d8f510)
     double Timestamp;            // +0x20  read as an 8-byte double, narrowed to float on the wire
     unsigned int ThrottleBits;   // +0x28  throttle float bits (serialized to packet+0x48)
     unsigned char State;         // +0x2c  ship state/behavior byte (serialized to packet+0x20)
-    unsigned char Pad_0x2d[3];   // +0x2d
+    unsigned char Pad_0x2d[3];
 };
 
 // SSPMunitionCollisionInfo — 0x1c bytes. Slot 53. Semantics from the consumer, Server.dll
@@ -242,7 +242,7 @@ struct SPMunitionCollisionInfo {  // retail: SSPMunitionCollisionInfo
     unsigned int AttackerID;       // +0x04  shooter object id (MunitionImpact::ShooterId, DamageList inflictor)
     unsigned int ObjectID;         // +0x08  Server.dll looks the object up by THIS field
     unsigned short SubObjID;       // +0x0c  sub-object hit (MunitionImpact +0x08)
-    unsigned short Pad_0x0e;       // +0x0e
+    unsigned short Pad_0x0e;
     unsigned int HitPosX;          // +0x10  hit position x (float bits, MunitionImpact +0x0c)
     unsigned int HitPosY;          // +0x14  hit position y (float bits)
     unsigned int HitPosZ;          // +0x18  hit position z (float bits)
@@ -268,7 +268,7 @@ struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     unsigned int BadLandsObjID;
     unsigned int ObjectID;      // +0x04  the object destroyed (FindObject)
     unsigned short SubObjID;  // +0x08  serialized by rpclocal; Server.dll does not read it
-    unsigned short Pad_0x0a;    // +0x0a
+    unsigned short Pad_0x0a;
 };
 
 // CollisionGroupDesc — 8 bytes ({ushort Id; ushort Pad; float Health}); ReqCollisionGroups
@@ -374,7 +374,7 @@ COMMON_API bool operator!=(CharacterID const& lhs, CharacterID const& rhs);
 // there is no size assert. (The serialized payload is 0x90 bytes, the packet's size.)
 // ---------------------------------------------------------------------------
 struct CreateCharacterInfo {  // retail: SCreateCharacterInfo
-    wchar_t Name[24];         // +0x00 .. +0x2f
+    wchar_t Name[24];
     // Server.dll FUN_06d4b790 looks each one up in NewChar::TheDB:
     unsigned int FactionID;  // [Faction] nickname id -- slot 0, faction tree +0x04
     unsigned int BaseID;  // home base id (a [Faction] `base`) -- slot 3, tree +0x40

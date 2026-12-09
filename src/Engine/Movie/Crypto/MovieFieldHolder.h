@@ -29,33 +29,33 @@ extern int g_MovieGraphCode;
 // Retail size 0x4.
 struct MovieFieldHolder
 {
-    // FUN_06ac2ae0. Lazy-inits the lock, then AllocateFieldContext under it.
+    // Lazy-inits the lock, then AllocateFieldContext under it.
     MovieFieldHolder();
 
-    // FUN_06ac2b30. Under the lock, frees the context when it is nonzero. The pointer is not
+    // Under the lock, frees the context when it is nonzero. The pointer is not
     // cleared.
     void  ReleaseFieldContext();
 
-    // FUN_06ac28e0. EnterCriticalSection, HresultIfNonZero, Leave.
+    // EnterCriticalSection, HresultIfNonZero, Leave.
     long  HresultIfNonZeroLocked();
 
-    // FUN_06ac2e40. RET 0xC. MapFieldLimbs under the lock.
+    // RET 0xC. MapFieldLimbs under the lock.
     long  MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
-    // FUN_06ac3060. RET 0xC. RecoverFieldLimbs under the lock.
+    // RET 0xC. RecoverFieldLimbs under the lock.
     long  RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
 private:
-    // FUN_06ac2910. Allocates 0x439C and fills it, or stores 0.
+    // Allocates 0x439C and fills it, or stores 0.
     void  AllocateFieldContext();
 
-    // FUN_06ac28c0. 0 -> 0x80004005, nonzero -> 0.
+    // 0 -> 0x80004005, nonzero -> 0.
     long  HresultIfNonZero();
 
-    // FUN_06ac2b90. RET 0xC. Four groups of five limbs into OutLimbs.
+    // RET 0xC. Four groups of five limbs into OutLimbs.
     long  MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
-    // FUN_06ac2e80. RET 0xC. Inverse of the map; HRESULT from the low-half store.
+    // RET 0xC. Inverse of the map; HRESULT from the low-half store.
     long  RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
     MovieFieldContext* m_Context; // +0x00 operator new(0x439C), or 0

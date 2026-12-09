@@ -13,7 +13,7 @@
 #include "ivp_mindist_settings.h"
 #include "ivp_simulation_unit.h"
 #include "../ivp_utility/ivp_core_trap.h"
-#include "../ivp_collision/ivp_listmanager_topology.h" // IVP_Contact_Point::UnlinkFromObjects (FUN_06355200), IVP_Contact_Point::UpdateContactFrame
+#include "../ivp_collision/ivp_listmanager_topology.h"
 
 #include <cmath>
 #include <cstdint>
@@ -123,10 +123,10 @@ IVP_Friction_Solver::IVP_Friction_Solver(IVP_ListManager* FrictionSystem, const 
     DistChangeMat.MatrixValues = static_cast<float*>(Mem->GetMem(DistChangeMat.Columns * DistChangeMat.AlignedRowLen * 4 + 0xc));
     DistChangeMat.DesiredVector = static_cast<float*>(Mem->GetMem(DistChangeMat.AlignedRowLen * 4));
     DistChangeMat.ResultVector = static_cast<float*>(Mem->GetMem(DistChangeMat.AlignedRowLen * 4));
-    DistChangeMat.AlignMatrixValues(); // 063661a0
+    DistChangeMat.AlignMatrixValues();
 }
 
-// 06368970
+// Retail: 0x06368970
 void IVP_Friction_Solver::SetupCoordsMindists(IVP_ListManager* FrictionSystem)
 {
     int Position = 0;
@@ -153,7 +153,7 @@ void IVP_Friction_Solver::SetupCoordsMindists(IVP_ListManager* FrictionSystem)
     }
 }
 
-// 06368a30
+// Retail: 0x06368a30
 int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* ActiveIsAtPos)
 {
     // Zeroed from the last element down.
@@ -208,7 +208,7 @@ int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* Act
             IVP_SetPairwiseMult(RotArm, LongTerm->CoordOSCrossNormal[0], CoreA->InvRotInertia);
             IVP_SetNegative(RotArm, RotArm);
             Vector LinArm;
-            const float LinScale = (float)((double)(CoreA->InvMass) * (double)(-1.0f)); // DAT_063a5498
+            const float LinScale = (float)((double)(CoreA->InvMass) * (double)(-1.0f));
             IVP_SetMultiple(LinArm, LongTerm->ContactNormalWS, LinScale);
 
             IVP_Friction_Info_For_Core* Info = LongTerm->FrictionInfos[0];
@@ -270,7 +270,7 @@ int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* Act
             {
                 continue;
             }
-            const double Value = IVP_CrossAndNormalDot(Other, Side, RotArm, LinArm); // 06368d30
+            const double Value = IVP_CrossAndNormalDot(Other, Side, RotArm, LinArm);
             float* Cell = &DistChangeMat.MatrixValues[Row * DistChangeMat.AlignedRowLen + I];
             *Cell = (float)(Value * (double)(Sign) + (double)(*Cell));
         }
@@ -290,7 +290,7 @@ int IVP_Friction_Solver::CalcSolverPSI(IVP_ListManager* FrictionSystem, int* Act
     return TotalActives;
 }
 
-// 06368410
+// Retail: 0x06368410
 void IVP_Friction_Solver::NormizeConstraintEqu()
 {
     const int Count = DistChangeMat.Columns;
@@ -359,7 +359,7 @@ void IVP_Friction_Solver::NormizeConstraintEqu()
     }
 }
 
-// 06368300
+// Retail: 0x06368300
 int IVP_Friction_Solver::TestGaussSolutionSuggestion(const float* Values, const int* Indices, int Count, IVP_U_Memory* Mem)
 {
     int* Visited = static_cast<int*>(Mem->GetMem(DistChangeMat.Columns * 4));
@@ -370,7 +370,7 @@ int IVP_Friction_Solver::TestGaussSolutionSuggestion(const float* Values, const 
     {
         const int Index = Indices[I];
         const double Value = (double)(Values[I]);
-        const double Threshold = (double)(Environment->gravity_length) * (double)(0.01f); // DAT_063a5404
+        const double Threshold = (double)(Environment->gravity_length) * (double)(0.01f);
         const double Push = (double)(DistsOfSystem.elems[Index]->EffectiveMassDenom) *
                             (double)(ImpulseScale) * Value;
         // Below threshold or unordered flags it.
@@ -393,7 +393,7 @@ int IVP_Friction_Solver::TestGaussSolutionSuggestion(const float* Values, const 
     return bPushTooSmall == 0 ? 1 : 0;
 }
 
-// 063683f0
+// Retail: 0x063683f0
 void IVP_Friction_Solver::ScaleResultVector()
 {
     for (int I = DistChangeMat.Columns - 1; I >= 0; --I)
@@ -403,7 +403,7 @@ void IVP_Friction_Solver::ScaleResultVector()
     }
 }
 
-// 06368560
+// Retail: 0x06368560
 void IVP_Friction_Solver::SolveLinearEquationAndPush(IVP_ListManager* FrictionSystem, int* ActiveIsAtPos, int TotalActives,
                                                      IVP_U_Memory* Mem)
 {
@@ -464,7 +464,7 @@ void IVP_Friction_Solver::SolveLinearEquationAndPush(IVP_ListManager* FrictionSy
     FrictionSystem->ConfirmComplexPushes();
 }
 
-// 063687b0
+// Retail: 0x063687b0
 void IVP_Friction_Solver::DoResultingPushes(IVP_ListManager* FrictionSystem)
 {
     int Index = 0; // list position, also the ResultVector index
@@ -559,15 +559,15 @@ void IVP_Friction_Solver::DoResultingPushes(IVP_ListManager* FrictionSystem)
 // IVP_ListManager friction methods (Ipion's IVP_Friction_System)
 // ============================================================================
 
-// 06355490
+// Retail: 0x06355490
 void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
 {
     IVP_Core* Core1 = Dist->Synapse1.l_obj->core;
     IVP_Core* Core2 = Dist->Synapse2.l_obj->core;
-    Core1->update_time_of_last_motion();   // 063470e0
+    Core1->update_time_of_last_motion();
     Core2->update_time_of_last_motion();
-    RemoveCtx(Dist);                       // 0634b8d0
-    if (RetirePairRecordBookkeeping(Dist) == 1) // 0634b850
+    RemoveCtx(Dist);
+    if (RetirePairRecordBookkeeping(Dist) == 1)
     {
         union_find_necessary = 1;
     }
@@ -575,11 +575,11 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
     IVP_Friction_Info_For_Core* Info1 = Core1->find_object_hash_entry(IVP_FrictionKey(this));
     IVP_Friction_Info_For_Core* Info2 = Core2->find_object_hash_entry(IVP_FrictionKey(this));
 
-    Info1->FrDists.RemoveElement(Dist); // 06355310
-    if (Info1->FrDists.n_elems == 0)    // 06355370
+    Info1->FrDists.RemoveElement(Dist);
+    if (Info1->FrDists.n_elems == 0)
     {
-        Core1->release_object_hash_entry(Info1); // 06347d50
-        UnregisterCore(Core1);                    // 0634ba50
+        Core1->release_object_hash_entry(Info1);
+        UnregisterCore(Core1);
         IVP_Simulation_Unit* Unit = Core1->OwningSimUnit;
         Unit->State = (Unit->State & 0xfffffdffu) | 0x100u;
     }
@@ -601,7 +601,7 @@ void IVP_ListManager::RemoveDistFromSystem(IVP_Contact_Point* Dist)
     }
 }
 
-// 06368540
+// Retail: 0x06368540
 int IVP_ListManager::GetNumSupposedActiveFrDists() const
 {
     int Count = 0;
@@ -637,7 +637,7 @@ void IVP_ListManager::ExchangeFrDists(IVP_Contact_Point* First, IVP_Contact_Poin
     Second->ListManagerListNext = First;
 }
 
-// 06368e60
+// Retail: 0x06368e60
 void IVP_ListManager::ReorderMindistsForComplex()
 {
     IVP_Contact_Point* Current = CtxListHead;
@@ -667,7 +667,7 @@ void IVP_ListManager::ReorderMindistsForComplex()
     }
 }
 
-// 06368d80
+// Retail: 0x06368d80
 void IVP_ListManager::RecheckFrDistsBeforeSolve()
 {
     IVP_Contact_Point* Dist = CtxListHead;
@@ -686,7 +686,7 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
 
         if (bRemove)
         {
-            RemoveDistFromSystem(Dist); // 06355490
+            RemoveDistFromSystem(Dist);
         }
         else
         {
@@ -699,8 +699,8 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
                 const unsigned Shared = Dist->Synapse2.l_obj->friction_core->Flags & Dist->Synapse1.l_obj->friction_core->Flags;
                 if ((Shared & 0x3) != 0)
                 {
-                    RemoveCtx(Dist); // 0634b8d0
-                    InsertCtx(Dist); // 0634b9a0
+                    RemoveCtx(Dist);
+                    InsertCtx(Dist);
                 }
             }
         }
@@ -709,7 +709,7 @@ void IVP_ListManager::RecheckFrDistsBeforeSolve()
     ComplexNotNecessaryNumber = 0;
 }
 
-// 06368ea0
+// Retail: 0x06368ea0
 int IVP_ListManager::CoreIsInAtMostOneDynamicPair(IVP_Core* Core) const
 {
     int Count = 0;
@@ -727,7 +727,7 @@ int IVP_ListManager::CoreIsInAtMostOneDynamicPair(IVP_Core* Core) const
     return Count > 1 ? 0 : 1;
 }
 
-// 06368f00
+// Retail: 0x06368f00
 void IVP_ListManager::StaticFrOversizedMatrixPanic()
 {
     for (int I = static_cast<int>(RegisteredDynamicCores.n_elems) - 1; I >= 0; --I)
@@ -746,7 +746,7 @@ void IVP_ListManager::StaticFrOversizedMatrixPanic()
     }
 }
 
-// 06368f60
+// Retail: 0x06368f60
 void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
 {
     IVP_U_Memory* Mem = Environment->short_term_mem;
@@ -761,7 +761,7 @@ void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
     {
         StaticFrOversizedMatrixPanic();
         --Mem->State;
-        Mem->reset_chunks(); // 06344070
+        Mem->reset_chunks();
         return;
     }
 
@@ -774,7 +774,7 @@ void IVP_ListManager::DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim)
     Mem->reset_chunks();
 }
 
-// 063690b0
+// Retail: 0x063690b0
 double IVP_ListManager::KineticEnergyOfSystem() const
 {
     float Sum = 0.0f;
@@ -794,25 +794,25 @@ double IVP_ListManager::KineticEnergyOfSystem() const
     return (double)(Sum);
 }
 
-// 06369170
+// Retail: 0x06369170
 void IVP_ListManager::ConfirmComplexPushes()
 {
     for (int I = static_cast<int>(RegisteredDynamicCores.n_elems) - 1; I >= 0; --I)
     {
-        RegisteredDynamicCores.elems[I]->commit_speed_changes(); // 06346dd0
+        RegisteredDynamicCores.elems[I]->commit_speed_changes();
     }
 }
 
-// 06369190
+// Retail: 0x06369190
 void IVP_ListManager::UndoComplexPushes()
 {
     for (int I = static_cast<int>(RegisteredDynamicCores.n_elems) - 1; I >= 0; --I)
     {
-        RegisteredDynamicCores.elems[I]->clear_speed_change(); // 06346960
+        RegisteredDynamicCores.elems[I]->clear_speed_change();
     }
 }
 
-// 063691b0
+// Retail: 0x063691b0
 double IVP_ListManager::MaxEnergyGain() const
 {
     double Sum = (double)(0.0f); // kept on the x87 stack
@@ -844,8 +844,9 @@ void IVP_Core::release_object_hash_entry(IVP_Friction_Info_For_Core* Candidate)
     }
 }
 
-// LAB_06355bb0, slot 3: rebase every dist's IVP_Time stamp (+0x68 / +0x6c)
+// Slot 3: rebase every dist's IVP_Time stamp (+0x68 / +0x6c)
 // by Delta, pairs and dists both walked backward; pairs re-read every pass.
+// Retail: 0x06355bb0
 void IVP_ListManager::reset_time(IVP_Time Delta)
 {
     for (int I = static_cast<int>(CorePairEntries.n_elems) - 1; I >= 0; --I)
@@ -854,7 +855,7 @@ void IVP_ListManager::reset_time(IVP_Time Delta)
         for (int J = static_cast<int>(Pair->AttachedCtx.n_elems) - 1; J >= 0; --J)
         {
             IVP_Contact_Point* Dist = Pair->AttachedCtx.elems[J];
-            Dist->ShiftTimeStamp(Delta.time_base, Delta.time_offset); // FUN_0635a160
+            Dist->ShiftTimeStamp(Delta.time_base, Delta.time_offset);
         }
     }
 }

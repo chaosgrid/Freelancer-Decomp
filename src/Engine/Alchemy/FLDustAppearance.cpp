@@ -49,21 +49,24 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildPerpDescriptorRamps);
     }
 
-    // FUN_062125e0: outer +0xf0 is the node's own live-instance count.
+    // Outer +0xf0 is the node's own live-instance count.
+    // Retail: 0x062125e0
     Genresult DACOM_API CFLDustAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
-    // FUN_06212600: the same count contributes six indices per dust particle.
+    // The same count contributes six indices per dust particle.
+    // Retail: 0x06212600
     Genresult DACOM_API CFLDustAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
-    // FUN_0620f600: as basic's clone, with the set cache at +0xe8.
+    // As basic's clone, with the set cache at +0xe8.
+    // Retail: 0x0620f600
     Genresult DACOM_API CFLDustAppearance::CloneNode(IDAComponent** out)
     {
         CFLDustAppearance* const node = new (std::nothrow) CFLDustAppearance(m_PrimaryIID, m_FactoryName);
@@ -129,9 +132,10 @@ namespace AlchemyImpl
     }
 #pragma float_control(pop)
 
-    // FUN_0620f830: the basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
+    // The basic bounds body (CFXBasicAppearance::GetBoundingSphere) with no
     // Appearance_LODCurve scale, the radius being the +0x78 ramp alone. As in perp, the
     // peeled tail merge evaluates the head's t (retail).
+    // Retail: 0x0620f830
     Genresult DACOM_API CFLDustAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* const head = m_InstanceListHead;

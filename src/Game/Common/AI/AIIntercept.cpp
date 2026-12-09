@@ -9,7 +9,7 @@
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
-#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix, Transform
+#include "Common/Csys.h"
 #include "Common/IObjDB.h"        // IObjDB::GetNext (FindObjectDockingAtBase)
 
 #include <cmath>
@@ -55,7 +55,8 @@ namespace
     }
 } // namespace
 
-// FUN_062e4660, __cdecl, result in ST0 (double).
+// Result in ST0 (double).
+// Retail: 0x062e4660
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface)
 {
     AITarget* const self = elem;
@@ -125,7 +126,7 @@ double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIf
     return InlineFastLength(hitDistSq);
 }
 
-// FUN_062e4350.
+// Retail: 0x062e4350
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
 {
     // AITarget::GetFlags inlined twice by retail; the target's flags are read only
@@ -141,7 +142,8 @@ bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold)
     return clearance <= threshold;
 }
 
-// FUN_062e4d00. IsWithinInterceptRange minus the final threshold compare.
+// IsWithinInterceptRange minus the final threshold compare.
+// Retail: 0x062e4d00
 double GetInterceptClearance(AITarget* elem, AITarget* target)
 {
     bool haveBoth = false;
@@ -244,8 +246,9 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
     return clearance;
 }
 
-// FUN_062e53e0, __cdecl, three arguments. See AISteerInternal.h for the predicate's
+// Three arguments. See AISteerInternal.h for the predicate's
 // meaning.
+// Retail: 0x062e53e0
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
                                           float cosThreshold)
 {
@@ -378,7 +381,7 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
     return dot < cosThreshold;
 }
 
-// FUN_062e4ea0.
+// Retail: 0x062e4ea0
 double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
 {
     elem->RefreshPos();
@@ -394,8 +397,9 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point)
     return (double)dist - elem->CachedRadius;
 }
 
-// FUN_062e4f60. See AISteerInternal.h's declaration for the operand order; names
+// See AISteerInternal.h's declaration for the operand order; names
 // follow the call-site order, not retail's ESI/EDI assignment.
+// Retail: 0x062e4f60
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold)
 {
     // Dot of the two forward axes, rounded once. Retail negates both first
@@ -446,8 +450,9 @@ bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosT
     return cosine < cosThreshold;
 }
 
-// FUN_062e6150. Minus column 2 (the forward axis) of the iface's transform; zero on
+// Minus column 2 (the forward axis) of the iface's transform; zero on
 // null.
+// Retail: 0x062e6150
 void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
 {
     if (iface != nullptr)
@@ -461,7 +466,8 @@ void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface)
     *outDir = Vector{ 0.0f, 0.0f, 0.0f };
 }
 
-// FUN_062e61a0. The speed of the iface, returned unrounded.
+// The speed of the iface, returned unrounded.
+// Retail: 0x062e61a0
 double GetIfaceVectorMagnitude(IObjInspect const* iface)
 {
     if (iface == nullptr)
@@ -690,9 +696,10 @@ double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
     return std::pow((double)facing, 2.0) * scaled / linearSpeed;
 }
 
-// FUN_062e6200. The null guard is retail's. Retail reuses its argument slot as the
+// The null guard is retail's. Retail reuses its argument slot as the
 // out buffer (not pre-zeroed); failure returns 0 either way, so the zero-init is
 // equivalent.
+// Retail: 0x062e6200
 unsigned GetObjectTypeOrZero(IObjInspect const* iface)
 {
     if (iface == nullptr)
@@ -704,7 +711,8 @@ unsigned GetObjectTypeOrZero(IObjInspect const* iface)
     return type;
 }
 
-// FUN_062e60e0. See AISteerInternal.h.
+// See AISteerInternal.h.
+// Retail: 0x062e60e0
 void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface)
 {
     if (iface != nullptr)

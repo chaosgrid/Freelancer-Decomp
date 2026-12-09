@@ -23,7 +23,7 @@
 //   0x006164fc  Default[3] the colour the setters reset to -- all zero in .data, and NOTHING in
 //                          the whole exe ever writes it, so "fade to black" is literal
 
-// FUN_00412010. True once the fade is (near enough) fully opaque -- retail's threshold is a
+// True once the fade is (near enough) fully opaque -- retail's threshold is a
 // literal 0.999, not 1.0, so a fade that has all but finished already counts as covering the
 // screen. This is what lets the letterbox snap instead of animating: nobody can see the change.
 bool IsFadeOpaque();
@@ -36,19 +36,19 @@ float GetFadeTarget();
 // its remaining time against this to decide when to start fading out.
 float GetFadeDuration();
 
-// FUN_00412050. Aim at a new level at the given speed, leaving the colour alone.
+// Aim at a new level at the given speed, leaving the colour alone.
 void SetFadeTarget(float target, float speed);
 
-// FUN_00412070. Put the level AND the target at Level immediately, stop animating, and reset the
+// Put the level AND the target at Level immediately, stop animating, and reset the
 // colour to the default. This is the hard cut every scene change uses -- and every one of its
 // nine call sites passes 1.0f, i.e. "cut to a covered screen".
 void SetFadeImmediate(float level);
 
-// FUN_004120d0. Fade IN (target 0) over one second, resetting the colour. bStartOpaque forces
+// Fade IN (target 0) over one second, resetting the colour. bStartOpaque forces
 // the level to 1.0 first, so the fade starts from a covered screen rather than wherever it was.
 void FadeIn(bool startOpaque);
 
-// FUN_00412170. Fade OUT (target 1) over one second from a clear screen, resetting the colour.
+// Fade OUT (target 1) over one second from a clear screen, resetting the colour.
 void FadeOut();
 
 // FUN_004121d0 / FUN_004122a0. The same two fades with a colour and a duration. A duration that
@@ -57,7 +57,7 @@ void FadeOut();
 void FadeInColoured(const float* colour3, float duration, bool startOpaque);
 void FadeOutColoured(const float* colour3, float duration);
 
-// FUN_00412360. Advances the level. Two quirks worth knowing, both reproduced:
+// Advances the level. Two quirks worth knowing, both reproduced:
 //   * the first tick after any setter advances by ZERO seconds (the bSkipStep flag), so a fade
 //     never eats the frame it was started on;
 //   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.

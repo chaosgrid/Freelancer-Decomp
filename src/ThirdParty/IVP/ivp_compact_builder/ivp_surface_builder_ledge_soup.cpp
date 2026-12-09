@@ -11,7 +11,7 @@
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_collision/ivp_compact_ledge_solver.h" // calc_hesse_vec_object_not_normized (0635b940), get_all_ledges (0635abf0)
 #include "../ivp_collision/ivp_compact_surface.h"
-#include "../ivp_physics/ivp_surface_manager.h"         // IVP_SurfaceManager_OutList (IVP_U_BigVector)
+#include "../ivp_physics/ivp_surface_manager.h"
 
 #include <cassert>
 #include <cmath>
@@ -90,7 +90,8 @@ namespace
     constexpr FLedgeSoupCrc32Table GLedgeSoupCrc32Table;
 } // namespace
 
-// Retail FUN_0636cfa0 -- see ivp_point_hash.h.
+// See ivp_point_hash.h.
+// Retail: 0x0636cfa0
 unsigned IVP_PointHashIndex(const void* Point)
 {
     const uint8_t* Bytes = static_cast<const uint8_t*>(Point);
@@ -100,7 +101,8 @@ unsigned IVP_PointHashIndex(const void* Point)
     return Crc | 0x80000000u;
 }
 
-// Retail FUN_0636cfe0 -- see ivp_point_hash.h.
+// See ivp_point_hash.h.
+// Retail: 0x0636cfe0
 int IVP_PointHashCompare(const void* A, const void* B)
 {
     return std::memcmp(A, B, 12) == 0 ? 1 : 0;
@@ -135,8 +137,9 @@ namespace
     };
 } // namespace
 
-// FUN_06369e70: the whole 0x94-byte object zeroed, then the bbox corners set
+// The whole 0x94-byte object zeroed, then the bbox corners set
 // to the +-1e6f sentinels.
+// Retail: 0x06369e70
 IVP_SurfaceBuilder_Ledge_Soup::IVP_SurfaceBuilder_Ledge_Soup()
     : m_CompactSurface(nullptr)
     , m_LeafCount(0)
@@ -174,7 +177,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeNodeListBounds(const IVP_U_Vector<Bui
     outMin[0] = outMin[1] = outMin[2] = BitsToFloat(0x49742400);
     outMax[0] = outMax[1] = outMax[2] = BitsToFloat(0xc9742400);
 
-    const double kExtentScale = (double)(BitsToFloat(0x3B83126Fu)); // DAT_063ee784
+    const double kExtentScale = (double)(BitsToFloat(0x3B83126Fu));
 
     // :0636a74e-0636a851: n_elems (word) re-read every pass; JBE skips 0.
     for (int i = 0; i < nodes.Len(); ++i)
@@ -202,11 +205,12 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeNodeListBounds(const IVP_U_Vector<Bui
     }
 }
 
-// FUN_0635aa60: both corners are seeded from the first edge's start point
+// Both corners are seeded from the first edge's start point
 // (read even when the ledge has no triangles), then every triangle edge's
 // start point is folded in per axis: "less (or unordered) -> min, else
 // greater -> max". The Z max lives on the x87 stack and its compare is
 // reversed, so it also takes an unordered point.
+// Retail: 0x0635aa60
 void IVP_SurfaceBuilder_Ledge_Soup::ComputeLedgeBounds(const IVP_Compact_Ledge* ledge, float outMin[3], float outMax[3])
 {
     const IVP_Compact_Edge* seedEdge = ledge->GetFirstEdge();
@@ -266,14 +270,14 @@ void IVP_SurfaceBuilder_Ledge_Soup::ComputeLedgeBounds(const IVP_Compact_Ledge* 
 //     unordered) picks m_SplitAxis = 2 / 1 / 2 / 0.
 void IVP_SurfaceBuilder_Ledge_Soup::BuildLeafNodes()
 {
-    m_LeafByteTotal = 0;                                  // :0636a35d
+    m_LeafByteTotal = 0;
     const int32_t n = m_Ledges.Len();                     // :0636a360 (word)
-    m_LeafCount = n;                                      // :0636a36e
-    m_BuildTreeScratch = static_cast<BuildTreeScratchEntry*>(std::calloc(static_cast<size_t>(n) + 1, sizeof(BuildTreeScratchEntry))); // FUN_06343f80(n+1, 8)
+    m_LeafCount = n;
+    m_BuildTreeScratch = static_cast<BuildTreeScratchEntry*>(std::calloc(static_cast<size_t>(n) + 1, sizeof(BuildTreeScratchEntry)));
     BuildTreeScratchEntry* scratch = m_BuildTreeScratch;
-    scratch[0].NextIndexOrCount = 1;                      // :0636a383
+    scratch[0].NextIndexOrCount = 1;
 
-    const double kExtentScale = (double)(BitsToFloat(0x3B83126Fu)); // DAT_063a54b4
+    const double kExtentScale = (double)(BitsToFloat(0x3B83126Fu));
 
     int32_t ScratchIndex = 1; // EBP
     int32_t LoopIndex = 0;    // local_40
@@ -289,7 +293,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildLeafNodes()
         ComputeLedgeBounds(ledge, LedgeMin.k, LedgeMax.k);
 
         IVP_U_Point* Center = reinterpret_cast<IVP_U_Point*>(node->Center); // ESI+4 (k[0..2] only)
-        Center->set_interpolate(&LedgeMax, &LedgeMin, 0.5f);                  // :0636a418
+        Center->set_interpolate(&LedgeMax, &LedgeMin, 0.5f);
 
         IVP_U_Point HalfDiagonal; // local_20: max - Center, each spilled as float
         HalfDiagonal.k[0] = LedgeMax.k[0] - node->Center[0];
@@ -320,8 +324,8 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildLeafNodes()
         node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[1]) - node->Center[1]) / Scaled)) + 1);
         node->Octant[2] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(LedgeMax.k[2]) - node->Center[2]) / Scaled)) + 1);
 
-        m_LeafByteTotal += 0x28;              // :0636a51d
-        node->Ledge = ledge;                  // :0636a521
+        m_LeafByteTotal += 0x28;
+        node->Ledge = ledge;
         node->Child0 = nullptr;
         node->Child1 = nullptr;
         node->ScratchIndex = static_cast<uint32_t>(ScratchIndex);
@@ -374,11 +378,12 @@ void IVP_SurfaceBuilder_Ledge_Soup::InsertLedge(IVP_Compact_Ledge* ledge)
     m_Ledges.Add(ledge);
 }
 
-// FUN_0636b5e0 (thiscall, RET 4). Writes one ledgetree node per
+// Writes one ledgetree node per
 // BuildNode, depth first (left son directly after its parent), and returns it.
 // The node's ledge is an IVP_Compact_Ledge inside the compiled blob (repointed
 // by MergeLedgesIntoSurface): +4 is its LedgetreeNodeOffset back-link, +8 its
 // SizeAndFlags dword whose bits 0..1 are the has-children flag.
+// Retail: 0x0636b5e0
 IVP_Compact_Ledgetree_Node* IVP_SurfaceBuilder_Ledge_Soup::CompileNode(BuildNode* source)
 {
     // :0636b5e5-:0636b5ee -- bump-allocate; the cursor is read before the bump.
@@ -440,8 +445,9 @@ void IVP_SurfaceBuilder_Ledge_Soup::CompileTree()
     Scratch[0].NextIndexOrCount = 0;
 }
 
-// FUN_0636a2b0: m_LeafNodes's array only (its nodes are shared with m_AllNodes),
+// m_LeafNodes's array only (its nodes are shared with m_AllNodes),
 // then every node of m_AllNodes and its array, then m_BuildTreeScratch.
+// Retail: 0x0636a2b0
 void IVP_SurfaceBuilder_Ledge_Soup::FreeBuildState()
 {
     m_LeafNodes.Clear();
@@ -515,7 +521,7 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     // copied into node+0x10 below: retail copies uninitialised stack there
     // (no reader of BuildNode+0x10 exists); the port copies a zero.
     IVP_U_Point Center = {};
-    Center.set_interpolate(ScratchMax, ScratchMin, 0.5f);            // :0636a8b8
+    Center.set_interpolate(ScratchMax, ScratchMin, 0.5f);
 
     IVP_U_Point HalfDiagonal; // local_3c: max - center, each spilled as float
     HalfDiagonal.k[0] = ScratchMax->k[0] - Center.k[0];
@@ -527,13 +533,13 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     BuildNode* node = new BuildNode();
     m_AllNodes.Add(node);
 
-    node->Radius = Radius;                                            // :0636a969
-    node->ScratchIndex = 0;                                           // :0636a96c
+    node->Radius = Radius;
+    node->ScratchIndex = 0;
     node->Center[0] = Center.k[0];                                      // :0636a972-0636a98d: 4 dwords
     node->Center[1] = Center.k[1];
     node->Center[2] = Center.k[2];
     std::memcpy(&node->m_Unknown10, &Center.k[3], sizeof(node->m_Unknown10));
-    node->Ledge = nullptr;                                            // :0636a990
+    node->Ledge = nullptr;
 
     node->Octant[0] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[0]) - Center.k[0]) / Scaled)) + 1);
     node->Octant[1] = static_cast<uint8_t>(static_cast<uint8_t>(RetailFtol(((double)(ScratchMax->k[1]) - Center.k[1]) / Scaled)) + 1);
@@ -563,13 +569,13 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     BucketHigh[1] = new IVP_U_Vector<BuildNode>(Count);
     BucketHigh[2] = new IVP_U_Vector<BuildNode>(Count);
 
-    const float kMeanEpsilon = BitsToFloat(0x358637BDu); // DAT_063a5610
+    const float kMeanEpsilon = BitsToFloat(0x358637BDu);
     float Score[3];                                      // local_68
 
     for (int32_t Axis = 0; Axis < 3; ++Axis)
     {
         const int32_t N = list.n_elems;
-        double Sum = (double)(BitsToFloat(0x00000000u)); // DAT_063a53d4
+        double Sum = (double)(BitsToFloat(0x00000000u));
         for (int32_t I = 0; I < N; ++I)
             Sum += GetCenterAxis(list[I], Axis);
         const float Mean = (float)(Sum / (double)(N)); // local_80
@@ -649,7 +655,7 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     }
 
     int32_t ChosenAxis = 0;                              // ESI
-    float RunningBest = BitsToFloat(0x60AD78ECu);        // DAT_063a58cc
+    float RunningBest = BitsToFloat(0x60AD78ECu);
     for (int32_t Axis = 0; Axis < 3; ++Axis)
     {
         if (RunningBest > Score[Axis])
@@ -660,8 +666,8 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
         }
     }
 
-    node->Child0 = SplitBuildNodeList(*BucketLow[ChosenAxis]);   // :0636b025
-    node->Child1 = SplitBuildNodeList(*BucketHigh[ChosenAxis]);  // :0636b038
+    node->Child0 = SplitBuildNodeList(*BucketLow[ChosenAxis]);
+    node->Child1 = SplitBuildNodeList(*BucketHigh[ChosenAxis]);
 
     // Inlined clear + operator delete, in allocation order.
     delete BucketLow[0];
@@ -671,14 +677,15 @@ IVP_SurfaceBuilder_Ledge_Soup::BuildNode* IVP_SurfaceBuilder_Ledge_Soup::SplitBu
     delete BucketHigh[1];
     delete BucketHigh[2];
 
-    ++m_SplitNodeCount; // :0636b16c
+    ++m_SplitNodeCount;
     return node;
 }
 
-// FUN_0636a640: every payload on the scratch chain (from entry[0]'s root
+// Every payload on the scratch chain (from entry[0]'s root
 // index, unconditionally) goes into a local list; m_SplitNodeCount =
 // m_LeafCount; the list is reduced by SplitBuildNodeList() into the root slot.
 // The float argument is never read.
+// Retail: 0x0636a640
 void IVP_SurfaceBuilder_Ledge_Soup::FinalizeBuildTree(float /*unusedThreshold*/)
 {
     IVP_U_Vector<BuildNode> localList;
@@ -783,7 +790,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::MergeLedgesIntoSurface()
             const uint32_t size = CopyLedgeIntoSurface(sourceLedge, node->Ledge);
             cursor += size;
             if (options[1] == 1 && sourceLedge != nullptr)
-                ivp_free_aligned(sourceLedge); // FUN_06343ff0
+                ivp_free_aligned(sourceLedge);
         }
     }
 
@@ -795,7 +802,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::MergeLedgesIntoSurface()
         const uint32_t size = CopyLedgeIntoSurface(sourceLedge, node->Ledge);
         cursor += size;
         if (sourceLedge != nullptr)
-            ivp_free_aligned(sourceLedge); // FUN_06343ff0
+            ivp_free_aligned(sourceLedge);
     }
 
     m_Ledges.Clear();
@@ -847,7 +854,7 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     const uint32_t splitNodeBytes = (uint32_t)m_SplitNodeCount * sizeof(IVP_Compact_Ledgetree_Node);
     const uint32_t allocSize = (splitNodeBytes + byteTotal + 0x3f) & ~static_cast<uint32_t>(0xF);
 
-    void* blob = ivp_malloc_aligned(allocSize, 0x10); // FUN_06343fc0
+    void* blob = ivp_malloc_aligned(allocSize, 0x10);
     IVP_Compact_Surface* const surface = static_cast<IVP_Compact_Surface*>(blob);
     m_CompactSurface = surface;
     if (blob == nullptr)
@@ -884,7 +891,7 @@ bool IVP_SurfaceBuilder_Ledge_Soup::BuildCompactSurface()
     m_VertexWriteCursor = static_cast<uint8_t*>(blob) + sizeof(IVP_Compact_Surface);
     m_VertexDedupCount = 0;
 
-    MergeLedgesIntoSurface(); // FUN_0636b520
+    MergeLedgesIntoSurface();
 
     // With a hash, delete it (slot 1, flag 1) and
     // size the data area as (pooled points + ledges + triangles) * 16.
@@ -1054,12 +1061,12 @@ void IVP_SurfaceBuilder_Ledge_Soup::AccumulateTriangleAxisIntegral(FAxisIntegral
                                                                    const IVP_Compact_Triangle* Triangle,
                                                                    int32_t AxisA, int32_t AxisB, int32_t AxisC)
 {
-    const double kEpsilon = (double)(BitsToFloat(0x358637BDu));   // DAT_063a5610
-    const double kHalf = (double)(BitsToFloat(0x3F000000u));      // DAT_063a5460
-    const double kMinusHalf = (double)(BitsToFloat(0xBF000000u)); // DAT_063a56f0
-    const double kQuarter = (double)(BitsToFloat(0x3E800000u));   // DAT_063a5674
-    const double kOneThird = (double)(BitsToFloat(0x3EAAAAABu));  // DAT_063a58f4
-    const double kOneFifth = (double)(BitsToFloat(0x3E4CCCCDu));  // DAT_063a5748
+    const double kEpsilon = (double)(BitsToFloat(0x358637BDu));
+    const double kHalf = (double)(BitsToFloat(0x3F000000u));
+    const double kMinusHalf = (double)(BitsToFloat(0xBF000000u));
+    const double kQuarter = (double)(BitsToFloat(0x3E800000u));
+    const double kOneThird = (double)(BitsToFloat(0x3EAAAAABu));
+    const double kOneFifth = (double)(BitsToFloat(0x3E4CCCCDu));
 
     // The face normal of edge0, normalised in place (the normize result is
     // not tested).
@@ -1101,8 +1108,8 @@ void IVP_SurfaceBuilder_Ledge_Soup::AccumulateTriangleAxisIntegral(FAxisIntegral
         const IVP_Compact_Edge* CurEdge = Triangle->GetEdge(K);
         IVP_U_Point Cur; // local_30
         IVP_U_Point Nxt; // local_20
-        Acc.Csys->vimult4(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(CurEdge)), &Cur);                 // :0636d143
-        Acc.Csys->vimult4(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(CurEdge->GetNextEdge())), &Nxt); // :0636d151
+        Acc.Csys->vimult4(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(CurEdge)), &Cur);
+        Acc.Csys->vimult4(reinterpret_cast<const IVP_U_Point*>(Ledge->GetPoint(CurEdge->GetNextEdge())), &Nxt);
 
         IVP_U_Point EdgeVec; // local_40, floats
         EdgeVec.k[0] = Nxt.k[0] - Cur.k[0];
@@ -1187,7 +1194,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::AccumulateAxisIntegral(const IVP_SurfaceMana
             AccumulateTriangleAxisIntegral(Acc, Ledge, Triangle, AxisA, AxisB, AxisC);
     }
 
-    if (!(Acc.Mass >= BitsToFloat(0x2EDBE6FFu))) // DAT_063a53d8
+    if (!(Acc.Mass >= BitsToFloat(0x2EDBE6FFu)))
     {
         *OutRawMass = 0.0f;
         *OutNormalized1 = 0.0f;
@@ -1279,7 +1286,7 @@ bool IVP_SurfaceBuilder_Ledge_Soup::ComputeSurfaceMassProperties(const void* Com
                                                                    float outCenterOfMass[3], float outRotationInertia[3])
 {
     FLedgeSoupLeafList Leaves(0x80); // {0x80, 0, FUN_06343f70(0x200)}
-    IVP_Compact_Ledge_Solver::get_all_ledges(static_cast<const IVP_Compact_Surface*>(CompiledSurface), &Leaves.List); // :0636d699 FUN_0635abf0
+    IVP_Compact_Ledge_Solver::get_all_ledges(static_cast<const IVP_Compact_Surface*>(CompiledSurface), &Leaves.List);
     return ComputeMassProperties(Leaves.List, outCenterOfMass, outRotationInertia);
 }
 
@@ -1341,22 +1348,23 @@ void IVP_SurfaceBuilder_Ledge_Soup::AccumulateLeafLedgeRadii(const IVP_Compact_L
 void IVP_SurfaceBuilder_Ledge_Soup::ComputeSurfaceRadii(const void* CompiledSurface, const float centerOfMass[3],
                                                           float* outUpperLimitRadius, float* outMaxSurfaceDeviation)
 {
-    *outUpperLimitRadius = 0.0f; // :0635adc6
-    *outMaxSurfaceDeviation = 0.0f;  // :0635adcd
+    *outUpperLimitRadius = 0.0f;
+    *outMaxSurfaceDeviation = 0.0f;
 
     FLedgeSoupLeafList Leaves(0x400); // {0x400, 0, FUN_06343f70(0x1000)}
-    IVP_Compact_Ledge_Solver::get_all_ledges(static_cast<const IVP_Compact_Surface*>(CompiledSurface), &Leaves.List); // :0635adf2 FUN_0635abf0
+    IVP_Compact_Ledge_Solver::get_all_ledges(static_cast<const IVP_Compact_Surface*>(CompiledSurface), &Leaves.List);
 
     for (int32_t i = Leaves.List.Count - 1; i >= 0; --i)
         AccumulateLeafLedgeRadii(Leaves.List.Elems[i], centerOfMass,
                                  outUpperLimitRadius, outMaxSurfaceDeviation);
 }
 
-// FUN_0636b6a0: Compile()'s mass-property
+// Compile()'s mass-property
 // step between CompileTree() and FreeBuildState(). Writes centerOfMass
 // (+0x0), rotationInertia (+0xc), upper_limit_radius (+0x18) into the
 // compiled surface header and splices max_factor_surface_deviation into the
 // low byte of the packed size/flags dword at +0x1c.
+// Retail: 0x0636b6a0
 void IVP_SurfaceBuilder_Ledge_Soup::ApplyMassPropertyHeader()
 {
     // FUN_0636d650; its return value is ignored.
@@ -1427,7 +1435,7 @@ void IVP_SurfaceBuilder_Ledge_Soup::BuildRootConvexHull()
     m_HullNodes.Add(Root);
 }
 
-// FUN_0636a0b0.
+// Retail: 0x0636a0b0
 void* IVP_SurfaceBuilder_Ledge_Soup::Compile(const void* options)
 {
     // Retail defaults to a local {0,1,0,1} block; m_CompileOptions is only
@@ -1451,7 +1459,7 @@ void* IVP_SurfaceBuilder_Ledge_Soup::Compile(const void* options)
 
     BuildCompactSurface(); // FUN_0636b190, return value ignored (a failed allocation is not checked)
     CompileTree();
-    ApplyMassPropertyHeader(); // FUN_0636b6a0
+    ApplyMassPropertyHeader();
 
     FreeBuildState();
 
@@ -1467,9 +1475,9 @@ void* IVP_SurfaceBuilder_Ledge_Soup::Compile(const void* options)
             const IVP_Compact_Surface* header = static_cast<const IVP_Compact_Surface*>(result);
             const int32_t packedSize = static_cast<int32_t>(header->max_deviation_and_size);
             const int32_t byteSize = packedSize >> 8;
-            void* newBlock = ivp_malloc_aligned(static_cast<unsigned>(byteSize), 0x10); // FUN_06343fc0
+            void* newBlock = ivp_malloc_aligned(static_cast<unsigned>(byteSize), 0x10);
             std::memcpy(newBlock, result, static_cast<size_t>(byteSize));
-            ivp_free_aligned(result); // FUN_06343ff0
+            ivp_free_aligned(result);
             result = newBlock;
         }
     }

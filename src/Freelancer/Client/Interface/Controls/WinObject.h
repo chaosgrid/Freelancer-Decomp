@@ -31,21 +31,19 @@ public:
 
     // slot 5 FUN_004c91a0
     void SetPosition(Vector const* newPosition) override;
-    // slot 10 FUN_004c9150
     void Destroy() override;
     // slot 11 FUN_004c91d0
     void Update() override;
-    // slot 13 FUN_0059f120
     void Draw() override;
 
-    // FUN_0059f1c0 -- load MeshPath into the holder, then Create(Parent, 0) through slot 9.
+    // Load MeshPath into the holder, then Create(Parent, 0) through slot 9.
     // HUD_Button's "object" key calls it with (0, path, 0).
     bool LoadMeshAndCreate(CWin3D* parent, char const* meshPath, char const* materialPath);
 
 protected:
-    CClientMeshHolder m_MeshHolder;   // +0x07c
-    unsigned char m_DrawFlags;        // +0x0a4
-    unsigned char m_TintRGBA[4];      // +0x0a5
+    CClientMeshHolder m_MeshHolder;
+    unsigned char m_DrawFlags;
+    unsigned char m_TintRGBA[4];
 
 private:
     CWinObject(CWinObject const&) = delete;

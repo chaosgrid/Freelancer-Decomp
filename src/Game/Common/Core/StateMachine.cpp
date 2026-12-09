@@ -16,14 +16,15 @@
 // SMEventData
 // ===========================================================================
 
+// Retail: 0x06333040
 CSMEventData::CSMEventData(StateMachineEventType type)
     : m_EventType(type)
 {
 }
 
+// Retail: 0x062d1ad0
 StateMachineEventType CSMEventData::GetEventType() const
 {
-    // 0x062d1ad0 (ICF-shared).
     return m_EventType;
 }
 
@@ -33,9 +34,9 @@ bool CSMEventData::IsSmEvent() const
     return GetEventType() < 4;
 }
 
+// Retail: 0x06333070
 bool CSMEventData::IsUserEvent() const
 {
-    // 0x06333070
     return GetEventType() >= 4;
 }
 
@@ -43,6 +44,7 @@ bool CSMEventData::IsUserEvent() const
 // SMControllerEvent
 // ===========================================================================
 
+// Retail: 0x06333180
 CSMControllerEvent::CSMControllerEvent(int id, const void* data)
     : CSMEventData(SMET_CONTROLLER)
     , ControllerID(id)
@@ -54,6 +56,7 @@ CSMControllerEvent::CSMControllerEvent(int id, const void* data)
 // SMMessage
 // ===========================================================================
 
+// Retail: 0x06333160
 CSMMessage::CSMMessage(CStateMachineMessage* msg)
     : CSMEventData(SMET_MESSAGE)
     , Message(msg)
@@ -108,16 +111,19 @@ CStateMachineMessage::CStateMachineMessage(const CStateMachineMessage& other)
 {
 }
 
+// Retail: 0x06332ee0
 CStateMachineMessage::~CStateMachineMessage()
 {
 }
 
+// Retail: 0x06332ef0
 CStateMachineMessage* CStateMachineMessage::Clone() const
 {
     // RVA 0xd2ef0 (class operator new, i.e. malloc(0x1c), and the copy ctor inlined).
     return new CStateMachineMessage(*this);
 }
 
+// Retail: 0x06333370
 void CStateMachineMessage::SetDeliveryOptions(float time, unsigned int inSender,
                                               unsigned int inReceiver, int state)
 {
@@ -141,57 +147,57 @@ void CStateMachineMessage::operator delete(void* ptr)
 }
 
 // The accessors below are ICF-shared one-line bodies.
+// Retail: 0x062d1ad0
 unsigned int CStateMachineMessage::GetMessageType() const
 {
-    // 0x062d1ad0
     return MessageType;
 }
 
+// Retail: 0x06309b30
 void CStateMachineMessage::SetMessageType(unsigned int type)
 {
-    // 0x06309b30
     MessageType = type;
 }
 
+// Retail: 0x062a66a0
 unsigned int CStateMachineMessage::GetSender() const
 {
-    // 0x062a66a0
     return Sender;
 }
 
+// Retail: 0x0631d940
 void CStateMachineMessage::SetSender(unsigned int inSender)
 {
-    // 0x0631d940
     Sender = inSender;
 }
 
+// Retail: 0x0629fb90
 unsigned int CStateMachineMessage::GetReceiver() const
 {
-    // 0x0629fb90
     return Receiver;
 }
 
+// Retail: 0x06332f40
 void CStateMachineMessage::SetReceiver(unsigned int inReceiver)
 {
-    // 0x06332f40
     Receiver = inReceiver;
 }
 
+// Retail: 0x06263a70
 int CStateMachineMessage::GetDeliveryState() const
 {
-    // 0x06263a70
     return DeliveryState;
 }
 
+// Retail: 0x06332f50
 void CStateMachineMessage::SetDeliveryState(int state)
 {
-    // 0x06332f50
     DeliveryState = state;
 }
 
+// Retail: 0x06332f60
 float CStateMachineMessage::GetDeliveryTime() const
 {
-    // 0x06332f60
     return DeliveryTime;
 }
 
@@ -201,18 +207,19 @@ void CStateMachineMessage::SetDeliveryTime(float time)
     DeliveryTime = time;
 }
 
+// Retail: 0x06263bc0
 bool CStateMachineMessage::IsDelivered() const
 {
-    // 0x06263bc0
     return Delivered != 0;
 }
 
+// Retail: 0x06263bd0
 void CStateMachineMessage::SetDelivered(bool inDelivered)
 {
-    // 0x06263bd0
     Delivered = inDelivered ? 1 : 0;
 }
 
+// Retail: 0x06332f70
 unsigned int CStateMachineMessage::GenerateUniqueMessageType()
 {
     s_UniqueMessageTypeGenerator++;
@@ -223,6 +230,7 @@ unsigned int CStateMachineMessage::GenerateUniqueMessageType()
 // SMMChangeState
 // ===========================================================================
 
+// Retail: 0x06332fa0
 CSMMChangeState::CSMMChangeState(int newStateVal)
     : CStateMachineMessage()
     , NewState(newStateVal)
@@ -232,6 +240,7 @@ CSMMChangeState::CSMMChangeState(int newStateVal)
     MessageType = SMM_CHANGE_STATE;
 }
 
+// Retail: 0x06332fd0
 CStateMachineMessage* CSMMChangeState::Clone() const
 {
     // RVA 0xd2fd0 (malloc(0x20) and the copy ctor inlined).
@@ -250,16 +259,18 @@ CStateMachine::CStateMachine()
 {
 }
 
+// Retail: 0x06333220
 CStateMachine::~CStateMachine()
 {
 }
 
+// Retail: 0x062d1ad0
 int CStateMachine::GetState() const
 {
-    // 0x062d1ad0 (ICF-shared).
     return m_CurrentState;
 }
 
+// Retail: 0x06333230
 void CStateMachine::Start()
 {
     // RVA 0xd3230: a virtual process() of a stack SMET_ENTER event. Vtable: 0 dtor,
@@ -268,12 +279,14 @@ void CStateMachine::Start()
     Process(&enterEvent);
 }
 
+// Retail: 0x06333260
 void CStateMachine::Reset()
 {
     m_CurrentState = 0;
     m_PendingState = 0;
 }
 
+// Retail: 0x06333270
 void CStateMachine::SetState(int newState)
 {
     if (newState != m_CurrentState)
@@ -291,9 +304,9 @@ namespace
     const int STATE_MACHINE_ANY_STATE = -1;
 } // namespace
 
+// Retail: 0x063339c0
 void CStateMachine::Process(const CSMEventData* event)
 {
-    // FUN_063339c0
     m_Processing = 1;
     if (!OnStateEvent(event, m_CurrentState))
         OnStateEvent(event, STATE_MACHINE_ANY_STATE);
@@ -333,27 +346,27 @@ CMessageHandler::~CMessageHandler()
     m_Router->UnregisterHandler(this);
 }
 
+// Retail: 0x062a66a0
 unsigned int CMessageHandler::GetID() const
 {
-    // 0x062a66a0 (ICF-shared).
     return m_HandlerID;
 }
 
+// Retail: 0x06333410
 void CMessageHandler::SendImmediateMessage(CStateMachineMessage* msg, unsigned int target)
 {
-    // FUN_06333410
     m_Router->RouteMessage(msg, 0.0f, target, m_HandlerID, -1);
 }
 
+// Retail: 0x06333430
 void CMessageHandler::SendDelayedMessage(CStateMachineMessage* msg, float delay, unsigned int target)
 {
-    // FUN_06333430
     m_Router->RouteMessage(msg, delay, target, m_HandlerID, -1);
 }
 
+// Retail: 0x06333460
 void CMessageHandler::SendDelayedMessageToMe(CStateMachineMessage* msg, float delay, int scope)
 {
-    // FUN_06333460
     m_Router->RouteMessage(msg, delay, m_HandlerID, m_HandlerID, scope);
 }
 
@@ -361,6 +374,7 @@ void CMessageHandler::SendDelayedMessageToMe(CStateMachineMessage* msg, float de
 // StateMachineMessageHandler
 // ===========================================================================
 
+// Retail: 0x06333080
 CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* inRouter)
     : CStateMachine()
     , CMessageHandler(inRouter)
@@ -368,6 +382,7 @@ CStateMachineMessageHandler::CStateMachineMessageHandler(IMessageRouter* inRoute
     // RVA 0xd3080: the MessageHandler sub-object (+0x10) registers itself in its own ctor.
 }
 
+// Retail: 0x06333480
 void CStateMachineMessageHandler::ReceiveMessage(CStateMachineMessage* msg)
 {
     // RVA 0xd3480: a stack SMMessage through the virtual process(). No null check on Msg.

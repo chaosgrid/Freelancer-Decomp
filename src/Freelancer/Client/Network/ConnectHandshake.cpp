@@ -5,20 +5,20 @@
 
 #include "ConnectHandshake.h"
 
-#include "Core/RenderMgr.h"    // BeginClientRenderFrame / EndClientRenderFrame
+#include "Core/RenderMgr.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"    // IServer
-#include "SDK/DPlay8Min.h"           // DPNERR_INVALIDPASSWORD, DPNERR_SESSIONFULL
-#include "Common/CmnMisc.h"          // SinglePlayer
+#include "SDK/DPlay8Min.h"
+#include "Common/CmnMisc.h"
 #include "Common/Timing.h"        // Timing::read
-#include "Core/FrameTimer.h"           // PumpMessages, GetClientFrameTimeCapped
-#include "Interface/EventHandler.h" // HUDPostCommand (FUN_005763b0)
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
 #include "LoginMgr.h"
-#include "Interface/Pages/MenuNavState.h"     // FUN_00564b10 / FUN_00564b20
-#include "ServerConnect.h"       // ShutdownServerConnection (FUN_005a8260)
-#include "NeuroNet/Dialogs/BlockingDialog.h"   // FUN_00474520 / FUN_00474590
-#include "NeuroNet/Dialogs/NNNetworkOperation.h" // FUN_00473ad0 / FUN_00473b60 / FUN_00473be0
-#include "Interface/Win3D.h"                // Win3DUpdateAll / Win3DDrawAll
+#include "Interface/Pages/MenuNavState.h"
+#include "ServerConnect.h"
+#include "NeuroNet/Dialogs/BlockingDialog.h"
+#include "NeuroNet/Dialogs/NNNetworkOperation.h"
+#include "Interface/Win3D.h"
 #include "Resources/StringIDs.h"
 
 // Retail .data:0067ea50 -- the DirectPlay connect HRESULT HandleConnectError records; zeroed
@@ -35,7 +35,7 @@ extern "C" __declspec(dllexport) void __cdecl HandleConnectError(long result)
     g_ConnectResult = result;
 }
 
-// Retail .text:005a89b0 (cdecl).
+// Retail: 0x005a89b0
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout)
 {
     g_WaitingForServer = true;
@@ -45,7 +45,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
 
     if (!SinglePlayer())
     {
-        BlockingDialogOpen(); // FUN_00474520
+        BlockingDialogOpen();
     }
 
     // x87: the loop ends only when Timeout < Elapsed; equal or unordered keeps pumping.
@@ -62,7 +62,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
 
     if (!SinglePlayer())
     {
-        BlockingDialogClose(); // FUN_00474590
+        BlockingDialogClose();
     }
 
     if (!SinglePlayer() && *response == 0)
@@ -74,7 +74,7 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         else if (g_ConnectResult == 0)
         {
             // The NN_NetworkOperation wait.
-            NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT); // FUN_00473ad0
+            NNNetworkOperationOpen(IDS_MP_PLEASE_WAIT);
             int exitCode = 0;              // FUN_005b0b60's out slot
             while (*response == 0)
             {
@@ -102,14 +102,14 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
                     result = SERVER_WAIT_FAILED;
                     break;
                 }
-                Win3DUpdateAll(GetClientFrameTimeCapped()); // FUN_0059e080(FUN_0042d680())
-                if (BeginClientRenderFrame())               // FUN_00424f30
+                Win3DUpdateAll(GetClientFrameTimeCapped());
+                if (BeginClientRenderFrame())
                 {
-                    Win3DDrawAll();         // FUN_0059e300
-                    EndClientRenderFrame(); // FUN_00425080 + FUN_00425140
+                    Win3DDrawAll();
+                    EndClientRenderFrame();
                 }
             }
-            NNNetworkOperationClose(); // FUN_00473b60
+            NNNetworkOperationClose();
             if (g_ServerDisconnected)
             {
                 result = SERVER_WAIT_FAILED;
@@ -142,9 +142,9 @@ ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout,
         // up (DAT_0067c204), drop the connection and send the menu back to server select.
         if (!MenuNavIsServerSelectActive())
         {
-            ShutdownServerConnection();    // FUN_005a8260
-            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT); // FUN_00564b10(3)
-            HUDPostCommand(USER_EXIT_GAME, 0);       // FUN_005763b0(0xc5, 0)
+            ShutdownServerConnection();
+            MenuNavSetIntroModeRequest(INTRO_MODE_SERVER_SELECT);
+            HUDPostCommand(USER_EXIT_GAME, 0);
         }
     }
 

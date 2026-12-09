@@ -8,22 +8,22 @@
 #include "LocationController.h"
 
 #include "NeuroNet/Economy/BaseMarket.h"
-#include "NeuroNet/Economy/NNInventory.h"    // INV_PROP_LOCATION_LEFT
+#include "NeuroNet/Economy/NNInventory.h"
 #include "MirrorPropertyBucket.h" // FLocationBaseRuntime::missionOffers (+0x00)
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Audio/SoundConfig.h"
-#include "Core/Player.h" // SetPlayerBaseID / SetPlayerLocationID
-#include "GF.h"               // SetGameflowLocationBase (FUN_0043d590)
-#include "Network/LoginMgr.h"              // WaitForServerResponse (FUN_005a89b0), g_ServerDisconnected
-#include "Core/MainCommandHandler.h"   // SetClientQuitRequested (FUN_005b2c50)
-#include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10)
+#include "Core/Player.h"
+#include "GF.h"
+#include "Network/LoginMgr.h"
+#include "Core/MainCommandHandler.h"
+#include "Interface/Win3D.h"
 #include "Interface/WinControl.h"        // WinControl::SetProperty (slot 42)
-#include "NavBar.h"                // CNavBar::DestroyBar (FUN_00442130)
-#include "NeuroNet/NNArrivalText.h"        // NNArrivalTextDestroy (FUN_0045b380)
-#include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarForgetLastObjective (FUN_004b9b30)
-#include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
+#include "NavBar.h"
+#include "NeuroNet/NNArrivalText.h"
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "Space/PlayerSpawn.h"
 #include "RoomControl.h"
-#include "Network/ServerConnect.h"         // GetLocalServerInterface (DAT_0067ecd0)
+#include "Network/ServerConnect.h"
 #include "Interface/Win3DRenderables.h"
 
 #include "Common/CmnMisc.h"
@@ -38,7 +38,7 @@
 #include "Common/ScriptBehavior.h"            // ScriptBehavior (the room state's +0x18 bucket)
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"      // IServer
+#include "Server/IServer.h"
 #include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 
@@ -82,11 +82,11 @@ namespace
         // (bComplete) is what FUN_0043aaf0 sets. Filled by the IClient handlers FUN_004378f0
         // -> FUN_0043a960 (upsert) / LAB_004378d0 -> FUN_0043a9f0 (erase), IClientImpl.cpp.
         // Read by NN_MissionVendor (FUN_0048b6e0 / FUN_0048c770).
-        MirrorPropertyBucket<MissionVendorProperties> MissionOffers; // +0x00
+        MirrorPropertyBucket<MissionVendorProperties> MissionOffers;
         // +0x18..+0x30 — the NewsBroadcastProperties cache (FUN_0043c310; MetaList vftable
         // 0x005cb02c). Its +0x14 byte (Runtime+0x2c) is what FUN_0043a860 sets. Filled the same
         // way (FUN_0043a6c0 / FUN_0043a750). Read by NN_News (FUN_004a4fd0 through FUN_0043a630).
-        MirrorPropertyBucket<NewsBroadcastProperties> News;          // +0x18
+        MirrorPropertyBucket<NewsBroadcastProperties> News;
         ClientMarket Market;     // +0x30 — FUN_0042abc0, filled by FUN_00437de0 (BaseMarket.h)
         unsigned NewsID;          // +0x44 — the randomly picked news item, 0xffffffff = none
         unsigned StartLocationID; // +0x48 — where the base drops the player
@@ -101,26 +101,26 @@ namespace
     // FUN_0043a140 (the three bucket teardowns, last to first) + operator delete.
     struct FLocationRoomState
     {
-        MirrorPropertyBucket<CharacterProperties> Characters;          // +0x00 FUN_0043c550
-        MirrorPropertyBucket<ScriptBehavior> ScriptBehaviors;          // +0x18 FUN_0043c790
-        MirrorPropertyBucket<AmbientScriptProperties> AmbientScripts;  // +0x30 FUN_0043c9d0
+        MirrorPropertyBucket<CharacterProperties> Characters;
+        MirrorPropertyBucket<ScriptBehavior> ScriptBehaviors;
+        MirrorPropertyBucket<AmbientScriptProperties> AmbientScripts;
     };
 
     struct FLocationRoomEntry
     {
-        RoomData* Room;         // +0x00
-        FLocationRoomState* State; // +0x04 FUN_00439d80
+        RoomData* Room;
+        FLocationRoomState* State;
         CRoomRuntime* Runtime;  // +0x08 — FUN_00449260 (Camera* at Runtime+0x500)
-        int RefCount;           // +0x0C
+        int RefCount;
     };
 
     // Retail base record: +0x00 BaseData*, +0x04 runtime, +0x08 refcount, +0x10 the room list.
     struct FLocationBaseEntry
     {
-        BaseData* Base;                       // +0x00
-        FLocationBaseRuntime* Runtime;        // +0x04
-        int RefCount;                         // +0x08
-        std::list<FLocationRoomEntry> Rooms;  // +0x10
+        BaseData* Base;
+        FLocationBaseRuntime* Runtime;
+        int RefCount;
+        std::list<FLocationRoomEntry> Rooms;
     };
 
     static std::list<FLocationBaseEntry> g_LocationBases;              // this+0x04
@@ -322,7 +322,8 @@ namespace
     char const* const g_LocationControllerCpp =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\LocationController.cpp";
 
-    // FUN_00439590 — lower_bound on the base map, FDUMP at LocationController.cpp:0x100 on miss.
+    // lower_bound on the base map, FDUMP at LocationController.cpp:0x100 on miss.
+    // Retail: 0x00439590
     FLocationBaseEntry* FindLocationBaseEntry(unsigned baseID)
     {
         std::map<unsigned, FLocationBaseEntry*>::const_iterator it =
@@ -334,7 +335,8 @@ namespace
         return nullptr;
     }
 
-    // FUN_00439610 — same shape on the room map, FDUMP at LocationController.cpp:0x110.
+    // Same shape on the room map, FDUMP at LocationController.cpp:0x110.
+    // Retail: 0x00439610
     FLocationRoomEntry* FindLocationRoomEntry(unsigned locationID)
     {
         std::map<unsigned, FLocationRoomEntry*>::const_iterator it =
@@ -389,9 +391,9 @@ namespace
                     continue;
 
                 if (SinglePlayer())
-                    SetClientQuitRequested(true); // FUN_005b2c50
+                    SetClientQuitRequested(true);
                 else
-                    g_ServerDisconnected = true; // DAT_0067ecbe
+                    g_ServerDisconnected = true;
                 return;
             }
         }
@@ -444,9 +446,9 @@ namespace
                 continue;
 
             if (SinglePlayer())
-                SetClientQuitRequested(true); // FUN_005b2c50
+                SetClientQuitRequested(true);
             else
-                g_ServerDisconnected = true; // DAT_0067ecbe
+                g_ServerDisconnected = true;
             return;
         }
 
@@ -580,30 +582,30 @@ MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffer
     return &entry->Runtime->MissionOffers;
 }
 
+// Retail: 0x0043a630
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID)
 {
-    // FUN_0043a630.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->News;
 }
 
+// Retail: 0x0043a510
 ClientMarket* GetClientLocationBaseMarket(unsigned baseID)
 {
-    // FUN_0043a510.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     return &entry->Runtime->Market;
 }
 
+// Retail: 0x0043b630
 BaseData* GetClientCurrentLocationBaseData()
 {
-    // FUN_0043b630.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(g_LocationCurrentBase);
     return entry->Base;
 }
 
+// Retail: 0x0043a5a0
 void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID)
 {
-    // FUN_0043a5a0.
     FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
     if (entry != nullptr && entry->Runtime != nullptr)
         entry->Runtime->StartLocationID = locationID;
@@ -661,9 +663,9 @@ void SetClientLocationBaseNewsListComplete(unsigned baseID)
         entry->Runtime->News.Complete = 1;
 }
 
+// Retail: 0x0043ab60
 void* GetClientLocationRoomState(unsigned locationID)
 {
-    // FUN_0043ab60.
     FLocationRoomEntry* const entry = FindLocationRoomEntry(locationID);
     return static_cast<void*>(entry->State);
 }
@@ -692,57 +694,57 @@ void UpsertClientLocationRoomCharacter(CharacterProperties const& character)
         entry->Runtime->UpdateCharacter(character);
 }
 
+// Retail: 0x0043ace0
 void SetClientLocationRoomCharactersComplete(unsigned locationID)
 {
-    // FUN_0043ace0.
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->Characters.Complete = 1;
 }
 
+// Retail: 0x0043ade0
 void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior)
 {
-    // FUN_0043ade0.
     FLocationRoomState* const state = FindClientLocationRoomState(behavior.LocationID);
     if (state != nullptr)
         state->ScriptBehaviors.Upsert(behavior);
 }
 
+// Retail: 0x0043ae70
 void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key)
 {
-    // FUN_0043ae70.
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->ScriptBehaviors.Erase(key);
 }
 
+// Retail: 0x0043af80
 void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID)
 {
-    // FUN_0043af80.
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->ScriptBehaviors.Complete = 1;
 }
 
+// Retail: 0x0043b080
 void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script)
 {
-    // FUN_0043b080.
     FLocationRoomState* const state = FindClientLocationRoomState(script.RoomID);
     if (state != nullptr)
         state->AmbientScripts.Upsert(script);
 }
 
+// Retail: 0x0043b110
 void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key)
 {
-    // FUN_0043b110.
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->AmbientScripts.Erase(key);
 }
 
+// Retail: 0x0043b220
 void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID)
 {
-    // FUN_0043b220.
     FLocationRoomState* const state = FindClientLocationRoomState(locationID);
     if (state != nullptr)
         state->AmbientScripts.Complete = 1;
@@ -830,8 +832,9 @@ namespace
         inventory->AsWinControl()->SetProperty(INV_PROP_LOCATION_LEFT, 0, 0);
     }
 
-    // FUN_0043b970 -- leave the current location while the base changes. Location is the
+    // Leave the current location while the base changes. Location is the
     // caller's +0x38; the body re-reads +0x38 itself.
+    // Retail: 0x0043b970
     void LeaveClientLocationRoom(unsigned location)
     {
         NNArrivalTextDestroy();
@@ -901,9 +904,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00439200
 void ResetClientLocationController()
 {
-    // FUN_00439200.
     g_LocationCurrentBase = 0;
     g_LocationCurrentRoom = 0;
     g_LocationCurrentBaseEntry = nullptr;
@@ -915,9 +918,9 @@ void ResetClientLocationController()
     g_LocationInTransition = false;
 }
 
+// Retail: 0x00439540
 void TickClientLocationController(float deltaSeconds)
 {
-    // FUN_00439540.
     unsigned const pending = g_LocationPendingRoom;
     if ((pending & 0x3fffffff) == 0)
         return;
@@ -937,18 +940,18 @@ void TickClientLocationController(float deltaSeconds)
     g_LocationPendingAudio = false;
 }
 
+// Retail: 0x0043ba90
 void QueueClientLocationChange(unsigned location, float delay, bool withAudio)
 {
-    // FUN_0043ba90.
     g_LocationPendingRoom = location;
     g_LocationPendingAudio = withAudio;
     g_LocationPendingElapsed = 0.0f;
     g_LocationPendingDelay = delay;
 }
 
+// Retail: 0x0043b290
 void EnterClientLocationBase(unsigned baseID)
 {
-    // FUN_0043b290.
     g_LocationCurrentBase = baseID;
     IServer* const server = GetLocationServer();
     if (server != nullptr)
@@ -976,9 +979,9 @@ void EnterClientLocationBase(unsigned baseID)
     ChangeClientLocation(startLocation);
 }
 
+// Retail: 0x0043b570
 void SetClientLocationBase(unsigned baseID)
 {
-    // FUN_0043b570.
     g_LocationCurrentBase = baseID;
     IServer* const server = GetLocationServer();
     if (server != nullptr)
@@ -989,9 +992,9 @@ void SetClientLocationBase(unsigned baseID)
     entry->RefCount += 1;
 }
 
+// Retail: 0x0043b6b0
 void ChangeClientLocation(unsigned location)
 {
-    // FUN_0043b6b0.
     g_LocationInTransition = true;
 
     // The current location is tested whole here, not masked.
@@ -1036,7 +1039,7 @@ void ChangeClientLocation(unsigned location)
         g_LocationCurrentRoom = 0;
         g_LocationCurrentBaseEntry = nullptr;
         g_LocationCurrentRoomEntry = nullptr;
-        NotifyInventoryLocationLeft(); // FUN_00439220
+        NotifyInventoryLocationLeft();
     }
 
     // The new location and its two records.
@@ -1078,9 +1081,9 @@ void ChangeClientLocation(unsigned location)
     g_LocationInTransition = false;
 }
 
+// Retail: 0x0043b3e0
 void LeaveClientLocationBase()
 {
-    // FUN_0043b3e0 (thiscall).
     unsigned const base = g_LocationCurrentBase;
     if ((base & 0x3fffffff) == 0)
         return;
@@ -1088,11 +1091,11 @@ void LeaveClientLocationBase()
     unsigned const current = g_LocationCurrentRoom;
     if ((current & 0x3fffffff) != 0)
     {
-        NNArrivalTextDestroy(); // FUN_0045b380
+        NNArrivalTextDestroy();
         FLocationRoomEntry* const roomEntry = FindLocationRoomEntry(g_LocationCurrentRoom);
         roomEntry->RefCount -= 1;
         if (roomEntry->RefCount == 0)
-            UnloadClientLocationRoomState(g_LocationCurrentRoom); // FUN_0043a080
+            UnloadClientLocationRoomState(g_LocationCurrentRoom);
         IServer* const server = GetLocationServer();
         if (server != nullptr)
             server->LocationExit(current, GetPlayerConnectionID());
@@ -1112,7 +1115,7 @@ void LeaveClientLocationBase()
     if (server != nullptr)
         server->BaseExit(base, GetPlayerConnectionID());
     g_LocationCurrentBase = 0;
-    CNavBar::DestroyBar(); // FUN_00442130
+    CNavBar::DestroyBar();
 }
 
 void DrawClientLocation()

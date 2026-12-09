@@ -11,7 +11,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
-#include "ControlCalls.h" // ThornSetReverbProperties, ThornSetFloorHeight
+#include "ControlCalls.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -33,7 +33,8 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f2ecc0: Z/Y/X differences; every input is read before the first store.
+    // Z/Y/X differences; every input is read before the first store.
+    // Retail: 0x06f2ecc0
     void Cross3(Vector* result, const Vector* a, const Vector* b)
     {
         const float x = a->y * b->z - a->z * b->y;
@@ -42,7 +43,8 @@ namespace
         *result = {x, y, z};
     }
 
-    // FUN_06f2ec80: (X*X + Y*Y) + Z*Z, then extended reciprocal.
+    // (X*X + Y*Y) + Z*Z, then extended reciprocal.
+    // Retail: 0x06f2ec80
     void Normalize3(Vector* v)
     {
         const float one = 1.0f;
@@ -131,8 +133,9 @@ namespace
         return status;
     }
 
-    // FUN_06f44ce0: takes an already prepared inverse; builds none and checks
+    // Takes an already prepared inverse; builds none and checks
     // no pointers.
+    // Retail: 0x06f44ce0
     void MulTransformByPreparedInverse(const Transform* inverse, Transform* destination, const Transform* source)
     {
         CI3DMathEngine* math = AcquireSceneEventMathEngine();
@@ -234,7 +237,8 @@ namespace
                  up->z * dir->z + up->y * dir->y + up->x * dir->x < -threshold);
     }
 
-    // FUN_06f2e440: look-at frame from direction + Lua up/front axis IDs (0..5).
+    // Look-at frame from direction + Lua up/front axis IDs (0..5).
+    // Retail: 0x06f2e440
     void BuildAxisFrame(Matrix* out9, const Vector* direction, unsigned frontAxis, unsigned upAxis,
                         const unsigned int* sceneFrontAxis, const unsigned int* sceneUpAxis)
     {
@@ -796,8 +800,9 @@ void CThornEvent::ApplyEndTime()
 namespace
 {
 
-    // LAB_06f46a40: stores T as float but subtracts from the extended value;
+    // Stores T as float but subtracts from the extended value;
     // later compares reload the stored float.
+    // Retail: 0x06f46a40
     void SpatialWrapScale(float* last, const ThornExtendedProgress* progress, float* roundedProgress, float* resultScale)
     {
         static const float zero = 0.0f;
@@ -1355,6 +1360,7 @@ const char* CThornEvent::TypeName() const
     }
 }
 
+// Retail: 0x06f44ec0
 unsigned char CThornEvent::StartSetCamera(ThornScene* scene)
 {
     if (scene == nullptr)
@@ -1501,7 +1507,8 @@ unsigned char CThornEvent::StartAttachEntity(ThornScene* scene)
     return 1;
 }
 
-// LAB_06f48d40: signed key lookup, raw GET capture.
+// Signed key lookup, raw GET capture.
+// Retail: 0x06f48d40
 unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
 {
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);
@@ -1517,7 +1524,8 @@ unsigned char CThornEvent::StartFogPropAnim(ThornScene* scene)
     return 1;
 }
 
-// FUN_06f48de0: FOG tick.
+// FOG tick.
+// Retail: 0x06f48de0
 unsigned char CThornEvent::TickFogPropAnim(int timeMs, ThornScene* scene)
 {
     if (m_FogMask != 0)
@@ -2393,8 +2401,9 @@ unsigned char CThornEvent::TickAttachEntity(int timeMs, ThornScene* scene)
     return IsStillRunning(timeMs, m_EndTimeMs);
 }
 
-// LAB_06f451a0: the secondary is captured before the progress call; the
+// The secondary is captured before the progress call; the
 // primary is reread from its entry after each callback.
+// Retail: 0x06f451a0
 unsigned char CThornEvent::TickPathAnim(int timeMs, ThornScene* scene)
 {
     CThornEntity** primaryEntry = scene->FindEntityEntry(m_PrimaryIndex);

@@ -56,7 +56,7 @@ void SpaceObj_BuildTransportLoadout(Archetype::CShipArchetype const* arch,
         // _Destroy is a no-op: EquipDesc's destructor is trivial.
         unsigned int const oldSize = (out->begin() == nullptr) ? 0
             : (unsigned int)(out->End - out->begin());
-        ::operator delete(out->begin());                              // FUN_06d5ffb0
+        ::operator delete(out->begin());
         out->Cap = newBuf + need;
         out->End = newBuf + oldSize;
         out->Begin = newBuf;

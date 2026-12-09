@@ -43,15 +43,13 @@ struct MappedFileNode
     unsigned long Size; // +0x04 IFileSystem +0x28
     int Mapping;        // +0x08 IFileSystem +0x3C (h, 0, PAGE_READONLY, 0, 0, 0), -1 none
     void* View;         // +0x0C IFileSystem +0x40 (mapping, FILE_MAP_READ, 0, 0, 0)
-    IFileSystem* Fs;    // +0x10
+    IFileSystem* Fs;
 
     // FUN_065f7d10.
     void Close();
 
-    // FUN_065f8360.
     void Init(IFileSystem* fs);
 
-    // FUN_065f8390.
     int Map(const char* nodeName, unsigned long findHandle);
 };
 
@@ -228,7 +226,8 @@ bool CMeshArchetype::LoadFaceGroups(IFileSystem* fs)
     return true;
 }
 
-// FUN_065f7c70. No tests.
+// No tests.
+// Retail: 0x065f7c70
 void FaceGroup::Construct()
 {
     Kind = D3DPT_TRIANGLELIST;
@@ -266,8 +265,9 @@ void MappedFileNode::Close()
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f7d70: tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
+    // Tristrip -> triangle list. Count - 2 is tested unsigned, so only 0 skips and a
     // Count below 2 wraps, as in retail; no pointer tests.
+    // Retail: 0x065f7d70
     void ExpandTristrip(const unsigned short* strip, int stripCount, unsigned short* out,
                         int* outCount)
     {
@@ -302,7 +302,8 @@ namespace
         } while (walk < (unsigned int)(stripCount - 2));
     }
 
-    // FUN_065f7e00: index min/max, then rebase to the min.
+    // Index min/max, then rebase to the min.
+    // Retail: 0x065f7e00
     void RebaseFaceIndices(FaceGroup* group)
     {
         unsigned short* indices = group->Indices;
@@ -464,7 +465,8 @@ bool CMeshArchetype::LoadGeometry(IFileSystem* fs)
     return true;
 }
 
-// FUN_065f8360. Mapping is not touched (every reader tests Handle first).
+// Mapping is not touched (every reader tests Handle first).
+// Retail: 0x065f8360
 void MappedFileNode::Init(IFileSystem* fileSystem)
 {
     HoldFileSystem(&this->Fs, fileSystem);
@@ -778,7 +780,7 @@ CMeshArchetype::~CMeshArchetype()
     m_UVDeform = nullptr;
 }
 
-// LAB_065f8ca0.
+// Retail: 0x065f8ca0
 int CDeformMesh::GetIndexCount()
 {
     return 0;
@@ -790,7 +792,7 @@ int CDeformMesh::GetVertexCapacity()
     return 0;
 }
 
-// LAB_065f8cb0.
+// Retail: 0x065f8cb0
 unsigned char CDeformMesh::FillIndexBuffer(DeformIBDesc* /*Ib*/)
 {
     return 0;
@@ -803,19 +805,20 @@ unsigned char CDeformMesh::Skin(FLODHolder* /*Holder*/, DeformVBDesc* /*Vb*/,
     return 0;
 }
 
-// LAB_065f8cd0.
+// Retail: 0x065f8cd0
 unsigned char CDeformMesh::GetBoundSphere(float* /*OutRadius*/, Vector* /*OutCenter*/)
 {
     return 0;
 }
 
-// FUN_065f8ce0: no fields to free.
+// No fields to free.
+// Retail: 0x065f8ce0
 CDeformMesh::~CDeformMesh()
 {
 }
 
-// Slot 4 (LAB_065f8d00).
-// LAB_065f8d00, the DFM mesh's slot 4.
+// The DFM mesh's slot 4.
+// Retail: 0x065f8d00
 unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter)
 {
     if (m_SphereReady == 0)
@@ -937,7 +940,8 @@ unsigned char CMeshArchetype::GetBoundSphere(float* outRadius, Vector* outCenter
     return 1;
 }
 
-// FUN_065f90c0. No tests.
+// No tests.
+// Retail: 0x065f90c0
 void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 {
     std::memset(out, 0, sizeof(RpVertexSrcDesc));
@@ -967,7 +971,7 @@ void CMeshArchetype::FillStreamDesc(RpVertexSrcDesc* out)
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f9150.
+    // Retail: 0x065f9150
     void HoldFileSystem(IFileSystem** slot, IFileSystem* fs)
     {
         *slot = fs;
@@ -975,7 +979,8 @@ namespace
             fs->AddRef();
     }
 
-    // FUN_065f9170. Retail does not test the slot pointer itself for null.
+    // Retail does not test the slot pointer itself for null.
+    // Retail: 0x065f9170
     void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot)
     {
         if (*materialSlot == nullptr)
@@ -985,7 +990,7 @@ namespace
         *materialSlot = nullptr;
     }
 
-    // FUN_065f9170.
+    // Retail: 0x065f9170
     void DropFileSystem(IFileSystem** slot)
     {
         if (*slot != nullptr)
@@ -996,7 +1001,8 @@ namespace
     }
 } // namespace
 
-// FUN_065f9430. Retail does not test the list pointer for null.
+// Retail does not test the list pointer for null.
+// Retail: 0x065f9430
 void BoneVertexList::Destroy()
 {
     delete[] (unsigned char*)Start;

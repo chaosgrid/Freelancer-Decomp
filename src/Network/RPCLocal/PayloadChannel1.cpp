@@ -467,18 +467,18 @@ namespace
 
         switch (wire.SubType) {
         case PLAYER_TRADE_INITIATE_TRADE:   // 0x06d8b8e0 InitiateTrade-shaped
-        case PLAYER_TRADE_REQUEST_TRADE:   // 0x06d8bb10
-        case PLAYER_TRADE_STOP_TRADE_REQUEST:   // 0x06d8bb60
+        case PLAYER_TRADE_REQUEST_TRADE:
+        case PLAYER_TRADE_STOP_TRADE_REQUEST:
             wire.ShipID = a1;
             break;
-        case PLAYER_TRADE_TERMINATE_TRADE:   // 0x06d8b980
+        case PLAYER_TRADE_TERMINATE_TRADE:
             wire.Reason = a1;
             break;
-        case PLAYER_TRADE_SET_TRADE_MONEY:   // 0x06d8b9d0
+        case PLAYER_TRADE_SET_TRADE_MONEY:
             wire.ShipID = a1;
             wire.Money = a2;
             break;
-        case PLAYER_TRADE_ACCEPT_TRADE:   // 0x06d8b930
+        case PLAYER_TRADE_ACCEPT_TRADE:
             wire.ShipID = a1;
             wire.Accepted = (unsigned char)(a2 & 0xff);
             break;

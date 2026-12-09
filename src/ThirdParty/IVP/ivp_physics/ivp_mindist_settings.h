@@ -42,7 +42,7 @@ public:
     float keeper_dist;         // +0x110 = D * 0.3f + friction_dist
     // +0x114: sqrt(2 * 9.81 * (keeper_dist - min_coll_dists)), the speed of a
     // fall from keeper_dist.
-    float speed_after_keeper_dist; // +0x114                        (DAT_0658ab24)
+    float speed_after_keeper_dist;
     // +0x118: slack above friction_dist; a kept friction contact whose gap
     // exceeds friction_dist + this moves to the head of its list.
     float distance_keepers_safety; // +0x118 = D * 0.01f             (DAT_0658ab28)
@@ -61,13 +61,11 @@ public:
     int32_t ToleranceDecayCounter; // +0x134 not written by the constructor; a counter of
                                // FUN_0634f320 (DAT_0658ab44). Zero in .bss.
 
-    // FUN_0634db40
     IVP_Mindist_Settings();
 
     // FUN_0634da50
     void SetCollisionTolerance(float D);
 
-    // FUN_0634db30
     void SetEventNudgeEpsScale(float Value);
 };
 

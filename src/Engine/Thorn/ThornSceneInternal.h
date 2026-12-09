@@ -49,18 +49,18 @@ void Copy9(float* dst, const float* src);
 
 void Copy9(Matrix* dst, const Matrix* src);
 
-// FUN_06f23090: separate input/output, all FLD/FCHS before stores.
+// Separate input/output, all FLD/FCHS before stores.
 void NegateVector3(Vector* result, const Vector* source);
 
-// FUN_06f3b670: every word is read before the first store; word [1][0] is a raw copy.
+// Every word is read before the first store; word [1][0] is a raw copy.
 void Transpose9(Matrix* out9, const Matrix* in9);
 
-// FUN_06f3b9a0: math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
+// Math +0x38 TransposeTransform(out, csys.Orient, csys.Pos).
 // Retail consumes the result without testing the Genresult and has no
 // manual-math fallback.
 void TransposeTransformCsysPos(Vector* out3, const ThornCsys* csys);
 
-// FUN_06f3b970: nine then three forward DWORD copies. Reading each word
+// Nine then three forward DWORD copies. Reading each word
 // just before its store keeps overlapping buffers right.
 void PackCsysWords(void* destination, const void* orientation, const void* position);
 

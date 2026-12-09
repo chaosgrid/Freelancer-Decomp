@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp, pub::AI::DirectiveDockOp
+#include "Common/PubAI.h"
 
 #include <cstddef>
 
@@ -53,18 +53,18 @@ public:
     // Slot 1, LAB_062cf3e0: `JMP FUN_062d2090`.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Slot 3, LAB_062c7570. Re-reads the three delegates out
+    // Re-reads the three delegates out
     // of the manager's dispatch table; if a flee is running (m_FleeActive), re-arms whichever
     // delegate it drives through that delegate's own slot 3.
     void OnEngage() override;
 
-    // Slot 4, LAB_062c7610. Same delegate refresh; with
+    // Same delegate refresh; with
     // m_FollowFleeingTarget set, m_FormationDelegate's slot 4; otherwise the mode-selected delegate's slot 4 and, if
     // the manager's current directive is the delegate's own kind and m_HasSavedDirective says Perform
     // took a copy of it, the copied op is handed back through the delegate's slot 10.
     void OnDisengage() override;
 
-    // Slot 5, LAB_062c70b0, `RET 4`, the argument unread.
+    // The argument unread.
     // The flee evaluation: hull+shield ratio against the personality's flee threshold,
     // the TargetManager's hostile power ratio against a per-level table, and the "flee
     // when no ready weapon" switch. Returns 0 (flee) or 2, or 3 when +0x29 is set; the
@@ -75,7 +75,6 @@ public:
     int Perform();
     int OnUpdate() override { return Perform(); }
 
-    // Slot 22, LAB_062c7710, retail
     // "FleeBehavior::event_handler()". Same delegate refresh, then tail-jumps the event
     // into the active delegate's own slot 22.
     void OnEvent(BehaviorManagerEvent const* event) override;
@@ -107,6 +106,6 @@ private:
     unsigned char m_HasSavedDirective;     // +0x48. Perform sets it when the current directive is the
                                // delegate's own kind and it copied that directive's op.
 
-    pub::AI::CDirectiveGotoOp m_GotoOp;  // +0x4c, 0x70 bytes.
+    pub::AI::CDirectiveGotoOp m_GotoOp;
     pub::AI::CDirectiveDockOp m_DockOp;  // +0xbc, 0x2c bytes, ends at +0xe8.
 };

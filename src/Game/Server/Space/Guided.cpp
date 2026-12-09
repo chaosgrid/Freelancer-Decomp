@@ -9,14 +9,14 @@
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"       // StarSystem::explode / MunitionCollision / FindObject
-#include "Server/CreateInfo.h"  // Server_MathEngine (FUN_06d5ff70)
+#include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"            // CI3DMathEngine::TransformMatrix
-#include "Common/CmnMisc.h"        // SUBOBJ_ID_ROOT
-#include "Common/FLIDMaker.h"          // ID_String::IsEmpty
-#include "Common/Csys.h"        // Matrix, Transform (get_transform)
+#include "Common/CmnMisc.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Csys.h"
 #include "DALib/DALib.h"              // DALib::g_Engine (create)
 #include "EngBase/EngBase.h"          // IEngine +0x6c
-#include "IVP/ivp_controller.h" // IVP_Event_Sim::delta_time
+#include "IVP/ivp_controller.h"
 #include "Common/Projectile.h"
 #include "Server/IServerTypes.h"
 
@@ -49,8 +49,9 @@ namespace
 // ===========================================================================
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3ce0. Fields: +0x74 Phantom, byte +0x78 m_Triggered, +0x7c m_TriggerObjID.
+// Fields: +0x74 Phantom, byte +0x78 m_Triggered, +0x7c m_TriggerObjID.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3ce0
 CSrvGuided::CSrvGuided()
     : m_Phantom(nullptr)
     , m_Triggered(false)
@@ -59,8 +60,9 @@ CSrvGuided::CSrvGuided()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3db0, entered on the CBase sub-object (+0xc).
+// Entered on the CBase sub-object (+0xc).
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3db0
 CSrvGuided::~CSrvGuided()
 {
     // Retail calls the +0x15c slot of Guided's own table (.rdata:06d66698), which from the
@@ -72,7 +74,7 @@ CSrvGuided::~CSrvGuided()
     m_Phantom = nullptr;
 }
 
-// LAB_06cf3d70.
+// Retail: 0x06cf3d70
 unsigned int CSrvGuided::GetTypeBits() const
 {
     return OBJ_GUIDED;
@@ -87,8 +89,8 @@ CGuided* CSrvGuided::Cguided() const
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf3e50 -- vtable +0x164.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3e50
 bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_GUIDED);
@@ -110,8 +112,8 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf3ed0 -- vtable +0x168.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3ed0
 bool CSrvGuided::Find(unsigned int const& id)
 {
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
@@ -120,8 +122,8 @@ bool CSrvGuided::Find(unsigned int const& id)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4310 -- vtable +0x1bc.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4310
 void CSrvGuided::Arm()
 {
     PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
@@ -161,8 +163,8 @@ void CSrvGuided::Arm()
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf3f10 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3f10
 bool CSrvGuided::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
@@ -409,8 +411,8 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4450 -- vtable +0x158.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4450
 bool CSrvGuided::Destroy(int kind, unsigned int objID)
 {
     // GameObject's destroy (FUN_06cee630); its result is not used.
@@ -453,14 +455,16 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// .text:06cf4230 -- Guided's +0x17c, the body Mine::DamageSubObj ports.
+// Guided's +0x17c, the body Mine::DamageSubObj ports.
+// Retail: 0x06cf4230
 void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
     damage.Destroyed = true;
 }
 
-// .text:06cf4240 -- Guided's +0x180, the body Mine::MunitionHit ports.
+// Guided's +0x180, the body Mine::MunitionHit ports.
+// Retail: 0x06cf4240
 void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     if (hit.Munition->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
@@ -472,8 +476,8 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4270 -- vtable +0x1a4.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4270
 void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
     if (hit.Other->GetID() == 0)
@@ -498,9 +502,10 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4ae0 -- CObjectCB slot 0 on the +0x70 sub-object: something entered the
+// CObjectCB slot 0 on the +0x70 sub-object: something entered the
 // proximity phantom.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4ae0
 void CSrvGuided::Added(CObject* obj)
 {
     CObject* const root = GetRoot(obj);
@@ -517,15 +522,17 @@ void CSrvGuided::Added(CObject* obj)
     m_TriggerObjID = id;
 }
 
-// .text:06ce1050 -- CObjectCB slot 1 of Guided's table: nothing.
+// CObjectCB slot 1 of Guided's table: nothing.
+// Retail: 0x06ce1050
 void CSrvGuided::Deleted(CObject* obj)
 {
     (void)obj;
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4b50 -- PhySys::Controller slot 4 on +0x60.
+// PhySys::Controller slot 4 on +0x60.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4b50
 void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
@@ -557,8 +564,9 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4c10 -- IObjAffect +0x48 on the +4 sub-object.
+// IObjAffect +0x48 on the +4 sub-object.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
     if (sourceClient == -1)
@@ -596,7 +604,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
 // Bullet
 // ===========================================================================
 
-// .text:06d09b90.
+// Retail: 0x06d09b90
 unsigned int CSrvBullet::GetTypeBits() const
 {
     return OBJ_BULLET;
@@ -611,8 +619,9 @@ CBeam* CSrvBullet::Cbeam() const
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf4d40 -- vtable +0x164. Same shape as Guided::create.
+// Vtable +0x164. Same shape as Guided::create.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4d40
 bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_BEAM);
@@ -632,7 +641,8 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// .text:06d02cb0 -- the Bullet vtable's +0x168.
+// The Bullet vtable's +0x168.
+// Retail: 0x06d02cb0
 bool CSrvBullet::Find(unsigned int const& id)
 {
     (void)id;
@@ -640,8 +650,8 @@ bool CSrvBullet::Find(unsigned int const& id)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf4dc0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4dc0
 bool CSrvBullet::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
@@ -658,28 +668,32 @@ bool CSrvBullet::Update(float dt)
     return !IsDestroyed();
 }
 
-// .text:06d28880 -- Bullet's +0x17c: nothing.
+// Bullet's +0x17c: nothing.
+// Retail: 0x06d28880
 void CSrvBullet::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
-// .text:06d28880 -- Bullet's +0x180: nothing.
+// Bullet's +0x180: nothing.
+// Retail: 0x06d28880
 void CSrvBullet::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     (void)hit;
     (void)damage;
 }
 
-// .text:06d28880 -- Bullet's +0x184: nothing.
+// Bullet's +0x184: nothing.
+// Retail: 0x06d28880
 void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
     (void)blast;
     (void)damage;
 }
 
-// .text:06d28880 -- Bullet's own +0x1bc: nothing.
+// Bullet's own +0x1bc: nothing.
+// Retail: 0x06d28880
 void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
 {
     (void)arg1;
@@ -687,8 +701,8 @@ void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4e40 -- vtable +0x1a4.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4e40
 void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
     // Owner is CBeam+0xe4 (narrowing not null-tested). Retail never writes the record's

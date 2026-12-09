@@ -6,18 +6,18 @@
 #include "ShipViewControl.h"
 
 #include "Common/Graphics/EngineLight.h"      // CEngineLight, EngineLight*
-#include "GameFlow/ObjectShip.h"    // GFShipApplyCollisionDamage
-#include "Space/Effects/EquipVisualSet.h"  // EquipVisualSet
-#include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
-#include "Space/HUD/HUD.h"  // HUDMatrixRotationY / RotateRows12 / RotateRows01
-#include "Space/HUD/HUDTarget.h"        // HUDInstanceBounds, HUDInverseTransformPoint
-#include "UIPulse.h"       // g_HUDChromeColorRGBA
+#include "GameFlow/ObjectShip.h"
+#include "Space/Effects/EquipVisualSet.h"
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUD.h"
+#include "Space/HUD/HUDTarget.h"
+#include "UIPulse.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
 #include "Common/CliArch.h"
 #include "Common/Archetype.h"
-#include "Common/Csys.h"       // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/GoodList.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
@@ -132,10 +132,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005835f0
 int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield)
 {
-    // FUN_005835f0 (cdecl).
     *outWeapon = nullptr;
     *outShield = nullptr;
     Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(archID);
@@ -158,16 +158,16 @@ int ShipViewEquipmentHPClass(unsigned archID, Archetype::CEquipmentArchetype con
     return hpType;
 }
 
+// Retail: 0x00583690
 int ShipViewEquipDescHPClass(EquipDesc const* desc, Archetype::CEquipmentArchetype const** outWeapon,
                              Archetype::CEquipmentArchetype const** outShield)
 {
-    // FUN_00583690.
     return ShipViewEquipmentHPClass(desc->ArchID, outWeapon, outShield);
 }
 
+// Retail: 0x00585b10
 int ShipViewHPTypeClass(int hpType)
 {
-    // FUN_00585b10.
     switch (hpType)
     {
     case HP_TYPE_TORPEDO:
@@ -235,15 +235,15 @@ int ShipViewHPTypeClass(int hpType)
     }
 }
 
+// Retail: 0x00584710
 int ShipViewHPTypeTableCount()
 {
-    // FUN_00584710.
     return 0x3c;
 }
 
+// Retail: 0x00584720
 int ShipViewHPTypeTableType(int index)
 {
-    // FUN_00584720.
     if (index < 0 || index >= 0x3c)
         return 0;
     return g_ShipViewHPTypeCaptions[index].HPType;
@@ -319,9 +319,9 @@ CShipViewControl::CShipViewControl()
     }
 }
 
+// Retail: 0x00583c30
 CShipViewControl::~CShipViewControl()
 {
-    // FUN_00583c30.
     for (size_t index = 0; index < m_MountHolders.size(); ++index)
         DeleteMountHolder(m_MountHolders[index]);
     m_MountHolders.clear();
@@ -340,9 +340,9 @@ CShipViewControl::~CShipViewControl()
     m_ShipHolder.ReleaseWithAnim();
 }
 
+// Retail: 0x00583b90
 void CShipViewControl::Reset()
 {
-    // FUN_00583b90.
     m_SelHPClass = 0;
     m_SelWeapon = nullptr;
     m_SelShield = nullptr;
@@ -449,12 +449,12 @@ bool CShipViewControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x005842a0
 void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, Vector const* newYpr,
                            Vector const* newViewSize, char const* hardpoint, bool showRect,
                            bool showWire, unsigned const* newRectColor,
                            unsigned const* newWireColor)
 {
-    // FUN_005842a0 (RET 0x24).
     m_RotSpeed = *newRotSpeed;
     m_ViewOffset = *newOffset;
     m_ObjectYpr = *newYpr;
@@ -483,9 +483,9 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
     memcpy(m_WireColor, newWireColor, sizeof(m_WireColor));
 }
 
+// Retail: 0x00584470
 void CShipViewControl::Draw()
 {
-    // LAB_00584470.
     CWin3D::Draw(); // the children; no WinControl mesh
     if (m_Instance == -1)
         return;
@@ -667,7 +667,7 @@ bool CShipViewControl::HitTest(Vector const* ray)
     // LAB_00584bd0 (RET 4): the ray's point at 1000 projected by the Win3D camera, strictly
     // inside the screen rect.
     Vector world;
-    world.x = ray->x * 1000.0f; // DAT_005e4d14
+    world.x = ray->x * 1000.0f;
     world.y = ray->y * 1000.0f;
     world.z = ray->z * 1000.0f;
     float x;
@@ -678,9 +678,9 @@ bool CShipViewControl::HitTest(Vector const* ray)
            (double)m_ScreenRect[1] < y && (double)m_ScreenRect[3] > y;
 }
 
+// Retail: 0x00584c80
 void CShipViewControl::DragRotate(bool start)
 {
-    // FUN_00584c80 (RET 4).
     Vector ray;
     Win3DGetMouseRay(&ray);
     Vector world;
@@ -766,15 +766,15 @@ void CShipViewControl::DragRotate(bool start)
     BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
 }
 
+// Retail: 0x00585070
 void CShipViewControl::SetDragYpr(Vector const* ypr)
 {
-    // FUN_00585070 (RET 4).
     m_DragYpr = *ypr;
 }
 
+// Retail: 0x005850f0
 void CShipViewControl::LoadEquipment(EquipDescList const* list)
 {
-    // FUN_005850f0 (RET 4).
     if (m_Visuals != nullptr)
     {
         m_Visuals->Clear();
@@ -824,9 +824,9 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     }
 }
 
+// Retail: 0x00585380
 void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
 {
-    // FUN_00585380 (RET 8).
     if (newInstance == -1)
     {
         m_Instance = -1;
@@ -894,9 +894,9 @@ void CShipViewControl::SetInstance(long newInstance, bool fixedDistance)
     m_ScreenRect[0] = 0;
 }
 
+// Retail: 0x00585630
 void CShipViewControl::PlaceCamera(int placeMode)
 {
-    // FUN_00585630 (RET 4).
     if (m_Instance == -1)
         return;
 
@@ -962,10 +962,10 @@ void CShipViewControl::PlaceCamera(int placeMode)
     m_Camera.WorldXform.translation = eye.translation;              // +0x3b0
 }
 
+// Retail: 0x00585890
 bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool fixedDistance,
                                bool dpConnect)
 {
-    // FUN_00585890 (RET 0x10).
     if (path == nullptr || path[0] == '\0')
         return m_Instance != -1;
 
@@ -996,9 +996,9 @@ bool CShipViewControl::LoadMesh(char const* path, char const* materialPath, bool
     return m_Instance != -1;
 }
 
+// Retail: 0x00585a90
 bool CShipViewControl::LoadShip(IDString const* newShipID, bool fixedDistance, bool dpConnect)
 {
-    // FUN_00585a90 (RET 0xc).
     LoadEquipment(nullptr);
     m_ShipID.ID = newShipID->ID;
     Archetype::CShipArchetype* const ship = Archetype::GetShip(m_ShipID.ID);
@@ -1043,10 +1043,10 @@ void CShipViewControl::SelectInstance(long newSelection, bool flag, int unused)
     DALib::g_Engine->ReleaseHandle(arch);
 }
 
+// Retail: 0x00585cd0
 void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype const* weapon,
                                     Archetype::CEquipmentArchetype const* shield, bool flag)
 {
-    // FUN_00585cd0 (RET 0x10).
     m_SelHPClass = hpClass;
     m_SelWeapon = weapon;
     m_SelShield = shield;
@@ -1054,9 +1054,9 @@ void CShipViewControl::SelectHPClass(int hpClass, Archetype::CEquipmentArchetype
     m_SelInstance = -1;
 }
 
+// Retail: 0x00585d20
 void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
 {
-    // FUN_00585d20 (RET 8).
     Archetype::CEquipmentArchetype const* weapon = nullptr;
     Archetype::CEquipmentArchetype const* shield = nullptr;
     int const hpClass = ShipViewEquipmentHPClass(desc->ArchID, &weapon, &shield);
@@ -1067,9 +1067,9 @@ void CShipViewControl::SelectEquipDesc(EquipDesc const* desc, bool flag)
     m_SelInstance = -1;
 }
 
+// Retail: 0x00585d90
 void CShipViewControl::SelectGood(unsigned goodID, bool flag)
 {
-    // FUN_00585d90 (RET 8).
     Archetype::CEquipmentArchetype const* weapon = nullptr;
     Archetype::CEquipmentArchetype const* shield = nullptr;
     int hpClass = 0;
@@ -1086,9 +1086,9 @@ void CShipViewControl::SelectGood(unsigned goodID, bool flag)
     m_SelInstance = -1;
 }
 
+// Retail: 0x00585e20
 char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
 {
-    // FUN_00585e20 (RET 4).
     if (itemInstance == -1 || m_Visuals == nullptr)
         return nullptr;
     for (int index = 0; index < m_Visuals->GetCount(); ++index)
@@ -1099,9 +1099,9 @@ char const* CShipViewControl::GetHardpointOfInstance(long itemInstance) const
     return nullptr;
 }
 
+// Retail: 0x00585e80
 long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
 {
-    // FUN_00585e80 (RET 4).
     if (m_Visuals == nullptr)
         return -1;
     CHardpointSummary const* const summary = m_Visuals->GetSummary();
@@ -1115,18 +1115,18 @@ long CShipViewControl::GetInstanceOnHardpoint(char const* name) const
     return -1;
 }
 
+// Retail: 0x00585ef0
 char const* CShipViewControl::FindHardpointForEquipDesc(EquipDesc const* desc,
                                                        bool firstMatch) const
 {
-    // FUN_00585ef0 (RET 8).
     if (desc == nullptr)
         return nullptr;
     return FindHardpointForGood(Arch2Good(desc->ArchID), firstMatch);
 }
 
+// Retail: 0x00585f20
 char const* CShipViewControl::FindHardpointForGood(unsigned goodID, bool firstMatch) const
 {
-    // FUN_00585f20 (RET 8).
     if (m_Visuals == nullptr || goodID == 0)
         return nullptr;
 
@@ -1284,9 +1284,9 @@ void CShipViewControl::ComputeScreenRect(float const* where, bool setCamera)
     m_Camera.ZFar = 10000.0f;
 }
 
+// Retail: 0x005864c0
 intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_005864c0 (RET 0xc).
     if (msg == WIN_PROP_RENDER_FLAGS)
     {
         // Only the low word of A is tested.
@@ -1302,9 +1302,9 @@ intptr_t CShipViewControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Retail: 0x00586510
 bool CShipViewControl::HasHPType(int hpType) const
 {
-    // FUN_00586510 (RET 4).
     for (size_t index = 0; index < m_HPTypes.size(); ++index)
     {
         if (m_HPTypes[index] == hpType)
@@ -1313,9 +1313,9 @@ bool CShipViewControl::HasHPType(int hpType) const
     return false;
 }
 
+// Retail: 0x00586560
 void CShipViewControl::CollectHPTypes(char const* hpName)
 {
-    // FUN_00586560 (RET 4).
     m_HPTypes.clear();
     if (hpName == nullptr || m_ShipID.IsEmpty())
         return;
@@ -1333,9 +1333,9 @@ void CShipViewControl::CollectHPTypes(char const* hpName)
     }
 }
 
+// Retail: 0x00586800
 bool CShipViewControl::HasHPTypeGroup(int group) const
 {
-    // FUN_00586800 (RET 4).
     for (size_t index = 0; index < m_HPTypes.size(); ++index)
     {
         if (HPTypeGroup(m_HPTypes[index]) == group)
@@ -1344,40 +1344,40 @@ bool CShipViewControl::HasHPTypeGroup(int group) const
     return false;
 }
 
+// Retail: 0x005868c0
 void CShipViewControl::SetViewSize(float const* newViewSize)
 {
-    // FUN_005868c0 (RET 4).
     m_ViewSize = {newViewSize[0], newViewSize[1], newViewSize[2]};
 }
 
+// Retail: 0x005868e0
 void CShipViewControl::SetRotSpeed(Vector const* newRotSpeed)
 {
-    // FUN_005868e0 (RET 4).
     m_RotSpeed = *newRotSpeed;
 }
 
+// Retail: 0x00586900
 void CShipViewControl::SetObjectYpr(Vector const* newYpr)
 {
-    // FUN_00586900 (RET 4).
     m_ObjectYpr = *newYpr;
     BuildYprOrientation(&m_ObjectOrientation, &m_ObjectYpr);
 }
 
+// Retail: 0x00586a10
 void CShipViewControl::SetAttachPosition(Vector const* newPosition)
 {
-    // FUN_00586a10 (RET 4).
     m_AttachPos = *newPosition;
 }
 
+// Retail: 0x00586a30
 void CShipViewControl::SetShowRect(bool show)
 {
-    // FUN_00586a30 (RET 4).
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_RECT) | (show ? SHIP_VIEW_SHOW_RECT : 0));
 }
 
+// Retail: 0x00586a50
 void CShipViewControl::SetShowWireframe(bool show)
 {
-    // FUN_00586a50 (RET 4).
     m_ViewFlags = (unsigned char)((m_ViewFlags & ~SHIP_VIEW_SHOW_WIREFRAME) | (show ? SHIP_VIEW_SHOW_WIREFRAME : 0));
 }
 
@@ -1394,9 +1394,9 @@ void CShipViewControl::SetRectColor(float const* rgba)
     m_RectColor[2] = b2;
 }
 
+// Retail: 0x00586af0
 void CShipViewControl::SetWireColor(float const* rgba)
 {
-    // FUN_00586af0 (RET 4).
     unsigned char const b3 = ColorByte(rgba[3]);
     unsigned char const b2 = ColorByte(rgba[2]);
     unsigned char const b1 = ColorByte(rgba[1]);
@@ -1407,9 +1407,9 @@ void CShipViewControl::SetWireColor(float const* rgba)
     m_WireColor[2] = b2;
 }
 
+// Retail: 0x00586b70
 void CShipViewControl::BuildHardpointList()
 {
-    // FUN_00586b70.
     m_HPList.clear();
     if (m_Visuals == nullptr)
         return;
@@ -1499,20 +1499,21 @@ void CShipViewControl::BuildHardpointList()
     }
 }
 
+// Retail: 0x00587050
 int CShipViewControl::GetHardpointListCount() const
 {
-    // FUN_00587050.
     return (int)m_HPList.size();
 }
 
+// Retail: 0x00587070
 ShipViewHPEntry const* CShipViewControl::GetHardpointListEntry(int index) const
 {
-    // FUN_00587070 (RET 4).
     if (index < 0 || (size_t)index >= m_HPList.size())
         return nullptr;
     return &m_HPList[(size_t)index];
 }
 
+// Retail: 0x005a1020
 CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                                    Vector const* newOffset, Vector const* ypr,
                                                    Vector const* newViewSize, char const* hardpoint,
@@ -1520,7 +1521,6 @@ CShipViewControl* CWinControl::CreateShipViewControl(char const* name, Vector co
                                                    unsigned const* rectColor,
                                                    unsigned const* wireColor)
 {
-    // FUN_005a1020 (RET 0x28).
     CWin3D* const created = WinFactoryCreate(name, "ShipViewControl", this, nullptr);
     if (created != nullptr)
     {

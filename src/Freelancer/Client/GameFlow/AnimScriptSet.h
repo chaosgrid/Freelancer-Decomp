@@ -18,26 +18,26 @@
 // +0x10 the script being enumerated (only valid inside Load), +0x14 the fill cursor.
 struct AnimScriptSet
 {
-    int Count;                 // +0x00
-    char** Names;              // +0x04
-    float* Durations;          // +0x08
-    unsigned long Script;      // +0x0c
-    unsigned long LoadScript;  // +0x10
-    int FillCursor;            // +0x14
+    int Count;
+    char** Names;
+    float* Durations;
+    unsigned long Script;
+    unsigned long LoadScript;
+    int FillCursor;
 
     // FUN_00555a40 (thiscall, no arguments) -- zero the table, both handles -1.
     void Init();
     // FUN_00555a70 -- the same stores as FUN_00555a40, in the ECX-relative form.
     void Reset();
-    // FUN_00555a90 -- free every name, both arrays, and close the script through Anim +0x10.
+    // Free every name, both arrays, and close the script through Anim +0x10.
     void Destroy();
-    // FUN_00555b20 (thiscall, RET 4) -- the index of the name equal to Name (strcmp), or -1.
+    // The index of the name equal to Name (strcmp), or -1.
     int Find(char const* name) const;
     // FUN_00555bf0 (thiscall, RET 4) -- take Script and, when it is not -1, count its names
     // (Anim +0x1c with FUN_00555b90), allocate both arrays and fill them (Anim +0x1c with
     // FUN_00555ba0). Returns +0x00.
     int Load(unsigned long newScript);
-    // FUN_00555c70 (thiscall, RET 8) -- Anim +0x24 (PlayScript) on Script with Names[Index].
+    // Anim +0x24 (PlayScript) on Script with Names[Index].
     unsigned long Play(InstanceIndex root, int index);
 };
 

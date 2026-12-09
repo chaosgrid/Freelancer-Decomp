@@ -13,7 +13,6 @@
 struct COMMON_API CLoot : public CSimple
 {
 public:
-    // Retail size 0x74.
     struct CreateParms : CSimple::CreateParms
     {
         unsigned OwnerID;    // +0x5c → this+0xe4
@@ -59,13 +58,13 @@ public:
     void RemoveUnits(unsigned count) { m_Units = m_Units - count; }
 
 private:
-    unsigned m_OwnerID;             // +0xe4
+    unsigned m_OwnerID;
     int m_NameID;                   // +0xe8  IDS override; 0 → falls back to ContentsArch->IdsName
     Archetype::CEquipmentArchetype const* m_ContentsArch; // +0xec  cached resolved pointer (not an id)
-    unsigned m_Units;               // +0xf0
-    float m_ContentsHitPts;         // +0xf4
+    unsigned m_Units;
+    float m_ContentsHitPts;
     float m_OwnerSafeTime;          // +0xf8  counts down from LOOT_OWNER_SAFE_TIME while OwnerId != 0
-    bool m_CanAITractor;           // +0xfc
+    bool m_CanAITractor;
     bool m_Temporary;              // +0xfd (+0xfe/+0xff: alignment, never written)
     unsigned Reserved100;         // +0x100  zeroed/copied by retail ctor/copy-ctor; not read anywhere in this module
 };

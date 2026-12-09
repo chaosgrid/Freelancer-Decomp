@@ -39,7 +39,7 @@ namespace
 
     // Text colours (COLORREF 0x00bbggrr).
     const COLORREF COLOR_ERROR = 0x000000ff;     // .data:004258b8 levels 0 and 1
-    const COLORREF COLOR_DEFAULT = 0x0000ff00;   // .data:004258bc
+    const COLORREF COLOR_DEFAULT = 0x0000ff00;
     const COLORREF COLOR_WARNING = 0x0000ffff;   // .data:004258c0 level 2
     const COLORREF COLOR_PROMPT = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
     const COLORREF COLOR_TEXT = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
@@ -83,7 +83,7 @@ CFLServerView::CFLServerView()
 	ReleaseMutex(g_LogMutex);
 }
 
-// .text:0040df40
+// Retail: 0x0040df40
 CFLServerView::~CFLServerView()
 {
 	WaitForSingleObject(g_LogMutex, INFINITE);
@@ -92,13 +92,13 @@ CFLServerView::~CFLServerView()
 	ReleaseMutex(g_LogMutex);
 }
 
-// .text:0040e040
+// Retail: 0x0040e040
 BOOL CFLServerView::PreCreateWindow(CREATESTRUCT& cs)
 {
 	return CRichEditView::PreCreateWindow(cs);
 }
 
-// .text:0040e050
+// Retail: 0x0040e050
 void CFLServerView::OnInitialUpdate()
 {
 	CRichEditView::OnInitialUpdate();
@@ -114,18 +114,19 @@ void CFLServerView::OnInitialUpdate()
 	}
 }
 
-// .text:0040e160
+// Retail: 0x0040e160
 BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 {
 	return DoPreparePrinting(info);
 }
 
-// .text:0040e170 — deactivate an in-place item that belongs to this view.
+// Deactivate an in-place item that belongs to this view.
 // Deviation: retail runs the base OnDestroy first, which Release()s m_lpRichEditOle without
 // clearing it, then GetInPlaceActiveItem calls IRichEditOle::GetObject through that pointer.
 // The 2003 riched20 still held the object; the MFC 14 / msftedit control frees it on that
 // Release. One extra reference across the retail-order query keeps it alive (deviations.md:
 // "FLServer: IRichEditOle reference across OnDestroy").
+// Retail: 0x0040e170
 void CFLServerView::OnDestroy()
 {
 	IRichEditOle* const richEditOle = m_lpRichEditOle;
@@ -145,13 +146,13 @@ void CFLServerView::OnDestroy()
 	}
 }
 
-// .text:0040e680
+// Retail: 0x0040e680
 void CFLServerView::OnKeyDown(UINT charValue, UINT repCnt, UINT flags)
 {
 	CRichEditView::OnKeyDown(charValue, repCnt, flags);
 }
 
-// .text:0040e280
+// Retail: 0x0040e280
 bool CFLServerView::TrimLines()
 {
 	CRichEditCtrl& ctrl = GetRichEditCtrl();
@@ -173,7 +174,7 @@ bool CFLServerView::TrimLines()
 	return true;
 }
 
-// .text:0040e330
+// Retail: 0x0040e330
 int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 {
 	WaitForSingleObject(g_LogMutex, INFINITE);

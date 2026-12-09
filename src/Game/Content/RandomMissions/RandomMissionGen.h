@@ -7,7 +7,7 @@
 // offer walk (offer node, tree paths, path filters) and the building of the TU61 offer (the
 // offer classes are in RandomMissionOffer.h; the voice properties are in Comms/Voices.h).
 //
-// Retail: Content.dll, TU63.
+// Retail: Content.dll.
 
 #pragma once
 
@@ -29,7 +29,7 @@ struct CSystemInfo;
 // TU63 -- random pick among the solar formations (DAT_06fd0e34) whose mandatory slot types
 // are all in SpawnTypes and whose mandatory + optional types cover SpawnTypes. Callers:
 // FUN_06f9ac80, FUN_06f9bee0.
-RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes); // FUN_06f97d90
+RmSolarFormation* __cdecl PickSolarFormation(std::vector<int> const* spawnTypes);
 
 // TU63 FUN_06f98010 (cdecl): the zone shown as TARGET_ZONE for Position in System -- of the
 // named zones within 1.0 of it (pub::System::InZones, at most 0x14) the one with the smallest
@@ -42,7 +42,7 @@ unsigned int __cdecl GetRmZoneAtPosition(CSystemInfo const* system, Vector const
 // ---------------------------------------------------------------------------------------
 extern std::map<int, std::vector<float>> g_RmNpcRankToDifficulty;
 
-void __cdecl LoadNpcRankToDifficulty(INIReader* reader);                        // FUN_06f98540
+void __cdecl LoadNpcRankToDifficulty(INIReader* reader);
 
 // ---------------------------------------------------------------------------------------
 // TU63 -- difficulty -> money (RandomMissions\Diff2Money.ini, read inline by the
@@ -51,7 +51,7 @@ void __cdecl LoadNpcRankToDifficulty(INIReader* reader);                        
 // ---------------------------------------------------------------------------------------
 extern std::map<float, int> g_RmDiff2Money;
 
-unsigned int __cdecl RmDifficultyToMoney(float difficulty);                      // FUN_06f98380
+unsigned int __cdecl RmDifficultyToMoney(float difficulty);
 
 // TU44 FUN_06f35b50: keep the two leading decimal digits of an amount above 100 and round
 // the third to 0 or 5 in the second place's unit (called by FUN_06f98380).
@@ -70,14 +70,14 @@ private:
     std::vector<unsigned int> m_Groups;           // +0x08 (alloc byte) / +0x0c..+0x14
 
 public:
-    CRmAllGroupsEnumerator();                   // FUN_06f98bf0
-    ~CRmAllGroupsEnumerator();                  // FUN_06f98c90
-    char Execute(unsigned int groupID) override; // LAB_06f98c20
+    CRmAllGroupsEnumerator();
+    ~CRmAllGroupsEnumerator();
+    char Execute(unsigned int groupID) override;
 
     std::vector<unsigned int> const& GetGroups() const { return m_Groups; }
 };
 
-extern CRmAllGroupsEnumerator* g_RmAllGroups;    // DAT_06fd3d8c
+extern CRmAllGroupsEnumerator* g_RmAllGroups;
 
 // ---------------------------------------------------------------------------------------
 // TU63 -- difficulty window (retail 0xc bytes, vtable 06fbd3f0):
@@ -88,23 +88,23 @@ extern CRmAllGroupsEnumerator* g_RmAllGroups;    // DAT_06fd3d8c
 struct CRmDifficultyWindow
 {
 private:
-    float m_Min;                                  // +0x04
-    float m_Max;                                  // +0x08
+    float m_Min;
+    float m_Max;
 
 public:
     CRmDifficultyWindow();                      // inline at FUN_06f9efb0 (0, 0)
-    CRmDifficultyWindow(float inMin, float inMax); // FUN_06f9d500
+    CRmDifficultyWindow(float inMin, float inMax);
     virtual ~CRmDifficultyWindow();
-    virtual bool IsInRange(float difficulty) const;                   // LAB_06f9cfa0
-    virtual bool Overlaps(CRmDifficultyWindow const* other) const;     // LAB_06f98cc0
-    virtual void Parse(INIReader* reader);                            // LAB_06f98d10
-    virtual void Set(float inMin, float inMax);                        // LAB_06f9cfd0
+    virtual bool IsInRange(float difficulty) const;
+    virtual bool Overlaps(CRmDifficultyWindow const* other) const;
+    virtual void Parse(INIReader* reader);
+    virtual void Set(float inMin, float inMax);
 
     float GetMin() const { return m_Min; }
     float GetMax() const { return m_Max; }
 
-    bool Equals(CRmDifficultyWindow const* other) const;              // FUN_06f98dc0
-    void Add(CRmDifficultyWindow const* other);                        // FUN_06f9dcb0
+    bool Equals(CRmDifficultyWindow const* other) const;
+    void Add(CRmDifficultyWindow const* other);
 };
 
 // TU63 -- list of difficulty windows (retail 0x10 bytes, vtable 06fbd50c: [0] scalar
@@ -115,8 +115,8 @@ struct CRmDifficultyWindowList
     std::list<CRmDifficultyWindow> Windows;     // +0x04 (alloc byte) / +0x08 head, +0x0c size
 
     virtual ~CRmDifficultyWindowList();
-    void AddUnique(CRmDifficultyWindow const* window);                 // FUN_06f98d40
-    void PushBack(CRmDifficultyWindow const* window);                  // FUN_06f9f860
+    void AddUnique(CRmDifficultyWindow const* window);
+    void PushBack(CRmDifficultyWindow const* window);
 
 };
 
@@ -131,7 +131,7 @@ enum RmOfferTextForm
 // TU63 -- one "offer_text" line entry (retail 0x18 bytes).
 struct RmOfferTextEntry
 {
-    int StrID;                                  // +0x00
+    int StrID;
     int Form;                                   // +0x04 singular 1, plural 2, default 3
     std::vector<int> Params;                    // +0x08 (alloc byte) / +0x0c..+0x14
                                                 //       g_RmTextParamNames values
@@ -151,8 +151,8 @@ private:
 
 public:
     CRmOfferText();
-    virtual void Parse(INIReader* reader);     // FUN_06f99010
-    virtual bool IsEmpty() const;               // LAB_06f99390
+    virtual void Parse(INIReader* reader);
+    virtual bool IsEmpty() const;
     // Slot 2, FUN_06f993c0: per entry whose Form passes (see the .cpp), a mad-lib FmtStr is
     // appended to *Out. The two flags are the offer group's and the hostile group's
     // CFactionProps::SingularNickname (the only caller is FUN_06f9e1f0).
@@ -167,16 +167,16 @@ public:
 // signed key compare).
 struct CRmObjectiveText
 {
-    std::map<int, CRmParamText> Texts;          // +0x04
+    std::map<int, CRmParamText> Texts;
 
-    virtual char Parse(INIReader* reader, unsigned int index);        // FUN_06f99560
+    virtual char Parse(INIReader* reader, unsigned int index);
 };
 
 // TU63 -- one line of a comm sequence (retail 0x48 bytes; vector insert FUN_06ed5080).
 struct RmCommLine
 {
     int Speaker;                                // +0x00 g_RmCommTargetNames value, default 1
-    unsigned int Length;                        // +0x04
+    unsigned int Length;
     char Text[0x40];                            // +0x08 at most 0x3f characters
 
     RmCommLine();
@@ -193,12 +193,12 @@ struct RmCommSequence
     // every VignetteParams.ini line); nothing reads it.
     // +0x0c / +0x10 values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
     // * rand() / 32768 (FUN_06f9e770).
-    float MinDelay;                             // +0x0c
-    float MaxDelay;                             // +0x10
+    float MinDelay;
+    float MaxDelay;
     std::vector<RmCommLine> Lines;             // +0x14 (alloc byte) / +0x18..+0x20
 
     RmCommSequence();
-    void Parse(INIReader* reader);             // FUN_06f98df0
+    void Parse(INIReader* reader);
 };
 
 // TU63 -- per-node parameters (retail 0xd0 bytes, vtable 06fbd554: [0] scalar deleting
@@ -208,10 +208,10 @@ struct CRmVignetteParams
 {
     float Weight;                               // +0x04 0 in the ctor; 0 -> 1.0 after a node
     std::vector<CRmOfferText> OfferTexts;       // +0x08 (alloc byte) / +0x0c..+0x14
-    CRmObjectiveText ObjectiveText;             // +0x18
-    CRmParamText FailureText;                   // +0x30
-    CRmParamText RewardText;                    // +0x60
-    CRmDifficultyWindow Difficulty;             // +0x90
+    CRmObjectiveText ObjectiveText;
+    CRmParamText FailureText;
+    CRmParamText RewardText;
+    CRmDifficultyWindow Difficulty;
     std::vector<unsigned int> OfferGroups;      // +0x9c (alloc byte) / +0xa0..+0xa8
     std::vector<unsigned int> HostileGroups;    // +0xac (alloc byte) / +0xb0..+0xb8
     std::vector<RmCommSequence> CommSequences; // +0xbc (alloc byte) / +0xc0..+0xc8
@@ -220,9 +220,9 @@ struct CRmVignetteParams
 private:
 
 public:
-    CRmVignetteParams();                        // FUN_06f9efb0
-    virtual ~CRmVignetteParams();               // FUN_06f9f100
-    virtual char ParseKey(INIReader* reader);  // FUN_06f998c0
+    CRmVignetteParams();
+    virtual ~CRmVignetteParams();
+    virtual char ParseKey(INIReader* reader);
 
 };
 
@@ -232,20 +232,20 @@ public:
 struct CRmVignetteNode
 {
     IDString Nickname;                         // +0x04 CreateID("nickname"/"documentation")
-    unsigned int NodeID;                        // +0x08 -1
+    unsigned int NodeID;
     std::vector<unsigned int> Parents;          // +0x0c (alloc byte) / +0x10..+0x18
                                                 //       filled by FUN_06f9dd50
     std::vector<unsigned int> Children;         // +0x1c (alloc byte) / +0x20..+0x28
-    bool Implemented;                          // +0x2c 1
+    bool Implemented;
     CRmDifficultyWindowList Windows;            // +0x30 filled by FUN_06f9dad0
-    CRmVignetteParams Params;                   // +0x40
+    CRmVignetteParams Params;
     float FirstChildChance;                     // +0x110 -1.0: chance of the first child
                                                 //       on a path (FUN_06f9d070); -1 means
                                                 //       1 / child count. No loader writes it.
 
     CRmVignetteNode();
-    virtual void Load(INIReader* reader);      // LAB_06f99e40
-    bool ParseCommonKey(INIReader* reader);    // FUN_06f99d60
+    virtual void Load(INIReader* reader);
+    bool ParseCommonKey(INIReader* reader);
 };
 
 // ---------------------------------------------------------------------------------------
@@ -254,19 +254,19 @@ struct CRmVignetteNode
 // ---------------------------------------------------------------------------------------
 struct RmOfferQuery
 {
-    int OfferGroup;                             // +0x00 -1
-    unsigned int EnemyGroup;                    // +0x04 -1
+    int OfferGroup;
+    unsigned int EnemyGroup;
     int Reward;                                 // +0x08 0 (compared signed by BuildOffer)
-    float RepReward;                            // +0x0c 0
-    float RepHit;                               // +0x10 0
-    unsigned int OfferBase;                     // +0x14 0
-    float Difficulty;                           // +0x18 DAT_06fbcbc0 (0.0)
-    unsigned int ObjectiveZone;                 // +0x1c 0
-    Vector ObjectivePos;                        // +0x20 0
-    unsigned int PlayerID;                      // +0x2c 0
-    unsigned int DestSys;                       // +0x30 0
+    float RepReward;
+    float RepHit;
+    unsigned int OfferBase;
+    float Difficulty;
+    unsigned int ObjectiveZone;
+    Vector ObjectivePos;
+    unsigned int PlayerID;
+    unsigned int DestSys;
 
-    RmOfferQuery();                            // FUN_06f9cac0
+    RmOfferQuery();
 };
 
 // TU63 decision path of the vignette tree (RandomMission.h).
@@ -304,7 +304,7 @@ struct RmShipBlock
     // FUN_06f979b0: non-zero -> the first ship carries a critical loot (FUN_06f95cd0 of
     // Field_0x14); 0 -> a bonus loot when the drop chance roll succeeds.
     unsigned char DropsCriticalLoot;
-    RmShipSize Size;                           // +0x08 FUN_06f98780
+    RmShipSize Size;
     int CriticalLootMode;                       // FUN_06f979b0 critical loot (FUN_06f95cd0)
     int SpawnTriggerMode;                       // -> ship group +0x04
     int SpawnTriggerParam;                      // -> ship group +0x08
@@ -357,12 +357,12 @@ private:
 
 public:
     CRmPathFilter();                            // inline at 06f9e9e0
-    virtual int Slot00() const;                 // FUN_06ea1450: 0. TODO: name unknown
-    virtual bool HasMissionType() const;        // FUN_06f9a170
-    virtual bool ApplyNode(CRmVignetteNode const* node, char bit);    // FUN_06f9a1a0
-    virtual CRmPathFilter* Specialize() const;  // FUN_06f9a270
-    virtual bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer); // FUN_06f9a410
-    virtual bool SupportsTextParam(int param) const;                  // LAB_06f9a430
+    virtual int Slot00() const;                 // 0. TODO: name unknown
+    virtual bool HasMissionType() const;
+    virtual bool ApplyNode(CRmVignetteNode const* node, char bit);
+    virtual CRmPathFilter* Specialize() const;
+    virtual bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer);
+    virtual bool SupportsTextParam(int param) const;
 };
 
 // Destroy-solars filter (retail 0x1c, vtable 06fbd034; built by FUN_06f9a270 with the base
@@ -387,11 +387,11 @@ private:
 
 public:
     CRmDestroySolarsFilter();                   // inline at 06f9a2aa / 06f9a6aa
-    bool HasMissionType() const override;       // FUN_06f06190: m_Cavalry
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // LAB_06f9a470
-    CRmPathFilter* Specialize() const override; // FUN_06f9a690
-    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override; // FUN_06f9a700
-    bool SupportsTextParam(int param) const override;                 // FUN_06f9abe0
+    bool HasMissionType() const override;       // m_Cavalry
+    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    CRmPathFilter* Specialize() const override;
+    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
+    bool SupportsTextParam(int param) const override;
     // Slot 6 (+0x18), new in this class (vtables 06fbd034 and 06fbd164): LAB_06ee9e10,
     // returns 1. TODO: name -- no +0x18 call on a filter found in TU63.
     virtual int Slot06() const;
@@ -413,8 +413,8 @@ public:
 // false), so no later node changes it; 3/4/5 are the destroy-solars ones.
 struct CRmCavalryFilter : CRmDestroySolarsFilter
 {
-    bool HasMissionType() const override;       // FUN_06ea1480
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // FUN_06f9a6f0
+    bool HasMissionType() const override;
+    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
 };
 
 // Indices of CRmAssassinateFilter::Flags, named after the path node that sets each one
@@ -457,16 +457,16 @@ enum RmAssassinateNode
 struct CRmAssassinateFilter : CRmPathFilter
 {
 private:
-    bool m_Flags[RM_ASN_NODE_COUNT];                 // +0x0c..+0x26
+    bool m_Flags[RM_ASN_NODE_COUNT];
 
 public:
-    CRmAssassinateFilter();                     // FUN_06f9b390
+    CRmAssassinateFilter();
     int Slot00() const override;                // LAB_06f9a400: assassinate_ship ? 2 : 3
-    bool HasMissionType() const override;       // FUN_06ea1480
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // FUN_06f9b3f0
-    CRmPathFilter* Specialize() const override; // FUN_06ea1450: null
-    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override; // FUN_06f9b790
-    bool SupportsTextParam(int param) const override;                 // FUN_06f9ba50
+    bool HasMissionType() const override;
+    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
+    CRmPathFilter* Specialize() const override; // Null
+    bool CreateOffer(RmOfferQuery const* query, CRmOffer** outOffer) override;
+    bool SupportsTextParam(int param) const override;
 
     // FUN_06f9c100: the target's ship groups at a random point of a ring
     // around the objective (pre-battle or main-battle wave, the target group itself carrying
@@ -496,14 +496,14 @@ extern char const* const g_RmAssassinateNodeNames[RM_ASN_NODE_COUNT];
 // offers are created by the base CreateOffer, i.e. never.
 struct CRmDestroyShipsFilter : CRmPathFilter
 {
-    bool HasMissionType() const override;       // FUN_06ea1480
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // FUN_06f9a6f0
+    bool HasMissionType() const override;
+    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
 };
 
 struct CRmLootItemFilter : CRmPathFilter
 {
-    bool HasMissionType() const override;       // FUN_06ea1480
-    bool ApplyNode(CRmVignetteNode const* node, char bit) override;   // FUN_06f9a6f0
+    bool HasMissionType() const override;
+    bool ApplyNode(CRmVignetteNode const* node, char bit) override;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -522,7 +522,7 @@ struct CRandomMissionGenerator;
 struct CRmGeneratorRegistration
 {
     explicit CRmGeneratorRegistration(CRandomMissionGenerator* generator);
-    ~CRmGeneratorRegistration();                // FUN_06f9fc10
+    ~CRmGeneratorRegistration();
 };
 
 struct CRandomMissionGenerator : private CRmGeneratorRegistration
@@ -537,28 +537,28 @@ private:
                                                 //       (insert FUN_06fa0e70, unsigned keys)
 
 public:
-    CRandomMissionGenerator();                  // FUN_06f9d550
+    CRandomMissionGenerator();
     virtual ~CRandomMissionGenerator();         // FUN_06f9d970 / sdtor FUN_06f9d880
-    virtual void Load(INIReader* reader);      // FUN_06f9ecb0
+    virtual void Load(INIReader* reader);
     // Slot 2, LAB_06f9f600 (node dtor FUN_06fa58a0).
     virtual void Unload();
     // Slot 3, FUN_06f9f6d0 (called through the vtable by FUN_06ef09c0).
     virtual bool BuildOffer(RmOfferQuery const* query, CRmOffer** outOffer,
                             CRmTreePath* outPath);
 
-    void Link();                                                      // FUN_06f9dd50
-    void DisableChildren(std::vector<unsigned int> const* childIDs);  // FUN_06f9da60
-    void PropagateDifficultyWindows(unsigned int nodeID);             // FUN_06f9dad0
+    void Link();
+    void DisableChildren(std::vector<unsigned int> const* childIDs);
+    void PropagateDifficultyWindows(unsigned int nodeID);
 
     // Offer construction helpers of BuildOffer (slot 3 above).
-    unsigned int PickOfferNode(RmOfferQuery const* query);           // FUN_06f9cb00
+    unsigned int PickOfferNode(RmOfferQuery const* query);
     bool ChooseTreePath(CRmTreePath* outPath, unsigned int offerNodeID, float difficulty,
-                        int offerGroup);                              // FUN_06f9d2b0
+                        int offerGroup);
     void CollectTreePaths(std::vector<CRmTreePath>* outPaths, unsigned int nodeID,
-                          CRmDifficultyWindow window, int offerGroup); // FUN_06f9cd00
-    CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);       // FUN_06f9d070
+                          CRmDifficultyWindow window, int offerGroup);
+    CRmTreePath* PickTreePath(std::vector<CRmTreePath>* paths);
     bool BuildOfferFromPath(CRmTreePath const* path, RmOfferQuery const* query,
-                            CRmOffer** outOffer);                     // FUN_06f9e9b0
+                            CRmOffer** outOffer);
     // FUN_06f9e770: the comm sequences of every node on Path go into the vignette offer's
     // General component; the holder argument is released on return.
     void BuildCommSequences(CRmTreePath const* path, RmRef<CRmOffer> offer);
@@ -573,4 +573,4 @@ public:
                          CRmObjectiveText const* texts, CRmPathFilter* filter);
 };
 
-extern CRandomMissionGenerator* g_RandomMissionGenerator;  // DAT_06fcf25c
+extern CRandomMissionGenerator* g_RandomMissionGenerator;

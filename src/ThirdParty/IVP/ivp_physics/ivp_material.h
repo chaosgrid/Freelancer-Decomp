@@ -48,23 +48,22 @@ public:
     // record SolverMode) and FUN_06353b50; zeroed by FUN_0634bec0.
     int32_t SecondFrictionXEnabled;
 
-    virtual float get_friction_factor() = 0;        // slot 0
-    virtual float get_second_friction_factor() = 0; // slot 1
-    virtual float get_elasticity() = 0;             // slot 2
-    virtual float get_adhesion() = 0;               // slot 3
-    virtual const char* get_name() = 0;             // slot 4
+    virtual float get_friction_factor() = 0;
+    virtual float get_second_friction_factor() = 0;
+    virtual float get_elasticity() = 0;
+    virtual float get_adhesion() = 0;
+    virtual const char* get_name() = 0;
     // slot 5: FUN_0634bdf0 (deleting) -> FUN_0634bde0 (stamp 063a5534).
     virtual ~IVP_Material() {}
 };
 
-// Retail size 0x1c.
 class IVP_Material_Simple : public IVP_Material
 {
 public:
-    float FrictionFactor;       // +0x0c  slot 0 (06261db0)
-    float SecondFrictionFactor; // +0x10  slot 1 (06263ba0)
-    float Elasticity;           // +0x14  slot 2 (06332f60)
-    float Adhesion;             // +0x18  slot 3 (0634beb0)
+    float FrictionFactor;
+    float SecondFrictionFactor;
+    float Elasticity;
+    float Adhesion;
 
     // FUN_0634bec0
     IVP_Material_Simple(float FrictionValue, float ElasticityValue);
@@ -89,7 +88,6 @@ public:
     // +0x04: the ctor argument; slot 5 deletes the manager when it is set.
     int32_t DeleteOnEnvDelete;
 
-    // FUN_0634bd80
     explicit IVP_Material_Manager(int32_t DeleteOnEnvDeleteIn)
         : DeleteOnEnvDelete(DeleteOnEnvDeleteIn)
     {
@@ -98,14 +96,13 @@ public:
     // slot 0, FUN_0634be10: both arguments ignored; returns one process-wide
     // IVP_Material_Simple(0.5f, 0.5f), created on first use.
     virtual IVP_Material* get_material_by_index(const IVP_U_Point* WorldPosition, int Index);
-    // slot 1, LAB_0634bcf0: product of both sides' slot 0.
+    // Product of both sides' slot 0.
     virtual float get_friction_factor(IVP_Impact_Solver_Long_Term* Contact);
-    // slot 2, LAB_0634bd20: product of both sides' slot 2.
+    // Product of both sides' slot 2.
     virtual float get_elasticity(IVP_Impact_Solver_Long_Term* Contact);
-    // slot 3, LAB_0634bd50: sum of both sides' slot 3.
+    // Sum of both sides' slot 3.
     virtual float get_adhesion(IVP_Impact_Solver_Long_Term* Contact);
-    // slot 4, LAB_0634bdc0: scalar deleting destructor.
+    // Scalar deleting destructor.
     virtual ~IVP_Material_Manager() {}
-    // slot 5, LAB_0634bda0
     virtual void environment_will_be_deleted(IVP_Environment* Environment);
 };

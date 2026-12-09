@@ -10,19 +10,19 @@
 
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj::m_JumpState
 #include "Interface/EventHandler.h"    // CEventHandler::RegisterEvent (FUN_005760d0)
-#include "Space/HUD/HUDTarget.h"              // HUDIsMousePickBlocked (FUN_0045a740)
+#include "Space/HUD/HUDTarget.h"
 #include "Common/CliArch.h"                  // Archetype::CCliShipArchetype (ship companion camera block)
-#include "FirstPersonCamera.h"      // g_FirstPersonMathEngine (DAT_00675220)
-#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
+#include "FirstPersonCamera.h"
+#include "Common/Graphics/OpenGL.h"
 
 #include "Common/Archetype.h"        // Archetype::Root::Companion (+0x04)
-#include "Common/Object.h"          // CObject::get_archetype
-#include "Common/Csys.h"             // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/IObjInspectImpl.h"            // GetBehaviorManager, IBehaviorManager
+#include "Common/Object.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
-#include "Math/VectorX87.h" // LengthX87
+#include "Math/VectorX87.h"
 
 #include <math.h>
 #include <string.h>
@@ -63,7 +63,8 @@ namespace
         return g_FirstPersonMathEngine;
     }
 
-    // FUN_00423b30: Out = A + B, z summed first, each sum rounded to float.
+    // Out = A + B, z summed first, each sum rounded to float.
+    // Retail: 0x00423b30
     void Vec3AddStored(Vector* out, const float* a, const float* b)
     {
         const float z = static_cast<float>(static_cast<double>(a[2]) + b[2]);
@@ -74,7 +75,8 @@ namespace
         out->z = z;
     }
 
-    // FUN_0051a0c0: Out = A x B, terms in double, rounded to float.
+    // Out = A x B, terms in double, rounded to float.
+    // Retail: 0x0051a0c0
     void Vec3CrossStored(Vector* out, const Vector* a, const Vector* b)
     {
         const double z = static_cast<double>(a->x) * b->y - static_cast<double>(a->y) * b->x;
@@ -85,7 +87,8 @@ namespace
         out->z = static_cast<float>(z);
     }
 
-    // FUN_0041a390: scale by 1.0f / length (unrounded), each product rounded.
+    // Scale by 1.0f / length (unrounded), each product rounded.
+    // Retail: 0x0041a390
     void Vec3NormaliseInPlace(Vector* v)
     {
         const double inv = 1.0f / LengthX87(*v);
@@ -94,7 +97,8 @@ namespace
         v->z = static_cast<float>(inv * v->z);
     }
 
-    // FUN_004cbf40: (a.z*b.z + a.y*b.y) + a.x*b.x, unrounded.
+    // (a.z*b.z + a.y*b.y) + a.x*b.x, unrounded.
+    // Retail: 0x004cbf40
     double Vec3DotZyx(const Vector* a, const Vector* b)
     {
         double sum = static_cast<double>(a->z) * b->z + static_cast<double>(a->y) * b->y;
@@ -162,9 +166,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0051a140
 Matrix* CockpitMulMatrix(Matrix* out9, const Matrix* a9, const Matrix* b9)
 {
-    // FUN_0051a140.
     Matrix product;
     CockpitMathEngine()->MulMatrix(product, *a9, *b9);
     *out9 = product;
@@ -192,9 +196,9 @@ bool CThirdPersonCamera::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x005187c0
 const char* ThirdPersonCameraGetName()
 {
-    // 0x005187c0.
     return "ThirdPerson";
 }
 
@@ -207,15 +211,15 @@ void CThirdPersonCamera::Construct()
     m_HardpointPos.y = 0.0f;
     m_HardpointPos.z = 0.0f;
 
-    m_HardpointOrient.e[2][1] = 0.0f;   // retail +0x128
-    m_HardpointOrient.e[2][0] = 0.0f;   // retail +0x124
-    m_HardpointOrient.e[1][2] = 0.0f;   // retail +0x120
-    m_HardpointOrient.e[1][0] = 0.0f;   // retail +0x118
-    m_HardpointOrient.e[0][2] = 0.0f;   // retail +0x114
-    m_HardpointOrient.e[0][1] = 0.0f;   // retail +0x110
-    m_HardpointOrient.e[2][2] = 1.0f;   // retail +0x12c
-    m_HardpointOrient.e[1][1] = 1.0f;   // retail +0x11c
-    m_HardpointOrient.e[0][0] = 1.0f;   // retail +0x10c
+    m_HardpointOrient.e[2][1] = 0.0f;
+    m_HardpointOrient.e[2][0] = 0.0f;
+    m_HardpointOrient.e[1][2] = 0.0f;
+    m_HardpointOrient.e[1][0] = 0.0f;
+    m_HardpointOrient.e[0][2] = 0.0f;
+    m_HardpointOrient.e[0][1] = 0.0f;
+    m_HardpointOrient.e[2][2] = 1.0f;
+    m_HardpointOrient.e[1][1] = 1.0f;
+    m_HardpointOrient.e[0][0] = 1.0f;
 
     // The look offset {0, 7, 60}.
     m_LookOffsetX = 0.0f;
@@ -232,38 +236,38 @@ void CThirdPersonCamera::Construct()
     m_SmoothedSpeed = 0.0f;
     m_PrevSpeed = 0.0f;
     m_CameraLevelEnabled = 1;
-    m_LookAheadMultiplier = 0.05f;      // 0x3d4ccccd
-    m_AccelerationLimit = 40.0f;        // 0x42200000
+    m_LookAheadMultiplier = 0.05f;
+    m_AccelerationLimit = 40.0f;
 
     // The orientation history, identity.
-    m_ResetOrient.e[2][2] = 1.0f;   // retail +0x178
-    m_ResetOrient.e[1][1] = 1.0f;   // retail +0x168
-    m_ResetOrient.e[0][0] = 1.0f;   // retail +0x158
-    m_ResetOrient.e[2][1] = 0.0f;   // retail +0x174
-    m_ResetOrient.e[2][0] = 0.0f;   // retail +0x170
-    m_ResetOrient.e[1][2] = 0.0f;   // retail +0x16c
-    m_ResetOrient.e[1][0] = 0.0f;   // retail +0x164
-    m_ResetOrient.e[0][2] = 0.0f;   // retail +0x160
-    m_ResetOrient.e[0][1] = 0.0f;   // retail +0x15c
+    m_ResetOrient.e[2][2] = 1.0f;
+    m_ResetOrient.e[1][1] = 1.0f;
+    m_ResetOrient.e[0][0] = 1.0f;
+    m_ResetOrient.e[2][1] = 0.0f;
+    m_ResetOrient.e[2][0] = 0.0f;
+    m_ResetOrient.e[1][2] = 0.0f;
+    m_ResetOrient.e[1][0] = 0.0f;
+    m_ResetOrient.e[0][2] = 0.0f;
+    m_ResetOrient.e[0][1] = 0.0f;
 
     // The turn angles (radians) and the look-ahead slerp.
-    m_VerticalTurnUpAngle = 0.1f;          // 0x3dcccccd
-    m_TurnLookAheadSlerpAmount = 0.5f;     // 0x3f000000
-    m_HorizontalTurnAngle = 0.2f;          // 0x3e4ccccd
-    m_VerticalTurnDownAngle = 0.2f;        // 0x3e4ccccd
+    m_VerticalTurnUpAngle = 0.1f;
+    m_TurnLookAheadSlerpAmount = 0.5f;
+    m_HorizontalTurnAngle = 0.2f;
+    m_VerticalTurnDownAngle = 0.2f;
 
     m_UpAxis.y = 1.0f;
     m_UpAxis.x = 0.0f;
     m_UpAxis.z = 0.0f;
 
-    m_TurnRateScale = 2.0f;                // 0x40000000
+    m_TurnRateScale = 2.0f;
     m_LevelAxis.x = 0.0f;
     m_LevelAxis.y = 0.0f;
-    m_LevelAxis.z = -1.0f;                // 0xbf800000
+    m_LevelAxis.z = -1.0f;
     m_PrevAngularRate = 0.0f;
     m_Initialised = 0;
 
-    m_AngularSlerpMultiplier = 2.0f;       // 0x40000000
+    m_AngularSlerpMultiplier = 2.0f;
     m_AngularAcceleration = 0.049087385f;  // 0x3d490fdb (pi / 64)
 
     // Not written by the retail ctor (the controller is zeroed static storage):
@@ -277,9 +281,9 @@ bool CThirdPersonCamera::Activate(int const* viewRect4)
     return CHUDCamera::Activate(viewRect4);
 }
 
+// Retail: 0x00518af0
 void CThirdPersonCamera::Attach(IObjRW* object)
 {
-    // LAB_00518af0 (slot 0x58).
     CHUDCamera::Attach(object);
 
     // The second offset vector, on every attach.
@@ -341,7 +345,7 @@ void CThirdPersonCamera::Attach(IObjRW* object)
         {
             m_HardpointPos.x = 0.0f;
             m_HardpointPos.y = 0.0f;
-            m_HardpointPos.z = -4.0f;   // 0xc0800000
+            m_HardpointPos.z = -4.0f;
             m_HardpointOrient.e[2][2] = 1.0f;
             m_HardpointOrient.e[1][1] = 1.0f;
             m_HardpointOrient.e[0][0] = 1.0f;
@@ -406,9 +410,9 @@ void CThirdPersonCamera::Update(float deltaSeconds)
     m_Initialised = 0;
 }
 
+// Retail: 0x00518f20
 bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
 {
-    // FUN_00518f20.
     if (WatchedShip(this) == nullptr)
         return false;
 
@@ -781,7 +785,7 @@ void CThirdPersonCamera::TurnAndPlace(Matrix& m, Matrix const* shipRot, Vector c
         Vec3NormaliseInPlace(&up);
         SetColumn(targetFrame, 0, &right);
         SetColumn(targetFrame, 1, &up);
-        Vector back = {-levelDir.x, -levelDir.y, -levelDir.z};   // FUN_00411350
+        Vector back = {-levelDir.x, -levelDir.y, -levelDir.z};
         SetColumn(targetFrame, 2, &back);
     }
     else

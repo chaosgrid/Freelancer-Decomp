@@ -14,7 +14,6 @@
 
 #include "ServerControl.h"
 
-// .data:004278c0
 unsigned int g_ServerVersion = 0;
 
 // Helpers local to this file.
@@ -27,6 +26,7 @@ namespace
     const wchar_t g_EmptyWide[1] = { 0 };
 } // namespace
 
+// Retail: 0x0040aee0
 bool LoadStringChecked(CString& out, UINT id)
 {
 	const bool loaded = out.LoadString(id) != 0;
@@ -37,7 +37,8 @@ bool LoadStringChecked(CString& out, UINT id)
 	return loaded;
 }
 
-// .text:00401440 — stores in retail order.
+// Stores in retail order.
+// Retail: 0x00401440
 ServerControl::ServerControl()
 	: ServerPassword()
 	, MaxConsoleLines(100000)
@@ -82,7 +83,7 @@ ServerControl::ServerControl()
 	memset(&AppGUID, 0, sizeof(AppGUID));
 }
 
-// .text:00401730
+// Retail: 0x00401730
 ServerControl::~ServerControl()
 {
 	if (!LogOpen)
@@ -96,14 +97,14 @@ ServerControl::~ServerControl()
 	LogOpen = false;
 }
 
-// .text:004018b0
+// Retail: 0x004018b0
 bool ServerControl::SetAppGUID(const GUID* guid)
 {
 	AppGUID = *guid;
 	return true;
 }
 
-// .text:004018e0
+// Retail: 0x004018e0
 bool ServerControl::SetINIPath(const char* path)
 {
 	if (*path == '\0')
@@ -126,8 +127,9 @@ bool ServerControl::SetINIPath(const char* path)
 	return true;
 }
 
-// .text:00401a20 — a 0x104-character path passes the length test, so retail's copy writes its
+// A 0x104-character path passes the length test, so retail's copy writes its
 // terminator into StartupParams.IniPath[0]; the copy goes through the struct base to keep that.
+// Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
 	if (*modulePath == '\0')
@@ -143,7 +145,7 @@ bool ServerControl::SetClientModulePath(const char* modulePath)
 	return true;
 }
 
-// .text:00401a70
+// Retail: 0x00401a70
 bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 {
 	if (maxPlayers == 0)
@@ -154,8 +156,9 @@ bool ServerControl::SetMaxPlayers(unsigned int maxPlayers)
 	return true;
 }
 
-// .text:00401a90 — retail stores the new stream even when the open failed (failbit set);
+// Retail stores the new stream even when the open failed (failbit set);
 // LogOpen only tracks that the allocation succeeded.
+// Retail: 0x00401a90
 bool ServerControl::OpenLog(const char* fileName)
 {
 	if (LogOpen)
@@ -176,7 +179,7 @@ bool ServerControl::OpenLog(const char* fileName)
 	return LogOpen;
 }
 
-// .text:00401c70
+// Retail: 0x00401c70
 bool ServerControl::CloseLog()
 {
 	if (!LogOpen)
@@ -192,7 +195,7 @@ bool ServerControl::CloseLog()
 	return true;
 }
 
-// .text:00401cb0
+// Retail: 0x00401cb0
 bool ServerControl::WriteLog(const char* data, int count)
 {
 	if (!LogOpen || LogFile == nullptr)
@@ -204,14 +207,14 @@ bool ServerControl::WriteLog(const char* data, int count)
 	return true;
 }
 
-// .text:00401d40
+// Retail: 0x00401d40
 bool ServerControl::AddLogCategory(int category)
 {
 	LogCategories.insert(LogCategories.end(), 1, category);
 	return true;
 }
 
-// .text:00401f00
+// Retail: 0x00401f00
 bool ServerControl::SetLogLevel(int level)
 {
 	if (level > 0 && level < 8)
@@ -222,7 +225,7 @@ bool ServerControl::SetLogLevel(int level)
 	return false;
 }
 
-// .text:00401f20
+// Retail: 0x00401f20
 bool ServerControl::SetMaxConsoleLines(unsigned int value)
 {
 	if (value != 0 && value <= 100000)
@@ -233,7 +236,7 @@ bool ServerControl::SetMaxConsoleLines(unsigned int value)
 	return false;
 }
 
-// .text:00401f40
+// Retail: 0x00401f40
 bool ServerControl::SetConsoleTrimLines(unsigned int value)
 {
 	if (value != 0 && value <= MaxConsoleLines - 1)
@@ -244,7 +247,8 @@ bool ServerControl::SetConsoleTrimLines(unsigned int value)
 	return false;
 }
 
-// .text:00401f70 — x87 compares: a NaN Rate passes both range tests.
+// x87 compares: a NaN Rate passes both range tests.
+// Retail: 0x00401f70
 bool ServerControl::SetUpdateRate(float rate)
 {
 	if ((double)rate > 60.0)
@@ -259,7 +263,8 @@ bool ServerControl::SetUpdateRate(float rate)
 	return true;
 }
 
-// .text:00401fc0 — Title cut to 0xff bytes.
+// Title cut to 0xff bytes.
+// Retail: 0x00401fc0
 bool ServerControl::SetTitle(const char* prefix)
 {
 	if (prefix == nullptr || *prefix == '\0')
@@ -284,73 +289,74 @@ bool ServerControl::SetTitle(const char* prefix)
 	return true;
 }
 
-// .text:004020e0
+// Retail: 0x004020e0
 bool ServerControl::SetListServerHost(const char* hostName)
 {
 	ListServerHost.assign(hostName);
 	return true;
 }
 
-// .text:004021a0
+// Retail: 0x004021a0
 bool ServerControl::SetListServerPort(int port)
 {
 	ListServerPort = port;
 	return true;
 }
 
-// .text:004021b0
+// Retail: 0x004021b0
 bool ServerControl::SetServerName(const wchar_t* name)
 {
 	ServerName.assign(name);
 	return true;
 }
 
-// .text:00402270
+// Retail: 0x00402270
 bool ServerControl::SetServerDescription(const wchar_t* text)
 {
 	ServerDescription.assign(text);
 	return true;
 }
 
-// .text:00402330
+// Retail: 0x00402330
 bool ServerControl::SetServerPort(unsigned int port)
 {
 	StartupParams.Port = port;
 	return true;
 }
 
-// .text:00402340
+// Retail: 0x00402340
 void ServerControl::SetBandwidthLogPath(const char* path)
 {
 	strncpy(BandwidthLogPath, path, 0x104);
 	BandwidthLogPath[0x103] = '\0';
 }
 
-// .text:00402370
+// Retail: 0x00402370
 void ServerControl::SetAllowNewPlayers(unsigned char value)
 {
 	StartupParams.AllowNewPlayers = value;
 }
 
-// .text:00402380 — returns the raw byte.
+// Returns the raw byte.
+// Retail: 0x00402380
 unsigned char ServerControl::GetAllowNewPlayers() const
 {
 	return StartupParams.AllowNewPlayers;
 }
 
-// .text:00402390
+// Retail: 0x00402390
 void ServerControl::SetAllowPvp(unsigned char value)
 {
 	StartupParams.AllowPvp = value;
 }
 
-// .text:004023a0
+// Retail: 0x004023a0
 unsigned char ServerControl::GetAllowPvp() const
 {
 	return StartupParams.AllowPvp;
 }
 
-// .text:004023b0
+// Retail: 0x004023b0
 void ServerControl::SetAutoAcceptConfig(bool value)
 {
 	AutoAcceptConfig = value;

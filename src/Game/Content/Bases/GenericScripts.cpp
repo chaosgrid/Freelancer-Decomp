@@ -3,7 +3,7 @@
 // The bar behavior builder FUN_06f00b90 and its script-set helpers (06f00870-06f01a30, fed by
 // the bar character and its offer from BaseDB) are at the end. See GenericScripts.h.
 //
-// Retail: Content.dll, TU34 (06f00670-06f03fa0).
+// Retail: Content.dll.
 
 // 06f00670-06f00850: TU34's own 16 static-ID initializers (DAT_06fcf474..DAT_06fcf438),
 // before g_GcsExclusions and g_GenericScripts.
@@ -12,11 +12,11 @@
 #include "GenericScripts.h"
 
 #include "Core/ContentInternal.h"
-#include "Common/ScriptBehavior.h"       // CharacterBehaviorDescription
-#include "Core/ContentPlayerState.h"  // FindContentPlayerState, CContentPlayerState
+#include "Common/ScriptBehavior.h"
+#include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader::CanAccept, CRandomMissionData
-#include "RandomMissions/RandomMissionDB.h"     // g_RmRankDifficulties
+#include "RandomMissions/RandomMissionDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -135,7 +135,7 @@ void __cdecl LoadGenericScripts(char const* path)
                 // storage in retail). Only a corrupt ini gets there; the port writes into
                 // whatever follows its own table -- undefined behaviour, as in retail.
                 std::vector<std::string>* scripts = g_GenericScripts + (posture + 2 * (gender + 2 * segment));
-                scripts->insert(scripts->end(), 1, script);                   // FUN_06f031d0
+                scripts->insert(scripts->end(), 1, script);
             }
         }
     }
@@ -730,13 +730,13 @@ void __cdecl LoadGcsExclusions(char const* path)
                 {
                     std::vector<std::string> const empty;
                     std::pair<unsigned int const, std::vector<std::string>> const entry(voiceID, empty);
-                    current = g_GcsExclusions.insert(entry).first;               // FUN_06f027d0
+                    current = g_GcsExclusions.insert(entry).first;
                 }
             }
             else if (reader.IsValue("script"))
             {
                 std::string script(reader.GetValueString());
-                current->second.insert(current->second.end(), 1, script);       // FUN_06f031d0
+                current->second.insert(current->second.end(), 1, script);
             }
         }
     }

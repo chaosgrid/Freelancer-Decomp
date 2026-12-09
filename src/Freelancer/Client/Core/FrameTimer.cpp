@@ -7,8 +7,8 @@
 // Retail: freelancer.exe, the frame timer.
 
 #include "FrameTimer.h"
-#include "Common/CmnMisc.h"   // SinglePlayer
-#include "Common/Timing.h" // Timing::Delta
+#include "Common/CmnMisc.h"
+#include "Common/Timing.h"
 #include "DALib/Net.h"
 #include "Common/Audio/ClientSoundArch.h" // PauseAllClientSounds / ResumePausedClientSounds (FUN_00428550 / 80)
 
@@ -19,7 +19,7 @@ namespace
 {
     // Retail freelancer.exe frame-timer BSS. FUN_0042d770 is the tick, 0042d650..0042d6e0 the
     // accessor family, FUN_005b2360 the main-loop wrapper.
-    Timing::Delta g_FrameDelta;   // DAT_00667cf8
+    Timing::Delta g_FrameDelta;
 
     double g_ElapsedTime = 0.0;   // _DAT_00667d38 — sum of capped dt, never pause-gated
     double g_FrameDtCapped = 0.0; // _DAT_00667d40 — dt clamped to 1 / MIN_FPS
@@ -28,12 +28,12 @@ namespace
     // _DAT_00610a00 — seconds accumulated in the window. .data ships the double 10.0, so the
     // very first tick already closes a window.
     double g_FpsWindow = 10.0;
-    unsigned g_FrameCount = 0;    // DAT_00667d50
-    unsigned g_FpsWindowFrames = 0; // DAT_00667d6c
+    unsigned g_FrameCount = 0;
+    unsigned g_FpsWindowFrames = 0;
     // DAT_00667d20 — timeGetTime() of the current frame; seeded at load by the XC entry
     // LAB_0042d650.
     unsigned long g_LastTickMs = timeGetTime();
-    bool g_NetworkStalled = false; // DAT_00667d58
+    bool g_NetworkStalled = false;
     int g_PauseDepth = 0;         // DAT_00667d68 — frame-time getters (0042d680/6a0)
     int g_ServerTickPauseDepth = 0; // DAT_00667d54 — FUN_0042d740 skips IServer::Update
     double g_AccumulatedClientTime = 0.0; // _DAT_0067ecd8 — FUN_005b2360's own clock
@@ -48,9 +48,9 @@ namespace
     // DAT_005ca228 — the fps window length.
     const double FPS_WINDOW_SECONDS = 2.0;
 
+    // Retail: 0x0042d770
     void TickFrameTimer()
     {
-        // FUN_0042d770.
         const double minFrameSeconds = 1.0 / (double)g_FpsCap;
         double dt = 0.0;
         while (true)
@@ -142,27 +142,27 @@ double GetClientElapsedTime()
     return g_ElapsedTime;
 }
 
+// Retail: 0x0042d6e0
 unsigned GetClientFrameCount()
 {
-    // FUN_0042d6e0.
     return g_FrameCount;
 }
 
+// Retail: 0x0042d670
 unsigned long GetClientFrameTimestampMs()
 {
-    // FUN_0042d670.
     return g_LastTickMs;
 }
 
+// Retail: 0x0042d6c0
 void PushClientTimingPause()
 {
-    // FUN_0042d6c0.
     g_PauseDepth += 1;
 }
 
+// Retail: 0x0042d6d0
 void PopClientTimingPause()
 {
-    // FUN_0042d6d0.
     g_PauseDepth -= 1;
 }
 
@@ -185,9 +185,9 @@ void SetClientServerTickPause(bool pause)
         ResumePausedClientSounds();
 }
 
+// Retail: 0x0042d730
 bool IsClientServerTickPaused()
 {
-    // FUN_0042d730.
     return g_ServerTickPauseDepth > 0;
 }
 

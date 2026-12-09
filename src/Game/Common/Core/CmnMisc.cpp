@@ -9,11 +9,11 @@
 
 #include "Common/CmnMisc.h"
 #include "X86Math/X86Math.h" // CI3DMathEngine
-#include "Common/Reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
-#include "ReadFile/ReadFile.h"      // IFileSystem, FileSystemDesc (DAEngine_create_filesystem)
+#include "Common/Reputation.h"
+#include "ReadFile/ReadFile.h"
 #include "DALib/DALib.h"         // DALib::g_DataFileSystem for filesystem ops
 #include "EngBase/EngBase.h"
-#include "DACOM/DACOM.h"         // FDUMP
+#include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
 #include "DACOM/CallDacomStricmp.h"
 
@@ -29,7 +29,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
-#include <shlobj.h>          // SHGetFolderPathA (GetUserLocalDataPath / GetUserDataPath / GetScreenShotPath)
+#include <shlobj.h>
 #include "Common/Csys.h"
 #include "Common/Universe.h"
 #include "Common/FLIDMaker.h"       // ID_String -- the four globals below are really ID_String
@@ -41,8 +41,9 @@
 // Math utilities
 // ============================================================================
 
-// .text:06303840. strtok only cuts the first token in place; every compare then uses String
+// Strtok only cuts the first token in place; every compare then uses String
 // itself (DACOM.DLL stricmp). DefaultName is never read.
+// Retail: 0x06303840
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName)
 {
     char* token = strtok(string, ",;/ ");
@@ -88,9 +89,9 @@ void __cdecl MallocStrfree(char** str)
     }
 }
 
+// Retail: 0x06334450
 wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src)
 {
-    // FUN_06334450
     if (src != nullptr)
     {
         *dest = _wcsdup(src);
@@ -119,18 +120,18 @@ namespace
 {
     // Both events come from CRT static initialisers, client first (LAB_0631d970 / LAB_0631d990):
     // manual reset, initially signalled. Nothing closes them.
-    HANDLE g_RunPermissionClientEvent =                       // DAT_06401810
+    HANDLE g_RunPermissionClientEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerClientCanRunEvent");
-    HANDLE g_RunPermissionServerEvent =                       // DAT_0640180c
+    HANDLE g_RunPermissionServerEvent =
         CreateEventA(nullptr, TRUE, TRUE, "MicrosoftFreelancerServerCanRunEvent");
 
     unsigned long const CLIENT_RUN_TIMEOUT_MS = 0x1388;   // 5000
     unsigned long const SERVER_RUN_TIMEOUT_MS = 0x1f4;    // 500
 } // namespace
 
+// Retail: 0x0631d9b0
 void __cdecl WaitForClientRunPermission()
 {
-    // FUN_0631d9b0
     ResetEvent(g_RunPermissionServerEvent);
     if (WaitForSingleObject(g_RunPermissionClientEvent, CLIENT_RUN_TIMEOUT_MS) == WAIT_TIMEOUT)
         SetEvent(g_RunPermissionClientEvent);
@@ -144,15 +145,15 @@ void __cdecl WaitForServerRunPermission()
         SetEvent(g_RunPermissionServerEvent);
 }
 
+// Retail: 0x0631da30
 void __cdecl GiveClientRunPermission()
 {
-    // FUN_0631da30
     SetEvent(g_RunPermissionClientEvent);
 }
 
+// Retail: 0x0631da40
 void __cdecl GiveServerRunPermission()
 {
-    // FUN_0631da40
     SetEvent(g_RunPermissionServerEvent);
 }
 
@@ -226,9 +227,9 @@ namespace
     wchar_t g_FileTimeText[0x100];
 } // namespace
 
+// Retail: 0x06303360
 wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time)
 {
-    // FUN_06303360
     if (time.dwHighDateTime == 0 && time.dwLowDateTime == 0)
     {
         // A zero FILETIME is the empty string, not "01/01/1601".
@@ -378,7 +379,7 @@ _GUID* __cdecl ParseGUID(char const* text, _GUID* out)
 
 double g_DaysPerSecond = 1.0 / 60.0;         // DAT_063edb78 (1/60: the game's "day" is 60 real seconds)
 
-bool g_PlayerTrailAvailable = false;         // DAT_063fce0d
+bool g_PlayerTrailAvailable = false;
 
 // These four are ?<name>@@3UID_String@@A in retail, so they must be the real ID_String.
 // Retail sets each from its own static-initializer thunk (LAB_06304930 / 06304950 / 06304970,
@@ -390,9 +391,9 @@ IDString g_FireFailedSound = { CreateID("fire_dry") };       // DAT_0644ce14
 IDString g_SndCargoJettisoned = { CreateID("cargo_jettison") }; // DAT_0644ce18
 IDString g_SpaceflightLocationID = { CreateID("Spaceflight") };   // DAT_063f270c
 
-unsigned short const SUBOBJ_ID_NONE = 0;         // .rdata:063a4aa4 (?SUBOBJ_ID_NONE@@3GB)
-unsigned short const SUBOBJ_ID_ROOT = 1;         // .rdata:063a4aa6 (?SUBOBJ_ID_ROOT@@3GB)
-unsigned short const SUBOBJ_ID_POWER = 2;        // .rdata:063a4aa8 (?SUBOBJ_ID_POWER@@3GB)
+unsigned short const SUBOBJ_ID_NONE = 0;
+unsigned short const SUBOBJ_ID_ROOT = 1;
+unsigned short const SUBOBJ_ID_POWER = 2;
 
 // SMM_CHANGE_STATE (.data 0x0640a768, ordinal 1948) and SMM_TIMEOUT (.data 0x0640a764, ordinal
 // 1949) are message-type ids, not literals: each has its own CRT static initialiser
@@ -770,14 +771,13 @@ namespace
     // DAT_063fccf8, the static buffer GetFullFilename returns.
     char g_FullFilename[PATH_CHARS];
 
-    // DAT_063fce0c
     bool g_IsMPServer = false;
 
     // Desc layout is asserted once, in ReadFile.h (DOS/UTF prefix 0x34, MEM tail to 0x40).
 
     void CallIfsGetRootPath(IFileSystem* filesys, char* out, unsigned long maxChars)
     {
-        filesys->GetFileSysPath(out, maxChars); // +0x84
+        filesys->GetFileSysPath(out, maxChars);
     }
 
     bool AppendAndEnsureDir(char* dest, char const* subdir)
@@ -811,25 +811,21 @@ bool g_SinglePlayer = true;
 
 bool __cdecl SinglePlayer()
 {
-    // RVA 0xa3220
     return g_SinglePlayer;
 }
 
 void __cdecl SetMultiPlayer(bool multiPlayer)
 {
-    // RVA 0xa3210
     g_SinglePlayer = !multiPlayer;
 }
 
 bool __cdecl IsMPServer()
 {
-    // RVA 0xa3250
     return g_IsMPServer;
 }
 
 void __cdecl SetIsMPServer(bool isMPServer)
 {
-    // RVA 0xa3230
     g_IsMPServer = isMPServer;
     if (isMPServer) {
         g_SinglePlayer = false;
@@ -895,17 +891,17 @@ char const* __cdecl GetFullFilename(char const* relOrAbs)
     return g_FullFilename;
 }
 
+// Retail: 0x06302f10
 bool __cdecl GetUserLocalDataPath(char* const dest)
 {
-    // FUN_06302f10
     if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_LOCAL_APPDATA))
         return false;
     return AppendAndEnsureDir(dest, "Freelancer");
 }
 
+// Retail: 0x06302fa0
 bool __cdecl GetUserDataPath(char* const dest)
 {
-    // FUN_06302fa0
     if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_PERSONAL))
         return false;
     if (!AppendAndEnsureDir(dest, "My Games"))
@@ -913,9 +909,9 @@ bool __cdecl GetUserDataPath(char* const dest)
     return AppendAndEnsureDir(dest, "Freelancer");
 }
 
+// Retail: 0x063030b0
 bool __cdecl GetScreenShotPath(char* const dest)
 {
-    // FUN_063030b0
     if (!FillSpecialFolder(dest, CSIDL_FLAG_CREATE | CSIDL_MYPICTURES))
         return false;
     return AppendAndEnsureDir(dest, "FreelancerShots");
@@ -955,7 +951,7 @@ void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys)
     if (instance == nullptr)
         return;
 
-    instance->Release(); // +0x08
+    instance->Release();
     *filesys = nullptr;
 }
 
@@ -971,8 +967,9 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID /*lpvReserved*/)
 }
 
 
-// FUN_06304320. Dist (the centre distance) is the first argument. Values retail keeps on the
+// Dist (the centre distance) is the first argument. Values retail keeps on the
 // x87 stack are double here; the result is narrowed by the float return type.
+// Retail: 0x06304320
 float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
 {
     // Equal and unordered radii take RadiusB for both.
@@ -999,9 +996,10 @@ float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB)
     return (float)(caps - lens);
 }
 
-// FUN_063044d0. x87 intermediates are carried in double; every retail float store is a float.
+// x87 intermediates are carried in double; every retail float store is a float.
 //   Out1 / Out2: the sphere centre on screen; Out3: its projected radius; Out4: its depth.
 //   Returns 1 when the projected disc reaches into the viewport, 0 otherwise.
+// Retail: 0x063044d0
 long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4)
 {
     // The centre in view space (the math engine cached in DAT_063fce08).
@@ -1073,7 +1071,8 @@ long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, f
     return 1;
 }
 
-// FUN_063046d0: get_projected_bounding_sphere, then centre +/- extent into edges.
+// get_projected_bounding_sphere, then centre +/- extent into edges.
+// Retail: 0x063046d0
 long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ)
 {
     float screenX, screenY, halfExtent;

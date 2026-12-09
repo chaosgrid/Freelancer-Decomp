@@ -211,18 +211,18 @@ namespace Universe
         // +0x28 / +0x2c: the nickname and the visit byte of the system [Object] that carries
         // this base (base = this base, ids_name == strid_name), stored through slots 25/26 by
         // FUN_06337250. The [Base] reader zeroes both.
-        unsigned SpaceObjectID;        // +0x28
-        unsigned char SpaceObjectVisit;// +0x2c
+        unsigned SpaceObjectID;
+        unsigned char SpaceObjectVisit;
         unsigned ShipSml[3];           // +0x30 ship_sml_01..03
         unsigned ShipMdm[3];           // +0x3c ship_mdm_01..03
         unsigned ShipLrg[3];           // +0x48 ship_lrg_01..03
-        unsigned TerrainTiny;          // +0x54
-        unsigned TerrainSml;           // +0x58
-        unsigned TerrainMdm;           // +0x5c
-        unsigned TerrainLrg;           // +0x60
-        unsigned TerrainDyna01;        // +0x64
-        unsigned TerrainDyna02;        // +0x68
-        bool AutosaveForbidden;       // +0x6c
+        unsigned TerrainTiny;
+        unsigned TerrainSml;
+        unsigned TerrainMdm;
+        unsigned TerrainLrg;
+        unsigned TerrainDyna01;
+        unsigned TerrainDyna02;
+        bool AutosaveForbidden;
     };
 
     // Bits of the zone's property flags (ZONE::m_PropertyFlags, IZone::GetProperties). The ini
@@ -353,32 +353,32 @@ namespace Universe
     protected:
         unsigned m_NicknameID;               // +0x04 ID_String "nickname"
     public:
-        unsigned SystemID;                 // +0x08
+        unsigned SystemID;
     protected:
         Matrix m_Orientation;                // +0x0c EulerMatrix("rotate"); identity by default
         Vector m_Pos;                        // +0x30 "pos" (with Orientation: a Transform)
         unsigned m_Shape;                    // +0x3c ZoneShape
-        unsigned m_PropertyFlags;            // +0x40
-        Vector m_Size;                       // +0x44
+        unsigned m_PropertyFlags;
+        Vector m_Size;
         long m_MeshHandle = -1;              // +0x50 Archetype::Load("mesh"); -1 when none
         float m_EdgeFraction;                // +0x54 clamped to [0, 1]
         mutable int m_PhysicalEffect = -1;   // +0x58 slot +0x54's cache, -1 until computed
-        float m_DragModifier;                // +0x5c
-        float m_Damage;                      // +0x60
-        float m_Interference;                // +0x64
+        float m_DragModifier;
+        float m_Damage;
+        float m_Interference;
         mutable float m_CachedRadius = -1.0f;// +0x68 slot +0x30's cache, -1 until computed
-        unsigned m_MusicID;                  // +0x6c
-        CacheString m_Spacedust;             // +0x70
-        int m_SpacedustMaxParticles;         // +0x74
+        unsigned m_MusicID;
+        CacheString m_Spacedust;
+        int m_SpacedustMaxParticles;
         Vector m_FogColor;                   // +0x78 property_fog_color / 255
         CmnAsteroid::LootableZoneEntry* m_OwnedLootEntry = nullptr; // +0x84 slot +0x8c's record (malloc'd)
-        bool m_PathLabel;                   // +0x88
+        bool m_PathLabel;
         // +0x8c the faction population: one {MakeId(faction), weight} pair per `faction =`
         // line (FUN_06337250). Freed by the destructor.
         WeightedVector<unsigned int> m_Population;
-        unsigned char m_Visit;               // +0x9c
-        int m_IDsName;                       // +0xa0
-        int m_IDsInfo;                       // +0xa4
+        unsigned char m_Visit;
+        int m_IDsName;
+        int m_IDsInfo;
 
     public:
         // (No nickname text: retail ZONE keeps only the id at +0x04; get_zone(system, name)

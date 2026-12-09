@@ -5,7 +5,7 @@
 #include "Common/Object.h"
 #include "Common/Constants.h"
 #include "Common/Loot.h"
-#include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
+#include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
 
@@ -36,8 +36,9 @@ CLoot::CLoot(Class objectClass)
     m_TypeBits = 0x10000000;
 }
 
-// FUN_0629d530, with CSimple's copy ctor inlined. The alignment bytes +0xfe/+0xff are not
+// With CSimple's copy ctor inlined. The alignment bytes +0xfe/+0xff are not
 // written by retail.
+// Retail: 0x0629d530
 CLoot::CLoot(CLoot const& other)
     : CSimple(other)
     , m_OwnerID(other.m_OwnerID)
@@ -56,9 +57,9 @@ CLoot::~CLoot()
 {
 }
 
+// Retail: 0x062ac460
 void CLoot::Init(CreateParms const& parms)
 {
-    // FUN_062ac460
     m_OwnerID = parms.OwnerID;
     if (m_OwnerID != 0)
         m_OwnerSafeTime = g_LootOwnerSafeTime;
@@ -131,9 +132,9 @@ unsigned CLoot::GetName() const
     return (unsigned)m_ContentsArch->IDsName;
 }
 
+// Retail: 0x0629d470
 unsigned CLoot::GetOwner() const
 {
-    // FUN_0629d470
     return m_OwnerID;
 }
 
@@ -168,15 +169,15 @@ bool CLoot::IsLootTemporary() const
     return m_Temporary;
 }
 
+// Retail: 0x0629d510
 bool CLoot::CanAITractor() const
 {
-    // FUN_0629d510
     return m_CanAITractor;
 }
 
+// Retail: 0x0629d490
 Archetype::CEquipmentArchetype* CLoot::ContentsArch() const
 {
-    // FUN_0629d490
     return const_cast<Archetype::CEquipmentArchetype*>(m_ContentsArch);
 }
 

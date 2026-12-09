@@ -10,6 +10,6 @@
 // .text:0040ab90 and destroyed by its atexit thunk .text:0040ac30.
 extern std::wstring g_Motd;
 
-// .text:0040ac80: writes g_Motd as raw UTF-16 (no BOM, no terminator) to
+// Writes g_Motd as raw UTF-16 (no BOM, no terminator) to
 // <local user dir>\motd.dat through PlayerDB::MakeLocalUserPath.
 void SaveMotd();

@@ -86,43 +86,41 @@ struct CPhysicalSystem : public IVP_Listener_Object,
     CPhysicalSystem(CPhysicalSystem const&) = delete;
     CPhysicalSystem& operator=(CPhysicalSystem const&) = delete;
 
-    // FUN_0628c900: first-use environment creation + refcount.
+    // First-use environment creation + refcount.
     void AddRef();
     // One reference dropped; the last one destroys the environment.
     void Release();
-    // FUN_0628ca80: one PhySys::Update tick.
+    // One PhySys::Update tick.
     void Update(float dt);
-    // FUN_0628ccf0: the beam ray cast of PhySys::GenerateCollisions.
+    // The beam ray cast of PhySys::GenerateCollisions.
     void GenerateCollisions(CBeam* beam, Vector const& direction, float length);
-    // FUN_0628d1a0
     int FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits);
-    // FUN_0628d450
     int FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects);
-    // FUN_0628c7b0: build Object's polygon body in this system.
+    // Build Object's polygon body in this system.
     void CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate);
-    // FUN_0628c860: build a ball body in this system.
+    // Build a ball body in this system.
     IVP_Ball* CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                              IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate);
 
     // IVP_Listener_Object
-    virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* event) override; // LAB_0628c300
+    virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* event) override;
     // ICF-shared no-op.
     virtual void event_object_created(IVP_Environment_Object_Notify_Event* /*Event*/) override {}
-    virtual void event_object_revived(IVP_Environment_Object_Notify_Event* event) override; // LAB_0628c5b0
-    virtual void event_object_frozen(IVP_Environment_Object_Notify_Event* event) override;  // LAB_0628c660
+    virtual void event_object_revived(IVP_Environment_Object_Notify_Event* event) override;
+    virtual void event_object_frozen(IVP_Environment_Object_Notify_Event* event) override;
 
     // IVP_Listener_Collision (the other slots keep the base's no-op bodies)
-    virtual void event_pre_collision(IVP_Event_Collision* event) override; // LAB_0628c410
+    virtual void event_pre_collision(IVP_Event_Collision* event) override;
 
     // IVP_Collision_Filter
-    virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b) override; // FUN_0628c770
-    virtual void environment_will_be_deleted(IVP_Environment* env) override; // LAB_0628c7a0
+    virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b) override;
+    virtual void environment_will_be_deleted(IVP_Environment* env) override;
 
-    unsigned SystemID;                                // +0x14
-    IVP_Environment* Environment;                     // +0x18
-    std::vector<PhySys::CollisionEvent> Collisions;   // +0x1c
-    std::set<CObject*> MovingObjects;                 // +0x2c
-    int RefCount;                                     // +0x40
+    unsigned SystemID;
+    IVP_Environment* Environment;
+    std::vector<PhySys::CollisionEvent> Collisions;
+    std::set<CObject*> MovingObjects;
+    int RefCount;
 };
 
 // The stack-built tuning struct FUN_06288e60 hands to the golem constructor (PhySys::RCBegin
@@ -193,7 +191,7 @@ namespace CmnPhySys
         return DALib::g_Engine->GetInstanceParent(instance);
     }
 
-    // FUN_062883c0: re-pose Object's jointed child instances (PhySys.cpp).
+    // Re-pose Object's jointed child instances (PhySys.cpp).
     void PhySys_UpdateJointedChildren(long instance, CObject* object);
     // The MatrixToQuaternion pose conversion of the body builders and CreatePhantom
     // (PhysicalSystem.cpp).

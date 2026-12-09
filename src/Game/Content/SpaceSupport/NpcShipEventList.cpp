@@ -3,11 +3,11 @@
 //
 // NpcShipEventList is declared in NpcShipEventList.h; the ship class is in ContentNpcShip.cpp.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #include "NPCs/ContentNpcShip.h"
 #include "NpcShipEventList.h"
-#include "Bases/BaseDB.h"               // CContentBase::BaseId
+#include "Bases/BaseDB.h"
 #include "Core/ContentInternal.h"      // g_SpaceSupportControllerID, g_ContentNextUniqueID, GetContentGameTime
 #include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
 #include "DockQueues.h"           // RelocateShip (TU53 FUN_06f67740)
@@ -21,10 +21,10 @@
 #include "SpacePop.h"           // g_SpacePopControllerID
 #include "RandomMissions/RandomMissionDB.h"      // GetShipMissionProperties
 #include "Universe/SystemInfo.h"
-#include "Common/NewCharDB.h"       // pub::m_StateGraph::get_state_graph
+#include "Common/NewCharDB.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"   // ObjectDestroyedMessage
+#include "Server/GameObjectEvents.h"
 
 #include <cstring>
 
@@ -129,7 +129,8 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
     }
 }
 
-// FUN_06f68570. Retail leaves +0xc..+0x2c of a new record unset.
+// Retail leaves +0xc..+0x2c of a new record unset.
+// Retail: 0x06f68570
 void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineID)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -145,7 +146,7 @@ void NpcShipEventList::SetCommLine(CContentNpcShip* ship, unsigned int commLineI
     m_Events.push_back(event);
 }
 
-// FUN_06f68600.
+// Retail: 0x06f68600
 void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
@@ -153,7 +154,8 @@ void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
         found->TimerID = 0;
 }
 
-// FUN_06f68630. The id counter is DAT_06fce76c.
+// The id counter is DAT_06fce76c.
+// Retail: 0x06f68630
 void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
 {
     unsigned int id = g_ContentNextUniqueID++;
@@ -185,7 +187,7 @@ void NpcShipEventList::StartTimer(CContentNpcShip* ship, float delay)
     pub::SetTimer(g_SpaceSupportControllerID, timer, delay);
 }
 
-// FUN_06f68710.
+// Retail: 0x06f68710
 void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID,
                                        unsigned int progress, float value, Vector const* position)
 {
@@ -221,7 +223,7 @@ void NpcShipEventList::QueueLeadEvent(CContentNpcShip* ship, unsigned int object
     m_LastLeadProgress = progress;
 }
 
-// FUN_06f68840.
+// Retail: 0x06f68840
 void NpcShipEventList::QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID,
                                          unsigned int status, Vector const* position)
 {

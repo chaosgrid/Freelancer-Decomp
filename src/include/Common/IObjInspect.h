@@ -210,11 +210,11 @@ struct IObjInspect
         virtual bool EnumerateSubpart(unsigned short id, unsigned collisionGroup) = 0;
     };
     virtual Vector const& GetPosition() const = 0;  //  0 +0x000  ABVVector@@XZ
-    virtual Vector GetVelocity() const = 0;  //  1 +0x004  ?AVVector@@XZ
-    virtual Vector GetAngularVelocity() const = 0;  //  2 +0x008  ?AVVector@@XZ
+    virtual Vector GetVelocity() const = 0;
+    virtual Vector GetAngularVelocity() const = 0;
     virtual Transform const& GetTransform() const = 0;  //  3 +0x00C  ABVTransform@@XZ (folded with slot 4)
     virtual Matrix const& GetOrientation() const = 0;  //  4 +0x010  ABVMatrix@@XZ (folded with slot 3)
-    virtual Vector GetCenterOfMass() const = 0;  //  5 +0x014  ?AVVector@@XZ
+    virtual Vector GetCenterOfMass() const = 0;
     virtual int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const = 0;  //  6 +0x018  HGAAVVector@@@Z
     virtual long GetIndex() const = 0;  //  7 +0x01C  JXZ
     virtual unsigned int const GetID() const = 0;  //  8 +0x020  ?BIXZ (const-qualified return)

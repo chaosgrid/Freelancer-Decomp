@@ -5,33 +5,33 @@
 
 #include "NNMissionVendor.h"
 
-#include "Core/Player.h" // GetPlayerShipArchetypeID (FUN_004c3e10)
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/Player.h"
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
-#include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), RdlAppendNode
-#include "KnowledgeMap.h"          // KnowledgeMapRevealFmtStr (FUN_00459950)
-#include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
+#include "Common/Fonts/IDsRdl.h"
+#include "KnowledgeMap.h"
+#include "Network/LoginMgr.h"
 #include "GameFlow/LocationController.h"     // GetClientLocationBaseMissionOffers (FUN_0043a8d0),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
-#include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
-#include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344)
+#include "GameFlow/NavBar.h"
+#include "Common/MiscUtil.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, Win3DFindByClassName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 
-#include "Common/BaseProperties.h"  // MissionVendorProperties
+#include "Common/BaseProperties.h"
 #include "DALib/DALib.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer::MissionResponse
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "DACOM/DACOM.h"
 #include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
 #include "Resources/StringIDs.h"
 
@@ -107,12 +107,13 @@ namespace
             RdlAppendNode(text, style.Clone());
         }
         AppendTextMaybeXMLRdl(buffer, (unsigned)wcslen(buffer), text, false);
-        pane->ClearContent();          // FUN_0057b370
-        pane->AppendContent(text);     // FUN_0057b3e0
-        pane->SetScrollOrigin(0, 0);   // FUN_005798b0
+        pane->ClearContent();
+        pane->AppendContent(text);
+        pane->SetScrollOrigin(0, 0);
     }
 } // namespace
 
+// Retail: 0x0048b2e0
 CNNMissionVendor::CNNMissionVendor()
     : m_ResultCallback(nullptr)
     , m_ResultContext(nullptr)
@@ -124,25 +125,24 @@ CNNMissionVendor::CNNMissionVendor()
     , m_IconPaths(nullptr)
     , m_IconPathCount(0)
 {
-    // FUN_0048b2e0.
     m_StatusText.Destroy();
     memset(static_cast<void*>(&m_StatusText), 0, sizeof(m_StatusText));
     m_VideoTexture.clear();
-    m_VideoMaterial.Reset(); // FUN_0042cc30
+    m_VideoMaterial.Reset();
     // m_MaterialGroup (+0x348) is not written.
     m_Clicked = 0;
     m_NoMissions = 0;
     m_Hovered = -1;
 }
 
+// Retail: 0x0048b510
 CNNMissionVendor::~CNNMissionVendor()
 {
-    // FUN_0048b510.
     m_StatusText.Destroy();
     delete[] m_Offers;
     ::operator delete(static_cast<void*>(m_IconPaths));
     ResetVideo();
-    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup); // slot 10
+    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
     m_MaterialGroup = -1;
 }
 
@@ -158,9 +158,9 @@ CWinControl* CNNMissionVendor::RowControl(CWinControl* const (&column)[5], int r
 void CNNMissionVendor::ResetVideo()
 {
     m_VideoTexture.clear();
-    m_VideoMaterial.Release(); // FUN_0042cc50
+    m_VideoMaterial.Release();
     m_VideoTexture.clear();    // ?erase@ (0, npos)
-    m_VideoMaterial.Reset();   // FUN_0042cc30
+    m_VideoMaterial.Reset();
 }
 
 void CNNMissionVendor::RevealSelectedOffer()
@@ -172,9 +172,9 @@ void CNNMissionVendor::RevealSelectedOffer()
     KnowledgeMapRevealFmtStr(&offer.Briefing);
 }
 
+// Retail: 0x0048b6e0
 bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
 {
-    // LAB_0048b6e0 (RET 8).
     HalfExtents.x = 0.43f; // +0xb4
     HalfExtents.y = 0.3f;
     HalfExtents.z = 0.0f;
@@ -242,8 +242,8 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
         Vector const position = {-0.54f, -0.01f, m_BasePosition.z};
         CreateTextControl("MissionVendorNoMissions", "SubHeader", &position, nullptr, 1.055f, 0.03f,
                           2.0f, ids, FONT_ALIGN_CENTER, 0, 1);
-        PushCancelHandler(0); // FUN_00576360
-        return CWin3D::Create(newParent, data);      // FUN_004b5060
+        PushCancelHandler(0);
+        return CWin3D::Create(newParent, data);
     }
 
     {
@@ -384,8 +384,8 @@ bool CNNMissionVendor::Create(CWin3D* newParent, void* data)
     if (m_Selected != -1)
         RevealSelectedOffer();
 
-    PushCancelHandler(0); // FUN_00576360
-    return CWin3D::Create(newParent, data);      // FUN_004b5060
+    PushCancelHandler(0);
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNMissionVendor::LoadOffers()
@@ -414,9 +414,9 @@ void CNNMissionVendor::LoadOffers()
     m_SummaryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_OfferCount - 1));
 }
 
+// Retail: 0x0048c8a0
 void CNNMissionVendor::RefreshRows()
 {
-    // FUN_0048c8a0.
     wchar_t buffer[0x400];
     int row = 0;
     for (int index = m_ScrollOffset; index < m_OfferCount; ++index)
@@ -477,9 +477,9 @@ void CNNMissionVendor::RefreshRows()
     }
 }
 
+// Retail: 0x0048cce0
 void CNNMissionVendor::ShowSelected()
 {
-    // FUN_0048cce0.
     wchar_t buffer[0x400];
     if (m_Selected == -1)
     {
@@ -505,12 +505,12 @@ void CNNMissionVendor::ShowSelected()
     m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
     offer.Briefing.Sprintf(buffer, 0x400);
     SetFullText(m_FullText, buffer);
-    UpdateVideo(); // FUN_0048d140
+    UpdateVideo();
 }
 
+// Retail: 0x0048d140
 void CNNMissionVendor::UpdateVideo()
 {
-    // FUN_0048d140.
     if (m_Selected < 0)
     {
         m_MissionIcon->Hide();
@@ -539,9 +539,9 @@ void CNNMissionVendor::UpdateVideo()
     m_MissionIcon->Show();
 }
 
+// Retail: 0x0048d360
 void CNNMissionVendor::Draw()
 {
-    // FUN_0048d360.
     if (m_NoMissions == 0)
     {
         // The hovered row's frame or box draws at 0x65, the selected row's at 0x66 (gated on
@@ -555,7 +555,7 @@ void CNNMissionVendor::Draw()
             child->DrawLayer = 0x64;
             if (m_Hovered >= 0)
             {
-                CWinControl const* const control = child->AsWinControl(); // slot 2
+                CWinControl const* const control = child->AsWinControl();
                 if (control == RowControl(m_IconFrames, hoveredRow) ||
                     control == RowControl(m_SummaryBoxes, hoveredRow))
                     child->DrawLayer = 0x65;
@@ -569,7 +569,7 @@ void CNNMissionVendor::Draw()
                 child->DrawLayer = 0x66;
         }
 
-        CWireStaticControl::JoinColumn(m_IconFrames, 5);   // FUN_005a4b50
+        CWireStaticControl::JoinColumn(m_IconFrames, 5);
         CWireStaticControl::JoinColumn(m_SummaryBoxes, 5);
         m_Background->DrawLayer = 0x63;
         m_FullText->DrawLayer = 0x67;
@@ -580,12 +580,12 @@ void CNNMissionVendor::Draw()
 void CNNMissionVendor::Update()
 {
     // LAB_0048d440: the frame time is fetched and dropped; then a close OnAcceptResult asked for.
-    (void)GetClientFrameTimeCapped(); // FUN_0042d680
-    CWin3D::Update();                  // FUN_005a17b0
+    (void)GetClientFrameTimeCapped();
+    CWin3D::Update();
     if (m_CloseRequested != 0)
     {
         m_CloseRequested = 0;
-        CNavBar::CloseBarService(false); // FUN_004424f0(0)
+        CNavBar::CloseBarService(false);
         CWin3D::DeleteTree(this);
     }
 }

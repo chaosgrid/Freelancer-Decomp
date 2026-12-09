@@ -39,10 +39,11 @@ public:
 private:
     CFVMeshPart* m_Bound;          // +0x04 set by BindMeshInstance
     unsigned long m_Field08;      // +0x08 TODO: calloc-zeroed, no reader in 06c2d710..06c2dd19
-    unsigned long m_RefCount;     // +0x0C
+    unsigned long m_RefCount;
 
 public:
-    // LAB_06c2dc30: table {"1.11_IRenderComponent", 0}; miss -> 0, -3.
+    // Table {"1.11_IRenderComponent", 0}; miss -> 0, -3.
+    // Retail: 0x06c2dc30
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         if (std::strcmp(Iids::g_RenderComponent, iid) != 0)
@@ -55,14 +56,15 @@ public:
         return GR_OK;
     }
 
-    // LAB_06c2dce0.
+    // Retail: 0x06c2dce0
     unsigned long DACOM_API AddRef() override
     {
         m_RefCount += 1;
         return m_RefCount;
     }
 
-    // LAB_06c2dcf0: decrement when above 0; at 0 pin the count at 1 and free() the object.
+    // Decrement when above 0; at 0 pin the count at 1 and free() the object.
+    // Retail: 0x06c2dcf0
     unsigned long DACOM_API Release() override
     {
         if (m_RefCount > 0)
@@ -86,7 +88,7 @@ public:
         if (part->Claim(file) < 0)
         {
             delete part;
-            file->OpenNode(".."); // DAT_06c37250
+            file->OpenNode("..");
             return handle;
         }
         handle = (int)((intptr_t)part);
@@ -106,7 +108,8 @@ public:
         return (int)((intptr_t)clone);
     }
 
-    // FUN_06c2d820: a valid handle is destroyed. EAX is not set in retail; 0 here.
+    // A valid handle is destroyed. EAX is not set in retail; 0 here.
+    // Retail: 0x06c2d820
     int DACOM_API DestroyHandle(void* handle) override
     {
         if (VMeshHandleValid(handle))
@@ -114,7 +117,8 @@ public:
         return 0;
     }
 
-    // LAB_06c219d0: invalid handle -> -1, else the part's QueryInterface.
+    // Invalid handle -> -1, else the part's QueryInterface.
+    // Retail: 0x06c219d0
     int DACOM_API QueryHandle(void* handle, const char* iid, void** out) override
     {
         if (!VMeshHandleValid(handle))
@@ -158,19 +162,21 @@ public:
         return (int)(part->Release());
     }
 
-    // LAB_06c2da60: empty, EAX undefined in retail; 0 here.
+    // Empty, EAX undefined in retail; 0 here.
+    // Retail: 0x06c2da60
     int DACOM_API UpdateMeshInstance(InstanceIndex /*InstId*/, void* /*Arg*/) override
     {
         return 0;
     }
 
-    // LAB_06c2daa0.
+    // Retail: 0x06c2daa0
     int DACOM_API QueryMeshInstance(InstanceIndex /*InstId*/, void* handle, const char* iid, void** out) override
     {
         return QueryHandle(handle, iid, out);
     }
 
-    // FUN_06c2fb50: empty, EAX undefined in retail; 0 here.
+    // Empty, EAX undefined in retail; 0 here.
+    // Retail: 0x06c2fb50
     int DACOM_API UpdateMeshInstances(void* /*InstId*/) override
     {
         return 0;
@@ -216,7 +222,8 @@ public:
         return 1;
     }
 
-    // LAB_06c2d850: returns false.
+    // Returns false.
+    // Retail: 0x06c2d850
     int DACOM_API SplitByPlane(void* /*Handle*/, float* /*A*/, void* /*B*/, void** /*C*/, void** /*D*/,
                          void* /*E*/, void* /*F*/) override
     {
@@ -238,7 +245,8 @@ public:
         return m_Bound->Draw(camera, inst, partFlags, xform, static_cast<IMaterial*>(extra)) ? 1 : 0;
     }
 
-    // LAB_06c2dac0: invalid handle -> -1, else bind it.
+    // Invalid handle -> -1, else bind it.
+    // Retail: 0x06c2dac0
     int DACOM_API BindMeshInstance(InstanceIndex /*Inst*/, void* handle) override
     {
         if (!VMeshHandleValid(handle))

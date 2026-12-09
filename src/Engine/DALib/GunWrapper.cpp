@@ -36,11 +36,11 @@ namespace
     // to 1 and the hand-over clears.
     struct GunReleaseContext
     {
-        HMODULE Module;             // +0x00
-        IGunConnection* Connection; // +0x04
-        IGunHost* Host;             // +0x08
-        IGunBrowser* Browser;       // +0x0c
-        bool Empty;                // +0x10
+        HMODULE Module;
+        IGunConnection* Connection;
+        IGunHost* Host;
+        IGunBrowser* Browser;
+        bool Empty;
     };
 
     // Worker handles have module lifetime and are joined by Shutdown.
@@ -78,8 +78,9 @@ namespace
         context->Empty = true;
     }
 
-    // Retail FUN_065c5a90 -- the worker thread. Releases only when COM initialised (S_OK or
+    // The worker thread. Releases only when COM initialised (S_OK or
     // S_FALSE); frees the block in every case.
+    // Retail: 0x065c5a90
     DWORD __stdcall GunReleaseThread(void* parameter)
     {
         GunReleaseContext* const context = static_cast<GunReleaseContext*>(parameter);
@@ -96,7 +97,7 @@ namespace
     }
 } // namespace
 
-// Retail .text:065c5840.
+// Retail: 0x065c5840
 CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,
                          wchar_t* cdKey)
 {
@@ -133,14 +134,14 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     m_Connection->Connect(serverNameIn, (unsigned short)portIn);
 }
 
-// Retail .text:065c5b30.
+// Retail: 0x065c5b30
 long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* message)
 {
     (void)message;
     return 0;
 }
 
-// Retail .text:065c5920.
+// Retail: 0x065c5920
 CGunWrapper::~CGunWrapper()
 {
     GunReleaseContext* const context = new GunReleaseContext();
@@ -185,13 +186,13 @@ CGunWrapper::~CGunWrapper()
     Field_0x08 = 0;
 }
 
-// Retail .text:065c5b40 (+0x18).
+// Retail: 0x065c5b40
 IGunConnection::ConnectStatus CGunWrapper::GetStatus()
 {
     return m_Status;
 }
 
-// Retail .text:065c5b50.
+// Retail: 0x065c5b50
 void CGunWrapper::Update()
 {
     if (m_Connection == nullptr)
@@ -226,7 +227,8 @@ void CGunWrapper::Update()
         m_RetryTime = 0;
 }
 
-// Retail .text:065c57d0: joins and closes every worker thread.
+// Joins and closes every worker thread.
+// Retail: 0x065c57d0
 void CGunWrapper::Shutdown()
 {
     for (std::list<HANDLE>::iterator it = g_GunThreads.begin(); it != g_GunThreads.end(); ++it)

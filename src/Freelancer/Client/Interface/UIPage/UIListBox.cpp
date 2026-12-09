@@ -16,9 +16,9 @@ CUIListBox::CUIListBox()
     // Inlined into FUN_0059c810. +0x8b0 / +0x8b4 are left unset by retail; the port zeroes them.
 }
 
+// Retail: 0x0059ce00
 CUIListBox::~CUIListBox()
 {
-    // FUN_0059ce00.
 }
 
 bool CUIListBox::Create(CWin3D* newParent, void* payload)

@@ -42,7 +42,7 @@ struct CCharacterObject;
 // Retail 0x34-byte list element (ctor FUN_0043fd00).
 struct NavBarButton
 {
-    // FUN_0043fd00 -- everything 0 except bRoomSwitch = 1; Position is left unwritten.
+    // Everything 0 except bRoomSwitch = 1; Position is left unwritten.
     NavBarButton();
 
     unsigned char Disabled;         // +0x00 ctor 0
@@ -62,19 +62,17 @@ class CNavBar : public CWinControl, public CButtonMover, public CButtonScaler  /
 public:
     // FUN_0043d6e0
     CNavBar();
-    // FUN_0043da70
     ~CNavBar() override;
 
     // --- Win3D / WinControl overrides ---
-    // slot 9 LAB_0043dc40 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
     // slot 11 LAB_0043e700
     void Update() override;
     // slot 13 FUN_0043e6c0
     void Draw() override;
-    // slot 29 LAB_0043efd0 (RET 4) -- the [NavBar] section of m_INIValues written to File.
+    // The [NavBar] section of m_INIValues written to File.
     void SaveINI(FILE* file) override;
-    // slot 42 LAB_0043ee80 (RET 0xc) -- only Msg 0x26 (a button clicked, A = the control).
+    // Only Msg 0x26 (a button clicked, A = the control).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // --- new slots ---
@@ -92,68 +90,68 @@ public:
     // FUN_0043e050 -- per button enabled state and room highlight, then FUN_0043e4c0 and
     // FUN_0043e210(1).
     void Refresh();
-    // FUN_0043e210 (RET 4) -- lay the service tabs out above the selected room button.
+    // Lay the service tabs out above the selected room button.
     void LayoutTabs(bool animate);
-    // FUN_0043e4c0 -- lay the room buttons out and pick the maneuver frame mesh.
+    // Lay the room buttons out and pick the maneuver frame mesh.
     void LayoutRoomButtons();
     // FUN_0043e570 (RET 4) -- the repair tab enabled only while the ship needs repair
     // (FUN_004b4510) and bForce (force disabled) is clear.
     void RefreshRepairTab(bool force);
-    // FUN_0043e600 -- SetProperty(0x4e) on NN_Repair, NN_ShipTrader, NN_News, NN_MissionVendor.
+    // SetProperty(0x4e) on NN_Repair, NN_ShipTrader, NN_News, NN_MissionVendor.
     static void NotifyServiceWindows();
     // FUN_0043f060 (RET 8) -- m_INIValues[Name] (a new 0x80-byte buffer on first use) = Value.
     bool SetINIValue(char const* name, char const* value);
-    // FUN_0043f2e0 -- rebuild the button list from the current room's hotspots.
+    // Rebuild the button list from the current room's hotspots.
     void Rebuild();
-    // FUN_0043f8e0 (RET 0x14) -- push a button onto the list, bound to the next free
+    // Push a button onto the list, bound to the next free
     // RoomControl / ButtonControl child; null when no such child exists.
     NavBarButton* AddButton(unsigned type, int unused, unsigned char roomSwitch,
                              char const* name, char const* idsName);
-    // FUN_0043fd30 (RET 4) -- fade out to Button's room, or (second call) enter it.
+    // Fade out to Button's room, or (second call) enter it.
     void SelectRoomButton(NavBarButton* button);
-    // FUN_0043ffa0 -- the desk camera of Current's room, then fade back in.
+    // The desk camera of Current's room, then fade back in.
     void CameraToDesk();
-    // FUN_004400d0 (RET 4) -- slide a service tab out (queued while animating).
+    // Slide a service tab out (queued while animating).
     void OpenService(NavBarButton* button);
-    // FUN_00440260 (RET 4) -- shrink the service background (queued while animating).
+    // Shrink the service background (queued while animating).
     void CloseService(NavBarButton* button);
     // FUN_00440410 (thiscall, RET 4; this not read) -- the background scale of a service type.
     static float ServiceScale(unsigned type);
     // FUN_00440460 (RET 8) -- the service type's background at Scale (FUN_00441ea0).
     void MakeServiceBackground(unsigned type, float scale);
-    // FUN_00440ac0 (RET 4) -- a button's action.
+    // A button's action.
     void OnButtonClicked(NavBarButton* button);
-    // FUN_00441700 (RET 8) -- the state transition script From -> To, or To's camera move.
+    // The state transition script From -> To, or To's camera move.
     void ActivateButton(NavBarButton* from, NavBarButton* to);
-    // FUN_00441a40 (RET 4) -- swap which of the desk (type 6) / dealer (5, 7, 8) tabs is shown.
+    // Swap which of the desk (type 6) / dealer (5, 7, 8) tabs is shown.
     void ToggleDealerTabs(bool showDesk);
-    // FUN_00441b90 (RET 0xc) -- play Name as a Gf script sequence (ScriptDone at its stop).
+    // Play Name as a Gf script sequence (ScriptDone at its stop).
     void StartScript(char const* name, unsigned char fade, unsigned char letterbox);
-    // FUN_00441c40 (cdecl) -- the stop callback of StartScript and of the camera tracks.
+    // The stop callback of StartScript and of the camera tracks.
     static void __cdecl ScriptDone(void* bar, void* unused, unsigned char arg);
-    // FUN_00441c70 (RET 8) -- a room character was clicked; true when the bar took the click.
+    // A room character was clicked; true when the bar took the click.
     bool CharacterClicked(CCharacterObject* character, int role);
-    // FUN_00441ea0 (RET 0xc) -- replace the "m_ScaledBackground" child and scale its instance.
+    // Replace the "m_ScaledBackground" child and scale its instance.
     void MakeScaledBackground(float scale, char const* mesh, Vector const* position);
 
     // --- cdecl entry points that find the "NavBar" window ---
     // FUN_00442060 -- the "NavBar" window, created when missing, told the room was entered (slot
     // 45). Caller: the room load FUN_00439d80.
     static void Ensure();
-    // FUN_004420a0 -- every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
+    // Every "RoomControl1..9" / "ButtonControl1..9" window deleted (no Destroy).
     static void DeleteRoomControls();
-    // FUN_00442130 -- the "NavBar" window's background, the room controls and the bar itself
+    // The "NavBar" window's background, the room controls and the bar itself
     // destroyed. Callers: the LocationController and IntroFocus::Init.
     static void DestroyBar();
     // FUN_004421a0 -- the bar hands over to the dealer (FUN_00477bf0(Index, 0, 0)).
     static void OpenDealer(int index);
-    // FUN_00442200 -- the first button of Type activated (unless a repair redirect runs).
+    // The first button of Type activated (unless a repair redirect runs).
     static void OpenButton(unsigned type);
     // FUN_004424f0 -- the open service tab closed (FUN_0043e600 first when bNotify).
     static void CloseBarService(bool notify);
-    // FUN_00442720 -- a NavBar and one of the four service windows exist.
+    // A NavBar and one of the four service windows exist.
     static bool HasServiceWindow();
-    // FUN_00442790 -- the NavBar's mover or scaler runs (no slot 2 test).
+    // The NavBar's mover or scaler runs (no slot 2 test).
     static bool IsBarAnimating();
     // FUN_004427e0 -- FUN_0043e570(bForce) on the bar.
     static void RefreshBarRepairTab(bool force);
@@ -170,34 +168,34 @@ public:
     void SetScaledBackground(CWinControl* value) { m_ScaledBackground = value; }
 
 private:
-    std::string m_VirtualRoom;                // +0x36c
+    std::string m_VirtualRoom;
 public:
-    std::list<NavBarButton> Buttons;       // +0x37c
+    std::list<NavBarButton> Buttons;
 private:
     std::map<std::string, char*> m_INIValues; // +0x388 values: operator new(0x80)
     char const* m_DefaultMesh;                // +0x39c set by Create, not by the ctor
-    std::list<std::string> m_RoomControlNames;   // +0x3a0
-    std::list<std::string> m_ButtonControlNames; // +0x3ac
+    std::list<std::string> m_RoomControlNames;
+    std::list<std::string> m_ButtonControlNames;
 public:
-    NavBarButton* Current;                 // +0x3b8
+    NavBarButton* Current;
 private:
-    unsigned char m_FadingOut;               // +0x3bc
-    float m_FadeTimer;                        // +0x3c0
-    unsigned char m_FadingIn;                // +0x3c4
-    unsigned char m_VirtualRoomPending;      // +0x3c5
-    unsigned m_VirtualRoomLocation;           // +0x3c8
-    unsigned char m_ScriptRunning;           // +0x3cc
-    float m_LayoutDelay;                      // +0x3d0
-    unsigned char m_RepairRedirect;          // +0x3d4
-    unsigned char m_ReturnToDesk;            // +0x3d5
-    CWinControl* m_ManeuverFrame;              // +0x3d8
-    CWinControl* m_ManeuverTab;                // +0x3dc
-    CCharacterObject* m_PendingCharacter;     // +0x3e0
-    unsigned char m_CharacterPending;        // +0x3e4
-    CWinControl* m_ScaledBackground;           // +0x3e8
-    NavBarButton* m_ClosingButton;           // +0x3ec
-    NavBarButton* m_QueuedClose;             // +0x3f0
-    NavBarButton* m_QueuedOpen;              // +0x3f4
+    unsigned char m_FadingOut;
+    float m_FadeTimer;
+    unsigned char m_FadingIn;
+    unsigned char m_VirtualRoomPending;
+    unsigned m_VirtualRoomLocation;
+    unsigned char m_ScriptRunning;
+    float m_LayoutDelay;
+    unsigned char m_RepairRedirect;
+    unsigned char m_ReturnToDesk;
+    CWinControl* m_ManeuverFrame;
+    CWinControl* m_ManeuverTab;
+    CCharacterObject* m_PendingCharacter;
+    unsigned char m_CharacterPending;
+    CWinControl* m_ScaledBackground;
+    NavBarButton* m_ClosingButton;
+    NavBarButton* m_QueuedClose;
+    NavBarButton* m_QueuedOpen;
 
     CNavBar(CNavBar const&) = delete;
     CNavBar& operator=(CNavBar const&) = delete;

@@ -41,9 +41,9 @@ void CWinObject::SetPosition(Vector const* newPosition)
     m_MeshHolder.SetPosition(newPosition);
 }
 
+// Retail: 0x004c9150
 void CWinObject::Destroy()
 {
-    // FUN_004c9150.
     if (m_MeshHolder.HasInstance())
         m_MeshHolder.ReleaseWithAnim();
     HideAndDeactivate();
@@ -69,18 +69,18 @@ void CWinObject::Update()
     DALib::g_Engine->SetInstanceMatrix(m_MeshHolder.EngineInstance, &Placement);
 }
 
+// Retail: 0x0059f1c0
 bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
                                   char const* materialPath)
 {
-    // FUN_0059f1c0.
     if (!m_MeshHolder.LoadFromPath(meshPath, materialPath, false))
         return false;
     return Create(parent, nullptr);
 }
 
+// Retail: 0x0059f120
 void CWinObject::Draw()
 {
-    // FUN_0059f120.
     if (!HasFlag(WIN3D_VISIBLE))
         return;
     DrawChildren();

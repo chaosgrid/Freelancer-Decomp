@@ -29,20 +29,20 @@ class CRoomCamera;
 struct GFCameraSlot
 {
     CRoomCamera* Camera;     // +0x00  the room camera (RoomObject+0x500) this slot drives
-    Vector Pos;            // +0x04
-    Matrix Orient;           // +0x10
-    float HalfFovXDeg;       // +0x34  35.0
-    float ZNear;             // +0x38  0.25
-    float ZFar;              // +0x3c  1e6
+    Vector Pos;
+    Matrix Orient;
+    float HalfFovXDeg;
+    float ZNear;
+    float ZFar;
 };
 
 // The whole pool object, 0x4604 bytes at 0x00668b00.
 struct GFCameraPool
 {
-    GFCameraSlot Slots[0x100];        // +0x0000  DAT_00668b00
+    GFCameraSlot Slots[0x100];
     int Priority[0x100];               // +0x4000  DAT_0066cb00, -1 when free
-    unsigned char CanBeActive[0x100]; // +0x4400  DAT_0066cf00
-    unsigned char Occupied[0x100];    // +0x4500  DAT_0066d000
+    unsigned char CanBeActive[0x100];
+    unsigned char Occupied[0x100];
     int ActiveIndex;                   // +0x4600  DAT_0066d100, -1 when none
 
     // LAB_00450370 (static init) and LAB_00450440 (its atexit twin): every slot back to the
@@ -51,12 +51,12 @@ struct GFCameraPool
     ~GFCameraPool();
     void Reset();
 
-    // FUN_00450580 (thiscall, RET 0xc). Takes the first free slot; returns -1 when all 256
+    // Takes the first free slot; returns -1 when all 256
     // are taken. The new slot becomes active when it may and outranks the active one. Nothing
     // is pushed into the camera here.
     int Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive);
 
-    // FUN_00450680 (thiscall, RET 4). Frees the slot; when it was the active one, the highest
+    // Frees the slot; when it was the active one, the highest
     // priority occupied slot that may be active takes over and its whole state is pushed into
     // its camera.
     void Free(int slot);
@@ -66,7 +66,7 @@ extern GFCameraPool g_GFCameraPool;
 
 struct CThornCamera : CThornComponent
 {
-    // FUN_004507a0 (thiscall, RET 0xc) -- base ctor, then +0x6c = -1 (no pool slot yet).
+    // Base ctor, then +0x6c = -1 (no pool slot yet).
     CThornCamera(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // FUN_00450830 (thiscall, RET 0xc) -- g_GFCameraPool.Allocate(Priority, Camera,
@@ -76,25 +76,25 @@ struct CThornCamera : CThornComponent
 
     // ICompoundControl (0x005ccbe8 / 0x005ccbec)
     Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00450940
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00450aa0
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl (0x005ccb5c..0x005ccb68)
     Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00450880
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_004508e0
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_004509f0
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00450a50
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // ICameraControl (0x005ccb24..0x005ccb48; slots 4, 5, 9, 10 stay LAB_00454190)
     Genresult DACOM_API SetFov(const float* fov) override;                      // 3  LAB_00450b40
     Genresult DACOM_API SetNear(const float* nearObject) override;                    // 6  LAB_00450b80
     Genresult DACOM_API SetFar(const float* farObject) override;                      // 7  LAB_00450bc0
     Genresult DACOM_API GetFov(float* outFov) override;                  // 8  LAB_00450c00
-    Genresult DACOM_API GetNear(float* outNear) override;                // 11 LAB_00450c20
-    Genresult DACOM_API GetFar(float* outFar) override;                  // 12 LAB_00450c40
+    Genresult DACOM_API GetNear(float* outNear) override;
+    Genresult DACOM_API GetFar(float* outFar) override;
 
     // identity tail
-    void Stop() override;                                                // 14 LAB_00450860
-    InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
+    void Stop() override;
+    InstanceIndex GetEngineInstance() override;
 
 private:
     int m_PoolSlot; // +0x6c index into g_GFCameraPool, -1 until Register
@@ -108,22 +108,22 @@ struct CThornCameraReference : CThornReference
                           ThornEntitySnap const* desc);
 
     // ICompoundControl
-    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00450dc0
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00450ea0
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl
-    Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00450d20
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00450d70
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00450e00
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00450e50
+    Genresult DACOM_API SetPosition(const Vector* position) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // ICameraControl
-    Genresult DACOM_API SetFov(const float* fov) override;                      // 3  LAB_00450ee0
-    Genresult DACOM_API SetNear(const float* nearObject) override;                    // 6  LAB_00450f30
-    Genresult DACOM_API SetFar(const float* farObject) override;                      // 7  LAB_00450f80
-    Genresult DACOM_API GetFov(float* outFov) override;                  // 8  LAB_00450fd0
-    Genresult DACOM_API GetNear(float* outNear) override;                // 11 LAB_00451020
-    Genresult DACOM_API GetFar(float* outFar) override;                  // 12 LAB_00451070
+    Genresult DACOM_API SetFov(const float* fov) override;
+    Genresult DACOM_API SetNear(const float* nearObject) override;
+    Genresult DACOM_API SetFar(const float* farObject) override;
+    Genresult DACOM_API GetFov(float* outFov) override;
+    Genresult DACOM_API GetNear(float* outNear) override;
+    Genresult DACOM_API GetFar(float* outFar) override;
 
     // identity tail (Stop: CThornReference's, LAB_00450cd0)
     InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00450ce0

@@ -4,7 +4,7 @@
 // Retail: alchemy.dll, Src\ALIL\ImpFxTexInfo.cpp.
 
 #include "GenericFXObjectBase.h"
-#include "AlDrawContext.h" // g_TextureLibrary
+#include "AlDrawContext.h"
 
 #include "Shared.h"
 
@@ -15,7 +15,6 @@ namespace AlchemyImpl
     {
         // DAT_06255804: the name every texture key carries.
         const char g_TexInfoKeyName[] = "???";
-        // DAT_06257698 / DAT_062576dc.
         const char g_TexInfoCppPath[] =
             "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ALIL\\ImpFxTexInfo.cpp";
         const char g_TexInfoResolveFailFmt[] = "couldnt get effect texture %s";
@@ -26,7 +25,7 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // FUN_06244b20.
+    // Retail: 0x06244b20
     FXTextureWrapper::FXTextureWrapper()
         : m_TexCRC(0), m_Handle(-1), m_FrameCount(0), m_Flags(0)
     {
@@ -62,7 +61,8 @@ namespace AlchemyImpl
         m_TexCRC = key->CRC;
     }
 
-    // FUN_06244df0. Unlike ReleaseHandle, retail does not test the library for null here.
+    // Unlike ReleaseHandle, retail does not test the library for null here.
+    // Retail: 0x06244df0
     void FXTextureWrapper::Resolve()
     {
         int id = -1;
@@ -90,7 +90,7 @@ namespace AlchemyImpl
         TexInfoLibrary()->GetFrame(m_Handle, TEXTURE_FRAME_CURRENT, reinterpret_cast<unsigned long*>(m_Frame));
     }
 
-    // FUN_06244f30.
+    // Retail: 0x06244f30
     void FXTextureWrapper::LookupFrame(int frameIndex, float* out)
     {
         if (m_Handle == -1)

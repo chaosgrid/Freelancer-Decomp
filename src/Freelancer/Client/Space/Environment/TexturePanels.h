@@ -31,28 +31,28 @@ struct TexturePanelPiece
 
 struct TexturePanelsListNode
 {
-    TexturePanelsListNode* Next; // +0x00
-    TexturePanelsListNode* Prev; // +0x04
-    NebulaClouds* Clouds;        // +0x08
+    TexturePanelsListNode* Next;
+    TexturePanelsListNode* Prev;
+    NebulaClouds* Clouds;
 };
 
 // Retail IPlanetRing : Universe::IZoneImmersion (single primary base).
 class IPlanetRing : public Universe::IZoneImmersion
 {
 public:
-    virtual void Load(char const* iniPath, char const* nickname) = 0; // +0x04
-    virtual void Clear() = 0;                                      // +0x08
-    virtual void Update(ICamera* camera, float dt) = 0;                // +0x0c
-    virtual void DrawPiece(ICamera* camera, int pieceIndex) = 0;       // +0x10
-    virtual void DrawPanels(CSpaceCamera* camera) = 0;                  // +0x14
-    virtual int GetPieceCount() = 0;                               // +0x18
-    virtual Vector const* GetPiece(int index) = 0;                   // +0x1c
-    virtual float GetPieceFloat(int index) = 0;                     // +0x20
-    virtual float GetVisibility() = 0;                             // +0x24
-    virtual Universe::IZone const* GetZone() = 0;                   // +0x28
-    virtual double GetZonePos(float* out3) = 0;                     // +0x2c
-    virtual void ApplyDetail(float detail) = 0;                    // +0x30
-    virtual ~IPlanetRing();                                       // +0x34
+    virtual void Load(char const* iniPath, char const* nickname) = 0;
+    virtual void Clear() = 0;
+    virtual void Update(ICamera* camera, float dt) = 0;
+    virtual void DrawPiece(ICamera* camera, int pieceIndex) = 0;
+    virtual void DrawPanels(CSpaceCamera* camera) = 0;
+    virtual int GetPieceCount() = 0;
+    virtual Vector const* GetPiece(int index) = 0;
+    virtual float GetPieceFloat(int index) = 0;
+    virtual float GetVisibility() = 0;
+    virtual Universe::IZone const* GetZone() = 0;
+    virtual double GetZonePos(float* out3) = 0;
+    virtual void ApplyDetail(float detail) = 0;
+    virtual ~IPlanetRing();
 };
 
 // PlanetaryRings::PlanetRing; retail sizeof 0x78.
@@ -80,26 +80,26 @@ private:
     Universe::IZone const* m_Zone;          // +0x1c  Load: Universe::get_zone(sysId, nickname)
     int m_NumSegments;                      // +0x20  default 0x20
     float m_ThicknessEdge;                  // +0x24  Exterior thickness_edge= (ctor 0.1)
-    float m_InnerEdge;                      // +0x28
-    float m_OuterEdge;                      // +0x2c
-    float m_TransitionDist;                 // +0x30  150.0
+    float m_InnerEdge;
+    float m_OuterEdge;
+    float m_TransitionDist;
     int m_MeshVertexCount;                          // +0x34  ring mesh vertex count, 2 * m_NumSegments (Load)
     Vector* m_MeshBuffer;                   // +0x38  ring mesh, m_MeshVertexCount world-space points; freed on Clear
     int m_PieceCount;                       // +0x3c  Load sets 8; GetPiece bounds
     TexturePanelPiece* m_Pieces;           // +0x40  stride 0x18
-    float m_ColorR;                         // +0x44
-    float m_ColorG;                         // +0x48
-    float m_ColorB;                         // +0x4c
-    float m_Opacity;                        // +0x50  1.0
+    float m_ColorR;
+    float m_ColorG;
+    float m_ColorB;
+    float m_Opacity;
     TexShape const* m_Shape;               // +0x54  Exterior shape=
     TexShape const* m_DetailShape;         // +0x58  detail_shape=
     float m_DetailTileU;                    // +0x5c  detail_tile[0] (ctor default 10.0)
     int m_DetailTileV;                      // +0x60  ftol(detail_tile[1]) (ctor default 2)
     unsigned char m_TreeFlag;               // +0x64  allocator byte of the +0x68 list
-    TexturePanelsListNode* m_ListSentinel; // +0x68
-    int m_ListCount;                        // +0x6c
+    TexturePanelsListNode* m_ListSentinel;
+    int m_ListCount;
     float m_Visibility;                     // +0x70  written by Update via slot0
-    unsigned char m_Loaded;                // +0x74
+    unsigned char m_Loaded;
 
 private:
     // FUN_0050b2d0 -- bind the ring's textures and states; 0 without a shape.
@@ -113,9 +113,9 @@ private:
 
 static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB leaves room for reserved owner bytes");
 
-CTexturePanels* TexturePanelsCreate(); // FUN_0050bfa0
+CTexturePanels* TexturePanelsCreate();
 
-// FUN_0050c040 — destroy all TexturePanels in the global Create list.
+// Destroy all TexturePanels in the global Create list.
 void TexturePanelsDestroyAll();
 
 // Node of the global TexturePanels instance list DAT_0067505c (FUN_0050bfa0 links every new

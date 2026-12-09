@@ -15,7 +15,6 @@ class CUIRichTextWin : public CRichTextWin
 {
 public:
     CUIRichTextWin();
-    // FUN_0059bf80
     ~CUIRichTextWin() override;
 
     // slot 9 (+0x24) -- FUN_0059bfa0 (RET 8); Data is an UIPayloadBounds*.

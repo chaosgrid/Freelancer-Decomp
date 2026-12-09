@@ -4,7 +4,7 @@
 
 #include "Common/Object.h"
 #include "Common/Projectile.h"
-#include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
+#include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
 #include "Common/IObjInspectImpl.h"
@@ -86,9 +86,9 @@ unsigned int const& CProjectile::GetOwner() const
     return m_OwnerID;
 }
 
+// Retail: 0x06286070
 bool CProjectile::IsAlive() const
 {
-    // FUN_06286070
     return m_Lifetime >= 0.0f;
 }
 

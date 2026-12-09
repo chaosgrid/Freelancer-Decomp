@@ -4,9 +4,9 @@
 // Port-only: retail writes five fixed 4:3 resolutions (0x004a982f..0x004a98bc).
 
 #include "Widescreen.h"
-#include "Globals.h"                // g_Display
-#include "NeuroNet/NNPreferences.h" // PrefVideoMode, PipelineDisplayMode
-#include "Render/PixelFormat.h"     // PixelFormatFromD3D (FUN_005b7010)
+#include "Globals.h"
+#include "NeuroNet/NNPreferences.h"
+#include "Render/PixelFormat.h"
 
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"

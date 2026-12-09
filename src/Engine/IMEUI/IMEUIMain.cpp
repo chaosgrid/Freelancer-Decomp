@@ -5,7 +5,8 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-// Retail FUN_06716c80. The old CRT TLS flag is zero: imeui owns no TLS.
+// The old CRT TLS flag is zero: imeui owns no TLS.
+// Retail: 0x06716c80
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
     if (reason == DLL_PROCESS_ATTACH) DisableThreadLibraryCalls(instance);

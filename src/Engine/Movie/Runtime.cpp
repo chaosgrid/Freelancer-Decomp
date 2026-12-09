@@ -16,19 +16,22 @@ void __cdecl MovieOperatorDelete(void* block)
     MovieHeapFree(block);
 }
 
-// 0x06acf3db. operator new -> __nh_malloc(size, 1).
+// Operator new -> __nh_malloc(size, 1).
+// Retail: 0x06acf3db
 void* __cdecl MovieOperatorNew(unsigned int size)
 {
     return MovieNhMalloc(size, 1);
 }
 
-// FUN_06ad970e. Throw of length_error("string too long"). No in-DLL typed catch.
+// Throw of length_error("string too long"). No in-DLL typed catch.
+// Retail: 0x06ad970e
 void __cdecl MovieThrowStringTooLong()
 {
     throw std::length_error("string too long");
 }
 
-// LAB_06acf7ef. __amsg_exit(0x19); does not return.
+// __amsg_exit(0x19); does not return.
+// Retail: 0x06acf7ef
 void __cdecl MovieAbortRuntime()
 {
     MovieAmsgExit(0x19);

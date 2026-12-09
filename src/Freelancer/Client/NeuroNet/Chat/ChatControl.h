@@ -60,53 +60,49 @@ public:
 
     // FUN_00464dc0
     CChatControl();
-    // FUN_00464f40
     ~CChatControl() override;
 
     // slot 9 LAB_004670c0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 10 FUN_00467030
     void Destroy() override;
-    // slot 11 FUN_00468260
     void Update() override;
-    // slot 23 LAB_00467f10 (RET 0xc) -- 0xef01 / 0xef02 / 0x300d / 0xf001 / 0xf002
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_00468220 (RET 0xc) -- 0x26 on m_BtnCCClose
+    // 0x26 on m_BtnCCClose
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_00468310 -- the two lists' item counts from the name table.
+    // The two lists' item counts from the name table.
     void RefreshCounts();
-    // FUN_00465110 (RET 8) -- the broadcast channel rows from FirstItem.
+    // The broadcast channel rows from FirstItem.
     void FillBroadcast(int firstItem, unsigned visibleRows);
-    // FUN_004669c0 (RET 8) -- the private list: header row, then two rows per player.
+    // The private list: header row, then two rows per player.
     void FillPrivate(int firstItem, unsigned visibleRows);
-    // FUN_00465ab0 (RET 0xc) -- one player's two rows of the private list.
+    // One player's two rows of the private list.
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has an int here (+0x32c) that the constructor zeroes; nothing reads it.
-    int m_TableGeneration;                    // +0x330
-    RenderDisplayList m_HistoryTitleText;     // +0x334
-    RenderDisplayList m_BroadcastTitleText;   // +0x340
-    RenderDisplayList m_PrivateTitleText;     // +0x34c
-    RenderDisplayList m_NoneText;             // +0x358
-    RenderDisplayList m_Headers[4];           // +0x364
-    CTextRenderContext::CTextImage* m_GroupColorImage;      // +0x394
-    CTextRenderContext::CTextImage* m_SystemColorImage;     // +0x398
-    CTextRenderContext::CTextImage* m_InactiveColorImage;   // +0x39c
-    CTextRenderContext::CTextImage* m_UpPipImage;           // +0x3a0
-    CTextRenderContext::CTextImage* m_DownPipImage;         // +0x3a4
-    unsigned m_SortColumn;                    // +0x3a8
+    int m_TableGeneration;
+    RenderDisplayList m_HistoryTitleText;
+    RenderDisplayList m_BroadcastTitleText;
+    RenderDisplayList m_PrivateTitleText;
+    RenderDisplayList m_NoneText;
+    RenderDisplayList m_Headers[4];
+    CTextRenderContext::CTextImage* m_GroupColorImage;
+    CTextRenderContext::CTextImage* m_SystemColorImage;
+    CTextRenderContext::CTextImage* m_InactiveColorImage;
+    CTextRenderContext::CTextImage* m_UpPipImage;
+    CTextRenderContext::CTextImage* m_DownPipImage;
+    unsigned m_SortColumn;
     unsigned char m_SortAscending[4];         // +0x3ac -- non-zero: the ascending comparators
-    ChatChannelTable* m_Table;               // +0x3b0
-    CMsgWin* m_HistoryDisplay;                 // +0x3b4
-    CRichTextWin* m_HistoryTitle;              // +0x3b8
-    CRichTextWin* m_BroadcastTitle;            // +0x3bc
-    CRichTextWin* m_PrivateTitle;              // +0x3c0
-    CUIScrollTable* m_BroadcastList;           // +0x3c4
-    CUIScrollTable* m_PrivateList;             // +0x3c8
-    CWinControl* m_BtnCCClose;                 // +0x3cc
+    ChatChannelTable* m_Table;
+    CMsgWin* m_HistoryDisplay;
+    CRichTextWin* m_HistoryTitle;
+    CRichTextWin* m_BroadcastTitle;
+    CRichTextWin* m_PrivateTitle;
+    CUIScrollTable* m_BroadcastList;
+    CUIScrollTable* m_PrivateList;
+    CWinControl* m_BtnCCClose;
 
 private:
     // RefreshCounts, then both lists filled from their first item over their row count.

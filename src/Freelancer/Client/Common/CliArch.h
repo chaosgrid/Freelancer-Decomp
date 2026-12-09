@@ -42,7 +42,7 @@ namespace Archetype
     char const* CliSolarShapeName(ICliObj* companion);
     void CliObjRecomputeLODPickExplicit(ICliObj* companion, long engineIndex,
                                         float const* blendSource, bool solarOrShip);
-    // FUN_00406c50 -- recompute the companion's m_LODPick from its bound archetype (kept as is
+    // Recompute the companion's m_LODPick from its bound archetype (kept as is
     // while that archetype is not loaded). Thiscall on the companion in retail.
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
 
@@ -81,14 +81,14 @@ namespace Archetype
         // not released.
         void FreeBuffers();
 
-        // FUN_00555810 — random pick from the live EffectArch* vector.
+        // Random pick from the live EffectArch* vector.
         EffectArch* Activate();
         // FUN_005559c0 — Release every live EffectArch* and reset end = begin (also inlined
         // in FUN_00555860).
         void ClearLiveEffects();
-        // FUN_00555860 — rebuild the live list from the EffectId keys.
+        // Rebuild the live list from the EffectId keys.
         void Apply(unsigned arg);
-        // FUN_00407000 — free the Live (+0x18) then the EffectId (+0x08) buffers.
+        // Free the Live (+0x18) then the EffectId (+0x08) buffers.
         void DestroyBuffers();
         // FUN_0040e0a0 — retail's operator=: threshold, the id vector (skipped only on
         // self-assignment), then the live vector. Cookies are not copied.
@@ -129,12 +129,12 @@ namespace Archetype
         // FUN_00407310 — public non-virtual thunk into FUN_00407100.
         bool PreloadMaterials(bool applyNow) { return BuildMaterialCache(applyNow); }
 
-        // FUN_00407450 — not a vtable slot; distance-threshold pick into record payload.
+        // Not a vtable slot; distance-threshold pick into record payload.
         EffectArch* PickDistanceRecord(float distance);
 
-        // FUN_00406c50 — recompute m_LODPick from m_BoundRoot; keeps stale value if !is_loaded.
+        // Recompute m_LODPick from m_BoundRoot; keeps stale value if !is_loaded.
         void RecomputeLODPick(float const* blendSource);
-        // FUN_00406cd0 — same with caller-supplied engine index / flag (no Root lookup).
+        // Same with caller-supplied engine index / flag (no Root lookup).
         void RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
                                       bool solarOrShip);
 
@@ -144,27 +144,27 @@ namespace Archetype
         CliVc6Vector<CliMaterialPathPair> const& GetMaterialPaths() const { return m_MaterialPaths; }
 
     protected:
-        FLODNode* m_LODHead;              // +0x04
+        FLODNode* m_LODHead;
         float m_DistanceRender;           // +0x08 default -1
 
     private:
         float m_LODPick;                  // +0x0C default -1
-        CacheString m_EnvmapMaterial;     // +0x10
+        CacheString m_EnvmapMaterial;
 
     protected:
-        CRootArchetype* m_BoundRoot;                // +0x14
-        int m_RefCount;                   // +0x18
+        CRootArchetype* m_BoundRoot;
+        int m_RefCount;
 
     private:
-        void* m_PendingLoad;             // +0x1C
-        CliVc6Vector<CliMaterialPathPair> m_MaterialPaths;   // +0x20…+0x2C
-        CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries;   // +0x30…+0x3C
-        CliVc6Vector<CliDistanceRecord> m_DistanceRecords;   // +0x40…+0x4C
+        void* m_PendingLoad;
+        CliVc6Vector<CliMaterialPathPair> m_MaterialPaths;
+        CliVc6Vector<CliMaterialEntry*> m_ResolvedEntries;
+        CliVc6Vector<CliDistanceRecord> m_DistanceRecords;
 
     protected:
-        unsigned char m_StateFlags;       // +0x50
+        unsigned char m_StateFlags;
 
-        // FUN_004086c0 -- CliRoot::operator= (compiler-generated): +0x04..+0x1C copied raw
+        // CliRoot::operator= (compiler-generated): +0x04..+0x1C copied raw
         // (m_LODHead shallow), the three vectors assigned, the +0x50 flag bits and then the
         // whole +0x50 dword. Every derived Inherit (slot 7) runs it, inlined or called.
         void AssignRootMembers(CCliObjArchetype const* src);
@@ -191,14 +191,14 @@ namespace Archetype
         IDString BayDoorsCloseSnd;  // +0x58 (retail +0x5C) bay_doors_close_snd
         CacheString CockpitINI;      // +0x5C (retail +0x60) shiparch cockpit = …
         IDString PilotMesh;         // +0x60 (retail +0x64) pilot_mesh
-        float CameraOffsetX;         // +0x64 (retail +0x68)
-        float CameraOffsetY;         // +0x68 (retail +0x6C)
-        float CamAngularAccel;       // +0x6C (retail +0x70)
-        float CamAngularSlerp;       // +0x70 (retail +0x74)
+        float CameraOffsetX;
+        float CameraOffsetY;
+        float CamAngularAccel;
+        float CamAngularSlerp;
         float CamHorizontalTurnAngle;   // +0x74 (retail +0x78) camera_horizontal_turn_angle (radians)
         float CamVerticalTurnUpAngle;   // +0x78 (retail +0x7C) camera_vertical_turn_up_angle
         float CamVerticalTurnDownAngle; // +0x7C (retail +0x80) camera_vertical_turn_down_angle
-        float CamTurnLookAhead;      // +0x80 (retail +0x84)
+        float CamTurnLookAhead;
     };
 
     // Retail case 2: operator_new(0x88), FUN_004068d0, PTR_FUN_005c7908.
@@ -228,7 +228,7 @@ namespace Archetype
     private:
         IDString m_OpenSound;        // +0x54 open_sound
         IDString m_CloseSound;       // +0x58 close_sound
-        unsigned m_ShapeNameLen;      // +0x5C
+        unsigned m_ShapeNameLen;
         char m_ShapeNameText[32];     // +0x60 shape_name
         unsigned m_IDsInfo;           // +0x80 infocard_ids / ids_info
         unsigned char m_AnimatedTextures; // +0x84 animated_textures
@@ -252,8 +252,8 @@ namespace Archetype
 
     protected:
         float m_ConstEffectDelay;     // +0x54 (ctor stores dword 0)
-        IDString m_ConstEffect;      // +0x58
-        IDString m_OneShotSound;     // +0x5C
+        IDString m_ConstEffect;
+        IDString m_OneShotSound;
     };
 
     // Retail Archetype::CliEQAttachedFX (vtable 005c7fe0), sizeof 0x5C, factory type 0x17 at
@@ -402,7 +402,7 @@ namespace Archetype
         unsigned long Load(int loadMode) override;
         void ReleaseResources() override;
 
-        // FUN_00408a70 — random pick from m_LiveEffects.
+        // Random pick from m_LiveEffects.
         EffectArch* PickLiveEffect();
 
         CacheString const& GetHPTrailParent() const { return m_HPTrailParent; }
@@ -412,9 +412,9 @@ namespace Archetype
         void RebuildLiveEffects(unsigned arg);
 
     private:
-        CacheString m_HPTrailParent;                 // +0x60
-        CliVc6Vector<unsigned> m_HitEffectIDs;      // +0x64…+0x70
-        CliVc6Vector<EffectArch*> m_LiveEffects;   // +0x74…+0x80
+        CacheString m_HPTrailParent;
+        CliVc6Vector<unsigned> m_HitEffectIDs;
+        CliVc6Vector<EffectArch*> m_LiveEffects;
     };
 
     // Retail Archetype::CliEQShield (vtable 005c83e4), sizeof 0x54, factory type 0xD at
@@ -492,7 +492,7 @@ namespace Archetype
         IDString FlashParticle;     // +0x54 "flash_particle_name"
         float FlashRadius;           // +0x58 "flash_radius", ctor 4.0
 
-        unsigned LightAnimLength;    // +0x5c
+        unsigned LightAnimLength;
 
         char LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
         IDString DryFireSound;      // +0x80 "dry_fire_sound"
@@ -552,23 +552,23 @@ namespace Archetype
     private:
         unsigned m_InsideSoundCone;        // +0x54 get_value_int, ctor 0
         unsigned m_OutsideSoundCone;        // +0x58 get_value_int, ctor 0x168
-        float m_OutsideConeAttenuation;     // +0x5c
-        IDString m_RumbleSound;            // +0x60
-        int m_RumblePitchRange[2];          // +0x64
-        int m_RumbleAttenRange[2];          // +0x6c
-        IDString m_CharacterStartSound;    // +0x74
-        IDString m_CharacterLoopSound;     // +0x78
-        int m_CharacterPitchRange[2];       // +0x7c
-        IDString m_EngineKillSound;        // +0x84
-        IDString m_CruiseStartSound;       // +0x88
-        IDString m_CruiseLoopSound;        // +0x8c
-        IDString m_CruiseStopSound;        // +0x90
-        IDString m_CruiseDisruptSound;     // +0x94
-        IDString m_CruiseBackfireSound;    // +0x98
-        IDString m_FlameEffect;            // +0x9c
-        IDString m_TrailEffect;            // +0xa0
-        IDString m_TrailEffectPlayer;      // +0xa4
-        IDString m_CruiseDisruptEffect;    // +0xa8
+        float m_OutsideConeAttenuation;
+        IDString m_RumbleSound;
+        int m_RumblePitchRange[2];
+        int m_RumbleAttenRange[2];
+        IDString m_CharacterStartSound;
+        IDString m_CharacterLoopSound;
+        int m_CharacterPitchRange[2];
+        IDString m_EngineKillSound;
+        IDString m_CruiseStartSound;
+        IDString m_CruiseLoopSound;
+        IDString m_CruiseStopSound;
+        IDString m_CruiseDisruptSound;
+        IDString m_CruiseBackfireSound;
+        IDString m_FlameEffect;
+        IDString m_TrailEffect;
+        IDString m_TrailEffectPlayer;
+        IDString m_CruiseDisruptEffect;
     };
 
     // Retail Archetype::CliEQTradeLane (vtable 005c8074), sizeof 0xC8, factory type 0x1D at

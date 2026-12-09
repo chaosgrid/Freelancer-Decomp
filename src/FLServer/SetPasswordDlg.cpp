@@ -9,20 +9,21 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// .text:00415af0
+// Retail: 0x00415af0
 CSetPasswordDlg::CSetPasswordDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 	, m_Account(nullptr)
 {
 }
 
-// .text:00415bd0
+// Retail: 0x00415bd0
 void CSetPasswordDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
-// .rdata:0041e4d0: no entries.
+// No entries.
+// Retail: 0x0041e4d0
 BEGIN_MESSAGE_MAP(CSetPasswordDlg, CDialog)
 END_MESSAGE_MAP()
 

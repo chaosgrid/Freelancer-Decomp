@@ -24,7 +24,7 @@ void NNUIPulseReset();
 // frame delta as a double; Win3DUpdateAll is the only caller.
 void NNUIPulseAdvance(double deltaSeconds);
 
-// FUN_00561da0 — write blended ARGB into *OutArgb.
+// Write blended ARGB into *OutArgb.
 void NNUIPulseBlendARGB(unsigned long* outARGB);
 
 // FUN_00561f20 (cdecl) — the same pulse around a caller colour: BaseArgb takes the idle

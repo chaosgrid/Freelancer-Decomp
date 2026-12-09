@@ -16,14 +16,14 @@ CUIStaticText::CUIStaticText()
     // Inlined into FUN_0059c3d0. Retail leaves +0xec / +0xf0 to Create.
 }
 
+// Retail: 0x0059cda0
 CUIStaticText::~CUIStaticText()
 {
-    // FUN_0059cda0.
 }
 
+// Retail: 0x00599ac0
 bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {
-    // FUN_00599ac0 (RET 8).
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);

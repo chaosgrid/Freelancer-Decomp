@@ -198,28 +198,27 @@ public:
 // A connect or enumeration request (0x3c bytes; on the stack of Connect, 0x10030180).
 struct GunConnectRequest
 {
-    GunRequestKind Kind;           // +0x00
+    GunRequestKind Kind;
     const void* UserData;          // +0x04 Connect's user connect data: null
-    unsigned short UserDataSize;   // +0x08 0
-    const char* Host;              // +0x0c
-    GUID Application;              // +0x10
-    GUID Instance;                 // +0x20
+    unsigned short UserDataSize;
+    const char* Host;
+    GUID Application;
+    GUID Instance;
     DWORD* HandleOut;              // +0x30 receives the connect's async handle when not null
-    GunHostPort HostPort;         // +0x34
+    GunHostPort HostPort;
 };
 
-// Retail size 0x58.
 class CGunDP8Client : public CGunDP8Transport, public CGunDP8Sender, public CGunDP8AsyncSink
 {
 public:
-    // 0x10030fd0: a new client and its DirectPlay object (Init). E_INVALIDARG when an argument is
+    // A new client and its DirectPlay object (Init). E_INVALIDARG when an argument is
     // null, E_OUTOFMEMORY, or Init's result (the client deleted then). *Client is always written.
     static HRESULT __stdcall Create(CGunDP8Client** client, CGunAllocator* allocator, CGunNetCallbacks* callbacks,
                                     CGunQueue* queue);
 
     // 0x1002f850: AddRefs Allocator and Queue and adds the server's endpoint.
     CGunDP8Client(CGunAllocator* allocator, CGunNetCallbacks* callbacks, CGunQueue* queue);
-    // 0x1002f920: deletes the endpoints, closes DirectPlay (Close), releases DirectPlay, the
+    // Deletes the endpoints, closes DirectPlay (Close), releases DirectPlay, the
     // allocator and the queue, and calls timeEndPeriod(1).
     ~CGunDP8Client();
 
@@ -233,10 +232,10 @@ public:
     void OnClockRecord(const GunClockRecord* record);
     // 0x10030450 (__fastcall)
     CGunQueue* GetQueue();
-    // 0x10030c80: nothing (called with 3000 and -1).
+    // Nothing (called with 3000 and -1).
     static void __stdcall NoOp(unsigned long value);
 
-    // 0x10030d50: DirectPlay's message handler (PFNDPNMESSAGEHANDLER), on DirectPlay's threads.
+    // DirectPlay's message handler (PFNDPNMESSAGEHANDLER), on DirectPlay's threads.
     static HRESULT WINAPI MessageHandler(void* context, DWORD messageID, void* message);
 
     CGunEndpoint* __stdcall GetServerEndpoint() override;
@@ -266,17 +265,17 @@ public:
     HRESULT __stdcall OnAsyncOp(void* argument, void* operation) override;
 
 private:
-    IDirectPlay8Client* m_DirectPlay;        // +0x0c
-    CGunAllocator* m_Allocator;              // +0x10
+    IDirectPlay8Client* m_DirectPlay;
+    CGunAllocator* m_Allocator;
     CGunNetCallbacks* m_Callbacks;           // +0x14 the glue's interface
     CGunQueue* m_Queue;                      // +0x18 the transport queue
     GunEndpointList m_Endpoints;            // +0x1c the server's endpoint
     unsigned long m_RoundTrip;               // +0x28 averaged round trip in ms
     unsigned long Field_0x2c;
     double m_ClockOffset;                    // +0x30 changed by the second half of a measurement
-    void* m_Glue;                            // +0x38
+    void* m_Glue;
     GunRecordContext m_RecordContext;       // +0x3c {0, this}
-    unsigned long m_LocalPlayerID;           // +0x44
+    unsigned long m_LocalPlayerID;
     unsigned char m_ClockPending;           // +0x48 between the two halves of a measurement
     double m_ClockStart;                     // +0x50 the clock at the first half
 };

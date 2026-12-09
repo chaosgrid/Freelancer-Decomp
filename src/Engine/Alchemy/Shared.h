@@ -47,9 +47,9 @@ namespace AlchemyImpl
     extern char g_NodeLibraryResolvedName[0x100];
     extern char g_EffectResolvedName[0x100];
 
-    extern IAlchemy* g_EffectAlchemy;             // DAT_06257a3c
-    extern IFxNodeLibrary* g_EffectNodeLibrary;    // DAT_06257a38
-    extern IAlchemy* g_InitializedAlchemy;        // DAT_06257bb8
+    extern IAlchemy* g_EffectAlchemy;
+    extern IFxNodeLibrary* g_EffectNodeLibrary;
+    extern IAlchemy* g_InitializedAlchemy;
     // DAT_06257b9c: IFxRuntime +0x24 LAB_0623b6a0 store / +0x28 LAB_0623b740 get+AddRef.
     // Client FUN_004f70d0 writes DAT_00674cdc = FUN_004f67e0 (8-byte, vtable 005d98bc).
     // Not IEngine. Mesh Extra2 is the OUT of factory+0x0C = FUN_004f6810, not this pointer.

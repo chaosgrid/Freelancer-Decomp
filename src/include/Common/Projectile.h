@@ -15,7 +15,6 @@
 struct COMMON_API CProjectile : public CSimple
 {
 public:
-    // Retail size 0x60.
     struct CreateParms : CSimple::CreateParms
     {
         unsigned OwnerID = 0; // +0x5c → this+0xe4
@@ -42,7 +41,7 @@ public:
     float GetLifetime() const { return m_Lifetime; }
 
 private:
-    unsigned m_OwnerID;        // +0xe4
+    unsigned m_OwnerID;
     float m_Lifetime;          // +0xe8  arch Projectile+0x70
     float m_OwnerSafeTime;     // +0xec  arch Projectile+0x74
 };
@@ -99,7 +98,7 @@ public:
         // VC6 had none, and retail exports exactly the default ctor and copy assignment.
         CreateParms& operator=(CreateParms const&) = default;
 
-        IObjRW* Target = nullptr;           // +0x60
+        IObjRW* Target = nullptr;
         unsigned short SubTarget = 0;       // +0x64 (+0x66: padding; the ctor 062865e0 leaves it)
     };
 
@@ -144,8 +143,8 @@ public:
 private:
     BaseWatcher m_TargetWatch;                  // +0xf0 watches Target's Watchable (IObjRW+8)
     unsigned short m_SubTarget;                 // +0xf8 (+0xfa: alignment, never written)
-    Archetype::MotorData const* m_MotorArch;    // +0xfc
-    float m_SeekerElapsed;                      // +0x100
+    Archetype::MotorData const* m_MotorArch;
+    float m_SeekerElapsed;
 };
 
 // Listing Alloc(0x67) Heap 0x120. CMunition then colgroup / vel / trail.
@@ -184,7 +183,7 @@ public:
 
 private:
     char m_CollisionGroup[8];  // +0xf0  itoa(owner, radix 0x18)
-    Vector m_Velocity;         // +0xf8
+    Vector m_Velocity;
     Vector m_OriginPos;        // +0x104 first-move snapshot
     Vector m_LastPos;          // +0x110 get_last_pos when bMoved
     unsigned char m_Moved;    // +0x11c (+0x11d..+0x11f: alignment)

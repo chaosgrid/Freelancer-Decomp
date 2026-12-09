@@ -6,7 +6,7 @@
 // Retail: Common.dll, Common\SetpointProperties.cpp and Common\RoomData.cpp.
 
 #include "Common/RoomData.h"
-#include "Common/CmnMisc.h" // malloc_strcpy / malloc_strfree
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
 
@@ -32,8 +32,9 @@ RoomCameraInfo::~RoomCameraInfo()
     Destroy();
 }
 
-// 06273370: no self-assignment test, so assigning an object to itself drops its Name and
+// No self-assignment test, so assigning an object to itself drops its Name and
 // resets its Frame, as retail.
+// Retail: 0x06273370
 RoomCameraInfo& RoomCameraInfo::operator=(RoomCameraInfo const& other)
 {
     Destroy();
@@ -64,7 +65,8 @@ void RoomCameraInfo::Destroy()
 // SetpointProperties strings: +0x08 (Segment) is owned through malloc_strcpy /
 // malloc_strfree in every retail writer (0627b220, 0627b501, 0627b1d8), never StringAlloc.
 
-// 0627b190. +2/+3 and NameBuffer[1..15] are not written.
+// +2/+3 and NameBuffer[1..15] are not written.
+// Retail: 0x0627b190
 SetpointProperties::SetpointProperties()
     : Valid(0)
     , ZoneScript(0)
@@ -82,7 +84,8 @@ SetpointProperties::~SetpointProperties()
     Destroy();
 }
 
-// 0627b200. Segment is duplicated here (unlike operator=).
+// Segment is duplicated here (unlike operator=).
+// Retail: 0x0627b200
 SetpointProperties::SetpointProperties(SetpointProperties const& other)
     : Valid(other.Valid)
     , ZoneScript(other.ZoneScript)
@@ -110,8 +113,9 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
     return *this;
 }
 
-// 0627b1b0. +0x08 is overwritten with 0 WITHOUT being freed (retail leaks it here; destroy()
+// +0x08 is overwritten with 0 WITHOUT being freed (retail leaks it here; destroy()
 // is the freeing variant).
+// Retail: 0x0627b1b0
 void SetpointProperties::Clear()
 {
     Valid = 0;
@@ -123,16 +127,17 @@ void SetpointProperties::Clear()
     Posture = SETPOINT_POSTURE_UNSET;
 }
 
-// 0627b1d0
+// Retail: 0x0627b1d0
 void SetpointProperties::Destroy()
 {
     MallocStrfree(const_cast<char**>(&Segment));
     Clear();
 }
 
-// 0627b250. The unbounded copy is retail's (a source longer than 15 characters runs into
+// The unbounded copy is retail's (a source longer than 15 characters runs into
 // Posture at +0x20), reproduced as is. toupper through unsigned char gives the C-locale result
 // MSVCRT gives the sign-extended char retail passes.
+// Retail: 0x0627b250
 void SetpointProperties::SetSegment(char const* newSegment)
 {
     strcpy(NameBuffer, newSegment);
@@ -151,8 +156,9 @@ namespace
     char g_SetpointNameBuffer[0x400];
 } // namespace
 
-// 0627b2b0. Name convention "zs|zg / pc|npc|none|rpc / <+8> / <zone> / <+0x10> / posture".
+// Name convention "zs|zg / pc|npc|none|rpc / <+8> / <zone> / <+0x10> / posture".
 // No reset of the object first: fields not reached keep their previous values.
+// Retail: 0x0627b2b0
 void SetpointProperties::ExtractFromName(char const* fullName)
 {
     // A null name crashes in the strlen, as retail. tolower as in set_segment.
@@ -241,7 +247,8 @@ void SetpointProperties::ExtractFromName(char const* fullName)
     MallocStrfree(&work);
 }
 
-// 0627b660: unchecked appends into the shared buffer.
+// Unchecked appends into the shared buffer.
+// Retail: 0x0627b660
 char const* SetpointProperties::CombineToName() const
 {
     if (Valid == 0)
@@ -312,7 +319,7 @@ void SetpointInfo::Clear()
     Props.Clear();
 }
 
-// 062737c0
+// Retail: 0x062737c0
 void SetpointInfo::Destroy()
 {
     MallocStrfree(const_cast<char**>(&Name));
@@ -353,7 +360,7 @@ void CharPlaceInfo::Destroy()
     Clear();
 }
 
-// 06273960
+// Retail: 0x06273960
 bool CharPlaceInfo::IsNamed(char const* testName) const
 {
     if (Name == nullptr)

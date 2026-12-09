@@ -32,7 +32,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Render/IRenderPipeline.h"
-#include "Render/RenderPipeline.h"  // PipelineSetRenderState / PipelineGetRenderState
+#include "Render/RenderPipeline.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 #include "Render/Slots.h"      // Render::DeviceAbility
@@ -57,11 +57,11 @@
 // 1) -- the tint is never initialised when the key is absent, as in retail.
 struct NebulaZoneShell
 {
-    CMeshHolder Handle;   // +0x00
+    CMeshHolder Handle;
     float UserData[5];    // +0x10 colour r, g, b; +0x1c; +0x20 alpha
-    float ShellScalar;    // +0x24
-    float MaxAlpha;       // +0x28
-    ColorRGB Tint;        // +0x2c
+    float ShellScalar;
+    float MaxAlpha;
+    ColorRGB Tint;
 
     // FUN_00506eb0
     ~NebulaZoneShell();
@@ -71,10 +71,10 @@ struct NebulaZoneShell
 namespace
 {
     // .data defaults.
-    float g_NebulaDetail = 1.0f;         // DAT_006132dc
-    float g_NebulaDetailEase = 0.707f;   // DAT_006132e0
-    float g_NebulaDetailMix = 0.35f;     // DAT_006132e4
-    float g_NebulaDetailFog = 0.5f;      // DAT_006132e8
+    float g_NebulaDetail = 1.0f;
+    float g_NebulaDetailEase = 0.707f;
+    float g_NebulaDetailMix = 0.35f;
+    float g_NebulaDetailFog = 0.5f;
 
     CI3DMathEngine* AcquireNebulaMath()
     {
@@ -190,8 +190,9 @@ namespace
 
 } // namespace
 
-// FUN_005097c0 — ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
+// Ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
 // Called from CNebulaEffect::Update. No test of `this` or of the position pointer.
+// Retail: 0x005097c0
 void CNebulaEffect::AmbientTick(Vector const* camPos3)
 {
     // The light at +0x270 is the one pointer retail tests.
@@ -588,8 +589,9 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
     }
 }
 
-// FUN_00504e60 -- vt+0x00. Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
+// Vt+0x00. Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
 // either string.
+// Retail: 0x00504e60
 void CNebulaEffect::Load(char const* filePath, char const* zoneName)
 {
     if (m_FlagLoaded != 0)
@@ -737,8 +739,9 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
     m_FlagLoaded = 1;
 }
 
-// LAB_00508b00 — screen fog fade overlay, then the lightning (+0x100). No test of `this` or
+// Screen fog fade overlay, then the lightning (+0x100). No test of `this` or
 // Camera.
+// Retail: 0x00508b00
 void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 {
     if (m_FlagLoaded == 0)
@@ -802,8 +805,9 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
         m_Lightning.Draw(camera);
 }
 
-// LAB_00508cf0 — fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
+// Fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
 // `this`, Camera, the g_MaterialBatcher or the Pipeline.
+// Retail: 0x00508cf0
 void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
 {
     if (m_FlagLoaded == 0)
@@ -832,9 +836,10 @@ void CNebulaEffect::DrawFogShell(CSpaceCamera* camera)
     Win3DEnable(WIN3D_DEPTH_TEST);
 }
 
-// FUN_00508e00 — fog render states + CNebulaEffect::DrawExteriorBits under the g_MaterialBatcher / depth gate.
+// Fog render states + CNebulaEffect::DrawExteriorBits under the g_MaterialBatcher / depth gate.
 // No null tests on `this`, the Pipeline or the g_MaterialBatcher, and no guard on a zero +0x298
 // (retail divides straight through).
+// Retail: 0x00508e00
 void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
 {
     if (m_FlagLoaded == 0)
@@ -864,8 +869,9 @@ void CNebulaEffect::DrawExteriorBitsPass(CSpaceCamera* camera)
     Win3DDisable(WIN3D_FOG); // GL_FOG
 }
 
-// LAB_00508f20 — exclusion-shell mesh draw, only while Update found a shell for the current
+// Exclusion-shell mesh draw, only while Update found a shell for the current
 // exclusion zone (+0x2c / +0x30).
+// Retail: 0x00508f20
 void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
 {
     if (m_FlagLoaded == 0)
@@ -924,7 +930,8 @@ void CNebulaEffect::DrawExclusionShell(CSpaceCamera* camera)
     Win3DSetDepthWrite(1);
 }
 
-// LAB_00509340 — exterior distance factor against the zone (+0x20, not the exclusion +0x24).
+// Exterior distance factor against the zone (+0x20, not the exclusion +0x24).
+// Retail: 0x00509340
 float CNebulaEffect::ZoneExteriorFactor(Vector const* camPos)
 {
     Universe::IZone const& zone = *this->m_Zone;
@@ -983,8 +990,9 @@ float CNebulaEffect::GetSunBurnthroughScaler()
     return m_SunBurnthroughScaler;
 }
 
-// LAB_00509480 — copy the fog RGB (+0x2a0); no tests. Returns Out, which the space scene's
+// Copy the fog RGB (+0x2a0); no tests. Returns Out, which the space scene's
 // lighting pass uses.
+// Retail: 0x00509480
 float* CNebulaEffect::CopyFogRGB(float* outRGB3)
 {
     ColorRGB const* src = &m_FogColor;
@@ -994,8 +1002,9 @@ float* CNebulaEffect::CopyFogRGB(float* outRGB3)
     return outRGB3;
 }
 
-// LAB_005094b0 — fog RGB with the background-lightning flicker (or a plain copy of +0x2a0
+// Fog RGB with the background-lightning flicker (or a plain copy of +0x2a0
 // when idle). No test of `this` or of the out pointer; every exit returns Out.
+// Retail: 0x005094b0
 ColorRGB* CNebulaEffect::FillFogRGB(ColorRGB* outRGB3)
 {
     // Copy when the period is <= 0; a NaN period goes on.
@@ -1073,7 +1082,8 @@ float CNebulaEffect::GetFogStart()
     return m_FogStart;
 }
 
-// FUN_00509680 — fog factor; +0x24 is the active NebulaExclusionZone*.
+// Fog factor; +0x24 is the active NebulaExclusionZone*.
+// Retail: 0x00509680
 float CNebulaEffect::FogFactor(Vector const* camPos)
 {
     float const farZ = m_FogEnd;
@@ -1126,8 +1136,9 @@ float CNebulaEffect::FogFarClamp(float unused)
     return v;
 }
 
-// LAB_00509770 — the [NebulaLight] ambient bytes (+0x2cd..+0x2cf) when their flag +0x2cc is
+// The [NebulaLight] ambient bytes (+0x2cd..+0x2cf) when their flag +0x2cc is
 // set, else null; no test of `this`. Reader: the space scene's ambient lerp.
+// Retail: 0x00509770
 unsigned char const* CNebulaEffect::GetAmbientBytes()
 {
     if (m_HasAmbient == 0)
@@ -1135,14 +1146,16 @@ unsigned char const* CNebulaEffect::GetAmbientBytes()
     return m_Ambient;
 }
 
-// FUN_00504880, shared with the JumpShipEffect colour getter (JumpShipEffectColor,
+// Shared with the JumpShipEffect colour getter (JumpShipEffectColor,
 // SceneObjDraw.cpp). No test of `this`.
+// Retail: 0x00504880
 Universe::IZone* CNebulaEffect::GetZone()
 {
     return m_Zone;
 }
 
-// FUN_00509790. No tests of `this`, the out pointer or the zone.
+// No tests of `this`, the out pointer or the zone.
+// Retail: 0x00509790
 float CNebulaEffect::GetZoneCenterRadius(float* outPos3)
 {
     Vector const& pos = m_Zone->GetPos();
@@ -1218,33 +1231,33 @@ CNebulaEffect::CNebulaEffect()
     m_MaxBits = 8;
     m_BitRadiusMin = 1.0f;
     m_BitRadiusMax = 1.0f;
-    m_MoveBitPercent = 0.75f; // 0x3f400000
+    m_MoveBitPercent = 0.75f;
     m_CullBackBits = 1;
 
-    m_ExclusionSortTimer = 0.1f;   // 0x3dcccccd
-    m_ExteriorSortTimer = 10.0f;   // 0x41200000
-    m_ExteriorOrientTimer = 0.2f;  // 0x3e4ccccd
+    m_ExclusionSortTimer = 0.1f;
+    m_ExteriorSortTimer = 10.0f;
+    m_ExteriorOrientTimer = 0.2f;
 
-    m_BackLightningGap = 10.0f;      // 0x41200000
-    m_BackLightningDuration = 0.5f;  // 0x3f000000
-    m_BackLightningTimer = -1.0f;    // 0xbf800000
-    m_BackLightningColor.r = 0.25f; // 0x3e800000
+    m_BackLightningGap = 10.0f;
+    m_BackLightningDuration = 0.5f;
+    m_BackLightningTimer = -1.0f;
+    m_BackLightningColor.r = 0.25f;
     m_BackLightningColor.g = 0.25f;
     m_BackLightningColor.b = 0.25f;
     m_BackLightningIntensity = 1.0f;
 
-    m_DynLightningGap = 3.0f;       // 0x40400000
-    m_DynLightningDuration = 0.5f;  // 0x3f000000
-    m_DynLightningTimer = -1.0f;    // 0xbf800000
+    m_DynLightningGap = 3.0f;
+    m_DynLightningDuration = 0.5f;
+    m_DynLightningTimer = -1.0f;
     m_DynLightningColor.r = 1.0f;
     m_DynLightningColor.g = 1.0f;
     m_DynLightningColor.b = 1.0f;
-    m_DynAmbientIntensity = 0.25f;  // 0x3e800000
-    m_DynIntensityIncrease = 0.75f; // 0x3f400000
+    m_DynAmbientIntensity = 0.25f;
+    m_DynIntensityIncrease = 0.75f;
 
-    m_SunBurnthroughIntensity = 0.5f; // 0x3f000000
-    m_SunBurnthroughScaler = 1.75f;   // 0x3fe00000
-    m_FogFarMin = 5000.0f;            // 0x459c4000
+    m_SunBurnthroughIntensity = 0.5f;
+    m_SunBurnthroughScaler = 1.75f;
+    m_FogFarMin = 5000.0f;
 }
 
 CNebulaEffect* NebulaCreate()
@@ -1284,7 +1297,7 @@ void NebulaApplyGlobalDetail(float detail)
         nebula->Detail(detail);
 
     }
-    TexturePanelsApplyDetailAll(detail); // FUN_00509f60
+    TexturePanelsApplyDetailAll(detail);
 }
 
 void CNebulaEffect::OrientExteriorBits(float tx, float ty, float tz)
@@ -1562,9 +1575,9 @@ void CNebulaEffect::Rebuild()
     BitShrink(bit, bottomLen);
 }
 
+// Retail: 0x00506f20
 void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
 {
-    // LAB_00506f20 — vtable +0x08.
     m_FrameDelta = dt;
 
     // After a (re)load (+0x4c), +0x2b4 = the largest clouds reach. Retail inlines
@@ -1659,7 +1672,7 @@ void CNebulaEffect::Update(CSpaceCamera* camera, float dt)
         {
             float const immersion = (*exclSlot)->ZonePtr->GetImmersion(camPos);
             m_ExclusionImmersion = immersion;
-            if (immersion < 9.999999747378752e-05f) // DAT_005db098
+            if (immersion < 9.999999747378752e-05f)
             {
                 *exclSlot = nullptr;
                 m_ExclusionImmersion = 0.0f;
@@ -2194,9 +2207,9 @@ void CNebulaEffect::DrawExteriorBits(CSpaceCamera* camera)
     }
 }
 
+// Retail: 0x00506cc0
 void CNebulaEffect::Shutdown()
 {
-    // FUN_00506cc0
     if (m_FlagLoaded == 0)
         return;
 
@@ -2268,9 +2281,9 @@ void CNebulaEffect::Shutdown()
     m_FlagLoaded = 0;
 }
 
+// Retail: 0x00504cf0
 CNebulaEffect::~CNebulaEffect()
 {
-    // FUN_00504cf0
     Shutdown();
 
     // ~lightning (+0x100) is FUN_005526d0.
@@ -2279,7 +2292,6 @@ CNebulaEffect::~CNebulaEffect()
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
 }
 
-// -------------------------------------------------------------------- LAB_005091a0
 
 // Variables local to this file.
 namespace
@@ -2308,7 +2320,6 @@ void CNebulaEffect::DrawCloudsPanels(CSpaceCamera* camera)
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)(-1));
     Win3DSetDepthWrite(0);
 
-    // FUN_00422440.
     FogApplyColorAndRange(&m_FogColor.r, m_FogStart, m_FogEnd);
     g_NebulaCloudsPassWord = 0;
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 1);

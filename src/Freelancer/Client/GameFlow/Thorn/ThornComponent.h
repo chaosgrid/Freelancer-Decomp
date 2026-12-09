@@ -57,38 +57,38 @@ struct CThornComponent : ICompoundControl,
     // LAB_004500d0 (RET 0xc) -- the table at 0x005cca20, exact strcmp. A hit AddRefs the facet
     // (slot 1) and hands it out, 0; a miss writes null and answers -3.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-    // LAB_00450180 -- ++RefCount.
+    // ++RefCount.
     unsigned long DACOM_API AddRef() override;
     // LAB_00450190 -- see the .cpp: the last release frees the memory WITHOUT the destructor.
     unsigned long DACOM_API Release() override;
 
     // --- ICompoundControl defaults (Thorn_Component 0x005cc6e0..0x005cc704) ------------------
     Genresult DACOM_API StartMotion(void* desc) override;                 // 3  LAB_00454190
-    Genresult DACOM_API StopMotion(void* desc) override;                  // 4  LAB_00454190
-    Genresult DACOM_API SetFloorHeight(float height) override;            // 5  LAB_00451370: 0
-    Genresult DACOM_API AdvanceTime(int deltaMs) override;                // 6  LAB_00451370: 0
-    Genresult DACOM_API ConnectHardpoints(void* desc) override;           // 7  LAB_00454190
-    Genresult DACOM_API DisconnectHardpoints(void* desc) override;        // 8  LAB_00454190
+    Genresult DACOM_API StopMotion(void* desc) override;
+    Genresult DACOM_API SetFloorHeight(float height) override;
+    Genresult DACOM_API AdvanceTime(int deltaMs) override;
+    Genresult DACOM_API ConnectHardpoints(void* desc) override;
+    Genresult DACOM_API DisconnectHardpoints(void* desc) override;
     Genresult DACOM_API GetHardpointXform(int targetType, char const* name,
-                                          Transform* outXform) override;  // 9  LAB_0044fcd0
-    Genresult DACOM_API GetFloorHeight(float* outHeight) override;        // 10 LAB_0044fcb0
-    Genresult DACOM_API SetTransform(const Transform* transform12) override;  // 11 LAB_00454190
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;     // 12 LAB_00454190
+                                          Transform* outXform) override;
+    Genresult DACOM_API GetFloorHeight(float* outHeight) override;
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // --- ISoundControl defaults (0x005cc6ac..0x005cc6c8) --------------------------------------
     Genresult DACOM_API StartSound(void* desc, int timeMs) override;      // 3  LAB_0044fce0
-    Genresult DACOM_API StopSound(void* desc) override;                   // 4..8 LAB_00454190
+    Genresult DACOM_API StopSound(void* desc) override;
     Genresult DACOM_API SetAttenuation(float attenuation) override;
     Genresult DACOM_API SetPan(float pan) override;
     Genresult DACOM_API GetAttenuation(float* outAttenuation) override;
     Genresult DACOM_API GetPan(float* outPan) override;
-    Genresult DACOM_API SetAudioProps(float const* props8, int mask) override; // 9  LAB_0044fce0
-    Genresult DACOM_API GetAudioProps(float* props8, int mask) override;       // 10 LAB_0044fce0
+    Genresult DACOM_API SetAudioProps(float const* props8, int mask) override;
+    Genresult DACOM_API GetAudioProps(float* props8, int mask) override;
 
     // --- IIKControl defaults (0x005cc690..0x005cc698) ----------------------------------------
     Genresult DACOM_API StartIk(void* desc, Vector* position, Matrix* orientation) override;  // LAB_0044fcd0
-    Genresult DACOM_API StopIk(void* desc) override;                                          // LAB_00454190
-    Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) override; // LAB_0044fcd0
+    Genresult DACOM_API StopIk(void* desc) override;
+    Genresult DACOM_API UpdateIk(void* desc, Vector* position, Matrix* orientation) override;
 
     // --- IGeoTransformControl defaults (all LAB_00454190) ------------------------------------
     Genresult DACOM_API SetPosition(const Vector* position) override;
@@ -118,8 +118,8 @@ struct CThornComponent : ICompoundControl,
 
     // --- IPSysControl defaults (0x005cc5ec..0x005cc5fc) --------------------------------------
     Genresult DACOM_API Start() override;                                 // 3  LAB_0044fcc0
-    Genresult DACOM_API StopEffect() override;                            // 4  LAB_0044fcc0
-    Genresult DACOM_API Tick(int deltaMs) override;                       // 5..7 LAB_00454190
+    Genresult DACOM_API StopEffect() override;
+    Genresult DACOM_API Tick(int deltaMs) override;
     Genresult DACOM_API SetSparam(float value) override;
     Genresult DACOM_API GetSparam(float* outValue) override;
 
@@ -128,13 +128,13 @@ struct CThornComponent : ICompoundControl,
     Genresult DACOM_API GetOn(unsigned char* outOn) override;
     Genresult DACOM_API SetColor(int const* rgb3) override;
     Genresult DACOM_API GetColor(int* outRGB3) override;
-    Genresult DACOM_API SetRange(float start, float end, float density) override; // 7 LAB_0044fcd0
+    Genresult DACOM_API SetRange(float start, float end, float density) override;
     Genresult DACOM_API GetRange(float* outStart, float* outEnd,
-                                 float* outDensity) override;                     // 8 LAB_0044fcd0
-    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override; // 9 LAB_0044fce0
+                                 float* outDensity) override;
+    Genresult DACOM_API SetTableMode(unsigned char table, unsigned int mode) override;
     Genresult DACOM_API GetTableMode(unsigned char* outTable,
-                                     unsigned int* outMode) override;             // 10 LAB_0044fce0
-    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override; // 11, 12 LAB_00454190
+                                     unsigned int* outMode) override;
+    Genresult DACOM_API SetPacked(ThornFog8 const* packed) override;
     Genresult DACOM_API GetPacked(ThornFog8* out) override;
     Genresult DACOM_API SetRangeValue(const float* start, const float* end,
                                       const float* density) override; // modern 13 +0x34
@@ -171,13 +171,13 @@ struct CThornComponent : ICompoundControl,
     // Base: FUN_0044fd00 (false).
     virtual bool IsBackgroundSound();
 
-    // FUN_00450070 (thiscall, RET 8) -- a created (not reference) entity of this type and name.
+    // A created (not reference) entity of this type and name.
     bool MatchesEntity(int inType, char const* inName) const;
 
-    // FUN_0044fdd0 (thiscall, RET 0x10) -- DALib::g_Hardpoint slot 6 from the Owner's entity
+    // DALib::g_Hardpoint slot 6 from the Owner's entity
     // IndexB's hardpoint HpB to entity IndexA's HpA; "Cannot connect" FDUMP on failure.
     void ConnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
-    // FUN_0044ff30 (thiscall, RET 0x10) -- DALib::g_Engine slot 48 on the same pair; "Cannot
+    // DALib::g_Engine slot 48 on the same pair; "Cannot
     // disconnect" FDUMP unless it answers 1.
     void DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB, char const* hpB);
 
@@ -188,9 +188,9 @@ struct CThornComponent : ICompoundControl,
 
 private:
     int m_EntityIndex;          // +0x24 -1 (written by the spawn)
-    unsigned long m_RefCount;   // +0x28 1
+    unsigned long m_RefCount;
     Csys m_Frame;               // +0x2c the owning script's frame (GFScript +0x00)
-    GFScript* m_Owner;         // +0x5c
+    GFScript* m_Owner;
     int m_Type;                 // +0x60 kThornEntity* (ThornEntitySnap +0x00)
     char* m_Name;               // +0x64 malloc'd copy of ThornEntitySnap +0x38
     unsigned char m_Reference; // +0x68 ThornEntitySnap +0x04 bit 0
@@ -207,18 +207,18 @@ struct CThornReference : CThornComponent
     CThornReference(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // ICompoundControl
-    Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00457c00
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00457c20
+    Genresult DACOM_API SetTransform(const Transform* transform12) override;
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl
-    Genresult DACOM_API SetPosition(const Vector* position) override;        // 3  LAB_00457bc0
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;      // 4  LAB_00457be0
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;           // 5  LAB_00453560
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;         // 6  LAB_00453580
+    Genresult DACOM_API SetPosition(const Vector* position) override;
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // identity tail
-    void Stop() override;                                                    // 14 LAB_00450cd0
-    InstanceIndex GetEngineInstance() override;                              // 17 LAB_00453550
+    void Stop() override;
+    InstanceIndex GetEngineInstance() override;
 
     CThornComponent* GetTarget() const { return m_Target; }
     void SetTarget(CThornComponent* value) { m_Target = value; }

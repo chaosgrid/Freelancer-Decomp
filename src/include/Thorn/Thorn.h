@@ -112,9 +112,9 @@ static_assert(offsetof(ThornLightProps, D3d) == 0x28, "ThornLightProps D3DLIGHT8
 // IPersistString facet retained by MOTION_PATH descriptors. RET includes the interface receiver.
 struct IPersistString : IDAComponent
 {
-    virtual Genresult DACOM_API Load(const char* text) = 0;                      // +0x0c RET 8
-    virtual Genresult DACOM_API Save(char* buffer, unsigned long size) = 0;      // +0x10 RET 12
-    virtual unsigned long DACOM_API EstimateSize() = 0;                          // +0x14 RET 4
+    virtual Genresult DACOM_API Load(const char* text) = 0;
+    virtual Genresult DACOM_API Save(char* buffer, unsigned long size) = 0;
+    virtual unsigned long DACOM_API EstimateSize() = 0;
 };
 
 // The MOTION_PATH entity's descriptor tail (+0x44). Retail stores a VC6 string plus a
@@ -169,9 +169,9 @@ enum ThornAxis
 struct ThornCameraProps
 {
     float Fovh;      // +0x00 (entity +0x44)
-    float NearPlane; // +0x04
-    float FarPlane;  // +0x08
-    float Aspect;    // +0x0c
+    float NearPlane;
+    float FarPlane;
+    float Aspect;
 };
 
 struct ThornEntitySnap
@@ -216,21 +216,21 @@ struct IParamCurve : IDAComponent
 {
     virtual float DACOM_API Evaluate(float t) = 0;                               // 3  RET 4, ST(0)
     virtual unsigned char DACOM_API ReplaceKey(int id, float f0, float f1, float f2,
-                                               float f3) = 0;                    // 4  RET 0x14
+                                               float f3) = 0;
     virtual unsigned char DACOM_API ReadKey(int id, float* out0, float* out1, float* out2,
-                                            float* out3) = 0;                    // 5  RET 0x14
-    virtual int DACOM_API AddKey(float f0, float f1, float f2, float f3) = 0;     // 6  RET 0x10
-    virtual unsigned char DACOM_API DeleteKey(int id) = 0;                       // 7  RET 4
+                                            float* out3) = 0;
+    virtual int DACOM_API AddKey(float f0, float f1, float f2, float f3) = 0;
+    virtual unsigned char DACOM_API DeleteKey(int id) = 0;
     virtual unsigned int DACOM_API GetKeyCount() = 0;                            // 8 RET 0, LAB_06f2f7b0
-    virtual int DACOM_API GetKeyID(int index) = 0;                               // 9  RET 4
-    virtual const char* DACOM_API GetClassID() = 0;                              // 10 RET 0
-    virtual const char* DACOM_API GetDisplayName() = 0;                          // 11 RET 0
+    virtual int DACOM_API GetKeyID(int index) = 0;
+    virtual const char* DACOM_API GetClassID() = 0;
+    virtual const char* DACOM_API GetDisplayName() = 0;
     // 12: Evaluate((Elapsed % Period) / Period), signed IDIV (2f810).
-    virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;          // 12 RET 8
-    virtual void DACOM_API Rebuild() = 0;                                        // 13 RET 0
+    virtual float DACOM_API WrapEvaluate(int elapsed, int period) = 0;
+    virtual void DACOM_API Rebuild() = 0;
     virtual ~IParamCurve() {}
-    virtual int DACOM_API Slot15PersistStub(void* unused) = 0;                   // 15 RET 4 → 0
-    virtual int DACOM_API Slot16PersistStub(void* unused) = 0;                   // 16 RET 4 → 0
+    virtual int DACOM_API Slot15PersistStub(void* unused) = 0;
+    virtual int DACOM_API Slot16PersistStub(void* unused) = 0;
     virtual void DACOM_API EvaluateToExtended(const float* t, ThornExtendedProgress* output) = 0;
     virtual void DACOM_API WrapEvaluateToExtended(int a, int b, ThornExtendedProgress* output) = 0;
 };
@@ -528,8 +528,8 @@ struct ThornFloorEventDesc : ThornEventDesc
 struct IThornComContext : IDAComponent
 {
     virtual Genresult DACOM_API SetUserEventString(ThornUserEventDesc* descriptor, const char* string) = 0; // +0x0c, 25fe4; return ignored
-    virtual Genresult DACOM_API GetUserEventString(ThornUserEventDesc* descriptor, char* buffer, unsigned int size) = 0; // +0x10, 2b509
-    virtual unsigned int DACOM_API GetUserEventStringLength(ThornUserEventDesc* descriptor) = 0; // +0x14, 2b4e1
+    virtual Genresult DACOM_API GetUserEventString(ThornUserEventDesc* descriptor, char* buffer, unsigned int size) = 0;
+    virtual unsigned int DACOM_API GetUserEventStringLength(ThornUserEventDesc* descriptor) = 0;
 };
 
 // Six-slot borrowed load parser, retail vtable 06f5a1ec. The explicit
@@ -544,7 +544,7 @@ struct IThornLoadParser
     virtual unsigned int DACOM_API GetDuration() = 0;        // 3, retail 06f2d4f0
     virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;               // 4, 06f250e0
     virtual Genresult DACOM_API Build(IFileSystem* fileSystem, IScriptEngine* engine,
-                                      IThornComContext* comContext) = 0; // 5, 06f2a910
+                                      IThornComContext* comContext) = 0;
 };
 
 // Four-slot borrowed save parser. Retail vtable 06f5aef4; all methods
@@ -557,7 +557,7 @@ struct IThornSaveParser
     virtual void DACOM_API SetEventCount(unsigned int count) = 0;  // 1, retail 06f2a9f0
     virtual void DACOM_API SetDuration(unsigned int ms) = 0;       // 2, retail 06f2aa00
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem, IScriptEngine* engine,
-                                     IThornComContext* comContext) = 0; // 3, retail 06f2aa10
+                                     IThornComContext* comContext) = 0;
 };
 
 // 45-slot IScriptEngine (PTR_LAB_06f5af50), implemented by thorn's CScriptEngine
@@ -566,48 +566,48 @@ struct IThornSaveParser
 struct IScriptEngine : IDAComponent
 {
     virtual Genresult DACOM_API Slot3(void* a, void* b) = 0;                          // 3  RET 0xC, returns 0
-    virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;                      // 4  RET 0x8
+    virtual Genresult DACOM_API Load(IFileSystem* fileSystem) = 0;
     virtual Genresult DACOM_API Save(IFileSystem* fileSystem) = 0;                      // 5  RET 0x8, FUN_06f2aa10
-    virtual unsigned long DACOM_API GetEntityCount() = 0;                             // 6  RET 0x4
+    virtual unsigned long DACOM_API GetEntityCount() = 0;
     virtual void* DACOM_API GetEntityHandle(int order) = 0;                           // 7  RET 0x8, in-order walk
     virtual void* DACOM_API GetEntityDescInOrder(int order) = 0;                      // 8  RET 0x8, same walk
-    virtual void* DACOM_API GetEntityDesc(int index) = 0;                             // 9  RET 0x8
-    virtual Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) = 0;     // 10 RET 0xC
-    virtual Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) = 0;  // 11 RET 0xC
-    virtual Genresult DACOM_API AttachEntity(int index, void* engineObj) = 0;         // 12 RET 0xC
-    virtual Genresult DACOM_API DetachEntity(int index) = 0;                          // 13 RET 0x8
-    virtual unsigned long DACOM_API GetEventCount() = 0;                              // 14 RET 0x4
-    virtual void* DACOM_API GetEventByIndex(int index) = 0;                           // 15 RET 0x8
-    virtual void* DACOM_API GetEventByID(int id) = 0;                                 // 16 RET 0x8
-    virtual int DACOM_API GetScriptDuration() = 0;                                    // 17 RET 0x4
+    virtual void* DACOM_API GetEntityDesc(int index) = 0;
+    virtual Genresult DACOM_API GetEntityPosition(int index, Vector* outVec3) = 0;
+    virtual Genresult DACOM_API GetEntityOrientation(int index, Matrix* outMat9) = 0;
+    virtual Genresult DACOM_API AttachEntity(int index, void* engineObj) = 0;
+    virtual Genresult DACOM_API DetachEntity(int index) = 0;
+    virtual unsigned long DACOM_API GetEventCount() = 0;
+    virtual void* DACOM_API GetEventByIndex(int index) = 0;
+    virtual void* DACOM_API GetEventByID(int id) = 0;
+    virtual int DACOM_API GetScriptDuration() = 0;
     virtual Genresult DACOM_API SetScriptDuration(int ms) = 0;                        // 18 RET 0x8, this+0x20
-    virtual int DACOM_API GetClockMs() = 0;                                           // 19 RET 0x4
+    virtual int DACOM_API GetClockMs() = 0;
     // LAB_06f39430: this in ECX, byte on stack -> this+0x30, XOR EAX,EAX, RET 4.
     virtual Genresult __thiscall SetLooping(unsigned char value) = 0;                 // 20 thiscall
     virtual Genresult DACOM_API GetPlayState() = 0;                                   // 21 RET 0x4, this+0x2c
-    virtual Genresult DACOM_API StartPlayback(int arg) = 0;                           // 22 RET 0x8
-    virtual Genresult DACOM_API StopPlayback() = 0;                                   // 23 RET 0x4
+    virtual Genresult DACOM_API StartPlayback(int arg) = 0;
+    virtual Genresult DACOM_API StopPlayback() = 0;
     virtual Genresult DACOM_API PausePlayback() = 0;                                  // 24 RET 0x4, LAB_06f397f0 6|7 -> 5
     virtual Genresult DACOM_API Slot25Start(int arg) = 0;                             // 25 JMP vtbl+0x58 = 22
-    virtual Genresult DACOM_API TickPlayback(int dtMs) = 0;                           // 26 RET 0x8
+    virtual Genresult DACOM_API TickPlayback(int dtMs) = 0;
     virtual Genresult DACOM_API Slot27(void* a) = 0;                                  // 27 RET 0x8, returns 0
     virtual Genresult DACOM_API Slot28(void* a, void* b) = 0;                         // 28 RET 0xC, returns 0
     virtual Genresult DACOM_API Slot29(void* a, void* b, void* c) = 0;                // 29 RET 0x10, returns -1
     virtual Genresult DACOM_API Slot30(void* a, void* b, void* c) = 0;                // 30 RET 0x10, returns -1
-    virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;                  // 31 RET 0x8
+    virtual unsigned long DACOM_API GetUserPropCount(int index) = 0;
     virtual const char* DACOM_API GetUserPropKey(int index, int n) = 0;               // 32 RET 0xC, N-th key
     virtual Genresult DACOM_API GetUserProp(void* handle, const char* key,
-                                            char** out) = 0;                          // 33 RET 0x10
+                                            char** out) = 0;
     virtual Genresult DACOM_API SetUserProp(int index, const char* key,
-                                            const char* value) = 0;                   // 34 RET 0x10
-    virtual Genresult DACOM_API AddEntity(void* desc, int* outIndex) = 0;             // 35 RET 0xC
-    virtual Genresult DACOM_API RemoveEntity(int index) = 0;                          // 36 RET 0x8
-    virtual Genresult DACOM_API UpdateEntity(int index, void* desc) = 0;              // 37 RET 0xC
-    virtual Genresult DACOM_API AddEvent(const void* desc, int* outID) = 0;           // 38 RET 0xC
-    virtual Genresult DACOM_API RemoveEvent(int id) = 0;                              // 39 RET 0x8
+                                            const char* value) = 0;
+    virtual Genresult DACOM_API AddEntity(void* desc, int* outIndex) = 0;
+    virtual Genresult DACOM_API RemoveEntity(int index) = 0;
+    virtual Genresult DACOM_API UpdateEntity(int index, void* desc) = 0;
+    virtual Genresult DACOM_API AddEvent(const void* desc, int* outID) = 0;
+    virtual Genresult DACOM_API RemoveEvent(int id) = 0;
     virtual Genresult DACOM_API SetComContext(IThornComContext* com) = 0;             // 40 RET 0x8, this+0x1c
     virtual Genresult DACOM_API SetLoadParser(IThornLoadParser* parser) = 0;          // 41 RET 0x8, this+0x100
     virtual Genresult DACOM_API SetSaveParser(IThornSaveParser* parser) = 0;          // 42 RET 0x8, this+0x104
-    virtual Genresult DACOM_API LoadFromPath(const char* path) = 0;                   // 43 RET 0x8 -> slot 4
-    virtual Genresult DACOM_API SaveToPath(const char* path) = 0;                     // 44 RET 0x8 -> slot 5
+    virtual Genresult DACOM_API LoadFromPath(const char* path) = 0;
+    virtual Genresult DACOM_API SaveToPath(const char* path) = 0;
 };

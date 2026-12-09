@@ -275,7 +275,8 @@ namespace
         }
     }
 
-    // FUN_06f21000: shared exact x87 arithmetic including helper float stores.
+    // Shared exact x87 arithmetic including helper float stores.
+    // Retail: 0x06f21000
     Genresult ThornEvalCatmullRom3D(const float* p0, const float* p1, const float* p2,
                                     const float* p3, float u, float* out)
     {
@@ -291,9 +292,10 @@ namespace
         }
     };
 
-    // FUN_06f33df0: Value and T are copied raw; retail moves the tangents
+    // Value and T are copied raw; retail moves the tangents
     // through FLD/FSTP (docs/deviations.md, "Float copies through the x87
     // stack are plain assignments"). Assignment is a different path.
+    // Retail: 0x06f33df0
     void ConstructHermiteRecord(HermiteKnot* destination, const HermiteKnot* source)
     {
         if (destination == nullptr)
@@ -310,7 +312,8 @@ namespace
         *destination = *source;
     }
 
-    // FUN_06f30480: all 60 instructions; only normalized S is stored as float.
+    // All 60 instructions; only normalized S is stored as float.
+    // Retail: 0x06f30480
     __declspec(naked) void __cdecl Hermite1D(const HermiteKnot& a, const HermiteKnot& b, const float* t, ThornExtendedProgress* output)
     {
         __asm
@@ -388,8 +391,9 @@ namespace
         }
     }
 
-    // FUN_06f30520: endpoints, a seed index from the time's share of the whole range, then a walk
+    // Endpoints, a seed index from the time's share of the whole range, then a walk
     // to the pair that brackets T.
+    // Retail: 0x06f30520
     void HermiteEvaluate(const HermiteKnot* begin, int count, const float* t, ThornExtendedProgress* output)
     {
         const int knotCount = begin != nullptr ? count : 0;
@@ -831,9 +835,10 @@ namespace
         int DACOM_API Slot16PersistStub(void* /*Unused*/) override { return 0; }
 
     private:
-        // FUN_06f302b0: insert one 16-byte derived Hermite record into the
+        // Insert one 16-byte derived Hermite record into the
         // sorted contiguous array. Retail inserts before equal T values,
         // grows 0→1, 1→2, then doubles, and shifts the suffix in place.
+        // Retail: 0x06f302b0
         int InsertDerivedRecord(const HermiteKnot& record)
         {
             int insertAt = 0;

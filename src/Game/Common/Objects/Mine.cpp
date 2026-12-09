@@ -4,7 +4,7 @@
 
 #include "Common/Object.h"
 #include "Common/Projectile.h"
-#include "ObjectInternal.h" // CmnCobject::RotateWorldToObjectSpace, GetObjectDBSystemID
+#include "ObjectInternal.h"
 
 #include "Common/PhySys.h"
 
@@ -45,15 +45,15 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     PhySys::AddToAngularVelocityOS(this, RotateWorldToObjectSpace(m_Orientation, angularVelocity));
 }
 
+// Retail: 0x062aca00
 int CMine::Update(float dt, unsigned flags)
 {
-    // FUN_062aca00
     return CProjectile::Update(dt, flags);
 }
 
+// Retail: 0x062aca10
 void CMine::ExpireSafeTime()
 {
-    // FUN_062aca10
     PhySys::SetCollisionGroup(this, "");
 }
 

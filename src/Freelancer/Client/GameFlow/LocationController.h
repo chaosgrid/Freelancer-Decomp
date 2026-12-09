@@ -34,27 +34,27 @@ MirrorPropertyBucket<MissionVendorProperties>* GetClientLocationBaseMissionOffer
 // FUN_0043a630 — the runtime's +0x18 NewsBroadcastProperties cache, which NN_News walks.
 class NewsBroadcastProperties;
 MirrorPropertyBucket<NewsBroadcastProperties>* GetClientLocationBaseNews(unsigned baseID);
-void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID); // FUN_0043a5a0
+void SetClientLocationBaseStartLocation(unsigned baseID, unsigned locationID);
 void UpsertClientLocationBaseMissionOffer(MissionVendorProperties const& offer); // FUN_0043a960
-void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key);   // FUN_0043a9f0
+void EraseClientLocationBaseMissionOffer(unsigned baseID, unsigned long key);
 void UpsertClientLocationBaseNews(NewsBroadcastProperties const& news);         // FUN_0043a6c0
 void EraseClientLocationBaseNews(unsigned baseID, unsigned long key);           // FUN_0043a750
 void SetClientLocationBaseMissionListComplete(unsigned baseID); // FUN_0043aaf0 (+0x14)
 void SetClientLocationBaseNewsListComplete(unsigned baseID);    // FUN_0043a860 (+0x2c)
-void* GetClientLocationRoomState(unsigned locationID);        // FUN_0043ab60
+void* GetClientLocationRoomState(unsigned locationID);
 // The room state's MirrorDatabase buckets (the 0x48-byte object FUN_00439d80 allocates at room
 // entry +0x04). Callers: IClient slots 30..37 (IClientImpl.cpp).
 class CharacterProperties;
 class ScriptBehavior;
 class AmbientScriptProperties;
 void UpsertClientLocationRoomCharacter(CharacterProperties const& character);          // FUN_0043abf0
-void SetClientLocationRoomCharactersComplete(unsigned locationID);                     // FUN_0043ace0
-void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior);           // FUN_0043ade0
-void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key);    // FUN_0043ae70
-void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID);                // FUN_0043af80
-void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);     // FUN_0043b080
-void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key);     // FUN_0043b110
-void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID);                 // FUN_0043b220
+void SetClientLocationRoomCharactersComplete(unsigned locationID);
+void UpsertClientLocationRoomScriptBehavior(ScriptBehavior const& behavior);
+void EraseClientLocationRoomScriptBehavior(unsigned locationID, unsigned long key);
+void SetClientLocationRoomScriptBehaviorsComplete(unsigned locationID);
+void UpsertClientLocationRoomAmbientScript(AmbientScriptProperties const& script);
+void EraseClientLocationRoomAmbientScript(unsigned locationID, unsigned long key);
+void SetClientLocationRoomAmbientScriptsComplete(unsigned locationID);
 // FUN_0043ab60 (typed) / FUN_0043ad50 -- the room state's +0x00 / +0x18 buckets. Caller:
 // RoomControl FUN_00449f40.
 MirrorPropertyBucket<CharacterProperties>* GetClientLocationRoomCharacters(unsigned locationID);
@@ -65,8 +65,8 @@ MirrorPropertyBucket<AmbientScriptProperties>* GetClientLocationRoomAmbientScrip
 // FUN_0043a340 (RET 4) -- the location's RoomData is loaded (RoomData +0x08). Caller: the Gf
 // script sequence stop FUN_004554c0.
 bool IsClientLocationRoomLoaded(unsigned locationID);
-CRoomRuntime* GetClientCurrentLocationRuntime();                      // FUN_0043a460
-void UnloadClientLocationRoomState(unsigned locationID);      // FUN_0043a080
+CRoomRuntime* GetClientCurrentLocationRuntime();
+void UnloadClientLocationRoomState(unsigned locationID);
 
 // LocationController (DAT_00668708) base and location changes. Every IServer notification
 // (BaseEnter / BaseExit / LocationEnter / LocationExit / *InfoRequest) goes to DAT_0067ecd0
@@ -75,13 +75,13 @@ void UnloadClientLocationRoomState(unsigned locationID);      // FUN_0043a080
 // base.
 void SetClientLocationNoServerNotify(bool disabled);
 //
-// FUN_00439200 -- +0x34..+0x44, +0x48, +0x4c, +0x50 and +0x59 zeroed.
+// +0x34..+0x44, +0x48, +0x4c, +0x50 and +0x59 zeroed.
 void ResetClientLocationController();
 // FUN_00439540 (RET 4) -- count a queued change's timer up; once it reaches the delay, change
 // to the queued location (FUN_0043b6b0), run its audio (FUN_0043bab0) when asked, clear the
 // queue. Caller: the Gameflow tick FUN_00558ac0.
 void TickClientLocationController(float deltaSeconds);
-// FUN_0043ba90 (RET 0xc) -- queue a location change after Delay seconds.
+// Queue a location change after Delay seconds.
 void QueueClientLocationChange(unsigned location, float delay, bool withAudio);
 // FUN_0043b290 (RET 4) -- enter BaseId: BaseEnter, load it at a zero count, count + 1, then
 // its start location (the server's, runtime+0x48, else BaseData's) through FUN_0043bab0 and

@@ -17,14 +17,14 @@ struct DisplaySettings; // Core/Globals.h
 struct RenderMode;      // Render/RenderMode.h
 
 HWND CreateGameWindow(const char* className, DisplaySettings* display, const char* title);
-// FUN_00424870 -- record the surface size/mode and restyle + resize the window for it.
+// Record the surface size/mode and restyle + resize the window for it.
 void ApplyGameWindowLayout(HWND hwnd, bool fullscreen, unsigned width, unsigned height);
 
 // RenderMgr.cpp state.
 extern HWND g_RenderMgrWindow;          // DAT_006679f4 -- the game window (FUN_004246e0)
 extern unsigned g_RenderSurfaceWidth;   // DAT_00610850 -- surface size last laid out (0x280)
-extern unsigned g_RenderSurfaceHeight;  // DAT_00610854 -- (0x1e0)
-extern bool g_RenderSurfaceFullscreen; // DAT_006679f0
+extern unsigned g_RenderSurfaceHeight;
+extern bool g_RenderSurfaceFullscreen;
 extern bool g_RenderMgrShuttingDown;   // DAT_006679f9 -- FUN_004247c0 re-entry latch
 extern float g_RenderGamma;             // DAT_00610858 -- .data 1.3f; "gamma_ramp" option + 1.0
 extern int g_RenderDither;             // DAT_0061085c -- .data 1; "DitherControl" option >= 0.3
@@ -43,33 +43,33 @@ extern bool g_RenderFrameBegun;
 extern int g_FpuPrecisionWanted;
 extern int g_FpuPrecisionFound;
 
-// FUN_00424510 -- QI the pipeline for IGammaControl; with it, SetGammaEnable(fullscreen) and
+// QI the pipeline for IGammaControl; with it, SetGammaEnable(fullscreen) and
 // SetGammaFunction(7, g_RenderGamma, 0, 1.0f, 0). True when the function call succeeded.
 bool RenderMgrApplyGamma();
 // The apply slots (vtable slot 1) of the three RenderMgr.cpp perf options.
-void ApplyGammaRampOption(float value);         // LAB_004244e0
-void ApplyDitherControlOption(float value);     // LAB_00424630
-void ApplyMipFilterControlOption(float value);  // LAB_004246d0
+void ApplyGammaRampOption(float value);
+void ApplyDitherControlOption(float value);
+void ApplyMipFilterControlOption(float value);
 
-// FUN_004247a0 -- start the DALib pipeline (Startup(nullptr) >= 0); false without one.
+// Start the DALib pipeline (Startup(nullptr) >= 0); false without one.
 bool StartupRenderPipeline();
-// FUN_004247c0 -- release the render device. With bRestoreWindowedMode (the fatal-error and
+// Release the render device. With bRestoreWindowedMode (the fatal-error and
 // crash paths) a fullscreen session is first switched back to a windowed surface.
 void ShutdownRenderMgr(bool restoreWindowedMode);
-// FUN_004249c0 -- create the device buffers for the render mode Mode;
+// Create the device buffers for the render mode Mode;
 // the pipeline writes the mode it actually got to Out (the options object at every retail call).
 bool RenderMgrCreateBuffers(HWND hwnd, const RenderMode* mode, RenderMode* out);
-// FUN_00424ce0 (cdecl) -- try Mode; a windowed mode then retries Format
+// Try Mode; a windowed mode then retries Format
 // 32/24/16, then the options object itself, then a 640x480 window. Callers: InitializeEngine
 // (EngineInit.cpp) and NN_Preferences::TryApplyVideoMode.
 bool SetRenderModeWithFallback(HWND hwnd, const RenderMode* mode);
-// FUN_00424dd0 (cdecl) -- InitializeEngine's first mode: a ladder of three sizes and formats
+// InitializeEngine's first mode: a ladder of three sizes and formats
 // from Mode (or, without a size, from the adapter's video memory), each tried until one
 // creates the buffers.
 bool SelectInitialRenderMode(HWND hwnd, const RenderMode* mode, char fullscreen);
 LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
-// DAT_00615ba8 — WinMain only presents a frame while this is set. WM_ACTIVATEAPP
+// WinMain only presents a frame while this is set. WM_ACTIVATEAPP
 // clears it when a single-player session loses focus, unless run_when_inactive is on in a
 // window.
 bool ClientPresentAllowed();
@@ -86,7 +86,7 @@ bool RenderMgrFrameReadyToDraw();
 // DAT_0067ecc8 / DAT_0067ecc9 — WinMain arms the quit screen once InitializeEngine returns and
 // replays a close that arrived earlier.
 void ClientNoteEngineReady();
-// FUN_00471f30(0) — raise NN_Exit (NNExit.h NNExitOpen).
+// Raise NN_Exit (NNExit.h NNExitOpen).
 void RequestClientQuitDialog();
 
 // The render-frame bracket for the modal loops outside TickClientFrame (the NN dialogs'

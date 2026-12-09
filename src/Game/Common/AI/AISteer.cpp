@@ -9,8 +9,8 @@
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
 #include "X86Math/X86Math.h"
-#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
-#include "Common/SystemManager.h" // SystemManager::ExternalIface
+#include "Common/Csys.h"
+#include "Common/SystemManager.h"
 #include "Math/X87Trig.h"             // retail's inline FSIN / FCOS
 
 #include <cmath>
@@ -51,7 +51,6 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     // every path, returning Out in EAX.
     Matrix result;
 
-    // FUN_062c5a70.
     Vector zRaw;
     zRaw = -forward;
 
@@ -152,8 +151,9 @@ void BuildOrientationBasis(Matrix& out, Matrix const& reference, Vector const& f
     out = result;
 }
 
-// FUN_062e3460. x87 terms are kept in double: every sum, square root, clamp and compare
+// x87 terms are kept in double: every sum, square root, clamp and compare
 // happens on the FPU stack; only the float stores round.
+// Retail: 0x062e3460
 bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float dotThreshold, Vector const* reference)
 {
     // Leaves on less only.
@@ -223,11 +223,12 @@ bool BuildPerpendicularFrame(Vector const& direction, Matrix* outFrame, float do
     return true;
 }
 
-// FUN_062e2630. See AISteerInternal.h.
+// See AISteerInternal.h.
 // Parameters (all five call sites clean 0x10 bytes): Out is the hidden struct-return
 // pointer, returned again in EAX; Reference is held in EBX for the whole body;
 // SpreadAngle and BankAngle, the third and fourth stack dwords, are both
 // float parameters.
+// Retail: 0x062e2630
 Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
                                           float spreadAngle, float bankAngle)
 {
@@ -563,7 +564,8 @@ Vector* LimitAxisThrottleForTurn(Vector& out, IObjInspect const* obj, Vector com
 // Helpers local to this file.
 namespace
 {
-    // FUN_062c47a0, cdecl, result left in ST0.
+    // Result left in ST0.
+    // Retail: 0x062c47a0
     double BankDot(Vector const& a, Vector const& b)
     {
         return ((double)(a.z) * b.z + (double)(a.y) * b.y) +
@@ -584,8 +586,9 @@ namespace
     }
 } // namespace
 
-// FUN_062e37e0. Every x87 sum, product, FSQRT / FCOS / FSIN and compare is kept in double;
+// Every x87 sum, product, FSQRT / FCOS / FSIN and compare is kept in double;
 // a value is rounded to float only where retail stores a float.
+// Retail: 0x062e37e0
 bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix& workingFrame, Vector& bankVector, unsigned char mode)
 {
     // AITarget::GetFlags inlined; bit 0x30000 required.
@@ -900,7 +903,7 @@ namespace CmnAiSteer
         Vector hint = upHint;
         Matrix frame;
         Matrix basis;
-        if (BuildPerpendicularFrame(relDir, &frame, 0.999f, &hint)) // 0x3f7fbe77
+        if (BuildPerpendicularFrame(relDir, &frame, 0.999f, &hint))
         {
             // Column 1 of Frame becomes the UpHint.
             hint.x = frame.e[0][1];

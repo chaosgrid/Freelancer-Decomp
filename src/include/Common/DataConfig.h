@@ -29,7 +29,7 @@ namespace DataConfig
     // Freelancer.exe's DataConfigPump (vftable 0x005e6ab8 = {LAB_005b1fe0}, one slot).
     struct CProgressCB  // retail: ProgressCB
     {
-        virtual int OnProgress(char const* valueString) = 0; // +0x00
+        virtual int OnProgress(char const* valueString) = 0;
     };
 
     // retail: startup

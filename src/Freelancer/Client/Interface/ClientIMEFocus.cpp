@@ -24,8 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    IFont* g_ConfirmPlayerFont = nullptr; // DAT_0067a4a0
-    // DAT_0067a4a4.
+    IFont* g_ConfirmPlayerFont = nullptr;
     CClientIMEFocus* g_ClientIMEFocus = nullptr;
     // DAT_0067a480 / DAT_0067a484 -- set by static initializers LAB_00563ad0 / LAB_00563ab0.
     unsigned long g_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
@@ -56,6 +55,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0067a4a0
 IFont* ClientConfirmPlayerFont()
 {
     if (g_ConfirmPlayerFont == nullptr)
@@ -73,6 +73,7 @@ unsigned long ClientIMETextKey()
     return g_IMETextKey;
 }
 
+// Retail: 0x00417790
 void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
 {
     SwapFontAtlasMaterialKey(outPrev, newKey);
@@ -127,9 +128,9 @@ CClientIMEFocus::CClientIMEFocus(HWND hwnd)
     m_ConfirmText->SetShadow(0);
 }
 
+// Retail: 0x00564170
 CClientIMEFocus::~CClientIMEFocus()
 {
-    // FUN_00564170.
     if (m_ConfirmText != nullptr)
     {
         m_ConfirmText->Release();
@@ -241,6 +242,7 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     SwapFontAtlasMaterialKey(&discard, prevMat);
 }
 
+// Retail: 0x00564060
 IMEFocus* EnsureClientIMEFocus()
 {
     // On a failed load the current singleton is returned. The handle is never freed (the exe
@@ -262,9 +264,9 @@ IMEFocus* EnsureClientIMEFocus()
     return focus;
 }
 
+// Retail: 0x005641d0
 void ReleaseClientIMEFocus()
 {
-    // FUN_005641d0.
     if (g_ClientIMEFocus != nullptr)
         delete g_ClientIMEFocus;
     g_ClientIMEFocus = nullptr;

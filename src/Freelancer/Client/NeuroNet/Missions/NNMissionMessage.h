@@ -41,16 +41,13 @@ class CNNMissionMessage : public CWinControl  // retail: NeuroNetMissionMessage
 public:
     // Inlined into FUN_0048b1c0 (0x0048b1f9); sets DAT_00671ff4 = this.
     CNNMissionMessage();
-    // FUN_0048a440
     ~CNNMissionMessage() override;
 
-    // slot 9 FUN_0048a4c0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_0048adf0
     void Update() override;
     // slot 13 FUN_0048af10
     void Draw() override;
-    // slot 42 LAB_0048af30 (RET 0xc) -- 0x26, a button was clicked
+    // 0x26, a button was clicked
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
 private:

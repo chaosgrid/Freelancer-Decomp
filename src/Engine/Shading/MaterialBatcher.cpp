@@ -378,7 +378,6 @@ namespace
         {
             if (parser->GetString(section, key, g_BatcherProfileValue, sizeof(g_BatcherProfileValue)) != 0)
             {
-                // DAT_06ed4bb4.
                 const size_t span = std::strspn(g_BatcherProfileValue,
                     "0123456789truefalsynoxTRUEFALSYNOX+-");
                 if (span != 0)
@@ -486,7 +485,8 @@ Genresult CMaterialBatcher::StartupFromOuter()
     return GR_OK;
 }
 
-// FUN_06ec8bd0: acquires and releases its own profile parser.
+// Acquires and releases its own profile parser.
+// Retail: 0x06ec8bd0
 void CMaterialBatcher::ParseBatchedMaterials()
 {
     IProfileParser* parser = nullptr;
@@ -928,9 +928,9 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTag(void* value)
     return GR_OK;
 }
 
+// Retail: 0x06ec9a50
 Genresult DACOM_API CMaterialBatcher::GetRecordTag(void* arg)
 {
-    // LAB_06ec9a50.
     if (arg == nullptr)
         return GR_GENERIC;
     *(void**)arg = m_RecordTag;
@@ -944,9 +944,9 @@ Genresult DACOM_API CMaterialBatcher::SetRecordTagContext(void* value)
     return GR_OK;
 }
 
+// Retail: 0x06ec9a80
 Genresult DACOM_API CMaterialBatcher::GetRecordTagContext(void* arg)
 {
-    // LAB_06ec9a80.
     if (arg == nullptr)
         return GR_GENERIC;
     *(void**)arg = m_RecordTagContext;

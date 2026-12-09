@@ -5,14 +5,14 @@
 
 #include "IntroConnect.h"
 
-#include "Core/Player.h" // GetPlayerBaseID (FUN_004c4810's DAT_00673358)
+#include "Core/Player.h"
 #include "ConnectFlow.h"
 #include "Core/Globals.h"
 #include "Core/ClientState.h"
 #include "LoginMgr.h"
 
-#include "Common/CmnMisc.h" // SinglePlayer
-#include "DACOM/DACOM.h" // FDUMP
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 
 #include <string.h>
 #include <windows.h>
@@ -49,9 +49,9 @@ int ComputeInitialEnvironment()
     if (SinglePlayer() || MenuMPSessionIsReady(&g_LoginMgr.GetCurrentServerRef()))
     {
         result = CLIENT_STATE_QUIT;
-        if (ConnectAndLogin(g_Display.INIPath.Text) &&        // FUN_005a8960
-            g_LoginMgr.RequestCharacterInfo() != 0 &&          // FUN_005aa680
-            g_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
+        if (ConnectAndLogin(g_Display.INIPath.Text) &&
+            g_LoginMgr.RequestCharacterInfo() != 0 &&
+            g_LoginMgr.SelectAutoCharacter())
         {
             // FUN_004c4810: the player's base (DAT_00673358) is set.
             result = (GetPlayerBaseID() & 0x3fffffff) != 0 ? CLIENT_STATE_BASE

@@ -316,10 +316,10 @@ Genresult DACOM_API CBatchedMaterial::Submit(MaterialSubmitContext* context, uns
         const MaterialSubmitContext* submitContext = context;
         const Transform* view = submitContext->View;
         const Vector* translation = &submitContext->World->translation;
-        static CI3DMathEngine* gBatchedMathEngine = nullptr; // retail DAT_06ed56c8
+        static CI3DMathEngine* gBatchedMathEngine = nullptr;
         flags |= MATERIAL_SUBMIT_SORT_DEPTH;
         if (gBatchedMathEngine == nullptr)
-            gBatchedMathEngine = Create3DMathEngine(); // FUN_06ed0b10
+            gBatchedMathEngine = Create3DMathEngine();
         Vector transformed;
         gBatchedMathEngine->TransformXform(transformed, *view, *translation);
         const float depth = -transformed.z;

@@ -6,17 +6,17 @@
 
 #include "RandomMission.h"
 
-#include "Bases/BaseDB.h"                 // FindContentBaseInfo
-#include "Core/ContentInternal.h"         // ContentMathEngine
-#include "Core/IDLists.h"                 // AppendUnique
-#include "Core/ContentPlayerState.h"      // FindContentPlayerState
+#include "Bases/BaseDB.h"
+#include "Core/ContentInternal.h"
+#include "Core/IDLists.h"
+#include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
 #include "NPCs/FactionProps.h"            // GetFactionProps, FACTION_LEGALITY_*
-#include "RandomMissionDB.h"    // RegisterRmDestSystem, RmRef
-#include "RandomMissionGen.h"   // RmOfferQuery, RmDifficultyToMoney
-#include "RandomMissionOffer.h" // CRmOffer
-#include "SpaceSupport/GateLocks.h"       // IsContentGateLocked, CollectContentGateLocks
-#include "Universe/SystemConnections.h"   // GetNextHopConnectionObject, GetConnectionGotoSystem
+#include "RandomMissionDB.h"
+#include "RandomMissionGen.h"
+#include "RandomMissionOffer.h"
+#include "SpaceSupport/GateLocks.h"
+#include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
 #include "Common/INIReader.h"
@@ -108,7 +108,8 @@ namespace
 // CRandomMissionData
 // =======================================================================================
 
-// FUN_06ef0600 (cdecl): operator new(0x88); always returns true, *OutMission 0 on failure.
+// Operator new(0x88); always returns true, *OutMission 0 on failure.
+// Retail: 0x06ef0600
 bool CRandomMissionData::Create(CRandomMissionData** outMission)
 {
     *outMission = new (std::nothrow) CRandomMissionData();
@@ -130,7 +131,8 @@ CRandomMissionData::~CRandomMissionData()
         (*it)->Release();
 }
 
-// FUN_06ef0810. The tree path is not saved.
+// The tree path is not saved.
+// Retail: 0x06ef0810
 void CRandomMissionData::Save(FILE* file)
 {
     CRmMissionDataBase::Save(file);
@@ -143,8 +145,9 @@ void CRandomMissionData::Save(FILE* file)
     fprintf(file, "\n");
 }
 
-// LAB_06ef0890. The base's result is not read. The position values are read as integers
+// The base's result is not read. The position values are read as integers
 // (FILD). FUN_06f937c0 appends the zone; the find that follows it in retail has no effect.
+// Retail: 0x06ef0890
 void CRandomMissionData::LoadValue(INIReader* reader)
 {
     CRmMissionDataBase::LoadValue(reader);
@@ -179,8 +182,9 @@ void CRandomMissionData::LoadValue(INIReader* reader)
 // CRandomMissionLoader -- TU27 slots and helpers
 // =======================================================================================
 
-// FUN_06ef09c0. The argument is not read (Load passes 1, CreateMission 0). srand(randomSeed)
+// The argument is not read (Load passes 1, CreateMission 0). srand(randomSeed)
 // makes the tree walk repeat the saved mission. 2 when the offer list is still empty, else 0.
+// Retail: 0x06ef09c0
 int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
 {
     int result = 0;
@@ -212,7 +216,8 @@ int CRandomMissionLoader::FinalizeMission(int /*Unused*/)
     return result;
 }
 
-// LAB_06ef0b00. The new mission is not null-tested; *OutMission gets it without an AddRef.
+// The new mission is not null-tested; *OutMission gets it without an AddRef.
+// Retail: 0x06ef0b00
 bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMission,
                                 unsigned int playerID)
 {
@@ -243,9 +248,10 @@ bool CRandomMissionLoader::Load(INIReader* reader, CRandomMissionData** outMissi
     return loaded;
 }
 
-// FUN_06ef0be0. The title uses the LOADER's mission's system (retail reads [this + 8], not the
+// The title uses the LOADER's mission's system (retail reads [this + 8], not the
 // argument). +0x58 (IconTextureId) carries the reward and +0x5c (Filter) the player; OfferId
 // and OfferKind are not written.
+// Retail: 0x06ef0be0
 void CRandomMissionLoader::GetOfferDescription(CRandomMissionData const* inMission,
                                                MissionVendorOfferDescription* outDescription)
 {
@@ -303,7 +309,7 @@ bool CRandomMissionLoader::IsRouteBlocked(unsigned int fromSystem, unsigned int 
     return blocked;
 }
 
-// LAB_06ef0dc0.
+// Retail: 0x06ef0dc0
 bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtStr* outReason,
                                      int* outCode)
 {
@@ -324,7 +330,8 @@ bool CRandomMissionLoader::CanAccept(CRandomMissionData const* /*Unused*/, FmtSt
     return !blocked;
 }
 
-// FUN_06ef0e30. Returns on Range <= 0 and unordered (DAT_06fb444c).
+// Returns on Range <= 0 and unordered (DAT_06fb444c).
+// Retail: 0x06ef0e30
 void CRandomMissionLoader::CollectZonesInRange(unsigned int /*PlayerId*/, CSystemInfo* system,
                                                Vector const* position, float range,
                                                std::vector<unsigned int>* outZones)
@@ -452,7 +459,7 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
 
         bool found = false;
         Vector arrival;
-        arrival = {1e10f, 1e10f, 1e10f};                          // 0x501502f9
+        arrival = {1e10f, 1e10f, 1e10f};
         for (unsigned int backIndex = 0; backIndex < target->GetJumps().size(); ++backIndex)
         {
             if (target->GetJumps()[backIndex].ObjectID == jump.GotoObject)
@@ -478,9 +485,10 @@ void CRandomMissionLoader::CollectZonesThroughJumps(unsigned int playerID, CSyst
     }
 }
 
-// FUN_06ef15b0. A candidate survives when it is not already an objective and the offering
+// A candidate survives when it is not already an objective and the offering
 // faction's legality (TU48 record +0x94) matches the zone's mission_type. 0 when none
 // survives or the picked zone's route is blocked.
+// Retail: 0x06ef15b0
 unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSystemInfo* system,
                                                      Vector const* position, float range)
 {
@@ -526,8 +534,9 @@ unsigned int CRandomMissionLoader::PickObjectiveZone(unsigned int playerID, CSys
     return picked;
 }
 
-// FUN_06ef1810. Hostile groups of the zones within 7500 (DAT_06fb761c), else of every zone
+// Hostile groups of the zones within 7500 (DAT_06fb761c), else of every zone
 // of the system; -1 when there is none.
+// Retail: 0x06ef1810
 unsigned int CRandomMissionLoader::PickEnemyGroup(CSystemInfo* system, Vector const* position,
                                                   int offerGroup)
 {
@@ -589,14 +598,14 @@ int CRandomMissionLoader::CreateMission(RmMissionRequest const* request,
     CSystemInfo* system = FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord();
     RegisterRmDestSystem(system->GetSystemID());
 
-    float range = 90.0f;                                            // 0x42b40000
+    float range = 90.0f;
     if (!pub::SinglePlayer())
     {
         // FUN_06f78ee0 = &m_SystemInfo +0xb8 (the players); a null begin counts 0.
         int const otherPlayers = (int)(
             FindContentPlayerState(m_Mission->PlayerID)->GetSystemRecord()->GetPlayers()->size()) - 1;
-        double scaled = (double)otherPlayers * 30.0 + 90.0; // DAT_06fb7828/7824
-        if (scaled > 300.0)                                             // DAT_06fb7820
+        double scaled = (double)otherPlayers * 30.0 + 90.0;
+        if (scaled > 300.0)
             scaled = 300.0;
         range = (float)scaled;
     }
@@ -652,7 +661,7 @@ CRmMissionDataBase::~CRmMissionDataBase()
 {
 }
 
-// FUN_06f4d390.
+// Retail: 0x06f4d390
 void CRmMissionDataBase::Save(FILE* file)
 {
     fprintf(file, "offer_group = %d\n", OfferGroup);
@@ -665,7 +674,7 @@ void CRmMissionDataBase::Save(FILE* file)
     fprintf(file, "jump_pref = %d\n", JumpPref);
 }
 
-// FUN_06f4d420.
+// Retail: 0x06f4d420
 void CRmMissionDataBase::LoadValue(INIReader* reader)
 {
     if (reader->IsValue("offer_group"))
@@ -711,7 +720,8 @@ void CRmMissionDataBase::LoadValue(INIReader* reader)
 // TU47 -- the random-mission loader (RandomMission.h)
 // =======================================================================================
 
-// FUN_06f4d220: operator new(0xc); returns 1 even when new fails.
+// Operator new(0xc); returns 1 even when new fails.
+// Retail: 0x06f4d220
 bool __cdecl CreateRandomMissionLoader(char const* /*MissionType*/,
                                        CRandomMissionLoader** outLoader)
 {
@@ -730,7 +740,8 @@ CRandomMissionLoader::~CRandomMissionLoader()
     }
 }
 
-// FUN_06ebf6f0: empty (ICF-shared slot).
+// Empty (ICF-shared slot).
+// Retail: 0x06ebf6f0
 void CRandomMissionLoader::ReleaseMission(CRandomMissionData* /*Mission*/)
 {
 }

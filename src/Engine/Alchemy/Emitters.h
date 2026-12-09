@@ -135,11 +135,11 @@ namespace AlchemyImpl
         CFXEmitterBase(const char* primaryIID, const char* factoryName);
         ~CFXEmitterBase() override;
 
-        // FUN_06245b50: swap the associated appearance (Release old, AddRef new),
+        // Swap the associated appearance (Release old, AddRef new),
         // always set +0xb8 = 1, then the (possibly unchanged) appearance's outer
         // +0xC4 (AddEmitterRef) when non-null. Returns 0.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;
-        // FUN_06245bb0: with an appearance associated and the new flags negative
+        // With an appearance associated and the new flags negative
         // (dead), call its outer +0xC8 (ReleaseEmitterRef) first; then store.
         Genresult DACOM_API SetNodeFlags(unsigned long flags) override;
 
@@ -192,7 +192,6 @@ namespace AlchemyImpl
     protected:
         // FUN_0621b7b0 (node slot +0x48).
         void CreatePropertySet() override;
-        // LAB_0621ba90.
         void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
 
     private:
@@ -201,10 +200,10 @@ namespace AlchemyImpl
             return static_cast<CFXConeEmitterPropertySet*>(m_PropertySet);
         }
 
-        float m_MinSpreadRad;   // +0xf4
-        float m_SpreadRangeRad; // +0xf8
-        float m_MinRadius;      // +0xfc
-        float m_RadiusRange;    // +0x100
+        float m_MinSpreadRad;
+        float m_SpreadRangeRad;
+        float m_MinRadius;
+        float m_RadiusRange;
     };
 
     class CFXCubeEmitter final : public CFXEmitterBase
@@ -213,7 +212,6 @@ namespace AlchemyImpl
         CFXCubeEmitter(const char* primaryIID, const char* factoryName);
         ~CFXCubeEmitter() override;
 
-        // LAB_0621d360.
         Genresult DACOM_API UpdateNode(float dt) override;
         // FUN_0621d220 (outer thunk 0621d970).
         Genresult DACOM_API CloneNode(IDAComponent** out) override;
@@ -221,7 +219,6 @@ namespace AlchemyImpl
     protected:
         // FUN_0621d140 (node slot +0x48).
         void CreatePropertySet() override;
-        // LAB_0621d430.
         void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
 
     private:
@@ -230,11 +227,11 @@ namespace AlchemyImpl
             return static_cast<CFXCubeEmitterPropertySet*>(m_PropertySet);
         }
 
-        float m_MinSpreadRad;   // +0xf4
-        float m_SpreadRangeRad; // +0xf8
-        float m_Width;          // +0xfc
-        float m_Height;         // +0x100
-        float m_Depth;          // +0x104
+        float m_MinSpreadRad;
+        float m_SpreadRangeRad;
+        float m_Width;
+        float m_Height;
+        float m_Depth;
     };
 
     class CFXSphereEmitter final : public CFXEmitterBase
@@ -251,7 +248,6 @@ namespace AlchemyImpl
     protected:
         // FUN_0623bb80 (node slot +0x48).
         void CreatePropertySet() override;
-        // LAB_0623bd60.
         void EmitParticle(float ageOffset, const float* posOffset3, const float* vel3) override;
 
     private:
@@ -260,8 +256,8 @@ namespace AlchemyImpl
             return static_cast<CFXSphereEmitterPropertySet*>(m_PropertySet);
         }
 
-        float m_MinRadius;   // +0xf4
-        float m_RadiusRange; // +0xf8
+        float m_MinRadius;
+        float m_RadiusRange;
     };
 
 } // namespace AlchemyImpl

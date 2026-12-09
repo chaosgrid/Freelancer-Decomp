@@ -33,14 +33,14 @@
 // Retail size 0x14.
 struct IVP_U_Memory
 {
-    void*    ChunkListStart; // +0x00
-    void*    ChunkListHead;  // +0x04
-    char*    Cursor;         // +0x08
-    char*    End;            // +0x0C
-    uint16_t State;          // +0x10
-    uint16_t UsableSize;     // +0x12
+    void*    ChunkListStart;
+    void*    ChunkListHead;
+    char*    Cursor;
+    char*    End;
+    uint16_t State;
+    uint16_t UsableSize;
 
-    // FUN_06344120: the constructor is init_object. IVP_Environment's ctor
+    // The constructor is init_object. IVP_Environment's ctor
     // news two of these.
     IVP_U_Memory()
     {
@@ -61,7 +61,6 @@ struct IVP_U_Memory
         free_mem();
     }
 
-    // FUN_06344130
     void init_object()
     {
         ChunkListStart = nullptr;
@@ -98,7 +97,7 @@ struct IVP_U_Memory
         ChunkListStart = ChunkListHead;
     }
 
-    // FUN_06344070: frees every chunk above the original one, then rewinds the
+    // Frees every chunk above the original one, then rewinds the
     // cursor to the start of that chunk ("release everything allocated since
     // init_mem").
     void reset_chunks()
@@ -109,7 +108,7 @@ struct IVP_U_Memory
             if (Node == ChunkListStart)
                 break; // the original chunk is never freed
             void* Next = *static_cast<void**>(Node);
-            free(Node); // FUN_06343fb0
+            free(Node);
             Node = Next;
         }
 

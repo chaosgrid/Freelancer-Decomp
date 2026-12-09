@@ -78,6 +78,7 @@ namespace CmnText
     }
 }
 
+// Retail: 0x06326600
 bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap)
 {
     bool result = false;
@@ -363,7 +364,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
     return result;
 }
 
-// .text:0632a020. Compares the text runs (TextNode / TextPtrNode) of two display lists, raw when
+// Compares the text runs (TextNode / TextPtrNode) of two display lists, raw when
 // bCaseSensitive is set, through towlower otherwise; returns the first difference (unsigned
 // 16-bit code units subtracted).
 // Retail leaves B's cursor on the run it consumed (it only advances past nodes without text), so
@@ -375,6 +376,7 @@ bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rd
 // RETAIL UB, not reproduced: with distinct lists the B walk never meets A's sentinel, so a B
 // with no text left runs onto its own sentinel and dereferences its uninitialised payload.
 // The port also stops at B's own sentinel (same result as reaching the end).
+// Retail: 0x0632a020
 int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive)
 {
     RdlListNode* const aSentinel = a.GetNodeList();
@@ -535,8 +537,9 @@ namespace
     }
 } // namespace
 
-// FUN_0632a2f0, called by set_style(Id, Attrs); retail's name is not recoverable (nothing
+// Called by set_style(Id, Attrs); retail's name is not recoverable (nothing
 // about Style is exported). No null test of the first clone.
+// Retail: 0x0632a2f0
 void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
 {
     EraseAllStyleNodes(*this);
@@ -562,7 +565,6 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayLis
 
 void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttributes& attrs)
 {
-    // RVA 0xCA4B0
     s_Styles[id].ResetToAttributes(attrs);
 }
 

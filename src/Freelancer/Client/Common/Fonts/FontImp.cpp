@@ -8,7 +8,7 @@
 #include "FontImp.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "FontAtlas.h"
 #include "FontString.h"
@@ -93,9 +93,9 @@ CFontImp::~CFontImp()
     m_LayoutGeneration = 0;
 }
 
+// Retail: 0x00417ca0
 void CFontImp::SetName(char const* nickname)
 {
-    // FUN_00417ca0
     if (m_ID.Length == 0)
     {
         m_ID = nickname;
@@ -103,9 +103,9 @@ void CFontImp::SetName(char const* nickname)
     m_Name = nickname;
 }
 
+// Retail: 0x00415ea0
 bool CFontImp::Realize(int height)
 {
-    // FUN_00415ea0
     if (m_Font != nullptr)
     {
         if (m_RealizedHeight == height || height == m_Metrics.tmHeight)
@@ -139,9 +139,9 @@ double CFontImp::MeasurePangramRatio(int height, int width)
     return (double)(unsigned)extent[0] / (double)width;
 }
 
+// Retail: 0x00416f50
 int CFontImp::SearchScaleDelta(float fixed, int screenW, int screenH, float target)
 {
-    // FUN_00416f50
     int const startHeight = (int)(
         std::floor((double)screenH * (double)fixed + 0.5));
     int delta = 0;
@@ -215,9 +215,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00416110
 int CFontImp::ComputeScaleDelta()
 {
-    // FUN_00416110
     if (m_FixedHeight == 0.0f)
     {
         return 0;
@@ -290,9 +290,9 @@ void CFontImp::RefreshScale(bool ratioTarget)
         std::floor((double)delta + (double)base + 0.5)));
 }
 
+// Retail: 0x00415a80
 bool CFontImp::Init(FontDesc const& desc)
 {
-    // FUN_00415a80
     // The previous handles are only forgotten.
     if (m_Font != nullptr)
     {
@@ -334,41 +334,41 @@ bool CFontImp::Init(FontDesc const& desc)
     return true;
 }
 
+// Retail: 0x00416550
 char const* CFontImp::GetID()
 {
-    // LAB_00416550
     return m_ID.Data;
 }
 
+// Retail: 0x00416560
 char const* CFontImp::GetName()
 {
-    // LAB_00416560
     return m_Name.Data;
 }
 
+// Retail: 0x00416ad0
 float CFontImp::GetFixedHeight()
 {
-    // LAB_00416ad0
     return m_FixedHeight;
 }
 
+// Retail: 0x00416570
 HFONT__* CFontImp::GetHFont()
 {
-    // LAB_00416570
     RefreshScale(false);
     return m_Font;
 }
 
+// Retail: 0x00416820
 LOGFONTA const* CFontImp::GetLogFont()
 {
-    // LAB_00416820
     RefreshScale(false);
     return &m_LogFont;
 }
 
+// Retail: 0x00416dc0
 float CFontImp::GetGlyphAdvance(wchar_t ch)
 {
-    // LAB_00416dc0
     RefreshScale(true);
     // GetCharWidthW (FUN_005b7445) result not checked.
     HDC const selectedDc = m_Dc;
@@ -381,9 +381,9 @@ float CFontImp::GetGlyphAdvance(wchar_t ch)
     return advance;
 }
 
+// Retail: 0x00416af0
 int CFontImp::GetLineHeight()
 {
-    // LAB_00416af0
     RefreshScale(false);
     if (m_Font != nullptr)
     {
@@ -392,9 +392,9 @@ int CFontImp::GetLineHeight()
     return GetInitLineHeight();
 }
 
+// Retail: 0x00416ae0
 int CFontImp::GetInitLineHeight()
 {
-    // LAB_00416ae0
     return m_InitLineHeight;
 }
 
@@ -475,9 +475,9 @@ void CFontImp::MeasureString(int* outWH, wchar_t const* text, int len)
     outWH[1] = height;
 }
 
+// Retail: 0x004172b0
 int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
 {
-    // LAB_004172b0 (vtable slot 9, RET 0xc).
     RefreshScale(true);
     int count = 0;
     unsigned sum = 0;
@@ -516,9 +516,9 @@ int CFontImp::ProbeString(int maxWidth, wchar_t const* text, int len)
     return count;
 }
 
+// Retail: 0x004170e0
 int CFontImp::GetCharWidths(wchar_t const* text, int len, int* outWidths)
 {
-    // LAB_004170e0 (vtable slot 10, RET 0xc).
     RefreshScale(true);
 
     HDC const selectedDc = m_Dc;
@@ -640,9 +640,9 @@ IFont* FindMenuFontImp(char const* nickname)
     return nullptr;
 }
 
+// Retail: 0x004174a0
 void FontShutdown()
 {
-    // FUN_004174a0
     FontAtlasReleaseScratch();
     std::list<CFontImp>::iterator it = g_FontList.begin();
     while (it != g_FontList.end())
@@ -650,7 +650,6 @@ void FontShutdown()
         it = g_FontList.erase(it);
     }
     FontAtlasReleasePagePool();
-    // FUN_00415050 inlined.
     NumberFaceResetAll();
     // Tail jump to FUN_00402d50.
     ScreenQuadResetDrawBatchCache();

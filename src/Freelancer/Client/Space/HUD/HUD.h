@@ -15,9 +15,9 @@
 //   DAT_00673548 -- HUD_Steer::Render's lazily acquired 3DMathEngine (FUN_005b73e0)
 
 #include "Common/Graphics/MeshHolder.h"
-#include "Common/Watchable.h"  // BaseWatcher
+#include "Common/Watchable.h"
 #include "Common/FixedString.h"
-#include "Interface/EventHandler.h" // EUserCmd
+#include "Interface/EventHandler.h"
 
 class INIReader;
 struct IObjRW;
@@ -56,26 +56,19 @@ class CHUDItem  // retail: HUDItem
 {
 public:
     CHUDItem();
-    // FUN_004c8630
     virtual ~CHUDItem();
 
-    // slot 1 (+0x04) FUN_0044fd00
     virtual bool Slot1();
-    // slot 2 (+0x08) FUN_0053e4a0
     virtual void SetViewport(int const* viewRect4);
-    // slot 3 (+0x0c) FUN_004b6c50
     virtual bool Init();
-    // slot 4 (+0x10) FUN_00401e90
     virtual void Shutdown();
     // slot 5 (+0x14) FUN_004c81a0 -- watch Target's Watchable (IObjRW + 8), or nothing
     virtual void SetTarget(IObjRW* target);
-    // slot 6 (+0x18) FUN_0053aaa0
     virtual void Render(CSpaceCamera* camera, float deltaSeconds);
     // slots 7 / 8 / 9 (+0x1c / +0x20 / +0x24) FUN_0053f330
     virtual bool Slot7(SpaceCommand* command);
     virtual bool Slot8(SpaceCommand* command);
     virtual bool Slot9(SpaceCommand* command);
-    // slot 10 (+0x28) FUN_00401e90
     virtual void Slot10();
 
     // FUN_004c81d0 -- with a tool-tip id at +0x30, feed the ToolTip window (FUN_004be370) with
@@ -84,8 +77,8 @@ public:
 
 
 protected:
-    FixedString<32> m_Name;          // +0x04
-    BaseWatcher m_Target;        // +0x28
+    FixedString<32> m_Name;
+    BaseWatcher m_Target;
     int m_ToolTipIDs;            // +0x30 ("tool_tip_id" in the HUD_Button ini)
 
 public:
@@ -123,13 +116,13 @@ public:
     FixedString<32> const& GetSectionName() const { return m_SectionName; }
 
 private:
-    // FUN_004c72b0 -- append to the factory chain's tail.
+    // Append to the factory chain's tail.
     void AddToFactoryList();
-    // FUN_004c72e0 -- unlink from the factory chain (no-op if not present).
+    // Unlink from the factory chain (no-op if not present).
     void RemoveFromFactoryList();
 
-    CHUDItemFactory* m_Next;     // +0x04
-    FixedString<32> m_SectionName;   // +0x08
+    CHUDItemFactory* m_Next;
+    FixedString<32> m_SectionName;
 
 private:
     CHUDItemFactory(CHUDItemFactory const&) = delete;
@@ -164,12 +157,10 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
 {
     // FUN_004c84a0's inlined constructor
     explicit CHUD_Steer(INIReader& reader);
-    // FUN_004c8c20
     ~CHUD_Steer() override;
 
-    // LAB_004c8670 -- returns m_Byte38
+    // Returns m_Byte38
     bool Slot1() override;
-    // LAB_004c8680
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
@@ -189,7 +180,6 @@ class CHUD_SteerFactory : public CHUDItemFactory
 {
 public:
     explicit CHUD_SteerFactory(char const* sectionName) : CHUDItemFactory(sectionName) {}
-    // FUN_004c84a0
     CHUDItem* Create(INIReader& reader) override;
 };
 
@@ -197,21 +187,21 @@ public:
 // Registry functions.
 // -------------------------------------------------------------------------------------------
 
-// LAB_004c72a0 -- zero the factory-chain head/tail.
+// Zero the factory-chain head/tail.
 void HUDElementFactoryListInit();
 
-// LAB_004c7260 -- zero the active-element list head/tail.
+// Zero the active-element list head/tail.
 void HUDElementListInit();
-// FUN_004c7330 (cdecl) -- HUDItem::SetTarget(Target) on every active element.
+// HUDItem::SetTarget(Target) on every active element.
 void HUDElementListSetTarget(IObjRW* target);
-// FUN_004c78a0 (cdecl) -- HUDItem::SetViewport(ViewRect4) on every active element.
+// HUDItem::SetViewport(ViewRect4) on every active element.
 void HUDElementListSetViewport(int const* viewRect4);
 // FUN_004c8090 (cdecl) -- HUDItem::Render on every active element, bracketed by the material
 // batcher's bin order (1, -1) / (1, 1). Its one caller is the HUD camera's draw FUN_0051daa0.
 void HUDElementListRender(CSpaceCamera* camera, float deltaSeconds);
-// FUN_004c7820 (cdecl) -- true at the first active element whose Slot7(Command) is true.
+// True at the first active element whose Slot7(Command) is true.
 bool HUDElementListAnySlot7(SpaceCommand* command);
-// FUN_004c7860 (cdecl) -- the same over Slot8.
+// The same over Slot8.
 bool HUDElementListAnySlot8(SpaceCommand* command);
 // FUN_004c77a0 -- release the static_txm texture, Shutdown() on every element, delete every
 // element, empty the list, then clear the HUD ShapeDB (FUN_00425a20). Called by the space
@@ -222,7 +212,7 @@ void HUDElementListShutdown();
 // DAT_0067340c).
 void SetHUDINIPath(char const* path);
 
-// FUN_004c73d0 -- open the stored hud.ini; [HUD] loads shapes / static_txm / static_blend,
+// Open the stored hud.ini; [HUD] loads shapes / static_txm / static_blend,
 // every other section is offered to each factory in chain order until one builds an element;
 // an element whose Init() is false is deleted, a section nobody builds is FDUMPed. Then the
 // mouse-flight state is reset. Called by the space init.
@@ -249,15 +239,15 @@ HUDStaticBlend GetHUDStaticBlend();
 void HUDVec3ScaleByInverse(Vector* out, Vector const* in, float length);
 
 // The three rotation helpers on a row-major 3x3 matrix (retail thiscall on the matrix).
-// FUN_004c8b40 -- rotation about Y: [ cos 0 sin ; 0 1 0 ; -sin 0 cos ].
+// Rotation about Y: [ cos 0 sin ; 0 1 0 ; -sin 0 cos ].
 void HUDMatrixRotationY(Matrix* m, float angle);
-// FUN_004c8b80 -- rows 1 and 2 turned column by column:
+// Rows 1 and 2 turned column by column:
 //   row1 = row1 * cos - sin * row2;  row2 = row1 * sin + cos * row2.
 void HUDMatrixRotateRows12(Matrix* m, float angle);
-// FUN_004c8bc0 -- rows 0 and 1 turned the same way.
+// Rows 0 and 1 turned the same way.
 void HUDMatrixRotateRows01(Matrix* m, float angle);
 
-// FUN_0053eb10 (cdecl X, Y) -- the angle of (X, Y) measured from the +Y axis: 0 for (0, 0);
+// The angle of (X, Y) measured from the +Y axis: 0 for (0, 0);
 // with |X| > |Y| it is atan(Y / |X|) -/+ pi/2, otherwise atan(-X / |Y|), shifted by +/- pi
 // when Y < 0 (sign chosen by the sign of that arctangent).
 float HUDVectorAngle(float x, float y);

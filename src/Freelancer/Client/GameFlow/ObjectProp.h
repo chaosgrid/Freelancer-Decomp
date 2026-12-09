@@ -23,15 +23,15 @@ class CHardpointSummary;
 // (sizeof 0x64; three VC6 strings at +0x00 / +0x10 / +0x54).
 struct PropData
 {
-    // FUN_00445e20 -- empty strings, Type -1, Pos 0, Orient identity.
+    // Empty strings, Type -1, Pos 0, Orient identity.
     PropData();
     // FUN_00445ea0 -- the three strings, last to first.
 
     std::string TemplateObject;   // +0x00 the archetype / PetalDB nickname (or a "$..." indirection)
     std::string Name;       // +0x10 the entity name (FUN_0044a2f0 finds props by it)
     int Type;               // +0x20 PetalCategory (Fuse.h): 0/5/6 PetalDB, 1..4 archetypes
-    Vector Pos;             // +0x24
-    Matrix Orient;          // +0x30
+    Vector Pos;
+    Matrix Orient;
     std::string Loadout;    // +0x54 only read for Type 1
 };
 
@@ -44,8 +44,8 @@ public:
     ~CObjectProp() override;
 
     void Update(double deltaSeconds) override;      // 5  FUN_00446a60
-    InstanceIndex GetEngineInstance() override;             // 6  LAB_00443870: +0x30
-    void DrawOpaque(ICamera* camera) override;      // 7  FUN_00446ac0
+    InstanceIndex GetEngineInstance() override;
+    void DrawOpaque(ICamera* camera) override;
     void DrawTranslucent(ICamera* camera) override; // 8  FUN_00446b40
 
     // RoomControl's reads (FUN_0044a030 / FUN_0044e430 read +0x58, the script table's +0x0c;
@@ -62,20 +62,20 @@ private:
 public:
     unsigned char RoomMain;                       // +0x49 RoomPropInfo+0x3f (FUN_0044a030)
 private:
-    AnimScriptSet m_Scripts;                        // +0x4c FUN_00555a40 / FUN_00555a70
+    AnimScriptSet m_Scripts;
     CHardpointSummary* m_Hardpoints;                  // +0x64 FUN_004467e0, when a loadout loaded
     std::list<InstanceIndex> m_Attached;             // +0x68 loadout equipment instances
-    FlashLightSet m_Flashlights;                    // +0x74 FUN_00558180
+    FlashLightSet m_Flashlights;
 
-    // FUN_004464f0 (thiscall, RET 4) -- load the mesh the description names, place it.
+    // Load the mesh the description names, place it.
     void Load(PropData const& data);
-    // FUN_00446160 (thiscall, RET 8) -- load a PetalDB record's mesh with its extra materials.
+    // Load a PetalDB record's mesh with its extra materials.
     void LoadPetal(void const* record, char const* templateObject);
-    // FUN_00446280 (thiscall, RET 4) -- the nickname id of Template; "$..." names one of the
+    // The nickname id of Template; "$..." names one of the
     // current base's ship / terrain nicknames.
     unsigned ResolveTemplate(char const* templateObject);
-    // FUN_004467e0 (thiscall, RET 4) -- attach a ship loadout's equipment.
+    // Attach a ship loadout's equipment.
     void LoadLoadout(char const* loadoutName);
-    // FUN_004468f0 (thiscall, RET 8) -- attach one loadout item.
+    // Attach one loadout item.
     void AttachEquipment(void const* item, CHardpointSummary* summary);
 };

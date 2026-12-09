@@ -23,10 +23,10 @@ CDelayBehavior::~CDelayBehavior()
 {
 }
 
-// Slot 1, LAB_062d0a70.
+// Retail: 0x062d0a70
 bool CDelayBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);   // FUN_062d2090
+    bool const ok = BindContext(owner, manager, sys);
     if (ok)
     {
         m_Idle.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -36,18 +36,19 @@ bool CDelayBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
     return ok;
 }
 
-// Slot 3, FUN_062d0ac0.
+// Retail: 0x062d0ac0
 void CDelayBehavior::ResetTickState()
 {
-    CBehavior::OnEngage();      // FUN_062d20d0
+    CBehavior::OnEngage();
     m_DelayElapsed = 0.0f;
 }
 
-// Slot 4, FUN_062cd5e0; ICF-shared with IdleBehavior::Disengage().
+// ICF-shared with IdleBehavior::Disengage().
+// Retail: 0x062cd5e0
 void CDelayBehavior::Disengage()
 {
     m_Idle.Commit();     // IdleIdea, bare RET
-    CBehavior::OnDisengage();      // FUN_062d20f0
+    CBehavior::OnDisengage();
 }
 
 // Slot 5; ICF-shared with CruiseBehavior/IdleBehavior::SetModeFromFlags().
@@ -58,7 +59,7 @@ int CDelayBehavior::SetModeFromFlags()
     return mode;
 }
 
-// Slot 7, FUN_062d0ae0.
+// Retail: 0x062d0ae0
 int CDelayBehavior::Update()
 {
     if (m_OwnerContext == nullptr)
@@ -79,14 +80,14 @@ int CDelayBehavior::Update()
         m_DelayElapsed = *reinterpret_cast<float*>(&sentinelBits);
 
         // 0x14 is DelayBehavior's own index in the m_BehaviorDispatchTable (GuideBehavior uses 0xe).
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);   // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     }
 
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
     return m_UpdateResult;
 }
 
-// Slot 10, LAB_062d0b40.
+// Retail: 0x062d0b40
 bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 {
     float value = op->DelaySeconds;

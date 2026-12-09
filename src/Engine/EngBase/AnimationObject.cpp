@@ -138,7 +138,7 @@ float DACOM_API CAnimationObject::GetNamedDuration(void* inScript, const char* n
     return duration;
 }
 
-// FUN_06614580.
+// Retail: 0x06614580
 unsigned char CAnimationObject::FindPlayback(unsigned long key, AnimPlayback** out)
 {
     AnimPlaybackMap::iterator it = m_Playbacks->find((long)key);
@@ -188,7 +188,7 @@ unsigned long DACOM_API CAnimationObject::PlayScript(void* inScript, InstanceInd
     if (entry == nullptr)
         return 0xFFFFFFFF;
     AnimPlayback record;
-    record.Init();                                                   // FUN_06611f60
+    record.Init();
     record.CloneTypedChannels(entry);
     record.Script = script;
     record.BindTracks(root, sink, sinkContext);
@@ -527,7 +527,7 @@ unsigned long DACOM_API CAnimationChannelFacet::CreateTyped(void* owner, unsigne
         {
             CTypedChannel* const channel = static_cast<CTypedChannel*>(owner);
             channel->ReleaseArchetype();
-            ::operator delete(owner);                            // FUN_066281d0
+            ::operator delete(owner);
             return 0xFFFFFFFF;
         }
         animation->GetChannels()->insert(static_cast<CTypedChannel*>(owner));
@@ -590,7 +590,7 @@ unsigned long DACOM_API CAnimationChannelFacet::Destroy(unsigned long key)
     CTypedChannel* typed = animation->FindTypedChannel(key);
     if (typed == nullptr)
         return 0xFFFFFFFF;
-    animation->MixerUnbindTyped(typed);                          // FUN_06615ec0
+    animation->MixerUnbindTyped(typed);
     typed->ReleaseArchetype();
     ::operator delete(typed); // FUN_066281d0; nonvirtual base, trivial tails.
     animation->GetChannels()->erase(typed);
@@ -889,7 +889,8 @@ void CAnimationObject::DestroyLists()
     m_Playbacks = nullptr;
 }
 
-// FUN_0661a750. No checks of Desc / Out.
+// No checks of Desc / Out.
+// Retail: 0x0661a750
 Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_ANIMATION || std::strcmp(desc->InterfaceName, Name) != 0)

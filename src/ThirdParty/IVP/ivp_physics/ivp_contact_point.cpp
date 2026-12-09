@@ -7,14 +7,14 @@
 #include "../ivp_collision/ivp_mindist.h"
 #include "ivp_environment.h"
 #include "ivp_material.h"
-#include "ivp_cluster_manager.h"   // fire_event_friction_created (FUN_0634b0e0)
+#include "ivp_cluster_manager.h"
 #include "ivp_simulation_unit.h"   // FUN_06348c60 / FUN_06348d80 (06356bc0's sim unit fusion)
 #include "ivp_mindist_settings.h"  // G_IVP_MindistSettings (06359560 / 063595c0)
-#include "ivp_impact.h"            // FUN_06358c00 (06359380)
+#include "ivp_impact.h"
 #include "../ivp_collision/ivp_compact_ledge_solver.h" // give_world_coords_AT (FUN_0635bda0), IVP_U_Point::calc_cross_product (06359d10)
-#include "../ivp_collision/ivp_listmanager_topology.h" // IVP_Contact_Point::ResolveSideMaterials (FUN_06358bb0)
+#include "../ivp_collision/ivp_listmanager_topology.h"
 #include "Math/X87Trig.h"
-#include "Math/VectorX87.h" // LengthX87
+#include "Math/VectorX87.h"
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -142,10 +142,10 @@ namespace
     {
         const float* TangentDir0 = thisPtr->TangentDir0;
         const IVP_U_Matrix3* const Rotation = &structPtr->MWorldFCore;
-        thisPtr->LastCoreRotation = Rotation;                                               // 06365909
+        thisPtr->LastCoreRotation = Rotation;
         const float* Weight = &structPtr->InvRotInertia.x; // [3] is InvMass                // 0636592c
-        const float* RotSpeed = &structPtr->RotSpeed.x;                                     // 06365a00
-        const float* Speed = &structPtr->Speed.x;                                           // 06365a06
+        const float* RotSpeed = &structPtr->RotSpeed.x;
+        const float* Speed = &structPtr->Speed.x;
         float* const SumA00 = &thisPtr->A[0][0];
         float* const SumA01 = &thisPtr->A[0][1];
         float* const SumA02 = &thisPtr->A[0][2];
@@ -166,19 +166,18 @@ namespace
         {
             double R0, R1, R2;
             Ivp_ReactionRow(structPtr, Delta.k, TangentDir0, R0, R1, R2);
-            basis1[0] = (float)(R0);                                         // 0636599b
-            const float B1Y = (float)(R1);                                   // 063659af
-            basis1[3] = 1.0f;                                                           // 063659b3
-            basis1[1] = B1Y;                                                            // 063659c2
+            basis1[0] = (float)(R0);
+            const float B1Y = (float)(R1);
+            basis1[3] = 1.0f;
+            basis1[1] = B1Y;
             basis1[2] = (float)(R2);                                         // 063659e1 FST, R2 kept
-            const float B2Y = (float)((double)(B1Y) * Weight[1]); // 063659e4-063659eb
-            const double ZW2 = R2 * Weight[2];                                          // 063659f3
-            basis2[1] = B2Y;                                                            // 063659fd
-            basis2[0] = (float)((double)(basis1[0]) * Weight[0]); // 063659f9-06365a0b
-            basis2[2] = (float)(ZW2);                                        // 06365a14
+            const float B2Y = (float)((double)(B1Y) * Weight[1]);
+            const double ZW2 = R2 * Weight[2];
+            basis2[1] = B2Y;
+            basis2[0] = (float)((double)(basis1[0]) * Weight[0]);
+            basis2[2] = (float)(ZW2);
             basis2[3] = Weight[3];                                                      // 06365a17 FST
 
-            // 06365a1a-06365a40
             *SumA00 = (float)(
                 (((ZW2 * basis1[2] + (double)(B2Y) * basis1[1]) + (double)(basis1[0]) * basis2[0]) +
                  (double)(Weight[3]) * basis1[3]) +
@@ -205,10 +204,10 @@ namespace
         {
             double R0, R1, R2;
             Ivp_ReactionRow(structPtr, Delta.k, TangentDir1, R0, R1, R2);
-            Basis1Row1[0] = (float)(R0); // 06365b02
-            Basis1Row1[1] = (float)(R1); // 06365b16
-            Basis1Row1[2] = (float)(R2); // 06365b33
-            Basis1Row1[3] = 1.0f;                   // 06365b36
+            Basis1Row1[0] = (float)(R0);
+            Basis1Row1[1] = (float)(R1);
+            Basis1Row1[2] = (float)(R2);
+            Basis1Row1[3] = 1.0f;
 
             // 06365b3f-06365b72: each product rounded to float once.
             Basis2Row1[3] = (float)((double)(Basis1Row1[3]) * Weight[3]);
@@ -216,13 +215,11 @@ namespace
             Basis2Row1[0] = (float)((double)(Basis1Row1[0]) * Weight[0]);
             Basis2Row1[1] = (float)((double)(Basis1Row1[1]) * Weight[1]);
 
-            // 06365b75-06365b98
             *SumA11 = (float)(
                 ((((double)(Basis2Row1[3]) * Basis1Row1[3] + (double)(Basis2Row1[2]) * Basis1Row1[2]) +
                   (double)(Basis2Row1[1]) * Basis1Row1[1]) +
                  (double)(Basis1Row1[0]) * Basis2Row1[0]) +
                 *SumA11);
-            // 06365b9e-06365bb9
             *SumA01 = (float)(
                 (((double)(Basis2Row1[2]) * basis1[2] + (double)(Basis2Row1[1]) * basis1[1]) +
                  (double)(Basis2Row1[0]) * basis1[0]) +
@@ -253,7 +250,7 @@ namespace
         float* const Basis1Row2 = basis1 + 8;
         float* const Basis2Row2 = basis2 + 8;
         Rotation->vimult(&Cross, reinterpret_cast<IVP_U_Point*>(Basis1Row2));
-        basis1[11] = 1.0f;                                  // 06365c38
+        basis1[11] = 1.0f;
         Mul4(Basis2Row2, Basis1Row2, Weight);               // 06365c3f: basis2 row 2 = row 2 .* weight (FUN_06365d10)
 
         // 06365c44-06365c5b: FUN_06365ce0 (Dot4)(this=basis2 row 2; basis1 row 2) + old.
@@ -614,7 +611,7 @@ namespace
         const double FrictionLimitExt =
             ((double)(Contact->FrictionCoefficient) * Contact->NowFrictionPressure) * EventSim->delta_time;
         const float FrictionLimit = (float)(FrictionLimitExt);
-        if (!(FrictionLimitExt >= (double)(1e-6f))) // DAT_063a5610
+        if (!(FrictionLimitExt >= (double)(1e-6f)))
             return 0.0f;
 
         IVP_Impact_Solver_Long_Term* Frame = Contact->Owner;
@@ -666,7 +663,7 @@ namespace
                 ((double)(Tangent0.k[0]) * Tangent0.k[0] + (double)(Tangent0.k[2]) * Tangent0.k[2]) +
                 (double)(Tangent0.k[1]) * Tangent0.k[1];
 
-            if (Tangent0LenSq >= (double)(0.001f)) // DAT_063a5604
+            if (Tangent0LenSq >= (double)(0.001f))
             {
                 // FUN_06347ef0 on Tangent0 (its own 1e-10
                 // cutoff included), then Tangent1 = Tangent0 x Normal.
@@ -712,7 +709,7 @@ namespace
                 // A11) / OppA00 + 1.0) * 0.3f, one rounding.
                 const float Gain = (float)(
                     ((std::fabs(IVP_DotXZY(LockAxisWS.k, Tangent1.k)) * A11) / OppA00 + 1.0) *
-                    (double)(0.3f)); // DAT_063a559c
+                    (double)(0.3f));
 
                 // Impulse0^2 rounded into local_2b8,
                 // Impulse1^2 stays on the stack.
@@ -736,7 +733,7 @@ namespace
                     const float GainedF = (float)(GainedExt);
                     if (GainedExt > (double)(FrictionLimit) * FrictionLimit)
                     {
-                        const double Scale = (IVP_InvSqrtFloat(GainedF) * Gain) * FrictionLimit; // FUN_06347df0
+                        const double Scale = (IVP_InvSqrtFloat(GainedF) * Gain) * FrictionLimit;
                         Impulse[0] = (float)(Scale * Impulse[0]);
                         Impulse[1] = (float)(Scale * Impulse[1]);
 
@@ -747,8 +744,7 @@ namespace
                     }
                     else
                     {
-                        // LAB_063545eb.
-                        const double Half = (double)(Gain) * 0.5; // DAT_063a5460
+                        const double Half = (double)(Gain) * 0.5;
                         Impulse[0] = (float)(Half * Impulse[0]);
                         Impulse[1] = (float)(Half * Impulse[1]);
                         Lock->ContactImpulse = 0.0f;
@@ -836,7 +832,7 @@ namespace
         const float SolvedF = (float)(SolvedExt);
         if (SolvedExt > (double)(FrictionLimit) * FrictionLimit)
         {
-            const double Scale = IVP_InvSqrtFloat(SolvedF) * FrictionLimit; // FUN_06347df0
+            const double Scale = IVP_InvSqrtFloat(SolvedF) * FrictionLimit;
             Impulse[0] = (float)(Scale * Impulse[0]);
             Impulse[1] = (float)(Scale * Impulse[1]);
         }
@@ -850,7 +846,7 @@ namespace
         const double Span0 = Contact->SpanFrictionS[0];
         const double Span1 = Contact->SpanFrictionS[1];
         const double Dt = EventSim->delta_time;
-        const double Work = std::sqrt((Span0 * Span0 + Span1 * Span1) * ((Dt * Dt) * SolvedF)) * 0.5; // DAT_063a5460
+        const double Work = std::sqrt((Span0 * Span0 + Span1 * Span1) * ((Dt * Dt) * SolvedF)) * 0.5;
 
         const float Delta = (float)(Work - Contact->TangentWork);
         Contact->TangentWork = (float)(Work);
@@ -915,7 +911,7 @@ namespace
         const float PBy = (float)(Ry * DB);
         const float PBz = (float)(Rz * DB);
 
-        const double Half = 0.5; // DAT_063a5460 (0.5f)
+        const double Half = 0.5;
         const double Sx = (double)(PBx) + PAx;
         const double Sy = (double)(PBy) + PAy;
         const float SzF = (float)((double)(PBz) + PAz);
@@ -984,7 +980,7 @@ namespace
                 const double Dot = ((double)(NormalI.z) * NormalJ.z +
                                     (double)(NormalI.y) * NormalJ.y) +
                                    (double)(NormalI.x) * NormalJ.x;
-                if (!(std::fabs(std::fabs(Dot) - 1.0) >= (double)(0.001f))) // DAT_063a5604
+                if (!(std::fabs(std::fabs(Dot) - 1.0) >= (double)(0.001f)))
                 {
                     IVP_MergeContactPairImpulse(cj, ci, &Accum[static_cast<size_t>(j)], &Accum[static_cast<size_t>(i)],
                                                 Weight);
@@ -1492,9 +1488,9 @@ namespace
     // FUN_0634b0e0 (per-object collision listeners, slot 2).
     struct FIVP_FrictionCreatedEvent
     {
-        IVP_Environment* Environment;         // +0x00
-        IVP_Impact_Solver_Long_Term* ContactSituation;        // +0x04
-        IVP_Contact_Point* FrictionHandle; // +0x08
+        IVP_Environment* Environment;
+        IVP_Impact_Solver_Long_Term* ContactSituation;
+        IVP_Contact_Point* FrictionHandle;
     };
 } // namespace
 
@@ -1545,8 +1541,8 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
         *OutHavingNew = 0;
         if (bCallRecalcSvals != 0)
         {
-            Cp->UpdateContactFrame();              // FUN_0635a1e0
-            Cp->PopulateOwner(Cp->Owner);    // FUN_06358c50
+            Cp->UpdateContactFrame();
+            Cp->PopulateOwner(Cp->Owner);
         }
         return Cp;
     }
@@ -1562,10 +1558,10 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
     Event.Environment = ObjEnvironment;
     Event.ContactSituation = Cp->Owner;
     Event.FrictionHandle = Cp;
-    ObjEnvironment->notify_friction_created(&Event); // FUN_0634cfa0
+    ObjEnvironment->notify_friction_created(&Event);
     if ((Obj0->flags & 0x2000u) != 0)
     {
-        ObjEnvironment->cluster_manager->fire_event_friction_created(Obj0, &Event); // FUN_0634b0e0
+        ObjEnvironment->cluster_manager->fire_event_friction_created(Obj0, &Event);
     }
     if ((Obj1->flags & 0x2000u) != 0)
     {
@@ -1578,9 +1574,8 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
     bool bAddDist = true; // 06356d28: InsertCtx + FindOrAttachCorePairEntry
     if (Info0 != nullptr)
     {
-        // 06356d15-06356d9f.
         Fs = Info0->FrictionSystem;
-        Info1 = Core1->find_object_hash_entry(static_cast<unsigned>(reinterpret_cast<uintptr_t>(Fs))); // FUN_06347c40
+        Info1 = Core1->find_object_hash_entry(static_cast<unsigned>(reinterpret_cast<uintptr_t>(Fs)));
         if (Info1 == nullptr)
         {
             IVP_Friction_Info_For_Core* const Other =
@@ -1589,21 +1584,19 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
             {
                 // 06356d51-06356d5c: fuse the other core's system into ours.
                 Info1 = Other;
-                Fs->MergeFrom(Other->FrictionSystem); // FUN_063555b0
+                Fs->MergeFrom(Other->FrictionSystem);
             }
             else
             {
-                // 06356d5e-06356d9f.
                 Info1 = new IVP_Friction_Info_For_Core;
                 Info1->FrictionSystem = Fs;
-                Core1->register_object_hash_entry(Info1); // FUN_06347c80
-                Fs->RegisterCore(Core1);                  // FUN_0634b9d0
+                Core1->register_object_hash_entry(Info1);
+                Fs->RegisterCore(Core1);
             }
         }
     }
     else
     {
-        // 06356da1-06356dda.
         Info0 = new IVP_Friction_Info_For_Core;
         IVP_Friction_Info_For_Core* const Other =
             ((Core1->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0) ? static_cast<IVP_Friction_Info_For_Core*>(Core1->ObjectHashMap) : nullptr;
@@ -1619,14 +1612,14 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
         else
         {
             // 06356e06-06356e98: a brand-new system for the pair.
-            Fs = new IVP_ListManager(CoreEnvironment); // FUN_0634b600
+            Fs = new IVP_ListManager(CoreEnvironment);
             Info1 = new IVP_Friction_Info_For_Core;
             Info0->FrictionSystem = Fs;
             Info1->FrictionSystem = Fs;
             Core1->register_object_hash_entry(Info1);
             Core0->register_object_hash_entry(Info0);
-            Fs->InsertCtx(Cp);                 // FUN_0634b9a0
-            Fs->FindOrAttachCorePairEntry(Cp); // FUN_0634b900
+            Fs->InsertCtx(Cp);
+            Fs->FindOrAttachCorePairEntry(Cp);
             Fs->RegisterCore(Core0);
             Fs->RegisterCore(Core1);
             bAddDist = false;
@@ -1638,13 +1631,11 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
         Fs->FindOrAttachCorePairEntry(Cp);
     }
 
-    // 06356e9d-06356eb7.
-    Info0->FrDists.Add(Cp); // FUN_063556b0
+    Info0->FrDists.Add(Cp);
     Info1->FrDists.Add(Cp);
     *OutFrictionSystem = Fs;
-    Cp->ComputeMassFactor(); // FUN_063562d0
+    Cp->ComputeMassFactor();
 
-    // 06356ebc-06356f10.
     IVP_Simulation_Unit* const Sim1 = Core1->OwningSimUnit;
     IVP_Simulation_Unit* const Sim0 = Core0->OwningSimUnit;
     if (((Core1->Flags | Core0->Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0 || Sim0 == Sim1)
@@ -1653,11 +1644,11 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
     }
     if (Sim1 == SimUnitNotDestroy)
     {
-        Sim1->merge_from(Sim0); // FUN_06348c60
+        Sim1->merge_from(Sim0);
         if (Sim0 != nullptr)
         {
-            Sim0->free_vector_buffers(); // FUN_06348d80
-            ::operator delete(Sim0);                       // FUN_06391d5a
+            Sim0->free_vector_buffers();
+            ::operator delete(Sim0);
         }
     }
     else
@@ -1679,12 +1670,12 @@ IVP_Contact_Point* IVP_Ledge_Mindist::try_to_generate_managed_friction(IVP_ListM
 // Helpers local to this file.
 namespace
 {
-    const float GImpactZero = 0.0f;                    // DAT_063a53d4
-    const float GImpactOne = 1.0f;                     // DAT_063a53d0
-    const float GImpactHalf = 0.5f;                    // DAT_063a5460
-    const float GImpactEpsilon = 0x1.b7cdfep-34f;      // DAT_063a53d8 (0x2edbe6ff, 1e-10f)
-    const float GImpactRotSpeedScale = 0x1.a36e2ep-16f; // DAT_063a5678 (0x37d1b717, 2.5e-5f)
-    const float GImpactRotSpeedClamp = 0.25f;          // DAT_063a5674 (0x3e800000)
+    const float GImpactZero = 0.0f;
+    const float GImpactOne = 1.0f;
+    const float GImpactHalf = 0.5f;
+    const float GImpactEpsilon = 0x1.b7cdfep-34f;
+    const float GImpactRotSpeedScale = 0x1.a36e2ep-16f;
+    const float GImpactRotSpeedClamp = 0.25f;
     const float GImpactNoPriority = 0x1.5af1d8p+66f;   // immediate 0x60ad78ec stored to +0x5c (1e20f)
 
     // FUN_0628be40 (this = A, RET 4): (B.z*A.z + B.y*A.y) + B.x*A.x, left on
@@ -1818,7 +1809,7 @@ void IVP_Contact_Point::CalcImpactPriority()
 void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
 {
     IVP_Material* Materials[2];
-    Cp->ResolveSideMaterials(Materials); // FUN_06358bb0
+    Cp->ResolveSideMaterials(Materials);
 
     int32_t bFound = 0;
     for (int32_t Side = 0; Side < 2; ++Side)
@@ -1837,8 +1828,8 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
         Axis.z = CoreMatrix.rows[2].k[0];
 
         Vector Perp;
-        IVP_ProjectOutDirection(&Perp, Axis, Cp->Owner->ContactNormalWS); // FUN_06347f50
-        const float PerpLength = (float)(LengthX87(Perp)); // FUN_06347e60
+        IVP_ProjectOutDirection(&Perp, Axis, Cp->Owner->ContactNormalWS);
+        const float PerpLength = (float)(LengthX87(Perp));
 
         const float SecondFriction = SideMaterial->get_second_friction_factor();
         const double Product = (double)(Materials[1 - Side]->get_friction_factor()) * SecondFriction;
@@ -1851,11 +1842,11 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
         }
 
         bFound = 1;
-        IVP_NormalizeX87(&Perp); // FUN_06347ef0
+        IVP_NormalizeX87(&Perp);
         FrictionReferenceAxis = Perp;
         float UnusedCos;
         IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(FrictionVal, Restitution, &UnusedCos,
-                                                            &ConeBlendScale); // FUN_06358c00
+                                                            &ConeBlendScale);
     }
     UseFrictionConeBlend = bFound;
 }
@@ -1906,25 +1897,25 @@ void IVP_Contact_Point::CalcFrictionEdgeEdge(const IVP_Compact_Edge* K, const IV
     IVP_U_Point K1;
     IVP_U_Point L0;
     IVP_U_Point L1;
-    IVP_Compact_Ledge_Solver::give_world_coords_AT(K, CacheK, &K0);                 // FUN_0635bda0
+    IVP_Compact_Ledge_Solver::give_world_coords_AT(K, CacheK, &K0);
     IVP_Compact_Ledge_Solver::give_world_coords_AT(K->GetNextEdge(), CacheK, &K1);
     IVP_Compact_Ledge_Solver::give_world_coords_AT(L, CacheL, &L0);
     IVP_Compact_Ledge_Solver::give_world_coords_AT(L->GetNextEdge(), CacheL, &L1);
 
     IVP_U_Point Ld;
     Ld.set(L1.k[0] - L0.k[0], L1.k[1] - L0.k[1], L1.k[2] - L0.k[2]);
-    Ld.normize();                                                                     // FUN_06347ef0
+    Ld.normize();
     IVP_U_Point Kd;
     Kd.set(K1.k[0] - K0.k[0], K1.k[1] - K0.k[1], K1.k[2] - K0.k[2]);
     Kd.normize();
 
     IVP_U_Point N;
-    N.calc_cross_product(&Kd, &Ld);                                              // FUN_0628bed0
+    N.calc_cross_product(&Kd, &Ld);
     const double QuadLength = ((double)(N.k[2]) * N.k[2] + (double)(N.k[1]) * N.k[1]) +
                               (double)(N.k[0]) * N.k[0];
     const float QuadLengthFloat = (float)(QuadLength);                     // FST local_44
 
-    if (!(QuadLength > (double)(0x1.197998p-40f)))                         // DAT_063a5494 (0x2b8cbccc, 1e-12f)
+    if (!(QuadLength > (double)(0x1.197998p-40f)))
     {
         // :0635a0ef-0635a14d -- parallel edges.
         LongTerm->FrictionIsBroken = (uint8_t)((LongTerm->FrictionIsBroken & 0xfdu) | 0x01u);
@@ -1955,13 +1946,13 @@ void IVP_Contact_Point::CalcFrictionEdgeEdge(const IVP_Compact_Edge* K, const IV
     const float TK = (float)((GImpactOne / (NLK0 - Dot(NL, K1))) * (NLK0 - Dot(NL, L0)));
 
     IVP_U_Point PK;
-    PK.set_interpolate(&K0, &K1, TK);                                                // FUN_06347e00
+    PK.set_interpolate(&K0, &K1, TK);
     IVP_U_Point PL;
     PL.set_interpolate(&L0, &L1, TL);
     IVP_U_Point D;
     D.set(PL.k[0] - PK.k[0], PL.k[1] - PK.k[1], PL.k[2] - PK.k[2]);
     const double Length = std::sqrt(((double)(D.k[0]) * D.k[0] + (double)(D.k[1]) * D.k[1]) +
-                                    (double)(D.k[2]) * D.k[2]);            // FUN_06347e60
+                                    (double)(D.k[2]) * D.k[2]);
 
     if (Length > GImpactEpsilon)
     {
@@ -2057,7 +2048,7 @@ IVP_Contact_Point::IVP_Contact_Point(IVP_Ledge_Mindist* Mindist)
         const IVP_Compact_Edge* const FaceEdge = Side2Syn->edge;
         IVP_U_Point FaceNormal;
         IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(FaceEdge, FaceEdge->GetCompactLedge(), &FaceNormal);
-        InvFaceNormalLength = (float)(1.0 / FaceNormal.real_length()); // DAT_063a53d0
+        InvFaceNormalLength = (float)(1.0 / FaceNormal.real_length());
     }
 
     TangentWork = 0.0f;
@@ -2086,7 +2077,7 @@ void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
     LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) - DeltaBase);
     double Value = (double)(LastRecalcTimeOffset) - DeltaOffset;
     LastRecalcTimeOffset = (float)(Value);
-    while (Value > 1.0) // DAT_063a53d0
+    while (Value > 1.0)
     {
         LastRecalcTimeBase = (float)((double)(LastRecalcTimeBase) + 1.0f);
         Value = (double)(LastRecalcTimeOffset) - 1.0f;
@@ -2094,7 +2085,7 @@ void IVP_Contact_Point::ShiftTimeStamp(float DeltaBase, float DeltaOffset)
     }
 
     Value = LastRecalcTimeOffset;
-    while (!(Value >= 0.0)) // DAT_063a53d4
+    while (!(Value >= 0.0))
     {
         // Retail (0635a1d6) keeps looping while the offset is unordered, so a NaN time stamp
         // hangs the physics step. The port stops; the next recalculation (the stamp store in

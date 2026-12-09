@@ -7,8 +7,8 @@
 #include "Server/Pub.h"
 #include "Server/PlayerDB.h"
 #include "Server/PlayerData.h"
-#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
-#include "Common/PhySys.h"     // Quaternion
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
 #include "Common/Csys.h"       // Matrix
 #include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
 #include "Common/Object.h"
@@ -52,8 +52,9 @@ namespace
     }
 } // namespace
 
-// FUN_06cf51e0 -- Observer's constructor; members in retail's order. +0x04 and +0x2C are
+// Observer's constructor; members in retail's order. +0x04 and +0x2C are
 // not written, in retail or here.
+// Retail: 0x06cf51e0
 CObserver::CObserver(unsigned int inPlayerID)
     : m_Tracked()
     , m_PendingDamageIDs()
@@ -64,9 +65,10 @@ CObserver::CObserver(unsigned int inPlayerID)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
-// FUN_06d0f6d0 -- Observer's copy constructor. Callers: the player list's push_back
+// Observer's copy constructor. Callers: the player list's push_back
 // (StarSystem::AddPlayer) and StarSystem's copy constructor. The record pointers are
 // copied: the RECORD is shared, not duplicated. +0x04 and +0x2c are not written.
+// Retail: 0x06d0f6d0
 CObserver::CObserver(CObserver const& source)
     : m_Tracked(source.m_Tracked)
     , m_PendingDamageIDs(source.m_PendingDamageIDs)
@@ -160,8 +162,9 @@ namespace
 } // namespace
 
 // ===========================================================================
-// FUN_06cf53e0 -- Observer::update(double Dt).
+// Observer::update(double Dt).
 // ===========================================================================
+// Retail: 0x06cf53e0
 void CObserver::Update(double dt)
 {
     // No test on the view (thiscall on the list element).
@@ -219,7 +222,6 @@ void CObserver::Update(double dt)
         SystemTrackedObject* const record = *it;
         CSrvGameObject* const obj = record->Object;
 
-        // FUN_06cf7260.
         if (!ShouldBeVisible(obj))
             continue;
         // The gauge is re-checked before every send.
@@ -569,10 +571,11 @@ namespace
         "E:\\FL\\Scratch\\Source\\Server\\space\\Observer.cpp";
 } // namespace
 
-// FUN_06cf6630 -- CREATESHIP. The odd one out: it does NOT consult ShouldBeVisible or set
+// CREATESHIP. The odd one out: it does NOT consult ShouldBeVisible or set
 // createdOnClient, and sends only in SINGLE player (consistent, since AddTrackedObject
 // seeds the flag from SinglePlayer()). In multiplayer it only registers the ship and lets
 // the per-frame range check send the create later.
+// Retail: 0x06cf6630
 void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
 {
     // No test of View or Obj, nor on the (& 3) narrowing; every object here is a ship.
@@ -645,8 +648,9 @@ namespace
     unsigned int const SOLAR_TYPE_BITS = OBJ_SOLAR_NO_WAYPOINT_MASK;
 } // namespace
 
-// FUN_06cf6820. Returns nothing in retail; the bool says whether the record was found and
+// Returns nothing in retail; the bool says whether the record was found and
 // dropped, which the callers ignore.
+// Retail: 0x06cf6820
 bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 {
     // No null test on View or Obj.
@@ -694,10 +698,11 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     return true;
 }
 
-// FUN_06cf6950 -- the per-player DAMAGEOBJECT gate, and the only writer of the deferred-
+// The per-player DAMAGEOBJECT gate, and the only writer of the deferred-
 // damage set at View+0x14. The send takes `(PlayerId, ObjId, record)`, where `record` is
 // the PRIMARY list on the visible path and the DEFERRED one on the deferred-but-non-empty
 // path -- both reach the call through one PUSH.
+// Retail: 0x06cf6950
 void CObserver::DamageObject(unsigned int objID, DamageList* primaryRecord,
                              DamageList* deferredRecord)
 {
@@ -775,7 +780,8 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
                                            receiverIsOwnShip);
 }
 
-// FUN_06cf6bc0 -- CREATECOUNTER.
+// CREATECOUNTER.
+// Retail: 0x06cf6bc0
 void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
     // No null test on View or Obj.
@@ -803,9 +809,10 @@ void CObserver::CreateCounterForPlayer(ServerCreateProjectileInfo const* payload
         m_PlayerID, *payload);
 }
 
-// FUN_06cf6c50 -- CREATELOOT. The only notifier that tracks MORE THAN ONE object per call:
+// CREATELOOT. The only notifier that tracks MORE THAN ONE object per call:
 // it walks [First, Last) and sends one packet afterwards. No null tests on View, the
 // elements or the payload.
+// Retail: 0x06cf6c50
 void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameObject* const* first,
                                       CSrvGameObject* const* last)
 {
@@ -839,7 +846,8 @@ void CObserver::CreateLootForPlayer(ServerCreateLootRequest* payload, CSrvGameOb
     g_ClientInterface->SendServerCreateLoot(m_PlayerID, *payload);
 }
 
-// FUN_06cf6cf0 -- CREATEGUIDED. Takes the loot one's vector but uses ONLY its first element.
+// CREATEGUIDED. Takes the loot one's vector but uses ONLY its first element.
+// Retail: 0x06cf6cf0
 void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSrvGameObject* const* first,
                                         CSrvGameObject* const* last)
 {
@@ -868,8 +876,9 @@ void CObserver::CreateGuidedForPlayer(ServerCreateGuidedInfo const* payload, CSr
         m_PlayerID, *payload);
 }
 
-// FUN_06cf6d60 -- CREATEMINE: the countermeasure one with a different FDUMP line and slot,
+// CREATEMINE: the countermeasure one with a different FDUMP line and slot,
 // and the player id passed BY VALUE.
+// Retail: 0x06cf6d60
 void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, CSrvGameObject* obj)
 {
     if (m_ShipGone != 0)
@@ -893,8 +902,9 @@ void CObserver::CreateMineForPlayer(ServerCreateProjectileInfo const* payload, C
         m_PlayerID, *payload);
 }
 
-// FUN_06cf6df0 -- EXPLODEASTEROIDMINE; only caller StarSystem::SendMineExplosion.
+// EXPLODEASTEROIDMINE; only caller StarSystem::SendMineExplosion.
 // Neither the IClient pointer nor the record is tested.
+// Retail: 0x06cf6df0
 void CObserver::SendMineExplosion(MineExplosion* rec)
 {
     unsigned int const mineID = rec->MineID;
@@ -906,8 +916,9 @@ void CObserver::SendMineExplosion(MineExplosion* rec)
     g_ClientInterface->SendServerExplodeAsteroidMine(m_PlayerID, *rec);
 }
 
-// FUN_06cf6e60 -- "this object has left the system": the tracked-list drop, the
+// "this object has left the system": the tracked-list drop, the
 // deferred-damage set CLEAR, and the m_ShipGone latch.
+// Retail: 0x06cf6e60
 void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination)
 {
     // No null test on View, ObjId or Destination, nor on the records or their objects. The
@@ -970,7 +981,7 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* do
 
     // Outside single player, the player's own ship landing autosaves the slot.
     if (!SinglePlayer() && *objID == owner.ShipObjectID)
-        owner.AutoSave();                                 // FUN_06d4c430
+        owner.AutoSave();
 
     g_ClientInterface->SendServerLand(m_PlayerID, wire);
 }
@@ -994,7 +1005,8 @@ void CObserver::SendGroupChange(unsigned int objID)
     g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, groupID);
 }
 
-// FUN_06cf7140 -- the only producer the tracked-object list has in retail.
+// The only producer the tracked-object list has in retail.
+// Retail: 0x06cf7140
 SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
     SystemTrackedObject* const record = new SystemTrackedObject;
@@ -1015,8 +1027,8 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
     if (SinglePlayer())
         return record;
 
-    Vector const& position = obj->GetPosition();          // slot 0
-    Transform const& xform = obj->GetTransform();         // slot 3
+    Vector const& position = obj->GetPosition();
+    Transform const& xform = obj->GetTransform();
     Quaternion orientation;
     Server_MatrixToQuat(orientation, xform.rotation);
     record->Simulation.RemoteUpdate(position, orientation, m_ElapsedTime);
@@ -1033,14 +1045,14 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 namespace
 {
     // FUN_06cf7260's squared view radii: 2500^2, 5000^2 and 10000^2.
-    float const VIEW_RADIUS_SQ_UNOWNED = 6.25e6f;    // .rdata:06d66aec
+    float const VIEW_RADIUS_SQ_UNOWNED = 6.25e6f;
 
-    float const VIEW_RADIUS_SQ_STRANGER = 2.5e7f;    // .rdata:06d66af0
+    float const VIEW_RADIUS_SQ_STRANGER = 2.5e7f;
 
-    float const VIEW_RADIUS_SQ_GROUP_MATE = 1.0e8f;   // .rdata:06d66af4
+    float const VIEW_RADIUS_SQ_GROUP_MATE = 1.0e8f;
 } // namespace
 
-// FUN_06cf7260.
+// Retail: 0x06cf7260
 bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 {
     // A null object and single player are always "visible"; the tracker is a
@@ -1115,7 +1127,7 @@ std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObjec
     return m_Tracked.end();
 }
 
-// FUN_06cf73d0.
+// Retail: 0x06cf73d0
 bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 {
     if (obj == nullptr)

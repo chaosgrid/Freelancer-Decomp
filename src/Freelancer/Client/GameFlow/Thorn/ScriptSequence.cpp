@@ -10,8 +10,8 @@
 #include "DALib/DALib.h"
 #include "Deformable2/IDeformable.h"
 #include "GameFlow/CharacterInfoDB.h"
-#include "Common/INIReader.h"   // RefreshLoadingProgress
-#include "Common/CmnMisc.h"  // malloc_strcpy / malloc_strfree, SpaceflightLocationID
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer::RTCDone / MissionResponse
 #include "DACOM/DACOM.h"
@@ -24,16 +24,16 @@
 #include "ThornComponent.h"
 #include "ScriptSound.h"
 #include "Common/Mouse.h"
-#include "NeuroNet/Missions/KnowledgeMap.h"  // KnowledgeMapLookupFmtStr (FUN_00459ad0)
-#include "Network/LoginMgr.h"      // g_Server (DAT_0067ecd0)
-#include "NeuroNet/NavMap/NNNavMap.h"      // NavMapRequestFocus (FUN_004a2aa0)
+#include "NeuroNet/Missions/KnowledgeMap.h"
+#include "Network/LoginMgr.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "NeuroNet/Dialogs/NNOfferDialog.h"
-#include "Interface/WinFactory.h"    // WinFactoryCreate (FUN_0059db20)
+#include "Interface/WinFactory.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "GameFlow/LocationController.h"
 #include "NeuroNet/NNArrivalText.h"
 #include "GameFlow/ObjectProp.h"
-#include "Space/PlayerSpawn.h"   // GetPlayerConnectionID (DAT_00673344)
+#include "Space/PlayerSpawn.h"
 #include "GameFlow/RoomCamera.h"
 #include "GameFlow/RoomControl.h"
 #include "Common/Audio/ISound.h"
@@ -51,7 +51,6 @@ CGFScriptManager g_GFScriptManager;
 // Variables local to this file.
 namespace
 {
-    // DAT_0066d304.
     bool g_GFScriptSequenceSkipLatch = false;
 } // namespace
 
@@ -64,7 +63,7 @@ void GFScriptSequenceSetSkipOption(float value)
         g_GFScriptSequenceSkipLatch = true;
 }
 
-// FUN_00454910.
+// Retail: 0x00454910
 bool GFScriptSequenceSkipLatch()
 {
     return g_GFScriptSequenceSkipLatch;
@@ -86,7 +85,7 @@ namespace
 // GFScriptEntry
 // =========================================================================================
 
-// LAB_00454e20.
+// Retail: 0x00454e20
 GFScriptEntry::GFScriptEntry()
     : Script(nullptr),
       Engine(nullptr),
@@ -96,7 +95,8 @@ GFScriptEntry::GFScriptEntry()
     Frame.SetIdentity();
 }
 
-// LAB_00454d70. Everything goes back to the ctor's values.
+// Everything goes back to the ctor's values.
+// Retail: 0x00454d70
 GFScriptEntry::~GFScriptEntry()
 {
     if (Script != nullptr)
@@ -112,8 +112,9 @@ GFScriptEntry::~GFScriptEntry()
     Kind = 0;
 }
 
-// FUN_00454820. A second run reloads the engine from the file before the new script
+// A second run reloads the engine from the file before the new script
 // (operator new(0xb4)).
+// Retail: 0x00454820
 GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 {
     if (Script != nullptr)
@@ -136,7 +137,8 @@ GFScript* GFScriptEntry::Create(CRoomRuntime* inRoom, GFScriptSequence* inSeq)
 // GFScriptSequence
 // =========================================================================================
 
-// FUN_00454920. Retail does not write +0x68 (m_PlayerDeformInstance) here; the port zeroes it.
+// Retail does not write +0x68 (m_PlayerDeformInstance) here; the port zeroes it.
+// Retail: 0x00454920
 GFScriptSequence::GFScriptSequence()
     : m_BindMode(0),
       m_Loop(0),
@@ -199,7 +201,8 @@ GFScriptSequence::GFScriptSequence()
         m_CameraOrient[index] = 0.0f;
 }
 
-// FUN_00454bb0. Only the offer dialog is deleted here; the info dialog is not.
+// Only the offer dialog is deleted here; the info dialog is not.
+// Retail: 0x00454bb0
 GFScriptSequence::~GFScriptSequence()
 {
     // Retail leaves DAT_00673350 pointing at a sequence that is deleted while it waits for the
@@ -236,7 +239,7 @@ GFScriptSequence::~GFScriptSequence()
     m_Characters.clear();
 }
 
-// FUN_00454e80.
+// Retail: 0x00454e80
 void GFScriptSequence::SetName(char const* inName)
 {
     MallocStrfree(&m_Name);
@@ -266,7 +269,7 @@ void GFScriptSequence::AddScript(char const* file, int inKind, Csys const* inFra
     ++m_Count;
 }
 
-// FUN_00454f30.
+// Retail: 0x00454f30
 void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind, FmtStr const& dialogName,
                                   FmtStr const& dialogDescription)
 {
@@ -277,7 +280,7 @@ void GFScriptSequence::SetDialog(int inOfferType, int inOfferID, int inOfferKind
     m_DialogDescription = dialogDescription;
 }
 
-// FUN_00454f80.
+// Retail: 0x00454f80
 void GFScriptSequence::Play()
 {
     RefreshLoadingProgress();
@@ -563,7 +566,7 @@ void GFScriptSequence::StopPlayback(unsigned char arg)
 // FUN_004557d0. Caller: IClient slot 114 (LAB_0053e370) on DAT_00673350.
 void GFScriptSequence::OnMissionOfferAnswered()
 {
-    SetMissionOfferSequence(nullptr); // DAT_00673350
+    SetMissionOfferSequence(nullptr);
     if (m_OfferShown == 0)
         return;
     if (m_OfferDialog != nullptr)
@@ -578,7 +581,7 @@ void GFScriptSequence::OnMissionOfferAnswered()
     m_OfferShown = 0;
 }
 
-// FUN_00455850 (thiscall, RET 8).
+// Retail: 0x00455850
 void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
                                         unsigned char hasDeclineBranch)
 {
@@ -616,12 +619,11 @@ void GFScriptSequence::ShowOfferDialog(unsigned char hasAcceptBranch,
               0x38b, m_OfferType);
     }
 
-    // FUN_004a6630.
     m_OfferDialog->Open(type, &text, hasDeclineBranch == 0, &GFScriptSequence::OnOfferAnswer,
                       this);
 }
 
-// LAB_004559b0 (cdecl).
+// Retail: 0x004559b0
 void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
 {
     GFScriptSequence* const seq = static_cast<GFScriptSequence*>(context);
@@ -679,7 +681,8 @@ void __cdecl GFScriptSequence::OnOfferAnswer(void* context, int answer)
     seq->m_OfferShown = 0;
 }
 
-// LAB_00455b10 (cdecl). Answer is not read.
+// Answer is not read.
+// Retail: 0x00455b10
 void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
 {
     (void)answer;
@@ -699,7 +702,8 @@ void __cdecl GFScriptSequence::OnInfoDialogClosed(void* context, int answer)
     seq->m_InfoShown = 0;
 }
 
-// FUN_00455b80. A null name is "".
+// A null name is "".
+// Retail: 0x00455b80
 void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
 {
     Prop entry;
@@ -708,7 +712,7 @@ void GFScriptSequence::AddProp(CObjectProp* prop, char const* propName)
     m_Props.push_back(entry);
 }
 
-// FUN_00455ca0.
+// Retail: 0x00455ca0
 void GFScriptSequence::ClearProps()
 {
     std::list<Prop>::iterator it = m_Props.begin();
@@ -721,7 +725,8 @@ void GFScriptSequence::ClearProps()
     m_Props.clear();
 }
 
-// FUN_00455d20. The props are not null-tested.
+// The props are not null-tested.
+// Retail: 0x00455d20
 void GFScriptSequence::SetPropDetached(InstanceIndex instance, unsigned char detached)
 {
     std::list<Prop>::iterator it = m_Props.begin();
@@ -744,7 +749,8 @@ void GFScriptSequence::AddCharacter(CCharacterObject* character, char const* cha
     m_Characters.push_back(entry);
 }
 
-// FUN_00455ed0. A node with null string storage reads as "".
+// A node with null string storage reads as "".
+// Retail: 0x00455ed0
 CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
 {
     if (charName == nullptr)
@@ -758,7 +764,7 @@ CCharacterObject* GFScriptSequence::FindCharacter(char const* charName) const
     return nullptr;
 }
 
-// FUN_00455f50.
+// Retail: 0x00455f50
 int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
 {
     int const span = m_Count - m_Current - 1;
@@ -778,7 +784,8 @@ int GFScriptSequence::FindNextOfKinds(int const* kinds, int kindCount) const
     return span + 1;
 }
 
-// FUN_00455fc0. A traffic entry and every unlisted kind repeat the current entry.
+// A traffic entry and every unlisted kind repeat the current entry.
+// Retail: 0x00455fc0
 int GFScriptSequence::NextEntryIndex() const
 {
     int const kind = m_Entries[m_Current].Kind;
@@ -849,8 +856,9 @@ int GFScriptSequence::NextEntryIndex() const
     return m_Current + step;
 }
 
-// FUN_00456150. While skipping, each script is run out and the next started; an offer or info
+// While skipping, each script is run out and the next started; an offer or info
 // entry ends the skip.
+// Retail: 0x00456150
 bool GFScriptSequence::Update(int ms)
 {
     if (m_Playing == 0)
@@ -908,14 +916,14 @@ bool GFScriptSequence::Update(int ms)
     return m_Active == 0;
 }
 
-// FUN_004562e0.
+// Retail: 0x004562e0
 void GFScriptSequence::RestartCurrent()
 {
     m_Entries[m_Current].Script->Restart();
     m_Playing = 1;
 }
 
-// FUN_00456300.
+// Retail: 0x00456300
 void GFScriptSequence::AdvanceCurrent(float scale)
 {
     if (m_Playing == 0)
@@ -927,7 +935,8 @@ void GFScriptSequence::AdvanceCurrent(float scale)
 // CGFScriptManager
 // =========================================================================================
 
-// FUN_00456540. operator new(0x13c); the entries are one operator new(0x804) array.
+// Operator new(0x13c); the entries are one operator new(0x804) array.
+// Retail: 0x00456540
 GFScriptSequence* CGFScriptManager::CreateSequence(CRoomRuntime* room, unsigned char findable)
 {
     GFScriptSequence* const sequence = new GFScriptSequence();
@@ -981,7 +990,8 @@ void CGFScriptManager::Update(int ms)
     }
 }
 
-// FUN_00456740. No -1 test on Current: a playing sequence has one.
+// No -1 test on Current: a playing sequence has one.
+// Retail: 0x00456740
 void CGFScriptManager::DrawEffects(CRoomRuntime* room, ICamera* camera)
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
@@ -1045,7 +1055,7 @@ bool CGFScriptManager::OnEvent(unsigned msgID)
     return true;
 }
 
-// FUN_004568a0.
+// Retail: 0x004568a0
 bool CGFScriptManager::CanSkipAll() const
 {
     std::list<GFScriptSequence*>::const_iterator it = m_Sequences.begin();
@@ -1057,7 +1067,7 @@ bool CGFScriptManager::CanSkipAll() const
     return true;
 }
 
-// FUN_004568d0.
+// Retail: 0x004568d0
 void CGFScriptManager::DestroySequence(GFScriptSequence* sequence)
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();
@@ -1086,7 +1096,7 @@ CGFScriptManager::~CGFScriptManager()
     }
 }
 
-// FUN_00456930.
+// Retail: 0x00456930
 void CGFScriptManager::DestroyAll()
 {
     std::list<GFScriptSequence*>::iterator it = m_Sequences.begin();

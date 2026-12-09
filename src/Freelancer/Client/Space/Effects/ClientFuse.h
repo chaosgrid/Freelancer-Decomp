@@ -14,10 +14,10 @@
 //
 // Slots a retail class does not override fall through to the Common.dll FuseAction bodies.
 
-#include "Common/Archetype.h" // CacheString
+#include "Common/Archetype.h"
 #include "Common/Explosion.h"
-#include "EffectBase.h" // EffectCompanion
-#include "Common/Csys.h"      // Matrix
+#include "EffectBase.h"
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
 
 #include <map>
@@ -39,16 +39,16 @@ public:
     // Inlined in FUN_00534240 (and the node copy in FUN_00535a20): the Common copy
     // constructor (which clones every action through FuseAction slot 1), then +0x34 copied.
     CClientFuse(CClientFuse const& other);
-    // FUN_0052aab0: Fuse::~Fuse only.
+    // Fuse::~Fuse only.
     ~CClientFuse() override;
 
-    // FUN_00529e10 -- reads one [fuse] section and the action sections that follow it.
+    // Reads one [fuse] section and the action sections that follow it.
     bool Read(INIReader& reader);
-    // FUN_0052a4d0 -- stores the host game object in the fuse and in every action.
+    // Stores the host game object in the fuse and in every action.
     void BindHost(CClientGameobj* newHost);
 
 private:
-    CClientGameobj* m_Host; // +0x34
+    CClientGameobj* m_Host;
 };
 
 // ---------------------------------------------------------------------------
@@ -69,10 +69,10 @@ public:
     void SetHost(CClientGameobj* value) { m_Host = value; }
 
 private:
-    CClientGameobj* m_Host; // +0x24
+    CClientGameobj* m_Host;
 
 protected:
-    // LAB_0052b430 -- the UnTrigger body shared (one address) by StartExplosionAction and
+    // The UnTrigger body shared (one address) by StartExplosionAction and
     // StartCameraParticlesAction's vftable slot 8. Unlike Common's FuseAction::UnTrigger it also
     // clears m_Triggered once the sub-object list is empty.
     void UnTriggerAndSettle(unsigned short subObjID);
@@ -90,8 +90,8 @@ class CStartExplosionAction : public CClientFuseAction  // retail: StartExplosio
 public:
     CStartExplosionAction();
 
-    CFuseAction* Clone() const override;       // FUN_0052a0f0
-    bool Read(INIReader& reader) override;  // FUN_0052b020
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
     // FUN_0052b290: the explosion archetype resolved into +0x3c and AddRef'd (FUN_00536100),
     // then FuseAction::Load (tail JMP).
     int Load() override;
@@ -101,11 +101,11 @@ public:
     // host's hardpoint plus pos_offset as an Action_Explode (FUN_005361e0) on the host's action
     // list; then the FuseAction::Trigger tail (inlined in retail).
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    void UnTrigger(unsigned short subObjID) override; // LAB_0052b430
+    void UnTrigger(unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartExplosionAction const& other); // FUN_0052b110
+    virtual void CopyArchProperties(CStartExplosionAction const& other);
 
 private:
     IDString m_Explosion;                      // +0x28 "explosion"
@@ -122,8 +122,8 @@ class CStartCameraParticlesAction : public CClientFuseAction  // retail: StartCa
 public:
     CStartCameraParticlesAction();
 
-    CFuseAction* Clone() const override;       // FUN_0052a1b0
-    bool Read(INIReader& reader) override;  // FUN_0052b2e0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
     // FUN_0052b4a0: +0x2c = FUN_0040f080(+0x28), a found arch referenced (FUN_0040e960(0)); then
     // FuseAction::Load (tail JMP).
     int Load() override;
@@ -134,11 +134,11 @@ public:
     // one-shot (FUN_00503f40 on the CameraParticles factory DAT_00674c5c) at the host's
     // transform; then the FuseAction::Trigger tail (inlined in retail).
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    void UnTrigger(unsigned short subObjID) override; // LAB_0052b430
+    void UnTrigger(unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartCameraParticlesAction const& other); // FUN_0052b350 (ICF)
+    virtual void CopyArchProperties(CStartCameraParticlesAction const& other);
 
 private:
     IDString m_Effect;         // +0x28 "effect"
@@ -148,7 +148,7 @@ private:
 // One [start_effect] "hardpoint" entry: the 0x34-byte element of StartEffectAction+0x30.
 struct StartEffectHardpoint
 {
-    CacheString Hardpoint; // +0x00
+    CacheString Hardpoint;
     Matrix Orientation;    // +0x04 "ori_offset" (identity by default, FUN_004215b0)
     Vector PosOffset;      // +0x28 "pos_offset"
 };
@@ -165,8 +165,8 @@ public:
     // ~FuseAction.
     ~CStartEffectAction() override;
 
-    CFuseAction* Clone() const override;       // FUN_0052a280
-    bool Read(INIReader& reader) override;  // FUN_0052b5f0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
     // FUN_0052bf40: +0x40 = FUN_0040f080(+0x28), a found arch referenced (FUN_0040e960(0)); then
     // FuseAction::Load (tail JMP).
     int Load() override;
@@ -178,20 +178,20 @@ public:
     // host's effect list (FUN_00503070) or as a world one-shot (FUN_00503f40); then the
     // FuseAction::Trigger tail (inlined in retail).
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
-    void UnTrigger(unsigned short subObjID) override; // FUN_0052be90
+    void UnTrigger(unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CStartEffectAction const& other); // FUN_0052b8c0
+    virtual void CopyArchProperties(CStartEffectAction const& other);
 
 private:
     IDString m_Effect;                               // +0x28 "effect"
     bool m_Attached;                                 // +0x2c "attached"
-    std::vector<StartEffectHardpoint> m_Hardpoints;  // +0x30
+    std::vector<StartEffectHardpoint> m_Hardpoints;
     EffectArch* m_EffectArch;                        // +0x40 set by Load (FUN_0040f080)
     // +0x44: the effect companion {slot0, sound, particle, light} (the layout FUN_00503070 fills
     // and FUN_004fcef0 / FUN_00502d90 release). Constructed zero (FUN_005154a0(0,0,0,0)).
-    EffectCompanion m_Companion; // +0x44
+    EffectCompanion m_Companion;
 };
 
 // ---------------------------------------------------------------------------
@@ -202,16 +202,16 @@ class CClientImpulseAction : public CClientFuseAction  // retail: ClientImpulseA
 public:
     CClientImpulseAction();
 
-    CFuseAction* Clone() const override;       // FUN_0052a360
-    bool Read(INIReader& reader) override;  // FUN_0052bf90
-    // LAB_0052c0c0: unless already triggered, every ObjDB kind-10 object within radius
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    // Unless already triggered, every ObjDB kind-10 object within radius
     // of the host's hardpoint (+ pos_offset) gets a linear impulse (PhySys::LinearImpulse);
     // then the FuseAction::Trigger tail (inlined in retail).
     void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CClientImpulseAction const& other); // FUN_0052c080
+    virtual void CopyArchProperties(CClientImpulseAction const& other);
 
 private:
     CacheString m_Hardpoint; // +0x28 "hardpoint" (NOT copied by Slot30 -- retail)
@@ -228,18 +228,18 @@ class CClientIgniteFuseAction : public CClientFuseAction  // retail: ClientIgnit
 public:
     CClientIgniteFuseAction();
 
-    CFuseAction* Clone() const override;       // FUN_0052a430
-    bool Read(INIReader& reader) override;  // FUN_0052c340
-    int Load() override;                       // LAB_0052c3b0
-    int UnLoad() override;                     // LAB_0052c420
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    int Load() override;
+    int UnLoad() override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CClientIgniteFuseAction const& other); // FUN_0052b350 (ICF)
+    virtual void CopyArchProperties(CClientIgniteFuseAction const& other);
 
 private:
     IDString m_FuseID;  // +0x28 "fuse"
-    bool m_FuseLoaded;  // +0x2c
+    bool m_FuseLoaded;
 };
 
 // ---------------------------------------------------------------------------
@@ -249,8 +249,8 @@ private:
 class ClientFuseDB : public FuseDB
 {
 public:
-    static std::map<unsigned, CClientFuse*>& Get(); // FUN_0052a680
-    static void Clear();                           // FUN_0052a690
+    static std::map<unsigned, CClientFuse*>& Get();
+    static void Clear();
     static void LoadAll();                         // FUN_0052a7a0
 
     // The `find` + `->second` every retail caller inlines (FUN_00432240 / FUN_0052c7a0 then
@@ -262,7 +262,7 @@ public:
 private:
     static void LoadFile(char const* path);        // FUN_0052a7d0 (on the map)
 
-    static std::map<unsigned, CClientFuse*> s_Fuses;  // DAT_00675400
+    static std::map<unsigned, CClientFuse*> s_Fuses;
 };
 
 // One node of the host game object's burning-fuse list (CClientGameobj+0xc4, a VC6 std::list

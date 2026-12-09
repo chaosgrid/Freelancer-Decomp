@@ -27,9 +27,10 @@
 // Ship -- .text:06d00e80 / create .text:06d01040
 // ---------------------------------------------------------------------------
 
-// .text:06d00e80. The Jettison EquipDescList (+0xA0..+0xA8) is built before
+// The Jettison EquipDescList (+0xA0..+0xA8) is built before
 // this body and the EquipIdMaker at +0xC4 last. See SrvGameObject.h for the
 // layout.
+// Retail: 0x06d00e80
 CSrvShip::CSrvShip()
 {
     DockedObjID = 0;
@@ -45,10 +46,11 @@ CSrvShip::CSrvShip()
     m_AccumulatedDamageTime = 0.0f;
 }
 
-// .text:06d00f70. When reading that listing: it is reached through the CBase
+// When reading that listing: it is reached through the CBase
 // vtable at Ship+0x0C, so its ECX is `object + 0x0C` and every offset in it is
 // 0x0C LOW ([ESI+0x98] / [ESI+0x9c] are Ship+0xA4 / +0xA8, the jettison list's
 // sentinel and size -- not m_DockInUse and m_PendingRequest).
+// Retail: 0x06d00f70
 CSrvShip::~CSrvShip()
 {
     // FUN_06d00180: drop this ship from the dock-exited ship list.
@@ -61,13 +63,13 @@ CSrvShip::~CSrvShip()
     // after this body and before ~EqObj.
 }
 
-// .text:06d01040.
+// Retail: 0x06d01040
 bool CSrvShip::Create(Archetype::CRootArchetype* arch)
 {
     return CreateOfClass(CObject::CLASS_SHIP, arch);
 }
 
-// .text:06d010a0.
+// Retail: 0x06d010a0
 bool CSrvShip::Find(unsigned int const& id)
 {
     return FindOfClass(CObject::CLASS_SHIP, id);
@@ -81,7 +83,8 @@ void CSrvShip::SetEquipState(EquipState const& state)
     m_EquipStateData = state.Data;
 }
 
-// FUN_06d01110. Latched once by +0xb8.
+// Latched once by +0xb8.
+// Retail: 0x06d01110
 void CSrvShip::ApplyLaunchInvincibility()
 {
     if (m_LaunchInvincible != 0)
@@ -95,7 +98,8 @@ void CSrvShip::ApplyLaunchInvincibility()
     SetInvincible(cmd);
 }
 
-// FUN_06d01150. Uses the raw CBase::Object with no class or null test.
+// Uses the raw CBase::Object with no class or null test.
+// Retail: 0x06d01150
 void CSrvShip::TickZoneDamage(float dt)
 {
     CObject* const raw = m_Object;
@@ -120,12 +124,12 @@ void CSrvShip::TickZoneDamage(float dt)
 
     if (m_AccumulatedDamage == 0.0f)
         return;
-    if (m_AccumulatedDamageTime <= 1.0f)                 // .rdata:06d67088
+    if (m_AccumulatedDamageTime <= 1.0f)
         return;
 
     // CEqObj::get_total_max_hit_pts (Common CShip vt +0xd4) on the raw object.
     float const ratio = m_AccumulatedDamage / static_cast<CEqObj*>(raw)->GetTotalMaxHitPts();
-    if (ratio <= 0.01f)                                // .rdata:06d6708c
+    if (ratio <= 0.01f)
         return;
 
     // Retail builds the list inline and stores the cause directly. Cause 8 has
@@ -133,17 +137,18 @@ void CSrvShip::TickZoneDamage(float dt)
     DamageList damage;
     damage.Cause = DamageCause::ZONE_DAMAGE;
 
-    ApplyDamageRatio(ratio, damage);             // FUN_06d012e0
+    ApplyDamageRatio(ratio, damage);
     ApplyDamageList(damage);                     // vt +0x188
     m_AccumulatedDamage = 0.0f;
 }
 
-// FUN_06d012e0. Mostly through the raw CBase::Object.
+// Mostly through the raw CBase::Object.
+// Retail: 0x06d012e0
 bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
 {
     CObject* const raw = m_Object;
 
-    if (ratio > 1.0f)                              // .rdata:06d65520
+    if (ratio > 1.0f)
     {
         // Through ceqobj() (FUN_06ce6870); DamageHull's result is ignored.
         DamageHull(Ceqobj()->GetHitPts(), damage);
@@ -186,10 +191,11 @@ bool CSrvShip::ApplyDamageRatio(float ratio, DamageList& damage)
     return anyDestroyed;
 }
 
-// LAB_06d01450 -- Ship vtable +0x16c.
+// Ship vtable +0x16c.
+// Retail: 0x06d01450
 bool CSrvShip::Update(float dt)
 {
-    if (!CSrvEqObj::Update(dt))                                     // FUN_06ce7e20
+    if (!CSrvEqObj::Update(dt))
         return false;
 
     if (DockedObjID == 0)
@@ -221,7 +227,7 @@ bool CSrvShip::Update(float dt)
         // CShip::m_JumpedOut (+0x214).
         if (!static_cast<CShip*>(dockedObj)->HasJumpedOut())
             return true;
-        ShipQueueDockExited(this);                                 // FUN_06d00130
+        ShipQueueDockExited(this);
         DockedObjID = 0;
         return true;
     }
@@ -242,7 +248,7 @@ bool CSrvShip::Update(float dt)
     return true;
 }
 
-// FUN_06d01550.
+// Retail: 0x06d01550
 void CSrvShip::TickJettison(float dt)
 {
     if (m_Jettison.Count() == 0)
@@ -308,7 +314,7 @@ void CSrvShip::TickJettison(float dt)
     int const count = desc.Count;
     record.Count = count;
 
-    ComputeJettisonLaunch(&record.Position, &record.Orientation, &record.Velocity);   // FUN_06d01860
+    ComputeJettisonLaunch(&record.Position, &record.Orientation, &record.Velocity);
 
     // The spin: two rand() draws, each rand() * 2^-15 (.rdata:06d656b8) *
     // (double)0.8f (.rdata:06d656b0) - (double)0.4f (.rdata:06d656a8), stored
@@ -326,7 +332,7 @@ void CSrvShip::TickJettison(float dt)
         (double)0.8f - (double)0.4f);
     record.AngularVelocity = {m.e[0][2] * b + ax, m.e[1][2] * b + ay, m.e[2][2] * b + az};
 
-    GetOwnerSystem()->CreateLoot(GetID(), 1, &record, 1);   // FUN_06d08a40
+    GetOwnerSystem()->CreateLoot(GetID(), 1, &record, 1);
 
     desc.SetCount(count - record.Count);
 
@@ -340,8 +346,9 @@ void CSrvShip::TickJettison(float dt)
     m_JettisonTimer = CShip::JETTISON_CLEARANCE_TIME;
 }
 
-// FUN_06d01860. The raw CBase::Object's archetype (+0x88) is read as
+// The raw CBase::Object's archetype (+0x88) is read as
 // Archetype::Ship with no test.
+// Retail: 0x06d01860
 void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* outVel)
 {
     Archetype::CShipArchetype const* const arch =
@@ -392,7 +399,7 @@ void CSrvShip::ComputeJettisonLaunch(Vector* outPos, Matrix* outOrient, Vector* 
     outVel->z = velocity.z + outVel->z;
 }
 
-// .text:06d01c30.
+// Retail: 0x06d01c30
 unsigned short CSrvShip::AllocateEquipID()
 {
     // No null test on the guarded CSimple in retail.
@@ -492,10 +499,11 @@ void CSrvShip::CollectDroppableEquip(std::vector<EquipDesc>& out)
         out.push_back(*it);
 }
 
-// FUN_06d01e80. A m_PendingRequest (+0x9c) hears the result first (vtable slot
+// A m_PendingRequest (+0x9c) hears the result first (vtable slot
 // 0) and is dropped when it answers false; with none, the client is told
 // (IClient +0x14c, OwnerPlayer read unguarded) and m_DockInUse (+0x98) becomes
 // (RequestType == REQUEST_EVENT_DOCK && Response == DOCK_HOST_RESPONSE_BUSY).
+// Retail: 0x06d01e80
 void CSrvShip::RequestReturned(int requestType, int response, int extra)
 {
     if (m_PendingRequest != nullptr)
@@ -515,29 +523,31 @@ void CSrvShip::RequestReturned(int requestType, int response, int extra)
         m_DockInUse = 1;
 }
 
-// .text:06d01f30.
+// Retail: 0x06d01f30
 int CSrvShip::SetThrottle(float throttle)
 {
     static_cast<CShip*>(m_Object)->SetThrottle(throttle);
     return 0;
 }
 
-// .text:06d01f50: retail CShip+0x230 is the CSteering.
+// Retail CShip+0x230 is the CSteering.
+// Retail: 0x06d01f50
 int CSrvShip::SetAxisThrottle(Vector const& axisThrottle)
 {
     static_cast<CShip*>(m_Object)->SetAxisThrottle(axisThrottle);
     return 0;
 }
 
-// .text:06d01f70.
+// Retail: 0x06d01f70
 int CSrvShip::SetNudgeVec(Vector const& nudgeVec)
 {
     static_cast<CShip*>(m_Object)->SetNudgeVec(nudgeVec);
     return 0;
 }
 
-// FUN_06d01f90. Strafing switches an inactive engine (type 0x20000, used
+// Strafing switches an inactive engine (type 0x20000, used
 // untested in retail) on first. Always returns 0.
+// Retail: 0x06d01f90
 int CSrvShip::SetStrafeDir(StrafeDir dir)
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
@@ -555,8 +565,9 @@ int CSrvShip::SetStrafeDir(StrafeDir dir)
     return 0;
 }
 
-// .text:06d02000. Lifts the launch grant ApplyLaunchInvincibility made and
+// Lifts the launch grant ApplyLaunchInvincibility made and
 // sends controller event 0x28 (LaunchComplete).
+// Retail: 0x06d02000
 int CSrvShip::LaunchComplete(unsigned baseObjID)
 {
     if (m_LaunchInvincible == 0)
@@ -576,8 +587,9 @@ int CSrvShip::LaunchComplete(unsigned baseObjID)
     return 0;
 }
 
-// .text:06d02070. Controller event 0x26 (JumpInComplete), then lifts the type-2
+// Controller event 0x26 (JumpInComplete), then lifts the type-2
 // invincibility.
+// Retail: 0x06d02070
 int CSrvShip::JumpInComplete(unsigned systemID)
 {
     pub::Controller::JumpInCompleteMessage msg;
@@ -888,8 +900,9 @@ int CSrvShip::StopTradelane()
     return 0;
 }
 
-// .text:06d02940. retail CShip+0x1c0 on the raw object, untested; then the same
+// Retail CShip+0x1c0 on the raw object, untested; then the same
 // client update as SetFormationLeader.
+// Retail: 0x06d02940
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->FormationOffset = offset;
@@ -904,10 +917,11 @@ int CSrvShip::SetFormationOffset(Vector const& offset)
     return 0;
 }
 
-// FUN_06d029c0. CShip::m_FormationLeader (+0x1b8) is a BaseWatcher (Leader + 8);
+// CShip::m_FormationLeader (+0x1b8) is a BaseWatcher (Leader + 8);
 // BaseWatcher::set is the compare + set_pointer retail inlines. A player's ship
 // (OwnerPlayer read unguarded) then tells its client (IClient +0x1e4,
 // FORMATION_UPDATE).
+// Retail: 0x06d029c0
 int CSrvShip::SetFormationLeader(IObjRW* leader)
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
@@ -931,41 +945,45 @@ int CSrvShip::AddFormationFollower(IObjRW* follower)
     return (int)static_cast<CShip*>(m_Object)->AddFormationFollower(follower);
 }
 
-// .text:06d02a80.
+// Retail: 0x06d02a80
 int CSrvShip::SetFollowOffset(Vector const& offset)
 {
     static_cast<CShip*>(m_Object)->SetFollowOffset(offset);
     return 0;
 }
 
+// Retail: 0x06d02a60
 int CSrvShip::RemoveFormationFollower(IObjRW* follower)
 {
     return (int)static_cast<CShip*>(m_Object)->RemoveFormationFollower(follower);
 }
 
+// Retail: 0x06d02a70
 int CSrvShip::GetFormationFollowerCount()
 {
     return static_cast<CShip*>(m_Object)->GetFormationFollowerCount();
 }
 
+// Retail: 0x06d02ac0
 int CSrvShip::AddFollowFollower(IObjRW* follower)
 {
     return (int)static_cast<CShip*>(m_Object)->AddFollowFollower(follower);
 }
 
+// Retail: 0x06d02ad0
 int CSrvShip::RemoveFollowFollower(IObjRW* follower)
 {
     return (int)static_cast<CShip*>(m_Object)->RemoveFollowFollower(follower);
 }
 
-// .text:06d02aa0.
+// Retail: 0x06d02aa0
 int CSrvShip::SetFollowLeader(IObjRW* leader)
 {
     static_cast<CShip*>(m_Object)->SetFollowLeader(leader);
     return 0;
 }
 
-// .text:06d02ae0.
+// Retail: 0x06d02ae0
 int CSrvShip::GetData(void const*& outData) const
 {
     outData = m_EquipStateData;

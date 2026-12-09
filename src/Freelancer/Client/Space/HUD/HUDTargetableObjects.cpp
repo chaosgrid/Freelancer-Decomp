@@ -13,54 +13,54 @@
 #include "Port/BitCast.h"
 
 #include "NeuroNet/Missions/BestPath.h"        // BestPathGetWaypointCount / BestPathGetWaypoint / resolvers
-#include "Interface/Controls/CargoBarControl.h" // ToolTipHoverInit
+#include "Interface/Controls/CargoBarControl.h"
 #include "Common/Archetype.h" // Archetype::Munition
 #include "DALib/Net.h"        // CDPClient::GetPingDelay
-#include "Core/GameOptions.h"     // GetGameOption (FUN_005792b0)
-#include "Interface/UISounds.h"     // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "NeuroNet/NNMessaging.h"     // NNVoiceEnqueue (FUN_00489e80)
-#include "Interface/Controls/NNToolTipControl.h"       // NNToolTipWasFedThisFrame (FUN_004be2d0)
-#include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
+#include "Core/GameOptions.h"
+#include "Interface/UISounds.h"
+#include "NeuroNet/NNMessaging.h"
+#include "Interface/Controls/NNToolTipControl.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
+#include "Core/Player.h"
 #include "Space/Objects/GameObj.h"   // CClientGameobj::IsDead (player slot +0x158)
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Objects/ClientObjDB.h"     // GetClientObjDB (DAT_00678a2c)
 #include "Common/FLIDMaker.h"        // CreateID
 #include "Common/Universe.h"  // Universe::ISystem
-#include "DACOM/DACOM.h"            // FDUMP
-#include "DALib/DALib.h"            // DALib::g_Pipeline
+#include "DACOM/DACOM.h"
+#include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
-#include "Common/Graphics/EngineLight.h"     // CEngineLight::ClearRegisteredList (FUN_004101e0)
+#include "Common/Graphics/EngineLight.h"
 #include "Common/Equip.h"
-#include "Common/Csys.h"      // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspect, ObjRwFromWatchable
 #include "Common/CmnMisc.h"      // ICamera, SUBOBJ_ID_NONE, SUBOBJ_ID_ROOT
 #include "Common/PhySys.h"    // PhySys::FindRayCollisions, PhySys::RayHit
-#include "Common/Reputation.h" // Reputation::Vibe::GetAffiliation, Reputation::get_short_name
-#include "Common/Fonts/FontImp.h"         // FindMenuFontImp (FUN_004177b0)
-#include "Core/RenderMgr.h"        // g_RenderSurfaceWidth / g_RenderSurfaceHeight
+#include "Common/Reputation.h"
+#include "Common/Fonts/FontImp.h"
+#include "Core/RenderMgr.h"
 #include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
-#include "HUDComm.h"         // HUDCommIsWatchedObjectID (FUN_004cc880)
-#include "Interface/EventHandler.h" // HUDCommandRecord, RegisterEvent
-#include "HUD_Core.h"  // HUDSampleShieldHitPoints (FUN_004d4b50)
-#include "HUDTarget.h"       // g_HUDObjectsMath, HUDIsMousePickBlocked
+#include "HUDComm.h"
+#include "Interface/EventHandler.h"
+#include "HUD_Core.h"
+#include "HUDTarget.h"
 #include "HUD_Waypoint.h"     // CHUD_Waypoint::SelectPlayerWaypoint / CHUD_Waypoint::SelectBestPath
-#include "Common/Fonts/IDsStrings.h"      // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"    // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject (FUN_0040f130)
-#include "Interface/Controls/ButtonMontage.h"  // FindButtonMontageTile (FUN_0055a360)
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"  // CNNTextControl (+0x334 Font::String, FUN_0058a5d0 / FUN_0058a5e0)
-#include "Interface/Controls/UIPulse.h"      // g_NNPaletteRed
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW, IsMouseFlightHoldThresholdReached, IsMouseFlightLocked
-#include "Space/PlayerSpawn.h"     // GetPlayerWaypointCount / GetPlayerWaypoint
-#include "Space/Cameras/SpaceCamera.h"     // CSpaceCamera, AsCamera
-#include "Space/Letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/Letterbox.h"
 #include "Space/Environment/StarSys.h"         // StarSysGetActiveSystemID (FUN_00554e90), GetAttitudeClass
-#include "Interface/Win3D.h"            // Win3DGetHover
-#include "Common/Graphics/OpenGL.h"  // Win3DEnable / Win3DDisable / Win3DSetBlendFunc
-#include "Interface/Win3DRenderables.h" // Win3DImmedDrawLine (FUN_005a2940)
+#include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/Win3DRenderables.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 #include "HUDTargetableObjectsInternal.h"
@@ -80,13 +80,13 @@
 namespace
 {
     // FUN_004ecfd0 constants.
-    constexpr float PROJECT_SCALE_MUL = 10.0f;       // DAT_005d49b0
-    constexpr float PROJECT_NUMER_FAR = 3000.0f;     // DAT_005d95a8
-    constexpr float PROJECT_SCALE_GATE = 100.0f;     // DAT_005ca230
-    constexpr double PROJECT_NUMER_NEAR_MUL = 10.0;   // DAT_005c9ce8
-    constexpr double PROJECT_NUMER_NEAR_ADD = 2000.0; // DAT_005d95a0
-    constexpr float PROJECT_RADIUS_MIN = 10.0f;      // DAT_005d8ee8
-    constexpr float PROJECT_RADIUS_MAX = 100.0f;     // DAT_005d8eec
+    constexpr float PROJECT_SCALE_MUL = 10.0f;
+    constexpr float PROJECT_NUMER_FAR = 3000.0f;
+    constexpr float PROJECT_SCALE_GATE = 100.0f;
+    constexpr double PROJECT_NUMER_NEAR_MUL = 10.0;
+    constexpr double PROJECT_NUMER_NEAR_ADD = 2000.0;
+    constexpr float PROJECT_RADIUS_MIN = 10.0f;
+    constexpr float PROJECT_RADIUS_MAX = 100.0f;
 
     // The ctor's IDS fetch: FUN_004347e0 into a 0x80-wchar stack buffer; a zero result leaves
     // the buffer as the empty string.
@@ -127,11 +127,11 @@ CObject* CObjectOfGameobj(CClientGameobj* gameobj)
     return base->Cobject();
 }
 
-CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;   // DAT_00674b70
+CHUDTargetableObjects* g_HUDTargetableObjects = nullptr;
 
+// Retail: 0x004e8fe0
 CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
 {
-    // FUN_004e8fe0.
     std::memset(&m_WaypointRecord, 0, sizeof(m_WaypointRecord));
     m_WaypointRecord.Valid = 1;
     std::memset(&m_BestPathRecord, 0, sizeof(m_BestPathRecord));
@@ -172,15 +172,15 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     m_RayObject = nullptr;
     m_WaypointRecord.TypeFlags = OBJ_WAYPOINT;
     m_BestPathRecord.TypeFlags = OBJ_WAYPOINT;
-    m_MissileBlinkTimer = 0.1f;         // DAT_005d8ef0
+    m_MissileBlinkTimer = 0.1f;
     m_MissileBlinkPeriod = 0.1f;
     m_MissileBlinkOn = 1;
-    m_TrailBlinkTimer = 0.5f;           // DAT_005d8ef4
+    m_TrailBlinkTimer = 0.5f;
     m_TrailBlinkPeriod = 0.5f;
     m_TrailBlinkOn = 1;
-    m_RadiationBlinkTimer = 0.7f;       // DAT_005d8efc
+    m_RadiationBlinkTimer = 0.7f;
     m_RadiationBlinkOn = 1;
-    m_LagTimer = 1.0f;                  // DAT_005d8f00
+    m_LagTimer = 1.0f;
     m_LagBlinkOn = 0;
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = 0;
@@ -291,11 +291,11 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     // The two waypoint captions, scaled to twice the reticle width.
     wchar_t caption[0x80];
     LoadLabelIDs(IDS_WAYPOINT, caption);
-    m_WaypointLabel.SetFont(m_SmallFont);                 // FUN_004ea670
+    m_WaypointLabel.SetFont(m_SmallFont);
     m_WaypointLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, -1.0f);
-    m_WaypointLabel.SetText(caption);                   // FUN_00415860
+    m_WaypointLabel.SetText(caption);
     LoadLabelIDs(IDS_MISSION_WAYPOINT, caption);
-    m_BestPathLabel.SetFont(m_SmallFont);                 // inlined FUN_004ea670
+    m_BestPathLabel.SetFont(m_SmallFont);
     m_BestPathLabel.SetScale(m_WaypointReticleWidth + m_WaypointReticleWidth, -1.0f);
     m_BestPathLabel.SetText(caption);
 
@@ -314,9 +314,9 @@ CHUDTargetableObjects::CHUDTargetableObjects(INIReader& /*Reader*/)
     m_PickPending = 0;
 }
 
+// Retail: 0x004ea7b0
 CHUDTargetableObjects::~CHUDTargetableObjects()
 {
-    // FUN_004ea7b0.
     m_WaypointLabel.ClearContents();
     m_BestPathLabel.ClearContents();
     m_TargetNameText.ClearContents();
@@ -361,10 +361,10 @@ CHUDTargetableObjects::~CHUDTargetableObjects()
     // retail.
 }
 
+// Retail: 0x004ead20
 void CHUDTargetableObjects::SetTarget(IObjRW* target)
 {
-    // LAB_004ead20.
-    CHUDItem::SetTarget(target);   // FUN_004c81a0
+    CHUDItem::SetTarget(target);
     m_Scanner = nullptr;
 
     CWatchable const* const watched = CHUDItem::m_Target.Target();
@@ -395,18 +395,18 @@ bool CHUDTargetableObjects::Create(CWin3D* newParent, void* data)
 {
     // FUN_004f17c0 (this = the WinControl face).
     SetPosition(&Placement.translation);
-    if (!CWin3D::Create(newParent, data))   // FUN_004b5060
+    if (!CWin3D::Create(newParent, data))
         return false;
-    RegisterEvent(USER_BUTTON0);        // FUN_005760d0
+    RegisterEvent(USER_BUTTON0);
     return true;
 }
 
 bool CHUDTargetableObjects::OnEvent(unsigned msgID)
 {
     // LAB_004ed910 (this = the Event::Handler face, +0x364).
-    if (HUDIsMousePickBlocked())   // FUN_0045a740
+    if (HUDIsMousePickBlocked())
         return false;
-    if (Win3DGetHover() != nullptr)   // FUN_0059daa0
+    if (Win3DGetHover() != nullptr)
         return false;
     if (msgID != USER_BUTTON0)
         return false;
@@ -429,13 +429,13 @@ bool CHUDTargetableObjects::OnEvent(unsigned msgID)
     m_PickPending = 0;
     if (m_PickID == 0)
         return false;
-    SpaceSendSetTarget(m_PickID, m_PickSubObjID);   // FUN_0054bcb0
+    SpaceSendSetTarget(m_PickID, m_PickSubObjID);
     return true;
 }
 
+// Retail: 0x004f1da0
 Vector* CHUDTargetableObjects::GetAimPoint(Vector* out) const
 {
-    // FUN_004f1da0.
     *out = m_AimPoint;
     return out;
 }
@@ -449,12 +449,12 @@ void CHUDTargetableObjects::HideAlerts()
     m_LagAlert->HideAndDeactivate();
 }
 
+// Retail: 0x004ec400
 void HUDTargetableObjectsHideAlertsInLetterbox()
 {
-    // FUN_004ec400.
     if (g_HUDTargetableObjects == nullptr)
         return;
-    if (!IsLetterboxVisible())   // FUN_0041a3e0
+    if (!IsLetterboxVisible())
         return;
     g_HUDTargetableObjects->HideAlerts();
 }
@@ -466,7 +466,7 @@ bool CHUDTargetableObjects::ProjectContact(Vector const* world, float radius, Ve
     ICamera* const camera = GetClientSoundListenerObject();
     const Transform* const view = camera->GetViewTransform();
     if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();           // FUN_005b73e0
+        g_HUDObjectsMath = Acquire3DMathEngine();
     Vector viewLocal;
     Vector const worldPoint = {world->x, world->y, world->z};
     g_HUDObjectsMath->TransformXform(viewLocal, *view, worldPoint);
@@ -539,7 +539,7 @@ void CHUDTargetableObjects::RebuildContacts()
     m_Contacts.clear();
 
     // The player (kept for the tail) and its ship.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     CShip* playerShip = nullptr;
     if (player != nullptr)
     {
@@ -552,9 +552,9 @@ void CHUDTargetableObjects::RebuildContacts()
     m_WaypointRecord.OnScreen = 0;
     m_WaypointRecord.Valid = 0;
     m_WaypointRecord.ObjectID = 0;
-    if (GetPlayerWaypointCount() > 0)   // FUN_004c4690
+    if (GetPlayerWaypointCount() > 0)
     {
-        PlayerWaypointRecord const* const waypoint = GetPlayerWaypoint(0);   // FUN_004c46a0
+        PlayerWaypointRecord const* const waypoint = GetPlayerWaypoint(0);
         if (waypoint != nullptr && waypoint->SystemID == GetPlayerStarSystemID())
         {
             Vector pos = waypoint->Pos;
@@ -586,19 +586,19 @@ void CHUDTargetableObjects::RebuildContacts()
     m_BestPathRecord.OnScreen = 0;
     m_BestPathRecord.Valid = 0;
     m_BestPathRecord.ObjectID = 0;
-    if (BestPathGetWaypointCount() > 0)   // FUN_004c4fb0
+    if (BestPathGetWaypointCount() > 0)
     {
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(0);   // FUN_004c4ff0
+        BestPathWaypoint* const waypoint = BestPathGetWaypoint(0);
         if (waypoint != nullptr)
         {
             Vector pos;
             unsigned system = 0;
-            if (waypoint->ResolvePosition(&pos, &system) &&   // FUN_004c52d0
+            if (waypoint->ResolvePosition(&pos, &system) &&
                 system == GetPlayerStarSystemID())
             {
                 m_BestPathRecord.World = pos;
                 m_BestPathRecord.Valid = 1;
-                IObjRW* const object = waypoint->ResolveObject();   // FUN_004c5110
+                IObjRW* const object = waypoint->ResolveObject();
                 m_BestPathRecord.ObjectID = (object != nullptr) ? object->GetID() : 0;
                 m_BestPathRecord.OnScreen =
                     ProjectContact(&pos, 40.0f, &m_BestPathRecord.Screen,
@@ -619,7 +619,7 @@ void CHUDTargetableObjects::RebuildContacts()
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);   // DAT_00616840 / DAT_00616844
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
 
     // One record per scan entry: Contacts[i] belongs to m_ScanEntries->Entries[i] here and in every
     // reader, which all index Contacts by the scan index. Retail (0x004ed43b / 0x004ed446) appends
@@ -831,30 +831,30 @@ namespace
     // DAT_00674b7c / DAT_006127bc -- Render's half-second toggle. The byte is written here and
     // read nowhere else in the PE.
     float g_HUDTargetableBlinkTimer = 0.0f;           // DAT_00674b7c (.bss)
-    unsigned char g_HUDTargetableBlinkPhase = 1;     // DAT_006127bc
+    unsigned char g_HUDTargetableBlinkPhase = 1;
 
     // Render's tooltip feed for one object (inlined twice): an unvisited solar shows its type caption (FUN_004d4d50) under UnvisitedIds; anything else
     // its caption (FUN_004e8100, mode 2 without an owner player at +0xb4, else 1, with the
     // faction short name) under its id, with its ids_name (FUN_005472a0).
     void FeedObjectToolTip(ToolTipHoverInfo* info, CSimple const* object, int unvisitedIDs)
     {
-        if (HUDIsUnvisitedSolar(object))   // FUN_004d4c70
+        if (HUDIsUnvisitedSolar(object))
         {
-            info->IDsAlt = (int)HUDObjectTypeIDs(object);   // FUN_004d4d50
+            info->IDsAlt = (int)HUDObjectTypeIDs(object);
             if (info->IDsAlt == 0)
                 return;
             info->IDs = unvisitedIDs;
-            NNToolTipFeedHover(info);   // FUN_004be370
+            NNToolTipFeedHover(info);
             return;
         }
         int const mode = (object->GetOwnerPlayer() == 0) ? CAPTION_NAME_AND_LOCATION : CAPTION_LOCATION;
         if (!HUDBuildObjectCaption(object, reinterpret_cast<HUDWideText*>(&info->CaptionW), mode,
-                                   true))   // FUN_004e8100
+                                   true))
         {
             return;
         }
         info->IDs = (int)object->GetID();
-        info->IDsAlt = (int)GetObjectIDsName(object);   // FUN_005472a0
+        info->IDsAlt = (int)GetObjectIDsName(object);
         NNToolTipFeedHover(info);
     }
 } // namespace
@@ -900,11 +900,11 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    ICamera* const listener = GetClientSoundListenerObject();   // FUN_0040f130
+    ICamera* const listener = GetClientSoundListenerObject();
     CameraRayPick(&m_RayHit, listener, (float)cursorX, (float)cursorY,
                   ignoreObject, true);
 
-    m_LeadMarkers.clear();   // FUN_004f2d50
+    m_LeadMarkers.clear();
 
     // The half-second toggle (DAT_005d8ee4): only above 0.5 (NaN not) is it wound down, flipping
     // the phase once per 0.5 taken off.
@@ -943,7 +943,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     // The radiation alert blinks every 0.7 s (DAT_005d8efc) while the
     // zone warning is on (FUN_004f5340): shown when the warning is on and the phase is off.
     double const radiationTimer =
-        GetClientFrameTimeCapped() + (double)m_RadiationBlinkTimer;   // FUN_0042d680
+        GetClientFrameTimeCapped() + (double)m_RadiationBlinkTimer;
     m_RadiationBlinkTimer = (float)radiationTimer;
     if (NotBelow(radiationTimer, 0.7f))
     {
@@ -972,13 +972,13 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     // The cursor. Over a Win3D control it is the arrow; over the ray object or the bracketed
     // contact it shows the attitude towards it; otherwise the cross -- and with the fire attitude
     // latched the fire cursor of m_FireAttitude instead.
-    CWin3D* const hover = Win3DGetHover();   // FUN_0059daa0
+    CWin3D* const hover = Win3DGetHover();
     int attitude = 0;
     bool useAttitude = false;
     if (player == nullptr || hover != nullptr)
     {
         if (hover != nullptr)
-            MouseSetCursor("Arrow", false);   // FUN_0041dde0
+            MouseSetCursor("Arrow", false);
     }
     else if (m_HotIndex < 0)
     {
@@ -987,7 +987,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
         if (ray != nullptr)
         {
             bool noAttitude = true;
-            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), 0);   // FUN_005416c0
+            CClientGameobj* const rayGameobj = ClientObjDB_FindObject(ray->GetID(), 0);
             if (rayGameobj != nullptr)
             {
                 // FUN_0045a490: the object's attitude towards the player, the player passed only
@@ -1044,7 +1044,7 @@ void CHUDTargetableObjects::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
             // As above, the player only from ObjDB bucket 1.
             IObjRW* const playerOrNull =
                 (static_cast<CClientGameobj*>(player)->GetManagerKind() == ClientGameobjKind::SHIP) ? player : nullptr;
-            attitude = GetAttitudeClass(playerOrNull, contact);   // FUN_0045a490
+            attitude = GetAttitudeClass(playerOrNull, contact);
             CObject const* const target = contact->Cobject();
             bool const fullyCloaked =
                 target != nullptr && IsObjectClass(target, CObject::CLASS_EQ_OBJ) &&
@@ -1290,7 +1290,7 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
         Vector const cutC = BracketCutPoint(cornerPP, cornerNP, scale);
         Vector const cutD = BracketCutPoint(cornerPP, cornerPN, scale);
         DrawBracketLine(cutC, cutD, lineColor, edgeColor);
-        Vector const rightHigh = MakeVector(cutD.x, cutD.y + 1.0f, cutD.z);      // DAT_005c75dc
+        Vector const rightHigh = MakeVector(cutD.x, cutD.y + 1.0f, cutD.z);
 
         Vector const cutE = BracketCutPoint(cornerPN, cornerNN, scale);
         Vector const cutF = BracketCutPoint(cornerPN, cornerPP, scale);
@@ -1389,10 +1389,10 @@ void CHUDTargetableObjects::DrawContactBracket(HUDContactRecord const* record,
     }
 }
 
+// Retail: 0x004ebf70
 void CHUDTargetableObjects::DrawContactMarkers()
 {
-    // FUN_004ebf70.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (m_Scanner == nullptr || player == nullptr)
         return;
     CShip* const playerShip = static_cast<CShip*>(PlayerObjectOfClass(player, CObject::CLASS_SHIP));
@@ -1405,16 +1405,16 @@ void CHUDTargetableObjects::DrawContactMarkers()
         targetID = shipTarget->GetID();
 
     // Flat, unlit, blended 2D state.
-    Win3DDisable(WIN3D_LIGHTING_CAP);   // FUN_00421ed0
+    Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_FOG);
-    CEngineLight::ClearRegisteredList();  // FUN_004101e0
+    CEngineLight::ClearRegisteredList();
     DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);   // white
     DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);    // none
-    Win3DEnable(WIN3D_BLEND);                    // FUN_00421dd0
-    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);   // FUN_004220c0
+    Win3DEnable(WIN3D_BLEND);
+    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
 
     // Every scanner entry with a record (the count re-read each pass).
     for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
@@ -1461,14 +1461,14 @@ void CHUDTargetableObjects::DrawContactMarkers()
             if (!HUDIsMousePickBlocked())
             {
                 unsigned long pulsed = 0;
-                NNUIPulseBlendFromARGB(&pulsed, color);   // FUN_00561f20
+                NNUIPulseBlendFromARGB(&pulsed, color);
                 color = pulsed;
             }
         }
         else
         {
             // One of HUD_Comm's watched objects is amber.
-            if (HUDCommIsWatchedObjectID(contact->GetID()))   // FUN_004cc880
+            if (HUDCommIsWatchedObjectID(contact->GetID()))
                 color = g_NNPaletteAmber;
 
             // The alpha fades with distance (DAT_005c9804, DAT_005d954c), halved for type
@@ -1523,7 +1523,7 @@ void CHUDTargetableObjects::DrawContactMarkers()
         // Project writes nothing); the port starts it at zero.
         Vector leadScreen;
         leadScreen = {0.0f, 0.0f, 0.0f};
-        ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
+        ICamera* const camera = GetClientSoundListenerObject();
         camera->ProjectVec(&leadScreen, &lead);
         m_LeadMarkers.emplace_back();
         HUDLeadMarker& marker = m_LeadMarkers.back();
@@ -1613,7 +1613,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
 
     // Without a scanner or a player the text is hidden again; without a player ship nothing
     // else happens -- not even that.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (m_Scanner == nullptr || player == nullptr)
     {
         m_ReticleRangeText->Hide();
@@ -1664,7 +1664,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         {
             DrawWaypointMarker(&m_WaypointRecord, &g_NNPaletteViolet, 0);
             double const labelY = (double)m_WaypointRecord.Screen.y -
-                                  (double)m_WaypointRecord.ScreenRadius * 1.1;   // DAT_005d9618
+                                  (double)m_WaypointRecord.ScreenRadius * 1.1;
             Vector const point =
                 ReticleLabelPoint((double)m_WaypointRecord.Screen.x, labelY);
             DrawReticleLabel(m_ReticleRangeText, &m_WaypointLabel, point);
@@ -1728,7 +1728,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
             continue;
         double const labelY = (double)record.Screen.y -
                               (double)record.ScreenRadius -
-                              (double)2.0f;   // DAT_005d55b4
+                              (double)2.0f;
         Vector const point = ReticleLabelPoint((double)record.Screen.x, labelY);
         CObject const* const object = contact->Cobject();
         if (object == nullptr || !IsObjectClass(object, CObject::CLASS_SHIP))
@@ -1738,7 +1738,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
         // The label cache, keyed by the ship's id. A new entry gets "<faction short name> <pilot
         // name>" in the PlayerName font at 0.171.
         unsigned const key = ship->GetID();
-        std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);   // FUN_00432240
+        std::map<unsigned, HUDNameLabel>::iterator it = m_NameLabels.find(key);
         if (it == m_NameLabels.end())
         {
             // Retail inserts a copy of a fresh stack Font::String (FUN_004f2910 / FUN_004f2a80)
@@ -1762,18 +1762,18 @@ void CHUDTargetableObjects::DrawTargetReticle()
                 shortNameIDs != 0x303b8)
             {
                 wchar_t faction[0x80];
-                if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)   // FUN_004347e0
+                if (GetIDsStringWWithRawFallback(shortNameIDs, faction, 0x80) == 0)
                     faction[0] = 0;
                 if (wcslen(faction) > 1 || faction[0] != L' ')
                 {
                     wcscat(text, faction);
-                    wcscat(text, L" - "); // DAT_005d01f4
+                    wcscat(text, L" - ");
                 }
             }
             wcscat(text, ship->GetPilotName());
 
-            label->SetFont(m_PlayerNameFont);   // inlined FUN_004ea670
-            label->SetScale(0.171f, -1.0f);   // DAT_005d8f0c
+            label->SetFont(m_PlayerNameFont);
+            label->SetScale(0.171f, -1.0f);
             label->SetText(text);
         }
 
@@ -1801,7 +1801,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     targetRecord.World = shipTarget->GetPosition();
     if ((targetRecord.TypeFlags & (OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_SHIP_MASK | OBJ_LOOT)) != 0)
     {
-        CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), 0);   // FUN_005416c0
+        CClientGameobj* const gameobj = ClientObjDB_FindObject(shipTarget->GetID(), 0);
         if (gameobj != nullptr)
             targetRecord.WatchListed = gameobj->GetWatchListed();
     }
@@ -1852,10 +1852,10 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
 
     // The waypoint in the listener camera's frame: its transform inverted onto World by
     // DAT_00674b6c.
-    ICamera* const listener = GetClientSoundListenerObject();   // FUN_0040f130
+    ICamera* const listener = GetClientSoundListenerObject();
     const Transform frame = listener->GetTransform();
     if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
+        g_HUDObjectsMath = Acquire3DMathEngine();
     Vector local;
     g_HUDObjectsMath->InverseTransform(local, frame, record->World);
 
@@ -1883,13 +1883,13 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     CSpaceCamera const* const ui = Win3DGetCamera();
     double const absX = std::fabs((double)local.x);
     double const absYAspect =
-        std::fabs((double)local.y) * (double)ui->Aspect;   // DAT_0067dc98
+        std::fabs((double)local.y) * (double)ui->Aspect;
     Vector arrowPos;
     arrowPos.z = -1.3f;
     if (absYAspect < absX)
     {
         double edge = std::tan((double)ui->HalfFovXDeg *
-                               (double)0.0174533f) *   // DAT_0067dc90
+                               (double)0.0174533f) *
                       (double)(-(-1.3f)) * (double)0.945f;
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         edge *= SpaceCameraHorPlusScale(ui);
@@ -1902,7 +1902,7 @@ void CHUDTargetableObjects::DrawWaypointArrow(HUDContactRecord const* record)
     else
     {
         double edge = std::tan((double)ui->FovYDeg *
-                               (double)0.0174533f) *   // DAT_0067dc94
+                               (double)0.0174533f) *
                       (double)(-(-1.3f)) * (double)0.945f;
         if (!(local.y > 0.0f))
             edge = -edge;
@@ -1970,7 +1970,7 @@ namespace
         else
             right = (float)((double)rect.Left +
                                        (double)rect.Width);
-        Win3DVertex3f(rect.Left, rect.Bottom, 0.0f);   // FUN_00421cc0
+        Win3DVertex3f(rect.Left, rect.Bottom, 0.0f);
         Win3DVertex3f(right, rect.Bottom, 0.0f);
         Win3DVertex3f(right, rect.Top, 0.0f);
         Win3DVertex3f(rect.Left, rect.Top, 0.0f);
@@ -2017,7 +2017,7 @@ void CHUDTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float radius
     // Metres up to 2000, else kilometres with one decimal (signed divisions).
     char text[0x100];
     if (range <= 2000)
-        sprintf(text, "%d M", range);                                // DAT_005d9628
+        sprintf(text, "%d M", range);
     else
         sprintf(text, "%d.%d K", range / 1000, (range % 1000) / 100); // s_%d.%d_K_005d9620
 
@@ -2048,7 +2048,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
 
     // The HUD waypoint's object counts as a waypoint (type 0x200).
     bool waypointObject = false;
-    if (HUDIsWaypointObjectID(object->GetID()))   // FUN_004d4220
+    if (HUDIsWaypointObjectID(object->GetID()))
     {
         typeBits = OBJ_WAYPOINT;
         waypointObject = true;
@@ -2108,7 +2108,7 @@ void CHUDTargetableObjects::DrawOnScreenTarget(IObjRW* object, HUDContactRecord 
             reticle.rotation.e[row][column] = (row == column) ? 1.0f : 0.0f;
     }
     if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
+        g_HUDObjectsMath = Acquire3DMathEngine();
     g_HUDObjectsMath->Scale(reticle.rotation, reticle.rotation, scale);
     reticle.translation = p;
 
@@ -2313,8 +2313,8 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
         combined, reticle, Win3DGetCamera()->WorldXform);
     Transform const modelView = combined;
     Win3DBindModelview(nullptr, &modelView);
-    Win3DBegin(WIN3D_QUADS);          // FUN_00421670
-    Win3DColor4Ub(0, 0, 0, 0xff);     // FUN_00421b70
+    Win3DBegin(WIN3D_QUADS);
+    Win3DColor4Ub(0, 0, 0, 0xff);
 
     // The black backs.
     if (healthBar)
@@ -2333,7 +2333,7 @@ void CHUDTargetableObjects::DrawReticleBars(Transform const& reticle, bool healt
         SetReticleBarColor(g_NNPaletteBlue, false);
         EmitReticleBarQuad(m_ReticleShieldsRect, shieldFraction, true);
     }
-    Win3DEnd();   // FUN_00421690
+    Win3DEnd();
 
     // Each bar's frame, a line loop at 3/4 of its colour.
     if (healthBar)
@@ -2417,7 +2417,7 @@ void CHUDTargetableObjects::DrawTargetCaption(HUDContactRecord const* record, CS
                         if (wcslen(faction) > 1 || faction[0] != L' ')
                         {
                             wcscat(text, faction);
-                            wcscat(text, L" - "); // DAT_005d01f4
+                            wcscat(text, L" - ");
                         }
                     }
                 }
@@ -2520,7 +2520,7 @@ void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
     if (playerShip->GetTgtLeadFirePos(object, lead))
     {
         Vector leadScreen = MakeVector(0.0f, 0.0f, 0.0f);
-        ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
+        ICamera* const camera = GetClientSoundListenerObject();
         camera->ProjectVec(&leadScreen, &lead);
         m_LeadMarkers.emplace_back();
         HUDLeadMarker& marker = m_LeadMarkers.back();
@@ -2530,9 +2530,9 @@ void CHUDTargetableObjects::AddLeadMarker(IObjRW* object, IObjRW* player)
     }
 }
 
+// Retail: 0x004eeea0
 unsigned long* HUDTargetMarkerColor(unsigned long* outARGB, IObjRW* object)
 {
-    // FUN_004eeea0.
     unsigned long color = g_NNPaletteCyan;
     unsigned type = 0;
     if (object->GetType(type) == 0)   // a failure keeps the cyan

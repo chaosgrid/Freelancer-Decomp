@@ -6,10 +6,10 @@
 #include "NNOfferDialog.h"
 
 #include "Common/Fonts/IDsRdl.h"         // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
-#include "NeuroNet/Missions/KnowledgeMap.h"   // KnowledgeMapRevealFmtStr (FUN_00459950)
+#include "NeuroNet/Missions/KnowledgeMap.h"
 #include "Common/MiscUtil.h"
-#include "NeuroNet/NNModal.h"        // g_NNScreenUp (DAT_0067dcc8)
-#include "Interface/Controls/TextScratch.h" // g_NNTextScratchB (DAT_0066fc60), g_NNTextScratchCapacity
+#include "NeuroNet/NNModal.h"
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
@@ -31,9 +31,9 @@ CWinfactory<CNNOfferDialog> g_NNOfferDialogFactory("NN_OfferDialog");
 namespace
 {
     char const g_OfferDialogBackgroundMesh[] =
-        "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";            // 0x005ce994
-    char const g_OfferDialogCloseMesh[] = "Interface\\TextOffer\\x.3db";   // 0x005d4584
-    char const g_OfferDialogSelectSound[] = "ui_select_item";              // 0x005ced30
+        "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const g_OfferDialogCloseMesh[] = "Interface\\TextOffer\\x.3db";
+    char const g_OfferDialogSelectSound[] = "ui_select_item";
 } // namespace
 
 CNNOfferDialog::CNNOfferDialog()
@@ -55,9 +55,9 @@ CNNOfferDialog::CNNOfferDialog()
     g_NNScreenUp = true;
 }
 
+// Retail: 0x004a6140
 CNNOfferDialog::~CNNOfferDialog()
 {
-    // FUN_004a6140.
     g_NNScreenUp = false;
 }
 
@@ -153,9 +153,9 @@ intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 1;
 }
 
+// Retail: 0x004a6600
 bool CNNOfferDialog::OnEvent(unsigned msgID)
 {
-    // LAB_004a6600 (RET 4).
     if (msgID != USER_CANCEL)
         return false;
     if (m_SingleButton != 0)
@@ -165,10 +165,10 @@ bool CNNOfferDialog::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x004a6630
 void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingleButton,
                          NNOfferDialogCallback inCallback, void* inContext)
 {
-    // FUN_004a6630 (thiscall, RET 0x14).
     // Every offer type but 1 marks the text's places known.
     if (type != 1)
         KnowledgeMapRevealFmtStr(text);
@@ -184,9 +184,9 @@ void CNNOfferDialog::Open(OfferDialogType type, FmtStr const* text, bool inSingl
     }
     AppendTextMaybeXMLRdl(g_NNTextScratchB, (unsigned)wcslen(g_NNTextScratchB),
                           body, false);
-    m_OfferText->SetScrollOrigin(0, 0); // FUN_005798b0
-    m_OfferText->ClearContent();        // FUN_0057b370
-    m_OfferText->AppendContent(body);   // FUN_0057b3e0
+    m_OfferText->SetScrollOrigin(0, 0);
+    m_OfferText->ClearContent();
+    m_OfferText->AppendContent(body);
 
     // A stack table; Type is not range-checked.
     unsigned const titleIDs[5] = {0x546, 0x650, 0x547, 0x651, 0x651};

@@ -71,7 +71,8 @@ namespace
             result = 0;
     }
 
-    // FUN_06f40380; callers pass the common packet by value.
+    // Callers pass the common packet by value.
+    // Retail: 0x06f40380
     void PackEntitySnapCommon(ThornEntitySnap* destination,
                               const ThornEntitySnap& snapshot)
     {
@@ -267,7 +268,8 @@ void ThornMonitorLinks::Clear()
     }
 }
 
-// FUN_06f3fcc0: unsigned minimum length, _memicmp, then length tie-break.
+// Unsigned minimum length, _memicmp, then length tie-break.
+// Retail: 0x06f3fcc0
 bool ThornUserPropLess::operator()(const std::string& left, const std::string& right) const
 {
     const size_t length = left.size() < right.size() ? left.size() : right.size();
@@ -726,6 +728,7 @@ void CThornEntity::InnerSetOrient(const Matrix* orient)
     }
 }
 
+// Retail: 0x06f423d0
 void CThornEntity::CaptureAudioProps(float* out8)
 {
     // Optional GET (result ignored), then a raw forward 8-word copy.
@@ -800,7 +803,6 @@ int CThornEntity::InnerBindControls(void* engineObj)
     }
     else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
     {
-        // LAB_06f43230.
         BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
         BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
         BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
@@ -828,7 +830,6 @@ int CThornEntity::InnerBindControls(void* engineObj)
     }
     else if (type == THORN_ENTITY_PSYS)
     {
-        // FUN_06f43730.
         BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
         BindQi(engineObj, Iids::g_PSysControl, m_PsysControl, result);
         BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
@@ -897,7 +898,6 @@ void CThornEntity::InnerUnbindControls()
     const int type = m_DescriptorOwnerType;
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
     {
-        // FUN_06f410a0: +0x10, +0xd0, +0xcc, +0x14, +0xd4.
         ReleaseControl(m_GeoControl);
         ReleaseControl(m_IkControl);
         ReleaseControl(m_CompoundControl);
@@ -923,7 +923,6 @@ void CThornEntity::InnerUnbindControls()
     }
     else if (type == THORN_ENTITY_SOUND)
     {
-        // FUN_06f42690: +0x10, +0xe8, +0x14, +0xec.
         ReleaseControl(m_GeoControl);
         ReleaseControl(m_SoundControl);
         ReleaseControl(m_UserEventControl);
@@ -946,7 +945,6 @@ void CThornEntity::InnerUnbindControls()
     }
     else
     {
-        // FUN_06f421e0: +0x10, +0x14.
         ReleaseControl(m_GeoControl);
         ReleaseControl(m_UserEventControl);
     }
@@ -1088,7 +1086,8 @@ void CThornEntity::GetRelativeOrientation(Matrix* orientation)
     *orientation = result;
 }
 
-// FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
+// Copy 8 dwords -> entity+0xf0, SET slot 9.
+// Retail: 0x06f423a0
 void CThornEntity::ApplyAudioProps(const float* props8)
 {
     // The control is read before the copy.
@@ -1098,7 +1097,7 @@ void CThornEntity::ApplyAudioProps(const float* props8)
         control->SetAudioProps(m_Audio, -1);
 }
 
-// FUN_06f41540 (thiscall, RET 4).
+// Retail: 0x06f41540
 void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
 {
     // Raw writes in near/far/fov/aspect order (as retail), before the SETs.
@@ -1128,7 +1127,8 @@ void CThornEntity::ApplyCameraProps(const float* fovNearFarAspect)
     }
 }
 
-// FUN_06f41660: erase the first link to Other.
+// Erase the first link to Other.
+// Retail: 0x06f41660
 unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
 {
     ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;
@@ -1145,7 +1145,7 @@ unsigned char CThornEntity::RemoveMonitorLink(CThornEntity* other)
     return 0;
 }
 
-// FUN_06f416b0 (thiscall).
+// Retail: 0x06f416b0
 unsigned char CThornEntity::UnbindMonitorChildren()
 {
     ThornMonitorLinkNode* node = m_MonitorLinks.Sentinel->Next;
@@ -1186,10 +1186,11 @@ void CThornEntity::ApplySceneFog(unsigned char mask)
     }
 }
 
-// FUN_06f43560: descriptor +0xc8 is untouched; +0xd0 is runtime state.
+// Descriptor +0xc8 is untouched; +0xd0 is runtime state.
 // Retail loads the value once with FLD and stores it with FST/FSTP
 // (docs/deviations.md, "Float copies through the x87 stack are plain
 // assignments").
+// Retail: 0x06f43560
 void CThornEntity::ApplyPsysSparam(const float* value)
 {
     const float argument = *value;
@@ -1198,12 +1199,12 @@ void CThornEntity::ApplyPsysSparam(const float* value)
     IPSysControl* control = m_PsysControl;
     if (control != nullptr)
     {
-        // Slot 6.
         control->SetSparam(argument);
     }
 }
 
-// FUN_06f415f0: append Other unless already linked; returns 1 if added.
+// Append Other unless already linked; returns 1 if added.
+// Retail: 0x06f415f0
 unsigned char CThornEntity::AddMonitorLink(CThornEntity* other)
 {
     ThornMonitorLinkNode* sentinel = m_MonitorLinks.Sentinel;

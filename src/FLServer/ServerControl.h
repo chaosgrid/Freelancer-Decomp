@@ -14,7 +14,7 @@
 #include <vector>
 #include <fstream>
 
-#include "Server/IServerTypes.h"   // SStartupInfo
+#include "Server/IServerTypes.h"
 
 // Retail: at CFLServerApp+0xcc, ctor .text:00401440, dtor .text:00401730. No RTTI or string
 // names the class.
@@ -22,7 +22,7 @@
 // SetTitle.
 extern unsigned int g_ServerVersion;
 
-// .text:0040aee0 -- CString::LoadString(Id); on failure the string becomes
+// CString::LoadString(Id); on failure the string becomes
 // "<Invalid resource id>". Returns whether the load succeeded.
 bool LoadStringChecked(CString& out, UINT id);
 
@@ -81,14 +81,14 @@ public:
 	int ListServerPort;                // +0x748 0x9988; [ListServer] port
 	std::wstring ServerName;           // +0x74c Server Configuration dialog, 0x42-byte buffer
 	std::wstring ServerDescription;    // +0x75c Server Configuration dialog, 0x102-byte buffer
-	std::ofstream* LogFile;            // +0x76c
+	std::ofstream* LogFile;
 	std::vector<int> LogCategories;    // +0x770 starts as { 0x10000 }; command-line pushes; ServerLogf
 	                                   //        accepts a non-zero-level line only if Code>>4 is listed
 	int LogLevel;                      // +0x780 4; SetLogLevel accepts 1..7
 	GUID AppGUID;                      // +0x784 [Freelancer] AppGUID
 	bool Field_0x794;                  // +0x794 set true by the ctor (00401501), never read
 	StartupInfo StartupParams;          // +0x798 handed to IServer::Startup
-	bool LogOpen;                     // +0x9ac
+	bool LogOpen;
 	bool UnmaskFpuExceptions;         // +0x9ad false; command line /X; InitInstance and the server thread
 	                                   //        unmask zero-divide/overflow/invalid when set
 	bool AutoAcceptConfig;            // +0x9ae false; set by the /C command-line switch; its only reader,

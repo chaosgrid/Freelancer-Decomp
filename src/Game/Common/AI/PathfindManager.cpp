@@ -9,18 +9,18 @@
 
 #include "Common/PathfindManager.h"
 #include "Common/Geometry.h"
-#include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine
+#include "Core/GeometryInternal.h"
 #include "Common/AISteer.h"
-#include "Behavior.h"      // GetIfacePositionOrZero
+#include "Behavior.h"
 #include "Common/Equip.h"        // IObject::THRUST_EQUIP_ENGINE (PathfindManager ctor)
-#include "Common/IObjDB.h"        // IObjDB::GetZoneDB (PathfindManager::SetObjectDB, FUN_062db7c0)
-#include "Common/Csys.h"          // Acquire3DMathEngine, Matrix
-#include "Common/IObjInspectImpl.h"         // IBehaviorManager, IObjRW
+#include "Common/IObjDB.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
 #include "Common/SystemManager.h" // SystemManager (Owner->Sys)
 #include "Common/Universe.h"      // Universe::ISystem::GetSphereProperties (PathfindManager::Update's zone probe), GetId
 #include "X86Math/X86Math.h"              // CI3DMathEngine::TransposeTransform (vtable +0x38)
-#include "AISteerInternal.h" // ComputeShapeBiasedAvoidDirection, EstimateTurnCircleApproachCost
+#include "AISteerInternal.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -159,9 +159,9 @@ void PathfindManager::SetObjectDB(IObjDB* objectDB)
     m_Avoidance.PhysSystemID = zoneDB->GetID();
 }
 
+// Retail: 0x062db820
 void PathfindManager::ClearUserZone()
 {
-    // FUN_062db820
     m_UserZoneActive = false;
 }
 
@@ -183,9 +183,9 @@ bool PathfindManager::GetUserZone(UserZone& outZone)
     return false;
 }
 
+// Retail: 0x062dd3d0
 void PathfindManager::SetAvoidanceAllowed(int value, unsigned int mask)
 {
-    // FUN_062dd3d0
     unsigned char const byte = (unsigned char)value;
     if ((mask & AVOIDANCE_POINT) != 0)
         m_AvoidPointAllowed = byte;
@@ -329,9 +329,9 @@ void PathfindManager::Update(float dt)
     (void)m_Owner->OwnerObject()->IsPlayer();
 }
 
+// Retail: 0x062dd580
 void PathfindManager::RefreshAvoidance()
 {
-    // FUN_062dd580
     m_AvoidObstacleWatcher.Set(nullptr);
     m_AvoidRecordKind = AVOID_RECORD_NONE;
     m_AvoidTargetPoint.z = 0.0f;
@@ -392,9 +392,9 @@ void PathfindManager::RefreshAvoidance()
     m_AvoidRecordKind = AVOID_RECORD_NUDGE;
 }
 
+// Retail: 0x062dda10
 int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind)
 {
-    // FUN_062dda10
     if (m_ObstacleAvoidanceEnabled == 0 || m_AvoidPointAllowed == 0)
     {
         return 2;
@@ -427,7 +427,6 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
         outPoint->y = static_cast<float>(reachY + xform.translation.y);
         outPoint->z = reachZ + xform.translation.z;
 
-        // FUN_062e5c00
         *outScale = static_cast<float>(EstimateTurnCircleApproachCost(self, *outPoint, 0.0f, 0.0f));
 
         // In a close encounter, a heading off the owner's forward by more than the 0.93f
@@ -473,9 +472,9 @@ int PathfindManager::SelectAvoidancePoint(Vector* outPoint, float* outScale, Avo
     return 2;
 }
 
+// Retail: 0x062de050
 int PathfindManager::SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID)
 {
-    // FUN_062de050
     if (m_ObstacleAvoidanceEnabled == 0 || m_ObstacleNudgeAllowed == 0)
     {
         return 2;
@@ -595,7 +594,7 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 // FUN_062e60e0) on every mode. Mode 2 resolves Zone.TargetKey through
 // IBehaviorManager::ObjectDb->FindByID and takes the found object's position.
 
-// FUN_062db830: is ProbePoint inside the volume? Retail is thiscall(This, ProbePoint, float*)
+// Is ProbePoint inside the volume? Retail is thiscall(This, ProbePoint, float*)
 // with a float out-param it never touches; the dead argument is dropped.
 //   * A disabled probe admits everything (retail, not a stub).
 //   * Mode 0 / 2: sphere at TargetPoint (mode 2 does not write the cache); a missing
@@ -605,6 +604,7 @@ bool ZoneFrame::ClampPointToBoxSurface(Vector const* src, Vector* dst) const
 //     still moves one axis, so the test is not degenerate).
 //   * Mode >= 3: result stays false.
 //   * Invert flips the result.
+// Retail: 0x062db830
 bool PathfindManager::UserZoneContainsPoint(Vector const* probePoint)
 {
     if (!m_UserZoneActive)

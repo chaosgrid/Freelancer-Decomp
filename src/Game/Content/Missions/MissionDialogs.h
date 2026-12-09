@@ -7,7 +7,7 @@
 // and the first line is sent at once. The TU21 script mission's EndMission empties the map.
 // No RTTI in Content; the names are the port's.
 //
-// Retail: Content.dll, TU28 (06ef2070-06ef3630).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -51,11 +51,11 @@ struct MissionDialogSpeakerLess
 // The value of a g_MissionDialogs node (0x1c bytes at node +0x10).
 struct MissionDialog
 {
-    // FUN_06ef2380: the rest of a [Dialog] section. "line" values go to the speaker's
+    // The rest of a [Dialog] section. "line" values go to the speaker's
     // vector (the speaker added on first use), each one keyed on the id of the line before it;
     // "system" sets System (FindSystemInfo of pub::GetSystemID); other values are skipped.
     void Load(INIReader* reader);
-    // FUN_06ef2610: false when the player is in another system than the dialog's.
+    // False when the player is in another system than the dialog's.
     // Without a system nothing happens (true). Otherwise every speaker (by name: a mission
     // object, or "Player") gets its lines as pending comms, each line's target is resolved,
     // and the first line is sent from its speaker (duration 1.0f when it goes to a player's

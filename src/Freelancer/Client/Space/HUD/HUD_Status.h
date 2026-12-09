@@ -19,7 +19,7 @@ class INIReader;
 class CHUD_Status;
 class CNNTextControl;
 
-// DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor. Readers do not
+// The one HUD_Status, set by its ctor and cleared by its dtor. Readers do not
 // test it for null.
 CHUD_Status* GetHUDStatus();
 
@@ -77,7 +77,7 @@ struct HUDStatusWeapon
 struct HUDStatusHPRow
 {
     std::string Hardpoint;  // +0x00 (VC6 std::string)
-    int Row;                // +0x10
+    int Row;
 };
 
 class CHUD_Status : public CHUDTargetBase, public CButtonScaler  // retail: HUD_Status
@@ -109,7 +109,7 @@ public:
     void OnMoveFinished() override;
     void OnScaleFinished() override;
 
-    // FUN_004db930 (thiscall, RET 4) -- toggle launcher SubId of the target (command 0x19), aim
+    // Toggle launcher SubId of the target (command 0x19), aim
     // it when it is an active gun, then store the current weapon group.
     void ToggleLauncher(unsigned short subID);
 
@@ -118,7 +118,7 @@ public:
     // WinControl slot 13 FUN_004db2c0
     void Draw() override;
 
-    // FUN_004de0a0 (thiscall) -- rebuild Weapons, clamp m_WeaponTopRow and colour the visible
+    // Rebuild Weapons, clamp m_WeaponTopRow and colour the visible
     // rows (the active launcher's colour, pulsed under the cursor). Called by Draw.
     void RefreshWeaponRows();
 
@@ -127,7 +127,7 @@ public:
     // second the ship-state bytes, the repair / battery counts, the loot button and the rows.
     void Update() override;
 
-    // FUN_004dca20 (thiscall) -- show / hide and word the two special-mode captions for the
+    // Show / hide and word the two special-mode captions for the
     // turret view, the rear view, mouse flight and the tradelane. Callers: Update, OnEvent.
     void UpdateSpecialModeCaptions();
 
@@ -141,7 +141,7 @@ public:
     // that it has cargo room for. Called by Update.
     bool IsLootInReach();
 
-    // FUN_004ddeb0 (thiscall) -- RebuildWeaponList, clamp m_WeaponTopRow, fill and show up to 10
+    // RebuildWeaponList, clamp m_WeaponTopRow, fill and show up to 10
     // rows from it, size the scroll bar, hide the rest. Callers: Update, OnEvent.
     void ShowWeaponRows();
 
@@ -160,13 +160,13 @@ public:
         SEEKER_TORPEDO = 1,
         SEEKER_CRUISE_DISRUPTOR = 2
     };
-    // FUN_004dd4e0 (thiscall, RET 4) -- fire the player's seeker-munition guns of one kind in a
+    // Fire the player's seeker-munition guns of one kind in a
     // single slot_34 call at the targetable-objects aim point: Mode 0 missiles (neither of the
     // others), 1 torpedoes (mounted on an hp of type 0x0a / 0x23 / 0x24), 2 cruise disruptors.
     // Callers: OnEvent 0xbc / 0xc0 / 0xc1.
     void FireSeekerGuns(int mode);
 
-    // FUN_004dcc60 (thiscall, RET 4) -- fire weapon group Group at the aim point: every active
+    // Fire weapon group Group at the aim point: every active
     // launcher (null id list) when Group is m_ActiveWeaponGroup, else the group's launchers.
     // Callers: OnEvent 0xac..0xb0.
     void FireWeaponGroup(int group);
@@ -176,7 +176,7 @@ public:
     // tractor. Caller: OnEvent 0x6f.
     void TractorInAllLoot();
 
-    // FUN_004dd9e0 (thiscall) -- rebuild Weapons from the player ship's launchers (mask 0xe0),
+    // Rebuild Weapons from the player ship's launchers (mask 0xe0),
     // ordered by sortKey, then by hardpoint name (DACOM stricmp). Callers: Create,
     // ShowWeaponRows, RefreshWeaponRows.
     void RebuildWeaponList();

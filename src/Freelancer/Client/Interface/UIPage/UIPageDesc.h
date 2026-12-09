@@ -38,8 +38,8 @@ struct UIPayloadText
 // UITextMsgButton payload — operator_new(0x18)
 struct UIPayloadTextMsgButton
 {
-    float Right;             // +0x00
-    float Bottom;            // +0x04
+    float Right;
+    float Bottom;
     wchar_t* CaptionUTF16;   // +0x08 MOVSX-widened caption
     int ExtraInt;            // +0x0C ftol of the float after the caption
     int ExtraID;             // +0x10 trailing %d (0 when absent)
@@ -50,15 +50,15 @@ struct UIPayloadTextMsgButton
 // UIListBox / UIWinDeform / UIRichTextWin / UIShipViewControl — operator_new(0x08)
 struct UIPayloadBounds
 {
-    float Right;             // +0x00
-    float Bottom;            // +0x04
+    float Right;
+    float Bottom;
 };
 
 // UIWinObject payload — operator_new(0x10)
 struct UIPayloadWinObject
 {
-    float Right;             // +0x00
-    float Bottom;            // +0x04
+    float Right;
+    float Bottom;
     char* ExtraName;         // +0x08 trailing %s (mesh path)
     float ExtraFloat;        // +0x0C 5th float
 };
@@ -66,8 +66,8 @@ struct UIPayloadWinObject
 // UITable / UIFastTable payload — operator_new(0x10)
 struct UIPayloadTable
 {
-    float Right;             // +0x00
-    float Bottom;            // +0x04
+    float Right;
+    float Bottom;
     int Int5;                // +0x08 ftol(5th float) -- the row count
     int Int6;                // +0x0C ftol(6th float) -- the column count
 };
@@ -75,8 +75,8 @@ struct UIPayloadTable
 // UIScroll / UICycle payload — operator_new(0x1C)
 struct UIPayloadScrollCycle
 {
-    float Right;             // +0x00
-    float Bottom;            // +0x04
+    float Right;
+    float Bottom;
     float RangeMin;          // +0x08 5th float
     float RangeMax;          // +0x0C 6th float
     float Page;              // +0x10 7th float
@@ -99,17 +99,16 @@ class UIPageDesc
 {
 public:
     UIPageDesc();
-    // FUN_00592080 -- every tracked block is deleted, then the containers go.
+    // Every tracked block is deleted, then the containers go.
     ~UIPageDesc();
 
-    // FUN_00592230 -- returns the retail success byte.
+    // Returns the retail success byte.
     bool LoadFromFile(char const* fullPath);
 
-    // FUN_00594580.
     UIPageData* GetPageData() { return &m_Data; }
 
 private:
-    // FUN_00594540 -- delete every tracked block and erase it from the set.
+    // Delete every tracked block and erase it from the set.
     void ClearAllocations();
     // operator new, recorded in Allocations.
     void* TrackedNew(unsigned size);
@@ -123,9 +122,9 @@ private:
     UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);
 
-    std::list<UIWidgetEntry*> m_EntryList;  // retail +0x00
-    UIPageData m_Data;                      // retail +0x0c
-    std::set<void*> m_Allocations;           // retail +0x14
+    std::list<UIWidgetEntry*> m_EntryList;
+    UIPageData m_Data;
+    std::set<void*> m_Allocations;
 
     UIPageDesc(UIPageDesc const&) = delete;
     UIPageDesc& operator=(UIPageDesc const&) = delete;

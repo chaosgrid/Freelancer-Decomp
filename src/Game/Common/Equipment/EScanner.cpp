@@ -12,7 +12,7 @@
 
 #include "Common/Object.h"
 #include "Common/Solar.h"
-#include "Common/IObjDB.h"   // IObjDB::GetBucket / GetNext (ScanList::add_in_range)
+#include "Common/IObjDB.h"
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
@@ -65,8 +65,9 @@ ScanList::ScanList()
 {
 }
 
-// FUN_062948b0: the BaseWatcher copy ctor inlined per entry. A target that names no object
+// The BaseWatcher copy ctor inlined per entry. A target that names no object
 // counts as none.
+// Retail: 0x062948b0
 ScanList::ScanList(ScanList const& other)
     : m_Count(other.m_Count)
     , m_Capacity(other.m_Capacity)
@@ -94,14 +95,15 @@ ScanList& ScanList::operator=(ScanList const& other)
     return *this;
 }
 
-// FUN_062c2660: only the bookkeeping; the entries keep their watch links until overwritten.
+// Only the bookkeeping; the entries keep their watch links until overwritten.
+// Retail: 0x062c2660
 void ScanList::Reset()
 {
     m_Count = 0;
     m_Capacity = 0x100;
 }
 
-// FUN_062c2680
+// Retail: 0x062c2680
 bool ScanList::Add(IObjRW* obj)
 {
     if (m_Count >= m_Capacity)
@@ -112,7 +114,8 @@ bool ScanList::Add(IObjRW* obj)
     return true;
 }
 
-// FUN_062c26c0: erase-remove compaction over [0, Count); entries beyond keep their old links.
+// Erase-remove compaction over [0, Count); entries beyond keep their old links.
+// Retail: 0x062c26c0
 void ScanList::Remove(IObjRW* obj)
 {
     int writeIndex = 0;
@@ -216,7 +219,7 @@ namespace
     }
 } // namespace
 
-// FUN_0629f4e0
+// Retail: 0x0629f4e0
 CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScannerArchetype const* archObj,
                      bool missionFlag)
     : CInternalEquip(EQUIP_TYPE_SCANNER, ownerObj, equipID, archObj, missionFlag)
@@ -229,7 +232,7 @@ CEScanner::CEScanner(CEqObj* ownerObj, unsigned short equipID, Archetype::CScann
     CEquip::Activate(true);
 }
 
-// FUN_06294be0
+// Retail: 0x06294be0
 CEScanner::CEScanner(CEScanner const& other)
     : CInternalEquip(other)
     , ScanList::CFilter(other)
@@ -250,7 +253,6 @@ CEScanner::CEScanner(CEScanner const& other)
     CachedTypeMask = other.CachedTypeMask;
 }
 
-// RVA 0x3f590
 CEScanner::~CEScanner()
 {
     CEquip::Destroy();
@@ -261,7 +263,7 @@ CEScanner::~CEScanner()
     CargoVecCapacityEnd = nullptr;
 }
 
-// FUN_0629f630
+// Retail: 0x0629f630
 void CEScanner::ScanForTypes(unsigned typeMask)
 {
     if (!IsFunctioning())
@@ -286,7 +288,7 @@ void CEScanner::ScanForTypes(unsigned typeMask)
     CachedTypeMask |= newTypes;
 }
 
-// FUN_0629f6d0
+// Retail: 0x0629f6d0
 void CEScanner::ClearCache()
 {
     Scans.Reset();
@@ -362,21 +364,22 @@ bool CEScanner::AddObj(IObjRW* obj)
     return !((double)(range) * range < distSq);
 }
 
-// FUN_0629f880
+// Retail: 0x0629f880
 float CEScanner::GetRadarRange() const
 {
     double const interference = m_Owner->GetScannerInterference();
     return (float)((SCANNER_ONE - interference) * ScannerArch()->RadarRange);
 }
 
-// FUN_0629f8a0
+// Retail: 0x0629f8a0
 float CEScanner::GetCargoScanRange() const
 {
     double const interference = m_Owner->GetScannerInterference();
     return (float)((SCANNER_ONE - interference) * ScannerArch()->CargoScanRange);
 }
 
-// FUN_0629f8c0: the target's equipment descriptors, verbatim.
+// The target's equipment descriptors, verbatim.
+// Retail: 0x0629f8c0
 CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
 {
     // The previous result is cleared first; capacity is kept even on failure.
@@ -446,7 +449,6 @@ CEScanner::ScanResult CEScanner::ScanCargo(CEqObj* target)
     return SCAN_COMPLETE;
 }
 
-// RVA 0x3fb90 (ICF-shared).
 Archetype::CScannerArchetype const* CEScanner::ScannerArch() const
 {
     return static_cast<Archetype::CScannerArchetype const*>(m_Arch);

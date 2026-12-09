@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Server/IServerTypes.h" // CHARACTER_ID
+#include "Server/IServerTypes.h"
 #include "Image.h"
 
 #include <windows.h>
@@ -67,8 +67,8 @@ enum IntroMode : int
 
 struct MenuNavState
 {
-    int CurrentState;           // +0x004
-    int PrevState;              // +0x008
+    int CurrentState;
+    int PrevState;
     // +0x00c -- the character the next state works on: case 16 copies the new-game record's
     // id here, poll indices 3 / 8 copy the page's pick; case 12 selects it when
     // PickedCharacterValid is set.
@@ -84,15 +84,15 @@ struct MenuNavState
     // hands the whole milliseconds to the script manager and keeps the remainder here.
     float ScriptTimeRemainder;
 
-    // FUN_005739c0 -- the single-player session start: SetMultiPlayer(0), +0x22d = 0, the
+    // The single-player session start: SetMultiPlayer(0), +0x22d = 0, the
     // "SinglePlayer" login, then ConnectToServer && LoginToServer && Reset / list copy /
     // RequestCharacterInfo. False when any step fails.
     bool StartSinglePlayer();
 
-    // FUN_005743a0 -- EnterState(State) on the IntroFocus.
+    // EnterState(State) on the IntroFocus.
     void EnterState(int state);
 
-    // FUN_00573eb0 -- IntroFocus::Update(DeltaSeconds). Returns the client-state code (0 = stay).
+    // IntroFocus::Update(DeltaSeconds). Returns the client-state code (0 = stay).
     int Update(float deltaSeconds);
 
     // The active page destroyed and dropped (Destroy on it when there is one).
@@ -111,7 +111,7 @@ private:
 // PageServerSelect / PageAccountSelect +0xb4, PageCharacterSelect +0x2b4 (DAT_0067b434),
 // PageCharacterSelectSingle +0xb4 (DAT_0067aec4).
 IntroMode MenuNavGetIntroModeLatch(); // DAT_0067c1fc
-void MenuNavSetIntroModeRequest(IntroMode mode); // DAT_0067c200
+void MenuNavSetIntroModeRequest(IntroMode mode);
 IntroMode MenuNavGetIntroModeRequest();          // DAT_0067c200 (FUN_00564b00 tests it for != 0)
 bool MenuNavIsServerSelectActive();        // FUN_00564b20 -- DAT_0067c204
 void MenuNavConsumeIntroModeRequest(); // latch = request; request = 0

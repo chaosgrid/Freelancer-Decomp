@@ -17,10 +17,10 @@
 // (0 or 0xFF: unique/frozen, operator delete the block; otherwise decrement and detach).
 struct Approach2String
 {
-    uint8_t Allocator; // +0x00
-    char* Ptr;         // +0x04
-    uint32_t Length;   // +0x08
-    uint32_t Capacity; // +0x0C
+    uint8_t Allocator;
+    char* Ptr;
+    uint32_t Length;
+    uint32_t Capacity;
 
     // RET 4. VC6 string tidy. FreeBuffers == 0 only zeros the fields.
     void  Release(char freeBuffers);
@@ -28,7 +28,7 @@ struct Approach2String
     void  Grow(uint32_t size);
 
 private:
-    // 0x06ac15d0, a block inside Grow: copies the old text into Block, frees or detaches the
+    // A block inside Grow: copies the old text into Block, frees or detaches the
     // old allocation and installs Block with Capacity.
     void  GrowInstall(uint8_t* block, uint32_t capacity);
 };
@@ -83,8 +83,8 @@ private:
     HWND m_ParentWindow; // +0x04 MPMCIParent
     HWND m_MciWindow;    // +0x08 MCIWndCreateA child
     uint8_t m_Stopped;  // +0x0C 1 until MCI_PLAY returns 0; MCI_MODE_STOP sets it back to 1
-    uint8_t m_Error;    // +0x0D
-    Approach2String m_Path; // +0x10
+    uint8_t m_Error;
+    Approach2String m_Path;
 };
 
 // stdcall WNDPROC of class MPMCIParent, RET 0x10.

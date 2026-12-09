@@ -4,7 +4,7 @@
 // Retail: RemoteClient.dll and RemoteServer.dll.
 
 #include "ClientPacketCodecs.h"
-#include "Common/CmnMisc.h" // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Port/BitCast.h"
 
 #include <cwchar>

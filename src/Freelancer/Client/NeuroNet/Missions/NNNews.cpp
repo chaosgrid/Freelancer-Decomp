@@ -8,38 +8,38 @@
 #include "NeuroNet/Economy/BaseMarket.h"     // GetClientLocationBaseMarket (FUN_0043a510),
                                     // ClientMarketCollectCategory (FUN_00437f70),
                                     // ClientMarketGetPrice (FUN_00438060)
-#include "Common/Fonts/FontString.h"            // FontString::ChildCount (FUN_004145a0)
+#include "Common/Fonts/FontString.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
-#include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0), RdlAppendNode
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "KnowledgeMap.h"          // KnowledgeMapRevealFmtStr (FUN_00459950)
-#include "Common/Fonts/FontImp.h"               // FindMenuFontImp (FUN_004177b0)
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "KnowledgeMap.h"
+#include "Common/Fonts/FontImp.h"
 #include "Common/Audio/ClientSoundArch.h"        // LookupClientSoundArch (FUN_0042ae40),
                                     // PlayClientSoundArch (FUN_00428680),
                                     // StopClientSoundArch (FUN_004285c0)
 #include "GameFlow/LocationController.h"     // GetClientLocationBaseNews (FUN_0043a630),
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/MirrorPropertyBucket.h"
-#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
-#include "Common/MiscUtil.h"              // MiscUtilLoadMaterialLibrary (FUN_0041c850)
-#include "Interface/Controls/ButtonMontage.h"        // NNMontageFlushButtons / ButtonMontageEnsure
+#include "GameFlow/NavBar.h"
+#include "Common/MiscUtil.h"
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNTextControl.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"
 #include "NeuroNet/Chat/ChatInit.h"        // ChatTextStyle
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNStaticControl.h"
 
 #include "DALib/DALib.h"
 #include "Common/GoodList.h"
-#include "Common/FLIDMaker.h"              // CreateID, ID_String
-#include "Common/CmnMisc.h"            // malloc_strcpy, malloc_strfree
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "Common/Fonts/IFont.h"                   // IFont::GetCharWidths (slot 10)
 #include "Shading/Shading.h"         // IMaterialLibrary::DeleteGroup
 #include "Resources/StringIDs.h"
@@ -132,12 +132,12 @@ CNNNews::CNNNews()
 {
     // FUN_004a3ff0. m_MaterialGroup (+0x55c) is not written.
     m_OpenSound.Clear();
-    m_VideoMaterial.Reset(); // FUN_0042cc30
+    m_VideoMaterial.Reset();
 }
 
+// Retail: 0x004a4110
 CNNNews::~CNNNews()
 {
-    // FUN_004a4110.
     if (m_OpenSoundPlaying != 0)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
     delete[] m_News;
@@ -148,10 +148,10 @@ CNNNews::~CNNNews()
     m_TickerWidths = nullptr;
     m_TickerLength = 0;
     MallocStrfree(&m_VideoTexture);
-    m_VideoMaterial.Release(); // FUN_0042cc50
+    m_VideoMaterial.Release();
     m_VideoTexture = nullptr;
-    m_VideoMaterial.Reset();   // FUN_0042cc30
-    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup); // slot 10
+    m_VideoMaterial.Reset();
+    DALib::g_MaterialLib->DeleteGroup(m_MaterialGroup);
     m_MaterialGroup = -1;
 }
 
@@ -169,8 +169,8 @@ void CNNNews::RevealSelected()
     // Inlined at 0x004a4ca6 and 0x004a4f54. Retail does not test Selected first (a click below
     // the last item reveals past the array).
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    KnowledgeMapRevealFmtStr(&item.Headline); // +0x28, FUN_00459950
-    KnowledgeMapRevealFmtStr(&item.Text);     // +0x40
+    KnowledgeMapRevealFmtStr(&item.Headline);
+    KnowledgeMapRevealFmtStr(&item.Text);
 }
 
 bool CNNNews::Create(CWin3D* newParent, void* data)
@@ -321,7 +321,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     RevealSelected();
 
     // The open sound is stopped if it is still going, then (re)started.
-    PushCancelHandler(0); // FUN_00576360
+    PushCancelHandler(0);
     if (m_OpenSoundPlaying != 0)
         StopClientSoundArch(LookupClientSoundArch(&m_OpenSound));
     m_OpenSound.ID = CreateID("news_vendor_open");
@@ -329,7 +329,7 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
                         nullptr, 0);
     m_OpenSoundPlaying = 1;
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNNews::LoadNews()
@@ -384,9 +384,9 @@ void CNNNews::LoadNews()
     ::operator delete(static_cast<void*>(taken));
 }
 
+// Retail: 0x004a5270
 void CNNNews::RefreshRows()
 {
-    // FUN_004a5270.
     wchar_t buffer[0x400];
     int row = 0;
     for (int index = m_ScrollOffset; index < m_NewsCount; ++index)
@@ -444,9 +444,9 @@ void CNNNews::RefreshRows()
     }
 }
 
+// Retail: 0x004a5580
 void CNNNews::ShowSelected()
 {
-    // FUN_004a5580.
     if (m_Selected == -1)
         return;
 
@@ -464,18 +464,18 @@ void CNNNews::ShowSelected()
             RdlAppendNode(text, style.Clone());
         }
         AppendTextMaybeXMLRdl(buffer, (unsigned)wcslen(buffer), text, false);
-        m_StoryText->SetScrollOrigin(0, 0); // FUN_005798b0
-        m_StoryText->ClearContent();        // FUN_0057b370
-        m_StoryText->AppendContent(text);   // FUN_0057b3e0
+        m_StoryText->SetScrollOrigin(0, 0);
+        m_StoryText->ClearContent();
+        m_StoryText->AppendContent(text);
 
         // The logo texture is swapped into "MV_vidmaterial" unless it already is.
         char const* const texture = m_News[m_Selected].GetLogoTexture();
         if (m_VideoTexture == nullptr || strcmp(texture, m_VideoTexture) != 0)
         {
             MallocStrfree(&m_VideoTexture);
-            m_VideoMaterial.Release(); // FUN_0042cc50
+            m_VideoMaterial.Release();
             m_VideoTexture = nullptr;
-            m_VideoMaterial.Reset();   // FUN_0042cc30
+            m_VideoMaterial.Reset();
             MallocStrcpy(&m_VideoTexture, texture);
             if (!m_VideoMaterial.Init(g_VideoMaterialName))
                 g_Fdump(FDUMP_ERROR, g_NoMaterialInNewsVendor, g_NewsVendorCpp, 0x426, g_VideoMaterialName);
@@ -491,9 +491,9 @@ void CNNNews::ShowSelected()
     }
 }
 
+// Retail: 0x004a5890
 void CNNNews::BuildTicker()
 {
-    // FUN_004a5890.
     wchar_t tickerBuffer[0x400];
     wchar_t part[0x100];
     wchar_t space[0x100];        // the headline separator shares it
@@ -576,9 +576,9 @@ void CNNNews::BuildTicker()
     TickerShow(0, 0.0f);
 }
 
+// Retail: 0x004a5ca0
 void CNNNews::TickerShow(int start, float offset)
 {
-    // FUN_004a5ca0 (RET 8).
     if (m_TickerLength == 0)
         return;
 
@@ -629,7 +629,7 @@ void CNNNews::Draw()
         child->DrawLayer = 0x64;
         if (m_Hovered >= 0)
         {
-            CWinControl const* const control = child->AsWinControl(); // slot 2
+            CWinControl const* const control = child->AsWinControl();
             if (control == RowControl(m_IconFrames, hoveredRow) ||
                 control == RowControl(m_HeadlineBoxes, hoveredRow))
                 child->DrawLayer = 0x65;
@@ -644,19 +644,19 @@ void CNNNews::Draw()
     }
 
     // Only the box column is joined.
-    CWireStaticControl::JoinColumn(m_HeadlineBoxes, 5); // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_HeadlineBoxes, 5);
     m_Background->DrawLayer = 0x63;
     m_StoryText->DrawLayer = 0x67;
 
-    CWinControl::Draw();     // FUN_005a0760
-    NNMontageFlushButtons(); // FUN_00559c20
+    CWinControl::Draw();
+    NNMontageFlushButtons();
     ButtonMontageEnsure();   // FUN_00559c10 (tail jump)
 }
 
 void CNNNews::Update()
 {
     // LAB_004a5e50: the frame time scrolls the ticker 50 pixels a second.
-    double const dt = GetClientFrameTimeCapped(); // FUN_0042d680
+    double const dt = GetClientFrameTimeCapped();
     if (m_TickerLength != 0)
     {
         m_TickerScroll = (float)(dt * 50.0 + (double)m_TickerScroll);
@@ -742,7 +742,7 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext);
-            CNavBar::CloseBarService(false); // FUN_004424f0(0)
+            CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
         }
@@ -777,7 +777,7 @@ bool CNNNews::OnEvent(unsigned msgID)
         return false;
     if (m_ResultCallback != nullptr)
         m_ResultCallback(m_ResultContext);
-    CNavBar::CloseBarService(false); // FUN_004424f0(0)
+    CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
     return true;
 }

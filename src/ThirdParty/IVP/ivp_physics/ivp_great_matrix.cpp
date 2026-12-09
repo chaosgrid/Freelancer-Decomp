@@ -97,8 +97,9 @@ namespace
 // IVP_Great_Matrix_Many_Zero
 // ============================================================================
 
-// 06366400: MatrixEps = 0x3089705f (1e-9); +0x0c/+0x10/+0x14 = 0; +0x04 = 0.
+// MatrixEps = 0x3089705f (1e-9); +0x0c/+0x10/+0x14 = 0; +0x04 = 0.
 // AlignedRowLen (+0x08) is not written.
+// Retail: 0x06366400
 IVP_Great_Matrix_Many_Zero::IVP_Great_Matrix_Many_Zero()
 {
     MatrixEps = 1e-9f;
@@ -613,13 +614,13 @@ int IVP_Linear_Constraint_Solver::InitAndSolveLc(float* A, float* B, float* X, i
 
     RActives = 0;
     IgnoredPos = 0;
-    SolverEps = 1e-7f; // 0x33d6bf95
+    SolverEps = 1e-7f;
     GaussEps = 1e-7f;
     FullAMatrix.Columns = N;
     FullAMatrix.MatrixValues = A;
     TestEps = SolverEps * 1000.0f; // FLD; FMUL 1000.0f; FSTP float
     SubSolverStatus = 0;
-    MaxStepLen = 10000.0f; // 0x461c4000
+    MaxStepLen = 10000.0f;
     LuMatrix.AlignedRowLen = AlignedSize;
     LuMatrix.NSub = 0;
     LuMatrix.MatrixEps = SolverEps * 10.0f;
@@ -756,7 +757,7 @@ int IVP_Linear_Constraint_Solver::FullSolveLc()
     int Limit = 0;
     int Var = 0;
 
-LoopTop: // LAB_06366d45
+LoopTop:
     if (DidRealStep != 0)
         IncreaseStepCount(&StepCount);
     if (StepCount > 0xfa)
@@ -769,7 +770,7 @@ LoopTop: // LAB_06366d45
     }
     TestCountdown = TestCountdown - 1;
 
-NextVariable: // LAB_06366d83
+NextVariable:
     if (!(IgnoredPos < NVariables))
         return 1;
     Var = ActivesInactivesIgnored[IgnoredPos];
@@ -784,7 +785,7 @@ NextVariable: // LAB_06366d83
         }
         else
         {
-            SubSolverStatus = 1; // LAB_06366dc8
+            SubSolverStatus = 1;
         }
     }
 
@@ -792,8 +793,8 @@ NextVariable: // LAB_06366d83
     {
         Limit = IgnoredPos;
         if (!(std::fabs(FullX[Var]) >= Eps))
-            goto MoveIgnoredToInactive; // LAB_063670dd
-        goto MoveIgnoredToActive;       // LAB_06367083
+            goto MoveIgnoredToInactive;
+        goto MoveIgnoredToActive;
     }
     if (Accel[Var] >= 0.0f) // LAB_06366e04: TEST AH,1; JZ LAB_063670dd
         goto MoveIgnoredToInactive;
@@ -807,8 +808,8 @@ NextVariable: // LAB_06366d83
 
     if (!((double)(MaxStepLen) * (double)(DeltaAccel[Var]) > -(double)(Accel[Var])))
     {
-        Limit = -1; // LAB_06366e7f
-        StepLen = 1e20f; // 0x60ad78ec
+        Limit = -1;
+        StepLen = 1e20f;
     }
     else
     {
@@ -831,11 +832,11 @@ NextVariable: // LAB_06366d83
                 double Step = -((double)(FullX[Active]) / (double)(Df));
                 if (!(std::fabs(Step) >= (double)(Eps)) && !(FullX[Active] >= Eps))
                 {
-                    StepLen = (float)(Step); // LAB_06366f44
+                    StepLen = (float)(Step);
                     Limit = I;
                     goto StepChosen;
                 }
-                if (!(Step >= (double)(StepLen) + (double)(Eps))) // LAB_06366eda
+                if (!(Step >= (double)(StepLen) + (double)(Eps)))
                 {
                     StepLen = (float)(Step);
                     Limit = I;
@@ -864,13 +865,12 @@ NextVariable: // LAB_06366d83
         }
     }
 
-    // LAB_06366f58
     if (!(StepLen >= 0.0f))
         StepLen = 0.0f;
     if (Limit < 0)
         return 0;
 
-StepChosen: // LAB_06366f79
+StepChosen:
     if (StepLen > MaxStepLen) // TEST AH,0x41; JZ LAB_06366fa9
         goto RestartSolve;
     if (StepLen >= SolverEps) // TEST AH,1; JZ LAB_06366fe5
@@ -884,7 +884,6 @@ StepChosen: // LAB_06366f79
             goto RestartSolve;
     }
 
-    // LAB_06366fed
     DidRealStep = 1;
     UpdateStepVectors(StepLen);
     if (Limit < RActives)
@@ -895,7 +894,7 @@ StepChosen: // LAB_06366f79
         RemoveVariableFromLU(Limit);
         goto LoopTop;
     }
-    if (Limit < IgnoredPos) // LAB_06367037
+    if (Limit < IgnoredPos)
     {
         if (StepLen > SolverEps) // TEST AH,0x41; JNZ skip
             MoveNotNecessaryActivesToInactives();
@@ -906,7 +905,7 @@ StepChosen: // LAB_06366f79
         goto LoopTop;
     }
 
-MoveIgnoredToActive: // LAB_06367083
+MoveIgnoredToActive:
     MoveNotNecessaryActivesToInactives();
     Var = ActivesInactivesIgnored[Limit];
     Accel[Var] = 0.0f;
@@ -920,7 +919,7 @@ MoveIgnoredToActive: // LAB_06367083
     AddVariableToLU();
     goto LoopTop;
 
-MoveIgnoredToInactive: // LAB_063670dd
+MoveIgnoredToInactive:
     Var = ActivesInactivesIgnored[IgnoredPos];
     FullX[Var] = 0.0f;
     DidRealStep = 0;
@@ -930,11 +929,11 @@ MoveIgnoredToInactive: // LAB_063670dd
     if (IgnoredPos < NVariables)
         goto LoopTop;
 
-AllVariablesPlaced: // LAB_0636711c
+AllVariablesPlaced:
     TestCountdown = 0;
     goto LoopTop;
 
-RestartSolve: // LAB_06366fab
+RestartSolve:
     IncreaseStepCount(&StepCount);
     if (StepCount > 0xfa)
         return 0;
@@ -942,7 +941,7 @@ RestartSolve: // LAB_06366fab
     if (Restart() == 0)
         return 0;
 
-ResetCountdown: // LAB_06366fd8
+ResetCountdown:
     TestCountdown = 7;
     goto NextVariable;
 }
@@ -1088,14 +1087,14 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
         SubSolverStatus = 0;
         for (;;)
         {
-            LuMatrix.SolveLU(); // LAB_0636756e
+            LuMatrix.SolveLU();
             for (int I = 0; I < RActives; ++I)
                 ResetX[ActivesInactivesIgnored[I]] = LuMatrix.OutVec[I];
             StartFromResetX();
 
             int Index = RActives;
             int Var = 0;
-            for (;;) // LAB_063675a5
+            for (;;)
             {
                 --Index;
                 if (Index < 0)
@@ -1112,7 +1111,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
             RemoveVariableFromLU(Index);
             if (SubSolverStatus > 0)
             {
-                for (int I = 0; I < NVariables; ++I) // LAB_06367626
+                for (int I = 0; I < NVariables; ++I)
                 {
                     Accel[I] = 0.0f;
                     FullX[I] = 0.0f;
@@ -1123,7 +1122,7 @@ void IVP_Linear_Constraint_Solver::StartWithActives(int NumActives)
                 LuMatrix.InputVec[I] = FullB[ActivesInactivesIgnored[I]];
         }
     }
-    RActives = 0; // LAB_06367643
+    RActives = 0;
     IgnoredPos = 0;
     LuMatrix.NSub = 0;
 }
@@ -1133,7 +1132,7 @@ int IVP_Linear_Constraint_Solver::Restart()
 {
     for (;;)
     {
-        LuMatrix.NSub = RActives; // LAB_06367667
+        LuMatrix.NSub = RActives;
         for (int I = 0; I < AlignedSize; ++I)
             ResetX[I] = 0.0f;
         DoALittleRandomPermutation();
@@ -1146,7 +1145,7 @@ int IVP_Linear_Constraint_Solver::Restart()
         }
         else
         {
-            SubSolverStatus = 2; // LAB_063676dc
+            SubSolverStatus = 2;
             SortActivesByX();
             DoALittleRandomPermutation();
             LuSubSolver.Columns = RActives;
@@ -1164,7 +1163,7 @@ int IVP_Linear_Constraint_Solver::Restart()
             for (int I = 0; I < RActives; ++I)
                 ResetX[ActivesInactivesIgnored[I]] = LuSubSolver.ResultVector[I];
         }
-        StartFromResetX(); // LAB_063677a8
+        StartFromResetX();
         if (!(RemoveInvalidActives() > 0))
             return 1;
     }
@@ -1197,7 +1196,7 @@ int IVP_Linear_Constraint_Solver::RemoveInvalidActives()
             *X = 0.0f;
             ExchangeActivesInactives(I, RActives - 1);
         }
-        RActives = RActives - 1; // LAB_0636785a
+        RActives = RActives - 1;
         LuMatrix.NSub = LuMatrix.NSub - 1;
         --I;
         SubSolverStatus = 1;

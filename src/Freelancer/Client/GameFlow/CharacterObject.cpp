@@ -6,42 +6,42 @@
 
 #include "CharacterObject.h"
 
-#include "Interface/Controls/CargoBarControl.h" // ToolTipHoverInit / ToolTipHoverSetCaption
-#include "Common/CliArch.h"     // PushMaterialPathPair, ResolveMaterialEntry, ReleaseMaterialEntrySlot
-#include "Core/GameOptions.h"      // GetGameOption (FUN_005792b0)
-#include "GameFlow/Thorn/Script.h"  // g_GFScriptManager (DAT_0066d2d0), GFScriptSequence
-#include "Core/FrameTimer.h"        // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Core/Player.h" // GetPlayerVisitFlags / SetPlayerVisitFlags
-#include "Common/Mouse.h"     // MouseSetCursor (FUN_0041dde0)
-#include "LocationController.h" // GetClientLocationRoomScriptBehaviors (FUN_0043ad50)
+#include "Interface/Controls/CargoBarControl.h"
+#include "Common/CliArch.h"
+#include "Core/GameOptions.h"
+#include "GameFlow/Thorn/Script.h"
+#include "Core/FrameTimer.h"
+#include "Core/Player.h"
+#include "Common/Mouse.h"
+#include "LocationController.h"
 #include "MirrorPropertyBucket.h"
-#include "Common/MiscUtil.h"         // MiscUtilLoadEngineInstance, MiscUtilLoadIDsCopy, MiscUtilSphereInView
-#include "NavBar.h"           // CNavBar::BarCharacterClicked (FUN_00442810), CNavBar::OpenButton (FUN_00442200)
+#include "Common/MiscUtil.h"
+#include "NavBar.h"
 #include "RoomControlHotspot.h"
-#include "Interface/Controls/NNToolTipControl.h"        // NNToolTipHideGlobal (FUN_004be390)
-#include "Space/PlayerSpawn.h"      // GetPlayerConnectionID (DAT_00673344)
-#include "Network/ServerConnect.h"    // GetLocalServerInterface (DAT_0067ecd0)
-#include "Space/Cameras/SpaceCamera.h"      // CSpaceCamera (DAT_0067dbf8)
-#include "Interface/Controls/ToolTipHoverInfo.h"     // ToolTipHoverInfo / NNToolTipFeedHover (FUN_004be370)
+#include "Interface/Controls/NNToolTipControl.h"
+#include "Space/PlayerSpawn.h"
+#include "Network/ServerConnect.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Core/Widescreen.h"      // port-only (Hor+)
 #include "Interface/Win3D.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
+#include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
 #include "Deformable2/IDeformable.h"
 #include "Common/Object.h"
-#include "Common/Hierarchy.h" // CompoundInstanceFindFirstName
+#include "Common/Hierarchy.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/ScriptBehavior.h"       // ScriptBehavior
-#include "Common/INIReader.h"        // StringAlloc, RefreshLoadingProgress
-#include "Common/CmnMisc.h"       // malloc_strcpy / malloc_strfree / malloc_wstrcpy / get_projected_bounding_sphere
+#include "Common/ScriptBehavior.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h"    // RtcSlider
+#include "Common/RTCSlider.h"
 #include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer
 #include "Common/Universe.h"   // Universe::get_base (FUN_00445720)
-#include "DACOM/DACOM.h"             // FDUMP, DACOM_CRC
+#include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 
@@ -80,8 +80,9 @@ namespace
             CNavBar::OpenButton(HOTSPOT_START_EQUIP_DEALER);
     }
 
-    // LAB_00445d30 (cdecl) -- the stop callback of a click's behaviour script: A is the
+    // The stop callback of a click's behaviour script: A is the
     // character (the sequence's +0x1c).
+    // Retail: 0x00445d30
     void __cdecl OnBehaviorScriptStopped(void* a, void* /*B*/, unsigned char /*bArg*/)
     {
         OpenRoleDealer(static_cast<CCharacterObject*>(a)->GetRole());
@@ -102,8 +103,9 @@ namespace
     }
 } // namespace
 
-// FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
+// Build the deformable from the four bodyparts (0 body, 1 head,
 // 2 left hand, 3 right hand) and read back its LOD switch table.
+// Retail: 0x00443b60
 void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 {
     // "low_character_lod" sets Flags bit 1 (Deformable2 skips LOD 0)
@@ -217,19 +219,19 @@ void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
 // CharacterDesc
 // ============================================================================================
 
+// Retail: 0x00443a90
 CharacterDesc::CharacterDesc()
     : Placement(nullptr)
     , PlacementIndex(-1)
     , ScriptSpatial(0)
 {
-    // FUN_00443a90.
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
 
+// Retail: 0x00443b10
 CharacterDesc::~CharacterDesc()
 {
-    // FUN_00443b10.
     Props.Destroy();
 }
 
@@ -248,9 +250,9 @@ CCharacterHotspot::~CCharacterHotspot()
     // FUN_00444960 (then ~CHotspot, FUN_00555ea0).
 }
 
+// Retail: 0x00555f60
 void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
 {
-    // FUN_00555f60.
     const Vector* const where = DALib::g_Engine->GetInstancePosition(m_Character->GetEngineInstance());
     Vector center;
     center = *where;
@@ -291,12 +293,12 @@ void CCharacterHotspot::UpdateScreenRect(ICamera* camera)
 // CCharacterObject
 // ============================================================================================
 
+// Retail: 0x00444060
 CCharacterObject::PartCacheEntry::PartCacheEntry()
     : Name(nullptr)
     , Part(-1)
     , Used(0)
 {
-    // LAB_00444060.
 }
 
 CCharacterObject::PartCacheEntry::~PartCacheEntry()
@@ -308,10 +310,10 @@ CCharacterObject::PartCacheEntry::~PartCacheEntry()
     Used = 0;
 }
 
+// Retail: 0x00443ed0
 CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& desc)
     : CRoomObject(inOwner)
 {
-    // FUN_00443ed0.
     m_LOD.Instance = nullptr;
     int index = 0;
     for (index = 0; index < 4; ++index)
@@ -344,9 +346,9 @@ CCharacterObject::CCharacterObject(CRoomRuntime* inOwner, CharacterDesc const& d
     Load(desc);
 }
 
+// Retail: 0x004440c0
 CCharacterObject::~CCharacterObject()
 {
-    // FUN_004440c0.
     if (m_ScriptState == CHARACTER_SCRIPT_TAKEN_OVER)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ObjectDeformableCpp, 0x175,
@@ -589,9 +591,9 @@ void CCharacterObject::SetFloorHeight(float value)
     m_PoseDirty = 1;
 }
 
+// Retail: 0x004449d0
 void CCharacterObject::Update(double deltaSeconds)
 {
-    // LAB_004449d0.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_CHARACTERS) == 0)
@@ -743,9 +745,9 @@ void CCharacterObject::PickLods(ICamera* camera)
         m_LODIDs[written] = -1;
 }
 
+// Retail: 0x00445150
 void CCharacterObject::DrawOpaque(ICamera* camera)
 {
-    // LAB_00445150.
     if (GetGameOption(GAME_OPT_OBJECTS_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_CHARACTERS) == 0)
@@ -772,18 +774,17 @@ void CCharacterObject::DrawOpaque(ICamera* camera)
     float const frameTime = (float)GetClientFrameTimeCapped();
     DALib::g_Deform->SetLOD(m_LOD.Instance, frameTime, m_LODIDs);
 
-    // FUN_0044b370.
     float const height = GetFloorHeight();
     Owner->DrawShadow((unsigned long)instance, height, 1);
-    Owner->LightObject(this); // FUN_0044ae80
+    Owner->LightObject(this);
     // The out int is an uninitialised stack slot in retail.
     int drawnLOD = 0;
     DALib::g_Deform->Draw(m_LOD.Instance, camera, m_LODIDs, nullptr, &drawnLOD, 0);
 }
 
+// Retail: 0x00445280
 void CCharacterObject::RestartOwnScript()
 {
-    // FUN_00445280.
     if (m_OwnScript != nullptr)
     {
         if (m_OwnScriptPlaying != 0)
@@ -819,9 +820,9 @@ void CCharacterObject::RestartOwnScript()
     m_OwnScriptPlaying = 1;
 }
 
+// Retail: 0x00445340
 GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsigned char spatial)
 {
-    // FUN_00445340.
     if (scriptName == nullptr || scriptName[0] == '\0')
         return nullptr;
 
@@ -878,9 +879,9 @@ GFScriptSequence* CCharacterObject::CreateOwnScript(char const* scriptName, unsi
     return sequence;
 }
 
+// Retail: 0x00445580
 void CCharacterObject::SetOwnScript(char const* scriptName, unsigned char spatial)
 {
-    // FUN_00445580.
     if (scriptName != nullptr && m_OwnScriptName != nullptr &&
         _stricmp(scriptName, m_OwnScriptName) == 0) // DACOM stricmp
     {
@@ -979,7 +980,7 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     // FUN_00445c10. Not while a window holds the mouse.
     if (Win3DAnyCaptured())
         return;
-    OnHotspotLeave(cookie, point); // slot 11
+    OnHotspotLeave(cookie, point);
 
     // The character's faction (+0x164) marked met in the visit map (flags | 0x41, the server
     // told) unless bit 0 is already set.
@@ -1011,9 +1012,9 @@ void CCharacterObject::OnHotspotClick(unsigned long cookie, int const* point)
     OpenRoleDealer(m_Role);
 }
 
+// Retail: 0x004454e0
 void CCharacterObject::TakeOverForScript(unsigned char keepOwnScript)
 {
-    // FUN_004454e0.
     if (keepOwnScript == 0)
     {
         if (m_OwnScript != nullptr)
@@ -1077,30 +1078,30 @@ long CCharacterObject::FindPart(char const* partName)
     return part;
 }
 
+// Retail: 0x004456e0
 void CCharacterObject::AddMotionHandle(int handle)
 {
-    // FUN_004456e0.
     if (handle != -1)
         ++m_ActiveMotions;
 }
 
+// Retail: 0x004456f0
 void CCharacterObject::RemoveMotionHandle(int handle)
 {
-    // FUN_004456f0.
     if (handle != -1)
         --m_ActiveMotions;
 }
 
+// Retail: 0x00445700
 void CCharacterObject::AddAimHandle(void* handle)
 {
-    // FUN_00445700.
     if (reinterpret_cast<intptr_t>(handle) != -1)
         ++m_ActiveAims;
 }
 
+// Retail: 0x00445710
 void CCharacterObject::RemoveAimHandle(void* handle)
 {
-    // FUN_00445710.
     if (reinterpret_cast<intptr_t>(handle) != -1)
         --m_ActiveAims;
 }
@@ -1117,7 +1118,6 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
     // its vtable (+0x04 nickname, +0x14 BGCS_base_run_by); the port's IBase publishes the same
     // two strings as fields.
 
-    // DAT_005cbb64 / DAT_005cbb5c.
     int const gender = GetCostumeDescriptions()->GetCostumeGender(m_Props.Cost);
     if (gender == GENDER_MALE)
         strcpy(g_BgcsContextBuffer, "gcs_ml_");
@@ -1162,7 +1162,6 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
         return g_BgcsContextBuffer;
     }
 
-    // DAT_005cba3c / DAT_005cba44.
     char const* prefix = nullptr;
     if (_stricmp(templateName, "$BGCS_My_Faction_ML") == 0 ||
         _stricmp(templateName, "$BGCS_My_Faction_FM") == 0)
@@ -1195,9 +1194,9 @@ char const* CCharacterObject::ResolveBgcsContextToken(char const* templateName) 
 // Free functions
 // ============================================================================================
 
+// Retail: 0x00443e90
 void ReleaseSharedCharacterLOD()
 {
-    // FUN_00443e90.
     if (g_SharedCharacterLOD.Instance != nullptr)
         DALib::g_Deform->Destroy(g_SharedCharacterLOD.Instance);
     g_SharedCharacterLOD.Instance = nullptr;
@@ -1209,11 +1208,11 @@ void ReleaseSharedCharacterLOD()
     }
 }
 
+// Retail: 0x00435b80
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,
                                         unsigned char scriptSpatial, Csys const& frame)
 {
-    // FUN_00435b80.
     CharacterDesc desc;
     desc.Props = props;
     desc.Placement = placement;
@@ -1331,7 +1330,6 @@ void PlacePlayerAtSetpoint(char const* setpointName)
     Vector pos = found->Frame.Pos;
     Matrix orient = found->Frame.Orient;
 
-    // FUN_00449cd0.
     CCharacterObject* const player = runtime->PlayerCharacter();
     if (player == nullptr)
         return;

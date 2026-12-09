@@ -27,7 +27,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
                                      unsigned char const colorRGBA[4],
                                      unsigned char depthTested, float scale);
 
-// FUN_00434630 — wraps tinted submit: Flags |= 0x8200; if !bFrontCull Flags |= 0x2000.
+// Wraps tinted submit: Flags |= 0x8200; if !bFrontCull Flags |= 0x2000.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char frontCull,
                                             unsigned char const colorRGBA[4],

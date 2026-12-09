@@ -75,7 +75,7 @@ namespace
     }
 } // namespace
 
-// FUN_00419460.
+// Retail: 0x00419460
 double GraphRange::Wrap(float t) const
 {
     if (Clamp != 0)
@@ -94,7 +94,7 @@ double GraphRange::Wrap(float t) const
     return fabs(frac - floor(frac)) * span;
 }
 
-// FUN_004194e0.
+// Retail: 0x004194e0
 double GraphRange::Normalize(float t) const
 {
     return ((double)t - Min) /
@@ -115,6 +115,7 @@ CGraphData::CGraphData(CGraphData const& other)
 {
 }
 
+// Retail: 0x00419100
 CGraphData::~CGraphData()
 {
     if (m_Data != nullptr)
@@ -124,31 +125,31 @@ CGraphData::~CGraphData()
     }
 }
 
-// LAB_004191d0.
+// Retail: 0x004191d0
 char const* CGraphData::GetName()
 {
     return m_Name.c_str();
 }
 
-// FUN_00415070 (ICF-folded).
+// Retail: 0x00415070
 int CGraphData::GetElemType()
 {
     return m_ElemType;
 }
 
-// LAB_004191e0.
+// Retail: 0x004191e0
 unsigned CGraphData::GetCount()
 {
     return m_Count;
 }
 
-// LAB_00431680 (ICF-folded).
+// Retail: 0x00431680
 GraphRange* CGraphData::GetRange()
 {
     return &m_Range;
 }
 
-// LAB_004191f0, RET 4.
+// Retail: 0x004191f0
 GraphDesc* CGraphData::GetDesc(GraphDesc* out)
 {
     out->ElemType = m_ElemType;
@@ -157,7 +158,7 @@ GraphDesc* CGraphData::GetDesc(GraphDesc* out)
     return out;
 }
 
-// FUN_00419210, RET 4.
+// Retail: 0x00419210
 void CGraphData::SetData(GraphDesc const* desc)
 {
     m_ElemType = desc->ElemType;
@@ -195,7 +196,7 @@ void CGraphData::SetData(GraphDesc const* desc)
     }
 }
 
-// LAB_004192f0, RET 8.
+// Retail: 0x004192f0
 double CGraphData::Evaluate(float t, GraphRange const* caller)
 {
     double x;
@@ -229,7 +230,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     return (1.0 - weight) * hiKey.Value + loKey.Value * weight;
 }
 
-// LAB_00419500, RET 8.
+// Retail: 0x00419500
 unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 {
     double x;
@@ -283,13 +284,13 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     return ((unsigned)blue & 0xff) | packed;
 }
 
-// LAB_00419160.
+// Retail: 0x00419160
 int CGraphData::AddRef()
 {
     return ++m_RefCount;
 }
 
-// LAB_00419170.
+// Retail: 0x00419170
 int CGraphData::Release()
 {
     int const newCount = --m_RefCount;
@@ -309,6 +310,7 @@ int CGraphData::Release()
     return 0;
 }
 
+// Retail: 0x00419d50
 bool CGraphData::SetName(char const* newName)
 {
     if (m_RefCount != 0 || m_Data != nullptr)
@@ -318,6 +320,7 @@ bool CGraphData::SetName(char const* newName)
     return true;
 }
 
+// Retail: 0x00419760
 IGraph* GraphLibraryFind(char const* name)
 {
     for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
@@ -336,6 +339,7 @@ IGraph* GraphLibraryFind(char const* name)
     return nullptr;
 }
 
+// Retail: 0x004197e0
 int GraphLibraryLoad(char const* path)
 {
     int created = 0;
@@ -478,6 +482,7 @@ int GraphLibraryLoad(char const* path)
     return created;
 }
 
+// Retail: 0x00419e50
 void GraphLibraryShutdown()
 {
     // Release the head until it drops off the list (the library holds the last reference).

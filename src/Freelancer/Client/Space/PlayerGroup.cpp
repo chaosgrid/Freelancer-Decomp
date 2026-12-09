@@ -21,26 +21,28 @@ namespace
     FormationMemberList g_FormationMembers;
 } // namespace
 
-// FUN_004c5680 -- clear() without releasing storage.
+// clear() without releasing storage.
+// Retail: 0x004c5680
 void ClearFormationMembers()
 {
     g_FormationMembers.Items.clear();
 }
 
-// FUN_004c56b0.
+// Retail: 0x004c56b0
 void AddFormationMember(unsigned value)
 {
     g_FormationMembers.Items.push_back(value);
 }
 
-// FUN_004c5890.
+// Retail: 0x004c5890
 unsigned GetFormationMemberCount()
 {
     return (unsigned)g_FormationMembers.Items.size();
 }
 
-// FUN_004c58b0 -- out of range gives 0. A negative int converts to an unsigned above any size,
+// Out of range gives 0. A negative int converts to an unsigned above any size,
 // so the one unsigned compare covers retail's two tests.
+// Retail: 0x004c58b0
 unsigned GetFormationMemberID(unsigned index)
 {
     if (index >= g_FormationMembers.Items.size())

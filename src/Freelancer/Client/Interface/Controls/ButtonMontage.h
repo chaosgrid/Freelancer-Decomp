@@ -34,10 +34,10 @@ struct ButtonMontageTile
     float Scale;        // +0x20 the key's optional second value (FUN_00559aa0 reads it), else 0
 };
 
-extern unsigned long g_ButtonsMaterialKey;                  // DAT_00679a28
-extern ShapeDB g_ButtonShapeDB;                            // DAT_00679a2c
-extern std::vector<ButtonMontageTile> g_ButtonMontageTiles; // DAT_00679a44
-extern bool g_ButtonMontageLoaded;                         // DAT_00679af0
+extern unsigned long g_ButtonsMaterialKey;
+extern ShapeDB g_ButtonShapeDB;
+extern std::vector<ButtonMontageTile> g_ButtonMontageTiles;
+extern bool g_ButtonMontageLoaded;
 
 // FUN_00559db0 (cdecl) -- once (DAT_00679af0): load Interface\ButtonTextures.ini into
 // DAT_00679a2c, find the four shapes, then read every [Montage] section of
@@ -73,7 +73,7 @@ enum MontageMirror
 bool NNMontageDrawTileAt(ButtonMontageTile const* tile, float const* position,
                          unsigned char const* rgba, float size, MontageMirror mode, float angle);
 
-// FUN_00559c10 -- LoadButtonMontage unless the montage is loaded.
+// LoadButtonMontage unless the montage is loaded.
 void ButtonMontageEnsure();
 
 // FUN_00559c20 — flush the "buttons" material batch (ScreenQuadFlush).

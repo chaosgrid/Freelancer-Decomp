@@ -4,7 +4,7 @@
 // the trigger's action list (trigger+0x08, FUN_06ecfc30) and executed in list order when the
 // trigger's condition matches (FUN_06eb9af0 / FUN_06eb82c0). The bodies are in MissionAct.cpp.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -49,7 +49,7 @@ public:
     void SetTriggerID(unsigned int id);
 
 protected:
-    CMissionScript* m_Mission; // +0x04
+    CMissionScript* m_Mission;
     unsigned int m_TriggerID;  // +0x08 ID_String
 };
 
@@ -59,7 +59,7 @@ class CActActTrig : public CAct
 {
 public:
     explicit CActActTrig(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7900
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec7920
 
 private:
@@ -85,7 +85,7 @@ class CActGcsClamp : public CAct
 {
 public:
     explicit CActGcsClamp(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec8b30
 
 private:
@@ -97,7 +97,7 @@ class CActRandomPop : public CAct
 {
 public:
     explicit CActRandomPop(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecdb50
 
 private:
@@ -116,14 +116,14 @@ class CActRandomPopSphere : public CAct
 {
 public:
     explicit CActRandomPopSphere(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecdb90
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecdc80
 
 private:
-    float m_CenterX; // +0x0c f0
-    float m_CenterY; // +0x10 f1
-    float m_CenterZ; // +0x14 f2
-    float m_Radius;  // +0x18 f3
+    float m_CenterX;
+    float m_CenterY;
+    float m_CenterZ;
+    float m_Radius;
     int m_Mode;      // +0x1c s4: "on" 0 (remove the exclusion sphere), "off" 1 (add it)
 };
 
@@ -132,8 +132,8 @@ class CActRpopAttClamp : public CAct
 {
 public:
     explicit CActRpopAttClamp(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
-    bool Execute() override;                 // LAB_06ece7a0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned char m_Clamp; // +0x0c get_value_bool(0)
@@ -144,7 +144,7 @@ class CActRpopTlAttacksEnabled : public CAct
 {
 public:
     explicit CActRpopTlAttacksEnabled(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ece7d0
 
 private:
@@ -156,8 +156,8 @@ class CActSave : public CAct
 {
 public:
     explicit CActSave(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec47e0
-    bool Execute() override;                 // FUN_06ec4820
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_SaveTriggerID; // +0x0c ID_String CreateID(s0)
@@ -169,8 +169,8 @@ class CActSetVibeOfferBaseHack : public CAct
 {
 public:
     explicit CActSetVibeOfferBaseHack(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecabc0
-    bool Execute() override;                 // FUN_06ecabe0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_BaseID; // +0x0c (ctor 0) pub::GetNicknameId(s0)
@@ -181,7 +181,7 @@ class CActAdjAcct : public CAct
 {
 public:
     explicit CActAdjAcct(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9ac0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec7ef0
 
 private:
@@ -193,8 +193,8 @@ class CActForceLand : public CAct
 {
 public:
     explicit CActForceLand(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec8a60
-    bool Execute() override;                 // LAB_06ec8ae0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_BaseID; // +0x0c pub::GetBaseID(s0 as TString<0x20>)
@@ -205,7 +205,7 @@ class CActGiveNNObjs : public CAct
 {
 public:
     explicit CActGiveNNObjs(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ebf6f0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecad80
 };
 
@@ -214,8 +214,8 @@ class CActPlayNN : public CAct
 {
 public:
     explicit CActPlayNN(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecabc0
-    bool Execute() override;                 // LAB_06ecd370
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_MessageID; // +0x0c pub::GetNicknameId(s0)
@@ -226,8 +226,8 @@ class CActPlaySoundEffect : public CAct
 {
 public:
     explicit CActPlaySoundEffect(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecabc0
-    bool Execute() override;                 // LAB_06ecd3c0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_SoundID; // +0x0c pub::GetNicknameId(s0)
@@ -238,8 +238,8 @@ class CActPobjIdle : public CAct
 {
 public:
     explicit CActPobjIdle(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ebf6f0
-    bool Execute() override;                 // LAB_06ecd510
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 };
 
 // Act_SetOffer: new(0x10), ctor FUN_06ec9300, vtable 06fb5cec. +0x0c = 0.
@@ -247,8 +247,8 @@ class CActSetOffer : public CAct
 {
 public:
     explicit CActSetOffer(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9ac0
-    bool Execute() override;                 // FUN_06ec9330
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_OfferID; // +0x0c get_value_int(0): mad-lib id of mission+0x68
@@ -259,8 +259,8 @@ class CActSetTitle : public CAct
 {
 public:
     explicit CActSetTitle(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9ac0
-    bool Execute() override;                 // FUN_06ec9ae0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_TitleID; // +0x0c get_value_int(0): mad-lib id of mission+0x50
@@ -271,7 +271,7 @@ class CActRevertCam : public CAct
 {
 public:
     explicit CActRevertCam(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ebf6f0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ece750
 };
 
@@ -280,11 +280,11 @@ class CActDebugMsg : public CAct
 {
 public:
     explicit CActDebugMsg(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec7af0
-    bool Execute() override;                 // LAB_06ea1460
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x80> m_Text; // +0x0c s0
+    FixedString<0x80> m_Text;
 };
 
 // Act_DisableEnc / Act_EnableEnc: new(0x30), ctors FUN_06ec8370 / FUN_06ec85b0, vtables
@@ -293,8 +293,8 @@ class CActDisableEnc : public CAct
 {
 public:
     explicit CActDisableEnc(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec83e0
-    bool Execute() override;                 // LAB_06ec8440
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x20> m_Encounter; // +0x0c [MsnRandEnc] nickname
@@ -304,11 +304,11 @@ class CActEnableEnc : public CAct
 {
 public:
     explicit CActEnableEnc(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec83e0
-    bool Execute() override;                 // LAB_06ec8620
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x20> m_Encounter; // +0x0c
+    FixedString<0x20> m_Encounter;
 };
 
 // Act_DisableTradelane: new(0x10), ctor FUN_06ec84c0, vtable 06fb5c10. +0x0c = 0.
@@ -316,8 +316,8 @@ class CActDisableTradelane : public CAct
 {
 public:
     explicit CActDisableTradelane(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecabc0
-    bool Execute() override;                 // LAB_06ec84f0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_RingID; // +0x0c pub::GetNicknameId(s0)
@@ -328,7 +328,7 @@ class CActDockRequest : public CAct
 {
 public:
     explicit CActDockRequest(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecabc0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec8570
 
 private:
@@ -342,8 +342,8 @@ class CActEnableManeuver : public CAct
 {
 public:
     explicit CActEnableManeuver(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec86d0
-    bool Execute() override;                 // LAB_06ec8710
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     int m_ManeuverID;         // +0x0c (ctor -1) BehaviorTypes::get_behavior_id(s0)
@@ -355,8 +355,8 @@ class CActLockManeuvers : public CAct
 {
 public:
     explicit CActLockManeuvers(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
-    bool Execute() override;                 // LAB_06ec5fa0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned char m_Lock; // +0x0c get_value_bool(0)
@@ -367,7 +367,7 @@ class CActHostileClamp : public CAct
 {
 public:
     explicit CActHostileClamp(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecafc0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecafe0
 
 private:
@@ -379,7 +379,7 @@ class CActNagClamp : public CAct
 {
 public:
     explicit CActNagClamp(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdb30
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ecb420
 
 private:
@@ -393,7 +393,7 @@ class CActPlayerEnemyClamp : public CAct
 {
 public:
     explicit CActPlayerEnemyClamp(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06eccb60
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06eccb90
 
 private:
@@ -406,12 +406,12 @@ class CActMovePlayer : public CAct
 {
 public:
     explicit CActMovePlayer(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecb370
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecb3d0
 
 private:
-    Vector m_Position; // +0x0c f0..f2
-    float m_RadiusSq;  // +0x18 f3 * f3
+    Vector m_Position;
+    float m_RadiusSq;
 };
 
 // Act_RemoveRTC: new(0x90), ctor FUN_06ece170, vtable 06fb5fe0. +0x0c TString<0x80> "".
@@ -423,7 +423,7 @@ public:
     bool Execute() override;                 // LAB_06ece1e0
 
 private:
-    FixedString<0x80> m_RTCFile; // +0x0c s0
+    FixedString<0x80> m_RTCFile;
 };
 
 // Act_SetNNHidden: new(0x14), ctor FUN_06ec8f20, vtable 06fb5c94. +0x0c = 0, +0x10 =
@@ -432,7 +432,7 @@ class CActSetNNHidden : public CAct
 {
 public:
     explicit CActSetNNHidden(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec8fa0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec8fe0
 
 private:
@@ -454,7 +454,7 @@ class CActSetNNObj : public CAct
 {
 public:
     explicit CActSetNNObj(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec90b0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec9150
 
 private:
@@ -469,8 +469,8 @@ class CActSetNNState : public CAct
 {
 public:
     explicit CActSetNNState(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9220
-    bool Execute() override;                 // LAB_06ec92e0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_ObjectiveID; // +0x0c ID_String CreateID(s0)
@@ -482,8 +482,8 @@ class CActNNIDs : public CAct
 {
 public:
     explicit CActNNIDs(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecc750
-    bool Execute() override;                 // FUN_06ecc7f0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     int m_TextID;      // +0x0c get_value_int(0)
@@ -496,8 +496,8 @@ class CActPlayMusic : public CAct
 {
 public:
     explicit CActPlayMusic(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecd160
-    bool Execute() override;                 // LAB_06ecd310
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     pub::Audio::Tryptich m_Music; // +0x0c ids s0..s3, +0x1c b5, +0x20 fade f4 (float bits)
@@ -510,7 +510,7 @@ class CActPlayerCanDock : public CAct
 {
 public:
     explicit CActPlayerCanDock(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecc910
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06eccb00
 
 private:
@@ -523,7 +523,7 @@ class CActPlayerCanTradelane : public CAct
 {
 public:
     explicit CActPlayerCanTradelane(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06eccc50
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ecce90
 
 private:
@@ -537,8 +537,8 @@ class CActDisableFriendlyFire : public CAct
 {
 public:
     explicit CActDisableFriendlyFire(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec81a0
-    bool Execute() override;                 // LAB_06ec8270
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     std::list<FixedString<0x30>> m_Labels;          // +0x0c s0.. (node 0x3c)
@@ -550,12 +550,12 @@ class CActSetInitialPlayerPos : public CAct
 {
 public:
     explicit CActSetInitialPlayerPos(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecd9e0
-    bool Execute() override;                 // FUN_06ecdad0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     Matrix m_Orientation; // +0x0c quaternion (W=f3, X=f4, Y=f5, Z=f6) through the math engine
-    Vector m_Position;    // +0x30 f0..f2
+    Vector m_Position;
 };
 
 // Act_DeactTrig: new(0x10), ctor FUN_06ec79e0, vtable 06fb5bb0.
@@ -564,7 +564,7 @@ class CActDeactTrig : public CAct
 {
 public:
     explicit CActDeactTrig(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7900
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec7a60
 
 private:
@@ -580,7 +580,7 @@ class CActAdjHealth : public CAct
 {
 public:
     explicit CActAdjHealth(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec4ec0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec4f00
 
 private:
@@ -593,12 +593,12 @@ class CActCallThorn : public CAct
 {
 public:
     explicit CActCallThorn(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec52e0
-    bool Execute() override;                 // LAB_06ec54b0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x30> m_Target;    // +0x0c "" / s1 / "Player"
-    FixedString<0x80> m_Script;    // +0x40 s0
+    FixedString<0x80> m_Script;
     Vector m_Position;         // +0xc4 (ctor 0) (i1, i2, i3) as floats
     int m_Mode;                // +0xd0 (ctor 0) 1 object, 2 position
 };
@@ -608,7 +608,7 @@ class CActCloak : public CAct
 {
 public:
     explicit CActCloak(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec5690
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec5700
 
 private:
@@ -628,7 +628,7 @@ class CActLockDock : public CAct
 {
 public:
     explicit CActLockDock(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec5d60
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec5e60
 
 private:
@@ -645,11 +645,11 @@ class CActDestroy : public CAct
 {
 public:
     explicit CActDestroy(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec7f90
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec8050
 
 private:
-    FixedString<0x30> m_Label;     // +0x0c s0
+    FixedString<0x30> m_Label;
     int m_DestroyMode;         // +0x40 (ctor 1) "EXPLODE" 1 / "SILENT" 0
 };
 
@@ -658,12 +658,12 @@ class CActLightFuse : public CAct
 {
 public:
     explicit CActLightFuse(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec5960
-    bool Execute() override;                 // LAB_06ec5a40
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x40> m_Fuse;      // +0x0c s1
-    FixedString<0x30> m_Label;     // +0x50 s0
+    FixedString<0x40> m_Fuse;
+    FixedString<0x30> m_Label;
     float m_Delay;             // +0x84 (ctor 0) optional f2
 };
 
@@ -673,11 +673,11 @@ class CActAddAmbient : public CAct
 {
 public:
     explicit CActAddAmbient(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec7b90
-    bool Execute() override;                 // LAB_06ec7c30
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x80> m_Path;      // +0x0c s0
+    FixedString<0x80> m_Path;
     int m_Handle;              // +0x90 (ctor -1)
     unsigned int m_RoomID;     // +0x94 (ctor 0) pub::GF::FindLocation(base, s1)
     unsigned int m_BaseID;     // +0x98 (ctor 0) pub::GetBaseID(s2)
@@ -688,11 +688,11 @@ class CActRemoveAmbient : public CAct
 {
 public:
     explicit CActRemoveAmbient(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec1be0
-    bool Execute() override;                 // FUN_06ece220
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x80> m_Path;      // +0x0c s0
+    FixedString<0x80> m_Path;
 };
 
 // Act_AddRTC: new(0x94), ctor FUN_06ec7cd0, vtable 06fb5bd4.
@@ -700,11 +700,11 @@ class CActAddRTC : public CAct
 {
 public:
     explicit CActAddRTC(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec7d40
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec7de0
 
 private:
-    FixedString<0x80> m_Path;       // +0x0c s0
+    FixedString<0x80> m_Path;
     unsigned char m_Repeatable; // +0x90 (ctor 0) s1 == "repeatable"
 };
 
@@ -713,12 +713,12 @@ class CActPilotParams : public CAct
 {
 public:
     explicit CActPilotParams(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecd410
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ecd4c0
 
 private:
     int m_FleeMode;            // +0x0c (not set by the ctor) DAT_06fce300 value of s1
-    FixedString<0x30> m_Label;     // +0x10 s0
+    FixedString<0x30> m_Label;
 };
 
 // Act_PopUpDialog: new(0x18), ctor FUN_06ecd560, vtable 06fb5f54.
@@ -726,8 +726,8 @@ class CActPopUpDialog : public CAct
 {
 public:
     explicit CActPopUpDialog(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecd5a0
-    bool Execute() override;                 // FUN_06ecd6a0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_TitleID;    // +0x0c (ctor 1) i0
@@ -747,7 +747,7 @@ class CActSetPriority : public CAct
 {
 public:
     explicit CActSetPriority(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecd840
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecd8b0
 
 private:
@@ -768,11 +768,11 @@ class CActSetFlee : public CAct
 {
 public:
     explicit CActSetFlee(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec8b90
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec8d40
 
 private:
-    FixedString<0x30> m_Npc;        // +0x0c s1
+    FixedString<0x30> m_Npc;
     int m_Mode;                 // +0x40 (ctor 2) SET_POS 0, SET_OBJ 1, CLEAR 2
     Vector m_Position;          // +0x44 SET_POS f2..f4 (not set by the ctor)
     FixedString<0x30> m_Target;     // +0x50 SET_OBJ s2
@@ -785,8 +785,8 @@ class CActSetLifeTime : public CAct
 {
 public:
     explicit CActSetLifeTime(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec8e00
-    bool Execute() override;                 // LAB_06ec8e70
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x30> m_Label;      // +0x0c s0 (an NPC, else a label of the +0xa4 NPCs)
@@ -799,11 +799,11 @@ class CActGiveMb : public CAct
 {
 public:
     explicit CActGiveMb(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecae40
-    bool Execute() override;                 // LAB_06ecace0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x30> m_Npc;        // +0x0c s0
+    FixedString<0x30> m_Npc;
     unsigned int m_ListID;      // +0x40 ID_String CreateID(s1): [MetaBehavior] nickname
 };
 
@@ -811,7 +811,7 @@ class CActGiveObjList : public CAct
 {
 public:
     explicit CActGiveObjList(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecae40
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecaec0
 
 private:
@@ -824,7 +824,7 @@ class CActInvulnerable : public CAct
 {
 public:
     explicit CActInvulnerable(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecb030
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecb0d0
 
 private:
@@ -839,7 +839,7 @@ class CActMarkObj : public CAct
 {
 public:
     explicit CActMarkObj(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec6050
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec60c0
 
 private:
@@ -852,7 +852,7 @@ class CActJumper : public CAct
 {
 public:
     explicit CActJumper(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ec5b00
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec5b40
 
 private:
@@ -904,11 +904,11 @@ class CActSetOrient : public CAct
 {
 public:
     explicit CActSetOrient(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec93d0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ec9470
 
 private:
-    FixedString<0x30> m_Label;       // +0x0c s0
+    FixedString<0x30> m_Label;
     Quaternion m_Orientation;   // +0x40 f1..f4 (W, X, Y, Z; not normalized; not set by the ctor)
 };
 
@@ -918,7 +918,7 @@ class CActRelocateForm : public CAct
 {
 public:
     explicit CActRelocateForm(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdd30
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ecdea0
 
 private:
@@ -931,8 +931,8 @@ class CActRelocateShip : public CAct
 {
 public:
     explicit CActRelocateShip(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecdd30
-    bool Execute() override;                 // LAB_06ece100
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x30> m_Label;     // +0x0c s0: a label
@@ -944,7 +944,7 @@ class CActRemoveCargo : public CAct
 {
 public:
     explicit CActRemoveCargo(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ece2d0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ece350
 
 private:
@@ -958,8 +958,8 @@ class CActRepChangeRequest : public CAct
 {
 public:
     explicit CActRepChangeRequest(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ece4c0
-    bool Execute() override;                 // LAB_06ece590
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned char m_Shown;               // +0x0c (ctor 0; Parse leaves it) -> mission +0x2cc
@@ -973,8 +973,8 @@ class CActStaticCam : public CAct
 {
 public:
     explicit CActStaticCam(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ece9b0
-    bool Execute() override;                 // FUN_06eceae0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     Transform m_Camera;        // +0x0c rotation (identity) from the normalized quaternion f3..f6,
@@ -988,7 +988,7 @@ class CActNNPath : public CAct
 {
 public:
     explicit CActNNPath(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecc420
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // LAB_06ecc610
 
 private:
@@ -1009,7 +1009,7 @@ public:
     bool Execute() override;                 // LAB_06eccfc0
 
 private:
-    FixedString<0x30> m_Npc;       // +0x0c s1
+    FixedString<0x30> m_Npc;
     Formation* m_Formation;   // +0x40 FUN_06efd1a0(CreateID(s0)) (not set by the ctor)
 };
 
@@ -1023,7 +1023,7 @@ public:
 
 private:
     FixedString<0x30> m_Label;     // +0x0c s0 (a label, or "Player")
-    FixedString<0x30> m_Faction;   // +0x40 s1
+    FixedString<0x30> m_Faction;
     unsigned int m_GroupID;    // +0x74 (ctor 0) pub::Reputation::GetReputationGroup(s1)
     float m_Value;             // +0x78 (ctor 0) f2, or the REP_* name of value 2
 };
@@ -1034,12 +1034,12 @@ class CActSetShipAndLoadout : public CAct
 {
 public:
     explicit CActSetShipAndLoadout(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9940
-    bool Execute() override;                 // LAB_06ec9a70
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x20> m_LoadoutName; // +0x0c with value 1 present: value 0 again (as retail)
-    FixedString<0x20> m_ShipName;    // +0x30 s0
+    FixedString<0x20> m_ShipName;
     EquipDescVector m_Loadout;   // +0x54 pub::GetLoadout of GetLoadoutID(s1) unless "none"
     unsigned int m_ShipArchID;   // +0x64 (ctor 0) pub::GetShipID(s0) unless "none"
 };
@@ -1049,12 +1049,12 @@ class CActSetVibe : public CAct
 {
 public:
     explicit CActSetVibe(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec9ea0
-    bool Execute() override;                 // LAB_06eca050
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
-    FixedString<0x30> m_LabelA;    // +0x0c s0
-    FixedString<0x30> m_LabelB;    // +0x40 s1
+    FixedString<0x30> m_LabelA;
+    FixedString<0x30> m_LabelB;
     float m_Lo;                // +0x74 (ctor 0) value 2
     float m_Hi;                // +0x78 (ctor 0) value 3, else value 2
 };
@@ -1064,7 +1064,7 @@ class CActSetVibeLbl : public CAct
 {
 public:
     explicit CActSetVibeLbl(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06eca130
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06eca2b0
 
 private:
@@ -1079,8 +1079,8 @@ class CActSetVibeLblToShip : public CAct
 {
 public:
     explicit CActSetVibeLblToShip(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06eca610
-    bool Execute() override;                 // FUN_06eca7a0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_FormationID; // +0x0c ID_String CreateID(s0): the +0xec multimap key
@@ -1094,8 +1094,8 @@ class CActSetVibeShipToLbl : public CAct
 {
 public:
     explicit CActSetVibeShipToLbl(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06eca920
-    bool Execute() override;                 // FUN_06ecaab0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x30> m_Ship;       // +0x0c s0 (label)
@@ -1114,7 +1114,7 @@ class CActSpawnShip : public CAct
 {
 public:
     explicit CActSpawnShip(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec63f0
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec6580
 
 private:
@@ -1141,8 +1141,8 @@ class CActSpawnShipRel : public CAct
 {
 public:
     explicit CActSpawnShipRel(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec6aa0
-    bool Execute() override;                 // FUN_06ec6c40
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
@@ -1167,7 +1167,7 @@ class CActSpawnSolar : public CAct
 {
 public:
     explicit CActSpawnSolar(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7450
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec7060
 
 private:
@@ -1182,28 +1182,28 @@ class CActSpawnFormation : public CAct
 {
 public:
     explicit CActSpawnFormation(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7450
-    bool Execute() override;                 // FUN_06ec71d0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     FixedString<0x30> m_Name;         // +0x0c s0: [MsnShip] / [MsnFormation] nickname
     Transform m_Placement;       // +0x40 / +0x64 as Act_SpawnSolar
-    unsigned char m_Position;    // +0x70
-    unsigned char m_Orientation; // +0x71
+    unsigned char m_Position;
+    unsigned char m_Orientation;
 };
 
 class CActSpawnLoot : public CAct
 {
 public:
     explicit CActSpawnLoot(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7450
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ec75d0
 
 private:
     FixedString<0x30> m_Name;         // +0x0c s0: [MsnLoot] nickname
     Transform m_Placement;       // +0x40 / +0x64 as Act_SpawnSolar
-    unsigned char m_Position;    // +0x70
-    unsigned char m_Orientation; // +0x71
+    unsigned char m_Position;
+    unsigned char m_Orientation;
 };
 
 // Act_StartDialog: new(0x18), ctor FUN_06ece7f0, vtable 06fb603c.
@@ -1211,7 +1211,7 @@ class CActStartDialog : public CAct
 {
 public:
     explicit CActStartDialog(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ece860
+    void Parse(INIReader& reader) override;
     bool Execute() override;                 // FUN_06ece8c0
 
 private:

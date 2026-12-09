@@ -10,14 +10,14 @@
 #include "CliLauncher.h" // EffectCompanion::Clear
 #include "Action_Explode.h" // Action_Explode::Create (FUN_005361e0)
 #include "Space/Objects/GameObj.h"   // CClientGameobj, ExplosionArchAddRef / Release, GameobjEffectListStorage::Remove (FUN_004fcef0)
-#include "Space/Objects/ClientObjDB.h"     // ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "Common/PhySys.h"    // PhySys::LinearImpulse
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/PhySys.h"
 #include "ParticleEffect.h"  // CliCreateEffectOneShot / CliCreateEffectWorldOneShot(On)
 #include "Common/Graphics/VisEffectArch.h"  // FindEffectArch / EffectArch::AddRef / EffectArch::Release
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"   // IEngine::GetInstanceTransform (vt+0xa0)
-#include "X86Math/X86Math.h"          // CI3DMathEngine
+#include "X86Math/X86Math.h"
 
 #include <algorithm>
 #include <cmath>
@@ -90,9 +90,9 @@ CClientFuse::~CClientFuse()
     // FUN_0052aab0: Fuse::~Fuse, then operator delete when bit 0 of the flag is set.
 }
 
+// Retail: 0x00529e10
 bool CClientFuse::Read(INIReader& reader)
 {
-    // FUN_00529e10.
     if (!ReadFuseValues(reader))
         return false;
     if (!reader.ReadHeader())
@@ -152,9 +152,9 @@ CClientFuseAction::~CClientFuseAction()
 {
 }
 
+// Retail: 0x0052b430
 void CClientFuseAction::UnTriggerAndSettle(unsigned short subObjID)
 {
-    // LAB_0052b430.
     std::vector<unsigned short>::iterator it =
         std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
     if (it != m_TriggeredSubObjs.end())
@@ -183,9 +183,9 @@ CFuseAction* CStartExplosionAction::Clone() const
     return copy;
 }
 
+// Retail: 0x0052b020
 bool CStartExplosionAction::Read(INIReader& reader)
 {
-    // FUN_0052b020.
     while (reader.ReadValue())
     {
         if (ReadFuseActionValue(reader))
@@ -209,9 +209,9 @@ bool CStartExplosionAction::Read(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0052b290
 int CStartExplosionAction::Load()
 {
-    // FUN_0052b290.
     m_ExplosionArch = Archetype::GetExplosion(m_Explosion);
     if (m_ExplosionArch != nullptr)
         ExplosionArchAddRef(m_ExplosionArch);
@@ -226,9 +226,9 @@ int CStartExplosionAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// Retail: 0x0052b150
 void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // LAB_0052b150.
     if (!IsTriggered())
     {
         // The explosion is looked up again by name (not +0x3c); only one whose process (+0x14)
@@ -264,6 +264,7 @@ void CStartExplosionAction::Trigger(unsigned sourceID, unsigned short subObjID)
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
+// Retail: 0x0052b430
 void CStartExplosionAction::UnTrigger(unsigned short subObjID)
 {
     UnTriggerAndSettle(subObjID);
@@ -288,17 +289,17 @@ CStartCameraParticlesAction::CStartCameraParticlesAction()
     m_Effect.Clear();
 }
 
+// Retail: 0x0052a1b0
 CFuseAction* CStartCameraParticlesAction::Clone() const
 {
-    // FUN_0052a1b0.
     CStartCameraParticlesAction* copy = new CStartCameraParticlesAction();
     copy->CopyArchProperties(*this);
     return copy;
 }
 
+// Retail: 0x0052b2e0
 bool CStartCameraParticlesAction::Read(INIReader& reader)
 {
-    // FUN_0052b2e0.
     while (reader.ReadValue())
     {
         if (ReadFuseActionValue(reader))
@@ -309,9 +310,9 @@ bool CStartCameraParticlesAction::Read(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0052b4a0
 int CStartCameraParticlesAction::Load()
 {
-    // FUN_0052b4a0.
     m_EffectArch = FindEffectArch(&m_Effect.ID);
     if (m_EffectArch != nullptr)
         m_EffectArch->AddRef(0);
@@ -326,9 +327,9 @@ int CStartCameraParticlesAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// Retail: 0x0052b370
 void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // LAB_0052b370.
     if (!IsTriggered())
     {
         // The host's transform is read before the id is tested.
@@ -349,14 +350,15 @@ void CStartCameraParticlesAction::Trigger(unsigned sourceID, unsigned short subO
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
+// Retail: 0x0052b430
 void CStartCameraParticlesAction::UnTrigger(unsigned short subObjID)
 {
     UnTriggerAndSettle(subObjID);
 }
 
+// Retail: 0x0052b350
 void CStartCameraParticlesAction::CopyArchProperties(CStartCameraParticlesAction const& other)
 {
-    // FUN_0052b350.
     CFuseAction::CopyArchProperties(other);
     m_Effect = other.m_Effect;
 }
@@ -386,17 +388,17 @@ CStartEffectAction::~CStartEffectAction()
     m_Companion.Clear();
 }
 
+// Retail: 0x0052a280
 CFuseAction* CStartEffectAction::Clone() const
 {
-    // FUN_0052a280.
     CStartEffectAction* copy = new CStartEffectAction();
     copy->CopyArchProperties(*this);
     return copy;
 }
 
+// Retail: 0x0052b5f0
 bool CStartEffectAction::Read(INIReader& reader)
 {
-    // FUN_0052b5f0.
     while (reader.ReadValue())
     {
         if (ReadFuseActionValue(reader))
@@ -470,9 +472,9 @@ bool CStartEffectAction::Read(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0052bf40
 int CStartEffectAction::Load()
 {
-    // FUN_0052bf40.
     m_EffectArch = FindEffectArch(&m_Effect.ID);
     if (m_EffectArch != nullptr)
         m_EffectArch->AddRef(0);
@@ -487,9 +489,9 @@ int CStartEffectAction::UnLoad()
     return CFuseAction::UnLoad();
 }
 
+// Retail: 0x0052bb00
 void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // LAB_0052bb00.
     if (!IsTriggered())
     {
         long engineIndex = -1;
@@ -597,9 +599,9 @@ void CStartEffectAction::Trigger(unsigned sourceID, unsigned short subObjID)
     CFuseAction::Trigger(sourceID, subObjID);
 }
 
+// Retail: 0x0052be90
 void CStartEffectAction::UnTrigger(unsigned short subObjID)
 {
-    // FUN_0052be90.
     std::vector<unsigned short>::iterator it =
         std::find(m_TriggeredSubObjs.begin(), m_TriggeredSubObjs.end(), subObjID);
     if (it != m_TriggeredSubObjs.end())
@@ -637,17 +639,17 @@ CClientImpulseAction::CClientImpulseAction()
     m_PosOffset = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x0052a360
 CFuseAction* CClientImpulseAction::Clone() const
 {
-    // FUN_0052a360.
     CClientImpulseAction* copy = new CClientImpulseAction();
     copy->CopyArchProperties(*this);
     return copy;
 }
 
+// Retail: 0x0052bf90
 bool CClientImpulseAction::Read(INIReader& reader)
 {
-    // FUN_0052bf90.
     while (reader.ReadValue())
     {
         if (ReadFuseActionValue(reader))
@@ -676,9 +678,9 @@ bool CClientImpulseAction::Read(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0052c0c0
 void CClientImpulseAction::Trigger(unsigned sourceID, unsigned short subObjID)
 {
-    // LAB_0052c0c0.
     if (!IsTriggered())
     {
         // FindHardpoint_PS here, not _OS.
@@ -777,17 +779,17 @@ CClientIgniteFuseAction::CClientIgniteFuseAction()
     m_FuseID.Clear();
 }
 
+// Retail: 0x0052a430
 CFuseAction* CClientIgniteFuseAction::Clone() const
 {
-    // FUN_0052a430.
     CClientIgniteFuseAction* copy = new CClientIgniteFuseAction();
     copy->CopyArchProperties(*this);
     return copy;
 }
 
+// Retail: 0x0052c340
 bool CClientIgniteFuseAction::Read(INIReader& reader)
 {
-    // FUN_0052c340.
     while (reader.ReadValue())
     {
         if (ReadFuseActionValue(reader))
@@ -840,9 +842,9 @@ void CClientIgniteFuseAction::CopyArchProperties(CClientIgniteFuseAction const& 
 // LAB_0052a530 tree dtor) is the std::map's own construction/destruction.
 std::map<unsigned, CClientFuse*> ClientFuseDB::s_Fuses;
 
+// Retail: 0x0052a680
 std::map<unsigned, CClientFuse*>& ClientFuseDB::Get()
 {
-    // FUN_0052a680.
     return s_Fuses;
 }
 
@@ -873,9 +875,9 @@ void ClientFuseDB::LoadAll()
         LoadFile(it->Data);
 }
 
+// Retail: 0x0052a7d0
 void ClientFuseDB::LoadFile(char const* path)
 {
-    // FUN_0052a7d0.
     INIReader reader;
     if (!reader.Open(path, false))
         return;

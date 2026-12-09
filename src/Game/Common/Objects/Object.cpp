@@ -17,11 +17,11 @@
 #include "ObjectInternal.h" // CmnCobject helpers defined below
 #include "X86Math/X86Math.h"
 
-#include "Common/IObjDB.h"   // IObjDB::GetZoneDB
+#include "Common/IObjDB.h"
 #include "Common/PhySys.h"
 #include "Common/PhyCollisionStateManager.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/Universe.h" // Universe::ISystem (CmnCobject::GetObjectDBSystemID)
+#include "Common/Universe.h"
 #include "Common/CmnMisc.h"
 
 #include "DALib/DALib.h"
@@ -66,17 +66,17 @@ namespace
     {
         switch (objectClass)
         {
-        case CObject::CLASS_OBJECT:          return &g_ClassLists[LIST_OBJECT];          // 063fc32c
-        case CObject::CLASS_MINE:            return &g_ClassLists[LIST_MINE];            // 063fc374
-        case CObject::CLASS_COUNTER_MEASURE:  return &g_ClassLists[LIST_COUNTER_MEASURE];  // 063fc368
-        case CObject::CLASS_BEAM:            return &g_ClassLists[LIST_BEAM];            // 063fc398
-        case CObject::CLASS_GUIDED:          return &g_ClassLists[LIST_GUIDED];          // 063fc38c
-        case CObject::CLASS_SOLAR:           return &g_ClassLists[LIST_SOLAR];           // 063fc35c
-        case CObject::CLASS_SHIP:            return &g_ClassLists[LIST_SHIP];            // 063fc3a4
-        case CObject::CLASS_LOOT:            return &g_ClassLists[LIST_LOOT];            // 063fc380
-        case CObject::CLASS_ASTEROID:        return &g_ClassLists[LIST_ASTEROID];        // 063fc350
-        case CObject::CLASS_EQUIPMENT_OBJ:    return &g_ClassLists[LIST_EQUIPMENT];       // 063fc338
-        case CObject::CLASS_DYNAMIC_ASTEROID: return &g_ClassLists[LIST_DYNAMIC_ASTEROID]; // 063fc344
+        case CObject::CLASS_OBJECT:          return &g_ClassLists[LIST_OBJECT];
+        case CObject::CLASS_MINE:            return &g_ClassLists[LIST_MINE];
+        case CObject::CLASS_COUNTER_MEASURE:  return &g_ClassLists[LIST_COUNTER_MEASURE];
+        case CObject::CLASS_BEAM:            return &g_ClassLists[LIST_BEAM];
+        case CObject::CLASS_GUIDED:          return &g_ClassLists[LIST_GUIDED];
+        case CObject::CLASS_SOLAR:           return &g_ClassLists[LIST_SOLAR];
+        case CObject::CLASS_SHIP:            return &g_ClassLists[LIST_SHIP];
+        case CObject::CLASS_LOOT:            return &g_ClassLists[LIST_LOOT];
+        case CObject::CLASS_ASTEROID:        return &g_ClassLists[LIST_ASTEROID];
+        case CObject::CLASS_EQUIPMENT_OBJ:    return &g_ClassLists[LIST_EQUIPMENT];
+        case CObject::CLASS_DYNAMIC_ASTEROID: return &g_ClassLists[LIST_DYNAMIC_ASTEROID];
         default:                            return nullptr;
         }
     }
@@ -207,9 +207,9 @@ CObject::CObject(CObject const& other)
     // source's live count.
 }
 
+// Retail: 0x062af440
 CObject::~CObject()
 {
-    // FUN_062af440
     RemoveFromClassList(this);
     // The field is not reset.
     if (m_EngineInstanceID != -1)
@@ -266,9 +266,9 @@ void* CObject::operator new(unsigned int size) noexcept
     }
 }
 
+// Retail: 0x062adc40
 void CObject::operator delete(void* ptr, unsigned int size)
 {
-    // FUN_062adc40
     switch (size)
     {
     case sizeof(CObject):
@@ -435,9 +435,9 @@ CObject* __cdecl CObject::FindFirst(Class objectClass)
     return obj;
 }
 
+// Retail: 0x062aee20
 CObject* __cdecl CObject::FindNext()
 {
-    // FUN_062aee20
     if (!g_FindActive || g_FindList == nullptr)
         return nullptr;
     if (g_FindNextIt == g_FindList->end())
@@ -480,9 +480,9 @@ int CObject::Update(float dt, unsigned flags)
     return 0;
 }
 
+// Retail: 0x062ad980
 float CObject::GetPhysicalRadiusR(Vector& outCenter) const
 {
-    // FUN_062ad980
     if (BodyPtr != nullptr)
         return PhySys::GetRadiusR(this, false, outCenter);
 
@@ -553,9 +553,9 @@ float CObject::HierarchyRadius(Vector& outCenter) const
     return GetPhysicalRadiusR(outCenter);
 }
 
+// Retail: 0x0627d120
 Vector CObject::GetVelocity() const
 {
-    // FUN_0627d120
     if (BodyPtr != nullptr)
     {
         return PhySys::GetVelocity(this);
@@ -588,9 +588,9 @@ Vector CObject::GetAngularVelocity() const
     return Vector{0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x062ada80
 void CObject::BeamObject(Vector const& pos, Matrix const& orient, bool attach)
 {
-    // FUN_062ada80
     PhySys::BeamR(this, pos, orient, attach);
 }
 
@@ -604,16 +604,16 @@ void CObject::EnableControllers()
     // FUN_062a8920 (shared). vtable +0x60.
 }
 
+// Retail: 0x062ad520
 void CObject::UnmakePhysical()
 {
-    // FUN_062ad520
     DisableControllers();
     PhySys::UnMakePhysicalR(this);
 }
 
+// Retail: 0x062ad4f0
 void CObject::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 {
-    // FUN_062ad4f0
     PhySys::ReMakePhysicalR(this, parms, radius);
     EnableControllers();
 }
@@ -631,9 +631,9 @@ long CObject::PartToInst(unsigned partID) const
     return -1;
 }
 
+// Retail: 0x0627d0b0
 Vector CObject::GetMomentOfInertia() const
 {
-    // FUN_0627d0b0
     if (BodyPtr != nullptr)
     {
         return PhySys::GetMomentOfInertia(this);
@@ -645,18 +645,18 @@ Vector CObject::GetMomentOfInertia() const
     return out;
 }
 
+// Retail: 0x0627d0e0
 void CObject::AddImpulse(Vector const& impulse)
 {
-    // FUN_0627d0e0
     if (BodyPtr != nullptr)
     {
         PhySys::LinearImpulse(this, impulse, 1.0f);
     }
 }
 
+// Retail: 0x0627d100
 void CObject::AddImpulse(Vector const& impulse, Vector const& point)
 {
-    // FUN_0627d100
     if (BodyPtr != nullptr)
     {
         PhySys::AddImpulseAtPoint(this, impulse, point);
@@ -674,9 +674,9 @@ unsigned CObject::InstToPart(long engineInst) const
     return 0;
 }
 
+// Retail: 0x0627d250
 bool CObject::IsShieldPart(unsigned partID) const
 {
-    // FUN_0627d250
     for (std::vector<PartMapEntry>::const_iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->PartID == partID)
@@ -685,9 +685,9 @@ bool CObject::IsShieldPart(unsigned partID) const
     return false;
 }
 
+// Retail: 0x062ad4c0
 bool CObject::FlagPartAsShield(unsigned partID)
 {
-    // FUN_062ad4c0
     for (std::vector<PartMapEntry>::iterator it = PartMap.begin(); it != PartMap.end(); ++it)
     {
         if (it->PartID == partID)
@@ -787,7 +787,8 @@ Vector CObject::GetCenterOfMass() const
     return m_WorldPosition;
 }
 
-// FUN_062a8920 (?ToggleIceCap@@YAX_N@Z), a bare RET in retail.
+// A bare RET in retail.
+// Retail: 0x062a8920
 void __cdecl ToggleIceCap(bool on)
 {
     (void)on;

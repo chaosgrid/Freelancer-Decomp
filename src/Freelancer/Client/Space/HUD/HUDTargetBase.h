@@ -25,7 +25,7 @@
 #include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
 #include "Interface/Controls/ButtonMover.h"
 #include "Interface/EventHandler.h"
-#include "Common/Fonts/FontString.h"   // HUDWideText
+#include "Common/Fonts/FontString.h"
 #include "HUD.h"
 #include "Common/Graphics/PartCache.h"
 #include "Space/Cameras/GameCam.h"
@@ -55,8 +55,8 @@ struct CSimple;
 // -------------------------------------------------------------------------------------------
 struct HUDInstanceBounds
 {
-    Vector Max; // +0x00
-    Vector Min; // +0x0c
+    Vector Max;
+    Vector Min;
 
     // FUN_004e65d0 -- root sphere (extent flag 0, centre through the instance transform, then
     // InverseTransform by Xform) gives Min = c - r, Max = c + r; every GetRelatedInstance(,1,)
@@ -70,16 +70,16 @@ struct HUDInstanceBounds
     // FUN_004e6580 -- *Out = (Max + Min) * 0.5; returns Out.
     Vector* GetCenter(Vector* out) const;
 
-    // FUN_004e69c0 -- for each child of Instance: unless bIncludeShieldParts,
+    // For each child of Instance: unless bIncludeShieldParts,
     // skip a shield part (CObject::is_shield_part of the instance's user-data object); otherwise
     // grow Min / Max by the child's sphere and recurse into it.
     void ExpandChildren(InstanceIndex instance, Transform const* xform, bool includeShieldParts);
 
-    // FUN_004e68d0 -- the part's extent radius; OutCenter = its extent centre moved to world
+    // The part's extent radius; OutCenter = its extent centre moved to world
     // space through the instance transform.
     float GetPartSphere(InstanceIndex instance, Vector* outCenter) const;
 
-    // FUN_004e6960 -- UserData(Instance)->is_shield_part(inst_to_part(Instance)) with both
+    // UserData(Instance)->is_shield_part(inst_to_part(Instance)) with both
     // CObject lookups inlined.
     bool IsShieldPart(InstanceIndex instance) const;
 };
@@ -96,22 +96,21 @@ Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector con
 struct HUDSpherePick
 {
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    Vector Origin;             // +0x00
+    Vector Origin;
     Vector Dir;                // +0x0c  unit
     // The original has a float here (+0x18) that Setup() sets to -1.0f; nothing reads it.
     // The original has a byte here (+0x4c) that the constructor sets to its argument; nothing
     // reads it.
     // The original has an int here (+0x50) that the constructor and Setup() set to -1; nothing
     // reads it.
-    int HitCount;               // +0x54
+    int HitCount;
     float BestKey;              // +0x58  -cosine of the best hit
     Vector HitPoint;           // +0x5c  ray point of the best hit
     Vector HitSurface;         // +0x68  sphere point of the best hit
 
-    // FUN_00422ba0
     explicit HUDSpherePick(unsigned char flag);
 
-    // FUN_00422bc0 -- Origin = From, Dir = normalize(To - From), the rest reset.
+    // Origin = From, Dir = normalize(To - From), the rest reset.
     void Setup(Vector const* from, Vector const* to);
 
     // FUN_00422e30 (recursive) -- children first (any hit makes the result
@@ -120,7 +119,7 @@ struct HUDSpherePick
     bool Test(InstanceIndex instance, float slack);
 };
 
-// FUN_00422c70 (cdecl) -- W = TransformXform(Xform, Center). t = (W - Origin) . Dir. t < 0:
+// W = TransformXform(Xform, Center). t = (W - Origin) . Dir. t < 0:
 // OutRay = Origin, cosine 1; else OutRay = Origin + t * Dir, cosine = t / |W - Origin|. Q =
 // OutRay - W; OutSurface = W + Q * (Radius / |Q|); when |Q| < Radius, OutRay = OutSurface.
 // Returns the cosine.
@@ -186,7 +185,7 @@ bool HUDIsUnvisitedSolar(CSimple const* object);
 // 0x004755b8.
 unsigned char HUDObjectVisitFlags(CObject const* object);
 
-// FUN_004d4d50 (cdecl) -- the type caption ids of a CSimple from TypeBits (+0xe0), first match:
+// The type caption ids of a CSimple from TypeBits (+0xe0), first match:
 // bit 0 -> 0x4a0, bit 1 -> 0x4a1, bit 2 -> 0x4a2, 0x8010 -> 0x4a3, 0x40 -> 0x4a4, 0x80 -> 0x4a5,
 // 0x100 -> 0x4a6, none -> 0x4a7. Callers: HUD_Target and five other retail sites.
 unsigned HUDObjectTypeIDs(CSimple const* object);
@@ -216,13 +215,13 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out);
 // and 0x506 + column (0x10 chars) formatted into ids 0x54d (0x40 chars). Out has no bound.
 void NavMapSectorName(Vector const* pos, wchar_t* out);
 
-// FUN_004e8060 (cdecl) -- the object-kind ids of TypeBits, first match: 1 -> 0x563, 2 -> 0x44b,
+// The object-kind ids of TypeBits, first match: 1 -> 0x563, 2 -> 0x44b,
 // 4 -> 0x564, 8 -> 0x565, 0x8010 -> 0x566, 0x20 -> 0x567, 0x40 -> 0x568, 0x80 -> 0x4fa,
 // 0x100 -> 0x44c, 0x200 -> 0x442, 0x400 -> 0x56a, 0x800 -> 0x56b, 0x1000 -> 0x56c,
 // 0x2000 -> 0x56d, none -> 0. Caller: HUDBuildObjectCaption.
 unsigned HUDObjectKindIDs(unsigned typeBits);
 
-// FUN_004e8d30 (cdecl) -- "A->B" for a trade-lane ring: walk PrevRing (+0x1d8) and NextRing
+// "A->B" for a trade-lane ring: walk PrevRing (+0x1d8) and NextRing
 // (+0x1dc) through ClientObjDB_FindObject to the two ends of the lane and take their
 // CSolar::get_tradelane_space_name; the order follows the player's side of the ring's plane
 // (its -z axis through TransformMatrix, normalised: player . n - ring . n > 0 swaps them).
@@ -260,7 +259,6 @@ public:
     // on (retail +0x388..+0x397, +0x4b4..+0x4cb and +0x4d4..) are left to the derived
     // constructors.
     CHUDTargetBase();
-    // FUN_004da630
     ~CHUDTargetBase() override;
 
     // --- HUDItem face, new slots 11..16 ---
@@ -276,36 +274,30 @@ public:
     virtual void HideExpandedControls(bool hide);
     // slot 14 (+0x38) FUN_00401e90 -- Draw calls it right after drawing m_ViewPanel.
     virtual void DrawViewObject();
-    // slot 15 (+0x3c) FUN_00401e90
     virtual void UpdateLabels();
     // slot 16 (+0x40) FUN_00401e90 -- SetViewObject calls it after re-pointing the view.
     virtual void OnViewObjectChanged();
 
     // --- WinControl face ---
-    // LAB_004e7d20
     bool HitTest(Vector const* ray) override;
-    // FUN_004e7980
     void Update() override;
-    // FUN_004e7890
     void Draw() override;
-    // FUN_004e7950
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // --- ButtonMover face ---
-    // FUN_004e79b0
     void OnMoveFinished() override;
 
-    // FUN_004e7e20 -- the equipment SubId of the HUDItem target (+0x28) when SubId is not
+    // The equipment SubId of the HUDItem target (+0x28) when SubId is not
     // SUBOBJ_ID_NONE and the target's CObject is a ship (class & 0x503 == 0x503), via
     // CEquipManager::FindByID. Otherwise null. Caller: HUD_Status.
     CEquip* FindTargetEquip(unsigned short subID);
 
 protected:
-    // FUN_004e6160 -- hide every collision group root in the part cache (MarkHidden, no
+    // Hide every collision group root in the part cache (MarkHidden, no
     // recursion), then every attached equipment root (mask 0x1fe0, with recursion).
     void HideGroupAndEquipParts();
 
-    // FUN_004e70e0 -- point m_ViewCamera (+0x3b8) at the viewed object for the
+    // Point m_ViewCamera (+0x3b8) at the viewed object for the
     // target view: the viewport is the hit box (m_HitCenter +- the half extents) projected through
     // the Win3D camera, shifted ScreenShift screen widths and inset by an eighth; half fov x 35;
     // the camera stands m_ViewRadius * 1.1 / tan(35) from the object's centre, either along the
@@ -331,10 +323,10 @@ protected:
     // when it is the sub-target and the mouse may pick. Not dimmed.
     void ColourEquipParts();
 
-    // FUN_004e75b0 -- mouse-over sub-target of the viewed object -> m_SubTargetID and the ToolTip.
+    // Mouse-over sub-target of the viewed object -> m_SubTargetID and the ToolTip.
     void UpdateSubTargetToolTip();
 
-    // FUN_004e79f0 -- ids_name of the part under screen point (X, Y); *OutSubId / *OutCount
+    // ids_name of the part under screen point (X, Y); *OutSubId / *OutCount
     // describe it (see .cpp).
     unsigned PickSubTarget(int x, int y, unsigned short* outSubID, int* outCount);
 
@@ -346,15 +338,15 @@ public:
     unsigned char GetExpanded() const { return m_Expanded; }
 
 protected:
-    float m_ViewRadius;                  // +0x388
-    Vector m_ViewCenter;                // +0x38c
-    BaseWatcher m_ViewObject;            // +0x398
-    PartCache m_PartCache;              // +0x3a0
-    unsigned short m_SubTargetID;        // +0x3b4
+    float m_ViewRadius;
+    Vector m_ViewCenter;
+    BaseWatcher m_ViewObject;
+    PartCache m_PartCache;
+    unsigned short m_SubTargetID;
     // Member offsets in the comments are the original's; the port's CGameCamera leaves out the
     // original's unused members, so the members after it sit lower.
-    CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4b0
-    unsigned char m_SubTargetPickEnabled; // +0x4b0
+    CGameCamera m_ViewCamera;
+    unsigned char m_SubTargetPickEnabled;
     Vector m_HitCenter;                 // +0x4b4  derived ctors (HUD_Target {-0.387, -0.29, -1})
     float m_HitHalfWidth;                // +0x4c0  HUD_Target 0.11
     float m_HitHalfHeight;               // +0x4c4  HUD_Target 0.11

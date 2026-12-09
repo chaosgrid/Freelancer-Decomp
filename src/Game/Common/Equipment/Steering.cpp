@@ -25,7 +25,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
+#include "ivp_physics/ivp_controller.h"
 
 #include <cstdarg>
 #include <cstdint>
@@ -45,13 +45,15 @@ using namespace CmnCequip;
 // The .text descriptions in this file give retail offsets. The port's PhySys::CController base
 // leaves out retail's unused +0x0c, so from there on every member of these classes sits 4 lower.
 
-// .text:06286e40: Controller(), then [this+0x10] = 0. Nothing past +0x10 -- the base ends there.
+// Controller(), then [this+0x10] = 0. Nothing past +0x10 -- the base ends there.
+// Retail: 0x06286e40
 CPhysControllerEquip::CPhysControllerEquip()
     : m_ControllerEnabled(false)
 {
 }
 
-// .text:06286e70: Controller's three dwords (+4/+8/+0xc), then the +0x10 byte.
+// Controller's three dwords (+4/+8/+0xc), then the +0x10 byte.
+// Retail: 0x06286e70
 CPhysControllerEquip::CPhysControllerEquip(CPhysControllerEquip const& other)
     : PhySys::CController(other)
     , m_ControllerEnabled(other.m_ControllerEnabled)
@@ -79,7 +81,6 @@ CPhysControllerEquip& CPhysControllerEquip::operator=(CPhysControllerEquip const
 
 bool CPhysControllerEquip::ControlObject(CObject* object)
 {
-    // 0x3b090
     if (!m_ControllerEnabled)
     {
         m_ControllerEnabled = true;
@@ -91,7 +92,6 @@ bool CPhysControllerEquip::ControlObject(CObject* object)
 
 bool CPhysControllerEquip::DisableController()
 {
-    // 0x3b0c0
     if (m_ControllerEnabled)
     {
         m_ControllerEnabled = false;
@@ -112,7 +112,8 @@ bool CPhysControllerEquip::IsControllerEnabled() const
 
 float const CSteering::AXIS_CHANGE_THRESHOLD = 1e-6f; // retail DAT_0639ecc8 = 0.000001, not 1e-12
 
-// .text:062bb5e0: base (+0x10 = 0), then +0x14 OwnerShip, +0x18 bActive, +0x1c..+0x24 zeroed.
+// Base (+0x10 = 0), then +0x14 OwnerShip, +0x18 bActive, +0x1c..+0x24 zeroed.
+// Retail: 0x062bb5e0
 CSteering::CSteering()
     : m_OwnerShip(nullptr)
     , m_Active(false)
@@ -122,7 +123,8 @@ CSteering::CSteering()
     m_AxisThrottle.z = 0.0f;
 }
 
-// .text:06287810: base copy (+4..+0x10), then +0x14 dword, +0x18 byte, +0x1c Vector.
+// Base copy (+4..+0x10), then +0x14 dword, +0x18 byte, +0x1c Vector.
+// Retail: 0x06287810
 CSteering::CSteering(CSteering const& other)
     : CPhysControllerEquip(other)
     , m_OwnerShip(other.m_OwnerShip)
@@ -155,7 +157,6 @@ bool CSteering::EnableController()
 
 bool CSteering::Activate(bool on)
 {
-    // 0x3bd0
     m_Active = on;
     return m_Active;
 }
@@ -257,7 +258,8 @@ void CSteering::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<I
 
 float const CNudgeEngine::NUDGE_CHANGE_THRESHOLD = 9.9999997e-05f; // retail DAT_0639e518 = ~1e-4, not 1e-8
 
-// .text:062ad220: same shape as CSteering's ctor -- OwnerShip (+0x14) is this class's own.
+// Same shape as CSteering's ctor -- OwnerShip (+0x14) is this class's own.
+// Retail: 0x062ad220
 CNudgeEngine::CNudgeEngine()
     : m_OwnerShip(nullptr)
     , m_Active(false)
@@ -267,7 +269,8 @@ CNudgeEngine::CNudgeEngine()
     m_CurrentNudge.z = 0.0f;
 }
 
-// .text:062878f0: base copy, then +0x14 OwnerShip, +0x18 bActive, +0x1c m_CurrentNudge.
+// Base copy, then +0x14 OwnerShip, +0x18 bActive, +0x1c m_CurrentNudge.
+// Retail: 0x062878f0
 CNudgeEngine::CNudgeEngine(CNudgeEngine const& other)
     : CPhysControllerEquip(other)
     , m_OwnerShip(other.m_OwnerShip)
@@ -376,14 +379,16 @@ void CNudgeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vecto
 // CStrafeEngine — strafe thruster controller
 // ============================================================
 
-// .text:062bb920: base (+0x10 = 0), then +0x14 OwnerShip and +0x18 m_CurrentStrafe zeroed.
+// Base (+0x10 = 0), then +0x14 OwnerShip and +0x18 m_CurrentStrafe zeroed.
+// Retail: 0x062bb920
 CStrafeEngine::CStrafeEngine()
     : m_OwnerShip(nullptr)
     , m_CurrentStrafe(STRAFE_NONE)
 {
 }
 
-// .text:06287a00: base copy, then +0x14 OwnerShip and +0x18 m_CurrentStrafe.
+// Base copy, then +0x14 OwnerShip and +0x18 m_CurrentStrafe.
+// Retail: 0x06287a00
 CStrafeEngine::CStrafeEngine(CStrafeEngine const& other)
     : CPhysControllerEquip(other)
     , m_OwnerShip(other.m_OwnerShip)
@@ -417,7 +422,6 @@ StrafeDir CStrafeEngine::GetStrafe() const
 
 void CStrafeEngine::SetStrafe(StrafeDir dir)
 {
-    // 0x5b940
     if (dir == m_CurrentStrafe)
         return;
 

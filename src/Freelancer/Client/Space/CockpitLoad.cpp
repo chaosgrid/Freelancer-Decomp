@@ -11,8 +11,8 @@
 #include "PlayerSpawn.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Common/IObjInspectImpl.h"  // IObjInspectImpl
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Space/HUD/HUD.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -36,7 +36,6 @@ namespace
     // Empty (instance -1); nothing in this file binds a mesh to it.
     static CCockpitMeshHolder g_CockpitMeshHolder;
 
-    // FUN_004c7290 — .data:00673560.
     bool g_CockpitResourceStringLoading = false;
 
 
@@ -85,7 +84,7 @@ bool InitPlayerCockpitSlice()
     // The first-person loader (FUN_005173c0) is what loads the cockpit mesh.
     CSpaceApp::LoadCockpitCameras(fullPath);
 
-    LoadHUDElementsFromINI(); // FUN_004c73d0
+    LoadHUDElementsFromINI();
 
     // The rest of FUN_0054ab40 continues in SpaceApp.cpp SpaceApp::Init.
     return true;

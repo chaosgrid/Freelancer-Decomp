@@ -11,7 +11,7 @@
 
 #include <cstdint>
 
-#include "../ivp_utility/ivp_u_vector.h" // IVP_U_Vector
+#include "../ivp_utility/ivp_u_vector.h"
 
 class IVP_Real_Object;
 class IVP_Compact_Ledge;
@@ -53,9 +53,9 @@ void IVP_Create_Exact_Mindists(IVP_Real_Object* Object0, IVP_Real_Object* Object
 // non-null, then null it. Name is this port's own.
 struct FCollisionIndexTable
 {
-    int16_t* Table = nullptr; // +0x00
-    int32_t Mask = 0;         // +0x04
-    int32_t bHeap = 0;        // +0x08
+    int16_t* Table = nullptr;
+    int32_t Mask = 0;
+    int32_t bHeap = 0;
 
     ~FCollisionIndexTable();
 };

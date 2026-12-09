@@ -127,9 +127,9 @@ namespace
 // IObjInspectImpl — core identity
 // ============================================================================
 
+// Retail: 0x062bf160
 int IObjInspectImpl::GetToughness() const
 {
-    // FUN_062bf160
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return 0;
@@ -169,9 +169,9 @@ Matrix const& IObjInspectImpl::GetOrientation() const
     return m_Object->GetOrientation();
 }
 
+// Retail: 0x062bf200
 long IObjInspectImpl::GetIndex() const
 {
-    // FUN_062bf200
     return m_Object->GetIndex();
 }
 
@@ -255,9 +255,9 @@ int IObjInspectImpl::GetStatus(float& health) const
     return 0;
 }
 
+// Retail: 0x062bf3d0
 int IObjInspectImpl::GetStatus(float& hitPts, float& maxHitPts) const
 {
-    // FUN_062bf3d0
     CSimple* s = InspectSimple(m_Object);
     if (s == nullptr) {
         return -3;
@@ -307,9 +307,9 @@ int IObjInspectImpl::GetShieldStatus(float& curHealth, float& maxHealth, bool& a
     return 0;
 }
 
+// Retail: 0x062bf540
 int IObjInspectImpl::GetData(void const*& outData) const
 {
-    // FUN_062bf540
     outData = nullptr;
     return -3;
 }
@@ -329,10 +329,10 @@ float IObjInspectImpl::GetTimeToAccelerate(float from, float to, float dt,
     return -1.0f;
 }
 
+// Retail: 0x062bf5a0
 float IObjInspectImpl::GetDistanceTravelled(float speed, float dt, float accel,
                                                ThrustEquipType type) const
 {
-    // FUN_062bf5a0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetDistanceTravelled(speed, dt, accel, type);
@@ -340,9 +340,9 @@ float IObjInspectImpl::GetDistanceTravelled(float speed, float dt, float accel,
     return -1.0f;
 }
 
+// Retail: 0x062bf5e0
 float IObjInspectImpl::GetInitialSpeedToCoastDistance(float speed, bool stop) const
 {
-    // FUN_062bf5e0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetInitialSpeedToCoastDistance(speed, stop);
@@ -350,9 +350,9 @@ float IObjInspectImpl::GetInitialSpeedToCoastDistance(float speed, bool stop) co
     return -1.0f;
 }
 
+// Retail: 0x062bf650
 float IObjInspectImpl::GetSpeed(float throttle, ThrustEquipType type) const
 {
-    // FUN_062bf650
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetSpeed(throttle, type);
@@ -360,9 +360,9 @@ float IObjInspectImpl::GetSpeed(float throttle, ThrustEquipType type) const
     return -1.0f;
 }
 
+// Retail: 0x062bf620
 float IObjInspectImpl::GetProjectedThrottle(float speed, ThrustEquipType type) const
 {
-    // FUN_062bf620
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetProjectedThrottle(speed, type);
@@ -370,9 +370,9 @@ float IObjInspectImpl::GetProjectedThrottle(float speed, ThrustEquipType type) c
     return -1.0f;
 }
 
+// Retail: 0x062bf720
 float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float dt) const
 {
-    // FUN_062bf720
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetTimeToAccelerateAngularly(from, to, dt);
@@ -380,10 +380,10 @@ float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float 
     return -1.0f;
 }
 
+// Retail: 0x062bf680
 float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float dt,
                                                          float maxSpeed) const
 {
-    // FUN_062bf680
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetTimeToAccelerateAngularly(from, to, dt, maxSpeed);
@@ -391,9 +391,9 @@ float IObjInspectImpl::GetTimeToAccelerateAngularly(float from, float to, float 
     return -1.0f;
 }
 
+// Retail: 0x062bf760
 float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float dt) const
 {
-    // FUN_062bf760
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetAngularDistanceTravelled(from, to, dt);
@@ -401,10 +401,10 @@ float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float d
     return -1.0f;
 }
 
+// Retail: 0x062bf6d0
 float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float dt,
                                                        float maxSpeed) const
 {
-    // FUN_062bf6d0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetAngularDistanceTravelled(from, to, dt, maxSpeed);
@@ -412,9 +412,9 @@ float IObjInspectImpl::GetAngularDistanceTravelled(float from, float to, float d
     return -1.0f;
 }
 
+// Retail: 0x062bf800
 float IObjInspectImpl::GetAngularSpeedXY(float speed, float maxSpeed) const
 {
-    // FUN_062bf800
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetAngularSpeedXY(speed, maxSpeed);
@@ -422,9 +422,9 @@ float IObjInspectImpl::GetAngularSpeedXY(float speed, float maxSpeed) const
     return -1.0f;
 }
 
+// Retail: 0x062bf7a0
 float IObjInspectImpl::GetProjectedAxisThrottleXY(float speed) const
 {
-    // FUN_062bf7a0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetProjectedAxisThrottleXY(speed);
@@ -432,9 +432,9 @@ float IObjInspectImpl::GetProjectedAxisThrottleXY(float speed) const
     return -1.0f;
 }
 
+// Retail: 0x062bf7d0
 float IObjInspectImpl::GetProjectedAxisThrottleZ(float speed) const
 {
-    // FUN_062bf7d0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetProjectedAxisThrottleZ(speed);
@@ -442,9 +442,9 @@ float IObjInspectImpl::GetProjectedAxisThrottleZ(float speed) const
     return -1.0f;
 }
 
+// Retail: 0x062bf840
 float IObjInspectImpl::GetAngularSpeedZ(float speed) const
 {
-    // FUN_062bf840
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetAngularSpeedZ(speed);
@@ -452,9 +452,9 @@ float IObjInspectImpl::GetAngularSpeedZ(float speed) const
     return -1.0f;
 }
 
+// Retail: 0x062bf870
 float IObjInspectImpl::GetMaxBankAngle() const
 {
-    // FUN_062bf870
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetMaxBankAngle();
@@ -473,9 +473,9 @@ int IObjInspectImpl::GetThrottle(float& outThrottle) const
     return -3;
 }
 
+// Retail: 0x062bf8d0
 int IObjInspectImpl::GetAxisThrottle(Vector& outThrottle) const
 {
-    // FUN_062bf8d0 (+0x24c)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outThrottle = sh->GetAxisThrottle();
@@ -484,9 +484,9 @@ int IObjInspectImpl::GetAxisThrottle(Vector& outThrottle) const
     return -3;
 }
 
+// Retail: 0x062bf910
 int IObjInspectImpl::GetNudgeVec(Vector& outVec) const
 {
-    // FUN_062bf910 (+0x274)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outVec = sh->GetNudgeVec();
@@ -495,9 +495,9 @@ int IObjInspectImpl::GetNudgeVec(Vector& outVec) const
     return -3;
 }
 
+// Retail: 0x062bf960
 int IObjInspectImpl::GetStrafeDir(StrafeDir& outDir) const
 {
-    // FUN_062bf960 (+0x298)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outDir = static_cast<StrafeDir>(sh->GetStrafeDir());
@@ -510,9 +510,9 @@ int IObjInspectImpl::GetStrafeDir(StrafeDir& outDir) const
 // IObjInspectImpl — combat / target
 // ============================================================================
 
+// Retail: 0x062bfa80
 int IObjInspectImpl::AreThrustersActive(bool& outActive) const
 {
-    // FUN_062bfa80
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outActive = sh->AnyThrustersOn();
@@ -521,9 +521,9 @@ int IObjInspectImpl::AreThrustersActive(bool& outActive) const
     return -3;
 }
 
+// Retail: 0x062bf9a0
 int IObjInspectImpl::IsCruiseActive(bool& outActive) const
 {
-    // FUN_062bf9a0
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         outActive = sh->IsCruiseActive();
@@ -633,9 +633,9 @@ int IObjInspectImpl::GetDockTarget(Uint& outDock) const
     return 0;
 }
 
+// Retail: 0x062bfdb0
 int IObjInspectImpl::GetZoneProps(unsigned long& outProps) const
 {
-    // FUN_062bfdb0
     CSimple* s = InspectSimple(m_Object);
     if (s == nullptr)
         return -3;
@@ -659,9 +659,9 @@ float IObjInspectImpl::GetScannerInterference() const
     return 0.0f;
 }
 
+// Retail: 0x062bfe20
 int IObjInspectImpl::GetPower(float& outPower) const
 {
-    // FUN_062bfe20 (+0x198)
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq != nullptr) {
         outPower = eq->GetPower();
@@ -683,9 +683,9 @@ int IObjInspectImpl::GetReputation(float& outRep, Uint const& groupID) const
     return 0;
 }
 
+// Retail: 0x062bfac0
 int IObjInspectImpl::GetAttitudeTowards(float& outAtt, IObjInspect const* other) const
 {
-    // FUN_062bfac0
     if (other == nullptr) {
         return -4;
     }
@@ -701,10 +701,10 @@ int IObjInspectImpl::GetAttitudeTowards(float& outAtt, IObjInspect const* other)
     return 0;
 }
 
+// Retail: 0x062bfb40
 int IObjInspectImpl::GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
                                                        float& outReverse) const
 {
-    // FUN_062bfb40
     if (other == nullptr) {
         return -4;
     }
@@ -720,9 +720,9 @@ int IObjInspectImpl::GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect co
     return 0;
 }
 
+// Retail: 0x062bfe60
 bool IObjInspectImpl::IsPlayer() const
 {
-    // FUN_062bfe60 (+0x2bd)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->IsPlayer();
@@ -783,10 +783,10 @@ int IObjInspectImpl::FindEquipment(unsigned short* const buf, Uint maxCount,
     return 0;
 }
 
+// Retail: 0x062bffe0
 int IObjInspectImpl::GetEquipmentStatus(EquipStatus& outStatus,
                                            unsigned short const& id) const
 {
-    // FUN_062bffe0
     CEqObj* eq = InspectEqObj(m_Object);
     if (eq == nullptr)
         return -3;
@@ -820,7 +820,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
     int intVal;
     switch (found->GetType())
     {
-    case EQUIP_TYPE_POWER:                                                       // 0x40000
+    case EQUIP_TYPE_POWER:
     {
         // Type 0 -> chargeRate (+0x74), type 4 -> Capacity (+0x70); 0.0f once destroyed.
         Archetype::CPowerArchetype const* const arch = static_cast<Archetype::CPowerArchetype const*>(found->EquipArch());
@@ -917,7 +917,7 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
             std::memcpy(out, &intVal, sizeof(intVal));
             return 0;
         }
-        default:                                                               // 4, 7, > 0xb
+        default:
             return -3;
         }
     }
@@ -945,10 +945,10 @@ int IObjInspectImpl::GetEquipmentVal(EquipmentVal& outVal, unsigned short const&
     }
 }
 
+// Retail: 0x062c0170
 int IObjInspectImpl::CanPointAt(bool& outCanPoint, unsigned short const& equipID,
                                     Vector const& point, float angle) const
 {
-    // FUN_062c0170
     CEGun* gun = nullptr;
     int const result = FindLiveGun(m_Object, equipID, gun);
     if (result != 0)
@@ -957,10 +957,10 @@ int IObjInspectImpl::CanPointAt(bool& outCanPoint, unsigned short const& equipID
     return 0;
 }
 
+// Retail: 0x062c00e0
 int IObjInspectImpl::IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
                                      float angle) const
 {
-    // FUN_062c00e0
     CEGun* gun = nullptr;
     int const result = FindLiveGun(m_Object, equipID, gun);
     if (result != 0)
@@ -969,9 +969,9 @@ int IObjInspectImpl::IsPointingAt(bool& outIsPointing, unsigned short const& equ
     return 0;
 }
 
+// Retail: 0x062c0050
 int IObjInspectImpl::GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const
 {
-    // FUN_062c0050
     CEGun* gun = nullptr;
     int const result = FindLiveGun(m_Object, equipID, gun);
     if (result != 0)
@@ -998,9 +998,9 @@ int IObjInspectImpl::GetSubtarget(unsigned short& outSub) const
     return -3;
 }
 
+// Retail: 0x062c0240
 int IObjInspectImpl::GetSubtargetCenterOfMass(Vector& outCenter) const
 {
-    // FUN_062c0240
     CShip const* ship = InspectShip(m_Object);
     if (ship == nullptr)
         return -3;
@@ -1066,9 +1066,9 @@ int IObjInspectImpl::GetScanlist(ScanList const*& outList, Uint type, bool flag)
     return 0;
 }
 
+// Retail: 0x062c0330
 int IObjInspectImpl::GetHoldLeft(float& outHold) const
 {
-    // FUN_062c0330
     CShip* ship = InspectShip(m_Object);
     if (ship != nullptr)
     {
@@ -1108,11 +1108,11 @@ bool IObjInspectImpl::HasDockHardpoints() const
     return false;
 }
 
+// Retail: 0x062c08c0
 int IObjInspectImpl::GetDockHardpoints(int index, TerminalType* type, Transform* xformA,
                                           Transform* xformB, Transform* xformC,
                                           float* distance) const
 {
-    // FUN_062c08c0
     if (m_Object == nullptr || !IsObjectClass(m_Object, CObject::CLASS_EQ_OBJ))
         return -5;
 
@@ -1248,9 +1248,9 @@ int IObjInspectImpl::ScanCargo(IObjRW* target, EquipDescVector& outCargo) const
     return 0;
 }
 
+// Retail: 0x062c02b0
 int IObjInspectImpl::GetFormationOffset(Vector& outOffset) const
 {
-    // FUN_062c02b0 (+0x1c0)
     CShip* sh = InspectShip(m_Object);
     if (sh == nullptr)
         return -3;
@@ -1289,9 +1289,9 @@ int IObjInspectImpl::GetFollowLeader(IObjRW*& outLeader) const
     return 0;
 }
 
+// Retail: 0x062c1130
 bool IObjInspectImpl::GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const
 {
-    // FUN_062c1130
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GenerateFollowOffset(leader, outXform);
@@ -1313,9 +1313,9 @@ int IObjInspectImpl::GetBehaviorID() const
     return eq->BehaviorIndex;
 }
 
+// Retail: 0x062c1190
 int IObjInspectImpl::GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const
 {
-    // FUN_062c1190
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
         return sh->GetFormationFollowers(outFollowers, maxCount);
@@ -1344,8 +1344,9 @@ int IObjInspectImpl::IsUsingTradelane(bool* outUsing) const
 // Helpers local to this file.
 namespace
 {
-    // FUN_062c2430 (cdecl), called only by get_lane_start. Self is the asking object, Ship the
+    // Called only by get_lane_start. Self is the asking object, Ship the
     // lane-entering one; InOutLane, when set, is the ring already chosen.
+    // Retail: 0x062c2430
     int ResolveLaneStart(IObjInspect const* self, IObjInspect const* ship, IObjInspect const*& inOutLane,
                          Vector& outStart, Vector& outDir, IObjDB* objectDB)
     {

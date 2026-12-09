@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "EngineLight.h" // CEngineLight
-#include "Common/MetaList.h"              // COwnerList, CMetaList, OwnerListDeleteData
+#include "EngineLight.h"
+#include "Common/MetaList.h"
 
 #include <stddef.h>
 
@@ -51,7 +51,7 @@ namespace Light
         // Inlined in FUN_00538b20: OwnerList<AnimFrame>(false) (FUN_00538ed0), empty name,
         // keyBuffers(true) (FUN_00538fe0).
         CAnimationArch();
-        // FUN_00538560: free() every spare key buffer, then ~MetaList<void>, then
+        // free() every spare key buffer, then ~MetaList<void>, then
         // ~OwnerList<AnimFrame>.
         virtual ~CAnimationArch();
 
@@ -80,17 +80,16 @@ void LightAnimationFreeAll();
 
 struct CGameLight;
 
-// Retail size 0x18.
 struct GameLightAnimSlot
 {
     Light::AnimFrame* Keys;      // +0x00 / Light+0xD4 private copy of Def's frames
-    int KeyCount;                // +0x04 / +0xD8
-    Light::CAnimationArch* Def;   // +0x08 / +0xDC
+    int KeyCount;
+    Light::CAnimationArch* Def;
     int CurrentIndex;            // +0x0C / +0xE0  (-1 = past end)
-    float Elapsed;               // +0x10 / +0xE4
+    float Elapsed;
     float RangeScale;            // +0x14 / +0xE8  light Range at bind
 
-    // FUN_005388e0 — __thiscall on Anim slot at Light+0xD4, RET 0x14
+    // __thiscall on Anim slot at Light+0xD4, RET 0x14
     //   Anim, RangeScale, IntensityScale, TimeScale, StartTime
     // Hands any previous key copy back to its AnimationArch, then takes Anim's first spare
     // keyBuffers entry (or mallocs count * 0x10), copies the frames in with Time *= TimeScale and
@@ -98,13 +97,12 @@ struct GameLightAnimSlot
     void BindAnimKeys(Light::CAnimationArch* anim, float rangeScale, float intensityScale,
                       float timeScale, float startTime);
 
-    // FUN_005386d0 — advance Slot by Dt and push colour/radius onto Light.
+    // Advance Slot by Dt and push colour/radius onto Light.
     void TickAnim(float dt, CGameLight* light);
 };
 
 class INIReader;
 
-// Retail size 0x12c.
 struct CGameLight : CEngineLight
 {
     CGameLight();
@@ -114,7 +112,7 @@ struct CGameLight : CEngineLight
     virtual void Tick(float dt);
     static void operator delete(void* memory);
 
-    // FUN_00537af0 — __cdecl
+    // __cdecl
     static CGameLight* CreatePoint(Vector const* pos3, unsigned char const rgb[3], float range);
 
     // FUN_005383c0 (cdecl, caller StarSysLeave): every GameLight on DAT_00675570 gets
@@ -134,42 +132,42 @@ struct CGameLight : CEngineLight
 
 private:
     CGameLight* m_ListNext;       // +0xC8 DAT_00675570 list
-    CGameLight* m_ListPrev;       // +0xCC
-    int m_RefCount;               // +0xD0
-    GameLightAnimSlot m_Anim;    // +0xD4
+    CGameLight* m_ListPrev;
+    int m_RefCount;
+    GameLightAnimSlot m_Anim;
     unsigned m_EngineIndex;       // +0xEC  -1 none
-    Transform m_LocalXform;       // +0xF0
+    Transform m_LocalXform;
     float m_VelocityX;             // +0x120 free-motion velocity: FUN_005377a0 sets it,
                                  // CGameLight::Tick adds Dt * it while EngineIndex is -1
-    float m_VelocityY;             // +0x124
-    float m_VelocityZ;             // +0x128
+    float m_VelocityY;
+    float m_VelocityZ;
 
 public:
-    // FUN_00537960 — __thiscall on GameLight, RET 0x10
+    // __thiscall on GameLight, RET 0x10
     // GameLightAnimSlot::BindAnimKeys(slot, Anim, Light->m_D3d.Range, IntensityScale, TimeScale, StartTime);
     // then RefCount++ and true when the slot holds keys.
     bool AttachAnim(Light::CAnimationArch* anim, float intensityScale, float timeScale,
                     float startTime);
 
-    // FUN_00537ac0 — RefCount++ at +0xD0.
+    // RefCount++ at +0xD0.
     void AddRef();
 
-    // FUN_00537ad0 — drop one ref; destroy at 0.
+    // Drop one ref; destroy at 0.
     int Release();
 
-    // FUN_00537a40 — __thiscall(INI_Reader*): feed every value of the current section to
+    // __thiscall(INI_Reader*): feed every value of the current section to
     // CEngineLight::ReadValue, then vtable slot 1 (enable). Retail caller: the [LightSource] branch of
     // the system loader.
     void Load(INIReader* reader);
 
-    // FUN_005379b0 — if Anim.Keys is set: hand the keys back to Def->keyBuffers (when Def is set),
+    // If Anim.Keys is set: hand the keys back to Def->keyBuffers (when Def is set),
     // then vtable slot 2 (disable), RefCount--, and the deleting destructor (slot 0) at <= 0.
     void AnimDetach();
 
     // FUN_005377a0 — copy velocity/offset float[3] into GameLight+0x120.
     void SetFreeMotionOffset(float const* offset);
 
-    // FUN_005377c0 -- bind to EngineIndex with LocalXform as the local frame, place the light
+    // Bind to EngineIndex with LocalXform as the local frame, place the light
     // at the instance's world transform times it, zero the free-motion velocity. No null
     // test: every caller tests the light first.
     void AttachLocalXform(int engineIndex, Transform const* localXform);
@@ -188,11 +186,11 @@ inline void GameLightVirtualDisable(CGameLight* light)
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_GameLightMath;
 
-// FUN_005374e0 — construct GameLight in place (EngineLightInit(-1) + GameLight fields).
+// Construct GameLight in place (EngineLightInit(-1) + GameLight fields).
 CGameLight* GameLightConstruct(CGameLight* light);
 
 
-// FUN_00538e80 — __cdecl; the first AnimationArch whose Name stricmps equal, else null.
+// __cdecl; the first AnimationArch whose Name stricmps equal, else null.
 Light::CAnimationArch* GameLightFindAnimByName(char const* name);
 
 
@@ -219,18 +217,17 @@ struct FLightGridPayload
     FLightGridPayload* Next; // +0
     CEngineLight* Light;     // +4
     int Ix;                  // +8
-    int Iz;                  // +0xc
-    int Range;               // +0x10
+    int Iz;
+    int Range;
 };
 
-// Retail size 0x20.
 struct FLightGridNode
 {
-    FLightGridNode* Child[4]; // +0,+4,+8,+0xc
-    FLightGridPayload* Payload; // +0x10
-    int CellX;                // +0x14
-    int CellZ;                // +0x18
-    int HalfSize;             // +0x1c
+    FLightGridNode* Child[4];
+    FLightGridPayload* Payload;
+    int CellX;
+    int CellZ;
+    int HalfSize;
 };
 
 extern FLightGridNode g_LightGridRoot;

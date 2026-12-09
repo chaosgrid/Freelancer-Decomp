@@ -19,7 +19,6 @@
 #include <cstring>
 #include <new>
 
-// Retail DAT_00674c7c … DAT_00674cb4.
 EffectVertexBatch g_EffectVertexBatch = {};
 unsigned char g_EffectVertexBatchDtorOnce = 0;
 CI3DMathEngine* g_EffectMathEngine = nullptr; // DAT_00674f50 (Effect.cpp math cache)
@@ -129,7 +128,8 @@ namespace
         }
     }
 
-    // FUN_00425640 — the shape's GPU texture handle for a frame, or 0 without a texture.
+    // The shape's GPU texture handle for a frame, or 0 without a texture.
+    // Retail: 0x00425640
     void* ResolveBeamTextureHandle(void* shapeObj, int frame)
     {
         return (static_cast<TexShape const*>(shapeObj))->GetGPUHandle(frame);
@@ -220,6 +220,7 @@ void EffectVertexBatch::GrowVertices()
     m_VertCapacity = m_VertCapacity + (unsigned)m_Growth;
 }
 
+// Retail: 0x0046ebc0
 void EffectVertexBatch::Reset()
 {
     m_VertCount = 0;
@@ -232,6 +233,7 @@ void EffectVertexBatch::Reset()
         GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
+// Retail: 0x0046eab0
 int EffectVertexBatch::Append(float x, float y, float z)
 {
     if (m_StripMode != 0)
@@ -263,6 +265,7 @@ int EffectVertexBatch::Append(float x, float y, float z)
     return m_VertCount - 1;
 }
 
+// Retail: 0x004fcb40
 void EffectVertexBatch::EnsureIndices(int needed)
 {
     if (m_IndexCapacity >= (unsigned)(m_IndexCount + needed))
@@ -270,6 +273,7 @@ void EffectVertexBatch::EnsureIndices(int needed)
     GrowIndexBuffer((unsigned)(m_Growth * 3));
 }
 
+// Retail: 0x004fc9a0
 void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsigned short i2)
 {
     if (m_IndexCapacity < (unsigned)(m_IndexCount + 3))
@@ -283,6 +287,7 @@ void EffectVertexBatch::PushTriangle(unsigned short i0, unsigned short i1, unsig
     m_IndexCount = m_IndexCount + 1;
 }
 
+// Retail: 0x004fca50
 void EffectVertexBatch::PushQuad(unsigned short i0, unsigned short i1, unsigned short i2,
                                   unsigned short i3)
 {

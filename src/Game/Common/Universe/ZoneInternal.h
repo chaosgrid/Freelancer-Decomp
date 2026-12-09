@@ -11,10 +11,10 @@
 #include "Zone.h"
 #include "Common/Archetype.h" // CacheString
 
-#include "Common/Csys.h"  // Acquire3DMathEngine (FUN_06391cf0)
+#include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "Common/Geometry.h" // Geometry::Sphere, ZoneFrame
-#include "Core/GeometryInternal.h" // MathTransposeTransformVia3DMathEngine
+#include "Core/GeometryInternal.h"
 #include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"
@@ -35,17 +35,17 @@ char const g_ZoneTypeNotSupported[] = "PCI - zone type not supported!\n";
 // Retail size 0x18.
 struct ZoneSegment
 {
-    Vector Start; // +0x00
-    Vector End;   // +0x0c
+    Vector Start;
+    Vector End;
 };
 
 // The plane FUN_0632f8b0 builds: unit normal, then the offset along it.
 struct CullPlane
 {
-    Vector Normal; // +0x00
-    float d;       // +0x0c
+    Vector Normal;
+    float d;
 
-    // FUN_0632f8b0 (thiscall): the plane through Point with normal N (ZoneCull.cpp).
+    // The plane through Point with normal N (ZoneCull.cpp).
     void Set(Vector const& point, Vector const& n);
 };
 
@@ -55,10 +55,10 @@ struct CullPlane
 struct ZoneEllipsoid
 {
 private:
-    Matrix m_Orientation; // +0x00
-    Vector m_Pos;         // +0x24
-    float m_Radius[3];    // +0x30
-    Matrix m_Scaled;      // +0x3c
+    Matrix m_Orientation;
+    Vector m_Pos;
+    float m_Radius[3];
+    Matrix m_Scaled;
 
 public:
     Matrix const& GetOrientation() const { return m_Orientation; }
@@ -71,7 +71,7 @@ public:
         m_Pos = pos;
     }
 
-    // FUN_06339f20. Each column of the matrix copy is scaled by that axis's squared radius
+    // Each column of the matrix copy is scaled by that axis's squared radius
     // (r*r kept on the x87 stack).
     void SetRadii(Vector const& radii)
     {
@@ -87,7 +87,7 @@ public:
         }
     }
 
-    // FUN_06339fb0: the smallest radius.
+    // The smallest radius.
     float MinRadius() const
     {
         float const r0 = m_Radius[0];
@@ -124,7 +124,7 @@ public:
     // FUN_0633cb50: which side of Plane the ellipsoid lies (ZoneCull.cpp).
     int PlaneSide(CullPlane const& plane) const;
 
-    // FUN_0633dd10: Point's distance outside the surface (ZoneCull.cpp).
+    // Point's distance outside the surface (ZoneCull.cpp).
     double SignedDistance(Vector const& point) const;
 };
 
@@ -136,7 +136,7 @@ inline CI3DMathEngine* ZoneMathEngine()
     return g_ZoneMathEngine;
 }
 
-// FUN_0628b030: this = {X, Y, Z}.
+// This = {X, Y, Z}.
 inline Vector MakeVector(float x, float y, float z)
 {
     Vector result;
@@ -146,39 +146,39 @@ inline Vector MakeVector(float x, float y, float z)
     return result;
 }
 
-// FUN_06288800: Out = A - B, per component, float stores.
+// Out = A - B, per component, float stores.
 inline Vector Vec3Sub(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x - b.x, a.y - b.y, a.z - b.z);
 }
 
-// FUN_062887d0: Out = A + B, per component, float stores.
+// Out = A + B, per component, float stores.
 inline Vector Vec3Add(Vector const& a, Vector const& b)
 {
     return MakeVector(a.x + b.x, a.y + b.y, a.z + b.z);
 }
 
-// FUN_06288830: Out = V * S, per component, float stores.
+// Out = V * S, per component, float stores.
 inline Vector Vec3Scale(Vector const& v, float s)
 {
     return MakeVector(s * v.x, s * v.y, s * v.z);
 }
 
-// FUN_06347e60: sqrt((x*x + y*y) + z*z), left on the stack.
+// sqrt((x*x + y*y) + z*z), left on the stack.
 inline double VecLength(Vector const& v)
 {
     return sqrt(((double)v.x * v.x + (double)(v.y) * v.y) +
                 (double)v.z * v.z);
 }
 
-// FUN_062c4780: (x*x + y*y) + z*z, left on the stack.
+// (x*x + y*y) + z*z, left on the stack.
 inline double VecLengthSq(Vector const& v)
 {
     return ((double)v.x * v.x + (double)(v.y) * v.y) +
            (double)v.z * v.z;
 }
 
-// FUN_062e25c0 (thiscall, RET 4): each component *= S, float stores.
+// Each component *= S, float stores.
 inline void VecScaleInPlace(Vector& v, float s)
 {
     v.x = s * v.x;
@@ -210,7 +210,7 @@ inline Vector EngineTransformXform(ZoneFrame const& frame, Vector const& src)
     return dst;
 }
 
-// FUN_062dbb90: Out = transpose(M) * Src through the shared 3DMathEngine.
+// Out = transpose(M) * Src through the shared 3DMathEngine.
 inline Vector MathTransposeTransform(Matrix const& m, Vector const& src)
 {
     Vector out;

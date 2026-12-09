@@ -44,7 +44,8 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildBeamDescriptorRamps);
     }
 
-    // FUN_06204ef0: as basic's clone.
+    // As basic's clone.
+    // Retail: 0x06204ef0
     Genresult DACOM_API CFLBeamAppearance::CloneNode(IDAComponent** out)
     {
         CFLBeamAppearance* const node = new (std::nothrow) CFLBeamAppearance(m_PrimaryIID, m_FactoryName);
@@ -89,6 +90,7 @@ namespace AlchemyImpl
     // node's: the basic update without a frame step; fields FUN_0620bc30, integrate
     // FUN_0620bda0. Dt is not clamped here.
     #pragma float_control(except, on, push)
+    // Retail: 0x0620de30
     Genresult DACOM_API CFLBeamAppearance::UpdateNode(float dt)
     {
         const double delta = LoadAppearanceScalar(dt);
@@ -97,7 +99,7 @@ namespace AlchemyImpl
         if (m_EmitterRefCount == 0 && m_InstanceListHead == nullptr)
             m_NodeFlags |= NODE_FLAG_LIFETIME_OVER;
         NameKey key;
-        key.Name = "???"; // DAT_06255804
+        key.Name = "???";
         key.CRC = m_Descriptor->TextureCRC;
         m_Texture.SetTexture(&key);
         if (m_Texture.GetHandle() == -1)
@@ -514,6 +516,7 @@ namespace AlchemyImpl
     } // namespace
 
     #pragma float_control(except, on, push)
+    // Retail: 0x06205720
     void CFLBeamAppearance::FillRibbon()
     {
         static const char BEAM_FIELD_NAME[12] = "FLBeamField";
@@ -667,6 +670,7 @@ namespace AlchemyImpl
     // (V alternates by ring parity against node+0xe1). FUN_06206020 opens with the same
     // sequence inline.
     #pragma float_control(except, on, push)
+    // Retail: 0x06205f00
     void CFLBeamAppearance::EvalRingParams(const BeamRingState& state, const PooledParticle* p,
                                           float* outHalfWidth, float* outRGBA, float* outV)
     {
@@ -720,6 +724,7 @@ namespace AlchemyImpl
     // view's first column, rail B along its second), joined to the previous ring by two
     // quads, or with flag 2 by eight triangles around a centre vertex.
     #pragma float_control(except, on, push)
+    // Retail: 0x06206020
     void CFLBeamAppearance::EmitRing(BeamRingState& state, const PooledParticle* p,
                                     const float* pos)
     {

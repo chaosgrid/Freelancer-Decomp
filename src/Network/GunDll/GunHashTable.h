@@ -21,9 +21,9 @@ public:
     // node of the bucket array itself.
     struct Node
     {
-        Node* Next;          // +0x00
-        Node* Prev;          // +0x04
-        ValueType* Value;        // +0x08
+        Node* Next;
+        Node* Prev;
+        ValueType* Value;
         unsigned long Bucket; // +0x0c bucket index; bit 31 marks a bucket head and a removed node
     };
 
@@ -72,13 +72,13 @@ public:
     long GetCount() const { return m_Count; }
 
 protected:
-    unsigned short m_BucketCount;   // +0x00
+    unsigned short m_BucketCount;
     unsigned short m_Mask;          // +0x02 BucketCount - 1
     Node* m_Buckets;               // +0x04 m_InlineBucket when BucketCount < 2
-    CompareFn m_Compare;             // +0x08
-    HashFn m_Hash;                   // +0x0c
-    TouchFn m_Touch;                 // +0x10
-    Node m_InlineBucket;           // +0x14
+    CompareFn m_Compare;
+    HashFn m_Hash;
+    TouchFn m_Touch;
+    Node m_InlineBucket;
     long m_Count;                   // +0x24 values in the table
     long m_IterationDepth;          // +0x28 ForEach calls in progress
 };

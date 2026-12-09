@@ -6,44 +6,44 @@
 // Retail: freelancer.exe, Client\space\Gamecam.cpp.
 
 #include "GameCam.h"
-#include "Common/Geometry.h"       // Geometry::Sphere
+#include "Common/Geometry.h"
 
 #include "Core/Player.h" // Get/SetPlayerVisitFlags, GetPlayerStarSystemID
-#include "Space/Effects/CliLauncher.h"  // CClientEquippedObj::ShipHandleEquipUpdate (FUN_00544d70)
+#include "Space/Effects/CliLauncher.h"
 #include "Common/Solar.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, CClientGameobj::m_ManagerKind (+0x1c)
-#include "Space/Objects/ClientObjDB.h"       // GetClientObjDB, ClientObjDB_GetKindHead (FUN_00540fc0)
+#include "Space/Objects/ClientObjDB.h"
 #include "Common/CmnMisc.h"
-#include "Common/Reputation.h"  // Reputation::Vibe::GetAffiliation
+#include "Common/Reputation.h"
 #include "Common/Universe.h"    // Universe::get_system, ISpatialPartition, SpatialFill
-#include "Space/CockpitLoad.h"       // SetCockpitResourceStringLoading (FUN_004c7290)
-#include "Common/Equip.h"      // CEquipTraverser
+#include "Space/CockpitLoad.h"
+#include "Common/Equip.h"
 #include "Common/Object.h"
-#include "Common/IObjInspectImpl.h"       // IObjRW
+#include "Common/IObjInspectImpl.h"
 #include "Core/GameOptions.h"
-#include "Core/FrameTimer.h"         // GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Space/HUD/HUD.h"
-#include "Space/HUD/HUDTarget.h"         // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Space/HUD/HUDTargetableObjects.h" // g_HUDTargetableObjects (DAT_00674b70), FUN_004f1da0
-#include "Common/Mouse.h"      // MouseIsArrowCursor (FUN_0041ddb0)
-#include "Common/Audio/SoundConfig.h" // EClientAudioMode
+#include "Space/HUD/HUDTarget.h"
+#include "Space/HUD/HUDTargetableObjects.h"
+#include "Common/Mouse.h"
+#include "Common/Audio/SoundConfig.h"
 #include "Space/Effects/JumpEffect.h"        // JumpShipEffect::ShakeAmplitude (FUN_00503e20)
 #include "Interface/KeyMap.h" // (Un)RegisterAcceleratorGroup, KeyMapIsCommandHeld (FUN_005784a0)
-#include "NeuroNet/NNModal.h"          // g_NNScreenUp (DAT_0067dcc8)
-#include "Space/PlayerBehavior.h"    // ToggleMouseFlightLock, SetPlayerBehaviorDirectionGated
-#include "Space/PlayerSpawn.h"       // GetPlayerConnectionID (DAT_00673344)
+#include "NeuroNet/NNModal.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "Space/Letterbox.h"
-#include "Common/Graphics/OpenGL.h"    // Win3DSetViewport (FUN_00422610), Win3DSetPipelineClearColor
-#include "Interface/Win3D.h"          // Win3DBroadcast (FUN_0059df40)
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/Win3D.h"
 
 #include <cstddef>
 #include <math.h>
 #include <new>
 #include <string.h>
-#include <windows.h>            // GetKeyState
+#include <windows.h>
 
-#include <stdlib.h>          // _stricmp
+#include <stdlib.h>
 
 const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG = 35.0f;   // the literal 0x420c0000
 
@@ -109,9 +109,9 @@ void CGameCamera::Construct()
     // retail +0xcc, the m_ClearColor bytes and retail +0xf7 are left as they are, as in retail.
 }
 
+// Retail: 0x0051ca80
 void CHUDCamera::Construct()
 {
-    // FUN_0051ca80.
     CGameCamera::Construct();
 
     // The secondary base's abstract table (0x005cbed8, one _purecall thunk) is installed first
@@ -169,9 +169,9 @@ void CGameCamera::BeginFrame()
     Win3DApplyCamera(AsCamera(space));
 }
 
+// Retail: 0x0051b500
 void CGameCamera::Clear()
 {
-    // FUN_0051b500.
     unsigned clearBits = 0;
     bool barsBlackened = false;
     float red = 0.0f;
@@ -262,9 +262,9 @@ CEqObj* GameCameraWatchedShip(const CGameCamera* cam)
     return GameCameraShipOf(GameCameraGetTarget(cam));
 }
 
+// Retail: 0x0051b450
 bool CGameCamera::Activate(int const* viewRect4)
 {
-    // FUN_0051b450.
     const bool applied = CSpaceCamera::SetViewport(viewRect4);
 
     // Guarded on that result (always true, see the header). Slot 0x5c is VIRTUAL: a HUDCamera
@@ -301,16 +301,16 @@ void CHUDCamera::Attach(IObjRW* object)
     HUDElementListSetTarget(hudTarget);
 }
 
+// Retail: 0x0051cb90
 void CHUDCamera::ApplyViewport(int const* viewRect4)
 {
-    // FUN_0051cb90.
     CGameCamera::ApplyViewport(viewRect4);
     HUDElementListSetViewport(viewRect4);
 }
 
+// Retail: 0x0051cad0
 bool CHUDCamera::Activate(int const* viewRect4)
 {
-    // FUN_0051cad0.
     SetCockpitResourceStringLoading(true);
     RegisterAcceleratorGroup("IDR_COCKPIT");
 
@@ -442,7 +442,8 @@ namespace
     const float SOLAR_QUERY_RADIUS = 20000.0f;
     const float ZONE_QUERY_RADIUS = 7500.0f;
 
-    // FUN_0051cc00: once a second, marks nearby solars, zones and factions as visited.
+    // Once a second, marks nearby solars, zones and factions as visited.
+    // Retail: 0x0051cc00
     void HUDCameraScanVisits()
     {
         if (IsLetterboxVisible())
@@ -602,9 +603,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0051d070
 void CHUDCamera::Update(float deltaSeconds)
 {
-    // FUN_0051d070 (slot 0x6c).
     //
     CEqObj* const ship = GameCameraWatchedShip(this);
 
@@ -667,7 +668,7 @@ void CHUDCamera::Update(float deltaSeconds)
             // The first frame after the key changed fires with no hardpoint list at all.
             g_HUDFireChanged = 0;
             firing->FireWeapons(nullptr, 0, &aim,
-                                (int)GetPlayerConnectionID());   // DAT_00673344
+                                (int)GetPlayerConnectionID());
         }
         else if (ship != nullptr)
         {
@@ -699,8 +700,8 @@ void CHUDCamera::Update(float deltaSeconds)
     UpdateHUDHazardWarning(deltaSeconds);
 
     // Function-local statics (guard bits 1 and 2 of DAT_00675268).
-    static Vector prevSteer = {0.0f, 0.0f, 0.0f};  // DAT_0067525c..DAT_00675264
-    static Vector lastSent = {0.0f, 0.0f, 0.0f};   // DAT_00675250..DAT_00675258
+    static Vector prevSteer = {0.0f, 0.0f, 0.0f};
+    static Vector lastSent = {0.0f, 0.0f, 0.0f};
 
     Vector steer;
     steer.x = g_HUDKeySteerNegX + g_HUDKeySteerPosX;

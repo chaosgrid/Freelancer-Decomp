@@ -7,19 +7,19 @@
 
 #include "NNInventory.h"        // NNItemFilterMode (FUN_0047e460), NN_FILTER_*,
                                                   // NNListHasLauncherFor (FUN_00482d80)
-#include "BaseMarket.h"  // GetClientLocationBaseMarket (FUN_0043a510)
+#include "BaseMarket.h"
 #include "Core/Player.h"                    // GetPlayerHealthScale (FUN_004c4f70),
                                                   // GetPlayerCollisionGroupList (FUN_004c3f00)
-#include "Common/Fonts/IDsStrings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "GameFlow/LocationController.h"         // GetClientLocationCurrentBase (DAT_0066873c)
+#include "Common/Fonts/IDsStrings.h"
+#include "GameFlow/LocationController.h"
 #include "Interface/Controls/ShipViewControl.h"          // CShipViewControl, ShipViewEquipDescHPClass
-#include "Interface/UISounds.h"                  // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "NeuroNet/NNMessaging.h"                // NNVoiceEnqueue (FUN_00489e80)
+#include "Interface/UISounds.h"
+#include "NeuroNet/NNMessaging.h"
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/GoodList.h"
-#include "Common/INIReader.h"             // StringAlloc
+#include "Common/INIReader.h"
 
 #include <string.h>
 #include <wchar.h>
@@ -52,9 +52,9 @@ InventoryShipModel::~InventoryShipModel()
     // FUN_004c6200; the EquipDescList member's own destructor frees the list.
 }
 
+// Retail: 0x004c6250
 void InventoryShipModel::Clear()
 {
-    // FUN_004c6250.
     Loadout.Clear();
     DPConnect = 0;
     if (ShipView != nullptr)
@@ -64,11 +64,11 @@ void InventoryShipModel::Clear()
     }
 }
 
+// Retail: 0x004c62b0
 void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char newDPConnect)
 {
-    // FUN_004c62b0 (RET 8).
     if (ShipView != nullptr)
-        ShipView->Reset(); // FUN_00583b90
+        ShipView->Reset();
     if (ShipArchID == 0)
         return;
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(ShipArchID);
@@ -81,8 +81,8 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
     DPConnect = newDPConnect;
     if (ShipView != nullptr)
     {
-        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0); // FUN_00585a90
-        ShipView->LoadEquipment(source);                          // FUN_005850f0
+        ShipView->LoadShip(&shipArch->Nickname, true, newDPConnect != 0);
+        ShipView->LoadEquipment(source);
     }
 
     SortFrom(source);
@@ -102,7 +102,7 @@ void InventoryShipModel::LoadShip(EquipDescList const* source, unsigned char new
         return;
 
     int const health = (int)((double)GetPlayerHealthScale() *
-                                        100.0); // FUN_004c4f70, DAT_005ca230
+                                        100.0);
     DamageBar->SetProperty(BAR_PROP_FILL, 100, (uintptr_t)health);
     DamageBar->SetProperty(WIN_PROP_TOOL_TIP, 0x408, 0);
 }
@@ -160,15 +160,15 @@ bool InventoryShipModel::AddItem(EquipDesc* desc, int count, bool playSound)
     desc->SetEquipped(false);
     Loadout.AddEquipmentItem(*desc, ArchIsCombinable(desc->ArchID));
     if (playSound)
-        PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO); // FUN_005645c0
+        PlayOrRewindUISoundSlot(UI_SOUND_LOAD_CARGO);
     desc->SetCount(saved);
     return true;
 }
 
+// Retail: 0x004c6530
 bool InventoryShipModel::MountItem(EquipDesc* desc, CacheString const* hardpoint, int count,
                                     bool playSound)
 {
-    // FUN_004c6530 (RET 0x10).
     if (desc == nullptr || ShipView == nullptr)
         return false;
 
@@ -281,32 +281,32 @@ void InventoryShipModel::PlayMountSound(unsigned archID)
     switch (arch->GetClassType())
     {
     case Archetype::A_CLASS_EQUIPMENT:       // 6
-    case Archetype::A_CLASS_COMMODITY:       // 0xa
-    case Archetype::A_CLASS_SCANNER:         // 0x14
-    case Archetype::A_CLASS_LIGHT:           // 0x15
-    case Archetype::A_CLASS_TRACTOR:         // 0x16
-    case Archetype::A_CLASS_REPAIR_DROID:     // 0x19
-    case Archetype::A_CLASS_CLOAKING_DEVICE:  // 0x1c
+    case Archetype::A_CLASS_COMMODITY:
+    case Archetype::A_CLASS_SCANNER:
+    case Archetype::A_CLASS_LIGHT:
+    case Archetype::A_CLASS_TRACTOR:
+    case Archetype::A_CLASS_REPAIR_DROID:
+    case Archetype::A_CLASS_CLOAKING_DEVICE:
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT05);
         break;
-    case Archetype::A_CLASS_POWER:           // 0xb
-    case Archetype::A_CLASS_SHIELD:          // 0xd
-    case Archetype::A_CLASS_SHIELD_GENERATOR: // 0xe
+    case Archetype::A_CLASS_POWER:
+    case Archetype::A_CLASS_SHIELD:
+    case Archetype::A_CLASS_SHIELD_GENERATOR:
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT04);
         break;
-    case Archetype::A_CLASS_ENGINE:          // 0xc
-    case Archetype::A_CLASS_THRUSTER:        // 0xf
+    case Archetype::A_CLASS_ENGINE:
+    case Archetype::A_CLASS_THRUSTER:
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT02);
         break;
-    case Archetype::A_CLASS_GUN:                   // 0x11
-    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER: // 0x13
-    case Archetype::A_CLASS_COUNTER_MEASURE:        // 0x21
+    case Archetype::A_CLASS_GUN:
+    case Archetype::A_CLASS_COUNTER_MEASURE_DROPPER:
+    case Archetype::A_CLASS_COUNTER_MEASURE:
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT01);
         break;
-    case Archetype::A_CLASS_MINE_DROPPER:     // 0x12
-    case Archetype::A_CLASS_PROJECTILE:      // 0x1e
-    case Archetype::A_CLASS_MUNITION:        // 0x1f
-    case Archetype::A_CLASS_MINE:            // 0x20
+    case Archetype::A_CLASS_MINE_DROPPER:
+    case Archetype::A_CLASS_PROJECTILE:
+    case Archetype::A_CLASS_MUNITION:
+    case Archetype::A_CLASS_MINE:
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_MOUNT03);
         break;
     default:
@@ -314,9 +314,9 @@ void InventoryShipModel::PlayMountSound(unsigned archID)
     }
 }
 
+// Retail: 0x004c6910
 void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint)
 {
-    // FUN_004c6910 (RET 8).
     if (desc == nullptr || ShipView == nullptr)
         return;
     if (_stricmp(desc->Hardpoint.Value, hardpoint) == 0) // DACOM stricmp
@@ -336,9 +336,9 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     PlayMountSound(desc->ArchID); // the same switch, inlined in retail
 }
 
+// Retail: 0x004c6a50
 bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
 {
-    // FUN_004c6a50 (RET 0xc).
     if (ShipView == nullptr)
         return false;
     if (item == nullptr)
@@ -353,8 +353,8 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
     {
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        int const hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield); // FUN_00583690
-        ShipView->SelectHPClass(hpClass, weapon, shield, flag);             // FUN_00585cd0
+        int const hpClass = ShipViewEquipDescHPClass(item, &weapon, &shield);
+        ShipView->SelectHPClass(hpClass, weapon, shield, flag);
         ShipView->SelectInstance(-1, false, 0);
         return true;
     }
@@ -378,18 +378,18 @@ namespace
     // Retail size 0x90.
     struct InventorySortRecord
     {
-        EquipDesc const* Desc;             // +0x00
-        CGoodInfo const* Good;              // +0x04
-        Archetype::CEquipmentArchetype* Arch;        // +0x08
-        unsigned char Usable;             // +0x0c
-        unsigned char HasName;            // +0x0d
-        wchar_t Name[0x40];                // +0x0e
+        EquipDesc const* Desc;
+        CGoodInfo const* Good;
+        Archetype::CEquipmentArchetype* Arch;
+        unsigned char Usable;
+        unsigned char HasName;
+        wchar_t Name[0x40];
     };
 } // namespace
 
+// Retail: 0x004c6b80
 void InventoryShipModel::SortFrom(EquipDescList const* source)
 {
-    // FUN_004c6b80 (RET 4).
     Loadout.Clear();
 
     int const count = (int)source->Count();
@@ -405,14 +405,14 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         record.Arch = Archetype::GetEquipment(item.ArchID);
         record.Usable = 1;
         record.HasName = 0;
-        int const filter = NNItemFilterMode(item.ArchID); // FUN_0047e460
+        int const filter = NNItemFilterMode(item.ArchID);
 
         // Usable: weapons / equipment need a free-able hardpoint, ammo a launcher in Source.
         if (good != nullptr && ShipView != nullptr)
         {
             if (filter == NN_FILTER_WEAPONS || filter == NN_FILTER_EQUIPMENT)
             {
-                if (ShipView->FindHardpointForGood(good->ID, true) == nullptr) // FUN_00585f20
+                if (ShipView->FindHardpointForGood(good->ID, true) == nullptr)
                     record.Usable = 0;
             }
             else if (filter == NN_FILTER_AMMO)
@@ -426,7 +426,7 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         {
             record.HasName = 1;
             GetIDsStringWWithRawFallback((unsigned)record.Arch->IDsName, record.Name,
-                                         0x40); // FUN_004347e0(DAT_0067eca8, ...)
+                                         0x40);
         }
     }
 
@@ -490,17 +490,17 @@ void InventoryShipModel::SortFrom(EquipDescList const* source)
         Loadout.Add(*records[(size_t)index].Desc);
 }
 
+// Retail: 0x004c6e70
 void InventoryShipModel::RefreshView()
 {
-    // FUN_004c6e70
     if (ShipView != nullptr)
         ShipView->LoadEquipment(&Loadout);
 }
 
+// Retail: 0x004c6f70
 int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* owner,
                          EquipDescList* saved)
 {
-    // FUN_004c6f70 (cdecl).
     unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)
         return 0;
@@ -543,12 +543,12 @@ int NNLoadoutResaleValue(EquipDescList const* list, InventoryShipModel const* ow
     return total;
 }
 
+// Retail: 0x004c6e90
 int NNShipResaleValue(unsigned shipArchID, bool applyCondition)
 {
-    // FUN_004c6e90 (cdecl).
     if (shipArchID == 0)
         return 0;
-    unsigned const baseID = GetClientLocationCurrentBase(); // DAT_0066873c
+    unsigned const baseID = GetClientLocationCurrentBase();
     if (baseID == 0)
         return 0;
     ClientMarket const* const market = GetClientLocationBaseMarket(baseID);

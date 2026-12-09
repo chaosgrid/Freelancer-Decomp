@@ -42,20 +42,20 @@ public:
     const Vector* DACOM_API GetPosition() override;          // LAB_00556a80  this + 0x80
     const Matrix* DACOM_API GetOrientation() override;       // LAB_00556a90  this + 0x5c
     int const* DACOM_API GetViewport() override;            // LAB_0040f380  this + 0x04
-    float DACOM_API GetHalfFovXDeg() override;              // LAB_00556630  +0x14
-    float DACOM_API GetFovYDeg() override;                  // LAB_00556640  +0x18
-    float DACOM_API GetZNear() override;                    // LAB_00556650  +0x1c
-    float DACOM_API GetZFar() override;                     // LAB_00556660  +0x20
-    float DACOM_API GetAspect() override;                   // LAB_00556670  +0x2c
+    float DACOM_API GetHalfFovXDeg() override;
+    float DACOM_API GetFovYDeg() override;
+    float DACOM_API GetZNear() override;
+    float DACOM_API GetZFar() override;
+    float DACOM_API GetAspect() override;
     double DACOM_API GetXScaleOverNear() override;          // LAB_00556680  +0x38 / +0x1c
-    double DACOM_API GetYScaleOverNear() override;          // LAB_00556690  +0x3c / +0x1c
+    double DACOM_API GetYScaleOverNear() override;
     int DACOM_API Project(float* outX, float* outY, float* outZ,
-                          const Vector* world) override;     // LAB_005568b0
+                          const Vector* world) override;
     void DACOM_API Unproject(Vector* outWorld3, float screenX,
-                             float screenY) override;       // LAB_00556950
+                             float screenY) override;
     int DACOM_API ClassifySphere(const Vector* center,
-                                 float radius) override;    // LAB_00556780
-    const Transform* DACOM_API GetViewTransform() override;     // LAB_00556aa0
+                                 float radius) override;
+    const Transform* DACOM_API GetViewTransform() override;
 
     // The common prefix's remaining slots, plus two port-only placeholders.
     int DACOM_API ProjectVec(Vector* out3, const Vector* world) override;
@@ -71,11 +71,11 @@ public:
     // Retail slot 21 (LAB_00556bb0): copy twelve floats -- orientation then position -- to +0x5c.
     void SetTransform(Transform const* transform);
 
-    // FUN_005564b0 -- non-virtual init from a ViewRect (null selects 0,0,639,479).
+    // Non-virtual init from a ViewRect (null selects 0,0,639,479).
     void InitFromViewRect(int const* viewRect4);
-    // FUN_005566a0 -- rebuild the X side plane and m_XScale from m_TanHalfFovX.
+    // Rebuild the X side plane and m_XScale from m_TanHalfFovX.
     void RebuildPlaneX();
-    // FUN_00556710 -- rebuild the Y side plane and YScale from m_TanHalfFovY.
+    // Rebuild the Y side plane and YScale from m_TanHalfFovY.
     void RebuildPlaneY();
 
     // One edge of m_Viewport (GetViewport is the ICamera slot).
@@ -126,7 +126,7 @@ private:
 // 35 / 0.25 / 1e6.
 CRoomCamera* RoomCameraCreate();
 
-// FUN_00556ca0 -- slot 17 with 1 (delete) on a non-null camera, bypassing the ref count.
+// Slot 17 with 1 (delete) on a non-null camera, bypassing the ref count.
 void RoomCameraDestroy(CRoomCamera* camera);
 
 // FUN_00556cb0 / 556cc0 / 556cd0 -- slots 19 / 20 / 21.
@@ -134,11 +134,11 @@ void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3);
 void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9);
 void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform);
 
-// FUN_00556ce0 -- set the horizontal half-angle; the aspect comes from the live viewport.
+// Set the horizontal half-angle; the aspect comes from the live viewport.
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg);
-// FUN_00556e00 -- store ZNear, then rebuild both planes from the stored half-angles.
+// Store ZNear, then rebuild both planes from the stored half-angles.
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear);
-// FUN_00556f10 -- store ZFar.
+// Store ZFar.
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar);
 
 // FUN_0041a390 (thiscall on a float[3]) -- scale by 1 / |v|, no zero test.

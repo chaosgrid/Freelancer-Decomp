@@ -7,8 +7,9 @@
 #include "../ivp_collision/ivp_mindist.h"
 
 // ============================================================================
-// FUN_0634bec0. +0x04 is not written.
+// +0x04 is not written.
 // ============================================================================
+// Retail: 0x0634bec0
 IVP_Material_Simple::IVP_Material_Simple(float FrictionValue, float ElasticityValue)
 {
     FrictionFactor = FrictionValue;
@@ -32,8 +33,9 @@ IVP_Material* IVP_Material_Manager::get_material_by_index(const IVP_U_Point* Wor
 }
 
 // ============================================================================
-// LAB_0634bcf0. The second side (+0x44) is asked first and spilled to float.
+// The second side (+0x44) is asked first and spilled to float.
 // ============================================================================
+// Retail: 0x0634bcf0
 float IVP_Material_Manager::get_friction_factor(IVP_Impact_Solver_Long_Term* Contact)
 {
     const float SecondSide = Contact->Materials[1]->get_friction_factor();
@@ -41,8 +43,9 @@ float IVP_Material_Manager::get_friction_factor(IVP_Impact_Solver_Long_Term* Con
 }
 
 // ============================================================================
-// LAB_0634bd20. As slot 1, but the first side (+0x40) is asked first.
+// As slot 1, but the first side (+0x40) is asked first.
 // ============================================================================
+// Retail: 0x0634bd20
 float IVP_Material_Manager::get_elasticity(IVP_Impact_Solver_Long_Term* Contact)
 {
     const float FirstSide = Contact->Materials[0]->get_elasticity();
@@ -50,8 +53,9 @@ float IVP_Material_Manager::get_elasticity(IVP_Impact_Solver_Long_Term* Contact)
 }
 
 // ============================================================================
-// LAB_0634bd50. First side first, summed.
+// First side first, summed.
 // ============================================================================
+// Retail: 0x0634bd50
 float IVP_Material_Manager::get_adhesion(IVP_Impact_Solver_Long_Term* Contact)
 {
     const float FirstSide = Contact->Materials[0]->get_adhesion();
@@ -59,9 +63,10 @@ float IVP_Material_Manager::get_adhesion(IVP_Impact_Solver_Long_Term* Contact)
 }
 
 // ============================================================================
-// LAB_0634bda0. Deletes through slot 4; retail's `this != null` test is the
+// Deletes through slot 4; retail's `this != null` test is the
 // delete expression's own.
 // ============================================================================
+// Retail: 0x0634bda0
 void IVP_Material_Manager::environment_will_be_deleted(IVP_Environment* Environment)
 {
     (void)Environment;

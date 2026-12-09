@@ -64,7 +64,7 @@ struct NNPromptPayload
 {
     int YesToolTipIDs; // [0] -- the OK / Yes box's tool tip; 0 keeps the default (see Create)
     int NoToolTipIDs;  // [1] -- the No box's tool tip
-    PromptMode Mode;   // [2] -- +0x33c
+    PromptMode Mode;
 };
 
 class CNNPrompt : public CWinControl, public CEventHandler
@@ -72,16 +72,11 @@ class CNNPrompt : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_00474a30: also ++DAT_0067dccc. Unlike NN_Error there is no FUN_0042d6c0.
     CNNPrompt();
-    // FUN_00472a20
     ~CNNPrompt() override;
 
-    // slot 9 FUN_00472ab0
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 FUN_00488960
     void Draw() override;
-    // slot 23 LAB_00473240
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_00473420
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00473070
@@ -90,9 +85,9 @@ public:
     // FUN_00473770 (RET 8) -- a list {StyleNode(StyleId)}, then the ids text (FUN_0057da40);
     // only when that loads is m_PromptText cleared and given the list.
     void SetPromptIDs(unsigned ids, unsigned short styleID);
-    // FUN_004738e0 (RET 8) -- m_PromptText cleared, StyleNode(StyleId), then every node of Text.
+    // m_PromptText cleared, StyleNode(StyleId), then every node of Text.
     void SetPromptRdl(RenderDisplayList const* text, unsigned short styleID);
-    // FUN_00473970 (RET 8) -- Which 0 is the Yes box, 1 the No box: its caption cleared,
+    // Which 0 is the Yes box, 1 the No box: its caption cleared,
     // StyleNode(0x828b), JustifyNode(1), then every node of Caption.
     void SetButtonRdl(int which, RenderDisplayList const* caption);
 
@@ -100,18 +95,18 @@ public:
     void SetEditText(std::wstring* value) { m_EditText = value; }
     void SetResult(PromptAnswer* value) { m_Result = value; }
 
-    // FUN_00473f70 (cdecl) -- mode 0. Raise (or reuse) the NN_Prompt, centre it, show Ids in style
+    // Mode 0. Raise (or reuse) the NN_Prompt, centre it, show Ids in style
     // 0x5c12, seed the edit with *Text, point the dialog at *Text and at a local result, capture the
     // mouse, then pump frames until it is gone. False when the message pump sees WM_QUIT; otherwise
     // result == 1 (OK or event 0x13). Text is not null-tested.
     static bool RunTextEntry(unsigned ids, std::wstring* text, bool updateServer,
                              int okToolTipIDs);
 
-    // FUN_004740f0 (cdecl) -- mode 1, the same loop. True only when the answer was Yes (result 1).
+    // Mode 1, the same loop. True only when the answer was Yes (result 1).
     static bool RunYesNo(unsigned ids, unsigned short styleID, bool updateServer,
                          int yesToolTipIDs, int noToolTipIDs);
 
-    // FUN_00474260 (cdecl) -- mode 2, the same loop with RDL text and captions. False on WM_QUIT
+    // Mode 2, the same loop with RDL text and captions. False on WM_QUIT
     // or when the dialog was closed without a choice (result 0: the X box or events 0xf / 0x12);
     // Yes (result 2) -> *OutChoice = 0, No (result 3) -> *OutChoice = 1; true. Any other result
     // (1, from ProcessMessage 0xf004) returns true and leaves *OutChoice alone.
@@ -123,14 +118,14 @@ private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has a byte here (+0x330) that nothing writes or reads.
     // The original has a byte here (+0x331) that the constructor zeroes; nothing reads it.
-    PromptAnswer* m_Result;                // +0x334
-    std::wstring* m_EditText;               // +0x338
-    PromptMode m_Mode;                      // +0x33c
-    CRichTextWin* m_PromptText;              // +0x340
-    CRichTextEditWin* m_PromptEdit;          // +0x344
-    CWinControl* m_PromptExit;               // +0x348
-    CRichTextWireButtonControl* m_PromptNo;  // +0x34c
-    CRichTextWireButtonControl* m_PromptYes; // +0x350
+    PromptAnswer* m_Result;
+    std::wstring* m_EditText;
+    PromptMode m_Mode;
+    CRichTextWin* m_PromptText;
+    CRichTextEditWin* m_PromptEdit;
+    CWinControl* m_PromptExit;
+    CRichTextWireButtonControl* m_PromptNo;
+    CRichTextWireButtonControl* m_PromptYes;
 
 private:
     // Port-only helper for the edit-text copy retail inlines at every close path.

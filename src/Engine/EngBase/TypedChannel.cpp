@@ -42,7 +42,8 @@ bool IsTypedChannelType(unsigned long type)
 }
 
 
-// FUN_0661af30: slot 1 (+0x04) of the base table and of types 1 / 2 / 4; type 6 calls it first.
+// Slot 1 (+0x04) of the base table and of types 1 / 2 / 4; type 6 calls it first.
+// Retail: 0x0661af30
 unsigned long CTypedChannel::BindHeader(const PlayHeader* header)
 {
     LoopFlags = header->LoopFlags;
@@ -165,7 +166,8 @@ namespace
     }
 } // namespace
 
-// FUN_0661adc0: slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
+// Slot 7 (+0x1C) of the base table and of types 2 / 4 / 6; type 1 calls it first.
+// Retail: 0x0661adc0
 unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
 {
     BindOut.Kind = map[0];
@@ -205,6 +207,7 @@ unsigned long CTypedChannel::BindMap(unsigned long* map, void* bind)
     return bytes == 0x1C ? 1 : 0;
 }
 
+// Retail: 0x0661b830
 unsigned long CScalarTypedChannel::BindMap(unsigned long* map, void* bind)
 {
     const unsigned long bound = CTypedChannel::BindMap(map, bind);
@@ -222,21 +225,25 @@ unsigned long CTypedChannel::GetType()
     return 8;
 }
 
+// Retail: 0x0661b870
 unsigned long CScalarTypedChannel::GetType()
 {
     return 1;
 }
 
+// Retail: 0x0661d040
 unsigned long CVectorTypedChannel::GetType()
 {
     return 2;
 }
 
+// Retail: 0x0661b940
 unsigned long CQuatTypedChannel::GetType()
 {
     return 4;
 }
 
+// Retail: 0x0661b8a0
 unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
 
@@ -265,6 +272,7 @@ unsigned long CScalarTypedChannel::InterpolatePose(float* out, const float* a, c
     return (unsigned long)((size_t)out);
 }
 
+// Retail: 0x0661b950
 unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     Quaternion rightCopy = {right[0], right[1], right[2], right[3]};
@@ -288,6 +296,7 @@ unsigned long CQuatTypedChannel::InterpolatePose(float* out, const float* left, 
     return (unsigned long)((size_t)out);
 }
 
+// Retail: 0x0661cfa0
 unsigned long CVectorTypedChannel::InterpolatePose(float* out, const float* a, const float* b, double alpha)
 {
     const double d0 = (double)(b[0]) - (double)(a[0]);
@@ -320,8 +329,9 @@ unsigned long CTypedChannel::Apply(const float* left, const float* right, double
     return 0;
 }
 
-// LAB_0661b820: slots 0 and 3 of the base table, one bare RET 14h; InterpolatePose has the same
+// Slots 0 and 3 of the base table, one bare RET 14h; InterpolatePose has the same
 // body and is folded with it by the linker.
+// Retail: 0x0661b820
 unsigned long CTypedChannel::Interpolate(float* out, const float* left, const float* right, double alpha)
 {
     (void)out;
@@ -331,6 +341,7 @@ unsigned long CTypedChannel::Interpolate(float* out, const float* left, const fl
     return 0;
 }
 
+// Retail: 0x0661b820
 unsigned long CTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     (void)out;
@@ -365,7 +376,8 @@ unsigned long CTypedChannel::Step(Vector* out, float dt)
     return 0;
 }
 
-// FUN_0661af70: header[0] is the start time.
+// Header[0] is the start time.
+// Retail: 0x0661af70
 unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
 {
     const unsigned long bits = BitCast<unsigned long>(*time);
@@ -384,7 +396,7 @@ unsigned long DACOM_API CTypedChannel::TimePlayable(const float* time)
     return 1;
 }
 
-// FUN_0661ad90.
+// Retail: 0x0661ad90
 unsigned long DACOM_API CTypedChannel::TryBindIfTimeValid(const PlayHeader* header)
 {
     const unsigned long ok = TimePlayable(&header->StartTime);
@@ -393,8 +405,9 @@ unsigned long DACOM_API CTypedChannel::TryBindIfTimeValid(const PlayHeader* head
     return ok;
 }
 
-// FUN_0661b070: pose the channel at its current time -- or, once it has stopped (PlayFlags
+// Pose the channel at its current time -- or, once it has stopped (PlayFlags
 // bit 1), at the end it ran into -- without advancing it.
+// Retail: 0x0661b070
 void CTypedChannel::ApplyFromArchetype()
 {
     PlayFlags |= CHANNEL_PLAY_FLAG;
@@ -426,8 +439,9 @@ void CTypedChannel::ApplyFromArchetype()
                                      (const float*)right, alpha);
 }
 
-// FUN_0661b120: gather the archetype keys between T0 and T1 into Buf, recursing across the
+// Gather the archetype keys between T0 and T1 into Buf, recursing across the
 // end of a looping or ping-pong channel.
+// Retail: 0x0661b120
 unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, float* buf,
                                      unsigned long cap, unsigned long* count)
 {
@@ -523,9 +537,10 @@ unsigned long CTypedChannel::Collect(float t0, float t1, unsigned long mode, flo
     return 1;
 }
 
-// FUN_0661b420: advance the channel by Dt * Rate and pose it. Answers 1
+// Advance the channel by Dt * Rate and pose it. Answers 1
 // when a non-looping channel has run off its end this tick and nothing has posed it since
 // (PlayFlags bit 0 clear); an owner-driven channel answers whatever its owner does.
+// Retail: 0x0661b420
 unsigned long CTypedChannel::Tick(float dt)
 {
     unsigned long result = 0;
@@ -705,7 +720,8 @@ unsigned long CPosQuatTypedChannel::SetOverlayPos(const Vector* target)
     return BitCast<unsigned long>(target->z);
 }
 
-// LAB_0661bc80: lerp position, slerp quaternion (3DMath +0x58). Not IK.
+// Lerp position, slerp quaternion (3DMath +0x58). Not IK.
+// Retail: 0x0661bc80
 unsigned long CPosQuatTypedChannel::InterpolatePose(float* out, const float* left, const float* right, double alpha)
 {
     PosQuatSample* const outPose = reinterpret_cast<PosQuatSample*>(out);
@@ -775,7 +791,7 @@ unsigned long CPosQuatTypedChannel::Apply(const float* left, const float* right,
     return BitCast<unsigned long>(sample->Quat.z);
 }
 
-// LAB_0661afe0.
+// Retail: 0x0661afe0
 unsigned long CTypedChannel::SetTime(float time)
 {
     if (time == -1.0f)
@@ -798,20 +814,22 @@ unsigned long CTypedChannel::SetTime(float time)
     return 1;
 }
 
-// LAB_0661cf90.
+// Retail: 0x0661cf90
 unsigned long CPosQuatTypedChannel::GetType()
 {
     return 6;
 }
 
-// LAB_06612190: copies the dword at +0x3C and returns it. No null checks.
+// Copies the dword at +0x3C and returns it. No null checks.
+// Retail: 0x06612190
 unsigned long CScalarTypedChannel::CopySampled(float* out)
 {
     out[0] = m_Sampled[0];
     return BitCast<unsigned long>(m_Sampled[0]);
 }
 
-// LAB_066121b0, type-4 slot 6: 16 bytes from +0x3C. No null checks.
+// Type-4 slot 6: 16 bytes from +0x3C. No null checks.
+// Retail: 0x066121b0
 unsigned long CQuatTypedChannel::CopySampled(float* out)
 {
     out[0] = m_Sampled.w;
@@ -821,14 +839,16 @@ unsigned long CQuatTypedChannel::CopySampled(float* out)
     return (unsigned long)((size_t)out);
 }
 
-// LAB_066121d0, type-2 slot 6: 12 bytes from +0x3C. No null checks.
+// Type-2 slot 6: 12 bytes from +0x3C. No null checks.
+// Retail: 0x066121d0
 unsigned long CVectorTypedChannel::CopySampled(float* out)
 {
     TypedCopyVec3(out, &m_Sampled.x);
     return (unsigned long)((size_t)out);
 }
 
-// LAB_066121f0: 12 bytes from +0x78 and 16 from +0x84; returns Out+0xC. No null checks.
+// 12 bytes from +0x78 and 16 from +0x84; returns Out+0xC. No null checks.
+// Retail: 0x066121f0
 unsigned long CPosQuatTypedChannel::CopySampled(float* out)
 {
     TypedCopyVec3(out, &m_AppliedPos.x);
@@ -839,7 +859,8 @@ unsigned long CPosQuatTypedChannel::CopySampled(float* out)
     return (unsigned long)((size_t)(out + 3));
 }
 
-// LAB_0661c6d0: Delta is at +0x60.
+// Delta is at +0x60.
+// Retail: 0x0661c6d0
 unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
 {
     m_Delta.x += add->x;
@@ -850,13 +871,15 @@ unsigned long CPosQuatTypedChannel::AddOverlayPos(const Vector* add)
     return (unsigned long)((size_t)add);
 }
 
-// LAB_06612240: +0x78. No null check.
+// +0x78. No null check.
+// Retail: 0x06612240
 float* CPosQuatTypedChannel::GetSampled()
 {
     return &m_AppliedPos.x;
 }
 
-// LAB_0661c5c0, the type-6 table's slot 0x30.
+// The type-6 table's slot 0x30.
+// Retail: 0x0661c5c0
 unsigned long CPosQuatTypedChannel::TouchMapped(Vector* outPos, Vector* outSampledPos)
 {
     const unsigned char* keyA = nullptr;
@@ -902,7 +925,8 @@ void CPosQuatTypedChannel::SampleXform(float time, const float** keyA, const flo
     Acquire3DMathEngine()->TransformMatrix(*xformed, m_Orientation, v);
 }
 
-// LAB_0661c320, the type-6 table's slot 0x34.
+// The type-6 table's slot 0x34.
+// Retail: 0x0661c320
 unsigned long CPosQuatTypedChannel::UpdateDeltaRate(float dt)
 {
     const float shifted = (double)(Rate) < 0.0
@@ -940,7 +964,8 @@ void CPosQuatTypedChannel::ScaledFrame(unsigned char last, Vector* out)
     out->z = scaled.z * TranslationScale;
 }
 
-// LAB_0661bd30, the type-6 table's slot 0x38.
+// The type-6 table's slot 0x38.
+// Retail: 0x0661bd30
 unsigned long CPosQuatTypedChannel::Step(Vector* out, float dt)
 {
     const float ratedDt = dt * Rate;
@@ -1044,7 +1069,7 @@ unsigned long CPosQuatTypedChannel::SetOverlayExtra(const Matrix* orient)
     Quaternion quat = {pose[3], pose[4], pose[5], pose[6]};
     EngineInstance* instance = BindOut.Instance;
     const Matrix* instanceOrient = g_AnimEngine->GetInstanceOrientation((InstanceIndex)instance);
-    Matrix transposed;                                         // FUN_0661caa0
+    Matrix transposed;
     transposed.e[0][0] = instanceOrient->e[0][0];
     transposed.e[0][1] = instanceOrient->e[1][0];
     transposed.e[0][2] = instanceOrient->e[2][0];
@@ -1094,20 +1119,23 @@ unsigned long CTypedChannel::UpdateDeltaRate(float dt) { (void)dt; return 0; }
 // function in the three tables. The three Apply bodies below are the same code (the sample sits
 // at +0x3C in each class) and are folded by the linker.
 unsigned long CScalarTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(m_Sampled, left, right, alpha); }
-float* CScalarTypedChannel::GetSampled() { return m_Sampled; } // LAB_066121a0 (+0x3C)
+// Retail: 0x066121a0
+float* CScalarTypedChannel::GetSampled() { return m_Sampled; }
 
 // Type 2 (06629168): 2 LAB_0661b880, 3 LAB_0661cfa0, 5 LAB_0661d040, 6 LAB_066121d0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
 unsigned long CVectorTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.x, left, right, alpha); }
-float* CVectorTypedChannel::GetSampled() { return &m_Sampled.x; } // LAB_066121a0
+// Retail: 0x066121a0
+float* CVectorTypedChannel::GetSampled() { return &m_Sampled.x; }
 
 // Type 4 (0662912c): 2 LAB_0661b880, 3 LAB_0661b950, 5 LAB_0661b940, 6 LAB_066121b0,
 // 7 FUN_0661adc0 (the base's), 11 LAB_066121a0; the rest as the base.
 unsigned long CQuatTypedChannel::Apply(const float* left, const float* right, double alpha) { return InterpolatePose(&m_Sampled.w, left, right, alpha); }
-float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; } // LAB_066121a0
+// Retail: 0x066121a0
+float* CQuatTypedChannel::GetSampled() { return &m_Sampled.w; }
 
 // ---- Typed-channel construction (retail operator new + ctor chain) ----------------------------
-// FUN_0661acd0.
+// Retail: 0x0661acd0
 void CTypedChannel::ResetPlayState()
 {
     Time = 0.0f;

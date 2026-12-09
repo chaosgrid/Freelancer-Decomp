@@ -11,7 +11,7 @@
 #include "Common/Graphics/MeshHolder.h" // CMeshHolder (Ship +0x108, FUN_00420d40)
 #include "Common/Explosion.h"
 #include "Common/Archetype.h"
-#include "Space/Effects/EffectBase.h" // EffectCompanion / EffectListNode
+#include "Space/Effects/EffectBase.h"
 #include "Common/Csys.h" // Transform (Ship +0x118)
 #include "Common/Equip.h" // INotify
 #include "Common/Object.h"
@@ -76,14 +76,14 @@ enum class ClientGameobjKind : int
     NONE = 0,
     SHIP = 1,
     SOLAR = 2,
-    BEAM = 3, // FUN_0052dde0
-    GUIDED = 4, // FUN_0053d080
-    MINE = 5, // FUN_0053ca40
-    COUNTER_MEASURE = 6, // FUN_0053cd70
-    LOOT = 7, // FUN_0053e470
+    BEAM = 3,
+    GUIDED = 4,
+    MINE = 5,
+    COUNTER_MEASURE = 6,
+    LOOT = 7,
     MED_ASTEROID = 8, // FUN_00524cb0 (CliAsteroidMed.h)
     DYNAMIC_ASTEROID = 9, // FUN_00526650 (CliDynamicAsteroidGameobj.h)
-    DEBRIS = 10, // FUN_00530620 / FUN_005306e0
+    DEBRIS = 10,
 };
 
 // CClientShipGameobj::m_JumpState, set by SetJumpState (FUN_005437d0). The update (FUN_00545050)
@@ -142,14 +142,13 @@ private:
 
 protected:
     EffectListNode* m_Head;       // +0x04  sentinel node, operator_new(0x18), next/prev = self
-    int m_Count;                   // +0x08
+    int m_Count;
 
 private:
-    // FUN_004fd420 -- a new node before Where with a copy of Payload, ++count.
+    // A new node before Where with a copy of Payload, ++count.
     EffectListNode* InsertBefore(EffectListNode* where, EffectCompanion const* payload);
 };
 
-// Retail size 0xc.
 struct GameobjEffectList : public GameobjEffectListStorage
 {
     explicit GameobjEffectList(unsigned char inAllocatorByte)
@@ -171,7 +170,7 @@ struct GameobjEffectList : public GameobjEffectListStorage
 struct GameobjSound
 {
     unsigned SourceID;    // +0x00  sound owner / source id (FUN_0053a4c0)
-    ISoundSource* Source; // +0x04
+    ISoundSource* Source;
 };
 
 struct CClientEquip;
@@ -286,7 +285,7 @@ public:
     // FUN_0053a9c0 / FUN_0053a9d0: read / write +0xa4.
     unsigned char GetFieldA4() const { return m_FactionDiscovered; }
     void SetFieldA4(unsigned char value) { m_FactionDiscovered = value; }
-    // FUN_0053a9e0: the address of the font string at +0x48.
+    // The address of the font string at +0x48.
     FontString* GetFontString48() { return &m_HUDLabel; }
     // FUN_0053a9f0: Flags bit 3, but only while +0x7c still equals the surface width
     // DAT_00610850; false otherwise.
@@ -295,7 +294,7 @@ public:
     // surface width DAT_00610850.
     void SetFlag3(bool value);
 
-    // FUN_00539f90: the surface-hit particle -- a new ParticleEffect for EffectArch->VisEffect
+    // The surface-hit particle -- a new ParticleEffect for EffectArch->VisEffect
     // in one of the three m_HitEffects slots, attached at Pos / Normal in object space -- then
     // PlayHitSound(SourceId, EffectArch->SndEffect, Pos). Skipped entirely for the player's
     // ship while SURFACE_HIT_EFFECTS (option 0x38) is off. The fifth argument is never read:
@@ -331,7 +330,7 @@ public:
     void ClearEffects(int effectType) { m_EffectList.Clear(effectType); }
     void SweepEffects() { m_EffectList.Sweep(); }
 
-    // FUN_005397f0 -- the object narrowed to a CSimple ((class & 3) == 3, else null, used with
+    // The object narrowed to a CSimple ((class & 3) == 3, else null, used with
     // no test), then CSimple::SetOwnerPlayer(PlayerId). Callers: the IClient system-switch-out
     // and land handlers.
     void SetOwnerPlayer(unsigned playerID);
@@ -419,10 +418,10 @@ public:
     // first wrapper on the +0xb8 list whose Equip is it; null when none is.
     CClientEquip* FindEquipFX(unsigned short equipID);
 
-    // FUN_00533080 — destroy every wrapper in Host+0xb8 and free list nodes.
+    // Destroy every wrapper in Host+0xb8 and free list nodes.
     void ClearEquipFX();
 
-    // FUN_00533160 — find equip by id, dispatch on its EquipType (14 arms), insert the wrapper at
+    // Find equip by id, dispatch on its EquipType (14 arms), insert the wrapper at
     // Host+0xb8.
     void CreateEquipFX(unsigned short equipID);
 
@@ -491,7 +490,7 @@ public:
     // 111 +0x1bc LAB_00547530: the CSimple's m_TypeBits (+0xe0).
     virtual unsigned GetTypeBits() const;
 
-    // FUN_00547550: bWatchListed = (bWatch == 1), then join or leave the watch list.
+    // bWatchListed = (bWatch == 1), then join or leave the watch list.
     // The first argument is not read.
     void SetWatchListed(int unused, int watch);
 };

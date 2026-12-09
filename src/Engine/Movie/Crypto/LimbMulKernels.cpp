@@ -87,7 +87,8 @@ void __stdcall MultiplyOneLimbPairs(unsigned int* left, unsigned int* right, uns
 // Helpers local to this file.
 namespace
 {
-    // 0x06acd574. Both limbs are loaded before the first store.
+    // Both limbs are loaded before the first store.
+    // Retail: 0x06acd574
     void SquareTwoLimbs(unsigned int a0, unsigned int a1, unsigned int* product)
     {
         unsigned int lo00;
@@ -122,7 +123,8 @@ namespace
         product[3] = out3;
     }
 
-    // 0x06acd5f8. b0*a0, b1*a0, b0*a1, b1*a1, folded into four limbs.
+    // b0*a0, b1*a0, b0*a1, b1*a1, folded into four limbs.
+    // Retail: 0x06acd5f8
     void MultiplyTwoLimbs(unsigned int a0, unsigned int a1, unsigned int b0, unsigned int b1, unsigned int* product)
     {
         unsigned int lo00;
@@ -161,7 +163,7 @@ namespace
     }
 } // namespace
 
-// 0x06acd540.
+// Retail: 0x06acd540
 void __stdcall MultiplyTwoLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     unsigned int index;
@@ -190,7 +192,8 @@ void __stdcall MultiplyTwoLimbPairs(unsigned int* left, unsigned int* right, uns
 // Helpers local to this file.
 namespace
 {
-    // 0x06acd72c. Reads are repeated after stores so an overlapping product sees them.
+    // Reads are repeated after stores so an overlapping product sees them.
+    // Retail: 0x06acd72c
     void SquareThreeLimbs(unsigned int* value, unsigned int* product)
     {
         unsigned int lo;
@@ -385,7 +388,7 @@ namespace
     }
 } // namespace
 
-// 0x06acd6e0.
+// Retail: 0x06acd6e0
 void __stdcall MultiplyThreeLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     unsigned int index;
@@ -410,7 +413,8 @@ void __stdcall MultiplyThreeLimbPairs(unsigned int* left, unsigned int* right, u
 // Helpers local to this file.
 namespace
 {
-    // 0x06acd9a9. Square four limbs into eight.
+    // Square four limbs into eight.
+    // Retail: 0x06acd9a9
     void SquareFourLimbs(unsigned int* value, unsigned int* product)
     {
         unsigned int lo;
@@ -697,7 +701,8 @@ namespace
         product[3] = limb3;
     }
 
-    // 0x06acdbcf. Low pair, high pair folded into it, then the half-difference product.
+    // Low pair, high pair folded into it, then the half-difference product.
+    // Retail: 0x06acdbcf
     void MultiplyFourLimbs(unsigned int* left, unsigned int* right, unsigned int* product)
     {
         unsigned int a0;
@@ -831,7 +836,8 @@ namespace
     }
 } // namespace
 
-// 0x06acd960. ADD EAX,EAX / JZ skips Count 0 and Count 0x80000000.
+// ADD EAX,EAX / JZ skips Count 0 and Count 0x80000000.
+// Retail: 0x06acd960
 void __stdcall MultiplyFourLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     unsigned int index;
@@ -983,19 +989,22 @@ namespace
     }
 } // namespace
 
-// 0x06acde50. IMUL EAX,EAX,0x30.
+// IMUL EAX,EAX,0x30.
+// Retail: 0x06acde50
 void __stdcall MultiplySixLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     WalkLimbPairs(left, right, product, count, 6, 0x30);
 }
 
-// 0x06ace120. IMUL EAX,EAX,0x40.
+// IMUL EAX,EAX,0x40.
+// Retail: 0x06ace120
 void __stdcall MultiplyEightLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     WalkLimbPairs(left, right, product, count, 8, 0x40);
 }
 
-// 0x06ace440. IMUL EAX,EAX,0x60.
+// IMUL EAX,EAX,0x60.
+// Retail: 0x06ace440
 void __stdcall MultiplyTwelveLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     WalkLimbPairs(left, right, product, count, 12, 0x60);

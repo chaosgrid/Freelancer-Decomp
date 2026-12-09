@@ -3,53 +3,51 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "Common/Geometry.h"           // Geometry::Sphere
+#include "Common/Geometry.h"
 #include "NeuroNet/Missions/BestPath.h"              // BestPath* (FUN_004c4fb0 / 4ff0 / 5530 / 52d0 / 58e0)
-#include "Interface/Controls/CargoBarControl.h"      // ToolTipHoverInit / SetCaption
+#include "Interface/Controls/CargoBarControl.h"
 #include "Core/Player.h" // GetPlayerStarSystemID / BaseId / LastPosition
 #include "Common/Graphics/MeshHolder.h"       // CClientMeshHolder::LoadFromPath (FUN_0059ec80)
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/HUD.h"       // HUDVectorAngle (FUN_0053eb10)
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"          // GetClientSoftwareCursor, GetClientMouseButtons
-#include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
-#include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Space/Environment/MissionCreatedSolars.h" // FindMissionCreatedSolar (FUN_00476fe0)
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUD.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
+#include "Space/Environment/MissionCreatedSolars.h"
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchB (DAT_0066fc60), capacity DAT_006119f8
-#include "Interface/Controls/NNToolTipControl.h"             // FUN_004be2d0 / FUN_004be2f0 / FUN_004be370
-#include "Interface/Controls/UIPulse.h"            // g_NNPaletteCyan / _679b80
+#include "Interface/Controls/NNToolTipControl.h"
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerSpawn.h"           // waypoints (FUN_004c4690 / 46a0), GetPlayerConnectionID
-#include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera, AsCamera, FUN_0040f8c0 / FUN_0040fb80
+#include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"
-#include "Interface/Win3D.h"                  // Win3DGetMouseRay / Win3DGetCamera
-#include "Common/Graphics/OpenGL.h"   // Win3DTransformByMatrix (FUN_00423b90)
+#include "Interface/Win3D.h"
+#include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"                // Transform, Vector, Matrix, CI3DMathEngine
-#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/CmnMisc.h"
-#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetName
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer
 #include "Common/Universe.h"
-#include "DALib/DALib.h"                  // DALib::g_Engine / g_DataFileSystem
-#include "EngBase/EngBase.h"         // IEngine
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 
-#include <io.h>                     // _access
+#include <io.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-#include <windows.h>                // CharUpperW (FUN_005b74d9)
+#include <windows.h>
 
 // Helpers local to this file.
 namespace
 {
     // DAT_005c7f68 -- 1/255 as the float 0x3b808081.
     float const NAV_MAP_INV255 = 0.003921568859368563f;
-    // DAT_005d1494 -- 0.001f.
     float const NAV_MAP_MILLI = 0.001f;
     // DAT_005d3f50 (double) -- the pulse's swing of +0x3c.
     double const NAV_MAP_PULSE_SWING = 1000.0;
-    // DAT_005d3f08 / DAT_005d3f0c.
     float const NAV_MAP_PULSE_ALPHA_SCALE = 64.0f;
     float const NAV_MAP_PULSE_BASE = 191.0f;
 
@@ -60,10 +58,9 @@ namespace
     }
 
     // DAT_005d3d34 / DAT_005d3d28 / DAT_005d3d24 -- the universe view's system-to-map scale.
-    float const NAV_MAP_UNIVERSE_SCALE = 13333.3330078125f; // 0x46505555
+    float const NAV_MAP_UNIVERSE_SCALE = 13333.3330078125f;
     float const NAV_MAP_UNIVERSE_OFFSET = 100000.0f;
     float const NAV_MAP_UNIVERSE_LIFT = 5000.0f;
-    // DAT_005d3d38 / DAT_005ca23c.
     float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f; // 0x42652ee0 (not the nearest float)
     float const NAV_MAP_FULL_TURN = 360.0f;
 
@@ -71,30 +68,30 @@ namespace
     // scaled to reach it.
     double const NAV_MAP_PLANE_DEPTH = -0.55;
     // DAT_005d3e6c -- the pick circles' margin.
-    float const NAV_MAP_PICK_MARGIN = 1.0499999523162842f; // 0x3f866666
+    float const NAV_MAP_PICK_MARGIN = 1.0499999523162842f;
     // DAT_005ca220 -- a universe-view system's (Type bit 2) pick circle.
     float const NAV_MAP_SYSTEM_PICK_SCALE = 1.5f;
     // DAT_005d3f10 / DAT_005d1494 -- FUN_0049e890's cursor offsets.
-    float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f; // 0x3b23d70a
-    float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f; // 0x3a83126f
+    float const NAV_MAP_RAY_OFFSET_X = 0.0024999999441206455f;
+    float const NAV_MAP_RAY_OFFSET_Y = 0.0010000000474974513f;
     // DAT_005d3e44 -- the object tools close once the cursor moved this far (squared).
-    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f; // 0x3ba3d70a
+    float const NAV_MAP_TOOLS_CLOSE_DIST2 = 0.004999999888241291f;
     // DAT_005d011c -- a hover tip's y offset below the cursor.
-    float const NAV_MAP_HOVER_DROP = 0.029999999329447746f; // 0x3cf5c28f
+    float const NAV_MAP_HOVER_DROP = 0.029999999329447746f;
     // DAT_005d3e68 / DAT_005d3e64 -- the edge a Kind 2 item (the player) is clamped to.
     float const NAV_MAP_EDGE = 112000.0f;
     // DAT_005c77f4 -- degrees to radians (float).
-    float const NAV_MAP_DEG_TO_RAD = 0.01745329238474369f; // 0x3c8efa35
+    float const NAV_MAP_DEG_TO_RAD = 0.01745329238474369f;
     // DAT_005c9800 / DAT_005d3e4c -- PlaceItems' mesh scale terms.
-    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2000000476837158f; // 0x3f99999a
+    float const NAV_MAP_SYSTEM_MESH_SCALE = 1.2000000476837158f;
     float const NAV_MAP_MESH_SCALE = 60.0f;
     // FUN_00496600: the item's depth, an immediate 0xbf0ccccc -- one ulp short of
     // the nearest float to -0.55 (0xbf0ccccd), so it is spelled out.
-    float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f; // 0xbf0ccccc
+    float const NAV_MAP_ITEM_DEPTH = -0.54999995231628418f;
     // DAT_005c8a5c -- pi as a float.
-    float const NAV_MAP_PI = 3.1415927410125732f; // 0x40490fdb
+    float const NAV_MAP_PI = 3.1415927410125732f;
     // DAT_005d2edc -- a view switch's duration.
-    float const NAV_MAP_SWITCH_SECONDS = 0.4000000059604645f; // 0x3ecccccd
+    float const NAV_MAP_SWITCH_SECONDS = 0.4000000059604645f;
     // DAT_005d3e40 -- the group-position poll period.
     float const NAV_MAP_GROUP_POLL_SECONDS = 30.0f;
     // 0x41000000 -- m_NoBestPathText's time on screen.
@@ -120,7 +117,7 @@ namespace
     // exists).
     void NavMapReloadItemMesh(NavMapItem* item, char const* name)
     {
-        item->Mesh.ReleaseWithAnim(); // FUN_0059eee0
+        item->Mesh.ReleaseWithAnim();
         char path[0x104];
         strcpy(path, g_NavMapSpaceObjectsDir);
         strcat(path, name);
@@ -139,7 +136,7 @@ namespace
     void NavMapPlaceHoverAtCursor(ToolTipHoverInfo* record)
     {
         Vector ray;
-        Win3DGetMouseRay(&ray); // FUN_0059da70
+        Win3DGetMouseRay(&ray);
         record->WorldPos[0] = ray.x;
         record->WorldPos[1] = (float)((double)ray.y -
                                                  (double)NAV_MAP_HOVER_DROP);
@@ -153,14 +150,14 @@ namespace
     void NavMapSubmitHover(ToolTipHoverInfo* record)
     {
         ToolTipHoverInfo current;          // caption null + FUN_004144b0
-        current.Reset();        // FUN_004963a0
+        current.Reset();
         if (NNToolTipReadHover(&current) && current.IDsAlt == record->IDsAlt)
         {
             record->WorldPos[0] = current.WorldPos[0];
             record->WorldPos[1] = current.WorldPos[1];
             record->WorldPos[2] = current.WorldPos[2];
         }
-        NNToolTipFeedHover(record); // FUN_004be370
+        NNToolTipFeedHover(record);
         // FUN_00444ee0 on Current: ~ToolTipHoverInfo.
     }
 
@@ -189,7 +186,7 @@ namespace
         }
         GetIDsStringWWithRawFallback((unsigned)system->GetStridName(), g_NNTextScratchB,
                                      g_NNTextScratchCapacity);
-        CharUpperW(g_NNTextScratchB); // FUN_005b74d9
+        CharUpperW(g_NNTextScratchB);
         text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     }
 } // namespace
@@ -237,10 +234,10 @@ Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID)
     return out;
 }
 
+// Retail: 0x00491e10
 Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
                                           Universe::ISystem const* system)
 {
-    // FUN_00491e10.
     if (m_CachedObjectID == baseID)
     {
         *out = m_CachedObjectPosition;
@@ -284,9 +281,9 @@ Vector* CNNNavMap::CachedBasePosition(Vector* out, unsigned baseID,
     return out;
 }
 
+// Retail: 0x00491be0
 void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
 {
-    // FUN_00491be0.
     if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
     {
         // The universe view -- the player's system's map position, not
@@ -379,9 +376,9 @@ void CNNNavMap::PlayerMapPosition(Vector* outPos, float* outHeading)
 // Item pulse
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004a1710
 void CNNNavMap::AnimateItems()
 {
-    // FUN_004a1710.
     float const dt = static_cast<float>(GetClientFrameTimeCapped());
 
     // The highlight timer. x87: the re-arm is skipped when the
@@ -514,9 +511,9 @@ void CNNNavMap::AnimateItems()
 // Group positions (IClient slot 96)
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0048d8a0
 void NavMapSetGroupPositions(void const* data, unsigned int size)
 {
-    // FUN_0048d8a0 (cdecl).
     g_NavMapGroupPositions.clear();
 
     // Retail ignores Size and never advances its record pointer inside the loop (0x0048d8dc
@@ -569,9 +566,9 @@ void NavMapSetGroupPositions(void const* data, unsigned int size)
     }
 }
 
+// Retail: 0x004a21f0
 int CNNNavMap::GroupMemberAt(Vector const* mapPos)
 {
-    // FUN_004a21f0.
     if (SinglePlayer())
         return -1;
     int const count = (int)g_NavMapGroupPositions.size();
@@ -602,11 +599,11 @@ int CNNNavMap::GroupMemberAt(Vector const* mapPos)
 // Picking
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004a1b50
 Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector const* pos,
                                     unsigned char named, unsigned char info,
                                     unsigned char showAll)
 {
-    // FUN_004a1b50 (cdecl).
     ISpatialPartition* const tree = system->GetZoneTree();
     if (tree == nullptr)
         return nullptr;
@@ -622,7 +619,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
         return nullptr;
 
     Universe::IZone const* best = nullptr;
-    float bestRadius = 1.0e20f; // 0x60ad78ec
+    float bestRadius = 1.0e20f;
     // The caller's position is copied into a local Vector.
     Vector point;
     point = {pos->x, pos->y, pos->z};
@@ -638,7 +635,7 @@ Universe::IZone const* NavMapZoneAt(Universe::ISystem const* system, Vector cons
         {
             // The visit map's flags | the zone's own visit byte.
             unsigned char visitFlags = 0;
-            GetPlayerVisitFlags(zone->GetID(), &visitFlags, 1, 0); // FUN_004c4da0
+            GetPlayerVisitFlags(zone->GetID(), &visitFlags, 1, 0);
             unsigned char const visit = (unsigned char)(visitFlags | zone->GetVisit());
             if ((visit & VISIT_SHOWN) == 0)
                 continue;
@@ -665,7 +662,7 @@ bool CNNNavMap::MapPointUnderCursor(Vector* outMapPos)
     // [0, size).
     int mouseX = 0;
     int mouseY = 0;
-    GetClientSoftwareCursor(&mouseX, &mouseY, nullptr); // DAT_00616840 / DAT_00616844
+    GetClientSoftwareCursor(&mouseX, &mouseY, nullptr);
     float const screenX = (float)mouseX;
     float const screenY = (float)mouseY;
     double const dx = (double)mouseX - (double)m_ScreenRectMin.x;
@@ -748,7 +745,7 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
 
     // The cursor on the Win3D camera's near plane, turned by the camera
     // (a copy of its orientation, FUN_00423b90).
-    CSpaceCamera const* const cam = Win3DGetCamera(); // DAT_0067dbf8
+    CSpaceCamera const* const cam = Win3DGetCamera();
     Vector local;
     local.x = (float)(((double)screenX -
                                   (double)cam->ScreenCenterX) /
@@ -787,9 +784,9 @@ bool CNNNavMap::CursorRayPoint(Vector* outPoint)
     return true;
 }
 
+// Retail: 0x00496d40
 NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, unsigned char skipWaypoints)
 {
-    // FUN_00496d40.
     for (std::list<NavMapItem*>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
         NavMapItem* const item = *it;
@@ -835,7 +832,7 @@ NavMapItem* CNNNavMap::ItemAt(Vector const* mapPos, unsigned char skipWaypoints)
 bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* outSystem)
 {
     // FUN_004a0800. The cached answer while the waypoint's hash matches.
-    unsigned const hash = BestPathWaypointHash(index); // FUN_004c5530
+    unsigned const hash = BestPathWaypointHash(index);
     if (hash == m_CachedWaypointHash)
     {
         *outPos = m_CachedWaypointPos;
@@ -844,7 +841,7 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
     }
 
     // The record is used without a null test, as in retail.
-    FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead(); // FUN_004c4ff0
+    FmtStr::Val const* token = BestPathGetWaypoint(index)->Marker.GetHead();
     unsigned char systemKnown = 0;
     for (; token != nullptr; token = token->Next)
     {
@@ -908,13 +905,13 @@ bool CNNNavMap::ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* out
     return false;
 }
 
+// Retail: 0x00496e50
 bool CNNNavMap::RefreshWaypointItems()
 {
-    // FUN_00496e50.
     unsigned char moved = 0;
 
     // One marker per player waypoint (created on first use).
-    int const waypointCount = GetPlayerWaypointCount(); // FUN_004c4690
+    int const waypointCount = GetPlayerWaypointCount();
     for (int index = 0; index < waypointCount; ++index)
     {
         if (m_WaypointItems[index] == nullptr)
@@ -933,7 +930,7 @@ bool CNNNavMap::RefreshWaypointItems()
         }
 
         NavMapItem* const item = m_WaypointItems[index];
-        PlayerWaypointRecord const* const record = GetPlayerWaypoint(index); // FUN_004c46a0
+        PlayerWaypointRecord const* const record = GetPlayerWaypoint(index);
         // The record's +0x0c is compared with the current system's id.
         if (record == nullptr || record->SystemID != m_CurrentSystem->GetID())
         {
@@ -969,7 +966,7 @@ bool CNNNavMap::RefreshWaypointItems()
 
     // One marker per best-path waypoint.
     unsigned char pathChanged = 0;
-    int const pathCount = BestPathGetWaypointCount(); // FUN_004c4fb0
+    int const pathCount = BestPathGetWaypointCount();
     int nextNumber = 1;
     for (int index = 0; index < pathCount; ++index)
     {
@@ -989,7 +986,7 @@ bool CNNNavMap::RefreshWaypointItems()
         NavMapItem* const item = m_BestPathItems[index];
         // The record's kind (low nibble of +0x18): 0xa numbered stops,
         // 9 no number, anything else -1. No null test of the record, as in retail.
-        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index); // FUN_004c4ff0
+        BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         unsigned const recordKind = waypoint->ObjectiveState & OBJECTIVE_STATE_MASK;
         if (recordKind == OBJECTIVE_STATE_NUMBERED)
             item->Variant = nextNumber++;
@@ -1039,7 +1036,7 @@ bool CNNNavMap::RefreshWaypointItems()
     }
 
     if (pathChanged != 0)
-        RefreshMissionZones(); // FUN_004a0580
+        RefreshMissionZones();
 
     // The objectives follow the waypoints while there are some and no best
     // path with a text, else the best path.
@@ -1048,7 +1045,7 @@ bool CNNNavMap::RefreshWaypointItems()
         if (GetPlayerWaypointCount() != 0 && m_BestPathObjectives != 0)
         {
             m_BestPathObjectives = 0;
-            RefreshObjectives(); // FUN_0049f7a0
+            RefreshObjectives();
         }
         else if (BestPathHasText() && m_BestPathObjectives == 0)
         {
@@ -1060,7 +1057,7 @@ bool CNNNavMap::RefreshWaypointItems()
     if (g_NavMapRouteChanged != 0)
     {
         RefreshObjectives();
-        RefreshMissionInfo(); // FUN_0049a580
+        RefreshMissionInfo();
     }
 
     // The clear-all button with the waypoint count.
@@ -1073,7 +1070,7 @@ bool CNNNavMap::RefreshWaypointItems()
     m_ClearAllWaypointsButton->SetProperty(WIN_PROP_HIDE, hide, 0);
     m_ClearAllWaypointsText->SetProperty(WIN_PROP_HIDE, hide, 0);
     RefreshObjectives();
-    BuildJumpLinks(); // FUN_004975a0
+    BuildJumpLinks();
     return moved != 0;
 }
 
@@ -1243,7 +1240,7 @@ void CNNNavMap::PlaceItems()
         xform.rotation.e[1][0] = (float)sinValue;
         xform.rotation.e[1][1] = (float)cosValue;
         if (g_NavMapMath == nullptr)
-            g_NavMapMath = Acquire3DMathEngine(); // FUN_005b73e0
+            g_NavMapMath = Acquire3DMathEngine();
         g_NavMapMath->Scale(xform.rotation, xform.rotation, meshScale);
         engine->SetInstanceMatrix(item->Mesh.EngineInstance, &xform);
         engine->SetInstancePosition(item->Mesh.EngineInstance, &place);
@@ -1255,7 +1252,7 @@ void CNNNavMap::PlaceItems()
             continue;
 
         unsigned char visitFlags = 0;
-        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0); // FUN_004c4da0
+        GetPlayerVisitFlags(item->ID, &visitFlags, 0, 0);
         item->Visit = (unsigned char)(item->Visit | visitFlags);
         item->Shown = (unsigned char)(item->Visit & VISIT_SHOWN);
         if (m_DebugShowAll != 0)
@@ -1306,12 +1303,12 @@ void CNNNavMap::TintTexts(unsigned char alpha, uintptr_t flag)
                                              flag);
 }
 
+// Retail: 0x00494920
 void CNNNavMap::Update()
 {
-    // LAB_00494920.
-    CWin3D::Update();       // FUN_005a17b0
+    CWin3D::Update();
     CButtonMover::Update(); // FUN_0055e170 (+0x330)
-    SyncSidePanels();      // FUN_004a1620
+    SyncSidePanels();
 
     // The ship button shows unless the player's own system is open (not
     // the universe) or a transition runs; SetProperty(1, hide) only on a change of the visible
@@ -1343,7 +1340,7 @@ void CNNNavMap::Update()
                 (double)NAV_MAP_TOOLS_CLOSE_DIST2)
             {
                 m_ObjectToolsShown = 0;
-                HideObjectTools(); // FUN_0049f0e0
+                HideObjectTools();
             }
         }
     }
@@ -1383,9 +1380,9 @@ void CNNNavMap::Update()
     if (m_SystemViewPending != 0 && m_DrawnOnce != 0)
     {
         m_SystemViewPending = 0;
-        BuildSystemItems(); // FUN_004917c0
-        AddPlayerMarker();  // FUN_00491410
-        PlaceItems();       // FUN_00496600
+        BuildSystemItems();
+        AddPlayerMarker();
+        PlaceItems();
         if (g_NavMapRequestedPosFlag != 0)
         {
             g_NavMapRequestedPosFlag = 0;
@@ -1402,7 +1399,7 @@ void CNNNavMap::Update()
             m_ClickV = (float)(
                 ((double)g_NavMapRequestedPos.z + (double)m_MapExtentZ) /
                 ((double)m_MapExtentZ + (double)m_MapExtentZ));
-            ZoomToClick(); // FUN_0049f1a0
+            ZoomToClick();
         }
     }
 
@@ -1431,26 +1428,26 @@ void CNNNavMap::Update()
                 m_TransitionView = NAV_MAP_VIEW_SYSTEM;
                 m_TransitionTime = 0.0f;
                 m_TransitionDuration = NAV_MAP_SWITCH_SECONDS;
-                PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE); // FUN_005645c0(8)
+                PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_FADE);
                 break;
             }
         }
         else
         {
             // From a system straight to the other one.
-            SetFilterMode(NAV_MAP_FILTER_PHYSICAL); // FUN_004a0220
+            SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
             m_CurrentSystem = m_PendingSystem;
             NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
             m_ZoomScale = 1.0f;
             m_ViewSwitch = 0;
             m_Transition = 0;
-            EnterSystemView(); // FUN_0049e1d0
+            EnterSystemView();
             m_TransitionView = m_ViewMode;
         }
     }
 
     unsigned char rebuild = 0;
-    float const frameTime = (float)GetClientFrameTimeCapped(); // FUN_0042d680
+    float const frameTime = (float)GetClientFrameTimeCapped();
 
     UpdateHoverTip();
 
@@ -1505,7 +1502,7 @@ void CNNNavMap::UpdateHoverTip()
         if (item != nullptr)
         {
             ToolTipHoverInfo record;
-            ToolTipHoverInit(&record); // FUN_004144b0 + FUN_00413df0(0, -1), -1 / 0 / 0
+            ToolTipHoverInit(&record);
             if (item->Kind == NAV_MAP_ITEM_BEST_PATH && item->TooltipText.c_str()[0] != L'\0')
             {
                 // A best-path marker with its own text (wcscmp against
@@ -1528,7 +1525,7 @@ void CNNNavMap::UpdateHoverTip()
         }
         else if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE)
         {
-            int rep = GroupMemberAt(&mapPos); // FUN_004a21f0
+            int rep = GroupMemberAt(&mapPos);
             if (rep != -1)
             {
                 // A group member -- named (Reputation::Vibe::GetName's
@@ -1551,7 +1548,7 @@ void CNNNavMap::UpdateHoverTip()
                         }
                         else if (record.CaptionW != nullptr && record.CaptionW[0] != L'\0')
                         {
-                            record.CaptionW[0] = L'\0'; // FUN_00414280
+                            record.CaptionW[0] = L'\0';
                         }
                         record.IDs = rep + 1;
                         NavMapPlaceHoverAtCursor(&record);
@@ -1574,7 +1571,7 @@ void CNNNavMap::UpdateHoverTip()
                 pos.z = (float)((double)invScale *
                                             (double)mapPos.z);
                 Universe::IZone const* const zone =
-                    NavMapZoneAt(m_CurrentSystem, &pos, 1, 0, m_DebugShowAll); // FUN_004a1b50
+                    NavMapZoneAt(m_CurrentSystem, &pos, 1, 0, m_DebugShowAll);
                 if (zone != nullptr)
                 {
                     ToolTipHoverInfo record;
@@ -1641,10 +1638,10 @@ bool CNNNavMap::UpdateDrag()
     else if (m_PanOffset.y > halfY)
         m_PanOffset.y = halfY;
 
-    SetMapMeshTransform(m_ViewMode, 1.0f); // FUN_004963d0
+    SetMapMeshTransform(m_ViewMode, 1.0f);
     m_DragMouseX = mouseX;
     m_DragMouseY = mouseY;
-    PlaceGridLabels(); // FUN_0049fbf0
+    PlaceGridLabels();
     return true;
 }
 
@@ -1653,7 +1650,7 @@ void CNNNavMap::UpdateScreenRect()
     // ScreenRect -- the frame's two corners (with g_NavMapScreenRectOffset's
     // offset, at z -1.25) through the Win3D camera, floored; then this map's own camera takes
     // the Win3D camera's near / far / half fov and ScreenRect as its viewport.
-    CSpaceCamera* const sceneCamera = Win3DGetCamera(); // DAT_0067dbf8
+    CSpaceCamera* const sceneCamera = Win3DGetCamera();
     Vector corner;
     corner.x = (float)((double)g_NavMapScreenRectOffset[0] +
                                    (double)m_MapCorner0[0]);
@@ -1687,8 +1684,8 @@ void CNNNavMap::UpdateScreenRect()
                                    (double)m_ScreenRectMin.y);
     m_Camera.ZNear = sceneCamera->ZNear; // FUN_0040fb60: the two stores
     m_Camera.ZFar = sceneCamera->ZFar;
-    m_Camera.SetHalfFovX(sceneCamera->HalfFovXDeg); // FUN_0040f8c0
-    m_Camera.SetViewportEx(viewport, 1);           // FUN_0040fb80
+    m_Camera.SetHalfFovX(sceneCamera->HalfFovXDeg);
+    m_Camera.SetViewportEx(viewport, 1);
 }
 
 bool CNNNavMap::UpdateMarkers()
@@ -1703,7 +1700,7 @@ bool CNNNavMap::UpdateMarkers()
         {
             Vector pos;
             float heading = 0.0f;
-            PlayerMapPosition(&pos, &heading); // FUN_00491be0
+            PlayerMapPosition(&pos, &heading);
             // x87: any difference (or unordered) moves the marker.
             if (!(pos.x == m_PlayerItem->Position.x) || !(pos.y == m_PlayerItem->Position.y) ||
                 !(pos.z == m_PlayerItem->Position.z) || !(m_PlayerItem->Heading == heading))
@@ -1713,12 +1710,12 @@ bool CNNNavMap::UpdateMarkers()
                 moved = true;
             }
         }
-        if (RefreshWaypointItems()) // FUN_00496e50
+        if (RefreshWaypointItems())
             moved = true;
     }
     else
     {
-        AnimateItems(); // FUN_004a1710
+        AnimateItems();
         moved = true;
     }
     return moved;
@@ -1745,12 +1742,12 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
             {
                 // Back on the universe -- the texts opaque again.
                 TintTexts(NavMapPaletteAlpha(), 0);
-                RefreshMissionInfo(); // FUN_0049a580
+                RefreshMissionInfo();
                 return false;
             }
             // Out of a system -- the universe view, faded back in.
             m_ZoomScale = 1.0f;
-            EnterUniverseView(); // FUN_0049e550
+            EnterUniverseView();
             m_ViewSwitch = 1;
             m_Transition = 1;
             m_TransitionView = NAV_MAP_VIEW_UNIVERSE;
@@ -1768,7 +1765,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
                 return false;
             }
             // Into the system -- its view, its name, faded back in.
-            EnterSystemView(); // FUN_0049e1d0
+            EnterSystemView();
             NavMapShowSystemName(m_SystemNameText, m_CurrentSystem, m_SkipSystemIDs);
             m_ViewSwitch = 1;
             m_Transition = 1;
@@ -1838,7 +1835,7 @@ bool CNNNavMap::UpdateTransition(float frameTime, unsigned char* rebuild)
                 SetMapMeshTransform(m_ViewMode, 1.0f);
             }
         }
-        PlaceGridLabels(); // FUN_0049fbf0
+        PlaceGridLabels();
     }
     return true;
 }

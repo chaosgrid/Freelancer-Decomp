@@ -10,9 +10,9 @@
 #pragma once
 
 #include "Common/Exports.h"
-#include "Common/INIReader.h"    // Vector
-#include "Common/IObjInspectImpl.h"  // IBehaviorManager
-#include "Common/PubAI.h"    // pub::AI::DirectiveGotoOp
+#include "Common/INIReader.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/PubAI.h"
 
 #include <cstddef>
 
@@ -63,7 +63,7 @@ float Behavior_GetProjectedThrottle(IObjInspect const* obj, float value, ThrustE
 // (LAB_062cd630) sets bit 0x2 of.
 class CBehavior;
 
-// FUN_062e5af0. Same shape as Behavior_GetProjectedThrottle on slot 0xd8,
+// Same shape as Behavior_GetProjectedThrottle on slot 0xd8,
 // IObjInspect::get_speed(float, ThrustEquipType).
 float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType type);
 
@@ -74,7 +74,7 @@ float Behavior_GetSpeed(IObjInspect const* obj, float value, ThrustEquipType typ
 float Behavior_GetAngularDistanceTravelled(IObjInspect const* obj, float from, float to, float dt,
                                            float maxSpeed);
 
-// FUN_062e6010. No null check (all callers pre-validate). Returns the larger of
+// No null check (all callers pre-validate). Returns the larger of
 // Iface->get_physical_radius (slot 0x2c, V1 initialised 1.0f) and
 // get_atmosphere_range (slot 0x140, V2 initialised 0.0f): `(V2 > V1) ? V2 : V1`, so V1
 // on a tie or unordered compare. Slot 0x2c's second out-param is a 12-byte Vector.
@@ -106,7 +106,7 @@ float Behavior_QueryChainedRadiusEffect(IObjInspect const* obj, float radius, in
 // coasts from Speed (SplineMoveIdea's m_CoastDistance, PathfindManager's coast distances).
 float Behavior_GetCoastDistance(IObjInspect const* obj, float speed);
 
-// FUN_062e5bc0. Null-guards Obj, returns 0.0f if Value is exactly 0.0f, else
+// Null-guards Obj, returns 0.0f if Value is exactly 0.0f, else
 // Obj->get_initial_speed_to_coast_distance(Value, true) (slot 0xdc).
 float Behavior_GetInitialSpeedToCoastDistance(IObjInspect const* obj, float value);
 
@@ -118,7 +118,7 @@ float Behavior_GetAngularSpeedXY(IObjInspect const* obj, float speed, float maxS
 // Sole caller FaceIdea::SetContext (.text:062d6881), which discards the result.
 float Behavior_GetAngularSpeedZ(IObjInspect const* obj, float speed);
 
-// FUN_062e5ba0: null Obj -> 0.0f, else Obj->get_projected_axis_throttle_XY(Value)
+// Null Obj -> 0.0f, else Obj->get_projected_axis_throttle_XY(Value)
 // (slot +0xf8). Callers: FaceIdea's ctor / SetThrottleScale, ComputeFormationFollowerEnvelope.
 float Behavior_GetProjectedAxisThrottleXY(IObjInspect const* obj, float value);
 
@@ -152,9 +152,6 @@ Transform const* Behavior_GetTransform(IObjInspect const* node);
 // dereferenced unconditionally. Only caller: EvadeBehavior::OnUpdate mode 4. Retail names
 // unknown.
 struct SystemManagerTimerTable;
-   // FUN_062e8910
-   // FUN_062e8940
-   // FUN_062e8970
 
 // ============================================================================
 // Behavior::StateFlags (+0x28) bits.
@@ -326,11 +323,11 @@ public:
     // Queries IObjInspect::is_cruise_active (slot 0x5c) on the m_SysMgr's owner
     // (`[this+0x24] + 0x8` -> list head - 8), then calls FUN_062e9120 on m_SysMgr+0x18.
     // See Behavior.cpp.
-    virtual void SetAfterburner(bool on);                                 // 16 +0x40
+    virtual void SetAfterburner(bool on);
     // 17 +0x44. FUN_062d21b0: `MOV ECX,[ECX+0x24]; ADD ECX,0x18; JMP FUN_062e9030` --
     // forwards to the m_SysMgr's ThrustManager. The player's strafe burst reaches it via
     // IBehaviorManager::update_current_behavior_slide_strafe_burst.
-    virtual void SlideStrafeBurst(StrafeDir dir);                         // 17 +0x44
+    virtual void SlideStrafeBurst(StrafeDir dir);
     virtual void BrakeReverse(bool on) { (void)on; }                     // 18 +0x48
     // 19 +0x4C. Retail's base body is `MOV AL,1; RET` (true). The manager's own
     // no-current-behavior path returning false is a separate null guard.
@@ -347,7 +344,7 @@ public:
     // slot 10's derived override sets. All 21 Behavior vtables point here; no subclass
     // overrides it.
     virtual void CancelNotify();
-    virtual IObjRW const* GetTarget() { return nullptr; }                   // 24 +0x60
+    virtual IObjRW const* GetTarget() { return nullptr; }
     // 25 +0x64. Retail body 0629ba10, `XOR AL,AL; RET 4`: returns false, pops one dword.
     virtual bool Slot25(void* arg) { (void)arg; return false; }
     // 26 +0x68. Retail body 06325390, `XOR EAX,EAX; RET` (the same ICF body as slot 24, so
@@ -361,7 +358,7 @@ public:
     CBehavior(CBehavior const&) = delete;
     CBehavior& operator=(CBehavior const&) = delete;
 
-    // FUN_062d2090, non-virtual, thiscall, RET 0xc, called by the slot-1 SetContext
+    // Non-virtual, thiscall, RET 0xc, called by the slot-1 SetContext
     // overrides: Owner && Sys required, else false; then m_OwnerContext = Owner,
     // OwnerId = Owner->get_id(), m_SysMgr = Sys, m_BehaviorMgr = Manager, true.
     bool BindContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
@@ -384,17 +381,17 @@ private:
     // +0x04: the behavior type id. The twenty-one factory bodies (.text:062d16d0..062d1f90)
     // pass the CBehaviorTypeDesc's Id (+0x04) to each constructor, which forwards it here.
     // Nothing in Common.dll reads it back.
-    int m_TypeID;                     // +0x04
+    int m_TypeID;
     unsigned m_OwnerID;               // +0x08, the binder's Owner->get_id()
 protected:
     // +0x0c: OnEvaluateReadiness's result, stored and returned by every slot-5 override.
-    BehaviorReadiness m_Readiness;    // +0x0c
+    BehaviorReadiness m_Readiness;
     int m_UpdateResult;               // +0x10, OnUpdate's result; slot 9 (GetStatus) returns it
     IObjRW* m_OwnerContext;           // +0x14, the owner (binder's first argument)
     IObjDB* m_ObjectDB;               // +0x18, slot 2 (SetObjectDB)
     // +0x1c: the per-tick delta. IBehaviorManager::UpdateBehaviorTick stores its float
     // accumulator (+0xd4) here right before OnUpdate (.text:062d335d); OnEngage zeroes it.
-    float m_DeltaTime;                // +0x1c
+    float m_DeltaTime;
     IBehaviorManager* m_BehaviorMgr;  // +0x20, the owning manager (binder); not written by the ctor
     SystemManager* m_SysMgr;          // +0x24, the owner's SystemManager (binder)
     // +0x28: bit 0x1 is cleared by OnEngage and set by Behavior::ReleaseDirectiveTarget; bit 0x2

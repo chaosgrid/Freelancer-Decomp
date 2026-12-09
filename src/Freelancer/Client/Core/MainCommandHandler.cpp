@@ -9,9 +9,9 @@
 #include "Interface/EventHandler.h"
 
 #include "DALib/DALib.h"
-#include "Common/CmnMisc.h" // GetScreenShotPath
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "NeuroNet/NNPause.h"              // NNPauseOpen (FUN_004a75c0)
+#include "NeuroNet/NNPause.h"
 #include "Render/IRenderPipeline.h"
 
 #include <io.h>
@@ -32,7 +32,6 @@ namespace
         CMainCommandHandler();
         ~CMainCommandHandler();
 
-        // LAB_005b2440 (thiscall, RET 4).
         bool OnEvent(unsigned msgID) override;
 
     };
@@ -51,12 +50,13 @@ namespace
         // LAB_005b2550 -> FUN_00576010 runs through the CEventHandler base destructor.
     }
 
+    // Retail: 0x005b2440
     bool CMainCommandHandler::OnEvent(unsigned msgID)
     {
         switch (msgID)
         {
         case USER_PAUSE:
-            NNPauseOpen(); // FUN_004a75c0
+            NNPauseOpen();
             return true;
         case USER_RESET:
             // Consumed, nothing else.
@@ -65,7 +65,7 @@ namespace
             g_ClientQuitRequested = true;
             return true;
         case USER_SCREEN_SHOT:
-            TakeClientScreenShot(); // FUN_00425170
+            TakeClientScreenShot();
             return true;
         default:
             // USER_FULLSCREEN (0x17) is registered but retail's switch sends it to the false arm,
@@ -88,9 +88,9 @@ void SetClientQuitRequested(bool quit)
     g_ClientQuitRequested = quit;
 }
 
+// Retail: 0x00425170
 int TakeClientScreenShot()
 {
-    // FUN_00425170.
     char shotDir[0x104];
     if (!GetScreenShotPath(shotDir))
         return -1;

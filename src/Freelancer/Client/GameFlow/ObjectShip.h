@@ -35,15 +35,15 @@ struct ObjectShipDesc
 {
     // FUN_00446bf0 -- everything zero, the orientation identity.
     ObjectShipDesc();
-    // FUN_00446c50 -- malloc_strfree on +0x34.
+    // malloc_strfree on +0x34.
     ~ObjectShipDesc();
 
-    Archetype::CShipArchetype* Ship;             // +0x00
-    Vector Pos;                        // +0x04
-    Matrix Orient;                     // +0x10
+    Archetype::CShipArchetype* Ship;
+    Vector Pos;
+    Matrix Orient;
     char* LaunchScript;                // +0x34 malloc_strcpy'd; FUN_004487f0: the pad's
                                        //       ShipPlaceInfo::LaunchingScript
-    unsigned char Shadow;             // +0x38 FUN_004487f0: 1
+    unsigned char Shadow;
     float FloorHeight;                 // +0x3c RoomObject slot 3; FUN_004487f0: the pad's y
     EquipDescList const* Equipment;    // +0x40 copied into the ship's own list
 
@@ -60,20 +60,20 @@ struct ObjectShipEngineFX
     // FUN_00446c80 -- FUN_005574a0 (Particles.Destroy), Instance -1, stopping 0, Lifetime 0.
     ~ObjectShipEngineFX();
 
-    // FUN_00446ca0 -- the old effect destroyed, the frame kept, and for an engine (class 0xc)
+    // The old effect destroyed, the frame kept, and for an engine (class 0xc)
     // with a flame_effect whose EffectArch resolves: the effect created and, on success,
     // Lifetime = InLifetime. An unknown flame effect FDUMPs (ObjectShip.cpp 0x84).
     void Start(unsigned archID, float inLifetime, InstanceIndex inInstance, Vector const& inPos,
                Matrix const& inOrient);
-    // FUN_00446d90 -- with an effect: its frame placed and updated; then either the stop
+    // With an effect: its frame placed and updated; then either the stop
     // count-down (a negative Lifetime never ends) or, once stopping, destroyed when finished.
     void Update(float delta);
 
-    FLightsCameraParticles Particles;  // +0x00
+    FLightsCameraParticles Particles;
     InstanceIndex Instance;            // +0x08 the hardpoint's engine instance
     Vector Pos;                        // +0x0c the hardpoint's local position
     Matrix Orient;                     // +0x18 the hardpoint's local orientation
-    unsigned char Stopping;           // +0x3c
+    unsigned char Stopping;
     float Lifetime;                    // +0x40 seconds left, negative = endless
 
 private:
@@ -86,12 +86,12 @@ struct ObjectShipEngineSound
 {
     // LAB_00446eb0 -- Instance -1, Source 0.
     ObjectShipEngineSound();
-    // FUN_00446ec0 -- the source's looping is cleared, but the reference is not released
+    // The source's looping is cleared, but the reference is not released
     // (retail).
     ~ObjectShipEngineSound();
 
     InstanceIndex Instance;            // +0x00 the hardpoint's engine instance
-    ISoundSource* Source;              // +0x04
+    ISoundSource* Source;
 
 private:
     ObjectShipEngineSound(ObjectShipEngineSound const&) = delete;
@@ -115,14 +115,14 @@ public:
     // FUN_00446fb0 (FUN_00446f90 is the deleting form).
     ~CObjectShip() override;
 
-    bool IsVisible() override;                      // 2  FUN_0044fd00
-    void Update(double deltaSeconds) override;      // 5  LAB_004473a0
-    InstanceIndex GetEngineInstance() override;             // 6  LAB_00451360
-    void DrawOpaque(ICamera* camera) override;      // 7  LAB_00447500
-    void DrawTranslucent(ICamera* camera) override; // 8  LAB_00447570
-    void DrawEffects(ICamera* camera) override;     // 9  LAB_004475b0
+    bool IsVisible() override;
+    void Update(double deltaSeconds) override;
+    InstanceIndex GetEngineInstance() override;
+    void DrawOpaque(ICamera* camera) override;
+    void DrawTranslucent(ICamera* camera) override;
+    void DrawEffects(ICamera* camera) override;
 
-    // FUN_0043d940. Caller: the Gf spawn's PlayerShip target.
+    // Caller: the Gf spawn's PlayerShip target.
     CHardpointSummary* GetHardpointSummary() const { return m_Visuals.GetSummary(); }
 
     // FUN_00447d70 -- start the engine particle effects: on each "HpEngine0<n>" hardpoint
@@ -146,20 +146,19 @@ public:
     // LAB_00457a30).
     void SetEngineSoundAttenuation(float attenuation);
 
-    // FUN_00448540 -- replace the ship's equipment list (+0x6c) with a copy of List. Every
+    // Replace the ship's equipment list (+0x6c) with a copy of List. Every
     // caller follows it with RebuildModel; one is NN_Inventory with the player's +0x34c list.
     void SetEquipment(EquipDescList const* list);
-    // FUN_00448680.
     void SetShipArchetype(unsigned archID);
     // FUN_00447210 -- rebuild the ship model; DAT_00668a9c = this. Also reached through the
     // thunk 0x004482a0.
     void RebuildModel();
-    // FUN_004477d0 -- mount a newly added item. The cargo bay (EquipDesc::CARGO_BAY_HP_NAME,
+    // Mount a newly added item. The cargo bay (EquipDesc::CARGO_BAY_HP_NAME,
     // by pointer) -> nothing; a hardpoint the model lacks -> FDUMP (ObjectShip.cpp 0x275);
     // bCombined clear -> attached. Id, Count and Health are not read.
     void MountEquipment(int combined, unsigned archID, unsigned short id,
                         CacheString const* hardpoint, int count, float health);
-    // FUN_00447850 -- unmount a removed item. Cargo bay -> nothing; missing hardpoint -> FDUMP
+    // Unmount a removed item. Cargo bay -> nothing; missing hardpoint -> FDUMP
     // (ObjectShip.cpp 0x295); RemoveResult 0 (the item erased) -> detached. ArchId, Id and
     // Count (what the player-equipment callers pass) are not read.
     void UnmountEquipment(int removeResult, unsigned archID, unsigned id,
@@ -173,11 +172,11 @@ public:
     void PlayLandingScript(char const* script);
 
 private:
-    Archetype::CShipArchetype* m_Ship;              // +0x30
-    Vector m_Pos;                         // +0x34
-    Matrix m_Orient;                      // +0x40
+    Archetype::CShipArchetype* m_Ship;
+    Vector m_Pos;
+    Matrix m_Orient;
     char* m_LaunchScript;                 // +0x64 malloc_strcpy'd
-    unsigned char m_Shadow;              // +0x68
+    unsigned char m_Shadow;
     EquipDescList* m_Equipment;           // +0x6c owned (operator new(0xc))
     InstanceIndex m_Instance;             // +0x70 -1 when no model
     EquipVisualSet m_Visuals;            // +0x74 (summary +0x74, count +0x78)
@@ -186,9 +185,8 @@ private:
     ObjectShipEngineSound* m_RumbleSounds; // +0xa8 new[count] rumble_sound
     int m_ScriptState;                    // +0xac ShipScriptState
 
-    // FUN_00447120.
     void Load(ObjectShipDesc const& desc);
-    // FUN_00447690 -- the three per-hardpoint arrays, the sounds bound to the hardpoints'
+    // The three per-hardpoint arrays, the sounds bound to the hardpoints'
     // instances.
     void BuildHardpointArrays();
     // LAB_00448270 (cdecl) -- the Gf sequence stop callback: +0xac 1 -> FUN_00558a30; 2 ->
@@ -209,10 +207,10 @@ struct DealerShipDesc
     // FUN_00443770 -- everything zero, the orientation identity.
     DealerShipDesc();
 
-    Archetype::CShipArchetype* Ship;             // +0x00
-    Vector Pos;                        // +0x04
-    Matrix Orient;                     // +0x10
-    unsigned char Shadow;             // +0x34 FUN_00448700: 1
+    Archetype::CShipArchetype* Ship;
+    Vector Pos;
+    Matrix Orient;
+    unsigned char Shadow;
     float Height;                      // +0x38 FUN_00448700: the pad's y
     EquipDescList const* Loadout;      // +0x3c the package's addon list (GoodInfo +0x94)
 
@@ -236,30 +234,29 @@ public:
     // FUN_004438a0 (FUN_00443880 the deleting form).
     ~CDealerShipObject() override;
 
-    bool IsVisible() override;                      // 2  FUN_0044fd00
-    void Update(double deltaSeconds) override;      // 5  LAB_00443a10
-    InstanceIndex GetEngineInstance() override;             // 6  LAB_00443870
-    void DrawOpaque(ICamera* camera) override;      // 7  FUN_00443a30
+    bool IsVisible() override;
+    void Update(double deltaSeconds) override;
+    InstanceIndex GetEngineInstance() override;
+    void DrawOpaque(ICamera* camera) override;
 
 private:
     InstanceIndex m_Instance;            // +0x30 -1 when no model
-    unsigned char m_Shadow;             // +0x34
+    unsigned char m_Shadow;
     EquipVisualSet m_Visuals;           // +0x38 (count +0x3c)
 
-    // FUN_00443920.
     void Load(DealerShipDesc const& desc);
 
     CDealerShipObject(CDealerShipObject const&) = delete;
     CDealerShipObject& operator=(CDealerShipObject const&) = delete;
 };
 
-// FUN_004482b0 (cdecl) -- the player's collision-group damage on a ship model: every part of
+// The player's collision-group damage on a ship model: every part of
 // the compound whose group is destroyed (health 0) is removed, and each such group's dmg_obj
 // meshes are hung on their dmg_hp hardpoints ("DpConnect"). Callers: RebuildModel and
 // ShipViewControl.
 void GFShipApplyCollisionDamage(InstanceIndex instance);
 
-// FUN_00448c40 (cdecl) -- place Instance so that its "HpMount" hardpoint (identity when it has
+// Place Instance so that its "HpMount" hardpoint (identity when it has
 // none) lands on Frame, then Engine UpdateInstance(Instance, 0, 0). Callers: the
 // CObjectShip and CDealerShipObject model loads.
 void GFShipPlaceOnMount(InstanceIndex instance, Csys const* frame);

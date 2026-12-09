@@ -23,8 +23,8 @@ namespace
 {
     // The line and unit-suffix scratch are retail's shared DAT_0066fc60 / DAT_0066dc60
     // (TextScratch.h). FUN_00484090 itself only ever writes 0xff chars into them.
-    wchar_t* const g_DealerStatLine = g_NNTextScratchB; // DAT_0066fc60
-    wchar_t* const g_DealerStatUnit = g_NNTextScratchA; // DAT_0066dc60
+    wchar_t* const g_DealerStatLine = g_NNTextScratchB;
+    wchar_t* const g_DealerStatUnit = g_NNTextScratchA;
 
     // .rdata:DAT_005d1d00 / DAT_005d1cfc — thruster speed estimate.
     const float THRUSTER_SPEED_BIAS = 48000.0f;

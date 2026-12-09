@@ -19,8 +19,8 @@
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
-#include "GameFlow/RoomCamera.h" // LightsCameraMath (DAT_006799bc)
-#include "Thorn/Thorn.h"          // ThornLightProps
+#include "GameFlow/RoomCamera.h"
+#include "Thorn/Thorn.h"
 #include "X86Math/X86Math.h"
 
 #include <stddef.h>
@@ -193,6 +193,7 @@ void CEngineLight::SetColorFromBytes(unsigned char const rgb[3])
     m_D3d.Diffuse[2] = m_Color.b;
     PushLightUpdate();
 }
+// Retail: 0x00410ca0
 void EngineLightInit(CEngineLight* light, int lightType)
 {
     ::new (light) CEngineLight(lightType);
@@ -368,7 +369,7 @@ D3DLight8 const* ThornLightPropsD3d(ThornLightProps const* props)
 
 Vector const* ThornLightPropsTarget(ThornLightProps const* props)
 {
-    return &props->Direction; // +0x0C
+    return &props->Direction;
 }
 
 void EngineLightDestroy(CEngineLight* light)
@@ -420,6 +421,7 @@ void CEngineLight::SetType(int lightType, bool dynamic)
     StoreType(lightType, true);
 }
 
+// Retail: 0x004112f0
 void CEngineLight::SetRangeRaw(float range)
 {
     m_D3d.Range = range; // FUN_004112f0. No push, no null test.
@@ -540,9 +542,9 @@ float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3
     return outRGB3;
 }
 
+// Retail: 0x00411cd0
 int EngineLightParseType(char const* text)
 {
-    // FUN_00411cd0.
     if (_stricmp(text, "AMBIENT") == 0)
         return LIGHT_AMBIENT;
     if (_stricmp(text, "POINT") == 0)
@@ -663,7 +665,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
             m_D3d.Position.y = m_Position.y;
             m_D3d.Position.z = -m_Position.z;
         }
-        PushLightUpdate(); // FUN_00410ec0
+        PushLightUpdate();
         return true;
     }
 
@@ -734,7 +736,7 @@ bool CEngineLight::ReadValue(char const* name, char const* value)
             m_D3d.Direction.z = -dir.z;
         }
         Vector negated;
-        Vec3Negate(&negated, &dir);                  // FUN_00411350
+        Vec3Negate(&negated, &dir);
         MatrixSetColumn2(&m_Orient, &negated);  // FUN_00411f70 on light +0x74
         PushLightUpdate();
         return true;
@@ -813,7 +815,7 @@ bool CEngineLight::GetEffectiveColor(float dist, float* outColor3)
         period.Clamp = 0;
         period.Min = 0.0f;
         period.Max = m_ColorCurvePeriod;
-        float const now = (float)GetClientElapsedTime(); // FUN_0042d660
+        float const now = (float)GetClientElapsedTime();
         unsigned const packed = m_ColorCurve->EvaluateColor(now, &period);
         // Double-precision products, one float store each.
         outColor3[0] = (float)(((packed >> 0x10) & 0xff) * INV255 * outColor3[0]);
@@ -874,10 +876,10 @@ Vector* CEngineLight::ComputeDirection(Vector* outDir3, float const* point, floa
     return outDir3;
 }
 
+// Retail: 0x00410960
 bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbient3,
                           float* outColor3)
 {
-    // FUN_00410960.
     if ((m_Flags & LIGHT_FLAG_ENABLED) == 0)
         return false;
 
@@ -915,9 +917,9 @@ bool CEngineLight::Sample(float const* point, float* outDir3, float* inOutAmbien
     return true;
 }
 
+// Retail: 0x00410280
 void EngineLightGetAmbientRGBBytes(unsigned char* outRGB)
 {
-    // FUN_00410280.
     if (outRGB == nullptr)
         return;
     int packed;
@@ -1039,9 +1041,9 @@ bool CEngineLight::ApplyNearby(ICamera* camera, float const* pos3, ColorRGB* inO
     return lit;
 }
 
+// Retail: 0x004101e0
 void CEngineLight::ClearRegisteredList()
 {
-    // FUN_004101e0.
     CEngineLight* light = g_LightListHead;
     while (light != nullptr)
     {
@@ -1058,7 +1060,8 @@ void CEngineLight::ClearRegisteredList()
 // Helpers local to this file.
 namespace
 {
-    // FUN_004104c0 (cdecl): clamp an int to [0, 0xff].
+    // Clamp an int to [0, 0xff].
+    // Retail: 0x004104c0
     int ClampColorByte(int value)
     {
         if (value < 0)
@@ -1069,10 +1072,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004102c0
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3)
 {
-    // FUN_004102c0.
     if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
         // FUN_004101e0's walk, inlined in retail.

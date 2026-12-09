@@ -16,7 +16,7 @@
 // surface managers) and PhyArch / PhySys in src/Game/Common.
 // ============================================================================
 
-// 0x06343fc0: mallocs `size + align + 8` bytes, rounds up to `align` (a power
+// Mallocs `size + align + 8` bytes, rounds up to `align` (a power
 // of two at every call site), writes the 0x65981234 marker at the raw block
 // start and keeps the raw pointer at result[-1]. The block is not zeroed.
 void* __cdecl ivp_malloc_aligned(unsigned Size, unsigned Align);

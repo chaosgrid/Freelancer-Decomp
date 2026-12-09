@@ -26,7 +26,7 @@
 // button); a row click closes it and hands the row's space object to the nav map
 // (FUN_004a2aa0).
 
-#include "Common/RenderDisplayList.h" // RenderDisplayList
+#include "Common/RenderDisplayList.h"
 #include "Interface/EventHandler.h"
 #include "Interface/WinControl.h"
 
@@ -45,15 +45,15 @@ struct CommodityByBaseRow
     bool BaseSells;        // +0x08 ids 0x3e5 " - Base Sells this Item"
 };
 
-extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;         // DAT_0066dabc
-extern std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;    // DAT_0066daa4
-extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;  // DAT_0066da90
+extern std::vector<CommodityByBaseRow> g_CommodityByBaseRows;
+extern std::map<unsigned, std::wstring> g_CommodityByBaseBaseNames;
+extern std::map<unsigned, std::wstring> g_CommodityByBaseSystemNames;
 
-// FUN_004a2310 (cdecl) -- false for ids 0 and for the ten base-name ids 0x3fc27, 0x3fc2e,
+// False for ids 0 and for the ten base-name ids 0x3fc27, 0x3fc2e,
 // 0x3fc28, 0xeb41, 0xeb3f, 0x300ea, 0x30052, 0x3009c, 0x3009d, 0x300bf; true otherwise.
 bool IsCommodityByBaseListedName(int ids);
 
-// FUN_0046f6d0 (cdecl) -- empty the three tables, then one row for every base whose space
+// Empty the three tables, then one row for every base whose space
 // object the player knows (visit flag 4), with the price of ArchId's good there.
 void BuildCommodityByBaseRows(unsigned archID);
 
@@ -67,12 +67,12 @@ enum CommodityByBaseColumn
     COMMODITY_COLUMN_BUY_SELL = 4
 };
 
-// FUN_00470040 (cdecl) -- bubble-sort the rows by Column: 1 price (high first) then base
+// Bubble-sort the rows by Column: 1 price (high first) then base
 // name, 2 base name, 3 system name then price then base name, 4 base-sells first then price;
 // any other value leaves the rows as they are.
 void SortCommodityByBaseRows(int column);
 
-// FUN_004704d0 (cdecl) -- the info card's trade report for ArchId: rebuild the rows, sort
+// The info card's trade report for ArchId: rebuild the rows, sort
 // them by price, and append one "\n<price> <base>, <system>[ sells][ best]" line per row.
 void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID);
 
@@ -97,21 +97,21 @@ class CNNCommodityByBase : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_00470790; no member is written before Create.
     CNNCommodityByBase();
-    // FUN_00470870 -- only the base destructors.
+    // Only the base destructors.
     ~CNNCommodityByBase() override;
 
-    // slot 9 FUN_0046ef80 (RET 8) -- build the table for the archetype in Data.
+    // Build the table for the archetype in Data.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_0046fd20 -- close when the window may not stand, else update the children
+    // Close when the window may not stand, else update the children
     // and colour the column titles and the rows under the mouse.
     void Update() override;
-    // slot 42 LAB_0046f550 (RET 0xc) -- the scroll bar (0x3e) and the clicks (0x26 / 0x3e).
+    // The scroll bar (0x3e) and the clicks (0x26 / 0x3e).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face FUN_0046ffe0 (RET 4) -- event 0xf closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_0046fa80 -- fill the 13 visible lines from m_FirstRow and set up the scroll bar.
+    // Fill the 13 visible lines from m_FirstRow and set up the scroll bar.
     void RefreshRows();
 
 private:
@@ -122,9 +122,9 @@ private:
     CWinControl* m_SystemTitle;              // +0x340 "CommodityByBaseSystemTitle"  (column 3)
     CWinControl* m_BuySellTitle;             // +0x344 "CommodityByBaseBuySellTitle" (column 4)
     CUIScroll* m_Scroll;                     // +0x348 "CommodityByBaseScroll"
-    int m_SortColumn;                       // +0x34c
-    int m_FirstRow;                         // +0x350
-    CommodityByBaseRowControls m_Rows[13]; // +0x354
+    int m_SortColumn;
+    int m_FirstRow;
+    CommodityByBaseRowControls m_Rows[13];
 
 private:
     // The close sequence of the close button, a row click, Update and OnEvent: every child tree

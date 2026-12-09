@@ -5,7 +5,7 @@
 // one slot LAB_06ea6280), ControllerId +8, PlayerId +0xc, m_MissionNum +0x10, m_DeltaWorth +0x14,
 // m_ShipBought +0x18, m_MissionName char[0x20] +0x19.
 //
-// Retail: Content.dll, TU15 (06ea5c10-06ea6d50).
+// Retail: Content.dll.
 
 #include "Core/ContentInternal.h"
 #include "Core/StaticIDs.h" // TU15 static IDs 06ea5c10..06ea5df0
@@ -61,7 +61,7 @@ namespace
         char m_MissionName[0x20];
     };
 
-    // FUN_06ea5e10.
+    // Retail: 0x06ea5e10
     CStory::CStory(unsigned int const* inControllerID,
                    pub::Controller::CStoryCreateParms const* parms)
         : m_ControllerID(*inControllerID)
@@ -96,7 +96,7 @@ namespace
     // FUN_06ea5f60 / FUN_06ea5f80: vptr resets only, no members to release.
     CStory::~CStory() = default;
 
-    // FUN_06ea6d00.
+    // Retail: 0x06ea6d00
     void CStory::SetMissionChapter(unsigned int chapter, unsigned int advanceRank)
     {
         m_MissionNum = (int)chapter;
@@ -130,7 +130,7 @@ namespace
         pub::Reputation::SetReputation(vibeHandle, groupID, -0.2f);
     }
 
-    // FUN_06ea6ba0.
+    // Retail: 0x06ea6ba0
     void CStory::StartMission(unsigned int chapter, char const* newMissionName)
     {
         strncpy(m_MissionName, newMissionName, 0x20);
@@ -146,7 +146,7 @@ namespace
         pub::Controller::_SendMessage(g_StoryMissionController, pub::Controller::Message::MISSION_START, nullptr);
     }
 
-    // FUN_06ea6c70.
+    // Retail: 0x06ea6c70
     void CStory::FinishMission(unsigned int controllerToDestroy, unsigned int nextChapter)
     {
         strcpy(m_MissionName, "No_Mission");
@@ -164,7 +164,7 @@ namespace
         SetNextRankWorth(playerState, nextChapter);
     }
 
-    // FUN_06ea5f90.
+    // Retail: 0x06ea5f90
     void CStory::AdvanceMission()
     {
         CContentPlayerState* playerState = FindContentPlayerState(m_PlayerID);
@@ -305,7 +305,7 @@ namespace
         }
     }
 
-    // FUN_06ea6830.
+    // Retail: 0x06ea6830
     void CStory::OnSave(FILE* file)
     {
         fprintf(file, "[%s]\n", "StoryInfo");
@@ -319,8 +319,9 @@ namespace
         fprintf(file, "%s = %d\n", "debug", g_StoryDebugFlag != 0 ? 1 : 0);
     }
 
-    // FUN_06ea6900. Retail copies both values (m_MissionName, genericMissionPath) with unbounded
+    // Retail copies both values (m_MissionName, genericMissionPath) with unbounded
     // inline loops; the port stops at the buffer sizes (0x1f / 0x3b characters).
+    // Retail: 0x06ea6900
     void CStory::OnLoad(INIReader* reader)
     {
         INIReader::State savedState;
@@ -440,9 +441,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06eeec50
 IDLL* CreateStory(char const* /*Name*/, unsigned int controllerID, void const* parms)
 {
-    // FUN_06eeec50.
     return new (std::nothrow) CStory(
         &controllerID, static_cast<pub::Controller::CStoryCreateParms const*>(parms));
 }

@@ -9,7 +9,7 @@
 
 #include "Common/Watchable.h"
 #include "X86Math/X86Math.h"
-#include "EffectTypeBucket.h" // EffectTypeLink
+#include "EffectTypeBucket.h"
 
 #include <cstddef>
 
@@ -94,12 +94,12 @@ public:
     // The object the watcher holds, or null. Retail spells this inline everywhere.
     IObjRW* WatchedObject() const;
 
-    // FUN_004f7af0 — link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked
+    // Link the effect into g_EffectTypeBuckets[EffectTypeID] unless it is linked
     // (TypeLink.owner) or dead (EffectFlags bit 1); the link holds a reference (RefCount + 1).
     // Defined in EffectTypeBucket.cpp.
     void LinkToTypeList();
 
-    // FUN_004f7d80 — point the owner watcher (+0x44) at Owner's Watchable (Gameobj+8; null
+    // Point the owner watcher (+0x44) at Owner's Watchable (Gameobj+8; null
     // stays null). The compare-then-set_pointer is BaseWatcher::set.
     void SetOwner(CClientGameobj* owner);
 
@@ -122,16 +122,16 @@ struct CEffectBase::LayoutCheck
 // particle, a beam or a CliEquipLight) and its light.
 struct EffectCompanion
 {
-    EffectArch* EffectArchetype; // +0x00
-    ISoundSource* Sound;     // +0x04
-    CEffectBase* Effect;     // +0x08
-    CGameLight* Light;       // +0x0c
+    EffectArch* EffectArchetype;
+    ISoundSource* Sound;
+    CEffectBase* Effect;
+    CGameLight* Light;
 
     // FUN_005154a0 -- +0x00 Arch, +0x04 Sound, +0x08 Particle, +0x0c Light (retail argument
     // order: Arch, Particle, Sound, Light), AddRef each non-null one. Callers: Beam activate
     // FUN_0053f340 (Beam +0xc0) and the effect paths.
     void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
-    // FUN_00502d90 -- release particle (+8), sound (+4) and light (+0xc), zero the arch.
+    // Release particle (+8), sound (+4) and light (+0xc), zero the arch.
     void Clear();
     // FUN_00515640 -- the stop sequence of CliEffectCompanionArmStop, then Clear's, both
     // inlined.
@@ -143,15 +143,15 @@ struct EffectCompanion
 // Retail size 0x18.
 struct EffectListNode
 {
-    EffectListNode* Next;      // +0x00
-    EffectListNode* Prev;      // +0x04
-    EffectCompanion Companion; // +0x08
+    EffectListNode* Next;
+    EffectListNode* Prev;
+    EffectCompanion Companion;
 };
 
 // FUN_004f79a0 — size==0x84 → Heap::Malloc on the pool DAT_00674ccc; else malloc.
 void* EffectAlloc(unsigned size);
 
-// FUN_004f79c0 — matching free.
+// Matching free.
 void EffectFree(void* ptr, unsigned size);
 
 // FUN_004f7140 — client teardown: kill and release every live effect (EffectTypeListKillAll),

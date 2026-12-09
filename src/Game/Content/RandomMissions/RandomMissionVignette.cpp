@@ -5,26 +5,26 @@
 // port splits it by state (Handle*, RmMachineState). The helpers are FUN_06f8bc70..
 // FUN_06f8c3c0 / FUN_06f90b40 / FUN_06f90b70.
 //
-// Retail: Content.dll, TU61.
+// Retail: Content.dll.
 
 #include "RandomMissionMachine.h"
 
-#include "RandomMissionEvents.h"       // RmMessageOf, RmFiredTriggerOf, RmControllerOf, RmIsEnterEvent
-#include "Bases/BaseDB.h"                 // CContentBase, FindContentBaseInfo
+#include "RandomMissionEvents.h"
+#include "Bases/BaseDB.h"
 #include "NPCs/ContentShipBase.h"           // CContentShipBase directives
-#include "Core/ContentInternal.h"        // GetContentGameTime, GetContentTimeDistance
+#include "Core/ContentInternal.h"
 #include "SpaceSupport/SpacePop.h"     // the SpacePop flag and sphere accessors
 #include "Core/ContentPlayerState.h"     // CContentPlayerState, FindContentPlayerState*
-#include "SpaceSupport/DockQueues.h"             // RemoveFromFormation
-#include "Comms/Gcs.h"                    // g_GcsConversationManager
-#include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListStayInRange, CObjListGotoVec
-#include "NPCs/ContentNpcShip.h"                // CContentNpcShip
+#include "SpaceSupport/DockQueues.h"
+#include "Comms/Gcs.h"
+#include "Missions/MissionObjList.h"
+#include "NPCs/ContentNpcShip.h"
 #include "RandomMissionObject.h"    // CRandomMissionObject
-#include "Core/ContentRef.h"              // RefHandle
-#include "Universe/SystemInfo.h"             // CSystemInfo::SystemId
-#include "Common/CmnMisc.h"            // SMM_TIMEOUT
+#include "Core/ContentRef.h"
+#include "Universe/SystemInfo.h"
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "Server/SpaceObjInfo.h"         // pub::SpaceObj::GetHealth
+#include "Server/SpaceObjInfo.h"
 #include "Server/GameObjectEvents.h"      // the records of controller messages 0x0d, 0x39
 
 #include <cstring>
@@ -105,7 +105,6 @@ CRmShipCountTrigger::CRmShipCountTrigger(unsigned int inCookie, unsigned int inO
 {
 }
 
-// LAB_06f92dd0.
 bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
@@ -125,7 +124,6 @@ bool CRmShipCountTrigger::OnArmed(CSMEventData const* event, int const& state)
     return false;
 }
 
-// LAB_06f92e50.
 int CRmShipCountTrigger::CountAlive()
 {
     int count = 0;
@@ -147,7 +145,6 @@ CRmShipHealthTrigger::CRmShipHealthTrigger(unsigned int inCookie, unsigned int i
 {
 }
 
-// FUN_06f92ed0.
 bool CRmShipHealthTrigger::OnArmed(CSMEventData const* event, int const& state)
 {
     if (state != RM_TRIGGER_ARMED)
@@ -247,7 +244,6 @@ void CRmVignetteMachine::ClearShipTargets()
     }
 }
 
-// FUN_06f8bd90.
 void CRmVignetteMachine::ClearSolarTargets()
 {
     RemoveObjective(RM_OBJ_KILL_BIG_SOLAR);
@@ -363,7 +359,6 @@ void CRmVignetteMachine::OnFlaggedShipsLost(unsigned int objectID)
     }
 }
 
-// FUN_06f8c330.
 bool CRmVignetteMachine::HasTargetObjectives()
 {
     if (FindObjective(RM_OBJ_KILL_BIG_SHIPS) != m_ActiveObjectives.end())
@@ -377,7 +372,6 @@ bool CRmVignetteMachine::HasTargetObjectives()
     return false;
 }
 
-// FUN_06f8c3c0.
 void CRmVignetteMachine::SendSystemConversations(unsigned int inPlayerID, unsigned int systemID)
 {
     std::map<unsigned int, CContentPlayerState*>* playerMap = GetMissionPlayerMap();
@@ -458,7 +452,6 @@ void CRmVignetteMachine::MarkGroupTargets(CRmRecordList* members, CRmObjectiveMa
 // CRmVignetteMachine::OnStateEvent (FUN_06f8c460)
 // =======================================================================================
 
-// FUN_06f8c460.
 bool CRmVignetteMachine::OnStateEvent(CSMEventData const* event, int const& state)
 {
     GetRmVignetteEntryCookies();
@@ -822,8 +815,8 @@ bool CRmVignetteMachine::HandleStart(CSMEventData const* event)
 // State 8: the target ships' pre-battle.
 bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieTargetFar = RmNextVignetteCookie();     // DAT_06fd3b58
-    static unsigned int const cookieTargetNear = RmNextVignetteCookie();    // DAT_06fd3b54
+    static unsigned int const cookieTargetFar = RmNextVignetteCookie();
+    static unsigned int const cookieTargetNear = RmNextVignetteCookie();
 
     // 2500 is DAT_06fbc2c4, 10000 DAT_06fbc2ec.
     if (RmIsEnterEvent(event))
@@ -868,8 +861,8 @@ bool CRmVignetteMachine::HandlePreBattle(CSMEventData const* event)
 // State 9: the fight with the target ships.
 bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieNextGroup = RmNextVignetteCookie();     // DAT_06fd3b50
-    static unsigned int const cookieTargetDone = RmNextVignetteCookie();    // DAT_06fd3b4c
+    static unsigned int const cookieNextGroup = RmNextVignetteCookie();
+    static unsigned int const cookieTargetDone = RmNextVignetteCookie();
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
     CRmVignetteOffer* const vignette = m_VignetteOffer.Get();
 
@@ -1050,9 +1043,9 @@ bool CRmVignetteMachine::HandleTargetBattle(CSMEventData const* event)
 // State 10: on the way to the main battle.
 bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
 {
-    static unsigned int const cookieMainShips = RmNextVignetteCookie();     // DAT_06fd3b48
-    static unsigned int const cookieMainFar = RmNextVignetteCookie();       // DAT_06fd3b40
-    static unsigned int const cookieMainNear = RmNextVignetteCookie();      // DAT_06fd3b3c
+    static unsigned int const cookieMainShips = RmNextVignetteCookie();
+    static unsigned int const cookieMainFar = RmNextVignetteCookie();
+    static unsigned int const cookieMainNear = RmNextVignetteCookie();
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
     // The objectives still at the old centre move to the main battle's (unordered skips);
@@ -1221,7 +1214,7 @@ bool CRmVignetteMachine::HandleApproachMain(CSMEventData const* event)
 // State 11: the main battle.
 bool CRmVignetteMachine::HandleMainBattle(CSMEventData const* event)
 {
-    static unsigned int const cookieNextGroup = RmNextVignetteCookie();     // DAT_06fd3b38
+    static unsigned int const cookieNextGroup = RmNextVignetteCookie();
     RmVignetteEntryCookies const& cookies = GetRmVignetteEntryCookies();
 
     // The flagged solars are marked; the first main group spawns unless delayed, every

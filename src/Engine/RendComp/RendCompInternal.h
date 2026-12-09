@@ -124,8 +124,8 @@ struct PluginNode
 // The plugin pointer is a raw copy of the g_RenderManager plugin list value (no AddRef).
 struct FLODEntry
 {
-    void* Handle;             // +0x00
-    IRenderComponent* Plugin; // +0x04
+    void* Handle;
+    IRenderComponent* Plugin;
 };
 
 // The value of g_RenderManager's archetype map (retail node+0x10, ctor FUN_06c31e60 zeroes it).
@@ -133,9 +133,9 @@ struct FLODEntry
 // LodCount entries, Switch LodCount + 1 switch distances (FUN_06c31f30).
 struct FLODSet
 {
-    std::vector<FLODEntry> Entries; // +0x00
-    int LODCount;                   // +0x04
-    int CurrentLOD;                 // +0x08
+    std::vector<FLODEntry> Entries;
+    int LODCount;
+    int CurrentLOD;
     unsigned char RootLODSelection;            // +0x0C bit 0 of Set/GetArchetypeRootLODSelection
     std::vector<float> LODRanges;      // +0x10 Get/SetArchetypeLODRange, FUN_06c32040
 
@@ -160,13 +160,13 @@ struct VmeshData
     void* IndexBuffer;          // +0x18 the group's IB (FUN_06c2d5a0)
     unsigned long StartIndex;   // +0x1C first index of this mesh inside the group IB
     VmeshData* Next;           // +0x20 group list
-    VmeshData* Prev;           // +0x24
-    VmeshGroup* Group;         // +0x28
-    int RefCount;               // +0x2C
+    VmeshData* Prev;
+    VmeshGroup* Group;
+    int RefCount;
     float SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
     VmeshDataHeader* Header;   // +0x34 the whole VMeshData leaf, owned
 
-    // FUN_06c2dfe0. Defined in VmeshData.cpp.
+    // Defined in VmeshData.cpp.
     int AddRef();
 
     int Release();
@@ -190,24 +190,24 @@ private:
     unsigned long m_IndexTotal;   // +0x04 sum of member Header->Indices
     unsigned long m_Fvf;          // +0x08 0 until the first member is added
     // The original has two dwords here (+0x0C, +0x10) that construction zeroes; nothing reads them.
-    void* m_VertexBuffer;         // +0x14
-    void* m_IndexBuffer;          // +0x18
-    VmeshData* m_First;          // +0x1C
-    VmeshData* m_Last;           // +0x20
-    int m_Count;                  // +0x24
+    void* m_VertexBuffer;
+    void* m_IndexBuffer;
+    VmeshData* m_First;
+    VmeshData* m_Last;
+    int m_Count;
 
 public:
     int EnsureVB();
     void DestroyVB();
     void DestroyIB();
 
-    // FUN_06c2d460. Defined in FVMeshLibrary.cpp.
+    // Defined in FVMeshLibrary.cpp.
     void ReleaseBuffers();
 
-    // FUN_06c2d330. Defined in FVMeshLibrary.cpp.
+    // Defined in FVMeshLibrary.cpp.
     bool Add(VmeshData* data);
 
-    // FUN_06c2d3b0. Defined in FVMeshLibrary.cpp.
+    // Defined in FVMeshLibrary.cpp.
     int Remove(VmeshData* data);
 
     int EnsureIB(unsigned long baseVertex);
@@ -228,13 +228,13 @@ extern CI3DMathEngine* g_MathRenderMgr;   // DAT_06c37d48: g_RenderManager (6 si
 
 void PipelineApplySubmit(ICamera* camera, InstanceIndex inst, const void* extraXform,
                          const Transform** outCameraView, const Transform** outWorld); // FUN_06c294f0 part
-void VectorNegate3(const Vector* src, Vector* dest);                     // FUN_06c33090
-Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);             // FUN_06c330b0
+void VectorNegate3(const Vector* src, Vector* dest);
+Matrix* TransposeXform3X3(const Transform* src, Matrix* dest);
 Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* point); // FUN_06c33100
 
 // VMeshData layer (src/Engine/RendComp/VmeshData.cpp).
-VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);   // FUN_06c2dd20
-VmeshData* VMeshDataFind(const NameKey* key);                  // FUN_06c2e720
+VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);
+VmeshData* VMeshDataFind(const NameKey* key);
 
 // DAT_06c37ce0 triples {channelId, fvfTestMask, elemByteSize}, filled lazily by the first
 // channel query (flag DAT_06c37d70).
@@ -244,7 +244,7 @@ struct VmeshChannelRecord
     int ElemBytes;              // +0x04 table entry +8
     int Stride;                 // +0x08 FVF vertex stride
     int IndexArray;             // +0x0C index array ptr (left unwritten by VMeshFillChannelRecord; matches RpVertexStream)
-    int VertexCount;            // +0x10
+    int VertexCount;
 };
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);

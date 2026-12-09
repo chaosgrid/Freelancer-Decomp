@@ -6,29 +6,29 @@
 //
 // Retail: freelancer.exe, Client\main.cpp.
 
-#include "Common/CliArch.h"     // FlushMaterialCache (FUN_0041b150)
+#include "Common/CliArch.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "FrameTick.h"
-#include "Interface/ClientIMEFocus.h" // ReleaseClientIMEFocus (FUN_005641d0)
+#include "Interface/ClientIMEFocus.h"
 #include "ClientState.h"
-#include "Interface/Pages/MenuNavState.h"  // GetIntroFocusState (FUN_00575430)
+#include "Interface/Pages/MenuNavState.h"
 #include "DeveloperSwitches.h" // LoadDeveloperSwitches (port-only)
 #include "Network/IntroConnect.h"
 
 #include "Common/INIReader.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Reputation.h"
-#include "Common/Async.h"        // Async::Shutdown
+#include "Common/Async.h"
 #include "Common/DataConfig.h"   // DataConfig::shutdown
 #include "Common/ErrorHandler.h" // ErrorHandler::activate / deactivate / new_log
-#include "Common/CmnMisc.h"         // GetUserLocalDataPath
-#include "GameFlow/CharacterInfoDB.h"   // CharacterInfoDB::Shutdown (FUN_00435500)
-#include "NeuroNet/Chat/ChatInit.h"        // ChatShutdown (FUN_00469b30)
-#include "Space/Objects/Debris.h"    // ShutdownDebrisArchDB (FUN_00530fa0)
+#include "Common/CmnMisc.h"
+#include "GameFlow/CharacterInfoDB.h"
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Space/Objects/Debris.h"
 #include "Network/ConnectFlow.h"
-#include "Space/Effects/EffectBase.h"      // EffectSystemShutdown (FUN_004f7140)
-#include "Common/Graphics/VisEffectArch.h"  // EffectArchShutdown (FUN_0040ef30)
-#include "Common/Fonts/FontImp.h"         // FontShutdown (FUN_004174a0)
+#include "Space/Effects/EffectBase.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Fonts/FontImp.h"
 #include "GameFlow/GF.h"
 #include "Globals.h"
 #include "RenderMgr.h"
@@ -38,21 +38,21 @@
 #include "DALib/DALib.h"
 #include "DALib/Net.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Interface/LoadingScreen.h"   // CLoadingScreen::Shutdown (FUN_005791c0)
+#include "Interface/LoadingScreen.h"
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Interface/UISounds.h"
 #include "Network/LoginMgr.h"
-#include "Interface/MissionBriefing.h"  // GetMissionBriefingState (FUN_0043d560)
+#include "Interface/MissionBriefing.h"
 #include "NeuroNet/Dialogs/NNError.h"
-#include "NeuroNet/NNModal.h"         // NNSystemShutdown (FUN_0045a140)
-#include "Interface/Controls/ButtonMontage.h"  // ClearButtonMontage (FUN_00559d20)
-#include "Interface/Controls/NNRolloverControl.h"      // NNRolloverDestroyGlobal (FUN_004b6580)
-#include "Interface/Controls/NNToolTipControl.h"       // GetNNToolTipSingleton (DAT_0067244c)
-#include "Space/SpaceApp.h"      // GetSpaceState (FUN_0054bd30)
+#include "NeuroNet/NNModal.h"
+#include "Interface/Controls/ButtonMontage.h"
+#include "Interface/Controls/NNRolloverControl.h"
+#include "Interface/Controls/NNToolTipControl.h"
+#include "Space/SpaceApp.h"
 #include "Interface/Win3D.h"
 #include "Network/ServerConnect.h"
-#include "Common/Graphics/ShapeDB.h"   // ClearEffectShapesFiles (FUN_004f73b0)
+#include "Common/Graphics/ShapeDB.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Audio/Voice.h"
 #include "Resources/StringIDs.h"
@@ -134,8 +134,9 @@ namespace
     static_assert(offsetof(DwSharedMem, DotDataDlls) == 0x1210, "DotDataDlls +0x1210");
     static_assert(offsetof(DwSharedMem, AdditionalFiles) == 0x1418, "AdditionalFiles +0x1418");
 
-    // FUN_005a5390: run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
+    // Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s
     // and, unless it timed out, append the report path to g_CrashReportFiles.
+    // Retail: 0x005a5390
     void AppendDxDiagReport()
     {
         STARTUPINFOA startupInfo;
@@ -342,7 +343,7 @@ namespace
         return result;
     }
 
-    // FUN_005a5910.
+    // Retail: 0x005a5910
     void InstallClientCrashFilter(const wchar_t* appName)
     {
         wcsncpy(g_CrashAppName, appName, 0x80);
@@ -379,9 +380,10 @@ namespace
         exit(1);
     }
 
-    // LAB_005b09b0 -- installed into DALib::g_CriticalWarningFn. Same text assembly
+    // Installed into DALib::g_CriticalWarningFn. Same text assembly
     // with caption 0xd2; a Yes/No box. "No" drops the render device and exits; "Yes" puts the
     // cursor count back and returns true.
+    // Retail: 0x005b09b0
     bool __cdecl ClientCriticalWarning(unsigned int id, const char* text)
     {
         wchar_t caption[0x100];
@@ -458,8 +460,9 @@ namespace
         exit(1);
     }
 
-    // FUN_005b2d60: the EULA gate WinMain runs after the ..\DATA probe. False (EBUEula returned
+    // The EULA gate WinMain runs after the ..\DATA probe. False (EBUEula returned
     // 0) makes WinMain return 1.
+    // Retail: 0x005b2d60
     bool RunEulaGate()
     {
         HMODULE eula = LoadLibraryA("..\\EBUEula.dll");
@@ -540,8 +543,9 @@ namespace
         return EXCEPTION_CONTINUE_SEARCH;
     }
 
-    // LAB_005b2190 -- registered with atexit right after CoInitialize, so it runs after WinMain
+    // Registered with atexit right after CoInitialize, so it runs after WinMain
     // has returned. Calls are in retail's order.
+    // Retail: 0x005b2190
     void __cdecl ClientAtExitTeardown()
     {
         CGunWrapper::Shutdown();
@@ -554,7 +558,7 @@ namespace
             g_Client.CurrentState->Destroy();
             g_Client.CurrentState = nullptr;
         }
-        ShutdownServerConnection(); // FUN_005a8260
+        ShutdownServerConnection();
         g_LoginMgr.Reset();         // FUN_005a9300 on DAT_0067e7b8
         g_LoginMgr.DestroyGun();    // FUN_005abc60 on DAT_0067e7b8
         // Slot 9 of each singleton: IntroFocus's is 0x00401e90 (empty); GF's LAB_00437290 ->
@@ -563,7 +567,7 @@ namespace
         GetGameflowState()->Shutdown();
         GetSpaceState()->Shutdown();
         GetMissionBriefingState()->Shutdown();
-        CharacterInfoDB::Shutdown(); // FUN_00435500
+        CharacterInfoDB::Shutdown();
         // The ToolTip singleton DAT_0067244c -- slot 10 (Destroy), then, re-read and still set,
         // the scalar deleting dtor (FUN_004bd690 clears DAT_0067244c when it is this tooltip).
         if (GetNNToolTipSingleton() != nullptr)
@@ -573,28 +577,28 @@ namespace
             if (tip != nullptr)
                 delete tip;
         }
-        NNRolloverDestroyGlobal();  // FUN_004b6580
-        ChatShutdown();            // FUN_00469b30
-        NNSystemShutdown();         // FUN_0045a140
-        ClearButtonMontage();       // FUN_00559d20
+        NNRolloverDestroyGlobal();
+        ChatShutdown();
+        NNSystemShutdown();
+        ClearButtonMontage();
         // The DAT_0067ecb4 tree (FUN_0043d2a0 inlined). The root is always null in retail
         // (Globals.h).
         CWin3D::DeleteTree(g_WinDebugRoot);
-        CWin3D::ShutdownManager(); // FUN_0059d6d0
-        ShutdownUISoundTable(); // FUN_00564540
-        StopAllClientSounds();  // FUN_004284f0
+        CWin3D::ShutdownManager();
+        ShutdownUISoundTable();
+        StopAllClientSounds();
         DataConfig::Shutdown();
-        GraphLibraryShutdown(); // FUN_00419e50
-        EffectSystemShutdown();   // FUN_004f7140
-        ClearEffectShapesFiles(); // FUN_004f73b0
-        UIScrollClearShapes(); // FUN_00595400
-        FontShutdown(); // FUN_004174a0
+        GraphLibraryShutdown();
+        EffectSystemShutdown();
+        ClearEffectShapesFiles();
+        UIScrollClearShapes();
+        FontShutdown();
         ShutdownRichText();
-        ShutdownDebrisArchDB(); // FUN_00530fa0
-        EffectArchShutdown();      // FUN_0040ef30
-        ClearClientVoices();       // FUN_00431850
-        ShutdownClientSoundArch(); // FUN_0042b4d0
-        ShutdownRenderMgr(false);  // FUN_004247c0(0)
+        ShutdownDebrisArchDB();
+        EffectArchShutdown();
+        ClearClientVoices();
+        ShutdownClientSoundArch();
+        ShutdownRenderMgr(false);
         // Retail FUN_005b4050 frees the PerfOptions std::list (DAT_0067ed04) here. The port's
         // registry is the static g_Options table (PerfOptions.cpp), so there is nothing to free.
         if (Reputation::Vibe::Count() != 0)
@@ -617,16 +621,16 @@ namespace
     }
 } // namespace
 
-// FUN_005b33f0.
+// Retail: 0x005b33f0
 ClientCommandLine::ClientCommandLine()
 {
     Count = 0;
 }
 
-// FUN_005b3400.
+// Retail: 0x005b3400
 void ClientCommandLine::Parse(const char* commandLine)
 {
-    static const char DELIMITERS[] = " \t"; // .rdata:005e6dec
+    static const char DELIMITERS[] = " \t";
 
     Count = 0;
     strcpy(Buffer, commandLine);
@@ -681,7 +685,8 @@ void ClientCommandLine::Parse(const char* commandLine)
     }
 }
 
-// FUN_005b27c0. Enabling unmasks FP exceptions (crash on NaN/overflow/etc.).
+// Enabling unmasks FP exceptions (crash on NaN/overflow/etc.).
+// Retail: 0x005b27c0
 void SetFpuExceptionTrap(bool enable)
 {
     if (enable)
@@ -726,7 +731,7 @@ namespace
     }
 } // namespace
 
-// FUN_005b2800.
+// Retail: 0x005b2800
 void OpenSpewLog()
 {
     char path[0x104];
@@ -737,7 +742,8 @@ void OpenSpewLog()
         MultiByteToWideChar(CP_UTF8, 0, path, -1, g_CrashReportFiles, 0x104);
 }
 
-// FUN_005b2f50 -- Client/main.cpp WinMain.
+// Client/main.cpp WinMain.
+// Retail: 0x005b2f50
 int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show*/)
 {
     int exitCode = 1;
@@ -802,7 +808,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
         atexit(ClientAtExitTeardown);
         g_Client.Instance = instance;
         g_Client.Resources = LoadLibraryA("resources.dll");
-        RegisterIDsResourceModule(g_Client.Resources); // FUN_0057d800
+        RegisterIDsResourceModule(g_Client.Resources);
 
         unsigned int major;
         unsigned int minor;
@@ -817,7 +823,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             minor = 0;
             build = 0xb;
         }
-        g_Client.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF); // FUN_005b34b0
+        g_Client.PackedVersion = (((minor & 0xFF) | (major << 8)) << 16) | (build & 0xFFFF);
 
         ClientCommandLine commandLine;
         commandLine.Parse(cmd);
@@ -860,16 +866,16 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             // FUN_005b2a30(FUN_005b20a0(), nullptr).
             g_Client.CurrentState = EnterClientState(ComputeInitialEnvironment(), nullptr);
 
-            RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT"); // FUN_00577490
+            RegisterAcceleratorGroup("IDR_ALWAYS_PRESENT");
 
             for (;;)
             {
-                UpdateClientTiming();                              // FUN_005b2360
-                const double deltaSeconds = GetClientFrameTimeCapped(); // FUN_0042d680
-                if (!PumpMessages(&exitCode))                      // FUN_005b0b60
+                UpdateClientTiming();
+                const double deltaSeconds = GetClientFrameTimeCapped();
+                if (!PumpMessages(&exitCode))
                     break;
-                if (ClientPresentAllowed())                        // DAT_00615ba8
-                    TickClientFrame(deltaSeconds);                 // FUN_005b2890
+                if (ClientPresentAllowed())
+                    TickClientFrame(deltaSeconds);
             }
         }
     }

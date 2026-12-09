@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp
+#include "Common/PubAI.h"
 #include "Common/AISteer.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
@@ -151,23 +151,23 @@ public:
 
     // ---- Retail's own slots of .rdata:063a2284 (bodies in GotoBehavior.cpp).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;   //  1 LAB_062fd890 (RET 0xc)
-    void OnEngage() override;                                             //  3 FUN_062fd920
-    void OnDisengage() override;                                             //  4 FUN_062fd9c0
-    int OnEvaluateReadiness(float value) override;                                   //  5 LAB_062fda20 (RET 4)
-    EvaluateResult Evaluate(unsigned int context) override;            //  6 LAB_062fda60 (RET 4)
+    void OnEngage() override;
+    void OnDisengage() override;
+    int OnEvaluateReadiness(float value) override;
+    EvaluateResult Evaluate(unsigned int context) override;
     // 10 LAB_062fe670 (RET 4): applies a pub::AI::DirectiveGotoOp (0x70 bytes, copied into
     // m_GotoOp) and dispatches on its m_GotoKind.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     // FUN_062fe940 (thiscall, RET 4), not virtual: assigns m_GotoOp to *Out and returns
     // `(StateFlags >> 1) & 1`. Sole caller FleeBehavior's perform (.text:062c748f).
     bool CopyGotoOp(pub::AI::CDirectiveGotoOp* out) const;
-    bool AllowUserSteering() override { return true; }                            // 11 0627a710 `MOV AL,1; RET`
-    void SetDirection(Vector const& dir) override;                    // 12 FUN_062fe970 (RET 4)
-    void SetThrottle(float throttle) override;                        // 13 LAB_062feae0 (RET 4)
-    void SetCruise(bool on) override;                                // 14 LAB_062feb00 (RET 4)
-    void BrakeReverse(bool on) override;                             // 18 LAB_062feb60 (RET 4)
-    void OnObjectLeftSystem(unsigned int leftID) override;                         // 21 FUN_062c6d30 (RET 4)
-    IObjRW const* GetTarget() override;                               // 24 LAB_062c6db0
+    bool AllowUserSteering() override { return true; }
+    void SetDirection(Vector const& dir) override;
+    void SetThrottle(float throttle) override;
+    void SetCruise(bool on) override;
+    void BrakeReverse(bool on) override;
+    void OnObjectLeftSystem(unsigned int leftID) override;
+    IObjRW const* GetTarget() override;
 
 private:
     // ---- The steps of Update (GotoBehavior.cpp).

@@ -18,12 +18,14 @@
 // CRPCRefObject -- the refcounted root, vtable 06db3c54.
 // ===========================================================================
 
-// FUN_06d8f4c0: only restores the vtable.
+// Only restores the vtable.
+// Retail: 0x06d8f4c0
 CRPCRefObject::~CRPCRefObject() {
 }
 
-// FUN_06d8f4a0. Only the decrement that reaches zero destroys; a count already at zero is
+// Only the decrement that reaches zero destroys; a count already at zero is
 // returned untouched.
+// Retail: 0x06d8f4a0
 unsigned int CRPCRefObject::Release() {
     if (UsageCount == 0) {
         return UsageCount;
@@ -47,11 +49,12 @@ CDAPacket::CDAPacket(unsigned int inPacketID)
     : Field_0x08(nullptr), PacketID(inPacketID), MarshalCursor(0), MarshalError(0) {
 }
 
-// FUN_06da1370.
+// Retail: 0x06da1370
 CDAPacket::~CDAPacket() {
 }
 
-// FUN_06da1380: the 16-bit wire header, opcode's low 12 bits | channel byte << 8.
+// The 16-bit wire header, opcode's low 12 bits | channel byte << 8.
+// Retail: 0x06da1380
 unsigned short RPCPacketHeaderWord(unsigned int packetID) {
     const unsigned int opcode = packetID & 0xfff;
     const unsigned int channelByte = (packetID >> 16) & 0xff;
@@ -86,17 +89,17 @@ void CDAPacket::Dump(std::ostream&) const {
 
 // The two links every node starts with.
 struct RPCEmbeddedListNode {
-    RPCEmbeddedListNode* Next;     // +0x00
-    RPCEmbeddedListNode* Prev;     // +0x04
+    RPCEmbeddedListNode* Next;
+    RPCEmbeddedListNode* Prev;
 };
 
 // The 0x0c MSVCP60 std::list header, as every embedded list in this module wears it.
 // Type-agnostic on purpose: the node size comes from the caller, so one body covers
 // node sizes 0x0c, 0x10, 0x14 and 0x50 alike.
 struct RPCEmbeddedListHeader {
-    unsigned char Allocator;        // +0x00
+    unsigned char Allocator;
     RPCEmbeddedListNode* Head;     // +0x04  the sentinel node
-    unsigned int Size;              // +0x08
+    unsigned int Size;
 };
 
 // As in FUN_06d9d4f0 (the CHARACTERINFO ctor; the other list-building ctors differ only in
@@ -187,9 +190,10 @@ namespace
     CPacketFactory* g_RPCPacketFactory = nullptr;
 } // namespace
 
-// FUN_06d95e50: return the cached singleton, else construct and publish it (null included,
+// Return the cached singleton, else construct and publish it (null included,
 // since VC6 operator new returned null rather than throwing; nothrow new is the same
 // contract).
+// Retail: 0x06d95e50
 CPacketFactory* RPCGetPacketFactory() {
     if (g_RPCPacketFactory != nullptr) {
         return g_RPCPacketFactory;
@@ -240,7 +244,7 @@ void CPacketFactory::DumpStats(const char* name) const {
     if (file == nullptr) {
         return;
     }
-    fprintf(file,                                       // .rdata:06db3e40
+    fprintf(file,
             "Packet Name,In Count,In Max Size,In Avg Size,In Total Bytes,"
             "Exec Time Total,Exec Time Avg,"
             "Out Count,Out Max Size,Out Avg Size,Out Total Bytes\n\n");
@@ -268,7 +272,6 @@ void CPacketFactory::DumpStats(const char* name) const {
 // Encode and Decode slot ends with. See the derivation above PacketWireStats.
 // ===========================================================================
 
-// retail .data:06dbbf4c
 std::map<unsigned int, PacketWireStats> g_RPCPacketStats;
 
 // FUN_06da16b0: FUN_06da1730 on the map at .data:06dbbf4c with the id as the key --
@@ -354,7 +357,8 @@ RPCConnection::RPCConnection()
     , m_Started(false) {
 }
 
-// FUN_06d85b60. IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
+// IServerImpl::Connect passes 1; the body tests bit 0 then bit 1.
+// Retail: 0x06d85b60
 unsigned int RPCConnection::Start(unsigned int inMode) {
     if (m_Started) {
         return START_ALREADY_ON;
@@ -400,9 +404,10 @@ void RPCConnection::DestroyQueue(PacketQueue* queue) {
     delete queue;
 }
 
-// FUN_06d857c0, run by IServerImpl::Shutdown before the free: the queues in the order +0x0c,
+// Run by IServerImpl::Shutdown before the free: the queues in the order +0x0c,
 // +0x04, +0x08, +0x00 (retail deletes its unused CRITICAL_SECTION first). It touches no other
 // field.
+// Retail: 0x06d857c0
 RPCConnection::~RPCConnection() {
     DestroyQueue(m_ClientBoundWrite);
     DestroyQueue(m_ServerBoundWrite);
@@ -439,8 +444,9 @@ unsigned int RPCConnection::PushClientBound(CDAPacket* packet) {
     return PUSH_OK;
 }
 
-// FUN_06d864a0 -- reads +0x08 only; drained by IServerImpl::Update. Null queue or size 0 ->
+// Reads +0x08 only; drained by IServerImpl::Update. Null queue or size 0 ->
 // 0. No lock.
+// Retail: 0x06d864a0
 CDAPacket* RPCConnection::PopClientBound() {
     return (m_ClientBoundRead != nullptr) ? m_ClientBoundRead->Pop() : nullptr;
 }
@@ -453,8 +459,9 @@ IClient* g_RealClient = nullptr;                  // retail .data:0x06dbbcd8
 IChatClient* g_RealChatClient = nullptr;          // retail .data:0x06dbbcd4
 char g_CallerModulePath[260] = { 0 };             // retail .data:0x06dbbbc0
 
-// FUN_06d88280: return the cached singleton, creating it on the first call (caching null
+// Return the cached singleton, creating it on the first call (caching null
 // again when operator new fails). It does not start the connection.
+// Retail: 0x06d88280
 RPCConnection* RPCCreateConnection() {
     if (g_RPCConnection == nullptr) {
         g_RPCConnection = new (std::nothrow) RPCConnection();

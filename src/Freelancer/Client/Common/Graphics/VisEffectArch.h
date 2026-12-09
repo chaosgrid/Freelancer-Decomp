@@ -35,7 +35,7 @@ struct VisEffectArch
     unsigned long EffectCRC = 0;     // +0x04  "effect_crc" bit pattern (may be negative in source)
     std::vector<std::string> Textures; // +0x0c..+0x18  "textures", one per key
     bool HasAlpha = false;          // +0x1c  bit 0, "has_alpha"
-    int RefCount = 0;                // +0x20
+    int RefCount = 0;
     int ALEHandle = -1;              // +0x24  FUN_00401160 handle, -1 = not loaded
     std::vector<Archetype::CliMaterialEntry*> TextureSlots; // +0x28..+0x34  FUN_0041aa50 entries
 
@@ -60,7 +60,7 @@ struct VisEffectArch
     bool Release();
 
 private:
-    // FUN_0042e1d0 (thiscall) -- resolve one material-cache entry per texture name, in order;
+    // Resolve one material-cache entry per texture name, in order;
     // false for an empty list.
     bool LoadTextures();
     // Inlined in FUN_0042e080 and FUN_0042e160: FUN_0041b030 on every slot.
@@ -73,7 +73,7 @@ private:
 // DALib::g_Alchemy present, open the file through DALib::g_Data, g_Alchemy LoadNodeLibrary +
 // g_FxEffectLibrary LoadALE, and register it with count 1 and a fresh handle. -1 on failure.
 int ALELibLoad(char const* aleName);
-// FUN_00401300 -- -1 for handle -1 or an unknown handle; otherwise --count (an ERROR FDUMP
+// -1 for handle -1 or an unknown handle; otherwise --count (an ERROR FDUMP
 // when it drops below zero) and the new count. Nothing is unloaded at zero.
 int ALELibRelease(int handle);
 // FUN_00401380 (ALELib::Shutdown, WinMain teardown) -- a WARNING FDUMP for every
@@ -86,24 +86,24 @@ struct EffectArch
 {
     int EffectType;                      // +0x00  EFT_* index
     unsigned NicknameID;                 // +0x04  CreateID
-    VisEffectArch* VisEffect;           // +0x08
+    VisEffectArch* VisEffect;
     char const* VisEffectName;           // +0x0C  CacheString: the found VisEffect's first field
-    VisEffectArch* VisGeneric;          // +0x10
-    BeamEffectArch* VisBeam;            // +0x14
+    VisEffectArch* VisGeneric;
+    BeamEffectArch* VisBeam;
     Archetype::ISound* SndEffect;        // +0x18  SoundArch* (LookupClientSoundArch / FUN_0042ae40)
-    unsigned LgtEffectLen;               // +0x1C
-    char LgtEffect[0x20];                // +0x20
-    float LgtRangeScale;                 // +0x40
-    float LgtTimeScale;                  // +0x44
-    float LgtRadius;                     // +0x48
-    unsigned char LgtColorR;             // +0x4C
-    unsigned char LgtColorG;             // +0x4D
-    unsigned char LgtColorB;             // +0x4E
-    unsigned char LgtColorA;             // +0x4F
+    unsigned LgtEffectLen;
+    char LgtEffect[0x20];
+    float LgtRangeScale;
+    float LgtTimeScale;
+    float LgtRadius;
+    unsigned char LgtColorR;
+    unsigned char LgtColorG;
+    unsigned char LgtColorB;
+    unsigned char LgtColorA;
     unsigned char Flags;                 // +0x50  retail 'flags' (FUN_0040e6e0's warning);
                                          // EFFECT_ARCH_FLAG_LOOPING is the only bit set
     unsigned char FlagsHigh[3];          // +0x51  the flags dword's upper bytes, always 0
-    int RefCount;                        // +0x54
+    int RefCount;
 
     // FUN_0040e250 (thiscall) -- EffectArch's constructor (also inlined in FUN_0040eac0): only
     // the fields below are written; +0x21..+0x3f stay as they were.
@@ -122,7 +122,7 @@ struct EffectArch
     // through slot 4 (+0x10), then --RefCount.
     void Release();
 
-    // FUN_0040e300 (thiscall, RET 4) -- one INI value into an open [Effect] arch; true for
+    // One INI value into an open [Effect] arch; true for
     // every key it knows (a failed lookup included), false otherwise.
     bool ParseValue(INIReader* reader);
 

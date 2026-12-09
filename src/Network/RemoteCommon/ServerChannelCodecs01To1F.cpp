@@ -329,13 +329,14 @@ RPCServerCharacterRecord::RPCServerCharacterRecord()
     Name.Buffer[0] = '\0';
 }
 
-// 06bdeab2: +0x274, then +0x278; the members follow in reverse declaration order.
+// +0x274, then +0x278; the members follow in reverse declaration order.
+// Retail: 0x06bdeab2
 RPCServerCharacterRecord::~RPCServerCharacterRecord() {
     if (ComCostume != nullptr) RPCServerCostumeBlockFree(ComCostume);
     if (BaseCostume != nullptr) RPCServerCostumeBlockFree(BaseCostume);
 }
 
-// 06bdea60.
+// Retail: 0x06bdea60
 CDAPCharacterInfo::~CDAPCharacterInfo() {
     for (std::list<RPCServerCharacterRecord*>::iterator it = Records.begin();
          it != Records.end(); ++it) {

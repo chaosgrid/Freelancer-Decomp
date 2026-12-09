@@ -14,7 +14,7 @@
 #include "EffectVertexBatch.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
-#include "Space/HUD/HUDTarget.h"     // HUDTransformPoint (FUN_004e7090)
+#include "Space/HUD/HUDTarget.h"
 #include "Core/PerfOptions.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/VisEffectArch.h"
@@ -38,14 +38,14 @@ namespace
 {
     constexpr float HALF = 0.5f;
     constexpr float ONE = 1.0f;
-    constexpr float UV_CORE = 0.75f;     // 0x3f400000
-    constexpr float UV_MID = 0.25f;      // 0x3e800000
-    constexpr float UV_U_ALT0 = 0.55f;    // 0x3f0ccccd
-    constexpr float UV_U_ALT1 = 0.45f;    // 0x3ee66666
-    constexpr double BYTE_SCALE = 255.0; // DAT_005c89c0
-    constexpr float LIFETIME_INTENSITY_CAP = 0.3f; // DAT_006129cc
-    constexpr float PROGRESS_LENGTH_PAD = 7.5f; // DAT_005d9e0c
-    constexpr float PROGRESS_FALLBACK = 50.0f; // DAT_005d440c
+    constexpr float UV_CORE = 0.75f;
+    constexpr float UV_MID = 0.25f;
+    constexpr float UV_U_ALT0 = 0.55f;
+    constexpr float UV_U_ALT1 = 0.45f;
+    constexpr double BYTE_SCALE = 255.0;
+    constexpr float LIFETIME_INTENSITY_CAP = 0.3f;
+    constexpr float PROGRESS_LENGTH_PAD = 7.5f;
+    constexpr float PROGRESS_FALLBACK = 50.0f;
 
     bool BeamGeometryOptionEnabled()
     {
@@ -76,14 +76,13 @@ namespace
 
 void EffectVertexBatch::SetColorScaled(float scale, float r, float g, float b)
 {
-    // DAT_00674cac..DAT_00674caf.
     m_ColorR = ColorByte(r, scale);
     m_ColorG = ColorByte(g, scale);
     m_ColorB = ColorByte(b, scale);
     m_ColorA = 0xff;
 }
 
-// FUN_004f9540
+// Retail: 0x004f9540
 CBeamEffect::CBeamEffect(unsigned typeID) : CEffectBase(typeID)
 {
     m_Arch = nullptr;
@@ -103,7 +102,8 @@ CBeamEffect::~CBeamEffect()
 }
 
 
-// LAB_004f9600 — vtable[0] start(EffectArch*).
+// Vtable[0] start(EffectArch*).
+// Retail: 0x004f9600
 unsigned char CBeamEffect::Start(EffectArch* effectArch)
 {
     // No null test on the arch.
@@ -158,7 +158,7 @@ float CBeamEffect::GetWorldPos(Vector* out)
     return m_CullRadius;
 }
 
-// LAB_004f97a0 — vtable[+0x04].
+// Retail: 0x004f97a0
 void CBeamEffect::Kill()
 {
     if ((m_BeamFlags & BEAM_FLAG_HIT) != 0)
@@ -191,7 +191,7 @@ void CBeamEffect::Kill()
         m_FadeTimeLeft = LIFETIME_INTENSITY_CAP;
 }
 
-// LAB_004f9980 — vtable[+0x14].
+// Retail: 0x004f9980
 unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
 {
     // No code_beam texture: the visibility bit as it stands.
@@ -249,7 +249,7 @@ unsigned char CBeamEffect::UpdateVisibility(float dt, CSpaceCamera* cam)
     return (unsigned char)(m_BeamFlags & BEAM_FLAG_VISIBLE);
 }
 
-// LAB_004f9c20 — vtable[+0x18].
+// Retail: 0x004f9c20
 unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
 {
     if (GetGameOption(GAME_OPT_PARTICLES) == 0)
@@ -279,7 +279,7 @@ unsigned char CBeamEffect::TickDraw(float dt, CSpaceCamera* cam)
     return 0;
 }
 
-// LAB_004fa0a0.
+// Retail: 0x004fa0a0
 unsigned char CBeamEffect::BuildGeometry(CSpaceCamera* cam)
 {
     m_BeamFlags = (unsigned char)(m_BeamFlags & ~BEAM_FLAG_VISIBLE);
@@ -527,7 +527,8 @@ int CBeamEffect::BuildSingleSegment(Transform const* worldXform, float t, float 
 // Helpers local to this file.
 namespace
 {
-    // FUN_00423b30: Out = A + B, per component.
+    // Out = A + B, per component.
+    // Retail: 0x00423b30
     void VecAdd(Vector* out, Vector const* a, Vector const* b)
     {
         out->x = a->x + b->x;
@@ -535,7 +536,8 @@ namespace
         out->z = a->z + b->z;
     }
 
-    // FUN_00411350: Out = -In.
+    // Out = -In.
+    // Retail: 0x00411350
     void VecNegate(Vector* out, Vector const* in)
     {
         out->x = -in->x;
@@ -774,6 +776,7 @@ int CBeamEffect::BuildMultiSegment(Transform const* worldXform, float t, float i
     return 1;
 }
 
+// Retail: 0x004fc8b0
 void CBeamEffect::SetProgressFromSpeed(float speed)
 {
     BeamEffectArch* arch = this->m_Arch;

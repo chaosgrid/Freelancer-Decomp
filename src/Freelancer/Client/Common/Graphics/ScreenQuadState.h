@@ -25,16 +25,16 @@ struct CSpaceCamera;
 // 11 floats / 0x2C — FUN_004038f0 / FUN_00404ce0 / FUN_004d5410 record layout.
 struct ScreenQuadRecord
 {
-    float x0;       // +0x00
-    float y0;       // +0x04
-    float x1;       // +0x08
-    float y1;       // +0x0c
+    float x0;
+    float y0;
+    float x1;
+    float y1;
     float z;   // +0x10  (1 - scale*near); HUD bars use 1.0
-    float rhw;   // +0x14
-    float u0;       // +0x18
-    float v0;       // +0x1c
-    float u1;       // +0x20
-    float v1;       // +0x24
+    float rhw;
+    float u0;
+    float v0;
+    float u1;
+    float v1;
     // +0x28 packed ARGB, a raw dword: retail only ever moves it with MOV (the vertex expand
     // FUN_004042c0 included). Not a float:
     // in an x87 build (/arch:IA32) a float passed by value goes through FLD/FSTP, which
@@ -59,7 +59,7 @@ struct ScreenQuadRenderStateSaver
     ScreenQuadRenderStateSaver& operator=(ScreenQuadRenderStateSaver const&) = delete;
 };
 
-// FUN_00404670 — 1D interval clip against [Lo, Hi), interpolating a paired attr.
+// 1D interval clip against [Lo, Hi), interpolating a paired attr.
 int ScreenQuadClip1D(float* edge0, float* edge1, float* attr0, float* attr1, float lo, float hi,
                      float span);
 

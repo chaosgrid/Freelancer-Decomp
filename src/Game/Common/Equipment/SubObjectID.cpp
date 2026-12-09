@@ -11,7 +11,8 @@
 
 namespace SubObjectID
 {
-    // FUN_06334550. Collision-group ids start at 3 (0/1/2 are reserved).
+    // Collision-group ids start at 3 (0/1/2 are reserved).
+    // Retail: 0x06334550
     CollGroupIDMaker::CollGroupIDMaker()
         : m_NextID(3)
     {
@@ -24,13 +25,13 @@ namespace SubObjectID
         return m_NextID;
     }
 
+    // Retail: 0x06334570
     void CollGroupIDMaker::Reset()
     {
-        // FUN_06334570
         m_NextID = 3;
     }
 
-    // FUN_06334580
+    // Retail: 0x06334580
     EquipIDMaker::EquipIDMaker()
         : m_NextID(0x21)
     {
@@ -43,13 +44,13 @@ namespace SubObjectID
         return m_NextID;
     }
 
+    // Retail: 0x06334590
     void EquipIDMaker::Reset()
     {
-        // FUN_06334590
         m_NextID = 0x21;
     }
 
-    // FUN_063345a0
+    // Retail: 0x063345a0
     ShieldIDMaker::ShieldIDMaker()
         : m_NextID(0xfff0)
     {
@@ -62,9 +63,9 @@ namespace SubObjectID
         return m_NextID;
     }
 
+    // Retail: 0x063345b0
     void ShieldIDMaker::Reset()
     {
-        // FUN_063345b0
         m_NextID = 0xfff0;
     }
 
@@ -81,9 +82,9 @@ namespace SubObjectID
         return id >= 0x21 && id < 0xffff;
     }
 
+    // Retail: 0x06334530
     bool IsShieldEquipID(unsigned short id)
     {
-        // FUN_06334530
         return id >= 0xfff0 && id < 0xffff;
     }
 }

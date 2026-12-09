@@ -13,7 +13,7 @@
 #include "Common/AISteer.h"
 #include "Common/SystemManager.h"   // SystemManager (Watcher at +0x08, owner AITarget at +0x14FC)
 #include "Common/CmnMisc.h"
-#include "AISteerInternal.h" // CmnAiSteer::InlineFastLength
+#include "AISteerInternal.h"
 
 #include <cfloat>
 #include <cstring>
@@ -21,8 +21,9 @@
 
 // See AITargetList.h for the cluster writeup and per-function derivations.
 
-// FUN_062d09b0. Sets +0x80 / +0x84 and clears the four guard bytes +0x7c..+0x7f (retail order
+// Sets +0x80 / +0x84 and clears the four guard bytes +0x7c..+0x7f (retail order
 // 7d, 7c, 7e, 7f; no observable difference).
+// Retail: 0x062d09b0
 void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIface)
 {
     AttitudeRefIface = const_cast<IObjInspect*>(newAttitudeRef);
@@ -33,9 +34,10 @@ void AITarget::Init(IObjInspect const* newAttitudeRef, IObjInspect const* newIfa
     CornersValid = 0;
 }
 
-// FUN_062c47c0. Retail raises posValid before the vcall, unlike the get_type refresh below
+// Retail raises posValid before the vcall, unlike the get_type refresh below
 // which raises it after -- reproduced as written, since a re-entrant call would see a
 // different guard state. No null test on Iface.
+// Retail: 0x062c47c0
 void AITarget::RefreshPos()
 {
     if (PosValid != 0)
@@ -44,7 +46,8 @@ void AITarget::RefreshPos()
     Iface->GetPhysicalRadius(CachedRadius, CachedPos);
 }
 
-// FUN_062ca1b0. get_type is Iface slot 0x88. No null test.
+// get_type is Iface slot 0x88. No null test.
+// Retail: 0x062ca1b0
 unsigned AITarget::GetFlags()
 {
     if (FlagsValid == 0)
@@ -55,9 +58,10 @@ unsigned AITarget::GetFlags()
     return CachedFlags;
 }
 
-// FUN_062e6a80. Catalogued with the IUStateGraph cluster (see AISteerInternal.h), but
+// Catalogued with the IUStateGraph cluster (see AISteerInternal.h), but
 // it is a lazily cached accessor on the same Elem record, so it lives with the other
 // AITarget members.
+// Retail: 0x062e6a80
 void AITarget::GetCachedRange(float* outLow, float* outHigh)
 {
     if (AttitudeValid == 0)
@@ -88,8 +92,9 @@ void AITarget::GetCachedRange(float* outLow, float* outHigh)
     *outHigh = CachedReverseAttitude;
 }
 
-// FUN_062e6070. Retail reuses its own incoming parameter slot as get_atmosphere_range's
+// Retail reuses its own incoming parameter slot as get_atmosphere_range's
 // out-parameter. AITarget::RefreshPos is inlined.
+// Retail: 0x062e6070
 float GetAITargetEffectiveRadius(AITarget* target)
 {
     target->RefreshPos();
@@ -179,7 +184,7 @@ AITargetList* GetAITargetList(SystemManager* sys)
     return &sys->Timers;
 }
 
-// FUN_062ed0d0.
+// Retail: 0x062ed0d0
 unsigned ElemVectorSize(AITargetVector const* vector)
 {
     AITarget const* const begin = vector->Begin;
@@ -189,8 +194,9 @@ unsigned ElemVectorSize(AITargetVector const* vector)
     return (unsigned)(vector->End - begin);
 }
 
-// FUN_062ed100. Retail skips the copy for a null Dest but still advances both pointers; only
+// Retail skips the copy for a null Dest but still advances both pointers; only
 // matters if DestBegin starts null -- reproduced as-is.
+// Retail: 0x062ed100
 void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
 {
     unsigned char const* src = static_cast<unsigned char const*>(srcBegin);
@@ -206,9 +212,10 @@ void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
     }
 }
 
-// 0x0628f050, the compiler-generated destroy-a-range helper (an ICF fold shared with
+// The compiler-generated destroy-a-range helper (an ICF fold shared with
 // `JustifyNode::Execute`). AITarget has no destructor, so it does nothing per
 // element. Kept as a real call so the two sites that use it stay legible.
+// Retail: 0x0628f050
 void DestroyAITargetRange(AITargetVector* self, AITarget* first, AITarget* last)
 {
     (void)self;
@@ -226,8 +233,9 @@ void ClearAITargetVector(AITargetVector* self)
     self->End = first;
 }
 
-// FUN_062e77e0. The same dead shift loop as above; unlike ClearAITargetVector, retail makes no
+// The same dead shift loop as above; unlike ClearAITargetVector, retail makes no
 // DestroyAITargetRange call here.
+// Retail: 0x062e77e0
 void SystemManagerTimerTable::ResetAITargetList()
 {
     m_Built = 0;
@@ -240,12 +248,13 @@ void SystemManagerTimerTable::ClearAITargetList()
     ClearAITargetVector(&m_Targets);
 }
 
-// FUN_062ed140: MSVC 7.0's `std::vector<AITarget>::insert(Where, Count, Value)` /
+// MSVC 7.0's `std::vector<AITarget>::insert(Where, Count, Value)` /
 // `_Insert_n`, all three branches.
 //
 // Every element move in retail is a 0x22-dword `rep movsd` guarded by the same null-Dest test
 // CopyElemRange has. No branch here can reach a null cursor once the allocation succeeded, so
 // the memcpy calls below are unconditional.
+// Retail: 0x062ed140
 void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget const& value)
 {
     // Count is retail's size_type: every compare against it is unsigned.
@@ -361,7 +370,8 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
     End += count;
 }
 
-// FUN_062e7580. See AITargetList.h.
+// See AITargetList.h.
+// Retail: 0x062e7580
 AITargetVector* SystemManagerTimerTable::BuildAITargetList()
 {
     AITargetVector* const vec = &m_Targets;
@@ -472,7 +482,8 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     return vec;
 }
 
-// FUN_062e7820, the body of IBehaviorManager::get_closest_trailing_ship.
+// The body of IBehaviorManager::get_closest_trailing_ship.
+// Retail: 0x062e7820
 float SystemManagerTimerTable::GetClosestTrailingShipDistance()
 {
     // Returned unchanged when nothing qualifies.
@@ -544,8 +555,9 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
     return best;
 }
 
-// FUN_062e8280. A method of AITargetList itself: SystemManagerTimerTable::BuildAITargetList gets `this` unchanged, no
+// A method of AITargetList itself: SystemManagerTimerTable::BuildAITargetList gets `this` unchanged, no
 // +0x34 adjustment.
+// Retail: 0x062e8280
 IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearance)
 {
     IObjInspect* bestIface = nullptr;

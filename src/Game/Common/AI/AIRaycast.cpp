@@ -7,7 +7,7 @@
 
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "Common/Csys.h"          // Matrix, Transform, MatrixColumn0/1/2, Acquire3DMathEngine
 #include "Common/CmnMisc.h"          // FastInvSqrt
 #include "X86Math/X86Math.h"              // CI3DMathEngine::TransformXform
@@ -20,11 +20,12 @@ using namespace CmnAiSteer;
 // Helpers local to this file.
 namespace
 {
-    // FUN_062e04c0, cdecl; sole caller TransformedBoxesIntersect. The 15-axis OBB
+    // Sole caller TransformedBoxesIntersect. The 15-axis OBB
     // separating-axis test: Rij = dot(A.Axis_i, B.Axis_j), T = B.Center - A.Center. T, the Rij,
     // the |Rij| and Ta_i = dot(T, A.Axis_i) are float locals in the sum orders written below;
     // every radius and |projection| stays on the x87 stack, and a test separates only on
     // radius < |projection| (NaN goes on).
+    // Retail: 0x062e04c0
     bool OBBIntersect(OrientedBox const* a, OrientedBox const* b)
     {
         Vector const& AX = a->axisX;
@@ -188,7 +189,7 @@ namespace
     }
 } // namespace
 
-// FUN_062df830.
+// Retail: 0x062df830
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT)
 {
     // L = Center - Origin stays on the x87 stack; B is rounded to float, Disc is not.
@@ -226,7 +227,7 @@ bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector co
     return true;
 }
 
-// FUN_062df940.
+// Retail: 0x062df940
 bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector const& halfExtent, float& tMin, float& tMax)
 {
     float const inTMin = tMin;
@@ -250,7 +251,7 @@ bool RayAABBIntersect(Vector const& localOrigin, Vector const& localDir, Vector 
     return tMin != inTMin || tMax != inTMax;
 }
 
-// FUN_062dfd80.
+// Retail: 0x062dfd80
 bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, OrientedBox const& box, int* outHitType, Vector* outPoints)
 {
     // FUN_06288800, float per component.
@@ -305,7 +306,8 @@ bool RayOrientedBoxIntersect(Vector const& rayOrigin, Vector const& rayDir, Orie
     return true;
 }
 
-// FUN_062dffd0. See AISteerInternal.h.
+// See AISteerInternal.h.
+// Retail: 0x062dffd0
 bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside)
@@ -427,6 +429,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062e0cf0
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized)
 {
     // A real normalise: each component times the unrounded reciprocal.
@@ -465,7 +468,8 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
     out2->z = z;
 }
 
-// FUN_062e0e10, ray vs capsule. See AISteerInternal.h.
+// Ray vs capsule. See AISteerInternal.h.
+// Retail: 0x062e0e10
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT)
 {
@@ -648,7 +652,8 @@ int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, fl
     return count;
 }
 
-// FUN_062e1330. Returns the first hit, not the last; see AISteerInternal.h.
+// Returns the first hit, not the last; see AISteerInternal.h.
+// Retail: 0x062e1330
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint)
 {
@@ -681,7 +686,8 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
     return validCount > 0;
 }
 
-// FUN_062e1410, point vs capsule. See AISteerInternal.h.
+// Point vs capsule. See AISteerInternal.h.
+// Retail: 0x062e1410
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir)
 {
     // Retail takes the same 7-dword capsule record as RaySegmentCapsuleFirstHit; the port
@@ -721,9 +727,10 @@ bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, V
     return (double)radius * radius >= distSq;
 }
 
-// FUN_062e1630, cdecl. Clamps the dot to [-1, 1]; NaN passes unchanged. The result is
+// Clamps the dot to [-1, 1]; NaN passes unchanged. The result is
 // returned in ST0 without a float store, so it is a double here: a caller that rounds it to
 // float rounds where retail does, and one that keeps it on the stack keeps the full value.
+// Retail: 0x062e1630
 double ClampedDot3(Vector const& a, Vector const& b)
 {
     double const dot = (static_cast<double>(a.z) * b.z + static_cast<double>(a.y) * b.y) +
@@ -735,7 +742,8 @@ double ClampedDot3(Vector const& a, Vector const& b)
     return dot;
 }
 
-// FUN_062e18f0, swept sphere vs swept sphere. See AISteerInternal.h.
+// Swept sphere vs swept sphere. See AISteerInternal.h.
+// Retail: 0x062e18f0
 bool SweptSphereCollisionTime(float radiusA, Vector const& a0, Vector const& a1,
                                           float radiusB, Vector const& b0, Vector const& b1, float* outT)
 {
@@ -808,13 +816,14 @@ namespace
     }
 } // namespace
 
-// FUN_062e1aa0, cdecl. Two-interface bearing: the angle between (Self's centre - Target's
+// Two-interface bearing: the angle between (Self's centre - Target's
 // centre) and column 2 of Self's own transform.
+// Retail: 0x062e1aa0
 double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
 {
     if (self == nullptr || target == nullptr)
     {
-        return 0.0;   // DAT_06399408
+        return 0.0;
     }
 
     // Retail queries Target first, then Self, each with the inlined GetIfacePositionOrZero.
@@ -847,7 +856,6 @@ double BearingAngleToIface(IObjInspect const* self, IObjInspect const* target)
     }
     else
     {
-        // FUN_0636cf40(0, 0, 0).
         nx = 0.0f;
         ny = 0.0f;
         nz = 0.0;
@@ -865,7 +873,7 @@ double BearingAngleToPoint(IObjInspect const* self, Vector const& comparisonPoin
 {
     if (self == nullptr)
     {
-        return 0.0;   // DAT_06399408
+        return 0.0;
     }
 
     Vector posSelf;

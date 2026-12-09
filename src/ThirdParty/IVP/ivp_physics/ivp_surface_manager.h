@@ -104,10 +104,8 @@ public:
                                               void* Param4, void* Param5,
                                               IVP_SurfaceManager_OutList* OutList) = 0;
 
-    // Slot 5
     virtual void get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList) = 0;
 
-    // Slot 6
     virtual void insert_all_ledges_hitting_ray(IVP_Ray_Solver* Param1, IVP_Real_Object* Param2) = 0;
 
     // Slots 7 and 8 -- the shared `RET 4` default (not pure).

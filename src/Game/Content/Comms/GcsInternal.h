@@ -3,7 +3,7 @@
 //
 // Private to Gcs.cpp, GcsLines.cpp and GcsConversations.cpp.
 //
-// Retail: Content.dll, TU25 (06ed5a70-06eeea30).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -673,7 +673,7 @@ class CGcsDockConversation : public CGcsConversation
 {
 public:
     explicit CGcsDockConversation(CGcsDockGrantedEvent const* event);
-    // FUN_06ee6e20: System, the listener's ship (FindShip) and the speaker (FindShipOrSolar).
+    // System, the listener's ship (FindShip) and the speaker (FindShipOrSolar).
     bool IsValid() override;
 
 private:
@@ -696,7 +696,7 @@ class CGcsLaunchConversation : public CGcsConversation
 {
 public:
     explicit CGcsLaunchConversation(CGcsLaunchEvent const* event);
-    // LAB_06ee8870: System != null.
+    // System != null.
     bool IsValid() override;
 
 private:
@@ -735,7 +735,7 @@ class CGcsScanConversation : public CGcsConversation
 {
 public:
     explicit CGcsScanConversation(CGcsScanEvent const* event);
-    // LAB_06ee8870: System != null.
+    // System != null.
     bool IsValid() override;
 
 private:
@@ -751,7 +751,7 @@ class CGcsCombatConversation : public CGcsConversation
 {
 public:
     explicit CGcsCombatConversation(CGcsCombatEvent const* event);
-    // LAB_06ee8870: System != null.
+    // System != null.
     bool IsValid() override;
 
 private:
@@ -798,7 +798,7 @@ class CGcsFidgetConversation : public CGcsConversation
 {
 public:
     explicit CGcsFidgetConversation(CGcsFidgetEvent const* event);
-    // LAB_06ee8870: System != null.
+    // System != null.
     bool IsValid() override;
 
 private:

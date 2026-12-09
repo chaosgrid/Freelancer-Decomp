@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Math/Math3D.h" // Vector, Matrix
+#include "Math/Math3D.h"
 
 #include <cstddef>
 
@@ -19,9 +19,9 @@
 struct HardpointInfo
 {
     unsigned long Type;   // +0x00  EngineJointType (only Fix, Pris, Rev are read)
-    Vector Position;      // +0x04
-    Matrix Orient;        // +0x10
+    Vector Position;
+    Matrix Orient;
     Vector Axis;          // +0x34  non-fixed joints only
-    float Minimum;        // +0x40
-    float Maximum;        // +0x44
+    float Minimum;
+    float Maximum;
 };

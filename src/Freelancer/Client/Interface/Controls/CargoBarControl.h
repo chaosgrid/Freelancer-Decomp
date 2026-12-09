@@ -33,19 +33,19 @@ public:
               unsigned newColor, unsigned newHighlightColor);
 
     // --- Win3D / WinControl overrides ---
-    bool HitTest(Vector const* ray) override;                       // slot 4  LAB_0055fa80
-    void SetPosition(Vector const* newPosition) override;           // slot 5  LAB_0055f5a0
-    void SetOrientation(Matrix const* newOrientation) override;     // slot 7  LAB_0055f5f0
-    bool Create(CWin3D* newParent, void* data) override;            // slot 9  LAB_0055eb40
-    void Update() override;                                        // slot 11 LAB_0055f660
-    void Draw() override;                                          // slot 13 LAB_0055ef60
-    void MouseEnter(Vector const* ray) override;                    // slot 15 FUN_0055fa00
-    void MouseLeave(Vector const* ray) override;                    // slot 16 FUN_0055fa40
-    int GetHitPriority() override;                                 // slot 27 LAB_0055e9e0
-    void RefreshAttachment() override;                             // slot 35 FUN_00401e90
-    void GetAttachOrientation(Matrix* outOrientation) override;    // slot 40 LAB_0055ea20
-    void GetAttachPosition(Vector* outPosition) override;          // slot 41 FUN_0055eaf0
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override; // slot 42 LAB_0055fb00
+    bool HitTest(Vector const* ray) override;
+    void SetPosition(Vector const* newPosition) override;
+    void SetOrientation(Matrix const* newOrientation) override;
+    bool Create(CWin3D* newParent, void* data) override;
+    void Update() override;
+    void Draw() override;
+    void MouseEnter(Vector const* ray) override;
+    void MouseLeave(Vector const* ray) override;
+    int GetHitPriority() override;
+    void RefreshAttachment() override;
+    void GetAttachOrientation(Matrix* outOrientation) override;
+    void GetAttachPosition(Vector* outPosition) override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     void SetCapacity(float value) { m_Capacity = value; }
     void SetUsed(float value) { m_Used = value; }
@@ -61,18 +61,18 @@ public:
 
 private:
     int m_ToolTip2IDs;                  // +0x32c -- "tooltip2", the "%s %d/%d" caption prefix
-    float m_Capacity;                   // +0x330
-    float m_Used;                       // +0x334
-    float m_TailSegment;                // +0x338
-    float m_HeadSegment;                // +0x33c
-    unsigned char m_Color[4];           // +0x340
-    unsigned char m_HighlightColor[4];  // +0x344
-    unsigned char m_Horizontal;        // +0x348
-    unsigned char m_Hovered;           // +0x349
-    unsigned char m_ToolTip;           // +0x34a
+    float m_Capacity;
+    float m_Used;
+    float m_TailSegment;
+    float m_HeadSegment;
+    unsigned char m_Color[4];
+    unsigned char m_HighlightColor[4];
+    unsigned char m_Horizontal;
+    unsigned char m_Hovered;
+    unsigned char m_ToolTip;
     unsigned char m_Highlighted;        // +0x34b ctor 0; WIN_NOTIFY_HIGHLIGHT 1, UNHIGHLIGHT 0; not read by the class
-    unsigned char m_Border;            // +0x34c
-    unsigned char m_Show;              // +0x34d
+    unsigned char m_Border;
+    unsigned char m_Show;
 
 private:
     CCargoBarControl(CCargoBarControl const&) = delete;

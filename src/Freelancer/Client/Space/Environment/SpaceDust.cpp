@@ -11,7 +11,7 @@
 #include "Core/GameOptions.h"
 #include "Space/Effects/ParticleEffect.h"
 #include "Core/PerfOptions.h"
-#include "Common/Graphics/OpenGL.h"      // Win3DIdentityRotation3X3 (FUN_004215b0)
+#include "Common/Graphics/OpenGL.h"
 #include "Common/Graphics/VisEffectArch.h"
 
 #include "Common/Csys.h"
@@ -27,12 +27,12 @@ namespace
     char const g_SpaceDustCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceDust.cpp";
 
     // Retail constants.
-    float const DUST_DETAIL_THRESHOLD = 0.75f;           // DAT_005c8930
-    float const DUST_INTENSITY_PER_PARTICLE = 0.002f;     // DAT_005d3e94
-    float const ONE_F = 1.0f;                           // DAT_005c75dc
-    double const FADE_CUTOFF = 1e-5;                    // DAT_005c75f0
-    double const ONE_D = 1.0;                           // DAT_005c89b8
-    double const SYSTEM_DUST_INTENSITY_SCALE = 0.002;     // DAT_005e08f8
+    float const DUST_DETAIL_THRESHOLD = 0.75f;
+    float const DUST_INTENSITY_PER_PARTICLE = 0.002f;
+    float const ONE_F = 1.0f;
+    double const FADE_CUTOFF = 1e-5;
+    double const ONE_D = 1.0;
+    double const SYSTEM_DUST_INTENSITY_SCALE = 0.002;
     int const DEFAULT_ZONE_DUST_PARTICLES = 0x32;
     unsigned const PROP_DUST_ZONE_MASK = Universe::ZONE_PROP_SPACEDUST;
 
@@ -55,23 +55,23 @@ namespace
 
     int g_SystemDustAtFullDetail = 0;         // DAT_006797a8 (0x50 after [Dust])
     int g_SystemDustAtZeroDetail = 0;         // DAT_006797ac (0x1e after [Dust])
-    int g_ZoneDustParticles = 0;              // DAT_006797b0
-    int g_FadingDustParticles = 0;            // DAT_006797b4
-    CParticleEffect* g_SystemDustEffect = nullptr; // DAT_006797b8
-    CParticleEffect* g_ZoneDustEffect = nullptr;   // DAT_006797bc
+    int g_ZoneDustParticles = 0;
+    int g_FadingDustParticles = 0;
+    CParticleEffect* g_SystemDustEffect = nullptr;
+    CParticleEffect* g_ZoneDustEffect = nullptr;
     CParticleEffect* g_FadingDustEffect = nullptr; // DAT_006797c0 -- previous zone's, fading
 
     // ParticleEffect vtable slots called here (PTR_FUN_005d9ad4): +0x00 Start, +0x04 the
     // death arm (LAB_004f84d0), +0x0c SetIntensity (LAB_004f8c20). Retail calls them
     // virtually; so does the port.
 
-    // FUN_0054bdc0
+    // Retail: 0x0054bdc0
     void ReleaseDustEffect(CParticleEffect** slot)
     {
         if (*slot != nullptr)
         {
             (*slot)->Kill();
-            (*slot)->Release(); // FUN_004f7a90
+            (*slot)->Release();
             *slot = nullptr;
         }
     }
@@ -117,9 +117,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0054bde0
 void SpaceDustSetSystemDust(CacheString const* dust)
 {
-    // FUN_0054bde0
     g_SystemDust.Value = dust->Value;
     g_SystemDustAtFullDetail = 0x50;
     g_SystemDustAtZeroDetail = 0x1e;
@@ -141,9 +141,9 @@ void SpaceDustShutdown()
     g_SystemDustAtFullDetail = 0;
 }
 
+// Retail: 0x0054beb0
 void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
 {
-    // FUN_0054beb0
 
     // Background option off -- drop every dust effect (no early return).
     if (GetGameOption(GAME_OPT_BACKGROUND_GROUP) == 0 &&
@@ -159,7 +159,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     }
 
     Transform offset;
-    Win3DIdentityRotation3X3(&offset.rotation); // FUN_004215b0
+    Win3DIdentityRotation3X3(&offset.rotation);
     offset.translation = {0.0f, 0.0f, (float)SPACE_DUST_OFFSET_Z};
     Transform const camXform = camera->GetTransform();
     Transform dustXform;
@@ -167,7 +167,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     Vector const& dustPos = dustXform.translation;
 
     // The zone dust runs only when detail > 0.75 (not when unordered).
-    if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD) // DAT_00614080
+    if (GetPerfSpaceDustDetail() > DUST_DETAIL_THRESHOLD)
     {
         CacheString name;
         name.Clear();
@@ -249,7 +249,7 @@ void SpaceDustUpdate(Universe::ISystem const* system, ICamera* camera)
     // The system's own dust.
     if (g_SystemDustEffect != nullptr)
     {
-        double const detail = (double)GetPerfSpaceDustDetail(); // DAT_00614080
+        double const detail = (double)GetPerfSpaceDustDetail();
         float const level = (float)(
             ((ONE_D - detail) * (double)g_SystemDustAtZeroDetail +
              (double)g_SystemDustAtFullDetail * detail) *

@@ -28,9 +28,9 @@ enum FireResult
 // Retail size 0x44.
 struct ProjLaunchInfo
 {
-    Vector Pos;                       // +0x00
-    Matrix Orient;                    // +0x0c
-    Vector Velocity;                  // +0x30
+    Vector Pos;
+    Matrix Orient;
+    Vector Velocity;
     CSimple* LockTarget;              // +0x3c  Watchable* - 0x9c
     unsigned short LockSubID;         // +0x40  CEGun+0x258 (+0x42: alignment)
 };
@@ -69,8 +69,8 @@ public:
     struct Barrel
     {
         int EngineIndex;              // +0x00  -1 unused
-        Matrix Orient;                // +0x04
-        Vector Position;              // +0x28
+        Matrix Orient;
+        Vector Position;
     };
 
     Barrel const* GetBarrelInfo(unsigned index) const;
@@ -105,9 +105,9 @@ public:
     Barrel const* GetBarrels() const { return m_Barrels; }
 
 private:
-    Archetype::CEquipmentArchetype* m_Projectile; // +0x4c
-    float m_RefireElapsed;                  // +0x50
-    Barrel m_Barrels[8];                    // +0x54  8 * 0x34
+    Archetype::CEquipmentArchetype* m_Projectile;
+    float m_RefireElapsed;
+    Barrel m_Barrels[8];
 };
 
 // Listing CEGun operator_new(0x270). Type 0x80. Fire JMP CELauncher::Fire; CanFire adds cone.
@@ -126,10 +126,10 @@ public:
     {
         CJointChannel();
 
-        // .text:06299130: slew Current toward Desired at Gun::turnRate, push the angle into the
+        // Slew Current toward Desired at Gun::turnRate, push the angle into the
         // engine joint and read it back.
         virtual void Tick(float dt) override;
-        // .text:062a66a0 (ICF-folded `MOV EAX,[this+8]; RET`): the joint's engine instance.
+        // The joint's engine instance.
         virtual int GetID() const override;
 
         // FUN_06299080 (__thiscall, RET 8): bind to an engine joint instance.
@@ -148,7 +148,7 @@ public:
         bool IsSettled() const { return m_Settled != 0; }
 
     private:
-        CEGun* m_Owner;                     // +0x04
+        CEGun* m_Owner;
         int m_EngineIndex;                  // +0x08  -1 none
         // +0x0c: 1 = the joint has a limited range, so the angle delta is used as-is; cleared by
         // Bind when |min-max| >= 2pi (a full-rotation joint), which makes Tick wrap the delta
@@ -164,7 +164,6 @@ public:
 
     CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype const* arch,
           bool missionFlag);
-    // 0x36d00.
     CEGun(CEGun const& other);
     virtual ~CEGun();
 
@@ -230,8 +229,8 @@ public:
     Matrix const& GetTurretFrame() const { return m_TurretFrame; }
 
 private:
-    CJointChannel m_Yaw;                   // +0x1f4
-    CJointChannel m_Pitch;                   // +0x210
+    CJointChannel m_Yaw;
+    CJointChannel m_Pitch;
     Matrix m_TurretFrame;                   // +0x22c  world turret basis in connector-local space;
                                            // ctor identity, filled by ComputeTurretFrame()
     // +0x250: a BaseWatcher on the target CSimple's Watchable (CSimple+0x9c). SetTarget
@@ -252,7 +251,6 @@ protected:
     static float const TARGET_POINT_VALID_TIME;
 };
 
-// Retail size 0x1f4.
 class COMMON_API CEMineDropper : public CELauncher
 {
 public:
@@ -273,7 +271,6 @@ protected:
     virtual FireResult CanFire(Vector const& target) const override;
 };
 
-// Retail size 0x1f4.
 class COMMON_API CECounterMeasureDropper : public CELauncher
 {
 public:
@@ -291,7 +288,6 @@ public:
     // epilogue (m_RefireElapsed accumulate + CAttachedEquip::Update).
     virtual bool Update(float dt, unsigned flags) override;
 
-    // 0x3a4a0.
     static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
     static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].

@@ -14,9 +14,9 @@
 #include "CliLauncher.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
-#include "CliTractorBeam.h" // CliTractorBeamCreate / CCliTractorBeam::Init (FUN_0052fa10)
+#include "CliTractorBeam.h"
 #include "EffectBase.h"
-#include "EffectTypes.h" // EFT_FLASHLIGHT
+#include "EffectTypes.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "ParticleEffect.h"
@@ -24,23 +24,23 @@
 #include "EngBase/EngBase.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Core/Player.h"
-#include "Common/CliArch.h" // CliTradeLaneAddEffectRef / CliTradeLaneReleaseEffectRef
+#include "Common/CliArch.h"
 #include "Space/Objects/EquippedObj.h"
 #include "Space/Objects/ClientObjDB.h"
-#include "Common/AnimDB.h" // AnimDB::Add (LAB_00516ea0)
+#include "Common/AnimDB.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
 #include "Common/Object.h"
 #include "Common/Csys.h"
 #include "ClientFuse.h"
 #include "Common/Constants.h"
-#include "GameFlow/ObjectShip.h" // ShipTransposeRotate (FUN_00447be0)
-#include "Common/CmnMisc.h"  // SinglePlayer
+#include "GameFlow/ObjectShip.h"
+#include "Common/CmnMisc.h"
 #include "Core/GameOptions.h"
 #include "NeuroNet/NNMessaging.h" // NNVoiceEnqueue (FUN_00489e80) -- engine notify 0xa
-#include "Space/PlayerBehavior.h" // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
-#include "Render/IFLAppearance.h" // RemoveAppearanceInstanceValue (FUN_00532170)
+#include "Render/IFLAppearance.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 #include "Common/Graphics/ScreenQuadState.h"
@@ -94,16 +94,16 @@ namespace
 
     private:
         Archetype::ICliObj* m_Companion;      // +0x6c the CliEQLight (FUN_004fda00)
-        float m_BlinkDuty;                    // +0x70
-        float m_BlinkRate;                    // +0x74
-        float m_BlinkPhase;                   // +0x78
-        float m_BlinkBrightness;              // +0x7c
+        float m_BlinkDuty;
+        float m_BlinkRate;
+        float m_BlinkPhase;
+        float m_BlinkBrightness;
         unsigned char m_PlayerOwned;         // +0x80 FUN_004fd9d0's argument
         unsigned long m_TexFrame[5];          // +0x84 TextureLib slot +0x58 frame of "shine"
         CCliEquipGameLight* m_EngineLight;    // +0x98 the real light (player-owned only)
 
     public:
-        // FUN_004fda00 -- blink parameters from the CliEQLight, the "shine" frame, and for a
+        // Blink parameters from the CliEQLight, the "shine" frame, and for a
         // player-owned light a real GameLight. Always returns 1.
         unsigned char Init(Archetype::ICliObj* companion);
 
@@ -123,7 +123,7 @@ namespace
         void SetOwner(CCliEquipLight* value) { m_Owner = value; }
 
     private:
-        CCliEquipLight* m_Owner;              // +0x12c
+        CCliEquipLight* m_Owner;
     };
 
     // EquippedObj+0xb8 list node (FUN_0042a7e0 operator_new(0xc)), published as EquipFXListNode.
@@ -216,12 +216,10 @@ namespace
     {
         // FUN_00531b40.
         CCliLightEquipFX(CEquip* equipParam, CClientGameobj* hostParam);
-        // FUN_005323c0.
         ~CCliLightEquipFX() override;
 
-        // FUN_00531c20.
         void Notify(Event code, void* param) override;
-        // FUN_00531cf0: a new CliEquipLight on the hardpoint, taken into Companion and the
+        // A new CliEquipLight on the hardpoint, taken into Companion and the
         // host's effect list.
         unsigned char Activate();
 
@@ -236,13 +234,13 @@ namespace
 
     // ---- CliEquipLight (Client\space\FlashLight.cpp) -------------------------------------
 
-    constexpr float RAND_UNIT = 3.0517578125e-05f;          // DAT_005caeec, 1/32768
-    constexpr double BLINK_JITTER_SCALE = 0.20000004768371582; // DAT_005da4c0
-    constexpr double BLINK_JITTER_BASE = 0.8999999761581421;   // DAT_005da4b8
-    constexpr float FULL_CONE_DEGREES = 180.0f;               // DAT_005da41c
-    constexpr float FAST_INV_SQRT_HALF = 0.5f;                 // DAT_005c75e0
-    constexpr float FAST_INV_SQRT_THREE_HALVES = 1.5f;          // DAT_005ca220
-    constexpr float BLINK_PEAK = 2.0f;                       // DAT_005d55b4
+    constexpr float RAND_UNIT = 3.0517578125e-05f;
+    constexpr double BLINK_JITTER_SCALE = 0.20000004768371582;
+    constexpr double BLINK_JITTER_BASE = 0.8999999761581421;
+    constexpr float FULL_CONE_DEGREES = 180.0f;
+    constexpr float FAST_INV_SQRT_HALF = 0.5f;
+    constexpr float FAST_INV_SQRT_THREE_HALVES = 1.5f;
+    constexpr float BLINK_PEAK = 2.0f;
     constexpr char const g_FlashLightCpp[] =                  // .rdata 0x005da434
         "E:\\FL\\Scratch\\Source\\Client\\space\\FlashLight.cpp";
 
@@ -273,8 +271,9 @@ namespace
         self->m_EngineLight = nullptr;
     }
 
-    // FUN_004fda00 -- blink parameters from the CliEQLight, the "shine" frame, and for a
+    // Blink parameters from the CliEQLight, the "shine" frame, and for a
     // player-owned light a real GameLight. Always returns 1.
+    // Retail: 0x004fda00
     unsigned char CCliEquipLight::Init(Archetype::ICliObj* companion)
     {
         m_Companion = companion;
@@ -444,8 +443,9 @@ namespace
 
     // Slots 0 and 1 are the Effect base's LAB_004f7ab0 / FUN_004f7bd0.
 
-    // Slot 2 -- LAB_004fe040: the world position out, and the larger of bulb_size / glow_size
+    // The world position out, and the larger of bulb_size / glow_size
     // back (bulb_size unless it is strictly below glow_size).
+    // Retail: 0x004fe040
     float CCliEquipLight::GetWorldPos(Vector* out)
     {
         CCliEquipLight* const self = this;
@@ -478,7 +478,8 @@ namespace
         return (unsigned char)(flags & EFFECT_FLAG_LIVE);
     }
 
-    // Slot 6 -- FUN_004fdd00: the blink. Returns 1.
+    // The blink. Returns 1.
+    // Retail: 0x004fdd00
     unsigned char CCliEquipLight::TickDraw(float dt, CSpaceCamera* cam)
     {
         CCliEquipLight* const self = this;
@@ -508,7 +509,8 @@ namespace
         return 1;
     }
 
-    // Slot 7 -- LAB_004fdfe0: the FLASHLIGHTS option is read twice.
+    // The FLASHLIGHTS option is read twice.
+    // Retail: 0x004fdfe0
     unsigned char CCliEquipLight::BuildGeometry(CSpaceCamera* cam)
     {
         CCliEquipLight* const self = this;
@@ -568,9 +570,9 @@ namespace
         // The inlined base destructor is ~CClientEquip.
     }
 
+    // Retail: 0x00531c20
     void CCliLightEquipFX::Notify(Event code, void* /*Param*/)
     {
-        // FUN_00531c20.
         if (code == EQUIP_DEACTIVATING)
         {
             // The light leaves the host's effect list while anything of it still runs -- a live
@@ -746,7 +748,6 @@ namespace
     // base's FUN_00531af0 through the thunk 0052eb50), Update FUN_00532000}.
     struct CCliShieldGenEquipFX : CCliEquipFXBase
     {
-        // FUN_0052eb60.
         void Notify(Event code, void* param) override;
     };
 
@@ -842,7 +843,6 @@ namespace
     {
         // FUN_0052e2e0.
         ~CCliShieldEquipFX() override;
-        // LAB_0052e3e0.
         void Notify(Event code, void* param) override;
         // +0x0c LAB_0052e350: the collapse / rebuilt sound archetypes looked up and acquired
         // again (neither is released or cleared first).
@@ -908,9 +908,9 @@ namespace
         LoadSounds();
     }
 
+    // Retail: 0x0052e3c0
     void CCliShieldEquipFX::ReleaseSounds()
     {
-        // FUN_0052e3c0.
         if (m_CollapseSound != nullptr)
             m_CollapseSound->Release();
         if (m_RebuiltSound != nullptr)
@@ -1028,10 +1028,10 @@ namespace
         CClientEquip::Notify(code, nullptr);
     }
 
+    // Retail: 0x0052e760
     void CCliShieldEquipFX::OnCollisionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* other,
                                            void const* /*Unused*/)
     {
-        // LAB_0052e760.
         Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
         if (comp == nullptr)
             return;
@@ -1057,9 +1057,9 @@ namespace
         companion.Clear();
     }
 
+    // Retail: 0x0052e8c0
     void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* munition)
     {
-        // FUN_0052e8c0.
         Archetype::ICliObj* const comp = CliShieldGenCompanion(m_Equip);
         if (comp == nullptr)
             return;
@@ -1102,7 +1102,6 @@ namespace
     {
         // FUN_0052edc0.
         ~CCliThrusterEquipFX() override;
-        // FUN_0052ee40.
         void Notify(Event code, void* param) override;
 
         // +0x10 the 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*} that
@@ -1118,11 +1117,8 @@ namespace
     {
         // FUN_00532210.
         CCliAttachedFXEquipFX(CEquip* equipParam, CClientGameobj* hostParam);
-        // FUN_005323c0.
         ~CCliAttachedFXEquipFX() override;
-        // LAB_00532460.
         void Notify(Event code, void* param) override;
-        // FUN_00532490.
         bool Update(float dt) override;
 
     private:
@@ -1136,7 +1132,6 @@ namespace
     // FUN_005328c0 (body FUN_005328e0), Update FUN_00532000}.
     struct CCliRepairDroidEquipFX : CCliEquipFXBase
     {
-        // FUN_005328e0.
         ~CCliRepairDroidEquipFX() override;
         // LAB_00532980.
         void Notify(Event code, void* param) override;
@@ -1170,13 +1165,10 @@ namespace
     // FUN_0052f660), Update FUN_00532000}.
     struct CCliTractorEquipFX : CCliEquipFXBase
     {
-        // FUN_0052f660.
         ~CCliTractorEquipFX() override;
-        // LAB_0052f740.
         void Notify(Event code, void* param) override;
-        // FUN_0052fa10: a fresh tractor beam effect into +0x10 and the host's effect list.
+        // A fresh tractor beam effect into +0x10 and the host's effect list.
         unsigned char StartBeam();
-        // FUN_0052f9a0.
         void DropLoot(unsigned lootID, int units);
         // Factory arm: operator new(0x38), null-tested; FUN_0052f540.
         static CCliTractorEquipFX* Construct(CEquip* equip, CClientGameobj* host);
@@ -1188,10 +1180,9 @@ namespace
         Archetype::ISound* m_CompleteSound; // +0x34 CliEQTractor +0x5c, looked up and acquired
     };
 
-    // Retail size 0xc.
     struct CliEngineNozzleSlot
     {
-        unsigned short SubObjID;    // +0x00
+        unsigned short SubObjID;
         CParticleEffect* TrailFX;   // +0x04  companion+0x9c
         CParticleEffect* CruiseFX;  // +0x08  companion+0xa0/+0xa4
 
@@ -1257,36 +1248,34 @@ namespace
         CCliEngineEquipFX(CEquip* inEquip, CClientGameobj* inHost);
         // FUN_00527d10 (the body of the scalar deleting FUN_00527cf0).
         ~CCliEngineEquipFX() override;
-        // FUN_00527e70.
         void Notify(Event code, void* param) override;
-        // LAB_00528020.
         bool Update(float dt) override;
-        // FUN_00528240: the rumble / character / cruise loop sounds.
+        // The rumble / character / cruise loop sounds.
         void UpdateSound(float throttle, float dt);
 
     private:
-        CliEngineNozzleVector m_Nozzles;  // +0x10 .. +0x1c
+        CliEngineNozzleVector m_Nozzles;
         float m_FXThrottle;                // +0x20 the throttle the effects follow (LAB_00528020)
         float m_ThrottleSteadyTime;         // +0x24 seconds m_FXThrottle has not moved
         float m_CruiseTime;                 // +0x28 seconds the cruise loop has played
         float m_AttenMod;                   // +0x2c the character loop's attenuation offset
-        float m_CruiseSpeed;                // +0x30
+        float m_CruiseSpeed;
         CruiseState m_CruiseState;          // the state last received from the engine
         ISoundSource* m_SoundEmitters[ENGINE_SOUND_COUNT];   // one per EngineSound, null when the cue is missing
         EffectArch* m_TrailEffect;         // +0x5c companion+0xa8
 
-        // FUN_00528d70 -- the average nozzle position in the host's frame, added into OutPos;
+        // The average nozzle position in the host's frame, added into OutPos;
         // returns how many nozzles resolved.
         int AvgNozzleLocalPos(Vector* outPos);
-        // FUN_005295d0 -- stop, release and clear every sound emitter.
+        // Stop, release and clear every sound emitter.
         void ReleaseSoundEmitters();
-        // FUN_00528f90 -- the nine sound emitters at the nozzles' average.
+        // The nine sound emitters at the nozzles' average.
         void SoundInit();
-        // FUN_00528980 -- one nozzle slot with a trail and a cruise effect per resolved nozzle.
+        // One nozzle slot with a trail and a cruise effect per resolved nozzle.
         void AttachExhaustEffects();
-        // FUN_005288a0 -- notify 0xb passes 0, 0xc passes 1.
+        // Notify 0xb passes 0, 0xc passes 1.
         void SetActiveSounds(unsigned char deactivating);
-        // FUN_00528560 -- notify 0xe, the new cruise state.
+        // Notify 0xe, the new cruise state.
         void SetCruiseState(CruiseState state);
         // FUN_005296d0 -- notify 0xd: every emitter re-seated on the nozzles that are left.
         void RepositionSounds();
@@ -1341,7 +1330,7 @@ namespace
             Vector hostPos;
             hostPos = hostFrame.translation;
             Vector rotated;
-            ShipTransposeRotate(rotated, hostRotation, hostPos); // FUN_00447be0
+            ShipTransposeRotate(rotated, hostRotation, hostPos);
             Transform inverse;
             for (int row = 0; row < 3; ++row)
             {
@@ -1604,7 +1593,7 @@ namespace
         // LAB_004313f0 (shared with other channel tables).
         int GetID() const override;
 
-        int ChildIndex;                         // +0x04
+        int ChildIndex;
         CCliTradeLaneEquipFX* Owner;            // +0x08 set by FUN_00516af0
     };
 
@@ -1615,7 +1604,6 @@ namespace
     struct CCliTradeLaneEquipFX : CCliEquipFXBase
     {
         ~CCliTradeLaneEquipFX() override;
-        // LAB_00516ea0.
         bool Update(float dt) override;
         // FUN_00516c30 -- TradeLane 0x800000.
         static CCliTradeLaneEquipFX* Construct(CEquip* equip, CClientGameobj* host);
@@ -1627,8 +1615,8 @@ namespace
         void RemoveShipUsingLane() { m_ShipsUsingLane = m_ShipsUsingLane - 1; }
 
     private:
-        CTradeLaneRingChannel m_TlrLeft;         // +0x10
-        CTradeLaneRingChannel m_TlrRight;         // +0x1c
+        CTradeLaneRingChannel m_TlrLeft;
+        CTradeLaneRingChannel m_TlrRight;
         float m_SpinAngle;                        // +0x28 degrees, wrapped to (.., 360]
         float m_SpinSpeed;                        // +0x2c degrees/s, starts at CliEQTradeLane +0xac
         // +0x30: ships using the lane -- zeroed by the constructor, stepped +/-1 by the solar's
@@ -1637,13 +1625,12 @@ namespace
         int m_ShipsUsingLane;
 
     public:
-        // FUN_00516af0 -- the TLR_Left / TLR_Right joint channels.
+        // The TLR_Left / TLR_Right joint channels.
         void FindTlrHardpoints();
-        // FUN_00516d10 -- the lane and shield effects.
+        // The lane and shield effects.
         void AttachLaneEffects();
     };
 
-    // DAT_005c77f4.
     float const TRADE_LANE_DEG_TO_RAD = 0.01745329238474369f;
 
     void CTradeLaneRingChannel::Tick(float /*Dt*/)
@@ -1659,7 +1646,8 @@ namespace
         return ChildIndex;
     }
 
-    // FUN_00516af0 — walk Engine GetRelatedInstance(OwnerRoot, 0, cursor) for TLR_Left/Right.
+    // Walk Engine GetRelatedInstance(OwnerRoot, 0, cursor) for TLR_Left/Right.
+    // Retail: 0x00516af0
     void CCliTradeLaneEquipFX::FindTlrHardpoints()
     {
         if (m_Equip == nullptr || DALib::g_Engine == nullptr)
@@ -1696,10 +1684,11 @@ namespace
         }
     }
 
-    // FUN_00516d10. No test of Host, Equip, arch or companion. The lane effect goes on
+    // No test of Host, Equip, arch or companion. The lane effect goes on
     // HpRightLane then HpLeftLane (each tried on its own), the shield effect on HpShield01. Every
     // effect is attached to the root index, not the hardpoint handle FindHardpoint_PS wrote
     // (that out value is unused).
+    // Retail: 0x00516d10
     void CCliTradeLaneEquipFX::AttachLaneEffects()
     {
         CClientGameobj* const host = m_Host;
@@ -1894,9 +1883,9 @@ namespace
     unsigned const TRACTOR_FAILURE_VOICE_ID = CreateID("nnv_tractor_failure");
     unsigned const TARGET_OUT_OF_RANGE_VOICE_ID = CreateID("target_out_of_range");
 
+    // Retail: 0x0052f660
     CCliTractorEquipFX::~CCliTractorEquipFX()
     {
-        // FUN_0052f660.
         if (m_OperatingEffect != nullptr)
             m_OperatingEffect->Release();
         // Not cleared.
@@ -1942,9 +1931,9 @@ namespace
         return ok;
     }
 
+    // Retail: 0x0052f9a0
     void CCliTractorEquipFX::DropLoot(unsigned lootID, int units)
     {
-        // FUN_0052f9a0.
         if (m_Equip == nullptr || m_Equip->IsDestroyed())
             return;
         // No cast check.
@@ -2318,7 +2307,6 @@ namespace
         return wrapper;
     }
 
-    // DAT_005ca23c.
     float const TRADE_LANE_FULL_TURN = 360.0f;
 
     bool CCliTradeLaneEquipFX::Update(float dt)
@@ -2438,7 +2426,8 @@ namespace
             slot->Destruct();
     }
 
-    // FUN_005288a0: notify 0xb passes 0, 0xc passes 1.
+    // Notify 0xb passes 0, 0xc passes 1.
+    // Retail: 0x005288a0
     void CCliEngineEquipFX::SetActiveSounds(unsigned char deactivating)
     {
         ISoundSource** const snd = m_SoundEmitters;
@@ -2472,7 +2461,8 @@ namespace
         CliEngineRestartEmitter(snd[ENGINE_SOUND_CHARACTER_START]);
     }
 
-    // FUN_00528560: notify 0xe, the new cruise state. The old one is +0x34.
+    // Notify 0xe, the new cruise state. The old one is +0x34.
+    // Retail: 0x00528560
     void CCliEngineEquipFX::SetCruiseState(CruiseState state)
     {
         ISoundSource** const snd = m_SoundEmitters;
@@ -2723,7 +2713,6 @@ namespace
         // body; ~CClientEquip (FUN_00531af0) follows it.
     }
 
-    // DAT_005c75dc / DAT_005c75f8.
     float const ENGINE_FX_FULL = 1.0f;
     double const ENGINE_RUMBLE_MIN_SPEED = 0.001;
 
@@ -3025,9 +3014,9 @@ namespace
 
 } // namespace
 
+// Retail: 0x00533080
 void CClientGameobj::ClearEquipFX()
 {
-    // FUN_00533080.
     CliEquipFXListNode* sentinel = EquipFXSentinelRef(this);
     if (sentinel == nullptr)
         return;
@@ -3149,9 +3138,9 @@ CClientEquip::~CClientEquip()
         ExplosionArchRelease(m_SeparationExplosion);
 }
 
+// Retail: 0x00532000
 bool CClientEquip::Update(float /*Dt*/)
 {
-    // FUN_00532000.
     return m_Equip != nullptr;
 }
 

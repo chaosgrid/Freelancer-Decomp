@@ -31,7 +31,8 @@ namespace AlchemyImpl
 
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
-        // FUN_06234ab0: divide before the copies, store its float result last.
+        // Divide before the copies, store its float result last.
+        // Retail: 0x06234ab0
         __declspec(noinline) void InitializeListParticle(PooledParticle& particle,
             CGenericFXObjectBase* owner, const ParticleSpawn* spawn, const float& age, const float& duration)
         {
@@ -183,8 +184,9 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_0623fde0, called by every node factory right after construction (a non-zero
+    // Called by every node factory right after construction (a non-zero
     // result destroys the node). Node slot +0x48 creates the set.
+    // Retail: 0x0623fde0
     Genresult CGenericFXObjectBase::InitializeFromFactory(const ComponentDesc* desc)
     {
         CreatePropertySet();
@@ -228,14 +230,16 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // FUN_06240180: TickLifetime through the object's own vtable (+0x44).
+    // TickLifetime through the object's own vtable (+0x44).
+    // Retail: 0x06240180
     Genresult DACOM_API CGenericFXObjectBase::UpdateNode(float dt)
     {
         TickLifetime(dt);
         return GR_OK;
     }
 
-    // FUN_062400b0: index 0 -> world (+0x4c), 1 -> local (+0x1c).
+    // Index 0 -> world (+0x4c), 1 -> local (+0x1c).
+    // Retail: 0x062400b0
     Genresult DACOM_API CGenericFXObjectBase::GetNodeTransform(unsigned long index,
                                                                Transform** outSlot)
     {
@@ -252,7 +256,7 @@ namespace AlchemyImpl
         return GR_INVALID_PARMS;
     }
 
-    // FUN_062400f0.
+    // Retail: 0x062400f0
     Genresult DACOM_API CGenericFXObjectBase::SetNodeTransform(unsigned long index,
                                                                const Transform* source)
     {
@@ -331,7 +335,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0623ffb0: *Out12 = inverse(Other world) * this world.
+    // *Out12 = inverse(Other world) * this world.
+    // Retail: 0x0623ffb0
     Genresult CGenericFXObjectBase::ComputeRelativeTransform(IDAComponent* other, Transform* out)
     {
         Transform* otherWorld = nullptr;
@@ -384,7 +389,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_06240150: the lifetime bit is set only when Age > Duration (equal skips).
+    // The lifetime bit is set only when Age > Duration (equal skips).
+    // Retail: 0x06240150
     Genresult DACOM_API CGenericFXObjectBase::TickLifetime(float dt)
     {
         m_Age += dt;
@@ -528,7 +534,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06244660: borrowed field End calls over a captured vector range.
+    // Borrowed field End calls over a captured vector range.
+    // Retail: 0x06244660
     Genresult DACOM_API CGenericFXObjectBase::EndFields()
     {
         IDAComponent** position = m_AssociatedFields;
@@ -615,8 +622,9 @@ namespace AlchemyImpl
         return m_AssociatedFields[0];
     }
 
-    // FUN_06244510, node+0x88 / IFxAppearance+0xDC. The error branch does not
+    // Node+0x88 / IFxAppearance+0xDC. The error branch does not
     // write Out; the valid branch writes before AddRef and has no null-field guard.
+    // Retail: 0x06244510
     Genresult DACOM_API CGenericFXObjectBase::GetAssociatedFieldAt(unsigned long index,
                                                                 IDAComponent** out)
     {
@@ -671,7 +679,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06226600: captured shift end, freshly read tail end, then live end decrement.
+    // Captured shift end, freshly read tail end, then live end decrement.
+    // Retail: 0x06226600
     IDAComponent** CGenericFXObjectBase::EraseAssociatedField(IDAComponent** position)
     {
         IDAComponent** const shiftEnd = m_AssociatedFields + m_FieldCount;

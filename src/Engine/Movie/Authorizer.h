@@ -26,7 +26,6 @@ private:
 	long m_RefCount;
 };
 
-// Retail size 0xc.
 struct CAuthorizer : IWMAuthorizer
 {
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;

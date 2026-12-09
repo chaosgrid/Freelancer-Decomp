@@ -36,14 +36,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // LAB_0623b310: six indices per particle.
+    // Six indices per particle.
+    // Retail: 0x0623b310
     Genresult DACOM_API CFXRectAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
-    // FUN_06238050: as basic's clone.
+    // As basic's clone.
+    // Retail: 0x06238050
     Genresult DACOM_API CFXRectAppearance::CloneNode(IDAComponent** out)
     {
         CFXRectAppearance* const node = new (std::nothrow) CFXRectAppearance(m_PrimaryIID, m_FactoryName);
@@ -87,8 +89,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06238280: round Primary and B before the next callbacks, but retain C
+    // Round Primary and B before the next callbacks, but retain C
     // as double for the ordered max and radius. Distance uses a float-stored YZX sum.
+    // Retail: 0x06238280
     Genresult DACOM_API CFXRectAppearance::GetBoundingSphere(float* outSphere)
     {
         const PooledParticle* head = m_InstanceListHead;
@@ -235,6 +238,7 @@ namespace AlchemyImpl
 
     // FUN_06238a70: Rect's independent camera transform and full list/quad walk.
 #pragma float_control(except, on, push)
+    // Retail: 0x06238a70
     void CFXRectAppearance::FillGeometry()
     {
         const float tinyLength = BitCast<float>(0x358637bdu);

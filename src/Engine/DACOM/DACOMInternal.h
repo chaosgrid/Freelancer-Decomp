@@ -45,17 +45,17 @@ namespace
     // carry the same names so one override serves both faces.
     struct IProfileParser2 : IDAComponent
     {
-        virtual Genresult DACOM_API LoadFile(const char* path, unsigned int flags) = 0; // +0x0C
+        virtual Genresult DACOM_API LoadFile(const char* path, unsigned int flags) = 0;
         virtual Genresult DACOM_API LoadFromMemory(const char* buffer, unsigned int size) = 0;      // +0x10 065b45a0
         virtual void* DACOM_API OpenSection(const char* name, unsigned int flags) = 0;              // +0x14 065b49a0
         virtual int DACOM_API CloseSection(void* handle) = 0;                                       // +0x18 065b49b0
         virtual int DACOM_API ReadLine(void* handle, int index, char* buffer,
-                                       unsigned int bufferSize) = 0;                                // +0x1C 065b49c0
+                                       unsigned int bufferSize) = 0;
         virtual int DACOM_API GetString(void* handle, const char* key, char* buffer,
-                                        unsigned int bufferSize) = 0;                               // +0x20 065b49d0
+                                        unsigned int bufferSize) = 0;
         virtual int DACOM_API EnumerateSections(IProfileParserVisitor* visitor, void* context) = 0; // +0x24 065b45c0
         virtual int DACOM_API EnumerateKeys(IProfileParserVisitor* visitor, void* handle,
-                                            void* context) = 0;                                     // +0x28 065b4620
+                                            void* context) = 0;
     };
 }
 
@@ -66,7 +66,6 @@ class CProfileParserFactory final : public IComponentFactory
 public:
     explicit CProfileParserFactory(const char* nameIn) : m_RefCount(1), m_Name(nameIn) {}
 
-    // Retail LAB_065b4700.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         *out = nullptr;
@@ -77,10 +76,8 @@ public:
         return GR_OK;
     }
 
-    // Retail LAB_065b4740.
     unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
-    // Retail FUN_065b5c90.
     unsigned long DACOM_API Release() override
     {
         if (m_RefCount > 0)
@@ -92,7 +89,7 @@ public:
         return 0;
     }
 
-    // Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
+    // The descriptor is the 0x14-byte aggregate form: +4 the factory
     // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 

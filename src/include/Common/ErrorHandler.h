@@ -45,7 +45,7 @@ namespace ErrorHandler
                                       int (__cdecl* assertHandler)(char const*, char const*, bool));
     COMMON_API void __cdecl Deactivate();  // retail: deactivate
 
-    // 0x0630b320. Name[0]=='$' selects a virtual sink
+    // Name[0]=='$' selects a virtual sink
     // ("$Text"/"$Window") instead of opening a real file for write ("wb"). Returns an
     // opaque handle (nullptr when the channel ends up with no sink); there is no
     // by-handle free, only deactivate(). SeverityLimit: the FDUMP hook drops calls whose
@@ -59,14 +59,14 @@ namespace ErrorHandler
     // 0x0630b460 / 0x0630b4b0. LogId == -1 means "all channels".
     COMMON_API void __cdecl LogEnable(int logID);  // retail: log_enable
     COMMON_API void __cdecl LogDisable(int logID);  // retail: log_disable
-    // 0x0630b4e0. Unlike log_enable/log_disable, -1 is NOT special here --
+    // Unlike log_enable/log_disable, -1 is NOT special here --
     // it only matches a channel literally registered with LogId == -1.
     COMMON_API bool __cdecl IsLogEnabled(int logID);  // retail: is_log_enabled
-    // 0x0630b540. Formats once, writes the (newline-terminated) result to
+    // Formats once, writes the (newline-terminated) result to
     // the file of every active channel whose LogId equals LogId (LogId -1: every channel).
     COMMON_API void __cdecl LogComment(int logID, char const* format, ...);  // retail: log_comment
 
-    // 0x0630b680. Win32 GetLastError()-style helper: formats
+    // Win32 GetLastError()-style helper: formats
     // ErrorCode via FormatMessageA (FORMAT_MESSAGE_ALLOCATE_BUFFER|FROM_SYSTEM|
     // IGNORE_INSERTS, neutral/default language), then calls
     // FDUMP((Severity & 0xf) | 0x100000, Format, Source, Line, <formatted message>)

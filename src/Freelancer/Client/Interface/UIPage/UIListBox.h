@@ -23,9 +23,7 @@ public:
 
     // slot 8 (+0x20) -- LAB_0059a530.
     void SetTransform(Transform const* newXform) override;
-    // slot 9 (+0x24) -- FUN_0059a490.
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 13 (+0x34) -- 0x0059a6a0.
     void Draw() override;
 
 private:

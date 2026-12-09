@@ -7,7 +7,7 @@
 // Retail: Common.dll, Common\RoomData.cpp.
 
 #include "Common/RoomData.h"
-#include "Archetypes/GoodsInternal.h" // PATH_CHARS, MallocCopy
+#include "Archetypes/GoodsInternal.h"
 #include "Port/BitCast.h"
 #include "Port/MsvcrtCompat.h"         // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 #include "Core/MsvcrtAtof.h"      // MsvcrtAtof
@@ -164,7 +164,8 @@ namespace
     }
 } // namespace
 
-// 06274150. +0x08 is not written (see the header).
+// +0x08 is not written (see the header).
+// Retail: 0x06274150
 RoomData::RoomData()
 {
     Music.Clear();
@@ -172,9 +173,10 @@ RoomData::RoomData()
     Clear();
 }
 
-// 06274300. The vectors are already empty after destroy(), so the purges find nothing, as in
+// The vectors are already empty after destroy(), so the purges find nothing, as in
 // retail. Retail destroys the camera (+0x1c8) before the purges; the port leaves it to its
 // member dtor (disjoint members).
+// Retail: 0x06274300
 RoomData::~RoomData()
 {
     Destroy();
@@ -220,9 +222,10 @@ namespace
     }
 } // namespace
 
-// 06274b40. Files every entity of the set script by type; add_set_script_Prop / _Camera /
+// Files every entity of the set script by type; add_set_script_Prop / _Camera /
 // _Setpoint / _light are inlined in retail. Then one CharPlaceInfo per setpoint whose name
 // follows the zs/zg convention.
+// Retail: 0x06274b40
 void RoomData::ReadSetScript(char const* relPath)
 {
     // No script -> nothing at all (not even the placement pass).
@@ -379,8 +382,9 @@ void RoomData::ReadSetScript(char const* relPath)
     }
 }
 
-// 062770a0. An unopenable file is silently nothing; the headers are tested in retail order and
+// An unopenable file is silently nothing; the headers are tested in retail order and
 // an unknown header is passed over.
+// Retail: 0x062770a0
 void RoomData::ReadFromINI(char const* relPath)
 {
     char fullPath[PATH_CHARS];
@@ -494,7 +498,7 @@ void RoomData::ReadFromINI(char const* relPath)
     reader.Close();
 }
 
-// 06277c50
+// Retail: 0x06277c50
 void RoomData::Load()
 {
     if (!Loaded)
@@ -502,10 +506,11 @@ void RoomData::Load()
     Loaded = true;
 }
 
-// 06275bb0. The camera's name pointer is zeroed WITHOUT a free (a name left by an earlier
+// The camera's name pointer is zeroed WITHOUT a free (a name left by an earlier
 // setup_Camera with no unsetup_Camera in between leaks, as in retail). The three debug names
 // install a fixed pose (retail immediates); any other name takes the FIRST camera of +0x134
 // with that name.
+// Retail: 0x06275bb0
 void RoomData::SetupCamera()
 {
     Camera.Name = nullptr;
@@ -605,8 +610,9 @@ void RoomData::Unload()
 // Extended RoomData methods
 // ---------------------------------------------------------------------------
 
-// 06277c10. The previous strings are not freed. read_Room_block passes the base id first and
+// The previous strings are not freed. read_Room_block passes the base id first and
 // the room id second.
+// Retail: 0x06277c10
 void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
                     char const* newNickname, char const* newFile)
 {
@@ -617,8 +623,9 @@ void RoomData::Init(unsigned newBaseID, unsigned newRoomID,
     Loaded = false;
 }
 
-// 06274540. Resets every field except +0x08 and frees NOTHING: the strings are dropped and the
+// Resets every field except +0x08 and frees NOTHING: the strings are dropped and the
 // record vectors emptied with their records still allocated -- destroy() is the freeing path.
+// Retail: 0x06274540
 void RoomData::Clear()
 {
     BaseID = 0;
@@ -681,7 +688,7 @@ void RoomData::Clear()
     AmbientScripts.clear();
 }
 
-// 062748d0
+// Retail: 0x062748d0
 void RoomData::Destroy()
 {
     MallocStrfree(&Nickname);
@@ -713,7 +720,7 @@ void RoomData::Warn(INIReader* reader, bool error)
     reader->GetFileName();
 }
 
-// 06277c70
+// Retail: 0x06277c70
 void RoomData::Fixup(long instance)
 {
     SetupCamera();
@@ -724,14 +731,15 @@ void RoomData::Fixup(long instance)
     hpSum.Destroy();
 }
 
-// 06277d20
+// Retail: 0x06277d20
 void RoomData::Unfixup()
 {
     UnsetupCamera();
     UnfixupFlashLightList();
 }
 
-// 06277000. No null test.
+// No null test.
+// Retail: 0x06277000
 void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum)
 {
     size_t setIndex = 0;
@@ -739,7 +747,8 @@ void RoomData::FixupFlashLightList(long instance, CHardpointSummary const* hpSum
         FlashLightSets[setIndex]->Fixup(instance, hpSum, this);
 }
 
-// 06277050. No null test.
+// No null test.
+// Retail: 0x06277050
 void RoomData::UnfixupFlashLightList()
 {
     size_t setIndex = 0;
@@ -747,7 +756,8 @@ void RoomData::UnfixupFlashLightList()
         FlashLightSets[setIndex]->Unfixup();
 }
 
-// 06277960. Re-opens the room ini; the index counts only [CharacterPlacement] blocks.
+// Re-opens the room ini; the index counts only [CharacterPlacement] blocks.
+// Retail: 0x06277960
 void RoomData::EnumerateCharacterPlacementINI(
     void(__cdecl* callback)(int, INIReader*, void*), void* context) const
 {
@@ -775,7 +785,8 @@ RoomCameraInfo const* RoomData::GetCameraInfo() const
     return &Camera;
 }
 
-// 06275490 -- [Room] / [Room_Info]. An unknown key calls get_file_name and drops the result.
+// [Room] / [Room_Info]. An unknown key calls get_file_name and drops the result.
+// Retail: 0x06275490
 void RoomData::ReadRoomInfoBlock(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -883,7 +894,8 @@ void RoomData::ReadRoomInfoBlock(INIReader* reader)
     }
 }
 
-// 062752b0 -- one "scene = [all,] ambient|traffic|once, script.thn [, priority]" line.
+// One "scene = [all,] ambient|traffic|once, script.thn [, priority]" line.
+// Retail: 0x062752b0
 void RoomData::ReadAmbientScript(INIReader* reader)
 {
     // Unbounded strcpy: a value over 0x100 bytes overruns the next slot, as in retail.
@@ -951,7 +963,8 @@ void RoomData::ReadAmbientScript(INIReader* reader)
     script->Priority = priority;
 }
 
-// 06275aa0 -- [Camera]. The name goes into +0x1c4 without freeing the previous one.
+// [Camera]. The name goes into +0x1c4 without freeing the previous one.
+// Retail: 0x06275aa0
 void RoomData::ReadCameraBlock(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -974,7 +987,8 @@ void RoomData::ReadCameraBlock(INIReader* reader)
     }
 }
 
-// 06275860 -- [Sound] / [Room_Sound]: "music" / "ambient" = id [, oneshot].
+// [Sound] / [Room_Sound]: "music" / "ambient" = id [, oneshot].
+// Retail: 0x06275860
 void RoomData::ReadSoundBlock(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -1193,15 +1207,16 @@ void RoomData::ReadFlashLightSetBlock(INIReader* reader)
     set->ReadFlashLightKeys(*reader, false);
 }
 
+// Retail: 0x06276df0
 void RoomData::ReadFlashLightLineBlock(INIReader* reader)
 {
-    // 0x06276df0
     FlashLightSetInfo* const set = AppendRoomRecord(FlashLightSets);
     set->SetMode(FLASH_LIGHT_MODE_LINE);
     set->ReadFlashLightKeys(*reader, true);
 }
 
-// 06275960. Direction into +0x30, the D3DLIGHT8 into +0x3c, Type into +0xa4. Id is never read.
+// Direction into +0x30, the D3DLIGHT8 into +0x3c, Type into +0xa4. Id is never read.
+// Retail: 0x06275960
 void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
                                     ThornLightProperties const* props, unsigned char type)
 {
@@ -1213,7 +1228,7 @@ void RoomData::AddSetScriptLight(unsigned long id, Csys const& frame,
     light->Type = type;
 }
 
-// 062759b0
+// Retail: 0x062759b0
 void RoomData::AddSetScriptProp(char const* templateObject, char const* name, int category,
                                    Csys const& frame, bool visible, bool lit, bool fog,
                                    bool roomMain, unsigned char lightGroup, signed char layer,
@@ -1237,7 +1252,8 @@ void RoomData::AddSetScriptProp(char const* templateObject, char const* name, in
     prop->RunningLights = runningLights;
 }
 
-// 06275a50. No null test on the properties.
+// No null test on the properties.
+// Retail: 0x06275a50
 void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
                                      ThornCameraProperties const* camProps)
 {
@@ -1250,7 +1266,8 @@ void RoomData::AddSetScriptCamera(unsigned long id, Csys const& frame, char cons
     info->FarPlane = camProps->FarPlane;
 }
 
-// 06276180. The id and the entity are not read.
+// The id and the entity are not read.
+// Retail: 0x06276180
 void RoomData::AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
                                        ThornEntity const* entity)
 {
@@ -1262,13 +1279,14 @@ void RoomData::AddSetScriptSetpoint(unsigned long id, Csys const& frame, char co
     setpoint->Props.ExtractFromName(name);
 }
 
-// 06275f30
+// Retail: 0x06275f30
 void RoomData::UnsetupCamera()
 {
     Camera.Destroy();
 }
 
-// 06275fa0. The LAST match wins.
+// The LAST match wins.
+// Retail: 0x06275fa0
 RoomCameraInfo const* RoomData::FindCamera(char const* name, char const* scriptName) const
 {
     RoomCameraInfo const* found = nullptr;
@@ -1310,7 +1328,8 @@ RoomCameraInfo const* RoomData::FindCameraGeneric(char const* pattern, char cons
     return found;
 }
 
-// 062761c0. The LAST match wins.
+// The LAST match wins.
+// Retail: 0x062761c0
 SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptName) const
 {
     SetpointInfo const* found = nullptr;
@@ -1328,8 +1347,9 @@ SetpointInfo const* RoomData::FindSetpoint(char const* name, char const* scriptN
     return found;
 }
 
-// 06276250. As find_camera_generic, but the miss error names the pattern as given, not its
+// As find_camera_generic, but the miss error names the pattern as given, not its
 // reduction.
+// Retail: 0x06276250
 SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char const* scriptName) const
 {
     char generic[0x400];
@@ -1352,7 +1372,8 @@ SetpointInfo const* RoomData::FindSetpointGeneric(char const* pattern, char cons
     return found;
 }
 
-// 062763b0. The LAST match wins, no message.
+// The LAST match wins, no message.
+// Retail: 0x062763b0
 CharPlaceInfo* RoomData::FindCharacterPlacement(char const* name)
 {
     CharPlaceInfo* found = nullptr;
@@ -1378,8 +1399,9 @@ SetpointInfo const* RoomData::ApplySetpoint(char const* name, char** outName,
     return setpoint;
 }
 
-// 062764e0. The part between the first and the last '/' (unbounded strcpy); fewer than two
+// The part between the first and the last '/' (unbounded strcpy); fewer than two
 // slashes yield "".
+// Retail: 0x062764e0
 void __cdecl RoomData::MakeSetpointNameGeneric(char const* name, char* outGeneric)
 {
     char const* const firstSlash = strchr(name, '/');

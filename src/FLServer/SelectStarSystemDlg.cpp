@@ -21,13 +21,13 @@ namespace
 // .text:004061e0 (static initializer: ctor with a null parent, then atexit(00406200)).
 CSelectStarSystemDlg g_SelectStarSystemDlg;
 
-// .text:00406260
+// Retail: 0x00406260
 CSelectStarSystemDlg::CSelectStarSystemDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004062e0
+// Retail: 0x004062e0
 void CSelectStarSystemDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, SYSTEM_LIST_ID, m_SystemList);
@@ -45,7 +45,8 @@ void CSelectStarSystemDlg::OnDblClkSystemList()
 	OnOK();
 }
 
-// .text:00406340 — fills the list with every system that has at least one player.
+// Fills the list with every system that has at least one player.
+// Retail: 0x00406340
 BOOL CSelectStarSystemDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
@@ -53,15 +54,17 @@ BOOL CSelectStarSystemDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00406360 — the dialog is modeless: Cancel destroys the window.
+// The dialog is modeless: Cancel destroys the window.
+// Retail: 0x00406360
 void CSelectStarSystemDlg::OnCancel()
 {
 	DestroyWindow();
 }
 
-// .text:00406370 — opens (or brings to front) the chat window of the selected system (the
+// Opens (or brings to front) the chat window of the selected system (the
 // row's item data), then destroys this window; with no selection only the window is destroyed.
 // Retail takes no server lock here.
+// Retail: 0x00406370
 void CSelectStarSystemDlg::OnOK()
 {
 	const int selection = (int)::SendMessage(m_SystemList.m_hWnd, LB_GETCURSEL, 0, 0);
@@ -86,7 +89,8 @@ void CSelectStarSystemDlg::OnOK()
 	DestroyWindow();
 }
 
-// .text:00406460 — list rows are as tall as the list's regular font.
+// List rows are as tall as the list's regular font.
+// Retail: 0x00406460
 void CSelectStarSystemDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
 	if (idCtl != SYSTEM_LIST_ID)

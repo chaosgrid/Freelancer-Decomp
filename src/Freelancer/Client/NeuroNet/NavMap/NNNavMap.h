@@ -67,7 +67,6 @@ struct NavMapItem
 {
     // Inlined in FUN_00491f90.
     NavMapItem();
-    // FUN_0048dd40
     ~NavMapItem();
 
     int Kind;                   // +0x00 FUN_00491f90 argument 1
@@ -120,8 +119,8 @@ private:
 // both already scaled by m_SystemScale.
 struct NavMapSegment
 {
-    Vector Start; // +0x00
-    Vector End;   // +0x0c
+    Vector Start;
+    Vector End;
 };
 
 // One trade lane ring of the system view, 0x7c bytes (FUN_004917c0).
@@ -129,7 +128,7 @@ struct NavMapRing
 {
     FixedString<32> Nickname;  // +0x00 (FUN_00420750); FUN_004981f0 empties it when chained
     Vector Pos;          // +0x24 unscaled
-    unsigned ArchetypeID;  // +0x30
+    unsigned ArchetypeID;
     FixedString<32> NextRing;  // +0x34 next_ring (FUN_00420750)
     FixedString<32> PrevRing;  // +0x58 prev_ring (FUN_00417c50, capacity 0x20)
 };
@@ -138,11 +137,11 @@ struct NavMapRing
 // 1.4) and the item it belongs to.
 struct NavMapLabelRect
 {
-    float x;           // +0x00
-    float y;           // +0x04
-    float w;           // +0x08 W * 1.4 (DAT_005d2ee8)
-    float h;           // +0x0c H * 1.4
-    NavMapItem* Item; // +0x10
+    float x;
+    float y;
+    float w;
+    float h;
+    NavMapItem* Item;
 };
 
 // One row of the known-bases list, 0x18 bytes (FUN_004a2370): the system's id, the base's [Object] position (unscaled) and the indices of its name in m_BaseNames
@@ -151,8 +150,8 @@ struct NavMapBaseEntry
 {
     unsigned SystemID; // +0x00 ISystem slot 0
     Vector Pos;      // +0x04 SystemObject::Pos
-    int BaseIndex;     // +0x10
-    int SystemIndex;   // +0x14
+    int BaseIndex;
+    int SystemIndex;
 };
 
 // One jump link of the universe view (FUN_004976e0: operator new(0x10)). Held by pointer in
@@ -160,8 +159,8 @@ struct NavMapBaseEntry
 // FUN_0048e650's second list erase), exactly as retail does.
 struct NavMapJumpLink
 {
-    NavMapItem* From;          // +0x00
-    NavMapItem* To;            // +0x04
+    NavMapItem* From;
+    NavMapItem* To;
     unsigned char Forward;     // +0x08 1 at creation (FUN_004976e0, the From->To pair; +0x09 is the To->From one);
                                 // never read
     unsigned char BothWays;    // +0x09 set when the reverse pair is added
@@ -258,13 +257,10 @@ public:
     ~CNNNavMap() override;
 
     // --- WinControl / Win3D overrides ---
-    // slot 4 LAB_00492270 (RET 4)
     bool HitTest(Vector const* ray) override;
-    // slot 5 LAB_004948a0 (RET 4)
     void SetPosition(Vector const* newPosition) override;
-    // slot 9 LAB_0048eba0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 23 LAB_004945e0 (RET 0xc) -- 0xef01 show, 0xef02 close and delete.
+    // 0xef01 show, 0xef02 close and delete.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // --- Event::Handler ---
@@ -276,181 +272,181 @@ public:
     // slot 19 LAB_00497d30 (RET 4) -- the map's mouse: arm a drag (zoomed in), the info card on
     // a right click, the debug beam or the object tools (FUN_0049ea50) on a release.
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 42 LAB_00493680 (RET 0xc) -- the children's notifications: 0x26 clicks, 0x2c / 0x2d
+    // The children's notifications: 0x26 clicks, 0x2c / 0x2d
     // hover over an objective row, 0x3e scroll moves (else a click); 0 for anything else.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
-    // FUN_004978c0 (RET 4) -- the base of the current system's object whose nickname hashes to
+    // The base of the current system's object whose nickname hashes to
     // ObjectId; 0 when none.
     unsigned ObjectBaseID(unsigned objectID);
-    // FUN_00497970 (RET 0x10) -- open the info card (filter mode 6) on the name / info ids.
+    // Open the info card (filter mode 6) on the name / info ids.
     void ShowInfoCard(int idsName, int idsInfo, unsigned char visit, unsigned baseID);
-    // FUN_0049f2e0 -- ask whether to abort the mission (the yes / no buttons).
+    // Ask whether to abort the mission (the yes / no buttons).
     void AskAbortMission();
-    // FUN_0049f540 -- abort the first route's mission (IServer::AbortMission) and leave.
+    // Abort the first route's mission (IServer::AbortMission) and leave.
     void ConfirmAbortMission();
     // FUN_004980d0 (RET 8) -- the cursor in map-frame fractions (0..1); false outside ScreenRect.
     bool CursorMapFraction(float* outU, float* outV);
-    // FUN_0049ea50 -- open the object tools around the cursor for the item / zone under it.
+    // Open the object tools around the cursor for the item / zone under it.
     void ShowObjectTools();
-    // FUN_004a2370 -- once (m_BaseListBuilt): every visited base of every visited system.
+    // Once (m_BaseListBuilt): every visited base of every visited system.
     void BuildBaseList();
-    // FUN_004a2760 (RET 4) -- bubble sort m_BaseEntries by base name (bByBase) or by system name
+    // Bubble sort m_BaseEntries by base name (bByBase) or by system name
     // then base name.
     void SortBaseList(unsigned char byBase);
-    // FUN_004a2930 -- the fifteen base-list rows from m_BaseListFirstRow and the scroll bar.
+    // The fifteen base-list rows from m_BaseListFirstRow and the scroll bar.
     void RefreshBaseList();
 
-    // FUN_00490cd0 -- once (+0x834): the three map meshes, NavMapTextures.ini and the terrain /
+    // Once (+0x834): the three map meshes, NavMapTextures.ini and the terrain /
     // waypath / trade-lane shapes.
     void LoadMapResources();
-    // FUN_00491100 -- once (+0x408): LoadMapResources, then the system (or universe) view, the
+    // Once (+0x408): LoadMapResources, then the system (or universe) view, the
     // map rectangles and the filter buttons; ends in Update (slot 11).
     void InitialShow();
-    // FUN_004915b0 -- the universe view: one NAV_star item per system, then the jump links.
+    // The universe view: one NAV_star item per system, then the jump links.
     void BuildUniverseItems();
-    // FUN_00491f90 (RET 0x30) -- create an item and push it on Items; null when the mesh file
+    // Create an item and push it on Items; null when the mesh file
     // does not exist.
     NavMapItem* AddItem(int kind, int type, float x, float y, float z, float size,
                          char const* meshName, int stridName, int idsInfo, float heading,
                          unsigned id, unsigned char visit);
-    // FUN_004975a0 -- universe view only: rebuild m_JumpLinks from every shown system's
+    // Universe view only: rebuild m_JumpLinks from every shown system's
     // connections.
     void BuildJumpLinks();
-    // FUN_004976e0 (RET 8) -- add the From -> To link unless it is there; the reverse pair only
+    // Add the From -> To link unless it is there; the reverse pair only
     // gets bothWays.
     void AddJumpLink(NavMapItem* from, NavMapItem* to);
-    // FUN_0049a8f0 (RET 4) -- the star system best-path waypoint Index names ('S', 'N', or the
+    // The star system best-path waypoint Index names ('S', 'N', or the
     // system of the 'B' base), null when none does.
     Universe::ISystem const* BestPathWaypointSystem(int index);
-    // FUN_0049a580 -- the info title / text from the best path (or blanks) and the abort button.
+    // The info title / text from the best path (or blanks) and the abort button.
     void RefreshMissionInfo();
-    // FUN_0049f0e0 -- hide the zoom / info / waypoint / jump / select buttons and the option
+    // Hide the zoom / info / waypoint / jump / select buttons and the option
     // bridge; +0x92c = 0.
     void HideObjectTools();
-    // FUN_0049f7a0 -- the three objective rows from the player's waypoints or the best path.
+    // The three objective rows from the player's waypoints or the best path.
     void RefreshObjectives();
     // FUN_004a0220 (RET 4) -- switch the filter mode (DAT_006720a0) and the controls with it.
     void SetFilterMode(int mode);
-    // FUN_004a0580 -- rebuild m_MissionZoneIDs from the best path's 'Z' tokens and show / hide
+    // Rebuild m_MissionZoneIDs from the best path's 'Z' tokens and show / hide
     // the mission filter.
     void RefreshMissionZones();
-    // FUN_004a1710 -- the universe stars' pulse: m_PulseTimer / m_PulseIndex, then every shown
+    // The universe stars' pulse: m_PulseTimer / m_PulseIndex, then every shown
     // Kind 0 item's phase, +0x3c and tint by Variant.
     void AnimateItems();
-    // FUN_00491e10 (RET 0xc) -- the position of the system object that docks with BaseId
+    // The position of the system object that docks with BaseId
     // (cached in m_CachedObjectID / m_CachedObjectPosition), else a mission-created solar's
     // (uncached), else zero. Returns Out.
     Vector* CachedBasePosition(Vector* out, unsigned baseID, Universe::ISystem const* system);
-    // FUN_004917c0 -- the system view: the extents, the item per shown [Object] (lane rings
+    // The system view: the extents, the item per shown [Object] (lane rings
     // gathered on the way), then the lane segments, the map zones, and no lanes when nothing
     // in the system has been visited.
     void BuildSystemItems();
-    // FUN_00491410 -- the player marker (m_PlayerItem) and the ten waypoint meshes (+0x930).
+    // The player marker (m_PlayerItem) and the ten waypoint meshes (+0x930).
     void AddPlayerMarker();
-    // FUN_004981f0 -- chain m_LaneRings from each lane's first ring into m_LaneSegments; the rings
+    // Chain m_LaneRings from each lane's first ring into m_LaneSegments; the rings
     // are dropped afterwards.
     void BuildLaneSegments();
-    // FUN_004a0670 -- m_MapZones in three passes over the system's zones (the second pass sorted
+    // m_MapZones in three passes over the system's zones (the second pass sorted
     // by its type bits).
     void BuildMapZones();
-    // FUN_00498a80 -- a visited object (not a lane ring or sun) or a visited map zone exists.
+    // A visited object (not a lane ring or sun) or a visited map zone exists.
     bool HasVisitedContent();
     // Not a retail function: the m_SkipSystemIDs test NavMap.cpp inlines at every use.
     bool IsSkippedSystem(Universe::ISystem const* system) const;
-    // FUN_00491be0 (RET 8) -- the player's marker: the universe view's system point, or the
+    // The player's marker: the universe view's system point, or the
     // system view's position (the docked base's solar) and heading in degrees, scaled by
     // m_SystemScale.
     void PlayerMapPosition(Vector* outPos, float* outHeading);
 
     // --- The per-frame work (NNNavMapUpdate.cpp / NNNavMapView.cpp) ---
-    // slot 11 LAB_00494920 -- see NNNavMapUpdate.cpp. Win3D's face: ButtonMover::Update
+    // See NNNavMapUpdate.cpp. Win3D's face: ButtonMover::Update
     // shares the name, so callers name the Win3D face explicitly.
     void Update() override;
-    // FUN_00496600 -- every item's map transform (position, heading, size by view), the edge
+    // Every item's map transform (position, heading, size by view), the edge
     // clamp of Kind 2 items (the off-screen arrow mesh), and the visit-driven bShown.
     void PlaceItems();
-    // FUN_00496d40 (RET 8) -- the first shown item whose pick circle holds MapPos (Kind 3 / 4
+    // The first shown item whose pick circle holds MapPos (Kind 3 / 4
     // skipped when bSkipWaypoints); null when none.
     NavMapItem* ItemAt(Vector const* mapPos, unsigned char skipWaypoints);
-    // FUN_00492410 (RET 4) -- the cursor's point on the map in map units; false when the cursor
+    // The cursor's point on the map in map units; false when the cursor
     // is outside ScreenRect or the view is not 0 / 1 / 2.
     bool MapPointUnderCursor(Vector* outMapPos);
     // FUN_0049e890 (RET 4) -- the cursor's point on the Win3D camera's near plane (in the map's
     // screen space), false outside ScreenRect.
     bool CursorRayPoint(Vector* outPoint);
-    // FUN_004a21f0 (RET 4) -- the reputation id of the group member whose marker holds MapPos
+    // The reputation id of the group member whose marker holds MapPos
     // in the current system; -1 when none or in single player.
     int GroupMemberAt(Vector const* mapPos);
-    // FUN_004963d0 (RET 8) -- the zoomed map mesh (View 2) or the flat one: scale, pan and
+    // The zoomed map mesh (View 2) or the flat one: scale, pan and
     // alpha.
     void SetMapMeshTransform(int view, float alpha);
-    // FUN_0049fbf0 -- the grid letters / numbers along the map's edges, following the pan /
+    // The grid letters / numbers along the map's edges, following the pan /
     // zoom (and the transition), hidden outside the frame.
     void PlaceGridLabels();
-    // FUN_0049f1a0 -- zoom in on (m_ClickU, m_ClickV): a view-2 transition.
+    // Zoom in on (m_ClickU, m_ClickV): a view-2 transition.
     void ZoomToClick();
-    // FUN_0049e1d0 -- rebuild the system view (m_ViewMode 1) and its filter row.
+    // Rebuild the system view (m_ViewMode 1) and its filter row.
     void EnterSystemView();
-    // FUN_0049e550 -- rebuild the universe view (m_ViewMode 0) and hide the filter row.
+    // Rebuild the universe view (m_ViewMode 0) and hide the filter row.
     void EnterUniverseView();
-    // FUN_00496e50 -- the waypoint / best-path marker items follow the player's waypoints and
+    // The waypoint / best-path marker items follow the player's waypoints and
     // the best path; true when a marker moved.
     bool RefreshWaypointItems();
-    // FUN_004a0800 (RET 0xc) -- best-path waypoint Index's position and system from its 'S' /
+    // Best-path waypoint Index's position and system from its 'S' /
     // 'B' / 'N' tokens (cached by BestPathWaypointHash).
     bool ResolveBestPathWaypoint(int index, Vector* outPos, unsigned* outSystem);
-    // FUN_004a1620 -- open / close the side panels with the visibility of their controls.
+    // Open / close the side panels with the visibility of their controls.
     void SyncSidePanels();
-    // FUN_004a0a70 (RET 4) -- slide the side panels in (bOpen) or out over 0.4 s.
+    // Slide the side panels in (bOpen) or out over 0.4 s.
     void SlideSidePanels(unsigned char open);
 
     // --- The frame's drawing (NNNavMapDraw.cpp) ---
-    // slot 13 LAB_004926d0 -- see NNNavMapDraw.cpp. Sets m_DrawnOnce.
+    // See NNNavMapDraw.cpp. Sets m_DrawnOnce.
     void Draw() override;
     // FUN_00497360 -- the universe view's jump links as gradient bands (FUN_00498470).
     void DrawJumpLinks();
     // FUN_0049fe70 -- the waypoint and best-path routes between their marker items as textured
     // bands (FUN_00498730), once Draw has run and not on the universe view.
     void DrawRouteLines();
-    // FUN_004999d0 -- the system objects' name labels (three passes by type), off in filter
+    // The system objects' name labels (three passes by type), off in filter
     // modes 4 / 6 / 7.
     void DrawLabels();
-    // FUN_004997d0 (RET 8) -- make (or refresh on a labelCrowded change) the item's label text
+    // Make (or refresh on a labelCrowded change) the item's label text
     // and cache its width in labelWidth.
     void EnsureItemLabel(IFont* font, NavMapItem* item);
-    // FUN_00499c20 (RET 8) -- place and draw one item's label (or, when it does not fit, mark the
+    // Place and draw one item's label (or, when it does not fit, mark the
     // labels it overlaps).
     void DrawItemLabel(IFont* font, NavMapItem* item);
-    // FUN_0049a2f0 (RET 0x14) -- find a free spot for a W x H label at (*X, *Y), nudging it by up
+    // Find a free spot for a W x H label at (*X, *Y), nudging it by up
     // to 14 pixels in eight directions; on success record it in m_LabelRects.
     bool PlaceLabel(float* x, float* y, float w, float h, NavMapItem* item);
-    // FUN_0049a1e0 (RET 0x10) -- the label rect (X * 0.9, Y, W * 1.2, H) lies inside the frame
+    // The label rect (X * 0.9, Y, W * 1.2, H) lies inside the frame
     // and clear of every recorded one.
     bool LabelRectFits(float x, float y, float w, float h);
-    // FUN_004a1ce0 -- the group members' markers (NAV_playership.3db) in the current system, in
+    // The group members' markers (NAV_playership.3db) in the current system, in
     // multiplayer.
     void DrawGroupMarkers();
 
     // --- The zone layers (NNNavMapZones.cpp) ---
-    // FUN_0049dcc0 -- the filter-mode shading of the system's zones (the vertex / index arrays
+    // The filter-mode shading of the system's zones (the vertex / index arrays
     // BuildZoneShading fills) through the pipeline's vertex / index buffers.
     void DrawZoneShading();
-    // FUN_0049c740 -- rebuild Shade* when the view, system or filter changed (or once a
+    // Rebuild Shade* when the view, system or filter changed (or once a
     // second when the count of qualifying zones changed); true when rebuilt.
     bool BuildZoneShading();
-    // FUN_0049c260 -- the terrain patches of the visited map zones (the arrays
+    // The terrain patches of the visited map zones (the arrays
     // BuildTerrainPatches fills), one textured draw per patch.
     void DrawTerrainPatches();
-    // FUN_0049b600 -- rebuild Terrain* when the view or system changed (or once a second when
+    // Rebuild Terrain* when the view or system changed (or once a second when
     // the count of visited terrain zones changed); true when rebuilt.
     bool BuildTerrainPatches();
-    // FUN_004992b0 -- the trade lanes (m_LaneSegments) as animated textured bands, one of the 16
+    // The trade lanes (m_LaneSegments) as animated textured bands, one of the 16
     // m_TradeLaneShapes frames every 1/15 s.
     void DrawTradeLanes();
-    // FUN_00498bd0 -- rebuild TradeLane* when the view, system or segment count changed; true
+    // Rebuild TradeLane* when the view, system or segment count changed; true
     // when rebuilt.
     bool BuildTradeLanes();
-    // FUN_0049aa30 -- every zone's outline (sphere / ellipsoid rings, box top, cylinder side)
+    // Every zone's outline (sphere / ellipsoid rings, box top, cylinder side)
     // as red bands on the map; only with m_DrawZoneOutlines, which retail never sets (the port
     // sets it from freelancer.ini [Developer] nav_map_zone_outlines).
     void DrawZoneOutlines();
@@ -513,7 +509,7 @@ private:
     unsigned char m_MouseDown;           // +0x7d4 ctor 0; MouseEvent arms a drag
     unsigned char m_Dragging;            // +0x7d5 ctor 0; the cursor moved > 4 px since then
     int m_DragMouseX;                     // +0x7d8 the cursor when the drag last moved
-    int m_DragMouseY;                     // +0x7dc
+    int m_DragMouseY;
     Universe::ISystem const* m_CurrentSystem; // +0x7e0 ctor 0
     float m_ShipMarkerSize;               // +0x7e4 ctor 5000.0f; the player marker's size
                                         //        (FUN_00491410) and a group member's pick radius
@@ -587,10 +583,10 @@ private:
     CWinControl* m_AbortMissionText;       // +0x908 "NavMapAbortMissionText"
     // +0x90c..+0x92b -- the map click the object tools opened on (MouseEvent): the picked point in map units, the cursor's ray point then, and the click in
     // map-frame fractions (Update also sets the two fractions from g_NavMapRequestedPos).
-    Vector m_ClickMapPos;               // +0x90c
-    Vector m_ClickRayPos;                 // +0x918
-    float m_ClickU;                       // +0x924
-    float m_ClickV;                       // +0x928
+    Vector m_ClickMapPos;
+    Vector m_ClickRayPos;
+    float m_ClickU;
+    float m_ClickV;
     unsigned char m_ObjectToolsShown;    // +0x92c ctor 0; FUN_0049f0e0 0
     // +0x930 FUN_005b7fba(10, 0x28, FUN_0048e600): the digits 0..9 FUN_00491410 loads, drawn
     // over the waypoint markers by Draw.
@@ -626,8 +622,8 @@ private:
     // +0xb9c..+0xbac -- FUN_004a0800's cache: the waypoint's BestPathWaypointHash and what it
     // resolved to.
     unsigned m_CachedWaypointHash;        // +0xb9c ctor 0
-    Vector m_CachedWaypointPos;         // +0xba0
-    unsigned m_CachedWaypointSystem;      // +0xbac
+    Vector m_CachedWaypointPos;
+    unsigned m_CachedWaypointSystem;
     float m_BlinkTimer;                   // +0xbb0 ctor 0; Update: wraps every second
     unsigned char m_Blink;               // +0xbb4 ctor 0; toggled on each wrap
     CWinControl* m_RightWindow;            // +0xbb8 "NavMapRightWindow"
@@ -661,7 +657,7 @@ private:
                                         //        1/15 s (DAT_005d3d30)
     int m_LastWaypointCount;              // +0xc7c ctor -1; FUN_00496e50's last
                                         //        GetPlayerWaypointCountRetail
-    CSpaceCamera m_Camera;                // +0xc80 FUN_0040f150 (0xc0 bytes)
+    CSpaceCamera m_Camera;
     // +0xd40..+0xd68 -- FUN_00498bd0's trade lane mesh (8 vertices / 12 indices a segment,
     // FVF 0x142 {pos, diffuse, uv}, 0x18 bytes a vertex) and the view it was built for;
     // FUN_004992b0 draws it through g_NavMapBufferHandles[2].
@@ -685,7 +681,7 @@ private:
     int m_TerrainStartIndex[16];          // +0xdf8 its first index
     int m_TerrainPatchIndexCount[16];     // +0xe38 its index count
     int m_TerrainPatchShape[16];          // +0xe78 its m_TerrainShapes index
-    int m_TerrainPatchCount;              // +0xeb8
+    int m_TerrainPatchCount;
     int m_TerrainIndexCount;              // +0xebc ctor 0
     float m_TerrainRecheckTimer;          // +0xec0 ctor / FUN_004a0670 1.0f (DAT_005d2ecc)
     int m_TerrainZoneCount;               // +0xec4 ctor / FUN_004a0670 0; visited terrain zones
@@ -789,7 +785,7 @@ void NavMapScaleMeshRotation(CMeshHolder* holder, float factor);
 // Out.
 Vector* NavMapBasePosition(Vector* out, unsigned baseID, unsigned systemID);
 
-// FUN_004a1b50 (cdecl) -- the smallest zone of System's zone tree (ISystem slot 7, a 0.1 query
+// The smallest zone of System's zone tree (ISystem slot 7, a 0.1 query
 // sphere at Pos) that holds Pos in its XZ plane (IZone slot 0x38): with bNamed only zones with
 // an ids_name, with bInfo only ones with an ids_info; unless bShowAll, only visited ones (the
 // visit map | the zone's own visit byte, bit 0; with bInfo also bit 3). Null when none.

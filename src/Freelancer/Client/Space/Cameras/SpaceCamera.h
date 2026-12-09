@@ -6,7 +6,7 @@
 #pragma once
 
 #include "Common/CmnMisc.h"
-#include "Math/Math3D.h" // Vector (SpaceCommand::TargetPos)
+#include "Math/Math3D.h"
 
 #include <cstddef>
 
@@ -34,7 +34,7 @@ enum SpaceCameraSlot
     CAM_SLOT_GET_X_SCALE_OVER_NEAR = 0x2c,  // LAB_0040f4d0  (this+0x78 / this+0xa4)
     CAM_SLOT_GET_Y_SCALE_OVER_NEAR = 0x30,  // LAB_0040f4e0  (this+0x7c / this+0xa4)
     CAM_SLOT_PROJECT           = 0x34,  // FUN_0040ff50  (this, &x, &y, &z, worldPoint)
-    CAM_SLOT_UNPROJECT         = 0x38,  // LAB_0040f520
+    CAM_SLOT_UNPROJECT         = 0x38,
     CAM_SLOT_CLASSIFY_SPHERE    = 0x3c,  // FUN_0040ffe0  1 = out, 3 = straddling, 4 = in
     CAM_SLOT_GET_VIEW_TRANSFORM  = 0x40,  // LAB_0040f390  (lazily rebuilds this + 0x38)
     CAM_SLOT_PROJECT_VEC        = 0x44,  // LAB_0040f4f0  (this, outVec, worldPoint)
@@ -99,7 +99,7 @@ struct CSpaceCamera : ICamera
     int    Viewport[4];
     unsigned char Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
 
-    // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.
+    // Explicit field initialization; the C++ object already owns its vptr.
     void Construct();
 
     // FUN_0040f8c0 -- a NON-virtual method, not a vtable slot. Takes the HALF horizontal angle in
@@ -114,7 +114,7 @@ struct CSpaceCamera : ICamera
     // inlined copy; ShipViewControl's draw (0x00584509) calls it.
     void SetFovY(float fovYDeg);
 
-    // FUN_0040fd60 -- the other non-virtual rebuild, and the mirror image of the one above: the
+    // The other non-virtual rebuild, and the mirror image of the one above: the
     // HALF-FOV is held fixed and the VIEWPORT changes, so the aspect comes out of the rectangle
     // rather than out of the ini. Stores the four edges at +0xac, derives the aspect, both
     // half-extents, the screen centre and the vertical half-angle, then rebuilds the two frustum
@@ -131,7 +131,7 @@ struct CSpaceCamera : ICamera
     // survived into the shipped build, so both are here.
     void SetViewportEx(const int* viewRect4, int unusedFlag);
 
-    // FUN_0040fb60 -- ZNear (+0xa4) and ZFar (+0xa8) written.
+    // ZNear (+0xa4) and ZFar (+0xa8) written.
     void SetNearFar(float zNear, float zFar);
 
     // FUN_0051c970 / FUN_0051c9e0 -- with options 0x25, 0x24 and 0x28 all

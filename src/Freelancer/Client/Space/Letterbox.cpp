@@ -102,9 +102,10 @@ void SetLetterboxTarget(float target, float speed)
     g_LetterboxLastCamera = nullptr;
 }
 
+// Retail: 0x0041a3d0
 void ForgetLetterboxCamera()
 {
-    g_LetterboxLastCamera = nullptr;                // FUN_0041a3d0
+    g_LetterboxLastCamera = nullptr;
 }
 
 bool IsLetterboxVisible()
@@ -115,12 +116,12 @@ bool IsLetterboxVisible()
 
 float GetLetterboxAmount()
 {
-    return g_LetterboxAmount;                       // FUN_0041a400
+    return g_LetterboxAmount;
 }
 
 float GetLetterboxTarget()
 {
-    return g_LetterboxTarget;                       // FUN_0041a410
+    return g_LetterboxTarget;
 }
 
 int GetLetterboxBarHeight(float amount)

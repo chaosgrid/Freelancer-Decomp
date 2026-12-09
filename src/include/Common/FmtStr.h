@@ -43,7 +43,7 @@ struct FmtStr
                                 // dword the tag-blind copies move
         };
         unsigned short TypeTag; // +0x08  0x21=nested FmtStr, 0x4e=data block, etc.
-        unsigned char Flags;    // +0x0A
+        unsigned char Flags;
 
         Val(unsigned short inType, void* inData, unsigned char inFlags);
         // Build from a serialized Val (InitFromVoid), optionally reporting the bytes consumed.
@@ -84,9 +84,9 @@ struct FmtStr
             unsigned int Data[5];
             struct
             {
-                unsigned int SystemID;  // +0x00
-                int Field04;            // +0x04
-                Vector Position;        // +0x08
+                unsigned int SystemID;
+                int Field04;
+                Vector Position;
             };
         };
     };
@@ -114,21 +114,21 @@ struct FmtStr
     // KIND_UNUSED0D (+0x0D) is never stamped by an exported append_*.
     enum ValueKind
     {
-        KIND_NAV_MARKER = 0,      // +0x08
-        KIND_SYSTEM = 1,         // +0x09
-        KIND_BASE = 2,           // +0x0A
-        KIND_STRING = 3,         // +0x0B
-        KIND_GOOD = 4,           // +0x0C
-        KIND_UNUSED0D = 5,       // +0x0D
-        KIND_INT = 6,            // +0x0E
-        KIND_REP_INSTANCE = 7,    // +0x0F
-        KIND_REP_GROUP = 8,       // +0x10
-        KIND_ZONE_ID = 9,         // +0x11
-        KIND_SPACE_OBJ_ID = 10,    // +0x12
+        KIND_NAV_MARKER = 0,
+        KIND_SYSTEM = 1,
+        KIND_BASE = 2,
+        KIND_STRING = 3,
+        KIND_GOOD = 4,
+        KIND_UNUSED0D = 5,
+        KIND_INT = 6,
+        KIND_REP_INSTANCE = 7,
+        KIND_REP_GROUP = 8,
+        KIND_ZONE_ID = 9,
+        KIND_SPACE_OBJ_ID = 10,
         KIND_FMT_STR = 11,        // +0x13  append_fmt_str
 
-        KIND_INSTALLATION = 12,  // +0x14
-        KIND_LOOT = 13,          // +0x15
+        KIND_INSTALLATION = 12,
+        KIND_LOOT = 13,
         KIND_COUNT = 14
     };
 
@@ -212,7 +212,7 @@ public:
     int Sprintf(wchar_t* dest, int destChars) const;
 
 private:
-    // FUN_0630de20, the body operator= and the (id, list) constructor share: frees this chain,
+    // The body operator= and the (id, list) constructor share: frees this chain,
     // then deep-copies src node by node (FmtStr.cpp).
     void CopyChain(Val const* src);
 

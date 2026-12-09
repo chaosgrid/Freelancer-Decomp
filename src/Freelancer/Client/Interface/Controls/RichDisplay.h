@@ -73,13 +73,13 @@ struct DebugWindow;
 // BaseRichTextWin +0x3d4 -- the memory DC, its bitmap and the object it replaced.
 struct RichTextSurface
 {
-    HDC Dc;                  // +0x00
-    HBITMAP Bitmap;          // +0x04
-    HGDIOBJ PreviousObject;  // +0x08
-    int Width;               // +0x0c
-    int Height;              // +0x10
+    HDC Dc;
+    HBITMAP Bitmap;
+    HGDIOBJ PreviousObject;
+    int Width;
+    int Height;
 
-    // FUN_00579390 (thiscall) -- the replaced object selected back, the bitmap and the DC
+    // The replaced object selected back, the bitmap and the DC
     // deleted, all five fields reset (sizes -1).
     void Release();
 };
@@ -98,108 +98,81 @@ class CBaseRichTextWin : public CWinControl  // retail: BaseRichTextWin
 public:
     // FUN_005793e0
     CBaseRichTextWin();
-    // FUN_00579620
     ~CBaseRichTextWin() override;
 
-    // slot 4 LAB_0057aa80
     bool HitTest(Vector const* ray) override;
-    // slot 5 FUN_0057b0a0
     void SetPosition(Vector const* newPosition) override;
-    // slot 9 FUN_0057a810
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_0057b0e0
     void Update() override;
-    // slot 12 LAB_0057b140
     void UpdateInactive() override;
-    // slot 13 FUN_0057ab10
     void Draw() override;
-    // slot 23 FUN_0057afd0 -- 0xf005 from the scrollbars
+    // 0xf005 from the scrollbars
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_0057ebb0 -- property 6 sets the attach offset
+    // Property 6 sets the attach offset
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // slot 45 (+0xb4) FUN_004b6c50 -- MOV AL,1
     virtual bool Relayout();
-    // slot 46 (+0xb8) LAB_005798a0 -- &+0x40c
     virtual ToolTipHoverInfo* GetToolTipHoverInfo();
 
-    // FUN_00579860 (RET 4)
     void SetDrawFrame(bool draw);
-    // FUN_00579870 (RET 4)
     void SetFrameColor(unsigned long const* rgba);
-    // FUN_00579880 (RET 4)
     void SetNeverHit(bool never);
-    // FUN_00579890 (RET 4)
     void SetToolTipEnabled(bool enabled);
-    // FUN_005798b0 (RET 8)
     void SetScrollOrigin(int scrollX, int scrollY);
-    // FUN_00579970 (RET 8)
     void GetScrollOrigin(int* outScrollX, int* outScrollY);
-    // FUN_005799f0 (RET 4)
     void SetAutoScrollbar(bool autoFlag);
-    // FUN_00579a10
     void ScrollToEnd();
-    // FUN_00579a40
     void ScrollToTop();
-    // FUN_00579a50 (RET 4)
     void SetKeepScrolledToEnd(bool keep);
-    // FUN_00579a60 (RET 4)
     void SetAlignMode(int mode);
-    // FUN_00579a90 (RET 4)
     void SetSkipUpload(bool skip);
-    // FUN_00579aa0 -- build the "ScrollV_%d" UIScroll beside the text.
+    // Build the "ScrollV_%d" UIScroll beside the text.
     CUIScroll* CreateScrollBarV();
-    // FUN_00579bd0 (RET 4)
     void ShowScrollBarV(bool show);
-    // FUN_00579c30
     float GetScrollBarGap();
-    // FUN_00579c40 (RET 4)
     void SetAttachOffset(Vector const* newOffset);
-    // FUN_00579cc0 (RET 8)
     void SetNormSize(float width, float height);
-    // FUN_00579e90 -- project the control, then (re)build the DC, bitmap and image.
+    // Project the control, then (re)build the DC, bitmap and image.
     void EnsureSurface();
-    // FUN_0057a610
     CDeviceTRC* GetDeviceTRC();
-    // FUN_0057a620 (RET 8)
     void MarkDirty(bool surface, bool layout);
-    // FUN_0057a680
     void RebuildLayoutIfDirty();
 
 protected:
-    DebugWindow* m_DebugWin;              // +0x32c
-    float m_NormWidth;                    // +0x330
-    float m_NormHeight;                   // +0x334
-    float m_WorldRect[4];                 // +0x338
-    int m_ScreenRect[4];                  // +0x348
-    int m_PixelWidth;                     // +0x358
-    int m_PixelHeight;                    // +0x35c
-    int m_ScrollX;                        // +0x360
-    int m_ScrollY;                        // +0x364
-    RenderDisplayList m_List368;          // +0x368
-    RenderDisplayList m_LayoutList;       // +0x374
-    int m_LayoutHeight;                   // +0x380
-    CDeviceTRC m_Trc;                      // +0x384
-    RichTextSurface m_Surface;           // +0x3d4
-    int m_Pitch;                          // +0x3e8
-    IBigImage2* m_Image;                  // +0x3ec
-    CUIScroll* m_ScrollBarV;               // +0x3f0
-    CUIScroll* m_ScrollBarH;               // +0x3f4
-    float m_ScrollBarWidth;               // +0x3f8
-    float m_ScrollBarGap;                 // +0x3fc
-    unsigned char m_LayoutDirty;         // +0x400
-    unsigned char m_SurfaceDirty;        // +0x401
-    unsigned char m_DrawFrame;           // +0x402
-    unsigned char m_FrameColor[4];        // +0x403
-    unsigned char m_AutoScrollbar;       // +0x407
-    int m_AlignMode;                      // +0x408
-    ToolTipHoverInfo m_HoverInfo;        // +0x40c
-    unsigned char m_ToolTipEnabled;      // +0x470
-    unsigned char m_NeverHit;            // +0x471
-    unsigned char m_SkipUpload;          // +0x472
-    float m_Alpha;                        // +0x474
-    unsigned char m_KeepScrolledToEnd;   // +0x478
-    Vector m_AttachOffset;              // +0x47c
+    DebugWindow* m_DebugWin;
+    float m_NormWidth;
+    float m_NormHeight;
+    float m_WorldRect[4];
+    int m_ScreenRect[4];
+    int m_PixelWidth;
+    int m_PixelHeight;
+    int m_ScrollX;
+    int m_ScrollY;
+    RenderDisplayList m_List368;
+    RenderDisplayList m_LayoutList;
+    int m_LayoutHeight;
+    CDeviceTRC m_Trc;
+    RichTextSurface m_Surface;
+    int m_Pitch;
+    IBigImage2* m_Image;
+    CUIScroll* m_ScrollBarV;
+    CUIScroll* m_ScrollBarH;
+    float m_ScrollBarWidth;
+    float m_ScrollBarGap;
+    unsigned char m_LayoutDirty;
+    unsigned char m_SurfaceDirty;
+    unsigned char m_DrawFrame;
+    unsigned char m_FrameColor[4];
+    unsigned char m_AutoScrollbar;
+    int m_AlignMode;
+    ToolTipHoverInfo m_HoverInfo;
+    unsigned char m_ToolTipEnabled;
+    unsigned char m_NeverHit;
+    unsigned char m_SkipUpload;
+    float m_Alpha;
+    unsigned char m_KeepScrolledToEnd;
+    Vector m_AttachOffset;
 
     // The ToolTip half of Update / UpdateInactive.
     void FeedToolTipIfHovered();
@@ -214,34 +187,29 @@ class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
 public:
     // FUN_0057b1b0
     CRichTextWin();
-    // FUN_0057b260
     ~CRichTextWin() override;
 
-    // slot 9 FUN_0057b5a0
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_0057b530
     void Update() override;
-    // slot 45 LAB_0057b320 -- LayoutRichText(+0x384, +0x488, width - 4, +0x374, 2, 0, 0,
+    // LayoutRichText(+0x384, +0x488, width - 4, +0x374, 2, 0, 0,
     // &+0x380, +0x494)
     bool Relayout() override;
     // slot 47 (+0xbc) FUN_0057b7b0 (RET 0x10) -- Create, the size, then one TextNode.
     virtual void CreateWithText(CWin3D* newParent, wchar_t const* text, float width,
                                 float height);
 
-    // FUN_0057b370
     void ClearContent();
-    // FUN_0057b3e0 (RET 4) -- append a clone of every node of Source.
+    // Append a clone of every node of Source.
     void AppendContent(RenderDisplayList const& source);
-    // FUN_0057b470 (RET 4) -- append a clone of Node.
+    // Append a clone of Node.
     void AppendNode(CRDLNode const& node);
-    // FUN_0057b520 (RET 4)
     void SetLayoutFlag(bool flag);
 
 protected:
-    RenderDisplayList m_Content;          // +0x488
+    RenderDisplayList m_Content;
 
 private:
-    unsigned char m_LayoutFlag;           // +0x494
+    unsigned char m_LayoutFlag;
 
 private:
     CRichTextWin(CRichTextWin const&) = delete;
@@ -289,8 +257,8 @@ enum RichTextCase
 // TextRenderAttributes of which every copy moves only the first dword).
 struct RichEditCell
 {
-    wchar_t Ch;                     // +0x00
-    TextRenderAttributes Attr;      // +0x04
+    wchar_t Ch;
+    TextRenderAttributes Attr;
 };
 
 class CRichTextEditWin : public CRichTextWin, public CEventHandler  // retail: RichTextEditWin
@@ -301,10 +269,10 @@ public:
     // FUN_0057bbf0 (scalar deleting FUN_0057bb10)
     ~CRichTextEditWin() override;
 
-    // slot 11 FUN_0057c360 -- the source list animated, the ToolTip feed, Win3D's child walk,
+    // The source list animated, the ToolTip feed, Win3D's child walk,
     // then the caret blink.
     void Update() override;
-    // slot 13 FUN_0057c440 -- BaseRichTextWin's draw, the IME box resized, then the caret line.
+    // BaseRichTextWin's draw, the IME box resized, then the caret line.
     void Draw() override;
     // slot 19 LAB_0057d1d0 -- a parent takes the event, else WinControl's FUN_005a0650
     bool MouseEvent(Win3DMouseEvent const* event) override;
@@ -322,39 +290,34 @@ public:
     // Event::Handler slot 0 FUN_0057c930 (RET 4, this = the +0x498 face).
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_0057bdb0 (RET 4) -- a negative count is ignored.
+    // A negative count is ignored.
     void SetMaxLength(int maxChars);
-    // FUN_0057bdd0 (RET 4) -- +0x4f8; a change rebuilds the display.
+    // +0x4f8; a change rebuilds the display.
     void SetFixedStyle(bool fixed);
-    // FUN_0057be00 (RET 4) -- +0x508; a change rebuilds the display.
+    // +0x508; a change rebuilds the display.
     void SetPasswordMode(bool password);
-    // FUN_0057be30 (RET 4) -- +0x52b, and the IME box built or destroyed with it.
+    // +0x52b, and the IME box built or destroyed with it.
     void SetIMEEnabled(bool enabled);
-    // FUN_0057bfa0 (RET 4)
     void SetEditable(bool newEditable);
-    // FUN_0057bff0 -- every cell dropped, caret 0, display rebuilt, the IME box rebuilt.
+    // Every cell dropped, caret 0, display rebuilt, the IME box rebuilt.
     void ClearText();
-    // FUN_0057c0e0 (RET 8) -- replace the text; Attr null means the current attributes.
+    // Replace the text; Attr null means the current attributes.
     void SetText(wchar_t const* text, TextRenderAttributes const* attr);
-    // FUN_0057c2c0 (RET 8) -- copy the first min(count, MaxChars - 1) characters and a
+    // Copy the first min(count, MaxChars - 1) characters and a
     // terminator. Returns the number written including the terminator, or the cell count when
     // MaxChars <= 0 (then nothing is written).
     int GetText(wchar_t* buffer, int maxChars);
-    // FUN_0057c750 -- shown, input focus, events 1 / 2 (and 0xf while read-only), IME focus.
+    // Shown, input focus, events 1 / 2 (and 0xf while read-only), IME focus.
     void Activate();
-    // FUN_0057c7d0 (RET 4)
     void Deactivate(bool hide);
-    // FUN_0057c840 (RET 4) -- 0 as typed, 1 upper case, 2 lower case.
+    // 0 as typed, 1 upper case, 2 lower case.
     void SetCaseMode(int mode);
-    // FUN_0057c850 (RET 4)
     void SetFilterIsAllowList(bool allowList);
-    // FUN_0057c860 (RET 8) -- insert Count characters into the filter set, last one first.
+    // Insert Count characters into the filter set, last one first.
     void AddFilterChars(wchar_t const* chars, int count);
-    // FUN_0057c920 (RET 4)
     void SetReplacementChar(wchar_t ch);
-    // FUN_0057d330
     void RebuildDisplay();
-    // FUN_0057d6a0 (RET 4) -- clamp to 0..count, then take the attributes of the cell before it.
+    // Clamp to 0..count, then take the attributes of the cell before it.
     void SetCaret(int position);
 
     RenderDisplayList const& GetPrefix() const { return m_Prefix; }
@@ -365,7 +328,7 @@ public:
 
 protected:
     // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
-    int m_Caret;                          // +0x49c
+    int m_Caret;
     // +0x4a0 / +0x4a4 -- always written together with the caret (SetText, ClearText); every edit
     // path (FUN_0057c9b0, LAB_0057ceb0) requires them equal. Writers: the ctor, FUN_0057be30,
     // FUN_0057bff0 (0) and FUN_0057c0e0 (the count); none stores two different values.
@@ -373,29 +336,29 @@ protected:
                                         // run only when it is empty
     int m_SelectionEnd;                   // +0x4a4 selection end: see m_SelectionStart
     // The original has an int here (+0x4a8) that the constructor sets to 4; nothing reads it.
-    unsigned char m_CaretVisible;        // +0x4ac
-    float m_CaretTimer;                   // +0x4b0
-    float m_CaretPeriod;                  // +0x4b4
+    unsigned char m_CaretVisible;
+    float m_CaretTimer;
+    float m_CaretPeriod;
     unsigned char m_CaretColor[4];        // +0x4b8 -- RGBA for Win3DColor4Ubv
-    float m_CaretHeightScale;             // +0x4bc
-    unsigned char m_Editable;            // +0x4c0
-    std::vector<RichEditCell> m_Cells;   // +0x4c4
-    TextRenderAttributes m_CurrentAttr;   // +0x4d4
-    RenderDisplayList m_Prefix;           // +0x4dc
-    RenderDisplayList m_TextDisplay;      // +0x4e8
+    float m_CaretHeightScale;
+    unsigned char m_Editable;
+    std::vector<RichEditCell> m_Cells;
+    TextRenderAttributes m_CurrentAttr;
+    RenderDisplayList m_Prefix;
+    RenderDisplayList m_TextDisplay;
     int m_FormatMask;                     // +0x4f4 -- bit 0 bold, 1 italic, 2 underline, 0xf8 size
-    unsigned char m_FixedStyleFlag;          // +0x4f8
-    RenderDisplayList m_FixedStyle;       // +0x4fc
-    unsigned char m_PasswordMode;        // +0x508
-    int m_CaseMode;                       // +0x50c
+    unsigned char m_FixedStyleFlag;
+    RenderDisplayList m_FixedStyle;
+    unsigned char m_PasswordMode;
+    int m_CaseMode;
     int m_MaxLength;                      // +0x510 -- 0 = no limit
-    std::set<wchar_t> m_FilterChars;      // +0x514
-    wchar_t m_ReplacementChar;            // +0x528
-    unsigned char m_FilterIsAllowList;   // +0x52a
-    unsigned char m_IMEEnabled;          // +0x52b
-    CFLIMEInputBox* m_IMEBox;              // +0x52c
+    std::set<wchar_t> m_FilterChars;
+    wchar_t m_ReplacementChar;
+    unsigned char m_FilterIsAllowList;
+    unsigned char m_IMEEnabled;
+    CFLIMEInputBox* m_IMEBox;
 
-    // FUN_0057d1f0 (RET 8) -- a TextNode of Count cells from Start ('*' each in password mode)
+    // A TextNode of Count cells from Start ('*' each in password mode)
     // appended to the text list.
     void AppendTextRun(int start, int count);
     // The bounded advance every edit spells inline: begin() moved Position cells, stopping at

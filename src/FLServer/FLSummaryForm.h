@@ -11,7 +11,7 @@
 
 #include <string>
 
-#include "Server/IServerTypes.h"   // ServerStats
+#include "Server/IServerTypes.h"
 
 // Retail: CRuntimeClass .rdata:0041d69c ("FLSummaryForm"), object size 0x228, vtable
 // .rdata:0041d710, message map .rdata:0041d700.
@@ -68,7 +68,7 @@ private:
 	ServerStats m_ShownStats;          // +0x1c0 the snapshot the list shows (0xffffffff = none)
 	bool m_Initialized;               // +0x1ec set at the end of OnInitialUpdate
 	CBrush m_BackgroundBrush;          // +0x1f0 DIB pattern brush of bitmap 0x9f
-	CFont m_TitleFont;                 // +0x1f8
+	CFont m_TitleFont;
 	HGLOBAL m_BackgroundResource;      // +0x200 LoadResource of bitmap 0x9f
 	BITMAPINFO* m_BackgroundBits;      // +0x204 LockResource of it: a packed DIB
 	std::wstring m_ShownServerName;    // +0x208 the server name the banner shows

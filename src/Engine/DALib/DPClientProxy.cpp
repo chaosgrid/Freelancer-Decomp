@@ -203,14 +203,15 @@ bool CDPClientProxy::GetConnectionStats(DPN_CONNECTION_INFO* info)
     return m_Owner->GetConnectionStats(this, info);
 }
 
-// Retail .text:065c3b00 (+0x58).
+// Retail: 0x065c3b00
 double CDPClientProxy::GetLinkSaturation()
 {
     return m_LinkSaturation;
 }
 
-// Retail .text:065c3af0: empty (ICF-shared with IDPMsgHandler::OnConnect / OnAddHost). Called for
+// Empty (ICF-shared with IDPMsgHandler::OnConnect / OnAddHost). Called for
 // DPN_MSGID_SEND_COMPLETE by CDPServer::HandleDPServerMsg.
+// Retail: 0x065c3af0
 void CDPClientProxy::OnMsgSent(unsigned long sendTime)
 {
     (void)sendTime;

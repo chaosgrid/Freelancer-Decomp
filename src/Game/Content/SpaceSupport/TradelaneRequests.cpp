@@ -1,15 +1,15 @@
 // Implementation of the trade lane request handlers declared in TradelaneRequests.h.
 //
-// Retail: Content.dll, TU55.
+// Retail: Content.dll.
 
 #include "TradelaneRequests.h"
 
 #include "Core/StaticIDs.h"     // TU55 static IDs (DAT_06fd1d4c..DAT_06fd1d10)
 #include "Core/ContentInternal.h"     // ObjectType
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0)
+#include "Core/ContentPlayerState.h"
 #include "Comms/Gcs.h"                  // g_GcsConversations (DAT_06fd1c08), CGcsDockGrantedEvent (vtable 06fbbd70)
-#include "Universe/SystemInfo.h"           // FindSystemInfo (FUN_06f75f30)
-#include "Server/Pub.h"        // pub::SpaceObj::GetType / Activate / LaneResponse
+#include "Universe/SystemInfo.h"
+#include "Server/Pub.h"
 
 #include <cstdint>
 
@@ -30,7 +30,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
         CContentPlayerState* player = FindContentPlayerStateByShip(&request->ShipID);
         if (player != nullptr)
         {
-            int const check = player->CheckTradelaneRoute(request->RingID, request->EndRingID); // FUN_06f47ee0
+            int const check = player->CheckTradelaneRoute(request->RingID, request->EndRingID);
             if (check == 1)
             {
                 response = check;
@@ -61,7 +61,7 @@ void HandleTradelaneRequest(pub::Controller::TradelaneRequestMessage const* requ
         pub::SpaceObj::Activate(request->RingID, true, (int)request->ShipID);
 }
 
-// FUN_06f6fc90.
+// Retail: 0x06f6fc90
 void HandleTradelaneRelease(pub::Controller::ShipRequestMessage const* release)
 {
     pub::SpaceObj::Activate(release->TargetID, false, (int)release->ShipID);

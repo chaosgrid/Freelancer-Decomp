@@ -32,5 +32,5 @@ void NNVoiceTick(float unused);
 // the play key's flag byte (FUN_00489a80).
 void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2);
 
-// FUN_00489ea0 -- NNVoiceEnqueue(CreateID(Name), 0).
+// NNVoiceEnqueue(CreateID(Name), 0).
 void NNVoiceEnqueueByName(char const* name);

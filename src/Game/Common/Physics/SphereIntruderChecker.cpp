@@ -15,23 +15,24 @@ using namespace CmnPhySys;
 // SphereIntruderChecker
 // ============================================================================
 
-// FUN_06332470
+// Retail: 0x06332470
 CSphereIntruderChecker::CSphereIntruderChecker()
 {
 }
 
-// FUN_063324a0
+// Retail: 0x063324a0
 CSphereIntruderChecker::CSphereIntruderChecker(CSphereIntruderChecker const& other)
     : m_Intruders(other.m_Intruders)
 {
 }
 
-// FUN_06332610
+// Retail: 0x06332610
 CSphereIntruderChecker::~CSphereIntruderChecker()
 {
 }
 
-// FUN_06332530: the list assignment, skipped for self-assignment.
+// The list assignment, skipped for self-assignment.
+// Retail: 0x06332530
 CSphereIntruderChecker& CSphereIntruderChecker::operator=(CSphereIntruderChecker const& other)
 {
     if (&m_Intruders != &other.m_Intruders)
@@ -41,7 +42,8 @@ CSphereIntruderChecker& CSphereIntruderChecker::operator=(CSphereIntruderChecker
     return *this;
 }
 
-// FUN_06332420: push_back.
+// push_back.
+// Retail: 0x06332420
 void CSphereIntruderChecker::Added(CObject* object)
 {
     m_Intruders.push_back(object);
@@ -52,9 +54,10 @@ void CSphereIntruderChecker::Deleted(CObject* /*Object*/)
 {
 }
 
-// FUN_06332660. A ball phantom with this as its listener: switching its collision state on
+// A ball phantom with this as its listener: switching its collision state on
 // reports each intruder through added(), then it is destroyed. Adjacent duplicates are removed
 // (list::unique) and the result copied to Out. The result of CreatePhantom is not tested.
+// Retail: 0x06332660
 void CSphereIntruderChecker::CheckSphere(unsigned systemID, Vector const& center, float radius,
                                          std::list<CObject*>& out)
 {

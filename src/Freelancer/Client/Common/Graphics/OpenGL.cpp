@@ -14,7 +14,7 @@
 #include "Interface/Win3D.h"
 
 #include "Common/CmnMisc.h"
-#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"
@@ -23,7 +23,7 @@
 #include "Shading/Shading.h"
 #include "Render/Slots.h"      // Render::PipelineState
 #include "X86Math/X86Math.h"
-#include "Math/VectorX87.h" // LengthX87
+#include "Math/VectorX87.h"
 
 #include <math.h>
 #include <string.h>
@@ -90,7 +90,6 @@ namespace
     Win3DVertex   g_Vertices[MAX_VERTICES];
     unsigned short g_Indices[MAX_INDICES];
 
-    // DAT_00616888 / DAT_006168a8 / DAT_006168b4 / DAT_006168ac.
     int           g_PrimitiveMode = -1;
     int           g_VertexCount = 0;
     int           g_IndexCount = 0;
@@ -132,7 +131,6 @@ namespace
     // DAT_00610844 -- 1 in .data, so the cache is on out of the box.
     unsigned char g_ProjectionCacheEnabled = 1;
 
-    // DAT_0066490c / DAT_00664910 / DAT_00664990 / DAT_0066498c.
     int   g_ProjectionKind = 0;
     float g_ProjectionParams[PROJECTION_PARAM_COUNT] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
     int   g_ProjectionSetCount = 0;
@@ -172,8 +170,9 @@ namespace
             pipe->SetTextureStageState(stage, TSS_COLOR_OP + i, table[i]);
     }
 
-    // FUN_00421290. Decides what the two texture stages should be doing, given whether a texture
+    // Decides what the two texture stages should be doing, given whether a texture
     // is bound and whether the pipeline still recognises it.
+    // Retail: 0x00421290
     void ApplyTextureStages()
     {
         IRenderPipeline* const pipe = GetPipeline();
@@ -208,7 +207,6 @@ namespace
         ApplyStageTable(pipe, 1, g_StageDisabled);
     }
 
-    // DAT_005c75d8.
     const float COLOUR_BYTE_SCALE = 255.0f;
 
     int ScaleClampToByte(float component)
@@ -227,8 +225,9 @@ namespace
     // DAT_006679d8 -- Win3DTransformByMatrix's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_TransformMathEngine = nullptr;
 
-    // DAT_006679d8, acquired when still null -- the test-and-fill the fuzzy arc repeats inline
+    // Acquired when still null -- the test-and-fill the fuzzy arc repeats inline
     // before calling the engine directly.
+    // Retail: 0x006679d8
     CI3DMathEngine* TransformMathEngine()
     {
         if (g_TransformMathEngine == nullptr)
@@ -264,8 +263,8 @@ void Win3DResetState()
     g_SavedProjectionKind = 0;
 }
 
-// -------------------------------------------------------------------- FUN_004215b0
 
+// Retail: 0x004215b0
 void Win3DIdentityRotation3X3(Matrix* out)
 {
     if (out == nullptr)
@@ -288,9 +287,9 @@ void ClearWin3DBuffers(unsigned int bits)
     DALib::g_Pipeline->ClearBuffers(clearFlags, nullptr);
 }
 
+// Retail: 0x00421670
 void Win3DBegin(int primitiveMode)
 {
-    // FUN_00421670.
     g_PrimitiveMode = primitiveMode;
     g_IndexCount = 0;
 
@@ -300,9 +299,9 @@ void Win3DBegin(int primitiveMode)
         g_VertexCount = 0;
 }
 
+// Retail: 0x00421cc0
 void Win3DVertex3f(float x, float y, float z)
 {
-    // FUN_00421cc0.
     if (g_IndexCount >= MAX_INDICES || g_VertexCount >= MAX_VERTICES)
     {
         // The vertex is dropped; a function-static rate limiter (DAT_00616878 / DAT_0061687c)
@@ -349,9 +348,9 @@ void Win3DColor4f(float r, float g, float b, float a)
                       (unsigned long)blue;
 }
 
+// Retail: 0x00421ad0
 void Win3DColor3f(float r, float g, float b)
 {
-    // FUN_00421ad0.
     const int red = ScaleClampToByte(r);
     const int green = ScaleClampToByte(g);
     const int blue = ScaleClampToByte(b);
@@ -362,9 +361,9 @@ void Win3DColor3f(float r, float g, float b)
                       (unsigned long)blue;
 }
 
+// Retail: 0x004214d0
 void Win3DSetPipelineClearColor(float r, float g, float b, float a)
 {
-    // FUN_004214d0.
     IRenderPipeline* const pipe = GetPipeline();
 
     const int red = ScaleClampToByte(r);
@@ -388,49 +387,49 @@ void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b)
                       (unsigned long)b;
 }
 
+// Retail: 0x00421aa0
 void Win3DColor3Ubv(const unsigned char* rgb)
 {
-    // FUN_00421aa0.
     g_CurrentColour = (((unsigned long)rgb[0] | 0xffffff00) << 8 |
                        (unsigned long)rgb[1]) << 8 |
                       (unsigned long)rgb[2];
 }
 
+// Retail: 0x00421b70
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a)
 {
-    // FUN_00421b70.
     g_CurrentColour = (static_cast<unsigned long>(a) << 24) |
                       (static_cast<unsigned long>(r) << 16) |
                       (static_cast<unsigned long>(g) << 8) |
                       static_cast<unsigned long>(b);
 }
 
+// Retail: 0x00421ba0
 void Win3DColor4Ubv(const unsigned char* rgba)
 {
-    // FUN_00421ba0.
     g_CurrentColour = ((unsigned long)rgba[3] << 24) |
                       ((unsigned long)rgba[0] << 16) |
                       ((unsigned long)rgba[1] << 8) |
                       (unsigned long)rgba[2];
 }
 
+// Retail: 0x00421ca0
 void Win3DTexCoord2f(float u, float v)
 {
-    // FUN_00421ca0.
     g_CurrentU = u;
     g_CurrentV = v;
 }
 
+// Retail: 0x004220a0
 void Win3DBindTexture(void* textureHandle)
 {
-    // FUN_004220a0.
     g_BoundTexture = textureHandle;
     g_TextureBound = 1;
 }
 
+// Retail: 0x00421dd0
 void Win3DEnable(int capability)
 {
-    // FUN_00421dd0.
     IRenderPipeline* const pipe = GetPipeline();
 
     switch (capability)
@@ -546,9 +545,9 @@ void Win3DSetTextureFilterPoint()
     pipe->SetTextureStageState(0, TSS_MIN_FILTER, TEXF_POINT);
 }
 
+// Retail: 0x00422120
 void Win3DSetDepthFunc(int compareFunc)
 {
-    // FUN_00422120
     g_DepthFunc = compareFunc;
 
     IRenderPipeline* const pipe = GetPipeline();
@@ -570,9 +569,9 @@ void Win3DSetBlendFunc(int sourceFactor, int destFactor)
     pipe->SetRenderState(RS_ALPHA_BLEND_ENABLE, g_AlphaBlendEnable);
 }
 
+// Retail: 0x00422190
 void Win3DSetDepthWrite(int enabled)
 {
-    // FUN_00422190
     g_DepthWrite = enabled;
 
     IRenderPipeline* const pipe = GetPipeline();
@@ -644,9 +643,9 @@ void Win3DSetViewportRect(int x, int y, int width, int height, const char* sourc
                                    height);
 }
 
+// Retail: 0x004227d0
 void Win3DSetOrtho2DForCamera(CSpaceCamera* cam)
 {
-    // FUN_004227d0
     const int* const rect = AsCamera(cam)->GetViewport();
     const float width = (float)(rect[2] - rect[0] + 1);
     const float height = (float)(rect[3] - rect[1] + 1);
@@ -711,7 +710,6 @@ void Win3DSetOrtho2D()
                        1.0f);
 }
 
-// -------------------------------------------------------------------- FUN_00422690
 
 // Variables local to this file.
 namespace
@@ -859,9 +857,9 @@ void Win3DPushProjection()
     GetPipeline()->GetProjection(g_SavedProjectionMatrix);
 }
 
+// Retail: 0x00422ab0
 void Win3DPopProjection()
 {
-    // FUN_00422ab0
     if (g_ProjectionCacheEnabled == 0)
     {
         GetPipeline()->SetProjection(g_SavedProjectionMatrix);
@@ -883,7 +881,7 @@ void Win3DPopProjection()
     g_SavedProjectionKind = 0;
 }
 
-// FUN_004214a0
+// Retail: 0x004214a0
 void Win3DOnPresentFrame()
 {
     g_ProjectionSetCount = 0;
@@ -892,9 +890,9 @@ void Win3DOnPresentFrame()
         (unsigned char)(GetGameOption(GAME_OPT_LIKE_PETAL) == 0 ? 1 : 0);
 }
 
+// Retail: 0x00421690
 void Win3DEnd()
 {
-    // FUN_00421690.
     IRenderPipeline* const pipe = GetPipeline();
 
     // Clipping goes on first and stays on.
@@ -1022,9 +1020,9 @@ namespace
     const int MAX_SPHERE_COLS = 256;
 } // namespace
 
+// Retail: 0x00422fe0
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows)
 {
-    // FUN_00422fe0 (cdecl).
     float cosTable[MAX_SPHERE_COLS + 1];
     float sinTable[MAX_SPHERE_COLS + 1];
 
@@ -1124,17 +1122,17 @@ void Win3DDrawWireSphere(ICamera* camera, Transform const* xform, float radius, 
     Win3DDrawSphereGrid(points, cols, rows);
 }
 
+// Retail: 0x00423b30
 void Win3DVec3Add(Vector* out, Vector const* a, Vector const* b)
 {
-    // FUN_00423b30
     out->x = a->x + b->x;
     out->y = a->y + b->y;
     out->z = a->z + b->z;
 }
 
+// Retail: 0x00423b60
 void Win3DVec3Sub(Vector* out, Vector const* a, Vector const* b)
 {
-    // FUN_00423b60.
     out->x = a->x - b->x;
     out->y = a->y - b->y;
     out->z = a->z - b->z;
@@ -1207,9 +1205,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00423be0
 void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
 {
-    // FUN_00423be0.
     if (line->Curved != 0)
     {
         Win3DDrawFuzzyArc(line);
@@ -1316,9 +1314,9 @@ void Win3DDrawFuzzyLine(Win3DFuzzyLine const* line)
     }
 }
 
+// Retail: 0x004231f0
 void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
 {
-    // FUN_004231f0.
     Vector fromCentre;
     Vector toEnd;
     Win3DVec3Sub(&fromCentre, &line->Start, &line->Control);
@@ -1481,9 +1479,9 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
     }
 }
 
+// Retail: 0x00423b90
 void Win3DTransformByMatrix(Vector& out, Matrix const& mat, Vector const& source)
 {
-    // FUN_00423b90
     if (g_TransformMathEngine == nullptr)
         g_TransformMathEngine = Acquire3DMathEngine();
     Vector result;

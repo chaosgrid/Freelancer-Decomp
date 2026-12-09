@@ -18,8 +18,8 @@ namespace Archetype
         bool Read(INIReader& reader);
         void Redefine(MotorData const& other);
 
-        unsigned VtableUnused;    // +0x00
-        IDString Nickname;       // +0x04
+        unsigned VtableUnused;
+        IDString Nickname;
         float Delay;              // +0x08 default 0
         float Accel;              // +0x0C default 15
         float Lifetime;           // +0x10 default 1.5
@@ -61,20 +61,20 @@ namespace Archetype
         };
         bool Read(INIReader& reader);  // retail: read
 
-        IDString Nickname;                          // +0x00
-        float Radius;                                // +0x04
-        float Impulse;                               // +0x08
-        float HullDamage;                            // +0x0C
-        float EnergyDamage;                          // +0x10
+        IDString Nickname;
+        float Radius;
+        float Impulse;
+        float HullDamage;
+        float EnergyDamage;
         unsigned Process;                            // +0x14 default PROCESS_DISAPPEAR
-        float Lifetime;                              // +0x18
+        float Lifetime;
         float LifetimeMax;                           // +0x1C default 10000
         std::vector<ExplosionEffect> Effects;       // retail list +0x20
-        int NumChildPieces;                          // +0x2C
+        int NumChildPieces;
         float DebrisImpulse;                         // +0x30 default 5
         float InnardsDebrisStartTime;                // +0x34 default -1
-        float InnardsDebrisNum;                      // +0x38
-        float InnardsDebrisRadius;                   // +0x3C
+        float InnardsDebrisNum;
+        float InnardsDebrisRadius;
         std::vector<unsigned> InnardsDebrisObjects;  // retail vector +0x40 of CreateID
         std::vector<ExplosionDebrisType> DebrisTypes; // retail vector +0x50
     };

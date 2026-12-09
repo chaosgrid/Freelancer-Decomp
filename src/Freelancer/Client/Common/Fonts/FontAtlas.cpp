@@ -32,21 +32,21 @@ namespace
 {
 
 // Retail DAT_00616654..6c — shared GDI scratch for glyph upload.
-HBITMAP g_AtlasBitmap = nullptr;   // DAT_00616654
-HGDIOBJ g_AtlasPrevObj = nullptr;  // DAT_00616658
-unsigned short* g_AtlasBits = nullptr; // DAT_0061665c
-BITMAPINFO* g_AtlasBmi = nullptr;  // DAT_00616660
-HDC g_AtlasDc = nullptr;           // DAT_00616664
+HBITMAP g_AtlasBitmap = nullptr;
+HGDIOBJ g_AtlasPrevObj = nullptr;
+unsigned short* g_AtlasBits = nullptr;
+BITMAPINFO* g_AtlasBmi = nullptr;
+HDC g_AtlasDc = nullptr;
 // DAT_00616668 / DAT_0061666c are 0 in the PE; FUN_00412670 (the scratch object's +0x14 / +0x18,
 // thiscall on DAT_00616654) is their only writer and sets both to 0x100.
-unsigned g_AtlasMaxW = 0;          // DAT_00616668
-unsigned g_AtlasMaxH = 0;          // DAT_0061666c
+unsigned g_AtlasMaxW = 0;
+unsigned g_AtlasMaxH = 0;
 // DAT_00616670 -- seeded at load time by XC thunk LAB_00412650. Swapped by FUN_00417790.
 unsigned g_AtlasMaterialKey = DACOM_CRC::GetCRC32("font");
 // DAT_00616674 -- zeroed by XC thunk LAB_00412620; the only writer after that is
 // FUN_00417780 (FontAtlasSetDrawColor).
 unsigned g_AtlasDrawColor = 0;
-unsigned g_AtlasTexBytes = 0;      // DAT_00616640+0x10
+unsigned g_AtlasTexBytes = 0;
 
 // DAT_00616644..4c — free page pointer vector (FUN_00412cc0 / FUN_00537260 push).
 std::vector<FontAtlasPage*> g_AtlasFreePages;
@@ -200,10 +200,8 @@ void FontDeviceReset()
     {
         g_FontLayoutGeneration = 1;
     }
-    // FUN_00415050 inlined.
     NumberFaceResetAll();
     FontAtlasReleaseScratch();
-    // FUN_00412670.
     FontAtlasEnsureScratch();
 }
 

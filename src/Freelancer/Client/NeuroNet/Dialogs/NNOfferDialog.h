@@ -61,9 +61,7 @@ public:
     // FUN_004a6140: DAT_0067dcc8 = 0.
     ~CNNOfferDialog() override;
 
-    // slot 9 FUN_004a61b0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 42 LAB_004a6590 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004a6600 (RET 4)
@@ -77,17 +75,17 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    NNOfferDialogCallback m_Callback; // +0x330
-    void* m_Context;                   // +0x334
-    unsigned char m_SingleButton;     // +0x338
-    CWinControl* m_AcceptButton;        // +0x33c
-    CWinControl* m_AcceptText;          // +0x340
-    CWinControl* m_CloseButton;         // +0x344
-    CWinControl* m_Title;               // +0x348
-    CRichTextWin* m_OfferText;          // +0x34c
+    NNOfferDialogCallback m_Callback;
+    void* m_Context;
+    unsigned char m_SingleButton;
+    CWinControl* m_AcceptButton;
+    CWinControl* m_AcceptText;
+    CWinControl* m_CloseButton;
+    CWinControl* m_Title;
+    CRichTextWin* m_OfferText;
     // The original has a dword here (+0x350) that nothing writes or reads.
-    CWinControl* m_DeclineButton;       // +0x354
-    CWinControl* m_DeclineText;         // +0x358
-    CWinControl* m_Close2Button;        // +0x35c
-    CWinControl* m_CloseText;           // +0x360
+    CWinControl* m_DeclineButton;
+    CWinControl* m_DeclineText;
+    CWinControl* m_Close2Button;
+    CWinControl* m_CloseText;
 };

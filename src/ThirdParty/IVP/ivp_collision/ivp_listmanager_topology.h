@@ -28,7 +28,7 @@
 // IVP_Core_UnionFindGetFather is declared in ivp_core.h; do not redeclare it
 // with `extern "C"` (C2732).
 
-// FUN_0635a950: get_contact_point -- the existing record of a dist or a new
+// get_contact_point -- the existing record of a dist or a new
 // one (*OutTag 0 = found, 1 = created) (ivp_listmanager_topology.cpp).
 IVP_Contact_Point* IVP_FindOrCreatePairRecord(IVP_Ledge_Mindist* Mindist, int32_t* OutTag);
 
@@ -46,23 +46,23 @@ struct IVP_PairContactAxisSetup
     float LinearAxis[3];     // +0x00: normalised CoreB.Speed - CoreA.Speed
     float Pad03;             // +0x0c: not written
     float SpinAxisA[3];      // +0x10: normalised world spin delta, in A's frame
-    float Pad07;             // +0x1c
+    float Pad07;
     float SpinAxisB[3];      // +0x20: the negated delta, in B's frame
-    float Pad0b;             // +0x2c
+    float Pad0b;
     float LinearSpeed;       // +0x30: |CoreB.Speed - CoreA.Speed|
-    float MassA;             // +0x34
-    float MassB;             // +0x38
-    float InvMassA;          // +0x3c
-    float InvMassB;          // +0x40
+    float MassA;
+    float MassB;
+    float InvMassA;
+    float InvMassB;
     float SpinSpeed;         // +0x44: |world spin delta|
     float AxisInertiaA;      // +0x48: |RotInertia * SpinAxisA| (1.0f when below 1e-10f)
-    float AxisInertiaB;      // +0x4c
-    float InvAxisInertiaA;   // +0x50
-    float InvAxisInertiaB;   // +0x54
-    float SpinEnergy;        // +0x58
-    float LinearEnergy;      // +0x5c
-    IVP_Core* CoreA;         // +0x60
-    IVP_Core* CoreB;         // +0x64
+    float AxisInertiaB;
+    float InvAxisInertiaA;
+    float InvAxisInertiaB;
+    float SpinEnergy;
+    float LinearEnergy;
+    IVP_Core* CoreA;
+    IVP_Core* CoreB;
     float EnergySum;         // +0x68: SpinEnergy + LinearEnergy
 
     // FUN_06355db0, thiscall on the scratch. Orders the two cores (a kinematic
@@ -72,16 +72,16 @@ struct IVP_PairContactAxisSetup
     // masses / inverse masses.
     void Populate(IVP_Core* CoreA, IVP_Core* CoreB);
 
-    // FUN_06356000. Two IVP_SolveContactAxisEnergySplit calls (spin, then linear)
+    // Two IVP_SolveContactAxisEnergySplit calls (spin, then linear)
     // into SpinEnergy / LinearEnergy, their sum into EnergySum.
     void ComputeEnergies();
 
-    // FUN_06356050. Adds the two roots' impulses onto both cores' SpeedChange
+    // Adds the two roots' impulses onto both cores' SpeedChange
     // (+0x84) / RotSpeedChange (+0x74); only CoreA is gated on kinematic flags.
     void ApplyImpulses(float Scale);
 };
 
-// FUN_06355d20. (A - sqrt(|A*A - (D+D)*(B+C)|)) * (1/(B+C)), left on the x87
+// (A - sqrt(|A*A - (D+D)*(B+C)|)) * (1/(B+C)), left on the x87
 // stack (double here); both callers spill it as float.
 double IVP_SolveContactAxisRoot(float A, float B, float C, float D);
 

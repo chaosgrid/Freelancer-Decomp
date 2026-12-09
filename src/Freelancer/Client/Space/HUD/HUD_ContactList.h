@@ -93,7 +93,7 @@ struct HUDContactEntry
     IObjRW* Object() const;
 
     int Kind;                    // +0x00 ContactKind (icon / tooltip row)
-    BaseWatcher Watcher;         // +0x04
+    BaseWatcher Watcher;
     float Distance;              // +0x0c sort key, the range text
     unsigned ID;                 // +0x10 the watched object's get_id
     int Index;                   // +0x14 waypoint / best-path index (kinds 4 / 3)
@@ -139,7 +139,7 @@ public:
     void RebuildContacts();
     // FUN_004d3fd0 (`this` is not read) -- the row kind of an object, -1 for none.
     int ClassifyContact(CSimple const* object);
-    // FUN_004d0250 (thiscall, RET 8) -- push a ship row for Ship / its client object Gameobj.
+    // Push a ship row for Ship / its client object Gameobj.
     void AddShipEntry(CShip const* ship, CClientGameobj* gameobj);
 
 private:

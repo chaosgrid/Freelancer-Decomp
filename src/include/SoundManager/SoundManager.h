@@ -10,7 +10,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "Math/Math3D.h"            // Vector
+#include "Math/Math3D.h"
 #include "SDK/DSound8.h"
 
 // soundmanager.dll public ABI. Source: EXE/Disasm/soundmanager.dll, docs/re/audio.md.
@@ -58,22 +58,22 @@ enum SoundArchetypeFlag
 
 struct ISoundManagerStatus : IDAComponent
 {
-    virtual Genresult DACOM_API GetInstanceStatus(int index, void* out) = 0; // +0x0C
+    virtual Genresult DACOM_API GetInstanceStatus(int index, void* out) = 0;
 };
 
 struct ISoundArchetype : IDAComponent
 {
     virtual Genresult DACOM_API GetFormat(void* out) = 0;          // +0x0C LAB_06ee1530
     virtual Genresult DACOM_API GetSamples(void* out) = 0;         // +0x10 stub FDUMP
-    virtual unsigned long DACOM_API GetNumFrames() = 0;            // +0x14
-    virtual float DACOM_API GetGain() = 0;                         // +0x18
-    virtual unsigned long DACOM_API GetChannelCount() = 0;         // +0x1C
-    virtual unsigned long DACOM_API GetDurationMs() = 0;           // +0x20
+    virtual unsigned long DACOM_API GetNumFrames() = 0;
+    virtual float DACOM_API GetGain() = 0;
+    virtual unsigned long DACOM_API GetChannelCount() = 0;
+    virtual unsigned long DACOM_API GetDurationMs() = 0;
     virtual Genresult DACOM_API SetSamples(void* a, void* b) = 0;  // +0x24 stub FDUMP
-    virtual Genresult DACOM_API SetGain(float gain) = 0;           // +0x28
+    virtual Genresult DACOM_API SetGain(float gain) = 0;
     virtual unsigned long DACOM_API IsReady() = 0;                 // +0x2C AL=1
     virtual Genresult DACOM_API GetLoopRange(unsigned long* start,
-                                             unsigned long* end) = 0; // +0x30
+                                             unsigned long* end) = 0;
 };
 
 // ISoundSource -- the "play key". g_SoundManager never creates one: freelancer.exe hands it in
@@ -221,18 +221,18 @@ struct ISoundSource : IDAComponent
 // slots 14 / 15 / 16 just before. No port class implements it.
 struct ISoundListenerPose : IDAComponent
 {
-    virtual int DACOM_API GetOrientation(Vector* outFront, Vector* outUp) = 0; // +0x0C
-    virtual int DACOM_API GetPosition(Vector* out) = 0;                       // +0x10
-    virtual int DACOM_API GetVelocity(Vector* out) = 0;                       // +0x14
-    virtual int DACOM_API GetDistanceFactor(float* out) = 0;                 // +0x18
-    virtual int DACOM_API GetDopplerFactor(float* out) = 0;                  // +0x1C
-    virtual int DACOM_API GetRolloffFactor(float* out) = 0;                  // +0x20
+    virtual int DACOM_API GetOrientation(Vector* outFront, Vector* outUp) = 0;
+    virtual int DACOM_API GetPosition(Vector* out) = 0;
+    virtual int DACOM_API GetVelocity(Vector* out) = 0;
+    virtual int DACOM_API GetDistanceFactor(float* out) = 0;
+    virtual int DACOM_API GetDopplerFactor(float* out) = 0;
+    virtual int DACOM_API GetRolloffFactor(float* out) = 0;
 };
 
 // 56 stdcall slots unless noted. Unnamed slots keep documented RET sizes; do not invent names.
 struct ISoundManager : IDAComponent
 {
-    virtual Genresult DACOM_API SetPcmFormat(unsigned short* fmt) = 0;                 // 3  +0x0C
+    virtual Genresult DACOM_API SetPcmFormat(unsigned short* fmt) = 0;
     virtual Genresult DACOM_API GetPcmFormat(unsigned short* fmt) = 0;                 // 4
     virtual Genresult DACOM_API SetMasterGain(float gain) = 0;                         // 5
     virtual Genresult DACOM_API SetMaxChannels(unsigned long count) = 0;               // 6
@@ -265,16 +265,16 @@ struct ISoundManager : IDAComponent
     virtual float DACOM_API GetRolloffFactor() = 0;                                    // 26
     virtual Genresult DACOM_API EaxGetInstance(void* id, GUID* set, unsigned long prop,
                                                void* buf, unsigned long cb,
-                                               unsigned long* pcb) = 0;                // 27 RET 0x1C
+                                               unsigned long* pcb) = 0;
     virtual Genresult DACOM_API EaxSetInstance(void* id, GUID* set, unsigned long prop,
-                                               void* data, unsigned long cb) = 0;      // 28 RET 0x18
+                                               void* data, unsigned long cb) = 0;
     virtual Genresult DACOM_API EaxGetPrimary(GUID* set, unsigned long prop, void* buf,
                                               unsigned long cb, unsigned long* pcb) = 0; // 29
     virtual Genresult DACOM_API EaxSetPrimary(GUID* set, unsigned long prop, void* data,
                                               unsigned long cb) = 0;                   // 30
     virtual int DACOM_API CreateArchetypePcm(void* fmt, unsigned long byteCount, unsigned long loopStart,
                                              unsigned long loopEnd, void* samples,
-                                             unsigned long archFlags) = 0;             // 31 +0x7C RET 0x1C
+                                             unsigned long archFlags) = 0;
     // 32 +0x80 RET 0xC. LAB_06ee2dc0: Source is a plain PCM descriptor, not a COM object --
     // format 8 bytes at +0, loop start +0x8, loop end +0xC, byte count +0x14, samples +0x18,
     // fed to the same FUN_06ee1330 fill as slot 31.
@@ -282,19 +282,19 @@ struct ISoundManager : IDAComponent
     // 33 +0x84 RET 0xC. Retail 0042b72f pushes the caller's IFileSystem, not a path.
     virtual int DACOM_API CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                  unsigned long archFlags) = 0;
-    virtual Genresult DACOM_API DestroyArchetype(int id) = 0;                          // 34 +0x88 RET 0x8
-    virtual Genresult DACOM_API QueryArchetype(int id, void** out) = 0;                // 35 +0x8C RET 0xC
+    virtual Genresult DACOM_API DestroyArchetype(int id) = 0;
+    virtual Genresult DACOM_API QueryArchetype(int id, void** out) = 0;
     virtual Genresult DACOM_API AttachPlayKey(ISoundSource* playKey,
-                                              unsigned long index) = 0;                // 36 +0x90 RET 0xC
-    virtual Genresult DACOM_API DetachPlayKey(ISoundSource* playKey) = 0;              // 37 +0x94 RET 0x8
-    virtual Genresult DACOM_API ReplaceAttachedList(void** keys, unsigned long count) = 0; // 38 +0x98 RET 0xC
-    virtual unsigned long DACOM_API GetAttachedCount() = 0;                            // 39 RET 0x4
-    virtual unsigned long DACOM_API GetPlayingCount() = 0;                             // 40 RET 0x4
-    virtual Genresult DACOM_API StartupDevice(HWND hwnd, unsigned long flags) = 0;     // 41 +0xA4
-    virtual Genresult DACOM_API ShutdownDevice() = 0;                                  // 42 +0xA8
-    virtual Genresult DACOM_API GetDirectSound(IDirectSound** out) = 0;                // 43 +0xAC
-    virtual unsigned long DACOM_API GetTickCountSlot() = 0;                            // 44 +0xB0
-    virtual Genresult GetDeviceSnapshot(void* out) = 0;                                // 45 +0xB4 thiscall
+                                              unsigned long index) = 0;
+    virtual Genresult DACOM_API DetachPlayKey(ISoundSource* playKey) = 0;
+    virtual Genresult DACOM_API ReplaceAttachedList(void** keys, unsigned long count) = 0;
+    virtual unsigned long DACOM_API GetAttachedCount() = 0;
+    virtual unsigned long DACOM_API GetPlayingCount() = 0;
+    virtual Genresult DACOM_API StartupDevice(HWND hwnd, unsigned long flags) = 0;
+    virtual Genresult DACOM_API ShutdownDevice() = 0;
+    virtual Genresult DACOM_API GetDirectSound(IDirectSound** out) = 0;
+    virtual unsigned long DACOM_API GetTickCountSlot() = 0;
+    virtual Genresult GetDeviceSnapshot(void* out) = 0;
     virtual Genresult DACOM_API MixerTick(ISoundListenerPose* listener) = 0;           // 46
     virtual Genresult DACOM_API StopInstanceBuffer(ISoundSource* playKey) = 0;       // 47
     virtual Genresult DACOM_API PlayInstanceBuffer(ISoundSource* playKey) = 0;         // 48

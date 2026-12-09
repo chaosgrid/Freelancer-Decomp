@@ -33,16 +33,11 @@ class CNNExit : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_00472020: WinControl ctor, then +0x330 / +0x334 / +0x338 = 0.
     CNNExit();
-    // FUN_00471790
     ~CNNExit() override;
 
-    // slot 9 FUN_00471810
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_00471e00
     void Update() override;
-    // slot 13 FUN_00471b60
     void Draw() override;
-    // slot 42 LAB_00471cb0
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_00471b90
@@ -51,13 +46,13 @@ public:
     void SetImmediate(unsigned char value) { m_Immediate = value; }
 
 private:
-    NNDialogResultFn m_ResultFn;   // +0x330
-    void* m_ResultArg;              // +0x334
-    unsigned char m_Immediate;     // +0x338
-    unsigned char m_CursorDrawFlag; // +0x339
-    CWinControl* m_ExitText;         // +0x33c
-    CWinControl* m_ButtonBox[2];     // +0x340
-    CWinControl* m_ButtonText[2];    // +0x348
+    NNDialogResultFn m_ResultFn;
+    void* m_ResultArg;
+    unsigned char m_Immediate;
+    unsigned char m_CursorDrawFlag;
+    CWinControl* m_ExitText;
+    CWinControl* m_ButtonBox[2];
+    CWinControl* m_ButtonText[2];
 
 private:
     // The close sequence every exit path shares: FUN_004a7690(+0x339), the callback with
@@ -70,6 +65,6 @@ private:
 // loss (SpaceApp.cpp, latched in its +0x09).
 void NNExitPostShipLostMessage();
 
-// FUN_00471f30 (cdecl) -- unless an NN_Exit is registered, build one through the factory, centre
+// Unless an NN_Exit is registered, build one through the factory, centre
 // it (SetProperty 0x42 with {0,0,0}), store bImmediate at +0x338 and capture the mouse.
 void NNExitOpen(bool immediate);

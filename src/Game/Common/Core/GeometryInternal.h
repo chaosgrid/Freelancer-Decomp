@@ -8,8 +8,8 @@
 #pragma once
 
 
-#include "Common/INIReader.h"  // Vector
-#include "Common/Csys.h" // Matrix
+#include "Common/INIReader.h"
+#include "Common/Csys.h"
 #include <cstddef>
 
 // FUN_062dbb90: Out = the 3DMathEngine's TransposeTransform (slot +0x38) of Src by M, bounced

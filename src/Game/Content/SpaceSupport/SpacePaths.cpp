@@ -1,19 +1,19 @@
 // Implementation of the path and route helpers declared in SpacePaths.h.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #include "SpacePaths.h"
 
-#include "Bases/BaseDB.h"               // FindContentBaseInfo, CContentBase::FindFaction
+#include "Bases/BaseDB.h"
 #include "NPCs/ContentShipBase.h"         // CContentShipBase (formation group +0x154)
-#include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip (FUN_06f49bc0)
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
 #include "DockQueues.h"           // GetSpaceMathEngine (DockLaunchQueue.h; DAT_06fd1c70, shared with DockQueues)
 #include "Encounters/Formations.h"           // SetMatrixIdentity (FUN_06efc7a0)
 #include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
-#include "Missions/MissionObjList.h"       // CreateObjListDirective, CObjListDock, CObjListGotoVec
-#include "SpacePop.h"           // SpacePopGetSolarDetection (FUN_06f5a7e0)
-#include "SpaceSupport.h"         // g_SpaceSupportGuidedShips
+#include "Missions/MissionObjList.h"
+#include "SpacePop.h"
+#include "SpaceSupport.h"
 #include "Universe/SystemInfo.h"
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"
@@ -69,9 +69,10 @@ namespace
     Vector g_RingDirections[16];
     bool g_RingDirectionsBuilt = false;
 
-    // FUN_06f62750 (cdecl): *Out = the rings of the first lane of System that has a ring with
+    // *Out = the rings of the first lane of System that has a ring with
     // RingId; Out is untouched when no lane has it. Each lane's ring vector is copied into a
     // local and the copy is searched.
+    // Retail: 0x06f62750
     void GetLaneRingsOf(CSystemInfo* system, unsigned int ringID, std::vector<TradeLaneRing>* out)
     {
         std::vector<TradeLane>* lanes = system->GetTradeLanes();
@@ -83,14 +84,15 @@ namespace
             {
                 if (ring->ObjectID == ringID)
                 {
-                    *out = rings;                                         // FUN_06f68ac0
+                    *out = rings;
                     return;
                 }
             }
         }
     }
 
-    // FUN_06f62880 (cdecl): *Out = the ring *RingId of its lane (untouched when not found).
+    // *Out = the ring *RingId of its lane (untouched when not found).
+    // Retail: 0x06f62880
     void FindRing(CSystemInfo* system, unsigned int const* ringID, TradeLaneRing* out)
     {
         std::vector<TradeLaneRing> rings;
@@ -105,10 +107,11 @@ namespace
         }
     }
 
-    // FUN_06f62290 (cdecl): the lane end ring (first or last ring of a lane) nearest to
+    // The lane end ring (first or last ring of a lane) nearest to
     // Position. First ring: (x*x + z*z) + y*y kept on the x87 stack; last ring:
     // (z*z + y*y) + x*x stored as a float. A ring wins while no ring was taken (Best -1) or
     // when strictly nearer.
+    // Retail: 0x06f62290
     void FindNearestLaneEnd(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
     {
         TradeLaneRing bestRing;
@@ -146,9 +149,10 @@ namespace
         *out = bestRing;
     }
 
-    // FUN_06f62120 (cdecl): over every lane, the entry ring FindEntryRing(Position, lane, no
+    // Over every lane, the entry ring FindEntryRing(Position, lane, no
     // target) gives; the one nearest to Position ((z*z + x*x) + y*y) wins, first taken while
     // Best is -1, then only when strictly nearer.
+    // Retail: 0x06f62120
     void FindNearestRing(TradeLaneRing* out, CSystemInfo* system, Vector const* position)
     {
         TradeLaneRing bestRing;
@@ -253,9 +257,9 @@ namespace
             float sum = 0.0f;
             for (std::list<NNPathLeg>::iterator leg = route->begin(); leg != route->end(); ++leg)
             {
-                Vector const aStart = SubtractVectors(leg->PointA, Start); // FUN_06eeaee0
-                Vector const aEnd = Subtract(leg->PointA, End);            // FUN_06eb7810
-                Vector const bStart = Subtract(leg->PointB, Start);        // FUN_06eb7810
+                Vector const aStart = SubtractVectors(leg->PointA, Start);
+                Vector const aEnd = Subtract(leg->PointA, End);
+                Vector const bStart = Subtract(leg->PointB, Start);
                 double const bx = (double)leg->PointB.x - End.x;
                 double const by = (double)leg->PointB.y - End.y;
                 double const bz = (double)leg->PointB.z - End.z;
@@ -268,12 +272,13 @@ namespace
             if (sum < best || best < 0.0f)
             {
                 best = sum;
-                FindRing(system, &route->back().ObjectB, current);         // FUN_06f62880
+                FindRing(system, &route->back().ObjectB, current);
             }
         }
     }
 
-    // FUN_06f5f570: erase the first lane leg whose ObjectB is *Ring's id.
+    // Erase the first lane leg whose ObjectB is *Ring's id.
+    // Retail: 0x06f5f570
     void NNPathPlanner::RemoveLaneEndingAt(TradeLaneRing const* ring)
     {
         for (std::list<NNPathLeg>::iterator lane = Lanes.begin(); lane != Lanes.end(); ++lane)
@@ -286,20 +291,21 @@ namespace
         }
     }
 
-    // FUN_06f5fb90: the route ending on *Current (last leg's ObjectB) is
+    // The route ending on *Current (last leg's ObjectB) is
     // taken out of Routes (empty base when none); each lane with an end within 11000 of
     // Current's position gives a new route = base + that lane, oriented away from Current
     // (a lane whose far end is near is reversed: kind 0, ends and rings swapped).
+    // Retail: 0x06f5fb90
     void NNPathPlanner::ExtendRoutes(TradeLaneRing const* current)
     {
-        std::list<NNPathLeg> base;                                        // FUN_06f93280
+        std::list<NNPathLeg> base;
         for (std::list<std::list<NNPathLeg>>::iterator route = Routes.begin();
              route != Routes.end(); ++route)
         {
             if (route->back().ObjectB == current->ObjectID)
             {
-                base = *route;                                             // FUN_06f0ddb0
-                Routes.erase(route);                                       // FUN_06f68f70
+                base = *route;
+                Routes.erase(route);
                 break;
             }
         }
@@ -313,9 +319,9 @@ namespace
                                      (double)toA.x * toA.x;
             if (distanceA <= 1.21e8)
             {
-                std::list<NNPathLeg> route(base);                         // FUN_06f0dd10
-                route.push_back(*lane);                                    // FUN_06f69780
-                Routes.push_back(route);                                   // FUN_06f697d0
+                std::list<NNPathLeg> route(base);
+                route.push_back(*lane);
+                Routes.push_back(route);
                 continue;
             }
             Vector const toB = SubtractVectors(lane->PointB, current->Position);
@@ -337,8 +343,9 @@ namespace
         }
     }
 
-    // FUN_06f5fe50: *Out = the first route ending on *Ring (unless Out is
+    // *Out = the first route ending on *Ring (unless Out is
     // that route); with bErase the route is dropped from Routes.
+    // Retail: 0x06f5fe50
     void NNPathPlanner::CopyRouteEndingAt(TradeLaneRing const* ring, std::list<NNPathLeg>* out,
                                            bool erase)
     {
@@ -355,9 +362,10 @@ namespace
         }
     }
 
-    // FUN_06f5f930: travel time of Legs. The first leg adds Start to its
+    // Travel time of Legs. The first leg adds Start to its
     // entry ring (FindEntryRing on its lane towards End) at 300 per second; then each leg its
     // length, free flight (kind 1) at 300, lanes at 2500 (FastLengthOver).
+    // Retail: 0x06f5f930
     double NNPathPlanner::GetRouteCost(CSystemInfo* system, std::list<NNPathLeg> const* legs)
     {
         float total = 0.0f;
@@ -378,7 +386,7 @@ namespace
             }
             if (leg->Kind == NN_PATH_LEG_FLIGHT)
             {
-                Vector const along = Subtract(leg->PointA, leg->PointB);   // FUN_06eb7810
+                Vector const along = Subtract(leg->PointA, leg->PointB);
                 total = static_cast<float>(FastLengthOver(LengthSquaredZyx(along), 300.0f) + total);
             }
             else
@@ -393,7 +401,8 @@ namespace
         return total;
     }
 
-    // FUN_06f5ea20 (thiscall): Kind 1, ObjectA / ObjectB 0 (the points are the caller's).
+    // Kind 1, ObjectA / ObjectB 0 (the points are the caller's).
+    // Retail: 0x06f5ea20
     NNPathLeg MakeFreeLeg(Vector const& pointA, Vector const& pointB)
     {
         NNPathLeg leg;
@@ -414,13 +423,14 @@ double __cdecl FastLength(double lengthSquared)
     return (step * guess) * lengthSquared;
 }
 
-// FUN_06f60d60.
+// Retail: 0x06f60d60
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship)
 {
     g_SpaceSupportGuidedShips.push_back(ship);
 }
 
-// FUN_06f60da0: the entry is nulled, not erased.
+// The entry is nulled, not erased.
+// Retail: 0x06f60da0
 void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
 {
     for (std::list<CContentNpcShip*>::iterator it = g_SpaceSupportGuidedShips.begin();
@@ -434,10 +444,10 @@ void __cdecl UnregisterGuidedShip(CContentNpcShip* ship)
     }
 }
 
-// FUN_06f60e10.
+// Retail: 0x06f60e10
 bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system)
 {
-    if (SpacePopGetSolarDetection() == 0)                                  // FUN_06f5a7e0
+    if (SpacePopGetSolarDetection() == 0)
         return true;
 
     // The length from (x*x + z*z) + y*y; dx stays on the x87 stack, dy / dz are floats.
@@ -484,7 +494,7 @@ bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* s
     return true;
 }
 
-// FUN_06f60fc0.
+// Retail: 0x06f60fc0
 bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float range,
                                 Vector* outCenter)
 {
@@ -570,7 +580,7 @@ void __cdecl PickPointsAround(Vector const* center, float const* minRange, float
     }
 }
 
-// FUN_06f62440.
+// Retail: 0x06f62440
 void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
                            std::vector<TradeLaneRing> const* rings, Vector const* target)
 {
@@ -584,7 +594,7 @@ void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
     for (std::vector<TradeLaneRing>::const_iterator ring = rings->begin(); ring != rings->end();
          ++ring)
     {
-        Vector const diff = Subtract(ring->Position, *position);          // FUN_06eb7810
+        Vector const diff = Subtract(ring->Position, *position);
         double const wideDistance = LengthSquaredZyx(diff);
         float const distance = (float)wideDistance;
         // The unrounded value is compared; the float is stored.
@@ -634,11 +644,11 @@ bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* base
 {
     unsigned int affiliation = 0;
     pub::Reputation::GetAffiliation(*reputation, affiliation);
-    CContentBase* base = FindContentBaseInfo(baseID);                      // FUN_06eac0c0
-    return base->FindFaction(affiliation) != nullptr;                      // FUN_06eab770
+    CContentBase* base = FindContentBaseInfo(baseID);
+    return base->FindFaction(affiliation) != nullptr;
 }
 
-// FUN_06f5ea40.
+// Retail: 0x06f5ea40
 bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* to,
                          std::list<NNPathLeg>* legs, int flags, float const* range,
                          int unused7)
@@ -665,16 +675,16 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         leg.Kind = NN_PATH_LEG_TRADE_LANE;
         leg.ObjectA = lane->Rings.empty() ? 0 : lane->Rings.front().ObjectID;
         leg.ObjectB = lane->Rings.empty() ? 0 : lane->Rings.back().ObjectID;
-        planner.Lanes.push_back(leg);                                      // FUN_06f68e70
+        planner.Lanes.push_back(leg);
     }
 
     if (planner.Routes.empty())
     {
         // The ring nearest to the start and the end of its lane to leave by.
         TradeLaneRing startRing;
-        FindNearestRing(&startRing, system, &planner.Start);              // FUN_06f62120
+        FindNearestRing(&startRing, system, &planner.Start);
         TradeLaneRing exitRing;
-        exitRing.InitEmpty();                                              // FUN_06f67050
+        exitRing.InitEmpty();
         if (!planner.FindExitRing(system, &startRing, &planner.End, &exitRing))
         {
             // No lane: straight to the destination; no path unless Range^2 < distance^2.
@@ -684,7 +694,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
             double const rangeValue = *range;
             if (!(rangeValue * rangeValue < distanceSquared))
                 return false;
-            legs->push_back(MakeFreeLeg(*from, *to));                      // FUN_06f69780
+            legs->push_back(MakeFreeLeg(*from, *to));
             return result;
         }
 
@@ -706,7 +716,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
                 reversed.ObjectA = lane->ObjectB;
                 reversed.ObjectB = lane->ObjectA;
                 route.push_back(reversed);
-                planner.Routes.push_back(route);                           // FUN_06f68f20
+                planner.Routes.push_back(route);
                 planner.Lanes.erase(lane);
                 break;
             }
@@ -814,7 +824,7 @@ bool __cdecl BuildNNPath(CSystemInfo* system, Vector const* from, Vector const* 
         first->PointA = entry.Position;
         if (first->ObjectA == first->ObjectB)
         {
-            legs->pop_front();                                             // FUN_06f68e40
+            legs->pop_front();
             if (legs->empty())
                 legs->push_back(MakeFreeLeg(*from, *to));
         }
@@ -839,7 +849,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
             CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
-            dock->SetTarget(&leg->ObjectA, &leg->ObjectB);                 // FUN_06f276f0
+            dock->SetTarget(&leg->ObjectA, &leg->ObjectB);
             dock->Op.Priority = 1;
             directives->push_back(directive.Pointer);
             directive->AddRef();
@@ -849,7 +859,7 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
             RefHandle<CObjListDirective> directive;
             CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
             CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
-            objListGotoVec->SetDestination(&leg->PointB, *range, -1.0f, 0, false, false);   // FUN_06f26460
+            objListGotoVec->SetDestination(&leg->PointB, *range, -1.0f, 0, false, false);
             objListGotoVec->Op.Priority = 1;
             directives->push_back(directive.Pointer);
             directive->AddRef();
@@ -857,11 +867,11 @@ void __cdecl BuildPathDirectives(CSystemInfo* system, Vector const* from, Vector
     }
 }
 
-// FUN_06f68270.
+// Retail: 0x06f68270
 bool __cdecl IsSameShipOrFormation(CContentShipBase* ship, unsigned int otherID)
 {
     CContentShipBase* other =
-        static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(otherID));    // FUN_06f73930
+        static_cast<CContentShipBase*>(ship->GetSystem()->FindShip(otherID));
     if (other == nullptr)
         return false;
     if (other->GetFormationID() != NO_FORMATION_ID && other->GetFormationID() == ship->GetFormationID())
@@ -901,7 +911,7 @@ void __cdecl SetFormationAttitudes(CSystemInfo* system, unsigned int shipID, uns
             return;
         if (pub::SpaceObj::GetRep(otherID, otherRep) != 0)
             return;
-        if (FindContentPlayerStateByShip(&shipID) == nullptr)            // FUN_06f49bc0
+        if (FindContentPlayerStateByShip(&shipID) == nullptr)
             pub::Reputation::SetAttitude(shipRep, otherRep, attitude);
         if (mutual && FindContentPlayerStateByShip(&otherID) == nullptr)
             pub::Reputation::SetAttitude(otherRep, shipRep, attitude);

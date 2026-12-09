@@ -5,7 +5,7 @@
 
 #include "ServerChannelCodecs.h"
 #include "ServerChannelCodecs40To5B.h"
-#include "Common/PubTypes.h" // GOTO_KIND_NONE
+#include "Common/PubTypes.h"
 #include <cstdlib>
 #include <cwchar>
 #include <new>

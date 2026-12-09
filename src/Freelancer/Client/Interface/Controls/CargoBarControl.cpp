@@ -4,14 +4,14 @@
 
 #include "CargoBarControl.h"
 
-#include "Common/Fonts/IDsStrings.h"      // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "ToolTipHoverInfo.h"    // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
-#include "Interface/Win3DEngineSubmit.h" // Win3DRayHitsAABBHalfExtents (FUN_005a1130)
+#include "Common/Fonts/IDsStrings.h"
+#include "UIPulse.h"
+#include "ToolTipHoverInfo.h"
+#include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "X86Math/X86Math.h"
 
@@ -66,8 +66,9 @@ void ToolTipHoverSetCaption(ToolTipHoverInfo* info, wchar_t const* text)
     info->CaptionW[length] = L'\0';
 }
 
-// FUN_00444ee0, the record's destructor: the Font::String at +0x10, then the caption buffer at
+// The record's destructor: the Font::String at +0x10, then the caption buffer at
 // +0x08. Runs as ~ToolTipHoverInfo, so the stack records below need no teardown call.
+// Retail: 0x00444ee0
 void ToolTipHoverInfo::Destroy()
 {
     Text.Destroy();
@@ -126,9 +127,9 @@ CCargoBarControl::CCargoBarControl()
     m_HighlightColor[3] = 0xff;
 }
 
+// Retail: 0x0055e9e0
 int CCargoBarControl::GetHitPriority()
 {
-    // LAB_0055e9e0.
     return 0x64;
 }
 
@@ -148,9 +149,9 @@ void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
     *outOrientation = *source;
 }
 
+// Retail: 0x0055eaf0
 void CCargoBarControl::GetAttachPosition(Vector* outPosition)
 {
-    // FUN_0055eaf0 (RET 4).
     if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
         *outPosition = m_AttachXform.translation;
@@ -251,11 +252,11 @@ bool CCargoBarControl::Create(CWin3D* newParent, void* data)
     return result;
 }
 
+// Retail: 0x0055ee80
 void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char const* hardpoint,
                            Vector const* newHalfExtents, unsigned char newHorizontal,
                            int newToolTip2IDs, unsigned newColor, unsigned newHighlightColor)
 {
-    // FUN_0055ee80 (RET 0x20).
     SetMesh(meshPath, 0);
     Offset = *newOffset;
     if (hardpoint != nullptr)
@@ -279,9 +280,9 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
     memcpy(m_HighlightColor, &newHighlightColor, sizeof(m_HighlightColor));
 }
 
+// Retail: 0x0055ef60
 void CCargoBarControl::Draw()
 {
-    // LAB_0055ef60.
     if (m_Show == 0)
         return;
 
@@ -406,9 +407,9 @@ void CCargoBarControl::SetOrientation(Matrix const* newOrientation)
     CWinControl::SetOrientation(&copy);
 }
 
+// Retail: 0x0055f660
 void CCargoBarControl::Update()
 {
-    // LAB_0055f660.
     if (m_ToolTip != 0 && m_Hovered != 0)
     {
         if (m_ToolTip2IDs != 0)
@@ -468,9 +469,9 @@ void CCargoBarControl::MouseEnter(Vector const* ray)
     parentControl->SetProperty(WIN_NOTIFY_HIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
 }
 
+// Retail: 0x0055fa40
 void CCargoBarControl::MouseLeave(Vector const* ray)
 {
-    // FUN_0055fa40 (RET 4).
     (void)ray;
     m_Hovered = 0;
     if (m_Parent == nullptr)
@@ -538,13 +539,13 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x005a1080
 CCargoBarControl* CWinControl::CreateCargoBarControl(char const* name, char const* meshPath,
                                                    Vector const* newOffset, char const* hardpoint,
                                                    Vector const* newHalfExtents,
                                                    unsigned char horizontal, int toolTip2IDs,
                                                    unsigned color, unsigned highlightColor)
 {
-    // FUN_005a1080 (RET 0x24).
     CWin3D* const created = WinFactoryCreate(name, "CargoBarControl", this, nullptr);
     if (created != nullptr)
     {

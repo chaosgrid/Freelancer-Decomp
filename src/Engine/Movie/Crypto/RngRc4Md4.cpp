@@ -50,9 +50,10 @@ namespace
     }
 } // namespace
 
-// 0x06acef00. Straight-line MD4 block (retail is fully unrolled). Round 1 has
+// Straight-line MD4 block (retail is fully unrolled). Round 1 has
 // no constant, round 2 adds 0x5A827999, round 3 adds 0x6ED9EBA1; the four state
 // words are added back at the end.
+// Retail: 0x06acef00
 void __stdcall Md4Transform(unsigned int* state, const unsigned int* block)
 {
     static const unsigned int round2Index[16] = {
@@ -89,7 +90,7 @@ void __stdcall Md4Transform(unsigned int* state, const unsigned int* block)
     state[3] = state[3] + d;
 }
 
-// 0x06aced90.
+// Retail: 0x06aced90
 void __stdcall Md4Init(Md4Context* context)
 {
     context->BitCountLow = 0;
@@ -100,8 +101,9 @@ void __stdcall Md4Init(Md4Context* context)
     context->State[3] = 0x10325476;
 }
 
-// 0x06acedc0. Index is (old bit count >> 3) & 0x3f. The high count increments
+// Index is (old bit count >> 3) & 0x3f. The high count increments
 // when the low count wraps, then Length>>29 is added either way.
+// Retail: 0x06acedc0
 void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigned int length)
 {
     unsigned int countLow = context->BitCountLow;
@@ -145,8 +147,9 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
     }
 }
 
-// 0x06aceea0. Pad length is 0x38-index, or 0x78-index when index >= 0x38.
+// Pad length is 0x38-index, or 0x78-index when index >= 0x38.
 // The 64-bit bit count is appended, then the four state words land at +0x58.
+// Retail: 0x06aceea0
 void __stdcall Md4Final(Md4Context* context)
 {
     unsigned int index = (context->BitCountLow >> 3) & 0x3f;
@@ -169,7 +172,7 @@ void __stdcall Md4Final(Md4Context* context)
     tail[3] = context->State[3];
 }
 
-// 0x06ace800.
+// Retail: 0x06ace800
 int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode, unsigned int flags)
 {
     if (state == 0)
@@ -185,7 +188,8 @@ int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode
     return 1;
 }
 
-// 0x06ace834. Does not test Buffer or Size for null.
+// Does not test Buffer or Size for null.
+// Retail: 0x06ace834
 int __stdcall RngQueryBuffer(RngState* state, unsigned char** buffer, unsigned int* size)
 {
     if (state == 0 || state->Magic != 0x1423)
@@ -197,8 +201,9 @@ int __stdcall RngQueryBuffer(RngState* state, unsigned char** buffer, unsigned i
     return 1;
 }
 
-// 0x06ace860. Bit 0 of the flags byte also absorbs the pool into the digest.
+// Bit 0 of the flags byte also absorbs the pool into the digest.
 // The stored index is (Step + old index) mod Size, not the cursor used for the XOR.
+// Retail: 0x06ace860
 int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
 {
     unsigned int savedIndex;
@@ -263,7 +268,8 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
     return 1;
 }
 
-// 0x06ace9f8. lpdwDisposition is a local; retail points it at the PHKEY slot.
+// lpdwDisposition is a local; retail points it at the PHKEY slot.
+// Retail: 0x06ace9f8
 int __stdcall RngOpenKey(unsigned int access, void** key)
 {
     DWORD disposition = 0;
@@ -284,7 +290,8 @@ int __stdcall RngOpenKey(unsigned int access, void** key)
     return 0;
 }
 
-// 0x06ace96e. Access is 1 (KEY_QUERY_VALUE). Value name is "Seed".
+// Access is 1 (KEY_QUERY_VALUE). Value name is "Seed".
+// Retail: 0x06ace96e
 int __stdcall RngReadSeed(unsigned char* data, unsigned int size)
 {
     HKEY key = 0;
@@ -304,7 +311,8 @@ int __stdcall RngReadSeed(unsigned char* data, unsigned int size)
     return 0;
 }
 
-// 0x06ace9b5. Access is 2 (KEY_SET_VALUE). Type immediate is 3.
+// Access is 2 (KEY_SET_VALUE). Type immediate is 3.
+// Retail: 0x06ace9b5
 int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size)
 {
     HKEY key = 0;
@@ -323,7 +331,7 @@ int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size)
     return 0;
 }
 
-// 0x06acea30.
+// Retail: 0x06acea30
 void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* data)
 {
     unsigned int indexI = box[0x100];
@@ -348,7 +356,8 @@ void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* 
     box[0x101] = (unsigned char)indexJ;
 }
 
-// 0x06acea91. The 0x40 dwords are 0x03020100, then +0x04040404 each.
+// The 0x40 dwords are 0x03020100, then +0x04040404 each.
+// Retail: 0x06acea91
 void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigned char* key)
 {
     unsigned int pattern = 0x03020100;
@@ -482,7 +491,8 @@ int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsig
     return 1;
 }
 
-// 0x06aced89. Stub in retail: always 0. Its caller passes a buffer and a DWORD* (0x40).
+// Stub in retail: always 0. Its caller passes a buffer and a DWORD* (0x40).
+// Retail: 0x06aced89
 int __stdcall RngTryReadBlock(void*, unsigned int*)
 {
     return 0;

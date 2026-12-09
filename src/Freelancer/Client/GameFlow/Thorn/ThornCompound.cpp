@@ -98,7 +98,8 @@ Matrix CThornCompound::InstanceOrientFromLocal() const
     return product;
 }
 
-// FUN_004510f0. +0x7c (m_UseScene) is not written.
+// +0x7c (m_UseScene) is not written.
+// Retail: 0x004510f0
 CThornCompound::CThornCompound(Csys const& scriptFrame, Csys const& inOffset, GFScript* inOwner,
                                ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
@@ -125,7 +126,8 @@ CThornCompound::~CThornCompound()
 {
 }
 
-// FUN_004513b0. Always 0.
+// Always 0.
+// Retail: 0x004513b0
 Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
@@ -165,7 +167,8 @@ Genresult DACOM_API CThornCompound::StartMotion(void* descArg)
     return GR_OK;
 }
 
-// FUN_00451450. Always 0.
+// Always 0.
+// Retail: 0x00451450
 Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
 {
     ThornMotionEventDesc const* desc = static_cast<ThornMotionEventDesc const*>(descArg);
@@ -199,7 +202,7 @@ Genresult DACOM_API CThornCompound::StopMotion(void* descArg)
     return GR_OK;
 }
 
-// FUN_00451e50.
+// Retail: 0x00451e50
 Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
@@ -209,7 +212,7 @@ Genresult DACOM_API CThornCompound::ConnectHardpoints(void* descArg)
     return GR_OK;
 }
 
-// FUN_00451e90.
+// Retail: 0x00451e90
 Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
 {
     ThornConnectEventDesc const* desc = static_cast<ThornConnectEventDesc const*>(descArg);
@@ -219,8 +222,9 @@ Genresult DACOM_API CThornCompound::DisconnectHardpoints(void* descArg)
     return GR_OK;
 }
 
-// LAB_00451b90. A world-space answer (no script-frame conversion). The Petal-bug WARNING branch
+// A world-space answer (no script-frame conversion). The Petal-bug WARNING branch
 // is unreachable: it needs an empty name, which the second stricmp has already taken.
+// Retail: 0x00451b90
 Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const* name,
                                                       Transform* out)
 {
@@ -280,7 +284,8 @@ Genresult DACOM_API CThornCompound::GetHardpointXform(int targetType, char const
     return GR_OK;
 }
 
-// LAB_00451660. Position first, then orientation, then Engine slot 27.
+// Position first, then orientation, then Engine slot 27.
+// Retail: 0x00451660
 Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
 {
     Transform const* in = transform12;
@@ -298,7 +303,7 @@ Genresult DACOM_API CThornCompound::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_00451a00.
+// Retail: 0x00451a00
 Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
 {
     Transform* out = outTransform12;
@@ -310,7 +315,7 @@ Genresult DACOM_API CThornCompound::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// LAB_004514f0.
+// Retail: 0x004514f0
 Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
 {
     m_Local.Pos = *position;
@@ -322,7 +327,7 @@ Genresult DACOM_API CThornCompound::SetPosition(const Vector* position)
     return GR_OK;
 }
 
-// LAB_004515b0.
+// Retail: 0x004515b0
 Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
 {
     m_Local.Orient = *orient9;
@@ -333,7 +338,7 @@ Genresult DACOM_API CThornCompound::SetOrientation(const Matrix* orient9)
     return GR_OK;
 }
 
-// LAB_004517b0.
+// Retail: 0x004517b0
 Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
 {
     Vector pos;
@@ -343,7 +348,8 @@ Genresult DACOM_API CThornCompound::GetPosition(Vector* outPosition)
     return GR_OK;
 }
 
-// LAB_00451930. Only the orientation half: no position is read.
+// Only the orientation half: no position is read.
+// Retail: 0x00451930
 Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
 {
     const InstanceIndex inst = m_Instance;
@@ -357,7 +363,7 @@ Genresult DACOM_API CThornCompound::GetOrientation(Matrix* outOrient9)
     return GR_OK;
 }
 
-// FUN_00451290 (slot 14).
+// Retail: 0x00451290
 void CThornCompound::Stop()
 {
     m_Hardpoints.Destroy();
@@ -388,14 +394,16 @@ InstanceIndex CThornCompound::GetEngineInstance()
     return m_Instance;
 }
 
-// LAB_00451ed0 -- only with a room object and m_UseScene.
+// Only with a room object and m_UseScene.
+// Retail: 0x00451ed0
 void CThornCompound::SetScene(void* scene)
 {
     if (m_Object != nullptr && m_UseScene != 0)
         m_Object->AmbientSource = scene;
 }
 
-// LAB_00451ef0 -- only with a room object.
+// Only with a room object.
+// Retail: 0x00451ef0
 void CThornCompound::SetFlags(unsigned char visible, unsigned char lit, unsigned char fog,
                               unsigned char runningLights)
 {
@@ -407,7 +415,7 @@ void CThornCompound::SetFlags(unsigned char visible, unsigned char lit, unsigned
     m_Object->RunningLights = runningLights;
 }
 
-// FUN_00451330.
+// Retail: 0x00451330
 void CThornCompound::SetInstance(long inInstance)
 {
     m_Instance = inInstance;
@@ -415,7 +423,7 @@ void CThornCompound::SetInstance(long inInstance)
     m_Hardpoints.AnalyzeInstance(inInstance);
 }
 
-// FUN_00451380.
+// Retail: 0x00451380
 void CThornCompound::ResetMotionSlots()
 {
     int slot = 0;

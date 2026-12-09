@@ -97,11 +97,11 @@ public:
     // retail skips src[0x0D..0x12], because FUN_00410ef0 / FUN_00410f60 own those.
     void SetLight(D3DLight8 const* source);
 
-    // FUN_00410ef0 — world position. Also writes the D3DLIGHT8 Position with a negated Z for
+    // World position. Also writes the D3DLIGHT8 Position with a negated Z for
     // every type but directional.
     void SetPosition(Vector const* pos3);
 
-    // FUN_00410f60 — 3x3 orientation.
+    // 3x3 orientation.
     void SetOrientation(Matrix const* orient);
 
     // FUN_00410fe0 — combined "set orientation + position" from one {Orient[9], Pos[3]}
@@ -113,22 +113,22 @@ public:
     // calls it out of line (e.g. from the [LightSource] reader FUN_00411690).
     void PushUpdate();
 
-    // FUN_004110c0 — set Flags bit 0 to bDynamic and the light type via the same switch as
+    // Set Flags bit 0 to bDynamic and the light type via the same switch as
     // EngineLightInit/CEngineLight::SetLight (StoreType, always touching m_D3d.Type). Retail callers pass
     // 1 for the lights of effects, explosions, equipment and projectile flashes, 0 for the
     // [LightSource] type key and the scene / HUD / nebula / tunnel lights.
     void SetType(int lightType, bool dynamic);
 
-    // FUN_004112f0 — raw m_D3d.Range write, no attenuation recompute and no pipeline push (unlike
+    // Raw m_D3d.Range write, no attenuation recompute and no pipeline push (unlike
     // CEngineLight::SetRadius below). Retail callers: the nebula directional light (nebula.cpp)
     // and the gate tunnel light (GateTunnel.cpp), both with 500000.
     void SetRangeRaw(float range);
 
-    // FUN_00411300 — "SetRadius": Range=Radius, attenuation0=1, attenuation1=0,
+    // "SetRadius": Range=Radius, attenuation0=1, attenuation1=0,
     // attenuation2=16/Radius^2, then pushes the update.
     void SetRadius(float radius);
 
-    // FUN_00411470 — set the light from a direction vector instead of a full orientation matrix:
+    // Set the light from a direction vector instead of a full orientation matrix:
     // derives m_D3d.Direction (non-point lights) and back-fills Orient's look column (Orient[2],
     // Orient[5], Orient[8]) from it, then pushes the update.
     void SetDirection(Vector const* dir3);
@@ -139,24 +139,24 @@ public:
     void SetColorBytes(unsigned char const rgb[3]);
     void SetColorBytesAlt(unsigned char const rgb[3]);
 
-    // FUN_00411670 — "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Notably
+    // "SetConeAngleDegrees": Falloff=1, Phi=degrees in radians, Theta=Phi/2. Notably
     // does NOT push the update (retail has no pipeline call here, unlike every other setter).
     void SetConeAngle(float degreesFullAngle);
 
-    // FUN_00411d90 — "atten_curve": an ambient light (Type -2) takes the graph as m_AmbientCurve,
+    // "atten_curve": an ambient light (Type -2) takes the graph as m_AmbientCurve,
     // any other light as m_ZoneCurve (FDUMP "Invalid dynamic light type" unless the type is 1..3).
     // Releases the previous curve first; MessageBox "Error: unknown graph name" when the graph is
     // missing.
     void SetAttenCurve(char const* graphName);
 
-    // FUN_00411e90 — "color_curve": m_ColorCurve = the graph, m_ColorCurvePeriod = Period.
+    // "color_curve": m_ColorCurve = the graph, m_ColorCurvePeriod = Period.
     void SetColorCurve(char const* graphName, float period);
 
-    // FUN_00411690 — one [LightSource] key: pos, range, color, type, attenuation, direction,
+    // One [LightSource] key: pos, range, color, type, attenuation, direction,
     // ambient_curve, atten_curve, color_curve. Returns false for any other key.
     bool ReadValue(char const* name, char const* value);
 
-    // FUN_00410a40 — light range/distance test ("does this light reach that point"). A
+    // Light range/distance test ("does this light reach that point"). A
     // directional light (Type 3) without flag bit 0x2 always affects every point; everything
     // else is a plain squared-distance check against m_D3d.Range padded by ExtraRadius. Requires
     // the enabled bit (Flags & 8); returns false otherwise.
@@ -170,7 +170,7 @@ public:
     // wrote. Returns true if either modifier applied.
     bool GetEffectiveColor(float dist, float* outColor3);
 
-    // FUN_00411370 — unit direction toward Point (point/spot with flag bit1), else −Orient col2.
+    // Unit direction toward Point (point/spot with flag bit1), else −Orient col2.
     // Optional OutDist receives |Point − Position| when Point != null.
     Vector* ComputeDirection(Vector* outDir3, float const* point, float* outDist);
 
@@ -220,15 +220,15 @@ struct CEngineLight::LayoutCheck
 };
 static_assert(sizeof(CEngineLight) == 0xC8, "retail operator new(200)");
 
-// FUN_00410ca0 — construct in place. LightType 1/2/3 and -2 are kept, anything else is -1.
+// Construct in place. LightType 1/2/3 and -2 are kept, anything else is -1.
 void EngineLightInit(CEngineLight* light, int lightType);
 
-// FUN_00411bc0 — _ftol each of Rgb3 (0..255 scale), clamp to [0, 0xFF], store in the same
+// _ftol each of Rgb3 (0..255 scale), clamp to [0, 0xFF], store in the same
 // order (Out4[i] from Rgb3[i]) and set Out4[3] = 0xFF. Returns Out4.
 unsigned char* EngineLightPackColorBytes(unsigned char* out4, ColorRGB const* rgb3);
-// FUN_00411c80 — Bytes3[i] / 255 into OutRgb3[i]. Returns OutRgb3.
+// Bytes3[i] / 255 into OutRgb3[i]. Returns OutRgb3.
 float* EngineLightUnpackColorBytes(unsigned char const* rgbBytes, float* outRGB3);
-// FUN_00411cd0 — parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,
+// Parse a [LightSource] type string. "AMBIENT"->-2, "POINT"->1, "CONE"->2,
 // "DIRECTIONAL"->3, anything else logs an FDUMP error and returns -1.
 int EngineLightParseType(char const* text);
 
@@ -238,7 +238,6 @@ struct FLightCurveName
     unsigned Len;
     char Text[0x80];
 
-    // FUN_00411f00.
     FLightCurveName* Init(char const* source);
 };
 
@@ -264,7 +263,7 @@ void EngineLightDestroy(CEngineLight* light);
 // ShipViewControl's three.
 void EngineLightDelete(CEngineLight* light);
 
-// FUN_00410280 (cdecl) -- D3DRS_AMBIENT (0x8b) read back into OutRgb: [0] = bits 16..23,
+// D3DRS_AMBIENT (0x8b) read back into OutRgb: [0] = bits 16..23,
 // [1] = bits 8..15, [2] = bits 0..7. Nothing when OutRgb is null.
 void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 
@@ -276,6 +275,6 @@ void EngineLightGetAmbientRGBBytes(unsigned char* outRGB);
 void EngineLightApplyList(CEngineLight* const* lights, unsigned count, ICamera* camera,
                           float const* pos3);
 
-// FUN_00410240 — pack RGB bytes to D3DCOLOR-ish dword and Pipeline SetRenderState(0x8b, packed).
+// Pack RGB bytes to D3DCOLOR-ish dword and Pipeline SetRenderState(0x8b, packed).
 // Memory order: R at [0], G at [1], B at [2].
 void EngineLightSetAmbientRGBBytes(unsigned char const rgb[3]);

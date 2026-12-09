@@ -28,15 +28,15 @@ struct TexturePlayback
         PlaybackDirection(1.0f), CurrentFrame(0), FrameCount(0), ElapsedTime(0.0),
         TotalDuration(0.0), RefCount(0), WrapMode(TEXTURE_WRAP_LOOP) {}
 
-    // FUN_06ebe7f0 (thiscall). Defined in TextureLibrary.cpp.
+    // Defined in TextureLibrary.cpp.
     Genresult ReadFrame(unsigned int frame, unsigned long* out);
-    // FUN_06ebe5d0 (thiscall). Defined in TextureLibrary.cpp.
+    // Defined in TextureLibrary.cpp.
     void Initialize(TextureEntry* source);
-    // FUN_06ebe940 (thiscall). Defined in TextureLibrary.cpp.
+    // Defined in TextureLibrary.cpp.
     Genresult SetFrame(unsigned int index);
-    // FUN_06ebe8c0 (thiscall). Defined in TextureLibrary.cpp.
+    // Defined in TextureLibrary.cpp.
     void SetElapsed(float seconds);
-    // FUN_06ebe660 (thiscall). Defined in TextureLibrary.cpp.
+    // Defined in TextureLibrary.cpp.
     void Advance(float milliseconds);
 };
 
@@ -163,7 +163,7 @@ private:
     IDAComponent* m_Outer; // retail controlling unknown at +0x94 (Outer or &Controller)
     CTextureLibraryController m_Controller; // retail non-delegating unknown @ +0x98
     IRenderPipeline* m_Pipeline;
-    bool m_CapabilitiesCached; // retail +0x2c
+    bool m_CapabilitiesCached;
     unsigned long m_SquareTexturesOnly; // QueryDeviceAbility(5), retail +0x30
     unsigned long m_MaxTextureWidth; // QueryDeviceAbility(6), retail +0x34
     unsigned long m_MaxTextureHeight; // QueryDeviceAbility(7), retail +0x38

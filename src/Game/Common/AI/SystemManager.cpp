@@ -11,7 +11,7 @@
 #include "Common/SystemManager.h"
 #include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
 #include "Behavior.h"
-#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 #include "AITargetList.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
@@ -98,7 +98,7 @@ void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
     }
 }
 
-// FUN_062e68e0
+// Retail: 0x062e68e0
 void SystemManager::SetSharedListHead(IObjDB* newHead)
 {
     ObjectDB = newHead;
@@ -118,18 +118,16 @@ void SystemManager::SetSharedListHead(IObjDB* newHead)
 }
 
 // ============================================================================
-// FUN_062e6950 -- SystemManager's "personality changed" hook. Sole caller is
+// SystemManager's "personality changed" hook. Sole caller is
 // IBehaviorManager::set_personality.
 // ============================================================================
+// Retail: 0x062e6950
 void SystemManager::NotifyPersonalityChanged()
 {
-    // FUN_062eb6c0
     (void)GunGroups.RefreshFromPersonality();
 
-    // FUN_062e72d0
     (void)Timers.RefreshTimerThresholdsFromPersonality();
 
-    // FUN_062ecfb0
     (void)Repair.RefreshFromPersonality();
 
     // jobParams.bForceAttackFormation (+0x1958) copied to Sys+0x1427; SystemManager::Update
@@ -156,7 +154,8 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
     m_ScanTimer = (float)rand() * (1.0f / 32768.0f) * period;
 }
 
-// FUN_062e6490, RET 8. Every "if live" below is its own re-read of the watcher in retail.
+// Every "if live" below is its own re-read of the watcher in retail.
+// Retail: 0x062e6490
 bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
 {
     Watcher.Set(object != nullptr ? static_cast<CWatchable const*>(object) : nullptr);
@@ -209,7 +208,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
     return true;
 }
 
-// FUN_062e66c0, RET 4.
+// Retail: 0x062e66c0
 void SystemManager::Update(float dt)
 {
     // Clear the per-tick cache latches while the watcher is live; Timers.Owner is

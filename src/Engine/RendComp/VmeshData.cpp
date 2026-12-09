@@ -126,14 +126,15 @@ VmeshData* VmeshData::Construct(const char* meshName, unsigned long size)
     return this;
 }
 
-// FUN_06c2dfe0.
+// Retail: 0x06c2dfe0
 int VmeshData::AddRef()
 {
     RefCount += 1;
     return RefCount;
 }
 
-// FUN_06c2dff0: at <= 0 the object is destroyed; returns the decremented count.
+// At <= 0 the object is destroyed; returns the decremented count.
+// Retail: 0x06c2dff0
 int VmeshData::Release()
 {
     RefCount -= 1;
@@ -285,6 +286,7 @@ namespace
     std::map<unsigned long, VmeshData*> g_VmeshDataMap;
 } // namespace
 
+// Retail: 0x06c2e720
 VmeshData* VMeshDataFind(const NameKey* key)
 {
     std::map<unsigned long, VmeshData*>::iterator it = g_VmeshDataMap.find(key->CRC);
@@ -296,7 +298,8 @@ VmeshData* VMeshDataFind(const NameKey* key)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06c2e780: map[data->Crc] = data (an existing node keeps its key and gets the new value).
+    // Map[data->Crc] = data (an existing node keeps its key and gets the new value).
+    // Retail: 0x06c2e780
     bool VMeshDataMapInsert(VmeshData* data)
     {
         if (data == nullptr)
@@ -305,7 +308,8 @@ namespace
         return true;
     }
 
-    // FUN_06c2e8b0: erase every node keyed by data->Crc.
+    // Erase every node keyed by data->Crc.
+    // Retail: 0x06c2e8b0
     void VMeshDataMapErase(VmeshData* data)
     {
         if (data == nullptr)

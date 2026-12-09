@@ -14,7 +14,7 @@
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
 #include "Common/CmnMisc.h"
-#include "Common/Geometry.h" // Geometry::Sphere
+#include "Common/Geometry.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -80,9 +80,9 @@ void ArchGroup::LoadDamageObjs()
     }
 }
 
+// Retail: 0x062a0e70
 void ArchGroup::FreeDamageObjs()
 {
-    // FUN_062a0e70
     std::vector<Archetype::DamageObjInfo>::const_iterator it = m_Arch->DmgObjs.Items->begin();
     for (; it != m_Arch->DmgObjs.Items->end(); ++it)
     {
@@ -239,9 +239,9 @@ bool ArchGroup::IsDead() const
     return m_State == STATE_KILLED || m_State == STATE_DESTROYED;
 }
 
+// Retail: 0x062a0150
 bool ArchGroup::IsDestroyed() const
 {
-    // FUN_062a0150
     return m_State == STATE_DESTROYED;
 }
 
@@ -258,23 +258,23 @@ CacheString const& ArchGroup::Name() const
     return m_Arch->ObjName;
 }
 
+// Retail: 0x062a0120
 unsigned short ArchGroup::GetID() const
 {
-    // FUN_062a0120
     return m_Arch->ID;
 }
 
+// Retail: 0x062a02a0
 long ArchGroup::GetRootIndex() const
 {
-    // FUN_062a02a0
     if (m_State == STATE_DESTROYED)
         return -1;
     return m_RootIndex;
 }
 
+// Retail: 0x062a02b0
 bool ArchGroup::IsInstInGroup(long instIndex) const
 {
-    // FUN_062a02b0
     if (m_State == STATE_DESTROYED)
         return false;
     return IsDescendant(m_RootIndex, instIndex);
@@ -421,9 +421,9 @@ void ArchGroup::GetBoundingSphere(float& outRadius, Vector& outCenter) const
     outCenter.z = localCenter.z;
 }
 
+// Retail: 0x062a0360
 bool ArchGroup::GetCenterOfMass(Vector& out) const
 {
-    // FUN_062a0360
     out.x = 0.0f;
     out.y = 0.0f;
     out.z = 0.0f;
@@ -451,9 +451,9 @@ bool ArchGroup::GetCenterOfMass(Vector& out) const
     return true;
 }
 
+// Retail: 0x062a0400
 bool ArchGroup::GetRadius(float& out) const
 {
-    // FUN_062a0400
     out = 0.0f;
     if (m_State == STATE_DESTROYED || m_RootIndex == -1)
         return false;
@@ -468,9 +468,9 @@ bool ArchGroup::GetRadius(float& out) const
     return true;
 }
 
+// Retail: 0x062a0690
 int ArchGroup::InstDepthInGroup(long instIndex) const
 {
-    // FUN_062a0690
     if (m_State == STATE_DESTROYED)
         return -1;
     return Hierarchy::GetDepth(m_RootIndex, instIndex);
@@ -497,13 +497,13 @@ void ArchGroup::SetHitPoints(float newHitPts)
         m_Owner->Notify(INotify::ARCH_GROUP_DAMAGED, this);
 }
 
+// Retail: 0x062a06c0
 unsigned ArchGroup::GetCollisionGroupType() const
 {
-    // FUN_062a06c0
     return m_Arch->Type;
 }
 
-// FUN_062a02f0
+// Retail: 0x062a02f0
 CObject* ArchGroup::RetreiveDestroyedObj()
 {
     CObject* obj = m_DestroyedObj;
@@ -514,55 +514,64 @@ CObject* ArchGroup::RetreiveDestroyedObj()
 // The CArchGroup accessors .text:062a06d0..062a0796 are all `MOV EAX,[this+4]` (Arch) and one
 // load or LEA off it, without a null test.
 
-// .text:062a06d0: byte [Arch+0x14].
+// Byte [Arch+0x14].
+// Retail: 0x062a06d0
 bool ArchGroup::Separable() const
 {
     return m_Arch->Separable;
 }
 
-// .text:062a06e0: byte [Arch+0x15].
+// Byte [Arch+0x15].
+// Retail: 0x062a06e0
 bool ArchGroup::DestroysParent() const
 {
     return m_Arch->DestroyParent;
 }
 
-// .text:062a06f0: byte [Arch+0x16].
+// Byte [Arch+0x16].
+// Retail: 0x062a06f0
 bool ArchGroup::IsRootHealthProxy() const
 {
     return m_Arch->RootHealthProxy;
 }
 
-// .text:062a0710: LEA [Arch+0x38].
+// LEA [Arch+0x38].
+// Retail: 0x062a0710
 IDString const& ArchGroup::DebrisTypeName() const
 {
     return m_Arch->DebrisType;
 }
 
-// .text:062a0720: FLD [Arch+0x18].
+// FLD [Arch+0x18].
+// Retail: 0x062a0720
 float ArchGroup::ExplosionParentImpulse() const
 {
     return m_Arch->ParentImpulse;
 }
 
-// .text:062a0730: FLD [Arch+0x1c].
+// FLD [Arch+0x1c].
+// Retail: 0x062a0730
 float ArchGroup::ExplosionGroupImpulse() const
 {
     return m_Arch->ChildImpulse;
 }
 
-// .text:062a0770: [Arch+0x64].
+// [Arch+0x64].
+// Retail: 0x062a0770
 unsigned ArchGroup::LinkedEquipmentType() const
 {
     return m_Arch->LinkedEquipType;
 }
 
-// .text:062a0780: FLD [Arch+0x68].
+// FLD [Arch+0x68].
+// Retail: 0x062a0780
 float ArchGroup::LinkedEquipmentDamage() const
 {
     return m_Arch->LinkedEquipHealth;
 }
 
-// .text:062a0790: FLD [Arch+0x3c].
+// FLD [Arch+0x3c].
+// Retail: 0x062a0790
 float ArchGroup::ExplosionResistance() const
 {
     return m_Arch->ExplosionResistance;
@@ -586,7 +595,8 @@ Archetype::FuseIgnitionList const& ArchGroup::FuseIgnitions() const
     return m_Arch->Fuses;
 }
 
-// .text:062a0700: LEA [Arch+0x34].
+// LEA [Arch+0x34].
+// Retail: 0x062a0700
 IDString const& ArchGroup::ExplosionTypeName() const
 {
     return m_Arch->SeparationExplosion;
@@ -621,7 +631,8 @@ ArchGroupManager::~ArchGroupManager()
     m_Count = 0;
 }
 
-// FUN_06280bd0. The CArchGroup* values are copied shallowly.
+// The CArchGroup* values are copied shallowly.
+// Retail: 0x06280bd0
 ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
     : m_Owner(other.m_Owner)
     , m_TreeAllocator(other.m_TreeAllocator)
@@ -633,9 +644,10 @@ ArchGroupManager::ArchGroupManager(ArchGroupManager const& other)
 {
 }
 
-// FUN_06280d30. Owner is copied even on self-assignment. The old nodes are freed without
+// Owner is copied even on self-assignment. The old nodes are freed without
 // deleting their CArchGroup values; only the key_compare byte is copied (not the allocator
 // byte or _Multi).
+// Retail: 0x06280d30
 ArchGroupManager& ArchGroupManager::operator=(ArchGroupManager const& other)
 {
     m_Owner = other.m_Owner;
@@ -771,9 +783,9 @@ bool ArchGroupManager::DestroyGroups(DamageList const& list, bool allowSeparatio
     return true;
 }
 
+// Retail: 0x062a1c10
 void ArchGroupManager::DestroyDeadGroup(ArchGroup& group)
 {
-    // FUN_062a1c10
     DestroyLowerGroups(group);
     group.Destroy();
 }
@@ -885,13 +897,13 @@ ArchGroup const* ArchGroupManager::FindByName(CacheString const& name) const
     return const_cast<ArchGroupManager*>(this)->FindByName(name);
 }
 
-// FUN_06280ec0
+// Retail: 0x06280ec0
 ArchGrpTraverser::ArchGrpTraverser()
     : m_AtStart(true)
 {
 }
 
-// FUN_06280ed0
+// Retail: 0x06280ed0
 void ArchGrpTraverser::Restart()
 {
     m_AtStart = true;
@@ -922,7 +934,8 @@ ArchGroup* ArchGroupManager::Traverse(ArchGrpTraverser& traverser)
     return nullptr;
 }
 
-// FUN_062a15f0, a JMP thunk to the non-const overload.
+// A JMP thunk to the non-const overload.
+// Retail: 0x062a15f0
 ArchGroup const* ArchGroupManager::Traverse(ArchGrpTraverser& traverser) const
 {
     return const_cast<ArchGroupManager*>(this)->Traverse(traverser);

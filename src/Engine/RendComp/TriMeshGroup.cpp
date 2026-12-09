@@ -16,7 +16,8 @@
 // Streams and descriptors
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c23dc0 (cdecl): delete the element and index arrays, zero all five dwords.
+// Delete the element and index arrays, zero all five dwords.
+// Retail: 0x06c23dc0
 void TriMeshStreamFree(RpVertexStream* stream)
 {
     delete[] stream->Base;
@@ -53,7 +54,8 @@ void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest, unsig
         dest->IndexArray = nullptr;
 }
 
-// FUN_06c23f90 (cdecl): free the five streams, then zero the whole 0x70 descriptor.
+// Free the five streams, then zero the whole 0x70 descriptor.
+// Retail: 0x06c23f90
 void TriMeshDescFree(RpVertexSrcDesc* desc)
 {
     TriMeshStreamFree(&desc->Position);
@@ -108,7 +110,7 @@ namespace
 // Face groups
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c276a0.
+// Retail: 0x06c276a0
 void TriMeshGroup::Initialize()
 {
     Type = D3DPT_TRIANGLELIST;
@@ -136,8 +138,9 @@ TriMeshGroup* TriMeshGroupNew()
     return group;
 }
 
-// FUN_06c29000 (thiscall): with no extra streams yet, a zeroed 0x10 count block (+0x34) and a
+// With no extra streams yet, a zeroed 0x10 count block (+0x34) and a
 // zeroed 0x50 block of four streams (+0x38).
+// Retail: 0x06c29000
 void TriMeshGroup::AllocateExtraStreams()
 {
     if (ExtraStreams != nullptr)
@@ -146,7 +149,7 @@ void TriMeshGroup::AllocateExtraStreams()
     ExtraStreams = new RpVertexStream[EXTRA_STREAM_COUNT]{};
 }
 
-// FUN_06c29040 (thiscall).
+// Retail: 0x06c29040
 void TriMeshGroup::FreeExtraStreams()
 {
     if (ExtraStreams == nullptr)
@@ -165,7 +168,8 @@ void TriMeshGroup::AppendIndex(unsigned short index)
     IndexCount += 1;
 }
 
-// FUN_06c27910 (thiscall): Count ushorts and, with angles, Count / 2 floats.
+// Count ushorts and, with angles, Count / 2 floats.
+// Retail: 0x06c27910
 void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, const float* angles)
 {
     delete[] (const unsigned char*)EdgeIndices;
@@ -186,7 +190,7 @@ void TriMeshGroup::SetEdges(unsigned long count, const unsigned short* indices, 
     EdgeCount = count;
 }
 
-// FUN_06c278b0 (thiscall).
+// Retail: 0x06c278b0
 void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
 {
     delete[] (const unsigned char*)Indices;
@@ -201,7 +205,7 @@ void TriMeshGroup::SetIndices(unsigned long count, const unsigned short* source)
     IndexCount = count;
 }
 
-// FUN_06c27a20 (thiscall).
+// Retail: 0x06c27a20
 void TriMeshGroup::Unrebase()
 {
     if (MinIndex == 0)
@@ -235,7 +239,7 @@ void TriMeshGroup::Rebase()
         indices[index] = (unsigned short)(indices[index] - (unsigned short)MinIndex);
 }
 
-// FUN_06c27720.
+// Retail: 0x06c27720
 void TriMeshGroup::ReleaseResources()
 {
     SetEdges(0, nullptr, nullptr);
@@ -255,7 +259,7 @@ void TriMeshGroup::ReleaseResources()
     }
 }
 
-// FUN_06c27780.
+// Retail: 0x06c27780
 void TriMeshGroup::CopyFrom(const TriMeshGroup* source)
 {
     SetIndices(source->IndexCount, source->Indices);
@@ -310,7 +314,7 @@ TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source)
     return group;
 }
 
-// FUN_06c27a50 (thiscall).
+// Retail: 0x06c27a50
 void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
 {
     Type = source->Type;
@@ -326,7 +330,7 @@ void TriMeshGroup::CopyHeader(const TriMeshGroup* source)
     MaterialContext = source->MaterialContext;
 }
 
-// FUN_06c28f50 (thiscall).
+// Retail: 0x06c28f50
 bool TriMeshGroup::HasChannels(unsigned long channels) const
 {
     if ((channels & MESH_CHANNEL_EDGE_INDICES) != 0 && EdgeIndices == nullptr)
@@ -348,8 +352,9 @@ bool TriMeshGroup::HasChannels(unsigned long channels) const
     return TriMeshDescHasIndexArrays(Vertices, (unsigned char)channels);
 }
 
-// FUN_06c29090 (thiscall): a type-5 strip becomes a type-4 list. Degenerate triangles are
+// A type-5 strip becomes a type-4 list. Degenerate triangles are
 // dropped, odd strip positions swap the last two corners.
+// Retail: 0x06c29090
 void TriMeshGroup::ConvertStripToList()
 {
     if (Type != D3DPT_TRIANGLESTRIP)

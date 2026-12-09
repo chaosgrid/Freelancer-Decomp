@@ -54,7 +54,7 @@ bool EnterGameflowBase(unsigned baseID, unsigned locationID, bool fromIntro);
 // MissionBriefing state, FUN_0043d560). Callers include the script sequence's stop.
 void RequestGameflowMissionBriefing();
 
-// FUN_00558a50 (cdecl) -- leave the base (GF slot 13).
+// Leave the base (GF slot 13).
 void LeaveGameflowBase();
 
 // FUN_00558bf0 -- DAT_006799e8 = frame count + 2: the base frame passes a zero frame time until
@@ -65,7 +65,7 @@ void HoldGameflowTime();
 // FUN_00454eb0 stores each added script's duration there.
 void SetGameflowArrivalDelayMs(unsigned delayMs);
 
-// FUN_00558c00 -- make the next base frame answer 5 (once).
+// Make the next base frame answer 5 (once).
 void RequestGameflowStateFive();
 
 // FUN_0043d590 (cdecl) -- DAT_00668784 = BaseId. Callers: FUN_005588a0, FUN_0043b6b0.
@@ -97,10 +97,10 @@ void ResetHotspotTracking();
 // FUN_00558dd0 -- DAT_00679a08 = 0 (the hovered hotspot forgotten, no leave event). Caller:
 // RoomControl.
 void ClearHoveredHotspot();
-// FUN_00558de0 (cdecl) -- the same, only when Hotspot is the hovered one. Callers: the Hotspot
+// The same, only when Hotspot is the hovered one. Callers: the Hotspot
 // destructors.
 void ClearHoveredHotspotIf(CHotspot* hotspot);
-// FUN_00558e90 -- stop tracking: the hovered hotspot (if any) gets a leave with point {0, 0}.
+// Stop tracking: the hovered hotspot (if any) gets a leave with point {0, 0}.
 void ReleaseHoveredHotspot();
 // FUN_00559290 / FUN_005592a0 -- DAT_00679a0c = 1 / 0: while it is set the tracking ignores the
 // mouse. Callers: the script sequence's setup / stop and RoomControl.

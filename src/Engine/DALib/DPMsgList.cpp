@@ -31,7 +31,7 @@ void CDPMsgList::Lock()
     EnterCriticalSection(&m_Cs);
 }
 
-// Retail .text:065c4310.
+// Retail: 0x065c4310
 void CDPMsgList::Unlock()
 {
     LeaveCriticalSection(&m_Cs);
@@ -43,7 +43,7 @@ void CDPMsgList::WaitForMsg(unsigned long timeoutMs)
     WaitForSingleObject(m_EmptyEvent, timeoutMs);
 }
 
-// Retail .text:065c45c0.
+// Retail: 0x065c45c0
 void CDPMsgList::SetEmptyEvent()
 {
     SetEvent(m_EmptyEvent);

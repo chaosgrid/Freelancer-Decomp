@@ -373,49 +373,49 @@ typedef struct _DPNMSG_TERMINATE_SESSION
 
 struct IDirectPlay8Address : public IUnknown
 {
-    virtual HRESULT STDMETHODCALLTYPE BuildFromURLW(WCHAR* pwszSourceURL) = 0;                          // +0x0C
-    virtual HRESULT STDMETHODCALLTYPE BuildFromURLA(CHAR* pszSourceURL) = 0;                            // +0x10
-    virtual HRESULT STDMETHODCALLTYPE Duplicate(IDirectPlay8Address** ppdpaNewAddress) = 0;             // +0x14
-    virtual HRESULT STDMETHODCALLTYPE SetEqual(IDirectPlay8Address* pdpaAddress) = 0;                   // +0x18
-    virtual HRESULT STDMETHODCALLTYPE IsEqual(IDirectPlay8Address* pdpaAddress) = 0;                    // +0x1C
-    virtual HRESULT STDMETHODCALLTYPE Clear() = 0;                                                      // +0x20
-    virtual HRESULT STDMETHODCALLTYPE GetURLW(WCHAR* pwszURL, PDWORD pdwNumChars) = 0;                  // +0x24
-    virtual HRESULT STDMETHODCALLTYPE GetURLA(CHAR* pszURL, PDWORD pdwNumChars) = 0;                    // +0x28
-    virtual HRESULT STDMETHODCALLTYPE GetSP(GUID* pguidSP) = 0;                                         // +0x2C
-    virtual HRESULT STDMETHODCALLTYPE GetUserData(void* pvUserData, PDWORD pdwBufferSize) = 0;          // +0x30
-    virtual HRESULT STDMETHODCALLTYPE SetSP(const GUID* const pguidSP) = 0;                             // +0x34
-    virtual HRESULT STDMETHODCALLTYPE SetUserData(const void* const pvUserData, const DWORD dwDataSize) = 0; // +0x38
-    virtual HRESULT STDMETHODCALLTYPE GetNumComponents(PDWORD pdwNumComponents) = 0;                    // +0x3C
+    virtual HRESULT STDMETHODCALLTYPE BuildFromURLW(WCHAR* pwszSourceURL) = 0;
+    virtual HRESULT STDMETHODCALLTYPE BuildFromURLA(CHAR* pszSourceURL) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Duplicate(IDirectPlay8Address** ppdpaNewAddress) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetEqual(IDirectPlay8Address* pdpaAddress) = 0;
+    virtual HRESULT STDMETHODCALLTYPE IsEqual(IDirectPlay8Address* pdpaAddress) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Clear() = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetURLW(WCHAR* pwszURL, PDWORD pdwNumChars) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetURLA(CHAR* pszURL, PDWORD pdwNumChars) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetSP(GUID* pguidSP) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetUserData(void* pvUserData, PDWORD pdwBufferSize) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetSP(const GUID* const pguidSP) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetUserData(const void* const pvUserData, const DWORD dwDataSize) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetNumComponents(PDWORD pdwNumComponents) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetComponentByName(const WCHAR* const pwszName, void* pvBuffer,
-                                                         PDWORD pdwBufferSize, PDWORD pdwDataType) = 0; // +0x40
+                                                         PDWORD pdwBufferSize, PDWORD pdwDataType) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetComponentByIndex(const DWORD dwComponentID, WCHAR* pwszName,
                                                           PDWORD pdwNameLen, void* pvBuffer,
-                                                          PDWORD pdwBufferSize, PDWORD pdwDataType) = 0; // +0x44
+                                                          PDWORD pdwBufferSize, PDWORD pdwDataType) = 0;
     virtual HRESULT STDMETHODCALLTYPE AddComponent(const WCHAR* const pwszName, const void* const lpvData,
-                                                   const DWORD dwDataSize, const DWORD dwDataType) = 0; // +0x48
-    virtual HRESULT STDMETHODCALLTYPE GetDevice(GUID* pguidDevice) = 0;                                 // +0x4C
-    virtual HRESULT STDMETHODCALLTYPE SetDevice(const GUID* const pguidDevice) = 0;                     // +0x50
-    virtual HRESULT STDMETHODCALLTYPE BuildFromDirectPlay4Address(LPVOID pvAddress, DWORD dwDataSize) = 0; // +0x54
+                                                   const DWORD dwDataSize, const DWORD dwDataType) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetDevice(GUID* pguidDevice) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetDevice(const GUID* const pguidDevice) = 0;
+    virtual HRESULT STDMETHODCALLTYPE BuildFromDirectPlay4Address(LPVOID pvAddress, DWORD dwDataSize) = 0;
 };
 
 struct IDirectPlay8Client : public IUnknown
 {
     virtual HRESULT STDMETHODCALLTYPE Initialize(PVOID const pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
-                                                 const DWORD dwFlags) = 0;                              // +0x0C
+                                                 const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumServiceProviders(const GUID* const pguidServiceProvider,
                                                            const GUID* const pguidApplication,
                                                            DPN_SERVICE_PROVIDER_INFO* const pSPInfoBuffer,
                                                            PDWORD const pcbEnumData, PDWORD const pcReturned,
-                                                           const DWORD dwFlags) = 0;                    // +0x10
+                                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumHosts(PDPN_APPLICATION_DESC const pApplicationDesc,
                                                 IDirectPlay8Address* const pAddrHost,
                                                 IDirectPlay8Address* const pDeviceInfo,
                                                 PVOID const pUserEnumData, const DWORD dwUserEnumDataSize,
                                                 const DWORD dwEnumCount, const DWORD dwRetryInterval,
                                                 const DWORD dwTimeOut, PVOID const pvUserContext,
-                                                DPNHANDLE* const pAsyncHandle, const DWORD dwFlags) = 0; // +0x14
+                                                DPNHANDLE* const pAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE CancelAsyncOperation(const DPNHANDLE hAsyncHandle,
-                                                           const DWORD dwFlags) = 0;                    // +0x18
+                                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE Connect(const DPN_APPLICATION_DESC* const pdnAppDesc,
                                               IDirectPlay8Address* const pHostAddr,
                                               IDirectPlay8Address* const pDeviceInfo,
@@ -424,126 +424,126 @@ struct IDirectPlay8Client : public IUnknown
                                               const void* const pvUserConnectData,
                                               const DWORD dwUserConnectDataSize,
                                               void* const pvAsyncContext,
-                                              DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0; // +0x1C
+                                              DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE Send(const DPN_BUFFER_DESC* const prgBufferDesc,
                                            const DWORD cBufferDesc, const DWORD dwTimeOut,
                                            void* const pvAsyncContext, DPNHANDLE* const phAsyncHandle,
-                                           const DWORD dwFlags) = 0;                                    // +0x20
+                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetSendQueueInfo(DWORD* const pdwNumMsgs, DWORD* const pdwNumBytes,
-                                                       const DWORD dwFlags) = 0;                        // +0x24
+                                                       const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetApplicationDesc(DPN_APPLICATION_DESC* const pAppDescBuffer,
                                                          DWORD* const pcbDataSize,
-                                                         const DWORD dwFlags) = 0;                      // +0x28
+                                                         const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetClientInfo(const DPN_PLAYER_INFO* const pdpnPlayerInfo,
                                                     PVOID const pvAsyncContext,
                                                     DPNHANDLE* const phAsyncHandle,
-                                                    const DWORD dwFlags) = 0;                           // +0x2C
+                                                    const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetServerInfo(DPN_PLAYER_INFO* const pdpnPlayerInfo,
-                                                    DWORD* const pdwSize, const DWORD dwFlags) = 0;     // +0x30
+                                                    DWORD* const pdwSize, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetServerAddress(IDirectPlay8Address** const pAddress,
-                                                       const DWORD dwFlags) = 0;                        // +0x34
-    virtual HRESULT STDMETHODCALLTYPE Close(const DWORD dwFlags) = 0;                                   // +0x38
+                                                       const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Close(const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE ReturnBuffer(const DPNHANDLE hBufferHandle,
-                                                   const DWORD dwFlags) = 0;                            // +0x3C
-    virtual HRESULT STDMETHODCALLTYPE GetCaps(DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;        // +0x40
-    virtual HRESULT STDMETHODCALLTYPE SetCaps(const DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;  // +0x44
+                                                   const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetCaps(DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetCaps(const DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetSPCaps(const GUID* const pguidSP,
                                                 const DPN_SP_CAPS* const pdpspCaps,
-                                                const DWORD dwFlags) = 0;                               // +0x48
+                                                const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetSPCaps(const GUID* const pguidSP, DPN_SP_CAPS* const pdpspCaps,
-                                                const DWORD dwFlags) = 0;                               // +0x4C
+                                                const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetConnectionInfo(DPN_CONNECTION_INFO* const pdpConnectionInfo,
-                                                        const DWORD dwFlags) = 0;                       // +0x50
+                                                        const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE RegisterLobby(const DPNHANDLE dpnHandle,
                                                     IDirectPlay8LobbiedApplication* const pIDP8LobbiedApplication,
-                                                    const DWORD dwFlags) = 0;                           // +0x54
+                                                    const DWORD dwFlags) = 0;
 };
 
 struct IDirectPlay8Server : public IUnknown
 {
     virtual HRESULT STDMETHODCALLTYPE Initialize(PVOID const pvUserContext, const PFNDPNMESSAGEHANDLER pfn,
-                                                 const DWORD dwFlags) = 0;                              // +0x0C
+                                                 const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumServiceProviders(const GUID* const pguidServiceProvider,
                                                            const GUID* const pguidApplication,
                                                            DPN_SERVICE_PROVIDER_INFO* const pSPInfoBuffer,
                                                            PDWORD const pcbEnumData, PDWORD const pcReturned,
-                                                           const DWORD dwFlags) = 0;                    // +0x10
+                                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE CancelAsyncOperation(const DPNHANDLE hAsyncHandle,
-                                                           const DWORD dwFlags) = 0;                    // +0x14
+                                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetSendQueueInfo(const DPNID dpnid, DWORD* const pdwNumMsgs,
-                                                       DWORD* const pdwNumBytes, const DWORD dwFlags) = 0; // +0x18
+                                                       DWORD* const pdwNumBytes, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetApplicationDesc(DPN_APPLICATION_DESC* const pAppDescBuffer,
                                                          DWORD* const pcbDataSize,
-                                                         const DWORD dwFlags) = 0;                      // +0x1C
+                                                         const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetServerInfo(const DPN_PLAYER_INFO* const pdpnPlayerInfo,
                                                     PVOID const pvAsyncContext,
                                                     DPNHANDLE* const phAsyncHandle,
-                                                    const DWORD dwFlags) = 0;                           // +0x20
+                                                    const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetClientInfo(const DPNID dpnid,
                                                     DPN_PLAYER_INFO* const pdpnPlayerInfo,
-                                                    DWORD* const pdwSize, const DWORD dwFlags) = 0;     // +0x24
+                                                    DWORD* const pdwSize, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetClientAddress(const DPNID dpnid,
                                                        IDirectPlay8Address** const pAddress,
-                                                       const DWORD dwFlags) = 0;                        // +0x28
+                                                       const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetLocalHostAddresses(IDirectPlay8Address** const prgpAddress,
                                                             DWORD* const pcAddress,
-                                                            const DWORD dwFlags) = 0;                   // +0x2C
+                                                            const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetApplicationDesc(const DPN_APPLICATION_DESC* const pad,
-                                                         const DWORD dwFlags) = 0;                      // +0x30
+                                                         const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE Host(const DPN_APPLICATION_DESC* const pdnAppDesc,
                                            IDirectPlay8Address** const prgpDeviceInfo,
                                            const DWORD cDeviceInfo,
                                            const DPN_SECURITY_DESC* const pdnSecurity,
                                            const DPN_SECURITY_CREDENTIALS* const pdnCredentials,
-                                           void* const pvPlayerContext, const DWORD dwFlags) = 0;       // +0x34
+                                           void* const pvPlayerContext, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SendTo(const DPNID dpnid, const DPN_BUFFER_DESC* const prgBufferDesc,
                                              const DWORD cBufferDesc, const DWORD dwTimeOut,
                                              void* const pvAsyncContext, DPNHANDLE* const phAsyncHandle,
-                                             const DWORD dwFlags) = 0;                                  // +0x38
+                                             const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE CreateGroup(const DPN_GROUP_INFO* const pdpnGroupInfo,
                                                   void* const pvGroupContext, void* const pvAsyncContext,
-                                                  DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0; // +0x3C
+                                                  DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE DestroyGroup(const DPNID idGroup, PVOID const pvAsyncContext,
-                                                   DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0; // +0x40
+                                                   DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE AddPlayerToGroup(const DPNID idGroup, const DPNID idClient,
                                                        PVOID const pvAsyncContext,
                                                        DPNHANDLE* const phAsyncHandle,
-                                                       const DWORD dwFlags) = 0;                        // +0x44
+                                                       const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE RemovePlayerFromGroup(const DPNID idGroup, const DPNID idClient,
                                                             PVOID const pvAsyncContext,
                                                             DPNHANDLE* const phAsyncHandle,
-                                                            const DWORD dwFlags) = 0;                   // +0x48
+                                                            const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetGroupInfo(const DPNID dpnid, DPN_GROUP_INFO* const pdpnGroupInfo,
                                                    PVOID const pvAsyncContext,
-                                                   DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0; // +0x4C
+                                                   DPNHANDLE* const phAsyncHandle, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetGroupInfo(const DPNID dpnid, DPN_GROUP_INFO* const pdpnGroupInfo,
-                                                   DWORD* const pdwSize, const DWORD dwFlags) = 0;      // +0x50
+                                                   DWORD* const pdwSize, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumPlayersAndGroups(DPNID* const prgdpnid, DWORD* const pcdpnid,
-                                                           const DWORD dwFlags) = 0;                    // +0x54
+                                                           const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE EnumGroupMembers(const DPNID dpnid, DPNID* const prgdpnid,
-                                                       DWORD* const pcdpnid, const DWORD dwFlags) = 0;  // +0x58
-    virtual HRESULT STDMETHODCALLTYPE Close(const DWORD dwFlags) = 0;                                   // +0x5C
+                                                       DWORD* const pcdpnid, const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE Close(const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE DestroyClient(const DPNID dpnidClient,
                                                     const void* const pvDestroyData,
                                                     const DWORD dwDestroyDataSize,
-                                                    const DWORD dwFlags) = 0;                           // +0x60
+                                                    const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE ReturnBuffer(const DPNHANDLE hBufferHandle,
-                                                   const DWORD dwFlags) = 0;                            // +0x64
+                                                   const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetPlayerContext(const DPNID dpnid, PVOID* const ppvPlayerContext,
-                                                       const DWORD dwFlags) = 0;                        // +0x68
+                                                       const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetGroupContext(const DPNID dpnid, PVOID* const ppvGroupContext,
-                                                      const DWORD dwFlags) = 0;                         // +0x6C
-    virtual HRESULT STDMETHODCALLTYPE GetCaps(DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;        // +0x70
-    virtual HRESULT STDMETHODCALLTYPE SetCaps(const DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;  // +0x74
+                                                      const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE GetCaps(DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;
+    virtual HRESULT STDMETHODCALLTYPE SetCaps(const DPN_CAPS* const pdpCaps, const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE SetSPCaps(const GUID* const pguidSP,
                                                 const DPN_SP_CAPS* const pdpspCaps,
-                                                const DWORD dwFlags) = 0;                               // +0x78
+                                                const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetSPCaps(const GUID* const pguidSP, DPN_SP_CAPS* const pdpspCaps,
-                                                const DWORD dwFlags) = 0;                               // +0x7C
+                                                const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE GetConnectionInfo(const DPNID dpnid,
                                                         DPN_CONNECTION_INFO* const pdpConnectionInfo,
-                                                        const DWORD dwFlags) = 0;                       // +0x80
+                                                        const DWORD dwFlags) = 0;
     virtual HRESULT STDMETHODCALLTYPE RegisterLobby(const DPNHANDLE dpnHandle,
                                                     IDirectPlay8LobbiedApplication* const pIDP8LobbiedApplication,
-                                                    const DWORD dwFlags) = 0;                           // +0x84
+                                                    const DWORD dwFlags) = 0;
 };

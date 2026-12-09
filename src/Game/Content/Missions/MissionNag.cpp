@@ -2,14 +2,14 @@
 // DispatchNagMessage) and the actions Act_NagGreet / Act_NagDistLeaving / Act_NagDistTowards /
 // Act_NagOff declared in MissionNag.h.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #include "MissionNag.h"
 
-#include "Core/ContentInternal.h"    // g_ContentNextUniqueID, ID_VALUE_MASK
-#include "Comms/Gcs.h"                // PickVoiceLine (FUN_06eeb010)
+#include "Core/ContentInternal.h"
+#include "Comms/Gcs.h"
 #include "Core/ContentPlayerState.h"
-#include "NPCs/ContentNpcShip.h"            // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"
 #include "MissionScript.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
@@ -115,7 +115,7 @@ void CMissionNag::FillSpeaker(CMissionScript* mission, MsnNpc* npc)
     SpeakerNameID = npc != nullptr ? (unsigned int)npc->IndividualName : 1;
 }
 
-// FUN_06ecf190.
+// Retail: 0x06ecf190
 void CMissionNag::Say(char const* name)
 {
     CContentPlayerState* const player = FindContentPlayerState(PlayerID);
@@ -164,7 +164,8 @@ CMissionNagGreet::CMissionNagGreet()
     MessageIDs.push_back(pub::Controller::Message::LAUNCH_COMPLETE);
 }
 
-// FUN_06ecf310: the player's ship, at its launch, greeted by a speaker of the player's system.
+// The player's ship, at its launch, greeted by a speaker of the player's system.
+// Retail: 0x06ecf310
 bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, void const* messageParms)
 {
     pub::Controller::LaunchCompleteMessage const* launch =
@@ -190,7 +191,8 @@ bool CMissionNagGreet::HandleMessage(pub::Controller::Message /*MessageId*/, voi
     return true;
 }
 
-// FUN_06ecf3a0. Retail leaves +0x5c unset (the timer start writes it before any reader).
+// Retail leaves +0x5c unset (the timer start writes it before any reader).
+// Retail: 0x06ecf3a0
 CMissionNagDist::CMissionNagDist()
     : Mission(nullptr)
     , TargetID(0)
@@ -225,8 +227,9 @@ bool CMissionNagDist::CountDown()
     return false;
 }
 
-// FUN_06ecf510: no line while the speaker NPC flies in the player's formation (+0x154).
+// No line while the speaker NPC flies in the player's formation (+0x154).
 // Without a speaker every line spends a nag (slot 3).
+// Retail: 0x06ecf510
 void CMissionNagDist::Say(char const* name)
 {
     CContentPlayerState* const state = FindContentPlayerState(PlayerID);
@@ -259,7 +262,8 @@ void CMissionNagDist::StartTimer()
     pub::SetTimer(Mission->ControllerID, timer, 20.0f);
 }
 
-// LAB_06ecf5d0. True on every path but message 0xb, which returns CountDown's result.
+// True on every path but message 0xb, which returns CountDown's result.
+// Retail: 0x06ecf5d0
 bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void const* messageParms)
 {
     using pub::Controller::Message;
@@ -442,7 +446,7 @@ bool CMissionNagDist::HandleMessage(pub::Controller::Message messageID, void con
     return true;
 }
 
-// FUN_06ecef10.
+// Retail: 0x06ecef10
 void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
                                         void const* messageParms)
 {
@@ -499,7 +503,7 @@ void CMissionScript::DispatchNagMessage(pub::Controller::Message messageID,
 // Act_NagGreet
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ecbf90.
+// Retail: 0x06ecbf90
 CActNagGreet::CActNagGreet(CMissionScript* inMission)
     : CAct(inMission)
     , m_NagID(0)
@@ -507,14 +511,14 @@ CActNagGreet::CActNagGreet(CMissionScript* inMission)
     m_Speaker.Clear();
 }
 
-// FUN_06ecc000.
+// Retail: 0x06ecc000
 void CActNagGreet::Parse(INIReader& reader)
 {
     m_NagID = CreateID(reader.GetValueString(0));
     m_Speaker = reader.GetValueString(1);
 }
 
-// LAB_06ecc080.
+// Retail: 0x06ecc080
 bool CActNagGreet::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -537,7 +541,7 @@ bool CActNagGreet::Execute()
 // Act_NagDistLeaving
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ecb4a0.
+// Retail: 0x06ecb4a0
 CActNagDistLeaving::CActNagDistLeaving(CMissionScript* inMission)
     : CAct(inMission)
     , m_NagID(0)
@@ -552,8 +556,9 @@ CActNagDistLeaving::CActNagDistLeaving(CMissionScript* inMission)
     m_Target.Clear();
 }
 
-// FUN_06ecb550: "position" (06fb4678) takes f3..f5 and the optional i6 / f7 / s8, a label
+// "position" (06fb4678) takes f3..f5 and the optional i6 / f7 / s8, a label
 // the optional i3 / f4 / s5.
+// Retail: 0x06ecb550
 void CActNagDistLeaving::Parse(INIReader& reader)
 {
     m_NagID = CreateID(reader.GetValueString(0));
@@ -583,7 +588,7 @@ void CActNagDistLeaving::Parse(INIReader& reader)
         ParseNagCombatMode(reader, 5, &m_NagInCombat, &m_NagOutOfCombat);
 }
 
-// LAB_06ecb800.
+// Retail: 0x06ecb800
 bool CActNagDistLeaving::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -622,7 +627,7 @@ bool CActNagDistLeaving::Execute()
 // Act_NagDistTowards
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ecb9e0.
+// Retail: 0x06ecb9e0
 CActNagDistTowards::CActNagDistTowards(CMissionScript* inMission)
     : CAct(inMission)
     , m_NagID(0)
@@ -636,8 +641,9 @@ CActNagDistTowards::CActNagDistTowards(CMissionScript* inMission)
     m_Target.Clear();
 }
 
-// LAB_06ecba90: s0 "OBJ" (06fb5e98) / "POS" (06fb5e94) picks the form, POS by default. The POS
+// s0 "OBJ" (06fb5e98) / "POS" (06fb5e94) picks the form, POS by default. The POS
 // form calls is_value_empty(5) / (9) without using them, and its f7 has no -1 default.
+// Retail: 0x06ecba90
 void CActNagDistTowards::Parse(INIReader& reader)
 {
     bool objectForm = false;
@@ -672,7 +678,7 @@ void CActNagDistTowards::Parse(INIReader& reader)
         ParseNagCombatMode(reader, 8, &m_NagInCombat, &m_NagOutOfCombat);
 }
 
-// LAB_06ecbda0.
+// Retail: 0x06ecbda0
 bool CActNagDistTowards::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -708,20 +714,20 @@ bool CActNagDistTowards::Execute()
 // Act_NagOff
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ecc310.
+// Retail: 0x06ecc310
 CActNagOff::CActNagOff(CMissionScript* inMission)
     : CAct(inMission)
     , m_NagID(0)
 {
 }
 
-// FUN_06ec7900.
+// Retail: 0x06ec7900
 void CActNagOff::Parse(INIReader& reader)
 {
     m_NagID = CreateID(reader.GetValueString(0));
 }
 
-// LAB_06ecc370.
+// Retail: 0x06ecc370
 bool CActNagOff::Execute()
 {
     std::map<unsigned int, CMissionNag*>::iterator it = m_Mission->Nags.find(m_NagID);

@@ -8,16 +8,16 @@
 
 #include "SrvGameObject.h"
 #include "Common/Constants.h"
-#include "Common/Timing.h"  // Timing::Read (ApplyDamageList / ApplyEquipEntry)
+#include "Common/Timing.h"
 #include "Server/StarSystem.h"   // StarSystem::CreateLoot / m_SystemInfo (loot drops, Apply*Entry)
-#include "Server/Controller.h"    // Server_ControllerDispatch
-#include "Server/PlayerDB.h"      // g_Players
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER, SinglePlayer
-#include "Common/Equip.h"  // CEquipTraverser / CEquip (GetDamageList)
+#include "Server/Controller.h"
+#include "Server/PlayerDB.h"
+#include "Common/CmnMisc.h"
+#include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/INIReader.h"              // StringAlloc (by-name / by-hardpoint slots, DumpCargo)
 #include "Server/Pub.h"
-#include "Server/PlayerData.h"  // PlayerData::ShouldQueueVisit / QueueVisit / DifficultyScale
+#include "Server/PlayerData.h"
 #include "Common/EShield.h"
 #include "Common/Solar.h"
 #include <list>
@@ -84,14 +84,14 @@ void CSrvEqObj::GetDamageList(DamageList& out, float statusCeiling) const
     }
 }
 
-// +0x1c0 -- .text:06ce8c50.
+// Retail: 0x06ce8c50
 void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
 {
     if (canKill)
     {
         // < and unordered skip.
         if (damage >= 0.0f)
-            DamageHull(damage, out);                              // vt +0x1b0
+            DamageHull(damage, out);
         return;
     }
     // Only while the hull stays above 0.
@@ -99,7 +99,7 @@ void CSrvEqObj::InflictHullDamage(float damage, bool canKill, DamageList& out)
         DamageHull(damage, out);
 }
 
-// +0x1c8 -- .text:06ce8cd0.
+// Retail: 0x06ce8cd0
 bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFate fate, DamageList& out)
 {
     CacheString name;
@@ -107,11 +107,11 @@ bool CSrvEqObj::DestroyGroupByName(char const* groupName, DamageEntry::SubObjFat
     ArchGroup* const group = Ceqobj()->GetArchGroups().FindByName(name);
     if (group == nullptr)
         return false;
-    DestroyGroup(group, fate, out, true);                         // vt +0x220
+    DestroyGroup(group, fate, out, true);
     return true;
 }
 
-// +0x1c4 -- .text:06ce8d40.
+// Retail: 0x06ce8d40
 bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool canKill, DamageList& out)
 {
     CacheString name;
@@ -136,7 +136,7 @@ bool CSrvEqObj::InflictGroupDamage(char const* groupName, float damage, bool can
     return true;
 }
 
-// +0x1d0 -- .text:06ce8e10.
+// Retail: 0x06ce8e10
 bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubObjFate fate, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();                                   // before StringAlloc
@@ -145,11 +145,11 @@ bool CSrvEqObj::DestroyEquipByHardpoint(char const* hardpoint, DamageEntry::SubO
     CExternalEquip* const equip = ce->GetEquipManager().FindByHardpoint(name);
     if (equip == nullptr)
         return false;
-    DestroyEquip(equip, fate, out);                               // vt +0x224
+    DestroyEquip(equip, fate, out);
     return true;
 }
 
-// +0x1cc -- .text:06ce8e90.
+// Retail: 0x06ce8e90
 bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool canKill, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
@@ -173,7 +173,7 @@ bool CSrvEqObj::InflictEquipDamage(char const* hardpoint, float damage, bool can
     return true;
 }
 
-// +0x1d4 -- .text:06ce8f50.
+// Retail: 0x06ce8f50
 bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
 {
     bool dumped = false;
@@ -227,7 +227,7 @@ bool CSrvEqObj::DumpCargo(char const* hardpoint, DamageList& out)
     return dumped;
 }
 
-// +0x1d8 -- .text:06ce91e0.
+// Retail: 0x06ce91e0
 bool CSrvEqObj::DrainShields(DamageList& out)
 {
     EquipTraverser walk(EQUIP_TYPE_SHIELD);
@@ -241,7 +241,7 @@ bool CSrvEqObj::DrainShields(DamageList& out)
     return true;
 }
 
-// +0x17c -- .text:06ce9250.
+// Retail: 0x06ce9250
 void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     // The base body (FUN_06ceeb00) first, directly.
@@ -270,7 +270,7 @@ void CSrvEqObj::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
         DamageEquip(equip, hit.Damage, damage);               // vt +0x210
 }
 
-// +0x180 -- .text:06ce9350.
+// Retail: 0x06ce9350
 void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     // ceqobj() once, used for both lookups.
@@ -322,7 +322,7 @@ void CSrvEqObj::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     DamagePower(munition->EnergyDamage, damage);                  // vt +0x21c
 }
 
-// +0x20c -- .text:06ce94b0.
+// Retail: 0x06ce94b0
 void CSrvEqObj::MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetype const* munition, DamageList& out)
 {
     // Hull * factor + Energy is rounded to float once; the unrounded weapon
@@ -332,15 +332,15 @@ void CSrvEqObj::MunitionHitShield(CEShield* shield, Archetype::CMunitionArchetyp
     DamageShield(shield, (float)(shield->GetWeaponModifier(munition->WeaponType) * total), out);   // vt +0x214
 }
 
-// +0x184 -- .text:06ce9500.
+// Retail: 0x06ce9500
 void CSrvEqObj::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
     // The shield pass first; a functioning shield absorbs the whole blast.
-    if (ExplosionHitShield(blast, damage))                       // vt +0x204
+    if (ExplosionHitShield(blast, damage))
         return;
-    ExplosionHitHull(blast, damage);                             // vt +0x1fc
-    ExplosionHitSubobjs(blast, damage);                          // vt +0x200
-    ExplosionHitPower(blast, damage);                            // vt +0x208
+    ExplosionHitHull(blast, damage);
+    ExplosionHitSubobjs(blast, damage);
+    ExplosionHitPower(blast, damage);
 }
 
 // Helpers local to this file.
@@ -367,7 +367,7 @@ namespace
     }
 } // namespace
 
-// +0x1fc -- .text:06ce9550.
+// Retail: 0x06ce9550
 void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
@@ -396,7 +396,7 @@ void CSrvEqObj::ExplosionHitHull(ExplosionDamageEvent const& blast, DamageList& 
     DamageHull(ce->GetArchetype()->ExplosionResistance * amount, out);   // vt +0x1b0
 }
 
-// +0x200 -- .text:06ce9690.
+// Retail: 0x06ce9690
 void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
@@ -457,7 +457,7 @@ void CSrvEqObj::ExplosionHitSubobjs(ExplosionDamageEvent const& blast, DamageLis
     }
 }
 
-// +0x208 -- .text:06ce9940.
+// Retail: 0x06ce9940
 void CSrvEqObj::ExplosionHitPower(ExplosionDamageEvent const& blast, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
@@ -533,7 +533,7 @@ bool CSrvEqObj::ExplosionHitShield(ExplosionDamageEvent const& blast, DamageList
     return shielded;
 }
 
-// +0x228 -- .text:06ce9c50.
+// Retail: 0x06ce9c50
 void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     // The stack in the pod (CECargoPod+0x4c).
@@ -578,7 +578,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.InflictorID = 0;
                     event.ObjID = 0;
                     event.Cause = DamageCause::UNKNOWN;
-                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;   // FUN_06d06cd0
+                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
                     event.InflictorID = out.InflictorID;
                     event.ObjID = GetID();
                     event.Cause = out.Cause;
@@ -637,7 +637,7 @@ void CSrvEqObj::DestroyCargo(CEquip* equip, DamageEntry::SubObjFate fate, Damage
     out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
-// +0x224 -- .text:06ce9f70.
+// Retail: 0x06ce9f70
 void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, DamageList& out)
 {
     if (equip->IsDestroyed())
@@ -684,7 +684,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
                     event.InflictorID = 0;
                     event.ObjID = 0;
                     event.Cause = DamageCause::UNKNOWN;
-                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;   // FUN_06d06cd0
+                    event.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
                     event.ObjID = GetID();
                     event.InflictorID = out.InflictorID;
                     event.Cause = out.Cause;
@@ -754,7 +754,7 @@ void CSrvEqObj::DestroyEquip(CEquip* equip, DamageEntry::SubObjFate fate, Damage
     out.AddDamageEntry(equip->GetID(), 0.0f, fate);
 }
 
-// +0x1b0 -- .text:06cea3a0.
+// Retail: 0x06cea3a0
 bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
 {
     // Only a positive amount is scaled.
@@ -776,7 +776,7 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
     return CSrvGameObject::DamageHull(amount, damage);
 }
 
-// +0x210 -- .text:06cea4a0.
+// Retail: 0x06cea4a0
 bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
 {
     if (damage == 0.0f)
@@ -851,7 +851,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
     return true;
 }
 
-// +0x214 -- .text:06cea740.
+// Retail: 0x06cea740
 bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
 {
     if (damage == 0.0f)
@@ -925,7 +925,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
     return relNew > threshold;
 }
 
-// +0x220 -- .text:06cea9f0.
+// Retail: 0x06cea9f0
 void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, DamageList& out,
                           bool withChildren)
 {
@@ -952,7 +952,7 @@ void CSrvEqObj::DestroyGroup(ArchGroup* group, DamageEntry::SubObjFate fate, Dam
     out.AddDamageEntry(group->GetID(), 0.0f, fate);
 }
 
-// +0x218 -- .text:06ceaa80.
+// Retail: 0x06ceaa80
 bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
 {
     if (damage == 0.0f)
@@ -1050,7 +1050,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
     return destroyed;
 }
 
-// +0x22c -- .text:06ceadc0.
+// Retail: 0x06ceadc0
 void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
 {
     unsigned int const linkedType = group->LinkedEquipmentType();
@@ -1076,7 +1076,7 @@ void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
     }
 }
 
-// +0x230 -- .text:06ceaea0.
+// Retail: 0x06ceaea0
 void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
 {
     CEqObj* const ce = Ceqobj();
@@ -1111,7 +1111,7 @@ void CSrvEqObj::DestroyGroupContents(ArchGroup* group, DamageList& out)
     }
 }
 
-// +0x21c -- .text:06ceafc0.
+// Retail: 0x06ceafc0
 bool CSrvEqObj::DamagePower(float damage, DamageList& out)
 {
     if (damage == 0.0f)
@@ -1173,7 +1173,7 @@ bool CSrvEqObj::IsDeathFuseBurning()
     return false;
 }
 
-// +0x188 -- .text:06ceb330.
+// Retail: 0x06ceb330
 void CSrvEqObj::ApplyDamageList(DamageList& damage)
 {
     // Re-entry is reported, not refused.
@@ -1216,7 +1216,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
             ce->GetEquipManager().CleanUp();
         }
 
-        GetOwnerSystem()->DamageObject(this, &damage);      // FUN_06d0b800
+        GetOwnerSystem()->DamageObject(this, &damage);
     }
 
     // A burning death fuse holds off causes below 0x10.
@@ -1294,7 +1294,7 @@ namespace
     }
 } // namespace
 
-// +0x234 -- .text:06ceb550.
+// Retail: 0x06ceb550
 void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entry)
 {
     CEqObj* const ce = Ceqobj();
@@ -1335,7 +1335,7 @@ void CSrvEqObj::ApplyRootEntry(DamageList const& damage, DamageEntry const& entr
     CSrvGameObject::ApplyRootDamage(entry);
 }
 
-// +0x238 -- .text:06ceb7b0.
+// Retail: 0x06ceb7b0
 void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& entry)
 {
     CEqObj* const ce = Ceqobj();
@@ -1417,7 +1417,7 @@ void CSrvEqObj::ApplyEquipEntry(DamageList const& damage, DamageEntry const& ent
     equip->SetHitPoints(entry.HitPts);
 }
 
-// +0x240 -- .text:06ceba40.
+// Retail: 0x06ceba40
 void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 {
     CEqObj* const ce = Ceqobj();
@@ -1488,7 +1488,7 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
     group->SetHitPoints(entry.HitPts);
 }
 
-// +0x23c -- .text:06cebd40.
+// Retail: 0x06cebd40
 void CSrvEqObj::ApplyPowerEntry(DamageList const& damage, DamageEntry const& entry)
 {
     CEqObj* const ce = Ceqobj();

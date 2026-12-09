@@ -20,13 +20,13 @@
 // ---------------------------------------------------------------------------
 struct ISave {
 public:
-    virtual FILE* GetFile() const = 0;                                  // +0x00
-    virtual void WriteSection(char const* name) = 0;                    // +0x04
-    virtual void WriteFloat(char const* key, float value) = 0;          // +0x08
-    virtual void WriteUInt(char const* key, unsigned int value) = 0;    // +0x0c
-    virtual void WriteInt(char const* key, int value) = 0;              // +0x10
-    virtual void WriteString(char const* key, char const* value) = 0;   // +0x14
-    virtual void WriteLine(char const* text) = 0;                       // +0x18
+    virtual FILE* GetFile() const = 0;
+    virtual void WriteSection(char const* name) = 0;
+    virtual void WriteFloat(char const* key, float value) = 0;
+    virtual void WriteUInt(char const* key, unsigned int value) = 0;
+    virtual void WriteInt(char const* key, int value) = 0;
+    virtual void WriteString(char const* key, char const* value) = 0;
+    virtual void WriteLine(char const* text) = 0;
 
 protected:
     ~ISave() {}   // non-virtual and protected: retail has no destructor slot.

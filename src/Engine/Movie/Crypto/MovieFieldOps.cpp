@@ -66,6 +66,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06ac3110
 long __stdcall Movie_ZeroFieldGroups(unsigned int* dest, int groups, int* field)
 {
     unsigned int dwords = Movie_GroupBytes(field, groups) >> 2;
@@ -77,6 +78,7 @@ long __stdcall Movie_ZeroFieldGroups(unsigned int* dest, int groups, int* field)
     return 1;
 }
 
+// Retail: 0x06ac3140
 long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, int groups, int* field)
 {
     unsigned int dwords = Movie_GroupBytes(field, groups) >> 2;
@@ -112,6 +114,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06ac2690
 long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock)
 {
     MovieFieldRecord* record = (MovieFieldRecord*)fieldBlock;
@@ -201,11 +204,13 @@ long __stdcall Movie_CopyAndReduceLimbs(unsigned int* src, unsigned int count, u
     return 1;
 }
 
+// Retail: 0x06ac28c0
 long  MovieFieldHolder::HresultIfNonZero()
 {
     return Movie_CodeFromFlag((unsigned int)(m_Context != 0));
 }
 
+// Retail: 0x06ac28e0
 long  MovieFieldHolder::HresultIfNonZeroLocked()
 {
     long result;
@@ -215,6 +220,7 @@ long  MovieFieldHolder::HresultIfNonZeroLocked()
     return result;
 }
 
+// Retail: 0x06ac2910
 void  MovieFieldHolder::AllocateFieldContext()
 {
     MovieFieldContext* object;
@@ -232,6 +238,7 @@ void  MovieFieldHolder::AllocateFieldContext()
     }
 }
 
+// Retail: 0x06ac2970
 long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* limbsA, unsigned int* limbsB, unsigned int* limbsC, unsigned int* limbsD, int nonNullA, int nonNullB)
 {
     long built;
@@ -275,6 +282,7 @@ long __stdcall Movie_BuildFieldContext(MovieFieldContext* object, unsigned int* 
     return E_FAIL;
 }
 
+// Retail: 0x06ac2ae0
 MovieFieldHolder::MovieFieldHolder()
 {
     if (g_MovieGraphLockInit == 0)
@@ -287,6 +295,7 @@ MovieFieldHolder::MovieFieldHolder()
     LeaveCriticalSection(&g_MovieGraphLock);
 }
 
+// Retail: 0x06ac2b30
 void  MovieFieldHolder::ReleaseFieldContext()
 {
     void* block;
@@ -304,6 +313,7 @@ long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int expone
     return ExponentiateSlidingWindow(base, 4, 0x3c, exponent, exponentCount, dest, fieldHolder);
 }
 
+// Retail: 0x06ac2b90
 long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
 {
     // Stack image of SUB ESP,0xDC. Adjacent 5-dword slots so a 10-dword
@@ -382,6 +392,7 @@ long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed,
     return 0;
 }
 
+// Retail: 0x06ac2de0
 long __stdcall Movie_ReduceExpandedRows(unsigned int* value, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
     unsigned char rows[0x988];
@@ -389,6 +400,7 @@ long __stdcall Movie_ReduceExpandedRows(unsigned int* value, void* exponent, int
     return ExponentiateSlidingWindow(rows, 4, 0x3c, exponent, exponentCount, dest, fieldHolder);
 }
 
+// Retail: 0x06ac2e40
 long  MovieFieldHolder::MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
 {
     long result;
@@ -398,6 +410,7 @@ long  MovieFieldHolder::MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int*
     return result;
 }
 
+// Retail: 0x06ac2e80
 long  MovieFieldHolder::RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords)
 {
     struct Frame
@@ -445,6 +458,7 @@ long  MovieFieldHolder::RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int*
     return Movie_CodeFromFlag((unsigned int)Movie_StoreLowFourLimbs(frame.Local28, outWords, (int*)&context->Record));
 }
 
+// Retail: 0x06ac3000
 long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest, int* holder)
 {
     unsigned int local[5];
@@ -458,6 +472,7 @@ long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest,
     return 1;
 }
 
+// Retail: 0x06ac3060
 long  MovieFieldHolder::RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords)
 {
     long result;
@@ -467,6 +482,7 @@ long  MovieFieldHolder::RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigne
     return result;
 }
 
+// Retail: 0x06ac30a0
 long __stdcall Movie_AddFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* sum, int* field)
 {
     int kind = field[2];
@@ -491,6 +507,7 @@ long __stdcall Movie_AddFieldLimbs(unsigned int* left, unsigned int* right, unsi
     return 1;
 }
 
+// Retail: 0x06ac3170
 long __stdcall Movie_MultiplyAfterUnary(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* field)
 {
     unsigned int work[64];
@@ -504,6 +521,7 @@ long __stdcall Movie_MultiplyAfterUnary(unsigned int* left, unsigned int* right,
     return 0;
 }
 
+// Retail: 0x06ac31d0
 long __stdcall Movie_FieldLimbsEqual(int leftAddr, int rightAddr, int* field)
 {
     int count;
@@ -531,6 +549,7 @@ long __stdcall Movie_FieldLimbsEqual(int leftAddr, int rightAddr, int* field)
     }
 }
 
+// Retail: 0x06ac3220
 long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, int* field)
 {
     int signedValue = (int)value;
@@ -559,6 +578,7 @@ long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, 
 }
 
 // The modulus record keeps its limb count at [0x40] and its one at [0x451] (byte +0x1144).
+// Retail: 0x06ac32b0
 long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
 {
     MovieField* header = (MovieField*)field;
@@ -582,6 +602,7 @@ long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
     return 1;
 }
 
+// Retail: 0x06ac3300
 long __stdcall Movie_FieldUnaryByKind(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
     unsigned int workLow[64];
@@ -628,6 +649,7 @@ long __stdcall Movie_FieldUnaryByKind(unsigned int* source, unsigned int* dest, 
     return 0;
 }
 
+// Retail: 0x06ac3450
 long __stdcall Movie_FieldLimbsAreZero(int element, int* field)
 {
     int count;
@@ -649,6 +671,7 @@ long __stdcall Movie_FieldLimbsAreZero(int element, int* field)
     return 1;
 }
 
+// Retail: 0x06ac3490
 long __stdcall Movie_MultiplyFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field)
 {
     unsigned int kind = field[2];
@@ -668,6 +691,7 @@ long __stdcall Movie_MultiplyFieldLimbs(unsigned int* left, unsigned int* right,
     return 0;
 }
 
+// Retail: 0x06ac3500
 long __stdcall Movie_MultiplyThenAddField(unsigned int* left, unsigned int* right, unsigned int* addend, unsigned int* dest, unsigned int* field)
 {
     unsigned int work[64];
@@ -681,6 +705,7 @@ long __stdcall Movie_MultiplyThenAddField(unsigned int* left, unsigned int* righ
     return 0;
 }
 
+// Retail: 0x06ac3570
 long __stdcall Movie_NegateFieldLimbs(unsigned int* source, unsigned int* dest, int* field)
 {
     int kind = field[2];
@@ -697,6 +722,7 @@ long __stdcall Movie_NegateFieldLimbs(unsigned int* source, unsigned int* dest, 
     return 0;
 }
 
+// Retail: 0x06ac35c0
 unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
     unsigned int kind = field[2];
@@ -734,6 +760,7 @@ unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int
     return ok;
 }
 
+// Retail: 0x06ac3660
 long __stdcall Movie_SubtractFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* difference, int* field)
 {
     int kind = field[2];
@@ -758,6 +785,7 @@ long __stdcall Movie_SubtractFieldLimbs(unsigned int* left, unsigned int* right,
     return 1;
 }
 
+// Retail: 0x06ac36d0
 long __stdcall Movie_ShiftFieldLimbs(unsigned int* source, unsigned int shift, int dest, unsigned int* field)
 {
     unsigned int low[64];
@@ -785,6 +813,7 @@ long __stdcall Movie_ShiftFieldLimbs(unsigned int* source, unsigned int shift, i
     return flag;
 }
 
+// Retail: 0x06ac3790
 long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned int* field)
 {
     unsigned int power[64];
@@ -860,6 +889,7 @@ long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned in
     }
 }
 
+// Retail: 0x06ac38d0
 long __stdcall Movie_MultiplyBinaryField(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field)
 {
     unsigned int copy2Raw[257];
@@ -927,6 +957,7 @@ long __stdcall Movie_MultiplyBinaryField(unsigned int* left, unsigned int* right
     return square != 0 ? 1 : 0;
 }
 
+// Retail: 0x06ac3b80
 long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field)
 {
     unsigned int kind = field[2];
@@ -1009,9 +1040,9 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
 // Retail size 0x304.
 struct MovieModulusBuildBlock
 {
-    unsigned int Dividend[0x60];  // +0x000
-    unsigned int Quotient[0x21];  // +0x180
-    unsigned int Remainder[0x40]; // +0x204
+    unsigned int Dividend[0x60];
+    unsigned int Quotient[0x21];
+    unsigned int Remainder[0x40];
 };
 
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)

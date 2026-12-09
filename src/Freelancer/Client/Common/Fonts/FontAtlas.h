@@ -21,7 +21,7 @@ struct FontAtlasPage
     unsigned PageH;         // +0x08 power-of-two
     unsigned ContentH;      // +0x0c measured string height (cache key)
     int SrcX;               // +0x10 offset into string bitmap
-    int SrcY;               // +0x14
+    int SrcY;
     unsigned UsedW;         // +0x18 tile used width
     unsigned UsedH;         // +0x1c tile used height
     FontAtlasPage* NextX;  // +0x20 horizontal sibling

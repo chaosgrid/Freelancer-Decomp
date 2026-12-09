@@ -54,7 +54,8 @@ public:
         ResetChecked();
     }
 
-    // FUN_06c2a970: the reset, then the library Released and cleared.
+    // The reset, then the library Released and cleared.
+    // Retail: 0x06c2a970
     ~CSphereHandle()
     {
         Reset();
@@ -65,7 +66,7 @@ public:
         }
     }
 
-    // FUN_06c2a9b0.
+    // Retail: 0x06c2a9b0
     int Reset()
     {
         Radius = -1.0f;
@@ -90,7 +91,8 @@ public:
         return 0;
     }
 
-    // FUN_06c2a9a0: the reset's result as 0 (>= 0) or -1.
+    // The reset's result as 0 (>= 0) or -1.
+    // Retail: 0x06c2a9a0
     int ResetChecked()
     {
         return (Reset() >= 0) ? 0 : -1;
@@ -234,11 +236,12 @@ public:
                 }
             }
         }
-        file->OpenNode(".."); // DAT_06c37250
+        file->OpenNode("..");
         return 0;
     }
 
-    // FUN_06c2b020: no AddRef; *Out is left untouched on a miss.
+    // No AddRef; *Out is left untouched on a miss.
+    // Retail: 0x06c2b020
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         if (Iids::Equal(iid, Iids::g_MatHookUp))
@@ -249,7 +252,8 @@ public:
         return (Genresult)-1;
     }
 
-    // FUN_06c2b100: returns 1.
+    // Returns 1.
+    // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
         return 1;
@@ -358,7 +362,7 @@ namespace
 // A material slot; the first slot also owns the shared sphere geometry.
 struct SphereMaterialSlot
 {
-    IMaterial* Material;        // +0x00
+    IMaterial* Material;
     unsigned long BaseVertex;   // +0x04 FUN_06c2c690 argument 4; IMaterial::Submit Start
     unsigned long VertexCount;  // +0x08 vertices written by FUN_06c2c690; Submit Count
     unsigned short* Indices;    // +0x0C realloc'd by FUN_06c2c690, freed by FUN_06c2c660;
@@ -374,7 +378,7 @@ struct SphereMaterialSlot
     {
     }
 
-    // FUN_06c2c660.
+    // Retail: 0x06c2c660
     void ReleaseContents()
     {
         if (Material != nullptr)
@@ -723,7 +727,7 @@ public:
             return 1;
         }
 
-        // FUN_06c2b350.
+        // Retail: 0x06c2b350
         int DACOM_API HookUpMaterials() override
         {
             return m_Owner->HookUpMaterials();
@@ -731,14 +735,14 @@ public:
     };
 
 private:
-    CHook m_Hook;                   // +0x04
+    CHook m_Hook;
     unsigned long m_Flags;          // +0x08 bit 1: rebuild requested (SetMaxTessellationLevel /
                                   //       SetRadius / RequestRebuild); FUN_06c2c430 clears it
                                   //       and sets bit 0 after a rebuild
     float m_Radius;                 // +0x0C archetype radius (Set/GetRadius); the tessellation
                                   //       radius and the level formula's scale
-    CSphereHandle* m_Arch;          // +0x10
-    InstanceIndex m_InstID;                 // +0x14
+    CSphereHandle* m_Arch;
+    InstanceIndex m_InstID;
     float m_LODDistanceScale;             // +0x18 1.5f (Set/GetLODDistanceScale). The draw multiplies
                                   //       the camera distance by it before the level update; the
                                   //       exe's level_of_detail option writes it
@@ -779,7 +783,7 @@ public:
         Reset();
     }
 
-    // FUN_06c2b3c0.
+    // Retail: 0x06c2b3c0
     int Reset()
     {
         m_Flags = 0;
@@ -928,12 +932,12 @@ public:
         {
             Transform product;
             MathEngineCached(g_MathSphere)->MulTransform(product, *mat, *world);
-            const Transform local = product; // FUN_06c2c610
+            const Transform local = product;
             MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, local);
         }
         else
             MathEngineCached(g_MathSphere)->MulTransform(modelview, *view, *world);
-        Transform oriented = modelview;  // FUN_06c2c610
+        Transform oriented = modelview;
         Transform pipelined = oriented;
         const float scaledRadius = m_Arch->Scale * m_Arch->Radius;
         const float archRadius = m_Arch->Radius;
@@ -958,7 +962,7 @@ public:
         }
 
         const Vector* cameraPos = camera->GetPosition();
-        Vector toCamera; // FUN_06c25cc0
+        Vector toCamera;
         toCamera.x = cameraPos->x - world->translation.x;
         toCamera.y = cameraPos->y - world->translation.y;
         toCamera.z = cameraPos->z - world->translation.z;
@@ -1109,7 +1113,7 @@ public:
                                (double)toCamera.x * corners[corner].x;
             visible[corner] = (dot > atmosphereThreshold) ? 1 : 0;
         }
-        context.MaterialContext = g_Engine; // DAT_06c37d4c
+        context.MaterialContext = g_Engine;
         Transform atmosphereWorld;
         for (int face = 0; face < 6; ++face)
         {
@@ -1140,7 +1144,8 @@ public:
         return true;
     }
 
-    // FUN_06c2c230: no AddRef; *Out is left untouched on a miss.
+    // No AddRef; *Out is left untouched on a miss.
+    // Retail: 0x06c2c230
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         if (Iids::Equal(iid, Iids::g_SphereMesh))
@@ -1156,7 +1161,8 @@ public:
         return (Genresult)-1;
     }
 
-    // FUN_06c2b100: returns 1 -- the plugin's instance map owns the object.
+    // Returns 1 -- the plugin's instance map owns the object.
+    // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
         return 1;
@@ -1167,21 +1173,21 @@ public:
         return 1;
     }
 
-    // LAB_06c2c2a0.
+    // Retail: 0x06c2c2a0
     int DACOM_API SetLODDistanceScale(float value) override
     {
         m_LODDistanceScale = value;
         return 0;
     }
 
-    // LAB_06c2c2b0.
+    // Retail: 0x06c2c2b0
     int DACOM_API GetLODDistanceScale(float* out) override
     {
         *out = m_LODDistanceScale;
         return 0;
     }
 
-    // LAB_06c2c2d0.
+    // Retail: 0x06c2c2d0
     int DACOM_API NoOp05(void* /*Arg*/) override
     {
         return 0;
@@ -1193,7 +1199,7 @@ public:
         return 0;
     }
 
-    // LAB_06c2c2e0.
+    // Retail: 0x06c2c2e0
     int DACOM_API SetMaxTessellationLevel(int value) override
     {
         m_LevelMax = value;
@@ -1201,14 +1207,14 @@ public:
         return 0;
     }
 
-    // LAB_06c2c300.
+    // Retail: 0x06c2c300
     int DACOM_API GetMaxTessellationLevel(int* out) override
     {
         *out = m_LevelMax;
         return 0;
     }
 
-    // LAB_06c2c320.
+    // Retail: 0x06c2c320
     int DACOM_API SetRadius(float value) override
     {
         m_Radius = value;
@@ -1216,28 +1222,29 @@ public:
         return 0;
     }
 
-    // LAB_06c2c340.
+    // Retail: 0x06c2c340
     int DACOM_API GetRadius(float* out) override
     {
         *out = m_Radius;
         return 0;
     }
 
-    // LAB_06c2c360: returns -1; the argument is not read.
+    // Returns -1; the argument is not read.
+    // Retail: 0x06c2c360
     int DACOM_API RequestRebuild(void* /*Arg*/) override
     {
         m_Flags |= 2;
         return -1;
     }
 
-    // LAB_06c2c370.
+    // Retail: 0x06c2c370
     int DACOM_API GetMaterialCount(int* outCount) override
     {
         *outCount = (int)(m_MaterialSlots.size());
         return 0;
     }
 
-    // LAB_06c2c390.
+    // Retail: 0x06c2c390
     int DACOM_API SetMaterial(int index, IMaterial* material) override
     {
         int position = 0;
@@ -1260,7 +1267,7 @@ public:
         return -1;
     }
 
-    // LAB_06c2c3e0.
+    // Retail: 0x06c2c3e0
     int DACOM_API GetMaterial(int index, IMaterial** out) override
     {
         *out = nullptr;
@@ -1462,7 +1469,8 @@ public:
                    : 0;
     }
 
-    // LAB_06c29ff0. The sphere plugin binds nothing.
+    // The sphere plugin binds nothing.
+    // Retail: 0x06c29ff0
     int DACOM_API BindMeshInstance(InstanceIndex /*Inst*/, void* /*Handle*/) override
     {
         return -1;

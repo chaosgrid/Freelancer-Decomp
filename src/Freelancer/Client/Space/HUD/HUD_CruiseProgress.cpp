@@ -47,7 +47,7 @@ CHUD_CruiseProgress::~CHUD_CruiseProgress()
 bool CHUD_CruiseProgress::Create(CWin3D* newParent, void* data)
 {
     // FUN_004d5db0 (this = the WinControl face).
-    Vector const textPos = {-0.243f, -0.263f, 0.0f}; // 0xbe78d4fe, 0xbe86a7f0, 0
+    Vector const textPos = {-0.243f, -0.263f, 0.0f};
     m_CruiseProgressText = CreateTextControl("CruiseProgressText", "SubHeader", &textPos, nullptr,
                                            0.485f, 0.04f, 0.9f, 0, FONT_ALIGN_CENTER, 0, 1);
 
@@ -92,24 +92,24 @@ void CHUD_CruiseProgress::UpdateInactive()
 void CHUD_CruiseProgress::Draw()
 {
     // LAB_004d5eb0 (this = the WinControl face).
-    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)     // FUN_005792b0(6)
+    if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
     {
         return;
     }
-    if (GetGameOption(GAME_OPT_HUD) == 0)                // FUN_005792b0(0xa)
+    if (GetGameOption(GAME_OPT_HUD) == 0)
     {
         return;
     }
-    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
         return;
     }
-    if (GetClientMouseCursorDrawFlag() == 0)            // FUN_0041dd90
+    if (GetClientMouseCursorDrawFlag() == 0)
     {
         return;
     }
-    if (IsLetterboxVisible())                           // FUN_0041a3e0
+    if (IsLetterboxVisible())
     {
         return;
     }
@@ -154,7 +154,7 @@ void CHUD_CruiseProgress::Draw()
     {
         // The countdown before the charge starts.
         m_Charging = 0;
-        text->SetCachedDraw(0, 0);                                      // FUN_0058ad70
+        text->SetCachedDraw(0, 0);
         text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteRed), 1);
         int const seconds = (int)ceil(-(double)elapsed); // ftol
         // Retail's format is u"%s - %d%" (0x005d7fdc). VC6 msvcrt's _woutput leaves its format
@@ -177,7 +177,7 @@ void CHUD_CruiseProgress::Draw()
     text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPaletteCyan), 1);
     // 100.0f (0x005ca230), 0.5 (double 0x005c75e8), ftol.
     int const percent = (int)((double)ratio * 100.0 + 0.5);
-    swprintf(line, 0x3c, L"%s - %d%%", m_ChargingCaption, percent);   // u"%s - %d%%" 0x005d7fc8
+    swprintf(line, 0x3c, L"%s - %d%%", m_ChargingCaption, percent);
     text->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(line), 0);
     text->Draw();
 }

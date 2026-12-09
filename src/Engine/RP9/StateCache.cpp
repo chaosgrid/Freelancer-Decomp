@@ -106,7 +106,8 @@ namespace
     // FUN_06d2c01a: DAT_06d728cc = map<handle, record> (keys compared unsigned).
     std::map<unsigned long, Rp9LightRecord> g_LightRecords;
 
-    // FUN_06d2c553: take an index from the pool, growing it by 0x10 (with a warning) when full.
+    // Take an index from the pool, growing it by 0x10 (with a warning) when full.
+    // Retail: 0x06d2c553
     int LightIndexAlloc()
     {
         const unsigned int size = (unsigned int)(g_LightIndexPool.size());
@@ -130,7 +131,7 @@ namespace
         return index;
     }
 
-    // FUN_06d2c7a2.
+    // Retail: 0x06d2c7a2
     void LightIndexFree(int index)
     {
         --g_LightIndexUsed;
@@ -152,8 +153,9 @@ namespace
         return &it->second;
     }
 
-    // FUN_06d2be34 (cdecl): queue a record for the next flush once per generation, and only when
+    // Queue a record for the next flush once per generation, and only when
     // its enable state changes or it is on with data to resend.
+    // Retail: 0x06d2be34
     void LightQueueDirty(Rp9LightManager* manager, Rp9LightRecord* record)
     {
         if (record->Generation == manager->GetGeneration())

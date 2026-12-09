@@ -33,6 +33,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x063327f0
 Vector ICRSplineSegment::CalculateSplineVector(float t)
 {
     // T*T is stored as float (FST); T^3 multiplies the unrounded T*T by T on the stack.

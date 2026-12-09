@@ -15,13 +15,13 @@ namespace
 	const UINT INFO_TIMER_PERIOD = 2000;
 } // namespace
 
-// .text:004074c0
+// Retail: 0x004074c0
 CServerInfoDlg::CServerInfoDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004075b0
+// Retail: 0x004075b0
 void CServerInfoDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_INFO_TREE, m_InfoTree);
@@ -41,13 +41,15 @@ void CServerInfoDlg::OnClose()
 	ShowWindow(SW_HIDE);
 }
 
-// .text:004079c0 — the timer does nothing.
+// The timer does nothing.
+// Retail: 0x004079c0
 void CServerInfoDlg::OnTimer(UINT_PTR idEvent)
 {
 	Default();
 }
 
-// .text:004079d0 — after the default creation starts a 2-second timer.
+// After the default creation starts a 2-second timer.
+// Retail: 0x004079d0
 int CServerInfoDlg::OnCreate(LPCREATESTRUCT createInfo)
 {
 	if ((int)Default() == -1)
@@ -58,7 +60,8 @@ int CServerInfoDlg::OnCreate(LPCREATESTRUCT createInfo)
 	return 0;
 }
 
-// .text:00407a00 — keeps the tree's left/top margin on the right and bottom too.
+// Keeps the tree's left/top margin on the right and bottom too.
+// Retail: 0x00407a00
 void CServerInfoDlg::OnSize(UINT type, int width, int height)
 {
 	Default();

@@ -44,11 +44,11 @@ public:
 protected:
 	DECLARE_MESSAGE_MAP()
 
-	HANDLE m_Mutex;                        // +0xf4
-	int m_Load;                            // +0xf8
-	bool m_AverageDirty;                  // +0xfc
-	int m_LoadHistory[LOAD_HISTORY_SIZE];    // +0x100
-	int m_LoadHistoryIndex;                // +0x200
-	int m_AverageLoad;                     // +0x204
-	ServerStats m_Stats;                   // +0x208
+	HANDLE m_Mutex;
+	int m_Load;
+	bool m_AverageDirty;
+	int m_LoadHistory[LOAD_HISTORY_SIZE];
+	int m_LoadHistoryIndex;
+	int m_AverageLoad;
+	ServerStats m_Stats;
 };

@@ -2,10 +2,10 @@
 //
 // The controller is implemented in BasePop.cpp.
 //
-// Retail: Content.dll, TU18 (06eb2670-06eb3ec0).
+// Retail: Content.dll.
 
 #pragma once
 
-// FUN_06eb3390: true when the BasePop instance (DAT_06fcef08) tracks room NPCs for this
+// True when the BasePop instance (DAT_06fcef08) tracks room NPCs for this
 // player. Retail caller: BaseSupport.
 bool __cdecl BasePopHasPlayer(unsigned int playerID);

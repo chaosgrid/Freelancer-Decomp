@@ -42,8 +42,8 @@
 #include "../ivp_physics/ivp_real_object.h"
 #include "ivp_mindist.h"
 #include "ivp_compact_ledge.h"
-#include "ivp_compact_ledge_solver.h" // calc_hesse_vec_object_not_normized (FUN_0635b940)
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (IVP_Sweep_Frame_Cache::Init)
+#include "ivp_compact_ledge_solver.h"
+#include "../ivp_utility/ivp_signed_byte.h"
 
 #include <cmath>
 
@@ -581,8 +581,10 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 namespace
 {
     float SweepToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
-    float SweepToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; }            // DAT_0658aa10
-    float SweepToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; } // DAT_0658ab34
+    // Retail: 0x0658aa10
+    float SweepToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; }
+    // Retail: 0x0658ab34
+    float SweepToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; }
 
     // FUN_0635b940 (unnormalised face normal) is
     // IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized.
@@ -603,9 +605,9 @@ namespace
     class IVP_Sweep_PointPlane_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point PointA;   // +0x14
-        IVP_U_Point Normal;   // +0x24
-        IVP_U_Point Anchor;   // +0x34
+        IVP_U_Point PointA;
+        IVP_U_Point Normal;
+        IVP_U_Point Anchor;
 
         // LAB_0635d5b0, the largest of the nine and installed by every driver but
         // FUN_0635e1d0. Signed distance of a point on A from a plane carried by B:
@@ -619,7 +621,7 @@ namespace
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point Position;
-            FrameA->vmult4(&PointA, &Position); // 0635d5c3
+            FrameA->vmult4(&PointA, &Position);
 
             const IVP_U_Point *P34 = &Anchor;
             const double Px = P34->k[0];
@@ -665,12 +667,13 @@ namespace
     class IVP_Sweep_EdgeNormal_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point Direction;   // +0x14
-        IVP_U_Point Normal;      // +0x24
+        IVP_U_Point Direction;
+        IVP_U_Point Normal;
 
-        // LAB_0635da20: P24 rotated by FrameB, re-expressed in FrameA's local
+        // P24 rotated by FrameB, re-expressed in FrameA's local
         // space (vimult), then dotted with the fixed local direction P14.
         // Retail's association order, returned unrounded.
+        // Retail: 0x0635da20
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             const IVP_U_Point *P0 = &Direction;
@@ -707,11 +710,11 @@ namespace
     class IVP_Sweep_EdgeEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point PositionA;    // +0x14
-        IVP_U_Point DirectionA;   // +0x24
-        IVP_U_Point PositionB;    // +0x34
-        IVP_U_Point DirectionB;   // +0x44
-        float Scale;              // +0x54
+        IVP_U_Point PositionA;
+        IVP_U_Point DirectionA;
+        IVP_U_Point PositionB;
+        IVP_U_Point DirectionB;
+        float Scale;
 
         // LAB_0635e080: the signed distance between two skew lines along their
         // common perpendicular, times the stored scale at +0x54.
@@ -760,8 +763,8 @@ namespace
     class IVP_Sweep_EdgeParallel_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point DirectionA;   // +0x14
-        IVP_U_Point DirectionB;   // +0x24
+        IVP_U_Point DirectionA;
+        IVP_U_Point DirectionB;
 
         // LAB_0635e160: |cross(FrameA->vmult(P14), FrameB->vmult(P24))|^2, the
         // parallel-edge guard for LAB_0635e080 (the quantity it divides by).
@@ -790,8 +793,8 @@ namespace
     class IVP_Sweep_EdgeFace_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point Direction;   // +0x14
-        IVP_U_Point Normal;      // +0x24
+        IVP_U_Point Direction;
+        IVP_U_Point Normal;
 
         // LAB_0635d6d0: dot(FrameA->vmult(P14), FrameB->vmult(P24)), both through
         // FUN_06348580; retail's association order, returned unrounded.
@@ -831,11 +834,11 @@ namespace
     class IVP_Sweep_VertexEdgeMoment_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        float Bias;                // +0x14
-        IVP_U_Point PointA;        // +0x18
-        IVP_U_Point PointB;        // +0x28
-        IVP_U_Point DirectionB;    // +0x38
-        IVP_U_Point MeasureB;      // +0x48
+        float Bias;
+        IVP_U_Point PointA;
+        IVP_U_Point PointB;
+        IVP_U_Point DirectionB;
+        IVP_U_Point MeasureB;
 
         // LAB_0635d950.
         //   Delta  = FrameB->vmult4(P28) - FrameA->vmult4(P18)
@@ -886,10 +889,10 @@ namespace
     class IVP_Sweep_EdgeFanEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point PositionA;     // +0x14
-        IVP_U_Point DirectionA;    // +0x24
-        IVP_U_Point PositionB;     // +0x34
-        IVP_U_Point DirectionB;    // +0x44
+        IVP_U_Point PositionA;
+        IVP_U_Point DirectionA;
+        IVP_U_Point PositionB;
+        IVP_U_Point DirectionB;
 
         // LAB_0635d830.
         //   Delta = FrameA->vmult4(P14) - FrameB->vmult4(P34)
@@ -936,9 +939,10 @@ namespace
     };
 
     // ------------------------------------------------------------------------
-    // FUN_06347e60, thiscall, result unrounded in ST0. The (x*x + y*y) + z*z
+    // Result unrounded in ST0. The (x*x + y*y) + z*z
     // association order is retail's.
     // ------------------------------------------------------------------------
+    // Retail: 0x06347e60
     double SweepPointLength(const IVP_U_Float_Point *Point)
     {
         return std::sqrt(((double)(Point->X) * Point->X
@@ -961,9 +965,9 @@ namespace
     class IVP_Sweep_CenterDistance_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point PointA;   // +0x14
-        IVP_U_Point PointB;   // +0x24
-        IVP_U_Point Axis;     // +0x34
+        IVP_U_Point PointA;
+        IVP_U_Point PointB;
+        IVP_U_Point Axis;
 
         // LAB_0635d720.
         //   Delta     = FrameB->vmult4(P24) - FrameA->vmult4(P14)
@@ -987,7 +991,7 @@ namespace
 
             const IVP_U_Point *Direction = &Axis;
             const double Projected = ((DeltaY * Direction->k[1] + DeltaZ * Direction->k[2]) + DeltaX * Direction->k[0]) *
-                                     (double)(1.2f); // DAT_063a5668
+                                     (double)(1.2f);
             if (std::fabs(Projected) * Projected < QuadLength)
             {
                 return Projected;
@@ -1016,9 +1020,9 @@ namespace
     class IVP_Sweep_VertexFanEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
-        IVP_U_Point PointOther;   // +0x14
-        IVP_U_Point PointSelf;    // +0x24
-        IVP_U_Point Direction;    // +0x34
+        IVP_U_Point PointOther;
+        IVP_U_Point PointSelf;
+        IVP_U_Point Direction;
 
         // LAB_0635d7b0: dot(FrameB->vmult4(P24) - FrameA->vmult4(P14),
         // FrameB->vmult(P34)) -- LAB_0635d5b0 with the difference reversed.
@@ -1082,7 +1086,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
     // normize's return is ignored, so a zero-area triangle leaves the normal
     // unnormalized rather than zeroed.
     IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(
-        Edge, SideB->Ledge, &Evaluator.Normal); // FUN_0635b940
+        Edge, SideB->Ledge, &Evaluator.Normal);
     Evaluator.Normal.normize();
 
     // A zero ClosingBound yields an unguarded infinity, as in retail.
@@ -1180,7 +1184,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     VertexFace.Anchor.set(VertexB->X, VertexB->Y, VertexB->Z);
 
     IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(
-        EdgeB, SideB->Ledge, &VertexFace.Normal); // FUN_0635b940
+        EdgeB, SideB->Ledge, &VertexFace.Normal);
     VertexFace.Normal.normize();
 
     VertexFace.MaxRelativeSpeed = this->ClosingBound;
@@ -1502,7 +1506,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
         // B's -- that asymmetry is the point of the test.
         IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(
             FanEdge[FanIndex], FanSide[FanIndex]->Ledge,
-            &EdgeFace.Normal); // FUN_0635b940
+            &EdgeFace.Normal);
         EdgeFace.Normal.normize();
 
         // Core is the FIRST cache's. Unlike FUN_0635da70's similar term,
@@ -1629,7 +1633,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
                    WorldVertexB.k[2] - WorldVertexA.k[2]);
 
     IVP_U_Point WorldMoment;
-    WorldMoment.calc_cross_product(&Separation, &WorldDirectionB); // FUN_0628bed0
+    WorldMoment.calc_cross_product(&Separation, &WorldDirectionB);
 
     // Back into B's frame (FUN_0634d970, transposed rotation).
     SideB->Source->WorldTransform.vimult(&WorldMoment, &Moment.MeasureB);
@@ -2179,7 +2183,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
             ((double)(DeltaX) * DeltaX + DeltaZExt * DeltaZExt)
             + DeltaYExt * DeltaYExt);
 
-        const double InverseLength = IVP_InvSqrtFloat(QuadLength); // FUN_06347df0
+        const double InverseLength = IVP_InvSqrtFloat(QuadLength);
 
         FanEdge.Direction.set((float)(DeltaX * InverseLength),
                               (float)(DeltaY * InverseLength),
@@ -2414,10 +2418,11 @@ namespace
 } // namespace
 
 // ============================================================================
-// LAB_0635fd10 -- IVP_SweepEstimate_BallVsLedge
+// IVP_SweepEstimate_BallVsLedge
 // __cdecl. Side A is a ball, side B a ledge; the arm is chosen by
 // ShapeTypeB alone.
 // ============================================================================
+// Retail: 0x0635fd10
 void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 {
     IVP_Ledge_Mindist *const Mindist = Ctx->Mindist;
@@ -2456,7 +2461,7 @@ void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
         Ctx->EstimateBallVsLedgeFaceContact(FeatureB, SourceA, &SideB);
         break;
     default:
-        SweepEstimatorUnreachable(); // :0635fdbe
+        SweepEstimatorUnreachable();
         break;
     }
 
@@ -2468,9 +2473,10 @@ void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 }
 
 // ============================================================================
-// FUN_0635fe30 -- IVP_SweepEstimate_BallVsBall
+// IVP_SweepEstimate_BallVsBall
 // No ledge, no feature edge, no shape switch.
 // ============================================================================
+// Retail: 0x0635fe30
 void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
 {
     IVP_Ledge_Mindist *const Mindist = Ctx->Mindist;
@@ -2495,12 +2501,13 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
 }
 
 // ============================================================================
-// LAB_0635fef0 -- IVP_SweepEstimate_LedgeVsLedge
+// IVP_SweepEstimate_LedgeVsLedge
 // Both sides are ledges; which synapse is "A" is chosen at run time by
 // StateFlags bit 8 (TagB is TagA with bit 0 toggled). The `& 3` is kept
 // rather than `& 1` because it is what retail computes, so a StateFlags with
 // bit 9 set indexes the same place as in retail.
 // ============================================================================
+// Retail: 0x0635fef0
 void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 {
     IVP_Ledge_Mindist *const Mindist = Ctx->Mindist;
@@ -2553,7 +2560,7 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
             Ctx->EstimateLedgeVertexVsLedgeFaceContact(FeatureA, FeatureB, &SideA, &SideB);
             break;
         default:
-            SweepEstimatorUnreachable(); // :0636000a
+            SweepEstimatorUnreachable();
             break;
         }
         break;
@@ -2564,11 +2571,11 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
         }
         else
         {
-            SweepEstimatorUnreachable(); // :0635ffd1
+            SweepEstimatorUnreachable();
         }
         break;
     default:
-        SweepEstimatorUnreachable(); // :0635ffbb
+        SweepEstimatorUnreachable();
         break;
     }
 
@@ -2579,16 +2586,18 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 }
 
 // ============================================================================
-// LAB_06360080 -- IVP_SweepEstimate_Unreachable: a null store, then RET.
+// IVP_SweepEstimate_Unreachable: a null store, then RET.
 // ============================================================================
+// Retail: 0x06360080
 void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context * /*Ctx*/)
 {
     SweepEstimatorUnreachable();
 }
 
 // ============================================================================
-// FUN_06360090 -- IVP_InitSweepEstimatorTable
+// IVP_InitSweepEstimatorTable
 // ============================================================================
+// Retail: 0x06360090
 void IVP_InitSweepEstimatorTable()
 {
     // REP STOSD of the trap over all sixteen slots. The last explicit store
@@ -2600,25 +2609,25 @@ void IVP_InitSweepEstimatorTable()
 
     // Retail's store order. Eight of these eleven re-store the trap; kept to
     // show that retail writes the array exhaustively.
-    G_SweepEstimatorTable[3]  = &IVP_SweepEstimate_Unreachable;  // :063600a7
-    G_SweepEstimatorTable[4]  = &IVP_SweepEstimate_Unreachable;  // :063600ac
-    G_SweepEstimatorTable[6]  = &IVP_SweepEstimate_Unreachable;  // :063600b1
-    G_SweepEstimatorTable[7]  = &IVP_SweepEstimate_Unreachable;  // :063600b6
-    G_SweepEstimatorTable[8]  = &IVP_SweepEstimate_Unreachable;  // :063600bb
-    G_SweepEstimatorTable[9]  = &IVP_SweepEstimate_Unreachable;  // :063600c0
-    G_SweepEstimatorTable[10] = &IVP_SweepEstimate_Unreachable;  // :063600c5
-    G_SweepEstimatorTable[11] = &IVP_SweepEstimate_Unreachable;  // :063600ca
+    G_SweepEstimatorTable[3]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[4]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[6]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[7]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[8]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[9]  = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[10] = &IVP_SweepEstimate_Unreachable;
+    G_SweepEstimatorTable[11] = &IVP_SweepEstimate_Unreachable;
 
-    G_SweepEstimatorTable[0]  = &IVP_SweepEstimate_LedgeVsLedge; // :063600d4
-    G_SweepEstimatorTable[1]  = &IVP_SweepEstimate_LedgeVsLedge; // :063600da
-    G_SweepEstimatorTable[2]  = &IVP_SweepEstimate_LedgeVsLedge; // :063600e0
-    G_SweepEstimatorTable[5]  = &IVP_SweepEstimate_LedgeVsLedge; // :063600e6
+    G_SweepEstimatorTable[0]  = &IVP_SweepEstimate_LedgeVsLedge;
+    G_SweepEstimatorTable[1]  = &IVP_SweepEstimate_LedgeVsLedge;
+    G_SweepEstimatorTable[2]  = &IVP_SweepEstimate_LedgeVsLedge;
+    G_SweepEstimatorTable[5]  = &IVP_SweepEstimate_LedgeVsLedge;
 
-    G_SweepEstimatorTable[12] = &IVP_SweepEstimate_BallVsLedge;  // :063600ec
-    G_SweepEstimatorTable[13] = &IVP_SweepEstimate_BallVsLedge;  // :063600f1
-    G_SweepEstimatorTable[14] = &IVP_SweepEstimate_BallVsLedge;  // :063600f6
+    G_SweepEstimatorTable[12] = &IVP_SweepEstimate_BallVsLedge;
+    G_SweepEstimatorTable[13] = &IVP_SweepEstimate_BallVsLedge;
+    G_SweepEstimatorTable[14] = &IVP_SweepEstimate_BallVsLedge;
 
-    G_SweepEstimatorTable[15] = &IVP_SweepEstimate_BallVsBall;   // :063600fb
+    G_SweepEstimatorTable[15] = &IVP_SweepEstimate_BallVsBall;
 }
 
 // ============================================================================

@@ -53,7 +53,7 @@ AITargetList* GetAITargetList(SystemManager* sys);
 // Vector mechanics
 // ----------------------------------------------------------------------------
 
-// FUN_062ed100, __stdcall, 3 stack args
+// 3 stack args
 // (RET 0xc). Element-wise `rep movsd` copy of [SrcBegin, SrcEnd) into
 // DestBegin at the 0x88 stride.
 void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin);

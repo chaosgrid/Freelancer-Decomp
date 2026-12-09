@@ -24,7 +24,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_005c7f68 -- 1/255 (0x3b808081).
     float const INV255 = 1.0f / 255.0f;
 
     void SetIdentity3X3(Matrix* m)
@@ -78,15 +77,15 @@ CWinControl::CWinControl()
     m_HitOffset = {0.0f, 0.0f, 0.0f};
     m_RequestedPosition.x = 0.0f;
     m_RequestedPosition.y = 0.0f;
-    m_RequestedPosition.z = 10000.0f; // 0x461c4000
+    m_RequestedPosition.z = 10000.0f;
     m_Attached = 0;
     m_MeshPath[0] = '\0';
     m_HardpointName[0] = '\0';
 }
 
+// Retail: 0x0059fa50
 CWinControl::~CWinControl()
 {
-    // FUN_0059fa50.
     if (m_Captured != 0)
     {
         m_Captured = 0;
@@ -111,15 +110,15 @@ CWinControl::~CWinControl()
     // Then ~CClientMeshHolder (FUN_0059ef20) and the Win3D dtor FUN_004b4fd0.
 }
 
+// Retail: 0x0043d950
 CWinControl* CWinControl::AsWinControl()
 {
-    // FUN_0043d950.
     return this;
 }
 
+// Retail: 0x005a0340
 bool CWinControl::HitTest(Vector const* ray)
 {
-    // FUN_005a0340.
     Transform xform;
     SetIdentity3X3(&xform.rotation);
     xform.translation = {0.0f, 0.0f, 0.0f};
@@ -164,9 +163,9 @@ bool CWinControl::HitTest(Vector const* ray)
     return hit;
 }
 
+// Retail: 0x005a0880
 void CWinControl::SetPosition(Vector const* newPosition)
 {
-    // FUN_005a0880.
     Placement.translation = *newPosition;
     if (HasInstance(this))
     {
@@ -188,9 +187,9 @@ void CWinControl::SetPosition(Vector const* newPosition)
         child->SetPosition(&Placement.translation);
 }
 
+// Retail: 0x005a0950
 void CWinControl::SetOrientation(Matrix const* newOrientation)
 {
-    // FUN_005a0950.
     Placement.rotation = *newOrientation;
     if (m_MeshHolder.HasInstance())
     {
@@ -202,9 +201,9 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
         child->SetOrientation(newOrientation);
 }
 
+// Retail: 0x0059fb60
 void CWinControl::Destroy()
 {
-    // FUN_0059fb60.
     m_MeshHolder.ReleaseWithAnim();
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
@@ -219,12 +218,12 @@ void CWinControl::Destroy()
     CWin3D::Unregister(this);
 }
 
+// Retail: 0x005a0760
 void CWinControl::Draw()
 {
     // Port-only: owners that walk their children themselves (CHUDTargetBase, NN_MainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
-    // FUN_005a0760 (FUN_005a06a0 inlined).
     DrawStaticMesh();
     DrawChildren();
     PostDraw();
@@ -249,9 +248,9 @@ void CWinControl::DrawStaticMesh()
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
+// Retail: 0x005a0c30
 void CWinControl::SetHiddenWithChildren(bool hide)
 {
-    // FUN_005a0c30.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const asControl = child->AsWinControl();
@@ -276,9 +275,9 @@ bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
     return HitTest(Win3DGetMouseRay(&ray));
 }
 
+// Retail: 0x005a0840
 bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
 {
-    // FUN_005a0840.
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
@@ -294,19 +293,19 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
     return false;
 }
 
+// Retail: 0x0053aaa0
 void CWinControl::DataViewSlot0(unsigned /*A*/, unsigned /*B*/)
 {
-    // LAB_0053aaa0.
 }
 
+// Retail: 0x0053e4a0
 void CWinControl::DataViewSlot1(unsigned /*A*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x0059fd10
 void CWinControl::LoadINI(char const* path)
 {
-    // LAB_0059fd10.
     INIReader ini;
     if (!ini.Open(path, false) || !ini.FindHeader("BaseFrame") || !ini.IsHeader("BaseFrame"))
         return;
@@ -376,19 +375,19 @@ void CWinControl::LoadINI(char const* path)
     }
 }
 
+// Retail: 0x0053e4a0
 void CWinControl::SaveINI(FILE* /*File*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x0053e4a0
 void CWinControl::Slot30(unsigned /*A*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x005a0250
 void CWinControl::SetOffset(float x, float y, float z)
 {
-    // FUN_005a0250.
     Vector delta;
     delta.x = x - Offset.x;
     delta.y = y - Offset.y;
@@ -406,18 +405,18 @@ void CWinControl::SetOffset(float x, float y, float z)
         SetPosition(&Placement.translation);
 }
 
+// Retail: 0x005a0300
 void CWinControl::CaptureMouse()
 {
-    // FUN_005a0300.
     if (m_Captured != 0)
         return;
     m_Captured = 1;
     CWin3D::PushCapture(this);
 }
 
+// Retail: 0x005a0320
 void CWinControl::ReleaseMouse()
 {
-    // FUN_005a0320.
     if (m_Captured == 0)
         return;
     m_Captured = 0;
@@ -434,7 +433,7 @@ void CWinControl::ShowToolTip()
     info.Live = 0;                   // +0x60
     info.IDs = (int)reinterpret_cast<intptr_t>(this); // +0x00
     info.IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
-    NNToolTipFeedHover(&info);        // FUN_004be370
+    NNToolTipFeedHover(&info);
 }
 
 void CWinControl::RefreshAttachment()
@@ -497,9 +496,9 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
     return false;
 }
 
+// Retail: 0x005a0bc0
 CWinControl* CWinControl::FindChild(char const* childName)
 {
-    // FUN_005a0bc0.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         if (strcmp(child->GetName(), childName) == 0)
@@ -530,14 +529,14 @@ void CWinControl::SetMesh(char const* path, char const* materialPath)
     RefreshAttachment();
 }
 
+// Retail: 0x00401e90
 void CWinControl::PostDraw()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x005a1670
 void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 {
-    // FUN_005a1670.
     if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
     {
         *outOrientation = m_AttachXform.rotation;
@@ -548,9 +547,9 @@ void CWinControl::GetAttachOrientation(Matrix* outOrientation)
     *outOrientation = identity;
 }
 
+// Retail: 0x005a1750
 void CWinControl::GetAttachPosition(Vector* outPosition)
 {
-    // FUN_005a1750.
     if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
     {
         *outPosition = m_AttachXform.translation;
@@ -635,17 +634,17 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x005a1380
 void CWinControl::AddAttachOffset(Vector const* delta)
 {
-    // FUN_005a1380.
     m_AttachXform.translation.x = m_AttachXform.translation.x + delta->x;
     m_AttachXform.translation.y = delta->y + m_AttachXform.translation.y;
     m_AttachXform.translation.z = delta->z + m_AttachXform.translation.z;
 }
 
+// Retail: 0x00585090
 bool CWinControl::NameEquals(char const* otherName)
 {
-    // FUN_00585090.
     return strcmp(GetName(), otherName) == 0;
 }
 

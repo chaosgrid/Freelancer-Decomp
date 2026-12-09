@@ -28,7 +28,7 @@ class IVP_Environment;
 class IVP_Time_Event
 {
 public:
-    int32_t EventQueueHandle; // +0x04
+    int32_t EventQueueHandle;
 
     virtual void simulate_time_event(IVP_Environment* Environment) = 0;
 

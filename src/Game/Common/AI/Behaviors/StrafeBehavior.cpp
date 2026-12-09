@@ -8,18 +8,18 @@
 
 #include "StrafeBehavior.h"
 
-#include "Common/Csys.h"           // Transform, Matrix, Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"          // IObjInspect, IObjRW, ObjRwFromWatchable, ObjInspectOf
 #include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr actually points at
-#include "Common/CmnMisc.h"           // random_sphere_constrained_2
+#include "Common/CmnMisc.h"
 #include "AI/Behavior.h"       // Behavior_GetIfaceMaxScalarAttribute and friends
 #include "Common/AISteer.h"        // GetIfacePositionOrZero, GetObjectTypeOrZero, AITarget,
                                    // BearingAngleToIface
 #include "Common/IObjDB.h"         // IObjDB::GetZoneDB
-#include "Common/Universe.h"       // Universe::ISystem::GetId
-#include "Common/PhySys.h"         // PhySys::FindRayCollisions
+#include "Common/Universe.h"
+#include "Common/PhySys.h"
 #include "X86Math/X86Math.h"               // CI3DMathEngine::TransformXform
-#include "AI/AISteerInternal.h" // CmnAiSteer::InlineFastLength
+#include "AI/AISteerInternal.h"
 
 #include <cmath>
 
@@ -81,8 +81,9 @@ CStrafeBehavior::~CStrafeBehavior()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 1, LAB_062c9660. The ideas get the raw Owner/Sys arguments, FaceIdea first.
+// The ideas get the raw Owner/Sys arguments, FaceIdea first.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c9660
 bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     bool const ok = BindContext(owner, manager, sys);
@@ -96,8 +97,8 @@ bool CStrafeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
 }
 
 // ----------------------------------------------------------------------------
-// Slot 10, LAB_062c96e0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c96e0
 bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)
@@ -114,16 +115,16 @@ bool CStrafeBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 5, LAB_062c9720.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c9720
 int CStrafeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
     SystemManager* const sys = m_SysMgr;
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())   // FUN_062ecb20
+    if (!sys->FormationLeaders.FollowerDirectiveGateA())
     {
-        IObjRW* const target = sys->Targeting.GetTarget();         // FUN_062ed5a0
+        IObjRW* const target = sys->Targeting.GetTarget();
         if (target != nullptr &&
             (GetObjectTypeOrZero(target) & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT)) == 0)
         {
@@ -152,12 +153,12 @@ int CStrafeBehavior::OnEvaluateReadiness(float unused)
 }
 
 // ----------------------------------------------------------------------------
-// Slot 3, LAB_062ca1e0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca1e0
 void CStrafeBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     IObjInspect const* const owner = m_OwnerContext;
     SystemManager* const sys = m_SysMgr;
@@ -201,11 +202,11 @@ void CStrafeBehavior::OnEngage()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 4, FUN_062ca310.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ca310
 void CStrafeBehavior::OnDisengage()
 {
-    m_Move.PublishTargetID(0);                                  // FUN_062d4e50
+    m_Move.PublishTargetID(0);
     m_Move.Commit();
     m_Face.Commit();
     m_Afterburner.Commit();
@@ -213,8 +214,8 @@ void CStrafeBehavior::OnDisengage()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062c9d20.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c9d20
 int CStrafeBehavior::OnUpdate()
 {
     SystemManager* const sys = m_SysMgr;
@@ -250,7 +251,7 @@ int CStrafeBehavior::OnUpdate()
 
     AITarget* const self = SelfRecord(sys);
     int result = BEHAVIOR_UPDATE_RUNNING;
-    self->RefreshPos();                                             // FUN_062c47c0
+    self->RefreshPos();
     Vector const& selfPos = self->CachedPos;
 
     if (m_StrafeMode == STRAFE_MODE_ATTACK)
@@ -346,9 +347,10 @@ int CStrafeBehavior::OnUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// FUN_062c9810. Retail null-tests neither m_SysMgr, the watched object nor the sub-object
+// Retail null-tests neither m_SysMgr, the watched object nor the sub-object
 // centre receiver.
 // ----------------------------------------------------------------------------
+// Retail: 0x062c9810
 void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* target)
 {
     SystemManager* const sys = m_SysMgr;
@@ -378,7 +380,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
         // >= and unordered take the else arm.
         if (distance < targetExtent)
         {
-            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, 0.15707964f);   // 0x3e20d97c
+            m_StrafeDir = RandomSphereConstrainedRange(toTarget, 0.0f, 0.15707964f);
         }
         else
         {
@@ -388,7 +390,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                                   toTarget.z * 0.0f - toTarget.x * 0.0f,
                                   toTarget.x - toTarget.y * 0.0f };
             NormalizeByVectorLengthX87(m_StrafeDir);
-            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, 0.34906587f);  // 0x3eb2b8c3
+            m_StrafeDir = RandomSphereConstrainedRange(m_StrafeDir, 0.0f, 0.34906587f);
         }
 
         // Flatten to the horizontal plane and renormalise.
@@ -399,8 +401,8 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
                                 selfPos.y + m_StrafeDir.y * m_StrafeDistance,
                                 selfPos.z + m_StrafeDir.z * m_StrafeDistance };
 
-        m_Move.SetPosition(m_StrafePoint);   // FUN_062d5840
-        m_Face.SetPosition(m_StrafePoint);   // FUN_062d7560
+        m_Move.SetPosition(m_StrafePoint);
+        m_Face.SetPosition(m_StrafePoint);
 
         sys->SelfTarget.RefreshPos();
 
@@ -454,7 +456,7 @@ void CStrafeBehavior::SelectStrafePoint(StrafeMode mode, IObjInspect const* targ
             }
         }
 
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         m_Move.SetArrivalRange(1.0f);             // ICF fold 062a66b0
         m_Move.SetPosition(m_StrafePoint);
         m_Face.SetPosition(m_StrafePoint);

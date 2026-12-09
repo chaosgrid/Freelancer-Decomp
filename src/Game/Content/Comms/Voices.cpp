@@ -33,7 +33,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f67840.
+// Retail: 0x06f67840
 int __cdecl LoadVoiceLines(INIReader* reader)
 {
     // Zeroed once per call and kept across sections.
@@ -68,7 +68,7 @@ int __cdecl LoadVoiceLines(INIReader* reader)
                 line.VoiceID = voiceID;
                 line.MsgID = msgID;
                 line.Duration = (float)duration;
-                g_VoiceLines.insert(g_VoiceLines.end(), 1, line);              // FUN_06f6f3e0
+                g_VoiceLines.insert(g_VoiceLines.end(), 1, line);
             }
         }
     }
@@ -78,7 +78,8 @@ int __cdecl LoadVoiceLines(INIReader* reader)
     return (int)g_VoiceLines.size();
 }
 
-// FUN_06f67780: lower_bound, then an exact-key check.
+// lower_bound, then an exact-key check.
+// Retail: 0x06f67780
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID)
 {
     VoiceLine key;
@@ -89,7 +90,7 @@ float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int co
         std::lower_bound(g_VoiceLines.begin(), g_VoiceLines.end(), key, VoiceLineLess);
     if (it != g_VoiceLines.end() && key.MsgID == it->MsgID && key.VoiceID == it->VoiceID)
         return it->Duration;
-    return -1.0f;                                                             // DAT_06fb5e84
+    return -1.0f;
 }
 
 // ---------------------------------------------------------------------------------------

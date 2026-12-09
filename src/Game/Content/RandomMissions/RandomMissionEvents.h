@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include "RandomMissionRuntime.h"   // CRmTriggerFiredMessage, RM_MSG_TRIGGER_FIRED
+#include "RandomMissionRuntime.h"
 #include "Common/StateMachine.h"
-#include "Server/Controller.h"      // pub::Controller::Message
+#include "Server/Controller.h"
 
 // A message for every state (delivery state -1) or for the machine's current state.
 inline bool RmIsForCurrentState(CStateMachine const* machine, CStateMachineMessage const* message)

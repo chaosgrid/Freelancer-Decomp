@@ -12,7 +12,7 @@
 #include "Server/PlayerDB.h"
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "SrvGameObject.h"
-#include "Common/PlayerTradeOffer.h" // CPlayerTradeOffer
+#include "Common/PlayerTradeOffer.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/GoodList.h"
@@ -24,7 +24,7 @@
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
 #include "Common/PhySys.h"
-#include "Server/CreateInfo.h" // CShipCreateRequest, Server_MathEngine (PlayerLaunch)
+#include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
@@ -243,7 +243,6 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
 
-    // FUN_06d00830.
     unsigned int launchObjID = 0;
     int launchKind = -1;
     Server_GetLaunchPosition(sessionID, &launchObjID, &launchKind, &req.Position,
@@ -301,11 +300,11 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     // Retail's Rank is not initialised before the call; the port starts it at 0.
     unsigned int rank = 0;
     ::Reputation::Vibe::GetRank(req.VibeGroupID, rank);
-    req.Throttle = 0.2f;                                               // DAT_06d65bb8
+    req.Throttle = 0.2f;
     req.ReputationRank = rank;
     req.MarkPlayerID = 0;
 
-    ::CSrvShip* const newShip = sys->CreateShip(req);                    // FUN_06d0a880
+    ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
     // Launched from an object: FUN_06d01110 on the new wrapper (not null-tested).
@@ -359,7 +358,7 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if ((p->ShipObjectID & 0x3fffffff) == 0) return;
-    double const health = (double)p->GetRelativeHealth();   // FUN_06d4ed00
+    double const health = (double)p->GetRelativeHealth();
     // x87 compare against 0.0001 (.rdata:06d65190): an unordered health continues.
     if (health < 0.0001 || health == 0.0001) return;
     CSrvGameObject* obj = nullptr;
@@ -856,7 +855,6 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
             left -= used;
         }
     }
-    // FUN_06d505a0.
     p->ApplyMissionLogUpdate(data, dataLen);
 }
 
@@ -1022,7 +1020,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     // processed, the LAND goes out and the player leaves that system.
     system->Update(0.2f);
 
-    g_Players[sessionID].FlushPendingVisits();   // FUN_06d4b450
+    g_Players[sessionID].FlushPendingVisits();
 
     pub::Controller::SystemExitMessage leaveEvent;
     leaveEvent.SystemID = system->GetSystemInfo()->NicknameID;

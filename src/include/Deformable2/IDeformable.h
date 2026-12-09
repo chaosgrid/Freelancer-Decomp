@@ -26,13 +26,13 @@ enum IkAimFlag
 // Retail size 0x20.
 struct DeformAimDesc
 {
-    char const* Name;    // +0x00
+    char const* Name;
     long RootPart;       // +0x04 the chain's root (end effector's count_to_root-th ancestor)
     long EndPart;        // +0x08 the end effector
-    unsigned long Flags; // +0x0c
+    unsigned long Flags;
     Vector* TargetPos;   // +0x10 the point or direction the aim follows
     Matrix* TargetOrient; // +0x14 the orientation target
-    float Damping;       // +0x18
+    float Damping;
     int LockCount;       // +0x1c number of locked joint ids that follow at +0x20 (freelancer passes 0)
 };
 
@@ -44,16 +44,15 @@ struct DeformLODDesc
 {
     // 065f3773..3779: used only when the entry's Path is null -- the part file is then
     // Name opened through FileSystem (DACOM_Acquire() when FileSystem is null too).
-    IComponentFactory* FileSystem; // +0x00
-    char const* Name;              // +0x04
+    IComponentFactory* FileSystem;
+    char const* Name;
     float Fraction;                // +0x08 written back: the "Fractions" value of each LOD loaded
 };
 
-// Retail size 0x18.
 struct DeformPartDesc
 {
     int LODCount;           // +0x00 in: the most LODs to load; out: how many were loaded
-    DeformLODDesc* LODs;   // +0x04
+    DeformLODDesc* LODs;
     int Field08;            // +0x08 not read by 065f36c0 (Create / CreateAlias)
     char const* Path;       // +0x0C the part file, opened through DACOM_Acquire()
     unsigned long Flags;    // +0x10 bit 1 (2): skip LOD 0; bit 0 (1): stop after LOD 0
@@ -66,7 +65,7 @@ struct DeformPartDesc
 // Retail size 0x8.
 struct DeformPartTable
 {
-    int Count;                 // +0x00
+    int Count;
     DeformPartDesc* Entries;  // +0x04 Count entries
 };
 

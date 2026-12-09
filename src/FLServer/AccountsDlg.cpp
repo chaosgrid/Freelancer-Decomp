@@ -20,13 +20,13 @@ namespace
 	const DWORD_PTR MAX_CHARACTER_ROW_DATA = 0x80;
 } // namespace
 
-// .text:00412aa0
+// Retail: 0x00412aa0
 CAccountsDlg::CAccountsDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:00412b90
+// Retail: 0x00412b90
 void CAccountsDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_DELETE_ACCOUNT, m_DeleteAccountButton);
@@ -55,7 +55,8 @@ BOOL CAccountsDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00412c50 — rows are as tall as the list box's regular font.
+// Rows are as tall as the list box's regular font.
+// Retail: 0x00412c50
 void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
 	if (idCtl != CONTROL_ACCOUNT_LIST)
@@ -72,7 +73,7 @@ void CAccountsDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 	measureInfo->itemHeight = metrics.tmHeight;
 }
 
-// .text:00412d20
+// Retail: 0x00412d20
 void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 {
 	bool bold;
@@ -96,7 +97,7 @@ void CAccountsDlg::UpdateAccountStyle(CAccount* account)
 	::InvalidateRect(m_hWnd, nullptr, TRUE);
 }
 
-// .text:00412d90
+// Retail: 0x00412d90
 void CAccountsDlg::RefreshAccountList()
 {
 	const HWND list = m_AccountList.m_hWnd;
@@ -127,7 +128,7 @@ void CAccountsDlg::RefreshAccountList()
 	UnlockServer();
 }
 
-// .text:00412f00
+// Retail: 0x00412f00
 void CAccountsDlg::OnSelChangeList()
 {
 	const HWND list = m_AccountList.m_hWnd;
@@ -178,7 +179,7 @@ void CAccountsDlg::OnSelChangeList()
 	}
 }
 
-// .text:00413030
+// Retail: 0x00413030
 void CAccountsDlg::OnEditAccount()
 {
 	const HWND list = m_AccountList.m_hWnd;
@@ -205,13 +206,13 @@ void CAccountsDlg::OnEditAccount()
 	OnSelChangeList();
 }
 
-// .text:00413180
+// Retail: 0x00413180
 void CAccountsDlg::OnDblClkList()
 {
 	OnEditAccount();
 }
 
-// .text:00413190
+// Retail: 0x00413190
 void CAccountsDlg::OnDeleteCharacter()
 {
 	CAreYouSureDlg confirm(nullptr);
@@ -246,7 +247,7 @@ void CAccountsDlg::OnDeleteCharacter()
 	OnSelChangeList();
 }
 
-// .text:00413380
+// Retail: 0x00413380
 void CAccountsDlg::OnDeleteAccount()
 {
 	CAreYouSureDlg confirm(nullptr);
@@ -267,7 +268,8 @@ void CAccountsDlg::OnDeleteAccount()
 	OnSelChangeList();
 }
 
-// .text:00413440 — the "* Red accounts are banned" label is drawn red.
+// The "* Red accounts are banned" label is drawn red.
+// Retail: 0x00413440
 HBRUSH CAccountsDlg::OnCtlColor(CDC* dc, CWnd* wnd, UINT ctlColor)
 {
 	HBRUSH brush = CDialog::OnCtlColor(dc, wnd, ctlColor);

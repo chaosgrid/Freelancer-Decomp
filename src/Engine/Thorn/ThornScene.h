@@ -162,14 +162,14 @@ public:
     // Entity vtable +0x14 / +0x18 in retail: the live pose, from the geo control when bound.
     void GetLivePose(Vector* pos, Matrix* orient);
 
-    // FUN_06f423d0: refresh the live audio payload, then copy all eight words out.
+    // Refresh the live audio payload, then copy all eight words out.
     void CaptureAudioProps(float* out8);
-    // FUN_06f423a0: copy 8 dwords -> entity+0xf0, SET slot 9.
+    // Copy 8 dwords -> entity+0xf0, SET slot 9.
     void ApplyAudioProps(const float* props8);
     // GETs from the camera control into the runtime words (inline in retail FUN_06f460f0), then
     // copies them out.
     void CaptureCameraProps(float* out4);
-    // FUN_06f41540: the camera runtime words, the camera control, then every monitor link.
+    // The camera runtime words, the camera control, then every monitor link.
     void ApplyCameraProps(const float* fovNearFarAspect);
     // FUN_06f43140(mask): IFogControl from packed +0x138.
     void ApplySceneFog(unsigned char mask);
@@ -179,7 +179,7 @@ public:
     void ApplySceneBlob(const void* sceneBlob, unsigned char mask);
     // SCENE: GET the ambient colour into live blob words 0..2.
     void RefreshSceneAmbient();
-    // FUN_06f43560: the runtime particle-system sparam, then the control.
+    // The runtime particle-system sparam, then the control.
     void ApplyPsysSparam(const float* value);
     // GET the control's sparam into the runtime value.
     void CapturePsysSparam();
@@ -188,7 +188,7 @@ public:
     void CaptureLightProps(ThornLightProps* out);
     // The LIGHT tick's in-place GET into the entity's light descriptor.
     const ThornLightProps& RefreshLightProps();
-    // FUN_06f41b00: copy the 0x24-dword descriptor to +0x160, then the D3D and light controls.
+    // Copy the 0x24-dword descriptor to +0x160, then the D3D and light controls.
     void ApplyLightProps(const ThornLightProps* props);
     // Port-side normalized light fields from a ThornLightProps.
     void UnpackLightProps(const ThornLightProps* in);
@@ -196,18 +196,18 @@ public:
     void GetRelativePosition(Vector* position);
     // FUN_06f40b30: orientation relative to the parent Csys.
     void GetRelativeOrientation(Matrix* orientation);
-    // FUN_06f415f0: append Other unless already linked; returns 1 if added.
+    // Append Other unless already linked; returns 1 if added.
     unsigned char AddMonitorLink(CThornEntity* other);
-    // FUN_06f41660: erase the first link to Other.
+    // Erase the first link to Other.
     unsigned char RemoveMonitorLink(CThornEntity* other);
-    // FUN_06f416b0: remove this entity from every linked entity, then the links.
+    // Remove this entity from every linked entity, then the links.
     unsigned char UnbindMonitorChildren();
 
-    // FUN_06f42210: SOUND defaults (ain/aout = 0x168) before the descriptor
+    // SOUND defaults (ain/aout = 0x168) before the descriptor
     // payload is applied.
     void InitializeSoundDefaults();
 
-    // FUN_06f41a20: releases the light controls before common entity cleanup.
+    // Releases the light controls before common entity cleanup.
     void ReleaseLightControls();
 
     // Type-specific controls, released before the common data and User/Geo.
@@ -223,10 +223,10 @@ public:
     // The scene's forward frame and axis fields that this entity borrows (not owned).
     void BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink, unsigned int* frontAxisSink);
 
-    // FUN_06f433c0. Leaves ReverbControl held until destruction, as retail does.
+    // Leaves ReverbControl held until destruction, as retail does.
     void ReleaseSceneBoundControls();
 
-    // FUN_06f42c60: the motion-path three-control teardown.
+    // The motion-path three-control teardown.
     void ReleaseMotionPathControls();
 
     // FUN_06f427d0: called once by the MOTION_PATH constructor (FUN_06f426f0)
@@ -423,13 +423,13 @@ public:
     // Retail's deleting destructor, called from the scene.
     static void DestroyNative(CThornEvent*& event);
 
-    // FUN_06f49d00: subtitle descriptor; a type mismatch keeps the old strid.
+    // Subtitle descriptor; a type mismatch keeps the old strid.
     void ApplySubtitleDesc(const void* desc);
 
     // LAB_06f49b90: event progress (also the type-18 vtable's).
     float EvaluateProgress(int timeMs) const;
 
-    // LAB_06f493e0: REVERB never takes the period branch and always rounds
+    // REVERB never takes the period branch and always rounds
     // its ratio before the curve call or return.
     float EvaluateProgressNoPeriodWrap(int timeMs) const;
     void EvaluateProgressExtended(int timeMs, ThornExtendedProgress* result,
@@ -439,7 +439,7 @@ public:
     // "SUBTITLE"); the 19 per-type retail getters collapse into this switch.
     const char* TypeName() const;
 
-    // LAB_06f44ec0: resolve both endpoints, link the monitor, copy camera
+    // Resolve both endpoints, link the monitor, copy camera
     // properties, then the source's live pose.
     unsigned char StartSetCamera(ThornScene* scene);
     unsigned char StartCameraPropAnim(ThornScene* scene);
@@ -463,21 +463,21 @@ public:
 
     void ApplyStartIkDesc(const void* desc);
 
-    // FUN_06f484e0: type 12, one descriptor word after the common eleven.
+    // Type 12, one descriptor word after the common eleven.
     void ApplySubSceneDesc(const void* desc, float startTimeValue);
 
-    // FUN_06f477e0: type 8 (attach), six words after the common eleven
+    // Type 8 (attach), six words after the common eleven
     // (offset xyz, TargetType, LookAtUpAxis, LookAtFrontAxis) plus a
     // ref-counted target-part string. A type mismatch resets the six words
     // to the constructor defaults.
     void ApplyAttachDesc(const void* desc);
     void ApplyConnectDesc(const void* desc);
-    // FUN_06f48050: the setter runs twice, then the event ID is written.
+    // The setter runs twice, then the event ID is written.
     void InitializeConnectDesc(const void* desc);
     void SetConnectHardpoint(const char* name);
     void SetConnectParentHardpoint(const char* name);
 
-    // FUN_06f450a0: type 6 (path animation), eight words after the common
+    // Type 6 (path animation), eight words after the common
     // eleven (StartPercent, StopPercent, PercentDelta, m_PathOffset xyz,
     // LookAtUpAxis, LookAtFrontAxis). A type mismatch resets them to the
     // constructor defaults.
@@ -489,32 +489,32 @@ public:
     // FUN_06f46010: releases only the curve before common cleanup.
     void ReleaseCameraOwnedState();
 
-    // FUN_06f46550: releases the curve and the ref-counted target-part
+    // Releases the curve and the ref-counted target-part
     // string before common cleanup.
     void ReleaseSpatialOwnedState();
 
     // Attach subclass cleanup: curve and target-part string.
     void ReleaseAttachOwnedState();
 
-    // FUN_06f43ec0: releases the two IK strings.
+    // Releases the two IK strings.
     void ReleaseIkOwnedState();
 
-    // FUN_06f43a70: releases the two motion strings.
+    // Releases the two motion strings.
     void ReleaseMotionOwnedState();
 
     // PATH progress (FUN_06f454f0): curve * Scale + StartPercent.
     float EvaluateControlBackedCurve(float scale, int timeMs);
 
-    // FUN_06f45660: type 4 (light prop anim) descriptor.
+    // Type 4 (light prop anim) descriptor.
     void ApplyLightEventDesc(const void* desc);
 
-    // FUN_06f465f0: type 7 (SPATIAL PROP ANIM). After the common eleven: mask,
+    // Type 7 (SPATIAL PROP ANIM). After the common eleven: mask,
     // target orientation/position, optional quaternion (only with
     // THORN_FLAG_QUAT_ORIENT, else derived from the matrix), axis-rotation
     // angle/axis, target part/type.
     void ApplySpatialPropAnimDesc(const void* desc);
 
-    // FUN_06f43af0: START_MOTION descriptor.
+    // START_MOTION descriptor.
     void ApplyMotionDesc(const void* desc);
 
     // FUN_06f48cc0 / FUN_06f49150: types 16 / 17, mask plus eight / four words
@@ -783,7 +783,7 @@ public:
     void SetDuration(int ms) { m_DurationMs = ms; }
     int ClockMs() const { return m_ClockMs; }
     int PlaybackState() const { return m_PlaybackState; }
-    // LAB_06f39430: stores the raw byte at +0x30, not normalized to 0/1.
+    // Stores the raw byte at +0x30, not normalized to 0/1.
     void SetLoop(unsigned char value) { m_Loop = value; }
 
     Genresult StartPlayback(int arg);

@@ -9,8 +9,8 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/IObjInspectImpl.h"     // IObjAffect::RequestCB
-#include "Common/INIReader.h"       // Vector
+#include "Common/IObjInspectImpl.h"
+#include "Common/INIReader.h"
 
 #include <cstddef>
 
@@ -114,11 +114,11 @@ public:
 
     // The other own slots of .rdata:0639fe44.
     void OnEngage() override { TurnOff(); }                                   // 3  FUN_062cef10
-    void OnDisengage() override { RequestExitTradeLane(); }                      // 4  FUN_062cef40
-    int OnEvaluateReadiness(float) override { return UpdateMode(); }                     // 5  LAB_062ceeb0 (RET 4)
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                                   // 10 LAB_062cf0f0
+    void OnDisengage() override { RequestExitTradeLane(); }
+    int OnEvaluateReadiness(float) override { return UpdateMode(); }
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override
     { return AttachDirective(static_cast<pub::AI::CDirectiveInstantTradelaneOp const*>(directiveOp)); }
-    void OnEvent(BehaviorManagerEvent const* event) override { HandleTargetEvent(event); } // 22 LAB_062cf1d0
+    void OnEvent(BehaviorManagerEvent const* event) override { HandleTargetEvent(event); }
 
     // Slot 10, LAB_062cf0f0: resolves m_EntranceRing / m_ExitRing through FUN_062e74a0
     // (SystemManagerTimerTable::FindVerifiedObject) on m_SysMgr+0x34, twice.

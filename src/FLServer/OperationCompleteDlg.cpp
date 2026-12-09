@@ -6,13 +6,14 @@
 #include "StdAfx.h"
 #include "OperationCompleteDlg.h"
 
-// .text:00413d50
+// Retail: 0x00413d50
 COperationCompleteDlg::COperationCompleteDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:00413da0 — empty in retail.
+// Empty in retail.
+// Retail: 0x00413da0
 void COperationCompleteDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);

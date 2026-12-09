@@ -18,7 +18,7 @@
 // refreshed by FUN_00555f60 from the Character's bounding sphere. Both are CCharacterObject /
 // CCharacterHotspot in CharacterObject.h.
 
-#include "Common/RichText.h" // Rect
+#include "Common/RichText.h"
 
 #include <list>
 
@@ -44,19 +44,19 @@ public:
     // unlinked and freed and the size decremented.
     virtual ~CHotspot();
 
-    // FUN_00555f00 (thiscall, RET 8). With an owner: Event 1 -> owner slot 10 (+0x28),
+    // With an owner: Event 1 -> owner slot 10 (+0x28),
     // 2 -> slot 11 (+0x2c), 3 -> slot 12 (+0x30), each with (Cookie, Point); any other event
     // does nothing.
     void SendEvent(int event, int const* point);
 
-    CRoomObject* Owner;     // +0x04
+    CRoomObject* Owner;
     unsigned long Cookie;   // +0x08 -1 from the ctor
     unsigned char Enabled; // +0x0c FindHotspotAt skips a hotspot while it is clear
     unsigned char Hovered; // +0x0d set / cleared by the mouse tracking
     Rect ScreenRect;        // +0x10 left, top, width, height in pixels
 };
 
-// FUN_00556090 (cdecl): among the enabled hotspots whose rectangle holds Point (Point[0] x,
+// Among the enabled hotspots whose rectangle holds Point (Point[0] x,
 // Point[1] y), the one whose centre is nearest in rectangle-relative units
 // ((dx / width)^2 + (dy / height)^2, or 1.0 when width or height is not positive); the first
 // one wins a tie. Writes it (or null) to *OutHotspot and returns whether there was one.

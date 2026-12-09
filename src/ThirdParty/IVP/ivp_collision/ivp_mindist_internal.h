@@ -13,7 +13,7 @@
 
 namespace
 {
-    // FUN_06350310, cdecl: unless StateFlags & 0xc00 already, set
+    // Unless StateFlags & 0xc00 already, set
     // flags = (flags & 0xfffdf7ff) | 0x10400 and hand the mindist to each
     // object's phantom (+0x1c) that exists, object 0 first.
     void IVP_AddMindistToPhantoms(IVP_Ledge_Mindist* M)
@@ -25,11 +25,11 @@ namespace
         {
             IVP_Controller_Phantom* const Phantom = M->synapse[I].l_obj->controller_phantom;
             if (Phantom != nullptr)
-                Phantom->mindist_entered_volume(M); // FUN_06344400
+                Phantom->mindist_entered_volume(M);
         }
     }
 
-    // FUN_06350350, cdecl: if StateFlags & 0xc00, clear 0x30c00 and take the
+    // If StateFlags & 0xc00, clear 0x30c00 and take the
     // mindist out of each object's phantom that exists.
     void IVP_RemoveMindistFromPhantoms(IVP_Ledge_Mindist* M)
     {
@@ -40,7 +40,7 @@ namespace
         {
             IVP_Controller_Phantom* const Phantom = M->synapse[I].l_obj->controller_phantom;
             if (Phantom != nullptr)
-                Phantom->mindist_left_volume(M); // FUN_06344580
+                Phantom->mindist_left_volume(M);
         }
     }
 }

@@ -59,8 +59,8 @@ public:
     // reset +0x0c/+0x10/+0x1c/+0x28 and clear the PathfindManager's +0x64. Base slot 5 is
     // _purecall.
     void OnEngage() override {}                                   // 3 .text:062a8920 RET
-    void OnDisengage() override {}                                   // 4 .text:062a8920 RET
-    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }                    // 5 LAB_062d1730
+    void OnDisengage() override {}
+    int OnEvaluateReadiness(float) override { return BEHAVIOR_READINESS_WEIGHTED; }
 
     // No fields of its own: Behavior's +0x04..+0x29, as FUN_062d2020 (called at
     // .text:062d170a) leaves them.

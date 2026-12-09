@@ -41,10 +41,10 @@ protected:
     static float const AXIS_CHANGE_THRESHOLD;
 
 private:
-    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
+    CShip* m_OwnerShip;
     bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
                               // written)
-    Vector m_AxisThrottle;     // +0x18 (retail +0x1c)
+    Vector m_AxisThrottle;
 };
 
 // CNudgeEngine — lightweight controller that applies a nudge vector to a ship (0x5b7e0)
@@ -77,10 +77,10 @@ protected:
     static float const NUDGE_CHANGE_THRESHOLD;
 
 private:
-    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
+    CShip* m_OwnerShip;
     bool m_Active;            // +0x14 (retail +0x18)  (+0x15..+0x17 alignment padding, never
                               // written)
-    Vector m_CurrentNudge;     // +0x18 (retail +0x1c)
+    Vector m_CurrentNudge;
 };
 
 // CStrafeEngine — strafe thruster controller (0x5b920)
@@ -108,6 +108,6 @@ protected:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
-    CShip* m_OwnerShip;        // +0x10 (retail +0x14)
-    StrafeDir m_CurrentStrafe; // +0x14 (retail +0x18)
+    CShip* m_OwnerShip;
+    StrafeDir m_CurrentStrafe;
 };

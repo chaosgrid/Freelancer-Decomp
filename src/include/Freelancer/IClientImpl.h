@@ -36,7 +36,6 @@
 #include <string>
 #include <vector>
 
-// Retail size 0xc.
 class IClientImpl : public IClient, public IChatClient
 {
 public:

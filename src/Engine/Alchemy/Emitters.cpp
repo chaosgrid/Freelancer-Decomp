@@ -26,25 +26,25 @@ namespace AlchemyImpl
         // {name, hash, kind, min, max}); descriptor-inner slot in parentheses.
         const unsigned long EMITTER_LOD_CURVE_HASH = 0xFE077E05;          // +0x68, kind 0x200
         const unsigned long EMITTER_INITIAL_PARTICLES_HASH = 0x0F9A9D52;  // +0x64, kind 2 (int)
-        const unsigned long EMITTER_FREQUENCY_HASH = 0x023C350C;         // +0x4c
-        const unsigned long EMITTER_MAX_PARTICLES_HASH = 0xF5042852;      // +0x50
+        const unsigned long EMITTER_FREQUENCY_HASH = 0x023C350C;
+        const unsigned long EMITTER_MAX_PARTICLES_HASH = 0xF5042852;
         const unsigned long EMITTER_EMIT_COUNT_HASH = 0xE7221F95;         // +0x5c (keyed bursts)
-        const unsigned long EMITTER_INIT_LIFE_SPAN_HASH = 0x0A635880;      // +0x54
-        const unsigned long EMITTER_PRESSURE_HASH = 0x0AB180C5;          // +0x58
-        const unsigned long EMITTER_VELOCITY_APPROACH_HASH = 0x0681233E;  // +0x60
+        const unsigned long EMITTER_INIT_LIFE_SPAN_HASH = 0x0A635880;
+        const unsigned long EMITTER_PRESSURE_HASH = 0x0AB180C5;
+        const unsigned long EMITTER_VELOCITY_APPROACH_HASH = 0x0681233E;
 
         // Shape properties (per-type property sets, slots +0x6c..).
-        const unsigned long CONE_MIN_RADIUS_HASH = 0x1C73D16B;   // +0x6c
-        const unsigned long CONE_MAX_RADIUS_HASH = 0xF636F07F;   // +0x70
+        const unsigned long CONE_MIN_RADIUS_HASH = 0x1C73D16B;
+        const unsigned long CONE_MAX_RADIUS_HASH = 0xF636F07F;
         const unsigned long CONE_MIN_SPREAD_HASH = 0x100E7F55;   // +0x74 (degrees)
         const unsigned long CONE_MAX_SPREAD_HASH = 0xFA4B5E41;   // +0x78 (degrees)
-        const unsigned long CUBE_WIDTH_HASH = 0xFD22A11C;       // +0x6c
-        const unsigned long CUBE_HEIGHT_HASH = 0xEFB0F8CF;      // +0x70
-        const unsigned long CUBE_DEPTH_HASH = 0x14B74EB2;       // +0x74
+        const unsigned long CUBE_WIDTH_HASH = 0xFD22A11C;
+        const unsigned long CUBE_HEIGHT_HASH = 0xEFB0F8CF;
+        const unsigned long CUBE_DEPTH_HASH = 0x14B74EB2;
         const unsigned long CUBE_MIN_SPREAD_HASH = 0xE282006B;   // +0x78 (degrees)
         const unsigned long CUBE_MAX_SPREAD_HASH = 0x08C7217F;   // +0x7c (degrees)
-        const unsigned long SPHERE_MIN_RADIUS_HASH = 0xF231FF60; // +0x6c
-        const unsigned long SPHERE_MAX_RADIUS_HASH = 0x1874DE74; // +0x70
+        const unsigned long SPHERE_MIN_RADIUS_HASH = 0xF231FF60;
+        const unsigned long SPHERE_MAX_RADIUS_HASH = 0x1874DE74;
 
         // The property tables the sets enumerate (.data 0x06257700 emitter, 0x06255e28
         // cone, 0x06255f30 cube, 0x06256c4c sphere; {name, hash, kind, min, max}).
@@ -88,8 +88,8 @@ namespace AlchemyImpl
             return GR_OK;
         }
 
-        const float TWO_PI = 6.2831855f;     // DAT_0624d4c8
-        const float DEG_TO_RAD = 0.017453292f; // DAT_0624d4c4
+        const float TWO_PI = 6.2831855f;
+        const float DEG_TO_RAD = 0.017453292f;
 
         // FUN_0623bf90 (thiscall on the vector): the length squared is stored as float; one
         // Newton step of the 0x5f3759df inverse square root (DAT_0624bab8 = 0.5,
@@ -151,7 +151,8 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(LODCurveRamp);
     }
 
-    // FUN_0621b490: four FxAnimatedSingleRamps keyed 0, 1, 0, 0.
+    // Four FxAnimatedSingleRamps keyed 0, 1, 0, 0.
+    // Retail: 0x0621b490
     CFXConeEmitterPropertySet::CFXConeEmitterPropertySet()
         : MinRadiusRamp(nullptr), MaxRadiusRamp(nullptr), MinSpreadRamp(nullptr),
           MaxSpreadRamp(nullptr)
@@ -170,7 +171,8 @@ namespace AlchemyImpl
         ReleaseDescriptorSlot(MaxSpreadRamp);
     }
 
-    // FUN_0621cdd0: five FxAnimatedSingleRamps keyed 5, 5, 5, 0, 15.
+    // Five FxAnimatedSingleRamps keyed 5, 5, 5, 0, 15.
+    // Retail: 0x0621cdd0
     CFXCubeEmitterPropertySet::CFXCubeEmitterPropertySet()
         : WidthRamp(nullptr), HeightRamp(nullptr), DepthRamp(nullptr), MinSpreadRamp(nullptr),
           MaxSpreadRamp(nullptr)
@@ -219,14 +221,14 @@ namespace AlchemyImpl
         // FUN_06206c70 on +0xbc (identity rotation), then +0xe0..+0xe8 = 0.
         FillIdentity3X3(&m_EmitterXform.rotation);
         m_EmitterXform.translation = {0.0f, 0.0f, 0.0f};
-        m_IsEmitterNode = 1; // byte +0x95
+        m_IsEmitterNode = 1;
     }
 
     CFXEmitterBase::~CFXEmitterBase()
     {
     }
 
-    // FUN_06245ad0.
+    // Retail: 0x06245ad0
     Genresult DACOM_API CFXEmitterPropertySet::GetPropInt(unsigned long hash, unsigned long* out)
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
@@ -235,7 +237,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06245b00.
+    // Retail: 0x06245b00
     Genresult DACOM_API CFXEmitterPropertySet::SetPropInt(unsigned long hash, unsigned long value)
     {
         if (hash != EMITTER_INITIAL_PARTICLES_HASH)
@@ -244,7 +246,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06245aa0.
+    // Retail: 0x06245aa0
     Genresult DACOM_API CFXEmitterPropertySet::GetPropSingleRampRamp(unsigned long hash,
                                                                      INestedSingleRamp** out)
     {
@@ -253,7 +255,8 @@ namespace AlchemyImpl
         return HandOutRamp(LODCurveRamp, out);
     }
 
-    // FUN_06245a20, in retail's test order.
+    // In retail's test order.
+    // Retail: 0x06245a20
     Genresult DACOM_API CFXEmitterPropertySet::GetPropAnimatedSingleRamp(unsigned long hash,
                                                                          INestedSingleRamp** out)
     {
@@ -283,6 +286,7 @@ namespace AlchemyImpl
         return WalkPropertyRows(g_EmitterPropertyRows, callback, context);
     }
 
+    // Retail: 0x06245b50
     Genresult DACOM_API CFXEmitterBase::AssociateAppearance(IDAComponent* appearance)
     {
         if (m_AssociatedAppearance != appearance)
@@ -302,6 +306,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06245bb0
     Genresult DACOM_API CFXEmitterBase::SetNodeFlags(unsigned long flags)
     {
         if (m_AssociatedAppearance != nullptr && (long)flags < 0)
@@ -530,7 +535,8 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_0621b7b0: operator_new(0x84); cached at node +0x7c / +0x80 / +0x9c / +0xf0.
+    // operator_new(0x84); cached at node +0x7c / +0x80 / +0x9c / +0xf0.
+    // Retail: 0x0621b7b0
     void CFXConeEmitter::CreatePropertySet()
     {
         AdoptPropertySet(new CFXConeEmitterPropertySet());
@@ -587,7 +593,8 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // LAB_0621ba90 (thiscall): the spread and radius stay in the FPU; then the common tail.
+    // The spread and radius stay in the FPU; then the common tail.
+    // Retail: 0x0621ba90
     void CFXConeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
     {
         const float azimuth = (float)(AlchemyRand01() * TWO_PI);
@@ -619,13 +626,15 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_0621d140: operator_new(0x88).
+    // operator_new(0x88).
+    // Retail: 0x0621d140
     void CFXCubeEmitter::CreatePropertySet()
     {
         AdoptPropertySet(new CFXCubeEmitterPropertySet());
     }
 
-    // FUN_0621d220: the cone's clone shape.
+    // The cone's clone shape.
+    // Retail: 0x0621d220
     Genresult DACOM_API CFXCubeEmitter::CloneNode(IDAComponent** out)
     {
         CFXCubeEmitter* const node = new CFXCubeEmitter(m_PrimaryIID, m_FactoryName);
@@ -661,7 +670,8 @@ namespace AlchemyImpl
         return WalkPropertyRows(g_CubePropertyRows, callback, context);
     }
 
-    // LAB_0621d360: as the cone's.
+    // As the cone's.
+    // Retail: 0x0621d360
     Genresult DACOM_API CFXCubeEmitter::UpdateNode(float dt)
     {
         CFXCubeEmitterPropertySet* const set = CubeProps();
@@ -676,8 +686,9 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // LAB_0621d430 (thiscall): direction as the cone; the three extent draws come in the
+    // Direction as the cone; the three extent draws come in the
     // order height (y), width (x), depth (z).
+    // Retail: 0x0621d430
     void CFXCubeEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
     {
         const float azimuth = (float)(AlchemyRand01() * TWO_PI);
@@ -703,13 +714,15 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_0623bb80: operator_new(0x7c).
+    // operator_new(0x7c).
+    // Retail: 0x0623bb80
     void CFXSphereEmitter::CreatePropertySet()
     {
         AdoptPropertySet(new CFXSphereEmitterPropertySet());
     }
 
-    // FUN_0623ba50: the cone's clone shape.
+    // The cone's clone shape.
+    // Retail: 0x0623ba50
     Genresult DACOM_API CFXSphereEmitter::CloneNode(IDAComponent** out)
     {
         CFXSphereEmitter* const node = new CFXSphereEmitter(m_PrimaryIID, m_FactoryName);
@@ -739,7 +752,8 @@ namespace AlchemyImpl
         return WalkPropertyRows(g_SpherePropertyRows, callback, context);
     }
 
-    // LAB_0623bcf0: as the cone's.
+    // As the cone's.
+    // Retail: 0x0623bcf0
     Genresult DACOM_API CFXSphereEmitter::UpdateNode(float dt)
     {
         CFXSphereEmitterPropertySet* const set = SphereProps();
@@ -750,7 +764,8 @@ namespace AlchemyImpl
         return UpdateEmitter(dt);
     }
 
-    // LAB_0623bd60 (thiscall): the three direction draws come in the order y, x, z.
+    // The three direction draws come in the order y, x, z.
+    // Retail: 0x0623bd60
     void CFXSphereEmitter::EmitParticle(float ageOffset, const float* posOffset3, const float* vel3)
     {
         float dir[3];

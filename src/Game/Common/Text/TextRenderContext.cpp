@@ -6,7 +6,7 @@
 // Retail: Common.dll, Common\RichDisplayList.cpp.
 
 #include "TextInternal.h"
-#include "Common/CmnMisc.h" // safe_strcpy (SetStandardFont)
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 
 #include <cstdint>
@@ -96,13 +96,11 @@ const TextRenderAttributes& CTextRenderContext::GetDefaultAttributes()
 
 void CTextRenderContext::SetCurrentAttributes(const TextRenderAttributes& attrs)
 {
-    // RVA 0xc74a0
     m_CurrentAttrs = attrs;
 }
 
 void CTextRenderContext::SetDefaultAttributes(const TextRenderAttributes& attrs)
 {
-    // RVA 0xc74b0
     m_DefaultAttrs = attrs;
 }
 
@@ -124,77 +122,67 @@ void CTextRenderContext::PopDefaultAttributes()
     m_AttrStack.pop_front();
 }
 
+// Retail: 0x06327540
 void CTextRenderContext::ClearDefaultAttributes()
 {
-    // .text:06327540
     m_AttrStack.clear();
 }
 
 void CTextRenderContext::SetPos(int h, int v)
 {
-    // RVA 0xC4E50
     m_PosH = h;
     m_PosV = v;
 }
 
 void CTextRenderContext::SetOrigin(int h, int v)
 {
-    // RVA 0xC4E70
     m_OriginH = h;
     m_OriginV = v;
 }
 
 int CTextRenderContext::GetPosH()
 {
-    // RVA 0xC75A0
     return m_PosH;
 }
 
 int CTextRenderContext::GetPosV()
 {
-    // RVA 0xC7580
     return m_PosV;
 }
 
 int CTextRenderContext::GetOriginH()
 {
-    // RVA 0xC75E0
     return m_OriginH;
 }
 
 int CTextRenderContext::GetOriginV()
 {
-    // RVA 0xC75C0
     return m_OriginV;
 }
 
 void CTextRenderContext::SetPosH(int h)
 {
-    // RVA 0xC75B0
     m_PosH = h;
 }
 
 void CTextRenderContext::SetPosV(int v)
 {
-    // RVA 0xC7590
     m_PosV = v;
 }
 
 void CTextRenderContext::SetOriginH(int h)
 {
-    // RVA 0xC75F0
     m_OriginH = h;
 }
 
 void CTextRenderContext::SetOriginV(int v)
 {
-    // RVA 0xC75D0
     m_OriginV = v;
 }
 
+// Retail: 0x06327690
 void CTextRenderContext::PushState()
 {
-    // .text:06327690
     State saved;
     saved.Attributes = m_CurrentAttrs.Packed;
     saved.Unused04 = 0; // retail leaves this stack dword unwritten; nothing reads it
@@ -243,18 +231,18 @@ void CTextRenderContext::ResetToDefault()
     }
 }
 
+// Retail: 0x06327410
 void CTextRenderContext::GetState(State& outState)
 {
-    // .text:06327410
     outState.Attributes = m_CurrentAttrs.Packed;
     outState.PosH = m_PosH;
     outState.PosV = m_PosV;
     GetClipRect(outState.ClipRect);
 }
 
+// Retail: 0x06327440
 void CTextRenderContext::SetState(const State& inState)
 {
-    // .text:06327440
     m_CurrentAttrs.Packed = inState.Attributes;
     m_PosV = inState.PosV;
     m_PosH = inState.PosH;
@@ -291,22 +279,21 @@ CDeviceTRC::CDeviceTRC(HDC inDC)
     m_ClipRect.bottom = 0;
 }
 
+// Retail: 0x063250f0
 CDeviceTRC::CDeviceTRC(const CDeviceTRC& other)
     : CTextRenderContext(other)
 {
-    // .text:063250f0
     m_MHdc = other.m_MHdc;
     m_ClipRect = other.m_ClipRect;
 }
 
 CDeviceTRC::~CDeviceTRC()
 {
-    // RVA 0xC7BA0
 }
 
+// Retail: 0x06325200
 CDeviceTRC& CDeviceTRC::operator=(const CDeviceTRC& other)
 {
-    // .text:06325200
     CTextRenderContext::operator=(other);
     m_MHdc = other.m_MHdc;
     m_ClipRect = other.m_ClipRect;
@@ -330,7 +317,7 @@ CDeviceTRC::WinFont CDeviceTRC::s_Font[256];
 // Retail size 0x8c.
 struct StandardFontStyle : CTextRenderContext::FontDesc
 {
-    char NameBuffer[0x80];      // +0x0C
+    char NameBuffer[0x80];
 };
 // Types and helpers local to this file.
 namespace
@@ -392,14 +379,16 @@ namespace
     bool g_RichTextOsAboveNt4 = false;
 } // namespace
 
-// LAB_063277b0 -- mFont's element constructor. +0x3C and the TEXTMETRICA are not touched.
+// mFont's element constructor. +0x3C and the TEXTMETRICA are not touched.
+// Retail: 0x063277b0
 CDeviceTRC::WinFont::WinFont()
 {
     memset(&LogFont, 0, sizeof(LogFont));
     FontHandle = nullptr;
 }
 
-// FUN_063277d0 -- mFont's element destructor.
+// mFont's element destructor.
+// Retail: 0x063277d0
 CDeviceTRC::WinFont::~WinFont()
 {
     if (FontHandle != nullptr)
@@ -507,9 +496,9 @@ void __cdecl SetStandardFont(int styleIndex, CTextRenderContext::FontDesc const&
     style.Size = desc.Size;
 }
 
+// Retail: 0x06326340
 bool __cdecl InitializeRichText(int screenHeight)
 {
-    // .text:06326340.
     if (g_RichTextInitialised)
     {
         ReleaseAllRichTextFonts(CDeviceTRC::s_Font);
@@ -604,7 +593,6 @@ void __cdecl CDeviceTRC::SetImageRoot(const char* path)
 
 void __cdecl CDeviceTRC::SetDropShadowOffset(int x, int y)
 {
-    // RVA 0xC7FB0
     s_DropShadowX = x;
     s_DropShadowY = y;
 }
@@ -778,14 +766,15 @@ class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage  // retail: 
 {
 private:
     // Width (+0x04) / Height (+0x08) live in the Image base (ImageNode reads them there).
-    HDC m_HdcSrc;       // +0x0C
-    HBITMAP m_HBitmap;  // +0x10
-    HGDIOBJ m_HOldBmp;  // +0x14
+    HDC m_HdcSrc;
+    HBITMAP m_HBitmap;
+    HGDIOBJ m_HOldBmp;
 
 public:
     HDC GetHdcSrc() const { return m_HdcSrc; }
 
-    // FUN_06327880, called only from create_image.
+    // Called only from create_image.
+    // Retail: 0x06327880
     explicit CBMPImage(const char* filename)
     {
         if (filename == nullptr)
@@ -842,7 +831,7 @@ public:
         ReleaseDC(nullptr, screenDC);
     }
 
-    // FUN_06327af0
+    // Retail: 0x06327af0
     virtual ~CBMPImage() override
     {
         if (m_HdcSrc != nullptr)
@@ -939,9 +928,9 @@ CTextRenderContext::CTextImage* CDeviceTRC::CreateImage(const char* const filena
     return new (std::nothrow) CBMPImage(filename);
 }
 
+// Retail: 0x063285f0
 void CDeviceTRC::DestroyImage(CTextImage* img)
 {
-    // .text:063285f0
     if (img != nullptr)
     {
         delete img;
@@ -950,6 +939,5 @@ void CDeviceTRC::DestroyImage(CTextImage* img)
 
 void CDeviceTRC::BindToDc(HDC inDC)
 {
-    // RVA 0x466b0
     m_MHdc = inDC;
 }

@@ -5,21 +5,21 @@
 
 #include "PageAccountSelect.h"
 
-#include "Core/FrameTimer.h"       // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/UISounds.h"     // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "NeuroNet/Dialogs/NNError.h"         // CNNError::RunModal (FUN_00473cb0)
-#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
+#include "Core/FrameTimer.h"
+#include "Interface/UISounds.h"
+#include "NeuroNet/Dialogs/NNError.h"
+#include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UITextEdit.h"
 #include "Interface/UIPage/UITextMsgButton.h"
-#include "Common/Graphics/OpenGL.h"  // Win3DVec3Add (FUN_00423b30)
+#include "Common/Graphics/OpenGL.h"
 #include "MenuNavState.h"
-#include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 
-#include "Common/PlayerAccount.h"       // CPlayerAccount
+#include "Common/PlayerAccount.h"
 #include "Resources/StringIDs.h"
-#include "Common/Fonts/IDsRdl.h"           // RdlAppendClone, LoadStyledIDs
+#include "Common/Fonts/IDsRdl.h"
 
 #include <stdint.h>
 #include <stdlib.h>
@@ -31,7 +31,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067aa10.
     CPageAccountSelect g_PageAccountSelect;
 
     // u"0123456789-ABCDEF" (0x00614c74), handed to FUN_0057c860 with a count of 0x12 -- the
@@ -57,9 +56,9 @@ CPageAccountSelect::CPageAccountSelect()
     // is what the initialisers above reproduce.
 }
 
+// Retail: 0x00573470
 CPageAccountSelect::~CPageAccountSelect()
 {
-    // FUN_00573470.
 }
 
 bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
@@ -88,8 +87,8 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadStyledIDs(m_EsrbNoticeText, TEXT_STYLE_BODY, IDS_MP_ESRB_NOTICE);
 
     // The key field: the hex-and-dash allow list shown upper case, '-' for anything refused.
-    m_AccountID->SetFixedStyle(true);   // FUN_0057bdd0(1)
-    m_AccountID->SetIMEEnabled(false);  // FUN_0057be30(0)
+    m_AccountID->SetFixedStyle(true);
+    m_AccountID->SetIMEEnabled(false);
     {
         CStyleNode const style(TEXT_STYLE_BODY);
         RdlAppendClone(m_AccountID->GetFixedStyle(), style); // +0x4fc
@@ -99,25 +98,25 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
         RdlAppendClone(m_AccountID->GetPrefix(), justify);    // +0x4dc
     }
     {
-        CTextNode const space(L" ", -1);                  // DAT_005cef90
+        CTextNode const space(L" ", -1);
         RdlAppendClone(m_AccountID->GetPrefix(), space);
     }
-    m_AccountID->SetMaxLength(0x28);                                                    // FUN_0057bdb0
-    m_AccountID->SetDrawFrame(true);                                                    // FUN_00579860
-    m_AccountID->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA)); // FUN_00579870
-    m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);                                                       // FUN_00579a60
-    m_AccountID->AddFilterChars(g_AccountIDChars, 0x12);                                 // FUN_0057c860
-    m_AccountID->SetReplacementChar(L'-');                                              // FUN_0057c920
-    m_AccountID->SetCaseMode(RICH_CASE_UPPER);                                                        // FUN_0057c840
-    m_AccountID->SetFilterIsAllowList(true);                                            // FUN_0057c850
+    m_AccountID->SetMaxLength(0x28);
+    m_AccountID->SetDrawFrame(true);
+    m_AccountID->SetFrameColor(reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
+    m_AccountID->SetAlignMode(RICH_ALIGN_MIDDLE);
+    m_AccountID->AddFilterChars(g_AccountIDChars, 0x12);
+    m_AccountID->SetReplacementChar(L'-');
+    m_AccountID->SetCaseMode(RICH_CASE_UPPER);
+    m_AccountID->SetFilterIsAllowList(true);
 
     // The explanation shows the +0xf4 list by reference.
-    m_Explain->ClearContent(); // FUN_0057b370
+    m_Explain->ClearContent();
     {
         CRDLRefNode ref(m_ExplainText);
-        m_Explain->AppendNode(ref); // FUN_0057b470
+        m_Explain->AppendNode(ref);
     }
-    m_Explain->SetAutoScrollbar(true); // FUN_005799f0(1)
+    m_Explain->SetAutoScrollbar(true);
 
     // Retail's wide buffer is _alloca'd. DEVIATION: retail's frame slot for the key is 0x28
     // bytes, so a key of 0x28 characters puts its terminator in the next local; the port's
@@ -130,12 +129,12 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
         mbstowcs(wide.data(), textKey, count);
         m_AccountID->SetText(wide.data(), nullptr); // FUN_0057c0e0(text, 0)
     }
-    m_AccountID->Activate(); // FUN_0057c750
+    m_AccountID->Activate();
 
     m_SlideT = -1.5;
     m_Leaving = 0;
     m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
-    m_Back->SetSkipUpload(true);          // FUN_00579a90(1)
+    m_Back->SetSkipUpload(true);
     m_SelectServer->SetSkipUpload(true);
     m_AccountID->HideAndDeactivate();
     m_Explain->HideAndDeactivate();
@@ -188,14 +187,14 @@ void CPageAccountSelect::Update()
             m_AccountID->ShowAndActivate();
             m_Back->SetSkipUpload(false);
             m_SelectServer->SetSkipUpload(false);
-            m_AccountID->SetToolTipEnabled(true); // FUN_00579890(1)
+            m_AccountID->SetToolTipEnabled(true);
             m_SelectServer->SetToolTipEnabled(true);
             m_Back->SetToolTipEnabled(true);
             m_SlideT = 2.0;
         }
 
         if (m_SlideT > -0.8 && m_SlideT < -0.1)
-            PlayUISoundSlot(UI_SOUND_MOTION_SWISH); // FUN_00564570(0x1b)
+            PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     }
 
     // Leaving: the frame time is not capped here.
@@ -207,7 +206,7 @@ void CPageAccountSelect::Update()
         Vector serverOffset = {(float)(-m_SlideT), 0.0f, 0.0f};
         m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&backOffset), 0);
         m_SelectServer->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&serverOffset), 0);
-        Vector boxPosition = {m_BoxHome.x, t + m_BoxHome.y, m_BoxHome.z}; // FUN_00422b80
+        Vector boxPosition = {m_BoxHome.x, t + m_BoxHome.y, m_BoxHome.z};
         m_AccountBox->SetPosition(&boxPosition);
 
         if (m_SlideT <= -0.9)
@@ -229,12 +228,12 @@ void CPageAccountSelect::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x00573010
 bool CPageAccountSelect::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
-    // FUN_00573010.
     if (msg == WIN_MSG_COMMAND)
     {
-        PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM); // FUN_005645c0(0)
+        PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
         if (a == ACCOUNT_CMD_BACK)
         {
             BeginLeave(ACCOUNT_SELECT_LEAVE_BACK);
@@ -258,7 +257,7 @@ bool CPageAccountSelect::SubmitTypedKey()
 {
     // Inlined at both of FUN_00573010's submit paths; retail's narrow buffer is _alloca'd.
     wchar_t typed[0x2a];
-    m_AccountID->GetText(typed, 0x29); // FUN_0057c2c0
+    m_AccountID->GetText(typed, 0x29);
     for (wchar_t* ch = typed; *ch != 0; ++ch)
         *ch = (wchar_t)towlower(*ch);
     size_t const count = wcslen(typed) + 1;
@@ -267,7 +266,7 @@ bool CPageAccountSelect::SubmitTypedKey()
     if (!CPlayerAccount::SetTextKey(narrow.data()))
     {
         // The "invalid key" error, run modally; the page stays.
-        CNNError::RunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr); // FUN_00473cb0
+        CNNError::RunModal(IDS_ERR_ACCOUNT_ID_NOT_VALID, false, nullptr);
         m_LeaveDirection = ACCOUNT_SELECT_LEAVE_NONE;
         return true;
     }
@@ -285,9 +284,9 @@ bool CPageAccountSelect::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x00573370
 void CPageAccountSelect::SetToolTipsEnabled(bool enabled)
 {
-    // FUN_00573370.
     m_AccountID->SetToolTipEnabled(enabled);
     m_SelectServer->SetToolTipEnabled(enabled);
     m_Back->SetToolTipEnabled(enabled);
@@ -297,17 +296,18 @@ void CPageAccountSelect::BeginLeave(AccountSelectLeave direction)
 {
     m_Leaving = 1;
     m_SlideT = 0.0;
-    m_Back->SetInteractive(0);          // +0x498
+    m_Back->SetInteractive(0);
     m_SelectServer->SetInteractive(0);
-    m_Back->SetSkipUpload(true);       // FUN_00579a90(1)
+    m_Back->SetSkipUpload(true);
     m_SelectServer->SetSkipUpload(true);
     m_AccountID->HideAndDeactivate();
     m_Explain->HideAndDeactivate();
-    PlayUISoundSlot(UI_SOUND_MOTION_SWISH);           // FUN_00564570(0x1b)
-    SetToolTipsEnabled(false);       // FUN_00573370(0)
+    PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
+    SetToolTipsEnabled(false);
     m_LeaveDirection = direction;
 }
 
+// Retail: 0x0067aa10
 CPageAccountSelect& GetPageAccountSelect()
 {
     return g_PageAccountSelect;

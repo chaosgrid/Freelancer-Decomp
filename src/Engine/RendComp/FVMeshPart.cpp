@@ -58,9 +58,10 @@ CFVMeshPart::~CFVMeshPart()
     }
 }
 
-// LAB_06c31d10: exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh -> +4;
+// Exact compares, no AddRef. "1.11_IVMeshLibrary" -> this; IMesh -> +4;
 // IMatHookUp -> +8; IRenderableMesh -> +0xC; IDAComponent -> +4. A miss returns -1 and leaves
 // Out alone. (Retail also writes 0 and returns 0 for a null this, which C++ cannot reach.)
+// Retail: 0x06c31d10
 Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
 {
     if (std::strcmp(iid, Iids::g_VMeshLibrary) == 0)
@@ -91,7 +92,8 @@ Genresult DACOM_API CFVMeshPart::QueryInterface(const char* iid, void** out)
     return -1;
 }
 
-// FUN_06c2b100: the part is not reference counted.
+// The part is not reference counted.
+// Retail: 0x06c2b100
 unsigned long DACOM_API CFVMeshPart::AddRef()
 {
     return 1;
@@ -102,13 +104,13 @@ unsigned long DACOM_API CFVMeshPart::Release()
     return 1;
 }
 
-// FUN_06c30900.
+// Retail: 0x06c30900
 VmeshRef* DACOM_API CFVMeshPart::GetRef()
 {
     return m_Ref;
 }
 
-// FUN_06c30910.
+// Retail: 0x06c30910
 VmeshDataHeader* DACOM_API CFVMeshPart::GetHeader()
 {
     if (m_Data == nullptr)
@@ -122,13 +124,15 @@ const VmeshFacegroup* CFVMeshPart::Facegroups() const
         m_Data->Header + 1);
 }
 
-// FUN_06c31160: the channel test on the VMeshData header FVF.
+// The channel test on the VMeshData header FVF.
+// Retail: 0x06c31160
 bool CFVMeshPart::ChannelPresent(unsigned int channelID) const
 {
     return VMeshChannelPresent(m_Data->Header->Fvf, channelID);
 }
 
-// FUN_06c31110: sum of IndexCount / 3 (signed division) over the part's facegroups.
+// Sum of IndexCount / 3 (signed division) over the part's facegroups.
+// Retail: 0x06c31110
 int CFVMeshPart::TriangleCount() const
 {
     int total = 0;
@@ -370,33 +374,35 @@ int DACOM_API CFVMeshPartMesh::NoOp()
     return 0;
 }
 
-// LAB_06c2c2d0.
+// Retail: 0x06c2c2d0
 int DACOM_API CFVMeshPartMesh::RefreshMaterials(unsigned long /*Flags*/)
 {
     return 0;
 }
 
-// LAB_06c22650.
+// Retail: 0x06c22650
 int DACOM_API CFVMeshPartMesh::RejectOperation(void* /*A*/)
 {
     return -1;
 }
 
-// LAB_06c22660.
+// Retail: 0x06c22660
 int DACOM_API CFVMeshPartMesh::RejectOperation()
 {
     return -1;
 }
 
-// LAB_06c30a00: facegroup count of the part.
+// Facegroup count of the part.
+// Retail: 0x06c30a00
 int DACOM_API CFVMeshPartMesh::GetFaceGroupCount(int* out)
 {
     *out = m_Owner->m_Ref->FacegroupCount;
     return 0;
 }
 
-// LAB_06c30a20: select a facegroup; a selection already open, or an index past the part's
+// Select a facegroup; a selection already open, or an index past the part's
 // count (unsigned), -> -1.
+// Retail: 0x06c30a20
 int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
 {
     if (m_Owner->m_Cursor >= 0)
@@ -407,7 +413,8 @@ int DACOM_API CFVMeshPartMesh::OpenFaceGroup(int index, int /*Mode*/)
     return 0;
 }
 
-// LAB_06c30a50: close the selection through the own vtable's slots 19 and 21.
+// Close the selection through the own vtable's slots 19 and 21.
+// Retail: 0x06c30a50
 int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
 {
     if (m_Owner->m_Cursor < 0)
@@ -418,7 +425,7 @@ int DACOM_API CFVMeshPartMesh::CloseFaceGroup()
     return 0;
 }
 
-// LAB_06c30a80.
+// Retail: 0x06c30a80
 int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*A*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x9E,
@@ -426,7 +433,7 @@ int DACOM_API CFVMeshPartMesh::AddFaceGroup(void* /*A*/)
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30ab0.
+// Retail: 0x06c30ab0
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xA5,
@@ -434,7 +441,8 @@ int DACOM_API CFVMeshPartMesh::RemoveFaceGroup(int /*Index*/)
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30ae0: the dword at VMeshData header +4.
+// The dword at VMeshData header +4.
+// Retail: 0x06c30ae0
 int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
 {
     if (m_Owner->m_Cursor < 0)
@@ -443,7 +451,8 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupPrimitiveType(unsigned int* out)
     return 0;
 }
 
-// LAB_06c30b10: the selected facegroup's material, AddRef'd when present.
+// The selected facegroup's material, AddRef'd when present.
+// Retail: 0x06c30b10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
 {
     if (m_Owner->m_Cursor < 0)
@@ -460,7 +469,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterial(IMaterial** out)
     return 0;
 }
 
-// LAB_06c30b60.
+// Retail: 0x06c30b60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0xD2,
@@ -468,7 +477,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterial(IMaterial* /*Material*/)
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30b90.
+// Retail: 0x06c30b90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
 {
     if (m_Owner->m_Cursor < 0)
@@ -478,7 +487,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupMaterialContext(void** /*Out*/)
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30bd0.
+// Retail: 0x06c30bd0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupMaterialContext(void* /*A*/)
 {
     if (m_Owner->m_Cursor < 0)
@@ -533,7 +542,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupData(int channel, void** a, void** b,
     return 0;
 }
 
-// LAB_06c30ce0.
+// Retail: 0x06c30ce0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*A*/, void* /*B*/, void* /*C*/,
                                      void* /*D*/)
 {
@@ -542,8 +551,9 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupData(int /*Channel*/, void* /*A*/, vo
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30d90: *B = the selected facegroup's IndexCount; *A = header + 0x10 + 12 * FaceGroups
+// *B = the selected facegroup's IndexCount; *A = header + 0x10 + 12 * FaceGroups
 // + 6 * (facegroupStart + Cursor) -- retail scales the facegroup index by 6 bytes here.
+// Retail: 0x06c30d90
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** a, void** b)
 {
     if (m_Owner->m_Cursor < 0)
@@ -560,7 +570,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndices(int /*Channel*/, void** a, vo
     return 0;
 }
 
-// LAB_06c30df0.
+// Retail: 0x06c30df0
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*/, int /*Count*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x188,
@@ -568,7 +578,8 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupIndices(int /*Channel*/, void* /*Src*
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30d10: selector 1 only -> the selected facegroup's IndexCount.
+// Selector 1 only -> the selected facegroup's IndexCount.
+// Retail: 0x06c30d10
 int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
 {
     if (m_Owner->m_Cursor < 0)
@@ -581,7 +592,7 @@ int DACOM_API CFVMeshPartMesh::GetFaceGroupIndexCount(int selector, void** out)
     return 0;
 }
 
-// LAB_06c30d60.
+// Retail: 0x06c30d60
 int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Count*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x165,
@@ -589,7 +600,7 @@ int DACOM_API CFVMeshPartMesh::SetFaceGroupIndexCount(int /*Selector*/, int /*Co
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30e20.
+// Retail: 0x06c30e20
 int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x18F,
@@ -597,7 +608,7 @@ int DACOM_API CFVMeshPartMesh::AddFaceGroupChannels(unsigned long /*Flags*/)
     return (int)0xFFFFFFF9;
 }
 
-// LAB_06c30e50.
+// Retail: 0x06c30e50
 int DACOM_API CFVMeshPartMesh::RemoveFaceGroupChannels(unsigned long /*Flags*/)
 {
     FdumpAt(FDUMP_NOTICE, g_FileVMPartArch, 0x196,
@@ -626,7 +637,7 @@ unsigned long DACOM_API CFVMeshPartHook::Release()
     return m_Owner->Release();
 }
 
-// LAB_06c317b0.
+// Retail: 0x06c317b0
 int DACOM_API CFVMeshPartHook::HookUpMaterials()
 {
     return m_Owner->HookUp();
@@ -653,7 +664,8 @@ unsigned long DACOM_API CFVMeshPartRenderable::Release()
     return m_Owner->Release();
 }
 
-// LAB_06c30e80: VMeshRef.VertexCount.
+// VMeshRef.VertexCount.
+// Retail: 0x06c30e80
 int DACOM_API CFVMeshPartRenderable::GetVertexCount(int* out)
 {
     *out = m_Owner->m_Ref->VertexCount;
@@ -672,15 +684,17 @@ int DACOM_API CFVMeshPartRenderable::CopyVertexData(void* dest, unsigned int fvf
     return result;
 }
 
-// LAB_06c30f70: VMeshRef +0x0E.
+// VMeshRef +0x0E.
+// Retail: 0x06c30f70
 int DACOM_API CFVMeshPartRenderable::GetIndexCount(int* out)
 {
     *out = m_Owner->m_Ref->IndexCount;
     return 0;
 }
 
-// LAB_06c30f10: copies from header + 0x10 + 6 * (facegroupStart + 2 * FaceGroups). Retail
+// Copies from header + 0x10 + 6 * (facegroupStart + 2 * FaceGroups). Retail
 // scales the facegroup index by 6 bytes, as in GetFaceGroupIndices, not IndexStart * 2.
+// Retail: 0x06c30f10
 int DACOM_API CFVMeshPartRenderable::CopyIndices(unsigned short** dest, int count)
 {
     const unsigned int expected = m_Owner->m_Ref->IndexCount;

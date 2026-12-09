@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/DodgeIdea.h"
@@ -106,7 +106,7 @@ public:
     //   7  (0x1c) LAB_062c62a0   Update()
     // ------------------------------------------------------------------
 
-    // Slot 1, LAB_062c5cf0. The binder, then SetContext on all five Ideas, interleaved with
+    // The binder, then SetContext on all five Ideas, interleaved with
     // Move's configuration (SetStopStyle(2) / SetMaxThrustBearing(PI) / SetMode(0) /
     // SetArrivalRange(0.0f)).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
@@ -138,8 +138,8 @@ public:
 
     // Slots 3/4/5 of the vftable (.rdata:0639f564). Slot 5 is `RET 4` (float timer unused).
     void OnEngage() override { RecomputeApproach(); }             // 3 +0x0c LAB_062c5dd0
-    void OnDisengage() override { Disengage(); }                     // 4 +0x10 FUN_062c60a0
-    int OnEvaluateReadiness(float) override { return EvaluateReadiness(); }  // 5 +0x14 FUN_062c60f0
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return EvaluateReadiness(); }
 
 private:
     // FUN_062d75c0 and FUN_062d93c0 are plain FaceIdea field writes (a 9-dword basis copy

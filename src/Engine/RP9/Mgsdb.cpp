@@ -26,7 +26,8 @@ namespace
     // "true" result of FUN_06d23e0a (1); null is "false", anything else is a message.
     const char* const g_MgsdbTrue = (const char*)1;
 
-    // FUN_06d23c7f: the characters that may follow a keyword.
+    // The characters that may follow a keyword.
+    // Retail: 0x06d23c7f
     bool MgsdbIsSeparator(char c)
     {
         return c == '>' || c == '<' || c == '!' || c == '=' || c == ' ' || c == '\r' || c == '\t';
@@ -92,6 +93,7 @@ MgsdbRecordSet::MgsdbRecordSet(MgsdbDatabase* inOwner) : Owner(inOwner)
 {
 }
 
+// Retail: 0x06d22851
 void MgsdbRecordSet::Insert(const char* name, const char* value)
 {
     for (size_t index = 0; index < Records.size(); ++index)
@@ -108,6 +110,7 @@ void MgsdbRecordSet::Insert(const char* name, const char* value)
     Records.push_back(record);
 }
 
+// Retail: 0x06d22bdf
 bool MgsdbRecordSet::Find(const char* name, char* out, size_t outSize) const
 {
     for (size_t index = 0; index < Records.size(); ++index)
@@ -144,8 +147,9 @@ MgsdbDatabase::MgsdbDatabase()
     memset(&m_Caps, 0, sizeof(m_Caps));
 }
 
-// FUN_06d26172: the live record set, then every propertyset's record set; the detail map only
+// The live record set, then every propertyset's record set; the detail map only
 // aliases sets owned elsewhere. The strings and maps release themselves.
+// Retail: 0x06d26172
 MgsdbDatabase::~MgsdbDatabase()
 {
     delete m_Records;
@@ -156,16 +160,19 @@ MgsdbDatabase::~MgsdbDatabase()
     }
 }
 
+// Retail: 0x06d27da0
 void MgsdbDatabase::Destroy()
 {
     delete this;
 }
 
+// Retail: 0x06d27ff0
 MgsdbRecordSet* MgsdbDatabase::GetRecords()
 {
     return m_Records;
 }
 
+// Retail: 0x06d22c93
 MgsdbRecordSet* MgsdbDatabase::FindPropertySet(const char* name)
 {
     std::map<std::string, MgsdbRecordSet*>::iterator it = m_PropertySets.find(std::string(name));
@@ -184,17 +191,20 @@ const char* MgsdbDatabase::GetVendorName() const
     return m_VendorName.c_str();
 }
 
+// Retail: 0x06d28090
 bool MgsdbDatabase::HasError() const
 {
     return m_ErrorFlag;
 }
 
+// Retail: 0x06d280b0
 const char* MgsdbDatabase::GetError() const
 {
     return m_Error.c_str();
 }
 
 // The scanner buffer ends with one CR sentinel; remaining slack is uninitialized.
+// Retail: 0x06d25808
 bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
                           const Rp9Caps8* caps, unsigned long ram, unsigned long videoRam,
                           unsigned long cpuSpeed)
@@ -263,6 +273,7 @@ bool MgsdbDatabase::Load(const char* path, const Rp9Identifier8* ident,
 
 // ---- scanner ----
 
+// Retail: 0x06d22ed0
 void MgsdbDatabase::SkipLine()
 {
     do
@@ -277,6 +288,7 @@ void MgsdbDatabase::SkipLine()
     ++m_Line;
 }
 
+// Retail: 0x06d22f4d
 void MgsdbDatabase::SkipWhite()
 {
     while (*m_Cursor == ' ' || *m_Cursor == '\t')
@@ -284,6 +296,7 @@ void MgsdbDatabase::SkipWhite()
 }
 
 // Only the first error is kept: "<message> on line <n> - '<first 0x24 chars of the line>'".
+// Retail: 0x06d22f85
 void MgsdbDatabase::SetError(const char* message)
 {
     if (m_ErrorFlag)
@@ -306,6 +319,7 @@ void MgsdbDatabase::SetError(const char* message)
     m_ErrorFlag = true;
 }
 
+// Retail: 0x06d233dd
 int MgsdbDatabase::ReadHexDigit()
 {
     const char c = *m_Cursor;
@@ -327,6 +341,7 @@ int MgsdbDatabase::ReadHexDigit()
     return -1;
 }
 
+// Retail: 0x06d234a6
 unsigned long MgsdbDatabase::ReadNumber()
 {
     SkipWhite();
@@ -380,6 +395,7 @@ unsigned long MgsdbDatabase::ReadNumber()
 }
 
 // No end-of-line stop: up to 0xFF characters until the closing quote.
+// Retail: 0x06d23639
 const char* MgsdbDatabase::ReadQuoted()
 {
     SkipWhite();
@@ -407,6 +423,7 @@ const char* MgsdbDatabase::ReadQuoted()
 
 // "name" or "name = value": the name and an unquoted value are lowercased, a quoted value is
 // kept with both quotes (the cursor stays on the closing one). Returns an error message or null.
+// Retail: 0x06d236f4
 const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
 {
     char name[0x100];
@@ -465,6 +482,7 @@ const char* MgsdbDatabase::ReadFlag(MgsdbRecordSet* target)
     return nullptr;
 }
 
+// Retail: 0x06d23cc9
 unsigned long MgsdbDatabase::ReadGUIDWord()
 {
     const int a = ReadHexDigit();
@@ -483,6 +501,7 @@ unsigned long MgsdbDatabase::ReadGUIDWord()
            ((unsigned long)c << 4) | d;
 }
 
+// Retail: 0x06d23d5f
 unsigned long MgsdbDatabase::ReadGUIDWordSwapped()
 {
     const unsigned long word = ReadGUIDWord();
@@ -492,6 +511,7 @@ unsigned long MgsdbDatabase::ReadGUIDWordSwapped()
 }
 
 // Does not move the cursor.
+// Retail: 0x06d23d9b
 bool MgsdbDatabase::Match(const char* keyword) const
 {
     const size_t length = strlen(keyword);
@@ -809,6 +829,7 @@ const char* MgsdbDatabase::CompareIfValue(unsigned long current, int kind, unsig
 }
 
 // "<key> <op> <value>": g_MgsdbTrue / null for true / false, otherwise the error message.
+// Retail: 0x06d23e0a
 const char* MgsdbDatabase::EvaluateIf()
 {
     unsigned long current = 0;
@@ -834,6 +855,7 @@ const char* MgsdbDatabase::EvaluateIf()
 
 // Pass 1: "propertyset = "name"" definitions, each body read into its own record set, until
 // "vendor" or "applytoall".
+// Retail: 0x06d266f2
 bool MgsdbDatabase::ReadPropertySets()
 {
     for (;;)
@@ -875,6 +897,7 @@ bool MgsdbDatabase::ReadPropertySets()
 
 // Pass 2: every "applytoall" block into the live set until "vendor". The line the block
 // stopped on is skipped as well.
+// Retail: 0x06d26627
 bool MgsdbDatabase::ReadLeadingApplyToAll()
 {
     do
@@ -897,6 +920,7 @@ bool MgsdbDatabase::ReadLeadingApplyToAll()
 // Pass 3: the first "vendor = <id> "name"" (or "vendor = unknown") whose id is the adapter's,
 // its vendor-wide lines, then the first "<id> = "name"" (or "unknown = ...") device line whose
 // id is the adapter's and that device's block, all into the live set.
+// Retail: 0x06d26b14
 bool MgsdbDatabase::ReadVendorDevice()
 {
     unsigned long vendor = 0xFFFFFFFF;
@@ -995,6 +1019,7 @@ bool MgsdbDatabase::ReadVendorDevice()
 }
 
 // Pass 4: every remaining "applytoall" block into the live set.
+// Retail: 0x06d26699
 bool MgsdbDatabase::ReadTrailingApplyToAll()
 {
     do
@@ -1011,6 +1036,7 @@ bool MgsdbDatabase::ReadTrailingApplyToAll()
 }
 
 // Reads flags and property sets while tracking nested IF states.
+// Retail: 0x06d27198
 bool MgsdbDatabase::ReadBlock(MgsdbRecordSet* target)
 {
     int stack[0x100];

@@ -3,27 +3,27 @@
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
-#include "HUDTargetableObjects.h"  // CHUDTargetableObjects, HUDLeadMarker
+#include "HUDTargetableObjects.h"
 #include "Common/Archetype.h"  // Archetype::CRootArchetype, OBJ_* classes, HP_TYPE_TORPEDO
-#include "DALib/Net.h"  // CDPClient
-#include "Core/GameOptions.h"  // GetGameOption, GAME_OPT_AUTO_AIM, GAME_OPT_PLAYER_GROUP
-#include "Interface/UISounds.h"  // PlayOrRewindUISoundSlot, UI_SOUND_INCOMING_MISSILE
-#include "Space/Objects/GameObj.h"  // CClientGameobj, ClientGameobjKind
-#include "Space/Objects/ClientObjDB.h"  // ClientObjDB_FindObject, ClientObjDB_GetKindHead
-#include "Common/FLIDMaker.h"  // CreateID
-#include "Common/IObjInspectImpl.h"  // IObjRW, WatchedObject
-#include "Common/CmnMisc.h"  // SinglePlayer
-#include "Common/PhySys.h"  // PhySys::GetCollisionState
-#include "Core/RenderMgr.h"  // g_RenderSurfaceWidth / g_RenderSurfaceHeight
-#include "Core/FrameTimer.h"  // GetClientFrameTimeCapped
-#include "Core/Widescreen.h"  // WidescreenEquivalentSurfaceWidth
-#include "Common/Mouse.h"  // GetClientSoftwareCursor
-#include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject
-#include "Interface/Controls/UIPulse.h"  // g_NNPaletteRed, g_NNPaletteAmber
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
-#include "Space/Environment/StarSys.h"  // GetAttitudeClass
-#include "Interface/Win3DRenderables.h"  // Win3DImmedDrawLine
-#include "HUDTargetableObjectsInternal.h"  // CObjectOfGameobj, PlayerObjectOfClass, NotBelow, QueueHazardVoiceLine
+#include "DALib/Net.h"
+#include "Core/GameOptions.h"
+#include "Interface/UISounds.h"
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
+#include "Core/RenderMgr.h"
+#include "Core/FrameTimer.h"
+#include "Core/Widescreen.h"
+#include "Common/Mouse.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Environment/StarSys.h"
+#include "Interface/Win3DRenderables.h"
+#include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
 #include <cmath>
@@ -45,15 +45,15 @@ namespace
     unsigned const VOICE_INCOMING_MISSILE = CreateID("incoming_missile");   // DAT_00674b4c
 } // namespace
 
+// Retail: 0x004f1dd0
 void CHUDTargetableObjects::CollectLeadMarkers()
 {
-    // FUN_004f1dd0.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
-    ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
-    int const lastColumn = (int)g_RenderSurfaceWidth - 1;   // DAT_00610850
-    int const lastRow = (int)g_RenderSurfaceHeight - 1;     // DAT_00610854
+    ICamera* const camera = GetClientSoundListenerObject();
+    int const lastColumn = (int)g_RenderSurfaceWidth - 1;
+    int const lastRow = (int)g_RenderSurfaceHeight - 1;
 
     // Every gameobj of ObjDB bucket 9 (FUN_00540fc0).
     int const kind = (int)ClientGameobjKind::DYNAMIC_ASTEROID;
@@ -122,7 +122,7 @@ void CHUDTargetableObjects::DrawLeadMarkers()
     // FUN_004f2070. FUN_0040f130's result is not used; the player is not null-tested (Render
     // calls this only for a player ship).
     GetClientSoundListenerObject();
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     IObjRW* playerTarget = nullptr;
     player->GetTarget(playerTarget);
 
@@ -163,17 +163,17 @@ void CHUDTargetableObjects::DrawLeadMarkers()
         float const y = marker.LeadScreen.y;
         Vector const leftEnd = {x - size, y, 0.0f};
         Vector const rightEnd = {size + x, y, 0.0f};
-        Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, 2.0f);   // FUN_005a2940
+        Win3DImmedDrawLine(&leftEnd, &rightEnd, color, edgeColor, 2.0f);
         Vector const topEnd = {x, y - size, 0.0f};
         Vector const bottomEnd = {x, size + y, 0.0f};
         Win3DImmedDrawLine(&topEnd, &bottomEnd, color, edgeColor, 2.0f);
     }
 }
 
+// Retail: 0x004f2220
 void CHUDTargetableObjects::UpdateAimPoint()
 {
-    // FUN_004f2220.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
     m_FireAttitude = 0;
@@ -198,16 +198,16 @@ void CHUDTargetableObjects::UpdateAimPoint()
         if (speedSq < 25.0 && (simple->GetType() & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
         {
             rayUsed = true;
-            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);   // FUN_005416c0
+            CClientGameobj* const gameobj = ClientObjDB_FindObject(simple->GetID(), 0);
             if (gameobj != nullptr)
-                m_FireAttitude = GetAttitudeClass(player, gameobj);   // FUN_0045a490
+                m_FireAttitude = GetAttitudeClass(player, gameobj);
         }
     }
 
     // The cursor as a fraction of the surface from its centre (as FindHostileContactNearCursor),
     // and the depth to beat: FLT_MAX, or the ray hit's distance squared when the ray object
     // counted.
-    ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
+    ICamera* const camera = GetClientSoundListenerObject();
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
@@ -257,7 +257,7 @@ void CHUDTargetableObjects::UpdateAimPoint()
         bestScreenDistSq = (float)screenDistSq;
         bestDepthSq = (float)depthSq;
         best = &marker;
-        bestAttitude = GetAttitudeClass(player, object);   // FUN_0045a490
+        bestAttitude = GetAttitudeClass(player, object);
     }
 
     // A marker latches the fire attitude; unless auto-aim is set to 5
@@ -338,7 +338,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // the period the phase flips and the timer restarts.
     bool toggled = false;
     double const timer =
-        GetClientFrameTimeCapped() + (double)m_MissileBlinkTimer;   // FUN_0042d680
+        GetClientFrameTimeCapped() + (double)m_MissileBlinkTimer;
     m_MissileBlinkTimer = (float)timer;
     if (!NotBelow(timer, 0.1f))
         return;
@@ -355,7 +355,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
     // "incoming_missile".
     float nearest = 1.0e12f;
     bool any = false;
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player != nullptr)
     {
         for (int index = 0; index < m_ScanEntries->GetCount(); ++index)
@@ -412,7 +412,7 @@ void CHUDTargetableObjects::UpdateMissileAlert()
         return;
     }
     if (toggled)
-        PlayOrRewindUISoundSlot(UI_SOUND_INCOMING_MISSILE);   // FUN_005645c0
+        PlayOrRewindUISoundSlot(UI_SOUND_INCOMING_MISSILE);
     double const period = std::sqrt((double)nearest) * 0.001;
     m_MissileBlinkPeriod = (float)period;
     if (period < (double)0.1f)
@@ -424,7 +424,7 @@ void CHUDTargetableObjects::UpdateTrailAlert()
     // FUN_004f1800. The blink timer (0.5, DAT_005d8ef4) -- below it nothing happens; at or past
     // the period (NaN not) it restarts with the period 0.5 and the phase flips.
     double const timer =
-        GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;   // FUN_0042d680
+        GetClientFrameTimeCapped() + (double)m_TrailBlinkTimer;
     m_TrailBlinkTimer = (float)timer;
     if (!NotBelow(timer, 0.5f))
         return;
@@ -459,7 +459,7 @@ void CHUDTargetableObjects::UpdateLagAlert()
     if (SinglePlayer())
         return;
     double const timer =
-        GetClientFrameTimeCapped() + (double)m_LagTimer;   // FUN_0042d680
+        GetClientFrameTimeCapped() + (double)m_LagTimer;
     m_LagTimer = (float)timer;
     if (!NotBelow(timer, 1.0f))
         return;

@@ -1,19 +1,19 @@
 // Loaders and lookups of the faction properties, name tables, faction goods and reputation
 // empathy declared in FactionProps.h.
 //
-// Retail: Content.dll, TU48 (06f4ed80-06f55e20).
+// Retail: Content.dll.
 
 #include "FactionProps.h"
 
-#include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
+#include "Core/ContentInternal.h"
 #include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 std::sort)
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
-#include "NpcArchetypes.h"           // ParseSpaceCostume
-#include "Comms/Voices.h"             // FindVoiceProperties, VoiceProperties
+#include "NpcArchetypes.h"
+#include "Comms/Voices.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Server/Controller.h"   // pub::SetTimer, pub::Controller::TimerExpired
+#include "Server/Controller.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -155,7 +155,7 @@ namespace
     struct CFactionGroupCounter : public pub::Reputation::CEnumerator
     {
     private:
-        int m_Count = 0;              // +0x04
+        int m_Count = 0;
 
     public:
         char Execute(unsigned int groupID) override
@@ -193,7 +193,7 @@ namespace
 // CFactionProps
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f4f060.
+// Retail: 0x06f4f060
 CFactionProps::CFactionProps()
     : CCommReferrable()
     , JumpPreference(FACTION_JUMP_ANY)
@@ -205,7 +205,7 @@ CFactionProps::CFactionProps()
 {
 }
 
-// FUN_06f4f3d0.
+// Retail: 0x06f4f3d0
 bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) const
 {
     std::map<unsigned int, unsigned int>::const_iterator it = Formations.find(*key);
@@ -215,7 +215,7 @@ bool CFactionProps::GetFormation(unsigned int const* key, unsigned int* out) con
     return true;
 }
 
-// FUN_06f4f430.
+// Retail: 0x06f4f430
 bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
 {
     std::vector<unsigned int> matches;
@@ -247,7 +247,7 @@ bool CFactionProps::PickSpaceCostume(int gender, Costume* out) const
     return true;
 }
 
-// FUN_06f4f620.
+// Retail: 0x06f4f620
 bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
 {
     std::vector<unsigned int> candidates(Voices.begin(), Voices.end());
@@ -260,8 +260,8 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
         if (count != 1)
             pick = RandomIndex(count);
 
-        VoiceProperties* props = FindVoiceProperties(&candidates[pick]);   // FUN_06fa6e50
-        if (props != nullptr && props->SupportsRoles(roles))                // FUN_06fa6e30
+        VoiceProperties* props = FindVoiceProperties(&candidates[pick]);
+        if (props != nullptr && props->SupportsRoles(roles))
         {
             *out = candidates[pick];
             return true;
@@ -271,7 +271,7 @@ bool CFactionProps::PickVoice(unsigned int roles, unsigned int* out) const
     return false;
 }
 
-// FUN_06f4f7c0.
+// Retail: 0x06f4f7c0
 bool CFactionProps::PickGender(int* out) const
 {
     unsigned int maleCount = 0;
@@ -327,13 +327,14 @@ int FactionNameList::GetName(unsigned int index) const
     return range->First + (int)index;
 }
 
-// FUN_06f4f050.
+// Retail: 0x06f4f050
 bool FactionNameList::IsEmpty() const
 {
     return Count == 0;
 }
 
-// FUN_06f50ff0. Group (+0x00) is not written.
+// Group (+0x00) is not written.
+// Retail: 0x06f50ff0
 FactionNames::FactionNames()
     : m_LargeShipDesig(0)
     , m_ShortGroupName(0)
@@ -347,7 +348,7 @@ FactionNames::FactionNames()
     m_RankThreshold[1] = 0;
 }
 
-// FUN_06f52230.
+// Retail: 0x06f52230
 bool FactionNames::ReadINIValue(INIReader* reader)
 {
     if (reader->IsValue("affiliation"))
@@ -398,19 +399,19 @@ bool FactionNames::ReadINIValue(INIReader* reader)
     return false;
 }
 
-// FUN_06f521d0.
+// Retail: 0x06f521d0
 int FactionNames::GetLargeShipDesig() const
 {
     return m_LargeShipDesig;
 }
 
-// FUN_06f521e0.
+// Retail: 0x06f521e0
 unsigned int FactionNames::GetShortGroupName() const
 {
     return m_ShortGroupName;
 }
 
-// FUN_06f521f0.
+// Retail: 0x06f521f0
 unsigned int FactionNames::GetNameID(int index) const
 {
     return m_NameIDs[index];
@@ -426,7 +427,7 @@ unsigned int FactionNames::GetRankDesig(int const* level) const
     return m_RankDesig[2];
 }
 
-// FUN_06f51520.
+// Retail: 0x06f51520
 bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool reserve)
 {
     FactionNameList const* firstNames = (gender == GENDER_MALE) ? &m_MaleFirstNames : &m_FemaleFirstNames;
@@ -537,7 +538,7 @@ bool FactionNames::PickPilotName(int* outFirst, int* outLast, int gender, bool r
     return result;
 }
 
-// FUN_06f51920.
+// Retail: 0x06f51920
 bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserve)
 {
     int const count = m_FormationDesigs.Count;
@@ -585,7 +586,7 @@ bool FactionNames::PickFormationDesig(int* outDesig, int* outNumber, bool reserv
     return false;
 }
 
-// FUN_06f51b80.
+// Retail: 0x06f51b80
 bool FactionNames::PickLargeShipName(int* outName, bool reserve)
 {
     int const count = m_LargeShipNames.Count;
@@ -615,13 +616,13 @@ bool FactionNames::PickLargeShipName(int* outName, bool reserve)
     return false;
 }
 
-// FUN_06f51db0.
+// Retail: 0x06f51db0
 void FactionNames::AddFormationDesigUse(int desig, int number)
 {
     AddPairUse(&m_FormationDesigUses, desig, number);
 }
 
-// FUN_06f51ee0.
+// Retail: 0x06f51ee0
 void FactionNames::ReleasePilotName(int first, int last, bool immediate)
 {
     if (immediate)
@@ -636,7 +637,7 @@ void FactionNames::ReleasePilotName(int first, int last, bool immediate)
     SetFactionNameTimer(FACTION_NAME_MSG_PILOT, m_Group);
 }
 
-// FUN_06f51fe0.
+// Retail: 0x06f51fe0
 void FactionNames::ReleaseLargeShipName(int name, bool immediate)
 {
     if (immediate)
@@ -648,7 +649,7 @@ void FactionNames::ReleaseLargeShipName(int name, bool immediate)
     SetFactionNameTimer(FACTION_NAME_MSG_LARGE_SHIP, m_Group);
 }
 
-// FUN_06f520d0.
+// Retail: 0x06f520d0
 void FactionNames::ReleaseFormationDesig(int desig, int number, bool immediate)
 {
     if (immediate)
@@ -663,7 +664,7 @@ void FactionNames::ReleaseFormationDesig(int desig, int number, bool immediate)
     SetFactionNameTimer(FACTION_NAME_MSG_FORMATION, m_Group);
 }
 
-// FUN_06f513c0.
+// Retail: 0x06f513c0
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer)
 {
     unsigned int const group = timer->UserData;
@@ -709,7 +710,7 @@ void FactionNames::ReleaseFirstPendingFormationDesig()
 // Loaders
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f4f870.
+// Retail: 0x06f4f870
 void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
 {
     // Frame locals that outlive a section. Retail never initialises them; the port starts
@@ -859,7 +860,7 @@ void __cdecl CFactionProps::LoadFactionProps(INIReader* reader)
     pub::Reputation::EnumerateGroups(collector);
 }
 
-// FUN_06f503d0.
+// Retail: 0x06f503d0
 void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
 {
     // The good id outlives the section; retail never initialises it.
@@ -893,7 +894,7 @@ void __cdecl CFactionProps::LoadFactionGoods(INIReader* reader)
     }
 }
 
-// FUN_06f50880.
+// Retail: 0x06f50880
 void __cdecl LoadFactionEmpathy(char const* relativePath)
 {
     INIReader reader;
@@ -964,13 +965,13 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
     }
 }
 
-// FUN_06f506a0.
+// Retail: 0x06f506a0
 void __cdecl UnloadFactionProps()
 {
     g_FactionProps.clear();
 }
 
-// FUN_06f50ed0.
+// Retail: 0x06f50ed0
 void __cdecl UnloadFactionEmpathy()
 {
     g_FactionEmpathy.clear();
@@ -980,7 +981,7 @@ void __cdecl UnloadFactionEmpathy()
 // Lookups
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f50650.
+// Retail: 0x06f50650
 CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
 {
     FactionPropsMap::iterator it = g_FactionProps.find(*group);
@@ -989,7 +990,7 @@ CFactionProps* __cdecl GetFactionProps(unsigned int const* group)
     return &it->second;
 }
 
-// FUN_06f51370.
+// Retail: 0x06f51370
 FactionNames* __cdecl GetFactionNames(unsigned int const* group)
 {
     FactionNamesMap::iterator it = g_FactionNames.find(*group);
@@ -998,7 +999,7 @@ FactionNames* __cdecl GetFactionNames(unsigned int const* group)
     return &it->second;
 }
 
-// FUN_06f50760.
+// Retail: 0x06f50760
 std::vector<unsigned int>* __cdecl GetFactionGroups()
 {
     return &g_FactionGroups;
@@ -1008,7 +1009,7 @@ std::vector<unsigned int>* __cdecl GetFactionGroups()
 // Reputation empathy
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f50c50.
+// Retail: 0x06f50c50
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy)
 {
@@ -1042,7 +1043,7 @@ void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned 
     }
 }
 
-// FUN_06f50e10.
+// Retail: 0x06f50e10
 void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count)
 {
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);
@@ -1066,7 +1067,7 @@ void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsi
     }
 }
 
-// FUN_06f50f90.
+// Retail: 0x06f50f90
 float __cdecl GetFactionEventRate(unsigned int group, int event)
 {
     FactionEmpathyMap::iterator entry = g_FactionEmpathy.find(group);

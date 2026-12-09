@@ -50,9 +50,9 @@ CWinButton::CWinButton()
     m_SpinSpeed = 180.0f;
 }
 
+// Retail: 0x0059f200
 bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
 {
-    // FUN_0059f200.
     if (!holder->HasInstance())
         return false;
 
@@ -77,9 +77,9 @@ bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)
     return true;
 }
 
+// Retail: 0x0059f2e0
 bool CWinButton::HitTest(Vector const* ray)
 {
-    // FUN_0059f2e0.
     (void)ray;
     float rect[4];
     if (!WinButtonProjectedRect(&m_MeshHolder, rect))
@@ -103,9 +103,9 @@ bool CWinButton::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x004c9320
 void CWinButton::SetPosition(Vector const* newPosition)
 {
-    // LAB_004c9320.
     Placement.translation = *newPosition;
     m_RestPose.translation = *newPosition;
     Placement.rotation = m_RestPose.rotation;
@@ -122,17 +122,17 @@ void CWinButton::SetOrientation(Matrix const* newOrientation)
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
+// Retail: 0x004c92b0
 void CWinButton::SetTransform(Transform const& newTransform)
 {
-    // FUN_004c92b0.
     Placement.rotation = newTransform.rotation;
     Placement.translation = newTransform.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
+// Retail: 0x0059f360
 void CWinButton::Update()
 {
-    // FUN_0059f360.
     double const dt = GetClientFrameTimeCapped();
 
     // Only a positive speed moves the angle.
@@ -223,15 +223,15 @@ void CWinButton::Draw()
         DrawChildren();
 }
 
+// Retail: 0x004c9380
 void CWinButton::MouseOver(Vector const* ray)
 {
-    // FUN_004c9380.
     m_Hover = HitTest(ray) ? 1 : 0;
 }
 
+// Retail: 0x004c93a0
 void CWinButton::MouseLeave(Vector const* ray)
 {
-    // LAB_004c93a0.
     (void)ray;
     m_Hover = 0;
 }

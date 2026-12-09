@@ -96,9 +96,9 @@ static_assert(sizeof(RPCCollisionGroupDescMirror) == 8,
 
 // One node of a retail list whose value is a CollisionGroupDesc. operator new(0x10).
 struct RPCCollisionGroupNode {
-    RPCCollisionGroupNode* Next;   // +0x00
-    RPCCollisionGroupNode* Prev;   // +0x04
-    RPCCollisionGroupDescMirror Value; // +0x08
+    RPCCollisionGroupNode* Next;
+    RPCCollisionGroupNode* Prev;
+    RPCCollisionGroupDescMirror Value;
 };
 
 // The 0x0c-byte list header. For the two COLLISIONGROUPS types this struct IS the
@@ -107,7 +107,7 @@ struct RPCCollisionGroupNode {
 struct RPCCollisionGroupList {
     unsigned char Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
     RPCCollisionGroupNode* Head;   // +0x04  dummy node; next == prev == itself when empty
-    unsigned int Size;              // +0x08
+    unsigned int Size;
 
     // The header-level primitive for the retail-image
     // collision lists that still exist (SETCOLLISIONGROUPS / REQCOLLISIONGROUPS payloads and
@@ -128,17 +128,17 @@ struct RPCCollisionGroupList {
 
 // One node of the equipment list. operator new(0x0c) -- the value is a POINTER.
 struct RPCEquipWireNode {
-    RPCEquipWireNode* Next;        // +0x00
-    RPCEquipWireNode* Prev;        // +0x04
-    RPCEquipWireRecord* Value;     // +0x08
+    RPCEquipWireNode* Next;
+    RPCEquipWireNode* Prev;
+    RPCEquipWireRecord* Value;
 };
 
 // The header of the equipment list. Same 0x0c shape as the collision-group one.
 // Retail size 0xc.
 struct RPCEquipWireListHeader {
-    unsigned char Allocator;        // +0x00
-    RPCEquipWireNode* Head;        // +0x04
-    unsigned int Size;              // +0x08
+    unsigned char Allocator;
+    RPCEquipWireNode* Head;
+    unsigned int Size;
 };
 
 // The 4-byte handle behind the equipment payload. FUN_06d8fa90 allocates it with
@@ -162,27 +162,27 @@ private:
 
 public:
     RPCEquipWireHandle() : m_List(nullptr) {}
-    __declspec(dllexport) ~RPCEquipWireHandle();         // FUN_06d91340
+    __declspec(dllexport) ~RPCEquipWireHandle();
     RPCEquipWireHandle(const RPCEquipWireHandle&) = delete;
     RPCEquipWireHandle& operator=(const RPCEquipWireHandle&) = delete;
 
-    // FUN_06d913e0 -- the handle's only accessor.
+    // The handle's only accessor.
     RPCEquipWireListHeader* GetList() const;
 
     // The constructor's null store on raw memory; nothing is freed.
     void ClearList() { m_List = nullptr; }
 
-    // FUN_06d91580 -- push_back(record). Creates the header and its dummy node on the
+    // push_back(record). Creates the header and its dummy node on the
     // first call (operator new(0xc) twice), then links one operator new(0xc) node at the
     // tail and bumps size. The list takes ownership of record.
     void PushBack(RPCEquipWireRecord* record);
 
-    // FUN_06d91340 -- the handle's destructor. For every node: free record->Hardpoint,
+    // The handle's destructor. For every node: free record->Hardpoint,
     // then the record; then unlink and free every node, the dummy node and the header.
     // Retail leaves the handle's own pointer dangling afterwards; the port nulls it.
     void Destroy();
 
-    // FUN_06d913f0 -- deep copy of one handle into another. Allocates a fresh 0x18 record
+    // Deep copy of one handle into another. Allocates a fresh 0x18 record
     // per element, including a fresh copy of the hardpoint string.
     void Copy(const RPCEquipWireHandle* source);
 
@@ -220,7 +220,7 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all);
 
-// FUN_06d84d60 -- the inverse: rebuilds a std::vector<EquipDesc> out of a handle. The
+// The inverse: rebuilds a std::vector<EquipDesc> out of a handle. The
 // storage behind Begin comes from one operator new; release it with
 // RPCEquipDescVectorRelease.
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
@@ -330,7 +330,6 @@ void RPCRelationListPushBack(RPCRelationList* list, const RPCRelation& value);
 
 // The list is the one the packet constructor built (FUN_06d9da40, 06d9daad).
 
-// FUN_06d8fc60.
 __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt(
     const RPCMissionObjectiveList* list, unsigned int index);
 
@@ -547,10 +546,10 @@ struct PayloadServerCreateSolar {
     RPCCreateObjectWire Header;    // retail +0x00 .. +0x7b; the tail follows at sizeof
     unsigned char Destructible;       // +0x7c <- src+0xad
     unsigned char MarkedBy;       // +0x7d <- src+0xa8
-    unsigned int NameASize;         // +0x80
-    void* NameABuffer;              // +0x84
-    unsigned int NameBSize;         // +0x88
-    void* NameBBuffer;              // +0x8c
+    unsigned int NameASize;
+    void* NameABuffer;
+    unsigned int NameBSize;
+    void* NameBBuffer;
     unsigned int Affiliation;       // +0x90    Reputation::Vibe::GetAffiliation out
     float Attitude;                 // +0x94    Reputation::Vibe::AttitudeTowards out
 };
@@ -647,11 +646,11 @@ struct PayloadServerCreateShip {
 
 // The id block as it travels: operator new(0x18), the five fields and the array.
 struct RPCCostumeWire {
-    unsigned int Head;        // +0x00
-    unsigned int Body;        // +0x04
-    unsigned int LeftHand;        // +0x08
-    unsigned int RightHand;        // +0x0c
-    int Count;                      // +0x10
+    unsigned int Head;
+    unsigned int Body;
+    unsigned int LeftHand;
+    unsigned int RightHand;
+    int Count;
     unsigned int* IDs;              // +0x14  operator new(count << 2)
 
     // FUN_06d95b60. Defined in Containers.cpp.
@@ -670,8 +669,8 @@ struct RPCCharacterInfoWireRecord {
     // `?$basic_string@GU?$char_traits@G@std@@...`), 0x10 bytes each -- VC6's wide string.
     // The codec writes the length as a CHARACTER count then length*2 bytes; the decoder
     // pads with a 16-bit fill (FUN_06d94420) and a 16-bit terminator.
-    std::wstring CharacterName;             // +0x204
-    std::wstring Description;             // +0x214
+    std::wstring CharacterName;
+    std::wstring Description;
     unsigned int DescripStrID;       // +0x224 <- src+0x224
     unsigned int TimestampLow;       // +0x228 <- src+0x228
     unsigned int TimestampHigh;       // +0x22c <- src+0x22c
@@ -686,7 +685,7 @@ struct RPCCharacterInfoWireRecord {
     // the sender never fills it, the receiver never reads it, but the codec pair and the
     // packet-bound copy carry it like any other dword. Same class as
     // PayloadServerSendComm::ReceiverIsOwnShip.
-    unsigned int Field_0x24c;       // +0x24c
+    unsigned int Field_0x24c;
     // +0x250: the encoder reads it as a float (x87) but the decoder and sender move it as
     // a raw dword, so the port keeps the bit pattern.
     unsigned int HullStatusBits;       // +0x250 <- src+0x244
@@ -697,7 +696,7 @@ struct RPCCharacterInfoWireRecord {
     // zeroes it; the packet-bound hop FUN_06d955c0 fills it with the low byte of the
     // equipment list's size (0 when the handle is still null). The decoder uses it as the
     // loop bound.
-    unsigned char EquipmentCount;      // +0x260
+    unsigned char EquipmentCount;
     RPCEquipWireHandle Equipment;  // +0x264 built from the caller's EquipDescList
     RPCCollisionGroupList CollisionGroups; // +0x268 <- the caller's list at src+0x254
     RPCCostumeWire* ComCostume;   // +0x274 <- the inline block at src+0x274
@@ -717,15 +716,14 @@ struct RPCCharacterInfoWireRecord {
 // The wire list header, at packet+0x24. Same retail 0x0c shape as everywhere else, with
 // a pointer value.
 struct RPCCharacterInfoWireNode {
-    RPCCharacterInfoWireNode* Next;        // +0x00
-    RPCCharacterInfoWireNode* Prev;        // +0x04
-    RPCCharacterInfoWireRecord* Value;     // +0x08
+    RPCCharacterInfoWireNode* Next;
+    RPCCharacterInfoWireNode* Prev;
+    RPCCharacterInfoWireRecord* Value;
 };
-// Retail size 0xc.
 struct RPCCharacterInfoWireList {
-    unsigned char Allocator;                // +0x00
-    RPCCharacterInfoWireNode* Head;        // +0x04
-    unsigned int Size;                      // +0x08
+    unsigned char Allocator;
+    RPCCharacterInfoWireNode* Head;
+    unsigned int Size;
 
     // FUN_06d955c0 -- the sender's transfer of its temporary list into the packet. Retail
     // builds the deep copy twice (once into a stack list, then again into the packet, each
@@ -738,17 +736,16 @@ struct RPCCharacterInfoWireList {
     // their arrays), every node and the dummy. Retail's packet destructor does this.
     void Release();
 
-    // FUN_06d94460 -- the RECEIVER's deep copy of the packet's list (header at packet+0x24)
+    // The RECEIVER's deep copy of the packet's list (header at packet+0x24)
     // into a list of its own: one fresh 0x27c record
     // per non-null source record, every owned member re-allocated, pushed at Dest's tail.
     // Dest's dummy must already stand.
     void Copy(const RPCCharacterInfoWireList* source);
 };
 
-// Retail size 0x10.
 struct PayloadServerCharacterInfo {
     unsigned int SaveFailureCount;                // +0x00 <- argument struct +0x14
-    RPCCharacterInfoWireList Records;      // +0x04 .. +0x0f
+    RPCCharacterInfoWireList Records;
 };
 
 // The receiver's inline teardown of ONE copied record, right after it is converted

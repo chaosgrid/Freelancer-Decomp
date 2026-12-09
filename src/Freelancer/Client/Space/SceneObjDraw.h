@@ -53,7 +53,7 @@ enum SceneLayer
     SCENE_LAYER_LOOT = 0x800        // the loot list (with option DEBRIS)
 };
 
-// FUN_00537f40 — nearby light collect from the XZ light grid (max 4 typical).
+// Nearby light collect from the XZ light grid (max 4 typical).
 int SpaceCollectNearbyLights(CEngineLight** outSlots, int maxSlots, float const* pos3, float radius,
                              unsigned char flag);
 

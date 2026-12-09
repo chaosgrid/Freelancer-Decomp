@@ -27,7 +27,7 @@
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
-#include "Server/CreateInfo.h" // Server_MathEngine (FUN_06d5ff70)
+#include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "SaveGame.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
@@ -737,7 +737,7 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& playerID, const 
     unsigned int const cookie = *reinterpret_cast<unsigned int*>(block);
     for (unsigned int i = cookie; i != 0; --i)
         entries[i - 1].~ServerMissionObjectiveEntry();
-    operator delete(block);                                           // FUN_06d5ffb0
+    operator delete(block);
     return 0;
 }
 

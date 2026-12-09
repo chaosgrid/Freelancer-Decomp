@@ -58,33 +58,33 @@ public:
     // the player-stats request to the server.
     CNNDealer();
 
-    // slot 45 FUN_00480d10 -- build the dealer's controls: the five item rows, the three-pane
+    // Build the dealer's controls: the five item rows, the three-pane
     // info card, the welcome block, the buy / sell arrows, the partner's transfer panel
     // (+0x364..+0x380 of NN_Inventory), the quantity panel and, for the ship dealer, the
     // continue / back / price controls.
     void CreateControls() override;
 
-    // slot 11 FUN_0047fef0 -- follow the partner's visibility and info card panes, update the
+    // Follow the partner's visibility and info card panes, update the
     // children, and while active refresh the list and lay out the buy / sell / quantity / ship
     // purchase controls from the two windows' selections.
     void Update() override;
 
-    // slot 42 FUN_004822a0 -- a switch over 0x15..0x45: hardpoint picks and drops, the sliders,
+    // A switch over 0x15..0x45: hardpoint picks and drops, the sliders,
     // the quantity edit and the clicks; 0x2c / 0x2d go to NN_Inventory's SetProperty, every other message returns 0 (WinControl's slot 42 is
     // never called).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_0047fd50 (thiscall, RET 8) -- show m_ErrorHelp (+0x9d4) and hide the buy / sell and
+    // Show m_ErrorHelp (+0x9d4) and hide the buy / sell and
     // quantity controls; the text is the ids itself when Arg is 0, otherwise the ids' string
     // used as a swprintf format with Arg.
     void ShowErrorText(unsigned ids, int arg);
 
-    // FUN_00482120 (thiscall, RET 8) -- select a row of the dealer's list: quantity back to 1,
+    // Select a row of the dealer's list: quantity back to 1,
     // the row's item on the ship model, the partner inventory's filter / hardpoint hint, and
     // the partner's own selection cleared.
     void SelectDealerRow(int row, int unused);
 
-    // FUN_00483ae0 -- the ship dealer's "continue": pay the difference between the new ship
+    // The ship dealer's "continue": pay the difference between the new ship
     // package (+0x9f8) and the trade-in (+0x9fc, the resale of both loadouts), then send the
     // server the new loadout, collision groups, ship, hull and cash.
     void BuyShip();
@@ -99,36 +99,36 @@ public:
     // it. Always true in the other trade modes; false when not docked or without a market.
     bool CanBuyGood(unsigned goodID);
 
-    // FUN_00482f10 (RET 4) -- the market list order of every trade mode but 3: each entry's
+    // The market list order of every trade mode but 3: each entry's
     // CanBuyGood byte (+0x24) refreshed, then goods this player can buy first, each group by the
     // equipment's name (_wcsicmp); the list is relinked in that order.
     void SortMarketGoodsByName(std::list<ClientMarketGood const*>* goods);
 
-    // FUN_00483230 (RET 4) -- the equipment dealer's (trade mode 3) order: CanBuyGood byte
+    // The equipment dealer's (trade mode 3) order: CanBuyGood byte
     // (+0x24) first, then the archetype class, then the "special" flag (auto turret / guided
     // ammo / hp type 10 or 0x23 munition), then the package price; relinked in that order.
     void SortEquipmentMarketGoods(std::list<ClientMarketGood const*>* goods);
 
-    // FUN_004837a0 (RET 8) -- how many of GoodId the player can buy now; *OutReason gets why
+    // How many of GoodId the player can buy now; *OutReason gets why
     // it is 0 (1 no room in the hold, 2 credits, 3 no ship, 9 / 10 nanobot / battery cap,
     // 11 ammo cap) or 0.
     int GetMaxBuyCount(unsigned goodID, int* outReason);
 
-    // FUN_00482040 -- give the partner inventory the ship this dealer shows and reset the
+    // Give the partner inventory the ship this dealer shows and reset the
     // continue / buy labels (the "back to your own ship" step of the ship dealer).
     void RestorePlayerShipView();
 
-    // FUN_00483d40 (RET 4) -- ship dealer (trade mode 2): show the ship package GoodId -- its
+    // Ship dealer (trade mode 2): show the ship package GoodId -- its
     // hull and its first addon list -- in this window's ship view, remember the package
     // (+0x97c) and its price (+0x9f8).
     void ShowShipPackage(unsigned goodID);
 
-    // FUN_00483580 -- the good id of the selected row of a commodity (1) or equipment (3)
+    // The good id of the selected row of a commodity (1) or equipment (3)
     // dealer, read from the market of the base the player is docked at; 0 when nothing is
     // selected, in the other trade modes, or when no market is loaded.
     unsigned GetSelectedMarketGood();
 
-    // FUN_00483df0 (cdecl) -- the feeling of the player's group towards the faction that runs
+    // The feeling of the player's group towards the faction that runs
     // the base the player is docked at; 1.0 when it cannot be found.
     static float GetBaseFactionFeeling();
 
@@ -147,13 +147,13 @@ public:
     CNNInventory* Inventory;         // +0x974 -- the inventory this dealer sits next to
     int TradeMode;                   // +0x978 -- NNTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0
 private:
-    int m_ShipPackageGoodID;                    // +0x97c
+    int m_ShipPackageGoodID;
     // The original has an int here (+0x980) that the constructor and the inventory's trade mode
     // property set to 1; nothing reads it.
     // The original has a byte here (+0x984) that the constructor and a click on a row's item
     // button zero; nothing reads it.
 public:
-    int Quantity;                    // +0x988 -- 1
+    int Quantity;
 private:
     unsigned char m_PreviewingShip;          // +0x98c -- 0; RestorePlayerShipView clears it
     float m_BaseFeeling;               // +0x990 -- GetBaseFactionFeeling() (ctor)
@@ -183,8 +183,8 @@ private:
     CWinControl* m_ShipBuyProblem;      // +0x9e8 "m_ShipBuyProblem" (ship dealer with a ship)
     CWinControl* m_BackToShipDealer;    // +0x9ec "m_BackToShipDealer" (ship dealer with a ship)
     CWinControl* m_ShipDealerShipPrice; // +0x9f0 "m_ShipDealerShipPrice" (ship dealer with a ship)
-    unsigned char m_TransferPanelHidden;          // +0x9f4 -- 1
-    int m_ShipHullPrice;                    // +0x9f8 -- 0
+    unsigned char m_TransferPanelHidden;
+    int m_ShipHullPrice;
     int m_PlayerShipTradeInValue;                    // +0x9fc -- the partner ship's value (RestorePlayerShipView)
 
     CNNDealer(CNNDealer const&) = delete;

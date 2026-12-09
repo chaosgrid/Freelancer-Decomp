@@ -6,46 +6,46 @@
 #include "NNPreferences.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "GameFlow/GF.h"              // ResetGameflowRoomLetterbox (FUN_00558d60)
-#include "Core/Globals.h"               // g_Display, g_Client
-#include "Core/RenderMgr.h"             // SetRenderModeWithFallback
-#include "Core/FrameTimer.h"            // GetClientFrameTimeCapped
-#include "Common/Fonts/IDsRdl.h"               // LoadIDsIntoRdl (FUN_0057da40)
-#include "Common/Fonts/IDsStrings.h"           // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Network/LoginMgr.h"             // g_Server (DAT_0067ecd0)
+#include "GameFlow/GF.h"
+#include "Core/Globals.h"
+#include "Core/RenderMgr.h"
+#include "Core/FrameTimer.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Network/LoginMgr.h"
 #include "Interface/KeyMap.h"
-#include "Common/Audio/ClientSoundArch.h"       // BindClientBackgroundMusic (FUN_00428ba0)
-#include "Interface/UISounds.h"          // PlayUISoundSlot / PlayUISoundSlotLooped / StopUISoundSlot
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/UISounds.h"
 #include "Interface/Controls/NNButtonControl.h"
-#include "NNModal.h"              // g_NNScreenUp (DAT_0067dcc8), NNModalResumeGame
+#include "NNModal.h"
 #include "Interface/Controls/CargoBarControl.h"
 #include "Common/Fonts/FontString.h"           // FontString::Construct (FUN_004144b0)
-#include "Interface/Controls/NNRolloverControl.h"           // NNRolloverShowIDsAtGlobal / NNRolloverShowHoverAtGlobal
+#include "Interface/Controls/NNRolloverControl.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"         // ToolTipHoverInfo, ToolTipHoverInfo::Reset (FUN_004963a0)
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/UIPulse.h"           // g_NNPaletteCyan / 679ba4 / 679b94
 #include "Core/PerfOptions.h"          // SavePerfOptions (FUN_005b3ec0), FindPerfOption*, ProbeMachineGraphicsLevel
 #include "Render/PixelFormat.h"          // PixelFormatFromD3D / PixelFormatGetDesc (FUN_005b7010 / 005b7030)
-#include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Core/Widescreen.h"            // port-only (widescreen)
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-#include "Common/Csys.h"           // RotateMatrix
+#include "Common/Csys.h"
 #include "Common/INIReader.h"            // INI_Reader
 #include "Server/Pub.h"
 #include "Server/IServer.h"     // IServer::ReqDifficultyScale (slot 87)
-#include "Common/CmnMisc.h"           // SinglePlayer
-#include "DACOM/DACOM.h"                 // FDUMP
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 #include "EngBase/EngBase.h"
-#include "SoundManager/SoundManager.h"          // ISoundSource
+#include "SoundManager/SoundManager.h"
 #include "Resources/StringIDs.h"
 
 #include <algorithm>
@@ -72,8 +72,8 @@ namespace
     // DAT_00611e28 -- keys TryBindKey refuses (Shift, Ctrl, Alt, Esc, F1, -1, LWin, RWin).
     int const g_ForbiddenKeys[8] = {0x10, 0x11, 0x12, 0x1b, 0x70, -1, 0x5b, 0x5c};
 
-    char const g_KeyListPath[] = "../Data/interface/keylist.ini"; // 0x005d4cbc
-    char const g_PerfOptionsFile[] = "PerfOptions.ini";           // 0x005d5088
+    char const g_KeyListPath[] = "../Data/interface/keylist.ini";
+    char const g_PerfOptionsFile[] = "PerfOptions.ini";
 
     // The ids text (FUN_004347e0, 0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)
@@ -136,9 +136,9 @@ CNNPreferences::~CNNPreferences()
     // FUN_004a9600; the std::vector members free themselves.
 }
 
+// Retail: 0x004ada30
 bool CNNPreferences::ProcessMessage(unsigned, unsigned, unsigned)
 {
-    // FUN_004ada30
     OutputDebugStringA("OnMessage\n");
     return false;
 }
@@ -159,9 +159,9 @@ void CNNPreferences::Draw()
     }
 }
 
+// Retail: 0x004ab6e0
 void CNNPreferences::Update()
 {
-    // FUN_004ab6e0
     CWinControl::Update();
     double dt = GetClientFrameTimeCapped();
 
@@ -331,13 +331,13 @@ void CNNPreferences::Update()
         return;
     }
     wchar_t buffer[0x40];
-    swprintf(buffer, 0x40, L"%1.0f", dt); // 0x005d5048
+    swprintf(buffer, 0x40, L"%1.0f", dt);
     m_DialogText[2]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(buffer), 0);
 }
 
+// Retail: 0x004abdf0
 void CNNPreferences::SetRowsHidden(bool hide)
 {
-    // FUN_004abdf0
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         for (int index = 0; index < 13; ++index)
@@ -401,9 +401,9 @@ void CNNPreferences::SetRowsHidden(bool hide)
         m_CreditsText->HideAndDeactivate();
 }
 
+// Retail: 0x004abfb0
 void CNNPreferences::ShowKeyDialog()
 {
-    // FUN_004abfb0
     SetTextIDs(m_DialogButtonText[0], IDS_CONTINUE);
     SetTextIDs(m_DialogButtonText[1], IDS_DIALOG_CANCEL);
     m_SetKeyFrame->ShowAndActivate();
@@ -454,9 +454,9 @@ void CNNPreferences::MarkKeyMapDirtyAndReload()
     FillKeyRows((int)m_KeyScroll->SetProperty(SCROLL_PROP_GET_VALUE, 0, 0));
 }
 
+// Retail: 0x004ac0a0
 intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_004ac0a0
     CWin3D* const source = reinterpret_cast<CWin3D*>(a);
 
     if (msg == WIN_NOTIFY_TEXT_HOVER || msg == WIN_NOTIFY_HOVER)
@@ -467,7 +467,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             for (int index = 0; index < 13; ++index)
             {
                 if (source == m_KeyRows[index] || source == m_KeyAltRows[index])
-                    NNRolloverShowIDsAtGlobal(IDS_KEYMAP_HELP, 0.0f, 0.2f); // FUN_004b6440
+                    NNRolloverShowIDsAtGlobal(IDS_KEYMAP_HELP, 0.0f, 0.2f);
                 else if (source == m_CommandRows[index])
                     ShowRowTip(index);
             }
@@ -863,9 +863,9 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x004ad600
 bool CNNPreferences::TryBindKey(int vk, unsigned mods)
 {
-    // FUN_004ad600
     for (int index = 0; index < 8; ++index)
     {
         if (vk == g_ForbiddenKeys[index])
@@ -936,11 +936,11 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     return true;
 }
 
+// Retail: 0x004ada40
 bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_004ada40
     char text[0x100];
-    sprintf(text, "OnButton = %d\n", event->Button); // 0x005d50a4
+    sprintf(text, "OnButton = %d\n", event->Button);
     OutputDebugStringA(text);
     if (m_KeyCapture == 0)
         return false;
@@ -951,11 +951,11 @@ bool CNNPreferences::MouseEvent(Win3DMouseEvent const* event)
     return TryBindKey(event->Button, 0);
 }
 
+// Retail: 0x004adac0
 bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // FUN_004adac0
     char text[0x100];
-    sprintf(text, "OnKey = %d\n", key); // 0x005d50b4
+    sprintf(text, "OnKey = %d\n", key);
     OutputDebugStringA(text);
 
     if (m_KeyCapture != 0)
@@ -1029,9 +1029,9 @@ std::vector<KeyRow> CNNPreferences::GetCurGroupRows() const
     return GetCategoryRows(m_CurGroup);
 }
 
+// Retail: 0x004ae260
 void CNNPreferences::SelectGroup(int group)
 {
-    // FUN_004ae260
     m_CurGroup = group;
     m_KeyScroll->SetProperty(SCROLL_PROP_SET_VALUE, 0, 0);
     int count = (int)GetCurGroupRows().size();
@@ -1070,9 +1070,9 @@ void CNNPreferences::SelectGroup(int group)
     m_GroupTexts[group]->SetTextColour(g_NNPaletteAmber);
 }
 
+// Retail: 0x004ae4b0
 void CNNPreferences::EnterKeyMapPage()
 {
-    // FUN_004ae4b0
     if (m_CurPage == PREF_PAGE_KEY_MAP && m_Flipping == 0)
         return;
     if (m_Flipping == 0)
@@ -1124,9 +1124,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004ae650
 void CNNPreferences::EnterInterfacePage()
 {
-    // FUN_004ae650
     if (m_CurPage == PREF_PAGE_INTERFACE && m_Flipping == 0)
         return;
     if (m_Flipping == 0)
@@ -1150,9 +1150,9 @@ void CNNPreferences::EnterInterfacePage()
     ProbeModes(-1);
 }
 
+// Retail: 0x004ae770
 void CNNPreferences::EnterVideoPage()
 {
-    // FUN_004ae770
     if (m_CurPage == PREF_PAGE_VIDEO && m_Flipping == 0)
         return;
     if (m_Flipping == 0)
@@ -1176,9 +1176,9 @@ void CNNPreferences::EnterVideoPage()
     SetRowsHidden(false);
 }
 
+// Retail: 0x004ae890
 void CNNPreferences::EnterAudioPage()
 {
-    // FUN_004ae890
     if (m_CurPage == PREF_PAGE_AUDIO && m_Flipping == 0)
         return;
     if (m_Flipping == 0)
@@ -1201,9 +1201,9 @@ void CNNPreferences::EnterAudioPage()
     SetRowsHidden(false);
 }
 
+// Retail: 0x004ae9a0
 void CNNPreferences::EnterCreditsPage()
 {
-    // FUN_004ae9a0
     if (m_CurPage == PREF_PAGE_CREDITS && m_Flipping == 0)
         return;
     if (m_Flipping == 0)
@@ -1223,9 +1223,9 @@ void CNNPreferences::EnterCreditsPage()
     SetRowsHidden(false);
 }
 
+// Retail: 0x004aeab0
 void CNNPreferences::LeaveKeyMapPage()
 {
-    // FUN_004aeab0
     if (m_Dirty != 0)
     {
         ShowConfirmDialog(true);
@@ -1272,9 +1272,9 @@ void CNNPreferences::HideOptionRow(int index)
     m_OptToggleText[index]->HideAndDeactivate();
 }
 
+// Retail: 0x004aebb0
 void CNNPreferences::LeaveInterfacePage()
 {
-    // FUN_004aebb0
     if (m_Dirty != 0)
     {
         ShowConfirmDialog(true);
@@ -1297,9 +1297,9 @@ void CNNPreferences::LeaveInterfacePage()
     m_PageTexts[1]->SetTextColour(g_NNPaletteCyan);
 }
 
+// Retail: 0x004aeca0
 void CNNPreferences::LeaveVideoPage()
 {
-    // FUN_004aeca0
     if (m_Dirty != 0)
     {
         ShowConfirmDialog(true);
@@ -1316,9 +1316,9 @@ void CNNPreferences::LeaveVideoPage()
     m_PageTexts[2]->SetTextColour(g_NNPaletteCyan);
 }
 
+// Retail: 0x004aed70
 void CNNPreferences::LeaveAudioPage()
 {
-    // FUN_004aed70
     if (m_Dirty != 0)
     {
         ShowConfirmDialog(true);
@@ -1361,9 +1361,9 @@ void CNNPreferences::LeaveCurrentPage()
     }
 }
 
+// Retail: 0x004aee30
 void CNNPreferences::GotoRequestedPage()
 {
-    // FUN_004aee30
     if (m_ReqPage != PREF_PAGE_CLOSE && m_ReqPage != PREF_PAGE_ESCAPE)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN);
@@ -1408,7 +1408,7 @@ void CNNPreferences::GotoRequestedPage()
     default:
         return;
     }
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
 // Inlined at 0x004ac3d0 / 0x004ac4c7: the eight dialog widgets hidden, rows back, every
@@ -1464,9 +1464,9 @@ bool CNNPreferences::FindVideoMode(RenderMode* out, int width, int height, int b
     return out->Width != 0 && out->Height != 0;
 }
 
+// Retail: 0x004af230
 void CNNPreferences::LoadKeyList(char const* path)
 {
-    // FUN_004af230
     m_KeyGroups[0].clear();
     m_KeyGroups[1].clear();
     m_KeyGroups[2].clear();
@@ -1542,9 +1542,9 @@ void CNNPreferences::LoadKeyList(char const* path)
     reader.Close();
 }
 
+// Retail: 0x004af5c0
 void CNNPreferences::AddKeyRow(int commandID, int category)
 {
-    // FUN_004af5c0 (RET 8)
     if (category < 0 || category > 3)
         return;
     KeyRow row = KeyRow();
@@ -1604,9 +1604,9 @@ void CNNPreferences::AddKeyRow(int commandID, int category)
         m_KeyGroups[category].push_back(row);
 }
 
+// Retail: 0x004af900
 void CNNPreferences::FillKeyRows(int first)
 {
-    // FUN_004af900 (RET 4)
     std::vector<KeyRow> const rows = GetCurGroupRows();
     if ((unsigned)first > (unsigned)((int)rows.size() - 13))
         return;
@@ -1658,9 +1658,9 @@ void CNNPreferences::FillKeyRows(int first)
     }
 }
 
+// Retail: 0x004afb80
 void CNNPreferences::BeginKeyCapture(int row, bool alt)
 {
-    // FUN_004afb80 (RET 8)
     std::vector<KeyRow> const rows = GetCurGroupRows();
     KeyRow const& entry = rows[row];
     if (entry.BindingKind == KEY_BINDING_NONE || entry.Editable == 0)
@@ -1837,9 +1837,9 @@ void CNNPreferences::TakeSnapshot()
     StopUISoundSlot(UI_SOUND_MUSIC_TEST);
 }
 
+// Retail: 0x004b2540
 void CNNPreferences::ShowConfirmDialog(bool show)
 {
-    // FUN_004b2540 (RET 4)
     if (m_Creating != 0)
         return;
     m_ConfirmMode = (unsigned char)show;
@@ -1880,9 +1880,9 @@ void CNNPreferences::ShowConfirmDialog(bool show)
     SetTextIDs(m_DialogButtonText[1], IDS_NO);
 }
 
+// Retail: 0x004b2700
 void CNNPreferences::CancelChanges()
 {
-    // FUN_004b2700
     if (m_CurPage == PREF_PAGE_KEY_MAP)
     {
         char const* const userPath = EnsureUserKeyMapPath();
@@ -1931,7 +1931,7 @@ namespace
             option->Apply(option->Value);
     }
 
-    char const g_OptListPath[] = "../Data/interface/optlist.ini"; // 0x005d4a28
+    char const g_OptListPath[] = "../Data/interface/optlist.ini";
 } // namespace
 
 // The widget the "m_OptToggleText[Row]" slot resolves to: retail indexes +0x61c + Row * 4
@@ -2016,9 +2016,9 @@ bool CNNPreferences::SeedGraphicsDefaults()
     return true;
 }
 
+// Retail: 0x004b1450
 void CNNPreferences::SetSliderOption(int id, int value, int row)
 {
-    // FUN_004b1450 (RET 0xc)
     if (id == 0x534 || id == 0x657)
     {
         // Gamma (ability 1) and environment maps (ability 8) need the device; without it the call
@@ -2062,7 +2062,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
         if (id == 0x687)
         {
             // max_submitted_sounds shows its count.
-            swprintf(text, 0x40, L"%d", value); // 0x005d0ec4
+            swprintf(text, 0x40, L"%d", value);
             if (row >= 0)
                 m_SmallText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
         }
@@ -2149,14 +2149,14 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
             PrefVideoMode const found = m_Modes[match];
             m_SelWidth = found.Width;
             m_SelHeight = found.Height;
-            swprintf(text, 0x40, L"%d x %d", found.Width, found.Height); // 0x005d5190
+            swprintf(text, 0x40, L"%d x %d", found.Width, found.Height);
             if (m_BigVram != 0)
             {
                 m_SelColor32 = (unsigned char)(found.Bpp == 32);
                 // Retail formats the buffer into itself (0x004b1851); the port copies it first.
                 wchar_t size[0x40];
                 wcscpy(size, text);
-                swprintf(text, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size); // 0x005d5180 / 5170
+                swprintf(text, 0x40, m_SelColor32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
             }
             if (row >= 0)
             {
@@ -2176,7 +2176,7 @@ void CNNPreferences::SetSliderOption(int id, int value, int row)
 
             // The music preview plays only when no background music is bound.
             ISoundSource* source = nullptr;
-            if (!BindClientBackgroundMusic(&source)) // FUN_00428ba0
+            if (!BindClientBackgroundMusic(&source))
                 PlayUISoundSlotLooped(0x20);
             else
                 source->Release(); // vt+8
@@ -2243,9 +2243,9 @@ bool CNNPreferences::TryApplyVideoMode(int width, int height, unsigned char b32)
     return true;
 }
 
+// Retail: 0x004b1d20
 void CNNPreferences::SetToggleOption(int id, int value, int row)
 {
-    // FUN_004b1d20 (RET 0xc)
     if (id == 0x534 || id == 0x657)
     {
         unsigned long ability = 0;
@@ -2356,7 +2356,7 @@ namespace
         record.Reset();
         record.IDs = infoIDs;
         record.IDsAlt = infoIDs;
-        NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f); // 0x3e4ccccd
+        NNRolloverShowHoverAtGlobal(&record, 0.0f, 0.2f);
     }
 } // namespace
 
@@ -2649,7 +2649,7 @@ void CNNPreferences::RefreshRows(int id)
             if (option == nullptr)
                 break;
             wchar_t value[0x40];
-            swprintf(value, 0x40, L"%3.2f", static_cast<double>(option->Applied)); // 0x005d5164
+            swprintf(value, 0x40, L"%3.2f", static_cast<double>(option->Applied));
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(value), 0);
             m_SmallText[index]->ShowAndActivate();
             break;
@@ -2681,7 +2681,7 @@ void CNNPreferences::RefreshRows(int id)
                 m_SelWidth = m_Modes[mode].Width;
                 m_SelHeight = m_Modes[mode].Height;
                 m_SelColor32 = (unsigned char)(m_Modes[mode].Bpp == 32);
-                swprintf(modeText, 0x40, L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height); // 0x005d5190
+                swprintf(modeText, 0x40, L"%d x %d", m_Modes[mode].Width, m_Modes[mode].Height);
                 m_VideoModeCycle->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_CycleIndex[mode], 0);
                 found = true;
             }
@@ -2755,11 +2755,11 @@ void CNNPreferences::RefreshRows(int id)
             if (option == nullptr)
                 break;
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 8, 0x20);
-            float const count = static_cast<float>(GetMaxSubmittedSounds()); // FUN_005b3860
+            float const count = static_cast<float>(GetMaxSubmittedSounds());
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)static_cast<int>(count), 0);
             m_OptScroll[index]->ShowAndActivate();
             wchar_t countText[0x40];
-            swprintf(countText, 0x40, L"%1.0f", static_cast<double>(count)); // 0x005d5048
+            swprintf(countText, 0x40, L"%1.0f", static_cast<double>(count));
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
             m_SmallText[index]->ShowAndActivate();
             break;
@@ -2795,9 +2795,9 @@ void CNNPreferences::RefreshRows(int id)
     }
 }
 
+// Retail: 0x004a9790
 bool CNNPreferences::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004a9790 (RET 8).
     m_Creating = 1;
     m_SeedMode = 0;
     m_FlipAngle = 0.0;

@@ -34,13 +34,13 @@ namespace
     }
 } // namespace
 
-// FUN_06efc7a0.
+// Retail: 0x06efc7a0
 void SetMatrixIdentity(Matrix* mat)
 {
     MatrixSetIdentity(*mat);
 }
 
-// FUN_06efcac0.
+// Retail: 0x06efcac0
 int Formation::CountPlayerSlots() const
 {
     int count = 0;
@@ -52,7 +52,7 @@ int Formation::CountPlayerSlots() const
     return count;
 }
 
-// FUN_06efcaf0.
+// Retail: 0x06efcaf0
 int Formation::CountShipSlots() const
 {
     int count = 0;
@@ -81,7 +81,7 @@ Vector Formation::GetSlotPosition(unsigned int index) const
     return result;
 }
 
-// FUN_06efcbe0.
+// Retail: 0x06efcbe0
 bool Formation::GetSlotTransform(unsigned int index, Vector* outPosition,
                                   Matrix* outOrientation) const
 {
@@ -109,13 +109,14 @@ bool Formation::IsPlayerSlot(int index) const
     return Slots.data()[index].PlayerSlot;
 }
 
-// FUN_06efccf0: one [Formation] block; the caller already matched
+// One [Formation] block; the caller already matched
 // the header. Values: nickname, pos (ship slot, .rdata:06fb7b50), pl_pos (player slot).
+// Retail: 0x06efccf0
 void __cdecl LoadFormation(INIReader* reader)
 {
     Formation formation;
     formation.Nickname.Clear();
-    formation.Position = {0.0f, 0.0f, 0.0f};    // FUN_06eb7810(0, 0, 0)
+    formation.Position = {0.0f, 0.0f, 0.0f};
     SetMatrixIdentity(&formation.Orientation);
 
     IDString key;
@@ -141,7 +142,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position.z = reader->GetValueFloat(2);
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = false;
-            formation.Slots.insert(formation.Slots.end(), slot);          // FUN_06efd1f0
+            formation.Slots.insert(formation.Slots.end(), slot);
         }
         else if (reader->IsValue("pl_pos"))
         {
@@ -151,7 +152,7 @@ void __cdecl LoadFormation(INIReader* reader)
             slot.Position.z = reader->GetValueFloat(2);
             slot.Orientation = slotOrientation;
             slot.PlayerSlot = true;
-            formation.Slots.insert(formation.Slots.end(), 1, slot);       // FUN_06efd610
+            formation.Slots.insert(formation.Slots.end(), 1, slot);
         }
     }
 
@@ -159,7 +160,7 @@ void __cdecl LoadFormation(INIReader* reader)
     g_Formations.insert(std::pair<unsigned int const, Formation>(key.ID, formation));
 }
 
-// FUN_06efd070.
+// Retail: 0x06efd070
 void __cdecl ClearFormations()
 {
     for (std::map<unsigned int, Formation>::iterator it = g_Formations.begin();
@@ -170,7 +171,7 @@ void __cdecl ClearFormations()
     g_Formations.clear();
 }
 
-// FUN_06efd1a0.
+// Retail: 0x06efd1a0
 Formation* __cdecl FindFormation(unsigned int const* formationID)
 {
     std::map<unsigned int, Formation>::iterator it = g_Formations.find(*formationID);

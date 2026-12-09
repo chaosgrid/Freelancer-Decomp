@@ -5,7 +5,7 @@
 // Retail: flmaterials.dll, FLMaterials\FLMaterials.cpp.
 
 #include "FLMaterialsInternal.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"
 #include "Port/TextOrEmpty.h"
 
 #include <cstdio>
@@ -137,25 +137,25 @@ namespace
     {
         // FUN_066fcf30 captures this manager before the individual material wrappers.
         ICOManager* appearanceManager = DACOM_Acquire();
-        RegisterMaterial<CNomadMaterial>(g_NameNomadMaterial);               // 066f8280
-        RegisterMaterial<CNomadMaterial>(g_NameNomadNoBendy);                // 066f82e0
-        RegisterMaterial<CHUDIconMaterial>(g_NameHUDIconMaterial);           // 066f7a70
-        RegisterMaterial<CHUDAnimMaterial>(g_NameHUDAnimMaterial);           // 066ff9c0
-        RegisterMaterial<CColorizeMaterial>(g_NameColorizeMaterial);         // 066f4460
-        RegisterMaterial<CCloakMaterial>(g_NameCloakMaterial);               // 066f3620
-        RegisterMaterial<CWireMaterial>(g_NameWireMaterial);                 // 066faee0
-        RegisterMaterial<CWire2Material>(g_NameWireMaterial2);               // 066fbb70
-        RegisterMaterial<CExclusionZoneMaterial>(g_NameExclusionZoneMaterial); // 066f6530
-        RegisterMaterial<CGlassMaterial>(g_NameGlassMaterial);               // 066f6f50
-        RegisterMaterial<CGlassMaterial>(g_NameHighGlassMaterial);           // 066f6fa0
-        RegisterMaterial<CGlassMaterial>(g_NameGFGlassMaterial);             // 066f6ff0
-        RegisterMaterial<CEnvMapMaterial>(g_NameEnvMapMaterial);             // 066f5930
-        RegisterMaterial<CBackdropMaterial>(g_NameBackdropMaterial);         // 066f1020
-        RegisterMaterial<CBackdropMaterial>(g_NameStarsphereMaterial);       // 066f1070
-        RegisterMaterial<CShadowMaterial>(g_NameShadowMaterial);             // 066fa230
-        RegisterMaterial<CEngineGlowMaterial>(g_NameEngineGlowMaterial);     // 066f51d0
-        RegisterMaterial<CVisibleCounterMaterial>(g_NameVisibleCounterMaterial); // 066fabf0
-        RegisterMaterial<CPlanetWaterMaterial>(g_NamePlanetWaterMaterial);   // 066f96f0
+        RegisterMaterial<CNomadMaterial>(g_NameNomadMaterial);
+        RegisterMaterial<CNomadMaterial>(g_NameNomadNoBendy);
+        RegisterMaterial<CHUDIconMaterial>(g_NameHUDIconMaterial);
+        RegisterMaterial<CHUDAnimMaterial>(g_NameHUDAnimMaterial);
+        RegisterMaterial<CColorizeMaterial>(g_NameColorizeMaterial);
+        RegisterMaterial<CCloakMaterial>(g_NameCloakMaterial);
+        RegisterMaterial<CWireMaterial>(g_NameWireMaterial);
+        RegisterMaterial<CWire2Material>(g_NameWireMaterial2);
+        RegisterMaterial<CExclusionZoneMaterial>(g_NameExclusionZoneMaterial);
+        RegisterMaterial<CGlassMaterial>(g_NameGlassMaterial);
+        RegisterMaterial<CGlassMaterial>(g_NameHighGlassMaterial);
+        RegisterMaterial<CGlassMaterial>(g_NameGFGlassMaterial);
+        RegisterMaterial<CEnvMapMaterial>(g_NameEnvMapMaterial);
+        RegisterMaterial<CBackdropMaterial>(g_NameBackdropMaterial);
+        RegisterMaterial<CBackdropMaterial>(g_NameStarsphereMaterial);
+        RegisterMaterial<CShadowMaterial>(g_NameShadowMaterial);
+        RegisterMaterial<CEngineGlowMaterial>(g_NameEngineGlowMaterial);
+        RegisterMaterial<CVisibleCounterMaterial>(g_NameVisibleCounterMaterial);
+        RegisterMaterial<CPlanetWaterMaterial>(g_NamePlanetWaterMaterial);
 
         if (appearanceManager == nullptr)
             return;

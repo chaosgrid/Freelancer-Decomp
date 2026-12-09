@@ -78,7 +78,8 @@ namespace AlchemyImpl
         return bytes == size ? 0 : -1;
     }
 
-    // FUN_06223070: uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
+    // uint16 length + bytes; odd length gets 1 pad byte. < 0 on failure.
+    // Retail: 0x06223070
     int ALEChunk::ReadString(char* buffer, unsigned long maxChars)
     {
         unsigned short length = 0;
@@ -99,7 +100,8 @@ namespace AlchemyImpl
         return result;
     }
 
-    // FUN_06222f80: uint16 (strlen+1 or 0) + bytes + odd pad.
+    // uint16 (strlen+1 or 0) + bytes + odd pad.
+    // Retail: 0x06222f80
     int ALEChunk::WriteString(const char* text)
     {
         unsigned short length = 0;

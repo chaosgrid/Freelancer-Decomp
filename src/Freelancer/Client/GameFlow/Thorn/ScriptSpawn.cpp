@@ -10,10 +10,10 @@
 
 #include "Common/Csys.h"
 #include "Common/Fuse.h"
-#include "Common/PetalInterfaceDatabase.h"  // PetalInterfaceDatabase::get_category
-#include "Common/CmnMisc.h"    // malloc_strcpy
+#include "Common/PetalInterfaceDatabase.h"
+#include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h" // RtcSlider::is_enabled
+#include "Common/RTCSlider.h"
 #include "DACOM/DACOM.h"
 #include "GameFlow/CharacterObject.h"
 #include "GameFlow/ObjectShip.h"
@@ -57,9 +57,10 @@ namespace
 
 } // namespace
 
-// FUN_0044ed90. A "priority" the RtcSlider does not enable skips the entity (its entry stays
+// A "priority" the RtcSlider does not enable skips the entity (its entry stays
 // null). The initial writes in the last pass are skipped for a background sound (slot 22) and
 // for a reference entity.
+// Retail: 0x0044ed90
 void GFScript::Spawn()
 {
     int const count = (int)m_Engine->GetEntityCount();
@@ -91,7 +92,6 @@ void GFScript::Spawn()
         {
         case THORN_ENTITY_SCENE:
         {
-            // FUN_0045b430.
             float textStart = 0.0f;
             int textString = 0;
             bool const hasStart = ThornGetUserFloat(m_Engine, index, "TextStart", &textStart);
@@ -155,7 +155,7 @@ void GFScript::Spawn()
         }
 
         if (object != nullptr)
-            object->SetFlags(flagBit1, flagBit2, fog, runningLights); // slot 20
+            object->SetFlags(flagBit1, flagBit2, fog, runningLights);
         m_Spawned[index] = object;
     }
 
@@ -163,8 +163,8 @@ void GFScript::Spawn()
     {
         if (m_Spawned[index] == nullptr)
             continue;
-        m_Spawned[index]->SetScene(lastScene);         // slot 19
-        m_Spawned[index]->SetSpawnTable(m_Spawned, count); // slot 15
+        m_Spawned[index]->SetScene(lastScene);
+        m_Spawned[index]->SetSpawnTable(m_Spawned, count);
     }
 
     for (index = 0; index < count; ++index)
@@ -189,8 +189,8 @@ void GFScript::Spawn()
         if (type == THORN_ENTITY_CAMERA)
         {
             object->SetFov(&snap->Camera.Fovh);       // camera facet slot 3
-            object->SetNear(&snap->Camera.NearPlane); // slot 6
-            object->SetFar(&snap->Camera.FarPlane);   // slot 7
+            object->SetNear(&snap->Camera.NearPlane);
+            object->SetFar(&snap->Camera.FarPlane);
         }
         else if (type == THORN_ENTITY_SOUND)
         {
@@ -266,9 +266,10 @@ void GFScript::ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* 
         player->SetFloorHeight(local.Pos.y);
 }
 
-// FUN_0044d810. Thorn_Marker is operator new(0x9c), Thorn_MarkerReference 0x70. A reference
+// Thorn_Marker is operator new(0x9c), Thorn_MarkerReference 0x70. A reference
 // with no created marker of that name becomes a Thorn_Marker at the room setpoint of that name,
 // or at the snapshot when the room has none.
+// Retail: 0x0044d810
 CThornComponent* GFScript::SpawnMarker(ThornEntitySnap const* snap)
 {
     if ((snap->Flags & 1) == 0)
@@ -312,8 +313,9 @@ CThornComponent* GFScript::SpawnMonitor(ThornEntitySnap const* snap)
     return camera;
 }
 
-// FUN_0044da40. A camera named "camera/<segment>" is moved to the room camera the script's own
+// A camera named "camera/<segment>" is moved to the room camera the script's own
 // name maps to with that segment, in the script frame, and takes CameraProps' fov / near / far.
+// Retail: 0x0044da40
 void GFScript::ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
                                    float const* cameraProps4)
 {
@@ -354,9 +356,10 @@ CThornComponent* GFScript::SpawnCamera(ThornEntitySnap const* snap)
     return camera;
 }
 
-// FUN_0044dc20. Without a created camera of that name, the room camera of that name becomes a
+// Without a created camera of that name, the room camera of that name becomes a
 // Thorn_Camera posed at its frame as it is (no script-frame transform); neither gives a
 // Thorn_CameraReference with no target.
+// Retail: 0x0044dc20
 CThornComponent* GFScript::SpawnCameraReference(ThornEntitySnap const* snap)
 {
     CThornComponent* const found = g_GFScriptManager.FindCreatedEntity(THORN_ENTITY_CAMERA, snap->Name);
@@ -505,25 +508,29 @@ CThornComponent* GFScript::SpawnSound(int index, ThornEntitySnap const* snap)
     return sound;
 }
 
-// FUN_0044e180 -- operator new(0x70) Thorn_PlayerEngineSound.
+// Operator new(0x70) Thorn_PlayerEngineSound.
+// Retail: 0x0044e180
 CThornComponent* GFScript::SpawnPlayerEngineSound(ThornEntitySnap const* snap)
 {
     return new CThornPlayerEngineSound(m_Frame, this, snap);
 }
 
-// FUN_0044e1f0 -- operator new(0x70) Thorn_SoundReference.
+// Operator new(0x70) Thorn_SoundReference.
+// Retail: 0x0044e1f0
 CThornComponent* GFScript::SpawnSoundReference(ThornEntitySnap const* snap)
 {
     return new CThornSoundReference(m_Frame, this, snap);
 }
 
-// FUN_0044e260 -- operator new(0xa4) Thorn_Light (no reference check).
+// Operator new(0xa4) Thorn_Light (no reference check).
+// Retail: 0x0044e260
 CThornComponent* GFScript::SpawnLight(ThornEntitySnap const* snap)
 {
     return new CThornLight(m_Frame, this, snap);
 }
 
-// FUN_0044e2d0 -- operator new(0x70) Thorn_LightReference.
+// Operator new(0x70) Thorn_LightReference.
+// Retail: 0x0044e2d0
 CThornComponent* GFScript::SpawnLightReference(ThornEntitySnap const* snap)
 {
     return new CThornLightReference(m_Frame, this, snap);
@@ -540,7 +547,8 @@ CThornComponent* GFScript::SpawnPsys(ThornEntitySnap const* snap)
     return psys;
 }
 
-// FUN_0044e3c0 -- operator new(0x70) Thorn_PlayerEnginePsys.
+// Operator new(0x70) Thorn_PlayerEnginePsys.
+// Retail: 0x0044e3c0
 CThornComponent* GFScript::SpawnPlayerEnginePsys(ThornEntitySnap const* snap)
 {
     return new CThornPlayerEnginePsys(m_Frame, this, snap);

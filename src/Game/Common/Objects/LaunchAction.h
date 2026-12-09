@@ -21,7 +21,7 @@ public:
 
     virtual char const* GetID() const override { return "Launch"; }
 
-    // Retail FUN_062aff80 -- the synchronous "Start" step run once immediately after
+    // The synchronous "Start" step run once immediately after
     // construction (CShip::launch calls it right after ActionDB::add). Either
     // performs the immediate physical launch (enables collisions/control exclusion,
     // computes m_LaunchPos/m_LaunchOrient via CEqObj::launch_pos, registers the physics
@@ -48,12 +48,12 @@ public:
 
 private:
     BaseWatcher m_DockObjWatcher;       // +0x18  watches the launching object's Watchable (+8)
-    CEqObj* m_BaseObj;                  // +0x20
+    CEqObj* m_BaseObj;
     unsigned int m_LaunchFlags;         // +0x24  copy of BaseObj's CSimple::m_TypeBits (ctor); tested for bits 0x20 / 0x200100 in Start()
     int m_DockPortIndex;                // +0x28  docking sphere for launch_pos and the launch op; forced to 1 by the ctor when m_LaunchFlags & 0x20
     // +0x2c: advanced by do_simulation_controller; update() compares it with
     // launch_coast_time + launch_decel_time (3.0).
-    float m_CoastElapsed;               // +0x2c
+    float m_CoastElapsed;
     Vector m_LaunchPos;                 // +0x30  filled in by Start() via CEqObj::launch_pos plus a hardpoint offset
     Vector m_LaunchDir;                 // +0x3c  cached forward column of m_LaunchOrient after Start() runs
     bool m_NoDockingCamera;            // +0x48  Start(): true when BaseObj's archetype has no docking camera
@@ -81,7 +81,7 @@ public:
     virtual char const* GetID() const override { return "JumpIn"; }
     virtual bool Update(float dt) override;
 
-    // LAB_062afbe0, PhySys::Controller slot 4; Dt is the event's delta_time.
+    // PhySys::Controller slot 4; Dt is the event's delta_time.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
@@ -93,8 +93,8 @@ private:
     float m_JumpDuration;               // +0x20  seconds of the eased approach (the ctor's float)
 
     float m_JumpApproachBudget;         // +0x24  m_JumpDuration * 2000.0f; ease-out distance budget
-    Matrix m_JumpOrient;                // +0x28
-    Vector m_JumpPos;                   // +0x4c
+    Matrix m_JumpOrient;
+    Vector m_JumpPos;
     // The original has a float here (+0x58, retail +0x5c) that the constructor sets to 1500.0f; nothing reads it.
     // The original has a float here (+0x5c, retail +0x60) that the constructor sets to 10.0f; nothing reads it.
     bool m_JumpComplete;               // +0x60  zeroed by the ctor, set by do_simulation_controller, polled by update(); +0x61..+0x63 padding

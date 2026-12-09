@@ -8,24 +8,24 @@
 
 #include "ServerConnect.h"
 
-#include "NeuroNet/Chat/ChatInit.h"          // ChatResetForDisconnect (FUN_0046b170)
-#include "Common/INIReader.h"         // RefreshLoadingProgress
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"  // IServer
-#include "Server/IServerTypes.h" // SStartupInfo
-#include "Common/CmnMisc.h"        // SinglePlayer, SetMultiPlayer, CleanUpDatabases
-#include "ConnectFlow.h"      // TeardownConnectLists (FUN_004c4bc0)
-#include "DACOM/DACOM.h"              // FDUMP
-#include "Core/FrameTimer.h"         // ShouldSkipLocalServerTick (FUN_0042d740)
+#include "Server/IServer.h"
+#include "Server/IServerTypes.h"
+#include "Common/CmnMisc.h"
+#include "ConnectFlow.h"
+#include "DACOM/DACOM.h"
+#include "Core/FrameTimer.h"
 #include "LoginMgr.h"
-#include "Interface/Pages/MenuNavState.h"   // MenuNavGetIntroModeRequest (DAT_0067c200)
-#include "Space/PlayerSpawn.h"       // SetPlayerConnectionID (DAT_00673344)
+#include "Interface/Pages/MenuNavState.h"
+#include "Space/PlayerSpawn.h"
 
 #include <string.h>
 #include <windows.h>
 
-IServer* g_Server = nullptr;        // DAT_0067ecd0
-IChatServer* g_ChatServer = nullptr;       // DAT_0067ecd4
+IServer* g_Server = nullptr;
+IChatServer* g_ChatServer = nullptr;
 
 // .data:00615aec -- "Server.dll", overwritten (at most 31 characters) by [Freelancer]
 // local_server in FUN_005a82d0.
@@ -34,9 +34,9 @@ char g_LocalServerDll[32] = "Server.dll";
 // Types and helpers local to this file.
 namespace
 {
-    HMODULE g_ServerModule = nullptr;       // DAT_0067ed54
-    IServer* g_LoadedServer = nullptr;      // DAT_0067ed58
-    IChatServer* g_LoadedChatServer = nullptr; // DAT_0067ed5c
+    HMODULE g_ServerModule = nullptr;
+    IServer* g_LoadedServer = nullptr;
+    IChatServer* g_LoadedChatServer = nullptr;
 
     typedef IServer*(__cdecl* GetServerInterfaceFn)();
     typedef IChatServer*(__cdecl* GetChatServerInterfaceFn)();
@@ -48,7 +48,8 @@ namespace
     }
 } // namespace
 
-// FUN_005b6f40 (cdecl). Neither GetProcAddress result is tested.
+// Neither GetProcAddress result is tested.
+// Retail: 0x005b6f40
 IServer* LoadServerModule(char const* dllName)
 {
     g_ServerModule = LoadLibraryA(dllName);
@@ -65,13 +66,13 @@ IServer* LoadServerModule(char const* dllName)
     return g_LoadedServer;
 }
 
-// FUN_005b6fb0
+// Retail: 0x005b6fb0
 IServer* GetLoadedServer()
 {
     return g_LoadedServer;
 }
 
-// FUN_005b6fc0
+// Retail: 0x005b6fc0
 IChatServer* GetLoadedChatServer()
 {
     return g_LoadedChatServer;
@@ -98,19 +99,19 @@ void ShutdownServerConnection()
         ChatResetForDisconnect(); // FUN_0046b170 (returns at once in SP)
         if (g_Server != nullptr)
         {
-            g_LoginMgr.Logout();        // FUN_005aa440
-            g_Server->Shutdown();       // +0x28
+            g_LoginMgr.Logout();
+            g_Server->Shutdown();
             FreeServerModule();
             g_Server = nullptr;
             g_ChatServer = nullptr;
         }
         SetPlayerConnectionID(0);
     }
-    TeardownConnectLists();             // FUN_004c4bc0
+    TeardownConnectLists();
     CleanUpDatabases();
 }
 
-// FUN_005a8080 (cdecl).
+// Retail: 0x005a8080
 bool StartServer(char const* iniPath)
 {
     RefreshLoadingProgress();
@@ -146,7 +147,7 @@ bool StartServer(char const* iniPath)
     info.Port = 0x36d9;
     info.AllowPvp = 1;
     info.AllowNewPlayers = 1;
-    return g_Server->Startup(info);     // +0x24
+    return g_Server->Startup(info);
 }
 
 IServer* GetLocalServerInterface()
@@ -160,6 +161,6 @@ void TickLocalServer(float deltaSeconds)
     {
         return;
     }
-    g_Server->Update();                 // +0x2c
-    g_Server->ElapseTime(deltaSeconds); // +0x30
+    g_Server->Update();
+    g_Server->ElapseTime(deltaSeconds);
 }

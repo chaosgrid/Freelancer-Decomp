@@ -74,9 +74,9 @@ namespace
     unsigned const SHIELDLESS_SHIP_ID = CreateID("Ku07_02");
 } // namespace
 
+// Retail: 0x004d4b50
 void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool* outAnyActive)
 {
-    // FUN_004d4b50.
     *outMax = 0.0f;
     *outCur = 0.0f;
     if (object->GetID() == SHIELDLESS_SHIP_ID)
@@ -84,7 +84,7 @@ void HUDSampleShieldHitPoints(CEqObj* object, float* outMax, float* outCur, bool
         return;
     }
 
-    EquipTraverser walk(EQUIP_TYPE_SHIELD); // 0x100
+    EquipTraverser walk(EQUIP_TYPE_SHIELD);
     CEquip* item = object->GetEquipManager().Traverse(walk);
     while (item != nullptr)
     {
@@ -140,12 +140,12 @@ CHUDTarget* g_HUDTargetPanel = nullptr;
 namespace
 {
     // FUN_004d5410 constants (.rdata).
-    double const HALF_THICKNESS_PER_LINE = 0.005208333333333333; // 005d7e68 (1/192)
-    double const SEGMENT_WIDTH_A = 0.08544921875;               // 005d7e60
-    double const SEGMENT_WIDTH_B = 0.125;                        // 005d7e58
-    double const FIRST_CHIP_SCALE = 0.8;                         // 005d7e50
-    double const HALF = 0.5;                                   // 005c75e8
-    double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;   // 005d7e38 (1/768)
+    double const HALF_THICKNESS_PER_LINE = 0.005208333333333333;
+    double const SEGMENT_WIDTH_A = 0.08544921875;
+    double const SEGMENT_WIDTH_B = 0.125;
+    double const FIRST_CHIP_SCALE = 0.8;
+    double const HALF = 0.5;
+    double const DESIGN_LINE_TO_SCREEN = 0.0013020833333333333;
 
     // DAT_00674980 -- the screen-quad list key FUN_004d5410 flushes; its static initializer
     // LAB_004d4af0 sets it to -1 and nothing else writes it. -1 equals FUN_00403ea0's "current
@@ -226,9 +226,9 @@ bool CHUD_Core::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004d5370
 bool CHUD_Core::OnEvent(unsigned msgID)
 {
-    // LAB_004d5370.
     if (HUDIsMousePickBlocked())
     {
         return false;
@@ -380,7 +380,7 @@ void CHUD_Core::Draw()
     }
 
     m_Background2->Draw();
-    DrawStaticMesh();                                   // FUN_005a06a0
+    DrawStaticMesh();
 
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)

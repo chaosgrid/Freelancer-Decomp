@@ -6,31 +6,31 @@
 #include "PageCharacterSelectSingle.h"
 #include "Common/EqObjArchetype.h"
 
-#include "Common/Fonts/FontString.h"       // HUDWideText, HUDWideText::Assign (FUN_00413df0)
-#include "Core/FrameTimer.h"        // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl (FUN_0057db50), AppendTextMaybeXMLRdl (FUN_0057e2c0), LoadIDs
-#include "Common/Fonts/IDsStrings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
+#include "Common/Fonts/FontString.h"
+#include "Core/FrameTimer.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Interface/Controls/UIPulse.h"
 #include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
-#include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
+#include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
-#include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/Dialogs/NNError.h"          // CNNError::RunModal (FUN_00473cb0)
-#include "NeuroNet/NNLoadSave.h"      // NNLoadSaveEntryText (FUN_00488b70)
+#include "NeuroNet/Dialogs/NNConfirm.h"
+#include "NeuroNet/Dialogs/NNError.h"
+#include "NeuroNet/NNLoadSave.h"
 #include "Interface/UIPage/UIListBox.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
 #include "MenuNavState.h"
-#include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 
-#include "Common/Archetype.h"  // Archetype::GetShip
-#include "Common/CmnMisc.h"       // filetime_to_wstring
+#include "Common/Archetype.h"
+#include "Common/CmnMisc.h"
 #include "Common/FixedString.h"    // TString<32> (FUN_00420750)
 #include "Common/Universe.h"   // Universe::get_system
 #include "Resources/StringIDs.h"
 
-#include <stdint.h>            // intptr_t
+#include <stdint.h>
 #include <stdlib.h>            // free
 #include <string.h>            // memcmp, memcpy
 #include <wchar.h>             // swprintf, wcslen
@@ -40,7 +40,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0067ae10.
     CPageCharacterSelectSingle g_PageCharacterSelectSingle;
 
     // .rdata:005e2af4 -- L"-", the text of an empty value window.
@@ -144,9 +143,9 @@ CPageCharacterSelectSingle::CPageCharacterSelectSingle()
     // unwritten; the static object starts zeroed, which is what the initialisers above reproduce.
 }
 
+// Retail: 0x0056d360
 CPageCharacterSelectSingle::~CPageCharacterSelectSingle()
 {
-    // FUN_0056d360.
 }
 
 void CPageCharacterSelectSingle::Destroy()
@@ -216,7 +215,7 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     RegisterEvent(USER_CANCEL);
 
     unsigned long const* const chromeColor =
-        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
     m_CharScroll->SetArrowColors(chromeColor, chromeColor);
     m_CharScroll->SetBarColors(chromeColor, chromeColor);
     m_CharScroll->SetPage(20.0f);
@@ -350,18 +349,18 @@ bool CPageCharacterSelectSingle::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x0056bd10
 void CPageCharacterSelectSingle::UpdateScrollVisibility()
 {
-    // FUN_0056bd10.
     if (m_CharSelDesc->ItemCount - 0x14 >= 1)
         m_CharScroll->ShowAndActivate();
     else
         m_CharScroll->HideAndDeactivate();
 }
 
+// Retail: 0x0056bd40
 void CPageCharacterSelectSingle::ShowDetails(CharacterSet::CharacterInfo const* info)
 {
-    // FUN_0056bd40 (RET 4).
     if (info == nullptr)
     {
         RenderDisplayList dash;
@@ -476,9 +475,9 @@ void CPageCharacterSelectSingle::BeginLeave(CharacterSelectSingleLeave direction
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
 }
 
+// Retail: 0x0056c360
 bool CPageCharacterSelectSingle::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_0056c360.
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -691,9 +690,9 @@ void CPageCharacterSelectSingle::RefillLists()
     m_CharSelTime->FirstVisible = (int)m_CharScroll->GetValue();
 }
 
+// Retail: 0x0056ce30
 void CPageCharacterSelectSingle::Update()
 {
-    // FUN_0056ce30.
     CWin3D::Update();
 
     // The row under the cursor in either list (m_CharSelTime's wins) pulses in both.
@@ -824,6 +823,7 @@ bool CPageCharacterSelectSingle::OnEvent(unsigned msgID)
     return UIPage::CMasterWin::OnEvent(msgID);
 }
 
+// Retail: 0x0067ae10
 CPageCharacterSelectSingle& GetPageCharacterSelectSingle()
 {
     return g_PageCharacterSelectSingle;

@@ -58,9 +58,9 @@ void GFCameraPool::Reset()
     ActiveIndex = -1;
 }
 
+// Retail: 0x00450580
 int GFCameraPool::Allocate(int slotPriority, CRoomCamera* camera, unsigned char slotCanBeActive)
 {
-    // FUN_00450580.
     int slot = 0;
     for (slot = 0; slot < 0x100; ++slot)
     {
@@ -183,7 +183,7 @@ namespace
 // Thorn_Camera
 // ---------------------------------------------------------------------------------------
 
-// FUN_004507a0.
+// Retail: 0x004507a0
 CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* inOwner,
                            ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
@@ -191,13 +191,14 @@ CThornCamera::CThornCamera(Csys const& scriptFrame, GFScript* inOwner,
 {
 }
 
-// FUN_00450830.
+// Retail: 0x00450830
 void CThornCamera::Register(CRoomCamera* camera, int priority, unsigned char canBeActive)
 {
     m_PoolSlot = g_GFCameraPool.Allocate(priority, camera, canBeActive);
 }
 
-// LAB_00450940. The position first, then the rotation.
+// The position first, then the rotation.
+// Retail: 0x00450940
 Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
 {
     StorePoolPosition(GetFrame(), m_PoolSlot, &transform12->translation);
@@ -205,7 +206,7 @@ Genresult DACOM_API CThornCamera::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_00450aa0.
+// Retail: 0x00450aa0
 Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform12)
 {
     LoadPoolPosition(GetFrame(), m_PoolSlot, &outTransform12->translation);
@@ -213,28 +214,28 @@ Genresult DACOM_API CThornCamera::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// LAB_00450880.
+// Retail: 0x00450880
 Genresult DACOM_API CThornCamera::SetPosition(const Vector* position)
 {
     StorePoolPosition(GetFrame(), m_PoolSlot, position);
     return GR_OK;
 }
 
-// LAB_004508e0.
+// Retail: 0x004508e0
 Genresult DACOM_API CThornCamera::SetOrientation(const Matrix* orient9)
 {
     StorePoolOrientation(GetFrame(), m_PoolSlot, orient9);
     return GR_OK;
 }
 
-// LAB_004509f0.
+// Retail: 0x004509f0
 Genresult DACOM_API CThornCamera::GetPosition(Vector* outPosition)
 {
     LoadPoolPosition(GetFrame(), m_PoolSlot, outPosition);
     return GR_OK;
 }
 
-// LAB_00450a50.
+// Retail: 0x00450a50
 Genresult DACOM_API CThornCamera::GetOrientation(Matrix* outOrient9)
 {
     LoadPoolOrientation(GetFrame(), m_PoolSlot, outOrient9);
@@ -284,19 +285,22 @@ Genresult DACOM_API CThornCamera::GetFov(float* outFov)
     return GR_OK;
 }
 
+// Retail: 0x00450c20
 Genresult DACOM_API CThornCamera::GetNear(float* outNear)
 {
     *outNear = PoolSlotAt(m_PoolSlot).ZNear;
     return GR_OK;
 }
 
+// Retail: 0x00450c40
 Genresult DACOM_API CThornCamera::GetFar(float* outFar)
 {
     *outFar = PoolSlotAt(m_PoolSlot).ZFar;
     return GR_OK;
 }
 
-// LAB_00450860 -- g_GFCameraPool.Free(+0x6c). +0x6c keeps its value.
+// g_GFCameraPool.Free(+0x6c). +0x6c keeps its value.
+// Retail: 0x00450860
 void CThornCamera::Stop()
 {
     g_GFCameraPool.Free(m_PoolSlot);
@@ -313,14 +317,14 @@ InstanceIndex CThornCamera::GetEngineInstance()
 // FDUMP and -1; otherwise the target's same facet slot.
 // ---------------------------------------------------------------------------------------
 
-// FUN_00450c60.
+// Retail: 0x00450c60
 CThornCameraReference::CThornCameraReference(Csys const& scriptFrame, GFScript* inOwner,
                                              ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
 {
 }
 
-// LAB_00450dc0.
+// Retail: 0x00450dc0
 Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transform12)
 {
     if (GetTarget() == nullptr)
@@ -328,7 +332,7 @@ Genresult DACOM_API CThornCameraReference::SetTransform(const Transform* transfo
     return GetTarget()->SetTransform(transform12);
 }
 
-// LAB_00450ea0.
+// Retail: 0x00450ea0
 Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform12)
 {
     if (GetTarget() == nullptr)
@@ -336,7 +340,7 @@ Genresult DACOM_API CThornCameraReference::GetTransform(Transform* outTransform1
     return GetTarget()->GetTransform(outTransform12);
 }
 
-// LAB_00450d20.
+// Retail: 0x00450d20
 Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
 {
     if (GetTarget() == nullptr)
@@ -344,7 +348,7 @@ Genresult DACOM_API CThornCameraReference::SetPosition(const Vector* position)
     return GetTarget()->SetPosition(position);
 }
 
-// LAB_00450d70.
+// Retail: 0x00450d70
 Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
 {
     if (GetTarget() == nullptr)
@@ -352,7 +356,7 @@ Genresult DACOM_API CThornCameraReference::SetOrientation(const Matrix* orient9)
     return GetTarget()->SetOrientation(orient9);
 }
 
-// LAB_00450e00.
+// Retail: 0x00450e00
 Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
 {
     if (GetTarget() == nullptr)
@@ -360,7 +364,7 @@ Genresult DACOM_API CThornCameraReference::GetPosition(Vector* outPosition)
     return GetTarget()->GetPosition(outPosition);
 }
 
-// LAB_00450e50.
+// Retail: 0x00450e50
 Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
 {
     if (GetTarget() == nullptr)
@@ -368,7 +372,7 @@ Genresult DACOM_API CThornCameraReference::GetOrientation(Matrix* outOrient9)
     return GetTarget()->GetOrientation(outOrient9);
 }
 
-// LAB_00450ee0.
+// Retail: 0x00450ee0
 Genresult DACOM_API CThornCameraReference::SetFov(const float* fov)
 {
     if (GetTarget() == nullptr)
@@ -376,7 +380,7 @@ Genresult DACOM_API CThornCameraReference::SetFov(const float* fov)
     return GetTarget()->SetFov(fov);
 }
 
-// LAB_00450f30.
+// Retail: 0x00450f30
 Genresult DACOM_API CThornCameraReference::SetNear(const float* nearObject)
 {
     if (GetTarget() == nullptr)
@@ -384,7 +388,7 @@ Genresult DACOM_API CThornCameraReference::SetNear(const float* nearObject)
     return GetTarget()->SetNear(nearObject);
 }
 
-// LAB_00450f80.
+// Retail: 0x00450f80
 Genresult DACOM_API CThornCameraReference::SetFar(const float* farObject)
 {
     if (GetTarget() == nullptr)
@@ -392,7 +396,7 @@ Genresult DACOM_API CThornCameraReference::SetFar(const float* farObject)
     return GetTarget()->SetFar(farObject);
 }
 
-// LAB_00450fd0.
+// Retail: 0x00450fd0
 Genresult DACOM_API CThornCameraReference::GetFov(float* outFov)
 {
     if (GetTarget() == nullptr)
@@ -400,7 +404,7 @@ Genresult DACOM_API CThornCameraReference::GetFov(float* outFov)
     return GetTarget()->GetFov(outFov);
 }
 
-// LAB_00451020.
+// Retail: 0x00451020
 Genresult DACOM_API CThornCameraReference::GetNear(float* outNear)
 {
     if (GetTarget() == nullptr)
@@ -408,7 +412,7 @@ Genresult DACOM_API CThornCameraReference::GetNear(float* outNear)
     return GetTarget()->GetNear(outNear);
 }
 
-// LAB_00451070.
+// Retail: 0x00451070
 Genresult DACOM_API CThornCameraReference::GetFar(float* outFar)
 {
     if (GetTarget() == nullptr)
@@ -416,7 +420,7 @@ Genresult DACOM_API CThornCameraReference::GetFar(float* outFar)
     return GetTarget()->GetFar(outFar);
 }
 
-// LAB_00450ce0.
+// Retail: 0x00450ce0
 InstanceIndex CThornCameraReference::GetEngineInstance()
 {
     if (GetTarget() == nullptr)

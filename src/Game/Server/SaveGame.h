@@ -116,8 +116,8 @@ struct CSaveGame {  // retail: SaveGame
     // FLS1 cipher loop over it (Server_FLS1Transform). 13 call sites.
     void Encode();
 
-    FILE* File;              // +0x00
-    std::string Contents;    // +0x04
+    FILE* File;
+    std::string Contents;
 };
 
 // ---------------------------------------------------------------------------
@@ -172,17 +172,17 @@ public:
     // (.text:06d4df19 pushes 0xc6d) when it is set.
     bool HadWriteError() const;
 
-    FILE* GetFile() const override;                                         // +0x00
-    void WriteSection(char const* name) override;                           // +0x04
-    void WriteFloat(char const* key, float value) override;                 // +0x08
-    void WriteUInt(char const* key, unsigned int value) override;           // +0x0c
-    void WriteInt(char const* key, int value) override;                     // +0x10
-    void WriteString(char const* key, char const* value) override;          // +0x14
-    void WriteLine(char const* text) override;                              // +0x18
+    FILE* GetFile() const override;
+    void WriteSection(char const* name) override;
+    void WriteFloat(char const* key, float value) override;
+    void WriteUInt(char const* key, unsigned int value) override;
+    void WriteInt(char const* key, int value) override;
+    void WriteString(char const* key, char const* value) override;
+    void WriteLine(char const* text) override;
 
 private:
     // +0x04 .. +0x18 is the SaveGame base (File, Contents).
-    std::string m_Path;        // +0x18
+    std::string m_Path;
 
     CSaveGameWriter(CSaveGameWriter const&);
     CSaveGameWriter& operator=(CSaveGameWriter const&);
@@ -252,7 +252,7 @@ void Server_FLS1Transform(char* data, int length);
 // global 0x104 buffer DAT_06d90158, whose address it returns.
 char const* Server_GetAccountsRoot();
 
-// Retail FUN_06d46370: the MP account directory name, "%02x-%08x".
+// The MP account directory name, "%02x-%08x".
 void Server_AccountDirName(char* out, wchar_t const* accountName);
 
 // Retail CRC engine DAT_06d8fd38 as configured by LAB_06d46250 (width 31, poly

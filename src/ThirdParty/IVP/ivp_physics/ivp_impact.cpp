@@ -7,16 +7,16 @@
 #include "ivp_environment.h"
 #include "ivp_core.h"
 #include "ivp_real_object.h"
-#include "ivp_cluster_manager.h"               // fire_event_pre_collision (FUN_0634b030)
-#include "ivp_listener.h"                      // IVP_Event_Collision
+#include "ivp_cluster_manager.h"
+#include "ivp_listener.h"
 #include "ivp_mindist_settings.h"
-#include "ivp_controller.h"                    // IVP_Event_Sim
+#include "ivp_controller.h"
 #include "ivp_calc_next_psi_solver.h"
-#include "../ivp_collision/ivp_listmanager_topology.h" // FUN_0635a1e0 / FUN_06358c50 / FUN_06355c10
+#include "../ivp_collision/ivp_listmanager_topology.h"
 #include "Math/X87Trig.h"
 #include <cmath>
 #include <cstdint>
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte
+#include "../ivp_utility/ivp_signed_byte.h"
 
 // The impact system. A value kept on the x87 stack is double here; a float
 // store rounds.
@@ -24,10 +24,10 @@
 // Helpers local to this file.
 namespace
 {
-    const float GIvpEpsilon = 0x1.b7cdfep-34f;  // DAT_063a53d8 (0x2edbe6ff, 1e-10f)
-    const float GIvpOne = 1.0f;                 // DAT_063a53d0 (0x3f800000)
-    const float GIvpHalf = 0.5f;                // DAT_063a5460 (0x3f000000)
-    const float GIvpOneTwentyFourth = 0x1.555556p-5f; // DAT_063a5660 (0x3d2aaaab)
+    const float GIvpEpsilon = 0x1.b7cdfep-34f;
+    const float GIvpOne = 1.0f;
+    const float GIvpHalf = 0.5f;
+    const float GIvpOneTwentyFourth = 0x1.555556p-5f;
 
     // A core's kinetic energy as FUN_06358680 computes it inline four times
     // (two instruction orders, same expression), left on the x87 stack.
@@ -47,9 +47,10 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------
-// FUN_06358c00. cos(atan(t)) by its Taylor terms; c and t stay unrounded until
+// cos(atan(t)) by its Taylor terms; c and t stay unrounded until
 // the two float stores. FPATAN via X87Atan.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358c00
 void IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(float FrictionVal, float OrthComp,
                                                          float* OutCos, float* OutSin)
 {
@@ -62,12 +63,13 @@ void IVP_Impact_Solver_Long_Term_Get_Cos_Sin_For_Impact(float FrictionVal, float
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06358d60. The 0x110-byte IVP_Impact_Solver lives on the stack; the
+// The 0x110-byte IVP_Impact_Solver lives on the stack; the
 // vector-constructor call on its +0x84 runs a no-op ctor and is not ported.
 // With no second contact core the sides are swapped and the normal negated.
 // Friction only when neither core has an AxisLock. No null test anywhere: a
 // null contact core 0 in the first branch is dereferenced, as in retail.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358d60
 void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], float RescueSpeedVal,
                                                    IVP_Contact_Point* Cp)
 {
@@ -111,7 +113,7 @@ void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], flo
                                                             &ImpactSolver.NormalCoeff, &ImpactSolver.TangentCoeff);
         if (Cp->SolverMode != 0)
         {
-            ImpactSolver.CalcSecondFriction(Cp); // FUN_06359380
+            ImpactSolver.CalcSecondFriction(Cp);
         }
     }
     else
@@ -120,17 +122,18 @@ void IVP_Impact_Solver_Long_Term::DoImpactLongTerm(IVP_Core* PushedCores[2], flo
                                                             &ImpactSolver.NormalCoeff, &ImpactSolver.TangentCoeff);
     }
 
-    ImpactSolver.DoImpactSystem(PushedCores, 1, static_cast<int32_t>(Status), RescueSpeedVal); // FUN_063578a0
+    ImpactSolver.DoImpactSystem(PushedCores, 1, static_cast<int32_t>(Status), RescueSpeedVal);
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06358680. The sim unit not to destroy is ObjB's when ObjA's low flags
+// The sim unit not to destroy is ObjB's when ObjA's low flags
 // byte (signed) is < 8, else ObjA's. Energy deltas: +0x48 = float(E0' - float
 // E0) with E0' unrounded, +0x4c = float(float E1' - float E1). The contact
 // speed is saved (negated when CoreB is fixed) around the impact system and
 // written back before the collision listeners and, for objects with flag
 // 0x2000, the cluster manager's pre-collision event fire.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358680
 void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IVP_Real_Object* ObjB)
 {
     IVP_Core* const CoreB = ObjB->core;
@@ -141,10 +144,10 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     IVP_ListManager* Fs;
     int32_t HavingNewDist;
     IVP_Contact_Point* const Cp =
-        Mindist->try_to_generate_managed_friction(&Fs, &HavingNewDist, SimUnitNotDestroy, 1); // FUN_06356bc0
+        Mindist->try_to_generate_managed_friction(&Fs, &HavingNewDist, SimUnitNotDestroy, 1);
     IVP_Impact_Solver_Long_Term* const LongTerm = Cp->Owner;
 
-    IVP_ListManager_CorePairEntry* const Pair = Fs->FindCorePairEntryExact(CoreA, CoreB); // FUN_06356280
+    IVP_ListManager_CorePairEntry* const Pair = Fs->FindCorePairEntryExact(CoreA, CoreB);
 
     IVP_Environment* const Env = Mindist->synapse[0].l_obj->environment;
     // +0x1c/+0x20 of the core pair is an IVP_Time (Ipion last_impact_time).
@@ -154,7 +157,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     *LastImpactTime = NowTime;
 
     const float RescueSpeed =
-        (float)(Cp->GetRescueSpeedImpact(ObjA->environment)); // FUN_06359560
+        (float)(Cp->GetRescueSpeedImpact(ObjA->environment));
 
     IVP_Core* const Core0 = LongTerm->Objects[0]->core;
     IVP_Core* const Core1 = LongTerm->Objects[1]->core;
@@ -162,7 +165,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     const float EnergyBefore1 = (float)(IVP_Impact_Core_Energy(Core1));
 
     IVP_Core* PushedCores[2];
-    LongTerm->DoImpactLongTerm(PushedCores, RescueSpeed, Cp); // FUN_06358d60
+    LongTerm->DoImpactLongTerm(PushedCores, RescueSpeed, Cp);
 
     Vector SavedSpeed = LongTerm->Speed;
     if ((CoreB->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
@@ -174,7 +177,7 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
 
     {
         IVP_Impact_System ImpactSystem;
-        ImpactSystem.init_and_solve_impact_system(Mindist, Fs, Pair, Cp); // FUN_06358f40
+        ImpactSystem.init_and_solve_impact_system(Mindist, Fs, Pair, Cp);
     }
 
     const double EnergyAfter0 = IVP_Impact_Core_Energy(Core0);
@@ -189,10 +192,10 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
     Event.contact_situation = reinterpret_cast<IVP_Contact_Situation*>(LongTerm);
     LongTerm->Speed = SavedSpeed;
 
-    Env->fire_event_pre_collision(&Event); // FUN_0634cf60
+    Env->fire_event_pre_collision(&Event);
     if ((ObjA->flags & 0x2000u) != 0)
     {
-        Env->cluster_manager->fire_event_pre_collision(ObjA, &Event); // FUN_0634b030
+        Env->cluster_manager->fire_event_pre_collision(ObjA, &Event);
     }
     if ((ObjB->flags & 0x2000u) != 0)
     {
@@ -201,9 +204,10 @@ void IVP_Mindist_Do_Impact(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* ObjA, IV
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06358f40. Loops test_loop_all_pairs; past 5000 iterations the mindist
+// Loops test_loop_all_pairs; past 5000 iterations the mindist
 // is deleted (slot 4, when non-null) and the loop left.
 // ---------------------------------------------------------------------------
+// Retail: 0x06358f40
 void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist, IVP_ListManager* Fs,
                                                      IVP_ListManager_CorePairEntry* Pair,
                                                      IVP_Contact_Point* Cp)
@@ -216,7 +220,7 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
 
     if (Core0 != nullptr && (Core0->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0 && (Core0->Flags & IVP_CORE_PINNED) == 0)
     {
-        add_pushed_core_with_pairs_except(Core0, Pair); // FUN_063590e0
+        add_pushed_core_with_pairs_except(Core0, Pair);
     }
     IVP_Core* const PairCoreA = Pair->CoreA;
     if ((PairCoreA->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0 && (PairCoreA->Flags & IVP_CORE_PINNED) == 0)
@@ -233,11 +237,11 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
         SyncedCores.Add(PairCoreB);
     }
 
-    Pairs.Add(Pair);                     // FUN_06359090
-    recalc_pair_dists_except(Pair, Cp);  // FUN_06358ee0
+    Pairs.Add(Pair);
+    recalc_pair_dists_except(Pair, Cp);
 
     int32_t Count = 0;
-    if (test_loop_all_pairs() == 1) // FUN_063591a0
+    if (test_loop_all_pairs() == 1)
     {
         for (;;)
         {
@@ -259,7 +263,7 @@ void IVP_Impact_System::init_and_solve_impact_system(IVP_Ledge_Mindist* Mindist,
     }
 
     LEnvironment->impact_loop_count += Count + 1;
-    recalc_all_affected_cores(); // FUN_063596b0
+    recalc_all_affected_cores();
 }
 
 // ---------------------------------------------------------------------------
@@ -277,20 +281,21 @@ void IVP_Impact_System::recalc_pair_dists_except(IVP_ListManager_CorePairEntry* 
         {
             continue;
         }
-        Cp->UpdateContactFrame();            // FUN_0635a1e0
+        Cp->UpdateContactFrame();
         IVP_Impact_Solver_Long_Term* const LongTerm = Cp->Owner;
-        Cp->PopulateOwner(LongTerm);   // FUN_06358c50
+        Cp->PopulateOwner(LongTerm);
         if ((LongTerm->FrictionIsBroken & 0x3u) == 0x1u)
         {
-            AssociatedFs->RemoveDistFromSystem(Cp);      // FUN_06355490
+            AssociatedFs->RemoveDistFromSystem(Cp);
         }
     }
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063590c0. `this` is not used. Synchronises when the signed low byte of
+// `this` is not used. Synchronises when the signed low byte of
 // MovementState (+0x60) is below 8.
 // ---------------------------------------------------------------------------
+// Retail: 0x063590c0
 void IVP_Impact_System::synchronize_core_if_simulated(IVP_Core* Core)
 {
     if (IVP_SignedLowByte(Core->MovementState) < IVP_MT_NOT_SIM)
@@ -300,8 +305,9 @@ void IVP_Impact_System::synchronize_core_if_simulated(IVP_Core* Core)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063590e0. n_elems read once, elems re-read every pass.
+// n_elems read once, elems re-read every pass.
 // ---------------------------------------------------------------------------
+// Retail: 0x063590e0
 void IVP_Impact_System::add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_ListManager_CorePairEntry* PairNot)
 {
     PushedCores.Add(Core);
@@ -318,13 +324,13 @@ void IVP_Impact_System::add_pushed_core_with_pairs_except(IVP_Core* Core, IVP_Li
         {
             continue;
         }
-        if (Pairs.Contains(Pair)) // FUN_06359170
+        if (Pairs.Contains(Pair))
         {
             continue;
         }
-        if (Pair->RefreshAttachedCtxAndCountLive(AssociatedFs) > 0) // FUN_06355c10
+        if (Pair->RefreshAttachedCtxAndCountLive(AssociatedFs) > 0)
         {
-            Pairs.Add(Pair); // FUN_06359090
+            Pairs.Add(Pair);
         }
     }
 }
@@ -362,7 +368,7 @@ int32_t IVP_Impact_System::test_loop_all_pairs()
             if (Cp->Owner->StateProcessed != 1)
             {
                 ++LEnvironment->impact_priority_calc_count;
-                Cp->CalcImpactPriority(); // FUN_063595c0
+                Cp->CalcImpactPriority();
             }
             const float Priority = Cp->Owner->WinnerPriority;
             if (!(Priority >= BestPriority))
@@ -387,14 +393,14 @@ int32_t IVP_Impact_System::test_loop_all_pairs()
             continue;
         }
         SyncedCores.Add(Core);
-        synchronize_core_if_simulated(Core); // FUN_063590c0
+        synchronize_core_if_simulated(Core);
     }
 
     IVP_Impact_Solver_Long_Term* const LongTerm = BestCp->Owner;
     ++LongTerm->Status;
     IVP_Core* PushedCoresOfImpact[2];
     BestCp->Owner->DoImpactLongTerm(PushedCoresOfImpact,
-                                    BestCp->Owner->LastImpactTimeStep, BestCp); // FUN_06358d60
+                                    BestCp->Owner->LastImpactTimeStep, BestCp);
 
     for (int32_t Side = 1; Side >= 0; --Side)
     {
@@ -405,11 +411,11 @@ int32_t IVP_Impact_System::test_loop_all_pairs()
         }
         if (Core->OldSyncInfo->WasPushedDuringImpactSystem == 0)
         {
-            add_pushed_core_with_pairs_except(Core, BestPair); // FUN_063590e0
+            add_pushed_core_with_pairs_except(Core, BestPair);
         }
         else
         {
-            clear_processed_state_of_core_dists(Core); // FUN_06359340
+            clear_processed_state_of_core_dists(Core);
         }
     }
     return 1;
@@ -428,9 +434,10 @@ void IVP_Impact_System::clear_processed_state_of_core_dists(IVP_Core* Core)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063596b0. The event sim's +0xc is never written. Delta > 1e-10 is an
+// The event sim's +0xc is never written. Delta > 1e-10 is an
 // ordered compare (NaN takes the environment's step).
 // ---------------------------------------------------------------------------
+// Retail: 0x063596b0
 void IVP_Impact_System::recalc_all_affected_cores()
 {
     for (int32_t Index = static_cast<int32_t>(SyncedCores.n_elems) - 1; Index >= 0; --Index)
@@ -438,7 +445,7 @@ void IVP_Impact_System::recalc_all_affected_cores()
         IVP_Core* const Core = SyncedCores.elems[Index];
         if (Core->OldSyncInfo->WasPushedDuringImpactSystem == 0)
         {
-            Core->restore_fast_sim_snapshot(); // FUN_063473b0
+            Core->restore_fast_sim_snapshot();
         }
         Core->OldSyncInfo = nullptr;
     }
@@ -470,11 +477,11 @@ void IVP_Impact_System::recalc_all_affected_cores()
                 EventSim.i_delta_time = LEnvironment->inv_delta_time;
             }
             IVP_Calc_Next_PSI_Solver Solver(Core);
-            Solver.calc_next_PSI_matrix(&EventSim, &ActiveHullManagers); // FUN_06351310
+            Solver.calc_next_PSI_matrix(&EventSim, &ActiveHullManagers);
             Core->OldSyncInfo = nullptr;
-            clear_processed_state_of_core_dists(Core); // FUN_06359340
+            clear_processed_state_of_core_dists(Core);
         }
-        IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(LEnvironment, &ActiveHullManagers); // FUN_06351f80
+        IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(LEnvironment, &ActiveHullManagers);
     }
 
     for (int32_t Index = static_cast<int32_t>(PushedCores.n_elems) - 1; Index >= 0; --Index)
@@ -482,7 +489,7 @@ void IVP_Impact_System::recalc_all_affected_cores()
         IVP_Core* const Core = PushedCores.elems[Index];
         if ((Core->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
         {
-            Core->notify_objects_and_cache_env_field(); // FUN_06347be0
+            Core->notify_objects_and_cache_env_field();
         }
     }
 }

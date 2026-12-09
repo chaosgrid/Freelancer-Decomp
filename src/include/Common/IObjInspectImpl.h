@@ -137,122 +137,122 @@ struct IObjAffect
     // +0x40). In single player a non-zero value also skips the local simulation step.
     // Common.dll's own callers always pass -1.
 
-    virtual int SetThrottle(float throttle) = 0;  //  0 +0x00
+    virtual int SetThrottle(float throttle) = 0;
     // Ship .text:06d01f30: CShip::set_throttle(Throttle) (IAT 06d645c4); return 0; RET 4.
 
-    virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;  //  1 +0x04
+    virtual int SetAxisThrottle(Vector const& axisThrottle) = 0;
     // Ship .text:06d01f50: CSteering::SetAxisThrottle on retail CShip+0x230 -- exactly the body of
     // ?set_axis_throttle@CShip@@ (Common .text:06287b80 `ADD ECX,0x230; JMP
     // CSteering::SetAxisThrottle`), inlined. Paired getter IObjInspect::get_axis_throttle.
 
-    virtual int SetNudgeVec(Vector const& nudgeVec) = 0;  //  2 +0x08
+    virtual int SetNudgeVec(Vector const& nudgeVec) = 0;
     // Ship .text:06d01f70: CShip::set_nudge_vec (IAT 06d645cc); return 0.
 
-    virtual int SetStrafeDir(StrafeDir dir) = 0;  //  3 +0x0C
+    virtual int SetStrafeDir(StrafeDir dir) = 0;
     // Ship .text:06d01f90: CShip::get_strafe_dir, and on a change activates the first
     // 0x20000-class equipment through this interface's slot 19, then CShip::set_strafe_dir.
 
-    virtual int SetFormationLeader(IObjRW* leader) = 0;  //  4 +0x10
+    virtual int SetFormationLeader(IObjRW* leader) = 0;
     // Ship .text:06d029c0: BaseWatcher::set_pointer on retail CShip+0x1b8 with Leader+8 (null stays
     // null) -- the field IObjInspect::get_formation_leader reads (CShip::m_FormationLeader) --
     // then, for a player ship, reports get_formation_offset + Leader->get_id() to the client.
     // Caller: pub::AI::update_formation_state (.text:06d5d9c2).
 
-    virtual int SetFormationOffset(Vector const& offset) = 0;  //  5 +0x14
+    virtual int SetFormationOffset(Vector const& offset) = 0;
     // Ship .text:06d02940: copies Offset into retail CShip+0x1c0 (CShip::FormationOffset, the field
     // get_formation_offset reads), then the same player report with get_formation_leader.
 
-    virtual int AddFormationFollower(IObjRW* follower) = 0;  //  6 +0x18
+    virtual int AddFormationFollower(IObjRW* follower) = 0;
     // Ship .text:06d02a50: JMP CShip::add_formation_follower (returns FORMATION_RTYPE).
-    virtual int RemoveFormationFollower(IObjRW* follower) = 0;  //  7 +0x1C
+    virtual int RemoveFormationFollower(IObjRW* follower) = 0;
     // Ship .text:06d02a60: JMP CShip::remove_formation_follower.
-    virtual int GetFormationFollowerCount() = 0;  //  8 +0x20
+    virtual int GetFormationFollowerCount() = 0;
     // Ship .text:06d02a70: JMP CShip::get_formation_follower_count (RET, no arguments).
-    virtual int SetFollowLeader(IObjRW* leader) = 0;  //  9 +0x24
+    virtual int SetFollowLeader(IObjRW* leader) = 0;
     // Ship .text:06d02aa0: CShip::set_follow_leader (IAT 06d64608); return 0.
-    virtual int SetFollowOffset(Vector const& offset) = 0;  // 10 +0x28
+    virtual int SetFollowOffset(Vector const& offset) = 0;
     // Ship .text:06d02a80: CShip::set_follow_offset (IAT 06d64604); return 0.
-    virtual int AddFollowFollower(IObjRW* follower) = 0;  // 11 +0x2C
+    virtual int AddFollowFollower(IObjRW* follower) = 0;
     // Ship .text:06d02ac0: JMP CShip::add_follow_follower.
-    virtual int RemoveFollowFollower(IObjRW* follower) = 0;  // 12 +0x30
+    virtual int RemoveFollowFollower(IObjRW* follower) = 0;
     // Ship .text:06d02ad0: JMP CShip::remove_follow_follower.
 
     virtual int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                        int sourceClient) = 0;  // 13 +0x34
+                        int sourceClient) = 0;
     // Ship/EqObj/Solar .text:06ce68a0 (RET 0x10): for each of the Count equipment ids, finds
     // the equipment and fires it (CEGun / CELauncher; a null TargetPos takes the launcher
     // path), then notifies the system with the ids that fired. EquipIds is an ARRAY of ids.
 
-    virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;  // 14 +0x38
+    virtual int JettisonCargo(unsigned short equipID, int count, int sourceClient) = 0;
     // Ship .text:06d020d0 (RET 0xc): jettisons Count of a cargo item (CECargo). Caller
     // pub::SpaceObj::JettisonEquipment (.text:06cf93c0) pushes (id by value, count, 0).
 
     virtual int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                        int sourceClient) = 0;  // 15 +0x3C
+                        int sourceClient) = 0;
     // .text:06ce6d80: CETractor::AddTarget for each object in Targets (the callee walks the
     // vector's begin/end); returns -2 when EquipId is not a tractor, -4 when nothing took.
 
-    virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;  // 16 +0x40
+    virtual int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) = 0;
     // .text:06ce6ba0: the single-target form of slot 15 (CETractor::AddTarget once).
 
     virtual int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                        int sourceClient) = 0;  // 17 +0x44
+                        int sourceClient) = 0;
     // .text:06ce6f60 (RET 0x10): CEGun::SetTarget(Target->cobject(), SubTarget) on EquipId.
 
-    virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;  // 18 +0x48
+    virtual int SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient) = 0;
     // Ship .text:06d02340: compares with CShip::get_target / get_sub_target and, on a change,
     // CShip::set_target(Target) + CShip::set_sub_target(SubTarget) (IAT 06d645dc / 06d645d8).
     // Paired getters IObjInspect::get_target / get_subtarget. Guided overrides it too
     // (.text:06cf4c10 in .rdata:06d664bc).
 
-    virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;  // 19 +0x4C
+    virtual int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) = 0;
     // .text:06ce70b0: activates / deactivates one equipment (the byte is read as BL).
     // Caller pub::SpaceObj::ActivateEquipment (.text:06cf9526) pushes (&id, EQInfo byte, 0).
 
-    virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;  // 20 +0x50
+    virtual int ToggleCruise(bool engage, bool instant, int sourceClient) = 0;
     // Ship .text:06d02410: CEEngine::EngageCruise(bEngage, bArg2) (?EngageCruise@CEEngine@@
     // QAE_N_N0@Z) on the ship's engine. pub::SpaceObj::ActivateEquipment case 0 pushes
     // (1, 1, 0) at .text:06cf9464.
 
-    virtual int ToggleThrusters(bool activate, int sourceClient) = 0;  // 21 +0x54
+    virtual int ToggleThrusters(bool activate, int sourceClient) = 0;
     // Ship .text:06d02500 (RET 8): toggles the thrusters. Paired getter
     // IObjInspect::are_thrusters_active.
 
-    virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;  // 22 +0x58
+    virtual int UseItem(unsigned short equipID, unsigned count, int sourceClient) = 0;
     // .text:06ce7210 (RET 0xc): removes up to Count of a cargo item (CECargo::Remove...,
     // clamped to what is held) and notifies the system.
 
     virtual int RequestEvent(int requestType, unsigned const* targetID, unsigned const* secondID,
-                        int flag, CRequestCB* callback) = 0;  // 23 +0x5C
+                        int flag, CRequestCB* callback) = 0;
     // Ship .text:06d02670 (RET 0x14): unless a request is already pending (+0x94), stores
     // Callback at +0x98, latches +0x94 and raises controller event 0x12 / 0x19 / 0x14 for
     // RequestType 0 / 1 / 2. pub::SpaceObj::DockRequest (.text:06cfa6d9) pushes
     // (0, &TargetId, &<zero dword .rdata:06d66b04>, 1, nullptr); DockBehavior passes itself
     // as the RequestCB.
 
-    virtual int RequestCancel(int requestType, unsigned const* targetID, int arg3) = 0;  // 24 +0x60
+    virtual int RequestCancel(int requestType, unsigned const* targetID, int arg3) = 0;
     // Ship .text:06d027a0 (RET 0xc): clears the pending request (+0x98 / +0x94) and raises
     // controller event 0x10 / 0x1a / 0x15 for RequestType 0 / 1 / 2.
 
     virtual int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
-                             bool fastExit, float speed) = 0;  // 25 +0x64
+                             bool fastExit, float speed) = 0;
     // Ship .text:06d028c0 (RET 0x10): CShip::go_tradelane(EntranceRing, ExitRing,
     // <this IObjRW>, bFastExit, Speed) (IAT 06d645f4), and on success notifies the system.
 
-    virtual int StopTradelane() = 0;  // 26 +0x68
+    virtual int StopTradelane() = 0;
     // Ship .text:06d02880 (RET): CShip::stop_tradelane (IAT 06d645f0), then notifies the
     // system with the entrance / exit rings.
 
-    virtual int PlayShipVoice(int argA, int argB) = 0;  // 27 +0x6C
+    virtual int PlayShipVoice(int argA, int argB) = 0;
     // No Server.dll wrapper overrides it: all thirteen tables keep GameObject's
     // .text:06cef350 (`MOV EAX,-3; RET 8`). Common calls it (4, 0), (1, 0) and (0, 0).
 
-    virtual int LaunchComplete(unsigned baseObjID) = 0;  // 28 +0x70
+    virtual int LaunchComplete(unsigned baseObjID) = 0;
     // Ship .text:06d02000: clears the one-shot latch at Ship+0xb8, sets invincibility, and
     // raises controller event 0x28 LaunchComplete {BaseObjId, get_id()}. Common passes a base
     // object id.
 
-    virtual int JumpInComplete(unsigned systemID) = 0;  // 29 +0x74
+    virtual int JumpInComplete(unsigned systemID) = 0;
     // Ship .text:06d02070: raises controller event 0x26 JumpInComplete {SystemId, get_id()} and clears
     // invincibility.
 };

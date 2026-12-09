@@ -10,11 +10,11 @@
 
 #include "Common/Csys.h"
 #include "DALib/DALib.h"
-#include "DACOM/DACOM.h"            // DACOM_CRC::GetCRC32
+#include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"        // g_RenderSurfaceWidth / g_RenderSurfaceHeight (DAT_00610850 / 854)
 #include "Render/IRenderPipeline.h"
 #include "Space/Cameras/SpaceCamera.h"
-#include "OpenGL.h"  // Win3DPushProjection / Win3DSetOrtho2D / Win3DPopProjection
+#include "OpenGL.h"
 #include "X86Math/X86Math.h"
 
 #include <cmath>
@@ -53,22 +53,22 @@ namespace
     // rotated FVF verts (stride 0x20); +0x20 texture key; +0x24 blend.
     struct ScreenQuadBatchNode
     {
-        ScreenQuadBatchNode* Next;        // +0x00
-        ScreenQuadBatchNode* Prev;        // +0x04
-        ScreenQuadRecord* Records;        // +0x08
-        int RecordCount;                   // +0x0c
-        int RecordCapacity;                // +0x10
-        ScreenQuadGPUVert* RotatedVerts;  // +0x14
-        int RotVertCount;                  // +0x18
-        int RotVertCapacity;               // +0x1c
-        void* TextureHandle;               // +0x20
-        ScreenQuadBlend BlendMode;         // +0x24
+        ScreenQuadBatchNode* Next;
+        ScreenQuadBatchNode* Prev;
+        ScreenQuadRecord* Records;
+        int RecordCount;
+        int RecordCapacity;
+        ScreenQuadGPUVert* RotatedVerts;
+        int RotVertCount;
+        int RotVertCapacity;
+        void* TextureHandle;
+        ScreenQuadBlend BlendMode;
 
-        // FUN_00403160 -- every dword zeroed, then +0xc and +0x18 zeroed again.
+        // Every dword zeroed, then +0xc and +0x18 zeroed again.
         void Init();
         // FUN_004031e0 -- the two buffers freed; the fields are not cleared.
         void ReleaseBuffers();
-        // FUN_004042c0 (RET 0x10) -- draw the node's records and rotated vertices.
+        // Draw the node's records and rotated vertices.
         void Flush(IRenderPipeline* pipe, IVertexBufferManager* vbm, IRPIndexBuffer* ib,
                    IRPDraw* draw);
     };
@@ -77,13 +77,13 @@ namespace
     // live list at +0x0c, current at +0x18, 5-dword material key at +0x1c.
     struct ScreenQuadBatchContainer
     {
-        ScreenQuadBatchNode* FreeHead; // +0x00
-        ScreenQuadBatchNode* FreeTail; // +0x04
-        int FreeCount;                  // +0x08
-        ScreenQuadBatchNode* LiveHead; // +0x0c
-        ScreenQuadBatchNode* LiveTail; // +0x10
-        int LiveCount;                  // +0x14
-        ScreenQuadBatchNode* Current;  // +0x18
+        ScreenQuadBatchNode* FreeHead;
+        ScreenQuadBatchNode* FreeTail;
+        int FreeCount;
+        ScreenQuadBatchNode* LiveHead;
+        ScreenQuadBatchNode* LiveTail;
+        int LiveCount;
+        ScreenQuadBatchNode* Current;
         unsigned MatKey[5];             // +0x1c..+0x2c (key[0]=tex; [1..4]=UV floats)
         int Sentinel;                   // +0x30 = -1
 
@@ -887,11 +887,9 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
     ScreenQuadRenderStateSaver const saverB(pipe, 0x8b, -1);
     ScreenQuadRenderStateSaver const saverC(pipe, 0x16, 1);
 
-    // DAT_005c7520.
     pipe->SetRenderState(D3DRS_LIGHTING, 0);
     pipe->SetRenderState(D3DRS_SPECULARENABLE, 0);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    // DAT_005c7540.
     pipe->SetRenderState(D3DRS_COLORVERTEX, 1);
     pipe->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
     // Stage 0 type 0xb = 0 (the table loop leaves the register at 0).
@@ -937,7 +935,6 @@ void ScreenQuadFlush(IRenderPipeline* pipe, unsigned long key)
             FlushContainer(&found->second.Container);
     }
 
-    // DAT_005c7558.
     pipe->SetRenderState(D3DRS_COLORVERTEX, 0);
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
@@ -967,11 +964,9 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     ScreenQuadRenderStateSaver const saverB(DALib::g_Pipeline, 0x8b, -1);
     ScreenQuadRenderStateSaver const saverC(DALib::g_Pipeline, 0x16, 1);
 
-    // DAT_005c7520.
     DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    // DAT_005c7540.
     DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 1);
     DALib::g_Pipeline->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
     DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
@@ -1008,7 +1003,6 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     ScreenQuadRenderStateSaver const saverD(DALib::g_Pipeline, 0x17, 8);
     ScreenQuadRenderStateSaver const saverE(DALib::g_Pipeline, 0xe, 0);
 
-    // FUN_00402d30 inlined.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
 
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied as dwords.
@@ -1074,12 +1068,12 @@ void __cdecl ScreenQuadDrawBigImageTile(void* textureHandle, unsigned long packe
     Win3DPopProjection();
 }
 
+// Retail: 0x00403350
 unsigned char ScreenQuadProjectObjectExtent(ICamera* cam, float const* position, float size,
                                             float* outScreenX, float* outScreenY,
                                             float* outHalfW, float* outHalfH,
                                             float* outInvDepth)
 {
-    // FUN_00403350.
     Transform const* const view = cam->GetViewTransform();
     CI3DMathEngine* const math = AcquireScreenQuadMath();
     Vector camSpace;

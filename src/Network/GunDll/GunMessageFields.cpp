@@ -19,11 +19,11 @@
 // Types and helpers local to this file.
 namespace
 {
-    const wchar_t g_FormatBlob[] = L"<%hs %hs=\"%hs\"/>";     // 0x100514f8
-    const wchar_t g_FormatListOpen[] = L"<%hs >";             // 0x100514a4
-    const wchar_t g_FormatItemOpen[] = L"<%hs %hs=\"%d\" ";   // 0x100514b4
-    const wchar_t g_FormatNum[] = L"<%hs %hs=\"%d\" />";      // 0x1005135c
-    const char g_EmptyCoded[] = "";                           // 0x1005503c
+    const wchar_t g_FormatBlob[] = L"<%hs %hs=\"%hs\"/>";
+    const wchar_t g_FormatListOpen[] = L"<%hs >";
+    const wchar_t g_FormatItemOpen[] = L"<%hs %hs=\"%d\" ";
+    const wchar_t g_FormatNum[] = L"<%hs %hs=\"%d\" />";
+    const char g_EmptyCoded[] = "";
 
     // The writer state the host data visitors share (0x1002c860 keeps it on its stack).
     struct WriteContext
@@ -33,7 +33,8 @@ namespace
         wchar_t* Buffer;    // +0x08 null after a failure
     };
 
-    // 0x1002d890: Name="value" for one property.
+    // Name="value" for one property.
+    // Retail: 0x1002d890
     bool __stdcall WriteHostProperty(GunAttribute* attribute, GunAttributeTable::Node* node, void* contextIn)
     {
         (void)node;
@@ -58,7 +59,8 @@ namespace
         return true;
     }
 
-    // 0x1002d790: <Item ItemId="id" properties.../>
+    // <Item ItemId="id" properties.../>
+    // Retail: 0x1002d790
     bool __stdcall WriteHostItem(GunAttributeTable* item, GunItemList::Node* node, void* contextIn)
     {
         (void)node;
@@ -96,7 +98,7 @@ namespace
 // Binary values
 // ---------------------------------------------------------------------------------------------
 
-// 0x1002e090
+// Retail: 0x1002e090
 HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                const GunBlob* blob)
 {
@@ -158,7 +160,7 @@ HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char
     return result;
 }
 
-// 0x1002e1c0
+// Retail: 0x1002e1c0
 HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
 {
     GunBlob* created = nullptr;
@@ -176,7 +178,7 @@ HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob)
     return result;
 }
 
-// 0x1002e220
+// Retail: 0x1002e220
 HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob)
 {
     (void)fromDocument;
@@ -188,7 +190,7 @@ HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob)
 // Rows
 // ---------------------------------------------------------------------------------------------
 
-// 0x1001c190
+// Retail: 0x1001c190
 HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, GunRow** row)
 {
     unsigned long characters = 0;
@@ -222,7 +224,7 @@ HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, Gun
     return S_OK;
 }
 
-// 0x1001c280
+// Retail: 0x1001c280
 bool __stdcall GunIsRow(const GunRow* row)
 {
     if (row == nullptr)
@@ -230,7 +232,7 @@ bool __stdcall GunIsRow(const GunRow* row)
     return reinterpret_cast<const unsigned long*>(row)[row->ColumnCount + 1] == GUN_ROW_MAGIC;
 }
 
-// 0x1001c2a0
+// Retail: 0x1001c2a0
 HRESULT __stdcall GunFreeRow(GunRow* row)
 {
     if (!GunIsRow(row))
@@ -239,7 +241,7 @@ HRESULT __stdcall GunFreeRow(GunRow* row)
     return S_OK;
 }
 
-// 0x1001c2d0
+// Retail: 0x1001c2d0
 HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy)
 {
     GunRow* created = nullptr;
@@ -296,7 +298,8 @@ HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** ro
     return result;
 }
 
-// 0x1002da70. A child without attributes gives a null row that is counted.
+// A child without attributes gives a null row that is counted.
+// Retail: 0x1002da70
 HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count)
 {
@@ -354,7 +357,7 @@ Failed:
     return result;
 }
 
-// 0x1002dcb0
+// Retail: 0x1002dcb0
 HRESULT __stdcall GunFreeRowList(BOOL fromDocument, GunRow** rows, unsigned long count)
 {
     (void)fromDocument;
@@ -398,7 +401,7 @@ HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned l
     return result;
 }
 
-// 0x1002dcf0
+// Retail: 0x1002dcf0
 HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
                               const GunRow* row)
 {
@@ -436,7 +439,7 @@ HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const 
     return result;
 }
 
-// 0x1002d920
+// Retail: 0x1002d920
 HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   GunRow* const* rows, unsigned long count)
 {
@@ -460,7 +463,7 @@ HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, co
 // Number lists
 // ---------------------------------------------------------------------------------------------
 
-// 0x1002b470
+// Retail: 0x1002b470
 HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   const int* numbers, unsigned long count)
 {
@@ -478,7 +481,7 @@ HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, co
     return S_OK;
 }
 
-// 0x1002b4f0
+// Retail: 0x1002b4f0
 HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const char* childName, int** numbers,
                                  unsigned long* count)
 {
@@ -534,7 +537,7 @@ Failed:
     return result;
 }
 
-// 0x1002b670
+// Retail: 0x1002b670
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count)
 {
     if (count == 0)
@@ -551,7 +554,7 @@ HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long c
     return S_OK;
 }
 
-// 0x1002b6d0
+// Retail: 0x1002b6d0
 HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long count)
 {
     (void)fromDocument;
@@ -564,7 +567,7 @@ HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long 
 // Host data
 // ---------------------------------------------------------------------------------------------
 
-// 0x1001b790
+// Retail: 0x1001b790
 void GunHostData::Clear()
 {
     NewItems = nullptr;
@@ -573,7 +576,7 @@ void GunHostData::Clear()
     DelCount = 0;
 }
 
-// 0x1001b7a0
+// Retail: 0x1001b7a0
 void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn)
 {
     NewItems = newIn;
@@ -582,7 +585,7 @@ void GunHostData::Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsig
     DelCount = delCountIn;
 }
 
-// 0x1001b7c0
+// Retail: 0x1001b7c0
 void GunHostData::Free()
 {
     if (NewItems != nullptr)
@@ -613,7 +616,7 @@ HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* leng
     return S_OK;
 }
 
-// 0x1002d0b0
+// Retail: 0x1002d0b0
 HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                    const GunHostData* hostData)
 {
@@ -728,7 +731,8 @@ m_FreeList:
     return result;
 }
 
-// 0x1002d200. The HostData child is looked up from Parent, the three lists from it.
+// The HostData child is looked up from Parent, the three lists from it.
+// Retail: 0x1002d200
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData)
 {
@@ -804,7 +808,7 @@ HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items)
     return S_OK;
 }
 
-// 0x1002d510
+// Retail: 0x1002d510
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData)
 {
     GunItemList* newObject = nullptr;
@@ -840,7 +844,7 @@ Failed:
     return result;
 }
 
-// 0x1002d770
+// Retail: 0x1002d770
 HRESULT __stdcall GunFreeHostData(BOOL fromDocument, GunHostData* hostData)
 {
     (void)fromDocument;

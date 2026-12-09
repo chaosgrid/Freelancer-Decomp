@@ -29,11 +29,11 @@ struct FlidCRCState
     unsigned char UseTablePath;
     unsigned int RunningCRC;
 
-    // FUN_0630d330 (thiscall, RET 4): feeds one byte into runningCRC.
+    // Feeds one byte into runningCRC.
     void UpdateCRC(unsigned char byte);
 };
 
-// FUN_0630d330
+// Retail: 0x0630d330
 void FlidCRCState::UpdateCRC(unsigned char byte)
 {
     if (ReflectIn != 0)
@@ -178,9 +178,9 @@ FLIDMaker::FLIDMaker()
 {
 }
 
+// Retail: 0x0630d030
 FLIDMaker::~FLIDMaker()
 {
-    // FUN_0630d030
     if (m_CRCState != nullptr)
         ::operator delete(m_CRCState);
 }
@@ -347,7 +347,6 @@ CharacterID::CharacterID()
 
 bool CharacterID::IsValid() const
 {
-    // RVA 0x1040
     return Buffer[0] != '\0';
 }
 

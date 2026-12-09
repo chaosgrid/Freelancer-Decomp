@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/MatchThrottle2Idea.h"
 #include "AI/Ideas/FaceIdea.h"
@@ -59,24 +59,22 @@ public:
     CTrailBehavior(CTrailBehavior const&) = delete;
     CTrailBehavior& operator=(CTrailBehavior const&) = delete;
 
-    // Slot 1, LAB_062ca570 (RET 0xc).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
-    // Slot 3, LAB_062ca640 (RET 0): re-arm from the personality's TrailUseStruct.
+    // Re-arm from the personality's TrailUseStruct.
     void OnEngage() override;
-    // Slot 4, FUN_062ca7b0 (RET 0): release everything, then Behavior::OnDisengage.
+    // Release everything, then Behavior::OnDisengage.
     void OnDisengage() override;
     // Slot 5, LAB_062ca820 (RET 4, argument unread). Result stored at +0x0c.
     int OnEvaluateReadiness(float unused) override;
     // Slot 6, LAB_062ca940 (RET 4, argument unread): retarget the owner's target for the
     // player trail.
     EvaluateResult Evaluate(unsigned int context) override;
-    // Slot 7, LAB_062caa60. Result stored at +0x10.
+    // Result stored at +0x10.
     int OnUpdate() override;
-    // Slot 8, LAB_062caa40 (RET 0): MatchThrottle2Idea::SetObjectDB(m_DeltaTime) while it drives.
+    // MatchThrottle2Idea::SetObjectDB(m_DeltaTime) while it drives.
     void PostUpdate() override;
-    // Slot 10, LAB_062cb110 (RET 4): take the DirectiveTrailOp's target and distance.
+    // Take the DirectiveTrailOp's target and distance.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
-    // Slot 12, FUN_062cb170 (RET 4).
     void SetDirection(Vector const& dir) override;
     // Slot 14, LAB_062cb2a0: `ADD ECX,0x2c; JMP FUN_062d6700` -- MatchThrottle2Idea::SetMatchCruise.
     void SetCruise(bool on) override;
@@ -84,10 +82,10 @@ public:
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // ---- TrailBehavior's own fields ----
-    CMatchThrottle2Idea m_MatchThrottle; // +0x2c
-    CFaceIdea m_Face;                  // +0x88
-    CMoveIdea m_Move;                  // +0x148
-    CAfterburnerIdea m_Afterburner;    // +0x1c0
+    CMatchThrottle2Idea m_MatchThrottle;
+    CFaceIdea m_Face;
+    CMoveIdea m_Move;
+    CAfterburnerIdea m_Afterburner;
     BaseWatcher m_DirectiveTarget;    // +0x1d4, OnApplyDirective's DirectiveTrailOp target
     unsigned m_LeaderID;           // +0x1dc, id of the ship last trailed (OnEngage / OnUpdate)
     unsigned char m_HasDirectiveTarget; // +0x1e0, OnApplyDirective sets, SetContext / OnDisengage clear

@@ -22,15 +22,15 @@ struct VoiceLine
 {
     unsigned int VoiceID;                                    // +0x00 pub::GetVoiceID of [Voice] nickname
     unsigned int MsgID;                                      // +0x04 pub::GetNicknameId of msg
-    float Duration;                                          // +0x08
+    float Duration;
 };
 
 // DAT_06fd1ba8: constructed by LAB_06f5cbf0, freed by the atexit FUN_06f5cc20.
 extern std::vector<VoiceLine> g_VoiceLines;
 
-// FUN_06f67840: append this file's lines, re-sort the table, return its size.
+// Append this file's lines, re-sort the table, return its size.
 int __cdecl LoadVoiceLines(INIReader* reader);
-// FUN_06f67780: the duration of (VoiceId, MsgId), or -1.0f.
+// The duration of (VoiceId, MsgId), or -1.0f.
 float __cdecl FindVoiceLineDuration(unsigned int const* voiceID, unsigned int const* msgID);
 
 // ---------------------------------------------------------------------------------------
@@ -46,7 +46,7 @@ enum VoiceGender : unsigned int
     VOICE_GENDER_FEMALE = 0x2
 };
 
-struct VoiceProperties                             // retail 0x1c bytes
+struct VoiceProperties
 {
     unsigned int VoiceID;                           // +0x00 pub::GetVoiceID("voice")
     unsigned int Flags;                             // +0x04 gender: male 1, female 2;
@@ -61,11 +61,11 @@ struct VoiceProperties                             // retail 0x1c bytes
                                                     //       mission_commission 0x2000
     std::map<unsigned int, int> PermutationCounts;  // +0x08 nickname id -> permutation count
 
-    int GetPermutationCount(unsigned int const* nicknameID) const;              // FUN_06fa6de0
-    bool SupportsRoles(unsigned int mask) const;                                // FUN_06fa6e30
+    int GetPermutationCount(unsigned int const* nicknameID) const;
+    bool SupportsRoles(unsigned int mask) const;
 };
 
 extern std::vector<VoiceProperties> g_VoiceProperties;
 
-void __cdecl LoadVoiceProperties(INIReader* reader);                            // FUN_06fa6760
-VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID);      // FUN_06fa6e50
+void __cdecl LoadVoiceProperties(INIReader* reader);
+VoiceProperties* __cdecl FindVoiceProperties(unsigned int const* voiceID);

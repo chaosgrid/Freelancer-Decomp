@@ -5,7 +5,7 @@
 // Mission_01a..13 (StoryMissions.cpp) derive from it; the conditions are in MissionCnd.h and
 // the actions in MissionAct.h and MissionNag.h.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -50,9 +50,9 @@ int const MISSION_STATE_NO_STATE = 2;
 struct Trigger
 {
     int State;                 // +0x00, default INACTIVE
-    CCnd* Condition;            // +0x04
-    std::list<CAct*> Actions;   // +0x08
-    CMissionScript* Mission;   // +0x14
+    CCnd* Condition;
+    std::list<CAct*> Actions;
+    CMissionScript* Mission;
     std::vector<pub::Controller::Message> EventIDs; // +0x18: message ids the condition listens to
     unsigned char Repeatable; // +0x28 "repeatable"
     unsigned int ID;           // +0x2c CreateID(nickname)
@@ -61,10 +61,10 @@ struct Trigger
     // into Trigger (Cnd_* / Act_* objects, InitState, repeatable).
     void Load(INIReader* reader);
 
-    // FUN_06ebb830: State = ACTIVE, then Condition->OnActivate() when set.
+    // State = ACTIVE, then Condition->OnActivate() when set.
     void Rearm();
 
-    // FUN_06ebb7f0: deletes Condition and every action (scalar deleting dtor, flag 1).
+    // Deletes Condition and every action (scalar deleting dtor, flag 1).
     void DeleteContents();
 };
 
@@ -91,7 +91,7 @@ struct MissionRTC
     FixedString<0x80> Path;
     int BarSceneHandle;                // +0x8c bar scene of the RTC location slot (-1 none)
     CharacterEncounter* Encounter;    // +0x90 the started script
-    unsigned char Finished;           // +0x94
+    unsigned char Finished;
     unsigned char Repeatable;         // +0x95 "rtc = %s, true/false" (FUN_06ebabb0)
 
     MissionRTC()
@@ -111,10 +111,10 @@ struct MissionRTC
 // (FUN_06eb9ef0), saved as "ambi_scene = %s, %u, %u" (FUN_06ebabb0).
 struct MissionAmbientScene
 {
-    FixedString<0x80> Path;                 // +0x00
-    int Handle;                         // +0x84
-    unsigned int RoomID;                // +0x88
-    unsigned int BaseID;                // +0x8c
+    FixedString<0x80> Path;
+    int Handle;
+    unsigned int RoomID;
+    unsigned int BaseID;
 };
 
 // The TU21 script mission (see the file comment). Offsets are retail object offsets.
@@ -125,22 +125,22 @@ struct CMissionScript : CMissionObject
     // Slot 1, FUN_06eb79d0 -> FUN_06eb7d30 (member teardown) -> operator delete.
     ~CMissionScript() override;
 
-    // Slot 19, LAB_06eba010: the TU38 objective timer only while the NN path is idle.
+    // The TU38 objective timer only while the NN path is idle.
     void UpdateObjectiveTimer(pub::Controller::Message messageID, void const* messageParms) override;
     // Slot 21, FUN_06eb8f50: the TU21 message dispatcher (calls the TU38 body directly).
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
     // Slot 22, LAB_06eb8070: tear the script down, then the TU38 body FUN_06f0fc40.
     void EndMission() override;
-    // Slot 23, FUN_06eb9760: SUCCEED display; Mission_13 overrides it.
+    // SUCCEED display; Mission_13 overrides it.
     void OnMissionSucceed() override;
-    // Slot 24, LAB_06eb9870: FAIL display.
+    // FAIL display.
     void OnMissionFail() override;
     // Slot 25, FUN_06eb84c0: FUN_06f172f0 (the TU38 body), then [Trigger] / [NPC] /
     // [Dialog].
     void LoadMission(INIReader* reader) override;
-    // Slot 26, LAB_06eb8260: "FAIL" -> 0, "SUCCEED" -> 1, "NO_STATE" -> 2, else -1 (stricmp).
+    // "FAIL" -> 0, "SUCCEED" -> 1, "NO_STATE" -> 2, else -1 (stricmp).
     int MissionStateFromName(char const* name) override;
-    // Slot 28, FUN_06ebab90: message 0x100f with the argument as the parms.
+    // Message 0x100f with the argument as the parms.
     void OnNpcSystemEnter(void const* parms) override;
     // Slot 29 (vtbl+0x74), LAB_06eb9730: unless (+0x2b0 == 1 && State == FAIL):
     // +0x2ac = State, +0x2e8 = MadLibId.
@@ -182,19 +182,19 @@ struct CMissionScript : CMissionObject
     // FUN_06eb8f50 case 0x100b -> FUN_06eba8f0: restart an unfinished RTC script, resend the
     // first objective.
     void OnPlayerMissionChanged(pub::Controller::PlayerMissionChangedMessage const* changed);
-    // FUN_06ebabb0: the [MissionState] body of the save (message 4).
+    // The [MissionState] body of the save (message 4).
     void SaveMissionState(FILE* file);
-    // FUN_06ebae10: the save load (message 5).
+    // The save load (message 5).
     void LoadMissionState(INIReader* reader);
     // FUN_06ebb620 (stdcall, no this): the NPC's job personality (Mode 0 / 1).
     static void SubmitNpcPersonality(CContentNpcShip* npc, int mode);
-    // FUN_06eb8b70: stop and free every started RTC script, then empty +0x2f0 (dtor, slot 22).
+    // Stop and free every started RTC script, then empty +0x2f0 (dtor, slot 22).
     void ReleaseRTCScripts();
     // FUN_06eb8a20: load Rtc->Path as a TU23 script; when the player is docked at the script's
     // base, start its bar scene (Rtc->BarSceneHandle) and keep it in Rtc->Encounter, otherwise
     // free it. Act_AddRTC, Mission_01b, OnBaseEnter, OnPlayerMissionChanged.
     void StartRTCScript(MissionRTC* rtc);
-    // FUN_06eb8d10: undo Act_StaticCam -- m_CutsceneActive = 0, the player ship vulnerable
+    // Undo Act_StaticCam -- m_CutsceneActive = 0, the player ship vulnerable
     // again, m_NagClamp = 0, every NPC's +0x1b1 cleared, the ship handed one Avoidance(true)
     // directive, the GCS clamp off. Act_RevertCam.
     void RevertStaticCam();
@@ -254,7 +254,7 @@ public:
     std::map<unsigned int, CMissionNag*> Nags;
 protected:
     unsigned char m_NagClamp = 0;                               // +0x218 (ctor 0)
-    MissionNNPath m_NNPath;                                    // +0x21c (0x88 bytes)
+    MissionNNPath m_NNPath;
     IStoryMissionEvents* m_StoryEvents;                         // +0x2a4 = CreateParms +8
     int m_PreviousMissionState;                                 // +0x2a8 (ctor 2)
     int m_MissionState;                                         // +0x2ac desired (ctor 2)
@@ -326,10 +326,10 @@ public:
     // ("nickname" builds and inserts a trigger through Trigger::Load, "State" is read and dropped).
     void LoadTriggerSection(INIReader* reader);
 
-    // FUN_06eb82c0: activate the trigger with *TriggerId (no-op when unknown or already listed).
+    // Activate the trigger with *TriggerId (no-op when unknown or already listed).
     void ActivateTrigger(unsigned int const* triggerID);
 
-    // FUN_06eb83e0: drop *TriggerId from the active list (State = INACTIVE) and from the
+    // Drop *TriggerId from the active list (State = INACTIVE) and from the
     // pending-activation map.
     void DeactivateTrigger(unsigned int const* triggerID);
 
@@ -337,7 +337,7 @@ public:
     // activations queued by Act_ActTrig.
     void DispatchTriggerEvent(pub::Controller::Message const* eventID, void const* eventParms);
 
-    // FUN_06eba430 (thiscall): every script of m_RTCScripts whose path equals Path->Data
+    // Every script of m_RTCScripts whose path equals Path->Data
     // is marked finished (+0x94 of the node); when the player stands in the mission's location
     // (+0x308) of their base, the bar character named by the script's role gets its behavior
     // cleared (-1). Act_RemoveRTC, Mission_01b.
@@ -347,7 +347,7 @@ public:
     // *Position, relocate it there (FUN_06f67740). Act_MovePlayer.
     void MovePlayer(Vector const* position, float radiusSq);
 
-    // FUN_06eb9c60: count the delayed-action list down by DeltaSeconds and run expired ones.
+    // Count the delayed-action list down by DeltaSeconds and run expired ones.
     void TickTimers(float deltaSeconds);
 
     // FUN_06ecef10 (thiscall on the mission's +0x204 map, RET 8): message 0x3b moves the nags of

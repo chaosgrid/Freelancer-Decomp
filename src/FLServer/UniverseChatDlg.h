@@ -46,5 +46,4 @@ protected:
 	CRichEditCtrl m_LogEdit;       // +0xa0, control 1048
 };
 
-// .data:0042a6a8
 extern CUniverseChatDlg g_UniverseChatDlg;

@@ -9,7 +9,7 @@
 
 #include "ChoosePlayerDlg.h"
 #include "ChatAccountDlg.h"
-#include "FLServerApp.h"          // LockServer / UnlockServer
+#include "FLServerApp.h"
 #include "Server/PlayerDB.h"   // Players, CAccount, CaseInsensitiveWString
 
 // Constants local to this file.
@@ -22,13 +22,13 @@ namespace
 // .text:004037d0 (static initializer: ctor with a null parent, then atexit(004037f0)).
 CChoosePlayerDlg g_ChoosePlayerDlg;
 
-// .text:00403850
+// Retail: 0x00403850
 CChoosePlayerDlg::CChoosePlayerDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004038d0
+// Retail: 0x004038d0
 void CChoosePlayerDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, PLAYER_LIST_ID, m_PlayerList);
@@ -46,8 +46,9 @@ void CChoosePlayerDlg::OnDblClkPlayerList()
 	OnOK();
 }
 
-// .text:00403940 — under the server lock, adds the active character name of every player
+// Under the server lock, adds the active character name of every player
 // session 1..maxPlayers (retail reads Players+0x4 on every iteration) to the list.
+// Retail: 0x00403940
 BOOL CChoosePlayerDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
@@ -64,14 +65,16 @@ BOOL CChoosePlayerDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00403990 — the dialog is modeless: Cancel destroys the window.
+// The dialog is modeless: Cancel destroys the window.
+// Retail: 0x00403990
 void CChoosePlayerDlg::OnCancel()
 {
 	DestroyWindow();
 }
 
-// .text:004039a0 — opens (or brings to front) the chat window of the selected character's
+// Opens (or brings to front) the chat window of the selected character's
 // account, then destroys this window; with no selection only the window is destroyed.
+// Retail: 0x004039a0
 void CChoosePlayerDlg::OnOK()
 {
 	const int selection = (int)::SendMessage(m_PlayerList.m_hWnd, LB_GETCURSEL, 0, 0);
@@ -102,7 +105,8 @@ void CChoosePlayerDlg::OnOK()
 	DestroyWindow();
 }
 
-// .text:00403b00 — list rows are as tall as the list's regular font.
+// List rows are as tall as the list's regular font.
+// Retail: 0x00403b00
 void CChoosePlayerDlg::OnMeasureItem(int idCtl, LPMEASUREITEMSTRUCT measureInfo)
 {
 	if (idCtl != PLAYER_LIST_ID)

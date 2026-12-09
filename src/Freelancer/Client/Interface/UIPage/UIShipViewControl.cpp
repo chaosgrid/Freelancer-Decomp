@@ -27,9 +27,9 @@ CUIShipViewControl::CUIShipViewControl()
     m_HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x0059bff0
 CUIShipViewControl::~CUIShipViewControl()
 {
-    // FUN_0059bff0.
 }
 
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)

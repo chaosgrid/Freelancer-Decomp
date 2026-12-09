@@ -19,12 +19,11 @@
 // NewsBroadcastProperties bucket's own bodies are FUN_0043c310 / FUN_0043c330 / FUN_0043c3f0.
 
 #include "Common/MetaList.h"
-#include "DACOM/DACOM.h" // FDUMP
+#include "DACOM/DACOM.h"
 
 template <class T>
 struct MirrorPropertyBucket
 {
-    // FUN_0043c0d0.
     MirrorPropertyBucket()
         : List(false)
         , Complete(0)
@@ -51,7 +50,7 @@ struct MirrorPropertyBucket
         Complete = 0;
     }
 
-    // FUN_0043c1b0: the element with Value's key (dword +0x00) is replaced by a copy appended at
+    // The element with Value's key (dword +0x00) is replaced by a copy appended at
     // the tail.
     void Upsert(T const& value)
     {

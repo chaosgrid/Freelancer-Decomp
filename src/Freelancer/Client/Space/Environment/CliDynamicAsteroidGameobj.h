@@ -46,7 +46,7 @@ public:
     virtual unsigned short* Slot1bc(unsigned short* out, unsigned a, unsigned b, unsigned c,
                                     unsigned d);
 
-    // FUN_00525200 -- beam the object to Pos with an identity orientation and give it a random
+    // Beam the object to Pos with an identity orientation and give it a random
     // velocity (up to MaxVelocity per axis, square-biased) and a random angular velocity (up to
     // MaxAngularVelocity); the particle's intensity starts at 0. Called from
     // FCliDynamicAsteroid::Update.

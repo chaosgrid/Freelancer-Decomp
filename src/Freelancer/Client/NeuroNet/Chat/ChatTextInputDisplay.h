@@ -47,11 +47,11 @@ struct ChatBackground
     bool Draw(Transform const* placement, float width, float height);
 
     std::string Name;               // +0x04 (+0x540) -- "ChatBackground"
-    unsigned char Loaded;          // +0x15 (+0x551)
+    unsigned char Loaded;
     int LibraryHandle;              // +0x18 (+0x554) -- -1 until loaded
     void* TextureID;                // +0x1c (+0x558) -- TextureLib slot 12 out (texture record)
-    float TileWidth;                // +0x20 (+0x55c) -- 0.08f (0x3da3d70a)
-    float TileHeight;               // +0x24 (+0x560) -- 0.0533f (0x3d5a740d)
+    float TileWidth;
+    float TileHeight;
 
 private:
     ChatBackground(ChatBackground const&) = delete;
@@ -63,16 +63,11 @@ class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputD
 public:
     // FUN_0046be40
     CChatTextInputDisplay();
-    // FUN_0046c640
     ~CChatTextInputDisplay() override;
 
-    // slot 9 FUN_0045eee0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_0045f5e0
     void Update() override;
-    // slot 13 FUN_0045f4f0
     void Draw() override;
-    // slot 49 FUN_0045f700 (RET 4)
     bool OnKeyDown(HUDCmdRecord const* record) override;
     // slot 51 LAB_0045f6a0 / slot 52 LAB_0045f6b0 -- (un)register event 0x14
     void OnActivated() override;
@@ -80,23 +75,23 @@ public:
     // Event::Handler face FUN_0045f6c0 (RET 4)
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_0045eaf0 (RET 4) -- the prefix, fixed style and frame colour for Id.
+    // The prefix, fixed style and frame colour for Id.
     void SetTarget(ChatID const& id);
-    // FUN_0045e800 -- Down: the next player / channel.
+    // Down: the next player / channel.
     void NextTarget();
-    // FUN_0045e940 -- Up: the previous player / channel.
+    // Up: the previous player / channel.
     void PrevTarget();
 
     void SetCloseAfterSend(unsigned char value) { m_CloseAfterSend = value; }
 
 private:
-    ChatChannelTable* m_Table;           // +0x530
-    int m_TableGeneration;                // +0x534
-    unsigned char m_DrawBackground;      // +0x538
-    unsigned char m_CloseAfterSend;      // +0x539
-    ChatBackground m_Background;         // +0x53c
-    CBinaryRDLWriter m_Writer;             // +0x564
-    ChatID m_Target;                     // +0x568
+    ChatChannelTable* m_Table;
+    int m_TableGeneration;
+    unsigned char m_DrawBackground;
+    unsigned char m_CloseAfterSend;
+    ChatBackground m_Background;
+    CBinaryRDLWriter m_Writer;
+    ChatID m_Target;
     RenderDisplayList m_PrefixSystem;     // +0x56c -- CHAT_ID_CHANNEL1
     RenderDisplayList m_PrefixLocal;      // +0x578 -- CHAT_ID_CHANNEL2
     RenderDisplayList m_PrefixGroup;      // +0x584 -- CHAT_ID_CHANNEL3

@@ -16,32 +16,31 @@
 struct HUDSubTargetFlash
 {
     // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
-    unsigned short SubID;     // +0x00
+    unsigned short SubID;
 private:
     float m_Timer;              // +0x04  counts down from Duration
-    float m_Duration;           // +0x08  0.6f
-    float m_BaseSize;           // +0x0c  16.0f
+    float m_Duration;
+    float m_BaseSize;
     // The original has a float here (+0x10) that the constructor sets to 32.0f; nothing reads it.
-    float m_CornerFrac;         // +0x14  0.227f
-    float m_TickFrac;           // +0x18  0.2727f
-    float m_TickLenFrac;        // +0x1c  0.3636f
+    float m_CornerFrac;
+    float m_TickFrac;
+    float m_TickLenFrac;
     unsigned char m_Color[4];   // +0x20  {0xff, 0, 0, 0xff}
 
 public:
-    // FUN_004dfbd0
     HUDSubTargetFlash();
 
 
-    // FUN_004dfc40 -- a new SubId restarts the flash (Timer = Duration) and, unless it is
+    // A new SubId restarts the flash (Timer = Duration) and, unless it is
     // SUBOBJ_ID_NONE, plays UI sound slot 0x18; then a positive Timer runs down by
     // DeltaSeconds, clamped at 0.
     void Update(float deltaSeconds, unsigned short newSubID);
 
-    // FUN_004e04f0 -- 2D overlay in Camera's viewport: ScreenPos is rounded in place, then
+    // 2D overlay in Camera's viewport: ScreenPos is rounded in place, then
     // (while flashing) two wider dimmed brackets and finally the Color bracket.
     void Draw(CSpaceCamera* camera, float* screenPos) const;
 
-    // FUN_004dfca0 -- the bracket: 56 GL_LINES vertices round ScreenPos with half-size
+    // The bracket: 56 GL_LINES vertices round ScreenPos with half-size
     // HalfSize (see .cpp).
     void DrawBracket(float const* screenPos, float halfSize) const;
 };
@@ -86,65 +85,55 @@ public:
     ~CHUDTarget() override;
 
     // --- HUDItem face ---
-    // FUN_004e2fe0 -- start the open (mover) or the close (scaler) animation.
+    // Start the open (mover) or the close (scaler) animation.
     void ToggleExpanded() override;
-    // FUN_004e1930 -- SetProperty(1, bHide, 0) on the expanded-view controls.
+    // SetProperty(1, bHide, 0) on the expanded-view controls.
     void HideExpandedControls(bool hide) override;
-    // FUN_004e3c90 -- the wireframe target view (drawn right after m_ViewPanel).
+    // The wireframe target view (drawn right after m_ViewPanel).
     void DrawViewObject() override;
-    // FUN_004e3f80 -- the target / sub-target name labels.
+    // The target / sub-target name labels.
     void UpdateLabels() override;
-    // FUN_004e4690 -- the view object changed.
+    // The view object changed.
     void OnViewObjectChanged() override;
 
     // --- WinControl face ---
-    // FUN_004e0ee0
     bool Create(CWin3D* newParent, void* data) override;
-    // FUN_004e1c20
     void Update() override;
-    // FUN_004e1bb0
     void Draw() override;
-    // FUN_004e4af0
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // FUN_004e19e0
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // --- ButtonMover / ButtonScaler faces ---
-    // FUN_004e3320
     void OnMoveFinished() override;
-    // FUN_004e3480
     void OnScaleFinished() override;
 
     // --- Event::Handler ---
-    // FUN_004e2970
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004e5460. Caller: HUD_ContactList.
+    // Caller: HUD_ContactList.
     void SetMode(int newMode);
-    // FUN_004e5470 -- bRaw: Mode; else Mode while expanded and neither animation runs,
+    // bRaw: Mode; else Mode while expanded and neither animation runs,
     // otherwise 3. Callers: HUD_ContactList.
     int GetMode(bool raw);
-    // FUN_004e54c0 -- start a cargo scan of the player's target (see .cpp).
+    // Start a cargo scan of the player's target (see .cpp).
     void OpenScanner();
 
 private:
-    // FUN_004e22b0
     void UpdateButtons(bool full);
-    // FUN_004e27e0
     void UpdateTradeButton();
-    // FUN_004e3bd0 -- keep the player ship's target valid; returns CShip::get_target.
+    // Keep the player ship's target valid; returns CShip::get_target.
     IObjRW* SyncPlayerTarget();
     // FUN_004e4ba0 / FUN_004e4cc0
     void SelectNextSubTarget();
     void SelectPreviousSubTarget();
-    // FUN_004e4dd0 -- refill Map with the view object's live groups and equipment; returns its
+    // Refill Map with the view object's live groups and equipment; returns its
     // size. Map is always &m_SubTargets.
     int RebuildSubTargets(std::map<unsigned short, long>* map);
-    // FUN_004e49c0 -- the name of the flashing sub-target into Out (0x80 wide chars).
+    // The name of the flashing sub-target into Out (0x80 wide chars).
     void GetSubTargetName(wchar_t* out);
-    // FUN_004e4f70 -- the next hardpoint of m_HardpointNames projected to the screen.
+    // The next hardpoint of m_HardpointNames projected to the screen.
     void NextHardpointScreenPos(Vector* outScreen);
-    // FUN_004e50d0 -- the scan sweep across the hardpoints while NN_Scanner is up.
+    // The scan sweep across the hardpoints while NN_Scanner is up.
     void DrawScanSweep();
 
 public:
@@ -164,38 +153,38 @@ private:
     // +0x528 one StyleNode(0x3ea8) + ids 0x60070 (Create). Retail builds and
     // frees the list inline; the port uses Common's ctor / dtor, same effect.
     RenderDisplayList m_StyleList;
-    HUDSubTargetFlash m_SubTargetFlash;     // +0x534
+    HUDSubTargetFlash m_SubTargetFlash;
     float m_LabelRefreshTimer;               // +0x558 counts to 1.0f (FUN_004e22b0)
-    unsigned char m_HadViewObject;          // +0x55c
+    unsigned char m_HadViewObject;
     std::map<unsigned short, long> m_SubTargets; // +0x560 sub id -> root instance (FUN_004e4dd0)
     // The port's std::map is 8 bytes smaller than the original's; the offsets stay the original's.
-    int m_SubTargetCursor;                   // +0x574
-    int m_SubTargetCount;                    // +0x578
+    int m_SubTargetCursor;
+    int m_SubTargetCount;
     std::vector<std::string> m_HardpointNames; // +0x57c (OnViewObjectChanged's hardpoint walk)
-    int m_HardpointCount;                    // +0x58c
-    int m_HardpointCursor;                   // +0x590
-    unsigned char m_ScannerOpen;            // +0x594
-    Vector m_SweepFrom;                    // +0x598
-    Vector m_SweepTo;                      // +0x5a4
-    float m_SweepTime;                       // +0x5b0
-    unsigned char m_SweepRestart;           // +0x5b4
-    Vector m_SweepTrail[10];                 // +0x5b8
-    int m_SweepTrailCount;                   // +0x630
+    int m_HardpointCount;
+    int m_HardpointCursor;
+    unsigned char m_ScannerOpen;
+    Vector m_SweepFrom;
+    Vector m_SweepTo;
+    float m_SweepTime;
+    unsigned char m_SweepRestart;
+    Vector m_SweepTrail[10];
+    int m_SweepTrailCount;
     CWinControl* m_MinimizedFrame;            // +0x634 "TargetMinimizedFrame"
     CWinControl* m_ContactListButton;         // +0x638 "SwitchToContactList"
     CWinControl* m_TargetButton;              // +0x63c "SwitchToTarget"
     CWinControl* m_NextEnemyButton;           // +0x640 "m_NextEnemyButton"
     CWinControl* m_FormationButton;           // +0x644 "FormationList"
     int m_Mode;                              // +0x648 TargetPanelMode
-    int m_ShownMode;                         // +0x64c
-    unsigned char m_FormationAvailable;     // +0x650
+    int m_ShownMode;
+    unsigned char m_FormationAvailable;
     CWinControl* m_RankText;                  // +0x654 "TargetRankText"
-    float m_ShownRank;                       // +0x658 -1.0f
-    float m_Rank;                            // +0x65c
+    float m_ShownRank;
+    float m_Rank;
     unsigned char m_ClearPlayerTarget;      // +0x660 set when the new target is not attackable
     IFont* m_SmallFont;                      // +0x664 "HudSmall"
     IFont* m_PlayerNameFont;                 // +0x668 "PlayerName"
-    unsigned char m_FirstUpdate;            // +0x66c
+    unsigned char m_FirstUpdate;
 
 private:
     CHUDTarget(CHUDTarget const&) = delete;

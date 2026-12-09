@@ -118,11 +118,11 @@ public:
     virtual char const* GetName() const { return m_Name; }        // vtable +0x08
 
 protected:
-    int m_TypeID;         // +0x04
+    int m_TypeID;
 
 private:
-    int m_NameLength;     // +0x08
-    char m_Name[32];      // +0x0C
+    int m_NameLength;
+    char m_Name[32];
 };
 
 // One C++ type per retail descriptor vtable; sizeof stays 0x2C for every T.
@@ -199,9 +199,9 @@ char const* __cdecl BehaviorTypes::GetBehaviorName(int id)
     return desc->GetName();                                   // JMP [vt+0x08]
 }
 
+// Retail: 0x062d1630
 CBehavior* __cdecl CreateBehavior(int typeID)
 {
-    // .text:062d1630.
     CBehaviorTypeDesc* desc = g_BehaviorRegistry[typeID];
     if (desc == nullptr)
         return nullptr;

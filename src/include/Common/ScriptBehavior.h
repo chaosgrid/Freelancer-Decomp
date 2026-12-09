@@ -77,17 +77,17 @@ struct CharacterBehaviorDescription
     unsigned RelocateLocationID;  // +0x08 → this+0x0C
     unsigned StartRoomLocationID; // +0x0C → this+0x10
     unsigned char BindSingleCharacter; // +0x10 → this[0x14]
-    unsigned IDArray[32];         // +0x14 .. +0x93
-    char const* StringArray[32];  // +0x94 .. +0x113
-    int IDArrayCount;             // +0x114
-    char const* ScriptFiles[32]; // +0x118 .. +0x197
-    unsigned ScriptKinds[32]; // +0x198 .. +0x217
-    int ScriptCount;        // +0x218
-    unsigned DialogType;          // +0x21C
+    unsigned IDArray[32];
+    char const* StringArray[32];
+    int IDArrayCount;
+    char const* ScriptFiles[32];
+    unsigned ScriptKinds[32];
+    int ScriptCount;
+    unsigned DialogType;
     unsigned OfferID;             // +0x220 echoed by the client in IServer::MissionResponse
     unsigned OfferKind;           // +0x224 pub::Controller::MissionOfferKind
-    FmtStr NameFmtStr;            // +0x228
-    FmtStr DescFmtStr;            // +0x240
+    FmtStr NameFmtStr;
+    FmtStr DescFmtStr;
     unsigned RtcID;               // +0x258  retail trailing dword, copied into ScriptBehavior::Field25c
     // +0x25C. pub::GF::CharacterBehaviorCreate reads it
     // (Server.dll .text:06d18043 `MOV EAX,[ESI+0x25c]`) and passes it on as the
@@ -124,32 +124,32 @@ public:
     void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
     int BehaviorID;               // +0x00  default -1
-    unsigned LocationID;          // +0x04
+    unsigned LocationID;
     unsigned char ApplySpatial;  // +0x08  default 1
-    unsigned char Autoplay;      // +0x09
+    unsigned char Autoplay;
     unsigned char GenericScript; // +0x0A  default 1
-    unsigned RelocateLocationID;  // +0x0C
-    unsigned StartRoomLocationID; // +0x10
+    unsigned RelocateLocationID;
+    unsigned StartRoomLocationID;
     unsigned char BindSingleCharacter; // +0x14  default 1
     // Two parallel arrays of 0x20 entries each:
     //   ids at +0x18..+0x94 (32 * 4 = 0x80)
     //   strings at +0x98..+0x114 (32 * 4 = 0x80)
-    unsigned IDArray[32];         // +0x18
-    char* StringArray[32];        // +0x98
-    int IDArrayCount;             // +0x118
+    unsigned IDArray[32];
+    char* StringArray[32];
+    int IDArrayCount;
     // Second pair of arrays, as ScriptBehavior::init/marshal/unmarshal/operator= access them
     // (@ 0xCE530/0xCDF90/0xCE160/0xCE370); ScriptFiles starts at +0x11C.
     // Retail keeps:
     //   strings at +0x11C..+0x19B (32*4), a per-entry dword at +0x19C..+0x21B (32*4), count at +0x21C.
-    char* ScriptFiles[32];         // +0x11C
+    char* ScriptFiles[32];
     unsigned ScriptKinds[32]; // +0x19C  per-entry value paired with ScriptFiles[i] -- retail
                                      // marshal/unmarshal round-trips this; it must not be dropped.
-    int ScriptCount;        // +0x21C
-    unsigned DialogType;          // +0x220
-    unsigned OfferID;             // +0x224
-    unsigned OfferKind;           // +0x228
+    int ScriptCount;
+    unsigned DialogType;
+    unsigned OfferID;
+    unsigned OfferKind;
     FmtStr NameFmtStr;            // +0x22C  (FmtStr is 0x18, FmtStr.h)
-    FmtStr DescFmtStr;            // +0x244
+    FmtStr DescFmtStr;
     unsigned RTCID;                // +0x25C retail trailing dword (source: CharacterBehaviorDescription's
                                     // own trailing dword right after DescFmtStr).
 };

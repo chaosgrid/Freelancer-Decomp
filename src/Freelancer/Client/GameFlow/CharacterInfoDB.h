@@ -37,7 +37,7 @@ class CharacterInfoDB
 public:
     // FUN_004349f0: three empty containers, m_AnimScript -1.
     CharacterInfoDB();
-    // FUN_00434b90: the three containers emptied, m_AnimScript closed (IAnimation2 slot 4) when
+    // The three containers emptied, m_AnimScript closed (IAnimation2 slot 4) when
     // it is not -1, then the containers themselves.
     ~CharacterInfoDB();
 
@@ -46,10 +46,10 @@ public:
     // FDUMP, line 0x92, when the file does not open -- the reference is counted anyway).
     // Returns m_AnimScript.
     void* AcquireScript(unsigned id);
-    // FUN_00434e20 (thiscall, RET 4): a known id loses a reference; at zero the script leaves
+    // A known id loses a reference; at zero the script leaves
     // m_AnimScript (IAnimation2 slot 31).
     void ReleaseScript(unsigned id);
-    // FUN_00434e90 (thiscall, RET 4): AcquireScript(CreateID(Name)).
+    // AcquireScript(CreateID(Name)).
     void* AcquireScriptByName(char const* name);
     // FUN_00434eb0 (thiscall, RET 4): ReleaseScript(CreateID(Name)), inlined.
     void ReleaseScriptByName(char const* name);
@@ -61,9 +61,9 @@ public:
     // Animation\Script directories enumerated into AddScript (IAnimation2 slot 32 with the
     // callback LAB_00434f20); "Failed to open" FDUMP (line 0x149) when the file does not open.
     void Load(CostumeDescriptions const* descs);
-    // FUN_00435320 (thiscall, RET 4): a known name is queued for FlushQueuedScripts.
+    // A known name is queued for FlushQueuedScripts.
     void QueueScript(char const* name);
-    // FUN_004353a0: the queue in rounds -- per round every queued script of the first entry's
+    // The queue in rounds -- per round every queued script of the first entry's
     // file (at most 0x100) takes a reference and leaves the queue, and the ones that were not
     // loaded yet are added to m_AnimScript in one IAnimation2 slot 30 call ("Failed to open"
     // FDUMP, line 0x1c2).

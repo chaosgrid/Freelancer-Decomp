@@ -21,7 +21,7 @@
 // .data 0x10055020: the module handle, written on DLL_PROCESS_ATTACH.
 HINSTANCE g_GunModule = nullptr;
 
-// 0x10001000
+// Retail: 0x10001000
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
     (void)Reserved;
@@ -30,7 +30,8 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
     return TRUE;
 }
 
-// 0x10001020 (export 1): E_FAIL; the original registers nothing.
+// E_FAIL; the original registers nothing.
+// Retail: 0x10001020
 STDAPI DllRegisterServer()
 {
     return E_FAIL;
@@ -39,9 +40,10 @@ STDAPI DllRegisterServer()
 // Helpers local to this file.
 namespace
 {
-    // 0x10001450: under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
+    // Under HKEY_CLASSES_ROOT\CLSID (opened with RegCreateKeyExA, KEY_WRITE), deletes
     // ClassText\InprocServer32 (its result is not tested) and then ClassText. S_OK when the second
     // deletion succeeds, otherwise E_FAIL.
+    // Retail: 0x10001450
     HRESULT __stdcall GunUnregisterInprocServer(const char* classText)
     {
         HKEY key = nullptr;
@@ -84,15 +86,17 @@ STDAPI DllUnregisterServer()
     return S_OK;
 }
 
-// 0x100010a0 (export 3): the original never reports that it can be unloaded.
+// The original never reports that it can be unloaded.
+// Retail: 0x100010a0
 STDAPI DllCanUnloadNow()
 {
     return S_FALSE;
 }
 
-// 0x100010b0 (export 4): a new class factory for a class of the table, asked for InterfaceId
+// A new class factory for a class of the table, asked for InterfaceId
 // (IClassFactory or IUnknown), then its creation reference released. Object is not written on a
 // failure.
+// Retail: 0x100010b0
 STDAPI DllGetClassObject(REFCLSID classID, REFIID interfaceID, LPVOID* object)
 {
     if (object == nullptr)

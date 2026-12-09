@@ -12,9 +12,9 @@
 #include "../RemoteCommon/ServerChannelCodecs20To3F.h"
 #include "../RemoteCommon/ServerChannelCodecs40To5B.h"
 #include "RPC/IClientArgs.h"        // PLAYER_LIST_KIND_* (0x52 PLAYERLIST), MineExplosion (EXPLODEASTEROIDMINE)
-#include "Server/CharacterSet.h" // CharacterSet (SendServerCharacterInfo)
-#include "Server/CreateInfo.h"   // CShipCreateInfo (SendServerCreateShip)
-#include "Common/Reputation.h"   // Reputation::Vibe (SendServerCreateShip)
+#include "Server/CharacterSet.h"
+#include "Server/CreateInfo.h"
+#include "Common/Reputation.h"
 #include "Port/BitCast.h"
 #include <cstdint>
 #include <cstring>

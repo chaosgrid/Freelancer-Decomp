@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "Common/CmnMisc.h"       // malloc_strcpy
+#include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
-#include "Common/Costume.h"    // Costume
+#include "Common/Costume.h"
 
 namespace CmnGoods
 {

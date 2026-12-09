@@ -31,7 +31,8 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628b030, with each argument already rounded to float.
+    // With each argument already rounded to float.
+    // Retail: 0x0628b030
     inline Vector MakeVector(float x, float y, float z)
     {
         Vector result;
@@ -69,9 +70,10 @@ namespace
     }
 } // namespace
 
-// FUN_06290930: Reset's stores, inlined. Deviation: retail never writes Samples or
+// Reset's stores, inlined. Deviation: retail never writes Samples or
 // Timestamps here, so they start indeterminate; the port zeroes them, since GetSample or a
 // m_SampleCount==0 Doit could read them before the first sample.
+// Retail: 0x06290930
 CDeadReckonedVector::CDeadReckonedVector()
 {
     for (int index = 0; index < 3; ++index)
@@ -105,7 +107,7 @@ void CDeadReckonedVector::Reset()
     m_MaxCorrectiveTime = 0.25;
 }
 
-// FUN_06290af0
+// Retail: 0x06290af0
 void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
 {
     // History shift. With no samples yet all three slots take the new one;
@@ -187,7 +189,7 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
         // The fit runs unless Dot > 0 (NaN fits).
         if (!(dot > 0.0))
         {
-            if (dot < -0.996194)   // .rdata:0639c428
+            if (dot < -0.996194)
             {
                 nearStraight = true;
             }
@@ -293,13 +295,13 @@ void CDeadReckonedVector::AddSample(Vector const& pos, double timestamp)
     m_ElapsedTime = 0.0;
 }
 
+// Retail: 0x06291780
 double CDeadReckonedVector::ConvergeTime()
 {
-    // FUN_06291780
     return m_ConvergeWindow;
 }
 
-// FUN_062917c0
+// Retail: 0x062917c0
 void CDeadReckonedVector::Doit(double dt)
 {
     double const elapsed = dt + m_ElapsedTime;
@@ -351,9 +353,9 @@ void CDeadReckonedVector::Doit(double dt)
     m_ConvergedVelocity = VecAdd(accTerm2, m_BlendVelocity);
 }
 
+// Retail: 0x062917b0
 Vector const& CDeadReckonedVector::GetProjectedPosition()
 {
-    // FUN_062917b0
     return m_ProjectedPosition;
 }
 

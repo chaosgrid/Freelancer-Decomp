@@ -11,11 +11,11 @@
 class CGunMessage;
 class CXmlDocument;
 
-// 0x1001b110: the type code of the first entry of g_GunMessageNames whose element name equals Name
+// The type code of the first entry of g_GunMessageNames whose element name equals Name
 // case-insensitively; 0 when there is none.
 unsigned long __stdcall GunMessageCodeFromName(const char* name);
 
-// 0x10008f80: a new message of Type built on Document, which it then owns; null for a type
+// A new message of Type built on Document, which it then owns; null for a type
 // without a class (and when memory runs out). The classes of Freelancer's paths are built as
 // themselves, every other type of the original's factory as a generic message.
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document);
@@ -26,6 +26,6 @@ CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* docume
 // (a message whose Parse fails is deleted).
 HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMessage** message);
 
-// 0x10008de0: the message's UTF-8 text (its NUL included) in a new block; the block starts at 500
+// The message's UTF-8 text (its NUL included) in a new block; the block starts at 500
 // bytes and is doubled while it is too small.
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length);

@@ -11,11 +11,12 @@
 #include "MovieFieldHolder.h"
 
 
-// 0x06ac45a0. Modular reduction of a long integer. RET 0x18.
+// Modular reduction of a long integer. RET 0x18.
 // Mode 0 shifts, then three product stages off +0x4A8, +0x830 and +0x120.
 // Any other mode uses the factors at +0xA74 and then +0x120.
 // Count above LimbCount+2*Dispatch[0], or equal and not strictly below the modulus, stores 0x1F and returns 0.
 // A nonzero carry/borrow accumulator stores 0x20. Returns 1 only when that accumulator is 0.
+// Retail: 0x06ac45a0
 long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsigned int mode, unsigned int* dest, unsigned int* modulus, void* scratch)
 {
     unsigned char* context = (unsigned char*)modulus;
@@ -45,7 +46,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
     }
     if (count == limit)
     {
-        if (CompareLimbsDescending(source + (second * 2), modulus, limbCount) >= 0)   // 06ac45fb
+        if (CompareLimbsDescending(source + (second * 2), modulus, limbCount) >= 0)
         {
             g_MovieGraphCode = 0x1f;
             return 0;
@@ -105,7 +106,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         else
         {
             difference = 0;
-            if (CompareLimbsDescending(input + second, modulus, limbCount) >= 0)   // 06ac481d
+            if (CompareLimbsDescending(input + second, modulus, limbCount) >= 0)
             {
                 difference = (unsigned int)SubtractLimbs(input + second, modulus, (int)(input + second), (int)limbCount);
             }
@@ -134,7 +135,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
         CopyLimbs(tempB, product, second);
         AddLimbs(productHigh, (int)(second * 2), product + second, (int)second, (int)(tempB + second));
         accumulator = accumulator | (unsigned int)SubtractLimbs(input, tempB, (int)input, (int)span);
-        if (CompareLimbs((int)input, SignificantLimbs(input, span), (int)modulus, (int)limbCount) < 0)   // 06ac4a34
+        if (CompareLimbs((int)input, SignificantLimbs(input, span), (int)modulus, (int)limbCount) < 0)
         {
             CopyLimbs(dest, input, limbCount);
         }

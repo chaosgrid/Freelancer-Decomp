@@ -5,7 +5,7 @@
 
 #pragma once
 
-// 0x0628b030 -- the original's Vector(float, float, float) constructor (thiscall, RET 0xc,
+// The original's Vector(float, float, float) constructor (thiscall, RET 0xc,
 // returns this). Not exported. A function here because Vector stays an aggregate
 // (Math3D.h).
 inline void Vec3Assign(Vector* dst, float x, float y, float z)

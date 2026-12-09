@@ -42,7 +42,6 @@ private:
     float         m_ElapsedSeconds;    // +0x100  ctor writes 0
 
 public:
-    // FUN_0051ea20.
     void Construct();
 
     // FUN_0051ebd0 -- a non-virtual method, called from FUN_0054bc0a. Arms the countdown: the

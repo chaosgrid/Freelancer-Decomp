@@ -35,13 +35,12 @@ struct IVP_Sim_Unit_Controller_Bucket
     IVP_U_Vector_Fixed<IVP_Core, 2> Cores; // +0x04: cores attached via Controller within this IVP_Simulation_Unit (12 bytes: 8-byte header + 2 inline slots)
 };
 
-// Retail size 0x24.
 class IVP_Simulation_Unit
 {
 public:
-    uint32_t State;                                            // +0x00
-    IVP_Simulation_Unit* Prev;                                 // +0x04
-    IVP_Simulation_Unit* Next;                                 // +0x08
+    uint32_t State;
+    IVP_Simulation_Unit* Prev;
+    IVP_Simulation_Unit* Next;
     IVP_U_Vector_Fixed<IVP_Core, 2> Cores;                      // +0x0C header, +0x14 inline storage[2]
     IVP_U_Vector<IVP_Sim_Unit_Controller_Bucket> ControllerBuckets;  // +0x1C (no inline storage)
 
@@ -68,14 +67,14 @@ public:
     // Core, re-sort by priority. Caller: FUN_06349180 (IVP_Core's controller add).
     void register_core_with_controller(IVP_Controller* Controller, IVP_Core* Core);
 
-    // FUN_063492c0: insertion sort of ControllerBuckets by each controller's
+    // Insertion sort of ControllerBuckets by each controller's
     // get_controller_priority() (signed compare).
     void sort_controller_buckets_by_priority();
 
-    // FUN_06349350: swaps ControllerBuckets.elems[i] and [j].
+    // Swaps ControllerBuckets.elems[i] and [j].
     void swap_controller_buckets(int i, int j);
 
-    // FUN_063494f0: update_time_of_last_motion on every core, backwards. The same
+    // update_time_of_last_motion on every core, backwards. The same
     // loop IVP_Core::ensure_in_simulation inlines.
     void update_cores_last_motion_time();
 
@@ -89,7 +88,7 @@ public:
     // to the sleeping list with State low byte 8. Returns 1 if it went to sleep.
     int update_motion_and_maybe_sleep(IVP_Environment* Environment);
 
-    // FUN_063495c0: clear and rebuild the controller buckets, rebalance (split off
+    // Clear and rebuild the controller buckets, rebalance (split off
     // disconnected core groups), then clear State bits 0x300.
     void rebalance_and_clear_topology_flag();
 
@@ -97,10 +96,10 @@ public:
     // and FUN_06348c80's index search as separate leaves.)
     bool has_controller_bucket(IVP_Controller* Controller);
 
-    // FUN_06348900: new bucket (operator_new(0x14)) keyed by Controller, appended.
+    // New bucket (operator_new(0x14)) keyed by Controller, appended.
     void create_controller_bucket(IVP_Controller* Controller);
 
-    // FUN_063488a0: re-finds the bucket for Controller (a second search, as in
+    // Re-finds the bucket for Controller (a second search, as in
     // retail) and appends Core. The bucket must exist.
     void add_core_to_controller_bucket(IVP_Controller* Controller, IVP_Core* Core);
 
@@ -117,38 +116,38 @@ public:
     // (06348cb0, 06356eef / 06356f05).
     void free_vector_buffers();
 
-    // FUN_06348ad0: union-find connectivity check. Clears every core's
+    // Union-find connectivity check. Clears every core's
     // MergedCoreWhichReplacedIt, unions the cores each bucket's controller
     // connects (slot 2, get_associated_controlled_cores), and returns the first
     // core whose master differs from the first core's, or null when the unit is
     // one connected group.
     IVP_Core* find_disconnected_core();
 
-    // FUN_06348960: moves every core whose master is TargetMaster (and any further
+    // Moves every core whose master is TargetMaster (and any further
     // disconnected group found among the rest) into new units, pushed onto the
     // same manager with State 1 ("awake"), each with rebuilt buckets.
     void split_off_core_group(IVP_Core* TargetMaster);
 
-    // FUN_06348aa0: when a disconnected group exists, clear the buckets, split it
+    // When a disconnected group exists, clear the buckets, split it
     // off and rebuild.
     void rebalance();
 
-    // FUN_06348c10: moves every core of Source into Unit and unlinks Source from
+    // Moves every core of Source into Unit and unlinks Source from
     // the manager, reached through the last moved core's environment (an empty
     // Source dereferences null, as in retail). Source is not freed here.
     void absorb_cores_from(IVP_Simulation_Unit* Source);
 
-    // FUN_06348c60: merge two units (clear buckets, absorb, rebuild); the inverse
+    // Merge two units (clear buckets, absorb, rebuild); the inverse
     // of split_off_core_group.
     void merge_from(IVP_Simulation_Unit* Source);
 
-    // FUN_06348ef0: removes Core from Cores (backward search, shift-remove).
+    // Removes Core from Cores (backward search, shift-remove).
     void remove_core(IVP_Core* Core);
 
-    // FUN_06348c80: index of the bucket keyed by Controller; -1 when absent.
+    // Index of the bucket keyed by Controller; -1 when absent.
     int find_controller_bucket_index(IVP_Controller* Controller);
 
-    // FUN_06348e60: deletes the bucket keyed by Controller and removes its slot.
+    // Deletes the bucket keyed by Controller and removes its slot.
     void free_controller_bucket(IVP_Controller* Controller);
 
     // FUN_063496a0 (ECX = unit; EventSim, OutputCoreList on the stack): the
@@ -167,7 +166,7 @@ public:
 class IVP_Sim_Units_Manager
 {
 public:
-    IVP_Environment* environment;         // +0x00
+    IVP_Environment* environment;
     float Field_0x04;                     // +0x04: 9.0f from the ctor; no reader found.
     float Field_0x08;                     // +0x08: 0x3f3ae140 (~0.72851f); no reader found.
     float Field_0x0c;                     // +0x0c: 0.0f; no reader found.
@@ -176,7 +175,7 @@ public:
     uint8_t Field_0x18[0x18c];            // +0x18..+0x1a3: never written by the ctor; no access found.
     IVP_Simulation_Unit* still_units_head; // +0x1a4: units with State low byte >= 8
 
-    // FUN_06349380. +0x18..+0x1a3 are left as allocated.
+    // +0x18..+0x1a3 are left as allocated.
     explicit IVP_Sim_Units_Manager(IVP_Environment* Environment);
 
     // FUN_06349400: push Unit at the front of the list its State selects.

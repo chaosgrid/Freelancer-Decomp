@@ -42,24 +42,24 @@ namespace Archetype
     int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum);
 
-    // FUN_0041afd0 -- apply and resolve the textures of the entry's material group again, under
+    // Apply and resolve the textures of the entry's material group again, under
     // the cache lock (CCliObjArchetype's slot-10 walk). Not a release. -1 for a null entry, else 0.
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry);
 
-    // FUN_0041b030 — DecRef a cache entry through its slot; frees libs + erases at 0.
+    // DecRef a cache entry through its slot; frees libs + erases at 0.
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot);
 
-    // FUN_0041b150 (cdecl) — WinMain teardown: give every cached entry's texture,
+    // WinMain teardown: give every cached entry's texture,
     // material, material-animation and mesh handles back to their libraries regardless of the
     // reference counts, empty the cache, return how many entries there were.
     int FlushMaterialCache();
 }
 
-// FUN_0041a670 -- the sink becomes the batcher's observer (bin order 1, 1) for a room's opaque pass.
+// The sink becomes the batcher's observer (bin order 1, 1) for a room's opaque pass.
 void RoomBatcherBegin();
-// FUN_0041a6b0 -- every bin flushed (the sink relights each record's object), observer off.
+// Every bin flushed (the sink relights each record's object), observer off.
 void RoomBatcherEnd();
-// FUN_0041a6f0 -- the records queued from here on carry object and room.
+// The records queued from here on carry object and room.
 void RoomBatcherTagObject(CRoomRuntime* room, CRoomObject* object);
-// FUN_0041a720 -- the record tags cleared.
+// The record tags cleared.
 void RoomBatcherUntagObject();

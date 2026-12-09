@@ -36,15 +36,15 @@ public:
 
     virtual char const* GetID() const override { return "LaneAction"; }
 
-    // 062c13f0, IAction slot 1 (reached through the IAction sub-object at +0xc): the action
+    // IAction slot 1 (reached through the IAction sub-object at +0xc): the action
     // stays in the owner's ActionDB while m_LaneState is nonzero.
     virtual bool Update(float dt) override;
 
-    // 062c1490: the ctor's last step -- picks the start state and ramp, takes the traveller out
+    // The ctor's last step -- picks the start state and ramp, takes the traveller out
     // of collisions and control, registers this controller and captures the start pose.
     void InitializeApproach();
 
-    // 062c1880: fills OutXform from the ring's lane hardpoints.
+    // Fills OutXform from the ring's lane hardpoints.
     void BuildRingTransform(IObjInspect const* ring, LaneRingTransform& outXform);
 
     // 062c1660: projects the traveller onto the A.Pos -> B.Pos segment. *OutProgress is the
@@ -52,7 +52,7 @@ public:
     // which its only caller (062c1c0f) ignores.
     void ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransform const& b, float* outProgress, Transform* outResult);
 
-    // 062c19d0, PhySys::Controller slot 4 (RET 0x8): the per-tick lane drive. Reads
+    // PhySys::Controller slot 4 (RET 0x8): the per-tick lane drive. Reads
     // EventSim->delta_time only.
     virtual void do_simulation_controller(IVP_Event_Sim* eventSim,
                                           IVP_U_Vector<IVP_Core>* coreList) override;
@@ -64,13 +64,13 @@ private:
     // Member offsets in the comments are 4 lower than the original's (see above); the port
     // leaves out the unused members noted below.
     BaseWatcher m_TradelaneObjWatcher;  // +0x14  watches the tradelane object's Watchable (+8)
-    IObjInspect const* m_EntranceRing;  // +0x1c
-    IObjInspect const* m_ExitRing;      // +0x20
+    IObjInspect const* m_EntranceRing;
+    IObjInspect const* m_ExitRing;
     // +0x24 / +0x58: the current leg. Built from m_EntranceRing / m_ExitRing by the ctor; at each
     // ring hop the end frame becomes the start frame and the end frame is rebuilt from the next
     // ring (m_LegEndXform.Ring is nulled when there is none).
-    LaneRingTransform m_LegStartXform;  // +0x24 .. +0x57
-    LaneRingTransform m_LegEndXform;    // +0x58 .. +0x8b
+    LaneRingTransform m_LegStartXform;
+    LaneRingTransform m_LegEndXform;
 
     // +0x8c values. 4 is entered by RequestExit, a damaged or missing next ring, the end of the
     // lane or a departed formation leader; at 5 do_simulation_controller calls stop(0) in the
@@ -84,7 +84,7 @@ private:
         LANE_LEAVING = 4,
         LANE_DONE = 5,
     };
-    unsigned int m_LaneState;           // +0x8c
+    unsigned int m_LaneState;
     unsigned char m_ExitFlag;          // +0x90: set with LANE_LEAVING; turns the pose while leaving
 
     // The original has a byte here (+0x91, retail +0x95) that the constructor zeroes; nothing reads it.
@@ -121,10 +121,10 @@ private:
     // zeroes; nothing reads them.
 
 public:
-    // 062c2300: state 4 with m_ExitFlag set.
+    // State 4 with m_ExitFlag set.
     void RequestExit();
 
-    // 062c2350: leaves the lane -- state 0, controller unregistered, the traveller's control
+    // Leaves the lane -- state 0, controller unregistered, the traveller's control
     // exclusion cleared and collisions enabled, IObjAffect::stop_tradelane unless
     // bSkipStopTradelane, throttle 1.0.
     void Stop(char skipStopTradelane = 0);

@@ -5,11 +5,11 @@
 // Retail's std::map / std::vector instantiations for these tables are the std containers
 // below.
 //
-// Retail: Content.dll, TU48 (06f4ed80-06f55e20).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/Costume.h"     // Costume
+#include "Common/Costume.h"
 #include "Common/Watchable.h"
 #include "Common/Reputation.h"
 
@@ -55,13 +55,13 @@ enum FactionLegality
 // CommReferrable import thunks, so nothing is overridden.
 struct CFactionProps : public CCommReferrable
 {
-    CFactionProps();                                            // FUN_06f4f060
+    CFactionProps();
 
-    // FUN_06f4f870: after the last section every reputation group is appended to
+    // After the last section every reputation group is appended to
     // g_FactionGroups (once each).
     static void __cdecl LoadFactionProps(INIReader* reader);
 
-    // FUN_06f503d0: the named faction's props are not null-checked (as retail).
+    // The named faction's props are not null-checked (as retail).
     static void __cdecl LoadFactionGoods(INIReader* reader);
 
 
@@ -81,18 +81,17 @@ struct CFactionProps : public CCommReferrable
     std::vector<unsigned int> Voices;               // +0xc0 voice, pub::GetVoiceID
     int McCostume;                                  // +0xd0 mc_costume, pub::GetCostumeID; 0
 
-    // FUN_06f4f3d0.
     bool GetFormation(unsigned int const* key, unsigned int* out) const;
 
-    // FUN_06f4f430: a random space costume whose skeleton gender is Gender; false when none
+    // A random space costume whose skeleton gender is Gender; false when none
     // matches.
     bool PickSpaceCostume(int gender, Costume* out) const;
 
-    // FUN_06f4f620: a random voice whose voice_properties record exists and supports every
+    // A random voice whose voice_properties record exists and supports every
     // bit of Roles; candidates that fail are removed and the draw repeats.
     bool PickVoice(unsigned int roles, unsigned int* out) const;
 
-    // FUN_06f4f7c0: false when there is no voice; else *Out = 1 (male) with the probability
+    // False when there is no voice; else *Out = 1 (male) with the probability
     // of the voices supporting role 1, else 2.
     bool PickGender(int* out) const;
 };
@@ -112,14 +111,14 @@ struct FactionNameList
     // Inlined five times in FUN_06f52230: value 1 defaults to value 0 when empty.
     void AddRange(INIReader* reader);
 
-    // FUN_06f4f020: no bounds check.
+    // No bounds check.
     int GetName(unsigned int index) const;
 
     // FUN_06f4f050 (ICF-shared body).
     bool IsEmpty() const;
 
-    int Count;                                  // +0x00
-    std::vector<FactionNameRange> Ranges;      // +0x04
+    int Count;
+    std::vector<FactionNameRange> Ranges;
 };
 
 // A reserved name and its use count (retail 8 bytes).
@@ -150,37 +149,32 @@ struct FactionNamePair
 // FUN_06f52c70, dtor FUN_06f51160.
 struct FactionNames
 {
-    FactionNames();                                            // FUN_06f50ff0
+    FactionNames();
 
-    // FUN_06f52230: true only for firstname_male / firstname_female / lastname /
+    // True only for firstname_male / firstname_female / lastname /
     // formation_desig / large_ship_names; "affiliation", "large_ship_desig" and
     // "rank_desig" are read but answer false, "firstname" is ignored.
     bool ReadINIValue(INIReader* reader);
 
-    // FUN_06f521d0.
     int GetLargeShipDesig() const;
-    // FUN_06f521e0.
     unsigned int GetShortGroupName() const;
-    // FUN_06f521f0.
     unsigned int GetNameID(int index) const;
-    // FUN_06f52200.
     unsigned int GetRankDesig(int const* level) const;
 
-    // FUN_06f51520: first name from the male list when Gender is 1, else the female list.
+    // First name from the male list when Gender is 1, else the female list.
     // True when the walk from a random start ended on a free pair. Retail quirks kept: with
     // OutFirst null the key is {1, last}, with OutLast null {first, 1} and the walk uses the
     // last-name count; once every pair is used the draw is random, false, and a null OutLast
     // sets the first name to 1.
     bool PickPilotName(int* outFirst, int* outLast, int gender, bool reserve);
 
-    // FUN_06f51920: a designation and a number 0..19; false (and a random pair) once every
+    // A designation and a number 0..19; false (and a random pair) once every
     // pair is used.
     bool PickFormationDesig(int* outDesig, int* outNumber, bool reserve);
 
-    // FUN_06f51b80: false (and a random name) once every name is used.
+    // False (and a random name) once every name is used.
     bool PickLargeShipName(int* outName, bool reserve);
 
-    // FUN_06f51db0.
     void AddFormationDesigUse(int desig, int number);
 
     // FUN_06f51ee0 / FUN_06f51fe0 / FUN_06f520d0: bImmediate drops one use now; otherwise the
@@ -212,12 +206,12 @@ private:
     // (lawful) / 0x4075 (unlawful) after the section; TODO: meaning of the index.
     unsigned int m_NameIDs[8];
     int m_RankThreshold[2];                           // +0x9c rank_desig values 3, 4
-    std::vector<FactionNameUse> m_LargeShipNameUses;         // +0xa4
-    std::vector<FactionNamePairUse> m_PilotNameUses;         // +0xb4
-    std::vector<FactionNamePairUse> m_FormationDesigUses;    // +0xc4
-    std::list<FactionNamePair> m_PendingPilotNames;          // +0xd4
-    std::list<int> m_PendingLargeShipNames;                   // +0xe0
-    std::list<FactionNamePair> m_PendingFormationDesigs;     // +0xec
+    std::vector<FactionNameUse> m_LargeShipNameUses;
+    std::vector<FactionNamePairUse> m_PilotNameUses;
+    std::vector<FactionNamePairUse> m_FormationDesigUses;
+    std::list<FactionNamePair> m_PendingPilotNames;
+    std::list<int> m_PendingLargeShipNames;
+    std::list<FactionNamePair> m_PendingFormationDesigs;
 };
 
 typedef std::map<unsigned int, CFactionProps> FactionPropsMap;
@@ -248,24 +242,22 @@ struct FactionEmpathy
 
 typedef std::map<unsigned int, FactionEmpathy> FactionEmpathyMap;
 
-extern FactionPropsMap g_FactionProps;              // DAT_06fd0cb8
-extern FactionNamesMap g_FactionNames;              // DAT_06fd0ca4
-extern FactionEmpathyMap g_FactionEmpathy;          // DAT_06fd0c90
-extern std::vector<unsigned int> g_FactionGroups;    // DAT_06fd0cdc
+extern FactionPropsMap g_FactionProps;
+extern FactionNamesMap g_FactionNames;
+extern FactionEmpathyMap g_FactionEmpathy;
+extern std::vector<unsigned int> g_FactionGroups;
 
-// FUN_06f50880: opens RelativePath itself.
+// Opens RelativePath itself.
 void __cdecl LoadFactionEmpathy(char const* relativePath);
 
-// FUN_06f506a0.
 void __cdecl UnloadFactionProps();
 
-// FUN_06f50ed0.
 void __cdecl UnloadFactionEmpathy();
 
-// FUN_06f50650: null when absent.
+// Null when absent.
 CFactionProps* __cdecl GetFactionProps(unsigned int const* group);
 
-// FUN_06f51370: null when absent.
+// Null when absent.
 FactionNames* __cdecl GetFactionNames(unsigned int const* group);
 
 // FUN_06f513c0 (SpaceSupport timer case, before the message router): the group's oldest
@@ -273,17 +265,16 @@ FactionNames* __cdecl GetFactionNames(unsigned int const* group);
 // retail).
 void __cdecl HandleFactionNameTimer(pub::Controller::TimerExpired const* timer);
 
-// FUN_06f50760.
 std::vector<unsigned int>* __cdecl GetFactionGroups();
 
-// FUN_06f50c50: clamped to [-0.9, 0.9]; with bEmpathy also Delta * rate to every group of
+// Clamped to [-0.9, 0.9]; with bEmpathy also Delta * rate to every group of
 // Group's empathy list. Nothing when Delta is 0 or Group is -1.
 void __cdecl ApplyFactionReputationChange(int vibeHandle, float delta, unsigned int group,
                                           bool empathy);
 
-// FUN_06f50e10: the leading groups of Group's empathy list whose rate is below zero, -1 for
+// The leading groups of Group's empathy list whose rate is below zero, -1 for
 // the rest of the Count slots; Out untouched when Group has no list.
 void __cdecl GetFactionHostileGroups(unsigned int group, unsigned int* out, unsigned int count);
 
-// FUN_06f50f90: 0.0f when Group has no list.
+// 0.0f when Group has no list.
 float __cdecl GetFactionEventRate(unsigned int group, int event);

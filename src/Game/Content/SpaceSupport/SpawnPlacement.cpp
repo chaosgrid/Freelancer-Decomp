@@ -8,30 +8,30 @@
 // precision and rounds only on a float store; the port uses double for the unrounded values
 // and float where retail stores a float.
 //
-// Retail: Content.dll, TU53 (06f61350-06f661f0).
+// Retail: Content.dll.
 
 #include "SpawnPlacement.h"
 
 #include "Core/ContentInternal.h"        // SubtractVectors (06eeaee0), FastReciprocalSqrt (06f5aeb0)
-#include "Core/ContentPlayerState.h"     // CContentPlayerState, CContentPlayerShip (TU46)
-#include "Core/IDLists.h"                // Contains
+#include "Core/ContentPlayerState.h"
+#include "Core/IDLists.h"
 #include "Core/StaticIDs.h"       // TU53's static ids (can_use_berths / *_moors)
 #include "Core/RandomIndex.h"
-#include "DockQueues.h"             // GetSpaceMathEngine (DAT_06fd1c70)
-#include "Guides/Guides.h"                 // CGuideDescBase, SpawnPlan
-#include "Missions/MissionObjList.h"         // CreateObjListDirective, CObjListGotoVec, CObjListInstantTradelane
-#include "NPCs/ContentNpcShip.h"                // CContentNpcShipParams (TU43)
-#include "Encounters/EncounterParameters.h"         // EArrivalMethod
-#include "Encounters/PatrolPath.h"            // PatrolPath, PatrolPathSegment
-#include "SpacePop.h"             // SpawnRequest, SpacePopExclusionSphere, SpacePopGetSolarDetection
-#include "SpacePaths.h"             // IsSegmentClear (FUN_06f60e10)
-#include "Universe/SystemInfo.h"             // CSystemInfo, SystemZone, TradeLaneRing, DistanceSquaredToSegment
+#include "DockQueues.h"
+#include "Guides/Guides.h"
+#include "Missions/MissionObjList.h"
+#include "NPCs/ContentNpcShip.h"
+#include "Encounters/EncounterParameters.h"
+#include "Encounters/PatrolPath.h"
+#include "SpacePop.h"
+#include "SpacePaths.h"
+#include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h"
-#include "Common/CmnMisc.h"            // random_inside_cylinder
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "X86Math/X86Math.h"                // Vector, Matrix
+#include "X86Math/X86Math.h"
 #include "Port/BitCast.h"
-#include "Math/VectorX87.h"                // LengthX87
+#include "Math/VectorX87.h"
 
 #include <algorithm>
 #include <cmath>
@@ -77,7 +77,8 @@ namespace
         return out;
     }
 
-    // FUN_06f0bb80 (cdecl): *Out = A + B, each component stored as a float.
+    // *Out = A + B, each component stored as a float.
+    // Retail: 0x06f0bb80
     Vector Add(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -87,7 +88,8 @@ namespace
         return out;
     }
 
-    // FUN_06f60760 (cdecl): *Out = V * Scale, each product stored as a float.
+    // *Out = V * Scale, each product stored as a float.
+    // Retail: 0x06f60760
     Vector Scale(Vector const& v, float factor)
     {
         Vector out;
@@ -103,7 +105,7 @@ namespace
     void AddOtherPlayerSpheres(CSystemInfo* system, SpawnRequest const* request,
                                std::vector<SpacePopExclusionSphere>* spheres)
     {
-        std::vector<CContentPlayerState*>* players = system->GetPlayers();          // FUN_06f78ee0
+        std::vector<CContentPlayerState*>* players = system->GetPlayers();
         for (std::vector<CContentPlayerState*>::iterator player = players->begin();
              player != players->end(); ++player)
         {
@@ -111,9 +113,9 @@ namespace
             if (ship == nullptr || ship->SpaceObjID == request->PlayerShip->SpaceObjID)
                 continue;
             Vector position;
-            ship->GetPosition(&position);                                           // FUN_06eb70f0
+            ship->GetPosition(&position);
             SpacePopExclusionSphere const sphere = {position.x, position.y, position.z, 2500.0f};
-            spheres->push_back(sphere);                                             // FUN_06f695a0
+            spheres->push_back(sphere);
         }
     }
 
@@ -126,9 +128,10 @@ namespace
         directive->AddRef();
     }
 
-    // FUN_06f61350 (cdecl): false when an object of the system (a scan of
+    // False when an object of the system (a scan of
     // 300 around Position, type 0x7f0000, 64 at most) is nearer than its radius plus 300
     // (squared radius + 90000 above the squared distance).
+    // Retail: 0x06f61350
     bool IsClearOfObjects(Vector const* position, CSystemInfo* system)
     {
         unsigned int const systemID = system->GetSystemID();
@@ -158,18 +161,18 @@ namespace
     // dtor FUN_06f616d0, an empty body) built once (flag DAT_06fd0eb4).
     void GetSpherePoints(Vector const* center, float const* radius, Vector* out)
     {
-        static Vector directions[256];                                              // DAT_06fd0eb8
-        static bool directionsBuilt = false;                                       // DAT_06fd0eb4
+        static Vector directions[256];
+        static bool directionsBuilt = false;
         if (!directionsBuilt)
         {
             for (int polar = 0; polar < 16; ++polar)
             {
-                double const polarAngle = polar * (double)0.19634954631328583f; // DAT_06fbbc50
+                double const polarAngle = polar * (double)0.19634954631328583f;
                 double const sinPolar = std::sin(polarAngle);
                 float const cosPolar = (float)std::cos(polarAngle);
                 for (int azimuth = 0; azimuth < 16; ++azimuth)
                 {
-                    double const azimuthAngle = azimuth * 0.39269909262657166;       // DAT_06fbbc48
+                    double const azimuthAngle = azimuth * 0.39269909262657166;
                     Vector& direction = directions[azimuth * 16 + polar];
                     direction = {(float)(std::cos(azimuthAngle) * sinPolar),
                                  (float)(std::sin(azimuthAngle) * sinPolar), cosPolar};
@@ -200,7 +203,7 @@ namespace
                dz * dz <= SEGMENT_END_TOLERANCE_SQ;
     }
 
-    // FUN_06f61800 (cdecl): a spawn point on the segment
+    // A spawn point on the segment
     // SegmentStart-SegmentEnd. The walk starts at the segment point nearest to Position and
     // steps 200 towards one end chosen at random (up to 15 points); the second and third pass
     // walk the other way. A point must be inside every InsideSpheres sphere, outside every
@@ -208,6 +211,7 @@ namespace
     // outside every AvoidZones zone, have no object within 200 (solar detection only) and be
     // clear of objects. *OutTarget = the end walked towards, *OutDirection = -1 / 1 (the
     // second pass flips both).
+    // Retail: 0x06f61800
     bool FindSegmentSpawnPoint(std::vector<SpacePopExclusionSphere> const* outsideSpheres,
                                std::vector<SpacePopExclusionSphere> const* insideSpheres,
                                std::vector<SystemZone*> const* avoidZones,
@@ -217,11 +221,11 @@ namespace
                                int* outDirection, CSystemInfo* system)
     {
         Vector closest;
-        DistanceSquaredToSegment(position, segmentStart, segmentEnd, &closest);    // FUN_06f611a0
-        Vector const delta = Subtract(*segmentEnd, *segmentStart);                  // FUN_06eb7810
+        DistanceSquaredToSegment(position, segmentStart, segmentEnd, &closest);
+        Vector const delta = Subtract(*segmentEnd, *segmentStart);
         double const invLength = 1.0 / std::sqrt(
             ((double)delta.x * delta.x + (double)delta.y * delta.y) +
-            (double)delta.z * delta.z);                                // DAT_06fb5810
+            (double)delta.z * delta.z);
         Vector step;
         step.x = (float)(delta.x * invLength);
         step.y = (float)(delta.y * invLength);
@@ -230,14 +234,14 @@ namespace
         Vector farObject;
         if (RandomIndex(2) != 0)
         {
-            step = Scale(step, 200.0f);                                             // DAT_06fb8578
+            step = Scale(step, 200.0f);
             *outDirection = -1;
             *outTarget = *segmentStart;
             farObject = *segmentEnd;
         }
         else
         {
-            step = Scale(step, -200.0f);                                            // DAT_06fbbc58
+            step = Scale(step, -200.0f);
             *outDirection = 1;
             *outTarget = *segmentEnd;
             farObject = *segmentStart;
@@ -249,12 +253,12 @@ namespace
             if (pass == 1)
             {
                 *outTarget = farObject;
-                step = Scale(step, -1.0f);                                          // DAT_06fb5e84
+                step = Scale(step, -1.0f);
                 *outDirection = -*outDirection;
             }
             for (int stepIndex = 0; stepIndex < 15; ++stepIndex)
             {
-                Vector offset;                                                      // FUN_06eb7810
+                Vector offset;
                 offset.x = (float)((double)step.x * stepIndex);
                 offset.y = (float)((double)step.y * stepIndex);
                 offset.z = (float)((double)step.z * stepIndex);
@@ -305,7 +309,7 @@ namespace
                 if (zoneFailed)
                     continue;
 
-                if (SpacePopGetSolarDetection())                                    // FUN_06f5a7e0
+                if (SpacePopGetSolarDetection())
                 {
                     unsigned int const systemID = system->GetSystemID();
                     unsigned int ids[0x20];
@@ -315,7 +319,7 @@ namespace
                     if (count != 0)
                         continue;
                 }
-                if (IsClearOfObjects(outPosition, system))                           // FUN_06f61350
+                if (IsClearOfObjects(outPosition, system))
                 {
                     found = true;
                     break;
@@ -325,7 +329,7 @@ namespace
         return found;
     }
 
-    // FUN_06f61cb0 (cdecl): a spawn point on the sphere of
+    // A spawn point on the sphere of
     // Radius around Center (GetSpherePoints) whose height is within CylinderHeight / 2 of
     // LookFrom's, inside every InsideSpheres sphere and outside every OutsideSpheres sphere;
     // the candidates are drawn at random. Each draw must be within MaxZoneDistance of every
@@ -334,6 +338,7 @@ namespace
     // object within 200 of it (solar detection only; up to four draws), a clear segment to the
     // candidate and a candidate clear of objects. AvoidZones is queried (ClassifyPoint up to the
     // first zone the point is in) but its result is not used.
+    // Retail: 0x06f61cb0
     bool FindSphereSpawnPoint(std::vector<SpacePopExclusionSphere> const* outsideSpheres,
                               std::vector<SpacePopExclusionSphere> const* insideSpheres,
                               std::vector<SystemZone*> const* avoidZones,
@@ -343,10 +348,10 @@ namespace
                               CSystemInfo* system)
     {
         Vector points[256];
-        GetSpherePoints(&center, &radius, points);                                  // FUN_06f61570
+        GetSpherePoints(&center, &radius, points);
         std::vector<std::pair<unsigned int, unsigned int>> candidates;
         candidates.reserve(256);
-        double const halfHeight = cylinderHeight * 0.5;                             // DAT_06fb74e0
+        double const halfHeight = cylinderHeight * 0.5;
         double const maxHeight = lookFrom.y + halfHeight;
         for (unsigned int polar = 0; polar < 16; ++polar)
         {
@@ -361,7 +366,7 @@ namespace
                 if (!TestExclusionSpheres(outPosition, insideSpheres, &TRUE_VALUE, &TRUE_VALUE))
                     fits = false;
                 if (TestExclusionSpheres(outPosition, outsideSpheres, &TRUE_VALUE, &FALSE_VALUE) && fits)
-                    candidates.push_back(std::make_pair(polar, azimuth));            // FUN_06f96770
+                    candidates.push_back(std::make_pair(polar, azimuth));
             }
         }
 
@@ -418,7 +423,7 @@ namespace
                     outFrom->y = outPosition->y;
                     ++tries;
                     scanClear = true;
-                    if (SpacePopGetSolarDetection())                                // FUN_06f5a7e0
+                    if (SpacePopGetSolarDetection())
                     {
                         unsigned int const systemID = system->GetSystemID();
                         unsigned int ids[0x20];
@@ -485,7 +490,7 @@ namespace
         return FindLaneEntryRings(rings, &next, direction, position, outRing, outPrevRing);
     }
 
-    // FUN_06f62ab0 (cdecl): the entry rings of one lane for the request
+    // The entry rings of one lane for the request
     // (FindLaneEntryRings from the ring nearest to the request's position -- the scan stops
     // when the distances start to grow --, towards the lane's far end, or a random way from a
     // middle ring). The result also depends on the lane end the ships come from: when a
@@ -493,6 +498,7 @@ namespace
     // within 4000 of it, the result is !bMiddle, otherwise bMiddle (the request is not the
     // heartbeat population at the ship, or the ship is in a lane zone and the nearest ring is
     // not an end ring).
+    // Retail: 0x06f62ab0
     bool PickLaneEntry(CSystemInfo* system, std::vector<TradeLaneRing> const* rings,
                        SpawnRequest const* request, bool const* inLaneZone, int* outRing,
                        int* outPrevRing)
@@ -576,14 +582,14 @@ namespace
 
         float radius = 4000.0f;
         float nearestPlayerSq;
-        if (system->IsPlayerShipNear(&end, &radius, &nearestPlayerSq))              // FUN_06f72dd0
+        if (system->IsPlayerShipNear(&end, &radius, &nearestPlayerSq))
             return !middle;
         float maxDistance = 4000.0f;
         float coneAngle = 70.0f;
-        if (system->IsSeenByPlayerShip(&end, &maxDistance, &coneAngle))             // FUN_06f730c0
+        if (system->IsSeenByPlayerShip(&end, &maxDistance, &coneAngle))
             return !middle;
         float objectRadius = 4000.0f;
-        if (system->IsNearPlayerTradeLaneEndRing(&end, &objectRadius))                // FUN_06f73130
+        if (system->IsNearPlayerTradeLaneEndRing(&end, &objectRadius))
             return !middle;
         return middle;
     }
@@ -598,7 +604,7 @@ namespace
         return lanes->begin() + pick;
     }
 
-    // FUN_06f62f50 (cdecl): the trade-lane arrival point. The ring lists
+    // The trade-lane arrival point. The ring lists
     // of the lanes within 5000 of the request (in a lane zone of the heartbeat population at
     // the ship: only lanes whose first ring is in that zone) are tried in random order; a
     // lane's entry rings come from PickLaneEntry. The exit point is *Offset beyond the entry
@@ -607,6 +613,7 @@ namespace
     // ago. On success *OutRingId / *OutNextRingId are the entry ring and the one before it,
     // *OutPosition is 255 above the exit point, *OutOrientation the ring's orientation (turned
     // around for the reverse direction). *OutRingId stays 0 when no lane works.
+    // Retail: 0x06f62f50
     void PickTradeLaneArrival(CSystemInfo* system, SystemZone* zone, SpawnRequest const* request,
                               unsigned int* outRingID, unsigned int* outNextRingID,
                               Vector* outPosition, Matrix* outOrientation, float const* offset)
@@ -617,7 +624,7 @@ namespace
         if (zone != nullptr && zone->Tradelane && request->ZoneList == SPAWN_ZONES_AT_SHIP)
         {
             inLaneZone = true;
-            system->FindTradeLaneRingListsNear(&request->Placement.Position, 5000.0f, &lanes); // FUN_06f76970
+            system->FindTradeLaneRingListsNear(&request->Placement.Position, 5000.0f, &lanes);
             std::vector<std::vector<TradeLaneRing>>::iterator lane = lanes.begin();
             while (lane != lanes.end())
             {
@@ -625,7 +632,7 @@ namespace
                 if (!(pub::Zone::ClassifyPoint(zone->ZoneID, lane->front().Position) > 1.0f))
                     ++lane;
                 else
-                    lane = lanes.erase(lane);                                       // FUN_06f69830
+                    lane = lanes.erase(lane);
             }
         }
         else
@@ -650,7 +657,7 @@ namespace
             int prevRingIndex;
             while (!PickLaneEntry(system, &*lane, request, &inLaneZone, &ringIndex, &prevRingIndex))
             {
-                lanes.erase(lane);                                                  // FUN_06f69830
+                lanes.erase(lane);
                 if (lanes.empty())
                 {
                     *outNextRingID = 0;
@@ -703,12 +710,12 @@ namespace
 
             int leaveDirection = direction;
             float const leaveTime =
-                (float)system->GetTimeSinceLaneLeave(&leaveDirection, outRingID); // FUN_06f78070
+                (float)system->GetTimeSinceLaneLeave(&leaveDirection, outRingID);
             float shipDistance = 0.0f;
             int shipDirection = direction;
             bool reject = false;
             // A ship within 15000 (DAT_06fbbc60) either way.
-            if (system->GetLaneShipDistance(&shipDirection, outRingID, &exitPoint, &shipDistance) && // FUN_06f77e70
+            if (system->GetLaneShipDistance(&shipDirection, outRingID, &exitPoint, &shipDistance) &&
                 !(std::fabs((double)shipDistance) > 15000.0))
             {
                 reject = true;
@@ -767,7 +774,7 @@ namespace
         up.z = (float)((double)right.y * forward.x -
                                   (double)forward.y * right.x);
         *outUpRaw = up;
-        double const invUp = 1.0 / LengthX87(up);                                // DAT_06fb5810
+        double const invUp = 1.0 / LengthX87(up);
         Matrix out;
         out.e[0][0] = right.x;
         out.e[0][1] = (float)(up.x * invUp);
@@ -791,11 +798,12 @@ namespace
         }
     }
 
-    // FUN_06f65d20 (cdecl): arrival method 1, out of a trade lane.
+    // Arrival method 1, out of a trade lane.
     // PickTradeLaneArrival with the offset 0 for the zones ahead of the ship (request zone
     // list 2), else 3750; the entry ring must be outside every exclusion sphere of the request.
     // Plan kind 1 with both rings, the leader at the arrival point and orientation, and an
     // InstantTradelane directive (0x14) in front of the leader's list.
+    // Retail: 0x06f65d20
     bool PlaceOnTradeLane(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                           SpawnPlan* plan, std::list<CContentNpcShipParams>* blocks)
     {
@@ -805,7 +813,7 @@ namespace
         Vector position;
         Matrix orientation;
         PickTradeLaneArrival(system, zone, request, &ringID, &nextRingID, &position, &orientation,
-                             &offset);                                              // FUN_06f62f50
+                             &offset);
         if (ringID == 0)
             return false;
 
@@ -824,14 +832,14 @@ namespace
         leader.Orientation = orientation;
 
         RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_INSTANT_TRADELANE, &directive.Pointer);                           // FUN_06f24870
+        CreateObjListDirective(OBJLIST_INSTANT_TRADELANE, &directive.Pointer);
         static_cast<CObjListInstantTradelane*>(directive.Pointer)->SetLane(&ringID, offset,
-                                                                           &nextRingID); // FUN_06f27870
+                                                                           &nextRingID);
         AddLeaderDirective(&leader, directive);
         return true;
     }
 
-    // FUN_06f65900 (cdecl): arrival methods 2..6, launched from a dock.
+    // Arrival methods 2..6, launched from a dock.
     // Only a formation of one ship. The object types come from Methods[3..6] (docking ring,
     // jump gate, station, capital; an arrival drops rings and gates). Ships that can use
     // moorings look within 4000 of the request and must not be nearer than 3500 (unless an
@@ -840,6 +848,7 @@ namespace
     // 0xc40; arrivals of ships without moorings never launch. Three picks (PickDockTarget,
     // excluding the previous pick); each launcher must be outside the request's spheres and
     // 2500 around the other players' ships. Plan kind 2 with the launcher in DockTarget.
+    // Retail: 0x06f65900
     bool PlaceAtDock(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                      std::vector<unsigned char> const* methods, SpawnPlan* plan,
                      unsigned int faction, std::list<CContentNpcShipParams>* blocks)
@@ -854,7 +863,7 @@ namespace
                             (method[ARRIVAL_OBJECT_JUMP_GATE] != 0 ? OBJ_JUMP_GATE : 0u) |
                             (method[ARRIVAL_OBJECT_DOCKING_RING] != 0 ? OBJ_DOCKING_RING : 0u);
         CContentNpcShipParams const& block = blocks->front();
-        if (request->Arrival)   // & 0xfffff39f
+        if (request->Arrival)
             mask &= ~(OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
 
         bool tryFlag = true;
@@ -862,12 +871,12 @@ namespace
         float range = 0.0f;
         std::vector<unsigned int> const& classes = block.ClassIDs;
         if (Contains(classes, ID_CAN_USE_SMALL_MOORS) || Contains(classes, ID_CAN_USE_MEDIUM_MOORS) ||
-            Contains(classes, ID_CAN_USE_LARGE_MOORS))                                 // DAT_06fd1c38/34/30
+            Contains(classes, ID_CAN_USE_LARGE_MOORS))
         {
             range = 4000.0f;
             nearFlag = false;
         }
-        else if (Contains(classes, ID_CAN_USE_BERTHS))                                // DAT_06fd1c3c
+        else if (Contains(classes, ID_CAN_USE_BERTHS))
         {
             if (request->Arrival)
             {
@@ -875,7 +884,7 @@ namespace
             }
             else
             {
-                range = g_EncounterPlacementRange;                                   // DAT_06fcf2f4
+                range = g_EncounterPlacementRange;
                 nearFlag = true;
             }
         }
@@ -899,7 +908,7 @@ namespace
             plan->DockTarget = system->PickDockTarget(&block.ClassIDs, &NO_SHIP_REP, &faction,
                                                       &plan->DockTarget,
                                                       &request->Placement.Position, range,
-                                                      &mask);                       // FUN_06f724f0
+                                                      &mask);
             if ((plan->DockTarget & ID_VALUE_MASK) == 0)
                 continue;
             Vector position;
@@ -912,11 +921,11 @@ namespace
                          request->ExclusionSpheres.begin();
                      sphere != request->ExclusionSpheres.end(); ++sphere)
                 {
-                    spheres.push_back(*sphere);                                     // FUN_06f69d50
+                    spheres.push_back(*sphere);
                 }
                 AddOtherPlayerSpheres(system, request, &spheres);
             }
-            if (!TestExclusionSpheres(&position, &spheres, &TRUE_VALUE, &FALSE_VALUE))       // FUN_06f616e0
+            if (!TestExclusionSpheres(&position, &spheres, &TRUE_VALUE, &FALSE_VALUE))
                 continue;
 
             Vector const& from = request->Placement.Position;
@@ -949,7 +958,7 @@ namespace
         return found;
     }
 
-    // FUN_06f64800 (cdecl): arrival method 7, cruising in. Exclusion
+    // Arrival method 7, cruising in. Exclusion
     // spheres: 2500 around the other players' ships, the request's, and one around the
     // request's position. A patrol-path leader (guide type 3; the description is not
     // null-tested) spawns on a random segment of the zone's path (FindSegmentSpawnPoint, sphere
@@ -958,6 +967,7 @@ namespace
     // else around the position in 5 s, radius 2500 + rand * 50, looking from the position in
     // 7 s, sphere 2500) through FindSphereSpawnPoint (cylinder 2000 x 500). Plan kind 7; every
     // block faces the destination; the leader gets a GotoVec (500 on a path, else 100).
+    // Retail: 0x06f64800
     bool PlaceCruising(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                        double const* zoneCreationDistance, SpawnPlan* plan,
                        std::list<CContentNpcShipParams>* blocks)
@@ -981,13 +991,13 @@ namespace
         bool const pathLeader = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH;
         if (pathLeader)
         {
-            PatrolPath* path = zone->GetPath();                                    // FUN_06fa8130
+            PatrolPath* path = zone->GetPath();
             SpacePopExclusionSphere const around = {
                 requestPosition.x, requestPosition.y, requestPosition.z,
                 request->Arrival ? 200.0f : 2500.0f};
             spheres.push_back(around);
             std::vector<PatrolPathSegment> segments;
-            path->GetZoneSegments(zone->ZoneID, &segments);                         // FUN_06f37ea0
+            path->GetZoneSegments(zone->ZoneID, &segments);
             // The segment is not range-checked (an empty list is read).
             PatrolPathSegment const* segment =
                 segments.data() + RandomIndex((int)segments.size());
@@ -997,7 +1007,7 @@ namespace
                                            &path->Points[(size_t)segment->FirstPoint],
                                            &path->Points[(size_t)segment->SecondPoint],
                                            &spawnPosition, &destination, &plan->PathDirection,
-                                           system);                                 // FUN_06f61800
+                                           system);
             if (found)
             {
                 plan->Path = path;
@@ -1012,7 +1022,6 @@ namespace
             float radius;
             if (request->Arrival)
             {
-                // DAT_06fbbc80 / DAT_06fbbc78.
                 radius = (float)((double)rand() * RAND_SCALE * 1775.0 + 100.0);
                 center = requestPosition;
                 lookFrom = requestPosition;
@@ -1022,11 +1031,10 @@ namespace
             }
             else
             {
-                // DAT_06fbbc70 / DAT_06fbbc68.
                 radius = (float)((double)rand() * RAND_SCALE * 50.0 + 2500.0);
-                center = Add(requestPosition, Scale(request->Velocity, 5.0f));      // FUN_06f60760 / FUN_06f0bb80
+                center = Add(requestPosition, Scale(request->Velocity, 5.0f));
                 Vector ahead;
-                ahead.x = request->Velocity.x * 7.0f;                               // DAT_06fbbc5c
+                ahead.x = request->Velocity.x * 7.0f;
                 ahead.y = request->Velocity.y * 7.0f;
                 ahead.z = request->Velocity.z * 7.0f;
                 lookFrom = Add(requestPosition, ahead);
@@ -1037,7 +1045,7 @@ namespace
             found = FindSphereSpawnPoint(&spheres, nullptr, nullptr, &zones,
                                           (float)(*zoneCreationDistance), center, radius,
                                           lookFrom, 2000.0f, 500.0f, &spawnPosition, &destination,
-                                          system);                                  // FUN_06f61cb0
+                                          system);
         }
         if (!found)
             return false;
@@ -1073,18 +1081,18 @@ namespace
 
         // The leader's GotoVec to the destination.
         RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);                              // FUN_06f24870
+        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
         objListGotoVec->Op.Priority = 1;                                                      // +0x114
         // The guide type is read again from the leader's description (not null-tested).
         float const range = blocks->front().GuideDesc->Type == GUIDE_TYPE_PATROL_PATH ? 500.0f : 100.0f;
-        objListGotoVec->SetDestination(&destination, range, -1.0f, 0, false, false);          // FUN_06f26460
+        objListGotoVec->SetDestination(&destination, range, -1.0f, 0, false, false);
         objListGotoVec->Op.FlyThrough = 1;                                                      // +0x164
         AddLeaderDirective(&blocks->front(), directive);
         return true;
     }
 
-    // FUN_06f64fc0 (cdecl): arrival method 8, buzzing the player. Exclusion
+    // Arrival method 8, buzzing the player. Exclusion
     // spheres: the request's, then 2500 around the other players' ships, and (not arrivals)
     // 2500 around the request's position. A ship slower than 5 gets a point on a sphere of
     // radius 2500 + rand * 50 around it; a moving one a point on a 45 sphere 150 above its
@@ -1092,6 +1100,7 @@ namespace
     // is straight up / down, the stationary case around the ship looking from 5000 behind.
     // FindSphereSpawnPoint (cylinder 50 x 50). Plan kind 8; every block faces the destination,
     // the leader is moved 50 along the up axis and gets a GotoVec (401) to the destination.
+    // Retail: 0x06f64fc0
     bool PlaceBuzzing(SpawnRequest const* request, CSystemInfo* system, SystemZone* zone,
                       double const* zoneCreationDistance, SpawnPlan* plan,
                       std::list<CContentNpcShipParams>* blocks)
@@ -1118,7 +1127,7 @@ namespace
         Vector lookFrom;
         float radius;
         // Slow only when the speed is at most 5 (unordered counts as moving).
-        if (speed <= 5.0)                                                           // DAT_06fb6280
+        if (speed <= 5.0)
         {
             center = requestPosition;
             lookFrom = requestPosition;
@@ -1181,7 +1190,7 @@ namespace
                 up.y = (float)(up.y * invUp);
                 up.z = (float)(up.z * invUp);
                 Vector const raise = Scale(up, 150.0f);
-                center.x = center.x + raise.x;                                      // FUN_06f658d0
+                center.x = center.x + raise.x;
                 center.y = center.y + raise.y;
                 center.z = center.z + raise.z;
                 radius = 45.0f;
@@ -1238,12 +1247,12 @@ namespace
         up.y = (float)(upRaw.y * invUp);
         up.z = (float)(upRaw.z * invUp);
         Vector const lift = Scale(up, 50.0f);
-        leader.Position.x = leader.Position.x + lift.x;                             // FUN_06f658d0
+        leader.Position.x = leader.Position.x + lift.x;
         leader.Position.y = leader.Position.y + lift.y;
         leader.Position.z = leader.Position.z + lift.z;
 
         RefHandle<CObjListDirective> directive;
-        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);                              // FUN_06f24870
+        CreateObjListDirective(OBJLIST_GOTO_VEC, &directive.Pointer);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(directive.Pointer);
         objListGotoVec->SetDestination(&destination, 401.0f, -1.0f, 0, false, false);
         objListGotoVec->Op.Priority = 1;                                                      // +0x114
@@ -1253,20 +1262,20 @@ namespace
     }
 } // namespace
 
-// FUN_06f65f10 (cdecl).
+// Retail: 0x06f65f10
 bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* system,
                                  SystemZone* zone, double const* zoneCreationDistance,
                                  std::vector<unsigned char> arrival, SpawnPlan* plan,
                                  unsigned int const* faction,
                                  std::list<CContentNpcShipParams>* blocks)
 {
-    std::vector<unsigned char> methods(arrival);                                    // FUN_06f69570
+    std::vector<unsigned char> methods(arrival);
     if (request->Arrival)
     {
         // Arrivals may cruise in; unless the leader is a patrol-path
         // leader they may also buzz the player, but never come out of a trade lane.
         methods[ARRIVAL_CRUISE] = 1;
-        CGuideDescBase const* desc = blocks->front().GuideDesc;                     // FUN_06f1df30
+        CGuideDescBase const* desc = blocks->front().GuideDesc;
         if (desc == nullptr || desc->Type != GUIDE_TYPE_PATROL_PATH)
         {
             methods[ARRIVAL_BUZZ] = 1;
@@ -1290,7 +1299,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         switch (pick % (unsigned int)count)
         {
         case ARRIVAL_TRADELANE:
-            PlaceOnTradeLane(request, system, zone, plan, blocks);                  // FUN_06f65d20
+            PlaceOnTradeLane(request, system, zone, plan, blocks);
             methods[ARRIVAL_TRADELANE] = 0;
             break;
         case ARRIVAL_UNNAMED_2:
@@ -1298,7 +1307,7 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
         case ARRIVAL_OBJECT_JUMP_GATE:
         case ARRIVAL_OBJECT_STATION:
         case ARRIVAL_OBJECT_CAPITAL:
-            PlaceAtDock(request, system, zone, &methods, plan, *faction, blocks);   // FUN_06f65900
+            PlaceAtDock(request, system, zone, &methods, plan, *faction, blocks);
             methods[ARRIVAL_OBJECT_CAPITAL] = 0;
             methods[ARRIVAL_OBJECT_STATION] = 0;
             methods[ARRIVAL_OBJECT_JUMP_GATE] = 0;
@@ -1306,11 +1315,11 @@ bool __cdecl PlaceSpawnFormation(SpawnRequest const* request, CSystemInfo* syste
             methods[ARRIVAL_UNNAMED_2] = 0;
             break;
         case ARRIVAL_CRUISE:
-            PlaceCruising(request, system, zone, zoneCreationDistance, plan, blocks); // FUN_06f64800
+            PlaceCruising(request, system, zone, zoneCreationDistance, plan, blocks);
             methods[ARRIVAL_CRUISE] = 0;
             break;
         case ARRIVAL_BUZZ:
-            PlaceBuzzing(request, system, zone, zoneCreationDistance, plan, blocks); // FUN_06f64fc0
+            PlaceBuzzing(request, system, zone, zoneCreationDistance, plan, blocks);
             methods[ARRIVAL_BUZZ] = 0;
             break;
         default:
@@ -1331,10 +1340,10 @@ namespace
                                       float range)
     {
         unsigned int const mask = OBJ_DOCKING_RING | OBJ_JUMP_GATE | OBJ_STATION | OBJ_AIRLOCK_GATE |
-                                  OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING;     // 0x600d60
+                                  OBJ_JUMP_HOLE | OBJ_CAPITAL | OBJ_MINING;
         unsigned int const affiliation = leader->ReputationHandle->GetAffiliation();
         return system->PickDockTarget(&leader->ClassIDs, &NO_SHIP_REP, &affiliation, excludeID,
-                                      position, range, &mask);                  // FUN_06f724f0
+                                      position, range, &mask);
     }
 
     // The point-index filter of FUN_06f63cc0 (inlined twice): drops the indices outside
@@ -1352,7 +1361,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f63cc0 (cdecl).
+// Retail: 0x06f63cc0
 void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                                    CContentNpcShipParams* leader)
 {
@@ -1390,9 +1399,9 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
             unsigned int const affiliation = leader->ReputationHandle->GetAffiliation();
             target2 = system->PickPathDockTarget(&leader->ClassIDs, &NO_SHIP_REP, &affiliation,
                                                  &dockTarget, path, first, last, 0.0f,
-                                                 &ANY_OBJECT_TYPE);                  // FUN_06f725c0
+                                                 &ANY_OBJECT_TYPE);
             std::vector<int> points;
-            path->GetObjectPointIndices(&target2, &points);                         // FUN_06f37d30
+            path->GetObjectPointIndices(&target2, &points);
             KeepPointsInRange(&points, first, last);
             // Retail picks from the list without an emptiness test (06f63e59). Its filter does
             // not treat -1 as open, so for a non-trade path and for direction 1 (Last stays -1)
@@ -1409,8 +1418,8 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         {
             target2 = PickLeaderDockTarget(system, leader, &dockTarget, &origin, -1.0f);
         }
-        int const rep = leader->ReputationHandle->GetReputation();                  // FUN_06f33f80
-        desc->SetTargets(&dockTarget, &target2, &leader->ClassIDs, &rep);           // FUN_06f06260
+        int const rep = leader->ReputationHandle->GetReputation();
+        desc->SetTargets(&dockTarget, &target2, &leader->ClassIDs, &rep);
         return;
     }
 
@@ -1420,8 +1429,8 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         unsigned int target2 = 0;
         unsigned int target1 = 0;
         TradeLane* lane;
-        system->FindTradeLaneByRing(&plan->RingID, &lane);                          // FUN_06f77e00
-        int const order = system->GetTradeLaneRingOrder(&plan->RingID, &plan->NextRingID); // FUN_06f77b40
+        system->FindTradeLaneByRing(&plan->RingID, &lane);
+        int const order = system->GetTradeLaneRingOrder(&plan->RingID, &plan->NextRingID);
         Vector anchor;
         if (order == -1)
         {
@@ -1449,14 +1458,14 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         else
         {
             std::vector<TradeLane*> nearObject;
-            system->FindTradeLanesNear(&anchor, 20000.0f, &nearObject);                  // FUN_06f767d0
+            system->FindTradeLanesNear(&anchor, 20000.0f, &nearObject);
             bool const oneLane = nearObject.size() == 1;
             // Below 0.5, or the only lane.
             if ((double)rand() * RAND_SCALE < 0.5 || oneLane)
                 target1 = PickLeaderDockTarget(system, leader, &target2, &anchor, 20000.0f);
             std::vector<TradeLane*>::iterator own = std::find(nearObject.begin(), nearObject.end(), lane);
             if (own != nearObject.end())
-                nearObject.erase(own);                                                    // FUN_06f69a10
+                nearObject.erase(own);
             while (target1 == 0)
             {
                 if (nearObject.empty())
@@ -1477,13 +1486,13 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
                 // The end only when it is farther.
                 Vector const* farEnd = endSq > startSq ? &other->EndPosition : &other->StartPosition;
                 target1 = PickLeaderDockTarget(system, leader, &target2, farEnd, 20000.0f);
-                nearObject.erase(nearObject.begin() + pick);                                    // FUN_06f6a640
+                nearObject.erase(nearObject.begin() + pick);
             }
             if (target2 == 0)
                 target2 = PickLeaderDockTarget(system, leader, &target1, &origin, -1.0f);
         }
-        int const rep = leader->ReputationHandle->GetReputation();                  // FUN_06f33f80
-        desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);              // FUN_06f06260
+        int const rep = leader->ReputationHandle->GetReputation();
+        desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);
         return;
     }
 
@@ -1517,9 +1526,9 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         unsigned int const affiliation = leader->ReputationHandle->GetAffiliation();
         target1 = system->PickPathDockTarget(&leader->ClassIDs, &NO_SHIP_REP, &affiliation,
                                              &NO_OBJECT_ID, path, first, last, 0.0f,
-                                             &ANY_OBJECT_TYPE);                      // FUN_06f725c0
+                                             &ANY_OBJECT_TYPE);
         std::vector<int> points;
-        path->GetObjectPointIndices(&target1, &points);                             // FUN_06f37d30
+        path->GetObjectPointIndices(&target1, &points);
         KeepPointsInRange(&points, first, last);
         // Cruise site (06f6458f): the ranges are those of PickPathDockTarget's own search, so
         // the list is empty only when no usable dock object was found (Target1 == 0, null
@@ -1580,6 +1589,6 @@ void __cdecl SetLeaderGuideTargets(CSystemInfo* system, SpawnPlan* plan,
         else if (target1 == 0)
             target1 = target2;
     }
-    int const rep = leader->ReputationHandle->GetReputation();                      // FUN_06f33f80
-    desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);                  // FUN_06f06260
+    int const rep = leader->ReputationHandle->GetReputation();
+    desc->SetTargets(&target2, &target1, &leader->ClassIDs, &rep);
 }

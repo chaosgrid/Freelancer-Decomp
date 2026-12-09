@@ -6,15 +6,15 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LootBehavior.
 
 #include "LootBehavior.h"
-#include "Common/Loot.h"          // CLoot
+#include "Common/Loot.h"
 
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "Common/AISteer.h"        // AITarget
-#include "Common/Archetype.h"      // Archetype::Root::get_class_type
+#include "Common/Archetype.h"
 #include "Common/Equip.h"
-#include "Common/Object.h"        // CObject
-#include "Common/IObjInspectImpl.h"          // IObjInspect, IObjAffect, IObjRW, IBehaviorManager, EquipmentVal
-#include "Common/CmnMisc.h"           // SUBOBJ_ID_NONE
+#include "Common/Object.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
 #include "Common/SystemManager.h"  // SystemManager -- what m_SysMgr points at
 #include "Port/OptionalFixes.h"        // FL_FIX_NPC_LOOT_SCAN
 
@@ -60,9 +60,10 @@ namespace
         return ((1.5f - (((double)seed * seed) * distSq) * 0.5f) * seed) * distSq;
     }
 
-    // FUN_062ecd90: `this` is the SystemManager+0x1498 tractor record {tractorOwner, tractorTargetWatcher,
+    // `this` is the SystemManager+0x1498 tractor record {tractorOwner, tractorTargetWatcher,
     // TractorEquipId = tractor equipment id}. Points the tractor at Target through the owner
     // ship's IObjAffect::TractorSingle (slot 0x40).
+    // Retail: 0x062ecd90
     bool TractorActivate(SystemManager* sys, IObjRW* target)
     {
         if (target == nullptr)
@@ -79,7 +80,8 @@ namespace
         return result == 0;
     }
 
-    // FUN_062ece40: releases the tractor through IObjAffect::ToggleItem (slot 0x4c).
+    // Releases the tractor through IObjAffect::ToggleItem (slot 0x4c).
+    // Retail: 0x062ece40
     bool TractorRelease(SystemManager* sys)
     {
         if (WatchedObject(sys->TractorTargetWatcher) == nullptr)
@@ -113,11 +115,11 @@ CLootBehavior::~CLootBehavior()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 1, LAB_062ce550.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ce550
 bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    bool const ok = BindContext(owner, manager, sys);              // FUN_062d2090
+    bool const ok = BindContext(owner, manager, sys);
     if (ok)
     {
         m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -150,16 +152,17 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 }
 
 // ----------------------------------------------------------------------------
-// Slot 3, LAB_062cd5d0: jumps to Behavior's slot 3.
+// Jumps to Behavior's slot 3.
 // ----------------------------------------------------------------------------
+// Retail: 0x062cd5d0
 void CLootBehavior::OnEngage()
 {
     CBehavior::OnEngage();
 }
 
 // ----------------------------------------------------------------------------
-// Slot 4, FUN_062ce660.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ce660
 void CLootBehavior::OnDisengage()
 {
     m_Target.Watcher.Set(nullptr);
@@ -171,8 +174,8 @@ void CLootBehavior::OnDisengage()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 5, FUN_062ce6b0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ce6b0
 int CLootBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
@@ -192,8 +195,9 @@ int CLootBehavior::OnEvaluateReadiness(float unused)
 }
 
 // ----------------------------------------------------------------------------
-// FUN_062ce740: false when another ship is currently looting this same loot.
+// False when another ship is currently looting this same loot.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ce740
 bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 {
     // The CLoot is null when the object is not loot, and retail then reads [0+0xf0]. More
@@ -235,8 +239,9 @@ bool CLootBehavior::IsLootUnclaimed(IObjRW* loot)
 }
 
 // ----------------------------------------------------------------------------
-// FUN_062ce870: pick the nearest unclaimed loot the personality wants.
+// Pick the nearest unclaimed loot the personality wants.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ce870
 bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
 {
     SystemManager* const sys = m_SysMgr;
@@ -249,7 +254,7 @@ bool CLootBehavior::AcquireLootTarget(FLootTarget* slot)
     Vector const& ownPos = sys->SelfTarget.Iface->GetTransform().translation;
 
     IObjRW* best = nullptr;
-    float bestDistance = 3.40282347e+38f;                           // 0x7f7fffff
+    float bestDistance = 3.40282347e+38f;
     ScanList const* list = nullptr;
     (void)sys->Timers.GetOwnScanList(list, OBJ_LOOT);   // loot class
     if (list == nullptr)
@@ -353,8 +358,8 @@ Done:
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062ceb50.
 // ----------------------------------------------------------------------------
+// Retail: 0x062ceb50
 int CLootBehavior::OnUpdate()
 {
     if (m_OwnerContext == nullptr)
@@ -401,12 +406,12 @@ int CLootBehavior::OnUpdate()
     }
 
     // Fly within tractor reach, then face the loot and tractor it in.
-    m_Move.SetWatchObject(loot);                                      // FUN_062d5760
+    m_Move.SetWatchObject(loot);
     m_Move.SetArrivalRange(m_TractorReach);                               // ICF fold 062a66b0
     if (m_Move.Update(m_DeltaTime) == IDEA_RESULT_DONE)
     {
         m_Move.Commit();
-        m_Face.SetWatchObject(loot);                                  // FUN_062d7510
+        m_Face.SetWatchObject(loot);
         if (m_Face.Update(m_DeltaTime) == IDEA_RESULT_DONE && TractorActivate(sys, loot))
             return BEHAVIOR_UPDATE_FINISHED;                                               // m_UpdateResult not written
     }
@@ -420,12 +425,12 @@ int CLootBehavior::OnUpdate()
 }
 
 // ----------------------------------------------------------------------------
-// Slot 10, FUN_062cedd0.
 // ----------------------------------------------------------------------------
+// Retail: 0x062cedd0
 bool CLootBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveTractorBeamOp const* const op = static_cast<pub::AI::CDirectiveTractorBeamOp const*>(directiveOp);
-    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);   // FUN_062e74a0
+    IObjRW* const found = m_SysMgr->Timers.FindVerifiedObject(&op->TargetID);
     m_Target.Watcher.Set(found);
     if (WatchedObject(m_Target.Watcher) != nullptr)
     {

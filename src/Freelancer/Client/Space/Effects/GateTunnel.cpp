@@ -6,19 +6,19 @@
 
 #include "GateTunnel.h"
 
-#include "Space/Objects/ClientShipGameobj.h"  // CClientShipGameobj::GetObject
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Object.h"  // CObject::beam_object (vt+0x7c)
 #include "Common/INIReader.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/ClientMath.h"
-#include "Math/VectorX87.h" // LengthX87
-#include "Space/HUD/HUDTarget.h"      // HUDTransformPoint (FUN_004e7090)
-#include "Space/Cameras/SpaceCamera.h"    // AsCamera
+#include "Math/VectorX87.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "DALib/DALib.h"
-#include "DACOM/DACOM.h" // FDUMP
+#include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h" // ITextureLibrary2
 
@@ -210,9 +210,9 @@ void GateTunnelCurve::Randomize(int count, float newMinimum, float newMaximum, i
     GateTunnelSolveSpline(dest, count - 1, &m_Coeffs);
 }
 
+// Retail: 0x00501470
 double GateTunnelCurve::Scroll(int shift)
 {
-    // FUN_00501470.
     int const count = (int)m_Samples.size();
     if (shift < 8 || count < 8)
         return 0.0;
@@ -228,9 +228,9 @@ double GateTunnelCurve::Scroll(int shift)
     return (double)(-((count - shift) / (count - 1)));
 }
 
+// Retail: 0x00501750
 void GateTunnelCurve::SetFromSamples(int count, float const* source, int stride)
 {
-    // FUN_00501750.
     m_Samples.resize((size_t)count, 0.0f);
     float* const values = m_Samples.data();
     for (int index = 0; index < count; ++index)
@@ -247,9 +247,9 @@ GateTunnelLayer::GateTunnelLayer()
 // ---------------------------------------------------------------------------------------------
 // GateTunnel
 
+// Retail: 0x004fee30
 CGateTunnel::CGateTunnel()
 {
-    // FUN_004fee30.
     m_ID.Clear();
 
     m_Frame.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
@@ -267,13 +267,13 @@ CGateTunnel::CGateTunnel()
     m_YRange = 0.0f;
     m_XRange = 0.0f;
     m_FarRadiusFactor = 1.0f;
-    m_MinSpeed = 3.0e-5f;         // 0x37fba882
-    m_MaxSpeed = 0.06f;           // 0x3d75c28f
+    m_MinSpeed = 3.0e-5f;
+    m_MaxSpeed = 0.06f;
     m_TimeToMaxSpeed = 8.0f;
     m_NumTSteps = 200.0f;
     m_NumSSteps = 12.0f;
-    m_MinRotation = -3.14159265f; // 0xc0490fdb
-    m_MaxRotation = 3.14159265f;  // 0x40490fdb
+    m_MinRotation = -3.14159265f;
+    m_MaxRotation = 3.14159265f;
     m_LayerCount = 0;
     m_State = GATE_TUNNEL_STATE_IDLE;
 
@@ -308,9 +308,9 @@ CGateTunnel::~CGateTunnel()
     // member destruction.
 }
 
+// Retail: 0x00501080
 void CGateTunnel::EnterIdleState()
 {
-    // FUN_00501080.
     m_State = GATE_TUNNEL_STATE_IDLE;
     m_SegmentIndex = 0;
     m_Phase = 0.0f;
@@ -362,15 +362,15 @@ void CGateTunnel::EnterJumpOutState()
         GameLightVirtualDisable(m_Light);
 }
 
+// Retail: 0x00501290
 void CGateTunnel::EnterInTunnelState()
 {
-    // LAB_00501290.
     m_SpeedClock = 0.0f;
 }
 
+// Retail: 0x005012a0
 void CGateTunnel::EnterJumpInState()
 {
-    // FUN_005012a0.
     if (m_Light == nullptr)
         return;
 
@@ -403,9 +403,9 @@ void CGateTunnel::SetState(GateTunnelState newState)
     }
 }
 
+// Retail: 0x00500a80
 void CGateTunnel::RebuildPath(int shift)
 {
-    // FUN_00500a80.
     if (shift > 0)
     {
         // FUN_00501470's body inlined on X and Y (the return value is not computed); Z is not
@@ -444,9 +444,9 @@ void CGateTunnel::RebuildPath(int shift)
     m_PathZ.SetFromSamples(m_NumSplineControlPoints, zValues, 1);
 }
 
+// Retail: 0x00500de0
 void CGateTunnel::RebuildColorOffsets(int shift)
 {
-    // FUN_00500de0.
     if (shift > 0)
     {
         // FUN_00501470's body inlined three times with the constant shift, not the argument.
@@ -461,9 +461,9 @@ void CGateTunnel::RebuildColorOffsets(int shift)
     m_ColorOffsetB.Randomize(m_NumSplineControlPoints, m_MinRGB.z, m_MaxRGB.z, 0, 0);
 }
 
+// Retail: 0x004ff3c0
 void CGateTunnel::Update(float dt)
 {
-    // FUN_004ff3c0.
     if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
 
@@ -659,9 +659,9 @@ void CGateTunnel::Update(float dt)
     }
 }
 
+// Retail: 0x004ffab0
 void CGateTunnel::Draw(CSpaceCamera* camera)
 {
-    // FUN_004ffab0.
     ++g_GateTunnelDrawCount;
     if (m_State == GATE_TUNNEL_STATE_IDLE)
         return;
@@ -761,9 +761,9 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     out->translation = point;
 }
 
+// Retail: 0x004ffe50
 void CGateTunnel::EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex)
 {
-    // FUN_004ffe50.
     float step = (float)(1.0 / m_NumTSteps);
     float const ringStep = (float)(1.0 / m_NumSSteps);
 
@@ -1003,9 +1003,9 @@ CGateTunnel* GateTunnelFind(IDString const* id)
     return nullptr;
 }
 
+// Retail: 0x004ff3b0
 void CGateTunnel::SetShip(CClientShipGameobj* ship)
 {
-    // FUN_004ff3b0.
     this->m_Ship = ship;
 }
 
@@ -1021,9 +1021,9 @@ void GateTunnelsClear()
     g_GateTunnels.clear();
 }
 
+// Retail: 0x004fe1c0
 void CGateTunnel::LoadINI(char const* path)
 {
-    // FUN_004fe1c0.
     INIReader reader;
     if (!reader.Open(path, false))
         return;
@@ -1130,8 +1130,8 @@ void CGateTunnel::LoadINI(char const* path)
             layer->FarAlpha = 0.0f;
             layer->UOffset = 0.0f;
             layer->VOffset = 0.0f;
-            layer->Du = 0.09f; // 0x3db851ec
-            layer->Dv = 0.07f; // 0x3d8f5c29
+            layer->Du = 0.09f;
+            layer->Dv = 0.07f;
             layer->VScale = 10.0f;
 
             while (reader.ReadValue())

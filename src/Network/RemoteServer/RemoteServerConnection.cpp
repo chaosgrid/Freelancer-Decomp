@@ -37,7 +37,8 @@ namespace
     typedef IClient* (__cdecl* GetClientInterfaceFn)();
     typedef IChatClient* (__cdecl* GetChatClientInterfaceFn)();
 
-    // FUN_06bd1000: the caller's SStartupInfo owns the client-module path.
+    // The caller's SStartupInfo owns the client-module path.
+    // Retail: 0x06bd1000
     IClient* LoadClientModule(const char* modulePath)
     {
         g_ClientModule = LoadLibraryA(modulePath);
@@ -50,7 +51,8 @@ namespace
         return g_LoadedClient;
     }
 
-    // FUN_06bd1050: release the matching module reference and clear both facades.
+    // Release the matching module reference and clear both facades.
+    // Retail: 0x06bd1050
     void UnloadClientModule()
     {
         if (g_ClientModule == nullptr)
@@ -108,8 +110,9 @@ extern int RegisterCommonPackets(CPacketFactory* packetFactory);
 extern int RegisterServerPackets(CPacketFactory* packetFactory);
 extern int RegisterClientPackets(CPacketFactory* packetFactory);
 
-// LAB_06bd9930. This derived class is the real network object; the exported base keeps its
+// This derived class is the real network object; the exported base keeps its
 // no-op bodies.
+// Retail: 0x06bd9930
 bool CRemoteServerImpl::Startup(const StartupInfo& info)
 {
     bool result = false;
@@ -134,7 +137,8 @@ bool CRemoteServerImpl::Startup(const StartupInfo& info)
     return result;
 }
 
-// FUN_06bd9a70: the client facade shuts down before its DirectPlay transport.
+// The client facade shuts down before its DirectPlay transport.
+// Retail: 0x06bd9a70
 void CRemoteServerImpl::Shutdown()
 {
     if (g_StartupClient != nullptr) {
@@ -150,7 +154,7 @@ void CRemoteServerImpl::Shutdown()
     UnloadClientModule();
 }
 
-// FUN_06bd9c90.
+// Retail: 0x06bd9c90
 int CRemoteServerImpl::Update()
 {
     GiveServerRunPermission();
@@ -217,7 +221,7 @@ void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
     }
 }
 
-// LAB_06bd98c0.
+// Retail: 0x06bd98c0
 void CRemoteServerConnection::OnDisconnect()
 {
     g_Server.SetConnected(false);
@@ -234,7 +238,8 @@ void CRemoteServerConnection::OnConnect(long result)
     handler(result);
 }
 
-// LAB_06bd9b30: the remote server's own slot always answers false.
+// The remote server's own slot always answers false.
+// Retail: 0x06bd9b30
 bool CRemoteServerImpl::SwapConnections(FLConnection connA, FLConnection connB)
 {
     return false;

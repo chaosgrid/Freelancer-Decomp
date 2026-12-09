@@ -52,9 +52,10 @@ namespace
 CBinaryRDLReader::CBinaryRDLReader() {}
 CBinaryRDLReader::CBinaryRDLReader(const CBinaryRDLReader&) {}
 
-// 0x0632a560. Type 0, 3 and anything above 6 clear Ok; parsing continues. A record with Length 0
+// Type 0, 3 and anything above 6 clear Ok; parsing continues. A record with Length 0
 // is skipped whatever its type. Retail never writes TRANode +0x08 or StyleNode +0x06 here (the
 // port's constructors zero them; neither is read).
+// Retail: 0x0632a560
 bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size)
 {
     bool ok = true;
@@ -141,7 +142,8 @@ bool CBinaryRDLReader::ReadBuffer(RenderDisplayList& rdl, const char* buffer, un
     return ok;
 }
 
-// 0x0632c0c0: always false in retail.
+// Always false in retail.
+// Retail: 0x0632c0c0
 bool CBinaryRDLReader::ReadFile(RenderDisplayList&, const char*)
 {
     return false;
@@ -152,6 +154,7 @@ bool CBinaryRDLReader::ReadFile(RenderDisplayList&, const char*)
 // 6, the StyleNode record the writer emits -- clears the success flag (the jump table covers only
 // 1..5), so a styled message extracts its full text and still returns false. The third
 // parameter is never touched.
+// Retail: 0x0632a8a0
 bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize,
                                                unsigned int& /*OutSize*/,
                                                const char* buffer, unsigned int size)
@@ -224,11 +227,12 @@ bool CBinaryRDLReader::ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize
 CBinaryRDLWriter::CBinaryRDLWriter() {}
 CBinaryRDLWriter::CBinaryRDLWriter(const CBinaryRDLWriter&) {}
 
-// 0x0632a970. Per node, all SEVEN type queries are made before any test, in this order: TRANode,
+// Per node, all SEVEN type queries are made before any test, in this order: TRANode,
 // PositionNode, TextNode, RDLRefNode, ParagraphNode, StyleNode, TextPtrNode; the first match in
 // test order wins, and NullNode/JustifyNode/ClipNode/ImageNode/AttribStackNode are skipped without
 // a record. An RDLRefNode recurses through the virtual write_buffer. On overflow OutSize holds the
 // bytes of the records already written. All size arithmetic is 32-bit unsigned.
+// Retail: 0x0632a970
 bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                                    unsigned int& outSize)
 {
@@ -354,7 +358,8 @@ bool CBinaryRDLWriter::WriteBuffer(const RenderDisplayList& rdl, char* dest, uns
     return true;
 }
 
-// 0x0632c0c0: always false in retail.
+// Always false in retail.
+// Retail: 0x0632c0c0
 bool CBinaryRDLWriter::WriteFile(const RenderDisplayList&, const char*)
 {
     return false;

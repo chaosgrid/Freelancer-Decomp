@@ -45,11 +45,9 @@ void Server_FLS1Transform(char* data, int length) {
 
 CSaveGame::CSaveGame()
     : File(nullptr), Contents() {
-    // FUN_06d4eac0.
 }
 
 void CSaveGame::CloseFile() {
-    // FUN_06d4eae0.
     if (File != nullptr) {
         fclose(File);
         File = nullptr;
@@ -107,7 +105,6 @@ bool CSaveGameWriter::HadWriteError() const {
 }
 
 void CSaveGameWriter::Close() {
-    // FUN_06d4eb00.
     if (File == nullptr)
         return;
 
@@ -152,7 +149,6 @@ void CSaveGameWriter::RewriteEncoded() {
 }
 
 FILE* CSaveGameWriter::GetFile() const {
-    // slot +0x00, .text:06ce10f0.
     return File;
 }
 

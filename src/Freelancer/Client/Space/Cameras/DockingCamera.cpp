@@ -41,6 +41,7 @@ namespace
     // "never finished" `XOR AL,AL / RET`). Slot 0x54 stays GameCamera's (LAB_0051b3b0).
 } // namespace
 
+// Retail: 0x0051ea20
 void CDockingCamera::Construct()
 {
     // No null test on `this`.
@@ -141,9 +142,9 @@ void CDockingCamera::Update(float deltaSeconds)
     FadeOut();
 }
 
+// Retail: 0x0051ebd0
 void CDockingCamera::BeginSequence(float seconds)
 {
-    // FUN_0051ebd0.
     m_FadePending = 1;
     m_TotalSeconds = seconds;
     m_ElapsedSeconds = DOCKING_ELAPSED_SEED;
@@ -151,5 +152,5 @@ void CDockingCamera::BeginSequence(float seconds)
 
 bool CDockingCamera::IsFinished()
 {
-    return false;   // FUN_0044fd00
+    return false;
 }

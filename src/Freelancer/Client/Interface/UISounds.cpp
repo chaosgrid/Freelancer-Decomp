@@ -27,7 +27,6 @@ namespace
 {
     static const int UI_SOUND_TABLE_COUNT = 0x2d;
 
-    // DAT_006149e8.
     static const char* g_UISoundNames[UI_SOUND_TABLE_COUNT] = {
         "ui_select_item",                    // 0
         "ui_item_select",                    // 1
@@ -81,9 +80,9 @@ namespace
 
 } // namespace
 
+// Retail: 0x00564520
 void InitUISoundTable()
 {
-    // FUN_00564520.
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
         g_UISoundTable[index] = nullptr;
 }
@@ -170,9 +169,9 @@ void PlayUIRolloverSound()
     PlayClientSoundArch(g_UISoundTable[slot], nullptr, nullptr, 0);
 }
 
+// Retail: 0x00564760
 bool IsAnyUISoundPlaying()
 {
-    // FUN_00564760.
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
         if (g_UISoundTable[index] == nullptr)
@@ -183,7 +182,8 @@ bool IsAnyUISoundPlaying()
     return false;
 }
 
-// FUN_00564540. No init latch: the table is static storage, zero before InitUISoundTable runs.
+// No init latch: the table is static storage, zero before InitUISoundTable runs.
+// Retail: 0x00564540
 void ShutdownUISoundTable()
 {
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)

@@ -73,8 +73,9 @@ namespace
         return y;
     }
 
-    // LAB_06f71830: Rotate/TransformMatrix literal shared x87 body.
+    // Rotate/TransformMatrix literal shared x87 body.
     // Stores precede the next component source reads, including aliased calls.
+    // Retail: 0x06f71830
     void MulVecByMatrix(Vector& dst, const Matrix& mat, const Vector& source)
     {
         float* resultVector = &dst.x;
@@ -116,8 +117,9 @@ namespace
         }
     }
 
-    // LAB_06f718f0: shared InverseRotate/TransposeTransform body. Each
+    // Shared InverseRotate/TransposeTransform body. Each
     // output float is stored before the next component reads the source.
+    // Retail: 0x06f718f0
     void MulVecByTranspose(Vector& dst, const Matrix& mat, const Vector& source)
     {
         float* resultVector = &dst.x;
@@ -237,7 +239,8 @@ namespace
         return 2;
     }
 
-    // DAT_06f730fc — FLD of +0.0; FLDZ is the same value (ZZZ only).
+    // FLD of +0.0; FLDZ is the same value (ZZZ only).
+    // Retail: 0x06f730fc
     __declspec(naked) float FastDot::FastDotZZZ(const Vector* /*Vec*/)
     {
         __asm

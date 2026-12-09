@@ -4,7 +4,7 @@
 // Retail: flmaterials.dll, FLMaterials\WireMaterial2.cpp.
 
 #include "FLMaterialsInternal.h"
-#include "EngBase/EngBase.h" // IEngine
+#include "EngBase/EngBase.h"
 
 // Helpers local to this file.
 namespace
@@ -19,7 +19,8 @@ namespace
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // 066fc150: only IMesh QI, same status/cursor cleanup, twelve output vertices per edge.
+    // Only IMesh QI, same status/cursor cleanup, twelve output vertices per edge.
+    // Retail: 0x066fc150
     Genresult SubmitWire2Geometry(const unsigned long& colorFromP0, const unsigned long& colorFromP1, IRenderPipeline* pipeline,
                          IVertexBufferManager* vertexBufferManager, unsigned long* groupCursor, MaterialSubmitContext* context,
                          unsigned long countArg, unsigned long indexSpanArg)
@@ -45,6 +46,7 @@ CWire2Material::CWire2Material()
     SeedWhiteMaterial();
 }
 
+// Retail: 0x066fc0d0
 Genresult DACOM_API CWire2Material::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     ApplyInitialRenderStates(nullptr);
@@ -68,9 +70,10 @@ Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsig
                        &m_WireGroupIndex, context, count, indexSpan);
 }
 
+// Retail: 0x066fb1e0
 Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
 {
-    *out = 0xa0; // 066fb1e0
+    *out = 0xa0;
     return GR_OK;
 }
 
@@ -88,9 +91,9 @@ Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*Arg*/)
     return GR_OK;
 }
 
+// Retail: 0x066fc060
 Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*Arg*/)
 {
-    // 066fc060.
     PipelineApplyRsTable(m_Pipeline, g_Wire2Rs);
     PipelineSetTextureStageTexture(m_Pipeline, 0, 0);
     PipelineApplyTssTable(m_Pipeline, 0, g_Wire2Tss0);
@@ -168,6 +171,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     return GR_OK;
 }
 
+// Retail: 0x066fbd20
 unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
 {
     void* table = FlmWireColorDescBase(true);
@@ -184,6 +188,7 @@ void* __thiscall CWire2Material::GetParameterAddress(unsigned long index)
     return &m_WireColorR;
 }
 
+// Retail: 0x066f32e0
 Genresult DACOM_API CWire2Material::Bind(MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);

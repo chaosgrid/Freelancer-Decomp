@@ -10,7 +10,7 @@
 
 #include "Math/Math3D.h"
 
-// FUN_00411350 — generic 3-float negate. Lives in EngineLight.cpp in retail (most callers are
+// Generic 3-float negate. Lives in EngineLight.cpp in retail (most callers are
 // outside this subsystem).
 void Vec3Negate(Vector* out, Vector const* in);
 // FUN_00410190 (thiscall on a 3-float vector) — sqrt((x*x + y*y) + z*z), left on the FPU
@@ -18,7 +18,7 @@ void Vec3Negate(Vector* out, Vector const* in);
 double Vec3Length(Vector const* v);
 // FUN_00411d60 — generic Out = Scalar * V.
 void ScaleVec3(float* out, float const* v, float scalar);
-// FUN_00411c50 — pack two nibbles into a byte-ish uint: *Out = (Lo & 0xF) | (Hi << 4). Purpose
+// Pack two nibbles into a byte-ish uint: *Out = (Lo & 0xF) | (Hi << 4). Purpose
 // beyond the raw bit-op not recovered.
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo);
 // FUN_00411f70 — write column 2 of a row-major 3x3 (elements 2, 5, 8). Also called from outside

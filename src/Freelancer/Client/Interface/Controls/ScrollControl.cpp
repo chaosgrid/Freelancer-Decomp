@@ -6,19 +6,19 @@
 #include "ScrollControl.h"
 #include "Port/BitCast.h"
 
-#include "Core/GameOptions.h"      // GetGameOption (FUN_005792b0)
-#include "Core/FrameTimer.h"        // GetClientElapsedTime (FUN_0042d660)
-#include "Space/HUD/HUD.h"  // HUDVec3ScaleByInverse (FUN_004c8b10)
-#include "Space/HUD/HUDTarget.h"        // HUDTransformPoint (FUN_004e7090)
-#include "Common/Mouse.h"     // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
-#include "UIPulse.h"       // g_NNPaletteCyan
-#include "Space/Cameras/SpaceCamera.h"      // AsCamera, CSpaceCamera
+#include "Core/GameOptions.h"
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUD.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Mouse.h"
+#include "UIPulse.h"
+#include "Space/Cameras/SpaceCamera.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DEngineSubmit.h" // CClientMeshHolder::CClientMeshHolder::SubmitWin3DEngineInstance, Win3DRayHitsAABBHalfExtents
-#include "Common/Graphics/OpenGL.h"   // Win3DDisable (FUN_00421ed0)
+#include "Interface/Win3DEngineSubmit.h"
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"       // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -31,7 +31,7 @@
 // DAT_0067c488 (static init LAB_0057fd20, atexit LAB_0057fd40).
 CWinfactory<CScrollControl> g_ScrollControlFactory("ScrollControl");
 
-unsigned char g_ScrollControlDragging = 0; // DAT_0067c4c4
+unsigned char g_ScrollControlDragging = 0;
 
 // Helpers local to this file.
 namespace
@@ -99,8 +99,9 @@ namespace
         return ((double)reader->GetValueFloat(0) != 0.0) ? 1 : 0;
     }
 
-    // FUN_00507e70 (cdecl) -- the bit-trick reciprocal square root with one Newton step; retail
+    // The bit-trick reciprocal square root with one Newton step; retail
     // leaves the result unrounded on the x87 stack, the port returns double.
+    // Retail: 0x00507e70
     double FastInvSqrt(float x)
     {
         int bits = BitCast<int>(x);
@@ -134,7 +135,7 @@ namespace
                static_cast<double>(v.x) * v.x;
     }
 
-    // FUN_00423b60 (cdecl).
+    // Retail: 0x00423b60
     Vector Subtract(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -144,7 +145,7 @@ namespace
         return out;
     }
 
-    // FUN_00423b30 (cdecl).
+    // Retail: 0x00423b30
     Vector Add(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -264,9 +265,9 @@ CScrollControl::~CScrollControl()
     }
 }
 
+// Retail: 0x00580290
 void CScrollControl::UpdateThumb()
 {
-    // FUN_00580290.
     int const minimum = MinRange;
     int const maximum = MaxRange;
     if (minimum >= maximum || minimum > m_Value || maximum < m_Value)
@@ -563,9 +564,9 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
     NotifyValue(); // inlined in retail
 }
 
+// Retail: 0x00581560
 void CScrollControl::NotifyValue()
 {
-    // FUN_00581560.
     if (m_Parent == nullptr)
         return;
     CWinControl* const owner = m_Parent->AsWinControl();
@@ -829,9 +830,9 @@ bool CScrollControl::HitTest(Vector const* ray)
     return false;
 }
 
+// Retail: 0x00582aa0
 void CScrollControl::SetPosition(Vector const* newPosition)
 {
-    // LAB_00582aa0.
     CWinControl::SetPosition(newPosition);
     UpdateLayout();
 }
@@ -996,9 +997,9 @@ void CScrollControl::MouseEnter(Vector const* ray)
     }
 }
 
+// Retail: 0x00583120
 void CScrollControl::MouseLeave(Vector const* ray)
 {
-    // LAB_00583120.
     MouseEnter(ray);
 }
 
@@ -1149,9 +1150,9 @@ void CScrollControl::RefreshAttachment()
     // does.
 }
 
+// Retail: 0x005831b0
 intptr_t CScrollControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_005831b0 (RET 0xc).
     switch (msg)
     {
     case WIN_PROP_OFFSET:
@@ -1233,6 +1234,7 @@ void CScrollControl::AddAttachOffset(Vector const* delta)
     m_ThumbHP1.translation.z += delta->z;
 }
 
+// Retail: 0x005a0ef0
 CScrollControl* CWinControl::CreateScrollControl(
     char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
     Vector const* backMouse, bool backNoMeshRender, char const* nextMesh, Vector const* nextOffset,
@@ -1243,7 +1245,6 @@ CScrollControl* CWinControl::CreateScrollControl(
     bool thumbNoMeshRender, int minRange, int maxRange, int pageSize, bool sliderBehavior,
     bool noZEnableArg)
 {
-    // FUN_005a0ef0 (RET 0x70).
     CWin3D* const created = WinFactoryCreate(name, "ScrollControl", this, nullptr);
     if (created == nullptr)
         return static_cast<CScrollControl*>(created);

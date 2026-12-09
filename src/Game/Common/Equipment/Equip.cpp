@@ -163,13 +163,11 @@ void CEquip::operator delete(void* block)
     free(block);
 }
 
-// RVA 0x3afd0 (ICF-shared).
 void CEquip::ConnectServerEquip(INotify* notifyParam)
 {
     m_ServerNotify = notifyParam;
 }
 
-// RVA 0xbd950 (ICF-shared).
 void CEquip::ConnectClientEquip(INotify* notifyParam)
 {
     m_ClientNotify = notifyParam;
@@ -187,7 +185,6 @@ void CEquip::NotifyDisconnecting(INotify* notifyParam)
     }
 }
 
-// RVA 0x3b010
 void CEquip::Notify(INotify::Event code, void* param)
 {
     if (m_ServerNotify != nullptr)
@@ -237,7 +234,6 @@ bool CEquip::Activate(bool on)
 
 void CEquip::Destroy()
 {
-    // RVA 0x3af40
     m_Destroyed = 1;
     Notify(INotify::EQUIP_DESTROYING, (void*)(uintptr_t)m_ID);
 }
@@ -266,7 +262,6 @@ bool CEquip::EnableController()
 
 bool CEquip::DisableController()
 {
-    // RVA 0x3ba00
     return false;
 }
 
@@ -339,7 +334,6 @@ void CEquip::GetStatus(EquipStatus& outStatus) const
 
 bool CEquip::GetConnectionPosition(Vector* outPos, Matrix* outMatrix) const
 {
-    // RVA 0xcc0c0
     (void)outPos;
     (void)outMatrix;
     return false;
@@ -378,13 +372,11 @@ unsigned short CEquip::GetID() const
 
 Archetype::CEquipmentArchetype const* CEquip::EquipArch() const
 {
-    // RVA 0x3fb90
     return m_Arch;
 }
 
 CEqObj* CEquip::GetOwner() const
 {
-    // RVA 0x71ad0
     return m_Owner;
 }
 
@@ -416,7 +408,6 @@ CInternalEquip::~CInternalEquip()
 
 bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
-    // RVA 0x3f300
     bool result = CEquip::GetEquipDesc(desc);
     desc.MakeInternal();
     return result;
@@ -424,7 +415,6 @@ bool CInternalEquip::GetEquipDesc(EquipDesc& desc) const
 
 CInternalEquip* __cdecl CInternalEquip::Cast(CEquip* equip)
 {
-    // RVA 0x3f320
     if (equip == nullptr || (equip->GetType() & INTERNAL_EQUIP_MASK) == 0)
         return nullptr;
     return static_cast<CInternalEquip*>(equip);
@@ -449,7 +439,6 @@ CExternalEquip::CExternalEquip(CExternalEquip const& other)
     , m_HardpointName(other.m_HardpointName)
     , m_ConnectionIndex(other.m_ConnectionIndex)
 {
-    // RVA 0x32800
 }
 
 CExternalEquip::~CExternalEquip()
@@ -458,7 +447,6 @@ CExternalEquip::~CExternalEquip()
 
 bool CExternalEquip::GetEquipDesc(EquipDesc& desc) const
 {
-    // RVA 0x3ed30
     bool result = CEquip::GetEquipDesc(desc);
     desc.SetHardpoint(m_HardpointName);
     return result;
@@ -474,7 +462,6 @@ bool CExternalEquip::IsDestroyed() const
 
 bool CExternalEquip::IsConnected() const
 {
-    // RVA 0x3ed80
     return GetParentConnector(false) != INVALID_ENGINE_INSTANCE;
 }
 
@@ -575,7 +562,6 @@ bool CExternalEquip::GetCenterOfMass(Vector& out) const
 
 bool CExternalEquip::Connect(char const* hpName)
 {
-    // RVA 0x3eda0
     m_HardpointName.Value = StringAlloc(hpName, false);
     m_ConnectionIndex = (int)(GetParentConnector(true));
     if (m_ConnectionIndex == INVALID_ENGINE_INSTANCE)
@@ -599,13 +585,11 @@ void CExternalEquip::Destroy()
 
 CacheString CExternalEquip::GetParentHPName() const
 {
-    // RVA 0x327f0
     return m_HardpointName;
 }
 
 bool CExternalEquip::Update(float dt, unsigned flags)
 {
-    // RVA 0x3ed20
     return CEquip::Update(dt, flags);
 }
 
@@ -800,7 +784,6 @@ int EquipManager::Size() const
 
 bool EquipManager::HasDecayingCargo() const
 {
-    // RVA 0x26fa0
     return m_DecayingCargoCount > 0;
 }
 
@@ -813,13 +796,11 @@ CEquip* EquipManager::FindFirst(unsigned typeMask)
 
 CEquip const* EquipManager::Traverse(EquipTraverser& walk) const
 {
-    // RVA 0x3b430
     return const_cast<EquipManager*>(this)->Traverse(walk);
 }
 
 CEquip const* EquipManager::ReverseTraverse(EquipTraverser& walk) const
 {
-    // RVA 0x3b530
     return const_cast<EquipManager*>(this)->ReverseTraverse(walk);
 }
 
@@ -990,7 +971,6 @@ CEquip* EquipManager::FindByID(unsigned short equipID)
 
 CEquip const* EquipManager::FindByID(unsigned short equipID) const
 {
-    // RVA 0x3b6c0
     return const_cast<EquipManager*>(this)->FindByID(equipID);
 }
 

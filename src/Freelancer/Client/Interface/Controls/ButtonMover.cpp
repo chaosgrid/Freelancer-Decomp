@@ -29,18 +29,19 @@ namespace
 // ButtonMover
 // ---------------------------------------------------------------------------------------------
 
-// FUN_0055dec0 -- +0x14 / +0x1c stay unwritten.
+// +0x14 / +0x1c stay unwritten.
+// Retail: 0x0055dec0
 CButtonMover::CButtonMover()
     : m_Active(false)
 {
 }
 
-// LAB_00401e90.
+// Retail: 0x00401e90
 void CButtonMover::OnMoveFinished()
 {
 }
 
-// LAB_0043d8a0.
+// Retail: 0x0043d8a0
 bool CButtonMover::OnMoveStep(CWinControl* /*Control*/, Vector const*)
 {
     return false;
@@ -56,7 +57,7 @@ void CButtonMover::AddButton(CWinControl* control, Vector const* start, Vector c
     m_Entries.push_back(entry);
 }
 
-// FUN_0055e120.
+// Retail: 0x0055e120
 void CButtonMover::Start(float seconds)
 {
     m_Duration = seconds;
@@ -65,7 +66,7 @@ void CButtonMover::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
-// FUN_0055e170
+// Retail: 0x0055e170
 void CButtonMover::Update()
 {
     if (!m_Active)
@@ -108,7 +109,7 @@ void CButtonMover::Update()
     }
 }
 
-// FUN_0055e290.
+// Retail: 0x0055e290
 void CButtonMover::Finish()
 {
     if (!m_Active)
@@ -136,24 +137,24 @@ void CButtonMover::Finish()
 // ButtonScaler
 // ---------------------------------------------------------------------------------------------
 
-// FUN_0055e340.
+// Retail: 0x0055e340
 CButtonScaler::CButtonScaler()
     : m_Active(false)
 {
 }
 
-// LAB_00401e90.
+// Retail: 0x00401e90
 void CButtonScaler::OnScaleFinished()
 {
 }
 
-// LAB_0043d8a0.
+// Retail: 0x0043d8a0
 bool CButtonScaler::OnScaleStep(CWinControl* /*Control*/, float const* /*Scale*/)
 {
     return false;
 }
 
-// FUN_0055e360.
+// Retail: 0x0055e360
 void CButtonScaler::AddButton(CWinControl* control, float from, float to)
 {
     ButtonScaleEntry entry;
@@ -163,7 +164,7 @@ void CButtonScaler::AddButton(CWinControl* control, float from, float to)
     m_Entries.push_back(entry);
 }
 
-// FUN_0055e590.
+// Retail: 0x0055e590
 void CButtonScaler::Start(float seconds)
 {
     m_Duration = seconds;
@@ -172,7 +173,7 @@ void CButtonScaler::Start(float seconds)
     m_Entries.erase(m_Entries.begin(), m_Entries.end());
 }
 
-// FUN_0055e5e0
+// Retail: 0x0055e5e0
 void CButtonScaler::Update()
 {
     if (!m_Active)

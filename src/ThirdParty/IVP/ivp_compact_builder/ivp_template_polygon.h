@@ -29,7 +29,7 @@ class IVP_Template_Surface
 public:
     float normal[4];                 // +0x00 plane normal (x, y, z; +0xc not written by the builder)
     IVP_Template_Polygon* templ;     // +0x10 owning template
-    int32_t n_lines;                 // +0x14
+    int32_t n_lines;
     uint16_t* lines;                 // +0x18 line indices, calloc(n_lines, 2) (FUN_06343f80)
     char* revert_line;               // +0x1c per line: 1 = walk the line forwards, operator new(n_lines)
 
@@ -38,7 +38,7 @@ public:
     // 0636d9e0 (reached through the thunk 0636da20).
     ~IVP_Template_Surface();
 
-    // 0636da10: (this - templ->surfaces) >> 5.
+    // (this - templ->surfaces) >> 5.
     int32_t get_surface_index() const;
 };
 
@@ -46,11 +46,11 @@ public:
 class IVP_Template_Polygon
 {
 public:
-    int32_t n_points;                 // +0x00
+    int32_t n_points;
     IVP_U_Float_Point* points;        // +0x04 operator new(n_points * 0x10)
-    int32_t n_lines;                  // +0x08
+    int32_t n_lines;
     IVP_Template_Line* lines;         // +0x0c operator new(n_lines * 4)
-    int32_t n_surfaces;               // +0x10
+    int32_t n_surfaces;
     IVP_Template_Surface* surfaces;   // +0x14 new IVP_Template_Surface[n_surfaces]
 
     // 0636d940.

@@ -86,9 +86,9 @@ FmtStr::Val::Val(void const* src, int& outConsumed)
     outConsumed = InitFromVoid(src);
 }
 
+// Retail: 0x0630d680
 FmtStr::Val::Val(void const* src)
 {
-    // FUN_0630d680
     Next = nullptr;
     InitFromVoid(src);
 }
@@ -167,9 +167,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0630d770
 bool FmtStr::Val::operator==(const Val& other) const
 {
-    // FUN_0630d770
     if (TypeTag != other.TypeTag)
     {
         return false;
@@ -213,15 +213,15 @@ bool FmtStr::Val::operator==(const Val& other) const
     // Default: compare the values themselves
 }
 
+// Retail: 0x062fd560
 void* FmtStr::Val::operator new(size_t size)
 {
-    // FUN_062fd560
     return malloc(size);
 }
 
+// Retail: 0x062fd570
 void FmtStr::Val::operator delete(void* ptr)
 {
-    // FUN_062fd570
     free(ptr);
 }
 
@@ -308,9 +308,9 @@ unsigned int FmtStr::Val::Flatten(void* dest, unsigned int maxSize) const
     return 7;
 }
 
+// Retail: 0x06263a20
 unsigned int FmtStr::Val::GetFlattenedSize() const
 {
-    // FUN_06263a20
     if (TypeTag != FmtStr::TAG_FMT_STR)
     {
         if (TypeTag == FmtStr::TAG_NAV_MARKER)
@@ -415,9 +415,9 @@ FmtStr::FmtStr(unsigned int inMadLibID, const Val* valueList)
     CopyChain(valueList);
 }
 
+// Retail: 0x0630e210
 FmtStr::~FmtStr()
 {
-    // FUN_0630e210
     Destroy();
 }
 

@@ -34,23 +34,23 @@ static const ArchetypeIndex INVALID_ARCHETYPE_INDEX = -1;
 // PTR_LAB_066010a0. IEngine+0xa0 (GetInstanceTransform) is slot 8, get_transform.
 struct IEngineInstance
 {
-    virtual void DACOM_API InitializeInstance(InstanceIndex inst) = 0;                 // +0x00
-    virtual void DACOM_API CreateInstance(InstanceIndex inst) = 0;                 // +0x04 RET
-    virtual void DACOM_API DestroyInstance(InstanceIndex inst) = 0;                    // +0x08
-    virtual void DACOM_API SetPosition(InstanceIndex inst, Vector const& pos) = 0;     // +0x0C
-    virtual Vector const& DACOM_API GetPosition(InstanceIndex inst) const = 0;         // +0x10
-    virtual void DACOM_API SetOrientation(InstanceIndex inst, Matrix const& orient) = 0; // +0x14
-    virtual Matrix const& DACOM_API GetOrientation(InstanceIndex inst) const = 0;      // +0x18
-    virtual void DACOM_API SetTransform(InstanceIndex inst, Transform const& xform) = 0; // +0x1C
+    virtual void DACOM_API InitializeInstance(InstanceIndex inst) = 0;
+    virtual void DACOM_API CreateInstance(InstanceIndex inst) = 0;
+    virtual void DACOM_API DestroyInstance(InstanceIndex inst) = 0;
+    virtual void DACOM_API SetPosition(InstanceIndex inst, Vector const& pos) = 0;
+    virtual Vector const& DACOM_API GetPosition(InstanceIndex inst) const = 0;
+    virtual void DACOM_API SetOrientation(InstanceIndex inst, Matrix const& orient) = 0;
+    virtual Matrix const& DACOM_API GetOrientation(InstanceIndex inst) const = 0;
+    virtual void DACOM_API SetTransform(InstanceIndex inst, Transform const& xform) = 0;
     // +0x20: what IEngine+0xa0 (GetInstanceTransform) answers.
-    virtual Transform const& DACOM_API GetTransform(InstanceIndex inst) const = 0; // +0x20
+    virtual Transform const& DACOM_API GetTransform(InstanceIndex inst) const = 0;
     virtual void DACOM_API GetCenteredRadius(InstanceIndex inst, float* outRadius,
-                                               Vector* outCenter) const = 0;           // +0x24
+                                               Vector* outCenter) const = 0;
     virtual void DACOM_API SetCenteredRadius(InstanceIndex inst, float radius,
-                                               Vector const& center) = 0;              // +0x28
-    virtual void DACOM_API SetInstanceFlags(InstanceIndex inst, unsigned long flags) = 0; // +0x2C
-    virtual unsigned long DACOM_API GetInstanceFlags(InstanceIndex inst) const = 0;   // +0x30
+                                               Vector const& center) = 0;
+    virtual void DACOM_API SetInstanceFlags(InstanceIndex inst, unsigned long flags) = 0;
+    virtual unsigned long DACOM_API GetInstanceFlags(InstanceIndex inst) const = 0;
     // Whether the world-dirty mark propagates to the instance's children (EngBase
     // FUN_0661f210 reads AL); EngineObject and EngBase's own implementation answer false.
-    virtual bool DACOM_API JointChanged(InstanceIndex inst) = 0;                       // +0x34
+    virtual bool DACOM_API JointChanged(InstanceIndex inst) = 0;
 };

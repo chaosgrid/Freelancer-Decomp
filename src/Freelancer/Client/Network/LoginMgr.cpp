@@ -8,22 +8,22 @@
 #include "LoginMgr.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi/MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "Core/Player.h" // ApplyCharacterSelectEquipFields (FUN_005ab250), IsCharacterInfoPlayable
+#include "Core/Player.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"   // ParseGUID
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer
-#include "DACOM/DACOM.h"         // FDUMP
-#include "Core/Globals.h"       // g_Client.packedVersion (DAT_0067ecb8)
-#include "Core/PerfOptions.h"  // GetPerfOptionSlot (FUN_005b3510)
-#include "Space/PlayerSpawn.h"  // DAT_00673344
+#include "DACOM/DACOM.h"
+#include "Core/Globals.h"
+#include "Core/PerfOptions.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/ServerFilter.h" // ServerFilter::Match (GetFilteredServers)
 #include "Core/RegKeyStack.h" // RegKeyStack (login history)
 #include "Port/Vc6Sort.h"        // Vc6Sort::Sort (GetFilteredServers' inlined VC6 std::sort)
 
 #include <algorithm>
-#include <malloc.h>        // _alloca (ReadRegHexString)
-#include <mmsystem.h>      // timeGetTime
+#include <malloc.h>
+#include <mmsystem.h>
 #include <stdio.h>
 #include <time.h>          // time (SaveLogin)
 #include <stdlib.h>        // atoi, _wtoi, wcstombs (Read)
@@ -37,21 +37,22 @@
 // .data:0067e7b8 -- static initializer .text:005a81c0, atexit thunk LAB_005a81e0.
 CLoginMgr g_LoginMgr;
 
-bool g_ServerDisconnected = false; // DAT_0067ecbe
-bool g_ServerConnected = false;    // DAT_0067ecbf
+bool g_ServerDisconnected = false;
+bool g_ServerConnected = false;
 
 // Both 01 in the PE image; only TypeSelect's multiplayer pick writes them.
-unsigned char g_EnumerateLanHosts = 1;   // DAT_00615b18
-unsigned char g_InternetServerList = 1;  // DAT_00615b10
+unsigned char g_EnumerateLanHosts = 1;
+unsigned char g_InternetServerList = 1;
 
 // Helpers local to this file.
 namespace
 {
     char const g_LoginMgrSource[] = "E:\\FL\\Scratch\\Source\\Client\\LoginMgr.cpp";
 
-    // FUN_005b6640 (cdecl) -- a REG_SZ value of the top key, decoded by HexToWide into Out.
+    // A REG_SZ value of the top key, decoded by HexToWide into Out.
     // False when the value is missing, not REG_SZ, its size is -1, or the second read does
     // not return exactly the size the first one reported.
+    // Retail: 0x005b6640
     bool ReadRegHexString(RegKeyStack& keys, std::wstring& out, char const* name)
     {
         DWORD size = 0;
@@ -78,7 +79,8 @@ namespace
         return true;
     }
 
-    // LAB_005aaee0 (cdecl) -- ForEachFaction's callback; the walk always goes on.
+    // ForEachFaction's callback; the walk always goes on.
+    // Retail: 0x005aaee0
     bool __cdecl PushFactionRecord(unsigned /*NicknameId*/, NewCharFaction const* faction,
                                    void* context)
     {
@@ -117,7 +119,7 @@ FLoginHistory::FLoginHistory()
 {
 }
 
-// FUN_005b6be0
+// Retail: 0x005b6be0
 bool FLoginHistory::Contains(unsigned int id) const
 {
     return Records.find(id) != Records.end();
@@ -129,23 +131,26 @@ FLoginRecord& FLoginHistory::GetRecord(unsigned int id)
     return Records[id];
 }
 
-// FUN_005b6c40 -- the key pointer is the history object, i.e. &currentID.
+// The key pointer is the history object, i.e. &currentID.
+// Retail: 0x005b6c40
 void FLoginHistory::SetTime(unsigned int timeValue)
 {
     Records[CurrentID].Time = timeValue;
 }
 
-// FUN_005b6c60 -- the same key as SetTime; the argument is never read.
+// The same key as SetTime; the argument is never read.
+// Retail: 0x005b6c60
 unsigned int FLoginHistory::GetTime(unsigned int ignoredID)
 {
     (void)ignoredID;
     return Records[CurrentID].Time;
 }
 
-// FUN_005b62a0 -- called from the CLoginMgr constructor.
+// Called from the CLoginMgr constructor.
+// Retail: 0x005b62a0
 bool FLoginHistory::Load()
 {
-    Records.clear();                                                   // FUN_005b6e80
+    Records.clear();
 
     RegKeyStack keys;
     if (keys.Open(g_FreelancerRegKey, KEY_READ) == nullptr)
@@ -159,7 +164,7 @@ bool FLoginHistory::Load()
     unsigned int id = 0;
     for (int index = 1; ; ++index)
     {
-        char name[0x2000];                                             // FUN_00402180
+        char name[0x2000];
         _snprintf(name, 0x2000, "MP\\Logins\\Login%d", index);
 
         if (keys.Open(name, KEY_READ) == nullptr)
@@ -208,12 +213,13 @@ bool FLoginHistory::Load()
             Records[id].Time = 0;
         }
 
-        keys.PopClose();                                               // FUN_00568810
+        keys.PopClose();
     }
     return true;
 }
 
-// FUN_005b67e0 -- called by CLoginMgr::SaveLogin.
+// Called by CLoginMgr::SaveLogin.
+// Retail: 0x005b67e0
 bool FLoginHistory::Save()
 {
     RegKeyStack keys;
@@ -223,7 +229,7 @@ bool FLoginHistory::Save()
         return true;
     }
 
-    char name[0x2000];                                                 // FUN_00402180
+    char name[0x2000];
     int index = 1;
     for (std::map<unsigned int, FLoginRecord>::iterator it = Records.begin(); it != Records.end();
          ++it, ++index)
@@ -240,7 +246,7 @@ bool FLoginHistory::Save()
 
         char accountHex[0x400];
         WideToHex(it->second.Account.c_str(), accountHex);
-        keys.SetString("account", accountHex);                         // FUN_005b6b90
+        keys.SetString("account", accountHex);
 
         // Retail spells this REG_SZ write inline.
         char passwordHex[0x400];
@@ -293,18 +299,18 @@ CLoginMgr::CLoginMgr()
     , m_InFlightDirectEnums(0)
 {
     m_SelectCharacterName[0] = L'\0';
-    m_Logins.Load();                  // FUN_005b62a0
+    m_Logins.Load();
     // SaveFailureCount: the constructor does not write it; the retail object is static and
     // therefore zero-initialised.
 }
 
-// .text:005a9440
+// Retail: 0x005a9440
 bool CLoginMgr::SaveLogin()
 {
     // Retail copies the Address and password into locals that are never read.
     std::wstring const unusedAddress = GetCurrentServer().Address;
-    std::wstring const account = GetLoginName();                       // FUN_005a96b0
-    std::wstring const unusedPassword = GetLoginPassword();            // FUN_005a9800
+    std::wstring const account = GetLoginName();
+    std::wstring const unusedPassword = GetLoginPassword();
     (void)unusedAddress;
     (void)unusedPassword;
 
@@ -315,19 +321,20 @@ bool CLoginMgr::SaveLogin()
     return m_Logins.Save();
 }
 
-// .text:005a96b0
+// Retail: 0x005a96b0
 std::wstring CLoginMgr::GetLoginName() const
 {
     return m_LoginName;
 }
 
-// .text:005a9800
+// Retail: 0x005a9800
 std::wstring CLoginMgr::GetLoginPassword() const
 {
     return m_LoginPassword;
 }
 
-// .text:005684a0 (RET 4) -- ServerInfo's copy constructor inlined on +0x94.
+// ServerInfo's copy constructor inlined on +0x94.
+// Retail: 0x005684a0
 ServerInfo CLoginMgr::GetCurrentServer() const
 {
     return m_CurrentServer;
@@ -337,7 +344,7 @@ ServerInfo CLoginMgr::GetCurrentServer() const
 // destructors and ~CDPClient follow implicitly in the retail order.
 CLoginMgr::~CLoginMgr()
 {
-    ResetServerLists();          // FUN_005abc80
+    ResetServerLists();
     m_LoginResponse = 0;
     m_CharacterInfoArrived = 0;
     m_CharacterSelectResponse = 0;
@@ -498,7 +505,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* message)
                 }
                 if (!known)
                 {
-                    m_Servers.push_back(info);                           // FUN_005adfc0
+                    m_Servers.push_back(info);
                     m_ServerListChanged = 1;
                 }
             }
@@ -629,8 +636,8 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
         return;
     }
 
-    RemovePendingDirect(info);                                         // FUN_005ac010
-    RemoveRetryDirect(info);                                           // FUN_005abde0
+    RemovePendingDirect(info);
+    RemoveRetryDirect(info);
 
     for (size_t serverIndex = 0; serverIndex < m_Servers.size(); ++serverIndex)
     {
@@ -674,11 +681,11 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response)
             return;
         }
     }
-    m_Servers.push_back(info);                                       // FUN_005ad6a0
+    m_Servers.push_back(info);
     m_ServerListChanged = 1;
 }
 
-// .text:005a9990
+// Retail: 0x005a9990
 int CLoginMgr::Connect(bool disconnectFirst)
 {
     // Retail builds and destroys unused copies of Name and Address here.
@@ -690,7 +697,7 @@ int CLoginMgr::Connect(bool disconnectFirst)
         m_ConnectedFlag = 0;
         m_LoginResponse = 0;
         m_CharacterInfoArrived = 0;
-        Characters.Free();          // FUN_005ae7a0
+        Characters.Free();
         m_CharacterSelectResponse = 0;
     }
 
@@ -771,7 +778,7 @@ void CLoginMgr::OnConnectResponse(unsigned int clientID)
     m_ConnectedFlag = 1;
 }
 
-// .text:005aa210
+// Retail: 0x005aa210
 bool CLoginMgr::SetupSinglePlayer()
 {
     if (m_ConnectedFlag)
@@ -779,28 +786,28 @@ bool CLoginMgr::SetupSinglePlayer()
         return false;
     }
 
-    m_CurrentServer.Address = L"localpass";          // .rdata:005e65b8
+    m_CurrentServer.Address = L"localpass";
     m_CurrentServer.IpAddress = -1;
     m_CurrentServer.AddressValid = 1;
     m_CurrentServer.Ping = 0;
     m_CurrentServer.PlayerCount = 0;
     m_CurrentServer.MaxPlayers = 1;
     m_CurrentServer.SessionValid = 2;
-    m_CurrentServer.Version = g_Client.PackedVersion; // DAT_0067ecb8
-    m_CurrentServer.Name = L"";                       // .rdata:005c8ce0
+    m_CurrentServer.Version = g_Client.PackedVersion;
+    m_CurrentServer.Name = L"";
     m_CurrentServer.Description = L"";
 
-    ResetServerLists(); // FUN_005abc80 inlined
+    ResetServerLists();
     return true;
 }
 
-// .text:005aa440
+// Retail: 0x005aa440
 bool CLoginMgr::Logout()
 {
     if (GetPlayerConnectionID() == 0)
         return true;
 
-    g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE); // +0x40
+    g_Server->DisConnect(GetPlayerConnectionID(), FLConnection::NONE);
     g_ServerDisconnected = false;
     g_ServerConnected = false;
     m_ConnectedFlag = 0;
@@ -811,7 +818,7 @@ bool CLoginMgr::Logout()
     return true;
 }
 
-// .text:005aa510
+// Retail: 0x005aa510
 int CLoginMgr::Login()
 {
     if (!m_ConnectedFlag)
@@ -860,7 +867,7 @@ void CLoginMgr::OnLoginResponse(unsigned int unused, unsigned char const* status
     m_LoginResponse = 1;
 }
 
-// .text:005aa680
+// Retail: 0x005aa680
 int CLoginMgr::RequestCharacterInfo()
 {
     if (g_Server == nullptr)
@@ -870,11 +877,11 @@ int CLoginMgr::RequestCharacterInfo()
 
     m_CharacterInfoArrived = 0;
     Characters.Free();              // inlined OwnerList::free
-    g_Server->CharacterInfoReq(GetPlayerConnectionID(), false); // +0x4c
+    g_Server->CharacterInfoReq(GetPlayerConnectionID(), false);
     return WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 }
 
-// .text:005aa8f0 (RET 4).
+// Retail: 0x005aa8f0
 int CLoginMgr::DestroyCharacter(CharacterID const& charID)
 {
     if (g_Server == nullptr)
@@ -884,11 +891,11 @@ int CLoginMgr::DestroyCharacter(CharacterID const& charID)
 
     m_CharacterInfoArrived = 0;
     Characters.Free();
-    g_Server->DestroyCharacter(charID, GetPlayerConnectionID()); // +0x5c
+    g_Server->DestroyCharacter(charID, GetPlayerConnectionID());
     return WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 }
 
-// .text:005aa750 (RET 4).
+// Retail: 0x005aa750
 int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
 {
     if (g_Server == nullptr)
@@ -898,7 +905,7 @@ int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
 
     m_CharacterInfoArrived = 0;
     Characters.Free();
-    g_Server->CreateNewCharacter(info, GetPlayerConnectionID()); // +0x58
+    g_Server->CreateNewCharacter(info, GetPlayerConnectionID());
     int result = WaitForServerResponse(&m_CharacterInfoArrived, 5.0f, 60.0f);
 
     // No answer, or an answer that brought characters -> the wait's result.
@@ -924,7 +931,7 @@ int CLoginMgr::CreateNewCharacter(CreateCharacterInfo const& info)
     return result;
 }
 
-// .text:005aaca0 (RET 4).
+// Retail: 0x005aaca0
 CharacterSet::CharacterInfo* CLoginMgr::CharacterAt(int index)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
@@ -949,11 +956,11 @@ void CLoginMgr::Reset()
     m_CharacterSelectResponse = 0;
 }
 
-// .text:005abc80
+// Retail: 0x005abc80
 void CLoginMgr::ResetServerLists()
 {
     CancelEnums();
-    m_Servers.clear();                // FUN_005ad910
+    m_Servers.clear();
     m_PendingDirectServers.clear();
     m_RetryDirectServers.clear();
     m_InFlightDirectEnums = 0;
@@ -966,7 +973,7 @@ void CLoginMgr::ResetServerLists()
     }
 }
 
-// .text:005ac710 (thiscall, RET 4).
+// Retail: 0x005ac710
 bool CLoginMgr::AddDirectServer(char const* hostPort)
 {
     if (hostPort == nullptr)
@@ -996,7 +1003,7 @@ bool CLoginMgr::AddDirectServer(char const* hostPort)
     return true;
 }
 
-// .text:005abc40
+// Retail: 0x005abc40
 IGunConnection::ConnectStatus CLoginMgr::GetGunStatus()
 {
     if (m_Gun == nullptr)
@@ -1006,7 +1013,8 @@ IGunConnection::ConnectStatus CLoginMgr::GetGunStatus()
     return m_Gun->GetStatus();
 }
 
-// .text:005abc60 -- vtable +4 with 1 is CGunWrapper's deleting destructor.
+// Vtable +4 with 1 is CGunWrapper's deleting destructor.
+// Retail: 0x005abc60
 void CLoginMgr::DestroyGun()
 {
     if (m_Gun != nullptr)
@@ -1016,7 +1024,7 @@ void CLoginMgr::DestroyGun()
     }
 }
 
-// .text:005abdb0
+// Retail: 0x005abdb0
 ServerInfo* CLoginMgr::FindServer(unsigned int id)
 {
     for (size_t index = 0; index < m_Servers.size(); ++index)
@@ -1029,7 +1037,7 @@ ServerInfo* CLoginMgr::FindServer(unsigned int id)
     return nullptr;
 }
 
-// .text:005a9c30
+// Retail: 0x005a9c30
 bool CLoginMgr::SetCurrentServer(ServerInfo const& server)
 {
     if (server.AddressValid == 0 || server.SessionValid == 0)
@@ -1038,7 +1046,7 @@ bool CLoginMgr::SetCurrentServer(ServerInfo const& server)
     return true;
 }
 
-// .text:005ab4c0
+// Retail: 0x005ab4c0
 bool CLoginMgr::CreateGun()
 {
     if (g_InternetServerList == 0 || m_Gun != nullptr)
@@ -1053,7 +1061,7 @@ bool CLoginMgr::CreateGun()
     return true;
 }
 
-// .text:005ac240
+// Retail: 0x005ac240
 bool CLoginMgr::RequestServerList()
 {
     if (m_Gun != nullptr && m_Gun->GetBrowser() != nullptr &&
@@ -1097,7 +1105,7 @@ namespace
     }
 } // namespace
 
-// .text:005ac2b0
+// Retail: 0x005ac2b0
 void CLoginMgr::PingServers()
 {
     // CDPClient::m_EnumHostsHandle read directly.
@@ -1208,7 +1216,7 @@ void CLoginMgr::PingServers()
     }
 }
 
-// .text:005ac9d0
+// Retail: 0x005ac9d0
 bool CLoginMgr::PumpServerList()
 {
     if (m_Gun != nullptr && m_Gun->GetConnection() != nullptr)
@@ -1231,7 +1239,7 @@ bool CLoginMgr::PumpServerList()
     return refresh;
 }
 
-// .text:005aca40
+// Retail: 0x005aca40
 void CLoginMgr::GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
                                    CServerFilter const* filter)
 {
@@ -1250,7 +1258,7 @@ void CLoginMgr::GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareF
         Vc6Sort::Sort(out.data(), out.data() + out.size(), compare);
 }
 
-// .text:005ac010
+// Retail: 0x005ac010
 void CLoginMgr::RemovePendingDirect(ServerInfo const& server)
 {
     for (size_t index = 0; index < m_PendingDirectServers.size(); ++index)
@@ -1265,7 +1273,7 @@ void CLoginMgr::RemovePendingDirect(ServerInfo const& server)
     }
 }
 
-// .text:005abde0
+// Retail: 0x005abde0
 void CLoginMgr::RemoveRetryDirect(ServerInfo const& server)
 {
     for (size_t index = 0; index < m_RetryDirectServers.size(); ++index)
@@ -1278,19 +1286,20 @@ void CLoginMgr::RemoveRetryDirect(ServerInfo const& server)
     }
 }
 
-// .text:005a9950
+// Retail: 0x005a9950
 bool CLoginMgr::IsKnownLogin(ServerInfo const& server) const
 {
     return m_Logins.Contains(server.ID);
 }
 
-// .text:005a9970
+// Retail: 0x005a9970
 unsigned int CLoginMgr::GetLoginTime(ServerInfo const& server)
 {
     return m_Logins.GetTime(server.ID);
 }
 
-// .text:005ab3e0 -- an unbounded wcscpy into the 24-character buffer, as retail.
+// An unbounded wcscpy into the 24-character buffer, as retail.
+// Retail: 0x005ab3e0
 void CLoginMgr::SetSelectCharacterName(wchar_t const* name)
 {
     wcscpy(m_SelectCharacterName, name);
@@ -1312,7 +1321,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByName(wchar_t const* name)
     return nullptr;
 }
 
-// .text:005aace0 (RET 4).
+// Retail: 0x005aace0
 CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByID(CharacterID const& charID)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
@@ -1326,7 +1335,8 @@ CharacterSet::CharacterInfo* CLoginMgr::FindCharacterByID(CharacterID const& cha
     return nullptr;
 }
 
-// .text:005aad80 -- the first record with +0x200 (isRestart) set.
+// The first record with +0x200 (isRestart) set.
+// Retail: 0x005aad80
 CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
@@ -1340,7 +1350,8 @@ CharacterSet::CharacterInfo* CLoginMgr::FindRestartCharacter()
     return nullptr;
 }
 
-// .text:005aadb0 -- the first record with +0x201 (isAutoSave) set.
+// The first record with +0x201 (isAutoSave) set.
+// Retail: 0x005aadb0
 CharacterSet::CharacterInfo* CLoginMgr::FindAutoSaveCharacter()
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
@@ -1354,7 +1365,7 @@ CharacterSet::CharacterInfo* CLoginMgr::FindAutoSaveCharacter()
     return nullptr;
 }
 
-// .text:005aade0.
+// Retail: 0x005aade0
 bool CLoginMgr::ReloadFactions()
 {
     m_Factions.clear();
@@ -1363,7 +1374,7 @@ bool CLoginMgr::ReloadFactions()
     return true;
 }
 
-// .text:005ab0e0
+// Retail: 0x005ab0e0
 std::vector<NewCharFaction>& CLoginMgr::GetFactions()
 {
     return m_Factions;
@@ -1425,7 +1436,7 @@ bool CLoginMgr::SelectAutoCharacter()
     return SelectCharacter(found->Data);
 }
 
-// .text:005ab1f0 (RET 4).
+// Retail: 0x005ab1f0
 bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
 {
     MetaNode<CharacterSet::CharacterInfo>* node = nullptr;
@@ -1439,7 +1450,7 @@ bool CLoginMgr::SelectCharacterByID(CharacterID const& charID)
     return SelectCharacter(nullptr);
 }
 
-// .text:005ab250 (RET 4).
+// Retail: 0x005ab250
 bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
 {
     if (info == nullptr)
@@ -1453,8 +1464,8 @@ bool CLoginMgr::SelectCharacter(CharacterSet::CharacterInfo* info)
         return false;
     }
     m_CharacterSelectResponse = 0;
-    g_Server->CharacterSelect(info->ID, GetPlayerConnectionID()); // +0x50
-    WaitForServerResponse(&m_CharacterSelectResponse, 5.0f, 60.0f);              // FUN_005a89b0
+    g_Server->CharacterSelect(info->ID, GetPlayerConnectionID());
+    WaitForServerResponse(&m_CharacterSelectResponse, 5.0f, 60.0f);
     if (m_CharacterSelectResponse == 0)
     {
         return false;
@@ -1471,19 +1482,20 @@ void CLoginMgr::OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& re
     NotifyCharacterSelectComplete(response);
 }
 
-// .text:005ab400
+// Retail: 0x005ab400
 void CLoginMgr::SetListServerHost(char const* host)
 {
     m_ListServerHost.assign(host, strlen(host));
 }
 
-// .text:005ab4b0
+// Retail: 0x005ab4b0
 void CLoginMgr::SetListServerPort(unsigned int port)
 {
     m_ListServerPort = port;
 }
 
-// .text:005ac2a0 -- tail-jumps to CDPClient::SetGUID.
+// Tail-jumps to CDPClient::SetGUID.
+// Retail: 0x005ac2a0
 void CLoginMgr::SetAppGUID(GUID& guid)
 {
     SetGUID(guid);
@@ -1568,6 +1580,6 @@ void CLoginMgr::LoadConfig(char const* iniPath)
 
     if (haveGUID)
     {
-        SetAppGUID(appGUID);        // FUN_005ac2a0
+        SetAppGUID(appGUID);
     }
 }

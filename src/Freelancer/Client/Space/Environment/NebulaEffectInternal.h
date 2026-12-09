@@ -20,7 +20,7 @@ unsigned char TextureFormatHasAlpha(int formatID);
 // FUN_00552440 — XYZ/XYZRHW size from FVF low byte.
 int FvfPositionBytes(unsigned char fvfLow);
 
-// FUN_00552480 — diffuse (+normal) size from FVF low byte.
+// Diffuse (+normal) size from FVF low byte.
 int FvfDiffuseNormalBytes(unsigned char fvfLow);
 
 // Defined in TexturePanels.cpp.

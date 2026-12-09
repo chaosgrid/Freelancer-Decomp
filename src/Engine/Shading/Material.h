@@ -38,30 +38,30 @@ private:
 class CMaterial : public IMaterial
 {
 public:
-    Genresult DACOM_API Initialize(IDAComponent* outer) override;                  // FUN_06eb1200
-    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;             // LAB_06eb1370
-    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;                 // FUN_06eb1720
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb3aa0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // LAB_06eb3ae0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // LAB_06ec9560
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // LAB_06eb1a10
+    Genresult DACOM_API Initialize(IDAComponent* outer) override;
+    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
+    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // FUN_06eb3b90
+                               unsigned long flags) override;
     Genresult DACOM_API SetName(const char* name) override;
     Genresult DACOM_API GetName(char* out, unsigned long size) override;
     Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
-    Genresult DACOM_API GetPassCount(int* out) override;                           // LAB_06eb1b40
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06eb80b0
+    Genresult DACOM_API GetPassCount(int* out) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
     Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
     Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
     Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // FUN_06eb1a00
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
-    Genresult __thiscall Setup() override;                                         // LAB_06eb2090
+    Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06eb23c0
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
 
     ~CMaterial() noexcept(false);
 
@@ -123,22 +123,22 @@ enum SinglePassParam
 class CSinglePassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06ebd810
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06ebd8b0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06ebda30
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06ebda80
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06ebd410
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebd770
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     IImaInstance* m_MatAnim; // +68
 
 protected:
     CSinglePassMaterial();
-    ~CSinglePassMaterial() noexcept(false);                                         // FUN_06ebe490
+    ~CSinglePassMaterial() noexcept(false);
 };
 
 // "SinglePassTwoMaterial": the four *Two names (object vtable 06ed2870).
@@ -147,8 +147,8 @@ class CSinglePassTwoMaterial : public CSinglePassMaterial
 public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06ebdfc0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06ebdfa0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 
 private:
@@ -174,12 +174,12 @@ enum DcDtEtParam
 class CDcDtEtMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb63b0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // 06eb6170
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06eb61e0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06eb6150
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb5db0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
     void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb60b0
 
 private:
@@ -203,10 +203,10 @@ enum EcEtParam
 class CEcEtMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06eb8a40
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb8770
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06eb89e0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // "g_EcEtTwo" (object vtable 06ed1da8).
@@ -215,8 +215,8 @@ class CEcEtTwoMaterial : public CEcEtMaterial
 public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 06eb8d90
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06ebdfa0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 };
 
@@ -238,17 +238,17 @@ enum AtmosphereParam
 class CAtmosphereMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb2cb0
-    Genresult DACOM_API ResolveTextures(float delta) override;                     // LAB_06eb2c40
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06eb2b40
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06eb2d40
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06eb2b30
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;             // FUN_06eb2b10
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
     unsigned long __thiscall GetParameterTable(void** outBase) override;           // LAB_06eb25c0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb2a90
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     float m_FadeOff;                  // +68  property 6, default 1.0 (DAT_06ed11c4)
@@ -285,13 +285,13 @@ enum BtDetailParam
 class CBtDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb52b0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06eb5100
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06eb50a0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06eb6150
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb4990
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // 06eb4fd0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     bool m_SecondaryTextureEnabled;  // +68
@@ -307,8 +307,8 @@ class CBtDetailMapTwoMaterial : public CBtDetailMapMaterial
 public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06eb55b0
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // LAB_06eb5590
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 };
 
@@ -334,17 +334,17 @@ enum DetailMapParam
 class CDetailMap2PassMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb6ef0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06eb6e80
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06eb7560
-    Genresult DACOM_API GetPassCount(int* out) override;                           // LAB_06eb6e60
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06ebb3e0
+                               unsigned long flags) override;
+    Genresult DACOM_API GetPassCount(int* out) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06eb6c40
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb67c0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06eb6b80
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;        // +68
@@ -356,20 +356,20 @@ private:
 
 protected:
     CDetailMap2PassMaterial();
-    bool ApplyDetailPassState(unsigned long pass);                                  // FUN_06eb71f0
+    bool ApplyDetailPassState(unsigned long pass);
 };
 
 // "g_DetailMapMaterial" (object vtable 06ed1ba0).
 class CDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb80d0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // LAB_06eb81e0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06eb8170
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     const char* __thiscall ClassName() override;
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06eb6c40
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb7ce0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06eb6b80
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;        // +68
@@ -410,10 +410,10 @@ enum TwoDetailMapParam
 class CTwoDetailMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API GetPassCount(int* out) override;                           // 06ec9a50
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06ebb3e0
-    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override; // FUN_06ebb3f0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebb2e0
+    Genresult DACOM_API GetPassCount(int* out) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
+    Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 private:
     unsigned long m_DetailFlipU;        // +68
@@ -433,13 +433,13 @@ protected:
 class CIllumDetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06eb9920
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06eb98b0
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06eb9e40
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eb93c0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     bool ApplyIllumDetailPassState(unsigned long pass);
@@ -449,13 +449,13 @@ protected:
 class CMasked2DetailMapMaterial : public CTwoDetailMapMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // LAB_06ebb680
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // FUN_06ebb610
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06ebbc40
+                               unsigned long flags) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06ebae00
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
 
 protected:
     bool ApplyMaskedDetailPassState(unsigned long pass);
@@ -474,25 +474,25 @@ enum NebulaParam
 class CFLightMapMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06eba720
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // LAB_06eba860
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06eba700
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06eba540
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebc5a0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // "Nebula" (object vtable 06ed24a0).
 class CNebulaMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                              // FUN_06ebc600
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06eba700
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // 06ebc3f0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // LAB_06ebc5a0
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // "g_NebulaTwo" (object vtable 06ed2520).
@@ -501,8 +501,8 @@ class CNebulaTwoMaterial : public CNebulaMaterial
 public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 06ebc970
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06ebc950
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
 };
 
@@ -510,15 +510,15 @@ public:
 class CNullMaterial : public CMaterial
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 06ebcf70
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                          // LAB_06ec9560
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart, unsigned long indexSpan,
-                               unsigned long flags) override;                      // 06ebcf80
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;               // 06ebcf60
+                               unsigned long flags) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;
-    unsigned long __thiscall GetParameterTable(void** outBase) override;           // LAB_06eb3da0
-    void* __thiscall GetParameterAddress(unsigned long index) override;            // FUN_06eb1a00
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
 // The complete object retail allocates: the material class, then the aggregation tail
@@ -650,7 +650,7 @@ private:
     CBatchedFace m_Batched; // QI 1.11_IBatchedMaterial
     unsigned long m_BatchBin; // LAB_06eb4480 / FUN_06eb40f0 default -1
     IDAComponent* m_InnerController; // retained nondelegating factory controller
-    IMaterial* m_Inner;     // LAB_06eb4380
+    IMaterial* m_Inner;
     IMaterialBatcher2* m_Batcher; // Initialize QI IMaterialBatcher
     unsigned long m_RefCount;
     IDAComponent* m_Outer;

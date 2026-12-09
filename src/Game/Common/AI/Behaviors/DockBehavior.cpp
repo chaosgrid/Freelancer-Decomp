@@ -13,9 +13,9 @@
 #include "GotoBehavior.h"   // CGotoBehavior (OnApplyDirective, m_WaitForFace)
 #include "Common/AISteer.h"        // FindObjectDockingAtBase (FUN_062e7400) -- CheckClearanceProgress
 #include "Common/Csys.h"           // Transform, Acquire3DMathEngine -- SetContext's hpmount offset
-#include "X86Math/X86Math.h"               // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "X86Math/X86Math.h"
 #include "Common/Object.h"        // CObject -- Disengage
-#include "Server/Pub.h"         // DOCK_HOST_RESPONSE
+#include "Server/Pub.h"
 #include "Port/BitCast.h"
 
 #include <cmath>
@@ -68,7 +68,8 @@ CDockBehavior::~CDockBehavior()
 {
 }
 
-// Slot 5, LAB_062c35c0. RET 4: the manager's float argument is not read.
+// RET 4: the manager's float argument is not read.
+// Retail: 0x062c35c0
 int CDockBehavior::SetModeFromFlags()
 {
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_WEIGHTED : BEHAVIOR_READINESS_NOT_READY;
@@ -107,7 +108,7 @@ void CDockBehavior::SlideStrafeBurst(StrafeDir dir)
         CBehavior::SlideStrafeBurst(dir);
 }
 
-// Slot 11, LAB_062c3000.
+// Retail: 0x062c3000
 bool CDockBehavior::IsClearanceState() const
 {
     int mode = m_DockState;
@@ -121,7 +122,7 @@ IObjRW* CDockBehavior::GetWatchedRawBlock() const
     return WatchedObject(m_TargetWatcher);
 }
 
-// Slot 7, LAB_062c3b70.
+// Retail: 0x062c3b70
 int CDockBehavior::Update()
 {
     if (m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED)
@@ -170,7 +171,7 @@ int CDockBehavior::Update()
         {
             // The target is moving: release both Ideas.
             m_Face.Commit();
-            m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);     // FUN_062d88b0
+            m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
             m_Move.Commit();
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
@@ -184,10 +185,11 @@ int CDockBehavior::Update()
     proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr,
         WatchedObject(m_TargetWatcher)->GetPosition());
 
-    return UpdateApproachTail();   // FUN_062c4900
+    return UpdateApproachTail();
 }
 
-// FUN_062c3590. Copies the dock op out and returns StateFlags bit 0x2.
+// Copies the dock op out and returns StateFlags bit 0x2.
+// Retail: 0x062c3590
 bool CDockBehavior::CopyDockOp(pub::AI::CDirectiveDockOp* out) const
 {
     *out = m_DockOp;
@@ -215,7 +217,7 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
             return false;
         }
 
-        RefreshApproachState();   // FUN_062c50e0
+        RefreshApproachState();
 
         if (m_TargetType & (OBJ_JUMP_GATE | OBJ_JUMP_HOLE))
             EnterState(DOCK_STATE_OUTER_POINT);
@@ -249,10 +251,10 @@ bool CDockBehavior::OnResult(int requestEvent, int response, int dockPortIndex)
 
 }
 
-// Slot 1, LAB_062c31c0.
+// Retail: 0x062c31c0
 bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* systemManager)
 {
-    bool const ok = BindContext(owner, manager, systemManager);          // FUN_062d2090
+    bool const ok = BindContext(owner, manager, systemManager);
     if (!ok)
         return false;
 
@@ -262,7 +264,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     // Each Idea's slot 0 gets (owner, m_SysMgr, manager); retail passes the still-live
     // manager, not a reload of m_BehaviorMgr (same value).
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
-    m_Move.SetMode(MOVE_MODE_ENGINE);                                          // FUN_062d5980
+    m_Move.SetMode(MOVE_MODE_ENGINE);
     m_GotoDirective.Idea.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
@@ -308,7 +310,7 @@ bool CDockBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return ok;
 }
 
-// Slot 3, LAB_062c3720.
+// Retail: 0x062c3720
 void CDockBehavior::RecomputeApproach()
 {
     // navPilotPtr is zeroed raw, without its release sequence.
@@ -317,7 +319,7 @@ void CDockBehavior::RecomputeApproach()
     m_LaneDisruptedNotified = 0;
     m_GotoDirective.NavPilotPtr = nullptr;
 
-    CBehavior::OnEngage();   // FUN_062d20d0
+    CBehavior::OnEngage();
 
     CWatchable const* watched = m_TargetWatcher.Target();
     bool const invalidBlock = (watched == nullptr);
@@ -339,7 +341,7 @@ void CDockBehavior::RecomputeApproach()
             (double)Behavior_GetCoastDistance(m_OwnerContext, speed) * 1.4f);
     }
 
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);   // FUN_062d21d0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     // Bit 7 of the low byte set.
     if ((signed char)m_TargetType < 0)
@@ -361,7 +363,7 @@ void CDockBehavior::RecomputeApproach()
         // Retail resets the -1 written above to 0 on this branch only.
         m_DockPortIndex = 0;
 
-        RefreshApproachState();                                      // FUN_062c50e0
+        RefreshApproachState();
     }
 
     // DAT_063fc518 is built at startup by the CRT initializer LAB_062c2e40 as
@@ -399,10 +401,10 @@ void CDockBehavior::RecomputeApproach()
     zero.z = 0.0f;
     m_Move.SetOffset(zero);
     m_Move.SetMaxThrustBearing(3.14159274f);
-    m_MaxApproachSpeed = 1000.0f;   // DAT_0639f47c
+    m_MaxApproachSpeed = 1000.0f;
 }
 
-// Slot 4, LAB_062c3910.
+// Retail: 0x062c3910
 void CDockBehavior::Disengage()
 {
     // In DOCK_STATE_IDLE retail takes a short, separate tail (LAB_062c3afc).
@@ -423,13 +425,13 @@ void CDockBehavior::Disengage()
     if (m_GotoDirective.NavPilotPtr != nullptr)
     {
         m_GotoDirective.NavPilotPtr->OnDisengage();
-        m_GotoDirective.NavPilotPtr->ReleaseDirectiveTarget();  // FUN_062d21c0
+        m_GotoDirective.NavPilotPtr->ReleaseDirectiveTarget();
         m_GotoDirective.NavPilotPtr = nullptr;
     }
 
     if ((signed char)m_TargetType < 0)
     {
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                    // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
         // Retail calls request_exit_tradelane on a possibly-null CShip (a fault, 062c399d);
         // the port calls it only for a ship.
@@ -448,7 +450,7 @@ void CDockBehavior::Disengage()
     {
         SystemManager* const sys = m_SysMgr;
         int const level = (sys->SelfTarget.Iface->IsPlayer() && m_DockState == DOCK_STATE_GOTO) ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT;
-        m_Move.SetStopStyle(level);                                // FUN_062d88b0
+        m_Move.SetStopStyle(level);
 
         if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) == 0)
         {
@@ -465,9 +467,9 @@ void CDockBehavior::Disengage()
     m_GotoDirective.Idea.Commit();
     m_Face.Commit();
     m_Move.Commit();
-    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                             // FUN_062d21d0
-    m_SysMgr->GunGroups.SetShieldActive(1);         // FUN_062e9a60
-    CBehavior::OnDisengage();                                               // FUN_062d20f0
+    SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
+    m_SysMgr->GunGroups.SetShieldActive(1);
+    CBehavior::OnDisengage();
     m_DockState = DOCK_STATE_IDLE;
 }
 
@@ -517,7 +519,7 @@ int CDockBehavior::CheckClearanceProgress()
         candidate->GetBase(base);
         if (base == 0)
             return 2;
-        if (m_SysMgr->Timers.FindObjectDockingAtBase(candidate) == nullptr)   // FUN_062e7400
+        if (m_SysMgr->Timers.FindObjectDockingAtBase(candidate) == nullptr)
             return 2;
     }
 
@@ -535,8 +537,9 @@ int CDockBehavior::CheckClearanceProgress()
     return (speedSq < 0.3f) ? 1 : 2;
 }
 
-// Slot 12, LAB_062c5540. navPilotPtr (+0x2f0) is the manager's Goto behavior (EnterState
+// navPilotPtr (+0x2f0) is the manager's Goto behavior (EnterState
 // case 1 loads it), so its +0x30 / +0x28 calls are SetDirection / OnApplyDirective.
+// Retail: 0x062c5540
 void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
 {
     CBehavior* const pilot = m_GotoDirective.NavPilotPtr;
@@ -583,7 +586,8 @@ void CDockBehavior::SubmitGotoDirective(Vector const& referencePoint)
     pilot->OnApplyDirective(&op);
 }
 
-// Slot 22, LAB_062c54b0. The argument is a two-dword message {TypeCode, Payload}.
+// The argument is a two-dword message {TypeCode, Payload}.
+// Retail: 0x062c54b0
 void CDockBehavior::OnWatchedObjectDestroyed(BehaviorManagerEvent const* event)
 {
     int const typeCode = event->EventType;
@@ -631,7 +635,7 @@ void CDockBehavior::EnterState(DockState newState)
     {
         // No null test on the pilot in retail.
         m_GotoDirective.NavPilotPtr->OnDisengage();
-        m_GotoDirective.NavPilotPtr->ReleaseDirectiveTarget();   // FUN_062d21c0
+        m_GotoDirective.NavPilotPtr->ReleaseDirectiveTarget();
         m_GotoDirective.NavPilotPtr = nullptr;
         m_SysMgr->Thrust.EngageCruise(false);
         m_GotoDirective.Idea.Commit();   // AfterburnerIdea at +0x2dc
@@ -688,7 +692,7 @@ void CDockBehavior::EnterState(DockState newState)
     }
     case DOCK_STATE_APPROACH:
     {
-        SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);   // FUN_062d21d0
+        SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
@@ -776,15 +780,15 @@ void CDockBehavior::EnterState(DockState newState)
         }
 
         // LAB_062c4151, reached from both branches.
-        m_Move.SetMode(MOVE_MODE_ENGINE);                           // FUN_062d5980
+        m_Move.SetMode(MOVE_MODE_ENGINE);
         m_Move.SetArrivalRange(64.0f);                    // bind_to_dc fold, .rdata:DAT_0639f480
-        m_Move.SetPosition(m_InterceptPoint);       // FUN_062d5840
-        m_Face.SetPosition(m_InterceptPoint);       // FUN_062d7560
-        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);                        // FUN_062d88b0
+        m_Move.SetPosition(m_InterceptPoint);
+        m_Face.SetPosition(m_InterceptPoint);
+        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
         return;
     }
     case DOCK_STATE_AWAIT_REPLY:
-        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);                        // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
         m_Move.Commit();
         m_Face.Commit();
         return;
@@ -792,88 +796,88 @@ void CDockBehavior::EnterState(DockState newState)
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
             m_Face.SetFacingTolerance(BitCast<float>(0x3ec90fdbu)); // FUN_062d93c0, pi/8
-            m_Face.SetPosition(m_DestPoint);           // FUN_062d7560
-            m_Move.SetPosition(m_DestPoint);           // FUN_062d5840
+            m_Face.SetPosition(m_DestPoint);
+            m_Move.SetPosition(m_DestPoint);
             m_Move.SetArrivalRange(10.0f);                   // bind_to_dc fold
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                       // FUN_062d88b0
+            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_MaxApproachSpeed = 10.0f;
             return;
         }
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
             break;
 
-        m_Face.SetBasis(m_InterceptOrient);                     // FUN_062d75c0
-        m_Move.SetPosition(m_InterceptPoint);          // FUN_062d5840
+        m_Face.SetBasis(m_InterceptOrient);
+        m_Move.SetPosition(m_InterceptPoint);
         m_Move.SetArrivalRange(10.0f);                       // bind_to_dc fold, .data:DAT_063ebdbc
-        m_Move.SetMode(MOVE_MODE_TRADELANE);                              // FUN_062d5980
+        m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = 18.0f;                   // .data:DAT_063ebdb8
         // FUN_062d5a80 copies three dwords into MoveIdea::m_Offset.
         m_Move.SetOffset(m_HPMountOffset);
         return;
     case DOCK_STATE_MIDDLE_POINT:
         SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                           // FUN_062d88b0
-        m_Move.SetOffset(m_HPMountOffset); // FUN_062d5a80
+        m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+        m_Move.SetOffset(m_HPMountOffset);
         if (m_StraightApproach != 0)
         {
-            m_Face.SetPosition(m_DockPoint);       // FUN_062d7560
-            m_Move.SetMode(MOVE_MODE_ENGINE);                          // FUN_062d5980
-            m_Move.SetPosition(m_DockPoint);       // FUN_062d5840
+            m_Face.SetPosition(m_DockPoint);
+            m_Move.SetMode(MOVE_MODE_ENGINE);
+            m_Move.SetPosition(m_DockPoint);
             m_Move.SetArrivalRange(25.0f);                   // bind_to_dc fold, .data:DAT_063ebdc4
             return;
         }
-        m_Face.SetBasis(m_DestOrient);               // FUN_062d75c0
-        m_Move.SetPosition(m_DestPoint);               // FUN_062d5840
+        m_Face.SetBasis(m_DestOrient);
+        m_Move.SetPosition(m_DestPoint);
         m_Move.SetArrivalRange(15.0f);                       // bind_to_dc fold, .data:DAT_063ebdc0
-        m_Move.SetMode(MOVE_MODE_TRADELANE);                              // FUN_062d5980
+        m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = 18.0f;                   // .data:DAT_063ebdb8
         return;
     case DOCK_STATE_SPLINE:
-        BuildFinalApproachSpline();                         // FUN_062c56d0
+        BuildFinalApproachSpline();
         SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-        m_SplineMove.SetStopStyle(MOVE_STOP_FLY_THROUGH);                          // FUN_062da400
+        m_SplineMove.SetStopStyle(MOVE_STOP_FLY_THROUGH);
         return;
     case DOCK_STATE_DOCK_POINT:
     {
         SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
-        m_Move.SetPosition(m_DockPoint);           // FUN_062d5840
-        m_Move.SetOffset(m_HPMountOffset); // FUN_062d5a80
+        m_Move.SetPosition(m_DockPoint);
+        m_Move.SetOffset(m_HPMountOffset);
         // Float radius times double DAT_0639f518 (0.6), rounded once.
         m_Move.SetArrivalRange((float)(
             (double)m_DockPointRadius * ENTER_STATE9_RADIUS_SCALE));
 
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
-            m_Face.SetDirection(m_ApproachDirection);             // FUN_062d7590
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                       // FUN_062d88b0
+            m_Face.SetDirection(m_ApproachDirection);
+            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             return;
         }
         if ((m_TargetType & OBJ_JUMP_HOLE) != 0)
         {
-            m_Move.SetMode(MOVE_MODE_ENGINE);                          // FUN_062d5980
+            m_Move.SetMode(MOVE_MODE_ENGINE);
             // FUN_062d5a70 writes MoveIdea+0x59, not the original's unread byte at +0x58.
             m_Move.SetKillEngineOffBearing(0);
             m_Move.SetMaxThrustBearing(BitCast<float>(0x3eb2b8c3u)); // set_origin_h fold
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                       // FUN_062d88b0
-            m_Face.SetPosition(m_DockPoint);       // FUN_062d7560
+            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+            m_Face.SetPosition(m_DockPoint);
             return;
         }
         // No null test on m_BehaviorMgr.
         m_BehaviorMgr->LockManeuvers(true);
-        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);                           // FUN_062d88b0
+        m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
         if (m_StraightApproach != 0)
         {
-            m_Face.SetPosition(m_DockPoint);       // FUN_062d7560
-            m_Move.SetMode(MOVE_MODE_ENGINE);                          // FUN_062d5980
+            m_Face.SetPosition(m_DockPoint);
+            m_Move.SetMode(MOVE_MODE_ENGINE);
             return;
         }
         // +0x40c is a 3x3 Matrix: FUN_062d75c0 copies nine dwords.
         m_Face.SetBasis(m_DockOrient);
-        m_Move.SetMode(MOVE_MODE_TRADELANE);                              // FUN_062d5980
+        m_Move.SetMode(MOVE_MODE_TRADELANE);
         m_MaxApproachSpeed = 18.0f;                   // .data:DAT_063ebdb8
         if ((m_TargetType & OBJ_DOCKING_RING) != 0)
             break;
-        m_SysMgr->GunGroups.SetShieldActive(0);   // FUN_062e9a60
+        m_SysMgr->GunGroups.SetShieldActive(0);
         return;
     }
     case DOCK_STATE_COOLDOWN:
@@ -883,14 +887,14 @@ void CDockBehavior::EnterState(DockState newState)
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
         Disengage();
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_COMPLETED);   // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_COMPLETED);
         return;
     case DOCK_STATE_FAILED:
         // Same sequence, result 2.
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
         Disengage();
         m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_FAILED);   // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DOCK, pub::AI::DIRECTIVE_RESULT_FAILED);
         return;
     default:
         // States 3, 5, 0xa and out-of-range values only get the writes above.
@@ -898,7 +902,7 @@ void CDockBehavior::EnterState(DockState newState)
     }
 }
 
-// FUN_062c50e0.
+// Retail: 0x062c50e0
 void CDockBehavior::RefreshApproachState()
 {
     if (m_DockPortIndex < -1)   // signed
@@ -980,7 +984,7 @@ int CDockBehavior::UpdateApproachTail()
 {
     // Retail keeps the result in a stack local preset to 1 and stores it on every exit.
     m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
-    AdvancePreamble();  // FUN_062c47f0
+    AdvancePreamble();
 
     if (m_DockState == DOCK_STATE_GOTO)
     {
@@ -1018,7 +1022,7 @@ int CDockBehavior::UpdateApproachTail()
             (IsLiveWatchable(proxWatched) &&
              ((m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0)))
         {
-            m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);     // FUN_062d88b0
+            m_Move.SetStopStyle(MOVE_STOP_THROTTLE_CUT);
             m_Move.Commit();
             m_Face.Commit();
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
@@ -1157,7 +1161,7 @@ int CDockBehavior::UpdateApproachTail()
         // FUN_062da3f0 against .rdata:DAT_0639f534 (pi/16); unordered builds the spline.
         if (!(m_SplineMove.GetFaceAngle() < 0.19634955f))
         {
-            BuildFinalApproachSpline();       // FUN_062c56d0
+            BuildFinalApproachSpline();
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return m_UpdateResult;
         }
@@ -1181,7 +1185,6 @@ int CDockBehavior::UpdateApproachTail()
                 retreatPoint.y = (float)((double)m_ApproachDirection.y * -25.0 + m_DockPoint.y);
                 float const backZ = (float)((double)m_ApproachDirection.z * -25.0);
                 retreatPoint.z = (float)((double)backZ + m_DockPoint.z);
-                // FUN_062e53e0.
                 if (!IsPointOutsideHeadingCone(retreatPoint, m_OwnerContext, 0.0f))
                     break;
             }
@@ -1201,7 +1204,7 @@ int CDockBehavior::UpdateApproachTail()
             // FUN_062d4520 on m_BehaviorMgr.
             m_BehaviorMgr->QueueNotification(
                 m_OwnerContext, FORMATION_NOTIFY_UPDATE_FORMATION, 0.0f);
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);   // FUN_062d88b0
+            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             EnterState(DOCK_STATE_IN_TRADELANE);
             m_InTradeLane = 1;
             m_RequestPending = 1;
@@ -1268,7 +1271,7 @@ bool CDockBehavior::CheckCanProceed()
     {
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) == 0)
             break;
-        sys->SelfTarget.RefreshPos();   // FUN_062c47c0
+        sys->SelfTarget.RefreshPos();
         Vector delta;
         delta.x = sys->SelfTarget.CachedPos.x - m_DestPoint.x;
         delta.y = sys->SelfTarget.CachedPos.y - m_DestPoint.y;
@@ -1376,7 +1379,7 @@ void CDockBehavior::BuildFinalApproachSpline()
         formationOffset = rotated;
     }
 
-    sys->SelfTarget.RefreshPos();   // FUN_062c47c0
+    sys->SelfTarget.RefreshPos();
     m_Spline.P1.x = sys->SelfTarget.CachedPos.x + formationOffset.x;
     m_Spline.P1.y = sys->SelfTarget.CachedPos.y + formationOffset.y;
     m_Spline.P1.z = sys->SelfTarget.CachedPos.z + formationOffset.z;
@@ -1433,7 +1436,7 @@ void CDockBehavior::BuildFinalApproachSpline()
     m_Spline.P3.z = end.z + formationOffset.z;
 
     m_Spline.CalculateArclength();
-    m_SplineMove.SetSpline(&m_Spline);                                   // FUN_062da380
+    m_SplineMove.SetSpline(&m_Spline);
 }
 
 // Idea setters used above (MoveIdea.h, FaceIdea.h, SplineMoveIdea.h):
@@ -1445,8 +1448,9 @@ void CDockBehavior::BuildFinalApproachSpline()
 
 // .rdata:DAT_0639f518, a double in retail.
 double const CDockBehavior::ENTER_STATE9_RADIUS_SCALE = 0.6;
-// FUN_062c2ad0, receiver the proximity watcher: its far threshold (+0x0c), times its cruise
+// Receiver the proximity watcher: its far threshold (+0x0c), times its cruise
 // ratio (+0x10) when the byte argument is set. The caller rounds the result to float.
+// Retail: 0x062c2ad0
 float CDockBehavior::QueryHandleRange(void* handleField, int mode)
 {
     DockProximityWatcher const* const watcher = static_cast<DockProximityWatcher const*>(handleField);
@@ -1478,7 +1482,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     if (docking != nullptr)
         m_TargetWatcher.Set(docking);
 
-    m_TargetType = GetObjectTypeOrZero(   // FUN_062e6200
+    m_TargetType = GetObjectTypeOrZero(
         WatchedObject(m_TargetWatcher));
     m_LaneNextRing = objDB->FindVerifiedObject(reinterpret_cast<unsigned const*>(&m_DockOp.NextRingID));   // stored raw
     m_ApproachCleared = m_DockOp.HasDockPortIndex;
@@ -1487,7 +1491,7 @@ bool CDockBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     {
         m_RequestedDockPortIndex = m_DockOp.DockPortIndex;
         m_DockPortIndex = m_DockOp.DockPortIndex;
-        RefreshApproachState();                                     // FUN_062c50e0
+        RefreshApproachState();
     }
     else
     {

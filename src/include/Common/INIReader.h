@@ -81,7 +81,7 @@ typedef void* HANDLE;
 struct COMMON_API FileMap
 {
     FileMap();
-    // .text:06263310: close() inlined, then the string dtor.
+    // close() inlined, then the string dtor.
     ~FileMap();
 
     // .text:06262ac0 / .text:06262c00: copy (or assign) FileName, then copy the five
@@ -202,18 +202,18 @@ public:
     {
         struct Text
         {
-            int LineNum;                // +0x004
-            char Header[0x400];         // +0x008
-            char ValueName[0x400];      // +0x408
-            char ValueParams[0x400];    // +0x808
+            int LineNum;
+            char Header[0x400];
+            char ValueName[0x400];
+            char ValueParams[0x400];
         };
         // Offsets from the BINI view; a null pointer is saved as a negative offset.
         struct Bini
         {
-            int BlockOffset;            // +0x004
-            short ValueIndex;           // +0x008
-            int ValueOffset;            // +0x00c
-            int ParamsOffset;           // +0x010
+            int BlockOffset;
+            short ValueIndex;
+            int ValueOffset;
+            int ParamsOffset;
         };
 
         unsigned int Cursor;            // +0x000, both modes
@@ -274,7 +274,7 @@ public:
     COMMON_API void GetState(State& out) const;  // retail: get_state
     COMMON_API void SetState(State const& in);  // retail: set_state
     COMMON_API bool IsNumber(char const* candidate) const;  // retail: is_number
-    // .text:062ed730: `RET 4` -- the retail build compiled the link logging out.
+    // The retail build compiled the link logging out.
     COMMON_API void LogLink(char const* link) const;  // retail: log_link
 
 private:
@@ -292,7 +292,7 @@ private:
     {
         BiniFile();
 
-        bool Init();                                        // FUN_0630fbd0
+        bool Init();
         char const* FormatParam(unsigned int index);        // FUN_0630ff40
         void ReportMissingParam(unsigned int index) const;  // inlined in every getter
         BiniParam const* ParamAt(unsigned int index) const;
@@ -304,17 +304,17 @@ private:
         friend class INIReader;
 
     private:
-        BINI_Header const* m_FileHeader;  // +0x24
-        char const* m_StringBase;         // +0x28
-        BINI_Block const* m_Block;        // +0x2c
+        BINI_Header const* m_FileHeader;
+        char const* m_StringBase;
+        BINI_Block const* m_Block;
         short m_ValueIndex;               // +0x30 (MOVSX / INC word)
-        BINI_Value const* m_Value;        // +0x34
+        BINI_Value const* m_Value;
         BiniParam const* m_Params;       // +0x38, Value->ParamCount entries
-        char m_Joined[JOIN_CHARS];         // +0x3c (retail 0x100)
+        char m_Joined[JOIN_CHARS];
     };
 
-    bool ReadTextHeader();   // FUN_0630f3d0
-    bool ReadTextValue();    // LAB_0630f4e0
+    bool ReadTextHeader();
+    bool ReadTextValue();
     bool ReadBiniHeader();   // read_header's BINI branch (.text:06310082-06310166)
     double ValueAsNumber(unsigned int index); // get_value_float's x87 result
 

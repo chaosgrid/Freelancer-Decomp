@@ -3,7 +3,7 @@
 // LoadContentGameTables / UnloadContentGameTables are called by the GameSupport ctor and dtor
 // and load or release the tables of the other Content files. Implemented in GameTables.cpp.
 //
-// Retail: Content.dll, TU32 (06efe100-06efe8e0).
+// Retail: Content.dll.
 
 #pragma once
 

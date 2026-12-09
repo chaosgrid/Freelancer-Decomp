@@ -21,7 +21,8 @@ CNullBehavior::~CNullBehavior()
 {
 }
 
-// Slot 1, LAB_062d76a0: unconditionally succeeds and touches nothing, unlike every sibling.
+// Unconditionally succeeds and touches nothing, unlike every sibling.
+// Retail: 0x062d76a0
 bool CNullBehavior::SetContext(IObjRW* /*param1*/, IBehaviorManager* /*param2*/, SystemManager* /*Param3*/)
 {
     return true;

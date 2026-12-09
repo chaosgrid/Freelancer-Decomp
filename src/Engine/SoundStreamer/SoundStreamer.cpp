@@ -276,7 +276,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
     const HRESULT hr = CoInitialize(nullptr);
     if (FAILED(hr))
     {
-        FdumpStreamer(FDUMP_ERROR, 0x1B2, "SoundStreamer - Failed to CoInitialize."); // 06efe370
+        FdumpStreamer(FDUMP_ERROR, 0x1B2, "SoundStreamer - Failed to CoInitialize.");
         return false;
     }
 
@@ -293,7 +293,7 @@ bool CSoundStreamer::OpenOwnDirectSound()
         m_DirectSound = nullptr;
         CoUninitialize();
         m_CoInitialized = 0;
-        FdumpStreamer(FDUMP_ERROR, 0x1C7, "SoundStreamer - Failed to initialize Direct Sound."); // 06efe2d0
+        FdumpStreamer(FDUMP_ERROR, 0x1C7, "SoundStreamer - Failed to initialize Direct Sound.");
         return false;
     }
     const HRESULT coopHr = m_DirectSound->SetCooperativeLevel(m_Window, DSSCL_NORMAL);
@@ -306,7 +306,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
 {
     if (desc == nullptr || desc->Size != sizeof(StreamerInitDesc))
     {
-        FdumpStreamer(FDUMP_ERROR, 0x1A5, "SoundStreamer - Invalid parameters."); // 06efe254
+        FdumpStreamer(FDUMP_ERROR, 0x1A5, "SoundStreamer - Invalid parameters.");
         return 0;
     }
 
@@ -329,7 +329,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
     m_WorkerThread = CreateThread(nullptr, 0x1000, WorkerThreadProc, this, 0, &threadID);
     if (m_WorkerThread == nullptr)
     {
-        FdumpStreamer(FDUMP_ERROR, 0x21A, "SoundStreamer - failed to Create thread."); // 06efe278
+        FdumpStreamer(FDUMP_ERROR, 0x21A, "SoundStreamer - failed to Create thread.");
         if (m_DirectSound != nullptr)
         {
             m_DirectSound->Release();
@@ -347,7 +347,7 @@ int DACOM_API CSoundStreamer::InitializeDevice(StreamerInitDesc* desc)
         if (wait != 0)
             continue;
 
-        FdumpStreamer(FDUMP_ERROR, 0x20F, "SoundStreamer - failed to Activate thread."); // 06efe2a4
+        FdumpStreamer(FDUMP_ERROR, 0x20F, "SoundStreamer - failed to Activate thread.");
         // The handle is closed but m_WorkerThread keeps the stale value.
         CloseHandle(m_WorkerThread);
         if (m_DirectSound != nullptr)
@@ -469,7 +469,7 @@ unsigned long CSoundStreamer::PumpStreams()
             EnterCriticalSection(&m_Lock);
             StreamingSound* emptiest = nullptr;
             float bestBuffered = 60.0f;
-            const float threshold = 3.0f * 0.04f; // DAT_06efc16c * DAT_06efc1e0
+            const float threshold = 3.0f * 0.04f;
             StreamingSound** scan = m_ActiveBegin;
             while (scan != m_ActiveEnd)
             {
@@ -531,10 +531,10 @@ unsigned long CSoundStreamer::PumpStreams()
     return 1;
 }
 
+// Retail: 0x06ef3060
 void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fileSystem,
                                              unsigned long flags)
 {
-    // FUN_06ef3060.
     if (m_WorkerThread == nullptr)
         return nullptr;
 

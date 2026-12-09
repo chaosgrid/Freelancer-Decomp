@@ -18,7 +18,7 @@ const char* const g_GunCryptContainerName = "Gun2Key";
 // CryptContext
 // ---------------------------------------------------------------------------------------------
 
-// 0x10007470
+// Retail: 0x10007470
 CryptContext::CryptContext()
 {
     m_ContainerSet = 0;
@@ -28,7 +28,7 @@ CryptContext::CryptContext()
     m_ExchangeKey = 0;
 }
 
-// 0x10007490
+// Retail: 0x10007490
 CryptContext::~CryptContext()
 {
     if (m_ExchangeKey != 0)
@@ -38,7 +38,7 @@ CryptContext::~CryptContext()
     GunFree(m_ContainerName);
 }
 
-// 0x100074c0
+// Retail: 0x100074c0
 HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
 {
     if (m_ContainerName != nullptr)
@@ -51,7 +51,8 @@ HRESULT __stdcall CryptContext::SetContainer(const char* name, bool base)
     return S_OK;
 }
 
-// 0x10007ac0. Both calls ask for a PROV_RSA_FULL provider; flags 0, then CRYPT_NEWKEYSET.
+// Both calls ask for a PROV_RSA_FULL provider; flags 0, then CRYPT_NEWKEYSET.
+// Retail: 0x10007ac0
 HRESULT __stdcall CryptContext::Acquire(bool create)
 {
     if (!m_ContainerSet)
@@ -72,7 +73,7 @@ HRESULT __stdcall CryptContext::Acquire(bool create)
     return S_OK;
 }
 
-// 0x10007b90
+// Retail: 0x10007b90
 HRESULT __stdcall CryptContext::GetExchangeKey()
 {
     HRESULT result = S_OK;
@@ -92,8 +93,9 @@ HRESULT __stdcall CryptContext::GetExchangeKey()
     return result;
 }
 
-// 0x10007730. Blob must not be null; a received ConnectRes always carries one (a missing RSAKey
+// Blob must not be null; a received ConnectRes always carries one (a missing RSAKey
 // child fails its Parse with 0xC1121C04).
+// Retail: 0x10007730
 HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
 {
     const HRESULT result = Acquire(true);
@@ -108,7 +110,7 @@ HRESULT __stdcall CryptContext::ImportPublicKey(const GunBlob* blob)
     return result;
 }
 
-// 0x10007830
+// Retail: 0x10007830
 HRESULT __stdcall CryptContext::GenRandom(DWORD length, BYTE* buffer)
 {
     const HRESULT result = Acquire(true);
@@ -117,7 +119,7 @@ HRESULT __stdcall CryptContext::GenRandom(DWORD length, BYTE* buffer)
     return HRESULT_FROM_WIN32(GetLastError());
 }
 
-// 0x10007920
+// Retail: 0x10007920
 HRESULT __stdcall CryptContext::DeriveSessionKey(CryptKey** key, DWORD clientRandom, DWORD serverRandom)
 {
     DWORD data[2];
@@ -126,7 +128,7 @@ HRESULT __stdcall CryptContext::DeriveSessionKey(CryptKey** key, DWORD clientRan
     return DeriveKeyFromData(key, sizeof(data), reinterpret_cast<const BYTE*>(data));
 }
 
-// 0x10007950
+// Retail: 0x10007950
 HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, const BYTE* data)
 {
     HRESULT result = Acquire(true);
@@ -149,21 +151,22 @@ HRESULT __stdcall CryptContext::DeriveKeyFromData(CryptKey** key, DWORD length, 
 // CryptKey
 // ---------------------------------------------------------------------------------------------
 
-// 0x10007d70
+// Retail: 0x10007d70
 CryptKey::CryptKey(CryptContext* contextIn)
 {
     m_Context = contextIn;
     m_Key = 0;
 }
 
-// 0x10007d90
+// Retail: 0x10007d90
 CryptKey::~CryptKey()
 {
     if (m_Key != 0)
         CryptDestroyKey(m_Key);
 }
 
-// 0x10007da0. No salt flag: the Base provider gives a 40-bit RC4 key 11 zero salt bytes.
+// No salt flag: the Base provider gives a 40-bit RC4 key 11 zero salt bytes.
+// Retail: 0x10007da0
 HRESULT __stdcall CryptKey::DeriveFromData(const BYTE* data, DWORD length)
 {
     HRESULT result = S_OK;
@@ -212,7 +215,7 @@ HRESULT __stdcall CryptKey::ExportSimpleBlob(GunBlob** blob)
     return result;
 }
 
-// 0x10007fb0
+// Retail: 0x10007fb0
 HRESULT __stdcall CryptKey::Encrypt(BYTE* data, DWORD length, DWORD bufferSize, DWORD* written)
 {
     if (!CryptEncrypt(m_Key, 0, TRUE, 0, data, &length, bufferSize))

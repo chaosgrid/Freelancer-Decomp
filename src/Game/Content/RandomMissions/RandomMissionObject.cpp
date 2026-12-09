@@ -4,7 +4,7 @@
 //
 // Declared in RandomMissionObject.h.
 //
-// Retail: Content.dll, TU47 (06f4a780-06f4ed80).
+// Retail: Content.dll.
 
 #include "RandomMissionObject.h"
 
@@ -28,7 +28,7 @@
 #include "Encounters/RandomEncounters.h"   // TU31 classes
 #include "Core/ContentRef.h"          // RefHandle (FUN_06f28e10 holders)
 #include "Core/RandomIndex.h"
-#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
+#include "SpaceSupport/SpacePaths.h"
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
@@ -37,7 +37,7 @@
 #include "Server/Controller.h"
 #include "Common/Csys.h"        // Transform, Matrix (pub::SpaceObj::GetEmptyPos / GetLocation)
 #include "Server/SpaceObjInfo.h"     // pub::SpaceObj::IsPosEmpty / GetEmptyPos
-#include "Server/GameObjectEvents.h" // ObjectDestroyedMessage
+#include "Server/GameObjectEvents.h"
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
 
@@ -130,7 +130,8 @@ CRandomMissionObject::~CRandomMissionObject()
     --g_RmMissionObjectCount;
 }
 
-// LAB_06f4b650. No null test on the record.
+// No null test on the record.
+// Retail: 0x06f4b650
 CMissionPlayer* CRandomMissionObject::GetOrCreatePlayer(unsigned int inPlayerID)
 {
     CMissionPlayer* record = CMissionObject::GetOrCreatePlayer(inPlayerID);
@@ -178,7 +179,8 @@ void CRandomMissionObject::AddPlayerName(std::wstring const& name)
         m_PlayerNames.insert(m_PlayerNames.end(), name);
 }
 
-// LAB_06f4b680. The TU38 body is reached from OnStateEvent.
+// The TU38 body is reached from OnStateEvent.
+// Retail: 0x06f4b680
 void CRandomMissionObject::HandleMissionMessage(pub::Controller::Message messageID,
                                                 void const* messageParms)
 {
@@ -205,13 +207,13 @@ void CRandomMissionObject::OnMissionSucceed()
     CMissionObject::OnMissionSucceed();
 }
 
-// LAB_06f4b6c0.
+// Retail: 0x06f4b6c0
 std::vector<CContentPlayerState*>* CRandomMissionObject::GetPlayerStates()
 {
     return &m_PlayerStates;
 }
 
-// LAB_06f4b6d0.
+// Retail: 0x06f4b6d0
 std::map<unsigned int, CContentPlayerState*>* CRandomMissionObject::GetPlayerStateMap()
 {
     return &m_PlayerStateMap;
@@ -252,21 +254,21 @@ bool CRandomMissionObject::UpdatePlayerCountObjective(CMissionPlayer* player, bo
     return *changed;
 }
 
-// LAB_06f4bd00.
+// Retail: 0x06f4bd00
 int CRandomMissionObject::DecrementPlayerCount()
 {
     --m_PlayerCount;
     return m_PlayerCount;
 }
 
-// LAB_06f4bd10.
+// Retail: 0x06f4bd10
 int CRandomMissionObject::IncrementPlayerCount()
 {
     ++m_PlayerCount;
     return m_PlayerCount;
 }
 
-// LAB_06f4bd20.
+// Retail: 0x06f4bd20
 int CRandomMissionObject::GetPlayerCount()
 {
     return m_PlayerCount;
@@ -333,7 +335,7 @@ void CRandomMissionObject::RemoveMissionPlayer(unsigned int inPlayerID, int reas
     state->EndLiveMission(ControllerID, VNPC_MISSION_FAILED, false);
 }
 
-// FUN_06f4b6e0.
+// Retail: 0x06f4b6e0
 void CRandomMissionObject::RefreshAllObjectives()
 {
     for (int index = 0; index < (int)m_PlayerStates.size(); ++index)
@@ -481,7 +483,7 @@ void CRandomMissionObject::ChangePlayerReputation(unsigned int inPlayerID, unsig
     ApplyFactionReputationChange(reputation, delta, group, empathy);
 }
 
-// LAB_06f4cf50.
+// Retail: 0x06f4cf50
 void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
                                                         float delta)
 {
@@ -490,7 +492,7 @@ void CRandomMissionObject::ChangePlayerReputationAlways(unsigned int inPlayerID,
     ApplyFactionReputationChange(reputation, delta, group, true);
 }
 
-// FUN_06f4cf80.
+// Retail: 0x06f4cf80
 void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta, bool empathy)
 {
     for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
@@ -498,7 +500,7 @@ void CRandomMissionObject::ChangeGroupReputation(unsigned int group, float delta
         ChangePlayerReputation(it->first, group, delta, false, empathy);
 }
 
-// FUN_06f4d010.
+// Retail: 0x06f4d010
 void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float delta)
 {
     for (std::map<unsigned int, CContentPlayerState*>::iterator it = m_PlayerStateMap.begin();
@@ -506,8 +508,9 @@ void CRandomMissionObject::ChangeGroupReputationAlways(unsigned int group, float
         ChangePlayerReputationAlways(it->first, group, delta);
 }
 
-// FUN_06f4d090. Retail quirk: the walk from the name's first entry runs to the END of the
+// Retail quirk: the walk from the name's first entry runs to the END of the
 // multimap, not of the name's range: any entry from there on with value Group answers true.
+// Retail: 0x06f4d090
 bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned int group)
 {
     std::wstring name;
@@ -523,8 +526,9 @@ bool CRandomMissionObject::HasReputationEntry(unsigned int inPlayerID, unsigned 
     return false;
 }
 
-// FUN_06f4be60. pub::GetSystem writes into the argument slot, so a failed lookup compares
+// pub::GetSystem writes into the argument slot, so a failed lookup compares
 // equal to SystemId.
+// Retail: 0x06f4be60
 void CRandomMissionObject::UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID)
 {
     std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(inPlayerID);
@@ -571,7 +575,8 @@ void CRandomMissionObject::RejoinPlayer(unsigned int inPlayerID)
     }
 }
 
-// FUN_06f4c610: alone in his group, the player aborts the mission.
+// Alone in his group, the player aborts the mission.
+// Retail: 0x06f4c610
 void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* inPlayerID)
 {
     std::map<unsigned int, CContentPlayerState*>::iterator entry = m_PlayerStateMap.find(*inPlayerID);
@@ -585,7 +590,8 @@ void CRandomMissionObject::OnPlayerLeftGroup(unsigned int const* inPlayerID)
         FailMission(RM_FAIL_LEFT_GROUP);
 }
 
-// FUN_06f4caa0. Unlike the ctor, the two mission messages are not broadcast.
+// Unlike the ctor, the two mission messages are not broadcast.
+// Retail: 0x06f4caa0
 void CRandomMissionObject::AddGroupMember(unsigned int inPlayerID)
 {
     if (m_PlayerStateMap.find(inPlayerID) != m_PlayerStateMap.end())

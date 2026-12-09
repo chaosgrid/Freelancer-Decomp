@@ -1,15 +1,15 @@
 // The NN path objective state of a mission (MissionNNPath, held by the TU21 script mission) and
 // its legs (NNPathLeg). The bodies are in MissionNNPath.cpp.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Server/Controller.h"          // pub::Controller::Message
+#include "Server/Controller.h"
 
-#include "MissionObjective.h"  // MissionOwnedObjectiveList
+#include "MissionObjective.h"
 #include "Common/FixedString.h"
-#include "Math/Math3D.h"                // Vector
+#include "Math/Math3D.h"
 #include "Server/Pub.h"
 
 #include <cstdio>
@@ -31,11 +31,11 @@ enum NNPathLegKind
 // with ObjectB's), a kind 1 leg one objective at PointB with the path target's reputation.
 struct NNPathLeg
 {
-    int Kind;                                             // +0x00
-    Vector PointA;                                        // +0x04
-    Vector PointB;                                        // +0x10
-    unsigned int ObjectA;                                 // +0x1c
-    unsigned int ObjectB;                                 // +0x20
+    int Kind;
+    Vector PointA;
+    Vector PointB;
+    unsigned int ObjectA;
+    unsigned int ObjectB;
 };
 
 // MissionNNPath::State.
@@ -56,19 +56,18 @@ enum NNPathState
 // is TU38; Rebuild builds the legs with TU53 BuildNNPath (FUN_06f5ea40, SpacePaths.h).
 struct MissionNNPath
 {
-    // FUN_06f1be20: returns State.
+    // Returns State.
     int HandleMessage(pub::Controller::Message messageID, void const* messageParms);
-    // FUN_06f1c3f0: "nnpath = ..." line of the trigger save.
+    // "nnpath = ..." line of the trigger save.
     void Save(FILE* file);
-    // FUN_06f1c430: the "nnpath" key of the trigger load; starts the path.
+    // The "nnpath" key of the trigger load; starts the path.
     void Load(INIReader* reader, CMissionObject* inMission);
     // FUN_06f1c530: resolve the destination, rebuild the legs (FUN_06f5ea40) and the type 5
     // objectives (mission slot 11).
     void Rebuild();
-    // FUN_06f1c7c0: send the path objectives (all but the first with bSkipFirst) to the
+    // Send the path objectives (all but the first with bSkipFirst) to the
     // mission's player; bLaunched picks the first objective's type when the path is running.
     void SendObjectives(bool skipFirst, bool launched);
-    // FUN_06f1c990.
     void Reset();
 
     bool IsActive() const { return m_Active != 0; }
@@ -86,7 +85,7 @@ private:
     unsigned int m_TargetObjectID = 0;                      // +0x20 resolved from Label
     float m_TargetRadius = 0.0f;                            // +0x24 pub::SpaceObj::GetRadius of the target
     FixedString<0x30> m_Label = {0, {0}};                       // +0x28 Act_NNPath s2 (object label)
-    std::list<NNPathLeg> m_Legs;                           // +0x5c
+    std::list<NNPathLeg> m_Legs;
     int m_TravelIDs = 1;                                    // +0x68 Act_NNPath i0: ids of the path objectives
     int m_TargetIDs = 1;                                    // +0x6c Act_NNPath i1: ids once the target is one leg away
     unsigned int m_SystemID = 0;                            // +0x70 Act_NNPath s3/s5 (else the player's system)

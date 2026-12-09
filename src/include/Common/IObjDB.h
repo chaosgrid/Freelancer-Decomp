@@ -44,8 +44,8 @@ struct ObjDBCursor
     {
     }
 
-    void* Node;    // +0x00
-    void* List;    // +0x04
+    void* Node;
+    void* List;
     unsigned Mask; // +0x08 the object types to visit
 };
 

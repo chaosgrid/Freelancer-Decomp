@@ -26,11 +26,11 @@ struct TexShape;
 // (Y grows downwards as negative values), hot = the mouse is over it (slot 11).
 struct ScrollHitRect
 {
-    float x0;          // +0x00
-    float y0;          // +0x04
-    float x1;          // +0x08
-    float y1;          // +0x0c
-    bool Hot;         // +0x10
+    float x0;
+    float y0;
+    float x1;
+    float y1;
+    bool Hot;
 };
 
 class CUIScroll : public CWinControl
@@ -38,7 +38,6 @@ class CUIScroll : public CWinControl
 public:
     // FUN_00595420.
     CUIScroll();
-    // FUN_00595800.
     ~CUIScroll() override;
 
     // slot 4 (+0x10) — LAB_005971e0 (RET 4). Inside (0..W, 0..-H) tells the parent.
@@ -51,39 +50,33 @@ public:
 
     // slot 11 (+0x2c) — LAB_00596050. Then the hit rects' hover flags from the cached mouse ray.
     void Update() override;
-    // slot 13 (+0x34) — LAB_00596450.
     void Draw() override;
     // slot 14 (+0x38) — LAB_00596b90 (RET 4): thumb drag.
     void MouseOver(Vector const* ray) override;
-    // slot 16 (+0x40) — LAB_00596d20 (RET 4).
     void MouseLeave(Vector const* ray) override;
-    // slot 19 (+0x4c) — LAB_00596d30 (RET 4).
     bool MouseEvent(Win3DMouseEvent const* event) override;
     // slot 42 (+0xa8) — LAB_00597350 (RET 0xc): 6 scroll offset, 0x37 range, 0x38 value,
     // 0x3b get value, else WinControl's.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
-    // FUN_00595840 — rebuild the five part rects from the size, range and value.
+    // Rebuild the five part rects from the size, range and value.
     void Relayout();
-    // FUN_00595ca0 — clamp min <= max, page, value into range.
+    // Clamp min <= max, page, value into range.
     void ClampValues();
-    // FUN_00595d60 (RET 8) — +0x3c0 = Min, +0x3c4 = Max, clamp, relayout.
+    // +0x3c0 = Min, +0x3c4 = Max, clamp, relayout.
     void SetRange(float minimum, float maximum);
-    // FUN_00595d90 (RET 8).
     void GetRange(float* outMin, float* outMax) const;
-    // FUN_00595db0 (RET 4) — +0x3c8 = Value, clamp, relayout; returns 1.
+    // +0x3c8 = Value, clamp, relayout; returns 1.
     bool SetValue(float value);
-    // FUN_00595de0 (RET 4) — +0x3cc = +0x428 = Page, clamp, relayout; returns 1.
+    // +0x3cc = +0x428 = Page, clamp, relayout; returns 1.
     bool SetPage(float page);
-    // FUN_00595e10 (RET 4) — +0x3d0 = Step, clamp, relayout; returns 1.
+    // +0x3d0 = Step, clamp, relayout; returns 1.
     bool SetStep(float step);
-    // FUN_00595e30 (RET 8) — +0x334 / +0x338, arrow size = min * 0.2, relayout.
+    // +0x334 / +0x338, arrow size = min * 0.2, relayout.
     void SetSize(float width, float height);
-    // FUN_00595f30 (RET 8) — +0x40c / +0x410.
     void SetArrowColors(unsigned long const* idle, unsigned long const* hot);
-    // FUN_00595f50 (RET 8) — +0x414 / +0x418.
     void SetBarColors(unsigned long const* idle, unsigned long const* hot);
-    // FUN_005972d0 (RET 4) — move by the change of the scroll offset (+0x41c).
+    // Move by the change of the scroll offset (+0x41c).
     void SetScrollOffset(Vector const* offset);
 
     // +0x3b4 — retail callers write the byte directly.
@@ -96,16 +89,15 @@ public:
     void SetActiveField(bool active) { m_Active = active; }
     void SetCustomColorField(bool customColor) { m_CustomColorFlag = customColor; }
 
-    // FUN_00595dd0
     float GetValue() const { return m_Value; }
-    // FUN_00597550 (RET 4) — +0x42c = the byte argument; no relayout.
+    // +0x42c = the byte argument; no relayout.
     void SetHorizontal(bool horizontal) { m_Horizontal = horizontal; }
 
 protected:
-    // FUN_00596140 (RET 0xc) — vertical arrow triangle in Rect, pointing up when bUp; drawn only
+    // Vertical arrow triangle in Rect, pointing up when bUp; drawn only
     // when bDraw. Always leaves the current colour at +0x414 (hot) or +0x40c.
     void DrawArrowVertical(ScrollHitRect const* rect, bool draw, bool up);
-    // FUN_005962c0 (RET 0xc) — the same for a horizontal scrollbar, pointing left when bLeft.
+    // The same for a horizontal scrollbar, pointing left when bLeft.
     void DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool left);
     // The model-view bind and the seven render states both draws open with.
     void BeginDraw();
@@ -126,7 +118,7 @@ protected:
     ScrollHitRect m_BottomArrow;       // +0x350 — down (right) arrow
     ScrollHitRect m_TrackBefore;       // +0x364 — track before the thumb
     ScrollHitRect m_TrackAfter;        // +0x378 — track after the thumb
-    ScrollHitRect m_Thumb;             // +0x38c
+    ScrollHitRect m_Thumb;
     // +0x3a0 allocator byte, +0x3a4..+0x3ac vector — {&m_TopArrow, &m_BottomArrow, &Thumb_}.
     std::vector<ScrollHitRect*> m_HitRects;
     float m_ArrowSize;                  // +0x3b0 — min(Width, Height) * 0.2
@@ -137,17 +129,17 @@ protected:
                                        //          down by the frame time and repeats below 0
     float m_RangeMin;                   // +0x3c0 — payload +0x08
     float m_RangeMax;                   // +0x3c4 — payload +0x0c
-    float m_Value;                      // +0x3c8
+    float m_Value;
     float m_Page;                       // +0x3cc — payload +0x10
     float m_Step;                       // +0x3d0 — payload +0x14
-    bool m_Dragging;                   // +0x3d4
-    float m_DragOffset;                 // +0x3d8
+    bool m_Dragging;
+    float m_DragOffset;
     Transform m_InverseLayout;          // +0x3dc — ctor identity; SetPosition inverse of +0x3c
-    unsigned long m_ArrowIdleColor;     // +0x40c — DAT_00679bb0
-    unsigned long m_ArrowHotColor;      // +0x410 — DAT_00679bb0
-    unsigned long m_BarIdleColor;       // +0x414 — DAT_00679bb0
-    unsigned long m_BarHotColor;        // +0x418 — DAT_00679bb0
-    Vector m_ScrollOffset;            // +0x41c
+    unsigned long m_ArrowIdleColor;
+    unsigned long m_ArrowHotColor;
+    unsigned long m_BarIdleColor;
+    unsigned long m_BarHotColor;
+    Vector m_ScrollOffset;
     float m_DefaultPage;                // +0x428 — ctor +0x3cc (0), payload +0x10, SetPage
     bool m_Horizontal;                 // +0x42c — payload +0x18
 };
@@ -157,9 +149,7 @@ protected:
 class CUICycle : public CUIScroll
 {
 public:
-    // slot 13 (+0x34) — LAB_00597560.
     void Draw() override;
-    // slot 19 (+0x4c) — LAB_00597760 (RET 4).
     bool MouseEvent(Win3DMouseEvent const* event) override;
 };
 

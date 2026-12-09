@@ -29,21 +29,21 @@ CUIWinObject::CUIWinObject()
     }
 }
 
+// Retail: 0x0059cf70
 CUIWinObject::~CUIWinObject()
 {
-    // FUN_0059cf70.
 }
 
+// Retail: 0x0059ab10
 void CUIWinObject::SetPosition(Vector const* newPosition)
 {
-    // LAB_0059ab10 (RET 4).
     CWinObject::SetPosition(newPosition);
     m_MeshHolder.Update();
 }
 
+// Retail: 0x0059a900
 void CUIWinObject::SetTransform(Transform const* newXform)
 {
-    // LAB_0059a900 (RET 4).
     Transform const& block = *newXform;
 
     // Keep the page placement at +0xb8.
@@ -93,9 +93,9 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     SetPosition(&position);
 }
 
+// Retail: 0x0059a760
 bool CUIWinObject::Create(CWin3D* newParent, void* payload)
 {
-    // FUN_0059a760 (RET 8).
     if (payload == nullptr)
         return false;
 

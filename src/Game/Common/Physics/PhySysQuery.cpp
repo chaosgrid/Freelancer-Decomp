@@ -18,8 +18,9 @@ using namespace CmnPhySys;
 // Mass / Inertia
 // ============================================================================
 
-// FUN_062841c0. No pointer is tested. change_mass scales the inertia by NewMass / Mass, then
+// No pointer is tested. change_mass scales the inertia by NewMass / Mass, then
 // the saved pre-scale inertia is written back: only the mass changes.
+// Retail: 0x062841c0
 void __cdecl PhySys::SetMass(CObject* object, float mass)
 {
     IVP_Core* const core = object->BodyPtr->core;
@@ -28,20 +29,23 @@ void __cdecl PhySys::SetMass(CObject* object, float mass)
     object->BodyPtr->core->set_rotation_inertia(&savedInertia);
 }
 
-// FUN_06284220. Nothing tested.
+// Nothing tested.
+// Retail: 0x06284220
 float __cdecl PhySys::GetMass(CObject const* object)
 {
     return object->BodyPtr->core->Mass;
 }
 
-// FUN_06284240. Nothing tested.
+// Nothing tested.
+// Retail: 0x06284240
 void __cdecl PhySys::SetMomentOfInertia(CObject* object, Vector const& inertia)
 {
     Vector const copy = inertia;
     object->BodyPtr->core->set_rotation_inertia(&copy);
 }
 
-// FUN_06284290. Nothing tested.
+// Nothing tested.
+// Retail: 0x06284290
 Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 {
     IVP_Core const* const core = object->BodyPtr->core;
@@ -56,7 +60,8 @@ Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 // Damping
 // ============================================================================
 
-// FUN_06285570. Nothing tested.
+// Nothing tested.
+// Retail: 0x06285570
 void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector& outAngular)
 {
     IVP_Core const* const core = object->BodyPtr->core;
@@ -66,8 +71,9 @@ void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector&
     outAngular.z = core->RotSpeedDamp.z;
 }
 
-// FUN_062855c0. The angular triple is copied as four dwords; retail's fourth (+0x30) is an
+// The angular triple is copied as four dwords; retail's fourth (+0x30) is an
 // unwritten stack slot, the port stores 0.
+// Retail: 0x062855c0
 void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& angular)
 {
     IVP_Core* const core = object->BodyPtr->core;
@@ -122,7 +128,8 @@ void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
     object->BodyPtr->async_add_speed_object_ws(&speedWs);
 }
 
-// FUN_062857a0. Nothing tested.
+// Nothing tested.
+// Retail: 0x062857a0
 Vector __cdecl PhySys::GetAngularVelocityOS(CObject const* object)
 {
     IVP_Core const* const core = object->BodyPtr->core;
@@ -156,21 +163,22 @@ void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, V
     object->BodyPtr->async_push_object_ws(&pointWs, &impulseWs);
 }
 
-// FUN_06285680. Nothing tested.
+// Nothing tested.
+// Retail: 0x06285680
 void __cdecl PhySys::LinearImpulse(CObject* object, Vector const& direction, float magnitude)
 {
     Vector const copy = direction;
     object->BodyPtr->core->push_core_linear(&copy, magnitude);
 }
 
-// FUN_062856c0
+// Retail: 0x062856c0
 void __cdecl PhySys::AngularImpulse(CObject* object, Vector const& axis, float magnitude)
 {
     Vector const copy = axis;
     object->BodyPtr->core->push_core_angular_ws(&copy, magnitude);
 }
 
-// FUN_06285700
+// Retail: 0x06285700
 void __cdecl PhySys::AngularImpulseOS(CObject* object, Vector const& axis, float magnitude)
 {
     Vector const copy = axis;
@@ -191,7 +199,8 @@ void __cdecl PhySys::Wakeup(CObject* object)
 // Collision state
 // ============================================================================
 
-// FUN_062858c0: the manager is not tested.
+// The manager is not tested.
+// Retail: 0x062858c0
 bool __cdecl PhySys::GetCollisionState(CObject const* object)
 {
     if (object->BodyPtr == nullptr)
@@ -199,7 +208,7 @@ bool __cdecl PhySys::GetCollisionState(CObject const* object)
     return object->CollisionStateMgr->GetDesiredCollisionState();
 }
 
-// FUN_062858e0
+// Retail: 0x062858e0
 void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
 {
     if (object->BodyPtr == nullptr)
@@ -207,13 +216,15 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
     object->CollisionStateMgr->EnableCollisions(enable, true);
 }
 
-// FUN_06284e10. Nothing tested.
+// Nothing tested.
+// Retail: 0x06284e10
 char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
 {
     return object->BodyPtr->name;
 }
 
-// FUN_06284e20: then the body rechecks its collision filter. Nothing tested.
+// Then the body rechecks its collision filter. Nothing tested.
+// Retail: 0x06284e20
 void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 {
     IVP_Real_Object* const body = object->BodyPtr;
@@ -225,7 +236,8 @@ void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 // Center of mass / Radius
 // ============================================================================
 
-// FUN_06284570. No null tests.
+// No null tests.
+// Retail: 0x06284570
 Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 {
     IVP_U_Matrix world;
@@ -264,10 +276,11 @@ Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 // Helpers local to this file.
 namespace
 {
-    // FUN_062842e0 (cdecl): the radius of Object's own body. False without a body. A body with
+    // The radius of Object's own body. False without a body. A body with
     // a phantom controller answers true and leaves *OutRadius alone. Otherwise *OutRadius =
     // extra_radius + the shape radius: object_type 2 asks the surface manager for the radius around
     // its mass centre, object_type 3 takes |shift_core_f_object|.
+    // Retail: 0x062842e0
     bool PhySys_GetBodyRadius(CObject const* object, float* outRadius)
     {
         IVP_Real_Object* const body = object->BodyPtr;
@@ -307,13 +320,13 @@ namespace
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
                                    bool includeChildren, uint32_t useHullSlot);
 
-    // FUN_06284390 (cdecl).
     // Retail quirk kept: the radius lives in the UseHull argument's own stack slot and the hull
     // flag in the low byte of the Object argument's slot. A path that writes neither
     // (GetBodyRadius without a body or for a phantom body, an unknown mode) keeps the argument
     // bits: the radius is UseHullSlot read as a float (1.4e-45f from GetRadiusR), the flag the
     // Object pointer's low byte. On the recursive calls those bits are an object address, so
     // the values differ from retail's.
+    // Retail: 0x06284390
     float PhySys_GetRadius(CObject const* object, bool includeChildren, uint32_t useHullSlot, Vector& outCenter)
     {
         float radius;                                       // the UseHull slot
@@ -375,8 +388,9 @@ namespace
         return radius;
     }
 
-    // FUN_06284480 (cdecl): the largest `child radius + distance(child centre, Center)` over
+    // The largest `child radius + distance(child centre, Center)` over
     // Instance's children; instances of Owner itself are descended into.
+    // Retail: 0x06284480
     float PhySys_GetChildrenRadius(Vector const& center, CObject const* owner, long instance,
                                    bool includeChildren, uint32_t useHullSlot)
     {
@@ -409,7 +423,7 @@ namespace
     }
 } // namespace
 
-// FUN_06284370
+// Retail: 0x06284370
 float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Vector& outCenter)
 {
     return PhySys_GetRadius(object, includeChildren, 1, outCenter);
@@ -422,7 +436,8 @@ float __cdecl PhySys::GetRadiusR(CObject const* object, bool includeChildren, Ve
 // Helpers local to this file.
 namespace
 {
-    // FUN_06284f70, called with the nine elements pushed in column order: the transpose.
+    // Called with the nine elements pushed in column order: the transpose.
+    // Retail: 0x06284f70
     Matrix PhySys_Transpose(Matrix const& m)
     {
         Matrix out;
@@ -434,9 +449,10 @@ namespace
         return out;
     }
 
-    // FUN_06284fc0 (cdecl): beams Object's body to NewXform, carries every attached phantom
+    // Beams Object's body to NewXform, carries every attached phantom
     // along (its offset kept in the object's old frame), then the object takes NewXform and its
     // jointed children are re-posed.
+    // Retail: 0x06284fc0
     void PhySys_BeamObject(CObject* object, Transform const* newXform, bool optimize)
     {
         CI3DMathEngine* const math = Acquire3DMathEngine();
@@ -532,7 +548,7 @@ namespace
     }
 } // namespace
 
-// FUN_06284e50
+// Retail: 0x06284e50
 void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& orient, bool flag)
 {
     Transform newXform;
@@ -557,9 +573,10 @@ void __cdecl PhySys::BeamR(CObject* object, Vector const& pos, Matrix const& ori
 // Helpers local to this file.
 namespace
 {
-    // FUN_06289c90 (cdecl): Template's ray against Object's body only; nearest hit first, at
+    // Template's ray against Object's body only; nearest hit first, at
     // most MaxHits, client-less hits skipped. Unlike PhysicalSystem::FindRayCollisions, x stays
     // on the x87 stack and no normal is written.
+    // Retail: 0x06289c90
     int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* vpRaySolverTemplate,
                                       PhySys::RayHit* hits, int maxHits)
     {
@@ -619,7 +636,7 @@ int __cdecl PhySys::FindRayCollisions(unsigned systemID, Vector const& from, Vec
     return systemIt->second.FindRayCollisions(from, to, hits, maxHits);
 }
 
-// FUN_06289ef0
+// Retail: 0x06289ef0
 int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector const& to,
                                       RayHit* hits, int maxHits)
 {
@@ -648,8 +665,9 @@ int __cdecl PhySys::FindRayIntersect(CObject* object, Vector const& from, Vector
     return PhySys_FindRayIntersectObject(object, &vpRaySolverTemplate, hits, maxHits);
 }
 
-// FUN_06289ff0 (cdecl). No miss test, unlike PhySys::FindRayCollisions: a miss queries the
+// No miss test, unlike PhySys::FindRayCollisions: a miss queries the
 // head node's unconstructed storage (retail quirk, see PhySys_FindSystem).
+// Retail: 0x06289ff0
 int __cdecl PhySys::FindSphereCollisions(unsigned systemID, Vector const& center, float radius,
                                           CObject** outObjects, int maxObjects)
 {

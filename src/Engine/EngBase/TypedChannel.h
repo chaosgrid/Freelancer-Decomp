@@ -18,13 +18,13 @@ struct CTypedChannel
 
     // Base table 066294ac.
     virtual unsigned long Interpolate(float* out, const float* left, const float* right, double alpha); // LAB_0661b820 (+0x00)
-    virtual unsigned long BindHeader(const PlayHeader* header);                                       // FUN_0661af30 (+0x04)
+    virtual unsigned long BindHeader(const PlayHeader* header);
     virtual unsigned long Apply(const float* left, const float* right, double alpha);                  // LAB_0661b810 (+0x08)
-    virtual unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha); // LAB_0661b820 (+0x0C)
+    virtual unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha);
     virtual unsigned long SetTime(float time);
     virtual unsigned long GetType();
     virtual unsigned long CopySampled(float* out);
-    virtual unsigned long BindMap(unsigned long* map, void* bind);                                     // FUN_0661adc0 (+0x1C)
+    virtual unsigned long BindMap(unsigned long* map, void* bind);
     virtual unsigned long SetOverlayPos(const Vector* pos);
     virtual unsigned long SetOverlayExtra(const Matrix* extra);
     virtual unsigned long AddOverlayPos(const Vector* delta);
@@ -73,13 +73,13 @@ struct CTypedChannel
     void ApplyFromArchetype();
     unsigned long Tick(float dt);
 
-    // FUN_0661af70. Defined in TypedChannel.cpp.
+    // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TimePlayable(const float* time);
 
-    // FUN_0661ad90. Defined in TypedChannel.cpp.
+    // Defined in TypedChannel.cpp.
     unsigned long DACOM_API TryBindIfTimeValid(const PlayHeader* header);
 
-    // FUN_0661b120. Defined in TypedChannel.cpp.
+    // Defined in TypedChannel.cpp.
     unsigned long Collect(float t0, float t1, unsigned long mode, float* buf, unsigned long cap,
                           unsigned long* count);
 
@@ -97,7 +97,7 @@ struct CTypedChannel
     }
 
 private:
-    // FUN_0661acd0 (thiscall), called by both constructors. Defined in TypedChannel.cpp.
+    // Called by both constructors. Defined in TypedChannel.cpp.
     void ResetPlayState();
 };
 
@@ -111,17 +111,17 @@ struct CScalarTypedChannel : CTypedChannel
     explicit CScalarTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
     unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override; // LAB_0661b8a0
-    unsigned long GetType() override;                                                         // LAB_0661b870
-    unsigned long CopySampled(float* out) override;                                           // LAB_06612190
-    unsigned long BindMap(unsigned long* map, void* bind) override;                           // FUN_0661b830
-    float* GetSampled() override;                                                             // LAB_066121a0
+    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() override;
+    unsigned long CopySampled(float* out) override;
+    unsigned long BindMap(unsigned long* map, void* bind) override;
+    float* GetSampled() override;
 
 private:
-    float m_Sampled[1];                                // +0x3C
+    float m_Sampled[1];
     // Retail +0x40: 0xFFFFFFFF at construction, the bound instance's joint type (IEngine+0xC4
     // result [0]) after slot 7 FUN_0661b830, tested `== 2` by the slot 3 wrap-lerp LAB_0661b8a0.
-    unsigned long m_JointType;                         // +0x40
+    unsigned long m_JointType;
 };
 
 // Type 2, operator new 0x48, table 06629168: a three-float vector sampled at +0x3C.
@@ -131,13 +131,13 @@ struct CVectorTypedChannel : CTypedChannel
     explicit CVectorTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
     unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override; // LAB_0661cfa0
-    unsigned long GetType() override;                                                         // LAB_0661d040
-    unsigned long CopySampled(float* out) override;                                           // LAB_066121d0
-    float* GetSampled() override;                                                             // LAB_066121a0
+    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() override;
+    unsigned long CopySampled(float* out) override;
+    float* GetSampled() override;
 
 private:
-    Vector m_Sampled;                                  // +0x3C
+    Vector m_Sampled;
 };
 
 // Type 4, operator new 0x4C, table 0662912c: a quaternion sampled at +0x3C.
@@ -147,13 +147,13 @@ struct CQuatTypedChannel : CTypedChannel
     explicit CQuatTypedChannel(struct CChannelArchetypeObject* newArchetype);
 
     unsigned long Apply(const float* left, const float* right, double alpha) override;          // LAB_0661b880
-    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override; // LAB_0661b950
-    unsigned long GetType() override;                                                         // LAB_0661b940
-    unsigned long CopySampled(float* out) override;                                           // LAB_066121b0
-    float* GetSampled() override;                                                             // LAB_066121a0
+    unsigned long InterpolatePose(float* out, const float* left, const float* right, double alpha) override;
+    unsigned long GetType() override;
+    unsigned long CopySampled(float* out) override;
+    float* GetSampled() override;
 
 private:
-    Quaternion m_Sampled;                              // +0x3C
+    Quaternion m_Sampled;
 };
 
 // Type 6, operator new 0x94, table 066290f0: position + orientation.
@@ -180,11 +180,11 @@ struct CPosQuatTypedChannel : CTypedChannel
     const Quaternion& GetAppliedQuat() const { return m_AppliedQuat; }
 
 private:
-    Matrix m_Orientation;                             // +0x3C
-    Vector m_Delta;                                    // +0x60
-    Vector m_StepDelta;                                // +0x6C (LAB_0661c320)
-    Vector m_AppliedPos;                               // +0x78
-    Quaternion m_AppliedQuat;                          // +0x84
+    Matrix m_Orientation;
+    Vector m_Delta;
+    Vector m_StepDelta;
+    Vector m_AppliedPos;
+    Quaternion m_AppliedQuat;
 
 private:
     // Steps the retail functions inline twice (TypedChannel.cpp): one sampling pass of

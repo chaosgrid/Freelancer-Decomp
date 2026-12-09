@@ -14,12 +14,12 @@
 // header's include closure must stay free of Object.h.
 #pragma once
 
-#include "Exports.h"         // SERVER_API
-#include "IServerTypes.h"    // SLoginInfo, SCreateCharacterInfo
+#include "Exports.h"
+#include "IServerTypes.h"
 #include "Common/PlayerAccount.h"             // CPlayerAccount (by value in PlayerDB at +0x10)
 #include "PlayerData.h" // PlayerData (PlayerDB's slot array)
-#include <cstring>   // _strnicmp (ci_char_traits)
-#include <cwchar>    // _wcsnicmp (ci_wchar_traits)
+#include <cstring>
+#include <cwchar>
 #include <list>
 #include <map>
 #include <string>
@@ -135,7 +135,7 @@ public:
     unsigned int GetServerID();
     const char* GetServerSig();
     bool IsValid(const unsigned int& id);  // retail: is_valid
-    // 0x06ce1a40: the first reference is the player id (range-checked against MaxPlayers
+    // The first reference is the player id (range-checked against MaxPlayers
     // and the slot's client id), the second the ship flid.
     // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);

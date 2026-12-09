@@ -9,9 +9,9 @@
 
 #include "Common/SystemManager.h"
 #include "Behavior.h" // SystemManagerTimerTable::IsMissileWithinEvade*Time declarations
-#include "Common/IObjInspectImpl.h"   // IObjRW, IObjInspect::get_id
-#include "Common/IObjDB.h"  // IObjDB::FindByID
-#include "Common/AISteer.h" // SustainedThresholdTimer
+#include "Common/IObjInspectImpl.h"
+#include "Common/IObjDB.h"
+#include "Common/AISteer.h"
 #include "Common/CmnMisc.h"
 #include "Common/Object.h"
 #include "DACOM/DACOM.h"
@@ -68,8 +68,9 @@ bool SystemManagerTimerTable::IsTimer5Active() const
     return m_Timers[5].Active != 0;
 }
 
-// FUN_062e7400, __thiscall, RET 4. ECX is SystemManager+0x34 (the timer table), whose
+// ECX is SystemManager+0x34 (the timer table), whose
 // first dword is its IObjDB*.
+// Retail: 0x062e7400
 IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* baseIface) const
 {
     if (baseIface == nullptr)
@@ -99,7 +100,8 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
     return nullptr;
 }
 
-// FUN_062e74a0. Guard order as retail. 18 callers in the behaviours.
+// Guard order as retail. 18 callers in the behaviours.
+// Retail: 0x062e74a0
 IObjRW* SystemManagerTimerTable::FindVerifiedObject(unsigned const* id) const
 {
     if (*id == 0)
@@ -215,8 +217,9 @@ void SystemManagerTimerTable::Construct()
     m_BestValueSoFar = 3.402823466e38f; // FLT_MAX
 }
 
-// FUN_062d4c90, applied by IBehaviorManager's dtor to Timers+0xDC: a std::list whose node
+// Applied by IBehaviorManager's dtor to Timers+0xDC: a std::list whose node
 // is {Next, Prev, BaseWatcher}.
+// Retail: 0x062d4c90
 void SystemManagerTimerTable::DestroyTimerList()
 {
     SystemManagerTimerListNode* const head = m_ListHeadNode;
@@ -237,7 +240,7 @@ void SystemManagerTimerTable::DestroyTimerList()
     m_ListCount = 0;
 }
 
-// FUN_062d2700
+// Retail: 0x062d2700
 SystemManagerTimerTable::~SystemManagerTimerTable()
 {
     DestroyTimerList();
@@ -288,7 +291,8 @@ void SystemManagerTimerTable::AppendTimerListEntry(void* source)
     scratch.Set(nullptr);
 }
 
-// FUN_062e86d0. Candidate is the BehaviorDamageEvent of IBehaviorManager::Slot00 case 0.
+// Candidate is the BehaviorDamageEvent of IBehaviorManager::Slot00 case 0.
+// Retail: 0x062e86d0
 void SystemManagerTimerTable::AccumulateTimerLevel(void* candidate)
 {
     // Only the param is tested; Owner and its selfTarget.Iface are dereferenced blind.
@@ -309,9 +313,10 @@ void SystemManagerTimerTable::AccumulateTimerLevel(void* candidate)
     }
 }
 
-// FUN_062e8870. Retail re-tests Best > 0 before each of the three compares; the answer cannot
+// Retail re-tests Best > 0 before each of the three compares; the answer cannot
 // change, so one test suffices. Each compare is true on less or equal. Owner is read without
 // a check.
+// Retail: 0x062e8870
 bool SystemManagerTimerTable::HasMissileReactionTarget() const
 {
     float const best = m_BestValueSoFar;
@@ -323,7 +328,8 @@ bool SystemManagerTimerTable::HasMissileReactionTarget() const
            best <= reaction.EvadeAfterburnMissileReactionTime;
 }
 
-// FUN_062e6c60, RET 4; this = &Sys->Timers. m_DecayRate is MaxShield + MaxHitPts.
+// This = &Sys->Timers. m_DecayRate is MaxShield + MaxHitPts.
+// Retail: 0x062e6c60
 bool SystemManagerTimerTable::Arm(SystemManager* owner)
 {
     if (owner == nullptr)
@@ -356,11 +362,12 @@ bool SystemManagerTimerTable::Arm(SystemManager* owner)
 }
 
 // ============================================================================
-// FUN_062e72d0 -- rebuild the timer thresholds from Personality. `this` is
+// Rebuild the timer thresholds from Personality. `this` is
 // &SystemManager::Timers, not the ThrustManager (see SystemManager.h).
 // Each slot gets triggerThreshold = <percent> * m_DecayRate and Duration = <time>
 // (1.0f for slots 0-2); the slot index follows from the write offset.
 // ============================================================================
+// Retail: 0x062e72d0
 bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 {
     SystemManager* const sys = m_Owner;
@@ -423,7 +430,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 }
 
 // ============================================================================
-// FUN_062e6d40 -- the missile-reaction candidate scan; `this` is &Timers.
+// The missile-reaction candidate scan; `this` is &Timers.
 // The nearest closing candidate within evadeMissileDistance wins; the tail then
 // computes a time-to-impact estimate:
 //     BestDistance / (|CandidateVel| - |OwnerVel| * dot(norm OwnerVel, norm CandidateVel))
@@ -433,6 +440,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 // MissileReaction time thresholds. Retail calls get_velocity on the owner twice
 // in the tail (no CSE); the values are identical.
 // ============================================================================
+// Retail: 0x062e6d40
 void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 {
     m_BestCandidateWatcher.Set(nullptr);
@@ -561,9 +569,10 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 }
 
 // ============================================================================
-// FUN_062e7010; `this` is &Timers. DeltaTime is passed through to the candidate
+// `this` is &Timers. DeltaTime is passed through to the candidate
 // scan, which does not read it.
 // ============================================================================
+// Retail: 0x062e7010
 void SystemManagerTimerTable::Update(float deltaTime)
 {
     UpdateCandidateScan(deltaTime);
@@ -610,8 +619,9 @@ namespace
     }
 } // namespace
 
-// FUN_062e7a30. See AISteerInternal.h for the receiver identification, the inverted reject
+// See AISteerInternal.h for the receiver identification, the inverted reject
 // tests and the swapped geometry arms.
+// Retail: 0x062e7a30
 IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned excludeID,
                                                                  unsigned typeMask)
 {
@@ -624,14 +634,14 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // (unordered continues).
     double const speedExact = LengthX87(ownerVelocity);
     float const speed = (float)(speedExact);
-    if (speedExact < 5.0) // .rdata:063a078c
+    if (speedExact < 5.0)
         return nullptr;
 
     // ---- the owner's frame and swept radius ----
     // Retail calls slot 4 (get_orientation), an /OPT:ICF fold of get_transform (see
     // IObjInspectImpl.h), and reads the Transform off it.
     Transform const& ownerXform = ownerElem->Iface->GetTransform();
-    ownerElem->RefreshPos(); // FUN_062c47c0
+    ownerElem->RefreshPos();
     float const ownerRadiusScaled = ownerElem->CachedRadius * AI_OBSTACLE_RADIUS_SCALE;
 
     // FUN_062e6150 returns the negated column 2 of the rotation -- this module's "forward",
@@ -645,7 +655,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     double const readiness =
         (double)(Behavior_GetSpeed(sys->OwnerObject(), 1.0f,
                                                          THRUST_EQUIP_TRADELANE)) * 0.5;
-    if (readiness <= 1.0) // .rdata:0639a1d0
+    if (readiness <= 1.0)
         return nullptr;
 
     // ---- the look-ahead horizon ----
@@ -655,7 +665,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     double const lookAheadTimeExact =
         (double)(Behavior_QueryChainedRadiusEffect(sys->OwnerObject(), 0.0f,
                                                               THRUST_EQUIP_TRADELANE)) / speed
-        + 6.0; // .rdata:063a07e0
+        + 6.0;
     float const lookAheadTime = (float)(lookAheadTimeExact);
     double const reach = lookAheadTimeExact * speed;
     float const reachSq = (float)(reach * reach);
@@ -711,7 +721,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     // ---- one pass over the scanner's contacts ----
     // Count is compared unsigned and re-read every iteration, as in retail.
     IObjInspect* result = nullptr;
-    float bestDistance = 1.0e12f;                   // 0x5368d4a5
+    float bestDistance = 1.0e12f;
 
     // Retail keeps one 0x88-byte scratch record on its frame and re-Init()s it per
     // candidate; zero-filled once here, as SystemManagerTimerTable::BuildAITargetList does.
@@ -741,7 +751,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         double const aheadDot =
             ((double)(heading.x) * toCandidate.x + (double)(heading.z) * toCandidate.z) +
             (double)(heading.y) * toCandidate.y;
-        if (aheadDot < 0.0) // .rdata:06399408
+        if (aheadDot < 0.0)
             continue;
 
         // Inside the look-ahead? Reject on a strict LenSq > ReachSq (unrounded vs float).
@@ -769,7 +779,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
 
         // Too big to dodge (planets, stations): reject on a strict radius > 1000.
         candidate.RefreshPos();
-        if (candidate.CachedRadius > 1000.0f) // .rdata:063a0608
+        if (candidate.CachedRadius > 1000.0f)
             continue;
 
         // ---- pick the geometry arm and the horizon ----
@@ -789,7 +799,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
                 // A wingman in the same formation gets the tight box test over
                 // a much shorter horizon -- you are supposed to fly close to it.
                 useBoxTest = true;
-                effectiveTime = 0.3f; // 0x3e99999a
+                effectiveTime = 0.3f;
             }
         }
 
@@ -886,7 +896,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     return result;
 }
 
-// FUN_062e8400.
+// Retail: 0x062e8400
 bool SystemManagerTimerTable::HasTargetInForwardArc(float maxAngle, float maxRange)
 {
     // The loop re-reads End on every pass.

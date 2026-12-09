@@ -7,20 +7,20 @@
 
 #include "ChatInit.h"             // ChatChannelTable, g_ChatChannelTable, chat ids, ChatSetInputOpen
 #include "Space/Effects/EffectVertexBatch.h"   // EffectVertexBatch (FUN_0046ebc0 / FUN_0046eab0 / FUN_0046e9c0)
-#include "Interface/EventHandler.h"  // HUDCmdRecord, HUDPostCommand (FUN_005763b0)
+#include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"               // LoadIDsTextIntoRdl, RdlAppendNode, RdlClear
-#include "Network/LoginMgr.h"             // g_ChatServer (DAT_0067ecd4)
-#include "Interface/Win3D.h"                 // Win3DFindByName (FUN_0059da10)
-#include "Common/MiscUtil.h"             // MiscUtilLoadTextureLibrary / MiscUtilReleaseTextureLibrary
+#include "Network/LoginMgr.h"
+#include "Interface/Win3D.h"
+#include "Common/MiscUtil.h"
 #include "NeuroNet/NNGroupControl.h"      // CNNGroupControl::m_GroupMembers
-#include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
-#include "Interface/Win3DRenderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Space/PlayerSpawn.h"
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-#include "DALib/DALib.h"                 // DALib::g_TextureLib
+#include "DALib/DALib.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h"     // IChatServer
-#include "DACOM/DACOM.h"                 // FDUMP, DACOM_CRC::GetCRC32
+#include "Server/IServer.h"
+#include "DACOM/DACOM.h"
 #include "Shading/Shading.h"        // ITextureLibrary2
 #include "Resources/StringIDs.h"
 
@@ -34,15 +34,15 @@ CWinfactory<CChatTextInputDisplay> g_ChatTextInputDisplayFactory("ChatTextInputD
 namespace
 {
     // The target frame colours (RGBA bytes in memory order, read as one dword by FUN_00579870).
-    unsigned char const g_ColorUniverse[4] = {0xff, 0xff, 0xff, 0xff};   // DAT_00611560
-    unsigned char const g_ColorSystem[4] = {0x87, 0xc3, 0xe0, 0xff};     // DAT_00611564
-    unsigned char const g_ColorLocal[4] = {0x3b, 0xbf, 0x1d, 0xff};      // DAT_00611568
-    unsigned char const g_ColorPlayer[4] = {0x3b, 0xbf, 0x1d, 0xff};     // DAT_0061156c
-    unsigned char const g_ColorGroup[4] = {0xff, 0x7e, 0xfd, 0xff};      // DAT_00611570
-    unsigned char const g_ColorConsole[4] = {0x3b, 0xbf, 0x1d, 0xff};    // DAT_00611574
+    unsigned char const g_ColorUniverse[4] = {0xff, 0xff, 0xff, 0xff};
+    unsigned char const g_ColorSystem[4] = {0x87, 0xc3, 0xe0, 0xff};
+    unsigned char const g_ColorLocal[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    unsigned char const g_ColorPlayer[4] = {0x3b, 0xbf, 0x1d, 0xff};
+    unsigned char const g_ColorGroup[4] = {0xff, 0x7e, 0xfd, 0xff};
+    unsigned char const g_ColorConsole[4] = {0x3b, 0xbf, 0x1d, 0xff};
 
-    wchar_t const g_TargetSpace[] = L" ";         // DAT_005cef90
-    wchar_t const g_TargetUnknown[] = L" ????";   // u" ????" 0x005cef84
+    wchar_t const g_TargetSpace[] = L" ";
+    wchar_t const g_TargetUnknown[] = L" ????";
     wchar_t const g_TargetArrow[] = L"->";        // DAT_005cef58 via PTR_DAT_0061155c
 
     // DAT_0066d4e0 -- the 0x400-byte send buffer BinaryRDLWriter fills before SubmitChat.
@@ -69,13 +69,13 @@ ChatBackground::ChatBackground()
 {
 }
 
+// Retail: 0x0045e3e0
 ChatBackground::~ChatBackground()
 {
-    // FUN_0045e3e0
     if (Loaded != 0)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(TextureID);        // slot 14 (+0x38)
-        MiscUtilReleaseTextureLibrary(LibraryHandle);    // FUN_0041c830
+        DALib::g_TextureLib->ReleaseTextureRecord(TextureID);
+        MiscUtilReleaseTextureLibrary(LibraryHandle);
         Loaded = 0;
     }
 }
@@ -108,7 +108,8 @@ namespace
     struct ChatBgBatch
     {
         ChatBgBatch() { Batch.InitChatBackground(); }
-        ~ChatBgBatch() { Batch.Destroy(); } // FUN_0046e9c0
+        // Retail: 0x0046e9c0
+        ~ChatBgBatch() { Batch.Destroy(); }
 
         EffectVertexBatch Batch;
 
@@ -203,7 +204,7 @@ bool ChatBackground::Draw(Transform const* placement, float width, float height)
 
     ChatBgBatch local;
     EffectVertexBatch* const batch = &local.Batch;
-    batch->Reset();                                  // FUN_0046ebc0
+    batch->Reset();
 
     // A triangle list (type 4) in quad mode -- FUN_0046eab0 turns the fourth vertex into two
     // triangles. UV repeats the tile over the box from (0, 0) to (Width, -Height).
@@ -247,15 +248,15 @@ CChatTextInputDisplay::CChatTextInputDisplay()
 {
 }
 
+// Retail: 0x0046c640
 CChatTextInputDisplay::~CChatTextInputDisplay()
 {
-    // FUN_0046c640.
 }
 
+// Retail: 0x0045eee0
 bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_0045eee0.
-    bool const result = CRichTextWin::Create(newParent, nullptr);   // FUN_0057b5a0
+    bool const result = CRichTextWin::Create(newParent, nullptr);
 
     m_DrawFrame = 1;                              // +0x402
     m_DrawBackground = 1;                         // +0x538
@@ -264,8 +265,8 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
     m_Background.TileHeight = 0.0533f;             // +0x560 = 0x3d5a740d
     m_Background.Name.assign("ChatBackground");    // +0x540 (s_ChatBackground_005cf030)
 
-    m_NormWidth = 0.46f;                           // DAT_005ceedc
-    m_NormHeight = 0.065f;                         // DAT_005ceee0
+    m_NormWidth = 0.46f;
+    m_NormHeight = 0.065f;
 
     // The five target prefixes -- the IDS text with its last paragraph stripped, or
     // JustifyNode(1) + the English debug text.
@@ -277,9 +278,9 @@ bool CChatTextInputDisplay::Create(CWin3D* newParent, void* /*Data*/)
 
     if (g_ChatChannelTable != nullptr)
         m_Table = g_ChatChannelTable;
-    SetFixedStyle(true);                 // FUN_0057bdd0(1)
-    SetTarget(CHAT_ID_CHANNEL1);         // FUN_0045eaf0(&DAT_0066da40)
-    RebuildDisplay();                    // FUN_0057d330
+    SetFixedStyle(true);
+    SetTarget(CHAT_ID_CHANNEL1);
+    RebuildDisplay();
 
     // DAT_005c75e0 = 0.5f.
     float const halfW = m_NormWidth * 0.5f;
@@ -493,7 +494,7 @@ void CChatTextInputDisplay::Update()
         if (current->Names.find(m_Target.ID) == current->Names.end())
         {
             ChatID const fallback = CHAT_ID_CHANNEL1;
-            g_ChatInputTarget = fallback;    // DAT_0066d3fc
+            g_ChatInputTarget = fallback;
             CWin3D* const found = Win3DFindByName("CTID");   // FUN_0059da10, name 0x005cf04c
             if (found != nullptr)
             {
@@ -505,13 +506,13 @@ void CChatTextInputDisplay::Update()
         }
         m_TableGeneration = m_Table->Generation;
     }
-    CRichTextEditWin::Update();   // FUN_0057c360
+    CRichTextEditWin::Update();
 }
 
+// Retail: 0x0045f4f0
 void CChatTextInputDisplay::Draw()
 {
-    // FUN_0045f4f0
-    Win3DFlushBeforeOverlayDraw();   // FUN_0045a9f0
+    Win3DFlushBeforeOverlayDraw();
     if (m_DrawBackground != 0)
     {
         if (m_Background.Loaded == 0)
@@ -528,9 +529,9 @@ void CChatTextInputDisplay::Draw()
                 m_Background.Loaded = 1;
         }
         // Drawn whether or not the load succeeded.
-        m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);   // FUN_0045e470
+        m_Background.Draw(&Placement, m_NormWidth, m_NormHeight);
     }
-    CRichTextEditWin::Draw();   // FUN_0057c440
+    CRichTextEditWin::Draw();
 }
 
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
@@ -590,9 +591,9 @@ void CChatTextInputDisplay::OnActivated()
     RegisterEvent(USER_PAUSE);
 }
 
+// Retail: 0x0045f6b0
 void CChatTextInputDisplay::OnDeactivating()
 {
-    // LAB_0045f6b0.
     UnregisterEvent(USER_PAUSE);
 }
 

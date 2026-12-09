@@ -5,19 +5,19 @@
 
 #include "KnowledgeMap.h"
 
-#include "Core/Player.h" // GetPlayerVisitFlags / SetPlayerVisitFlags (FUN_004c4da0 / FUN_004c4e00)
-#include "Core/Globals.h"                // CopyBoundedString (FUN_00417c50)
+#include "Core/Player.h"
+#include "Core/Globals.h"
 
-#include "Common/FLIDMaker.h"         // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"        // INI_Reader
 #include "Common/Reputation.h" // Reputation::get_id / get_name
-#include "Common/CmnMisc.h"       // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "Common/FixedString.h"    // TString<16>
 #include "Common/Universe.h"   // Universe::get_system / get_base / get_zone
 
 #include <stdint.h>
 
-KnowledgeMap* g_KnowledgeMap = nullptr; // DAT_0066d334
+KnowledgeMap* g_KnowledgeMap = nullptr;
 
 // Helpers local to this file.
 namespace
@@ -51,9 +51,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00459470
 void KnowledgeMap::Load()
 {
-    // FUN_00459470.
     char path[0x100];
     GetFileSysPath(path, "interface\\KnowledgeMap.ini", nullptr);
     INIReader reader;
@@ -110,9 +110,9 @@ void KnowledgeMap::Load()
     } while (reader.ReadHeader());
 }
 
+// Retail: 0x00459210
 void KnowledgeMap::MarkKnown(unsigned key)
 {
-    // FUN_00459210 (RET 4).
     KnowledgeMapEntry const* const entry = KnowledgeFind(this, key);
     if (entry == nullptr)
     {
@@ -126,9 +126,9 @@ void KnowledgeMap::MarkKnown(unsigned key)
     }
 }
 
+// Retail: 0x004592b0
 bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
-    // FUN_004592b0 (RET 0xc).
     KnowledgeMapEntry const* entry = KnowledgeFind(this, text->GetMadLibID());
     if (entry == nullptr)
     {
@@ -170,9 +170,9 @@ bool KnowledgeMap::Resolve(FmtStr const* text, unsigned* outID, unsigned char* o
     return true;
 }
 
+// Retail: 0x00459830
 void KnowledgeMapCreate()
 {
-    // FUN_00459830.
     if (g_KnowledgeMap != nullptr)
     {
         return;
@@ -182,30 +182,30 @@ void KnowledgeMapCreate()
     g_KnowledgeMap = map;
 }
 
+// Retail: 0x00459900
 void KnowledgeMapDestroy()
 {
-    // FUN_00459900.
     KnowledgeMap* const map = g_KnowledgeMap;
     if (map == nullptr)
     {
         return;
     }
-    delete map; // FUN_00459060 + FUN_005b7e1d
+    delete map;
     g_KnowledgeMap = nullptr;
 }
 
+// Retail: 0x00459930
 void KnowledgeMapReveal(unsigned key)
 {
-    // FUN_00459930.
     if (g_KnowledgeMap != nullptr)
     {
         g_KnowledgeMap->MarkKnown(key);
     }
 }
 
+// Retail: 0x00459950
 void KnowledgeMapRevealFmtStr(FmtStr const* text)
 {
-    // FUN_00459950.
     if (g_KnowledgeMap == nullptr)
     {
         return;
@@ -258,9 +258,9 @@ void KnowledgeMapRevealFmtStr(FmtStr const* text)
     }
 }
 
+// Retail: 0x00459ad0
 bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags)
 {
-    // FUN_00459ad0.
     if (g_KnowledgeMap == nullptr)
     {
         return false;

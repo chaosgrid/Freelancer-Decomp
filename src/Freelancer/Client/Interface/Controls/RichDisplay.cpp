@@ -10,8 +10,8 @@
 #include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Render/PixelFormat.h"   // PixelFormatFromD3D / PixelFormatFind
-#include "Common/Graphics/ScreenQuadState.h"   // ScreenQuadDrawBigImageTile
+#include "Render/PixelFormat.h"
+#include "Common/Graphics/ScreenQuadState.h"
 #include "Interface/UIPage/UIPageDesc.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Common/Graphics/OpenGL.h"
@@ -99,9 +99,9 @@ void RichTextSurface::Release()
 // BaseRichTextWin
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x005793e0
 CBaseRichTextWin::CBaseRichTextWin()
 {
-    // FUN_005793e0.
     m_Surface.Height = -1;
     m_Surface.Width = -1;
     m_Surface.Dc = nullptr;
@@ -208,9 +208,9 @@ bool CBaseRichTextWin::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x0057b0a0
 void CBaseRichTextWin::SetPosition(Vector const* newPosition)
 {
-    // FUN_0057b0a0 (RET 4).
     Vector moved;
     moved.x = m_AttachOffset.x + newPosition->x;
     moved.y = m_AttachOffset.y + newPosition->y;
@@ -259,9 +259,9 @@ void CBaseRichTextWin::FeedToolTipIfHovered()
         NNToolTipFeedHover(info);
 }
 
+// Retail: 0x0057b0e0
 void CBaseRichTextWin::Update()
 {
-    // FUN_0057b0e0.
     FeedToolTipIfHovered();
     CWin3D::Update();
 }
@@ -279,9 +279,9 @@ void CBaseRichTextWin::UpdateInactive()
     }
 }
 
+// Retail: 0x0057ab10
 void CBaseRichTextWin::Draw()
 {
-    // FUN_0057ab10.
     if (!HasFlag(WIN3D_VISIBLE))
         return;
 
@@ -479,33 +479,37 @@ intptr_t CBaseRichTextWin::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 1;
 }
 
+// Retail: 0x004b6c50
 bool CBaseRichTextWin::Relayout()
 {
-    // FUN_004b6c50.
     return true;
 }
 
+// Retail: 0x005798a0
 ToolTipHoverInfo* CBaseRichTextWin::GetToolTipHoverInfo()
 {
-    // LAB_005798a0.
     return &m_HoverInfo;
 }
 
+// Retail: 0x00579860
 void CBaseRichTextWin::SetDrawFrame(bool draw)
 {
     m_DrawFrame = draw ? 1 : 0;
 }
 
+// Retail: 0x00579870
 void CBaseRichTextWin::SetFrameColor(unsigned long const* rgba)
 {
     memcpy(m_FrameColor, rgba, sizeof(m_FrameColor));
 }
 
+// Retail: 0x00579880
 void CBaseRichTextWin::SetNeverHit(bool never)
 {
     m_NeverHit = never ? 1 : 0;
 }
 
+// Retail: 0x00579890
 void CBaseRichTextWin::SetToolTipEnabled(bool enabled)
 {
     m_ToolTipEnabled = enabled ? 1 : 0;
@@ -558,32 +562,32 @@ void CBaseRichTextWin::GetScrollOrigin(int* outScrollX, int* outScrollY)
     }
 }
 
+// Retail: 0x005799f0
 void CBaseRichTextWin::SetAutoScrollbar(bool autoFlag)
 {
-    // FUN_005799f0.
     m_AutoScrollbar = autoFlag ? 1 : 0;
     m_LayoutDirty = 1;
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x00579a10
 void CBaseRichTextWin::ScrollToEnd()
 {
-    // FUN_00579a10.
     if (m_LayoutHeight > m_PixelHeight)
         SetScrollOrigin(m_ScrollX, m_LayoutHeight - m_PixelHeight);
     else
         SetScrollOrigin(m_ScrollX, 0);
 }
 
+// Retail: 0x00579a40
 void CBaseRichTextWin::ScrollToTop()
 {
-    // FUN_00579a40.
     SetScrollOrigin(m_ScrollX, 0);
 }
 
+// Retail: 0x00579a50
 void CBaseRichTextWin::SetKeepScrolledToEnd(bool keep)
 {
-    // FUN_00579a50.
     m_KeepScrolledToEnd = keep ? 1 : 0;
 }
 
@@ -595,9 +599,9 @@ void CBaseRichTextWin::SetAlignMode(int mode)
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x00579a90
 void CBaseRichTextWin::SetSkipUpload(bool skip)
 {
-    // FUN_00579a90.
     m_SkipUpload = skip ? 1 : 0;
 }
 
@@ -638,9 +642,9 @@ CUIScroll* CBaseRichTextWin::CreateScrollBarV()
     return created;
 }
 
+// Retail: 0x00579bd0
 void CBaseRichTextWin::ShowScrollBarV(bool show)
 {
-    // FUN_00579bd0 (RET 4).
     if (show)
     {
         if (m_ScrollBarV != nullptr)
@@ -657,9 +661,9 @@ void CBaseRichTextWin::ShowScrollBarV(bool show)
     }
 }
 
+// Retail: 0x00579c30
 float CBaseRichTextWin::GetScrollBarGap()
 {
-    // FUN_00579c30.
     return m_ScrollBarGap;
 }
 
@@ -706,9 +710,9 @@ void CBaseRichTextWin::SetNormSize(float width, float height)
     m_ScrollBarH->SetTransform(&placed);
 }
 
+// Retail: 0x00579e90
 void CBaseRichTextWin::EnsureSurface()
 {
-    // FUN_00579e90.
     int viewX = 0;
     int viewY = 0;
     int viewW = 0;
@@ -877,9 +881,9 @@ void CBaseRichTextWin::EnsureSurface()
     m_Trc.BindToDc(m_Surface.Dc);
 }
 
+// Retail: 0x0057a610
 CDeviceTRC* CBaseRichTextWin::GetDeviceTRC()
 {
-    // FUN_0057a610.
     return &m_Trc;
 }
 
@@ -895,9 +899,9 @@ void CBaseRichTextWin::MarkDirty(bool surface, bool layout)
     m_SurfaceDirty = (m_SurfaceDirty != 0 || surface) ? 1 : 0;
 }
 
+// Retail: 0x0057a680
 void CBaseRichTextWin::RebuildLayoutIfDirty()
 {
-    // FUN_0057a680.
     if (m_Surface.Dc == nullptr || m_LayoutDirty == 0)
         return;
 
@@ -952,17 +956,17 @@ void CBaseRichTextWin::RebuildLayoutIfDirty()
 // RichTextWin
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0057b1b0
 CRichTextWin::CRichTextWin()
 {
-    // FUN_0057b1b0.
     m_SurfaceDirty = 0;
     m_LayoutDirty = 0;
     m_LayoutFlag = 1;
 }
 
+// Retail: 0x0057b260
 CRichTextWin::~CRichTextWin()
 {
-    // FUN_0057b260.
 }
 
 bool CRichTextWin::Create(CWin3D* newParent, void* /*Data*/)
@@ -1001,9 +1005,9 @@ void CRichTextWin::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x0057b320
 bool CRichTextWin::Relayout()
 {
-    // LAB_0057b320.
     LayoutRichText(m_Trc, m_Content, m_PixelWidth - 4, m_LayoutList, 2, 0, false, &m_LayoutHeight,
                    m_LayoutFlag != 0);
     return true;
@@ -1033,9 +1037,9 @@ void CRichTextWin::ClearContent()
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x0057b3e0
 void CRichTextWin::AppendContent(RenderDisplayList const& source)
 {
-    // FUN_0057b3e0 (RET 4).
     if (source.GetCount() == 0)
         return;
     RdlListNode* const sentinel = source.GetNodeList();
@@ -1056,9 +1060,9 @@ void CRichTextWin::AppendNode(CRDLNode const& node)
     m_SurfaceDirty = 1;
 }
 
+// Retail: 0x0057b520
 void CRichTextWin::SetLayoutFlag(bool flag)
 {
-    // FUN_0057b520.
     m_LayoutFlag = flag ? 1 : 0;
 }
 
@@ -1105,16 +1109,16 @@ CRichTextEditWin::CRichTextEditWin()
         m_IMEBox = new CFLIMEInputBox(this);
 }
 
+// Retail: 0x0057bbf0
 CRichTextEditWin::~CRichTextEditWin()
 {
-    // FUN_0057bbf0.
     if (m_IMEBox != nullptr)
         delete m_IMEBox;
 }
 
+// Retail: 0x0057c360
 void CRichTextEditWin::Update()
 {
-    // FUN_0057c360.
     m_Content.Update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
     CWin3D::Update();
@@ -1137,9 +1141,9 @@ void CRichTextEditWin::Update()
     m_CaretTimer = (float)remaining;
 }
 
+// Retail: 0x0057c440
 void CRichTextEditWin::Draw()
 {
-    // FUN_0057c440.
     CBaseRichTextWin::Draw();
 
     // The IME box gets the input size (the max length, or 0x50 when it is not positive) and the
@@ -1245,26 +1249,26 @@ void CRichTextEditWin::Draw()
     Win3DSetDepthWrite(1);
 }
 
+// Retail: 0x0057d1d0
 bool CRichTextEditWin::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_0057d1d0.
     CWin3D* const up = m_Parent;
     if (up != nullptr)
         return up->MouseEvent(event);
     return CWinControl::MouseEvent(event);
 }
 
+// Retail: 0x0057c330
 void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
 {
-    // FUN_0057c330 (RET 0xc).
     Create(newParent, nullptr);
     m_NormWidth = width;
     m_NormHeight = height;
 }
 
+// Retail: 0x0057c9b0
 bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 {
-    // FUN_0057c9b0 (RET 4).
     if (!HasFlag(WIN3D_ACTIVE))
         return false;
 
@@ -1416,9 +1420,9 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
     return result;
 }
 
+// Retail: 0x0057ceb0
 bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 {
-    // LAB_0057ceb0 (RET 4).
     if (!HasFlag(WIN3D_ACTIVE))
         return false;
 
@@ -1460,14 +1464,14 @@ bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
     return true;
 }
 
+// Retail: 0x00401e90
 void CRichTextEditWin::OnActivated()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x00401e90
 void CRichTextEditWin::OnDeactivating()
 {
-    // FUN_00401e90.
 }
 
 bool CRichTextEditWin::OnEvent(unsigned msgID)
@@ -1490,16 +1494,16 @@ bool CRichTextEditWin::OnEvent(unsigned msgID)
     return false;
 }
 
+// Retail: 0x0057bdb0
 void CRichTextEditWin::SetMaxLength(int maxChars)
 {
-    // FUN_0057bdb0 (RET 4)
     if (maxChars >= 0)
         m_MaxLength = maxChars;
 }
 
+// Retail: 0x0057bdd0
 void CRichTextEditWin::SetFixedStyle(bool fixed)
 {
-    // FUN_0057bdd0 (RET 4)
     unsigned char const value = fixed ? 1 : 0;
     bool const changed = value != m_FixedStyleFlag;
     m_FixedStyleFlag = value;
@@ -1507,9 +1511,9 @@ void CRichTextEditWin::SetFixedStyle(bool fixed)
         RebuildDisplay();
 }
 
+// Retail: 0x0057be00
 void CRichTextEditWin::SetPasswordMode(bool password)
 {
-    // FUN_0057be00 (RET 4)
     unsigned char const value = password ? 1 : 0;
     bool const changed = value != m_PasswordMode;
     m_PasswordMode = value;
@@ -1517,9 +1521,9 @@ void CRichTextEditWin::SetPasswordMode(bool password)
         RebuildDisplay();
 }
 
+// Retail: 0x0057be30
 void CRichTextEditWin::SetIMEEnabled(bool enabled)
 {
-    // FUN_0057be30 (RET 4).
     m_IMEEnabled = enabled ? 1 : 0;
     if (enabled)
     {
@@ -1571,9 +1575,9 @@ void CRichTextEditWin::ClearText()
     }
 }
 
+// Retail: 0x0057c0e0
 void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* attr)
 {
-    // FUN_0057c0e0 (RET 8).
     m_Cells.clear();
     TextRenderAttributes const runAttr = (attr != nullptr) ? *attr : m_CurrentAttr;
 
@@ -1608,9 +1612,9 @@ void CRichTextEditWin::SetText(wchar_t const* text, TextRenderAttributes const* 
     RebuildDisplay();
 }
 
+// Retail: 0x0057c2c0
 int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
 {
-    // FUN_0057c2c0 (RET 8).
     int const count = (int)m_Cells.size();
 
     if (maxChars <= 0)
@@ -1629,9 +1633,9 @@ int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
     return index + 1;
 }
 
+// Retail: 0x0057c750
 void CRichTextEditWin::Activate()
 {
-    // FUN_0057c750.
     ShowAndActivate();
     HUDPushInputFocus(this);
     RegisterEvent(USER_KEY);
@@ -1667,15 +1671,15 @@ void CRichTextEditWin::Deactivate(bool hide)
     }
 }
 
+// Retail: 0x0057c840
 void CRichTextEditWin::SetCaseMode(int mode)
 {
-    // FUN_0057c840 (RET 4)
     m_CaseMode = mode;
 }
 
+// Retail: 0x0057c850
 void CRichTextEditWin::SetFilterIsAllowList(bool allowList)
 {
-    // FUN_0057c850 (RET 4)
     m_FilterIsAllowList = allowList ? 1 : 0;
 }
 
@@ -1694,15 +1698,15 @@ void CRichTextEditWin::AddFilterChars(wchar_t const* chars, int count)
     } while (remaining != 0);
 }
 
+// Retail: 0x0057c920
 void CRichTextEditWin::SetReplacementChar(wchar_t ch)
 {
-    // FUN_0057c920 (RET 4)
     m_ReplacementChar = ch;
 }
 
+// Retail: 0x0057d330
 void CRichTextEditWin::RebuildDisplay()
 {
-    // FUN_0057d330.
     if (m_Content.GetCount() != 0)
     {
         RdlClear(m_Content);
@@ -1762,9 +1766,9 @@ void CRichTextEditWin::RebuildDisplay()
         AppendTextRun(start, (int)m_Cells.size() - start);
 }
 
+// Retail: 0x0057d6a0
 void CRichTextEditWin::SetCaret(int position)
 {
-    // FUN_0057d6a0 (RET 4).
     m_Caret = position;
     if (position < 0)
     {

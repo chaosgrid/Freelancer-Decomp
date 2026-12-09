@@ -4,19 +4,19 @@
 
 #include "NNError.h"
 
-#include "Core/RenderMgr.h"  // BeginClientRenderFrame / EndClientRenderFrame
-#include "Common/CmnMisc.h"        // WaitForClientRunPermission / GiveServerRunPermission
+#include "Core/RenderMgr.h"
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"  // IServer
 #include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
 #include "Core/FrameTimer.h"         // PumpMessages, GetClientFrameTimeCapped, timing pause
 #include "Interface/EventHandler.h"
-#include "Common/Mouse.h"      // MouseFrameUpdate (FUN_0041f150)
-#include "Network/LoginMgr.h"          // g_Server (DAT_0067ecd0)
+#include "Common/Mouse.h"
+#include "Network/LoginMgr.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNTextControl.h"    // CNNTextControl::GetFontString (+0x334)
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 #include "Resources/StringIDs.h"
@@ -35,7 +35,7 @@ namespace
     // writes anything else to it, so FUN_00473e00's result is always true.
     int g_NNErrorPending = 0;
 
-    char const g_ErrorFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp"; // 005d076c
+    char const g_ErrorFrameMesh[] = "Interface\\NeuroNet\\errorexplanation.cmp";
 } // namespace
 
 CNNError::CNNError()
@@ -45,19 +45,19 @@ CNNError::CNNError()
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 
+// Retail: 0x00472520
 CNNError::~CNNError()
 {
-    // FUN_00472520.
     g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
     HUDPopInputFocus(this);
     PopClientTimingPause();
 }
 
+// Retail: 0x004725b0
 bool CNNError::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004725b0.
-    MouseSetCursor("Arrow", false); // FUN_0041dde0
+    MouseSetCursor("Arrow", false);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
@@ -101,7 +101,7 @@ bool CNNError::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNError::Dismiss()
@@ -114,11 +114,11 @@ void CNNError::Dismiss()
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x00488960
 void CNNError::Draw()
 {
-    // FUN_00488960.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    CWinControl::Draw();            // FUN_005a0760
+    Win3DFlushBeforeOverlayDraw();
+    CWinControl::Draw();
 }
 
 bool CNNError::KeyEvent(unsigned key, unsigned char* modifiers)
@@ -182,21 +182,21 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00473c00
 void CNNError::Open(unsigned ids, CWin3D* parent)
 {
-    // FUN_00473c00.
     RaiseWithIDs(ids, parent);
 }
 
+// Retail: 0x00473ca0
 CWin3D* CNNError::Find()
 {
-    // FUN_00473ca0.
     return Win3DFindByClassName("NN_Error");
 }
 
+// Retail: 0x00473cb0
 void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
 {
-    // FUN_00473cb0.
     RaiseWithIDs(ids, parent);
 
     int exitCode = 0;
@@ -210,26 +210,26 @@ void CNNError::RunModal(unsigned ids, bool updateServer, CWin3D* parent)
         if (updateServer)
         {
             if (g_Server != nullptr)
-                g_Server->Update(); // +0x2c
+                g_Server->Update();
         }
         else
         {
             WaitForClientRunPermission();
         }
-        Win3DUpdateAll(GetClientFrameTimeCapped()); // FUN_0059e080(FUN_0042d680())
-        if (BeginClientRenderFrame())               // FUN_00424f30
+        Win3DUpdateAll(GetClientFrameTimeCapped());
+        if (BeginClientRenderFrame())
         {
-            Win3DDrawAll();         // FUN_0059e300
-            EndClientRenderFrame(); // FUN_00425080 + FUN_00425140
+            Win3DDrawAll();
+            EndClientRenderFrame();
         }
         if (!updateServer)
             GiveServerRunPermission();
     } while (Win3DFindByClassName("NN_Error") != nullptr);
 }
 
+// Retail: 0x00473e00
 bool CNNError::RunModalMessage(char const* message)
 {
-    // FUN_00473e00.
     if (Win3DFindByClassName("NN_Error") != nullptr)
         return true;
 
@@ -265,11 +265,11 @@ bool CNNError::RunModalMessage(char const* message)
             break;
         if (BeginClientRenderFrame())
         {
-            Win3DBeginDraw();              // FUN_0059e500
-            live->Draw();                  // slot 13
-            Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-            MouseFrameUpdate();            // FUN_0041f150
-            EndClientRenderFrame();        // FUN_00425080 + FUN_00425140
+            Win3DBeginDraw();
+            live->Draw();
+            Win3DFlushBeforeOverlayDraw();
+            MouseFrameUpdate();
+            EndClientRenderFrame();
         }
         Sleep(10);
     } while (PumpMessages(&exitCode));

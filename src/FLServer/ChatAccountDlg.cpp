@@ -37,19 +37,21 @@ namespace
 	const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
 
-// .text:00413fd0 — AccountName empty; three CRichEditCtrl members.
+// AccountName empty; three CRichEditCtrl members.
+// Retail: 0x00413fd0
 CChatAccountDlg::CChatAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004140a0 — erases this window's entry from the map.
+// Erases this window's entry from the map.
+// Retail: 0x004140a0
 CChatAccountDlg::~CChatAccountDlg()
 {
 	g_ChatAccountDialogs.erase(m_AccountName);
 }
 
-// .text:004141a0
+// Retail: 0x004141a0
 void CChatAccountDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
@@ -75,7 +77,7 @@ CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 	return it->second;
 }
 
-// .text:00414510
+// Retail: 0x00414510
 BOOL CChatAccountDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
@@ -89,29 +91,33 @@ BOOL CChatAccountDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00414680 — empty: Enter in the input box must not close the window.
+// empty: Enter in the input box must not close the window.
+// Retail: 0x00414680
 void CChatAccountDlg::OnOK()
 {
 }
 
-// .text:00414660 — modeless and self-owned.
+// Modeless and self-owned.
+// Retail: 0x00414660
 void CChatAccountDlg::OnCancel()
 {
 	DestroyWindow();
 	delete this;
 }
 
-// .text:00414690 — calls OnCancel through the vtable.
+// Calls OnCancel through the vtable.
+// Retail: 0x00414690
 void CChatAccountDlg::OnCloseButton()
 {
 	OnCancel();
 }
 
-// .text:00414260 — EN_MSGFILTER of the input box. On VK_RETURN (MSGFILTER::wParam; the message
+// EN_MSGFILTER of the input box. On VK_RETURN (MSGFILTER::wParam; the message
 // itself is not tested) with a non-empty input, the text goes out as StyleNode(0x8283) +
 // TextNode in the binary rich-text format, from the console id to the account's client id
 // (0 when the account is not found), system -1. Either way the input is cleared and the
 // key is eaten (*Result = 1); any other key passes (*Result = 0).
+// Retail: 0x00414260
 void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
 	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
@@ -150,8 +156,9 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 	*result = 1;
 }
 
-// .text:004145a0 — runs on the server thread inside IServerImpl::SubmitChat. Scrolls the log
+// Runs on the server thread inside IServerImpl::SubmitChat. Scrolls the log
 // to the new lines only when the log does not have the focus.
+// Retail: 0x004145a0
 void __cdecl CChatAccountDlg::OnPrivateChat(wchar_t* text, int clientID)
 {
 	LockServer();

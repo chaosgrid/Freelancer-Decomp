@@ -26,11 +26,11 @@ namespace
     // references it.
     int32_t G_bLedgeTreeSphereHit = 0;
 
-    // DAT_063a5460: 0.5f.
     const float G_Half = 0.5f;
 
-    // FUN_06350630, cdecl: 1 when the sphere (P, RadiusP) touches the sphere (Q, RadiusQ);
+    // 1 when the sphere (P, RadiusP) touches the sphere (Q, RadiusQ);
     // unordered returns 0.
+    // Retail: 0x06350630
     int32_t IVP_SphereTouchesSphere(const IVP_U_Point* P, float RadiusP, const IVP_U_Point* Q, float RadiusQ)
     {
         const double Dx = (double)(P->k[0]) - Q->k[0];
@@ -45,10 +45,11 @@ namespace
         return 0;
     }
 
-    // FUN_06350690, cdecl: walks a compact ledge tree from Node and sets G_bLedgeTreeSphereHit
+    // Walks a compact ledge tree from Node and sets G_bLedgeTreeSphereHit
     // when the sphere (P, Radius) reaches a terminal node, or any node once Depth reaches
     // MaxDepth. The right son is followed in the loop, the left son by recursion; a miss (or
     // unordered) returns.
+    // Retail: 0x06350690
     void IVP_LedgeTreeSphereWalk(const IVP_Compact_Ledgetree_Node* Node, const IVP_U_Point* P, float Radius,
                                  int32_t Depth, int32_t MaxDepth)
     {
@@ -77,8 +78,9 @@ namespace
     }
 } // namespace
 
-// FUN_06350740: copies the record, then walks the OV tree from the tree manager's
+// Copies the record, then walks the OV tree from the tree manager's
 // CurrentRoot (env+0x14 -> +0x178) with a cubic half-size of Radius.
+// Retail: 0x06350740
 void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Record, IVP_Environment* Environment)
 {
     Center.k[0] = Record->Center.x;

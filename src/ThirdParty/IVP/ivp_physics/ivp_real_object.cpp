@@ -11,11 +11,11 @@
 #include "ivp_core.h"
 #include "ivp_environment.h"
 #include "../ivp_collision/ivp_mindist.h" // IVP_Synapse_Real / IVP_Ledge_Mindist (synapse list teardown)
-#include "IVP/ivp_phantom.h" // IVP_Controller_Phantom (controller_phantom)
+#include "IVP/ivp_phantom.h"
 #include "ivp_ov_element.h" // IVP_Mindist_Manager / IVP_OV_Element (enable_collision_detection)
-#include "ivp_calc_next_psi_solver.h" // set_transformation / calc_next_PSI_matrix
-#include "ivp_simulation_unit.h"      // disable_simulation
-#include "ivp_controller.h"           // IVP_Event_Sim
+#include "ivp_calc_next_psi_solver.h"
+#include "ivp_simulation_unit.h"
+#include "ivp_controller.h"
 #include "Common/PhySys.h" // PhySys::BeamBodyToWorldPose (06343cc0)
 #include "ivp_cluster_manager.h"  // IVP_Cluster_Manager (add_object / remove_object / fire_event_*)
 #include <new>
@@ -64,7 +64,8 @@ namespace
     }
 } // namespace
 
-// FUN_06345610. Father and Template are dereferenced unconditionally.
+// Father and Template are dereferenced unconditionally.
+// Retail: 0x06345610
 IVP_Object::IVP_Object(IVP_Cluster* Father, const IVP_RealObjectConstructionTemplate* Template)
 {
     init_object_core(Father->environment);
@@ -72,13 +73,14 @@ IVP_Object::IVP_Object(IVP_Cluster* Father, const IVP_RealObjectConstructionTemp
     object_name = IvpStrdup(Template->LongNamePtr);
 }
 
-// FUN_06345670
+// Retail: 0x06345670
 IVP_Object::IVP_Object(IVP_Environment* Environment)
 {
     init_object_core(Environment);
 }
 
-// FUN_06345690. Stores +0x10, +0x0c, +0x08, +0x18, +0x14, +0x04 in that order.
+// Stores +0x10, +0x0c, +0x08, +0x18, +0x14, +0x04 in that order.
+// Retail: 0x06345690
 void IVP_Object::init_object_core(IVP_Environment* Environment)
 {
     parent = nullptr;
@@ -89,7 +91,7 @@ void IVP_Object::init_object_core(IVP_Environment* Environment)
     object_type = 0;
 }
 
-// FUN_063456b0
+// Retail: 0x063456b0
 IVP_Object::~IVP_Object()
 {
     if (parent != nullptr)
@@ -98,7 +100,7 @@ IVP_Object::~IVP_Object()
     }
     if (object_name != nullptr)
     {
-        std::free(object_name); // FUN_06343fb0
+        std::free(object_name);
         object_name = nullptr;
     }
     environment = nullptr;
@@ -112,7 +114,8 @@ IVP_Cluster::IVP_Cluster(IVP_Environment* Environment)
     object_type = IVP_CLUSTER;
 }
 
-// FUN_06345790: deletes first_object (slot 0) until it reads null.
+// Deletes first_object (slot 0) until it reads null.
+// Retail: 0x06345790
 IVP_Cluster::~IVP_Cluster()
 {
     while (first_object != nullptr)
@@ -121,7 +124,7 @@ IVP_Cluster::~IVP_Cluster()
     }
 }
 
-// FUN_063457f0
+// Retail: 0x063457f0
 void IVP_Cluster::add_object(IVP_Object* Object)
 {
     Object->next_object = first_object;
@@ -134,7 +137,7 @@ void IVP_Cluster::add_object(IVP_Object* Object)
     Object->parent = this;
 }
 
-// FUN_06345820
+// Retail: 0x06345820
 void IVP_Cluster::remove_object(IVP_Object* Object)
 {
     if (Object->prev_object == nullptr)
@@ -233,7 +236,7 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
 // IVP_Mindist_Minimize_Solver handlers (ivp_collision/ivp_mindist_minimize.cpp).
 // ============================================================================
 
-// FUN_0634d640: the slot's transform extrapolated to the environment's
+// The slot's transform extrapolated to the environment's
 // current time. DTime = ((now.base - psi.base) + now.offset) - psi.offset on
 // the x87 stack. DTime equal to 0 or unordered copies the core's quaternion and
 // position; otherwise the quaternion is interpolated with Alpha =
@@ -243,6 +246,7 @@ IVP_Real_Object::IVP_Real_Object(IVP_Cluster* Father, IVP_SurfaceManager* Surfac
 // (Secondary keeps the core position); (b) with q_core_f_object, Quat =
 // Quat * q_core_f_object inlined in retail's summation order, then the rows
 // are rebuilt.
+// Retail: 0x0634d640
 void IVP_NarrowPhaseCacheSlot::refresh()
 {
     IVP_Real_Object* Owner = this->Owner;
@@ -296,7 +300,7 @@ void IVP_NarrowPhaseCacheSlot::refresh()
     Q.w = W;
     Q.x = (float)X;
     Q.y = (float)Y;
-    Q.set_matrix(&WorldTransform); // FUN_06350bc0
+    Q.set_matrix(&WorldTransform);
 }
 
 // FUN_0634d530. Advances the round-robin cursor past busy slots (RefCount
@@ -322,7 +326,7 @@ IVP_NarrowPhaseCacheSlot* IVP_Cache_Object_Manager::get_cache_object(IVP_Real_Ob
     next_free_index = (number_of_cache_objects - 1) & (Index + 1);
 
     if (Slot->Owner != nullptr)
-        IVP_Real_Object_Free_Cache_Object(Slot->Owner); // FUN_0634d510
+        IVP_Real_Object_Free_Cache_Object(Slot->Owner);
 
     Slot->Owner = Owner;
     Owner->cache_object = Slot;
@@ -334,11 +338,11 @@ IVP_NarrowPhaseCacheSlot* IVP_Cache_Object_Manager::get_cache_object(IVP_Real_Ob
     return Slot;
 }
 
-// FUN_06353510
+// Retail: 0x06353510
 IVP_NarrowPhaseCacheSlot* IVP_Real_Object::ResolveNarrowPhaseCacheSlot()
 {
     if (cache_object == nullptr)
-        cache_object = environment->cache_object_manager->get_cache_object(this); // FUN_0634d530
+        cache_object = environment->cache_object_manager->get_cache_object(this);
 
     IVP_NarrowPhaseCacheSlot* Slot = cache_object;
     ++Slot->RefCount;
@@ -354,7 +358,7 @@ IVP_NarrowPhaseCacheSlot* IVP_Real_Object::ResolveNarrowPhaseCacheSlot()
 IVP_NarrowPhaseCacheSlot* IVP_Real_Object::get_cache_object_no_lock()
 {
     if (cache_object == nullptr)
-        cache_object = environment->cache_object_manager->get_cache_object(this); // FUN_0634d530
+        cache_object = environment->cache_object_manager->get_cache_object(this);
 
     IVP_NarrowPhaseCacheSlot* Slot = cache_object;
     if (int8_t(flags & 0xff) < IVP_MT_NOT_SIM && environment->sim_step_count > Slot->LastRefreshTick)
@@ -377,7 +381,8 @@ void IVP_Real_Object::ReleaseNarrowPhaseCacheSlot(IVP_NarrowPhaseCacheSlot* Slot
 //   0634d860 == 06348470 vimult4, 0634d8d0 == 063484e0 vmult4,
 //   0634d970 == 06366010 vimult,  0634d9d0 == 06348580 vmult.
 
-// FUN_0634d860: out = M^T * (in - vv).
+// Out = M^T * (in - vv).
+// Retail: 0x0634d860
 void IVP_NarrowPhaseCacheSlot::transform_world_to_slot_space(const IVP_U_Point* WorldPos,
                                                              IVP_U_Point* OutLocalPos)
 {
@@ -391,14 +396,16 @@ void IVP_NarrowPhaseCacheSlot::rotate_slot_to_world_space(const IVP_U_Point* Loc
     WorldTransform.vmult(LocalDir, OutWorldDir);
 }
 
-// FUN_0634d970: out = M^T * in. Alias-safe (called in place).
+// Out = M^T * in. Alias-safe (called in place).
+// Retail: 0x0634d970
 void IVP_NarrowPhaseCacheSlot::rotate_world_to_slot_space(const IVP_U_Point* WorldDir,
                                                           IVP_U_Point* OutLocalDir)
 {
     WorldTransform.vimult(WorldDir, OutLocalDir);
 }
 
-// FUN_0634d8d0: out = M * in + vv.
+// Out = M * in + vv.
+// Retail: 0x0634d8d0
 void IVP_NarrowPhaseCacheSlot::transform_slot_to_world_space(const IVP_U_Point* LocalPos,
                                                              IVP_U_Point* OutWorldPos)
 {
@@ -423,10 +430,11 @@ void IVP_Real_Object::recheck_ov_element_as_moving()
 // Contact points, collision detection and phantoms.
 // ============================================================================
 
-// FUN_06345550. mindist_list (+0x28) heads this object's contact-point
+// mindist_list (+0x28) heads this object's contact-point
 // records, threaded through the record's per-object node (+0x08 for Synapse1,
 // +0x1c for Synapse2); the node's int16 at +0x0c is record - node. The head is
 // re-read each pass because RemoveDistFromSystem unlinks the record.
+// Retail: 0x06345550
 void IVP_Real_Object::unlink_contact_points(bool bSilently)
 {
     for (;;)
@@ -447,7 +455,7 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
             Core2->wake_or_ensure_simulation();
         }
 
-        FrictionSystem->RemoveDistFromSystem(Record); // FUN_06355490
+        FrictionSystem->RemoveDistFromSystem(Record);
 
         // An emptied friction system is deleted (slot 6).
         if (FrictionSystem->CtxListCount == 0)
@@ -457,7 +465,7 @@ void IVP_Real_Object::unlink_contact_points(bool bSilently)
     }
 }
 
-// FUN_06344d50
+// Retail: 0x06344d50
 void IVP_Real_Object::enable_collision_detection(bool bEnable)
 {
     if (bEnable)
@@ -466,7 +474,7 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
         {
             return;
         }
-        environment->mindist_manager->RebuildOvElement(this); // FUN_0634f180
+        environment->mindist_manager->RebuildOvElement(this);
         flags = (flags & 0xfffffdffu) | 0x100u;                // re-read after the call
         return;
     }
@@ -486,8 +494,9 @@ void IVP_Real_Object::enable_collision_detection(bool bEnable)
     unlink_contact_points(true);
 }
 
-// FUN_06345f10. The old phantom goes first and controller_phantom is nulled before
+// The old phantom goes first and controller_phantom is nulled before
 // operator new(0x44); a failed allocation stores null.
+// Retail: 0x06345f10
 IVP_Controller_Phantom* IVP_Real_Object::convert_to_phantom(const IVP_Template_Phantom* Template)
 {
     delete controller_phantom;
@@ -497,7 +506,7 @@ IVP_Controller_Phantom* IVP_Real_Object::convert_to_phantom(const IVP_Template_P
     return Phantom;
 }
 
-// FUN_06345eb0
+// Retail: 0x06345eb0
 int32_t IVP_Real_Object::convert_phantom_to_object()
 {
     // Flags bits 8-9 taken first, sign-extended: 0x100 -> 1, 0x200 -> -2, 0x300 -> -1.
@@ -521,8 +530,9 @@ int32_t IVP_Real_Object::convert_phantom_to_object()
     return 1;
 }
 
-// FUN_063454b0. The mindist manager is read once; each next link is read
+// The mindist manager is read once; each next link is read
 // before the call.
+// Retail: 0x063454b0
 void IVP_Real_Object::recalc_exact_mindists()
 {
     IVP_Mindist_Manager* const MindistManager = environment->mindist_manager;
@@ -530,13 +540,14 @@ void IVP_Real_Object::recalc_exact_mindists()
     while (Synapse != nullptr)
     {
         IVP_Synapse_Real* const Next = Synapse->next;
-        MindistManager->recalc_exact_mindist(Synapse->get_mindist()); // FUN_06350460
+        MindistManager->recalc_exact_mindist(Synapse->get_mindist());
         Synapse = Next;
     }
 }
 
-// FUN_06345460. Next link read before the calls; the mindist manager is
+// Next link read before the calls; the mindist manager is
 // re-read for every mindist that moves.
+// Retail: 0x06345460
 void IVP_Real_Object::recalc_invalid_mindists()
 {
     IVP_Synapse_Real* Synapse = invalid_synapse_list_head;
@@ -548,14 +559,15 @@ void IVP_Real_Object::recalc_invalid_mindists()
         if ((Mindist->StateFlags & 0xc000u) != 0x4000u)
         {
             IVP_Mindist_Manager* const MindistManager = environment->mindist_manager;
-            MindistManager->remove_invalid_mindist(Mindist);         // FUN_0634ffa0
-            MindistManager->insert_exact_mindist_no_recalc(Mindist); // FUN_0634e8a0
+            MindistManager->remove_invalid_mindist(Mindist);
+            MindistManager->insert_exact_mindist_no_recalc(Mindist);
         }
         Synapse = Next;
     }
 }
 
-// FUN_063455c0. Sole caller: ~IVP_Real_Object.
+// Sole caller: ~IVP_Real_Object.
+// Retail: 0x063455c0
 void IVP_Real_Object::TeardownMindistListenersAndCandidates()
 {
     // Drain the anchors. Each anchor's handler is expected to unlink itself;
@@ -573,13 +585,13 @@ void IVP_Real_Object::TeardownMindistListenersAndCandidates()
 
             if (Head == PreviousHead)
             {
-                IVP_CoreTrap(); // 063455da
+                IVP_CoreTrap();
             }
             PreviousHead = Head;
         }
     }
 
-    unlink_contact_points(true); // FUN_06345550
+    unlink_contact_points(true);
 
     // Delete the head synapse's mindist (slot 4) until the synapse list is
     // empty; its destructor (0634dd60) unlinks both synapses. A zero mindist
@@ -610,9 +622,9 @@ IVP_Real_Object::~IVP_Real_Object()
     }
     controller_phantom = nullptr;
 
-    hull_manager.WalkActiveEntries(); // 063521f0
+    hull_manager.WalkActiveEntries();
 
-    TeardownMindistListenersAndCandidates(); // 063455c0
+    TeardownMindistListenersAndCandidates();
 
     // 0634ced0 (object listeners, slot 0) with a stack {environment, this}.
     {
@@ -624,7 +636,7 @@ IVP_Real_Object::~IVP_Real_Object()
 
     if ((flags & 0x2000u) != 0)
     {
-        environment->cluster_manager->fire_event_collision_object_deleted(this); // 0634b090
+        environment->cluster_manager->fire_event_collision_object_deleted(this);
     }
 
     // A fresh stack {environment, this}.
@@ -633,14 +645,14 @@ IVP_Real_Object::~IVP_Real_Object()
         IVP_Environment_Object_Notify_Event Event;
         Event.Env = environment;
         Event.Object = this;
-        environment->cluster_manager->fire_event_object_deleted(&Event); // 0634ae90
+        environment->cluster_manager->fire_event_object_deleted(&Event);
     }
 
-    core->Environment->cluster_manager->remove_object(this); // 0634b3e0
+    core->Environment->cluster_manager->remove_object(this);
 
     if (cache_object != nullptr)
     {
-        IVP_Real_Object_Free_Cache_Object(this); // 0634d510
+        IVP_Real_Object_Free_Cache_Object(this);
     }
 
     // 06346f20 on core, then on original_core unless it is core, then on
@@ -655,13 +667,14 @@ IVP_Real_Object::~IVP_Real_Object()
         friction_core->remove_object(this);
     }
 
-    ::operator delete(q_core_f_object); // 06391d5a
+    ::operator delete(q_core_f_object);
     q_core_f_object = nullptr;
 }
 
 // ============================================================================
-// FUN_06345850: IVP_Real_Object::get_m_world_f_object_at_transform
+// IVP_Real_Object::get_m_world_f_object_at_transform
 // ============================================================================
+// Retail: 0x06345850
 void IVP_Real_Object::get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Matrix* OutMatrix)
 {
     IVP_Core* CorePtr = core;
@@ -716,19 +729,21 @@ void IVP_Real_Object::get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Mat
 }
 
 // ============================================================================
-// FUN_063456f0: get_m_world_f_object_at_transform at the environment's
+// get_m_world_f_object_at_transform at the environment's
 // current time. environment is read without a test.
 // ============================================================================
+// Retail: 0x063456f0
 void IVP_Real_Object::get_m_world_f_object_AT(IVP_U_Matrix* OutMatrix)
 {
     get_m_world_f_object_at_transform(environment->current_time, OutMatrix);
 }
 
 // ============================================================================
-// FUN_063459c0: IVP_Real_Object::calc_at_time. The same interpolation as
+// IVP_Real_Object::calc_at_time. The same interpolation as
 // get_m_world_f_object_at_transform, with orientation and position returned
 // separately.
 // ============================================================================
+// Retail: 0x063459c0
 void IVP_Real_Object::calc_at_time(IVP_Time Time, IVP_U_Quat* OutQuat, IVP_U_Point* OutPosition)
 {
     IVP_Core* CorePtr = core;
@@ -782,9 +797,10 @@ void IVP_Real_Object::calc_at_time(IVP_Time Time, IVP_U_Quat* OutQuat, IVP_U_Poi
 }
 
 // ============================================================================
-// FUN_06345710: calc_at_time at the environment's current time. environment
+// calc_at_time at the environment's current time. environment
 // is read without a test.
 // ============================================================================
+// Retail: 0x06345710
 void IVP_Real_Object::calc_at_time_AT(IVP_U_Quat* OutQuat, IVP_U_Point* OutPosition)
 {
     calc_at_time(environment->current_time, OutQuat, OutPosition);
@@ -816,7 +832,8 @@ void IVP_Real_Object::change_mass(float NewMass)
     core->set_mass(NewMass);
 }
 
-// FUN_06345530. Uses the CORE's environment, not this->environment.
+// Uses the CORE's environment, not this->environment.
+// Retail: 0x06345530
 void IVP_Real_Object::recheck_collision_filter()
 {
     if (ov_element == nullptr)
@@ -826,8 +843,9 @@ void IVP_Real_Object::recheck_collision_filter()
     core->Environment->mindist_manager->RecheckOvElement(this);
 }
 
-// FUN_06345e60: plain float copies of core->MWorldFCore.vv; Out->hesse is not
+// Plain float copies of core->MWorldFCore.vv; Out->hesse is not
 // written.
+// Retail: 0x06345e60
 void IVP_Real_Object::get_core_position_ws(IVP_U_Point* Out) const
 {
     const IVP_U_Point& Position = core->MWorldFCore.vv;
@@ -836,13 +854,14 @@ void IVP_Real_Object::get_core_position_ws(IVP_U_Point* Out) const
     Out->k[2] = Position.k[2];
 }
 
-// FUN_06345ea0
+// Retail: 0x06345ea0
 float IVP_Real_Object::get_upper_limit_radius() const
 {
     return core->UpperLimitRadius;
 }
 
-// FUN_06346080. core is re-read after EnsureInSimulation; stores go z, x, y.
+// Core is re-read after EnsureInSimulation; stores go z, x, y.
+// Retail: 0x06346080
 void IVP_Real_Object::async_add_speed_object_ws(const IVP_U_Point* SpeedWs)
 {
     EnsureInSimulation();
@@ -855,7 +874,8 @@ void IVP_Real_Object::async_add_speed_object_ws(const IVP_U_Point* SpeedWs)
     Core->SpeedChange.y = Y;
 }
 
-// FUN_063460c0: the same shape on core->RotSpeedChange (+0x74).
+// The same shape on core->RotSpeedChange (+0x74).
+// Retail: 0x063460c0
 void IVP_Real_Object::async_add_rot_speed_object_cs(const IVP_U_Point* RotSpeedCs)
 {
     EnsureInSimulation();
@@ -904,13 +924,14 @@ void IVP_Real_Object::ReviveFrictionCoreIfSleeping()
 }
 
 // ============================================================================
-// LAB_06344de0, IVP_Real_Object vtable slot 2. NewLocalCsys is the object's
+// IVP_Real_Object vtable slot 2. NewLocalCsys is the object's
 // frame expressed in its core's frame (an IVP_U_Matrix: retail reads its
 // diagonal at +0x00/+0x14/+0x28). Its inverse ("core from object") gives
 // shift_core_f_object (translation) and q_core_f_object (rotation). Retail
 // tests the pre-inversion diagonal for the identity fast path; the transpose
 // of an exact identity is identical, so that is equivalent.
 // ============================================================================
+// Retail: 0x06344de0
 void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
 {
     // Retail runs the (empty) Csys ctor over this stack area first; it is
@@ -921,12 +942,12 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
     // Every anchor's core-space point is rebuilt from its object-space point.
     for (IVP_Anchor* Anchor = anchors; Anchor != nullptr; Anchor = Anchor->anchor_next_in_object)
     {
-        CoreFObject.vmult4(&Anchor->object_pos, &Anchor->core_pos); // FUN_063484e0
+        CoreFObject.vmult4(&Anchor->object_pos, &Anchor->core_pos);
     }
 
     // shift_core_f_object = CoreFObject.vv, or exactly zero (plus flags bit
     // 0x400) when its squared length is below DAT_063a5438 (~9e-6) or NaN.
-    const float ShiftEpsilon = BitsToFloat(0x3716feb5); // DAT_063a5438
+    const float ShiftEpsilon = BitsToFloat(0x3716feb5);
     const double ShiftQuadLen = ((double)CoreFObject.vv.k[2] * CoreFObject.vv.k[2]
                                + (double)CoreFObject.vv.k[1] * CoreFObject.vv.k[1])
                               + (double)CoreFObject.vv.k[0] * CoreFObject.vv.k[0];
@@ -953,7 +974,7 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
         !(NewLocalCsys->rows[1].k[1] < IdentitySentinel) && !(NewLocalCsys->rows[1].k[1] > IdentitySentinel) &&
         !(NewLocalCsys->rows[2].k[2] < IdentitySentinel) && !(NewLocalCsys->rows[2].k[2] > IdentitySentinel))
     {
-        ::operator delete(q_core_f_object); // FUN_06391d5a
+        ::operator delete(q_core_f_object);
         q_core_f_object = nullptr;
     }
     else
@@ -961,17 +982,18 @@ void IVP_Real_Object::ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys)
         if (q_core_f_object == nullptr)
             q_core_f_object = static_cast<IVP_U_Quat*>(::operator new(sizeof(IVP_U_Quat)));
         q_core_f_object->set_from_matrix(&CoreFObject); // the inverse's rotation
-        q_core_f_object->normize(); // FUN_06350fb0
+        q_core_f_object->normize();
     }
 
     // Invalidate the narrow-phase cache slot, if any.
     if (cache_object != nullptr)
     {
-        IVP_Real_Object_Free_Cache_Object(this); // FUN_0634d510
+        IVP_Real_Object_Free_Cache_Object(this);
     }
 }
 
-// LAB_06344f10, IVP_Real_Object vtable slot 1.
+// IVP_Real_Object vtable slot 1.
+// Retail: 0x06344f10
 void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientation, const IVP_U_Point* Position)
 {
     IVP_U_Matrix LocalCsys;
@@ -981,7 +1003,7 @@ void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientat
     LocalCsys.vv.y = Position->y;
     LocalCsys.vv.z = Position->z;
 
-    ApplyLocalCsys(&LocalCsys); // slot 2
+    ApplyLocalCsys(&LocalCsys);
 }
 
 // ============================================================================
@@ -994,7 +1016,8 @@ void IVP_Real_Object::SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientat
 namespace
 {
     // The append slots 4 and 5 open-code: count >= capacity (signed) grows through
-    // FUN_0635d3e0, then elems[count++] = Element. No null tests.
+    // Then elems[count++] = Element. No null tests.
+    // Retail: 0x0635d3e0
     void IVP_SurfaceManagerOutListAppend(IVP_SurfaceManager_OutList* OutList, IVP_Compact_Ledge* Element)
     {
         if (OutList->Count >= OutList->Capacity)
@@ -1005,7 +1028,8 @@ namespace
     }
 } // namespace
 
-// FUN_0635d440: only reinstalls the base vptr.
+// Only reinstalls the base vptr.
+// Retail: 0x0635d440
 IVP_SurfaceManager::~IVP_SurfaceManager()
 {
 }
@@ -1025,7 +1049,7 @@ void IVP_SurfaceManager::remove_reference_to_ledge(IVP_Compact_Ledge* /*Param1*/
 IVP_SurfaceManager_Default::IVP_SurfaceManager_Default()
 {
     GeometryBlock = ivp_malloc_aligned(kIVPSurfaceManagerGeometryBlockSize,
-                                       kIVPSurfaceManagerGeometryBlockAlign); // FUN_06343fc0
+                                       kIVPSurfaceManagerGeometryBlockAlign);
     std::memset(GeometryBlock, 0, kIVPSurfaceManagerGeometryBlockSize);
 }
 
@@ -1034,12 +1058,11 @@ IVP_SurfaceManager_Default::~IVP_SurfaceManager_Default()
 {
     if (GeometryBlock != nullptr)
     {
-        ivp_free_aligned(GeometryBlock); // FUN_06343ff0
+        ivp_free_aligned(GeometryBlock);
         GeometryBlock = nullptr;
     }
 }
 
-// Slot 0
 IVP_Compact_Ledge* IVP_SurfaceManager_Default::get_single_convex()
 {
     return static_cast<IVP_Compact_Ledge*>(GeometryBlock);
@@ -1055,21 +1078,24 @@ float* IVP_SurfaceManager_Default::get_mass_center(float* OutVec3)
     return OutVec3;
 }
 
-// Slot 2, LAB_063623f0: traps.
+// Traps.
+// Retail: 0x063623f0
 void IVP_SurfaceManager_Default::get_radius_and_radius_dev_to_given_center(void* /*Param1*/, float* /*Param2*/, float* /*Param3*/)
 {
-    IVP_CoreTrap(); // 063623f0
+    IVP_CoreTrap();
 }
 
-// Slot 3, LAB_0634dc00: traps (ICF-shared with several unrelated vtables).
+// Traps (ICF-shared with several unrelated vtables).
+// Retail: 0x0634dc00
 void IVP_SurfaceManager_Default::get_rotation_inertia(void* /*Param1*/)
 {
-    IVP_CoreTrap(); // 0634dc00
+    IVP_CoreTrap();
 }
 
-// Slot 4, LAB_06362400. Both squares stay on the x87 stack; the append is
+// Both squares stay on the x87 stack; the append is
 // skipped on less OR unordered. The element appended is this manager's own
 // GeometryBlock.
+// Retail: 0x06362400
 void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Center3, float Radius,
                                                            void* /*Param3*/, void* /*Param4*/,
                                                            void* /*Param5*/,
@@ -1085,21 +1111,23 @@ void IVP_SurfaceManager_Default::get_all_ledges_within_radius(const float* Cente
     IVP_SurfaceManagerOutListAppend(OutList, static_cast<IVP_Compact_Ledge*>(GeometryBlock));
 }
 
-// Slot 5, FUN_06362460: retail traps first and then still appends, so the
+// Retail traps first and then still appends, so the
 // slot is effectively dead. Both halves reproduced, in order.
+// Retail: 0x06362460
 void IVP_SurfaceManager_Default::get_all_terminal_ledges(IVP_SurfaceManager_OutList* OutList)
 {
-    IVP_CoreTrap(); // 06362465
+    IVP_CoreTrap();
     IVP_SurfaceManagerOutListAppend(OutList, static_cast<IVP_Compact_Ledge*>(GeometryBlock));
 }
 
-// Slot 6, LAB_063624a0: traps.
+// Traps.
+// Retail: 0x063624a0
 void IVP_SurfaceManager_Default::insert_all_ledges_hitting_ray(IVP_Ray_Solver* /*Param1*/, IVP_Real_Object* /*Param2*/)
 {
-    IVP_CoreTrap(); // 063624a0
+    IVP_CoreTrap();
 }
 
-// Slot 10, 063624b0 (ICF-folded).
+// Retail: 0x063624b0
 int32_t IVP_SurfaceManager_Default::get_type()
 {
     return 1;
@@ -1156,7 +1184,7 @@ IVP_Ball::IVP_Ball(IVP_Cluster* Father, const float* Radius,
     object_type = IVP_BALL;
 
     // The only user of the module's default surface manager in Common.dll.
-    surface_manager = &g_IVP_DefaultSurfaceManager; // +0x80
+    surface_manager = &g_IVP_DefaultSurfaceManager;
 
     // A real float addition (IVP_Polygon copies).
     extra_radius = Parms->ExtraRadius + *Radius;
@@ -1207,9 +1235,9 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
     {
         surface_manager->get_mass_center(&LocalCsys.vv.k[0]);
     }
-    IdentityLocalQuat.set_matrix(&LocalCsys); // FUN_06350bc0
+    IdentityLocalQuat.set_matrix(&LocalCsys);
 
-    ApplyLocalCsys(&LocalCsys); // slot 2
+    ApplyLocalCsys(&LocalCsys);
 
     IVP_Core* const Core = core; // loaded after the call
 
@@ -1236,12 +1264,12 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
     // The sum is rounded into the addend's own stack slot and reused below as
     // the sphere radius.
     const float Radius = extra_radius + SurfaceRadius;
-    Core->SetRadius(Radius, MaxSurfaceDeviationValue); // FUN_06346870
+    Core->SetRadius(Radius, MaxSurfaceDeviationValue);
 
     // ---- mass and rotation inertia ----
     {
         // Mass below DAT_063a545c (a small epsilon) or NaN becomes 1.0f.
-        const float MassEpsilon = BitsToFloat(0x3b449ba6); // DAT_063a545c
+        const float MassEpsilon = BitsToFloat(0x3b449ba6);
         const float MassValue = !(Template->MassInput >= MassEpsilon) ? 1.0f : Template->MassInput;
 
         // Both scaled shapes fill a scratch and share the tail at 06345cb0,
@@ -1348,7 +1376,7 @@ void IVP_Real_Object::init_core_rest_state_and_damping(IVP_Environment* Environm
             InvDeltaTime = Environment->inv_delta_time;      // +0xb0
         }
 
-        Core->synchronize_simulation_time_snapshot(DeltaTime, InvDeltaTime); // FUN_06346e70
+        Core->synchronize_simulation_time_snapshot(DeltaTime, InvDeltaTime);
     }
 }
 
@@ -1385,9 +1413,10 @@ IVP_RealObjectConstructionTemplate::~IVP_RealObjectConstructionTemplate()
     }
 }
 
-// FUN_06348720. A null Name stores 0 into +0x04. A name longer than 8 hits
+// A null Name stores 0 into +0x04. A name longer than 8 hits
 // retail's assert stand-in (a store to address 0), reproduced; strncpy does
 // not terminate an 8-character name.
+// Retail: 0x06348720
 void IVP_RealObjectConstructionTemplate::set_short_name(const char* Name)
 {
     if (Name == nullptr)
@@ -1460,11 +1489,12 @@ void IVP_Real_Object::disable_simulation()
     Core->TimeOfLastMotion.time_base = (float)(Base);
     Core->TimeOfLastMotion.time_offset = (float)(Now - (double)(Base));
 
-    Core->OwningSimUnit->rebalance_and_clear_topology_flag();           // 063495c0
-    Core->OwningSimUnit->update_motion_and_maybe_sleep(Core->Environment); // 063495e0
+    Core->OwningSimUnit->rebalance_and_clear_topology_flag();
+    Core->OwningSimUnit->update_motion_and_maybe_sleep(Core->Environment);
 }
 
-// FUN_06344f50. The next synapse is read before the mindist is touched.
+// The next synapse is read before the mindist is touched.
+// Retail: 0x06344f50
 void IVP_Real_Object::recheck_mindists_of_other_cores()
 {
     IVP_Synapse_Real* Synapse = synapse_list_head;
@@ -1474,9 +1504,9 @@ void IVP_Real_Object::recheck_mindists_of_other_cores()
         IVP_Synapse_Real* const Next = Synapse->next;
         if (Mindist->synapse[0].l_obj->core->MindistEventStamp != Mindist->synapse[1].l_obj->core->MindistEventStamp)
         {
-            Mindist->DispatchNarrowPhaseSolve(); // FUN_06352cf0
+            Mindist->DispatchNarrowPhaseSolve();
             if ((Mindist->StateFlags & 0xc000u) == 0)
-                Mindist->RescheduleCollisionEvent(0, 2); // FUN_0634f320
+                Mindist->RescheduleCollisionEvent(0, 2);
         }
         Synapse = Next;
     }
@@ -1603,7 +1633,7 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     Position.z = Slot->WorldTransform.vv.z;
 
     IVP_U_Point SurfaceSpeed = {};
-    OldCore->get_surface_speed(&Position, &SurfaceSpeed); // 06346290
+    OldCore->get_surface_speed(&Position, &SurfaceSpeed);
     const float OldRotSpeedX = OldCore->RotSpeed.x;
     const float OldRotSpeedY = OldCore->RotSpeed.y;
     const float OldRotSpeedZ = OldCore->RotSpeed.z;
@@ -1648,8 +1678,8 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
         return;
 
     // Object->core is re-read each time, as in retail.
-    Object->core->fire_event_object_frozen(); // 0634b590
-    Object->ensure_in_simulation();           // 06344dc0
+    Object->core->fire_event_object_frozen();
+    Object->ensure_in_simulation();
     IVP_Core* SpeedCore = Object->core;
     SpeedCore->Speed.x = SurfaceSpeed.x;
     SpeedCore->Speed.y = SurfaceSpeed.y;
@@ -1674,7 +1704,7 @@ void IVP_Split_Object_From_Core(IVP_Real_Object* Object, const IVP_RealObjectCon
     Hull.OuterValueAtLastEdit = Value;
 
     IVP_Event_Sim EventSim;
-    if (DeltaPsi > 1e-10f) // DAT_063a53d8
+    if (DeltaPsi > 1e-10f)
     {
         EventSim.delta_time = DeltaPsi;
         EventSim.i_delta_time = (float)(1.0 / (double)(DeltaPsi)); // DAT_063a53d0 = 1.0f

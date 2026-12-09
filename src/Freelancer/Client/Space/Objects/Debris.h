@@ -37,15 +37,15 @@ struct DebrisArch
     Vector AngularDrag;    // +0x18  angular_drag = x, y, z
 };
 
-// FUN_00530a20 -- read one [Debris] section. A nickname already in the table is kept and,
+// Read one [Debris] section. A nickname already in the table is kept and,
 // unless bQuiet, FDUMPs the duplicate warning. True only when the section was added.
 bool ReadDebrisArch(INIReader* reader, bool quiet);
-// FUN_00530d20 -- read every [Debris] section of Path. Returns how many entries the table
+// Read every [Debris] section of Path. Returns how many entries the table
 // gained. Caller: DataConfig's debris= (bQuiet = false).
 int LoadDebrisArchFile(char const* path, bool quiet);
-// FUN_00530fa0 -- empty the table (Main.cpp's shutdown).
+// Empty the table (Main.cpp's shutdown).
 void ShutdownDebrisArchDB();
-// FUN_005309c0 -- the entry named *Nickname, null when there is none.
+// The entry named *Nickname, null when there is none.
 DebrisArch* FindDebrisArch(IDString const* nickname);
 // FUN_00530a10 -- the default record (DAT_006754d0).
 DebrisArch* GetDefaultDebrisArch();
@@ -61,7 +61,6 @@ public:
     // IObjInspect slot 34 (+0x88), LAB_00530610.
     int GetType(Uint& outType) const override;
 
-    // Slot 90 (+0x168), FUN_005304b0.
     void Create(Archetype::CRootArchetype* arch) override;
     // Slot 91 (+0x16c), FUN_0053f330 (the body Beam shares): returns false.
     bool Find(unsigned const& id) override;
@@ -75,7 +74,7 @@ public:
     // without one, GameObject's slot 108.
     void Explode(Vector const* pos) override;
 
-    // FUN_005301d0: bind the piece to its [Debris] record -- GameObject's slot 92, the
+    // Bind the piece to its [Debris] record -- GameObject's slot 92, the
     // record's lifetime / death method / explosion, the trail effect, the drag, the nebula.
     void Init(DebrisArch const* arch);
 

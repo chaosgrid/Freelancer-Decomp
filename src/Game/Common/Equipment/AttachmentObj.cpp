@@ -12,7 +12,7 @@
 
 #include "Common/Object.h"
 #include "Common/EqObj.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Common/PhySys.h"
 #include "DALib/DALib.h"
@@ -64,12 +64,13 @@ namespace
         return range;
     }
 
-    // FUN_062940c0 (cdecl). Connects ChildInst's ChildHp to
+    // Connects ChildInst's ChildHp to
     // ParentInst's ParentHp. When both hardpoints are revolute (type 2) it builds a revolute
     // joint (narrower of the two limit ranges, orientation = parent * child, axis = child axis in
     // that frame) through IEngine::CreateJoint; otherwise IHardpoint::ConnectHardpoints. Returns
     // the child's IEngine::GetInstanceRelative block, or null when either archetype or
     // hardpoint lookup fails. Both archetype handles are released, also when they are -1.
+    // Retail: 0x062940c0
     EngineJointBlock* ConnectAttachedHardpoints(long parentInst, char const* parentHP, long childInst,
                                                  char const* childHP)
     {
@@ -101,7 +102,7 @@ namespace
                             joint.Max2 = 0;
                             joint.ParentPos = parentData.Position;
                             joint.ChildPos = childData.Position;
-                            CI3DMathEngine* math = Acquire3DMathEngine();  // DAT_063fc114
+                            CI3DMathEngine* math = Acquire3DMathEngine();
                             Matrix combined;
                             math->MulMatrix(combined, parentData.Orient, childData.Orient);
                             joint.Orient = combined;
@@ -183,9 +184,9 @@ CNonPhysAttachment::CNonPhysAttachment()
     m_CachedShieldFlag = 0;
 }
 
+// Retail: 0x06292c00
 CNonPhysAttachment::CNonPhysAttachment(const CNonPhysAttachment& other)
 {
-    // FUN_06292c00
     m_EngineInstanceID = other.m_EngineInstanceID;
     m_HPCRC = other.m_HPCRC;
     m_Collisions = other.m_Collisions;
@@ -246,9 +247,9 @@ void CNonPhysAttachment::EnableCollisions(bool enable)
     m_Collisions = enable ? 1 : 0;
 }
 
+// Retail: 0x062938c0
 bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
 {
-    // FUN_062938c0
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
     m_EngineInstanceID = arch->CreateInstance(nullptr);
     DALib::g_Engine->UpdateInstance(m_EngineInstanceID, 0, nullptr);
@@ -282,9 +283,9 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* equip)
     return true;
 }
 
+// Retail: 0x06293a60
 CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
-    // FUN_06293a60
     CObject* debris = nullptr;
     if (makeDebris)
     {
@@ -346,7 +347,6 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
     }
     else
     {
-        // FUN_0628a410
         DetachInstanceInPlace(GetRootIndex());
     }
 
@@ -397,9 +397,9 @@ void CPhysAttachment::EnableCollisions(bool enable)
         PhySys::SetCollisionState(m_EquipObject, enable);
 }
 
+// Retail: 0x06293d90
 bool CPhysAttachment::Connect(CAttachedEquip* equip)
 {
-    // FUN_06293d90
     CEqObj* parentObj = equip->GetOwner();
     Archetype::CAttachedEquipmentArchetype* arch = static_cast<Archetype::CAttachedEquipmentArchetype*>(equip->GetArch());
 
@@ -458,9 +458,9 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     return false;
 }
 
+// Retail: 0x06293fd0
 CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 {
-    // FUN_06293fd0
     CObject* debris = nullptr;
     if (makeDebris)
     {
@@ -474,11 +474,11 @@ CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
             parms.Inertia.y = arch->RotationInertiaY;
             parms.Inertia.z = arch->RotationInertiaZ;
         }
-        debris = DetachInstance(GetRootIndex(), parms);   // FUN_0628a050
+        debris = DetachInstance(GetRootIndex(), parms);
     }
     else
     {
-        DetachInstanceInPlace(GetRootIndex());           // FUN_0628a410
+        DetachInstanceInPlace(GetRootIndex());
     }
 
     m_EquipObject->Release();

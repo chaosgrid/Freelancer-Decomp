@@ -9,15 +9,15 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/IObjInspectImpl.h"     // IObjAffect::RequestCB
-#include "Common/PubAI.h"       // pub::AI::DirectiveDockOp, pub::AI::DirectiveGotoOp
+#include "Common/IObjInspectImpl.h"
+#include "Common/PubAI.h"
 #include "Common/AISteer.h"
 #include "Common/Csys.h"      // Matrix (LookMatrixYup output, see Orient3d8 below)
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea (GotoDirectiveHandle)
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/SplineMoveIdea.h"
-#include "ProximityWatcher.h" // ProximityWatcher
+#include "ProximityWatcher.h"
 
 #include <cstddef>
 
@@ -125,13 +125,13 @@ public:
     // The other slots of the vftable (.rdata:0639f4a4).
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;                // 10 FUN_062c3370 (RET 4)
     void OnObjectLeftSystem(unsigned int leftID) override;                            // 21 FUN_062c2f60 (RET 4)
-    void OnEngage() override { RecomputeApproach(); }                       // 3  LAB_062c3720
-    void OnDisengage() override { Disengage(); }                               // 4  LAB_062c3910
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }             // 5  LAB_062c35c0 (RET 4)
-    EvaluateResult Evaluate(unsigned int) override                       // 6  LAB_062c35f0 (RET 4)
+    void OnEngage() override { RecomputeApproach(); }
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
+    EvaluateResult Evaluate(unsigned int) override
     { return (EvaluateResult)CheckClearanceProgress(); }
-    bool AllowUserSteering() override { return IsClearanceState(); }                // 11 LAB_062c3000
-    void SetDirection(Vector const& dir) override { SubmitGotoDirective(dir); } // 12 LAB_062c5540
+    bool AllowUserSteering() override { return IsClearanceState(); }
+    void SetDirection(Vector const& dir) override { SubmitGotoDirective(dir); }
     // 13 LAB_062c5650 / 14 LAB_062c5670: `ECX = [this+0x2f0]; if (ECX) JMP [[ECX]+0x34/+0x38]`
     // with the argument passed through -- forwarded to the Goto pilot when there is one.
     void SetThrottle(float throttle) override;
@@ -140,7 +140,7 @@ public:
     // with this unchanged -- Behavior's own bodies, only while a pilot is attached.
     void SetAfterburner(bool on) override;
     void SlideStrafeBurst(StrafeDir dir) override;
-    void OnEvent(BehaviorManagerEvent const* event) override { OnWatchedObjectDestroyed(event); } // 22 LAB_062c54b0
+    void OnEvent(BehaviorManagerEvent const* event) override { OnWatchedObjectDestroyed(event); }
 
     // FUN_062c3590, `RET 4`, sole caller FleeBehavior::Perform (.text:062c7403):
     // assigns m_DockOp to *Out and returns `(StateFlags >> 1) & 1`.
@@ -246,7 +246,7 @@ private:
 
     // Disengage's three owner IObjAffect slot-0x60 sites (RequestType, &m_TargetWatcher id, 0).
     void CancelOwnerRequest(int requestType);
-    // FUN_062c50e0, thiscall, RET 0: re-reads the dock hardpoints of m_TargetWatcher's
+    // Re-reads the dock hardpoints of m_TargetWatcher's
     // object for m_DockPortIndex into the approach fields and sets m_StraightApproach / m_ApproachDirection.
     // Called from RecomputeApproach() and OnResult()'s requestEvent==0 path.
     void RefreshApproachState();
@@ -279,7 +279,7 @@ private:
         CAfterburnerIdea Idea;               // +0x00 (absolute +0x2dc)
         CBehavior* NavPilotPtr;              // +0x14 (absolute +0x2f0), the manager's Goto behavior
     };
-    GotoDirectiveHandle m_GotoDirective; // +0x2dc
+    GotoDirectiveHandle m_GotoDirective;
 
     pub::AI::CDirectiveDockOp m_DockOp;   // +0x2f4. Real, already-ported type (PubAI.h). Ends at +0x320.
 
@@ -367,7 +367,7 @@ private:
     // > 0, else own get_speed(1, 4) over the docking target's get_speed(1, 1), clamped up to
     // 1.0f (FCOMP float at 062c3547)), ZoneFlags +0x464, PrevZoneFlags +0x468.
     typedef ProximityWatcher DockProximityWatcher;
-    DockProximityWatcher m_ProxWatcher; // +0x450, ends +0x46c
+    DockProximityWatcher m_ProxWatcher;
 
     // +0x46c (ends +0x470): the approach speed cap. EnterState() sets it on entry to
     // DAT_0639f47c (1000.0f, "no limit", .text:062c3d76), then 10.0f (case 6, 062c4213) or

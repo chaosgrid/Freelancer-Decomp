@@ -85,10 +85,10 @@ struct TriMeshGroup
     unsigned long MinIndex;            // +0x10 FUN_06c279a0: smallest raw index, subtracted out
     unsigned long MaxIndex;            // +0x14 FUN_06c279a0: largest raw index
     unsigned short* Indices;           // +0x18 "Face_indices" / "Tristrip_indices", rebased
-    unsigned long IndexCount;          // +0x1C
+    unsigned long IndexCount;
     unsigned short* EdgeIndices;       // +0x20 "Edge_indices" (position indices, FUN_06c26700)
     float* EdgeAngles;                 // +0x24 "Edge_angles", EdgeCount / 2 entries
-    unsigned long EdgeCount;           // +0x28
+    unsigned long EdgeCount;
     RpVertexSrcDesc* Vertices;        // +0x2C the vertex source this group draws from
     RpVertexSrcDesc* SharedVertices;  // +0x30 the archetype's +0x1C; == Vertices when shared
     unsigned long* ExtraIndexCounts;   // +0x34 new(0x10) (FUN_06c29000): per extra stream count
@@ -114,10 +114,10 @@ struct TriMeshUVAnim
 
 // Group-level helpers (cdecl / thiscall in retail).
 TriMeshGroup* TriMeshGroupCopy(const TriMeshGroup* source);                // new + FUN_06c276e0
-void TriMeshStreamFree(RpVertexStream* stream);                             // FUN_06c23dc0
+void TriMeshStreamFree(RpVertexStream* stream);
 void TriMeshStreamCopy(const RpVertexStream* source, RpVertexStream* dest,
-                       unsigned long indexCount);                            // FUN_06c24c60
-void TriMeshDescFree(RpVertexSrcDesc* desc);                                // FUN_06c23f90
+                       unsigned long indexCount);
+void TriMeshDescFree(RpVertexSrcDesc* desc);
 void TriMeshDescCopy(const RpVertexSrcDesc* source, RpVertexSrcDesc* dest); // FUN_06c29190
 RpVertexSrcDesc* TriMeshDescNew();
 TriMeshGroup* TriMeshGroupNew();
@@ -156,10 +156,10 @@ public:
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
         unsigned long DACOM_API AddRef() override;
         unsigned long DACOM_API Release() override;
-        int DACOM_API GetVertexCount(int* out) override;                         // LAB_06c23df0
-        int DACOM_API CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount) override; // LAB_06c23e10
-        int DACOM_API GetIndexCount(int* out) override;                         // LAB_06c23e80
-        int DACOM_API CopyIndices(unsigned short** dest, int count) override;           // LAB_06c23e40
+        int DACOM_API GetVertexCount(int* out) override;
+        int DACOM_API CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount) override;
+        int DACOM_API GetIndexCount(int* out) override;
+        int DACOM_API CopyIndices(unsigned short** dest, int count) override;
     };
 
     int HookUpMaterials() { return m_HookFacet.HookUpMaterials(); }
@@ -167,20 +167,20 @@ public:
     const TriMeshUVAnim& GetUVAnim() const { return m_UVAnim; }
 
 private:
-    CHookFacet m_HookFacet;                  // +0x04
-    CRenderableFacet m_RenderableFacet;      // +0x08
+    CHookFacet m_HookFacet;
+    CRenderableFacet m_RenderableFacet;
     // +0x0C..+0x18: VC6 std::vector<TriMeshGroup*> (allocator byte, first, last, end).
     std::vector<TriMeshGroup*> m_Groups;
 public:
     RpVertexSrcDesc Vertices;             // +0x1C the shared vertex source (loader, FUN_06c25140)
 private:
-    TriMeshUVAnim m_UVAnim;                 // +0x8C
+    TriMeshUVAnim m_UVAnim;
     unsigned long m_Flags;                   // +0xA8 TriMeshArchFlag: bit0 loaded, bit1 sphere cached, bit2 box
                                            //       cached, bit3 centroid computed
     char m_Name[0x104];                      // +0xAC the node path (IFileSystem +0xA4)
-    Vector m_Center;                         // +0x1B0 FUN_06c25d40
+    Vector m_Center;
     float m_Box[6];                          // +0x1BC max x, min x, max y, min y, max z, min z
-    Vector m_SphereCenter;                   // +0x1D4 FUN_06c258c0
+    Vector m_SphereCenter;
     float m_SphereRadius;                    // +0x1E0 -1.0f after a reset
     void* m_PrebuiltVertexBuffer;            // +0x1E4 handed to Draw via GetPrebuiltListing as a
                                            //       ready vertex listing; only ever zeroed in retail.
@@ -191,8 +191,8 @@ private:
     unsigned short* m_Locked[10];            // +0x1F0..+0x214 per-channel locked index copies
     int m_EditMode;                          // +0x218 OpenFaceGroup mode (2 = private geometry)
     IMaterialLibrary* m_MaterialLibrary;     // +0x21C DAT_06c37d54 (loader FUN_06c26d90)
-    IRenderPipeline* m_Pipeline;           // +0x220 DAT_06c37d50
-    IVertexBufferManager* m_VBManager;       // +0x224 DAT_06c37d64
+    IRenderPipeline* m_Pipeline;
+    IVertexBufferManager* m_VBManager;
 
 public:
     CTriMeshArch();                       // FUN_06c22440
@@ -201,25 +201,25 @@ public:
     bool CursorAtEnd() const { return m_Cursor == m_Groups.size(); }
 
     // Non-interface members (thiscall in retail).
-    int Reset();                                                     // FUN_06c23ea0
+    int Reset();
     int Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
-             IMaterialLibrary* inLibrary, int tristrips);           // FUN_06c23fd0
-    int Clone(CTriMeshArch** out);                                   // FUN_06c24aa0
+             IMaterialLibrary* inLibrary, int tristrips);
+    int Clone(CTriMeshArch** out);
     int SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
-                     CTriMeshArch** outFront, CTriMeshArch** outBack); // FUN_06c24d00
-    int CompactVertices();                                           // FUN_06c25140
-    int GetBox(float* out);                                          // FUN_06c25790
-    int GetSphere(Vector* outCenter, float* outRadius);              // FUN_06c258c0
-    int GetCenter(Vector* out);                                      // FUN_06c25d40
-    int LockChannel(unsigned long channel);                          // FUN_06c25e30
-    int UnlockChannel(unsigned long channel);                        // FUN_06c26000
-    int LockEdgeAngles();                                            // FUN_06c261b0
-    int UnlockEdgeAngles();                                          // FUN_06c26200
-    int TriangleCount();                                             // FUN_06c26220
-    int VertexCount();                                               // FUN_06c26260
-    bool GetPrebuiltListing(void** out);                             // FUN_06c265f0
+                     CTriMeshArch** outFront, CTriMeshArch** outBack);
+    int CompactVertices();
+    int GetBox(float* out);
+    int GetSphere(Vector* outCenter, float* outRadius);
+    int GetCenter(Vector* out);
+    int LockChannel(unsigned long channel);
+    int UnlockChannel(unsigned long channel);
+    int LockEdgeAngles();
+    int UnlockEdgeAngles();
+    int TriangleCount();
+    int VertexCount();
+    bool GetPrebuiltListing(void** out);
     int PrivatizeCursorGroup();                                      // FUN_06c26610
-    int ShareGroupVertices(bool all);                               // FUN_06c26630
+    int ShareGroupVertices(bool all);
 
     // IDAComponent (FUN_06c26530 / FUN_06c2b100).
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
@@ -228,33 +228,33 @@ public:
 
     // IMesh, table PTR_FUN_06c36148.
     int DACOM_API ResetMesh() override;                                           // FUN_06c225f0
-    int DACOM_API NoOp() override;                                           // FUN_06c2f5e0
+    int DACOM_API NoOp() override;
     int DACOM_API RefreshMaterials(unsigned long flags) override;                        // FUN_06c22620
     int DACOM_API RejectOperation(void* a) override;                                    // LAB_06c22650
     int DACOM_API RejectOperation() override;                                           // FUN_06c22660
-    int DACOM_API GetFaceGroupCount(int* out) override;                                   // LAB_06c22670
-    int DACOM_API OpenFaceGroup(int index, int mode) override;                        // LAB_06c226a0
-    int DACOM_API CloseFaceGroup() override;                                          // FUN_06c226f0
+    int DACOM_API GetFaceGroupCount(int* out) override;
+    int DACOM_API OpenFaceGroup(int index, int mode) override;
+    int DACOM_API CloseFaceGroup() override;
     int DACOM_API AddFaceGroup(void* a) override;                                   // FUN_06c22740
-    int DACOM_API RemoveFaceGroup(int index) override;                                 // FUN_06c227a0
-    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;                                // LAB_06c22800
-    int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;                           // LAB_06c22830
+    int DACOM_API RemoveFaceGroup(int index) override;
+    int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) override;
+    int DACOM_API GetFaceGroupMaterial(IMaterial** out) override;
     int DACOM_API SetFaceGroupMaterial(IMaterial* material) override;                    // LAB_06c22880
-    int DACOM_API GetFaceGroupMaterialContext(void** out) override;                                // LAB_06c22960
-    int DACOM_API SetFaceGroupMaterialContext(void* a) override;                                   // LAB_06c22990
+    int DACOM_API GetFaceGroupMaterialContext(void** out) override;
+    int DACOM_API SetFaceGroupMaterialContext(void* a) override;
     int DACOM_API OpenFaceGroupChannels(unsigned long flags) override;                       // FUN_06c229c0
-    int DACOM_API CloseFaceGroupChannels() override;                                          // LAB_06c22a00
-    int DACOM_API LockFaceGroupChannels(unsigned long mask) override;                        // LAB_06c22a20
-    int DACOM_API UnlockFaceGroupChannels() override;                                          // FUN_06c22c50
-    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override; // LAB_06c22d50
-    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override;     // LAB_06c22fe0
-    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override;           // LAB_06c23650
-    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;         // LAB_06c237c0
-    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;                  // LAB_06c23550
-    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;                   // FUN_06c235a0
-    int DACOM_API AddFaceGroupChannels(unsigned long flags) override;                       // FUN_06c23970
-    int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;                       // LAB_06c23bd0
+    int DACOM_API CloseFaceGroupChannels() override;
+    int DACOM_API LockFaceGroupChannels(unsigned long mask) override;
+    int DACOM_API UnlockFaceGroupChannels() override;
+    int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) override;
+    int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) override;
+    int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) override;
+    int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) override;
+    int DACOM_API GetFaceGroupIndexCount(int selector, void** out) override;
+    int DACOM_API SetFaceGroupIndexCount(int selector, int count) override;
+    int DACOM_API AddFaceGroupChannels(unsigned long flags) override;
+    int DACOM_API RemoveFaceGroupChannels(unsigned long flags) override;
 
-    // FUN_06c25730. Defined in TriMesh.cpp.
+    // Defined in TriMesh.cpp.
     int CreateInstance(InstanceIndex instID, CTriMeshAnim** out);
 };

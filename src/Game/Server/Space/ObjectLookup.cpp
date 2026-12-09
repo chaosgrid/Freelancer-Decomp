@@ -23,7 +23,7 @@
 #include <list>
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/Controller.h"
-#include "../ServerFuse.h"     // ServerFuseDB (FUN_06cfd4b0 / FUN_06cfd3a0)
+#include "../ServerFuse.h"
 #include "Common/Solar.h"
 
 // FUN_06cfffd0 (cdecl), called only from IServerImpl::Startup. SysDB_Initialize never reads
@@ -35,10 +35,11 @@ void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp) 
     ServerFuseDB::LoadAll();
 }
 
-CStarSystem* g_LookupCacheSystem = nullptr; // DAT_06d8d92c
+CStarSystem* g_LookupCacheSystem = nullptr;
 
-// FUN_06cffff0, called only by IServerImpl::Shutdown. Only the StarSystem half of the
+// Called only by IServerImpl::Shutdown. Only the StarSystem half of the
 // lookup cache is cleared; the watcher half is left as it is.
+// Retail: 0x06cffff0
 void Server_CleanupPhysics() {
     ServerFuseDB::Clear();
     SysDB_Shutdown();
@@ -76,7 +77,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     // entry; check universe.ini. See THE MISS ARM above.
     CStarSystem& system = it._Ptr->_Myval.second; // KNOWN CRASH on SysMap miss, see above
 
-    system.RemovePlayer(sessionID);                               // FUN_06d08740
+    system.RemovePlayer(sessionID);
 
     slot.FlushPendingVisits();
 
@@ -97,7 +98,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
     unsigned int systemNickname = system.GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
-    system.Unload();                                           // FUN_06d072c0
+    system.Unload();
 }
 
 // ---------------------------------------------------------------------------
@@ -112,8 +113,9 @@ void ShipQueueDockExited(CSrvShip* exitedShip)
     g_DockExitedShips.push_back(exitedShip);
 }
 
-// FUN_06d00180: every matching node is removed -- the walk does not stop at
+// Every matching node is removed -- the walk does not stop at
 // the first match.
+// Retail: 0x06d00180
 void ShipForgetDockExited(CSrvShip* exitedShip)
 {
     std::list<CSrvShip*>::iterator it = g_DockExitedShips.begin();
@@ -144,7 +146,8 @@ void Server_PhysicsUpdate(float dt) {
     g_DockExitedShips.clear();
 }
 
-// FUN_06d00280 -- look up a system in SysMap by id.
+// Look up a system in SysMap by id.
+// Retail: 0x06d00280
 CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
     if ((systemID & 0x3fffffff) == 0) return nullptr;
     SysDB::SysMapType::iterator it = SysDB::g_SysMap.find(systemID);
@@ -162,9 +165,10 @@ std::list<InTransitObject> g_InTransitObjects;
 
 // FUN_06d006c0's one-entry lookup cache -- see StarSystem.h. LAB_06cfff90 / FUN_06cfffb0
 // are the watcher's CRT constructor and atexit destructor.
-BaseWatcher g_LookupCacheObject;           // DAT_06d8d8ec
+BaseWatcher g_LookupCacheObject;
 
-// FUN_06d00380 (cdecl). The cache's system half is left alone.
+// The cache's system half is left alone.
+// Retail: 0x06d00380
 bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
@@ -184,8 +188,9 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     return true;
 }
 
-// FUN_06d00410 (cdecl); only caller pub::SpaceObj::Destroy. Controller message 0x39 with
+// Only caller pub::SpaceObj::Destroy. Controller message 0x39 with
 // every field 0 but the id, then the scalar deleting destructor.
+// Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
     std::list<InTransitObject>::iterator it = g_InTransitObjects.begin();
@@ -216,7 +221,8 @@ bool Server_DestroyInTransit(CSrvGameObject* obj)
     return true;
 }
 
-// FUN_06d00560 (cdecl); only caller the system-transfer path when the target system is null.
+// Only caller the system-transfer path when the target system is null.
+// Retail: 0x06d00560
 void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
 {
     InTransitObject entry;
@@ -225,8 +231,9 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
     g_InTransitObjects.push_back(entry);
 }
 
-// FUN_06d005d0 (cdecl). See StarSystem.h. Forgets the lookup cache when it holds ObjId
+// See StarSystem.h. Forgets the lookup cache when it holds ObjId
 // (the cached object's CSimple id read unguarded).
+// Retail: 0x06d005d0
 void Server_LookupCacheForget(unsigned int const& objID)
 {
     CWatchable const* const watched = g_LookupCacheObject.Target();
@@ -240,14 +247,15 @@ void Server_LookupCacheForget(unsigned int const& objID)
     g_LookupCacheSystem = nullptr;
 }
 
-unsigned int g_LookupCacheHits = 0;        // DAT_06d8d930
+unsigned int g_LookupCacheHits = 0;
 
-unsigned int g_LookupCacheMisses = 0;      // DAT_06d8d934
+unsigned int g_LookupCacheMisses = 0;
 
-// FUN_06d006c0 (cdecl). The cache first (CSimple id read with no null test), then the
+// The cache first (CSimple id read with no null test), then the
 // cached system, then the in-transit list (no break: the LAST match stays, with OutSys 0),
 // then every other system in SysMap order. On a miss OutSys keeps what the cached-system
 // step wrote. A hit refreshes the cache.
+// Retail: 0x06d006c0
 bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     outObj = nullptr;
@@ -311,7 +319,8 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     return true;
 }
 
-// FUN_06d00630 (cdecl). A destroyed object counts as missing; OutSys is left as written.
+// A destroyed object counts as missing; OutSys is left as written.
+// Retail: 0x06d00630
 bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
     if (Server_FindObject(id, outObj, outSys) && !outObj->IsDestroyed())

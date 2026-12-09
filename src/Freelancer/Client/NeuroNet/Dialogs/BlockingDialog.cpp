@@ -4,12 +4,12 @@
 
 #include "BlockingDialog.h"
 
-#include "Core/FrameTimer.h"         // PushClientTimingPause / PopClientTimingPause
-#include "Common/Mouse.h"      // MouseSetCursor (FUN_0041dde0)
+#include "Core/FrameTimer.h"
+#include "Common/Mouse.h"
 #include "NeuroNet/NNModal.h"
-#include "Space/Letterbox.h"    // IsLetterboxVisible (FUN_0041a3e0)
+#include "Space/Letterbox.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
 // Retail DAT_0066db9c -- WINFACTORY<BlockingDialog> static (LAB_00472150).
@@ -19,22 +19,22 @@ CBlockingDialog::CBlockingDialog()
     : CursorDrawFlag(1)
 {
     // Inlined in FUN_004747c0.
-    PushClientTimingPause();                      // FUN_0042d6c0
-    g_ModalCaptureCount = g_ModalCaptureCount + 1; // DAT_0067dccc
+    PushClientTimingPause();
+    g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 
+// Retail: 0x00474420
 CBlockingDialog::~CBlockingDialog()
 {
-    // FUN_00474420.
     g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
     PopClientTimingPause();
 }
 
+// Retail: 0x00474490
 bool CBlockingDialog::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00474490.
-    MouseSetCursor("Arrow", false); // FUN_0041dde0
+    MouseSetCursor("Arrow", false);
 
     DrawLayer = 0x64;
     DrawSubLayer = 6;
@@ -42,19 +42,19 @@ bool CBlockingDialog::Create(CWin3D* newParent, void* data)
     Win3DSetKeyFocus(this);
     HalfExtents = {2.0f, 2.0f, 0.0f};
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x00488960
 void CBlockingDialog::Draw()
 {
-    // FUN_00488960.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    CWinControl::Draw();            // FUN_005a0760
+    Win3DFlushBeforeOverlayDraw();
+    CWinControl::Draw();
 }
 
+// Retail: 0x00474520
 void BlockingDialogOpen()
 {
-    // FUN_00474520.
     if (Win3DFindByClassName("BlockingDialog") != nullptr)
         return;
     CWin3D* const created =
@@ -67,9 +67,9 @@ void BlockingDialogOpen()
     dialog->CaptureMouse();
 }
 
+// Retail: 0x00474590
 void BlockingDialogClose()
 {
-    // FUN_00474590.
     CWin3D* const found = Win3DFindByClassName("BlockingDialog");
     if (found == nullptr)
         return;

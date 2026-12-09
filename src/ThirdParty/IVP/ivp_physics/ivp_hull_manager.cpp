@@ -21,10 +21,11 @@
 // ============================================================================
 
 // ----------------------------------------------------------------------------
-// FUN_06362ef0: the shared pool ctor, run on IVP_Hull_Manager+0x20 with
+// The shared pool ctor, run on IVP_Hull_Manager+0x20 with
 // capacity 8 and on the standalone operator new(0x14) pool with capacity 0x10
 // (IVP_SimUnitManager_Construct).
 // ----------------------------------------------------------------------------
+// Retail: 0x06362ef0
 void IVP_Priority_Pool::Init(uint16_t InitialCapacity)
 {
     PoolCapacity = InitialCapacity;
@@ -42,7 +43,7 @@ void IVP_Priority_Pool::Init(uint16_t InitialCapacity)
     PoolSortedHead = 0xffff;
 }
 
-// FUN_06362f70
+// Retail: 0x06362f70
 void IVP_Priority_Pool::Destroy()
 {
     if (PoolEntries != nullptr)
@@ -52,19 +53,22 @@ void IVP_Priority_Pool::Destroy()
     }
 }
 
-// FUN_06352150: the eight dwords +0x00..+0x1c are zeroed by the default member
+// The eight dwords +0x00..+0x1c are zeroed by the default member
 // initializers, then the pool is built with capacity 8.
+// Retail: 0x06352150
 IVP_Hull_Manager::IVP_Hull_Manager()
     : Pool(static_cast<uint16_t>(8))
 {
 }
 
-// FUN_063521b0: the pool's destructor frees its entries.
+// The pool's destructor frees its entries.
+// Retail: 0x063521b0
 IVP_Hull_Manager::~IVP_Hull_Manager()
 {
 }
 
-// FUN_063521f0. No null test on the entries pointer, as in retail.
+// No null test on the entries pointer, as in retail.
+// Retail: 0x063521f0
 void IVP_Hull_Manager::WalkActiveEntries()
 {
     while (Pool.PoolCount > 0)
@@ -74,7 +78,8 @@ void IVP_Hull_Manager::WalkActiveEntries()
     }
 }
 
-// FUN_06352220: rebases the whole hull-value coordinate system to zero.
+// Rebases the whole hull-value coordinate system to zero.
+// Retail: 0x06352220
 void IVP_Hull_Manager::DrainAndShift()
 {
     const float NegDeltaA = -OuterValueAtLastEdit;
@@ -103,12 +108,13 @@ void IVP_Hull_Manager::DrainAndShift()
 }
 
 // ----------------------------------------------------------------------------
-// FUN_06362f90. Every live entry sits on one ascending-by-Key doubly linked
+// Every live entry sits on one ascending-by-Key doubly linked
 // list (Next/Prev, head PoolLiveIndex, so the minimum is O(1)); some entries
 // are also promoted onto an "express" list (ExpressNext/ExpressPrev, head
 // PoolSortedHead) that the insert walk uses as a skip list. PoolMinKey
 // caches the head's key.
 // ----------------------------------------------------------------------------
+// Retail: 0x06362f90
 uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
 {
     ++PoolCount; // bumped before retail knows whether it has to grow
@@ -264,8 +270,8 @@ uint16_t IVP_Priority_Pool::Insert(void* Payload, float Key)
 }
 
 // ----------------------------------------------------------------------------
-// FUN_06363280
 // ----------------------------------------------------------------------------
+// Retail: 0x06363280
 void IVP_Priority_Pool::Remove(uint16_t Slot)
 {
     Entry& E = PoolEntries[Slot];

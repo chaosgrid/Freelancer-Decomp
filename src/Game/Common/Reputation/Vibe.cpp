@@ -95,7 +95,8 @@ namespace
         }
     };
 
-    // FUN_063782e0, handed to MSVCRT bsearch: the search key against a slot's key.
+    // Handed to MSVCRT bsearch: the search key against a slot's key.
+    // Retail: 0x063782e0
     int __cdecl StaticVibeKeyCompare(void const* keyPtr, void const* slotPtr)
     {
         return StaticVibeKeyDiff(*static_cast<int const*>(keyPtr), static_cast<VibeSlot const*>(slotPtr)->Key);
@@ -292,9 +293,9 @@ Reputation::Vibe::VibeValue::VibeValue(VibeValue const& other)
     CopyFieldsFrom(other);
 }
 
+// Retail: 0x063221f0
 Reputation::Vibe::VibeValue::~VibeValue()
 {
-    // FUN_063221f0
     for (AttitudeDelta* node = Deltas; node != nullptr;)
     {
         AttitudeDelta* next = node->Next;
@@ -303,15 +304,15 @@ Reputation::Vibe::VibeValue::~VibeValue()
     }
 }
 
+// Retail: 0x06320f80
 unsigned __cdecl Reputation::Vibe::Count()
 {
-    // .text:06320f80
     return (unsigned)(g_StaticVibes.size() + g_DynamicVibes.size());
 }
 
+// Retail: 0x063206c0
 bool __cdecl Reputation::Vibe::Verify(int groupID)
 {
-    // .text:063206c0
     return FindVibe(groupID) != nullptr;
 }
 
@@ -735,7 +736,7 @@ namespace
         {
             if (from.Affiliation == to.Affiliation)
             {
-                base = 1.0f;                                          // DAT_0639a1d0
+                base = 1.0f;
             }
             else
             {
@@ -791,8 +792,8 @@ namespace
     // DAT_06401918 = 0.5 / DAT_06401920 (LAB_0631e6a0), kept as those divisions.
     float QuantizeAttitude(double value)
     {
-        double const step = 1.0 / 0.01;      // retail DAT_06401920
-        double const halfStep = 0.5 / step;  // retail DAT_06401918
+        double const step = 1.0 / 0.01;
+        double const halfStep = 0.5 / step;
         double const epsilon = 1.0e-8;       // retail .rdata DAT_063a3ce8
 
         double const v = value;
@@ -804,8 +805,9 @@ namespace
     }
 } // namespace
 
-// FUN_0631ff30, called only by AdjustAttitude: the same groupFeelings (+0x7c) override
+// Called only by AdjustAttitude: the same groupFeelings (+0x7c) override
 // lookup BlendAttitudeRaw inlines.
+// Retail: 0x0631ff30
 float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffiliation) const
 {
     if (sourceAffiliation == NO_AFFILIATION)
@@ -822,9 +824,10 @@ float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffil
 // Helpers local to this file.
 namespace
 {
-    // FUN_063217e0, the body of AttitudeTowards (null Out2) and AttitudeTowardsSymmetrical. Out2
+    // The body of AttitudeTowards (null Out2) and AttitudeTowardsSymmetrical. Out2
     // is not touched before the end. The blend, the clamp and the quantize input stay on the x87
     // stack in retail: double here.
+    // Retail: 0x063217e0
     int AttitudeTowardsCore(int const& fromGroupID, int const& toGroupID, float& out1, float* out2)
     {
         out1 = 0.0f;
@@ -843,9 +846,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x063217c0
 int __cdecl Reputation::Vibe::AttitudeTowards(int const& fromGroupID, int const& toGroupID, float& out)
 {
-    // .text:063217c0
     return AttitudeTowardsCore(fromGroupID, toGroupID, out, nullptr);
 }
 

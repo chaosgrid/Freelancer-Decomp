@@ -38,7 +38,6 @@ void Rect::Init(int inLeft, int inTop, int inWidth, int inHeight)
 
 void Rect::InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom)
 {
-    // RVA 0x81590
     Left = inLeft;
     Top = inTop;
     RectWidth = (inRight - inLeft) + 1;
@@ -47,25 +46,21 @@ void Rect::InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom)
 
 int Rect::Rightmost() const
 {
-    // RVA 0x815C0
     return Left + RectWidth - 1;
 }
 
 int Rect::Bottommost() const
 {
-    // RVA 0x815D0
     return Top + RectHeight - 1;
 }
 
 int Rect::Area() const
 {
-    // RVA 0x815E0
     return RectWidth * RectHeight;
 }
 
 bool Rect::Null() const
 {
-    // RVA 0x815F0
     if (RectWidth != 0 && RectHeight != 0)
     {
         return false;
@@ -75,7 +70,6 @@ bool Rect::Null() const
 
 bool Rect::Nonnull() const
 {
-    // RVA 0x81610
     if (RectWidth > 0 && RectHeight > 0)
     {
         return true;
@@ -85,25 +79,21 @@ bool Rect::Nonnull() const
 
 int Rect::Leftmost() const
 {
-    // RVA 0x01D90
     return Left;
 }
 
 int Rect::Topmost() const
 {
-    // RVA 0x71AD0
     return Top;
 }
 
 int Rect::Width() const
 {
-    // RVA 0x466A0
     return RectWidth;
 }
 
 int Rect::Height() const
 {
-    // RVA 0x3FB90
     return RectHeight;
 }
 
@@ -123,7 +113,6 @@ void Rect::GetCenter(int* outX, int* outY) const
 
 bool Rect::PointIsInside(int x, int y) const
 {
-    // RVA 0xBE2E0
     if (x >= Left && x < Left + RectWidth && y >= Top && y < Top + RectHeight)
     {
         return true;

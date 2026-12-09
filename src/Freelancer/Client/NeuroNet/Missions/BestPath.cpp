@@ -6,18 +6,18 @@
 #include "BestPath.h"
 
 #include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830 -> DAT_00673354)
-#include "Space/Objects/GameObj.h"         // CClientGameobj
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_GetKindHead / ClientObjDB_FindEqObjByVibeID
-#include "Common/Object.h"         // CObject
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"           // IObjRW, ObjRwFromWatchable
 #include "Server/Pub.h"          // NNObjectiveState
 #include "Common/Universe.h"        // Universe::get_base
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "DACOM/DACOM.h"
 #include "Port/BitCast.h"
-#include "Space/HUD/HUD_ContactList.h"       // g_HUDContactListRefreshRequested (DAT_0067494c)
-#include "NeuroNet/NavMap/NNNavMap.h"              // g_NavMapRouteChanged (DAT_006720c9)
-#include "NNStoryStar.h"          // StoryStarReset / StoryStarAddHistory / StoryStarPushPending
-#include "Space/PlayerSpawn.h"           // GetPlayerWaypointCount / ResetPlayerWaypoints
+#include "Space/HUD/HUD_ContactList.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
+#include "NNStoryStar.h"
+#include "Space/PlayerSpawn.h"
 #include "RPC/IClientArgs.h"       // the slot 71 / 72 / 73 argument records
 
 #include <cstring>
@@ -113,9 +113,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004c4fb0
 int BestPathGetWaypointCount()
 {
-    // FUN_004c4fb0.
     if (g_BestPaths.empty())
         return 0;
     BestPath const& path = g_BestPaths.begin()->second;
@@ -124,9 +124,9 @@ int BestPathGetWaypointCount()
     return static_cast<int>(path.Waypoints.size());
 }
 
+// Retail: 0x004c4ff0
 BestPathWaypoint* BestPathGetWaypoint(int index)
 {
-    // FUN_004c4ff0.
     if (g_BestPaths.empty())
         return nullptr;
     if (index < 0)
@@ -161,9 +161,9 @@ int BestPathFirstWaypointNotKind3()
     return -1;
 }
 
+// Retail: 0x004c58e0
 bool BestPathHasText()
 {
-    // FUN_004c58e0.
     if (g_BestPaths.empty())
         return false;
     BestPath const& path = g_BestPaths.begin()->second;
@@ -175,7 +175,6 @@ bool BestPathHasText()
 
 unsigned BestPathWaypointHash(int index)
 {
-    // FUN_004c5530 (FUN_004c4ff0 inlined).
     BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
     if (waypoint == nullptr)
         return 0;
@@ -189,18 +188,18 @@ unsigned BestPathWaypointHash(int index)
     return hash;
 }
 
+// Retail: 0x004c5110
 IObjRW* BestPathWaypoint::ResolveObject() const
 {
-    // FUN_004c5110.
     FmtStr::Val const* const token = FindObjectToken(this);
     if (token == nullptr)
         return nullptr;
     return ResolveObjectToken(token);
 }
 
+// Retail: 0x004c52d0
 bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) const
 {
-    // FUN_004c52d0.
     FmtStr::Val const* const objectToken = FindObjectToken(this);
     if (objectToken != nullptr)
     {
@@ -227,15 +226,15 @@ bool BestPathWaypoint::ResolvePosition(Vector* outPos, unsigned* outSystem) cons
     return false;
 }
 
+// Retail: 0x004bcbf0
 void BestPathObjectivesChanged()
 {
-    // FUN_004bcbf0.
-    g_NavMapRouteChanged = 1;             // DAT_006720c9
-    g_HUDContactListRefreshRequested = 1; // DAT_0067494c
+    g_NavMapRouteChanged = 1;
+    g_HUDContactListRefreshRequested = 1;
     if (g_BestPaths.empty())
         return;
 
-    ResetPlayerWaypoints(); // FUN_004c46c0
+    ResetPlayerWaypoints();
     int const count = BestPathGetWaypointCount();
     for (int index = 0; index < count; ++index)
     {
@@ -243,11 +242,11 @@ void BestPathObjectivesChanged()
         // anyway.
         BestPathWaypoint* const waypoint = BestPathGetWaypoint(index);
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_RESET) != 0)
-            StoryStarReset();                    // FUN_004b9bb0, inlined
+            StoryStarReset();
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_HISTORY) != 0)
-            StoryStarAddHistory(&waypoint->Marker);  // FUN_004ba2a0
+            StoryStarAddHistory(&waypoint->Marker);
         if ((waypoint->ObjectiveState & OBJECTIVE_REQUEST_PENDING) != 0)
-            StoryStarPushPending(&waypoint->Marker); // FUN_004b9f90
+            StoryStarPushPending(&waypoint->Marker);
         waypoint->ObjectiveState &= OBJECTIVE_STATE_MASK;
     }
 }
@@ -267,10 +266,10 @@ void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* info)
     records[info->ObjectiveIndex].ObjectiveState = info->ObjectiveType;
 }
 
+// Retail: 0x005a5bc0
 void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
 {
-    // LAB_005a5bc0.
-    g_BestPaths.clear();                     // FUN_004c5a80
+    g_BestPaths.clear();
 
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
     // once -- without FUN_004bcbf0.
@@ -301,12 +300,12 @@ void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* info)
         path.Text = info->Description;
     }
 
-    BestPathObjectivesChanged(); // FUN_004bcbf0
+    BestPathObjectivesChanged();
 }
 
+// Retail: 0x005a5e80
 void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* info)
 {
-    // LAB_005a5e80.
     std::map<unsigned, BestPath>::iterator const it = g_BestPaths.find(info->MissionID);
     if (it == g_BestPaths.end())
         return;

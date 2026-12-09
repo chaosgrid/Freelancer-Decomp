@@ -7,14 +7,14 @@
 
 #pragma once
 
-#include "Common/Costume.h"  // Costume
+#include "Common/Costume.h"
 
 #include "Exports.h"
 #include "Reputation.h"
 
 #include <cstddef>
 #include <cstring>
-#include <windows.h>           // CRITICAL_SECTION (MPCritSec)
+#include <windows.h>
 
 struct FmtStr;          // FmtStr.h
 class EquipDescList;    // EquipDesc.h
@@ -47,7 +47,7 @@ public:
 
 private:
     CRITICAL_SECTION m_CriticalSection; // +0x00, initialised on the first lock()
-    bool m_Initialized;                // +0x18
+    bool m_Initialized;
 };
 
 static_assert(sizeof(CRITICAL_SECTION) == 0x18, "CRITICAL_SECTION is 0x18 bytes on x86");
@@ -148,11 +148,11 @@ public:
     int  GetBufferSize() const;               // .text:062d1ad0 (ICF fold): BufferSize
 
 private:
-    unsigned char* m_BufferBase;   // +0x00
-    int            m_BufferSize;   // +0x04
-    unsigned char* m_Cursor;       // +0x08
-    int            m_Remaining;    // +0x0C
-    int            m_NumWritten;   // +0x10
-    unsigned char  m_ReadMode;    // +0x14
+    unsigned char* m_BufferBase;
+    int            m_BufferSize;
+    unsigned char* m_Cursor;
+    int            m_Remaining;
+    int            m_NumWritten;
+    unsigned char  m_ReadMode;
     // padding to 0x18
 };

@@ -7,41 +7,41 @@
 #include "NavBar.h"
 
 #include "Core/Player.h" // GetPlayerShipArchetypeID (FUN_004c3e10), visit flags
-#include "NeuroNet/Economy/BaseMarket.h"     // GetClientCurrentLocationBaseData (FUN_0043b630)
-#include "Common/Graphics/FadeToBlack.h"          // SetFadeTarget (FUN_00412050), GetFadeDuration (DAT_0061650c)
-#include "GF.h"               // RequestGameflowMissionBriefing (FUN_00558a30)
-#include "CharacterObject.h"    // CCharacterObject, PlacePlayerAtSetpoint (FUN_00435cf0)
-#include "ObjectShip.h"         // GFObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
-#include "GameFlow/Thorn/Script.h"       // g_GFScriptManager (DAT_0066d2d0), GFScriptSequence
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
-#include "Space/HUD/HUD_Maneuvers.h"          // HUDNamedValue, HUDNamedValue::Lookup (FUN_004d9ca0)
+#include "NeuroNet/Economy/BaseMarket.h"
+#include "Common/Graphics/FadeToBlack.h"
+#include "GF.h"
+#include "CharacterObject.h"
+#include "ObjectShip.h"
+#include "GameFlow/Thorn/Script.h"
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
+#include "Space/HUD/HUD_Maneuvers.h"
 #include "Common/Hierarchy.h"
-#include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
+#include "Space/HUD/HUDTarget.h"
 #include "Common/Mouse.h"          // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Interface/Controls/NNRolloverControl.h"            // NNRolloverShowIDsGlobal (FUN_004b62f0)
-#include "LocationController.h"     // GetClientCurrentLocationRuntime (FUN_0043a460 / FUN_00438c00)
+#include "Interface/UISounds.h"
+#include "Interface/Controls/NNRolloverControl.h"
+#include "LocationController.h"
 #include "MirrorPropertyBucket.h"
 #include "Interface/Controls/NNButtonControl.h"      // CNNButtonControl (+0x330 bits)
-#include "NeuroNet/Economy/NNInventory.h"           // NNInventoryOpenDealer (FUN_00477ab0) / OpenShipDealer (FUN_00477bf0)
-#include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
-#include "NeuroNet/NNModal.h"               // NNMainButtonOnModalOpen (FUN_0045a460), g_NNScreenUp, NNFloatBits
-#include "NeuroNet/Economy/NNRepair.h"              // CNNRepair::PlayerNeedsRepair (FUN_004b4510)
+#include "NeuroNet/Economy/NNInventory.h"
+#include "NeuroNet/NNMessaging.h"
+#include "NeuroNet/NNModal.h"
+#include "NeuroNet/Economy/NNRepair.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNToolTipControl.h"             // NNToolTipHideGlobal (FUN_004be390)
+#include "Interface/Controls/NNToolTipControl.h"
 #include "RoomControl.h"
 #include "RoomControlHotspot.h"
-#include "Interface/Win3D.h"                  // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
-#include "Interface/WinFactory.h"            // WINFACTORY, WinFactoryCreate (FUN_0059db20)
+#include "Interface/Win3D.h"
+#include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"
-#include "Common/Archetype.h"       // Archetype::GetEquipment
-#include "Common/Csys.h"            // Csys, Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/FLIDMaker.h"              // CreateID, MakeLocationID
+#include "Common/Archetype.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"             // INI_Reader
-#include "Common/CmnMisc.h"            // GetFileSysPath
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
@@ -56,7 +56,7 @@ CWinfactory<CNavBar> g_NavBarFactory("NavBar");
 // Helpers local to this file.
 namespace
 {
-    char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp"; // 0x005cb860
+    char const g_NavBarCpp[] = "E:\\FL\\Scratch\\Source\\Client\\GF\\NavBar.cpp";
 
     // DAT_00668828 -- FUN_00441ea0's lazily acquired 3DMathEngine (FUN_005b73e0).
     CI3DMathEngine* g_NavBarMath = nullptr;
@@ -82,10 +82,10 @@ namespace
 
     // Where an opened service tab slides to (LAB_0043d630 / LAB_0043d650 / LAB_0043d670 /
     // LAB_0043d690).
-    Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};  // DAT_00668804 (0xc)
-    Vector const NAV_BAR_SHIP_TARGET = {0.0f, -0.35f, 0.0f};    // DAT_006687f8 (7)
-    Vector const NAV_BAR_NEWS_TARGET = {0.0f, -0.4f, 0.0f};    // DAT_006687ec (2)
-    Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f}; // DAT_006687e0 (3)
+    Vector const NAV_BAR_REPAIR_TARGET = {0.0f, -0.35f, 0.0f};
+    Vector const NAV_BAR_SHIP_TARGET = {0.0f, -0.35f, 0.0f};
+    Vector const NAV_BAR_NEWS_TARGET = {0.0f, -0.4f, 0.0f};
+    Vector const NAV_BAR_MISSION_TARGET = {0.0f, -0.4f, 0.0f};
 
     // DAT_00610bf0 -- the maneuver tab mesh for 1..3 service tabs.
     char const* const g_TabMeshes[3] = {"Interface\\Baseside\\CITY_maneuvertab1.cmp",
@@ -358,9 +358,9 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x0043dfe0
 void CNavBar::OnLocationEntered()
 {
-    // LAB_0043dfe0.
     m_ReturnToDesk = 0;
     if (CurrentRoomRuntime() == nullptr)
         return;
@@ -389,9 +389,9 @@ void CNavBar::Slot46(unsigned /*A*/)
     // FUN_0053e4a0 (empty).
 }
 
+// Retail: 0x0043e050
 void CNavBar::Refresh()
 {
-    // FUN_0043e050.
     std::list<NavBarButton>::iterator it;
     if (m_VirtualRoom.size() == 0)
     {
@@ -615,9 +615,9 @@ void CNavBar::RefreshRepairTab(bool force)
     }
 }
 
+// Retail: 0x0043e600
 void CNavBar::NotifyServiceWindows()
 {
-    // FUN_0043e600.
     NotifyServiceWindow("NN_Repair");
     NotifyServiceWindow("NN_ShipTrader");
     NotifyServiceWindow("NN_News");
@@ -873,7 +873,7 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
                 CurrentRoomRuntime()->FindCharacterByRole(role);
             if (character != nullptr)
             {
-                int const point[2] = {0, 0}; // FUN_00415850
+                int const point[2] = {0, 0};
                 character->OnHotspotClick(0, point);
                 return 1;
             }
@@ -892,9 +892,9 @@ intptr_t CNavBar::SetProperty(int msg, uintptr_t a, uintptr_t /*B*/)
     return 1;
 }
 
+// Retail: 0x0043efd0
 void CNavBar::SaveINI(FILE* file)
 {
-    // LAB_0043efd0.
     fprintf(file, "[NavBar]\n");
     std::map<std::string, char*>::iterator it;
     for (it = m_INIValues.begin(); it != m_INIValues.end(); ++it)
@@ -1428,11 +1428,11 @@ void CNavBar::OnMoveFinished()
     }
 }
 
+// Retail: 0x00440ac0
 void CNavBar::OnButtonClicked(NavBarButton* button)
 {
-    // FUN_00440ac0.
     m_RepairRedirect = 0;
-    CRoomRuntime* const room = CurrentRoomRuntime(); // FUN_00438c00
+    CRoomRuntime* const room = CurrentRoomRuntime();
     RoomButtonInfo const* const hotspot = button->Hotspot;
 
     // Behaviour 0xb hotspots switch rooms.
@@ -1643,9 +1643,9 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     }
 }
 
+// Retail: 0x00441700
 void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
 {
-    // FUN_00441700.
     NNToolTipHideGlobal();
     Current = to;
     if (to->Hotspot == nullptr)
@@ -1983,9 +1983,9 @@ void CNavBar::DestroyBar()
     delete bar;
 }
 
+// Retail: 0x004421a0
 void CNavBar::OpenDealer(int index)
 {
-    // FUN_004421a0.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
@@ -1994,7 +1994,7 @@ void CNavBar::OpenDealer(int index)
     bar->Finish();
     bar->ToggleDealerTabs(true);
     bar->SetReturnToDesk(1);
-    NNInventoryOpenShipDealer(index, nullptr, nullptr); // FUN_00477bf0
+    NNInventoryOpenShipDealer(index, nullptr, nullptr);
 }
 
 void CNavBar::OpenButton(unsigned type)
@@ -2046,9 +2046,9 @@ void CNavBar::CloseBarService(bool notify)
     }
 }
 
+// Retail: 0x00442720
 bool CNavBar::HasServiceWindow()
 {
-    // FUN_00442720.
     if (FindNavBar() == nullptr)
         return false;
     if (Win3DFindByName("NN_Repair") != nullptr)
@@ -2069,27 +2069,27 @@ bool CNavBar::IsBarAnimating()
     return static_cast<CNavBar*>(found)->IsAnimating();
 }
 
+// Retail: 0x004427e0
 void CNavBar::RefreshBarRepairTab(bool force)
 {
-    // FUN_004427e0.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;
     bar->RefreshRepairTab(force);
 }
 
+// Retail: 0x00442810
 bool CNavBar::BarCharacterClicked(CCharacterObject* character, int role)
 {
-    // FUN_00442810.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return false;
     return bar->CharacterClicked(character, role);
 }
 
+// Retail: 0x00442850
 void CNavBar::ShowDealerTab()
 {
-    // FUN_00442850.
     CNavBar* const bar = FindNavBar();
     if (bar == nullptr)
         return;

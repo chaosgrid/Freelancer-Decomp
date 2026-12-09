@@ -9,7 +9,7 @@
 
 #include "Common/PlayerAccount.h"
 #include "DALib/MD5Hash.h" // CMD5Hash for CPlayerAccount
-#include "DACOM/FdumpSeverity.h" // FormatFdumpText
+#include "DACOM/FdumpSeverity.h"
 
 #include <windows.h>
 #include <mmsystem.h> // timeGetTime -- SeedMachineHash
@@ -42,9 +42,10 @@ namespace
         return true;
     }
 
-    // FUN_06306720: seeds Hash with the machine's DigitalProductId (Windows 9x key first,
+    // Seeds Hash with the machine's DigitalProductId (Windows 9x key first,
     // then the NT key; a UuidCreate fallback when neither has a usable one) and the user name
     // (timeGetTime as text when GetUserNameA fails). Always returns true.
+    // Retail: 0x06306720
     bool SeedMachineHash(CMD5Hash& hash)
     {
         HKEY key9X = nullptr;
@@ -136,9 +137,9 @@ void CPlayerAccount::SetAcctIndex(unsigned long index)
     (void)index;
 }
 
+// Retail: 0x063065a0
 void CPlayerAccount::TossHashes()
 {
-    // 0x063065a0
     if (m_HashName != nullptr)
     {
         delete m_HashName;
@@ -199,9 +200,9 @@ bool CPlayerAccount::LoadAccount()
     return true;
 }
 
+// Retail: 0x063062c0
 bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* verifyHash)
 {
-    // 0x063062c0
     TossHashes();
     m_HashName = new CMD5Hash();
     m_HashVerify = new CMD5Hash();
@@ -210,9 +211,9 @@ bool CPlayerAccount::LoadAccountFromStrings(const char* nameHash, const char* ve
     return true;
 }
 
+// Retail: 0x06306870
 bool CPlayerAccount::VerifyAccount()
 {
-    // 0x06306870
     if (m_HashName == nullptr || m_HashVerify == nullptr)
         return false;
 
@@ -324,17 +325,17 @@ bool CPlayerAccount::GetTextKey(char* outKey)
     return result;
 }
 
+// Retail: 0x06306920
 const char* CPlayerAccount::GetAccountNameChar()
 {
-    // 0x06306920
     if (m_HashName != nullptr)
         return m_HashName->AsString();
     return "";
 }
 
+// Retail: 0x06306ab0
 const char* CPlayerAccount::GetAccountNameSigChar()
 {
-    // 0x06306ab0
     if (m_HashVerify != nullptr)
         return m_HashVerify->AsString();
     return "";
@@ -342,7 +343,6 @@ const char* CPlayerAccount::GetAccountNameSigChar()
 
 std::wstring CPlayerAccount::GetAccountName()
 {
-    // RVA 0xa6940
     std::wstring result(L"");
     if (m_HashName != nullptr)
         AssignWidenedHash(result, m_HashName->AsString());
@@ -351,7 +351,6 @@ std::wstring CPlayerAccount::GetAccountName()
 
 std::wstring CPlayerAccount::GetAccountNameSig()
 {
-    // RVA 0xa6ad0
     std::wstring result(L"");
     if (m_HashVerify != nullptr)
         AssignWidenedHash(result, m_HashVerify->AsString());

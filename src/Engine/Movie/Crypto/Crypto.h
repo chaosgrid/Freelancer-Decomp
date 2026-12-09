@@ -76,77 +76,77 @@ struct MovieFieldContext
     unsigned int Divisor[5];           // +0x0064 06ada79c; source of divisorReciprocal
     unsigned int Modulus[0x491];       // +0x0078 modulus record built by FUN_06ac3d40
     unsigned int Scratch[0x8C7];       // +0x12BC Field.Scratch (0x231C bytes)
-    MovieFieldRecord Record;          // +0x35D8
-    MovieField Field;                 // +0x37DC
-    unsigned int DivisorCount;         // +0x3A08 5
+    MovieFieldRecord Record;
+    MovieField Field;
+    unsigned int DivisorCount;
     unsigned int DivisorReciprocal[2]; // +0x3A0C StoreLeadingReciprocal of Divisor
     unsigned int Rows[0x262];          // +0x3A14 table filled by FUN_06ac5d70, read by FUN_06ac5610
 };
 
-// FUN_06ac2690. stdcall, RET 0xC. Up to 100 rounds; 1 only when a witness is found.
+// Stdcall, RET 0xC. Up to 100 rounds; 1 only when a witness is found.
 long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* element, unsigned int* fieldBlock);
 
 // FUN_06ac2870. stdcall, RET 0x10. Copies Count dwords (Count <= 5) and calls 0x06ac4e20.
 long __stdcall Movie_CopyAndReduceLimbs(unsigned int* src, unsigned int count, unsigned int* dst, unsigned int* modulus);
 
-// FUN_06ac2970. stdcall, RET 0x1C. 0 on success, 0x80070057 or 0x80004005 otherwise.
+// Stdcall, RET 0x1C. 0 on success, 0x80070057 or 0x80004005 otherwise.
 long __stdcall Movie_BuildFieldContext(MovieFieldContext* object,unsigned int* limbsA, unsigned int* limbsB, unsigned int* limbsC, unsigned int* limbsD, int nonNullA, int nonNullB);
 
 // FUN_06ac2b60. stdcall, RET 0x14. Forwards to FUN_06ac5610 with 4 and 0x3C inserted.
 long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int exponentCount, void* dest, void* fieldHolder);
 
-// FUN_06ac2de0. stdcall, RET 0x14. Five stack arguments.
+// Stdcall, RET 0x14. Five stack arguments.
 long __stdcall Movie_ReduceExpandedRows(unsigned int* value, void* exponent, int exponentCount, void* dest, void* fieldHolder);
 
-// FUN_06ac3000. stdcall, RET 0xC. Always returns 1. Copies four dwords out.
+// Stdcall, RET 0xC. Always returns 1. Copies four dwords out.
 long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest, int* holder);
 
-// FUN_06ac30a0. stdcall, RET 0x10. Kind 1 adds modulo; kinds 2 and 3 XOR.
+// Stdcall, RET 0x10. Kind 1 adds modulo; kinds 2 and 3 XOR.
 long __stdcall Movie_AddFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* sum, int* field);
 
-// FUN_06ac3170. stdcall, RET 0x10. Unary-by-kind on Right, then multiply by Left.
+// Stdcall, RET 0x10. Unary-by-kind on Right, then multiply by Left.
 long __stdcall Movie_MultiplyAfterUnary(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* field);
 
-// FUN_06ac31d0. stdcall, RET 0xC. 1 when the Count-dword spans compare equal.
+// Stdcall, RET 0xC. 1 when the Count-dword spans compare equal.
 long __stdcall Movie_FieldLimbsEqual(int left, int right, int* field);
 
-// FUN_06ac3220. stdcall, RET 0xC. Embeds a signed integer; negative values are negated.
+// Stdcall, RET 0xC. Embeds a signed integer; negative values are negated.
 long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, int* field);
 
-// FUN_06ac32b0. stdcall, RET 0xC. Returns 1. EAX is set before REP MOVSD.
+// Stdcall, RET 0xC. Returns 1. EAX is set before REP MOVSD.
 long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field);
 
-// FUN_06ac3300. stdcall, RET 0xC. Kind 1 binary gcd or compare-to-1; kind 2 power; kind 3 shift-xor.
+// Stdcall, RET 0xC. Kind 1 binary gcd or compare-to-1; kind 2 power; kind 3 shift-xor.
 long __stdcall Movie_FieldUnaryByKind(unsigned int* source, unsigned int* dest, unsigned int* field);
 
-// FUN_06ac3450. stdcall, RET 0x8. 1 when every Count dword is 0.
+// Stdcall, RET 0x8. 1 when every Count dword is 0.
 long __stdcall Movie_FieldLimbsAreZero(int element, int* field);
 
-// FUN_06ac3490. stdcall, RET 0x10. Kind 1 multiply-modulo; kind 2 binary multiply; kind 3 shift-xor.
+// Stdcall, RET 0x10. Kind 1 multiply-modulo; kind 2 binary multiply; kind 3 shift-xor.
 long __stdcall Movie_MultiplyFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field);
 
-// FUN_06ac3500. stdcall, RET 0x14. Product of Left and Right, then add Addend.
+// Stdcall, RET 0x14. Product of Left and Right, then add Addend.
 long __stdcall Movie_MultiplyThenAddField(unsigned int* left, unsigned int* right, unsigned int* addend, unsigned int* dest, unsigned int* field);
 
-// FUN_06ac3570. stdcall, RET 0xC. Kind 1 negates modulo; kinds 2 and 3 copy.
+// Stdcall, RET 0xC. Kind 1 negates modulo; kinds 2 and 3 copy.
 long __stdcall Movie_NegateFieldLimbs(unsigned int* source, unsigned int* dest, int* field);
 
-// FUN_06ac35c0. stdcall, RET 0xC. Kind 1 square; kind 2 shift; kind 3 repeated self-multiply.
+// Stdcall, RET 0xC. Kind 1 square; kind 2 shift; kind 3 repeated self-multiply.
 unsigned int __stdcall Movie_SquareFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field);
 
-// FUN_06ac3660. stdcall, RET 0x10. Kind 1 subtracts modulo; kinds 2 and 3 XOR.
+// Stdcall, RET 0x10. Kind 1 subtracts modulo; kinds 2 and 3 XOR.
 long __stdcall Movie_SubtractFieldLimbs(unsigned int* left, unsigned int* right, unsigned int* difference, int* field);
 
-// FUN_06ac36d0. stdcall, RET 0x10. Two shifts, OR, mask of the last limb. Kind 2 only.
+// Stdcall, RET 0x10. Two shifts, OR, mask of the last limb. Kind 2 only.
 long __stdcall Movie_ShiftFieldLimbs(unsigned int* source, unsigned int shift, int dest, unsigned int* field);
 
-// FUN_06ac3790. stdcall, RET 0xC. Binary exponentiation from the high bit of (field[1] - 1).
+// Stdcall, RET 0xC. Binary exponentiation from the high bit of (field[1] - 1).
 long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned int* field);
 
-// FUN_06ac38d0. stdcall, RET 0x10. Kind-2 product: AND plus the pair cross terms.
+// Stdcall, RET 0x10. Kind-2 product: AND plus the pair cross terms.
 long __stdcall Movie_MultiplyBinaryField(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int* field);
 
-// FUN_06ac3b80. stdcall, RET 0xC. Kind 2 writes bit parity; kind 3 checks the iterated product.
+// Stdcall, RET 0xC. Kind 2 writes bit parity; kind 3 checks the iterated product.
 long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, unsigned int* field);
 
 // FUN_06ac3d40. stdcall, RET 0x10. Count and Flag are the immediates pushed
@@ -154,10 +154,10 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
 // Builds the modulus record. 1 on success, else 0.
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs, unsigned int count, unsigned int flag, unsigned int* record);
 
-// 0x06ac3110. RET 0xC. Zeros Groups * Field[0] dwords and returns 1.
+// RET 0xC. Zeros Groups * Field[0] dwords and returns 1.
 long __stdcall Movie_ZeroFieldGroups(unsigned int* dest, int groups, int* field);
 
-// 0x06ac3140. RET 0x10. Copies Groups * Field[0] dwords from Source to Dest and returns 1.
+// RET 0x10. Copies Groups * Field[0] dwords from Source to Dest and returns 1.
 long __stdcall Movie_CopyFieldGroups(unsigned int* source, unsigned int* dest, int groups, int* field);
 
 // ---- MovieField ----
@@ -193,52 +193,46 @@ struct MovieModScratch
     unsigned int PairTail[4];             // +0x230C its mark bytes
 };
 
-// 0x06ac4080. RET 0xC.
 unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* source, unsigned int* dest, unsigned int* modulus);
 
-// 0x06ac40e0. RET 0x10.
 void __stdcall Movie_AddModulo(unsigned int* left, unsigned int* right, unsigned int* sum, unsigned int* modulus);
 
-// 0x06ac4160. RET 0x14. Scratch may be null; this function then allocates it.
+// RET 0x14. Scratch may be null; this function then allocates it.
 void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus, unsigned int* scratch);
 
-// 0x06ac4250. RET 0x18. Scratch is the caller's buffer.
+// RET 0x18. Scratch is the caller's buffer.
 void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* factor, unsigned int* factorTail, unsigned int* dest, unsigned int* modulus, unsigned int* scratch);
 
-// 0x06ac42e0. RET 0x1C. The four terms are forwarded to the product kernel.
+// RET 0x1C. The four terms are forwarded to the product kernel.
 void __stdcall Movie_MultiplyTermsModulo(unsigned int* termA, unsigned int* termB, unsigned int* termC, unsigned int* termD, unsigned int* dest, unsigned int* modulus, unsigned int* scratch);
 
-// 0x06ac4340. RET 0xC.
 void __stdcall Movie_NegateModulo(unsigned int* source, unsigned int* dest, unsigned int* modulus);
 
-// 0x06ac4390. RET 0x10. BitCount is a signed shift.
+// RET 0x10. BitCount is a signed shift.
 void __stdcall Movie_ShiftModulo(unsigned int* source, int bitCount, unsigned int* dest, unsigned int* modulus);
 
-// 0x06ac4550. RET 0x10.
 void __stdcall Movie_SubtractModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus);
 
-// 0x06ac4db0. RET 0x10. Bound[0] is the split limit; Bound is also passed through.
+// RET 0x10. Bound[0] is the split limit; Bound is also passed through.
 void __stdcall Movie_SplitLimbs(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* bound);
 
-// 0x06ac4e20. RET 0x10. 0 if the workspace allocation fails, 1 otherwise.
+// RET 0x10. 0 if the workspace allocation fails, 1 otherwise.
 long __stdcall Movie_ReduceModulo(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* modulus);
 
-// 0x06ac4f40. cdecl.
 void __cdecl Movie_InitForProcessor();
 
 // 0x06ac4f80. RET 0x4.
 void* __stdcall Movie_AllocateBlock(unsigned int size);
 
-// 0x06ac4fb0. RET 0x4.
 void __stdcall Movie_FreeBlock(void* block);
 
-// 0x06ac4fd0. RET 0x10. High half of the reciprocal product.
+// RET 0x10. High half of the reciprocal product.
 unsigned int __stdcall Movie_EstimateQuotient(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal);
 
-// 0x06ac5050. RET 0x14. Dividend is (High << 32) | Low.
+// RET 0x14. Dividend is (High << 32) | Low.
 void __stdcall Movie_DivideDoubleWord(unsigned int low, unsigned int high, unsigned int divisor, int* quotient, int* remainder);
 
-// 0x06ac5090. RET 0x1C. Quotient may be 0. Returns the remainder's significant length, or 0 on error.
+// RET 0x1C. Quotient may be 0. Returns the remainder's significant length, or 0 on error.
 int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCount, unsigned int* divisor, int divisorCount, unsigned int* reciprocal, unsigned int quotient, unsigned int* remainder);
 
 // ---- MovieFieldHigh ----
@@ -252,62 +246,62 @@ int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCou
 //
 // Retail: movie.dll, the limb and field helpers.
 
-// 0x06ac8d40. RET 0x8. Strips leading zero limbs, then BSR. Returns the bit length.
+// RET 0x8. Strips leading zero limbs, then BSR. Returns the bit length.
 int __stdcall LimbBitLength(int limbs, int count);
 
-// 0x06ac8bd0. RET 0x10. In-place shift by a signed count in -32..32. Returns the spilled bits.
+// RET 0x10. In-place shift by a signed count in -32..32. Returns the spilled bits.
 unsigned int __stdcall ShiftLimbs(unsigned int* source, unsigned int bitCount, unsigned int* dest, int count);
 
-// 0x06ac8b30. RET 0x10. Shift by an arbitrary bit count: bit shift, then a whole-limb slide.
+// RET 0x10. Shift by an arbitrary bit count: bit shift, then a whole-limb slide.
 void __stdcall ShiftLimbsByBits(unsigned int* source, unsigned int bitCount, unsigned int* dest, unsigned int count);
 
-// 0x06ac8a90. RET 0x10. Magnitude compare. 1 if Left is greater, -1 if Right is greater, 0 if equal.
+// RET 0x10. Magnitude compare. 1 if Left is greater, -1 if Right is greater, 0 if equal.
 long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rightCount);
 
-// 0x06ac89d0. RET 0x10. Subtracts Count limbs. Returns the borrow in EAX.
+// RET 0x10. Subtracts Count limbs. Returns the borrow in EAX.
 long __stdcall SubtractLimbs(unsigned int* minuend, unsigned int* subtrahend, int difference, int count);
 
-// 0x06ac8500. RET 0x14. Adds RightCount limbs, then propagates the carry through Left. Returns the carry.
+// RET 0x14. Adds RightCount limbs, then propagates the carry through Left. Returns the carry.
 long __stdcall AddLimbs(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum);
 
-// 0x06ac54d0. RET 0xC. Normalizes the leading limbs and writes two dwords: reciprocal, then shift.
+// RET 0xC. Normalizes the leading limbs and writes two dwords: reciprocal, then shift.
 void __stdcall StoreLeadingReciprocal(int limbs, unsigned int count, unsigned int* reciprocal);
 
-// 0x06aca7d0. RET 0x4. Fills the twelve window records: doubled widths, then products by 3^n.
+// RET 0x4. Fills the twelve window records: doubled widths, then products by 3^n.
 void __stdcall FillWindowTable(unsigned int width);
 
-// 0x06aca860. RET 0x4. The last window slot whose width is >= LimbCount.
+// RET 0x4. The last window slot whose width is >= LimbCount.
 unsigned int* __stdcall FindWindowSlot(unsigned int limbCount);
 
-// 0x06ac9d20. RET 0x18. Shift-and-XOR the longer side into the shorter until one bit length is zero.
+// RET 0x18. Shift-and-XOR the longer side into the shorter until one bit length is zero.
 long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, unsigned int* right, unsigned int rightBits, unsigned int* coefficient, unsigned int* remainder);
 
-// 0x06ac9f60. RET 0x14. Bit-serial shift-XOR multiply of Left by Right, reduced by Modulus.
+// RET 0x14. Bit-serial shift-XOR multiply of Left by Right, reduced by Modulus.
 long __stdcall MultiplyLimbsShiftXor(int left, int right, unsigned int* product, int modulus, unsigned int modulusBits);
 
 // 0x06ac6bb0. RET 0x10. Seeds the work buffer from the field, or hands the same buffers to 0x06ac7570.
 // The fourth push is the scratch base.
 long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* fieldHolder, unsigned int* upper);
 
-// 0x06ac8010. RET 0x8. Multiplies the value through the two field factors at +4 and +0x104.
+// RET 0x8. Multiplies the value through the two field factors at +4 and +0x104.
 long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder);
 
 // 0x06ac8190. RET 0x8. Kind 1 duplicates the constant at Field+0x10. Otherwise calls 0x06ac3110.
 long __stdcall StoreFieldUnit(unsigned int* dest, int* fieldHolder);
 
-// 0x06ac7210. RET 0x10. Field multiply of Left by Right through Scratch. Kind selects the factor chain.
+// RET 0x10. Field multiply of Left by Right through Scratch. Kind selects the factor chain.
 long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* fieldHolder, unsigned int* scratch);
 
-// 0x06ac5d70. RET 0x14. For each row, squares the work buffer, then keeps the row or stores the field unit.
+// RET 0x14. For each row, squares the work buffer, then keeps the row or stores the field unit.
 long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowCount, void* table, void* fieldHolder);
 
 // 0x06ac8360. RET 0xC. Rewrites Dest until it compares below Source. Top limb comes from 0x06ac8300.
 long __stdcall ReduceLimbsBelow(int source, unsigned char* dest, unsigned int count);
 
-// 0x06aca0f0. RET 0x10. Shifts out factors of two and subtracts until one window is zero.
+// RET 0x10. Shifts out factors of two and subtracts until one window is zero.
 long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigned int* coefficient, unsigned int* result);
 
-// 0x06aca470. RET 0xC. Squares Output and returns 1 when that square equals Input.
+// RET 0xC. Squares Output and returns 1 when that square equals Input.
 unsigned int __stdcall SquareLimbByKind(unsigned int* input, unsigned int* output, unsigned int* context);
 
 // ---- MovieFieldMid ----
@@ -346,13 +340,13 @@ long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder);
 // 0x06ac7f20. RET 0x10. Sign 1 copies two groups. Sign -1 runs 0x06ac7f80. Any other sign returns 0.
 long __stdcall Movie_CopyOrNegatePair(unsigned int* source, unsigned int* dest, int* fieldHolder, int sign);
 
-// 0x06ac78a0. RET 0x14. Sign is +1 or -1. Kinds 2 and 3 finish by XOR-mixing the stack buffers.
+// RET 0x14. Sign is +1 or -1. Kinds 2 and 3 finish by XOR-mixing the stack buffers.
 long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, unsigned int* dest, int sign, unsigned int* fieldHolder);
 
-// 0x06ac7f80. RET 0xC. Copies the low half. The high half is copied, negated, or added to the low half.
+// RET 0xC. Copies the low half. The high half is copied, negated, or added to the low half.
 long __stdcall Movie_NegateFieldPair(unsigned int* source, unsigned int* dest, int* fieldHolder);
 
-// 0x06ac8200. RET 0x10. Kind 1 rejects a zero witness. Kinds 2 and 3 reject a zero Right.
+// RET 0x10. Kind 1 rejects a zero witness. Kinds 2 and 3 reject a zero Right.
 long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, unsigned int* fieldWords, unsigned int* record);
 
 // 0x06ac8300. RET 0x8. Status 0x2D when Subtrahend < Minuend. Otherwise a value in that inclusive span.
@@ -361,13 +355,13 @@ unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int 
 // 0x06ac8410. RET 0xC. Status 0x30 when Source is not greater than 1 or its top limb is 0.
 void __stdcall Movie_FillRandomBelow(int source, void* dest, unsigned int count);
 
-// 0x06ac8490. RET 0x10. Buffer[i] += Source[i] * Scale. Returns the carry.
+// RET 0x10. Buffer[i] += Source[i] * Scale. Returns the carry.
 unsigned int __stdcall Movie_AddScaledLimbs(int source, unsigned int scale, unsigned int* buffer, int count);
 
-// 0x06ac85c0. RET 0x10. Equal-length add. The listing pairs limbs; the carry out is 0 or 1.
+// RET 0x10. Equal-length add. The listing pairs limbs; the carry out is 0 or 1.
 long __stdcall Movie_AddLimbsCarry(unsigned int* left, unsigned int* right, int dest, int count);
 
-// 0x06ac8630. RET 0x10. Buffer[i] -= Source[i] * Digit. Returns the borrow.
+// RET 0x10. Buffer[i] -= Source[i] * Digit. Returns the borrow.
 unsigned int __stdcall Movie_SubtractScaledLimbs(int source, unsigned int digit, unsigned int* buffer, int count);
 
 // ---- MovieFieldRecord ----
@@ -383,7 +377,7 @@ unsigned int __stdcall Movie_SubtractScaledLimbs(int source, unsigned int digit,
 // 0x06ac61a0. RET 0x4. One step of the record state machine at stride 0x410.
 void __stdcall Movie_AdvanceFieldRecordStates(int* context);
 
-// 0x06ac69a0. RET 0x10. Depth at byte +0x11158 must be 0 or 1.
+// RET 0x10. Depth at byte +0x11158 must be 0 or 1.
 // *Context == 0 returns Slot and writes nothing. Every other path returns 0 or 1.
 long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign);
 
@@ -395,10 +389,10 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
 // While that count is 0x14, flushes through Movie_AdvanceFieldRecordStates.
 int __stdcall Movie_AllocateFieldRecord(int* context);
 
-// 0x06ac6c40. RET 0x14. Seeds Scratch + 5*n from Value, then multiplies Left by that seed.
+// RET 0x14. Seeds Scratch + 5*n from Value, then multiplies Left by that seed.
 long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* left, unsigned int* value, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch);
 
-// 0x06ac6c90. RET 0x14. Product of two values stored as limb pairs (base, base+n).
+// RET 0x14. Product of two values stored as limb pairs (base, base+n).
 long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch);
 
 // 0x06ac94c0. RET 0x14. Sliding-window exponentiation. Returns squares + multiplies.
@@ -411,7 +405,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
 //
 // Retail: movie.dll, the reduction and exponentiation code.
 
-// 0x06ac45a0. RET 0x18. Modular reduction of a long integer.
+// RET 0x18. Modular reduction of a long integer.
 long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsigned int mode, unsigned int* dest, unsigned int* modulus, void* scratch);
 
 // 0x06ac5610. RET 0x1C. Signed sliding-window exponentiation.
@@ -427,7 +421,7 @@ long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void*
 //
 // Retail: movie.dll, the windowed multiply code.
 
-// 0x06ac9a30. RET 0x10. One limb. Returns squares plus multiplies.
+// RET 0x10. One limb. Returns squares plus multiplies.
 int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, unsigned int* dest, unsigned int* context);
 
 // 0x06aca450. RET 0x8. Forwards the buffer to 0x06acca95 with two null pointers.
@@ -436,13 +430,13 @@ void __stdcall Movie_FillByteBuffer(unsigned char* buffer, unsigned int byteCoun
 // 0x06aca890. RET 0x18. The loop at 0x06aca8dd is the body, not a separate entry.
 void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail, unsigned int* right, unsigned int* rightTail, unsigned int* product, unsigned int* dispatch);
 
-// 0x06aca920. RET 0x18. Karatsuba recombination of Groups blocks of three products.
+// RET 0x18. Karatsuba recombination of Groups blocks of three products.
 void __stdcall Movie_FoldPartialProducts(unsigned int* products, unsigned int half, unsigned int groups, unsigned int slotWords, unsigned char* signLeft, unsigned char* signRight);
 
 // 0x06acae10. RET 0x1C. The loop at 0x06acaeb5 is the body, not a separate entry.
 void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* leftMark, unsigned int* right, unsigned char* rightMark, unsigned int* middle, unsigned int* product, unsigned int* dispatch);
 
-// 0x06acb0a0. RET 0x14. Karatsuba split of Blocks operands below Top; one sign byte per block.
+// RET 0x14. Karatsuba split of Blocks operands below Top; one sign byte per block.
 void __stdcall Movie_SubtractHalves(unsigned int* top, unsigned int half, unsigned int blocks, unsigned int stride, unsigned char* signs);
 
 // 0x06acb290. RET 0x14. Copies Count limbs, zero-fills to Dispatch[0], then subtracts halves.
@@ -458,20 +452,20 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
 //
 // Retail: movie.dll, the wide limb arithmetic.
 
-// 0x06ac86a0. RET 0x10. Dest[i] = Source[i] * Digit. Returns the high carry.
+// RET 0x10. Dest[i] = Source[i] * Digit. Returns the high carry.
 unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, unsigned int* dest, int count);
 
-// 0x06ac86f0. RET 0x10. Low Count limbs of Left[0..Count) * Right[0..Count).
+// RET 0x10. Low Count limbs of Left[0..Count) * Right[0..Count).
 void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int count);
 
-// 0x06ac8910. RET 0x14. Subtract RightCount limbs, then the borrow through Left.
+// RET 0x14. Subtract RightCount limbs, then the borrow through Left.
 // Returns the borrow. Same arity as AddLimbs. The windowed multiply chooses it when the mark bytes match.
 long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum);
 
-// 0x06ac8a40. RET 0x14. Sum of two limb vectors. The return value counts the carry limb.
+// RET 0x14. Sum of two limb vectors. The return value counts the carry limb.
 unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, int dest);
 
-// 0x06ac8d90. RET 0x14. Schoolbook product. A zero short count clears the long count of Dest.
+// RET 0x14. Schoolbook product. A zero short count clears the long count of Dest.
 void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, unsigned int* dest);
 
 // 0x06ac8e40. RET 0x20. Extended Euclid on the significant limbs.
@@ -494,25 +488,25 @@ unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigne
 // 0x06acd4c0. RET 0x10. One 32-bit limb -> two limbs.
 void __stdcall MultiplyOneLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06acd540. RET 0x10. Two limbs -> four limbs.
+// RET 0x10. Two limbs -> four limbs.
 void __stdcall MultiplyTwoLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06acd6e0. RET 0x10. Three limbs -> six limbs.
+// RET 0x10. Three limbs -> six limbs.
 void __stdcall MultiplyThreeLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06acd960. RET 0x10. Four limbs -> eight limbs.
+// RET 0x10. Four limbs -> eight limbs.
 // Count 0 and Count 0x80000000 both return without writing: the prologue adds Count to itself.
 void __stdcall MultiplyFourLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06acde50. RET 0x10. Six limbs -> twelve limbs.
+// RET 0x10. Six limbs -> twelve limbs.
 // Returns without writing when the byte count Count*0x30 wraps to 0.
 void __stdcall MultiplySixLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06ace120. RET 0x10. Eight limbs -> sixteen limbs.
+// RET 0x10. Eight limbs -> sixteen limbs.
 // Returns without writing when the byte count Count*0x40 wraps to 0.
 void __stdcall MultiplyEightLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
-// 0x06ace440. RET 0x10. Twelve limbs -> twenty-four limbs.
+// RET 0x10. Twelve limbs -> twenty-four limbs.
 // Returns without writing when the byte count Count*0x60 wraps to 0.
 void __stdcall MultiplyTwelveLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count);
 
@@ -522,12 +516,10 @@ void __stdcall MultiplyTwelveLimbPairs(unsigned int* left, unsigned int* right, 
 //
 // Retail: movie.dll, the random stream and Lucas ladder code.
 
-// 0x06acca95. RET 0x10.
 // Seed and SeedLength are used together: either pointer null skips both.
 // *Seed is the seed-buffer address. *SeedLength is its byte count and is stored back.
 void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, unsigned char* output, unsigned int length);
 
-// 0x06acd2b0. RET 0x1C.
 // First is P, Second is Q, Third is the exponent. Count is only the exponent's limb count
 // for the bit-length call. Fourth and Fifth are the two running values.
 // The limb width of those copies is Context[0x40], and Context[0x451] is the starting Fourth value.
@@ -567,43 +559,41 @@ struct Md4Context
     unsigned char Digest[16];
 };
 
-// 0x06ace800. RET 0x10. Null state returns 0 and writes nothing.
+// RET 0x10. Null state returns 0 and writes nothing.
 int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode, unsigned int flags);
 
-// 0x06ace834. RET 0xC. On success, Buffer receives state+0x20 and Size receives the dword at +0x04.
+// RET 0xC. On success, Buffer receives state+0x20 and Size receives the dword at +0x04.
 int __stdcall RngQueryBuffer(RngState* state, unsigned char** buffer, unsigned int* size);
 
-// 0x06ace860. RET 0xC. Mode 1 folds with MD4 (16 bytes); any other mode folds with SHA-1 (20 bytes).
+// RET 0xC. Mode 1 folds with MD4 (16 bytes); any other mode folds with SHA-1 (20 bytes).
 int __stdcall RngStir(RngState* state, const void* data, unsigned int length);
 
-// 0x06ace96e. RET 8. Size is the in/out byte count; its stack slot is lpcbData.
+// RET 8. Size is the in/out byte count; its stack slot is lpcbData.
 int __stdcall RngReadSeed(unsigned char* data, unsigned int size);
 
-// 0x06ace9b5. RET 8. Writes value "Seed" as type 3 (REG_BINARY).
+// RET 8. Writes value "Seed" as type 3 (REG_BINARY).
 int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size);
 
-// 0x06ace9f8. RET 8. Creates HKLM\SOFTWARE\Microsoft\Cryptography\RNG.
+// RET 8. Creates HKLM\SOFTWARE\Microsoft\Cryptography\RNG.
 int __stdcall RngOpenKey(unsigned int access, void** key);
 
-// 0x06acea30. RET 0xC. RC4 keystream XOR. Indices live at box+0x100 and box+0x101.
+// RET 0xC. RC4 keystream XOR. Indices live at box+0x100 and box+0x101.
 void __stdcall Rc4Crypt(unsigned char* box, unsigned int length, unsigned char* data);
 
-// 0x06acea91. RET 0xC. Identity permutation, then KSA. KeyLength 0 does not wrap the key index.
+// RET 0xC. Identity permutation, then KSA. KeyLength 0 does not wrap the key index.
 void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigned char* key);
 
 // 0x06aceb0f. RET 0xC. Four SHA-1 passes over Data sliced by Length>>2, folded into Blocks (0x50 bytes).
 int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsigned char* blocks);
 
-// 0x06aced89. RET 8. Both arguments are unread. EAX is 0.
+// RET 8. Both arguments are unread. EAX is 0.
 int __stdcall RngTryReadBlock(void* buffer, unsigned int* count);
 
-// 0x06aced90. RET 4.
 void __stdcall Md4Init(Md4Context* context);
 
-// 0x06acedc0. RET 0xC.
 void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigned int length);
 
-// 0x06aceea0. RET 4. Digest is written at Context+0x58.
+// RET 4. Digest is written at Context+0x58.
 void __stdcall Md4Final(Md4Context* context);
 
 // 0x06acef00. RET 8. Straight-line MD4 block. Body runs through 0x06acf366.

@@ -36,12 +36,12 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count);
 // DAT_00672960 (combined when arch_is_combinable), then the GF ObjectShip mount notify
 // (FUN_00446be0 / FUN_004477d0). Callers: IClient slots 26 and 86.
 void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc);
-std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList(); // FUN_004c3f00
+std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList();
 // The comm Costume DAT_006728e4 (FUN_004c3de0 hands out its address): the four part ids, the
 // accessory count (+0x30, DAT_00672914) and the accessory ids (+0x10).
 unsigned const* GetPlayerComCostumeParts();      // FUN_004c3de0 → &DAT_006728e4
-int GetPlayerComCostumeAccessoryCount();         // DAT_00672914
-unsigned const* GetPlayerComCostumeAccessories(); // DAT_006728f4
+int GetPlayerComCostumeAccessoryCount();
+unsigned const* GetPlayerComCostumeAccessories();
 unsigned GetPlayerVoiceID();                  // FUN_004c4650 → DAT_00673360
 int GetPlayerRepVibe();                       // FUN_004c4670 → DAT_0061226c
 float GetPlayerHealthScale();                 // FUN_004c4f70 → DAT_00673380
@@ -56,28 +56,28 @@ unsigned GetPlayerBaseID();                   // DAT_00673358 (FUN_004c4910)
 unsigned GetPlayerLocationID();               // FUN_004c4a00 → DAT_0067335c
 
 // --- Setters / sync (CharacterSelect field extractors) ---
-void SetPlayerShipArchetypeID(unsigned shipArchID); // FUN_004c3e20
-void SyncPlayerEquipDescList(EquipDescList const& source); // FUN_004c4070
-void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source); // FUN_004c3f30
+void SetPlayerShipArchetypeID(unsigned shipArchID);
+void SyncPlayerEquipDescList(EquipDescList const& source);
+void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source);
 void SetPlayerBaseCostume(Costume const& source); // FUN_004c3d20 → DAT_00672918
 void SetPlayerComCostume(Costume const& source);  // FUN_004c3d80 → DAT_006728e4
-void SetPlayerVoiceID(unsigned voiceID);          // FUN_004c4660
-void SetPlayerRepVibe(int vibe);                  // FUN_004c4680
-void SetPlayerHealthScale(float scale);           // FUN_004c4f80
-void SetPlayerCredits(unsigned credits, int fromCharacterSelect); // FUN_004c4cf0
+void SetPlayerVoiceID(unsigned voiceID);
+void SetPlayerRepVibe(int vibe);
+void SetPlayerHealthScale(float scale);
+void SetPlayerCredits(unsigned credits, int fromCharacterSelect);
 void SetPlayerNumKills(unsigned kills);           // FUN_004c4d70 → DAT_00673368
 void SetPlayerMissionSuccesses(unsigned successes); // FUN_004c4d80 → DAT_0067336c
 void SetPlayerMissionFailures(unsigned failures); // FUN_004c4d90 → DAT_00673370
-void SetPlayerStarSystemID(unsigned systemID);    // FUN_004c4840
-void SetPlayerBaseID(unsigned baseID);            // FUN_004c4910
-void SetPlayerLocationID(unsigned locationID);    // FUN_004c4a10
+void SetPlayerStarSystemID(unsigned systemID);
+void SetPlayerBaseID(unsigned baseID);
+void SetPlayerLocationID(unsigned locationID);
 
 // The player ship's last position (DAT_006732e4, 3 floats) and orientation (DAT_006732c0,
 // 9 floats), refreshed every space frame from the watched ship.
 float const* GetPlayerLastPosition();                   // FUN_004c4a20
-void SetPlayerLastPosition(float const* position);      // FUN_004c4a30
-float const* GetPlayerLastOrientation();                // FUN_004c4a50
-void SetPlayerLastOrientation(float const* orientation); // FUN_004c4a60
+void SetPlayerLastPosition(float const* position);
+float const* GetPlayerLastOrientation();
+void SetPlayerLastOrientation(float const* orientation);
 
 // Apply CharacterSelect response fields (FUN_005ab250 extract tail) from one record
 // of the character list (src/include/Server/CharacterSet.h). Returns false if

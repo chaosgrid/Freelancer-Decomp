@@ -8,9 +8,9 @@
 #include "Thorn/Controls.h"
 #include "Thorn/Thorn.h"
 
-// Retail 06f493a1: publish the captured four-word packet through slot 3.
+// Publish the captured four-word packet through slot 3.
 void ThornSetReverbProperties(IReverbControl* control,
                               const ThornReverb4* properties);
 
-// Retail 06f49b45: raw stored-height publication through slot 5.
+// Raw stored-height publication through slot 5.
 void ThornSetFloorHeight(ICompoundControl* control, const float* height);

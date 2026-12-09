@@ -22,7 +22,7 @@
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
+#include "ivp_physics/ivp_controller.h"
 
 #include <cstdarg>
 #include <cstdint>
@@ -65,9 +65,9 @@ float CEThruster::GetPowerDraw() const
     return ThrusterArch()->PowerUsage;
 }
 
+// Retail: 0x0629d2c0
 bool CEThruster::CouldThrust() const
 {
-    // FUN_0629d2c0
     return m_CouldThrust;
 }
 
@@ -108,9 +108,9 @@ bool CEThruster::IsControllerEnabled() const
     return GetControllerEnabled();
 }
 
+// Retail: 0x0629d240
 bool CEThruster::Activate(bool on)
 {
-    // FUN_0629d240
     if (CEquip::Activate(on))
     {
         Wakeup();
@@ -134,7 +134,6 @@ bool CEThruster::DisableController()
 
 CEThruster* __cdecl CEThruster::Cast(CEquip* equip)
 {
-    // RVA 0x3d3a0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_THRUSTER)
         return nullptr;
     return static_cast<CEThruster*>(equip);

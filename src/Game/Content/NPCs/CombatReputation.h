@@ -5,7 +5,7 @@
 // Driven by the SpaceSupport controller (TU53); the three reactions are listed below. The
 // code and its data are in CombatReputation.cpp.
 //
-// Retail: Content.dll, TU56 (06f6fd90-06f70dd0).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -23,18 +23,17 @@
 class CContentSpaceObj;          // ContentSpaceObj.h (TU20)
 struct ObjectDamagedMessage;       // GameObjectEvents.h (message 0xd)
 
-// FUN_06f6ff90.
 void __cdecl HandleDamageReputation(ObjectDamagedMessage const* event);
 
-// FUN_06f70490: a thiscall member of the SpaceSupport controller in retail (this not read).
+// A thiscall member of the SpaceSupport controller in retail (this not read).
 // FSpaceSupport is private to SpaceSupport.cpp, so the port has it as a free function.
 void __cdecl OnDamageReputation(ObjectDamagedMessage const* event);
 
-// FUN_06f704a0: a thiscall member of the SpaceSupport controller in retail (this not read).
+// A thiscall member of the SpaceSupport controller in retail (this not read).
 // KillerId is the killer (or the top damaging player) chosen by the caller.
 void __cdecl ApplyKillReputation(CContentSpaceObj const* ship, unsigned int const* killerID);
 
-// FUN_06f70580: the argument is not read.
+// The argument is not read.
 void __cdecl UpdateNpcReputations(float unused);
 
 // FUN_06f70480: a tail jump to FUN_06f70580 (called with the heartbeat period DAT_06fce770).

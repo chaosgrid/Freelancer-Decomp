@@ -47,20 +47,20 @@ protected:
 
 private:
 	CTime m_StartTime;                 // +0xc0: CTime::GetCurrentTime() in the ctor
-	CStatusBar m_StatusBar;            // +0xc4
+	CStatusBar m_StatusBar;
 	CToolBar m_ToolBar;                // +0x144 (never created)
 	// Traffic summed over every client at the last 1 s sample (OnTimer).
 	unsigned int m_TotalBytes;         // +0x1e4 sent + received
-	unsigned int m_BytesReceived;      // +0x1e8
-	unsigned int m_BytesSent;          // +0x1ec
+	unsigned int m_BytesReceived;
+	unsigned int m_BytesSent;
 	unsigned int m_PrevTotalBytes;     // +0x1f0 m_TotalBytes of the previous sample
 	unsigned int m_ThroughputBits;     // +0x1f4 bits per second between the last two samples
-	unsigned int m_PacketsSent;        // +0x1f8
-	unsigned int m_PacketsReceived;    // +0x1fc
+	unsigned int m_PacketsSent;
+	unsigned int m_PacketsReceived;
 	unsigned int m_PrevSampleTime;     // +0x200 timeGetTime of the previous sample
 	unsigned int m_SampleTime;         // +0x204 timeGetTime of the last sample
 	int m_ClientCount;                 // +0x208 GetNumClients at the last sample
-	FILE* m_BandwidthLog;              // +0x20c
+	FILE* m_BandwidthLog;
 };
 
 // Port-only: writes the notice of [Developer] server_traffic_panes to the server's log when the

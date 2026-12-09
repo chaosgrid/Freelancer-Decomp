@@ -16,7 +16,7 @@
 #include "Server/Pub.h"
 #include "Server/IServerImpl.h"
 #include "RPC/Packet.h"
-#include "Common/INIReader.h"                 // StringCacheSetSource
+#include "Common/INIReader.h"
 #include "../RemoteCommon/PacketRegistry.h"
 #include "../RemoteCommon/ServerChannelCodecs01To1F.h"
 #include "Port/MsvcrtCompat.h"
@@ -295,9 +295,9 @@ IChatServer* RemoteClientGetChatServer()
     return g_LocalChatServer;
 }
 
+// Retail: 0x06b39630
 CDPClientProxy* CClientImpl::FindProxy(unsigned int clientID) const
 {
-    // Retail 06b39630.
     return clientID != 0 && clientID <= 128 ? m_ClientProxies[clientID - 1] : nullptr;
 }
 

@@ -1,7 +1,7 @@
 // Parse, Matches and the save / load hooks of every mission trigger condition (Cnd_*) declared
 // in MissionCnd.h.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #include "MissionCnd.h"
 #include "Bases/BaseDB.h"
@@ -11,7 +11,7 @@
 #include "MissionAct.h"
 #include "MissionScript.h"
 #include "NPCs/ContentNpcShip.h"            // CContentNpcShip : CContentShipBase (Cnd_InTradelane)
-#include "NPCs/ContentShipBase.h"       // CContentShipBase::HasField120
+#include "NPCs/ContentShipBase.h"
 #include "Bases/RTCScripts.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
@@ -35,11 +35,11 @@ namespace
 
     // DAT_06fcefc4..06fcefb4 (TU21 initializers 06ec4200-06ec4290): the state names
     // Cnd_WatchTrigger compares against.
-    unsigned int const ID_STATE_ACTIVE = CreateID("ACTIVE");     // DAT_06fcefc4
-    unsigned int const ID_STATE_INACTIVE = CreateID("INACTIVE"); // DAT_06fcefc0
-    unsigned int const ID_STATE_COMPLETE = CreateID("COMPLETE"); // DAT_06fcefbc
-    unsigned int const ID_STATE_ON = CreateID("ON");             // DAT_06fcefb8
-    unsigned int const ID_STATE_OFF = CreateID("OFF");           // DAT_06fcefb4
+    unsigned int const ID_STATE_ACTIVE = CreateID("ACTIVE");
+    unsigned int const ID_STATE_INACTIVE = CreateID("INACTIVE");
+    unsigned int const ID_STATE_COMPLETE = CreateID("COMPLETE");
+    unsigned int const ID_STATE_ON = CreateID("ON");
+    unsigned int const ID_STATE_OFF = CreateID("OFF");
 
     // FUN_06f49b00 followed by the mission's cached player state (+0x08, FUN_06f1ca50).
     CContentPlayerState* GetMissionPlayerState(CMissionScript* mission)
@@ -221,32 +221,32 @@ CCnd::CCnd(CMissionScript* inMission)
 {
 }
 
-// LAB_06ebf6d0.
+// Retail: 0x06ebf6d0
 CCnd::~CCnd()
 {
 }
 
-// FUN_06ebf720.
+// Retail: 0x06ebf720
 void CCnd::OnActivate()
 {
 }
 
-// FUN_06ebf720.
+// Retail: 0x06ebf720
 void CCnd::OnMissionEnd()
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CCnd::Save(FILE* /*File*/)
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CCnd::Load(INIReader* /*Reader*/)
 {
 }
 
-// FUN_06ebf700.
+// Retail: 0x06ebf700
 void CCnd::SetTriggerID(unsigned int id)
 {
     m_TriggerID = id;
@@ -263,13 +263,14 @@ CCndBaseEnter::CCndBaseEnter(CMissionScript* inMission)
 {
 }
 
-// FUN_06ebf770.
+// Retail: 0x06ebf770
 void CCndBaseEnter::Parse(INIReader& reader)
 {
     ParseBaseCondition(reader, m_BaseID);
 }
 
-// LAB_06ebf750: parms = {base id, ...}.
+// Parms = {base id, ...}.
+// Retail: 0x06ebf750
 bool CCndBaseEnter::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     return MatchesIDOrAny(m_BaseID, eventParms);
@@ -282,13 +283,13 @@ CCndBaseExit::CCndBaseExit(CMissionScript* inMission)
 {
 }
 
-// FUN_06ebf770.
+// Retail: 0x06ebf770
 void CCndBaseExit::Parse(INIReader& reader)
 {
     ParseBaseCondition(reader, m_BaseID);
 }
 
-// LAB_06ebf750.
+// Retail: 0x06ebf750
 bool CCndBaseExit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     return MatchesIDOrAny(m_BaseID, eventParms);
@@ -308,7 +309,8 @@ CCndCargoScanned::CCndCargoScanned(CMissionScript* inMission)
     m_ScannedLabel.Clear();
 }
 
-// FUN_06ebf810: only when slots 0 and 1 are both present.
+// Only when slots 0 and 1 are both present.
+// Retail: 0x06ebf810
 void CCndCargoScanned::Parse(INIReader& reader)
 {
     if (reader.IsValueEmpty(0))
@@ -351,7 +353,7 @@ bool CCndCargoScanned::Matches(pub::Controller::Message /*EventId*/, void const*
     return scannerMatch;
 }
 
-// LAB_06ebf8f0.
+// Retail: 0x06ebf8f0
 void CCndCargoScanned::OnActivate()
 {
     if (strcmp(m_ScannerLabel.Data, "none") != 0)
@@ -373,7 +375,7 @@ CCndCharSelect::CCndCharSelect(CMissionScript* inMission)
     m_Character.Clear();
 }
 
-// FUN_06ebfa20.
+// Retail: 0x06ebfa20
 void CCndCharSelect::Parse(INIReader& reader)
 {
     ParseCharacterCondition(reader, m_Character, m_BaseID, m_LocationID);
@@ -420,7 +422,7 @@ CCndCommComplete::CCndCommComplete(CMissionScript* inMission)
     m_SourceLabel.Clear();
 }
 
-// FUN_06ec0ee0.
+// Retail: 0x06ec0ee0
 void CCndCommComplete::Parse(INIReader& reader)
 {
     m_CommID = pub::GetNicknameID(reader.GetValueString(0));
@@ -428,7 +430,8 @@ void CCndCommComplete::Parse(INIReader& reader)
         m_SourceLabel = reader.GetValueString(1);
 }
 
-// FUN_06ec0f90: the line's last text and, with a source label, its speaker.
+// The line's last text and, with a source label, its speaker.
+// Retail: 0x06ec0f90
 bool CCndCommComplete::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -445,7 +448,7 @@ bool CCndCommComplete::Matches(pub::Controller::Message /*EventId*/, void const*
     return done->SpeakerID == m_SourceObjID;
 }
 
-// FUN_06ec0f70.
+// Retail: 0x06ec0f70
 void CCndCommComplete::OnActivate()
 {
     if (m_SourceLabel.Length != 0)
@@ -469,7 +472,7 @@ CCndCmpToPlane::CCndCmpToPlane(CMissionScript* inMission)
     m_ObjectLabel.Clear();
 }
 
-// FUN_06ec0ff0.
+// Retail: 0x06ec0ff0
 void CCndCmpToPlane::Parse(INIReader& reader)
 {
     if (_stricmp("inside", reader.GetValueString(0)) == 0)
@@ -483,8 +486,9 @@ void CCndCmpToPlane::Parse(INIReader& reader)
     m_PlaneD = reader.GetValueFloat(5);
 }
 
-// LAB_06ec10e0: below the plane matches "inside", above it "outside"; on the plane (or NaN)
+// Below the plane matches "inside", above it "outside"; on the plane (or NaN)
 // neither.
+// Retail: 0x06ec10e0
 bool CCndCmpToPlane::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
@@ -510,7 +514,7 @@ bool CCndCmpToPlane::Matches(pub::Controller::Message /*EventId*/, void const* /
     return false;
 }
 
-// FUN_06ec10c0.
+// Retail: 0x06ec10c0
 void CCndCmpToPlane::OnActivate()
 {
     m_ObjectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
@@ -532,7 +536,7 @@ CCndDestroyed::CCndDestroyed(CMissionScript* inMission)
     m_KillerLabel.Clear();
 }
 
-// FUN_06ec0b90.
+// Retail: 0x06ec0b90
 void CCndDestroyed::Parse(INIReader& reader)
 {
     m_Label = CreateID(reader.GetValueString(0));
@@ -555,7 +559,8 @@ void CCndDestroyed::Parse(INIReader& reader)
         m_KillerLabel = reader.GetValueString(3);
 }
 
-// LAB_06ec0cf0. The event is an ObjectDestroyedMessage.
+// The event is an ObjectDestroyedMessage.
+// Retail: 0x06ec0cf0
 bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -589,7 +594,7 @@ bool CCndDestroyed::Matches(pub::Controller::Message /*EventId*/, void const* ev
     return m_Count == m_Needed;
 }
 
-// FUN_06ec0cc0.
+// Retail: 0x06ec0cc0
 void CCndDestroyed::OnActivate()
 {
     m_Count = 0;
@@ -597,13 +602,13 @@ void CCndDestroyed::OnActivate()
         m_KillerObjID = m_Mission->GetLabelShipID(&m_KillerLabel);
 }
 
-// LAB_06ec0e70.
+// Retail: 0x06ec0e70
 void CCndDestroyed::Save(FILE* file)
 {
     fprintf(file, "Cnd_Destroyed = %d\n", m_Count);
 }
 
-// FUN_06ec0e90.
+// Retail: 0x06ec0e90
 void CCndDestroyed::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -631,15 +636,16 @@ CCndDistCircle::CCndDistCircle(CMissionScript* inMission)
     m_Normal.x = m_Normal.y = m_Normal.z = 0.0f;
 }
 
-// FUN_06ec0360.
+// Retail: 0x06ec0360
 void CCndDistCircle::Parse(INIReader& reader)
 {
     m_ObjectLabel = reader.GetValueString(0);
     m_CircleObj = reader.GetValueString(1);
 }
 
-// LAB_06ec0530: true when the object's move since the last tick crosses the circle's plane
+// True when the object's move since the last tick crosses the circle's plane
 // in the axis direction, within Radius of the circle centre.
+// Retail: 0x06ec0530
 bool CCndDistCircle::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     unsigned int const objectID = m_Mission->GetLabelShipID(&m_ObjectLabel);
@@ -697,7 +703,7 @@ bool CCndDistCircle::Matches(pub::Controller::Message /*EventId*/, void const* /
     return result;
 }
 
-// FUN_06ec0410.
+// Retail: 0x06ec0410
 void CCndDistCircle::OnActivate()
 {
     m_CircleObjID = pub::GetNicknameID(m_CircleObj.Data);
@@ -750,7 +756,7 @@ CCndDistShip::CCndDistShip(CMissionScript* inMission)
     m_ObjectB.Clear();
 }
 
-// FUN_06ec0720.
+// Retail: 0x06ec0720
 void CCndDistShip::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
@@ -766,7 +772,8 @@ void CCndDistShip::Parse(INIReader& reader)
     ParseTickMode(reader, 5, m_TickMode);
 }
 
-// LAB_06ec0930. Parms: the frame time (float). Both ids are re-resolved every tick.
+// Parms: the frame time (float). Both ids are re-resolved every tick.
+// Retail: 0x06ec0930
 bool CCndDistShip::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -807,7 +814,7 @@ bool CCndDistShip::Matches(pub::Controller::Message /*EventId*/, void const* eve
                                  *static_cast<float const*>(eventParms));
 }
 
-// FUN_06ec08e0.
+// Retail: 0x06ec08e0
 void CCndDistShip::OnActivate()
 {
     if (m_ObjectA.Length != 0)
@@ -818,14 +825,14 @@ void CCndDistShip::OnActivate()
     m_LastDistanceSq = 0.0f;
 }
 
-// LAB_06ec0b00.
+// Retail: 0x06ec0b00
 void CCndDistShip::Save(FILE* file)
 {
     fprintf(file, "Cnd_DistShip = %f, %f\n", (double)m_TickTimer,
             (double)m_LastDistanceSq);
 }
 
-// FUN_06ec0b30.
+// Retail: 0x06ec0b30
 void CCndDistShip::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -859,7 +866,7 @@ CCndDistVec::CCndDistVec(CMissionScript* inMission)
     m_ObjectLabel.Clear();
 }
 
-// FUN_06ebfb60.
+// Retail: 0x06ebfb60
 void CCndDistVec::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
@@ -906,7 +913,7 @@ bool CCndDistVec::Matches(pub::Controller::Message /*EventId*/, void const* even
                                  *static_cast<float const*>(eventParms));
 }
 
-// FUN_06ebfcf0.
+// Retail: 0x06ebfcf0
 void CCndDistVec::OnActivate()
 {
     if (m_ObjectLabel.Length != 0)
@@ -915,14 +922,14 @@ void CCndDistVec::OnActivate()
     m_LastDistanceSq = 0.0f;
 }
 
-// LAB_06ebfe60.
+// Retail: 0x06ebfe60
 void CCndDistVec::Save(FILE* file)
 {
     fprintf(file, "Cnd_DistVec = %f, %f\n", (double)m_TickTimer,
             (double)m_LastDistanceSq);
 }
 
-// FUN_06ebfe90.
+// Retail: 0x06ebfe90
 void CCndDistVec::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -954,7 +961,7 @@ CCndDistVecLbl::CCndDistVecLbl(CMissionScript* inMission)
 {
 }
 
-// FUN_06ebfef0.
+// Retail: 0x06ebfef0
 void CCndDistVecLbl::Parse(INIReader& reader)
 {
     char const* sideName = reader.GetValueString(0);
@@ -972,7 +979,8 @@ void CCndDistVecLbl::Parse(INIReader& reader)
         m_TickInterval = reader.GetValueFloat(7);
 }
 
-// FUN_06ec0280. Parms: the frame time (float).
+// Parms: the frame time (float).
+// Retail: 0x06ec0280
 bool CCndDistVecLbl::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -989,8 +997,9 @@ bool CCndDistVecLbl::Matches(pub::Controller::Message /*EventId*/, void const* e
     return MatchesAll(deltaSeconds);
 }
 
-// FUN_06ec0000: each labelled object whose location is known either reloads the timer (out
+// Each labelled object whose location is known either reloads the timer (out
 // of range) or ticks it; the first tick that reaches <= 0 wins.
+// Retail: 0x06ec0000
 bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
 {
     typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
@@ -1023,8 +1032,9 @@ bool CCndDistVecLbl::MatchesAny(float deltaSeconds)
     return false;
 }
 
-// FUN_06ec0110: counts the objects in range, then the whole equal_range; ticks only when
+// Counts the objects in range, then the whole equal_range; ticks only when
 // the two counts agree (an empty range ticks), else reloads the timer.
+// Retail: 0x06ec0110
 bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
 {
     typedef std::multimap<unsigned int, unsigned int>::const_iterator MemberIterator;
@@ -1057,19 +1067,19 @@ bool CCndDistVecLbl::MatchesAll(float deltaSeconds)
     return m_TickTimer <= 0.0f;
 }
 
-// LAB_06ebfff0.
+// Retail: 0x06ebfff0
 void CCndDistVecLbl::OnActivate()
 {
     m_TickTimer = m_TickInterval;
 }
 
-// LAB_06ec02f0.
+// Retail: 0x06ec02f0
 void CCndDistVecLbl::Save(FILE* file)
 {
     fprintf(file, "Cnd_DistVecLbl = %f\n", (double)m_TickTimer);
 }
 
-// FUN_06ec0310.
+// Retail: 0x06ec0310
 void CCndDistVecLbl::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -1096,7 +1106,8 @@ void CCndEncLaunched::Parse(INIReader& reader)
     m_EncounterID = CreateID(reader.GetValueString(0));
 }
 
-// LAB_06ec25d0: true when the id is in the launched list.
+// True when the id is in the launched list.
+// Retail: 0x06ec25d0
 bool CCndEncLaunched::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1122,7 +1133,8 @@ CCndHasMsn::CCndHasMsn(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec2600: case-sensitive; anything else leaves the field.
+// Case-sensitive; anything else leaves the field.
+// Retail: 0x06ec2600
 void CCndHasMsn::Parse(INIReader& reader)
 {
     FixedString<0x40> answer;
@@ -1163,7 +1175,7 @@ CCndHealthDec::CCndHealthDec(CMissionScript* inMission)
     m_AttackerLabel.Clear();
 }
 
-// FUN_06ec2a90.
+// Retail: 0x06ec2a90
 void CCndHealthDec::Parse(INIReader& reader)
 {
     m_ObjectLabel = reader.GetValueString(0);
@@ -1172,9 +1184,10 @@ void CCndHealthDec::Parse(INIReader& reader)
         m_AttackerLabel = reader.GetValueString(2);
 }
 
-// LAB_06ec2ba0. Damage parms (message 0xd): +0x00 object, +0x08 attacker, +0x0c/+0x10 must be
+// Damage parms (message 0xd): +0x00 object, +0x08 attacker, +0x0c/+0x10 must be
 // 0, float +0x20 new relative health. Without parms (activation) only an object label without
 // an attacker label is tested, by GetRelativeHealth. Both compares are <= (NaN fails).
+// Retail: 0x06ec2ba0
 bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1226,7 +1239,7 @@ bool CCndHealthDec::Matches(pub::Controller::Message /*EventId*/, void const* ev
     return m_AttackerID == parms->InflictorID;
 }
 
-// FUN_06ec2b60.
+// Retail: 0x06ec2b60
 void CCndHealthDec::OnActivate()
 {
     if (m_ObjectLabel.Length != 0)
@@ -1252,7 +1265,8 @@ void CCndInSpace::Parse(INIReader& reader)
     m_InSpace = reader.GetValueBool(0) ? 1 : 0;
 }
 
-// FUN_06ec2700: "in space" means the player state holds a ship object (+0x10).
+// "in space" means the player state holds a ship object (+0x10).
+// Retail: 0x06ec2700
 bool CCndInSpace::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
@@ -1275,7 +1289,7 @@ CCndInTradelane::CCndInTradelane(CMissionScript* inMission)
     m_ObjectLabel.Clear();
 }
 
-// FUN_06ec2750.
+// Retail: 0x06ec2750
 void CCndInTradelane::Parse(INIReader& reader)
 {
     m_InLane = reader.GetValueBool(0) ? 1 : 0;
@@ -1318,7 +1332,7 @@ CCndInZone::CCndInZone(CMissionScript* inMission)
     m_ObjectLabel.Clear();
 }
 
-// FUN_06ec2850.
+// Retail: 0x06ec2850
 void CCndInZone::Parse(INIReader& reader)
 {
     m_InZone = reader.GetValueBool(0) ? 1 : 0;
@@ -1344,7 +1358,7 @@ void CCndInZone::Parse(INIReader& reader)
         m_ZoneFlags = Universe::ZONE_PROP_SPACEDUST;
 }
 
-// LAB_06ec2980.
+// Retail: 0x06ec2980
 bool CCndInZone::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -1399,14 +1413,15 @@ CCndJumpgateAct::CCndJumpgateAct(CMissionScript* inMission)
     m_Jumpgate.Clear();
 }
 
-// FUN_06ec2cf0.
+// Retail: 0x06ec2cf0
 void CCndJumpgateAct::Parse(INIReader& reader)
 {
     m_Jumpgate = reader.GetValueString(0);
     m_GateID = pub::GetNicknameID(m_Jumpgate.Data);
 }
 
-// LAB_06ec2d60: parms = {gate id, ...}.
+// Parms = {gate id, ...}.
+// Retail: 0x06ec2d60
 bool CCndJumpgateAct::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1425,14 +1440,14 @@ CCndJumpInComplete::CCndJumpInComplete(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec2d80.
+// Retail: 0x06ec2d80
 void CCndJumpInComplete::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") != 0)
         pub::GetSystemID(m_SystemID, reader.GetValueString(0));
 }
 
-// FUN_06ec2dd0.
+// Retail: 0x06ec2dd0
 bool CCndJumpInComplete::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1461,7 +1476,7 @@ CCndLaunchComplete::CCndLaunchComplete(CMissionScript* inMission)
     m_ShipLabel.Clear();
 }
 
-// FUN_06ec2e20.
+// Retail: 0x06ec2e20
 void CCndLaunchComplete::Parse(INIReader& reader)
 {
     m_ShipLabel = reader.GetValueString(0);
@@ -1471,7 +1486,8 @@ void CCndLaunchComplete::Parse(INIReader& reader)
     m_BaseID = pub::GetNicknameID(m_BaseNickname.Data);
 }
 
-// FUN_06ec2f10: an unset base id matches any base.
+// An unset base id matches any base.
+// Retail: 0x06ec2f10
 bool CCndLaunchComplete::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1489,7 +1505,7 @@ bool CCndLaunchComplete::Matches(pub::Controller::Message /*EventId*/, void cons
     return true;
 }
 
-// FUN_06ec2ef0.
+// Retail: 0x06ec2ef0
 void CCndLaunchComplete::OnActivate()
 {
     m_ShipID = m_Mission->GetLabelShipID(&m_ShipLabel);
@@ -1507,7 +1523,7 @@ CCndLocEnter::CCndLocEnter(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec2f70.
+// Retail: 0x06ec2f70
 void CCndLocEnter::Parse(INIReader& reader)
 {
     ParseLocationCondition(reader, m_LocationID, m_BaseID);
@@ -1527,7 +1543,7 @@ CCndLocExit::CCndLocExit(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec2f70.
+// Retail: 0x06ec2f70
 void CCndLocExit::Parse(INIReader& reader)
 {
     ParseLocationCondition(reader, m_LocationID, m_BaseID);
@@ -1553,7 +1569,7 @@ CCndLootAcquired::CCndLootAcquired(CMissionScript* inMission)
     m_ShipLabel.Clear();
 }
 
-// FUN_06ec3010.
+// Retail: 0x06ec3010
 void CCndLootAcquired::Parse(INIReader& reader)
 {
     m_LootLabel = CreateID(reader.GetValueString(0));
@@ -1562,7 +1578,8 @@ void CCndLootAcquired::Parse(INIReader& reader)
         m_Needed = reader.GetValueInt(2);
 }
 
-// LAB_06ec30c0. The event is a LootAcquiredMessage.
+// The event is a LootAcquiredMessage.
+// Retail: 0x06ec30c0
 bool CCndLootAcquired::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1579,19 +1596,19 @@ bool CCndLootAcquired::Matches(pub::Controller::Message /*EventId*/, void const*
     return m_Needed == m_Count;
 }
 
-// LAB_06ec30b0.
+// Retail: 0x06ec30b0
 void CCndLootAcquired::OnActivate()
 {
     m_Count = 0;
 }
 
-// LAB_06ec31e0.
+// Retail: 0x06ec31e0
 void CCndLootAcquired::Save(FILE* file)
 {
     fprintf(file, "Cnd_LootAcquired = %d\n", m_Count);
 }
 
-// FUN_06ec3200.
+// Retail: 0x06ec3200
 void CCndLootAcquired::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -1612,7 +1629,7 @@ CCndMsnResponse::CCndMsnResponse(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec3250.
+// Retail: 0x06ec3250
 void CCndMsnResponse::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "accept") == 0)
@@ -1624,7 +1641,8 @@ void CCndMsnResponse::Parse(INIReader& reader)
         m_Response = CND_MSN_RESPONSE_REJECT;
 }
 
-// LAB_06ec32b0. The event is a MissionResponseMessage.
+// The event is a MissionResponseMessage.
+// Retail: 0x06ec32b0
 bool CCndMsnResponse::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1640,7 +1658,7 @@ bool CCndMsnResponse::Matches(pub::Controller::Message /*EventId*/, void const* 
 // Cnd_NPCSystemEnter / Cnd_NPCSystemExit
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec32e0.
+// Retail: 0x06ec32e0
 CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* inMission)
     : CCnd(inMission)
     , m_SystemID(0)
@@ -1653,7 +1671,7 @@ CCndNpcSystemEnter::CCndNpcSystemEnter(CMissionScript* inMission)
 {
 }
 
-// LAB_06ec33b0.
+// Retail: 0x06ec33b0
 void CCndNpcSystemEnter::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") == 0)
@@ -1687,8 +1705,9 @@ void CCndNpcSystemEnter::Parse(INIReader& reader)
         it->SystemID = 0;
 }
 
-// FUN_06ec3640. Events: 0x100f (parms: ship id, system id, +8 object entered), 0x1010 (NPC
+// Events: 0x100f (parms: ship id, system id, +8 object entered), 0x1010 (NPC
 // created, parms: object*), 0x20 (tick).
+// Retail: 0x06ec3640
 bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* eventParms)
 {
     if (eventID == pub::Controller::Message::NPC_SYSTEM_ENTER)
@@ -1796,13 +1815,14 @@ bool CCndNpcSystemEnter::Matches(pub::Controller::Message eventID, void const* e
     return !(elapsed < m_Delay);
 }
 
-// LAB_06ec3530.
+// Retail: 0x06ec3530
 void CCndNpcSystemEnter::OnActivate()
 {
     m_Pending = m_Ships;
 }
 
-// FUN_06ec3920: no trailing newline in retail.
+// No trailing newline in retail.
+// Retail: 0x06ec3920
 void CCndNpcSystemEnter::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemEnter = ");
@@ -1811,7 +1831,8 @@ void CCndNpcSystemEnter::Save(FILE* file)
         fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
 }
 
-// LAB_06ec3970: at most 0x32 slots.
+// At most 0x32 slots.
+// Retail: 0x06ec3970
 void CCndNpcSystemEnter::Load(INIReader* reader)
 {
     unsigned int firstSystem = 0;
@@ -1855,8 +1876,9 @@ CCndNpcSystemExit::CCndNpcSystemExit(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec3cf0: like Cnd_NPCSystemEnter's but every label (including "Player") is kept and
+// Like Cnd_NPCSystemEnter's but every label (including "Player") is kept and
 // nothing is appended.
+// Retail: 0x06ec3cf0
 void CCndNpcSystemExit::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") == 0)
@@ -1880,7 +1902,8 @@ void CCndNpcSystemExit::Parse(INIReader& reader)
         it->SystemID = 0;
 }
 
-// LAB_06ec3e20. Parms: +0 ship id, +4 system id.
+// Parms: +0 ship id, +4 system id.
+// Retail: 0x06ec3e20
 bool CCndNpcSystemExit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -1935,7 +1958,7 @@ void CCndNpcSystemExit::OnActivate()
     m_Pending = m_Ships;
 }
 
-// FUN_06ec3f80.
+// Retail: 0x06ec3f80
 void CCndNpcSystemExit::Save(FILE* file)
 {
     fprintf(file, "Cnd_NPCSystemExit = ");
@@ -1944,8 +1967,9 @@ void CCndNpcSystemExit::Save(FILE* file)
         fprintf(file, "%s,%u, ", it->Label.Data, it->SystemID);
 }
 
-// LAB_06ec3fd0: unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
+// Unlike Cnd_NPCSystemEnter's, it stops at an empty label and reads the system
 // ids as floats.
+// Retail: 0x06ec3fd0
 void CCndNpcSystemExit::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -1983,12 +2007,13 @@ CCndPlayerLaunch::CCndPlayerLaunch(CMissionScript* inMission)
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CCndPlayerLaunch::Parse(INIReader& /*Reader*/)
 {
 }
 
-// LAB_06ec1f30: the launching player is the mission's (+0x0c).
+// The launching player is the mission's (+0x0c).
+// Retail: 0x06ec1f30
 bool CCndPlayerLaunch::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2011,7 +2036,7 @@ CCndPlayerManeuver::CCndPlayerManeuver(CMissionScript* inMission)
     m_TargetLabel.Clear();
 }
 
-// FUN_06ec1f50.
+// Retail: 0x06ec1f50
 void CCndPlayerManeuver::Parse(INIReader& reader)
 {
     m_BehaviorID = BehaviorTypes::GetBehaviorID(reader.GetValueString(0));
@@ -2022,8 +2047,9 @@ void CCndPlayerManeuver::Parse(INIReader& reader)
         m_Inverse = 1;
 }
 
-// LAB_06ec2010: the player ship runs behaviour +0x0c against the wanted target; "inverse"
+// The player ship runs behaviour +0x0c against the wanted target; "inverse"
 // negates the result, including every early out.
+// Retail: 0x06ec2010
 bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     bool result = false;
@@ -2055,7 +2081,7 @@ bool CCndPlayerManeuver::Matches(pub::Controller::Message /*EventId*/, void cons
     return result;
 }
 
-// FUN_06ec1ff0.
+// Retail: 0x06ec1ff0
 void CCndPlayerManeuver::OnActivate()
 {
     if (m_TargetLabel.Length != 0)
@@ -2073,7 +2099,7 @@ CCndPopUpDialog::CCndPopUpDialog(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec20d0.
+// Retail: 0x06ec20d0
 void CCndPopUpDialog::Parse(INIReader& reader)
 {
     FixedString<0x40> button;
@@ -2098,7 +2124,8 @@ void CCndPopUpDialog::Parse(INIReader& reader)
         m_ButtonMask = POP_UP_BUTTON_CLOSE;
 }
 
-// LAB_06ec21d0: the pressed button's bit.
+// The pressed button's bit.
+// Retail: 0x06ec21d0
 bool CCndPopUpDialog::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2123,7 +2150,7 @@ CCndProjHit::CCndProjHit(CMissionScript* inMission)
     m_ShooterLabel.Clear();
 }
 
-// FUN_06ec21f0.
+// Retail: 0x06ec21f0
 void CCndProjHit::Parse(INIReader& reader)
 {
     m_TargetLabel = reader.GetValueString(0);
@@ -2132,7 +2159,8 @@ void CCndProjHit::Parse(INIReader& reader)
         m_ShooterLabel = reader.GetValueString(2);
 }
 
-// FUN_06ec22c0. The event is an ObjectDamagedMessage; an unset shooter matches any.
+// The event is an ObjectDamagedMessage; an unset shooter matches any.
+// Retail: 0x06ec22c0
 bool CCndProjHit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2152,7 +2180,7 @@ bool CCndProjHit::Matches(pub::Controller::Message /*EventId*/, void const* even
     return m_Count >= m_Needed;
 }
 
-// FUN_06ec2350.
+// Retail: 0x06ec2350
 void CCndProjHit::OnActivate()
 {
     m_TargetID = m_Mission->GetLabelObjectID(&m_TargetLabel);
@@ -2161,13 +2189,13 @@ void CCndProjHit::OnActivate()
     m_Count = 0;
 }
 
-// LAB_06ec2390.
+// Retail: 0x06ec2390
 void CCndProjHit::Save(FILE* file)
 {
     fprintf(file, "Cnd_ProjHit = %d\n", m_Count);
 }
 
-// FUN_06ec23b0.
+// Retail: 0x06ec23b0
 void CCndProjHit::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -2192,7 +2220,7 @@ CCndProjHitShipToLbl::CCndProjHitShipToLbl(CMissionScript* inMission)
     m_ShooterLabel.Clear();
 }
 
-// FUN_06ec2400.
+// Retail: 0x06ec2400
 void CCndProjHitShipToLbl::Parse(INIReader& reader)
 {
     m_TargetLabel = CreateID(reader.GetValueString(0));
@@ -2201,7 +2229,8 @@ void CCndProjHitShipToLbl::Parse(INIReader& reader)
         m_ShooterLabel = reader.GetValueString(2);
 }
 
-// FUN_06ec24a0. The event is an ObjectDamagedMessage.
+// The event is an ObjectDamagedMessage.
+// Retail: 0x06ec24a0
 bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2219,7 +2248,7 @@ bool CCndProjHitShipToLbl::Matches(pub::Controller::Message /*EventId*/, void co
     return m_Count >= m_Needed;
 }
 
-// FUN_06ec2530.
+// Retail: 0x06ec2530
 void CCndProjHitShipToLbl::OnActivate()
 {
     if (m_ShooterLabel.Length != 0)
@@ -2227,13 +2256,13 @@ void CCndProjHitShipToLbl::OnActivate()
     m_Count = 0;
 }
 
-// LAB_06ec2560.
+// Retail: 0x06ec2560
 void CCndProjHitShipToLbl::Save(FILE* file)
 {
     fprintf(file, "Cnd_ProjHitShipToLbl = %d\n", m_Count);
 }
 
-// FUN_06ec2580.
+// Retail: 0x06ec2580
 void CCndProjHitShipToLbl::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -2254,14 +2283,15 @@ CCndRTCDone::CCndRTCDone(CMissionScript* inMission)
     m_RTCFile.Clear();
 }
 
-// FUN_06ec1be0.
+// Retail: 0x06ec1be0
 void CCndRTCDone::Parse(INIReader& reader)
 {
     m_RTCFile = reader.GetValueString(0);
 }
 
-// FUN_06ec1c50: the mission's m_RTCScripts (script at node +0x90, its sequence id
+// The mission's m_RTCScripts (script at node +0x90, its sequence id
 // +0x40).
+// Retail: 0x06ec1c50
 bool CCndRTCDone::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2327,13 +2357,13 @@ CCndSpaceEnter::CCndSpaceEnter(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec1d00.
+// Retail: 0x06ec1d00
 void CCndSpaceEnter::Parse(INIReader& reader)
 {
     ParseSpaceCondition(reader, m_SystemID);
 }
 
-// LAB_06ebf750.
+// Retail: 0x06ebf750
 bool CCndSpaceEnter::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     return MatchesIDOrAny(m_SystemID, eventParms);
@@ -2346,13 +2376,13 @@ CCndSpaceExit::CCndSpaceExit(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec1d00.
+// Retail: 0x06ec1d00
 void CCndSpaceExit::Parse(INIReader& reader)
 {
     ParseSpaceCondition(reader, m_SystemID);
 }
 
-// LAB_06ebf750.
+// Retail: 0x06ebf750
 bool CCndSpaceExit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     return MatchesIDOrAny(m_SystemID, eventParms);
@@ -2370,7 +2400,7 @@ CCndSystemEnter::CCndSystemEnter(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec1db0.
+// Retail: 0x06ec1db0
 void CCndSystemEnter::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") != 0)
@@ -2382,7 +2412,8 @@ void CCndSystemEnter::Parse(INIReader& reader)
     pub::GetSystemID(m_FromSystemID, reader.GetValueString(1));
 }
 
-// FUN_06ec1e30: parms = {system id, from system id}, each unset or equal.
+// Parms = {system id, from system id}, each unset or equal.
+// Retail: 0x06ec1e30
 bool CCndSystemEnter::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     // Activation (null parms): FUN_06f478b0 on the cached player state directly, without the
@@ -2406,7 +2437,7 @@ CCndSystemExit::CCndSystemExit(CMissionScript* inMission)
 {
 }
 
-// FUN_06ec1e80.
+// Retail: 0x06ec1e80
 void CCndSystemExit::Parse(INIReader& reader)
 {
     if (_stricmp(reader.GetValueString(0), "ANY") != 0)
@@ -2418,7 +2449,7 @@ void CCndSystemExit::Parse(INIReader& reader)
     pub::GetSystemID(m_ToSystemID, reader.GetValueString(1));
 }
 
-// FUN_06ec1f00.
+// Retail: 0x06ec1f00
 bool CCndSystemExit::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2453,7 +2484,7 @@ CCndTetherBroke::CCndTetherBroke(CMissionScript* inMission)
     m_ShipB.Clear();
 }
 
-// FUN_06ec11c0.
+// Retail: 0x06ec11c0
 void CCndTetherBroke::Parse(INIReader& reader)
 {
     m_ShipA = reader.GetValueString(0);
@@ -2464,7 +2495,8 @@ void CCndTetherBroke::Parse(INIReader& reader)
         m_InnerDistanceSq = SquareUnlessLess(reader.GetValueFloat(4));
 }
 
-// LAB_06ec1330. Parms (optional): +0 ship A, +4 ship B, +0xc byte "tether released".
+// Parms (optional): +0 ship A, +4 ship B, +0xc byte "tether released".
+// Retail: 0x06ec1330
 bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
@@ -2517,14 +2549,14 @@ bool CCndTetherBroke::Matches(pub::Controller::Message /*EventId*/, void const* 
     return !(accumulated < m_BreakDuration);
 }
 
-// FUN_06f242e0.
+// Retail: 0x06f242e0
 double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* idB)
 {
     Vector positionA;
     Vector positionB;
     Matrix orientation;
     if (pub::SpaceObj::GetLocation(*idA, positionA, orientation) != 0)
-        return -1.0f; // DAT_06fb5e84
+        return -1.0f;
     if (pub::SpaceObj::GetLocation(*idB, positionB, orientation) != 0)
         return -1.0f;
     // (dz*dz + dy*dy) + dx*dx on the x87 stack.
@@ -2534,7 +2566,7 @@ double __cdecl GetObjectDistanceSq(unsigned int const* idA, unsigned int const* 
     return dz * dz + dy * dy + dx * dx;
 }
 
-// LAB_06ec12f0.
+// Retail: 0x06ec12f0
 void CCndTetherBroke::OnActivate()
 {
     m_ElapsedBeyond = 0.0f;
@@ -2544,14 +2576,14 @@ void CCndTetherBroke::OnActivate()
     m_ShipBID = m_Mission->GetLabelShipID(&m_ShipB);
 }
 
-// LAB_06ec14d0.
+// Retail: 0x06ec14d0
 void CCndTetherBroke::Save(FILE* file)
 {
     fprintf(file, "Cnd_TetherBroke = %f, %f\n", (double)m_ElapsedBeyond,
             (double)m_LastDistanceSq);
 }
 
-// FUN_06ec1500.
+// Retail: 0x06ec1500
 void CCndTetherBroke::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -2568,8 +2600,9 @@ void CCndTetherBroke::Load(INIReader* reader)
 // Cnd_Timer
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec1560. Retail leaves +0x0c/+0x10 unset (Parse and OnActivate write them before the
+// Retail leaves +0x0c/+0x10 unset (Parse and OnActivate write them before the
 // first Matches).
+// Retail: 0x06ec1560
 CCndTimer::CCndTimer(CMissionScript* inMission)
     : CCnd(inMission)
     , m_Elapsed(0.0f)
@@ -2578,7 +2611,7 @@ CCndTimer::CCndTimer(CMissionScript* inMission)
 {
 }
 
-// LAB_06ec1590.
+// Retail: 0x06ec1590
 void CCndTimer::Parse(INIReader& reader)
 {
     m_Duration = reader.GetValueFloat(0);
@@ -2601,8 +2634,9 @@ void CCndTimer::Parse(INIReader& reader)
         m_RunOnBase = 0;
 }
 
-// FUN_06ec1660. EventParms is the float* delta the tick message (0x20) carries; docked time
+// EventParms is the float* delta the tick message (0x20) carries; docked time
 // counts only with RUN_ON_BASE.
+// Retail: 0x06ec1660
 bool CCndTimer::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     CContentPlayerState* player = GetMissionPlayerState(m_Mission);
@@ -2616,19 +2650,19 @@ bool CCndTimer::Matches(pub::Controller::Message /*EventId*/, void const* eventP
     return !(m_Elapsed < m_Duration);
 }
 
-// LAB_06ec1650.
+// Retail: 0x06ec1650
 void CCndTimer::OnActivate()
 {
     m_Elapsed = 0.0f;
 }
 
-// LAB_06ec16c0.
+// Retail: 0x06ec16c0
 void CCndTimer::Save(FILE* file)
 {
     fprintf(file, "Cnd_Timer = %f\n", (double)m_Elapsed);
 }
 
-// FUN_06ec16e0.
+// Retail: 0x06ec16e0
 void CCndTimer::Load(INIReader* reader)
 {
     while (reader->ReadValue())
@@ -2642,7 +2676,7 @@ void CCndTimer::Load(INIReader* reader)
 // Cnd_TLEntered / Cnd_TLExited
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec1730.
+// Retail: 0x06ec1730
 CCndTlEntered::CCndTlEntered(CMissionScript* inMission)
     : CCnd(inMission)
     , m_ShipID(0)
@@ -2654,7 +2688,7 @@ CCndTlEntered::CCndTlEntered(CMissionScript* inMission)
     m_RingB.Clear();
 }
 
-// FUN_06ec1830.
+// Retail: 0x06ec1830
 void CCndTlEntered::Parse(INIReader& reader)
 {
     m_ShipLabel = reader.GetValueString(0);
@@ -2664,8 +2698,9 @@ void CCndTlEntered::Parse(INIReader& reader)
     m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
-// FUN_06ec1900: ring A is the entrance ring, ring B the exit ring; the ship is re-resolved
+// Ring A is the entrance ring, ring B the exit ring; the ship is re-resolved
 // every call.
+// Retail: 0x06ec1900
 bool CCndTlEntered::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2682,13 +2717,13 @@ bool CCndTlEntered::Matches(pub::Controller::Message /*EventId*/, void const* ev
     return lane->ExitRingID == m_RingBID;
 }
 
-// FUN_06ec1b20.
+// Retail: 0x06ec1b20
 void CCndTlEntered::OnActivate()
 {
     m_ShipID = m_Mission->GetLabelShipID(&m_ShipLabel);
 }
 
-// FUN_06ec1950.
+// Retail: 0x06ec1950
 CCndTlExited::CCndTlExited(CMissionScript* inMission)
     : CCnd(inMission)
     , m_ShipID(0)
@@ -2700,7 +2735,7 @@ CCndTlExited::CCndTlExited(CMissionScript* inMission)
     m_RingB.Clear();
 }
 
-// LAB_06ec1a20.
+// Retail: 0x06ec1a20
 void CCndTlExited::Parse(INIReader& reader)
 {
     m_ShipLabel = reader.GetValueString(0);
@@ -2713,8 +2748,9 @@ void CCndTlExited::Parse(INIReader& reader)
     m_RingBID = pub::GetNicknameID(m_RingB.Data);
 }
 
-// FUN_06ec1b40: the exit ring is tested against m_RingAID (+0xb0), the entrance ring against
+// The exit ring is tested against m_RingAID (+0xb0), the entrance ring against
 // m_RingBID (+0xac), the reverse of Cnd_TLEntered; an unset ring id matches any ring.
+// Retail: 0x06ec1b40
 bool CCndTlExited::Matches(pub::Controller::Message /*EventId*/, void const* eventParms)
 {
     if (eventParms == nullptr)
@@ -2743,18 +2779,18 @@ void CCndTlExited::OnActivate()
 // Cnd_True
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec1bb0.
+// Retail: 0x06ec1bb0
 CCndTrue::CCndTrue(CMissionScript* inMission)
     : CCnd(inMission)
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CCndTrue::Parse(INIReader& /*Reader*/)
 {
 }
 
-// LAB_06ec1bd0.
+// Retail: 0x06ec1bd0
 bool CCndTrue::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     return true;
@@ -2764,7 +2800,7 @@ bool CCndTrue::Matches(pub::Controller::Message /*EventId*/, void const* /*Event
 // Cnd_WatchTrigger
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec42a0.
+// Retail: 0x06ec42a0
 CCndWatchTrigger::CCndWatchTrigger(CMissionScript* inMission)
     : CCnd(inMission)
     , m_WatchedTriggerID(0)
@@ -2772,7 +2808,7 @@ CCndWatchTrigger::CCndWatchTrigger(CMissionScript* inMission)
 {
 }
 
-// LAB_06ec4310.
+// Retail: 0x06ec4310
 void CCndWatchTrigger::Parse(INIReader& reader)
 {
     m_WatchedTriggerID = CreateID(reader.GetValueString(0));
@@ -2804,7 +2840,7 @@ bool CCndWatchTrigger::Matches(pub::Controller::Message /*EventId*/, void const*
 // Cnd_WatchVibe
 // ---------------------------------------------------------------------------------------
 
-// FUN_06ec43e0.
+// Retail: 0x06ec43e0
 CCndWatchVibe::CCndWatchVibe(CMissionScript* inMission)
     : CCnd(inMission)
     , m_Compare(CND_VIBE_LESS)
@@ -2816,7 +2852,7 @@ CCndWatchVibe::CCndWatchVibe(CMissionScript* inMission)
     m_ObjectB.Clear();
 }
 
-// LAB_06ec44d0.
+// Retail: 0x06ec44d0
 void CCndWatchVibe::Parse(INIReader& reader)
 {
     m_ObjectA = reader.GetValueString(0);
@@ -2848,8 +2884,9 @@ void CCndWatchVibe::Parse(INIReader& reader)
         m_Compare = CND_VIBE_EQUAL;
 }
 
-// LAB_06ec4670: A's attitude towards B. Retail's "lt" is less or equal and "gt" is not less
+// A's attitude towards B. Retail's "lt" is less or equal and "gt" is not less
 // (both false on NaN).
+// Retail: 0x06ec4670
 bool CCndWatchVibe::Matches(pub::Controller::Message /*EventId*/, void const* /*EventParms*/)
 {
     if ((m_ObjectAID & ID_VALUE_MASK) == 0)
@@ -2875,7 +2912,7 @@ bool CCndWatchVibe::Matches(pub::Controller::Message /*EventId*/, void const* /*
     return false;
 }
 
-// FUN_06ec4640.
+// Retail: 0x06ec4640
 void CCndWatchVibe::OnActivate()
 {
     m_ObjectAID = m_Mission->GetLabelObjectID(&m_ObjectA);

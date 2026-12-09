@@ -506,8 +506,9 @@ namespace
         // IGeoTransformControl facet (+4, .rdata:06f5ad34). QueryInterface / AddRef / Release
         // are the forwarding overrides above.
 
-        // Slot 3, LAB_06f3b530: snapshot the inverse csys, copy the three floats into the
+        // Snapshot the inverse csys, copy the three floats into the
         // forward position, rebuild the inverse and push it to the bound entities.
+        // Retail: 0x06f3b530
         Genresult DACOM_API SetPosition(const Vector* position) override
         {
             Transform oldInverse = *SceneCsys();
@@ -520,7 +521,8 @@ namespace
             return GR_OK;
         }
 
-        // Slot 4, LAB_06f3b6c0: the same for the nine orientation dwords.
+        // The same for the nine orientation dwords.
+        // Retail: 0x06f3b6c0
         Genresult DACOM_API SetOrientation(const Matrix* orient9) override
         {
             Transform oldInverse = *SceneCsys();
@@ -533,14 +535,16 @@ namespace
             return GR_OK;
         }
 
-        // Slot 5, LAB_06f3b860: three dwords from facet+0x54. Nothing is null-tested.
+        // Three dwords from facet+0x54. Nothing is null-tested.
+        // Retail: 0x06f3b860
         Genresult DACOM_API GetPosition(Vector* outPosition) override
         {
             *outPosition = *ScenePos();
             return GR_OK;
         }
 
-        // Slot 6, LAB_06f3b880: nine dwords from facet+0x30.
+        // Nine dwords from facet+0x30.
+        // Retail: 0x06f3b880
         Genresult DACOM_API GetOrientation(Matrix* outOrient9) override
         {
             *outOrient9 = *SceneOrient();
@@ -551,11 +555,11 @@ namespace
         // object's IScriptEngine slot.
         // Slot 3, LAB_06f3c080 -> +0x58, slot 22.
         Genresult DACOM_API Start(int arg) override { return StartPlayback(arg); }
-        // Slot 4, LAB_06f3c0a0 -> +0x68, slot 26.
+        // Retail: 0x06f3c0a0
         Genresult DACOM_API Tick(int dtMs) override { return TickPlayback(dtMs); }
-        // Slot 5, LAB_06f3c0c0 -> +0x5c, slot 23.
+        // Retail: 0x06f3c0c0
         Genresult DACOM_API Stop() override { return StopPlayback(); }
-        // Slot 6, LAB_06f3c0e0 -> +0x44, slot 17.
+        // Retail: 0x06f3c0e0
         int DACOM_API GetDuration() override { return GetScriptDuration(); }
 
         Vector* ScenePos() { return &m_Scene.ForwardCsys().translation; }

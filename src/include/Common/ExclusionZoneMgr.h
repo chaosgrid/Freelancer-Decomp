@@ -8,7 +8,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "Universe.h" // Universe::IZone
+#include "Universe.h"
 
 #include <cstddef>
 #include <list>
@@ -52,7 +52,7 @@ struct COMMON_API AsteroidExclusionZone
     // AsteroidExclusionZoneMgr::is_cliasteroid_excluded/is_cmnasteroid_excluded
     // (ExclusionZoneMgr.cpp) compare it against the Mgr's static m_MaxCliDist/m_MaxDynDist. Ctor default
     // 10000000.0f (0x4b189680) is a "far away" sentinel before the first update_dist call.
-    float         MaxDistSq;          // +0x04
+    float         MaxDistSq;
     unsigned char ExcludeBillboards; // +0x08 — read by is_billboard_excluded (ExclusionZoneMgr.cpp)
     // +0x09 — a second per-zone flag: is_dynamic_asteroid_excluded (0x062bc370) and the inlined
     // AsteroidExclusionZoneMgr::is_excluded case 3 (0x062bbe70) read byte[Zone+0x9] to gate the
@@ -69,7 +69,7 @@ struct COMMON_API AsteroidExclusionZone
     float         BillboardCount;     // +0x10 — default -1.0f
 
     AsteroidExclusionZone();
-    // .text:062a8920: an empty RET shared with ~NebulaExclusionZone; retail exports it.
+    // An empty RET shared with ~NebulaExclusionZone; retail exports it.
     ~AsteroidExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
@@ -87,21 +87,21 @@ struct COMMON_API NebulaExclusionZone
     // VC6 had none, and retail exports exactly the copy assignment.
     NebulaExclusionZone& operator=(NebulaExclusionZone const&) = default;
 
-    Universe::IZone const* ZonePtr;   // +0x00
+    Universe::IZone const* ZonePtr;
     // NOTE: despite sharing AsteroidExclusionZone's field name/offset, this is NOT a static
     // per-zone config limit here -- update_dist() (Common.dll.c 94511-94545) overwrites it every
     // call with the current shell-distance-squared (0 if inside the shell, computed distance^2
     // otherwise), and NebulaExclusionZoneMgr::is_in_exclusion_zone reads it back as a live proximity
     // cache (`Zone->MaxDistSq <= 10.0f`, ExclusionZoneMgr.cpp). Ctor default 10000000.0f
     // (0x4b189680) is just a "far away" sentinel before the first update_dist call.
-    float         MaxDistSq;          // +0x04
+    float         MaxDistSq;
     // "fog_far" from the nebula INI: get_fog_far .text:06261da0 (FLD [this+8]) and
     // set_fog_far .text:0631d940; freelancer.exe stores it inline (.text:00505bcd).
     float         FogFar;             // +0x08 — default -1.0f
     IDString     ZoneShellName;      // +0x0C — CreateID of the "zone_shell" mesh name
 
     NebulaExclusionZone();
-    // .text:062a8920: an empty RET shared with ~AsteroidExclusionZone; retail exports it.
+    // An empty RET shared with ~AsteroidExclusionZone; retail exports it.
     ~NebulaExclusionZone();
     void UpdateDist(const Vector& pos);  // retail: update_dist
     bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
@@ -125,11 +125,11 @@ struct COMMON_API NebulaExclusionZone
 class CExclusionZoneMgr  // retail: ExclusionZoneMgr
 {
 public:
-    virtual void push_back(Universe::IZone const* zone, Universe::IZone const* parent) = 0; // +0x00
+    virtual void push_back(Universe::IZone const* zone, Universe::IZone const* parent) = 0;
     // Retail declares OutValue / Observer as void*; every caller passes a float* (or null)
     // and a Vector* respectively.
-    virtual bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) = 0; // +0x04
-    virtual void Sort(Vector const* observer) = 0;                                           // +0x08
+    virtual bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) = 0;
+    virtual void Sort(Vector const* observer) = 0;
 
 protected:
     ~CExclusionZoneMgr() = default;
@@ -188,9 +188,9 @@ private:
     bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
 
     unsigned char           m_ZonesAllocator;       // +0x04 VC6 vector allocator byte, never read
-    AsteroidExclusionZone** m_Begin;                // +0x08
-    AsteroidExclusionZone** m_End;                  // +0x0C
-    AsteroidExclusionZone** m_CapacityEnd;          // +0x10
+    AsteroidExclusionZone** m_Begin;
+    AsteroidExclusionZone** m_End;
+    AsteroidExclusionZone** m_CapacityEnd;
     // Both hold SQUARED distances (compared directly against AsteroidExclusionZone::MaxDistSq,
     // itself squared). Ctor defaults: this+0x14 = 0x4a742400 = 4000000.0f (2000^2), this+0x18 =
     // 0x48742400 = 250000.0f (500^2). The setters square their argument before storing.
@@ -229,14 +229,14 @@ public:
 
 private:
     unsigned char         m_ZonesAllocator;         // +0x04 VC6 vector allocator byte, never read
-    NebulaExclusionZone** m_Begin;                  // +0x08
-    NebulaExclusionZone** m_End;                    // +0x0C
-    NebulaExclusionZone** m_CapacityEnd;            // +0x10
+    NebulaExclusionZone** m_Begin;
+    NebulaExclusionZone** m_End;
+    NebulaExclusionZone** m_CapacityEnd;
     // SQUARED distance (set_max_distance squares its argument, confirmed ICF-shared code with
     // AsteroidExclusionZoneMgr's setters). Retail's default ctor
     // (.text:062bc660) never writes it: indeterminate until set_max_distance (named UB; the
     // port starts it at 0.0f). Nothing in Common reads it.
-    float                 m_MaxDist;                // +0x14
+    float                 m_MaxDist;
 };
 
 #pragma warning(pop)

@@ -1,11 +1,11 @@
 // The jump gates and trade lanes of a system: SystemJump, the trade-lane rings and TradeLane.
 // The code is in SystemInfoTradeLanes.cpp.
 //
-// Retail: Content.dll, TU58.
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/INIReader.h"     // Vector
+#include "Common/INIReader.h"
 #include "X86Math/X86Math.h"        // Matrix
 
 #include <utility>
@@ -28,7 +28,7 @@ struct SystemJump
 // (retail 0x4c bytes); consumed by FUN_06f76b10.
 struct TradeLaneRingInfo
 {
-    unsigned int ObjectID;          // +0x00
+    unsigned int ObjectID;
     Vector Position;                // +0x04 "pos"
     // +0x10: 0x30-byte transform copied whole (FUN_06f594c0). Rotation = "rotate" (identity
     // when absent); the loader zeroes the translation and never sets it.
@@ -42,8 +42,8 @@ struct TradeLaneRingInfo
 // FUN_06f76b10 from the loader's ring map and by FUN_06f77090 from the live ring objects.
 struct TradeLaneRing
 {
-    unsigned int ObjectID;          // +0x00
-    Vector Position;                // +0x04
+    unsigned int ObjectID;
+    Vector Position;
     Transform Placement;           // +0x10 translation always zero
     unsigned int Reputation;        // +0x40 ring "reputation"; -1 from FUN_06f77090
 
@@ -85,7 +85,7 @@ struct TradeLane
     float MaxWeight = 0.0f;                     // +0x80 FUN_06f77090: max over ringCandidates
     // +0x84: the game time of the last trade-lane attack roll (FUN_06f782e0); 0 = never.
     float LastAttackTime = 0.0f;
-    std::vector<TradeLaneRingCandidates> RingCandidates;  // +0x88 FUN_06f77090
+    std::vector<TradeLaneRingCandidates> RingCandidates;
 
     TradeLane();
 };

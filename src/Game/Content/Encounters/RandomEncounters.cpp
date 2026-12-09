@@ -6,29 +6,29 @@
 
 #include "RandomEncounters.h"
 
-#include "NPCs/Cargo.h"          // GetNpcClassFactions, GetVibeFeelingMask, FactionHasNpcClass
-#include "Core/ContentInternal.h"    // ContentMathEngine
+#include "NPCs/Cargo.h"
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/StaticIDs.h"
-#include "SpaceSupport/DockQueues.h"     // PlaceFormationBlocks (FUN_06f66c80)
-#include "EncounterParameters.h"    // EncounterShip
-#include "Formations.h"     // FindFormation (FUN_06efd1a0), SetMatrixIdentity
-#include "Guides/Guides.h"         // CGuideDesc, SpawnPlan
-#include "Missions/MissionObject.h"  // MissionDirectiveList
-#include "NPCs/NpcNames.h"       // PickNpcNameGender, BuildNpcName, CreateNpcNameReputation
-#include "NPCs/ContentNpcShip.h"        // CContentNpcShipParams, ApplyNpcShipArch, ApplyNpcShipFaction
-#include "NPCs/NpcArchetypes.h"       // NpcShipArch
-#include "PatrolPath.h"    // PatrolPath::GetZoneSegments
+#include "SpaceSupport/DockQueues.h"
+#include "EncounterParameters.h"
+#include "Formations.h"
+#include "Guides/Guides.h"
+#include "Missions/MissionObject.h"
+#include "NPCs/NpcNames.h"
+#include "NPCs/ContentNpcShip.h"
+#include "NPCs/NpcArchetypes.h"
+#include "PatrolPath.h"
 #include "Core/ContentRef.h"      // RefHandle (FUN_06f28e10 holders)
 #include "Core/RandomIndex.h"
-#include "Missions/MissionCnd.h"     // GetObjectDistanceSq (FUN_06f242e0)
-#include "Missions/MissionObjList.h" // CreateObjListDirective, CObjListDelay (TU40)
+#include "Missions/MissionCnd.h"
+#include "Missions/MissionObjList.h"
 #include "Missions/ObjListDirective.h"
 #include "RandomMissions/RandomMissionDB.h"
-#include "SpaceSupport/SpawnPlacement.h"   // SetLeaderGuideTargets (TU53 FUN_06f63cc0)
-#include "Universe/SystemInfo.h"     // CSystemInfo
+#include "SpaceSupport/SpawnPlacement.h"
+#include "Universe/SystemInfo.h"
 #include "Universe/SystemZoneEnumerator.h" // SystemZone
-#include "Common/Csys.h"    // Matrix (pub::SpaceObj::GetLocation)
+#include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Common/WeightedVector.h"
@@ -62,21 +62,24 @@ namespace
     }
 } // namespace
 
-// FUN_06efb550. +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
+// +0x0c, +0x10 and +0x88 are left unset in retail (the port starts them at
 // 0 / null).
+// Retail: 0x06efb550
 CRandEncParams::CRandEncParams()
 {
     PilotID.Clear();
 }
 
-// FUN_06efb710: the member lists' destructors.
+// The member lists' destructors.
+// Retail: 0x06efb710
 CRandEncParams::~CRandEncParams()
 {
 }
 
-// FUN_06efc2d0. bForced is not read. Each formation takes a weighted position out of the copy
+// bForced is not read. Each formation takes a weighted position out of the copy
 // of Positions, but its value is not read: every formation spawns at the same
 // PlaceFacingAnchor point (moved when occupied), turned 180 degrees towards the target.
+// Retail: 0x06efc2d0
 void CRandEncParams::Spawn(bool forced)
 {
     (void)forced;
@@ -122,7 +125,7 @@ void CRandEncParams::Spawn(bool forced)
         Transform around;
         SetMatrixIdentity(&around.rotation);
         around.translation = {0.0f, 0.0f, 0.0f};
-        PlaceFacingAnchor(&target, &SpawnAngle, &SpawnDistance, &around);  // FUN_06f243d0
+        PlaceFacingAnchor(&target, &SpawnAngle, &SpawnDistance, &around);
 
         CSystemInfo* const spawnSystem = Player->GetSystemRecord();
         if (spawnSystem != nullptr && EmptyPosRadius > 0)
@@ -263,7 +266,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
                                     &params);
                 ApplyNpcShipArch(&params, arch, nullptr, nullptr);
                 if (params.ReputationHandle != nullptr)
-                    params.ReputationHandle->Release();                     // FUN_06f28e10
+                    params.ReputationHandle->Release();
                 params.ReputationHandle = nullptr;
                 CreateNpcNameReputation(&name, &params.ReputationHandle);
             }
@@ -280,7 +283,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
                 (*it)->AddRef();
             }
         }
-        blocks.push_back(params);                                          // FUN_06efc860
+        blocks.push_back(params);
     }
 
     PlaceFormationBlocks(&blocks, formation.FormationArch, placement);
@@ -288,7 +291,7 @@ bool CRandEncParams::SpawnFormation(Transform const* placement, int count,
     return true;
 }
 
-// FUN_06efb830.
+// Retail: 0x06efb830
 bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out)
 {
     CRandEncParams* created = nullptr;
@@ -300,7 +303,7 @@ bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out)
     return created != nullptr;
 }
 
-// FUN_06efb8e0.
+// Retail: 0x06efb8e0
 bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out)
 {
     *out = nullptr;
@@ -311,7 +314,8 @@ bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out)
     return *out != nullptr;
 }
 
-// FUN_06efb980: the 0xc-byte objects are built inline.
+// The 0xc-byte objects are built inline.
+// Retail: 0x06efb980
 bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out)
 {
     CRandEncPopulator* created = nullptr;
@@ -366,8 +370,9 @@ namespace
     // (shared with TU31).
     double const RAND_ENC_LANE_TURN_ANGLE = 3.1415927410125732;
 
-    // FUN_06f83ec0 (cdecl): *Out = TransformMatrix(*Matrix, *Source) through a local (math
+    // *Out = TransformMatrix(*Matrix, *Source) through a local (math
     // engine slot +0x2c).
+    // Retail: 0x06f83ec0
     void TransformByMatrix(Vector* out, Matrix const* mat, Vector const* source)
     {
         Vector result;
@@ -375,8 +380,9 @@ namespace
         *out = result;
     }
 
-    // FUN_06f83f10 (cdecl): *Out = MulMatrix(*A, *B) through a local (slot +0x20), copied as
+    // *Out = MulMatrix(*A, *B) through a local (slot +0x20), copied as
     // 9 dwords.
+    // Retail: 0x06f83f10
     void MultiplyMatrices(Matrix* out, Matrix const* a, Matrix const* b)
     {
         Matrix result;
@@ -520,16 +526,17 @@ namespace
     }
 } // namespace
 
-// LAB_06f5e540.
+// Retail: 0x06f5e540
 int CRandEncTLParams::GetType()
 {
     return RAND_ENC_PARAMS_TL;
 }
 
-// FUN_06f83af0: pub::SpaceObj::DrainShields on the ring (+0xb4, result not read), then with
+// pub::SpaceObj::DrainShields on the ring (+0xb4, result not read), then with
 // bForced the base body. Otherwise each formation spawns at a weighted spawn point (removed
 // from a local copy) turned by the ring's orientation, rotated by turn * orientation, with
 // one 25 s "Delay" directive (factory type 1, Op +0x08 = 1); afterwards +0x38 = 0.
+// Retail: 0x06f83af0
 void CRandEncTLParams::Spawn(bool forced)
 {
     pub::SpaceObj::DrainShields(TargetTradelane);
@@ -571,9 +578,9 @@ void CRandEncTLParams::Spawn(bool forced)
     RefHandle<CObjListDirective> leader;
     CreateObjListDirective(OBJLIST_DELAY, &leader.Pointer);
     CObjListDelay* const delay = static_cast<CObjListDelay*>(leader.Pointer);
-    delay->SetDelay(25.0f);                                                // FUN_06f27940
+    delay->SetDelay(25.0f);
     delay->Op.Priority = 1;                                                // +0x114
-    leaderDirectives.Items.push_back(leader.Pointer);                      // FUN_06f1e390
+    leaderDirectives.Items.push_back(leader.Pointer);
     leader->AddRef();
 
     for (int index = 0; index < FormationsToSpawn; ++index)
@@ -589,7 +596,7 @@ void CRandEncTLParams::Spawn(bool forced)
         Vector pointOffset;
         Vector const point = {picked->Position.x, picked->Position.y, picked->Position.z};
         TransformByMatrix(&pointOffset, &targetMatrix, &point);
-        placement.translation.x = targetPosition.x + pointOffset.x;       // FUN_06f0bb80
+        placement.translation.x = targetPosition.x + pointOffset.x;
         placement.translation.y = targetPosition.y + pointOffset.y;
         placement.translation.z = targetPosition.z + pointOffset.z;
 
@@ -609,7 +616,7 @@ void CRandEncTLParams::Spawn(bool forced)
     }
 }
 
-// FUN_06f832b0.
+// Retail: 0x06f832b0
 bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                                           std::list<CObjListDirective*> const* directives,
                                           std::list<RandEncShipChoice> const* choices,
@@ -631,7 +638,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     }
     formation.Count = count;
 
-    std::list<CContentNpcShipParams> blocks;                               // FUN_06ef6b80
+    std::list<CContentNpcShipParams> blocks;
     for (int index = 0; index < formation.Count; ++index)
     {
         // The block (FUN_06f33500), then a name block that is never read (retail dead local,
@@ -644,12 +651,12 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
             char nickname[0x60];
             std::sprintf(nickname, "rand_enc_ship_%d", ShipNameCounter);
             ++ShipNameCounter;
-            params.Nickname = nickname;                                    // FUN_06ed0160
+            params.Nickname = nickname;
         }
         else
         {
             params.Nickname = names->front().Data;
-            names->pop_front();                                            // FUN_06ecfe80
+            names->pop_front();
         }
 
         // Longevity 24.0f = DAT_06fbc18c.
@@ -659,7 +666,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         params.Longevity = 24.0f;
         for (std::list<unsigned int>::iterator label = Labels.begin(); label != Labels.end();
              ++label)
-            params.LabelIDs.push_back(*label);                          // FUN_06f1e390
+            params.LabelIDs.push_back(*label);
 
         // The ship classes -- a weighted ship choice (deviation: retail reads the list head's
         // value when nothing is picked; the port leaves them empty) or Choices' Index-th
@@ -691,8 +698,8 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         // after the level store, before the leader directives, hence its own scope.
         {
             NpcNameParams name;
-            PickNpcNameGender((unsigned int)AttackerRep, &name);  // FUN_06f319b0
-            NpcNameRequest request;                                           // FUN_06f31650
+            PickNpcNameGender((unsigned int)AttackerRep, &name);
+            NpcNameRequest request;
             if (BuildNpcName((unsigned int)AttackerRep, &request, &name, true))
             {
                 ApplyNpcShipFaction((unsigned int)AttackerRep, name.Gender, &params);
@@ -700,10 +707,10 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                 params.PilotPersonality.JobParams.ScanChance = 1.0f;
                 if (params.ReputationHandle != nullptr)
                 {
-                    params.ReputationHandle->Release();                        // FUN_06f28e10
+                    params.ReputationHandle->Release();
                     params.ReputationHandle = nullptr;
                 }
-                CreateNpcNameReputation(&name, &params.ReputationHandle);      // FUN_06f31910
+                CreateNpcNameReputation(&name, &params.ReputationHandle);
             }
             params.Level = arch->Level;                                        // arch +0x24
         }
@@ -718,7 +725,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                 (*it)->AddRef();
             }
         }
-        blocks.push_back(params);                                          // FUN_06efc860
+        blocks.push_back(params);
     }
 
     // A random segment of the ring zone's path (the GetZoneSegments result is not read) and
@@ -771,7 +778,7 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
     return true;
 }
 
-// FUN_06f81d50.
+// Retail: 0x06f81d50
 void CRandEncTLParams::Dump(FILE* file)
 {
     std::fprintf(file, "encounter_type = %s\n", "TL_Attack");
@@ -790,13 +797,14 @@ void CRandEncTLParams::Dump(FILE* file)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
 
-// LAB_06ee9660.
+// Retail: 0x06ee9660
 int CRandEncSPParams::GetType()
 {
     return RAND_ENC_PARAMS_SP;
 }
 
-// FUN_06f80f10. "time" prints +0xb8 before +0xb4.
+// "time" prints +0xb8 before +0xb4.
+// Retail: 0x06f80f10
 void CRandEncSPParams::Dump(FILE* file)
 {
     std::fprintf(file, "encounter_type = %s\n", "SP_Attack");
@@ -826,7 +834,8 @@ void CRandEncSPParams::Dump(FILE* file)
         std::fprintf(file, "pilot_id = %u\n", PilotID.ID);
 }
 
-// FUN_06f81ed0. Only message 0x20 ever sets the result.
+// Only message 0x20 ever sets the result.
+// Retail: 0x06f81ed0
 bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
                                  void const* messageParms)
 {
@@ -867,7 +876,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
             lane->ExitRing = entered->ExitRingID;
             CSystemInfo* const system = FindSystemInfo(&entered->SystemID);
             lane->System = system;
-            system->GetTradeLaneRingsByRing(&lane->EntryRing, &rings);     // FUN_06f77bd0
+            system->GetTradeLaneRingsByRing(&lane->EntryRing, &rings);
             TrimTravelledRings(lane, &rings);
 
             // A random ring of the stretch.
@@ -1002,7 +1011,7 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                                            &choice->ShipClasses))
                         ++choice;
                     else
-                        choice = formation->ShipChoices.erase(choice);  // FUN_06f81940
+                        choice = formation->ShipChoices.erase(choice);
                 }
             }
         }
@@ -1054,8 +1063,9 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
     return trigger;
 }
 
-// FUN_06f82b90. Same frame as the SP parse (state saved and
+// Same frame as the SP parse (state saved and
 // restored, [RandomEncounter] / [MsnRandEnc] with a value), with the lane keys.
+// Retail: 0x06f82b90
 void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
 {
     CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
@@ -1076,7 +1086,7 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("target_ship_name"))
             {
-                lane->TargetShipName = reader->GetValueString(0);         // FUN_06ea9f40 0x30
+                lane->TargetShipName = reader->GetValueString(0);
             }
             else if (reader->IsValue("attacker_rep_name"))
             {
@@ -1154,7 +1164,8 @@ void CRandEncTLPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
-// LAB_06f83280 (RET 4): +8 = 0; Params +0x84 = 0, +0xa0 = +0xa4, +0xb4 = 0.
+// +8 = 0; Params +0x84 = 0, +0xa0 = +0xa4, +0xb4 = 0.
+// Retail: 0x06f83280
 void CRandEncTLPopulator::Reset(CRandEncParams* params)
 {
     CRandEncTLParams* const lane = static_cast<CRandEncTLParams*>(params);
@@ -1164,7 +1175,7 @@ void CRandEncTLPopulator::Reset(CRandEncParams* params)
     lane->TargetTradelane = 0;
 }
 
-// FUN_06f80680.
+// Retail: 0x06f80680
 bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Message messageID,
                                  void const* messageParms)
 {
@@ -1371,15 +1382,16 @@ bool CRandEncSPPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
                                    &choice->ShipClasses))
                 ++choice;
             else
-                choice = formation->ShipChoices.erase(choice);    // FUN_06f81940
+                choice = formation->ShipChoices.erase(choice);
         }
     }
     return trigger;
 }
 
-// FUN_06f81120. The reader's state is saved first and restored at
+// The reader's state is saved first and restored at
 // the end (get_state / set_state); only a [RandomEncounter] or [MsnRandEnc] section with a
 // value is read.
+// Retail: 0x06f81120
 void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
 {
     CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);
@@ -1428,7 +1440,7 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
             }
             else if (reader->IsValue("target_ship_name"))
             {
-                space->TargetShipName = reader->GetValueString(0);        // FUN_06ea9f40 0x30
+                space->TargetShipName = reader->GetValueString(0);
             }
             else if (reader->IsValue("formation"))
             {
@@ -1500,7 +1512,8 @@ void CRandEncSPPopulator::Parse(INIReader* reader, CRandEncParams* params)
     reader->SetState(saved);
 }
 
-// LAB_06f818d0 (RET 4): Params +0x84 = 0, +0xbc = 0; +8 = 0.
+// Params +0x84 = 0, +0xbc = 0; +8 = 0.
+// Retail: 0x06f818d0
 void CRandEncSPPopulator::Reset(CRandEncParams* params)
 {
     CRandEncSPParams* const space = static_cast<CRandEncSPParams*>(params);

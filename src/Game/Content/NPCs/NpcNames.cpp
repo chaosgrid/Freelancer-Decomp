@@ -10,13 +10,13 @@
 #include "FactionProps.h"
 #include "Core/ContentInternal.h"     // ObjectType
 #include "NpcArchetypes.h"            // MsnNpc, the name value readers
-#include "Server/Pub.h"       // pub::Reputation, pub::GetType, pub::GetShipArchSTRID
+#include "Server/Pub.h"
 
 #include <cstdint>
 
 int g_NpcNameReputationCount = 0;
 
-// FUN_06f31650.
+// Retail: 0x06f31650
 NpcNameRequest::NpcNameRequest()
     : NameIndex(0)
     , Desig(0)
@@ -28,8 +28,9 @@ NpcNameRequest::NpcNameRequest()
 {
 }
 
-// FUN_06f31670. +0x18 and +0x1c are left unwritten, as in retail (the only caller writes them
+// +0x18 and +0x1c are left unwritten, as in retail (the only caller writes them
 // before every BuildNpcName).
+// Retail: 0x06f31670
 NpcNameRequest::NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber,
                                  int inDesig, int inDesigNumber)
     : NameIndex(inNameIndex)
@@ -48,7 +49,7 @@ CNpcNameReputation::CNpcNameReputation(NpcNameParams const* params)
     ++g_NpcNameReputationCount;
 }
 
-// FUN_06f316c0.
+// Retail: 0x06f316c0
 CNpcNameReputation::~CNpcNameReputation()
 {
     int pilotFirst;
@@ -60,7 +61,6 @@ CNpcNameReputation::~CNpcNameReputation()
         FmtStr first;
         FmtStr second;
         pub::Reputation::GetName(m_Reputation, first, second);
-        // FUN_06f322a0.
         GetSecondNameValues(&first, &second, &pilotFirst, &pilotLast);
         // The FUN_06f32320 body inlined.
         if (second.GetMadLibID() == 0x3f1a || second.GetMadLibID() == 0x3f1c)
@@ -107,7 +107,7 @@ bool CNpcNameReputation::GetFormationDesigNumber(int* out) const
     return GetFirstNameLastValue(&first, &second, out);
 }
 
-// FUN_06f32190.
+// Retail: 0x06f32190
 bool CNpcNameReputation::RollNameValue(int* out) const
 {
     FmtStr first;
@@ -116,13 +116,13 @@ bool CNpcNameReputation::RollNameValue(int* out) const
     return RollNpcNameValue(&first, &second, out);
 }
 
-// FUN_06f319b0.
+// Retail: 0x06f319b0
 bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params)
 {
     return GetFactionProps(&affiliation)->PickGender(&params->Gender);
 }
 
-// FUN_06f319d0.
+// Retail: 0x06f319d0
 bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader)
 {
@@ -239,7 +239,7 @@ bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* reques
     return true;
 }
 
-// FUN_06f31910.
+// Retail: 0x06f31910
 bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out)
 {
     CNpcNameReputation* object = new CNpcNameReputation(params);

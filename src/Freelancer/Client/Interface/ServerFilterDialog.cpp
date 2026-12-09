@@ -6,16 +6,16 @@
 #include "ServerFilterDialog.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtWtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "Core/ClientState.h"     // CallClientStateUpdateSlot
-#include "Core/FrameTimer.h"       // PumpMessages, GetClientFrameTimeCapped
+#include "Core/ClientState.h"
+#include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"          // LoadIDsIntoRdl, RdlAppendNode
-#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA
+#include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
 #include "Win3D.h"
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
-#include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Interface/Controls/NNButtonControl.h"
 
 #include "Resources/StringIDs.h"
@@ -58,13 +58,13 @@ namespace
     // PTR_s_ServerFilterDialog_006148cc.
     char const* const g_ServerFilterDialogClass = "ServerFilterDialog";
 
-    char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";                 // 005d4e20
-    char const g_CheckAltMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";     // 005cb0d0
-    char const g_CheckSound[] = "ui_shipview_select";                                      // 005d4e48
-    char const g_BackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";          // 005d21b0
-    char const g_BackgroundMesh[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp"; // 005ce934
-    char const g_CancelMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";                   // 005cf1f4
-    char const g_SelectSound[] = "ui_select_item";                                         // 005ced30
+    char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
+    char const g_CheckAltMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
+    char const g_CheckSound[] = "ui_shipview_select";
+    char const g_BackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const g_BackgroundMesh[] = "Interface\\intro\\objects\\MULTI_attentionreq'd.cmp";
+    char const g_CancelMesh[] = "Interface\\NeuroNet\\Inventory\\X.3db";
+    char const g_SelectSound[] = "ui_select_item";
 } // namespace
 
 CServerFilterDialog::CServerFilterDialog()
@@ -155,7 +155,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
             RdlAppendClone(Edit->GetPrefix(), justify);
         }
         {
-            CTextNode const space(L" ", -1);                   // DAT_005cef90
+            CTextNode const space(L" ", -1);
             RdlAppendClone(Edit->GetPrefix(), space);
         }
         Edit->SetMaxLength(4);
@@ -216,9 +216,9 @@ void CServerFilterDialog::Close()
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x005631c0
 bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
 {
-    // FUN_005631c0.
     if (!CWin3D::Create(newParent, nullptr))
         return false;
 
@@ -312,9 +312,9 @@ bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Retail: 0x00563630
 bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_00563630.
     if (msg == WIN_MSG_ENTER)
     {
         // The ping box finished.
@@ -336,9 +336,9 @@ bool CServerFilterDialog::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Retail: 0x005636d0
 intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_005636d0.
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (a == reinterpret_cast<uintptr_t>(m_OkButton))
@@ -363,9 +363,9 @@ intptr_t CServerFilterDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Retail: 0x005637b0
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter)
 {
-    // FUN_005637b0.
     CWin3D* const created =
         WinFactoryCreate(g_ServerFilterDialogClass, g_ServerFilterDialogClass, parent, filter);
     if (created == nullptr)

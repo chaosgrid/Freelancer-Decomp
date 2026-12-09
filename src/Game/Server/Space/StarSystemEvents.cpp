@@ -8,16 +8,16 @@
 #include "Common/GoodList.h"
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
-#include "Common/Equip.h" // CECargo, EquipTraverser
+#include "Common/Equip.h"
 #include "Server/PlayerData.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h"
-#include "DALib/DALib.h"          // DALib::g_Engine (AddShip)
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // PayloadServerSystemSwitchIn, PayloadServerActivateObject
+#include "RPC/IClientArgs.h"
 #include "../ServerInternal.h"
 #include <vector>
 #include <list>
@@ -44,7 +44,8 @@ void CStarSystem::SendRemoteCargoUpdate(CSrvGameObject* obj)
     }
 }
 
-// FUN_06d0c6d0: solars only.
+// Solars only.
+// Retail: 0x06d0c6d0
 void CStarSystem::AddDockingSolar(CSrvGameObject* obj)
 {
     if ((obj->GetTypeBits() & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
@@ -52,7 +53,8 @@ void CStarSystem::AddDockingSolar(CSrvGameObject* obj)
     m_DockingSolars.Append(obj);
 }
 
-// FUN_06d0c730: the first match only.
+// The first match only.
+// Retail: 0x06d0c730
 void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
@@ -66,7 +68,8 @@ void CStarSystem::RemoveDockingSolar(CSrvGameObject* obj)
     }
 }
 
-// FUN_06d0c970. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0c970
 void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 {
     ::CSrvShip* const dockingShip = static_cast< ::CSrvShip*>(shipObj);
@@ -146,12 +149,13 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
     // A gate or hole gives the ship 12 seconds to go through.
     cs->EnableCollisionsR(false);
     if ((dock->GetTypeBits() & OBJ_JUMP_GATE) != 0 || (dock->GetTypeBits() & OBJ_JUMP_HOLE) != 0)
-        dockingShip->SetDockExitTimer(12.0f);                // .rdata:06d67cc0
+        dockingShip->SetDockExitTimer(12.0f);
     else
         dockingShip->SetDockExitTimer(0.0f);
 }
 
-// FUN_06d0cc00. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0cc00
 void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vector const& pos, Matrix const& orient)
 {
     unsigned int bits = 0;
@@ -190,8 +194,9 @@ void CStarSystem::ArriveShip(CSrvGameObject* obj, CSrvGameObject* jumpObj, Vecto
     }
 }
 
-// FUN_06d0cd60: solars docking at BaseId (any base when 0), plus, for BaseId 0, baseless
+// Solars docking at BaseId (any base when 0), plus, for BaseId 0, baseless
 // solars whose type bits lie within 0xc40 (jump gate / airlock / jump hole).
+// Retail: 0x06d0cd60
 void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigned int baseID)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
@@ -218,7 +223,8 @@ void CStarSystem::CollectDockableSolars(std::list<CSrvGameObject*>& out, unsigne
     }
 }
 
-// FUN_06d0cee0. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0cee0
 void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex)
 {
     if (shipObj->Csimple()->GetOwnerPlayer() != 0)
@@ -237,12 +243,13 @@ void CStarSystem::Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dock
     CShip* const cs = ObjectCast<CShip>(shipRaw, CObject::CLASS_SHIP);
 
     cs->Launch(static_cast<IObjRW*>(shipObj), dockEq, dockPortIndex);
-    static_cast< ::CSrvShip*>(shipObj)->ApplyLaunchInvincibility();  // FUN_06d01110
+    static_cast< ::CSrvShip*>(shipObj)->ApplyLaunchInvincibility();
 }
 
 // Four StarSystem members GameObject / EqObj reach through m_OwnerSystem; see StarSystem.h.
 
-// FUN_06d0cfa0: ships first, then solars.
+// Ships first, then solars.
+// Retail: 0x06d0cfa0
 void CStarSystem::NotifyObjectLeft(unsigned int objID)
 {
     MetaNode<CSrvGameObject>* node = nullptr;
@@ -253,7 +260,8 @@ void CStarSystem::NotifyObjectLeft(unsigned int objID)
         node->Data->OnObjectLeftSystem(objID);
 }
 
-// FUN_06d0d000. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0d000
 void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
 {
     // Read unguarded.
@@ -287,7 +295,8 @@ void CStarSystem::RemoveShip(CSrvGameObject* obj, PhySys::CreateParms* outParms)
     obj->LeaveSystem(outParms);
 }
 
-// FUN_06d0d100. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0d100
 void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vector const& pos, Matrix const& orient)
 {
     parms->SystemID = m_SystemInfo->NicknameID;
@@ -311,7 +320,7 @@ void CStarSystem::AddShip(CSrvGameObject* obj, PhySys::CreateParms* parms, Vecto
     // Filled only when the object is a CShip.
     CShipCreateInfo info;
     if (cs != nullptr)
-        CShipCreateInfoFill(&info, cs);                            // FUN_06d07690
+        CShipCreateInfoFill(&info, cs);
 
     for (CObserver& view : m_Players)
     {
@@ -334,7 +343,8 @@ CSrvGameObject* SystemDockEntry::WatchedObject(BaseWatcher const& watcher)
     return static_cast<CSrvGameObject*>(static_cast<IObjRW*>(const_cast<CWatchable*>(targetObject)));
 }
 
-// FUN_06d0d370. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d0d370
 void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
                             unsigned int const* baseID, bool const* land)
 {
@@ -350,7 +360,8 @@ void CStarSystem::QueueDock(CSrvGameObject* object, CSrvGameObject* target,
     m_DockQueue.push_back(element);
 }
 
-// FUN_06d0d8a0. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0d8a0
 bool CStarSystem::ActivateObject(CSrvGameObject* obj, bool on, unsigned int index)
 {
     CSrvEqObj* const eq = dynamic_cast<CSrvEqObj*>(obj);
@@ -447,11 +458,12 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
     }
 }
 
-// FUN_06d0df40. Callers: IServerImpl::GoTradelane and Ship go_tradelane.
+// Callers: IServerImpl::GoTradelane and Ship go_tradelane.
 // Pass 1 over the ships: the lane ship itself fires controller event 0x16 and
 // use_tradelane(true), and moves on; every other unowned ship's behavior manager gets a
 // type-4 "entered a lane" event (get_behavior_interface called with no test on the
 // narrowing). Pass 2 sends GOTRADELANE to every player but the owner who can see the ship.
+// Retail: 0x06d0df40
 void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID,
                                      unsigned int exitID, bool fastExit, float speed)
 {
@@ -516,10 +528,11 @@ void CStarSystem::NotifyGoTradelane(unsigned int shipID, unsigned int entranceID
     }
 }
 
-// FUN_06d0e120. Callers: IServerImpl::StopTradelane and Ship stop_tradelane. NOT the same
+// Callers: IServerImpl::StopTradelane and Ship stop_tradelane. NOT the same
 // shape as NotifyGoTradelane: after event 0x17 and use_tradelane(false) the lane ship
 // FALLS THROUGH into the second test, so every live unowned ship, the matched one
 // included, gets the type-4 "left the lane" event.
+// Retail: 0x06d0e120
 void CStarSystem::NotifyStopTradelane(unsigned int shipID, unsigned int entranceID,
                                        unsigned int exitID)
 {
@@ -608,8 +621,9 @@ void CStarSystem::NotifyFireWeapon(unsigned int const& objID, std::vector<unsign
 // *SourceClient, the client that asked for the change, so it is not told of its own action.
 // ===========================================================================
 
-// FUN_06d0e500; only caller EqObj slot_4c. The record's pad byte is uninitialised in
+// Only caller EqObj slot_4c. The record's pad byte is uninitialised in
 // retail, zero here.
+// Retail: 0x06d0e500
 void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                        bool activate, int const& sourceClient)
 {
@@ -627,7 +641,8 @@ void CStarSystem::NotifyActivateEquip(unsigned int const& objID, unsigned short 
     }
 }
 
-// FUN_06d0e580; only caller Ship slot_50.
+// Only caller Ship slot_50.
+// Retail: 0x06d0e580
 void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                                int const& sourceClient)
 {
@@ -645,7 +660,8 @@ void CStarSystem::NotifyCruise(unsigned int const& objID, bool engage, bool inst
     }
 }
 
-// FUN_06d0e600; only caller Ship slot_54.
+// Only caller Ship slot_54.
+// Retail: 0x06d0e600
 void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient)
 {
     for (CObserver& view : m_Players)
@@ -661,9 +677,10 @@ void CStarSystem::NotifyThrusters(unsigned int const& objID, bool activate, int 
     }
 }
 
-// FUN_06d0e670. Callers: Ship set_target, EqObj slot_44, Guided set_target. A missing
+// Callers: Ship set_target, EqObj slot_44, Guided set_target. A missing
 // object is tested per node, not once. A solar type (& 0xfdff) is sent without the
 // visibility test; anything else must be visible.
+// Retail: 0x06d0e670
 void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
                                    IObjRW* target, unsigned short const& subTarget,
                                    int const& sourceClient)
@@ -688,7 +705,7 @@ void CStarSystem::NotifySetTarget(unsigned int const& objID, unsigned short cons
     }
 }
 
-// FUN_06d0e750.
+// Retail: 0x06d0e750
 void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
 {
     for (CObserver& view : m_Players)
@@ -699,7 +716,8 @@ void CStarSystem::BroadcastFuse(ServerBurnFuseInfo const& info)
     }
 }
 
-// FUN_06d0e7a0. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0e7a0
 void CStarSystem::SendTractorObjects(unsigned int const& skipPlayerID, TractorObjectsInfo const& info)
 {
     // Every player but SkipPlayerId that sees the tractoring object gets the target ids it
@@ -891,7 +909,8 @@ void CStarSystem::RemoveCargo(CSrvGameObject* obj, unsigned short equipID, int c
     }
 }
 
-// FUN_06d0ed40. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0ed40
 void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int space, unsigned short tractorID)
 {
     // Not null-tested before use.
@@ -983,7 +1002,8 @@ void CStarSystem::TractorLoot(::CSrvLoot* lootObj, CSrvEqObj* ship, unsigned int
     cl->SetUnits(0);
 }
 
-// FUN_06d0efe0. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0efe0
 void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count)
 {
     // The (& 3) narrowing is not null-tested.
@@ -1007,8 +1027,9 @@ void CStarSystem::UseItem(CSrvGameObject* obj, unsigned short equipID, int count
     }
 }
 
-// FUN_06d0f0c0; only caller Ship slot_38 (the jettison). OwnerPlayer is read unguarded;
+// Only caller Ship slot_38 (the jettison). OwnerPlayer is read unguarded;
 // a player's ship loses the items without the notify. No player skip here.
+// Retail: 0x06d0f0c0
 void CStarSystem::NotifyJettison(CSrvGameObject* obj, unsigned short equipID, int count)
 {
     unsigned int const owner = obj->Csimple()->GetOwnerPlayer();

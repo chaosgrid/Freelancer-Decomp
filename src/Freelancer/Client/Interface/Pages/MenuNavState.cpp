@@ -7,56 +7,56 @@
 #include "MenuNavState.h"
 
 #include "Core/Player.h"
-#include "Core/FrameTick.h" // FUN_0041b2e0
-#include "Core/RenderMgr.h" // FUN_00424f30 / FUN_00425080 / FUN_00425140
+#include "Core/FrameTick.h"
+#include "Core/RenderMgr.h"
 #include "Core/ClientState.h"
-#include "NeuroNet/Chat/ChatInit.h"    // ChatShowMsgWin (FUN_0046a4a0)
-#include "NeuroNet/Chat/MsgWin.h" // ChatCreateMsgWin (FUN_0046b580)
-#include "Network/ConnectFlow.h" // PreConnectReset (FUN_004c4a80)
-#include "DACOM/DACOM.h" // FDUMP
-#include "Core/DataConfigProgress.h" // GetIntroConfigState (drawScripts, DAT_00614a9c)
-#include "Common/Graphics/FadeToBlack.h" // SetFadeImmediate / SetFadeTarget (FUN_00412070 / FUN_00412050)
+#include "NeuroNet/Chat/ChatInit.h"
+#include "NeuroNet/Chat/MsgWin.h"
+#include "Network/ConnectFlow.h"
+#include "DACOM/DACOM.h"
+#include "Core/DataConfigProgress.h"
+#include "Common/Graphics/FadeToBlack.h"
 #include "Common/Fonts/FontImp.h"
-#include "GameFlow/Thorn/Script.h" // g_GFScriptManager (DAT_0066d2d0)
+#include "GameFlow/Thorn/Script.h"
 #include "Core/Globals.h"
 #include "Core/FrameTimer.h"
-#include "GameFlow/LocationController.h" // LeaveClientLocationBase (FUN_0043b3e0)
+#include "GameFlow/LocationController.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"
 #include "Interface/LoadingScreen.h"
 #include "Network/LoginMgr.h"
-#include "Common/Audio/ClientSoundArch.h" // TickClientSoundMixer (FUN_00428040)
+#include "Common/Audio/ClientSoundArch.h"
 #include "NeuroNet/NNPreferences.h"  // CNNPreferences::bClosed (+0x32c)
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "PageAccountSelect.h" // PageAccountSelect (DAT_0067aa10)
-#include "PageCharacterCreate.h" // CPageCharacterCreate (DAT_0067a890)
+#include "PageCharacterCreate.h"
 #include "PageCharacterSelect.h" // PageCharacterSelect (DAT_0067b180), g_NoCharacterID
 #include "PageCharacterSelectSingle.h" // PageCharacterSelectSingle (DAT_0067ae10)
 #include "PageServerSelect.h"  // PageServerSelect (DAT_0067ab20)
 #include "PageOptions.h"
-#include "Space/PlayerSpawn.h" // ResetMissionOfferAnswer (FUN_004c55b0)
+#include "Space/PlayerSpawn.h"
 #include "GameFlow/RoomCamera.h"  // CRoomCamera (FUN_0041a140's receiver)
-#include "GameFlow/RoomControl.h" // GetRoomObjectList (FUN_005593c0), CRoomObject
+#include "GameFlow/RoomControl.h"
 #include "Network/ServerConnect.h"
-#include "Common/Audio/SoundConfig.h" // SetClientAudioMode (FUN_00428030)
-#include "Space/Letterbox.h" // CRoomCamera::UpdateLetterbox (FUN_0041a140)
+#include "Common/Audio/SoundConfig.h"
+#include "Space/Letterbox.h"
 #include "Interface/Controls/TextWin.h"
 #include "TypeSelect.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
-#include "Interface/Win3D.h"           // Win3DDrawAll (FUN_0059e300)
+#include "Interface/Win3D.h"
 #include "Interface/Win3DEngineSubmit.h"
-#include "Common/Graphics/OpenGL.h" // Win3DSetViewport / Win3DSetPipelineClearColor
+#include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 #include "Interface/WinControl.h"
 
 #include "GameFlow/GF.h"         // ResetGameflowRoomLetterbox (IntroFocus slot 11)
-#include "GameFlow/NavBar.h"     // CNavBar::DestroyBar (FUN_00442130)
+#include "GameFlow/NavBar.h"
 
 #include "Common/PlayerAccount.h" // CPlayerAccount (cases 2 and 4)
-#include "Common/CmnMisc.h" // SinglePlayer, SetMultiPlayer, GetFullFilename
-#include "Common/Universe.h" // Universe::GetBaseID
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
 #include "Resources/StringIDs.h"
 
 #include <math.h>
@@ -77,17 +77,17 @@ namespace
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
 
     // EnterState case 1 column: y = y0 - i * YStep.
-    float const MAIN_COLUMN_POS_X = -0.330000013f; // 0xbea8f5c3
-    float const MAIN_COLUMN_POS_Z = -1.0f;         // 0xbf800000
-    float const MAIN_COLUMN_POS_Y0 = 0.155000001f; // DAT_005e3210
-    float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f; // DAT_005e3214
+    float const MAIN_COLUMN_POS_X = -0.330000013f;
+    float const MAIN_COLUMN_POS_Z = -1.0f;
+    float const MAIN_COLUMN_POS_Y0 = 0.155000001f;
+    float const MAIN_COLUMN_POS_Y_STEP = 0.081500001f;
     float const MAIN_COLUMN_BOX_WIDTH = 0.25f;
-    float const FONT_LINE_SCALE = 0.002f;         // DAT_005e2554
+    float const FONT_LINE_SCALE = 0.002f;
 
     // The "Version" TextControl position.
-    float const VERSION_POS_X = 0.319999993f;  // 0x3ea3d70a
-    float const VERSION_POS_Y = -0.349999994f; // 0xbeb33333
-    float const VERSION_POS_Z = -1.0f;         // 0xbf800000
+    float const VERSION_POS_X = 0.319999993f;
+    float const VERSION_POS_Y = -0.349999994f;
+    float const VERSION_POS_Z = -1.0f;
 
     char const g_FrontButtonMesh[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
     char const g_ShortOptionsBox[] = "Interface\\NeuroNet\\Inventory\\FRONT_shortoptions_box.cmp";
@@ -115,8 +115,8 @@ namespace
     };
 
     // DAT_0067c200 request / DAT_0067c1fc latch.
-    IntroMode g_IntroModeRequest = INTRO_MODE_NONE; // DAT_0067c200
-    IntroMode g_IntroModeLatch = INTRO_MODE_NONE;   // DAT_0067c1fc
+    IntroMode g_IntroModeRequest = INTRO_MODE_NONE;
+    IntroMode g_IntroModeLatch = INTRO_MODE_NONE;
 
     // DAT_0067c204 -- set by case 5, cleared when state 5 is left.
     unsigned char g_ServerSelectActive = 0;
@@ -605,9 +605,9 @@ void MenuNavState::ReturnFromGame()
     }
 }
 
+// Retail: 0x00573eb0
 int MenuNavState::Update(float deltaSeconds)
 {
-    // FUN_00573eb0 (thiscall, RET 4).
     int transitionCode = CLIENT_STATE_STAY;
     bool didEnter = false;
 
@@ -911,12 +911,12 @@ namespace
             return false;
         }
 
-        // Slot 5 (0x00401e90).
+        // Retail: 0x00401e90
         void Slot05() override
         {
         }
 
-        // Slot 6 (0x0053e4a0).
+        // Retail: 0x0053e4a0
         void Slot06(unsigned a) override
         {
             (void)a;
@@ -929,17 +929,17 @@ namespace
             return ENVIRONMENT_INTRO;
         }
 
-        // Slot 8 (0x00401e90).
+        // Retail: 0x00401e90
         void PreInit() override
         {
         }
 
-        // Slot 9 (0x00401e90).
+        // Retail: 0x00401e90
         void Shutdown() override
         {
         }
 
-        // Slot 10 (0x00401e90).
+        // Retail: 0x00401e90
         void Slot10() override
         {
         }
@@ -957,9 +957,9 @@ namespace
         {
             // FUN_00573860 (RET 4). Param is not read.
             (void)param;
-            ShutdownServerConnection();      // FUN_005a8260
-            ResetMissionOfferAnswer(); // FUN_004c55b0
-            g_LoginMgr.Reset();              // FUN_005a9300
+            ShutdownServerConnection();
+            ResetMissionOfferAnswer();
+            g_LoginMgr.Reset();
             m_Nav.PickedCharacterValid = 0;
             m_Nav.PrevState = MENU_STATE_NONE;
 
@@ -1005,12 +1005,12 @@ namespace
                 baseNickname = "Intro3_Base";
             unsigned const baseID = Universe::GetBaseID(baseNickname);
 
-            MouseSetCursor("Arrow", true);   // FUN_0041dde0
-            SetClientMouseCursorDrawFlag(1); // FUN_0041dda0
+            MouseSetCursor("Arrow", true);
+            SetClientMouseCursorDrawFlag(1);
             m_Nav.LoadingScreenSettled = 0;
             m_Nav.ScriptTimeRemainder = 0.0f;
-            SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);           // FUN_00428030
-            SetFadeImmediate(1.0f);          // FUN_00412070
+            SetClientAudioMode(CLIENT_AUDIO_MODE_RTC);
+            SetFadeImmediate(1.0f);
             // FUN_00412050(0, (float)(1.0 / DAT_0061650c)).
             SetFadeTarget(0.0f,
                           static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
@@ -1018,14 +1018,14 @@ namespace
             g_GFScriptManager.RegisterEvents();
             m_Nav.ScriptTimeRemainder = 0.0f;
             ResetClientLocationController(); // FUN_00439200 on DAT_00668708
-            EnterClientLocationBase(baseID); // FUN_0043b290
-            CNavBar::DestroyBar();                 // FUN_00442130
+            EnterClientLocationBase(baseID);
+            CNavBar::DestroyBar();
             return true;
         }
 
+        // Retail: 0x00573c00
         void Destroy() override
         {
-            // FUN_00573c00.
             m_Nav.ReleaseActivePage(); // +0x228 slot 10, +0x228 = 0
             // TypeSelect::Destroy (FUN_00566ab0) inlined.
             GetTypeSelect().Destroy();
@@ -1057,9 +1057,9 @@ namespace
     CIntroFocus g_IntroFocus;
 } // namespace
 
+// Retail: 0x00575430
 IEnvironment* GetIntroFocusState()
 {
-    // FUN_00575430.
     return &g_IntroFocus;
 }
 
@@ -1068,6 +1068,7 @@ IntroMode MenuNavGetIntroModeLatch()
     return g_IntroModeLatch;
 }
 
+// Retail: 0x0067c200
 void MenuNavSetIntroModeRequest(IntroMode mode)
 {
     // Consumed into the latch at menu Init.

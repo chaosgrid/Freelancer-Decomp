@@ -26,7 +26,7 @@
 struct CSpaceCamera;
 class CRoomCamera;
 
-// FUN_0041a0f0. Aim the bars at Target, moving at Speed per second. ScriptCamera calls this with
+// Aim the bars at Target, moving at Speed per second. ScriptCamera calls this with
 // (1.0f, 3.0f) when a script takes over and (0.0f, 3.0f) when it lets go, so the bars take a
 // third of a second either way.
 //
@@ -35,7 +35,7 @@ class CRoomCamera;
 // a second. Retail checks this first, before storing anything else.
 void SetLetterboxTarget(float target, float speed);
 
-// FUN_0041a3d0. Forgets which camera the bars were last applied to, which forces the next update
+// Forgets which camera the bars were last applied to, which forces the next update
 // to reapply them. CGameCamera's slot 0x5c calls this straight after it resets the viewport,
 // because that reset has just wiped the bars out of the camera.
 void ForgetLetterboxCamera();

@@ -9,27 +9,27 @@
 #include "Common/Solar.h"
 
 #include "NeuroNet/Missions/BestPath.h"
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
-#include "Space/Objects/ClientSolarGameobj.h" // CClientSolarGameobj (FUN_005475b0)
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
-#include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
-#include "Interface/EventHandler.h"   // USER_PICK_DISTANCE
-#include "Common/Mouse.h"          // GetClientMouseCursorDrawFlag (FUN_0041dd90)
-#include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
+#include "Core/Player.h"
+#include "Space/Objects/ClientSolarGameobj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Core/GameOptions.h"
+#include "Interface/EventHandler.h"
+#include "Common/Mouse.h"
+#include "NeuroNet/NNMessaging.h"
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"           // the player waypoint list, GetPlayerConnectionID
-#include "Common/Graphics/OpenGL.h"                 // Win3DIdentityRotation3X3 (FUN_004215b0)
+#include "Common/Graphics/OpenGL.h"
 
 #include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/FLIDMaker.h"              // CreateID
-#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE
-#include "Common/Reputation.h"      // Reputation::Vibe
-#include "Common/Universe.h"        // Archetype::GetSolarID
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
+#include "Common/Reputation.h"
+#include "Common/Universe.h"
 
-#include "DACOM/DACOM.h"                  // FDUMP
-#include "Space/Cameras/SpaceCamera.h" // SpaceSendSetTarget (FUN_0054bcb0)
+#include "DACOM/DACOM.h"
+#include "Space/Cameras/SpaceCamera.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -38,7 +38,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674bc8.
     CHUD_Waypoint* g_HUDWaypoint = nullptr;
 
     // LAB_004f3aa0 (static initializer): DAT_00674bb4 = CreateID("objective_reached").
@@ -100,6 +99,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00674bc8
 CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 {
     return g_HUDWaypoint;
@@ -170,9 +170,9 @@ void CHUD_Waypoint::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Retail: 0x004f3de0
 void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 {
-    // LAB_004f3de0.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
@@ -329,9 +329,9 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
     object->SetOrientation(rotation);
 }
 
+// Retail: 0x004f42e0
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
-    // FUN_004f42e0.
     //
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
@@ -441,9 +441,9 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     }
 }
 
+// Retail: 0x004f42a0
 bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
 {
-    // FUN_004f42a0.
     if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
         return false;
     *outUser = m_User;
@@ -469,27 +469,27 @@ bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
     return true;
 }
 
+// Retail: 0x004f4ca0
 float CHUD_Waypoint::GetScale() const
 {
-    // FUN_004f4ca0.
     return m_Scale;
 }
 
+// Retail: 0x004f4cb0
 IObjRW* CHUD_Waypoint::GetWaypointObject() const
 {
-    // FUN_004f4cb0.
     return WatchedObject(m_Waypoint);
 }
 
+// Retail: 0x004f4d20
 bool CHUD_Waypoint::IsActive() const
 {
-    // FUN_004f4d20.
     return m_Active != 0;
 }
 
+// Retail: 0x004f4cd0
 void CHUD_Waypoint::OnPlayerWaypointsCleared()
 {
-    // FUN_004f4cd0.
     if (g_HUDWaypoint == nullptr)
         return;
     IObjRW* const player = GetPlayerObjRW();
@@ -509,9 +509,9 @@ int CHUD_Waypoint::GetObjectCount()
     return g_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
+// Retail: 0x004c83e0
 IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 {
-    // FUN_004c83e0.
     if (objectIndex != 0)
         return nullptr;
     return g_HUDWaypoint->GetWaypointObject();
@@ -520,34 +520,34 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
 void CEqObj::CreateParms::SetDefaults()
 {
     // FUN_004f4930, in retail's store order.
-    HitPts = -1.0f;                                                 // +0xc
-    ID = 0;                                                         // +0x0
-    ObjDB = nullptr;                                                // +0x4
-    OwnerPlayer = 0;                                                // +0x8
-    Pos.x = 0.0f;                                                   // +0x10..+0x18
+    HitPts = -1.0f;
+    ID = 0;
+    ObjDB = nullptr;
+    OwnerPlayer = 0;
+    Pos.x = 0.0f;
     Pos.y = 0.0f;
     Pos.z = 0.0f;
-    Velocity.x = 0.0f;                                              // +0x40..+0x54
+    Velocity.x = 0.0f;
     Velocity.y = 0.0f;
     Velocity.z = 0.0f;
     AngularVelocity = {0.0f, 0.0f, 0.0f};
-    MarkedByPlayerID = 0;                                           // +0x58
+    MarkedByPlayerID = 0;
     Win3DIdentityRotation3X3(&Orient); // FUN_004215b0 on +0x1c
-    DockingBaseID = 0;                                              // +0x5c
-    VibeID = 0xffffffff;                                            // +0x60
-    SpaceCostume.PartIDs[0] = 0;                                  // +0x64..+0x70
+    DockingBaseID = 0;
+    VibeID = 0xffffffff;
+    SpaceCostume.PartIDs[0] = 0;
     SpaceCostume.PartIDs[1] = 0;
     SpaceCostume.PartIDs[2] = 0;
     SpaceCostume.PartIDs[3] = 0;
-    SpaceCostume.AccessoryCount = 0;                              // +0x94
-    VoiceID = 0;                                                    // +0x98
+    SpaceCostume.AccessoryCount = 0;
+    VoiceID = 0;
     // Equipment (+0x9c) and archGroupDescs (+0xac) are already empty from their std
     // constructors. +0x74..+0x90 (accessoryIDs) are not written.
 }
 
+// Retail: 0x004cef30
 void CHUD_Waypoint::SelectBestPath(int pointIndex)
 {
-    // FUN_004cef30 (cdecl).
     if (pointIndex >= BestPathGetWaypointCount())                  // signed
         return;
     BestPathWaypoint* const record = BestPathGetWaypoint(pointIndex);
@@ -568,9 +568,9 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
         g_HUDWaypoint->SetWaypoint(&pos, false, pointIndex, pointIndex);
 }
 
+// Retail: 0x004ceeb0
 void CHUD_Waypoint::SelectPlayerWaypoint(int index)
 {
-    // FUN_004ceeb0 (cdecl).
     if (index >= GetPlayerWaypointCount())                   // signed
         return;
     PlayerWaypointRecord* const record = GetPlayerWaypoint(index);

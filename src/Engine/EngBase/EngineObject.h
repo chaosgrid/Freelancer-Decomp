@@ -35,21 +35,21 @@ struct ConstraintRecord
 // Pooled archetype handle; destroy members before returning storage.
 struct ArchetypeHandle
 {
-    std::string Name;                          // +0x00
-    unsigned long CRC;                         // +0x10
-    unsigned long RefCount;                    // +0x14
-    std::vector<ArchetypeChild> Children;     // +0x18
-    std::vector<ConstraintRecord> Constraints; // +0x28
+    std::string Name;
+    unsigned long CRC;
+    unsigned long RefCount;
+    std::vector<ArchetypeChild> Children;
+    std::vector<ConstraintRecord> Constraints;
 
     explicit ArchetypeHandle(const ArchetypeName* source); // FUN_0661ea00
 
-    // FUN_0661eab0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned long AddRef(CEngineObject* engine);
 
-    // FUN_0661eaf0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned long Release(CEngineObject* engine);
 
-    // FUN_0661eb30. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     ArchetypeChild* FindChildByCRC(unsigned long crc);
 };
 
@@ -64,13 +64,13 @@ struct EngBaseFreeList
     long FreeLimit;
     long FreeCount;
 
-    // FUN_06625bd0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void* Alloc();
 
-    // FUN_06625c00. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Free(void* element);
 
-    // FUN_06625c40. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Drain();
 };
 
@@ -101,30 +101,30 @@ typedef std::map<long, HardpointList> HardpointMap;
 // Engine-owned IEngineInstance; only m_InstanceFlags is initialized by the constructor.
 struct CInstanceTransform : IEngineInstance
 {
-    CInstanceTransform() { m_InstanceFlags = 0; } // FUN_0661f310; every other member keeps the block's bytes
+    CInstanceTransform() { m_InstanceFlags = 0; } // Every other member keeps the block's bytes
 
-    void DACOM_API InitializeInstance(long inst) override;                            // LAB_0661f340
-    void DACOM_API CreateInstance(long inst) override;                                // LAB_06612160
-    void DACOM_API DestroyInstance(long inst) override;                               // LAB_06612160
-    void DACOM_API SetPosition(long inst, Vector const& pos) override;                // LAB_0661f380
-    Vector const& DACOM_API GetPosition(long inst) const override;                    // LAB_0661f3a0
-    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;          // LAB_0661f3b0
-    Matrix const& DACOM_API GetOrientation(long inst) const override;                 // LAB_0661f3d0
-    void DACOM_API SetTransform(long inst, Transform const& newXform) override;       // LAB_0661f3e0
-    Transform const& DACOM_API GetTransform(long inst) const override;                // LAB_0661f3d0
+    void DACOM_API InitializeInstance(long inst) override;
+    void DACOM_API CreateInstance(long inst) override;
+    void DACOM_API DestroyInstance(long inst) override;
+    void DACOM_API SetPosition(long inst, Vector const& pos) override;
+    Vector const& DACOM_API GetPosition(long inst) const override;
+    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;
+    Matrix const& DACOM_API GetOrientation(long inst) const override;
+    void DACOM_API SetTransform(long inst, Transform const& newXform) override;
+    Transform const& DACOM_API GetTransform(long inst) const override;
     void DACOM_API GetCenteredRadius(long inst, float* outRadius,
-                                       Vector* outCenter) const override;              // LAB_0661f400
+                                       Vector* outCenter) const override;
     void DACOM_API SetCenteredRadius(long inst, float newRadius,
-                                       Vector const& newCenter) override;              // LAB_0661f430
-    void DACOM_API SetInstanceFlags(long inst, unsigned long flags) override;        // LAB_0661f460
-    unsigned long DACOM_API GetInstanceFlags(long inst) const override;              // LAB_0661f470
-    bool DACOM_API JointChanged(long inst) override;                                  // LAB_0661f320
+                                       Vector const& newCenter) override;
+    void DACOM_API SetInstanceFlags(long inst, unsigned long flags) override;
+    unsigned long DACOM_API GetInstanceFlags(long inst) const override;
+    bool DACOM_API JointChanged(long inst) override;
 
 private:
-    Transform m_Xform;             // +0x04
-    float m_Radius;                // +0x34
-    Vector m_Center;               // +0x38
-    unsigned long m_InstanceFlags; // +0x44
+    Transform m_Xform;
+    float m_Radius;
+    Vector m_Center;
+    unsigned long m_InstanceFlags;
 
 public:
     // FUN_0661f330. Defined in EngineObject.cpp.
@@ -168,28 +168,28 @@ public:
     void StoreJointState(unsigned long first, const float* values, unsigned long count);
     void SetFirstJointState(float value) { JointState[0] = value; }
 
-    // FUN_0661ed40. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void TransformExtra(float* outExtent, Vector* outVec);
 
-    // FUN_0661ec90. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned char ConnectChild(EngineInstance* child, const unsigned long* payload);
 
-    // FUN_0661ed60. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned char InvalidateExtentChain(unsigned char fromThis);
 
-    // FUN_0661ece0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void SetExtentAndInvalidate(float extent, const Vector* vec, unsigned char xform);
 
-    // FUN_0661ec30. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned char UnlinkChild(EngineInstance* node);
 
-    // FUN_0661f250. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     unsigned char ComposeWorld();
 
-    // FUN_0661ed90. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void ComputeInstanceExtent(unsigned char recursive, float* outExtent, Vector* outVec);
 
-    // FUN_0661eb80 (thiscall). Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     EngineInstance* Init(ArchetypeHandle* handle);
 };
 
@@ -233,10 +233,10 @@ public:
     Genresult DACOM_API GetSearchPath(IDAComponent** out) override;
     Genresult DACOM_API CreateFileSystem(const char* path, IFileSystem** out, IComponentFactory* factory) override;
     ArchetypeIndex DACOM_API CreateCompoundArchetype(NameKey* name) override;
-    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem) override; // LAB_06621150 (+0x30)
+    ArchetypeIndex DACOM_API CreateArchetypeHandle(NameKey* name, IFileSystem* fileSystem) override;
     ArchetypeIndex DACOM_API DuplicateArchetype(ArchetypeIndex archIn, NameKey* name) override;
-    unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) override;   // LAB_066213b0 (+0x38)
-    unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) override;  // LAB_066213d0 (+0x3C)
+    unsigned long DACOM_API AddRefHandle(ArchetypeIndex handle) override;
+    unsigned long DACOM_API ReleaseHandle(ArchetypeIndex handle) override;
     NameKey* DACOM_API GetArchetypeName(NameKey* out, ArchetypeIndex handle) override;
     ArchetypeIndex DACOM_API FindArchetype(NameKey* name) override;
     Genresult DACOM_API QueryEngineComponent(ArchetypeIndex archetype, const char* iid,
@@ -270,13 +270,13 @@ public:
     const Matrix* DACOM_API GetInstanceOrientation(InstanceIndex instance) override;
     void DACOM_API SetInstanceMatrix(InstanceIndex instance, const Transform* matrix) override;
     const Transform* DACOM_API GetInstanceTransform(InstanceIndex instance) override;
-    // 06626ce0 (+0xA4), shared with NoOp43 and the hardpoint's UpdateInstance. TODO: original
+    // Shared with NoOp43 and the hardpoint's UpdateInstance. TODO: original
     // operation purpose.
     Genresult DACOM_API NoOp41(void* a, void* b) override;
     float* DACOM_API GetIdentityMatrix(void* unused) override;      // LAB_06621c30 (+0xA8)
-    // 06626ce0 (+0xAC). TODO: original operation purpose.
+    // TODO: original operation purpose.
     Genresult DACOM_API NoOp43(void* a, void* b) override;
-    float* DACOM_API GetIdentityMatrix2(void* unused) override;     // LAB_06621c30 (+0xB0)
+    float* DACOM_API GetIdentityMatrix2(void* unused) override;
     void DACOM_API SetTransformUser(InstanceIndex instance, unsigned long user) override;
     unsigned long DACOM_API GetTransformUser(InstanceIndex instance) override;
     unsigned long DACOM_API CreateJoint(InstanceIndex parent, InstanceIndex child,
@@ -294,30 +294,30 @@ public:
     void* DACOM_API FindArchetypeChild(ArchetypeIndex handle, ArchetypeIndex childHandle) override;
     unsigned long DACOM_API RejectOperation(void* a, void* b) override; // TODO: original operation purpose.
 
-    // FUN_0661f550. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Construct();
 
-    // FUN_0661f750. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Destruct();
 
     // FUN_0661f8b0. Defined in EngineObject.cpp.
     ArchetypeHandle* LookupArchetype(ArchetypeName* name);
 
-    // FUN_06621710. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void DestroyInstanceBody(EngineInstance* instance);
 
-    // FUN_066201b0 (thiscall). Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     Genresult LinkCmpndPartHandle(const char* name, IFileSystem* cmpndFs, unsigned long findHandle,
                                   IFileSystem* parentFs, ArchetypeChild* child);
 
-    // FUN_06620500 (thiscall). Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     Genresult ParseCmpndChildren(ArchetypeHandle* handle, IFileSystem* cmpndFs, IFileSystem* parentFs);
 
     // FUN_06622860 (thiscall). Defined in EngineObject.cpp.
     EngineInstance* CreateInstanceTree(ArchetypeHandle* handle, IEngineInstance* callbacks);
 
 private:
-    // FUN_06621ea0 (thiscall). Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void UpdateInstanceTree(EngineInstance* instance, unsigned long flags, void* arg);
 
     // Steps the retail functions named on each definition inline (EngineObject.cpp).

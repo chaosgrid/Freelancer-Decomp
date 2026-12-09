@@ -6,48 +6,45 @@
 #include "PageCharacterSelect.h"
 
 #include "NeuroNet/Chat/ChatInit.h"         // ChatGetServerMotdRdl / Version, ChatGetShipArchName, ChatGetSystemName, ChatResetForConnect
-#include "Network/ConnectFlow.h"      // ConnectToServer (FUN_005a8770)
-#include "Common/ClientMath.h"                 // ScaleVec3 (FUN_00411d60)
-#include "Core/Globals.h"           // g_Display (DAT_00679d04)
-#include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
+#include "Network/ConnectFlow.h"
+#include "Common/ClientMath.h"
+#include "Core/Globals.h"
+#include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"           // AppendTextAsRdl, LoadIDs, LoadIDsCut, PackTextAttributes, ...
-#include "Interface/Controls/UIPulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
+#include "Interface/Controls/UIPulse.h"
 #include "Interface/LoadingScreen.h"    // CLoadingScreen::SetClear / LoadingScreenStart (FUN_00579280 / 290)
-#include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8)
+#include "Network/LoginMgr.h"
 #include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot (5645c0)
-#include "NeuroNet/Dialogs/NNConfirm.h"        // NNConfirmOpenFormatted (FUN_00488a80)
-#include "NeuroNet/Dialogs/NNError.h"          // CNNError::RunModal (FUN_00473cb0)
-#include "Core/RegKeyStack.h"     // RegKeyStack
-#include "Network/ServerConnect.h"    // ShutdownServerConnection (FUN_005a8260)
-#include "Interface/Controls/ToolTipHoverInfo.h"     // ToolTipHoverInfo
+#include "NeuroNet/Dialogs/NNConfirm.h"
+#include "NeuroNet/Dialogs/NNError.h"
+#include "Core/RegKeyStack.h"
+#include "Network/ServerConnect.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DVec3Add (FUN_00423b30)
+#include "Common/Graphics/OpenGL.h"
 #include "MenuNavState.h"
 
 #include "Resources/StringIDs.h"
 
-#include <stdint.h>            // uintptr_t
+#include <stdint.h>
 #include <stdlib.h>            // qsort
 #include <string.h>            // memset
-#include <wchar.h>             // _wcsicoll
+#include <wchar.h>
 #include <sstream>
 #include <string>
 #include <vector>
 
-// DAT_0067bd40.
 CharacterID g_NoCharacterID;
 
-// DAT_0067bcf8.
 CharacterCreateSelection g_CharacterCreateSelection;
 // Retail clears all 0x11 dwords, the faction index included.
 
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_0067b180.
     CPageCharacterSelect g_PageCharacterSelect;
 
     char const g_CharacterTableKey[] = "CharacterTable"; // s_ 0x005e29a4 (also the widget name)
@@ -69,25 +66,26 @@ namespace
         return *static_cast<CharacterSet::CharacterInfo* const*>(element);
     }
 
-    // FUN_00568f70.
+    // Retail: 0x00568f70
     int __cdecl CompareNameUp(void const* a, void const* b)
     {
         return _wcsicoll(ElementOf(a)->Name.c_str(), ElementOf(b)->Name.c_str());
     }
 
-    // FUN_00568fd0.
+    // Retail: 0x00568fd0
     int __cdecl CompareRankUp(void const* a, void const* b)
     {
         return (int)(ElementOf(a)->Rank - ElementOf(b)->Rank);
     }
 
-    // FUN_00568fb0.
+    // Retail: 0x00568fb0
     int __cdecl CompareMoneyUp(void const* a, void const* b)
     {
         return ElementOf(a)->Money - ElementOf(b)->Money;
     }
 
-    // FUN_00568ff0. Retail looks up B's name before A's.
+    // Retail looks up B's name before A's.
+    // Retail: 0x00568ff0
     int __cdecl CompareShipUp(void const* a, void const* b)
     {
         RenderDisplayList const* const nameB = ChatGetShipArchName(ElementOf(b)->ShipArchetype);
@@ -95,7 +93,7 @@ namespace
         return LexCompare(*nameA, *nameB, false);
     }
 
-    // FUN_00569030.
+    // Retail: 0x00569030
     int __cdecl CompareSystemUp(void const* a, void const* b)
     {
         RenderDisplayList const* const nameB = ChatGetSystemName(ElementOf(b)->SystemID);
@@ -103,25 +101,25 @@ namespace
         return LexCompare(*nameA, *nameB, false);
     }
 
-    // FUN_00569070.
+    // Retail: 0x00569070
     int __cdecl CompareNameDown(void const* a, void const* b)
     {
         return -_wcsicoll(ElementOf(a)->Name.c_str(), ElementOf(b)->Name.c_str());
     }
 
-    // FUN_005690b0.
+    // Retail: 0x005690b0
     int __cdecl CompareRankDown(void const* a, void const* b)
     {
         return (int)(ElementOf(b)->Rank - ElementOf(a)->Rank);
     }
 
-    // FUN_005690d0.
+    // Retail: 0x005690d0
     int __cdecl CompareMoneyDown(void const* a, void const* b)
     {
         return ElementOf(b)->Money - ElementOf(a)->Money;
     }
 
-    // FUN_005690f0.
+    // Retail: 0x005690f0
     int __cdecl CompareShipDown(void const* a, void const* b)
     {
         RenderDisplayList const* const nameB = ChatGetShipArchName(ElementOf(b)->ShipArchetype);
@@ -129,7 +127,7 @@ namespace
         return -LexCompare(*nameA, *nameB, false);
     }
 
-    // FUN_00569130.
+    // Retail: 0x00569130
     int __cdecl CompareSystemDown(void const* a, void const* b)
     {
         RenderDisplayList const* const nameB = ChatGetSystemName(ElementOf(b)->SystemID);
@@ -194,9 +192,9 @@ CPageCharacterSelect::CCharacterRowData::CCharacterRowData(CharacterID const& so
     ID = source;
 }
 
+// Retail: 0x0056ae70
 CPageCharacterSelect::CCharacterRowData::~CCharacterRowData()
 {
-    // FUN_0056ae70.
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -238,9 +236,9 @@ CPageCharacterSelect::CPageCharacterSelect()
     m_CurrentCharacter = g_NoCharacterID;
 }
 
+// Retail: 0x0056aeb0
 CPageCharacterSelect::~CPageCharacterSelect()
 {
-    // FUN_0056aeb0.
 }
 
 bool CPageCharacterSelect::SaveEdges()
@@ -259,9 +257,9 @@ bool CPageCharacterSelect::SaveEdges()
     return saved;
 }
 
+// Retail: 0x00567290
 void CPageCharacterSelect::Destroy()
 {
-    // FUN_00567290.
     UnregisterEvent(USER_CANCEL);
     if (m_CharacterTable != nullptr)
     {
@@ -339,7 +337,7 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     LoadIDsCut(m_DetailsRestricted, IDS_OTHER_INFORMATION);
 
     unsigned long const* const chromeColor =
-        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
     m_CharacterTable->SetFrameColor(chromeColor);
     m_CharacterTable->SetGrabDistance(0.00400000019f);
     m_CharacterTable->SetResizable(false, true);
@@ -484,10 +482,10 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x00568880
 void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                                   bool enabled, bool selected)
 {
-    // FUN_00568880.
     UIFastTableCell* cell = nullptr;
     if (!m_CharacterTable->GetCell(row, column, &cell))
         return;
@@ -535,9 +533,9 @@ void CPageCharacterSelect::SetCell(unsigned row, unsigned column, RenderDisplayL
     m_CharacterTable->InvalidateCell(row, column);
 }
 
+// Retail: 0x00568d10
 void CPageCharacterSelect::RebuildTable()
 {
-    // FUN_00568d10.
     m_CharacterTable->ClearSelection();
 
     // The scroll bar is shown only when the roster does not fit.
@@ -643,9 +641,9 @@ void CPageCharacterSelect::FillRow(unsigned row, CharacterSet::CharacterInfo con
     data->Release();
 }
 
+// Retail: 0x00569670
 bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_00569670.
     if (msg == WIN_MSG_COMMAND)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_SELECT_ITEM);
@@ -892,9 +890,9 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return false;
 }
 
+// Retail: 0x0056a150
 void CPageCharacterSelect::DisableToolTips()
 {
-    // FUN_0056a150.
     m_LoadCharacter->SetToolTipEnabled(false);
     m_NewCharacter->SetToolTipEnabled(false);
     m_DeleteCharacter->SetToolTipEnabled(false);
@@ -914,9 +912,9 @@ void CPageCharacterSelect::ClearRow(unsigned row)
         rowRecord->Payload.Reset();
 }
 
+// Retail: 0x0056a230
 void CPageCharacterSelect::UpdateButtons()
 {
-    // FUN_0056a230.
     bool const none = m_SelectedCharacter == g_NoCharacterID;
     SetButtonActiveAndInteractive(m_LoadCharacter, !none);
     SetButtonActiveAndInteractive(m_DeleteCharacter, !none);
@@ -941,9 +939,9 @@ bool CPageCharacterSelect::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x0056a360
 void CPageCharacterSelect::Update()
 {
-    // LAB_0056a360.
     RefreshMotd();
     CWin3D::Update();
 
@@ -1124,9 +1122,9 @@ void CPageCharacterSelect::Update()
     m_CurrentCharacter = m_SelectedCharacter;
 }
 
+// Retail: 0x0056abb0
 void CPageCharacterSelect::RefreshMotd()
 {
-    // FUN_0056abb0.
     int const version = ChatGetServerMotdVersion();
     if (version == m_MotdVersion)
         return;
@@ -1165,6 +1163,7 @@ void CPageCharacterSelect::BeginLeave()
     DisableToolTips(); // inlined in retail
 }
 
+// Retail: 0x0067b180
 CPageCharacterSelect& GetPageCharacterSelect()
 {
     return g_PageCharacterSelect;

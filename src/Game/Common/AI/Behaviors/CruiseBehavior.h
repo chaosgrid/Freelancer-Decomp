@@ -71,8 +71,8 @@ public:
     // Slots 3/4/5/6 of the vftable (.rdata:0639fd4c). Slot 6 is LAB_062d1730
     // `MOV EAX,1; RET 4` (shared with FreeFlightBehavior slot 6 and NullBehavior slot 5).
     void OnEngage() override { Engage(); }                              // 3 FUN_062ce380
-    void OnDisengage() override { Disengage(); }                           // 4 FUN_062ce3a0
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
     EvaluateResult Evaluate(unsigned int) override { return (EvaluateResult)1; } // 6
 
     // No fields of its own: Behavior's +0x04..+0x29 only; retail size 0x2c.

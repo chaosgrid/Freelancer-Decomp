@@ -7,7 +7,7 @@
 
 #include "ThornInternal.h"
 #include "Port/TextOrEmpty.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"
 
 #include <cstring>
 #include <new>

@@ -6,25 +6,25 @@
 
 #include "MissionBriefing.h"
 
-#include "NeuroNet/Missions/BestPath.h"              // BestPathGetWaypointCount, g_BestPaths
-#include "Core/Player.h" // SetPlayerBaseID, GetPlayerStarSystemID
+#include "NeuroNet/Missions/BestPath.h"
+#include "Core/Player.h"
 #include "Core/ClientState.h"    // CLIENT_STATE_*
-#include "NeuroNet/Chat/ChatInit.h"              // ChatIsInputOpen
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Core/RenderMgr.h"   // the frame bracket
-#include "GameFlow/GF.h"               // DAT_00668780 / DAT_00668781 / DAT_00668784
-#include "Common/Mouse.h"          // MouseSetCursor, SetClientMouseCursorDrawFlag
-#include "LoadingScreen.h"         // CLoadingScreen::Reset
-#include "Common/Audio/ClientSoundArch.h"        // TickClientSoundMixer, SetClientBackgroundMusic
-#include "UISounds.h"           // IsAnyUISoundPlaying
-#include "NeuroNet/NNModal.h"               // NNSystemInit / NNSystemShutdown
+#include "GameFlow/GF.h"
+#include "Common/Mouse.h"
+#include "LoadingScreen.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "UISounds.h"
+#include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"      // StaticControl::Init
-#include "NeuroNet/Missions/NNStoryStar.h"          // StoryStarReset
-#include "Win3D.h"                  // Win3DDrawAll, CWin3D::DeleteTree
-#include "Common/Graphics/OpenGL.h"        // ClearWin3DBuffersToColor
-#include "WinFactory.h"            // WinFactoryCreate
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "Win3D.h"
+#include "Common/Graphics/OpenGL.h"
+#include "WinFactory.h"
 
 #include "Common/Universe.h"        // Universe::get_system
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "DACOM/DACOM.h"
 
 #include <windows.h>
 
@@ -59,11 +59,11 @@ namespace
 
         // Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss zero until
         // slot 8 runs.
-        unsigned char m_FirstFramePending = 0; // +0x04
+        unsigned char m_FirstFramePending = 0;
         CWin3D* m_ParentWindow = nullptr;        // +0x08 "BriefingParentWindow"
         // +0x0c / +0x0d / +0x10: g_MissionBriefingNavMapUp, g_MissionBriefingContinue and
         // DAT_00668784 (GF.cpp).
-        unsigned char m_Idle = 0;              // +0x14
+        unsigned char m_Idle = 0;
     };
 
     // The frame both halves of Update draw (inlined twice in retail).
@@ -131,7 +131,7 @@ namespace
         return true;
     }
 
-    // Slot 3 (LAB_0043d150).
+    // Retail: 0x0043d150
     bool CMissionBriefing::OnMouseButton(unsigned a, unsigned message, unsigned b, unsigned long packed)
     {
         (void)a;
@@ -150,7 +150,7 @@ namespace
     {
     }
 
-    // Slot 6 (0x0053e4a0).
+    // Retail: 0x0053e4a0
     void CMissionBriefing::Slot06(unsigned a)
     {
         (void)a;
@@ -162,7 +162,7 @@ namespace
         return ENVIRONMENT_MISSION_BRIEFING;
     }
 
-    // Slot 8 (LAB_0043d170).
+    // Retail: 0x0043d170
     void CMissionBriefing::PreInit()
     {
         CMissionBriefing* const state = this;
@@ -197,7 +197,7 @@ namespace
         m_ParentWindow = nullptr;
     }
 
-    // Slot 11 (0x0053aaa0).
+    // Retail: 0x0053aaa0
     void CMissionBriefing::Resize(int width, int height)
     {
         (void)width;
@@ -212,7 +212,7 @@ namespace
         return true;
     }
 
-    // Slot 13 (LAB_0043d300).
+    // Retail: 0x0043d300
     void CMissionBriefing::Destroy()
     {
         CMissionBriefing* const state = this;
@@ -227,7 +227,7 @@ namespace
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
     }
 
-    // Slot 14 (LAB_0043d360, RET 4).
+    // Retail: 0x0043d360
     int CMissionBriefing::Update(float deltaSeconds)
     {
         CMissionBriefing* const state = this;
@@ -306,8 +306,8 @@ namespace
     CMissionBriefing g_MissionBriefing;
 } // namespace
 
+// Retail: 0x0043d560
 IEnvironment* GetMissionBriefingState()
 {
-    // FUN_0043d560.
     return &g_MissionBriefing;
 }

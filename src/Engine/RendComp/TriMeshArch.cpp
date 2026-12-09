@@ -168,6 +168,7 @@ CTriMeshArch::~CTriMeshArch()
     std::memset(&m_UVAnim, 0, sizeof(m_UVAnim));
 }
 
+// Retail: 0x06c23ea0
 int CTriMeshArch::Reset()
 {
     CloseFaceGroup();
@@ -199,7 +200,8 @@ int CTriMeshArch::Reset()
 // IDAComponent
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c26530: exact compares, no AddRef; a miss leaves Out untouched.
+// Exact compares, no AddRef; a miss leaves Out untouched.
+// Retail: 0x06c26530
 Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
 {
     if (std::strcmp(iid, Iids::g_Mesh) == 0)
@@ -225,7 +227,8 @@ Genresult DACOM_API CTriMeshArch::QueryInterface(const char* iid, void** out)
     return (Genresult)-1;
 }
 
-// FUN_06c2b100: returns 1. The archetype is not reference counted.
+// Returns 1. The archetype is not reference counted.
+// Retail: 0x06c2b100
 unsigned long DACOM_API CTriMeshArch::AddRef()
 {
     return 1;
@@ -268,7 +271,7 @@ unsigned long DACOM_API CTriMeshArch::CRenderableFacet::Release()
     return 1;
 }
 
-// LAB_06c262a0.
+// Retail: 0x06c262a0
 int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
 {
     CTriMeshArch* arch = m_Owner;
@@ -333,19 +336,22 @@ int DACOM_API CTriMeshArch::CHookFacet::HookUpMaterials()
     return (failed != 0) ? -1 : 0;
 }
 
-// LAB_06c23df0: the shared descriptor's srcCount (+0x88).
+// The shared descriptor's srcCount (+0x88).
+// Retail: 0x06c23df0
 int DACOM_API CTriMeshArch::CRenderableFacet::GetVertexCount(int* out)
 {
     *out = (int)(m_Owner->Vertices.SrcCount);
     return 0;
 }
 
+// Retail: 0x06c23e10
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyVertexData(void* dest, unsigned int fvf, unsigned int startVertex, unsigned int vertexCount)
 {
     return (int)(m_Owner->m_VBManager->CopyVertexData(dest, fvf, &m_Owner->Vertices, startVertex, vertexCount));
 }
 
-// LAB_06c23e80: the first group's index count (the vector is not checked).
+// The first group's index count (the vector is not checked).
+// Retail: 0x06c23e80
 int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
 {
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
@@ -353,6 +359,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::GetIndexCount(int* out)
     return 0;
 }
 
+// Retail: 0x06c23e40
 int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest, int count)
 {
     TriMeshGroup* first = m_Owner->m_Groups.data()[0];
@@ -366,7 +373,7 @@ int DACOM_API CTriMeshArch::CRenderableFacet::CopyIndices(unsigned short** dest,
 // IMesh (PTR_FUN_06c36148)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c225f0.
+// Retail: 0x06c225f0
 int DACOM_API CTriMeshArch::ResetMesh()
 {
     if (Reset() < 0)
@@ -375,7 +382,7 @@ int DACOM_API CTriMeshArch::ResetMesh()
     return 0;
 }
 
-// FUN_06c2f5e0.
+// Retail: 0x06c2f5e0
 int DACOM_API CTriMeshArch::NoOp()
 {
     return 0;
@@ -388,13 +395,13 @@ int DACOM_API CTriMeshArch::RefreshMaterials(unsigned long /*Flags*/)
     return 0;
 }
 
-// LAB_06c22650.
+// Retail: 0x06c22650
 int DACOM_API CTriMeshArch::RejectOperation(void* /*A*/)
 {
     return -1;
 }
 
-// FUN_06c22660.
+// Retail: 0x06c22660
 int DACOM_API CTriMeshArch::RejectOperation()
 {
     return -1;
@@ -412,7 +419,8 @@ int DACOM_API CTriMeshArch::GetFaceGroupCount(int* out)
     return 0;
 }
 
-// LAB_06c226a0: open an edit on group Index.
+// Open an edit on group Index.
+// Retail: 0x06c226a0
 int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
 {
     if (!CursorAtEnd())
@@ -424,7 +432,7 @@ int DACOM_API CTriMeshArch::OpenFaceGroup(int index, int mode)
     return 0;
 }
 
-// FUN_06c226f0.
+// Retail: 0x06c226f0
 int DACOM_API CTriMeshArch::CloseFaceGroup()
 {
     if (CursorAtEnd())
@@ -452,9 +460,10 @@ int DACOM_API CTriMeshArch::AddFaceGroup(void* a)
     return 0;
 }
 
-// FUN_06c227a0. Retail erases the pointer without freeing the group (its indices, vertices and
+// Retail erases the pointer without freeing the group (its indices, vertices and
 // material reference leak) and without a range test on Index; the port fails (-1) for an index
 // outside the list and frees the group as Reset does.
+// Retail: 0x06c227a0
 int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
 {
     m_Cursor = m_Groups.size();
@@ -473,7 +482,7 @@ int DACOM_API CTriMeshArch::RemoveFaceGroup(int index)
     return 0;
 }
 
-// LAB_06c22800.
+// Retail: 0x06c22800
 int DACOM_API CTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* out)
 {
     if (CursorAtEnd())
@@ -482,7 +491,8 @@ int DACOM_API CTriMeshArch::GetFaceGroupPrimitiveType(unsigned int* out)
     return 0;
 }
 
-// LAB_06c22830: a group without a CRC hands out null.
+// A group without a CRC hands out null.
+// Retail: 0x06c22830
 int DACOM_API CTriMeshArch::GetFaceGroupMaterial(IMaterial** out)
 {
     if (CursorAtEnd())
@@ -535,7 +545,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupMaterial(IMaterial* material)
     return 0;
 }
 
-// LAB_06c22960.
+// Retail: 0x06c22960
 int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
 {
     if (CursorAtEnd())
@@ -544,7 +554,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupMaterialContext(void** out)
     return 0;
 }
 
-// LAB_06c22990.
+// Retail: 0x06c22990
 int DACOM_API CTriMeshArch::SetFaceGroupMaterialContext(void* a)
 {
     if (CursorAtEnd())
@@ -565,13 +575,13 @@ int DACOM_API CTriMeshArch::OpenFaceGroupChannels(unsigned long flags)
     return 0;
 }
 
-// LAB_06c22a00.
+// Retail: 0x06c22a00
 int DACOM_API CTriMeshArch::CloseFaceGroupChannels()
 {
     return CursorAtEnd() ? -1 : 0;
 }
 
-// LAB_06c22a20.
+// Retail: 0x06c22a20
 int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
 {
     if (CursorAtEnd())
@@ -602,7 +612,7 @@ int DACOM_API CTriMeshArch::LockFaceGroupChannels(unsigned long mask)
     return ((m_LockedMask & mask) == mask) ? 0 : -1;
 }
 
-// FUN_06c22c50.
+// Retail: 0x06c22c50
 int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
 {
     if (CursorAtEnd())
@@ -622,7 +632,7 @@ int DACOM_API CTriMeshArch::UnlockFaceGroupChannels()
     return 0;
 }
 
-// LAB_06c22d50.
+// Retail: 0x06c22d50
 int DACOM_API CTriMeshArch::GetFaceGroupData(int channel, void** a, void** b, void** c, void** d)
 {
     if (CursorAtEnd())
@@ -724,7 +734,7 @@ namespace
     }
 } // namespace
 
-// LAB_06c22fe0.
+// Retail: 0x06c22fe0
 int DACOM_API CTriMeshArch::SetFaceGroupData(int channel, void* a, void* b, void* c, void* d)
 {
     if (CursorAtEnd())
@@ -801,7 +811,7 @@ namespace
     }
 } // namespace
 
-// LAB_06c23650.
+// Retail: 0x06c23650
 int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
 {
     if (CursorAtEnd())
@@ -825,7 +835,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndices(int channel, void** a, void** b)
     return 0;
 }
 
-// LAB_06c237c0.
+// Retail: 0x06c237c0
 int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int count)
 {
     if (CursorAtEnd())
@@ -847,7 +857,8 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndices(int channel, void* src, int coun
     return 0;
 }
 
-// LAB_06c23550: selector 1 = the index count, 2 = EdgeCount.
+// Selector 1 = the index count, 2 = EdgeCount.
+// Retail: 0x06c23550
 int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
 {
     if (CursorAtEnd())
@@ -866,7 +877,7 @@ int DACOM_API CTriMeshArch::GetFaceGroupIndexCount(int selector, void** out)
     return -1;
 }
 
-// FUN_06c235a0.
+// Retail: 0x06c235a0
 int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
 {
     if (CursorAtEnd())
@@ -889,7 +900,7 @@ int DACOM_API CTriMeshArch::SetFaceGroupIndexCount(int selector, int count)
     return 0;
 }
 
-// FUN_06c23970.
+// Retail: 0x06c23970
 int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
@@ -969,7 +980,7 @@ int DACOM_API CTriMeshArch::AddFaceGroupChannels(unsigned long flags)
     return result;
 }
 
-// LAB_06c23bd0.
+// Retail: 0x06c23bd0
 int DACOM_API CTriMeshArch::RemoveFaceGroupChannels(unsigned long flags)
 {
     if (CursorAtEnd())
@@ -1097,6 +1108,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06c23fd0
 int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBufferManager* inVBManager,
                        IMaterialLibrary* inLibrary, int tristrips)
 {
@@ -1294,6 +1306,7 @@ int CTriMeshArch::Load(IFileSystem* file, IRenderPipeline* inPipeline, IVertexBu
 // Clone (FUN_06c24aa0)
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x06c24aa0
 int CTriMeshArch::Clone(CTriMeshArch** out)
 {
     CTriMeshArch* copy = new CTriMeshArch();
@@ -1346,7 +1359,7 @@ const unsigned long** TriMeshGroup::ChannelIndexArray(unsigned long channel)
     }
 }
 
-// FUN_06c25e30.
+// Retail: 0x06c25e30
 int CTriMeshArch::LockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
@@ -1372,7 +1385,7 @@ int CTriMeshArch::LockChannel(unsigned long channel)
     return 0;
 }
 
-// FUN_06c26000.
+// Retail: 0x06c26000
 int CTriMeshArch::UnlockChannel(unsigned long channel)
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
@@ -1407,7 +1420,8 @@ int CTriMeshArch::UnlockChannel(unsigned long channel)
     return 0;
 }
 
-// FUN_06c261b0: Locked[5] (+0x204) holds 0, 1, 2, ...
+// Locked[5] (+0x204) holds 0, 1, 2, ...
+// Retail: 0x06c261b0
 int CTriMeshArch::LockEdgeAngles()
 {
     TriMeshGroup* group = m_Groups[m_Cursor];
@@ -1420,7 +1434,7 @@ int CTriMeshArch::LockEdgeAngles()
     return 0;
 }
 
-// FUN_06c26200.
+// Retail: 0x06c26200
 int CTriMeshArch::UnlockEdgeAngles()
 {
     delete[] (const unsigned char*)m_Locked[5];
@@ -1432,7 +1446,8 @@ int CTriMeshArch::UnlockEdgeAngles()
 // Counts, bounds
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c26220: triangles over every group (a strip counts IndexCount - 2, a list IndexCount / 3).
+// Triangles over every group (a strip counts IndexCount - 2, a list IndexCount / 3).
+// Retail: 0x06c26220
 int CTriMeshArch::TriangleCount()
 {
     unsigned long total = 0;
@@ -1447,8 +1462,9 @@ int CTriMeshArch::TriangleCount()
     return (int)total;
 }
 
-// FUN_06c26260: vertices over every group -- a private descriptor's srcCount each time, the
+// Vertices over every group -- a private descriptor's srcCount each time, the
 // shared descriptor's once.
+// Retail: 0x06c26260
 int CTriMeshArch::VertexCount()
 {
     unsigned char sharedCounted = 0;
@@ -1467,14 +1483,14 @@ int CTriMeshArch::VertexCount()
     return (int)total;
 }
 
-// FUN_06c265f0 (thiscall).
+// Retail: 0x06c265f0
 bool CTriMeshArch::GetPrebuiltListing(void** out)
 {
     *out = m_PrebuiltVertexBuffer;
     return m_PrebuiltVertexBuffer != nullptr;
 }
 
-// FUN_06c25790.
+// Retail: 0x06c25790
 int CTriMeshArch::GetBox(float* out)
 {
     if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)
@@ -1518,9 +1534,10 @@ int CTriMeshArch::GetBox(float* out)
     return 0;
 }
 
-// FUN_06c25d40. Retail never advances the point pointer in the summing loop (the result is the
+// Retail never advances the point pointer in the summing loop (the result is the
 // first vertex) and tests the sphere bit 0x2 while recording 0x8; the port sums every vertex and
 // tests 0x8.
+// Retail: 0x06c25d40
 int CTriMeshArch::GetCenter(Vector* out)
 {
     if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)
@@ -1554,7 +1571,7 @@ int CTriMeshArch::GetCenter(Vector* out)
     return 0;
 }
 
-// FUN_06c258c0.
+// Retail: 0x06c258c0
 int CTriMeshArch::GetSphere(Vector* outCenter, float* outRadius)
 {
     if ((m_Flags & TRI_MESH_ARCH_LOADED) == 0)

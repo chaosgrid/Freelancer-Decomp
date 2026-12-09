@@ -9,7 +9,7 @@
 #include "ChatSystemDlg.h"
 #include "ChatRdlNodeHolder.h"
 #include "RichEditText.h"
-#include "StarSystemList.h"     // GetSystemName
+#include "StarSystemList.h"
 #include "FLServerApp.h"
 #include "Server/IServerImpl.h" // Server, g_pSystemChatHook
 
@@ -38,14 +38,15 @@ namespace
 	const int TITLE_CHARS = 0x400;
 } // namespace
 
-// .text:004161d0
+// Retail: 0x004161d0
 CChatSystemDlg::CChatSystemDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 	, m_SystemID(0xffffffff)
 {
 }
 
-// .text:00416290 — while SystemId is set, erases its map entry.
+// While SystemId is set, erases its map entry.
+// Retail: 0x00416290
 CChatSystemDlg::~CChatSystemDlg()
 {
 	if (m_SystemID != 0xffffffff)
@@ -54,7 +55,7 @@ CChatSystemDlg::~CChatSystemDlg()
 	}
 }
 
-// .text:00416420
+// Retail: 0x00416420
 void CChatSystemDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
@@ -79,7 +80,7 @@ CChatSystemDlg* CChatSystemDlg::FindBySystem(unsigned int systemID)
 	return it->second;
 }
 
-// .text:00416480
+// Retail: 0x00416480
 BOOL CChatSystemDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
@@ -95,26 +96,30 @@ BOOL CChatSystemDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00416750 — empty: Enter in the input box must not close the window.
+// empty: Enter in the input box must not close the window.
+// Retail: 0x00416750
 void CChatSystemDlg::OnOK()
 {
 }
 
-// .text:00416730 — modeless and self-owned.
+// Modeless and self-owned.
+// Retail: 0x00416730
 void CChatSystemDlg::OnCancel()
 {
 	DestroyWindow();
 	delete this;
 }
 
-// .text:004169e0 — calls OnCancel through the vtable.
+// Calls OnCancel through the vtable.
+// Retail: 0x004169e0
 void CChatSystemDlg::OnCloseButton()
 {
 	OnCancel();
 }
 
-// .text:00416760 — as CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd801), sender 0,
+// As CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd801), sender 0,
 // target the "system" id and this window's system id.
+// Retail: 0x00416760
 void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
 	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
@@ -150,8 +155,9 @@ void CChatSystemDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 	*result = 1;
 }
 
-// .text:00416670 — the window is looked up before the server lock is taken; with no window
+// The window is looked up before the server lock is taken; with no window
 // the hook returns without locking.
+// Retail: 0x00416670
 void __cdecl CChatSystemDlg::OnSystemChat(wchar_t* text, int systemID)
 {
 	std::map<int, CChatSystemDlg*>::iterator it = g_ChatSystemDialogs.find(systemID);

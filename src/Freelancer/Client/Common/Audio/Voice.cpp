@@ -8,7 +8,7 @@
 #include "Voice.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Core/Globals.h"
 #include "ReadFile/ReadFile.h"
@@ -46,10 +46,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004311d0
 CVoiceMsg::CVoiceMsg()
     : m_SmArchID(-1), m_Owner(nullptr), m_Priority(0), m_Attenuation(0), m_RefCount(0)
 {
-    // FUN_004311d0.
     m_ID.Clear();
 }
 
@@ -60,9 +60,9 @@ char const* CVoiceMsg::GetFileName()
     return m_Owner->GetSoundFile(m_ID.ID);
 }
 
+// Retail: 0x00431220
 unsigned char CVoiceMsg::Acquire()
 {
-    // FUN_00431220.
     if (m_SmArchID == -1)
     {
         // The wav is read out of the profile .utf when there is one.
@@ -102,9 +102,9 @@ void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
     m_SoundFiles[msgID] = file;
 }
 
+// Retail: 0x004314e0
 char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 {
-    // LAB_004314e0.
     if (!m_UTFPath.empty())
     {
         CVoiceMsg const* msg = FindMessage(msgID);
@@ -139,9 +139,9 @@ IFileSystem* CVoiceProfile::OpenScriptFileSystem()
     return out;
 }
 
+// Retail: 0x00431630
 CVoiceMsg* CVoiceProfile::FindMessage(unsigned int msgID)
 {
-    // LAB_00431630.
     std::map<unsigned int, CVoiceMsg>::iterator it = m_Messages.find(msgID);
     if (it == m_Messages.end())
         return nullptr;
@@ -203,7 +203,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                             }
                             else
                             {
-                                extendLength = CopyBoundedString(extendName, sizeof(extendName), extend); // FUN_00417c50
+                                extendLength = CopyBoundedString(extendName, sizeof(extendName), extend);
                             }
                         }
                         else if (reader.IsValue("script"))
@@ -322,9 +322,9 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
     return added;
 }
 
+// Retail: 0x00430ab0
 CVoiceProfile* LookupClientVoice(unsigned int voiceID)
 {
-    // FUN_00430ab0.
     std::map<unsigned int, CVoiceProfile>::iterator found = g_VoiceProfiles.find(voiceID);
     if (found == g_VoiceProfiles.end())
         return nullptr;

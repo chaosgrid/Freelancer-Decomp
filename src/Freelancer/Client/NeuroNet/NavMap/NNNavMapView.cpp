@@ -5,15 +5,15 @@
 // Retail: freelancer.exe, Client\nn\NN_NavMap.cpp, class NeuroNetNavMap.
 
 #include "NNNavMap.h"
-#include "Core/Player.h" // GetPlayerStarSystemID (FUN_004c4830)
-#include "DALib/DALib.h"                  // DALib::g_Engine
-#include "EngBase/EngBase.h"         // IEngine
-#include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
+#include "Core/Player.h"
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
+#include "Interface/UISounds.h"
 #include "Interface/Controls/RichDisplay.h"          // RichTextWin : WinControl
 #include "Interface/UIPage/UIScroll.h"              // CUIScroll : WinControl
-#include "Interface/Win3D.h"                  // WIN3D_VISIBLE
+#include "Interface/Win3D.h"
 #include "Common/Universe.h"
-#include "X86Math/X86Math.h"                // Transform
+#include "X86Math/X86Math.h"
 
 #include <string.h>
 
@@ -39,26 +39,25 @@ namespace
 
     // DAT_005d3e48 -- the zoomed map mesh's scale per unit of zoom (0x3dee23b8, 5/43).
     float const NAV_MAP_ZOOMED_MESH_SCALE = 0.11627906560897827f;
-    // DAT_005ca220.
     float const NAV_MAP_FLAT_MESH_SCALE = 1.5f;
 
     // FUN_0049fbf0's constants: DAT_005d3f48 / DAT_005d3f40 / DAT_005d3f44 the grid's offset
     // from the pan, DAT_005d3168 the label step, DAT_005d3164 / DAT_005d314c the first label,
     // DAT_005d3f3c / DAT_005d3f38 and DAT_005d3f34 / DAT_005d3f30 the frame's edges, the two
     // fixed rows / columns -0.294 / -0.309, and the zoomed scale 8.6.
-    float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;   // 0x3cdd2f1b
-    float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;   // 0x3c3c6a7f
-    float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f; // 0xbc3c6a7f
-    float const NAV_MAP_GRID_STEP = 0.07000000029802322f;       // 0x3d8f5c29
-    float const NAV_MAP_GRID_FIRST_LETTER = 0.27900001406669617f; // 0x3e8ed917
-    float const NAV_MAP_GRID_FIRST_NUMBER = 0.25200000405311584f; // 0x3e810625
-    float const NAV_MAP_GRID_LETTER_MAX = 0.23000000417232513f;  // 0x3e6b851f
-    float const NAV_MAP_GRID_LETTER_MIN = -0.3100000023841858f;  // 0xbe9eb852
-    float const NAV_MAP_GRID_NUMBER_MAX = 0.27399998903274536f;  // 0x3e8c49ba
-    float const NAV_MAP_GRID_NUMBER_MIN = -0.25699999928474426f; // 0xbe839581
-    float const NAV_MAP_GRID_LETTER_ROW = -0.29399999976158142f; // 0xbe96872b
-    float const NAV_MAP_GRID_NUMBER_COLUMN = -0.30899998545646667f; // 0xbe9e353f
-    float const NAV_MAP_ZOOMED_SCALE = 8.6000003814697266f;     // 0x4109999a
+    float const NAV_MAP_GRID_OFFSET_X = 0.027000000700354576f;
+    float const NAV_MAP_GRID_OFFSET_Y = 0.011500000022351742f;
+    float const NAV_MAP_GRID_OFFSET_NEG_Y = -0.011500000022351742f;
+    float const NAV_MAP_GRID_STEP = 0.07000000029802322f;
+    float const NAV_MAP_GRID_FIRST_LETTER = 0.27900001406669617f;
+    float const NAV_MAP_GRID_FIRST_NUMBER = 0.25200000405311584f;
+    float const NAV_MAP_GRID_LETTER_MAX = 0.23000000417232513f;
+    float const NAV_MAP_GRID_LETTER_MIN = -0.3100000023841858f;
+    float const NAV_MAP_GRID_NUMBER_MAX = 0.27399998903274536f;
+    float const NAV_MAP_GRID_NUMBER_MIN = -0.25699999928474426f;
+    float const NAV_MAP_GRID_LETTER_ROW = -0.29399999976158142f;
+    float const NAV_MAP_GRID_NUMBER_COLUMN = -0.30899998545646667f;
+    float const NAV_MAP_ZOOMED_SCALE = 8.6000003814697266f;
 
     // FUN_0049f1a0: DAT_005d3f28 (double) -- the zoomed-in distance per unit of m_MapExtentX.
     double const NAV_MAP_ZOOMED_DISTANCE = 0.11627906976744186;
@@ -68,8 +67,8 @@ namespace
     // DAT_005d2ed4 / DAT_005d2ed8 -- the two bases Create adds its right-panel offsets to (the
     // same constants as NNNavMap.cpp's; FUN_004a0a70 derives the panels' off-screen x from
     // them).
-    float const NAV_MAP_PANEL_BASE_A = -0.434f; // 0xbede353f
-    float const NAV_MAP_PANEL_BASE_B = 0.421f;  // 0x3ed78d50
+    float const NAV_MAP_PANEL_BASE_A = -0.434f;
+    float const NAV_MAP_PANEL_BASE_B = 0.421f;
 
     // One control FUN_004a0a70 slides: off-screen x (the panel base plus an offset, computed
     // in the FPU and stored as a float), on-screen x, and the y both share (z 0).
@@ -92,9 +91,9 @@ namespace
 // The map meshes and the grid
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x004963d0
 void CNNNavMap::SetMapMeshTransform(int view, float alpha)
 {
-    // FUN_004963d0.
     IEngine* const engine = DALib::g_Engine;
     double const zoom = (double)m_ZoomScale;
     double const panX = (double)m_PanOffset.x * zoom;
@@ -232,10 +231,10 @@ void CNNNavMap::PlaceGridLabels()
     }
 }
 
+// Retail: 0x0049f1a0
 void CNNNavMap::ZoomToClick()
 {
-    // FUN_0049f1a0.
-    HideObjectTools(); // FUN_0049f0e0
+    HideObjectTools();
 
     // The pan that puts the click at the centre, less the current pan.
     double const halfX = (double)m_MapSize.x * 0.5;
@@ -266,16 +265,16 @@ void CNNNavMap::ZoomToClick()
         (double)m_MapExtentX * NAV_MAP_ZOOMED_DISTANCE - distance);
     m_ZoomDistance = (float)distance;
 
-    PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN); // FUN_005645c0(6)
+    PlayOrRewindUISoundSlot(UI_SOUND_HUD_ZOOM_IN);
 }
 
 // ----------------------------------------------------------------------------------------
 // View rebuilds
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0049e1d0
 void CNNNavMap::EnterSystemView()
 {
-    // FUN_0049e1d0.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
         SetFilterMode(m_FilterModeBeforeInfoCard);
     m_ViewMode = NAV_MAP_VIEW_SYSTEM;
@@ -303,8 +302,8 @@ void CNNNavMap::EnterSystemView()
     for (int index = 0; index < 0x63; ++index)
         m_BestPathItems[index] = nullptr;
 
-    BuildSystemItems(); // FUN_004917c0
-    AddPlayerMarker();  // FUN_00491410
+    BuildSystemItems();
+    AddPlayerMarker();
     m_UniverseButton->Show();
 
     // The row hides with no system or one of the four hidden ones.
@@ -357,18 +356,18 @@ void CNNNavMap::EnterSystemView()
     // No pan, the flat mesh at full alpha, the items and the grid placed,
     // then every grid label shown.
     m_PanOffset = {0.0f, 0.0f, 0.0f};
-    SetMapMeshTransform(m_ViewMode, 1.0f); // FUN_004963d0
-    PlaceItems();                        // FUN_00496600
-    PlaceGridLabels();                   // FUN_0049fbf0
+    SetMapMeshTransform(m_ViewMode, 1.0f);
+    PlaceItems();
+    PlaceGridLabels();
     for (int index = 0; index < 8; ++index)
         m_GridLetters[index]->Show();
     for (int index = 0; index < 8; ++index)
         m_GridNumbers[index]->Show();
 }
 
+// Retail: 0x0049e550
 void CNNNavMap::EnterUniverseView()
 {
-    // FUN_0049e550.
     m_ViewMode = NAV_MAP_VIEW_UNIVERSE;
     if (g_NavMapFilterMode == NAV_MAP_FILTER_LEGEND || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
         SetFilterMode(NAV_MAP_FILTER_PHYSICAL);
@@ -394,8 +393,8 @@ void CNNNavMap::EnterUniverseView()
     for (int index = 0; index < 0x63; ++index)
         m_BestPathItems[index] = nullptr;
 
-    BuildUniverseItems(); // FUN_004915b0
-    AddPlayerMarker();    // FUN_00491410
+    BuildUniverseItems();
+    AddPlayerMarker();
 
     // The player marker onto the player's system's star (no null test of
     // m_PlayerItem or of the star's system, as in retail).
@@ -431,7 +430,7 @@ void CNNNavMap::EnterUniverseView()
     // No pan, the items placed, the grid hidden, the title "Universe"
     // (ids 0x505).
     m_PanOffset = {0.0f, 0.0f, 0.0f};
-    PlaceItems(); // FUN_00496600
+    PlaceItems();
     for (int index = 0; index < 8; ++index)
         m_GridLetters[index]->Hide();
     for (int index = 0; index < 8; ++index)
@@ -446,7 +445,7 @@ void CNNNavMap::EnterUniverseView()
 void CNNNavMap::SyncSidePanels()
 {
     // FUN_004a1620 -- not while a slide runs.
-    if (CButtonMover::IsActive()) // FUN_0055e280
+    if (CButtonMover::IsActive())
         return;
 
     // The eight waypoint / abort controls, scanned up to the first null.
@@ -488,16 +487,16 @@ void CNNNavMap::SyncSidePanels()
         anyShown = 1;
 
     if (anyShown != m_SidePanelsOpen)
-        SlideSidePanels(anyShown); // FUN_004a0a70
+        SlideSidePanels(anyShown);
 }
 
+// Retail: 0x004a0a70
 void CNNNavMap::SlideSidePanels(unsigned char open)
 {
-    // FUN_004a0a70.
     if (open == m_SidePanelsOpen)
         return;
-    PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_EXPAND);         // FUN_005645c0(5)
-    CButtonMover::Start(0.4f);           // FUN_0055e120(0.4)
+    PlayOrRewindUISoundSlot(UI_SOUND_NAV_MAP_EXPAND);
+    CButtonMover::Start(0.4f);
     m_SidePanelsOpen = open;
 
     // The two side windows (z -0.22). Opening, the

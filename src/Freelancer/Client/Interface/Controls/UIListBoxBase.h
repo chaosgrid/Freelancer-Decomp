@@ -24,27 +24,20 @@ class CUIListBoxBase : public CWin3D  // retail: ListBox
 public:
     // FUN_005a2100
     CUIListBoxBase();
-    // FUN_005a1fe0
     ~CUIListBoxBase() override;
 
-    // slot 4 FUN_005a26a0
     bool HitTest(Vector const* ray) override;
-    // slot 9 LAB_005a2070
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_005a2230
     void Update() override;
-    // slot 13 LAB_005a2360
     void Draw() override;
-    // slot 14 LAB_0059c8b0
     void MouseOver(Vector const* ray) override;
-    // slot 19 FUN_005a2710
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
-    // FUN_005a1eb0 (thiscall, RET 8) -- replace the text of an existing row.
+    // Replace the text of an existing row.
     bool SetItemText(int index, wchar_t const* text);
-    // FUN_005a1f20 (thiscall, RET 4) -- the data word of a row, 0 when out of range.
+    // The data word of a row, 0 when out of range.
     int GetItemData(int index);
-    // FUN_005a1f50 (thiscall, RET 8) -- append a row; its index, or -1 when full.
+    // Append a row; its index, or -1 when full.
     int AddItem(wchar_t const* text, int data);
 
 
@@ -55,23 +48,23 @@ public:
     int HighlightIndex;
 
     IFont* Font;                            // +0x084 -- "ListText"
-    float TextScale;                        // +0x088 -- 0.002f
+    float TextScale;
     int ItemData[0x100];                    // +0x08c -- never initialised by the ctor
     CFontStringChild* Items[0x100];          // +0x48c -- created on demand
 
-    int FirstVisible;                       // +0x88c
+    int FirstVisible;
 
     // The original has two floats here (+0x890, +0x894) that the constructor zeroes, Update()
     // advances by the frame time and MouseOver() sets to 10.0f; nothing else reads them.
 
     float Width;                            // +0x898 -- world units
-    float Height;                           // +0x89c
-    unsigned char DrawFrame;               // +0x8a0
-    unsigned char DrawRowRules;            // +0x8a1
-    unsigned char Selectable;              // +0x8a2
-    int ItemCount;                          // +0x8a4
-    int VisibleRows;                        // +0x8a8
-    int SelectedIndex;                      // +0x8ac
+    float Height;
+    unsigned char DrawFrame;
+    unsigned char DrawRowRules;
+    unsigned char Selectable;
+    int ItemCount;
+    int VisibleRows;
+    int SelectedIndex;
 
 private:
     // The shared body of SetItemText / AddItem.

@@ -11,9 +11,9 @@
 #include <cstring>
 
 #include "ivp_compact_surface.h"
-#include "ivp_mindist_minimize.h"          // IVP_Cache_Ledge_Point
+#include "ivp_mindist_minimize.h"
 #include "../ivp_physics/ivp_real_object.h" // IVP_NarrowPhaseCacheSlot (the cache object)
-#include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (FUN_0635d3e0)
+#include "../ivp_utility/ivp_u_bigvector.h"
 #include "../ivp_utility/ivp_core_trap.h"   // IVP_CoreTrap: retail's `MOV dword ptr [0],0`
 
 // Helpers local to this file.
@@ -32,7 +32,8 @@ namespace
                                         -1.0e-6f, 1.0e-6f, 0.999999f, 1.000001f };
 } // namespace
 
-// FUN_0635b150, cdecl. b = P1 - p is spilled as floats; e and a stay double.
+// B = P1 - p is spilled as floats; e and a stay double.
+// Retail: 0x0635b150
 void IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(const IVP_Compact_Ledge* Ledge,
                                                            const IVP_Compact_Edge* Edge,
                                                            const IVP_U_Point* Point,
@@ -57,7 +58,8 @@ void IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(const IVP_Compact_Led
     OutResult->Checks[1] = (float)((Ez * Bz + Ey * By) + Bx * Ex);
 }
 
-// FUN_0635ba10, cdecl. |d x e|^2 / |e|^2, with retail's mixed float/double intermediates.
+// |d x e|^2 / |e|^2, with retail's mixed float/double intermediates.
+// Retail: 0x0635ba10
 double IVP_Compact_Ledge_Solver::quad_dist_edge_to_point_K_space(const IVP_Compact_Ledge* Ledge,
                                                                  const IVP_Compact_Edge* Edge,
                                                                  const IVP_U_Point* Point)
@@ -88,9 +90,10 @@ double IVP_Compact_Ledge_Solver::quad_dist_edge_to_point_K_space(const IVP_Compa
     return QuadCross * InvQuadLength;
 }
 
-// FUN_0635bb40, cdecl. Inside the triangle (sign-bit test on the three QR checks, so -0.0 counts
+// Inside the triangle (sign-bit test on the three QR checks, so -0.0 counts
 // as negative) returns the squared plane distance; otherwise the minimum over edges 2, 1, 0 of
 // the vertex or edge distance, kept as float. Unordered compares count as "less".
+// Retail: 0x0635bb40
 double IVP_Compact_Ledge_Solver::calc_qlen_PF_F_space(const IVP_Compact_Ledge* Ledge,
                                                       const IVP_Compact_Triangle* Triangle,
                                                       const IVP_U_Point* Point)
@@ -114,7 +117,7 @@ double IVP_Compact_Ledge_Solver::calc_qlen_PF_F_space(const IVP_Compact_Ledge* L
         return Height * ((1.0 / QuadNormal) * Height);
     }
 
-    float Best = 1e20f; // 0x60ad78ec
+    float Best = 1e20f;
     const IVP_Compact_Edge* Edge = Triangle->GetEdge(2);
     for (int Count = 3; Count != 0; --Count, --Edge)
     {
@@ -145,7 +148,8 @@ double IVP_Compact_Ledge_Solver::calc_qlen_PF_F_space(const IVP_Compact_Ledge* L
     return Best;
 }
 
-// FUN_0635aba0: recurses into left sons, iterates along right sons, appends each terminal ledge.
+// Recurses into left sons, iterates along right sons, appends each terminal ledge.
+// Retail: 0x0635aba0
 void IVP_Compact_Ledge_Solver::get_all_ledges(const IVP_Compact_Ledgetree_Node* Node,
                                               IVP_SurfaceManager_OutList* OutLedges)
 {
@@ -157,12 +161,12 @@ void IVP_Compact_Ledge_Solver::get_all_ledges(const IVP_Compact_Ledgetree_Node* 
 
     const IVP_Compact_Ledge* Ledge = Node->get_compact_ledge();
     if (!(OutLedges->Count < OutLedges->Capacity))
-        OutLedges->grow(); // FUN_0635d3e0
+        OutLedges->grow();
     OutLedges->Elems[OutLedges->Count] = const_cast<IVP_Compact_Ledge*>(Ledge);
     OutLedges->Count = OutLedges->Count + 1;
 }
 
-// FUN_0635abf0.
+// Retail: 0x0635abf0
 void IVP_Compact_Ledge_Solver::get_all_ledges(const IVP_Compact_Surface* Surface,
                                               IVP_SurfaceManager_OutList* OutLedges)
 {
@@ -171,8 +175,9 @@ void IVP_Compact_Ledge_Solver::get_all_ledges(const IVP_Compact_Surface* Surface
 
 // ---- helpers of IVP_Mindist_Minimize_Solver ----
 
-// FUN_0635ae60, cdecl. Point of CacheP's ledge -> world (cache_object + 0x1c) -> CacheOther's
+// Point of CacheP's ledge -> world (cache_object + 0x1c) -> CacheOther's
 // object space. The x and y partial sums are spilled as floats, z stays double throughout.
+// Retail: 0x0635ae60
 void IVP_Compact_Ledge_Solver::calc_pos_other_space(const IVP_Compact_Edge* P, const IVP_Cache_Ledge_Point* CacheP,
                                                     const IVP_Cache_Ledge_Point* CacheOther, IVP_U_Point* OutPos)
 {
@@ -202,7 +207,7 @@ void IVP_Compact_Ledge_Solver::calc_pos_other_space(const IVP_Compact_Edge* P, c
                                       (double)(O.rows[0].k[2]) * Dx);
 }
 
-// FUN_0635bcc0, cdecl.
+// Retail: 0x0635bcc0
 double IVP_Compact_Ledge_Solver::quad_dist_edge_start_to_point(const IVP_Compact_Ledge* Ledge,
                                                                const IVP_Compact_Edge* Edge, const IVP_U_Point* Point)
 {
@@ -213,7 +218,8 @@ double IVP_Compact_Ledge_Solver::quad_dist_edge_start_to_point(const IVP_Compact
     return (Dz * Dz + Dy * Dy) + Dx * Dx;
 }
 
-// FUN_0635bd10, cdecl. s[0] < 0 or unordered picks the edge start, otherwise the next start.
+// S[0] < 0 or unordered picks the edge start, otherwise the next start.
+// Retail: 0x0635bd10
 double IVP_Compact_Ledge_Solver::calc_qlen_PK_K_space(const IVP_U_Point* Point, const IVP_Compact_Ledge* Ledge,
                                                       const IVP_Compact_Edge* Edge)
 {
@@ -234,8 +240,9 @@ void IVP_Compact_Ledge_Solver::give_world_coords_AT(const IVP_Compact_Edge* Edge
     Cache->cache_object->transform_slot_to_world_space(reinterpret_cast<const IVP_U_Point*>(Point), OutWorld);
 }
 
-// FUN_0635af70, cdecl. Rotates by M, then by O transposed; double throughout, each output
+// Rotates by M, then by O transposed; double throughout, each output
 // rounded only at its store.
+// Retail: 0x0635af70
 void IVP_Compact_Ledge_Solver::transform_vec_other_space(const IVP_U_Point* Vec, const IVP_Cache_Ledge_Point* CacheIn,
                                                          const IVP_Cache_Ledge_Point* CacheOther, IVP_U_Point* OutVec)
 {
@@ -253,7 +260,8 @@ void IVP_Compact_Ledge_Solver::transform_vec_other_space(const IVP_U_Point* Vec,
     OutVec->k[2] = (float)((W2 * O.rows[2].k[2] + O.rows[1].k[2] * W1) + O.rows[0].k[2] * W0);
 }
 
-// FUN_0635b030, cdecl. Same rounding points as calc_pos_other_space, on the point passed in.
+// Same rounding points as calc_pos_other_space, on the point passed in.
+// Retail: 0x0635b030
 void IVP_Compact_Ledge_Solver::transform_pos_other_space(const IVP_U_Float_Point* Pos, const IVP_Cache_Ledge_Point* CacheIn,
                                                          const IVP_Cache_Ledge_Point* CacheOther, IVP_U_Point* OutPos)
 {
@@ -282,7 +290,8 @@ void IVP_Compact_Ledge_Solver::transform_pos_other_space(const IVP_U_Float_Point
                                       (double)(O.rows[0].k[2]) * Dx);
 }
 
-// FUN_0635b8d0, cdecl. Plane through start(edge), start(prev), start(next), normized.
+// Plane through start(edge), start(prev), start(next), normized.
+// Retail: 0x0635b8d0
 void IVP_Compact_Ledge_Solver::calc_hesse_object(const IVP_Compact_Edge* Edge, const IVP_Compact_Ledge* Ledge,
                                                  IVP_U_Point* OutHesse)
 {
@@ -294,8 +303,9 @@ void IVP_Compact_Ledge_Solver::calc_hesse_object(const IVP_Compact_Edge* Edge, c
     OutHesse->normize_plane();
 }
 
-// FUN_0635b940, cdecl. (P1 - P0) x (P2 - P0) with P1 / P2 the next / prev
+// (P1 - P0) x (P2 - P0) with P1 / P2 the next / prev
 // edge's start; b = P2 - P0 is spilled as floats, a stays double.
+// Retail: 0x0635b940
 void IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(const IVP_Compact_Edge* Edge,
                                                                   const IVP_Compact_Ledge* Ledge,
                                                                   IVP_U_Point* OutNormal)
@@ -327,7 +337,7 @@ void IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(const IVP_Compact_L
                                                              const IVP_U_Point* Point,
                                                              IVP_Unscaled_QR_Result* OutResult)
 {
-    static const int SlotTable[5] = { 0, 2, 1, 0, 2 }; // DAT_063ee500 bytes / 4
+    static const int SlotTable[5] = { 0, 2, 1, 0, 2 };
 
     const IVP_Compact_Triangle* Triangle = Edge->GetCompactTriangle();
     const IVP_U_Float_Point* T0 = Ledge->GetPoint(Triangle->GetEdge(0));
@@ -368,7 +378,8 @@ void IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(const IVP_Compact_L
     Out[SlotTable[K + 2]] = (float)(X);
 }
 
-// FUN_0635b3b0, thiscall. Store order (and the y, z, x component order) follows retail.
+// Store order (and the y, z, x component order) follows retail.
+// Retail: 0x0635b3b0
 IVP_KK_Input::IVP_KK_Input(const IVP_Compact_Edge* KIn, const IVP_Compact_Edge* LIn, const IVP_Cache_Ledge_Point* CacheKIn,
                            const IVP_Cache_Ledge_Point* CacheLIn)
 {
@@ -464,7 +475,7 @@ int32_t IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(const IVP_KK_Input* In, 
         return 1;
     }
 
-    float MinQuadDist = 1.0e20f; // 0x60ad78ec
+    float MinQuadDist = 1.0e20f;
     const IVP_Compact_Ledge* const LedgeL = In->cache_L->compact_ledge;
     for (int32_t I = 0; I < 11; ++I)
     {
@@ -547,7 +558,7 @@ double IVP_Compact_Ledge_Solver::calc_qlen_KK(const IVP_Compact_Edge* K, const I
     }
 
     const IVP_Compact_Edge* const EdgesOfL[2] = { L, L->GetNextEdge() };
-    float MinQuadDist = 1.0e20f; // 0x60ad78ec
+    float MinQuadDist = 1.0e20f;
     for (int32_t I = 0; I < 2; ++I)
     {
         IVP_U_Point Pos;

@@ -42,7 +42,7 @@ namespace
     const unsigned int BINI_MAGIC = 0x494E4942; // 'BINI'
     const unsigned int BINI_HEADER_BYTES = 0xC;
     const unsigned int BINI_PARAM_BYTES = sizeof(BiniParam); // 5
-    const char g_EmptyC[] = ""; // .rdata:063997b0
+    const char g_EmptyC[] = "";
 
     char g_StringIndexScratch[0x400];
 
@@ -321,9 +321,9 @@ void __cdecl RegisterLoadingScreen(ILoadingScreen* screen)
     g_LoadingScreen = screen;
 }
 
+// Retail: 0x06311430
 void __cdecl RefreshLoadingProgress()
 {
-    // 06311430.
     if (g_LoadingScreen == nullptr)
         return;
     g_LoadingScreen->Refresh();
@@ -558,18 +558,18 @@ void INIReader::Reset()
     m_Text.Seek(0);
 }
 
+// Retail: 0x0630f6f0
 void INIReader::Seek(unsigned int pos)
 {
-    // .text:0630f6f0.
     if (m_BiniFlag)
         m_Bini.Seek(pos);
     else
         m_Text.Seek(pos);
 }
 
+// Retail: 0x0630f740
 unsigned int INIReader::Tell() const
 {
-    // .text:0630f740.
     if (m_BiniFlag)
         return m_Bini.Tell();
     return m_Text.Tell();
@@ -667,9 +667,9 @@ bool INIReader::ReadBiniHeader()
     return true;
 }
 
+// Retail: 0x06310070
 bool INIReader::ReadHeader()
 {
-    // .text:06310070.
     if (m_BiniFlag)
         return ReadBiniHeader();
     return ReadTextHeader();
@@ -742,9 +742,9 @@ bool INIReader::ReadValue()
     return true;
 }
 
+// Retail: 0x06310250
 bool INIReader::FindHeader(char const* name)
 {
-    // .text:06310250.
     Reset();
     while (ReadHeader())
     {
@@ -786,9 +786,9 @@ char const* INIReader::GetNamePtr()
     return m_ValueName;
 }
 
+// Retail: 0x06310040
 char const* INIReader::GetFileName() const
 {
-    // .text:06310040.
     if (m_BiniFlag)
         return m_Bini.GetFileName();
     return m_Text.GetFileName();
@@ -841,9 +841,9 @@ unsigned int INIReader::GetNumParameters() const
     return count;
 }
 
+// Retail: 0x06310560
 bool INIReader::IsValueEmpty(unsigned int index)
 {
-    // .text:06310560.
     if (m_BiniFlag)
     {
         if (m_Bini.m_Value != nullptr && index < m_Bini.m_Value->ParamCount)
@@ -904,9 +904,9 @@ bool INIReader::GetValueBool(unsigned int index)
     return false;
 }
 
+// Retail: 0x063107c0
 int INIReader::GetValueInt(unsigned int index)
 {
-    // .text:063107c0.
     if (m_BiniFlag)
     {
         if (m_Bini.m_Value == nullptr)
@@ -973,17 +973,17 @@ double INIReader::GetValueFloat(unsigned int index)
     return ValueAsNumber(index);
 }
 
+// Retail: 0x06310a30
 char const* INIReader::GetValueString(unsigned int index)
 {
-    // .text:06310a30.
     if (m_BiniFlag)
         return m_Bini.FormatParam(index);
     return StringIndex(m_ValueParams, index);
 }
 
+// Retail: 0x06310b70
 char const* INIReader::GetValueString()
 {
-    // .text:06310b70.
     if (m_BiniFlag)
         return m_Bini.JoinParams();
     return m_ValueParams;

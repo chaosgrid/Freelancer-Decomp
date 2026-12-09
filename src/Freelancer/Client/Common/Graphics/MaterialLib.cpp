@@ -8,11 +8,11 @@
 
 #include "MaterialLib.h"
 
-#include "Core/PerfOptions.h"      // GetPerfOptionSlot (FUN_005b3510)
+#include "Core/PerfOptions.h"
 #include "DACOM/DACOM.h"
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
-#include "GameFlow/RoomControl.h"   // CRoomRuntime::LightObject (FUN_0044ae80)
+#include "GameFlow/RoomControl.h"
 #include "ReadFile/ReadFile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
@@ -24,7 +24,6 @@
 
 namespace Archetype
 {
-    // Retail size 0x18.
     struct CliMaterialEntry
     {
         unsigned long PathCRC;
@@ -34,11 +33,12 @@ namespace Archetype
         void* MatAnimHandle;
         int RefCount;
 
-        // FUN_0041acf0 — init probe/entry fields from path CRC.
+        // Init probe/entry fields from path CRC.
         void Init(char const* path);
     };
 
-    // FUN_0041acf0 — init probe/entry fields from path CRC.
+    // Init probe/entry fields from path CRC.
+    // Retail: 0x0041acf0
     void CliMaterialEntry::Init(char const* path)
     {
         PathCRC = DACOM_CRC::GetCRC32(path);
@@ -280,10 +280,10 @@ namespace Archetype
         return entry;
     }
 
+    // Retail: 0x0041af40
     int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum)
     {
-        // FUN_0041af40.
         int count = 0;
         if (paths == nullptr)
             return count;
@@ -306,8 +306,9 @@ namespace Archetype
         return count;
     }
 
-    // FUN_0041afd0 — force-realize one cache entry (Slot10 walk). Not a release. No library
+    // Force-realize one cache entry (Slot10 walk). Not a release. No library
     // null test.
+    // Retail: 0x0041afd0
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry)
     {
         if (entry == nullptr)
@@ -324,6 +325,7 @@ namespace Archetype
         return 0;
     }
 
+    // Retail: 0x0041b030
     int ReleaseMaterialEntrySlot(CliMaterialEntry** slot)
     {
         int remaining = -1;
@@ -391,7 +393,7 @@ namespace
     struct CRoomBatcherSink final : public IMaterialBatcherEvents
     {
     private:
-        unsigned long m_RefCount; // +0x04 DAT_006166c0
+        unsigned long m_RefCount;
 
     public:
         CRoomBatcherSink()
@@ -412,9 +414,9 @@ namespace
             return GR_INTERFACE_UNSUPPORTED;
         }
 
+        // Retail: 0x0051e8e0
         unsigned long DACOM_API AddRef() override
         {
-            // LAB_0051e8e0.
             ++m_RefCount;
             return m_RefCount;
         }
@@ -433,21 +435,21 @@ namespace
             return 0;
         }
 
+        // Retail: 0x00451370
         void DACOM_API BeginFlush(unsigned char /*Clear*/) override
         {
-            // LAB_00451370.
         }
 
+        // Retail: 0x00451370
         void DACOM_API EndFlush(unsigned char /*Clear*/) override
         {
-            // LAB_00451370.
         }
 
         void DACOM_API BeginRecord(void* /*Material*/, void* object, void* room) override;
 
+        // Retail: 0x0041a630
         void DACOM_API EndRecord(void* /*Material*/, void* /*Object*/, void* /*Room*/) override
         {
-            // LAB_0041a630.
         }
     };
 
@@ -462,7 +464,8 @@ namespace
     }
 } // namespace
 
-// FUN_0041a670 -- observer on, the room pass flag up.
+// Observer on, the room pass flag up.
+// Retail: 0x0041a670
 void RoomBatcherBegin()
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
@@ -473,7 +476,8 @@ void RoomBatcherBegin()
     batcher->SetEvents(static_cast<IMaterialBatcherEvents*>(&g_RoomBatcherSink));
 }
 
-// FUN_0041a6b0 -- flag down, flush every bin (so the sink sees each record), observer off.
+// Flag down, flush every bin (so the sink sees each record), observer off.
+// Retail: 0x0041a6b0
 void RoomBatcherEnd()
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;
@@ -495,7 +499,8 @@ void RoomBatcherTagObject(CRoomRuntime* room, CRoomObject* object)
     batcher->SetRecordTagContext(room);
 }
 
-// FUN_0041a720 -- untag.
+// Untag.
+// Retail: 0x0041a720
 void RoomBatcherUntagObject()
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;

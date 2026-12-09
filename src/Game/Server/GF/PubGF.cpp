@@ -17,7 +17,7 @@
 #include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
 #include "Common/NewCharDB.h"
-#include "Common/RTCSlider.h"   // RtcSlider::get_slider (pub::GF::GetRtcPerformanceSlider)
+#include "Common/RTCSlider.h"
 #include "RPC/IClient.h"
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"

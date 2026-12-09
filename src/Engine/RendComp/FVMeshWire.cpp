@@ -24,10 +24,11 @@ public:
 
 private:
     VwireDataHeader* m_Blob;     // +0x04 the whole VWireData leaf, owned
-    unsigned long m_RefCount;     // +0x08
+    unsigned long m_RefCount;
 
 public:
-    // LAB_06c304f0: table {"1.11_IVMeshWire", 0}; hit -> AddRef, *Out = this, 0; miss -> 0, -3.
+    // Table {"1.11_IVMeshWire", 0}; hit -> AddRef, *Out = this, 0; miss -> 0, -3.
+    // Retail: 0x06c304f0
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
         if (std::strcmp(Iids::g_VMeshWire, iid) != 0)
@@ -40,7 +41,7 @@ public:
         return GR_OK;
     }
 
-    // FUN_06c305a0.
+    // Retail: 0x06c305a0
     unsigned long DACOM_API AddRef() override
     {
         m_RefCount += 1;
@@ -116,8 +117,8 @@ public:
     struct CInner : public IDAComponent
     {
     private:
-        unsigned long m_RefCount; // +0x20
-        CFVMeshWire* m_Owner;      // +0x24
+        unsigned long m_RefCount;
+        CFVMeshWire* m_Owner;
 
     public:
         void Init(CFVMeshWire* owner)
@@ -190,7 +191,7 @@ public:
         return m_Outer->Release();
     }
 
-    // FUN_06c2f5e0.
+    // Retail: 0x06c2f5e0
     int DACOM_API Initialize() override
     {
         return 0;
@@ -201,19 +202,21 @@ public:
     int DACOM_API DestroyArchetype(ArchetypeIndex archetype) override;
     int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* name, void** out) override;
 
-    // LAB_06c2fb40.
+    // Retail: 0x06c2fb40
     int DACOM_API CreateInstance(InstanceIndex /*Instance*/, ArchetypeIndex /*Archetype*/) override
     {
         return 0;
     }
 
-    // FUN_06c2fb50: empty, EAX undefined in retail; 0 here.
+    // Empty, EAX undefined in retail; 0 here.
+    // Retail: 0x06c2fb50
     int DACOM_API DestroyInstance(InstanceIndex /*Instance*/) override
     {
         return 0;
     }
 
-    // LAB_06c2da60: empty, EAX undefined in retail; 0 here.
+    // Empty, EAX undefined in retail; 0 here.
+    // Retail: 0x06c2da60
     int DACOM_API UpdateInstance(InstanceIndex /*Instance*/, void* /*Arg*/) override
     {
         return 0;
@@ -228,9 +231,10 @@ public:
     }
 };
 
-// LAB_06c305f0: table {"1.11_IEngineComponent", 0}, {"1.11_IAggregateComponent", 0}; a hit
+// Table {"1.11_IEngineComponent", 0}, {"1.11_IAggregateComponent", 0}; a hit
 // AddRefs through the main vtable (so the outer) and hands out the component; a miss writes 0
 // and returns -3.
+// Retail: 0x06c305f0
 Genresult DACOM_API CFVMeshWire::CInner::QueryInterface(const char* iid, void** out)
 {
     if (std::strcmp(Iids::g_EngineComponent, iid) != 0 &&
@@ -245,15 +249,16 @@ Genresult DACOM_API CFVMeshWire::CInner::QueryInterface(const char* iid, void** 
     return GR_OK;
 }
 
-// LAB_06c306b0.
+// Retail: 0x06c306b0
 unsigned long DACOM_API CFVMeshWire::CInner::AddRef()
 {
     m_RefCount += 1;
     return m_RefCount;
 }
 
-// LAB_06c306c0: decrement when above 0; at 0 pin the count at 1, clear the archetype map
+// Decrement when above 0; at 0 pin the count at 1, clear the archetype map
 // (releasing every wrapper), free the owner, return 0.
+// Retail: 0x06c306c0
 unsigned long DACOM_API CFVMeshWire::CInner::Release()
 {
     if (m_RefCount > 0)
@@ -320,13 +325,14 @@ int DACOM_API CFVMeshWire::CreateArchetype(ArchetypeIndex archetype, IFileSystem
         }
     }
     wire->Release();
-    file->OpenNode(".."); // DAT_06c37250
+    file->OpenNode("..");
     return result;
 }
 
-// LAB_06c2fa20: look up the OLD archetype; on a hit the NEW key shares its wrapper
+// Look up the OLD archetype; on a hit the NEW key shares its wrapper
 // (the previous value released, the shared one AddRef'd). The blob is not copied. EAX is not
 // set on either path in retail; 0 here.
+// Retail: 0x06c2fa20
 int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, ArchetypeIndex oldArchetype)
 {
     const int oldKey = (int)((intptr_t)oldArchetype);
@@ -349,16 +355,18 @@ int DACOM_API CFVMeshWire::DuplicateArchetype(ArchetypeIndex newArchetype, Arche
     return 0;
 }
 
-// LAB_06c2f900: a present key is erased (its wrapper released). EAX is not set in
+// A present key is erased (its wrapper released). EAX is not set in
 // retail; 0 here.
+// Retail: 0x06c2f900
 int DACOM_API CFVMeshWire::DestroyArchetype(ArchetypeIndex archetype)
 {
     EraseArchetype((int)((intptr_t)archetype));
     return 0;
 }
 
-// LAB_06c2fac0: only "1.11_IVMeshWire" (exact 16-byte compare); a
+// Only "1.11_IVMeshWire" (exact 16-byte compare); a
 // wrong IID or an unknown archetype returns -1 with Out untouched. A hit AddRefs the wrapper.
+// Retail: 0x06c2fac0
 int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* name, void** out)
 {
     if (std::strcmp(name, Iids::g_VMeshWire) != 0)
@@ -372,8 +380,9 @@ int DACOM_API CFVMeshWire::QueryArchetype(ArchetypeIndex archetype, const char* 
     return 0;
 }
 
-// LAB_06c2fb60: the instance's archetype (IEngine +0x64, -1 -> -1), the handle
+// The instance's archetype (IEngine +0x64, -1 -> -1), the handle
 // released again (+0x3C), then this component's own QueryArchetype through the vtable.
+// Retail: 0x06c2fb60
 int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid, void** out)
 {
     ArchetypeIndex archetype = g_Engine->GetInstanceArchetype(instance);

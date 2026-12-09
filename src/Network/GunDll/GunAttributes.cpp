@@ -12,20 +12,20 @@
 #include <string.h>
 #include <wchar.h>
 
-// 0x1001b150
+// Retail: 0x1001b150
 GunAttribute::GunAttribute()
 {
     Name[0] = '\0';
     Value[0] = L'\0';
 }
 
-// 0x1001b160
+// Retail: 0x1001b160
 GunAttribute::GunAttribute(const GunAttribute& other)
 {
     Set(other.Name, other.Value);
 }
 
-// 0x1001b180
+// Retail: 0x1001b180
 HRESULT GunAttribute::Set(const char* nameIn, const wchar_t* valueIn)
 {
     if (nameIn == nullptr || valueIn == nullptr)
@@ -40,7 +40,7 @@ HRESULT GunAttribute::Set(const char* nameIn, const wchar_t* valueIn)
     return S_OK;
 }
 
-// 0x1001b200
+// Retail: 0x1001b200
 HRESULT GunAttribute::SetValue(const wchar_t* valueIn)
 {
     const unsigned long valueSize = (unsigned long)wcslen(valueIn) + 1;
@@ -51,7 +51,7 @@ HRESULT GunAttribute::SetValue(const wchar_t* valueIn)
     return S_OK;
 }
 
-// 0x1001b250
+// Retail: 0x1001b250
 HRESULT GunAttribute::GetValue(wchar_t* buffer, unsigned long size) const
 {
     if (size < ValueLength)
@@ -77,26 +77,26 @@ unsigned long __stdcall GunHashName(const char* name)
     return hash;
 }
 
-// 0x10004af0
+// Retail: 0x10004af0
 bool __stdcall GunCompareName(GunAttribute* attribute, const char* name)
 {
     return lstrcmpiA(attribute->Name, name) == 0;
 }
 
-// 0x10006140
+// Retail: 0x10006140
 void __stdcall GunDeleteAttribute(GunAttribute* attribute, void* context)
 {
     (void)context;
     delete attribute;
 }
 
-// 0x100069f0
+// Retail: 0x100069f0
 GunAttributeTable::GunAttributeTable(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, unsigned short size)
     : GunTable<GunAttribute, const char*>(hashIn, compareIn, touchIn, size)
 {
 }
 
-// 0x10006020
+// Retail: 0x10006020
 GunAttributeTable::~GunAttributeTable()
 {
     RemoveAll(GunDeleteAttribute, nullptr);
@@ -132,7 +132,7 @@ GunAttribute* GunAttributeTable::Find(const char* name)
     return nullptr;
 }
 
-// 0x1001b280
+// Retail: 0x1001b280
 HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
 {
     GunAttribute* attribute = Find(name);
@@ -160,7 +160,7 @@ HRESULT GunAttributeTable::SetAttribute(const char* name, const wchar_t* value)
     return result;
 }
 
-// 0x1001b3d0
+// Retail: 0x1001b3d0
 HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t** value)
 {
     if (name == nullptr || value == nullptr)
@@ -172,7 +172,7 @@ HRESULT GunAttributeTable::GetAttributePointer(const char* name, const wchar_t**
     return S_OK;
 }
 
-// 0x1001b480
+// Retail: 0x1001b480
 HRESULT GunAttributeTable::GetAttribute(const char* name, wchar_t* buffer, unsigned long size)
 {
     if (name == nullptr || buffer == nullptr)
@@ -183,7 +183,7 @@ HRESULT GunAttributeTable::GetAttribute(const char* name, wchar_t* buffer, unsig
     return attribute->GetValue(buffer, size);
 }
 
-// 0x1001b540
+// Retail: 0x1001b540
 HRESULT GunAttributeTable::HasAttribute(const char* name)
 {
     if (name == nullptr)
@@ -193,8 +193,9 @@ HRESULT GunAttributeTable::HasAttribute(const char* name)
     return S_OK;
 }
 
-// 0x1001b5e0. Removed nodes met on the way are unlinked; during a ForEach the attribute's node
+// Removed nodes met on the way are unlinked; during a ForEach the attribute's node
 // is only marked.
+// Retail: 0x1001b5e0
 HRESULT GunAttributeTable::RemoveAttribute(const char* name)
 {
     if (name == nullptr)
@@ -235,7 +236,7 @@ HRESULT GunAttributeTable::RemoveAttribute(const char* name)
     return GUN_E_ATTRIBUTENOTFOUND;
 }
 
-// 0x1001b700
+// Retail: 0x1001b700
 HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
 {
     wchar_t text[0x20];
@@ -243,7 +244,8 @@ HRESULT GunAttributeTable::SetAttributeInt(const char* name, int value)
     return SetAttribute(name, text);
 }
 
-// 0x10006570. The copy is made first; when it cannot be allocated a null value is inserted.
+// The copy is made first; when it cannot be allocated a null value is inserted.
+// Retail: 0x10006570
 bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* node, void* destinationIn)
 {
     (void)node;
@@ -285,7 +287,7 @@ bool __stdcall GunAttributeTable::CopyAttribute(GunAttribute* attribute, Node* n
     return true;
 }
 
-// 0x1001bef0
+// Retail: 0x1001bef0
 HRESULT GunAttributeTable::CopyFrom(GunAttributeTable* source)
 {
     if (!source->ForEach(GunAttributeTable::CopyAttribute, this))
@@ -293,19 +295,19 @@ HRESULT GunAttributeTable::CopyFrom(GunAttributeTable* source)
     return S_OK;
 }
 
-// 0x10004b10
+// Retail: 0x10004b10
 unsigned long __stdcall GunHashItemID(unsigned long id)
 {
     return id;
 }
 
-// 0x10004b20
+// Retail: 0x10004b20
 bool __stdcall GunCompareItemID(GunAttributeTable* item, unsigned long id)
 {
     return id == item->ID;
 }
 
-// 0x10006150
+// Retail: 0x10006150
 void __stdcall GunDeleteItem(GunAttributeTable* item, void* context)
 {
     (void)context;
@@ -319,7 +321,7 @@ GunItemList::GunItemList(HashFn hashIn, CompareFn compareIn, TouchFn touchIn, un
 {
 }
 
-// 0x10004ba0
+// Retail: 0x10004ba0
 GunItemList::~GunItemList()
 {
     RemoveAll(GunDeleteItem, nullptr);
@@ -360,7 +362,7 @@ bool GunItemList::Insert(GunAttributeTable* item)
     return LinkFront(item, m_Hash(item->ID) & m_Mask);
 }
 
-// 0x10006730
+// Retail: 0x10006730
 bool __stdcall GunItemList::CopyItem(GunAttributeTable* item, Node* node, void* destinationIn)
 {
     (void)node;

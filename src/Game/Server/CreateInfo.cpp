@@ -11,12 +11,12 @@
 
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
-#include "Common/Csys.h"       // Matrix
+#include "Common/Csys.h"
 #include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, ComponentDesc (FUN_06d5ff70)
-#include "Common/IObjInspectImpl.h"      // IObjRW
-#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
-#include "Common/Reputation.h" // Reputation::Vibe::GetRank
-#include "X86Math/X86Math.h"           // CI3DMathEngine::MatrixToQuaternion
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/Reputation.h"
+#include "X86Math/X86Math.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
@@ -43,6 +43,7 @@ void Server_MatrixToQuat(Quaternion& out, Matrix const& in)
 
 // QuaternionToMatrix (+0x54) through the same engine, as inlined in CreateSolar /
 // CreateShip. No null test on the engine.
+// Retail: 0x06d8da08
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
 {
     Server_MathEngine()->QuaternionToMatrix(out, in);
@@ -52,7 +53,8 @@ void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
 // in CreateInfo.h: retail compiled them from a shared header into both Server.dll
 // and rpclocal.dll.
 
-// FUN_06d07690 -- CShipCreateInfo fill (cdecl).
+// CShipCreateInfo fill (cdecl).
+// Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
     // No null test on either argument or on the archetype.
@@ -130,9 +132,10 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     }
 }
 
-// FUN_06d07950 -- CSolarCreateInfo fill (cdecl); only caller StarSystem::AddPlayer's
+// CSolarCreateInfo fill (cdecl); only caller StarSystem::AddPlayer's
 // multiplayer solar walk. The ship fill minus everything ship-specific, plus two solar
 // bytes. Nothing is null-tested; the caller passes only solars.
+// Retail: 0x06d07950
 void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
 {
     info->ArchetypeNickname = solar->GetArchetype()->GetID();
@@ -181,8 +184,9 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     }
 }
 
-// FUN_06d07b90 -- the 0x48-byte LootDesc (cdecl). No null test on Desc, Loot, ContentsArch
+// The 0x48-byte LootDesc (cdecl). No null test on Desc, Loot, ContentsArch
 // or the archetype.
+// Retail: 0x06d07b90
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
     desc->LootID = loot->GetID();
@@ -211,8 +215,9 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     desc->Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
 
-// FUN_06d07c80 -- the shared CREATECOUNTER / CREATEMINE builder (cdecl). Its parameters sit
+// The shared CREATECOUNTER / CREATEMINE builder (cdecl). Its parameters sit
 // in the opposite registers from the loot builder's. No null tests.
+// Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile)
 {
@@ -230,7 +235,8 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Velocity = projectile->GetVelocity();
 }
 
-// FUN_06d07d40 -- CREATEGUIDED (cdecl). No null test on Info, Guided or the archetype.
+// CREATEGUIDED (cdecl). No null test on Info, Guided or the archetype.
+// Retail: 0x06d07d40
 void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided)
 {
     Archetype::CRootArchetype const* const arch = guided->GetArchetype();
@@ -251,8 +257,9 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->SubObjID = SUBOBJ_ID_NONE;
 }
 
-// FUN_06d08e80 -- ServerLootDesc's constructor. Position, orientation, velocity and +0x47
+// ServerLootDesc's constructor. Position, orientation, velocity and +0x47
 // are left alone.
+// Retail: 0x06d08e80
 void ServerLootDesc::Init()
 {
     LootID = 0;

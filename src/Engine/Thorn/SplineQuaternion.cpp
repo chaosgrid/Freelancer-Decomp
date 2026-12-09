@@ -19,7 +19,8 @@ namespace
 {
     const float QUAT_SIN_EPS = 0.001f;
 
-    // FUN_06f249c0: the foreign result is distinct, even if Dst aliases A/B.
+    // The foreign result is distinct, even if Dst aliases A/B.
+    // Retail: 0x06f249c0
     void CoreQuatMul(Quaternion& dst, const Quaternion& a, const Quaternion& b)
     {
         CI3DMathEngine* math = AcquireSplineCoreMathEngine();
@@ -49,9 +50,10 @@ namespace
         return blend;
     }
 
-    // LAB_06f34180: normalize then negate the tangent, normalize
+    // Normalize then negate the tangent, normalize
     // ExistingY x Forward, then negate normalize(RawFirstCross x ExistingX).
     // The two input columns are read before rotational output publication.
+    // Retail: 0x06f34180
     void NormalizeLookAtVector(Vector& lookAt)
     {
         const float one = 1.0f;
@@ -504,8 +506,9 @@ namespace
         CoreQuatMul(dst, center, expQ);
     }
 
-    // FUN_06f248c0: squad(q1,a,b,q2,t) = slerp(slerp(q1,q2,t), slerp(a,b,t), 2t(1-t))
+    // squad(q1,a,b,q2,t) = slerp(slerp(q1,q2,t), slerp(a,b,t), 2t(1-t))
     // None of the three slerp results is tested; the output is always stored.
+    // Retail: 0x06f248c0
     void QuatSquad(Quaternion& dst, const Quaternion& q1, const Quaternion& a, const Quaternion& b,
                    const Quaternion& q2, const float* t)
     {
@@ -520,6 +523,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f21770
 bool EvalCrOrientation(const Quaternion& q0, const Quaternion& q1, const Quaternion& q2,
                        const Quaternion& q3, float u, Quaternion& out)
 {

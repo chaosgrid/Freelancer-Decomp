@@ -9,16 +9,16 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/Csys.h"      // Matrix
-#include "Common/INIReader.h"       // Vector
-#include "Common/CmnMisc.h"      // PlayerTrailAvailable
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "Common/Csys.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
 #include <cstddef>
 
-#include "Common/DirectiveOps.h" // FaceKind
+#include "Common/DirectiveOps.h"
 
 class SystemManager;
 
@@ -116,17 +116,17 @@ public:
     // [-1.0f, +1.0f] (DAT_06399404 == -1.0f, DAT_0639a1d0 == +1.0f).
     void SetDirection(Vector const& offset) override;
 
-    // Slot 13, LAB_062c9530: `MOV byte [ECX+0x1d4],1; RET 4` -- an abort request Update()'s
+    // An abort request Update()'s
     // entry guard consumes; the throttle argument is unread.
     void SetThrottle(float throttle) override;
 
     // Slot 16 is 062ed730, an empty `RET 4`, replacing Behavior's FUN_062d2110.
     void SetAfterburner(bool on) override { (void)on; }
 
-    // Slot 21, LAB_062c89c0: clears m_TargetWatcher when its object's get_id() is Id.
+    // Clears m_TargetWatcher when its object's get_id() is Id.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // Slot 24, LAB_062c8a00: m_TargetWatcher's watched pointer minus 8, or null.
+    // m_TargetWatcher's watched pointer minus 8, or null.
     IObjRW const* GetTarget() override;
 
     // The same `Ptr ? Ptr - 8 : 0` the slot-24 body computes, kept as the non-virtual helper
@@ -150,8 +150,8 @@ private:
 
     // +0x68. Unlike the sibling behaviors, SetContext/OnDisengage never call it; only the
     // dtor clears its watcher (+0x7c).
-    CMoveIdea m_Move;    // +0x68.
-    CFaceIdea m_Face;    // +0xe0.
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
     // +0x1a0 (ctor .text:062c8934). Slot 0 in SetContext (.text:062c8b08), slot 4 in
     // OnDisengage (062c93b5) and Update (062c8f16), slot 1 in Update (062c8ec5).
     CAfterburnerIdea m_Afterburner;

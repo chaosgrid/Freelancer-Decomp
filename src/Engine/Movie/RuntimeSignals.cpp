@@ -17,7 +17,6 @@ namespace
     DWORD g_MovieTlsIndex = 0xFFFFFFFF;
 } // namespace
 
-// Retail size 0xc.
 struct MovieXcptAct
 {
     uint32_t Code;
@@ -71,7 +70,8 @@ struct MovieThreadData
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ad136e. The new per-thread block points at the exception-action table.
+    // The new per-thread block points at the exception-action table.
+    // Retail: 0x06ad136e
     void MovieInitPtd(MovieThreadData* ptd)
     {
         ptd->XcptActTab = g_MovieXcptAct;
@@ -102,7 +102,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad12fc. TlsAlloc, then the first per-thread block. 0 if either step fails.
+// TlsAlloc, then the first per-thread block. 0 if either step fails.
+// Retail: 0x06ad12fc
 int MovieInitThreadData()
 {
     MovieInitStaticLocks();
@@ -127,7 +128,8 @@ int MovieInitThreadData()
     return 1;
 }
 
-// FUN_06ad24de. errno lives at ptd + 8.
+// Errno lives at ptd + 8.
+// Retail: 0x06ad24de
 int* MovieErrnoSlot()
 {
     return &MovieGetPtd()->ErrnoValue;
@@ -136,7 +138,8 @@ int* MovieErrnoSlot()
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ad79e5. 12-byte records; the signal number is at +4. A miss is 0.
+    // 12-byte records; the signal number is at +4. A miss is 0.
+    // Retail: 0x06ad79e5
     MovieXcptAct* MovieFindXcpt(int signal, MovieXcptAct* table)
     {
         int count = g_MovieXcptCount;
@@ -314,7 +317,8 @@ namespace
         }
     }
 
-    // FUN_06ad5373. 1 when IsBadCodePtr says the pointer is code.
+    // 1 when IsBadCodePtr says the pointer is code.
+    // Retail: 0x06ad5373
     int MovieFilterIsCode(void* pointer)
     {
         if (IsBadCodePtr((FARPROC)pointer) != 0)
@@ -342,8 +346,9 @@ namespace
         return 0;
     }
 
-    // LAB_06ad531d. Install the filter and keep whatever was there before.
+    // Install the filter and keep whatever was there before.
     // .CRT$XI initializers are int(*)() and a nonzero return aborts DLL load.
+    // Retail: 0x06ad531d
     int __cdecl MovieInstallExceptionFilter()
     {
         g_MovieSavedFilter = SetUnhandledExceptionFilter(MovieUnhandledFilter);

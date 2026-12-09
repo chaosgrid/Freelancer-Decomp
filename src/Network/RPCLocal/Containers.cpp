@@ -84,8 +84,8 @@ namespace
 } // namespace
 
 // ===========================================================================
-// FUN_06d913e0
 // ===========================================================================
+// Retail: 0x06d913e0
 RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const {
     return m_List;
 }
@@ -142,6 +142,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06d91580
 void RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
     if (m_List == nullptr && BuildList() == nullptr) {
         return;
@@ -150,8 +151,9 @@ void RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
 }
 
 // ===========================================================================
-// FUN_06d91340 -- the handle's destructor
+// The handle's destructor
 // ===========================================================================
+// Retail: 0x06d91340
 void RPCEquipWireHandle::Destroy() {
     // The handle itself is not tested.
     if (m_List == nullptr) {
@@ -195,13 +197,14 @@ __declspec(dllexport) RPCEquipWireHandle::~RPCEquipWireHandle() {
 }
 
 // ===========================================================================
-// FUN_06d913f0 -- deep copy, `this` = the destination handle, argument = the source.
+// Deep copy, `this` = the destination handle, argument = the source.
 //
 // Retail bails out at once when the SOURCE has no list, lazily builds the destination list,
 // then per source node allocates a fresh 0x18 record (a null one skips the node), copies the
 // scalar fields -- including the byte at +0x0f -- and, when hardpointSize is non-zero, copies
 // the name up to its NUL.
 // ===========================================================================
+// Retail: 0x06d913f0
 void RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
     if (source->m_List == nullptr) {
         return;
@@ -257,8 +260,9 @@ void CRPCEquipListPacket::AssignEquipHandle(const RPCEquipWireHandle* source) {
 }
 
 // ===========================================================================
-// FUN_06d95d20 -- the inverse.
+// The inverse.
 // ===========================================================================
+// Retail: 0x06d95d20
 void CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
     if (EquipHandle != nullptr) {
         dest->Copy(EquipHandle);
@@ -266,9 +270,10 @@ void CRPCEquipListPacket::ExtractEquipHandle(RPCEquipWireHandle* dest) const {
 }
 
 // ===========================================================================
-// FUN_06d8c750 -- std::vector<EquipDesc> -> handle. With all clear only the UNequipped items
+// std::vector<EquipDesc> -> handle. With all clear only the UNequipped items
 // travel (the cargo half).
 // ===========================================================================
+// Retail: 0x06d8c750
 void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
                               const EquipDescVector* source,
                               bool all) {
@@ -306,8 +311,9 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
 }
 
 // ===========================================================================
-// FUN_06d84d60 -- handle -> std::vector<EquipDesc>
+// Handle -> std::vector<EquipDesc>
 // ===========================================================================
+// Retail: 0x06d84d60
 void RPCEquipDescVectorRelease(EquipDescVector* vector) {
     // Retail 06d84dca: _Destroy(first, last) then operator delete(first). EquipDesc owns no
     // heap (its hardpoint is an interned StringAlloc string).
@@ -320,6 +326,7 @@ void RPCEquipDescVectorRelease(EquipDescVector* vector) {
     vector->Cap = nullptr;
 }
 
+// Retail: 0x06d84d60
 __declspec(dllexport) void RPCEquipVectorFromHandle(EquipDescVector* dest,
                               const RPCEquipWireHandle* source) {
     const RPCEquipWireListHeader* header = source->GetList();
@@ -481,9 +488,10 @@ void RPCCollisionGroupList::Assign(const RPCCollisionGroupDescMirror* items,
     AssignRange(items, items + count);
 }
 
-// FUN_06d8f710 -- the payload list = source. Retail's self-assignment test (`payload ==
+// The payload list = source. Retail's self-assignment test (`payload ==
 // &source`) has no counterpart: both callers pass a packet the factory has just created, so
 // the destination is never the caller's list.
+// Retail: 0x06d8f710
 void CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>& source) {
     Wire.AssignRange(source.begin(), source.end());
 }
@@ -600,6 +608,7 @@ void RPCMissionObjectiveList::PushBack(RPCMissionObjectiveRecord* record) {
     ++Size;
 }
 
+// Retail: 0x06d8fc60
 __declspec(dllexport) const RPCMissionObjectiveRecord* RPCMissionObjectiveListAt(
     const RPCMissionObjectiveList* list, unsigned int index) {
     // 06d8fc60: the dummy (packet+0x40) is read untested.
@@ -636,8 +645,9 @@ namespace
     }
 } // namespace
 
-// 06d8505c: std::list assignment. The receiver's static has been cleared since the previous
+// std::list assignment. The receiver's static has been cleared since the previous
 // packet, so in practice only the append runs.
+// Retail: 0x06d8505c
 __declspec(dllexport) void RPCCollisionGroupListFromWire(std::list<CollisionGroupDesc>& dest,
                                    const RPCCollisionGroupList* source) {
     const RPCCollisionGroupNode* dummy = source->Head;
@@ -758,12 +768,12 @@ RPCCreateObjectHead::RPCCreateObjectHead() {
     ArchetypeNickname = 0;
     DockingBaseID = 0;
     VibeGroupID = 0;
-    IDs = nullptr;                                      // +0x44
-    IDCount = 0;                                        // +0x40
-    CostumeRightHand = 0;                                     // +0x3c
-    CostumeLeftHand = 0;                                     // +0x38
-    CostumeBody = 0;                                     // +0x34
-    CostumeHead = 0;                                     // +0x30
+    IDs = nullptr;
+    IDCount = 0;
+    CostumeRightHand = 0;
+    CostumeLeftHand = 0;
+    CostumeBody = 0;
+    CostumeHead = 0;
     VoiceID = 0;
     PosX = 0.0f;
     PosY = 0.0f;
@@ -789,7 +799,7 @@ RPCCreateObjectHead::~RPCCreateObjectHead() {
     }
 }
 
-// FUN_06d8c830.
+// Retail: 0x06d8c830
 void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
                                 const CEqObjCreateInfo& source) {
     wire->ObjID = source.ObjID;
@@ -831,7 +841,7 @@ void RPCCreateObjectHeaderWrite(RPCCreateObjectWire* wire,
     wire->Damage = source.Damage;
 }
 
-// FUN_06d84ed0.
+// Retail: 0x06d84ed0
 __declspec(dllexport) void RPCCreateObjectHeaderRead(CEqObjCreateInfo& dest,
                                const RPCCreateObjectWire* wire) {
     dest.ObjID = wire->ObjID;

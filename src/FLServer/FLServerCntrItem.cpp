@@ -19,7 +19,8 @@ CFLServerCntrItem::CFLServerCntrItem(REOBJECT* preo, CFLServerDoc* container)
 {
 }
 
-// .text:004066e0 — scalar deleting destructor; the body is CRichEditCntrItem's.
+// Scalar deleting destructor; the body is CRichEditCntrItem's.
+// Retail: 0x004066e0
 CFLServerCntrItem::~CFLServerCntrItem()
 {
 }

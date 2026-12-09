@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h" // Behavior
-#include "AI/Ideas/Idea.h"  // AfterburnerIdea
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
@@ -73,14 +73,13 @@ public:
     // and the target's speed squared is <= 400; else 2; 3 with +0x29. Stored at +0x0c.
     int OnEvaluateReadiness(float unused) override;
 
-    // Slot 7, LAB_062c9d20.
     int OnUpdate() override;
 
     // Slot 10, LAB_062c96e0 (RET 4): Op non-null and FUN_062e74a0(Sys+0x34, &Op.TargetId) non-null
     // -> StateFlags |= 2, true; else StateFlags &= ~2, false.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
-    // FUN_062c9810. Mode 0 aims at Target (or its subtarget),
+    // Mode 0 aims at Target (or its subtarget),
     // mode 1 picks a point m_StrafeDistance off to the side; both arms hand the point to the
     // MoveIdea and FaceIdea, and every path ends with m_StrafeMode = Mode.
     void SelectStrafePoint(StrafeMode mode, IObjInspect const* target);
@@ -96,7 +95,7 @@ private:
     Vector m_StrafeDir;          // +0x38. OnEngage: -column 2 of the ship's rotation.
     float m_ForwardExtent;       // +0x44. OnEngage: the watched object's archetype Min.z.
     StrafeMode m_StrafeMode;     // +0x48. Ctor, SetContext and OnEngage set START.
-    Vector m_StrafePoint;        // +0x4c
+    Vector m_StrafePoint;
     float m_AttackThrottle;           // +0x58. OnEngage: strafeParams.strafeAttackThrottle (MoveIdea
                                  // scale when the bearing to the target is below pi/8).
     float m_TurnThrottle;            // +0x5c. OnEngage: strafeParams.strafeTurnThrottle.

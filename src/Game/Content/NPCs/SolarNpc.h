@@ -3,14 +3,14 @@
 // m_SystemInfo's full load (TU58 FUN_06f748a0) builds one per [Object] and appends it to
 // CSystemInfo +0x88. The code is in SolarNpc.cpp.
 //
-// Retail: Content.dll, TU24 (06ed5390-06ed5a70).
+// Retail: Content.dll.
 
 #pragma once
 
 #include "ContentSpaceObj.h"
-#include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
+#include "Core/ContentPlayerState.h"
 #include "Common/Watchable.h"
-#include "Common/PubAI.h"           // pub::AI::Personality, pub::AI::ContentCallback
+#include "Common/PubAI.h"
 
 class INIReader;
 
@@ -25,7 +25,7 @@ struct CSolarNpcDesc : public CCommReferrable, public CContentSpaceObjParams
     unsigned int ReputationGroup = 0xffffffff; // +0x46c "reputation" (GetReputationGroup)
 };
 
-// FUN_06ed5590: returns false only when no key matched (the CommReferrable fallback
+// Returns false only when no key matched (the CommReferrable fallback
 // included).
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc);
 
@@ -48,22 +48,20 @@ public:
     // sdd 06ed5910 -> FUN_06eb7230 (the TU20 dtor only).
     ~CSolarNpc() override = default;
 
-    // Slot 1, 06ed59f0. TODO: slot name unknown.
+    // TODO: slot name unknown.
     virtual bool IsInCombat();
 
     // ContentCallback +0x1c, 06ed5a00.
     void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
 
-    // FUN_06ed5940.
     void DeleteReputationHandle();
-    // FUN_06ed5960.
     void SubmitPersonalityState(bool submit);
 
 private:
     // +0x164: 0 from the ctor; combat_state_notification stores (Type == 0).
     // TODO: meaning of the CSN type values unknown.
     bool m_InCombat = false;
-    int m_StateGraph;                          // +0x168
-    pub::AI::Personality m_Personality;        // +0x16c
-    bool m_HasPersonality;                    // +0x544
+    int m_StateGraph;
+    pub::AI::Personality m_Personality;
+    bool m_HasPersonality;
 };

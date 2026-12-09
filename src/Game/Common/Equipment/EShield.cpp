@@ -12,15 +12,15 @@
 #include "Common/AnimDB.h"
 
 #include "Common/Object.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
-#include "Common/WeaponModDB.h"  // WeaponModDBGetShieldMod (CEShield::GetWeaponModifier)
+#include "Common/WeaponModDB.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h"
-#include "Common/Timing.h"   // Timing::GetGlobalTime
+#include "Common/Timing.h"
 #include "Common/Universe.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -135,13 +135,11 @@ void CEShieldGenerator::LinkShield(CEShield* shield)
 
 bool CEShieldGenerator::IsLinked() const
 {
-    // RVA 0x3bc40
     return m_LinkedShield != nullptr;
 }
 
 void CEShieldGenerator::UnLinkShield()
 {
-    // RVA 0x3cf70
     if (m_LinkedShield != nullptr)
     {
         m_LinkedShield->RemGen(this);
@@ -257,9 +255,9 @@ bool CEShield::CanActivate() const
     return true;
 }
 
+// Retail: 0x0629cad0
 bool CEShield::ActivateInternal(bool on)
 {
-    // FUN_0629cad0
     if (m_Online == (unsigned char)(on))
         return m_Online != 0;
 
@@ -279,7 +277,6 @@ bool CEShield::ActivateInternal(bool on)
 
 bool CEShield::Activate(bool on)
 {
-    // RVA 0x3c190
     CEquip::Activate(on);
     if (IsActive())
     {
@@ -294,7 +291,6 @@ bool CEShield::Activate(bool on)
 
 bool CEShield::Update(float dt, unsigned flags)
 {
-    // RVA 0x3c020
     if (!IsFunctioning() && IsActive() && CanActivate())
     {
         Notify(INotify::SHIELD_CAN_REACTIVATE, nullptr);
@@ -305,7 +301,6 @@ bool CEShield::Update(float dt, unsigned flags)
 
 void CEShield::SetHitPoints(float hit)
 {
-    // RVA 0x3c2d0
     if (m_MaxHitPoints < hit)
         hit = m_MaxHitPoints;
     m_CurrentHitPoints = hit;
@@ -334,7 +329,6 @@ float CEShield::GetHitPoints() const
 
 bool CEShield::Connect(char const* hpName)
 {
-    // RVA 0x3c470
     if (!CAttachedEquip::Connect(hpName))
         return false;
 
@@ -373,9 +367,9 @@ void CEShield::Disconnect()
     CAttachedEquip::Disconnect();
 }
 
+// Retail: 0x0629c950
 void CEShield::AttachIntruderChecker()
 {
-    // FUN_0629c950
     if (m_IntruderChecker != nullptr)
     {
         m_IntruderChecker->Attach(this);
@@ -383,9 +377,9 @@ void CEShield::AttachIntruderChecker()
     }
 }
 
+// Retail: 0x0629c980
 void CEShield::DestroyIntruderChecker()
 {
-    // FUN_0629c980
     CEShieldIntruderChecker* checker = m_IntruderChecker;
     if (checker != nullptr)
     {
@@ -395,23 +389,23 @@ void CEShield::DestroyIntruderChecker()
     }
 }
 
+// Retail: 0x0629cd10
 void CEShieldIntruderChecker::Added(CObject* obj)
 {
-    // FUN_0629cd10
     (void)obj;
     ++IntruderCount;
 }
 
+// Retail: 0x0629cd20
 void CEShieldIntruderChecker::Deleted(CObject* obj)
 {
-    // FUN_0629cd20
     (void)obj;
     --IntruderCount;
 }
 
+// Retail: 0x0629cb70
 void CEShieldIntruderChecker::Attach(CEShield* shield)
 {
-    // FUN_0629cb70
     if (m_Phantom != nullptr)
     {
         IntruderCount = -1;
@@ -561,19 +555,16 @@ CEShield const* __cdecl CEShield::Cast(CEquip const* equip)
 
 float CEShield::GetMaxHitPoints() const
 {
-    // RVA 0x3ba20
     return m_MaxHitPoints;
 }
 
 float CEShield::GetOfflineThreshold() const
 {
-    // RVA 0x3ba40
     return m_OfflineThreshold;
 }
 
 float CEShield::GetOfflineRebuildTime() const
 {
-    // RVA 0x3ba50
     return m_OfflineRebuildTime;
 }
 
@@ -611,7 +602,6 @@ Archetype::CShieldArchetype const* CEShield::ShieldArch() const
 
 bool CEShield::IsLootable() const
 {
-    // RVA 0x3ba00 (ICF-shared).
     return false;
 }
 

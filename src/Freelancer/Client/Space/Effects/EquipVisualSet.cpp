@@ -7,7 +7,7 @@
 
 #include "EquipVisualSet.h"
 
-#include "Common/MiscUtil.h"        // MiscUtilLoadEngineInstance (FUN_0041c540)
+#include "Common/MiscUtil.h"
 
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -33,18 +33,18 @@ EquipVisualSet::~EquipVisualSet()
     Clear();
 }
 
+// Retail: 0x00457e20
 void EquipVisualSet::ResetFields()
 {
-    // FUN_00457e20.
     m_Summary = nullptr;
     m_Count = 0;
     m_Instances = nullptr;
     m_ArchIDs = nullptr;
 }
 
+// Retail: 0x00457e30
 void EquipVisualSet::Clear()
 {
-    // FUN_00457e30.
     for (size_t index = 0; index < m_MaterialEntries.size(); ++index)
         Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntries[index]);
     m_MaterialEntries.clear();
@@ -72,9 +72,9 @@ void EquipVisualSet::Clear()
     m_ArchIDs = nullptr;
 }
 
+// Retail: 0x00457f00
 long EquipVisualSet::GetInstance(int index) const
 {
-    // FUN_00457f00.
     return m_Instances[index];
 }
 
@@ -94,9 +94,9 @@ void EquipVisualSet::Populate(long rootInstance)
     }
 }
 
+// Retail: 0x00457fe0
 bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip)
 {
-    // FUN_00457fe0.
     if (m_Instances[hpIndex] != -1)
         return false;
 
@@ -116,7 +116,6 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     if (!good->HasVisualAttachment())
         return false;
 
-    // FUN_0041c540.
     m_Instances[hpIndex] = MiscUtilLoadEngineInstance(
         good->AttachmentArchetype.Value, DALib::g_DataFileSystem, nullptr, nullptr,
         Archetype::CliObjMaterialPaths(companion), &m_MaterialEntries, nullptr);
@@ -153,9 +152,9 @@ bool EquipVisualSet::Attach(int hpIndex, Archetype::CEquipmentArchetype const* e
     return true;
 }
 
+// Retail: 0x00458160
 void EquipVisualSet::Detach(int hpIndex)
 {
-    // FUN_00458160.
     if (m_Instances[hpIndex] != -1)
     {
         DALib::g_Engine->DestroyInstance(m_Instances[hpIndex]);
@@ -180,9 +179,9 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
     }
 }
 
+// Retail: 0x00458220
 void EquipVisualSet::AddFlashLights(EquipDescList const* list)
 {
-    // FUN_00458220.
     for (std::list<EquipDesc>::const_iterator it = list->begin(); it != list->end(); ++it)
     {
         EquipDesc const& desc = *it;
@@ -207,14 +206,14 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
     }
 }
 
+// Retail: 0x004582b0
 void EquipVisualSet::DrawFlashLights(ICamera* camera)
 {
-    // FUN_004582b0.
     m_FlashLights.Draw(camera);
 }
 
+// Retail: 0x004582c0
 void EquipVisualSet::UpdateFlashLights(float delta)
 {
-    // FUN_004582c0.
     m_FlashLights.Update(m_Summary, delta);
 }

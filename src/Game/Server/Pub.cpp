@@ -207,11 +207,11 @@ SERVER_API int __cdecl GetLootableInfo(unsigned int zoneID, IDString& outAsteroi
     CmnAsteroid::LootableZoneEntry const* const loot = zone->GetLootableInfo();
     if (loot == nullptr)
         return 0;
-    outAsteroidLoot = loot->AsteroidLootCommodityID;  // +0x08
-    outDynamicLoot = loot->DynamicLootCommodityID;    // +0x0c
-    outDifficulty = loot->AsteroidLootDifficulty;      // +0x20
-    outCountMin = loot->AsteroidLootCountMin;         // +0x10
-    outCountMax = loot->AsteroidLootCountMax;         // +0x14
+    outAsteroidLoot = loot->AsteroidLootCommodityID;
+    outDynamicLoot = loot->DynamicLootCommodityID;
+    outDifficulty = loot->AsteroidLootDifficulty;
+    outCountMin = loot->AsteroidLootCountMin;
+    outCountMax = loot->AsteroidLootCountMax;
     return 0;
 }
 

@@ -28,16 +28,15 @@ public:
     // 06356a40
     IVP_Hash(int32_t Size, int32_t KeySize, unsigned NotFoundValue);
 
-    // 06356a70
     ~IVP_Hash();
 
     IVP_Hash(const IVP_Hash&) = delete;
     IVP_Hash& operator=(const IVP_Hash&) = delete;
 
-    // 06356ac0: the value stored under Key, or the not-found value.
+    // The value stored under Key, or the not-found value.
     unsigned Find(const void* Key);
 
-    // 06356b40: inserts Key -> Value (no duplicate check).
+    // Inserts Key -> Value (no duplicate check).
     void Add(const void* Key, unsigned Value);
 
 private:

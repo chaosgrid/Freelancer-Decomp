@@ -5,11 +5,11 @@
 
 #include "NNNavMap.h"
 #include "Common/EqObjArchetype.h"
-#include "Core/Player.h" // GetPlayerStarSystemID, GetPlayerVisitFlags
+#include "Core/Player.h"
 #include "Common/CliArch.h"          // Archetype::CliSolarShapeName (companion +0x60)
-#include "Interface/Controls/UIPulse.h"            // g_NNPaletteAmber
+#include "Interface/Controls/UIPulse.h"
 #include "Common/Archetype.h"       // Archetype::GetSolar, Solar
-#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 
 #include <math.h>
@@ -19,15 +19,14 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_005d3d38 / DAT_005ca23c.
-    float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f; // 0x42652ee0
+    float const NAV_MAP_RAD_TO_DEG = 57.2957763671875f;
     float const NAV_MAP_FULL_TURN = 360.0f;
     // The system view's map extents.
     float const NAV_MAP_SYSTEM_EXTENT = 112000.0f;
     // A sun's alpha.
-    float const NAV_MAP_SUN_ALPHA = 0.99f; // 0x3f7d70a4
+    float const NAV_MAP_SUN_ALPHA = 0.99f;
     // The waypoint markers' scale.
-    float const NAV_MAP_WAYPOINT_SCALE = 0.6f; // 0x3f19999a
+    float const NAV_MAP_WAYPOINT_SCALE = 0.6f;
 
     // The 0x118-byte [Object] record, its four TStrings emptied the way every NavMap.cpp
     // caller does before ISystem slot 16 (length 0, first char 0).
@@ -56,9 +55,9 @@ bool CNNNavMap::IsSkippedSystem(Universe::ISystem const* system) const
     return false;
 }
 
+// Retail: 0x004917c0
 void CNNNavMap::BuildSystemItems()
 {
-    // FUN_004917c0.
     m_MapExtentX = NAV_MAP_SYSTEM_EXTENT;
     m_MapExtentZ = NAV_MAP_SYSTEM_EXTENT;
     m_LaneSegments.clear(); // FUN_004a2fd0(first, last)
@@ -145,21 +144,21 @@ void CNNNavMap::BuildSystemItems()
             item->System = Universe::GetSystem(object.GotoValue);
     }
 
-    BuildLaneSegments(); // FUN_004981f0
+    BuildLaneSegments();
     if (m_CurrentSystem == nullptr || IsSkippedSystem(m_CurrentSystem))
         m_MapZones.clear();
     else
-        BuildMapZones(); // FUN_004a0670
-    if (!HasVisitedContent()) // FUN_00498a80
+        BuildMapZones();
+    if (!HasVisitedContent())
         m_LaneSegments.clear(); // FUN_004a3a80(last, last, first), then last = first
 }
 
+// Retail: 0x00491410
 void CNNNavMap::AddPlayerMarker()
 {
-    // FUN_00491410.
     Vector pos;
     float heading;
-    PlayerMapPosition(&pos, &heading); // FUN_00491be0
+    PlayerMapPosition(&pos, &heading);
     m_PlayerItem = AddItem(NAV_MAP_ITEM_PLAYER, 0, pos.x, pos.y, pos.z, m_ShipMarkerSize, "NNM_SM_INFO_POSITION",
                          0x219a, 0, heading, 0, 0);
     // No null test, as in retail.
@@ -180,9 +179,9 @@ void CNNNavMap::AddPlayerMarker()
     }
 }
 
+// Retail: 0x004981f0
 void CNNNavMap::BuildLaneSegments()
 {
-    // FUN_004981f0.
     int const count = (int)m_LaneRings.size();
     for (int chain = 0; chain < count; ++chain)
     {
@@ -239,11 +238,11 @@ void CNNNavMap::BuildLaneSegments()
     m_LaneRings.clear();
 }
 
+// Retail: 0x004a0670
 void CNNNavMap::BuildMapZones()
 {
-    // FUN_004a0670.
     m_TerrainZoneCount = 0;
-    m_TerrainRecheckTimer = 1.0f; // DAT_005d2ecc
+    m_TerrainRecheckTimer = 1.0f;
     m_MapZones.clear();   // FUN_005995c0(first, last)
 
     // Three passes over the zone list; each records where it
@@ -299,9 +298,9 @@ void CNNNavMap::BuildMapZones()
     }
 }
 
+// Retail: 0x00498a80
 bool CNNNavMap::HasVisitedContent()
 {
-    // FUN_00498a80.
     Universe::SystemObject object;
     ClearSystemObject(&object);
 

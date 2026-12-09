@@ -114,10 +114,10 @@ struct PacketWireStats {
     unsigned int InCount;         // +0x04  bumped by every decoder tail
     unsigned int OutAvgSize;      // +0x08  outTotalBytes / outCount, INTEGER division
     unsigned int InAvgSize;       // +0x0c  inTotalBytes / inCount
-    unsigned int OutMaxSize;      // +0x10
-    unsigned int InMaxSize;       // +0x14
-    unsigned int OutTotalBytes;   // +0x18
-    unsigned int InTotalBytes;    // +0x1c
+    unsigned int OutMaxSize;
+    unsigned int InMaxSize;
+    unsigned int OutTotalBytes;
+    unsigned int InTotalBytes;
     double ExecTimeTotal;         // +0x20  never written inside this module
     double ExecTimeAvg;           // +0x28  never written inside this module
 };
@@ -133,7 +133,6 @@ void RPCRecordDecodedPacket(unsigned int packetID, unsigned int length);
 
 // FUN_06da16b0 -> FUN_06da1730: the record for packetID, inserted zeroed when missing.
 PacketWireStats* RPCFindWireStats(unsigned int packetID);
-// retail .data:06dbbf4c
 extern std::map<unsigned int, PacketWireStats> g_RPCPacketStats;
 
 
@@ -196,8 +195,8 @@ public:
     void DestroyAll();                  // one arm of FUN_06d857c0
 
 private:
-    unsigned char m_Mode;                 // +0x00
-    std::deque<CDAPacket*> m_Packets;   // +0x04 .. +0x2f
+    unsigned char m_Mode;
+    std::deque<CDAPacket*> m_Packets;
 };
 
 class RPCConnection {
@@ -223,22 +222,22 @@ public:
     RPCConnection();                   // the stores FUN_06d88280 makes
     ~RPCConnection();                  // retail FUN_06d857c0; `delete` adds the free after it
 
-    unsigned int Start(unsigned int inMode);    // retail FUN_06d85b60
+    unsigned int Start(unsigned int inMode);
 
     unsigned int PushServerBound(CDAPacket* packet);  // retail FUN_06d86150
     CDAPacket* PopServerBound();                      // retail FUN_06d86580
     unsigned int PushClientBound(CDAPacket* packet);  // retail FUN_06d85e00
-    CDAPacket* PopClientBound();                      // retail FUN_06d864a0
+    CDAPacket* PopClientBound();
 
 private:
     void DestroyQueue(PacketQueue* queue);             // one arm of FUN_06d857c0
 
-    PacketQueue* m_ServerBoundRead;      // +0x00
+    PacketQueue* m_ServerBoundRead;
     PacketQueue* m_ServerBoundWrite;     // +0x04  null in mode 1
-    PacketQueue* m_ClientBoundRead;      // +0x08
+    PacketQueue* m_ClientBoundRead;
     PacketQueue* m_ClientBoundWrite;     // +0x0c  null in mode 1
-    unsigned int  m_Mode;                 // +0x10
-    bool          m_Started;             // +0x14
+    unsigned int  m_Mode;
+    bool          m_Started;
 };
 
 // ===========================================================================

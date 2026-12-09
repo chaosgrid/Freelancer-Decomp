@@ -8,21 +8,21 @@
 #include "Action_Explode.h"
 
 #include "DALib/DALib.h"
-#include "Common/CliArch.h"         // Archetype::HookUpInstanceTreeMaterials (FUN_00425480)
+#include "Common/CliArch.h"
 #include "Space/Objects/Debris.h"         // DebrisArch, the Debris gameobj factories
 #include "Space/Objects/GameObj.h"
-#include "Space/Objects/ClientObjDB.h"          // ClientObjDB_GetKindHead (FUN_00540fc0)
-#include "Common/CmnMisc.h"           // random_on_unit_sphere / random_inside_sphere
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
-#include "Common/Universe.h"       // Archetype::GetSimpleID / GetSimple
-#include "DACOM/DACOM.h"                 // FDUMP
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
-#include "Space/HUD/HUD_DamageIndicator.h"  // GetHUDDamageIndicator (DAT_00674a10), FUN_004d6f00
-#include "ParticleEffect.h"       // CliCreateEffectWorldOneShot (FUN_00503f40)
-#include "Space/PlayerBehavior.h"       // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/Environment/StarSys.h"              // StarSysGetActiveSystemID (FUN_00554e90)
-#include "Common/Graphics/VisEffectArch.h"       // FindEffectArch (FUN_0040f080)
-#include "X86Math/X86Math.h"               // Transform
+#include "Space/HUD/HUD_DamageIndicator.h"
+#include "ParticleEffect.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Environment/StarSys.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "X86Math/X86Math.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -57,7 +57,8 @@ namespace
         return obj;
     }
 
-    // FUN_0054baf0 -- the player's IObjRW is the player's Gameobj (IObjRW is its first base).
+    // The player's IObjRW is the player's Gameobj (IObjRW is its first base).
+    // Retail: 0x0054baf0
     CClientGameobj* PlayerGameobj()
     {
         return static_cast<CClientGameobj*>(GetPlayerObjRW());
@@ -85,10 +86,10 @@ CAction_Explode::~CAction_Explode()
     // FUN_00536430: IAction::~IAction; the deleting form frees through IAction::operator delete.
 }
 
+// Retail: 0x005361e0
 CAction_Explode* CAction_Explode::Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                        Vector const* pos)
 {
-    // FUN_005361e0.
     CAction_Explode* const action = new CAction_Explode(arch, gameobj, *pos);
 
     // The impulse reaches the player's ship unless it is the one exploding, then every Gameobj
@@ -515,9 +516,9 @@ void CAction_Explode::SpawnInnardsDebris()
     } while ((float)spawned < m_Arch->InnardsDebrisNum);
 }
 
+// Retail: 0x00536b50
 DebrisArch* PickExplosionDebrisArch(std::vector<Archetype::ExplosionDebrisType> const* types)
 {
-    // FUN_00536b50.
     float const roll = (float)rand() * RAND_SCALE;
     // The running sum stays on the x87 stack; double is the closest the port has.
     double sum = 0.0;

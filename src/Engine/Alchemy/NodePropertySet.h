@@ -87,23 +87,23 @@ namespace AlchemyImpl
         // +0x18 (inner +0x50): kind 0x105, the transform AddRef'd.
         virtual Genresult DACOM_API GetPropTransform(unsigned long hash,
                                                      IAnimatedTransform** out) = 0;
-        virtual Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) = 0;   // +0x1C (+0x04)
-        virtual Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) = 0;  // +0x20 (+0x08)
-        virtual Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) = 0;    // +0x24 (+0x0c)
-        virtual Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) = 0;   // +0x28 (+0x10)
-        virtual Genresult DACOM_API GetPropFloat(unsigned long hash, float* out) = 0;          // +0x2C (+0x14)
-        virtual Genresult DACOM_API SetPropFloat(unsigned long hash, float value) = 0;         // +0x30 (+0x18)
-        virtual Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) = 0;  // +0x34 (+0x1c)
+        virtual Genresult DACOM_API GetPropBool(unsigned long hash, unsigned char* out) = 0;
+        virtual Genresult DACOM_API SetPropBool(unsigned long hash, unsigned char value) = 0;
+        virtual Genresult DACOM_API GetPropInt(unsigned long hash, unsigned long* out) = 0;
+        virtual Genresult DACOM_API SetPropInt(unsigned long hash, unsigned long value) = 0;
+        virtual Genresult DACOM_API GetPropFloat(unsigned long hash, float* out) = 0;
+        virtual Genresult DACOM_API SetPropFloat(unsigned long hash, float value) = 0;
+        virtual Genresult DACOM_API GetPropPair(unsigned long hash, unsigned long* out2) = 0;
         virtual Genresult DACOM_API SetPropPair(unsigned long hash,
-                                                const unsigned long* in2) = 0;                 // +0x38 (+0x20)
+                                                const unsigned long* in2) = 0;
         // +0x3C / +0x40 / +0x44 (+0x24 / +0x28 / +0x2c): kinds 0x101 / 0x100 / 0x102, -8 in
         // every set class.
         virtual Genresult DACOM_API GetPropColorRamp(unsigned long hash, IRampColor** out) = 0;
         virtual Genresult DACOM_API GetPropSingleRamp(unsigned long hash, IRampSingle** out) = 0;
         virtual Genresult DACOM_API GetPropAnimatedSingle(unsigned long hash,
                                                           IFxAnimatedSingle** out) = 0;
-        virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) = 0;     // +0x48 (+0x30)
-        virtual Genresult DACOM_API SetPropName(unsigned long hash, const char* name) = 0;     // +0x4C (+0x34)
+        virtual Genresult DACOM_API GetPropName(unsigned long hash, const char** out) = 0;
+        virtual Genresult DACOM_API SetPropName(unsigned long hash, const char* name) = 0;
         // +0x50 / +0x54 / +0x58 (+0x38 / +0x3c / +0x40): kinds 0x201 / 0x200 / 0x202, the
         // set's own ramp AddRef'd into *Out (the reader Resets it and fills it in place).
         virtual Genresult DACOM_API GetPropColorRampRamp(unsigned long hash,

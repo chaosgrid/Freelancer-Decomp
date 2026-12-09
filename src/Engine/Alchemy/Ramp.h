@@ -242,12 +242,12 @@ namespace AlchemyImpl
         // with two or more keys InvSpan = 1 / (t1 - t0) unless that span is exactly zero.
         void ResetEvalCache();
 
-        unsigned long m_Mode;          // +0x04
-        RampKeyVector<float> m_Keys;  // +0x08
-        float m_InvSpan;               // +0x1C
-        int m_Cache;                   // +0x20
-        InterpolatorFn m_Interpolator;  // +0x24
-        unsigned long m_RefCount;      // +0x28
+        unsigned long m_Mode;
+        RampKeyVector<float> m_Keys;
+        float m_InvSpan;
+        int m_Cache;
+        InterpolatorFn m_Interpolator;
+        unsigned long m_RefCount;
     };
 
     // FxRampColor (vtable 0x0624bc40): FxRampSingle's layout and search with packed
@@ -285,12 +285,12 @@ namespace AlchemyImpl
     private:
         void ResetEvalCache();
 
-        unsigned long m_Mode;                  // +0x04
-        RampKeyVector<unsigned long> m_Keys;  // +0x08
-        float m_InvSpan;                       // +0x1C
-        int m_Cache;                           // +0x20
-        InterpolatorFn m_Interpolator;          // +0x24
-        unsigned long m_RefCount;              // +0x28
+        unsigned long m_Mode;
+        RampKeyVector<unsigned long> m_Keys;
+        float m_InvSpan;
+        int m_Cache;
+        InterpolatorFn m_Interpolator;
+        unsigned long m_RefCount;
     };
 
     // FxAnimatedSingle (vtable 0x0624bca0; interface and object layout in AlchemyInternal.h,
@@ -304,9 +304,9 @@ namespace AlchemyImpl
         // {Value, inSlope, outSlope}.
         struct Key
         {
-            float Value;     // +0x0
-            float Time;      // +0x4
-            float InSlope;   // +0x8
+            float Value;
+            float Time;
+            float InSlope;
             float OutSlope;  // +0xC; the bit pattern 0xFFFFFFFF marks a step (06246987)
         };
 
@@ -323,10 +323,10 @@ namespace AlchemyImpl
             std::vector<Key> m_Keys;
 
         public:
-            int InsertKey(const Key& key);                 // 06246780 (thiscall, RET 4)
+            int InsertKey(const Key& key);
             int SetKeyTime(int index, float newTime);      // 06246660 (thiscall, RET 8)
             void ComputeSlopes(unsigned long mode);        // 06246550 (thiscall, RET 4)
-            double Eval(float time);                       // 062469f0 (thiscall, RET 4)
+            double Eval(float time);
         };
 
         // 06209ad0 / 06243390 / 06227cbd (inline): Weight 1.0f, no track, RefCount 1.
@@ -357,14 +357,14 @@ namespace AlchemyImpl
         Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
-        // FUN_06243280: allocate the track on the first AddKey.
+        // Allocate the track on the first AddKey.
         void EnsureTrack();
 
-        static double EvalSegment(const Key* a, const Key* b, float time);    // 06246950
+        static double EvalSegment(const Key* a, const Key* b, float time);
 
-        float m_Weight;              // +0x04
-        Track* m_Track;             // +0x08
-        unsigned long m_RefCount;    // +0x0C
+        float m_Weight;
+        Track* m_Track;
+        unsigned long m_RefCount;
     };
 
     // One class template for the two scalar nested ramps (see INestedSingleRamp in
@@ -407,9 +407,9 @@ namespace AlchemyImpl
         // Release at zero -- FUN_0620cf20 / FUN_0620cde0).
         void ReleaseChildren();
 
-        unsigned long m_Mode;              // +0x04
-        RampKeyVector<Child*> m_Keys;    // +0x08
-        unsigned long m_RefCount;          // +0x1C
+        unsigned long m_Mode;
+        RampKeyVector<Child*> m_Keys;
+        unsigned long m_RefCount;
     };
 
     struct RampSingleRampTraits
@@ -417,7 +417,6 @@ namespace AlchemyImpl
         typedef IRampSingleRamp CInterface;
         typedef IRampSingle CChild;
         static const char* IID() { return Iids::g_RampSingleRamp; }
-        // 06209b40.
         static const char* KeyFactoryName() { return "FxRampSingle"; }
         // Child slot +0x1c.
         static double EvalChild(IRampSingle* child, float time) { return child->Eval(time); }
@@ -430,7 +429,6 @@ namespace AlchemyImpl
         typedef IAnimatedSingleRamp CInterface;
         typedef IFxAnimatedSingle CChild;
         static const char* IID() { return Iids::g_AnimatedSingleRamp; }
-        // 06209b60.
         static const char* KeyFactoryName() { return "FxAnimatedSingle"; }
         // Child slot +0x28.
         static double EvalChild(IFxAnimatedSingle* child, float time) { return child->Eval(time); }
@@ -475,9 +473,9 @@ namespace AlchemyImpl
     private:
         void ReleaseChildren();
 
-        unsigned long m_Mode;                  // +0x04
-        RampKeyVector<IRampColor*> m_Keys;    // +0x08
-        unsigned long m_RefCount;              // +0x1C
+        unsigned long m_Mode;
+        RampKeyVector<IRampColor*> m_Keys;
+        unsigned long m_RefCount;
     };
 
     // The nested ramps' CreateKeyValue tail (06207be0, 06208450, 06207430): DACOM_Acquire()
@@ -543,23 +541,19 @@ namespace AlchemyImpl
         // ChannelFlags = 0x1FF.
         Genresult DACOM_API Reset() override;
 
-        // +0x10 LAB_06243770.
         Genresult DACOM_API CopyFrom(IAnimatedTransform* other) override;
 
-        // +0x14 LAB_06243830.
         Genresult DACOM_API GetChild(unsigned long index, IDAComponent** out) override;
 
         // +0x18 FUN_06243850.
         Genresult DACOM_API UpdateChannelFlags() override;
 
-        // +0x1C LAB_062439b0.
         Genresult DACOM_API GetChannelFlags(unsigned long* out) override
         {
             *out = m_ChannelFlags;
             return GR_OK;
         }
 
-        // +0x20 LAB_062439d0.
         unsigned char DACOM_API IsIdentity() override
         {
             return m_ChannelFlags == CHANNEL_ALL_IDENTITY ? 1 : 0;
@@ -604,9 +598,9 @@ namespace AlchemyImpl
         // Retail keeps RefCount at +0x30, after the children; the order here is the
         // port's own (no raw offset reaches this object).
         unsigned long m_RefCount;
-        unsigned long m_PackedModes;              // +0x04
-        unsigned long m_ChannelFlags;             // +0x08
-        CAnimatedSingleRamp* m_Children[CHANNEL_COUNT]; // +0x0C
+        unsigned long m_PackedModes;
+        unsigned long m_ChannelFlags;
+        CAnimatedSingleRamp* m_Children[CHANNEL_COUNT];
     };
 
 } // namespace AlchemyImpl

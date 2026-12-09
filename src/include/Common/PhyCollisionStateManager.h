@@ -50,7 +50,7 @@ namespace PhySys
         bool GetDesiredCollisionState() const;  // retail: get_desired_collision_state
         bool GetActualCollisionState() const;  // retail: get_actual_collision_state
         void Update(float dt);  // retail: update
-        // .text:062817c0 (thiscall, RET 8): the CObjects (or, with bRoot, their roots) behind
+        // The CObjects (or, with bRoot, their roots) behind
         // every mindist inside this object's phantom, added to Out; returns Out's count.
         // retail: get_intruding_cobjs
         int GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out);
@@ -65,11 +65,11 @@ namespace PhySys
         CObject* MindistToCobject(IVP_Mindist_Base* mindistBase);  // retail: mindist_to_cobject
 
     private:
-        CObject* m_OwnerObject;         // +0x04
+        CObject* m_OwnerObject;
         unsigned m_IntruderCount;       // +0x08  phantom intruders inside
         // +0x0c: a float, not a count -- update() (.text:062816c3..062816ca) adds Dt to it
         // while m_IntruderCount != 0 and stores dword 0 when the phantom is torn down.
-        float m_IntruderTime;           // +0x0c
+        float m_IntruderTime;
         unsigned char m_CollisionType;  // +0x10  from Archetype::Root+0x39
     };
 #pragma warning(pop)
@@ -89,14 +89,14 @@ public:
     CSphereIntruderChecker();
     // 063324a0: the list's copy constructor (a fresh head, every element appended in order).
     CSphereIntruderChecker(CSphereIntruderChecker const& other);
-    // 06332610: the list's destructor (no vftable store; CObjectCB has no destructor).
+    // The list's destructor (no vftable store; CObjectCB has no destructor).
     ~CSphereIntruderChecker();
 
     // 06332530: `if (&Intruders != &Other.Intruders) Intruders = Other.Intruders` (VC6
     // list::operator=: overwrite in place, erase the excess, append the rest).
     CSphereIntruderChecker& operator=(CSphereIntruderChecker const& other);
 
-    // 06332660 (RET 0x10): clear the list, probe a sphere phantom of Radius at Center in system
+    // Clear the list, probe a sphere phantom of Radius at Center in system
     // SystemId with this as its listener, drop adjacent duplicates, copy the result into Out.
     // retail: check_sphere
     void CheckSphere(unsigned systemID, Vector const& center, float radius, std::list<CObject*>& out);
@@ -108,5 +108,5 @@ protected:
     virtual void Deleted(CObject* object) override;  // retail: deleted
 
 private:
-    std::list<CObject*> m_Intruders;  // +0x04
+    std::list<CObject*> m_Intruders;
 };

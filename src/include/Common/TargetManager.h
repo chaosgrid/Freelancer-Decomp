@@ -57,7 +57,7 @@ public:
     // (DAT_063a0814) the commitment lapses (timer, anchor and flag cleared).
     void UpdateCommitTimer(float dt);
 
-    // FUN_062ed5a0, no stack arguments. The owner's current
+    // No stack arguments. The owner's current
     // target: Owner->Watcher's object (Watchable - 8, or a null receiver when nothing is
     // watched -- retail then faults on the vtable read, it has no guard), then
     // IObjInspect::get_target(IObjRW*&) (+0x74) into a zeroed local, which is returned.
@@ -93,7 +93,7 @@ public:
     // AI-target-list scans and the arbitration through SelectAttackCandidate.
     void UpdateAttackTargetOverride();
 
-    // FUN_062ed670, RET 8. Zone property flags of a 20-unit sphere at
+    // Zone property flags of a 20-unit sphere at
     // ProbeSrc's position (Universe::ISystem slot 8 through Owner->m_ObjectDB->GetZoneDB()):
     // returns 0 when bit 0x40000 is set; otherwise decodes bits 1/2/4, 8/0x10/0x20 and 0x8000
     // into Out3[0..2] (levels 1..3, 1..3, 1) and returns 1.
@@ -115,7 +115,7 @@ public:
     // Callers UpdateAttackTargetOverride (.text:062edba9) and GetScanResponse (.text:062eeb90).
     double GetHostilePowerRatio();
 
-    // FUN_062eeb70, `RET 4`. The body of the exported
+    // The body of the exported
     // IBehaviorManager::get_scan_response, which is `MOV ECX,[ECX+8]; ADD ECX,0x142c; JMP`.
     // Asks the object database for Type (IObjDB +0x04), drops the AI target list, then answers
     // 1 when GetHostilePowerRatio() is below the Personality's job toughness threshold and 0
@@ -129,9 +129,7 @@ public:
     // Candidate's lazily cached get_type flags.
     bool MatchesAttackOrder(AITarget* candidate);
 
-    // 0x062eec10 ?submit_forced_target@TargetManager@@QAEHI@Z
     COMMON_API int SubmitForcedTarget(unsigned int targetID);  // retail: submit_forced_target
-    // 0x062eec50 ?remove_forced_target@TargetManager@@QAEHI@Z
     COMMON_API int RemoveForcedTarget(unsigned int targetID);  // retail: remove_forced_target
     // 0x062ee5e0 ?set_player_enemy_clamp@TargetManager@@QAEXHH@Z -- stores into two
     // module globals (DAT_063ec754 / DAT_063ec758, .data init 2), not into `this`.
@@ -195,15 +193,15 @@ private:
     float m_AggressionRatio;                 // +0x0C FUN_062ed780 stores FUN_062ee390's ratio (.text:062edbb4); Attach 0.5f
     float m_SubtargetDistanceSq;             // +0x10 EnumerateEquip keeps the smallest value it has seen
     unsigned short m_SubtargetID;            // +0x14 EnumerateEquip stores the matching Id; ctor SUBOBJ_ID_NONE
-    int m_NumForcedTargets;                  // +0x18
-    unsigned int m_ForcedTargets[MAX_FORCED_TARGETS]; // +0x1C
+    int m_NumForcedTargets;
+    unsigned int m_ForcedTargets[MAX_FORCED_TARGETS];
     Vector m_AnchorPosition;                 // +0x3C SetAttackState (062ee280) state 0 caches ExternalIface's position here
     bool m_Committed;                       // +0x48 FUN_062ed780 sets it on the close-range commit (.text:062ed975)
     float m_CommitTimer;                     // +0x4C UpdateCommitTimer accumulates it
     int m_SelectionPriority;                 // +0x50 FUN_062ed780 stores the chosen tier's priority (.text:062edfaa)
     int m_NumHostileCandidates;                    // +0x54 FUN_062ed780 per-tick candidate counters (ctor 0)
-    int m_NumMaxHostileCandidates;                    // +0x58
-    int m_NumSelected;                       // +0x5C
+    int m_NumMaxHostileCandidates;
+    int m_NumSelected;
     bool m_SelectedIsPlayer;                // +0x60 FUN_062ed780 sets it when the pick is_player() (.text:062edf94)
     int m_TargetedEnemyCount;                // +0x64 ctor 0
     // +0x68 / +0x69: per-tick flags of the player enemy clamp in SelectAttackCandidate. A player
@@ -211,6 +209,6 @@ private:
     // from the list (+0x69 = 1, .text:062ee88f) unless it is the only candidate left, in which
     // case it is kept (+0x68 = 1, .text:062ee899). Zeroed by the ctor and at the start of every
     // UpdateAttackTargetOverride (.text:062ed7a6 / 062ed7aa); no reader in Common.
-    bool m_PlayerOverClampKept;             // +0x68
-    bool m_PlayerOverClampDropped;          // +0x69
+    bool m_PlayerOverClampKept;
+    bool m_PlayerOverClampDropped;
 };

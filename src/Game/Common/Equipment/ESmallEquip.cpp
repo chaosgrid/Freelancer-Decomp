@@ -88,7 +88,6 @@ void CECargoPod::FillPod(CECargo* cargoObj)
 
 void CECargoPod::EmptyPod()
 {
-    // RVA 0x35990
     if (m_Cargo != nullptr)
     {
         m_Cargo->SetCargoPod(nullptr);
@@ -98,13 +97,11 @@ void CECargoPod::EmptyPod()
 
 bool CECargoPod::IsLootable() const
 {
-    // RVA 0x35950
     return m_Cargo != nullptr && m_Cargo->GetCount() != 0;
 }
 
 CECargoPod* __cdecl CECargoPod::Cast(CEquip* equip)
 {
-    // RVA 0x359a0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CARGO_POD)
         return nullptr;
     return static_cast<CECargoPod*>(equip);
@@ -128,7 +125,6 @@ CERepairDroid::CERepairDroid(CERepairDroid const& other)
     : CInternalEquip(other)
     , m_HitPts(other.m_HitPts)
 {
-    // RVA 0x34e00
 }
 
 CERepairDroid::~CERepairDroid()
@@ -140,7 +136,6 @@ CERepairDroid::~CERepairDroid()
 
 float CERepairDroid::GetHitPoints() const
 {
-    // RVA 0x34df0
     return m_HitPts;
 }
 
@@ -155,7 +150,6 @@ void CERepairDroid::SetHitPoints(float hit)
 
 CERepairDroid* __cdecl CERepairDroid::Cast(CEquip* equip)
 {
-    // RVA 0x3fc80
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_REPAIR_DROID)
         return nullptr;
     return static_cast<CERepairDroid*>(equip);
@@ -214,7 +208,6 @@ Archetype::CRepairDroidArchetype const* CERepairDroid::RepairDroidArch() const
 
 CEArmor* __cdecl CEArmor::Cast(CEquip* equip)
 {
-    // RVA 0x35220
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_ARMOR)
         return nullptr;
     return static_cast<CEArmor*>(equip);
@@ -227,12 +220,10 @@ CEArmor const* __cdecl CEArmor::Cast(CEquip const* equip)
 
 void CECargoPod::Destroy()
 {
-    // RVA 0x35970
     CExternalEquip::Destroy();
 }
 
 CECargo const* CECargoPod::GetContents() const
 {
-    // RVA 0x369c0 (ICF-shared).
     return m_Cargo;
 }

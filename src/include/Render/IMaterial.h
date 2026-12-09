@@ -6,7 +6,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "EngBase/IEngineInstance.h" // InstanceIndex
+#include "EngBase/IEngineInstance.h"
 #include "Render/IRenderPipeline.h"
 
 #include <cstddef>

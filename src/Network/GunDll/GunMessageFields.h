@@ -31,9 +31,9 @@ HRESULT __stdcall GunWriteBlob(wchar_t* buffer, int maxChars, int* length, const
 // 0x1002e100: the first attribute of the child ChildName, whatever its name, decoded into a new
 // blob. 0xC1121C04 without the child, 0xC1121C03 when it has no attribute.
 HRESULT __stdcall GunReadBlob(CXmlDocument* document, FXMLNode* node, const char* childName, GunBlob** blob);
-// 0x1002e1c0: a copy of Blob (null for null).
+// A copy of Blob (null for null).
 HRESULT __stdcall GunCopyBlob(GunBlob** copy, const GunBlob* blob);
-// 0x1002e220: frees Blob. bFromDocument is not read.
+// Frees Blob. bFromDocument is not read.
 HRESULT __stdcall GunFreeBlob(BOOL fromDocument, GunBlob* blob);
 
 // ---------------------------------------------------------------------------------------------
@@ -49,30 +49,30 @@ struct GunRow
 
 constexpr unsigned long GUN_ROW_MAGIC = 0x454e4f5a;   // 'ZONE'
 
-// 0x1001c190: a row with copies of Count texts (null entries stay null).
+// A row with copies of Count texts (null entries stay null).
 HRESULT __stdcall GunCreateRow(unsigned long count, wchar_t* const* columns, GunRow** row);
-// 0x1001c280: Row is not null and carries the 'ZONE' word behind its columns.
+// Row is not null and carries the 'ZONE' word behind its columns.
 bool __stdcall GunIsRow(const GunRow* row);
-// 0x1001c2a0: frees a valid row; E_INVALIDARG otherwise.
+// Frees a valid row; E_INVALIDARG otherwise.
 HRESULT __stdcall GunFreeRow(GunRow* row);
-// 0x1001c2d0: a copy of a valid row; E_INVALIDARG for an invalid row or a null Copy.
+// A copy of a valid row; E_INVALIDARG for an invalid row or a null Copy.
 HRESULT __stdcall GunCopyRow(const GunRow* row, GunRow** copy);
 
 // 0x1002d980: a row from the attributes of Node in document order; their names are not read.
 // No attribute: *Row is null and S_OK.
 HRESULT __stdcall GunReadRow(CXmlDocument* document, FXMLNode* node, GunRow** row);
-// 0x1002da70: one row per child of Parent named ChildName (case-insensitive). No such child:
+// One row per child of Parent named ChildName (case-insensitive). No such child:
 // *Rows null and *Count 0.
 HRESULT __stdcall GunReadRowList(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                  GunRow*** rows, unsigned long* count);
-// 0x1002dcb0: frees the rows and the array. bFromDocument is not read.
+// Frees the rows and the array. bFromDocument is not read.
 HRESULT __stdcall GunFreeRowList(BOOL fromDocument, GunRow** rows, unsigned long count);
 // 0x1002dbe0: copies of Count rows in a new array (null for Count 0).
 HRESULT __stdcall GunCopyRowList(GunRow*** copy, GunRow* const* rows, unsigned long count);
-// 0x1002dcf0: <ChildName A="..." A="..." .../>, every column escaped; nothing for a null row.
+// <ChildName A="..." A="..." .../>, every column escaped; nothing for a null row.
 HRESULT __stdcall GunWriteRow(wchar_t* buffer, int maxChars, int* length, const char* childName,
                               const GunRow* row);
-// 0x1002d920: GunWriteRow for every row.
+// GunWriteRow for every row.
 HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   GunRow* const* rows, unsigned long count);
 
@@ -80,17 +80,16 @@ HRESULT __stdcall GunWriteRowList(wchar_t* buffer, int maxChars, int* length, co
 // Number lists: <Name Num="%d" />
 // ---------------------------------------------------------------------------------------------
 
-// 0x1002b470
 HRESULT __stdcall GunWriteNumList(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                   const int* numbers, unsigned long count);
-// 0x1002b4f0: the Num attribute (decimal, required) of every child of Parent named ChildName.
+// The Num attribute (decimal, required) of every child of Parent named ChildName.
 // None: *Numbers null and *Count 0.
 HRESULT __stdcall GunReadNumList(CXmlDocument* document, FXMLNode* parent, const char* childName, int** numbers,
                                  unsigned long* count);
-// 0x1002b670: a copy of Count numbers (null for 0). S_OK also when the copy cannot be allocated;
+// A copy of Count numbers (null for 0). S_OK also when the copy cannot be allocated;
 // *Copy is then not written.
 HRESULT __stdcall GunCopyNumList(int** copy, const int* numbers, unsigned long count);
-// 0x1002b6d0: frees Numbers. The first and third arguments are not read.
+// Frees Numbers. The first and third arguments are not read.
 HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long count);
 
 // ---------------------------------------------------------------------------------------------
@@ -101,11 +100,9 @@ HRESULT __stdcall GunFreeNumList(BOOL fromDocument, int* numbers, unsigned long 
 // and the ids of items removed.
 struct GunHostData
 {
-    // 0x1001b790
     void Clear();
-    // 0x1001b7a0
     void Init(GunItemList* newIn, GunItemList* modIn, int* delIn, unsigned long delCountIn);
-    // 0x1001b7c0: destroys both lists and frees the ids; the object itself is not freed.
+    // Destroys both lists and frees the ids; the object itself is not freed.
     void Free();
     // 0x1001b800 (__stdcall, the record as first argument): empty New and Mod lists and room
     // for DelCapacity + 1 ids (delCount is not set). E_OUTOFMEMORY, with nothing kept, when one
@@ -121,26 +118,26 @@ struct GunHostData
 
     GunItemList* NewItems;        // +0x00 null when empty
     GunItemList* Mod;        // +0x04 null when empty
-    int* Del;                 // +0x08
-    unsigned long DelCount;   // +0x0c
+    int* Del;
+    unsigned long DelCount;
 };
 
-// 0x1002d0b0: <ChildName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </ChildName> .
+// <ChildName ><New >items</New> <Mod >items</Mod> <Del >ids</Del> </ChildName> .
 // HostData must not be null.
 HRESULT __stdcall GunWriteHostData(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                    const GunHostData* hostData);
 // 0x1002c860: <ChildName >ITEM...</ChildName>  (a null list writes no item).
 HRESULT __stdcall GunWriteHostItemTable(wchar_t* buffer, int maxChars, int* length, const char* childName,
                                         GunItemList* items);
-// 0x1002d200: the HostData child of Parent with its New, Mod and Del children (each required).
+// The HostData child of Parent with its New, Mod and Del children (each required).
 HRESULT __stdcall GunReadHostData(CXmlDocument* document, FXMLNode* parent, const char* childName,
                                   GunHostData** hostData);
 // 0x1002c970: the "Item" children of Node as an item list; itemID (decimal) is required and every
 // other attribute becomes a property. No item: *Items null.
 HRESULT __stdcall GunReadHostItemTable(CXmlDocument* document, FXMLNode* node, GunItemList** items);
-// 0x1002d510: a deep copy of HostData.
+// A deep copy of HostData.
 HRESULT __stdcall GunCopyHostData(GunHostData** copy, const GunHostData* hostData);
 // 0x1002ce10: a deep copy of an item list (null for null).
 HRESULT __stdcall GunCopyHostItemTable(GunItemList** copy, GunItemList* items);
-// 0x1002d770: frees HostData (null allowed). bFromDocument is not read.
+// Frees HostData (null allowed). bFromDocument is not read.
 HRESULT __stdcall GunFreeHostData(BOOL fromDocument, GunHostData* hostData);

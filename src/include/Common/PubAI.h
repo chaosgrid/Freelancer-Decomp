@@ -15,7 +15,7 @@
 // pub::AI namespace types and interfaces: the contract layer used across DLL boundaries
 // (Content/Server/RPC).
 
-#include "INIReader.h" // Vector
+#include "INIReader.h"
 #include "Csys.h" // Matrix (DirectiveFaceOp)
 #include <cstddef>
 #include <cstdint>
@@ -152,7 +152,7 @@ struct CContentCallback  // retail: ContentCallback
     // retail: combat_drift_event
     SHARED_INLINE_API virtual void CombatDriftEvent() {}                                                                                                                              // +0x20
     // retail: get_creation_type
-    SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }                                                                                                // +0x24
+    SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }
 };
 
 // ============================================================================

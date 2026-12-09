@@ -6,21 +6,21 @@
 // Retail: freelancer.exe, Client\space\space.cpp (class SpaceApp).
 
 #include "SpaceApp.h"
-#include "Common/Geometry.h"           // Geometry::Sphere
+#include "Common/Geometry.h"
 
-#include "GameFlow/CharacterInfoDB.h"         // CharacterInfoDB::ResetScripts (FUN_00435630)
-#include "NeuroNet/Chat/ChatInit.h"              // ChatShowMsgWin (FUN_0046a4a0)
-#include "Network/LoginMgr.h"              // WaitForServerResponse (FUN_005a89b0), DAT_0067ecbe
-#include "Core/MainCommandHandler.h"   // SetClientQuitRequested (DAT_0067ecbd)
-#include "NeuroNet/NNArrivalText.h"        // NNArrivalTextShowSystemNow (FUN_0045b490)
-#include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Common/CmnMisc.h"            // SinglePlayer, GetFileSysPath, GetFullFilename
-#include "Common/Universe.h"        // ISpatialPartition, SpatialFill
-#include "DACOM/DACOM.h"                  // FDUMP
-#include "Core/Player.h" // FUN_004c4a30 / FUN_004c4a60
+#include "GameFlow/CharacterInfoDB.h"
+#include "NeuroNet/Chat/ChatInit.h"
+#include "Network/LoginMgr.h"
+#include "Core/MainCommandHandler.h"
+#include "NeuroNet/NNArrivalText.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/CmnMisc.h"
+#include "Common/Universe.h"
+#include "DACOM/DACOM.h"
+#include "Core/Player.h"
 #include "Space/Effects/ClientEquipFX.h"
-#include "Core/FrameTick.h"      // FUN_0041b2e0
-#include "Core/RenderMgr.h"      // FUN_00424f30 / FUN_00425080 / FUN_00425140
+#include "Core/FrameTick.h"
+#include "Core/RenderMgr.h"
 #include "Core/ClientState.h"
 #include "Space/Effects/ClientFuse.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj (the player's object, FUN_0054a940)
@@ -30,18 +30,18 @@
 #include "Common/Graphics/GameLight.h"
 #include "Common/Graphics/FadeToBlack.h"
 #include "Core/GameOptions.h"
-#include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
+#include "Interface/EventHandler.h"
 #include "Space/HUD/HUD.h"
 #include "Space/HUD/HUD_Status.h"        // GetHUDStatus (DAT_00674aa0) retail +0x5b9 / +0x5ba
-#include "Space/HUD/HUDTargetableObjects.h" // FUN_004ec400
+#include "Space/HUD/HUDTargetableObjects.h"
 #include "Common/Mouse.h"
 #include "GameFlow/GF.h"               // ResetEngineInstanceCache (FUN_004348b0 on DAT_00667e50)
-#include "Space/Effects/GateTunnel.h"            // FUN_004fe180
-#include "Space/Effects/JumpEffect.h"            // FUN_00502aa0
-#include "Interface/LoadingScreen.h"         // CLoadingScreen::Reset (FUN_00579190)
+#include "Space/Effects/GateTunnel.h"
+#include "Space/Effects/JumpEffect.h"
+#include "Interface/LoadingScreen.h"
 #include "Interface/KeyMap.h"
 #include "Common/Audio/ClientSoundArch.h"
-#include "NeuroNet/Dialogs/NNExit.h"                // NNExitPostShipLostMessage (FUN_00471e80)
+#include "NeuroNet/Dialogs/NNExit.h"
 #include "NeuroNet/NNModal.h"
 #include "PlayerBehavior.h"
 #include "PlayerSpawn.h"
@@ -49,11 +49,11 @@
 #include "Space/Cameras/SpaceCamera.h"
 #include "Space/Cameras/GameCam.h"
 #include "Letterbox.h"        // IsLetterboxVisible / SetLetterboxTarget (FUN_0041a3e0 / 0041a0f0)
-#include "SceneObjDraw.h"   // SpaceDrawQueueRelease (FUN_0051fbc0)
+#include "SceneObjDraw.h"
 #include "Space/Environment/StarSphere.h"
 #include "Space/Environment/StarSys.h"
 #include "Space/Effects/TradeLaneRingRuntime.h"
-#include "Interface/Win3D.h"                  // Win3DDrawAll (FUN_0059e300)
+#include "Interface/Win3D.h"
 #include "Interface/Win3DRenderables.h"
 #include "Interface/Controls/ButtonMontage.h"
 #include "Common/AnimDB.h"
@@ -65,10 +65,10 @@
 #include "Core/FrameTimer.h"
 #include "Render/IRenderPipeline.h"
 #include "Common/Object.h"
-#include "Common/INIReader.h"     // RefreshLoadingProgress
+#include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer (DAT_0067ecd0)
-#include "Network/ServerConnect.h" // GetLocalServerInterface
+#include "Network/ServerConnect.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -121,7 +121,7 @@ namespace
     }
 } // namespace
 
-// FUN_0054b230
+// Retail: 0x0054b230
 void CSpaceApp::UpdateSpaceDocking()
 {
     if (m_SpaceReady != 0)
@@ -225,7 +225,7 @@ CSpaceApp::CSpaceApp()
     m_RearView.Construct();                     // FUN_0051ad30 on retail +0x500
     m_Death.Construct();                        // FUN_0051b2f0, 4 floats, vt 0x005e061c (retail +0x60c)
     m_Script.Construct();                       // FUN_0051e100 on retail +0x760
-    StaticCameraConstruct(&m_Static);           // FUN_0051b2f0, vt 0x005e0594 (retail +0x9a4)
+    StaticCameraConstruct(&m_Static);
     m_Docking.Construct();                      // FUN_0051ea20 on retail +0xa9c
 
     m_CameraReady = 0;
@@ -251,9 +251,9 @@ CSpaceApp::~CSpaceApp()
     // CEventHandler base before CGameCamera's watcher.
 }
 
+// Retail: 0x0054bd30
 IEnvironment* GetSpaceState()
 {
-    // FUN_0054bd30
     return &g_SpaceApp;
 }
 
@@ -333,9 +333,10 @@ void CSpaceApp::Slot10()
 {
 }
 
-// LAB_0054a540 -- slot 11. Its caller is the render surface reset. With an active camera: a
+// Slot 11. Its caller is the render surface reset. With an active camera: a
 // local rectangle {0, 0, Width - 1, Height - 1} handed to the camera's slot 0x5c (the viewport
 // apply). No active camera: nothing.
+// Retail: 0x0054a540
 void CSpaceApp::Resize(int width, int height)
 {
     CGameCamera* const active = m_ActiveCamera;
@@ -384,7 +385,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             m_PlayerPreference = 1;
             if (m_CameraReady != 0)
                 SwitchCameraMode("third_person", nullptr);
-            SetGameSessionFlags(SESSION_FIRST_PERSON, false); // FUN_004c8120(8, 0)
+            SetGameSessionFlags(SESSION_FIRST_PERSON, false);
             return true;
         }
         if (m_PlayerPreference == 1)
@@ -392,7 +393,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             m_PlayerPreference = 0;
             if (m_CameraReady != 0)
                 SwitchCameraMode("first_person", nullptr);
-            SetGameSessionFlags(SESSION_FIRST_PERSON, true); // FUN_004c8120(8, 1)
+            SetGameSessionFlags(SESSION_FIRST_PERSON, true);
             return true;
         }
         // Any other preference -- consumed, nothing done.
@@ -421,7 +422,7 @@ bool CSpaceApp::OnEvent(unsigned msgID)
             if (m_CameraReady != 0)
                 SwitchCameraMode("player", nullptr);
         }
-        GetHUDStatus()->UpdateSpecialModeCaptions(); // FUN_004dca20
+        GetHUDStatus()->UpdateSpecialModeCaptions();
         return true;
 
     case USER_REARVIEW_CAMERA_MODE:
@@ -493,9 +494,9 @@ bool CSpaceApp::OnEvent(unsigned msgID)
     }
 }
 
+// Retail: 0x00549830
 void CSpaceApp::LoadCamerasINI()
 {
-    // FUN_00549830
     INIReader reader;
     if (!reader.Open(GetFullFilename("cameras.ini"), false))
         return;
@@ -628,9 +629,9 @@ void SetPendingLandBase(unsigned const* baseID)
     g_PendingLandBase = *baseID;
 }
 
+// Retail: 0x0054bc60
 void EnterBaseFromDock(unsigned const* baseID)
 {
-    // FUN_0054bc60
     SetPlayerBaseID(*baseID);
     SetPlayerLocationID(0);
     g_SpaceNextState = CLIENT_STATE_DOCKED;
@@ -731,7 +732,7 @@ namespace
     {
         // FUN_005020a0 -- the jump-gate FX INI (JumpGateEffect / JumpShipEffect sections).
         JumpEffectINILoad();
-        LoadSolarStarArchINI(); // FUN_00510f90
+        LoadSolarStarArchINI();
         RefreshLoadingProgress();
         return true;
     }
@@ -751,9 +752,9 @@ namespace
             *Flag = 1;
         }
 
+        // Retail: 0x0054aeb0
         ~ScopedFlagByte()
         {
-            // FUN_0054aeb0
             *Flag = 0;
         }
 
@@ -764,7 +765,7 @@ namespace
     };
 } // namespace
 
-// Slot 12: FUN_0054ab40.
+// Retail: 0x0054ab40
 bool CSpaceApp::Init(int param)
 {
     // FUN_0054ab40 -- slot 12; the argument is never read.
@@ -908,7 +909,7 @@ bool CSpaceApp::Init(int param)
     return g_SpaceNextState == CLIENT_STATE_STAY;
 }
 
-// Slot 14: LAB_0054b000.
+// Retail: 0x0054b000
 int CSpaceApp::Update(float deltaSeconds)
 {
     // LAB_0054b000 -- slot 14. The whole in-space frame: simulation, camera, sound, then the
@@ -943,7 +944,6 @@ int CSpaceApp::Update(float deltaSeconds)
         // FUN_005135b0(Dt, camera); the callee reads only Dt.
         TradeLaneDetachTick(deltaSeconds);
 
-        // FUN_00538390, FUN_00537c30.
         if (GetGameOption(GAME_OPT_LIGHTING) != 0)
         {
             GameLightTickAll(deltaSeconds);
@@ -958,7 +958,7 @@ int CSpaceApp::Update(float deltaSeconds)
             cam->Update(deltaSeconds);
 
         StarSysUpdate(deltaSeconds);
-        TickMaterialAnimationPlayback(deltaSeconds); // FUN_0041b2e0
+        TickMaterialAnimationPlayback(deltaSeconds);
     }
 
     // The sound environment from the camera's slot 0x7c into FUN_00428030, then the mixer
@@ -974,9 +974,9 @@ int CSpaceApp::Update(float deltaSeconds)
     const bool sceneBegun = BeginClientRenderFrame();
     if (sceneBegun)
     {
-        Win3DImmedBatchReset();       // FUN_005a29b0
-        ButtonMontageEnsure();        // FUN_00559c10
-        UpdateMouseFlightDirection(); // FUN_004c7cb0
+        Win3DImmedBatchReset();
+        ButtonMontageEnsure();
+        UpdateMouseFlightDirection();
         // FUN_004ec400 -- with the Targetable HUD and the letterbox up, clear the low two bits
         // of +0x6c on its four alert children.
         HUDTargetableObjectsHideAlertsInLetterbox();
@@ -990,9 +990,9 @@ int CSpaceApp::Update(float deltaSeconds)
             drawCam->DrawScene(0xffff, 0);
         }
 
-        Win3DImmedBatchFlushAll();    // FUN_005a2a20
-        NNMontageFlushButtons();      // FUN_00559c20
-        UIOverlayPrepPipeline();      // FUN_00417f10
+        Win3DImmedBatchFlushAll();
+        NNMontageFlushButtons();
+        UIOverlayPrepPipeline();
         Win3DDrawAll();               // FUN_0059e300 (NN_Pause is one of its roots)
 
         // With Dt > 0 and the server tick not paused (FUN_0042d730), the fade.
@@ -1003,7 +1003,7 @@ int CSpaceApp::Update(float deltaSeconds)
             DrawFade(AsCamera(fadeCam));
         }
 
-        EndClientRenderScene(); // FUN_00425080
+        EndClientRenderScene();
     }
 
     // FUN_00541510 -- every Gameobj whose slot 0x158 reports it done is unregistered and
@@ -1039,7 +1039,7 @@ int CSpaceApp::Update(float deltaSeconds)
             {
                 if (m_PlayerLostHandled == 0)
                 {
-                    NNExitPostShipLostMessage(); // FUN_00471e80
+                    NNExitPostShipLostMessage();
                     m_PlayerLostHandled = 1;
                 }
             }
@@ -1064,7 +1064,7 @@ int CSpaceApp::Update(float deltaSeconds)
     return g_SpaceNextState;
 }
 
-// Slot 13: FUN_0054aec0.
+// Retail: 0x0054aec0
 void CSpaceApp::Destroy()
 {
     // FUN_0054aec0 -- slot 13. No null test on `this`: the client state driver only calls slot
@@ -1089,7 +1089,7 @@ void CSpaceApp::Destroy()
     // FUN_00518410 on the first-person camera, the empty OnDisconnect on three others.
     ReleaseCameraParts();
 
-    HUDElementListShutdown(); // FUN_004c77a0
+    HUDElementListShutdown();
 
     // retail +0xbaa is tested and only then cleared (the compare is on the value before the other two
     // stores).
@@ -1097,7 +1097,7 @@ void CSpaceApp::Destroy()
     m_ScriptCameraLatch = 0; // retail +0xba8
     if (m_DockingPending != 0)
         m_DockingPending = 0; // retail +0xbaa
-    g_NNScreenUp = false;      // DAT_0067dcc8
+    g_NNScreenUp = false;
     m_DockingActive = 0;  // retail +0xbab
 
     // The player's ship CEqObj; when control exclusion 7 is set it is cleared (0).
@@ -1109,31 +1109,31 @@ void CSpaceApp::Destroy()
 
     StarSysLeave(nullptr);
 
-    MouseSetCursor("Arrow", true); // FUN_0041dde0
+    MouseSetCursor("Arrow", true);
 
     CObject::ShrinkHeaps();
 
     // FUN_0051fbc0 -- the ZItem heaps and draw queues released.
     SpaceDrawQueueRelease();
 
-    ClientFuseDB::Clear(); // FUN_0052a690
+    ClientFuseDB::Clear();
 
     // FUN_00502aa0 -- the jump-effect descriptors freed.
     JumpEffectDescsClear();
 
-    ClearSolarStarArchShapes(); // FUN_00511010
+    ClearSolarStarArchShapes();
 
     // FUN_004fe180 -- virtual-delete every gate tunnel.
     GateTunnelsClear();
 
-    EffectTypeListKillAll(); // FUN_004f73c0
+    EffectTypeListKillAll();
 
-    LightGridReset(); // FUN_005382f0
+    LightGridReset();
     // FUN_00538520 -- drop one reference on every GameLight, virtual-delete at zero.
     CGameLight::ReleaseAll();
 
-    GameLightHeapShrink();   // FUN_00537ab0
-    LightAnimationFreeAll(); // FUN_00538ab0
+    GameLightHeapShrink();
+    LightAnimationFreeAll();
 
     // FUN_004284f0 -- every sound stopped, the live-source leak warning.
     StopAllClientSounds();
@@ -1146,10 +1146,9 @@ void CSpaceApp::Destroy()
     NNSystemShutdown();
 }
 
-// Slot 9: FUN_0054ab20.
+// Retail: 0x0054ab20
 void CSpaceApp::Shutdown()
 {
-    // FUN_0054ab20 (slot 9).
     StarSysLeaveWithoutPlayer();
     // Slot 13 (FUN_0054aec0). Retail calls it even when the atexit teardown already ran slot 13
     // on the current state.

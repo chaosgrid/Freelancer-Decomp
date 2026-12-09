@@ -7,17 +7,17 @@
 // Retail: Common.dll, class TargetManager (062ed570..062eec50).
 
 #include "Common/IObjInspectImpl.h"         // TargetManager, IBehaviorManager, IObjRW, ObjInspectOf
-#include "Common/Geometry.h"      // Geometry::Sphere
-#include "Common/SystemManager.h" // SystemManager
-#include "Common/AISteer.h"       // AITarget, ClampedDot3, AITarget::GetCachedRange, GetIfacePositionOrZero
+#include "Common/Geometry.h"
+#include "Common/SystemManager.h"
+#include "Common/AISteer.h"
 #include "AISteerInternal.h" // CmnAiSteer::InlineFastLength (retail's inlined x87 fast length)
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "AITargetList.h"  // SystemManagerTimerTable::BuildAITargetList / GetAITargetList / SystemManagerTimerTable::ResetAITargetList
 #include "Common/PathfindManager.h"      // PathfindManager user-zone probes (FUN_062ddcd0 / FUN_062db830)
 #include "Common/Object.h"
 #include "Common/IObjDB.h"        // IObjDB -- TargetManager::GetScanResponse's FindByID call
 #include "Common/CmnMisc.h"          // FastInvSqrt, SUBOBJ_ID_NONE
-#include "Common/Universe.h"      // Universe::ISystem::Slot08
+#include "Common/Universe.h"
 #include "Port/OptionalFixes.h"       // FL_FIX_NPC_ATTACK_CANDIDATE_SKIP
 
 #include <cstdlib>
@@ -165,8 +165,8 @@ void CTargetManager::SetAttackState(int newState)
 // Variables local to this file.
 namespace
 {
-    int g_TargetManagerEnemyClampMin = 2; // DAT_063ec754
-    int g_TargetManagerEnemyClampMax = 2; // DAT_063ec758
+    int g_TargetManagerEnemyClampMin = 2;
+    int g_TargetManagerEnemyClampMax = 2;
 } // namespace
 
 void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
@@ -176,9 +176,9 @@ void CTargetManager::SetPlayerEnemyClamp(int minClamp, int maxClamp)
     g_TargetManagerEnemyClampMax = maxClamp;
 }
 
+// Retail: 0x062eec10
 int CTargetManager::SubmitForcedTarget(unsigned int targetID)
 {
-    // FUN_062eec10
     int const count = m_NumForcedTargets;
     if (count >= MAX_FORCED_TARGETS)
         return 0;
@@ -231,7 +231,7 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
     // subpart facing the owner (dot < 0; unordered does not) scores the squared distance to the
     // target; anything else scores FLT_MAX. The value stays unrounded to the compare. Owner's
     // object and the target are not null-tested, as in retail. Never stops the walk.
-    double value = 3.4028235e+38f; // DAT_0639c39c
+    double value = 3.4028235e+38f;
     if (type == EQUIP_TYPE_GUN)
     {
         m_Owner->SelfTarget.RefreshPos();
@@ -279,7 +279,6 @@ bool CTargetManager::EnumerateEquip(unsigned short id, unsigned type)
 
 bool CTargetManager::EnumerateSubpart(unsigned short id, unsigned collisionGroup)
 {
-    // 0x0632c0c0 (ICF-folded), vftable slot 1.
     (void)id;
     (void)collisionGroup;
     return false;
@@ -344,9 +343,9 @@ unsigned short CTargetManager::GetSubTarget() const
     return subTarget;
 }
 
+// Retail: 0x062ee390
 double CTargetManager::GetHostilePowerRatio()
 {
-    // FUN_062ee390
     float hostile = 0.0f;
 
     // The owner object is not null-tested, as in retail.
@@ -491,12 +490,13 @@ bool CTargetManager::MatchesAttackOrder(AITarget* candidate)
     return false;
 }
 
-// FUN_062ee600: candidate/target arbitration. Walks the attackPreferences tiers (Sys+0x1834,
+// Candidate/target arbitration. Walks the attackPreferences tiers (Sys+0x1834,
 // stride 0xc: class id, float range, weapon flags), keeps the first non-empty tier's matches
 // within range, then prefers players whose targeted-enemy count is below the clamp minimum
 // (dropping over-clamp players when others remain), before falling back to a random pick
 // with a sticky-target tie-break. The frame is 0x70 bytes and holds no large local
 // array.
+// Retail: 0x062ee600
 AITarget* CTargetManager::SelectAttackCandidate(
     AITarget** candidates, int candidateCount, IObjRW const* stickyTarget, int* outPriority)
 {
@@ -864,7 +864,7 @@ bool CTargetManager::IsInTargetableZoneTier(IObjInspect const* object)
 // maximally hostile and close tightens the hostility threshold the candidate scan uses.
 float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vector const& selfPos)
 {
-    float hostileThreshold = -0.6f;              // .rdata:063a0808
+    float hostileThreshold = -0.6f;
     double const proximityLimit = TargetingRangeLimit(m_Owner->PersonalityData.JobParams.RangeThreshold);
 
     for (AITarget* elem = targets->Begin; elem != targets->End; ++elem)
@@ -935,7 +935,7 @@ int CTargetManager::GatherAttackCandidates(AITargetVector const* targets, Candid
     // One up-front probe query whose direction is discarded; only "did it answer" is kept.
     Vector probeDirScratch = { 0.0f, 0.0f, 0.0f };
     bool const skipContainmentTest =
-        (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0); // FUN_062ddcd0
+        (scan.Probe->GetUserZoneApproachDirection(&probeDirScratch) == 0);
 
     int matchCount = 0;
     for (AITarget* cand = targets->Begin; cand != targets->End; ++cand)
@@ -1062,7 +1062,7 @@ bool CTargetManager::IsAttackCandidate(AITarget* cand, CandidateScan const& scan
     }
     // Retail also passes the cached radius, an argument FUN_062db830 never reads, and repeats
     // the posValid refresh here; neither is reproduced.
-    return scan.Probe->UserZoneContainsPoint(&cand->CachedPos); // FUN_062db830
+    return scan.Probe->UserZoneContainsPoint(&cand->CachedPos);
 }
 
 // Engages the selected target: m_SelectedIsPlayer, m_SelectionPriority, the owner retargeted

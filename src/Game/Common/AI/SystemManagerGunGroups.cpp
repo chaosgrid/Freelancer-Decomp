@@ -8,8 +8,8 @@
 // Retail: Common.dll.
 
 #include "Common/SystemManager.h"
-#include "Common/AISteer.h"   // AITarget, AITarget::GetCachedRange
-#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/AISteer.h"
+#include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"     // IObjInspect, IObjRW, ObjRwFromWatchable
 #include "AITargetList.h" // SystemManagerTimerTable::BuildAITargetList, GetAITargetList (ScanAutoTurretTargets)
 #include "Common/Object.h"
@@ -44,6 +44,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062e9330
 void SystemManagerGunGroupManager::Construct()
 {
     // Every member starts at zero: m_TargetWatcher through its constructor, the members the
@@ -134,8 +135,9 @@ namespace
     }
 } // namespace
 
-// FUN_062e9500; Slot is a Guns or m_MineDroppers record. Every term stays on the x87 stack until
+// Slot is a Guns or m_MineDroppers record. Every term stays on the x87 stack until
 // its store.
+// Retail: 0x062e9500
 void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
 {
     int const caseValue = slot->MunitionKind;
@@ -188,8 +190,9 @@ void SystemManagerGunGroupManager::RandomizeSlotTiming(GunGroupSlot* slot)
     slot->Phase = (float)(-(double)neg * unit + neg);
 }
 
-// FUN_062e9770. One stack slot serves as every get_equipment_val's out-parameter; it is
+// One stack slot serves as every get_equipment_val's out-parameter; it is
 // a reused scratch slot, not the iteration counter or a parameter.
+// Retail: 0x062e9770
 int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs, int maxCount,
                                                 GunGroupSlot* slots, bool mineDroppers)
 {
@@ -284,8 +287,9 @@ int SystemManagerGunGroupManager::PopulateSlots(unsigned short const* sourceIDs,
     return count;
 }
 
-// FUN_062e9990. A failed find_equipment leaves that count at 0. False only without an own
+// A failed find_equipment leaves that count at 0. False only without an own
 // ship.
+// Retail: 0x062e9990
 bool SystemManagerGunGroupManager::ResolveHardpoints()
 {
     // Only this first resolution is null-tested, as in retail.
@@ -330,8 +334,9 @@ bool SystemManagerGunGroupManager::SetShieldActive(int mode)
     return true;
 }
 
-// FUN_062e9ae0, RET 4. The own ship is called through untested; m_GunCount is compared unsigned
+// The own ship is called through untested; m_GunCount is compared unsigned
 // and re-read after every call, as in retail.
+// Retail: 0x062e9ae0
 bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
 {
     if (newTarget == nullptr)
@@ -360,8 +365,9 @@ bool SystemManagerGunGroupManager::Retarget(IObjRW* newTarget)
     return true;
 }
 
-// FUN_062e9c00. No null test on the ship, as in retail; m_GunCount is compared unsigned and
+// No null test on the ship, as in retail; m_GunCount is compared unsigned and
 // re-read after every call.
+// Retail: 0x062e9c00
 void SystemManagerGunGroupManager::ClearGunTargets()
 {
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
@@ -531,7 +537,7 @@ namespace
     }
 } // namespace
 
-// FUN_062ea220, RET 4.
+// Retail: 0x062ea220
 void SystemManagerGunGroupManager::UpdateTimers(float dt)
 {
     m_AimRefreshTimer = m_AimRefreshTimer - dt;

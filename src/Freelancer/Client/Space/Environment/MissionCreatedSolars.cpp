@@ -6,16 +6,16 @@
 
 #include "MissionCreatedSolars.h"
 
-#include "Common/FLIDMaker.h"    // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"   // INI_Reader
-#include "Common/CmnMisc.h"  // GetFileSysPath
+#include "Common/CmnMisc.h"
 
 std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 unsigned char g_MissionCreatedSolarsLoaded = 0;
 
+// Retail: 0x00476c40
 void LoadMissionCreatedSolars()
 {
-    // FUN_00476c40
     if (g_MissionCreatedSolarsLoaded != 0)
         return;
 
@@ -75,9 +75,9 @@ void LoadMissionCreatedSolars()
     }
 }
 
+// Retail: 0x00476fe0
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo)
 {
-    // FUN_00476fe0
     LoadMissionCreatedSolars();
 
     int const count = (int)g_MissionCreatedSolars.size();

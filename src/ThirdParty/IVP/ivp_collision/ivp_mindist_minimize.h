@@ -57,7 +57,7 @@ struct IVP_Synapse_Friction; // ivp_mindist.h
 struct IVP_Cache_Ledge_Point
 {
     const IVP_U_Float_Point* compact_poly_points; // +0x00 ledge + ledge->CPointOffset
-    const IVP_Compact_Ledge* compact_ledge;       // +0x04
+    const IVP_Compact_Ledge* compact_ledge;
     IVP_NarrowPhaseCacheSlot* cache_object;       // +0x08 object->ResolveNarrowPhaseCacheSlot() (06353510)
     IVP_Real_Object* object;                      // +0x0c synapse->l_obj
     union
@@ -72,30 +72,29 @@ struct IVP_Cache_Ledge_Point
 // The ball side of minimize_B_POLY (06353560: ESP+0, ESP+4, ESP+8).
 struct IVP_Cache_Ball
 {
-    IVP_NarrowPhaseCacheSlot* cache_object; // +0x00
+    IVP_NarrowPhaseCacheSlot* cache_object;
     IVP_Real_Object* object;                // +0x04 mindist->synapse[0].l_obj
     IVP_Synapse_Real* synapse;              // +0x08 &mindist->synapse[0]
 };
 
-// Retail size 0x81c.
 class IVP_Mindist_Minimize_Solver
 {
 public:
     // One loop_hash record: the two keys check_loop_hash stores, larger first.
     struct FLoopHashEntry
     {
-        int32_t Key0; // +0x00
-        int32_t Key1; // +0x04
+        int32_t Key0;
+        int32_t Key1;
     };
 
-    IVP_Ledge_Mindist* mindist;      // +0x000
+    IVP_Ledge_Mindist* mindist;
     int32_t P_Finish_Counter;        // +0x004 decremented by each walk step; below zero the loop hash is consulted
     // +0x008: the polygon-space point of the point side, recorded by a walk
     // that converged on the back side of the triangle (06363620 :063638e4);
     // proove_polypoly (:06352b6f) walks the pierce chain toward it. Port name.
     IVP_U_Point BacksidePosition;
-    FLoopHashEntry loop_hash[0x100]; // +0x018
-    int32_t loop_hash_size;          // +0x818
+    FLoopHashEntry loop_hash[0x100];
+    int32_t loop_hash_size;
 
     // DAT_0658ab4c, 4 x 4 cdecl handlers indexed [status0 * 4 + status1],
     // filled by init_mms_function_table (06353940, called from the
@@ -106,12 +105,11 @@ public:
     // ---- table handlers (cdecl, one argument) ----
     static IVP_MRC_TYPE minimize_default_poly_poly(IVP_Mindist_Minimize_Solver* Solver); // FUN_06353370
     static IVP_MRC_TYPE minimize_B_POLY(IVP_Mindist_Minimize_Solver* Solver);            // FUN_06353560
-    static IVP_MRC_TYPE minimize_swapped_B_POLY(IVP_Mindist_Minimize_Solver* Solver);    // LAB_06353680
-    static IVP_MRC_TYPE minimize_swapped_poly_poly(IVP_Mindist_Minimize_Solver* Solver); // LAB_063536b0
+    static IVP_MRC_TYPE minimize_swapped_B_POLY(IVP_Mindist_Minimize_Solver* Solver);
+    static IVP_MRC_TYPE minimize_swapped_poly_poly(IVP_Mindist_Minimize_Solver* Solver);
     static IVP_MRC_TYPE minimize_BB(IVP_Mindist_Minimize_Solver* Solver);                // FUN_063536d0
-    static IVP_MRC_TYPE minimize_illegal(IVP_Mindist_Minimize_Solver* Solver);           // LAB_06353930
+    static IVP_MRC_TYPE minimize_illegal(IVP_Mindist_Minimize_Solver* Solver);
 
-    // FUN_06352a90 (thiscall, RET 0x10).
     int32_t check_loop_hash(int32_t Status0, const IVP_Compact_Edge* Edge0, int32_t Status1, const IVP_Compact_Edge* Edge1);
 
     // FUN_06352b30 (thiscall, no arguments): after a BACKSIDE result, move the
@@ -128,7 +126,6 @@ public:
     // FUN_06363620 (RET 0x14): P projects inside F; walk P's vertex fan.
     IVP_MRC_TYPE p_minimize_Leave_PF(IVP_Compact_Edge* P, const IVP_U_Point* PosPInFSpace, IVP_Compact_Edge* F,
                                      IVP_Cache_Ledge_Point* CacheP, IVP_Cache_Ledge_Point* CacheF);
-    // FUN_063651c0 (RET 0x10).
     IVP_MRC_TYPE p_minimize_PK(IVP_Compact_Edge* P, IVP_Compact_Edge* K,
                                IVP_Cache_Ledge_Point* CacheP, IVP_Cache_Ledge_Point* CacheK);
 
@@ -152,9 +149,7 @@ public:
                                IVP_Cache_Ledge_Point* Cache0, IVP_Cache_Ledge_Point* Cache1);
 
     // ---- ball against point / edge / triangle ----
-    // FUN_063645d0 (RET 0xc).
     IVP_MRC_TYPE p_minimize_BP(IVP_Cache_Ball* Ball, IVP_Compact_Edge* P, IVP_Cache_Ledge_Point* CacheP);
-    // FUN_06364ce0 (RET 0xc).
     IVP_MRC_TYPE p_minimize_BK(IVP_Cache_Ball* Ball, IVP_Compact_Edge* K, IVP_Cache_Ledge_Point* CacheK);
     // FUN_06364d90 (RET 0xc): the ball centre projects onto the inside of edge K.
     IVP_MRC_TYPE p_minimize_Leave_BK(IVP_Cache_Ball* Ball, IVP_Compact_Edge* K, IVP_Cache_Ledge_Point* CacheK);

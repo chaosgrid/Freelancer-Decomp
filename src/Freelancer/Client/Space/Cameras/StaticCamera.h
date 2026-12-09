@@ -18,7 +18,6 @@
 
 #include "GameCam.h"
 
-// Retail size 0xf8.
 struct CStaticCamera : CGameCamera
 {
     bool Activate(int const* viewRect4) override;

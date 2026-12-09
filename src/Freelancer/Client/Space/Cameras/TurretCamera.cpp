@@ -6,19 +6,19 @@
 
 #include "TurretCamera.h"
 
-#include "FirstPersonCamera.h"   // g_FirstPersonMathEngine (DAT_00675220)
+#include "FirstPersonCamera.h"
 
 #include "Common/Object.h"
-#include "Common/Csys.h"          // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/IObjInspectImpl.h"         // IObjRW
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "Core/RenderMgr.h"            // G_RenderSurface*
-#include "Core/FrameTimer.h"           // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Interface/EventHandler.h" // HUDCommandRecord (FUN_00576240)
-#include "Space/HUD/HUDTarget.h"           // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Common/Mouse.h"        // GetClientMouseButtons, GetClientSoftwareCursor
-#include "Space/PlayerBehavior.h"      // IsMouseFlightLocked (FUN_004c7c80)
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Mouse.h"
+#include "Space/PlayerBehavior.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
@@ -65,9 +65,9 @@ void CTurretCamera::Construct()
     // FUN_0051a210, in retail's own order: Z of the tether goes in first, then X and Y.
     CHUDCamera::Construct();
 
-    m_Tether.z = 25.0f;      // 0x41c80000
+    m_Tether.z = 25.0f;
     m_Tether.x = 0.0f;
-    m_Tether.y = 5.0f;       // 0x40a00000
+    m_Tether.y = 5.0f;
 
     m_Yaw = 0.0f;
     m_TargetYaw = 0.0f;
@@ -77,8 +77,8 @@ void CTurretCamera::Construct()
     m_PitchKeyRate = 0.0f;
 
     m_KeyRotateRate = 0.75f;       // 0x3f400000 -- nothing in the ini can move this
-    m_YawRotateSpeed = 2.0f;  // 0x40000000
-    m_PitchRotateSpeed = 1.5f;// 0x3fc00000
+    m_YawRotateSpeed = 2.0f;
+    m_PitchRotateSpeed = 1.5f;
     m_AccelSpeed = 5.0f;      // retail reuses the register still holding Tether[1]'s 5.0f
 
     // retail +0x134 (m_MouseAimTime) is not written by the retail ctor: the controller lives in zeroed
@@ -266,9 +266,9 @@ void CTurretCamera::Attach(IObjRW* object)
     StoreWorldView(this, &view);
 }
 
+// Retail: 0x0051a730
 void CTurretCamera::Update(float deltaSeconds)
 {
-    // FUN_0051a730 (slot 0x6c).
     Transform view;
     MakeIdentityView(&view);
     ComputeView(&view, deltaSeconds, false);

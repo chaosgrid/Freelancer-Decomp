@@ -22,9 +22,9 @@
 #include <cstdint>
 #include <cstring>
 
+// Retail: 0x00556f20
 void GFSetSceneAmbient(float r, float g, float b)
 {
-    // FUN_00556f20.
     unsigned char rgb[3];
     if (GetGameOption(GAME_OPT_LIGHTING) == 0)
     {
@@ -95,9 +95,9 @@ void GFFogSetColor(int const* rgb3)
     g_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
+// Retail: 0x00454530
 void GFFogGetColor(int* rgb3)
 {
-    // LAB_00454530.
     rgb3[0] = (int)((g_GFFog.Color >> 16) & 0xff);
     rgb3[1] = (int)((g_GFFog.Color >> 8) & 0xff);
     rgb3[2] = (int)(g_GFFog.Color & 0xff);
@@ -114,9 +114,9 @@ void GFFogSetRangeValue(const float* start, const float* end, const float* densi
     g_GFFog.Density = newDensity;
 }
 
+// Retail: 0x004545a0
 void GFFogGetRange(float* start, float* end, float* density)
 {
-    // LAB_004545a0.
     *start = g_GFFog.Start;
     *end = g_GFFog.End;
     *density = g_GFFog.Density;
@@ -153,7 +153,7 @@ void GFFogApply()
     // FUN_00454760 -> FUN_00454250(this = DAT_0066d2a8). The gate is FUN_00454700's, inlined.
     if (!GFFogIsActive())
     {
-        Win3DDisable(WIN3D_FOG); // FUN_00421ed0
+        Win3DDisable(WIN3D_FOG);
         return;
     }
     IRenderPipeline* pipe = DALib::g_Pipeline;
@@ -166,8 +166,9 @@ void GFFogApply()
     pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)g_GFFog.VertexMode);
 }
 
-// FUN_00454390. Retail copies 0xf dwords from Desc+0x44 to a local and keeps the first three;
+// Retail copies 0xf dwords from Desc+0x44 to a local and keeps the first three;
 // the other twelve are never read.
+// Retail: 0x00454390
 CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc)
 {
@@ -178,7 +179,7 @@ CThornScene::CThornScene(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
     memcpy(&m_Ambient, blob, sizeof(m_Ambient));
 }
 
-// LAB_00454450.
+// Retail: 0x00454450
 Genresult DACOM_API CThornScene::SetOn(unsigned char on)
 {
     GFFogSetOn(on);
@@ -192,21 +193,21 @@ Genresult DACOM_API CThornScene::GetOn(unsigned char* outOn)
     return GR_OK;
 }
 
-// LAB_00454500.
+// Retail: 0x00454500
 Genresult DACOM_API CThornScene::SetColor(int const* rgb3)
 {
     GFFogSetColor(rgb3);
     return GR_OK;
 }
 
-// LAB_00454530.
+// Retail: 0x00454530
 Genresult DACOM_API CThornScene::GetColor(int* outRGB3)
 {
     GFFogGetColor(outRGB3);
     return GR_OK;
 }
 
-// LAB_00454570.
+// Retail: 0x00454570
 Genresult DACOM_API CThornScene::SetRange(float start, float end, float density)
 {
     return SetRangeValue(&start, &end, &density);
@@ -218,28 +219,29 @@ Genresult DACOM_API CThornScene::SetRangeValue(const float* start, const float* 
     return GR_OK;
 }
 
-// LAB_004545a0.
+// Retail: 0x004545a0
 Genresult DACOM_API CThornScene::GetRange(float* outStart, float* outEnd, float* outDensity)
 {
     GFFogGetRange(outStart, outEnd, outDensity);
     return GR_OK;
 }
 
-// LAB_004545d0.
+// Retail: 0x004545d0
 Genresult DACOM_API CThornScene::SetTableMode(unsigned char table, unsigned int mode)
 {
     GFFogSetMode(table, mode);
     return GR_OK;
 }
 
-// LAB_00454600.
+// Retail: 0x00454600
 Genresult DACOM_API CThornScene::GetTableMode(unsigned char* outTable, unsigned int* outMode)
 {
     GFFogGetMode(outTable, outMode);
     return GR_OK;
 }
 
-// FUN_00454640. Through the facet's own vtable, in this order.
+// Through the facet's own vtable, in this order.
+// Retail: 0x00454640
 Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
@@ -252,7 +254,7 @@ Genresult DACOM_API CThornScene::SetPacked(ThornFog8 const* packed)
     return GR_OK;
 }
 
-// FUN_00454690.
+// Retail: 0x00454690
 Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
 {
     IFogControl* const fog = static_cast<IFogControl*>(this);
@@ -264,7 +266,8 @@ Genresult DACOM_API CThornScene::GetPacked(ThornFog8* out)
     return GR_OK;
 }
 
-// LAB_00454790. DALib::g_Sound slot 11 with the four dwords as given.
+// DALib::g_Sound slot 11 with the four dwords as given.
+// Retail: 0x00454790
 Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volume, float decay,
                                            float damping)
 {
@@ -273,7 +276,8 @@ Genresult DACOM_API CThornScene::SetReverb(unsigned int environment, float volum
     return GR_OK;
 }
 
-// LAB_004547c0. DALib::g_Sound slot 12.
+// DALib::g_Sound slot 12.
+// Retail: 0x004547c0
 Genresult DACOM_API CThornScene::GetReverb(float* outEnvironment, float* outVolume,
                                            float* outDecay, float* outDamping)
 {
@@ -285,7 +289,7 @@ Genresult DACOM_API CThornScene::GetReverb(float* outEnvironment, float* outVolu
     return GR_OK;
 }
 
-// FUN_00450870.
+// Retail: 0x00450870
 InstanceIndex CThornScene::GetEngineInstance()
 {
     return (intptr_t)(-1);

@@ -24,7 +24,8 @@ IServerImpl::IServerImpl(const IServerImpl& other) { m_PacketFactory = other.m_P
 IServerImpl& IServerImpl::operator=(const IServerImpl& other) { m_PacketFactory = other.m_PacketFactory; return *this; }
 void IServerImpl::GetServerStats(ServerStats& stats) {}
 
-// 06bd8140. The packet owns its copy of all hardpoint IDs.
+// The packet owns its copy of all hardpoint IDs.
+// Retail: 0x06bd8140
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) {
     CFireWeaponPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_FIREWEAPON, &packet) != 0)
@@ -116,7 +117,8 @@ void IServerImpl::ElapseTime(float dt) {
 void IServerImpl::SetActiveConnection(FLConnection conn) {
 }
 
-// 06bd9df0: the exported base answers true without reading either connection.
+// The exported base answers true without reading either connection.
+// Retail: 0x06bd9df0
 bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB) {
     return true;
 }
@@ -839,7 +841,8 @@ void IServerImpl::PushToServer(CDAPacket* packet) {
     return;
 }
 
-// 06bd9040. Retail: senderID is never stored, only targetID (+0x20).
+// Retail: senderID is never stored, only targetID (+0x20).
+// Retail: 0x06bd9040
 void IServerImpl::SubmitChat(ChatID senderID, unsigned long size, const void* msgData, ChatID targetID, int systemID) {
     CChatMsgPacket* packet = nullptr;
     if (m_PacketFactory->AllocateAs(FLPACKET_COMMON_CHATMSG, &packet) != 0)

@@ -16,11 +16,11 @@
 
 // DAT_063fc538 caches FUN_06391cf0, the DACOM_Acquire("3DMathEngine") ported as
 // Acquire3DMathEngine().
-#include "Common/Csys.h"   // Transform / Matrix / Acquire3DMathEngine
-#include "X86Math/X86Math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
 #include "Math/X87Trig.h"      // retail's inline FSIN / FCOS (RotateBasisRowsXZ)
 #include "Common/INIReader.h"    // VecNormalize3 (FUN_062e1680) -- StartLaunchSequence
-#include "Common/AISteer.h" // ClampedDot3 (FUN_062e1630), GetObjectTypeOrZero (FUN_062e6200)
+#include "Common/AISteer.h"
 #include "Common/IObjDB.h"  // IObjDB::GetZoneDB -- FetchSystemID
 #include "Common/Universe.h" // Universe::ISystem::GetId -- FetchSystemID
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
@@ -83,10 +83,10 @@ CLaunchBehavior::~CLaunchBehavior()
     m_Move.ClearWatcher();
 }
 
-// Slot 1, LAB_062cd790.
+// Retail: 0x062cd790
 bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(owner, manager, sys))                     // FUN_062d2090
+    if (!BindContext(owner, manager, sys))
         return false;
 
     // Both ideas get the raw incoming manager as the manager argument.
@@ -103,7 +103,7 @@ bool CLaunchBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Syste
     return true;
 }
 
-// Slot 3, FUN_062cd830.
+// Retail: 0x062cd830
 void CLaunchBehavior::Engage()
 {
     CBehavior::OnEngage();
@@ -114,17 +114,18 @@ void CLaunchBehavior::Engage()
     // FUN_062e6200 null-checks its argument itself.
     m_TargetType = GetObjectTypeOrZero(WatchedObject(m_TargetWatcher));
 
-    m_SysMgr->GunGroups.SetShieldActive(0); // FUN_062e9a60
+    m_SysMgr->GunGroups.SetShieldActive(0);
 
     m_LaunchState = LAUNCH_STATE_DWELL;
     m_StraightLaunch = 0;
     m_LaunchDwellElapsed = 0.0f;
     m_TotalLaunchElapsed = 0.0f;
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 }
 
-// Slot 4, FUN_062cd8b0. Move commits before Face here.
+// Move commits before Face here.
+// Retail: 0x062cd8b0
 void CLaunchBehavior::Disengage()
 {
     ReleaseSubObject(&m_Move);
@@ -141,7 +142,7 @@ void CLaunchBehavior::Disengage()
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_LAUNCH, pub::AI::DIRECTIVE_RESULT_COMPLETED);
 }
 
-// Slot 5, LAB_062cd910.
+// Retail: 0x062cd910
 int CLaunchBehavior::SetModeFromFlags()
 {
     BehaviorReadiness mode = (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_NOT_READY;
@@ -156,7 +157,7 @@ int CLaunchBehavior::SetModeFromFlags()
     return mode;
 }
 
-// Slot 10, FUN_062cdf30.
+// Retail: 0x062cdf30
 bool CLaunchBehavior::ApplyDirective(pub::AI::CDirectiveLaunchOp const* op)
 {
     // FUN_062e74a0 on the op's launchObjectID; set_pointer only when the Watchable differs.
@@ -235,7 +236,7 @@ int CLaunchBehavior::Update()
     {
         if (m_DockPortIndex >= 0)
         {
-            StartLaunchSequence();                                   // FUN_062cdfa0
+            StartLaunchSequence();
             m_LaunchState = LAUNCH_STATE_EXIT_BAY;
             m_UpdateResult = BEHAVIOR_UPDATE_BUSY;
             return BEHAVIOR_UPDATE_BUSY;
@@ -433,7 +434,7 @@ void CLaunchBehavior::ComputeLaunchApproachTransform()
     math->TransposeTransform(rotated, ownerXform.rotation, m_LaunchOffset);
     m_LaunchOffset = rotated;
 
-    m_Move.SetOffset(m_LaunchOffset);                              // FUN_062d5a80
+    m_Move.SetOffset(m_LaunchOffset);
 }
 
 // FUN_062cdfa0, called only from Update() case 3, which ignores the result. Re-reads the
@@ -471,7 +472,7 @@ bool CLaunchBehavior::StartLaunchSequence()
     scratch.y = m_DockPoint1.y - m_DockMount.y;
     scratch.z = m_DockPoint1.z - m_DockMount.z;
     Vector dir1;
-    VecNormalize3(&scratch, &dir1);                                              // FUN_062e1680
+    VecNormalize3(&scratch, &dir1);
 
     scratch.x = m_DockPoint2.x - m_DockPoint1.x;
     scratch.y = m_DockPoint2.y - m_DockPoint1.y;
@@ -479,7 +480,7 @@ bool CLaunchBehavior::StartLaunchSequence()
     Vector dir2;
     VecNormalize3(&scratch, &dir2);
 
-    float const dot1 = ClampedDot3(dir1, dir2);                                  // FUN_062e1630
+    float const dot1 = ClampedDot3(dir1, dir2);
 
     Vector basis2Z;
     basis2Z.x = m_DockPoint1Basis[0].z;
@@ -496,7 +497,7 @@ bool CLaunchBehavior::StartLaunchSequence()
     basis3Z.y = m_DockMountBasis[1].z;
     basis3Z.z = m_DockMountBasis[2].z;
     Vector sum;
-    sum.x = basis3Z.x + basis2Z.x;                                               // FUN_062887d0
+    sum.x = basis3Z.x + basis2Z.x;
     sum.y = basis3Z.y + basis2Z.y;
     sum.z = basis3Z.z + basis2Z.z;
 
@@ -508,9 +509,9 @@ bool CLaunchBehavior::StartLaunchSequence()
 
     double const dot3 = ClampedDot3(dir1, dir3);
 
-    double const straightDot1 = 0.999;   // DAT_0639fd40
-    double const straightDot2 = 0.99;    // DAT_0639dfe8
-    double const straightDot3 = 0.9999;  // DAT_0639fd38
+    double const straightDot1 = 0.999;
+    double const straightDot2 = 0.99;
+    double const straightDot3 = 0.9999;
     if (dot1 > straightDot1 && dot2 > straightDot2 && dot3 > straightDot3)
         m_StraightLaunch = 1;
     else
@@ -527,7 +528,7 @@ bool CLaunchBehavior::StartLaunchSequence()
     case TERM_AIRLOCK:
         // m_DockMountBasis gets the inlined rotation with the double DAT_0639e2d0; the other
         // two go through FUN_062ce320 with the float immediate 0x40490fdb.
-        RotateBasisRowsXZ(m_DockMountBasis, 3.1415927410125732);                  // DAT_0639e2d0
+        RotateBasisRowsXZ(m_DockMountBasis, 3.1415927410125732);
         RotateBasisRowsXZ(m_DockPoint1Basis, (double)3.14159274f);
         RotateBasisRowsXZ(m_LaunchBasis, (double)3.14159274f);
         return true;
@@ -551,33 +552,38 @@ void CLaunchBehavior::SetApproachSpeedParam(float value)
     m_Move.SetArrivalRange(value);
 }
 
-// FUN_062d5980, MoveIdea::SetMode.
+// MoveIdea::SetMode.
+// Retail: 0x062d5980
 void CLaunchBehavior::ReleaseApproachStep(int flag)
 {
     m_Move.SetMode(flag);
 }
 
-// FUN_062d5840, MoveIdea::SetPosition.
+// MoveIdea::SetPosition.
+// Retail: 0x062d5840
 void CLaunchBehavior::SetApproachOffset(Vector const* offsetVector)
 {
     m_Move.SetPosition(*offsetVector);
 }
 
-// FUN_062d75c0: FaceIdea+0xa0 = 4 and nine dwords copied from the caller's basis into
+// FaceIdea+0xa0 = 4 and nine dwords copied from the caller's basis into
 // FaceIdea+0x34 (the data flows into the idea, not out of it).
+// Retail: 0x062d75c0
 void CLaunchBehavior::PushApproachBasisToSubObjectB(void const* srcVectorBlock)
 {
     m_Face.CopyBasisFrom(srcVectorBlock);
 }
 
-// FUN_062d5a20, MoveIdea::SetThrottleScale (also called from DockBehavior::AdvancePreamble).
+// MoveIdea::SetThrottleScale (also called from DockBehavior::AdvancePreamble).
 // The value is the throttle scale handed to get_projected_throttle, not a radius.
+// Retail: 0x062d5a20
 void CLaunchBehavior::SetApproachThrottleScale(float scale)
 {
     m_Move.SetThrottleScale(scale);
 }
 
-// FUN_062d88b0: MoveIdea+0x44 (m_StopStyle).
+// MoveIdea+0x44 (m_StopStyle).
+// Retail: 0x062d88b0
 void CLaunchBehavior::SetApproachMode(int mode)
 {
     m_Move.SetStopStyle(mode);
@@ -587,13 +593,15 @@ void CLaunchBehavior::SetApproachMode(int mode)
 int CLaunchBehavior::TickSubObject(CBaseIdea* subObject, float deltaTime) { return subObject->Update(deltaTime); }
 void CLaunchBehavior::ReleaseSubObject(CBaseIdea* subObject) { subObject->Commit(); }
 
-// FUN_062d93c0: FaceIdea+0x8c (m_FacingTolerance).
+// FaceIdea+0x8c (m_FacingTolerance).
+// Retail: 0x062d93c0
 void CLaunchBehavior::SetHardpointCone(float angle)
 {
     m_Face.SetFacingTolerance(angle);
 }
 
-// FUN_062e89a0, ThrustManager::SetThrottle.
+// ThrustManager::SetThrottle.
+// Retail: 0x062e89a0
 void CLaunchBehavior::AdjustNavHelperThrottle(float value)
 {
     m_SysMgr->Thrust.SetThrottle(value, THROTTLE_MODE_ENGINE);

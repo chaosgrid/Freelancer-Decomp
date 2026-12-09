@@ -28,11 +28,11 @@ struct EffectTypeLink
 // One retail bucket: count / head / tail (stride 3 dwords from DAT_00674ce0).
 struct EffectTypeBucket
 {
-    int Count;              // DAT_00674ce0[i]
+    int Count;
     EffectTypeLink* Head;   // DAT_00674ce4[i] — an effect's TypeLink
-    EffectTypeLink* Tail;   // DAT_00674ce8[i]
+    EffectTypeLink* Tail;
 
-    // FUN_004fc920 — prepend Node (an effect's TypeLink) into Bucket.
+    // Prepend Node (an effect's TypeLink) into Bucket.
     void PushFront(EffectTypeLink* node);
 };
 

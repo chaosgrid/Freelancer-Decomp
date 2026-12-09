@@ -9,8 +9,8 @@
 #include "Common/SystemManager.h"
 #include "Common/AISteer.h"
 #include "Behavior.h"
-#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
-#include "Common/IObjInspectImpl.h"     // IObjInspect, ObjRwFromWatchable
+#include "Common/CmnMisc.h"
+#include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
 #include "AITargetList.h"
 #include "Common/Object.h"
@@ -29,24 +29,25 @@
 // RTTI-attested (see SystemManager.h).
 // ============================================================================
 CPotionHelper::CPotionHelper()
-    : m_State(POTION_STATE_ARMED)  // +0x04
+    : m_State(POTION_STATE_ARMED)
     , m_Type(0)                   // not written by retail's ctor (see header)
-    , m_EquipID(SUBOBJ_ID_NONE)   // +0x0C
-    , m_Count(0)                  // +0x10
+    , m_EquipID(SUBOBJ_ID_NONE)
+    , m_Count(0)
     , m_PreUseDelay(2.0f)
     , m_PostUseDelay(5.0f)
     , m_UseAtRatio(0.35f)
-    , m_Timer(0.0f)               // +0x20
+    , m_Timer(0.0f)
 {
 }
 
-// LAB_062e6400
+// Retail: 0x062e6400
 void CHullHelper::SetType()
 {
     m_Type = Archetype::A_CLASS_REPAIR_KIT;
 }
 
-// FUN_062e6410. get_status's return code is ignored; 1.0f comes back when it writes nothing.
+// get_status's return code is ignored; 1.0f comes back when it writes nothing.
+// Retail: 0x062e6410
 float CHullHelper::GetRatio(IObjRW const* object)
 {
     float health = 1.0f;
@@ -54,13 +55,14 @@ float CHullHelper::GetRatio(IObjRW const* object)
     return health;
 }
 
-// LAB_062e6430
+// Retail: 0x062e6430
 void CShieldHelper::SetType()
 {
     m_Type = Archetype::A_CLASS_SHIELD_BATTERY;
 }
 
-// LAB_062e6440. get_shield_status is IObjInspect slot 18; its return code is ignored.
+// get_shield_status is IObjInspect slot 18; its return code is ignored.
+// Retail: 0x062e6440
 float CShieldHelper::GetRatio(IObjRW const* object)
 {
     bool active = false;
@@ -69,9 +71,10 @@ float CShieldHelper::GetRatio(IObjRW const* object)
     return health;
 }
 
-// FUN_062eceb0. States: 0 waits until GetRatio <= m_UseAtRatio (unordered does not fire),
+// States: 0 waits until GetRatio <= m_UseAtRatio (unordered does not fire),
 // 1 waits m_PreUseDelay then uses the item, 2 waits m_PostUseDelay. Players are skipped with
 // Timer untouched.
+// Retail: 0x062eceb0
 void CPotionHelper::Update(float dt, IObjRW* object)
 {
     if (static_cast<IObjInspect*>(object)->IsPlayer())
@@ -119,8 +122,9 @@ CRepairManager::CRepairManager()
 {
 }
 
-// FUN_062ecf60. Cargo enumerator callback: tallies repair kits and shield batteries; never stops
+// Cargo enumerator callback: tallies repair kits and shield batteries; never stops
 // the walk. Arch is the cargo's archetype (enumerate_cargo pushes CEquip+0xc).
+// Retail: 0x062ecf60
 bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int inCount)
 {
     int const classType = (int)arch->GetClassType();

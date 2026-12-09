@@ -31,13 +31,13 @@ class CRichTextWin;
 // offset.
 struct ServerFilterRowDesc
 {
-    float y;                  // +0x00
-    float z;                  // +0x04
-    float x;                  // +0x08
-    float LabelX;             // +0x0c
-    float DataX;              // +0x10
+    float y;
+    float z;
+    float x;
+    float LabelX;
+    float DataX;
     unsigned char HasData;   // +0x14 -- build "FilterData%d"; the label is 0.28 wide, else 0.38
-    unsigned LabelIDs;        // +0x18
+    unsigned LabelIDs;
     int ToolTipIDs;           // +0x1c -- the toggle's two tooltip ids and the label's idsAlt
 };
 
@@ -49,7 +49,7 @@ struct ServerFilterDialogRow
     void Build(CWinControl* dialog, ServerFilterRowDesc const& desc);
 
     CWinControl* Check = nullptr;      // +0x0 -- ToggleButtonControl
-    CRichTextWin* Label = nullptr;     // +0x4
+    CRichTextWin* Label = nullptr;
     CRichTextEditWin* Edit = nullptr;  // +0x8 -- null unless the row description has one
 };
 
@@ -58,32 +58,27 @@ class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog
 public:
     // Inlined into FUN_00563900.
     CServerFilterDialog();
-    // FUN_00562f60.
     ~CServerFilterDialog() override;
 
-    // slot 9 FUN_005631c0 (RET 8); Data is the ServerFilter* to edit.
+    // Data is the ServerFilter* to edit.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 19 FUN_005635a0 (RET 4)
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 20 FUN_00563530 (RET 8)
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // slot 23 FUN_00563630 (RET 0xc)
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 FUN_005636d0 (RET 0xc)
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
 private:
     CWinControl* m_OkButton;                 // +0x32c "FilterOk" (RichTextWireButtonControl)
     CWinControl* m_CancelButton;             // +0x330 "FilterCancel" (ButtonControl)
     CRichTextWin* m_Title;                   // +0x334 "FilterTitle"
-    ServerFilterDialogRow m_Rows[5];       // +0x338
+    ServerFilterDialogRow m_Rows[5];
     CServerFilter* m_Target;                 // +0x374 the caller's filter, edited live
     CServerFilter m_Backup;                  // +0x378 assigned back on every cancel path
 
 private:
-    // FUN_00562fd0 -- the five toggles and the ping box into *Target.
+    // The five toggles and the ping box into *Target.
     void ReadControls();
-    // FUN_005630f0 -- *Target into the five toggles and the ping box.
+    // *Target into the five toggles and the ping box.
     void WriteControls();
     // The close every exit path inlines in retail (four copies).
     void Close();
@@ -92,7 +87,7 @@ private:
     CServerFilterDialog& operator=(CServerFilterDialog const&) = delete;
 };
 
-// FUN_005637b0 (cdecl) -- build a ServerFilterDialog under Parent for Filter, centre it, capture
+// Build a ServerFilterDialog under Parent for Filter, centre it, capture
 // the mouse and pump frames while one is registered. False only when the message pump sees
 // WM_QUIT; true otherwise, including when the factory failed. Caller: PageServerSelect.
 bool ServerFilterDialogRun(CWin3D* parent, CServerFilter* filter);

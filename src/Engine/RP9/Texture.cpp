@@ -216,7 +216,6 @@ Genresult DACOM_API CDirectX9::LockTexture(void* a, int level, unsigned long* c)
         Rp9Fdump(FDUMP_WARNING, 3244, "WARNING", "lock_texture() called outside of device lifetime");
         return GR_GENERIC;
     }
-    // FUN_06d0dce3.
     if (handle == nullptr)
         return GR_INVALID_PARMS;
     Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
@@ -261,7 +260,6 @@ Genresult DACOM_API CDirectX9::UnlockTexture(void* a, int level)
         Rp9Fdump(FDUMP_WARNING, 3286, "WARNING", "lock_texture() called outside of device lifetime");
         return GR_GENERIC;
     }
-    // FUN_06d0e1af.
     if (handle == nullptr)
         return GR_INVALID_PARMS;
     Rp9TextureHandle* wrapper = static_cast<Rp9TextureHandle*>(handle);
@@ -530,7 +528,6 @@ Genresult DACOM_API CDirectX9::SetTextureStageState(int stage, int type, int val
         "set_texture_stage_state() called outside of create_buffers/destroy_buffers", 3640);
     if (ready != GR_OK)
         return ready;
-    // FUN_06d0fbcf.
     Rp9TextureStageState& cache = m_DeviceStates.TextureStates[stage][type];
     if (cache.Valid != 0 && cache.Value == (unsigned long)value)
         return GR_OK;

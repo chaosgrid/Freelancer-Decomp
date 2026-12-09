@@ -50,19 +50,14 @@ namespace
                                       D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
                                       D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT,
                                       0, 0};
-    // DAT_005e09c8.
     unsigned const g_RenderStatesMaterial[] = {D3DRS_COLORVERTEX, 1, D3DRS_DIFFUSEMATERIALSOURCE,
                                               D3DMCS_COLOR1, 0, 0};
-    // DAT_005e0978.
     unsigned const g_RenderStatesOpaque[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                             D3DRS_ALPHABLENDENABLE, 0, 0, 0};
-    // DAT_005e0998.
     unsigned const g_RenderStatesBlend[] = {D3DRS_LIGHTING, 0, D3DRS_SPECULARENABLE, 0,
                                            D3DRS_ALPHABLENDENABLE, 1, D3DRS_SRCBLEND, D3DBLEND_SRCALPHA,
                                            D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0, 0};
-    // DAT_005e09e0.
     unsigned const g_RenderStatesMaterialOff[] = {D3DRS_COLORVERTEX, 0, 0, 0};
-    // DAT_005e0958.
     unsigned const g_RenderStatesRestore[] = {D3DRS_LIGHTING, 1, D3DRS_SPECULARENABLE, 0,
                                              D3DRS_ALPHABLENDENABLE, 0, 0, 0};
 
@@ -78,7 +73,8 @@ namespace
         }
     }
 
-    // FUN_00411350: Out = -In.
+    // Out = -In.
+    // Retail: 0x00411350
     void Negate3(Vector* out, float const* in)
     {
         out->x = -in[0];
@@ -86,7 +82,8 @@ namespace
         out->z = -in[2];
     }
 
-    // FUN_00411d60: three products, each stored as a float.
+    // Three products, each stored as a float.
+    // Retail: 0x00411d60
     void Scale3(float* out, float const* v, float scalar)
     {
         float const z = scalar * v[2];
@@ -97,7 +94,8 @@ namespace
         out[2] = z;
     }
 
-    // FUN_00423b30: Out = A + B.
+    // Out = A + B.
+    // Retail: 0x00423b30
     void Add3(Vector* out, float const* a, Vector const* b)
     {
         float const z = a[2] + b->z;
@@ -117,8 +115,9 @@ namespace
         color[2] = other[2] + color[2];
     }
 
-    // FUN_0041a390: (x*x + y*y) + z*z, the reciprocal length kept unrounded, each product
+    // (x*x + y*y) + z*z, the reciprocal length kept unrounded, each product
     // stored as a float.
+    // Retail: 0x0041a390
     void Normalise3(Vector* v)
     {
         double const len = sqrt(((double)v->x * v->x +
@@ -130,7 +129,8 @@ namespace
         v->z = (float)(inv * v->z);
     }
 
-    // FUN_004cbf40: (a.z*b.z + a.y*b.y) + a.x*b.x, returned unrounded.
+    // (a.z*b.z + a.y*b.y) + a.x*b.x, returned unrounded.
+    // Retail: 0x004cbf40
     double Dot3(Vector const* a, float const* b)
     {
         double const sum = (double)a->z * b[2] + (double)a->y * b[1];
@@ -314,6 +314,7 @@ BillboardVertexCursor::~BillboardVertexCursor()
     Stride = 0;
 }
 
+// Retail: 0x00552b10
 void BillboardVertexCursor::Advance(int /*Unused*/)
 {
     Ptr += Stride;
@@ -360,6 +361,7 @@ AsteroidBillboardBatch::~AsteroidBillboardBatch()
     }
 }
 
+// Retail: 0x0054f960
 void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
                                             IVertexBufferManager* inVBMgr)
 {
@@ -385,6 +387,7 @@ void AsteroidBillboardBatch::SetInterfaces(IRenderPipeline* inPipeline,
     }
 }
 
+// Retail: 0x0054f9c0
 void AsteroidBillboardBatch::Reset()
 {
     LockedCount = 0;
@@ -397,6 +400,7 @@ void AsteroidBillboardBatch::Reset()
     Prim = D3DPT_FORCE_DWORD;
 }
 
+// Retail: 0x0054f830
 void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
 {
     unsigned const ownFvf = (unsigned)Lock.Listing.Fvf;
@@ -414,6 +418,7 @@ void AsteroidBillboardBatch::BindCursors(unsigned char* base, unsigned inFvf)
     UVCursor.Stride = vertexStride;
 }
 
+// Retail: 0x0054fd30
 void AsteroidBillboardBatch::Vertex(float x, float y, float z)
 {
     ++Count;
@@ -479,6 +484,7 @@ void AsteroidBillboardBatch::Vertex(float x, float y, float z)
 
 // ------------------------------------------------------------------ free functions
 
+// Retail: 0x0054f800
 void BillboardApplyRenderStates(IRenderPipeline* pipeline, unsigned const* table)
 {
     unsigned const* entry = table;
@@ -583,6 +589,7 @@ void AsteroidBillboardBlock::ComputeLighting(Vector const* pos, Vector const* fo
     CliAsteroidClampColorToOne(outCenter);
 }
 
+// Retail: 0x0054f9f0
 void AsteroidBillboardBlock::EmitRock(AsteroidBillboardRock* rock, Vector const* right, float const* up,
                                        ColorRGB const* cornerColor, float const* centerColor)
 {
@@ -1045,7 +1052,7 @@ bool AsteroidBillboardBlock::FadeRock(AsteroidBillboardRock* rock, Vector const&
             rock->Alpha = static_cast<float>((radiusSq - distSq) * invFadeSq);
     }
 
-    if (rock->Alpha < 0.02f) // DAT_005d1fe4
+    if (rock->Alpha < 0.02f)
         return false;
     // The near fade planes (FUN_0054feb0's m_NearFadeEnd/m_NearFadeStart).
     if (depth < m_NearFadeEnd)
@@ -1069,13 +1076,14 @@ namespace
         double const unit = (double)rand() * 3.0517578125e-05;
         return unit > 0.5 ? 1 : 0;
     }
-    constexpr float BILLBOARD_MARGIN_SCALE = 1.25f; // DAT_005c9804
+    constexpr float BILLBOARD_MARGIN_SCALE = 1.25f;
 } // namespace
 
-// FUN_00550000 -- the two quality scalars, then EnsureRocks, which rebuilds the rock
+// The two quality scalars, then EnsureRocks, which rebuilds the rock
 // array at the new m_CountScale / m_StartDistScale. Called from the [AsteroidBillboards] header (before
 // ParseINI, m_Parsed still 0, so the rebuild only frees) and from the detail slider
 // (FCliAsteroid::ApplyDetail).
+// Retail: 0x00550000
 void AsteroidBillboardBlock::SetQuality(float detail)
 {
     // 0.25 at DAT_005c94f8.
@@ -1086,8 +1094,9 @@ void AsteroidBillboardBlock::SetQuality(float detail)
     EnsureRocks();
 }
 
-// FUN_0054feb0 -- m_NearFadeEnd = max(A, B), m_NearFadeStart = min(A, B). Both callers (the field-ini load
+// m_NearFadeEnd = max(A, B), m_NearFadeStart = min(A, B). Both callers (the field-ini load
 // and FCliAsteroid::ApplyDetail) pass A = m_FillDist*m_FillDetailScale, B = m_CubeSize*1.25 + A.
+// Retail: 0x0054feb0
 void AsteroidBillboardBlock::SetFadePlanes(float a, float b)
 {
     if (a < b)
@@ -1113,8 +1122,9 @@ void AsteroidBillboardBlock::ApplyTints(ColorRGB const* diffuse, ColorRGB const*
     m_TintedAmbient2 = ClampTintUpper(ambient->b);
 }
 
-// FUN_0054dbe0 -- [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
+// [AsteroidBillboards] values into the +0x19C block; `shape` is found in the
 // field's ShapeDB passed as the second argument (retail inlines the find).
+// Retail: 0x0054dbe0
 void AsteroidBillboardBlock::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
     m_FadeDistPercent = 0.3f;
@@ -1239,7 +1249,8 @@ void AsteroidBillboardBlock::EnsureRocks()
     }
 }
 
-// FUN_0054e040 -- zone-proximity gate for the billboard draw. The block is never tested.
+// Zone-proximity gate for the billboard draw. The block is never tested.
+// Retail: 0x0054e040
 bool AsteroidBillboardBlock::NearCamera(Vector const& camPos)
 {
     Universe::IZone* zone = m_ZoneRef;

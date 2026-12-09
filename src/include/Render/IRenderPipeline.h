@@ -9,7 +9,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "Math/Math3D.h" // Transform
+#include "Math/Math3D.h"
 #include "SDK/D3D8Min.h"
 #include "Render/RenderMode.h"
 
@@ -33,7 +33,6 @@ static const char g_Rp9ComponentName[] = "DirectX9";
 // 065c12e8. "8B" is the IID's version suffix, not part of the type name.
 struct IRenderPipeline : IDAComponent
 {
-    // slot 3
     virtual Genresult DACOM_API Startup(const char* sectionName) = 0;
     // slot 4 FUN_06d07aa8
     virtual Genresult DACOM_API ShutdownPipeline() = 0;
@@ -225,7 +224,7 @@ struct IRenderPipeline : IDAComponent
 // stream's Count or the trailing srcCount.
 struct RpVertexStream
 {
-    const unsigned char* Base;       // +0x00
+    const unsigned char* Base;
     unsigned int ByteSize;           // +0x04  bytes of the element (0xc position, 4 colour, ...)
     unsigned int Stride;             // +0x08  bytes between two vertices of this stream
     const unsigned long* IndexArray; // +0x0c  one DWORD per vertex when Flags & 4 (indexed)

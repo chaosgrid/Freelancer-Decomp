@@ -32,7 +32,6 @@
 // +0x3fc needs no teardown, so ~FreeFlightBehavior is empty and chains to ~GotoBehavior.
 // ============================================================================
 
-// Retail size 0x400.
 class CFreeFlightBehavior : public CGotoBehavior  // retail: FreeFlightBehavior
 {
 public:

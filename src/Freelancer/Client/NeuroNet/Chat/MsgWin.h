@@ -24,18 +24,17 @@ class CMsgWin : public CRichTextWin  // retail: MsgWin
 {
 public:
     CMsgWin();
-    // FUN_0046c4c0
     ~CMsgWin() override;
 
     // slot 4 FUN_0053f330 (RichTextWin has LAB_0057aa80) -- always false: never picked.
     bool HitTest(Vector const* ray) override;
 
-    // slot 11 LAB_0046c1d0 -- post the "lost / new affiliation" notices for the local client
+    // Post the "lost / new affiliation" notices for the local client
     // from Common's changed-affiliation map (then empty it), let the Recent snapshot age, and
     // re-show it when its generation moved on.
     void Update() override;
 
-    // FUN_0046c410 -- ClearContent, one RDLRefNode on the snapshot's display list, remember the
+    // ClearContent, one RDLRefNode on the snapshot's display list, remember the
     // generation.
     void RefreshFromSnapshot();
 
@@ -43,14 +42,14 @@ public:
     void SetSnapshotGeneration(int value) { m_SnapshotGeneration = value; }
 
 private:
-    ChatDisplaySnapshot* m_Snapshot;     // +0x498
-    int m_SnapshotGeneration;             // +0x49c
+    ChatDisplaySnapshot* m_Snapshot;
+    int m_SnapshotGeneration;
 
 private:
     CMsgWin(CMsgWin const&) = delete;
     CMsgWin& operator=(CMsgWin const&) = delete;
 };
 
-// FUN_0046b580 (cdecl) -- with no MsgWin yet and a Recent snapshot: build, place and show the
+// With no MsgWin yet and a Recent snapshot: build, place and show the
 // MsgWin. Caller: the multiplayer entry of the menu state machine.
 void ChatCreateMsgWin();

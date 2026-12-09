@@ -8,36 +8,36 @@
 
 #include "HUDTargetBase.h"
 
-#include "Core/Player.h" // GetPlayerBaseID (DAT_00673358)
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj, SHIP_FLAG_TRADE_REQUEST
+#include "Core/Player.h"
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
+#include "Space/Objects/ClientObjDB.h"
 #include "Common/Fonts/FontString.h"
-#include "Core/FrameTimer.h"             // IsClientServerTickPaused (FUN_0042d730)
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"          // GetClientMouseCursorDrawFlag, GetClientSoftwareCursor
-#include "GameFlow/LocationController.h"     // IsClientLocationInTransition (DAT_00668761)
+#include "Core/FrameTimer.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "GameFlow/LocationController.h"
 #include "Common/MiscUtil.h"
-#include "NeuroNet/NNModal.h"               // g_NNScreenUp (DAT_0067dcc8)
+#include "NeuroNet/NNModal.h"
 #include "Interface/Controls/TextScratch.h"        // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60)
-#include "Interface/Controls/UIPulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Common/ClientMath.h"                      // ScaleVec3 (FUN_00411d60)
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"           // IsPlayerShipID (FUN_00548eb0)
-#include "Space/Cameras/SpaceCamera.h"           // AsCamera
-#include "Common/Graphics/OpenGL.h"        // Win3DSetViewport (FUN_00422610), FUN_00422910
-#include "Space/Letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/Controls/ToolTipHoverInfo.h"          // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
-#include "Interface/Win3D.h"                  // Win3DGetCamera (DAT_0067dbf8)
+#include "Interface/Controls/UIPulse.h"
+#include "Common/ClientMath.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Common/Graphics/OpenGL.h"
+#include "Space/Letterbox.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
+#include "Interface/Win3D.h"
 
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/Object.h"
-#include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/IObjInspectImpl.h"           // IObjRW, IObjInspectImpl, ObjRwFromWatchable
-#include "Common/CmnMisc.h"            // SUBOBJ_ID_NONE, ICamera
-#include "Common/Reputation.h"      // Reputation::Vibe::GetAffiliation / GetName, get_short_name
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/Reputation.h"
 #include "Common/Universe.h"        // Universe::get_system
 
 #include "DALib/DALib.h"
@@ -127,7 +127,8 @@ namespace
         return base->Cobject();
     }
 
-    // FUN_004104c0 (cdecl) -- clamp to 0..255.
+    // Clamp to 0..255.
+    // Retail: 0x004104c0
     int ClampByte(int value)
     {
         if (value < 0)
@@ -152,9 +153,9 @@ namespace
 // HUDInstanceBounds
 // =============================================================================================
 
+// Retail: 0x004e6880
 Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector const* in)
 {
-    // FUN_004e6880.
     Vector local;
     HUDTargetMath()->InverseTransform(local, *xform, *in);
     *out = local;
@@ -197,10 +198,10 @@ Vector* HUDInstanceBounds::GetCenter(Vector* out) const
     return out;
 }
 
+// Retail: 0x004e69c0
 void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* xform,
                                         bool includeShieldParts)
 {
-    // FUN_004e69c0.
     InstanceIndex child = DALib::g_Engine->GetRelatedInstance(instance, 1, INVALID_INSTANCE_INDEX);
     while (child != INVALID_INSTANCE_INDEX)
     {
@@ -254,9 +255,9 @@ void HUDInstanceBounds::ExpandChildren(InstanceIndex instance, Transform const* 
     }
 }
 
+// Retail: 0x004e68d0
 float HUDInstanceBounds::GetPartSphere(InstanceIndex instance, Vector* outCenter) const
 {
-    // FUN_004e68d0.
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(instance, 0, &radius, outCenter);
     Transform const* const xform = InstanceTransform(instance);
@@ -280,10 +281,10 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 // HUDSpherePick
 // =============================================================================================
 
+// Retail: 0x00422ba0
 HUDSpherePick::HUDSpherePick(unsigned char /*Flag*/)
     : HitCount(0)
 {
-    // FUN_00422ba0.
     BestKey = 0.0f;
 }
 
@@ -304,11 +305,11 @@ void HUDSpherePick::Setup(Vector const* from, Vector const* to)
     BestKey = 0.0f;
 }
 
+// Retail: 0x00422c70
 float HUDRaySphereClosest(Vector const* origin, Vector const* dir, Vector const* center,
                           float radius, Vector* outRay, Vector* outSurface,
                           Transform const* xform)
 {
-    // FUN_00422c70.
     if (g_HUDPickMath == nullptr)
     {
         g_HUDPickMath = Acquire3DMathEngine();
@@ -410,9 +411,9 @@ bool HUDSpherePick::Test(InstanceIndex instance, float slack)
 // Free helpers
 // =============================================================================================
 
+// Retail: 0x0045a740
 bool HUDIsMousePickBlocked()
 {
-    // FUN_0045a740.
     if (g_NNScreenUp)
     {
         return true;
@@ -425,7 +426,7 @@ bool HUDIsMousePickBlocked()
     {
         return true;
     }
-    if (IsClientLocationInTransition()) // DAT_00668761
+    if (IsClientLocationInTransition())
     {
         return true;
     }
@@ -437,9 +438,9 @@ bool HUDIsMousePickBlocked()
     return GetPlayerObjRW() == nullptr;
 }
 
+// Retail: 0x0045a7c0
 unsigned HUDCollisionGroupTypeIDs(unsigned collisionGroupType)
 {
-    // FUN_0045a7c0.
     for (int index = 0; index < 0x15; ++index)
     {
         if (g_CollisionTypeIDs[index].Type == collisionGroupType)
@@ -455,7 +456,7 @@ unsigned long* HUDDamageColorARGB(unsigned long* outARGB, float damage)
     // FUN_0045a1a0. A NaN Damage skips the first two bands and takes the third.
     if (damage < 0.25f)
     {
-        memcpy(outARGB, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA)); // DAT_00679bb4
+        memcpy(outARGB, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA));
         return outARGB;
     }
     if (damage < 0.5f)
@@ -517,18 +518,18 @@ int* HUDProjectScreenRect(int* outRect4, Vector const* a, Vector const* b)
     return outRect4;
 }
 
+// Retail: 0x004e7090
 Vector* HUDTransformPoint(Transform const* xform, Vector* out, Vector const* in)
 {
-    // FUN_004e7090.
     Vector result;
     HUDTargetMath()->TransformXform(result, *xform, *in);
     *out = result;
     return out;
 }
 
+// Retail: 0x00543320
 CShip* HUDShipOfObjRw(IObjRW* objRw)
 {
-    // FUN_00543320.
     if (objRw == nullptr)
     {
         return nullptr;
@@ -580,7 +581,7 @@ namespace
 bool HUDIsUnvisitedSolar(CSimple const* object)
 {
     // FUN_004d4c70. A watch-listed client object of a matching type is known.
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0); // FUN_005416c0
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0);
     if (gameobj != nullptr)
     {
         unsigned type = 0;
@@ -598,9 +599,9 @@ bool HUDIsUnvisitedSolar(CSimple const* object)
     return ((mapFlags | ownVisit) & 1) == 0;
 }
 
+// Retail: 0x004d4d00
 unsigned char HUDObjectVisitFlags(CObject const* object)
 {
-    // FUN_004d4d00.
     if (object == nullptr)
         return 1;
     if (!IsObjectClass(object, CObject::CLASS_SOLAR))
@@ -612,9 +613,9 @@ unsigned char HUDObjectVisitFlags(CObject const* object)
     return (unsigned char)(mapFlags | ownVisit);
 }
 
+// Retail: 0x004d4d50
 unsigned HUDObjectTypeIDs(CSimple const* object)
 {
-    // FUN_004d4d50.
     unsigned const bits = object->GetType();
     if ((bits & OBJ_MOON) != 0)
         return 0x4a0;
@@ -665,7 +666,7 @@ namespace
     void HUDCaptionAppendLocation(CSimple const* object)
     {
         Universe::ISystem const* const system =
-            Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
+            Universe::GetSystem(GetPlayerStarSystemID());
         if (system != nullptr)
         {
             GetIDsStringWWithRawFallback((unsigned)system->GetStridName(),
@@ -674,7 +675,7 @@ namespace
             GetIDsStringWWithRawFallback(IDS_SYSTEM_COMMA, g_NNTextScratchA, g_NNTextScratchCapacity);
             wcscat(g_NNTextScratchB, g_NNTextScratchA);
         }
-        NavMapSectorName(&object->GetPosition(), g_NNTextScratchA); // FUN_0048dc10
+        NavMapSectorName(&object->GetPosition(), g_NNTextScratchA);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
     }
 
@@ -733,9 +734,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005472a0
 unsigned GetObjectIDsName(CObject const* object)
 {
-    // FUN_005472a0 (cdecl).
     if (object == nullptr)
     {
         return 0;
@@ -779,17 +780,17 @@ unsigned GetShipPilotName(CObject const* object, HUDWideText* out)
     return (unsigned)wcslen(out->Text);
 }
 
+// Retail: 0x0048dc10
 void NavMapSectorName(Vector const* pos, wchar_t* out)
 {
-    // FUN_0048dc10.
     float scale = 1.0f;
     Universe::ISystem const* const system =
-        Universe::GetSystem(GetPlayerStarSystemID()); // FUN_004c4830
+        Universe::GetSystem(GetPlayerStarSystemID());
     if (system != nullptr)
     {
         scale = system->GetNavMapScale();
     }
-    float const rowCoord = scale * pos->z + 2700.0f; // DAT_005d2ef4
+    float const rowCoord = scale * pos->z + 2700.0f;
     float const columnCoord = scale * pos->x;
     wchar_t format[0x40];
     GetIDsStringWWithRawFallback(IDS_SECTOR_FORMAT, format, 0x40);
@@ -825,9 +826,9 @@ void NavMapSectorName(Vector const* pos, wchar_t* out)
     _swprintf(out, format, rowText, columnText);
 }
 
+// Retail: 0x004e8060
 unsigned HUDObjectKindIDs(unsigned typeBits)
 {
-    // FUN_004e8060.
     if ((typeBits & OBJ_MOON) != 0)
         return 0x563;
     if ((typeBits & OBJ_PLANET) != 0)
@@ -857,15 +858,15 @@ unsigned HUDObjectKindIDs(unsigned typeBits)
     return (typeBits & OBJ_DESTROYABLE_DEPOT) != 0 ? 0x56du : 0u;
 }
 
+// Retail: 0x004e8d30
 bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
 {
-    // FUN_004e8d30.
     CSolar const* ring = nullptr;
     if (object != nullptr && IsObjectClass(object, CObject::CLASS_SOLAR))
     {
         ring = static_cast<CSolar const*>(object);
     }
-    IObjRW* const player = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr || ring == nullptr)
     {
         return false;
@@ -877,7 +878,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     Vector const back = {0.0f, 0.0f, -1.0f};
     if (g_HUDObjectsMath == nullptr)
     {
-        g_HUDObjectsMath = Acquire3DMathEngine(); // FUN_005b73e0
+        g_HUDObjectsMath = Acquire3DMathEngine();
     }
     Vector axis;
     g_HUDObjectsMath->TransformMatrix(axis, orientation, back); // vt+0x2c
@@ -947,7 +948,7 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
         return false;
     }
     wcscpy(out, text);
-    wcscat(out, L"->"); // DAT_005cef58
+    wcscat(out, L"->");
     GetIDsStringWWithRawFallback(second, text, 0xff);
     if ((int)wcslen(text) + firstLength >= capacity)
     {
@@ -957,18 +958,18 @@ bool HUDTradelaneCaption(CSimple const* object, wchar_t* out, int capacity)
     return true;
 }
 
+// Retail: 0x004e8100
 bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                            bool factionShortName)
 {
-    // FUN_004e8100.
-    wchar_t* const line = g_NNTextScratchB;    // DAT_0066fc60
-    wchar_t* const scratch = g_NNTextScratchA; // DAT_0066dc60
+    wchar_t* const line = g_NNTextScratchB;
+    wchar_t* const scratch = g_NNTextScratchA;
 
     unsigned const typeBits = object->GetType();
-    unsigned const name = GetObjectIDsName(object); // FUN_005472a0
+    unsigned const name = GetObjectIDsName(object);
     line[0] = 0;
     unsigned char watched = 0;
-    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0); // FUN_005416c0
+    CClientGameobj* const gameobj = ClientObjDB_FindObject(object->GetID(), 0);
     if (gameobj != nullptr && (typeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
     {
         watched = gameobj->GetWatchListed();
@@ -1041,7 +1042,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
             {
                 if (!noName1)
                 {
-                    name1.Sprintf(line, g_NNTextScratchCapacity); // FUN_0041c970
+                    name1.Sprintf(line, g_NNTextScratchCapacity);
                 }
                 if (mode == CAPTION_NAME_AND_LOCATION && !noName1)
                 {
@@ -1067,10 +1068,10 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                         if (wcslen(shortObject) > 1 || shortObject[0] != L' ')
                         {
                             wcscat(line, shortObject);
-                            wcscat(line, L" - "); // DAT_005d01f4
+                            wcscat(line, L" - ");
                         }
                     }
-                    name2.Sprintf(scratch, g_NNTextScratchCapacity); // FUN_0041c970
+                    name2.Sprintf(scratch, g_NNTextScratchCapacity);
                     wcscat(line, scratch);
                 }
             }
@@ -1152,7 +1153,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
         }
         GetIDsStringWWithRawFallback(firstIDs, line, g_NNTextScratchCapacity);
         GetIDsStringWWithRawFallback(secondIDs, scratch, g_NNTextScratchCapacity);
-        wcscat(line, L" "); // DAT_005cef90
+        wcscat(line, L" ");
         wcscat(line, scratch);
     }
 
@@ -1193,9 +1194,9 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
     return HUDCaptionFinish(out);
 }
 
+// Retail: 0x0045a4e0
 void HUDReputationColor(unsigned long* outARGB, IObjRW* player, IObjRW* other)
 {
-    // FUN_0045a4e0.
     if (other == nullptr || player == nullptr)
     {
         *outARGB = g_NNPaletteWhite;
@@ -1387,29 +1388,29 @@ void CHUDTargetBase::SetViewObject(IObjRW* target)
     HideGroupAndEquipParts();
 }
 
+// Retail: 0x00401e90
 void CHUDTargetBase::ToggleExpanded()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x0053e4a0
 void CHUDTargetBase::HideExpandedControls(bool /*bHide*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x00401e90
 void CHUDTargetBase::DrawViewObject()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x00401e90
 void CHUDTargetBase::UpdateLabels()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x00401e90
 void CHUDTargetBase::OnViewObjectChanged()
 {
-    // FUN_00401e90.
 }
 
 CObject* CHUDTargetBase::GetViewCObject() const
@@ -1474,7 +1475,7 @@ namespace
     unsigned long ChromeColourARGB()
     {
         unsigned long colour = 0;
-        memcpy(&colour, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA)); // DAT_00679bb4
+        memcpy(&colour, g_HUDChromeColorRGBA, sizeof(g_HUDChromeColorRGBA));
         return colour;
     }
 } // namespace
@@ -1607,9 +1608,9 @@ void CHUDTargetBase::SetupViewCamera(bool fixedOrbit, float screenShift)
     m_SubTargetPickEnabled = 1;
 }
 
+// Retail: 0x004e7070
 void CHUDTargetBase::ColourViewParts()
 {
-    // FUN_004e7070.
     m_PartCache.ClearHiddenActive();
     ColourGroupParts();
     ColourEquipParts();
@@ -1728,9 +1729,9 @@ void CHUDTargetBase::ColourEquipParts()
     }
 }
 
+// Retail: 0x004e75b0
 void CHUDTargetBase::UpdateSubTargetToolTip()
 {
-    // FUN_004e75b0.
     if (HUDIsMousePickBlocked())
     {
         m_SubTargetID = SUBOBJ_ID_NONE;
@@ -1740,7 +1741,7 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
-    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ); // DAT_00616840 / DAT_00616844
+    GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
     unsigned short pickedSub = 0;
     int pickedCount = 0;
     unsigned const ids = PickSubTarget(cursorX, cursorY, &pickedSub, &pickedCount);
@@ -1780,7 +1781,6 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
         unsigned const need = (unsigned)(length + 1);
         if (need > info.CaptionCapacity)
         {
-            // FUN_004142a0
             if (info.CaptionW != nullptr)
             {
                 info.CaptionW = static_cast<wchar_t*>(realloc(info.CaptionW, need * sizeof(wchar_t)));
@@ -1809,9 +1809,9 @@ void CHUDTargetBase::UpdateSubTargetToolTip()
     NNToolTipFeedHover(&info);
 }
 
+// Retail: 0x004e79f0
 unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, int* outCount)
 {
-    // FUN_004e79f0.
     *outSubID = 0;
     *outCount = 0;
     if (m_SubTargetPickEnabled == 0)
@@ -1899,9 +1899,9 @@ unsigned CHUDTargetBase::PickSubTarget(int x, int y, unsigned short* outSubID, i
     return result;
 }
 
+// Retail: 0x004e7d20
 bool CHUDTargetBase::HitTest(Vector const* ray)
 {
-    // LAB_004e7d20.
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         return false;
@@ -1930,13 +1930,12 @@ bool CHUDTargetBase::HitTest(Vector const* ray)
             return true;
         }
     }
-    // FUN_005a0340
     return CWinControl::HitTest(ray);
 }
 
+// Retail: 0x004e7980
 void CHUDTargetBase::Update()
 {
-    // FUN_004e7980.
     CWin3D::Update();
     CButtonMover::Update();
     if (m_Expanded != 0)
@@ -1945,9 +1944,9 @@ void CHUDTargetBase::Update()
     }
 }
 
+// Retail: 0x004e7890
 void CHUDTargetBase::Draw()
 {
-    // FUN_004e7890.
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         return;

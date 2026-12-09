@@ -31,7 +31,7 @@ namespace
     };
 } // namespace
 
-// FUN_00557360.
+// Retail: 0x00557360
 bool FLightsCameraParticles::Create(VisEffectArch* inVis)
 {
     if (DALib::g_Alchemy == nullptr)
@@ -69,7 +69,8 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     return created;
 }
 
-// FUN_005574a0. No null test of Vis.
+// No null test of Vis.
+// Retail: 0x005574a0
 void FLightsCameraParticles::Destroy()
 {
     if (m_Effect == nullptr)
@@ -81,8 +82,9 @@ void FLightsCameraParticles::Destroy()
     m_Vis = nullptr;
 }
 
-// FUN_005574d0. Retail keeps the transform pointer and the sphere in one stack block; the
+// Retail keeps the transform pointer and the sphere in one stack block; the
 // transform pointer is not read.
+// Retail: 0x005574d0
 void FLightsCameraParticles::Draw(ICamera* camera)
 {
     if (m_Effect == nullptr)

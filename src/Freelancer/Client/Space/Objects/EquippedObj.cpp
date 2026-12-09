@@ -6,30 +6,30 @@
 //
 // Retail: freelancer.exe, Client\Space\EquippedObj.cpp.
 
-#include "EquippedObj.h"  // CClientEquippedObj, EquipFXList, EquippedFuseList, EquipSubTarget
+#include "EquippedObj.h"
 
 // Before anything that could instantiate std::vector<unsigned short>: Common.dll exports that
 // instantiation (extern template in Fuse.h); FireWeapons' shot-id vector must import it, not
 // define its members here (LNK2005 against Common.lib otherwise).
 #include "Common/Fuse.h"
 
-#include "Common/EShield.h"  // CEShield
-#include "Common/Loot.h"  // CLoot
+#include "Common/EShield.h"
+#include "Common/Loot.h"
 #include "Server/IServer.h"  // IServer (GetLocalServerInterface()->), SPUseItem, TractorObjectsInfo
 #include "Space/Effects/CliLauncher.h"  // CCliLauncherFX (FireWeapons) and CEGun through it
-#include "Interface/EventHandler.h"  // USER_USE_ITEM, USER_ACTIVATE_ITEM (HandleEquipMsg)
-#include "Debris.h"  // CClientDebrisGameobj, DebrisArch, FindDebrisArch, GetDefaultDebrisArch, CreateDebrisGameobjForObject
+#include "Interface/EventHandler.h"
+#include "Debris.h"
 #include "Space/Effects/ClientEquipFX.h"  // CClientEquip, EquipFXListNode, CliShieldEquipFXCollisionHit / MunitionHit, RemoveAppearanceInstanceValue
-#include "Space/Effects/Action_Explode.h"  // CAction_Explode
-#include "Space/Effects/ClientFuse.h"  // CClientFuse, ClientFuseDB, FuseBurnNode
-#include "ClientObjDB.h"  // ClientObjDB_FindObject
-#include "Common/FLIDMaker.h"  // IDString
-#include "Common/CmnMisc.h"  // SinglePlayer, SUBOBJ_ID_NONE / _POWER / _ROOT
-#include "EngBase/EngBase.h"  // AsOpaqueDword
-#include "Space/PlayerSpawn.h"  // GetPlayerConnectionID, IsPlayerShipID
-#include "Network/ServerConnect.h"  // GetLocalServerInterface
-#include "Space/Cameras/SpaceCamera.h"  // CSpaceCamera
-#include "Space/SceneObjDraw.h"  // SetAppearanceInstanceValue, GetAppearanceOverrideMaterial
+#include "Space/Effects/Action_Explode.h"
+#include "Space/Effects/ClientFuse.h"
+#include "ClientObjDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
+#include "EngBase/EngBase.h"
+#include "Space/PlayerSpawn.h"
+#include "Network/ServerConnect.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/SceneObjDraw.h"
 
 #include <cmath>
 #include <cstdio>
@@ -328,7 +328,8 @@ namespace
     }
 } // namespace
 
-// FUN_00533780 -- CClientEquippedObj::SubmitDraw (vtable +0x188).
+// CClientEquippedObj::SubmitDraw (vtable +0x188).
+// Retail: 0x00533780
 unsigned* CClientEquippedObj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                       Transform const* xform, void* extra)
 {
@@ -438,7 +439,6 @@ void CClientEquippedObj::OnSurfaceCollisionHit(ClientCollisionRecord const* cont
     unsigned short const subObj = (unsigned short)reinterpret_cast<uintptr_t>(b);
     if (SubObjectID::IsShieldEquipID(subObj))
     {
-        // FUN_00533100 inlined.
         CClientEquip* const wrapper = FindEquipFX(subObj);
         // A shield wrapper (equipment type 0x100; the equipment is not null-tested).
         if (wrapper != nullptr && wrapper->GetEquip()->GetType() == EQUIP_TYPE_SHIELD)
@@ -569,9 +569,9 @@ void CClientEquippedObj::Explode(Vector const* pos)
     CClientGameobj::Explode(pos);
 }
 
+// Retail: 0x005343d0
 bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subObjID, float atT)
 {
-    // FUN_005343d0
     FuseBurnNode* const sentinel = Fuses.Head;
     bool found = false;
     for (FuseBurnNode* node = sentinel->Next; node != sentinel && !found; node = node->Next)
@@ -585,9 +585,9 @@ bool CClientEquippedObj::UnLightFuse(IDString const* fuseID, unsigned short subO
     return found;
 }
 
+// Retail: 0x00534420
 bool CClientEquippedObj::IsDeathFuseBurning()
 {
-    // FUN_00534420
     FuseBurnNode* const sentinel = Fuses.Head;
     for (FuseBurnNode* node = sentinel->Next; node != sentinel; node = node->Next)
     {
@@ -1047,7 +1047,7 @@ int CClientEquippedObj::SetGunTarget(unsigned short const* equipID, IObjRW* targ
 {
     // FUN_005351d0 (on the IObjAffect sub-object). Neither `this` nor the hardpoint pointer is
     // tested; FindByID runs on the class & 0x103 narrowing's result untested.
-    int const localID = (int)GetPlayerConnectionID(); // FUN_0054bb00
+    int const localID = (int)GetPlayerConnectionID();
     unsigned char local = 0;
     if (sourceClient == -1 || sourceClient == localID)
         local = 1;

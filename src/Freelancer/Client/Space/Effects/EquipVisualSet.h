@@ -41,28 +41,28 @@ struct EquipVisualSet
     // FUN_00457dc0 -- Clear(), then the flashlight set and the vector buffer.
     ~EquipVisualSet();
 
-    // FUN_00457e20 -- zero the four head fields and nothing else (no release).
+    // Zero the four head fields and nothing else (no release).
     void ResetFields();
-    // FUN_00457e30 -- release every material entry and empty the vector, destroy every item
+    // Release every material entry and empty the vector, destroy every item
     // instance, empty the flashlight set, free both arrays and delete the summary.
     void Clear();
-    // FUN_00457f00 -- Instances[Index], no range check.
+    // Instances[Index], no range check.
     long GetInstance(int index) const;
-    // FUN_00457f10 -- a new HardpointSummary analysed on RootInstance, and both
+    // A new HardpointSummary analysed on RootInstance, and both
     // per-hardpoint arrays sized to its count (-1 / 0).
     void Populate(long rootInstance);
-    // FUN_00457fe0 -- put Equip's visual attachment on hardpoint HpIndex: either
+    // Put Equip's visual attachment on hardpoint HpIndex: either
     // connect the attachment's hpChild hardpoint to it (DALib::g_Hardpoint slot 6) or join it to
     // the hardpoint's frame (IEngine::CreateJoint). False when the hardpoint is taken, the good
     // is unknown or has no visual attachment.
     bool Attach(int hpIndex, Archetype::CEquipmentArchetype const* equip);
-    // FUN_00458160 -- destroy the instance on HpIndex (when there is one) and clear
+    // Destroy the instance on HpIndex (when there is one) and clear
     // its archetype id.
     void Detach(int hpIndex);
-    // FUN_004581b0 -- Attach every non-internal item of List whose hardpoint the
+    // Attach every non-internal item of List whose hardpoint the
     // summary knows.
     void AttachAll(EquipDescList const* list);
-    // FUN_00458220 -- a flashlight for every non-internal always-on light item of List
+    // A flashlight for every non-internal always-on light item of List
     // whose hardpoint the summary knows.
     void AddFlashLights(EquipDescList const* list);
     // FUN_004582b0 -- FUN_00558580 on +0x20.
@@ -74,12 +74,12 @@ struct EquipVisualSet
     int GetCount() const { return m_Count; }
 
 private:
-    CHardpointSummary* m_Summary;                                  // +0x00
-    int m_Count;                                                  // +0x04
-    long* m_Instances;                                            // +0x08
-    unsigned* m_ArchIDs;                                          // +0x0c
-    std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries; // +0x10
-    FlashLightSet m_FlashLights;                                 // +0x20
+    CHardpointSummary* m_Summary;
+    int m_Count;
+    long* m_Instances;
+    unsigned* m_ArchIDs;
+    std::vector<Archetype::CliMaterialEntry*> m_MaterialEntries;
+    FlashLightSet m_FlashLights;
 
 private:
     EquipVisualSet(EquipVisualSet const&) = delete;

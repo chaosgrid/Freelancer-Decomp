@@ -3,17 +3,17 @@
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp (FUN_004f4f50..FUN_004f5340).
 
-#include "HUDTargetableObjects.h"  // HUDHazardWarning, UpdateHUDHazardWarning, IsHUDRadiationZoneWarningOn
-#include "Common/Geometry.h"  // Geometry::Sphere
-#include "Common/Archetype.h"  // OBJ_JUMP_HOLE
-#include "Space/Objects/GameObj.h"  // CClientGameobj
-#include "Space/Objects/ClientObjDB.h"  // GetClientObjDB
-#include "Common/FLIDMaker.h"  // CreateID
-#include "Common/Universe.h"  // Universe::ISystem, ZONE_PROP_DAMAGE / _DRAG / _INTERFERENCE
-#include "Common/Equip.h"  // EQUIP_TYPE_SCANNER
-#include "Common/IObjInspectImpl.h"  // IObjInspectImpl, IObjRW, ObjRwFromWatchable
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
-#include "HUDTargetableObjectsInternal.h"  // QueueHazardVoiceLine
+#include "HUDTargetableObjects.h"
+#include "Common/Geometry.h"
+#include "Common/Archetype.h"
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Universe.h"
+#include "Common/Equip.h"
+#include "Common/IObjInspectImpl.h"
+#include "Space/PlayerBehavior.h"
+#include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
 #include <cmath>
@@ -50,7 +50,6 @@ namespace
     // DAT_00674bcc, static initialiser LAB_004f5310: {0, 0, 2.0f (DAT_005d97f0)}.
     HUDHazardWarning g_HUDHazardWarning = {0, 0, 2.0f};
 
-    // DAT_00674c08.
     bool g_HUDRadiationZoneWarning = false;
 
     // The gameobj's CObject with a class test; null anywhere -> null.
@@ -68,10 +67,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004f4f50
 void HUDHazardWarning::Update(float deltaSeconds)
 {
-    // FUN_004f4f50.
-    CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW()); // FUN_0054baf0
+    CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
     // No player, a dead player, or a CSimple at zero relative health (DAT_005c7474) -> reset.
     // No CSimple counts as a reset too (retail does not test it).
     bool reset = (player == nullptr);
@@ -212,14 +211,14 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Timer = 0.0f;
 }
 
+// Retail: 0x004f5330
 void UpdateHUDHazardWarning(float deltaSeconds)
 {
-    // FUN_004f5330.
     g_HUDHazardWarning.Update(deltaSeconds);
 }
 
+// Retail: 0x004f5340
 bool IsHUDRadiationZoneWarningOn()
 {
-    // FUN_004f5340.
     return g_HUDRadiationZoneWarning;
 }

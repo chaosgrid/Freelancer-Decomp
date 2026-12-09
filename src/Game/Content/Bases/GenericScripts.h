@@ -4,11 +4,11 @@
 // A generic script is a set of segments a bar character plays; the bar behavior builder that
 // turns a character and its offer into a behavior is in GenericScripts.cpp.
 //
-// Retail: Content.dll, TU34 (06f00670-06f03fa0).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "BaseDB.h"     // BarCharacterList
+#include "BaseDB.h"
 
 #include <map>
 #include <string>

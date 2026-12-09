@@ -31,10 +31,10 @@ extern std::vector<MissionCreatedSolar> g_MissionCreatedSolars;
 // retried).
 extern unsigned char g_MissionCreatedSolarsLoaded;
 
-// FUN_00476c40 -- once: read MissionCreatedSolars.ini; a record is pushed as soon as a section
+// once: read MissionCreatedSolars.ini; a record is pushed as soon as a section
 // has given all three keys (and the three flags start over).
 void LoadMissionCreatedSolars();
 
-// FUN_00476fe0 -- load, then the first record for BaseId: its position into OutPos
+// Load, then the first record for BaseId: its position into OutPos
 // (3 floats) and its ids_info into OutIdsInfo. False (nothing written) when there is none.
 bool FindMissionCreatedSolar(unsigned baseID, Vector* outPos, int* outIDsInfo);

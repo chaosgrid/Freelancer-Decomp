@@ -19,7 +19,7 @@
 // definition has to be visible here and not only in the .cpp -- see the
 // tracker comment below for the `LEA ECX,[ESI + 0x8]` that settles it.
 #include "Common/RemotePhysics.h"
-#include "RPC/IClientArgs.h" // MineExplosion
+#include "RPC/IClientArgs.h"
 
 // SrvGameObject.h -- what retail stores in the lists below. NOT SERVER_API:
 // retail Server.dll exports no GameObject symbol at all (EXE/Server.dll's export
@@ -303,20 +303,20 @@ private:
     // retries each id that FUN_06cf7260 now calls visible, sends SendServerDamageObject
     // and erases it (FUN_06cf75f0); FUN_06cf6e60 (system switch-out) clears the set.
     // A real member: do not memcpy an Observer.
-    std::set<unsigned int> m_PendingDamageIDs;   // +0x14 .. +0x27
+    std::set<unsigned int> m_PendingDamageIDs;
     // +0x28 -- Observer's own bool (not the _Tree's _Multi). FUN_06cf6e60, the "an object
     // left this system" notifier, latches it when the object that left is this player's
     // own ship (PlayerData::ShipObjectID). All the "create this object on the client"
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the port's.
-    unsigned char m_ShipGone;          // +0x28
+    unsigned char m_ShipGone;
     // The original has a dword here (+0x2C) that nothing writes or reads.
     // +0x30 .. +0x37 -- one double: the observer's own clock. FUN_06cf53e0 accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
     // so the client can order samples.
-    double m_ElapsedTime;               // +0x30 .. +0x37
-    unsigned int m_PlayerID;            // +0x38
-    Vector m_Position;                  // +0x3C
+    double m_ElapsedTime;
+    unsigned int m_PlayerID;
+    Vector m_Position;
 
 public:
     // ---------------------------------------------------------------------------
@@ -349,7 +349,7 @@ public:
     //   CPlayerGroup*.
     bool ShouldBeVisible(CSrvGameObject* obj);
 
-    // FUN_06cf73d0 -- "can this player see this object right now?" `RET 0x4`.
+    // "can this player see this object right now?" `RET 0x4`.
     bool IsObjectVisible(CSrvGameObject* obj);
 
     // FUN_06cf7370 (.text:06cf7370, `RET 0x4`) -- the same question by object id:
@@ -383,7 +383,7 @@ public:
     // does not null-test it. Only caller: StarSystem::SendRemoteCargoUpdate.
     void SendRemoteCargoUpdate(CSrvGameObject* obj);
 
-    // FUN_06cf6820 -- "this object has been destroyed". `RET 0x8`.
+    // "this object has been destroyed". `RET 0x8`.
     bool OnObjectDestroyed(CSrvGameObject* obj, int kind);
 
     // FUN_06cf6950 (.text:06cf6950, `RET 0xc`) -- the per-player
@@ -551,13 +551,13 @@ public:
 // pub::SpaceObj::InstantDock's docking-sphere test).
 // ---------------------------------------------------------------------------
 struct SystemDockEntry {
-    BaseWatcher Object;               // +0x00
-    BaseWatcher Target;               // +0x08
-    unsigned int BaseID;              // +0x10
-    bool Land;                       // +0x14
+    BaseWatcher Object;
+    BaseWatcher Target;
+    unsigned int BaseID;
+    bool Land;
 
     SystemDockEntry() : BaseID(0), Land(false) {}
-    // FUN_06d0f830. BaseWatcher's own implicit copy would copy the watcher
+    // BaseWatcher's own implicit copy would copy the watcher
     // chain link raw; retail re-links each watcher instead.
     SystemDockEntry(SystemDockEntry const& other)
         : BaseID(other.BaseID), Land(other.Land)
@@ -1240,12 +1240,12 @@ public:
     // FUN_06d0e500 (RET 0x10) -- IClient +0x04 (XActivateEquip). EqObj slot_4c.
     void NotifyActivateEquip(unsigned int const& objID, unsigned short const& equipID,
                                bool activate, int const& sourceClient);
-    // FUN_06d0e580 (RET 0x10) -- IClient +0x08 (XActivateCruise). Ship slot_50.
+    // IClient +0x08 (XActivateCruise). Ship slot_50.
     void NotifyCruise(unsigned int const& objID, bool engage, bool instant,
                        int const& sourceClient);
-    // FUN_06d0e600 (RET 0xc) -- IClient +0x0c (XActivateThrusters). Ship slot_54.
+    // IClient +0x0c (XActivateThrusters). Ship slot_54.
     void NotifyThrusters(unsigned int const& objID, bool activate, int const& sourceClient);
-    // FUN_06d0e670 (RET 0x14) -- IClient +0x10 (XSetTarget). Ship set_target,
+    // IClient +0x10 (XSetTarget). Ship set_target,
     // EqObj slot_44, Guided set_target.
     void NotifySetTarget(unsigned int const& objID, unsigned short const& subObjID,
                            IObjRW* target, unsigned short const& subTarget,
@@ -1347,12 +1347,12 @@ public:
     //   .text:06d0cf55 .. 06d0cf5e  CShip::launch(ShipObj, the CEqObj, DockPortIndex)
     //   .text:06d0cf64 .. 06d0cf66  Ship::ApplyLaunchInvincibility (FUN_06d01110)
     void Launch(CSrvGameObject* shipObj, CSrvGameObject* dock, int dockPortIndex);
-    // FUN_06d0df40 (RET 0x14) -- controller event 0x16, CShip::use_tradelane(true),
+    // Controller event 0x16, CShip::use_tradelane(true),
     // the unowned ships' behaviors, IClient +0x18 (XGoTradelane).
     // IServerImpl::GoTradelane and Ship go_tradelane.
     void NotifyGoTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID,
                              bool fastExit, float speed);
-    // FUN_06d0e120 (RET 0xc) -- controller event 0x17, CShip::use_tradelane(false),
+    // Controller event 0x17, CShip::use_tradelane(false),
     // the unowned ships' behaviors, IClient +0x1c. IServerImpl::StopTradelane and
     // Ship stop_tradelane.
     void NotifyStopTradelane(unsigned int shipID, unsigned int entranceID, unsigned int exitID);
@@ -1541,10 +1541,10 @@ public:
     //     list is the one a player who cannot currently see the object receives.
     void DamageObject(CSrvGameObject* obj, DamageList* damage);
 
-    // FUN_06ce34d0: the system's collision pass. Defined in StarSystemObjects.cpp.
+    // The system's collision pass. Defined in StarSystemObjects.cpp.
     void ProcessCollisions();
 
-    // FUN_06ce3360: one side of a PhySys collision -> the wrapper and the sub-object it was hit
+    // One side of a PhySys collision -> the wrapper and the sub-object it was hit
     // on. Defined in StarSystemObjects.cpp.
     void ResolveCollisionSide(CObject* part, unsigned int partID, CSrvGameObject** outObj,
                                 unsigned short* outSubObjID);

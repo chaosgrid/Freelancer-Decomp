@@ -19,7 +19,8 @@
 
 static_assert(sizeof(EngineComponentDesc) == 0x18, "creation descriptor 0x18");
 
-// FUN_0661d700: always 0; factories destroy the object if nonzero.
+// Always 0; factories destroy the object if nonzero.
+// Retail: 0x0661d700
 int DACOM_API EngBaseAggregationHook(void* desc)
 {
     (void)desc;

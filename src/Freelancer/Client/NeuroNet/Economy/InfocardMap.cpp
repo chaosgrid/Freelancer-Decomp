@@ -5,13 +5,13 @@
 #include "InfocardMap.h"
 
 #include "Common/INIReader.h"   // INI_Reader
-#include "Common/CmnMisc.h"  // GetFileSysPath
+#include "Common/CmnMisc.h"
 
-InfocardMap* g_InfocardMap = nullptr; // DAT_0066d320
+InfocardMap* g_InfocardMap = nullptr;
 
+// Retail: 0x004583a0
 void InfocardMap::Load()
 {
-    // FUN_004583a0.
     char path[0x100];
     GetFileSysPath(path, "interface\\InfocardMap.ini", nullptr);
     INIReader reader;
@@ -55,9 +55,9 @@ void InfocardMap::Load()
     } while (reader.ReadHeader());
 }
 
+// Retail: 0x00458790
 void InfocardMapCreate()
 {
-    // FUN_00458790.
     if (g_InfocardMap != nullptr)
     {
         return;
@@ -67,9 +67,9 @@ void InfocardMapCreate()
     g_InfocardMap = map;
 }
 
+// Retail: 0x00458860
 void InfocardMapDestroy()
 {
-    // FUN_00458860.
     InfocardMap* const map = g_InfocardMap;
     if (map == nullptr)
     {
@@ -79,9 +79,9 @@ void InfocardMapDestroy()
     g_InfocardMap = nullptr;
 }
 
+// Retail: 0x00458890
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry)
 {
-    // FUN_00458890.
     InfocardMap const* const map = g_InfocardMap;
     if (map == nullptr)
     {

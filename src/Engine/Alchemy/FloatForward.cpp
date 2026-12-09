@@ -65,19 +65,22 @@ namespace AlchemyImpl
         return appearance->SpawnParticle(spawn, ageOffset, lifeSpan);
     }
 
-    // LAB_0621f7f0: node+0x64, with the original argument.
+    // Node+0x64, with the original argument.
+    // Retail: 0x0621f7f0
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetAge(float age)
     {
         return WalkNodes(&IGenericFx::SetNodeAge, age);
     }
 
-    // LAB_0621f820: node+0x5c, with the original argument.
+    // Node+0x5c, with the original argument.
+    // Retail: 0x0621f820
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetOuterTime(float outerTime)
     {
         return WalkNodes(&IGenericFx::SetNodeOuterTime, outerTime);
     }
 
-    // LAB_0621f850: node+0x88, with the original argument.
+    // Node+0x88, with the original argument.
+    // Retail: 0x0621f850
     __declspec(noinline) Genresult DACOM_API CFXEffectObject::SetLODInput(float lodInput)
     {
         return WalkNodes(&IGenericFx::SetNodeLODInput, lodInput);

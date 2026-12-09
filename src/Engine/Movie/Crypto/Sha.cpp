@@ -99,7 +99,7 @@ namespace
     }
 } // namespace
 
-// 0x06acb360. RET 8.
+// Retail: 0x06acb360
 void __stdcall Sha1CompressSwapped(unsigned int* state, const unsigned int* block)
 {
     unsigned int schedule[80];
@@ -115,7 +115,7 @@ void __stdcall Sha1CompressSwapped(unsigned int* state, const unsigned int* bloc
     CompressSchedule(state, schedule);
 }
 
-// 0x06acbedd. RET 8.
+// Retail: 0x06acbedd
 void __stdcall Sha1CompressUnswapped(unsigned int* state, const unsigned int* block)
 {
     unsigned int schedule[80];
@@ -141,7 +141,7 @@ namespace
     }
 } // namespace
 
-// 0x06ac9250. RET 4.
+// Retail: 0x06ac9250
 void __stdcall Sha1Init(Sha1Context* context)
 {
     context->ByteCountHigh = 0;
@@ -241,7 +241,8 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
     }
 }
 
-// 0x06ac9430. RET 8. The padding block is absorbed by the swapped update.
+// RET 8. The padding block is absorbed by the swapped update.
+// Retail: 0x06ac9430
 void __stdcall Sha1Final(Sha1Context* context, unsigned int* digest)
 {
     unsigned int low = context->ByteCountLow;

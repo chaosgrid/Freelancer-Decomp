@@ -5,13 +5,12 @@
 
 #pragma once
 
-// .text:00409800
 int GetRichEditText(HWND window, wchar_t* buf, int bufBytes);
 
-// .text:00409840 — replaces the whole text.
+// Replaces the whole text.
 void SetRichEditText(HWND window, const wchar_t* text);
 
-// .text:00409880 — appends at the end through the selection.
+// Appends at the end through the selection.
 void AppendRichEditText(HWND window, const wchar_t* text);
 
 // The chat hooks' log line (inline in .text:004145a0, 00416670, 00418270): the text and a line

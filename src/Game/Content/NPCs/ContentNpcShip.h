@@ -6,17 +6,17 @@
 // Retail class sizes: parameters 0x504 (ctor FUN_06f33500), ship 0x5b0. No
 // RTTI in Content; the class names are the port's.
 //
-// Retail: Content.dll, TU43.
+// Retail: Content.dll.
 
 #pragma once
 
 #include "ContentShipBase.h"
 #include "Guides/Guides.h"             // GuideDescHandle (the +0xfc member)
-#include "Common/FLIDMaker.h"          // ID_String
-#include "Common/PubAI.h"         // pub::AI::ContentCallback, pub::AI::Personality
+#include "Common/FLIDMaker.h"
+#include "Common/PubAI.h"
 #include "Common/Reputation.h"
-#include "Common/Costume.h"     // Costume
-#include "Server/SpaceObjInfo.h"     // pub::SpaceObj::CargoDesc
+#include "Common/Costume.h"
+#include "Server/SpaceObjInfo.h"
 
 #include <list>
 #include <vector>
@@ -46,7 +46,7 @@ struct CContentNpcShipParams : public CContentShipParams
     unsigned int Loadout = 0;                            // +0x7c ShipInfo::LoadoutID; arch +8
     std::vector<pub::SpaceObj::CargoDesc> Cargo;         // +0x80 copied into ShipInfo::Cargo
     Matrix Orientation;                                  // +0x90 identity
-    Vector Position;                                     // +0xb4 0
+    Vector Position;
     int StateGraph = -1;                                 // +0xc0 arch +0x10; -1 -> "NOTHING"
     // +0xc4: the ctor zeroes the four parts and the count only; the accessories are copied
     // up to AccessoryCount. Filled by FUN_06f34a80 (FactionProps).
@@ -66,7 +66,7 @@ struct CContentNpcShipParams : public CContentShipParams
     // of 0xc40.
     unsigned int GuideTargetID = 0;
     std::list<unsigned int> LabelIDs;                 // +0x118 -> ship +0x17c
-    pub::AI::Personality PilotPersonality;                    // +0x124
+    pub::AI::Personality PilotPersonality;
     unsigned int CreationType = NPC_CREATION_ENCOUNTER;                       // +0x4fc -> ship +0x1b4
     int Level = 0;                                       // +0x500 arch +0x24; ShipInfo +0xbc
 
@@ -79,11 +79,11 @@ struct CContentNpcShipParams : public CContentShipParams
     ~CContentNpcShipParams();
 };
 
-// FUN_06f348f0 (cdecl): fill Params from an npcships.ini arch (null: nothing). Pilot
+// Fill Params from an npcships.ini arch (null: nothing). Pilot
 // overrides the arch pilot and Job selects a JobBlock (both optional).
 void __cdecl ApplyNpcShipArch(CContentNpcShipParams* params, NpcShipArch const* arch,
                               IDString* pilot, IDString const* job);
-// FUN_06f34a40 (cdecl): the arch *ArchId of g_NpcShipArchs through ApplyNpcShipArch; true
+// The arch *ArchId of g_NpcShipArchs through ApplyNpcShipArch; true
 // when the arch exists.
 bool __cdecl ApplyNpcShipArchByID(CContentNpcShipParams* params, unsigned int const* archID,
                                   IDString* pilot, IDString const* job);
@@ -105,11 +105,9 @@ public:
     // FUN_06f34680 (called by the deleting dtor 06f33d00).
     ~CContentNpcShip() override;
 
-    // Slot 1, 06ea1460.
     bool IsNpcShip() override;
-    // Slot 5, 06f33e70.
     virtual pub::AI::Personality* GetPersonality();
-    // Slot 6, 06f341f0: up to MaxCount scan_for_cargo archetypes of the faction properties
+    // Up to MaxCount scan_for_cargo archetypes of the faction properties
     // into Out; returns the count.
     virtual int GetScanForCargo(unsigned int* out, int maxCount);
 
@@ -119,48 +117,46 @@ public:
     // ContentCallback. follow_event (06f34240) and information_request (the Common import
     // 06fa8f2a) keep the inline bodies of PubAI.h.
     void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status,
-                             Vector const& position) override;                 // 06f34250
+                             Vector const& position) override;
     void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress,
-                           float value, Vector const& position) override;      // 06f34400
-    void ShipInSightsEvent(Uint objectID) override;                         // 06f34000
+                           float value, Vector const& position) override;
+    void ShipInSightsEvent(Uint objectID) override;
     bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType,
                                   Vector& outPosition, Uint& outParam,
-                                  float& outFloat) override;                   // 06f34ce0
-    void ScanStateChange(bool scanning) override;                           // 06f34ad0
-    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override; // 06f34090
-    void CombatDriftEvent() override;                                        // 06f34050
-    CreationType GetCreationType() override;                                 // 06f34cb0
+                                  float& outFloat) override;
+    void ScanStateChange(bool scanning) override;
+    void CombatStateNotification(CSNType type, Uint objectID, Uint targetID) override;
+    void CombatDriftEvent() override;
+    CreationType GetCreationType() override;
 
-    // FUN_06f33e80: owned by the SpacePop controller (ControllerId == DAT_06fd0e64).
+    // Owned by the SpacePop controller (ControllerId == DAT_06fd0e64).
     bool IsSpacePopShip() const;
-    // FUN_06f33ea0: flee to a position.
+    // Flee to a position.
     void SetFleePosition(Vector const* position, float const* distance);
-    // FUN_06f33ee0: flee from / to an object.
+    // Flee from / to an object.
     void SetFleeObject(unsigned int const* objectID, float const* distance, bool dock);
     // FUN_06f33f20; only caller the GCS player hail conversation.
     void SetLastHailPlayer(CContentPlayerState* player);
-    // FUN_06f33f40: no flee destination.
+    // No flee destination.
     void ClearFlee();
     // FUN_06f33fd0: when set, the event list stops this ship's timer (FUN_06f68600). While
     // set the tether / lead callbacks do nothing.
     void SetCommMuted(bool value);
-    // FUN_06f33ff0.
     bool IsCommMuted() const;
     // FUN_06f34100: a comm line of this ship ended (SpaceSupport msg 0xb via the event list).
     void OnCommLineDone();
-    // FUN_06f34800: move the ship to System (null: out of every system) at Position /
+    // Move the ship to System (null: out of every system) at Position /
     // Orientation (either may be null).
     void Relocate(CSystemInfo* newSystem, Vector const* position, Matrix const* orientation);
-    // FUN_06f34af0: replace the guide by one built from Desc.
+    // Replace the guide by one built from Desc.
     void SetGuideFromDesc(CGuideDescBase* desc, bool start);
-    // FUN_06f34b70: replace the guide (null: cancel and drop it).
+    // Replace the guide (null: cancel and drop it).
     void SetGuide(CContentGuide* newGuide, bool start, bool reset);
-    // FUN_06f34c30: forward an event to the guide's HandleEvent (slot 7); drop the guide when
+    // Forward an event to the guide's HandleEvent (slot 7); drop the guide when
     // it is done.
     void ForwardToGuide(pub::Controller::Message msgID, void const* parms);
-    // FUN_06f34c80: the guide's type, 0 without a guide.
+    // The guide's type, 0 without a guide.
     int GetGuideType() const;
-    // FUN_06f34ca0.
     CContentGuide* GetGuide() const;
     // Whether m_LabelIDs holds labelID. Retail writes this walk out at each use (the list
     // iterator increment FUN_06f68e30), like MissionSolar::HasLabel / MissionLoot::HasLabel.
@@ -202,8 +198,8 @@ private:
     };
     int m_FleeState = FLEE_STATE_GUIDE;
     float m_FleeDistance = 0.0f;                     // +0x18c returned as OutFloat
-    Vector m_FleePosition;                           // +0x190
-    unsigned int m_FleeObjectID = 0;                 // +0x19c
+    Vector m_FleePosition;
+    unsigned int m_FleeObjectID = 0;
     // +0x1a0: the player that hailed this ship last (GCS type 5 compares it with the hailing
     // player state); +0x1a8 the game time of that hail.
     CContentPlayerState* m_LastHailPlayer = nullptr;
@@ -229,7 +225,7 @@ public:
     float LifeTime;
 private:
     IDString m_PilotID;                             // +0x1cc cleared. TODO: writer
-    pub::AI::Personality m_Personality;              // +0x1d0
+    pub::AI::Personality m_Personality;
     // +0x5a8 params +0x78: when set, CountNpcShipsNear (FUN_06f67440, the encounter density
     // count) skips the ship. Only the params ctor writes it in the port (0).
     unsigned char m_ExcludeFromShipCount;

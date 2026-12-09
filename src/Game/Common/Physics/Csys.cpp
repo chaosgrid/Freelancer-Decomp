@@ -7,7 +7,7 @@
 // Retail: Common.dll, class Csys.
 
 #include "Common/Csys.h"
-#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "X86Math/X86Math.h"
 
 #include "DALib/DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
 #include "EngBase/EngBase.h"
@@ -97,7 +97,8 @@ void Csys::SetTransform(Transform const& xform)
 // The Csys transforms go through the 3DMathEngine (retail's TU cache DAT_063fceb8, lazily
 // filled by FUN_06391cf0 = Acquire3DMathEngine); its return codes are ignored, as in retail.
 
-// FUN_06307490: TransformMatrix (slot +0x2c), then + Pos.
+// TransformMatrix (slot +0x2c), then + Pos.
+// Retail: 0x06307490
 Vector Csys::TransFromFrame(Vector const& local) const
 {
     Vector rotated;
@@ -109,7 +110,8 @@ Vector Csys::TransFromFrame(Vector const& local) const
     return out;
 }
 
-// FUN_06307500: MulMatrix (slot +0x20).
+// MulMatrix (slot +0x20).
+// Retail: 0x06307500
 Matrix Csys::TransFromFrame(Matrix const& local) const
 {
     Matrix out;
@@ -117,7 +119,8 @@ Matrix Csys::TransFromFrame(Matrix const& local) const
     return out;
 }
 
-// FUN_06307550: the two members above, in this order.
+// The two members above, in this order.
+// Retail: 0x06307550
 Csys Csys::TransFromFrame(Csys const& local) const
 {
     Csys out;
@@ -126,7 +129,8 @@ Csys Csys::TransFromFrame(Csys const& local) const
     return out;
 }
 
-// FUN_06307610: World - Pos, then TransposeTransform (slot +0x38).
+// World - Pos, then TransposeTransform (slot +0x38).
+// Retail: 0x06307610
 Vector Csys::TransToFrame(Vector const& world) const
 {
     Vector delta;
@@ -138,7 +142,8 @@ Vector Csys::TransToFrame(Vector const& world) const
     return out;
 }
 
-// FUN_06307680: transpose Orient, then MulMatrix (slot +0x20).
+// Transpose Orient, then MulMatrix (slot +0x20).
+// Retail: 0x06307680
 Matrix Csys::TransToFrame(Matrix const& world) const
 {
     Matrix transposed;
@@ -148,7 +153,8 @@ Matrix Csys::TransToFrame(Matrix const& world) const
     return out;
 }
 
-// FUN_06307710: the two members above, in this order.
+// The two members above, in this order.
+// Retail: 0x06307710
 Csys Csys::TransToFrame(Csys const& world) const
 {
     Csys out;
@@ -157,7 +163,8 @@ Csys Csys::TransToFrame(Csys const& world) const
     return out;
 }
 
-// FUN_063079b0: Pos' = -TransposeTransform(Orient, Pos); Orient' = transpose(Orient).
+// Pos' = -TransposeTransform(Orient, Pos); Orient' = transpose(Orient).
+// Retail: 0x063079b0
 Csys Csys::GetInverse() const
 {
     Vector back;
@@ -184,19 +191,21 @@ Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient)
     return out;
 }
 
-// FUN_06307a80: trans_from_frame(Csys) with Left as `this`.
+// trans_from_frame(Csys) with Left as `this`.
+// Retail: 0x06307a80
 Csys __cdecl operator*(Csys const& left, Csys const& right)
 {
     return left.TransFromFrame(right);
 }
 
-// FUN_063038b0. x87 stack values are double here, stored floats are float.
+// x87 stack values are double here, stored floats are float.
 // - Degenerate look (1, 0, 0) unless the length is strictly greater than 1e-4 (unordered takes
 //   the degenerate arm).
 // - Side = (0, 1) only when |LookX| and |LookY| are both strictly below 1e-4; otherwise
 //   (-LookX, LookY), NaN included.
 // - The *0.0 terms are real multiplies (they carry NaN / infinity), and the normalisation has
 //   no length guard.
+// Retail: 0x063038b0
 Matrix __cdecl LookMatrix(Vector const& direction)
 {
     Matrix out;
@@ -373,7 +382,7 @@ Matrix __cdecl RotateMatrix(Vector const& anglesDegrees)
     // strictly greater than 0.01 degrees (unordered included) is skipped.
     // Y (FUN_063041b0) and Z (FUN_063041f0) take cos/sin of the float-rounded angle. X is
     // inlined: FCOS uses the unrounded x*k still on the stack, FSIN the float-rounded copy.
-    static const float DEG_TO_RAD = 0.017453292f;   // .rdata:0639d210
+    static const float DEG_TO_RAD = 0.017453292f;
     static const double ANGLE_EPSILON = 0.01;      // .rdata:0639e6b0, compared against fabs()
 
     Matrix accum;
@@ -577,8 +586,9 @@ Csys __cdecl DALibEngineGetCsys(long handle)
 }
 
 
-// FUN_06307cc0: the largest |A - B| over the position and the nine matrix elements. A NaN
+// The largest |A - B| over the position and the nine matrix elements. A NaN
 // difference is never taken.
+// Retail: 0x06307cc0
 float __cdecl CsysError(Csys const& a, Csys const& b)
 {
     float error = 0.0f;
@@ -631,20 +641,22 @@ Csys __cdecl CsysInterpolate(Csys a, Csys b, float t)
     return result;
 }
 
-// FUN_06307960: the Csys as a Transform, to SetInstanceMatrix (engine slot +0x9c). The engine
+// The Csys as a Transform, to SetInstanceMatrix (engine slot +0x9c). The engine
 // is not tested.
+// Retail: 0x06307960
 void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys)
 {
     Transform xform = inCsys.GetTransform();
     DALib::g_Engine->SetInstanceMatrix(handle, &xform);
 }
 
-// FUN_06391cf0. DEVIATION: retail's body does not cache; it acquires and calls CreateInstance
+// DEVIATION: retail's body does not cache; it acquires and calls CreateInstance
 // every time, and the caching lives in about 25 per-translation-unit statics at the call
 // sites. The port's call sites do not cache, so the cache is collapsed into this one static.
 // Retail may hold up to 25 references to the engine, the port holds one; no call site ever
 // releases its reference. If CreateInstance ever stops returning a shared instance, move the
 // cache back out to the call sites.
+// Retail: 0x06391cf0
 CI3DMathEngine* __cdecl Acquire3DMathEngine()
 {
     static CI3DMathEngine* cachedEngine = nullptr;

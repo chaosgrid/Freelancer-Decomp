@@ -93,21 +93,20 @@ public:
 class IVP_Controller_Phantom
 {
 public:
-    IVP_Real_Object* object;                             // +0x00
-    float exit_policy_extra_radius;                      // +0x04
+    IVP_Real_Object* object;
+    float exit_policy_extra_radius;
     IVP_U_Vector<IVP_Listener_Phantom> listeners;        // +0x08 (n_elems +0x0a, elems +0x0c)
-    IVP_U_Set_Active<IVP_Mindist_Base> mindist_set;      // +0x10 (0x18 bytes)
+    IVP_U_Set_Active<IVP_Mindist_Base> mindist_set;
     IVP_U_Set_Active<IVP_Real_Object>* set_of_objects;   // +0x28: null unless manage_intruding_objects
     IVP_VHash_Store* object_store;                       // +0x2c: object -> mindist count, paired with +0x28
     IVP_VHash_Store* core_store;                         // +0x30: core -> mindist count, paired with +0x34
     IVP_U_Set_Active<IVP_Core>* set_of_cores;            // +0x34: null unless manage_intruding_cores
     uint32_t Field_0x38;                                 // +0x38: not written by the ctor; no access found.
     uint32_t Field_0x3c;                                 // +0x3c: not written by the ctor; no access found.
-    void* client_data;                                   // +0x40
+    void* client_data;
 
     // FUN_06344710
     IVP_Controller_Phantom(IVP_Real_Object* Object, const IVP_Template_Phantom* Template);
-    // FUN_063442c0
     ~IVP_Controller_Phantom();
 
     // FUN_06344400. Called by IVP_AddMindistToPhantoms (06350310).
@@ -115,8 +114,6 @@ public:
     // FUN_06344580. Called by IVP_RemoveMindistFromPhantoms (06350350).
     void mindist_left_volume(IVP_Ledge_Mindist* Mindist);
 
-    // FUN_06344230
     void add_listener_phantom(IVP_Listener_Phantom* Listener);
-    // FUN_06344260
     void remove_listener_phantom(IVP_Listener_Phantom* Listener);
 };

@@ -21,23 +21,23 @@ class INIReader;
 // DAT_06fd0d2c: map<reputation group id (0xffffffff = "all"), records>, static init
 // LAB_06f56040, atexit FUN_06f56070. DAT_06fd0d84: [Global] BonusLootDropChance.
 // ---------------------------------------------------------------------------------------
-struct RmBonusLootEntry            // retail 0x18 bytes
+struct RmBonusLootEntry
 {
     unsigned int Archetype;     // +0x00 pub::GetEquipmentID
-    int NumToDropMin;           // +0x04
+    int NumToDropMin;
     int NumToDropMax;           // +0x08 = min when the second value is empty
-    float DifficultyMin;        // +0x0c
-    float DifficultyMax;        // +0x10
+    float DifficultyMin;
+    float DifficultyMax;
     float Weight;               // +0x14 get_value_int converted to float
 };
 
 extern std::map<unsigned int, std::vector<RmBonusLootEntry>> g_RmBonusLoot;
 extern float g_RmBonusLootDropChance;
 
-void __cdecl LoadRmLootInfo(INIReader* reader);                                   // FUN_06f566a0
-void __cdecl LoadRmBonusLootSection(INIReader* reader);                           // FUN_06f56160
-float __cdecl GetRmBonusLootDropChance();                                          // FUN_06f56150
-RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty); // FUN_06f564d0
+void __cdecl LoadRmLootInfo(INIReader* reader);
+void __cdecl LoadRmBonusLootSection(INIReader* reader);
+float __cdecl GetRmBonusLootDropChance();
+RmBonusLootEntry const* __cdecl PickRmBonusLoot(unsigned int faction, float difficulty);
 
 // Random-mission encounters, TU62 (06f94d10-06f97360): killable solars
 // (RandomMissions\KillableSolars.ini) and vignette critical loot
@@ -68,19 +68,19 @@ struct RmKillableSolar             // map value, retail 0x40 bytes
     std::vector<unsigned int> Factions; // +0x10 (alloc byte) / +0x14..+0x1c reputation groups
     unsigned int ArchetypeID;       // +0x20 pub::GetNicknameId("archetype")
     unsigned int LoadoutID;         // +0x24 pub::GetLoadoutID("loadout")
-    float HitpointsMin;             // +0x28
-    float HitpointsMax;             // +0x2c
-    float DifficultyMin;            // +0x30
-    float DifficultyMax;            // +0x34
+    float HitpointsMin;
+    float HitpointsMax;
+    float DifficultyMin;
+    float DifficultyMax;
     unsigned int ZoneTypeMask;      // +0x38 RmZoneTypeBits
     int PilotChoices;               // +0x3c default 1
 };
 
 extern std::map<unsigned int, RmKillableSolar> g_RmKillableSolars;
 
-void __cdecl LoadKillableSolars(INIReader* reader);                                 // FUN_06f95040
+void __cdecl LoadKillableSolars(INIReader* reader);
 RmKillableSolar* __cdecl PickKillableSolar(unsigned int faction, int solarType,
-                                            unsigned int zoneTypeMask, float difficulty); // FUN_06f956c0
+                                            unsigned int zoneTypeMask, float difficulty);
 
 // ---------------------------------------------------------------------------------------
 // TU62 -- vignette critical loot. DAT_06fd3c10: vector of 0x34-byte records, static init
@@ -96,7 +96,7 @@ enum RmCriticalLootMode
     RM_CRITICAL_LOOT_RETURN = 3,       // "return"
 };
 
-struct RmCriticalLoot              // retail 0x34 bytes
+struct RmCriticalLoot
 {
     int WhyDesired[2];              // +0x00 / +0x04 "why_desired" (two ints)
     int Name;                       // +0x08 "name" (int)
@@ -108,5 +108,5 @@ struct RmCriticalLoot              // retail 0x34 bytes
 
 extern std::vector<RmCriticalLoot> g_RmCriticalLoot;
 
-void __cdecl LoadVignetteCriticalLoot(INIReader* reader);                           // FUN_06f95890
-RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type);           // FUN_06f95cd0
+void __cdecl LoadVignetteCriticalLoot(INIReader* reader);
+RmCriticalLoot* __cdecl PickCriticalLoot(unsigned int faction, unsigned int type);

@@ -5,7 +5,7 @@
 
 #include "FrameTimer.h"
 #include "Common/Mouse.h"
-#include "Interface/KeyMap.h" // KeyMapRouteInputMessage (FUN_00577850)
+#include "Interface/KeyMap.h"
 
 #include "IMEUI/IMEUI.h"
 

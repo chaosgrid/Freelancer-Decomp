@@ -7,7 +7,7 @@
 
 #include "ivp_mindist.h"
 #include "ivp_mindist_internal.h"
-#include "../ivp_physics/ivp_mindist_settings.h" // G_IVP_MindistSettings
+#include "../ivp_physics/ivp_mindist_settings.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.
 #include "../ivp_physics/ivp_material.h"
@@ -21,7 +21,7 @@
 #include "ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver: 06352cf0 / 06352b90 build it on the stack
 #include "ivp_compact_ledge_solver.h" // IVP_Compact_Ledge_Solver: the contact-frame leaves 06359850 / 06359ae0 and 0635a1e0
 #include "../ivp_physics/ivp_impact.h" // IVP_Mindist_Do_Impact (FUN_06358680), called by 06358cb0
-#include "ivp_compact_surface.h" // IVP_Compact_Ledgetree_Node (LedgetreeNodeRadius)
+#include "ivp_compact_surface.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -142,7 +142,7 @@ void IVP_Complex_Mindist::RecalcWinnerLedgePair(IVP_Mindist_Manager* /*Manager*/
 //     0x100000, SpawnOrDeferChild(R0 + R1).
 void IVP_Complex_Mindist::do_impact()
 {
-    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) // DAT_0658ab3c
+    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count)
     {
         IVP_Ledge_Mindist::do_impact();
         return;
@@ -235,7 +235,7 @@ void IVP_Complex_Mindist::do_impact()
 // ARGUMENT rather than the environment's manager.
 void IVP_Complex_Mindist::exact_mindist_went_invalid(IVP_Mindist_Manager* Manager)
 {
-    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) // DAT_0658ab3c
+    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count)
     {
         Manager->DetachMindist(this);
         Manager->insert_invalid_mindist(this);
@@ -263,7 +263,7 @@ void IVP_Complex_Mindist::SpawnOrDeferChild(float Radius)
 {
     IVP_Real_Object* const Object1 = synapse[1].l_obj; // read before the cap test
     IVP_Real_Object* const Object0 = synapse[0].l_obj;
-    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) return; // DAT_0658ab3c
+    if (get_spawned_mindist_count() > G_IVP_MindistSettings.max_spawned_mindist_count) return;
 
     const int32_t W = WinnerFlag;
     const IVP_Compact_Ledge* Single[2] = { nullptr, nullptr };
@@ -278,8 +278,9 @@ void IVP_Complex_Mindist::SpawnOrDeferChild(float Radius)
     change_spawned_mindist_count(static_cast<int32_t>(Children.n_elems) - OldCount);
 }
 
-// FUN_06362d60: drop back out of complex/recursive tracking, then clear bits
+// Drop back out of complex/recursive tracking, then clear bits
 // 12/13 of StateFlags.
+// Retail: 0x06362d60
 void IVP_Complex_Mindist::DeactivateToSimple()
 {
     ClearChildren();
@@ -331,10 +332,11 @@ void IVP_Complex_Mindist::RecalcAndMaybeDeactivate()
     }
 }
 
-// FUN_06362a30. Delete every child from the top down (null entries skipped,
+// Delete every child from the top down (null entries skipped,
 // elems re-read), report -n (n = the count on entry) through
 // change_spawned_mindist_count, then clear the vector (elems is freed unless
 // it is the inline this+0x90).
+// Retail: 0x06362a30
 void IVP_Complex_Mindist::ClearChildren()
 {
     const int32_t OldCount = static_cast<int32_t>(Children.n_elems);
@@ -375,8 +377,9 @@ void IVP_Complex_Mindist::collision_is_going_to_be_deleted_event(IVP_Collision* 
         Collision->IndexInElement1 = -1;
 }
 
-// FUN_06362ec0, slot 3 of the +0x80 sub-object. Retail asks the owning
+// Slot 3 of the +0x80 sub-object. Retail asks the owning
 // delegator TWICE when the first answer is positive.
+// Retail: 0x06362ec0
 int32_t IVP_Complex_Mindist::get_spawned_mindist_count()
 {
     if (delegator->get_spawned_mindist_count() > 0)
@@ -384,7 +387,8 @@ int32_t IVP_Complex_Mindist::get_spawned_mindist_count()
     return SpawnedMindistCount; // this+0x90
 }
 
-// LAB_06362ea0, RET 4, slot 2 of the +0x80 sub-object.
+// Slot 2 of the +0x80 sub-object.
+// Retail: 0x06362ea0
 void IVP_Complex_Mindist::change_spawned_mindist_count(int32_t Change)
 {
     SpawnedMindistCount += Change;

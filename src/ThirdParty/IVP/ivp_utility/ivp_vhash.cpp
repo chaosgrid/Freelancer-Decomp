@@ -67,15 +67,16 @@ namespace
     }
 } // namespace
 
-// FUN_06352320: grows to exactly NewSize buckets and re-inserts every entry
+// Grows to exactly NewSize buckets and re-inserts every entry
 // through AddElem (which bumps the count), then restores the pre-rehash count
 // and frees the old array unless the "not owned" flag is set.
+// Retail: 0x06352320
 void IVP_VHash::Rehash(int NewSize)
 {
     int oldMask = SizeMm;
     IVP_VHash_Slot* oldBuckets = Elems;
     SizeMm = NewSize - 1;
-    Elems = static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Slot))); // FUN_06343f80
+    Elems = static_cast<IVP_VHash_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Slot)));
     unsigned preRehashCount = NElemsAndFlags;
 
     if (oldMask >= 0)
@@ -96,15 +97,16 @@ void IVP_VHash::Rehash(int NewSize)
     NElemsAndFlags = ReplaceLow24PreserveTopByte(NElemsAndFlags, preRehashCount & 0xffffffu);
     if (((NElemsAndFlags & 0xff000000u) == 0) && (oldBuckets != nullptr))
     {
-        free(oldBuckets); // FUN_06343fb0
+        free(oldBuckets);
     }
     NElemsAndFlags &= 0xffffffu;
 }
 
-// FUN_063523d0: doubles the table (to 2*mask+2) at 50% load, then the Robin
+// Doubles the table (to 2*mask+2) at 50% load, then the Robin
 // Hood insert: at each occupied slot the incoming entry displaces a resident
 // that sits closer to its ideal bucket, and the resident is carried forward.
 // HashIndex is already | 0x80000000.
+// Retail: 0x063523d0
 void IVP_VHash::AddElem(void* Elem, unsigned HashIndex)
 {
     int mask = SizeMm;
@@ -148,8 +150,9 @@ void IVP_VHash::AddElem(void* Elem, unsigned HashIndex)
     slot->HashIndex = hash;
 }
 
-// FUN_06352480: probe from HashIndex & mask, calling Compare(stored, Elem) on
+// Probe from HashIndex & mask, calling Compare(stored, Elem) on
 // each tag match, then backward-shift deletion; null when Elem is absent.
+// Retail: 0x06352480
 void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
 {
     unsigned idx = HashIndex & static_cast<unsigned>(SizeMm);
@@ -228,7 +231,8 @@ void* IVP_VHash::RemoveElem(void* Elem, unsigned HashIndex)
     return removedValue;
 }
 
-// FUN_06352580: the same probe as RemoveElem, returning null at an empty slot.
+// The same probe as RemoveElem, returning null at an empty slot.
+// Retail: 0x06352580
 void* IVP_VHash::FindElem(void* Elem, unsigned HashIndex)
 {
     unsigned idx = HashIndex & static_cast<unsigned>(SizeMm);
@@ -262,9 +266,10 @@ void* IVP_VHash::FindElem(void* Elem, unsigned HashIndex)
 // derived FUN_0636cf90 (vtable 063a58f8) is FLedgeSoupPointHash::~FLedgeSoupPointHash in
 // ivp_surface_builder_ledge_soup.cpp.
 
-// FUN_0635d4d0: the called copy of the CRC-32-over-4-bytes hash IVP_VHash_Store
+// The called copy of the CRC-32-over-4-bytes hash IVP_VHash_Store
 // inlines, | 0x80000000. Caller: IVP_Cluster_Manager (ivp_cluster_manager.cpp),
 // feeding IVP_VHash::FindElem.
+// Retail: 0x0635d4d0
 unsigned __fastcall IVP_VHash_HashPointer(unsigned Key)
 {
     return IVP_Crc32HashKey(Key) | 0x80000000u;
@@ -294,20 +299,21 @@ IVP_VHash_Store::~IVP_VHash_Store()
 {
     if (ElemsStore != PreallocatedElemsStore && ElemsStore != nullptr)
     {
-        free(ElemsStore); // FUN_06343fb0
+        free(ElemsStore);
         ElemsStore = nullptr;
     }
 }
 
-// FUN_06352650: regrow and re-insert through the raw insert, then free the
+// Regrow and re-insert through the raw insert, then free the
 // old array. Called from the raw insert at 50% load.
+// Retail: 0x06352650
 void IVP_VHash_Store::Rehash(int NewSize)
 {
     IVP_VHash_Store_Slot* oldBuckets = ElemsStore;
     int oldCapacity = Size;
     Size = NewSize;
     SizeMm = NewSize - 1;
-    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Store_Slot))); // FUN_06343f80
+    ElemsStore = static_cast<IVP_VHash_Store_Slot*>(calloc(static_cast<size_t>(NewSize), sizeof(IVP_VHash_Store_Slot)));
     int savedCount = NElems;
     if (oldCapacity > 0)
     {
@@ -322,20 +328,21 @@ void IVP_VHash_Store::Rehash(int NewSize)
     NElems = savedCount;
     if (oldBuckets != PreallocatedElemsStore && oldBuckets != nullptr)
     {
-        free(oldBuckets); // FUN_06343fb0
+        free(oldBuckets);
     }
 }
 
-// FUN_063526d0
+// Retail: 0x063526d0
 void IVP_VHash_Store::AddElem(void* Key, void* Value)
 {
     unsigned hash = IVP_Crc32HashKey((unsigned)Key) | 0x80000000;
     AddElem(Key, Value, hash);
 }
 
-// FUN_06352720: raw Robin Hood insert (HashIndex has its top bit set). The
+// Raw Robin Hood insert (HashIndex has its top bit set). The
 // carried entry starts as (Key, Value, HashIndex) and is swapped with each
 // resident that sits closer to its ideal bucket.
+// Retail: 0x06352720
 void IVP_VHash_Store::AddElem(void* Key, void* Value, unsigned HashIndex)
 {
     if (Size <= NElems * 2)
@@ -377,15 +384,17 @@ void IVP_VHash_Store::AddElem(void* Key, void* Value, unsigned HashIndex)
     slot->hash = HashIndex;
 }
 
-// FUN_063527e0: returns the removed value (the raw erase's EAX).
+// Returns the removed value (the raw erase's EAX).
+// Retail: 0x063527e0
 void* IVP_VHash_Store::RemoveElem(void* Key)
 {
     unsigned hash = IVP_Crc32HashKey((unsigned)Key) | 0x80000000;
     return RemoveElem(Key, hash);
 }
 
-// FUN_06352830: raw backward-shift erase; returns the removed value, or null when the key is
+// Raw backward-shift erase; returns the removed value, or null when the key is
 // absent.
+// Retail: 0x06352830
 void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
 {
     IVP_VHash_Store_Slot* buckets = ElemsStore;
@@ -461,15 +470,16 @@ void* IVP_VHash_Store::RemoveElem(void* Key, unsigned HashIndex)
     return removedValue;
 }
 
-// FUN_06352930
+// Retail: 0x06352930
 void* IVP_VHash_Store::FindElem(void* Key)
 {
     unsigned hash = IVP_Crc32HashKey((unsigned)Key) | 0x80000000;
     return FindElem(Key, hash);
 }
 
-// FUN_06352980: raw find. The probe count is bounded by the capacity, as in
+// Raw find. The probe count is bounded by the capacity, as in
 // retail.
+// Retail: 0x06352980
 void* IVP_VHash_Store::FindElem(void* Key, unsigned HashIndex)
 {
     int probes = 0;
@@ -496,8 +506,9 @@ void* IVP_VHash_Store::FindElem(void* Key, unsigned HashIndex)
     return nullptr;
 }
 
-// FUN_063529e0: update-only (no insert when the key is absent). Used by
+// Update-only (no insert when the key is absent). Used by
 // IVP_Controller_Phantom to bump a per-pair reference count.
+// Retail: 0x063529e0
 void IVP_VHash_Store::ChangeElem(void* Key, void* NewValue)
 {
     unsigned crc = IVP_Crc32HashKey((unsigned)Key);

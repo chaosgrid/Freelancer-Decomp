@@ -15,15 +15,15 @@
 #include "NNGroupControl.h"
 
 #include "Space/Objects/GameObj.h"
-#include "Space/Objects/ClientObjDB.h"      // ClientObjDB_FindObject (FUN_005416c0)
-#include "Space/HUD/HUD_Maneuvers.h"     // GetHUDManeuvers (DAT_00674a58), RequestManeuver (FUN_004d8e20)
+#include "Space/Objects/ClientObjDB.h"
+#include "Space/HUD/HUD_Maneuvers.h"
 #include "Common/Fonts/IDsRdl.h"
-#include "Network/LoginMgr.h"         // g_Server (DAT_0067ecd0), g_ChatServer (DAT_0067ecd4)
+#include "Network/LoginMgr.h"
 #include "NNMainButton.h"    // NN_MainButton::SetGroupButtonAlert / SetGroupButtonMesh
-#include "NNModal.h"          // g_NNMainButton (DAT_0066d3f0), NNMainButtonOnModalOpen
-#include "Interface/Controls/UIPulse.h"       // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Space/PlayerBehavior.h"   // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"      // GetPlayerConnectionID / GetPlayerCharacterID
+#include "NNModal.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"     // RichTextWireButtonControl
@@ -50,7 +50,7 @@ namespace
     // one on the stack for SubmitChat).
     struct NNGroupWireMessage
     {
-        unsigned Opcode;    // +0x0
+        unsigned Opcode;
         unsigned Payload;   // +0x4 a player id (low word) or a connection id
     };
 
@@ -110,9 +110,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0045e360
 void NNGroupSendWireMessage(unsigned opcode, ChatID player)
 {
-    // FUN_0045e360 (cdecl).
     IChatServer* const chatServer = g_ChatServer;
     if (chatServer == nullptr)
         return;
@@ -150,9 +150,9 @@ CNNGroupControl::~CNNGroupControl()
         g_ChatGroupControl = nullptr;
 }
 
+// Retail: 0x00460520
 void CNNGroupControl::SetChannelTable(ChatChannelTable* table)
 {
-    // FUN_00460520
     m_ChannelTable = table;
     RefreshRequestDisplay();
 }
@@ -171,7 +171,7 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         return false;
 
     Offset.x = 0.0f;
-    Offset.y = 0.052f;     // 0x3d54fdf4
+    Offset.y = 0.052f;
     Offset.z = 0.0f;
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
 
@@ -224,9 +224,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         WinFactoryCreate("RequestDisplay", "RichTextWin", this, nullptr));
     if (m_RequestDisplay != nullptr)
     {
-        Vector const attachOffset = {-0.23f, 0.2f, 0.0f};    // DAT_005cef30 / DAT_005cef34
+        Vector const attachOffset = {-0.23f, 0.2f, 0.0f};
         m_RequestDisplay->SetAttachOffset(&attachOffset);
-        m_RequestDisplay->SetNormSize(0.46f, 0.15f);             // DAT_005cef28 / DAT_005cef2c
+        m_RequestDisplay->SetNormSize(0.46f, 0.15f);
         m_RequestDisplay->SetAutoScrollbar(true);
         m_RequestDisplay->SetFrameColor(
             reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA));
@@ -265,8 +265,8 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         (*leave->GetTextWinRef())->AppendNode(ref);
     }
     {
-        Vector const position = {0.23f, 0.23f, 0.0f};    // 0x3e6b851f
-        Vector const half = {0.02f, 0.02f, 0.0f};        // 0x3ca3d70a
+        Vector const position = {0.23f, 0.23f, 0.0f};
+        Vector const half = {0.02f, 0.02f, 0.0f};
         m_BtnClose = CreateButtonControl("BtnClose", "Interface\\NeuroNet\\Inventory\\X.3db",
                                        nullptr, "ui_select_item", nullptr, &position, nullptr,
                                        &half, 0, 0, 0, 0, IDS_TIP_CLOSE, 0, 0);
@@ -297,9 +297,9 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x00462a40
 bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_00462a40
     if (msg == WIN_MSG_SHOW)
     {
         if (m_Parent != nullptr)
@@ -318,9 +318,9 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CWinControl::ProcessMessage(msg, a, b);
 }
 
+// Retail: 0x00462ab0
 void CNNGroupControl::UpdateInactive()
 {
-    // LAB_00462ab0
     if (m_ChannelTable != nullptr && !HasFlag(WIN3D_VISIBLE))
     {
         bool changed = false;
@@ -344,9 +344,9 @@ void CNNGroupControl::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Retail: 0x00462ba0
 void CNNGroupControl::Update()
 {
-    // FUN_00462ba0
     if (m_ChannelTable != nullptr && m_ChannelTableGeneration != m_ChannelTable->Generation)
     {
         m_ChannelTableGeneration = m_ChannelTable->Generation;
@@ -355,9 +355,9 @@ void CNNGroupControl::Update()
     CWin3D::Update();    // tail jump FUN_005a17b0
 }
 
+// Retail: 0x00462bd0
 intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_00462bd0
     if (msg != WIN_NOTIFY_CLICK)
         return CWinControl::SetProperty(msg, a, b);
 
@@ -432,13 +432,13 @@ intptr_t CNNGroupControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 
     if (clicked == m_BtnClose)
-        NNMainButtonOnModalOpen();    // 0x00462e07
+        NNMainButtonOnModalOpen();
     return CWinControl::SetProperty(msg, a, b);
 }
 
+// Retail: 0x00462e30
 void CNNGroupControl::RefreshRequestDisplay()
 {
-    // FUN_00462e30
     m_ShownFrom = CHAT_ID_NONE;
     m_ShownShipID = 0;
     if (!m_Requests.empty())
@@ -604,9 +604,9 @@ void CNNGroupControl::ClearMembersAndRequests()
     m_Requests.clear();
 }
 
+// Retail: 0x00463630
 void CNNGroupControl::HandleInviteMessage(void const* buffer, unsigned sizeBytes)
 {
-    // FUN_00463630
     if (sizeBytes != 8)
     {
         GroupNotice(0x8df, "Received mis-sized invite message.\n");

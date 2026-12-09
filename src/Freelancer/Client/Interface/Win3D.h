@@ -60,8 +60,8 @@ protected:
     void AppendChild(T* child);
 
     T* m_Parent;      // +0x04 of the Win3D
-    T* m_NextSibling; // +0x08
-    T* m_ChildHead;   // +0x0c
+    T* m_NextSibling;
+    T* m_ChildHead;
 };
 
 // The two dwords slot 19 receives (FUN_0059d140 cases 6..13 build it on the stack) from the
@@ -184,7 +184,6 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // slots 25 / 26 (+0x64 / +0x68) LAB_0043d930 -- 1.0f
     virtual float Slot25();
     virtual float Slot26();
-    // slot 27 (+0x6c) FUN_0043d940 -- +0x74
     virtual int GetHitPriority();
 
     // FUN_0059e5c0 (thiscall on Parent) -- draw Parent's visible children sorted by +0x70/+0x68.
@@ -192,19 +191,19 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
 
     // The manager functions that change the tree links and the capture stack (Win3D.cpp).
     // Retail has them as cdecl functions that take the object as an argument.
-    // FUN_0059d8d0 -- put object at the head of the capture stack (moving it there if present).
+    // Put object at the head of the capture stack (moving it there if present).
     static void PushCapture(CWin3D* object);
-    // FUN_0059d960 -- unlink object from the capture stack.
+    // Unlink object from the capture stack.
     static void RemoveCapture(CWin3D* object);
-    // FUN_0059dc00 -- latch bit2, drop focus/capture/hover references, unlink from the parent and
+    // Latch bit2, drop focus/capture/hover references, unlink from the parent and
     // move the registry node to the pending-remove list. False when it was not registered.
     static bool Unregister(CWin3D* object);
-    // FUN_0059dd00 -- unlink child from its parent and append it as newParent's last child.
+    // Unlink child from its parent and append it as newParent's last child.
     static void Reparent(CWin3D* child, CWin3D* newParent);
-    // FUN_0043d2a0 -- post-order delete of root's subtree: every child subtree, then slot 10
+    // Post-order delete of root's subtree: every child subtree, then slot 10
     // Destroy and the scalar deleting dtor on root. Null does nothing.
     static void DeleteTree(CWin3D* root);
-    // FUN_0059d6d0 -- drop focus / capture, unregister everything, free both lists, give back the
+    // Drop focus / capture, unregister everything, free both lists, give back the
     // interface material, release the cursors and the line batchers.
     static void ShutdownManager();
 
@@ -270,11 +269,11 @@ extern int g_Win3DLiveCount;
 void Win3DSetKeyFocus(CWin3D* focus);
 // FUN_0059d9b0 -- head of the capture stack (DAT_0067dce0).
 CWin3D* Win3DGetCapture();
-// FUN_0059d9c0 -- first registered object whose +0x10 class name stricmp-equals ClassName.
+// First registered object whose +0x10 class name stricmp-equals ClassName.
 CWin3D* Win3DFindByClassName(char const* className);
-// FUN_0059da10 -- first registered object whose +0x18 name stricmp-equals Name.
+// First registered object whose +0x18 name stricmp-equals Name.
 CWin3D* Win3DFindByName(char const* name);
-// FUN_0059da50 -- first registered object, or 0.
+// First registered object, or 0.
 CWin3D* Win3DGetFirstRegistered();
 // FUN_0059da70 -- copy the cached mouse ray DAT_0067dbcc/d0/d4 into Out; returns Out.
 Vector* Win3DGetMouseRay(Vector* out);
@@ -300,28 +299,28 @@ void Win3DRegister(CWin3D* object);
 // returns true. Record is the event record DAT_0067c278 (EventHandler.h).
 struct HUDCmdRecord;
 bool Win3DDispatchKey(HUDCmdRecord const* record);
-// FUN_0059dd80 -- the topmost pickable root-visible registered object Ray hits.
+// The topmost pickable root-visible registered object Ray hits.
 CWin3D* Win3DPick(Vector const* ray);
-// FUN_0059de50 -- the same pick restricted to Capture and its descendants.
+// The same pick restricted to Capture and its descendants.
 CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray);
-// FUN_0059df40 -- slot 23 on every registered object until one returns true.
+// Slot 23 on every registered object until one returns true.
 bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b);
-// FUN_0059df80 -- change the hover object (slot 16 on the old one, 15 and 14 on the new one).
+// Change the hover object (slot 16 on the old one, 15 and 14 on the new one).
 void Win3DSetHover(CWin3D* object);
-// FUN_0059e080 -- per-frame update of every registered root (see Win3D.cpp).
+// Per-frame update of every registered root (see Win3D.cpp).
 void Win3DUpdateAll(double deltaSeconds);
-// FUN_0059e300 -- draw every registered visible root, sorted by layer / depth / sub-layer.
+// Draw every registered visible root, sorted by layer / depth / sub-layer.
 void Win3DDrawAll();
 // FUN_0059e500 -- the render-state preamble of FUN_0059e300 on its own.
 void Win3DBeginDraw();
 // FUN_0059e5a0 -- g_MaterialBatcher slot 8 (1, 1), the epilogue of FUN_0059e300.
 void Win3DEndDraw();
-// FUN_0059e6e0 (cdecl) -- the same body for callers that pass the parent on the stack.
+// The same body for callers that pass the parent on the stack.
 void Win3DDrawChildrenOf(CWin3D* parent);
 // DAT_0067dccc -- raised by the modal NN dialogs' ctors, lowered by their dtors; while it is
 // non-zero FUN_0059e080 updates only the WinControl holding the mouse.
 extern int g_ModalCaptureCount;
-// FUN_0059e6a0 -- true while any registered WinControl holds the mouse (+0x2d0).
+// True while any registered WinControl holds the mouse (+0x2d0).
 bool Win3DAnyCaptured();
 // FUN_0059d5a0 -- the Win3D camera's viewport / near-far / field of view, the cursors, both
 // line batchers, and interface\interface.generic.vms through the material cache

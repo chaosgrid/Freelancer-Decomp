@@ -9,8 +9,8 @@
 
 #pragma once
 
-#include "Common/FLIDMaker.h"      // ID_String
-#include "Common/INIReader.h"     // Vector
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
 
 #include <map>
 #include <vector>
@@ -22,7 +22,7 @@ struct ZonePathLabel;
 // space object near the path and the indices of the path points it is near.
 struct PatrolPathObject
 {
-    unsigned int ObjectID = 0;          // +0x00
+    unsigned int ObjectID = 0;
     std::vector<int> PointIndices;      // +0x04 indices into PatrolPath::Points
 };
 
@@ -51,31 +51,31 @@ struct PatrolPath
     // +0x24: zone id -> the steps (indices of the path's zones in path-index order) of that
     // zone; step i spans Points[i]..Points[i + 1].
     std::map<unsigned int, std::vector<int>> ZoneSteps;
-    CSystemInfo* System = nullptr;                  // +0x38
+    CSystemInfo* System = nullptr;
     bool Loop = false;                             // +0x3c the last point meets the first
     bool MissionEligible = false;                  // +0x3d first label's "mission_eligible"
     unsigned int Usage = 0;                         // +0x40 first label's "usage" bits
 
-    // FUN_06f37110 (RET 0xc). Retail takes pointers to the two iterators of the label range
+    // Retail takes pointers to the two iterators of the label range
     // [First, Last) of one path_label; the labels' Start / End are written here.
     PatrolPath(ZonePathLabel* const* first, ZonePathLabel* const* last,
                 CSystemInfo* inSystem);
 
-    // FUN_06f378c0 (RET 8): records ObjectId against every point closer than 5000 to
+    // Records ObjectId against every point closer than 5000 to
     // Position; true when at least one point was.
     bool RegisterObject(unsigned int objectID, Vector const* position);
-    // FUN_06f37aa0 (RET 0x10): Out = copies of the objects (each once) of type TypeMask near
+    // Out = copies of the objects (each once) of type TypeMask near
     // a point with index in [First, Last] (-1 = the path's first / last point); when
     // First > Last the range wraps around the end of the path.
     void FindObjectsInRange(std::vector<PatrolPathObject>* out, int first, int last,
                             unsigned int typeMask);
-    // FUN_06f37d30 (RET 8): Out = the point indices of ObjectId, empty when it is not
+    // Out = the point indices of ObjectId, empty when it is not
     // registered.
     void GetObjectPointIndices(unsigned int const* objectID, std::vector<int>* out);
-    // FUN_06f37ea0 (RET 8): Out = the segments of ZoneId's steps; false (Out empty) when the
+    // Out = the segments of ZoneId's steps; false (Out empty) when the
     // zone is not on the path.
     bool GetZoneSegments(unsigned int zoneID, std::vector<PatrolPathSegment>* out);
-    // FUN_06f37ff0 (RET 4): Out = the zone ids of the path in ascending order; returns the
+    // Out = the zone ids of the path in ascending order; returns the
     // count.
     int GetZoneIDs(std::vector<unsigned int>* out);
 };

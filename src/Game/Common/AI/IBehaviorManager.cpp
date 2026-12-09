@@ -8,14 +8,14 @@
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
 
 #include "Common/IObjInspectImpl.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "Behavior.h" // class Behavior -- what m_BehaviorDispatchTable holds
 #include "AI/Behaviors/DockBehavior.h" // DockBehavior -- m_BehaviorDispatchTable[7] (get_docking_port)
 
 #include "Common/AISteer.h" // IsWithinInterceptRangeOfIface -- UpdateBehaviorTick real-body pass
 #include "Common/IObjDB.h"
-#include "Common/Csys.h"   // Acquire3DMathEngine, MatrixColumn2 (update_current_behavior_direction)
-#include "X86Math/X86Math.h"       // CI3DMathEngine::TransposeTransform, Vector, Matrix
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
 #include "AITargetList.h" // GetAITargetList / SystemManagerTimerTable::GetClosestTrailingShipDistance --
                                   // the SystemManager+0x34 AI target list that
                                   // get_closest_trailing_ship tail-calls into
@@ -171,7 +171,7 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     m_ManeuverMask = 0;
     m_LockManeuversByte = 0;
     m_InSightsTargetID = 0;
-    m_TurnSensitivity = 0.75f;                                 // 0x3f400000
+    m_TurnSensitivity = 0.75f;
     m_ContentCbCreationType = pub::AI::CContentCallback::CREATION_NONE;
 }
 
@@ -204,7 +204,7 @@ IBehaviorManager::~IBehaviorManager()
     // m_OwnerWatcher's destructor then unlinks this manager from the owner's chain.
 }
 
-// FUN_062d2830, RET 4.
+// Retail: 0x062d2830
 void IBehaviorManager::ConnectObjectDB(IObjDB* objectDB)
 {
     m_ObjectDB = objectDB;
@@ -244,9 +244,9 @@ bool IBehaviorManager::CancelBehavior(CancelRequestType request)
     return current->CancelBehavior(request);
 }
 
+// Retail: 0x062d4a90
 bool IBehaviorManager::EnableAllManeuvers()
 {
-    // 0x062d4a90.
     m_ManeuverMask = 0;
     return true;
 }
@@ -281,9 +281,9 @@ EvaluateResult IBehaviorManager::ExternalPlayerEvaluate(int playerIndex)
     return current->Evaluate(contextParam);
 }
 
+// Retail: 0x062d4310
 bool IBehaviorManager::GetCameraLevelStatus()
 {
-    // 0x062d4310.
     if (m_CameraLevelStatus == CAMERA_MODE_LEVEL)
         return m_LevelCameraFlag != 0;
     return false;
@@ -360,13 +360,11 @@ const Vector IBehaviorManager::GetShipUpDirection()
 
 IStateGraph const* IBehaviorManager::GetStateGraph()
 {
-    // ICF-folded @ 0x71AD0.
     return m_StateGraph;
 }
 
 SystemManager* IBehaviorManager::GetSys()
 {
-    // ICF-folded @ 0x466A0.
     return m_Sys;
 }
 
@@ -393,9 +391,9 @@ void IBehaviorManager::RefreshStateGraph()
     }
 }
 
+// Retail: 0x062d3b10
 void IBehaviorManager::ResetCurrentBehaviorDirection()
 {
-    // 0x062d3b10.
     m_BehaviorDirty = 1;
     // No -1 test here, unlike every sibling: with no current behavior retail reads the dword
     // at +0x170 (m_TickSuppressedFlag and its padding) as the entry. Only the loaded pointer is
@@ -492,10 +490,10 @@ void IBehaviorManager::ClearDirectiveCallback(pub::AI::CDirectiveCallback* callb
     }
 }
 
+// Retail: 0x062d3e80
 pub::AI::OpRtype IBehaviorManager::SetDirectivePriority(
     pub::AI::DirectivePriority priority)
 {
-    // 0x062d3e80.
     if (m_DirectiveStorage.Kind != DIRECTIVE_INFO_CANCEL)
     {
         m_DirectiveStorage.Priority = priority;
@@ -519,9 +517,9 @@ void IBehaviorManager::SetShipUpDirection(Vector const& dir)
     m_ShipUpDirection = dir;
 }
 
+// Retail: 0x062d28b0
 void IBehaviorManager::SetStateGraph(int graphID, bool force)
 {
-    // 0x062d28b0.
     if (m_StateGraph != nullptr)
     {
         int currentGraphID = m_StateGraph->ID;
@@ -579,9 +577,9 @@ void IBehaviorManager::SetTurnSensitivity(float sensitivity)
     m_TurnSensitivity = 1.0f - m_TurnSensitivity;
 }
 
+// Retail: 0x062d4b20
 float IBehaviorManager::GetTurnSensitivityFactor() const
 {
-    // 0x062d4b20: +0x164.
     return m_TurnSensitivity;
 }
 
@@ -638,9 +636,9 @@ void IBehaviorManager::UpdateCurrentBehaviorBrakeReverse(bool on)
     current->BrakeReverse(on);
 }
 
+// Retail: 0x062d3be0
 void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
 {
-    // 0x062d3be0.
     if (m_CurrentBehaviorIndex == BEHAVIOR_NONE)
         return;
     CBehavior* const current = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
@@ -659,9 +657,9 @@ void IBehaviorManager::UpdateCurrentBehaviorCruise(bool on)
     ObjAffectOf(OwnerObject())->PlayShipVoice(4, 0);
 }
 
+// Retail: 0x062d3690
 void IBehaviorManager::UpdateCurrentBehaviorDirection(Vector const& dir)
 {
-    // FUN_062d3690 (exported), RET 4.
 
     // x and y clamped to [-1, 1] against the doubles DAT_063a03f0 (-1.0) and DAT_06399410
     // (1.0), NaN kept. z is not clamped.
@@ -878,11 +876,11 @@ void IBehaviorManager::ClearNotificationQueue()
         cur->Prev->Next = cur->Next;
         cur->Next->Prev = cur->Prev;
         ReleaseNotificationWatchers(cur);
-        free(cur); // FUN_06391d5a
+        free(cur);
         --m_NotificationCount;
         cur = next;
     }
-    free(sentinel); // FUN_06391d5a
+    free(sentinel);
     m_NotificationQueueHead = nullptr;
     m_NotificationCount = 0;
 }
@@ -923,7 +921,7 @@ void IBehaviorManager::UpdateNotificationQueue(float dt)
         cur->Prev->Next = cur->Next;
         cur->Next->Prev = cur->Prev;
         ReleaseNotificationWatchers(cur);
-        free(cur); // FUN_06391d5a
+        free(cur);
         --m_NotificationCount;
         cur = next;
     }
@@ -1022,9 +1020,9 @@ void IBehaviorManager::InsertNotification(IObjRW* target, FormationNotification 
     }
 }
 
+// Retail: 0x062d2b10
 void IBehaviorManager::UpdateBehaviorTick(float dt)
 {
-    // FUN_062d2b10.
     if (m_TickSuppressedFlag != 0)
         return;
     if (m_OwnerWatcher.Target() == nullptr)
@@ -1064,7 +1062,6 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         m_Sys->GunGroups.FireAutoTurrets();
     }
 
-    // FUN_062dd760.
     m_Pathfind->Update(dt);
 
     // The watched object is re-read with no null test (the null arm reads address 0, as in
@@ -1144,7 +1141,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // behavior they would switch to is already current. Skipped while a directive is armed.
     if (!directiveArmed)
     {
-        if (m_Sys->Timers.IsTimer3Active() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)   // FUN_062e8830
+        if (m_Sys->Timers.IsTimer3Active() && m_CurrentBehaviorIndex != BEHAVIOR_FACE)
             reevaluate = true;
         if (m_Sys->Timers.HasMissileReactionTarget() && m_CurrentBehaviorIndex != BEHAVIOR_EVADE)
             reevaluate = true;
@@ -1537,14 +1534,14 @@ void IBehaviorManager::NotifyDirectiveCallbacks()
     }
 }
 
-// FUN_062d29a0, RET 8.
+// Retail: 0x062d29a0
 void IBehaviorManager::SetDirectiveResult(int completedBehavior, pub::AI::DirectiveResult directiveResult)
 {
     m_PendingDirectiveResult = directiveResult;
     m_PendingCompletedBehavior = completedBehavior;
 }
 
-// FUN_062d35c0.
+// Retail: 0x062d35c0
 void IBehaviorManager::RelevelShipUpDirection(bool apply)
 {
     if (m_LevelCameraFlag == 0)
@@ -1559,7 +1556,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
     // unless the threshold is strictly greater.
     double const forwardY =
         std::fabs((static_cast<double>(rotation.e[2][2]) + rotation.e[0][2]) * 0.0f + rotation.e[1][2]);
-    float const levelThreshold = BitCast<float>(0x3f34fdf4u);      // DAT_063a033c, 0.707f
+    float const levelThreshold = BitCast<float>(0x3f34fdf4u);
     if (!(levelThreshold > forwardY))
         return;
 
@@ -1574,7 +1571,7 @@ void IBehaviorManager::RelevelShipUpDirection(bool apply)
     m_LevelCameraFlag = 1;
 }
 
-// FUN_062d2ad0.
+// Retail: 0x062d2ad0
 bool IBehaviorManager::RequestFleeDestination(Uint objectID,
                                               pub::AI::CContentCallback::FleeReason reason,
                                               pub::AI::CContentCallback::FleeDestinationType& outType,
@@ -1589,7 +1586,7 @@ bool IBehaviorManager::RequestFleeDestination(Uint objectID,
     return false;
 }
 
-// FUN_062d29c0.
+// Retail: 0x062d29c0
 bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::FollowStatusType status,
                                          float distance)
@@ -1607,7 +1604,7 @@ bool IBehaviorManager::NotifyFollowEvent(Uint objectID1, Uint objectID2,
     return false;
 }
 
-// FUN_062d2a10.
+// Retail: 0x062d2a10
 bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
                                          pub::AI::CContentCallback::TetherStatusType status,
                                          Vector const& position)
@@ -1627,7 +1624,7 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
     return false;
 }
 
-// FUN_062d2a70.
+// Retail: 0x062d2a70
 bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode,
                                         float clearance, Vector const* point)
 {
@@ -1667,20 +1664,20 @@ bool IBehaviorManager::SetCurrentBehavior(int newIndex, bool force, pub::AI::CBa
         {
             effectiveIndex = (int)m_DefaultBehaviorIndex;
             ThrustManager* const thrust = &m_Sys->Thrust;
-            thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);                           // FUN_062e89a0(0, 2)
-            thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);                           // FUN_062e89a0(0, 0)
+            thrust->SetThrottle(0.0f, THROTTLE_MODE_CRUISE);
+            thrust->SetThrottle(0.0f, THROTTLE_MODE_ENGINE);
             // Retail re-zeroes the same stack scratch before each of the next two calls.
             Vector zero;
             zero.x = 0.0f;
             zero.y = 0.0f;
             zero.z = 0.0f;
-            thrust->SetAxisThrottle(zero);                           // FUN_062e8c20
+            thrust->SetAxisThrottle(zero);
             zero.x = 0.0f;
             zero.y = 0.0f;
             zero.z = 0.0f;
-            thrust->SetNudgeDirection(zero);                         // FUN_062e8ce0
-            thrust->SetStrafeDir(STRAFE_NONE);                        // FUN_062e9030(0)
-            thrust->SetThrustersActive(false);                       // FUN_062e9120(0)
+            thrust->SetNudgeDirection(zero);
+            thrust->SetStrafeDir(STRAFE_NONE);
+            thrust->SetThrustersActive(false);
         }
     }
 

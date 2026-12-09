@@ -443,13 +443,13 @@ float AsteroidField::GetImmersion(Vector const& pos)
     return m_Zone->GetImmersion(pos);
 }
 
+// Retail: 0x062a53c0
 bool AsteroidField::NearField(Vector const& pos)
 {
-    // FUN_062a53c0
     if (m_Zone == nullptr)
         return true;
 
-    float const margin = (float)((double)(m_CubeSize + m_FillDist) * (double)1.74f);   // DAT_0639dfdc
+    float const margin = (float)((double)(m_CubeSize + m_FillDist) * (double)1.74f);
 
     Vector const& center = m_Zone->GetPos();
     Vector delta;
@@ -488,9 +488,9 @@ bool AsteroidField::NearField(Vector const& pos)
     return excess <= (double)margin;
 }
 
+// Retail: 0x062a54e0
 float AsteroidField::NearFieldFraction(Vector const& pos, float dist)
 {
-    // FUN_062a54e0
     if (m_Zone == nullptr)
         return 1.0f;
 
@@ -577,9 +577,9 @@ AsteroidMarker* AsteroidField::GetChanges()
     return m_Changes;
 }
 
+// Retail: 0x062a6100
 AsteroidCube* AsteroidField::FindCube(unsigned long cubeIDValue)
 {
-    // FUN_062a6100
     std::map<unsigned long, AsteroidCube>::iterator it = m_Cubes.find(cubeIDValue);
     if (it == m_Cubes.end())
         return nullptr;
@@ -663,7 +663,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
     double const scaledSize = (double)m_CubeSize * 0.99;
     float const distSqThresholdGrid = (float)(scaledSize * scaledSize);
 
-    if (g_AsteroidGridSearch)                                     // DAT_063eb7fc
+    if (g_AsteroidGridSearch)
     {
         // Unordered gives -m_CubeSize.
         int const offsetX = (pos.x > grid.x) ? m_CubeSize : -m_CubeSize;
@@ -687,7 +687,7 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
         }
     }
 
-    if (g_AsteroidAheadSearch)                                    // DAT_063eb7fd
+    if (g_AsteroidAheadSearch)
     {
         // x87 rounding differs per axis, as in retail: x rounds once, y keeps the final sum
         // unrounded, z rounds every step. 1.25f is DAT_0639dfe4.
@@ -712,27 +712,27 @@ void AsteroidField::PopulateAsteroids(Vector const& pos, Vector const& dir)
     }
 }
 
+// Retail: 0x062a33b0
 int AsteroidField::GetCubeSize()
 {
-    // FUN_062a33b0
     return m_CubeSize;
 }
 
+// Retail: 0x062a33e0
 void AsteroidField::SetSystem(unsigned systemIDValue)
 {
-    // FUN_062a33e0 (+0x40)
     m_SystemID = systemIDValue;
 }
 
+// Retail: 0x0629d990
 AxisRotations& AsteroidField::GetAxisRotations()
 {
-    // FUN_0629d990 (+0x50)
     return m_Rotations;
 }
 
+// Retail: 0x063275a0
 Exclusion::CAsteroidExclusionZoneMgr* AsteroidField::GetExclusionMgr()
 {
-    // FUN_063275a0 (+0x30)
     return m_ExclusionMgr;
 }
 
@@ -760,15 +760,15 @@ void AsteroidField::SetCubeSize(int size)
     ArchCubeSize = size;
 }
 
+// Retail: 0x062a33c0
 void AsteroidField::SetFillDist(int dist)
 {
-    // FUN_062a33c0
     m_FillDist = dist;
 }
 
+// Retail: 0x062a33d0
 void AsteroidField::SetEmptyFreq(float freq)
 {
-    // FUN_062a33d0
     m_EmptyFreq = freq;
 }
 
@@ -778,15 +778,15 @@ void AsteroidField::SetZone(Universe::IZone const* inZone)
     m_Zone = const_cast<Universe::IZone*>(inZone);
 }
 
+// Retail: 0x062a5e40
 int AsteroidField::AddRef()
 {
-    // FUN_062a5e40
     return ++m_RefCount;
 }
 
+// Retail: 0x062a5e50
 int AsteroidField::Release()
 {
-    // FUN_062a5e50
     int newCount = --m_RefCount;
     if (newCount == 0)
         delete this;

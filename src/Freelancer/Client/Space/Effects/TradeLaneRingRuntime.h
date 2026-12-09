@@ -37,17 +37,16 @@ struct TlShipListNode
     unsigned ShipID;
 };
 
-// Retail size 0x40.
 struct TradeLaneRingRuntime
 {
     TradeLaneRingRuntime* LiveNext; // +0x00  live / free list link (FUN_00404d50 / 00404d90)
-    TradeLaneRingRuntime* LivePrev; // +0x04
+    TradeLaneRingRuntime* LivePrev;
     // +0x08..+0x13 -- a std::list<unsigned> of ship ids. +0x08 is its allocator byte (the new node
     // gets the Side argument's byte there; nothing reads it), +0x0c the head node
     // (FUN_0042a7e0, node {Next, Prev, Id}), +0x10 the size.
-    unsigned char Side;              // +0x08
-    TlShipListNode* ShipListSentinel; // +0x0c
-    int ShipListCount;               // +0x10
+    unsigned char Side;
+    TlShipListNode* ShipListSentinel;
+    int ShipListCount;
     BaseWatcher RingWatcher;         // +0x14  the ring gameobj's Watchable (gameobj + 8)
     unsigned char SideKey;           // +0x1c  lane side; the live list is keyed on (gameobj, side)
     // +0x1d -- 1 when the node is made or reused (FUN_00515200); FUN_00516910 stores "no ship is
@@ -60,7 +59,7 @@ struct TradeLaneRingRuntime
     float GlowParam;                 // +0x2c  the fade rate (per second)
     // +0x30 -- an effect companion {arch, sound, particle, light} (FUN_005154a0): the ring's
     // tl_ring_active effect.
-    EffectCompanion Companion; // +0x30
+    EffectCompanion Companion;
 
 private:
     // FUN_004fcbe0 (on ring + 0x20): the current glow to 1.0f.
@@ -95,7 +94,7 @@ public:
     // else the glow handed to the effect (FUN_00514050) and true.
     bool GlowTail(CClientGameobj* nearest, float dt);
 
-    // FUN_00515200 -- the live node for (RingGameobj, Side), or a new one (the free list first,
+    // The live node for (RingGameobj, Side), or a new one (the free list first,
     // else operator_new) when bCreate; null for a solar that is not a lane ring.
     static TradeLaneRingRuntime* FindOrCreate(CClientGameobj* ringGameobj, unsigned char side,
                                               bool create);
@@ -125,7 +124,7 @@ private:
     void PlaySplashEffect(CClientGameobj* ship);
     // FUN_00514bf0 -- the exit effect, once.
     void PlayExitEffects(CClientGameobj* ship, bool announce);
-    // FUN_00514260 -- the next ring of the lane in the node's direction, or null.
+    // The next ring of the lane in the node's direction, or null.
     CClientGameobj* NextRingGameobj();
 };
 
@@ -133,10 +132,10 @@ private:
 // DAT_006751dc / DAT_006751d0 on the first call for the process (DAT_006751fc).
 void TradeLaneRingLaneHardpoint(Vector* out, CClientGameobj* ringGameobj, unsigned char side);
 
-// FUN_00514010 -- identity orientation, Translation as the position.
+// Identity orientation, Translation as the position.
 void TradeLaneRingMakeTranslationXform(Transform* out, Vector const* translation);
 
-// FUN_00515890 -- the start tradelane command: the rings must be contiguous (else FDUMP,
+// The start tradelane command: the rings must be contiguous (else FDUMP,
 // false); the ship moves onto the (entrance or exit, side) node.
 bool TradeLaneStartCommand(CClientGameobj* entranceRing, CClientGameobj* exitRing,
                            CClientGameobj* ship, unsigned char sideByte);
@@ -166,14 +165,14 @@ void TradeLaneIClientStopTradelane(unsigned shipID, unsigned entranceID);
 bool TradeLaneShipGoHandler(CClientGameobj* ship, CClientGameobj* ringA,
                             CClientGameobj* ringB);
 
-// FUN_00516060 -- a lane ring (de)activated for a ship: leave (bActivate false) or join
+// A lane ring (de)activated for a ship: leave (bActivate false) or join
 // the node of the ring's lane direction.
 void TradeLaneRingSideCommand(CClientGameobj* ringGameobj, unsigned shipID, bool activate);
 
 // FUN_0053d940 -- IClient SPObjActivate: FindByID(ObjectId); m_ManagerKind 2 -> 005484c0.
 void TradeLaneSPObjActivate(unsigned objectID, bool activate, unsigned shipID);
 
-// FUN_00516910 -- a lane ring solar's notify 0x11 (the event byte as bShipLeft): its CliTradeLaneEquip ship count steps -1 / +1, the lane effects follow, and both
+// A lane ring solar's notify 0x11 (the event byte as bShipLeft): its CliTradeLaneEquip ship count steps -1 / +1, the lane effects follow, and both
 // side nodes learn whether any ship still uses the lane. Returns 1 when none does; the caller
 // stores it in CClientSolarGameobj +0x1f0. A ring without TradeLane equipment returns its
 // current +0x1f0 (the port; retail reads through a null wrapper).

@@ -16,19 +16,22 @@
 // Shared vertex/index buffer group (0x28).
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c2d480: DestroyVB(&group->VertexBuffer).
+// DestroyVB(&group->VertexBuffer).
+// Retail: 0x06c2d480
 void VmeshGroup::DestroyVB()
 {
     g_VertexBuffer->DestroyVB(&m_VertexBuffer);
 }
 
-// FUN_06c2d490: DestroyIB(&group->IndexBuffer).
+// DestroyIB(&group->IndexBuffer).
+// Retail: 0x06c2d490
 void VmeshGroup::DestroyIB()
 {
     g_IndexBuffer->DestroyIB(&m_IndexBuffer);
 }
 
-// FUN_06c2d460: Fvf = 0, then both buffers.
+// Fvf = 0, then both buffers.
+// Retail: 0x06c2d460
 void VmeshGroup::ReleaseBuffers()
 {
     m_Fvf = 0;
@@ -65,7 +68,7 @@ bool VmeshGroup::Add(VmeshData* data)
     return sameFvf;
 }
 
-// FUN_06c2d3b0.
+// Retail: 0x06c2d3b0
 int VmeshGroup::Remove(VmeshData* data)
 {
     int result = -1;
@@ -224,8 +227,8 @@ public:
     struct CInner : public IDAComponent
     {
     private:
-        unsigned long m_RefCount; // +0x10
-        CFVMeshLibrary* m_Owner;   // +0x14
+        unsigned long m_RefCount;
+        CFVMeshLibrary* m_Owner;
 
     public:
         void Init(CFVMeshLibrary* owner)
@@ -273,7 +276,7 @@ public:
         return m_Outer->Release();
     }
 
-    // FUN_06c2f5e0.
+    // Retail: 0x06c2f5e0
     Genresult DACOM_API Initialize() override
     {
         return 0;
@@ -283,8 +286,9 @@ public:
     void DACOM_API Unload(void* handle) override;
 };
 
-// LAB_06c2f340: table {"1.11_IVMeshLibrary", 4}, {"1.11_IAggregateComponent", 0}; a hit hands
+// Table {"1.11_IVMeshLibrary", 4}, {"1.11_IAggregateComponent", 0}; a hit hands
 // out owner + offset AddRef'd through that face; a miss writes 0 and returns -3.
+// Retail: 0x06c2f340
 Genresult DACOM_API CFVMeshLibrary::CInner::QueryInterface(const char* iid, void** out)
 {
     IDAComponent* face = nullptr;
@@ -302,15 +306,16 @@ Genresult DACOM_API CFVMeshLibrary::CInner::QueryInterface(const char* iid, void
     return GR_OK;
 }
 
-// LAB_06c306b0.
+// Retail: 0x06c306b0
 unsigned long DACOM_API CFVMeshLibrary::CInner::AddRef()
 {
     m_RefCount += 1;
     return m_RefCount;
 }
 
-// LAB_06c2f400: decrement when above 0; at 0 pin the count at 1 and free the owner (the
+// Decrement when above 0; at 0 pin the count at 1 and free the owner (the
 // object has no destructor), return 0.
+// Retail: 0x06c2f400
 unsigned long DACOM_API CFVMeshLibrary::CInner::Release()
 {
     if (m_RefCount > 0)
@@ -399,7 +404,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
         } while (file->FindNext((unsigned long)find, &findData) != 0);
     }
 
-    file->OpenNode(".."); // DAT_06c37250
+    file->OpenNode("..");
     if (list != nullptr && list->empty())
     {
         delete list;
@@ -413,7 +418,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
     return list;
 }
 
-// FUN_06c2f1c0 (thiscall).
+// Retail: 0x06c2f1c0
 void DACOM_API CFVMeshLibrary::Unload(void* handle)
 {
     VmeshDataList* list = static_cast<VmeshDataList*>(handle);

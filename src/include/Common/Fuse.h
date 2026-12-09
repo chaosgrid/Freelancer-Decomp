@@ -117,11 +117,11 @@ protected:
     virtual void CopyArchProperties(CFuseAction const& other);
     bool ReadFuseActionValue(INIReader& reader);
 
-    float m_AtT;                                   // +0x04
-    float m_AtTEnd;                                // +0x08
-    int m_RefCount;                                // +0x0c
-    bool m_Triggered;                             // +0x10
-    std::vector<unsigned short> m_TriggeredSubObjs; // +0x14
+    float m_AtT;
+    float m_AtTEnd;
+    int m_RefCount;
+    bool m_Triggered;
+    std::vector<unsigned short> m_TriggeredSubObjs;
 };
 
 // ??_7Fuse@@6B@ (.rdata:0639ef00): scalar deleting dtor, FreeActions.
@@ -154,24 +154,21 @@ public:
     bool IsSpentAt(float t) const;
 
     // Inline getters retail exports from ICF-shared one-instruction bodies.
-    // ?IsDeathFuse@Fuse@@QBE_NXZ .text:06263b90 `MOV AL,[ECX+0xc]`.
     bool IsDeathFuse() const { return m_DeathFuse; }
-    // ?Lifetime@Fuse@@QBEMXZ .text:06261da0 `FLD [ECX+0x8]`.
     float Lifetime() const { return m_LifetimeSec; }
     // ?ActionCount@Fuse@@QBEHXZ .text:0629d880 `MOV EAX,[ECX+0x20]` (the action tree's size).
     int ActionCount() const { return (int)m_Actions.size(); }
-    // ?Name@Fuse@@QBEABUID_String@@XZ .text:0632e7a0 `LEA EAX,[ECX+4]`.
     IDString const& Name() const { return m_Nickname; }
 
 protected:
     bool ReadFuseValues(INIReader& reader);
 
-    IDString m_Nickname;                          // +0x04
-    float m_LifetimeSec;                           // +0x08
-    bool m_DeathFuse;                             // +0x0c
-    std::multimap<float, CFuseAction*> m_Actions;   // +0x10
-    bool m_NeedsRandomize;                        // +0x24
-    std::list<FuseBurn> m_Burns;                  // +0x28
+    IDString m_Nickname;
+    float m_LifetimeSec;
+    bool m_DeathFuse;
+    std::multimap<float, CFuseAction*> m_Actions;
+    bool m_NeedsRandomize;
+    std::list<FuseBurn> m_Burns;
 };
 
 // Retail FuseDB is a class, not a namespace: ?AddFuseINIFile@FuseDB@@SAXPBD@Z and

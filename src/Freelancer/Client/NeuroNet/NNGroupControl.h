@@ -39,7 +39,7 @@ class CRichTextWireButtonControl;
 struct NNGroupRequest
 {
     int TimestampMs;    // +0x08 clock()/1000*1000 when it arrived
-    ChatID From;       // +0x0c
+    ChatID From;
     unsigned ShipID;    // +0x10 0 = group invitation, else the trading ship's object id
 };
 
@@ -84,25 +84,22 @@ public:
 
     // slot 9 FUN_00460550 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 FUN_00462ba0
     void Update() override;
-    // slot 12 LAB_00462ab0
     void UpdateInactive() override;
-    // slot 23 FUN_00462a40 (RET 0xc) -- 0xef01 / 0xef02
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_00462bd0 (RET 0xc) -- 0x26, a child button clicked
+    // 0x26, a child button clicked
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // FUN_00460520 (RET 4) -- +0x32c = Table, then FUN_00462e30.
     void SetChannelTable(ChatChannelTable* table);
     // FUN_00462a30 (thiscall on a control) -- Flags |= 3. Create calls it on m_BtnDecline.
     static void ShowControl(CWin3D* control);
-    // FUN_00462e30 -- show the oldest request (or "no invitations") and the buttons that go
+    // Show the oldest request (or "no invitations") and the buttons that go
     // with it.
     void RefreshRequestDisplay();
-    // FUN_004632f0 (RET 4) -- a trade request from the ship ShipId (ChatGroupTradeRequestReceived).
+    // A trade request from the ship ShipId (ChatGroupTradeRequestReceived).
     void AddTradeRequest(unsigned shipID);
-    // FUN_00463630 (RET 8) -- the group wire message (ChatDispatchIncoming, channel {4, 1}).
+    // The group wire message (ChatDispatchIncoming, channel {4, 1}).
     void HandleInviteMessage(void const* buffer, unsigned sizeBytes);
 
     std::set<unsigned> const& GetGroupMembers() const { return m_GroupMembers; }
@@ -114,20 +111,20 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    ChatChannelTable* m_ChannelTable;            // +0x32c
-    int m_ChannelTableGeneration;                 // +0x330
-    ChatID m_ShownFrom;                          // +0x334
-    unsigned m_ShownShipID;                       // +0x338
+    ChatChannelTable* m_ChannelTable;
+    int m_ChannelTableGeneration;
+    ChatID m_ShownFrom;
+    unsigned m_ShownShipID;
     // The original has an int here (+0x33c) that the constructor zeroes; nothing reads it.
     std::set<unsigned> m_GroupMembers;            // +0x340 keyed by CHAT_ID::Id
-    std::list<NNGroupRequest> m_Requests;        // +0x354
-    RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT]; // +0x360
-    CWinControl* m_BtnClose;                       // +0x48c
-    CWinControl* m_BtnLeave;                       // +0x490
-    CRichTextWireButtonControl* m_BtnAccept;       // +0x494
-    CRichTextWireButtonControl* m_BtnDecline;      // +0x498
-    CRichTextWin* m_RequestDisplay;                // +0x49c
-    CRichTextWin* m_AttentionTitle;                // +0x4a0
+    std::list<NNGroupRequest> m_Requests;
+    RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT];
+    CWinControl* m_BtnClose;
+    CWinControl* m_BtnLeave;
+    CRichTextWireButtonControl* m_BtnAccept;
+    CRichTextWireButtonControl* m_BtnDecline;
+    CRichTextWin* m_RequestDisplay;
+    CRichTextWin* m_AttentionTitle;
 
 private:
     CNNGroupControl(CNNGroupControl const&) = delete;

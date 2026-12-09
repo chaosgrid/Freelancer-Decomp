@@ -102,6 +102,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06227710
     Genresult NodePrototypeRegistry::CreateByHash(unsigned long hash, IDAComponent** out)
     {
         IDAComponent* prototype = Find(hash);
@@ -269,9 +270,10 @@ namespace AlchemyImpl
         m_Count = 0;
     }
 
-    // 06228b90: the shared embedded/standalone loader retains one IFxNode and
+    // The shared embedded/standalone loader retains one IFxNode and
     // its property set until insertion. Header failures close without leaving;
     // record failures leave then close. EH only closes, after releasing owners.
+    // Retail: 0x06228b90
     Genresult NodePrototypeRegistry::Load(IFxNodeLibrary* library, IFileSystem* filesys)
     {
         if (filesys->OpenNode(g_NodeLibName) == 0)
@@ -399,6 +401,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Save(filesys);
     }
 
+    // Retail: 0x062274b0
     Genresult DACOM_API CFXNodeLibrary::InsertNode(const char* name, IDAComponent* node,
                                                        unsigned long* outHash)
     {
@@ -410,6 +413,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Remove(hash);
     }
 
+    // Retail: 0x06228b00
     Genresult DACOM_API CFXNodeLibrary::EnumerateNodes(NodeLibraryEnumCallback callback, void* context)
     {
         return m_NodeRegistry.Enumerate(callback, context);
@@ -421,16 +425,19 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x062277e0
     Genresult DACOM_API CFXNodeLibrary::MakeUniqueName(const char* name, const char** out)
     {
         return m_NodeRegistry.MakeUniqueName(name, out);
     }
 
+    // Retail: 0x06227710
     Genresult DACOM_API CFXNodeLibrary::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.CreateByHash(hash, out);
     }
 
+    // Retail: 0x06227770
     Genresult DACOM_API CFXNodeLibrary::FindNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.FindWithRef(hash, out);

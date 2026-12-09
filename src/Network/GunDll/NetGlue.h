@@ -38,7 +38,6 @@ enum GunTransportEventType : unsigned long
     GUN_TRANSPORT_SINK_RELEASED = 5,
 };
 
-// Retail size 0xc.
 struct GunTransportEvent
 {
     unsigned long Kind;     // +0x00 GunTransportEventType
@@ -51,13 +50,12 @@ struct GunTransportEvent
 // GUN_TRANSPORT_SINK_RELEASED). Returns the post's result.
 HRESULT GunPostTransportEvent(CGunEventQueue* queue, unsigned long kind, CNetSinkBase* sink, HRESULT result);
 
-// Retail size 0x10.
 class CNetSinkBase
 {
 public:
     // 0x10008900: every field zero.
     CNetSinkBase();
-    // 0x10008920: frees Field_0x04 (operator delete, no destructor).
+    // Frees Field_0x04 (operator delete, no destructor).
     ~CNetSinkBase();
 
     // Slot +0x00 (__thiscall): a new sink for the same queue (0x1000c980).
@@ -76,10 +74,10 @@ public:
     // 0x10008940: Endpoint->Append, then Endpoint->Flush. 0xC1120405 without an endpoint or when
     // the flush fails; the append's result when it fails.
     HRESULT __stdcall Send(const char* bytes, unsigned long length);
-    // 0x10008980: the glue's Close (from the caller); without a glue, the client's Close after
+    // The glue's Close (from the caller); without a glue, the client's Close after
     // the three pointers are cleared; S_OK without either.
     HRESULT __stdcall Close();
-    // 0x100089c0: the glue's Pump. 0xC1120008 without a glue, else S_OK.
+    // The glue's Pump. 0xC1120008 without a glue, else S_OK.
     HRESULT __stdcall Pump();
 
     // Field_0x04: the glue.
@@ -111,21 +109,20 @@ private:
 class CNetSink : public CNetSinkBase
 {
 public:
-    // 0x1000c960
     explicit CNetSink(CGunEventQueue* queue);
 
-    // 0x1000c980: a new sink for the same queue; null when memory runs out.
+    // A new sink for the same queue; null when memory runs out.
     CNetSinkBase* Clone() override;
-    // 0x1000c9e0: event {1 when Result < 0, else 0; this; Result}. Returns the post's result.
+    // Event {1 when Result < 0, else 0; this; Result}. Returns the post's result.
     HRESULT __stdcall OnConnectResult(HRESULT result) override;
-    // 0x1000ca30: event {3, this, 0}; Value is not used.
+    // Event {3, this, 0}; Value is not used.
     HRESULT __stdcall Slot_0x08(unsigned long value) override;
-    // 0x1000cb20: Data parsed into a message (GunParseMessage) and posted; the message is deleted
+    // Data parsed into a message (GunParseMessage) and posted; the message is deleted
     // when the post fails. Returns the parse's or the post's result.
     HRESULT __stdcall OnReceive(const char* data, unsigned long length) override;
-    // 0x1000ca80: event {2, this, Reason}.
+    // Event {2, this, Reason}.
     HRESULT __stdcall OnDisconnected(HRESULT reason) override;
-    // 0x1000cad0: event {4, this, Value}.
+    // Event {4, this, Value}.
     HRESULT __stdcall Slot_0x14(unsigned long value) override;
 
 private:
@@ -140,7 +137,7 @@ struct GunComInit
 {
     // 0x10008070: both flags clear.
     GunComInit();
-    // 0x10008080: CoUninitialize when CoInitializeEx succeeded.
+    // CoUninitialize when CoInitializeEx succeeded.
     ~GunComInit();
 
     // 0x10008090 (__stdcall, the object as first argument): CoInitializeEx(0,
@@ -151,8 +148,8 @@ struct GunComInit
     bool IsAllocatorReady() const { return m_AllocatorReady != 0; }
 
 private:
-    unsigned char m_AllocatorReady;   // +0x00
-    unsigned char m_ComInitialized;   // +0x01
+    unsigned char m_AllocatorReady;
+    unsigned char m_ComInitialized;
     unsigned char Field_0x02;         // +0x02 cleared by the constructor, never read
 };
 
@@ -204,7 +201,7 @@ public:
     {
     public:
         explicit CQueueHandler(CNetClientGlue* glue) : m_Glue(glue) {}
-        // 0x10008d90: items of kind 50000 / 50001 to the client's HandleEvent (context 0). S_OK.
+        // Items of kind 50000 / 50001 to the client's HandleEvent (context 0). S_OK.
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
 
     private:
@@ -216,7 +213,7 @@ public:
     {
     public:
         explicit CReplySink(CNetClientGlue* glue) : m_Glue(glue) {}
-        // 0x10008d50: the record to the sink's OnReceive with the 16-bit length; the length is
+        // The record to the sink's OnReceive with the 16-bit length; the length is
         // returned.
         unsigned long __stdcall OnRecord(const unsigned char* record, CGunDP8Client* client,
                                          GunRecordContext* context, unsigned long length,

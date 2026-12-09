@@ -33,16 +33,16 @@ public:
     // FUN_004b6c80 -- the list, the handler (FUN_00576010), then FUN_00477da0.
     ~CNNScanner() override;
 
-    // slot 9 FUN_004b6d40 (RET 8) -- NN_Inventory's Create, then (on success) bind the
+    // NN_Inventory's Create, then (on success) bind the
     // controls, the title ids 0xbcb, hide the controls a scan does not use and switch to the
     // commodity filter; RegisterEvent(0xf) either way.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_004b6e30 -- close when the scan can no longer stand, otherwise the child walk
+    // Close when the scan can no longer stand, otherwise the child walk
     // and the rows of the scanned cargo.
     void Update() override;
     // slot 23 LAB_004b7180 (RET 0xc) -- 0xef02: UI sound 0xe and FUN_0047ad20; else NN_Inventory.
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
-    // slot 42 LAB_004b7050 (RET 0xc) -- 0x26 on the close button, 0x49 (A = the cargo list,
+    // 0x26 on the close button, 0x49 (A = the cargo list,
     // B = the scanned ship's archetype), 0x4a (show); then NN_Inventory's SetProperty.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
     // slot 46 FUN_004b6c50 -- true (read by NN_Inventory at 0x0047f6bf).
@@ -52,7 +52,7 @@ public:
     bool OnEvent(unsigned msgID) override;
 
 private:
-    EquipDescList m_ScannedCargo;  // +0x978
+    EquipDescList m_ScannedCargo;
 
 private:
     CNNScanner(CNNScanner const&) = delete;

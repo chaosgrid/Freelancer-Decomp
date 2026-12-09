@@ -24,17 +24,19 @@
 // port clamps them in unmarshal, the only reader of peer data, and every other producer keeps
 // them <= 32.
 
-// .text:0632dcb0. The FmtStr members are zero-constructed inline, then clear() -- which only
+// The FmtStr members are zero-constructed inline, then clear() -- which only
 // zeroes, never frees, so the uninitialised string slots are never touched.
+// Retail: 0x0632dcb0
 ScriptBehavior::ScriptBehavior()
 {
     Clear();
 }
 
-// .text:0632d760. A plain memberwise copy: the pointer arrays are block-copied, so the copy
+// A plain memberwise copy: the pointer arrays are block-copied, so the copy
 // shares the source's strings; only the FmtStr members are deep-copied. Destroying both would
 // free the shared strings twice -- retail's own hazard; no retail consumer calls this overload
 // (Server.dll and freelancer.exe import only the default ctor, ordinal 417).
+// Retail: 0x0632d760
 ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     : NameFmtStr(other.NameFmtStr)
     , DescFmtStr(other.DescFmtStr)
@@ -71,14 +73,16 @@ ScriptBehavior::ScriptBehavior(ScriptBehavior const& other)
     RTCID = other.RTCID;
 }
 
-// .text:0632ddb0. destroy() inlined, then the compiler-generated ~FmtStr member destructors.
+// destroy() inlined, then the compiler-generated ~FmtStr member destructors.
+// Retail: 0x0632ddb0
 ScriptBehavior::~ScriptBehavior()
 {
     Destroy();
 }
 
-// .text:0632e370. No self-assignment test: retail releases its own strings and FmtStr first
+// No self-assignment test: retail releases its own strings and FmtStr first
 // (destroy() inlined) and then copies from Other.
+// Retail: 0x0632e370
 ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
 {
     Destroy();
@@ -114,10 +118,11 @@ ScriptBehavior& ScriptBehavior::operator=(ScriptBehavior const& other)
     return *this;
 }
 
-// .text:0632de70. Resets every field without releasing anything: the string slots are only
+// Resets every field without releasing anything: the string slots are only
 // overwritten with 0, so a behaviour that still owns strings leaks them -- retail's contract,
 // and what makes clear() safe to run from the default ctor on uninitialised slots. The FmtStr
 // members are destroyed and then their 0x18 bytes zeroed.
+// Retail: 0x0632de70
 void ScriptBehavior::Clear()
 {
     ApplySpatial = 1;
@@ -150,8 +155,9 @@ void ScriptBehavior::Clear()
     RTCID = 0;
 }
 
-// .text:0632df20. Releases the owned strings and the FmtStr contents; counts and the other
+// Releases the owned strings and the FmtStr contents; counts and the other
 // fields are left as they are.
+// Retail: 0x0632df20
 void ScriptBehavior::Destroy()
 {
     for (int i = 0; i < IDArrayCount; ++i)
@@ -173,9 +179,10 @@ unsigned long ScriptBehavior::GetKey() const
     return (unsigned long)BehaviorID;
 }
 
-// .text:0632e530. Starts with destroy() inlined (StringArray freed for i < the old
+// Starts with destroy() inlined (StringArray freed for i < the old
 // IdArrayCount) -- no clear(), no zeroing -- then copies the description. malloc_strcpy
 // stores a null slot for a null source.
+// Retail: 0x0632e530
 void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
 {
     Destroy();
@@ -210,7 +217,8 @@ void ScriptBehavior::Init(CharacterBehaviorDescription const& desc)
     RTCID = desc.RtcID;
 }
 
-// .text:0632df90. Field order on the wire as retail; put_bool normalises to 0/1 itself.
+// Field order on the wire as retail; put_bool normalises to 0/1 itself.
+// Retail: 0x0632df90
 void ScriptBehavior::Marshal(MarshalBuffer* buf) const
 {
     buf->PutVoid(&BehaviorID, 4);
@@ -241,13 +249,14 @@ void ScriptBehavior::Marshal(MarshalBuffer* buf) const
     buf->PutVoid(&RTCID, 4);
 }
 
-// .text:0632e160. No clear(): every field is overwritten in place (string slots
+// No clear(): every field is overwritten in place (string slots
 // that still owned a string leak, as in retail). Each dword is read through one scratch slot
 // (retail reuses its `param_1` stack cell), so when get_void has too few bytes left and
 // writes nothing, the field receives the slot's previous content (initially the
 // MarshalBuffer pointer itself). Deviation: the trailing +0x25c dword goes through a
 // never-initialised stack cell in retail; the port starts it at 0 (differs only on a
 // truncated buffer).
+// Retail: 0x0632e160
 void ScriptBehavior::Unmarshal(MarshalBuffer* buf)
 {
     unsigned int scratch = (unsigned int)reinterpret_cast<uintptr_t>(buf);

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "INIReader.h" // Vector
+#include "INIReader.h"
 
 // Common.dll spatial partitions: NewSpatial / FreeSpatial and the two concrete partitions
 // behind them, BspPartition ("BSP") and LinearPartition ("Linear"). The implementation is
@@ -23,9 +23,9 @@ namespace Geometry { struct Sphere; struct Frustum; } // Geometry.h
 // Retail size 0x14.
 struct SpatialEntry
 {
-    void* Object;    // +0x00
-    Vector Position; // +0x04
-    float Radius;    // +0x10
+    void* Object;
+    Vector Position;
+    float Radius;
 };
 
 // The result buffer the queries write into. Every retail caller builds it on the stack as
@@ -33,11 +33,11 @@ struct SpatialEntry
 // The queries append while Count < Capacity and never reset Count.
 struct SpatialQueryResult
 {
-    unsigned Capacity;  // +0x00
-    unsigned Count;     // +0x04
-    void* Items[0x800]; // +0x08
+    unsigned Capacity;
+    unsigned Count;
+    void* Items[0x800];
 
-    // FUN_063311c0 (RET 4): append object when it is set and there is room (Common's
+    // Append object when it is set and there is room (Common's
     // Spatial.cpp).
     void Append(void* object);
 };
@@ -47,9 +47,9 @@ struct SpatialQueryResult
 // Retail size 0x1c.
 struct SpatialRay
 {
-    Vector Origin;    // +0x00
-    Vector Direction; // +0x0c
-    float Length;     // +0x18
+    Vector Origin;
+    Vector Direction;
+    float Length;
 };
 
 // RTTI .?AUISpatialPartition@@ -- the base of BspPartition (vftable .rdata:063a4920) and
@@ -58,15 +58,15 @@ struct SpatialRay
 // and keep slot names.
 struct ISpatialPartition
 {
-    virtual ~ISpatialPartition() {}                                                          // +0x00
+    virtual ~ISpatialPartition() {}
     virtual int Slot04() = 0;                                                                // +0x04 both: return 0
-    virtual void Clear() = 0;                                                                // +0x08
-    virtual void Remove(void* object) = 0;                                                   // +0x0c
-    virtual void Add(SpatialEntry const* entry) = 0;                                        // +0x10
-    virtual void AddArray(SpatialEntry const* entries, unsigned count) = 0;                 // +0x14
-    virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) = 0; // +0x18
-    virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) = 0;    // +0x1c
-    virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;           // +0x20
+    virtual void Clear() = 0;
+    virtual void Remove(void* object) = 0;
+    virtual void Add(SpatialEntry const* entry) = 0;
+    virtual void AddArray(SpatialEntry const* entries, unsigned count) = 0;
+    virtual int QueryFrustum(Geometry::Frustum const* frustum, SpatialQueryResult* result) = 0;
+    virtual int QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResult* result) = 0;
+    virtual int QueryRay(SpatialRay const* ray, SpatialQueryResult* result) = 0;
     virtual void Slot24(unsigned long out[6]) = 0;                                           // +0x24 both: zero 6 dwords
 };
 

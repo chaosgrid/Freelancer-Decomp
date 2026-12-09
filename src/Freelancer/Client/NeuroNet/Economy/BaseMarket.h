@@ -42,25 +42,25 @@ typedef std::map<unsigned, ClientMarketGood> ClientMarket;
 // stock, and a price scale drawn with rand(). Existing entries are overwritten.
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base);
 
-// FUN_00437f70 (thiscall, RET 8) -- append to Out every entry with Stock > 0 whose good's
+// Append to Out every entry with Stock > 0 whose good's
 // Category (GoodInfo +0x4c) is Category, in key order; the count appended.
 int ClientMarketCollectCategory(ClientMarket const* market,
                                 std::list<ClientMarketGood const*>* out, unsigned category);
 
-// FUN_00438060 (thiscall, RET 4) -- ftol(Price * priceScale) clamped to 9999999, a negative
+// ftol(Price * priceScale) clamped to 9999999, a negative
 // result 1.0; 0.0 for a good the market does not hold.
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID);
 
-// FUN_00438100 (thiscall, RET 4) -- the entry's TransactionType (+0x10), -1 without an entry.
+// The entry's TransactionType (+0x10), -1 without an entry.
 int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID);
 
-// FUN_00438160 (thiscall, RET 4) -- the entry's minLevel (+0x14), 0.0 without an entry.
+// The entry's minLevel (+0x14), 0.0 without an entry.
 float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID);
 
-// FUN_004381c0 (thiscall, RET 4) -- the entry's minRep (+0x18), -1.0 without an entry.
+// The entry's minRep (+0x18), -1.0 without an entry.
 float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID);
 
-// FUN_00437d90 (thiscall, RET 4) -- the entry of GoodId (map node +0x10), null without one.
+// The entry of GoodId (map node +0x10), null without one.
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID);
 
 // FUN_00438220 (thiscall, RET 0xc; the market itself is not read) -- ask the server to sell the

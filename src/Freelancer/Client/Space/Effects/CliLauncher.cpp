@@ -247,9 +247,9 @@ unsigned char CCliLauncherFX::FireBarrelAim()
     return fired;
 }
 
+// Retail: 0x0052cf80
 IDString CCliLauncherFX::OneShotSoundID() const
 {
-    // FUN_0052cf80.
     IDString cleared;
     cleared.Clear();
     IDString result = cleared;
@@ -566,9 +566,9 @@ void CCliLauncherFX::DropOnDestroying()
     m_MuzzleEffect = nullptr;
 }
 
+// Retail: 0x0052ccb0
 void CCliLauncherFX::Notify(Event code, void* param)
 {
-    // LAB_0052ccb0.
     if (code == EQUIP_DESTROYING)
         DropOnDestroying();
     CClientEquip::Notify(code, param);
@@ -620,9 +620,9 @@ void CCliMineDropperFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// Retail: 0x0052d700
 void CCliCmDropperFX::Notify(Event code, void* param)
 {
-    // FUN_0052d700.
     if (code == EQUIP_DESTROYING)
     {
         if (IsLivePlayerHost(m_Host))
@@ -648,9 +648,9 @@ void CCliCmDropperFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// Retail: 0x0052da00
 void CCliGunFX::Notify(Event code, void* param)
 {
-    // LAB_0052da00.
     if (code == EQUIP_DESTROYING)
     {
         // "turret_destroyed" for an auto_turret gun, else "launcher_destroyed" for a seeking
@@ -689,9 +689,9 @@ void CCliGunFX::Notify(Event code, void* param)
     CClientEquip::Notify(code, param);
 }
 
+// Retail: 0x0052dbf0
 bool CCliGunFX::Update(float dt)
 {
-    // FUN_0052dbf0.
     if (m_Equip != nullptr && TurretVoice != nullptr)
     {
         CEGun const* const gun = static_cast<CEGun const*>(m_Equip);

@@ -51,8 +51,8 @@ namespace PhySys
 // only that byte).
 struct PartMapEntry
 {
-    unsigned PartID;                    // +0x00
-    long EngineInstanceID;              // +0x04
+    unsigned PartID;
+    long EngineInstanceID;
     unsigned char ShieldPart;          // +0x08 (+0x09..+0x0b: alignment, no reader)
 };
 
@@ -113,7 +113,7 @@ public:
     Matrix const& GetOrientation() const;  // retail: get_orientation
     // .text:06356500: LEA EAX,[this+0x2c].
     Vector const& GetPosition() const;  // retail: get_position
-    // .text:062d1ad0: MOV EAX,[this+0x4].
+    // MOV EAX,[this+0x4].
     long GetIndex() const;  // retail: get_index
     // Retail returns a const-qualified float: ?get_radius@EngineObject@@QBE?BMXZ.
     float const GetRadius() const;  // retail: get_radius

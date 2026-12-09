@@ -138,7 +138,8 @@ public:
             return 1;
         }
 
-        // LAB_06c29830: tail-jumps to the live archetype's (+0x10) IMatHookUp facet, slot 3.
+        // Tail-jumps to the live archetype's (+0x10) IMatHookUp facet, slot 3.
+        // Retail: 0x06c29830
         int DACOM_API HookUpMaterials() override
         {
             return m_Owner->m_MeshLive->HookUpMaterials();
@@ -234,16 +235,16 @@ public:
     void AdvanceUVAnimation(float dt) { m_AnimFacet.AdvanceUVAnimation(dt); }
 
 private:
-    CHookFacet m_HookFacet;         // +0x04
-    CAnimFacet m_AnimFacet;         // +0x08
-    CTriMeshArch* m_Mesh;           // +0x0C
-    CTriMeshArch* m_MeshLive;       // +0x10
+    CHookFacet m_HookFacet;
+    CAnimFacet m_AnimFacet;
+    CTriMeshArch* m_Mesh;
+    CTriMeshArch* m_MeshLive;
     RpVertexStream* m_UVTrack;     // +0x14 operator new(0x14), FUN_06c24c60 copy of the UV0 stream
     float m_Clock;                  // +0x18 UV0_anim clock (LAB_06c293a0)
-    InstanceIndex m_InstID;                 // +0x1C
+    InstanceIndex m_InstID;
 
 public:
-    // FUN_06c292b0.
+    // Retail: 0x06c292b0
     CTriMeshAnim()
         : m_HookFacet(this)
         , m_AnimFacet(this)
@@ -383,7 +384,8 @@ public:
         return (Genresult)-1;
     }
 
-    // FUN_06c2b100: returns 1.
+    // Returns 1.
+    // Retail: 0x06c2b100
     unsigned long DACOM_API AddRef() override
     {
         return 1;
@@ -408,12 +410,12 @@ public:
     {
         return m_MeshLive->RefreshMaterials(flags);
     }
-    // LAB_06c29880.
+    // Retail: 0x06c29880
     int DACOM_API RejectOperation(void*) override
     {
         return -7;
     }
-    // LAB_06c29890.
+    // Retail: 0x06c29890
     int DACOM_API RejectOperation() override
     {
         return -7;
@@ -646,7 +648,8 @@ public:
         }
     }
 
-    // FUN_06c211a0, see TriMeshPluginReadProfile.
+    // See TriMeshPluginReadProfile.
+    // Retail: 0x06c211a0
     Genresult Initialize(const RenderPluginDesc* desc)
     {
         return TriMeshPluginReadProfile(&m_Tristrips, desc);

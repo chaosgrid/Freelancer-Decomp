@@ -24,24 +24,23 @@ struct ISoundSource;
 // SoundArchs it added. bForce = retail's second argument (0 from the one caller), handed on to
 // the redefine FUN_0042bc70.
 int LoadClientSoundArchINI(char const* fullPath, bool force);
-// FUN_0042ae40 -- the registered SoundArch of Id; null (with the 0x168 "unknown Sound archetype"
+// The registered SoundArch of Id; null (with the 0x168 "unknown Sound archetype"
 // WARNING, which names Id->get_string()) for an empty or unknown id.
 Archetype::ISound* LookupClientSoundArch(struct IDString const* id);
 // FUN_0042acb0 -- every registered SoundArch whose persistence bits ((flags >> 20) & Mask & 0xf)
 // match and whose g_SoundManager id is still -1 is acquired once. Mask 1 from the space entry,
 // 2 from the base entry.
 void PreloadClientSoundArchesByCategory(unsigned mask);
-// FUN_0042ad30 -- the same walk and test (g_SoundManager id -1 included), releasing once. Mask 1
+// The same walk and test (g_SoundManager id -1 included), releasing once. Mask 1
 // from the space exit, 2 from the base exit.
 void UnloadClientSoundArchesByCategory(unsigned mask);
 
-// FUN_0042b4d0 — app-shutdown teardown: force-release every archetype's wav references and
+// App-shutdown teardown: force-release every archetype's wav references and
 // free the whole registry. Called from WinMain's teardown right after the voice registry drop.
 void ShutdownClientSoundArch();
 
-// FUN_0042b840 — slot 3: create wav if needed, bump UseCount.
+// Slot 3: create wav if needed, bump UseCount.
 unsigned char AcquireClientSoundArch(Archetype::ISound* arch);
-// FUN_0042b8a0 — slot 4.
 unsigned char ReleaseClientSoundArch(Archetype::ISound* arch);
 
 // FUN_00427a10 — look the archetype up by ID_String (FUN_0042ae40) and Acquire it (slot 3).
@@ -64,7 +63,7 @@ class CClientEquippedObj;
 // exterior archetype always, interior too for this client's own ship, looping.
 // Null when the allocation fails. The ship holds it at +0xf0.
 ISoundSource* CreateClientThrusterSound(CClientEquippedObj* ship);
-// FUN_0052f110 (RET 4) -- the per-update tick: the working thrusters' summed
+// The per-update tick: the working thrusters' summed
 // thrust sets the level and their mean position the 3D position; the player's first-person
 // view switches to the interior sound. Dt is not read.
 void TickClientThrusterSound(ISoundSource* sound, float dt);
@@ -96,7 +95,7 @@ inline unsigned MakeSoundKeyFlags(unsigned streamer, unsigned spatial, unsigned 
     return ((streamer & 1) << 2) | ((spatial & 1) << 1) | (loop & 1);
 }
 
-// FUN_00428680. A null key plays unpositioned from offset 0 with the source's own flags.
+// A null key plays unpositioned from offset 0 with the source's own flags.
 unsigned char PlayClientSoundArch(Archetype::ISound* arch, SoundPlayKey const* playKey,
                                   ISoundSource** outHandle, unsigned char altStart);
 // FUN_0042a2a0 (Sound::StreamedSource) -- restart a streamed source on Arch at Offset and kick
@@ -173,7 +172,7 @@ enum SoundSourceType
 // directly by callers after FUN_00428680 (HUD_Comm stores 2).
 void SetClientSoundSourceType(ISoundSource* sourcePtr, int type);
 
-// FUN_00427940 (cdecl) -- one step of a dB fade. False when *Remaining < 0 (no fade running).
+// One step of a dB fade. False when *Remaining < 0 (no fade running).
 // Otherwise *Remaining -= Dt; at or below zero *Remaining = -1 and *OutDb = ToDb; else
 // *OutDb = FromDb..ToDb interpolated Dt / (old remaining) of the way in power-ratio space,
 // -96 dB at or below 10^-9.6. Returns true. Caller: HUD_Receiver::Update.

@@ -73,12 +73,12 @@ bool IsFadeOpaque()
 
 float GetFadeLevel()
 {
-    return g_FadeLevel;                             // FUN_00412030
+    return g_FadeLevel;
 }
 
 float GetFadeTarget()
 {
-    return g_FadeTarget;                            // FUN_00412040
+    return g_FadeTarget;
 }
 
 float GetFadeDuration()
@@ -179,9 +179,9 @@ void FadeOutColoured(const float* colour3, float duration)
     g_FadeSpeed = static_cast<float>(1.0 / static_cast<double>(g_FadeDuration));
 }
 
+// Retail: 0x00412360
 void UpdateFade(float deltaSeconds)
 {
-    // FUN_00412360.
     //
     // The frame a fade is started on advances it by nothing at all, which stops a long load
     // frame from swallowing the whole fade.

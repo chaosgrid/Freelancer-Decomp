@@ -10,7 +10,7 @@
 #include "Exports.h"
 #include "Archetype.h"
 #include "MetaList.h" // MetaList<T>, OwnerList<T> (GoodDescList)
-#include "Watchable.h" // CommReferrable (GoodInfo)
+#include "Watchable.h"
 #include "MarshalBuffer.h"
 #include "EquipDesc.h"
 
@@ -70,7 +70,6 @@ extern template class COMMON_API CMetaList<GoodDesc>;
 extern template class COMMON_API COwnerList<GoodDesc>;
 #endif
 
-// Retail size 0x14.
 struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDescList
 {
     // .text:0627be30: OwnerList<GoodDesc>() inlined, then the GoodDescList vptr.
@@ -121,13 +120,13 @@ COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int good
 class COMMON_API TradeResponseInfo
 {
 public:
-    // .text:0627bfe0: Field00 and bFlag08 zeroed, Field04 not written, both lists
+    // Field00 and bFlag08 zeroed, Field04 not written, both lists
     // default-constructed.
     TradeResponseInfo() : Field00(0), Flag08(false) {}
     // .text:0627bf70: memberwise -- the three scalars, then GoodDescList's copy
     // constructor for each list.
     TradeResponseInfo(TradeResponseInfo const& other) = default;
-    // .text:0627c010: destroy() inlined, then the two GoodDescList destructors.
+    // destroy() inlined, then the two GoodDescList destructors.
     ~TradeResponseInfo() { Destroy(); }
 
     // .text:0627c4c0: destroy() inlined, the three scalars copied, then
@@ -144,7 +143,7 @@ public:
         return *this;
     }
 
-    // .text:0627c1e0 -- retail's clear() is surprisingly shallow: it only resets
+    // retail's clear() is surprisingly shallow: it only resets
     // Field00/bFlag08 and does NOT touch the goods lists or Field04.
     void Clear()  // retail: clear
     {
@@ -152,7 +151,7 @@ public:
         Flag08 = false;
     }
 
-    // .text:0627c1f0 -- OwnerList<GoodDesc>::free() on both lists (inlined), then
+    // OwnerList<GoodDesc>::free() on both lists (inlined), then
     // clear() (Field00 = 0, bFlag08 = 0). Field04 is left alone.
     void Destroy()  // retail: destroy
     {
@@ -168,8 +167,8 @@ public:
                                     // 0x3f), never read
     int Field04;                    // +0x04 not set by the ctor; marshaled and forwarded with message 0x3f, never read
     bool Flag08;                   // +0x08  default false
-    CGoodDescList OfferedGoods;      // +0x0C
-    CGoodDescList RequestedGoods;    // +0x20
+    CGoodDescList OfferedGoods;
+    CGoodDescList RequestedGoods;
 };
 
 // ---------------------------------------------------------------------------
@@ -194,7 +193,7 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     CGoodInfo();
     ~CGoodInfo();
 
-    // .text:06270230: true when attachmentArchetype (+0x84) is a non-empty string.
+    // True when attachmentArchetype (+0x84) is a non-empty string.
     // retail: has_visual_attachment
     bool HasVisualAttachment() const { return AttachmentArchetype.Value[0] != '\0'; }
 
@@ -211,21 +210,21 @@ struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
     bool Combinable;
     // +0x74..+0x84: CacheStrings (the ctor CacheString::clear's each, 0626ff79-0626ffa2;
     // read_Good_block StringAlloc's into them).
-    CacheString ShopArchetype;          // +0x74
-    CacheString ItemIcon;               // +0x78
-    CacheString MaterialLibrary;        // +0x7c
-    CacheString HPChild;                // +0x80
-    CacheString AttachmentArchetype;    // +0x84
+    CacheString ShopArchetype;
+    CacheString ItemIcon;
+    CacheString MaterialLibrary;
+    CacheString HPChild;
+    CacheString AttachmentArchetype;
     int IDsName;
     int IDsInfo;
-    unsigned HullGoodID;                // +0x90
+    unsigned HullGoodID;
     // Retail +0x94 / +0xa0 / +0xac: three std::list<EquipDesc> filled by "addon" (no slot or
     // anything else / "mid" / "high"). Kept as vectors; only the order of the elements matters.
     std::vector<EquipDesc> AddonLow;
     std::vector<EquipDesc> AddonMid;
     std::vector<EquipDesc> AddonHigh;
-    unsigned FreeAmmoArchID;            // +0xb8
-    int FreeAmmoCount;                  // +0xbc
+    unsigned FreeAmmoArchID;
+    int FreeAmmoCount;
 };
 
 // Retail layout (ctor 0x06270250, destroy 0x062704a0, find_by_* 0x062711d0..0x06271300):
@@ -259,12 +258,11 @@ public:
     std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
 
 private:
-    // ?read_Good_block@GoodInfoList@@AAEXPAVINI_Reader@@PAUGoodInfo@@@Z (0x06270620).
     void ReadGoodBlock(INIReader* reader, CGoodInfo* info);  // retail: read_Good_block
 
-    std::list<CGoodInfo*> m_Goods;             // +0x00
-    std::map<unsigned, CGoodInfo*> m_ByID;     // +0x0c
-    std::map<unsigned, CGoodInfo*> m_ByArch;   // +0x20
+    std::list<CGoodInfo*> m_Goods;
+    std::map<unsigned, CGoodInfo*> m_ByID;
+    std::map<unsigned, CGoodInfo*> m_ByArch;
 };
 
 COMMON_API void __cdecl GoodListLoad(char const* relPath);  // retail: GoodList_load

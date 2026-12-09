@@ -8,7 +8,6 @@
 class CNNNavMap;
 struct CI3DMathEngine;
 
-// DAT_005c75d8 -- 255.0f.
 float const NAV_MAP255 = 255.0f;
 // 0xbf0ccccc -- the depth of the zone shading, terrain, trade lanes and group markers (one
 // ulp above -0.55f).

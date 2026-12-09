@@ -247,6 +247,7 @@ MaterialParamValue::~MaterialParamValue()
     Clear();
 }
 
+// Retail: 0x065fe5c0
 void MaterialParamValue::Clear()
 {
     if (Type == MATERIAL_PARAM_STRING || Type == MATERIAL_PARAM_TEXTURE_NAME)
@@ -273,6 +274,7 @@ void MaterialParamValue::Clear()
     Value[0] = 0;
 }
 
+// Retail: 0x065fe620
 void MaterialParamValue::DupString(const char* src)
 {
     if (Value[0] != 0)
@@ -288,6 +290,7 @@ void MaterialParamValue::DupString(const char* src)
     std::memcpy(copy, src, length);
 }
 
+// Retail: 0x065fe930
 void MaterialParamValue::SwapCom(IDAComponent* newCom)
 {
     IDAComponent* const old = static_cast<IDAComponent*>((DwordToPointer(Value[0])));
@@ -468,6 +471,7 @@ CEyeMaterialImpl::~CEyeMaterialImpl()
     m_Name = nullptr;
 }
 
+// Retail: 0x065fe1b0
 Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
 {
     if (outer == nullptr)
@@ -509,6 +513,7 @@ Genresult DACOM_API CEyeMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
+// Retail: 0x065fe320
 Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
@@ -577,6 +582,7 @@ Genresult DACOM_API CEyeMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem
     return GR_OK;
 }
 
+// Retail: 0x065fe680
 Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
     IFileSystem* const fs = fileSystem;
@@ -684,6 +690,7 @@ Genresult DACOM_API CEyeMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
+// Retail: 0x065fe960
 Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     Setup();
@@ -693,6 +700,7 @@ Genresult DACOM_API CEyeMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Ext
     return result;
 }
 
+// Retail: 0x065fe9a0
 Genresult DACOM_API CEyeMaterialImpl::ResolveTextures(float /*Delta*/)
 {
     unsigned long index = 0;
@@ -722,6 +730,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06600af0
 Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext* context)
 {
     m_Pipeline->SetMaterial(&m_Material);
@@ -730,6 +739,7 @@ Genresult DACOM_API CEyeMaterialImpl::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06600b40
 Genresult DACOM_API CEyeMaterialImpl::Teardown(MaterialSubmitContext* context)
 {
     if (ContextHasDiffuseStream(context))
@@ -737,6 +747,7 @@ Genresult DACOM_API CEyeMaterialImpl::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x065fea00
 Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, unsigned long primType,
                                           unsigned long start, unsigned long count,
                                           unsigned long ibStart, unsigned long indexSpan,
@@ -816,6 +827,7 @@ Genresult DACOM_API CEyeMaterialImpl::Submit(MaterialSubmitContext* context, uns
                                             ctx->Indices + ibStart, indexSpan, 0);
 }
 
+// Retail: 0x065fec10
 Genresult DACOM_API CEyeMaterialImpl::SetName(const char* inName)
 {
     delete[] m_Name;
@@ -832,6 +844,7 @@ Genresult DACOM_API CEyeMaterialImpl::SetName(const char* inName)
     return GR_OK;
 }
 
+// Retail: 0x065fec80
 Genresult DACOM_API CEyeMaterialImpl::GetName(char* out, unsigned long size)
 {
     if (m_Name == nullptr)
@@ -841,6 +854,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetName(char* out, unsigned long size)
     return GR_OK;
 }
 
+// Retail: 0x065fecc0
 Genresult DACOM_API CEyeMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
     // Slot 20 is called twice, as in retail.
@@ -851,18 +865,21 @@ Genresult DACOM_API CEyeMaterialImpl::CopyClassName(char* out, unsigned long siz
     return GR_OK;
 }
 
+// Retail: 0x065fed00
 Genresult DACOM_API CEyeMaterialImpl::GetPassCount(int* out)
 {
     *out = 1;
     return GR_OK;
 }
 
+// Retail: 0x065fed10
 Genresult DACOM_API CEyeMaterialImpl::GetParameterCount(unsigned long* outCount)
 {
     *outCount = GetParameterTable(nullptr);
     return GR_OK;
 }
 
+// Retail: 0x065fed30
 Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index, void* outDesc)
 {
     MaterialParamDesc* table = nullptr;
@@ -880,6 +897,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterDescriptor(unsigned long index
     return GR_OK;
 }
 
+// Retail: 0x065ff060
 Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, void* inOutDesc)
 {
     // InOutDesc is one value cell: retyped to the parameter's type (old value cleared by its old
@@ -925,6 +943,7 @@ Genresult DACOM_API CEyeMaterialImpl::GetParameterValue(unsigned long index, voi
     return GR_OK;
 }
 
+// Retail: 0x065ff1f0
 Genresult DACOM_API CEyeMaterialImpl::SetParameterValue(unsigned long index, void* value)
 {
     MaterialParamDesc* table = nullptr;
@@ -978,6 +997,7 @@ Genresult CEyeMaterialImpl::UpdateTranslucency()
     return 1;
 }
 
+// Retail: 0x065ff250
 Genresult __thiscall CEyeMaterialImpl::Setup()
 {
     char message[0x2000];
@@ -1025,6 +1045,7 @@ Genresult __thiscall CEyeMaterialImpl::Setup()
     return UpdateTranslucency();
 }
 
+// Retail: 0x065ff470
 bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index*/, void* entry,
                                                         void* value)
 {
@@ -1057,6 +1078,7 @@ bool __thiscall CEyeMaterialImpl::ValueWithinDeclaredRange(unsigned long /*Index
     return true;
 }
 
+// Retail: 0x065ff550
 Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, void* entry,
                                                         void* value)
 {
@@ -1127,6 +1149,7 @@ Genresult __thiscall CEyeMaterialImpl::StoreParameterValue(unsigned long index, 
     return GR_OK;
 }
 
+// Retail: 0x06600b80
 unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(void** outBase)
 {
     // No table.
@@ -1135,9 +1158,9 @@ unsigned long __thiscall CEyeMaterialImpl::GetParameterTable(void** outBase)
     return 0;
 }
 
+// Retail: 0x06600ba0
 void* __thiscall CEyeMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 {
-    // FUN_06600ba0.
     return nullptr;
 }
 
@@ -1259,21 +1282,25 @@ CEyeMaterial::CEyeMaterial()
     m_Inner.Init(this);
 }
 
+// Retail: 0x06600a00
 Genresult DACOM_API CEyeMaterial::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
 }
 
+// Retail: 0x06600a10
 unsigned long DACOM_API CEyeMaterial::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x06600a20
 unsigned long DACOM_API CEyeMaterial::Release()
 {
     return m_Controlling->Release();
 }
 
+// Retail: 0x065fff20
 Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
 {
     MaterialSubmitContext* const ctx = context;
@@ -1333,6 +1360,7 @@ Genresult DACOM_API CEyeMaterial::Bind(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06600270
 Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
 {
     if (context == nullptr)
@@ -1343,18 +1371,20 @@ Genresult DACOM_API CEyeMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x065ffef0
 Genresult DACOM_API CEyeMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = m_Translucent != 0 ? 0xAu : 0x8u;
     return GR_OK;
 }
 
+// Retail: 0x066014dc
 const char* __thiscall CEyeMaterial::ClassName()
 {
-    // .rdata:066014dc.
     return g_EyeMaterialName;
 }
 
+// Retail: 0x065ff750
 unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
 {
     static MaterialParamDesc table[10];
@@ -1382,6 +1412,7 @@ unsigned long __thiscall CEyeMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x065ffe60
 void* __thiscall CEyeMaterial::GetParameterAddress(unsigned long index)
 {
     // 6..9 are offsets from the row pointer itself (no null test).
@@ -1480,9 +1511,9 @@ void BindEyeMaterials(IMaterialLibrary* materialLib)
                                                        g_EyeMaterialName);
 }
 
+// Retail: 0x065fdfd0
 bool RegisterEyeMaterialFactory()
 {
-    // FUN_065fdfd0.
     CEyeMaterialFactory* const factory = new (std::nothrow) CEyeMaterialFactory(g_EyeMaterialName);
     if (factory == nullptr)
         return false;

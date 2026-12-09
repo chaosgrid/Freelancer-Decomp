@@ -41,7 +41,7 @@
 namespace
 {
     float const COLOR_SCALE = 1.0f / 255.0f; // DAT_005c7f68 = 0x3b808081
-    float const ZERO = 0.0f;                // DAT_005c7474
+    float const ZERO = 0.0f;
 
     // DAT_00675060 / DAT_00675064 — global TexturePanels instance list (Create).
     TexturePanelsGlobalNode g_PanelsListSentinel = {&g_PanelsListSentinel, &g_PanelsListSentinel,
@@ -100,7 +100,6 @@ namespace
     struct RenderStateRestorer
     {
         explicit RenderStateRestorer(int inState);
-        // FUN_00405840
         ~RenderStateRestorer() noexcept(false);
 
         IRenderPipeline* Pipeline; // +0
@@ -115,7 +114,7 @@ namespace
         Pipeline->GetRenderState((D3DRENDERSTATETYPE)inState, &Old);
     }
 
-    // FUN_00405840.
+    // Retail: 0x00405840
     RenderStateRestorer::~RenderStateRestorer() noexcept(false)
     {
         Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Old);
@@ -148,13 +147,13 @@ namespace
         float StageU1;             // +0x3c
         float StageV1;             // +0x40
 
-        // FUN_0050c190 -- reset counters and ensure index capacity for one more slot.
+        // Reset counters and ensure index capacity for one more slot.
         void Reset();
-        // FUN_0050bb60 -- push one XYZ vertex from staging color/UV.
+        // Push one XYZ vertex from staging color/UV.
         void PushVert(float x, float y, float z);
 
     private:
-        // FUN_0050c120 -- grow vertex buffer when vertCount >= vertCap.
+        // Grow vertex buffer when vertCount >= vertCap.
         void GrowVerts();
     };
 
@@ -190,7 +189,8 @@ namespace
 
     PanelBatcherAtExit g_PanelBatcherAtExit;
 
-    // FUN_0050c120 — grow vertex buffer when vertCount >= vertCap.
+    // Grow vertex buffer when vertCount >= vertCap.
+    // Retail: 0x0050c120
     void PanelVertexBatcher::GrowVerts()
     {
         if (VertCap > (unsigned)VertCount)
@@ -210,7 +210,8 @@ namespace
         VertCap = newCap;
     }
 
-    // FUN_0050c190 — reset counters and ensure index capacity for one more slot.
+    // Reset counters and ensure index capacity for one more slot.
+    // Retail: 0x0050c190
     void PanelVertexBatcher::Reset()
     {
         VertCount = 0;
@@ -238,7 +239,8 @@ namespace
         IndexCap = newCap;
     }
 
-    // FUN_0050bb60 — push one XYZ vertex from staging color/UV.
+    // Push one XYZ vertex from staging color/UV.
+    // Retail: 0x0050bb60
     void PanelVertexBatcher::PushVert(float x, float y, float z)
     {
         if (StripMode != 0)
@@ -367,7 +369,6 @@ namespace
     }
 } // namespace
 
-// -------------------------------------------------------------------- FUN_0050a040
 
 CTexturePanels::CTexturePanels()
 {
@@ -408,13 +409,11 @@ CTexturePanels::CTexturePanels()
     m_DetailShape = nullptr;
 }
 
-// -------------------------------------------------------------------- FUN_0050a120
 
 IPlanetRing::~IPlanetRing()
 {
 }
 
-// -------------------------------------------------------------------- FUN_0050b170
 
 void CTexturePanels::Clear()
 {
@@ -440,13 +439,12 @@ void CTexturePanels::Clear()
     operator delete(m_MeshBuffer);
     operator delete(m_Pieces);
 
-    m_Shapes.Clear(); // FUN_00425a20
+    m_Shapes.Clear();
 
     m_Zone = nullptr;
     m_Loaded = 0;
 }
 
-// -------------------------------------------------------------------- FUN_0050a170 / 0050a150
 
 CTexturePanels::~CTexturePanels()
 {
@@ -458,7 +456,6 @@ CTexturePanels::~CTexturePanels()
     m_ListCount = 0;
 }
 
-// -------------------------------------------------------------------- FUN_0050bfa0
 
 CTexturePanels* TexturePanelsCreate()
 {
@@ -510,7 +507,7 @@ TexturePanelsGlobalNode* TexturePanelsListSentinel()
     return &g_PanelsListSentinel;
 }
 
-// FUN_0050c040.
+// Retail: 0x0050c040
 void TexturePanelsDestroyAll()
 {
     for (TexturePanelsGlobalNode* n = g_PanelsListSentinel.Next; n != &g_PanelsListSentinel;
@@ -531,21 +528,18 @@ void TexturePanelsDestroyAll()
     }
 }
 
-// -------------------------------------------------------------------- slot10 FUN_00504870
 
 Universe::IZone const* CTexturePanels::GetZone()
 {
     return m_Zone;
 }
 
-// -------------------------------------------------------------------- slot9 LAB_0050bf30
 
 float CTexturePanels::GetVisibility()
 {
     return m_Visibility;
 }
 
-// -------------------------------------------------------------------- slot6 LAB_0050bcd0
 
 int CTexturePanels::GetPieceCount()
 {
@@ -555,13 +549,12 @@ int CTexturePanels::GetPieceCount()
 // Constants local to this file.
 namespace
 {
-    char const g_PlanetRingCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp"; // 005db2e4
-    char const g_PieceOutOfRange[] = "piece num specified in plantary ring is out of range";   // 005db318
+    char const g_PlanetRingCppPath[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\PlanetRing.cpp";
+    char const g_PieceOutOfRange[] = "piece num specified in plantary ring is out of range";
     char const g_ShapeNotFoundForRings[] =
         "%s(%d) : *** ERROR: shape \"%s\" not found for planet rings"; // 005db2a8
 } // namespace
 
-// -------------------------------------------------------------------- slot7 LAB_0050bce0
 
 Vector const* CTexturePanels::GetPiece(int index)
 {
@@ -572,7 +565,6 @@ Vector const* CTexturePanels::GetPiece(int index)
     return nullptr;
 }
 
-// -------------------------------------------------------------------- slot8 LAB_0050bd20
 
 float CTexturePanels::GetPieceFloat(int index)
 {
@@ -583,7 +575,6 @@ float CTexturePanels::GetPieceFloat(int index)
     return ZERO;
 }
 
-// -------------------------------------------------------------------- slot11 FUN_0050bf40
 
 double CTexturePanels::GetZonePos(float* out3)
 {
@@ -595,7 +586,6 @@ double CTexturePanels::GetZonePos(float* out3)
     return (double)m_Zone->GetRadius();
 }
 
-// -------------------------------------------------------------------- slot12 LAB_0050bf70
 
 void CTexturePanels::ApplyDetail(float detail)
 {
@@ -625,7 +615,6 @@ namespace
     }
 } // namespace
 
-// -------------------------------------------------------------------- slot0 LAB_0050bd70
 
 double CTexturePanels::GetImmersion(Vector const& point) const
 {
@@ -682,11 +671,10 @@ double CTexturePanels::GetImmersion(Vector const& point) const
     return 0.0 * (double)factor;
 }
 
-// -------------------------------------------------------------------- slot3 LAB_0050b210
 
+// Retail: 0x0050b210
 void CTexturePanels::Update(ICamera* camera, float dt)
 {
-    // LAB_0050b210.
     Vector camPos;
     CameraReadPos(camera, &camPos);
 
@@ -715,7 +703,6 @@ void CTexturePanels::Update(ICamera* camera, float dt)
         n->Clouds->Update(camera, dt, m_Visibility, nullptr);
 }
 
-// -------------------------------------------------------------------- slot4 LAB_0050b510
 
 void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
 {
@@ -860,7 +847,6 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
 }
 
-// -------------------------------------------------------------------- slot5 LAB_0050bc90
 
 // LAB_0050bc90 (__thiscall, RET 4). No null tests on `this`, the list or a node's clouds.
 void CTexturePanels::DrawPanels(CSpaceCamera* camera)
@@ -874,12 +860,11 @@ void CTexturePanels::DrawPanels(CSpaceCamera* camera)
         n->Clouds->DrawClouds(camera, nullptr);
 }
 
-// -------------------------------------------------------------------- slot1 LAB_0050a240
 
+// Retail: 0x0050a240
 void CTexturePanels::Load(char const* iniPath,
                                        char const* nickname)
 {
-    // LAB_0050a240.
     if (m_Loaded != 0)
         Clear();
 
@@ -972,9 +957,9 @@ void CTexturePanels::Load(char const* iniPath,
                 clouds->Construct();
                 clouds->ParseINI(reader, &m_Shapes);
                 clouds->SetOwner(this);
-                clouds->SetFullVisibility(0.5f);   // 0x3f000000
-                clouds->SetBudgetVisibility(0.9f); // 0x3f666666
-                clouds->SetAcceptVisibility(1.1f); // 0x3f8ccccd
+                clouds->SetFullVisibility(0.5f);
+                clouds->SetBudgetVisibility(0.9f);
+                clouds->SetAcceptVisibility(1.1f);
                 PushCloudsNode(clouds);
             }
         } while (reader.ReadHeader());
@@ -995,7 +980,7 @@ void CTexturePanels::Load(char const* iniPath,
     m_Zone->GetSize();
 
     // DAT_005c97f8 is the double of the float 2pi. Neither buffer is cleared.
-    double const TWO_PI = 6.2831854820251465; // DAT_005c97f8
+    double const TWO_PI = 6.2831854820251465;
     float const angleStep = (float)(TWO_PI / (double)m_NumSegments);
     m_MeshVertexCount = m_NumSegments * 2;
     m_MeshBuffer = static_cast<Vector*>(operator new((size_t)(m_NumSegments * 2) * sizeof(Vector)));
@@ -1051,7 +1036,7 @@ void CTexturePanels::Load(char const* iniPath,
     float const span = (float)((double)m_NumSegments /
                                           (double)m_PieceCount);
     float const LAST_BIAS = 9.99999975e-05f; // DAT_005db098 (float 1e-4)
-    double end = 0.0;                         // DAT_005c7474
+    double end = 0.0;
     int prevLast = 0;
     // The box lives across pieces: a piece with First > Last reuses the previous one.
     float minX = 0.0f;

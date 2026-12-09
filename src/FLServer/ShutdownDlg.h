@@ -22,7 +22,6 @@ public:
 
 	explicit CShutdownDlg(CWnd* parent = nullptr);
 
-	// .text:00415ed0
 	void SetWaitThread(int thread) { m_WaitThread = thread; }
 
 protected:
@@ -34,5 +33,5 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	int m_WaitThread; // +0x60
+	int m_WaitThread;
 };

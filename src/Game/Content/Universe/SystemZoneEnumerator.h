@@ -1,14 +1,14 @@
 // The zones of a system (SystemZone), their vignette types and path labels, and the zone
 // enumerator that reads them (CSystemZoneEnumerator). The code is in SystemZoneEnumerator.cpp.
 //
-// Retail: Content.dll, TU64.
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/FLIDMaker.h"      // ID_String
-#include "Common/INIReader.h"     // Vector
-#include "Server/Pub.h"           // pub::System::ZoneEnumerator
-#include "Encounters/PatrolPath.h"    // PatrolPath
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
+#include "Encounters/PatrolPath.h"
 #include "Encounters/ZonePopulation.h" // ZonePopulation (zone +0x18)
 
 #include <vector>
@@ -41,7 +41,7 @@ struct SystemZone
     bool Lawful = false;               // +0x12 mission_type lawful, or a "vignette" nickname
     bool Unlawful = false;             // +0x13 mission_type unlawful
     unsigned int VignetteType = 1;      // +0x14 1 default, 2 "field", 4 "exclusion"
-    ZonePopulation Population;         // +0x18
+    ZonePopulation Population;
 
     SystemZone() = default;
     // FUN_06f302a0 (cdecl construct-in-place used by the zone vector): every member, +0x14
@@ -55,7 +55,6 @@ struct SystemZone
     // FUN_06fa7ff0: the zone's centre moved by +/- half its y size along its own y axis.
     // Always true.
     bool GetPathEnds(Vector* outFirst, Vector* outSecond);
-    // FUN_06fa8120.
     void SetPath(PatrolPath* inPath);
     // FUN_06fa8130 (ICF-folded getter).
     PatrolPath* GetPath();
@@ -88,12 +87,11 @@ struct ZonePathLabel
 // slot 0 = FUN_06fa77c0.
 struct CSystemZoneEnumerator : public pub::System::CZoneEnumerator
 {
-    CSystemInfo* System;                        // +0x04
-    bool LoadEncounters;                       // +0x08
-    std::vector<SystemZone>* Zones;            // +0x0c
-    std::vector<ZonePathLabel>* PathLabels;    // +0x10
+    CSystemInfo* System;
+    bool LoadEncounters;
+    std::vector<SystemZone>* Zones;
+    std::vector<ZonePathLabel>* PathLabels;
 
-    // FUN_06fa77c0.
     void OnZone(unsigned int const* zoneID, INIReader* reader) override;
 
 };

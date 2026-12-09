@@ -10,22 +10,22 @@
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 #include "Common/Object.h"
-#include "Common/Hierarchy.h"  // CompoundInstanceAnalyze
-#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Hierarchy.h"
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"     // IObjRW / IObjInspect (thiscall getters)
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj (+0x158 / +0x188, slot 0x18c)
-#include "Common/Graphics/EngineLight.h"     // CEngineLight::ClearRegisteredList / EngineLightSetAmbientRGBBytes
-#include "Core/GameOptions.h"     // GetGameOption (FUN_005792b0)
-#include "Core/Globals.h"          // CopyBoundedString (FUN_00417c50)
-#include "Space/Effects/JumpEffect.h"      // JumpShipEffect::Ambient (FUN_00504870)
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/HUD/HUDTarget.h"       // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Core/PerfOptions.h"     // FindPerfOption (FUN_005b36b0)
-#include "Space/SceneObjDraw.h" // CGameCamera::DrawScene (FUN_0051c200), FUN_0051c970 / FUN_0051c9e0
-#include "Common/Graphics/OpenGL.h"  // ClearWin3DBuffers (FUN_004215e0)
+#include "Common/Graphics/EngineLight.h"
+#include "Core/GameOptions.h"
+#include "Core/Globals.h"
+#include "Space/Effects/JumpEffect.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Core/PerfOptions.h"
+#include "Space/SceneObjDraw.h"
+#include "Common/Graphics/OpenGL.h"
 #include "X86Math/X86Math.h"
 
 #include <cstddef>
@@ -36,8 +36,8 @@
 // In-flight controller + 0x00c, vtable .rdata 0x005db944.
 
 // Written only by the [Cockpit] head_turn loader; nothing in the PE reads them.
-float g_CockpitHeadTurnX = 30.0f;   // DAT_006135a0
-float g_CockpitHeadTurnY = 25.0f;   // DAT_006135a4
+float g_CockpitHeadTurnX = 30.0f;
+float g_CockpitHeadTurnY = 25.0f;
 
 // DAT_00675220: this file's own lazily-filled math engine cache (FUN_005b73e0).
 CI3DMathEngine* g_FirstPersonMathEngine = nullptr;
@@ -55,12 +55,12 @@ namespace
     const char g_CockpitCpp[] = "E:\\FL\\Scratch\\Source\\Client\\space\\Cockpit.cpp";
 
     // LAB_00517ba0's head-motion state (.bss) and tuning (.data), each read only by that update.
-    float g_CockpitLastForwardSpeed = 0.0f;   // DAT_00675228
-    float g_CockpitHeadLag = 0.0f;            // DAT_0067522c
-    float g_CockpitLagScale = 0.3f;           // DAT_006135a8 (0x3e99999a)
-    float g_CockpitHeadPivot = 1.5f;          // DAT_006135ac
-    float g_CockpitRollPerSpin = -4.0f;       // DAT_006135b8
-    float g_CockpitRollLimit = 4.0f;          // DAT_006135bc
+    float g_CockpitLastForwardSpeed = 0.0f;
+    float g_CockpitHeadLag = 0.0f;
+    float g_CockpitLagScale = 0.3f;
+    float g_CockpitHeadPivot = 1.5f;
+    float g_CockpitRollPerSpin = -4.0f;
+    float g_CockpitRollLimit = 4.0f;
 
     // Event::Handler face table .rdata 0x005db93c: one slot, FUN_005183e0.
 
@@ -99,9 +99,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00517180
 void CFirstPersonCamera::Construct()
 {
-    // FUN_00517180.
     CHUDCamera::Construct();
 
     // FUN_00420d40 constructs the cockpit mesh holder in place at retail +0x190.
@@ -141,9 +141,9 @@ void CFirstPersonCamera::ReleaseMesh()
     m_Mesh.Release();
 }
 
+// Retail: 0x005178e0
 void CFirstPersonCamera::Attach(IObjRW* object)
 {
-    // LAB_005178e0 (slot 0x58).
     CHUDCamera::Attach(object);
 
     CSpaceCamera* const space = SpaceCameraOf(this);
@@ -174,7 +174,7 @@ void CFirstPersonCamera::Attach(IObjRW* object)
             // No cockpit hardpoint: four units behind the origin, identity.
             m_CockpitHPPosition.x = 0.0f;
             m_CockpitHPPosition.y = 0.0f;
-            m_CockpitHPPosition.z = -4.0f;                                     // 0xc0800000
+            m_CockpitHPPosition.z = -4.0f;
             MatrixSetIdentity(m_CockpitHPOrientation);
         }
     }
@@ -217,9 +217,9 @@ void CFirstPersonCamera::Attach(IObjRW* object)
     m_JustAttached = 1;
 }
 
+// Retail: 0x00517ba0
 void CFirstPersonCamera::Update(float deltaSeconds)
 {
-    // LAB_00517ba0 (slot 0x6c).
     CSpaceCamera* const space = SpaceCameraOf(this);
 
     // Only with a watched client ship.
@@ -308,7 +308,7 @@ void CFirstPersonCamera::Update(float deltaSeconds)
 
         // A function-local static (guard DAT_00675210 bit 0) takes the angular velocity, then
         // its ship-space version.
-        static Vector localSpin = {0.0f, 0.0f, 0.0f};   // DAT_00675204..DAT_0067520c
+        static Vector localSpin = {0.0f, 0.0f, 0.0f};
         localSpin = object->GetAngularVelocity();
         Vector spin;
         FirstPersonMathEngine()->TransposeTransform(spin, shipRot, localSpin);
@@ -398,9 +398,9 @@ void CFirstPersonCamera::Update(float deltaSeconds)
     m_JustAttached = 0;
 }
 
+// Retail: 0x00518420
 void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
 {
-    // LAB_00518420 (slot 0x78).
     CSpaceCamera* const space = SpaceCameraOf(this);
 
     // The watcher at +0xc0 set, and the object (watcher - 8) non-null.
@@ -472,9 +472,9 @@ void CFirstPersonCamera::DrawScene(unsigned layerFlags, unsigned param2)
     space->EnvFXEndCockpitPass();
 }
 
+// Retail: 0x005173c0
 void CFirstPersonCamera::Load(const char* cockpitINIPath)
 {
-    // FUN_005173c0.
 
     // Two length-prefixed 0x104-byte strings, both {0, ""} before the reader opens.
     unsigned meshLength = 0;
@@ -553,8 +553,8 @@ void CFirstPersonCamera::Load(const char* cockpitINIPath)
 
     // Placed at the origin and updated, unconditionally.
     const Vector origin = {0.0f, 0.0f, 0.0f};
-    m_Mesh.SetPosition(&origin);    // FUN_00420fd0
-    m_Mesh.Update();                 // FUN_00421070
+    m_Mesh.SetPosition(&origin);
+    m_Mesh.Update();
 
     // The head transform comes from the part whose name contains "cam", if any: IEngine slot
     // 0x98 into retail +0x13c and slot 0x90 into retail +0x130.

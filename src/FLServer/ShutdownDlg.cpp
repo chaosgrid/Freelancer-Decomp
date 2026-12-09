@@ -16,14 +16,15 @@ namespace
 	const UINT_PTR SHUTDOWN_POLL_TIMER_ID = 0x3001;
 } // namespace
 
-// .text:00415e40
+// Retail: 0x00415e40
 CShutdownDlg::CShutdownDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 	, m_WaitThread(WAIT_STARTUP_THREAD)
 {
 }
 
-// .text:00415ea0 — empty in retail.
+// Empty in retail.
+// Retail: 0x00415ea0
 void CShutdownDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);
@@ -51,12 +52,13 @@ BOOL CShutdownDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00415f80 — swallows WM_TCARD.
+// Swallows WM_TCARD.
+// Retail: 0x00415f80
 void CShutdownDlg::OnTCard(UINT action, DWORD actionData)
 {
 }
 
-// .text:00415f90
+// Retail: 0x00415f90
 void CShutdownDlg::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent != SHUTDOWN_POLL_TIMER_ID)

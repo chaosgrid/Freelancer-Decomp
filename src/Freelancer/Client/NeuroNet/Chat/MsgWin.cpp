@@ -5,20 +5,20 @@
 
 #include "MsgWin.h"
 
-#include "Core/Player.h"         // GetPlayerRepVibe (FUN_004c4670)
-#include "Common/Fonts/IDsStrings.h"  // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Space/PlayerSpawn.h"        // GetPlayerConnectionID (DAT_00673344)
-#include "Interface/WinFactory.h"     // CWinfactory, WinFactoryCreate (FUN_0059db20)
-#include "Interface/Win3D.h"           // CWin3D::DeleteTree (FUN_0043d2a0)
+#include "Core/Player.h"
+#include "Common/Fonts/IDsStrings.h"
+#include "Space/PlayerSpawn.h"
+#include "Interface/WinFactory.h"
+#include "Interface/Win3D.h"
 
 #include "Common/Reputation.h"         // the changed-affiliation map, Vibe::GetAffiliation, GetName
 
 #include <ctime>
 #include <map>
 
+// Retail: 0x0046a4a0
 void ChatShowMsgWin(bool show)
 {
-    // FUN_0046a4a0
     g_ChatMsgWinWanted = show;
     if (show)
     {
@@ -41,9 +41,9 @@ void ChatDestroyMsgWin()
     g_ChatMsgWin = nullptr;
 }
 
+// Retail: 0x0046b450
 void ChatPlaceMsgWinForTrade(int mode)
 {
-    // FUN_0046b450
     if (g_ChatMsgWin == nullptr)
         return;
     if (mode == 0)
@@ -75,9 +75,9 @@ CMsgWin::CMsgWin()
     // Inlined in FUN_0046c110.
 }
 
+// Retail: 0x0046c4c0
 CMsgWin::~CMsgWin()
 {
-    // FUN_0046c4c0.
     m_SnapshotGeneration = 0;
     m_Snapshot = nullptr;
 }
@@ -90,9 +90,9 @@ bool CMsgWin::HitTest(Vector const* /*Ray*/)
     return false;
 }
 
+// Retail: 0x0046c1d0
 void CMsgWin::Update()
 {
-    // LAB_0046c1d0.
     std::map<unsigned int, unsigned int>* const changed =
         Reputation::GetChangedAffiliationClientMap();
     if (changed != nullptr)
@@ -105,14 +105,14 @@ void CMsgWin::Update()
             // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
             unsigned const lost = it->second;
             unsigned current = 0xffffffff;
-            int const playerVibe = GetPlayerRepVibe();   // FUN_004c4670
+            int const playerVibe = GetPlayerRepVibe();
             Reputation::Vibe::GetAffiliation(playerVibe, current, false);
             if (lost != 0xffffffff)
             {
                 wchar_t name[0x80];
                 if (GetIDsStringWWithRawFallback(Reputation::GetName(lost), name, 0x80) == 0)
                     name[0] = 0;
-                ChatPostLostAffiliation(name);   // FUN_0046a4d0
+                ChatPostLostAffiliation(name);
             }
             if (current == 0xffffffff)
                 continue;
@@ -120,7 +120,7 @@ void CMsgWin::Update()
             wchar_t name[0x80];
             if (GetIDsStringWWithRawFallback(Reputation::GetName(current), name, 0x80) == 0)
                 name[0] = 0;
-            ChatPostNewAffiliation(name);    // FUN_0046a770
+            ChatPostNewAffiliation(name);
         }
         // Common never clears this map.
         changed->clear();
@@ -140,12 +140,12 @@ void CMsgWin::Update()
         if (m_SnapshotGeneration != m_Snapshot->Generation)
             RefreshFromSnapshot();
     }
-    CRichTextWin::Update();   // FUN_0057b530
+    CRichTextWin::Update();
 }
 
+// Retail: 0x0046c410
 void CMsgWin::RefreshFromSnapshot()
 {
-    // FUN_0046c410
     if (m_Snapshot == nullptr)
         return;
     ClearContent();
@@ -154,9 +154,9 @@ void CMsgWin::RefreshFromSnapshot()
     m_SnapshotGeneration = m_Snapshot->Generation;
 }
 
+// Retail: 0x0046b580
 void ChatCreateMsgWin()
 {
-    // FUN_0046b580
     if (g_ChatMsgWin != nullptr || g_ChatRecentMessages == nullptr)
         return;
     g_ChatMsgWin = static_cast<CMsgWin*>(WinFactoryCreate("MsgWin", "MsgWin", nullptr, nullptr));

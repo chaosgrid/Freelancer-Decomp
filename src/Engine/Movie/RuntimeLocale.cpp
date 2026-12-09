@@ -78,7 +78,8 @@ namespace
     int g_MovieLcMapKind = 0;
     unsigned int g_MovieLcCodePage = 0;
 
-    // FUN_06ad7d8f. Stop at a zero or after Count bytes. A zero returns the offset; otherwise Count.
+    // Stop at a zero or after Count bytes. A zero returns the offset; otherwise Count.
+    // Retail: 0x06ad7d8f
     int MovieLcMapBound(const char* text, int count)
     {
         const char* cursor = text;
@@ -224,7 +225,8 @@ namespace
         return written;
     }
 
-    // FUN_06ad8c00. C locale is ASCII. Otherwise a lower-case ctype bit reaches LCMapString.
+    // C locale is ASCII. Otherwise a lower-case ctype bit reaches LCMapString.
+    // Retail: 0x06ad8c00
     unsigned int MovieCrtToUpperOs(unsigned int byte)
     {
         if (g_MovieLocaleUseOs == 0)

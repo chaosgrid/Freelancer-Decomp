@@ -9,7 +9,7 @@
 #include "SpaceCamera.h"
 #include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"
-#include "Interface/EventHandler.h" // EUserCmd
+#include "Interface/EventHandler.h"
 
 // Built inline by the controller (0x005493c1), slots LAB_0051e920 (0x64), LAB_0051e980 (0x68)
 // and LAB_0051e9d0 (0x74).

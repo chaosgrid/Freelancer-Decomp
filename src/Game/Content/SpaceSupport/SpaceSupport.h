@@ -4,7 +4,7 @@
 // The dock queues, the spawn placement and the locked gates of the same translation unit are in
 // DockQueues.h, SpawnPlacement.h and GateLocks.h.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -22,10 +22,10 @@ struct CSystemInfo;                // SystemInfo.h (TU58)
 extern std::list<CContentNpcShip*> g_SpaceSupportGuidedShips;
 
 // The guided-ship registry; the definitions are in SpacePaths.cpp.
-// FUN_06f60d60 (cdecl): g_SpaceSupportGuidedShips.push_back(Ship): the ship's
+// g_SpaceSupportGuidedShips.push_back(Ship): the ship's
 // guide wants every SpaceSupport message.
 void __cdecl RegisterGuidedShip(CContentNpcShip* ship);
-// FUN_06f60da0 (cdecl): the first g_SpaceSupportGuidedShips entry equal to Ship is set to
+// The first g_SpaceSupportGuidedShips entry equal to Ship is set to
 // null (SpaceSupport erases null entries after forwarding a message).
 void __cdecl UnregisterGuidedShip(CContentNpcShip* ship);
 

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "IObjInspect.h" // IObjInspect::CargoEnumerator
+#include "IObjInspect.h"
 #include "Archetype.h"
 
 #include <cstddef>
@@ -64,7 +64,7 @@ struct CPotionHelper  // retail: PotionHelper
     // (returned in ST0).
     virtual float GetRatio(IObjRW const* object) = 0;
 
-    // FUN_062eceb0, non-virtual.
+    // Non-virtual.
     void Update(float dt, IObjRW* object);
 
     // A matching cargo item: remembers its id and adds its count.
@@ -94,21 +94,21 @@ private:
     float m_PreUseDelay;          // +0x14  state 1 -> use once Timer >= this
     float m_PostUseDelay;         // +0x18  state 2 -> 0 once Timer >= this
     float m_UseAtRatio;           // +0x1C  state 0 -> 1 once GetRatio() <= this
-    float m_Timer;                // +0x20
+    float m_Timer;
 };
 
 // HullHelper, vtable 063a07cc.
 struct CHullHelper : CPotionHelper  // retail: HullHelper
 {
-    void SetType() override;                             // LAB_062e6400
-    float GetRatio(IObjRW const* object) override;       // FUN_062e6410
+    void SetType() override;
+    float GetRatio(IObjRW const* object) override;
 };
 
 // ShieldHelper, vtable 063a07c0.
 struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 {
-    void SetType() override;                             // LAB_062e6430
-    float GetRatio(IObjRW const* object) override;       // LAB_062e6440
+    void SetType() override;
+    float GetRatio(IObjRW const* object) override;
 };
 
 // RepairManager, vtable 063a07b8, base IObjInspect::CargoEnumerator.
@@ -119,7 +119,7 @@ struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
     // port zeroes both.
     CRepairManager();
 
-    // FUN_062ecf60, the single slot. Returns 1 on every path.
+    // The single slot. Returns 1 on every path.
     bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) override;
 
     // SystemManager::Init: binds the owner, restarts the check timer and clears both counts.
@@ -135,10 +135,10 @@ struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
     void Update(float dt);
 
 private:
-    SystemManager* m_Owner;       // +0x04
-    CHullHelper m_Hull;            // +0x08
-    CShieldHelper m_Shield;        // +0x2C
-    float m_CheckTimer;           // +0x50
+    SystemManager* m_Owner;
+    CHullHelper m_Hull;
+    CShieldHelper m_Shield;
+    float m_CheckTimer;
 
 public:
     // FUN_062ecfb0, thiscall on the RepairManager. Re-seeds both helpers'

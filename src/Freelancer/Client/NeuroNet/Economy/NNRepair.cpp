@@ -9,7 +9,7 @@
 #include "Core/Player.h" // GetPlayerCredits, GetPlayerHealthScale, the
                                     // revisions, the collision-group and equipment lists,
                                     // GetPlayerShipArchetypeID
-#include "BaseMarket.h"     // ClientMarketGetPrice (FUN_00438060),
+#include "BaseMarket.h"
 #include "Interface/Controls/NNButtonControl.h"
                                     // GetClientLocationBaseMarket (FUN_0043a510),
                                     // GetClientCurrentLocationBaseData (FUN_0043b630)
@@ -17,24 +17,24 @@
 #include "Interface/EventHandler.h"   // CEventHandler::PushCancelHandler (FUN_00576360)
 #include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740),
                                     // HUDCollisionGroupTypeIDs (FUN_0045a7c0)
-#include "Interface/UISounds.h"           // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "GameFlow/LocationController.h"     // GetClientLocationCurrentBase (DAT_0066873c)
-#include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // CNavBar::CloseBarService (FUN_004424f0)
-#include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
+#include "Interface/UISounds.h"
+#include "GameFlow/LocationController.h"
+#include "Common/MiscUtil.h"
+#include "GameFlow/NavBar.h"
+#include "NeuroNet/NNMessaging.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/UIPulse.h"            // g_NNPaletteGreen
-#include "Interface/Controls/ShipViewControl.h"      // ShipViewEquipmentHPClass (FUN_005835f0)
+#include "Interface/Controls/UIPulse.h"
+#include "Interface/Controls/ShipViewControl.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // CWin3D::Reparent, Win3DFindByName, CWin3D::DeleteTree
 #include "Interface/WinFactory.h"
-#include "Interface/Controls/WireControls.h"          // CWireStaticControl::JoinColumn (FUN_005a4b50)
+#include "Interface/Controls/WireControls.h"
 
 #include "Common/Archetype.h"
 #include "Common/EqObjArchetype.h"
-#include "Common/GoodList.h"           // EquipDesc, EquipDescList, CGoodInfo, Arch2Good
-#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/GoodList.h"
+#include "Common/FLIDMaker.h"
 #include "Resources/StringIDs.h"
 #include "Port/BitCast.h"
 
@@ -57,7 +57,6 @@ namespace
     char const g_BlackBoxMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
     char const g_CheckToggleMesh[] = "Interface\\NeuroNet\\Inventory\\checktoggle.3db";
     char const g_SelectSound[] = "ui_select_item";
-    // PTR_DAT_005d0ec4 -- L"%d".
     wchar_t const g_CountFormat[] = L"%d";
 
     // LAB_004b2bd0 -- DAT_0067220c = CreateID("repair_complete"); read once, by the OK button
@@ -100,9 +99,9 @@ CNNRepair::CNNRepair()
     // Inlined into FUN_004b48a0 (0x004b48e3). The control arrays are not written.
 }
 
+// Retail: 0x004b2c10
 CNNRepair::~CNNRepair()
 {
-    // FUN_004b2c10.
 }
 
 int CNNRepair::SelectedTotal() const
@@ -130,11 +129,11 @@ void CNNRepair::ShowPlayerCash()
     m_PlayerCash->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 }
 
+// Retail: 0x004b2c90
 bool CNNRepair::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004b2c90 (RET 8).
     SetMesh(g_BackgroundMesh, 0);
-    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder); // FUN_005a1340
+    WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     {
         Vector const position = {0.0f, -0.204f, 0.0f};
@@ -265,8 +264,8 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
     }
 
     ShowPlayerCash();
-    PushCancelHandler(0); // FUN_00576360
-    return CWin3D::Create(newParent, data);      // FUN_004b5060
+    PushCancelHandler(0);
+    return CWin3D::Create(newParent, data);
 }
 
 intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
@@ -305,7 +304,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // Closed from outside: no NavBar.
         HideAndDeactivate();
-        CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+        CWin3D::Reparent(this, nullptr);
         CWin3D::DeleteTree(this);
         return 0;
     }
@@ -337,7 +336,7 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
         float const* const target = reinterpret_cast<float const*>(a);
         SetOffset(target[0], target[1], target[2]);
         SetPosition(&Placement.translation);
-        PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN); // FUN_005645c0
+        PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN);
         return 0;
     }
     case WIN_NOTIFY_CLICK:
@@ -356,15 +355,15 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (a == PointerArg(m_OkButton))
         {
-            DoRepair(); // FUN_004b40d0
-            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, 0); // FUN_00489e80
+            DoRepair();
+            NNVoiceEnqueue(NN_VOICE_REPAIR_COMPLETE_ID, 0);
             return 0;
         }
         if (a == PointerArg(m_CancelButton))
         {
             HideAndDeactivate();
-            CWin3D::Reparent(this, nullptr); // FUN_0059dd00
-            CNavBar::CloseBarService(false);    // FUN_004424f0(0)
+            CWin3D::Reparent(this, nullptr);
+            CNavBar::CloseBarService(false);
             CWin3D::DeleteTree(this);
             return 0;
         }
@@ -382,9 +381,9 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x004b39b0
 void CNNRepair::PopulateList()
 {
-    // FUN_004b39b0.
     m_Items.clear();
 
     // The base's repair scale (BaseData +0x0c). The FPU keeps the product at extended
@@ -457,7 +456,7 @@ void CNNRepair::PopulateList()
             // entry out of the list, as GFShipApplyCollisionDamage leaves such a group out.
             if (group == nullptr)
                 continue;
-            nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type); // FUN_0045a7c0
+            nameIDs = (int)HUDCollisionGroupTypeIDs(group->Type);
             cost = (int)((1.0 - (double)desc.Health) *
                                     (double)group->HitPts *
                                     (double)repairScale);
@@ -489,13 +488,13 @@ void CNNRepair::PopulateList()
         // Items of hp class 1 are never repaired.
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1) // FUN_005835f0
+        if (ShipViewEquipmentHPClass(desc.ArchID, &weapon, &shield) == 1)
             continue;
 
         // 30% (DAT_005d51b4) of the market price, scaled by the damage and the count. Both
         // prices go back to the FPU as unsigned qwords; the cost is stored as float.
         unsigned const goodID = Arch2Good(desc.ArchID);
-        int const price1 = (int)ClientMarketGetPrice(market, goodID); // FUN_00438060
+        int const price1 = (int)ClientMarketGetPrice(market, goodID);
         int const price2 = (int)(
             (double)(uint32_t)price1 * (double)0.3f);
         float const costF = (float)(
@@ -552,9 +551,9 @@ void CNNRepair::PopulateList()
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Items.size() - 1));
 }
 
+// Retail: 0x004b3dd0
 void CNNRepair::RefreshRows()
 {
-    // FUN_004b3dd0.
     wchar_t buffer[0x100];
     int row = 0;
     for (int index = m_ScrollOffset; (unsigned)index < m_Items.size(); ++index)
@@ -620,7 +619,7 @@ void CNNRepair::DoRepair()
     if ((int)GetPlayerCredits() < total)
         return;
 
-    ReqPlayerSpendCash(total); // FUN_004c4d50
+    ReqPlayerSpendCash(total);
     std::list<CollisionGroupDesc> groups(GetPlayerCollisionGroupList());
     EquipDescList equipment(GetPlayerEquipDescList());
 
@@ -636,7 +635,7 @@ void CNNRepair::DoRepair()
         switch (item.Kind)
         {
         case REPAIR_ITEM_HULL:
-            ReqPlayerHullStatus(1.0f); // FUN_004c4f50
+            ReqPlayerHullStatus(1.0f);
             break;
         case REPAIR_ITEM_COLLISION_GROUP:
             for (std::list<CollisionGroupDesc>::iterator it = groups.begin(); it != groups.end(); ++it)
@@ -665,16 +664,16 @@ void CNNRepair::DoRepair()
     }
 
     if (groupsChanged)
-        ReqPlayerCollisionGroups(&groups); // FUN_004c3f10
+        ReqPlayerCollisionGroups(&groups);
     if (equipmentChanged)
-        ReqPlayerEquipment(&equipment);    // FUN_004c4040
+        ReqPlayerEquipment(&equipment);
     ShowPlayerCash();
 }
 
+// Retail: 0x004b43b0
 void CNNRepair::Draw()
 {
-    // FUN_004b43b0.
-    if (HUDIsMousePickBlocked()) // FUN_0045a740
+    if (HUDIsMousePickBlocked())
         return;
 
     // With something checked, "not enough cash" shows exactly when the total is over the
@@ -700,21 +699,21 @@ void CNNRepair::Draw()
         child->DrawLayer = 0x64;
         if (m_Hovered < 0)
             continue;
-        CWinControl* const control = child->AsWinControl(); // slot 2
+        CWinControl* const control = child->AsWinControl();
         if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
             control == m_TextAreas[m_Hovered])
             child->DrawLayer = 0x65;
     }
 
-    CWireStaticControl::JoinColumn(m_IconFrames, 9);     // FUN_005a4b50
+    CWireStaticControl::JoinColumn(m_IconFrames, 9);
     CWireStaticControl::JoinColumn(m_TextAreas, 9);
     CWireStaticControl::JoinColumn(m_CheckBoxFrames, 9);
     CWinControl::Draw(); // FUN_005a0760 (tail jump)
 }
 
+// Retail: 0x004b4510
 bool CNNRepair::PlayerNeedsRepair()
 {
-    // FUN_004b4510.
     if (GetPlayerHealthScale() != 1.0f)
         return true;
 
@@ -735,7 +734,7 @@ bool CNNRepair::PlayerNeedsRepair()
             continue;
         Archetype::CEquipmentArchetype const* weapon = nullptr;
         Archetype::CEquipmentArchetype const* shield = nullptr;
-        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != 1) // FUN_005835f0
+        if (ShipViewEquipmentHPClass(it->ArchID, &weapon, &shield) != 1)
             return true;
     }
     return false;
@@ -752,7 +751,7 @@ void CNNRepair::Update()
     }
 
     // Rebuild only when the equipment / collision revisions or the hull health changed.
-    CWin3D::Update(); // FUN_005a17b0
+    CWin3D::Update();
     if (m_EquipRevision == GetPlayerEquipRevision() &&
         m_CollisionRevision == GetPlayerCollisionRevision() &&
         GetPlayerHealthScale() == m_HealthScale)
@@ -774,8 +773,8 @@ bool CNNRepair::OnEvent(unsigned msgID)
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
     HideAndDeactivate();
-    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
-    CNavBar::CloseBarService(false);    // FUN_004424f0(0)
+    CWin3D::Reparent(this, nullptr);
+    CNavBar::CloseBarService(false);
     CWin3D::DeleteTree(this);
     return true;
 }

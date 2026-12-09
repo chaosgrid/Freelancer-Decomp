@@ -203,10 +203,9 @@ public:
 
     // FUN_06352150.
     IVP_Hull_Manager();
-    // FUN_063521b0.
     ~IVP_Hull_Manager();
 
-    // FUN_063521f0. While
+    // While
     // PoolCount > 0, repeatedly RE-READS PoolLiveIndex (never advanced by
     // this function's own body) and dispatches
     // `Entries[PoolLiveIndex].Payload->vtable[2](this)` -- the listener's
@@ -216,7 +215,7 @@ public:
     // this port's own.
     void WalkActiveEntries();
 
-    // FUN_06352220. See the Outer/InnerValueAtLastEdit field comments above. Name is
+    // See the Outer/InnerValueAtLastEdit field comments above. Name is
     // the port's.
     void DrainAndShift();
 
@@ -250,7 +249,7 @@ struct IVP_NarrowPhaseCacheSlot
     // verbatim from Core->QWorldFCore when DTime==0, or slerped from
     // Core->QWorldFCore/QWorldFCoreNext otherwise) and then immediately
     // consumed by set_matrix() to build WorldTransform's rotation rows below.
-    IVP_U_Quat       Quat;              // +0xc..+0x1b (16 bytes)
+    IVP_U_Quat       Quat;
     // +0x1c..+0x5b: the slot's cached world transform (an embedded
     // IVP_U_Matrix: rows at +0x1c / +0x2c / +0x3c, vv at +0x4c). Built by
     // IVP_NarrowPhaseCacheSlot::refresh below from Quat; read through the slot
@@ -265,7 +264,7 @@ struct IVP_NarrowPhaseCacheSlot
     // IVP_Ledge_Mindist::SeparatingNormal and stores the result in
     // IVP_Ledge_Mindist::SecondaryNormalDot (e.g. 063536d0 :063537fe,
     // 06363620 :06363774). No retail name recovered.
-    Vector           Secondary;        // +0x5c..+0x67 (12 bytes)
+    Vector           Secondary;
     char             _pad68[0x70 - 0x68]; // +0x68..+0x6f: unknown.
 
     // Slot transforms (ECX = slot, RET 8): retail's out-of-line copies of the
@@ -328,14 +327,14 @@ struct IVP_RealObjectConstructionTemplate
     // +0x20: the SDK's auto_check_rot_inertia flag (the template ctor FUN_063486c0 stores
     // 1). Zero -> RotInertia is InertiaBoxVector unscaled; nonzero -> a switch on
     // Self->object_type (2 box, 3 sphere) computes a scaled RotInertia.
-    int32_t AutoCheckRotInertia; // +0x20
+    int32_t AutoCheckRotInertia;
 
     // +0x24..+0x2c: a per-axis "shape factor" Vector, componentwise-multiplied
     // into RotInertia in BOTH the object_type==2 ("box", via
     // Self->surface_manager->vtable[3]) and object_type==3 ("sphere", via a
     // literal 0.4f == 2/5 solid-sphere coefficient, DAT_063a5458) sub-cases,
     // and copied through unscaled when AutoCheckRotInertia is 0.
-    Vector InertiaBoxVector; // +0x24
+    Vector InertiaBoxVector;
 
     uint8_t _unknown_0x30[0x34 - 0x30]; // +0x30: not read by FUN_06345b20.
 
@@ -345,26 +344,26 @@ struct IVP_RealObjectConstructionTemplate
     // components is raised to Threshold if it is currently smaller --
     // a "don't let any single axis' inertia get too small relative to the
     // tensor's own overall magnitude" stability floor.
-    float RotInertiaClampFactor; // +0x34
+    float RotInertiaClampFactor;
 
     // +0x38..+0x44: damping inputs, consumed by FUN_06345b20, not by the object ctor.
-    float SpeedDampInput;     // +0x38
-    float RotSpeedDampInputX; // +0x3c
-    float RotSpeedDampInputY; // +0x40
-    float RotSpeedDampInputZ; // +0x44
+    float SpeedDampInput;
+    float RotSpeedDampInputX;
+    float RotSpeedDampInputY;
+    float RotSpeedDampInputZ;
 
     uint8_t _unknown_0x48[0x4c - 0x48];
 
     // +0x4c: the library's extra_radius, copied to IVP_Real_Object::extra_radius (an IVP_Ball
     // adds its radius, FUN_06362570 `FLD [EDI+0x4c]` at 063625bf).
-    float ExtraRadius; // +0x4c
+    float ExtraRadius;
 
     // +0x50: an optional center-of-mass override. FUN_06345b20 tests it
     // (.text:06345b46-06345b72) while building the LocalCsys for Self->vtable[2]
     // (LAB_06344de0, ApplyLocalCsys): when non-null its +0x30/+0x34/+0x38 floats become
     // LocalCsys.vv; when null surface_manager->vtable[1] computes it. Both writers
     // (PhySysBuild.cpp, ivp_environment.cpp) store an IVP_U_Matrix.
-    const IVP_U_Matrix* OptionalComOverride; // +0x50
+    const IVP_U_Matrix* OptionalComOverride;
 
     void* ClientData; // +0x54: -> IVP_Real_Object::client_data (+0xA4), .text:0634523c-06345240.
 
@@ -380,7 +379,7 @@ struct IVP_RealObjectConstructionTemplate
     IVP_RealObjectConstructionTemplate(const IVP_RealObjectConstructionTemplate&) = delete;
     IVP_RealObjectConstructionTemplate& operator=(const IVP_RealObjectConstructionTemplate&) = delete;
 
-    // FUN_06348720: strncpy(ShortNameTag, Name, 8), null Name clears byte 0.
+    // strncpy(ShortNameTag, Name, 8), null Name clears byte 0.
     void set_short_name(const char* Name);
     // FUN_06348690: free(LongNamePtr), then LongNamePtr = _strdup(Name).
     void set_long_name(const char* Name);
@@ -444,10 +443,9 @@ public:
     IVP_Object*      prev_object;  // +0x0C prev_in_cluster (toward IVP_Cluster::first_object)
     IVP_Cluster*     parent;       // +0x10 father_cluster; null for the root cluster
     char*            object_name;  // +0x14 strdup'd (06356920), freed by the dtor
-    IVP_Environment* environment;  // +0x18
+    IVP_Environment* environment;
 };
 
-// Retail size 0x20.
 class IVP_Cluster : public IVP_Object
 {
 public:
@@ -467,7 +465,7 @@ public:
     // clear Object->parent.
     void remove_object(IVP_Object* Object);
 
-    IVP_Object* first_object; // +0x1c
+    IVP_Object* first_object;
 };
 
 // The intermediate layer (vtbl 063a544c). Its ctor is inlined into 06345100
@@ -484,7 +482,7 @@ public:
 
     // +0x1c: the object's IVP_Controller_Phantom, or null (convert_to_phantom
     // 06345f10, deleted by ~IVP_Real_Object at 06345326-06345345).
-    IVP_Controller_Phantom* controller_phantom; // +0x1C
+    IVP_Controller_Phantom* controller_phantom;
 
     // +0x20: head of this object's intrusive list of attached synapses, threaded
     // through the synapse (an IVP_Ledge_Mindist's +0x18 or +0x34 slot), so the stored
@@ -500,21 +498,21 @@ public:
     //     (node + a self-relative int16 delta == the owning mindist) and
     //     `ESI=[EAX+0x8]` for the next node -- which independently pins Next at
     //     node+0x08, the same offset FUN_0634fec0 writes.
-    IVP_Synapse_Real* synapse_list_head; // +0x20
+    IVP_Synapse_Real* synapse_list_head;
     // +0x24: head of this object's list of synapses whose mindist is filed as
     // "invalid". FUN_0634e960 (.text:0634e98d-0634e9ca) pushes both synapses
     // of a mindist onto ObjectA/ObjectB's +0x24 with the same Next(+0x8)/
     // Prev(+0xc) threading as synapse_list_head.
-    IVP_Synapse_Real* invalid_synapse_list_head; // +0x24
-    IVP_Synapse_Friction* mindist_list;   // +0x28
-    IVP_U_Quat*         q_core_f_object;  // +0x2C
-    IVP_U_Point         shift_core_f_object; // +0x30 (16 bytes)
+    IVP_Synapse_Real* invalid_synapse_list_head;
+    IVP_Synapse_Friction* mindist_list;
+    IVP_U_Quat*         q_core_f_object;
+    IVP_U_Point         shift_core_f_object;
     // +0x40: the lazily claimed narrow-phase cache slot. Written by
     // IVP_AllocateCacheObject (FUN_0634d530, `MOV [EAX+0x40],ESI` at 0634d595), read by
     // ResolveNarrowPhaseCacheSlot (FUN_06353510), cleared by
     // IVP_Real_Object_Free_Cache_Object (0634d510).
-    IVP_NarrowPhaseCacheSlot* cache_object; // +0x40
-    IVP_Hull_Manager    hull_manager;     // +0x44 (0x34 bytes)
+    IVP_NarrowPhaseCacheSlot* cache_object;
+    IVP_Hull_Manager    hull_manager;
 };
 
 struct IVP_Anchor;
@@ -539,14 +537,14 @@ class IVP_Real_Object;
 // the IVP SDK's IVP_Anchor; +0x04/+0x08 are not read by any traced code.
 struct IVP_Anchor
 {
-    IVP_Anchor* anchor_next_in_object; // +0x00
+    IVP_Anchor* anchor_next_in_object;
     uint32_t    anchor_prev_in_object; // +0x04 previous anchor of the object's list; not read by ApplyLocalCsys or the
                                        // teardown
     IVP_Real_Object* l_anchor_object; // +0x08 the object the anchor is attached to; not read by ApplyLocalCsys or the
                                        // teardown
-    IVP_U_Point object_pos;            // +0x0c
-    IVP_U_Point core_pos;              // +0x1c
-    IIVPAnchorEvents* l_actuator;       // +0x2c
+    IVP_U_Point object_pos;
+    IVP_U_Point core_pos;
+    IIVPAnchorEvents* l_actuator;
 };
 
 // IVP_Real_Object (0xA8 / 168 bytes), vtbl 063a5440.
@@ -567,9 +565,9 @@ public:
 
     uint32_t            flags;            // +0x78 (IVP_OBJECT_LOCATION / IVP_MOVEMENT_STATE flags)
     IVP_Anchor*         anchors;          // +0x7C: this object's anchor list
-    IVP_SurfaceManager* surface_manager;  // +0x80
+    IVP_SurfaceManager* surface_manager;
     char                name[8];          // +0x84 (8-byte fixed string)
-    IVP_Material*       material;         // +0x8C
+    IVP_Material*       material;
     // +0x90: the object's IVP_OV_Element, its record in the environment's
     // spatial-subdivision (OV) tree:
     //   * FUN_0634f180 (.text:0634f19d-0634f1e9) reads this+0x90, calls
@@ -584,32 +582,32 @@ public:
     //     owner's hull manager pool (:0635c0c8) and from the OV tree
     //     (:0635c0e8, FUN_0635d2e0 on Environment->+0x14).
     // See src/ThirdParty/IVP/ivp_physics/ivp_ov_element.h for the full class.
-    IVP_OV_Element*     ov_element;       // +0x90
+    IVP_OV_Element*     ov_element;
     // +0x94: the library's extra_radius: a shell added around the surface.
     // Template->ExtraRadius, plus the radius for an IVP_Ball (FUN_06362570
     // `FLD [EDI+0x4c]; FADD [param2]; FSTP [this+0x94]`). FUN_06345b20 adds it to
     // the surface radius for IVP_Core::UpperLimitRadius; the mindist sums both
     // objects' values (CombinedRadius) and the contact frame pushes the point
     // out by it; the ray solver reads it as a ball's radius.
-    float               extra_radius;     // +0x94
+    float               extra_radius;
     IVP_Core*           core;             // +0x98 (Physical core)
     // +0x9C / +0xA0: the library's friction_core and original_core. All three
     // cores are set to the same core by the ctor and the split / merge paths;
     // the contact, friction and wake code reads +0x9C, and ~IVP_Real_Object
     // unlinks +0x98, then +0xA0 unless equal, then +0x9C unless equal to either
     // (Ipion's physical / original / friction order).
-    IVP_Core*           friction_core;    // +0x9C
-    IVP_Core*           original_core;    // +0xA0
+    IVP_Core*           friction_core;
+    IVP_Core*           original_core;
     void*               client_data;      // +0xA4 (CObject* back-pointer in Freelancer)
 
     void get_m_world_f_object_at_transform(IVP_Time Time, IVP_U_Matrix* OutMatrix);
-    // FUN_063456f0: convenience overload using environment's current simulation time.
+    // Convenience overload using environment's current simulation time.
     void get_m_world_f_object_AT(IVP_U_Matrix* OutMatrix);
 
-    // FUN_063459c0: like get_m_world_f_object_at_transform, but returns orientation
+    // Like get_m_world_f_object_at_transform, but returns orientation
     // as a separate quaternion and position as a separate point instead of a packed matrix.
     void calc_at_time(IVP_Time Time, IVP_U_Quat* OutQuat, IVP_U_Point* OutPosition);
-    // FUN_06345710: convenience overload using environment's current simulation time.
+    // Convenience overload using environment's current simulation time.
     void calc_at_time_AT(IVP_U_Quat* OutQuat, IVP_U_Point* OutPosition);
 
     // FUN_063454e0: forces the core's movement-state byte to 0x21,
@@ -756,8 +754,8 @@ public:
 
     // LAB_06344f10 (22 instructions), vtable slot 1: builds an IVP_U_Matrix from the
     // quaternion (IVP_U_Quat::set_matrix) and the translation, then calls slot 2.
-    virtual void SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientation, const IVP_U_Point* Position); // slot 1
-    virtual void ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys);                                         // slot 2
+    virtual void SetLocalCsysFromQuatAndPosition(const IVP_U_Quat* Orientation, const IVP_U_Point* Position);
+    virtual void ApplyLocalCsys(const IVP_U_Matrix* NewLocalCsys);
 
     // FUN_063455c0 (33 instructions): destructor phase 2, called only by ~IVP_Real_Object
     // (FUN_06345300) after the hull_manager WalkActiveEntries broadcast. Drains the anchors
@@ -774,7 +772,7 @@ public:
     void init_core_rest_state_and_damping(IVP_Environment* Environment,
                                           const IVP_RealObjectConstructionTemplate* Template);
 
-    // FUN_06345e40: IVP_Real_Object method -- -1 when the object has no OV element
+    // IVP_Real_Object method -- -1 when the object has no OV element
     // (+0x90), else the element's collision count (word at element+0x2a, the
     // n_elems of collision_fvector).
     int32_t get_collision_check_count() const;

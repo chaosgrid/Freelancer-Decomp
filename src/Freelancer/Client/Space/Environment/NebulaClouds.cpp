@@ -35,7 +35,7 @@
 #include "X86Math/X86Math.h"
 #include "AsteroidBillboardBatch.h" // BillboardVertexCursor ({pointer, stride}, dtor FUN_00552b20)
 #include "Space/Effects/EffectVertexBatch.h" // EffectVertexBatch::Destroy (FUN_0046e9c0), the atexit LAB_0050a020
-#include "Common/Graphics/PartCache.h"    // FvfTexcoordBlockBytes (FUN_004061a0)
+#include "Common/Graphics/PartCache.h"
 #include "Core/PerfOptions.h"
 #include "Render/RenderPipeline.h"
 #include "Resources/StringIDs.h"
@@ -64,8 +64,9 @@ namespace
 
 } // namespace
 
-// FUN_00550180: only these fields; the rest of the 0x12c block keeps what operator new
+// Only these fields; the rest of the 0x12c block keeps what operator new
 // left there until the [Clouds] parse.
+// Retail: 0x00550180
 void NebulaClouds::Construct()
 {
     m_DetailCountScale = 1.0f;
@@ -92,9 +93,10 @@ void NebulaClouds::SetDetail(float detail)
     m_DetailRadiusScale = (float)((1.0f - ease) * 0.707f + ease);
 }
 
-// FUN_00550cf0: free every non-null puff of the table (+0x00, count +0x0c re-read each
+// Free every non-null puff of the table (+0x00, count +0x0c re-read each
 // step) and null its slot, then free the table. No test of the table pointer; +0x04 /
 // +0xec are left alone.
+// Retail: 0x00550cf0
 void NebulaClouds::FreePuffTable()
 {
     for (int i = 0; i < m_PuffCount; ++i)
@@ -107,7 +109,7 @@ void NebulaClouds::FreePuffTable()
     m_PuffTable = nullptr;
 }
 
-// FUN_005501e0
+// Retail: 0x005501e0
 void NebulaClouds::ReleaseBits()
 {
     if (m_Loaded == 0)
@@ -164,7 +166,8 @@ void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minC
     LightningTimer = -1.0f;
 }
 
-// FUN_00550b60: rebuild the puff table while +0xec is set.
+// Rebuild the puff table while +0xec is set.
+// Retail: 0x00550b60
 void NebulaClouds::RebuildBits()
 {
     if (m_Loaded == 0)
@@ -250,19 +253,20 @@ namespace
     }
 
     // .rdata constants read by FUN_00550d40.
-    float const CLOUDS_CULL_SLACK = 1.0199999809265137f;    // DAT_005e0e04
-    float const CLOUDS_EXCLUSION_DEPTH = 0.8999999761581421f; // DAT_005e0e00
-    double const CLOUDS_DRIFT_SPAN = 0.699999988079071;     // DAT_005db0b8
-    double const CLOUDS_DRIFT_BASE = -0.800000011920929;    // DAT_005e0df8
-    double const CLOUDS_TWO_PI = 6.2831854820251465;        // DAT_005c97f8
-    float const CLOUDS_DRIFT_SPEED = 5.0f;                  // DAT_005d8464
+    float const CLOUDS_CULL_SLACK = 1.0199999809265137f;
+    float const CLOUDS_EXCLUSION_DEPTH = 0.8999999761581421f;
+    double const CLOUDS_DRIFT_SPAN = 0.699999988079071;
+    double const CLOUDS_DRIFT_BASE = -0.800000011920929;
+    double const CLOUDS_TWO_PI = 6.2831854820251465;
+    float const CLOUDS_DRIFT_SPEED = 5.0f;
 
 } // namespace
 
-// FUN_00550d40. Callers: the nebula update (visibility = nebula +0x294, manager = nebula
+// Callers: the nebula update (visibility = nebula +0x294, manager = nebula
 // +0x34) and the TexturePanels update (visibility = panels +0x70, manager = null).
 // Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
 // positive (NebulaCloudPuff).
+// Retail: 0x00550d40
 void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
 {
@@ -572,7 +576,8 @@ void NebulaClouds::RegenExcluded(void* exclusionCtx)
     }
 }
 
-// FUN_00506f00. No test of `this`.
+// No test of `this`.
+// Retail: 0x00506f00
 void NebulaClouds::Destroy(unsigned char flags)
 {
     ReleaseBits();
@@ -580,8 +585,9 @@ void NebulaClouds::Destroy(unsigned char flags)
         operator delete(this);
 }
 
-// FUN_00550240 -- the [Clouds] section. Shapes is the owner's ShapeDB (nebula or
+// The [Clouds] section. Shapes is the owner's ShapeDB (nebula or
 // TexturePanels +0x04). No test of `this`.
+// Retail: 0x00550240
 void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
 {
     if (m_Loaded != 0)
@@ -846,7 +852,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         m_NearFadeReach = 0.0f;
 }
 
-// -------------------------------------------------------------------- FUN_00551500
 
 // Helpers local to this file.
 namespace
@@ -881,8 +886,9 @@ namespace
         return g_CloudsMath;
     }
 
-    // FUN_00507e70 (cdecl): one Newton step, returned on the FPU (same body as NebulaEffect.cpp's
+    // One Newton step, returned on the FPU (same body as NebulaEffect.cpp's
     // NebulaInvSqrt, which lives in that file's anonymous namespace).
+    // Retail: 0x00507e70
     double CloudsInvSqrt(float x)
     {
         int xBits = BitCast<int>(x);
@@ -976,7 +982,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
 
     IRenderPipeline* const pipe = DALib::g_Pipeline;
 
-    // DAT_005e09c8.
     for (unsigned long const* pair = g_RsCloudsDraw; pair[0] != 0; pair += 2)
         pipe->SetRenderState((D3DRENDERSTATETYPE)pair[0], (int)pair[1]);
 
@@ -990,7 +995,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
     pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
     pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 
-    // FUN_004215b0, FUN_00422690(0, &m).
     {
         Transform ident;
         TransformSetIdentity(ident);
@@ -1134,7 +1138,6 @@ void NebulaClouds::DrawClouds(CSpaceCamera* camera, void* exclusionCtx)
         if (shape == nullptr)
             continue;
 
-        // FUN_00411d60, FUN_00423b60 / FUN_00423b30.
         Vector sp;
         ScaleVec3(&sp.x, p, size);
         Vector sq;
@@ -1279,7 +1282,8 @@ unsigned char TextureFormatHasAlpha(int formatID)
     return (unsigned char)(PixelFormatGetDesc(formatID)->HasAlpha & 0xff);
 }
 
-// FUN_00552440 — XYZ/XYZRHW size from FVF low byte.
+// XYZ/XYZRHW size from FVF low byte.
+// Retail: 0x00552440
 int FvfPositionBytes(unsigned char fvfLow)
 {
     if ((fvfLow & D3DFVF_XYZB4) == D3DFVF_XYZB4)
@@ -1291,7 +1295,8 @@ int FvfPositionBytes(unsigned char fvfLow)
     return 0;
 }
 
-// FUN_00552480 — diffuse (+normal) size from FVF low byte.
+// Diffuse (+normal) size from FVF low byte.
+// Retail: 0x00552480
 int FvfDiffuseNormalBytes(unsigned char fvfLow)
 {
     int bytes = 0;
@@ -1302,7 +1307,8 @@ int FvfDiffuseNormalBytes(unsigned char fvfLow)
     return bytes;
 }
 
-// FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
+// [Lightning] INI into the member at Nebula+0x100; no test of `this`.
+// Retail: 0x00552570
 void NebulaLightning::LoadINI(INIReader& reader)
 {
     if (Active != 0)
@@ -1335,7 +1341,8 @@ void NebulaLightning::LoadINI(INIReader& reader)
         Gap);
 }
 
-// FUN_005526d0 — clear the lightning's active flag (+0x14c).
+// Clear the lightning's active flag (+0x14c).
+// Retail: 0x005526d0
 void NebulaLightning::Disable()
 {
     if (Active != 0)
@@ -1396,7 +1403,7 @@ namespace
         cross.y = (float)(cross.y * scale);
         cross.z = (float)(cross.z * scale);
 
-        float const k = 1.15f; // DAT_005db09c
+        float const k = 1.15f;
         Vector edge;
         edge.x = a->x - mid.x;
         edge.y = a->y - mid.y;
@@ -1423,7 +1430,8 @@ namespace
 
 } // namespace
 
-// FUN_005529b0 — the lightning flash draw.
+// The lightning flash draw.
+// Retail: 0x005529b0
 void NebulaLightning::Draw(ICamera* camera)
 {
     // Nothing unless active (+0x14c) and the countdown +0x00 is not below zero (only an

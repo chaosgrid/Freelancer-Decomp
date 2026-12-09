@@ -21,10 +21,10 @@
 #include "RenderMgr.h"
 #include "FrameTimer.h"
 #include "Space/HUD/HUD.h"
-#include "Network/LoginMgr.h"             // g_Server (DAT_0067ecd0), DAT_0067ecbe / DAT_0067ecbf
-#include "MainCommandHandler.h"  // DAT_0067ecbd (FUN_005b2c50 / FUN_005b2c60)
-#include "Interface/Pages/MenuNavState.h"      // FUN_00564b10 / FUN_00564b20, FUN_00575430
-#include "NeuroNet/Dialogs/NNError.h"              // FUN_00473cb0
+#include "Network/LoginMgr.h"
+#include "MainCommandHandler.h"
+#include "Interface/Pages/MenuNavState.h"
+#include "NeuroNet/Dialogs/NNError.h"
 #include "Space/PlayerBehavior.h"
 #include "Network/ServerConnect.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -40,8 +40,8 @@
 #include "Alchemy/Alchemy.h"
 #include "Common/AnimDB.h"
 #include "Common/PhySys.h"
-#include "Common/CmnMisc.h"   // SinglePlayer
-#include "Common/Timing.h" // Timing::UpdateGlobalTime
+#include "Common/CmnMisc.h"
+#include "Common/Timing.h"
 #include "DACOM/DACOM.h"
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
@@ -65,7 +65,6 @@ namespace
 // machine.
 void TickClientFrame(double deltaSeconds)
 {
-    // FUN_0042d740.
     if (!ShouldSkipLocalServerTick())
         Timing::UpdateGlobalTime(deltaSeconds);
 
@@ -147,7 +146,6 @@ void TickClientFrame(double deltaSeconds)
     // A state queued by FUN_005b2c70 (DAT_0067ecc4) wins and is cleared.
     nextState = ConsumePendingClientState(nextState);
 
-    // FUN_005b2a30.
     if (nextState != CLIENT_STATE_STAY)
     {
         currentState = EnterClientState(nextState, currentState);

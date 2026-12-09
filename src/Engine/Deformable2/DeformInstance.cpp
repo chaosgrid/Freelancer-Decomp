@@ -81,7 +81,7 @@ namespace
     const float RAND_TO_UNIT = 3.051851e-05f;
 } // namespace
 
-// FUN_065f3650
+// Retail: 0x065f3650
 void CDeformInstance::ConstructBody()
 {
     PartCount = 0;
@@ -565,7 +565,7 @@ int CDeformInstance::PlayAnim(void* name, void* extra, void* argC, void* argD, v
     return handle;
 }
 
-// FUN_065f4580 (thiscall).
+// Retail: 0x065f4580
 void WriteVec3(float* dest, float x, float y, float z)
 {
     dest[0] = x;
@@ -573,7 +573,7 @@ void WriteVec3(float* dest, float x, float y, float z)
     dest[2] = z;
 }
 
-// FUN_065f45a0.
+// Retail: 0x065f45a0
 void ScaleVec3(float* out, const float* in, float scale)
 {
     out[0] = in[0] * scale;
@@ -723,7 +723,7 @@ int CDeformInstance::PlayAnimChain(void* name, void* extra, void* argC, void* ar
     return playHandle;
 }
 
-// FUN_065f4c50.
+// Retail: 0x065f4c50
 void SubVec3(float* out, const float* a, const float* b)
 {
     out[0] = a[0] - b[0];
@@ -759,7 +759,8 @@ void CDeformInstance::DeleteListNode(IkListNode* node)
     delete node;
 }
 
-// FUN_065f4c80. No test of the instance.
+// No test of the instance.
+// Retail: 0x065f4c80
 void CDeformInstance::DestroyAllList()
 {
     IkListNode* node = ListHead;
@@ -771,7 +772,8 @@ void CDeformInstance::DestroyAllList()
     }
 }
 
-// FUN_065f4d30: only the first node whose handle matches goes.
+// Only the first node whose handle matches goes.
+// Retail: 0x065f4d30
 void CDeformInstance::DestroyListByHandle(int handle)
 {
     IkListNode* node = ListHead;
@@ -788,7 +790,7 @@ void CDeformInstance::DestroyListByHandle(int handle)
     }
 }
 
-// FUN_065f4de0.
+// Retail: 0x065f4de0
 void CDeformInstance::SweepExpiredList()
 {
     IkListNode* node = ListHead;
@@ -928,7 +930,7 @@ namespace
 void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat)
 {
     AcquireMathEngine()->QuaternionToMatrix(*out,
-                                            *quat); // +0x54
+                                            *quat);
 }
 
 // The StartAim descriptor FUN_065f5400 reads is DeformAimDesc (IDeformable.h); +0x00 is not read,
@@ -1132,8 +1134,9 @@ struct HardpointWalkCtx
 // Helpers local to this file.
 namespace
 {
-    // LAB_065f59b0 (cdecl): calls UserFn(bone instance, name, user data). The first argument is the
+    // Calls UserFn(bone instance, name, user data). The first argument is the
     // hardpoint's NAME, not a blob (HardpointEnumProc).
+    // Retail: 0x065f59b0
     void __cdecl HardpointWalkCallback(char const* name, void* context)
     {
         HardpointWalkCtx* ctx = static_cast<HardpointWalkCtx*>(context);

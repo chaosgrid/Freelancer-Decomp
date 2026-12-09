@@ -69,16 +69,16 @@ struct ServerInfo
                                     //       kept as the unsigned minimum (OnAddHost 005ad301);
                                     //       ServerFilter range key
     int LastResponseTime;           // +0x30 timeGetTime of the last enum reply (005ace46)
-    int EnumAttempts;                 // +0x34
+    int EnumAttempts;
     int ResponseCount;              // +0x38 raised by every enum reply for a known server (005ad2f7)
     // The original has a byte here (+0x3c) that the constructor zeroes and the copies copy;
     // nothing reads it.
     unsigned char EnumInFlight;       // +0x3d cleared on every copy into +0x160 (005abd81)
     unsigned char Lan;       // +0x3e ServerFilter key (562990)
-    int MissedPingCount;                 // +0x40
+    int MissedPingCount;
     std::wstring Name;              // +0x44 "MP Connect: Server %S" (005a9adc)
     std::wstring Description;        // +0x54 L"" in single player (005aa30b)
-    std::string ServerSig;         // +0x64
+    std::string ServerSig;
     // The original has a std::string here (+0x74) that the constructor and the single-player
     // setup set to ""; nothing reads it.
     int PlayerCount;                // +0x84 0 in single player; dwCurrentPlayers - 1 (005ace1f)
@@ -86,8 +86,8 @@ struct ServerInfo
     unsigned int Version;           // +0x8c DAT_0067ecb8 in single player (005aa2ae)
     unsigned int ID;                // +0x90 key of FindServer (005abdc4) / the login history
     unsigned char Password;        // +0x94 PageServerSelect asks for a password (00572184)
-    unsigned char AllowNewPlayers;       // +0x95 1
-    unsigned char AllowPvp;       // +0x96 1
+    unsigned char AllowNewPlayers;
+    unsigned char AllowPvp;
     int SessionValid;              // +0x98 0; 2 when session description populated (checked by FUN_005accb0)
 };
 
@@ -113,19 +113,19 @@ struct FLoginHistory
     // FUN_005b67e0 (true on every path): every record written back as Login1..LoginN, then
     // Login(N+1).. deleted until a delete fails.
     bool Save();
-    // FUN_005b6be0: lower_bound(Id); true when that node exists and its key is not greater.
+    // lower_bound(Id); true when that node exists and its key is not greater.
     bool Contains(unsigned int id) const;
     // FUN_005b6bd0 (RET 4): operator[](Id) -- inserts a default record when Id is absent.
     FLoginRecord& GetRecord(unsigned int id);
-    // FUN_005b6c40 (RET 4): operator[](currentID).Time = Time.
+    // Operator[](currentID).Time = Time.
     void SetTime(unsigned int time);
-    // FUN_005b6c60 (RET 4): operator[](currentID).Time. Retail quirk: the argument is not read;
+    // Operator[](currentID).Time. Retail quirk: the argument is not read;
     // the history object itself is pushed as operator[]'s key pointer, so the key is the dword
     // at +0x00 whatever Id the caller passed.
     unsigned int GetTime(unsigned int ignoredID);
 
     unsigned int CurrentID;         // +0x00 the last login's server Id (FUN_005a9440, 005a95c5)
-    std::map<unsigned int, FLoginRecord> Records; // +0x04
+    std::map<unsigned int, FLoginRecord> Records;
 };
 
 
@@ -147,20 +147,20 @@ public:
     // Id, or appends a new one.
     void OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* response) override;
 
-    int Connect(bool disconnectFirst);             // .text:005a9990
+    int Connect(bool disconnectFirst);
     void OnConnectResponse(unsigned int clientID);  // .text:005a9c10 (IClient slot 11)
-    bool SetupSinglePlayer();                       // .text:005aa210
-    bool Logout();                                  // .text:005aa440
-    int Login();                                    // .text:005aa510
+    bool SetupSinglePlayer();
+    bool Logout();
+    int Login();
     // .text:005a9440 -- after a multiplayer login (Login 0x005aa5e2): the current server's Id
     // becomes the history's currentID, its record gets the login name and time(nullptr), and
     // the history is saved. Returns Save's result (Login ignores it).
     bool SaveLogin();
-    std::wstring GetLoginName() const;              // .text:005a96b0 -- a copy of +0x188
-    std::wstring GetLoginPassword() const;          // .text:005a9800 -- a copy of +0x198
-    ServerInfo GetCurrentServer() const;           // .text:005684a0 -- a copy of +0x94
+    std::wstring GetLoginName() const;              // A copy of +0x188
+    std::wstring GetLoginPassword() const;          // A copy of +0x198
+    ServerInfo GetCurrentServer() const;           // A copy of +0x94
     void OnLoginResponse(unsigned int unused, unsigned char const* status); // .text:005aa660
-    int RequestCharacterInfo();                     // .text:005aa680
+    int RequestCharacterInfo();
     // RequestCharacterInfo's shape around IServer::DestroyCharacter (+0x5c): no server -> 0;
     // otherwise the list is dropped and the answer awaited (1 = it came). Caller: NN_LoadSave's
     // delete confirmation (0x0048723e).
@@ -175,15 +175,15 @@ public:
     // refresh (0x0048791a).
     CharacterSet::CharacterInfo* CharacterAt(int index); // .text:005aaca0
     void Reset();                                   // .text:005a9300
-    void ResetServerLists();                        // .text:005abc80
+    void ResetServerLists();
     // .text:005ac710 (RET 4) -- WinMain's "-S host:port" (0x005b2d17): false for a null
     // argument or a failed strdup; with a ':' (the last one) a default ServerInfo whose Address
     // is the widened host, ipAddress ntohl(inet_addr(host)) and one port atoi(port) is appended
     // to m_DirectServers (+0x150); true otherwise.
     bool AddDirectServer(char const* hostPort);
-    IGunConnection::ConnectStatus GetGunStatus();   // .text:005abc40
-    void DestroyGun();                              // .text:005abc60
-    ServerInfo* FindServer(unsigned int id);       // .text:005abdb0
+    IGunConnection::ConnectStatus GetGunStatus();
+    void DestroyGun();
+    ServerInfo* FindServer(unsigned int id);
     // .text:005a9c30 -- false unless Server +0x28 and +0x98 are both non-zero; otherwise
     // m_CurrentServer = Server (ServerInfo::operator= inline), true. Caller: PageServerSelect's
     // connect (0x00572123).
@@ -193,36 +193,36 @@ public:
     // Always true. Callers: IntroFocus EnterState case 5 (0x00574bbe), PageServerSelect's failed
     // connect (0x0057227e).
     bool CreateGun();
-    // .text:005ac240 -- the Gun connected (status 2) with a browser: +0x240 = 0 and, the first
+    // The Gun connected (status 2) with a browser: +0x240 = 0 and, the first
     // time only (+0x23c == 0), browser slot 5 (0x65, 0, 0, 0, 0) and +0x23c + 1 -> true.
     // Otherwise +0x240 = 1 (when there is no connected browser) and false.
     bool RequestServerList();
-    // .text:005ac2b0 -- LAN enumeration, list-server entries aging out (+0x3e: ping -1 after 5 s,
+    // LAN enumeration, list-server entries aging out (+0x3e: ping -1 after 5 s,
     // dropped after 30 s), then the direct-server queue +0x160 / +0x170 pinged five at a time.
     void PingServers();
-    // .text:005ac9d0 -- the Gun's queue and Update, DispatchMsgs(-1), PingServers; true once a
+    // The Gun's queue and Update, DispatchMsgs(-1), PingServers; true once a
     // second at most while +0x238 (list changed) is set, which it then clears.
     bool PumpServerList();
-    // .text:005aca40 (RET 0xc) -- Out = every server Filter (may be null) accepts, then sorted
+    // Out = every server Filter (may be null) accepts, then sorted
     // with Compare when it is not null.
     void GetFilteredServers(std::vector<ServerInfo*>& out, ServerCompareFn compare,
                             CServerFilter const* filter);
-    // .text:005ac010 (RET 4) -- erase the first +0x160 entry with +0x3d set that matches Server
+    // Erase the first +0x160 entry with +0x3d set that matches Server
     // (same +0x64 and Id when +0x64 is not empty, else same Address and Port when Port is not
     // zero); +0x25c - 1.
     void RemovePendingDirect(ServerInfo const& server);
-    // .text:005abde0 (RET 4) -- the same match over +0x170, any entry, no count change.
+    // The same match over +0x170, any entry, no count change.
     void RemoveRetryDirect(ServerInfo const& server);
-    bool IsKnownLogin(ServerInfo const& server) const;  // .text:005a9950
-    unsigned int GetLoginTime(ServerInfo const& server); // .text:005a9970
-    void SetSelectCharacterName(wchar_t const* name);    // .text:005ab3e0
+    bool IsKnownLogin(ServerInfo const& server) const;
+    unsigned int GetLoginTime(ServerInfo const& server);
+    void SetSelectCharacterName(wchar_t const* name);
 
     // The character list (+0x1b4) walks. Each walks from the head and returns the record, or
     // null at the end of the list (retail's FindCharacterByName has no end test and faults).
     CharacterSet::CharacterInfo* FindCharacterByName(wchar_t const* name); // .text:005aad30
-    CharacterSet::CharacterInfo* FindCharacterByID(CharacterID const& charID); // .text:005aace0
-    CharacterSet::CharacterInfo* FindRestartCharacter();                   // .text:005aad80
-    CharacterSet::CharacterInfo* FindAutoSaveCharacter();                  // .text:005aadb0
+    CharacterSet::CharacterInfo* FindCharacterByID(CharacterID const& charID);
+    CharacterSet::CharacterInfo* FindRestartCharacter();
+    CharacterSet::CharacterInfo* FindAutoSaveCharacter();
     // .text:005aade0 -- Factions (+0x1d8) emptied, then refilled with a copy of every NewChar
     // [Faction] record (NewChar::TheDB slot 4 ForEachFaction, callback LAB_005aaee0). Always
     // true. Callers: PageCharacterSelect Create (0x0056829e) / delete failure (0x00569e33),
@@ -235,17 +235,17 @@ public:
     bool SelectAutoCharacter();                                             // .text:005ab0f0
     // The record whose Id == CharId (CHARACTER_ID operator==), then SelectCharacter; with no
     // match SelectCharacter(0), i.e. false.
-    bool SelectCharacterByID(CharacterID const& charID);                  // .text:005ab1f0
+    bool SelectCharacterByID(CharacterID const& charID);
     // IServer::CharacterSelect, wait for the answer (+0x21c), then copy the record into the
     // player globals (Player.cpp) and its name into DAT_006732f0.
     bool SelectCharacter(CharacterSet::CharacterInfo* info);               // .text:005ab250
     // IClient slot 14 (LAB_005a8240): the CharacterSelect answer -- +0x21c = 1 and the
     // response fields (Player.cpp NotifyCharacterSelectComplete).
     void OnCharacterSelectResponse(ServerCharSelectVerifiedInfo const& response); // .text:005ab380
-    void SetListServerHost(char const* host);       // .text:005ab400
-    void SetListServerPort(unsigned int port);      // .text:005ab4b0
-    void SetAppGUID(GUID& guid);                    // .text:005ac2a0
-    void LoadConfig(char const* iniPath);           // .text:005a82d0
+    void SetListServerHost(char const* host);
+    void SetListServerPort(unsigned int port);
+    void SetAppGUID(GUID& guid);
+    void LoadConfig(char const* iniPath);
 
     // m_CurrentServer itself (GetCurrentServer hands out a copy).
     ServerInfo const& GetCurrentServerRef() const { return m_CurrentServer; }
@@ -265,56 +265,55 @@ public:
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    ServerInfo m_CurrentServer;                      // +0x94
+    ServerInfo m_CurrentServer;
     std::wstring m_ServerPassword;                    // +0x130 handed to IServer::Connect
     std::vector<ServerInfo> m_Servers;               // +0x140 searched by FindServer
     std::vector<ServerInfo> m_DirectServers;         // +0x150 copied into +0x160 on reset
-    std::vector<ServerInfo> m_PendingDirectServers;           // +0x160
-    std::vector<ServerInfo> m_RetryDirectServers;           // +0x170
-    float m_ConnectTimeout;                              // +0x180 90.0f (DAT_005e64c0)
+    std::vector<ServerInfo> m_PendingDirectServers;
+    std::vector<ServerInfo> m_RetryDirectServers;
+    float m_ConnectTimeout;
     unsigned char m_ConnectedFlag;                       // +0x184 set by OnConnectResponse
     std::wstring m_LoginName;                         // +0x188 L"SinglePlayer"
-    std::wstring m_LoginPassword;                     // +0x198
+    std::wstring m_LoginPassword;
     unsigned char m_CreateAccount;                   // +0x1a8 SLoginInfo+0xc0
-    float m_LoginTimeout;                              // +0x1ac 50000.0f (DAT_005e64c4)
+    float m_LoginTimeout;
     unsigned char m_LoginResponse;                   // +0x1b0 set by OnLoginResponse
     unsigned char m_LoginStatus;                      // +0x1b1 5 at construction, 3 = accepted
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // +0x1b4 filled by FUN_005aa9c0
     // The original has a dword here (+0x1c8) that nothing writes or reads.
 public:
-    unsigned int SaveFailureCount;                  // +0x1cc FUN_005aa9c0 (.text:005aac82)
+    unsigned int SaveFailureCount;
 private:
-    float m_CharacterInfoTimeout;                              // +0x1d0 3000.0f (DAT_005e64c8)
-    unsigned char m_CharacterInfoArrived;            // +0x1d4
+    float m_CharacterInfoTimeout;
+    unsigned char m_CharacterInfoArrived;
     // +0x1d8 -- a copy of every NewChar [Faction] record (0x50 bytes each, NewCharFaction,
     // NewCharDB.h), rebuilt by ReloadFactions (FUN_005aade0); element copy FUN_005af120,
     // destructor FUN_005af7f0.
-    std::vector<NewCharFaction> m_Factions;          // +0x1d8
+    std::vector<NewCharFaction> m_Factions;
     wchar_t m_SelectCharacterName[24];                // +0x1e8 [Login] char (FUN_005ab3e0)
-    float m_CharacterSelectTimeout;                              // +0x218 3000.0f (DAT_005e64cc)
+    float m_CharacterSelectTimeout;
     unsigned char m_CharacterSelectResponse;                      // +0x21c CharacterSelect answered (005ab385)
     std::string m_ListServerHost;                     // +0x220 "FLListServer2"
-    unsigned int m_ListServerPort;                    // +0x230 0x708a
-    CGunWrapper* m_Gun;                               // +0x234
-    unsigned char m_ServerListChanged;                      // +0x238
-    unsigned int m_ServerListPage;                       // +0x23c
-    unsigned char m_ServerListRequestPending;                      // +0x240
-    FLoginHistory m_Logins;                           // +0x244
-    unsigned int m_InFlightDirectEnums;                       // +0x25c
+    unsigned int m_ListServerPort;
+    CGunWrapper* m_Gun;
+    unsigned char m_ServerListChanged;
+    unsigned int m_ServerListPage;
+    unsigned char m_ServerListRequestPending;
+    FLoginHistory m_Logins;
+    unsigned int m_InFlightDirectEnums;
 };
 
-// .data:0067e7b8
 extern CLoginMgr g_LoginMgr;
 
 // Connect-state globals next to the context in retail .data.
-extern bool g_ServerDisconnected;   // DAT_0067ecbe
-extern bool g_ServerConnected;      // DAT_0067ecbf
+extern bool g_ServerDisconnected;
+extern bool g_ServerConnected;
 extern bool g_CommandLineG;         // DAT_0067ecc0 ("+G", Main.cpp)
-extern IServer* g_Server;            // DAT_0067ecd0
-extern IChatServer* g_ChatServer;     // DAT_0067ecd4
+extern IServer* g_Server;
+extern IChatServer* g_ChatServer;
 extern long g_ConnectResult;         // DAT_0067ea50 (HandleConnectError)
-extern bool g_WaitingForServer;     // DAT_0067ea54
+extern bool g_WaitingForServer;
 extern char g_LocalServerDll[32];    // .data:00615aec "Server.dll", [Freelancer] local_server
 
 // The LAN / INTERNET pick of TypeSelect's multiplayer prompt: the first is set to 1, the second
@@ -336,7 +335,7 @@ enum ServerWaitResult : int
     SERVER_WAIT_NAME_REFUSED = 4,    // CreateNewCharacter only: no character came back
 };
 
-// FUN_005a89b0 -- pump the server until *bResponse is set, the connection drops or the
+// Pump the server until *bResponse is set, the connection drops or the
 // timeout (SpTimeout in single player, MpTimeout otherwise) runs out; a connect error recorded
 // by HandleConnectError ends it too.
 ServerWaitResult WaitForServerResponse(unsigned char* response, float mpTimeout, float spTimeout);

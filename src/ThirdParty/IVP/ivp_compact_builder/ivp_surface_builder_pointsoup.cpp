@@ -64,7 +64,7 @@ namespace
         {
         }
 
-        // FUN_0636cfe0.
+        // Retail: 0x0636cfe0
         int Compare(void* Elem0, void* Elem1) override
         {
             return IVP_PointHashCompare(Elem0, Elem1);
@@ -120,8 +120,9 @@ float IVP_SurMan_PS_Plane::get_area_size() const
     return Sum;
 }
 
-// FUN_0636bdc0: sum += (dz^2 + dy^2) + dx^2 with
+// Sum += (dz^2 + dy^2) + dx^2 with
 // d = p_i - p_(i+1)%n, all on the x87 stack starting from 0.0f.
+// Retail: 0x0636bdc0
 double IVP_SurMan_PS_Plane::get_qlen_of_all_edges() const
 {
     double Sum = 0.0;
@@ -143,9 +144,10 @@ double IVP_SurMan_PS_Plane::get_qlen_of_all_edges() const
 // IVP_SurfaceBuilder_Pointsoup
 // ---------------------------------------------------------------------------
 
-// FUN_0636b770: the index of the first point whose x, y and z compare equal
+// The index of the first point whose x, y and z compare equal
 // (equal or unordered), or 0
 // when there is none -- index 0 and "not found" are the same answer.
+// Retail: 0x0636b770
 int32_t IVP_SurfaceBuilder_Pointsoup::point_index(const IVP_U_Float_Point* Array, int32_t Count, const IVP_U_Float_Point* Point)
 {
     for (int32_t I = 0; I < Count; ++I)
@@ -158,9 +160,10 @@ int32_t IVP_SurfaceBuilder_Pointsoup::point_index(const IVP_U_Float_Point* Array
     return 0;
 }
 
-// FUN_0636b7c0: the first line (ushort pair) equal
+// The first line (ushort pair) equal
 // to (A, B) -> *Revert = 0, or to (B, A) -> *Revert = 1; returns its index,
 // or 0 with *Revert untouched when there is none.
+// Retail: 0x0636b7c0
 int32_t IVP_SurfaceBuilder_Pointsoup::line_index(const void* Lines, int32_t Count, int32_t A, int32_t B, uint8_t* Revert)
 {
     const IVP_Template_Line* const LineArray = static_cast<const IVP_Template_Line*>(Lines);
@@ -182,7 +185,6 @@ int32_t IVP_SurfaceBuilder_Pointsoup::line_index(const void* Lines, int32_t Coun
     return 0;
 }
 
-// FUN_0636b830.
 // Template points: operator new(n * 0x10); each input point is appended when
 // point_index returns 0 (a point equal to template point 0 is therefore
 // appended again, as retail). Lines: one per distinct point pair of every
@@ -193,6 +195,7 @@ int32_t IVP_SurfaceBuilder_Pointsoup::line_index(const void* Lines, int32_t Coun
 // templ, normal x / y / z, lines = calloc(n, 2), revert_line = operator new(n),
 // point indices of the outline (calloc(n + 1, 2), closed by idx[n] = idx[0]),
 // lines[k] = line_index(idx[k], idx[k + 1]) and revert_line[k] = 1 - revert.
+// Retail: 0x0636b830
 IVP_Template_Polygon* IVP_SurfaceBuilder_Pointsoup::planes_to_template(IVP_U_Vector<IVP_U_Float_Point>* Points,
     IVP_U_Vector<IVP_SurMan_PS_Plane>* Planes)
 {
@@ -436,7 +439,6 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::try_to_build_convex_ledge_from_
     return Ledge;
 }
 
-// FUN_0636c260.
 // Points are deduplicated (stack FPointsoupPointHash(0x400)) into a reduced
 // vector (malloc(n * 4), memsize n) and a double array calloc(n * 4, 8),
 // 3 doubles per point. Loop: "qhull Qs Pp C-0 W1e-14 E1.0e-18" while the
@@ -452,6 +454,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::try_to_build_convex_ledge_from_
 // recurse into convert_pointsoup_to_compact_ledge (single triangle), fewer
 // end the loop; it repeats while joggle < 0.02f (or unordered).
 // End: qh_freeqhull(!qh_ALL), qh_memfreeshort, the arrays freed.
+// Retail: 0x0636c260
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge_internal(
     IVP_U_Vector<IVP_U_Float_Point>* Points)
 {
@@ -668,7 +671,7 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::single_tri_to_compact_ledge(con
     const IVP_Compact_Ledge* const Template = GPointsoupTriangleTemplate;
     const uint32_t SizeWord = Template->SizeAndFlags;
     const unsigned Size = (SizeWord >> 8) << 4;
-    IVP_Compact_Ledge* const Copy = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(Size, 0x10)); // FUN_06343fc0
+    IVP_Compact_Ledge* const Copy = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(Size, 0x10));
     std::memcpy(Copy, GPointsoupTriangleTemplate, Size);
 
     IVP_U_Float_Point* const Out = Copy->GetPointArray();
@@ -684,9 +687,10 @@ IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::single_tri_to_compact_ledge(con
     return Copy;
 }
 
-// FUN_0636c9a0: the x87 precision control is set to 64-bit (OR 0x300) and
+// The x87 precision control is set to 64-bit (OR 0x300) and
 // not restored; fewer than 3
 // points -> null; exactly 3 -> single_tri_to_compact_ledge; else the qhull path.
+// Retail: 0x0636c9a0
 IVP_Compact_Ledge* IVP_SurfaceBuilder_Pointsoup::convert_pointsoup_to_compact_ledge(IVP_U_Vector<IVP_U_Float_Point>* Points)
 {
     _control87(_PC_64, _MCW_PC);
@@ -706,7 +710,7 @@ void IVP_SurfaceBuilder_Pointsoup::Cleanup()
 {
     if (GPointsoupTriangleTemplate != nullptr)
     {
-        ivp_free_aligned(GPointsoupTriangleTemplate); // FUN_06343ff0
+        ivp_free_aligned(GPointsoupTriangleTemplate);
     }
     GPointsoupTriangleTemplate = nullptr;
 }
@@ -728,7 +732,7 @@ FLedgeConvexHullBuilder::FLedgeConvexHullBuilder()
 {
 }
 
-// FUN_0636cf70.
+// Retail: 0x0636cf70
 IVP_Compact_Ledge* FLedgeConvexHullBuilder::Build()
 {
     BuildHull();

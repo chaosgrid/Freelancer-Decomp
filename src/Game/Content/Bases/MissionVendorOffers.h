@@ -1,7 +1,7 @@
 // The mission offers a bar character or a mission vendor makes from random missions. The code is
 // in MissionVendorOffers.cpp.
 //
-// Retail: Content.dll, TU35 (06f041c0-06f04be0).
+// Retail: Content.dll.
 
 #pragma once
 

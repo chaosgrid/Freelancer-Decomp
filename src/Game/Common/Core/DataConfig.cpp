@@ -7,22 +7,22 @@
 
 #include "Common/DataConfig.h"
 #include "Common/Archetype.h"  // Archetype::Load* / Free / FreeExplosions
-#include "Common/Fuse.h"      // FuseDB
+#include "Common/Fuse.h"
 #include "Common/PetalInterfaceDatabase.h"  // PetalDB_*
 #include "Common/WeaponModDB.h"  // WeaponModDB_*
 #include "Common/BaseData.h"       // BaseDataList_*
-#include "Common/Constants.h"      // ReadConstants
+#include "Common/Constants.h"
 #include "Common/GoodList.h"       // GoodList_*
-#include "Common/Loadout.h"        // Loadout
+#include "Common/Loadout.h"
 #include "Common/INIReader.h"        // INI_Reader
-#include "Common/CmnMisc.h"       // GetFileSysPath
-#include "Common/NewCharDB.h"    // NewChar::TheDB
-#include "Common/PubStateGraph.h"  // pub::StateGraph
-#include "Common/RTCSlider.h"    // RtcSlider
-#include "Common/Reputation.h" // Reputation::Startup / Shutdown
-#include "Common/Universe.h"   // Universe::Startup / Shutdown
-#include "DALib/DALib.h"             // DALib::g_Data
-#include "DACOM/DACOM.h"             // FDUMP
+#include "Common/CmnMisc.h"
+#include "Common/NewCharDB.h"
+#include "Common/PubStateGraph.h"
+#include "Common/RTCSlider.h"
+#include "Common/Reputation.h"
+#include "Common/Universe.h"
+#include "DALib/DALib.h"
+#include "DACOM/DACOM.h"
 
 // Helpers local to this file.
 namespace

@@ -19,22 +19,22 @@
 #include "StaticCamera.h"
 #include "DockingCamera.h"
 #include "DeathCamera.h"
-#include "Space/SpaceApp.h"       // g_SpaceApp (DAT_00678b98)
+#include "Space/SpaceApp.h"
 #include "Space/PlayerSpawn.h"
-#include "Space/Objects/GameObj.h" // CloseRearAndTurretViewsForDocking (FUN_00549e30)
-#include "Space/Objects/ClientShipGameobj.h" // CClientShipGameobj::HandleEquipMsg (SpaceSendCommand)
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientShipGameobj.h"
 #include "Network/ServerConnect.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Common/Mouse.h"
 #include "Core/Globals.h"         // g_Client.window (DAT_0067eca0)
 #include "Core/RenderMgr.h"       // g_RenderSurfaceWidth/Height
 #include "Space/PlayerBehavior.h" // GetPlayerObjRW (the DAT_00679744 - 8 read, FUN_0054baf0)
-#include "Space/Environment/StarSys.h"        // StarSysGetFogColor (FUN_005552e0)
+#include "Space/Environment/StarSys.h"
 #include "Core/Widescreen.h"      // port-only (Hor+)
 
 #include "DACOM/DACOM.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/IObjInspectImpl.h"    // IObjRW (NotifyCinematicView)
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer::SPRequestInvincibility (DAT_0067ecd0 slot 57)
 #include "Server/IServerTypes.h"
@@ -54,13 +54,13 @@ unsigned char g_SpaceCameraSwitched = 1;
 namespace
 {
     // The base ctor's literals.
-    const double HALF_FOV_X_RADIANS = 0.6108652334660292; // DAT_005c8938
-    const float  INVERSE_ASPECT = 0.75f;                // DAT_005c8930
-    const double RADIANS_TO_DEGREES = 57.29577791868205; // DAT_005c8928
+    const double HALF_FOV_X_RADIANS = 0.6108652334660292;
+    const float  INVERSE_ASPECT = 0.75f;
+    const double RADIANS_TO_DEGREES = 57.29577791868205;
     const float  HALF_FOV_X_DEGREES = 35.0f;
     const float  DEFAULT_ASPECT = 1.3333334f;
-    const float  DEFAULT_Z_NEAR = 3.0f;                  // DAT_00610530
-    const float  DEFAULT_Z_FAR = 250000.0f;              // DAT_00610534
+    const float  DEFAULT_Z_NEAR = 3.0f;
+    const float  DEFAULT_Z_FAR = 250000.0f;
     const float  DEFAULT_HALF_WIDTH = 320.0f;
     const float  DEFAULT_HALF_HEIGHT = 240.0f;
 
@@ -186,9 +186,9 @@ void CSpaceCamera::SetNearFar(float zNear, float zFar)
     ZFar = zFar;
 }
 
+// Retail: 0x0040fd60
 bool CSpaceCamera::SetViewport(const int* viewRect4)
 {
-    // FUN_0040fd60 (thiscall, RET 4).
     Viewport[0] = viewRect4[0];
     Viewport[1] = viewRect4[1];
     Viewport[2] = viewRect4[2];
@@ -254,9 +254,9 @@ void CSpaceCamera::Construct()
 
     Aspect = DEFAULT_ASPECT;
     HalfWidth = DEFAULT_HALF_WIDTH;
-    ZNear = DEFAULT_Z_NEAR;           // DAT_00610530
+    ZNear = DEFAULT_Z_NEAR;
     HalfHeight = DEFAULT_HALF_HEIGHT;
-    ZFar = DEFAULT_Z_FAR;             // DAT_00610534
+    ZFar = DEFAULT_Z_FAR;
     HalfFovXDeg = HALF_FOV_X_DEGREES;
 
     // X plane and XScale against the unrounded tangent; the Y plane and YScale against the
@@ -351,7 +351,7 @@ void CSpaceApp::InstallCamera(CGameCamera* newCam, bool force)
     }
 
     g_SpaceApp.m_ActiveCamera = newCam;
-    SetClientSoundListenerObject(newCam); // FUN_0040f140
+    SetClientSoundListenerObject(newCam);
 
     Transform current;
     if (newCam != nullptr)
@@ -509,9 +509,9 @@ CGameCamera* CSpaceApp::GetActiveCamera()
     return g_SpaceApp.m_ActiveCamera;
 }
 
+// Retail: 0x0054bd50
 void CSpaceApp::RaiseActiveCameraCut()
 {
-    // FUN_0054bd50.
     if (g_SpaceApp.m_ActiveCamera != nullptr)
         g_SpaceApp.m_ActiveCamera->RaiseCut();
 }
@@ -594,19 +594,16 @@ bool CSpaceApp::IsInitInProgress()
 
 CGameCamera* GetFirstPersonSpaceCamera()
 {
-    // FUN_0054bc30: 0x00678ba4.
     return CSpaceApp::CameraForSlot(SPACE_CAMERA_FIRST_PERSON);
 }
 
 CGameCamera* GetThirdPersonSpaceCamera()
 {
-    // FUN_0054bc40: 0x00678d48.
     return CSpaceApp::CameraForSlot(SPACE_CAMERA_THIRD_PERSON);
 }
 
 CGameCamera* GetTurretSpaceCamera()
 {
-    // FUN_0054bc50: 0x00678f60.
     return CSpaceApp::CameraForSlot(SPACE_CAMERA_TURRET);
 }
 
@@ -629,7 +626,7 @@ void NotifyCinematicView(bool active)
 {
     // Port-only helper for 0x0051e615 / 0x0051e6f1 (script camera) and 0x0051e93f / 0x0051e985
     // (static camera).
-    IObjRW* const ship = GetPlayerObjRW(); // FUN_0054baf0
+    IObjRW* const ship = GetPlayerObjRW();
     if (ship == nullptr)
         return;
 
@@ -682,15 +679,15 @@ void CSpaceApp::SetupScriptCamera(IObjRW* object, const Transform* transform, co
     g_SpaceApp.m_ScriptCameraLatch = 1;
 }
 
+// Retail: 0x0054bc90
 bool CSpaceApp::GetScriptCameraLatch()
 {
-    // FUN_0054bc90.
     return g_SpaceApp.m_ScriptCameraLatch != 0;
 }
 
+// Retail: 0x0054bc10
 void CSpaceApp::RequestCameraMode(const char* modeName)
 {
-    // FUN_0054bc10.
     if (!g_SpaceApp.m_CameraReady)
         return;
     SwitchCameraMode(modeName, nullptr);
@@ -746,12 +743,12 @@ float DACOM_API CSpaceCamera::GetAspect()
 
 double DACOM_API CSpaceCamera::GetXScaleOverNear()
 {
-    return (double)XScale / ZNear; // LAB_0040f4d0
+    return (double)XScale / ZNear;
 }
 
 double DACOM_API CSpaceCamera::GetYScaleOverNear()
 {
-    return (double)YScale / ZNear; // LAB_0040f4e0
+    return (double)YScale / ZNear;
 }
 
 int DACOM_API CSpaceCamera::Project(float* outX, float* outY, float* outZ, const Vector* world)
@@ -870,9 +867,9 @@ int DACOM_API CSpaceCamera::ProjectVec(Vector* outXYZ, const Vector* world)
     return Project(&outXYZ->x, &outXYZ->y, &outXYZ->z, world);
 }
 
+// Retail: 0x0040f5d0
 void CSpaceCamera::GetVelocity(Vector* out)
 {
-    // LAB_0040f5d0.
     out->x = 0.0f;
     out->y = 0.0f;
     out->z = 0.0f;

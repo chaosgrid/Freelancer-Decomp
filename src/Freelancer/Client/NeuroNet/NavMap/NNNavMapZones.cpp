@@ -19,7 +19,7 @@
 #include "Common/Fonts/FontString.h"            // Font::String (FUN_004144b0 ...)
 #include "Core/GameOptions.h"           // GetGameOption (FUN_005792b0)
 #include "Core/RenderMgr.h"              // g_RenderSurfaceWidth / Height
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped
+#include "Core/FrameTimer.h"
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "Space/HUD/HUDTarget.h"             // HUDShipOfObjRw (FUN_00543320)
 #include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
@@ -41,11 +41,11 @@
 #include "Common/Object.h"
 #include "Common/Csys.h"            // Acquire3DMathEngine (FUN_005b73e0), Transform
 #include "Common/IObjInspectImpl.h"           // IObjRW
-#include "Common/Reputation.h"      // Reputation::Vibe::GetGroupFeelingsTowards
+#include "Common/Reputation.h"
 #include "Common/CmnMisc.h"            // SinglePlayer
 #include "Common/Universe.h"
 #include "DALib/DALib.h"                  // DALib::g_Engine / g_Pipeline
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"         // IEngine
 #include "Common/Fonts/IFont.h"                   // IFont
 #include "Render/IRenderPipeline.h"
@@ -72,24 +72,24 @@ namespace
     // DAT_005c75e8 (double).
     double const NAV_MAP_HALF_D = 0.5;
     // DAT_005d3d30 -- a trade lane animation frame lasts 1/15 s.
-    float const NAV_MAP_TRADE_LANE_FRAME_TIME = 0.06666667014360428f; // 0x3d888889
+    float const NAV_MAP_TRADE_LANE_FRAME_TIME = 0.06666667014360428f;
     // DAT_005d3e98 / DAT_005d3e94 / DAT_005d3e90 -- the trade lane half width from the zoom.
-    float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;  // 0x3e06bca2
-    float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f; // 0x3b03126f
-    float const NAV_MAP_LANE_WIDTH_BASE = 0.003000000026077032f;   // 0x3b449ba6
+    float const NAV_MAP_LANE_WIDTH_PER_ZOOM = 0.1315789520740509f;
+    float const NAV_MAP_LANE_WIDTH_SCALE = 0.0020000000949949026f;
+    float const NAV_MAP_LANE_WIDTH_BASE = 0.003000000026077032f;
     // DAT_005d3f04 / DAT_005d3f00 -- pi/16 and pi/8 as floats (the zone outlines' steps).
-    float const NAV_MAP_STEP32 = 0.19634954631328583f; // 0x3e490fdb
-    float const NAV_MAP_STEP16 = 0.39269909262657166f; // 0x3ec90fdb
+    float const NAV_MAP_STEP32 = 0.19634954631328583f;
+    float const NAV_MAP_STEP16 = 0.39269909262657166f;
     // DAT_005d29b0 -- the terrain texture's scale per zoom.
-    float const NAV_MAP_TERRAIN_UV_SCALE = 0.09000000357627869f; // 0x3db851ec
+    float const NAV_MAP_TERRAIN_UV_SCALE = 0.09000000357627869f;
     // DAT_005d3f0c / DAT_005d3f08 -- the terrain alpha during a transition: 191 / zoom + 64.
     float const NAV_MAP_TERRAIN_ALPHA_SPAN = 191.0f;
     float const NAV_MAP_TERRAIN_ALPHA_BASE = 64.0f;
     // DAT_005ca220 -- the brightening of a 0x8000 zone's colour.
     float const NAV_MAP_ZONE_COLOUR_BOOST = 1.5f;
     // DAT_005d2e2c / DAT_005d2e30 -- the hostile / friendly bounds of the zone filter.
-    float const NAV_MAP_HOSTILE_FEEL = -0.6000000238418579f; // 0xbf19999a
-    float const NAV_MAP_FRIENDLY_FEEL = 0.6000000238418579f; // 0x3f19999a
+    float const NAV_MAP_HOSTILE_FEEL = -0.6000000238418579f;
+    float const NAV_MAP_FRIENDLY_FEEL = 0.6000000238418579f;
 
     // The render-state and texture-stage tables at 0x005d2e34 / 0x005d2e4c / 0x005d2e5c /
     // 0x005d2e94 ({state, value} pairs up to a zero state).
@@ -116,7 +116,7 @@ namespace
     {
         IRenderPipeline* const pipeline = DALib::g_Pipeline;
         for (NavMapStatePair const* pair = table; pair->State != 0; ++pair)
-            pipeline->SetTextureStageState(stage, pair->State, pair->Value); // +0xf8
+            pipeline->SetTextureStageState(stage, pair->State, pair->Value);
     }
 
     // The lighting (D3DRS_LIGHTING, 0x89) saver the three pipeline drawers hold on the stack
@@ -211,13 +211,13 @@ namespace
     // themselves.
     void BeginOutlineBatch()
     {
-        Win3DDisable(WIN3D_LIGHTING_CAP); // FUN_00421ed0
+        Win3DDisable(WIN3D_LIGHTING_CAP);
         Win3DDisable(WIN3D_DEPTH_TEST);
         Win3DDisable(WIN3D_CULL_FACE);
         Win3DDisable(WIN3D_TEXTURE2D);
-        Win3DEnable(WIN3D_BLEND);        // FUN_00421dd0
-        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA); // FUN_004220c0
-        Win3DBegin(WIN3D_TRIANGLES);     // FUN_00421670(4)
+        Win3DEnable(WIN3D_BLEND);
+        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+        Win3DBegin(WIN3D_TRIANGLES);
     }
 
     // The map frame the zone / lane builders share (FUN_00498bd0, FUN_0049b600,
@@ -390,7 +390,7 @@ void CNNNavMap::DrawZoneShading()
     int const mode = g_NavMapFilterMode;
     if (mode != NAV_MAP_FILTER_POLITICAL && mode != NAV_MAP_FILTER_PATROL && mode != NAV_MAP_FILTER_MISSION && mode != NAV_MAP_FILTER_MINEABLE)
         return;
-    bool const rebuilt = BuildZoneShading(); // FUN_0049c740
+    bool const rebuilt = BuildZoneShading();
     if (m_ShadeVertexCount == 0)
         return;
 
@@ -425,9 +425,9 @@ void CNNNavMap::DrawZoneShading()
     ApplyRenderStates(g_NavMapRsOff);
 }
 
+// Retail: 0x0049c740
 bool CNNNavMap::BuildZoneShading()
 {
-    // FUN_0049c740.
     int const missionZoneCount = static_cast<int>(m_MissionZoneIDs.size());
     std::list<Universe::SystemZone> const* const zones = m_CurrentSystem->GetZones(); // ISystem +0x18
     BestPathGetFirst(); // FUN_004c5040 -- its answer is not used
@@ -473,7 +473,7 @@ bool CNNNavMap::BuildZoneShading()
     m_ShadeVertexCount = 0;
     m_ShadeIndexCount = 0;
     NavMapFrame const frame = MakeZoneFrame(this);
-    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 (DAT_0061226c)
+    int const playerVibe = GetPlayerRepVibe();
 
     for (std::list<Universe::SystemZone>::const_iterator it = zones->begin(); it != zones->end(); ++it)
     {
@@ -542,7 +542,7 @@ bool CNNNavMap::BuildZoneShading()
         // The colour by feeling (amber in mode 5), at half alpha outside
         // modes 1 / 2.
         unsigned long colourDword = 0;
-        NNReputationColorARGB(&colourDword, feel); // FUN_0045a650
+        NNReputationColorARGB(&colourDword, feel);
         if (mode == NAV_MAP_FILTER_MINEABLE)
             colourDword = g_NNPaletteAmber;
         unsigned char rgba[4];
@@ -745,10 +745,10 @@ bool CNNNavMap::BuildZoneShading()
 // The terrain patches
 // ----------------------------------------------------------------------------------------
 
+// Retail: 0x0049c260
 void CNNNavMap::DrawTerrainPatches()
 {
-    // FUN_0049c260.
-    bool const rebuilt = BuildTerrainPatches(); // FUN_0049b600
+    bool const rebuilt = BuildTerrainPatches();
     if (m_TerrainVertexCount == 0)
         return;
 
@@ -799,9 +799,9 @@ void CNNNavMap::DrawTerrainPatches()
     ApplyRenderStates(g_NavMapRsOff);
 }
 
+// Retail: 0x0049b600
 bool CNNNavMap::BuildTerrainPatches()
 {
-    // FUN_0049b600.
     int const zoneCount = static_cast<int>(m_MapZones.size());
 
     // Nothing moved -- once a second (DAT_005d2ecc) count the visited
@@ -1045,7 +1045,7 @@ void CNNNavMap::DrawTradeLanes()
             m_TradeLaneFrame = 0;
     }
 
-    bool const rebuilt = BuildTradeLanes(); // FUN_00498bd0
+    bool const rebuilt = BuildTradeLanes();
     if (m_TradeLaneVertexCount == 0)
         return;
 
@@ -1202,7 +1202,7 @@ void CNNNavMap::DrawZoneOutlines()
     half.z = m_MapSize.z * NAV_MAP_HALF;
     Vector const zero = {0.0f, 0.0f, 0.0f};
     Vector corner;
-    Win3DVec3Sub(&corner, &zero, &half); // FUN_00423b60
+    Win3DVec3Sub(&corner, &zero, &half);
     float const zoomM1 = static_cast<float>(static_cast<double>(m_ZoomScale) - 1.0);
     float const growX = static_cast<float>(static_cast<double>(m_MapSize.x * NAV_MAP_HALF) *
                                            static_cast<double>(zoomM1));
@@ -1219,7 +1219,7 @@ void CNNNavMap::DrawZoneOutlines()
     panZoom.y = static_cast<float>(static_cast<double>(m_PanOffset.y) * static_cast<double>(m_ZoomScale));
     panZoom.z = static_cast<float>(static_cast<double>(m_PanOffset.z) * static_cast<double>(m_ZoomScale));
     Vector origin;
-    Win3DVec3Add(&origin, &shifted, &panZoom); // FUN_00423b30
+    Win3DVec3Add(&origin, &shifted, &panZoom);
     NavMapFrame frame;
     frame.Origin = origin;
     frame.Size[0] = static_cast<float>(static_cast<double>(m_MapSize.x) * static_cast<double>(m_ZoomScale));
@@ -1330,7 +1330,7 @@ void CNNNavMap::DrawZoneOutlines()
                 from = points[index];
                 Vector to;
                 to = points[index + 1];
-                NavMapDrawBand(&from.x, &to.x, centre, edge, NAV_MAP_OUTLINE_WIDTH); // FUN_00498470
+                NavMapDrawBand(&from.x, &to.x, centre, edge, NAV_MAP_OUTLINE_WIDTH);
             }
             Vector last;
             last = points[pointCount - 1];
@@ -1345,7 +1345,7 @@ void CNNNavMap::DrawZoneOutlines()
         if (batchPoints >= NAV_MAP_OUTLINE_BATCH_POINTS)
         {
             batchPoints = 0;
-            Win3DEnd(); // FUN_00421690
+            Win3DEnd();
             BeginOutlineBatch();
         }
     }

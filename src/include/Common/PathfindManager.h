@@ -8,10 +8,10 @@
 #pragma once
 
 #include "Exports.h"
-#include "INIReader.h"      // Vector
+#include "INIReader.h"
 #include "Csys.h"     // Matrix
-#include "Common/Geometry.h" // ZoneFrame (UserZone::Box)
-#include "AISteer.h"  // ObstacleAvoidance, IBehaviorManager
+#include "Common/Geometry.h"
+#include "AISteer.h"
 
 #include <cstddef>
 
@@ -101,12 +101,10 @@ public:
         unsigned int TargetKey;  // +0x54  mode 2 object id (IObjDB::FindByID(&targetKey) via Owner+0xEC)
     };
 
-    // FUN_062db3b0. Not exported.
+    // Not exported.
     explicit PathfindManager(IBehaviorManager* newOwner);
 
-    // 0x062db820 ?clear_user_zone@PathfindManager@@QAEXXZ
     COMMON_API void ClearUserZone();  // retail: clear_user_zone
-    // 0x062db800 ?submit_user_zone@PathfindManager@@QAEXABUUserZone@1@@Z
     COMMON_API void SubmitUserZone(UserZone const& zone);  // retail: submit_user_zone
     // 0x062c5ac0 ?get_user_zone@PathfindManager@@QAE_NAAUUserZone@1@@Z (non-const: QAE)
     COMMON_API bool GetUserZone(UserZone& outZone);  // retail: get_user_zone
@@ -143,22 +141,22 @@ public:
     // m_AvoidPointAllowed set) UpdateShipHeadingBlend and the ObstacleAvoidance tick on its own period.
     void Update(float dt);
 
-    // FUN_062dd580, not exported, __thiscall, RET 0. Rebuilds the +0x214 record: a point
+    // Not exported, __thiscall, RET 0. Rebuilds the +0x214 record: a point
     // from SelectAvoidancePoint (m_AvoidRecordKind = 2), else for owner types in 0x130000 a nudge
     // direction from SelectObstacleDirection (m_AvoidRecordKind = 1, the obstacle watched in
     // m_AvoidObstacleWatcher), else nothing (m_AvoidRecordKind = 0).
     void RefreshAvoidance();
 
-    // FUN_062dda10, not exported, __thiscall, RET 0xc. 0 with *OutPoint / *OutScale /
+    // Not exported, __thiscall, RET 0xc. 0 with *OutPoint / *OutScale /
     // *OutKind filled (kind 2 = user-zone exit, 3 = obstacle reaction, 1 = avoidance
     // point), 2 when nothing applies (*OutKind then 0 on the avoidance path).
     int SelectAvoidancePoint(Vector* outPoint, float* outScale, AvoidSource* outKind);
 
-    // FUN_062de050, not exported, __thiscall, RET 0xc. 0 with a nudge direction and the
+    // Not exported, __thiscall, RET 0xc. 0 with a nudge direction and the
     // obstacle it avoids (m_NudgeObstacleFound = 1, m_NudgeObstacleID = its id), 2 otherwise.
     int SelectObstacleDirection(Vector* outDirection, IObjRW** outObstacle, unsigned excludeID);
 
-    // FUN_062db830, not exported, __thiscall, RET 8 (the second stack argument is a float*
+    // Not exported, __thiscall, RET 8 (the second stack argument is a float*
     // the body never reads; dropped). Is ProbePoint inside the user zone? A zone that is not
     // active (m_UserZoneActive clear) admits everything; Invert flips the answer.
     bool UserZoneContainsPoint(Vector const* probePoint);
@@ -168,14 +166,13 @@ public:
     // Invert is set) in *OutDir, 2 when the zone is inactive or does not apply.
     int GetUserZoneApproachDirection(Vector* outDir);
 
-    // FUN_062dc840, not exported, __thiscall. Resets Reaction, then picks the obstacle whose deflection capsule
+    // Not exported, __thiscall. Resets Reaction, then picks the obstacle whose deflection capsule
     // (padded by 750 / 250 and m_CoastDistanceFrom300) holds the ship and lies closest to the target from
     // the own scan list and a 20000-radius spatial query; commits a State 1 escape or asks
     // NudgeObstaclePathPoint for a deflection point (State 0). 4 = nothing reacts, 0 = a commit,
     // otherwise NudgeObstaclePathPoint's non-zero result. Definition: ObstacleAvoidance.cpp.
     int ClassifyObstaclePhase();
 
-    // FUN_062dc590, RET 4.
     // Phase 0 latches Reaction.Heading into m_BlendStart and restarts the 4 s m_BlendTimer; phase 1,
     // an expired timer or a clear m_BlendEnabled reset Reaction (State 3, Heading 0); otherwise
     // Reaction.Heading turns from m_BlendStart towards TargetPosition by the elapsed fraction of
@@ -191,15 +188,15 @@ public:
     // Retail size 0x34.
     struct ObstacleReaction
     {
-        // FUN_062db7a0: State = 3, lastObstacleTag = 0, Heading = 0 (stored +0x10, +0x0C,
+        // State = 3, lastObstacleTag = 0, Heading = 0 (stored +0x10, +0x0C,
         // +0x08), inReaction = 0, closeEncounter = 0. activeSlot is not touched.
         void ResetState();
 
         int State;                             // +0x00  (PathfindManager+0x16C) 3 = idle
-        unsigned int LastObstacleTag;          // +0x04  (+0x170)
-        Vector Heading;                        // +0x08  (+0x174)
-        bool InReaction;                      // +0x14  (+0x180)
-        bool CloseEncounter;                  // +0x15  (+0x181)
+        unsigned int LastObstacleTag;
+        Vector Heading;
+        bool InReaction;
+        bool CloseEncounter;
         ObstacleAvoidance::Slot ActiveSlot;    // +0x18  (+0x184) never written by the ctor
     };
 

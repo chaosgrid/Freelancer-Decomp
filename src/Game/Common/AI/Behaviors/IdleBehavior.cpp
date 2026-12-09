@@ -34,14 +34,14 @@ void CIdleBehavior::ResetTickState()
     CBehavior::OnEngage();
 }
 
-// Slot 4, FUN_062cd5e0.
+// Retail: 0x062cd5e0
 void CIdleBehavior::Disengage()
 {
     m_Idle.Commit();     // IdleIdea's Commit is a bare RET
     CBehavior::OnDisengage();
 }
 
-// Slot 5, LAB_062ce3c0.
+// Retail: 0x062ce3c0
 int CIdleBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
@@ -49,7 +49,7 @@ int CIdleBehavior::SetModeFromFlags()
     return mode;
 }
 
-// Slot 7, FUN_062cd600.
+// Retail: 0x062cd600
 int CIdleBehavior::Update()
 {
     if (m_OwnerContext == nullptr)
@@ -65,8 +65,9 @@ int CIdleBehavior::Update()
     return m_UpdateResult;
 }
 
-// Slot 10, LAB_062cd630 -- ICF-shared with FormationBehavior::OnApplyDirective; reproduced as
+// ICF-shared with FormationBehavior::OnApplyDirective; reproduced as
 // its own method rather than a cast to that unrelated type.
+// Retail: 0x062cd630
 bool CIdleBehavior::RequestFlag()
 {
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);

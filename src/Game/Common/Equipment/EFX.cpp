@@ -7,7 +7,7 @@
 #include "Common/Equip.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem
+#include "Common/AnimDB.h"
 
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
@@ -48,7 +48,6 @@ CELightEquip::CELightEquip(CEqObj* ownerObj, unsigned short equipID, Archetype::
 CELightEquip::CELightEquip(CELightEquip const& other)
     : CExternalEquip(other)
 {
-    // RVA 0x329b0
 }
 
 CELightEquip::~CELightEquip()
@@ -60,7 +59,6 @@ CELightEquip::~CELightEquip()
 
 CELightEquip* __cdecl CELightEquip::Cast(CEquip* equip)
 {
-    // RVA 0x3f270
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_LIGHT)
         return nullptr;
     return static_cast<CELightEquip*>(equip);
@@ -82,7 +80,6 @@ CEAttachedFX::CEAttachedFX(CEqObj* ownerObj, unsigned short equipID,
 CEAttachedFX::CEAttachedFX(CEAttachedFX const& other)
     : CExternalEquip(other)
 {
-    // RVA 0x328f0
 }
 
 CEAttachedFX::~CEAttachedFX()
@@ -135,7 +132,6 @@ CEInternalFX::CEInternalFX(CEInternalFX const& other)
     : CInternalEquip(other)
     , m_Anim(other.m_Anim)
 {
-    // RVA 0x34ff0
 }
 
 CEInternalFX::~CEInternalFX()
@@ -162,7 +158,6 @@ void CEInternalFX::Destroy()
 
 CEInternalFX* __cdecl CEInternalFX::Cast(CEquip* equip)
 {
-    // RVA 0x3fec0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_INTERNAL_FX)
         return nullptr;
     return static_cast<CEInternalFX*>(equip);

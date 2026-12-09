@@ -55,7 +55,7 @@ struct IVP_Core_AxisLock_Owner
 struct IVP_Core_AxisLock
 {
     void*        Field_0x00;      // +0x00: never read by either traced site.
-    IVP_Core_AxisLock_Owner* Owner; // +0x04
+    IVP_Core_AxisLock_Owner* Owner;
 
     IVP_U_Matrix LockFrame;       // +0x08 (0x40 bytes); column [axis] is what both sites read
     IVP_U_Point  ContactPoint;    // +0x48: world-space contact position, written by FUN_06354120
@@ -251,7 +251,7 @@ public:
     void ensure_in_simulation();
     void revive_sleeping_core();
 
-    // FUN_06349180: Controllers.Add(Controller), then
+    // Controllers.Add(Controller), then
     // IVP_Simulation_Unit::register_core_with_controller(OwningSimUnit, Controller,
     // this) -- the counterpart of detach_controller().
     void register_controller(IVP_Controller* Controller);
@@ -285,13 +285,13 @@ public:
     // Defined in ivp_core.cpp to avoid a circular include with ivp_simulation_unit.h.
     void detach_controller(IVP_Controller* Controller);
 
-    // FUN_063470e0: Sum = current_time.time_offset + time_base (float), split into an
+    // Sum = current_time.time_offset + time_base (float), split into an
     // ftol integer part and the remainder, written to TimeOfLastMotion and
     // TimeOfLastLongMotion. Retail computes the identical split twice (once per
     // target); the port computes it once.
     void update_time_of_last_motion();
 
-    // FUN_06346e70: IDeltaTime (+0x70) = InvDeltaTime, QWorldFCoreNext = QWorldFCore,
+    // IDeltaTime (+0x70) = InvDeltaTime, QWorldFCoreNext = QWorldFCore,
     // Speed / DeltaWorldFCore / the three speed bounds zeroed, RotAxisWS = (1, 0, 0).
     // DeltaTime is never read (kept for the call sites). Callers pass the environment's {delta_time,
     // inv_delta_time} or revive_pass()'s {Alpha, 1/Alpha} (falling back to the
@@ -324,7 +324,7 @@ public:
     void calc_point_speed_ws(const Vector* LeverArmOS, const Vector* LinearVelocityWS,
                               const Vector* AngularVelocityOS, Vector* OutWorldSpeed) const;
 
-    // FUN_06346be0: convenience wrapper using this core's own current Speed/RotSpeed.
+    // Convenience wrapper using this core's own current Speed/RotSpeed.
     void calc_speed_at_object_position(const Vector* LeverArmOS, Vector* OutWorldSpeed) const;
 
     // FUN_06346cf0 (RET 0x14). Called twice by IVP_Impact_Solver::PushContactPoint
@@ -345,7 +345,7 @@ public:
                                                 const Vector* ImpulseDirOS,
                                                 const Vector* ImpulseDirWS) const;
 
-    // FUN_063463f0: a conservative effective mass over a lever arm with no
+    // A conservative effective mass over a lever arm with no
     // direction -- the maximum of the three principal-axis rotational terms:
     //   TermX = (LeverArm.y^2 + LeverArm.z^2) * InvRotInertia.x
     //   TermY = (LeverArm.z^2 + LeverArm.x^2) * InvRotInertia.y
@@ -396,7 +396,7 @@ public:
     void set_mass(float NewMass);
     // FUN_06346bb0 (thiscall, RET 4): RotInertia = *Inertia, then calc_calc.
     void set_rotation_inertia(const Vector* Inertia);
-    // FUN_06346a00 (thiscall, RET 8): SpeedChange += Direction * (InvMass * Magnitude).
+    // SpeedChange += Direction * (InvMass * Magnitude).
     // PhySys::LinearImpulse.
     void push_core_linear(const Vector* Direction, float Magnitude);
     // FUN_06346c80 (thiscall, RET 8): the world axis taken into core space through
@@ -435,7 +435,7 @@ public:
     // (DAT_063a5464) before damping; otherwise uses them raw.
     void damp_velocities(float DeltaTime);
 
-    // FUN_06346c00, "apply an impulse at a point": calls
+    // "apply an impulse at a point": calls
     // calc_impulse_deltas() and ACCUMULATES the result into
     // RotSpeedChange/SpeedChange (rather than returning it). See
     // commit_speed_changes() below for the matching flush step.
@@ -486,10 +486,10 @@ public:
     // FUN_063465a0: recomputes the core's contact points (ivp_core.cpp).
     void refresh_contact_points();
 
-    // FUN_06346ef0: appends Object to Objects.
+    // Appends Object to Objects.
     void add_object(IVP_Real_Object* Object);
 
-    // FUN_06346f20: removes Object from Objects; the last one out runs the
+    // Removes Object from Objects; the last one out runs the
     // core's teardown (ivp_core.cpp).
     void remove_object(IVP_Real_Object* Object);
 };
@@ -522,7 +522,7 @@ static_assert(offsetof(IVP_Core, MindistEventStamp) == 0x1B8, "IVP_Core+0x1B8");
 // ivp_core.cpp; also used by ivp_simulation_unit.cpp).
 IVP_Core* __fastcall IVP_Core_UnionFindGetFather(IVP_Core* Core);
 
-// FUN_0634d510 (cdecl): release an object's narrow-phase cache slot -- if +0x40 is set,
+// Release an object's narrow-phase cache slot -- if +0x40 is set,
 // clear the slot's owner (+0x08) and +0x40.
 void IVP_Real_Object_Free_Cache_Object(IVP_Real_Object* Object);
 

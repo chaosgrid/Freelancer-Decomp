@@ -3,23 +3,23 @@
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
-#include "HUDTargetableObjects.h"  // CHUDTargetableObjects, HUDContactRecord, HUDMeshRect, HUDTargetMarkerColor
-#include "Common/Archetype.h"  // OBJ_MOON, OBJ_PLANET, OBJ_SHIP_MASK
-#include "Common/Graphics/EngineLight.h"  // CEngineLight::ClearRegisteredList
-#include "Common/Csys.h"  // Acquire3DMathEngine, LookMatrix, RotateMatrix
+#include "HUDTargetableObjects.h"
+#include "Common/Archetype.h"
+#include "Common/Graphics/EngineLight.h"
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"  // IObjRW (and CEqObj, CSimple through it)
-#include "Common/Reputation.h"  // Reputation::Vibe::GetAffiliation
-#include "HUDComm.h"  // HUDCommIsWatchedObjectID
+#include "Common/Reputation.h"
+#include "HUDComm.h"
 #include "HUD_Core.h"  // HUDSampleShieldHitPoints (and g_HUDObjectsMath through it)
-#include "Common/Mouse.h"  // GetClientSoftwareCursor
-#include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject
-#include "Interface/Controls/ButtonMontage.h"  // ButtonMontageTile, NNMontageDrawTileAt
+#include "Common/Mouse.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/UIPulse.h"  // g_NNPaletteRed / Amber / Blue / Violet
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
-#include "Space/Cameras/SpaceCamera.h"  // CSpaceCamera, AsCamera, SpaceCameraHorPlusScale
-#include "Interface/Win3D.h"  // Win3DGetCamera
+#include "Space/PlayerBehavior.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"  // Win3DBegin / Win3DEnd / Win3DVertex3f / Win3DEnable / Win3DSetBlendFunc, WIN3D_*
-#include "HUDTargetableObjectsInternal.h"  // g_HUDHoverRecord, g_HUDPickOverrideID
+#include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
 #include <cmath>
@@ -76,14 +76,14 @@ namespace
         else
             right = (float)((double)rect.Left +
                                        (double)rect.Width);
-        Win3DVertex3f(rect.Left, 0.0f, rect.Bottom);   // FUN_00421cc0
+        Win3DVertex3f(rect.Left, 0.0f, rect.Bottom);
         Win3DVertex3f(right, 0.0f, rect.Bottom);
         Win3DVertex3f(right, 0.0f, rect.Top);
         Win3DVertex3f(rect.Left, 0.0f, rect.Top);
     }
 
     // A palette colour at three quarters (each byte * 3 / 4 as a signed division), through
-    // FUN_00421a70.
+    // Retail: 0x00421a70
     void SetDimmedPaletteColor(unsigned long argb)
     {
         unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(&argb);
@@ -99,13 +99,13 @@ namespace
         CSpaceCamera const* const ui = Win3DGetCamera();
         double const absX = std::fabs((double)local.x);
         double const absYAspect =
-            std::fabs((double)local.y) * (double)ui->Aspect;   // DAT_0067dc98
+            std::fabs((double)local.y) * (double)ui->Aspect;
         Vector arrowPos;
         arrowPos.z = -1.3f;
         if (absYAspect < absX)
         {
             double edge = std::tan((double)ui->HalfFovXDeg *
-                                   (double)0.0174533f) *   // DAT_0067dc90, DAT_005c77f4
+                                   (double)0.0174533f) *
                           (double)(-(-1.3f)) * (double)0.89f;
             // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
             edge *= SpaceCameraHorPlusScale(ui);
@@ -118,7 +118,7 @@ namespace
         else
         {
             double edge = std::tan((double)ui->FovYDeg *
-                                   (double)0.0174533f) *   // DAT_0067dc94
+                                   (double)0.0174533f) *
                           (double)(-(-1.3f)) * (double)0.855f;
             if (!(local.y > 0.0f))
                 edge = -edge;
@@ -151,14 +151,14 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
 
     // The type bits the arrow depends on.
     unsigned const typeFlags = record->TypeFlags;
-    bool const loot = ((typeFlags >> 28) & 1) != 0;       // 0x10000000
-    bool const dockingRing = ((typeFlags >> 5) & 1) != 0; // 0x20
-    bool const jumpGate = ((typeFlags >> 6) & 1) != 0;   // 0x40
+    bool const loot = ((typeFlags >> 28) & 1) != 0;
+    bool const dockingRing = ((typeFlags >> 5) & 1) != 0;
+    bool const jumpGate = ((typeFlags >> 6) & 1) != 0;
     bool const playerShip = record->PlayerShip != 0;
-    bool const planet = ((typeFlags >> 1) & 1) != 0;      // 0x2
-    bool const watched = HUDCommIsWatchedObjectID(object->GetID());   // FUN_004cc880
+    bool const planet = ((typeFlags >> 1) & 1) != 0;
+    bool const watched = HUDCommIsWatchedObjectID(object->GetID());
     bool const hat = record->WatchListed != 0 || record->IsBestPath != 0;
-    bool waypoint = ((typeFlags >> 9) & 1) != 0;          // 0x200
+    bool waypoint = ((typeFlags >> 9) & 1) != 0;
 
     // The contact's attitude towards the player, 0 without one.
     float attitude = 0.0f;
@@ -205,9 +205,9 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
                                              (unsigned char)alpha};
 
     // FUN_0054baf0's result is not used.
-    Win3DEnable(WIN3D_BLEND);                                         // FUN_00421dd0
-    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);   // FUN_004220c0
-    CEngineLight::ClearRegisteredList();                                 // FUN_004101e0
+    Win3DEnable(WIN3D_BLEND);
+    Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+    CEngineLight::ClearRegisteredList();
     GetPlayerObjRW();
 
     // Violet for a waypoint, else the marker colour; the HUD_Comm speaker amber over either; the
@@ -233,7 +233,7 @@ void CHUDTargetableObjects::DrawOffScreenContact(IObjRW* object, HUDContactRecor
     Vector const center = object->GetCenterOfMass();
     const Transform frame = listener->GetTransform();
     if (g_HUDObjectsMath == nullptr)
-        g_HUDObjectsMath = Acquire3DMathEngine();   // FUN_005b73e0
+        g_HUDObjectsMath = Acquire3DMathEngine();
     Vector local;
     g_HUDObjectsMath->InverseTransform(local, frame, center);
 
@@ -425,8 +425,8 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
         barXform, arrowXform,
         Win3DGetCamera()->WorldXform);
     Win3DBindModelview(nullptr, &barXform);
-    Win3DBegin(WIN3D_QUADS);   // FUN_00421670
-    Win3DColor3Ub(0, 0, 0);    // FUN_00421a70
+    Win3DBegin(WIN3D_QUADS);
+    Win3DColor3Ub(0, 0, 0);
 
     // The black backs of both bars.
     if (healthBar)
@@ -449,7 +449,7 @@ void CHUDTargetableObjects::DrawOffScreenTargetBars(IObjRW* object, Transform co
         Win3DColor3Ub(blue[0], blue[1], blue[2]);
         EmitBarQuad(m_ShieldBarRect, shieldFraction, true);
     }
-    Win3DEnd();   // FUN_00421690
+    Win3DEnd();
 
     // Each bar's frame as a line loop in its colour at 3/4.
     if (healthBar)

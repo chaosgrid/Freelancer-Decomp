@@ -1,7 +1,7 @@
 // The formation helpers of the dock queues and the spawners: formation members and leaders,
 // forming and dissolving formations, ship relocation and the ship counts near a point.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -22,20 +22,20 @@ struct CSystemInfo;
 // FormationId -1 does nothing.
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID);
 
-// FUN_06f67660: the leader (slot 0, or formation -1) of formation FormationId; null when none.
+// The leader (slot 0, or formation -1) of formation FormationId; null when none.
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID);
 
 // FUN_06f671a0: resubmit Ship's state graph (escort behind its leader, else leader) and its
 // formation state.
 void __cdecl ResetFormationState(CContentShipBase* ship);
 
-// FUN_06f67090: take Ship out of its formation; a leader dissolves the whole formation.
+// Take Ship out of its formation; a leader dissolves the whole formation.
 void __cdecl RemoveFromFormation(CContentShipBase* ship);
 
 // FUN_06efeb00 (TU33, lives in GameSupport.cpp): ++DAT_06fcf42c, the new formation id.
 unsigned int __cdecl AllocateFormationID();
 
-// FUN_06f66dc0: every other member of Ship's formation leaves it; the ships of the players
+// Every other member of Ship's formation leaves it; the ships of the players
 // among them are appended to Ships first.
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships);
 

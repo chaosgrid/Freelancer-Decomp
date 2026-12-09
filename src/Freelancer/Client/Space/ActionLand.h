@@ -19,10 +19,10 @@
 //                                      LAB_00547400 (SUB ECX,8 -> FUN_00542d20)}
 
 #include "Common/Equip.h"
-#include "Common/ActionDB.h"  // IAction
-#include "Common/Csys.h"   // Matrix
+#include "Common/ActionDB.h"
+#include "Common/Csys.h"
 #include "Common/PhySys.h" // PhySys::Controller, IVP_Event_Sim
-#include "X86Math/X86Math.h"       // Quaternion
+#include "X86Math/X86Math.h"
 
 class CClientGameobj;
 class CClientShipGameobj;
@@ -36,13 +36,13 @@ public:
     // FUN_00542d40 (body) / FUN_00542d20 (deleting).
     ~CAction_Land() override;
 
-    // LAB_00542d10: "Land".
+    // "Land".
     char const* GetID() const override;
-    // LAB_00542da0. Always true: the action list never drops it.
+    // Always true: the action list never drops it.
     bool Update(float dt) override;
 
 protected:
-    // LAB_00542e10 -- the Controller face's slot 4.
+    // The Controller face's slot 4.
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
@@ -79,21 +79,21 @@ public:
     // FUN_00543130 (body) / FUN_00543110 (deleting).
     ~CAction_JumpOut() override;
 
-    // LAB_00543100: "JumpOut".
+    // "JumpOut".
     char const* GetID() const override;
-    // FUN_00543190. Dt is not read.
+    // Dt is not read.
     bool Update(float dt) override;
 
 protected:
-    // LAB_005431c0 -- the Controller face's slot 4.
+    // The Controller face's slot 4.
     void do_simulation_controller(IVP_Event_Sim* eventSim,
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
     unsigned m_GateType;              // +0x14  bit 0x800: keep the start orientation (no slerp)
     float m_Elapsed;                  // +0x18  0 at construction, + delta_time every sim step
-    float m_Duration;                 // +0x1c
-    CClientShipGameobj* m_Ship;       // +0x20
+    float m_Duration;
+    CClientShipGameobj* m_Ship;
     Quaternion m_StartRotation;      // +0x24  the ship's orientation at construction
     Vector m_StartPosition;           // +0x34  the ship's position at construction
     Quaternion m_EndRotation;        // +0x40  the jump effect's +0xa8 orientation (else the ship's)

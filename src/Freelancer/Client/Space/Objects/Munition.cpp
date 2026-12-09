@@ -27,7 +27,7 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"      // DestroyType
 #include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "DACOM/DACOM.h"               // FDUMP
+#include "DACOM/DACOM.h"
 #include "Common/PhySys.h"       // Collision::CalcCollisionDamage
 #include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
 #include "EngBase/EngBase.h"
@@ -43,18 +43,18 @@
 #include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
 #include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
-#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
+#include "Render/IFLAppearance.h"
 #include "Space/HUD/HUD_Waypoint.h"        // CHUD_Waypoint::GetInstance (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
-#include "Space/ActionLand.h"  // Action_Land (FUN_00542b70)
+#include "Space/ActionLand.h"
 #include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
-#include "Space/PlayerBehavior.h"     // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/PlayerSpawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
+#include "Space/PlayerBehavior.h"
+#include "Space/PlayerSpawn.h"
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
-#include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"        // ISoundSource
+#include "Network/ServerConnect.h"
+#include "SoundManager/SoundManager.h"
 #include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode
 #include "Space/SceneObjDraw.h" // CClientGameobj::PickLOD (FUN_00539820)
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
@@ -62,7 +62,7 @@
 #include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
 #include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "Common/Graphics/VisEffectArch.h"
 #include "Common/Graphics/GameLight.h"         // CGameLight::AttachLocalXform (ActivateEffects)
 
 #include <cmath>
@@ -78,10 +78,10 @@
 // Projectile
 // ===========================================================================
 
+// Retail: 0x00542550
 CClientProjectileGameobj::CClientProjectileGameobj(ClientGameobjKind kind)
     : CClientSimpleGameobj(kind)
 {
-    // FUN_00542550
     m_ConstEffectDelay = -1.0f;
     m_OneShotCompanion.EffectArchetype = nullptr;
     m_OneShotCompanion.Sound = nullptr;
@@ -107,9 +107,9 @@ void CClientProjectileGameobj::StartConstEffect(IDString const* effect, long eng
                            &m_OneShotCompanion);
 }
 
+// Retail: 0x005426e0
 void CClientProjectileGameobj::PostCreateInit()
 {
-    // FUN_005426e0
     CClientGameobj::PostCreateInit();
     // No null test on the narrowed object.
     Archetype::ICliObj* const companion = ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->GetArchetype()->Companion;
@@ -129,9 +129,9 @@ void CClientProjectileGameobj::PostCreateInit()
     StartConstEffect(effect, engineIndex, xform);
 }
 
+// Retail: 0x00542790
 void CClientProjectileGameobj::Update(float dt)
 {
-    // FUN_00542790
     if (IsDead())
         return;
     CClientGameobj::Update(dt);
@@ -161,16 +161,16 @@ void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const
     (void)d;
 }
 
+// Retail: 0x00542870
 void CClientProjectileGameobj::Explode(Vector const* pos)
 {
-    // FUN_00542870
     m_EffectList.Remove(&m_OneShotCompanion);
     CClientGameobj::Explode(pos);
 }
 
+// Retail: 0x005428a0
 void CClientProjectileGameobj::GetConstEffectTransform(Transform* out)
 {
-    // LAB_005428a0
     out->rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     out->translation = {0.0f, 0.0f, 0.0f};
 }
@@ -179,10 +179,10 @@ void CClientProjectileGameobj::GetConstEffectTransform(Transform* out)
 // Munition
 // ===========================================================================
 
+// Retail: 0x0052e100
 CClientMunitionGameobj::CClientMunitionGameobj(ClientGameobjKind kind)
     : CClientProjectileGameobj(kind)
 {
-    // FUN_0052e100
 }
 
 CClientMunitionGameobj::~CClientMunitionGameobj()
@@ -190,10 +190,10 @@ CClientMunitionGameobj::~CClientMunitionGameobj()
     // The thunk FUN_0053d470 -> FUN_005425f0: nothing of its own.
 }
 
+// Retail: 0x0053ed80
 void CClientMunitionGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
                                      void const* d)
 {
-    // FUN_0053ed80
     other->OnMunitionHit(a, d, this);
     ReportCollisionToServer(a, b, other, d);
 }
@@ -233,16 +233,16 @@ void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
     ObjectCast<CObject>(m_Object, CObject::CLASS_BEAM)->Open(arch);
 }
 
+// Retail: 0x0053f330
 bool CClientBeamGameobj::Find(unsigned const& id)
 {
-    // FUN_0053f330
     (void)id;
     return false;
 }
 
+// Retail: 0x0053f610
 void CClientBeamGameobj::Update(float dt)
 {
-    // LAB_0053f610
     CClientProjectileGameobj::Update(dt);
     // No null test; result dropped.
     ObjectCast<CObject>(m_Object, CObject::CLASS_PROJECTILE)->Update(dt, CObject::UPDATE_DEFAULT);
@@ -254,10 +254,10 @@ void CClientBeamGameobj::Update(float dt)
         MarkForRemoval(true);
 }
 
+// Retail: 0x0053f690
 void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const* b, CClientGameobj* other,
                                  void const* d)
 {
-    // LAB_0053f690
     if (IsExploding())
         return;
     other->OnMunitionHit(a, d, this);
@@ -268,7 +268,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
     beamObj->SetVelocity({0.0f, 0.0f, 0.0f});
     if (m_BeamAlloc != nullptr)
     {
-        m_BeamAlloc->SetHitFlags(true, otherIsPlayer); // FUN_004fc8f0
+        m_BeamAlloc->SetHitFlags(true, otherIsPlayer);
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
@@ -313,9 +313,9 @@ void CClientBeamGameobj::ReportCollisionToServer(ClientCollisionRecord const* a,
     GetLocalServerInterface()->SPMunitionCollision(info, GetPlayerConnectionID());
 }
 
+// Retail: 0x0052e130
 unsigned CClientBeamGameobj::GetTypeBits() const
 {
-    // LAB_0052e130
     return OBJ_BULLET;
 }
 
@@ -324,7 +324,7 @@ namespace
 {
     // Each retail translation unit keeps its own lazily filled CI3DMathEngine cache.
     // CClientBeamGameobj::ActivateEffects reads IClientS.cpp's, DAT_00678a28 (no other reference).
-    CI3DMathEngine* g_BeamActivateMath = nullptr; // DAT_00678a28
+    CI3DMathEngine* g_BeamActivateMath = nullptr;
 
     void MatrixStore9(Matrix* dst, float a0, float a1, float a2, float a3, float a4, float a5,
                       float a6, float a7, float a8)
@@ -469,8 +469,9 @@ namespace
         ObjectCast<CObject>(self->GetObject(), mask)->Update(dt, CObject::UPDATE_DUMB);
     }
 
-    // LAB_0053eaa0 -- Mine and Guided slot 105: only a munition whose object is a CBeam goes on
+    // Mine and Guided slot 105: only a munition whose object is a CBeam goes on
     // to GameObject's slot 105.
+    // Retail: 0x0053eaa0
     bool IsBeamMunition(CClientGameobj const* munition)
     {
         if (munition == nullptr)
@@ -515,39 +516,39 @@ Vector CClientMineGameobj::GetVelocity() const
     return IObjInspectImpl::GetVelocity();
 }
 
+// Retail: 0x0053e930
 void CClientMineGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_0053e930
     CreateOfClass(CObject::CLASS_MINE, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_MINE)->Open(arch);
 }
 
+// Retail: 0x0053e970
 bool CClientMineGameobj::Find(unsigned const& id)
 {
-    // FUN_0053e970
     m_Object = CObject::Find(id, CObject::CLASS_MINE);
     Advise(true);
     return m_Object != nullptr;
 }
 
+// Retail: 0x0053e9a0
 void CClientMineGameobj::Update(float dt)
 {
-    // FUN_0053e9a0
     CClientProjectileGameobj::Update(dt);
     GameobjOwnerUpdate(this, CObject::CLASS_MINE, dt);
 }
 
+// Retail: 0x0053eaa0
 void CClientMineGameobj::OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition)
 {
-    // LAB_0053eaa0
     if (!IsBeamMunition(munition))
         return;
     CClientGameobj::OnMunitionHit(a, b, munition);
 }
 
+// Retail: 0x0053ea60
 void CClientMineGameobj::UpdateNebula(float dt)
 {
-    // FUN_0053ea60
     (void)dt;
     ProjectileLazyNebula();
 }
@@ -565,24 +566,24 @@ CClientCounterMeasureGameobj::~CClientCounterMeasureGameobj()
     // FUN_0053d440: Projectile's body.
 }
 
+// Retail: 0x0052ff90
 void CClientCounterMeasureGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_0052ff90
     CreateOfClass(CObject::CLASS_COUNTER_MEASURE, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_COUNTER_MEASURE)->Open(arch);
 }
 
+// Retail: 0x0052ffd0
 bool CClientCounterMeasureGameobj::Find(unsigned const& id)
 {
-    // FUN_0052ffd0
     m_Object = CObject::Find(id, CObject::CLASS_COUNTER_MEASURE);
     Advise(true);
     return m_Object != nullptr;
 }
 
+// Retail: 0x00530000
 void CClientCounterMeasureGameobj::Update(float dt)
 {
-    // FUN_00530000
     CClientProjectileGameobj::Update(dt);
     GameobjOwnerUpdate(this, CObject::CLASS_COUNTER_MEASURE, dt);
 }
@@ -595,9 +596,9 @@ void CClientCounterMeasureGameobj::OnMunitionHit(ClientCollisionRecord const* a,
     (void)munition;
 }
 
+// Retail: 0x0053ea60
 void CClientCounterMeasureGameobj::UpdateNebula(float dt)
 {
-    // FUN_0053ea60
     (void)dt;
     ProjectileLazyNebula();
 }
@@ -616,24 +617,24 @@ CClientGuidedGameobj::~CClientGuidedGameobj()
     // FUN_0053d440: Projectile's body.
 }
 
+// Retail: 0x0053ec30
 void CClientGuidedGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_0053ec30
     CreateOfClass(CObject::CLASS_GUIDED, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_GUIDED)->Open(arch);
 }
 
+// Retail: 0x0053ec70
 bool CClientGuidedGameobj::Find(unsigned const& id)
 {
-    // FUN_0053ec70
     m_Object = CObject::Find(id, CObject::CLASS_GUIDED);
     Advise(true);
     return m_Object != nullptr;
 }
 
+// Retail: 0x0053ecb0
 void CClientGuidedGameobj::Update(float dt)
 {
-    // FUN_0053ecb0
     CClientProjectileGameobj::Update(dt);
     GameobjOwnerUpdate(this, CObject::CLASS_GUIDED, dt);
 }
@@ -690,22 +691,22 @@ void CClientGuidedGameobj::Explode(Vector const* pos)
     CClientProjectileGameobj::Explode(pos);
 }
 
+// Retail: 0x0053ea60
 void CClientGuidedGameobj::UpdateNebula(float dt)
 {
-    // FUN_0053ea60
     (void)dt;
     ProjectileLazyNebula();
 }
 
+// Retail: 0x0053d430
 unsigned CClientGuidedGameobj::GetTypeBits() const
 {
-    // LAB_0053d430
     return OBJ_GUIDED;
 }
 
+// Retail: 0x0053f030
 void CClientGuidedGameobj::GetConstEffectTransform(Transform* out)
 {
-    // LAB_0053f030
     Transform local;
     local.rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
     local.translation = {0.0f, 0.0f, 0.0f};
@@ -802,10 +803,10 @@ int CClientGuidedGameobj::SetTarget(IObjRW* target, unsigned short subTarget, in
 
 // ---- Loot ------------------------------------------------------------------
 
+// Retail: 0x0053e470
 CClientLootGameobj::CClientLootGameobj()
     : CClientSimpleGameobj(ClientGameobjKind::LOOT)
 {
-    // FUN_0053e470
     m_TractoredExplosionArch = nullptr;
 }
 
@@ -816,24 +817,24 @@ CClientLootGameobj::~CClientLootGameobj()
         ExplosionArchRelease(m_TractoredExplosionArch);
 }
 
+// Retail: 0x0053e550
 void CClientLootGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // LAB_0053e550
     CreateOfClass(CObject::CLASS_LOOT, arch);
     ObjectCast<CObject>(m_Object, CObject::CLASS_LOOT)->Open(arch);
 }
 
+// Retail: 0x0053e5a0
 bool CClientLootGameobj::Find(unsigned const& id)
 {
-    // LAB_0053e5a0
     m_Object = CObject::Find(id, CObject::CLASS_LOOT);
     Advise(true);
     return m_Object != nullptr;
 }
 
+// Retail: 0x0053e5e0
 void CClientLootGameobj::PostCreateInit()
 {
-    // LAB_0053e5e0
     CClientGameobj::PostCreateInit();
     // The crate's +0x68 tractored_explosion; no null test on the narrowed object.
     Archetype::CEquipmentArchetype const* const crate =
@@ -856,15 +857,14 @@ void CClientLootGameobj::PostCreateInit()
                   g_LootSourceFile, 0x47, archName, explName);
         }
     }
-    // FUN_005553b0
     CNebulaEffect* const nebula =
         StarSysFindNebula(&GetPosition(), &m_NebulaFogFactor, nullptr);
     m_CurrentNebula = nebula;
 }
 
+// Retail: 0x0053e6a0
 void CClientLootGameobj::Update(float dt)
 {
-    // FUN_0053e6a0
     CClientGameobj::Update(dt);
     GameobjOwnerUpdate(this, CObject::CLASS_LOOT, dt);
 }
@@ -897,9 +897,9 @@ void CClientLootGameobj::ApplyDamageList(DamageList const& damage)
     }
 }
 
+// Retail: 0x0053e8a0
 void CClientLootGameobj::Destroy(int destroyType)
 {
-    // LAB_0053e8a0
     if (destroyType != DESTROY_TRACTORED)
     {
         CClientSimpleGameobj::Destroy(destroyType);

@@ -85,7 +85,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ac23fc. thiscall ctor. RefCount starts at 1. Inner is 0.
+// Thiscall ctor. RefCount starts at 1. Inner is 0.
+// Retail: 0x06ac23fc
 CAuthorizer::CAuthorizer()
 {
 	m_Inner = nullptr;
@@ -104,13 +105,15 @@ void CAuthorizer::ClearInner()
 	}
 }
 
-// FUN_06ac242c. IUnknown::AddRef. RET 4.
+// IUnknown::AddRef. RET 4.
+// Retail: 0x06ac242c
 ULONG STDMETHODCALLTYPE CAuthorizer::AddRef()
 {
 	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
-// FUN_06ac243d. IUnknown::Release. RET 4. Deletes on a zero return from the decrement.
+// IUnknown::Release. RET 4. Deletes on a zero return from the decrement.
+// Retail: 0x06ac243d
 ULONG STDMETHODCALLTYPE CAuthorizer::Release()
 {
 	long count = InterlockedDecrement(&m_RefCount);
@@ -123,8 +126,9 @@ ULONG STDMETHODCALLTYPE CAuthorizer::Release()
 	return 0;
 }
 
-// FUN_06ac2468. QueryInterface. IID_IUnknown or IID_IWMAuthorizer. RET 0xC.
+// QueryInterface. IID_IUnknown or IID_IWMAuthorizer. RET 0xC.
 // Failure stores NULL through Out.
+// Retail: 0x06ac2468
 HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 {
 	const unsigned long* iidWords = (const unsigned long*)&iid;
@@ -175,7 +179,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ac24b2. IWMAuthorizer::GetCertCount. RET 8.
+// IWMAuthorizer::GetCertCount. RET 8.
+// Retail: 0x06ac24b2
 HRESULT STDMETHODCALLTYPE CAuthorizer::GetCertCount(DWORD* count)
 {
 	if (count == nullptr)
@@ -311,8 +316,9 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ac23a0. Builds an IWMAuthorizer and QI's it for IID_IUnknown into *OutUnknown.
+    // Builds an IWMAuthorizer and QI's it for IID_IUnknown into *OutUnknown.
     // A failed QI becomes 0x8000FFFF. RET 4.
+    // Retail: 0x06ac23a0
     long __stdcall CreateAuthorizer(void** outUnknown)
     {
     	if (outUnknown == nullptr)
@@ -334,19 +340,22 @@ namespace
     }
 } // namespace
 
-// FUN_06ac1ea3. RefCount starts at 0; the following AddRef stores 1. The vfptr is the compiler table.
+// RefCount starts at 0; the following AddRef stores 1. The vfptr is the compiler table.
+// Retail: 0x06ac1ea3
 CServiceProvider::CServiceProvider()
 {
 	m_RefCount = 0;
 }
 
-// FUN_06ac1aa0. AddRef. JMP InterlockedIncrement(&RefCount).
+// AddRef. JMP InterlockedIncrement(&RefCount).
+// Retail: 0x06ac1aa0
 ULONG STDMETHODCALLTYPE CServiceProvider::AddRef()
 {
 	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
-// FUN_06ac1ac0. Release. operator delete when the stored count is 0. RET 4.
+// Release. operator delete when the stored count is 0. RET 4.
+// Retail: 0x06ac1ac0
 ULONG STDMETHODCALLTYPE CServiceProvider::Release()
 {
 	long count = InterlockedDecrement(&m_RefCount);
@@ -358,8 +367,9 @@ ULONG STDMETHODCALLTYPE CServiceProvider::Release()
 	return 0;
 }
 
-// FUN_06ac1af0. QueryInterface. IID_IUnknown or IID_IServiceProvider. RET 0xC.
+// QueryInterface. IID_IUnknown or IID_IServiceProvider. RET 0xC.
 // Does not write Out on E_NOINTERFACE.
+// Retail: 0x06ac1af0
 HRESULT STDMETHODCALLTYPE CServiceProvider::QueryInterface(REFIID iid, void** out)
 {
 	if (out == nullptr)
@@ -375,8 +385,9 @@ HRESULT STDMETHODCALLTYPE CServiceProvider::QueryInterface(REFIID iid, void** ou
 	return E_NOINTERFACE;
 }
 
-// FUN_06ac1b60. IServiceProvider::QueryService. RET 0x10.
+// IServiceProvider::QueryService. RET 0x10.
 // Succeeds only for service IID_IWMReader and riid IID_IUnknown.
+// Retail: 0x06ac1b60
 HRESULT STDMETHODCALLTYPE CServiceProvider::QueryService(REFGUID service, REFIID iid, void** out)
 {
 	if (out == nullptr)

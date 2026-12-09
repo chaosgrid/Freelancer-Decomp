@@ -17,7 +17,7 @@
 #include "Core/Widescreen.h"   // port-only (widescreen)
 #include "Interface/EventHandler.h"
 #include "Interface/KeyMap.h"
-#include "NeuroNet/NNModal.h" // NNMainButtonOnUnclaimedMouse (FUN_0045a270)
+#include "NeuroNet/NNModal.h"
 #include "Common/Graphics/ShapeDB.h"
 #include "Common/Graphics/OpenGL.h"
 
@@ -51,7 +51,7 @@ static_assert(sizeof(DIMOUSESTATE2) == 0x14, "FUN_0041fd90 reads 0x14 bytes into
 // Types and helpers local to this file.
 namespace
 {
-    char const g_MouseCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp"; // 005c952c
+    char const g_MouseCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\mouse.cpp";
 
     // The flags byte at +0x14 (DAT_006167cc).
     unsigned char const MOUSE_ACTIVE = 0x01;
@@ -95,20 +95,21 @@ namespace
         // +0x04 head / +0x08 size: 0x2c-byte nodes, the event at node+8 (FUN_004207b0 /
         // FUN_0041f850 / FUN_0041f8a0 insert before the sentinel; FUN_0041ef20 pops the front).
         std::list<MouseEvent> Events;
-        IDirectInput8A* DirectInput;   // +0x0c DAT_006167c4
-        IDirectInputDevice8A* Device;  // +0x10 DAT_006167c8
-        unsigned char Flags;           // +0x14 DAT_006167cc
+        IDirectInput8A* DirectInput;
+        IDirectInputDevice8A* Device;
+        unsigned char Flags;
         int AbsoluteBase[3];           // +0x18 / +0x1c / +0x20 -- FUN_0041f7b0, absolute mode only
-        unsigned BufferSize;           // +0x24 DAT_006167dc
-        DIDEVICEOBJECTDATA* Buffer;    // +0x28 DAT_006167e0
-        DIMOUSESTATE2 State;           // +0x2c
-        unsigned DoubleClickTime;      // +0x40 DAT_006167f8
-        unsigned LastPressTime[MOUSE_BUTTON_COUNT]; // +0x44
+        unsigned BufferSize;
+        DIDEVICEOBJECTDATA* Buffer;
+        DIMOUSESTATE2 State;
+        unsigned DoubleClickTime;
+        unsigned LastPressTime[MOUSE_BUTTON_COUNT];
         float Remainder[3];            // +0x64 / +0x68 / +0x6c -- sub-pixel carry per axis
         bool Moved;                   // +0x70 DAT_00616828 -- written only
 
-        // FUN_0041e740: +0x0c, +0x10, the +0x14 dword, +0x68, +0x64, +0x24, +0x44..+0x63, +0x28
+        // +0x0c, +0x10, the +0x14 dword, +0x68, +0x64, +0x24, +0x44..+0x63, +0x28
         // and the +0x70 byte. +0x6c, +0x18..+0x20, +0x2c..+0x40 are left as the .bss gave them.
+        // Retail: 0x0041e740
         MouseDevice()
             : DirectInput(nullptr)
             , Device(nullptr)
@@ -125,18 +126,18 @@ namespace
         }
     };
 
-    MouseDevice g_Mouse;              // DAT_006167b8
+    MouseDevice g_Mouse;
 
-    bool g_DeviceCreated = false;     // DAT_00616854
-    bool g_CursorsReady = false;      // DAT_00616855
-    bool g_InputActive = false;       // DAT_0061685c
+    bool g_DeviceCreated = false;
+    bool g_CursorsReady = false;
+    bool g_InputActive = false;
     int g_DispatchDepth = 0;           // DAT_00616860 -- FUN_0041ef20 nesting; written only
 
-    int g_CursorX = 0;                 // DAT_00616840
-    int g_CursorY = 0;                 // DAT_00616844
-    int g_CursorZ = 0;                 // DAT_00616848
-    int g_MouseWheel = 0;              // DAT_0061684c
-    unsigned g_MouseButtons = 0;       // DAT_00616850
+    int g_CursorX = 0;
+    int g_CursorY = 0;
+    int g_CursorZ = 0;
+    int g_MouseWheel = 0;
+    unsigned g_MouseButtons = 0;
 
     // DAT_006107d0 -- the axis multiplier, .data 1.0f; written only by LAB_0041d970.
     float g_MouseSpeed = 1.0f;
@@ -173,16 +174,16 @@ namespace
         float m_Angle;            // +0x58 "angle", or Spin * time
         float m_Spin;             // +0x5c "spin"
         unsigned m_FrameCount;    // +0x60 "anim" [1]
-        unsigned m_Frame;         // +0x64
+        unsigned m_Frame;
         float m_Fps;              // +0x68 "anim" [2]
         FixedString<32> m_AnimName;   // +0x6c "anim" [0] -- a printf format taking the frame
 
     public:
         // FUN_0041e550 -- the constructor FUN_0041df30 runs on the new record.
         void Construct();
-        // FUN_0041dae0 (RET 8) -- frame, shape name and shape from the elapsed time.
+        // Frame, shape name and shape from the elapsed time.
         void Animate(ShapeDB* shapeDB, float time);
-        // FUN_0041d9c0 (RET 0xc) -- the four corners of the cursor quad at X, Y.
+        // The four corners of the cursor quad at X, Y.
         bool ComputeQuad(float* out, int x, int y) const;
         static void DrawCursor();
         static void LoadCursors(char const* path, IFileSystem* baseDir);
@@ -219,12 +220,12 @@ namespace
         m_Fps = 0.0f;
     }
 
-    MouseCursor* g_Cursors[MAX_CURSORS] = {}; // DAT_00616744
-    unsigned g_CursorCount = 0;                 // DAT_00616740 (LAB_0041dc10)
-    MouseCursor* g_CurrentCursor = nullptr;    // DAT_00616858
-    FixedString<32> g_DefaultCursorName = {0, {0}}; // DAT_00616794 (LAB_0041dc00)
+    MouseCursor* g_Cursors[MAX_CURSORS] = {};
+    unsigned g_CursorCount = 0;
+    MouseCursor* g_CurrentCursor = nullptr;
+    FixedString<32> g_DefaultCursorName = {0, {0}};
 
-    // FUN_0041e5a0.
+    // Retail: 0x0041e5a0
     int ClampColorByte(int value)
     {
         if (value < 0)
@@ -234,10 +235,11 @@ namespace
         return value;
     }
 
-    // FUN_00420620 -- vsprintf into a 0x18-byte stack buffer, then TString<24> assignment
+    // Vsprintf into a 0x18-byte stack buffer, then TString<24> assignment
     // (length clamped to 0x17). Retail's vsprintf is unbounded and a longer result overruns its
     // frame; the port bounds the format to the same buffer, which gives the same string for
     // every result retail survives.
+    // Retail: 0x00420620
     void FormatShapeName(FixedString<24>* out, char const* format, ...)
     {
         char buffer[0x18];
@@ -269,7 +271,8 @@ namespace
         event->Record.DoubleClick = doubleFlag ? 1 : 0;
     }
 
-    // FUN_0041f8a0 (thiscall, RET 0xc): build and queue a button / wheel event.
+    // Build and queue a button / wheel event.
+    // Retail: 0x0041f8a0
     void QueueButtonEvent(unsigned buttonIndex, bool down, bool doubleFlag)
     {
         MouseEvent event;
@@ -277,7 +280,8 @@ namespace
         g_Mouse.Events.push_back(event);
     }
 
-    // FUN_0041f850: queue a move event -- only +0x1c is written.
+    // Queue a move event -- only +0x1c is written.
+    // Retail: 0x0041f850
     void QueueMoveEvent()
     {
         MouseEvent event;
@@ -296,8 +300,9 @@ namespace
         g_Mouse.Events.clear();
     }
 
-    // FUN_0041e790 (thiscall, RET 4): resize the directInput buffer. Nothing happens when the
+    // Resize the directInput buffer. Nothing happens when the
     // size is already right. SetProperty is called on the device without a null test.
+    // Retail: 0x0041e790
     bool SetBufferSize(unsigned entries)
     {
         if (g_Mouse.BufferSize == entries)
@@ -353,7 +358,7 @@ namespace
         CreateDevice(true);
     }
 
-    // FUN_004201a0 (thiscall, RET 4).
+    // Retail: 0x004201a0
     void SetActive(bool active)
     {
         if (active)
@@ -414,8 +419,9 @@ namespace
         }
     }
 
-    // FUN_0041f720: take the device exclusive and foreground once. SetCooperativeLevel is called
+    // Take the device exclusive and foreground once. SetCooperativeLevel is called
     // without a null test on the device.
+    // Retail: 0x0041f720
     bool SetExclusive()
     {
         if ((g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0)
@@ -429,8 +435,9 @@ namespace
         return (g_Mouse.Flags & MOUSE_EXCLUSIVE) != 0;
     }
 
-    // FUN_0041f7b0: acquire while the game window is in front, retrying up to 100 times while
+    // Acquire while the game window is in front, retrying up to 100 times while
     // directInput answers DIERR_INPUTLOST; in absolute mode latch the axis base.
+    // Retail: 0x0041f7b0
     bool Acquire()
     {
         if ((g_Mouse.Flags & MOUSE_ACQUIRED) != 0 || GetForegroundWindow() != g_Client.Window)
@@ -607,8 +614,9 @@ namespace
         return ok;
     }
 
-    // FUN_0041f970 (thiscall, RET 8): keep a moved cursor on the surface. Without flags bit 0x10
+    // Keep a moved cursor on the surface. Without flags bit 0x10
     // (a windowed session) leaving the surface asks the caller to release the mouse instead.
+    // Retail: 0x0041f970
     bool ClampOrRelease(int dx, int dy)
     {
         bool const mayRelease = (g_Mouse.Flags & MOUSE_CLAMP_TO_SURFACE) == 0;
@@ -768,7 +776,7 @@ namespace
 
         if (g_CurrentCursor != nullptr)
         {
-            float const time = (float)GetClientElapsedTime(); // FUN_0042d660
+            float const time = (float)GetClientElapsedTime();
             g_CurrentCursor->Animate(&g_MouseShapeDB, time);
         }
 
@@ -780,7 +788,7 @@ namespace
         if (shape == nullptr)
             return;
 
-        Win3DSetOrtho2D(); // FUN_004225e0
+        Win3DSetOrtho2D();
 
         RenderStateSave zEnable;
         RenderStateSaveAndSet(&zEnable, RS_Z_ENABLE, 0);
@@ -789,11 +797,11 @@ namespace
         RenderStateSave alphaTest;
         RenderStateSaveAndSet(&alphaTest, RS_ALPHA_TEST_ENABLE, 0);
 
-        Win3DBindTexture(shape->GetGPUHandle(0)); // FUN_00425640 / FUN_004220a0
+        Win3DBindTexture(shape->GetGPUHandle(0));
         unsigned char filterToken = 0;                    // the ECX both filter calls get
-        Win3DSetTextureFilterLinear(&filterToken);         // FUN_004223d0
-        Win3DSetTextureFilterPoint();                      // FUN_00422410
-        Win3DColor4Ubv(g_CurrentCursor->m_Color);            // FUN_00421ba0
+        Win3DSetTextureFilterLinear(&filterToken);
+        Win3DSetTextureFilterPoint();
+        Win3DColor4Ubv(g_CurrentCursor->m_Color);
 
         // The blend switch on +0x50.
         int sourceBlend = D3DBLEND_ONE;
@@ -896,7 +904,7 @@ namespace
             char const* const nickname = reader.GetValueString(0);
             MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(sizeof(MouseCursor)));
             cursor->Construct();
-            cursor->m_Name = nickname; // FUN_00420750
+            cursor->m_Name = nickname;
 
             // Past 0x14 cursors the record is still filled but never stored.
             if (g_CursorCount < MAX_CURSORS)
@@ -987,17 +995,17 @@ void ClientInputOnMouseMove()
     SetActive(true);
 }
 
+// Retail: 0x0041eac0
 void ClientInputOnFocusGained()
 {
-    // FUN_0041eac0.
     EnsureDevice();
     SetActive(true);
     g_InputActive = true;
 }
 
+// Retail: 0x0041ecf0
 void ClientInputOnFocusLost()
 {
-    // FUN_0041ecf0.
     EnsureDevice();
     SetActive(false);
     g_InputActive = false;
@@ -1031,9 +1039,9 @@ void MouseSetEnabled(bool enable, int width, int height, bool fullscreen)
     g_InputActive = true;
 }
 
+// Retail: 0x0041ef20
 void MouseDispatchEvents()
 {
-    // FUN_0041ef20.
     EnsureDevice();
     ++g_DispatchDepth;
     while (!g_Mouse.Events.empty())
@@ -1043,7 +1051,7 @@ void MouseDispatchEvents()
 
         if (event.Move != 0)
         {
-            HUDPostCommand(USER_MOVE, 0); // FUN_005763b0(5, 0)
+            HUDPostCommand(USER_MOVE, 0);
             continue;
         }
         if (event.Record.Key == 0)
@@ -1123,11 +1131,11 @@ void MouseFrameUpdate()
     MouseCursor::DrawCursor();
 }
 
+// Retail: 0x0041e5c0
 void MouseInitCursors()
 {
-    // FUN_0041e5c0.
-    g_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem); // FUN_00425b30
-    MouseCursor::LoadCursors("mouse.ini", DALib::g_DataFileSystem);         // FUN_0041df30
+    g_MouseShapeDB.Load("mouse.ini", DALib::g_DataFileSystem);
+    MouseCursor::LoadCursors("mouse.ini", DALib::g_DataFileSystem);
     g_CursorsReady = true;
     MouseSetCursor("DEFAULT", false);
 }
@@ -1160,13 +1168,13 @@ void MouseShutdown()
         g_Cursors[index] = nullptr;
     }
     g_CursorCount = 0;
-    g_MouseShapeDB.Clear(); // FUN_00425a20
+    g_MouseShapeDB.Clear();
     g_CursorsReady = false;
 }
 
+// Retail: 0x0041dde0
 void MouseSetCursor(char const* name, bool setDefault)
 {
-    // FUN_0041dde0.
     if (setDefault)
         g_DefaultCursorName = name;
 
@@ -1205,9 +1213,9 @@ void MouseSetCursor(char const* name, bool setDefault)
         found->SetFrame(0 % found->GetFrameCount());
 }
 
+// Retail: 0x0041ddb0
 bool MouseIsArrowCursor()
 {
-    // FUN_0041ddb0.
     return g_CurrentCursor != nullptr && _stricmp(g_CurrentCursor->GetName().Data, "Arrow") == 0;
 }
 
@@ -1245,14 +1253,14 @@ void GetClientSoftwareCursor(int* outX, int* outY, int* outZ)
         *outZ = g_CursorZ;
 }
 
+// Retail: 0x0041dd90
 unsigned char GetClientMouseCursorDrawFlag()
 {
-    // FUN_0041dd90.
     return g_MouseCursorDrawFlag;
 }
 
+// Retail: 0x0041dda0
 void SetClientMouseCursorDrawFlag(unsigned char value)
 {
-    // FUN_0041dda0.
     g_MouseCursorDrawFlag = value;
 }

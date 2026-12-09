@@ -5,7 +5,7 @@
 //
 // Retail: Common.dll, class MarshalBuffer.
 
-#include "Common/GoodList.h" // EquipDescList, GoodDescList, GoodDesc
+#include "Common/GoodList.h"
 #include "Common/INIReader.h"   // StringAlloc -- get_EquipDescList's hardpoint names
 #include "Port/BitCast.h"
 
@@ -594,15 +594,15 @@ Costume MarshalBuffer::GetCostume()
 
 // --- Status ---
 
+// Retail: 0x06263a80
 bool MarshalBuffer::IsEmpty() const
 {
-    // 0x06263a80
     return m_Remaining == 0;
 }
 
+// Retail: 0x06263a70
 int MarshalBuffer::GetNumWritten() const
 {
-    // .text:06263a70
     return m_NumWritten;
 }
 

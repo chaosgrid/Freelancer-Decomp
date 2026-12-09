@@ -9,13 +9,13 @@
 // BeamEffect, FUN_005154a0 / FUN_00515640 lie in tradelane.cpp's range, FUN_005393e0..
 // FUN_0053aab0 in Gameobj.cpp's; FUN_00502d90's file is not known).
 
-#include "EffectBase.h"       // EffectCompanion, EffectListNode, CEffectBase
-#include "Space/Objects/GameObj.h"            // GameobjEffectListStorage, GameobjEffectList, CClientGameobj
-#include "CliLauncher.h"      // CliEffectListCopyPayload, CliEffectCompanionArmStop
-#include "Common/Graphics/GameLight.h"       // CGameLight, GameLightVirtualDisable
-#include "Common/Graphics/VisEffectArch.h" // EffectArch::EffectType
-#include "Common/Hierarchy.h"                // IsDescendant (DetachPart)
-#include "SoundManager/SoundManager.h"       // ISoundSource
+#include "EffectBase.h"
+#include "Space/Objects/GameObj.h"
+#include "CliLauncher.h"
+#include "Common/Graphics/GameLight.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Hierarchy.h"
+#include "SoundManager/SoundManager.h"
 
 #include <new>
 
@@ -226,8 +226,9 @@ void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwn
     }
 }
 
-// FUN_004fd420: a new 0x18 node linked in before Where, the payload copied in with its
+// A new 0x18 node linked in before Where, the payload copied in with its
 // references taken, ++count. A node with a null Prev links to itself.
+// Retail: 0x004fd420
 EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
                                                        EffectCompanion const* payload)
 {

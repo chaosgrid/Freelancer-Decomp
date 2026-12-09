@@ -5,7 +5,7 @@
 
 #pragma once
 
-#include "Math/Math3D.h" // Vector
+#include "Math/Math3D.h"
 
 #include <cstddef>
 

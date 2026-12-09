@@ -24,7 +24,6 @@
 
 CSpaceCamera g_Win3DSceneCamera;
 
-// DAT_0067dd10
 CI3DMathEngine* g_Win3DObjectMath = nullptr;
 
 // Types and helpers local to this file.
@@ -32,7 +31,6 @@ namespace
 {
     constexpr float ONE = 1.0f;
 
-    // RS 0x0e / 0x17.
     constexpr D3DRENDERSTATETYPE RS_Z_WRITE_ENABLE = D3DRS_ZWRITEENABLE;
     constexpr D3DRENDERSTATETYPE RS_DEPTH_FUNCTION = D3DRS_ZFUNC;
 
@@ -160,7 +158,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     alignas(4) unsigned char valueBlob[4 + 16];
     *reinterpret_cast<unsigned long*>(valueBlob) = 4;
     float* const floats = reinterpret_cast<float*>(valueBlob + 4);
-    double const byteToUnit = 0.00392156862745098; // DAT_005c89c8
+    double const byteToUnit = 0.00392156862745098;
     floats[0] = (float)((double)colorRGBA[0] * byteToUnit);
     floats[1] = (float)((double)colorRGBA[1] * byteToUnit);
     floats[2] = (float)((double)colorRGBA[2] * byteToUnit);
@@ -183,13 +181,13 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     pipe->SetRenderState(RS_Z_WRITE_ENABLE, savedZWrite);
 }
 
+// Retail: 0x00434630
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char frontCull,
                                             unsigned char const colorRGBA[4],
                                             unsigned char depthTested, float scale,
                                             unsigned long flags)
 {
-    // FUN_00434630.
     unsigned long orFlags = flags | 0x8200;
     if (frontCull == 0)
         orFlags |= DRAW_NO_CHILDREN;
@@ -198,12 +196,12 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
                                     depthTested, scale);
 }
 
+// Retail: 0x00433f40
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char frontCull,
                                       unsigned char const colorRGBA[4],
                                       unsigned char depthTested, float scale,
                                       unsigned char param10, unsigned long flags)
 {
-    // FUN_00433f40
     if (engineInstance == INVALID_INSTANCE_INDEX)
         return 1;
 
@@ -233,7 +231,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     alignas(4) unsigned char colourValue[4 + 16];
     *reinterpret_cast<unsigned long*>(colourValue) = 4;
     float* const colour = reinterpret_cast<float*>(colourValue + 4);
-    double const byteToUnit = 0.00392156862745098; // DAT_005c89c8
+    double const byteToUnit = 0.00392156862745098;
     colour[0] = (float)((double)colorRGBA[0] * byteToUnit);
     colour[1] = (float)((double)colorRGBA[1] * byteToUnit);
     colour[2] = (float)((double)colorRGBA[2] * byteToUnit);
@@ -265,11 +263,11 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     return result;
 }
 
+// Retail: 0x00434670
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        unsigned char frontCull, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags)
 {
-    // FUN_00434670
     unsigned char const black[4] = {0, 0, 0, 0};
     SubmitWin3DMaterialEngineInstance(camera, engineInstance, frontCull, black, 0, scale, 0,
                                       flags);

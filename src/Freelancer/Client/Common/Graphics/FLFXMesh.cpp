@@ -7,10 +7,10 @@
 
 #include "FLFXMesh.h"
 
-#include "Common/CliArch.h"     // Archetype::ReleaseMaterialEntrySlot (FUN_0041b030)
+#include "Common/CliArch.h"
 #include "MeshHolder.h"  // CMeshHolder (retail ObjectHandle) and its FUN_00420xxx helpers
 
-#include "Alchemy/Alchemy.h"           // IFxMesh, IFxMeshFactory
+#include "Alchemy/Alchemy.h"
 #include "Common/Archetype.h"  // Archetype::Load
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
@@ -46,8 +46,8 @@ namespace
     // FUN_004f6ac0's destination: a length and 32 characters, 0x24 bytes.
     struct FXMeshPath
     {
-        unsigned Length; // +0x00
-        char Text[32];   // +0x04
+        unsigned Length;
+        char Text[32];
     };
 
     // s_fx\misc\%s.3db_005d98d0.
@@ -88,7 +88,6 @@ namespace
         }
     };
 
-    // Retail size 0x14.
     struct CFLFXMesh : IFxMesh, CMeshHolder  // retail: FLFxMesh
     {
         ~CFLFXMesh() override;
@@ -101,7 +100,6 @@ namespace
         Genresult DACOM_API Slot8(void* arg) override;
     };
 
-    // Retail size 0x18.
     struct CFLFXMeshComponent : CFLFXMesh
     {
     private:
@@ -134,9 +132,9 @@ namespace
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x004f6cd0
     unsigned long DACOM_API CFLFXMeshComponent::AddRef()
     {
-        // LAB_004f6cd0.
         m_RefCount += 1;
         return m_RefCount;
     }
@@ -154,22 +152,22 @@ namespace
         return 0;
     }
 
+    // Retail: 0x004f6910
     Genresult DACOM_API CFLFXMesh::SetTransform(const Transform* xform)
     {
-        // LAB_004f6910 (RET 8).
         SetMatrix(xform);
         return GR_OK;
     }
 
+    // Retail: 0x004f6930
     const Transform* DACOM_API CFLFXMesh::GetTransform()
     {
-        // LAB_004f6930 (RET 4).
         return CMeshHolder::GetTransform();
     }
 
+    // Retail: 0x004f6940
     Genresult DACOM_API CFLFXMesh::Update(void* arg)
     {
-        // LAB_004f6940 (RET 8).
         DALib::g_Engine->UpdateInstance(EngineInstance, 0, arg);
         return GR_OK;
     }
@@ -202,22 +200,21 @@ namespace
         return GR_OK;
     }
 
+    // Retail: 0x004f6ab0
     Genresult DACOM_API CFLFXMesh::Slot8(void* /*Arg*/)
     {
-        // LAB_004f6ab0.
         return GR_GENERIC;
     }
 
-    // Retail size 0x4.
     struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
     {
-        virtual ~CFLFXMeshFactory() {} // FUN_004f6bf0; private implementation slot 4.
+        // Retail: 0x004f6bf0
+        virtual ~CFLFXMeshFactory() {} // Private implementation slot 4.
 
         Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
                                   IFxMesh** out) override;
     };
 
-    // Retail size 0x8.
     struct CFLFXMeshFactoryComponent : CFLFXMeshFactory
     {
     private:

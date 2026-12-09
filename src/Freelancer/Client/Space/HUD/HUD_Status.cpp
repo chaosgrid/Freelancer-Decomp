@@ -75,6 +75,7 @@ namespace
 } // namespace
 
 
+// Retail: 0x00674aa0
 CHUD_Status* GetHUDStatus()
 {
     return g_HUDStatus;
@@ -190,9 +191,9 @@ CHUD_Status::~CHUD_Status()
     g_HUDStatus = nullptr;
 }
 
+// Retail: 0x004db120
 void CHUD_Status::HideExpandedControls(bool hideFlag)
 {
-    // LAB_004db120.
     uintptr_t const hide = (uintptr_t)(hideFlag ? 1u : 0u);
     if (m_ShowWeaponList != 0)
     {
@@ -400,9 +401,9 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
     return bestRow;
 }
 
+// Retail: 0x004dd9e0
 void CHUD_Status::RebuildWeaponList()
 {
-    // FUN_004dd9e0.
     m_Weapons.erase(m_Weapons.begin(), m_Weapons.end());
 
     // The player ship's launchers (traverser mask 0xe0), gathered in a local vector. The walk
@@ -436,7 +437,7 @@ void CHUD_Status::RebuildWeaponList()
                 row.AmmoCount = launcher->GetAmmoCount();
                 // strlen on the name, no null test (as retail).
                 row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
-                found.insert(found.end(), row); // FUN_004de8b0
+                found.insert(found.end(), row);
                 launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
             }
         }
@@ -502,9 +503,9 @@ void CHUD_Status::RebuildWeaponList()
     }
 }
 
+// Retail: 0x004de0a0
 void CHUD_Status::RefreshWeaponRows()
 {
-    // FUN_004de0a0.
     RebuildWeaponList();
 
     // The top row is clamped (unsigned compare) to Count - 10, or to 0 while the list fits.
@@ -641,7 +642,7 @@ void CHUD_Status::ToggleExpanded()
         Vector const batteryCountStart = {0.404f, -0.359f, 0.0f};
         Vector const batteryCountEnd = {0.404f, -0.4f, 0.0f};
         CButtonMover::AddButton(m_BatteryCountText, &batteryCountStart, &batteryCountEnd);
-        m_RefreshTimer = 1.0f; // DAT_005d8484
+        m_RefreshTimer = 1.0f;
         return;
     }
 
@@ -751,7 +752,7 @@ void CHUD_Status::OnScaleFinished()
 void CHUD_Status::ToggleLauncher(unsigned short subID)
 {
     // FUN_004db930 (this = the HUDItem face). Only a launcher of the target.
-    CEquip* const equip = FindTargetEquip(subID); // FUN_004e7e20
+    CEquip* const equip = FindTargetEquip(subID);
     if (equip == nullptr)
     {
         return;
@@ -845,7 +846,7 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
     }
 
-    return CHUDTargetBase::SetProperty(msg, a, b); // FUN_004e7950
+    return CHUDTargetBase::SetProperty(msg, a, b);
 }
 
 // Helpers local to this file.
@@ -859,8 +860,8 @@ namespace
     // Retail's shared scratch buffers (TextScratch.h): the special-mode caption's format
     // is DAT_0066dc60, its line and the weapon rows' name scratch DAT_0066fc60. Each capacity
     // passed is DAT_006119f8.
-    wchar_t* const g_StatusScratchFormat = g_NNTextScratchA; // DAT_0066dc60
-    wchar_t* const g_StatusScratchLine = g_NNTextScratchB;   // DAT_0066fc60
+    wchar_t* const g_StatusScratchFormat = g_NNTextScratchA;
+    wchar_t* const g_StatusScratchLine = g_NNTextScratchB;
 } // namespace
 
 void CHUD_Status::Update()
@@ -879,12 +880,12 @@ void CHUD_Status::Update()
     }
 
     // The captions follow the mouse-flight state.
-    if ((IsMouseFlightUnlocked() ? 1 : 0) != g_StatusLastMouseFlightUnlocked) // FUN_004c7270
+    if ((IsMouseFlightUnlocked() ? 1 : 0) != g_StatusLastMouseFlightUnlocked)
     {
         UpdateSpecialModeCaptions();
         g_StatusLastMouseFlightUnlocked = IsMouseFlightUnlocked() ? 1 : 0;
     }
-    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != g_StatusLastMouseFlightHoldReached) // FUN_004c7c60
+    if ((IsMouseFlightHoldThresholdReached() ? 1 : 0) != g_StatusLastMouseFlightHoldReached)
     {
         UpdateSpecialModeCaptions();
         g_StatusLastMouseFlightHoldReached = IsMouseFlightHoldThresholdReached() ? 1 : 0;
@@ -949,7 +950,7 @@ void CHUD_Status::Update()
     }
 
     // Nothing more while either animation runs.
-    CHUDTargetBase::Update();   // FUN_004e7980
+    CHUDTargetBase::Update();
     CButtonScaler::Update();
     if (!CButtonMover::IsActive() && !CButtonScaler::IsActive())
     {
@@ -1176,7 +1177,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, g_StatusScratchFormat,
                                  g_NNTextScratchCapacity);
     wchar_t keyName[0x100];
-    wcscpy(keyName, L"???"); // DAT_005d0214
+    wcscpy(keyName, L"???");
     unsigned command = USER_TURN_SHIP;
     if (TurretView != 0)
     {
@@ -1187,9 +1188,9 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         command = USER_CANCEL;
     }
     KeyBindingLookup binding;
-    if (KeyMapFindActiveBinding(command, &binding)) // FUN_00577dd0
+    if (KeyMapFindActiveBinding(command, &binding))
     {
-        KeyMapFormatBindingName(&binding, keyName, 0x100); // FUN_00577f50
+        KeyMapFormatBindingName(&binding, keyName, 0x100);
     }
     swprintf(g_StatusScratchLine, 0x1000, g_StatusScratchFormat, keyName);
     m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
@@ -1227,9 +1228,9 @@ void CHUD_Status::UpdateRepairBatteryCounts()
     m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0x10);
 }
 
+// Retail: 0x004de3a0
 bool CHUD_Status::IsLootInReach()
 {
-    // FUN_004de3a0.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -1293,9 +1294,9 @@ bool CHUD_Status::IsLootInReach()
     return false;
 }
 
+// Retail: 0x004ddeb0
 void CHUD_Status::ShowWeaponRows()
 {
-    // FUN_004ddeb0.
     RebuildWeaponList();
 
     // m_WeaponTopRow is clamped with an unsigned compare.
@@ -1493,7 +1494,7 @@ void CHUD_Status::FireSeekerGuns(int mode)
         return;
     }
     Vector aim;
-    g_HUDTargetableObjects->GetAimPoint(&aim); // FUN_004f1da0
+    g_HUDTargetableObjects->GetAimPoint(&aim);
     static_cast<IObjAffect*>(player)->FireWeapons(ids, (unsigned)count, &aim,
                                               (int)GetPlayerConnectionID());
 }
@@ -1525,9 +1526,9 @@ void CHUD_Status::FireWeaponGroup(int group)
     }
 }
 
+// Retail: 0x004de4c0
 void CHUD_Status::TractorInAllLoot()
 {
-    // FUN_004de4c0.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -1633,7 +1634,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 
     // Nothing without a server; while the HUD may not pick only the afterburner key's release
     // is acted on.
-    if (g_Server == nullptr) // DAT_0067ecd0
+    if (g_Server == nullptr)
     {
         return false;
     }

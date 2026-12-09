@@ -12,6 +12,7 @@
 #include <string.h>
 #include <windows.h>
 
+// Retail: 0x06263040
 FileMap::FileMap()
     : m_FileHandle(INVALID_HANDLE_VALUE)
     , m_MappingHandle(nullptr)
@@ -19,12 +20,11 @@ FileMap::FileMap()
     , m_Size(0)
     , m_Cursor(0)
 {
-    // .text:06263040
 }
 
+// Retail: 0x06263310
 FileMap::~FileMap()
 {
-    // .text:06263310
     Close();
 }
 
@@ -51,9 +51,9 @@ FileMap& FileMap::operator=(FileMap const& other)
     return *this;
 }
 
+// Retail: 0x06262630
 void FileMap::Close()
 {
-    // .text:06262630.
     m_FileName.clear();
     if (m_FileHandle != INVALID_HANDLE_VALUE)
     {
@@ -80,9 +80,9 @@ void FileMap::Close()
     m_Cursor = 0;
 }
 
+// Retail: 0x06262750
 bool FileMap::Open(char const* path)
 {
-    // .text:06262750
     Close();
     m_FileName = path;
 
@@ -119,17 +119,17 @@ bool FileMap::OpenMemory(void const* buffer, unsigned int bytes)
     return true;
 }
 
+// Retail: 0x06262a10
 void FileMap::Seek(unsigned int pos)
 {
-    // .text:06262a10.
     if (m_View == nullptr)
         return;
     m_Cursor = (pos <= m_Size) ? pos : m_Size;
 }
 
+// Retail: 0x06262a00
 unsigned int FileMap::Tell() const
 {
-    // .text:06262a00.
     if (m_View != nullptr)
         return m_Cursor;
     return 0;
@@ -141,21 +141,21 @@ bool FileMap::Eof() const
     return !(m_Cursor < m_Size);
 }
 
+// Retail: 0x062629e0
 unsigned int FileMap::GetFileLength() const
 {
-    // .text:062629e0
     return m_Size;
 }
 
+// Retail: 0x062629d0
 char const* FileMap::GetFileName() const
 {
-    // .text:062629d0
     return m_FileName.c_str();
 }
 
+// Retail: 0x06262a30
 void* FileMap::RequestPointer(unsigned int& bytes)
 {
-    // .text:06262a30.
     if (m_View != nullptr && m_Cursor < m_Size)
     {
         unsigned int const remain = m_Size - m_Cursor;
@@ -204,21 +204,21 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0626c010
 bool FileMap::ReadPtr(BINI_Header*& out)
 {
-    // .text:0626c010
     return ReadBiniPtr(*this, out, 0x0c);
 }
 
+// Retail: 0x0626c060
 bool FileMap::ReadPtr(BINI_Block*& out)
 {
-    // .text:0626c060
     return ReadBiniPtr(*this, out, 4);
 }
 
+// Retail: 0x0626c0b0
 bool FileMap::ReadPtr(BINI_Value*& out)
 {
-    // .text:0626c0b0
     return ReadBiniPtr(*this, out, 3);
 }
 
@@ -250,9 +250,9 @@ LineParser32::LineParser32()
     m_Length = 0;
 }
 
+// Retail: 0x06262e30
 void LineParser32::Clear()
 {
-    // .text:06262e30
     m_Buffer[0] = '\0';
     m_Position = 0;
     m_Length = 0;
@@ -267,9 +267,9 @@ void LineParser32::Set(char const* text, unsigned int count)
     m_Position = 0;
 }
 
+// Retail: 0x06262eb0
 bool LineParser32::Whitespace(char ch) const
 {
-    // .text:06262eb0
     return ch == ' ' || ch == '\t';
 }
 
@@ -280,17 +280,17 @@ void LineParser32::SkipWhite()
         m_Position += 1;
 }
 
+// Retail: 0x06262ef0
 char LineParser32::GetChar() const
 {
-    // .text:06262ef0
     if (m_Position < m_Length)
         return m_Buffer[m_Position];
     return '\0';
 }
 
+// Retail: 0x06262f10
 bool LineParser32::SkipChar(char ch)
 {
-    // .text:06262f10.
     if (m_Position < m_Length && m_Buffer[m_Position] == ch)
     {
         m_Position += 1;
@@ -299,9 +299,9 @@ bool LineParser32::SkipChar(char ch)
     return false;
 }
 
+// Retail: 0x06262f40
 int LineParser32::FindChar(char ch) const
 {
-    // .text:06262f40
     for (unsigned int index = m_Position; index < m_Length; index += 1)
     {
         if (m_Buffer[index] == ch)
@@ -322,9 +322,9 @@ unsigned int LineParser32::ReadString(char* dest, char const* terminators)
     return count;
 }
 
+// Retail: 0x06262fd0
 bool LineParser32::TerminateLine(char ch)
 {
-    // .text:06262fd0
     for (unsigned int index = m_Position; index < m_Length; index += 1)
     {
         if (m_Buffer[index] == ch)
@@ -423,11 +423,11 @@ TextFile32::TextFile32()
     // .text:06263040, the FileMap ctor itself (ICF): LineNum (+0x24) is not written.
 }
 
+// Retail: 0x06263070
 TextFile32::TextFile32(TextFile32 const& other)
     : FileMap(other)
     , LineNum(other.LineNum)
 {
-    // .text:06263070
 }
 
 TextFile32::~TextFile32()
@@ -435,17 +435,17 @@ TextFile32::~TextFile32()
     // .text:06263310, the FileMap dtor itself (ICF).
 }
 
+// Retail: 0x062631b0
 TextFile32& TextFile32::operator=(TextFile32 const& other)
 {
-    // .text:062631b0
     FileMap::operator=(other);
     LineNum = other.LineNum;
     return *this;
 }
 
+// Retail: 0x06263030
 unsigned int TextFile32::GetLineNum() const
 {
-    // .text:06263030
     return LineNum;
 }
 

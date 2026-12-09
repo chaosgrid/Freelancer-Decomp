@@ -8,7 +8,7 @@
 // Retail: Common.dll, class PhysicalSystem.
 
 #include "PhySysInternal.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 
 using namespace CmnPhySys;
 
@@ -23,7 +23,7 @@ namespace PhySys
     class CPhyPerfCounter : public IVP_PerformanceCounter  // retail: PhyPerfCounter
     {
     public:
-        // FUN_06285df0
+        // Retail: 0x06285df0
         CPhyPerfCounter()
             : m_Unread04(0)
             , m_Unread08(0)
@@ -34,7 +34,8 @@ namespace PhySys
         virtual void pcount(int32_t /*Arg*/) override {}
         virtual void stop_pcount() override {}
 
-        // LAB_06285e30: the deleting destructor.
+        // The deleting destructor.
+        // Retail: 0x06285e30
         virtual void environment_is_going_to_be_deleted(IVP_Environment* /*Env*/) override
         {
             delete this;
@@ -42,13 +43,13 @@ namespace PhySys
 
         virtual void reset_and_print_performance_counters(float /*Arg0*/, float /*Arg1*/) override {}
 
-        // FUN_063602c0 (ICF-folded).
+        // Retail: 0x063602c0
         virtual ~CPhyPerfCounter() {}
 
     private:
         // Zeroed by the ctor, never read.
-        int32_t m_Unread04;   // +0x04
-        uint8_t m_Unread08;   // +0x08
+        int32_t m_Unread04;
+        uint8_t m_Unread08;
     };
 }
 
@@ -76,7 +77,8 @@ CPhysicalSystem::CPhysicalSystem(unsigned inSystemID)
 {
 }
 
-// LAB_0628c300. The object's client data is the CObject; a null one is skipped.
+// The object's client data is the CObject; a null one is skipped.
+// Retail: 0x0628c300
 void CPhysicalSystem::event_object_deleted(IVP_Environment_Object_Notify_Event* event)
 {
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
@@ -85,7 +87,8 @@ void CPhysicalSystem::event_object_deleted(IVP_Environment_Object_Notify_Event* 
     MovingObjects.erase(object);
 }
 
-// LAB_0628c5b0: a null client is skipped, otherwise a unique insert.
+// A null client is skipped, otherwise a unique insert.
+// Retail: 0x0628c5b0
 void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* event)
 {
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
@@ -94,15 +97,17 @@ void CPhysicalSystem::event_object_revived(IVP_Environment_Object_Notify_Event* 
     MovingObjects.insert(object);
 }
 
-// LAB_0628c660: the same erase without the null test, so a null client erases a null key
+// The same erase without the null test, so a null client erases a null key
 // (normally absent).
+// Retail: 0x0628c660
 void CPhysicalSystem::event_object_frozen(IVP_Environment_Object_Notify_Event* event)
 {
     CObject* const object = static_cast<CObject*>(event->Object->client_data);
     MovingObjects.erase(object);
 }
 
-// LAB_0628c410, on the IVP_Listener_Collision sub-object.
+// On the IVP_Listener_Collision sub-object.
+// Retail: 0x0628c410
 void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
 {
     // Proceeds only when strictly greater (NaN returns).
@@ -150,8 +155,9 @@ void CPhysicalSystem::event_pre_collision(IVP_Event_Collision* event)
     }
 }
 
-// FUN_0628c770, on the filter sub-object. When the base filter allows the pair (== 1) and a
+// On the filter sub-object. When the base filter allows the pair (== 1) and a
 // game filter is installed, the game filter's answer is returned instead.
+// Retail: 0x0628c770
 int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* a, IVP_Real_Object* b)
 {
     int32_t const result = IVP_Collision_Filter_Coll_Group_Ident::check_objects_for_collision_detection(a, b);
@@ -160,7 +166,8 @@ int32_t CPhysicalSystem::check_objects_for_collision_detection(IVP_Real_Object* 
     return result;
 }
 
-// LAB_0628c7a0: only Environment is cleared; the base's self-delete is not called.
+// Only Environment is cleared; the base's self-delete is not called.
+// Retail: 0x0628c7a0
 void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
 {
     Environment = nullptr;
@@ -169,7 +176,8 @@ void CPhysicalSystem::environment_will_be_deleted(IVP_Environment* /*Env*/)
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628cbe0: copy an IVP body's pose into its CObject.
+    // Copy an IVP body's pose into its CObject.
+    // Retail: 0x0628cbe0
     void PhySys_SyncObjectFromBody(CObject* object)
     {
         IVP_U_Quat bodyQuat;
@@ -202,7 +210,7 @@ namespace
             float extent;
             DALib::g_Engine->GetInstanceExtent(object->GetIndex(), 1, &extent, &position);
             DALib::g_Engine->SetInstanceExtent(object->GetIndex(), 1, extent, &position);
-            PhySys_UpdateJointedChildren(object->GetIndex(), object);   // FUN_062883c0
+            PhySys_UpdateJointedChildren(object->GetIndex(), object);
         }
 
         // CSimple-derived classes re-cache their physical properties.
@@ -211,7 +219,7 @@ namespace
     }
 } // namespace
 
-// FUN_0628c900
+// Retail: 0x0628c900
 void CPhysicalSystem::AddRef()
 {
     // The environment is built only on 0 -> 1.
@@ -275,7 +283,7 @@ void CPhysicalSystem::Release()
     }
 }
 
-// FUN_0628ca80
+// Retail: 0x0628ca80
 void CPhysicalSystem::Update(float dt)
 {
     // The result is never used.
@@ -317,9 +325,10 @@ void CPhysicalSystem::Update(float dt)
         PhySys_SyncObjectFromBody(*it);
 }
 
-// FUN_0628ccf0. The beam's ray through this system's environment: the nearest hit whose object
+// The beam's ray through this system's environment: the nearest hit whose object
 // is not in the beam's collision group and has a client object moves the beam to the hit point
 // and becomes one CollisionEvent.
+// Retail: 0x0628ccf0
 void CPhysicalSystem::GenerateCollisions(CBeam* beam, Vector const& direction, float length)
 {
     // The start is m_LastPos when the beam moved, else its m_WorldPosition.
@@ -449,7 +458,7 @@ namespace CmnPhySys
     }
 }
 
-// FUN_0628c7b0
+// Retail: 0x0628c7b0
 void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate)
 {
     // The fourth float of the IVP_U_Point is not written.
@@ -470,7 +479,7 @@ void CPhysicalSystem::CreatePolygonBody(CObject* object, IVP_RealObjectConstruct
     body->client_data = object;
 }
 
-// FUN_0628c860
+// Retail: 0x0628c860
 IVP_Ball* CPhysicalSystem::CreateBallBody(Vector const& position, Matrix const& orientation, float radius,
                                          IVP_RealObjectConstructionTemplate* vpRealObjectConstructionTemplate)
 {
@@ -514,9 +523,9 @@ void __cdecl PhySys::Startup(unsigned systemID)
     it->second.AddRef();
 }
 
+// Retail: 0x06289910
 void __cdecl PhySys::Shutdown(unsigned systemID)
 {
-    // FUN_06289910
     std::map<unsigned, CPhysicalSystem>::iterator it = g_PhysicalSystems.find(systemID);
     if (it != g_PhysicalSystems.end())
     {
@@ -552,9 +561,10 @@ void __cdecl PhySys::Update(unsigned systemID, float dt)
 // Queries: ray / sphere queries against the system's IVP environment
 // ============================================================================
 
-// FUN_0628d1a0. The ray From -> To against every object of this system's environment, nearest
+// The ray From -> To against every object of this system's environment, nearest
 // hit first, at most MaxHits; hits without a client object are skipped. Returns the number
 // written.
+// Retail: 0x0628d1a0
 int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, PhySys::RayHit* hits, int maxHits)
 {
     const float dx = (float)((double)(to.x) - from.x);
@@ -627,8 +637,9 @@ int CPhysicalSystem::FindRayCollisions(Vector const& from, Vector const& to, Phy
     return count;
 }
 
-// FUN_0628d450. Every object whose client is non-null goes to OutObjects, at most MaxObjects.
+// Every object whose client is non-null goes to OutObjects, at most MaxObjects.
 // Returns Count. Nothing else is tested.
+// Retail: 0x0628d450
 int CPhysicalSystem::FindSphereCollisions(Vector const& center, float radius, CObject** outObjects, int maxObjects)
 {
     FIVP_Sphere_Query_Record record;

@@ -57,7 +57,6 @@ static_assert(sizeof(CollisionGroupDesc) == 8, "CollisionGroupDesc sizeof 8");
 // SubObjectID: ID generation and classification for equipment/shields/collision groups.
 namespace SubObjectID
 {
-    // Retail size 0x2.
     class COMMON_API CollGroupIDMaker  // retail: CollGroupIdMaker
     {
     public:
@@ -70,10 +69,9 @@ namespace SubObjectID
         void Reset();
 
     private:
-        unsigned short m_NextID;  // +0x00
+        unsigned short m_NextID;
     };
 
-    // Retail size 0x2.
     class COMMON_API EquipIDMaker  // retail: EquipIdMaker
     {
     public:
@@ -86,10 +84,9 @@ namespace SubObjectID
         void Reset();
 
     private:
-        unsigned short m_NextID;  // +0x00
+        unsigned short m_NextID;
     };
 
-    // Retail size 0x2.
     class COMMON_API ShieldIDMaker  // retail: ShieldIdMaker
     {
     public:
@@ -102,7 +99,7 @@ namespace SubObjectID
         void Reset();
 
     private:
-        unsigned short m_NextID;  // +0x00
+        unsigned short m_NextID;
     };
 
     COMMON_API bool IsArchGroupID(unsigned short id);
@@ -310,14 +307,14 @@ namespace Archetype
     {
         virtual void AddRef() = 0;                          // 0 +0x00  FUN_00406b50
         virtual void Release() = 0;                         // 1 +0x04  FUN_00406b60
-        virtual bool Read(INIReader* reader) = 0;   // 2 +0x08
-        virtual void ReadLODSection(INIReader* reader) = 0;           // 3 +0x0C
-        virtual void Redefine(ICliObj* donor) = 0;          // 4 +0x10
-        virtual void Bind(CRootArchetype* record) = 0;                // 5 +0x14
+        virtual bool Read(INIReader* reader) = 0;
+        virtual void ReadLODSection(INIReader* reader) = 0;
+        virtual void Redefine(ICliObj* donor) = 0;
+        virtual void Bind(CRootArchetype* record) = 0;
         virtual void FreeResources() = 0;                   // 6 +0x18  thunk → Slot11
-        virtual void Inherit(ICliObj* donor) = 0;           // 7 +0x1C
+        virtual void Inherit(ICliObj* donor) = 0;
         virtual unsigned long Load(int loadMode) = 0;       // 8 +0x20  LAB_00407380
-        virtual ~ICliObj() {}                                           // 9 +0x24
+        virtual ~ICliObj() {}
         virtual void RealizeMaterials() = 0;                          // 10 +0x28 FUN_00407320
         virtual void ReleaseResources() = 0;                          // 11 +0x2C FUN_00406d20
         virtual void LoadHitEffects(unsigned arg) = 0;              // 12 +0x30 FUN_004074f0
@@ -325,9 +322,9 @@ namespace Archetype
     };
 
     // Slot 2 on Root is redefine; these offsets are the *companion* vtable (Load*/Root).
-    void CliObjFreeResources(ICliObj* companion);                     // slot 6
-    void CliObjInherit(ICliObj* companion, ICliObj* donor);           // slot 7
-    unsigned long CliObjLoad(ICliObj* companion, int loadMode);       // slot 8 +0x20
+    void CliObjFreeResources(ICliObj* companion);
+    void CliObjInherit(ICliObj* companion, ICliObj* donor);
+    unsigned long CliObjLoad(ICliObj* companion, int loadMode);
 
     // sizeof 0x5C. Phy map at +0x48 is VC6 std::map — opaque, not constructed.
     struct COMMON_API CRootArchetype  // retail: Root
@@ -350,7 +347,6 @@ namespace Archetype
         // Slot 1. INI_Reader API is the ported text/BINI reader (INIReader.h).
         virtual bool Read(INIReader& reader);  // retail: read
 
-        // Slot 2.
         virtual void Redefine(CRootArchetype const& other);  // retail: redefine
 
         // Slot 3. Mesh via Archetype::Load(daArchetype) → EngineIndex, then PhyArch::LoadSurfaces
@@ -373,24 +369,24 @@ namespace Archetype
         // Mesh not loaded → FDUMP, -1.
         long CreateInstance(IEngineInstance* engineInstance) const;  // retail: create_instance
 
-        ICliObj* Companion;                 // +0x04
-        IDString Nickname;                 // +0x08
-        CacheString DAArchetype;            // +0x0C
+        ICliObj* Companion;
+        IDString Nickname;
+        CacheString DAArchetype;
         unsigned ObjectType;                // +0x10  OBJECT_TYPE bits
-        int IDsName;                        // +0x14
-        int IDsInfo;                        // +0x18
+        int IDsName;
+        int IDsInfo;
         float HitPts;                       // +0x1C  default 100
         float Mass;                         // +0x20  default 1
-        IDString ExplosionArch;            // +0x24
+        IDString ExplosionArch;
         float ExplosionResistance;          // +0x28  default 1
-        float RotationInertiaX;             // +0x2C
-        float RotationInertiaY;             // +0x30
-        float RotationInertiaZ;             // +0x34
-        bool HasRotationInertia;           // +0x38
-        bool PhantomPhysics;               // +0x39
+        float RotationInertiaX;
+        float RotationInertiaY;
+        float RotationInertiaZ;
+        bool HasRotationInertia;
+        bool PhantomPhysics;
         int LoadCount;                      // +0x3C  AddRef/Release *and* load attempts
         long EngineIndex;                   // +0x40  -1 = not loaded
-        int AnimIndex;                      // +0x44  -1
+        int AnimIndex;
         // +0x48: the surfaces map PhyArch::LoadSurfaces fills (retail's export takes it as
         // std::map<unsigned int, PhyArch::Part>&). A modern std::map is smaller than retail's
         // 0x14-byte span here, so the pad keeps every derived archetype's offsets unchanged.
@@ -403,7 +399,6 @@ namespace Archetype
         // map, skipped for a .sph mesh path.
         bool InitPhysicalRepresentation();  // retail: init_physical_representation
 
-        // Slot 5.
         virtual void FreeResources();  // retail: free_resources
         // Retail 0x90c90: walks/frees the +0x48 surfaces map directly (does not touch
         // EngineIndex/AnimIndex/Companion like free_resources() does).
@@ -441,10 +436,10 @@ namespace Archetype
         IDString Arch;
 
         // The comparisons look at the Arch id only (unsigned); Hardpoint is not compared.
-        bool operator<(DamageObjInfo const& other) const;  // 0xf840
-        bool operator==(DamageObjInfo const& other) const; // 0xf820
-        bool operator!=(DamageObjInfo const& other) const; // 0xf860
-        bool operator>(DamageObjInfo const& other) const;  // 0xf880
+        bool operator<(DamageObjInfo const& other) const;
+        bool operator==(DamageObjInfo const& other) const;
+        bool operator!=(DamageObjInfo const& other) const;
+        bool operator>(DamageObjInfo const& other) const;
     };
 
     // fuse element = CreateID + two floats. Shared shape for both CollisionGroup's own fuse
@@ -485,7 +480,7 @@ namespace Archetype
 
         unsigned char Allocator;             // +0x00  VC6 list allocator byte (only copied by the port)
         std::vector<DamageObjInfo>* Items;   // +0x04  retail head node*
-        unsigned Count;                      // +0x08
+        unsigned Count;
     };
 
     // Archetype::FuseIgnitionList -- same embedded-list pattern as DamageObjInfoList, but over
@@ -505,7 +500,7 @@ namespace Archetype
 
         unsigned char Allocator;           // +0x00  VC6 list allocator byte (only copied by the port)
         std::vector<GroupFuse>* Items;    // +0x04  retail head node*
-        unsigned Count;                    // +0x08
+        unsigned Count;
     };
 
     // sizeof 0x6c. operator_new(0x6c) FUN_062f9b10. Next* at +0. The three VC6 lists at
@@ -580,7 +575,7 @@ namespace Archetype
     static_assert(offsetof(CollisionGroup, Fuses) == 0x58, "CollisionGroup+0x58 fuse list");
     static_assert(offsetof(CollisionGroup, LinkedEquipType) == 0x64, "CollisionGroup+0x64 linked_equip");
 
-    // FUN_062f9b10. Appends to EqObj+0x5C. LoadShips/LoadSolar [CollisionGroup] only.
+    // Appends to EqObj+0x5C. LoadShips/LoadSolar [CollisionGroup] only.
     void ReadCollisionGroup(INIReader& reader, CEqObjArchetype* owner, unsigned short groupID);
 
 }
@@ -691,7 +686,7 @@ namespace Archetype
 
         unsigned Size() const { return (unsigned)m_Records.size(); }
 
-        // FUN_062fb890 (thiscall, RET 4): 0 when Index >= size; otherwise the key of the
+        // 0 when Index >= size; otherwise the key of the
         // Index-th node in key order (0 if the head is reached). Archetype::GetId uses it.
         unsigned KeyAt(unsigned index) const
         {
@@ -807,7 +802,7 @@ namespace Archetype
     COMMON_API void __cdecl FreeExplosions();
 }
 
-// 0x062ef3d0, ?DecodeType@@YAIPBD@Z (ordinal 1348, global scope). Maps an
+// ?DecodeType@@YAIPBD@Z (ordinal 1348, global scope). Maps an
 // OBJECT_TYPE name (e.g. "FIGHTER", "ASTEROID") to its bitmask via a fixed 29-entry name table
 // -- not a CreateID/CRC hash. Unknown name: FDUMP warning, 0.
 COMMON_API unsigned __cdecl DecodeType(char const* name);

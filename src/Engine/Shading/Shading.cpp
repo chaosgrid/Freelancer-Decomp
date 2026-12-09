@@ -10,7 +10,7 @@
 #include "MaterialLibrary.h"
 #include "ShadingInternal.h"
 #include "TextureLibrary.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"
 
 // Types and helpers local to this file.
 namespace
@@ -143,9 +143,9 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
+        // Retail: 0x06ec6d40
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // LAB_06ec6d40.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
             {
@@ -240,7 +240,8 @@ namespace
         }
     };
 
-    // 06ec3810: only the texture registration acquires before allocation.
+    // Only the texture registration acquires before allocation.
+    // Retail: 0x06ec3810
     void RegisterTextureLibraryComponent()
     {
         ICOManager* manager = DACOM_Acquire();
@@ -278,38 +279,38 @@ namespace
     void RegisterMaterialComponents()
     {
         // FUN_06ecf440, in retail order; each line's address is its registration function.
-        RegisterComponent<CMaterialLibraryFactory>("MaterialLibrary");              // 06ecbd20
-        RegisterComponent<CMaterialBatcherFactory>("MaterialBatcher");              // 06ec83f0
-        RegisterComponent<CMaterialAnimationFactory>("MaterialAnimation");          // 06ec6cf0
-        RegisterComponent<CBatchedMaterialFactory>("BatchedMaterial");              // 06eb3dc0
-        RegisterMaterial<CSinglePassMaterial>("DcDtEcOcOt");                        // 06ebd140
-        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcOcOtTwo");                  // 06ebd280
-        RegisterMaterial<CSinglePassMaterial>("DcDtEc");                            // 06ebd0a0
-        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcTwo");                      // 06ebd1e0
-        RegisterMaterial<CDcDtEtMaterial>("DcDtEt");                                // 06eb5c20
-        RegisterMaterial<CSinglePassMaterial>("DcDt");                              // 06ebd050
-        RegisterMaterial<CSinglePassTwoMaterial>("DcDtTwo");                        // 06ebd190
-        RegisterMaterial<CSinglePassMaterial>("DcDtOcOt");                          // 06ebd0f0
-        RegisterMaterial<CSinglePassTwoMaterial>("DcDtOcOtTwo");                    // 06ebd230
-        RegisterMaterial<CEcEtMaterial>("EcEt");                                    // 06eb8590
-        RegisterMaterial<CEcEtTwoMaterial>("EcEtTwo");                              // 06eb85e0
+        RegisterComponent<CMaterialLibraryFactory>("MaterialLibrary");
+        RegisterComponent<CMaterialBatcherFactory>("MaterialBatcher");
+        RegisterComponent<CMaterialAnimationFactory>("MaterialAnimation");
+        RegisterComponent<CBatchedMaterialFactory>("BatchedMaterial");
+        RegisterMaterial<CSinglePassMaterial>("DcDtEcOcOt");
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcOcOtTwo");
+        RegisterMaterial<CSinglePassMaterial>("DcDtEc");
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtEcTwo");
+        RegisterMaterial<CDcDtEtMaterial>("DcDtEt");
+        RegisterMaterial<CSinglePassMaterial>("DcDt");
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtTwo");
+        RegisterMaterial<CSinglePassMaterial>("DcDtOcOt");
+        RegisterMaterial<CSinglePassTwoMaterial>("DcDtOcOtTwo");
+        RegisterMaterial<CEcEtMaterial>("EcEt");
+        RegisterMaterial<CEcEtTwoMaterial>("EcEtTwo");
         ActivateMaterialGlobalRecord(2);
         ActivateMaterialGlobalRecord(1);
 
-        RegisterMaterial<CAtmosphereMaterial>("AtmosphereMaterial");                // 06eb1000
-        RegisterMaterial<CNebulaMaterial>("Nebula");                                // 06ebc210
-        RegisterMaterial<CNebulaTwoMaterial>("NebulaTwo");                          // 06ebc260
-        RegisterMaterial<CNullMaterial>("NullMaterial");                            // 06ebcdc0
-        RegisterMaterial<CFLightMapMaterial>("LightMap");                            // 06eba3b0
+        RegisterMaterial<CAtmosphereMaterial>("AtmosphereMaterial");
+        RegisterMaterial<CNebulaMaterial>("Nebula");
+        RegisterMaterial<CNebulaTwoMaterial>("NebulaTwo");
+        RegisterMaterial<CNullMaterial>("NullMaterial");
+        RegisterMaterial<CFLightMapMaterial>("LightMap");
         ActivateMaterialGlobalRecord(3);
 
-        RegisterMaterial<CDetailMapMaterial>("DetailMapMaterial");                  // 06eb7b40
-        RegisterMaterial<CDetailMap2PassMaterial>("DetailMap2Dm1Msk2PassMaterial"); // 06eb6620
-        RegisterMaterial<CMasked2DetailMapMaterial>("Masked2DetailMapMaterial");    // 06ebac50
-        RegisterMaterial<CIllumDetailMapMaterial>("IllumDetailMapMaterial");        // 06eb9210
+        RegisterMaterial<CDetailMapMaterial>("DetailMapMaterial");
+        RegisterMaterial<CDetailMap2PassMaterial>("DetailMap2Dm1Msk2PassMaterial");
+        RegisterMaterial<CMasked2DetailMapMaterial>("Masked2DetailMapMaterial");
+        RegisterMaterial<CIllumDetailMapMaterial>("IllumDetailMapMaterial");
         ActivateMaterialGlobalRecord(0);
-        RegisterMaterial<CBtDetailMapMaterial>("BtDetailMapMaterial");              // 06eb47a0
-        RegisterMaterial<CBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");        // 06eb47f0
+        RegisterMaterial<CBtDetailMapMaterial>("BtDetailMapMaterial");
+        RegisterMaterial<CBtDetailMapTwoMaterial>("BtDetailMapTwoMaterial");
     }
 } // namespace
 

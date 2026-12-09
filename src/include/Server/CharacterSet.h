@@ -53,11 +53,11 @@
 // Only the ORDER and the VALUES are retail's.
 // ===========================================================================
 
-#include "IServerTypes.h"   // CHARACTER_ID
-#include "Common/Archetype.h"   // CollisionGroupDesc
-#include "Common/Costume.h"     // Costume
-#include "Common/EquipDesc.h"   // EquipDescList
-#include "Common/MetaList.h"    // COwnerList
+#include "IServerTypes.h"
+#include "Common/Archetype.h"
+#include "Common/Costume.h"
+#include "Common/EquipDesc.h"
+#include "Common/MetaList.h"
 
 #include <list>
 #include <string>
@@ -96,8 +96,8 @@ struct CharacterSet::CharacterInfo
     // +0x200 / +0x201: stricmp(FileName, "Restart.fl") == 0 and
     // stricmp(FileName, "AutoSave.fl") == 0 (.text:06d49bee / .text:06d49c05,
     // `NEG / SBB / INC`). Also the first two keys of the list's sort order.
-    unsigned char IsRestart;        // +0x200
-    unsigned char IsAutoSave;       // +0x201
+    unsigned char IsRestart;
+    unsigned char IsAutoSave;
     std::wstring Name;               // +0x204 <- SavedCharacter::Name
     std::wstring Description;        // +0x214 <- ::Description; L"" for the autosave
     unsigned int DescripStrID;       // +0x224 <- ::descripStrID; 0x65c for the autosave

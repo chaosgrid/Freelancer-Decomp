@@ -74,51 +74,51 @@ static_assert(sizeof(FileSystemDesc) == 0x40, "MEM tail extends the desc to 0x40
 // Win32 A/W macros.
 struct IFileSystem : IComponentFactory
 {
-    virtual int DACOM_API CloseFile(unsigned long handle) = 0;                          // +0x10
+    virtual int DACOM_API CloseFile(unsigned long handle) = 0;
     virtual int DACOM_API Read(unsigned long handle, void* buffer, unsigned long size,
-                               unsigned long* bytesRead, unsigned long extra) = 0;      // +0x14
+                               unsigned long* bytesRead, unsigned long extra) = 0;
     virtual int DACOM_API Write(unsigned long handle, const void* buffer, unsigned long size,
-                                 unsigned long* bytesWritten, const void* positionOverride) = 0; // +0x18
+                                 unsigned long* bytesWritten, const void* positionOverride) = 0;
     virtual int DACOM_API GetOverlappedResult(unsigned long handle, unsigned long overlapped,
-                                 unsigned long bytesTransferredOut, unsigned long wait) = 0; // +0x1C
+                                 unsigned long bytesTransferredOut, unsigned long wait) = 0;
     virtual int DACOM_API SeekFile(unsigned long handle, unsigned long offLow, unsigned long* offHighOut,
-                                  unsigned long origin) = 0; // +0x20
-    virtual int DACOM_API SetEndOfFile(unsigned long handle) = 0; // +0x24
-    virtual unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) = 0; // +0x28
+                                  unsigned long origin) = 0;
+    virtual int DACOM_API SetEndOfFile(unsigned long handle) = 0;
+    virtual unsigned long DACOM_API GetSize(unsigned long handle, unsigned long* highOut) = 0;
     virtual int DACOM_API LockFileRegion(unsigned long handle, unsigned long offLow, unsigned long offHigh,
-                                 unsigned long countLow, unsigned long countHigh) = 0; // +0x2C
+                                 unsigned long countLow, unsigned long countHigh) = 0;
     virtual int DACOM_API UnlockFileRegion(unsigned long handle, unsigned long offLow, unsigned long offHigh,
-                                 unsigned long countLow, unsigned long countHigh) = 0; // +0x30
+                                 unsigned long countLow, unsigned long countHigh) = 0;
     virtual int DACOM_API GetFileTimes(unsigned long handle, FILETIME* creationOut, FILETIME* accessOut,
-                                  FILETIME* writeOut) = 0; // +0x34
+                                  FILETIME* writeOut) = 0;
     virtual int DACOM_API SetFileTimes(unsigned long handle, unsigned long creation, unsigned long access,
-                                 unsigned long write) = 0; // +0x38
+                                 unsigned long write) = 0;
     virtual int DACOM_API CreateMapping(unsigned long handle, unsigned long security, unsigned long protect,
                                  unsigned long maxSizeHigh, unsigned long maxSizeLow,
-                                 unsigned long name) = 0; // +0x3C
+                                 unsigned long name) = 0;
     virtual int DACOM_API MapFileView(unsigned long mapping, unsigned long access, unsigned long offHigh,
-                                 unsigned long offLow, unsigned long byteCount) = 0; // +0x40
-    virtual int DACOM_API UnmapFileView(unsigned long view) = 0; // +0x44
-    virtual int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) = 0; // +0x48
-    virtual int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) = 0; // +0x4C
-    virtual int DACOM_API FindClose(unsigned long handle) = 0; // +0x50
+                                 unsigned long offLow, unsigned long byteCount) = 0;
+    virtual int DACOM_API UnmapFileView(unsigned long view) = 0;
+    virtual int DACOM_API FindFirst(const char* pattern, WIN32_FIND_DATAA* findData) = 0;
+    virtual int DACOM_API FindNext(unsigned long handle, WIN32_FIND_DATAA* findData) = 0;
+    virtual int DACOM_API FindClose(unsigned long handle) = 0;
     // +0x54: alchemy's library savers call it with (name, 0) before OpenNode on that name.
-    virtual int DACOM_API CreateNode(const char* name, unsigned long security) = 0; // +0x54
-    virtual int DACOM_API RemoveNode(unsigned long name) = 0; // +0x58
-    virtual int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) = 0;        // +0x5C
-    virtual int DACOM_API OpenNode(const char* name) = 0;                               // +0x60
-    virtual int DACOM_API RemoveFile(unsigned long name) = 0; // +0x64
+    virtual int DACOM_API CreateNode(const char* name, unsigned long security) = 0;
+    virtual int DACOM_API RemoveNode(unsigned long name) = 0;
+    virtual int DACOM_API GetCurrentPath(unsigned long maxChars, char* out) = 0;
+    virtual int DACOM_API OpenNode(const char* name) = 0;
+    virtual int DACOM_API RemoveFile(unsigned long name) = 0;
     virtual int DACOM_API CopyFileTo(unsigned long existingName, unsigned long newName,
-                                 unsigned long failIfExists) = 0; // +0x68
-    virtual int DACOM_API MoveFileTo(unsigned long existingName, unsigned long newName) = 0; // +0x6C
-    virtual int DACOM_API GetPathAttributes(const char* path) = 0; // +0x70
-    virtual int DACOM_API SetPathAttributes(unsigned long name, unsigned long attributes) = 0; // +0x74
-    virtual int DACOM_API GetFileSystemError() = 0; // +0x78
-    virtual int DACOM_API OpenByDesc(FileSystemDesc* desc) = 0;                        // +0x7C
-    virtual int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) = 0; // +0x80
-    virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;       // +0x84
-    virtual int DACOM_API GetAccessFlags() = 0; // +0x88
-    virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0; // +0x8C
+                                 unsigned long failIfExists) = 0;
+    virtual int DACOM_API MoveFileTo(unsigned long existingName, unsigned long newName) = 0;
+    virtual int DACOM_API GetPathAttributes(const char* path) = 0;
+    virtual int DACOM_API SetPathAttributes(unsigned long name, unsigned long attributes) = 0;
+    virtual int DACOM_API GetFileSystemError() = 0;
+    virtual int DACOM_API OpenByDesc(FileSystemDesc* desc) = 0;
+    virtual int DACOM_API GetFilePosition(unsigned long handle, unsigned long* highOut) = 0;
+    virtual void DACOM_API GetFileSysPath(char* out, unsigned long maxChars) = 0;
+    virtual int DACOM_API GetAccessFlags() = 0;
+    virtual int DACOM_API GetParentFileSystem(IFileSystem** out) = 0;
     virtual int DACOM_API FailOperation90(unsigned long a1, unsigned long a2) = 0; // +0x90 TODO: original operation contract.
     virtual int DACOM_API FailOperation94(unsigned long a1, unsigned long a2) = 0; // +0x94 TODO: original operation contract.
     virtual int DACOM_API FailOperation98(unsigned long a1, unsigned long a2, unsigned long a3,
@@ -127,19 +127,19 @@ struct IFileSystem : IComponentFactory
                                  unsigned long a4, unsigned long a5) = 0; // +0x9C TODO: original operation contract.
     // +0xA0: Callback(Arg0, Arg1) under the instance lock (DOS: its critical section).
     virtual int DACOM_API InvokeLockedCallback(unsigned long arg0, unsigned long callback,
-                                 unsigned long arg1) = 0; // +0xA0
+                                 unsigned long arg1) = 0;
     virtual int DACOM_API ResolvePath(char* dest, const char* src,
-                                 unsigned long destChars) = 0; // +0xA4
+                                 unsigned long destChars) = 0;
 };
 
 // Access to a memory file system's underlying buffer.
 struct IDataBuffer : IDAComponent
 {
-    virtual Genresult DACOM_API GetBuffer(void** outPtr, unsigned long* outSize) = 0; // +0x0C
+    virtual Genresult DACOM_API GetBuffer(void** outPtr, unsigned long* outSize) = 0;
 };
 
 struct ISearchPath : IComponentFactory
 {
-    virtual int DACOM_API SetPath(const char* pathList) = 0;                            // +0x10
-    virtual int DACOM_API GetPath(char* dest, unsigned long maxChars) = 0; // +0x14
+    virtual int DACOM_API SetPath(const char* pathList) = 0;
+    virtual int DACOM_API GetPath(char* dest, unsigned long maxChars) = 0;
 };

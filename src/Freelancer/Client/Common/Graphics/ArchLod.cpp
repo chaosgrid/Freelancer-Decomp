@@ -33,11 +33,11 @@ namespace Archetype
         // ArchLod apply context (stack block built by FUN_004021b0 before FUN_00401ed0).
         struct ArchLODContext
         {
-            FLODNode* Head;       // +0x00
+            FLODNode* Head;
             float MaxDistance;    // +0x04  written by apply; returned as m_LODPick
             int SolarOrShip;      // +0x08  setnz(bSolarOrShip); the root LOD selection of each level
             int MinSpecCap;       // +0x0C  MinSpecLOD when global mute set
-            float DistanceScale;  // +0x10  DAT_006101d4
+            float DistanceScale;
         };
 
         // DAT_00616470 / DAT_006101d4 — ArchLod global mute + distance scale.
@@ -172,7 +172,8 @@ namespace Archetype
             return 1;
         }
 
-        // FUN_004021b0 — thiscall on LodHead; blends optional source, then ApplyArchLODRanges.
+        // Thiscall on LodHead; blends optional source, then ApplyArchLODRanges.
+        // Retail: 0x004021b0
         float ComputeLODPickThis(FLODNode* lodHead, long engineIndex, float const* blendSource,
                                  bool solarOrShip)
         {
@@ -236,7 +237,8 @@ namespace Archetype
         }
     }
 
-    // FUN_00402310 — LODranges / MinSpecLOD into the current node pointer.
+    // LODranges / MinSpecLOD into the current node pointer.
+    // Retail: 0x00402310
     bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot)
     {
         if (reader->IsValue("LODranges"))
@@ -267,7 +269,8 @@ namespace Archetype
         return false;
     }
 
-    // FUN_004023f0 — [LOD] header into linked list at ICliObj+0x04.
+    // [LOD] header into linked list at ICliObj+0x04.
+    // Retail: 0x004023f0
     void ApplyLODSection(FLODNode** head, INIReader* reader)
     {
         FLODNode* node = nullptr;
@@ -299,14 +302,14 @@ namespace Archetype
         *head = node;
     }
 
-    // FUN_004022b0
+    // Retail: 0x004022b0
     void SetArchLODGlobals(unsigned char mute, float scale)
     {
         g_ArchLODMute = mute;
         g_ArchLODScale = scale;
     }
 
-    // FUN_004022d0
+    // Retail: 0x004022d0
     unsigned char GetArchLODGlobals(float* outScale)
     {
         if (outScale != nullptr)
@@ -314,7 +317,8 @@ namespace Archetype
         return g_ArchLODMute;
     }
 
-    // FUN_004022f0 — cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
+    // Cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
+    // Retail: 0x004022f0
     float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
     {

@@ -5,13 +5,13 @@
 
 #include "NNScanner.h"
 
-#include "Core/FrameTimer.h"      // IsClientServerTickPaused (FUN_0042d730)
-#include "Space/HUD/HUDTarget.h"      // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Interface/UISounds.h"    // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "NNModal.h"        // NNMainButtonOnModalOpen, NNMainButtonHasActivePanel, g_NNScreenUp
-#include "Space/PlayerBehavior.h" // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/Letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/Win3D.h"           // Win3DFindByName (FUN_0059da10)
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Interface/UISounds.h"
+#include "NNModal.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Letterbox.h"
+#include "Interface/Win3D.h"
 #include "Interface/WinFactory.h"
 
 // Retail WINFACTORY<NN_Scanner> DAT_00672294 "NN_Scanner" (static init LAB_004b6b30 -> ctor
@@ -54,9 +54,9 @@ CNNScanner::~CNNScanner()
     // FUN_004b6c80; the member and base destructors do all of it.
 }
 
+// Retail: 0x004b6d40
 bool CNNScanner::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004b6d40 (RET 8).
     bool const ok = CNNInventory::Create(newParent, data);
     if (ok)
     {
@@ -129,7 +129,7 @@ void CNNScanner::Update()
         infoArchID = selected->ArchID;
     ShowInfoCard(infoArchID, 0);
 
-    UpdateRowVisibility(counter); // FUN_0047f3e0
+    UpdateRowVisibility(counter);
 
     // Not ported: retail then calls 0x0053e4a0 on +0x330, a bare `RET 4` (ICF-named
     // IDPMsgHandler::OnAddHost).
@@ -164,9 +164,9 @@ void CNNScanner::Update()
         m_ShowShipInfoCard = 1;
 }
 
+// Retail: 0x004b7180
 bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_004b7180 (RET 0xc).
     if (msg == WIN_MSG_HIDE)
     {
         PlayOrRewindUISoundSlot(UI_SOUND_END_SCAN);
@@ -176,9 +176,9 @@ bool CNNScanner::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     return CNNInventory::ProcessMessage(msg, a, b);
 }
 
+// Retail: 0x004b7050
 intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_004b7050 (RET 0xc).
     if (msg == WIN_NOTIFY_CLICK)
     {
         if (a == reinterpret_cast<uintptr_t>(m_CloseButton))
@@ -205,27 +205,27 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return CNNInventory::SetProperty(msg, a, b);
 }
 
+// Retail: 0x004b6c50
 bool CNNScanner::IsScanner()
 {
-    // FUN_004b6c50.
     return true;
 }
 
+// Retail: 0x004b71c0
 bool CNNScanner::OnEvent(unsigned msgID)
 {
-    // FUN_004b71c0 (RET 4).
     if (HUDIsMousePickBlocked())
         return false;
     if (msgID != USER_CANCEL)
         return false;
     PlayOrRewindUISoundSlot(UI_SOUND_END_SCAN);
-    Close(); // FUN_0047ad20
+    Close();
     return true;
 }
 
+// Retail: 0x004b6b60
 void OpenNNScanner(EquipDescList const* cargo, unsigned shipArchID)
 {
-    // FUN_004b6b60 (cdecl).
     NNMainButtonOnModalOpen(); // FUN_0045a460, before any test
 
     if (!NNScannerMayStand())

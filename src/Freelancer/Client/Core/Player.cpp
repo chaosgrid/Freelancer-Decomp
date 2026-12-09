@@ -10,18 +10,18 @@
 #include "Server/CharacterSet.h"
 #include "Common/FLIDMaker.h"
 #include "Common/NewCharDB.h"
-#include "Common/Reputation.h" // Reputation::Vibe::SetClientID
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h" // IServer::SetVisitedState
-#include "RPC/IClientArgs.h" // ServerCharSelectVerifiedInfo
-#include "Common/CmnMisc.h"       // SinglePlayer
+#include "RPC/IClientArgs.h"
+#include "Common/CmnMisc.h"
 #include "Common/Universe.h"
-#include "DACOM/DACOM.h"       // FDUMP
+#include "DACOM/DACOM.h"
 #include "GameFlow/ObjectShip.h" // GFObjectShip (FUN_00446be0) and its equipment entry points
-#include "FrameTimer.h"    // SeedClientAccumulatedTime (DAT_0067ecd8)
-#include "Network/LoginMgr.h"   // g_LoginMgr (DAT_0067e7b8)
-#include "Interface/UISounds.h" // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Space/PlayerSpawn.h" // GetPlayerConnectionID (DAT_00673344)
+#include "FrameTimer.h"
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
+#include "Space/PlayerSpawn.h"
 #include "Common/EqObjArchetype.h"
 
 #include <stdarg.h>
@@ -87,8 +87,8 @@ namespace
     // (FUN_004c3d80 / FUN_004c3d20), back to back as in retail.
     struct PlayerCostumes
     {
-        Costume Com;  // DAT_006728e4
-        Costume Base; // DAT_00672918
+        Costume Com;
+        Costume Base;
     };
     static_assert(sizeof(Costume) == 0x34, "Costume 0x34");
     PlayerCostumes g_PlayerCostumes = {};
@@ -140,15 +140,15 @@ EquipDescList& GetPlayerEquipDescList()
     return g_PlayerEquipDescList;
 }
 
+// Retail: 0x004c4f90
 unsigned GetPlayerEquipRevision()
 {
-    // FUN_004c4f90.
     return g_EquipListGeneration;
 }
 
+// Retail: 0x004c4fa0
 unsigned GetPlayerCollisionRevision()
 {
-    // FUN_004c4fa0.
     return g_CollisionListGeneration;
 }
 
@@ -159,7 +159,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
     EquipDesc* const item = g_PlayerEquipDescList.FindEquipmentItem(id);
     if (item == nullptr)
         return false;
-    ++g_EquipListGeneration; // DAT_00673384
+    ++g_EquipListGeneration;
 
     // The same hardpoint (pointer compare): update the item where it is.
     if (item->Hardpoint.Value == hardpoint->Value)
@@ -191,9 +191,9 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
     return true;
 }
 
+// Retail: 0x004c45d0
 EquipDesc* FindPlayerNonMissionEquip(unsigned archID)
 {
-    // FUN_004c45d0.
     EquipDesc* desc = g_PlayerEquipDescList.TraverseEquipmentType(archID, nullptr);
     while (desc != nullptr)
     {
@@ -249,9 +249,9 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
 // The player's loadout requests to the server (0x004c3df0..0x004c4f50)
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c4810
 bool IsPlayerDocked()
 {
-    // FUN_004c4810.
     return (GetPlayerBaseID() & 0x3fffffff) != 0;
 }
 
@@ -336,6 +336,7 @@ bool ReqRemovePlayerEquip(unsigned short id, int count)
     return RemovePlayerEquip(0, id, count);
 }
 
+// Retail: 0x004c3f00
 std::list<CollisionGroupDesc>& GetPlayerCollisionGroupList()
 {
     return g_PlayerCollisionGroups;
@@ -347,11 +348,13 @@ unsigned const* GetPlayerComCostumeParts()
     return g_PlayerCostumes.Com.PartIDs;
 }
 
+// Retail: 0x00672914
 int GetPlayerComCostumeAccessoryCount()
 {
     return (int)g_PlayerCostumes.Com.AccessoryCount;
 }
 
+// Retail: 0x006728f4
 unsigned const* GetPlayerComCostumeAccessories()
 {
     return g_PlayerCostumes.Com.AccessoryIDs;
@@ -372,20 +375,21 @@ float GetPlayerHealthScale()
     return g_PlayerHealthScale;
 }
 
+// Retail: 0x004c55d0
 int GetPlayerRankLevel()
 {
-    // FUN_004c55d0.
     return g_PlayerRankLevel;
 }
 
+// Retail: 0x004c55e0
 void SetPlayerRankLevel(int level)
 {
-    // FUN_004c55e0 (cdecl).
     g_PlayerRankLevel = level;
 }
 
-// FUN_004c55f0 -- the rank level becomes -1 (pending) and the server is asked for it again;
+// The rank level becomes -1 (pending) and the server is asked for it again;
 // NN_ShipTrader::Update notices the change.
+// Retail: 0x004c55f0
 void HUDMessageQueueRequestRankRefresh()
 {
     // No null test on g_Server.
@@ -414,9 +418,9 @@ unsigned GetPlayerLocationID()
     return g_PlayerLocationID;
 }
 
+// Retail: 0x004c3e20
 void SetPlayerShipArchetypeID(unsigned shipArchID)
 {
-    // FUN_004c3e20 (cdecl).
     if (g_PlayerShipArchetypeID == shipArchID)
         return;
 
@@ -445,8 +449,8 @@ void SetPlayerShipArchetypeID(unsigned shipArchID)
     CObjectShip* const ship = GFObjectShip();
     if (ship == nullptr)
         return;
-    ship->SetEquipment(&g_PlayerEquipDescList);       // FUN_00448540
-    ship->SetShipArchetype(g_PlayerShipArchetypeID); // FUN_00448680
+    ship->SetEquipment(&g_PlayerEquipDescList);
+    ship->SetShipArchetype(g_PlayerShipArchetypeID);
     ship->RebuildModel();                             // FUN_00447210 (tail jump)
 }
 
@@ -473,28 +477,31 @@ void SyncPlayerCollisionGroupList(std::list<CollisionGroupDesc> const& source)
         ship->RebuildModel();
 }
 
+// Retail: 0x004c3d20
 void SetPlayerBaseCostume(Costume const& source)
 {
-    // FUN_004c3d20.
     CopyCostume(g_PlayerCostumes.Base, source);
 }
 
+// Retail: 0x004c3d80
 void SetPlayerComCostume(Costume const& source)
 {
-    // FUN_004c3d80.
     CopyCostume(g_PlayerCostumes.Com, source);
 }
 
+// Retail: 0x004c4660
 void SetPlayerVoiceID(unsigned voiceID)
 {
     g_PlayerVoiceID = voiceID;
 }
 
+// Retail: 0x004c4680
 void SetPlayerRepVibe(int vibe)
 {
     g_PlayerRepVibe = vibe;
 }
 
+// Retail: 0x004c4f80
 void SetPlayerHealthScale(float scale)
 {
     g_PlayerHealthScale = scale;
@@ -511,21 +518,21 @@ void SetPlayerCredits(unsigned credits, int fromCharacterSelect)
     g_PlayerCredits = credits;
 }
 
+// Retail: 0x004c4d70
 void SetPlayerNumKills(unsigned kills)
 {
-    // FUN_004c4d70.
     g_PlayerNumKills = kills;
 }
 
+// Retail: 0x004c4d80
 void SetPlayerMissionSuccesses(unsigned successes)
 {
-    // FUN_004c4d80.
     g_PlayerMissionSuccesses = successes;
 }
 
+// Retail: 0x004c4d90
 void SetPlayerMissionFailures(unsigned failures)
 {
-    // FUN_004c4d90.
     g_PlayerMissionFailures = failures;
 }
 
@@ -548,9 +555,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004c4840
 void SetPlayerStarSystemID(unsigned systemID)
 {
-    // FUN_004c4840.
     g_PlayerStarSystemID = systemID;
     MarkPlayerSystemVisited(systemID);
 }
@@ -614,8 +621,8 @@ void ClearPlayerVisitMap()
 void ClearPlayerShipArchAndHealth()
 {
     // FUN_004c4a80 only: two plain stores, not the setters.
-    g_PlayerShipArchetypeID = 0;   // DAT_0067337c
-    g_PlayerHealthScale = 0.0f;    // DAT_00673380
+    g_PlayerShipArchetypeID = 0;
+    g_PlayerHealthScale = 0.0f;
 }
 
 void SetPlayerCollisionGroupHealth(unsigned short id, float health)
@@ -633,32 +640,33 @@ void SetPlayerCollisionGroupHealth(unsigned short id, float health)
     ++g_CollisionListGeneration;
 }
 
+// Retail: 0x004c4a10
 void SetPlayerLocationID(unsigned locationID)
 {
     g_PlayerLocationID = locationID;
 }
 
+// Retail: 0x004c4a20
 float const* GetPlayerLastPosition()
 {
-    // FUN_004c4a20.
     return &g_PlayerLastPosition.x;
 }
 
+// Retail: 0x004c4a30
 void SetPlayerLastPosition(float const* position)
 {
-    // FUN_004c4a30.
     g_PlayerLastPosition = {position[0], position[1], position[2]};
 }
 
+// Retail: 0x004c4a50
 float const* GetPlayerLastOrientation()
 {
-    // FUN_004c4a50.
     return g_PlayerLastOrientation;
 }
 
+// Retail: 0x004c4a60
 void SetPlayerLastOrientation(float const* orientation)
 {
-    // FUN_004c4a60.
     for (int index = 0; index < 9; ++index)
         g_PlayerLastOrientation[index] = orientation[index];
 }
@@ -769,8 +777,8 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
         copy->LocationID = source->LocationID;
         copy->VoiceID = source->VoiceID;
         copy->Rank = source->Rank;
-        copy->ComCostume.CopyFrom(&source->ComCostume);   // FUN_0053c250
-        copy->BaseCostume.CopyFrom(&source->BaseCostume); // FUN_0053c250
+        copy->ComCostume.CopyFrom(&source->ComCostume);
+        copy->BaseCostume.CopyFrom(&source->BaseCostume);
         g_LoginMgr.Characters.Append(copy);
     }
 
@@ -787,7 +795,7 @@ void NotifyCharacterSelectComplete(ServerCharSelectVerifiedInfo const& response)
 {
     // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by
     // CLoginMgr::OnCharacterSelectResponse). The response is read without a null test.
-    SetPlayerRepVibe(response.VibeHandle); // FUN_004c4680
+    SetPlayerRepVibe(response.VibeHandle);
 
     if (!SinglePlayer())
     {

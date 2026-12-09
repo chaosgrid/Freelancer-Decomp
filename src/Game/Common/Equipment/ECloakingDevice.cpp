@@ -138,7 +138,6 @@ Archetype::CCloakingDeviceArchetype const* CECloakingDevice::CloakArch() const
 
 CECloakingDevice* __cdecl CECloakingDevice::Cast(CEquip* equip)
 {
-    // RVA 0x34860
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CLOAK)
         return nullptr;
     return static_cast<CECloakingDevice*>(equip);

@@ -2,11 +2,11 @@
 // CMissionScript::Nags) and the actions that create and remove them (Act_NagGreet,
 // Act_NagDistLeaving, Act_NagDistTowards, Act_NagOff). The bodies are in MissionNag.cpp.
 //
-// Retail: Content.dll, TU21 (06eb7360-06ed3d90).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "MissionAct.h"   // CAct
+#include "MissionAct.h"
 #include "Server/Controller.h"
 
 #include <vector>
@@ -39,7 +39,7 @@ public:
 
     unsigned int SpeakerID;           // +0x04 SpaceObj id of the speaker label (0 = none)
 
-    unsigned int PlayerID;            // +0x08
+    unsigned int PlayerID;
 
     unsigned int SystemID;            // +0x0c the player's system (message 0x3b updates it)
 
@@ -57,7 +57,7 @@ class CMissionNagGreet : public CMissionNag
 {
 public:
     CMissionNagGreet();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override; // FUN_06ecf310
+    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
 };
 
 // Distance nag: new(0x70), ctor FUN_06ecf3a0, vtable 06fb6098; messages
@@ -66,8 +66,8 @@ class CMissionNagDist : public CMissionNag
 {
 public:
     CMissionNagDist();
-    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override; // LAB_06ecf5d0
-    void Say(char const* name) override;                                  // FUN_06ecf510
+    bool HandleMessage(pub::Controller::Message messageID, void const* messageParms) override;
+    void Say(char const* name) override;
     // +0x0c LAB_06ecf5b0: one nag spent; the last one fails the mission with FailMadLibID.
     virtual bool CountDown();
 
@@ -80,7 +80,7 @@ private:
     void StartTimer();
 
 public:
-    CMissionScript* Mission;          // +0x34
+    CMissionScript* Mission;
     unsigned int TargetID;            // +0x38 SpaceObj id of the target label (0 = position)
     float Distance;                   // +0x3c (ctor 2000.0)
     unsigned int FailMadLibID;        // +0x40 (ctor 1)
@@ -101,12 +101,12 @@ class CActNagGreet : public CAct
 {
 public:
     explicit CActNagGreet(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecc000
-    bool Execute() override;                 // LAB_06ecc080
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_NagID;      // +0x0c ID_String CreateID(s0)
-    FixedString<0x30> m_Speaker;   // +0x10 s1
+    FixedString<0x30> m_Speaker;
 };
 
 // Act_NagDistLeaving: new(0x94), ctor FUN_06ecb4a0, vtable 06fb5e48.
@@ -114,12 +114,12 @@ class CActNagDistLeaving : public CAct
 {
 public:
     explicit CActNagDistLeaving(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ecb550
-    bool Execute() override;                 // LAB_06ecb800
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_NagID;             // +0x0c ID_String CreateID(s0)
-    FixedString<0x30> m_Speaker;          // +0x10 s1
+    FixedString<0x30> m_Speaker;
     FixedString<0x30> m_Target;           // +0x44 s2 (label, or "position")
     Vector m_Position;                // +0x78 (ctor 0) f3..f5 with "position"
     unsigned char m_HasPosition;     // +0x84 (ctor 0)
@@ -134,12 +134,12 @@ class CActNagDistTowards : public CAct
 {
 public:
     explicit CActNagDistTowards(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // LAB_06ecba90
-    bool Execute() override;                 // LAB_06ecbda0
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_NagID;             // +0x0c ID_String CreateID(s1)
-    FixedString<0x30> m_Speaker;          // +0x10 s2
+    FixedString<0x30> m_Speaker;
     FixedString<0x30> m_Target;           // +0x44 s3 ("OBJ" form)
     float m_Distance;                 // +0x78 (ctor 4000.0)
     unsigned int m_FailMadLibID;      // +0x7c (ctor 1)
@@ -153,8 +153,8 @@ class CActNagOff : public CAct
 {
 public:
     explicit CActNagOff(CMissionScript* inMission);
-    void Parse(INIReader& reader) override; // FUN_06ec7900
-    bool Execute() override;                 // LAB_06ecc370
+    void Parse(INIReader& reader) override;
+    bool Execute() override;
 
 private:
     unsigned int m_NagID; // +0x0c ID_String CreateID(s0)

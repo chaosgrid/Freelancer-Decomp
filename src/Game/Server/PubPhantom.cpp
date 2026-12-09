@@ -62,10 +62,10 @@ namespace {
 class CServerPhantom : public PhySys::CObjectCB
 {
 public:
-    // LAB_06cffed0 (vtable +0x00, RET 4): a CSimple (class & 3) whose m_TypeBits (+0xe0)
+    // A CSimple (class & 3) whose m_TypeBits (+0xe0)
     // share a bit with TypeMask has its id (+0xb0) appended to Entered.
     void Added(CObject* obj) override;
-    // LAB_06cfff30 (vtable +0x04): the same test, onto Left.
+    // The same test, onto Left.
     void Deleted(CObject* obj) override;
 
     // PhySys::CreatePhantom (box or sphere) storing the PhySys handle in PhyHandle.
@@ -79,15 +79,16 @@ public:
     }
 
 
-    std::list<unsigned int> Entered;  // +0x04 .. +0x0f
-    std::list<unsigned int> Left;      // +0x10 .. +0x1b
-    unsigned int TypeMask = 0;         // +0x1c
-    void* PhyHandle = nullptr;         // +0x20
-    unsigned int SystemID = 0;         // +0x24
+    std::list<unsigned int> Entered;
+    std::list<unsigned int> Left;
+    unsigned int TypeMask = 0;
+    void* PhyHandle = nullptr;
+    unsigned int SystemID = 0;
 private:
     // FUN_06cfbd60 is the destructor (Left, then Entered: member destruction order).
 };
 
+// Retail: 0x06cffed0
 void CServerPhantom::Added(CObject* obj)
 {
     if (obj == nullptr) return;
@@ -96,6 +97,7 @@ void CServerPhantom::Added(CObject* obj)
     Entered.push_back(static_cast<CSimple*>(obj)->GetID());
 }
 
+// Retail: 0x06cfff30
 void CServerPhantom::Deleted(CObject* obj)
 {
     if (obj == nullptr) return;
@@ -217,7 +219,7 @@ SERVER_API int __cdecl Destroy(void* handle) {
     std::list<CServerPhantom*>::iterator it = FindPhantom(handle);
     if (it == g_Phantoms.end()) return -2;
     PhySys::DestroyPhantom((*it)->PhyHandle);
-    delete *it;                                                          // FUN_06cfbd60
+    delete *it;
     g_Phantoms.erase(it);
     return 0;
 }

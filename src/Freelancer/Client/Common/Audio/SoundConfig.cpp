@@ -22,21 +22,21 @@ namespace
 {
     // Defaults are the initialized .data values in retail (see docs/re/audio.md);
     // keys missing from audio\SoundCFG.ini keep them.
-    float g_MusicFadeTime = 3.f;             // DAT_006108d0
-    float g_CrossFadeSilence = -96.f;        // DAT_006108d4
-    float g_DuckingRTCDownBy = -10.f;        // DAT_006108d8
-    float g_DuckingRTCDownTime = 0.25f;      // DAT_006108dc
-    float g_DuckingRTCUpTime = 1.f;          // DAT_006108e0
-    float g_DuckingSpaceDownBy = -6.f;       // DAT_006108e4
-    float g_DuckingSpaceDownTime = 0.2f;     // DAT_006108e8
-    float g_DuckingSpaceUpTime = 0.75f;      // DAT_006108ec
-    float g_DuckingCommDownBy = -6.f;        // DAT_006108f0
-    float g_DuckingCommDownTime = 0.25f;     // DAT_006108f4
-    float g_DuckingCommUpTime = 0.25f;       // DAT_006108f8
-    float g_DialoguePanRange = 90.f;         // DAT_006108fc
-    float g_DialoguePanFactor = 20.f;        // DAT_00610900
-    float g_CockpitAttenuation = 0.f;        // DAT_00667c9c
-    int g_AudioMode = 0;                     // DAT_00667cac
+    float g_MusicFadeTime = 3.f;
+    float g_CrossFadeSilence = -96.f;
+    float g_DuckingRTCDownBy = -10.f;
+    float g_DuckingRTCDownTime = 0.25f;
+    float g_DuckingRTCUpTime = 1.f;
+    float g_DuckingSpaceDownBy = -6.f;
+    float g_DuckingSpaceDownTime = 0.2f;
+    float g_DuckingSpaceUpTime = 0.75f;
+    float g_DuckingCommDownBy = -6.f;
+    float g_DuckingCommDownTime = 0.25f;
+    float g_DuckingCommUpTime = 0.25f;
+    float g_DialoguePanRange = 90.f;
+    float g_DialoguePanFactor = 20.f;
+    float g_CockpitAttenuation = 0.f;
+    int g_AudioMode = 0;
 
     // DAT_0066d2d0 — retail object fields +0x10 (current), +0x14 (last reported),
     // +0x18 (target), +0x1c (rate per second), +0x20 (dirty).
@@ -103,12 +103,12 @@ void LoadClientSoundCfgINI(char const* fullPath)
             {
                 // Retail's own null test comes before the value is read.
                 if (DALib::g_Sound != nullptr)
-                    DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0)); // +0x48
+                    DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0));
             }
             else if (reader.IsValue("ear_rolloff_factor"))
             {
                 if (DALib::g_Sound != nullptr)
-                    DALib::g_Sound->SetRolloffFactor(reader.GetValueFloat(0)); // +0x4c
+                    DALib::g_Sound->SetRolloffFactor(reader.GetValueFloat(0));
             }
         } while (reader.ReadValue());
     } while (reader.ReadHeader());
@@ -124,9 +124,9 @@ int GetClientAudioMode()
     return g_AudioMode;
 }
 
+// Retail: 0x00428be0
 void GetClientDuckingConfig(float* outDownBy, float* outDownTime, float* outMusicFadeTime)
 {
-    // FUN_00428be0.
     float const downBy = g_AudioMode == CLIENT_AUDIO_MODE_RTC ? g_DuckingRTCDownBy : g_DuckingSpaceDownBy;
     float const downTime = g_AudioMode == CLIENT_AUDIO_MODE_RTC ? g_DuckingRTCDownTime : g_DuckingSpaceDownTime;
     if (outDownBy != nullptr)

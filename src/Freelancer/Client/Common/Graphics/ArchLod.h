@@ -30,11 +30,11 @@ namespace Archetype
     // Frees every node of the list from head on.
     void FreeLODList(FLODNode* head);
 
-    // FUN_00402310 -- an LODranges or MinSpecLOD value into *nodeSlot (made when null); false for
+    // An LODranges or MinSpecLOD value into *nodeSlot (made when null); false for
     // any other value.
     bool ReadLODValue(INIReader* reader, FLODNode** nodeSlot);
 
-    // FUN_004023f0 -- one [LOD] section into a new node at the front of *head.
+    // One [LOD] section into a new node at the front of *head.
     void ApplyLODSection(FLODNode** head, INIReader* reader);
 
     // FUN_004022b0 (cdecl) -- store the two ArchLod globals: DAT_00616470 (byte) and
@@ -45,7 +45,7 @@ namespace Archetype
     // byte DAT_00616470. Caller: the gameobj draw submit FUN_00539980.
     unsigned char GetArchLODGlobals(float* outScale);
 
-    // FUN_004022f0 (cdecl) -- the LOD ranges of the list applied to the engine archetype (blended
+    // The LOD ranges of the list applied to the engine archetype (blended
     // from blendSource first when it is not null); returns the farthest range, -1 for no archetype.
     float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource, bool solarOrShip);
 

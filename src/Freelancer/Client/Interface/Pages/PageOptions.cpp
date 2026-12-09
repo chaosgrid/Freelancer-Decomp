@@ -13,7 +13,6 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_0067a7d0.
     CPageOptions g_PageOptions;
 } // namespace
 
@@ -26,9 +25,9 @@ CPageOptions::CPageOptions()
     // what the initialiser above reproduces.
 }
 
+// Retail: 0x00573710
 CPageOptions::~CPageOptions()
 {
-    // FUN_00573710.
 }
 
 bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
@@ -44,9 +43,9 @@ bool CPageOptions::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x005736a0
 bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
 {
-    // FUN_005736a0.
     if (msg != WIN_MSG_COMMAND)
         return msg == WIN_MSG_DOUBLE_CLICK;
 
@@ -57,6 +56,7 @@ bool CPageOptions::ProcessMessage(unsigned msg, unsigned a, unsigned /*B*/)
     return true;
 }
 
+// Retail: 0x0067a7d0
 CPageOptions& GetPageOptions()
 {
     return g_PageOptions;

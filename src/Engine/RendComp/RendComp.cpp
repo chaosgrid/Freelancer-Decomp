@@ -25,10 +25,10 @@ IMaterialLibrary* g_MaterialLibrary = nullptr;
 IEngine* g_Engine = nullptr;
 
 // The per-caller 3DMathEngine caches (RendCompInternal.h, MathEngineCached).
-CI3DMathEngine* g_MathTriMeshDraw = nullptr; // DAT_06c37cc0
-CI3DMathEngine* g_MathSphere = nullptr;      // DAT_06c37cc8
-CI3DMathEngine* g_MathVMesh = nullptr;       // DAT_06c37d44
-CI3DMathEngine* g_MathRenderMgr = nullptr;   // DAT_06c37d48
+CI3DMathEngine* g_MathTriMeshDraw = nullptr;
+CI3DMathEngine* g_MathSphere = nullptr;
+CI3DMathEngine* g_MathVMesh = nullptr;
+CI3DMathEngine* g_MathRenderMgr = nullptr;
 
 void ReleaseIf(IDAComponent* object)
 {
@@ -131,19 +131,19 @@ namespace
         return factory;
     }
 
-    // FUN_06c2ecf0.
+    // Retail: 0x06c2ecf0
     void RegisterVMeshLibrary()
     {
         RegisterFactoryUnchecked<CVMeshLibraryFactory>(g_NameVMeshLibrary, Iids::g_VMeshLibrary);
     }
 
-    // FUN_06c2f490.
+    // Retail: 0x06c2f490
     void RegisterVMeshWire()
     {
         RegisterFactoryUnchecked<CVMeshWireFactory>(g_NameVMeshWire, nullptr);
     }
 
-    // FUN_06c21a90.
+    // Retail: 0x06c21a90
     void RegisterTriMesh()
     {
         CTriMeshFactory* factory =
@@ -151,7 +151,7 @@ namespace
         factory->Release();
     }
 
-    // FUN_06c2a000.
+    // Retail: 0x06c2a000
     void RegisterSphereMesh()
     {
         CSphereMeshFactory* factory =
@@ -159,8 +159,9 @@ namespace
         factory->Release();
     }
 
-    // FUN_06c2dae0: registers VMesh, then g_VMeshLibrary and g_VMeshWire, and only then releases
+    // Registers VMesh, then g_VMeshLibrary and g_VMeshWire, and only then releases
     // its own factory.
+    // Retail: 0x06c2dae0
     void RegisterVMesh()
     {
         CVMeshPluginFactory* factory =

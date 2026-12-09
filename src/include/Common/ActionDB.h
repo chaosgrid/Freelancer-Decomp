@@ -47,7 +47,6 @@ struct COMMON_API IAction
     // LaneAction, CLaunchAction and CJumpInAction override it.
     virtual bool Update(float dt) = 0;
 
-    // Slot 2.
     virtual ~IAction();
 
     // +0x04: ActionDB's singly-linked list link (ActionDB::add 0629ff3b, remove 0629fff7 /
@@ -73,8 +72,8 @@ public:
     void Free();  // retail: free
 
 private:
-    IAction* m_Head; // +0x00
-    IAction* m_Tail; // +0x04
+    IAction* m_Head;
+    IAction* m_Tail;
 };
 
 // Retail exports these two as namespace-scope constants (`3MB` == `float const`):

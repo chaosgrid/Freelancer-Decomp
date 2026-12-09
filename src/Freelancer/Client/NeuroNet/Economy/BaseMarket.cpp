@@ -5,8 +5,8 @@
 
 #include "BaseMarket.h"
 
-#include "Network/LoginMgr.h"    // g_Server (DAT_0067ecd0)
-#include "Space/PlayerSpawn.h" // GetPlayerConnectionID (DAT_00673344)
+#include "Network/LoginMgr.h"
+#include "Space/PlayerSpawn.h"
 
 #include "Common/GoodList.h"
 #include "Server/Pub.h"
@@ -14,9 +14,9 @@
 
 #include <stdlib.h>
 
+// Retail: 0x00437de0
 void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const* base)
 {
-    // FUN_00437de0 (thiscall, RET 8).
     GoodInfoList const* const goods = GoodListGet();
     std::list<CGoodInfo*> const* const list = goods->GetList();
     if (list->empty())
@@ -63,7 +63,7 @@ void ClientMarketFill(ClientMarket* market, float priceVariance, BaseData const*
                                                   (double)range +
                                               (double)low);
 
-        (*market)[key] = entry; // FUN_00438310
+        (*market)[key] = entry;
     }
 }
 
@@ -80,7 +80,7 @@ int ClientMarketCollectCategory(ClientMarket const* market,
         CGoodInfo const* const good = GoodList::FindByID(entry.Info.GoodID);
         if (good == nullptr)
             continue;
-        if (good->Category != category) // +0x4c
+        if (good->Category != category)
             continue;
         out->push_back(&entry);
         ++count;
@@ -88,12 +88,12 @@ int ClientMarketCollectCategory(ClientMarket const* market,
     return count;
 }
 
+// Retail: 0x00438060
 float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
 {
-    // FUN_00438060 (thiscall, RET 4).
     ClientMarket::const_iterator it = market->find(goodID); // FUN_0052c7a0 + key test
     if (it == market->end())
-        return 0.0f; // DAT_005c7474
+        return 0.0f;
 
     // The product is truncated (ftol) before the clamps.
     ClientMarketGood const& entry = it->second;
@@ -101,7 +101,7 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
         (int)((double)entry.Info.Price * (double)entry.PriceScale);
     float price = (float)truncated;
 
-    if ((double)truncated > 9999999.0) // DAT_005caee8
+    if ((double)truncated > 9999999.0)
         price = 9999999.0f;
     // Below 0 becomes 1.0 (DAT_005c75dc).
     if (price < 0.0f)
@@ -109,36 +109,36 @@ float ClientMarketGetPrice(ClientMarket const* market, unsigned goodID)
     return price;
 }
 
+// Retail: 0x00438100
 int ClientMarketGetTransactionType(ClientMarket const* market, unsigned goodID)
 {
-    // FUN_00438100 (thiscall, RET 4).
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
         return -1;
-    return (int)it->second.Info.Type; // +0x10
+    return (int)it->second.Info.Type;
 }
 
+// Retail: 0x00438160
 float ClientMarketGetMinLevel(ClientMarket const* market, unsigned goodID)
 {
-    // FUN_00438160 (thiscall, RET 4).
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
-        return 0.0f; // DAT_005c7474
-    return it->second.Info.MinLevel; // +0x14
+        return 0.0f;
+    return it->second.Info.MinLevel;
 }
 
+// Retail: 0x004381c0
 float ClientMarketGetMinRep(ClientMarket const* market, unsigned goodID)
 {
-    // FUN_004381c0 (thiscall, RET 4).
     ClientMarket::const_iterator it = market->find(goodID);
     if (it == market->end())
-        return -1.0f; // DAT_005c7500
-    return it->second.Info.MinRep; // +0x18
+        return -1.0f;
+    return it->second.Info.MinRep;
 }
 
+// Retail: 0x00437d90
 ClientMarketGood* ClientMarketFindEntry(ClientMarket* market, unsigned goodID)
 {
-    // FUN_00437d90 (thiscall, RET 4).
     ClientMarket::iterator it = market->find(goodID);
     if (it == market->end())
         return nullptr;
@@ -157,9 +157,9 @@ void ClientMarketRequestBuy(ClientMarket const* market, unsigned baseID, unsigne
     g_Server->GFGoodBuy(info, GetPlayerConnectionID());
 }
 
+// Retail: 0x00438270
 void ClientMarketRequestSell(ClientMarket const* market, unsigned baseID, unsigned goodID, int count)
 {
-    // FUN_00438270 (thiscall, RET 0xc).
     (void)market;
     GFGoodSellInfo info;
     info.BaseID = baseID;

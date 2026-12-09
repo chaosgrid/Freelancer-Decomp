@@ -18,22 +18,20 @@ struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)
 // both on its stack (FUN_06cfb640 / FUN_06cfb760), so they are public.
 namespace Geometry
 {
-    // Retail size 0x10.
     struct Sphere
     {
-        Vector center; // +0x00
-        float radius;  // +0x0C
+        Vector center;
+        float radius;
     };
 
-    // Retail size 0x3c.
     struct Frustum
     {
-        Transform xform; // +0x00
-        float angleX;    // +0x30
-        float angleY;    // +0x34
-        float distance;  // +0x38
+        Transform xform;
+        float angleX;
+        float angleY;
+        float distance;
 
-        // FUN_0633cc20: side index (0 near, 1 far, 2 to 5 the sides) as a plane; Common's
+        // Side index (0 near, 1 far, 2 to 5 the sides) as a plane; Common's
         // zone culling only (ZoneCull.cpp).
         CullPlane GetPlane(unsigned index) const;
     };
@@ -46,7 +44,7 @@ namespace Geometry
 struct ZoneFrame
 {
     Transform xform; // +0x00 orientation, +0x24 centre
-    float dim[3];    // +0x30
+    float dim[3];
 
     // FUN_062dba00 (thiscall, RET 8; the dimensions holding half extents): Dst = Src snapped
     // onto the box surface; returns whether Src was outside (PathfindManager.cpp).
@@ -60,8 +58,6 @@ struct ZoneFrame
 // Frustum/sphere culling (Universe::IZone intersection tests)
 // ============================================================================
 
-// ?FrustumCull@@YA_NABUFrustum@Geometry@@PBUIZone@Universe@@@Z  RVA 0xdc6d0
 COMMON_API bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const* zone);
 
-// ?SphereCull@@YA_NABUSphere@Geometry@@PBUIZone@Universe@@@Z  RVA 0xdd770
 COMMON_API bool __cdecl SphereCull(Geometry::Sphere const& sphere, Universe::IZone const* zone);

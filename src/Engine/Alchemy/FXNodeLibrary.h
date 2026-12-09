@@ -39,7 +39,7 @@ namespace AlchemyImpl
         // FUN_062277e0: Name, or Name with "#N" before its extension, the first that is not in
         // the table (in a static buffer).
         Genresult MakeUniqueName(const char* name, const char** out);
-        // LAB_06227710: CloneNode of the prototype with Hash; a miss is GR_ALE_CREATE_FAIL with
+        // CloneNode of the prototype with Hash; a miss is GR_ALE_CREATE_FAIL with
         // *Out untouched.
         Genresult CreateByHash(unsigned long hash, IDAComponent** out);
         void Clear();
@@ -79,21 +79,21 @@ namespace AlchemyImpl
         {
             return HashNameCRC(name);
         }
-        // FUN_062274b0 RET 0x10: name, prototype, optional output hash.
+        // Name, prototype, optional output hash.
         Genresult DACOM_API InsertNode(const char* name, IDAComponent* node,
                                        unsigned long* outHash) override;
         Genresult DACOM_API RemoveNodeByHash(unsigned long hash) override;
-        // FUN_06228b00: enumerate this object's own node-lib entries,
+        // Enumerate this object's own node-lib entries,
         // Callback(Node, Context) cdecl, stop at first nonzero result.
         Genresult DACOM_API EnumerateNodes(NodeLibraryEnumCallback callback, void* context) override;
         Genresult DACOM_API ClearNodeLibrary() override;
-        // FUN_062277e0: "#N" collision-avoidance MakeUniqueName, checked
+        // "#N" collision-avoidance MakeUniqueName, checked
         // against this object's own table (not CAlchemy's).
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
-        // LAB_06227710: find the prototype by hash, then CloneNode(Out).
+        // Find the prototype by hash, then CloneNode(Out).
         // Miss = GR_ALE_CREATE_FAIL (-8), output untouched.
         Genresult DACOM_API CreateNodeByHash(unsigned long hash, IDAComponent** out) override;
-        // LAB_06227770: find CRC in this object's own table, out = stored
+        // Find CRC in this object's own table, out = stored
         // node, AddRef.
         Genresult DACOM_API FindNodeByHash(unsigned long hash, IDAComponent** out) override;
 

@@ -10,11 +10,11 @@
 
 #pragma once
 
-#include "Common/INIReader.h"           // Vector
-#include "Common/Csys.h"          // Matrix
-#include "Common/IObjInspectImpl.h"         // IObjInspect
-#include "Common/SystemManager.h" // SystemManager
-#include "Port/BitCast.h"  // BitCast
+#include "Common/INIReader.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/SystemManager.h"
+#include "Port/BitCast.h"
 #include "Math/VectorX87.h"       // LengthX87
 
 #include <cmath>
@@ -88,7 +88,7 @@ namespace CmnAiSteer
 // .text:062d083e / 062dd23c push an address), hence the reference.
 bool RaySphereIntersect(Vector const& rayOrigin, Vector const& rayDir, Vector const& sphereCenter, float const& radius, float* outT);
 
-// FUN_062df940. Ray-vs-axis-aligned-box slab test in LOCAL space (box spans
+// Ray-vs-axis-aligned-box slab test in LOCAL space (box spans
 // [-HalfExtent, +HalfExtent] around the local origin) -- the classic
 // Kay/Kajiya slab-clipping algorithm, one half-space test per box face (6
 // total: +-X, +-Y, +-Z), narrowing [TMin, TMax] in place. TMin/TMax are
@@ -146,7 +146,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
                                             Transform const& xform, float const* aabbMinMax,
                                             Vector* outPoint, bool* outStartsInside);
 
-// FUN_062e0cf0. Builds an orthonormal basis {Out1, Out2,
+// Builds an orthonormal basis {Out1, Out2,
 // Dir} from a single direction vector Dir (in/out -- normalized in place
 // first unless AlreadyNormalized is set), using the classic "zero out
 // whichever of X/Y has the LARGER absolute value" single-vector basis
@@ -157,7 +157,7 @@ bool RayTransformedBoxNearestHit(Vector const& rayOrigin, Vector const& rayDir,
 // RaySegmentCapsuleIntersect.
 void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alreadyNormalized);
 
-// FUN_062e0e10. Ray vs capsule: a constant-radius cylinder over axis range [0, |SegDir|]
+// Ray vs capsule: a constant-radius cylinder over axis range [0, |SegDir|]
 // plus a sphere at each end (same shape as PointInCapsule).
 //
 // Builds an orthonormal (Basis1, Basis2, UnitAxis) frame via
@@ -182,14 +182,14 @@ void BuildPerpendicularBasis(Vector* out1, Vector* out2, Vector* dir, bool alrea
 int RaySegmentCapsuleIntersect(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, float* outT);
 
-// FUN_062e1330. Thin wrapper: calls RaySegmentCapsuleIntersect, then walks its OutT[]
+// Thin wrapper: calls RaySegmentCapsuleIntersect, then walks its OutT[]
 // results in order and keeps RayOrigin + t*RayDir for the first t >= 0.0. Retail
 // computes later hits too but writes them to a dead stack slot. Returns true iff at
 // least one t >= 0.0 was found.
 bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, float radius,
                                            Vector const& segStart, Vector const& segDir, Vector* outPoint);
 
-// FUN_062e1410. Classic point-vs-capsule test: Capsule is a
+// Classic point-vs-capsule test: Capsule is a
 // 7-float record {Radius, SegStart(3), SegDir(3), SegDir NOT unit -- its own
 // squared length is the segment's parameterization denominator}. Projects
 // Point onto the segment, clamping to the near endpoint (t<0, i.e. the dot
@@ -199,11 +199,11 @@ bool RaySegmentCapsuleFirstHit(Vector const& rayOrigin, Vector const& rayDir, fl
 // Radius^2.
 bool PointInCapsule(Vector const& point, float radius, Vector const& segStart, Vector const& segDir);
 
-// FUN_062e1630. Dot product of two Vector3s clamped to [-1, 1] (the guard before an
+// Dot product of two Vector3s clamped to [-1, 1] (the guard before an
 // acos). Returns double: retail leaves the value in ST0 unrounded.
 double ClampedDot3(Vector const& a, Vector const& b);
 
-// FUN_062e18f0. Classic continuous (swept) sphere-vs-sphere
+// Classic continuous (swept) sphere-vs-sphere
 // earliest-time-of-impact test over a single linear time step: sphere A
 // moves from A0 to A1 (radius RadiusA), sphere B moves from B0 to B1 (radius
 // RadiusB). RelPos0 = B0-A0, RelVel = (B1-B0)-(A1-A0) (relative displacement
@@ -321,15 +321,15 @@ bool TransformedBoxesIntersect(Transform const& xformA, float const* aabbA, Tran
 bool IsWithinInterceptRange(AITarget* elem, AITarget* target, float threshold); // FUN_062e4350
 double GetInterceptClearance(AITarget* elem, AITarget* target); // FUN_062e4d00 (same body minus the threshold compare; ST0 return)
 
-// FUN_062e4500. Sibling of IsWithinInterceptRange for callers that hold only the
+// Sibling of IsWithinInterceptRange for callers that hold only the
 // target's interface: it re-queries TargetIface's flags every call (no 0x7d cache), and
 // TargetFlags&0x207 alone also passes the gate. Details in AIIntercept.cpp.
-bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold); // FUN_062e4500
+bool IsWithinInterceptRangeOfIface(AITarget* elem, IObjInspect const* targetIface, float threshold);
 
-// FUN_062e4bb0. The clearance between Elem and the object behind targetIface, computed as
+// The clearance between Elem and the object behind targetIface, computed as
 // IsWithinInterceptRangeOfIface computes it, and returned (both parameters' stack slots are
 // reused as scratch). Returns double: retail leaves the clearance in ST0.
-double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4bb0
+double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIface);
 
 // FUN_062e53e0, __cdecl, nine call sites.
 //
@@ -349,7 +349,7 @@ double GetInterceptClearanceOfIface(AITarget* elem, IObjInspect const* targetIfa
 //     .rdata:DAT_0639e6b8 == 0x3c23d70a == 0.01f, and a shorter separation
 //     yields a zero direction (hence a zero dot), not an early out.
 bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
-                                          float cosThreshold); // FUN_062e53e0
+                                          float cosThreshold);
 
 // FUN_062e5190. All four callers clean 0xc, so it takes three arguments (see the .cpp
 // for where the third is read).
@@ -364,7 +364,7 @@ bool IsPointOutsideHeadingCone(Vector const& point, IObjInspect const* iface,
 //     CosThreshold.
 // A null TargetIface degenerates both terms to zero, which fails the first test.
 bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIface,
-                                    float cosThreshold); // FUN_062e5190
+                                    float cosThreshold);
 
 // FUN_062e4660. Elem is an AITarget, TargetIface the other
 // object's IObjInspect. Refreshes Elem's bounding-box corner cache (+0x7f,
@@ -376,12 +376,12 @@ bool IsAlignedAndOutsideHeadingCone(AITarget* elem, IObjInspect const* targetIfa
 // Elem's frame translation to the target's physical centre (radius unused).
 double EstimateLeadInterceptDistance(AITarget* elem, IObjInspect const* targetIface); // FUN_062e4660
 
-// FUN_062e4ea0. Distance from Elem's cached position to an arbitrary world
+// Distance from Elem's cached position to an arbitrary world
 // Point, minus Elem's cached radius -- unclamped (may be negative), and using
 // a real sqrtf rather than the FastInvSqrt idiom of IsWithinInterceptRange.
 // Retail re-checks the PosValid guard a second time (dead, kept).
 // Returns the ST0 value unrounded (double); callers FCOMP / FSTP it themselves.
-double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point); // FUN_062e4ea0
+double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point);
 
 // FUN_062e4f60. Argument order from the caller at 0x062e78df (PUSH 0; PUSH SelfElem;
 // PUSH CandidateElem): the first argument is the candidate, the second the reference.
@@ -403,7 +403,6 @@ double GetSignedRadialClearanceToPoint(AITarget* elem, Vector const& point); // 
 // get_physical_radius idiom before step 2.
 bool IsTargetCoAlignedAndAhead(AITarget* target, AITarget* reference, float cosThreshold); // FUN_062e4f60
 
- // FUN_062e6a80
 
 // FUN_062e6070, __cdecl. Retail reuses the Target argument slot as the out-param of
 // get_atmosphere_range.
@@ -424,13 +423,12 @@ float GetAITargetEffectiveRadius(AITarget* target); // FUN_062e6070
 // not include AISteer.h, and AISteer.h does not include SystemManager.h.
 struct SystemManagerTimerTable;
 
- // FUN_062e7a30
 
-// FUN_062e6150. Negated direction/basis-row vector fetched through
+// Negated direction/basis-row vector fetched through
 // Iface's vtable slot 0xc; zero-fills on null Iface.
 void GetNegatedIfaceDirection(Vector* outDir, IObjInspect const* iface);
 
-// FUN_062e61a0: |IObjInspect::get_velocity()| of Iface, 0.0f on null Iface.
+// |IObjInspect::get_velocity()| of Iface, 0.0f on null Iface.
 // Returns double: retail leaves the FSQRT result on the x87 stack (no FSTP to a float
 // before the RET), and every caller compares that unrounded value.
 double GetIfaceVectorMagnitude(IObjInspect const* iface);
@@ -448,7 +446,7 @@ double GetIfaceVectorMagnitude(IObjInspect const* iface);
 // corners, guarded by +0x7F (alongside +0x7C RangeValid, +0x7D FlagsValid, +0x7E
 // PosValid).
 void TransformBoundingBoxCorners(Transform const& xform, Vector const& minimum,
-                                            Vector const& maximum, Vector* outCorners); // FUN_062e4910
+                                            Vector const& maximum, Vector* outCorners);
 
 // FUN_062e55b0, __cdecl (Out is the hidden struct return), three parameters. Elem is
 // used only as *(Elem+0x84) and is held in EBP; Target is held in ESI, and its stack
@@ -512,14 +510,14 @@ Vector* ComputeShapeBiasedAvoidDirection(Vector* out, AITarget* elem, IObjInspec
 // The result stays in ST0 unrounded in retail and the MoveIdea caller compares it
 // before rounding (062d5644), so the port returns double.
 double EstimateTurnCircleApproachCost(IObjInspect* iface, Vector const& point,
-                                      float angularSpeed, float linearSpeed); // FUN_062e5c00
+                                      float angularSpeed, float linearSpeed);
 
-// FUN_062e6200. Iface->get_type() (IObjInspect slot +0x88), or 0 on null Iface or
+// Iface->get_type() (IObjInspect slot +0x88), or 0 on null Iface or
 // failure. Retail reuses its own argument slot as the out-param.
 // Callers mask the result: 0x3 in FindObjectDockingAtBase, 0x30000 in
 // BuzzBehavior::EvaluateReadiness, 0x7f0000 in DockBehavior/FollowBehavior::
 // CheckClearanceProgress.
-unsigned GetObjectTypeOrZero(IObjInspect const* iface); // FUN_062e6200
+unsigned GetObjectTypeOrZero(IObjInspect const* iface);
 
 // FUN_062e7400 is SystemManagerTimerTable::FindObjectDockingAtBase (SystemManager.h):
 // given a moon/planet (type & 0x3), walks the IObjDB for docking rings (TypeMask 0x20)
@@ -592,7 +590,7 @@ bool ComputeBankedSteeringFrame(AITarget* elem, Vector const& targetDir, Matrix&
 // SustainedThresholdTimer (FUN_062e6a20) is declared in SystemManager.h, next to the
 // timer table that holds eleven of them.
 
-// FUN_062e60e0. Leaf helper with ~21 callers:
+// Leaf helper with ~21 callers:
 // fetches a position through Iface's vtable slot 0x2c (this, void** UnusedOut,
 // Vector* Out); the middle out-param lands in the stack copy of Iface and is never
 // read. If Iface is null, or the call returns non-zero (after which slot 0x20 is also
@@ -604,7 +602,7 @@ void GetIfacePositionOrZero(Vector* outPos, IObjInspect const* iface);
 // definitions are in SystemManagerTimerTable.cpp. FUN_062e8400 is
 // SystemManagerTimerTable::HasTargetInForwardArc (SystemManagerTimerTable.cpp).
 
-// FUN_062eb020. A thiscall helper on a Transform, RET 8: *Out = the math engine's
+// A thiscall helper on a Transform, RET 8: *Out = the math engine's
 // InverseTransform (+0x3c) of *In by *Self (through a 12-byte local); returns Out.
 Vector* TransformInversePoint(Transform const* self, Vector* out, Vector const* in);
 

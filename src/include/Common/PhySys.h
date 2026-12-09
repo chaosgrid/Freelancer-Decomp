@@ -72,71 +72,71 @@ namespace PhySys
 {
     // ---- Constants (defined in Constants.cpp ReadConstants) ----
     // retail: PHYSICAL_SIM_RATE
-    COMMON_API extern float g_PhysicalSimRate;                       // 0x18B318
+    COMMON_API extern float g_PhysicalSimRate;
     // retail: MAX_SPAWNED_MINDIST_COUNT
-    COMMON_API extern int g_MaxSpawnedMindistCount;                 // 0x18B31C
+    COMMON_API extern int g_MaxSpawnedMindistCount;
     // retail: ANOM_LIMITS_MAX_VELOCITY
-    COMMON_API extern float g_AnomLimitsMaxVelocity;                // 0x18B320
+    COMMON_API extern float g_AnomLimitsMaxVelocity;
     // retail: ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI
-    COMMON_API extern float g_AnomLimitsMaxAngularVelocityPerPsi;// 0x18B324
+    COMMON_API extern float g_AnomLimitsMaxAngularVelocityPerPsi;
     // retail: MATERIAL_FRICTION
-    COMMON_API extern double g_MaterialFriction;                      // 0x18B328
+    COMMON_API extern double g_MaterialFriction;
     // retail: MATERIAL_ELASTICITY
-    COMMON_API extern double g_MaterialElasticity;                    // 0x18B330
+    COMMON_API extern double g_MaterialElasticity;
     // retail: MIN_TIME_BETWEEN_COLLISIONS
-    COMMON_API extern double g_MinTimeBetweenCollisions;            // 0x18B338
+    COMMON_API extern double g_MinTimeBetweenCollisions;
     // retail: RMGR_LOOK_AHEAD_TIME_WORLD
-    COMMON_API extern float g_RmgrLookAheadTimeWorld;              // 0x18B340
+    COMMON_API extern float g_RmgrLookAheadTimeWorld;
     // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD
-    COMMON_API extern float g_RmgrLookAheadMaxRadiusWorld;        // 0x18B344
+    COMMON_API extern float g_RmgrLookAheadMaxRadiusWorld;
     // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD
-    COMMON_API extern float g_RmgrLookAheadMinDistanceWorld;      // 0x18B348
+    COMMON_API extern float g_RmgrLookAheadMinDistanceWorld;
     // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD
-    COMMON_API extern float g_RmgrLookAheadMaxDistanceWorld;      // 0x18B34C
+    COMMON_API extern float g_RmgrLookAheadMaxDistanceWorld;
     // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD
-    COMMON_API extern float g_RmgrLookAheadMinSecondsWorld;       // 0x19C0F8
+    COMMON_API extern float g_RmgrLookAheadMinSecondsWorld;
     // retail: RMGR_LOOK_AHEAD_TIME_INTRA
-    COMMON_API extern float g_RmgrLookAheadTimeIntra;              // 0x18B350
+    COMMON_API extern float g_RmgrLookAheadTimeIntra;
     // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA
-    COMMON_API extern float g_RmgrLookAheadMaxRadiusIntra;        // 0x18B354
+    COMMON_API extern float g_RmgrLookAheadMaxRadiusIntra;
     // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA
-    COMMON_API extern float g_RmgrLookAheadMinDistanceIntra;      // 0x18B358
+    COMMON_API extern float g_RmgrLookAheadMinDistanceIntra;
     // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA
-    COMMON_API extern float g_RmgrLookAheadMaxDistanceIntra;      // 0x18B35C
+    COMMON_API extern float g_RmgrLookAheadMaxDistanceIntra;
     // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA
-    COMMON_API extern float g_RmgrLookAheadMinSecondsIntra;       // 0x19C0F4
+    COMMON_API extern float g_RmgrLookAheadMinSecondsIntra;
     // retail: DEFAULT_LINEAR_DAMPING
-    COMMON_API extern float g_DefaultLinearDamping;                  // 0x18B360
+    COMMON_API extern float g_DefaultLinearDamping;
     // retail: DEFAULT_ANGULAR_DAMPING
-    COMMON_API extern Vector g_DefaultAngularDamping;                // 0x19C0E8
+    COMMON_API extern Vector g_DefaultAngularDamping;
     // retail: GOLEM_CHILD_MASS
-    COMMON_API extern float g_GolemChildMass;                        // 0x18B364
+    COMMON_API extern float g_GolemChildMass;
     // retail: GOLEM_CHILD_LINEAR_DAMP
-    COMMON_API extern float g_GolemChildLinearDamp;                 // 0x18B368
+    COMMON_API extern float g_GolemChildLinearDamp;
     // retail: GOLEM_CHILD_ANGULAR_DAMP
-    COMMON_API extern Vector g_GolemChildAngularDamp;               // 0x19C0DC
+    COMMON_API extern Vector g_GolemChildAngularDamp;
     // retail: GOLEM_MAX_DELTA_POSITION
-    COMMON_API extern float g_GolemMaxDeltaPosition;                // 0x18B36C
+    COMMON_API extern float g_GolemMaxDeltaPosition;
     // retail: GOLEM_DELTA_ORIENTATION
-    COMMON_API extern float g_GolemDeltaOrientation;                 // 0x18B370
+    COMMON_API extern float g_GolemDeltaOrientation;
     // retail: GOLEM_MAX_TORQUE
-    COMMON_API extern float g_GolemMaxTorque;                        // 0x18B374
+    COMMON_API extern float g_GolemMaxTorque;
     // retail: GOLEM_FORCE_FACTOR
-    COMMON_API extern float g_GolemForceFactor;                      // 0x18B378
+    COMMON_API extern float g_GolemForceFactor;
     // retail: GOLEM_DAMP_FACTOR
-    COMMON_API extern float g_GolemDampFactor;                       // 0x18B37C
+    COMMON_API extern float g_GolemDampFactor;
     // retail: GOLEM_TORQUE_FACTOR
-    COMMON_API extern float g_GolemTorqueFactor;                     // 0x18B380
+    COMMON_API extern float g_GolemTorqueFactor;
     // retail: GOLEM_ANGULAR_DAMP_FACTOR
-    COMMON_API extern float g_GolemAngularDampFactor;               // 0x18B384
+    COMMON_API extern float g_GolemAngularDampFactor;
     // retail: RC_MAX_DELTA_POSITION
-    COMMON_API extern float g_RcMaxDeltaPosition;                   // 0x18B388
+    COMMON_API extern float g_RcMaxDeltaPosition;
     // retail: RC_MAX_DELTA_ORIENTATION
-    COMMON_API extern float g_RcMaxDeltaOrientation;                // 0x18B38C
+    COMMON_API extern float g_RcMaxDeltaOrientation;
     // retail: GOLEM_MAX_TRANSLATION_FORCE
-    COMMON_API extern Vector g_GolemMaxTranslationForce;            // 0x19C0D0
+    COMMON_API extern Vector g_GolemMaxTranslationForce;
     // retail: BULLET_LENGTH_FUDGE
-    COMMON_API extern float g_BulletLengthFudge;                     // 0x19C0FC
+    COMMON_API extern float g_BulletLengthFudge;
 
     // Global collision filter function pointer (0x19C0C0).
     // ?m_pCollisionFilter@PhySys@@3P6A?AW4IVP_BOOL@@PAVIVP_Real_Object@@0@ZA. The IVP SDK is
@@ -166,18 +166,18 @@ namespace PhySys
     {
         float Mass = 1.0f;           // +0x00  arch Root+0x20
         float LinearDamping = g_DefaultLinearDamping;     // +0x04  DEFAULT_LINEAR_DAMPING
-        Vector AngularDamping = g_DefaultAngularDamping;  // +0x08
+        Vector AngularDamping = g_DefaultAngularDamping;
         // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
         // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
         // right after the BodyPtr store at +0x54), and CObject+0x50 is then handed to
         // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
         // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
         // Update(unsigned,float) take.
-        unsigned SystemID = 0;       // +0x14
+        unsigned SystemID = 0;
 
         int Type = ANIM_TECHNIQUE_MERGED; // +0x18  AnimTechnique for the child parts
 
-        unsigned char PhysicalUnmoveable = 0;   // +0x1c
+        unsigned char PhysicalUnmoveable = 0;
         unsigned char EnableCollisions = 1; // +0x1d  BuildIVP_Real reads this
         char Name[8] = {};           // +0x1e  itoa(object id)
         unsigned char HasInertia = 0; // +0x26  Root+0x38
@@ -200,12 +200,12 @@ namespace PhySys
     // at construction, empty name, mass 1, no inertia).
     struct DetachParms
     {
-        float LinearDamping = g_DefaultLinearDamping;     // +0x00
-        Vector AngularDamping = g_DefaultAngularDamping;  // +0x04
+        float LinearDamping = g_DefaultLinearDamping;
+        Vector AngularDamping = g_DefaultAngularDamping;
         char Name[8] = {};           // +0x10  NUL-terminated
-        float Mass = 1.0f;           // +0x18
-        unsigned char HasInertia = 0; // +0x1c
-        Vector Inertia{0.0f, 0.0f, 0.0f}; // +0x20
+        float Mass = 1.0f;
+        unsigned char HasInertia = 0;
+        Vector Inertia{0.0f, 0.0f, 0.0f};
     };
 
     // ---- CObjectCB ----
@@ -249,14 +249,14 @@ namespace PhySys
     // stored at phantom+0x10 when non-null).
     struct PhantomParms
     {
-        unsigned SystemID;          // +0x00
+        unsigned SystemID;
         unsigned char PhysicalUnmoveable; // +0x04  -> the body template's FlagsHi, as CreateParms+0x1c
 
         unsigned char ResolveCompoundMindists; // +0x05 phantom client_data: 1 = a recursive (compound) mindist is
                                                 // resolved to its ledge pair, not tracked
         char Name[10];              // +0x06 .. +0x0f  collision-group name
-        Vector Position;            // +0x10
-        Matrix Orientation;         // +0x1c
+        Vector Position;
+        Matrix Orientation;
         CObjectCB* Listener;        // +0x40  phantom enter/leave listener (see CObjectCB above)
     };
 
@@ -265,14 +265,14 @@ namespace PhySys
     // Retail size 0x20.
     struct RayHit
     {
-        CObject* Object;           // +0x00
-        Vector Point;              // +0x04
-        Vector Normal;             // +0x10
+        CObject* Object;
+        Vector Point;
+        Vector Normal;
         // +0x1c: a part id, not a distance. FUN_0628d1a0 stores the IVP hit's +0x14 object's
         // +4 dword here, or 0 when that pointer is null (.text:0628d3da..0628d3e8); the exe's
         // camera ray pick FUN_0051ddd0 matches it against the CObject PartMap's partID words
         // (0x0051de62..0x0051de67 is_shield_part, 0x0051def4..0x0051defa part_to_inst).
-        unsigned PartID;           // +0x1c
+        unsigned PartID;
     };
 
     // ---- CollisionEvent ----
@@ -294,16 +294,16 @@ namespace PhySys
     // not derived, hence the offset names.
     struct CollisionEvent
     {
-        CObject* ObjectA;          // +0x00
-        CObject* ObjectB;          // +0x04
-        unsigned PartIDA;          // +0x08
-        unsigned PartIDB;          // +0x0c
-        Vector Point;              // +0x10
+        CObject* ObjectA;
+        CObject* ObjectB;
+        unsigned PartIDA;
+        unsigned PartIDB;
+        Vector Point;
         // +0x1c: the IVP collision situation's surf_normal (GenerateCollisions) or the beam
         // contact's world normal (0628c410).
-        Vector SurfaceNormal;      // +0x1c
+        Vector SurfaceNormal;
         // +0x28: the situation's relative speed, or beam velocity minus surface speed.
-        Vector RelativeVelocity;   // +0x28
+        Vector RelativeVelocity;
     };
 
     // ---- IVP_Time ----
@@ -373,16 +373,16 @@ namespace PhySys
         // Declared in RETAIL SLOT ORDER (see the table above); all are IVP_Controller
         // overrides, so the declaration order here no longer decides the slots -- it only
         // mirrors them.
-        void core_is_going_to_be_deleted_event(IVP_Core* core) override;              // +0x00
-        IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;           // +0x08
+        void core_is_going_to_be_deleted_event(IVP_Core* core) override;
+        IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override;
         // IVP_Controller slot 4 (.rdata:0639b61c): _purecall in this class's own table, so
         // PhySys::Controller is abstract in retail and exports no body for it. Every
         // concrete controller overrides it (the six exported overrides are protected, CShip's
         // private). Retail's dispatcher is the per-PSI loop FUN_063496a0
         // (.text:063498fa-0634990d, ivp_simulation_unit.cpp).
         void do_simulation_controller(IVP_Event_Sim* eventSim,
-                                      IVP_U_Vector<IVP_Core>* coreList) override = 0;  // +0x10
-        IVP_CONTROLLER_PRIORITY get_controller_priority() override;                    // +0x14
+                                      IVP_U_Vector<IVP_Core>* coreList) override = 0;
+        IVP_CONTROLLER_PRIORITY get_controller_priority() override;
         void Wakeup();  // retail: wakeup
 
     private:
@@ -390,7 +390,7 @@ namespace PhySys
         // get_associated_controlled_cores hands to IVP. Register adds the object's core
         // (.text:06285cb0, grown through FUN_063441a0); the destructor, UnRegister and
         // core_is_going_to_be_deleted_event detach the controller and empty it.
-        IVP_U_Vector<IVP_Core> m_Cores; // +0x04
+        IVP_U_Vector<IVP_Core> m_Cores;
         // Retail has a dword at +0x0c that only the copy constructor and operator= copy; nothing
         // else writes or reads it, and the port leaves it out. Clear() still compares elems with
         // the address just past the vector (IVP's inline-buffer test), which elems never holds

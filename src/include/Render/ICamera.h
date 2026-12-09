@@ -6,7 +6,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "Math/Math3D.h" // Transform, Vector
+#include "Math/Math3D.h"
 
 // The answers of ICamera::ClassifySphere (FSpaceCamera FUN_0040ffe0 answers 1, 3 and 4; the
 // room camera LAB_00556780 also 2).

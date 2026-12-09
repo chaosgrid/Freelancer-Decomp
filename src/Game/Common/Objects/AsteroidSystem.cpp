@@ -14,9 +14,9 @@
 #include "Common/Archetype.h"
 #include "DACOM/DACOM.h"
 #include "Common/IObjInspectImpl.h" // IObjInspect
-#include "Common/IObjDB.h"   // IObjDB::GetNext / GetZoneDB
-#include "Common/Universe.h" // Universe::ISystem (CmnAsteroid::Update)
-#include "Common/Csys.h"     // Acquire3DMathEngine (CAsteroidCube::init)
+#include "Common/IObjDB.h"
+#include "Common/Universe.h"
+#include "Common/Csys.h"
 #include "X86Math/X86Math.h"         // CI3DMathEngine::TransformMatrix / MulMatrix
 #include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (compute_cube_orientation)
 
@@ -34,9 +34,9 @@ namespace CmnAsteroid
 // Free functions
 // ============================================================================
 
+// Retail: 0x062a2ff0
 int __cdecl ClosestCubeCoord(int coord, int cubeSize, int halfSize)
 {
-    // FUN_062a2ff0
     if (coord > 0)
         return (coord / cubeSize) * cubeSize + halfSize;
     return (coord / cubeSize) * cubeSize - halfSize;
@@ -56,9 +56,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062a6010
 unsigned long __cdecl ComputeCubeID(Vector const& pos)
 {
-    // FUN_062a6010
     long x = NudgeTruncate(pos.x);
     long y = NudgeTruncate(pos.y);
     long z = NudgeTruncate(pos.z);
@@ -198,53 +198,53 @@ AsteroidCube::~AsteroidCube()
     Asteroids.clear();
 }
 
+// Retail: 0x062a3020
 Vector AsteroidCube::GetPos()
 {
-    // FUN_062a3020
     return Pos;
 }
 
+// Retail: 0x062a3040
 Matrix AsteroidCube::GetOrient()
 {
-    // FUN_062a3040
     return Orient;
 }
 
+// Retail: 0x062a66a0
 unsigned long AsteroidCube::GetID()
 {
-    // FUN_062a66a0 (+0x08)
     return CubeID;
 }
 
+// Retail: 0x062a6690
 CubeState AsteroidCube::GetState()
 {
-    // FUN_062a6690 (+0x40)
     return State;
 }
 
+// Retail: 0x062a66b0
 void AsteroidCube::SetSize(int sizeValue)
 {
-    // FUN_062a66b0 (+0x3c)
     Size = sizeValue;
 }
 
+// Retail: 0x062a3060
 void AsteroidCube::SetSystem(unsigned systemIDValue)
 {
-    // FUN_062a3060
     SystemID = systemIDValue;
 }
 
+// Retail: 0x062a33e0
 void AsteroidCube::SetState(CubeState stateValue)
 {
-    // FUN_062a33e0
     State = stateValue;
 }
 
+// Retail: 0x062a6260
 void AsteroidCube::Init(Vector const& posIn, unsigned long cubeIDValue,
                           AsteroidCubeArch* cubeArch,
                           AxisRotations const& rot, float freq)
 {
-    // FUN_062a6260
     CubeID = cubeIDValue;
     Pos = posIn;
     StateTimer = 0.0f;
@@ -402,9 +402,9 @@ AsteroidField* AsteroidSystem::CreateField()
     return field;
 }
 
+// Retail: 0x062a44c0
 void AsteroidSystem::Update(IObjDB* objDB, float dt)
 {
-    // FUN_062a44c0
     for (std::list<AsteroidField*>::iterator it = Fields.begin(); it != Fields.end(); ++it)
         (*it)->FlushChanges();
 
@@ -451,9 +451,9 @@ void AsteroidSystem::Update(IObjDB* objDB, float dt)
         (*it)->Update(dt);
 }
 
+// Retail: 0x062a4600
 int AsteroidSystem::AddRef()
 {
-    // FUN_062a4600
     return ++RefCount;
 }
 
@@ -463,18 +463,18 @@ int AsteroidSystem::Release()
     return --RefCount;
 }
 
+// Retail: 0x062a4620
 AsteroidField* AsteroidSystem::FindFirst()
 {
-    // FUN_062a4620
     FindIter = Fields.begin();
     if (FindIter == Fields.end())
         return nullptr;
     return *FindIter;
 }
 
+// Retail: 0x062a4640
 AsteroidField* AsteroidSystem::FindNext()
 {
-    // FUN_062a4640
     if (FindIter == Fields.end())
         return nullptr;
     ++FindIter;
@@ -537,9 +537,9 @@ AsteroidField* __cdecl CreateAsteroidField(unsigned systemID)
     return it->second.CreateField();
 }
 
+// Retail: 0x062a3fc0
 AsteroidSystem* __cdecl Find(unsigned systemID)
 {
-    // FUN_062a3fc0
     std::map<unsigned, AsteroidSystem>::iterator it = g_AsteroidSystems.find(systemID);
     if (it == g_AsteroidSystems.end())
         return nullptr;

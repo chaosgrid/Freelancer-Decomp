@@ -68,7 +68,6 @@ FireResult CEMineDropper::CanFire(Vector const& target) const
 
 CEMineDropper* __cdecl CEMineDropper::Cast(CEquip* equip)
 {
-    // RVA 0x3a2d0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_MINE_DROPPER)
         return nullptr;
     return static_cast<CEMineDropper*>(equip);
@@ -152,7 +151,6 @@ bool CECounterMeasureDropper::Update(float dt, unsigned flags)
 
 CECounterMeasureDropper* __cdecl CECounterMeasureDropper::Cast(CEquip* equip)
 {
-    // RVA 0x3a4a0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_CM_DROPPER)
         return nullptr;
     return static_cast<CECounterMeasureDropper*>(equip);
@@ -171,7 +169,6 @@ Archetype::CMineDropperArchetype const* CEMineDropper::MineDropperArch()
 
 Archetype::CMineArchetype const* CEMineDropper::MineArch()
 {
-    // RVA 0x369c0 (ICF-shared).
     return static_cast<Archetype::CMineArchetype const*>(GetProjectile());
 }
 
@@ -182,6 +179,5 @@ Archetype::CCounterMeasureDropperArchetype const* CECounterMeasureDropper::Count
 
 Archetype::CCounterMeasureArchetype const* CECounterMeasureDropper::CounterMeasureArch()
 {
-    // RVA 0x369c0 (ICF-shared).
     return static_cast<Archetype::CCounterMeasureArchetype const*>(GetProjectile());
 }

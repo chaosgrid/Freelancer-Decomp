@@ -15,8 +15,8 @@
 namespace
 {
     // Formats of the leaf serialisers (wide strings 0x100505a8, 0x100505f8).
-    const wchar_t g_FormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";   // 0x100505a8
-    const wchar_t g_FormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";  // 0x100505f8
+    const wchar_t g_FormatPage[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%ls\" />";
+    const wchar_t g_FormatPageRes[] = L"%hs=\"%d\" %hs=\"%d\" %hs=\"%d\" %hs=\"%d\" >";
 
     // Element names (.rdata 0x1004a5cc..).
     const char g_ElementHostData[] = "HostData";
@@ -29,27 +29,27 @@ namespace
 // 0x7100 HostData, 0x7200 HostDataRes
 // ---------------------------------------------------------------------------------------------
 
-// 0x10019250
+// Retail: 0x10019250
 CGunHostDataMsg::CGunHostDataMsg()
     : CGunMessageCx(GUN_TYPE_HOST_DATA)
 {
     m_HostData = nullptr;
 }
 
-// 0x10019290
+// Retail: 0x10019290
 CGunHostDataMsg::CGunHostDataMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_HOST_DATA, documentIn)
 {
     m_HostData = nullptr;
 }
 
-// 0x100193e0
+// Retail: 0x100193e0
 CGunHostDataMsg::~CGunHostDataMsg()
 {
     GunFreeHostData(GetDocument() != nullptr, m_HostData);
 }
 
-// 0x100192c0
+// Retail: 0x100192c0
 HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* data)
 {
     GunHostData* copy = nullptr;
@@ -71,7 +71,7 @@ HRESULT __stdcall CGunHostDataMsg::Init(unsigned long cxIn, const GunHostData* d
     return result;
 }
 
-// 0x10019340
+// Retail: 0x10019340
 HRESULT __stdcall CGunHostDataMsg::Parse()
 {
     GunHostData* value = nullptr;
@@ -97,7 +97,7 @@ HRESULT __stdcall CGunHostDataMsg::Parse()
     return result;
 }
 
-// 0x10019440
+// Retail: 0x10019440
 HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -126,24 +126,24 @@ HRESULT __stdcall CGunHostDataMsg::Serialize(wchar_t* buffer, int maxChars, int*
     return result;
 }
 
-// 0x100194f0
+// Retail: 0x100194f0
 CGunHostDataResMsg::CGunHostDataResMsg()
     : CGunMessageCxHr(GUN_TYPE_HOST_DATA_RES)
 {
 }
 
-// 0x10019530
+// Retail: 0x10019530
 CGunHostDataResMsg::CGunHostDataResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_HOST_DATA_RES, documentIn)
 {
 }
 
-// 0x100195b0
+// Retail: 0x100195b0
 CGunHostDataResMsg::~CGunHostDataResMsg()
 {
 }
 
-// 0x10019550
+// Retail: 0x10019550
 HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long cxIn, HRESULT hrIn)
 {
     if (GetDocument() != nullptr)
@@ -154,7 +154,7 @@ HRESULT __stdcall CGunHostDataResMsg::Init(unsigned long cxIn, HRESULT hrIn)
     return result;
 }
 
-// 0x10019590
+// Retail: 0x10019590
 HRESULT __stdcall CGunHostDataResMsg::Parse()
 {
     if (GetDocument() == nullptr)
@@ -162,7 +162,7 @@ HRESULT __stdcall CGunHostDataResMsg::Parse()
     return CGunMessageCxHr::Parse();
 }
 
-// 0x100195c0
+// Retail: 0x100195c0
 HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;
@@ -182,7 +182,7 @@ HRESULT __stdcall CGunHostDataResMsg::Serialize(wchar_t* buffer, int maxChars, i
 // 0x7104 Page, 0x7204 PageRes
 // ---------------------------------------------------------------------------------------------
 
-// 0x10019900
+// Retail: 0x10019900
 CGunPageMsg::CGunPageMsg()
     : CGunMessageCx(GUN_TYPE_PAGE)
 {
@@ -192,7 +192,7 @@ CGunPageMsg::CGunPageMsg()
     m_Str = nullptr;
 }
 
-// 0x10019950
+// Retail: 0x10019950
 CGunPageMsg::CGunPageMsg(CXmlDocument* documentIn)
     : CGunMessageCx(GUN_TYPE_PAGE, documentIn)
 {
@@ -202,14 +202,14 @@ CGunPageMsg::CGunPageMsg(CXmlDocument* documentIn)
     m_Str = nullptr;
 }
 
-// 0x10019b20
+// Retail: 0x10019b20
 CGunPageMsg::~CGunPageMsg()
 {
     if (GetDocument() == nullptr)
         GunFree(m_Str);
 }
 
-// 0x10019980
+// Retail: 0x10019980
 HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn, int numIn, const wchar_t* strIn)
 {
     if (GetDocument() != nullptr)
@@ -228,7 +228,7 @@ HRESULT __stdcall CGunPageMsg::Init(unsigned long cxIn, int vidIn, int pageNoIn,
     return S_OK;
 }
 
-// 0x100199f0
+// Retail: 0x100199f0
 HRESULT __stdcall CGunPageMsg::Parse()
 {
     int vidValue = 0;
@@ -266,7 +266,7 @@ Failed:
     return result;
 }
 
-// 0x10019b80
+// Retail: 0x10019b80
 HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     wchar_t* escaped = nullptr;
@@ -291,7 +291,7 @@ HRESULT __stdcall CGunPageMsg::Serialize(wchar_t* buffer, int maxChars, int* len
     return result;
 }
 
-// 0x1001a520
+// Retail: 0x1001a520
 CGunPageResMsg::CGunPageResMsg()
     : CGunMessageCxHr(GUN_TYPE_PAGE_RES)
 {
@@ -302,7 +302,7 @@ CGunPageResMsg::CGunPageResMsg()
     m_VTotal = 0;
 }
 
-// 0x1001a570
+// Retail: 0x1001a570
 CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
     : CGunMessageCxHr(GUN_TYPE_PAGE_RES, documentIn)
 {
@@ -313,13 +313,13 @@ CGunPageResMsg::CGunPageResMsg(CXmlDocument* documentIn)
     m_VTotal = 0;
 }
 
-// 0x1001a790
+// Retail: 0x1001a790
 CGunPageResMsg::~CGunPageResMsg()
 {
     GunFreeRowList(GetDocument() != nullptr, m_Rows, m_RowCount);
 }
 
-// 0x1001a5a0
+// Retail: 0x1001a5a0
 HRESULT __stdcall CGunPageResMsg::Init(unsigned long cxIn, HRESULT hrIn, unsigned long rowCountIn,
                                        GunRow* const* rowsIn, int vidIn, int vIdxIn, int vTotalIn)
 {
@@ -387,7 +387,7 @@ Failed:
     return result;
 }
 
-// 0x1001a7f0
+// Retail: 0x1001a7f0
 HRESULT __stdcall CGunPageResMsg::Serialize(wchar_t* buffer, int maxChars, int* length)
 {
     int written = 0;

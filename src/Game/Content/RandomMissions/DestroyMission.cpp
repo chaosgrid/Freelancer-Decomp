@@ -5,11 +5,11 @@
 // The base class CRandomMissionObject is in RandomMissionObject.cpp; both are declared in
 // RandomMissionObject.h.
 //
-// Retail: Content.dll, TU27 (06eef190-06ef0550).
+// Retail: Content.dll.
 
 #include "RandomMission.h"
 #include "RandomMissionObject.h"
-#include "RandomMissionEvents.h"   // RmMessageOf, IsRmMessage, RmIsEnterEvent
+#include "RandomMissionEvents.h"
 #include "Core/ContentMessageRouter.h"
 #include "Common/CmnMisc.h"
 
@@ -17,13 +17,13 @@
 #include "Core/StaticIDs.h"   // TU27 static IDs 06eef190..06eef370 (DAT_06fcf24c..DAT_06fcf210)
 #include "Core/DefaultID.h"   // TU27 06eef390 (CreateID("default") -> DAT_06fcf20c)
 #include "Core/ContentInternal.h"
-#include "Core/IDLists.h"   // AppendUnique
+#include "Core/IDLists.h"
 #include "Core/ContentPlayerState.h"
 #include "NPCs/FactionProps.h"
 #include "Encounters/RandomEncounters.h"
 #include "RandomMissionDB.h"
 #include "RandomMissionGen.h"
-#include "RandomMissionMachine.h"   // CRmRuntimeMachine, CreateRmRuntimeMachine
+#include "RandomMissionMachine.h"
 #include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"
 #include "Common/INIReader.h"
@@ -99,7 +99,8 @@ CDestroyMission::~CDestroyMission()
     RemoveDyingMachines();
 }
 
-// LAB_06eef6e0: the first running machine's system (slot 8), else that of +0x244.
+// The first running machine's system (slot 8), else that of +0x244.
+// Retail: 0x06eef6e0
 int CDestroyMission::GetTargetSystemID()
 {
     if (!m_RunningMachines.empty())
@@ -107,13 +108,13 @@ int CDestroyMission::GetTargetSystemID()
     return (int)m_DestSystem->GetSystemID();
 }
 
-// LAB_06eef730: +0x240 +0x50.
+// Retail: 0x06eef730
 int CDestroyMission::GetJumpPreference()
 {
     return m_MissionData->JumpPref;
 }
 
-// LAB_06ea1480.
+// Retail: 0x06ea1480
 bool CDestroyMission::FailOnPlayerDeath()
 {
     return false;
@@ -127,7 +128,8 @@ void CDestroyMission::EndMission()
     CMissionObject::EndMission();
 }
 
-// LAB_06ef0460: +0x10 is the reward the TU38 body splits.
+// +0x10 is the reward the TU38 body splits.
+// Retail: 0x06ef0460
 void CDestroyMission::OnMissionSucceed()
 {
     Reward = (unsigned int)m_MissionData->Reward;
@@ -181,8 +183,9 @@ unsigned int CDestroyMission::GetReasonIDs(int reason)
     }
 }
 
-// FUN_06ef0100: FUN_06f890f0 builds the runtime machine (0xb4 bytes, FUN_06f89a00) for offer
+// FUN_06f890f0 builds the runtime machine (0xb4 bytes, FUN_06f89a00) for offer
 // types 1..3; its id is appended to +0x26c when absent.
+// Retail: 0x06ef0100
 void CDestroyMission::CreateRuntimeMachines()
 {
     for (std::list<CRmOffer*>::iterator it = m_MissionData->Offers.begin();
@@ -200,10 +203,11 @@ void CDestroyMission::CreateRuntimeMachines()
     }
 }
 
-// LAB_06eef740. States: 0 shows the title and waits 1.1 s; 1 creates the runtime machines and
+// States: 0 shows the title and waits 1.1 s; 1 creates the runtime machines and
 // starts the first pending one; 2 runs them one after another (DAT_06fd3bb8 started,
 // DAT_06fd3bb0 failed -> 4, DAT_06fd3bb4 succeeded -> next pending or 3); 3 succeeds; 4 fails
 // with the machine's reason (+0x23c). Every handled message answers true, anything else false.
+// Retail: 0x06eef740
 bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
 {
     if (state < 0)

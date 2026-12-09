@@ -1,22 +1,23 @@
 // Parsing of the solar NPC keys of an [Object] entry and the solar NPC class declared in
 // SolarNpc.h.
 //
-// Retail: Content.dll, TU24 (06ed5390-06ed5a70).
+// Retail: Content.dll.
 
 #include "SolarNpc.h"
-#include "Bases/BaseDB.h"               // FindContentBaseInfo (TU17 FUN_06eac0c0)
-#include "PilotPersonalities.h"   // GetPilotPersonality (TU45 FUN_06f3e020)
-#include "Universe/SystemInfo.h"           // CSystemInfo::SystemId
+#include "Bases/BaseDB.h"
+#include "PilotPersonalities.h"
+#include "Universe/SystemInfo.h"
 #include "Core/StaticIDs.h"     // TU24's 16 static-init thunks 06ed5390-06ed5570
-#include "Core/ContentInternal.h"     // ID_VALUE_MASK
+#include "Core/ContentInternal.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h"   // pub::StateGraph::GetStateGraph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
-// FUN_06ed5590. "base" only takes the first one; read_comm_ini_data runs before "pilot" and
+// "base" only takes the first one; read_comm_ini_data runs before "pilot" and
 // "behavior".
+// Retail: 0x06ed5590
 bool __cdecl ParseSolarNpcKey(INIReader* reader, CSolarNpcDesc* desc)
 {
     bool result = true;
@@ -65,8 +66,9 @@ CSolarNpcReputation::CSolarNpcReputation(char const* nickname, unsigned int cons
     pub::Reputation::SetAffiliation(m_Reputation, group);
 }
 
-// FUN_06ed5720. The handle copied raw from the parameters is overwritten, never released;
+// The handle copied raw from the parameters is overwritten, never released;
 // without a reputation group it is cleared even when the parameters carried one.
+// Retail: 0x06ed5720
 CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     : CContentSpaceObj(desc)
     , m_StateGraph(desc->StateGraph)
@@ -89,13 +91,14 @@ CSolarNpc::CSolarNpc(CSolarNpcDesc const* desc)
     }
 }
 
-// 06ed59f0.
+// Retail: 0x06ed59f0
 bool CSolarNpc::IsInCombat()
 {
     return m_InCombat;
 }
 
-// LAB_06ed5a00. The system is not null-tested.
+// The system is not null-tested.
+// Retail: 0x06ed5a00
 void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint targetID)
 {
     pub::Controller::CombatStateMessage msg;
@@ -108,7 +111,7 @@ void CSolarNpc::CombatStateNotification(CSNType type, Uint objectID, Uint target
     pub::Controller::_SendMessage(controller, pub::Controller::Message::COMBAT_STATE, &msg);
 }
 
-// FUN_06ed5940.
+// Retail: 0x06ed5940
 void CSolarNpc::DeleteReputationHandle()
 {
     if (ReputationHandle != nullptr)

@@ -49,8 +49,9 @@ namespace
     const float MINUS_PI = -3.1415927410125732f;
 
 
-    // FUN_0041a390 -- normalise in place. Sum order (x*x + y*y) + z*z; 1/len is kept unrounded
+    // Normalise in place. Sum order (x*x + y*y) + z*z; 1/len is kept unrounded
     // on the x87 stack and each component is multiplied by it.
+    // Retail: 0x0041a390
     void NormalizeXyz(float* v)
     {
         const double len = sqrt(((double)v[0] * v[0] +
@@ -112,14 +113,14 @@ CRoomCamera::~CRoomCamera()
     // FUN_00556bd0: restamps the abstract base vtable (.rdata 0x005e1354) and returns.
 }
 
+// Retail: 0x005564b0
 void CRoomCamera::InitFromViewRect(int const* viewRect4)
 {
-    // FUN_005564b0.
     m_YScale = 1.0f;
     m_XScale = -1.0f;
     m_ZNear = 1.0f;
     m_ZFar = 100000.0f;
-    m_Aspect = 1.3333333730697632f;       // 0x3faaaaab
+    m_Aspect = 1.3333333730697632f;
     m_TanHalfFovX = 1.0f;
     m_TanHalfFovY = 0.75f;
     if (viewRect4 != nullptr)
@@ -158,9 +159,9 @@ void CRoomCamera::InitFromViewRect(int const* viewRect4)
     m_YScale = -(m_HalfHeight / m_TanHalfFovY);
 }
 
+// Retail: 0x005566a0
 void CRoomCamera::RebuildPlaneX()
 {
-    // FUN_005566a0.
     // Port-only Hor+: +0x14 is the 4:3 angle the widened +0x24 came from (retail: the angle of
     // +0x24 itself, atan2(m_TanHalfFovX, 1)).
     m_HalfFovXDeg = (float)(
@@ -172,9 +173,9 @@ void CRoomCamera::RebuildPlaneX()
     m_XScale = m_HalfWidth / m_TanHalfFovX;
 }
 
+// Retail: 0x00556710
 void CRoomCamera::RebuildPlaneY()
 {
-    // FUN_00556710.
     m_HalfFovYDeg = (float)(atan2((double)m_TanHalfFovY, 1.0) * RAD_TO_DEG);
     m_PlaneY.x = 0.0f;
     m_PlaneY.z = m_TanHalfFovY;
@@ -196,9 +197,9 @@ Genresult DACOM_API CRoomCamera::QueryInterface(char const* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
+// Retail: 0x005586b0
 unsigned long DACOM_API CRoomCamera::AddRef()
 {
-    // LAB_005586b0.
     m_RefCount += 1;
     return m_RefCount;
 }
@@ -233,26 +234,31 @@ int const* DACOM_API CRoomCamera::GetViewport()
     return m_Viewport;
 }
 
+// Retail: 0x00556630
 float DACOM_API CRoomCamera::GetHalfFovXDeg()
 {
     return m_HalfFovXDeg;
 }
 
+// Retail: 0x00556640
 float DACOM_API CRoomCamera::GetFovYDeg()
 {
     return m_HalfFovYDeg;
 }
 
+// Retail: 0x00556650
 float DACOM_API CRoomCamera::GetZNear()
 {
     return m_ZNear;
 }
 
+// Retail: 0x00556660
 float DACOM_API CRoomCamera::GetZFar()
 {
     return m_ZFar;
 }
 
+// Retail: 0x00556670
 float DACOM_API CRoomCamera::GetAspect()
 {
     return m_Aspect;
@@ -264,6 +270,7 @@ double DACOM_API CRoomCamera::GetXScaleOverNear()
     return (double)m_XScale / m_ZNear;
 }
 
+// Retail: 0x00556690
 double DACOM_API CRoomCamera::GetYScaleOverNear()
 {
     return (double)m_YScale / m_ZNear;
@@ -371,9 +378,9 @@ int DACOM_API CRoomCamera::ClassifySphere(const Vector* center, float radius)
     return result;
 }
 
+// Retail: 0x00556aa0
 const Transform* DACOM_API CRoomCamera::GetViewTransform()
 {
-    // LAB_00556aa0.
     CI3DMathEngine* math = LightsCameraMath();
     Vector rotated;
     math->TransposeTransform(rotated, m_WorldXform.rotation, m_WorldXform.translation);
@@ -423,17 +430,17 @@ void DACOM_API CRoomCamera::Slot21()
     // This class's slot 21 is SetTransform (LAB_00556bb0); see RoomCamera.h.
 }
 
+// Retail: 0x00556b70
 void CRoomCamera::SetPosition(Vector const* pos3)
 {
-    // FUN_00556b70.
     m_WorldXform.translation.x = pos3->x;
     m_WorldXform.translation.y = pos3->y;
     m_WorldXform.translation.z = pos3->z;
 }
 
+// Retail: 0x00556b90
 void CRoomCamera::SetOrientation(Matrix const* orient9)
 {
-    // FUN_00556b90.
     m_WorldXform.rotation = *orient9;
 }
 
@@ -444,10 +451,10 @@ void CRoomCamera::SetTransform(Transform const* transform)
     m_WorldXform.translation = transform->translation;
 }
 
+// Retail: 0x00556280
 CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
                                  float halfFovXDeg, float zNear, float zFar)
 {
-    // FUN_00556280.
     const ViewRect edges = RectToViewRect(viewport);
     CRoomCamera* cam = new CRoomCamera(edges);
 
@@ -501,9 +508,9 @@ CRoomCamera* CRoomCamera::Create(float const* posOrient12, Rect const& viewport,
     return cam;
 }
 
+// Retail: 0x00556be0
 CRoomCamera* RoomCameraCreate()
 {
-    // FUN_00556be0.
     float posOrient[12];
     int index = 0;
     for (index = 0; index < 12; ++index)
@@ -516,39 +523,40 @@ CRoomCamera* RoomCameraCreate()
     return CRoomCamera::Create(posOrient, viewport, 35.0f, 0.25f, 1000000.0f);
 }
 
+// Retail: 0x00556ca0
 void RoomCameraDestroy(CRoomCamera* camera)
 {
-    // FUN_00556ca0.
     if (camera != nullptr)
         delete camera;
 }
 
+// Retail: 0x00556cb0
 void RoomCameraSetPosition(CRoomCamera* camera, Vector const* pos3)
 {
-    // FUN_00556cb0.
     camera->SetPosition(pos3);
 }
 
+// Retail: 0x00556cc0
 void RoomCameraSetOrientation(CRoomCamera* camera, Matrix const* orient9)
 {
-    // FUN_00556cc0.
     camera->SetOrientation(orient9);
 }
 
+// Retail: 0x00556cd0
 void RoomCameraSetTransform(CRoomCamera* camera, Transform const* transform)
 {
-    // FUN_00556cd0.
     camera->SetTransform(transform);
 }
 
+// Retail: 0x00556ce0
 void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
 {
     camera->SetHalfFovXValue(&halfFovXDeg);
 }
 
+// Retail: 0x00556ce0
 void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
-    // FUN_00556ce0.
     int const* edges = GetViewport();
     const double tanValue = tan(((double)(*halfFovXDeg) + *halfFovXDeg) * PI_OVER360);
     // Port-only Hor+: +0x14 keeps the 4:3 angle, +0x24 and the X plane the widened tangent
@@ -577,14 +585,15 @@ void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
     m_YScale = -(m_HalfHeight / m_TanHalfFovY);
 }
 
+// Retail: 0x00556e00
 void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
 {
     camera->SetZNearValue(&zNear);
 }
 
+// Retail: 0x00556e00
 void CRoomCamera::SetZNearValue(const float* zNear)
 {
-    // FUN_00556e00.
     // Retail consumes the raw argument with FLD/FSTP at this callee boundary.
     m_ZNear = *zNear;
 
@@ -616,6 +625,7 @@ void CRoomCamera::SetZNearValue(const float* zNear)
     m_Aspect = (float)(invTanY * m_TanHalfFovX);
 }
 
+// Retail: 0x00556f10
 void RoomCameraSetZFar(CRoomCamera* camera, float zFar)
 {
     camera->SetZFarValue(&zFar);
@@ -627,8 +637,8 @@ void CRoomCamera::SetZFarValue(const float* zFar)
     m_ZFar = *zFar;
 }
 
+// Retail: 0x0041a390
 void RoomVec3Normalize(Vector* v)
 {
-    // FUN_0041a390.
     NormalizeXyz(&v->x);
 }

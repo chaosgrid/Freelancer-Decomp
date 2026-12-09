@@ -50,7 +50,7 @@ namespace
     }
 } // namespace
 
-// 0x10033230
+// Retail: 0x10033230
 unsigned long __stdcall GunHandleTransportRecord(const unsigned char* record, CGunDP8Client* client,
                                                  GunRecordContext* context, unsigned long time)
 {
@@ -106,7 +106,7 @@ double GunClockNow()
     return now;
 }
 
-// 0x100332f0
+// Retail: 0x100332f0
 void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out)
 {
     int parts[4] = {0, 0, 0, 0};
@@ -117,8 +117,9 @@ void __stdcall GunParseIPv4W(const wchar_t* text, unsigned char* out)
     out[3] = (unsigned char)parts[3];
 }
 
-// 0x100333f0. The host name is read into 0x80 bytes; the port's read reuses the size and type
+// The host name is read into 0x80 bytes; the port's read reuses the size and type
 // variables the first read filled in.
+// Retail: 0x100333f0
 HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort* out)
 {
     wchar_t hostName[0x40];
@@ -136,8 +137,9 @@ HRESULT __stdcall GunAddressToHostPort(IDirectPlay8Address* address, GunHostPort
     return result;
 }
 
-// 0x10033480. The source pointers are read before any field is changed; a field whose pointer is
+// The source pointers are read before any field is changed; a field whose pointer is
 // null keeps it and takes no room.
+// Retail: 0x10033480
 void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMessagePiece* pieces, int count,
                                   CGunAllocator* allocator)
 {
@@ -169,7 +171,7 @@ void* __stdcall GunCopyDpnMessage(const void* message, unsigned long size, GunMe
     return block;
 }
 
-// 0x10033620
+// Retail: 0x10033620
 void __stdcall GunPostTerminateSession(CGunEventQueue* queue)
 {
     DPNMSG_TERMINATE_SESSION message;
@@ -236,7 +238,7 @@ void GunEndpointList::Unlink(GunEndpointNode* node)
     --m_Size;
 }
 
-// 0x10033680
+// Retail: 0x10033680
 HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGunDP8Sender* sender,
                                  unsigned long owner, CGunAllocator* allocator)
 {
@@ -249,7 +251,7 @@ HRESULT __stdcall GunAddEndpoint(CGunEndpoint** out, GunEndpointList* list, CGun
     return S_OK;
 }
 
-// 0x10033750
+// Retail: 0x10033750
 void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
 {
     GunEndpointNode* const head = list->GetHead();
@@ -266,8 +268,9 @@ void __stdcall GunRemoveEndpoint(CGunEndpoint* endpoint, GunEndpointList* list)
         delete static_cast<CGunClientEndpoint*>(endpoint);
 }
 
-// 0x100337b0. The loop stops at the first record of a type of 1000 or above, or when the 16-bit
+// The loop stops at the first record of a type of 1000 or above, or when the 16-bit
 // offset reaches *Size.
+// Retail: 0x100337b0
 void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned long* size, CGunDP8Client* client,
                                         GunRecordContext* context, unsigned long time)
 {
@@ -304,7 +307,7 @@ void __stdcall GunStripTransportRecords(const unsigned char** data, unsigned lon
     *size -= taken;
 }
 
-// 0x10033810
+// Retail: 0x10033810
 void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunRecordContext* context,
                         unsigned long time)
 {
@@ -316,7 +319,7 @@ void GunOnLatencyRecord(const unsigned char* record, CGunDP8Client* client, GunR
     // GUN_RECORD_CONTEXT_PEER (0x100362d0) is not rebuilt (R1).
 }
 
-// 0x10033860
+// Retail: 0x10033860
 void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRecordContext* context,
                       unsigned long time)
 {
@@ -327,7 +330,7 @@ void GunOnClockRecord(const GunClockRecord* record, CGunDP8Client* client, GunRe
     // GUN_RECORD_CONTEXT_PEER (0x10036900) is not rebuilt (R1).
 }
 
-// 0x10033890
+// Retail: 0x10033890
 void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* first, const char* second)
 {
     const HANDLE eventLog = RegisterEventSourceA(nullptr, source);
@@ -338,7 +341,7 @@ void __stdcall GunReportEventA(const char* source, DWORD eventID, const char* fi
     DeregisterEventSource(eventLog);
 }
 
-// 0x10034340
+// Retail: 0x10034340
 CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long newSize, GunRecordContext* newContext,
                                    CGunDP8Client* newClient)
 {
@@ -348,7 +351,7 @@ CGunRecordReader::CGunRecordReader(const unsigned char* newData, unsigned long n
     m_Client = newClient;
 }
 
-// 0x10034370
+// Retail: 0x10034370
 void __stdcall CGunRecordReader::Dispatch(CGunRecordSink* sink, unsigned long time)
 {
     unsigned long offset = 0;

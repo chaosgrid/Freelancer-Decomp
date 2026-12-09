@@ -88,7 +88,7 @@ struct COMMON_API MarketGoodInfo
 
     MarketGoodInfo();
 
-    unsigned GoodID;                // +0x00
+    unsigned GoodID;
     float Price;                    // +0x04  nominal * INI index 6, ftol'd
     int MinInventory;               // +0x08  INI index 3, default 0
     // +0x0c: the MarketGood value after the minimum
@@ -117,7 +117,7 @@ public:
     float GetPriceVariance() const;  // retail: get_price_variance
     float GetShipRepairCost() const;  // retail: get_ship_repair_cost
     unsigned GetStartLocation() const;  // retail: get_start_location
-    // .text:06261dc0: LEA EAX,[this+0x10] -- the market map.
+    // LEA EAX,[this+0x10] -- the market map.
     std::map<unsigned, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
     // .text:06261dd0 (both names, ICF): LEA EAX,[this+0x24] -- the room list.
     std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
@@ -133,18 +133,18 @@ public:
                          float minRep);
 
 private:
-    // 0x06264d80 -- [Base]/[BaseInfo] block: start_room, price_variance, ship_repair_cost.
+    // [Base]/[BaseInfo] block: start_room, price_variance, ship_repair_cost.
     void ReadBaseBlock(INIReader* reader);  // retail: read_Base_block
-    // 0x06264ea0 -- [Room] block: allocates and appends one RoomData from nickname/file.
+    // [Room] block: allocates and appends one RoomData from nickname/file.
     void ReadRoomBlock(INIReader* reader);  // retail: read_Room_block
 
 public:
 
-    unsigned BaseID;                // +0x00
-    unsigned StartRoomID;           // +0x04
-    float PriceVariance;            // +0x08
+    unsigned BaseID;
+    unsigned StartRoomID;
+    float PriceVariance;
     float ShipRepairCost;           // +0x0c default 0.33
-    std::map<unsigned, MarketGoodInfo> Market; // +0x10
+    std::map<unsigned, MarketGoodInfo> Market;
     // Retail +0x24: std::list<RoomData*> (the mangled return type of get_room_data_list).
     std::list<RoomData*> Rooms;
 };
@@ -172,8 +172,8 @@ public:
 private:
     // Retail +0x00: std::list<BaseData*> (the mangled return type of get_base_data_list).
     std::list<BaseData*> m_Bases;
-    std::map<unsigned, BaseData*> m_ByID;      // +0x0c
-    std::map<unsigned, RoomData*> m_RoomByID;  // +0x20
+    std::map<unsigned, BaseData*> m_ByID;
+    std::map<unsigned, RoomData*> m_RoomByID;
 };
 
 COMMON_API void __cdecl BaseDataListLoad();  // retail: BaseDataList_load

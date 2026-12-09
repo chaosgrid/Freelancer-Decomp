@@ -67,29 +67,28 @@ struct GFScriptSoundEvent
     unsigned char Spatial;  // +0x11 entity Flags bit 1
     int EventID;             // +0x14 the event's unique id
     ISoundSource* Handle;    // +0x18 the streamed sound's source, or null
-    unsigned char Started;  // +0x1c
+    unsigned char Started;
 };
 
 struct GFScript
 {
     // FUN_0044eab0 -- the empty event list, then FUN_0044ebf0.
     GFScript();
-    // FUN_0044eb20 -- every spawned object deleted (identity slot 13), the table freed, the event
+    // Every spawned object deleted (identity slot 13), the table freed, the event
     // list freed.
     ~GFScript();
 
-    // FUN_0044ebf0 -- every field back to its default (+0x34 is not written).
+    // Every field back to its default (+0x34 is not written).
     void Init();
-    // FUN_0044ece0 (thiscall, RET 8) -- +0x30 / +0x34.
     void SetRoom(CRoomRuntime* inRoom, GFScriptSequence* inSequence);
     // FUN_0044ed00 -- once: the script's sounds stopped, every spawned object told the scene
     // is gone (slot 19), stopped (slot 14) and detached from the engine (slot 13), the
     // sequence's props dropped (FUN_00455ca0), both names freed.
     void Teardown();
-    // FUN_0044ed90 -- one Thorn object per entity of the engine (ScriptSpawn.cpp).
+    // One Thorn object per entity of the engine (ScriptSpawn.cpp).
     void Spawn();
 
-    // FUN_0044f270 (thiscall, RET 8) -- a START_SOUND event of a created, non-player sound
+    // A START_SOUND event of a created, non-player sound
     // entity: its archetype, object, span and flags into Out. False otherwise.
     bool CollectSoundEvent(int eventID, GFScriptSoundEvent* out);
     // FUN_0044f310 -- one list entry per event FUN_0044f270 accepts.
@@ -99,10 +98,10 @@ struct GFScript
     void StartScriptSounds();
     // FUN_0044f500 -- the longest time a held voice line still runs past the clock, 0 for none.
     int GetSoundTailMs();
-    // FUN_0044f550 -- every started entry: an archetype released (slot 4), a streamed handle
+    // Every started entry: an archetype released (slot 4), a streamed handle
     // stopped and released; not started any more.
     void StopScriptSounds();
-    // FUN_0044f5c0 (thiscall, RET 4) -- the first entry holding Handle leaves the list. Callers:
+    // The first entry holding Handle leaves the list. Callers:
     // Thorn_Sound's dtor and ISoundControl slot 4 (ScriptSound.cpp).
     void RemoveSoundEvent(ISoundSource* handle);
     // FUN_0044f610 (thiscall, RET 8) -- the streamed handle of EventId restarted at Offset
@@ -110,7 +109,7 @@ struct GFScript
     // Thorn_Sound's ISoundControl slot 3.
     ISoundSource* PlayStreamedSoundEvent(int eventID, int offset);
 
-    // FUN_0044f720 (thiscall, RET 0x2c) -- bind the engine and play: spawn, the sound events,
+    // Bind the engine and play: spawn, the sound events,
     // IScriptEngine slots 20 (loop), 22 (start) and 26 (clock 0).
     void Start(IScriptEngine* inEngine, char const* inScriptFile, int inBindMode,
                unsigned char inLoop, unsigned char inOwnScript, unsigned char inApplySpatial,
@@ -119,38 +118,38 @@ struct GFScript
     // FUN_0044f7f0 (thiscall, RET 4) -- advance the clock by Ms (or run out a paused script);
     // true once finished.
     bool Update(int ms);
-    // FUN_0044f950 -- IScriptEngine slots 23 (stop) and 22 (start 0).
+    // IScriptEngine slots 23 (stop) and 22 (start 0).
     void Restart();
-    // FUN_0044f970 (thiscall, RET 4) -- identity slot 18 on every spawned object.
+    // Identity slot 18 on every spawned object.
     void DrawEffects(ICamera* camera);
     // FUN_0044f9a0 (thiscall, RET 8) -- the prop behind entity Index is (un)detached: its
     // engine instance (Thorn object slot 17) goes to the sequence's FUN_00455d20. Callers: the
     // hardpoint connect / disconnect slots of Thorn_Compound and Thorn_Deformable, with 1 / 0.
     void SetEntityPropDetached(int index, unsigned char detached);
-    // FUN_0044f9d0 -- +0x44 = 1: the next Update runs the script out.
+    // +0x44 = 1: the next Update runs the script out.
     void Pause();
-    // FUN_0044f9e0 (thiscall, RET 4) -- Update by the remaining time scaled by Scale
+    // Update by the remaining time scaled by Scale
     // (rounded; one more millisecond unless Scale < 1).
     void Advance(float scale);
 
     // --- the spawn's factories (ScriptSpawn.cpp) -----------------------------------
     CThornComponent* SpawnScene(ThornEntitySnap const* snap);                  // FUN_0044d630
     void ApplySpecialMarker(ThornEntitySnap const* snap, CThornComponent* obj); // FUN_0044d6a0
-    CThornComponent* SpawnMarker(ThornEntitySnap const* snap);                 // FUN_0044d810
+    CThornComponent* SpawnMarker(ThornEntitySnap const* snap);
     CThornComponent* SpawnMonitor(ThornEntitySnap const* snap);                // FUN_0044d9b0
     void ApplySpecialCamera(ThornEntitySnap const* snap, CThornComponent* obj,
-                            float const* cameraProps4);                          // FUN_0044da40
+                            float const* cameraProps4);
     CThornComponent* SpawnCamera(ThornEntitySnap const* snap);                 // FUN_0044dba0
-    CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);        // FUN_0044dc20
+    CThornComponent* SpawnCameraReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnCompound(int index, ThornEntitySnap const* snap);    // FUN_0044dd80
     CThornComponent* SpawnDeformable(int index, ThornEntitySnap const* snap);  // FUN_0044ded0
     CThornComponent* SpawnSound(int index, ThornEntitySnap const* snap);       // FUN_0044e030
-    CThornComponent* SpawnPlayerEngineSound(ThornEntitySnap const* snap);      // FUN_0044e180
-    CThornComponent* SpawnSoundReference(ThornEntitySnap const* snap);         // FUN_0044e1f0
-    CThornComponent* SpawnLight(ThornEntitySnap const* snap);                  // FUN_0044e260
-    CThornComponent* SpawnLightReference(ThornEntitySnap const* snap);         // FUN_0044e2d0
+    CThornComponent* SpawnPlayerEngineSound(ThornEntitySnap const* snap);
+    CThornComponent* SpawnSoundReference(ThornEntitySnap const* snap);
+    CThornComponent* SpawnLight(ThornEntitySnap const* snap);
+    CThornComponent* SpawnLightReference(ThornEntitySnap const* snap);
     CThornComponent* SpawnPsys(ThornEntitySnap const* snap);                   // FUN_0044e340
-    CThornComponent* SpawnPlayerEnginePsys(ThornEntitySnap const* snap);       // FUN_0044e3c0
+    CThornComponent* SpawnPlayerEnginePsys(ThornEntitySnap const* snap);
     // FUN_0044e430 (thiscall, RET 0x1c) -- what a COMPOUND entity drives.
     void ResolveCompoundTarget(int index, CRoomObject** outObject, long* outInstance,
                                void** outAnimScript, Csys* outOffset, int* outCategory,
@@ -176,12 +175,12 @@ private:
     CRoomRuntime* m_Room;               // +0x30 the room this script plays in
     GFScriptSequence* m_Sequence;      // +0x34 the sequence that runs it
     GFMirrorDatabase* m_Mirror;        // +0x38 the sequence's +0x114 (FUN_00454fb0)
-    IScriptEngine* m_Engine;            // +0x3c
+    IScriptEngine* m_Engine;
     int m_Duration;                     // +0x40 IScriptEngine slot 17
     unsigned char m_Paused;            // +0x44 FUN_0044f9d0; Thorn_Sound slot 3 skips while set
     unsigned char m_TornDown;          // +0x45 FUN_0044ed00 ran
     CThornComponent** m_Spawned;        // +0x48 one Thorn object per entity, or null
-    int m_SpawnedCount;                 // +0x4c
+    int m_SpawnedCount;
     int m_BindMode;                     // +0x50 how a DEFORMABLE's actor is found (FUN_0044e870)
     unsigned char m_Loop;              // +0x54 IScriptEngine slot 20
     unsigned char m_OwnScript;         // +0x55 a character's own script (FUN_00445340); handed
@@ -192,14 +191,14 @@ private:
     int m_Priority;                     // +0x58 camera pool priority ("priority" of the SCENE)
     unsigned char m_PropsToRoom;       // +0x5c a spawned prop goes to the room, not the sequence
     unsigned char m_Fade;              // +0x5d fade to black at the end
-    unsigned char m_FadeStarted;       // +0x5e
-    unsigned char m_Finished;          // +0x5f
+    unsigned char m_FadeStarted;
+    unsigned char m_Finished;
     unsigned char m_SoundsUseFade;     // +0x60 handed to every Thorn_Sound's +0x84
     unsigned char m_PlayerActor;       // +0x61 a DEFORMABLE bound the player
     Csys m_PlayerCsys;                  // +0x64 that DEFORMABLE's character frame (FUN_00452e40)
     float m_PlayerFloorHeight;          // +0x94 the character's RoomObject floor height (slot 4)
-    void* m_PlayerDeformInstance;       // +0x98 FUN_00452eb0
-    CCharacterObject* m_PlayerCharacter; // +0x9c
+    void* m_PlayerDeformInstance;
+    CCharacterObject* m_PlayerCharacter;
     char* m_Name;                       // +0xa0 malloc'd (FUN_0044f720)
     char* m_ScriptFile;                 // +0xa4 malloc'd (FUN_0044f720)
     std::list<GFScriptSoundEvent> m_SoundEvents; // +0xa8 (head +0xac, size +0xb0)
@@ -213,14 +212,14 @@ class GFMirrorDatabase
 public:
     // FUN_004539b0 -- the empty list.
     GFMirrorDatabase();
-    // FUN_004539e0 -- every node freed, the list gone.
+    // Every node freed, the list gone.
     ~GFMirrorDatabase();
 
     // FUN_00453a40 (thiscall, RET 8) -- append {Object, Name}; a null Name is "".
     void Add(CCharacterObject* object, char const* objName);
-    // FUN_00453b50 -- the first object, or null.
+    // The first object, or null.
     CCharacterObject* First() const;
-    // FUN_00453b60 (thiscall, RET 4) -- the first object whose name matches (stricmp), or null.
+    // The first object whose name matches (stricmp), or null.
     CCharacterObject* Find(char const* objName) const;
 
     struct Entry
@@ -232,7 +231,7 @@ public:
     std::list<Entry> Entries;    // +0x04 head, +0x08 size
 };
 
-// FUN_0044fa60 (cdecl) -- Levels times DALib::g_Engine slot 53 (the parent instance) up from
+// Levels times DALib::g_Engine slot 53 (the parent instance) up from
 // Instance; Levels not positive returns Instance itself. Caller: Thorn_Deformable's IK start
 // with the descriptor's count_to_root.
 InstanceIndex GFEngineInstanceAncestor(InstanceIndex instance, int levels);
@@ -248,7 +247,7 @@ struct IScriptEngine;
 // bAcquire is set, released (FUN_00434eb0) otherwise. A null script does nothing.
 void GFScriptCharacterAnimations(IScriptEngine* script, bool acquire);
 
-// FUN_0044faf0 (cdecl): out-bytes cleared, then among the SOUND entities a template
+// Out-bytes cleared, then among the SOUND entities a template
 // "BackgroundAmbient" sets *OutAmbient and "BackgroundMusic" sets *OutMusic (stricmp; either
 // out may be null).
 void GFScriptFindBackgroundAudio(IScriptEngine* script, unsigned char* outAmbient,

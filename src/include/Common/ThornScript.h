@@ -10,7 +10,7 @@
 
 #include "Exports.h"
 #include "Csys.h"
-#include "Thorn/Thorn.h" // ThornEntitySnap, ThornLightProps, ThornCameraProps, IScriptEngine
+#include "Thorn/Thorn.h"
 
 // ---------------------------------------------------------------------------
 // The retail names Common's exports give thorn.dll's entity descriptor (IScriptEngine slot 9)
@@ -43,15 +43,15 @@ COMMON_API bool __cdecl ThornGetUserInt(IScriptEngine* engine, int index, char c
                                         int* out);
 COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* engine, int index, char const* key,
                                           float* out);
-// 0x0627bd60. Reads the flag byte at entity +0x42: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
+// Reads the flag byte at entity +0x42: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
 // The second parameter is accepted and ignored, exactly as in retail.
 COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* entity, char const* unused);
-// 0x0627b8f0. Creates the "IScriptEngine" component through DALib::g_Dacom, queries
+// Creates the "IScriptEngine" component through DALib::g_Dacom, queries
 // "1.11_IScriptEngine" off it, then feeds it the script file opened as a "DOS" filesystem.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* path);
-// 0x0627ba10 -- folded onto DAEngine_release_filesystem in retail: release through slot 2 and null.
+// Folded onto DAEngine_release_filesystem in retail: release through slot 2 and null.
 COMMON_API void __cdecl ThornScriptDestroy(IScriptEngine** engine);
-// 0x0627ba30. The first type-2 entity whose "actor" user property equals ActorName wins (with a
+// The first type-2 entity whose "actor" user property equals ActorName wins (with a
 // null ActorName: no actor property, or any actor except "player"); its Csys is
 // {x from +0x08, y from +0x44, z from +0x10} with the 3x3 at +0x14. Identity on a miss.
 COMMON_API Csys __cdecl ThornScriptGetCsys(IScriptEngine* engine, char const* actorName);

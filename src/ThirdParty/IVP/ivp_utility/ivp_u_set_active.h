@@ -95,12 +95,11 @@ public:
     // 06344aa0 / 06344ae0 / 06344ad0 -- nothing beyond ~IVP_VHash.
 };
 
-// Retail size 0x18.
 template <class T>
 class IVP_U_Set_Active : public IVP_U_Set_Active_Base<T>
 {
 public:
-    IVP_U_Vector<IVP_Listener_Set_Active<T>> listeners; // +0x10
+    IVP_U_Vector<IVP_Listener_Set_Active<T>> listeners;
 
     // Inlined in FUN_06344710 at each construction (see the file head):
     // IVP_VHash(Size), then the listener vector with size 0 (FUN_06344cf0).

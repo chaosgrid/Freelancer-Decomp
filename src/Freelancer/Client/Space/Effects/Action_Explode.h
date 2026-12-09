@@ -15,8 +15,8 @@
 
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
-#include "Common/ActionDB.h"  // IAction
-#include "Common/Csys.h"   // Vector
+#include "Common/ActionDB.h"
+#include "Common/Csys.h"
 
 #include <vector>
 
@@ -35,9 +35,9 @@ public:
     static CAction_Explode* Create(Archetype::Explosion* arch, CClientGameobj* gameobj,
                                   Vector const* pos);
 
-    // FUN_00536460. False once the explosion is over (the action list drops it).
+    // False once the explosion is over (the action list drops it).
     bool Update(float dt) override;
-    // FUN_00536430: IAction's destructor, then IAction::operator delete when bit 0 is set.
+    // IAction's destructor, then IAction::operator delete when bit 0 is set.
     ~CAction_Explode() override;
 
 private:
@@ -50,20 +50,20 @@ private:
     bool LifetimeEndedThisTick() const;
     bool DelayReachedThisTick(float delay) const;
 
-    // FUN_005366a0: push Target's CSimple away from Pos when its centre of mass is
+    // Push Target's CSimple away from Pos when its centre of mass is
     // inside the explosion radius.
     void ApplyImpulse(CClientGameobj* target);
-    // FUN_00536800: split the Gameobj's engine instance tree into pieces and fly each one off
+    // Split the Gameobj's engine instance tree into pieces and fly each one off
     // as a Debris gameobj (process = shatter).
     void Shatter();
-    // FUN_00536c20: collect the pieces of Instance's subtree, at most MaxPieces.
+    // Collect the pieces of Instance's subtree, at most MaxPieces.
     void CollectChildPieces(long instance, int maxPieces, std::vector<CObject*>& pieces);
-    // FUN_00536fb0: throw innards_debris_num Debris gameobjs out of the Gameobj.
+    // Throw innards_debris_num Debris gameobjs out of the Gameobj.
     void SpawnInnardsDebris();
 
-    Archetype::Explosion* m_Arch;   // +0x08
-    CClientGameobj* m_Gameobj;      // +0x0c
-    Vector m_Pos;                   // +0x10
+    Archetype::Explosion* m_Arch;
+    CClientGameobj* m_Gameobj;
+    Vector m_Pos;
     float m_Lifetime;               // +0x1c  lerp(Arch->Lifetime, Arch->LifetimeMax, rand)
     float m_Elapsed;                // +0x20  -1.0f until the first update
     float m_PrevElapsed;            // +0x24  -1.0f until the second update

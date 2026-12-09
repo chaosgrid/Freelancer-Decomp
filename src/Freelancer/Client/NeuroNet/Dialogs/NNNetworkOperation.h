@@ -26,7 +26,7 @@
 //   size 0x340
 
 #include "Interface/EventHandler.h"
-#include "NNExit.h" // NNDialogResultFn
+#include "NNExit.h"
 #include "Interface/WinControl.h"
 
 #include <stddef.h>
@@ -38,16 +38,11 @@ class CNNNetworkOperation : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_00474670: also FUN_0042d6c0 and ++DAT_0067dccc.
     CNNNetworkOperation();
-    // FUN_004721a0
     ~CNNNetworkOperation() override;
 
-    // slot 9 FUN_00472230
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 FUN_00488960
     void Draw() override;
-    // slot 20 LAB_00472450
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // slot 42 LAB_00472390
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004723d0
@@ -56,10 +51,10 @@ public:
     CNNTextControl* GetExitText() const { return m_ExitText; }
 
 private:
-    NNDialogResultFn m_ResultFn;    // +0x330
-    void* m_ResultArg;               // +0x334
-    unsigned char m_CursorDrawFlag; // +0x338
-    CNNTextControl* m_ExitText;       // +0x33c
+    NNDialogResultFn m_ResultFn;
+    void* m_ResultArg;
+    unsigned char m_CursorDrawFlag;
+    CNNTextControl* m_ExitText;
 
     // Port-only helper for the close retail inlines at 0x004723e3, 0x00472463 and in
     // FUN_00473b60: resume, the callback with 0, release the mouse, delete the window.
@@ -67,10 +62,10 @@ public:
     void Close();
 };
 
-// FUN_00473ad0 (cdecl) -- unless one is registered, build an NN_NetworkOperation, centre it
+// Unless one is registered, build an NN_NetworkOperation, centre it
 // (SetProperty 0x42 with {0,0,0}), set its text to Ids (SetProperty 0x1e) and capture the mouse.
 void NNNetworkOperationOpen(unsigned ids);
-// FUN_00473b60 (cdecl) -- close the registered NN_NetworkOperation, if any: the same sequence as
+// Close the registered NN_NetworkOperation, if any: the same sequence as
 // its own cancel path, callback included.
 void NNNetworkOperationClose();
 // FUN_00473be0 (cdecl) -- FUN_0059d9c0("NN_NetworkOperation") != 0.

@@ -16,7 +16,7 @@
 
 #include "GameCam.h"
 
-#include "Common/Graphics/MeshHolder.h"   // CMeshHolder (FUN_00420d40)
+#include "Common/Graphics/MeshHolder.h"
 
 #include <stddef.h>
 
@@ -48,12 +48,12 @@ private:
     // loads it from the mesh and material-library names the loader collected, and its +0x04
     // (retail +0x194 here) is the compound instance CompoundInstanceAnalyze walks to find the
     // cockpit's camera hardpoint.
-    CMeshHolder m_Mesh;                // +0x190
+    CMeshHolder m_Mesh;
 
     unsigned char m_JustAttached;     // +0x1a0  ctor and attach set 1, the update clears it
 
 public:
-    // FUN_00517180. Chains to the HUDCamera ctor, builds the mesh helper, then plants three
+    // Chains to the HUDCamera ctor, builds the mesh helper, then plants three
     // identity transforms (the original also zeroes two unused HUDCamera bytes).
     void Construct();
 
@@ -61,7 +61,7 @@ public:
     // instance, drop both material-cache slots). Called by the space teardown FUN_0054aec0.
     void ReleaseMesh();
 
-    // FUN_005173c0, taking the cockpit ini path. Reads [Cockpit] (mesh and
+    // Taking the cockpit ini path. Reads [Cockpit] (mesh and
     // material_library into 0x104-byte stack strings, head_turn into two globals), warns about the
     // obsolete [Camera] header, loads the cockpit mesh, takes the head transform from its "cam"
     // part and finishes with the same 4:3 sanity check the third-person loader runs. Returns
@@ -71,8 +71,8 @@ public:
 
 // [Cockpit] head_turn, which retail keeps in two globals rather than on the camera --
 // DAT_006135a0 and DAT_006135a4 (.data 30.0f / 25.0f; written by the loader, read by nothing).
-extern float g_CockpitHeadTurnX;    // DAT_006135a0
-extern float g_CockpitHeadTurnY;    // DAT_006135a4
+extern float g_CockpitHeadTurnX;
+extern float g_CockpitHeadTurnY;
 
 // DAT_00675220: Cockpit.cpp's lazily-filled CI3DMathEngine cache (FUN_005b73e0 on first use),
 // read by the first-person attach/update and by the rear-view update LAB_0051b0d0.

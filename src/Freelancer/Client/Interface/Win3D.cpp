@@ -29,7 +29,7 @@
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
-#include "Math/VectorX87.h" // NormalizeX87
+#include "Math/VectorX87.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -57,7 +57,7 @@ namespace
         Win3DListNode* Head; // +4
         Win3DListNode* Tail; // +8
 
-        // FUN_0059e810 (thiscall, RET 4) -- append a node holding Payload.
+        // Append a node holding Payload.
         bool PushBack(void* payload);
 
         // The atexit bodies LAB_0059d480 / LAB_0059d4f0. The payloads are not touched.
@@ -324,21 +324,21 @@ CWin3D::~CWin3D()
     Unregister(this);
 }
 
+// Retail: 0x0043d8a0
 bool CWin3D::Slot1(unsigned /*A*/, unsigned /*B*/)
 {
-    // LAB_0043d8a0.
     return false;
 }
 
+// Retail: 0x004b5010
 CWinControl* CWin3D::AsWinControl()
 {
-    // FUN_004b5010.
     return nullptr;
 }
 
+// Retail: 0x0043d8b0
 bool CWin3D::IsDescendantOf(CWin3D* ancestor)
 {
-    // LAB_0043d8b0.
     CWin3D* const up = m_Parent;
     if (up == ancestor)
         return true;
@@ -347,27 +347,27 @@ bool CWin3D::IsDescendantOf(CWin3D* ancestor)
     return false;
 }
 
+// Retail: 0x0053f330
 bool CWin3D::HitTest(Vector const* /*Ray*/)
 {
-    // FUN_0053f330.
     return false;
 }
 
+// Retail: 0x004b5020
 void CWin3D::SetPosition(Vector const* newPosition)
 {
-    // LAB_004b5020.
     Placement.translation = *newPosition;
 }
 
+// Retail: 0x0043d8e0
 bool CWin3D::IsPositionInViewport(unsigned /*A*/)
 {
-    // LAB_0043d8e0.
     return true;
 }
 
+// Retail: 0x004b5040
 void CWin3D::SetOrientation(Matrix const* newOrientation)
 {
-    // FUN_004b5040.
     Placement.rotation = *newOrientation;
 }
 
@@ -378,18 +378,18 @@ void CWin3D::SetTransform(Transform const* newXform)
     SetPosition(&newXform->translation);
 }
 
+// Retail: 0x004b5060
 bool CWin3D::Create(CWin3D* newParent, void* /*Data*/)
 {
-    // FUN_004b5060 (RET 8).
     Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     return true;
 }
 
+// Retail: 0x004b5090
 void CWin3D::Destroy()
 {
-    // FUN_004b5090.
     HideAndDeactivate();
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
@@ -420,81 +420,81 @@ void CWin3D::UpdateInactive()
     }
 }
 
+// Retail: 0x0059e5c0
 void CWin3D::Draw()
 {
-    // FUN_0059e5c0.
     DrawChildren();
 }
 
+// Retail: 0x0053e4a0
 void CWin3D::MouseOver(Vector const* /*Ray*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x0053e4a0
 void CWin3D::MouseEnter(Vector const* /*Ray*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x0053e4a0
 void CWin3D::MouseLeave(Vector const* /*Ray*/)
 {
-    // FUN_0053e4a0.
 }
 
+// Retail: 0x00401e90
 void CWin3D::Slot17()
 {
-    // FUN_00401e90.
 }
 
+// Retail: 0x0053f330
 bool CWin3D::MouseWheelEvent(int /*Value*/)
 {
-    // FUN_0053f330.
     return false;
 }
 
+// Retail: 0x004b50c0
 bool CWin3D::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_004b50c0.
     CWin3D* const up = m_Parent;
     if (up != nullptr)
         return up->MouseEvent(event);
     return false;
 }
 
+// Retail: 0x0043d8a0
 bool CWin3D::KeyEvent(unsigned /*Key*/, unsigned char* /*Modifiers*/)
 {
-    // LAB_0043d8a0.
     return false;
 }
 
+// Retail: 0x0043d8f0
 bool CWin3D::Slot21(unsigned /*A*/, unsigned /*B*/, unsigned /*C*/, unsigned /*D*/)
 {
-    // LAB_0043d8f0.
     return false;
 }
 
+// Retail: 0x0043d8a0
 bool CWin3D::CharEvent(unsigned /*A*/, unsigned /*B*/)
 {
-    // LAB_0043d8a0.
     return false;
 }
 
+// Retail: 0x004b50e0
 bool CWin3D::ProcessMessage(unsigned /*Msg*/, unsigned /*A*/, unsigned /*B*/)
 {
-    // LAB_004b50e0.
     return false;
 }
 
+// Retail: 0x0043d900
 void CWin3D::Slot24(unsigned a)
 {
-    // LAB_0043d900.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Slot24(a);
 }
 
+// Retail: 0x0043d930
 float CWin3D::Slot25()
 {
-    // LAB_0043d930.
     return 1.0f;
 }
 
@@ -504,9 +504,9 @@ float CWin3D::Slot26()
     return 1.0f;
 }
 
+// Retail: 0x0043d940
 int CWin3D::GetHitPriority()
 {
-    // FUN_0043d940.
     return HitPriority;
 }
 
@@ -531,9 +531,9 @@ void CWin3D::SetName(char const* newName)
 // Manager
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x0059d8c0
 void Win3DSetKeyFocus(CWin3D* focus)
 {
-    // FUN_0059d8c0.
     g_KeyFocus = focus;
 }
 
@@ -581,9 +581,9 @@ void CWin3D::PushCapture(CWin3D* object)
     g_CaptureHead = object;
 }
 
+// Retail: 0x0059d960
 void CWin3D::RemoveCapture(CWin3D* object)
 {
-    // FUN_0059d960.
     CWin3D* walk = g_CaptureHead;
     CWin3D* prev = nullptr;
     while (walk != nullptr)
@@ -605,9 +605,9 @@ void CWin3D::RemoveCapture(CWin3D* object)
     }
 }
 
+// Retail: 0x0059d9b0
 CWin3D* Win3DGetCapture()
 {
-    // FUN_0059d9b0.
     return g_CaptureHead;
 }
 
@@ -625,9 +625,9 @@ CWin3D* Win3DFindByClassName(char const* className)
     return nullptr;
 }
 
+// Retail: 0x0059da10
 CWin3D* Win3DFindByName(char const* name)
 {
-    // FUN_0059da10.
     for (Win3DListNode* node = g_Registry.Head; node != nullptr; node = node->Next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
@@ -639,17 +639,17 @@ CWin3D* Win3DFindByName(char const* name)
     return nullptr;
 }
 
+// Retail: 0x0059da50
 CWin3D* Win3DGetFirstRegistered()
 {
-    // FUN_0059da50.
     if (g_Registry.Head != nullptr)
         return static_cast<CWin3D*>(g_Registry.Head->Payload);
     return nullptr;
 }
 
+// Retail: 0x0059da70
 Vector* Win3DGetMouseRay(Vector* out)
 {
-    // FUN_0059da70.
     // Port-only: inside a shifted HUD window the ray comes through the shifted camera.
     if (WidescreenHUDCurrentShift() != 0.0f)
     {
@@ -749,21 +749,21 @@ void Win3DSetViewportSize(int width, int height)
     Win3DGetCamera()->SetViewportEx(viewRect, 1);
 }
 
+// Retail: 0x0059daa0
 CWin3D* Win3DGetHover()
 {
-    // FUN_0059daa0.
     return g_Hover;
 }
 
+// Retail: 0x0059dbf0
 void Win3DRegister(CWin3D* object)
 {
-    // FUN_0059dbf0.
     g_Registry.PushBack(object);
 }
 
+// Retail: 0x0059dc00
 bool CWin3D::Unregister(CWin3D* object)
 {
-    // FUN_0059dc00.
     if (object->HasFlag(WIN3D_UNREGISTERED))
         return true;
     object->Flags |= WIN3D_UNREGISTERED;
@@ -792,9 +792,9 @@ bool CWin3D::Unregister(CWin3D* object)
     return true;
 }
 
+// Retail: 0x0059dd00
 void CWin3D::Reparent(CWin3D* child, CWin3D* newParent)
 {
-    // FUN_0059dd00 (cdecl).
     if (child == nullptr)
         return;
     CWin3D* const oldParent = child->GetParent();
@@ -886,9 +886,9 @@ bool Win3DDispatchKey(HUDCmdRecord const* record)
     return handled;
 }
 
+// Retail: 0x0059dd80
 CWin3D* Win3DPick(Vector const* ray)
 {
-    // FUN_0059dd80.
     CWin3D* best = nullptr;
     int bestDepth = -1;
     for (Win3DListNode* node = g_Registry.Head; node != nullptr; node = node->Next)
@@ -1000,9 +1000,9 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
     return best;
 }
 
+// Retail: 0x0059df40
 bool Win3DBroadcast(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_0059df40.
     bool handled = false;
     for (Win3DListNode* node = g_Registry.Head; node != nullptr; node = node->Next)
     {
@@ -1103,9 +1103,9 @@ void Win3DUpdateAll(double deltaSeconds)
     DrainPendingRemove();
 }
 
+// Retail: 0x0059e500
 void Win3DBeginDraw()
 {
-    // FUN_0059e500.
     Win3DDisable(WIN3D_LIGHTING_CAP);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_CULL_FACE);
@@ -1121,15 +1121,15 @@ void Win3DBeginDraw()
     pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 }
 
+// Retail: 0x0059e5a0
 void Win3DEndDraw()
 {
-    // FUN_0059e5a0.
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
+// Retail: 0x0059e300
 void Win3DDrawAll()
 {
-    // FUN_0059e300.
     if (g_DrawSuppressCount > 0)
         return;
 
@@ -1174,15 +1174,15 @@ void Win3DDrawAll()
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
+// Retail: 0x0059e5c0
 void CWin3D::DrawChildren()
 {
-    // FUN_0059e5c0.
     DrawChildrenSorted(this);
 }
 
+// Retail: 0x0059e6e0
 void Win3DDrawChildrenOf(CWin3D* parent)
 {
-    // FUN_0059e6e0.
     DrawChildrenSorted(parent);
 }
 
@@ -1202,9 +1202,9 @@ void CWin3D::DeleteTree(CWin3D* root)
     delete root;
 }
 
+// Retail: 0x0059e6a0
 bool Win3DAnyCaptured()
 {
-    // FUN_0059e6a0.
     for (Win3DListNode* node = g_Registry.Head; node != nullptr; node = node->Next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->Payload);
@@ -1253,9 +1253,9 @@ void Win3DStartupManager(int width, int height)
         fsOut->Release();
 }
 
+// Retail: 0x0059d6d0
 void CWin3D::ShutdownManager()
 {
-    // FUN_0059d6d0.
     g_KeyFocus = nullptr;
     g_CaptureHead = nullptr;
 
@@ -1365,7 +1365,6 @@ namespace
         CWin3DInputHandler();
         ~CWin3DInputHandler();
 
-        // FUN_0059d140 (thiscall, RET 4).
         bool OnEvent(unsigned msgID) override;
 
     };

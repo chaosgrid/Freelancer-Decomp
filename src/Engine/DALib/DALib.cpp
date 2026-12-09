@@ -15,7 +15,7 @@
 #include "SoundManager/SoundManager.h"
 #include "SoundStreamer/SoundStreamer.h"
 #include "System/System.h"
-#include "ReadFile/ReadFile.h"  // FileSystemDesc
+#include "ReadFile/ReadFile.h"
 
 #include <io.h>
 #include <stdarg.h>
@@ -102,7 +102,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     g_Dacom = DACOM_Acquire();
     if (g_Dacom == nullptr)
     {
-        DebugPrint("ERROR: creating DACOM with INI file\n"); // .text:065c15aa
+        DebugPrint("ERROR: creating DACOM with INI file\n");
         return false;
     }
 
@@ -269,7 +269,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     OutputDebugStringA("DALib::Shutdown () ENTER\n");
 
     if (g_FxEffectLibrary != nullptr)
-        g_FxEffectLibrary->ClearEffects(); // slot +0x24
+        g_FxEffectLibrary->ClearEffects();
     IRenderPipeline* const savedPipeline = g_Pipeline;
     ReleaseGlobal(g_FxEffectLibrary);
     ReleaseGlobal(g_Channel);
@@ -292,8 +292,8 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_Alchemy != nullptr)
     {
-        g_Alchemy->ClearNodeLibrary();    // slot +0x24
-        g_Alchemy->ReleaseVertexBuffer(); // slot +0x38
+        g_Alchemy->ClearNodeLibrary();
+        g_Alchemy->ReleaseVertexBuffer();
         ReleaseGlobal(g_Alchemy);
     }
 
@@ -301,7 +301,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_VertexBuffer != nullptr)
     {
-        g_VertexBuffer->VBMgrReleaseAll(); // slot +0x10
+        g_VertexBuffer->VBMgrReleaseAll();
         ReleaseGlobal(g_VertexBuffer);
     }
 
@@ -309,7 +309,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_Sound != nullptr)
     {
-        g_Sound->ShutdownDevice(); // slot +0xa8
+        g_Sound->ShutdownDevice();
         ReleaseGlobal(g_Sound);
     }
 
@@ -319,7 +319,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_Pipeline != nullptr)
     {
-        g_Pipeline->ShutdownPipeline(); // slot +0x10
+        g_Pipeline->ShutdownPipeline();
         ReleaseGlobal(g_Pipeline);
     }
 
@@ -333,7 +333,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 
     if (g_Dacom != nullptr)
     {
-        g_Dacom->Shutdown(); // slot +0x24
+        g_Dacom->Shutdown();
         g_Dacom = nullptr;
     }
 

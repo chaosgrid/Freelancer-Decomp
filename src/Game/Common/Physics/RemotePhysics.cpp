@@ -106,8 +106,9 @@ void CRemotePhysicsController::do_simulation_controller(IVP_Event_Sim* eventSim,
     beam_to_current_target(eventSim);
 }
 
-// FUN_06292570, slot 7 (the golem base's pure slot). Wakes the core, then beams for Reason 0
+// Slot 7 (the golem base's pure slot). Wakes the core, then beams for Reason 0
 // and 1, nothing for anything else; returns 0 on every path.
+// Retail: 0x06292570
 int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
 {
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
@@ -126,7 +127,8 @@ int CRemotePhysicsController::beam_to_target(IVP_Event_Sim const* eventSim, int 
     return 0;
 }
 
-// FUN_06285900. The angular velocity parameter is never read. Object is not null-tested.
+// The angular velocity parameter is never read. Object is not null-tested.
+// Retail: 0x06285900
 void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& vel,
                              Quaternion const& orient, Vector const& angVel)
 {
@@ -157,8 +159,9 @@ void __cdecl PhySys::RCBegin(CSimple* object, Vector const& pos, Vector const& v
     object->GolemController = asController;
 }
 
-// FUN_06285b00. No dynamic cast: whatever controller is there is taken to be a
+// No dynamic cast: whatever controller is there is taken to be a
 // CRemotePhysicsController. Object is not null-tested.
+// Retail: 0x06285b00
 void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const& orient, double time)
 {
     IVP_Controller* const rc = object->GolemController;
@@ -170,7 +173,8 @@ void __cdecl PhySys::RCSet(CSimple* object, Vector const& pos, Quaternion const&
     }
 }
 
-// FUN_06285b30. Object is not null-tested.
+// Object is not null-tested.
+// Retail: 0x06285b30
 void __cdecl PhySys::RCEnd(CSimple* object)
 {
     IVP_Controller* const rc = object->GolemController;
@@ -206,8 +210,8 @@ namespace
     // .data:063eb390 / 063eb398, the sync tolerances CheckForSync scales by BlendScale. Retail has
     // only one read of each and no writer; if a writer ever turns up, these must become settable
     // globals.
-    double g_RemoteSyncPositionTolerance = 2.0;   // .data:063eb390
-    double g_RemoteSyncOrientTolerance   = 0.5;   // .data:063eb398
+    double g_RemoteSyncPositionTolerance = 2.0;
+    double g_RemoteSyncOrientTolerance   = 0.5;
 
     // DAT_063fc104: the c:\flservertrace.txt handle tracef keeps open for the life of the
     // process.
@@ -279,9 +283,10 @@ void CRemotePhysicsSimulation::Reset()
     m_SyncBackoff = 5.0;
 }
 
-// FUN_06291e10, vtable slot 1 (ordinal 1931). The only thing that feeds the three
+// Vtable slot 1 (ordinal 1931). The only thing that feeds the three
 // dead-reckoners a network sample: the position verbatim, and the orientation as the first
 // two columns of its rotation matrix (two distinct axis vectors, neither a velocity).
+// Retail: 0x06291e10
 void CRemotePhysicsSimulation::RemoteUpdate(Vector const& position,
                                             Quaternion const& orientation,
                                             double timestamp)

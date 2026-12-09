@@ -10,7 +10,7 @@
 #include "../ivp_physics/ivp_real_object.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_utility/ivp_math.h"    // IVP_U_Matrix3::vmult/vimult
-#include "ivp_compact_ledge.h" // IVP_Compact_Edge::GetCompactLedge
+#include "ivp_compact_ledge.h"
 #include "../ivp_utility/ivp_core_trap.h"
 #include <cmath>
 #include <cstddef>
@@ -32,11 +32,11 @@ namespace
     // situation embedded).
     struct FIVP_ContactPointDeletedEvent
     {
-        IVP_Environment* Environment;           // +0x00
+        IVP_Environment* Environment;
         void* Situation;                        // +0x04: = &SituationBlock
-        IVP_Contact_Point* ContactPoint;   // +0x08
+        IVP_Contact_Point* ContactPoint;
         uint8_t SituationBlock[0x30];           // +0x0c: not written here
-        IVP_Real_Object* Objects[2];            // +0x3c / +0x40
+        IVP_Real_Object* Objects[2];
         void* CompactEdges[2];                  // +0x44 / +0x48: Synapse1.edge / Synapse2.edge
     };
 } // namespace
@@ -73,11 +73,11 @@ void IVP_Contact_Point::UnlinkFromObjects()
 
     if ((Object1->flags & 0x2000u) != 0)
     {
-        Environment->cluster_manager->fire_event_friction_deleted(Object1, &Event); // 0634b140
+        Environment->cluster_manager->fire_event_friction_deleted(Object1, &Event);
     }
     if ((Object2->flags & 0x2000u) != 0)
     {
-        Environment->cluster_manager->fire_event_friction_deleted(Object2, &Event); // 0634b140
+        Environment->cluster_manager->fire_event_friction_deleted(Object2, &Event);
     }
 
     // Node #1 (Synapse1, +0x08) from Synapse1.l_obj->mindist_list.
@@ -100,12 +100,12 @@ void IVP_Contact_Point::UnlinkFromObjects()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063557e0
 // ---------------------------------------------------------------------------
 // Same four phases as IVP_Simulation_Unit::find_disconnected_core, keyed by
 // CorePairEntries. Phases 3/4 iterate backward and overwrite the running
 // result on every match (no early exit), so with 3+ disconnected groups the
 // returned core differs from a forward-first-mismatch search.
+// Retail: 0x063557e0
 IVP_Core* IVP_ListManager::FindDisconnectedCore()
 {
     // Phase 1: reset union-find over every registered Core.
@@ -216,7 +216,7 @@ void IVP_ListManager::SplitOffCoreGroup(IVP_Core* TargetMaster)
                 IVP_Friction_Info_For_Core* Handle = new IVP_Friction_Info_For_Core();
                 Handle->FrictionSystem = NewManager;
                 NewManager->RegisterCore(Core);
-                Core->register_object_hash_entry(Handle); // FUN_06347c80
+                Core->register_object_hash_entry(Handle);
             }
             else if (IVP_Core_UnionFindGetFather(Core) == TargetMaster)
             {
@@ -283,13 +283,13 @@ void IVP_ListManager::SplitOffCoreGroup(IVP_Core* TargetMaster)
                     IVP_CoreTrap();
                 }
 
-                RemoveCtx(Node);    // FUN_0634b8d0
-                NewManager->InsertCtx(Node); // FUN_0634b9a0
+                RemoveCtx(Node);
+                NewManager->InsertCtx(Node);
 
                 if (KinHandleUnderManager != nullptr)
                 {
-                    KinHandleUnderManager->FrDists.RemoveElement(Node); // FUN_06355310
-                    KinHandleUnderNewManager->FrDists.Add(Node);        // FUN_063556b0
+                    KinHandleUnderManager->FrDists.RemoveElement(Node);
+                    KinHandleUnderNewManager->FrDists.Add(Node);
                 }
             }
         }
@@ -305,7 +305,7 @@ void IVP_ListManager::SplitOffCoreGroup(IVP_Core* TargetMaster)
             IVP_Friction_Info_For_Core* NewManagerHandle = IVP_FindFrictionInfo(Core, NewManager);
             IVP_Friction_Info_For_Core* ManagerHandle = IVP_FindFrictionInfo(Core, this);
 
-            if (NewManagerHandle->FrDists.n_elems == 0) // FUN_06355370
+            if (NewManagerHandle->FrDists.n_elems == 0)
             {
                 Core->release_object_hash_entry(NewManagerHandle);
                 NewManager->UnregisterCore(Core);
@@ -348,8 +348,8 @@ void IVP_ListManager::SplitOffCoreGroup(IVP_Core* TargetMaster)
 // IVP_ListManager::reset_time in ivp_friction_solver.cpp.
 
 // ---------------------------------------------------------------------------
-// FUN_06355c80
 // ---------------------------------------------------------------------------
+// Retail: 0x06355c80
 void IVP_ListManager::TickAllCorePairBudgets()
 {
     for (int i = CorePairEntries.Len() - 1; i >= 0; --i)
@@ -357,8 +357,8 @@ void IVP_ListManager::TickAllCorePairBudgets()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06355ca0
 // ---------------------------------------------------------------------------
+// Retail: 0x06355ca0
 void IVP_ListManager::ClearAllCorePairBudgets()
 {
     for (int i = CorePairEntries.Len() - 1; i >= 0; --i)
@@ -366,8 +366,8 @@ void IVP_ListManager::ClearAllCorePairBudgets()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06355cc0
 // ---------------------------------------------------------------------------
+// Retail: 0x06355cc0
 void IVP_ListManager_CorePairEntry::TickBudget()
 {
     IVP_Environment* Env = CoreA->Environment;
@@ -393,8 +393,9 @@ void IVP_ListManager_CorePairEntry::TickBudget()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06355d20. Everything on the x87 stack.
+// Everything on the x87 stack.
 // ---------------------------------------------------------------------------
+// Retail: 0x06355d20
 double IVP_SolveContactAxisRoot(float A, float B, float C, float D)
 {
     const double Sum = (double)(B) + C;
@@ -435,10 +436,10 @@ double IVP_SolveContactAxisEnergySplit(float A, float B, float C, float D, float
 //      rotational length slots.
 void IVP_PairContactAxisSetup::Populate(IVP_Core* CoreA, IVP_Core* CoreB)
 {
-    constexpr float kLengthEpsilon = 1e-10f; // DAT_063a53d8 (0x2edbe6ff)
-    constexpr float kNegOne = -1.0f;         // DAT_063a5498
-    constexpr float kTenThousand = 10000.0f; // DAT_063a565c
-    constexpr float kSmallScale = 1e-4f;     // DAT_063a547c (0x38d1b717)
+    constexpr float kLengthEpsilon = 1e-10f;
+    constexpr float kNegOne = -1.0f;
+    constexpr float kTenThousand = 10000.0f;
+    constexpr float kSmallScale = 1e-4f;
 
     // Step 1. Retail tests `AL & 0xc` and `AH & 0x3` separately.
     if ((CoreB->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0 || (CoreB->Flags & IVP_CORE_PINNED) != 0)
@@ -546,8 +547,9 @@ void IVP_PairContactAxisSetup::Populate(IVP_Core* CoreA, IVP_Core* CoreB)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06356000. The sum uses the unrounded second result.
+// The sum uses the unrounded second result.
 // ---------------------------------------------------------------------------
+// Retail: 0x06356000
 void IVP_PairContactAxisSetup::ComputeEnergies()
 {
     SpinEnergy = (float)(IVP_SolveContactAxisEnergySplit(
@@ -606,11 +608,11 @@ void IVP_PairContactAxisSetup::ApplyImpulses(float Scale)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063561c0
 // ---------------------------------------------------------------------------
+// Retail: 0x063561c0
 float IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse(float Budget)
 {
-    constexpr float kEnergyEpsilon = 1e-10f; // DAT_063a53d8
+    constexpr float kEnergyEpsilon = 1e-10f;
     constexpr float kBudgetCapFraction = 0.1f; // DAT_063a5464 (CD CC CC 3D)
 
     IVP_PairContactAxisSetup Setup{};
@@ -625,7 +627,7 @@ float IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse(float Bud
 
     // Less or unordered -> 0.0f.
     if (!(EnergySum >= kEnergyEpsilon))
-        return 0.0f; // DAT_063a53d4
+        return 0.0f;
 
     Setup.ApplyImpulses(Budget / EnergySum);
     return Budget;
@@ -640,7 +642,7 @@ namespace
     // FUN_0635a950, with the match check FUN_06356810 / FUN_06356740.
     // ---------------------------------------------------------------------
 
-    // FUN_06356740: thiscall(this = one record side's node, Record+8 or
+    // thiscall(this = one record side's node, Record+8 or
     // Record+0x1c; arg = one of the mindist's synapse slots). The node's kind
     // byte (node+0xE, the low byte of Synapse1.status/Synapse2.status) is read as a SIGNED
     // int8_t and compared with the slot's shape type, then:
@@ -648,6 +650,7 @@ namespace
     //   1 (Edge): same edge, or the node's opposite edge is the slot's.
     //   2 (Face): same owning triangle.
     //   3: always matches.
+    // Retail: 0x06356740
     inline bool IVP_CompareSideFeature(uint16_t RecordSideHash, const void* RecordSideFeature, int16_t SlotShapeType, const void* SlotFeature)
     {
         const int8_t Kind = static_cast<int8_t>(RecordSideHash & 0xFF);
@@ -675,9 +678,10 @@ namespace
         }
     }
 
-    // FUN_06356810: thiscall(this = Record, arg = Mindist). Tries BOTH
+    // thiscall(this = Record, arg = Mindist). Tries BOTH
     // orientations (a record's sides follow the StateFlags bit 0x100 active at
     // construction); object identity and both side features must agree.
+    // Retail: 0x06356810
     inline bool IVP_ConfirmPairRecordMatch(const IVP_Contact_Point* Record, const IVP_Ledge_Mindist* Mindist)
     {
         const IVP_Synapse_Real& SynA = Mindist->synapse[0];
@@ -723,7 +727,8 @@ namespace
 
 } // namespace -- IVP_FindOrCreatePairRecord has external linkage
 
-    // FUN_0635a950. *OutTag: 0 = found existing, 1 = newly created.
+    // *OutTag: 0 = found existing, 1 = newly created.
+    // Retail: 0x0635a950
     IVP_Contact_Point* IVP_FindOrCreatePairRecord(IVP_Ledge_Mindist* Mindist, int32_t* OutTag)
     {
         IVP_Contact_Point* Existing = IVP_FindExistingPairRecord(Mindist);
@@ -759,7 +764,7 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
     union_find_necessary = 0; // retail: low byte only
 }
 
-    // FUN_0634b9a0.
+    // Retail: 0x0634b9a0
     void IVP_ListManager::InsertCtx(IVP_Contact_Point* Node)
     {
         Node->ListManagerOwner = this;
@@ -772,7 +777,7 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         ++CtxListCount;
     }
 
-    // FUN_0634b8d0.
+    // Retail: 0x0634b8d0
     void IVP_ListManager::RemoveCtx(IVP_Contact_Point* Node)
     {
         IVP_Contact_Point* Prev = Node->ListManagerListPrev;
@@ -786,8 +791,9 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
             CtxListHead = Next;
     }
 
-    // FUN_06355770. Loose match: each search core must equal either of the
+    // Loose match: each search core must equal either of the
     // entry's cores.
+    // Retail: 0x06355770
     IVP_ListManager_CorePairEntry* IVP_ListManager::FindCorePairEntry(IVP_Core* CoreA, IVP_Core* CoreB)
     {
         for (int I = CorePairEntries.Len() - 1; I >= 0; --I)
@@ -801,8 +807,9 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         return nullptr;
     }
 
-    // FUN_06356280: exact match in either order; count is the unsigned word at
+    // Exact match in either order; count is the unsigned word at
     // +0x36, walked from the last element down.
+    // Retail: 0x06356280
     IVP_ListManager_CorePairEntry* IVP_ListManager::FindCorePairEntryExact(IVP_Core* KeyA, IVP_Core* KeyB)
     {
         for (int I = CorePairEntries.Len() - 1; I >= 0; --I)
@@ -831,11 +838,12 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
             CorePairEntries.Add(Entry);
         }
 
-        Entry->AttachedCtx.Add(Ctx); // FUN_063556b0
+        Entry->AttachedCtx.Add(Ctx);
     }
 
-    // FUN_0634b9d0, RET 4. Kinematic cores (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) are only added to
+    // Kinematic cores (Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) are only added to
     // RegisteredCores; RegisterCoreCallCount counts both paths.
+    // Retail: 0x0634b9d0
     void IVP_ListManager::RegisterCore(IVP_Core* Core)
     {
         RegisteredCores.Add(Core);
@@ -851,10 +859,11 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         ++RegisterCoreCallCount;
     }
 
-    // FUN_0634ba50, RET 4. Retail's removals are inline: when Core is absent
+    // Retail's removals are inline: when Core is absent
     // it still decrements and shifts from index -1 (see
     // IVP_U_Vector::RemoveElement's divergence note). Controllers are detached
     // in the reverse order of RegisterCore.
+    // Retail: 0x0634ba50
     void IVP_ListManager::UnregisterCore(IVP_Core* Core)
     {
         if ((Core->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
@@ -884,15 +893,15 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
             IVP_CoreTrap();
         }
 
-        Entry->AttachedCtx.RemoveElement(Dist);   // FUN_06355310
-        if (Entry->AttachedCtx.n_elems != 0)      // FUN_06355370
+        Entry->AttachedCtx.RemoveElement(Dist);
+        if (Entry->AttachedCtx.n_elems != 0)
             return 0;
 
-        CorePairEntries.RemoveElement(Entry);     // FUN_06355710
+        CorePairEntries.RemoveElement(Entry);
         if (Entry != nullptr)
         {
-            Entry->AttachedCtx.Clear();           // FUN_063449d0
-            delete Entry;                         // FUN_06391d5a
+            Entry->AttachedCtx.Clear();
+            delete Entry;
         }
         return 1;
     }
@@ -939,7 +948,7 @@ IVP_ListManager::IVP_ListManager(IVP_Environment* EnvironmentIn)
         }
     }
 
-    // FUN_063555b0, RET 4.
+    // Retail: 0x063555b0
     void IVP_ListManager::MergeFrom(IVP_ListManager* Other)
     {
         // Phase 1: move every node of Other's Ctx list onto `this`.

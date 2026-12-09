@@ -39,6 +39,6 @@ struct FLightsCameraParticles
     }
 
 private:
-    IFxEffect* m_Effect;   // +0x00
-    VisEffectArch* m_Vis; // +0x04
+    IFxEffect* m_Effect;
+    VisEffectArch* m_Vis;
 };

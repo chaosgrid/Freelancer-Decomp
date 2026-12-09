@@ -15,16 +15,16 @@
 #include "Common/INIReader.h"
 #include "Common/NewCharDB.h"
 #include "Common/RTCSlider.h"
-#include "Common/CmnMisc.h"   // GetUserDataPath
-#include "Common/Timing.h" // Timing::GetMachineSpeed
+#include "Common/CmnMisc.h"
+#include "Common/Timing.h"
 #include "DACOM/DACOM.h"
 #include "DALib/DALib.h"
 #include "Globals.h"
-#include "RenderMgr.h" // ApplyGammaRampOption / ApplyDitherControlOption / ApplyMipFilterControlOption
+#include "RenderMgr.h"
 #include "Space/HUD/HUDTarget.h"       // HUDShipOfObjRw (FUN_00543320 chain)
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Common/Object.h"
-#include "Common/IObjInspectImpl.h"     // IBehaviorManager::set_turn_sensitivity
+#include "Common/IObjInspectImpl.h"
 #include "Common/Mouse.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "Render/IRenderPipeline.h"
@@ -51,16 +51,16 @@ namespace
     int const PERF_SLOT_COUNT = 7;
     float g_Slots[PERF_SLOT_COUNT] = {};
 
-    bool g_SkipMachineWarnings = false;    // DAT_0067a439
+    bool g_SkipMachineWarnings = false;
 
-    int   g_MaxSubmittedSounds = 0x20;      // DAT_00615c6c
+    int   g_MaxSubmittedSounds = 0x20;
     bool  g_EnableTooltips = true;         // DAT_00615c68 (.data initial 01h)
     bool  g_EnableRollover = true;         // DAT_00615c69 (.data initial 01h)
-    bool  g_Cockpit = false;               // DAT_0067ed44
-    bool  g_AutohideManeuverBar = false;   // DAT_0067ed46
-    bool  g_AdvancedGraphics = false;      // DAT_0067ed3c
+    bool  g_Cockpit = false;
+    bool  g_AutohideManeuverBar = false;
+    bool  g_AdvancedGraphics = false;
     int   g_GeneralGraphics = -1;           // DAT_00615c64 (.data initial FFFFFFFFh)
-    int   g_DefaultGraphics = 0;            // DAT_0067ed40
+    int   g_DefaultGraphics = 0;
     float g_SpaceDustDetail = 1.0f;         // DAT_00614080 (.data initial 0x3f800000)
     float g_GenericEffectPerf = 1.0f;       // DAT_006129c8 (.data initial 0x3f800000)
 
@@ -74,11 +74,16 @@ namespace
     // Apply callbacks. Each is one retail function; its address is on the line.
     // ------------------------------------------------------------------
 
-    void ApplyAudioMusic(float value) { SetClientAudioMusicVolume(value); }         // LAB_00428e00
-    void ApplyAudioAmbient(float value) { SetClientAudioAmbientVolume(value); }     // LAB_00428e30
-    void ApplyAudioSfx(float value) { SetClientAudioSfxVolume(value); }             // LAB_00428e60
-    void ApplyAudioInterface(float value) { SetClientAudioInterfaceVolume(value); } // LAB_00428e90
-    void ApplyAudioVoice(float value) { SetClientAudioVoiceVolume(value); }         // LAB_00428ec0
+    // Retail: 0x00428e00
+    void ApplyAudioMusic(float value) { SetClientAudioMusicVolume(value); }
+    // Retail: 0x00428e30
+    void ApplyAudioAmbient(float value) { SetClientAudioAmbientVolume(value); }
+    // Retail: 0x00428e60
+    void ApplyAudioSfx(float value) { SetClientAudioSfxVolume(value); }
+    // Retail: 0x00428e90
+    void ApplyAudioInterface(float value) { SetClientAudioInterfaceVolume(value); }
+    // Retail: 0x00428ec0
+    void ApplyAudioVoice(float value) { SetClientAudioVoiceVolume(value); }
 
     void ApplySoundMaxDistScale(float value)  // LAB_005b6230 — DAT_0067ed18
     {
@@ -115,20 +120,28 @@ namespace
         g_MaxSubmittedSounds = (int)((double)value * 100.0 + 0.5);
     }
 
-    void ApplyEnableTooltips(float value) { g_EnableTooltips = value > 0.5f; }  // LAB_005b37e0
-    void ApplyEnableRollover(float value) { g_EnableRollover = value > 0.5f; }  // LAB_005b3800
-    void ApplyCockpit(float value) { g_Cockpit = value > 0.5f; }                // LAB_005b3820
+    // Retail: 0x005b37e0
+    void ApplyEnableTooltips(float value) { g_EnableTooltips = value > 0.5f; }
+    // Retail: 0x005b3800
+    void ApplyEnableRollover(float value) { g_EnableRollover = value > 0.5f; }
+    // Retail: 0x005b3820
+    void ApplyCockpit(float value) { g_Cockpit = value > 0.5f; }
 
-    void ApplyAutohideManeuverBar(float value)  // LAB_005b3840
+    // Retail: 0x005b3840
+    void ApplyAutohideManeuverBar(float value)
     {
         g_AutohideManeuverBar = value > 0.5f;
     }
 
-    void ApplyGeneralGraphics(float value) { g_GeneralGraphics = Ftol(value); }     // LAB_005b3890
-    void ApplyAdvancedGraphics(float value) { g_AdvancedGraphics = value != 0.f; } // LAB_005b38a0
-    void ApplyDefaultGraphics(float value) { g_DefaultGraphics = Ftol(value); }     // LAB_005b38c0
+    // Retail: 0x005b3890
+    void ApplyGeneralGraphics(float value) { g_GeneralGraphics = Ftol(value); }
+    // Retail: 0x005b38a0
+    void ApplyAdvancedGraphics(float value) { g_AdvancedGraphics = value != 0.f; }
+    // Retail: 0x005b38c0
+    void ApplyDefaultGraphics(float value) { g_DefaultGraphics = Ftol(value); }
 
-    void ApplySpaceDustDetail(float value) { g_SpaceDustDetail = value; }           // LAB_0054c3e0
+    // Retail: 0x0054c3e0
+    void ApplySpaceDustDetail(float value) { g_SpaceDustDetail = value; }
     // LAB_004f7090 (DAT_005c89b8 is the double 1.0).
     void ApplyGenericEffectPerf(float value)
     {
@@ -214,10 +227,10 @@ namespace
 
         // Each flag is "v > double constant".
         double const v = (double)value;
-        int const highDetail = (v > 0.6 && lowVidMem == 0) ? 1 : 0; // DAT_005d5068
-        int const pipelineState4 = (v > 0.5) ? 1 : 0;                // DAT_005c75e8
-        unsigned long record0 = (v > 0.4) ? 1 : 0;                    // DAT_005e7028
-        unsigned long record2 = (v > 0.3) ? 1 : 0;                    // DAT_005c9858
+        int const highDetail = (v > 0.6 && lowVidMem == 0) ? 1 : 0;
+        int const pipelineState4 = (v > 0.5) ? 1 : 0;
+        unsigned long record0 = (v > 0.4) ? 1 : 0;
+        unsigned long record2 = (v > 0.3) ? 1 : 0;
 
         if (DALib::g_MaterialLib != nullptr)
         {
@@ -269,14 +282,14 @@ namespace
             scale = ((double)value - 0.75) * 4.0 + 1.0;
         g_LevelOfDetailScale = (float)scale;
 
-        Archetype::SetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale); // FUN_004022b0
+        Archetype::SetArchLODGlobals(low ? 1 : 0, g_LevelOfDetailScale);
 
         Archetype::EnumSimples(&g_LevelOfDetailEnumerator);
         Archetype::EnumShips(&g_LevelOfDetailEnumerator);
         Archetype::EnumEquipment(&g_LevelOfDetailEnumerator);
         Archetype::EnumSolars(&g_LevelOfDetailEnumerator);
 
-        SolarSpheresApplyDetail(g_LevelOfDetailScale); // FUN_005488a0
+        SolarSpheresApplyDetail(g_LevelOfDetailScale);
     }
 
     // ------------------------------------------------------------------
@@ -288,25 +301,25 @@ namespace
     // against the full retail count of 36.
     // ------------------------------------------------------------------
     PerfOption g_Options[] = {
-        { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },  // LAB_0041d970
-        { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },  // LAB_004244e0
-        { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },  // LAB_00424630
-        { "MipFilterControlCallback", 0,     0, 0.f, -1.f, ApplyMipFilterControlOption },  // LAB_004246d0
+        { "mouse_speed",              0x5dd, 0, 0.f, -1.f, ApplyMouseSpeedOption },
+        { "gamma_ramp",               0x534, 0, 0.f, -1.f, ApplyGammaRampOption },
+        { "DitherControl",            0x67f, 0, 0.f, -1.f, ApplyDitherControlOption },
+        { "MipFilterControlCallback", 0,     0, 0.f, -1.f, ApplyMipFilterControlOption },
         // m_TurnSensitivity / Nebula / SunEffect / Asteroids / star_sphere: the ctor leaves +0x08 at
         // 0 and passes the IDS as FUN_005b3520's second argument, which stores it at +0x08 when
         // non-zero.
-        { "TurnSensitivity",          0x614, 0, 0.f, -1.f, ApplyTurnSensitivity },  // LAB_004c70b0
+        { "TurnSensitivity",          0x614, 0, 0.f, -1.f, ApplyTurnSensitivity },
         { "generic_effect_perf",      0x5cb, 0, 0.f, -1.f, ApplyGenericEffectPerf },
-        { "Nebula",                   0x57d, 0, 0.f, -1.f, NebulaApplyGlobalDetail },  // FUN_00509b80
-        { "SunEffect",                0x5ca, 0, 0.f, -1.f, ApplySunEffect },  // LAB_00510bf0
-        { "Asteroids",                0x57c, 0, 0.f, -1.f, CliAsteroidApplyGlobalDetail },  // LAB_005267f0
+        { "Nebula",                   0x57d, 0, 0.f, -1.f, NebulaApplyGlobalDetail },
+        { "SunEffect",                0x5ca, 0, 0.f, -1.f, ApplySunEffect },
+        { "Asteroids",                0x57c, 0, 0.f, -1.f, CliAsteroidApplyGlobalDetail },
         { "space_dust_detail",        0x57a, 0, 0.f, -1.f, ApplySpaceDustDetail },
-        { "star_sphere",              0x57b, 0, 0.f, -1.f, StarSphereApplyDetail },  // LAB_00552cd0
-        { "AtmosphereMaterialConfig", 0x5c9, 0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },  // LAB_005b42a0
-        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHUDAnimConfig },  // LAB_005b42a0
-        { "level_of_detail",          0x5d5, 0, 0.f, -1.f, ApplyLevelOfDetail },  // LAB_005b4560
-        { "use_environment_maps",     0x657, 0, 0.f, -1.f, ApplyUseEnvironmentMaps },  // LAB_005b4700
-        { "high_detail_textures",     0x658, 0, 0.f, -1.f, ApplyHighDetailTextures },  // LAB_005b4870
+        { "star_sphere",              0x57b, 0, 0.f, -1.f, StarSphereApplyDetail },
+        { "AtmosphereMaterialConfig", 0x5c9, 0, 0.f, -1.f, ApplyAtmosphereMaterialConfig },
+        { "HUDAnimConfig",            0x65e, 0, 0.f, -1.f, ApplyHUDAnimConfig },
+        { "level_of_detail",          0x5d5, 0, 0.f, -1.f, ApplyLevelOfDetail },
+        { "use_environment_maps",     0x657, 0, 0.f, -1.f, ApplyUseEnvironmentMaps },
+        { "high_detail_textures",     0x658, 0, 0.f, -1.f, ApplyHighDetailTextures },
         { "sound_max_dist_scale",     0x77a, 0, 0.f, -1.f, ApplySoundMaxDistScale },
         { "sound_level_of_detail",    0x77b, 0, 0.f, -1.f, ApplySoundLevelOfDetail },
         { "USE_3D_SOUNDS",            0x77e, 0, 0.f, -1.f, ApplyUse3DSounds },
@@ -337,12 +350,13 @@ namespace
     unsigned const OPTION_COUNT = sizeof(g_Options) / sizeof(g_Options[0]);
 } // namespace
 
-    // FUN_004a92a0 — hardware graphics score in [0.25, 1.0], through
+    // Hardware graphics score in [0.25, 1.0], through
     // IRenderPipeline::QueryDeviceAbility (vtable+0x20).
     //
     // Ability index 4 = HW T&L flag (RP8 Ability_[4]: DevCaps HWTRANSFORMANDLIGHT &&
     // DRAWPRIMITIVES2EX). Ability index 3 = video memory bytes (Ability_[3] = VidMem_).
     // Timing::GetMachineSpeed thresholds are 1000 / 800 / 700 (retail units).
+    // Retail: 0x004a92a0
     float ProbeMachineGraphicsLevel()
     {
         float gfxScore = 1.f;
@@ -359,14 +373,14 @@ namespace
             if (hr4 >= 0 && abilityHwTnL == 0)
             {
                 // No HW T&L: drop to 0.75, then maybe 0.5 from VRAM.
-                gfxScore = 0.75f; // 0x3f400000
+                gfxScore = 0.75f;
                 abilityVidMem = 0;
                 Genresult const hr3 = pipe->QueryDeviceAbility(3, &abilityVidMem);
                 if (hr3 >= 0)
                 {
                     // (VidMem & 0xfff00000) < 0x01100000 → under ~17 MiB → 0.5
                     if ((abilityVidMem & 0xfff00000) < 0x01100000)
-                        gfxScore = 0.5f; // 0x3f000000
+                        gfxScore = 0.5f;
                 }
             }
         }
@@ -388,9 +402,9 @@ namespace
             if (machineSpeed < 0x320) // < 800
             {
                 if (machineSpeed < 0x2bc) // < 700
-                    cpuScore = 0.25f;    // DAT_005c94f8
+                    cpuScore = 0.25f;
                 else
-                    cpuScore = 0.6f;     // DAT_005d2c9c
+                    cpuScore = 0.6f;
             }
         }
 
@@ -428,9 +442,9 @@ float GetPerfOptionSlot(int index)
     return g_Slots[index];
 }
 
+// Retail: 0x005b40f0
 void ApplyChangedPerfOptions()
 {
-    // FUN_005b40f0.
     for (unsigned index = 0; index < OPTION_COUNT; ++index)
     {
         PerfOption& option = g_Options[index];
@@ -452,13 +466,15 @@ void SetSkipMachineWarnings(bool skip)
     g_SkipMachineWarnings = skip;
 }
 
+// Retail: 0x005b3860
 int GetMaxSubmittedSounds()
 {
-    // FUN_005b3860.
     return g_MaxSubmittedSounds;
 }
 
+// Retail: 0x00614080
 float GetPerfSpaceDustDetail() { return g_SpaceDustDetail; }
+// Retail: 0x006129c8
 float GetPerfGenericEffectPerf() { return g_GenericEffectPerf; }
 
 bool LoadPerfOptions(char const* fileName, RenderMode* display)

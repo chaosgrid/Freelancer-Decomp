@@ -30,13 +30,13 @@ namespace
 char const g_UIWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
 } // namespace
 
+// Retail: 0x0059aca0
 CUIWinDeform::CUIWinDeform()
     : Width(0.0f)
     , Height(0.0f)
     , PoseZ(-5.0f)
     , PoseHeight(-1.0f)
 {
-    // FUN_0059aca0.
     Camera.Construct();
 
     // The preview camera takes the Win3D scene camera's viewport, near / far and half
@@ -47,16 +47,16 @@ CUIWinDeform::CUIWinDeform()
     Camera.SetHalfFovX(scene->HalfFovXDeg);
 }
 
+// Retail: 0x0059ae60
 CUIWinDeform::~CUIWinDeform()
 {
-    // FUN_0059ae60.
     if (Body.GetDeformable() != nullptr)
         Body.Reset();
 }
 
+// Retail: 0x0059bb40
 void CUIWinDeform::SetPosition(Vector const* newPosition)
 {
-    // LAB_0059bb40 (RET 4).
     Placement.translation = *newPosition;
 
     if (Body.GetDeformable() == nullptr)
@@ -64,9 +64,9 @@ void CUIWinDeform::SetPosition(Vector const* newPosition)
     PoseBody();
 }
 
+// Retail: 0x0059b8f0
 void CUIWinDeform::SetTransform(Transform const* newXform)
 {
-    // LAB_0059b8f0 (RET 4).
     Transform local;
     local = *newXform;
 
@@ -157,7 +157,6 @@ void CUIWinDeform::Update()
         // The step is 0.2f when Remaining >= 0.2f or unordered.
         float const step = (remaining < 0.2f) ? remaining : 0.2f;
 
-        // FUN_004cba60 inlined.
         Body.Advance(step);
 
         // Loop while the unrounded difference is > 0.
@@ -199,9 +198,9 @@ void CUIWinDeform::Draw()
     CWin3D::Draw();
 }
 
+// Retail: 0x0059b020
 void CUIWinDeform::SetCostume(char const* name)
 {
-    // FUN_0059b020 (thiscall, RET 4).
     if (Body.GetDeformable() != nullptr)
         Body.Reset();
 

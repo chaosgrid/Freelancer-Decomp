@@ -42,7 +42,6 @@ void Fdump(unsigned int flags, int line, const char* message);
 
 class CSoundStreamer;
 
-// Retail size 0xc.
 class CStreamerInner final : public IDAComponent
 {
 public:
@@ -162,34 +161,34 @@ private:
 
 public:
     // Retail StreamingSound members (thiscall, this = the stream). Defined in StreamingSound.cpp.
-    void Construct(const char* name, IDAComponent* fs);          // FUN_06ef1200, the constructor body
-    bool LoadWav(IDirectSound* directSound, float gain);         // FUN_06ef1560
-    bool OpenAcmStream();                                         // FUN_06ef13d0
+    void Construct(const char* name, IDAComponent* fs);          // The constructor body
+    bool LoadWav(IDirectSound* directSound, float gain);
+    bool OpenAcmStream();
     void ReleaseResources(); // FUN_06ef1120 and the member destructors 06ef3910 / 3ea0 / 3ec0
-    void Stop();                                                  // FUN_06ef1990
-    void Start();                                                 // FUN_06ef1d10
-    void SetVolume(long value);                                   // FUN_06ef1d50
-    void SetPan(long value);                                      // FUN_06ef1da0
-    long QueryBufferVolume();                                     // FUN_06ef1d70
-    long QueryBufferPan();                                        // FUN_06ef1dc0
-    unsigned char* PeekMapped(unsigned long offset, unsigned long size); // FUN_06ef28c0
-    unsigned char MapFileView();                                  // FUN_06ef2850
-    unsigned long GetPlayCursor();                                // FUN_06ef1040
-    unsigned long GetBufferedBytes();                             // FUN_06ef1080
-    unsigned long ComputeLockFree(unsigned long* lock1, unsigned long* lock2); // FUN_06ef10b0
-    unsigned char LockBufferRegion(unsigned long want);           // FUN_06ef23c0
-    unsigned long TrimEncoderDelay(unsigned char* dest, unsigned long count); // FUN_06ef22d0
-    unsigned long UnlockAdvance(unsigned long used1, unsigned long used2); // FUN_06ef2440
-    void PrepareAcmSource(unsigned long want);                    // FUN_06ef1fb0
-    unsigned char AcmConvertBlock(void* dest, unsigned long destBytes); // FUN_06ef2190
-    void ReopenAcmStream();                                       // FUN_06ef2020
-    void SilenceLocked();                                         // FUN_06ef1ee0
-    void AdvanceSourceOrDrain(unsigned long used);                // FUN_06ef2090
-    unsigned long FillPcmLocked(unsigned long want);              // FUN_06ef1df0
-    void FillAcmBlock(unsigned long want);                        // FUN_06ef24f0
-    void Fill(unsigned long want);                                // FUN_06ef27a0
-    void PrefillAndPlay();                                        // FUN_06ef19d0
-    unsigned char Pump();                                         // FUN_06ef1b70
+    void Stop();
+    void Start();
+    void SetVolume(long value);
+    void SetPan(long value);
+    long QueryBufferVolume();
+    long QueryBufferPan();
+    unsigned char* PeekMapped(unsigned long offset, unsigned long size);
+    unsigned char MapFileView();
+    unsigned long GetPlayCursor();
+    unsigned long GetBufferedBytes();
+    unsigned long ComputeLockFree(unsigned long* lock1, unsigned long* lock2);
+    unsigned char LockBufferRegion(unsigned long want);
+    unsigned long TrimEncoderDelay(unsigned char* dest, unsigned long count);
+    unsigned long UnlockAdvance(unsigned long used1, unsigned long used2);
+    void PrepareAcmSource(unsigned long want);
+    unsigned char AcmConvertBlock(void* dest, unsigned long destBytes);
+    void ReopenAcmStream();
+    void SilenceLocked();
+    void AdvanceSourceOrDrain(unsigned long used);
+    unsigned long FillPcmLocked(unsigned long want);
+    void FillAcmBlock(unsigned long want);
+    void Fill(unsigned long want);
+    void PrefillAndPlay();
+    unsigned char Pump();
     // Pieces retail inlines into the members named.
     unsigned long PcmFrameBytes();          // in FUN_06ef22d0 and FUN_06ef2190
     unsigned char DecodeHeapExhausted();    // in FUN_06ef2090 and FUN_06ef1b70
@@ -231,29 +230,29 @@ public:
     bool OpenOwnDirectSound();
 
 private:
-    IDirectSound* m_DirectSound;    // +0x08
-    HWND m_Window;                  // +0x0C
-    unsigned long m_Extra;          // +0x10
+    IDirectSound* m_DirectSound;
+    HWND m_Window;
+    unsigned long m_Extra;
     // Retail has a dword at +0x14 that Initialize zeroes and nothing reads; the port leaves it
     // out, so the members below sit 4 lower than in retail.
-    float m_Gain;                   // +0x14 (retail +0x18)
-    unsigned char m_CoInitialized; // +0x18 (retail +0x1C)
-    CRITICAL_SECTION m_Lock;        // +0x1C (retail +0x20)
+    float m_Gain;
+    unsigned char m_CoInitialized;
+    CRITICAL_SECTION m_Lock;
     unsigned long m_ActiveCookie;   // +0x34 (retail +0x38) VC6 vector cookie
-    StreamingSound** m_ActiveBegin;// +0x38 (retail +0x3C)
-    StreamingSound** m_ActiveEnd;  // +0x3C (retail +0x40)
-    StreamingSound** m_ActiveCap;  // +0x40 (retail +0x44)
-    unsigned long m_PendingCookie;  // +0x44 (retail +0x48)
+    StreamingSound** m_ActiveBegin;
+    StreamingSound** m_ActiveEnd;
+    StreamingSound** m_ActiveCap;
+    unsigned long m_PendingCookie;
     StreamingSound** m_PendingBegin;
     StreamingSound** m_PendingEnd;
     StreamingSound** m_PendingCap;
-    unsigned long Reserved58;     // +0x54 (retail +0x58)
-    unsigned long Reserved5C;     // +0x58 (retail +0x5C)
-    HANDLE m_WorkerThread;          // +0x5C (retail +0x60)
+    unsigned long Reserved58;
+    unsigned long Reserved5C;
+    HANDLE m_WorkerThread;
     unsigned long m_ThreadFlags;    // +0x60 (retail +0x64) bit0 started, bit1 exited, bit7 stop
-    HANDLE m_WakeEvent;             // +0x64 (retail +0x68)
-    IDAComponent* m_Controlling;    // +0x68 (retail +0x6C)
-    CStreamerInner m_Inner;         // +0x6C (retail +0x70)
+    HANDLE m_WakeEvent;
+    IDAComponent* m_Controlling;
+    CStreamerInner m_Inner;
 };
 
 static_assert(sizeof(ACMSTREAMHEADER) == 0x54, "ACMSTREAMHEADER is 0x54");

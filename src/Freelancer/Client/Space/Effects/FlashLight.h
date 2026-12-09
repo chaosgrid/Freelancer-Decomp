@@ -31,19 +31,19 @@ struct FlashLight
     FlashLight(Vector const* inColor, Vector const* inMinColor, float period, float inPhase,
                 float blinkDuration, float inBulbSize, float inGlowSize);
 
-    // FUN_00557810 -- +0x4c = Frame's matrix (its +0x0c), +0x70 its
+    // +0x4c = Frame's matrix (its +0x0c), +0x70 its
     // position (its +0x00).
     void SetFrame(Csys const& frame);
 
-    // FUN_00557860 -- advance the blink phase by Delta * Rate (wrapped into
+    // Advance the blink phase by Delta * Rate (wrapped into
     // [0, 1)) and rebuild both colours from it.
     void Update(float delta);
 
-    // FUN_005579b0 -- the first flare pass (the "shine" texture): a
+    // The first flare pass (the "shine" texture): a
     // camera-facing quad of half-size m_GlowSize in m_GlowColor, scaled by the flare cone term when
     // +0x44 > +0x48. Nothing for a black m_GlowColor.
     void DrawShine(ICamera* camera);
-    // FUN_00557d70 -- the second pass (the "bulb" texture): a camera-facing quad
+    // The second pass (the "bulb" texture): a camera-facing quad
     // of half-size m_BulbSize in m_BlendColor. Nothing for a black m_BlendColor.
     void DrawBulb(ICamera* camera);
 
@@ -59,8 +59,8 @@ private:
     float m_BlinkFraction;       // +0x40 min(blink_duration, period) / period, 1 when no period
     float m_FlareConeOuterCos;   // +0x44 companion +0x8c "flare_cone" (second value)
     float m_FlareConeInnerCos;   // +0x48 companion +0x90 "flare_cone" (first value)
-    Matrix m_Orient;             // +0x4c
-    Vector m_Pos;                // +0x70
+    Matrix m_Orient;
+    Vector m_Pos;
 
 public:
     void SetOrient(Matrix const& orient) { m_Orient = orient; }
@@ -70,7 +70,7 @@ public:
 // The heap pair each list node of FlashLightSet holds (operator new(8) at 0x0055832c).
 struct FlashLightEntry
 {
-    FlashLight* Light;        // +0x00
+    FlashLight* Light;
     int HardpointIndex;        // +0x04 index into the owner's HardpointSummary
 };
 
@@ -79,14 +79,14 @@ struct FlashLightSet
 {
     // FUN_00558180.
     FlashLightSet();
-    // FUN_005581b0 -- delete every light and entry, then the list.
+    // Delete every light and entry, then the list.
     ~FlashLightSet();
 
-    // FUN_005582a0 -- delete every light and entry and empty the list.
+    // Delete every light and entry and empty the list.
     void Clear();
-    // FUN_00558310 -- a new light for Companion bound to HardpointIndex.
+    // A new light for Companion bound to HardpointIndex.
     void Add(Archetype::ICliObj* companion, int hardpointIndex);
-    // FUN_00558470 -- place every light on its hardpoint's current world
+    // Place every light on its hardpoint's current world
     // frame and advance it by Delta.
     void Update(CHardpointSummary const* hardpoints, float delta);
     // FUN_00558580 -- the first 0x20 lights into FUN_00558000.

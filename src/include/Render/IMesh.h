@@ -43,33 +43,33 @@ enum MeshOpenMode
 #define FREELANCER_IMESH
 struct IMesh : IDAComponent
 {
-    virtual int DACOM_API ResetMesh() = 0; // slot 3
-    virtual int DACOM_API NoOp() = 0; // slot 4
-    virtual int DACOM_API RefreshMaterials(unsigned long flags) = 0; // slot 5
-    virtual int DACOM_API RejectOperation(void* a) = 0; // slot 6
-    virtual int DACOM_API RejectOperation() = 0; // slot 7
-    virtual int DACOM_API GetFaceGroupCount(int* out) = 0; // slot 8
-    virtual int DACOM_API OpenFaceGroup(int index, int mode) = 0; // slot 9
-    virtual int DACOM_API CloseFaceGroup() = 0; // slot 10
-    virtual int DACOM_API AddFaceGroup(void* a) = 0; // slot 11
-    virtual int DACOM_API RemoveFaceGroup(int index) = 0; // slot 12
-    virtual int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) = 0; // slot 13
-    virtual int DACOM_API GetFaceGroupMaterial(IMaterial** out) = 0; // slot 14
-    virtual int DACOM_API SetFaceGroupMaterial(IMaterial* material) = 0; // slot 15
-    virtual int DACOM_API GetFaceGroupMaterialContext(void** out) = 0; // slot 16
-    virtual int DACOM_API SetFaceGroupMaterialContext(void* a) = 0; // slot 17
-    virtual int DACOM_API OpenFaceGroupChannels(unsigned long flags) = 0; // slot 18
-    virtual int DACOM_API CloseFaceGroupChannels() = 0; // slot 19
-    virtual int DACOM_API LockFaceGroupChannels(unsigned long mask) = 0; // slot 20
-    virtual int DACOM_API UnlockFaceGroupChannels() = 0; // slot 21
-    virtual int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) = 0; // slot 22
-    virtual int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) = 0; // slot 23
-    virtual int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) = 0; // slot 24
-    virtual int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) = 0; // slot 25
-    virtual int DACOM_API GetFaceGroupIndexCount(int selector, void** out) = 0; // slot 26
-    virtual int DACOM_API SetFaceGroupIndexCount(int selector, int count) = 0; // slot 27
-    virtual int DACOM_API AddFaceGroupChannels(unsigned long flags) = 0; // slot 28
-    virtual int DACOM_API RemoveFaceGroupChannels(unsigned long flags) = 0; // slot 29
+    virtual int DACOM_API ResetMesh() = 0;
+    virtual int DACOM_API NoOp() = 0;
+    virtual int DACOM_API RefreshMaterials(unsigned long flags) = 0;
+    virtual int DACOM_API RejectOperation(void* a) = 0;
+    virtual int DACOM_API RejectOperation() = 0;
+    virtual int DACOM_API GetFaceGroupCount(int* out) = 0;
+    virtual int DACOM_API OpenFaceGroup(int index, int mode) = 0;
+    virtual int DACOM_API CloseFaceGroup() = 0;
+    virtual int DACOM_API AddFaceGroup(void* a) = 0;
+    virtual int DACOM_API RemoveFaceGroup(int index) = 0;
+    virtual int DACOM_API GetFaceGroupPrimitiveType(unsigned int* out) = 0;
+    virtual int DACOM_API GetFaceGroupMaterial(IMaterial** out) = 0;
+    virtual int DACOM_API SetFaceGroupMaterial(IMaterial* material) = 0;
+    virtual int DACOM_API GetFaceGroupMaterialContext(void** out) = 0;
+    virtual int DACOM_API SetFaceGroupMaterialContext(void* a) = 0;
+    virtual int DACOM_API OpenFaceGroupChannels(unsigned long flags) = 0;
+    virtual int DACOM_API CloseFaceGroupChannels() = 0;
+    virtual int DACOM_API LockFaceGroupChannels(unsigned long mask) = 0;
+    virtual int DACOM_API UnlockFaceGroupChannels() = 0;
+    virtual int DACOM_API GetFaceGroupData(int channel, void** a, void** b, void** c, void** d) = 0;
+    virtual int DACOM_API SetFaceGroupData(int channel, void* a, void* b, void* c, void* d) = 0;
+    virtual int DACOM_API GetFaceGroupIndices(int channel, void** a, void** b) = 0;
+    virtual int DACOM_API SetFaceGroupIndices(int channel, void* src, int count) = 0;
+    virtual int DACOM_API GetFaceGroupIndexCount(int selector, void** out) = 0;
+    virtual int DACOM_API SetFaceGroupIndexCount(int selector, int count) = 0;
+    virtual int DACOM_API AddFaceGroupChannels(unsigned long flags) = 0;
+    virtual int DACOM_API RemoveFaceGroupChannels(unsigned long flags) = 0;
 };
 #endif
 
@@ -78,8 +78,8 @@ struct IMesh : IDAComponent
 struct IVMeshWire : IDAComponent
 {
 
-    virtual void* DACOM_API GetWireData() = 0; // slot 3
-    virtual int DACOM_API Draw() = 0; // slot 4
-    virtual void* DACOM_API GetMeshData() = 0; // slot 5
+    virtual void* DACOM_API GetWireData() = 0;
+    virtual int DACOM_API Draw() = 0;
+    virtual void* DACOM_API GetMeshData() = 0;
 };
 #endif

@@ -28,13 +28,13 @@ template <typename T>
 class WeightedVector  // retail: weighted_vector
 {
 public:
-    // 0x06266310: empty vector.
+    // Empty vector.
     WeightedVector() {}
 
-    // 0x06261100: a buffer of exactly Other's size, every pair copied.
+    // A buffer of exactly Other's size, every pair copied.
     WeightedVector(WeightedVector const& other) : Items(other.Items) {}
 
-    // 0x06266330: reserve(Ids.size()), then every id appended in order with weight 1.0.
+    // reserve(Ids.size()), then every id appended in order with weight 1.0.
     explicit WeightedVector(std::vector<T> const& ids)
     {
         Items.reserve(ids.size());
@@ -67,7 +67,7 @@ public:
         return *this;
     }
 
-    // 0x062666e0. The sum is never stored and is returned unrounded in ST0, hence double
+    // The sum is never stored and is returned unrounded in ST0, hence double
     // (no caller in any module).
     double GetSumOfWeights() const
     {

@@ -8,16 +8,16 @@
 // (DAT_06fcf254) as soon as the offer is built -- whose ship groups, solars and objectives
 // the runtime machine (RandomMissionMachine.h) spawns.
 //
-// Retail: Content.dll, TU61.
+// Retail: Content.dll.
 
 #pragma once
 
 #include "Core/ContentRef.h"       // CContentRefObject: the ref-counted base, vtable 06fb43f8
-#include "Comms/Gcs.h"                    // CGcsConversation, CGcsPlayerListLine (TU25)
-#include "Missions/MissionObject.h"         // CMissionShip, MissionLoot, MissionSolar
-#include "NPCs/NpcNames.h"               // NpcNameParams
-#include "NPCs/NpcArchetypes.h"               // MsnNpc
-#include "RandomMissionRuntime.h"   // CRmParamText
+#include "Comms/Gcs.h"
+#include "Missions/MissionObject.h"
+#include "NPCs/NpcNames.h"
+#include "NPCs/NpcArchetypes.h"
+#include "RandomMissionRuntime.h"
 #include "Common/FLIDMaker.h"
 #include "X86Math/X86Math.h"
 
@@ -87,14 +87,11 @@ enum RmMissionType : unsigned char
 class CRmOffer : public IRmTextParamSource, public CContentRefObject
 {
 public:
-    // FUN_06f89400.
     explicit CRmOffer(RmMachineType inMachineType);
     CRmOffer(CRmOffer const&) = delete;
     CRmOffer& operator=(CRmOffer const&) = delete;
-    // FUN_06f883e0.
     ~CRmOffer() override;
 
-    // FUN_06f89550.
     bool GetTextParam(int param, FmtStr* out) override;
 
     // +0x0c: the mission running the offer; CDestroyMission::CreateRuntimeMachines
@@ -117,7 +114,6 @@ public:
     float RepHit = 0.0f;                        // +0x34 FACTION_HIT (x 100)
     float RepReward = 0.0f;                     // +0x38 FACTION_REWARD (x 100)
     FmtStr Text;                                // +0x3c the offer text (FUN_06f9e1f0)
-    // +0x54.
     RmMissionType Type = RM_MISSION_TYPE_ASSASSINATE_SOLAR;
     CRmParamText RewardText;                    // +0x58 node reward_text (FUN_06f9e1f0)
     CRmParamText FailureText;                   // +0x88 node failure_text (FUN_06f9e1f0)
@@ -145,12 +141,12 @@ inline void RmRefRelease(CRmOffer* object)
 class CRmObjectiveMap
 {
 public:
-    CRmObjectiveMap() = default;                // FUN_06f891a0
+    CRmObjectiveMap() = default;
     CRmObjectiveMap(CRmObjectiveMap const&) = delete;
     CRmObjectiveMap& operator=(CRmObjectiveMap const&) = delete;
-    virtual ~CRmObjectiveMap();                 // FUN_06f89230
+    virtual ~CRmObjectiveMap();
 
-    std::map<int, CRmParamText*> Objectives;    // +0x04
+    std::map<int, CRmParamText*> Objectives;
 };
 
 // ---------------------------------------------------------------------------------------
@@ -178,7 +174,7 @@ public:
     CRmLine();
     // FUN_06f849c0: CGcsPlayerListLine::CanPlay (FUN_06ed6710, a direct call) and +0x8c.
     bool CanPlay() override;
-    // FUN_06f84820: new 0x90 copy.
+    // New 0x90 copy.
     CGcsCloneableLine* Clone() override;
 
     void SetText(char const* value) { Text = value; }
@@ -216,18 +212,18 @@ class CRmConversation : public CRmConversationBase
 {
 public:
     CRmConversation() = default;                // FUN_06f849f0
-    // FUN_06f84c00: MarkReady was called and every line CanPlay (slot 1).
+    // MarkReady was called and every line CanPlay (slot 1).
     bool IsValid() override;
-    // FUN_06f84c40: new 0x24 member copy, then its CloneLines (slot 6).
+    // New 0x24 member copy, then its CloneLines (slot 6).
     CRmConversationBase* Clone() override;
-    virtual void SetTrigger(int inTrigger);     // FUN_06f71080
-    virtual int GetTrigger();                   // LAB_06f84d30
-    virtual void MarkReady();                   // LAB_06f84d40
-    virtual float GetDelay();                   // LAB_06f84d50
-    virtual void SetDelay(float inDelay);       // LAB_06f84d60
+    virtual void SetTrigger(int inTrigger);
+    virtual int GetTrigger();
+    virtual void MarkReady();
+    virtual float GetDelay();
+    virtual void SetDelay(float inDelay);
 
 private:
-    bool m_Ready = false;                        // +0x18
+    bool m_Ready = false;
     float m_Delay = 0.0f;                         // +0x1c seconds (FUN_06f84f10 sends after it)
     int m_Trigger = 0;                            // +0x20 RmCommSequence::Trigger
 };
@@ -247,20 +243,20 @@ public:
     CRmOfferComponent();                        // FUN_06f84d70
     CRmOfferComponent(CRmOfferComponent const&) = delete;
     CRmOfferComponent& operator=(CRmOfferComponent const&) = delete;
-    ~CRmOfferComponent() override;              // FUN_06f84e60
+    ~CRmOfferComponent() override;
 
-    void ReceiveMessage(CStateMachineMessage* msg) override;    // FUN_06ebf6f0
+    void ReceiveMessage(CStateMachineMessage* msg) override;
 
-    // Slot 5, FUN_06f84f10: every conversation of Trigger is prepared (slot 6) and a clone of
+    // Every conversation of Trigger is prepared (slot 6) and a clone of
     // it sent to Machine in CRmConversationMessage after its delay.
     virtual void SendConversations(int trigger, CRmRuntimeMachine* machine,
                                    CContentPlayerState* player);
-    // Slot 6, LAB_06f85020: MarkReady; per line the texts and players cleared, the listeners
+    // MarkReady; per line the texts and players cleared, the listeners
     // and the speaker resolved (slot 7), the voice line name, PermutationIDs = 0x4a39 and
     // Prepared = 1.
     virtual void PrepareConversation(CRmConversation* conversation, CRmRuntimeMachine* machine,
                                      CContentPlayerState* player);
-    // Slot 7, LAB_06f852b0: Machine's ResolveLine (its slot 11).
+    // Machine's ResolveLine (its slot 11).
     virtual bool ResolveLine(bool speaker, CRmLine* line, CRmRuntimeMachine* machine,
                              CContentPlayerState* player);
 
@@ -269,7 +265,7 @@ public:
     // +0x10: the comm sequence conversations (FUN_06f9e770 appends to the vignette offer's
     // General component).
     std::list<CRmConversation> Conversations;
-    CRmObjectiveMap Objectives;                 // +0x1c
+    CRmObjectiveMap Objectives;
 };
 
 // One loot object of a vignette (retail 0x108 bytes: an MissionLoot and three dwords; the
@@ -326,9 +322,9 @@ class CRmShipSpawn : public CMissionShip
 {
 public:
     CRmShipSpawn();                             // FUN_06f862e0
-    ~CRmShipSpawn() override;                   // FUN_06f86420
+    ~CRmShipSpawn() override;
 
-    MsnNpc Npc;                                // +0x88
+    MsnNpc Npc;
     // +0xd4: the vignette offer's targetName (+0x1e0) on the target ship, else null. Written by
     // FUN_06f97580 for the first ship of a block with shipKind 2 (only the FUN_06f9c100 path
     // passes a name). FUN_06f88940 keeps the name reserved while one ship carries it.
@@ -342,7 +338,7 @@ public:
 // the ship vector). Filled by FUN_06f979b0 from a ship block and FUN_06f97580.
 struct RmShipGroup
 {
-    RmShipGroup();                             // FUN_06f865e0
+    RmShipGroup();
 
     unsigned char Required = 1;                // +0x00 ship block +0x00
     unsigned char Spawned = 0;                 // +0x01 set to 1 by SpawnShipGroup (read by FUN_06f88940)
@@ -358,7 +354,7 @@ struct RmShipGroup
     int ArrivalDockIndex = -1;                  // +0x7c arrival dock hardpoint index
     IDString Formation;                        // +0x80 CreateID("transport_liberty")
     std::vector<CRmShipSpawn> Ships;            // +0x84 (alloc byte) / +0x88..+0x90
-    unsigned int Serial;                        // +0x94 ++DAT_06fd3c08
+    unsigned int Serial;
 };
 
 // TU61 -- DAT_06fd3c08: the serial of the last ship group built (FUN_06f865e0).
@@ -385,7 +381,7 @@ struct RmSolarSpawn : public MissionSolar
     float MaxHPLoss = 0.0f;
     // +0x4e0: SetInvincible's third argument (!fromPlayers, FUN_06f926b0).
     unsigned char PlayerCanDamage = 0;
-    int Hitpoints = -1;                         // +0x4e4
+    int Hitpoints = -1;
     std::vector<RmLootSpawn> Loot;             // +0x4e8 (alloc byte) / +0x4ec..+0x4f4
 };
 
@@ -396,7 +392,7 @@ class CRmShipComponent : public CRmOfferComponent
 {
 public:
     CRmShipComponent() = default;               // inlined in FUN_06f88240
-    ~CRmShipComponent() override;               // FUN_06f88500
+    ~CRmShipComponent() override;
 
     // Slot 7, LAB_06f88df0: listeners PLAYERS_IN_RANGE (8) / PLAYERS_OUT_OF_RANGE (9)
     // around Player's ship; everything else is the base slot's machine call.
@@ -420,7 +416,7 @@ public:
     CRmTargetShipComponent() = default;         // inlined in FUN_06f88240
     ~CRmTargetShipComponent() override;         // FUN_06f88500 (ICF)
 
-    RmEndTriggerMode EndTriggerMode = RM_END_NONE; // +0x50
+    RmEndTriggerMode EndTriggerMode = RM_END_NONE;
     int EndTriggerParam = -1;                   // +0x54 seconds / ship count / health percent
 };
 
@@ -430,7 +426,7 @@ class CRmSolarComponent : public CRmOfferComponent
 {
 public:
     CRmSolarComponent() = default;              // inlined in FUN_06f88240
-    ~CRmSolarComponent() override;              // FUN_06f88620
+    ~CRmSolarComponent() override;
 
     // Slot 7, LAB_06f88af0: the ship component's slot with two differences: range
     // 8 keeps squared distance <= 1e8 (not <), and without Player (range 8 or 9) the machine
@@ -452,7 +448,6 @@ public:
 class CRmVignetteOffer : public CRmOffer
 {
 public:
-    // FUN_06f88240.
     explicit CRmVignetteOffer(RmMachineType inMachineType);
     // FUN_06f88710: ReleaseTargetName (FUN_06f88940), then the members.
     ~CRmVignetteOffer() override;
@@ -464,9 +459,9 @@ public:
     // +0xb8: the comm sequences of the path (FUN_06f9e770 fills Conversations; FUN_06f9a700
     // activates it). TODO: any other role.
     CRmOfferComponent General;
-    CRmTargetShipComponent TargetShips;         // +0xec
-    CRmSolarComponent Solars;                   // +0x144
-    CRmShipComponent Ships;                     // +0x190
+    CRmTargetShipComponent TargetShips;
+    CRmSolarComponent Solars;
+    CRmShipComponent Ships;
     NpcNameParams TargetName;                  // +0x1e0 (FUN_06f9b790: the target's name)
 
 private:

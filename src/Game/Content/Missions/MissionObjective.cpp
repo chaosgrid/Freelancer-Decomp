@@ -4,7 +4,7 @@
 //
 // Declared in MissionObjective.h; the mission object that owns them is in MissionObject.cpp.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionObject.h"
 
@@ -20,12 +20,12 @@
 #include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
 #include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
 #include "Encounters/RandomEncounters.h"   // TU31 CRandEncParams / CRandEncPopulator and their factories
-#include "Universe/SystemConnections.h"  // TU41 FUN_06f2a240 / FUN_06f2a190 / FUN_06f29c10
+#include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE
-#include "Common/NewCharDB.h"     // pub::m_StateGraph::get_state_graph
+#include "Common/NewCharDB.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
 #include "Port/MsvcrtCompat.h"
@@ -72,12 +72,12 @@ CMissionObjective::CMissionObjective(CMissionObjective const& other)
 {
 }
 
-// FUN_06f1a5c0.
+// Retail: 0x06f1a5c0
 CMissionObjective::~CMissionObjective()
 {
 }
 
-// FUN_06f1a980.
+// Retail: 0x06f1a980
 bool CMissionObjective::IsSame(CMissionObjective* other)
 {
     int otherType = other->GetType();
@@ -86,7 +86,8 @@ bool CMissionObjective::IsSame(CMissionObjective* other)
     return Objective.Description == other->Objective.Description;
 }
 
-// FUN_06f1d430. Every objective parser inlines the same test on its TString copy.
+// Every objective parser inlines the same test on its TString copy.
+// Retail: 0x06f1d430
 bool __cdecl IsNumberText(char const* text)
 {
     if (text == nullptr)
@@ -207,7 +208,8 @@ CNNObjectiveBase::CNNObjectiveBase(CMissionObject* inMission)
 {
 }
 
-// LAB_06f1a9c0: value 1 is a base id number or a base nickname.
+// Value 1 is a base id number or a base nickname.
+// Retail: 0x06f1a9c0
 void CNNObjectiveBase::Parse(INIReader* reader)
 {
     FixedString<0x40> text;
@@ -219,14 +221,15 @@ void CNNObjectiveBase::Parse(INIReader* reader)
     IDs = reader->GetValueInt(2);
 }
 
-// LAB_06f1aa80.
+// Retail: 0x06f1aa80
 void CNNObjectiveBase::Save(FILE* file)
 {
     fprintf(file, "%u, ", m_BaseID);
     fprintf(file, "%d", IDs);
 }
 
-// FUN_06f1aab0. Retail destroys the FmtStr twice.
+// Retail destroys the FmtStr twice.
+// Retail: 0x06f1aab0
 bool CNNObjectiveBase::BuildDescription()
 {
     FmtStr& text = Objective.Description;
@@ -238,10 +241,11 @@ bool CNNObjectiveBase::BuildDescription()
     return true;
 }
 
-// LAB_06ee9e10.
+// Retail: 0x06ee9e10
 int CNNObjectiveBase::GetType() { return NNOBJ_BASE; }
 
-// FUN_06f1a010: new(0x3c).
+// new(0x3c).
+// Retail: 0x06f1a010
 CMissionObjective* CNNObjectiveBase::Clone() { return new CNNObjectiveBase(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -254,7 +258,7 @@ CNNObjectiveNavMarker::CNNObjectiveNavMarker(CMissionObject* inMission)
 {
 }
 
-// LAB_06f1ab00.
+// Retail: 0x06f1ab00
 void CNNObjectiveNavMarker::Parse(INIReader* reader)
 {
     ParseSystemValue(m_Marker.SystemID, reader);
@@ -263,7 +267,7 @@ void CNNObjectiveNavMarker::Parse(INIReader* reader)
     ParsePosition(&m_Marker.Position, reader);
 }
 
-// LAB_06f1abf0.
+// Retail: 0x06f1abf0
 void CNNObjectiveNavMarker::Save(FILE* file)
 {
     fprintf(file, "%u, ", m_Marker.SystemID);
@@ -272,7 +276,7 @@ void CNNObjectiveNavMarker::Save(FILE* file)
     SavePosition(file, &m_Marker.Position, "%f, %f, %f");
 }
 
-// LAB_06f1ac50.
+// Retail: 0x06f1ac50
 bool CNNObjectiveNavMarker::BuildDescription()
 {
     FmtStr& text = Objective.Description;
@@ -284,10 +288,11 @@ bool CNNObjectiveNavMarker::BuildDescription()
     return true;
 }
 
-// LAB_06ee9660.
+// Retail: 0x06ee9660
 int CNNObjectiveNavMarker::GetType() { return NNOBJ_NAVMARKER; }
 
-// FUN_06f1a0a0: new(0x4c).
+// new(0x4c).
+// Retail: 0x06f1a0a0
 CMissionObjective* CNNObjectiveNavMarker::Clone() { return new CNNObjectiveNavMarker(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -300,19 +305,19 @@ CNNObjectiveIDs::CNNObjectiveIDs(CMissionObject* inMission)
 {
 }
 
-// FUN_06f1aca0.
+// Retail: 0x06f1aca0
 void CNNObjectiveIDs::Parse(INIReader* reader)
 {
     IDs = reader->GetValueInt(1);
 }
 
-// LAB_06f1acc0.
+// Retail: 0x06f1acc0
 void CNNObjectiveIDs::Save(FILE* file)
 {
     fprintf(file, "%d", IDs);
 }
 
-// LAB_06f1ace0.
+// Retail: 0x06f1ace0
 bool CNNObjectiveIDs::BuildDescription()
 {
     FmtStr& text = Objective.Description;
@@ -324,10 +329,11 @@ bool CNNObjectiveIDs::BuildDescription()
     return true;
 }
 
-// LAB_06f5e540.
+// Retail: 0x06f5e540
 int CNNObjectiveIDs::GetType() { return NNOBJ_IDS; }
 
-// FUN_06f1a140: new(0x38).
+// new(0x38).
+// Retail: 0x06f1a140
 CMissionObjective* CNNObjectiveIDs::Clone() { return new CNNObjectiveIDs(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -341,7 +347,7 @@ CNNObjectiveRepInst::CNNObjectiveRepInst(CMissionObject* inMission)
     m_Label.Clear();
 }
 
-// LAB_06f1ad30.
+// Retail: 0x06f1ad30
 void CNNObjectiveRepInst::Parse(INIReader* reader)
 {
     ParseSystemValue(m_Marker.SystemID, reader);
@@ -351,7 +357,7 @@ void CNNObjectiveRepInst::Parse(INIReader* reader)
     m_Label = reader->GetValueString(7);
 }
 
-// LAB_06f1ae70.
+// Retail: 0x06f1ae70
 void CNNObjectiveRepInst::Save(FILE* file)
 {
     fprintf(file, "%u, ", m_Marker.SystemID);
@@ -379,10 +385,11 @@ bool CNNObjectiveRepInst::BuildDescription()
     return true;
 }
 
-// LAB_06f25080.
+// Retail: 0x06f25080
 int CNNObjectiveRepInst::GetType() { return NNOBJ_REP_INST; }
 
-// FUN_06f1a1d0: new(0x80).
+// new(0x80).
+// Retail: 0x06f1a1d0
 CMissionObjective* CNNObjectiveRepInst::Clone() { return new CNNObjectiveRepInst(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -397,12 +404,16 @@ CNNObjectivePath::CNNObjectivePath(CMissionObject* inMission)
 {
 }
 
+// Retail: 0x06f1b030
 void CNNObjectivePath::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+// Retail: 0x06f1b0d0
 void CNNObjectivePath::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+// Retail: 0x06f1b150
 bool CNNObjectivePath::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
-// LAB_06ee99a0.
+// Retail: 0x06ee99a0
 int CNNObjectivePath::GetType() { return NNOBJ_PATH; }
-// FUN_06f1a280: new(0x54).
+// new(0x54).
+// Retail: 0x06f1a280
 CMissionObjective* CNNObjectivePath::Clone() { return new CNNObjectivePath(*this); }
 
 // FUN_06f19cd0 case 6.
@@ -413,12 +424,16 @@ CNNObjectiveType6::CNNObjectiveType6(CMissionObject* inMission)
 {
 }
 
+// Retail: 0x06f1b030
 void CNNObjectiveType6::Parse(INIReader* reader) { ParseType56(reader, m_RepInstance, m_SystemID, m_Marker); }
+// Retail: 0x06f1b0d0
 void CNNObjectiveType6::Save(FILE* file) { SaveType56(file, m_RepInstance, m_SystemID, m_Marker); }
+// Retail: 0x06f1b150
 bool CNNObjectiveType6::BuildDescription() { BuildType56(m_RepInstance, m_SystemID, m_Marker); return true; }
-// LAB_06f250c0.
+// Retail: 0x06f250c0
 int CNNObjectiveType6::GetType() { return NNOBJ_TYPE6; }
-// FUN_06f1a330: new(0x54).
+// new(0x54).
+// Retail: 0x06f1a330
 CMissionObjective* CNNObjectiveType6::Clone() { return new CNNObjectiveType6(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -436,11 +451,12 @@ CNNObjectiveText::~CNNObjectiveText()
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CNNObjectiveText::Parse(INIReader* reader) { (void)reader; }
+// Retail: 0x06ebf6f0
 void CNNObjectiveText::Save(FILE* file) { (void)file; }
 
-// LAB_06f1b1e0.
+// Retail: 0x06f1b1e0
 bool CNNObjectiveText::BuildDescription()
 {
     DestroyAndZero(Objective.Description);
@@ -448,10 +464,11 @@ bool CNNObjectiveText::BuildDescription()
     return true;
 }
 
-// LAB_06f250d0.
+// Retail: 0x06f250d0
 int CNNObjectiveText::GetType() { return NNOBJ_TEXT; }
 
-// FUN_06f1a3e0: new(0x50).
+// new(0x50).
+// Retail: 0x06f1a3e0
 CMissionObjective* CNNObjectiveText::Clone() { return new CNNObjectiveText(*this); }
 
 // ---------------------------------------------------------------------------------------
@@ -464,11 +481,12 @@ CNNObjectiveCount::CNNObjectiveCount(CMissionObject* inMission)
 {
 }
 
-// FUN_06ebf6f0.
+// Retail: 0x06ebf6f0
 void CNNObjectiveCount::Parse(INIReader* reader) { (void)reader; }
+// Retail: 0x06ebf6f0
 void CNNObjectiveCount::Save(FILE* file) { (void)file; }
 
-// LAB_06f1b210.
+// Retail: 0x06f1b210
 bool CNNObjectiveCount::BuildDescription()
 {
     FmtStr& description = Objective.Description;
@@ -479,17 +497,19 @@ bool CNNObjectiveCount::BuildDescription()
     return true;
 }
 
-// LAB_06f1a480.
+// Retail: 0x06f1a480
 int CNNObjectiveCount::GetType() { return NNOBJ_COUNT; }
 
-// FUN_06f1a490: new(0x3c).
+// new(0x3c).
+// Retail: 0x06f1a490
 CMissionObjective* CNNObjectiveCount::Clone() { return new CNNObjectiveCount(*this); }
 
 // ---------------------------------------------------------------------------------------
 // Factory, [NNObjective] load/save
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f19cd0. Any other type skips the store and returns whether *Out is already set.
+// Any other type skips the store and returns whether *Out is already set.
+// Retail: 0x06f19cd0
 bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionObjective** out)
 {
     switch (type)
@@ -524,7 +544,7 @@ bool __cdecl CreateMissionObjective(int type, CMissionObject* mission, CMissionO
     return *out != nullptr;
 }
 
-// FUN_06f1a610.
+// Retail: 0x06f1a610
 bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
 {
     if (*objective != nullptr)
@@ -535,8 +555,9 @@ bool __cdecl DeleteMissionObjective(CMissionObjective** objective)
     return true;
 }
 
-// FUN_06f1a630. The factory result of "type" is not tested: a type outside 1..8 before any
+// The factory result of "type" is not tested: a type outside 1..8 before any
 // valid one calls Parse through null, as retail does.
+// Retail: 0x06f1a630
 void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, MissionObjectiveList* list)
 {
     IDString nicknameID;
@@ -612,7 +633,7 @@ void __cdecl LoadNNObjective(INIReader* reader, CMissionObject* mission, Mission
     list->PushBack(objective);
 }
 
-// FUN_06f1a8e0.
+// Retail: 0x06f1a8e0
 void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
 {
     std::list<CMissionObjective*>::const_iterator it = list->GetObjectives().begin();
@@ -634,7 +655,7 @@ void __cdecl SaveNNObjectives(FILE* file, MissionObjectiveList* list)
 // MissionObjectiveList (vtables 06fb479c / 06fb478c)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f1ca70.
+// Retail: 0x06f1ca70
 MissionObjectiveList::MissionObjectiveList()
 {
 }
@@ -645,7 +666,7 @@ MissionObjectiveList::MissionObjectiveList(MissionObjectiveList const& other)
     *this = other;
 }
 
-// 06eb7900.
+// Retail: 0x06eb7900
 MissionObjectiveList::~MissionObjectiveList()
 {
     Clear();
@@ -673,7 +694,7 @@ MissionObjectiveList& MissionObjectiveList::operator=(MissionObjectiveList const
     return *this;
 }
 
-// FUN_06f1cb80.
+// Retail: 0x06f1cb80
 void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator first,
                                        std::list<CMissionObjective*>::iterator last)
 {
@@ -685,7 +706,7 @@ void MissionObjectiveList::EraseRange(std::list<CMissionObjective*>::iterator fi
     }
 }
 
-// FUN_06f1cbc0.
+// Retail: 0x06f1cbc0
 void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator where,
                                          MissionObjectiveList const* source,
                                          CMissionObject* inMission)
@@ -699,7 +720,7 @@ void MissionObjectiveList::InsertClones(std::list<CMissionObjective*>::iterator 
     }
 }
 
-// FUN_06f1cc40.
+// Retail: 0x06f1cc40
 CMissionObjective* MissionObjectiveList::Add(int type, CMissionObject* inMission)
 {
     CMissionObjective* created = nullptr;
@@ -709,7 +730,7 @@ CMissionObjective* MissionObjectiveList::Add(int type, CMissionObject* inMission
     return created;
 }
 
-// FUN_06f1ccb0.
+// Retail: 0x06f1ccb0
 void MissionObjectiveList::PopFront()
 {
     if (m_Objectives.empty())
@@ -722,7 +743,7 @@ void MissionObjectiveList::PopFront()
     m_Objectives.pop_front();
 }
 
-// FUN_06f1cd00.
+// Retail: 0x06f1cd00
 int MissionObjectiveList::GetFrontType()
 {
     if (m_Objectives.empty())
@@ -730,7 +751,7 @@ int MissionObjectiveList::GetFrontType()
     return m_Objectives.front()->GetType();
 }
 
-// FUN_06f1cd20.
+// Retail: 0x06f1cd20
 CMissionObjective* MissionObjectiveList::GetFront()
 {
     if (m_Objectives.empty())

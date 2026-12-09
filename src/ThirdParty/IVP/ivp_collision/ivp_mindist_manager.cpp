@@ -8,13 +8,13 @@
 
 #include "ivp_mindist.h"
 #include "ivp_mindist_internal.h"
-#include "../ivp_physics/ivp_mindist_settings.h" // G_IVP_MindistSettings
+#include "../ivp_physics/ivp_mindist_settings.h"
 #include "../ivp_physics/ivp_environment.h"
 #include "../ivp_physics/ivp_ov_element.h" // IVP_Mindist_Manager (IVP_Environment::mindist_manager, +0x10) -- DetachMindist is defined in this file.
 #include "../ivp_physics/ivp_material.h"
 #include "ivp_listmanager_topology.h" // declarations of the functions defined here (FUN_06355c10, FUN_063562d0)
 #include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (retail's `MOV dword ptr [0],0`)
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte (insert_exact_mindist)
+#include "../ivp_utility/ivp_signed_byte.h"
 #include "Common/PhySys.h"
 #include "ivp_ledge_sweep_solver.h" // the collision-time estimator dispatch layer and its drivers
 #include "ivp_mindist_create.h" // IVP_Create_Exact_Mindists (FUN_0634e0b0), called by SpawnOrDeferChild (06362c70)
@@ -43,7 +43,7 @@ void IVP_Mindist_Manager::DetachMindist(IVP_Ledge_Mindist* Mindist)
     // Through this manager's environment (+0x04) -> sim_unit_manager (+0x04).
     if (Mindist->EventQueueHandle != 0xffff)
     {
-        environment->sim_unit_manager->CancelEvent(Mindist->EventQueueHandle); // FUN_063609f0
+        environment->sim_unit_manager->CancelEvent(Mindist->EventQueueHandle);
         Mindist->EventQueueHandle = 0xffff;
     }
 
@@ -109,6 +109,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0634e9f0
 void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 {
     // Clear bits 20/21, set bits 18/19.
@@ -123,7 +124,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
     IVP_PushSynapseNode(IVP_SynapseSlotB(Mindist), &Mindist->synapse[1].l_obj->synapse_list_head);
 
     ActiveMindistHead = Mindist;
-    Mindist->DispatchNarrowPhaseSolve(); // FUN_06352cf0
+    Mindist->DispatchNarrowPhaseSolve();
 
     // Either core has an AxisLock (+0x10) -> also keep it in ActiveMindists.
     if (Mindist->synapse[0].l_obj->core->AxisLock != nullptr || Mindist->synapse[1].l_obj->core->AxisLock != nullptr)
@@ -131,7 +132,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 
     if ((Mindist->StateFlags & 0xc000u) != 0)
     {
-        Mindist->exact_mindist_went_invalid(this); // slot 7
+        Mindist->exact_mindist_went_invalid(this);
         return;
     }
     // Retail: (coreB->MovementState | coreA->MovementState) << 24, signed
@@ -154,7 +155,7 @@ void IVP_Mindist_Manager::insert_exact_mindist(IVP_Ledge_Mindist* Mindist)
 // ---------------------------------------------------------------------------
 void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
 {
-    Mindist->recalc_mindist(); // FUN_06352b90
+    Mindist->recalc_mindist();
 
     float Slack;
     if ((Mindist->StateFlags & 0xc000u) == 0)
@@ -184,13 +185,13 @@ void IVP_Mindist_Manager::insert_lazy_mindist(IVP_Ledge_Mindist* Mindist)
         Slack = (float)((double)(Slack) + Phantom->exit_policy_extra_radius);
     }
 
-    IVP_InsertHullMindist(Mindist, Slack); // FUN_06350250
+    IVP_InsertHullMindist(Mindist, Slack);
 
     if (PhantomFlag == 1)
     {
         if (Mindist->is_recursive() != 0)
         {
-            static_cast<IVP_Complex_Mindist*>(Mindist)->RecalcWinnerLedgePair(this); // FUN_06362840
+            static_cast<IVP_Complex_Mindist*>(Mindist)->RecalcWinnerLedgePair(this);
             return;
         }
     }
@@ -354,9 +355,10 @@ void IVP_Mindist_Manager::recalc_exact_mindist(IVP_Ledge_Mindist* Mindist)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_0634f300 -- the library's recalc_all_exact_mindists: next (+0x74) is
+// The library's recalc_all_exact_mindists: next (+0x74) is
 // read before recalc_exact_mindist may unlink the node.
 // ---------------------------------------------------------------------------
+// Retail: 0x0634f300
 void IVP_Mindist_Manager::recalc_all_exact_mindists()
 {
     IVP_Ledge_Mindist* Mindist = ActiveMindistHead;
@@ -400,7 +402,7 @@ namespace
             IVP_Environment* const Env = Object->environment;
             std::memcpy(&Old->LastRecalcTimeBase, &Env->current_time.time_base, sizeof(float));   // raw dword copy
             std::memcpy(&Old->LastRecalcTimeOffset, &Env->current_time.time_offset, sizeof(float));
-            Old->UpdateContactFrame(); // FUN_0635a1e0
+            Old->UpdateContactFrame();
 
             Cp->NowFrictionPressure = Old->NowFrictionPressure;
             Old->NowFrictionPressure = 0.0f;
@@ -431,7 +433,7 @@ namespace
 
         IVP_U_Memory* const Arena = Object->environment->sim_unit_mem;
         --Arena->State;
-        Arena->reset_chunks(); // FUN_06344070
+        Arena->reset_chunks();
     }
 } // namespace
 
@@ -471,7 +473,7 @@ void IVP_Mindist_Manager::recalc_all_exact_wheel_mindist()
         if ((Other->get_ledge()->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) != 0)
             continue;
 
-        IVP_Create_Cp_In_Advance_Pretension(Mindist, Ball->l_obj, Gap); // FUN_0634fd10
+        IVP_Create_Cp_In_Advance_Pretension(Mindist, Ball->l_obj, Gap);
         Mindist->LastPretensionEdge = Other->edge;
     }
 }

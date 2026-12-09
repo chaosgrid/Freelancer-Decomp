@@ -47,10 +47,9 @@ namespace
     };
     InstanceListInit g_InstanceListInit;
     HANDLE g_MixerEvent = nullptr;   // DAT_06eeaf70: created in the ctor, closed in the dtor
-    HANDLE g_NotifyThread = nullptr; // DAT_06eeaf6c, FUN_06ee1a40
+    HANDLE g_NotifyThread = nullptr;
     unsigned long g_MixerStopFlag = 0; // DAT_06eeaf74, set by FUN_06ee4900, read by FUN_06ee18e0
 
-    // DAT_06eeaf5c / DAT_06eeaf60 / DAT_06eea028 / DAT_06eeaf64 / DAT_06eeaf68 / DAT_06eea020
     unsigned long g_AllowHwToSw = 0;
     unsigned long g_AllowSwToHw = 0;
     unsigned long g_ForceFreqToSw = 1;
@@ -98,7 +97,7 @@ namespace
     {
         char buf[0x2000];
         Fdump(FDUMP_WARNING, line,
-              FormatFdumpText(buf, "SoundMgr:Couldn't create archetype %d.\n", archID)); // 06eea1ec
+              FormatFdumpText(buf, "SoundMgr:Couldn't create archetype %d.\n", archID));
     }
 
     // Signed-char range tests, inlined three times in FUN_06ee6fd0.
@@ -205,7 +204,8 @@ namespace
         return (float)atof(text);
     }
 
-    // FUN_06ee74d0: smart-pointer assignment.
+    // Smart-pointer assignment.
+    // Retail: 0x06ee74d0
     IDAComponent* AssignComPtr(IDAComponent** dest, IDAComponent* src)
     {
         if (*dest == src)
@@ -222,7 +222,7 @@ namespace
         return *dest;
     }
 
-    // FUN_06ee7600.
+    // Retail: 0x06ee7600
     void ReleaseComPtr(IDAComponent** ptr)
     {
         if (*ptr != nullptr)
@@ -282,13 +282,14 @@ namespace
         memcpy(dest, src, sizeof(GUID));
     }
 
-    // FUN_06ee54e0.
+    // Retail: 0x06ee54e0
     void StoreVec3(Vector* dest, float x, float y, float z)
     {
         *dest = {x, y, z};
     }
 
-    // FUN_06ee5500: each component is rounded to float; Z and Y are computed first.
+    // Each component is rounded to float; Z and Y are computed first.
+    // Retail: 0x06ee5500
     void SubVec3(Vector* out, const Vector* a, const Vector* b)
     {
         const float z = (float)((double)a->z - (double)b->z);
@@ -306,7 +307,8 @@ namespace
         Fdump(FDUMP_NOTICE, line, FormatFdumpText(text, fmt, playKey->GetArchID()));
     }
 
-    // FUN_06ee56e0: factory Initialize hook, always 0.
+    // Factory Initialize hook, always 0.
+    // Retail: 0x06ee56e0
     unsigned long SoundManagerFactoryInitialize(void* /*Unused*/)
     {
         return 0;
@@ -333,12 +335,13 @@ namespace
         }
 
     private:
-        CSoundArchetype* m_Archetype; // +0x04
-        IDirectSound* m_DirectSound;  // +0x08
-        unsigned long m_Flags;        // +0x0C
+        CSoundArchetype* m_Archetype;
+        IDirectSound* m_DirectSound;
+        unsigned long m_Flags;
 
     public:
-        // LAB_06ee12f0: no zero test on the block size; loop end is the frame count.
+        // No zero test on the block size; loop end is the frame count.
+        // Retail: 0x06ee12f0
         unsigned char Consume(const unsigned short* fmt8, const void* samples,
                               unsigned long byteCount) override
         {
@@ -370,7 +373,7 @@ namespace
     float SoftwareAttenuation(float minDistance, float dist, float distanceFactor,
                               float rolloffFactor, float clientAtten)
     {
-        static const double TEN = 10.0; // DAT_06ee9480
+        static const double TEN = 10.0;
         float result;
         __asm
         {
@@ -411,9 +414,10 @@ namespace
         return (unsigned long)(long long)value;
     }
 
-    // FUN_06ee16c0: DurationMs (+0x1C), scaled by pitch when flags (+0x20) bit 1 is set. A NaN
+    // DurationMs (+0x1C), scaled by pitch when flags (+0x20) bit 1 is set. A NaN
     // pitch is not "== 0" and goes on to the division. The duration is rounded to float first;
     // the division stays on the FPU. No play-key null check.
+    // Retail: 0x06ee16c0
     unsigned long ScaledDurationMs(CSoundArchetype* archetype, ISoundSource* playKey)
     {
         if (archetype == nullptr)
@@ -430,7 +434,8 @@ namespace
         return Ftol32((double)durationF / PitchToMultiplier(pitch));
     }
 
-    // FUN_06ee1040: CapsFlags, MinDistance and minDistSq are left alone.
+    // CapsFlags, MinDistance and minDistSq are left alone.
+    // Retail: 0x06ee1040
     void InitInstancePayload(SoundInstanceNode* node)
     {
         node->PlayKey = nullptr;
@@ -450,7 +455,7 @@ namespace
         node->LastStartTick = 0;
     }
 
-    // FUN_06ee11a0.
+    // Retail: 0x06ee11a0
     void ReleaseInstancePayload(SoundInstanceNode* node)
     {
         if (node->Buffer3d != nullptr)
@@ -489,7 +494,7 @@ namespace
         g_InstanceCount = 0;
     }
 
-    // FUN_06ee10a0.
+    // Retail: 0x06ee10a0
     void AssignInstancePayload(SoundInstanceNode* dest, const SoundInstanceNode* src)
     {
         ReleaseInstancePayload(dest);
@@ -519,7 +524,7 @@ namespace
         dest->LastStartTick = src->LastStartTick;
     }
 
-    // FUN_06ee1080.
+    // Retail: 0x06ee1080
     void CopyConstructInstancePayload(SoundInstanceNode* dest, const SoundInstanceNode* src)
     {
         dest->PlayKey = nullptr;
@@ -528,7 +533,8 @@ namespace
         AssignInstancePayload(dest, src);
     }
 
-    // FUN_06ee6410. No null test on the locked pointer; the Unlock result is ignored.
+    // No null test on the locked pointer; the Unlock result is ignored.
+    // Retail: 0x06ee6410
     int UploadSoundBuffer(IDirectSoundBuffer* buffer, const void* samples, unsigned long byteCount)
     {
         void* ptr1 = nullptr;
@@ -631,7 +637,7 @@ namespace
     // ReleaseBuffer at each exit themselves; there is no destructor.
     struct DsBufferDescWrapper
     {
-        // FUN_06ee1000.
+        // Retail: 0x06ee1000
         explicit DsBufferDescWrapper(WAVEFORMATEX* format)
         {
             Buffer = nullptr;
@@ -642,7 +648,7 @@ namespace
             Desc.dwBufferBytes = 4;
         }
 
-        // FUN_06ee7600.
+        // Retail: 0x06ee7600
         void ReleaseBuffer()
         {
             if (Buffer != nullptr)
@@ -721,9 +727,9 @@ CSoundArchetype::CSoundArchetype()
 {
 }
 
+// Retail: 0x06ee1220
 CSoundArchetype::~CSoundArchetype()
 {
-    // FUN_06ee1220.
     if (m_Buffer != nullptr)
     {
         m_Buffer->Release();
@@ -779,7 +785,7 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/)
 {
     // LAB_06ee1550. Not supported in retail either.
-    Fdump(FDUMP_ERROR, 0x204, "SoundManager: get_samples() function is not supported."); // 06eea140
+    Fdump(FDUMP_ERROR, 0x204, "SoundManager: get_samples() function is not supported.");
     return GR_OK;
 }
 
@@ -788,28 +794,28 @@ unsigned long DACOM_API CSoundArchetype::GetNumFrames()
     return m_NumFrames;
 }
 
+// Retail: 0x06ee1590
 float DACOM_API CSoundArchetype::GetGain()
 {
-    // LAB_06ee1590.
     return m_Gain;
 }
 
+// Retail: 0x06ee15a0
 unsigned long DACOM_API CSoundArchetype::GetChannelCount()
 {
-    // LAB_06ee15a0.
     return m_NChannels;
 }
 
+// Retail: 0x06ee15b0
 unsigned long DACOM_API CSoundArchetype::GetDurationMs()
 {
-    // LAB_06ee15b0.
     return m_DurationMs;
 }
 
 Genresult DACOM_API CSoundArchetype::SetSamples(void* /*A*/, void* /*B*/)
 {
     // LAB_06ee15f0. Not supported in retail either; retail returns whatever EAX holds.
-    Fdump(FDUMP_ERROR, 0x23A, "SoundManager: function set_samples() not supported.\n"); // 06eea178
+    Fdump(FDUMP_ERROR, 0x23A, "SoundManager: function set_samples() not supported.\n");
     return GR_OK;
 }
 
@@ -825,9 +831,9 @@ Genresult DACOM_API CSoundArchetype::SetGain(float inGain)
     return GR_OK;
 }
 
+// Retail: 0x06ee15c0
 unsigned long DACOM_API CSoundArchetype::IsReady()
 {
-    // LAB_06ee15c0.
     return 1;
 }
 
@@ -839,12 +845,12 @@ Genresult DACOM_API CSoundArchetype::GetLoopRange(unsigned long* start, unsigned
     return (Genresult)m_LoopEnd;
 }
 
+// Retail: 0x06ee1330
 Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
                                        unsigned long inLoopStart, unsigned long inLoopEnd,
                                        const void* samples, IDirectSound* directSound,
                                        unsigned long inFlags)
 {
-    // FUN_06ee1330.
     if (m_Buffer != nullptr)
     {
         m_Buffer->Release();
@@ -884,7 +890,7 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
 
     if ((inFlags & SOUND_ARCH3D) != 0 && (inFlags & SOUND_ARCH_PAN) != 0)
     {
-        Fdump(FDUMP_WARNING, 0x1AC, "SoundMgr:Archetype requested 3D and Pan controls, disabling pan.\n"); // 06eea0e0
+        Fdump(FDUMP_WARNING, 0x1AC, "SoundMgr:Archetype requested 3D and Pan controls, disabling pan.\n");
         m_Flags &= ~SOUND_ARCH_PAN;
     }
     if ((m_Flags & SOUND_ARCH3D) != 0)
@@ -1454,9 +1460,9 @@ Genresult DACOM_API CSoundManager::GetListenerPosition(Vector* out)
     return (Genresult)reinterpret_cast<uintptr_t>(out);
 }
 
+// Retail: 0x06ee2810
 Genresult DACOM_API CSoundManager::GetListenerVelocity(Vector* out)
 {
-    // LAB_06ee2810.
     out->x = m_Velocity.x;
     out->y = m_Velocity.y;
     out->z = m_Velocity.z * (float)m_CoordScale;
@@ -1788,7 +1794,7 @@ unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
         Vector srcPos;
         playKey->GetPosition(&srcPos);
         srcPos.z *= (float)m_CoordScale;
-        float maxDist = 3.402823466e+38f; // 0x7f7fffff
+        float maxDist = 3.402823466e+38f;
         playKey->GetMaxDistance(&maxDist);
         // Each difference is rounded to float.
         const float dz = (float)((double)srcPos.z - m_Position.z);
@@ -2159,7 +2165,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     {
         char line[0x2000];
         Fdump(FDUMP_NOTICE, 0xEAC,
-              FormatFdumpText(line, "Setting start offset %d for non-looping instance of %d.\n", // 06eeacac
+              FormatFdumpText(line, "Setting start offset %d for non-looping instance of %d.\n",
                                 (int)byteOffset, playKey->GetArchID()));
     }
     node->Buffer->SetCurrentPosition(byteOffset);
@@ -2184,7 +2190,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     {
         if (archID != -1)
             Fdump(FDUMP_WARNING, 0xCE5,
-                  FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n", // 06eeab80
+                  FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                     archID));
         return nullptr;
     }
@@ -2202,10 +2208,10 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     if (m_DirectSound->DuplicateSoundBuffer(archetype->GetBuffer(), &node->Buffer) < 0)
     {
         Fdump(FDUMP_WARNING, 0xCDD,
-              FormatFdumpText(message, "SoundMgr:Couldn't duplicate archetype buffer %d.\n", archID)); // 06eeabb8
+              FormatFdumpText(message, "SoundMgr:Couldn't duplicate archetype buffer %d.\n", archID));
         archetype->Release();
         Fdump(FDUMP_WARNING, 0xCE5,
-              FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n", // 06eeab80
+              FormatFdumpText(message, "SoundMgr:Couldn't create an instance of archetype %d.\n",
                                 archID));
         free(node);
         return nullptr;
@@ -2241,7 +2247,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
             node->StatusFlags |= INSTANCE_FREQUENCY;
         else if (g_DisplayExtraDebug != 0)
             Fdump(FDUMP_NOTICE, 0xCC1,
-                  FormatFdumpText(message, "Failed to get requested freq control for instance of %d.\n", // 06eeabec
+                  FormatFdumpText(message, "Failed to get requested freq control for instance of %d.\n",
                                     playKey->GetArchID()));
     }
 
@@ -2361,9 +2367,9 @@ Genresult DACOM_API CSoundManager::DestroyArchetype(int id)
     return GR_OK;
 }
 
+// Retail: 0x06ee3250
 Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
 {
-    // LAB_06ee3250.
     if (out == nullptr)
         return GR_GENERIC;
     CSoundArchetype* archetype = LookupArchetype(id);
@@ -2375,7 +2381,7 @@ Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
     const Genresult result = archetype->QueryInterface(Iids::g_SoundArchetype, out);
     if (result != GR_OK)
     {
-        Fdump(FDUMP_WARNING, 0x627, "Failed to query the IID_ISoundArchetype.\n"); // 06eea214
+        Fdump(FDUMP_WARNING, 0x627, "Failed to query the IID_ISoundArchetype.\n");
         archetype->Release();
         return GR_GENERIC;
     }
@@ -2595,12 +2601,12 @@ Genresult CSoundManager::CreateDirectSound()
     {
         char warn[0x2000];
         Fdump(FDUMP_WARNING, 0xB31,
-              FormatFdumpText(warn, "SoundManager:Couldn't create DSound device %s.\n", // 06eea778
+              FormatFdumpText(warn, "SoundManager:Couldn't create DSound device %s.\n",
                                 m_DeviceIDString));
         hr = m_DirectSound->Initialize(nullptr);
         if (hr < 0)
         {
-            Fdump(FDUMP_WARNING, 0xB34, "SoundManager:Couldn't initialize default DSound device.\n"); // 06eea73c
+            Fdump(FDUMP_WARNING, 0xB34, "SoundManager:Couldn't initialize default DSound device.\n");
             m_DirectSound->Release();
             m_DirectSound = nullptr;
             return GR_GENERIC;
@@ -2630,7 +2636,7 @@ Genresult CSoundManager::CreateDirectSound()
     m_DirectSound->CreateSoundBuffer(&primaryDesc, &m_Primary, nullptr);
     if (m_Primary == nullptr)
     {
-        Fdump(FDUMP_NOTICE, 0xB8E, "SoundManager: Couldn't create primary sound buffer.\n"); // 06eea6cc
+        Fdump(FDUMP_NOTICE, 0xB8E, "SoundManager: Couldn't create primary sound buffer.\n");
         m_DirectSound->Release();
         m_DirectSound = nullptr;
         return GR_GENERIC;
@@ -2642,7 +2648,7 @@ Genresult CSoundManager::CreateDirectSound()
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
         char isa[0x2000];
         Fdump(FDUMP_NOTICE, 0xB5D,
-              FormatFdumpText(isa, "ISA or slow sound card detected. Disabling HW buffers.\n")); // 06eea704
+              FormatFdumpText(isa, "ISA or slow sound card detected. Disabling HW buffers.\n"));
     }
     else
     {
@@ -2710,7 +2716,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     m_Window = hwnd;
     if (inFlags == 0)
     {
-        Fdump(FDUMP_ERROR, 0x6D5, "SoundManager: startup options must be non-zero.\n"); // 06eea47c
+        Fdump(FDUMP_ERROR, 0x6D5, "SoundManager: startup options must be non-zero.\n");
         return GR_GENERIC;
     }
 
@@ -3022,7 +3028,7 @@ unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
         g_NotifyThread = CreateThread(nullptr, 0, NotifyThreadProc, nullptr, 0, &tid);
         if (g_NotifyThread == nullptr)
         {
-            Fdump(FDUMP_ERROR, 0x347, "SoundManager: couldn't create thread for looping sounds.\n"); // 06eea1b0
+            Fdump(FDUMP_ERROR, 0x347, "SoundManager: couldn't create thread for looping sounds.\n");
             return 0;
         }
     }
@@ -3380,9 +3386,9 @@ Genresult DACOM_API CSoundManager::StopInstanceBuffer(ISoundSource* playKey)
     return GR_OK;
 }
 
+// Retail: 0x06ee6f70
 Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource* playKey)
 {
-    // LAB_06ee6f70.
     SoundInstanceNode* node = FindInstanceByKey(playKey);
     if (node == nullptr || node->Buffer == nullptr)
         return GR_OK;
@@ -3434,9 +3440,9 @@ float DACOM_API CSoundManager::GetArchetypeGain(void* id)
     return value;
 }
 
+// Retail: 0x06ee5630
 unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
 {
-    // LAB_06ee5630.
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return 0;
@@ -3452,9 +3458,9 @@ Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*A*/, void* /*B*/,
     return GR_OK;
 }
 
+// Retail: 0x06ee56a0
 unsigned long DACOM_API CSoundManager::GetArchetypeReady(void* id)
 {
-    // LAB_06ee56a0.
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return 0;

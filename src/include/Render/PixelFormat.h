@@ -21,20 +21,20 @@
 // One colour channel of a descriptor.
 struct PixelFormatChannel
 {
-    unsigned long Bits;  // +0x00
-    unsigned long Mask;  // +0x04
-    unsigned long Shift; // +0x08
+    unsigned long Bits;
+    unsigned long Mask;
+    unsigned long Shift;
     unsigned long Loss;  // +0x0c -- 8 - bits
 };
 
 struct PixelFormatDesc
 {
-    unsigned long ID;            // +0x00
-    unsigned long Bpp;           // +0x04
-    PixelFormatChannel Red;      // +0x08
-    PixelFormatChannel Green;    // +0x18
-    PixelFormatChannel Blue;     // +0x28
-    PixelFormatChannel Alpha;    // +0x38
+    unsigned long ID;
+    unsigned long Bpp;
+    PixelFormatChannel Red;
+    PixelFormatChannel Green;
+    PixelFormatChannel Blue;
+    PixelFormatChannel Alpha;
     unsigned long HasAlpha;      // +0x48 -- readers use its low byte
 };
 

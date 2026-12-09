@@ -23,13 +23,13 @@ namespace
     // never touched.
     struct UTFHeader
     {
-        unsigned long Magic;          // +0x00  0x20465455
-        unsigned long Version;        // +0x04  0x101
-        unsigned long TreeOffset;     // +0x08
+        unsigned long Magic;
+        unsigned long Version;
+        unsigned long TreeOffset;
         unsigned long TreeSize; // +0x0C  bytes of the node tree (a multiple of nodeSize)
         unsigned long Unk10; // +0x10  never read; 0 in 3034 of 3072 retail UTF files, unpatterned in the rest
         unsigned long NodeSize;       // +0x14  0x0C or 0x2C
-        unsigned long StringOffset;   // +0x18
+        unsigned long StringOffset;
         unsigned long StringSize; // +0x1C  allocated bytes of the name block (DataOffset/TreeOffset - StringOffset)
         unsigned long StringUsedSize; // +0x20  bytes of the name block in use (ends at the last name's NUL)
         unsigned long DataOffset;     // +0x24  IDataBuffer+4 → view; Read uses view[+0x24]

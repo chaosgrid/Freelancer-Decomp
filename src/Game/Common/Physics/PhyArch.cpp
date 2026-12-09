@@ -29,7 +29,6 @@
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata:0639b81c
     const char g_PhyArchSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyArch.cpp";
     // .rdata:0639b6f4: the only .sur version LoadSurfaces accepts.
     const float SUR_VERSION = 2.0f;
@@ -57,7 +56,7 @@ namespace
     }
 } // namespace
 
-// FUN_0627f9b0
+// Retail: 0x0627f9b0
 PhyArch::Part::Part()
     : NotFixed(1)
     , Surface(nullptr)
@@ -66,7 +65,8 @@ PhyArch::Part::Part()
     // keeps whatever the storage held.
 }
 
-// FUN_0626c600: the surface pointer is copied shallow; the hardpoint ids get a fresh vector.
+// The surface pointer is copied shallow; the hardpoint ids get a fresh vector.
+// Retail: 0x0626c600
 PhyArch::Part::Part(Part const& other)
     : NotFixed(other.NotFixed)
     , Surface(other.Surface)
@@ -76,20 +76,20 @@ PhyArch::Part::Part(Part const& other)
 {
 }
 
-// FUN_0627f9d0
+// Retail: 0x0627f9d0
 PhyArch::Part::~Part()
 {
     if (Surface != nullptr)
-        ivp_free_aligned(Surface); // FUN_06343ff0
+        ivp_free_aligned(Surface);
 }
 
-// FUN_0627fa90
+// Retail: 0x0627fa90
 PhyArch::Part& PhyArch::Part::operator=(Part const& other)
 {
     // Retail quirk kept: no self-assignment test, so `a = a` frees the own surface and then
     // copies from the freed block. The pointer is not cleared here.
     if (Surface != nullptr)
-        ivp_free_aligned(Surface); // FUN_06343ff0
+        ivp_free_aligned(Surface);
 
     NotFixed = other.NotFixed;
     ExtentsMin = other.ExtentsMin;
@@ -101,7 +101,7 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
     if (other.Surface != nullptr)
     {
         unsigned const size = PhyArch_SurfaceByteSize(other.Surface);
-        IVP_Compact_Surface* const copy = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, 0x10)); // FUN_06343fc0
+        IVP_Compact_Surface* const copy = static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(size, 0x10));
         memcpy(copy, other.Surface, size);
         Surface = copy;
     }
@@ -110,13 +110,13 @@ PhyArch::Part& PhyArch::Part::operator=(Part const& other)
     return *this;
 }
 
-// FUN_0627fa30
+// Retail: 0x0627fa30
 void PhyArch::Part::Clear()
 {
     NotFixed = 1;
     if (Surface != nullptr)
     {
-        ivp_free_aligned(Surface); // FUN_06343ff0
+        ivp_free_aligned(Surface);
         Surface = nullptr;
     }
     ExtentsMin.x = 0.0f;
@@ -128,7 +128,7 @@ void PhyArch::Part::Clear()
     HardpointIDs.clear();
 }
 
-// FUN_0627fc80
+// Retail: 0x0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, Part>& parts)
 {
     // A "DOS" FileSystem over SurPath through DALib::g_DataFileSystem's CreateInstance.
@@ -215,7 +215,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* surPath, std::map<unsigned int, P
                 unsigned long surfGot = 0;
                 PhyArch_Read(filesys, &surfaceSize, 4, &surfGot);
                 IVP_Compact_Surface* const surfaceBlock =
-                    static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(surfaceSize, 0x10)); // FUN_06343fc0
+                    static_cast<IVP_Compact_Surface*>(ivp_malloc_aligned(surfaceSize, 0x10));
                 PhyArch_Read(filesys, surfaceBlock, surfaceSize, &surfGot);
                 current.Surface = surfaceBlock;
             }

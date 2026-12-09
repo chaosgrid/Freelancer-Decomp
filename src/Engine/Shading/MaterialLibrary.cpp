@@ -726,7 +726,7 @@ public:
 
     // The vector members retail calls on the record vector (thiscall).
     void Reserve(unsigned long capacity);
-    // FUN_06ecdf00, the insert retail only calls at the end.
+    // The insert retail only calls at the end.
     void Append(unsigned long count, const GlobalMaterialRecord& value);
     void Resize(unsigned long size);
 

@@ -27,7 +27,7 @@ struct CZone : Universe::IZone  // retail: ZONE
     CZone();
     // FUN_0633e3f0: member-wise copy (Zone.cpp).
     CZone(CZone const& other);
-    // FUN_06339010. Non-virtual, as in retail: the vftable has no destructor slot.
+    // Non-virtual, as in retail: the vftable has no destructor slot.
     // Releases the mesh handle through DALib::g_Engine (vt+0x3c) and frees
     // the owned loot record; the population buffer goes with IZone::Population.
     ~CZone();
@@ -74,6 +74,6 @@ struct CZone : Universe::IZone  // retail: ZONE
     void ReadZoneValues(INIReader& reader);
 
 private:
-    // FUN_0633a917: slot +0x48's box case (a JZ tail), returned unrounded like the slot.
+    // Slot +0x48's box case (a JZ tail), returned unrounded like the slot.
     double ClassifyBox(Vector const& point) const;
 };

@@ -135,7 +135,7 @@ extern const int GAME_OPTION_DESC_COUNT;
 // is DisplaySettings::DisplaySettings::LoadStartupConfig itself (Config.cpp); WinMain runs it before the window class is
 // registered, so it is in effect before anything queries an option.
 
-// FUN_005792b0. Indices from 0x46 give 0. The compare is signed: a negative index reads the
+// Indices from 0x46 give 0. The compare is signed: a negative index reads the
 // options-object fields in front of the array. No caller in the PE passes one.
 int GetGameOption(int index);
 
@@ -157,8 +157,7 @@ enum SessionFlag
 // IServer slot 77 SetInterfaceState(DAT_00673344, &word, 4) when DAT_0067ecd0 is set.
 void SetGameSessionFlags(unsigned mask, bool set);
 
-// FUN_004c8190 -- raw overwrite, no broadcast in retail either.
+// Raw overwrite, no broadcast in retail either.
 void AssignGameSessionFlags(unsigned value);
 
-// FUN_004c8110.
 bool TestGameSessionFlags(unsigned mask);

@@ -199,6 +199,7 @@ int UTFWalker::GetAttributes(const char* path, unsigned long baseValue) const
     return IsDirectoryRecord(node) ? 0x10 : 0;
 }
 
+// Retail: 0x06b717a0
 bool UTFWalker::IsValidHandle(unsigned long value) const
 {
     if (value == 0xFFFFFFFF)
@@ -213,6 +214,7 @@ bool UTFWalker::IsValidHandle(unsigned long value) const
     return false;
 }
 
+// Retail: 0x06b71790
 UTFHandle* UTFWalker::HandleFromValue(unsigned long value)
 {
     if (value == 0xFFFFFFFF)
@@ -241,6 +243,7 @@ UTFHandle* UTFWalker::Open(const char* path, unsigned long baseValue, unsigned l
     return AllocHandle(node);
 }
 
+// Retail: 0x06b719b0
 bool UTFWalker::CloseHandle(UTFHandle* handle)
 {
     if (handle != nullptr)

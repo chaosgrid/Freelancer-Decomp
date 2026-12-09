@@ -179,8 +179,9 @@ Genresult DACOM_API CDirectX9::CreateIB(unsigned int count, unsigned int** out,
     return hr;
 }
 
-// FUN_06d13002: Handle points at the caller's handle variable.
+// Handle points at the caller's handle variable.
 // RP8: FDirectX8::DestroyIB
+// Retail: 0x06d13002
 Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
 {
     IDirect3DDevice9* device = m_Device;
@@ -215,8 +216,8 @@ Genresult DACOM_API CDirectX9::DestroyIB(void** handle)
     return GR_OK;
 }
 
-// FUN_06d131b2.
 // RP8: FDirectX8::ResizeIB
+// Retail: 0x06d131b2
 Genresult DACOM_API CDirectX9::ResizeIB(void* a, unsigned int count)
 {
     Rp9IB* wrapper = static_cast<Rp9IB*>(a);
@@ -301,9 +302,9 @@ Genresult DACOM_API CDirectX9::LockIB(void* handle, unsigned int* offset, void**
 }
 
 // RP8: FDirectX8::UnlockIB
+// Retail: 0x06d13794
 Genresult DACOM_API CDirectX9::UnlockIB(void* handle)
 {
-    // FUN_06d13794.
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {
@@ -364,8 +365,8 @@ Genresult DACOM_API CDirectX9::SelectIB(void* handle, unsigned int baseVertexInd
     return GR_OK;
 }
 
-// FUN_06d13d23.
 // RP8: FDirectX8::GetIBCapacity
+// Retail: 0x06d13d23
 Genresult DACOM_API CDirectX9::GetIBCapacity(void* a, unsigned int* outCapacity)
 {
     Rp9IB* wrapper = ResolveIBHandle(a);
@@ -376,9 +377,9 @@ Genresult DACOM_API CDirectX9::GetIBCapacity(void* a, unsigned int* outCapacity)
 }
 
 // RP8: FDirectX8::IsIBValid
+// Retail: 0x06d13b69
 Genresult DACOM_API CDirectX9::IsIBValid(void* a)
 {
-    // FUN_06d13b69.
     if (a == nullptr)
         return GR_OK;
     Rp9IB* wrapper = ResolveIBHandle(a);
@@ -438,9 +439,10 @@ Genresult DACOM_API CDirectX9::CreateVB(unsigned int fvf, unsigned int count, un
     return hr;
 }
 
-// FUN_06d11db3. The argument points at the caller's handle variable: retail reads it, clears
+// The argument points at the caller's handle variable: retail reads it, clears
 // it, and only then tears the buffer down.
 // RP8: FDirectX8::DestroyVB
+// Retail: 0x06d11db3
 Genresult DACOM_API CDirectX9::DestroyVB(void** handle)
 {
     IDirect3DDevice9* device = m_Device;
@@ -519,7 +521,6 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
         Rp9Fdump(FDUMP_WARNING, 4136, "WARNING", "copy_vertices() called outside of device lifetime");
         return GR_GENERIC;
     }
-    // FUN_06d1228c.
     HRESULT hr = (HRESULT)0xFFFFFFFF;
     if (wrapper == nullptr)
         return (Genresult)hr;
@@ -568,10 +569,10 @@ Genresult DACOM_API CDirectX9::CopyVertices(void* handle, unsigned int* outOffse
 }
 
 // RP8: FDirectX8::LockVB
+// Retail: 0x06d126bb
 Genresult DACOM_API CDirectX9::LockVB(void* handle, unsigned int* offset, void** out,
                                       unsigned int count)
 {
-    // FUN_06d126bb.
     IDirect3DDevice9* device = m_Device;
     if (device == nullptr)
     {

@@ -29,7 +29,7 @@ void IVP_Controller_Detach_From_All_Cores(IVP_Controller* Controller, int SkipFi
     for (int i = static_cast<int>(Cores->n_elems) - 1; i >= 0; --i)
     {
         IVP_Core* Core = Cores->ElementAt(i);
-        Core->detach_controller(Controller); // FUN_06349110
+        Core->detach_controller(Controller);
         SimUnit = Core->OwningSimUnit;        // read after the detach
     }
 
@@ -47,12 +47,12 @@ void IVP_Controller_Detach_From_All_Cores(IVP_Controller* Controller, int SkipFi
 
     if (static_cast<int8_t>(SimUnit->State & 0xFF) < IVP_MT_NOT_SIM)
     {
-        SimUnit->update_cores_last_motion_time(); // FUN_063494f0
+        SimUnit->update_cores_last_motion_time();
     }
     else
     {
         IVP_Core* FirstCore = SimUnit->Cores.ElementAt(0);
-        SimUnit->revive_if_sleeping(FirstCore->Environment); // FUN_06349490
+        SimUnit->revive_if_sleeping(FirstCore->Environment);
     }
 }
 
@@ -72,12 +72,12 @@ void IVP_Controller_Wake_Or_Refresh_Associated_Sim_Unit(IVP_Controller* Controll
 
     if (static_cast<int8_t>(SimUnit->State & 0xFF) < IVP_MT_NOT_SIM)
     {
-        SimUnit->update_cores_last_motion_time(); // FUN_063494f0
+        SimUnit->update_cores_last_motion_time();
     }
     else
     {
         IVP_Core* UnitFirstCore = SimUnit->Cores.ElementAt(0);
-        SimUnit->revive_if_sleeping(UnitFirstCore->Environment); // FUN_06349490
+        SimUnit->revive_if_sleeping(UnitFirstCore->Environment);
     }
 }
 
@@ -139,18 +139,18 @@ void IVP_Controller_Reconcile_Associated_Cores(IVP_Environment* const* Environme
             PrevSimUnit = CurrentSimUnit;
         }
 
-        Core->register_controller(Controller); // FUN_06349180
+        Core->register_controller(Controller);
     }
 
     if (MergeHappened)
     {
-        PrevSimUnit->clear_controller_buckets(); // FUN_06348b80
-        PrevSimUnit->rebuild_controller_buckets(); // FUN_063487f0
+        PrevSimUnit->clear_controller_buckets();
+        PrevSimUnit->rebuild_controller_buckets();
     }
 
     if (MovementByteAcc < 8)
     {
-        PrevSimUnit->revive_if_sleeping(*EnvironmentPtrHolder); // FUN_06349490
+        PrevSimUnit->revive_if_sleeping(*EnvironmentPtrHolder);
     }
 }
 
@@ -204,7 +204,7 @@ IVP_Controller_Motion::IVP_Controller_Motion(IVP_Real_Object* InBody,
     Body = InBody;
     Core = InBody->core;
 
-    IVP_Controller_Manager_Add_Controller_To_Core(this, Core); // FUN_06349020
+    IVP_Controller_Manager_Add_Controller_To_Core(this, Core);
 }
 
 // FUN_06349020 (cdecl): IVP_Controller_Manager::add_controller_to_core, FUN_06349180 with no

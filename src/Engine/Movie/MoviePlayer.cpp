@@ -67,7 +67,8 @@ namespace
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 } // namespace
 
-// FUN_06ac1e50. Approach 0. Run() is inside this function; it returns while playback continues.
+// Approach 0. Run() is inside this function; it returns while playback continues.
+// Retail: 0x06ac1e50
 long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 {
 	long hr = 0;
@@ -324,7 +325,8 @@ Epilogue:
 // Helpers local to this file.
 namespace
 {
-    // LAB_06ac1cf0. Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
+    // Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
+    // Retail: 0x06ac1cf0
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     {
     	if (message <= WM_NCACTIVATE)

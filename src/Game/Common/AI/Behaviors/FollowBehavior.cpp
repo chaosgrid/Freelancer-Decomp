@@ -18,7 +18,7 @@
 #include <cmath>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// FUN_062ccaf0.
+// Retail: 0x062ccaf0
 CFollowBehavior::CFollowBehavior(int inTypeID)
     : CBaseFollowerBehavior(inTypeID)
     , m_FollowDistance(150.0f)
@@ -36,7 +36,7 @@ CFollowBehavior::CFollowBehavior(int inTypeID)
     m_LeaderLeftSystem = 0;
 }
 
-// Slot 3, FUN_062ccc80.
+// Retail: 0x062ccc80
 void CFollowBehavior::OnEngage()
 {
     CBaseFollowerBehavior::OnEngage();
@@ -49,7 +49,7 @@ void CFollowBehavior::OnEngage()
         WatchedObject(m_LeadWatcher));
 }
 
-// Slot 4, FUN_062ccce0.
+// Retail: 0x062ccce0
 void CFollowBehavior::OnDisengage()
 {
     CBaseFollowerBehavior::OnDisengage();
@@ -95,7 +95,7 @@ EvaluateResult CFollowBehavior::Evaluate(unsigned int context)
     return EVAL_SKIP;
 }
 
-// Slot 10, FUN_062cd3d0.
+// Retail: 0x062cd3d0
 bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     if (directiveOp != nullptr)

@@ -212,8 +212,8 @@ enum WinControlNotify
 // and FUN_0053e4a0 (RET 4), and nothing in the exe registers the face: names unknown.
 struct IDataViewOwner
 {
-    virtual void DataViewSlot0(unsigned a, unsigned b) = 0; // +0x00
-    virtual void DataViewSlot1(unsigned a) = 0;             // +0x04
+    virtual void DataViewSlot0(unsigned a, unsigned b) = 0;
+    virtual void DataViewSlot1(unsigned a) = 0;
 };
 
 // FUN_005a1340 (thiscall on HalfExtents, RET 4; WinControlChildren.cpp) -- the mesh's box via
@@ -232,31 +232,24 @@ class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
 public:
     // FUN_0059f860
     CWinControl();
-    // FUN_0059fa50
     ~CWinControl() override;
 
     // --- Win3D overrides ---
-    // slot 2 FUN_0043d950 -- returns this
+    // Returns this
     CWinControl* AsWinControl() override;
-    // slot 4 FUN_005a0340
     bool HitTest(Vector const* ray) override;
-    // slot 5 FUN_005a0880
     void SetPosition(Vector const* newPosition) override;
-    // slot 7 FUN_005a0950
     void SetOrientation(Matrix const* newOrientation) override;
-    // slot 10 FUN_0059fb60
     void Destroy() override;
-    // slot 13 FUN_005a0760
     void Draw() override;
-    // slot 19 FUN_005a0650
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 23 FUN_005a0840 -- 0xef01 show / 0xef02 hide
+    // 0xef01 show / 0xef02 hide
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
     // --- IDataViewOwner (vftable 0x005e5e38) ---
     // LAB_0053aaa0 -- no-op
     void DataViewSlot0(unsigned a, unsigned b) override;
-    // FUN_0053e4a0 -- no-op
+    // No-op
     void DataViewSlot1(unsigned a) override;
 
     // --- WinControl slots 28..44 ---
@@ -269,28 +262,20 @@ public:
     // caller is known: its purpose is unknown.
     virtual void SaveINI(FILE* file);
     virtual void Slot30(unsigned a);
-    // slot 31 (+0x7c) FUN_005a0250
     virtual void SetOffset(float x, float y, float z);
-    // slot 32 (+0x80) FUN_005a0300
     virtual void CaptureMouse();
-    // slot 33 (+0x84) FUN_005a0320
     virtual void ReleaseMouse();
     // slot 34 (+0x88) FUN_005a0530 -- feed the ToolTip with this control's tooltip id
     virtual void ShowToolTip();
-    // slot 35 (+0x8c) FUN_005a09d0
     virtual void RefreshAttachment();
-    // slot 36 (+0x90) FUN_005a0a70
     virtual bool GetHardpointTransform(char const* name, Transform* outXform);
-    // slot 37 (+0x94) FUN_005a0bc0
     virtual CWinControl* FindChild(char const* name);
     // slot 38 (+0x98) FUN_0059fbd0 -- MaterialPath is FUN_0059ec80's second argument.
     virtual void SetMesh(char const* path, char const* materialPath);
     // slot 39 (+0x9c) FUN_00401e90 -- no-op in every WinControl vftable; every Draw ends by
     // calling it
     virtual void PostDraw();
-    // slot 40 (+0xa0) FUN_005a1670
     virtual void GetAttachOrientation(Matrix* outOrientation);
-    // slot 41 (+0xa4) FUN_005a1750
     virtual void GetAttachPosition(Vector* outPosition);
     // slot 42 (+0xa8) FUN_005a13c0 -- property switch 1..11 (see WinControl.cpp). A and B
     // are dwords that are an int, a flag or a pointer depending on Msg.
@@ -304,9 +289,7 @@ public:
     void Disable() { SetProperty(WIN_PROP_DISABLE, 1, 0); }
     void Enable() { SetProperty(WIN_PROP_DISABLE, 0, 0); }
 
-    // slot 43 (+0xac) FUN_005a1380
     virtual void AddAttachOffset(Vector const* delta);
-    // slot 44 (+0xb0) FUN_00585090
     virtual bool NameEquals(char const* otherName);
 
     // FUN_005a06a0 (thiscall) -- with "DRAW STATIC CONTROLS" on and an instance bound, submit

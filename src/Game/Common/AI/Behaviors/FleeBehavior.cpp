@@ -10,9 +10,9 @@
 #include "FleeBehavior.h"
 #include "DockBehavior.h"     // DockBehavior::CopyDockOp (FUN_062c3590)
 #include "GotoBehavior.h"     // GotoBehavior::CopyGotoOp (FUN_062fe940)
-#include "Common/AISteer.h"          // HasReadyWeaponSlot (FUN_062eb910)
-#include "Common/SystemManager.h"    // SystemManager
-#include "DACOM/DACOM.h"                   // FDUMP
+#include "Common/AISteer.h"
+#include "Common/SystemManager.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdio>   // std::sprintf -- the dead diagnostics retail formats into stack buffers
 
@@ -85,14 +85,14 @@ bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 // The three loads slots 3/4/5/22 each open with (inlined in retail).
 void CFleeBehavior::RefreshDelegates()
 {
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];    // +0x17c
-    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];    // +0x190
-    m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[10];   // +0x19c
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];
+    m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[10];
 }
 
 // ============================================================================
-// Slot 5, LAB_062c70b0.
 // ============================================================================
+// Retail: 0x062c70b0
 int CFleeBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
@@ -104,7 +104,7 @@ int CFleeBehavior::OnEvaluateReadiness(float unused)
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     if (job.FleeWhenLeaderFleesStyle != 0)                                  // Sys+0x1950
     {
-        IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0
+        IObjRW* const watched = sys->FormationLeaders.GetCurrentLeader();
         if (watched != nullptr)
         {
             // GetBehaviorManager(obj)->m_CurrentBehaviorIndex == 4: the target is fleeing.
@@ -309,14 +309,14 @@ int CFleeBehavior::Perform()
     }
 
     m_FleeActive = 0;
-    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);                              // FUN_062d29a0
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
 // ============================================================================
-// Slot 3, LAB_062c7570.
 // ============================================================================
+// Retail: 0x062c7570
 void CFleeBehavior::OnEngage()
 {
     RefreshDelegates();
@@ -344,8 +344,9 @@ void CFleeBehavior::OnEngage()
 }
 
 // ============================================================================
-// Slot 4, LAB_062c7610. Restores the delegate's saved op when it is still the active directive.
+// Restores the delegate's saved op when it is still the active directive.
 // ============================================================================
+// Retail: 0x062c7610
 void CFleeBehavior::OnDisengage()
 {
     RefreshDelegates();
@@ -373,7 +374,7 @@ void CFleeBehavior::OnDisengage()
         if (m_DockDelegate == nullptr)
             return;
         m_DockDelegate->OnDisengage();
-        m_DockDelegate->ReleaseDirectiveTarget();                            // FUN_062d21c0
+        m_DockDelegate->ReleaseDirectiveTarget();
         IDirectiveInfo const* const current = m_BehaviorMgr->GetCurrentDirective();
         if (current != nullptr &&
             current->GetBehaviorID() == BEHAVIOR_DOCK &&
@@ -390,8 +391,8 @@ void CFleeBehavior::OnDisengage()
 }
 
 // ============================================================================
-// Slot 22, LAB_062c7710.
 // ============================================================================
+// Retail: 0x062c7710
 void CFleeBehavior::OnEvent(BehaviorManagerEvent const* event)
 {
     RefreshDelegates();

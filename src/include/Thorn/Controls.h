@@ -225,7 +225,7 @@ struct IFogControl : IDAComponent
     virtual Genresult DACOM_API GetPacked(ThornFog8* out) = 0;                       // 12
     // Modern raw-DWORD transport; original thirteen slots retain their indices.
     virtual Genresult DACOM_API SetRangeValue(const float* start, const float* end,
-                                              const float* density) = 0;             // 13 +0x34
+                                              const float* density) = 0;
 };
 
 // "1.11_IReverbControl" -- scene entities.

@@ -64,10 +64,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00445e20
 PropData::PropData()
     : Type(-1)
 {
-    // FUN_00445e20.
     Pos = {0.0f, 0.0f, 0.0f};
     MatrixSetIdentity(Orient);
 }
@@ -96,7 +96,7 @@ CObjectProp::~CObjectProp()
             DALib::g_Engine->DestroyInstance(*it);
         DALib::g_Engine->DestroyInstance(m_Instance);
     }
-    m_Scripts.Destroy(); // FUN_00555a90
+    m_Scripts.Destroy();
     if (m_Hardpoints != nullptr)
     {
         delete m_Hardpoints;
@@ -116,15 +116,15 @@ void CObjectProp::Update(double deltaSeconds)
     DALib::g_Engine->UpdateInstance(m_Instance, 2, AsOpaqueDword(delta));
 }
 
+// Retail: 0x00443870
 InstanceIndex CObjectProp::GetEngineInstance()
 {
-    // LAB_00443870.
     return m_Instance;
 }
 
+// Retail: 0x00446ac0
 void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
 {
-    // FUN_00446ac0.
     if (!IsPropTypeShown(m_Type))
         return;
     if (m_Detached != 0)
@@ -135,7 +135,7 @@ void CObjectProp::DrawOpaque(ICamera* /*Camera*/)
         Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
                           0);
     }
-    Owner->DrawObject(this); // FUN_0044af60
+    Owner->DrawObject(this);
 }
 
 void CObjectProp::DrawTranslucent(ICamera* camera)
@@ -150,9 +150,9 @@ void CObjectProp::DrawTranslucent(ICamera* camera)
     m_Flashlights.Draw(camera);
 }
 
+// Retail: 0x004464f0
 void CObjectProp::Load(PropData const& data)
 {
-    // FUN_004464f0.
     m_Name = data.Name;
     m_Type = data.Type;
     char const* templateObject = data.TemplateObject.c_str();
@@ -222,9 +222,9 @@ void CObjectProp::Load(PropData const& data)
     DALib::g_Engine->UpdateInstance(m_Instance, 0, nullptr);
 }
 
+// Retail: 0x00446160
 void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
 {
-    // FUN_00446160.
     PetalInterfaceDatabase::PetalRecord const* record =
         static_cast<PetalInterfaceDatabase::PetalRecord const*>(recordPtr);
     if (record == nullptr)
@@ -255,9 +255,9 @@ void CObjectProp::LoadPetal(void const* recordPtr, char const* templateObject)
     delete[] extras.Begin;
 }
 
+// Retail: 0x00446280
 unsigned CObjectProp::ResolveTemplate(char const* templateObject)
 {
-    // FUN_00446280.
     if (templateObject[0] != '$')
         return CreateID(templateObject);
 
@@ -301,9 +301,9 @@ unsigned CObjectProp::ResolveTemplate(char const* templateObject)
     return 0;
 }
 
+// Retail: 0x004467e0
 void CObjectProp::LoadLoadout(char const* loadoutName)
 {
-    // FUN_004467e0.
     Loadout::Map const* loadoutMap = Loadout::Get(CreateID(loadoutName));
     if (loadoutMap == nullptr)
     {
@@ -320,9 +320,9 @@ void CObjectProp::LoadLoadout(char const* loadoutName)
         AttachEquipment(&*it, m_Hardpoints);
 }
 
+// Retail: 0x004468f0
 void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summary)
 {
-    // FUN_004468f0.
     EquipDesc const* item = static_cast<EquipDesc const*>(itemPtr);
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(item->GetArchID());
     Archetype::ICliObj* companion = arch->Companion;
@@ -347,7 +347,6 @@ void CObjectProp::AttachEquipment(void const* itemPtr, CHardpointSummary* summar
                                              &MaterialEntries, nullptr);
     m_Attached.push_back(child);
 
-    // FUN_00406cd0.
     ArchetypeIndex archHandle = DALib::g_Engine->GetInstanceArchetype(child);
     Archetype::CliObjRecomputeLODPickExplicit(companion, reinterpret_cast<long>(archHandle),
                                               nullptr, false);

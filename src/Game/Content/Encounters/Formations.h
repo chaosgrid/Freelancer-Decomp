@@ -22,7 +22,7 @@ class INIReader;
 // FUN_06efc7a0 (thiscall on the matrix, no return): the 3x3 identity.
 void SetMatrixIdentity(Matrix* mat);
 
-struct FormationSlot           // retail 0x34 bytes
+struct FormationSlot
 {
     Vector Position;           // +0x00 "pos" / "pl_pos" x, y, z
     Matrix Orientation;        // +0x0c the loader always stores the identity
@@ -36,23 +36,23 @@ struct Formation               // map value, retail 0x44 bytes
     Matrix Orientation;        // +0x10 the loader leaves it identity
     std::vector<FormationSlot> Slots;   // +0x34 (alloc byte) / +0x38..+0x40
 
-    int CountPlayerSlots() const;                               // FUN_06efcac0
-    int CountShipSlots() const;                                 // FUN_06efcaf0
+    int CountPlayerSlots() const;
+    int CountShipSlots() const;
     // Slot position in world space: Orientation * slot + Position; zero vector when
     // the slot vector is unallocated or Index is out of range.
-    Vector GetSlotPosition(unsigned int index) const;          // FUN_06efcb20
+    Vector GetSlotPosition(unsigned int index) const;
     // Position as above plus Orientation * slot orientation; false (outputs untouched)
     // when the slot vector is unallocated or Index is out of range.
     bool GetSlotTransform(unsigned int index, Vector* outPosition,
-                          Matrix* outOrientation) const;       // FUN_06efcbe0
+                          Matrix* outOrientation) const;
     // No range check (retail).
-    bool IsPlayerSlot(int index) const;                         // FUN_06efccd0
+    bool IsPlayerSlot(int index) const;
 };
 
 // DAT_06fcf38c: map<formation nickname id, formation>; static init LAB_06efc9b0, atexit
 // FUN_06efc9e0.
 extern std::map<unsigned int, Formation> g_Formations;
 
-void __cdecl LoadFormation(INIReader* reader);                          // FUN_06efccf0
-void __cdecl ClearFormations();                                          // FUN_06efd070
-Formation* __cdecl FindFormation(unsigned int const* formationID);      // FUN_06efd1a0
+void __cdecl LoadFormation(INIReader* reader);
+void __cdecl ClearFormations();
+Formation* __cdecl FindFormation(unsigned int const* formationID);

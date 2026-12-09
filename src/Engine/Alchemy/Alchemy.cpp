@@ -31,9 +31,9 @@ namespace AlchemyImpl
     static const char g_MsgEndWithoutBegin[] =
         "You must call begin_draw method before call end_draw method.\n";
 
-    CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr; // DAT_06257914
-    CAlchemy::FnFilterCallback g_FilterCallback = nullptr; // DAT_06257910
-    IAlchemy* g_InitializedAlchemy = nullptr; // DAT_06257bb8
+    CAlchemy::FnUpdateCallback g_UpdateCallback = nullptr;
+    CAlchemy::FnFilterCallback g_FilterCallback = nullptr;
+    IAlchemy* g_InitializedAlchemy = nullptr;
 
     // Helpers local to this file.
     namespace
@@ -242,6 +242,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Save(filesys);
     }
 
+    // Retail: 0x062274b0
     Genresult DACOM_API CAlchemy::InsertNode(const char* name, IDAComponent* node,
                                                        unsigned long* outHash)
     {
@@ -253,6 +254,7 @@ namespace AlchemyImpl
         return m_NodeRegistry.Remove(hash);
     }
 
+    // Retail: 0x06228b00
     Genresult DACOM_API CAlchemy::EnumerateNodes(NodeLibraryEnumCallback callback, void* context)
     {
         return m_NodeRegistry.Enumerate(callback, context);
@@ -264,16 +266,19 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x062277e0
     Genresult DACOM_API CAlchemy::MakeUniqueName(const char* name, const char** out)
     {
         return m_NodeRegistry.MakeUniqueName(name, out);
     }
 
+    // Retail: 0x06227710
     Genresult DACOM_API CAlchemy::CreateNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.CreateByHash(hash, out);
     }
 
+    // Retail: 0x06227770
     Genresult DACOM_API CAlchemy::FindNodeByHash(unsigned long hash, IDAComponent** out)
     {
         return m_NodeRegistry.FindWithRef(hash, out);

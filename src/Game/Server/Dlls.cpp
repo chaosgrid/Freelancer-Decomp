@@ -31,9 +31,9 @@
 // Variables local to this file.
 namespace
 {
-    IClient* g_LoadedClientInterface = nullptr;          // .data:06d8f620
+    IClient* g_LoadedClientInterface = nullptr;
 
-    IChatClient* g_LoadedChatClientInterface = nullptr;  // .data:06d8f624
+    IChatClient* g_LoadedChatClientInterface = nullptr;
 
     // Retail keeps TWO pairs of client-interface pointers:
     //   .data:06d8f618  HMODULE of the client DLL (FUN_06d43340 / FUN_06d43390)
@@ -51,8 +51,9 @@ namespace
     // .text:06cef560; copy ctor 06cef580 and operator= 06cef5b0 copy that dword; `Server`,
     // ordinal 524, .data:06d8facc). The player table is the exported global `Players`.
 
-// FUN_06d43340. Retail keeps the module even when LoadLibraryA fails, and on success calls
+// Retail keeps the module even when LoadLibraryA fails, and on success calls
 // BOTH GetProcAddress results with no null test. Startup ignores the return value.
+// Retail: 0x06d43340
 IClient* Server_LoadClientDll(const char* modulePath) {
     g_ClientDll = LoadLibraryA(modulePath);
     if (!g_ClientDll)
@@ -66,9 +67,10 @@ IClient* Server_LoadClientDll(const char* modulePath) {
     return g_LoadedClientInterface;
 }
 
-// FUN_06d43390. Only the LOADED pair is cleared; Shutdown zeroes the live IClient, the
+// Only the LOADED pair is cleared; Shutdown zeroes the live IClient, the
 // live IChatClient is never zeroed in retail. Shutdown pushes an argument the body never
 // reads, so the port takes none.
+// Retail: 0x06d43390
 void Server_FreeClientDll() {
     if (!g_ClientDll)
         return;
@@ -78,12 +80,14 @@ void Server_FreeClientDll() {
     g_LoadedChatClientInterface = nullptr;
 }
 
-// FUN_06d433c0; sole caller Startup.
+// Sole caller Startup.
+// Retail: 0x06d433c0
 IChatClient* Server_GetLoadedChatClientInterface() {
     return g_LoadedChatClientInterface;
 }
 
-// FUN_06d433d0; sole caller Startup.
+// Sole caller Startup.
+// Retail: 0x06d433d0
 IClient* Server_GetLoadedClientInterface() {
     return g_LoadedClientInterface;
 }
@@ -100,10 +104,10 @@ char g_DllPath[0x104] = {0};
 
 // Controller node, 0x20 bytes.
 struct ControllerNode {
-    ControllerNode* Prev;        // +0x00
-    ControllerNode* Next;        // +0x04
+    ControllerNode* Prev;
+    ControllerNode* Next;
     IDLL* InterfacePtr;           // +0x08  CreateInstance result (Content.dll's IDLL)
-    HMODULE ModuleHandle;         // +0x0C
+    HMODULE ModuleHandle;
     float HeartbeatPeriod;        // +0x10  seconds between Heartbeat messages; < 0 = none
     float HeartbeatAccum;         // +0x14  time accumulated towards the next one
     unsigned int Flid;            // +0x18  unique controller ID
@@ -134,9 +138,9 @@ namespace
         return nullptr;
     }
 
-    unsigned int g_DeferredCount = 0;         // DAT_06d8f63c
+    unsigned int g_DeferredCount = 0;
 
-    unsigned int g_ControllerCount = 0;       // DAT_06d8f648
+    unsigned int g_ControllerCount = 0;
 
     void ListRemove(ControllerNode* node) {
         node->Prev->Next = node->Next;
@@ -172,7 +176,7 @@ namespace
     // here; the heartbeat walk (FUN_06d43680) does the real teardown next tick.
     std::list<ControllerNode*> g_DestroyPending;
 
-    unsigned int g_ReentrancyGuard = 0;       // DAT_06d8f764
+    unsigned int g_ReentrancyGuard = 0;
 } // namespace
 
 typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
@@ -191,10 +195,11 @@ namespace
     void Server_ControllerDrainDeferred();
 } // namespace
 
-// FUN_06d43680 (cdecl): the controller heartbeat walk, called every ElapseTime and once by
+// The controller heartbeat walk, called every ElapseTime and once by
 // the cleanup. First the queued Destroys are torn down (GetModuleFileNameA's result
 // unused), then, under the re-entrancy guard, every node with a period >= 0 accumulates dt
 // and gets 0x20 Heartbeat with the whole periods elapsed.
+// Retail: 0x06d43680
 void Server_TimerTick(float dt) {
     for (std::list<ControllerNode*>::iterator it = g_DestroyPending.begin();
          it != g_DestroyPending.end(); ++it) {

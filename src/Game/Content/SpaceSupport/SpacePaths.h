@@ -6,11 +6,11 @@
 // each lane is a leg of kind 0 between its two end rings, the free flight before / after the
 // lanes a leg of kind 1. The legs are NNPathLeg (MissionNNPath.h).
 //
-// Retail: Content.dll, TU53 (SpaceSupport's translation unit, 06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/PubAI.h"   // Vector
+#include "Common/PubAI.h"
 
 #include <list>
 #include <vector>
@@ -21,13 +21,13 @@ class CObjListDirective;      // ObjListDirective.h
 struct NNPathLeg;            // MissionNNPath.h
 struct TradeLaneRing;        // TradeLane.h
 
-// FUN_06f60e10 (cdecl): false when a space object (pub::System::ScanObjects around the
+// False when a space object (pub::System::ScanObjects around the
 // middle of the segment, radius max(length, 2000), type mask 0xfdff) lies closer to the
 // segment From-To than its radius (+ 600 for the types with bit 0 or 1 set); true otherwise
 // and whenever the solar detection of SpacePop is off.
 bool __cdecl IsSegmentClear(Vector const* from, Vector const* to, CSystemInfo* system);
 
-// FUN_06f60fc0 (cdecl): the objects of the system within reach of Center (ScanObjects radius
+// The objects of the system within reach of Center (ScanObjects radius
 // (1000 + Range) / 2, mask 0xfdff; an object counts when its centre is closer than
 // Range / 2 + its radius (+ 400 for the types with bit 0 or 1 set)). *OutCenter = the mean
 // of their centres (0 when none). True when there is at least one.
@@ -39,13 +39,13 @@ bool __cdecl FindObstacleCenter(unsigned int systemID, Vector center, float rang
 void __cdecl PickPointsAround(Vector const* center, float const* minRange, float maxRange,
                               Vector* outPoints);
 
-// FUN_06f62440 (cdecl): the ring of Rings nearest to Position; when Target is given and a
+// The ring of Rings nearest to Position; when Target is given and a
 // ring's plane (its -z axis through its position) separates Position from Target, the nearest
 // such ring instead (when its id is not 0).
 void __cdecl FindEntryRing(TradeLaneRing* out, Vector const* position,
                            std::vector<TradeLaneRing> const* rings, Vector const* target);
 
-// FUN_06f6cb60 (cdecl): *Reputation's affiliation has a [BaseFaction] entry at *BaseId
+// *Reputation's affiliation has a [BaseFaction] entry at *BaseId
 // (CContentBase::FindFaction; the base is not null-checked).
 bool __cdecl IsBaseOfAffiliation(int const* reputation, unsigned int const* baseID);
 

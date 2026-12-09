@@ -21,7 +21,6 @@ struct VisEffectArch;
 
 struct CThornPsys : CThornComponent
 {
-    // FUN_00453d70 (thiscall, RET 0xc).
     CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // FUN_00453e60 (thiscall, RET 4) -- the [VisEffect] named EffectName into +0x74, AddRef'd,
@@ -30,24 +29,24 @@ struct CThornPsys : CThornComponent
 
     // ICompoundControl (0x005cdc58 / 0x005cdc5c)
     Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_00453f00
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_00453f60
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl (0x005cdbcc..0x005cdbd8)
     Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453ec0
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00453ee0
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00454770
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00453f40
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // IPSysControl (0x005cdb48..0x005cdb58)
     Genresult DACOM_API Start() override;                                // 3  LAB_00453fb0
     Genresult DACOM_API StopEffect() override;                           // 4  LAB_00453fd0
     Genresult DACOM_API Tick(int deltaMs) override;                      // 5  LAB_00453ff0
-    Genresult DACOM_API SetSparam(float value) override;                 // 6  LAB_00454070
-    Genresult DACOM_API GetSparam(float* outValue) override;             // 7  LAB_004540a0
+    Genresult DACOM_API SetSparam(float value) override;
+    Genresult DACOM_API GetSparam(float* outValue) override;
 
     // identity tail
     void Stop() override;                                                // 14 FUN_00453e30
-    InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
+    InstanceIndex GetEngineInstance() override;
     void DrawEffects(ICamera* camera) override;                          // 18 LAB_00453e50
 
 private:
@@ -55,12 +54,12 @@ private:
     VisEffectArch* m_Vis;              // +0x74 the bound [VisEffect], own reference
     Csys m_Local;                       // +0x78 the entity frame Thorn set (no script-frame
                                       //       transform: position +0x78, orientation +0x84)
-    float m_Sparam;                     // +0xa8
+    float m_Sparam;
 };
 
 struct CThornPlayerEnginePsys : CThornComponent
 {
-    // FUN_004540c0 (thiscall, RET 0xc) -- base ctor, +0x6c = 0.
+    // Base ctor, +0x6c = 0.
     CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* inOwner,
                            ThornEntitySnap const* desc);
 
@@ -68,12 +67,12 @@ struct CThornPlayerEnginePsys : CThornComponent
     Genresult DACOM_API Start() override;                                // 3  LAB_00454150
     Genresult DACOM_API StopEffect() override;                           // 4  LAB_00454170
     Genresult DACOM_API SetSparam(float value) override;                 // 6  LAB_004541a0
-    Genresult DACOM_API GetSparam(float* outValue) override;             // 7  LAB_004541d0
+    Genresult DACOM_API GetSparam(float* outValue) override;
 
     // identity tail
-    void Stop() override;                                                // 14 LAB_00454130
-    InstanceIndex GetEngineInstance() override;                                  // 17 LAB_00454140
+    void Stop() override;
+    InstanceIndex GetEngineInstance() override;
 
 private:
-    float m_Sparam; // +0x6c
+    float m_Sparam;
 };

@@ -66,19 +66,19 @@ namespace AlchemyImpl
         return a;
     }
 
-    // [1] 06242980.
+    // Retail: 0x06242980
     static double RampSingleLinear(float a, float b, float t)
     {
         return ((double)b - a) * t + a;
     }
 
-    // [2] 062429a0.
+    // Retail: 0x062429a0
     static double RampSingleEaseIn(float a, float b, float t)
     {
         return ((double)b - a) * ((double)t * t) + a;
     }
 
-    // [3] 062429c0.
+    // Retail: 0x062429c0
     static double RampSingleEaseOut(float a, float b, float t)
     {
         const double oneMinusT = (double)RAMP_ONE - t;
@@ -86,7 +86,7 @@ namespace AlchemyImpl
         return ((double)b - a) * w + a;
     }
 
-    // [4] 062429f0.
+    // Retail: 0x062429f0
     static double RampSingleSmooth(float a, float b, float t)
     {
         const double w = ((double)RAMP_THREE - ((double)t + t)) * t * t;
@@ -181,7 +181,7 @@ namespace AlchemyImpl
         return RampColorBlend(a, b, (double)RAMP_ONE - oneMinusT * oneMinusT);
     }
 
-    // [4] 06241e80: W = (3 - (T + T)) * T * T.
+    // Retail: 0x06241e80
     static unsigned long RampColorSmooth(unsigned long a, unsigned long b, float t)
     {
         return RampColorBlend(
@@ -320,7 +320,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06242810.
+    // Retail: 0x06242810
     Genresult DACOM_API CRampSingle::CopyFrom(IRampSingle* other)
     {
         Reset();
@@ -351,7 +351,8 @@ namespace AlchemyImpl
         }
     }
 
-    // 06208c90: inserts after keys of equal time (see UpperBound); returns the index.
+    // Inserts after keys of equal time (see UpperBound); returns the index.
+    // Retail: 0x06208c90
     int DACOM_API CRampSingle::AddKey(float time, const float* value)
     {
         const int index = m_Keys.UpperBound(time);
@@ -360,7 +361,8 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 06208d80. No bounds check.
+    // No bounds check.
+    // Retail: 0x06208d80
     Genresult DACOM_API CRampSingle::RemoveKey(int index)
     {
         m_Keys.EraseAt(index);
@@ -368,8 +370,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06242b10. No guard for an empty ramp: retail reads key 0 unconditionally. Every
+    // No guard for an empty ramp: retail reads key 0 unconditionally. Every
     // compare is ordered: an unordered time falls through to the cached segment.
+    // Retail: 0x06242b10
     double DACOM_API CRampSingle::Eval(float time)
     {
         if (time <= m_Keys.At(0).Time)
@@ -418,21 +421,21 @@ namespace AlchemyImpl
         return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
     }
 
-    // 06208e00.
+    // Retail: 0x06208e00
     Genresult DACOM_API CRampSingle::GetKeyTime(int index, float* out)
     {
         *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
-    // 06208e20.
+    // Retail: 0x06208e20
     Genresult DACOM_API CRampSingle::GetKeyValue(int index, float* out)
     {
         *out = m_Keys.At(index).Value;
         return GR_OK;
     }
 
-    // 06208e40.
+    // Retail: 0x06208e40
     Genresult DACOM_API CRampSingle::SetKeyTime(int index, float time, int* outNewIndex)
     {
         const int newIndex = m_Keys.Reposition(index, time);
@@ -441,14 +444,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 062090f0. No eval-cache reset.
+    // No eval-cache reset.
+    // Retail: 0x062090f0
     Genresult DACOM_API CRampSingle::SetKeyValue(int index, const float* value)
     {
         m_Keys.At(index).Value = *value;
         return GR_OK;
     }
 
-    // 06209110: [+4].
+    // Retail: 0x06209110
     unsigned long DACOM_API CRampSingle::GetMode()
     {
         return m_Mode;
@@ -463,19 +467,22 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06209120: LastIndex + 1.
+    // LastIndex + 1.
+    // Retail: 0x06209120
     int DACOM_API CRampSingle::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
-    // 06209130: Out is not written.
+    // Out is not written.
+    // Retail: 0x06209130
     Genresult DACOM_API CRampSingle::GetKeyFactoryName(const char** /*Out*/)
     {
         return RAMP_NO_KEY_FACTORY;
     }
 
-    // 06209210, called only by the factory.
+    // Called only by the factory.
+    // Retail: 0x06209210
     Genresult DACOM_API CRampSingle::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
@@ -507,14 +514,15 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    // 0620ab00.
+    // Retail: 0x0620ab00
     unsigned long DACOM_API CRampColor::AddRef()
     {
         ++m_RefCount;
         return m_RefCount;
     }
 
-    // 0620ab10: the FxRampSingle Release shape.
+    // The FxRampSingle Release shape.
+    // Retail: 0x0620ab10
     unsigned long DACOM_API CRampColor::Release()
     {
         if (!DacomReleaseReachesZero(m_RefCount))
@@ -530,7 +538,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06241ae0: the packed value round-trips through RGB floats, as in retail.
+    // The packed value round-trips through RGB floats, as in retail.
+    // Retail: 0x06241ae0
     Genresult DACOM_API CRampColor::CopyFrom(IRampColor* other)
     {
         Reset();
@@ -560,7 +569,8 @@ namespace AlchemyImpl
         }
     }
 
-    // 062098e0: pack the RGB floats (RampPackRGB), then the AddKeyPacked body.
+    // Pack the RGB floats (RampPackRGB), then the AddKeyPacked body.
+    // Retail: 0x062098e0
     int DACOM_API CRampColor::AddKey(float time, const float* rgb)
     {
         const unsigned long packed = RampPackRGB(rgb);
@@ -570,7 +580,8 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 06209400: the FxRampSingle RemoveKey body.
+    // The FxRampSingle RemoveKey body.
+    // Retail: 0x06209400
     Genresult DACOM_API CRampColor::RemoveKey(int index)
     {
         m_Keys.EraseAt(index);
@@ -578,7 +589,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06242410: EvalPacked through the vtable.
+    // EvalPacked through the vtable.
+    // Retail: 0x06242410
     float* DACOM_API CRampColor::EvalRGB(float* out, float time)
     {
         const unsigned long packed = EvalPacked(time);
@@ -634,14 +646,15 @@ namespace AlchemyImpl
         return m_Interpolator(m_Keys.At(index).Value, m_Keys.At(index + 1).Value, u);
     }
 
-    // 06209480.
+    // Retail: 0x06209480
     Genresult DACOM_API CRampColor::GetKeyTime(int index, float* out)
     {
         *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
-    // 062099f0: the stored packed value unpacked into three floats.
+    // The stored packed value unpacked into three floats.
+    // Retail: 0x062099f0
     Genresult DACOM_API CRampColor::GetKeyRGB(int index, float* out)
     {
         RampUnpackRGB(m_Keys.At(index).Value, out);
@@ -657,14 +670,14 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06209a70.
+    // Retail: 0x06209a70
     Genresult DACOM_API CRampColor::SetKeyRGB(int index, const float* rgb)
     {
         m_Keys.At(index).Value = RampPackRGB(rgb);
         return GR_OK;
     }
 
-    // 06209790.
+    // Retail: 0x06209790
     unsigned long DACOM_API CRampColor::GetMode()
     {
         return m_Mode;
@@ -679,19 +692,21 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 062097a0.
+    // Retail: 0x062097a0
     int DACOM_API CRampColor::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
-    // 062097b0: Out is not written.
+    // Out is not written.
+    // Retail: 0x062097b0
     Genresult DACOM_API CRampColor::GetKeyFactoryName(const char** /*Out*/)
     {
         return RAMP_NO_KEY_FACTORY;
     }
 
-    // 06209310: the AddKey body over a caller-packed value.
+    // The AddKey body over a caller-packed value.
+    // Retail: 0x06209310
     int DACOM_API CRampColor::AddKeyPacked(float time, const unsigned long* packed)
     {
         const int index = m_Keys.UpperBound(time);
@@ -700,14 +715,14 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 062094a0.
+    // Retail: 0x062094a0
     Genresult DACOM_API CRampColor::GetKeyPacked(int index, unsigned long* out)
     {
         *out = m_Keys.At(index).Value;
         return GR_OK;
     }
 
-    // 06209770.
+    // Retail: 0x06209770
     Genresult DACOM_API CRampColor::SetKeyPacked(int index, const unsigned long* packed)
     {
         m_Keys.At(index).Value = *packed;
@@ -843,7 +858,6 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 062076f0 / 06206f40.
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::RemoveKey(int index)
     {
@@ -919,7 +933,6 @@ namespace AlchemyImpl
         return floorValue * (one - w) + (double)nextValue * w;
     }
 
-    // 06207880 / 062070d0.
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyTime(int index, float* out)
     {
@@ -948,7 +961,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06207b70 / 062073c0.
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::SetKeyValue(int index, IDAComponent* child)
     {
@@ -968,7 +980,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06207bb0 / 06207400.
     template <typename TraitsType>
     unsigned long DACOM_API CNestedSingleRamp<TraitsType>::GetMode()
     {
@@ -983,14 +994,12 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06207bd0 / 06207420.
     template <typename TraitsType>
     int DACOM_API CNestedSingleRamp<TraitsType>::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
-    // 06209b40 / 06209b60.
     template <typename TraitsType>
     Genresult DACOM_API CNestedSingleRamp<TraitsType>::GetKeyFactoryName(const char** out)
     {
@@ -1046,7 +1055,8 @@ namespace AlchemyImpl
         }
     }
 
-    // 0620ae40: "1.11_IRampColorRamp", then "1.11_IDAComponent".
+    // "1.11_IRampColorRamp", then "1.11_IDAComponent".
+    // Retail: 0x0620ae40
     Genresult DACOM_API CRampColorRamp::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, Iids::g_RampColorRamp) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -1059,14 +1069,14 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    // 0620aef0.
+    // Retail: 0x0620aef0
     unsigned long DACOM_API CRampColorRamp::AddRef()
     {
         ++m_RefCount;
         return m_RefCount;
     }
 
-    // 0620af00.
+    // Retail: 0x0620af00
     unsigned long DACOM_API CRampColorRamp::Release()
     {
         if (!DacomReleaseReachesZero(m_RefCount))
@@ -1075,7 +1085,7 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // 06207ca0.
+    // Retail: 0x06207ca0
     Genresult DACOM_API CRampColorRamp::Reset()
     {
         ReleaseChildren();
@@ -1119,7 +1129,7 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 06207ea0.
+    // Retail: 0x06207ea0
     Genresult DACOM_API CRampColorRamp::RemoveKey(int index)
     {
         IRampColor* child = m_Keys.At(index).Value;
@@ -1227,10 +1237,11 @@ namespace AlchemyImpl
         return out;
     }
 
-    // 06241320: the same search with child->EvalPacked(Inner) (child +0x20). Retail weights
+    // The same search with child->EvalPacked(Inner) (child +0x20). Retail weights
     // the two children by ftol(InnerTime * 255), not the segment's U, with no mode switch, and
     // blends from next towards floor (FL_FIX_FX_COLOR_RAMP_WEIGHT uses the eased segment weight
     // from floor to next, as EvalRGB does).
+    // Retail: 0x06241320
     unsigned long DACOM_API CRampColorRamp::EvalPacked(float outerTime, float innerTime)
     {
         if (outerTime <= m_Keys.At(0).Time)
@@ -1306,14 +1317,15 @@ namespace AlchemyImpl
                ((unsigned long)blue & 0xFF);
     }
 
-    // 062080f0.
+    // Retail: 0x062080f0
     Genresult DACOM_API CRampColorRamp::GetKeyTime(int index, float* out)
     {
         *out = m_Keys.At(index).Time;
         return GR_OK;
     }
 
-    // 06208110: AddRef unchecked.
+    // AddRef unchecked.
+    // Retail: 0x06208110
     Genresult DACOM_API CRampColorRamp::GetKeyValue(int index, IRampColor** out)
     {
         IRampColor* child = m_Keys.At(index).Value;
@@ -1322,7 +1334,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06208130.
+    // Retail: 0x06208130
     Genresult DACOM_API CRampColorRamp::SetKeyTime(int index, float time, int* outNewIndex)
     {
         *outNewIndex = m_Keys.Reposition(index, time);
@@ -1347,40 +1359,40 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06208420.
+    // Retail: 0x06208420
     unsigned long DACOM_API CRampColorRamp::GetMode()
     {
         return m_Mode;
     }
 
-    // 06208430.
+    // Retail: 0x06208430
     Genresult DACOM_API CRampColorRamp::SetMode(unsigned long mode)
     {
         m_Mode = mode;
         return GR_OK;
     }
 
-    // 06208440.
+    // Retail: 0x06208440
     int DACOM_API CRampColorRamp::GetKeyCount()
     {
         return m_Keys.Count();
     }
 
-    // 06209b50.
+    // Retail: 0x06209b50
     Genresult DACOM_API CRampColorRamp::GetKeyFactoryName(const char** out)
     {
         *out = "FxRampColor";
         return GR_OK;
     }
 
-    // 06207c90.
+    // Retail: 0x06207c90
     Genresult DACOM_API CRampColorRamp::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
     }
 
-    // 06208450.
+    // Retail: 0x06208450
     Genresult DACOM_API CRampColorRamp::CreateKeyValue(IDAComponent** out)
     {
         const char* name = nullptr;
@@ -1399,7 +1411,8 @@ namespace AlchemyImpl
         return manager->CreateInstance(&desc, reinterpret_cast<void**>(out));
     }
 
-    // FUN_06208bc0: operator_new(0x2C), not null-checked.
+    // operator_new(0x2C), not null-checked.
+    // Retail: 0x06208bc0
     void MakeRampSingle(float value, IRampSingle** out)
     {
         CRampSingle* ramp = new CRampSingle();
@@ -1408,7 +1421,8 @@ namespace AlchemyImpl
         *out = ramp;
     }
 
-    // FUN_06209240: the same over FxRampColor.
+    // The same over FxRampColor.
+    // Retail: 0x06209240
     void MakeRampColor(const float* rgb, IRampColor** out)
     {
         CRampColor* ramp = new CRampColor();
@@ -1476,7 +1490,8 @@ namespace AlchemyImpl
         }
     }
 
-    // 0620ab50: {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
+    // {"1.11_IAnimatedSingle", "1.11_IDAComponent"}.
+    // Retail: 0x0620ab50
     Genresult DACOM_API CFXAnimatedSingle::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedSingle) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -1505,8 +1520,9 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // 06242ec0: with a track, erase [begin, end) -- end = begin, the buffer is kept.
+    // With a track, erase [begin, end) -- end = begin, the buffer is kept.
     // LoopType and Weight are untouched.
+    // Retail: 0x06242ec0
     Genresult DACOM_API CFXAnimatedSingle::Reset()
     {
         if (m_Track != nullptr)
@@ -1514,8 +1530,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06242f30: the time scratch slot is not re-zeroed per key; SetLoopType's failure
+    // The time scratch slot is not re-zeroed per key; SetLoopType's failure
     // is ignored.
+    // Retail: 0x06242f30
     Genresult DACOM_API CFXAnimatedSingle::CopyFrom(IFxAnimatedSingle* other)
     {
         Reset();
@@ -1539,7 +1556,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06243000: 0 without a track or with a null begin, else (end - begin) / 16.
+    // 0 without a track or with a null begin, else (end - begin) / 16.
+    // Retail: 0x06243000
     int DACOM_API CFXAnimatedSingle::GetKeyCount()
     {
         if (m_Track == nullptr)
@@ -1554,14 +1572,15 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06242fe0.
+    // Retail: 0x06242fe0
     Genresult DACOM_API CFXAnimatedSingle::GetWeight(float* out)
     {
         *out = m_Weight;
         return GR_OK;
     }
 
-    // FUN_06243280: operator_new(0x14), LoopType 0, empty vector, stored at [this+8].
+    // operator_new(0x14), LoopType 0, empty vector, stored at [this+8].
+    // Retail: 0x06243280
     void CFXAnimatedSingle::EnsureTrack()
     {
         if (m_Track == nullptr)
@@ -1571,7 +1590,7 @@ namespace AlchemyImpl
         }
     }
 
-    // 06243030.
+    // Retail: 0x06243030
     int DACOM_API CFXAnimatedSingle::AddKey(float time, const float* value)
     {
         EnsureTrack();
@@ -1583,9 +1602,10 @@ namespace AlchemyImpl
         return m_Track->InsertKey(key);
     }
 
-    // FUN_06246780: the insertion index is the first key with NewTime <= key time
+    // The insertion index is the first key with NewTime <= key time
     // (unordered keeps scanning), so a new key lands before keys of the same time. The
     // rest is the VC6 vector insert-one (grow to size + max(size, 1)).
+    // Retail: 0x06246780
     int CFXAnimatedSingle::Track::InsertKey(const Key& key)
     {
         const int count = (int)m_Keys.size();
@@ -1596,14 +1616,15 @@ namespace AlchemyImpl
         return index;
     }
 
-    // 06243080: no track check and no bounds check.
+    // No track check and no bounds check.
+    // Retail: 0x06243080
     Genresult DACOM_API CFXAnimatedSingle::RemoveKey(int index)
     {
         m_Track->m_Keys.erase(m_Track->m_Keys.begin() + index);
         return GR_OK;
     }
 
-    // 062430e0.
+    // Retail: 0x062430e0
     double DACOM_API CFXAnimatedSingle::Eval(float time)
     {
         if (m_Track == nullptr)
@@ -1611,7 +1632,8 @@ namespace AlchemyImpl
         return m_Track->Eval(time);
     }
 
-    // 06243100: no bounds check.
+    // No bounds check.
+    // Retail: 0x06243100
     Genresult DACOM_API CFXAnimatedSingle::GetKeyTime(int index, float* out)
     {
         if (m_Track == nullptr)
@@ -1623,7 +1645,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06243130.
+    // Retail: 0x06243130
     Genresult DACOM_API CFXAnimatedSingle::GetKeyValue(int index, float* out)
     {
         float triple[3] = {0.0f, 0.0f, 0.0f};
@@ -1640,7 +1662,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 062431a0.
+    // Retail: 0x062431a0
     Genresult DACOM_API CFXAnimatedSingle::SetKeyTime(int index, float time, int* outNewIndex)
     {
         if (m_Track == nullptr)
@@ -1649,7 +1671,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 062431d0.
+    // Retail: 0x062431d0
     Genresult DACOM_API CFXAnimatedSingle::SetKeyValue(int index, const float* value)
     {
         if (m_Track == nullptr)
@@ -1661,7 +1683,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06243210.
+    // Retail: 0x06243210
     Genresult DACOM_API CFXAnimatedSingle::SetLoopType(unsigned long loopType)
     {
         if (m_Track == nullptr)
@@ -1670,7 +1692,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06243230.
+    // Retail: 0x06243230
     Genresult DACOM_API CFXAnimatedSingle::GetLoopType(unsigned long* out)
     {
         if (m_Track == nullptr)
@@ -1682,7 +1704,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // 06243260.
+    // Retail: 0x06243260
     Genresult DACOM_API CFXAnimatedSingle::ComputeSlopes(unsigned long mode)
     {
         if (m_Track == nullptr)
@@ -1956,7 +1978,6 @@ namespace AlchemyImpl
 
     // ---- CFXAnimatedTransform (vtable 0x0624bbb8) ------------------------------------------
 
-    // DAT_062575e8.
     const float CFXAnimatedTransform::s_ChannelDefaults[CFXAnimatedTransform::CHANNEL_COUNT] = {
         0.0f, 0.0f, 0.0f, // Translate X/Y/Z
         0.0f, 0.0f, 0.0f, // Rotate X/Y/Z (degrees)
@@ -1989,7 +2010,8 @@ namespace AlchemyImpl
         Reset();
     }
 
-    // 0620b910: the QI table walk over {"1.11_IAnimatedTransform", "1.11_IDAComponent"}.
+    // The QI table walk over {"1.11_IAnimatedTransform", "1.11_IDAComponent"}.
+    // Retail: 0x0620b910
     Genresult DACOM_API CFXAnimatedTransform::QueryInterface(const char* iid, void** out)
     {
         if (Iids::EqualNoNullTest(iid, Iids::g_AnimatedTransform) || Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -2011,7 +2033,7 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // +0xC FUN_062436a0.
+    // Retail: 0x062436a0
     Genresult DACOM_API CFXAnimatedTransform::Reset()
     {
         unsigned long index = 0;

@@ -351,7 +351,7 @@ public:
         return 1;
     }
 
-    // +0x044  0x06d8f070.
+    // Retail: 0x06d8f070
     void DisconnectClient(unsigned int clientID) override {
         (void)clientID;
         g_ClientPumpStarted = false;

@@ -1048,7 +1048,8 @@ namespace
     }
 
     // 0x36 REQCOLLISIONGROUPS. Retail's sender splices the caller's list into the payload with
-    // FUN_06d8f710; its receiver passes packet+0x20, because the payload is the list object.
+    // Its receiver passes packet+0x20, because the payload is the list object.
+    // Retail: 0x06d8f710
     bool MarshalReqCollisionGroups(CClientRequestCollisionGroupsPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
         const std::list<CollisionGroupDesc>& source =
@@ -1056,7 +1057,7 @@ namespace
 
         // Walks the caller's list directly into the list the packet constructor built; each
         // value travels as 8 raw bytes.
-        packet.AssignGroups(source);                                       // FUN_06d8f710
+        packet.AssignGroups(source);
         return true;
     }
 

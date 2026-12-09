@@ -39,8 +39,9 @@ namespace
         std::memcpy(copy, newStr, len);
     }
 
-    // FUN_066f1b80: owned-interface-pointer swap -- AddRef the new pointer before
+    // Owned-interface-pointer swap -- AddRef the new pointer before
     // Release-ing the old one.
+    // Retail: 0x066f1b80
     void FlmAssignInterface(unsigned long* slot, IDAComponent* newIface)
     {
         IDAComponent* old = reinterpret_cast<IDAComponent*>((slot[1]));
@@ -108,8 +109,9 @@ namespace
         return result != 0 && bytesRead == size;
     }
 
-    // FUN_066f30a0: required filesystem; only a successful four-byte read
+    // Required filesystem; only a successful four-byte read
     // publishes the caller output. The property decoder is a separate function.
+    // Retail: 0x066f30a0
     Genresult FlmReadPackedWord(IFileSystem* fileSystem, const char* path,
                                 unsigned long* outValue)
     {
@@ -138,7 +140,8 @@ namespace
         return 0;
     }
 
-    // FUN_066f29b0: field0 deliberately falls through to field1.
+    // field0 deliberately falls through to field1.
+    // Retail: 0x066f29b0
     void FlmPackTwoBitField(unsigned long* inOutWord, unsigned long value, int fieldIndex)
     {
         if (fieldIndex == 0)
@@ -175,8 +178,9 @@ namespace
         return result != 0 && bytesWritten == size;
     }
 
-    // FUN_066f3160: UTF create/write descriptor; the third argument is
+    // UTF create/write descriptor; the third argument is
     // the caller's four-byte buffer, passed unchanged through Write.
+    // Retail: 0x066f3160
     unsigned long FlmWriteSmallConfigValue(IFileSystem* fileSystem, const char* path,
                                             const unsigned long* value)
     {
@@ -251,8 +255,9 @@ namespace
             count, indices, indexSpan, 0);
     }
 
-    // LAB_066f3370: same draw core, with inline granted-FVF fill in retail.
+    // Same draw core, with inline granted-FVF fill in retail.
     // FlmFillMeshAndDraw preserves that complete calculation and call sequence.
+    // Retail: 0x066f3370
     Genresult SubmitRpDrawGeometry(IRPDraw* rpDraw, IRenderPipeline* pipeline, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long prim, unsigned long start, unsigned long count,
                                  unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
@@ -397,7 +402,8 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
                              indexSpan, flags);
 }
 
-// FUN_066f3ca0: only the first payload word of each typed block is cleared.
+// Only the first payload word of each typed block is cleared.
+// Retail: 0x066f3ca0
 FlmMaterialParamDesc* FlmMaterialParamDesc::Construct()
 {
     Type0 = 0;
@@ -428,8 +434,9 @@ void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, c
     FlmSetDescriptorSubBlockValue(&Type2, type, maximumValue);
 }
 
-// FUN_066f3cd0: borrowed header clear, then typed resource cleanup in
+// Borrowed header clear, then typed resource cleanup in
 // reverse order. RAII keeps earlier subblocks on the retail EH path.
+// Retail: 0x066f3cd0
 void FlmMaterialParamDesc::Reset()
 {
     Path = 0;
@@ -446,8 +453,9 @@ void FlmMaterialParamDesc::Reset()
     ReleaseSubBlock third{&Type2};
 }
 
-// FUN_066f1fc0 (thiscall): the typed load result is committed through Slot26 only
+// The typed load result is committed through Slot26 only
 // after successful I/O. Type6/default cases still commit their zero value.
+// Retail: 0x066f1fc0
 bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry,
                                           unsigned long index)
 {
@@ -506,7 +514,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
     return true;
 }
 
-// FUN_066f24a0 (thiscall).
+// Retail: 0x066f24a0
 bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                               unsigned long index)
 {
@@ -820,9 +828,9 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
     return result;
 }
 
+// Retail: 0x066f15d0
 Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
-    // 066f15d0.
     Setup();
     Bind(nullptr);
     const Genresult verify = PipelineVerifyState(m_Pipeline);
@@ -911,6 +919,7 @@ Genresult DACOM_API CMaterialImpl::GetPassCount(int* out)
     return GR_OK;
 }
 
+// Retail: 0x066f2d80
 Genresult DACOM_API CMaterialImpl::GetRenderFlags(unsigned long* out)
 {
     *out = 8; // 066f2d80: Backdrop / Starsphere, Glass, PlanetWater and Shadow; no alpha bit
@@ -1015,11 +1024,13 @@ Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* 
     return GR_OK; // Independent of Slot26's result, as in retail.
 }
 
+// Retail: 0x066fad90
 Genresult __thiscall CMaterialImpl::InitializeFromDescriptor(void* /*Arg*/)
 {
     return GR_OK;
 }
 
+// Retail: 0x066fad90
 Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
 {
     return GR_OK;
@@ -1116,6 +1127,7 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     return true;
 }
 
+// Retail: 0x066f2ad0
 Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
     void* raw = GetParameterAddress(index);
@@ -1176,7 +1188,7 @@ void CMaterialImpl::RecomputeOpacityFlags()
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
         return;
-    int actualFormat = PixelFormatFromD3D(0); // FUN_06700690(0)
+    int actualFormat = PixelFormatFromD3D(0);
     const unsigned long handle = m_TextureBlock[2];
     if (handle == 0)
         return;
@@ -1200,6 +1212,7 @@ unsigned long __thiscall CMaterialImpl::GetParameterTable(void** outBase)
     return 0;
 }
 
+// Retail: 0x066fad90
 void* __thiscall CMaterialImpl::GetParameterAddress(unsigned long /*Index*/)
 {
     return nullptr;

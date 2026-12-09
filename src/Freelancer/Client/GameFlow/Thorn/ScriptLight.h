@@ -26,7 +26,7 @@ struct GFLightWrapper;
 // (FUN_00452fa0), emptied by its release slot (LAB_00453100) and enumerated by the room's
 // per-frame light list (FUN_0044b450 through FUN_00452f70 / FUN_00452f80).
 
-// FUN_00452f70 -- the registry's capacity, 0x40.
+// The registry's capacity, 0x40.
 int GFLightRegistryCount();
 
 // FUN_00452f80 -- the wrapper in slot Index when its enable byte is exactly 1, else null.
@@ -54,8 +54,8 @@ class Csys;
 // lights (FUN_00452fa0) and the room's own lights (FUN_004496b0, RoomControl+0xe4) are these.
 struct GFLightWrapper
 {
-    CEngineLight* Light;     // +0x00
-    unsigned char Group;     // +0x04
+    CEngineLight* Light;
+    unsigned char Group;
 };
 
 // FUN_00556fd0(Frame, Source, Direction, Group): operator new(8) zeroed, then the engine light
@@ -69,14 +69,14 @@ GFLightWrapper* GFLightWrapperCreate(Csys const* frame12, D3DLight8 const* sourc
 // *Field nulled.
 void GFLightWrapperDestroy(GFLightWrapper** field);
 
-// FUN_005586f0 (cdecl) -- how strongly a light reaches Pos3, for the nearest-light pick.
+// How strongly a light reaches Pos3, for the nearest-light pick.
 // Directional: 3.0, taken. Range 0: 0, not taken. Point: 2 - dist^2/range^2. Spot: the same,
 // unless Pos3 lies outside the half cone (cos(Phi/2)), when the cosine of the angle replaces
 // the 2. Radius is passed by retail and never read.
 bool GFLightScore(D3DLight8 const* light, Vector const* lightPos3, Vector const* dir3,
                   float const* pos3, float radius, float* outScore);
 
-// FUN_00557170 (cdecl) -- every wrapper of List that holds a light of this Group and scores,
+// Every wrapper of List that holds a light of this Group and scores,
 // inserted into OutLights / OutScores from the highest score down; *InOutCount comes in as the
 // number of entries to clear and leaves as the count, cut to MaxCount at the end.
 void GFLightsSelectNearest(GFLightWrapper* const* list, int count, float const* pos3,
@@ -96,25 +96,25 @@ struct CThornLight : CThornComponent
 
     // ICompoundControl (0x005cd550 / 0x005cd554)
     Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_004531e0
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_004532d0
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl (0x005cd4c4..0x005cd4d0)
     Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453130
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00453150
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00453280
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_004532b0
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // ID3DLightControl (0x005cd464..0x005cd478)
     Genresult DACOM_API SetOn(int on) override;                          // 3  LAB_00453310
     Genresult DACOM_API SetLight(void const* d3DLight8) override;        // 4  LAB_004533d0
-    Genresult DACOM_API SetDirection(Vector* dir) override;              // 5  LAB_00453330
-    Genresult DACOM_API GetOn(int* outOn) override;                      // 6  LAB_004533f0
-    Genresult DACOM_API GetLight(void* outD3DLight8) override;           // 7  LAB_00453450
-    Genresult DACOM_API GetDirection(Vector* outDir) override;           // 8  LAB_00453420
+    Genresult DACOM_API SetDirection(Vector* dir) override;
+    Genresult DACOM_API GetOn(int* outOn) override;
+    Genresult DACOM_API GetLight(void* outD3DLight8) override;
+    Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // identity tail
-    void Stop() override;                                                // 14 LAB_00453100
-    InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
+    void Stop() override;
+    InstanceIndex GetEngineInstance() override;
 
 private:
     // The direction carried into the current orientation, pushed to the engine light.
@@ -128,7 +128,6 @@ private:
 
 struct CThornLightReference : CThornReference
 {
-    // FUN_00453480 (thiscall, RET 0xc).
     CThornLightReference(Csys const& scriptFrame, GFScript* inOwner,
                          ThornEntitySnap const* desc);
 
@@ -136,11 +135,11 @@ struct CThornLightReference : CThornReference
 
     // ID3DLightControl
     Genresult DACOM_API SetOn(int on) override;                          // 3  LAB_004535a0
-    Genresult DACOM_API SetLight(void const* d3DLight8) override;        // 4  LAB_004535e0
-    Genresult DACOM_API SetDirection(Vector* dir) override;              // 5  LAB_004535c0
-    Genresult DACOM_API GetOn(int* outOn) override;                      // 6  LAB_00453600
-    Genresult DACOM_API GetLight(void* outD3DLight8) override;           // 7  LAB_00453640
-    Genresult DACOM_API GetDirection(Vector* outDir) override;           // 8  LAB_00453620
+    Genresult DACOM_API SetLight(void const* d3DLight8) override;
+    Genresult DACOM_API SetDirection(Vector* dir) override;
+    Genresult DACOM_API GetOn(int* outOn) override;
+    Genresult DACOM_API GetLight(void* outD3DLight8) override;
+    Genresult DACOM_API GetDirection(Vector* outDir) override;
 
     // m_Target (+0x6c): the created light of that name, or null.
 };

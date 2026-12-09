@@ -6,9 +6,9 @@
 
 #pragma once
 
-#include "GameObj.h" // CClientSimpleGameobj, ClientCollisionRecord
-#include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
-#include "Common/Equip.h"         // INotify
+#include "GameObj.h"
+#include "Common/CmnMisc.h"
+#include "Common/Equip.h"
 
 #include <map>
 
@@ -27,7 +27,7 @@ struct EquipFXList
 
     unsigned char AllocatorByte; // +0x00  the kind's low byte
     EquipFXListNode* Head;      // +0x04  sentinel, operator_new(0xc), next = prev = itself
-    int Count;                   // +0x08
+    int Count;
 };
 
 // EquippedObj+0xc0 -- the list of burning fuses (VC6 std::list<ClientFuse>, node 0x40 =
@@ -43,7 +43,7 @@ struct EquippedFuseList
 
     unsigned char AllocatorByte; // +0x00  the kind's low byte
     FuseBurnNode* Head;         // +0x04  sentinel, operator_new(0x40), only the links written
-    int Count;                   // +0x08
+    int Count;
 };
 
 // EquippedObj+0xcc map value (retail node +0x10 / +0x14): the target object id and its
@@ -79,23 +79,16 @@ public:
 
     // 90 +0x168: pure.
     void Create(Archetype::CRootArchetype* arch) override = 0;
-    // 92 +0x170 FUN_00533e10.
     void PostCreateInit() override;
-    // 93 +0x174 FUN_00534010.
     void Update(float dt) override;
-    // 95 +0x17c FUN_00533710.
     unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD) override;
     // 96 +0x180 LAB_0051b480.
     void PreSubmitDraw() override;
-    // 98 +0x188 FUN_00533780.
     unsigned* SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD, Transform const* xform,
                       void* extra) override;
-    // 102 +0x198 FUN_005339e0.
     void ApplyDamageList(DamageList const& damage) override;
-    // 104 +0x1a0 FUN_005340b0.
     void OnSurfaceCollisionHit(ClientCollisionRecord const* contact, void const* b, CClientGameobj* other,
                  void const* d) override;
-    // 105 +0x1a4 FUN_00534190.
     void OnMunitionHit(ClientCollisionRecord const* a, void const* b, CClientGameobj* munition) override;
     // 106 +0x1a8 FUN_005356c0: m_SubTargets[SubObj] = {TargetId, TargetSubObj}.
     void SetSubTarget(unsigned short subObj, unsigned targetID, unsigned short targetSubObj) override;
@@ -105,7 +98,6 @@ public:
     // gun's -- or, for SUBOBJ_ID_NONE, this object's -- target differs. Caller: the multiplayer
     // arm of slot_34.
     void ApplySubTarget(unsigned short subObj);
-    // 108 +0x1b0 FUN_00533be0.
     void Explode(Vector const* pos) override;
 
     // 112 +0x1c0 FUN_00534240: ignite the fuse FuseId on this object -- the first burning fuse
@@ -134,14 +126,14 @@ public:
 
     // IObjAffect overrides (.rdata:005de1bc): slots 13, 15, 16, 17, 19, 22.
     int FireWeapons(unsigned short const* equipIDs, unsigned count, Vector const* targetPos,
-                int sourceClient) override;                                     // 00534870
+                int sourceClient) override;
     int TractorAll(unsigned short const* equipID, std::vector<IObjRW*> const& targets,
-                int sourceClient) override;                                     // 00535010
-    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override; // 00534e60
+                int sourceClient) override;
+    int TractorSingle(unsigned short const* equipID, IObjRW* target, int sourceClient) override;
     int SetGunTarget(unsigned short const* equipID, IObjRW* target, unsigned short subTarget,
-                int sourceClient) override;                                     // 005351d0
-    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override; // 00535330
-    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override; // 00535470
+                int sourceClient) override;
+    int ToggleItem(unsigned short const* equipID, bool activate, int sourceClient) override;
+    int UseItem(unsigned short equipID, unsigned count, int sourceClient) override;
 
 
 private:
@@ -159,14 +151,14 @@ private:
     // at +0x0c, value at +0x10) -- the target each gun hardpoint was last told to track,
     // written by slot 106 and applied by FUN_005357f0. The port keeps a std::map of its own
     // (no retail ABI); the bytes of the original's 0x14 past it are left out.
-    std::map<unsigned short, EquipSubTarget> m_SubTargets; // +0xcc
-    unsigned char m_CloakOverrideActive;          // +0xe0
+    std::map<unsigned short, EquipSubTarget> m_SubTargets;
+    unsigned char m_CloakOverrideActive;
 
 public:
-    // FUN_00544e70 — preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
+    // preprocess: op 0x1a/0x1b → 0x19 + next launcher hardpoint (subop 3).
     void ShipPreprocessEquipUpdate(SpaceCommand* command);
 
-    // FUN_00544880 — lead-aim → Host+4 vt+0x34 (FireWeapons).
+    // Lead-aim → Host+4 vt+0x34 (FireWeapons).
     void ShipLeadAimFire();
 
     // FUN_00544d70 — CShip equip-update: gate + copy + preprocess + CClientEquippedObj::HandleEquipMsg.

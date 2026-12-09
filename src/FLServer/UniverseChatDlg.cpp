@@ -33,13 +33,13 @@ namespace
 // destroyed by its atexit thunk 004180b0.
 CUniverseChatDlg g_UniverseChatDlg;
 
-// .text:00418120
+// Retail: 0x00418120
 CUniverseChatDlg::CUniverseChatDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004181c0
+// Retail: 0x004181c0
 void CUniverseChatDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_INPUT, m_InputEdit);
@@ -66,39 +66,42 @@ BOOL CUniverseChatDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00418580 — empty: Enter in the input box must not close the window.
+// empty: Enter in the input box must not close the window.
+// Retail: 0x00418580
 void CUniverseChatDlg::OnOK()
 {
 }
 
-// .text:00418570 — DestroyWindow only (the object is a global).
+// DestroyWindow only (the object is a global).
+// Retail: 0x00418570
 void CUniverseChatDlg::OnCancel()
 {
 	DestroyWindow();
 }
 
-// .text:00418590
+// Retail: 0x00418590
 void CUniverseChatDlg::OnCloseButton()
 {
 	DestroyWindow();
 }
 
-// .text:004185a0
+// Retail: 0x004185a0
 void CUniverseChatDlg::OnClose()
 {
 	DestroyWindow();
 	Default();
 }
 
-// .text:004185b0
+// Retail: 0x004185b0
 void CUniverseChatDlg::OnDestroy()
 {
 	CWnd::OnDestroy();
 	g_UniverseChatHook = nullptr;
 }
 
-// .text:004182f0 — as CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd681), sender 0,
+// As CChatAccountDlg::OnMsgFilterInput, with StyleNode(0xd681), sender 0,
 // target the "universe" id, system -1.
+// Retail: 0x004182f0
 void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
 	const MSGFILTER* filter = reinterpret_cast<const MSGFILTER*>(header);
@@ -134,8 +137,9 @@ void CUniverseChatDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 	*result = 1;
 }
 
-// .text:00418270 — writes to the global window's log with no window test (the hook is only
+// Writes to the global window's log with no window test (the hook is only
 // installed while the window exists).
+// Retail: 0x00418270
 void __cdecl CUniverseChatDlg::OnUniverseChat(wchar_t* text, int playerID)
 {
 	(void)playerID;

@@ -57,8 +57,8 @@ class IVP_Synapse_Real : public IVP_Listener_Hull
 {
 public:
     IVP_Synapse_Real* next;         // +0x08: next synapse on l_obj's synapse_list_head / invalid_synapse_list_head
-    IVP_Synapse_Real* prev;         // +0x0c
-    IVP_Real_Object*  l_obj;        // +0x10
+    IVP_Synapse_Real* prev;
+    IVP_Real_Object*  l_obj;
     IVP_Compact_Edge* edge;         // +0x14: tagged, masked `& 0xfffffff0` before use
     int16_t           mindist_offset; // +0x18: (char*)mindist - (char*)this
     int16_t           status;       // +0x1a: EIVP_Synapse_Type
@@ -75,21 +75,19 @@ public:
             reinterpret_cast<char*>(const_cast<IVP_Synapse_Real*>(this)) + mindist_offset);
     }
 
-    // FUN_0634e070
     void init_synapse_real(IVP_Ledge_Mindist* Mindist, IVP_Real_Object* Object)
     {
         mindist_offset = static_cast<int16_t>(reinterpret_cast<char*>(Mindist) - reinterpret_cast<char*>(this));
         l_obj = Object;
     }
 
-    // FUN_0634e090
     void set_edge(IVP_Compact_Edge* Edge, int16_t Status)
     {
         edge = Edge;
         status = Status;
     }
 
-    // FUN_0634ded0: the ledge the (masked) edge's triangle belongs to --
+    // The ledge the (masked) edge's triangle belongs to --
     // tri = edge & ~0xf; tri - ((*(uint32*)tri & 0xfff) + 1) * 16.
     // Defined in ivp_mindist.cpp.
     const IVP_Compact_Ledge* get_ledge() const;
@@ -99,7 +97,7 @@ public:
     int32_t get_type() override { return 0; }
     // slot 1, LAB_0634f9e0: get_mindist()->hull_limit_exceeded_event(HullIntrusionValue).
     void hull_limit_exceeded_event(IVP_Hull_Manager* HullManager, float HullIntrusionValue) override;
-    // slot 2, LAB_0634fa00: deletes the mindist (slot 4) when its address is non-null.
+    // Deletes the mindist (slot 4) when its address is non-null.
     void hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* HullManager) override;
     // slot 3, LAB_0634f9c0: get_mindist()->hull_manager_is_reset(DeltaTime, CenterDeltaTime).
     void hull_manager_is_reset(float DeltaTime, float CenterDeltaTime) override;
@@ -159,7 +157,7 @@ public:
             // 063598d9 / 06359cfa / 0635a0e2 / 0635a109); every reader tests
             // (bits & 3) == 1 and then removes the contact from its friction system
             // (06368da8, 06356598, 06355c47, 06358f17). Bit 1 is never set.
-            uint8_t    FrictionIsBroken;   // +0x55
+            uint8_t    FrictionIsBroken;
             uint8_t    _pad56[0x02];       // +0x56..0x57: unconfirmed
         };
         // +0x54 as one dword: the constructor body (FUN_06346770) clears its
@@ -239,7 +237,7 @@ public:
     // +0x00: a speed: float((min_vertical_speed_at_collision + RescueSpeedAddon)
     // * 1.2f), written by DoImpactSystem; read by PushContactPoint and
     // FinalizeImpact.
-    float             RescueSpeed;            // +0x00
+    float             RescueSpeed;
     // +0x04/+0x08: per-core effective masses along the normal (FUN_06358560:
     // core 1 first, a kinematic core takes the other's value * 100000.0f).
     // FUN_06358630 combines them as the doubled reduced mass.
@@ -247,32 +245,32 @@ public:
     float             EffectiveMass1;         // +0x08: per-core effective mass, Cores[1]/ContactCoordsOS[1]
     // +0x0C: DoImpactSystem's raw second argument, cleared after ten impacts;
     // FinalizeImpact commits both cores immediately when it is zero.
-    int32_t           bAllowDeferredCommit;   // +0x0C
+    int32_t           bAllowDeferredCommit;
     // +0x10..+0x1B: no reader in retail; DoImpactSystem only zeroes +0x18.
     int32_t           Unread_0x10[3];         // +0x10..+0x1B: dead slot, [2] zeroed by DoImpactSystem
     const IVP_U_Matrix* MWorldFCore[2];       // +0x1C, +0x20: Core orientation matrices
     Vector            RotSpeed0;              // +0x24: Core 0 angular velocity
     uint8_t           _pad30[0x04];           // +0x30..0x33: 16-byte slot padding
     Vector            RotSpeed1;              // +0x34: Core 1 angular velocity
-    uint8_t           _pad40[0x04];           // +0x40..0x43
+    uint8_t           _pad40[0x04];
     Vector            Speed0;                 // +0x44: Core 0 linear velocity
-    uint8_t           _pad50[0x04];           // +0x50..0x53
+    uint8_t           _pad50[0x04];
     Vector            Speed1;                 // +0x54: Core 1 linear velocity
-    uint8_t           _pad60[0x04];           // +0x60..0x63
+    uint8_t           _pad60[0x04];
     // +0x64 / +0x74 / +0x84 / +0x94: the deltas StepImpulse2 last applied,
     // read back by UndoLastStepImpulse (FUN_06357340).
     Vector            RotSpeedDelta0;         // +0x64: Cores[0] angular delta
     uint8_t           _pad70[0x04];           // +0x70..+0x73: unconfirmed
     Vector            RotSpeedDelta1;         // +0x74: Cores[1] angular delta
-    uint8_t           _pad80[0x04];           // +0x80..0x83
+    uint8_t           _pad80[0x04];
     Vector            SpeedDelta0;            // +0x84: Cores[0] linear delta
-    uint8_t           _pad90[0x04];           // +0x90..0x93
+    uint8_t           _pad90[0x04];
     Vector            SpeedDelta1;            // +0x94: Cores[1] linear delta
-    uint8_t           _padA0[0x04];           // +0xA0..0xA3
+    uint8_t           _padA0[0x04];
     Vector            RelativePointSpeed;     // +0xA4: contact point speed of core 1 - core 0 (UpdateRelativeSpeed)
-    uint8_t           _padB0[0x04];           // +0xB0..0xB3
+    uint8_t           _padB0[0x04];
     Vector            PushDirection;          // +0xB4: Normalized impulse push direction
-    uint8_t           _padC0[0x04];           // +0xC0..0xC3
+    uint8_t           _padC0[0x04];
     Vector            FrictionImpulse;        // +0xC4: Accumulated friction impulse
     // +0xD4..+0xE7: read by FUN_06356fb0 / FUN_06357120; no writer found.
     uint8_t           _padD0[0x04];           // +0xD0..+0xD3: unconfirmed
@@ -285,8 +283,8 @@ public:
     float             Restitution;            // +0xFC: Coefficient of restitution (0.0 to 1.0)
     // +0x100/+0x104: friction-cone blend coefficients from FUN_06358c00
     // (PushDirection = Tangent*TangentCoeff - Normal*NormalCoeff).
-    float             NormalCoeff;            // +0x100
-    float             TangentCoeff;           // +0x104
+    float             NormalCoeff;
+    float             TangentCoeff;
     Vector*           NormalVectorWS;         // +0x108: Pointer to World Space normal
     Vector*           FrictionVectorWS;       // +0x10C: Pointer to World Space friction axis
 
@@ -296,14 +294,14 @@ public:
     // from do_impact_long_term (FUN_06358d60), which passes bAllowDeferred = 1.
     void DoImpactSystem(IVP_Core* CoresOut[2], int32_t bAllowDeferred, int32_t ImpactCounter, float RescueSpeedAddon);
 
-    // FUN_06356f30: RelativePointSpeed = relative point velocity from the working
+    // RelativePointSpeed = relative point velocity from the working
     // velocities.
     void UpdateRelativeSpeed();
 
     // FUN_06358560: EffectiveMass0/1 along the given normal.
     void PopulateEffectiveMasses(const Vector* NormalWS);
 
-    // FUN_06358630: the reduced-mass impulse needed to stop the normal
+    // The reduced-mass impulse needed to stop the normal
     // speed. Returns double: retail leaves it unrounded in ST0.
     double CalcImpulseNeeded2();
 
@@ -311,24 +309,24 @@ public:
     // dynamic core (full lever arm and rotation), recording the deltas.
     void StepImpulse2(float ImpulseMagnitude);
 
-    // FUN_06357340: undoes the last StepImpulse2.
+    // Undoes the last StepImpulse2.
     void UndoLastStepImpulse();
 
-    // FUN_06356fb0: recomputes the friction-tangent PushDirection.
+    // Recomputes the friction-tangent PushDirection.
     void UpdateFrictionPushDirection();
 
-    // FUN_06357120: clamps PushDirection to the elliptical friction cone.
+    // Clamps PushDirection to the elliptical friction cone.
     // Dot = NormalVectorWS . normalize(RelativePointSpeed).
     void ClampPushDirectionToFrictionCone(float Dot);
 
-    // FUN_063582f0: zeroes both cores' RotSpeedChange and SpeedChange.
+    // Zeroes both cores' RotSpeedChange and SpeedChange.
     void ClearPendingCoreChanges();
 
-    // FUN_063572b0: writes the working velocities into the core and applies
+    // Writes the working velocities into the core and applies
     // the anomaly manager's freeze check (MovementState bits 8..15).
     void CommitCoreVelocityImmediate(int32_t CoreIndex);
 
-    // FUN_06358270: sets SpeedChange/RotSpeedChange to working - current
+    // Sets SpeedChange/RotSpeedChange to working - current
     // (overwrites, does not accumulate), leaving Speed/RotSpeed alone.
     void CommitCoreVelocityDeferred(int32_t CoreIndex);
 
@@ -472,7 +470,7 @@ struct IVP_Contact_Point
 
     // ---- friction-impulse methods (ivp_contact_point.cpp) ------------------
 
-    // FUN_06354d70: project ImpulseChange onto Owner's two tangent axes and
+    // Project ImpulseChange onto Owner's two tangent axes and
     // add the results into SpanFrictionS.
     void AccumulateFrameTangent(const Vector& ImpulseChange);
 
@@ -514,7 +512,7 @@ struct IVP_Contact_Point
     // feature, the material manager's (ivp_contact_frame.cpp).
     void ResolveSideMaterials(IVP_Material** OutArray);
 
-    // FUN_06358c50 (RET 4): read_materials_for_contact_situation -- fills Owner's
+    // read_materials_for_contact_situation -- fills Owner's
     // objects/features/materials/elasticity and this contact point's friction
     // factor (ivp_contact_frame.cpp).
     void PopulateOwner(IVP_Impact_Solver_Long_Term* Owner);
@@ -593,22 +591,21 @@ struct IVP_Friction_Info_For_Core
 static_assert(sizeof(IVP_Friction_Info_For_Core) == 0xc, "IVP_Friction_Info_For_Core is 0xc bytes");
 
 #pragma pack(push, 4)
-// Retail size 0x30.
 struct IVP_ListManager_CorePairEntry
 {
     // +0x00: the contact points attached under this core pair, zeroed by the
     // ctor FUN_06356240, filled by FUN_0634b900.
-    IVP_U_Vector<IVP_Contact_Point> AttachedCtx; // +0x00
+    IVP_U_Vector<IVP_Contact_Point> AttachedCtx;
 
     uint8_t _pad08[0x10]; // +0x08..0x17: not touched by FUN_06356240; unconfirmed
 
     // +0x18: the redundant-dist merge countdown: FUN_063551c0 decrements it
     // once per pass and at zero runs FUN_06355050 on this pair and resets it
     // to 5.
-    int32_t MergeCacheCountdown = 1; // +0x18
+    int32_t MergeCacheCountdown = 1;
     // +0x1c: the library's last_impact_time; IVP_Mindist_Do_Impact reads and
     // restamps it.
-    IVP_Time LastImpactTime = { -1000.0f, 0.0f }; // +0x1c / +0x20
+    IVP_Time LastImpactTime = { -1000.0f, 0.0f };
     // +0x24: the per-pair energy budget (a float): scaled by
     // Environment->integrated_energy_damp per tick (IVP_ListManager_CorePairEntry::TickBudget),
     // grown by RecalcAllContactPoints.
@@ -616,10 +613,10 @@ struct IVP_ListManager_CorePairEntry
 
     // +0x28/+0x2c: written by FindOrAttachCorePairEntry right after
     // construction, not by the ctor.
-    IVP_Core* CoreA; // +0x28
-    IVP_Core* CoreB; // +0x2c
+    IVP_Core* CoreA;
+    IVP_Core* CoreB;
 
-    // FUN_06356240: the initialisers above and nothing else.
+    // The initialisers above and nothing else.
     IVP_ListManager_CorePairEntry() {}
 
     // FUN_06355c10, thiscall on Entry with Manager on the stack (the caller
@@ -629,7 +626,7 @@ struct IVP_ListManager_CorePairEntry
     // the live count. Implemented in ivp_contact_frame.cpp.
     int RefreshAttachedCtxAndCountLive(IVP_ListManager* Manager);
 
-    // FUN_06355cc0. Scales Entry->IntegratedAntiEnergy by Environment->integrated_energy_damp; while the
+    // Scales Entry->IntegratedAntiEnergy by Environment->integrated_energy_damp; while the
     // result is non-negative and neither core has an AxisLock (+0x10), spends
     // some through IVP_ListManager_CorePairEntry::ComputeAndApplyContactAxisImpulse, adds the amount spent
     // to the float at IVP_Environment+0x68 and subtracts it from the budget.
@@ -671,11 +668,9 @@ public:
 
     // 063568a0
     virtual void core_is_going_to_be_deleted_event(IVP_Core* Core) override;
-    // 0634b6d0
     virtual float get_minimum_simulation_frequency() override { return 1.0f; }
     // 063565c0
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList) override;
-    // 06325390
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() override { return IVP_CP_STATIC_FRICTION; }
 
     // 06356560: the one-dist case of the static pass -- normal impulse on the
@@ -705,7 +700,6 @@ public:
 
     // 06356510
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList) override;
-    // 0634b690
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() override { return IVP_CP_ENERGY_FRICTION; }
 };
 
@@ -719,13 +713,12 @@ public:
 //   +0x14 0634b6e0  `MOV EAX,0x258; RET` -> priority 600     (this class)
 //   +0x18 0634b6f0  deleting destructor (FUN_0634b710 + operator delete)
 #pragma pack(push, 4)
-// Retail size 0x4c.
 class IVP_ListManager : public IVP_Controller_Dependent
 {
 public:
     // +0x04: the ctor's argument. The friction solver reads its arena (+0xa0)
     // and gravity_length through it.
-    IVP_Environment* Environment;     // +0x04
+    IVP_Environment* Environment;
     IVP_Friction_Sys_Static StaticFsHandle; // +0x08 vptr / +0x0c back pointer
     IVP_Friction_Sys_Energy EnergyFsHandle; // +0x10 vptr / +0x14 back pointer
     uint8_t _pad18[0x08];             // +0x18..0x1f: not touched by the ctor; unconfirmed.
@@ -740,13 +733,13 @@ public:
     // sign-extended as the count of leading CtxListHead entries left out of
     // the friction matrix; FUN_06368d80 writes it (always 0). Ipion's
     // complex_not_necessary_number.
-    int16_t ComplexNotNecessaryNumber; // +0x40
+    int16_t ComplexNotNecessaryNumber;
     uint8_t _pad42[0x02];             // +0x42..0x43: unconfirmed.
     // +0x44: Ipion's union_find_necessary, an 8-bit bit-field in a dword. The
     // ctor clears it, RemoveDistFromSystem and the core teardown (063464e8)
     // set it to 1, and the friction pass tests and clears it before the
     // union-find split. The upper 24 bits are never written, as in retail.
-    uint32_t union_find_necessary : 8; // +0x44
+    uint32_t union_find_necessary : 8;
     uint32_t _Unused44 : 24;           // +0x45..0x47: never touched.
     uint8_t _pad48[0x04];             // +0x48..0x4b: not touched by the ctor; unconfirmed.
 
@@ -762,13 +755,11 @@ public:
     // ---- IVP_Controller overrides (vtable .rdata:063a54c8) ----------------
     // 0634b6d0
     virtual float get_minimum_simulation_frequency() override { return 1.0f; }
-    // 06356500
     virtual IVP_U_Vector<IVP_Core>* get_associated_controlled_cores() override { return &RegisteredDynamicCores; }
-    // 06355bb0: rebases every dist's IVP_Time stamp by Delta.
+    // Rebases every dist's IVP_Time stamp by Delta.
     virtual void reset_time(IVP_Time Delta) override;
     // 06356660: the friction-impulse pass (ivp_contact_point.cpp).
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList) override;
-    // 0634b6e0
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() override { return IVP_CP_DYNAMIC_FRICTION; }
 
     // FUN_0634b7d0: re-runs the contact frame of every dist (FUN_0635a1e0) and
@@ -776,14 +767,13 @@ public:
     // into that pair's IntegratedAntiEnergy.
     void RecalcAllContactPoints();
 
-    // FUN_0634b9a0: insert at the head of CtxListHead; stamps
+    // Insert at the head of CtxListHead; stamps
     // Node->ListManagerOwner = this.
     void InsertCtx(IVP_Contact_Point* Node);
 
-    // FUN_0634b8d0
     void RemoveCtx(IVP_Contact_Point* Node);
 
-    // FUN_06355770: linear scan for the entry matching {CoreA,CoreB} in either
+    // Linear scan for the entry matching {CoreA,CoreB} in either
     // order.
     IVP_ListManager_CorePairEntry* FindCorePairEntry(IVP_Core* CoreA, IVP_Core* CoreB);
 
@@ -805,7 +795,7 @@ public:
     // (FUN_06349110) in reverse order.
     void UnregisterCore(IVP_Core* Core);
 
-    // FUN_063555b0: moves Other's contact points and registered cores into
+    // Moves Other's contact points and registered cores into
     // `this` (merging the cores' per-system hash entries,
     // IVP_MergeRegisteredCores), then deletes Other.
     void MergeFrom(IVP_ListManager* Other);
@@ -819,51 +809,51 @@ public:
     // entry when it becomes empty. Returns 1 if the entry was destroyed.
     int RetirePairRecordBookkeeping(IVP_Contact_Point* Dist);
 
-    // FUN_06355490: removes Dist from the system and deletes it.
+    // Removes Dist from the system and deletes it.
     void RemoveDistFromSystem(IVP_Contact_Point* Dist);
 
-    // FUN_06368540: number of leading CtxListHead entries whose
+    // Number of leading CtxListHead entries whose
     // HasNegativePullSince is negative.
     int GetNumSupposedActiveFrDists() const;
 
     // FUN_06368e20: moves Second in front of First (neighbours, First first).
     void ExchangeFrDists(IVP_Contact_Point* First, IVP_Contact_Point* Second);
 
-    // FUN_06368e60: one insertion-sort pass of CtxListHead by
+    // One insertion-sort pass of CtxListHead by
     // HasNegativePullSince.
     void ReorderMindistsForComplex();
 
-    // FUN_06368d80: drops dists that are out of friction range, moves
+    // Drops dists that are out of friction range, moves
     // far-but-shared ones to the list head, then zeroes
     // ComplexNotNecessaryNumber.
     void RecheckFrDistsBeforeSolve();
 
-    // FUN_06368ea0: 1 unless Core sits in more than one CorePairEntries pair
+    // 1 unless Core sits in more than one CorePairEntries pair
     // whose two cores are both dynamic.
     int CoreIsInAtMostOneDynamicPair(IVP_Core* Core) const;
 
-    // FUN_06368f00: the oversized-matrix fallback.
+    // The oversized-matrix fallback.
     void StaticFrOversizedMatrixPanic();
 
     // FUN_06368f60: the friction pass entry (called by FUN_063565c0 when more
     // than one dist is attached).
     void DoPushesDistanceKeepers(const IVP_Event_Sim* EventSim);
 
-    // FUN_063690b0: kinetic energy of RegisteredCores with their pending
+    // Kinetic energy of RegisteredCores with their pending
     // speed changes applied.
     double KineticEnergyOfSystem() const;
 
-    // FUN_06369170: commit_speed_changes on every RegisteredDynamicCores entry.
+    // commit_speed_changes on every RegisteredDynamicCores entry.
     void ConfirmComplexPushes();
 
-    // FUN_06369190: clear_speed_change on every RegisteredDynamicCores entry.
+    // clear_speed_change on every RegisteredDynamicCores entry.
     void UndoComplexPushes();
 
-    // FUN_063691b0: sum of Mass * 9.81f * 0.1f over the RegisteredCores whose
+    // Sum of Mass * 9.81f * 0.1f over the RegisteredCores whose
     // Flags & 0xc is clear.
     double MaxEnergyGain() const;
 
-    // FUN_063557e0. Union-find connectivity check over Manager->RegisteredCores
+    // Union-find connectivity check over Manager->RegisteredCores
     // via Manager->CorePairEntries. Returns a core whose master differs from the
     // reference master, or nullptr if all registered cores are one component.
     IVP_Core* FindDisconnectedCore();
@@ -873,10 +863,10 @@ public:
     // IVP_ListManagers (ctor FUN_0634b600); an underfull manager is deleted.
     void SplitOffCoreGroup(IVP_Core* TargetMaster);
 
-    // FUN_06355c80. IVP_ListManager_CorePairEntry::TickBudget on every entry.
+    // IVP_ListManager_CorePairEntry::TickBudget on every entry.
     void TickAllCorePairBudgets();
 
-    // FUN_06355ca0. Clears CorePairEntry+0x24 (IntegratedAntiEnergy, the budget) on every entry.
+    // Clears CorePairEntry+0x24 (IntegratedAntiEnergy, the budget) on every entry.
     void ClearAllCorePairBudgets();
 
     // FUN_06354c10: per-PSI Coulomb friction-cone clamp over every core pair of
@@ -909,7 +899,6 @@ class IVP_Mindist_Manager; // src/ThirdParty/IVP/ivp_physics/ivp_ov_element.h
 // Dtor FUN_0634dca0: the synapse member destructors and the base's.
 // ============================================================================
 #pragma pack(push, 4)
-// Retail size 0x70.
 class IVP_Mindist_Base : public IVP_Collision
 {
 public:
@@ -918,9 +907,9 @@ public:
     // synapse[0] at +0x18 (object +0x28, edge +0x2c, status +0x32), synapse[1]
     // at +0x34 (object +0x44, edge +0x48, status +0x4e). StateFlags bits 8-9
     // pick the sorted order (get_sorted_synapse).
-    IVP_Synapse_Real synapse[2];           // +0x18 / +0x34
+    IVP_Synapse_Real synapse[2];
 
-    // FUN_06352e20: this + 0x18 + (((flags >> 8) & 3) ^ index) * 0x1c. Other
+    // This + 0x18 + (((flags >> 8) & 3) ^ index) * 0x1c. Other
     // callers inline the same arithmetic, the other side with flags ^ 0x100.
     IVP_Synapse_Real* get_sorted_synapse(int32_t Index)
     {
@@ -939,7 +928,7 @@ public:
     // stops being valid: the sum over both sides of the hull manager's spread
     // (OuterGradient - InnerGradient) * dt + (OuterValueAtLastEdit -
     // InnerValueAtLastEdit) at the current time (FUN_06350050). Port name.
-    float CombinedHullSpread;              // +0x5c..0x5f
+    float CombinedHullSpread;
     Vector SeparatingNormal;               // +0x60: normalized (SlotA.Position - SlotB.Position), or the raw
                                             // difference on the degenerate path (see SeparationGap).
     uint8_t _pad6c[0x04];                  // +0x6c..0x6f: unconfirmed
@@ -950,9 +939,8 @@ public:
     // FUN_0634dca0 (+ deleting FUN_0634dc80, slot 4).
     ~IVP_Mindist_Base() override {}
 
-    // Slot 1, LAB_0634de70
     void get_objects(IVP_Real_Object* Out[2]) override { Out[0] = synapse[0].l_obj; Out[1] = synapse[1].l_obj; }
-    // Slot 2, LAB_0634de90: see GetLedges.
+    // See GetLedges.
     void get_ledges(const IVP_Compact_Ledge* Out[2]) override { GetLedges(Out); }
 
     // LAB_0634de90: each synapse's ledge from its tagged edge. Defined in
@@ -973,12 +961,12 @@ public:
     // +0x70: per-step stamp: FUN_06352cf0 and FUN_06352b90 return 4 early when
     // it equals ObjectA->environment->sim_step_count (+0x110), else store it.
     // Zeroed by the ctor; the dtor does not touch it.
-    uint32_t LastDispatchTick;             // +0x70
+    uint32_t LastDispatchTick;
     // +0x74/+0x78: this mindist's node on IVP_Mindist_Manager::ActiveMindistHead
     // (+0x08). Only a node with a null +0x78 is the head (unlink at 0634fee4),
     // so +0x78 is prev and +0x74 next.
-    IVP_Ledge_Mindist* ManagerNext;        // +0x74
-    IVP_Ledge_Mindist* ManagerPrev;        // +0x78
+    IVP_Ledge_Mindist* ManagerNext;
+    IVP_Ledge_Mindist* ManagerPrev;
     const IVP_Compact_Edge* LastPretensionEdge; // +0x7c: zeroed by FUN_0634dd10; guards duplicate pretension in recalc_all_exact_wheel_mindist.
 
     // FUN_0634dd10: IVP_Mindist_Base's ctor FUN_0634db70 first. Defined in
@@ -1002,7 +990,7 @@ public:
     {
         CombinedHullSpread = (float)(((double)DeltaTime - CenterDeltaTime) + CombinedHullSpread);
     }
-    // FUN_0634def0: files the two objects and their start edges into the
+    // Files the two objects and their start edges into the
     // synapses, sums the objects' extra radii into CombinedRadius and hands
     // the mindist to the environment's mindist manager. Defined in
     // ivp_mindist.cpp.
@@ -1095,9 +1083,7 @@ public:
     // ---- IVP_Collision_Delegator slots (sub-object vtable 063a5868) ----
     // Slot 0, LAB_06362c00: O(1) removal of a child from Children.
     void collision_is_going_to_be_deleted_event(IVP_Collision* Collision) override;
-    // Slot 2, LAB_06362ea0.
     void change_spawned_mindist_count(int32_t Change) override;
-    // Slot 3, FUN_06362ec0.
     int32_t get_spawned_mindist_count() override;
 
     // FUN_06362840: the tagged-pointer (IVP_Compact_Ledge) winner recalc. The
@@ -1107,20 +1093,19 @@ public:
     // synapse status words; falls back to IVP_Ledge_Mindist::do_impact.
     // Per-case notes at the definition in ivp_complex_mindist.cpp.
     void do_impact() override;
-    // Slot 5, 062a8920 (`RET`, ICF-shared): the recursive mindist does not push.
+    // The recursive mindist does not push.
     void mindist_rescue_push() override {}
 
-    // Slot 6, 063624b0
     int32_t is_recursive() override { return 1; }
 
     // LAB_06362920, slot 7. Defined in ivp_complex_mindist.cpp.
     void exact_mindist_went_invalid(IVP_Mindist_Manager* Manager) override;
 
     void SpawnOrDeferChild(float Radius); // FUN_06362c70: the capped spawn step; Radius = R0 + R1 of the range manager
-    void DeactivateToSimple();         // FUN_06362d60: drop back out of complex tracking
+    void DeactivateToSimple();         // Drop back out of complex tracking
     void RecalcAndMaybeDeactivate();   // FUN_06362d90: recompute + conditionally call DeactivateToSimple
 
-    void ClearChildren();              // FUN_06362a30: teardown helper (also used by the real dtor)
+    void ClearChildren();              // Teardown helper (also used by the real dtor)
 };
 #pragma pack(pop)
 

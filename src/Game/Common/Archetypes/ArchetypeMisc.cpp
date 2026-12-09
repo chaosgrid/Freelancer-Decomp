@@ -69,7 +69,6 @@ namespace Archetype
 
     AClassType CAsteroidArchetype::GetClassType() const
     {
-        // Retail 0xfd90.
         return A_CLASS_ASTEROID;
     }
 
@@ -79,7 +78,7 @@ namespace Archetype
         ObjectType = OBJ_DYNAMIC_ASTEROID;
     }
 
-    // FUN_062fa0b0
+    // Retail: 0x062fa0b0
     bool CDynamicAsteroidArchetype::Read(INIReader& reader)
     {
         return CRootArchetype::Read(reader) != false;
@@ -87,7 +86,6 @@ namespace Archetype
 
     AClassType CDynamicAsteroidArchetype::GetClassType() const
     {
-        // Retail 0xfe80.
         return A_CLASS_DYNAMIC_ASTEROID;
     }
 
@@ -142,7 +140,8 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0630b730; the field values are exactly reset()'s.
+    // The field values are exactly reset()'s.
+    // Retail: 0x0630b730
     Explosion::Explosion(IDString const& inNickname)
         : Nickname(inNickname)
     {

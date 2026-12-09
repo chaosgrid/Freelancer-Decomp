@@ -12,7 +12,7 @@
 
 #include "Common/Object.h"
 #include "Common/Loot.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
@@ -96,7 +96,8 @@ CETractor::~CETractor()
     CEquip::Destroy();
 }
 
-// FUN_0629e440. IsFunctioning is vtable+0xc, Activate vtable+0x30.
+// IsFunctioning is vtable+0xc, Activate vtable+0x30.
+// Retail: 0x0629e440
 bool CETractor::Update(float dt, unsigned flags)
 {
     if (IsFunctioning())
@@ -114,15 +115,15 @@ bool CETractor::Update(float dt, unsigned flags)
     return CEquip::Update(dt, flags);
 }
 
-// FUN_0629e790
+// Retail: 0x0629e790
 float CETractor::GetRange() const
 {
     return static_cast<Archetype::CTractorArchetype const*>(EquipArch())->MaxLength;
 }
 
+// Retail: 0x0629e240
 int CETractor::CountActiveArms() const
 {
-    // FUN_0629e240
     int count = 0;
     for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
         if (it->GetMode() != TractorArm::MODE_OFF)
@@ -166,9 +167,9 @@ TractorFailureCode CETractor::AddTarget(CLoot* target)
     return TRACTOR_OK;
 }
 
+// Retail: 0x0629e3d0
 void CETractor::RemoveTarget(unsigned targetID)
 {
-    // FUN_0629e3d0
     int remainingActive = 0;
     for (std::vector<TractorArm>::iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
     {
@@ -188,9 +189,9 @@ void CETractor::RemoveTarget(unsigned targetID)
         Activate(false);
 }
 
+// Retail: 0x0629e4a0
 TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
 {
-    // FUN_0629e4a0
     if (target == nullptr || target->GetUnits() == 0)
         return TRACTOR_NO_CONTENTS;
 
@@ -241,9 +242,9 @@ TractorFailureCode CETractor::VerifyTarget(CLoot const* target) const
     return TRACTOR_OK;
 }
 
+// Retail: 0x0629e730
 Vector CETractor::GetSourcePos() const
 {
-    // FUN_0629e730
     return ResolveTractorSourceXform(m_Owner, m_HPXform).translation;
 }
 
@@ -261,9 +262,9 @@ bool CETractor::CanSeeTarget(CLoot const* target) const
     return true;
 }
 
+// Retail: 0x0629e7a0
 TractorArm const* CETractor::GetTractorArm(unsigned targetID) const
 {
-    // FUN_0629e7a0
     for (std::vector<TractorArm>::const_iterator it = m_Arms.begin(); it != m_Arms.end(); ++it)
     {
         CLoot* target = it->GetTarget();
@@ -278,9 +279,9 @@ Archetype::CTractorArchetype const* CETractor::TractorArch() const
     return static_cast<Archetype::CTractorArchetype const*>(m_Arch);
 }
 
+// Retail: 0x0629e7e0
 CETractor* __cdecl CETractor::Cast(CEquip* equip)
 {
-    // FUN_0629e7e0
     if (equip == nullptr || equip->GetType() != EQUIP_TYPE_TRACTOR)
         return nullptr;
     return static_cast<CETractor*>(equip);

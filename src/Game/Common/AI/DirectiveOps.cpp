@@ -6,7 +6,7 @@
 // Retail: Common.dll, class pub::AI::BaseOp and its subclasses.
 
 #include "Common/DirectiveOps.h"
-#include "Common/IObjInspectImpl.h" // BehaviorTypes::get_behavior_id
+#include "Common/IObjInspectImpl.h"
 #include <windows.h> // OutputDebugStringA
 #include <cstdio>    // snprintf
 #include <cstring>   // memcpy
@@ -397,7 +397,6 @@ CSetPersonalityParams::CSetPersonalityParams(CSetPersonalityParams const&) = def
 
 bool CSetPersonalityParams::Validate()
 {
-    // RVA 0x7ad50
     return StateGraphID != -1;
 }
 

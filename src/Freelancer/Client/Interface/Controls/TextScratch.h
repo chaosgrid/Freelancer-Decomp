@@ -17,6 +17,6 @@
 //   DAT_0066fc60  .bss  0x1000 wchar_t (ends at 0x00671c60)
 //   DAT_006119f8  .data int = 0x1000, the count every caller passes for either buffer
 
-extern wchar_t g_NNTextScratchA[0x1000]; // DAT_0066dc60
-extern wchar_t g_NNTextScratchB[0x1000]; // DAT_0066fc60
-extern int g_NNTextScratchCapacity;      // DAT_006119f8
+extern wchar_t g_NNTextScratchA[0x1000];
+extern wchar_t g_NNTextScratchB[0x1000];
+extern int g_NNTextScratchCapacity;

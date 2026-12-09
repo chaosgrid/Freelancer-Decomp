@@ -14,9 +14,9 @@ CUITextEdit::CUITextEdit()
     // Inlined into FUN_0059c6f0; retail writes no field of its own here.
 }
 
+// Retail: 0x0059cf50
 CUITextEdit::~CUITextEdit()
 {
-    // FUN_0059cf50.
 }
 
 bool CUITextEdit::Create(CWin3D* newParent, void* data)

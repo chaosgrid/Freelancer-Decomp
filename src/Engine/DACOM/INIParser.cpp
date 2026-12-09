@@ -72,7 +72,8 @@ namespace
         INISection(const INISection&) = delete;
         INISection& operator=(const INISection&) = delete;
 
-        // Retail FUN_065b11c0. A failed allocation stores a null record, as retail does.
+        // A failed allocation stores a null record, as retail does.
+        // Retail: 0x065b11c0
         bool AddKey(const char* key, const char* value)
         {
             INIKeyValue* pair = new (std::nothrow) INIKeyValue(key, value);
@@ -80,8 +81,9 @@ namespace
             return true;
         }
 
-        // Retail FUN_065b1230. LineNumber is 1-based. "key = value", or the bare key when the
+        // LineNumber is 1-based. "key = value", or the bare key when the
         // line had no '='. The "key = value" path is an unbounded sprintf, as retail.
+        // Retail: 0x065b1230
         bool GetLine(int lineNumber, unsigned int bufferSize, char* buffer) const
         {
             std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
@@ -98,7 +100,8 @@ namespace
             return true;
         }
 
-        // Retail FUN_065b12a0: the length GetLine would produce (0 when out of range).
+        // The length GetLine would produce (0 when out of range).
+        // Retail: 0x065b12a0
         int GetLineLength(int lineNumber) const
         {
             std::list<INIKeyValue*>::const_iterator it = FindLine(lineNumber);
@@ -111,7 +114,8 @@ namespace
             return keyLength + (int)(std::strlen(pair->Value)) + 3;
         }
 
-        // Retail FUN_065b1300: first key with _stricmp == 0. A key without a value yields "".
+        // First key with _stricmp == 0. A key without a value yields "".
+        // Retail: 0x065b1300
         bool GetValue(const char* key, unsigned int bufferSize, char* buffer) const
         {
             for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
@@ -131,7 +135,7 @@ namespace
             return false;
         }
 
-        // Retail FUN_065b1380.
+        // Retail: 0x065b1380
         int GetValueLength(const char* key) const
         {
             for (std::list<INIKeyValue*>::const_iterator it = Keys.begin(); it != Keys.end(); ++it)
@@ -198,8 +202,9 @@ namespace
         INILexer(const INILexer&) = delete;
         INILexer& operator=(const INILexer&) = delete;
 
-        // Retail FUN_065b1b80: the whole file into one buffer ("rb"). A short read frees the
+        // The whole file into one buffer ("rb"). A short read frees the
         // buffer and fails without resetting the cursor.
+        // Retail: 0x065b1b80
         bool LoadFile(const char* path)
         {
             delete[] m_Buffer;
@@ -227,7 +232,8 @@ namespace
             return true;
         }
 
-        // Retail FUN_065b1c30: copy of the caller's buffer.
+        // Copy of the caller's buffer.
+        // Retail: 0x065b1c30
         bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
             delete[] m_Buffer;
@@ -240,7 +246,7 @@ namespace
             return true;
         }
 
-        // Retail FUN_065b1f70.
+        // Retail: 0x065b1f70
         int Next()
         {
             m_LastToken = Scan();
@@ -270,7 +276,7 @@ namespace
         char m_Text[0x400];
         int m_Length;
 
-        // Retail FUN_065b1ca0.
+        // Retail: 0x065b1ca0
         void Reset()
         {
             m_Length = 0;
@@ -278,7 +284,7 @@ namespace
             m_Cursor = m_Buffer;
         }
 
-        // Retail FUN_065b1c90.
+        // Retail: 0x065b1c90
         void TerminateText() { m_Text[m_Length] = '\0'; }
 
         int SingleCharToken(int token)
@@ -365,7 +371,8 @@ namespace
         INIDatabase(const INIDatabase&) = delete;
         INIDatabase& operator=(const INIDatabase&) = delete;
 
-        // Retail FUN_065b1480: a null path just empties the database.
+        // A null path just empties the database.
+        // Retail: 0x065b1480
         bool LoadFile(const char* path)
         {
             Clear();
@@ -375,7 +382,7 @@ namespace
             return ParseFile(path);
         }
 
-        // Retail FUN_065b14b0.
+        // Retail: 0x065b14b0
         bool LoadBuffer(const char* source, unsigned int sourceSize)
         {
             Clear();
@@ -385,7 +392,7 @@ namespace
             return ParseBuffer(source, sourceSize);
         }
 
-        // Retail FUN_065b14f0.
+        // Retail: 0x065b14f0
         void Clear()
         {
             for (std::list<INISection*>::iterator it = Sections.begin(); it != Sections.end(); it = Sections.erase(it))
@@ -410,14 +417,15 @@ namespace
             return nullptr;
         }
 
-        // Retail FUN_065b1560.
+        // Retail: 0x065b1560
         static INISection* SectionFromHandle(void* handle) { return static_cast<INISection*>(handle); }
 
         std::list<INISection*> Sections;
 
     private:
-        // Retail FUN_065b15c0: inserted before the first section that sorts after it, so
+        // Inserted before the first section that sorts after it, so
         // duplicates are kept and a new one lands behind its equals.
+        // Retail: 0x065b15c0
         INISection* AddSection(const char* name)
         {
             std::list<INISection*>::iterator position = Sections.begin();
@@ -428,8 +436,9 @@ namespace
             return section;
         }
 
-        // Retail FUN_065b1650: space-joins tokens until StopToken, a newline or the end
+        // Space-joins tokens until StopToken, a newline or the end
         // (the end reports a newline). 100 when the phrase would not fit.
+        // Retail: 0x065b1650
         static int ReadPhrase(INILexer& lexer, int stopToken, int maxLength, char* out)
         {
             bool first = true;
@@ -479,7 +488,7 @@ namespace
             }
         }
 
-        // Retail FUN_065b16f0.
+        // Retail: 0x065b16f0
         bool ParseFile(const char* path)
         {
             INILexer lexer;
@@ -488,7 +497,7 @@ namespace
             return Parse(lexer, path);
         }
 
-        // Retail FUN_065b1760.
+        // Retail: 0x065b1760
         bool ParseBuffer(const char* source, unsigned int sourceSize)
         {
             INILexer lexer;
@@ -611,12 +620,13 @@ namespace
         explicit CProfileParserInner(CProfileParserObject* ownerIn) : m_RefCount(1), m_Owner(ownerIn) {}
 
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
-        unsigned long DACOM_API AddRef() override { return ++m_RefCount; } // 065b4740
+        // Retail: 0x065b4740
+        unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
     private:
-        unsigned long m_RefCount;      // +0x20
-        CProfileParserObject* m_Owner; // +0x24
+        unsigned long m_RefCount;
+        CProfileParserObject* m_Owner;
     };
 
     // Retail 0x28-byte parser object built by FUN_065b4750: +0 IProfileParser (065b7144),
@@ -643,7 +653,8 @@ namespace
 
         unsigned long DACOM_API Release() override { return m_Outer->Release(); }
 
-        // Retail FUN_065b4430: load an INI file. Flag 1 is refused.
+        // Load an INI file. Flag 1 is refused.
+        // Retail: 0x065b4430
         Genresult DACOM_API LoadFile(const char* path, unsigned int flags) override
         {
             if ((flags & 1) != 0)
@@ -651,8 +662,9 @@ namespace
             return m_Database.LoadFile(path) ? GR_OK : GR_GENERIC;
         }
 
-        // Retail LAB_065b4460: Callback(this, section name, Context) for every section, in
+        // Callback(this, section name, Context) for every section, in
         // sorted order; a zero return stops the walk and returns 0.
+        // Retail: 0x065b4460
         int DACOM_API EnumerateSections(SectionEnumCallback callback, void* context) override
         {
             if (callback == nullptr)
@@ -666,13 +678,14 @@ namespace
             return 1;
         }
 
-        // Retail LAB_065b45a0.
+        // Retail: 0x065b45a0
         Genresult DACOM_API LoadFromMemory(const char* buffer, unsigned int size) override
         {
             return m_Database.LoadBuffer(buffer, size) ? GR_OK : GR_GENERIC;
         }
 
-        // Retail FUN_065b44b0: only flags == 3 is answered.
+        // Only flags == 3 is answered.
+        // Retail: 0x065b44b0
         void* DACOM_API OpenSection(const char* name, unsigned int flags) override
         {
             if (flags != 3)
@@ -680,11 +693,12 @@ namespace
             return m_Database.FindSection(name);
         }
 
-        // Retail FUN_065b44d0.
+        // Retail: 0x065b44d0
         int DACOM_API CloseSection(void* /*Handle*/) override { return 1; }
 
-        // Retail FUN_065b44e0: strlen of the line written, or with no buffer the length the
+        // Strlen of the line written, or with no buffer the length the
         // line would need. Index is 0-based here and 1-based in the section.
+        // Retail: 0x065b44e0
         int DACOM_API ReadLine(void* handle, int index, char* buffer, unsigned int bufferSize) override
         {
             INISection* section = INIDatabase::SectionFromHandle(handle);
@@ -697,7 +711,8 @@ namespace
             return (int)(std::strlen(buffer));
         }
 
-        // Retail FUN_065b4540: same contract for a key's value.
+        // Same contract for a key's value.
+        // Retail: 0x065b4540
         int DACOM_API GetString(void* handle, const char* key, char* buffer, unsigned int bufferSize) override
         {
             INISection* section = INIDatabase::SectionFromHandle(handle);
@@ -710,7 +725,8 @@ namespace
             return (int)(std::strlen(buffer));
         }
 
-        // Retail FUN_065b45c0: Visitor->Visit(face, section name, nullptr, Context).
+        // Visitor->Visit(face, section name, nullptr, Context).
+        // Retail: 0x065b45c0
         int DACOM_API EnumerateSections(IProfileParserVisitor* visitor, void* context) override
         {
             if (visitor == nullptr)
@@ -724,7 +740,8 @@ namespace
             return 1;
         }
 
-        // Retail FUN_065b4620: Visitor->Visit(face, key, value, Context) for one section.
+        // Visitor->Visit(face, key, value, Context) for one section.
+        // Retail: 0x065b4620
         int DACOM_API EnumerateKeys(IProfileParserVisitor* visitor, void* handle, void* context) override
         {
             if (visitor == nullptr || handle == nullptr)
@@ -740,7 +757,8 @@ namespace
             return 1;
         }
 
-        // Retail FUN_065b4420: post-construction init, always 0.
+        // Post-construction init, always 0.
+        // Retail: 0x065b4420
         Genresult Initialize(ComponentDesc* /*Desc*/) { return GR_OK; }
 
         // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
@@ -755,9 +773,9 @@ namespace
         }
 
     private:
-        INIDatabase m_Database;     // +0x08
-        IDAComponent* m_Outer;       // +0x18
-        CProfileParserInner m_Inner; // +0x1c
+        INIDatabase m_Database;
+        IDAComponent* m_Outer;
+        CProfileParserInner m_Inner;
     };
 
     // Retail QI table 065b7174: {iid, face}. Retail stores the byte offset of the face (0 / 4);
@@ -781,8 +799,9 @@ namespace
         {nullptr, ParserFace::PROFILE_PARSER},
     };
 
-    // Retail LAB_065b4860: table walk with strcmp; the face is AddRef'd (which reaches the
+    // Table walk with strcmp; the face is AddRef'd (which reaches the
     // outer) and returned. A miss writes null and returns -3.
+    // Retail: 0x065b4860
     Genresult DACOM_API CProfileParserInner::QueryInterface(const char* iid, void** out)
     {
         for (int index = 0; g_ParserQueryTable[index].InterfaceID != nullptr; ++index)
@@ -802,7 +821,8 @@ namespace
         return GR_INTERFACE_UNSUPPORTED;
     }
 
-    // Retail LAB_065b4920: at zero the count is reset to 1 and the owner object deleted.
+    // At zero the count is reset to 1 and the owner object deleted.
+    // Retail: 0x065b4920
     unsigned long DACOM_API CProfileParserInner::Release()
     {
         if (m_RefCount > 0)
@@ -817,8 +837,9 @@ namespace
     }
 } // namespace
 
-// Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
+// The descriptor is the 0x14-byte aggregate form: +4 the factory
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
+// Retail: 0x065b4750
 Genresult DACOM_API CProfileParserFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);

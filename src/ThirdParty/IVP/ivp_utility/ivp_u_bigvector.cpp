@@ -16,7 +16,7 @@ static_assert(sizeof(IVP_SurfaceManager_OutList) == 0xc, "the inline buffer star
 // after the header.
 void IVP_SurfaceManager_OutList::grow()
 {
-    void* newBuffer = malloc(static_cast<size_t>(Capacity) * 8 + 8); // FUN_06343f70
+    void* newBuffer = malloc(static_cast<size_t>(Capacity) * 8 + 8);
     Capacity = Capacity * 2 + 1;
     int count = Count;
     IVP_Compact_Ledge** newElems = static_cast<IVP_Compact_Ledge**>(newBuffer);
@@ -28,7 +28,7 @@ void IVP_SurfaceManager_OutList::grow()
     IVP_Compact_Ledge** oldBuffer = Elems;
     if (oldBuffer != reinterpret_cast<IVP_Compact_Ledge**>(this + 1) && oldBuffer != nullptr)
     {
-        free(oldBuffer); // FUN_06343fb0
+        free(oldBuffer);
         Elems = nullptr;
     }
     Elems = newElems;

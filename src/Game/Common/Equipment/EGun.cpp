@@ -8,13 +8,13 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/Constants.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/AnimDB.h"  // AnimDB::Add/Rem
+#include "Common/AnimDB.h"
 
 #include "Common/Object.h"
-#include "Common/Csys.h"     // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
@@ -45,7 +45,7 @@ using namespace CmnCequip;
 namespace
 {
     const char g_CEGunSource[] = "E:\\FL\\Scratch\\Source\\Common\\CEGun.cpp";
-    const float DEG_TO_RAD = 0.017453292f;   // DAT_0639d210
+    const float DEG_TO_RAD = 0.017453292f;
     const float GUN_PI = 3.1415927f;
     const float GUN_TWO_PI = 6.2831855f;
     const float SEE_TARGET_ANGLE = 0.05235988f;
@@ -169,7 +169,7 @@ void CEGun::CJointChannel::Reset()
     m_Settled = 0;
 }
 
-// FUN_06299080
+// Retail: 0x06299080
 void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
 {
     m_Owner = newOwner;
@@ -191,7 +191,8 @@ void CEGun::CJointChannel::Bind(CEGun* newOwner, long instance)
           m_Owner->m_Arch->DAArchetype.Value);
 }
 
-// FUN_06299130. Values kept on the x87 stack (Delta, the unrounded Step) are doubles here.
+// Values kept on the x87 stack (Delta, the unrounded Step) are doubles here.
+// Retail: 0x06299130
 void CEGun::CJointChannel::Tick(float dt)
 {
     double delta = (double)(m_Desired) - (double)(m_Current);
@@ -237,7 +238,7 @@ void CEGun::CJointChannel::Tick(float dt)
     m_Current = next;
 }
 
-// 0x062a66a0 (ICF-shared).
+// Retail: 0x062a66a0
 int CEGun::CJointChannel::GetID() const
 {
     return m_EngineIndex;
@@ -316,9 +317,9 @@ bool CEGun::IsGuided() const
     return MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE;
 }
 
+// Retail: 0x062976e0
 FireResult CEGun::Fire(Vector const& target)
 {
-    // FUN_062976e0
     return CELauncher::Fire(target);
 }
 
@@ -474,7 +475,6 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
 
 void CEGun::GetTarget(CSimple*& outTarget, unsigned short& outSubID) const
 {
-    // RVA 0x38440
     outTarget = DecodeLockWatchable(m_LockWatcher.Target());
     outSubID = m_LockSubID;
 }
@@ -575,9 +575,9 @@ void CEGun::BindTurretJoints(long root)
     }
 }
 
+// Retail: 0x062975b0
 bool CEGun::Connect(char const* hpName)
 {
-    // FUN_062975b0
     if (!CELauncher::Connect(hpName))
         return false;
     BindTurretJoints(GetRootIndex());
@@ -587,14 +587,13 @@ bool CEGun::Connect(char const* hpName)
 
 void CEGun::Disconnect()
 {
-    // RVA 0x37670
     LoseJoints();
     CELauncher::Disconnect();
 }
 
+// Retail: 0x06297c70
 void CEGun::ComputeTurretFrame()
 {
-    // FUN_06297c70.
     // m_TurretFrame = Transpose(ConnOri) * [PitchAxisWS | YawAxisWS | PitchAxisWS x YawAxisWS],
     // i.e. the turret basis relative to the connector, not a world matrix. The two fallbacks
     // read different sources: unbound yaw uses the root's relative rest orientation, unbound
@@ -727,7 +726,6 @@ bool CEGun::IsJointInMotion() const
 
 bool CEGun::IsMovable() const
 {
-    // RVA 0x37c50
     return !(m_Yaw.GetEngineIndex() == INVALID_ENGINE_INSTANCE && m_Pitch.GetEngineIndex() == INVALID_ENGINE_INSTANCE);
 }
 
@@ -776,9 +774,9 @@ bool CEGun::CanSeeTargetPoint(Vector const& point, float angle) const
     return coneCos < dot;
 }
 
+// Retail: 0x06298590
 bool CEGun::CanSeeTargetObject(float angle) const
 {
-    // FUN_06298590
     if (DecodeLockWatchable(m_LockWatcher.Target()) == nullptr)
         return false;
 
@@ -830,9 +828,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06298860
 bool CEGun::CanPointAt(Vector const& point, float angle) const
 {
-    // FUN_06298860
     if (IsDestroyed())
         return false;
 
@@ -972,7 +970,6 @@ Archetype::CGunArchetype const* CEGun::GunArch() const
 
 Archetype::CMunitionArchetype const* CEGun::MunitionArch() const
 {
-    // RVA 0x369c0 (ICF-shared).
     return static_cast<Archetype::CMunitionArchetype const*>(GetProjectile());
 }
 

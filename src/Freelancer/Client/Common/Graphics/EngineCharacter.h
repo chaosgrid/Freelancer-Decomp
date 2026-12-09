@@ -62,11 +62,11 @@ struct EngineCharacterBodyDesc
     // FUN_004ca070 (thiscall, RET 8) -- add a part; with TypeId 0 and parts already present it
     // goes in front (the FUN_004ca2f0 shift, inlined). Full (8) -> nothing.
     void AddPart(int typeID, char const* path);
-    // FUN_004ca220 (thiscall, RET 0xc) -- fill slot Index: the path (<= 0x7f chars, a null path
+    // Fill slot Index: the path (<= 0x7f chars, a null path
     // stores ""), *DALib::g_Data and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
     // type. Count is the caller's business.
     void SetPart(int index, int typeID, char const* path);
-    // FUN_004ca2f0 (thiscall) -- move slots 0..6 up by one (7 is lost), re-pointing each moved
+    // Move slots 0..6 up by one (7 is lost), re-pointing each moved
     // entry at its new pair and each moved pair at its new path.
     void ShiftPartsUp();
     // FUN_004ca3c0 (thiscall) -- 0 without parts; else a material-library reference per part
@@ -109,16 +109,16 @@ struct EngineCharacterAccessoryLink
     // funclets).
     ~EngineCharacterAccessoryLink();
 
-    // FUN_004c9e20 (thiscall, RET 4) -- MiscUtilLoadEngineInstance(Mesh, *DALib::g_Data, 0, 0,
+    // MiscUtilLoadEngineInstance(Mesh, *DALib::g_Data, 0, 0,
     // &materialPaths, 0, 0), FindHardpoint(Bone, characterHardpoint), then IHardpoint slot 6
     // ConnectHardpoints(hardpoint, {characterHardpoint, crc}, instance, {accessoryHardpoint,
     // crc}); either failure FDUMPs (line 0x4e). Returns the instance whatever happened.
     InstanceIndex Connect(long bone);
 
-    FixedString<0x80> Mesh;                                                     // +0x000
-    FixedString<0x40> AccessoryHardpoint;                                       // +0x084
-    FixedString<0x40> CharacterHardpoint;                                       // +0x0c8
-    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> MaterialPaths; // +0x10c
+    FixedString<0x80> Mesh;
+    FixedString<0x40> AccessoryHardpoint;
+    FixedString<0x40> CharacterHardpoint;
+    Archetype::CliVc6Vector<Archetype::CliMaterialPathPair> MaterialPaths;
 
 private:
     EngineCharacterAccessoryLink(EngineCharacterAccessoryLink const&) = delete;
@@ -141,20 +141,20 @@ struct EngineCharacterBody
     // FUN_004ca4b0 -- StopAnimations(), release the four accessory holders (FUN_00420f70), and
     // IDeformable::Destroy (slot 6) the deformable.
     void Reset();
-    // FUN_004c9a30 -- with a deformable: IDeformable slot 9 (drop every playback), then every
+    // With a deformable: IDeformable slot 9 (drop every playback), then every
     // animation slot that is in use (id != -1) is emptied (name "" and id -1).
     void StopAnimations();
-    // FUN_004ca480 -- IDeformable slot 18 on the deformable into an int that starts at -1; -1
+    // IDeformable slot 18 on the deformable into an int that starts at -1; -1
     // without a deformable.
     long GetRootBone() const;
     // FUN_004cba10 (thiscall, RET 4) -- Out = the 12 floats IEngine slot 40
     // GetInstanceTransform answers for the root bone. Returns Out.
     Transform* GetRootTransform(Transform* out) const;
-    // FUN_004cba60 (thiscall, RET 4) -- with a deformable: IAnimation2 slot 27 MixerWalk(root
+    // With a deformable: IAnimation2 slot 27 MixerWalk(root
     // bone, Dt * m_AnimRate), IEngine slot 27 UpdateInstance(root bone, 0, Dt * m_AnimRate), and
     // when IDeformable slot 26 reports no running playback every animation slot is emptied.
     void Advance(float dt);
-    // FUN_0059b220 (thiscall, RET 4) -- UIWinDeform's (+0x8c) copy of FindOrCreate's inline
+    // UIWinDeform's (+0x8c) copy of FindOrCreate's inline
     // build: Reset(), the deformable from Key's bodyparts, the accessories hung on it. True when
     // there is a deformable.
     bool Build(Costume const& key);
@@ -187,7 +187,7 @@ private:
     CMeshHolder m_Accessories[4];        // +0x004 one per accessory (+0x04 = engine instance)
     FixedString<0x80> m_AnimNames[4];        // +0x044 the script each playback slot runs
     int m_AnimIDs[4];                    // +0x254 playback ids, -1 = free
-    float m_AnimRate;                    // +0x264 1.0
+    float m_AnimRate;
     Transform m_RootTransform;          // +0x268 last root-bone transform read
 
 private:
@@ -214,7 +214,6 @@ public:
     // released, its deformable destroyed and the body freed; then the node.
     ~EngineCharacterCache();
 
-    // FUN_004c9a80 (thiscall, RET 4).
     EngineCharacterBody* FindOrCreate(Costume const& key);
 
     // Inlined in HUD_Receiver's destructor: every body deleted
@@ -228,5 +227,4 @@ private:
     std::list<EngineCharacterCacheNode> m_Nodes;
 };
 
-// DAT_006735b4.
 extern EngineCharacterCache g_EngineCharacterCache;

@@ -3,7 +3,7 @@
 // UnloadContentGameTables releases them. Declared in GameTables.h; the GameSupport ctor and dtor
 // call them.
 //
-// Retail: Content.dll, TU32 (06efe100-06efe8e0).
+// Retail: Content.dll.
 
 #include "GameTables.h"
 
@@ -21,7 +21,7 @@
 #include "NPCs/NpcArchetypes.h"
 #include "SpaceSupport/SpacePop.h"         // SpawnRequest
 #include "RandomMissions/RandomMissionDB.h"
-#include "Encounters/Formations.h"      // LoadFormation, ClearFormations
+#include "Encounters/Formations.h"
 #include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
@@ -38,9 +38,9 @@ void __cdecl LoadContentGameTables()
     INIReader reader;
 
     OpenContentDataINI("audio\\voices_space_male.ini", &reader);
-    LoadVoiceLines(&reader);                            // FUN_06f67840
+    LoadVoiceLines(&reader);
     reader.Reset();
-    LoadVoiceProperties(&reader);                       // FUN_06fa6760
+    LoadVoiceProperties(&reader);
     reader.Close();
 
     OpenContentDataINI("audio\\voices_space_female.ini", &reader);
@@ -55,7 +55,7 @@ void __cdecl LoadContentGameTables()
     LoadVoiceProperties(&reader);
     reader.Close();
 
-    LoadFactionEmpathy("missions\\empathy.ini");        // FUN_06f50880
+    LoadFactionEmpathy("missions\\empathy.ini");
 
     OpenContentDataINI("missions\\voice_properties.ini", &reader);
     LoadVoiceProperties(&reader);
@@ -78,7 +78,7 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 
     OpenContentDataINI("missions\\npcships.ini", &reader);
-    LoadNpcShipArchs(&reader, &g_NpcShipArchs);          // FUN_06f32510, DAT_06fd0830
+    LoadNpcShipArchs(&reader, &g_NpcShipArchs);
     reader.Close();
 
     OpenContentDataINI("missions\\npcships_test.ini", &reader);
@@ -86,11 +86,11 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 
     OpenContentDataINI("missions\\faction_prop.ini", &reader);
-    CFactionProps::LoadFactionProps(&reader);           // FUN_06f4f870
+    CFactionProps::LoadFactionProps(&reader);
     reader.Close();
 
     OpenContentDataINI("equipment\\commodities_per_faction.ini", &reader);
-    CFactionProps::LoadFactionGoods(&reader);           // FUN_06f503d0
+    CFactionProps::LoadFactionGoods(&reader);
     reader.Close();
 
     OpenContentDataINI("missions\\shipclasses.ini", &reader);
@@ -102,12 +102,12 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 
     OpenContentDataINI("missions\\lootprops.ini", &reader);
-    LoadLootProps(&reader);                             // FUN_06f04cb0
+    LoadLootProps(&reader);
     reader.Reset();
-    LoadPhantomLoot(&reader);                           // FUN_06f050e0
+    LoadPhantomLoot(&reader);
     reader.Close();
 
-    LoadGcsExclusions("scripts\\GCS\\GCSExcl.ini");      // FUN_06f02330
+    LoadGcsExclusions("scripts\\GCS\\GCSExcl.ini");
 
     OpenContentDataINI("missions\\PTough.ini", &reader);
     LoadPlayerToughnessScale(&reader);
@@ -118,7 +118,7 @@ void __cdecl LoadContentGameTables()
     reader.Close();
 
     OpenContentDataINI("missions\\news.ini", &reader);
-    LoadNewsItems(&reader);                             // FUN_06eb44c0
+    LoadNewsItems(&reader);
     reader.Close();
 }
 
@@ -126,12 +126,12 @@ void __cdecl LoadContentGameTables()
 void __cdecl UnloadContentGameTables()
 {
     ClearRankDifficulties();
-    UnloadContentBases();                               // FUN_06eabe80
+    UnloadContentBases();
     ClearSystemInfos();
     ClearShipClasses();
-    UnloadFactionEmpathy();                             // FUN_06f50ed0
-    UnloadFactionProps();                               // FUN_06f506a0
-    ClearNpcShipArchs();                                // FUN_06f32850
+    UnloadFactionEmpathy();
+    UnloadFactionProps();
+    ClearNpcShipArchs();
     ClearPilotPersonalities();
     ClearFormations();
 }

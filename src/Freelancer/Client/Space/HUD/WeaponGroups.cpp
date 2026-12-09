@@ -8,8 +8,8 @@
 #include "WeaponGroups.h"
 
 #include "HUD.h"     // USER_ACTIVATE_ITEM
-#include "Network/LoginMgr.h"            // g_Server (DAT_0067ecd0)
-#include "Space/PlayerSpawn.h"         // GetPlayerConnectionID (DAT_00673344)
+#include "Network/LoginMgr.h"
+#include "Space/PlayerSpawn.h"
 
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
@@ -17,7 +17,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "Space/Cameras/SpaceCamera.h" // SpaceSendActivateItem (FUN_0054bcb0)
+#include "Space/Cameras/SpaceCamera.h"
 
 #include <cstdio>
 #include <cstring>
@@ -41,10 +41,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004f53b0
 WeaponGroups::WeaponGroups()
     : m_Current(0)
 {
-    // FUN_004f53b0.
 }
 
 WeaponGroups::~WeaponGroups()
@@ -93,9 +93,9 @@ void WeaponGroups::SetShip(IObjRW* newShip)
     m_Ship.Set(newShip);
 }
 
+// Retail: 0x004f5540
 int WeaponGroups::FindGroupIndex(int id) const
 {
-    // FUN_004f5540.
     int const count = (int)m_Groups.size();
     for (int index = 0; index < count; ++index)
     {
@@ -156,9 +156,9 @@ void WeaponGroups::StoreActive(int id)
     SendToServer();
 }
 
+// Retail: 0x004f5790
 int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
 {
-    // FUN_004f5790.
     int const index = FindGroupIndex(id);
     if (index == -1)
     {
@@ -205,9 +205,9 @@ int WeaponGroups::GetGroupEquipIDs(int id, unsigned short* outIDs, int maxIDs)
     return found;
 }
 
+// Retail: 0x004f5920
 void WeaponGroups::Activate(int id)
 {
-    // FUN_004f5920.
     int const index = FindGroupIndex(id);
     CObject* const object = GetShipObject();
     if (object == nullptr || !IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -282,9 +282,9 @@ void WeaponGroups::Activate(int id)
     }
 }
 
+// Retail: 0x004f5c20
 void WeaponGroups::SendToServer()
 {
-    // FUN_004f5c20.
     m_Text.erase(0, std::string::npos);
 
     // One line per hardpoint, groups in list order.
@@ -300,7 +300,7 @@ void WeaponGroups::SendToServer()
             m_Text.append(line, std::strlen(line));
         }
     }
-    m_Text.append("\n", 1); // DAT_005cb7d0
+    m_Text.append("\n", 1);
 
     // IServer slot 70 with the player connection and strlen(CStr()).
     char const* const data = m_Text.c_str();
@@ -309,9 +309,9 @@ void WeaponGroups::SendToServer()
                              (int)std::strlen(data));
 }
 
+// Retail: 0x004f5e50
 void WeaponGroups::ReadFromServer(char const* data, int size)
 {
-    // FUN_004f5e50.
     DeleteGroups();
 
     // Lines "<digits> , <name>" -- every compare is unsigned; a control character (< 0x20)
@@ -445,28 +445,28 @@ void WeaponGroups::ReadFromServer(char const* data, int size)
     }
 }
 
+// Retail: 0x004f6170
 int WeaponGroups::GetCurrent() const
 {
-    // FUN_004f6170.
     return m_Current;
 }
 
+// Retail: 0x004f6180
 void WeaponGroups::SetCurrent(int group)
 {
-    // FUN_004f6180.
     m_Current = group;
 }
 
+// Retail: 0x004f6190
 void WeaponGroups::Clear()
 {
-    // FUN_004f6190.
     DeleteGroups();
     SendToServer();
 }
 
+// Retail: 0x004f6200
 void WeaponGroups::AddHardpoint(int id, char const* hardpoint)
 {
-    // FUN_004f6200.
     int const index = FindGroupIndex(id);
     if (index == -1)
     {

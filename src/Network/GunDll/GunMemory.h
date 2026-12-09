@@ -27,16 +27,16 @@ constexpr long GUN_ALLOC_TAG_HEAP = -1;    // a heap block
 constexpr long GUN_ALLOC_TAG_POOL = -2;    // a pool element; the next word is its GunPool
 constexpr long GUN_ALLOC_TAG_FREED = -3;   // written when the block is freed
 
-// 0x1000c1b0: a process-heap block of Size data bytes between its tags; null when HeapAlloc fails.
+// A process-heap block of Size data bytes between its tags; null when HeapAlloc fails.
 void* GunHeapAlloc(unsigned long size);
-// 0x1000c290: frees a block of GunHeapAlloc; anything without the 'ZMem' tag is left alone.
+// Frees a block of GunHeapAlloc; anything without the 'ZMem' tag is left alone.
 void GunHeapFree(void* data);
 
-// 0x10001d20: Size bytes behind the 8-byte {-1, unused} header, in a heap block.
+// Size bytes behind the 8-byte {-1, unused} header, in a heap block.
 void* GunAllocBlock(unsigned long size);
-// 0x10001d50: the library's operator new; the same as GunAllocBlock.
+// The library's operator new; the same as GunAllocBlock.
 void* GunAlloc(size_t size);
-// 0x10001d60: the library's operator delete: frees by the header tag; null and unknown tags are
+// The library's operator delete: frees by the header tag; null and unknown tags are
 // left alone.
 void GunFree(void* data);
 
@@ -47,8 +47,8 @@ HRESULT GunCreateBlob(struct GunBlob** blob, unsigned long length, const void* d
 // The blob of 0x1000c140: Length bytes at Bytes, which points just behind this header.
 struct GunBlob
 {
-    unsigned long Length;   // +0x00
-    unsigned char* Bytes;   // +0x04
+    unsigned long Length;
+    unsigned char* Bytes;
 };
 
 // A pool of equal-sized elements in page-sized blocks, 0x3c bytes (0x1000c2e0). Elements are taken
@@ -60,7 +60,7 @@ public:
     // 0x1000c2e0: ElementSize at least 4, rounded up to 4; ElementsPerBlock at least 1, then
     // raised to fill whole pages. No block is allocated yet.
     GunPool(unsigned long elementSize, unsigned long elementsPerBlock, BOOL useGuards);
-    // 0x1000c3a0: frees every block. Enters the lock and deletes it without leaving it.
+    // Frees every block. Enters the lock and deletes it without leaving it.
     ~GunPool();
 
     // 0x1000c3d0 (__stdcall with the pool as argument): one more block, under the lock.
@@ -82,15 +82,15 @@ public:
 
 private:
     unsigned long m_BlockSize;          // +0x00 bytes per block: elements, link word, slack
-    unsigned long m_ElementsPerBlock;   // +0x04
+    unsigned long m_ElementsPerBlock;
     unsigned long m_Stride;             // +0x08 bytes per element, guards included
     volatile long m_Outstanding;        // +0x0c allocated elements (interlocked)
     unsigned long m_EndTagOffset;       // +0x10 offset of 'PEND' from the data; 0 without guards
-    BOOL m_UseGuards;                  // +0x14
+    BOOL m_UseGuards;
     void* m_Blocks;                     // +0x18 list of blocks, linked through their first word
     void* m_FreeList;                   // +0x1c free elements, linked through their first word
     void* volatile m_Cached;            // +0x20 one freed element kept outside the lock
-    CRITICAL_SECTION m_Lock;            // +0x24
+    CRITICAL_SECTION m_Lock;
 };
 
 // A pool shared by every user of one element size, created by the first Acquire and deleted by
@@ -106,8 +106,8 @@ struct GunSharedPool
     static void Release();
 
     static inline volatile long s_Users = -1;          // .data 0x10050644 / 0x10050648
-    static inline GunPool* volatile s_Pool = nullptr; // 0x1005504c / 0x10055050
-    static inline volatile bool s_Ready = false;      // 0x10055054 / 0x10055055
+    static inline GunPool* volatile s_Pool = nullptr;
+    static inline volatile bool s_Ready = false;
 };
 
 typedef GunSharedPool<0x0c> GunQueueLinkPool;

@@ -151,7 +151,7 @@ protected:
         return reinterpret_cast<T**>(this + 1);
     }
 
-    // FUN_063441a0: malloc(memsize * 8 + 8) bytes, i.e. room for 2 * memsize + 2
+    // malloc(memsize * 8 + 8) bytes, i.e. room for 2 * memsize + 2
     // pointers, while memsize becomes the u16 2 * memsize + 1; copy the n_elems
     // pointers; free the old block unless it is the inline buffer or null.
     void Realloc()

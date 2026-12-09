@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/PubAI.h"       // pub::AI::DirectiveGotoOp, pub::AI::DirectiveFollowOp, pub::AI::DirectiveGuideOp
+#include "Common/PubAI.h"
 
 #include <cstddef>
 
@@ -59,13 +59,13 @@ public:
     // (+0x1b8) behaviors, hand them m_GotoOp/m_FollowOp and engage both.
     void OnEngage() override;
 
-    // Slot 4, FUN_062cf4f0: disengage both siblings and release their directive bit.
+    // Disengage both siblings and release their directive bit.
     void OnDisengage() override;
 
     // Slot 5, FUN_062cf530 (RET 4, argument unread).
     int OnEvaluateReadiness(float value) override;
 
-    // Slot 10, LAB_062cfc70 (RET 4): take a pub::AI::DirectiveGuideOp.
+    // Take a pub::AI::DirectiveGuideOp.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
     // ------------------------------------------------------------------
@@ -141,11 +141,11 @@ public:
     int OnUpdate() override { return Update(); }
     // ------------------------------------------------------------------
 
-    // Slot 21, LAB_062cf300 (RET 4), the same body as BaseFollowerBehavior's slot 21 on this
+    // The same body as BaseFollowerBehavior's slot 21 on this
     // class's own +0x2c: release m_EscortWatcher when its object id equals the argument.
     void OnObjectLeftSystem(unsigned int leftID) override;
 
-    // Slot 24, LAB_062cf2f0: m_EscortWatcher's object (target - 8) or null.
+    // m_EscortWatcher's object (target - 8) or null.
     IObjRW const* GetTarget() override;
 
 private:
@@ -200,8 +200,8 @@ private:
     CBehavior* m_GotoDelegate;
     CBehavior* m_FollowDelegate;
 
-    pub::AI::CDirectiveGotoOp m_GotoOp;    // +0x68, ends +0xd8.
-    pub::AI::CDirectiveFollowOp m_FollowOp; // +0xd8, ends +0xfc.
+    pub::AI::CDirectiveGotoOp m_GotoOp;
+    pub::AI::CDirectiveFollowOp m_FollowOp;
 
     BaseWatcher m_DestinationWatcher;        // +0xfc (ends +0x104). Zeroed by ctor; cleared by dtor.
     float m_SampleInterval;               // +0x104. Ctor 10.0f; OnApplyDirective:

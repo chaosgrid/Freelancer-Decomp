@@ -9,9 +9,9 @@
 #include "EffectTypes.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // ICamera
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Core/PerfOptions.h" // GetPerfGenericEffectPerf (DAT_006129c8)
+#include "Core/PerfOptions.h"
 
 #include <string.h>
 
@@ -139,7 +139,6 @@ bool LoadEffectTypeSection(INIReader* reader)
     {
         if (reader->IsValue("nickname"))
         {
-            // FUN_004fd500 inlined.
             char const* nick = reader->GetValueString();
             int index = EffectTypeIndexFromName(nick);
             if (index >= EFFECT_TYPE_COUNT)

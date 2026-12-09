@@ -6,13 +6,13 @@
 #include "NNNetworkOperation.h"
 
 #include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
-#include "Core/FrameTimer.h"         // PushClientTimingPause / PopClientTimingPause
+#include "Core/FrameTimer.h"
 #include "Interface/EventHandler.h"
-#include "Common/Mouse.h"      // MouseSetCursor (FUN_0041dde0)
+#include "Common/Mouse.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNTextControl.h"    // CNNTextControl::GetFontString (+0x334)
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Resources/StringIDs.h"
 
@@ -23,7 +23,7 @@ CWinfactory<CNNNetworkOperation> g_NNNetworkOperationFactory("NN_NetworkOperatio
 // Constants local to this file.
 namespace
 {
-    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
+    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
 } // namespace
 
 CNNNetworkOperation::CNNNetworkOperation()
@@ -35,18 +35,18 @@ CNNNetworkOperation::CNNNetworkOperation()
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 
+// Retail: 0x004721a0
 CNNNetworkOperation::~CNNNetworkOperation()
 {
-    // FUN_004721a0.
     g_ModalCaptureCount = g_ModalCaptureCount - 1;
     Win3DSetKeyFocus(nullptr);
     HUDPopInputFocus(this);
     PopClientTimingPause();
 }
 
+// Retail: 0x00472230
 bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00472230 (RET 8).
     MouseSetCursor("Arrow", false);
 
     Vector const zero = {0.0f, 0.0f, 0.0f};
@@ -73,7 +73,7 @@ bool CNNNetworkOperation::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNNetworkOperation::Close()
@@ -82,13 +82,13 @@ void CNNNetworkOperation::Close()
     if (m_ResultFn != nullptr)
         m_ResultFn(m_ResultArg, 0);
     ReleaseMouse();
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x00488960
 void CNNNetworkOperation::Draw()
 {
-    // FUN_00488960.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
+    Win3DFlushBeforeOverlayDraw();
     CWinControl::Draw();            // tail call FUN_005a0760
 }
 
@@ -130,9 +130,9 @@ bool CNNNetworkOperation::OnEvent(unsigned msgID)
     return false;
 }
 
+// Retail: 0x00473ad0
 void NNNetworkOperationOpen(unsigned ids)
 {
-    // FUN_00473ad0.
     if (Win3DFindByClassName("NN_NetworkOperation") != nullptr)
         return;
     CWin3D* const created =
@@ -147,17 +147,17 @@ void NNNetworkOperationOpen(unsigned ids)
     dialog->CaptureMouse();
 }
 
+// Retail: 0x00473b60
 void NNNetworkOperationClose()
 {
-    // FUN_00473b60.
     CWin3D* const found = Win3DFindByClassName("NN_NetworkOperation");
     if (found == nullptr)
         return;
     static_cast<CNNNetworkOperation*>(found)->Close();
 }
 
+// Retail: 0x00473be0
 bool NNNetworkOperationIsOpen()
 {
-    // FUN_00473be0.
     return Win3DFindByClassName("NN_NetworkOperation") != nullptr;
 }

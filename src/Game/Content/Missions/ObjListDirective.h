@@ -7,7 +7,7 @@
 // first derived member sits at +0x10c, so Name is TString<0x100>. The derived classes are in
 // MissionObjList.h; only this base is here because the TU50 ship base calls its slots.
 //
-// Retail: Content.dll, TU40.
+// Retail: Content.dll.
 
 #pragma once
 
@@ -24,7 +24,7 @@ class CContentShipBase;
 class CObjListDirective : public CContentRefObject
 {
 private:
-    FixedString<0x100> m_Name;           // +0x08
+    FixedString<0x100> m_Name;
 
 public:
     CObjListDirective()
@@ -47,7 +47,6 @@ public:
         (void)reader;
     }
 
-    // Slot 5 (+0x14).
     virtual int GetType() = 0;
 
     // Slot 6 (+0x18), base 06f25f30.

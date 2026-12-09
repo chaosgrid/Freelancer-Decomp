@@ -50,7 +50,6 @@ FLControllerGolemParms::FLControllerGolemParms()
     Field_0x1c = 0.0f;
     MaxTorque = 1.0e6f;
 
-    // FUN_06343020
     MaxDeltaPosition = 10.0f;
     DeltaOrientation = 1.5707964f;
     Field_0x2c = 10.0f;
@@ -103,7 +102,7 @@ public:
 
     virtual ~CFLControllerGolem() {}
 
-    // LAB_06288950, vftable slot 7.
+    // Vftable slot 7.
     virtual int beam_to_target(IVP_Event_Sim const* eventSim, int reason) override;
 };
 
@@ -153,11 +152,12 @@ IVP_Controller_Golem::~IVP_Controller_Golem()
 {
 }
 
-// LAB_063435f0, vftable slot 3, shared by both leaves. Moves set_target_position's stamp
+// Vftable slot 3, shared by both leaves. Moves set_target_position's stamp
 // (+0x64/+0x68) back by Delta and renormalises the fractional half into [0, 1]; TargetQuatTime
 // is not touched. The carry loop runs on strictly greater, the borrow loop on !(x >= 0)
 // (unordered enters it). x87: the loop tests use the unrounded difference, except the borrow
 // entry test, which reloads the stored float.
+// Retail: 0x063435f0
 void IVP_Controller_Golem::reset_time(IVP_Time delta)
 {
     TargetPositionTime[0] -= delta.time_base;
@@ -193,8 +193,8 @@ void IVP_Controller_Golem::set_target_position(Vector const& inTargetPosition,
     TargetPositionTime[0] = time.time_base;
     TargetPositionTime[1] = time.time_offset;
 
-    TargetPosition.set(inTargetPosition.x, inTargetPosition.y, inTargetPosition.z);   // +0x9c
-    TargetSpeed.set(inTargetSpeed.x, inTargetSpeed.y, inTargetSpeed.z);               // +0xac
+    TargetPosition.set(inTargetPosition.x, inTargetPosition.y, inTargetPosition.z);
+    TargetSpeed.set(inTargetSpeed.x, inTargetSpeed.y, inTargetSpeed.z);
 
     // FUN_06348f50: enqueue the core for wakeup. No test on Core.
     IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(Core);
@@ -301,7 +301,7 @@ void IVP_Controller_Golem::do_simulation_controller(IVP_Event_Sim* eventSim,
         double const quatElapsed = (((double)(now.time_base) - TargetQuatTime[0])
                                     + now.time_offset) - TargetQuatTime[1];
         CurrentTargetQuat.set_interpolate_quat(&TargetQuat, &TargetRotQuat,
-                                               (float)(quatElapsed * InvRotDeltaTime));  // FUN_06350df0
+                                               (float)(quatElapsed * InvRotDeltaTime));
     }
 
     // ---- 2. Position error, and the teleport escape hatch ----
@@ -465,7 +465,8 @@ void IVP_Controller_Golem::beam_to_current_target(IVP_Event_Sim const* eventSim)
     Body->beam_object_to_new_position(&CurrentTargetQuat, &CurrentTargetPosition, 1);
 }
 
-// LAB_06288950: forwards only the event, drops the 0/1 reason, returns 0.
+// Forwards only the event, drops the 0/1 reason, returns 0.
+// Retail: 0x06288950
 int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, int reason)
 {
     (void)reason;
@@ -515,7 +516,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     worldFromObject.vv.set(worldPosition.x, worldPosition.y, worldPosition.z);
 
     IVP_U_Matrix combined;
-    localBase.mmult4(&worldFromObject, &combined); // FUN_063481d0
+    localBase.mmult4(&worldFromObject, &combined);
 
     // ---- The core's own extrapolated world pose ----
     IVP_Core* const core = object->core;
@@ -544,7 +545,7 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     // inverse(Combined) * CoreWorld: the core's frame in the object's frame, which
     // ApplyLocalCsys inverts back into shift_core_f_object / q_core_f_object.
     IVP_U_Matrix objectFromCore;
-    combined.mimult4(&coreWorld, &objectFromCore); // FUN_063482c0
+    combined.mimult4(&coreWorld, &objectFromCore);
     object->ApplyLocalCsys(&objectFromCore);
 
     // ---- Widen the hull margin, in retail's write order ----
@@ -556,10 +557,10 @@ bool __cdecl PhySys::BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull, I
     hull.InnerGradient = 0.0f;
     hull.OuterValueAtLastEdit = newOuter;
 
-    IVP_Real_Object_Free_Cache_Object(object);   // FUN_0634d510
+    IVP_Real_Object_Free_Cache_Object(object);
 
-    object->recalc_exact_mindists();   // FUN_063454b0
-    object->recalc_invalid_mindists(); // FUN_06345460
+    object->recalc_exact_mindists();
+    object->recalc_invalid_mindists();
 
     // ---- Drain hull-pool listeners ----
     // Retail tests the guard before decrementing it, so the body runs at most 102 times.

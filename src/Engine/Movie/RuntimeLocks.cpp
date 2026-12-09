@@ -36,13 +36,15 @@ void MovieInitStaticLocks()
     g_MovieLocksReady = 1;
 }
 
-// FUN_06ad23db. LeaveCriticalSection(table[index]).
+// LeaveCriticalSection(table[index]).
+// Retail: 0x06ad23db
 void MovieUnlock(int index)
 {
     LeaveCriticalSection(g_MovieLockTable[index]);
 }
 
-// FUN_06ad237a. Create the CRITICAL_SECTION on first use, then enter it.
+// Create the CRITICAL_SECTION on first use, then enter it.
+// Retail: 0x06ad237a
 void MovieLock(int index)
 {
     CRITICAL_SECTION** slot = &g_MovieLockTable[index];
@@ -68,13 +70,15 @@ void MovieLock(int index)
     EnterCriticalSection(*slot);
 }
 
-// FUN_06ad157a. _lock(0xD).
+// _lock(0xD).
+// Retail: 0x06ad157a
 void MovieLockOnexit()
 {
     MovieLock(0x0D);
 }
 
-// FUN_06ad1583. _unlock(0xD).
+// _unlock(0xD).
+// Retail: 0x06ad1583
 void MovieUnlockOnexit()
 {
     MovieUnlock(0x0D);

@@ -5,7 +5,7 @@
 // Retail: alchemy.dll.
 
 #include "FXParticleAppearance.h"
-#include "FXBillboardAppearance.h" // IsNonzeroParticleField
+#include "FXBillboardAppearance.h"
 
 #include "Shared.h"
 #include "MathKernels.h"
@@ -65,7 +65,8 @@ namespace AlchemyImpl
     {
     }
 
-    // FUN_0622f550: operator_new(0xa8) (cached at node+0xc0).
+    // operator_new(0xa8) (cached at node+0xc0).
+    // Retail: 0x0622f550
     void CFXParticleAppearance::CreatePropertySet()
     {
         AdoptPropertySet(new CFXParticleAppearancePropertySet());
@@ -76,22 +77,25 @@ namespace AlchemyImpl
         m_ParticlePropertySet = static_cast<CFXParticleAppearancePropertySet*>(m_PropertySet);
     }
 
-    // LAB_06232170: the records draw through their child effects; nothing goes into a
+    // The records draw through their child effects; nothing goes into a
     // batched buffer.
+    // Retail: 0x06232170
     Genresult DACOM_API CFXParticleAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = 0;
         return GR_OK;
     }
 
-    // LAB_06232180: 0, as the vertex count.
+    // 0, as the vertex count.
+    // Retail: 0x06232180
     Genresult DACOM_API CFXParticleAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = 0;
         return GR_OK;
     }
 
-    // FUN_0622f480: as basic's clone, with the set cache at +0xc0.
+    // As basic's clone, with the set cache at +0xc0.
+    // Retail: 0x0622f480
     Genresult DACOM_API CFXParticleAppearance::CloneNode(IDAComponent** out)
     {
         CFXParticleAppearance* const node = new (std::nothrow) CFXParticleAppearance(m_PrimaryIID, m_FactoryName);
@@ -101,7 +105,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_06231930: UseDynamicRotation bit 0, SmoothRotation bit 1 of +0xa0.
+    // UseDynamicRotation bit 0, SmoothRotation bit 1 of +0xa0.
+    // Retail: 0x06231930
     Genresult DACOM_API CFXParticleAppearancePropertySet::GetPropBool(unsigned long hash,
                                                                       unsigned char* out)
     {
@@ -118,7 +123,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // FUN_06231980.
+    // Retail: 0x06231980
     Genresult DACOM_API CFXParticleAppearancePropertySet::SetPropBool(unsigned long hash,
                                                                       unsigned char value)
     {
@@ -238,7 +243,8 @@ namespace AlchemyImpl
             return math;
         }
 
-        // FUN_062307f0: preserve aliased inputs until the service returns.
+        // Preserve aliased inputs until the service returns.
+        // Retail: 0x062307f0
         void MultiplyParticleQuaternions(Quaternion& out, const Quaternion& a,
             const Quaternion& b)
         {
@@ -469,7 +475,7 @@ namespace AlchemyImpl
                     r->VelQuat.y = 0.0f;
                     r->VelQuat.z = 0.0f;
                     r->Blend = ((double)dt + r->Blend) +
-                        (double)BitCast<float>(0x3c23d70au); // DAT_0624c350
+                        (double)BitCast<float>(0x3c23d70au);
                 }
                 else
                 {
@@ -551,7 +557,6 @@ namespace AlchemyImpl
                 static_cast<ParticleAppRecord*>(g_PoolParticle.AllocItem());
             if (record != nullptr)
             {
-                // FUN_06231d30.
                 record->Appearance = this;
                 record->Pos = captured.Pos;
                 record->Vel = captured.Vel;
@@ -673,8 +678,9 @@ namespace AlchemyImpl
         }
         return CGenericFXObjectBase::ComposeNodeTransform(unused, parent);
     }
-    // FUN_0622f8b0: node+0x8c, then the original argument to each life/death effect
+    // Node+0x8c, then the original argument to each life/death effect
     // (IFxEffect slot 6).
+    // Retail: 0x0622f8b0
     Genresult DACOM_API CFXParticleAppearance::SetNodeOuterTime(float outerTime)
     {
         m_AppearanceOuterTime = outerTime;
@@ -682,7 +688,8 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0622f960: node+0x90, then slot 14 on each child with the original argument.
+    // Node+0x90, then slot 14 on each child with the original argument.
+    // Retail: 0x0622f960
     Genresult DACOM_API CFXParticleAppearance::SetNodeLODInput(float lodInput)
     {
         m_LODInput = lodInput;
@@ -690,8 +697,9 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0622fa10: every child effect's sphere (IFxEffect slot 15) that answers 0 is
+    // Every child effect's sphere (IFxEffect slot 15) that answers 0 is
     // merged (MergeParticleSphere); none at all -> -1.
+    // Retail: 0x0622fa10
     Genresult DACOM_API CFXParticleAppearance::GetBoundingSphere(float* outSphere)
     {
         unsigned long merged = 0;

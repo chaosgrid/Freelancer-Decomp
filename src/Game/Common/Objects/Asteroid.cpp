@@ -29,10 +29,10 @@ CAsteroid::CAsteroid()
     m_OwnerField = nullptr;
 }
 
+// Retail: 0x062a22f0
 CAsteroid::CAsteroid(CAsteroid const& other)
     : CSimple(other)
 {
-    // FUN_062a22f0
     m_AsteroidID = other.m_AsteroidID;
     m_CubeID = other.m_CubeID;
     m_Mine = other.m_Mine;
@@ -97,33 +97,33 @@ Archetype::CAsteroidArchetype const* CAsteroid::Asteroidarch() const
     return static_cast<Archetype::CAsteroidArchetype const*>(GetArchetype());
 }
 
+// Retail: 0x062a22b0
 unsigned long CAsteroid::GetAsteroidID()
 {
-    // FUN_062a22b0
     return m_AsteroidID;
 }
 
+// Retail: 0x062a22c0
 bool CAsteroid::IsMine()
 {
-    // FUN_062a22c0
     return m_Mine;
 }
 
+// Retail: 0x062a22d0
 bool CAsteroid::IsInstantKill()
 {
-    // FUN_062a22d0
     return m_InstantKill;
 }
 
+// Retail: 0x062a22e0
 CmnAsteroid::AsteroidField const* CAsteroid::GetOwnerField()
 {
-    // FUN_062a22e0
     return m_OwnerField;
 }
 
+// Retail: 0x0629d4d0
 void CAsteroid::SetSystem(unsigned int inSystemID)
 {
-    // FUN_0629d4d0 (+0xf4)
     m_SystemID = inSystemID;
 }
 
@@ -132,16 +132,16 @@ void CAsteroid::SetSystem(unsigned int inSystemID)
 // CDynamicAsteroid implementation
 // ============================================================================
 
+// Retail: 0x062a29f0
 CDynamicAsteroid::CDynamicAsteroid()
     : CObject(CLASS_DYNAMIC_ASTEROID)
 {
-    // FUN_062a29f0
 }
 
+// Retail: 0x062a25f0
 CDynamicAsteroid::CDynamicAsteroid(CDynamicAsteroid const& other)
     : CObject(other)
 {
-    // FUN_062a25f0
 }
 
 CDynamicAsteroid::~CDynamicAsteroid()

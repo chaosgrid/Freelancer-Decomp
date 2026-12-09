@@ -4,23 +4,23 @@
 //
 // Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp, class HUD_Targetable_Objects.
 
-#include "HUDTargetableObjects.h"  // CHUDTargetableObjects, HUDContactRecord, CameraRayPick, CameraRayPickTo, CameraRayHit
-#include "Common/Hierarchy.h"  // GetRoot
-#include "Common/Solar.h"  // CSolar
-#include "Port/BitCast.h"  // BitCopy
+#include "HUDTargetableObjects.h"
+#include "Common/Hierarchy.h"
+#include "Common/Solar.h"
+#include "Port/BitCast.h"
 #include "Common/Archetype.h"  // OBJ_* classes
-#include "Space/Objects/GameObj.h"  // CClientGameobj, ClientGameobjKind
-#include "Space/Objects/ClientObjDB.h"  // ClientObjDB_FindObject, ClientObjDB_GetKindHead
-#include "Common/IObjInspectImpl.h"  // IObjRW, WatchedObject
-#include "Common/CmnMisc.h"  // SUBOBJ_ID_NONE, SUBOBJ_ID_ROOT
-#include "Common/PhySys.h"  // PhySys::FindRayCollisions, PhySys::RayHit
-#include "Core/RenderMgr.h"  // g_RenderSurfaceWidth / g_RenderSurfaceHeight
-#include "HUD_Waypoint.h"  // CHUD_Waypoint::SelectPlayerWaypoint, CHUD_Waypoint::SelectBestPath
-#include "Common/Mouse.h"  // GetClientSoftwareCursor
-#include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
-#include "Space/Environment/StarSys.h"  // StarSysGetActiveSystemID, GetAttitudeClass
-#include "HUDTargetableObjectsInternal.h"  // CObjectOfObjRW, DEFAULT_RADAR_RANGE, g_HUDHoverRecord, g_HUDPickOverrideID
+#include "Space/Objects/GameObj.h"
+#include "Space/Objects/ClientObjDB.h"
+#include "Common/IObjInspectImpl.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
+#include "Core/RenderMgr.h"
+#include "HUD_Waypoint.h"
+#include "Common/Mouse.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Environment/StarSys.h"
+#include "HUDTargetableObjectsInternal.h"
 
 #include <cfloat>
 #include <cmath>
@@ -54,10 +54,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0051ddd0
 CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* to,
                                CObject const* ignore, bool skipCloaked)
 {
-    // FUN_0051ddd0.
     CameraRayHit result;
     result.Object = nullptr;
     result.Instance = -1;
@@ -110,10 +110,10 @@ CameraRayHit* CameraRayPickTo(CameraRayHit* out, ICamera* camera, Vector const* 
     return out;
 }
 
+// Retail: 0x0051dd20
 CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, float screenY,
                              CObject const* ignore, bool skipCloaked)
 {
-    // FUN_0051dd20.
     Vector direction;
     camera->Unproject(&direction, screenX, screenY);
 
@@ -135,13 +135,13 @@ CameraRayHit* CameraRayPick(CameraRayHit* out, ICamera* camera, float screenX, f
     return out;
 }
 
+// Retail: 0x004ed9f0
 bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 {
-    // FUN_004ed9f0.
     m_PickSubObjID = SUBOBJ_ID_NONE;
     m_PickID = 0;
 
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
     CObject* const playerShip = CObjectOfObjRW(player);
@@ -165,7 +165,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         m_PickSubObjID = SUBOBJ_ID_NONE;
         if (quiet)
             return false;
-        CHUD_Waypoint::SelectPlayerWaypoint(0);   // FUN_004ceeb0
+        CHUD_Waypoint::SelectPlayerWaypoint(0);
         return true;
     }
     if (hover == &m_BestPathRecord || (hover != nullptr && hover->IsBestPath != 0))
@@ -174,13 +174,13 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         m_PickSubObjID = SUBOBJ_ID_NONE;
         if (quiet)
             return false;
-        CHUD_Waypoint::SelectBestPath(0);   // FUN_004cef30
+        CHUD_Waypoint::SelectBestPath(0);
         return true;
     }
 
     // Rebuild the contacts, then the nav waypoint's bracket, else the best-path waypoint's, under
     // the cursor.
-    RebuildContacts();   // FUN_004ed180
+    RebuildContacts();
     int cursorX = 0;
     int cursorY = 0;
     int cursorZ = 0;
@@ -206,11 +206,11 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
         if (record == &m_WaypointRecord)
         {
             if (!quiet)
-                CHUD_Waypoint::SelectPlayerWaypoint(0);   // FUN_004ceeb0
+                CHUD_Waypoint::SelectPlayerWaypoint(0);
         }
         else if (!quiet)
         {
-            CHUD_Waypoint::SelectBestPath(0);   // FUN_004cef30
+            CHUD_Waypoint::SelectBestPath(0);
         }
         m_PickID = 0;
         m_PickSubObjID = SUBOBJ_ID_NONE;
@@ -235,7 +235,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
             if (!solar->GetParentNickname().IsEmpty())
             {
                 CClientGameobj* const parent =
-                    ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
+                    ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
                 if (parent != nullptr)
                     m_PickID = static_cast<IObjRW*>(parent)->GetID();
             }
@@ -244,7 +244,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     }
 
     // The camera ray from the cursor, past the player's ship and over fully cloaked ships.
-    ICamera* const camera = GetClientSoundListenerObject();   // FUN_0040f130
+    ICamera* const camera = GetClientSoundListenerObject();
     CameraRayHit hit;
     CameraRayPick(&hit, camera, (float)cursorX, (float)cursorY,
                   playerShip, true);
@@ -264,7 +264,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     {
         unsigned const argumentDword = quiet ? 1u : 0u;
         BitCopy(hostileLimit, argumentDword);
-        CClientGameobj* const nearGameobj = FindPickableNearCursor();   // FUN_004ee100
+        CClientGameobj* const nearGameobj = FindPickableNearCursor();
         if (nearGameobj != nullptr)
         {
             IObjRW* const nearObject = nearGameobj;
@@ -280,7 +280,7 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
 
     // A hostile contact under the cursor takes over when it is nearer the camera (summed z, y, x;
     // only an ordered <).
-    IObjRW* const hostile = FindHostileContactNearCursor();   // FUN_004f1c20
+    IObjRW* const hostile = FindHostileContactNearCursor();
     if (hostile == nullptr)
         return m_PickID != 0;
 
@@ -299,14 +299,14 @@ bool CHUDTargetableObjects::PickUnderCursor(bool quiet)
     return m_PickID != 0;
 }
 
+// Retail: 0x004edeb0
 void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* outID,
                                          unsigned short* outSubObjID)
 {
-    // FUN_004edeb0.
     *outID = 0;
     *outSubObjID = SUBOBJ_ID_NONE;
 
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
     CObject* const playerShip = CObjectOfObjRW(player);
@@ -390,7 +390,7 @@ void CHUDTargetableObjects::PickRayTarget(CameraRayHit const* hit, unsigned* out
         if (!solar->GetParentNickname().IsEmpty())
         {
             CClientGameobj* const parent =
-                ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);   // FUN_005416c0
+                ClientObjDB_FindObject(solar->GetParentNickname().ID, (int)ClientGameobjKind::SOLAR);
             if (parent != nullptr)
             {
                 *outID = static_cast<IObjRW*>(parent)->GetID();
@@ -457,10 +457,10 @@ CClientGameobj* CHUDTargetableObjects::FindPickableNearCursor()
     return nullptr;
 }
 
+// Retail: 0x004f1c20
 IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
 {
-    // FUN_004f1c20.
-    IObjRW* const player = GetPlayerObjRW();   // FUN_0054baf0
+    IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return nullptr;
 
@@ -474,8 +474,8 @@ IObjRW* CHUDTargetableObjects::FindHostileContactNearCursor()
     int cursorY = 0;
     int cursorZ = 0;
     GetClientSoftwareCursor(&cursorX, &cursorY, &cursorZ);
-    double const width = (double)(int)g_RenderSurfaceWidth;    // DAT_00610850
-    double const height = (double)(int)g_RenderSurfaceHeight;  // DAT_00610854
+    double const width = (double)(int)g_RenderSurfaceWidth;
+    double const height = (double)(int)g_RenderSurfaceHeight;
     float const halfWidth = (float)(width * 0.5);
     float const cursorFracX =
         (float)(((double)cursorX - (double)halfWidth) / width);

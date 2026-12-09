@@ -9,7 +9,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "IObjInspectImpl.h" // IObjRW, ObjRwFromWatchable (OwnerObject)
+#include "IObjInspectImpl.h"
 #include "StrafeDir.h"
 
 #include <cstddef>
@@ -106,9 +106,9 @@ struct NotificationNode
 {
     NotificationNode* Next;     // +0x00  intrusive list link
     NotificationNode* Prev;     // +0x04  intrusive list link
-    NotificationMode Mode;       // +0x08
-    BaseWatcher QueueTarget;         // +0x0C .. +0x13
-    BaseWatcher InsertTarget;         // +0x14 .. +0x1B
+    NotificationMode Mode;
+    BaseWatcher QueueTarget;
+    BaseWatcher InsertTarget;
     FormationNotification Extra; // +0x1C  forwarded verbatim (see notes above)
     float Timer;                  // +0x20  countdown; <= 0.0f fires Mode's op and retires the node
 };
@@ -123,8 +123,8 @@ struct NotificationNode
 // Retail size 0x8.
 struct BehaviorScore
 {
-    float Weight;       // +0x00
-    int BehaviorIndex;  // +0x04
+    float Weight;
+    int BehaviorIndex;
 };
 
 // EXPORTS: member-level. Retail exports exactly the 41 methods marked COMMON_API below and
@@ -148,7 +148,7 @@ struct BehaviorManagerEvent
         EVENT_MISSILE_LAUNCHED = 6,   // BehaviorMissileLaunchedEvent: appended to the system manager's timer list
         EVENT_OBJECT_DYING = 7,       // {ObjectId}, sent when its death fuse is lit: the owner itself resets to its default behavior, a formation leader is suppressed
     };
-    int EventType;          // +0x00 -- 0..7
+    int EventType;
     void* Data;        // +0x04 -- per-case payload
 };
 
@@ -169,13 +169,13 @@ struct BehaviorTradelaneEvent
     // which sends it to the followers: a follower whose leader it names then requests its own
     // exit (062cbecb..062cbf3b).
     unsigned char ExitRequested;
-    unsigned char FastExit;    // +0x02
-    float Speed;                // +0x04
+    unsigned char FastExit;
+    float Speed;
     unsigned int Field_0x08;    // +0x08 always 0 (Server sites, CShip::request_exit_tradelane, the client's two
                                 // builders); no reader
-    unsigned int ShipID;        // +0x0c
-    unsigned int EntranceID;    // +0x10
-    unsigned int ExitID;        // +0x14
+    unsigned int ShipID;
+    unsigned int EntranceID;
+    unsigned int ExitID;
 };
 
 // The case-0 payload of IBehaviorManager::Slot00 ("this object took damage"). Common's
@@ -187,15 +187,15 @@ struct BehaviorTradelaneEvent
 // Retail size 0x24.
 struct BehaviorDamageEvent
 {
-    unsigned int SystemID;            // +0x00
+    unsigned int SystemID;
     unsigned int InflictorID;         // +0x04 -- DamageList+0x14
     unsigned int ObjID;               // +0x08 -- the damaged object's get_id()
-    EquipType DamagedEquipType;             // +0x0c
-    Archetype::CollisionGroup::GroupType CollisionGroupType;  // +0x10
+    EquipType DamagedEquipType;
+    Archetype::CollisionGroup::GroupType CollisionGroupType;
     int Cause;                        // +0x14 -- DamageList+0x10
     float Damage;                     // +0x18 -- hit points before - after
-    float RelativeDamage;             // +0x1c
-    float RelativeHealth;             // +0x20
+    float RelativeDamage;
+    float RelativeHealth;
 };
 
 // The case-3 payload of IBehaviorManager::Slot00 ("a ship left the system"). Common's case 3
@@ -234,7 +234,7 @@ struct BehaviorDockRequestEvent
 struct BehaviorMissileLaunchedEvent
 {
     unsigned int OwnerID;    // +0x00 -- the ship that fired it
-    unsigned int MissileID;  // +0x04
+    unsigned int MissileID;
 };
 
 // The bits of IBehaviorManager::m_CombatAIFlags.
@@ -361,7 +361,7 @@ public:
     // m_DirectiveCallbacks[] fan-out.
     void UpdateBehaviorTick(float dt);
 
-    // FUN_062d3420, `RET 0xc`. IBehaviorManager's own
+    // IBehaviorManager's own
     // behavior-transition primitive, called from ten sites (four of them inside
     // UpdateBehaviorTick). Deactivates the outgoing m_BehaviorDispatchTable entry
     // (Behavior::Slot4, +0x10), activates the incoming one (Behavior::Slot3,
@@ -378,7 +378,7 @@ public:
     // Not a retail symbol.
     void NotifyDirectiveCallbacks();
 
-    // FUN_062d29a0, `RET 8`, 15 call sites across the behavior family:
+    // 15 call sites across the behavior family:
     // `MOV [ECX+0x118],param_2; MOV [ECX+0x11c],param_1`. The behavior reports which
     // behavior index finished (CompletedBehavior) and the result word (DirectiveResult) that
     // NotifyDirectiveCallbacks later hands to every DirectiveCallback.

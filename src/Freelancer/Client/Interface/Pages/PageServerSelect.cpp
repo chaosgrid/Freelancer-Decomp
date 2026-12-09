@@ -6,29 +6,29 @@
 #include "PageServerSelect.h"
 
 #include "NeuroNet/Chat/ChatInit.h"         // TEXT_STYLE_* (the text style ids)
-#include "Network/ConnectFlow.h"      // ConnectToServer (FUN_005a8770)
-#include "DACOM/DACOM.h"             // FDUMP
-#include "Common/Fonts/FontImp.h"          // FindMenuFontImp (FUN_004177b0)
-#include "Core/Globals.h"           // g_Client (DAT_0067ecb8), g_Display
-#include "Core/FrameTimer.h"        // GetClientFrameTimeCapped
+#include "Network/ConnectFlow.h"
+#include "DACOM/DACOM.h"
+#include "Common/Fonts/FontImp.h"
+#include "Core/Globals.h"
+#include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsRdl.h"           // LoadIDs, LoadIDsCut, LoadStyledIDs, PackTextAttributes, RdlAppendNode, ...
-#include "Common/Fonts/IDsStrings.h"       // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/Mouse.h"     // MouseSetCursor (FUN_0041dde0)
-#include "Interface/LoadingScreen.h"    // LoadingScreenStart (FUN_00579290)
-#include "Network/LoginMgr.h"         // g_LoginMgr (DAT_0067e7b8), g_InternetServerList
-#include "Interface/UISounds.h"      // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "NeuroNet/Dialogs/NNPrompt.h"         // CNNPrompt::RunTextEntry (FUN_00473f70)
+#include "Common/Fonts/IDsStrings.h"
+#include "Common/Mouse.h"
+#include "Interface/LoadingScreen.h"
+#include "Network/LoginMgr.h"
+#include "Interface/UISounds.h"
+#include "NeuroNet/Dialogs/NNPrompt.h"
 #include "Interface/Controls/NNTextControl.h"   // CNNTextControl (TextControl, FUN_0058a110)
-#include "Interface/Controls/UIPulse.h"       // g_HUDChromeColorRGBA (DAT_00679bb4)
-#include "Core/RegKeyStack.h"     // RegKeyStack
-#include "Interface/ServerFilterDialog.h" // ServerFilterDialogRun (FUN_005637b0)
-#include "Interface/Controls/ToolTipHoverInfo.h"     // ToolTipHoverInfo
+#include "Interface/Controls/UIPulse.h"
+#include "Core/RegKeyStack.h"
+#include "Interface/ServerFilterDialog.h"
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIRichTextWin.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/UIPage/UITextMsgButton.h"
-#include "Common/Graphics/OpenGL.h"   // Win3DVec3Add (FUN_00423b30)
-#include "Interface/WinFactory.h"       // WinFactoryCreate (FUN_0059db20)
+#include "Common/Graphics/OpenGL.h"
+#include "Interface/WinFactory.h"
 #include "MenuNavState.h"
 
 #include "Resources/StringIDs.h"
@@ -44,7 +44,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067ab20.
     CPageServerSelect g_PageServerSelect;
 
     char const g_IntroCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\Intro.cpp";
@@ -66,20 +65,23 @@ namespace
     // The sixteen column comparators (cdecl, "A before B"). CLoginMgr::GetFilteredServers sorts
     // with one of them. Unsigned compares throughout.
 
-    // LAB_00565e50 -- column 0.
+    // Column 0.
+    // Retail: 0x00565e50
     bool CompareNameAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return _wcsicoll(a->Name.c_str(), b->Name.c_str()) < 0;
     }
 
-    // FUN_00565db0 -- column 1, the address (+0x10).
+    // Column 1, the address (+0x10).
+    // Retail: 0x00565db0
     bool CompareAddressAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)a->IpAddress < (unsigned)b->IpAddress;
     }
 
-    // FUN_00565dd0 -- column 2: known logins first; two known -> the later login time first;
+    // Column 2: known logins first; two known -> the later login time first;
     // two unknown -> by name.
+    // Retail: 0x00565dd0
     bool CompareKnownAsc(ServerInfo const* a, ServerInfo const* b)
     {
         bool const knownA = g_LoginMgr.IsKnownLogin(*a);
@@ -97,13 +99,15 @@ namespace
         return a->Name < b->Name;
     }
 
-    // FUN_00565e90 -- column 3 (unsigned, so pings -1 / -2 sort last).
+    // Column 3 (unsigned, so pings -1 / -2 sort last).
+    // Retail: 0x00565e90
     bool ComparePingAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)a->Ping < (unsigned)b->Ping;
     }
 
-    // FUN_00565eb0 -- column 4: players, then the maximum.
+    // Column 4: players, then the maximum.
+    // Retail: 0x00565eb0
     bool ComparePlayersAsc(ServerInfo const* a, ServerInfo const* b)
     {
         if (a->PlayerCount != b->PlayerCount)
@@ -111,13 +115,15 @@ namespace
         return (unsigned)a->MaxPlayers < (unsigned)b->MaxPlayers;
     }
 
-    // FUN_00565ee0 -- column 5.
+    // Column 5.
+    // Retail: 0x00565ee0
     bool CompareVersionAsc(ServerInfo const* a, ServerInfo const* b)
     {
         return a->Version < b->Version;
     }
 
-    // FUN_00565f00 -- column 6: LAN (+0x3e) first; ties fall back to the pointers.
+    // Column 6: LAN (+0x3e) first; ties fall back to the pointers.
+    // Retail: 0x00565f00
     bool CompareLanAsc(ServerInfo const* a, ServerInfo const* b)
     {
         if (a->Lan != 0)
@@ -132,7 +138,8 @@ namespace
         return std::less<ServerInfo const*>()(a, b);
     }
 
-    // FUN_00565f30 -- column 7: password first, then PvP, then the pointers.
+    // Column 7: password first, then PvP, then the pointers.
+    // Retail: 0x00565f30
     bool CompareLockAsc(ServerInfo const* a, ServerInfo const* b)
     {
         if (a->Password != 0)
@@ -156,19 +163,20 @@ namespace
         return std::less<ServerInfo const*>()(a, b);
     }
 
-    // LAB_00566030 -- the descending comparators mirror the ascending ones.
+    // The descending comparators mirror the ascending ones.
+    // Retail: 0x00566030
     bool CompareNameDesc(ServerInfo const* a, ServerInfo const* b)
     {
         return _wcsicoll(a->Name.c_str(), b->Name.c_str()) > 0;
     }
 
-    // FUN_00565fa0.
+    // Retail: 0x00565fa0
     bool CompareAddressDesc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)b->IpAddress < (unsigned)a->IpAddress;
     }
 
-    // FUN_00565fc0.
+    // Retail: 0x00565fc0
     bool CompareKnownDesc(ServerInfo const* a, ServerInfo const* b)
     {
         bool const knownA = g_LoginMgr.IsKnownLogin(*a);
@@ -186,13 +194,13 @@ namespace
         return a->Name > b->Name;
     }
 
-    // FUN_00566070.
+    // Retail: 0x00566070
     bool ComparePingDesc(ServerInfo const* a, ServerInfo const* b)
     {
         return (unsigned)b->Ping < (unsigned)a->Ping;
     }
 
-    // FUN_00566090.
+    // Retail: 0x00566090
     bool ComparePlayersDesc(ServerInfo const* a, ServerInfo const* b)
     {
         if (b->PlayerCount != a->PlayerCount)
@@ -200,13 +208,13 @@ namespace
         return (unsigned)b->MaxPlayers < (unsigned)a->MaxPlayers;
     }
 
-    // FUN_005660c0.
+    // Retail: 0x005660c0
     bool CompareVersionDesc(ServerInfo const* a, ServerInfo const* b)
     {
         return b->Version < a->Version;
     }
 
-    // FUN_005660e0.
+    // Retail: 0x005660e0
     bool CompareLanDesc(ServerInfo const* a, ServerInfo const* b)
     {
         if (a->Lan != 0)
@@ -221,7 +229,7 @@ namespace
         return std::less<ServerInfo const*>()(b, a);
     }
 
-    // FUN_00566110.
+    // Retail: 0x00566110
     bool CompareLockDesc(ServerInfo const* a, ServerInfo const* b)
     {
         if (a->Password != 0)
@@ -245,7 +253,6 @@ namespace
         return std::less<ServerInfo const*>()(b, a);
     }
 
-    // .data:00614aa0 / .data:00614ac0.
     ServerCompareFn const g_AscendingCompare[8] = {
         CompareNameAsc,    CompareAddressAsc, CompareKnownAsc,  ComparePingAsc,
         ComparePlayersAsc, CompareVersionAsc, CompareLanAsc, CompareLockAsc};
@@ -264,6 +271,7 @@ CPageServerSelect::CServerRowData::CServerRowData(ServerInfo const& source)
     Info = source;
 }
 
+// Retail: 0x005725e0
 CPageServerSelect::CServerRowData::~CServerRowData()
 {
 }
@@ -334,9 +342,9 @@ bool CPageServerSelect::SaveEdges()
     return saved;
 }
 
+// Retail: 0x0056d8f0
 void CPageServerSelect::Destroy()
 {
-    // FUN_0056d8f0.
     UnregisterEvent(USER_CANCEL);
     if (m_ServerTable != nullptr)
     {
@@ -464,7 +472,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
     RdlClear(m_PingNone);
     {
-        CTextNode const node(L"-", -1); // DAT_005e2c7c
+        CTextNode const node(L"-", -1);
         RdlAppendClone(m_PingNone, node);
     }
     LoadIDs(m_ServerNameText, IDS_SERVER_NAME);
@@ -493,7 +501,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     }
 
     unsigned long const* const chromeColor =
-        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA); // DAT_00679bb4
+        reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);
     m_ServerTable->SetFrameColor(chromeColor);
     m_ServerTable->SetGrabDistance(0.00400000019f);
     m_ServerTable->SetResizable(false, true);
@@ -641,10 +649,10 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     return true;
 }
 
+// Retail: 0x0056f180
 void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                                bool versionMatch, bool selected)
 {
-    // FUN_0056f180.
     UIFastTableCell* cell = nullptr;
     if (!m_ServerTable->GetCell(row, column, &cell))
         return;
@@ -692,9 +700,9 @@ void CPageServerSelect::SetCell(unsigned row, unsigned column, RenderDisplayList
     m_ServerTable->InvalidateCell(row, column);
 }
 
+// Retail: 0x0056f610
 void CPageServerSelect::RefreshDetailsText()
 {
-    // FUN_0056f610.
     m_ServerDetails->ClearContent();
     {
         CStyleNode const style(TEXT_STYLE_LIST);
@@ -708,9 +716,9 @@ void CPageServerSelect::RefreshDetailsText()
     m_ServerDetails->AppendNode(paragraph);
 }
 
+// Retail: 0x0056fc90
 void CPageServerSelect::RefreshListStatus()
 {
-    // FUN_0056fc90.
     m_Refresh->SetInteractive(1);
     m_ListServerStatus->ClearContent();
     {
@@ -886,9 +894,9 @@ void CPageServerSelect::FillRow(unsigned row, ServerInfo const* server)
     data->Release();
 }
 
+// Retail: 0x005714d0
 bool CPageServerSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // FUN_005714d0.
     unsigned const tableID = (unsigned)reinterpret_cast<uintptr_t>(m_ServerTable);
     if (msg == WIN_MSG_COMMAND)
     {
@@ -1052,9 +1060,9 @@ void CPageServerSelect::ClearRow(unsigned row)
         rowRecord->Payload.Reset();
 }
 
+// Retail: 0x00571bd0
 void CPageServerSelect::ShowServerDetails(ServerInfo const* server, bool newServer)
 {
-    // FUN_00571bd0.
     m_ServerDetails->ClearContent();
     if (newServer)
     {
@@ -1142,9 +1150,9 @@ void CPageServerSelect::SetToolTipsEnabled(bool enabled)
     m_ListServerStatus->SetToolTipEnabled(enabled);
 }
 
+// Retail: 0x00571fc0
 void CPageServerSelect::BeginLeave()
 {
-    // FUN_00571fc0.
     m_Leaving = 1;
     m_SlideT = 0.0;
     m_ServerTable->HideAndDeactivate();
@@ -1167,9 +1175,9 @@ void CPageServerSelect::BeginLeave()
     SetToolTipsEnabled(false); // inlined in retail
 }
 
+// Retail: 0x00572100
 bool CPageServerSelect::ConnectToServer(ServerInfo const* server)
 {
-    // FUN_00572100.
     if (!g_LoginMgr.SetCurrentServer(*server))
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : ERROR:General:%s", g_IntroCpp, 0x14cb,
@@ -1343,6 +1351,7 @@ bool CPageServerSelect::OnEvent(unsigned msgID)
     return true;
 }
 
+// Retail: 0x0067ab20
 CPageServerSelect& GetPageServerSelect()
 {
     return g_PageServerSelect;

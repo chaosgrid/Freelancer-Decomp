@@ -17,7 +17,7 @@
 class CGunAllocator
 {
 public:
-    // 0x1002f650: a new allocator over GetProcessHeap(), reference count 1. E_INVALIDARG for a
+    // A new allocator over GetProcessHeap(), reference count 1. E_INVALIDARG for a
     // null Allocator, E_OUTOFMEMORY (and *Allocator = null) when the object cannot be allocated.
     static HRESULT __stdcall Create(CGunAllocator** allocator);
 
@@ -45,11 +45,11 @@ public:
 
 private:
     HANDLE m_Heap;               // +0x04 GetProcessHeap()
-    volatile long m_RefCount;    // +0x08
+    volatile long m_RefCount;
 };
 
 // .data 0x10055028: the library's allocator, created once and never released.
 extern CGunAllocator* g_GunAllocator;
 
-// 0x10008dc0: g_GunAllocator, created on the first call (the creation's result is not checked).
+// g_GunAllocator, created on the first call (the creation's result is not checked).
 CGunAllocator* GunCreateGlobalAllocator();

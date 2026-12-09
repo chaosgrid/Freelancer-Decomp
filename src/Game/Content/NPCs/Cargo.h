@@ -4,7 +4,7 @@
 // Used by the encounter spawn path (TU29), the random missions (TU31, TU61, TU63) and
 // m_SystemInfo (TU58). All free functions are cdecl in retail.
 //
-// Retail: Content.dll, TU44 (06f34ef0-06f36f10).
+// Retail: Content.dll.
 
 #pragma once
 
@@ -22,7 +22,7 @@ struct CSystemInfo;             // SystemInfo.h (TU58)
 // A cargo candidate of the TU44 generator, retail 12 bytes (element copy FUN_06f36ef0).
 struct CargoPick
 {
-    unsigned int GoodID;    // +0x00
+    unsigned int GoodID;
     unsigned int Count;     // +0x04 FitCargoToHold rewrites it
     float Weight;           // +0x08 the market count (1 when 0) as a float; 1.0f for the pick
 

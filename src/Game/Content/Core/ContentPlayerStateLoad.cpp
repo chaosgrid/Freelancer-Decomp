@@ -4,12 +4,12 @@
 // The rest of the player state (construction, save, access checks) is in ContentPlayerState.cpp.
 // The class is declared in ContentPlayerState.h.
 //
-// Retail: Content.dll, TU46 (06f46940-06f4a780).
+// Retail: Content.dll.
 
 #include "ContentInternal.h"
 #include "ContentMessageRouter.h"
 #include "ContentPlayerState.h"
-#include "IDLists.h"   // AppendUnique
+#include "IDLists.h"
 #include "SpaceSupport/GateLocks.h"
 #include "RandomMissions/RandomMission.h"
 #include "RandomMissions/RandomMissionDB.h"
@@ -18,7 +18,7 @@
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Common/CmnMisc.h" // SinglePlayer
+#include "Common/CmnMisc.h"
 
 #include <cstddef>
 #include <cstdio>
@@ -104,7 +104,6 @@ void ContentPlayerStats::LoadValue(INIReader* reader)
 
 void LoadPlayerToughnessScale(INIReader* reader)
 {
-    // FUN_06f49c50 (06f49c50-06f49f8c).
     int maxExperience = 0;
     if (reader->ReadHeader())
     {
@@ -164,7 +163,6 @@ void LoadPlayerToughnessScale(INIReader* reader)
 
 void CContentPlayerState::RecalculateRank()
 {
-    // FUN_06f49440 (06f49440-06f495e4).
     int cash = 0;
     float assetValue = 0.0f;
     pub::Player::InspectCash(m_PlayerID, cash);
@@ -352,10 +350,11 @@ void CContentPlayerState::Load(INIReader* reader)
         }
     }
 
-    RecalculateRank();                                       // FUN_06f49440
+    RecalculateRank();
     reader->SetState(savedState);
 }
 
+// Retail: 0x06f47a30
 void CContentPlayerState::SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank)
 {
     if ((advanceRank & 0xff) != 0)

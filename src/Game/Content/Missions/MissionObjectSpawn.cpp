@@ -2,21 +2,21 @@
 // the [MsnSolar] solars and [MsnLoot] loot in the player's system, their removal, and the
 // registration of a newly created mission NPC.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionObject.h"
 
-#include "Core/ContentInternal.h"    // ID_VALUE_MASK, ContentMathEngine, PlaceFacingAnchor
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Guides/Guides.h"             // CGuideDescBase / CMetaBehavior (init_metabehavior)
-#include "SpaceSupport/ShipFormations.h"    // PlaceFormationBlocks (TU53 FUN_06f66c80)
-#include "Encounters/Formations.h"         // FindFormation (TU31 FUN_06efd1a0)
-#include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
+#include "SpaceSupport/ShipFormations.h"
+#include "Encounters/Formations.h"
+#include "NPCs/FactionProps.h"
 #include "NPCs/NpcNames.h"           // TU42 NPC names (FUN_06f319b0 / 06f319d0 / 06f31910 / 06f31d40)
-#include "Comms/Voices.h"            // FindVoiceProperties (FUN_06fa6e50)
+#include "Comms/Voices.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h" // pub::StateGraph::GetStateGraph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
 
@@ -36,7 +36,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f15e20.
+// Retail: 0x06f15e20
 void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
 {
     Transform placement;
@@ -76,10 +76,10 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             }
             else
             {
-                VoiceProperties* voice = FindVoiceProperties(&npc->Voice);  // FUN_06fa6e50
+                VoiceProperties* voice = FindVoiceProperties(&npc->Voice);
                 if (voice == nullptr)
                     PickNpcNameGender(npc->Affiliation, &name);
-                else if (voice->SupportsRoles(1))                             // FUN_06fa6e30
+                else if (voice->SupportsRoles(1))
                     name.Gender = 1;
                 else if (voice->SupportsRoles(2))
                     name.Gender = 2;
@@ -171,7 +171,6 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
             }
             if (anchorObject != nullptr)
             {
-                // FUN_06eb70f0 / FUN_06eb7130.
                 Vector anchorPosition;
                 anchorObject->GetPosition(&anchorPosition);
                 anchor.translation = anchorPosition;
@@ -268,7 +267,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         if (!(meta != MetaBehaviors.end()))
             continue;
 
-        params->Directives.Clear();                                         // FUN_06ed2a00
+        params->Directives.Clear();
         CGuideDescBase* desc = meta->second.Items.front();
         if (params->GuideDesc == desc)
             continue;
@@ -312,7 +311,7 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
     }
 }
 
-// FUN_06f169a0.
+// Retail: 0x06f169a0
 bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -474,7 +473,7 @@ bool CMissionObject::SpawnMissionSolarRecord(MissionSolar* solar)
     return true;
 }
 
-// FUN_06f16fa0.
+// Retail: 0x06f16fa0
 void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
 {
     if (FindContentPlayerState(PlayerID) == nullptr)
@@ -523,7 +522,7 @@ void CMissionObject::SpawnMissionLoot(MissionLoot* loot)
     }
 }
 
-// FUN_06f171e0.
+// Retail: 0x06f171e0
 bool CMissionObject::SpawnMissionSolar(FixedString<0x30> const* name, Transform const* placement)
 {
     bool result = false;

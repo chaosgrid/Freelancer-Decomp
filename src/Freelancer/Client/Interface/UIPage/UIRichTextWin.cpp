@@ -13,9 +13,9 @@ CUIRichTextWin::CUIRichTextWin()
     // Inlined into FUN_0059cbd0.
 }
 
+// Retail: 0x0059bf80
 CUIRichTextWin::~CUIRichTextWin()
 {
-    // FUN_0059bf80.
 }
 
 bool CUIRichTextWin::Create(CWin3D* newParent, void* data)

@@ -13,15 +13,16 @@
 // Constructed at DLL load (LAB_0634da30 -> LAB_0634da40 -> FUN_0634db40).
 IVP_Mindist_Settings G_IVP_MindistSettings;
 
-// FUN_0634db40. +0x134 is left alone.
+// +0x134 is left alone.
+// Retail: 0x0634db40
 IVP_Mindist_Settings::IVP_Mindist_Settings()
 {
-    SetCollisionTolerance(0.00999999977648258f); // 0x3c23d70a
+    SetCollisionTolerance(0.00999999977648258f);
     SetEventNudgeEpsScale(1.0f);
     max_spawned_mindist_count = 0x3e8;
 }
 
-// FUN_0634db30
+// Retail: 0x0634db30
 void IVP_Mindist_Settings::SetEventNudgeEpsScale(float Value)
 {
     EventNudgeEpsScale = Value;

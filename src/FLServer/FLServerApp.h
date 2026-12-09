@@ -41,16 +41,12 @@ public:
 	// True once the startup thread has finished (or none is running); on completion runs
 	// OnServerStartupFinished and returns its result.
 	bool PollStartupThread();
-	// .text:0040bf10
 	bool IsShuttingDown() const { return m_ShuttingDown; }
 	// While the startup thread runs, closing the frame waits for it in the shutdown dialog.
 	void WaitForStartupThread();
-	// .text:0040bf00
 	bool IsStartupPending() const { return m_StartupPending; }
 
-	// .text:0040d650
 	CView* GetMainView() const { return m_MainView; }
-	// .text:0040d660
 	CFLSummaryForm* GetSummaryForm() const { return m_SummaryForm; }
 
 	// The window/document title kept by m_ServerControl (app +0x704, set from "FLServer -" by
@@ -103,33 +99,33 @@ private:
 	// Strings owned by the app, freed by the destructor. Their only writer in retail,
 	// .text:0040c8e0 (add a name unless already present, at most 64), is unreferenced in the
 	// image, so the array stays empty; not ported.
-	std::string* m_OwnedStrings[64] = {};     // +0xa7c
-	int m_OwnedStringCount = 0;               // +0xb7c
+	std::string* m_OwnedStrings[64] = {};
+	int m_OwnedStringCount = 0;
 
 	RECT m_ConsoleFrameRect = {};             // +0xb80: frame rect saved when leaving the console
 	CView* m_MainView = nullptr;              // +0xb90: main frame's active view after startup
-	CFLSummaryForm* m_SummaryForm = nullptr;  // +0xb94
+	CFLSummaryForm* m_SummaryForm = nullptr;
 	CDocument* m_MainDocument = nullptr;      // +0xb98: main frame's active document
 	HMODULE m_RichEditModule = nullptr;       // +0xb9c: RICHED20.DLL
 	CWinThread* m_StartupThread = nullptr;    // +0xba0: runs IServerImpl::Startup (0040be90)
 	CWinThread* m_ShutdownThread = nullptr;   // +0xba4: runs IServerImpl::Shutdown (0040b710)
-	bool m_StartupPending = false;           // +0xba8
-	bool m_ShuttingDown = false;             // +0xba9
-	CShutdownDlg m_ShutdownDlg;               // +0xbac
+	bool m_StartupPending = false;
+	bool m_ShuttingDown = false;
+	CShutdownDlg m_ShutdownDlg;
 };
 
 extern CFLServerApp g_TheApp;
 // .data:004278b8 — set by the constructor, cleared by the destructor.
 extern CFLServerApp* g_App;
 
-extern HANDLE g_AppMutex;        // .data:00427868
-extern HANDLE g_ServerMutex;     // .data:0042789c
-extern int g_ServerRunning;      // .data:004278b4
-extern HANDLE g_ServerThread;    // .data:004278ac
-extern DWORD g_ServerThreadID;   // .data:004278b0
-extern HANDLE g_GunThread;       // .data:004278bc
+extern HANDLE g_AppMutex;
+extern HANDLE g_ServerMutex;
+extern int g_ServerRunning;
+extern HANDLE g_ServerThread;
+extern DWORD g_ServerThreadID;
+extern HANDLE g_GunThread;
 
-void LockApp();                 // .text:0040afa0
-void UnlockApp();               // .text:0040afb0
-void LockServer();              // .text:0040cf90
-void UnlockServer();            // .text:0040d040
+void LockApp();
+void UnlockApp();
+void LockServer();
+void UnlockServer();

@@ -30,11 +30,11 @@ struct MaterialParamValue
     MaterialParamValue& operator=(const MaterialParamValue& src);
     MaterialParamValue(const MaterialParamValue&) = delete;
 
-    // FUN_065fe5c0: 5/7 HeapFree Value[0]; 6 Release; Value[0] = 0 in every case.
+    // 5/7 HeapFree Value[0]; 6 Release; Value[0] = 0 in every case.
     void Clear();
-    // FUN_065fe620: HeapFree Value[0], then a HeapAlloc copy of Src (null Src leaves 0).
+    // HeapFree Value[0], then a HeapAlloc copy of Src (null Src leaves 0).
     void DupString(const char* src);
-    // FUN_065fe930: Value[0] = NewCom, AddRef it, Release the old one.
+    // Value[0] = NewCom, AddRef it, Release the old one.
     void SwapCom(IDAComponent* newCom);
     // FUN_065ffab0 (Type, Arg). Arg is the value itself for 1/8/9/10, a pointer
     // to the value for 2/3/4, the string for 5/7 and the object for 6.
@@ -118,43 +118,43 @@ public:
     CEyeMaterialImpl();
     virtual ~CEyeMaterialImpl();
 
-    Genresult DACOM_API Initialize(IDAComponent* outer) override;             // FUN_065fe1b0
-    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;        // LAB_065fe320
-    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;            // FUN_065fe680
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;     // FUN_065fe960
-    Genresult DACOM_API ResolveTextures(float delta) override;                  // LAB_065fe9a0
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                         // FUN_06600af0
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                     // LAB_06600b40
+    Genresult DACOM_API Initialize(IDAComponent* outer) override;
+    Genresult DACOM_API LoadFromFileSystem(IFileSystem* fileSystem) override;
+    Genresult DACOM_API SaveProperties(IFileSystem* fileSystem) override;
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
+    Genresult DACOM_API ResolveTextures(float delta) override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                unsigned long count, unsigned long ibStart,
-                               unsigned long indexSpan, unsigned long flags) override; // LAB_065fea00
-    Genresult DACOM_API SetName(const char* inName) override;                 // LAB_065fec10
-    Genresult DACOM_API GetName(char* out, unsigned long size) override;      // LAB_065fec80
-    Genresult DACOM_API CopyClassName(char* out, unsigned long size) override; // FUN_065fecc0
-    Genresult DACOM_API GetPassCount(int* out) override;                            // LAB_065fed00
-    Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;  // LAB_065fed10
-    Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override; // LAB_065fed30
-    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;    // FUN_065ff060
-    Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;        // LAB_065ff1f0
-    Genresult __thiscall InitializeFromDescriptor(void* arg) override;                           // FUN_06600ba0
-    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;                           // FUN_06600ba0
-    Genresult __thiscall Setup() override;                                     // LAB_065ff250
+                               unsigned long indexSpan, unsigned long flags) override;
+    Genresult DACOM_API SetName(const char* inName) override;
+    Genresult DACOM_API GetName(char* out, unsigned long size) override;
+    Genresult DACOM_API CopyClassName(char* out, unsigned long size) override;
+    Genresult DACOM_API GetPassCount(int* out) override;
+    Genresult DACOM_API GetParameterCount(unsigned long* outCount) override;
+    Genresult DACOM_API GetParameterDescriptor(unsigned long index, void* outDesc) override;
+    Genresult DACOM_API GetParameterValue(unsigned long index, void* inOutDesc) override;
+    Genresult DACOM_API SetParameterValue(unsigned long index, void* value) override;
+    Genresult __thiscall InitializeFromDescriptor(void* arg) override;
+    Genresult __thiscall ApplyInitialRenderStates(void* arg) override;
+    Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry,
-                                             void* value) override;          // LAB_065ff470
+                                             void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry,
-                                             void* value) override;          // FUN_065ff550
-    unsigned long __thiscall GetParameterTable(void** outBase) override;      // LAB_06600b80
-    void* __thiscall GetParameterAddress(unsigned long index) override;       // FUN_06600ba0
+                                             void* value) override;
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
 
 protected:
-    IRenderPipeline* m_Pipeline;          // +0x04
-    ITextureLibrary2* m_TextureLib;         // +0x08
-    IVertexBufferManager* m_VertexBufferMgr; // +0x0C
-    IRPDraw* m_Draw;                        // +0x10
-    char* m_Name;                           // +0x14
+    IRenderPipeline* m_Pipeline;
+    ITextureLibrary2* m_TextureLib;
+    IVertexBufferManager* m_VertexBufferMgr;
+    IRPDraw* m_Draw;
+    char* m_Name;
     MaterialTextureRow* m_TextureRows;     // +0x18 new[] block (count cookie at -4)
-    unsigned long m_TextureRowCount;        // +0x1C
-    D3DMATERIAL8 m_Material;               // +0x20
+    unsigned long m_TextureRowCount;
+    D3DMATERIAL8 m_Material;
     unsigned char m_Translucent;           // +0x64 GetRenderFlags: 0xA : 8
     unsigned char m_OneBitAlpha;           // +0x65 texture format has 1 alpha bit
 
@@ -167,7 +167,6 @@ protected:
 // 29..31 of 066014f8): LAB_06600910 / LAB_065fe060 / LAB_066009d0.
 class CEyeMaterial;
 
-// Retail size 0xc.
 struct CEyeMaterialInner : IDAComponent
 {
 private:
@@ -193,15 +192,15 @@ class CEyeMaterial : public CEyeMaterialImpl
 public:
     CEyeMaterial();
 
-    Genresult DACOM_API QueryInterface(const char* iid, void** out) override; // LAB_06600a00
-    unsigned long DACOM_API AddRef() override;                                // LAB_06600a10
-    unsigned long DACOM_API Release() override;                               // LAB_06600a20
-    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;                         // LAB_065fff20
-    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;                     // LAB_06600270
-    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;          // LAB_065ffef0
+    Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
+    unsigned long DACOM_API AddRef() override;
+    unsigned long DACOM_API Release() override;
+    Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
+    Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
+    Genresult DACOM_API GetRenderFlags(unsigned long* out) override;
     const char* __thiscall ClassName() override;                              // LAB_065fff10
-    unsigned long __thiscall GetParameterTable(void** outBase) override;      // LAB_065ff750
-    void* __thiscall GetParameterAddress(unsigned long index) override;       // LAB_065ffe60
+    unsigned long __thiscall GetParameterTable(void** outBase) override;
+    void* __thiscall GetParameterAddress(unsigned long index) override;
     Genresult DACOM_API InnerQueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API InnerAddRef() override;
     unsigned long DACOM_API InnerRelease() override;

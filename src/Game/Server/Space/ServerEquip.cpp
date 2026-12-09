@@ -12,7 +12,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
 #include "Common/ELauncher.h"
-#include "Server/CreateInfo.h" // Server_MathEngine (DAT_06d8d71c)
+#include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
@@ -40,8 +40,9 @@ CServerEquip::~CServerEquip()
         m_Equip->NotifyDisconnecting(this);
 }
 
-// slot 0 -- .text:06ced360. Only event 0xa (the equip is going away); no null
+// Only event 0xa (the equip is going away); no null
 // test on the held equip.
+// Retail: 0x06ced360
 void CServerEquip::Notify(Event code, void* param)
 {
     (void)param;
@@ -51,7 +52,8 @@ void CServerEquip::Notify(Event code, void* param)
     m_Equip = nullptr;
 }
 
-// slot 2 -- .text:06ced350; Dt is not read.
+// Dt is not read.
+// Retail: 0x06ced350
 bool CServerEquip::Update(float dt)
 {
     (void)dt;
@@ -64,7 +66,7 @@ CSrvThruster::CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
-// .text:06ced380.
+// Retail: 0x06ced380
 void CSrvThruster::Notify(Event code, void* param)
 {
     (void)param;
@@ -132,7 +134,7 @@ CSrvRepairDroid::CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
-// .text:06ced3f0.
+// Retail: 0x06ced3f0
 bool CSrvRepairDroid::Update(float dt)
 {
     CEquip* const droid = m_Equip;
@@ -207,7 +209,7 @@ bool CSrvRepairDroid::Update(float dt)
     return true;
 }
 
-// FUN_06ced6a0.
+// Retail: 0x06ced6a0
 unsigned short CSrvRepairDroid::PickTarget() const
 {
     float lowest = 1.0f;
@@ -327,7 +329,7 @@ CSrvMineDropper::CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
-// slot 3 -- .text:06ced940.
+// Retail: 0x06ced940
 bool CSrvMineDropper::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
@@ -340,11 +342,11 @@ bool CSrvMineDropper::Fire(Vector const& target)
         return false;
     launcher->ConsumeFireResources();                              // vt +0x94
     ++m_FireCount;
-    Launch(target);                                                // FUN_06ced9d0
+    Launch(target);
     return true;
 }
 
-// slot 5 -- .text:06ced9a0.
+// Retail: 0x06ced9a0
 bool CSrvMineDropper::FireUnchecked(Vector const& target)
 {
     if (!UseAmmo(target))
@@ -365,7 +367,7 @@ namespace
     }
 } // namespace
 
-// FUN_06ced9d0.
+// Retail: 0x06ced9d0
 void CSrvMineDropper::Launch(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
@@ -396,7 +398,7 @@ CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj*
 {
 }
 
-// slot 0 -- .text:06cedb30.
+// Retail: 0x06cedb30
 void CSrvCounterMeasureDropper::Notify(Event code, void* param)
 {
     (void)param;
@@ -418,7 +420,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     }
 }
 
-// slot 3 -- .text:06cedba0.
+// Retail: 0x06cedba0
 bool CSrvCounterMeasureDropper::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
@@ -430,11 +432,11 @@ bool CSrvCounterMeasureDropper::Fire(Vector const& target)
         return false;
     launcher->ConsumeFireResources();
     ++m_FireCount;
-    Launch(target);                                                // FUN_06cedc30
+    Launch(target);
     return true;
 }
 
-// slot 5 -- .text:06cedc00.
+// Retail: 0x06cedc00
 bool CSrvCounterMeasureDropper::FireUnchecked(Vector const& target)
 {
     if (!UseAmmo(target))
@@ -473,7 +475,7 @@ CSrvGun::CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
-// slot 3 -- .text:06cedd90.
+// Retail: 0x06cedd90
 bool CSrvGun::Fire(Vector const& target)
 {
     if (m_Equip == nullptr || m_Equip->IsDestroyed())
@@ -498,7 +500,7 @@ bool CSrvGun::Fire(Vector const& target)
     return true;
 }
 
-// slot 4 -- .text:06cede30.
+// Retail: 0x06cede30
 bool CSrvGun::FireForward(int sourceClient)
 {
     // The base aim, but summed (z^2 + y^2) + x^2 here.
@@ -541,12 +543,13 @@ bool CSrvGun::FireForward(int sourceClient)
     std::vector<unsigned short> equipIDs;
     equipIDs.insert(equipIDs.begin(), 1, m_Equip->GetID());
     unsigned int const ownerID = GetOwner()->GetID();
-    system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);   // FUN_06d0e2e0
+    system->NotifyFireWeapon(ownerID, equipIDs, target, sourceClient);
     return fired;
 }
 
-// slot 5 -- .text:06cee000. No bullets here: only a seeking munition is
+// No bullets here: only a seeking munition is
 // launched after UseAmmo.
+// Retail: 0x06cee000
 bool CSrvGun::FireUnchecked(Vector const& target)
 {
     if (!UseAmmo(target))
@@ -556,7 +559,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
     return true;
 }
 
-// slot 6 -- .text:06cee1f0.
+// Retail: 0x06cee1f0
 void CSrvGun::LaunchBullets(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
@@ -579,7 +582,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
     }
 }
 
-// slot 7 -- .text:06cee040.
+// Retail: 0x06cee040
 void CSrvGun::LaunchGuided(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;

@@ -6,7 +6,7 @@
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "Server/PlayerData.h"
-#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "SaveGame.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
@@ -48,7 +48,8 @@ CAccount::CAccount()
     , ClientID(0) {
 }
 
-// Retail .text:06ce1620: member-wise copy in declaration order.
+// Member-wise copy in declaration order.
+// Retail: 0x06ce1620
 CAccount::CAccount(const CAccount& other)
     : Name(other.Name)
     , DirectoryPath(other.DirectoryPath)
@@ -62,8 +63,9 @@ CAccount::CAccount(const CAccount& other)
 CAccount::~CAccount() {
 }
 
-// Retail .text:06ce1740. No whole-object `this != &Other` test: each member's own
+// No whole-object `this != &Other` test: each member's own
 // assignment handles aliasing, then the scalars are copied unconditionally.
+// Retail: 0x06ce1740
 CAccount& CAccount::operator=(const CAccount& other) {
     Name = other.Name;
     DirectoryPath = other.DirectoryPath;

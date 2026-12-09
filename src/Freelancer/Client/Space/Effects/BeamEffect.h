@@ -27,23 +27,23 @@ struct BeamEffectArch
     int UVModeV;               // +0x08  head_texture: star=1 → V∈{0,.5}, else {.5,1}
     int UVModeU;               // +0x0C  trail_texture: thin=1 → U∈{0,.45}, else {.55,1}
     float ColorCoreR;          // +0x10  tip_color
-    float ColorCoreG;          // +0x14
-    float ColorCoreB;          // +0x18
+    float ColorCoreG;
+    float ColorCoreB;
     float ColorMidR;           // +0x1C  tail_color
-    float ColorMidG;           // +0x20
-    float ColorMidB;           // +0x24
+    float ColorMidG;
+    float ColorMidB;
     float ColorOuterR;         // +0x28  core_color
-    float ColorOuterG;         // +0x2C
-    float ColorOuterB;         // +0x30
+    float ColorOuterG;
+    float ColorOuterB;
     float ColorBand1R;         // +0x34  sec_core_color
-    float ColorBand1G;         // +0x38
-    float ColorBand1B;         // +0x3C
+    float ColorBand1G;
+    float ColorBand1B;
     float ColorTipR;           // +0x40  outter_color
-    float ColorTipG;           // +0x44
-    float ColorTipB;           // +0x48
+    float ColorTipG;
+    float ColorTipB;
     float ColorBand2R;         // +0x4C  sec_outter_color
-    float ColorBand2G;         // +0x50
-    float ColorBand2B;         // +0x54
+    float ColorBand2G;
+    float ColorBand2B;
     float IntensityScale0;     // +0x58  head_brightness
     float IntensityScale1;     // +0x5C  trail_brightness
     float Radius0;             // +0x60  tip_length
@@ -56,11 +56,11 @@ struct BeamEffectArch
     // Retail's blob is 0x80 bytes: FUN_0042e430 also stores 1.0 at +0x7C, which nothing reads;
     // the port leaves that float out.
 
-    // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).
+    // Default TrailAppearance / BeamEffectArch (all 1.0f).
     void InitDefaults();
-    // FUN_0042e920 — clamp lengths vs core_width and brightness to [0.01, 1].
+    // Clamp lengths vs core_width and brightness to [0.01, 1].
     void Clamp();
-    // FUN_0042e4a0 — one INI value into an open BeamSpear/Bolt arch.
+    // One INI value into an open BeamSpear/Bolt arch.
     bool ParseValue(INIReader* reader);
 };
 
@@ -76,7 +76,6 @@ enum BeamEffectFlag
     BEAM_FLAG_USE_LOOK_DIR = 0x8   // the projectile effect's bUseLookDir
 };
 
-// Retail size 0x84.
 struct CBeamEffect : CEffectBase
 {
     explicit CBeamEffect(unsigned typeID); // FUN_004f9540: increments DAT_00674f58
@@ -99,14 +98,13 @@ private:
     float m_ExtendTime;              // +0x80  = 0.1; the beam reaches full length at Age == this
 
 public:
-    // FUN_004fa270 — single-segment cross-billboard builder.
+    // Single-segment cross-billboard builder.
     int BuildSingleSegment(Transform const* worldXform, float t, float intensity);
 
-    // FUN_004fb1e0 — multi-segment builder. Retail reuses frame slots: B4 lands at ESP+0x94 through
+    // Multi-segment builder. Retail reuses frame slots: B4 lands at ESP+0x94 through
     // a SUB ESP alias, and c3 over UvU1's slot once UvU1 is dead.
     int BuildMultiSegment(Transform const* worldXform, float t, float intensity);
 
-    // FUN_004fc8b0
     void SetProgressFromSpeed(float speed);
 
     // FUN_004fc8f0 -- m_BeamFlags bit 1 = bHit, bit 2 = bHitPlayer (the other bits kept). Caller: Beam
@@ -125,5 +123,5 @@ public:
 struct EffectArch; // VisEffectArch.h
 struct CSpaceCamera; // SpaceCamera.h
 
-extern int g_BeamEffectLiveCount; // DAT_00674f58
+extern int g_BeamEffectLiveCount;
 extern void* g_BeamEffectTexture; // DAT_00674f54 — TexShape* from g_EffectShapeDB.Find("code_beam")

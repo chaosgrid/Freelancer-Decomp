@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "Common/Watchable.h"     // BaseWatcher
+#include "Common/Watchable.h"
 
 #include <cstddef>
 
@@ -42,7 +42,7 @@ struct ProximityWatcher
     {
     }
 
-    // FUN_062c29f0 (RET 0x14). Re-arms the watcher:
+    // Re-arms the watcher:
     // +0x08 = Near, +0x0c = Far, watch Target (Target+8, deduplicated), clear +0x14/+0x18; then,
     // when something is watched, +0x10 = CruiseRatio if it is > 0.0, else own ship's
     // get_speed(1.0f, cruise) / Target's get_speed(1.0f, engine), clamped up to 1.0f.
@@ -50,7 +50,7 @@ struct ProximityWatcher
     // OnApplyDirective calls it; DockBehavior::OnApplyDirective inlines the same sequence.
     void Init(SystemManager* sysMgr, void* target, float nearValue, float farValue, float cruiseRatio);
 
-    // FUN_062c2af0. Recomputes the +0x14 zone flags for this tick. `sysMgr` is the Behavior
+    // Recomputes the +0x14 zone flags for this tick. `sysMgr` is the Behavior
     // family's SysMgr; retail only ever uses `SysMgr + 0x14FC`, the AI steering element
     // AISteerInternal.h's GetSignedRadialClearanceToPoint / GetInterceptClearanceOfIface operate
     // on. `refPoint` is the world point the zones are measured against (GotoBehavior passes

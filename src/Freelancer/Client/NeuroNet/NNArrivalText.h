@@ -34,35 +34,32 @@ class CNNArrivalText : public CWinControl
 public:
     // Inlined into FUN_0045b530. +0x32c..+0x334 are left to Create.
     CNNArrivalText();
-    // FUN_0045abb0.
     ~CNNArrivalText() override;
 
-    // slot 9 FUN_0045abd0 (RET 8)
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_0045acc0
     void Update() override;
 
-    // FUN_0045ae90 (thiscall, RET 4) -- docked only: "<base>, <system>" (ids 0x55c) with the
+    // Docked only: "<base>, <system>" (ids 0x55c) with the
     // delay set so the caption finishes typing m_HoldTime before ArrivalTime runs out.
     void ShowBaseArrival(float arrivalTime);
-    // FUN_0045aff0 (thiscall, RET 4) -- the system caption: ids 0x55e with the region the
+    // The system caption: ids 0x55e with the region the
     // system's strid_name falls in, or ids 0x55d alone; waits for the letterbox.
     void ShowSystemArrival(bool resetDelay);
-    // FUN_0045b1c0 (thiscall, RET 4) -- "<NameIds>, <system>" (ids 0x55c), delay 2.0f.
+    // "<NameIds>, <system>" (ids 0x55c), delay 2.0f.
     void ShowNamedArrival(unsigned nameIDs);
-    // FUN_0045b2c0 (thiscall) -- bit 1 of the caption's Win3D flags (it is showing).
+    // Bit 1 of the caption's Win3D flags (it is showing).
     bool IsCaptionVisible() const;
 
     CNNTextControl* GetCaption() const { return m_Caption; }
     void SetWaitForLetterbox(unsigned char value) { m_WaitForLetterbox = value; }
 
 private:
-    CNNTextControl* m_Caption;      // +0x32c
-    float m_HoldTime;              // +0x330
+    CNNTextControl* m_Caption;
+    float m_HoldTime;
 public:
-    float Delay;                 // +0x334
+    float Delay;
 private:
-    unsigned char m_WaitForLetterbox; // +0x338
+    unsigned char m_WaitForLetterbox;
 
     // The teardown retail inlines in Update and in FUN_0045b380 / FUN_0045b3c0: FUN_0043d2a0 on
     // every child, slot 10 Destroy, then delete. `this` is gone afterwards.
@@ -81,13 +78,13 @@ private:
 void NNArrivalTextShowBase(float arrivalTime);
 // FUN_0045b340 -- ensure, then ShowNamedArrival(NameIds). Caller FUN_00514bf0.
 void NNArrivalTextShowNamed(unsigned nameIDs);
-// FUN_0045b380 -- tear the window down when there is one.
+// Tear the window down when there is one.
 void NNArrivalTextDestroy();
-// FUN_0045b3c0 -- a pending caption (delay above 0) has its delay cut to at most 1.0f; one whose
+// A pending caption (delay above 0) has its delay cut to at most 1.0f; one whose
 // delay has run out is torn down.
 void NNArrivalTextHurry();
-// FUN_0045b430 -- ensure, then Delay = DelayBits (copied as a dword), no letterbox wait, and the
+// Ensure, then Delay = DelayBits (copied as a dword), no letterbox wait, and the
 // caption's property 0x1e with Arg.
 void NNArrivalTextShowRaw(float delay, uintptr_t arg);
-// FUN_0045b490 -- ensure, then ShowSystemArrival(true). Caller: the space init.
+// Ensure, then ShowSystemArrival(true). Caller: the space init.
 void NNArrivalTextShowSystemNow();

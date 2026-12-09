@@ -36,12 +36,12 @@ COMMON_API bool __cdecl HardpointPositionLocal(long instance, char const* hpName
 COMMON_API void __cdecl CompoundInstanceAnalyze(long instance, void (__cdecl* callback)(long, void*), void* context);
 COMMON_API int __cdecl CompoundInstanceCount(long instance);
 
-// 0x063035c0, ?CompoundInstanceList@@YAXJPAHPAPAJ@Z. Writes the instance and
+// ?CompoundInstanceList@@YAXJPAHPAPAJ@Z. Writes the instance and
 // every descendant into a freshly allocated array (raw operator new, Count * sizeof(long)),
 // with the count in OutCount. The caller owns the array.
 COMMON_API void __cdecl CompoundInstanceList(long instance, int* outCount, long** outArray);
 
-// 0x06303720, ?CompoundInstanceFindFirstName@@YAJJPBD@Z. First instance in the
+// ?CompoundInstanceFindFirstName@@YAJJPBD@Z. First instance in the
 // compound (the root included) whose engine name matches Name case-insensitively, or -1.
 COMMON_API long __cdecl CompoundInstanceFindFirstName(long instance, char const* name);
 
@@ -50,7 +50,7 @@ COMMON_API long __cdecl CompoundInstanceFindFirstName(long instance, char const*
 // -1 if none. Called by CArchGroup::CArchGroup for its m_RootIndex.
 COMMON_API long __cdecl FindChild(long instance, char const* name);
 
-// 0x062a8920, ?ToggleIceCap@@YAX_N@Z (ordinal 2058). The retail body is a bare
+// ?ToggleIceCap@@YAX_N@Z (ordinal 2058). The retail body is a bare
 // RET: the export survives, the feature it once toggled does not. Nothing in Common.dll,
 // Server.dll or freelancer.exe imports or calls it.
 COMMON_API void __cdecl ToggleIceCap(bool on);

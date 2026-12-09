@@ -2,20 +2,20 @@
 // copies of MissionLoot, MissionSolar, MissionMetaBehaviorList, CMissionShip and MissionShipGroup,
 // with the value readers of each section.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionObject.h"
 
-#include "Core/ContentInternal.h"    // ContentMathEngine (DAT_06fd070c), OpenContentDataINI
+#include "Core/ContentInternal.h"
 #include "Guides/Guides.h"             // CContentGuide (mission ship slot +0x68), LoadMetaBehavior
 #include "MissionDialogs.h"     // TU28 g_MissionDialogs / MissionDialog ([Dialog])
 #include "MissionObjList.h"     // LoadObjList (TU40 FUN_06f25260), CObjListDirective
-#include "NPCs/PilotPersonalities.h" // GetPilotPersonality (FUN_06f3e020)
-#include "Encounters/RandomEncounters.h"   // CreateRandEncParams / CreateRandEncPopulator (TU31)
-#include "Universe/SystemInfo.h"         // FindSystemInfo (FUN_06f75f30)
+#include "NPCs/PilotPersonalities.h"
+#include "Encounters/RandomEncounters.h"
+#include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"        // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 
 #include <cmath>
@@ -259,10 +259,11 @@ void CMissionObject::LoadMissionHeaderValues(INIReader* reader)
 
 namespace
 {
-    // FUN_06f18eb0: the values of one [MsnShip]/[MsnFormation] section into Group, the new last
+    // The values of one [MsnShip]/[MsnFormation] section into Group, the new last
     // record of Groups (+0xb8). The template ship slot is appended first and Current is that
     // slot; "formation" and "ship" drop it (Current = null). The keys that write through Current
     // have no null test (retail neither).
+    // Retail: 0x06f18eb0
     void LoadMissionShipValues(INIReader* reader, MissionShipGroup* group,
                                std::list<MissionShipGroup>* groups)
     {
@@ -500,7 +501,8 @@ CMissionShip::CMissionShip()
     InitMetaBehavior.Clear();
 }
 
-// FUN_06ed2a60. The unwind states follow the member order.
+// The unwind states follow the member order.
+// Retail: 0x06ed2a60
 CMissionShip::CMissionShip(CMissionShip const& other)
     : Nickname(other.Nickname)
     , NpcID(other.NpcID)
@@ -520,7 +522,7 @@ CMissionShip::CMissionShip(CMissionShip const& other)
 {
 }
 
-// FUN_06ed34e0.
+// Retail: 0x06ed34e0
 CMissionShip& CMissionShip::operator=(CMissionShip const& other)
 {
     Nickname = other.Nickname.Data;
@@ -550,8 +552,9 @@ CMissionShip& CMissionShip::operator=(CMissionShip const& other)
     return *this;
 }
 
-// FUN_06ed2c20: the body releases and clears the guide; the member handle is null by the time
+// The body releases and clears the guide; the member handle is null by the time
 // it is destroyed.
+// Retail: 0x06ed2c20
 CMissionShip::~CMissionShip()
 {
     if (Guide.Pointer != nullptr)
@@ -561,7 +564,8 @@ CMissionShip::~CMissionShip()
     }
 }
 
-// FUN_06f0e2d0. Retail writes the matrix and the position twice, with the same values.
+// Retail writes the matrix and the position twice, with the same values.
+// Retail: 0x06f0e2d0
 MissionShipGroup::MissionShipGroup()
     : System(nullptr)
     , RelPosHeading(0.0f)
@@ -583,7 +587,8 @@ MissionShipGroup::MissionShipGroup()
     Formation.ID = CreateID("transport_liberty");
 }
 
-// FUN_06f172f0. Any other header is skipped.
+// Any other header is skipped.
+// Retail: 0x06f172f0
 void CMissionObject::LoadMission(INIReader* reader)
 {
     reader->Reset();
@@ -644,13 +649,13 @@ void CMissionObject::LoadMission(INIReader* reader)
                             record.Params->Release();
                             record.Params = nullptr;
                         }
-                        CreateRandEncParams(paramsName, &record.Params.Pointer);   // FUN_06efb830
+                        CreateRandEncParams(paramsName, &record.Params.Pointer);
                         if (record.Populator != nullptr)
                         {
                             record.Populator->Release();
                             record.Populator = nullptr;
                         }
-                        CreateRandEncPopulator(populatorName, &record.Populator.Pointer);  // FUN_06efb980
+                        CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                         record.Populator->Parse(reader, record.Params);
                     }
                     // Retail does this for every type and does not test the object.

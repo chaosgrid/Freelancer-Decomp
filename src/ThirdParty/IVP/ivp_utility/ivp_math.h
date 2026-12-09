@@ -43,7 +43,7 @@ struct IVP_U_Point
         k[2] = _z;
     }
 
-    // FUN_0628bdf0: copies k[0..2].
+    // Copies k[0..2].
     void set(const IVP_U_Point *p)
     {
         k[0] = p->k[0];
@@ -51,7 +51,7 @@ struct IVP_U_Point
         k[2] = p->k[2];
     }
 
-    // FUN_0628bea0: this = v1 - v2, one rounding per component; every operand is read
+    // This = v1 - v2, one rounding per component; every operand is read
     // before the first store.
     void subtract(const IVP_U_Point *v1, const IVP_U_Point *v2)
     {
@@ -63,7 +63,7 @@ struct IVP_U_Point
         k[2] = Z;
     }
 
-    // FUN_06347e60: sqrt((x*x + y*y) + z*z); the result is returned on the x87 stack unrounded.
+    // sqrt((x*x + y*y) + z*z); the result is returned on the x87 stack unrounded.
     double real_length() const
     {
         const double X = k[0];
@@ -89,7 +89,7 @@ struct IVP_U_Point
         return QuadLength * InvLength;
     }
 
-    // FUN_06347ef0. Normalises when |v|^2 >= 1e-10f and returns 1; less or NaN
+    // Normalises when |v|^2 >= 1e-10f and returns 1; less or NaN
     // leaves v alone and returns 0.
     int normize()
     {
@@ -104,7 +104,7 @@ struct IVP_U_Point
         return 1;
     }
 
-    // FUN_06347e00: this = p1 * (1 - t) + p2 * t. Both z products are rounded
+    // This = p1 * (1 - t) + p2 * t. Both z products are rounded
     // to float before their sum; x and y are not.
     void set_interpolate(const IVP_U_Point *p1, const IVP_U_Point *p2, float t)
     {
@@ -118,7 +118,7 @@ struct IVP_U_Point
         k[2] = (float)((double)(Z2) + Z1);
     }
 
-    // FUN_06347f50: this = v - dot(v, dir) * dir. All reads precede the first
+    // This = v - dot(v, dir) * dir. All reads precede the first
     // store; the stores go z, x, y.
     void set_perpendicular_component(const IVP_U_Point *v, const IVP_U_Point *dir)
     {
@@ -132,7 +132,7 @@ struct IVP_U_Point
         k[1] = (float)(Y);
     }
 
-    // FUN_06347fa0: {disc, root0, root1} of a*x^2 + b*x + c = 0 (coeffs =
+    // {disc, root0, root1} of a*x^2 + b*x + c = 0 (coeffs =
     // {a, b, c}). |a| < 1e-10f or NaN goes linear (k[0] = -1 when b is also
     // tiny). The sign test uses the unrounded disc, sqrt the float-rounded one;
     // the lower root uses the float-rounded sqrt.
@@ -171,7 +171,7 @@ struct IVP_U_Point
         k[1] = (float)(Root);
     }
 
-    // FUN_063480a0: the unnormalised Hesse plane through three points, with
+    // The unnormalised Hesse plane through three points, with
     // n = b x a (not a x b) for a = p1 - p0, b = p2 - p0. The hesse term uses
     // n.z unrounded but n.x / n.y as stored floats.
     void set_plane_from_3_points(const IVP_U_Point *p0, const IVP_U_Point *p1, const IVP_U_Point *p2)
@@ -195,7 +195,7 @@ struct IVP_U_Point
         k[3] = (float)(-((Nz * Z0 + (double)(Ny) * Y0) + (double)(Nx) * X0));
     }
 
-    // FUN_06348150. No zero-length guard in retail.
+    // No zero-length guard in retail.
     void normize_plane()
     {
         const double InvLength = 1.0 / real_length();
@@ -205,7 +205,7 @@ struct IVP_U_Point
         k[3] = (float)(InvLength * k[3]);
     }
 
-    // FUN_06348180: this = -v; all reads before the first store.
+    // This = -v; all reads before the first store.
     void set_negated(const IVP_U_Point *v)
     {
         const float y = v->k[1];
@@ -222,13 +222,13 @@ struct IVP_U_Point
     void calc_cross_product(const IVP_U_Point* A, const IVP_U_Point* B);
 };
 
-// FUN_06347df0: 1 / sqrt(x), returned unrounded on the x87 stack.
+// 1 / sqrt(x), returned unrounded on the x87 stack.
 inline double IVP_InvSqrtFloat(float Value)
 {
     return 1.0 / sqrt((double)(Value));
 }
 
-// FUN_0628bed0: Out = A x B, one rounding per component; every operand is read before
+// Out = A x B, one rounding per component; every operand is read before
 // the first store (alias-safe). The PhySys copy of the same retail function is
 // PhySys_Vec3Cross (Phantom.cpp, on Vector).
 inline void IVP_U_Point::calc_cross_product(const IVP_U_Point* A, const IVP_U_Point* B)
@@ -243,7 +243,7 @@ inline void IVP_U_Point::calc_cross_product(const IVP_U_Point* A, const IVP_U_Po
     k[2] = (float)(Z);
 }
 
-// FUN_063485e0: a vector perpendicular to v. The largest |component| is found scanning
+// A vector perpendicular to v. The largest |component| is found scanning
 // from index 2 down (ties keep the higher index); it is swapped with its predecessor
 // (wrapping) and one of them negated, then this = this x v.
 inline void IVP_U_Point::set_arbitrary_perpendicular_to(const IVP_U_Point *v)
@@ -280,7 +280,7 @@ struct IVP_U_Matrix3
 {
     IVP_U_Point rows[3];
 
-    // FUN_06348580: out = M * in. Every read precedes the first store.
+    // Out = M * in. Every read precedes the first store.
     void vmult(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
         const double X = p_in->k[0];
@@ -294,7 +294,7 @@ struct IVP_U_Matrix3
         p_out->k[1] = (float)(Ry);
     }
 
-    // FUN_06366010: out = M^T * in. Every read precedes the first store.
+    // Out = M^T * in. Every read precedes the first store.
     void vimult(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
         const double X = p_in->k[0];
@@ -315,7 +315,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
 {
     IVP_U_Point vv; // translation offset at +0x30
 
-    // FUN_063481b0: zeroes all 0x10 dwords (4th floats included), then the identity.
+    // Zeroes all 0x10 dwords (4th floats included), then the identity.
     void init()
     {
         memset(this, 0, sizeof(IVP_U_Matrix));
@@ -324,7 +324,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         rows[2].k[2] = 1.0f;
     }
 
-    // FUN_063484e0: out = M * in + vv. Retail rounds the x and y partial sums to
+    // Out = M * in + vv. Retail rounds the x and y partial sums to
     // float after every term; z stays extended.
     void vmult4(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
@@ -346,7 +346,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         p_out->k[1] = (float)(Ry);
     }
 
-    // FUN_06348470: out = M^T * (in - vv), the difference kept unrounded.
+    // Out = M^T * (in - vv), the difference kept unrounded.
     void vimult4(const IVP_U_Point *p_in, IVP_U_Point *p_out) const
     {
         const double Dx = (double)(p_in->k[0]) - vv.k[0];
@@ -390,7 +390,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         result->vv.k[1] = (float)(Ty);
     }
 
-    // FUN_063482c0: result = this^-1 * mb for a rigid this: rotation this^T * mb.rot,
+    // Result = this^-1 * mb for a rigid this: rotation this^T * mb.rot,
     // translation this^T * float(mb.vv - this.vv), the translation written first.
     void mimult4(const IVP_U_Matrix *mb, IVP_U_Matrix *result) const
     {
@@ -427,7 +427,7 @@ struct IVP_U_Matrix : public IVP_U_Matrix3
         }
     }
 
-    // FUN_063483d0: this = source^-1 for a rigid source (this == source works). Only
+    // This = source^-1 for a rigid source (this == source works). Only
     // k[0..2] of each row are written.
     void set_inverse(const IVP_U_Matrix *Source)
     {
@@ -475,7 +475,7 @@ struct IVP_U_Quat
     void set_rot_vector(const IVP_U_Point *v, float dt);
 };
 
-// FUN_06350bc0: rotation matrix of the quat. Rows' k[3] untouched.
+// Rotation matrix of the quat. Rows' k[3] untouched.
 inline void IVP_U_Quat::set_matrix(IVP_U_Matrix3 *out_matrix) const
 {
     const double X2 = (double)(x) + x;
@@ -555,7 +555,7 @@ inline void IVP_U_Quat::set_interpolate_quat(const IVP_U_Quat *q0, const IVP_U_Q
     w = (float)(G * w);
 }
 
-// FUN_06350ca0: quat from a rotation matrix. Trace <= 0 or NaN takes the diagonal
+// Quat from a rotation matrix. Trace <= 0 or NaN takes the diagonal
 // branch (NaN comparisons pick the later axis). Both branches end in normize.
 inline void IVP_U_Quat::set_from_matrix(const IVP_U_Matrix3 *m)
 {
@@ -599,7 +599,7 @@ inline void IVP_U_Quat::set_from_matrix(const IVP_U_Matrix3 *m)
     normize();
 }
 
-// FUN_06350fb0. len <= 1e-10f or NaN leaves the quat alone.
+// Len <= 1e-10f or NaN leaves the quat alone.
 inline void IVP_U_Quat::normize()
 {
     const double LenSq = (((double)(x) * x + (double)(y) * y) + (double)(z) * z) +
@@ -636,7 +636,6 @@ inline void IVP_U_Quat::fast_normize()
     w = (float)(F * w);
 }
 
-// FUN_063510c0: (-x, -y, -z, w).
 inline void IVP_U_Quat::set_invert_unit(const IVP_U_Quat *q)
 {
     x = -q->x;
@@ -645,7 +644,7 @@ inline void IVP_U_Quat::set_invert_unit(const IVP_U_Quat *q)
     w = q->w;
 }
 
-// FUN_063510f0: this = q1 * q2. All reads precede the first store.
+// This = q1 * q2. All reads precede the first store.
 inline void IVP_U_Quat::set_mult_quat(const IVP_U_Quat *q1, const IVP_U_Quat *q2)
 {
     const double Ry = (((double)(q1->w) * q2->y + (double)(q2->w) * q1->y) +
@@ -666,7 +665,7 @@ inline void IVP_U_Quat::set_mult_quat(const IVP_U_Quat *q1, const IVP_U_Quat *q2
     y = (float)(Ry);
 }
 
-// FUN_06351190: this = q1 * q2^-1, with its own summation order.
+// This = q1 * q2^-1, with its own summation order.
 inline void IVP_U_Quat::set_mult_inv_quat(const IVP_U_Quat *q1, const IVP_U_Quat *q2)
 {
     IVP_U_Quat L;
@@ -689,7 +688,7 @@ inline void IVP_U_Quat::set_mult_inv_quat(const IVP_U_Quat *q1, const IVP_U_Quat
     y = (float)(Ry);
 }
 
-// FUN_06351250: this = q1^-1 * q2.
+// This = q1^-1 * q2.
 inline void IVP_U_Quat::set_inv_mult_quat(const IVP_U_Quat *q1, const IVP_U_Quat *q2)
 {
     IVP_U_Quat L;
@@ -764,7 +763,7 @@ inline void IVP_U_Quat::set_rot_vector(const IVP_U_Point *v, float dt)
 
 static_assert(sizeof(IVP_U_Point) == 0x10, "IVP_U_Point size mismatch");
 
-// FUN_06350a60: out = 2 * asin(in) per component, each stored before the next is read.
+// Out = 2 * asin(in) per component, each stored before the next is read.
 // CRT asin matches retail _CIasin (same SSE2 core, see X87Trig.h).
 inline void IVP_DoubleAsinVector(const IVP_U_Point *In, IVP_U_Point *Out)
 {

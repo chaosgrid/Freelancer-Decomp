@@ -9,7 +9,7 @@
 #pragma once
 
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"
 #include "SoundManager/SoundManager.h"
 #include "SoundManager/AcmMp3Driver.h"   // RiffDwordChunk, AcmDriverSearch
 #include "LuaProfile/LuaProfile.h"
@@ -58,11 +58,11 @@ struct SoundPcmSource
 {
     unsigned short Format[4];   // +0x00 FillFromPcm's Fmt8: channels, bytes per sample, rate,
                                 //       block align
-    unsigned long LoopStart;    // +0x08
-    unsigned long LoopEnd;      // +0x0C
+    unsigned long LoopStart;
+    unsigned long LoopEnd;
     unsigned long Field_0x10;   // +0x10 not read by CreateArchetypeFromSource (LAB_06ee2dc0)
-    unsigned long ByteCount;    // +0x14
-    void* Samples;              // +0x18
+    unsigned long ByteCount;
+    void* Samples;
 };
 
 // Nested vtbl @ object +0x08 — not in the aggregator QI table. Slot 3 binds IProfileParser.
@@ -107,19 +107,19 @@ public:
     IDirectSoundBuffer* GetBuffer() const { return m_Buffer; }
 
 private:
-    unsigned short m_NChannels;     // +0x04
-    unsigned short m_BytesPerSample; // +0x06
-    unsigned short m_NSamplesPerSec; // +0x08
-    unsigned short m_NBlockAlign;    // +0x0A
-    unsigned long m_LoopStart;       // +0x0C
-    unsigned long m_LoopEnd;         // +0x10
-    unsigned long m_NumFrames;       // +0x14
-    float m_Gain;                    // +0x18
-    unsigned long m_DurationMs;      // +0x1C
-    unsigned long m_Flags;           // +0x20
-    IDirectSoundBuffer* m_Buffer;    // +0x24
-    unsigned char m_SamplesReady;   // +0x28
-    unsigned long m_RefCount;        // +0x2C
+    unsigned short m_NChannels;
+    unsigned short m_BytesPerSample;
+    unsigned short m_NSamplesPerSec;
+    unsigned short m_NBlockAlign;
+    unsigned long m_LoopStart;
+    unsigned long m_LoopEnd;
+    unsigned long m_NumFrames;
+    float m_Gain;
+    unsigned long m_DurationMs;
+    unsigned long m_Flags;
+    IDirectSoundBuffer* m_Buffer;
+    unsigned char m_SamplesReady;
+    unsigned long m_RefCount;
 };
 
 struct ArchMapEntry
@@ -151,23 +151,23 @@ enum KsPropertySupport
 // Retail size 0x60.
 struct SoundInstanceNode
 {
-    SoundInstanceNode* Next;      // +0x00
-    SoundInstanceNode* Prev;      // +0x04
-    ISoundSource* PlayKey;         // +0x08
-    IDirectSoundBuffer* Buffer;    // +0x0C
-    IDirectSound3DBuffer* Buffer3d;// +0x10
+    SoundInstanceNode* Next;
+    SoundInstanceNode* Prev;
+    ISoundSource* PlayKey;
+    IDirectSoundBuffer* Buffer;
+    IDirectSound3DBuffer* Buffer3d;
     HANDLE NotifyEvent;            // +0x14 payload+0x0C (FUN_06ee1a40)
     unsigned long LoopStartBytes;  // +0x18 payload+0x10
     unsigned long LoopEndBytes;    // +0x1C payload+0x14 notify offset / loop-end bytes
     unsigned long CapsFlags;       // +0x20 → Status +8 via node+0x28
-    unsigned long StatusFlags;     // +0x24
-    unsigned long DsCapsFlags;     // +0x28
+    unsigned long StatusFlags;
+    unsigned long DsCapsFlags;
     float DistSq;                  // +0x2C payload +0x24
-    float MaxDistance;             // +0x30
-    float MaxDistSq;               // +0x34
-    float MinDistance;             // +0x38
-    float MinDistSq;               // +0x3C
-    Vector Position;                // +0x40
+    float MaxDistance;
+    float MaxDistSq;
+    float MinDistance;
+    float MinDistSq;
+    Vector Position;
     Vector Direction;               // +0x4C listener→source (payload +0x44)
     unsigned char Is3DCache;      // +0x58 payload+0x50
     unsigned long LastStartTick;   // +0x5C payload+0x54
@@ -182,7 +182,6 @@ struct AttachedNode
 
 class CSoundManager;
 
-// Retail size 0xc.
 class CSoundInner final : public IDAComponent
 {
 public:
@@ -292,30 +291,30 @@ public:
     Genresult DACOM_API BindParser() override;
 
     void BindOuter(AggregatedComponentDesc* desc);
-    Genresult CreateDirectSound(); // FUN_06ee5730
+    Genresult CreateDirectSound();
     void DumpDeviceNotices();      // FUN_06ee5b20
-    void ApplyListener();          // FUN_06ee6d50
+    void ApplyListener();
     void ReleaseCom();
     CSoundArchetype* LookupArchetype(int id);
     int InsertArchetype(CSoundArchetype* archetype);
     void DestroyAllArchetypes();
-    void StopInstancesForArch(int archID); // FUN_06ee4740
+    void StopInstancesForArch(int archID);
     void ClearAttached();
     SoundInstanceNode* FindInstanceByKey(ISoundSource* playKey);
     SoundInstanceNode* CreateInstanceFromKey(ISoundSource* playKey);
     AttachedNode* FindAttached(ISoundSource* playKey);
     void UnlinkInstance(SoundInstanceNode* node);
-    unsigned char MixerApplyInstance(SoundInstanceNode* node);  // FUN_06ee64c0
+    unsigned char MixerApplyInstance(SoundInstanceNode* node);
     void MixerApplyEax(SoundInstanceNode* node);
     void RefreshInstancePose(SoundInstanceNode* node);
     unsigned char MixerAllowCreate(ISoundSource* playKey);
-    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed); // FUN_06ee5f00
-    void LinkPendingInstance(SoundInstanceNode* node);          // FUN_06ee7c00
+    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed);
+    void LinkPendingInstance(SoundInstanceNode* node);
     void SplicePendingInstances();                               // FUN_06ee7c70
-    unsigned char MixerSetStartOffset(SoundInstanceNode* node); // FUN_06ee6b70
-    void ApplyListenerFromSource(ISoundListenerPose* pose);      // FUN_06ee6e20
-    unsigned char OneShotAlreadyExpired(ISoundSource* playKey);  // FUN_06ee6070
-    unsigned char SetupInstanceNotify(SoundInstanceNode* node); // FUN_06ee1a40
+    unsigned char MixerSetStartOffset(SoundInstanceNode* node);
+    void ApplyListenerFromSource(ISoundListenerPose* pose);
+    unsigned char OneShotAlreadyExpired(ISoundSource* playKey);
+    unsigned char SetupInstanceNotify(SoundInstanceNode* node);
 
     struct LayoutCheck;
 

@@ -214,7 +214,8 @@ namespace
         return result;
     }
 
-    // FUN_06f2cbb0: bounded format; on overflow flush and retry, then grow.
+    // Bounded format; on overflow flush and retry, then grow.
+    // Retail: 0x06f2cbb0
     int ThornSaveBuf::AppendVariadic(const char* format, ...)
     {
         va_list args;
@@ -285,7 +286,8 @@ namespace
         return AppendText(temporary);
     }
 
-    // FUN_06f2ce40: the float is loaded only here.
+    // The float is loaded only here.
+    // Retail: 0x06f2ce40
     int ThornSaveBuf::AppendFloat(const char* format, const float* value)
     {
         char temporary[512];
@@ -335,7 +337,8 @@ namespace
         return AppendVector(format, &values->x);
     }
 
-    // FUN_06f2cec0: reads [1], [2], [0], then sprintf.
+    // Reads [1], [2], [0], then sprintf.
+    // Retail: 0x06f2cec0
     int ThornSaveBuf::AppendColor(const char* format, const int* values)
     {
         char temporary[512];
@@ -422,8 +425,9 @@ namespace
         return result;
     }
 
-    // FUN_06f2c310: copy at most Capacity bytes, escaping \\ \r \n \b when
+    // Copy at most Capacity bytes, escaping \\ \r \n \b when
     // both bytes fit. Used for strings embedded in the saved Lua text.
+    // Retail: 0x06f2c310
     char* EscapeThornString(char* destination, const char* source, int capacity)
     {
         if (source == nullptr)
@@ -467,7 +471,8 @@ namespace
         return destination;
     }
 
-    // FUN_06f2cb00: fixed scratch; the first token is used as the format itself.
+    // Fixed scratch; the first token is used as the format itself.
+    // Retail: 0x06f2cb00
     int ThornSaveBuf::AppendStringFormat(const char* token, char* started)
     {
         char temporary[512];
@@ -508,7 +513,8 @@ namespace
         return "F_NONE";
     }
 
-    // FUN_06f2c3e0: byte mask; each value is read after its key is written.
+    // Byte mask; each value is read after its key is written.
+    // Retail: 0x06f2c3e0
     void SaveFogProps(ThornSaveBuf* buf, const ThornFog8* props, unsigned char mask)
     {
         if ((mask & THORN_FOG_BIT_ON) != 0)
@@ -548,7 +554,8 @@ namespace
         }
     }
 
-    // FUN_06f2c8f0: byte mask; each value is read after its key is written.
+    // Byte mask; each value is read after its key is written.
+    // Retail: 0x06f2c8f0
     void SaveReverbProps(ThornSaveBuf* buf, const ThornReverb4* props, unsigned char mask)
     {
         if ((mask & THORN_REVERB_BIT_ENVIRONMENT) != 0)
@@ -592,8 +599,9 @@ namespace
         return buf->AppendFloat("%.6f, ", &scaled);
     }
 
-    // FUN_06f2c560: prefix, key, value and suffix calls per selected field.
+    // Prefix, key, value and suffix calls per selected field.
     // Both retail callers ignore the result.
+    // Retail: 0x06f2c560
     void SaveLightProps(ThornSaveBuf* buf, const char* prefix, const char* suffix,
                         const ThornLightProps* props, unsigned int mask)
     {
@@ -721,7 +729,8 @@ namespace
         buf->AppendInteger(", pcurve_period = %d", descriptor->ParamCurvePeriod);
     }
 
-    // FUN_06f2cf60: the matrix is passed in column order 0,3,6,1,4,7,2,5,8.
+    // The matrix is passed in column order 0,3,6,1,4,7,2,5,8.
+    // Retail: 0x06f2cf60
     int ThornSaveBuf::SaveMatrixValues(const char* format, const Matrix* orientation)
     {
         char temporary[512];

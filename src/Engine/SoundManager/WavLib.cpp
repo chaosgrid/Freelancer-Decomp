@@ -29,7 +29,7 @@ namespace
 
     // ---- WavLib (statically linked into SoundManager.dll, 06ee8660..06ee8d4d) ----
 
-    HACMDRIVER g_WavLibDriver = nullptr; // DAT_06eeaf7c
+    HACMDRIVER g_WavLibDriver = nullptr;
 
     // FUN_06ee8d00 cdecl: enumerate for LongName (callback LAB_06ee8c60), then open whatever id
     // the search left (still 0 when nothing matched - acmDriverOpen then fails).
@@ -60,13 +60,13 @@ namespace
     // normal exit as well.
     struct WavLibMap
     {
-        IFileSystem* FileSystem;   // +0x00
-        int Handle;                // +0x04
-        const unsigned char* View; // +0x08
-        unsigned long Size;        // +0x0C
-        unsigned long Cursor;      // +0x10
+        IFileSystem* FileSystem;
+        int Handle;
+        const unsigned char* View;
+        unsigned long Size;
+        unsigned long Cursor;
 
-        // FUN_06ee8c00
+        // Retail: 0x06ee8c00
         ~WavLibMap()
         {
             if (Handle != -1 && FileSystem != nullptr)
@@ -76,7 +76,7 @@ namespace
             }
         }
 
-        // FUN_06ee8c30.
+        // Retail: 0x06ee8c30
         const unsigned char* Range(unsigned long offset, unsigned long length) const
         {
             if (Handle == -1)
@@ -87,9 +87,10 @@ namespace
         }
     };
 
-    // FUN_06ee86c0: whole-file ACM decode of a compressed WAV; the PCM goes to the sink
+    // Whole-file ACM decode of a compressed WAV; the PCM goes to the sink
     // and is freed afterwards. Trim (encoder delay) and fact (sample count) are honoured only
     // when positive.
+    // Retail: 0x06ee86c0
     unsigned char WavLibAcmDecode(const WAVEFORMATEX* src, const unsigned char* data, unsigned long dataSize,
                                   unsigned long trimSamples, unsigned long factSamples, CWavSink* sink)
     {

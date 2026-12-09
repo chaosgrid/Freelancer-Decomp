@@ -59,9 +59,9 @@ void __cdecl pub::StateGraph::Free()
     }
 }
 
+// Retail: 0x062df5d0
 void __cdecl pub::StateGraph::LoadFromFile(char const* path)
 {
-    // FUN_062df5d0
     FILE* file = fopen(path, "r");
     if (file == nullptr)
     {

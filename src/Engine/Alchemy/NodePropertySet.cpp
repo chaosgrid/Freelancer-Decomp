@@ -169,7 +169,7 @@ namespace AlchemyImpl
         return Iids::g_FXNode;
     }
 
-    // FUN_0623f8d0.
+    // Retail: 0x0623f8d0
     Genresult CFXNodePropertySet::Initialize(const ComponentDesc* /*Desc*/)
     {
         m_Transform->Reset();
@@ -236,8 +236,9 @@ namespace AlchemyImpl
         m_DeathName.Assign("");
     }
 
-    // FUN_06224710: +0x84 a new FxAnimatedTransform stored with AddRef, the creation
+    // +0x84 a new FxAnimatedTransform stored with AddRef, the creation
     // reference released; no Reset, unlike the base set's.
+    // Retail: 0x06224710
     CFXMeshAppearancePropertySet::CFXMeshAppearancePropertySet()
         : MeshID(0), UseParticleTransform(0), ParticleTransform(nullptr)
     {
@@ -286,7 +287,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // +0x18 FUN_0623fb20.
+    // Retail: 0x0623fb20
     Genresult DACOM_API CFXNodePropertySet::SetPropFloat(unsigned long hash, float value)
     {
         if (hash != NODE_LIFE_SPAN_HASH)
@@ -325,7 +326,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // +0x30 FUN_0623f9a0.
+    // Retail: 0x0623f9a0
     Genresult DACOM_API CFXNodePropertySet::GetPropName(unsigned long hash, const char** out)
     {
         if (hash == NODE_NAME_HASH)
@@ -341,7 +342,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // +0x34 FUN_0623f9e0.
+    // Retail: 0x0623f9e0
     Genresult DACOM_API CFXNodePropertySet::SetPropName(unsigned long hash, const char* text)
     {
         if (hash == NODE_NAME_HASH)
@@ -377,7 +378,7 @@ namespace AlchemyImpl
         return GR_ALE_CREATE_FAIL;
     }
 
-    // +0x50 FUN_0623fb50.
+    // Retail: 0x0623fb50
     Genresult DACOM_API CFXNodePropertySet::GetPropTransform(unsigned long hash, IAnimatedTransform** out)
     {
         if (hash != NODE_TRANSFORM_HASH)
@@ -414,7 +415,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // FUN_0623f920.
+    // Retail: 0x0623f920
     int CFXNodePropertySet::WalkPropertyRows(const NodePropertyRow* rows,
                                                NodePropertyRowCallback callback, void* context)
     {
@@ -429,7 +430,7 @@ namespace AlchemyImpl
         return 0;
     }
 
-    // FUN_06244330.
+    // Retail: 0x06244330
     Genresult DACOM_API CFXAppearancePropertySet::GetPropSingleRampRamp(unsigned long hash,
                                                                         INestedSingleRamp** out)
     {

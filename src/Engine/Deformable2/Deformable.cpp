@@ -166,13 +166,13 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
     return EngineHandle != INVALID_ARCHETYPE_INDEX;
 }
 
-// FUN_065f1410 (thiscall).
+// Retail: 0x065f1410
 void Skeleton::AddRef()
 {
     RefCount += 1;
 }
 
-// FUN_065f1420 (thiscall).
+// Retail: 0x065f1420
 int Skeleton::Release()
 {
     RefCount -= 1;
@@ -195,7 +195,7 @@ namespace
     }
 } // namespace
 
-// FUN_065f1470 (thiscall).
+// Retail: 0x065f1470
 void FLODHolder::DestroyBody()
 {
     if (m_BoneSlots != nullptr)
@@ -222,7 +222,8 @@ CBoneRuntime* FLODHolder::BindOneBoneRuntime(int index, InstanceIndex boneInst)
     return slot;
 }
 
-// FUN_065f14f0: parent-link walk from m_BindCursor.
+// Parent-link walk from m_BindCursor.
+// Retail: 0x065f14f0
 bool FLODHolder::LinkBoneByParent(InstanceIndex boneInst, int parent)
 {
     Skeleton* skel = m_Skeleton;
@@ -320,8 +321,9 @@ unsigned char FLODHolder::AttachSkeleton(Skeleton* skel)
     return 1;
 }
 
-// LAB_065f1690 (RET 8), slot 0: [this+4] = the instance. Retail leaves `this` in EAX; the
+// Slot 0: [this+4] = the instance. Retail leaves `this` in EAX; the
 // slot returns nothing.
+// Retail: 0x065f1690
 void DACOM_API CBoneRuntime::InitializeInstance(long inst)
 {
     Instance = inst;
@@ -337,12 +339,13 @@ void DACOM_API CBoneRuntime::CreateInstance(long /*Inst*/)
 {
 }
 
-// FUN_065f16a0, slot 2.
+// Retail: 0x065f16a0
 void DACOM_API CBoneRuntime::DestroyInstance(long /*Inst*/)
 {
 }
 
-// LAB_065f16b0, slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
+// Slot 3. Retail leaves the flag byte in AL; the slot returns nothing.
+// Retail: 0x065f16b0
 void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
 {
     Vector* const dest = &LocalTransform.translation;
@@ -351,14 +354,15 @@ void DACOM_API CBoneRuntime::SetPosition(long /*Inst*/, Vector const& pos)
         Flags = (unsigned char)(Flags | BONE_FLAG_POSE_CHANGED);
 }
 
-// LAB_065f16e0, slot 4.
+// Retail: 0x065f16e0
 Vector const& DACOM_API CBoneRuntime::GetPosition(long /*Inst*/) const
 {
     return LocalTransform.translation;
 }
 
-// LAB_065f16f0, slot 5. The copy is unconditional; the bit 0 test made before it only decides
+// Slot 5. The copy is unconditional; the bit 0 test made before it only decides
 // the |= 2 after it.
+// Retail: 0x065f16f0
 void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
 {
     const unsigned char flags = this->Flags;
@@ -367,19 +371,22 @@ void DACOM_API CBoneRuntime::SetOrientation(long /*Inst*/, Matrix const& orient)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
-// LAB_065f1720, slots 6 and 8.
+// Slots 6 and 8.
+// Retail: 0x065f1720
 Matrix const& DACOM_API CBoneRuntime::GetOrientation(long /*Inst*/) const
 {
     return LocalTransform.rotation;
 }
 
-// LAB_065f1720, slot 8 (the same body as slot 6).
+// Slot 8 (the same body as slot 6).
+// Retail: 0x065f1720
 Transform const& DACOM_API CBoneRuntime::GetTransform(long /*Inst*/) const
 {
     return LocalTransform;
 }
 
-// LAB_065f1730, slot 7: as slot 5, with rotation + position.
+// Slot 7: as slot 5, with rotation + position.
+// Retail: 0x065f1730
 void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
 {
     const unsigned char flags = this->Flags;
@@ -388,8 +395,9 @@ void DACOM_API CBoneRuntime::SetTransform(long /*Inst*/, Transform const& xform)
         this->Flags = (unsigned char)(flags | BONE_FLAG_POSE_CHANGED);
 }
 
-// LAB_065f1760, slot 9. The instance is not read. Retail leaves OutCenter in EAX; the slot
+// Slot 9. The instance is not read. Retail leaves OutCenter in EAX; the slot
 // returns nothing.
+// Retail: 0x065f1760
 void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
                                                  Vector* outCenter) const
 {
@@ -399,7 +407,7 @@ void DACOM_API CBoneRuntime::GetCenteredRadius(long /*Inst*/, float* outRadius,
     ((unsigned long*)outCenter)[2] = 0;
 }
 
-// LAB_065f1780, slot 10.
+// Retail: 0x065f1780
 void DACOM_API CBoneRuntime::SetCenteredRadius(long /*Inst*/, float /*Radius*/,
                                                  Vector const& /*Center*/)
 {
@@ -411,13 +419,13 @@ void DACOM_API CBoneRuntime::SetInstanceFlags(long /*Inst*/, unsigned long /*Ins
 {
 }
 
-// LAB_065f17a0, slot 12.
+// Retail: 0x065f17a0
 unsigned long DACOM_API CBoneRuntime::GetInstanceFlags(long /*Inst*/) const
 {
     return 0;
 }
 
-// LAB_065f17b0, slot 13.
+// Retail: 0x065f17b0
 bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
 {
     unsigned char flags = this->Flags;
@@ -428,13 +436,13 @@ bool DACOM_API CBoneRuntime::JointChanged(long /*Inst*/)
     return ((~flags) & 1) != 0;
 }
 
-// FUN_065f17d0 (thiscall).
+// Retail: 0x065f17d0
 void FLODHolder::AddRef()
 {
     m_RefCount += 1;
 }
 
-// FUN_065f17e0 (thiscall).
+// Retail: 0x065f17e0
 int FLODHolder::Release()
 {
     m_RefCount -= 1;
@@ -465,7 +473,8 @@ IRenderer2* g_Renderer = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f1810: stores 0 without Release.
+    // Stores 0 without Release.
+    // Retail: 0x065f1810
     void ZeroModuleInterfaceCaches()
     {
         g_System = nullptr;
@@ -609,7 +618,8 @@ Genresult DACOM_API CDeformable::Unused33(void* /*A*/, void* /*B*/, void* /*C*/)
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f18d0. Anim/Engine/Channel/Renderer are non-owning after QI+Release.
+    // Anim/Engine/Channel/Renderer are non-owning after QI+Release.
+    // Retail: 0x065f18d0
     void ReleaseComponentCaches()
     {
         ReleaseRenderCaches();
@@ -707,7 +717,7 @@ Genresult CDeformableObject::ApplyCreateInstanceInit(EngineComponentDesc* desc)
                 parser->CloseSection(section);
             }
         }
-        if (parser != nullptr) // FUN_065f9170
+        if (parser != nullptr)
         {
             parser->Release();
             parser = nullptr;
@@ -799,7 +809,8 @@ int DACOM_API CDeformable::CreateInstance(InstanceIndex instance, ArchetypeIndex
 // Helpers local to this file.
 namespace
 {
-    // FUN_065f1df0: only these four, in retail order.
+    // Only these four, in retail order.
+    // Retail: 0x065f1df0
     void ReleaseRenderCaches()
     {
         ReleaseInterface(g_Pipeline);
@@ -827,7 +838,6 @@ Genresult DACOM_API CDeformable::Play(void* instance, int* out, void* name, void
                                                void* argG, void* argH, void* script)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f1f00 -> FUN_065f41d0.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle =
@@ -843,7 +853,6 @@ Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, v
                                                 void* argG, void* argH, InstanceIndex joint)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f1f50 -> FUN_065f4660.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     const int handle =
@@ -857,7 +866,6 @@ Genresult DACOM_API CDeformable::PlayAlt(void* instance, int* out, void* name, v
 Genresult DACOM_API CDeformable::DestroyAll(void* instance)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f1fa0 → FUN_065f4c80.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     deformInstance->DestroyAllList();
@@ -867,7 +875,6 @@ Genresult DACOM_API CDeformable::DestroyAll(void* instance)
 Genresult DACOM_API CDeformable::DestroyHandle(void* instance, int handle)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f1fc0 → FUN_065f4d30.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     deformInstance->DestroyListByHandle(handle);
@@ -1124,7 +1131,6 @@ Genresult DACOM_API CDeformable::CopyList(void* instance, int* out)
 Genresult DACOM_API CDeformable::WalkHardpoints(void* instance, void* userFn, void* userData)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f21d0 -> FUN_065f59d0.
     if (deformInstance == nullptr)
         return GR_GENERIC;
     deformInstance->WalkHardpoints(reinterpret_cast<HardpointUserFn>(userFn), userData);
@@ -1178,7 +1184,6 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
                                                       Vector* outCenter)
 {
     CDeformInstance* deformInstance = static_cast<CDeformInstance*>(instance);
-    // LAB_065f2220 -> FUN_065f5bc0.
     if (deformInstance == nullptr || deformInstance->PartCount <= 0)
         return GR_GENERIC;
 
@@ -1221,7 +1226,6 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
-    // FUN_065f2250.
     DisableThreadLibraryCalls(instance);
     ICOManager* dacom = DACOM_Acquire();
 
@@ -1245,43 +1249,36 @@ int DACOM_API CDeformable::CreateArchetype(ArchetypeIndex /*Arg1*/, IFileSystem*
 // destroy_instance; retail leaves EAX unset, the port answers 0), LAB_065f18c0 (-1, RET 10h:
 // slots 7 and 11, and IDeformable slot 33).
 
-// Slot 5.
 int DACOM_API CDeformable::DuplicateArchetype(ArchetypeIndex /*Arg1*/, ArchetypeIndex /*Arg2*/)
 {
     return 0;
 }
 
-// Slot 6.
 int DACOM_API CDeformable::DestroyArchetype(ArchetypeIndex /*Arg1*/)
 {
     return 0;
 }
 
-// Slot 7.
 int DACOM_API CDeformable::QueryArchetype(ArchetypeIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
-// Slot 9.
 int DACOM_API CDeformable::DestroyInstance(InstanceIndex /*Arg1*/)
 {
     return 0;
 }
 
-// Slot 10.
 int DACOM_API CDeformable::UpdateInstance(InstanceIndex /*Arg1*/, void* /*Arg2*/)
 {
     return 0;
 }
 
-// Slot 11.
 int DACOM_API CDeformable::QueryInstance(InstanceIndex /*Arg1*/, const char* /*Iid*/, void** /*Out*/)
 {
     return GR_GENERIC;
 }
 
-// Slot 12.
 int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 {
     return 0;
@@ -1351,13 +1348,14 @@ namespace
     };
 } // namespace
 
-// LAB_065f2400: walks the table with an inlined strcmp.
+// Walks the table with an inlined strcmp.
+// Retail: 0x065f2400
 Genresult DACOM_API CDeformableInner::QueryInterface(const char* iid, void** out)
 {
     return QueryInterfaceTable(m_Owner, g_InnerIIDTable, iid, out);
 }
 
-// LAB_065fe060 (ICF-shared).
+// Retail: 0x065fe060
 unsigned long DACOM_API CDeformableInner::AddRef()
 {
     m_RefCount += 1;

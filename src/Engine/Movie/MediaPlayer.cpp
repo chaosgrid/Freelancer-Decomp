@@ -18,20 +18,20 @@
 
 // Global state variables initialization
 MediaPlayer::Approach g_StateFlag = MediaPlayer::APPROACH_STANDARD;
-CApproach2Player* g_PlayerObject = nullptr; // DAT_06ae092c
-IGraphBuilder* g_GraphBuilder = nullptr; // DAT_06ae0940
-IMediaEventEx* g_MediaEventEx = nullptr; // DAT_06ae0934
-IMediaControl* g_MediaControl = nullptr; // DAT_06ae0938
-IBasicVideo* g_BasicVideo = nullptr; // DAT_06ae0944
-IVideoWindow* g_VideoWindow = nullptr; // DAT_06ae093c
+CApproach2Player* g_PlayerObject = nullptr;
+IGraphBuilder* g_GraphBuilder = nullptr;
+IMediaEventEx* g_MediaEventEx = nullptr;
+IMediaControl* g_MediaControl = nullptr;
+IBasicVideo* g_BasicVideo = nullptr;
+IVideoWindow* g_VideoWindow = nullptr;
 int g_InitSuccess = 0;
 unsigned char g_Playing = 0;
 HWND g_HwndParent = nullptr;
 WNDPROC g_OriginalWndProc = nullptr;
-IUnknown* g_ServiceProvider = nullptr; // DAT_06ae0948
-HMODULE g_MovieModule = nullptr; // DAT_06ae0904
+IUnknown* g_ServiceProvider = nullptr;
+HMODULE g_MovieModule = nullptr;
 
-// 0x06ac16a0
+// Retail: 0x06ac16a0
 bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
 {
     char buffer[0x400];
@@ -49,13 +49,13 @@ bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line)
     return code < 0;
 }
 
-// 0x06ac1bd0
+// Retail: 0x06ac1bd0
 bool __cdecl Movie_IsPlaying()
 {
     return g_Playing != 0;
 }
 
-// 0x06ac1ce0
+// Retail: 0x06ac1ce0
 void __cdecl Movie_Nop()
 {
 }
@@ -90,7 +90,7 @@ namespace
     }
 } // namespace
 
-// 0x06ac1be0
+// Retail: 0x06ac1be0
 void __cdecl Movie_ReleaseComAndRestoreWndProc()
 {
     IMediaEventEx* video = g_MediaEventEx;

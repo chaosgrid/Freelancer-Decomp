@@ -119,11 +119,11 @@ struct JettisonCargoInfo;                      // IServerTypes.h
 struct SetTargetInfo;                          // IServerTypes.h
 struct TractorObjectsInfo;                     // IServerTypes.h
 // IClientArgs.h:
-struct PayloadServerAdjustAttitude;        // slot 67
-struct PayloadServerCfgInterfaceNotification; // slot 76
-struct PayloadServerSetCamera;             // slot 88
-struct ServerDestroyObjectInfo;            // slot 55
-struct ServerRepairObjectInfo;             // slot 84
+struct PayloadServerAdjustAttitude;
+struct PayloadServerCfgInterfaceNotification;
+struct PayloadServerSetCamera;
+struct ServerDestroyObjectInfo;
+struct ServerRepairObjectInfo;
 
 // ============================================================================
 // Export macros for rpclocal.dll (src/include/RPC/IServerImpl.h uses both).

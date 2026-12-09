@@ -24,13 +24,13 @@ struct RegKeyStack
     // CloseAll -- the EH-protected teardown at every exit.
     ~RegKeyStack();
 
-    // FUN_005687c0 -- the top key, removed without closing it; 0 when the stack is empty.
+    // The top key, removed without closing it; 0 when the stack is empty.
     HKEY Pop();
-    // FUN_005687e0 -- close every key, top first (HKEY_CURRENT_USER included).
+    // Close every key, top first (HKEY_CURRENT_USER included).
     void CloseAll();
-    // FUN_00568810 -- close the top key and remove it.
+    // Close the top key and remove it.
     void PopClose();
-    // FUN_00568830 (RET 8) -- RegOpenKeyExA(top, SubKey, 0, Access) pushed on success. 0 when
+    // RegOpenKeyExA(top, SubKey, 0, Access) pushed on success. 0 when
     // the stack is empty, its top is 0, it is full (32), or the open failed.
     HKEY Open(char const* subKey, REGSAM access);
     // The RegCreateKeyExA twin of Open that FUN_0056daa0 / FUN_00567350 spell inline: class
@@ -40,12 +40,12 @@ struct RegKeyStack
     // FUN_005b6630 -- the top key without popping it, 0 when the stack is empty (also spelled
     // inline as the `[stack + depth * 4]` read of FUN_0058c370 / FUN_0058c470).
     HKEY Top() const;
-    // FUN_005b6b90 (RET 8) -- RegSetValueExA(Top(), Name, 0, REG_SZ, Value, strlen + 1).
+    // RegSetValueExA(Top(), Name, 0, REG_SZ, Value, strlen + 1).
     LONG SetString(char const* name, char const* value);
 
 private:
-    int m_Depth;       // +0x00
-    HKEY m_Keys[32];   // +0x04
+    int m_Depth;
+    HKEY m_Keys[32];
 };
 
 // DAT_006143b0 -- the .data pointer to the string at 0x005e1f64 that every user above passes as

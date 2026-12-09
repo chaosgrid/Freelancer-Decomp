@@ -19,7 +19,7 @@
 #include "Common/IObjInspectImpl.h"
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"
-#include "Common/Geometry.h" // Geometry::Sphere
+#include "Common/Geometry.h"
 
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
@@ -43,11 +43,11 @@ namespace
     static_assert(ATTACHED_NO_SHIELD_MASK == 0x1ee0, "the 0x1ee0 traverser mask");
 } // namespace
 
+// Retail: 0x062a9010
 CEqObj::CEqObj(Class objectClass)
 
     : CSimple(objectClass)
 {
-    // FUN_062a9010
     m_EquipManager.Init(this);
     m_VibeID = -1;
     // The accessory ids (+0x118..+0x134) are left unwritten, as retail does.
@@ -107,9 +107,9 @@ CEqObj::CEqObj(CEqObj const& other)
 {
 }
 
+// Retail: 0x062a9190
 CEqObj::~CEqObj()
 {
-    // FUN_062a9190
     PhySys::SetCollisionState(this, false);
 
     EquipTraverser trav;
@@ -149,9 +149,9 @@ bool CEqObj::AddItem(EquipDesc const& desc)
     return AddCargoItem(desc);
 }
 
+// Retail: 0x062a9700
 bool CEqObj::AddEquippedItem(EquipDesc const& desc)
 {
-    // FUN_062a9700
     Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
@@ -187,9 +187,9 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
     return true;
 }
 
+// Retail: 0x062a9820
 bool CEqObj::AddCargoItem(EquipDesc const& desc)
 {
-    // FUN_062a9820
     Archetype::CEquipmentArchetype* const arch = Archetype::GetEquipment(desc.ArchID);
     if (arch == nullptr)
     {
@@ -346,15 +346,15 @@ void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
     m_ArchGroups.DestroyDeadGroups();
 }
 
+// Retail: 0x062a94f0
 void CEqObj::ClearArchGroups()
 {
-    // FUN_062a94f0
     m_ArchGroups.Clear();
 }
 
+// Retail: 0x062a9500
 void CEqObj::GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const
 {
-    // FUN_062a9500
     ArchGrpTraverser traverser;
     for (ArchGroup const* group = m_ArchGroups.Traverse(traverser); group != nullptr;
          group = m_ArchGroups.Traverse(traverser))
@@ -425,10 +425,10 @@ void CEqObj::GetEquipDescList(EquipDescVector& outList) const
     }
 }
 
+// Retail: 0x062aadc0
 void CEqObj::InitDockingPoints(unsigned int baseID)
 {
-    // FUN_062aadc0
-    m_DockingPointBaseID = baseID;                                       // +0x164
+    m_DockingPointBaseID = baseID;
 
     // The vector is not cleared: entries are appended. No null test on the archetype.
     Archetype::CEqObjArchetype const* const arch = Eqobjarch();
@@ -538,9 +538,9 @@ bool CEqObj::IsDamagedObjAttached(CacheString const& name) const
     return m_AttachedDamageObjs.find(name) != m_AttachedDamageObjs.end();
 }
 
+// Retail: 0x062a95f0
 void CEqObj::AttachingDamagedObj(CacheString const& name)
 {
-    // FUN_062a95f0
     m_AttachedDamageObjs.insert(name);
 }
 
@@ -613,9 +613,9 @@ void CEqObj::UnmakePhysical()
     CSimple::UnmakePhysical();
 }
 
+// Retail: 0x062aa360
 void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
 {
-    // FUN_062aa360
     CObject::RemakePhysical(parms, radius);
     EquipTraverser trav(EQUIP_TYPE_SHIELD);
     for (CEShield* shield = CEShield::Cast(m_EquipManager.Traverse(trav)); shield != nullptr;
@@ -625,9 +625,9 @@ void CEqObj::RemakePhysical(PhySys::CreateParms const& parms, float radius)
     }
 }
 
+// Retail: 0x062aa520
 int CEqObj::Update(float dt, unsigned flags)
 {
-    // FUN_062aa520
     CObject::Update(dt, flags);
 
     // Unordered health does not count as destroyed.
@@ -751,9 +751,9 @@ bool CEqObj::GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const
     return true;
 }
 
+// Retail: 0x062ab820
 bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
 {
-    // FUN_062ab820
     out = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
@@ -773,9 +773,9 @@ bool CEqObj::GetSubObjMaxHitPts(unsigned short subObjID, float& out) const
     return true;
 }
 
+// Retail: 0x062ab8a0
 bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
 {
-    // FUN_062ab8a0
     out = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
@@ -801,9 +801,9 @@ bool CEqObj::GetSubObjRelativeHealth(unsigned short subObjID, float& out) const
     return false;
 }
 
+// Retail: 0x062ab990
 long CEqObj::SubObjIDToInst(unsigned short subObjID) const
 {
-    // FUN_062ab990
     if (SubObjectID::IsEquipID(subObjID))
     {
         CEquip const* eq = m_EquipManager.FindByID(subObjID);
@@ -1032,15 +1032,15 @@ void CEqObj::ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCent
     outCenter = localCenter;
 }
 
+// Retail: 0x062ac230
 IBehaviorManager* CEqObj::GetBehaviorInterface()
 {
-    // FUN_062ac230
     return m_BehaviorMgr;
 }
 
+// Retail: 0x062ac2e0
 void CEqObj::SetControlExclusion(unsigned int flags)
 {
-    // FUN_062ac2e0
     m_ControlExclusion = flags;
 }
 
@@ -1054,9 +1054,9 @@ unsigned CEqObj::GetBase() const
     return m_DockingBaseID;
 }
 
+// Retail: 0x06287670
 bool CEqObj::IsBase() const
 {
-    // FUN_06287670 (+0x160)
     return m_DockingBaseID != 0;
 }
 
@@ -1065,9 +1065,9 @@ unsigned int const& CEqObj::GetDockTarget() const
     return m_DockingPointBaseID;
 }
 
+// Retail: 0x06287680
 bool CEqObj::IsDock() const
 {
-    // FUN_06287680 (+0x164)
     return m_DockingPointBaseID != 0;
 }
 
@@ -1076,7 +1076,7 @@ float CEqObj::GetPower() const
     return m_Power;
 }
 
-// FUN_062876c0
+// Retail: 0x062876c0
 void CEqObj::SetPower(float newPower)
 {
     m_Power = newPower;
@@ -1087,9 +1087,9 @@ float CEqObj::GetMaxPower() const
     return m_MaxPower;
 }
 
+// Retail: 0x062876e0
 float CEqObj::GetPowerRatio() const
 {
-    // FUN_062876e0
     if (m_MaxPower <= 0.0f)
         return 0.0f;
     return m_Power / m_MaxPower;
@@ -1136,9 +1136,9 @@ float CEqObj::GetTotalHitPts() const
     return total;
 }
 
+// Retail: 0x062ab570
 float CEqObj::GetTotalMaxHitPts() const
 {
-    // FUN_062ab570
     float total = GetMaxHitPts();
 
     EquipManager& mutableEquipManager = const_cast<EquipManager&>(m_EquipManager);
@@ -1185,9 +1185,9 @@ float CEqObj::GetTotalRelativeHealth() const
     return hit / maximum;
 }
 
+// Retail: 0x062ab720
 bool CEqObj::GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const
 {
-    // FUN_062ab720
     outHitPts = 0.0f;
     if (SubObjectID::IsEquipID(subObjID))
     {
@@ -1210,9 +1210,9 @@ bool CEqObj::GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const
     return false;
 }
 
+// Retail: 0x062ab7a0
 bool CEqObj::SetSubObjHitPts(unsigned short subObjID, float hitPts)
 {
-    // FUN_062ab7a0
     if (SubObjectID::IsEquipID(subObjID))
     {
         CEquip* eq = m_EquipManager.FindByID(subObjID);
@@ -1320,9 +1320,9 @@ void CEqObj::UpdateDockingAnimations(float dt)
     }
 }
 
+// Retail: 0x062abaa0
 void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
 {
-    // FUN_062abaa0
     for (DamageEntry const& entry : damage.Entries)
     {
         if (entry.Fate == DamageEntry::SubObjFate::NONE)
@@ -1366,9 +1366,9 @@ void CEqObj::DestroyEquipment(DamageList const& damage, bool allowSeparation)
     }
 }
 
+// Retail: 0x062aba50
 void CEqObj::DestroySubObjs(DamageList const& list, bool allowSeparation)
 {
-    // FUN_062aba50
     DestroyEquipment(list, allowSeparation);
     m_ArchGroups.DestroyGroups(list, allowSeparation);
 }
@@ -1402,7 +1402,7 @@ void CEqObj::Disconnect(IObjDB* objDB)
     }
 }
 
-// FUN_062a92a0
+// Retail: 0x062a92a0
 void CEqObj::Connect(INotify* notifyParam)
 {
     m_Notify = notifyParam;

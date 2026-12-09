@@ -1,7 +1,7 @@
 // The spawn formation placement and the guide targets of a spawned leader. The code is in
 // SpawnPlacement.cpp.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 

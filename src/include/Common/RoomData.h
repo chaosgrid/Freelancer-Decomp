@@ -9,13 +9,13 @@
 #pragma once
 
 #include "Common/FLIDMaker.h"
-#include "Render/D3DLight8.h" // RoomLightInfo::D3d
+#include "Render/D3DLight8.h"
 
 #include "Exports.h"
 #include "Csys.h"
 #include "Hardpoint.h"
 #include "ThornScript.h"
-#include "BaseProperties.h" // AmbientScriptInfo
+#include "BaseProperties.h"
 
 #include <list>
 #include <vector>
@@ -93,7 +93,7 @@ struct COMMON_API RoomCameraInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* Name;           // +0x00
+    char const* Name;
     Csys Frame;                 // +0x04  pos+orient = 0x30
     float Fov;                  // +0x34  default 35.0
     float NearPlane;            // +0x38  default 0.25
@@ -113,9 +113,9 @@ struct COMMON_API SetpointInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* Name;           // +0x00
-    Csys Frame;                 // +0x04
-    SetpointProperties Props;   // +0x34
+    char const* Name;
+    Csys Frame;
+    SetpointProperties Props;
 };
 
 // CharPlaceInfo — character placement slot in a room.
@@ -134,7 +134,7 @@ struct COMMON_API CharPlaceInfo
     void Destroy();  // retail: destroy
     bool IsNamed(char const* name) const;  // retail: is_named
 
-    char const* Name;           // +0x00
+    char const* Name;
     // Retail also carries a Csys Frame (+0x04..+0x33, identity by default) and three
     // fields sourced from the matching Setpoint's SetpointProperties (+0x34 CharType,
     // +0x38 Posture, +0x3c ZoneScript) here, ahead of StartScript at +0x40.
@@ -146,7 +146,7 @@ struct COMMON_API CharPlaceInfo
     int CharType;                // +0x34, default -1 -- copy of SetpointProperties::CharType
     int Posture;                 // +0x38, default -1 -- copy of SetpointProperties::Posture
     unsigned char ZoneScript;   // +0x3c, default 0 -- copy of SetpointProperties::ZoneScript
-    char const* StartScript;    // +0x40
+    char const* StartScript;
 };
 
 // ShipPlaceInfo — ship placement in a room (PlayerShipPlacement / ForSaleShipPlacement).
@@ -204,7 +204,7 @@ struct COMMON_API RoomButtonInfo
     void Clear();  // retail: clear
     void Destroy();  // retail: destroy
 
-    char const* Name;               // +0x00
+    char const* Name;
     char const* RoomSwitch;         // +0x04  "room_switch="
     char const* VirtualRoom;        // +0x08  "virtual_room="
     char const* SetVirtualRoom;     // +0x0c  "set_virtual_room="
@@ -319,7 +319,7 @@ public:
     ~FlashLightSetInfo();
 
     void Clear();  // retail: clear
-    // .text:06273bf0: the exported ?destroy@FlashLightSetInfo@@QAEXXZ and the destructor are
+    // The exported ?destroy@FlashLightSetInfo@@QAEXXZ and the destructor are
     // one ICF-folded body (free both string banks, then tail-jump into clear()).
     void Destroy();  // retail: destroy
     void Unfixup();  // retail: unfixup
@@ -425,7 +425,7 @@ public:
     ~RoomData();
     RoomData& operator=(RoomData const& other) = default;
 
-    // 06277c50: read_from_ini(File) unless Loaded, then Loaded = true.
+    // read_from_ini(File) unless Loaded, then Loaded = true.
     void Load();  // retail: load
     void Unload();  // retail: unload
     // Retail 0x06277c10 stores param_1 at +0x00 and param_2 at +0x04, and its only caller
@@ -492,7 +492,7 @@ private:
     void AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
                                  ThornEntity const* entity);
 
-    // 06275bb0, called from fixup() only.
+    // Called from fixup() only.
     void SetupCamera();  // retail: setup_Camera
     void UnsetupCamera();  // retail: unsetup_Camera
 
@@ -513,8 +513,8 @@ public:
     // (06275490) +0x14..+0xc8, read_Sound_block (06275860) +0xcc..+0xd5, read_set_script
     // (06274b40) +0xd8..+0x130 and the record vectors, read_Camera_block (06275aa0) +0x1c4,
     // setup_Camera (06275bb0) +0x1c8.
-    unsigned BaseID;                    // +0x00
-    unsigned RoomID;                    // +0x04
+    unsigned BaseID;
+    unsigned RoomID;
     // +0x08: set by init (0) and load (1). Neither the ctor nor clear() writes it (06274150,
     // 06274540): it stays uninitialised until init, its only creator (BaseData::read_Room_block)
     // calling init right after the ctor.
@@ -523,14 +523,14 @@ public:
     char* FilePath;                         // +0x10  malloc_strcpy (init)
     // +0x14 "animation" / "animation_oneshot" names, +0x94 their loop flags (1 / 0), +0xb4 the
     // count. read_RoomInfo_block indexes both arrays by the count with no bound check.
-    char* Animations[0x20];             // +0x14
-    bool AnimationLoop[0x20];           // +0x94
-    int AnimationCount;                 // +0xb4
+    char* Animations[0x20];
+    bool AnimationLoop[0x20];
+    int AnimationCount;
     char* GoodscartScript;              // +0xb8  "goodscart_script" value 0
     unsigned GoodscartPriorityID;       // +0xbc  CreateID(value 1), 0 without one; RtcSlider gate
-    bool CutoffShadowZFlag;                // +0xc0
-    float CutoffShadowZ;                // +0xc4
-    float ExtraShadowHeightOffset;      // +0xc8
+    bool CutoffShadowZFlag;
+    float CutoffShadowZ;
+    float ExtraShadowHeightOffset;
     IDString Music;                    // +0xcc  [Sound] music = id [, oneshot]
     IDString Ambient;                  // +0xd0  [Sound] ambient = id [, oneshot]
     bool MusicLoop;                    // +0xd4  1 unless "oneshot"
@@ -542,16 +542,16 @@ public:
     // type 3 in the light blob): then the direction (+0xf4 / +0x11c) is the blob's direction
     // turned by the entity's orientation (3DMathEngine slot 11) and normalized; for any other
     // light type only the position (+0xe8 / +0x110, the entity's own) is written.
-    bool ShadowLight;                  // +0xe4
+    bool ShadowLight;
     bool ShadowLightWorldSpaceDir;     // +0xe5  clear: 1
-    Vector ShadowLightPosition;         // +0xe8
+    Vector ShadowLightPosition;
     Vector ShadowLightDirection;        // +0xf4  clear: (0, 1, 0)
     Vector ShadowLightColor;            // +0x100 the blob's diffuse colour
-    bool GlareLight;                   // +0x10c
+    bool GlareLight;
     bool GlareLightWorldSpaceDir;      // +0x10d clear: 1
-    Vector GlareLightPosition;          // +0x110
+    Vector GlareLightPosition;
     Vector GlareLightDirection;         // +0x11c clear: (0, 1, 0)
-    Vector GlareLightColor;             // +0x128
+    Vector GlareLightColor;
     // The owned record vectors. destroy() deletes every element; clear() only empties them.
     std::vector<RoomCameraInfo*> Cameras;           // +0x134 set_script cameras (type 3)
     std::vector<RoomLightInfo*> Lights;             // +0x144 set_script lights (type 5, on)
@@ -561,8 +561,8 @@ public:
     // +0x184: [PlayerShipPlacement] and [ForSaleShipPlacement] in file order; the bytes +0x34 /
     // +0x35 of the record tell them apart. freelancer.exe FUN_00448a60 indexes it directly.
     std::vector<ShipPlaceInfo*> ShipPlacements;
-    std::vector<RoomButtonInfo*> Hotspots;          // +0x194 [Hotspot]
-    std::vector<FlashLightSetInfo*> FlashLightSets; // +0x1a4 [FlashlightSet] / [FlashlightLine]
+    std::vector<RoomButtonInfo*> Hotspots;
+    std::vector<FlashLightSetInfo*> FlashLightSets;
     std::vector<AmbientScriptInfo*> AmbientScripts; // +0x1b4 [Room] scene =
     char* CameraName;                   // +0x1c4 [Camera] name
     RoomCameraInfo Camera;              // +0x1c8 the camera setup_Camera resolved

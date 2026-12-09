@@ -9,13 +9,13 @@
 #include "ivp_environment.h"
 #include "ivp_real_object.h"
 
-#include "../ivp_collision/ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Complex_Mindist (delegate_collisions_for_object)
+#include "../ivp_collision/ivp_mindist.h"
 #include "ivp_listener.h" // IVP_Collision_Filter (environment->collision_filter)
 #include "ivp_cluster_manager.h" // IVP_Universe_Manager (environment->universe_manager)
 #include "../ivp_collision/ivp_compact_ledge.h"
-#include "../ivp_collision/ivp_oo_watcher.h" // IVP_OO_Watcher (delegate_collisions_for_object)
-#include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap (LAB_0634dc00)
-#include "../ivp_utility/ivp_crc32.h" // g_IVP_Crc32Table (IVP_OV_HashNodeKey)
+#include "../ivp_collision/ivp_oo_watcher.h"
+#include "../ivp_utility/ivp_core_trap.h"
+#include "../ivp_utility/ivp_crc32.h"
 
 #include <cassert>
 #include <cmath>
@@ -44,10 +44,11 @@ namespace
         return static_cast<uint32_t>(Shifted * 0x3ff) + Value;
     }
 
-    // FUN_063505a0. Swaps two slots of an IVP_OV_Element::collision_fvector and
+    // Swaps two slots of an IVP_OV_Element::collision_fvector and
     // repairs each moved record's back-index. Each IVP_Collision carries two
     // (one per element); retail picks whichever equals the old slot, so it
     // works without knowing which side of the pair this vector belongs to.
+    // Retail: 0x063505a0
     void SwapCollisionSlots(IVP_U_Vector<IVP_Collision>* Vector, int32_t IndexA, int32_t IndexB)
     {
         IVP_Collision* A = Vector->elems[IndexA];
@@ -74,8 +75,9 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // FUN_0635c570: the unbiased IEEE-754 exponent of a float passed as its raw
+    // The unbiased IEEE-754 exponent of a float passed as its raw
     // bits, i.e. floor(log2(|x|)) for a normal. Sole caller: compute_query_cell.
+    // Retail: 0x0635c570
     int __cdecl IvpFloatExponent(unsigned FloatBits)
     {
         return (int)((FloatBits >> 0x17) & 0xff) - 0x7f;
@@ -118,12 +120,12 @@ namespace
 } // namespace
 
 // ----------------------------------------------------------------------------
-// FUN_0634f140
 // ----------------------------------------------------------------------------
+// Retail: 0x0634f140
 uint32_t IVP_HashCollisionPartner(IVP_Collision* Collision, IVP_Real_Object* Object)
 {
     IVP_Real_Object* Pair[2];
-    Collision->get_objects(Pair); // slot 1
+    Collision->get_objects(Pair);
 
     // One of the two IS `Object`, so the XOR leaves the partner's pointer --
     // the key RecheckOvElement's lookup side hashes directly.
@@ -137,7 +139,7 @@ uint32_t IVP_HashCollisionPartner(IVP_Collision* Collision, IVP_Real_Object* Obj
 // IVP_OV_Element
 // ============================================================================
 
-// FUN_0635c020
+// Retail: 0x0635c020
 IVP_OV_Element::IVP_OV_Element(IVP_Real_Object* Owner)
 {
     // No inline buffer: retail mallocs 16 slots up front, so the destructor's
@@ -152,7 +154,7 @@ IVP_OV_Element::IVP_OV_Element(IVP_Real_Object* Owner)
     CenterZ = 0.0f;
     hull_manager = nullptr;
     real_object = Owner;
-    radius = -1.0f;         // 0xbf800000
+    radius = -1.0f;
 
     // HullPoolSlot (+0x04) and Pad1C (+0x1c) are not written, as in retail;
     // HullPoolSlot is only read after InsertIntoHullManager has set it.
@@ -178,19 +180,21 @@ IVP_OV_Element::~IVP_OV_Element()
     collision_fvector.Clear();
 }
 
-// LAB_0635c1e0. Neither argument is read.
+// Neither argument is read.
+// Retail: 0x0635c1e0
 void IVP_OV_Element::hull_limit_exceeded_event(IVP_Hull_Manager* /*HullManager*/, float /*HullIntrusionValue*/)
 {
     real_object->environment->mindist_manager->RecheckOvElement(real_object);
 }
 
-// LAB_0634dc10: deleting destructor (retail's null-this test cannot fire).
+// Deleting destructor (retail's null-this test cannot fire).
+// Retail: 0x0634dc10
 void IVP_OV_Element::hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* /*HullManager*/)
 {
     delete this;
 }
 
-// FUN_0635c130
+// Retail: 0x0635c130
 void IVP_OV_Element::InsertIntoHullManager(IVP_Hull_Manager* NewHullMgr, float KeyBias)
 {
     IVP_Environment* Env = real_object->environment;
@@ -218,7 +222,7 @@ void IVP_OV_Element::InsertIntoHullManager(IVP_Hull_Manager* NewHullMgr, float K
     HullPoolSlot = Mgr->PoolInsert(this, Key);
 }
 
-// FUN_0635c200
+// Retail: 0x0635c200
 void IVP_OV_Element::add_oo_collision(IVP_Collision* Collision)
 {
     const int32_t Index = static_cast<int32_t>(collision_fvector.n_elems);
@@ -231,7 +235,7 @@ void IVP_OV_Element::add_oo_collision(IVP_Collision* Collision)
         Collision->IndexInElement1 = Index;
 }
 
-// FUN_0635c250
+// Retail: 0x0635c250
 void IVP_OV_Element::remove_oo_collision(IVP_Collision* Collision)
 {
     // IndexInElement0 is trusted only when in range (signed) and the slot
@@ -263,42 +267,46 @@ void IVP_OV_Element::remove_oo_collision(IVP_Collision* Collision)
 // (vtable 063a5760) -- see src/ThirdParty/IVP/ivp_collision/ivp_collision.h.
 // ============================================================================
 
-// LAB_0634dc00: writes to address 0.
+// Writes to address 0.
+// Retail: 0x0634dc00
 void IVP_Collision::simulate_time_event(IVP_Environment* /*Environment*/)
 {
-    IVP_CoreTrap(); // 0634dc00
+    IVP_CoreTrap();
 }
 
-// LAB_0634dc10: delete this; the argument is not read.
+// Delete this; the argument is not read.
+// Retail: 0x0634dc10
 void IVP_Collision::delegator_is_going_to_be_deleted_event(IVP_Collision_Delegator* /*Delegator*/)
 {
     delete this;
 }
 
-// LAB_06360c40
+// Retail: 0x06360c40
 void IVP_Collision_Delegator_Root_Mindist::collision_is_going_to_be_deleted_event(IVP_Collision* Collision)
 {
     IVP_Real_Object* Objects[2];
-    Collision->get_objects(Objects);                         // slot 1
+    Collision->get_objects(Objects);
     IVP_OV_Element* Element0 = Objects[0]->ov_element;
     IVP_OV_Element* Element1 = Objects[1]->ov_element;
-    Element0->remove_oo_collision(Collision);                // FUN_0635c250
+    Element0->remove_oo_collision(Collision);
     Element1->remove_oo_collision(Collision);
 }
 
-// LAB_06360c00: every collision filed on the object's OV element, top down,
+// Every collision filed on the object's OV element, top down,
 // gets slot 3 with this delegator. n_elems is read once, elems every pass.
+// Retail: 0x06360c00
 void IVP_Collision_Delegator_Root_Mindist::object_is_removed_from_collision_detection(IVP_Real_Object* Object)
 {
     IVP_OV_Element* Element = Object->ov_element;
     for (int32_t I = static_cast<int32_t>(Element->collision_fvector.n_elems) - 1; I >= 0; --I)
     {
         IVP_Collision* Collision = Element->collision_fvector.elems[I];
-        Collision->delegator_is_going_to_be_deleted_event(this);         // slot 3
+        Collision->delegator_is_going_to_be_deleted_event(this);
     }
 }
 
-// FUN_06360c80: the object-level mindist factory.
+// The object-level mindist factory.
+// Retail: 0x06360c80
 IVP_Collision* IVP_Collision_Delegator_Root_Mindist::delegate_collisions_for_object(IVP_Real_Object* BaseObject,
                                                                                  IVP_Real_Object* CollidingElement)
 {
@@ -315,9 +323,9 @@ IVP_Collision* IVP_Collision_Delegator_Root_Mindist::delegate_collisions_for_obj
         IVP_Ledge_Mindist* Mindist;
         if ((Ledge0->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0 &&
             (Ledge1->SizeAndFlags & IVP_Compact_Ledge::kHasChildrenMask) == 0)
-            Mindist = new IVP_Ledge_Mindist(Environment, this);     // FUN_0634dd10
+            Mindist = new IVP_Ledge_Mindist(Environment, this);
         else
-            Mindist = new IVP_Complex_Mindist(Environment, this);   // FUN_06362ab0
+            Mindist = new IVP_Complex_Mindist(Environment, this);
 
         // FUN_0634def0 with the first triangle's first edge of each ledge.
         Mindist->init_mindist(BaseObject, CollidingElement, Ledge0->GetFirstEdge(), Ledge1->GetFirstEdge());
@@ -330,12 +338,13 @@ IVP_Collision* IVP_Collision_Delegator_Root_Mindist::delegate_collisions_for_obj
         Collision = new IVP_OO_Watcher(this, BaseObject, CollidingElement);
     }
 
-    BaseObject->ov_element->add_oo_collision(Collision);       // FUN_0635c200
+    BaseObject->ov_element->add_oo_collision(Collision);
     CollidingElement->ov_element->add_oo_collision(Collision);
     return Collision;
 }
 
-// LAB_06360c30: delete this; the argument is not read.
+// Delete this; the argument is not read.
+// Retail: 0x06360c30
 void IVP_Collision_Delegator_Root_Mindist::environment_is_going_to_be_deleted_event(IVP_Environment* /*Environment*/)
 {
     delete this;
@@ -345,7 +354,8 @@ void IVP_Collision_Delegator_Root_Mindist::environment_is_going_to_be_deleted_ev
 // IVP_OV_Tree_Manager
 // ============================================================================
 
-// FUN_0635d2e0. Writes exactly one field of the element (node).
+// Writes exactly one field of the element (node).
+// Retail: 0x0635d2e0
 void IVP_OV_Tree_Manager::remove_ov_element(IVP_OV_Element* Element)
 {
     IVP_OV_Node* Node = Element->node;
@@ -377,13 +387,14 @@ void IVP_OV_Tree_Manager::remove_ov_element(IVP_OV_Element* Element)
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635c620. Picks the finest level at which the element's box spans at
+// Picks the finest level at which the element's box spans at
 // most two cells per axis and writes that cell key into QueryCell. When the
 // caller offers a larger MaxRadius, that radius is tried exactly one level
 // coarser; if it fits, retail prefers it (a generous radius avoids re-filing
 // on every small move). Returns the radius the key describes, which becomes
 // IVP_OV_Element::radius.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635c620
 float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float MinRadius, float MaxRadius)
 {
     // Starting level: the IEEE exponent of twice the radius, plus one. The
@@ -392,7 +403,7 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
     uint32_t DoubledBits = 0;
     std::memcpy(&DoubledBits, &Doubled, sizeof(DoubledBits));
 
-    int32_t LevelPlus1 = IvpFloatExponent(DoubledBits) + 1; // FUN_0635c570
+    int32_t LevelPlus1 = IvpFloatExponent(DoubledBits) + 1;
     if (LevelPlus1 < -0x28)
         LevelPlus1 = -0x28;
 
@@ -475,12 +486,13 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635c590. Does `Coarse`, scaled down by LevelDelta levels, fully contain
+// Does `Coarse`, scaled down by LevelDelta levels, fully contain
 // `Fine`? Both are two cells wide, so at the fine level Coarse spans
 // [C << d, (C << d) + (2 << d) - 2] (Fine itself takes two cells).
 // Retail is a bare __stdcall; the caller's ECX is clobbered unread, hence
 // static here.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635c590
 bool IVP_OV_Tree_Manager::cell_contains(const IVP_OV_Node* Coarse, const IVP_OV_Node* Fine, int32_t LevelDelta)
 {
     const int32_t Span = (2 << LevelDelta) - 2;
@@ -497,9 +509,10 @@ bool IVP_OV_Tree_Manager::cell_contains(const IVP_OV_Node* Coarse, const IVP_OV_
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635c8d0. As cell_contains, but a half-open overlap: [F, F + 2) against
+// As cell_contains, but a half-open overlap: [F, F + 2) against
 // [C << d, (C + 2) << d). Also a bare __stdcall.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635c8d0
 bool IVP_OV_Tree_Manager::cell_overlaps(const IVP_OV_Node* Coarse, const IVP_OV_Node* Fine, int32_t LevelDelta)
 {
     if (Fine->CellX + 2 <= (Coarse->CellX << LevelDelta)) return false;
@@ -511,10 +524,11 @@ bool IVP_OV_Tree_Manager::cell_overlaps(const IVP_OV_Node* Coarse, const IVP_OV_
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635cbd0. Replaces CurrentRoot with a cell one level coarser that still
+// Replaces CurrentRoot with a cell one level coarser that still
 // contains it and adopts the old root as its only child. insert_ov_element
 // loops on this until the root swallows the new cell.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635cbd0
 void IVP_OV_Tree_Manager::grow_root(const IVP_OV_Node* Target)
 {
     IVP_OV_Node* OldRoot = CurrentRoot;
@@ -566,16 +580,17 @@ void IVP_OV_Tree_Manager::grow_root(const IVP_OV_Node* Target)
     NewRoot->Children.Add(OldRoot);
     OldRoot->Parent = NewRoot;
 
-    NodeHash->AddElem(NewRoot, IVP_OV_HashNodeKey(NewRoot)); // FUN_063523d0
+    NodeHash->AddElem(NewRoot, IVP_OV_HashNodeKey(NewRoot));
 
     CurrentRoot = NewRoot;
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635c980. Walks down from Start while some child still contains Target
+// Walks down from Start while some child still contains Target
 // and returns the deepest node reached. The level delta is that of the
 // children (one level finer), hence the extra -1.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635c980
 IVP_OV_Node* IVP_OV_Tree_Manager::find_deepest_container(IVP_OV_Node* Start, const IVP_OV_Node* Target)
 {
     IVP_OV_Node* Current = Start;
@@ -604,9 +619,10 @@ IVP_OV_Node* IVP_OV_Tree_Manager::find_deepest_container(IVP_OV_Node* Start, con
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635c9d0. Splices Node in under Ancestor, creating every intermediate
+// Splices Node in under Ancestor, creating every intermediate
 // cell on the way down; each is registered in the key hash like a grown root.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635c9d0
 void IVP_OV_Tree_Manager::link_node_under(IVP_OV_Node* Ancestor, IVP_OV_Node* Node)
 {
     IVP_OV_Node* Parent = Ancestor;
@@ -623,7 +639,7 @@ void IVP_OV_Tree_Manager::link_node_under(IVP_OV_Node* Ancestor, IVP_OV_Node* No
         Child->Parent = Parent;
 
         Parent->Children.Add(Child);
-        NodeHash->AddElem(Child, IVP_OV_HashNodeKey(Child)); // FUN_063523d0
+        NodeHash->AddElem(Child, IVP_OV_HashNodeKey(Child));
 
         if (Parent->Children.n_elems > 0x1b)
             std::printf("*** ERROR *** Excessive amount of children: %d\n",
@@ -643,10 +659,11 @@ void IVP_OV_Tree_Manager::link_node_under(IVP_OV_Node* Ancestor, IVP_OV_Node* No
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635cdd0. Appends every element in Node's whole subtree whose sphere
+// Appends every element in Node's whole subtree whose sphere
 // touches Element's to CollectVector, with no further pruning (the caller
 // knows the subtree is in range).
 // ----------------------------------------------------------------------------
+// Retail: 0x0635cdd0
 void IVP_OV_Tree_Manager::collect_subtree(const IVP_OV_Element* Element, IVP_OV_Node* Node)
 {
     for (int32_t I = static_cast<int32_t>(Node->Elements.n_elems) - 1; I >= 0; --I)
@@ -661,11 +678,12 @@ void IVP_OV_Tree_Manager::collect_subtree(const IVP_OV_Element* Element, IVP_OV_
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635ce90. As collect_subtree for this node's own elements, but only
+// As collect_subtree for this node's own elements, but only
 // children that can reach Target are walked, and the child that IS Target
 // hands off to collect_subtree. Which side of the overlap test is the coarse
 // one flips with the level relation, hence the two halves.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635ce90
 void IVP_OV_Tree_Manager::collect_touching(const IVP_OV_Element* Element, IVP_OV_Node* Node, const IVP_OV_Node* Target)
 {
     for (int32_t I = static_cast<int32_t>(Node->Elements.n_elems) - 1; I >= 0; --I)
@@ -704,25 +722,26 @@ void IVP_OV_Tree_Manager::collect_touching(const IVP_OV_Element* Element, IVP_OV
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635d030. Files Element at a level chosen from its radius, growing or
+// Files Element at a level chosen from its radius, growing or
 // subdividing the tree as needed, and (with TouchingOut) collects every
 // element whose sphere touches it. Returns the radius the element was filed
 // at (left on the x87 stack in retail).
 // ----------------------------------------------------------------------------
+// Retail: 0x0635d030
 float IVP_OV_Tree_Manager::insert_ov_element(IVP_OV_Element* Element,
                                              float MinRadius,
                                              float MaxRadius,
                                              IVP_U_Vector<IVP_OV_Element>* TouchingOut)
 {
     if (Element == nullptr)
-        return 0.0f;         // DAT_063a53d4
+        return 0.0f;
 
     const float FiledRadius = compute_query_cell(Element, MinRadius, MaxRadius);
     Element->radius = FiledRadius;
 
     // Does the cell exist? Tag and comparator argument are both the embedded
     // QueryCell (CRC of its first 20 bytes; LAB_06369240 compares four dwords).
-    IVP_OV_Node* Node = static_cast<IVP_OV_Node*>(NodeHash->FindElem(&QueryCell, IVP_OV_HashNodeKey(&QueryCell))); // FUN_06352580
+    IVP_OV_Node* Node = static_cast<IVP_OV_Node*>(NodeHash->FindElem(&QueryCell, IVP_OV_HashNodeKey(&QueryCell)));
 
     if (Node != nullptr)
     {
@@ -745,7 +764,7 @@ float IVP_OV_Tree_Manager::insert_ov_element(IVP_OV_Element* Element,
             // The first cell is the tree. Retail jumps straight to the
             // epilogue: CollectVector is not published and nothing gathered.
             CurrentRoot = Node;
-            NodeHash->AddElem(Node, IVP_OV_HashNodeKey(Node)); // FUN_063523d0
+            NodeHash->AddElem(Node, IVP_OV_HashNodeKey(Node));
             return FiledRadius;
         }
 
@@ -763,14 +782,14 @@ float IVP_OV_Tree_Manager::insert_ov_element(IVP_OV_Element* Element,
             // destroy the temporary.
             CurrentRoot->Elements.Add(Element);
             Element->node = CurrentRoot;
-            delete Node;                        // FUN_0635c310 + FUN_06391d5a
+            delete Node;
             Node = CurrentRoot;
         }
         else
         {
             // Register the cell and splice it under the deepest existing node
             // that contains it.
-            NodeHash->AddElem(Node, IVP_OV_HashNodeKey(Node)); // FUN_063523d0
+            NodeHash->AddElem(Node, IVP_OV_HashNodeKey(Node));
             link_node_under(find_deepest_container(CurrentRoot, Node), Node);
         }
     }
@@ -785,9 +804,10 @@ float IVP_OV_Tree_Manager::insert_ov_element(IVP_OV_Element* Element,
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0635d270. Deletes Node if it is completely empty and returns its former
+// Deletes Node if it is completely empty and returns its former
 // parent, so the caller can keep collapsing; null when nothing was collapsed.
 // ----------------------------------------------------------------------------
+// Retail: 0x0635d270
 IVP_OV_Node* IVP_OV_Tree_Manager::collapse_empty_node(IVP_OV_Node* Node)
 {
     if (Node->Elements.n_elems != 0)
@@ -800,7 +820,7 @@ IVP_OV_Node* IVP_OV_Tree_Manager::collapse_empty_node(IVP_OV_Node* Node)
 
     // FUN_06352480 is find-and-remove and faults if the value is absent;
     // every tree node was registered on the way in.
-    NodeHash->RemoveElem(Node, IVP_OV_HashNodeKey(Node)); // FUN_06352480
+    NodeHash->RemoveElem(Node, IVP_OV_HashNodeKey(Node));
 
     IVP_OV_Node* Parent = Node->Parent; // read after the unregister, as retail does
     delete Node;
@@ -825,8 +845,9 @@ void IVP_OV_Tree_Manager::node_cell_bounds(const IVP_OV_Node* Node, float* Origi
 // IVP_OV_Node
 // ============================================================================
 
-// FUN_0635c2c0. Zeroes Parent and both vector headers only; the cell fields
+// Zeroes Parent and both vector headers only; the cell fields
 // stay as allocated, as in retail (every construction site fills them).
+// Retail: 0x0635c2c0
 IVP_OV_Node::IVP_OV_Node()
     : Parent(nullptr)
 {
@@ -836,8 +857,9 @@ IVP_OV_Node::IVP_OV_Node()
 // IVP_OV_Tree_Hash / IVP_OV_Tree_Manager ctor and dtor
 // ----------------------------------------------------------------------------
 
-// LAB_06369240: stored node vs probe node, +0x0c first, then +0x00, +0x04,
+// Stored node vs probe node, +0x0c first, then +0x00, +0x04,
 // +0x08; 0 on the first mismatch, else 1.
+// Retail: 0x06369240
 int IVP_OV_Tree_Hash::Compare(void* Elem0, void* Elem1)
 {
     const IVP_OV_Node* const Stored = static_cast<const IVP_OV_Node*>(Elem0);
@@ -857,7 +879,7 @@ int IVP_OV_Tree_Hash::Compare(void* Elem0, void* Elem1)
     return Stored->CellZ == Probe->CellZ ? 1 : 0;
 }
 
-// FUN_0635c410
+// Retail: 0x0635c410
 IVP_OV_Tree_Manager::IVP_OV_Tree_Manager()
 {
     Unmodeled_0x174 = nullptr;
@@ -878,7 +900,7 @@ IVP_OV_Tree_Manager::IVP_OV_Tree_Manager()
     }
 }
 
-// FUN_0635c500
+// Retail: 0x0635c500
 IVP_OV_Tree_Manager::~IVP_OV_Tree_Manager()
 {
     if (NodeHash != nullptr)
@@ -888,7 +910,7 @@ IVP_OV_Tree_Manager::~IVP_OV_Tree_Manager()
     NodeHash = nullptr;
 }
 
-// FUN_0635c310
+// Retail: 0x0635c310
 IVP_OV_Node::~IVP_OV_Node()
 {
     // Unlink from the parent: the same shape as remove_ov_element's inlined
@@ -917,7 +939,7 @@ IVP_OV_Node::~IVP_OV_Node()
     {
         IVP_OV_Node* Child = Children.elems[0];
         if (Child != nullptr)
-            delete Child; // FUN_0635c310 + FUN_06391d5a
+            delete Child;
     }
 
     Elements.Clear();
@@ -925,15 +947,15 @@ IVP_OV_Node::~IVP_OV_Node()
 }
 
 // ----------------------------------------------------------------------------
-// FUN_06369200
 // ----------------------------------------------------------------------------
+// Retail: 0x06369200
 uint32_t IVP_OV_HashNodeKey(const IVP_OV_Node* Node)
 {
     const uint8_t* Bytes = reinterpret_cast<const uint8_t*>(Node);
 
     uint32_t Crc = 0xffffffffu;
     for (int32_t I = 0; I < 0x14; ++I) // the five key dwords
-        Crc = (Crc >> 8) ^ g_IVP_Crc32Table[(Bytes[I] ^ Crc) & 0xff]; // DAT_063edcdc
+        Crc = (Crc >> 8) ^ g_IVP_Crc32Table[(Bytes[I] ^ Crc) & 0xff];
 
     // The top bit keeps a live tag from matching the hash's "slot empty" zero.
     return Crc | 0x80000000u;
@@ -943,8 +965,9 @@ uint32_t IVP_OV_HashNodeKey(const IVP_OV_Node* Node)
 // IVP_Mindist_Manager
 // ============================================================================
 
-// FUN_06350390. The member vector ctor runs, then all six dwords are cleared
+// The member vector ctor runs, then all six dwords are cleared
 // again.
+// Retail: 0x06350390
 IVP_Mindist_Manager::IVP_Mindist_Manager(IVP_Environment* Environment)
 {
     InListenerCallback = 0;
@@ -958,7 +981,8 @@ IVP_Mindist_Manager::IVP_Mindist_Manager(IVP_Environment* Environment)
     environment = Environment;
 }
 
-// FUN_063503c0: deletes both mindist lists (slot 4), then the member vector.
+// Deletes both mindist lists (slot 4), then the member vector.
+// Retail: 0x063503c0
 IVP_Mindist_Manager::~IVP_Mindist_Manager()
 {
     IVP_Ledge_Mindist* Mindist = ActiveMindistHead;
@@ -979,7 +1003,7 @@ IVP_Mindist_Manager::~IVP_Mindist_Manager()
 }
 
 // ----------------------------------------------------------------------------
-// FUN_0634ebd0. The object has moved (or just gained collision geometry):
+// The object has moved (or just gained collision geometry):
 // re-file its OV element, then reconcile its collision records with the
 // objects now in range. Surviving records are compacted into the first
 // KeptCount slots of collision_fvector, the rest are deleted, and each new
@@ -988,6 +1012,7 @@ IVP_Mindist_Manager::~IVP_Mindist_Manager()
 // The element itself comes back from collect_touching (it trivially touches
 // itself); the friction_core equality gate below drops it, as in retail.
 // ----------------------------------------------------------------------------
+// Retail: 0x0634ebd0
 void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
 {
     // A 128-slot stack vector with its buffer inline.
@@ -1018,7 +1043,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
         // epsilon bias.
         const float Radius = Core->UpperLimitRadius; // core+0x04
         Tree->insert_ov_element(Element, Radius, Radius, nullptr); // result discarded
-        Element->InsertIntoHullManager(HullMgr, 1.0e-10f);         // 0x2edbe6ff
+        Element->InsertIntoHullManager(HullMgr, 1.0e-10f);
         return;
     }
 
@@ -1032,7 +1057,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
     if (UniverseManager != nullptr && (Object->flags & 0x7u) != 0)
     {
         InListenerCallback = 1;
-        UniverseManager->ensure_objects_in_environment(Object, &Element->CenterX, Bound); // slot 0
+        UniverseManager->ensure_objects_in_environment(Object, &Element->CenterX, Bound);
         InListenerCallback = 0;
     }
 
@@ -1205,7 +1230,7 @@ void IVP_Mindist_Manager::RecheckOvElement(IVP_Real_Object* Object)
         {
             IVP_Collision_Delegator_Root* Delegator = environment->collision_delegator_roots.elems[D];
             IVP_Collision* Claimed =
-                Delegator->delegate_collisions_for_object(Object, NewObj); // slot 5
+                Delegator->delegate_collisions_for_object(Object, NewObj);
             if (Claimed != nullptr)
                 break;
         }

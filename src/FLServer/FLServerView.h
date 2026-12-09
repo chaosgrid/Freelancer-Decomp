@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "RemoteClient/RemoteClient.h"   // ErrorCode
+#include "RemoteClient/RemoteClient.h"
 
 class CFLServerDoc;
 

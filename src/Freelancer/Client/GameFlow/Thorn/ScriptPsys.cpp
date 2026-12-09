@@ -7,7 +7,7 @@
 
 #include "Common/Graphics/AlchemyFloatForward.h"
 #include "Alchemy/Alchemy.h"
-#include "Common/INIReader.h" // StringAlloc
+#include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "GameFlow/ObjectShip.h"
 #include "Common/Graphics/VisEffectArch.h"
@@ -26,7 +26,7 @@ namespace
 // Thorn_Psys
 // ---------------------------------------------------------------------------------------
 
-// FUN_00453d70.
+// Retail: 0x00453d70
 CThornPsys::CThornPsys(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
       m_Vis(nullptr),
@@ -51,7 +51,8 @@ void CThornPsys::BindVisEffect(char const* effectName)
           g_ScriptPsysFile, 0x4c, effectName);
 }
 
-// LAB_00453f00. No script-frame transform.
+// No script-frame transform.
+// Retail: 0x00453f00
 Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform12)
 {
     m_Local.Pos = transform12->translation;
@@ -59,7 +60,7 @@ Genresult DACOM_API CThornPsys::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_00453f60.
+// Retail: 0x00453f60
 Genresult DACOM_API CThornPsys::GetTransform(Transform* outTransform12)
 {
     outTransform12->rotation = m_Local.Orient;
@@ -67,28 +68,28 @@ Genresult DACOM_API CThornPsys::GetTransform(Transform* outTransform12)
     return GR_OK;
 }
 
-// LAB_00453ec0.
+// Retail: 0x00453ec0
 Genresult DACOM_API CThornPsys::SetPosition(const Vector* position)
 {
     m_Local.Pos = *position;
     return GR_OK;
 }
 
-// LAB_00453ee0.
+// Retail: 0x00453ee0
 Genresult DACOM_API CThornPsys::SetOrientation(const Matrix* orient9)
 {
     m_Local.Orient = *orient9;
     return GR_OK;
 }
 
-// LAB_00454770.
+// Retail: 0x00454770
 Genresult DACOM_API CThornPsys::GetPosition(Vector* outPosition)
 {
     *outPosition = m_Local.Pos;
     return GR_OK;
 }
 
-// LAB_00453f40.
+// Retail: 0x00453f40
 Genresult DACOM_API CThornPsys::GetOrientation(Matrix* outOrient9)
 {
     *outOrient9 = m_Local.Orient;
@@ -127,7 +128,7 @@ Genresult DACOM_API CThornPsys::Tick(int deltaMs)
     return GR_OK;
 }
 
-// LAB_00454070.
+// Retail: 0x00454070
 Genresult DACOM_API CThornPsys::SetSparam(float value)
 {
     m_Sparam = value;
@@ -136,7 +137,7 @@ Genresult DACOM_API CThornPsys::SetSparam(float value)
     return GR_OK;
 }
 
-// LAB_004540a0.
+// Retail: 0x004540a0
 Genresult DACOM_API CThornPsys::GetSparam(float* outValue)
 {
     *outValue = m_Sparam;
@@ -152,7 +153,7 @@ void CThornPsys::Stop()
         m_Vis->Release();
 }
 
-// FUN_00450870.
+// Retail: 0x00450870
 InstanceIndex CThornPsys::GetEngineInstance()
 {
     return (intptr_t)(-1);
@@ -168,7 +169,7 @@ void CThornPsys::DrawEffects(ICamera* camera)
 // Thorn_PlayerEnginePsys
 // ---------------------------------------------------------------------------------------
 
-// FUN_004540c0.
+// Retail: 0x004540c0
 CThornPlayerEnginePsys::CThornPlayerEnginePsys(Csys const& scriptFrame, GFScript* inOwner,
                                                ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
@@ -204,20 +205,22 @@ Genresult DACOM_API CThornPlayerEnginePsys::SetSparam(float value)
     return GR_OK;
 }
 
-// LAB_004541d0.
+// Retail: 0x004541d0
 Genresult DACOM_API CThornPlayerEnginePsys::GetSparam(float* outValue)
 {
     *outValue = m_Sparam;
     return GR_OK;
 }
 
-// LAB_00454130 -- the psys facet's slot 4 through its vtable.
+// The psys facet's slot 4 through its vtable.
+// Retail: 0x00454130
 void CThornPlayerEnginePsys::Stop()
 {
     static_cast<IPSysControl*>(this)->StopEffect();
 }
 
-// LAB_00454140 -- answers 0xfffffff9, the "not implemented" code, not -1.
+// Answers 0xfffffff9, the "not implemented" code, not -1.
+// Retail: 0x00454140
 InstanceIndex CThornPlayerEnginePsys::GetEngineInstance()
 {
     return (intptr_t)THORN_SLOT_NOT_IMPLEMENTED;

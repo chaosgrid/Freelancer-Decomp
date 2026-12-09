@@ -6,7 +6,7 @@
 
 #include "Common/Universe.h"
 #include "Common/CmnMisc.h"
-#include "Common/Geometry.h"  // Geometry::Sphere
+#include "Common/Geometry.h"
 #include "Common/Watchable.h"
 
 #include <list>
@@ -27,8 +27,8 @@ namespace CmnUniverse
     private:
         std::vector<Universe::SystemConnection> m_Connections; // +0x54 (begin +0x58)
         std::list<Universe::SystemZone> m_Zones;               // +0x80 (head +0x84, size +0x88)
-        mutable ISpatialPartition* m_Spatial;                   // +0x8c
-        unsigned m_SpaceMusicID;                                // +0x94
+        mutable ISpatialPartition* m_Spatial;
+        unsigned m_SpaceMusicID;
 
     public:
         CSystem();

@@ -11,8 +11,8 @@
 
 #include "Common/EquipmentArchetype.h"
 #include "Common/GoodList.h"
-#include "Common/INIReader.h"  // StringAlloc
-#include "Common/CmnMisc.h" // SUBOBJ_ID_NONE
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstddef>
@@ -27,7 +27,8 @@
 // Dynamic initialiser FUN_06309bc0 (static-init table entry .data:063ea484).
 CacheString const EquipDesc::CARGO_BAY_HP_NAME = { StringAlloc("BAY", false) };
 
-// FUN_06309ae0. Field offsets are asserted below.
+// Field offsets are asserted below.
+// Retail: 0x06309ae0
 EquipDesc::EquipDesc()
     : Cached(0)
     , ID(SUBOBJ_ID_NONE)
@@ -41,7 +42,7 @@ EquipDesc::EquipDesc()
 {
 }
 
-// FUN_06263c60
+// Retail: 0x06263c60
 EquipDesc::EquipDesc(EquipDesc const& other)
 {
     Cached = other.Cached;
@@ -81,9 +82,9 @@ void EquipDesc::SetArchID(unsigned arch)
     ArchID = arch;
 }
 
+// Retail: 0x0633bad0
 void EquipDesc::SetCount(int newCount)
 {
-    // FUN_0633bad0
     Count = newCount;
 }
 
@@ -102,7 +103,7 @@ void EquipDesc::SetStatus(float healthValue)
     Health = healthValue;
 }
 
-// FUN_06309b80
+// Retail: 0x06309b80
 void EquipDesc::MakeInternal()
 {
     Hardpoint = CARGO_BAY_HP_NAME;
@@ -148,8 +149,9 @@ void EquipDesc::SetOwner(int newOwner)
     Owner = (unsigned)newOwner;
 }
 
-// FUN_06309b90. Only cargo-bay items with a nonzero archID occupy space. The product is left
+// Only cargo-bay items with a nonzero archID occupy space. The product is left
 // in ST0 (hence double); GetEquipment's result is not tested.
+// Retail: 0x06309b90
 double EquipDesc::GetCargoSpaceOccupied() const
 {
     if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value || ArchID == 0)
@@ -205,7 +207,8 @@ EquipDescVector::EquipDescVector()
 {
 }
 
-// FUN_06263cf0. Allocates exactly Other.size() elements, also when that is 0 (operator new(0)).
+// Allocates exactly Other.size() elements, also when that is 0 (operator new(0)).
+// Retail: 0x06263cf0
 EquipDescVector::EquipDescVector(EquipDescVector const& other)
     : AllocPad(other.AllocPad)
     , Begin(nullptr)
@@ -223,7 +226,8 @@ EquipDescVector::EquipDescVector(EquipDescVector const& other)
     Cap = dst;
 }
 
-// FUN_06269110. EquipDesc is trivially destructible; retail runs no element destructor.
+// EquipDesc is trivially destructible; retail runs no element destructor.
+// Retail: 0x06269110
 EquipDescVector::~EquipDescVector()
 {
     ::operator delete(Begin);
@@ -304,7 +308,7 @@ void EquipDescVector::PushBack(EquipDesc const& item)
     ++End;
 }
 
-// FUN_06309e40
+// Retail: 0x06309e40
 EquipDescVector::EquipDescVector(EquipDescList const& other)
     : AllocPad(0)
     , Begin(nullptr)
@@ -324,7 +328,7 @@ EquipDescVector::EquipDescVector(EquipDescList const& other)
     Cap = Begin + count;
 }
 
-// FUN_06309be0
+// Retail: 0x06309be0
 void EquipDescVector::Append(EquipDescVector const& other)
 {
     const unsigned addCount = (unsigned)(other.End - other.Begin);
@@ -337,7 +341,7 @@ void EquipDescVector::Append(EquipDescVector const& other)
     End += addCount;
 }
 
-// FUN_0630a0b0
+// Retail: 0x0630a0b0
 int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
@@ -359,7 +363,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
     return 0;
 }
 
-// FUN_0630a350
+// Retail: 0x0630a350
 EquipDesc* EquipDescVector::TraverseEquipmentType(unsigned type, EquipDesc const* prev)
 {
     for (EquipDesc* it = Begin; it != End; ++it)
@@ -396,8 +400,9 @@ EquipDescList::~EquipDescList()
 {
 }
 
-// FUN_0630a4d0. Returns 0/1 and never assigns an Id; same health-aware merge as
+// Returns 0/1 and never assigns an Id; same health-aware merge as
 // EquipDescVector::add_equipment_item.
+// Retail: 0x0630a4d0
 int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
 {
     if (combinable)
@@ -419,14 +424,14 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
     return 0;
 }
 
-// FUN_0630a460
+// Retail: 0x0630a460
 void EquipDescList::Append(EquipDescList const& other)
 {
     for (std::list<EquipDesc>::const_iterator it = other.m_Items.begin(); it != other.m_Items.end(); ++it)
         m_Items.push_back(*it);
 }
 
-// FUN_0630a380
+// Retail: 0x0630a380
 EquipDescList::EquipDescList(EquipDescVector const& other)
     : m_Items()
 {
@@ -437,8 +442,9 @@ EquipDescList::EquipDescList(EquipDescVector const& other)
         m_Items.push_back(other.begin()[index]);
 }
 
-// FUN_0630a660. CountToRemove -1 removes the whole stack; a partial removal resets Health to
+// CountToRemove -1 removes the whole stack; a partial removal resets Health to
 // 1.0. Returns -1 if Id is not found, 0 if the item was erased, 1 if some Count is left.
+// Retail: 0x0630a660
 int EquipDescList::RemoveEquipmentItem(unsigned short id, int countToRemove)
 {
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -482,7 +488,8 @@ EquipDesc const* EquipDescList::FindEquipmentItem(unsigned short id) const
     return const_cast<EquipDescList*>(this)->FindEquipmentItem(id);
 }
 
-// FUN_0630a6e0. Matches by Hardpoint pointer identity.
+// Matches by Hardpoint pointer identity.
+// Retail: 0x0630a6e0
 EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
@@ -520,8 +527,9 @@ EquipDesc const* EquipDescList::TraverseEquipmentType(unsigned type, EquipDesc c
     return const_cast<EquipDescList*>(this)->TraverseEquipmentType(type, prev);
 }
 
-// FUN_0630a790. Retail restarts the list scan on each rejected candidate; both branches here
+// Retail restarts the list scan on each rejected candidate; both branches here
 // scan directly, with the same result (first eligible match, or the global best).
+// Retail: 0x0630a790
 EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, float targetHealth) const
 {
     if (ArchIsCombinable(type))
@@ -555,7 +563,8 @@ EquipDesc const* EquipDescList::FindMatchingCargo(unsigned type, int needCount, 
     return best;
 }
 
-// FUN_0630a8e0. Each unrounded per-item product is added to the float total, rounded each step.
+// Each unrounded per-item product is added to the float total, rounded each step.
+// Retail: 0x0630a8e0
 float EquipDescList::GetCargoSpaceOccupied() const
 {
     float total = 0.0f;

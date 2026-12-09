@@ -380,9 +380,10 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
     }
 }
 
-// 0x06ac69a0. Depth is the dword at byte +0x11158. Slot limbs are at +0x114 + Slot*0x204.
+// Depth is the dword at byte +0x11158. Slot limbs are at +0x114 + Slot*0x204.
 // Returns Slot when *Context is 0. Every other path increments the depth, merges
 // the step into *Context as 0 or 1, then decrements the depth.
+// Retail: 0x06ac69a0
 long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign)
 {
     unsigned int flag = context[0];
@@ -518,10 +519,11 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
     return 0;
 }
 
-// 0x06ac6c90. Multiplies two paired values. A zero high half copies the other
+// Multiplies two paired values. A zero high half copies the other
 // operand (5 groups) and returns that copy's EAX. Otherwise the halves are
 // squared or copied into Scratch at n..6n, and Field[2] >= 2 selects the
 // product formula (signed compare).
+// Retail: 0x06ac6c90
 long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch)
 {
     int* field = (int*)fieldHolder[0];
@@ -698,7 +700,8 @@ long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right
     return 0;
 }
 
-// 0x06ac6c40. Seed offset is limb count * 5. Both callees must return nonzero; success is 1.
+// Seed offset is limb count * 5. Both callees must return nonzero; success is 1.
+// Retail: 0x06ac6c40
 long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* left, unsigned int* value, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch)
 {
     int* field = (int*)fieldHolder[0];

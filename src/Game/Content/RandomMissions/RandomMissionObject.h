@@ -13,9 +13,9 @@
 #pragma once
 
 #include "Missions/MissionObject.h"
-#include "RandomMission.h"      // CRandomMissionData
-#include "RandomMissionDB.h"    // RmRef
-#include "Common/StateMachine.h"  // CStateMachineGroup
+#include "RandomMission.h"
+#include "RandomMissionDB.h"
+#include "Common/StateMachine.h"
 
 #include <map>
 #include <string>
@@ -44,7 +44,7 @@ public:
     CMissionPlayer* GetOrCreatePlayer(unsigned int inPlayerID) override;
     // Slot 18, FUN_06f4c3b0: rebuild the player map / vector from the new player's group.
     void SetPlayer(unsigned int inPlayerID) override;
-    // Slot 21, LAB_06f4b680: the message goes to the state machine group as an
+    // The message goes to the state machine group as an
     // SMControllerEvent; the TU38 body runs from OnStateEvent.
     void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
     // Slot 22 is 06f4cd40, a thunk to the TU38 body FUN_06f0fc40: no override.
@@ -52,9 +52,7 @@ public:
     void OnMissionSucceed() override;
 
     // ---- slots 29..44 ----
-    // Slot 29, LAB_06f4b6c0: &+0x1fc.
     virtual std::vector<CContentPlayerState*>* GetPlayerStates();
-    // Slot 30, LAB_06f4b6d0: &+0x20c.
     virtual std::map<unsigned int, CContentPlayerState*>* GetPlayerStateMap();
     // Slot 31, LAB_06f4b7b0: the type 8 "other players" objective of Player.
     virtual bool UpdatePlayerCountObjective(CMissionPlayer* player, bool* changed);
@@ -66,7 +64,7 @@ public:
     virtual void FailMission(int reason);
     // Slot 36, FUN_06f4c830: InPlayerId leaves the mission.
     virtual void RemoveMissionPlayer(unsigned int inPlayerID, int reason);
-    // Slot 37, FUN_06f4b6e0: slot 38 for every player.
+    // Slot 38 for every player.
     virtual void RefreshAllObjectives();
     // Slot 38, LAB_06f4b720: slots 40, 39 and (multiplayer) 31, then resend.
     virtual void RefreshObjectives(unsigned int inPlayerID);
@@ -78,12 +76,12 @@ public:
     // unless bForce.
     virtual void ChangePlayerReputation(unsigned int inPlayerID, unsigned int group, float delta,
                                         bool force, bool empathy);
-    // Slot 42, LAB_06f4cf50: reputation change with empathy, always.
+    // Reputation change with empathy, always.
     virtual void ChangePlayerReputationAlways(unsigned int inPlayerID, unsigned int group,
                                               float delta);
-    // Slot 43, FUN_06f4cf80: slot 41 (bForce false) for every player of the map.
+    // Slot 41 (bForce false) for every player of the map.
     virtual void ChangeGroupReputation(unsigned int group, float delta, bool empathy);
-    // Slot 44, FUN_06f4d010: slot 42 for every player of the map.
+    // Slot 42 for every player of the map.
     virtual void ChangeGroupReputationAlways(unsigned int group, float delta);
 
 protected:
@@ -91,15 +89,15 @@ protected:
     // Called directly by the DestroyMission override (06eef740) with State -1.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06f4be60: the +0xd0 mission flags of a mapped player for SystemId.
+    // The +0xd0 mission flags of a mapped player for SystemId.
     void UpdatePlayerSystemFlags(unsigned int inPlayerID, unsigned int systemID);
     // FUN_06f4bd30: message 5 for a mapped player (rejoin).
     void RejoinPlayer(unsigned int inPlayerID);
-    // FUN_06f4c610: message 0x24 (group left).
+    // Message 0x24 (group left).
     void OnPlayerLeftGroup(unsigned int const* inPlayerID);
-    // FUN_06f4caa0: message 0xa (a group member joins).
+    // Message 0xa (a group member joins).
     void AddGroupMember(unsigned int inPlayerID);
-    // FUN_06f4d090: a +0x1e4 entry at or after the player's name holds Group.
+    // A +0x1e4 entry at or after the player's name holds Group.
     bool HasReputationEntry(unsigned int inPlayerID, unsigned int group);
     // The unique-name insert inlined in FUN_06f4c3b0 and FUN_06f4caa0: +0x220 grows while
     // fewer than 8 names are listed. The name (FUN_06f480e0) is the caller's local: retail
@@ -153,15 +151,15 @@ public:
     // FUN_06eef550.
     ~CDestroyMission() override;
 
-    // Slot 8, LAB_06eef6e0: the first runtime machine's slot 8, else the system id of +0x244.
+    // The first runtime machine's slot 8, else the system id of +0x244.
     int GetTargetSystemID() override;
-    // Slot 9, LAB_06eef730: the jump preference of the mission (+0x240 +0x50).
+    // The jump preference of the mission (+0x240 +0x50).
     int GetJumpPreference() override;
     // Slot 12: LAB_06ea1480 (false) where the TU47 table has LAB_06ea1460 (true).
     bool FailOnPlayerDeath() override;
     // Slot 22, FUN_06ef0480: slot 7 of every +0x28c machine, then the TU38 body.
     void EndMission() override;
-    // Slot 23, LAB_06ef0460: +0x10 = the mission reward, then the TU47 body.
+    // +0x10 = the mission reward, then the TU47 body.
     void OnMissionSucceed() override;
     // Slot 35, FUN_06ef02a0: the reason text to the first player, then the TU47 body.
     void FailMission(int reason) override;
@@ -175,7 +173,7 @@ protected:
     // machines), 2 (running), 3 (succeeded), 4 (failed) and the "any state" messages.
     bool OnStateEvent(CSMEventData const* event, int const& state) override;
 
-    // FUN_06ef0100: a runtime machine per offer of the mission, added to the group; the new
+    // A runtime machine per offer of the mission, added to the group; the new
     // handler ids go to +0x26c.
     void CreateRuntimeMachines();
 

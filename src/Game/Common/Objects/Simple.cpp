@@ -5,14 +5,14 @@
 
 #include "Common/Object.h"
 #include "Common/Simple.h"
-#include "ObjectInternal.h" // CmnCobject::CopyMatrix9
+#include "ObjectInternal.h"
 #include "X86Math/X86Math.h"
 
-#include "Common/CmnMisc.h"  // IsMPServer
+#include "Common/CmnMisc.h"
 #include "Common/IObjDB.h"
 #include "Common/PhySys.h"
 #include "Server/Pub.h"
-#include "Common/RemotePhysics.h"  // CRemotePhysicsController
+#include "Common/RemotePhysics.h"
 #include "Common/Universe.h"
 
 #include "DALib/DALib.h"
@@ -28,10 +28,10 @@ namespace
     const float HIT_PTS_NEGATIVE_FALLBACK = 0.5f;
 } // namespace
 
+// Retail: 0x062940a0
 CEquipmentObj::CEquipmentObj(Class objectClass)
     : CObject(objectClass)
 {
-    // FUN_062940a0
 }
 
 CEquipmentObj::CEquipmentObj(CEquipmentObj const& other)
@@ -61,7 +61,8 @@ CSimple::CSimple(Class objectClass)
     m_TypeBits = 0;
 }
 
-// FUN_062811b0, in retail's copy order; the CObject half is CObject's copy ctor.
+// In retail's copy order; the CObject half is CObject's copy ctor.
+// Retail: 0x062811b0
 CSimple::CSimple(CSimple const& other)
     : CObject(other)
     // Retail's XOR/AND/XOR copies only bit 0 (targetable) into a byte assumed to be zero; the
@@ -90,9 +91,9 @@ CSimple::~CSimple()
     PhySys::SetCollisionState(this, false);
 }
 
+// Retail: 0x062b5f80
 void CSimple::Connect(IObjDB* objDB)
 {
-    // FUN_062b5f80
     m_ObjectDB = objDB;
 }
 
@@ -136,9 +137,9 @@ float CSimple::GetMaxHitPts() const
     return GetArchetype()->HitPts;
 }
 
+// Retail: 0x062b5fc0
 float CSimple::GetHitPts() const
 {
-    // FUN_062b5fc0
     return m_HitPts;
 }
 
@@ -198,9 +199,9 @@ unsigned int CSimple::GetOwnerPlayer() const
     return m_OwnerPlayer;
 }
 
+// Retail: 0x062d8920
 void CSimple::SetOwnerPlayer(unsigned int playerID)
 {
-    // FUN_062d8920
     m_OwnerPlayer = playerID;
 }
 

@@ -45,8 +45,9 @@ namespace
     class CGenericMission : public CMissionScript
     {
     public:
-        // FUN_06ea1220. Only CStory::OnLoad creates a GenericMission, so the parms are a
+        // Only CStory::OnLoad creates a GenericMission, so the parms are a
         // CStoryOnLoadCreateParms; the path is not validated.
+        // Retail: 0x06ea1220
         CGenericMission(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms)
             : CMissionScript(inControllerID, parms)
         {
@@ -60,9 +61,7 @@ namespace
     class CMission01a : public CMissionScript
     {
     public:
-        // FUN_06ea1880.
         CMission01a(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms);
-        // LAB_06ea1b60.
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
@@ -75,6 +74,7 @@ namespace
     };
 
     // The heartbeat is set to 0.0333 again here.
+    // Retail: 0x06ea1880
     CMission01a::CMission01a(unsigned int const* inControllerID,
                              CStoryMissionCreateParms const* parms)
         : CMissionScript(inControllerID, parms)
@@ -89,6 +89,7 @@ namespace
         pub::GetBaseID(g_Li0102BaseID, "Li01_02_Base");
     }
 
+    // Retail: 0x06ea1b60
     void CMission01a::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
     {
@@ -147,7 +148,6 @@ namespace
                     int value = reader->GetValueInt(0);
                     m_PreviousMissionState = value;
                     m_MissionState = value;
-                    // FUN_06f1b610.
                     if (value != 3)
                         RenumberAllObjectives();
                 }
@@ -162,13 +162,10 @@ namespace
     class CMission01b : public CMissionScript
     {
     public:
-        // FUN_06ea1f50.
         CMission01b(unsigned int const* inControllerID, CStoryMissionCreateParms const* parms);
-        // LAB_06ea21c0.
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
-        // FUN_06ea2410.
         void LoadSuccessState(INIReader* reader);
 
         // +0x32c once-flag: set by msg 1 after the group join, by msg 5 and by
@@ -176,6 +173,7 @@ namespace
         unsigned char m_BaseEnterHandled;
     };
 
+    // Retail: 0x06ea1f50
     CMission01b::CMission01b(unsigned int const* inControllerID,
                              CStoryMissionCreateParms const* parms)
         : CMissionScript(inControllerID, parms)
@@ -187,6 +185,7 @@ namespace
         LoadMissionINI("Missions\\M01b\\m01b.ini");
     }
 
+    // Retail: 0x06ea21c0
     void CMission01b::HandleMissionMessage(pub::Controller::Message messageID,
                                            void const* messageParms)
     {
@@ -248,6 +247,7 @@ namespace
         CMissionScript::HandleMissionMessage(messageID, messageParms);
     }
 
+    // Retail: 0x06ea2410
     void CMission01b::LoadSuccessState(INIReader* reader)
     {
         m_BaseEnterHandled = 1;
@@ -318,7 +318,7 @@ namespace
     class CMission13 : public CMissionScript
     {
     public:
-        // FUN_06ea58e0.
+        // Retail: 0x06ea58e0
         CMission13(unsigned int const* id, CStoryMissionCreateParms const* parms)
             : CMissionScript(id, parms)
         {
@@ -339,7 +339,7 @@ namespace
         }
     };
 
-    // FUN_06eeec50.
+    // Retail: 0x06eeec50
     template <class MissionType>
     IDLL* NewMission(unsigned int controllerID, void const* parms)
     {

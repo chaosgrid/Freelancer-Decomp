@@ -6,31 +6,31 @@
 #include "NNLoadSave.h"
 #include "Common/EqObjArchetype.h"
 
-#include "Core/ClientState.h"          // QueueLoadGameCharacter (FUN_005b2c70)
-#include "Common/Graphics/FadeToBlack.h"         // FadeIn (FUN_004120d0)
-#include "Interface/EventHandler.h"  // HUDPostCommand (FUN_005763b0)
-#include "Common/Fonts/IDsStrings.h"           // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Core/ClientState.h"
+#include "Common/Graphics/FadeToBlack.h"
+#include "Interface/EventHandler.h"
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"         // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "Network/LoginMgr.h"             // g_LoginMgr (DAT_0067e7b8), g_Server (DAT_0067ecd0)
+#include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"     // CNNButtonControl::SetMontageMode (FUN_0055bfc0)
-#include "NeuroNet/Dialogs/NNConfirm.h"            // NNConfirmOpen (FUN_004889e0)
-#include "NeuroNet/Dialogs/NNError.h"              // CNNError::Open (FUN_00473c00)
-#include "NNModal.h"              // NNModalPauseGame / NNModalResumeGame
+#include "NeuroNet/Dialogs/NNConfirm.h"
+#include "NeuroNet/Dialogs/NNError.h"
+#include "NNModal.h"
 #include "Interface/Controls/NNTextControl.h"       // CNNTextControl (+0x381 / +0x385)
-#include "Interface/Controls/UIPulse.h"           // g_HUDChromeColorRGBA (DAT_00679bb4), g_NNPaletteAmber
-#include "Space/PlayerSpawn.h"          // GetPlayerConnectionID (DAT_00673344)
+#include "Interface/Controls/UIPulse.h"
+#include "Space/PlayerSpawn.h"
 #include "Interface/Controls/RichDisplay.h"         // RichTextEditWin
 #include "Interface/UIPage/UIScroll.h"             // CUIScroll::SetRange (FUN_00595d60)
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Archetype.h"      // Archetype::GetShip
-#include "Common/CmnMisc.h"           // filetime_to_wstring
+#include "Common/Archetype.h"
+#include "Common/CmnMisc.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"     // IServer::SaveGame
 #include "Common/Universe.h"       // Universe::get_system
-#include "DACOM/DACOM.h"                 // FDUMP
+#include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
 #include <stdio.h>
@@ -48,13 +48,13 @@ wchar_t g_NNLoadSaveText[0x100];
 // Constants local to this file.
 namespace
 {
-    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
-    char const g_BlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";         // 005d21b0
-    char const g_FrameMesh[] = "Interface\\LoadSave\\LS_background.cmp";                   // 005d2174
-    char const g_ButtonMesh[] = "Interface\\LoadSave\\FRONT_button.cmp";                   // 005d2130
-    char const g_InfoFrameMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";            // 005d2018
-    char const g_DescripButtonMesh[] = "Interface\\LoadSave\\LS_bottomframe.3db";          // 005d1ecc
-    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";                    // 005d01d0
+    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
+    char const g_BlackPlaneMesh[] = "Interface\\NeuroNet\\MISC_bigblackplane.3db";
+    char const g_FrameMesh[] = "Interface\\LoadSave\\LS_background.cmp";
+    char const g_ButtonMesh[] = "Interface\\LoadSave\\FRONT_button.cmp";
+    char const g_InfoFrameMesh[] = "Interface\\LoadSave\\FRONT_infowindow.cmp";
+    char const g_DescripButtonMesh[] = "Interface\\LoadSave\\LS_bottomframe.3db";
+    char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
     // DAT_005c8ce0 -- an empty wide string.
     wchar_t const g_EmptyText[] = L"";
 } // namespace
@@ -112,7 +112,7 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     Vector const planePosition = {0.0f, 0.0f, -1.0f};
     CreateStaticControl("LoadSave_BlackPlane", g_BlackPlaneMesh, &planePosition, nullptr, &zero, 0, 0,
-                        0, 1, 1, 0, 1, 0, 0, 0, &zero); // FUN_005a0db0
+                        0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
     // {0.14, 0, -1.05}
     Vector const framePosition = {0.14f, 0.0f, zFar};
@@ -371,11 +371,11 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
 
     DrawLayer = 0x6e;
     DrawSubLayer = 6;
-    m_CursorDrawFlag = NNModalPauseGame(); // FUN_004a7670
+    m_CursorDrawFlag = NNModalPauseGame();
     RegisterEvent(USER_CANCEL); // FUN_005760d0 on the +0x32c face
     RefreshSaveList();
     SelectSave(-1);
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNLoadSave::ResumeAndDelete()
@@ -384,7 +384,7 @@ void CNNLoadSave::ResumeAndDelete()
     m_NameList.Destroy();
     m_TimeList.Destroy();
     ReleaseMouse();
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
 void CNNLoadSave::ClearListsAndSelection()
@@ -534,7 +534,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             {
                 CharacterID id;
                 memcpy(&id, &m_OverwriteID, sizeof(CharacterID));
-                m_Entries.clear(); // FUN_00488c20
+                m_Entries.clear();
                 ClearListsAndSelection();
                 m_SaveAllowed = 0;
                 m_ListRefreshed = 0;
@@ -606,7 +606,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             wchar_t const* const name = m_Entries[m_NameList.SelectedIndex].Name.c_str();
             m_ConfirmMode = LOAD_SAVE_CONFIRM_DELETE;
             if (m_DescripEdit != nullptr)
-                m_DescripEdit->Deactivate(false); // FUN_0057c7d0(0)
+                m_DescripEdit->Deactivate(false);
             GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
             // MSVCRT swprintf has no count in retail; the port bounds it by the buffer.
             swprintf(text, 0x400, format, name);
@@ -679,9 +679,9 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x00487550
 void CNNLoadSave::SaveGame()
 {
-    // FUN_00487550.
     NNLoadSaveEntry const* selected = nullptr;
     if (m_NameList.SelectedIndex != -1)
     {
@@ -742,9 +742,9 @@ void CNNLoadSave::SaveGame()
     m_ListRefreshed = 1;
 }
 
+// Retail: 0x004877f0
 void CNNLoadSave::RefreshSaveList()
 {
-    // FUN_004877f0.
     m_Entries.clear();
 
     if (g_LoginMgr.RequestCharacterInfo() == SERVER_WAIT_ANSWERED)
@@ -830,9 +830,9 @@ void CNNLoadSave::RefreshSaveList()
     }
 }
 
+// Retail: 0x00487cb0
 void CNNLoadSave::SelectSave(int index)
 {
-    // FUN_00487cb0 (RET 4).
     if (index == -1)
     {
         for (int value = 0; value < 4; ++value)
@@ -929,9 +929,9 @@ void CNNLoadSave::SelectSave(int index)
     m_ButtonEnabled[4] = 1;
 }
 
+// Retail: 0x004880f0
 void CNNLoadSave::LoadSave(int index)
 {
-    // FUN_004880f0 (RET 4).
     int const count = (int)m_Entries.size();
     if (index < 0 || index >= count)
     {
@@ -945,9 +945,9 @@ void CNNLoadSave::LoadSave(int index)
     FadeIn(true);
 }
 
+// Retail: 0x004881f0
 void CNNLoadSave::Update()
 {
-    // FUN_004881f0.
     CWinControl::Update();
 
     // Outside the main-menu question, the row under the pointer in either list is highlighted
@@ -976,9 +976,9 @@ void CNNLoadSave::Update()
     ResumeAndDelete();
 }
 
+// Retail: 0x00488970
 void OpenNNLoadSave(int mode)
 {
-    // FUN_00488970.
     if (Win3DFindByClassName("NN_LoadSave") != nullptr)
         return;
     CWin3D* const created = WinFactoryCreate("NN_LoadSave", "NN_LoadSave", nullptr, &mode);
@@ -990,9 +990,9 @@ void OpenNNLoadSave(int mode)
     loadSave->CaptureMouse();
 }
 
+// Retail: 0x00488b70
 wchar_t const* NNLoadSaveEntryText(CharacterSet::CharacterInfo const* info)
 {
-    // FUN_00488b70 (cdecl).
     if (info->DescripStrID != 0)
     {
         if (GetIDsStringWWithRawFallback(info->DescripStrID, g_NNLoadSaveText, 0x100) == 0)

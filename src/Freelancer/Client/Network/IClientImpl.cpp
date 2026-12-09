@@ -12,30 +12,30 @@
 #include "NeuroNet/Missions/BestPath.h"                // objective map slots 71 / 72 / 73 (DAT_0067294c)
 #include "Core/Player.h"   // player-state setters (FUN_004c3e20 ..)
 #include "NeuroNet/Chat/ChatInit.h"                // ChatDispatchIncoming (FUN_0046a150), FUN_0046b500/0046b520
-#include "Space/Objects/ClientShipGameobj.h"   // CClientGameobj / CClientShipGameobj
-#include "Common/ScriptBehavior.h"              // ScriptBehavior
-#include "Space/Objects/ClientObjDB.h"             // ClientObjDB_FindObject (FUN_005416c0)
+#include "Space/Objects/ClientShipGameobj.h"
+#include "Common/ScriptBehavior.h"
+#include "Space/Objects/ClientObjDB.h"
 #include "Common/Object.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/FLIDMaker.h"                // MakeId
-#include "Common/Reputation.h"        // Reputation::Vibe
+#include "Common/FLIDMaker.h"
+#include "Common/Reputation.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"        // IServer (DAT_0067ecd0)
-#include "Common/CmnMisc.h"              // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "Space/HUD/HUDTarget.h"               // g_TradeRequested (DAT_00674b00)
+#include "Space/HUD/HUDTarget.h"
 #include "LoginMgr.h"                // CLoginMgr g_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/LocationController.h"       // LocationController setters (FUN_0043a5a0 ..)
 #include "Common/MiscUtil.h"
-#include "NeuroNet/Missions/NNMissionVendor.h"        // CNNMissionVendor, g_MissionVendorNoMissionsReason
-#include "NeuroNet/NNModal.h"                 // NNMainButtonOnModalOpen (FUN_0045a460)
+#include "NeuroNet/Missions/NNMissionVendor.h"
+#include "NeuroNet/NNModal.h"
 #include "NeuroNet/Missions/NNStoryStar.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)
-#include "NeuroNet/Economy/NNTrade.h"                 // g_NNTrade (DAT_006724b4)
+#include "NeuroNet/Economy/NNTrade.h"
 #include "Space/PlayerBehavior.h"          // SetTarget/StatusWindowNotification (FUN_004c83a0/b0)
 #include "Space/PlayerSpawn.h"             // player ids (DAT_00673344 / DAT_00673378)
 #include "RPC/IClientArgs.h"         // ServerSetReputationInfo (slot 66)
-#include "ServerConnect.h"           // GetLocalServerInterface (DAT_0067ecd0)
-#include "Interface/WinFactory.h"              // WinFactoryCreate (FUN_0059db20)
+#include "ServerConnect.h"
+#include "Interface/WinFactory.h"
 #include "Port/BitCast.h"
 
 #include <list>
@@ -119,7 +119,7 @@ void IClientImpl::SendServerCharSelectVerified(unsigned int /*ClientId*/,
 // Player state (.text:005a5a60..)
 // ---------------------------------------------------------------------------------------------
 
-// LAB_005a5a60.
+// Retail: 0x005a5a60
 void IClientImpl::DisconnectClient(unsigned int /*ClientId*/)
 {
     if (SinglePlayer())
@@ -335,7 +335,8 @@ void IClientImpl::SendServerGFCompleteNewsBroadcastList(unsigned int /*ClientId*
     SetClientLocationBaseNewsListComplete(baseID);
 }
 
-// LAB_00437b30: tail call into the server interface's slot 59 (MissionSaveB, vt+0xec).
+// Tail call into the server interface's slot 59 (MissionSaveB, vt+0xec).
+// Retail: 0x00437b30
 void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long missionID)
 {
     GetLocalServerInterface()->MissionSaveB(clientID, missionID);
@@ -345,7 +346,8 @@ void IClientImpl::SendServerMissionSaveA(unsigned int clientID, unsigned long mi
 // Reputation / mission / stats (.text:005a5a90..005a5fb0)
 // ---------------------------------------------------------------------------------------------
 
-// LAB_005a5ac0 (RET 8) -- ch2 0x29 SETREPUTATION.
+// ch2 0x29 SETREPUTATION.
+// Retail: 0x005a5ac0
 void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const ServerSetReputationInfo& info)
 {
     if (!SinglePlayer())
@@ -370,11 +372,12 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
                           info.Relations, info.NameA, info.NameB, displayName);
 }
 
-// LAB_005a5a90 (RET 8) -- ch2 0x2a ADJUSTATTITUDE. The group goes by reference to the record's
+// ch2 0x2a ADJUSTATTITUDE. The group goes by reference to the record's
 // own +0x00, hence the int view of that unsigned field.
+// Retail: 0x005a5a90
 void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& info)
 {
-    int const playerVibe = GetPlayerRepVibe(); // FUN_004c4670 -> DAT_0061226c
+    int const playerVibe = GetPlayerRepVibe();
     Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&info.VibeHandle), playerVibe,
                                      info.Attitude);
 }
@@ -385,21 +388,24 @@ void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, 
     StoryStarOnMissionMessage(&message.Text, (int)message.Type);
 }
 
-// FUN_005a5b60 (RET 8) -- ch2 0x34 REPLACEMISSIONOBJECTIVE, body in BestPath.cpp.
+// ch2 0x34 REPLACEMISSIONOBJECTIVE, body in BestPath.cpp.
+// Retail: 0x005a5b60
 void IClientImpl::SendServerReplaceMissionObjective(const unsigned int& /*ClientId*/,
                                                     const ServerReplaceMissionObjectiveInfo& info)
 {
     BestPathReplaceObjective(&info);
 }
 
-// LAB_005a5bc0 (RET 8) -- ch2 0x35 SETMISSIONOBJECTIVES, body in BestPath.cpp.
+// ch2 0x35 SETMISSIONOBJECTIVES, body in BestPath.cpp.
+// Retail: 0x005a5bc0
 void IClientImpl::SendServerSetMissionObjectives(const unsigned int& /*ClientId*/,
                                                  const ServerSetMissionObjectivesInfo& info)
 {
     BestPathSetObjectives(&info);
 }
 
-// LAB_005a5e80 (RET 8) -- ch2 0x33 SETMISSIONOBJECTIVESTATE, body in BestPath.cpp.
+// ch2 0x33 SETMISSIONOBJECTIVESTATE, body in BestPath.cpp.
+// Retail: 0x005a5e80
 void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*ClientId*/,
                                                      const ServerMissionObjectiveStateInfo& info)
 {
@@ -478,18 +484,19 @@ void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/,
 // DAT_006724b4 -- and retail does not test the window pointer.
 void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*ClientId*/, unsigned int shipID)
 {
-    NNMainButtonOnModalOpen(); // FUN_0045a460
+    NNMainButtonOnModalOpen();
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
     Vector const where = {0.0f, 0.35f, -1.4f};
     g_NNTrade->SetPosition(&where);
     g_NNTrade->ShowAndActivate();
-    g_NNTrade->SetTarget(shipID); // FUN_004c2510
-    ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
+    g_NNTrade->SetTarget(shipID);
+    ChatGroupTradeRequestRemoved(shipID);
 }
 
-// LAB_005a6070 (RET 8). A completed trade (Reason == 1) re-syncs the ship's cargo with the
+// A completed trade (Reason == 1) re-syncs the ship's cargo with the
 // player's equipment list; retail tests neither narrowed pointer (m_ManagerKind 1, class 0x503)
 // for null.
+// Retail: 0x005a6070
 void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/, int reason)
 {
     if (g_NNTrade != nullptr)
@@ -507,10 +514,10 @@ void IClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int /*ClientId*/,
         }
         g_NNTrade->SetProperty(WIN_MSG_HIDE, 0, 0);
     }
-    g_TradeRequested = 0; // DAT_00674b00
+    g_TradeRequested = 0;
 }
 
-// LAB_005a6040 (RET 0xc).
+// Retail: 0x005a6040
 void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*ClientId*/, unsigned int shipID, bool accepted)
 {
     if (g_NNTrade == nullptr)
@@ -527,7 +534,8 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*ClientId*/, un
     }
 }
 
-// LAB_005a6100 (RET 0xc): either way both "accepted" texts drop back to red.
+// Either way both "accepted" texts drop back to red.
+// Retail: 0x005a6100
 void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*ClientId*/, unsigned int shipID,
                                                      unsigned long money)
 {
@@ -585,12 +593,13 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, u
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
         ship->AddShipFlags(SHIP_FLAG_TRADE_REQUEST);
-        ChatGroupTradeRequestReceived(shipID); // FUN_0046b500
+        ChatGroupTradeRequestReceived(shipID);
     }
     ++g_PendingTradeRequestCount;
 }
 
-// FUN_005a6200 (RET 8): the mirror of RequestTrade.
+// The mirror of RequestTrade.
+// Retail: 0x005a6200
 void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*/, unsigned int shipID)
 {
     CClientGameobj* const found = ClientObjDB_FindObject(shipID, 1);
@@ -598,13 +607,14 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*
     {
         CClientShipGameobj* const ship = static_cast<CClientShipGameobj*>(found);
         ship->ClearShipFlags(SHIP_FLAG_TRADE_REQUEST);
-        ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
+        ChatGroupTradeRequestRemoved(shipID);
     }
-    g_TradeRequested = 0; // DAT_00674b00
+    g_TradeRequested = 0;
     --g_PendingTradeRequestCount;
 }
 
-// FUN_005a6380 (RET 0x10) -- ch2 0x52 PLAYERLIST (add): the name, the player id, a byte flag.
+// ch2 0x52 PLAYERLIST (add): the name, the player id, a byte flag.
+// Retail: 0x005a6380
 void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar_t* name, unsigned int playerID,
                                           bool alreadyPresent)
 {
@@ -616,7 +626,8 @@ void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar
     ChatPlayerJoined(name, playerID, (unsigned char)alreadyPresent == 0);
 }
 
-// FUN_005a64f0 (RET 8) -- ch2 0x52 PLAYERLIST (remove).
+// ch2 0x52 PLAYERLIST (remove).
+// Retail: 0x005a64f0
 void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned int playerID)
 {
     // Retail inserts here too (005a654f, FUN_005a70b0), so an unknown id gets an empty entry, and

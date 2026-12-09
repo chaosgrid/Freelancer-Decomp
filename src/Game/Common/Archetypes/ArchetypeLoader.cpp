@@ -11,12 +11,12 @@
 #include "Common/AsteroidArchetype.h"
 #include "Common/EqObjArchetype.h"
 #include "Common/Explosion.h"
-#include "ArchetypeInternal.h" // g_ArchetypeSource
-#include "Common/ICliObjFactory.h" // Archetype::ICliObjFactory
-#include "Common/FLIDMaker.h"     // ID_String, CreateID
+#include "ArchetypeInternal.h"
+#include "Common/ICliObjFactory.h"
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"    // INI_Reader
-#include "Common/CmnMisc.h"   // SinglePlayer, SUBOBJ_ID_NONE
-#include "DACOM/DACOM.h"         // FDUMP
+#include "Common/CmnMisc.h"
+#include "DACOM/DACOM.h"
 
 #include <map>
 #include <utility>
@@ -255,8 +255,9 @@ namespace
                        0x12bc);
     }
 
-    // FUN_062facf0: every non-null MotorData is released with plain operator delete (MotorData
+    // Every non-null MotorData is released with plain operator delete (MotorData
     // has a trivial destructor), then the map is emptied.
+    // Retail: 0x062facf0
     void FreeMotorRecord(Archetype::MotorData* entry)
     {
         delete entry;
@@ -311,7 +312,7 @@ namespace
             }
 
             record->CEqObjArchetype::operator=(*donor);
-            record->SetMsgIDPrefix(donor->GetStoredMsgIDPrefix().Data);       // FUN_062fb910
+            record->SetMsgIDPrefix(donor->GetStoredMsgIDPrefix().Data);
             record->BayDoorAnim = donor->BayDoorAnim;              // +0xdc..+0x12c
             record->HPBaySurface = donor->HPBaySurface;
             record->HPBayExternal = donor->HPBayExternal;
@@ -760,6 +761,5 @@ void __cdecl Archetype::Free()
 
 void __cdecl Archetype::FreeExplosions()
 {
-    // FUN_0630c080 (DAT_063fcf3c).
     g_ExplosionDB.clear();
 }

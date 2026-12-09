@@ -14,7 +14,7 @@
 #include "../ivp_collision/ivp_mindist.h" // IVP_Contact_Point / IVP_Impact_Solver_Long_Term / IVP_ListManager (063464a0 / 063465a0)
 #include "../ivp_collision/ivp_listmanager_topology.h" // contact-point helpers (063464a0 / 063465a0)
 #include "ivp_impact.h"           // IVP_Old_Sync_Rot_Z (06347240 / 063473b0)
-#include "ivp_mindist_settings.h" // G_IVP_MindistSettings (DAT_0658ab2c)
+#include "ivp_mindist_settings.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -30,7 +30,7 @@
 // unregister_object_hash_entry() further down. ObjectHashMap stays void*
 // because the single-slot mode stores a candidate pointer in it directly.
 #include "../ivp_utility/ivp_vhash.h"
-#include "../ivp_utility/ivp_signed_byte.h" // IVP_SignedLowByte
+#include "../ivp_utility/ivp_signed_byte.h"
 
 
 // IVP_U_Memory (ivp_utility/ivp_u_memory.h): the arena's mark/unmark is a ++/-- of
@@ -113,59 +113,60 @@ void __fastcall IVP_Core_StopMovementWithoutCollisionRecheck(IVP_Core* Core)
 void IVP_Core::recalc_contact_points_of_fixed_core()
 {
     IVP_U_Memory* const Arena = Environment->sim_unit_mem; // :063464a9-:063464ac (+0xa4)
-    ++Arena->State;                                                      // :063464b2
+    ++Arena->State;
 
     IVP_Impact_Solver_Long_Term Info; // the stack long-term info (ESP+0x14), only +0x52 / +0x54 reset per use
     for (int32_t ObjIndex = static_cast<int32_t>(Objects.n_elems) - 1; ObjIndex >= 0; --ObjIndex) // count read once (:063464b8)
     {
-        IVP_Synapse_Friction* Node = Objects.elems[ObjIndex]->mindist_list; // :063464cc-:063464d2
+        IVP_Synapse_Friction* Node = Objects.elems[ObjIndex]->mindist_list;
         while (Node != nullptr)
         {
             IVP_Contact_Point* const Record = Node->get_contact_point();
             IVP_Synapse_Friction* const Next = Node->next; // read first (:063464e1)
 
-            IVP_ListManager* const FrictionSystem = Record->ListManagerOwner;              // :063464e5
-            FrictionSystem->union_find_necessary = 1;                                      // :063464e8-:063464f4
+            IVP_ListManager* const FrictionSystem = Record->ListManagerOwner;
+            FrictionSystem->union_find_necessary = 1;
 
-            IVP_Core* OtherCore = Record->Synapse1.l_obj->core;                                   // :063464f7-:063464fa
+            IVP_Core* OtherCore = Record->Synapse1.l_obj->core;
             if (OtherCore == this)
             {
-                OtherCore = Record->Synapse2.l_obj->core;                                         // :06346504-:06346507
+                OtherCore = Record->Synapse2.l_obj->core;
             }
 
-            if ((static_cast<uint8_t>(OtherCore->Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)                      // :0634650d
+            if ((static_cast<uint8_t>(OtherCore->Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0)
             {
-                if (Record != nullptr)                                                     // :06346512
+                if (Record != nullptr)
                 {
-                    Record->UnlinkFromObjects(); // FUN_06355200
-                    delete Record;                           // FUN_06391d5a
+                    Record->UnlinkFromObjects();
+                    delete Record;
                 }
             }
             else
             {
                 OtherCore->ensure_objects_in_simulation();  // :06346528 FUN_06347db0 (ECX = the other core)
-                Record->UpdateContactFrame();   // :0634652f FUN_0635a1e0
-                IVP_Mindist_Reset_Long_Term_State(&Info);   // :06346534-:0634654e
-                Record->PopulateOwner(&Info); // :06346552 FUN_06358c50
-                Record->ComputeMassFactor();    // :06346559 FUN_063562d0
+                Record->UpdateContactFrame();
+                IVP_Mindist_Reset_Long_Term_State(&Info);
+                Record->PopulateOwner(&Info);
+                Record->ComputeMassFactor();
             }
             Node = Next;
         }
     }
 
     --Arena->State;        // :0634657a-:06346583 (arena re-read through the environment)
-    Arena->reset_chunks(); // :06346587 FUN_06344070
+    Arena->reset_chunks();
 }
 
-// FUN_063465a0. Possibly the library's IVP_Core::values_changed_recalc_redundants
+// Possibly the library's IVP_Core::values_changed_recalc_redundants
 // (not confirmed).
+// Retail: 0x063465a0
 void IVP_Core::refresh_contact_points()
 {
     // :063465a9-:063465ca: inertia terms inside an arena bracket.
     ++Environment->sim_unit_mem->State;
-    RecomputeInverseInertia();                    // FUN_06347410
+    RecomputeInverseInertia();
     --Environment->sim_unit_mem->State;
-    Environment->sim_unit_mem->reset_chunks(); // FUN_06344070
+    Environment->sim_unit_mem->reset_chunks();
 
     // :063465cf-:0634660b: the movement byte every object takes over.
     int32_t ObjectMovement;
@@ -193,7 +194,6 @@ void IVP_Core::refresh_contact_points()
 
     if ((static_cast<uint8_t>(Flags) & IVP_CORE_PHYSICAL_UNMOVEABLE) != 0) // :06346632 (re-tested)
     {
-        // :0634672b-:06346732.
         IVP_Core_StopMovementWithoutCollisionRecheck(this);
         recalc_contact_points_of_fixed_core();
         // :06346737-:0634675c: retail then walks every object's contact-node
@@ -202,12 +202,11 @@ void IVP_Core::refresh_contact_points()
         return;
     }
 
-    // :0634663d-:06346721.
-    wake_or_ensure_simulation(); // FUN_06347d80
+    wake_or_ensure_simulation();
     ++Environment->sim_unit_mem->State;
     for (int32_t ObjIndex = static_cast<int32_t>(Objects.n_elems) - 1; ObjIndex >= 0; --ObjIndex) // count read once (:06346651)
     {
-        IVP_Synapse_Friction* Node = Objects.elems[ObjIndex]->mindist_list; // :06346661-:06346667
+        IVP_Synapse_Friction* Node = Objects.elems[ObjIndex]->mindist_list;
         if (Node == nullptr)
         {
             continue;
@@ -220,22 +219,22 @@ void IVP_Core::refresh_contact_points()
             IVP_Contact_Point* const Record = Node->get_contact_point();
             if (Record->ListManagerOwner != FrictionSystem)
             {
-                FrictionSystem->MergeFrom(Record->ListManagerOwner); // FUN_063555b0
+                FrictionSystem->MergeFrom(Record->ListManagerOwner);
             }
 
             // :06346690-:063466d6: a fresh stack long-term info per contact
             // point (three trivial vector ctor iterators 06273bc0, then 06346770).
             IVP_Impact_Solver_Long_Term Info;
             IVP_Mindist_Reset_Long_Term_State(&Info);
-            Record->UpdateContactFrame();       // :063466dd FUN_0635a1e0
-            Record->PopulateOwner(&Info);  // :063466e9 FUN_06358c50
-            Record->ComputeMassFactor();         // :063466f0 FUN_063562d0
+            Record->UpdateContactFrame();
+            Record->PopulateOwner(&Info);
+            Record->ComputeMassFactor();
 
             Node = Node->next; // :063466f5, read after the calls
         } while (Node != nullptr);
     }
-    --Environment->sim_unit_mem->State;        // :0634670f-:06346718
-    Environment->sim_unit_mem->reset_chunks(); // :0634671c
+    --Environment->sim_unit_mem->State;
+    Environment->sim_unit_mem->reset_chunks();
 }
 
 // IVP_Core_UnionFindGetFather: IVP_Core::get_master_core() equivalent. Cores can be merged
@@ -260,11 +259,13 @@ IVP_Core* __fastcall IVP_Core_UnionFindGetFather(IVP_Core* Core)
 // Core Management (Attachment / Detachment)
 // ============================================================================
 
+// Retail: 0x06346ef0
 void IVP_Core::add_object(IVP_Real_Object* Object)
 {
     Objects.Add(Object);
 }
 
+// Retail: 0x06346f20
 void IVP_Core::remove_object(IVP_Real_Object* Object)
 {
     int RemovedIndex = Objects.RemoveElement(Object);
@@ -292,8 +293,8 @@ void IVP_Core::remove_object(IVP_Real_Object* Object)
     {
         if (ObjectHashMap != nullptr)
         {
-            static_cast<IVP_VHash_Store*>(ObjectHashMap)->~IVP_VHash_Store(); // FUN_06352620
-            free(ObjectHashMap); // FUN_06391d5a
+            static_cast<IVP_VHash_Store*>(ObjectHashMap)->~IVP_VHash_Store();
+            free(ObjectHashMap);
             ObjectHashMap = nullptr;
         }
     }
@@ -340,7 +341,7 @@ IVP_Core::IVP_Core(IVP_Real_Object* Owner, const IVP_U_Quat* InitialOrientation,
     // (a nothrow new-expression has the same shape, EH funclet included).
     IVP_Simulation_Unit* Unit = new (std::nothrow) IVP_Simulation_Unit(); // operator_new(0x24) + FUN_06348e10
     OwningSimUnit = Unit;
-    Unit->Cores.Add(this);                // FUN_06348ec0
+    Unit->Cores.Add(this);
     OwningSimUnit->State = (OwningSimUnit->State & 0xFFFFFF08u) | IVP_MT_NOT_SIM;
 
     // Step 4: register with the environment's standard gravity controller
@@ -351,11 +352,11 @@ IVP_Core::IVP_Core(IVP_Real_Object* Owner, const IVP_U_Quat* InitialOrientation,
     // Step 5 (FUN_06347660): Flags bits [3:2] from FlagsHi, then FUN_06349400 on
     // Environment->+0x08 with OwningSimUnit, unconditionally.
     Flags = (Flags & ~IVP_CORE_PHYSICAL_UNMOVEABLE) | ((FlagsHi & 0x3u) << 2);
-    Environment->sim_units_manager->add_sim_unit_to_manager(OwningSimUnit); // FUN_06349400
+    Environment->sim_units_manager->add_sim_unit_to_manager(OwningSimUnit);
 
     // Step 6: initial orientation, normalized, duplicated into QWorldFCoreNext.
     QWorldFCore = *InitialOrientation;
-    QWorldFCore.normize(); // FUN_06350fb0
+    QWorldFCore.normize();
     QWorldFCoreNext = QWorldFCore;
 
     // Step 7: initial position, zero pose delta, rotation-only matrix refresh,
@@ -372,13 +373,13 @@ IVP_Core::IVP_Core(IVP_Real_Object* Owner, const IVP_U_Quat* InitialOrientation,
     MWorldFCore.vv.set(InitialPosition);
 
     // Step 8: retail's default radii.
-    SetRadius(1000.0f, 1000.0f); // FUN_06346870
+    SetRadius(1000.0f, 1000.0f);
 
     // Step 9: Flags bits [1:0] from FlagsLo.
     Flags = (Flags & ~IVP_CORE_FAST_PILING_ALLOWED) | (FlagsLo & 0x3u);
 }
 
-// FUN_06346870.
+// Retail: 0x06346870
 void IVP_Core::SetRadius(float NewUpperLimitRadius, float NewMaxSurfaceDeviation)
 {
     UpperLimitRadius = NewUpperLimitRadius;
@@ -389,11 +390,12 @@ void IVP_Core::SetRadius(float NewUpperLimitRadius, float NewMaxSurfaceDeviation
 // no null test on the unit or the cores' environments.
 void IVP_Core::ensure_in_simulation()
 {
-    OwningSimUnit->update_cores_last_motion_time(); // FUN_063494f0
+    OwningSimUnit->update_cores_last_motion_time();
 }
 
-// FUN_063470e0. Retail computes the (Sum, IntPart, Frac) triple twice, once per
+// Retail computes the (Sum, IntPart, Frac) triple twice, once per
 // target pair; the port computes it once.
+// Retail: 0x063470e0
 void IVP_Core::update_time_of_last_motion()
 {
     IVP_Environment* Env = this->Environment;
@@ -412,7 +414,7 @@ void IVP_Core::update_time_of_last_motion()
     TimeOfLastLongMotion.time_offset = Frac;
 }
 
-// FUN_06346e70.
+// Retail: 0x06346e70
 void IVP_Core::synchronize_simulation_time_snapshot(float DeltaTime, float InvDeltaTime)
 {
     (void)DeltaTime; // never read by retail
@@ -452,15 +454,15 @@ void IVP_Core::mark_active_and_sync_objects()
     TimeOfLastPsi.time_base = (float)(ShiftedInt);
     TimeOfLastPsi.time_offset = (float)(Shifted - (double)(ShiftedInt));
 
-    update_time_of_last_motion();                                // FUN_063470e0
+    update_time_of_last_motion();
 
-    TimeOfLastPsi = Now;                                         // :063471fe
+    TimeOfLastPsi = Now;
 
     for (int32_t Index = static_cast<int32_t>(Objects.n_elems) - 1; Index >= 0; --Index)
     {
         IVP_Real_Object* const Obj = Objects.elems[Index];
         Obj->flags = (Obj->flags & 0xFFFFFF01u) | IVP_MT_MOVING;
-        Obj->recheck_ov_element_as_moving();                     // FUN_063454e0
+        Obj->recheck_ov_element_as_moving();
     }
 }
 
@@ -501,7 +503,8 @@ void IVP_Core::calc_point_speed_ws(const Vector* LeverArmOS, const Vector* Linea
     OutWorldSpeed->y = NewY;
 }
 
-// FUN_06346be0: calc_point_speed_ws with this core's own Speed/RotSpeed.
+// calc_point_speed_ws with this core's own Speed/RotSpeed.
+// Retail: 0x06346be0
 void IVP_Core::calc_speed_at_object_position(const Vector* LeverArmOS, Vector* OutWorldSpeed) const
 {
     calc_point_speed_ws(LeverArmOS, &Speed, &RotSpeed, OutWorldSpeed);
@@ -551,7 +554,7 @@ double IVP_Core::calc_effective_mass_along_direction(const Vector* LeverArmOS,
                                                        const Vector* ImpulseDirWS) const
 {
     if ((Flags & IVP_CORE_PINNED) != 0)
-        return (double)(1.0f); // DAT_063a53d0
+        return (double)(1.0f);
 
     Vector LinDelta, AngDelta;
     calc_impulse_deltas(LeverArmOS, ImpulseDirOS, ImpulseDirWS, &LinDelta, &AngDelta);
@@ -644,8 +647,8 @@ void IVP_Core::recalc_interpolated_frame()
     const float Alpha = (float)(ElapsedExt * IDeltaTime);
     const float Elapsed = (float)(ElapsedExt);
 
-    QWorldFCoreNext.set_interpolate_quat(&QWorldFCore, &QWorldFCoreNext, Alpha); // FUN_06350df0
-    QWorldFCoreNext.set_matrix(&MWorldFCore);                                   // FUN_06350bc0
+    QWorldFCoreNext.set_interpolate_quat(&QWorldFCore, &QWorldFCoreNext, Alpha);
+    QWorldFCoreNext.set_matrix(&MWorldFCore);
 
     // FUN_0628be60 add_mult(&MWorldFCore.vv, &PosWorldFCore,
     // &DeltaWorldFCore, Elapsed): the velocity times the elapsed time, one
@@ -706,9 +709,9 @@ int IVP_Core::grow_friction_system()
                         delete Mdist; // slot 4 (deleting dtor) with 1
                     }
                 }
-                else if (Other->ObjectHashMap == nullptr) // FUN_0633ba90
+                else if (Other->ObjectHashMap == nullptr)
                 {
-                    Mdist->DispatchNarrowPhaseSolve(); // FUN_06352cf0
+                    Mdist->DispatchNarrowPhaseSolve();
                     if ((Mdist->StateFlags & 0xc000u) == 0 &&
                         !(Mdist->SeparationGap >= G_IVP_MindistSettings.max_distance_for_friction))
                     {
@@ -718,11 +721,11 @@ int IVP_Core::grow_friction_system()
                         Mdist->try_to_generate_managed_friction(&FrictionSystem, &HavingNew, OwningSimUnit, 1);
                         IVP_U_Memory* const Arena = Environment->sim_unit_mem;
                         --Arena->State;
-                        Arena->reset_chunks(); // FUN_06344070
+                        Arena->reset_chunks();
                         if (HavingNew == 1)
                         {
                             Result = 1;
-                            Other->update_time_of_last_motion(); // FUN_063470e0
+                            Other->update_time_of_last_motion();
                         }
                     }
                 }
@@ -754,7 +757,7 @@ int IVP_Core::revive_pass()
         Obj->flags = (Obj->flags & 0xFFFFFF01u) | IVP_MT_MOVING;
     }
 
-    mark_active_and_sync_objects(); // FUN_06347170
+    mark_active_and_sync_objects();
 
     IVP_Environment* const Env = this->Environment;
     const double CurrentTimeBase = (double)(Env->current_time.time_base);
@@ -774,17 +777,17 @@ int IVP_Core::revive_pass()
         DeltaTime = Env->delta_time;
         InvDeltaTime = Env->inv_delta_time;
     }
-    synchronize_simulation_time_snapshot(DeltaTime, InvDeltaTime); // FUN_06346e70
+    synchronize_simulation_time_snapshot(DeltaTime, InvDeltaTime);
 
-    const int Result = grow_friction_system(); // FUN_063563d0
+    const int Result = grow_friction_system();
 
     for (int32_t ObjIndex = static_cast<int32_t>(Objects.n_elems) - 1; ObjIndex >= 0; --ObjIndex) // count read once (:0634b53b)
     {
         IVP_Real_Object* const Obj = Objects.elems[ObjIndex];
         IVP_Environment_Object_Notify_Event RevivedEvent{ this->Environment, Obj };
-        this->Environment->cluster_manager->fire_event_object_revived(&RevivedEvent); // FUN_0634afd0
+        this->Environment->cluster_manager->fire_event_object_revived(&RevivedEvent);
         IVP_Environment_Object_Notify_Event ListenerEvent{ this->Environment, Obj };
-        this->Environment->fire_event_object_revived(&ListenerEvent);  // FUN_0634cf30
+        this->Environment->fire_event_object_revived(&ListenerEvent);
     }
 
     return Result;
@@ -797,14 +800,14 @@ void IVP_Core::revive_sleeping_core()
     OwningSimUnit->revive_if_sleeping(Environment);
 }
 
-// FUN_06349180.
+// Retail: 0x06349180
 void IVP_Core::register_controller(IVP_Controller* Controller)
 {
     Controllers.Add(Controller);
     OwningSimUnit->register_core_with_controller(Controller, this);
 }
 
-// FUN_06349110.
+// Retail: 0x06349110
 void IVP_Core::detach_controller(IVP_Controller* Controller)
 {
     Controllers.RemoveElement(Controller);
@@ -826,7 +829,7 @@ IVP_Friction_Info_For_Core* IVP_Core::find_object_hash_entry(unsigned Key) const
         if (this->ObjectHashMap == nullptr)
             return nullptr;
         return static_cast<IVP_Friction_Info_For_Core*>(
-            static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->FindElem(reinterpret_cast<void*>(Key))); // FUN_06352930
+            static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->FindElem(reinterpret_cast<void*>(Key)));
     }
 
     IVP_Friction_Info_For_Core* Candidate = static_cast<IVP_Friction_Info_For_Core*>(this->ObjectHashMap);
@@ -849,11 +852,11 @@ void IVP_Core::register_object_hash_entry(IVP_Friction_Info_For_Core* Candidate)
         if (this->ObjectHashMap == nullptr)
         {
             // MSVCRT operator new returns NULL on failure.
-            this->ObjectHashMap = new (std::nothrow) IVP_VHash_Store(2); // FUN_063525f0
+            this->ObjectHashMap = new (std::nothrow) IVP_VHash_Store(2);
         }
 
         unsigned CandidateKey = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Candidate->FrictionSystem));
-        static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->AddElem(reinterpret_cast<void*>(CandidateKey), Candidate); // FUN_063526d0
+        static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->AddElem(reinterpret_cast<void*>(CandidateKey), Candidate);
     }
     else
     {
@@ -869,7 +872,7 @@ void IVP_Core::unregister_object_hash_entry(IVP_Friction_Info_For_Core* Candidat
     if ((this->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == IVP_CORE_PHYSICAL_UNMOVEABLE_TRUE)
     {
         unsigned CandidateKey = *reinterpret_cast<unsigned*>(reinterpret_cast<uintptr_t>(Candidate) + 0x8);
-        static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->RemoveElem(reinterpret_cast<void*>(CandidateKey)); // FUN_063527e0
+        static_cast<IVP_VHash_Store*>(this->ObjectHashMap)->RemoveElem(reinterpret_cast<void*>(CandidateKey));
     }
     else
     {
@@ -956,8 +959,9 @@ void IVP_Core::set_rotation_inertia(const Vector* Inertia)
     RecomputeInverseInertia();
 }
 
-// FUN_06346a00: K = InvMass * Magnitude on the stack; the three accumulators
+// K = InvMass * Magnitude on the stack; the three accumulators
 // get K * Direction + SpeedChange, stored z, x, y.
+// Retail: 0x06346a00
 void IVP_Core::push_core_linear(const Vector* Direction, float Magnitude)
 {
     const double K = (double)(InvMass) * Magnitude;
@@ -1084,7 +1088,7 @@ void IVP_Core::apply_velocity_damping(float DeltaTime, const Vector* RotDampVec,
     double Fx;
     float Fy;
     float Fz;
-    if (!(Quad >= 0.5)) // DAT_063a5460
+    if (!(Quad >= 0.5))
     {
         Fx = 1.0 - DTx;
         Fy = (float)(1.0 - (double)(DTy));
@@ -1098,7 +1102,7 @@ void IVP_Core::apply_velocity_damping(float DeltaTime, const Vector* RotDampVec,
     }
 
     const double S = (double)(DeltaTime) * SpeedDampValue;
-    const double Fs = !(S >= (double)(0.9f)) ? (1.0 - S) : std::exp(-S); // DAT_063a53fc
+    const double Fs = !(S >= (double)(0.9f)) ? (1.0 - S) : std::exp(-S);
 
     RotSpeed.z = (float)((double)(Fz) * RotSpeed.z);
     RotSpeed.x = (float)(Fx * RotSpeed.x);
@@ -1119,7 +1123,7 @@ void IVP_Core::damp_velocities(float DeltaTime)
     if (!(static_cast<int8_t>(MovementState & 0xFFu) < IVP_MT_SLOW))
     {
         Vector FudgedRotDamp;
-        FudgedRotDamp.x = RotSpeedDamp.x + 0.1f; // DAT_063a5464
+        FudgedRotDamp.x = RotSpeedDamp.x + 0.1f;
         FudgedRotDamp.y = RotSpeedDamp.y + 0.1f;
         FudgedRotDamp.z = RotSpeedDamp.z + 0.1f;
         apply_velocity_damping(DeltaTime, &FudgedRotDamp, SpeedDamp + 0.1f);
@@ -1130,8 +1134,9 @@ void IVP_Core::damp_velocities(float DeltaTime)
     }
 }
 
-// FUN_06346c00: calc_impulse_deltas() accumulated into RotSpeedChange /
+// calc_impulse_deltas() accumulated into RotSpeedChange /
 // SpeedChange (+0x74/+0x84); commit_speed_changes() flushes them.
+// Retail: 0x06346c00
 void IVP_Core::apply_impulse_at_point(const Vector* LeverArmOS, const Vector* PointImpulseOS,
                                        const Vector* PointImpulseWS)
 {
@@ -1241,11 +1246,11 @@ int IVP_Core::classify_motion_state(float CurrentTimeBase, float CurrentTimeOffs
     // counts as movement and the elapsed tests give the "recent" result
     // (2 / 1) on NaN. Constants by their exact bits: 0.01 and 0.04 are one ulp
     // above the nearest float literal.
-    const double ShortPosThresholdSq = IVP_Core_Float_From_Bits(0x38d1b717u); // DAT_063a547c
-    const double ShortRotThreshold = IVP_Core_Float_From_Bits(0x37d1b717u);   // DAT_063a5478
-    const double LongPosThresholdSq = IVP_Core_Float_From_Bits(0x3c23d70bu);  // DAT_063a5474
-    const double LongRotThreshold = IVP_Core_Float_From_Bits(0x3d23d70bu);    // DAT_063a5470
-    const double LongElapsedThreshold = IVP_Core_Float_From_Bits(0x40800000u); // DAT_063a546c, 4.0f
+    const double ShortPosThresholdSq = IVP_Core_Float_From_Bits(0x38d1b717u);
+    const double ShortRotThreshold = IVP_Core_Float_From_Bits(0x37d1b717u);
+    const double LongPosThresholdSq = IVP_Core_Float_From_Bits(0x3c23d70bu);
+    const double LongRotThreshold = IVP_Core_Float_From_Bits(0x3d23d70bu);
+    const double LongElapsedThreshold = IVP_Core_Float_From_Bits(0x40800000u);
 
     // ((dz*dz + dy*dy) + dx*dx) on unrounded differences.
     const double ShortDX = (double)(PosWorldFCore.x) - PosLastMotion.x;
@@ -1330,7 +1335,7 @@ void IVP_Core::notify_objects_and_cache_env_field()
 
     for (int32_t I = static_cast<int32_t>(Objects.n_elems) - 1; I >= 0; --I)
     {
-        Objects.elems[I]->recheck_mindists_of_other_cores(); // FUN_06344f50
+        Objects.elems[I]->recheck_mindists_of_other_cores();
     }
 }
 
@@ -1358,21 +1363,21 @@ void IVP_Core::ensure_objects_in_simulation()
 }
 
 // ============================================================================
-// FUN_0634d510 (cdecl).
 // ============================================================================
+// Retail: 0x0634d510
 void IVP_Real_Object_Free_Cache_Object(IVP_Real_Object* Object)
 {
     IVP_NarrowPhaseCacheSlot* Slot = Object->cache_object;
     if (Slot != nullptr)
     {
-        Slot->Owner = nullptr;          // slot +0x08
+        Slot->Owner = nullptr;
         Object->cache_object = nullptr;
     }
 }
 
 // ============================================================================
-// FUN_06347040.
 // ============================================================================
+// Retail: 0x06347040
 void IVP_Core::freeze_simulation_core()
 {
     IVP_Core_StopMovementWithoutCollisionRecheck(this); // stop movement
@@ -1388,7 +1393,7 @@ void IVP_Core::freeze_simulation_core()
         // Movement byte = 8.
         Object->flags = (Object->flags & 0xFFFFFF08u) | IVP_MT_NOT_SIM;
 
-        Environment->mindist_manager->RecheckOvElement(Object); // FUN_0634ebd0
+        Environment->mindist_manager->RecheckOvElement(Object);
 
         // dt = ((now_hi - t_hi) + now_lo) - t_lo; both values advance with their
         // gradients, which are zeroed (each multiply reads before the store).
@@ -1401,18 +1406,18 @@ void IVP_Core::freeze_simulation_core()
         Hull->InnerGradient = 0.0f;
         Hull->InnerValueAtLastEdit = (float)(SinceLastEdit * InnerGradient + Hull->InnerValueAtLastEdit);
 
-        Hull->DrainAndShift(); // FUN_06352220
+        Hull->DrainAndShift();
 
         if (Object->cache_object != nullptr)
         {
-            IVP_Real_Object_Free_Cache_Object(Object); // FUN_0634d510
+            IVP_Real_Object_Free_Cache_Object(Object);
         }
     }
 }
 
 // ============================================================================
-// FUN_0634b590.
 // ============================================================================
+// Retail: 0x0634b590
 void IVP_Core::fire_event_object_frozen()
 {
     for (int32_t Index = static_cast<int32_t>(Objects.n_elems) - 1; Index >= 0; --Index)
@@ -1431,17 +1436,17 @@ void IVP_Core::fire_event_object_frozen()
         IVP_Environment_Object_Notify_Event EnvironmentEvent;
         EnvironmentEvent.Env = Environment;
         EnvironmentEvent.Object = Object;
-        Environment->fire_event_object_frozen(&EnvironmentEvent); // FUN_0634cf00
+        Environment->fire_event_object_frozen(&EnvironmentEvent);
     }
 }
 
 // ============================================================================
-// FUN_0634b5e0.
 // ============================================================================
+// Retail: 0x0634b5e0
 void IVP_Core::freeze_and_fire_object_frozen()
 {
-    freeze_simulation_core();    // FUN_06347040
-    fire_event_object_frozen();  // FUN_0634b590
+    freeze_simulation_core();
+    fire_event_object_frozen();
 }
 
 // FUN_06346290 (thiscall, RET 8).

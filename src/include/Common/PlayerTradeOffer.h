@@ -10,7 +10,7 @@
 #pragma once
 
 #include "Exports.h"
-#include "EquipDesc.h" // EquipDescList
+#include "EquipDesc.h"
 
 // CPlayerTradeOffer -- retail sizeof 0x24, one per player while a trade is in progress.
 // Server.dll allocates two per trade in IServerImpl::InitiateTrade and keeps them in
@@ -48,20 +48,18 @@ public:
     // Common.dll 0xd2f40 (ICF-folded setter).
     void SetTargetOffer(CPlayerTradeOffer* offer);
 
-    // 0x06261dc0: the offered items, embedded at +0x10.
+    // The offered items, embedded at +0x10.
     EquipDescList& GetList();
-    // 0x062d1ad0.
     unsigned int GetSourcePlayerID();
-    // 0x0629fb90.
     CPlayerTradeOffer* GetTargetOffer();
 
 private:
-    unsigned int m_SourcePlayerID;        // +0x04
-    unsigned int m_TargetPlayerID;        // +0x08
-    CPlayerTradeOffer* m_TargetOffer;     // +0x0c
+    unsigned int m_SourcePlayerID;
+    unsigned int m_TargetPlayerID;
+    CPlayerTradeOffer* m_TargetOffer;
     // +0x10. Its allocator byte is copied by the copy ctor and not by operator=, as VC6's
     // std::list does.
-    EquipDescList m_List;                 // +0x10
-    unsigned long m_MoneyOffered;         // +0x1c
-    bool m_Accepted;                      // +0x20
+    EquipDescList m_List;
+    unsigned long m_MoneyOffered;
+    bool m_Accepted;
 };

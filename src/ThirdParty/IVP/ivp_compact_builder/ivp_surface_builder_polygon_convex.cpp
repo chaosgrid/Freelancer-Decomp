@@ -16,10 +16,11 @@
 
 #include "../ivp_utility/ivp_malloc.h" // IVP's 16-byte aligned block allocator (FUN_06343fc0)
 
-// FUN_0636da30: point_hash = new
+// point_hash = new
 // FPolygonPointHash(8); tetras = new IVP_Object_Polygon_Tetra(Templ), then
 // tetras->template_polygon = Templ (the tetra ctor cleared it); c_ledge = 0;
 // init_surface_manager_polygon().
+// Retail: 0x0636da30
 IVP_SurfaceBuilder_Polygon_Convex::IVP_SurfaceBuilder_Polygon_Convex(IVP_Template_Polygon* Templ)
     : tetras(nullptr)
     , c_ledge(nullptr)
@@ -95,7 +96,7 @@ IVP_SurfaceBuilder_Polygon_Convex::IVP_SurfaceBuilder_Polygon_Convex(IVP_Templat
     {
         IVP_Compact_Ledge_Generator Generator;
         const int32_t Size = Generator.prepare_compact_ledge(&Triangles);
-        Buffer = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(static_cast<unsigned>(Size), 0x10)); // FUN_06343fc0
+        Buffer = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(static_cast<unsigned>(Size), 0x10));
         std::memset(Buffer, 0, static_cast<size_t>(Size));
         Generator.generate_compact_ledge(Buffer);
     }
@@ -175,12 +176,12 @@ void IVP_SurfaceBuilder_Polygon_Convex::init_surface_manager_polygon()
     add_triangles_to_vector(&Triangles);
     IVP_Compact_Ledge_Generator Generator;
     const int32_t Size = Generator.prepare_compact_ledge(&Triangles);
-    IVP_Compact_Ledge* const Buffer = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(static_cast<unsigned>(Size), 0x10)); // FUN_06343fc0
+    IVP_Compact_Ledge* const Buffer = static_cast<IVP_Compact_Ledge*>(ivp_malloc_aligned(static_cast<unsigned>(Size), 0x10));
     Generator.generate_compact_ledge(Buffer);
     c_ledge = Buffer;
 }
 
-// FUN_0636e030.
+// Retail: 0x0636e030
 void IVP_SurfaceBuilder_Polygon_Convex::add_triangles_to_vector(IVP_U_Vector<IVP_Triangle>* Triangles)
 {
     for (IVP_Triangle* Triangle = tetras->triangles; Triangle != nullptr; Triangle = Triangle->next)

@@ -39,10 +39,10 @@ struct COMMON_API Rect
     // VC6 had none, and retail exports exactly the copy assignment.
     Rect& operator=(Rect const&) = default;
 
-    int Left;       // +0x00
-    int Top;        // +0x04
-    int RectWidth;      // +0x08
-    int RectHeight;     // +0x0C
+    int Left;
+    int Top;
+    int RectWidth;
+    int RectHeight;
 
     Rect();
     Rect(int inLeft, int inTop, int inWidth, int inHeight);
@@ -79,8 +79,8 @@ COMMON_API bool operator!=(Rect const& a, Rect const& b);
 // ============================================================================
 struct ViewRect
 {
-    int Left;       // +0x00
-    int Top;        // +0x04
+    int Left;
+    int Top;
     int Right;      // +0x08  inclusive: Left + Width - 1
     int Bottom;     // +0x0C  inclusive: Top + Height - 1
 };
@@ -111,7 +111,7 @@ COMMON_API int __cdecl PackMissionLogData(int type, FmtStr const* fmt, unsigned 
 
 class CTextRenderContext;
 class RenderDisplayList;
-// 0x06326600 -- the RDLX layout / line-breaking pass: walks Rdl's node list (a deque of list
+// The RDLX layout / line-breaking pass: walks Rdl's node list (a deque of list
 // frames, as retail), measuring, splitting, wrapping, justifying and positioning each line into
 // OutRdl, with a single-line "truncate with an ellipsis" mode gated by bSingleLine. The edge-case
 // trim when the ellipsis itself does not fit and the meaning of the return value are judgment

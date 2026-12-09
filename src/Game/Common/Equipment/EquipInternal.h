@@ -8,8 +8,8 @@
 
 #include "Common/Equip.h"
 #include "Common/Object.h"
-#include "DALib/DALib.h"            // DALib::g_Engine
-#include "EngBase/EngBase.h"        // EngineJointBlock
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "DACOM/CallDacomStricmp.h"
 
 namespace CmnCequip

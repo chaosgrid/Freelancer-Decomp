@@ -6,15 +6,15 @@
 #include "NNConfirm.h"
 
 #include "Common/Fonts/FontString.h"        // FontString (+0x28 m_LayoutGen, +0x30 m_MultiLine)
-#include "Common/Fonts/IDsStrings.h"        // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Common/Fonts/IDsStrings.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-#include "DACOM/DACOM.h"              // FDUMP
+#include "DACOM/DACOM.h"
 #include "Resources/StringIDs.h"
 
 #include <stdio.h>
@@ -27,8 +27,8 @@ CWinfactory<CNNConfirm> g_NNConfirmFactory("NN_Confirm");
 // Constants local to this file.
 namespace
 {
-    char const g_ConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp"; // 005d04a8
-    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp"; // 005d1e40
+    char const g_ConfirmFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    char const g_NNLoadSaveCpp[] = "E:\\FL\\Scratch\\Source\\Client\\nn\\NN_LoadSave.cpp";
 } // namespace
 
 CNNConfirm::CNNConfirm()
@@ -50,9 +50,9 @@ CNNConfirm::~CNNConfirm()
     Win3DSetKeyFocus(nullptr);
 }
 
+// Retail: 0x004883b0
 bool CNNConfirm::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004883b0.
     NNConfirmPayload const* const payload = static_cast<NNConfirmPayload const*>(data);
     wchar_t const* const question = payload->Text;
 
@@ -65,10 +65,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     m_Frame = CreateStaticControl("Confirm_deleteBox", g_ConfirmFrameMesh, &framePosition, nullptr,
                                 &zero, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, &zero);
 
-    float const ROW_OFFSET_Y = 0.05f;   // DAT_005cb88c
-    float const TEXT_OFFSET_X = 0.025f; // DAT_005d15b4
-    float const YES_OFFSET_X = 0.085f;  // DAT_005d1f84
-    float const NO_OFFSET_X = 0.13f;    // DAT_005d0434
+    float const ROW_OFFSET_Y = 0.05f;
+    float const TEXT_OFFSET_X = 0.025f;
+    float const YES_OFFSET_X = 0.085f;
+    float const NO_OFFSET_X = 0.13f;
 
     Vector const textPosition = {base[0] + TEXT_OFFSET_X, base[1] + ROW_OFFSET_Y, base[2]};
     m_Text = CreateTextControl("Confirm_delTxt", payload->Style, &textPosition, nullptr,
@@ -104,10 +104,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_NO);
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
-    Win3DSetKeyFocus(this);                        // FUN_0059d8c0
-    g_ModalCaptureCount = g_ModalCaptureCount + 1; // DAT_0067dccc
+    Win3DSetKeyFocus(this);
+    g_ModalCaptureCount = g_ModalCaptureCount + 1;
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNConfirm::Answer(unsigned yes)
@@ -118,11 +118,11 @@ void CNNConfirm::Answer(unsigned yes)
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x00488960
 void CNNConfirm::Draw()
 {
-    // FUN_00488960.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    CWinControl::Draw();            // FUN_005a0760
+    Win3DFlushBeforeOverlayDraw();
+    CWinControl::Draw();
 }
 
 bool CNNConfirm::ProcessMessage(unsigned msg, unsigned a, unsigned b)
@@ -169,9 +169,9 @@ intptr_t CNNConfirm::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x00488700
 bool CNNConfirm::OnEvent(unsigned msgID)
 {
-    // LAB_00488700.
     switch (msgID)
     {
     case USER_CANCEL:
@@ -193,7 +193,7 @@ namespace
     // The tail FUN_004889e0 and FUN_00488a80 share.
     CWin3D* RaiseConfirm(CWin3D* parent, NNConfirmPayload* payload)
     {
-        if (Win3DFindByClassName("NN_Confirm") != nullptr) // FUN_0059d9c0
+        if (Win3DFindByClassName("NN_Confirm") != nullptr)
             return nullptr;
         CWin3D* const created = WinFactoryCreate("NN_Confirm", "NN_Confirm", parent, payload);
         if (created == nullptr)
@@ -201,28 +201,28 @@ namespace
         CNNConfirm* const dialog = static_cast<CNNConfirm*>(created);
         Vector const zero = {0.0f, 0.0f, 0.0f};
         dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
-        dialog->CaptureMouse(); // slot 32
+        dialog->CaptureMouse();
         return created;
     }
 } // namespace
 
+// Retail: 0x004889e0
 CWin3D* NNConfirmOpen(CWin3D* parent, wchar_t const* text, char const* style)
 {
-    // FUN_004889e0.
     NNConfirmPayload payload;
     payload.Text = text;
     payload.Style = style;
     if (style == nullptr)
-        payload.Style = "ConfirmText"; // 005d2254
+        payload.Style = "ConfirmText";
     return RaiseConfirm(parent, &payload);
 }
 
+// Retail: 0x00488a80
 void NNConfirmOpenFormatted(CWin3D* parent, wchar_t const* name, char const* style)
 {
-    // FUN_00488a80.
     wchar_t format[0x400];
     wchar_t formatted[0x400];
-    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400); // FUN_004347e0
+    GetIDsStringWWithRawFallback(IDS_CONFIRM_DELETE_FORMAT, format, 0x400);
     swprintf(formatted, 0x400, format, name);
 
     // A null Style becomes "ConfirmPlayerText" (DAT_00611aec); retail's following

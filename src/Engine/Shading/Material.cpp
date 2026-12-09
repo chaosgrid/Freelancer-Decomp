@@ -79,7 +79,6 @@ namespace
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0, 0};
 
-    // LAB_06eb81e0.
     const unsigned long g_DetailMapTable_06ed1a9c[] = {
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, FALSE, 0, 0};
     const unsigned long g_DetailMapTable_06ed1abc[] = {
@@ -166,7 +165,8 @@ namespace
         D3DRS_LIGHTING, TRUE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
         D3DRS_SRCBLEND, D3DBLEND_ONE, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 
-    // FUN_06eb7120: one texture block, four calls in the original order.
+    // One texture block, four calls in the original order.
+    // Retail: 0x06eb7120
     void BindDetailTexture(IRenderPipeline* pipeline, const TexBlock& block,
                            unsigned long stage)
     {
@@ -773,7 +773,7 @@ void InitializeDetail2PassPropertySchema()
     InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
 }
 
-// LAB_06eb7ce0/7d00.
+// Retail: 0x06eb7ce0
 void DestroyDetailMapPropertySchema()
 {
     DestroyPropertyRecords(g_DetailMapPropertySchema, 13);
@@ -1183,7 +1183,7 @@ CDcDtEtMaterial::CDcDtEtMaterial() : m_SecondaryTextureEnabled(true) {}
 
 CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereReady(0)
 {
-    m_Scale = 1.025f; // 0x3F833333
+    m_Scale = 1.025f;
 }
 
 CBtDetailMapMaterial::CBtDetailMapMaterial()
@@ -1351,7 +1351,8 @@ namespace
 // Helpers local to this file.
 namespace
 {
-    // FUN_06eb35d0: vector reads write directly; optional count is in float elements.
+    // Vector reads write directly; optional count is in float elements.
+    // Retail: 0x06eb35d0
     Genresult ReadSinglePassVector(IFileSystem* fileSystem, const char* name,
                                    unsigned long count, void* out, unsigned long* outCount)
     {
@@ -1720,6 +1721,7 @@ Genresult DACOM_API CIllumDetailMapMaterial::ApplyVerify(void* /*Context*/, void
     return result;
 }
 
+// Retail: 0x06ebcf70
 Genresult DACOM_API CNullMaterial::ApplyVerify(void* /*Context*/, void* /*Extra*/)
 {
     return GR_OK;
@@ -2044,6 +2046,7 @@ Genresult DACOM_API CMaterial::Teardown(MaterialSubmitContext* context)
     return GR_OK;
 }
 
+// Retail: 0x06ec9560
 Genresult DACOM_API CNullMaterial::Teardown(MaterialSubmitContext* /*Context*/)
 {
     return GR_OK;
@@ -2266,7 +2269,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     const Transform& world = *submitContext->World;
     const Transform& view = *submitContext->View;
     if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
+        g_MathEngine = Create3DMathEngine();
     g_MathEngine->MulTransform(temporary, world, scaleTransform);
     const Transform scaledWorld = temporary;
     int state7 = 1;
@@ -2274,7 +2277,7 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
     if (state7 != 0)
     {
         if (g_MathEngine == nullptr)
-            g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
+            g_MathEngine = Create3DMathEngine();
         g_MathEngine->MulTransform(temporary, view, scaledWorld);
         const Transform modelview = temporary;
         m_Pipeline->SetModelview(&modelview);
@@ -2289,13 +2292,13 @@ Genresult CAtmosphereMaterial::SubmitAtmosphereLock(MaterialSubmitContext* conte
             submitContext->Inst, 0, &radius, &center);
     const float radiusOverScale = (float)((double)radius / m_Scale);
     if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
+        g_MathEngine = Create3DMathEngine();
     g_MathEngine->MulTransform(temporary, view, world);
     const Transform viewWorld = temporary;
     const Vector origin = {};
     Vector camera;
     if (g_MathEngine == nullptr)
-        g_MathEngine = Create3DMathEngine(); // FUN_06ed0b10
+        g_MathEngine = Create3DMathEngine();
     g_MathEngine->InverseTransform(camera, viewWorld, origin);
 
     // (X*X + Y*Y) + Z*Z; the double sqrt is compared before rounding to float.
@@ -2455,6 +2458,7 @@ Genresult DACOM_API CSinglePassMaterial::Submit(MaterialSubmitContext* context, 
     return result;
 }
 
+// Retail: 0x06eb3b90
 Genresult DACOM_API CMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                       unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                       unsigned long flags)
@@ -2462,6 +2466,7 @@ Genresult DACOM_API CMaterial::Submit(MaterialSubmitContext* context, unsigned l
     return SubmitKernel(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
+// Retail: 0x06ebcf80
 Genresult DACOM_API CNullMaterial::Submit(MaterialSubmitContext* /*Context*/, unsigned long /*PrimType*/, unsigned long /*Start*/,
                                           unsigned long /*Count*/, unsigned long /*IbStart*/, unsigned long /*IndexSpan*/,
                                           unsigned long /*Flags*/)
@@ -2469,6 +2474,7 @@ Genresult DACOM_API CNullMaterial::Submit(MaterialSubmitContext* /*Context*/, un
     return GR_OK;
 }
 
+// Retail: 0x06eb2d40
 Genresult DACOM_API CAtmosphereMaterial::Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start,
                                                 unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                                 unsigned long /*Flags*/)
@@ -2675,9 +2681,9 @@ Genresult DACOM_API CMaterial::SetName(const char* name)
     return GR_OK;
 }
 
+// Retail: 0x06eb1ac0
 Genresult DACOM_API CMaterial::GetName(char* out, unsigned long size)
 {
-    // LAB_06eb1ac0.
     if (m_InstanceName == nullptr)
         return GR_GENERIC;
     std::strncpy(out, m_InstanceName, size);
@@ -2694,6 +2700,7 @@ Genresult DACOM_API CMaterial::CopyClassName(char* out, unsigned long size)
     return GR_OK;
 }
 
+// Retail: 0x06eb1b40
 Genresult DACOM_API CMaterial::GetPassCount(int* out)
 {
     *out = 1;
@@ -2714,87 +2721,100 @@ Genresult DACOM_API CTwoDetailMapMaterial::GetPassCount(int* out)
     return GR_OK;
 }
 
+// Retail: 0x06eb80b0
 Genresult DACOM_API CMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = m_Alphablend ? 0xA : 8; // LAB_06eb80b0: SinglePass, g_EcEt, DetailMap
     return GR_OK;
 }
 
+// Retail: 0x06ebdfa0
 Genresult DACOM_API CSinglePassTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0x03 : 0x01; // LAB_06ebdfa0
+    *out = m_Alphablend ? 0x03 : 0x01;
     return GR_OK;
 }
 
+// Retail: 0x06ebdfa0
 Genresult DACOM_API CEcEtTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0x03 : 0x01; // LAB_06ebdfa0
+    *out = m_Alphablend ? 0x03 : 0x01;
     return GR_OK;
 }
 
+// Retail: 0x06eb6150
 Genresult DACOM_API CDcDtEtMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0x4A : 0x48; // LAB_06eb6150
+    *out = m_Alphablend ? 0x4A : 0x48;
     return GR_OK;
 }
 
+// Retail: 0x06eb6150
 Genresult DACOM_API CBtDetailMapMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0x4A : 0x48; // LAB_06eb6150
+    *out = m_Alphablend ? 0x4A : 0x48;
     return GR_OK;
 }
 
+// Retail: 0x06eb5590
 Genresult DACOM_API CBtDetailMapTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = m_Alphablend ? 0x43 : 0x41; // LAB_06eb5590
+    *out = m_Alphablend ? 0x43 : 0x41;
     return GR_OK;
 }
 
+// Retail: 0x06eb2b30
 Genresult DACOM_API CAtmosphereMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 0xA2;
     return GR_OK;
 }
 
+// Retail: 0x06ebb3e0
 Genresult DACOM_API CDetailMap2PassMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 0x48;
     return GR_OK;
 }
 
+// Retail: 0x06ebb3e0
 Genresult DACOM_API CTwoDetailMapMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 0x48;
     return GR_OK;
 }
 
+// Retail: 0x06eba700
 Genresult DACOM_API CFLightMapMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 0xA; // 06eba700: the alpha flag is ignored
     return GR_OK;
 }
 
+// Retail: 0x06eba700
 Genresult DACOM_API CNebulaMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 0xA; // 06eba700: the alpha flag is ignored
     return GR_OK;
 }
 
+// Retail: 0x06ebc950
 Genresult DACOM_API CNebulaTwoMaterial::GetRenderFlags(unsigned long* out)
 {
-    *out = 0x03; // 06ebc950
+    *out = 0x03;
     return GR_OK;
 }
 
+// Retail: 0x06ebcf60
 Genresult DACOM_API CNullMaterial::GetRenderFlags(unsigned long* out)
 {
     *out = 8;
     return GR_OK;
 }
 
+// Retail: 0x06eb1b50
 Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
 {
-    // LAB_06eb1b50.
     *outCount = GetParameterTable(nullptr);
     return GR_OK;
 }
@@ -2969,14 +2989,15 @@ const char* __thiscall CNebulaMaterial::ClassName() { return "Nebula"; }
 const char* __thiscall CNebulaTwoMaterial::ClassName() { return "NebulaTwo"; }
 const char* __thiscall CNullMaterial::ClassName() { return "NullMaterial"; }
 
+// Retail: 0x06eb1a00
 Genresult __thiscall CMaterial::InitializeFromDescriptor(void* /*Arg*/)
 {
     return GR_OK;
 }
 
+// Retail: 0x06eb2b10
 Genresult __thiscall CAtmosphereMaterial::InitializeFromDescriptor(void* /*Arg*/)
 {
-    // FUN_06eb2b10.
     m_AtmosphereReady = 1;
     return GR_OK;
 }
@@ -3197,6 +3218,7 @@ Genresult __thiscall CTwoDetailMapMaterial::StoreParameterValue(unsigned long in
     return GR_OK;
 }
 
+// Retail: 0x06ebc3f0
 unsigned long __thiscall CNebulaMaterial::GetParameterTable(void** outBase)
 {
     InitializeNebulaPropertySchema();
@@ -3205,6 +3227,7 @@ unsigned long __thiscall CNebulaMaterial::GetParameterTable(void** outBase)
     return 4;
 }
 
+// Retail: 0x06eba540
 unsigned long __thiscall CFLightMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeLightMapPropertySchema();
@@ -3222,6 +3245,7 @@ unsigned long __thiscall CAtmosphereMaterial::GetParameterTable(void** outBase)
     return 9;
 }
 
+// Retail: 0x06ebd410
 unsigned long __thiscall CSinglePassMaterial::GetParameterTable(void** outBase)
 {
     ShadingPropertyRecord* schema = GetSinglePassPropertySchema();
@@ -3230,6 +3254,7 @@ unsigned long __thiscall CSinglePassMaterial::GetParameterTable(void** outBase)
     return 10;
 }
 
+// Retail: 0x06eb8770
 unsigned long __thiscall CEcEtMaterial::GetParameterTable(void** outBase)
 {
     ShadingPropertyRecord* schema = GetEcEtPropertySchema();
@@ -3238,6 +3263,7 @@ unsigned long __thiscall CEcEtMaterial::GetParameterTable(void** outBase)
     return 5;
 }
 
+// Retail: 0x06eb5db0
 unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(void** outBase)
 {
     ShadingPropertyRecord* schema = GetDcDtEtPropertySchema();
@@ -3246,6 +3272,7 @@ unsigned long __thiscall CDcDtEtMaterial::GetParameterTable(void** outBase)
     return 9;
 }
 
+// Retail: 0x06eb4990
 unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeBtDetailPropertySchema();
@@ -3254,6 +3281,7 @@ unsigned long __thiscall CBtDetailMapMaterial::GetParameterTable(void** outBase)
     return 13;
 }
 
+// Retail: 0x06eb7ce0
 unsigned long __thiscall CDetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeDetailMapPropertySchema();
@@ -3262,6 +3290,7 @@ unsigned long __thiscall CDetailMapMaterial::GetParameterTable(void** outBase)
     return 13;
 }
 
+// Retail: 0x06eb67c0
 unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(void** outBase)
 {
     InitializeDetail2PassPropertySchema();
@@ -3270,6 +3299,7 @@ unsigned long __thiscall CDetailMap2PassMaterial::GetParameterTable(void** outBa
     return 13;
 }
 
+// Retail: 0x06eb93c0
 unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeIllumDetailPropertySchema();
@@ -3278,6 +3308,7 @@ unsigned long __thiscall CIllumDetailMapMaterial::GetParameterTable(void** outBa
     return 18;
 }
 
+// Retail: 0x06ebae00
 unsigned long __thiscall CMasked2DetailMapMaterial::GetParameterTable(void** outBase)
 {
     InitializeMaskedDetailPropertySchema();
@@ -3294,9 +3325,9 @@ unsigned long __thiscall CNullMaterial::GetParameterTable(void** outBase)
     return 0;
 }
 
+// Retail: 0x06eb1a00
 void* __thiscall CNullMaterial::GetParameterAddress(unsigned long /*Index*/)
 {
-    // FUN_06eb1a00.
     return nullptr;
 }
 
@@ -3326,6 +3357,7 @@ void* __thiscall CFLightMapMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06eb2a90
 void* __thiscall CAtmosphereMaterial::GetParameterAddress(unsigned long index)
 {
     switch (index)
@@ -3402,6 +3434,7 @@ void* __thiscall CDcDtEtMaterial::GetParameterAddress(unsigned long index)
     }
 }
 
+// Retail: 0x06eb4fd0
 void* __thiscall CBtDetailMapMaterial::GetParameterAddress(unsigned long index)
 {
     switch (index)

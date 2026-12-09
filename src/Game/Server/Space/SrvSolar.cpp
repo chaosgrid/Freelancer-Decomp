@@ -8,7 +8,7 @@
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
 #include "Server/Controller.h"
-#include "Server/CreateInfo.h" // Server_MathEngine (DAT_06d8d71c)
+#include "Server/CreateInfo.h"
 #include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
 #include <cmath>
 #include <windows.h>
@@ -27,7 +27,8 @@ CSrvSolar::~CSrvSolar()
     DestroyNotify();
 }
 
-// FUN_06d02c20. AddRef on Obj untested.
+// AddRef on Obj untested.
+// Retail: 0x06d02c20
 bool CSrvSolar::AttachExisting(CObject* obj)
 {
     m_Object = obj;

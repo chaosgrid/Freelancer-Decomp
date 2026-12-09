@@ -51,13 +51,14 @@ namespace
 
     float const FLASH_SECONDS = 0.7f;   // DAT_005d800c -- the hit amount and Draw's divisor
     float const FLASH_AHEAD = 0.35f;    // DAT_005d8008 -- FlashTowards' straight-ahead bonus
-    float const FLASH_MAX = 1.0f;       // DAT_005d8004
-    float const ALPHA_MAX = 0.8f;       // DAT_005d8010
+    float const FLASH_MAX = 1.0f;
+    float const ALPHA_MAX = 0.8f;
     double const QUADRANT_TURN = 0.39269909262657166; // DAT_005d8158, pi/8
-    double const INV255 = 0.00392156862745098;      // DAT_005c89c8
-    double const BYTE_SCALE = 255.0;                 // DAT_005c89c0
+    double const INV255 = 0.00392156862745098;
+    double const BYTE_SCALE = 255.0;
 
-    // FUN_004104c0 (cdecl) -- clamp to 0..255.
+    // Clamp to 0..255.
+    // Retail: 0x004104c0
     int ClampByte(int value)
     {
         if (value < 0)
@@ -188,6 +189,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00674a10
 CHUD_DamageIndicator* GetHUDDamageIndicator()
 {
     return g_HUDDamageIndicator;
@@ -197,10 +199,10 @@ CHUD_DamageIndicator* GetHUDDamageIndicator()
 // HUDDamageIndicatorPart
 // ============================================================================================
 
+// Retail: 0x004d72a0
 HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     : Flash(0.0f)
 {
-    // FUN_004d72a0.
     Holder.Construct();
     Holder.SetUserFloat(3, 1.0f);          // +0x20
     Holder.SetUserFloat(2, 1.0f);          // +0x1c
@@ -208,7 +210,7 @@ HUDDamageIndicatorPart::HUDDamageIndicatorPart(char const* path, float degrees)
     Holder.SetUserFloat(0, 1.0f);          // +0x14
     Holder.SetUserFloat(4, 1.0f);          // +0x24
     Holder.SetAnimOrArchIndex(-1);          // +0x10
-    Holder.LoadFromPath(path, 0, true); // FUN_0059ec80
+    Holder.LoadFromPath(path, 0, true);
     if (!Holder.HasInstance())
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: HUD_DamageIndicator is missing: %s.",
@@ -358,9 +360,9 @@ void CHUD_DamageIndicator::Draw()
     DrawPart(m_PartDeg90, colour);
 }
 
+// Retail: 0x004d6d40
 void CHUD_DamageIndicator::FlashFromPosition(Vector const* worldPos)
 {
-    // FUN_004d6d40.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -415,15 +417,15 @@ void CHUD_DamageIndicator::FlashAlongRay(Vector const* origin, Vector const* dir
     FlashTowards(&point);
 }
 
+// Retail: 0x004d6f00
 void CHUD_DamageIndicator::FlashTowardsPoint(Vector const* point, float /*Unused*/)
 {
-    // FUN_004d6f00.
     FlashTowards(point);
 }
 
+// Retail: 0x004d6f10
 void CHUD_DamageIndicator::FlashTowards(Vector const* point)
 {
-    // FUN_004d6f10.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {

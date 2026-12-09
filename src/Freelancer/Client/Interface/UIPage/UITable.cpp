@@ -85,6 +85,7 @@ Vector CUITable::RayToLocal(Vector const* ray) const
 // DAT_0067da00.
 CWinfactory<CUITable> g_UITableFactory("UITable");
 
+// Retail: 0x00597cd0
 CUITable::CUITable()
     : m_Width(0.0f)
     , m_Height(0.0f)
@@ -101,7 +102,6 @@ CUITable::CUITable()
     , m_DragEdge(0)
     , m_DragOffset(0.0f)
 {
-    // FUN_00597cd0.
     TransformSetIdentity(m_InverseTransform);
     for (int i = 0; i < 4; ++i)
     {
@@ -116,14 +116,14 @@ CUITable::CUITable()
     m_DefaultCursor = GetCursor();
 }
 
+// Retail: 0x00597ed0
 CUITable::~CUITable()
 {
-    // FUN_00597ed0.
 }
 
+// Retail: 0x00597ff0
 bool CUITable::SetColumnEdge(unsigned index, float x)
 {
-    // FUN_00597ff0
     if (index == 0 || m_ColumnEdges.empty() || index >= m_ColumnEdges.size())
         return false;
     unsigned const prev = index - 1;
@@ -146,9 +146,9 @@ bool CUITable::SetColumnEdge(unsigned index, float x)
     return true;
 }
 
+// Retail: 0x00598100
 bool CUITable::SetRowEdge(unsigned index, float y)
 {
-    // FUN_00598100
     if (index == 0 || m_RowEdges.empty() || index >= m_RowEdges.size())
         return false;
     unsigned const prev = index - 1;
@@ -175,9 +175,9 @@ bool CUITable::SetRowEdge(unsigned index, float y)
     return true;
 }
 
+// Retail: 0x00598210
 void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount)
 {
-    // FUN_00598210
     if (m_RowEdges.empty() || rowStart >= m_RowEdges.size())
         return;
     if (m_ColumnEdges.empty() || colStart >= m_ColumnEdges.size())
@@ -228,9 +228,9 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
     }
 }
 
+// Retail: 0x00598490
 bool CUITable::Create(CWin3D* newParent, void* data)
 {
-    // LAB_00598490
     CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
@@ -276,9 +276,9 @@ void CUITable::SetTransform(Transform const* newXform)
     Layout(0, 0, 0, 0);
 }
 
+// Retail: 0x00598850
 void CUITable::SetPosition(Vector const* newPosition)
 {
-    // LAB_00598850.
     Placement.translation = *newPosition;
     float w = 0.0f;
     Transform inverse;
@@ -287,9 +287,9 @@ void CUITable::SetPosition(Vector const* newPosition)
     Layout(0, 0, 0, 0);
 }
 
+// Retail: 0x005988c0
 void CUITable::Update()
 {
-    // LAB_005988c0.
     CWin3D::Update();
 
     if (Win3DGetCapture() == this && m_Dragging != 0)
@@ -378,9 +378,9 @@ void CUITable::Update()
     SetCursor(m_DefaultCursor);
 }
 
+// Retail: 0x00598c40
 void CUITable::Draw()
 {
-    // FUN_00598c40
     Win3DBindModelview(nullptr, &Placement);
     UITableSetDrawStates();
     if (m_Selected != 0)
@@ -413,9 +413,9 @@ void CUITable::Draw()
     Win3DEnd();
 }
 
+// Retail: 0x00599090
 bool CUITable::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_00599090
     if (event->Button == WIN3D_MOUSE_LEFT)
     {
         if (event->Action == WIN3D_MOUSE_PRESS)

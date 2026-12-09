@@ -9,7 +9,7 @@
 #include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
 #include "Common/Hardpoint.h"
-#include "Common/CmnMisc.h"    // malloc_strcpy / malloc_strfree
+#include "Common/CmnMisc.h"
 #include "Script.h"
 
 #include <cstdint>
@@ -40,7 +40,8 @@ namespace
 
 } // namespace
 
-// FUN_0044fbe0. Name is not cleared first: malloc_strcpy overwrites it.
+// Name is not cleared first: malloc_strcpy overwrites it.
+// Retail: 0x0044fbe0
 CThornComponent::CThornComponent(Csys const& scriptFrame, GFScript* inOwner,
                                  ThornEntitySnap const* desc)
     : m_EntityIndex(-1),
@@ -59,7 +60,7 @@ CThornComponent::~CThornComponent()
     MallocStrfree(&m_Name);
 }
 
-// LAB_004500d0 (RET 0xc).
+// Retail: 0x004500d0
 Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
 {
     unsigned char* base = reinterpret_cast<unsigned char*>(static_cast<ICompoundControl*>(this));
@@ -83,7 +84,7 @@ Genresult DACOM_API CThornComponent::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// LAB_00450180.
+// Retail: 0x00450180
 unsigned long DACOM_API CThornComponent::AddRef()
 {
     ++m_RefCount;
@@ -109,37 +110,50 @@ unsigned long DACOM_API CThornComponent::Release()
 // LAB_00454190 and LAB_0044fcc0 / fcd0 / fce0 / fcf0 answer 0xfffffff9; LAB_00451370 answers 0.
 
 Genresult DACOM_API CThornComponent::StartMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopMotion(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00451370
 Genresult DACOM_API CThornComponent::SetFloorHeight(float) { return GR_OK; }
+// Retail: 0x00451370
 Genresult DACOM_API CThornComponent::AdvanceTime(int) { return GR_OK; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::ConnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::DisconnectHardpoints(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::GetHardpointXform(int, char const*, Transform*)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
 
-// LAB_0044fcb0.
+// Retail: 0x0044fcb0
 Genresult DACOM_API CThornComponent::GetFloorHeight(float* outHeight)
 {
     *outHeight = 0.0f;
     return GR_OK;
 }
 
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetTransform(const Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::GetTransform(Transform*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 Genresult DACOM_API CThornComponent::StartSound(void*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopSound(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetAttenuation(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetPan(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetAttenuation(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPan(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::SetAudioProps(float const*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::GetAudioProps(float*, int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 Genresult DACOM_API CThornComponent::StartIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::StopIk(void*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::UpdateIk(void*, Vector*, Matrix*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 Genresult DACOM_API CThornComponent::SetPosition(const Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -166,7 +180,9 @@ Genresult DACOM_API CThornComponent::GetLight(void*) { return THORN_SLOT_NOT_IMP
 Genresult DACOM_API CThornComponent::GetDirection(Vector*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
 Genresult DACOM_API CThornComponent::Start() { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fcc0
 Genresult DACOM_API CThornComponent::StopEffect() { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::Tick(int) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetSparam(float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetSparam(float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
@@ -175,14 +191,19 @@ Genresult DACOM_API CThornComponent::SetOn(unsigned char) { return THORN_SLOT_NO
 Genresult DACOM_API CThornComponent::GetOn(unsigned char*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetColor(int const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetColor(int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::SetRange(float, float, float) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::SetRangeValue(const float*, const float*, const float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fcd0
 Genresult DACOM_API CThornComponent::GetRange(float*, float*, float*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::SetTableMode(unsigned char, unsigned int)
 {
     return THORN_SLOT_NOT_IMPLEMENTED;
 }
+// Retail: 0x0044fce0
 Genresult DACOM_API CThornComponent::GetTableMode(unsigned char*, unsigned int*) { return THORN_SLOT_NOT_IMPLEMENTED; }
+// Retail: 0x00454190
 Genresult DACOM_API CThornComponent::SetPacked(ThornFog8 const*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 Genresult DACOM_API CThornComponent::GetPacked(ThornFog8*) { return THORN_SLOT_NOT_IMPLEMENTED; }
 
@@ -205,7 +226,7 @@ void CThornComponent::SetFlags(unsigned char, unsigned char, unsigned char, unsi
 void CThornComponent::RefreshSound() {}
 bool CThornComponent::IsBackgroundSound() { return false; }
 
-// FUN_00450070.
+// Retail: 0x00450070
 bool CThornComponent::MatchesEntity(int inType, char const* inName) const
 {
     if (m_Reference != 0)
@@ -215,8 +236,9 @@ bool CThornComponent::MatchesEntity(int inType, char const* inName) const
     return std::strcmp(m_Name, inName) == 0;
 }
 
-// FUN_0044fdd0. The two summaries are destroy()ed A then B before their destructors run (B,
+// The two summaries are destroy()ed A then B before their destructors run (B,
 // then A).
+// Retail: 0x0044fdd0
 void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                               char const* hpB)
 {
@@ -252,8 +274,9 @@ void CThornComponent::ConnectEntityHardpoints(int indexA, char const* hpA, int i
     summaryB.Destroy();
 }
 
-// FUN_0044ff30. Same shape; the joint goes away through DALib::g_Engine slot 48 (+0xc0) with
+// Same shape; the joint goes away through DALib::g_Engine slot 48 (+0xc0) with
 // (instance B, instance A), and anything but 1 is reported.
+// Retail: 0x0044ff30
 void CThornComponent::DisconnectEntityHardpoints(int indexA, char const* hpA, int indexB,
                                                  char const* hpB)
 {
@@ -292,7 +315,7 @@ CThornReference::CThornReference(Csys const& scriptFrame, GFScript* inOwner,
 {
 }
 
-// LAB_00457c00.
+// Retail: 0x00457c00
 Genresult DACOM_API CThornReference::SetTransform(const Transform* transform12)
 {
     if (m_Target == nullptr)
@@ -300,7 +323,7 @@ Genresult DACOM_API CThornReference::SetTransform(const Transform* transform12)
     return m_Target->SetTransform(transform12);
 }
 
-// LAB_00457c20.
+// Retail: 0x00457c20
 Genresult DACOM_API CThornReference::GetTransform(Transform* outTransform12)
 {
     if (m_Target == nullptr)
@@ -308,7 +331,7 @@ Genresult DACOM_API CThornReference::GetTransform(Transform* outTransform12)
     return m_Target->GetTransform(outTransform12);
 }
 
-// LAB_00457bc0.
+// Retail: 0x00457bc0
 Genresult DACOM_API CThornReference::SetPosition(const Vector* position)
 {
     if (m_Target == nullptr)
@@ -316,7 +339,7 @@ Genresult DACOM_API CThornReference::SetPosition(const Vector* position)
     return m_Target->SetPosition(position);
 }
 
-// LAB_00457be0.
+// Retail: 0x00457be0
 Genresult DACOM_API CThornReference::SetOrientation(const Matrix* orient9)
 {
     if (m_Target == nullptr)
@@ -324,7 +347,7 @@ Genresult DACOM_API CThornReference::SetOrientation(const Matrix* orient9)
     return m_Target->SetOrientation(orient9);
 }
 
-// LAB_00453560.
+// Retail: 0x00453560
 Genresult DACOM_API CThornReference::GetPosition(Vector* outPosition)
 {
     if (m_Target == nullptr)
@@ -332,7 +355,7 @@ Genresult DACOM_API CThornReference::GetPosition(Vector* outPosition)
     return m_Target->GetPosition(outPosition);
 }
 
-// LAB_00453580.
+// Retail: 0x00453580
 Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
 {
     if (m_Target == nullptr)
@@ -340,13 +363,14 @@ Genresult DACOM_API CThornReference::GetOrientation(Matrix* outOrient9)
     return m_Target->GetOrientation(outOrient9);
 }
 
-// LAB_00450cd0 -- +0x6c = 0 (also the camera reference's slot 14).
+// +0x6c = 0 (also the camera reference's slot 14).
+// Retail: 0x00450cd0
 void CThornReference::Stop()
 {
     m_Target = nullptr;
 }
 
-// LAB_00453550.
+// Retail: 0x00453550
 InstanceIndex CThornReference::GetEngineInstance()
 {
     if (m_Target == nullptr)

@@ -146,10 +146,11 @@ namespace
     }
 } // namespace
 
-// 0x06ac9a30. Exponent is one limb. Below 2, Dest is replaced by the field one
+// Exponent is one limb. Below 2, Dest is replaced by the field one
 // (Context+0x451) or by Base, and the return is 0. Otherwise the bits below the
 // top pair walk a 2-bit window. The return is squares plus multiplies, including
 // when Dest is null and the limb calls are skipped.
+// Retail: 0x06ac9a30
 int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, unsigned int* dest, unsigned int* context)
 {
     unsigned int multiplyCount = 0;
@@ -281,15 +282,16 @@ int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, 
     return (int)(multiplyCount + squareCount);
 }
 
-// 0x06aca450.
+// Retail: 0x06aca450
 void __stdcall Movie_FillByteBuffer(unsigned char* buffer, unsigned int byteCount)
 {
     GenerateRngBytes(0, 0, buffer, byteCount);
 }
 
-// 0x06aca890. Dispatch[0] is the width, [1] the halving count, [2] the width-product
+// Dispatch[0] is the width, [1] the halving count, [2] the width-product
 // index. The first call uses 3^Halvings. Each later step folds Product with one
 // power, walking Dispatch[2] upward and the power table downward.
+// Retail: 0x06aca890
 void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail, unsigned int* right, unsigned int* rightTail, unsigned int* product, unsigned int* dispatch)
 {
     unsigned int halvings = dispatch[1];
@@ -469,7 +471,7 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
     }
 }
 
-// 0x06aca920. Karatsuba recombination, one block per group, blocks ascending
+// Karatsuba recombination, one block per group, blocks ascending
 // 3*SlotWords limbs apart. A block holds three products SlotWords limbs apart:
 // P0 = Low*Low', P1 = High*High', P2 = |Low-High|*|Low'-High'|, each 2*Half
 // limbs. It is rewritten in place to the 4*Half-limb product
@@ -480,6 +482,7 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
 // stop after Half/2 limbs in the paired loop, after Half limbs in the unrolled
 // Half 3 / 4 bodies retail uses when SlotWords is exactly 2*Half. The paired
 // loop does nothing for an odd Half.
+// Retail: 0x06aca920
 void __stdcall Movie_FoldPartialProducts(unsigned int* products, unsigned int half, unsigned int groups,
                                          unsigned int slotWords, unsigned char* signLeft,
                                          unsigned char* signRight)
@@ -513,11 +516,12 @@ void __stdcall Movie_FoldPartialProducts(unsigned int* products, unsigned int ha
     }
 }
 
-// 0x06acb0a0. Karatsuba split, one block per trip, blocks walked downward from
+// Karatsuba split, one block per trip, blocks walked downward from
 // Top, 3*Stride limbs each. A block's 2*Half-limb operand becomes three slots
 // Stride limbs apart: Low stays, High moves up to the second slot (top limb
 // first), and |Low - High| goes to the third. Signs[trip], counted from the
 // lowest block, is 0xff when Low < High, else 0.
+// Retail: 0x06acb0a0
 void __stdcall Movie_SubtractHalves(unsigned int* top, unsigned int half, unsigned int blocks,
                                     unsigned int stride, unsigned char* signs)
 {

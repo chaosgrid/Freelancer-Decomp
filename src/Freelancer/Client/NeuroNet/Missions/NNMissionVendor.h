@@ -32,8 +32,8 @@
 #include "Common/Graphics/SwappedMaterial.h"
 #include "Interface/WinControl.h"
 
-#include "Common/FmtStr.h" // FmtStr
-#include "Server/Pub.h"    // MVEmptyReason
+#include "Common/FmtStr.h"
+#include "Server/Pub.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -62,11 +62,11 @@ public:
     // FUN_0048b510 (FUN_0048b4f0 the scalar deleting wrapper).
     ~CNNMissionVendor() override;
 
-    // slot 9 LAB_0048b6e0 (RET 8) -- every control, the offers, Win3D's Create last.
+    // Every control, the offers, Win3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_0048d440 -- Win3D's Update, then a close requested by OnAcceptResult.
+    // Win3D's Update, then a close requested by OnAcceptResult.
     void Update() override;
-    // slot 13 FUN_0048d360 -- row layers and the two frame columns, then WinControl's Draw.
+    // Row layers and the two frame columns, then WinControl's Draw.
     void Draw() override;
     // slot 42 LAB_0048c460 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), scroll (0x3e),
     // close (0x4e); returns 0.
@@ -130,11 +130,11 @@ private:
 private:
     // FUN_0048c770 -- copy the current base's offers, rows from the top, select offer 0.
     void LoadOffers();
-    // FUN_0048c8a0 -- fill the five rows from m_ScrollOffset.
+    // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
-    // FUN_0048cce0 -- the selected offer's texts (or m_StatusText), then UpdateVideo.
+    // The selected offer's texts (or m_StatusText), then UpdateVideo.
     void ShowSelected();
-    // FUN_0048d140 -- the selected offer's texture in the video window and its icon.
+    // The selected offer's texture in the video window and its icon.
     void UpdateVideo();
     // Port-only helper for the sequence inlined at 0x0048b593 and 0x0048d17c: the string
     // cleared, the swap released, the string cleared again, the swap's fields zeroed.

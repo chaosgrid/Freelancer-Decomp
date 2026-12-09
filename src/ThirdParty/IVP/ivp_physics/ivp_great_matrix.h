@@ -36,13 +36,12 @@ class IVP_Great_Matrix_Many_Zero
 {
 public:
     float  MatrixEps;      // +0x00 (ctor: 1e-9, 0x3089705f)
-    int    Columns;        // +0x04
+    int    Columns;
     int    AlignedRowLen;  // +0x08 row stride in floats (multiple of 4)
     float* MatrixValues;   // +0x0C Columns rows of AlignedRowLen floats
     float* DesiredVector;  // +0x10 right-hand side (overwritten by the solve)
-    float* ResultVector;   // +0x14
+    float* ResultVector;
 
-    // 06366400
     IVP_Great_Matrix_Many_Zero();
 
     // 06366070: 1 if Desired[Row] <= |Desired[Row] * 1e-5| + Row . Result.
@@ -69,7 +68,6 @@ public:
     void MultAlignedMatrix();
 };
 
-// Retail size 0x2c.
 class IVP_Incr_L_U_Matrix
 {
 public:
@@ -115,40 +113,39 @@ public:
     void SubtractRowL(int Src, int Dst, float Factor);
 };
 
-// Retail size 0xf8.
 class IVP_Linear_Constraint_Solver
 {
 public:
-    float  SolverEps;             // +0x00 1e-7
-    float  GaussEps;              // +0x04 1e-7
+    float  SolverEps;
+    float  GaussEps;
     float  TestEps;               // +0x08 SolverEps * 1000
-    float  MaxStepLen;            // +0x0C 10000
+    float  MaxStepLen;
     float* FullA;                 // +0x10 NVariables rows, AlignedSize stride
-    float* FullB;                 // +0x14
+    float* FullB;
     float* Residual;              // +0x18 = LuMatrix.TempVec
-    float* FullX;                 // +0x1C
-    float* DeltaF;                // +0x20
-    float* Accel;                 // +0x24
-    float* DeltaAccel;            // +0x28
-    float* ResetX;                // +0x2C
-    float* ResetAccel;            // +0x30
+    float* FullX;
+    float* DeltaF;
+    float* Accel;
+    float* DeltaAccel;
+    float* ResetX;
+    float* ResetAccel;
     int*   ActivesInactivesIgnored; // +0x34 permutation: [0,RActives) actives, [RActives,IgnoredPos) inactives
     int*   VariableIsFoundAt;     // +0x38 inverse permutation
-    int    NVariables;            // +0x3C
-    int    AlignedSize;           // +0x40
-    int    RActives;              // +0x44
-    int    AlignedSubSize;        // +0x48
-    int    IgnoredPos;            // +0x4C
+    int    NVariables;
+    int    AlignedSize;
+    int    RActives;
+    int    AlignedSubSize;
+    int    IgnoredPos;
     int    Field_0x50;            // +0x50 zeroed by InitAndSolveLc, never read in this cluster
     int    SubSolverCalls;        // +0x54 incremented each time the Gauss sub-solver is used
-    int    FirstPermuteIndex;     // +0x58
-    int    SecondPermuteIndex;    // +0x5C
-    int    FirstPermuteInactive;  // +0x60
-    int    SecondPermuteInactive; // +0x64
+    int    FirstPermuteIndex;
+    int    SecondPermuteIndex;
+    int    FirstPermuteInactive;
+    int    SecondPermuteInactive;
     int    SubSolverStatus;       // +0x68 0 = LU valid, 1 = refactor pending, 2 = LU failed
-    IVP_Incr_L_U_Matrix        LuMatrix;     // +0x6C
-    IVP_Great_Matrix_Many_Zero LuSubSolver;  // +0x98
-    IVP_Great_Matrix_Many_Zero FullAMatrix;  // +0xB0
+    IVP_Incr_L_U_Matrix        LuMatrix;
+    IVP_Great_Matrix_Many_Zero LuSubSolver;
+    IVP_Great_Matrix_Many_Zero FullAMatrix;
     IVP_Great_Matrix_Many_Zero Field_0xC8;   // +0xC8 constructed (06368677) but unused by this cluster
     IVP_Great_Matrix_Many_Zero SubSolverMat; // +0xE0 eps/buffers set by InitAndSolveLc, no reader in this cluster
 

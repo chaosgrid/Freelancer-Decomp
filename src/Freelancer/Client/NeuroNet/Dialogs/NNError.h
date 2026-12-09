@@ -33,16 +33,11 @@ public:
     // Inlined into FUN_004748f0: WinControl ctor, FUN_0042d6c0, ++DAT_0067dccc. No field of its
     // own is written before Create.
     CNNError();
-    // FUN_00472520
     ~CNNError() override;
 
-    // slot 9 FUN_004725b0
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 FUN_00488960
     void Draw() override;
-    // slot 20 LAB_00472940
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // slot 42 LAB_00472880
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face, LAB_004727f0
@@ -51,7 +46,7 @@ public:
     CNNTextControl* GetText() const { return m_Text; }
     CNNTextControl* GetTitle() const { return m_Title; }
 
-    // FUN_00473c00 (cdecl) -- unless one is registered, build an NN_Error under Parent, centre it,
+    // Unless one is registered, build an NN_Error under Parent, centre it,
     // hide the title (flags &= 0xfc), set the explanation to Ids and capture the mouse. Returns at
     // once.
     static void Open(unsigned ids, CWin3D* parent);
@@ -67,11 +62,11 @@ public:
     static bool RunModalMessage(char const* message);
 
 private:
-    unsigned char m_CursorDrawFlag; // +0x330
-    CNNTextControl* m_Text;           // +0x334
-    CWinControl* m_OkayButton;        // +0x338
-    CWinControl* m_OkayText;          // +0x33c
-    CNNTextControl* m_Title;          // +0x340
+    unsigned char m_CursorDrawFlag;
+    CNNTextControl* m_Text;
+    CWinControl* m_OkayButton;
+    CWinControl* m_OkayText;
+    CNNTextControl* m_Title;
 
 private:
     // The dismiss sequence retail inlines three times: DAT_0066dc04 = 0, the

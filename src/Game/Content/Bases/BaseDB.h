@@ -11,11 +11,11 @@
 
 #pragma once
 
-#include "Common/INIReader.h"      // Vector
+#include "Common/INIReader.h"
 #include "Common/Watchable.h"
-#include "Common/FixedString.h"  // TString
+#include "Common/FixedString.h"
 #include "Core/ContentRef.h" // CContentRefObject (vtable 06fb43f8)
-#include "NPCs/NpcArchetypes.h"        // NpcCharacterDesc
+#include "NPCs/NpcArchetypes.h"
 #include "BarCharacters.h"     // BaseRoomState, BarScene, BarCharacterDesc (CContentBase members)
 
 #include <cstdio>
@@ -202,7 +202,7 @@ extern bool g_BaseMissionTypesInMultiplayer;
 // cargo generator FUN_06f36050 (Cargo.cpp).
 struct BaseCommodity
 {
-    unsigned int GoodID;        // +0x00
+    unsigned int GoodID;
     // +0x04: 1 for a good for sale; pub::Market::GetMinInventory for a good in demand.
     unsigned int Count;
 };
@@ -216,17 +216,17 @@ struct CContentBase : public CCommReferrable
     explicit CContentBase(unsigned int const* inBaseID);
 
 
-    unsigned int BaseID;                                // +0x48
+    unsigned int BaseID;
     int Diff = 10;                                      // +0x4c [mBase] "diff"
     int LoadCount = 0;                                  // +0x50 FUN_06eaa820 runs once
     unsigned int LocalFaction = 0xffffffff;             // +0x54 [mBase] "local_faction"
-    std::vector<BaseFaction> Factions;                 // +0x58 [BaseFaction]
+    std::vector<BaseFaction> Factions;
     int VendorOffersMin = 0;                            // +0x68 [MVendor] num_offers[0]
     int VendorOffersMax = 0;                            // +0x6c [MVendor] num_offers[1]
     std::map<unsigned int, BaseRoomState> RoomStates;  // +0x70 key = room id
     std::map<unsigned int, BaseNpc> Npcs;              // +0x84 [GF_NPC], key = nickname id
     std::list<BarScene> BarScenes;                     // +0x98 CreateBarScene appends
-    std::vector<BaseRoom> Rooms;                       // +0xa4 [mRoom]
+    std::vector<BaseRoom> Rooms;
 
     // FUN_06eaa820 (thiscall, RET 4): the rest of this base's mbases.ini section
     // ([MVendor], [GF_NPC], [mRoom] up to the next [mBase]), once per base.

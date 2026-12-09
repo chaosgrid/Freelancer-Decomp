@@ -1,22 +1,22 @@
 // The bar characters, their offers and the bar scenes declared in BarCharacters.h, and the
 // offer choice of a GF_NPC (BaseNpc::ChooseOffer).
 //
-// Retail: Content.dll, TU17 (06ea7750-06eb2670).
+// Retail: Content.dll.
 
 #include "BarCharacters.h"
 
-#include "BaseDB.h"              // CContentBase, BaseNpc
-#include "BaseSupport.h"         // RefreshMissionVendorOffers
+#include "BaseDB.h"
+#include "BaseSupport.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/RandomIndex.h"
-#include "NPCs/FactionProps.h"         // GetFactionHostileGroups (TU48 FUN_06f50e10)
-#include "GenericScripts.h"      // PickFidgetScript
-#include "MissionVendorOffers.h" // CreateBarMissionOffer (TU35 FUN_06f041c0)
+#include "NPCs/FactionProps.h"
+#include "GenericScripts.h"
+#include "MissionVendorOffers.h"
 #include "RandomMissions/RandomMission.h"       // CRandomMissionLoader
-#include "RandomMissions/RandomMissionGen.h"    // RoundRmMoney (TU44 FUN_06f35b50)
-#include "RTCScripts.h"          // CharacterEncounter (TU23)
+#include "RandomMissions/RandomMissionGen.h"
+#include "RTCScripts.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/ScriptBehavior.h"     // CharacterBehaviorDescription
+#include "Common/ScriptBehavior.h"
 #include "Server/Pub.h"
 
 #include <cstdint>
@@ -24,7 +24,7 @@
 #include <cstring>
 #include <utility>
 
-int g_BarCharacterCount = 0;     // DAT_06fceec4
+int g_BarCharacterCount = 0;
 
 // Types and helpers local to this file.
 namespace
@@ -277,7 +277,7 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         if ((unsigned int)cash < (unsigned int)Know->Price)
             return false;
         pub::Player::AdjustCash(state->GetPlayerID(), -Know->Price);
-        state->AddRumor((unsigned int)Know->InfoIDs);       // FUN_06f48db0
+        state->AddRumor((unsigned int)Know->InfoIDs);
         return true;
     }
 
@@ -288,12 +288,12 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
         BarMissionOfferData const* data = &missionOffer->GetData();
         FmtStr unused;
         FindContentPlayerState(state->GetPlayerID());                            // result unused
-        if (state->GetGroupLiveMission() == 0)                               // FUN_06f487d0
+        if (state->GetGroupLiveMission() == 0)
         {
             unsigned int controller = pub::Controller::Create(
                 "content.dll", data->Type.Data, data->Mission, pub::Controller::ABOVE_NORMAL);
             state->JoinMissionAsGroup(controller, state->GetBaseRecord()->BaseID,
-                                      &character->Nickname, false, 0);     // FUN_06f488b0
+                                      &character->Nickname, false, 0);
             pub::Controller::MissionResponseMessage msg;
             msg.OfferID = controller;
             msg.Kind = pub::Controller::MISSION_OFFER_CONTROLLER;
@@ -314,8 +314,8 @@ bool BarOffer::Accept(CContentPlayerState* state, BarCharacter* character)
             return false;
         pub::Player::AdjustCash(state->GetPlayerID(), -bribe->Price);
         ApplyFactionReputationChange(state->GetReputation(), bribe->Discount, bribe->Group,
-                                     true);                                // FUN_06f50c50
-        RefreshMissionVendorOffers(state);                                  // FUN_06eb55c0
+                                     true);
+        RefreshMissionVendorOffers(state);
         return true;
     }
 
@@ -395,7 +395,7 @@ int BaseRoomState::CountCharacters(unsigned int playerID) const
 BarCharacterList::iterator CContentBase::AddBarCharacter(BarCharacterDesc const* desc)
 {
     BarCharacter character;
-    character.Create(desc);                                             // FUN_06ea7d20
+    character.Create(desc);
     std::map<unsigned int, BaseRoomState>::iterator state =
         RoomStates.insert(std::pair<unsigned int const, BaseRoomState>(desc->RoomID,
                                                                         BaseRoomState())).first;
@@ -495,7 +495,7 @@ void BarScene::Release(std::vector<RTCScriptRole> const* keepRoles)
 int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int playerID,
                                  unsigned int controllerID)
 {
-    int const sceneID = g_BarSceneNextID++;                                  // DAT_06fce2f8
+    int const sceneID = g_BarSceneNextID++;
 
     BarScene scene;
     scene.Base = this;
@@ -504,7 +504,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     scene.RoomID = script->LocationID;
     g_BarSceneBases.insert(std::pair<int const, CContentBase*>(sceneID, this));
 
-    CharacterBehaviorDescription behavior;                                  // FUN_06eac990
+    CharacterBehaviorDescription behavior;
     behavior.Autoplay = (unsigned char)script->Autoplay;
     behavior.LocationID = (int)script->LocationID;
     behavior.RtcID = script->SequenceID;
@@ -514,7 +514,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
 
     // greet..offer (1, 0, 2, 3) paired with 0, then decision 1, accept 2, decline 3 --
     // seven inlined copies of FUN_06f01ab0 in retail.
-    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);            // FUN_06ed4470
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_WALKUP), SCRIPT_ENTRY_PLAIN);
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_GREET), SCRIPT_ENTRY_PLAIN);
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACTION), SCRIPT_ENTRY_PLAIN);
     behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_OFFER), SCRIPT_ENTRY_PLAIN);
@@ -542,8 +542,8 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
     for (std::vector<int>::const_iterator spot = script->ReservedSpots.begin();
          spot != script->ReservedSpots.end(); ++spot)
     {
-        roomState->AddLock(playerID, *spot);                                // FUN_06eac1c0
-        scene.Placements.push_back(*spot);                                  // FUN_06eb5770
+        roomState->AddLock(playerID, *spot);
+        scene.Placements.push_back(*spot);
     }
 
     int const roleCount = (int)script->Roles.size();
@@ -565,7 +565,7 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
         else
         {
             // The description from the role's specific NPC record.
-            BarCharacterDesc desc;                                         // FUN_06ea7bf0 inlined
+            BarCharacterDesc desc;
             NpcCharacterDesc const* npc = role->Character;
             desc.PlayerID = playerID;
             desc.IndividualName = npc->IndividualName;
@@ -583,12 +583,12 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             desc.RoomID = script->LocationID;
             desc.Voice = npc->Voice;
             desc.Placement = role->Spot;
-            desc.Role = role->Role.Data;                                    // FUN_06ead6c0
-            desc.Fidget = role->Fidget.c_str();                             // FUN_06ead640
+            desc.Role = role->Role.Data;
+            desc.Fidget = role->Fidget.c_str();
 
             // AddBarCharacter (FUN_06ea9340) inlined, via operator[] here.
             BarCharacter newCharacter;
-            newCharacter.Create(&desc);                                     // FUN_06ea7d20
+            newCharacter.Create(&desc);
             behavior.StringArray[index] = role->Role.Data;
             behavior.IDArray[index] = newCharacter.CharacterID;
             BaseRoomState& state = RoomStates[script->LocationID];
@@ -603,11 +603,11 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
             // dropped.
             unsigned long const handle = pub::GF::CharacterBehaviorCreate(behavior);
             character->Offer = BarOffer();
-            character->SetBehavior(handle);                                 // FUN_06ea7ce0 inlined
+            character->SetBehavior(handle);
         }
         else if (character->Offer.Kind == BAR_OFFER_NONE)
         {
-            character->SetBehavior(0xffffffff);                             // FUN_06ea7ce0 inlined
+            character->SetBehavior(0xffffffff);
         }
         scene.Characters.insert(scene.Characters.begin(), character);
     }
@@ -624,7 +624,7 @@ void CContentBase::RemoveBarScene(int sceneID, std::vector<RTCScriptRole> const*
     {
         if (scene->SceneID == sceneID)
         {
-            scene->Release(keepRoles);          // FUN_06eac2f0
+            scene->Release(keepRoles);
             BarScenes.erase(scene);
             break;
         }
@@ -715,7 +715,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         BarOfferChoice choice;
         choice.Kind = BAR_OFFER_RUMOR;
         choice.Weight = (float)(int)bestRumor;
-        choices.insert(choices.end(), 1, choice);                  // FUN_06f96770
+        choices.insert(choices.end(), 1, choice);
     }
 
     if (choices.empty())
@@ -741,7 +741,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
 
         BarMissionOfferData offerData;
         if (CreateBarMissionOffer(&*mission, player, player->GetBaseRecord()->BaseID,
-                                  Desc.Affiliation, &offerData))                 // FUN_06f041c0
+                                  Desc.Affiliation, &offerData))
         {
             out->Kind = BAR_OFFER_MISSION;
             out->Object = new CBarMissionOffer(&offerData);
@@ -772,7 +772,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
         // 10.0 = DAT_06fb4438.
         double const cost = (double)(unsigned int)pick->Cost;
         bribe->Price = (int)(cost * bribe->Discount * 10.0);
-        bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price); // FUN_06f35b50
+        bribe->Price = (int)RoundRmMoney((unsigned int)bribe->Price);
         bribe->Group = pick->Group;
         bribe->TextIDs = pick->TextIDs;
         GetFactionHostileGroups(bribe->Group, bribe->IDs, 3);
@@ -805,7 +805,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
     case BAR_OFFER_RUMOR:
     {
         std::vector<BarRumorChoice> rumorChoices;
-        rumorChoices.reserve(Rumors.size());                         // FUN_06ef7860
+        rumorChoices.reserve(Rumors.size());
         for (std::vector<BaseNpcRumor>::const_iterator it = Rumors.begin(); it != Rumors.end();
              ++it)
         {
@@ -816,7 +816,7 @@ void BaseNpc::ChooseOffer(BarOffer* out, CContentPlayerState* player) const
             BarRumorChoice choice;
             choice.Rumor = &*it;
             choice.Weight = (float)(double)(unsigned int)weight;
-            rumorChoices.insert(rumorChoices.end(), choice);    // FUN_06f537a0
+            rumorChoices.insert(rumorChoices.end(), choice);
         }
         std::vector<BarRumorChoice>::const_iterator rumor = PickWeighted(rumorChoices);
         out->Rumor = (rumor != rumorChoices.end()) ? rumor->Rumor : nullptr;

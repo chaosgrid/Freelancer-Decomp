@@ -15,29 +15,28 @@ struct ServerInfo;
 class CServerFilter  // retail: ServerFilter
 {
 public:
-    // FUN_005628e0.
     CServerFilter();
 
     // FUN_00562930 (RET 4) -- every field from +0x04 on; the vftable stays.
     CServerFilter& operator=(CServerFilter const& other);
 
-    // slot 0 FUN_00562990 (RET 4) -- false as soon as one enabled criterion fails. The ping and
+    // False as soon as one enabled criterion fails. The ping and
     // version ranges compare unsigned.
     virtual bool Match(ServerInfo const& server) const;
 
 
-    unsigned char FilterPing;      // +0x04
-    unsigned char FilterKnown;     // +0x05
-    unsigned char FilterVersion;   // +0x06
-    unsigned char FilterAllowNewPlayers;   // +0x07
-    unsigned char FilterPassword;  // +0x08
-    unsigned char FilterLan;   // +0x09
-    unsigned PingMin;               // +0x0c -- 0
-    unsigned PingMax;               // +0x10 -- 1000
-    unsigned char KnownLogin;       // +0x14 -- 1
-    unsigned VersionMin;            // +0x18 -- DAT_0067ecb8
-    unsigned VersionMax;            // +0x1c -- DAT_0067ecb8
-    unsigned char AllowNewPlayers;          // +0x20 -- 1
-    unsigned char Password;         // +0x21 -- 0
-    unsigned char Lan;          // +0x22 -- 1
+    unsigned char FilterPing;
+    unsigned char FilterKnown;
+    unsigned char FilterVersion;
+    unsigned char FilterAllowNewPlayers;
+    unsigned char FilterPassword;
+    unsigned char FilterLan;
+    unsigned PingMin;
+    unsigned PingMax;
+    unsigned char KnownLogin;
+    unsigned VersionMin;
+    unsigned VersionMax;
+    unsigned char AllowNewPlayers;
+    unsigned char Password;
+    unsigned char Lan;
 };

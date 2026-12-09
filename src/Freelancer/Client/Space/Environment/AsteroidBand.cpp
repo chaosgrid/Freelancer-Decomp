@@ -109,7 +109,7 @@ void AsteroidBand::ApplyTints(ColorRGB const* diffuse, ColorRGB const* ambient)
     m_TintedAmbient.b = ClampTintUpper(cs->b * ambient->b);
 }
 
-// FUN_0054dab0
+// Retail: 0x0054dab0
 void AsteroidBand::SetAmbientIncrease(ColorRGB const* rgb)
 {
     m_AmbientIncrease.r = rgb->r;
@@ -194,9 +194,10 @@ void AsteroidBand::ParseINI(INIReader& reader, ShapeDB* shapes)
     } while (reader.ReadValue());
 }
 
-// FUN_0054c600 -- free the band's particles and pieces; both pointers and both counts
+// Free the band's particles and pieces; both pointers and both counts
 // cleared. No null test of the band, as retail: the callers (the field destructor and
 // ClearExclusionBands after a null test, and the embedded +0xfc band) never pass null.
+// Retail: 0x0054c600
 void AsteroidBand::FreeRingMesh()
 {
     operator delete(m_Particles);

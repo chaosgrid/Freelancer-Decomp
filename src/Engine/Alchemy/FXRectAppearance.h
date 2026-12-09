@@ -32,7 +32,7 @@ namespace AlchemyImpl
         // Outer +0x14 (FUN_06238780), +0x8C (FUN_06238280). See the .cpp.
         Genresult DACOM_API UpdateNode(float dt) override;
         Genresult DACOM_API GetBoundingSphere(float* outSphere) override;
-        // FUN_0623b2c0, outer +0xA8: fixed unsupported result, no side effects.
+        // Outer +0xA8: fixed unsupported result, no side effects.
         Genresult DACOM_API Pad42() override { return (Genresult)0xfffffff9; }
 
         // Outer +0xD0 LAB_0623b2f0 / +0xD4 LAB_0623b310.
@@ -47,7 +47,7 @@ namespace AlchemyImpl
         void CreatePropertySet() override;
 
     private:
-        // FUN_06238a70: one node-local quad per particle into the open draw context.
+        // One node-local quad per particle into the open draw context.
         void FillGeometry();
     };
 

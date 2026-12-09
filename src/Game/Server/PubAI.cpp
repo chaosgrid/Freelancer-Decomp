@@ -6,7 +6,7 @@
 
 #include "Server/Pub.h"
 #include "Server/PlayerDB.h"
-#include "Common/PathfindManager.h" // PathfindManager (pub::AI::SubmitState)
+#include "Common/PathfindManager.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
@@ -27,7 +27,7 @@
 #include "Common/PubStateGraph.h"
 #include "X86Math/X86Math.h"      // CI3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "RPC/IClientArgs.h"
 #include "SaveGame.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
 #include "Common/AsteroidSystem.h"
 #include "ServerInternal.h"
@@ -469,6 +469,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
     g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->GetOwnerPlayer(), ids);   // +0xb4
 }
 
+// Retail: 0x06d5d7a0
 SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset) {
     CSrvGameObject* ship = Server_LookupLiveObject(shipFlid);
     if (ship == nullptr) return FORMATION_RTYPE_NOT_FOUND;

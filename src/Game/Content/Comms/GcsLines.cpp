@@ -8,20 +8,20 @@
 
 #include "GcsInternal.h"
 
-#include "Bases/BaseDB.h"             // FindContentBaseInfo (FUN_06eac0c0)
-#include "NPCs/ContentShipBase.h"            // CContentShipBase
-#include "Common/Archetype.h"         // OBJ_SHIP_MASK
+#include "Bases/BaseDB.h"
+#include "NPCs/ContentShipBase.h"
+#include "Common/Archetype.h"
 #include "Common/IObjInspect.h"      // TERM_*
-#include "Core/ContentPlayerState.h"  // FindContentPlayerState, FindContentPlayerStateByShip (FUN_06f49bc0)
-#include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220)
+#include "Core/ContentPlayerState.h"
+#include "SpaceSupport/ShipFormations.h"
 #include "Core/RandomIndex.h"
-#include "NPCs/FactionProps.h"        // GetFactionProps (FUN_06f50650)
+#include "NPCs/FactionProps.h"
 #include "Guides/Guides.h"            // CContentGuide::GetTargets (slot +0x34)
 #include "Guides/GuidesInternal.h"    // CTradeGuide slots +0x4c / +0x50
 #include "NPCs/NpcNames.h"            // CNpcNameReputation (TU42 name values)
-#include "NPCs/ContentNpcShip.h"             // CContentNpcShip
-#include "Universe/SystemInfo.h"      // CSystemInfo, SendSpaceComm
-#include "Voices.h"             // FindVoiceLineDuration (FUN_06f67780), FindVoiceProperties (FUN_06fa6e50)
+#include "NPCs/ContentNpcShip.h"
+#include "Universe/SystemInfo.h"
+#include "Voices.h"
 #include "Server/Pub.h"
 
 #include <cmath>
@@ -208,9 +208,9 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
     }
 }
 
+// Retail: 0x06eeb730
 FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
 {
-    // FUN_06eeb730.
     FixedString<0x40> result;
     result.Clear();
     unsigned int baseID = 0;
@@ -238,17 +238,17 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
     return result;
 }
 
+// Retail: 0x06eeb870
 bool __cdecl HasFormationWingmen(CContentSpaceObj* ship)
 {
-    // FUN_06eeb870.
     std::vector<CContentShipBase*> members;
     CollectFormationMembers(&members, static_cast<CContentShipBase*>(ship)->GetFormationID());
     return members.size() > 1;
 }
 
+// Retail: 0x06eeb590
 void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedString<0x40>>* out)
 {
-    // FUN_06eeb590.
     if (out->capacity() < 3)
         out->reserve(3);
     FixedString<0x40> name;
@@ -277,9 +277,9 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
     }
 }
 
+// Retail: 0x06eec0c0
 FixedString<0x40> __cdecl MakeDockApproachName(unsigned int dockType, char const* suffix)
 {
-    // FUN_06eec0c0.
     FixedString<0x40> result;
     result.Clear();
     switch (dockType)
@@ -317,9 +317,9 @@ FixedString<0x40> __cdecl MakeFleeReasonName(int reason, unsigned int voiceID)
     }
 }
 
+// Retail: 0x06eeb900
 bool __cdecl IsSpaceObjIDMultipleOf5(CContentSpaceObj* object)
 {
-    // FUN_06eeb900.
     return object->SpaceObjID % 5 == 0;
 }
 
@@ -343,9 +343,9 @@ CGcsLine::~CGcsLine()
     // FUN_06ed61d0: vptr 06fb6254, the text buffer freed.
 }
 
+// Retail: 0x06ed6780
 bool CGcsLine::CanPlay()
 {
-    // FUN_06ed6780.
     return PermutationIDs != 0 && System != nullptr && System->FindShipOrSolar(Speaker) != nullptr &&
            !TextIDs.empty();
 }
@@ -389,9 +389,9 @@ void CGcsLine::Play()
     g_GcsConversations.AppendDelayedMessage(entry);
 }
 
+// Retail: 0x06ed67c0
 bool CGcsLine::IsDone(pub::Controller::CommCompleteMessage const* done)
 {
-    // LAB_06ed67c0.
     return System->GetSystemID() == done->SystemID && Listener == done->ListenerID &&
            Speaker == done->SpeakerID && TextIDs.back() == done->LastTextID;
 }
@@ -415,9 +415,9 @@ float CGcsLine::GetDuration()
     return sum;
 }
 
+// Retail: 0x06ed6800
 void CGcsLine::AddText(FixedString<0x40> name)
 {
-    // FUN_06ed6800.
     unsigned int const textID = pub::GetNicknameID(name.Data);
     TextIDs.insert(TextIDs.end(), 1, textID);
 }
@@ -456,10 +456,10 @@ void CGcsLine::BuildSingleVoiceLine(unsigned int roles, char const* name)
 // Player list line (vtable 06fb623c)
 // =======================================================================================
 
+// Retail: 0x06ed6180
 CGcsPlayerListLine::CGcsPlayerListLine(CSystemInfo* inSystem)
     : CGcsCloneableLine(inSystem, 0, 0)
 {
-    // FUN_06ed6180.
 }
 
 bool CGcsPlayerListLine::CanPlay()
@@ -544,9 +544,9 @@ bool CGcsPlayerListLine::IsDone(pub::Controller::CommCompleteMessage const* done
     return false;
 }
 
+// Retail: 0x06ed65c0
 CGcsCloneableLine* CGcsPlayerListLine::Clone()
 {
-    // FUN_06ed65c0.
     return new CGcsPlayerListLine(*this);
 }
 
@@ -684,7 +684,7 @@ CGcsLineDockRequest::CGcsLineDockRequest(CSystemInfo* inSystem, unsigned int inS
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, nullptr).Data);
     PushText("gcs_misc_to");
     PushText(MakeObjectLocationName(Listener).Data);
-    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", VoiceID).Data); // DAT_06fb62ec
+    PushText(MakeVoiceLineName("gcs_dockrequest_request", "+", VoiceID).Data);
     AddText(MakeDockApproachName(dockType, "-"));
 }
 
@@ -728,7 +728,7 @@ CGcsLineDockGranted::CGcsLineDockGranted(CSystemInfo* inSystem, unsigned int inS
         BeginText(7);
         PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
         PushText("gcs_dockrequest_yourrequest+");
-        PushText(MakeDockApproachName(dockType, "").Data);          // DAT_06fb572c ""
+        PushText(MakeDockApproachName(dockType, "").Data);
         PushText(MakeVoiceLineName("gcs_dockrequest_granted", "-", VoiceID).Data);
         PushText(MakeVoiceLineName("gcs_dockrequest_proceed", "+", VoiceID).Data);
         PushText(MakeDockApproachName(dockType, "_number").Data);
@@ -782,7 +782,7 @@ CGcsLineDockDenied::CGcsLineDockDenied(CSystemInfo* inSystem, unsigned int inSpe
     BeginText(5);
     PushText(MakeVoiceLineName("gcs_misc_ack", "-", VoiceID).Data);
     PushText("gcs_dockrequest_yourrequest+");
-    PushText(MakeDockApproachName(dockType, "").Data);              // DAT_06fb572c ""
+    PushText(MakeDockApproachName(dockType, "").Data);
     PushText(MakeVoiceLineName("gcs_dockrequest_denied", "-", VoiceID).Data);
     PushText(MakeVoiceLineName("gcs_dockrequest_nofit", "-", VoiceID).Data);
 }
@@ -837,20 +837,20 @@ CGcsLineJumpGateDelayed::CGcsLineJumpGateDelayed(CSystemInfo* inSystem, unsigned
     PushText(MakeSystemPrefixName(targetSystem).Data);
 }
 
+// Retail: 0x06ed8d20
 CGcsLineJumpGateOpenAfterDelay::CGcsLineJumpGateOpenAfterDelay(CSystemInfo* inSystem,
                                                                unsigned int inSpeaker,
                                                                unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ed8d20.
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_jumpgateopenafterdelay");
 }
 
+// Retail: 0x06ed8f10
 CGcsLineTradeLaneStart::CGcsLineTradeLaneStart(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ed8f10.
     BuildSingleVoiceLine(VOICE_ROLE_DOCKREQUEST_DOCKER, "gcs_dockrequest_tradelanestart");
 }
 
@@ -902,7 +902,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         PushText(shipPrefix.Data);
         PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_BUSINESS, ship, nullptr).Data);
         PushText("gcs_misc_thisis+");
-        PushText(MakeObjectLocationName(Speaker).Data);             // FUN_06eeb730 inlined
+        PushText(MakeObjectLocationName(Speaker).Data);
         PushText(MakeVoiceLineName("gcs_dockhail_dock_hailmethod", "-", VoiceID).Data);
         PushText(MakeVoiceLineName("gcs_dockhail_dock_idreq", "-", VoiceID).Data);
         return;
@@ -911,7 +911,7 @@ CGcsLineDockHail::CGcsLineDockHail(CSystemInfo* inSystem, unsigned int inSpeaker
         return;
     BeginText(6);
     PushText("gcs_misc_thisis+");
-    PushText(MakeObjectLocationName(Speaker).Data);                 // FUN_06eeb730 inlined
+    PushText(MakeObjectLocationName(Speaker).Data);
     PushText("gcs_misc_to");
     FixedString<0x40> shipPrefix;
     shipPrefix.Clear();
@@ -933,7 +933,7 @@ CGcsLineDockHailReceived::CGcsLineDockHailReceived(CSystemInfo* inSystem, unsign
     PushText(MakeVoiceLineName("gcs_dockhail_dock_transreceived", "+", VoiceID).Data);
     PushText(MakeShortFactionName(ship).Data);
     PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_FORMATION_DESIG, ship, nullptr).Data);
-    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);          // DAT_06fb6064
+    PushText(MakeObjectReferenceName(GCS_OBJECT_REFERENCE_NUMBER, ship, "-").Data);
     PushText(MakeVoiceLineName("gcs_dockhail_dock_whereheaded", "+", VoiceID).Data);
 }
 
@@ -956,11 +956,11 @@ CGcsLineHaileeDataSubmit::CGcsLineHaileeDataSubmit(CSystemInfo* inSystem, unsign
     PushText(MakeVoiceLineName("gcs_dockhail_hailee_datasubmit", "-", VoiceID).Data);
 }
 
+// Retail: 0x06eda5a0
 CGcsLineHaileeAngry::CGcsLineHaileeAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
                                          unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06eda5a0.
     BuildSingleVoiceLine(VOICE_ROLE_HAIL_HAILEE, "gcs_dhail_angry_response");
 }
 
@@ -1209,11 +1209,11 @@ CGcsLineCombatTakingLead::CGcsLineCombatTakingLead(CSystemInfo* inSystem, unsign
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_takinglead").Data, "-", VoiceID).Data);
 }
 
+// Retail: 0x06edbf60
 CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int inSpeaker,
                                            unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edbf60.
     if (!HasCombatVoiceRoles())
         return;
     if (rand() / 32768 != 0)
@@ -1222,20 +1222,20 @@ CGcsLineCombatScream::CGcsLineCombatScream(CSystemInfo* inSystem, unsigned int i
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_scream").Data, "-", VoiceID).Data);
 }
 
+// Retail: 0x06edc180
 CGcsLineCombatBrag::CGcsLineCombatBrag(CSystemInfo* inSystem, unsigned int inSpeaker,
                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edc180.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_brag");
 }
 
+// Retail: 0x06edc370
 CGcsLineCombatTakingDamage::CGcsLineCombatTakingDamage(CSystemInfo* inSystem,
                                                        unsigned int inSpeaker,
                                                        unsigned int inListener, float health)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edc370.
     if (!HasCombatVoiceRoles())
         return;
     if (rand() / 32768 != 0)
@@ -1267,29 +1267,29 @@ CGcsLineCombatInflictingDamage::CGcsLineCombatInflictingDamage(CSystemInfo* inSy
     PushText(MakeVoiceLineName(MakeTString64(name).Data, "-", VoiceID).Data);
 }
 
+// Retail: 0x06edc800
 CGcsLineCombatInSights::CGcsLineCombatInSights(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edc800.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_insights");
 }
 
+// Retail: 0x06edc9f0
 CGcsLineCombatHasInSights::CGcsLineCombatHasInSights(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
                                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edc9f0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_hasinsights");
 }
 
+// Retail: 0x06edcbe0
 CGcsLineCombatRejoiningForm::CGcsLineCombatRejoiningForm(CSystemInfo* inSystem,
                                                          unsigned int inSpeaker,
                                                          unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edcbe0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_rejoiningform");
 }
 
@@ -1310,11 +1310,11 @@ CGcsLineCombatOrderDisengage::CGcsLineCombatOrderDisengage(CSystemInfo* inSystem
                                VoiceID).Data);
 }
 
+// Retail: 0x06edd000
 CGcsLineCombatAllClear::CGcsLineCombatAllClear(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edd000.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_allclear");
 }
 
@@ -1342,12 +1342,12 @@ CGcsLineCombatResumeTrade::CGcsLineCombatResumeTrade(CSystemInfo* inSystem,
     PushText(MakeObjectLocationName(targetID1).Data);
 }
 
+// Retail: 0x06edd500
 CGcsLineCombatResumePatrol::CGcsLineCombatResumePatrol(CSystemInfo* inSystem,
                                                        unsigned int inSpeaker,
                                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edd500.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_resume_patrol");
 }
 
@@ -1405,20 +1405,20 @@ CGcsLineCombatNoEngaging::CGcsLineCombatNoEngaging(CSystemInfo* inSystem,
                          : "gcs_combat_noengagereason_toofar_01-");
 }
 
+// Retail: 0x06eddc10
 CGcsLineCombatAskEngage::CGcsLineCombatAskEngage(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                  unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06eddc10.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_2, "gcs_combat_askengage");
 }
 
+// Retail: 0x06edde00
 CGcsLineCombatOrderEngage::CGcsLineCombatOrderEngage(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
                                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edde00.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_order_engage");
 }
 
@@ -1439,12 +1439,12 @@ CGcsLineCombatOrderNoEngage::CGcsLineCombatOrderNoEngage(CSystemInfo* inSystem,
                          : "gcs_combat_noengagereason_toofar_01-");
 }
 
+// Retail: 0x06ede1e0
 CGcsLineCombatEnemySighted::CGcsLineCombatEnemySighted(CSystemInfo* inSystem,
                                                        unsigned int inSpeaker,
                                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ede1e0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_enemysighted");
 }
 
@@ -1544,24 +1544,23 @@ CGcsLineCombatAnnounceFlee::CGcsLineCombatAnnounceFlee(CSystemInfo* inSystem,
     BeginText(2);
     PushText(MakeVoiceLineName(MakeTString64("gcs_combat_announce_flee").Data, "-",
                                VoiceID).Data);
-    // FUN_06eec030 inlined.
     PushText(MakeFleeReasonName(reason, VoiceID).Data);
 }
 
+// Retail: 0x06edf3c0
 CGcsLineCombatFriendlyFire::CGcsLineCombatFriendlyFire(CSystemInfo* inSystem,
                                                        unsigned int inSpeaker,
                                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edf3c0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_ff");
 }
 
+// Retail: 0x06edf5b0
 CGcsLineCombatDrift::CGcsLineCombatDrift(CSystemInfo* inSystem, unsigned int inSpeaker,
                                          unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edf5b0.
     BuildSingleVoiceLine(VOICE_ROLE_COMBAT_LEV_1, "gcs_combat_announce_combatdrift");
 }
 
@@ -1641,61 +1640,61 @@ CGcsLineScanAnnounce::CGcsLineScanAnnounce(CSystemInfo* inSystem, unsigned int i
     PushText(MakeVoiceLineName(MakeTString64("gcs_scan_announce").Data, "-", VoiceID).Data);
 }
 
+// Retail: 0x06ee6090
 CGcsLineScanNothingFound::CGcsLineScanNothingFound(CSystemInfo* inSystem,
                                                    unsigned int inSpeaker,
                                                    unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6090.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_nothingfound");
 }
 
+// Retail: 0x06ee6280
 CGcsLineScanOrderDrop::CGcsLineScanOrderDrop(CSystemInfo* inSystem, unsigned int inSpeaker,
                                              unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6280.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_orderdrop");
 }
 
+// Retail: 0x06ee6470
 CGcsLineScanRefuse::CGcsLineScanRefuse(CSystemInfo* inSystem, unsigned int inSpeaker,
                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6470.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_refuse");
 }
 
+// Retail: 0x06ee6660
 CGcsLineScanComply::CGcsLineScanComply(CSystemInfo* inSystem, unsigned int inSpeaker,
                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6660.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_comply");
 }
 
+// Retail: 0x06ee6850
 CGcsLineScanAngry::CGcsLineScanAngry(CSystemInfo* inSystem, unsigned int inSpeaker,
                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6850.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_angry");
 }
 
+// Retail: 0x06ee6a40
 CGcsLineScanHappy::CGcsLineScanHappy(CSystemInfo* inSystem, unsigned int inSpeaker,
                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6a40.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_happy");
 }
 
+// Retail: 0x06ee6c30
 CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
                                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee6c30.
     BuildSingleVoiceLine(VOICE_ROLE_SCAN, "gcs_scan_lootdestroyed");
 }
 
@@ -1703,11 +1702,11 @@ CGcsLineScanLootDestroyed::CGcsLineScanLootDestroyed(CSystemInfo* inSystem,
 // Fidget lines (CGcsFidgetConversation)
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x06edf950
 CGcsLineFidgetTradeRumor::CGcsLineFidgetTradeRumor(CSystemInfo* inSystem, unsigned int inSpeaker,
                                                    unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edf950.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_traderumor");
 }
 
@@ -1730,12 +1729,12 @@ CGcsLineFidgetTradeIHear::CGcsLineFidgetTradeIHear(CSystemInfo* inSystem, unsign
     PushText(MakeVoiceLineName(MakeTString64("gcs_fidget_talkcargo").Data, "-", VoiceID).Data);
 }
 
+// Retail: 0x06edfde0
 CGcsLineFidgetTradeSimple::CGcsLineFidgetTradeSimple(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
                                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06edfde0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_trade_simple");
 }
 
@@ -1794,21 +1793,21 @@ CGcsLineFidgetStatusReport::CGcsLineFidgetStatusReport(CSystemInfo* inSystem,
     PushText(MakeVoiceLineName(name, "-", VoiceID).Data);
 }
 
+// Retail: 0x06ee06d0
 CGcsLineFidgetPatrolRumor::CGcsLineFidgetPatrolRumor(CSystemInfo* inSystem,
                                                      unsigned int inSpeaker,
                                                      unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee06d0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolrumor");
 }
 
+// Retail: 0x06ee08c0
 CGcsLineFidgetPatrolSimple::CGcsLineFidgetPatrolSimple(CSystemInfo* inSystem,
                                                        unsigned int inSpeaker,
                                                        unsigned int inListener)
     : CGcsLine(inSystem, inSpeaker, inListener)
 {
-    // FUN_06ee08c0.
     BuildSingleVoiceLine(VOICE_ROLE_FIDGET, "gcs_fidget_patrolsimple");
 }
 

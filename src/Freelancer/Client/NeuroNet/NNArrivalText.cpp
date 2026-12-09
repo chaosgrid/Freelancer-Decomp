@@ -12,10 +12,10 @@
 #include "Core/Player.h" // GetPlayerBaseID (DAT_00673358), GetPlayerStarSystemID
 #include "NeuroNet/Economy/BaseMarket.h" // GetClientCurrentLocationBaseData (FUN_0043b630)
 #include "Core/FrameTimer.h"    // SetClientServerTickPause (FUN_0042d6f0), GetClientFrameTimeCapped
-#include "Space/HUD/HUDComm.h"      // HUDCommIsWindowOpen (FUN_004cc8d0)
-#include "Common/Fonts/IDsStrings.h"   // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Space/HUD/HUDComm.h"
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h" // Get/SetClientMouseCursorDrawFlag (FUN_0041dd90 / FUN_0041dda0)
-#include "GameFlow/LocationController.h" // GetClientCurrentBaseStridName (FUN_0043bbe0)
+#include "GameFlow/LocationController.h"
 #include "NeuroNet/Economy/InfocardMap.h"  // InfocardMapCreate / InfocardMapDestroy (FUN_00458790 / FUN_00458860)
 #include "NeuroNet/Missions/KnowledgeMap.h" // KnowledgeMapCreate / KnowledgeMapDestroy (FUN_00459830 / FUN_00459900)
 #include "Interface/Controls/CargoBarControl.h"
@@ -29,12 +29,12 @@
 #include "NeuroNet/Missions/NNStoryStar.h" // g_MissionObjectiveWindow (DAT_00672400), StoryStarReset
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Controls/TextScratch.h" // g_NNTextScratchA/B, g_NNTextScratchCapacity
-#include "Interface/Controls/UIPulse.h"   // g_NNPalettePaleGreen (DAT_00679b90)
+#include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
 #include "GameFlow/RoomControl.h"  // CRoomRuntime::GetRoomID (runtime +0x38)
-#include "Space/Letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/Win3D.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
-#include "Interface/WinFactory.h"   // WinFactoryCreate (FUN_0059db20)
+#include "Space/Letterbox.h"
+#include "Interface/Win3D.h"
+#include "Interface/WinFactory.h"
 
 #include "Common/FLIDMaker.h"     // CreateID, MakeLocationID
 #include "Common/Universe.h"
@@ -44,7 +44,7 @@
 #include <wchar.h>
 #include <windows.h>
 
-CNNArrivalText* g_NNArrivalText = nullptr; // DAT_0066d398
+CNNArrivalText* g_NNArrivalText = nullptr;
 
 // Retail DAT_0066d35c -- WINFACTORY<NN_ArrivalText> static (LAB_0045ab60 -> FUN_0045b4c0; Create
 // FUN_0045b530; atexit LAB_0045ab80 -> FUN_00579380).
@@ -89,15 +89,15 @@ CNNArrivalText::CNNArrivalText()
     m_WaitForLetterbox = 0;
 }
 
+// Retail: 0x0045abb0
 CNNArrivalText::~CNNArrivalText()
 {
-    // FUN_0045abb0.
     g_NNArrivalText = nullptr;
 }
 
+// Retail: 0x0045abd0
 bool CNNArrivalText::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0045abd0 (RET 8).
     (void)newParent;
 
     // (-0.45f, 0.24f, 0), 0.95f x 0.06f, 1.4f.
@@ -122,12 +122,12 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
 
 void CNNArrivalText::DestroySelf()
 {
-    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x0045acc0
 void CNNArrivalText::Update()
 {
-    // LAB_0045acc0.
     if (NNMainButtonHasActivePanel())
     {
         DestroySelf();
@@ -188,9 +188,9 @@ void CNNArrivalText::Update()
         m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x3c);
 }
 
+// Retail: 0x0045ae90
 void CNNArrivalText::ShowBaseArrival(float arrivalTime)
 {
-    // FUN_0045ae90 (RET 4).
     if (!IsPlayerDocked())
         return;
     m_WaitForLetterbox = 0;
@@ -222,9 +222,9 @@ void CNNArrivalText::ShowBaseArrival(float arrivalTime)
         Delay = 0.0f;
 }
 
+// Retail: 0x0045aff0
 void CNNArrivalText::ShowSystemArrival(bool resetDelay)
 {
-    // FUN_0045aff0 (RET 4).
     m_WaitForLetterbox = 1;
 
     int const systemIDs = PlayerSystemStridName();
@@ -272,9 +272,9 @@ void CNNArrivalText::ShowSystemArrival(bool resetDelay)
         Delay = 2.0f;
 }
 
+// Retail: 0x0045b1c0
 void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
 {
-    // FUN_0045b1c0 (RET 4).
     m_WaitForLetterbox = 0;
 
     int const systemIDs = PlayerSystemStridName();
@@ -293,42 +293,42 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
     Delay = 2.0f;
 }
 
+// Retail: 0x0045b2c0
 bool CNNArrivalText::IsCaptionVisible() const
 {
-    // FUN_0045b2c0.
     return m_Caption->HasFlag(WIN3D_VISIBLE);
 }
 
+// Retail: 0x0045b310
 void NNArrivalTextShow()
 {
-    // FUN_0045b310 (cdecl).
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
     self->ShowSystemArrival(false);
 }
 
+// Retail: 0x0045b2d0
 void NNArrivalTextShowBase(float arrivalTime)
 {
-    // FUN_0045b2d0 (cdecl).
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
     self->ShowBaseArrival(arrivalTime);
 }
 
+// Retail: 0x0045b340
 void NNArrivalTextShowNamed(unsigned nameIDs)
 {
-    // FUN_0045b340 (cdecl).
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
     self->ShowNamedArrival(nameIDs);
 }
 
+// Retail: 0x0045b380
 void NNArrivalTextDestroy()
 {
-    // FUN_0045b380 (cdecl).
     CNNArrivalText* const self = g_NNArrivalText;
     if (self == nullptr)
         return;
@@ -350,9 +350,9 @@ void NNArrivalTextHurry()
     self->DestroySelf();
 }
 
+// Retail: 0x0045b430
 void NNArrivalTextShowRaw(float delay, uintptr_t arg)
 {
-    // FUN_0045b430 (cdecl).
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;
@@ -361,9 +361,9 @@ void NNArrivalTextShowRaw(float delay, uintptr_t arg)
     self->GetCaption()->SetProperty(TEXT_PROP_SET_IDS, arg, 0);
 }
 
+// Retail: 0x0045b490
 void NNArrivalTextShowSystemNow()
 {
-    // FUN_0045b490 (cdecl).
     CNNArrivalText* const self = EnsureNNArrivalText();
     if (self == nullptr)
         return;

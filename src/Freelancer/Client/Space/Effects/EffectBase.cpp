@@ -8,21 +8,21 @@
 #include "EffectBase.h"
 
 #include "BeamEffect.h"
-#include "Space/Objects/GameObj.h"           // CClientGameobj (SetOwner)
+#include "Space/Objects/GameObj.h"
 #include "Common/Heap.h"
-#include "EffectTypes.h"      // EffectTypeInfoByIndex (FUN_004fd560)
+#include "EffectTypes.h"
 #include "EffectTypeBucket.h"
-#include "EffectVertexBatch.h"   // g_EffectMathEngine (DAT_00674f50)
-#include "Common/Graphics/FLFXMesh.h"            // g_FLFXMeshFactory (DAT_00674cdc)
-#include "Space/Cameras/SpaceCamera.h"          // AsCamera (FUN_004f7b50)
-#include "Common/Graphics/VisEffectArch.h"       // EffectArch::EffectType
-#include "Common/Graphics/ShapeDB.h"        // g_EffectShapeDB (DAT_00674f24)
+#include "EffectVertexBatch.h"
+#include "Common/Graphics/FLFXMesh.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "Common/Graphics/ShapeDB.h"
 
 #include "DALib/DALib.h"
 #include "Common/IObjInspectImpl.h"          // IObjRW (the Watchable at +8)
 #include "Alchemy/Alchemy.h"               // IFxMeshFactory (Release)
 #include "Common/Object.h"        // CObject::get_velocity (vt+0x54)
-#include "Common/Csys.h"           // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"
 
@@ -71,9 +71,9 @@ void* EffectAlloc(unsigned size)
     return g_EffectHeap.Malloc();
 }
 
+// Retail: 0x004f79c0
 void EffectFree(void* ptr, unsigned size)
 {
-    // FUN_004f79c0.
     if (size != 0x84)
     {
         free(ptr);
@@ -104,9 +104,9 @@ CEffectBase::CEffectBase(unsigned typeID)
     TypeLink.Owner = nullptr;
 }
 
+// Retail: 0x004f7a80
 void CEffectBase::AddRef()
 {
-    // FUN_004f7a80.
     RefCount = RefCount + 1;
 }
 
@@ -122,9 +122,9 @@ int CEffectBase::Release()
     return next;
 }
 
+// Retail: 0x004f7ab0
 unsigned char CEffectBase::Start(EffectArch* arch)
 {
-    // LAB_004f7ab0.
     if (arch == nullptr)
         return 1;
 
@@ -170,7 +170,8 @@ IObjRW* CEffectBase::WatchedObject() const
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674f50, lazily filled at every use site.
+    // Lazily filled at every use site.
+    // Retail: 0x00674f50
     CI3DMathEngine* EffectMathEngine()
     {
         if (g_EffectMathEngine == nullptr)
@@ -218,7 +219,7 @@ void CEffectBase::BakeInstance()
     EngineIndex = -1;
 }
 
-// FUN_004f7d80.
+// Retail: 0x004f7d80
 void CEffectBase::SetOwner(CClientGameobj* owner)
 {
     CWatchable const* const target =
@@ -237,15 +238,14 @@ void CEffectBase::ApplyFrozenVelocity(float dt)
     pos->z = stepZ + pos->z;
 }
 
+// Retail: 0x004f7db0
 void CEffectBase::FreezeToWorld()
 {
-    // FUN_004f7db0.
     if (EngineIndex == -1)
         return;
 
     if (WatchedObject() == nullptr)
     {
-        // FUN_004f7af0 inlined.
         LinkToTypeList();
         // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
         // empty, and recurses until the stack runs out. The port goes straight on to what
@@ -257,9 +257,9 @@ void CEffectBase::FreezeToWorld()
     BakeInstance();
 }
 
+// Retail: 0x004f7bd0
 void CEffectBase::Kill()
 {
-    // FUN_004f7bd0.
     LinkToTypeList();      // inlined in retail
 
     if (EngineIndex != -1)
@@ -277,9 +277,9 @@ void CEffectBase::Kill()
     EffectFlags = (unsigned char)(EffectFlags | EFFECT_FLAG_DEACTIVATED);
 }
 
+// Retail: 0x004f7ef0
 void CEffectBase::GetWorldTransform(Transform* out) const
 {
-    // FUN_004f7ef0.
     if (WatchedObject() != nullptr && EngineIndex != -1)
     {
         Transform const* const instanceXform = DALib::g_Engine->GetInstanceTransform(

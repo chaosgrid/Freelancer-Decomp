@@ -12,7 +12,7 @@
 #include "../ivp_collision/ivp_compact_ledge_solver.h"
 #include "../ivp_collision/ivp_compact_surface.h"
 #include "../ivp_collision/ivp_ray_solver.h"
-#include "../ivp_utility/ivp_u_bigvector.h" // IVP_SurfaceManager_OutList::grow (FUN_0635d3e0)
+#include "../ivp_utility/ivp_u_bigvector.h"
 
 // Types and helpers local to this file.
 namespace
@@ -21,7 +21,7 @@ namespace
     {
         // Grow only when Count >= Capacity (signed).
         if (!(OutList->Count < OutList->Capacity))
-            OutList->grow(); // FUN_0635d3e0
+            OutList->grow();
         OutList->Elems[OutList->Count] = const_cast<IVP_Compact_Ledge*>(Ledge);
         OutList->Count = OutList->Count + 1;
     }
@@ -31,9 +31,9 @@ namespace
     // `this` on to its own recursion and never reads a field.
     struct FIVP_LedgeRadiusQuery
     {
-        float   Min[3];  // -0x20
-        float   Max[3];  // -0x14
-        int32_t Zero[2]; // -0x08 / -0x04
+        float   Min[3];
+        float   Max[3];
+        int32_t Zero[2];
 
         void CollectLedgesWithinRadius(const IVP_Compact_Ledgetree_Node* Node, const float* Center, float Radius,
                                        IVP_SurfaceManager_OutList* OutList) const;
@@ -58,7 +58,7 @@ namespace
             if (!(Reach * Reach >= QuadDist))
                 return;
 
-            const float Scale = (float)((double)(Node->radius) * (double)(0.004f)); // DAT_063a54b4
+            const float Scale = (float)((double)(Node->radius) * (double)(0.004f));
             if (!((double)(Node->box_sizes[0]) * Scale + Radius > std::fabs(Dx)))
                 return;
             if (!((double)(Node->box_sizes[1]) * Scale + Radius > std::fabs((double)(Dy))))
@@ -101,12 +101,13 @@ IVP_SurfaceManager_Polygon::IVP_SurfaceManager_Polygon(const IVP_Compact_Surface
 {
 }
 
-// 0634ad60: only the vptr restores.
+// Only the vptr restores.
+// Retail: 0x0634ad60
 IVP_SurfaceManager_Polygon::~IVP_SurfaceManager_Polygon()
 {
 }
 
-// 0634ad40.
+// Retail: 0x0634ad40
 IVP_Compact_Ledge* IVP_SurfaceManager_Polygon::get_single_convex()
 {
     const IVP_Compact_Ledgetree_Node* Root = compact_surface->get_compact_ledge_tree_root();
@@ -117,8 +118,9 @@ IVP_Compact_Ledge* IVP_SurfaceManager_Polygon::get_single_convex()
     return nullptr;
 }
 
-// 0634ac70: three dword copies of mass_center. Retail leaves mass_center.z's bits in EAX; no
+// Three dword copies of mass_center. Retail leaves mass_center.z's bits in EAX; no
 // caller reads it, the port returns OutVec3.
+// Retail: 0x0634ac70
 float* IVP_SurfaceManager_Polygon::get_mass_center(float* OutVec3)
 {
     OutVec3[0] = compact_surface->mass_center[0];
@@ -127,10 +129,11 @@ float* IVP_SurfaceManager_Polygon::get_mass_center(float* OutVec3)
     return OutVec3;
 }
 
-// 0634acb0: d = sqrt((dz*dz + dy*dy) + dx*dx) with d = mass_center - center (stack);
+// D = sqrt((dz*dz + dy*dy) + dx*dx) with d = mass_center - center (stack);
 // *radius = float(d + upper_limit_radius);
 // *radius_dev = float(d + max_factor_surface_deviation * upper_limit_radius * 0.004f), the
 // deviation byte loaded as a 64-bit integer.
+// Retail: 0x0634acb0
 void IVP_SurfaceManager_Polygon::get_radius_and_radius_dev_to_given_center(void* Param1, float* Param2, float* Param3)
 {
     const IVP_U_Point* Center = static_cast<const IVP_U_Point*>(Param1);
@@ -149,7 +152,8 @@ void IVP_SurfaceManager_Polygon::get_radius_and_radius_dev_to_given_center(void*
                                        (double)(0.004f) + Dist);
 }
 
-// 0634ac90: three dword copies of rotation_inertia.
+// Three dword copies of rotation_inertia.
+// Retail: 0x0634ac90
 void IVP_SurfaceManager_Polygon::get_rotation_inertia(void* Param1)
 {
     float* Out = static_cast<float*>(Param1);
@@ -158,9 +162,10 @@ void IVP_SurfaceManager_Polygon::get_rotation_inertia(void* Param1)
     Out[2] = compact_surface->rotation_inertia[2];
 }
 
-// 0634ab90 (RET 0x18). Builds the observer +/- radius box (floats, never read) and walks the
+// Builds the observer +/- radius box (floats, never read) and walks the
 // ledge tree: from the surface root when no root ledge is given, otherwise from the two sons
 // of the root ledge's own tree node (ledge + ledge->LedgetreeNodeOffset).
+// Retail: 0x0634ab90
 void IVP_SurfaceManager_Polygon::get_all_ledges_within_radius(const float* Center3, float Radius, void* Param3,
                                                               void* /*Param4*/, void* /*Param5*/,
                                                               IVP_SurfaceManager_OutList* OutList)

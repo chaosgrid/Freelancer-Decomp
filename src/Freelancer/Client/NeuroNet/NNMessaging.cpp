@@ -5,15 +5,15 @@
 
 #include "NNMessaging.h"
 
-#include "Common/Audio/ClientSoundArch.h"  // PlayClientSoundArchIfIdle (FUN_004285f0), SetClientSoundSourceType
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW (FUN_0054baf0)
-#include "Space/Letterbox.h"  // IsLetterboxVisible (FUN_0041a3e0)
-#include "Space/Environment/StarSys.h"         // StarSysHasVoiceMessage (FUN_00553660), StarSysPreloadVoiceMessage
-#include "Common/Audio/Voice.h"   // LookupClientVoice (FUN_00430ab0), CVoiceProfile, CVoiceMsg
+#include "Common/Audio/ClientSoundArch.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Letterbox.h"
+#include "Space/Environment/StarSys.h"
+#include "Common/Audio/Voice.h"
 
-#include "Common/FLIDMaker.h"        // CreateID
-#include "DACOM/DACOM.h"            // FDUMP
-#include "SoundManager/SoundManager.h"     // ISoundSource
+#include "Common/FLIDMaker.h"
+#include "DACOM/DACOM.h"
+#include "SoundManager/SoundManager.h"
 
 #include <list>
 
@@ -23,9 +23,9 @@ namespace
     // One queue entry: the 12-byte payload of a list node (node +0x08..+0x13).
     struct NNVoiceMessage
     {
-        unsigned MsgID;         // +0x00
-        unsigned char KeyBit2; // +0x04
-        ISoundSource* Source;   // +0x08
+        unsigned MsgID;
+        unsigned char KeyBit2;
+        ISoundSource* Source;
 
         NNVoiceMessage(unsigned inMsgID, unsigned char inKeyBit2)
             : MsgID(inMsgID), KeyBit2(inKeyBit2), Source(nullptr)
@@ -47,7 +47,6 @@ namespace
         NNVoiceMessage(NNVoiceMessage const&) = delete;
         NNVoiceMessage& operator=(NNVoiceMessage const&) = delete;
 
-        // FUN_00489a80
         void Play();
     };
 
@@ -55,16 +54,17 @@ namespace
     // through LAB_00489cc0 -> FUN_00489cd0. std::list keeps the same FIFO order and size count.
     std::list<NNVoiceMessage> g_NNVoiceQueue;
 
-    unsigned g_NNVoiceID = 0;                  // DAT_00671f5c
-    CVoiceProfile* g_NNVoiceProfile = nullptr; // DAT_00671f70
+    unsigned g_NNVoiceID = 0;
+    CVoiceProfile* g_NNVoiceProfile = nullptr;
 
     // NN_Messaging.cpp's overflow limit (0x00489b70).
     int const NN_VOICE_QUEUE_CAPACITY = 4;
 
-    // FUN_00489a80: start the entry's line through the NNVoice profile.
+    // Start the entry's line through the NNVoice profile.
+    // Retail: 0x00489a80
     void NNVoiceMessage::Play()
     {
-        if (IsLetterboxVisible()) // FUN_0041a3e0
+        if (IsLetterboxVisible())
         {
             return;
         }
@@ -75,9 +75,9 @@ namespace
         // With a player ship, make sure the line is on the system's preload list.
         if (GetPlayerObjRW() != nullptr)
         {
-            if (!StarSysHasVoiceMessage(g_NNVoiceID, MsgID)) // FUN_00553660
+            if (!StarSysHasVoiceMessage(g_NNVoiceID, MsgID))
             {
-                StarSysPreloadVoiceMessage(g_NNVoiceID, MsgID); // FUN_00553590
+                StarSysPreloadVoiceMessage(g_NNVoiceID, MsgID);
             }
         }
         CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(MsgID); // profile vt+0x14
@@ -131,16 +131,16 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00489de0
 void NNVoiceInit()
 {
-    // FUN_00489de0.
     g_NNVoiceID = CreateID("NNVoice");
     g_NNVoiceProfile = LookupClientVoice(g_NNVoiceID);
 }
 
+// Retail: 0x00489e00
 void NNVoiceTick(float unused)
 {
-    // FUN_00489e00.
     (void)unused;
     if (g_NNVoiceQueue.empty())
     {
@@ -159,14 +159,14 @@ void NNVoiceTick(float unused)
     }
 }
 
+// Retail: 0x00489e80
 void NNVoiceEnqueue(unsigned msgID, unsigned char keyBit2)
 {
-    // FUN_00489e80.
     NNVoiceQueuePush(msgID, keyBit2);
 }
 
+// Retail: 0x00489ea0
 void NNVoiceEnqueueByName(char const* name)
 {
-    // FUN_00489ea0.
     NNVoiceQueuePush(CreateID(name), 0);
 }

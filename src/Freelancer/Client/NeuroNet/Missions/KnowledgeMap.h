@@ -25,8 +25,8 @@ struct FmtStr;
 // One further `map` line of a key (retail 0xc-byte link node).
 struct KnowledgeMapLink
 {
-    unsigned ID;          // +0x00
-    unsigned char Flags;  // +0x04
+    unsigned ID;
+    unsigned char Flags;
 };
 
 // The tree node's value: the key's first line and the lines linked after it.
@@ -39,12 +39,12 @@ struct KnowledgeMapEntry
 
 struct KnowledgeMap
 {
-    // FUN_00459470 -- read interface\KnowledgeMap.ini into Entries.
+    // Read interface\KnowledgeMap.ini into Entries.
     void Load();
-    // FUN_00459210 (thiscall, RET 4) -- every object listed under Key gets its visit flags
+    // Every object listed under Key gets its visit flags
     // raised to include the line's flags (server notified).
     void MarkKnown(unsigned key);
-    // FUN_004592b0 (thiscall, RET 0xc) -- the first line of the key Text names: its mad-lib ids,
+    // The first line of the key Text names: its mad-lib ids,
     // else (in list order) a raw-ids value (marked known first), a system's / base's strid_name
     // or a faction's name. True with *OutId / *OutFlags on a hit.
     bool Resolve(FmtStr const* text, unsigned* outID, unsigned char* outFlags);
@@ -52,19 +52,18 @@ struct KnowledgeMap
     std::map<unsigned, KnowledgeMapEntry> Entries;
 };
 
-// DAT_0066d334.
 extern KnowledgeMap* g_KnowledgeMap;
 
 // FUN_00459830 (cdecl) -- make and load the singleton when there is none. Caller: FUN_0045a100.
 void KnowledgeMapCreate();
 // FUN_00459900 (cdecl) -- free the singleton (FUN_00459060 + delete). Caller: FUN_0045a140.
 void KnowledgeMapDestroy();
-// FUN_00459930 (cdecl) -- MarkKnown(Key) when the singleton exists. Callers: the rollover /
+// MarkKnown(Key) when the singleton exists. Callers: the rollover /
 // ToolTip code (NNRolloverControl.cpp).
 void KnowledgeMapReveal(unsigned key);
-// FUN_00459950 (cdecl) -- with the singleton: MarkKnown on Text's mad-lib ids, then on every
+// With the singleton: MarkKnown on Text's mad-lib ids, then on every
 // value: 's' the raw ids, 'S' the system's strid_name, 'B' the base's strid_name, 'F' the
 // faction's name, 'Z' a found zone's name; a nested FmtStr ('!') recurses.
 void KnowledgeMapRevealFmtStr(FmtStr const* text);
-// FUN_00459ad0 (cdecl) -- Resolve on the singleton; false without one. Caller: ScriptSequence.cpp.
+// Resolve on the singleton; false without one. Caller: ScriptSequence.cpp.
 bool KnowledgeMapLookupFmtStr(FmtStr const* text, unsigned* outID, unsigned char* outFlags);

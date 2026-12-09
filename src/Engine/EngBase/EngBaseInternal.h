@@ -173,8 +173,8 @@ struct CEngineObject;
 struct CAnimationInner : IDAComponent
 {
 private:
-    unsigned long m_RefCount;      // +0x04
-    CAnimationObject* m_Object;    // +0x08
+    unsigned long m_RefCount;
+    CAnimationObject* m_Object;
 
 public:
     // The live inner unknown: one reference, pointing at its object.
@@ -185,15 +185,15 @@ public:
     }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_0661a880
-    unsigned long DACOM_API AddRef() override;                                 // LAB_06627ef0
+    unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;                                // LAB_0661a940
 };
 
 struct CHardpointInner : IDAComponent
 {
 private:
-    unsigned long m_RefCount;      // +0x04
-    CHardpointObject* m_Object;    // +0x08
+    unsigned long m_RefCount;
+    CHardpointObject* m_Object;
 
 public:
     // The live inner unknown: one reference, pointing at its object.
@@ -204,7 +204,7 @@ public:
     }
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;  // LAB_06627e30
-    unsigned long DACOM_API AddRef() override;                                 // LAB_06627ef0
+    unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;                                // LAB_06627f00
 };
 
@@ -218,7 +218,7 @@ struct EngineChildNode
     // +0x38: an inner unknown (component list) or an IEngineComponent facet (engine-component list).
     IDAComponent* Object;
 
-    // FUN_066235d0. Defined in EngineObject.cpp.
+    // Defined in EngineObject.cpp.
     void Insert(unsigned long* count, const char* name, IDAComponent* object);
 };
 
@@ -274,4 +274,4 @@ extern CEngineObject* g_AnimEngine;
 // which have their own.
 CI3DMathEngine* Acquire3DMathEngine();
 
-void MixerFreeNode(CMixerNode* node);                                             // FUN_066281d0
+void MixerFreeNode(CMixerNode* node);

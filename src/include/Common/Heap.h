@@ -16,7 +16,7 @@
 class Heap
 {
 public:
-    // 0x062ad450 (??0Heap@@QAE@IH@Z): {ElementSize, FreeList=nullptr, MaxFreeCount,
+    // {ElementSize, FreeList=nullptr, MaxFreeCount,
     // m_CurrentFreeCount=0}. No traced call site; the 6 static pools are presumably built
     // through it at static-init time.
     COMMON_API Heap(unsigned int elementSize, int maxFreeCount);

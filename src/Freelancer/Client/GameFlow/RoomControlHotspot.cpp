@@ -6,44 +6,44 @@
 
 #include "RoomControlHotspot.h"
 
-#include "Common/Graphics/FadeToBlack.h"      // SetFadeTarget / SetFadeImmediate / GetFadeDuration
-#include "ObjectShip.h"     // GFObjectShip (FUN_00446be0), PlayLaunchScript (FUN_00447cd0)
-#include "Common/Mouse.h"      // SetClientMouseCursorDrawFlag (FUN_0041dda0)
-#include "LocationController.h" // ApplyClientLocationAudio / QueueClientLocationChange
-#include "NavBar.h"            // CNavBar::CloseBarService (FUN_004424f0)
-#include "NeuroNet/Missions/NNMissionVendor.h"  // CNNMissionVendor::CloseWindow (FUN_0048c720)
-#include "Interface/Win3D.h"              // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
-#include "Interface/WinFactory.h"        // WinFactoryCreate (FUN_0059db20)
-#include "RoomControl.h"        // CRoomRuntime::BuildButtons (FUN_0044ced0)
+#include "Common/Graphics/FadeToBlack.h"
+#include "ObjectShip.h"
+#include "Common/Mouse.h"
+#include "LocationController.h"
+#include "NavBar.h"
+#include "NeuroNet/Missions/NNMissionVendor.h"
+#include "Interface/Win3D.h"
+#include "Interface/WinFactory.h"
+#include "RoomControl.h"
 
-#include "Common/FLIDMaker.h"             // MakeLocationID
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Common/FLIDMaker.h"
+#include "DACOM/DACOM.h"
 
+// Retail: 0x0044d2c0
 CRoomButton::CRoomButton()
     : m_Location(0)
     , m_Behavior(0)
 {
-    // FUN_0044d2c0.
 }
 
+// Retail: 0x0044d300
 CRoomButton::~CRoomButton()
 {
-    // FUN_0044d300.
 }
 
+// Retail: 0x00401e90
 void CRoomButton::Activate()
 {
-    // 0x00401e90.
 }
 
+// Retail: 0x0053e4a0
 void CRoomButton::Update(float /*Delta*/)
 {
-    // 0x0053e4a0.
 }
 
+// Retail: 0x0044d310
 void CRoomButton::Set(unsigned inLocation, int inBehavior)
 {
-    // FUN_0044d310.
     m_Location = inLocation;
     m_Behavior = inBehavior;
 }
@@ -133,9 +133,9 @@ CExitDoorButton::~CExitDoorButton()
     // FUN_0044d1a0 -- nothing of its own.
 }
 
+// Retail: 0x0044d330
 void CExitDoorButton::Activate()
 {
-    // FUN_0044d330.
     if (m_State != EXIT_DOOR_STATE_IDLE)
         return;
     m_State = EXIT_DOOR_STATE_FADING;
@@ -146,9 +146,9 @@ void CExitDoorButton::Activate()
     ApplyClientLocationAudio(GetLocation());
 }
 
+// Retail: 0x0044d380
 void CExitDoorButton::Update(float delta)
 {
-    // FUN_0044d380.
     if (m_State == EXIT_DOOR_STATE_IDLE)
         return;
     if (m_State == EXIT_DOOR_STATE_FADING)
@@ -186,14 +186,14 @@ CLaunchButton::CLaunchButton()
     m_Mode = EXIT_DOOR_MODE_LAUNCH;
 }
 
+// Retail: 0x0044d410
 CNewsVendorButton::CNewsVendorButton()
 {
-    // FUN_0044d410.
 }
 
+// Retail: 0x0044d450
 CNewsVendorButton::~CNewsVendorButton()
 {
-    // FUN_0044d450.
     CWin3D* const window = Win3DFindByName("NN_News");
     if (window != nullptr)
     {
@@ -216,14 +216,14 @@ void CNewsVendorButton::Activate()
     WinFactoryCreate("NN_News", "NN_News", nullptr, nullptr);
 }
 
+// Retail: 0x0044d540
 CMissionVendorButton::CMissionVendorButton()
 {
-    // FUN_0044d540.
 }
 
+// Retail: 0x0044d580
 CMissionVendorButton::~CMissionVendorButton()
 {
-    // FUN_0044d580.
     CWin3D* const window = Win3DFindByName("NN_MissionVendor");
     if (window != nullptr)
         static_cast<CNNMissionVendor*>(window)->CloseWindow();

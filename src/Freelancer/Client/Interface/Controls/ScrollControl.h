@@ -45,7 +45,6 @@ class CScrollControl : public CWinControl  // retail: ScrollControl
 public:
     // FUN_0057fd50
     CScrollControl();
-    // FUN_00580190
     ~CScrollControl() override;
 
     // FUN_00582120 (RET 0x6c) -- the argument list of CreateScrollControl after the name. A null
@@ -62,33 +61,33 @@ public:
               bool newSliderBehavior, bool newNoZEnable);
 
     // --- Win3D / WinControl overrides ---
-    bool HitTest(Vector const* ray) override;                          // slot 4  LAB_00583130
-    void SetPosition(Vector const* newPosition) override;              // slot 5  LAB_00582aa0
-    void SetOrientation(Matrix const* newOrientation) override;        // slot 7  FUN_00582ac0
-    bool Create(CWin3D* newParent, void* data) override;               // slot 9  LAB_005815a0
-    void Update() override;                                           // slot 11 FUN_00582ae0
-    void Draw() override;                                             // slot 13 LAB_005826e0
-    void MouseOver(Vector const* ray) override;                        // slot 14 LAB_00583120
-    void MouseEnter(Vector const* ray) override;                       // slot 15 LAB_005830a0
-    void MouseLeave(Vector const* ray) override;                       // slot 16 LAB_00583120
-    bool MouseEvent(Win3DMouseEvent const* event) override;          // slot 19 LAB_00582c50
-    void RefreshAttachment() override;                                // slot 35 FUN_00401e90
-    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override; // slot 42 FUN_005831b0
-    void AddAttachOffset(Vector const* delta) override;                // slot 43 LAB_00583390
+    bool HitTest(Vector const* ray) override;
+    void SetPosition(Vector const* newPosition) override;
+    void SetOrientation(Matrix const* newOrientation) override;
+    bool Create(CWin3D* newParent, void* data) override;
+    void Update() override;
+    void Draw() override;
+    void MouseOver(Vector const* ray) override;
+    void MouseEnter(Vector const* ray) override;
+    void MouseLeave(Vector const* ray) override;
+    bool MouseEvent(Win3DMouseEvent const* event) override;
+    void RefreshAttachment() override;
+    intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
+    void AddAttachOffset(Vector const* delta) override;
 
-    // FUN_00580290 -- the thumb transform for the current value (valid only for
+    // The thumb transform for the current value (valid only for
     // Min < Max and Min <= Value <= Max; otherwise m_ThumbValid is cleared and nothing moves).
     void UpdateThumb();
-    // FUN_005803d0 -- rebuild every part transform from its hardpoint, offset and the control's
+    // Rebuild every part transform from its hardpoint, offset and the control's
     // position, push them to the engine, then UpdateThumb.
     void UpdateLayout();
-    // FUN_00580750 (RET 8) -- which way a click on the back plate pages: m_PageTowardMin.
+    // Which way a click on the back plate pages: m_PageTowardMin.
     void ChoosePageDirection(unsigned screenX, unsigned screenY);
     // FUN_00580d00 -- one page towards the cursor, while the thumb has not reached it.
     void PageStep();
-    // FUN_005811b0 (RET 8) -- the value under the cursor projected on the thumb's track.
+    // The value under the cursor projected on the thumb's track.
     void DragThumb(unsigned screenX, unsigned screenY);
-    // FUN_00581560 -- parent->SetProperty(0x3e, this, Value).
+    // Parent->SetProperty(0x3e, this, Value).
     void NotifyValue();
 
     // The back, next and prev parts' and the thumb's mouse boxes taken from their meshes
@@ -121,7 +120,7 @@ public:
     int MaxRange;                    // +0x65c "max_range"
 private:
     int m_PageSize;                    // +0x660 "page_size" (ctor 1)
-    int m_Value;                       // +0x664
+    int m_Value;
     int m_Step;                        // +0x668 the button step (ctor 1; property 0x3c)
     unsigned char m_SliderBehavior;   // +0x66c "slider_behavior": a back click drags the thumb
     unsigned char m_ThumbValid;       // +0x66d set by UpdateThumb
@@ -130,9 +129,9 @@ private:
     unsigned char m_Paging;           // +0x675 the back plate is held: page every 0.3 s
     unsigned char m_NextPressed;      // +0x676 the next button is held: step every 0.3 s
     unsigned char m_PrevPressed;      // +0x677 the prev button is held
-    unsigned char m_ThumbHover;       // +0x678
-    unsigned char m_NextHover;        // +0x679
-    unsigned char m_PrevHover;        // +0x67a
+    unsigned char m_ThumbHover;
+    unsigned char m_NextHover;
+    unsigned char m_PrevHover;
     unsigned char m_PageTowardMin;    // +0x67b ChoosePageDirection; not set by the ctor
 
     CScrollControl(CScrollControl const&) = delete;

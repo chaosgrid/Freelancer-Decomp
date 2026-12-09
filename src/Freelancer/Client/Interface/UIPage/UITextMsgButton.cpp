@@ -12,7 +12,7 @@
 #include "UIPage.h"
 #include "UIPageDesc.h"
 #include "Interface/WinFactory.h"
-#include "NeuroNet/Chat/ChatInit.h"        // EChatTextStyle
+#include "NeuroNet/Chat/ChatInit.h"
 
 #include "DALib/DALib.h"
 #include "Common/Csys.h"
@@ -46,9 +46,9 @@ CUITextMsgButton::CUITextMsgButton()
     m_CaptionAttrs.Packed = 0;
 }
 
+// Retail: 0x0059ce50
 CUITextMsgButton::~CUITextMsgButton()
 {
-    // FUN_0059ce50.
 }
 
 void CUITextMsgButton::SetPosition(Vector const* newPosition)
@@ -85,9 +85,9 @@ void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
     DALib::g_Engine->UpdateInstance(m_MeshHolder.EngineInstance, 0, nullptr);
 }
 
+// Retail: 0x0059a110
 void CUITextMsgButton::ApplyCaptionLayout()
 {
-    // FUN_0059a110.
     ClearContent();
 
     CJustifyNode justify(TEXT_JUSTIFY_CENTER);
@@ -106,9 +106,9 @@ void CUITextMsgButton::ApplyCaptionLayout()
     AppendNode(textRef);
 }
 
+// Retail: 0x00599f60
 bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00599f60 (RET 8).
     bool const result = CRichTextWin::Create(newParent, nullptr);
     m_Interactive = 1;
     m_CaptionAttrs = UI_TEXT_MSG_BUTTON_IDLE_ATTRS;
@@ -201,9 +201,9 @@ void CUITextMsgButton::Draw()
     CBaseRichTextWin::Draw();
 }
 
+// Retail: 0x0059a240
 void CUITextMsgButton::MouseEnter(Vector const* /*Ray*/)
 {
-    // LAB_0059a240 (RET 4).
     if (m_Interactive != 0)
         PlayUIRolloverSound();
 }

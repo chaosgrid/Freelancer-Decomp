@@ -72,7 +72,7 @@ class IVP_Event_Sim
 public:
     float delta_time;               // +0x00 <- IVP_Environment::delta_time     (+0xAC)
     float i_delta_time;             // +0x04 <- IVP_Environment::inv_delta_time (+0xB0)
-    IVP_Environment* environment;   // +0x08
+    IVP_Environment* environment;
     IVP_Simulation_Unit* sim_unit;  // +0x0c <- set by FUN_063496a0 (.text:063496b0)
 };
 
@@ -304,22 +304,21 @@ public:
     // Slot 4, LAB_06342d60 (.text:06342d60-06342fb0, RET 0x8).
     virtual void do_simulation_controller(IVP_Event_Sim* EventSim,
                                           IVP_U_Vector<IVP_Core>* AffectedCores) override;
-    // Slot 5, LAB_06285a70 -- 500.
     virtual IVP_CONTROLLER_PRIORITY get_controller_priority() override;
 
     // Offsets are retail's; the field notes are in FLControllerGolem.cpp (FIELD NOTES).
 public:
     IVP_U_Point CurrentTargetPosition;  // +0x04  the pose slot 4 servoes to
-    IVP_U_Quat CurrentTargetQuat;       // +0x14
-    IVP_U_Point MaxTranslationForce;    // +0x24
-    IVP_U_Point MaxTorque;              // +0x34
-    float ForceFactor;                  // +0x44
-    float DampFactor;                   // +0x48
-    float TorqueFactor;                 // +0x4c
-    float AngularDampFactor;            // +0x50
-    IVP_Environment* Environment;       // +0x54
-    IVP_Real_Object* Body;              // +0x58
-    IVP_Core* Core;                     // +0x5c
+    IVP_U_Quat CurrentTargetQuat;
+    IVP_U_Point MaxTranslationForce;
+    IVP_U_Point MaxTorque;
+    float ForceFactor;
+    float DampFactor;
+    float TorqueFactor;
+    float AngularDampFactor;
+    IVP_Environment* Environment;
+    IVP_Real_Object* Body;
+    IVP_Core* Core;
 };
 
 // ============================================================================
@@ -389,17 +388,17 @@ public:
 
     // The field notes are in FLControllerGolem.cpp. Offsets are retail's.
 public:
-    float SmoothedPositionErrorSq;      // +0x60
+    float SmoothedPositionErrorSq;
     float TargetPositionTime[2];        // +0x64  IVP_Time halves (time_base, time_offset)
-    float TargetQuatTime[2];            // +0x6c
-    float InvRotDeltaTime;              // +0x74
-    int bHasTargetRotQuat;              // +0x78
-    IVP_U_Quat TargetQuat;              // +0x7c
-    IVP_U_Quat TargetRotQuat;           // +0x8c
-    IVP_U_Point TargetPosition;         // +0x9c
-    IVP_U_Point TargetSpeed;            // +0xac
-    float MaxDeltaPosition;             // +0xbc
-    float DeltaOrientation;             // +0xc0
+    float TargetQuatTime[2];
+    float InvRotDeltaTime;
+    int bHasTargetRotQuat;
+    IVP_U_Quat TargetQuat;
+    IVP_U_Quat TargetRotQuat;
+    IVP_U_Point TargetPosition;
+    IVP_U_Point TargetSpeed;
+    float MaxDeltaPosition;
+    float DeltaOrientation;
     // +0xc4..+0xcc: copied from the parms' +0x2c..+0x34 by the ctor (FUN_06343050,
     // .text:06343083..06343095); no other instruction in 06342c00..06344000 reads them.
     float Field_0xc4;                   // +0xc4  copy of the parms' +0x2c (10.0f); never read
@@ -413,7 +412,6 @@ public:
 // 06285ca6.., 06285cf0 and .rdata:063a5580.
 // ============================================================================
 
-// FUN_06348f60.
 void IVP_Controller_Detach_From_All_Cores(IVP_Controller* Controller, int SkipFinalWakeCheck);
 
 // FUN_06348fe0.

@@ -31,7 +31,6 @@ enum ParticleEffectFlag
     PARTICLE_FLAG_STARTED = 0x10   // Start succeeded (the effect runs)
 };
 
-// Retail size 0x84.
 struct CParticleEffect : CEffectBase
 {
     // FUN_004f8060; TypeId is the initial EffectTypeID (0 from the factory).
@@ -50,10 +49,10 @@ struct CParticleEffect : CEffectBase
     float GetRunTime() const { return m_RunTime; }
 
 protected:
-    IFxEffect* m_FXEffect;           // +0x6C
+    IFxEffect* m_FXEffect;
 
 private:
-    IDAComponent* m_FXNode;          // +0x70
+    IDAComponent* m_FXNode;
 
 protected:
     float m_Radius74;                // +0x74  from EffectTypeInfo.Radius
@@ -66,10 +65,10 @@ protected:
     float m_LOD;                     // +0x80  = 1.0; the ALCHEMY_LOD level (FUN_0042dcd0), handed to SetLOD each tick
 
 public:
-    // FUN_004f8110 — destroy and release the IFxEffect, detach and release the FxNode.
+    // Destroy and release the IFxEffect, detach and release the FxNode.
     void CleanupAlchemy();
 
-    // FUN_004f8360 — CreateInstance FxNode + LoadALE + CreateEffect + AttachNode(root).
+    // CreateInstance FxNode + LoadALE + CreateEffect + AttachNode(root).
     unsigned char CreateAlchemyNodes();
 };
 
@@ -133,7 +132,7 @@ CParticleEffect* ParticleTunnelCreate();
 // fields of its own.
 struct CCameraParticles : CEffectBase
 {
-    CCameraParticles(); // FUN_004f8d00
+    CCameraParticles();
     unsigned char Start(EffectArch* arch) override;
     float GetWorldPos(Vector* out) override;
     unsigned char IsAlive() override { return 1; }
@@ -154,7 +153,7 @@ private:
 // slot's CParticleEffect* type; nothing reads a ParticleEffect-only field through it.
 CEffectBase* CameraParticlesCreate();
 
-// FUN_00503330 — companion alive? (particle EffectFlags bit1 clear / sound / light).
+// Companion alive? (particle EffectFlags bit1 clear / sound / light).
 unsigned char CreateEffectCompanionAlive(EffectCompanion const* companion);
 
 // FUN_00503070 — createeffect one-shot (particle, sound and light). A non-null ListOwner gets

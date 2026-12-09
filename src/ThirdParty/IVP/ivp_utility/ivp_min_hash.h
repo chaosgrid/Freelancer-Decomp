@@ -44,11 +44,11 @@ struct IVP_U_Min_Hash_Elem
 class IVP_U_Min_Hash
 {
 public:
-    uint32_t              size;    // +0x00
-    IVP_U_Min_Hash_Elem** stadium; // +0x04
-    IVP_U_Min_Hash_Elem** leaves;  // +0x08
-    IVP_U_Min_Hash_Elem** buckets; // +0x0c
-    int32_t               counter; // +0x10
+    uint32_t              size;
+    IVP_U_Min_Hash_Elem** stadium;
+    IVP_U_Min_Hash_Elem** leaves;
+    IVP_U_Min_Hash_Elem** buckets;
+    int32_t               counter;
 
     // 0634d210 (thiscall, RET 4).
     explicit IVP_U_Min_Hash(uint32_t Size);
@@ -58,11 +58,9 @@ public:
     IVP_U_Min_Hash(const IVP_U_Min_Hash&) = delete;
     IVP_U_Min_Hash& operator=(const IVP_U_Min_Hash&) = delete;
 
-    // 0634d3e0 (thiscall, RET 8).
     void add(void* Elem, float Value);
-    // 0634d470 (thiscall, RET 4).
     void remove(void* Elem);
-    // 0634d4f0 (thiscall): removes stadium[1]'s element when there is one.
+    // Removes stadium[1]'s element when there is one.
     void remove_min();
 
     // Inlined by every caller: stadium[1]'s element (+0xc).
@@ -73,9 +71,7 @@ public:
     }
 
 private:
-    // 0634d2d0 (thiscall, RET 8).
     void add_sort(IVP_U_Min_Hash_Elem* Elem, int32_t Pos);
-    // 0634d320 (thiscall, RET 8).
     void remove_sort(IVP_U_Min_Hash_Elem* Removed, int32_t Pos);
 };
 

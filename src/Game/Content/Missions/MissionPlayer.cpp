@@ -1,7 +1,7 @@
 // CMissionPlayer, the mission's record of one player: its objective list and the sends of the
 // objectives to the client (pub::Player::SetMissionObjectives).
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionObject.h"
 
@@ -30,7 +30,7 @@ CMissionPlayer::~CMissionPlayer()
     m_SentObjectives.Clear();
 }
 
-// FUN_06f1d3d0.
+// Retail: 0x06f1d3d0
 void CMissionPlayer::SetForceResendObjectives(bool value)
 {
     m_ForceResendObjectives = value ? 1 : 0;
@@ -39,13 +39,13 @@ void CMissionPlayer::SetForceResendObjectives(bool value)
     m_SentObjectives.Clear();
 }
 
-// LAB_06f1d420.
+// Retail: 0x06f1d420
 bool CMissionPlayer::GetForceResendObjectives()
 {
     return m_ForceResendObjectives != 0;
 }
 
-// FUN_06f1d110.
+// Retail: 0x06f1d110
 void CMissionPlayer::SendObjectives()
 {
     // The player's live mission must be this one or none.
@@ -149,14 +149,15 @@ void CMissionPlayer::SendObjectives()
     delete[] sent;
 }
 
-// FUN_06f1cea0.
+// Retail: 0x06f1cea0
 void CMissionPlayer::ClearObjectives()
 {
     m_Objectives.Clear();
 }
 
-// FUN_06f1cee0. The placeholder gets Type 0x89 with no null test. Temp is destroyed before
+// The placeholder gets Type 0x89 with no null test. Temp is destroyed before
 // Backup; both delete their elements.
+// Retail: 0x06f1cee0
 void CMissionPlayer::SendPlaceholderObjective()
 {
     MissionOwnedObjectiveList backup(m_Objectives);

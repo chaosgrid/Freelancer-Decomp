@@ -93,15 +93,15 @@ public:
         Gun2::GUNQueueMessage* Item;
     };
 
-    // 0x1002ef30: a new queue that allocates its item copies with Allocator. E_OUTOFMEMORY, or the
+    // A new queue that allocates its item copies with Allocator. E_OUTOFMEMORY, or the
     // result of Init (the queue is released then).
     static HRESULT __stdcall Create(CGunQueue** queue, CGunAllocator* allocator);
 
     // 0x1002efd0: takes the link pool (GunQueueLinkPool::Acquire(0xfe)); reference count 1.
     CGunQueue();
-    // 0x1002f020: closes the event and frees every item still queued.
+    // Closes the event and frees every item still queued.
     ~CGunQueue();
-    // 0x1002f0e0: the event (manual reset, not signalled) and a reference to Allocator.
+    // The event (manual reset, not signalled) and a reference to Allocator.
     HRESULT Init(CGunAllocator* allocator);
 
     HRESULT __stdcall QueryInterface(REFIID iid, void** object) override;
@@ -115,15 +115,15 @@ public:
     // Slot +0x20, 0x1002f490: E_NOTIMPL.
     virtual HRESULT __stdcall NotImplemented(void* argument);
 
-    // 0x1002f530: a copy of Item from the allocator; null when memory runs out.
+    // A copy of Item from the allocator; null when memory runs out.
     Gun2::GUNQueueMessage* CopyItem(const Gun2::GUNQueueMessage* item);
-    // 0x1002f5d0: frees a copy and, by its flags, its body.
+    // Frees a copy and, by its flags, its body.
     void FreeItem(Gun2::GUNQueueMessage* item);
 
 private:
     volatile long m_SpinLock;            // +0x04 1 while a thread holds the list
-    CGunAllocator* m_Allocator;          // +0x08
-    volatile long m_RefCount;            // +0x0c
+    CGunAllocator* m_Allocator;
+    volatile long m_RefCount;
     bool m_Signal;                      // +0x10 set the event while items wait (0 from the ctor)
     HANDLE m_Event;                      // +0x14 manual reset
     FLink m_Head;                        // +0x18 the list's sentinel; Head.Item is unused (0)

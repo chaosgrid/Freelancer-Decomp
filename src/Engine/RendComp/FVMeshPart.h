@@ -111,7 +111,7 @@ private:
     CFVMeshPartRenderable m_Renderable;
     int m_Cursor;                 // +0x10 selected facegroup, -1 = none
     int m_UseCount;               // +0x14 Create/DestroyMeshInstance
-    VmeshData* m_Data;           // +0x18
+    VmeshData* m_Data;
     VmeshRef* m_Ref;             // +0x1C the VMeshRef leaf, owned
     RpVertexSrcDesc m_VertexDesc;       // +0x20 FUN_06c31730, built by the first HookUp
 

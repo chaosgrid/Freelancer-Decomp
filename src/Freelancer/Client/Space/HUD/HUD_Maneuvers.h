@@ -30,7 +30,7 @@
 #include "HUD.h"
 #include "Interface/WinControl.h"
 
-#include "Common/IObjInspectImpl.h"   // IObjAffect::RequestCB
+#include "Common/IObjInspectImpl.h"
 #include "Common/FixedString.h"
 
 #include <vector>
@@ -44,8 +44,8 @@ struct ButtonMontageTile; // ButtonMontage.h
 // and NavBar.cpp (the IDS_HOTSPOT table DAT_00610c80).
 struct HUDNamedValue
 {
-    char const* Name;   // +0x00
-    int Value;          // +0x04
+    char const* Name;
+    int Value;
 
     bool Lookup(char const* name, int* outValue, unsigned count) const;
 };
@@ -108,18 +108,18 @@ public:
     // IObjAffect::RequestCB slot 0 LAB_004d9410 (RET 0xc) -- the formation request's answer.
     bool OnResult(int requestType, int response, int arg3) override;
 
-    // FUN_004d8e20 (thiscall, RET 8) -- put the player ship on behaviour BehaviorId (a
+    // Put the player ship on behaviour BehaviorId (a
     // directive through IBehaviorManager::set_current_directive) and tell the server
     // (IServer::SetManeuver). Callers: OnEvent 0x83 / 0xf, OnResult, ActivateManeuver and
     // NNGroupControl.cpp.
     bool RequestManeuver(int behaviorID, bool flag);
-    // FUN_004d9470 (thiscall, RET 4) -- a maneuver button or its key.
+    // A maneuver button or its key.
     void ActivateManeuver(HUDManeuver* maneuver);
-    // FUN_004d88f0 (thiscall) -- mesh, colour, selection and position of the four buttons.
+    // Mesh, colour, selection and position of the four buttons.
     void UpdateButtons();
-    // FUN_004d8bf0 (thiscall, RET 4) -- the tab and the cruise button for BehaviorId.
+    // The tab and the cruise button for BehaviorId.
     void UpdateTabAndCruise(int behaviorID);
-    // FUN_004d95b0 (thiscall, RET 4) -- the frame mesh for Count buttons (-1: count them).
+    // The frame mesh for Count buttons (-1: count them).
     void SetFrameButtonCount(int count);
     // FUN_004d9750 (thiscall; `this` not read) -- the ship's target is a trade-lane ring (type
     // bit 0x80) whose shield is down.
@@ -129,8 +129,8 @@ private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CWinControl* m_Buttons[4];              // +0x36c "ManeuverButton0..3"
     std::vector<HUDManeuver> m_Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
-    FormationRequestState m_FormationState; // +0x38c
-    BaseWatcher m_FormationTarget;         // +0x390
+    FormationRequestState m_FormationState;
+    BaseWatcher m_FormationTarget;
     // The original has three floats here (+0x398) that the constructor sets to
     // {0.039f, 0.039f, 0.0f}; nothing reads them.
     // The original has two ints here (+0x3a4, +0x3a8) that the constructor and
@@ -145,8 +145,8 @@ private:
     // The original has an int here (+0x3c8) that the constructor sets to 0x13; nothing reads it.
     // The original has two bytes here (+0x3cc, +0x3cd) that the constructor zeroes; nothing reads
     // them.
-    Vector m_FrameHalfExtents;             // +0x3d0
-    Vector m_TabHalfExtents;               // +0x3dc
+    Vector m_FrameHalfExtents;
+    Vector m_TabHalfExtents;
     float m_ThrottleRate;                  // +0x3e8 commands 0x43 / 0x44: +1 / -1 / 0
 
 private:
@@ -154,5 +154,5 @@ private:
     CHUD_Maneuvers& operator=(CHUD_Maneuvers const&) = delete;
 };
 
-// DAT_00674a58 -- the live HUD_Maneuvers, or null.
+// The live HUD_Maneuvers, or null.
 CHUD_Maneuvers* GetHUDManeuvers();

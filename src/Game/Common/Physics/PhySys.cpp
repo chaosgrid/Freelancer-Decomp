@@ -8,7 +8,7 @@
 // Retail: Common.dll, Common\physys.cpp.
 
 #include "PhySysInternal.h"
-#include "Math/X87Trig.h"     // X87SinF / X87CosF (PhySys_UpdateJointedChildren)
+#include "Math/X87Trig.h"
 
 using namespace CmnPhySys;
 
@@ -72,7 +72,8 @@ namespace
         m = product;
     }
 
-    // FUN_06288900 (cdecl): Out = A * B (+0x20).
+    // Out = A * B (+0x20).
+    // Retail: 0x06288900
     Matrix PhySys_MatrixMul(Matrix const& a, Matrix const& b)
     {
         Matrix product;
@@ -80,7 +81,8 @@ namespace
         return product;
     }
 
-    // FUN_062888b0 (cdecl): Out = M * V (TransformMatrix, +0x2c).
+    // Out = M * V (TransformMatrix, +0x2c).
+    // Retail: 0x062888b0
     Vector PhySys_MatrixTransform(Matrix const& m, Vector const& v)
     {
         Vector out;
@@ -91,9 +93,10 @@ namespace
 
 namespace CmnPhySys
 {
-    // FUN_062883c0 (cdecl): re-pose every child instance of Instance whose user data is Object
+    // Re-pose every child instance of Instance whose user data is Object
     // from the child's joint block and joint parameter, then recurse into it. The vector
     // helpers are plain float arithmetic (one rounding per component).
+    // Retail: 0x062883c0
     void PhySys_UpdateJointedChildren(long instance, CObject* object)
     {
         if (instance == -1)
@@ -213,8 +216,9 @@ namespace CmnPhySys
 // PhyArch additions
 // ============================================================================
 
-// FUN_062802d0. The default part gets its surface on the first call; the test is the surface
+// The default part gets its surface on the first call; the test is the surface
 // pointer itself, there is no separate "initialised" flag.
+// Retail: 0x062802d0
 PhyArch::Part const* __cdecl PhyArch::GetDefaultPart()
 {
     if (g_DefaultPartStorage.Surface == nullptr)

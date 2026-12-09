@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "Server/PlayerDB.h" // CaseInsensitiveWString
+#include "Server/PlayerDB.h"
 
 // Retail: ctor .text:00413fd0 (0x130 bytes), dtor 004140a0, scalar deleting dtor 00414080,
 // vtable .rdata:0041e2e0, message map 0041e2d8 (entries 0041e290); the window map is
@@ -36,7 +36,7 @@ public:
 	void AssignAccountName(CaseInsensitiveWString const& name) { m_AccountName.assign(name, 0, CaseInsensitiveWString::npos); }
 
 private:
-	CaseInsensitiveWString m_AccountName;       // +0x60
+	CaseInsensitiveWString m_AccountName;
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

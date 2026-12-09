@@ -41,10 +41,10 @@ struct IProfileParser : IDAComponent
 {
     virtual Genresult DACOM_API LoadFile(const char* path, unsigned int flags) = 0;
     virtual int DACOM_API EnumerateSections(SectionEnumCallback callback, void* context) = 0;
-    virtual void* DACOM_API OpenSection(const char* name, unsigned int flags) = 0;      // RET 0xC
-    virtual int DACOM_API CloseSection(void* handle) = 0;                               // RET 8
+    virtual void* DACOM_API OpenSection(const char* name, unsigned int flags) = 0;
+    virtual int DACOM_API CloseSection(void* handle) = 0;
     virtual int DACOM_API ReadLine(void* handle, int index, char* buffer,
-                                   unsigned int bufferSize) = 0; // RET 0x14
+                                   unsigned int bufferSize) = 0;
     virtual int DACOM_API GetString(void* handle, const char* key, char* buffer,
-                                    unsigned int bufferSize) = 0; // RET 0x14
+                                    unsigned int bufferSize) = 0;
 };

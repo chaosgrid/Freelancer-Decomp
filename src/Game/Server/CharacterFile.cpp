@@ -13,20 +13,20 @@
 #include "SaveGame.h"        // FLS1, account paths, last saved path
 #include "Common/Universe.h"
 #include "Common/Archetype.h"
-#include "Common/Object.h"         // SubObjectID::EquipIdMaker
-#include "Common/Loadout.h"           // Loadout::ReadEquipLine / ReadCargoLine
+#include "Common/Object.h"
+#include "Common/Loadout.h"
 #include "Common/INIReader.h"             // INI_Reader, StringAlloc, RefreshLoadingProgress
-#include "Common/CmnMisc.h"            // HexToWide, safe_strcpy
-#include "Common/FLIDMaker.h"              // CreateID, MakeLocationID, ID_String
-#include "Common/Csys.h"            // EulerMatrix
+#include "Common/CmnMisc.h"
+#include "Common/FLIDMaker.h"
+#include "Common/Csys.h"
 #include "Common/Reputation.h"      // Reputation::*
-#include "Common/NewCharDB.h"         // NewChar::TheDB
-#include "Server/IServerTypes.h"    // SCreateCharacterInfo
-#include "DACOM/DACOM.h"                  // FDUMP
+#include "Common/NewCharDB.h"
+#include "Server/IServerTypes.h"
+#include "DACOM/DACOM.h"
 #include "RPC/IClient.h"            // IClient slots 91 / 92 / 97 / 98
 #include "Port/MsvcrtCompat.h"          // MsvcrtAtoi (retail MSVCRT.DLL atoi wraps)
 #include "ServerInternal.h"
-#include "Space/SrvGameObject.h" // Server_LookupLiveObject, CSrvGameObject (SerializeToFile)
+#include "Space/SrvGameObject.h"
 #include "Resources/StringIDs.h"
 #include "Common/RichText.h"
 
@@ -79,8 +79,9 @@ namespace {
 char const* const g_PlayerDBSource = "E:\\FL\\Scratch\\Source\\Server\\PlayerDB.cpp";
 
 // ---------------------------------------------------------------------------
-// FUN_06d03cf0. Every caller stores the result as a TString length.
+// Every caller stores the result as a TString length.
 // ---------------------------------------------------------------------------
+// Retail: 0x06d03cf0
 unsigned int CopyBoundedString(char* dst, unsigned int size, char const* src) {
     if (src == nullptr)
         return 0;
@@ -106,10 +107,8 @@ struct CostumeTarget {
     Costume* Target;
     CostumeDescriptions const* Descriptions;
 
-    // FUN_06d48c80.
     unsigned int FindPartID(int typeID, char const* name, char const* file) const;
 
-    // FUN_06d48cd0.
     unsigned int FindAccessoryID(char const* name, char const* file) const;
 };
 
@@ -487,7 +486,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
                 ::Reputation::Relation entry;
                 entry.GroupID = ::Reputation::GetID(groupName);
                 entry.Feeling = feeling;
-                record.Relations.push_back(entry);   // FUN_06d58b40
+                record.Relations.push_back(entry);
                 continue;
             }
             if (reader.IsValue("voice")) {
@@ -588,7 +587,7 @@ bool PlayerData::LoadSaveRecord(char const* path, PlayerData::SavedCharacter& re
 bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
     CharacterID key;
     SafeStrcpy(key.Buffer, 0x200, fileName);
-    PlayerData::SavedCharacter& record = SavedCharacters[key];  // FUN_06d57090
+    PlayerData::SavedCharacter& record = SavedCharacters[key];
 
     char path[0x104];
     _makepath(path, nullptr, dir, fileName, nullptr);
@@ -600,9 +599,9 @@ bool PlayerData::LoadSavedCharacter(char const* dir, char const* fileName) {
     g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Failed to load saved game %s",
           g_PlayerDBSource, 0x4a8, path);
     std::map<CharacterID, PlayerData::SavedCharacter>::iterator it =
-        SavedCharacters.find(key);                               // FUN_06d5a180
+        SavedCharacters.find(key);
     if (it != SavedCharacters.end())
-        SavedCharacters.erase(it);                               // FUN_06d57760
+        SavedCharacters.erase(it);
     return false;
 }
 
@@ -1422,7 +1421,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             record.Relations.push_back(relations[i]);
     }
 
-    operator delete(relations);                                            // .text:06d4e92a
+    operator delete(relations);
     return true;
 }
 
@@ -1448,7 +1447,7 @@ void PlayerData::ApplySavedCharacter(PlayerData::SavedCharacter const& record,
         ::Reputation::Vibe::Free(RepVibe);
         RepVibe = -1;
     }
-    Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&RepVibe)); // FUN_06d45b60
+    Server_VibeID_Alloc(reinterpret_cast<unsigned int*>(&RepVibe));
     ::Reputation::Vibe::Alloc(RepVibe);
     ::Reputation::Vibe::SetClientID(RepVibe, sessionID);
     FmtStr const emptyName;
@@ -1537,9 +1536,10 @@ int FmtStr::MissionLogEntrySize() const {
     return size;
 }
 
-// FUN_06d505a0 (thiscall, RET 8), IServerImpl::SetMissionLog's worker. Op 0 clears the log;
+// IServerImpl::SetMissionLog's worker. Op 0 clears the log;
 // op 1 reads a signed count of entries and inserts each before begin() (push_front); any other
 // op does nothing. The caller has checked the block.
+// Retail: 0x06d505a0
 void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
     int* const ops = reinterpret_cast<int*>(data);
     if (ops[0] == 0) {

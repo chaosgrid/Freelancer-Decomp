@@ -19,7 +19,7 @@
 #include <string.h>
 #include <wchar.h>
 
-// 0x1001b110
+// Retail: 0x1001b110
 unsigned long __stdcall GunMessageCodeFromName(const char* name)
 {
     for (const GunMessageName& entry : g_GunMessageNames)
@@ -30,7 +30,7 @@ unsigned long __stdcall GunMessageCodeFromName(const char* name)
     return 0;
 }
 
-// 0x10008f80
+// Retail: 0x10008f80
 CGunMessage* __stdcall GunCreateMessage(unsigned long type, CXmlDocument* document)
 {
     switch (type)
@@ -129,7 +129,7 @@ HRESULT __stdcall GunParseMessage(const char* data, unsigned long size, CGunMess
     return result;
 }
 
-// 0x10008de0
+// Retail: 0x10008de0
 HRESULT __stdcall GunSerializeMessage(CGunMessage* message, char** bytes, unsigned long* length)
 {
     unsigned long size = 500;

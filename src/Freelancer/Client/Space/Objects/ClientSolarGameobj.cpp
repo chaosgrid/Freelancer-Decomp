@@ -7,34 +7,34 @@
 //
 // Retail: freelancer.exe, Client\space\solar.cpp.
 
-#include "ClientSolarGameobj.h"  // CClientSolarGameobj, ClientGameobjCreateSolar
-#include "EquippedObj.h"  // CClientEquippedObj
-#include "Common/Solar.h"  // CSolar
-#include "GameObjInternal.h"  // CreateOpenConnect, FindAndConnect
-#include "DALib/DALib.h"  // DALib::g_DataFileSystem, DALib::g_Engine
-#include "Common/CliArch.h"  // Archetype::CliSolarDoorSound
+#include "ClientSolarGameobj.h"
+#include "EquippedObj.h"
+#include "Common/Solar.h"
+#include "GameObjInternal.h"
+#include "DALib/DALib.h"
+#include "Common/CliArch.h"
 #include "Common/Fuse.h"  // std::vector<unsigned short> (Common.dll's instance, extern template)
-#include "ClientObjDB.h"  // GetClientObjDB
-#include "Common/Csys.h"  // Acquire3DMathEngine
-#include "Common/FLIDMaker.h"  // CreateID, IDString
-#include "Common/INIReader.h"  // INIReader
-#include "Common/CmnMisc.h"  // SinglePlayer, GetFileSysPath
+#include "ClientObjDB.h"
+#include "Common/Csys.h"
+#include "Common/FLIDMaker.h"
+#include "Common/INIReader.h"
+#include "Common/CmnMisc.h"
 #include "EngBase/EngBase.h"  // IEngine (DALib::g_Engine->GetInstanceExtent)
-#include "Core/GameOptions.h"  // GetGameOption, GAME_OPT_PLANETS, GAME_OPT_SUN
-#include "Common/Audio/ClientSoundArch.h"  // LookupClientSoundArch
-#include "Space/Effects/JumpEffect.h"  // JumpGateEffect
-#include "Space/HUD/HUD_Waypoint.h"  // CHUD_Waypoint, CHUD_Waypoint::GetInstance
-#include "Common/Mouse.h"  // GetClientMouseCursorDrawFlag
-#include "Interface/Controls/UIPulse.h"  // g_NNPaletteViolet
-#include "Interface/Win3DEngineSubmit.h"  // SubmitWin3DMaterialEngineInstance, SubmitWin3DTintedEngineInstanceWrapped
-#include "Space/PlayerBehavior.h"  // GetPlayerObjRW
-#include "Space/Cameras/SpaceCamera.h"  // CSpaceCamera
-#include "Space/Environment/StarSphere.h"  // StarSphereCreateListed
-#include "Space/Environment/StarSys.h"  // StarSysFindNebula
+#include "Core/GameOptions.h"
+#include "Common/Audio/ClientSoundArch.h"
+#include "Space/Effects/JumpEffect.h"
+#include "Space/HUD/HUD_Waypoint.h"
+#include "Common/Mouse.h"
+#include "Interface/Controls/UIPulse.h"
+#include "Interface/Win3DEngineSubmit.h"
+#include "Space/PlayerBehavior.h"
+#include "Space/Cameras/SpaceCamera.h"
+#include "Space/Environment/StarSphere.h"
+#include "Space/Environment/StarSys.h"
 #include "Space/Environment/TexturePanels.h"  // TexturePanelsCreate (and CNebulaEffect through it)
-#include "Space/Effects/TradeLaneRingRuntime.h"  // TradeLaneSolarLaneSwitch
-#include "Common/Graphics/VisEffectArch.h"  // EffectArch
-#include "CreateEffect.h"  // CreateEffectOnGameobj, ScopedEffectArch
+#include "Space/Effects/TradeLaneRingRuntime.h"
+#include "Common/Graphics/VisEffectArch.h"
+#include "CreateEffect.h"
 
 #include <cmath>
 #include <cstdio>
@@ -82,15 +82,15 @@ CClientSolarGameobj::~CClientSolarGameobj()
     }
 }
 
+// Retail: 0x005477d0
 void CClientSolarGameobj::Create(Archetype::CRootArchetype* arch)
 {
-    // FUN_005477d0
     CreateOpenConnect(this, CObject::CLASS_SOLAR, arch);
 }
 
+// Retail: 0x00547760
 bool CClientSolarGameobj::Find(unsigned const& id)
 {
-    // FUN_00547760
     return FindAndConnect(this, CObject::CLASS_SOLAR, id);
 }
 
@@ -113,7 +113,7 @@ void CClientSolarGameobj::Update(float dt)
     CClientEquippedObj::Update(dt);
 
     if (GateEffect != nullptr)
-        GateEffect->Update(dt); // FUN_00502f00
+        GateEffect->Update(dt);
 
     // The star's slot 2 (LAB_00511690).
     if (StarSphere != nullptr)
@@ -302,9 +302,9 @@ void CClientSolarGameobj::OnMunitionHit(ClientCollisionRecord const* a, void con
     CClientEquippedObj::OnMunitionHit(a, b, munition);
 }
 
+// Retail: 0x005485b0
 void CClientSolarGameobj::Explode(Vector const* pos)
 {
-    // LAB_005485b0
     CClientEquippedObj::Explode(pos);
 }
 
@@ -333,7 +333,7 @@ void CClientSolarGameobj::ReadINI(INIReader& reader)
             float const green = reader.GetValueFloat(1);
             float const red = reader.GetValueFloat(0);
             float const blue = reader.GetValueFloat(2);
-            float const INV255 = 1.0f / 255.0f; // DAT_005c7f68
+            float const INV255 = 1.0f / 255.0f;
             BurnColor.r = red * INV255;
             BurnColor.g = green * INV255;
             BurnColor.b = blue * INV255;

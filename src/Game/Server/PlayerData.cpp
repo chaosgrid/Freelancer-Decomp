@@ -9,11 +9,11 @@
 #include "Server/PlayerDB.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
-#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "SaveGame.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
-#include "Space/SrvGameObject.h" // Server_LookupLiveObject, CSrvGameObject::Destroy (FUN_06d498f0)
-#include "Server/CharacterSet.h" // CharacterSet (FUN_06d499c0)
+#include "Space/SrvGameObject.h"
+#include "Server/CharacterSet.h"
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
 #include "ServerInternal.h"
@@ -284,8 +284,9 @@ bool PlayerData::CheckPositionBound(Vector const* position) {
 // Helpers local to this file.
 namespace
 {
-    // FUN_06d49960 (cdecl): the character list's sort order. True when New goes BEFORE
+    // The character list's sort order. True when New goes BEFORE
     // Existing: Restart.fl first, then AutoSave.fl, then the more recent save.
+    // Retail: 0x06d49960
     bool CharacterInfoGoesBefore(CharacterSet::CharacterInfo const& newObject,
                                   CharacterSet::CharacterInfo const& existing) {
         if (newObject.IsRestart != existing.IsRestart)
@@ -462,6 +463,7 @@ namespace
     const wchar_t g_ChatBadName[] = L">>>BAD   NAME<<<";
 } // namespace
 
+// Retail: 0x06d4eda0
 const wchar_t* PlayerData::GetCharacterName() const
 {
     const wchar_t* displayName = g_ChatBadName;
@@ -506,11 +508,11 @@ void PlayerData::ReloadShipData() {
             continue;
         Archetype::AClassType const aClassType =
             Archetype::GetEquipment(cur->ArchID)->GetClassType();
-        if (aClassType == Archetype::A_CLASS_SHIELD_BATTERY ||                     // 0x1b
-            aClassType == Archetype::A_CLASS_REPAIR_KIT ||                         // 0x1a
-            aClassType == Archetype::A_CLASS_MUNITION ||                          // 0x1f
-            aClassType == Archetype::A_CLASS_MINE ||                              // 0x20
-            aClassType == Archetype::A_CLASS_COUNTER_MEASURE) {                    // 0x21
+        if (aClassType == Archetype::A_CLASS_SHIELD_BATTERY ||
+            aClassType == Archetype::A_CLASS_REPAIR_KIT ||
+            aClassType == Archetype::A_CLASS_MUNITION ||
+            aClassType == Archetype::A_CLASS_MINE ||
+            aClassType == Archetype::A_CLASS_COUNTER_MEASURE) {
             kept.push_back(*cur);
         }
     }
@@ -697,8 +699,9 @@ void PlayerData::QueueVisit(unsigned int key, unsigned char flags) {
     VisitedStates.push_back(state);
 }
 
-// FUN_06d508a0 (thiscall, RET 8): ORs visitFlags into the committed byte for systemID (+0x3a0),
+// ORs visitFlags into the committed byte for systemID (+0x3a0),
 // inserting the key when absent. IServerImpl::SetVisitedState calls it once per record.
+// Retail: 0x06d508a0
 void PlayerData::MergeVisitFlags(unsigned int systemID, unsigned char visitFlags) {
     std::map<unsigned int, unsigned char>::iterator existing = VisitMap.find(systemID);
     if (existing != VisitMap.end()) {
@@ -818,7 +821,8 @@ namespace {
 
 } // namespace
 
-// FUN_06d4faa0. The x87 compare makes the cheat strictly-greater.
+// The x87 compare makes the cheat strictly-greater.
+// Retail: 0x06d4faa0
 bool PlayerData::HoldOverCapacity() const {
     Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
@@ -889,13 +893,14 @@ int PlayerData::TotalEquipmentValue() const {
     return total + hullValue;
 }
 
-// FUN_06d50120 -- reason 3, "Equipment exceeds ship specs". Two 0-terminated chains of
+// Reason 3, "Equipment exceeds ship specs". Two 0-terminated chains of
 // HpAttachmentType written onto the stack: (fighter, elite, freighter) shield-special 10
 // down to 1, and (gun, turret) special 10 down to 1. An item's INDEX in the chain is its
 // rank; a SMALLER index is a better hardpoint. The hull's budget is the first chain entry
 // get_legal_hps accepts (none: the terminator's index, worse than anything). Cargo-bay
 // items and unknown archetypes are skipped; a shield generator ranks its hp type, a gun
 // the MAXIMUM of its hp types; beating the hull's rank is cheating.
+// Retail: 0x06d50120
 bool PlayerData::EquipmentExceedsShipSpecs() const {
     Archetype::CShipArchetype* hull = Archetype::GetShip(ShipArchetype);
     if (hull == nullptr)
@@ -954,7 +959,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
     return false;
 }
 
-// FUN_06d4fd20 -- reason 2, "Ship or Equipment not sold on base". The market map hangs
+// Reason 2, "Ship or Equipment not sold on base". The market map hangs
 // off BaseEntry+0x04 -> BaseData+0x10.
 // Step 1 -- only when the ship archetype differs from the landing snapshot: the base
 // must sell a ship good (GOOD_CATEGORY_SHIP) whose hull good is this archetype, else
@@ -966,6 +971,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
 // (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
 // or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
 // list contains it.
+// Retail: 0x06d4fd20
 bool PlayerData::EquipmentNotSoldOnBase() const {
     if (CurrentBase == 0)
         return false;
@@ -1130,6 +1136,7 @@ void PlayerData::SetShipArch(unsigned int shipArch) {
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_SHIP_ARCH_SET, &ClientID);
 }
 
+// Retail: 0x06d4f170
 void PlayerData::ModifyEquipment(unsigned short id, CacheString const& hardpoint, int count,
                                   float health, unsigned char equipped) {
     if (!EquipGateOpen())
@@ -1166,7 +1173,7 @@ void PlayerData::SetRelativeHealth(float relativeHealth, bool notify) {
     }
 }
 
-// FUN_06d4eeb0.
+// Retail: 0x06d4eeb0
 void PlayerData::LoadEquipment(EquipDescList const& newList) {
     if (!EquipGateOpen())
         return;
@@ -1193,6 +1200,7 @@ unsigned short PlayerData::NextEquipID() {
     return EquipIDGenerator.CreateEquipID();
 }
 
+// Retail: 0x06d4efc0
 unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& hardpoint,
                                          int count, float health, unsigned char equipped,
                                          bool mission, bool notify) {
@@ -1237,6 +1245,7 @@ unsigned short PlayerData::AddEquipment(unsigned int archID, CacheString const& 
     return equipID;
 }
 
+// Retail: 0x06d4f100
 void PlayerData::RemoveEquipment(unsigned short id, int count, bool notify) {
     if (!EquipGateOpen())
         return;
@@ -1337,7 +1346,7 @@ void PlayerData::ResetTotalEarned() {
     TotalEarned = TotalEquipmentValue();
 }
 
-// FUN_06d4fc30.
+// Retail: 0x06d4fc30
 void PlayerData::SnapshotEquipment() {
     EquipSnapshotArch = ShipArchetype;
     EquipSnapshot = Equipment;

@@ -15,7 +15,6 @@ using namespace CmnPhySys;
 // Constants local to this file.
 namespace
 {
-    // .rdata:0639b924
     const char g_PhyCollisionStateManagerSource[] = "E:\\FL\\Scratch\\Source\\Common\\PhyCollisionStateManager.cpp";
 } // namespace
 
@@ -36,7 +35,8 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
         m_CollisionType = (unsigned char)arch->PhantomPhysics;
 }
 
-// FUN_06280aa0: the padding is not copied.
+// The padding is not copied.
+// Retail: 0x06280aa0
 PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CPhyCollisionStateManager const& other)
     : m_OwnerObject(other.m_OwnerObject)
     , m_IntruderCount(other.m_IntruderCount)
@@ -70,7 +70,7 @@ PhySys::CPhyCollisionStateManager& PhySys::CPhyCollisionStateManager::operator=(
     return *this;
 }
 
-// FUN_06281510
+// Retail: 0x06281510
 void PhySys::CPhyCollisionStateManager::EnableCollisions(bool enable, bool immediate)
 {
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
@@ -160,9 +160,9 @@ bool PhySys::CPhyCollisionStateManager::GetActualCollisionState() const
     return body->controller_phantom == nullptr;
 }
 
+// Retail: 0x06281680
 void PhySys::CPhyCollisionStateManager::Update(float dt)
 {
-    // FUN_06281680
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;
     if (body == nullptr)
         return;
@@ -212,7 +212,7 @@ namespace
     }
 } // namespace
 
-// FUN_062816e0
+// Retail: 0x062816e0
 void PhySys::CPhyCollisionStateManager::mindist_entered_volume(IVP_Controller_Phantom* /*PhantomCtrl*/, IVP_Mindist_Base* mindistBase)
 {
     IVP_Real_Object* pair[2];
@@ -222,7 +222,7 @@ void PhySys::CPhyCollisionStateManager::mindist_entered_volume(IVP_Controller_Ph
         ++m_IntruderCount;
 }
 
-// FUN_06281740
+// Retail: 0x06281740
 void PhySys::CPhyCollisionStateManager::mindist_left_volume(IVP_Controller_Phantom* /*PhantomCtrl*/, IVP_Mindist_Base* mindistBase)
 {
     IVP_Real_Object* pair[2];
@@ -243,9 +243,9 @@ void PhySys::CPhyCollisionStateManager::phantom_is_going_to_be_deleted_event(IVP
     (void)phantomCtrl;
 }
 
+// Retail: 0x06281940
 IVP_Real_Object* PhySys::CPhyCollisionStateManager::GetOtherObject(IVP_Mindist_Base* mindistBase)
 {
-    // FUN_06281940
     IVP_Real_Object* pair[2];
     PhySys_GetMindistObjects(mindistBase, pair);
     return PhySys_SelectOther(pair, m_OwnerObject);
@@ -259,7 +259,7 @@ CObject* PhySys::CPhyCollisionStateManager::MindistToCobject(IVP_Mindist_Base* m
     return static_cast<CObject*>(PhySys_SelectOther(pair, m_OwnerObject)->client_data);
 }
 
-// FUN_062817c0
+// Retail: 0x062817c0
 int PhySys::CPhyCollisionStateManager::GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out)
 {
     IVP_Real_Object* const body = m_OwnerObject->BodyPtr;

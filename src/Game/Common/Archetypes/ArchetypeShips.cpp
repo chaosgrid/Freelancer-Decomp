@@ -6,7 +6,7 @@
 #include "Common/Archetype.h"
 #include "ArchetypeInternal.h"
 
-#include "Common/Object.h" // CollisionGroupDesc (get_undamaged_collision_group_list)
+#include "Common/Object.h"
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"  // TERMINAL_TYPE (the docking_sphere type table)
 #include "Common/INIReader.h"
@@ -241,7 +241,6 @@ namespace Archetype
     {
     }
 
-    // Retail 0xc6c0.
     ShieldLink::ShieldLink()
     {
         ShieldArch.Clear();
@@ -287,7 +286,6 @@ namespace Archetype
         Allocator = other.Allocator;
     }
 
-    // Retail 0x468e0.
     DamageObjInfoList::~DamageObjInfoList()
     {
         delete Items;
@@ -624,7 +622,8 @@ namespace Archetype
         return *this;
     }
 
-    // 0x062f1c60, a tail jump to Root::redefine.
+    // A tail jump to Root::redefine.
+    // Retail: 0x062f1c60
     void CEqObjArchetype::Redefine(CRootArchetype const& other)
     {
         CRootArchetype::Redefine(other);
@@ -750,6 +749,7 @@ namespace Archetype
 
     // Common.dll.c 0x91f00. See header comment: archetype-level list, every group
     // reported at full (1.0f) health since the archetype carries no per-instance damage.
+    // Retail: 0x06291f00
     bool CEqObjArchetype::GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const
     {
         outDescs.clear();
@@ -844,7 +844,6 @@ namespace Archetype
 
     AClassType CSolarArchetype::GetClassType() const
     {
-        // Retail 0x71740.
         return A_CLASS_SOLAR;
     }
 
@@ -1050,8 +1049,9 @@ namespace Archetype
 
     }
 
-    // FUN_062f29a0. Returns the inner vector even when it is empty; only "no element of this
+    // Returns the inner vector even when it is empty; only "no element of this
     // class" yields null. Server.dll's reason-3 cheat check depends on that distinction.
+    // Retail: 0x062f29a0
     std::vector<CacheString> const* CShipArchetype::GetLegalHps(HPAttachmentType type) const
     {
         for (unsigned int index = 0; index < LegalHps.size(); ++index)
@@ -1103,7 +1103,6 @@ namespace Archetype
 
     AClassType CShipArchetype::GetClassType() const
     {
-        // Retail 0xc9a0.
         return A_CLASS_SHIP;
     }
 }

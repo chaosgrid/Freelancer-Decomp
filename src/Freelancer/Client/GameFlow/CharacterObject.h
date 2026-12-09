@@ -39,7 +39,7 @@ struct CharacterLODSet
     float SwitchObject[4][16];              // +0x014 each LOD's switch distance
     DetailSwitchTable* Tables[4];     // +0x114 the bodypart's DetailSwitchTable
 
-    // FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
+    // Build the deformable from the four bodyparts (0 body, 1 head,
     // 2 left hand, 3 right hand) and read back its LOD switch table.
     void BuildDeformable(Bodypart const* const* bodyParts);
 };
@@ -54,15 +54,15 @@ struct CharacterDesc
     // FUN_00443a90 -- CharacterProperties constructed, Placement 0, PlacementIndex -1,
     // bScriptSpatial 0, Pos 0, Orient identity.
     CharacterDesc();
-    // FUN_00443b10 -- CharacterProperties::destroy, then its destructor.
+    // CharacterProperties::destroy, then its destructor.
     ~CharacterDesc();
 
-    CharacterProperties Props;     // +0x00
+    CharacterProperties Props;
     CharPlaceInfo* Placement;      // +0x64 the room placement the character stands on, or null
     int PlacementIndex;            // +0x68 its index in the room's +0x504 vector, -1 = none
     unsigned char ScriptSpatial;  // +0x6c handed to the own script's sequence +0x08
-    Vector Pos;                    // +0x70
-    Matrix Orient;                 // +0x7c
+    Vector Pos;
+    Matrix Orient;
 
 private:
     CharacterDesc(CharacterDesc const&) = delete;
@@ -81,7 +81,7 @@ public:
     // FUN_00444960 (FUN_00444940 the deleting form): the Hotspot destructor.
     ~CCharacterHotspot() override;
 
-    // FUN_00555f60 (thiscall, RET 4) -- the rectangle around the owner's engine instance
+    // The rectangle around the owner's engine instance
     // (Engine slot 36) projected with radius 1.0: x - 0.6r, y - r, 1.2r wide, 2r high, each
     // floor(v + 0.5); +0x24 = 0. Not projected: +0x24 = 1 and the rectangle zero.
     void UpdateScreenRect(ICamera* camera);
@@ -89,8 +89,8 @@ public:
     void SetCharacter(CCharacterObject* character) { m_Character = character; }
 
 private:
-    CCharacterObject* m_Character;  // +0x20
-    unsigned char m_Offscreen;     // +0x24
+    CCharacterObject* m_Character;
+    unsigned char m_Offscreen;
 };
 
 // CCharacterObject::m_ScriptState.
@@ -118,28 +118,28 @@ struct CCharacterObject : CRoomObject
     // FUN_004440c0 (FUN_004440a0 is the scalar deleting destructor).
     ~CCharacterObject() override;
 
-    void SetFloorHeight(float value) override;      // 3  LAB_004449a0
-    void Update(double deltaSeconds) override;      // 5  LAB_004449d0
-    InstanceIndex GetEngineInstance() override;             // 6  LAB_00444970
-    void DrawOpaque(ICamera* camera) override;      // 7  LAB_00445150
+    void SetFloorHeight(float value) override;
+    void Update(double deltaSeconds) override;
+    InstanceIndex GetEngineInstance() override;
+    void DrawOpaque(ICamera* camera) override;
     void OnHotspotEnter(unsigned long cookie, int const* point) override; // 10 FUN_00445a90 (enter)
     void OnHotspotLeave(unsigned long cookie, int const* point) override; // 11 FUN_00445be0 (leave)
     void OnHotspotClick(unsigned long cookie, int const* point) override; // 12 FUN_00445c10 (click)
 
-    // FUN_00445280 (thiscall) -- restart the own script: a live sequence is restarted (or
+    // Restart the own script: a live sequence is restarted (or
     // played when it never was), else the idle script (+0x1ac) is created and played.
     void RestartOwnScript();
-    // FUN_00445340 (thiscall, RET 8) -- a new Gf sequence playing ScriptName for this
+    // A new Gf sequence playing ScriptName for this
     // character, framed by the placement; null for no name, FDUMP when none can be allocated.
     GFScriptSequence* CreateOwnScript(char const* scriptName, unsigned char spatial);
-    // FUN_00445580 (thiscall, RET 8) -- the own script becomes ScriptName (unless it already
+    // The own script becomes ScriptName (unless it already
     // is): the old one destroyed, the new one created and, while not taken over, played.
     void SetOwnScript(char const* scriptName, unsigned char spatial);
-    // FUN_00445a60 (thiscall) -- the hotspot answers the mouse only with a behaviour or a
+    // The hotspot answers the mouse only with a behaviour or a
     // role.
     void UpdateHotspotEnabled();
 
-    // FUN_00445540 (thiscall, RET 4) -- RoomObject +0x04 cleared; with bRelease the +0x360 /
+    // RoomObject +0x04 cleared; with bRelease the +0x360 /
     // +0x368 pair is cleared and the +0x364 name freed, otherwise +0x36c = 2. Caller:
     // Thorn_Deformable's slot 14 with the owning script's +0x55.
     void ResetScriptState(unsigned char release);
@@ -149,7 +149,7 @@ struct CCharacterObject : CRoomObject
     // +0x364 name freed, and +0x36c = 1. Caller: the spawn's FUN_0044e870 with the owning
     // script's +0x55.
     void TakeOverForScript(unsigned char keepOwnScript);
-    // FUN_00445620 (thiscall, RET 4) -- the part named Name: a cached hit from Parts, else
+    // The part named Name: a cached hit from Parts, else
     // CompoundInstanceFindFirstName on the engine instance, cached in the first unused entry
     // (entry 0 when all five are used). -1 when there is none.
     long FindPart(char const* partName);
@@ -195,18 +195,18 @@ struct CCharacterObject : CRoomObject
 private:
     CharacterLODSet m_LOD;              // +0x030 (Lod.Instance: the IDeformable instance)
     CharacterProperties m_Props;         // +0x154 the server's record (Props.VoiceId is +0x1b4)
-    CharPlaceInfo* m_Placement;          // +0x1b8
+    CharPlaceInfo* m_Placement;
     int m_PlacementIndex;                // +0x1bc -1 = not on a room placement
     int m_LODIDs[4];                     // +0x1c0 FUN_00444f90's pick per part, -1 = none
     long m_AccessoryInstances[MAX_ACCESSORIES];      // +0x1d0 -1 = none
-    CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES]; // +0x1f0
-    int m_AccessoryCount;                // +0x2f0
-    CCharacterHotspot* m_Hotspot;        // +0x2f4
+    CHardpointSummary m_AccessoryHardpoints[MAX_ACCESSORIES];
+    int m_AccessoryCount;
+    CCharacterHotspot* m_Hotspot;
     unsigned char m_Hovered;            // +0x2f8 the mouse is over the hotspot (name tooltip)
     wchar_t* m_DisplayName;              // +0x2fc Props.NameIds as ids, or Props.NameWide
     int m_Role;                          // +0x300 CharacterRole
     CHardpointSummary m_Hardpoints;       // +0x304 the body's hardpoints
-    PartCacheEntry m_Parts[PART_CACHE_ENTRIES]; // +0x324
+    PartCacheEntry m_Parts[PART_CACHE_ENTRIES];
     GFScriptSequence* m_OwnScript;      // +0x360 the idle script (FUN_00445340)
     char* m_OwnScriptName;               // +0x364 malloc'd
     unsigned char m_OwnScriptPlaying;   // +0x368 FUN_00454f80 ran on +0x360
@@ -216,13 +216,13 @@ private:
     unsigned char m_PoseDirty;          // +0x378 the pose moved: the next Update walks the mixer
     Vector m_LastPos;                  // +0x37c the engine instance's position last Update
     Matrix m_LastOrient;                 // +0x388 and its orientation
-    unsigned char m_HasLastPose;        // +0x3ac
+    unsigned char m_HasLastPose;
     unsigned char m_SharedDeform;       // +0x3ad Props +0x1c == 1: the body is DAT_00668948's
 
-    // FUN_00444290 (thiscall, RET 4) -- the record, role, body, accessories, hotspot, name and
+    // The record, role, body, accessories, hotspot, name and
     // own script.
     void Load(CharacterDesc const& desc);
-    // FUN_00444f90 (thiscall, RET 4) -- m_LODIDs from the camera distance.
+    // m_LODIDs from the camera distance.
     void PickLods(ICamera* camera);
 
     CCharacterObject(CCharacterObject const&) = delete;
@@ -233,7 +233,7 @@ private:
 // and its table cleared. Caller: the Gameflow base leave FUN_00558a50.
 void ReleaseSharedCharacterLOD();
 
-// FUN_00435b80 (cdecl) -- a new CharacterObject for Owner from Props at Placement (index
+// A new CharacterObject for Owner from Props at Placement (index
 // PlacementIndex) and Frame.
 CCharacterObject* CreateCharacterObject(CharacterProperties const& props, CharPlaceInfo* placement,
                                         int placementIndex, CRoomRuntime* owner,

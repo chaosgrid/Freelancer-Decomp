@@ -240,21 +240,25 @@ namespace AlchemyImpl
         return GR_GENERIC;
     }
 
+    // Retail: 0x0621fa80
     Genresult DACOM_API CFXEffectObject::IsFinished(void* arg)
     {
         return WalkNodesFlagged((unsigned long)reinterpret_cast<unsigned int>(arg));
     }
 
+    // Retail: 0x0621fb50
     Genresult DACOM_API CFXEffectObject::EnumerateNodes(void* a, void* b)
     {
         return WalkNodesEnumerate(a, b);
     }
 
+    // Retail: 0x0621fba0
     Genresult DACOM_API CFXEffectObject::DestroyNodes(void* arg)
     {
         return DispatchFlagsToAlchemy((unsigned long)reinterpret_cast<unsigned int>(arg));
     }
 
+    // Retail: 0x0621f880
     Genresult DACOM_API CFXEffectObject::GetBoundingSphere(void* arg)
     {
         return MergeNodeBoundsSphere(arg);
@@ -331,6 +335,7 @@ namespace AlchemyImpl
         return outFlag;
     }
 
+    // Retail: 0x0621fa80
     Genresult CFXEffectObject::WalkNodesFlagged(unsigned long flags)
     {
         const unsigned long count = m_NodeCount;
@@ -393,6 +398,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621fb50
     Genresult CFXEffectObject::WalkNodesEnumerate(void* callback, void* context)
     {
         using FnEnumFn = unsigned long(__cdecl*)(const NodeIDPair*, void*);
@@ -410,6 +416,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x0621f880
     Genresult CFXEffectObject::MergeNodeBoundsSphere(void* arg)
     {
         float* sphere = static_cast<float*>(arg);
@@ -478,6 +485,7 @@ namespace AlchemyImpl
         return sphereCount != 0 ? GR_OK : GR_GENERIC;
     }
 
+    // Retail: 0x0621ee50
     float CFXEffectObject::ComputeMaxSubtreeDuration(IDAComponent* firstSibling)
     {
         float maxDuration = 0.0f;
@@ -511,8 +519,9 @@ namespace AlchemyImpl
         return m_NodeCount == 0 ? m_Nodes : m_Nodes + m_NodeCount;
     }
 
-    // 06220ef0: copy ranges keep captured cursors; container endpoints are reloaded only
+    // Copy ranges keep captured cursors; container endpoints are reloaded only
     // where retail reloads them after reference callbacks.
+    // Retail: 0x06220ef0
     void CFXEffectObject::InsertNodeRecords(unsigned long insertIndex,
                                            unsigned long insertCount,
                                            const FXEffectNodeRec& record)
@@ -556,7 +565,8 @@ namespace AlchemyImpl
         m_NodeCount += insertCount;
     }
 
-    // 06220ac0: single-element overload, including its own returned position.
+    // Single-element overload, including its own returned position.
+    // Retail: 0x06220ac0
     FXEffectNodeRec* CFXEffectObject::InsertSingleNodeRecord(unsigned long insertIndex,
                                                             const FXEffectNodeRec& record)
     {
@@ -722,6 +732,7 @@ namespace AlchemyImpl
         return nullptr;
     }
 
+    // Retail: 0x0621f2ce
     FXEffectNodeRec* CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc)
     {
         FXEffectNodeRec* const end = NodeRecordsEnd();

@@ -34,23 +34,19 @@ class CPageOptions : public UIPage::CMasterWin  // retail: PageOptions
 public:
     // FUN_005735d0.
     CPageOptions();
-    // FUN_00573710.
     ~CPageOptions() override;
 
-    // slot 9 FUN_00573650 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
     // slot 10 is LAB_00573640, a jump to MasterWin::Destroy: not overridden.
 
-    // slot 23 FUN_005736a0 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
 
 private:
-    UIPageDesc m_Desc;        // retail +0x8c
+    UIPageDesc m_Desc;
 public:
-    int Result;              // retail +0xb4 -- DAT_0067a884
-    CWinControl* Preferences; // retail +0xb8 -- DAT_0067a888
+    int Result;
+    CWinControl* Preferences;
 };
 
-// DAT_0067a7d0.
 CPageOptions& GetPageOptions();

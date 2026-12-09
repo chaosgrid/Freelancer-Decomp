@@ -34,7 +34,7 @@ struct COMMON_API ShipGunStats
     // VC6 had none, and retail exports exactly the copy assignment.
     ShipGunStats& operator=(ShipGunStats const&) = default;
 
-    int ActiveGunCount;           // +0x00
+    int ActiveGunCount;
     float AvgMuzzleVelocity;      // +0x04  sum of Launcher::muzzleVelocity over active guns, averaged
     float MaxMunitionRange;       // +0x08  farthest active non-seeker gun's CEGun::GetMunitionRange()
     int ActiveMissileCount;       // +0x0c  active seeker (missile/torpedo) guns
@@ -370,7 +370,7 @@ private:
     // get_formation_leader returns Watched - 8 (0x062c030d). Writers outside Common go through
     // BaseWatcher::set (Server 0x06d029e5, freelancer.exe 0x00547182 -- the inline compare +
     // set_pointer).
-    ObjRWWatcher m_FormationLeader;    // +0x1b4
+    ObjRWWatcher m_FormationLeader;
 public:
     Vector FormationOffset;          // +0x1bc  get_formation_offset (IObjInspectImpl @ 0x602B0)
 private:
@@ -383,14 +383,14 @@ private:
     // followers come and go through add_ / remove_formation_follower, follow followers through
     // add_ / remove_follow_follower. Removing never erases: the slot's watcher is cleared, and
     // the next add reuses the first cleared slot. Readers skip slots whose owner is null.
-    std::vector<ObjRWWatcher> m_FormationFollowers;   // +0x1cc .. +0x1db
+    std::vector<ObjRWWatcher> m_FormationFollowers;
     ObjRWWatcher m_FollowLeader;                       // +0x1dc  set_ / get_follow_leader
     Vector m_FollowOffset;              // +0x1e4  set_follow_offset / get_follow_offset (3 floats)
-    std::vector<ObjRWWatcher> m_FollowFollowers;      // +0x1f0 .. +0x1ff
+    std::vector<ObjRWWatcher> m_FollowFollowers;
     // +0x200: VC6 std::vector<SimpleWatcher> of the ships that currently target this one,
     // maintained by notify_set_target from the targeting ship's set_target / update; reserved
     // to 16 by the ctor (FUN_062b5100, .text:062b0994).
-    std::vector<SimpleWatcher> m_Targeters;            // +0x200 .. +0x20f
+    std::vector<SimpleWatcher> m_Targeters;
     // +0x210: set when a non-player ship has finished jumping out in single player.
     // Common only zeroes (.text:062b0718) and copies it. freelancer.exe sets it to 1 when the
     // ship's "JumpOut" action completes (.text:00543978); Server.dll clears it on the single-
@@ -406,15 +406,15 @@ private:
     ObjRWWatcher m_Target;             // +0x21c  get_target / set_target
     unsigned short m_SubTargetIndex;    // +0x224  set_sub_target/get_renderable_subtarget (+0x226: padding)
     AnimScriptRef m_BayAnim;           // +0x228  bay door animation script, -1 = none
-    CSteering m_Steering;               // +0x22c (0x24 bytes, 0x22c..0x24f)
-    CNudgeEngine m_NudgeEngine;         // +0x250 (0x24 bytes, 0x250..0x273)
-    CStrafeEngine m_StrafeEngine;       // +0x274 (0x18 bytes, 0x274..0x28b)
+    CSteering m_Steering;
+    CNudgeEngine m_NudgeEngine;
+    CStrafeEngine m_StrafeEngine;
     float m_Throttle;                   // +0x28c  get_throttle / airlock_in (=1.0f)
     float m_ThrustPower;                // +0x290  get/set_thrust_power; drained by thrusters and strafe
     float m_MaxThrustPower;             // +0x294  get_max_thrust_power: sum of power plants' thrustCapacity
     int m_BayDoorCounter;               // +0x298  close_bay (DEC)
     int m_BayState;                     // +0x29c  close_bay (CMP 2,3)
-    ActionDB m_Actions;                 // +0x2a0  (0x08 bytes, 0x2a0..0x2a7)
+    ActionDB m_Actions;
     float m_TradelaneSpeed;             // +0x2a8  get_tradelane_speed (when is_using_tradelane)
     unsigned char m_UsingTradelane;    // +0x2ac  is_using_tradelane flag
     unsigned char m_IsPlayer;          // +0x2ad  (OwnerPlayer != 0) (+0x2ae: padding)
@@ -422,5 +422,5 @@ private:
     mutable unsigned char m_GunStatsDirty; // +0x2b4  get_gun_stats flag (mutable for const method) (+0x2b5: padding)
     // ShipGunStats cached at +0x2b8..+0x2cb; get_gun_stats returns a reference to it
     // (?get_gun_stats@CShip@@QBEABUShipGunStats@@XZ).
-    mutable ShipGunStats m_GunStats;    // +0x2b8
+    mutable ShipGunStats m_GunStats;
 };

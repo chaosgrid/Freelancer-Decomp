@@ -59,16 +59,16 @@ COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);
 // Port helper, not a retail export; Common.dll-internal (RoomData.cpp only).
 void CsysFromPosOrient(Csys& out, Vector const& pos, Matrix const& orient);
 
-// 0x063038b0. Orthonormal 3x3: column 2 = -normalize(Dir).
+// Orthonormal 3x3: column 2 = -normalize(Dir).
 COMMON_API Matrix __cdecl LookMatrix(Vector const& direction);
 
-// 0x06303a60, ?LookMatrixYup@@YA?AVMatrix@@ABVVector@@@Z. The Y-up sibling of
+// ?LookMatrixYup@@YA?AVMatrix@@ABVVector@@@Z. The Y-up sibling of
 // LookMatrix: column 2 is -normalize(Direction), column 1 is the perpendicular that keeps Y
 // up, column 0 closes the right-handed basis. Retail picks its reference axis from X and Z
 // (LookMatrix uses X and Y) and compares the SQUARED length against 1e-4 before the sqrt.
 COMMON_API Matrix __cdecl LookMatrixYup(Vector const& direction);
 
-// 0x06307900, ?DALib_Engine_get_csys@@YA?AVCsys@@J@Z. The engine instance's
+// ?DALib_Engine_get_csys@@YA?AVCsys@@J@Z. The engine instance's
 // transform (slot 40, +0xa0) repackaged as a Csys. Retail dereferences the returned
 // transform without a null check.
 COMMON_API Csys __cdecl DALibEngineGetCsys(long handle);  // retail: DALib_Engine_get_csys
@@ -86,14 +86,14 @@ COMMON_API Matrix __cdecl GetDirectionMatrix(Transform const& xform, Vector cons
 // The MatrixColumn0/1/2 accessors and MatrixSetColumn2 are unexported Common.dll-internal
 // helpers (retail thiscall on the Matrix with a hidden return pointer). They read or write
 // a raw column with no sign flip -- unlike the many inlined "Forward = -E[*][2]" sites.
-Vector __cdecl MatrixColumn2(Matrix const& m);  // FUN_062d3af0, ~12 callers
-Vector __cdecl MatrixColumn0(Matrix const& m);  // FUN_062e0480
-Vector __cdecl MatrixColumn1(Matrix const& m);  // FUN_062e04a0
+Vector __cdecl MatrixColumn2(Matrix const& m);  // ~12 callers
+Vector __cdecl MatrixColumn0(Matrix const& m);
+Vector __cdecl MatrixColumn1(Matrix const& m);
 // FUN_062e3710 (RET 4): writes Src into E[0][2]/E[1][2]/E[2][2]. Caller
 // BuildPerpendicularFrame (FUN_062e3460).
 void __cdecl MatrixSetColumn2(Matrix& m, Vector const& src);
 
-// 0x06303fe0, ?RotateMatrix@@YA?AVMatrix@@ABVVector@@@Z. Euler angles in
+// ?RotateMatrix@@YA?AVMatrix@@ABVVector@@@Z. Euler angles in
 // DEGREES, but composed in a different order from EulerMatrix: Ry * Rx * Rz, and each
 // axis whose angle is within 0.01 degrees of zero is skipped entirely (its multiply does
 // not run at all, so no rounding creeps in).

@@ -6,27 +6,27 @@
 // Retail: freelancer.exe, the client IObjDB (set up by StarSys.cpp).
 
 #include "ClientObjDB.h"
-#include "Common/EShield.h"  // CEShield (FUN_0052fe60)
-#include "Common/Geometry.h"     // Geometry::Sphere
+#include "Common/EShield.h"
+#include "Common/Geometry.h"
 #include "Common/Hierarchy.h"
 #include "Common/Projectile.h"
 
 #include "GameObj.h"
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
-#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
-#include "Common/CmnMisc.h"      // ICamera
-#include "Common/PhySys.h"    // GenerateCollisions / GetCollisions (FUN_0052fc20)
+#include "Common/Csys.h"
+#include "Common/CmnMisc.h"
+#include "Common/PhySys.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
 #include "Common/RemotePhysics.h"
 #include "Server/IServerTypes.h"
 #include "Common/Universe.h"
-#include "Common/Audio/ClientSoundArch.h"  // GetClientSoundListenerObject (FUN_0040f130)
-#include "Space/PlayerSpawn.h"     // GetPlayerConnectionID (DAT_00673344)
-#include "Network/ServerConnect.h"   // GetLocalServerInterface (DAT_0067ecd0)
+#include "Common/Audio/ClientSoundArch.h"
+#include "Space/PlayerSpawn.h"
+#include "Network/ServerConnect.h"
 #include "Space/Environment/StarSys.h"
-#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "X86Math/X86Math.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -65,17 +65,12 @@ namespace
         int GetCount() const { return m_Count; }
         CClientGameobj* GetFirst() const { return m_First; }
 
-        // FUN_00542350
         void LinkGameobj(CClientGameobj* go);
-        // FUN_00542390
         void UnlinkGameobj(CClientGameobj* go);
-        // FUN_00542330
         CClientGameobj* AdvanceCursor(CClientGameobj** cursorInOut);
-        // FUN_005424b0
         void Update(float dt);
         // FUN_00542410
         void ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag);
-        // FUN_005424e0
         void Reap();
     };
 
@@ -85,7 +80,7 @@ namespace
         // the eleventh list: nothing links into it, but its static initialiser (LAB_00540b00),
         // FUN_00541210, FUN_00541380 and FUN_00541510 all walk it, so it is kept.
         GameobjList Lists[11];
-        ISpatialPartition* Spatial; // DAT_00678ae0
+        ISpatialPartition* Spatial;
 
         IObjRW* __thiscall GetNext(ObjDBCursor* iter) override;
         IObjRW* __thiscall FindByID(unsigned const* objectID) override;
@@ -93,7 +88,8 @@ namespace
         ISpatialPartition* __thiscall GetBucket(unsigned typeMask) override;
     };
 
-    // FUN_00542350: append at the tail. A null Gameobj is a no-op.
+    // Append at the tail. A null Gameobj is a no-op.
+    // Retail: 0x00542350
     void GameobjList::LinkGameobj(CClientGameobj* go)
     {
         if (go == nullptr)
@@ -114,8 +110,9 @@ namespace
         ++m_Count;
     }
 
-    // FUN_00542390. The three shapes are retail's own branches. A null Gameobj skips the unlink
+    // The three shapes are retail's own branches. A null Gameobj skips the unlink
     // but still decrements the count; no caller passes one.
+    // Retail: 0x00542390
     void GameobjList::UnlinkGameobj(CClientGameobj* go)
     {
         if (go != nullptr)
@@ -146,8 +143,9 @@ namespace
         --m_Count;
     }
 
-    // FUN_00542330: a null cursor starts at First, otherwise the cursor's ListNext. No null
+    // A null cursor starts at First, otherwise the cursor's ListNext. No null
     // tests.
+    // Retail: 0x00542330
     CClientGameobj* GameobjList::AdvanceCursor(CClientGameobj** cursorInOut)
     {
         if (*cursorInOut == nullptr)
@@ -262,11 +260,11 @@ namespace
         // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
         // FUN_00541580 adds Dt to it as a double every multiplayer frame and sends it as
         // SSPObjUpdateInfo::Timestamp.
-        double ElapsedTime;                    // +0x00
+        double ElapsedTime;
         CShip* Ship;                           // +0x08  FUN_00541040 matches blocks on it
         // The original has a dword here (+0x0c), alignment before the 8-aligned simulation, that
         // nothing writes or reads.
-        CRemotePhysicsSimulation Simulation;   // +0x10
+        CRemotePhysicsSimulation Simulation;
     };
 
     // DAT_00678a30: a VC6 std::list<block*> (static initialiser LAB_00540b30). FUN_00541040
@@ -306,7 +304,8 @@ namespace
         return &g_ClientObjDB.Lists[kind];
     }
 
-    // FUN_005424b0: the next link is read after the update.
+    // The next link is read after the update.
+    // Retail: 0x005424b0
     void GameobjList::Update(float dt)
     {
         CClientGameobj* go = m_First;
@@ -349,7 +348,8 @@ namespace
         }
     }
 
-    // FUN_005424e0: the next link is read first.
+    // The next link is read first.
+    // Retail: 0x005424e0
     void GameobjList::Reap()
     {
         CClientGameobj* go = m_First;
@@ -371,9 +371,9 @@ IObjDB* GetClientObjDB()
     return &g_ClientObjDB;
 }
 
+// Retail: 0x00540c30
 void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
 {
-    // FUN_00540c30
     CSimple* const simple = NarrowSimple(go);
 
     ClientGameobjKind const kind = go->GetManagerKind();
@@ -572,18 +572,18 @@ CClientGameobj* ClientObjDB_GetKindHead(int const* kind)
     return g_ClientObjDB.Lists[index].GetFirst();
 }
 
+// Retail: 0x00540a00
 CClientGameobj* ClientObjDB_LargeSolarFirst(size_t* it)
 {
-    // FUN_00540a00
     *it = 0;
     if (*it == g_LargeSolars.size())
         return nullptr;
     return g_LargeSolars[*it];
 }
 
+// Retail: 0x00540a20
 CClientGameobj* ClientObjDB_LargeSolarNext(size_t* it)
 {
-    // FUN_00540a20
     *it = *it + 1;
     if (*it == g_LargeSolars.size())
         return nullptr;
@@ -827,9 +827,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x005416c0
 CClientGameobj* ClientObjDB_FindObject(unsigned objectID, int kind)
 {
-    // FUN_005416c0
     if ((objectID & 0x3fffffff) == 0)
         return nullptr;
     if (kind != 0)
@@ -913,9 +913,9 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
     ClientObjDB_FreeSpatial();
 }
 
+// Retail: 0x00540e90
 void ClientObjDB_FreeSpatial()
 {
-    // FUN_00540e90
     if (g_ClientObjDB.Spatial != nullptr)
     {
         FreeSpatial(g_ClientObjDB.Spatial);
@@ -923,9 +923,9 @@ void ClientObjDB_FreeSpatial()
     }
 }
 
+// Retail: 0x00540eb0
 void ClientObjDB_RebuildSpatial()
 {
-    // FUN_00540eb0
     if (g_ClientObjDB.Spatial != nullptr)
         g_ClientObjDB.Spatial->Clear();
 
@@ -937,7 +937,7 @@ void ClientObjDB_RebuildSpatial()
     ++g_ClientSpatialRebuildCount;
     if (g_ClientObjDB.Spatial == nullptr)
     {
-        g_ClientObjDB.Spatial = NewSpatial("BSP"); // PTR_LAB_005df8a4
+        g_ClientObjDB.Spatial = NewSpatial("BSP");
         if (g_ClientObjDB.Spatial == nullptr)
             return;
     }

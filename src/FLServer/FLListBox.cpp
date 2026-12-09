@@ -7,10 +7,11 @@
 
 #include "StdAfx.h"
 #include "FLListBox.h"
-#include "Common/CmnMisc.h" // HexToWide / WideToHex
+#include "Common/CmnMisc.h"
 
-// .text:0040fad0 — four 12-point "Arial Unicode MS" fonts (regular, bold, bold italic, italic,
+// Four 12-point "Arial Unicode MS" fonts (regular, bold, bold italic, italic,
 // created in that order).
+// Retail: 0x0040fad0
 CFLListBox::CFLListBox()
 {
 	HDC screenDC = ::GetDC(nullptr);
@@ -40,7 +41,7 @@ CFLListBox::CFLListBox()
 	::ReleaseDC(nullptr, screenDC);
 }
 
-// .text:0040fe50
+// Retail: 0x0040fe50
 CFLListBox::~CFLListBox()
 {
 	m_RegularFont.DeleteObject();
@@ -67,7 +68,7 @@ void CFLListBox::AddItem(const wchar_t* text, DWORD_PTR data)
 	::SendMessageA(m_hWnd, LB_SETITEMDATA, (WPARAM)index, (LPARAM)data);
 }
 
-// .text:00410520
+// Retail: 0x00410520
 void CFLListBox::GetItemText(int index, CaseInsensitiveWString& outText)
 {
 	CString hexText;
@@ -77,7 +78,7 @@ void CFLListBox::GetItemText(int index, CaseInsensitiveWString& outText)
 	outText.assign(text, wcslen(text));
 }
 
-// .text:00410650
+// Retail: 0x00410650
 int CFLListBox::SelectItem(const wchar_t* text)
 {
 	char hex[0x400];
@@ -85,19 +86,19 @@ int CFLListBox::SelectItem(const wchar_t* text)
 	return (int)::SendMessageA(m_hWnd, LB_SELECTSTRING, 0, (LPARAM)hex);
 }
 
-// .text:004100a0
+// Retail: 0x004100a0
 void CFLListBox::SetItemColor(DWORD_PTR data, COLORREF color)
 {
 	m_ItemColors[data] = color;
 }
 
-// .text:00410240
+// Retail: 0x00410240
 void CFLListBox::RemoveItemColor(DWORD_PTR data)
 {
 	m_ItemColors.erase(data);
 }
 
-// .text:004101e0
+// Retail: 0x004101e0
 COLORREF CFLListBox::GetItemColor(DWORD_PTR data)
 {
 	std::map<DWORD_PTR, COLORREF>::iterator it = m_ItemColors.find(data);
@@ -108,7 +109,7 @@ COLORREF CFLListBox::GetItemColor(DWORD_PTR data)
 	return it->second;
 }
 
-// .text:00410340
+// Retail: 0x00410340
 void CFLListBox::SetItemItalic(DWORD_PTR data, bool italic)
 {
 	if (!italic)
@@ -119,13 +120,14 @@ void CFLListBox::SetItemItalic(DWORD_PTR data, bool italic)
 	m_ItalicItems[data] = true;
 }
 
-// .text:004103d0 — presence only; the stored bool is never read.
+// Presence only; the stored bool is never read.
+// Retail: 0x004103d0
 bool CFLListBox::IsItemItalic(DWORD_PTR data)
 {
 	return m_ItalicItems.find(data) != m_ItalicItems.end();
 }
 
-// .text:00410430
+// Retail: 0x00410430
 void CFLListBox::SetItemBold(DWORD_PTR data, bool bold)
 {
 	if (!bold)
@@ -136,13 +138,13 @@ void CFLListBox::SetItemBold(DWORD_PTR data, bool bold)
 	m_BoldItems[data] = true;
 }
 
-// .text:004104c0
+// Retail: 0x004104c0
 bool CFLListBox::IsItemBold(DWORD_PTR data)
 {
 	return m_BoldItems.find(data) != m_BoldItems.end();
 }
 
-// .text:004106b0
+// Retail: 0x004106b0
 void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 {
 	CDC* dc = CDC::FromHandle(drawInfo->hDC);
@@ -194,7 +196,7 @@ void CFLListBox::DrawItem(LPDRAWITEMSTRUCT drawInfo)
 	dc->SelectObject(oldFont);
 }
 
-// .text:004108f0
+// Retail: 0x004108f0
 void CFLListBox::DeleteItem(LPDELETEITEMSTRUCT deleteInfo)
 {
 	RemoveItemColor(deleteInfo->itemData);

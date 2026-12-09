@@ -7,7 +7,7 @@
 
 #include "EngineCharacter.h"
 
-#include "GameFlow/CharacterInfoDB.h" // GetCharacterInfoDB (FUN_004356c0), AcquireScriptByName (FUN_00434e90)
+#include "GameFlow/CharacterInfoDB.h"
 #include "Common/Hardpoint.h"
 #include "Common/INIReader.h"
 #include "Common/MiscUtil.h"
@@ -46,9 +46,9 @@ namespace
 // EngineCharacterBodyDesc
 // ============================================================================================
 
+// Retail: 0x004c9f00
 EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
 {
-    // FUN_004c9f00.
     for (int index = 0; index < 8; ++index)
     {
         m_Entry[index].LODCount = 0;
@@ -136,9 +136,9 @@ EngineCharacterBodyDesc::EngineCharacterBodyDesc(Costume const& source)
     }
 }
 
+// Retail: 0x004ca070
 void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
 {
-    // FUN_004ca070.
     int slot = m_Count;
     if (slot >= 8)
         return;
@@ -153,9 +153,9 @@ void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
     SetPart(slot, typeID, path);
 }
 
+// Retail: 0x004ca220
 void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
 {
-    // FUN_004ca220.
     EngineCharacterPartPath& record = m_Part[index];
     record.Path = path; // null -> "", else <= 0x7f chars
     record.Source.FileSystem = DALib::g_DataFileSystem;
@@ -177,17 +177,17 @@ void EngineCharacterBodyDesc::ShiftPartsUp()
         EngineCharacterPartPath& to = m_Part[index];
         EngineCharacterPartPath const& from = m_Part[index - 1];
         to.Path = from.Path.Data;                    // strlen, <= 0x7f
-        to.TypeID = from.TypeID;                     // +0x90
-        to.Source = from.Source;                     // +0x84..+0x8c
+        to.TypeID = from.TypeID;
+        to.Source = from.Source;
         m_Entry[index] = m_Entry[index - 1];             // six dwords
         m_Entry[index].LODs = &to.Source;
         to.Source.Name = to.Path.Data;
     }
 }
 
+// Retail: 0x004ca3c0
 void* EngineCharacterBodyDesc::CreateDeformable()
 {
-    // FUN_004ca3c0.
     void* instance = nullptr;
     if (m_Count == 0)
         return nullptr;
@@ -209,7 +209,7 @@ void* EngineCharacterBodyDesc::CreateDeformable()
     }
 
     for (int index = 0; index < m_Count; ++index)
-        Archetype::ReleaseMaterialEntrySlot(&materials[index]); // FUN_0041b030
+        Archetype::ReleaseMaterialEntrySlot(&materials[index]);
     return instance;
 }
 
@@ -217,9 +217,9 @@ void* EngineCharacterBodyDesc::CreateDeformable()
 // EngineCharacterAccessoryLink
 // ============================================================================================
 
+// Retail: 0x004c9de0
 EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
 {
-    // FUN_004c9de0.
     Mesh.Length = 0;
     Mesh.Data[0] = '\0';
     AccessoryHardpoint.Length = 0;
@@ -241,9 +241,9 @@ EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
     MaterialPaths.Capacity = nullptr;
 }
 
+// Retail: 0x004c9e20
 InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 {
-    // FUN_004c9e20.
     const InstanceIndex instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_DataFileSystem, nullptr, nullptr,
                                                       &MaterialPaths, nullptr, nullptr);
     long hardpoint = -1;
@@ -292,15 +292,15 @@ EngineCharacterBody::EngineCharacterBody()
     m_AnimRate = 1.0f;
 }
 
+// Retail: 0x004ca530
 EngineCharacterBody::~EngineCharacterBody()
 {
-    // FUN_004ca530.
     Reset();
 }
 
+// Retail: 0x004c9a30
 void EngineCharacterBody::StopAnimations()
 {
-    // FUN_004c9a30.
     if (m_Deformable == nullptr)
         return;
     DALib::g_Deform->DestroyAll(m_Deformable);
@@ -314,12 +314,12 @@ void EngineCharacterBody::StopAnimations()
     }
 }
 
+// Retail: 0x004ca4b0
 void EngineCharacterBody::Reset()
 {
-    // FUN_004ca4b0.
     StopAnimations();
     for (int index = 0; index < 4; ++index)
-        m_Accessories[index].Release(); // FUN_00420f70
+        m_Accessories[index].Release();
     if (m_Deformable != nullptr)
     {
         DALib::g_Deform->Destroy(m_Deformable);
@@ -327,9 +327,9 @@ void EngineCharacterBody::Reset()
     }
 }
 
+// Retail: 0x004ca480
 long EngineCharacterBody::GetRootBone() const
 {
-    // FUN_004ca480.
     int bone = -1;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
@@ -347,9 +347,9 @@ Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
     return out;
 }
 
+// Retail: 0x004cba60
 void EngineCharacterBody::Advance(float dt)
 {
-    // FUN_004cba60.
     if (m_Deformable == nullptr)
         return;
     float const scaled = dt * m_AnimRate;
@@ -404,9 +404,9 @@ bool EngineCharacterBody::Build(Costume const& key)
             continue;
 
         EngineCharacterAccessoryLink link; // FUN_005a6900 + the three TString clears
-        link.Mesh = CStrOrEmpty(found->Mesh);                              // FUN_004cec20
-        link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);  // FUN_004cebc0
-        link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);  // FUN_004cebc0
+        link.Mesh = CStrOrEmpty(found->Mesh);
+        link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
+        link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
         holder->EngineInstance = link.Connect(GetRootBone());
 
         // With a material library, the first one into the holder (FUN_00420f30).
@@ -488,9 +488,9 @@ EngineCharacterCache::EngineCharacterCache()
     // FUN_004c98c0: the sentinel node, size 0.
 }
 
+// Retail: 0x004c9900
 EngineCharacterCache::~EngineCharacterCache()
 {
-    // FUN_004c9900.
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
@@ -505,9 +505,9 @@ EngineCharacterCache::~EngineCharacterCache()
     }
 }
 
+// Retail: 0x004c9a80
 EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 {
-    // FUN_004c9a80.
     for (std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin(); it != m_Nodes.end();
          ++it)
     {

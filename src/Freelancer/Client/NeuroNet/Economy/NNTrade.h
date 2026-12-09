@@ -60,44 +60,44 @@ public:
     // FUN_004bfd40 -- the three lists through their deleting destructors.
     ~CNNTrade() override;
 
-    // slot 9 LAB_004c04f0 (RET 8) -- build the whole window.
+    // Build the whole window.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 LAB_004c0120 -- the children, the caret of the quantity text and the two cargo
+    // The children, the caret of the quantity text and the two cargo
     // fill quads.
     void Draw() override;
-    // slot 20 FUN_004c2c70 (RET 8) -- the quantity keypad (mode 3 only).
+    // The quantity keypad (mode 3 only).
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // slot 36 LAB_004bfe00 (RET 8) -- WinControl's lookup, with this window's +0xa8 added and the
+    // WinControl's lookup, with this window's +0xa8 added and the
     // z translation forced to 0; a miss is the identity with no translation at all.
     bool GetHardpointTransform(char const* name, Transform* outXform) override;
-    // slot 42 FUN_004c2d50 (RET 0xc) -- hover (0x2c / 0x2d), clicks (0x26), scroll bars (0x3e)
+    // Hover (0x2c / 0x2d), clicks (0x26), scroll bars (0x3e)
     // and the close (0xef02). Every message returns 0; nothing is passed to WinControl.
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face LAB_0043d8e0 -- true.
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004c1a10 (RET 4) -- clamp to the quantity bar's range, format with thousands commas
+    // Clamp to the quantity bar's range, format with thousands commas
     // into the quantity text, store in +0x364.
     void SetQuantity(int newQuantity);
-    // FUN_004c1ae0 (RET 4) -- 1 closed, 2 browsing, 3 quantity panel; 4 is 3 re-entered after the
+    // 1 closed, 2 browsing, 3 quantity panel; 4 is 3 re-entered after the
     // other side changed its offer (the "insufficient cargo space" line when the chosen quantity
     // no longer fits).
     void SetMode(int newMode);
-    // FUN_004c2220 (RET 4) -- IClient slot 105: the other player offered Item.
+    // IClient slot 105: the other player offered Item.
     void AddTargetItem(EquipDesc const* item);
-    // FUN_004c2380 (RET 4) -- IClient slot 106: the other player took Item back.
+    // IClient slot 106: the other player took Item back.
     void RemoveTargetItem(EquipDesc const* item);
-    // FUN_004c2510 (RET 4) -- IClient slot 101: the other player's ship.
+    // IClient slot 101: the other player's ship.
     void SetTarget(unsigned objectID);
-    // FUN_004c2620 (RET 4) -- the other player's "accepted" text: ids 0x759 green / 0x75a red.
+    // The other player's "accepted" text: ids 0x759 green / 0x75a red.
     void SetTargetAccepted(unsigned char accepted);
     // FUN_004c2690 (RET 4) -- the same for the local player's text (+0x410).
     void SetPlayerAccepted(unsigned char accepted);
     // FUN_004c2700 (RET 4) -- IClient slot 104: CTradeEquipList::SetMoney (FUN_004bf620) inlined
     // on the other player's list, without its return value.
     void SetTargetMoney(int money);
-    // FUN_004c2800 (RET 8) -- open or close List's info card (the player's +0x338 or the other
+    // Open or close List's info card (the player's +0x338 or the other
     // player's +0x330); List's select mode follows bShow.
     void ShowInfoCard(CTradeEquipList* list, unsigned char show);
 
@@ -116,7 +116,7 @@ private:
     CWinControl* m_QuantityReject;        // +0x358 "QuantReject"
     CNNTextControl* m_QuantityText;       // +0x35c "QuantText"
     unsigned char m_QuantityTyped;      // +0x360 a digit was typed since the panel opened
-    int m_Quantity;                      // +0x364
+    int m_Quantity;
     CWinControl* m_PlayerCardFrame;       // +0x368 "PICFrame"
     CWinControl* m_PlayerCardClose;       // +0x36c "PICClose"
     CShipViewControl* m_PlayerCardModel;  // +0x370 "PICModel"
@@ -127,7 +127,7 @@ private:
     CShipViewControl* m_TargetCardModel;  // +0x384 "TICModel"
     CWinControl* m_TargetCardTitle;       // +0x388 "TICTitle"
     CRichTextWin* m_TargetCardInfo;       // +0x38c "TICInfo"
-    int m_Mode;                          // +0x390
+    int m_Mode;
     // The original has a dword here (+0x394) that nothing writes or reads.
     CWinControl* m_PlayerName;            // +0x398 "m_PlayerName"
     CWinControl* m_TargetName;            // +0x39c "m_TargetName"
@@ -139,24 +139,24 @@ private:
     CWinControl* m_PlayerCargoText;       // +0x3b4 "m_PlayerCargoText"
     CNNStaticControl* m_PlayerCargoFull;  // +0x3b8 "PlayerCargoBarFull" -- TRADE_cargofull
     CWinControl* m_PlayerCargoEmpty;      // +0x3bc second "PlayerCargoBarFull" -- TRADE_cargoempty
-    double m_PlayerCargoUsed;            // +0x3c0
-    int m_PlayerNanobots;                // +0x3c8
-    int m_PlayerNanobotLimit;            // +0x3cc (-1 -> 50000000)
-    int m_PlayerBatteries;               // +0x3d0
-    int m_PlayerBatteryLimit;            // +0x3d4 (-1 -> 50000000)
+    double m_PlayerCargoUsed;
+    int m_PlayerNanobots;
+    int m_PlayerNanobotLimit;
+    int m_PlayerBatteries;
+    int m_PlayerBatteryLimit;
     CWinControl* m_TargetCargoText;       // +0x3d8 "m_TargetCargoText"
     CNNStaticControl* m_TargetCargoFull;  // +0x3dc "TargetCargoBarFull" -- TRADE_cargofull
     CWinControl* m_TargetCargoEmpty;      // +0x3e0 second "TargetCargoBarFull" -- TRADE_cargoempty
     // The original has a dword here (+0x3e4), the alignment gap before the double; nothing
     // writes or reads it.
-    double m_TargetCargoUsed;            // +0x3e8
-    double m_TargetHoldSize;             // +0x3f0
-    int m_TargetNanobots;                // +0x3f8
-    int m_TargetNanobotLimit;            // +0x3fc (-1 -> 50000000)
-    int m_TargetBatteries;               // +0x400
-    int m_TargetBatteryLimit;            // +0x404 (-1 -> 50000000)
-    int m_NanobotsOffered;               // +0x408
-    int m_BatteriesOffered;              // +0x40c
+    double m_TargetCargoUsed;
+    double m_TargetHoldSize;
+    int m_TargetNanobots;
+    int m_TargetNanobotLimit;
+    int m_TargetBatteries;
+    int m_TargetBatteryLimit;
+    int m_NanobotsOffered;
+    int m_BatteriesOffered;
     CNNTextControl* m_PlayerAcceptedText; // +0x410 "m_PlayerAcceptedText"
     CNNTextControl* m_TargetAcceptedText; // +0x414 "m_TargetAcceptedText"
     // The original has two bytes here (+0x418, +0x419) that the constructor zeroes; nothing
@@ -182,5 +182,4 @@ private:
 // IClient trade slots 0x005a5fdc..0x005a61ad.
 extern CNNTrade* g_NNTrade;
 
-// DAT_006724b4 != 0.
 bool NNTradeIsOpen();

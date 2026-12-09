@@ -45,11 +45,11 @@ public:
                                  //         (frame time summed while mouse flight steers; zeroed
                                  //         when it does not). The retail ctor never touches it.
 
-    // FUN_0051a210. Chains to the HUDCamera ctor, then plants the defaults (m_KeyRotateRate gets
+    // Chains to the HUDCamera ctor, then plants the defaults (m_KeyRotateRate gets
     // 0.75f, which no ini key can change).
     void Construct();
 
-    // FUN_0051a7d0: the turret view -- the watched ship's orientation turned by
+    // The turret view -- the watched ship's orientation turned by
     // the eased yaw (m_Yaw) and pitch (m_Pitch), shaken, and the tether (m_Tether) through it onto
     // the ship's position, into Out12 = {3x3, position}. The targets (m_TargetYaw / m_TargetPitch)
     // move by the key rates (m_YawKeyRate / m_PitchKeyRate) or, after 0.25s of left-button /
@@ -57,7 +57,7 @@ public:
     // a client ship; false otherwise. The last argument is passed by both callers and never read.
     bool ComputeView(Transform* outView, float deltaSeconds, bool attach);
 
-    // FUN_0051a2b0, taking the cockpit ini path. Reads [TurretCamera] and warns about
+    // Taking the cockpit ini path. Reads [TurretCamera] and warns about
     // the obsolete [Turret] section. Returns false when the file could not be opened.
     bool Load(const char* cockpitINIPath);
 };

@@ -11,8 +11,8 @@
 #include "Server/PlayerDB.h"
 #include "Common/PhySys.h"
 #include "IVP/ivp_real_object.h" // IVP_Real_Object +0x1c/+0xa4 (StarSystem_MPCollisionFilter)
-#include "Common/Equip.h" // EquipTraverser
-#include "Common/ELauncher.h" // CEGun (AddPlayer)
+#include "Common/Equip.h"
+#include "Common/ELauncher.h"
 #include "Common/AsteroidSystem.h" // CmnAsteroid::CAsteroidSystem (SrvAsteroidSystem AddRef/Release/get_sys_id)
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
@@ -22,7 +22,7 @@
 #include "Common/Reputation.h"
 #include "Server/StarSystem.h"
 #include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
-#include "Common/IObjDB.h"  // IObjDB::GetZoneDB (SrvAsteroid_UpdateSystem, FUN_06d03480)
+#include "Common/IObjDB.h"
 #include "DALib/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
@@ -40,7 +40,7 @@
 #include <algorithm>
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/Controller.h"
-#include "Common/AnimDB.h"     // AnimDB::Update (FUN_06d10320)
+#include "Common/AnimDB.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
@@ -48,9 +48,10 @@
 // Helpers local to this file.
 namespace
 {
-    // LAB_06d06c30 -- the multiplayer collision filter StarSystem::init installs into
+    // The multiplayer collision filter StarSystem::init installs into
     // PhySys::m_pCollisionFilter. Collides when either side's client object is a munition (beam or
     // guided: CLASS_MUNITION). Retail calls GetRoot on both and DISCARDS the results.
+    // Retail: 0x06d06c30
     IVP_BOOL __cdecl StarSystem_MPCollisionFilter(IVP_Real_Object* a, IVP_Real_Object* b)
     {
         if (SinglePlayer())
@@ -102,14 +103,15 @@ Universe::ISystem* __thiscall CStarSystem::GetZoneDB()
     return m_SystemInfo;
 }
 
-// Slot 3 -- LAB_06d06e90. The mask is ignored.
+// The mask is ignored.
+// Retail: 0x06d06e90
 ISpatialPartition* __thiscall CStarSystem::GetBucket(unsigned typeMask)
 {
     (void)typeMask;
     return m_Spatial;
 }
 
-// FUN_06d06ea0.
+// Retail: 0x06d06ea0
 void CStarSystem::Init(unsigned int systemID)
 {
     m_SystemInfo = const_cast<Universe::ISystem*>(Universe::GetSystem(systemID));
@@ -185,7 +187,8 @@ void CStarSystem::Load()
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_LOADED, &eventData);
 }
 
-// FUN_06d07130. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d07130
 void CStarSystem::Shutdown()
 {
     if (Loaded == 0)
@@ -212,10 +215,10 @@ void CStarSystem::LoadSolars()
         {
             // The walk's own reference; AttachExisting takes the wrapper's.
             obj->AddRef();
-            ::CSrvSolar* const wrapper = new ::CSrvSolar();                 // FUN_06d02b70
+            ::CSrvSolar* const wrapper = new ::CSrvSolar();
 
             CObject* const attached = IsObjectClass(obj, CObject::CLASS_SOLAR) ? obj : nullptr;
-            wrapper->AttachExisting(attached);                     // FUN_06d02c20
+            wrapper->AttachExisting(attached);
 
             wrapper->EnterSystem(this, nullptr);
             wrapper->CheckFuses();
@@ -310,7 +313,7 @@ void CStarSystem::SyncSolarsToPlayer(unsigned int sessionID)
             if (solar != nullptr && solar->IsDynamic()) {
                 // A DYNAMIC solar gets CREATESOLAR and skips the damage list.
                 CSolarCreateInfo info;
-                CSolarCreateInfoFill(&info, solar);                // FUN_06d07950
+                CSolarCreateInfoFill(&info, solar);
                 info.MarkedBy = obj->IsMarkedBy(sessionID) ? 1u : 0u;
                 g_ClientInterface->SendServerCreateSolar(sessionID, info);
             } else {
@@ -409,7 +412,7 @@ void CStarSystem::SyncShipsToPlayer(CObserver* view, unsigned int sessionID, boo
                 view->CreateShipForPlayer(&info, obj);
             }
         } else if (!obj->IsDestroyed()) {
-            view->AddTrackedObject(obj);           // FUN_06cf7140
+            view->AddTrackedObject(obj);
         }
         node2 = next;
     }
@@ -536,10 +539,11 @@ void CStarSystem::PlayerSwitchedOut(unsigned int sessionID, unsigned int destSys
     Loaded = 0;
     unsigned int systemNickname = m_SystemInfo->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
-    Unload();                                                   // FUN_06d072c0
+    Unload();
 }
 
-// FUN_06d0bbc0. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0bbc0
 void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionID)
 {
     // Find the ship; its CSimple Id is read without a test on the (& 3) narrowing.
@@ -709,7 +713,7 @@ void CStarSystem::UpdateNearShips(float step)
         if (ship == nullptr)
             continue;
         Geometry::Sphere sphere;
-        sphere.radius = 10000.0f;       // DAT_06d88af0
+        sphere.radius = 10000.0f;
         sphere.center = ship->GetPosition();
         partition->QuerySphere(&sphere, &scan);
     }
@@ -981,7 +985,8 @@ CSrvGameObject* CStarSystem::FindSolar(unsigned int const* nicknameID) const
     return found;
 }
 
-// FUN_06d0c840: the lists in retail's order, first hit wins. Beams (+0x84) is not searched.
+// The lists in retail's order, first hit wins. Beams (+0x84) is not searched.
+// Retail: 0x06d0c840
 CSrvGameObject* CStarSystem::FindObject(unsigned int id)
 {
     if ((id & 0x3fffffff) == 0)
@@ -1002,8 +1007,9 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id)
     return (node != nullptr) ? node->Data : nullptr;
 }
 
-// FUN_06d0c8d0: a mask of -1 searches everything; otherwise the FIRST matching test picks
+// A mask of -1 searches everything; otherwise the FIRST matching test picks
 // one list.
+// Retail: 0x06d0c8d0
 CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
 {
     if ((id & 0x3fffffff) == 0)
@@ -1033,7 +1039,8 @@ CSrvGameObject* CStarSystem::FindObject(unsigned int id, unsigned int typeMask)
     return (node != nullptr) ? node->Data : nullptr;
 }
 
-// Slot 1 -- LAB_06d0dd40, a tail jump into FindObject.
+// A tail jump into FindObject.
+// Retail: 0x06d0dd40
 IObjRW* __thiscall CStarSystem::FindByID(unsigned const* objectID)
 {
     return FindObject(*objectID);

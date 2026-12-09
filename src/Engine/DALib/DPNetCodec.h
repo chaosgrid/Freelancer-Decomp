@@ -14,10 +14,10 @@ public:
     DPNetCodec();
     ~DPNetCodec();
 
-    // Retail FUN_065c10b0: single-shot deflate. Returns false for inputSize < 0x20 (too small to
+    // Single-shot deflate. Returns false for inputSize < 0x20 (too small to
     // bother compressing).
     bool Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity);
-    // Retail FUN_065c1110: single-shot inflate.
+    // Single-shot inflate.
     bool Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity);
 
     unsigned long GetLastCompressedSize() const { return m_LastCompressedSize; }

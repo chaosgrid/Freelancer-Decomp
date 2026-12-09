@@ -13,10 +13,10 @@
 #include "Common/Exports.h"
 #include "Exports.h"
 #include "Common/FixedString.h" // FixedString (pub::TranslateSystemToMsgIDPrefix and its two siblings)
-#include "Common/FLIDMaker.h"   // IDString (ConnectionEnumerator)
+#include "Common/FLIDMaker.h"
 #include "Common/FmtStr.h"      // FmtStr (MissionObjective by value)
-#include "Server/GroupChat.h"   // BaseGroupMessage::Type (CPlayerGroup::SendGroup)
-#include <windows.h>            // HINSTANCE (pub::DLLLoadLibrary)
+#include "Server/GroupChat.h"
+#include <windows.h>
 #include <string>
 #include <vector>
 #include <map>
@@ -288,7 +288,7 @@ struct ConnectionEnumerator {
     IDString Object[10];          // +0x28  SystemConnection +0x04
     unsigned int ObjectID[10];     // +0x50  SystemConnection +0x08
     Vector Pos[10];                // +0x78  SystemConnection +0x0c
-    unsigned int Count;            // +0xf0
+    unsigned int Count;
 };
 
 // Appends from enumerator.Count on (the caller zeroes Count and clears Object[] first).
@@ -301,10 +301,10 @@ SERVER_API int __cdecl EnumerateConnections(const unsigned int& systemID,
 // Retail size 0x64.
 struct SysObj {
     char Nickname[0x20];        // +0x00 strncpy(SystemObject::Nickname.Data, 0x20)
-    Vector Pos;                 // +0x20
-    unsigned int ArchetypeID;   // +0x2c
-    int IDsName;                // +0x30
-    int IDsInfo;                // +0x34
+    Vector Pos;
+    unsigned int ArchetypeID;
+    int IDsName;
+    int IDsInfo;
     char Reputation[0x20];      // +0x38 strncpy(SystemObject::Reputation.Data, 0x20)
     unsigned int DockWith;      // +0x58 SystemObject +0x80
     unsigned int GotoValue;          // +0x5c SystemObject +0x84
@@ -415,10 +415,10 @@ namespace SrvAsteroid {
         int Release();
 
     protected:
-        CmnAsteroid::AsteroidSystem* m_CmnSystem;      // +0x00
-        std::list<SrvAsteroidField*> m_Fields;         // +0x04..+0x0c
-        unsigned int m_SystemID;                        // +0x10
-        int m_RefCount;                                 // +0x14
+        CmnAsteroid::AsteroidSystem* m_CmnSystem;
+        std::list<SrvAsteroidField*> m_Fields;
+        unsigned int m_SystemID;
+        int m_RefCount;
 
         // The module-internal free functions below operate on the members
         // directly, as retail's inline copies of AddRef/set_cmn_system do.
@@ -431,12 +431,12 @@ namespace SrvAsteroid {
     // -- Server.dll-internal free functions over the per-system map DAT_06d8d980
     //    (std::map<unsigned int, SrvAsteroidSystem>).
 
-    // FUN_06d032b0. Multiplayer: StarSystem::load, right after CmnAsteroid::Load.
+    // Multiplayer: StarSystem::load, right after CmnAsteroid::Load.
     // Existing entry -> ++RefCount, return 2; otherwise insert a default entry,
     // ++RefCount, SystemId = id, load(Path), return 1.
     int SrvAsteroid_LoadSystem(unsigned int systemID, const char* path);
 
-    // FUN_06d03410. From StarSystem::unload. Missing -> 0; --RefCount != 0 -> 2;
+    // From StarSystem::unload. Missing -> 0; --RefCount != 0 -> 2;
     // else erase -> 1.
     int SrvAsteroid_UnloadSystem(unsigned int systemID);
 
@@ -444,7 +444,7 @@ namespace SrvAsteroid {
     // FUN_06d04480 on every field entry.
     void SrvAsteroid_UpdateSystem(IObjDB* db);
 
-    // FUN_06d03500. Single player: StarSystem::load. Mirrors the fields the client
+    // Single player: StarSystem::load. Mirrors the fields the client
     // already built (CmnAsteroid::Find).
     void SrvAsteroid_MapSystem(unsigned int systemID);
 }
@@ -642,7 +642,7 @@ namespace AI {
     SERVER_API int __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
     // retail: set_player_enemy_clamp
     SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
-    // .text:06d5d7a0: ShipFlid is the ship whose IObjAffect +0x10/+0x14 get the new
+    // ShipFlid is the ship whose IObjAffect +0x10/+0x14 get the new
     // leader/offset.
     // retail: update_formation_state
     SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset);
@@ -737,7 +737,7 @@ namespace SpaceObj {
     // Content calls (id, false, true, 1.0f) for a critical loot.
     SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincible,
                                          unsigned char fromPlayers, float duration);
-    // 06cf88a0: writes the two raw getter bytes into its output references.
+    // Writes the two raw getter bytes into its output references.
     SERVER_API int __cdecl GetInvincible(unsigned int objID, unsigned char& outFromPlayers,
                                          unsigned char& outProtect, float& outMaxHPLoss);
 

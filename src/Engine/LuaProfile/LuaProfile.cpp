@@ -9,8 +9,8 @@
 // Retail: luaprofile.dll, Src\LuaProfile\LuaProfile.cpp.
 
 #include "LuaProfileInternal.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
-#include "DACOM/DacomInnerUnknown.h"       // CDacomInnerUnknown
+#include "DACOM/DacomComponentFactory.h"
+#include "DACOM/DacomInnerUnknown.h"
 
 #include <new>
 #include <stddef.h>
@@ -288,8 +288,9 @@ void CFLuaObject::CloseLuaVm()
     m_ExtraLuaRef = -1;
 }
 
-// LAB_06801950: +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
+// +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
 // *Desc->InnerOut = &inner (no null test on innerOut).
+// Retail: 0x06801950
 void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
 {
     m_Controlling = desc->Outer;

@@ -7,7 +7,7 @@
 // Retail: ximage.dll, Src\ximage\bigimage.cpp.
 
 #include "DACOM/DACOM.h"
-#include "DACOM/DacomComponentFactory.h"   // CDacomComponentFactory
+#include "DACOM/DacomComponentFactory.h"
 #include "XImage/XImage.h"
 #include "Render/FactoryNames.h"
 #include "Render/Slots.h"
@@ -28,11 +28,11 @@ namespace
     const unsigned long BIG_IMAGE_DESC_SIZE = 0x2C;
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char g_BigImageCpp[] =
-        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp"; // 06f84060
+        "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp";
     const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";                  // 06f84040
     const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";                    // 06f840d4
-    const char g_SetLevelFailed[] = " failed to set texture level data ";          // 06f8401c
-    const char g_AllocateFailed[] = "Failed to allocate %d by %d, %d bpp texture."; // 06f840a4
+    const char g_SetLevelFailed[] = " failed to set texture level data ";
+    const char g_AllocateFailed[] = "Failed to allocate %d by %d, %d bpp texture.";
 
     // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
     // The bits come from descriptor +4 (DAT_06f841a8 through FUN_06f82920, a signed compare: CMP 0xE /
@@ -42,7 +42,8 @@ namespace
         return (PixelFormatGetDesc((int)*format)->Bpp + 7) >> 3;
     }
 
-    // FUN_06f81a70 thiscall RET 4: *this = *param (one dword). Used to pass a PixelFormat by value.
+    // *this = *param (one dword). Used to pass a PixelFormat by value.
+    // Retail: 0x06f81a70
     void CopyDword(unsigned long* dest, const unsigned long* src)
     {
         *dest = *src;
@@ -67,7 +68,8 @@ namespace
         g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_BigImageCpp, line, g_SetLevelFailed);
     }
 
-    // FUN_06f81a10: round up to a power of two (POT input stays, 0 -> 0). SAR, not SHR.
+    // Round up to a power of two (POT input stays, 0 -> 0). SAR, not SHR.
+    // Retail: 0x06f81a10
     long RoundUpPot(unsigned long value)
     {
         long work = (long)(value);
@@ -93,7 +95,8 @@ namespace
         return out;
     }
 
-    // FUN_06f822d0: 0 for an empty rect; otherwise swap inverted edges and return 1.
+    // 0 for an empty rect; otherwise swap inverted edges and return 1.
+    // Retail: 0x06f822d0
     int NormalizeRect(RECT* rect)
     {
         const long width = rect->right - rect->left;
@@ -117,7 +120,8 @@ namespace
         return 1;
     }
 
-    // FUN_06f82740: smart-pointer reset (Release + null) of an interface slot.
+    // Smart-pointer reset (Release + null) of an interface slot.
+    // Retail: 0x06f82740
     template <typename InterfaceType>
     void ReleaseInterface(InterfaceType** slot)
     {
@@ -208,22 +212,23 @@ namespace
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             static const InterfaceEntry table[] = {
-                {Iids::g_BigImage2, 0}, // 06f830e4 / 06f830e8
-                {Iids::g_BigImage, 0},  // 06f830ec / 06f830f0
-                {nullptr, 0},         // 06f830f4
+                {Iids::g_BigImage2, 0},
+                {Iids::g_BigImage, 0},
+                {nullptr, 0},
             };
 
             return QueryInterfaceTable(this, table, iid, out);
         }
 
-        // LAB_06f82810.
+        // Retail: 0x06f82810
         unsigned long DACOM_API AddRef() override
         {
             m_RefCount = m_RefCount + 1;
             return m_RefCount;
         }
 
-        // FUN_06f82820: guarded decrement; at zero, store 1, destroy, free.
+        // Guarded decrement; at zero, store 1, destroy, free.
+        // Retail: 0x06f82820
         unsigned long DACOM_API Release() override
         {
             if (m_RefCount != 0)
@@ -235,8 +240,9 @@ namespace
             return 0;
         }
 
-        // LAB_06f82640: empty body, two arguments; retail returns whatever EAX held.
+        // Empty body, two arguments; retail returns whatever EAX held.
         // TODO: original purpose unknown.
+        // Retail: 0x06f82640
         Genresult DACOM_API NoOp(void* a, void* b) override
         {
             (void)a;
@@ -244,7 +250,8 @@ namespace
             return GR_OK;
         }
 
-        // LAB_06f82060. Returns retail's EAX: 0 for an empty source rect, otherwise TilesX.
+        // Returns retail's EAX: 0 for an empty source rect, otherwise TilesX.
+        // Retail: 0x06f82060
         Genresult DACOM_API Draw(const RECT* src, const RECT* dest) override
         {
             RECT rect;
@@ -351,7 +358,8 @@ namespace
             return (Genresult)(m_TilesX);
         }
 
-        // LAB_06f82650: retail returns Height in EAX.
+        // Retail returns Height in EAX.
+        // Retail: 0x06f82650
         Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) override
         {
             *width = m_Width;
@@ -367,7 +375,8 @@ namespace
             return (Genresult)(value);
         }
 
-        // FUN_06f82690: converted G, R, B order; packs 0xFFRRGGBB. Retail returns this in EAX.
+        // Converted G, R, B order; packs 0xFFRRGGBB. Retail returns this in EAX.
+        // Retail: 0x06f82690
         Genresult DACOM_API SetColor(const float* rgb) override
         {
             unsigned long packed = (unsigned long)(FtolLow((double)(rgb[1]) * 255.0)) & 0xFF;
@@ -382,13 +391,14 @@ namespace
             return (Genresult)((intptr_t)(static_cast<IBigImage2*>(this)));
         }
 
-        // LAB_06f826f0.
+        // Retail: 0x06f826f0
         unsigned long DACOM_API GetTileCount() override
         {
             return m_TileCount;
         }
 
-        // LAB_06f82700: signed range check against TileCount, then handle + SetRect(0,0,W,H).
+        // Signed range check against TileCount, then handle + SetRect(0,0,W,H).
+        // Retail: 0x06f82700
         Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) override
         {
             if (index < 0 || index >= (long)(m_TileCount))
@@ -815,23 +825,23 @@ namespace
             }
         }
 
-        IRenderPipeline* m_Pipeline;     // +0x04
-        ITextureLibrary2* m_TextureLibrary; // +0x08
-        void** m_Handles;                  // +0x0C
+        IRenderPipeline* m_Pipeline;
+        ITextureLibrary2* m_TextureLibrary;
+        void** m_Handles;
         float* m_Uvs;                      // +0x10 8 floats per tile
-        unsigned long m_TileCount;         // +0x14
-        unsigned long m_TilesX;            // +0x18
-        unsigned long m_TilesY;            // +0x1C
-        unsigned long m_Width;             // +0x20
-        unsigned long m_Height;            // +0x24
-        unsigned long m_PackedRGB;         // +0x28
-        unsigned char m_Alpha;             // +0x2C
-        unsigned long m_FormatID;          // +0x30
-        BigImageDrawTileFn m_DrawTile;      // +0x34
-        unsigned long m_AbilitySquareOnly; // +0x38
-        unsigned long m_AbilityMaxWidth;   // +0x3C
-        unsigned long m_AbilityMaxHeight;  // +0x40
-        unsigned long m_RefCount;          // +0x44
+        unsigned long m_TileCount;
+        unsigned long m_TilesX;
+        unsigned long m_TilesY;
+        unsigned long m_Width;
+        unsigned long m_Height;
+        unsigned long m_PackedRGB;
+        unsigned char m_Alpha;
+        unsigned long m_FormatID;
+        BigImageDrawTileFn m_DrawTile;
+        unsigned long m_AbilitySquareOnly;
+        unsigned long m_AbilityMaxWidth;
+        unsigned long m_AbilityMaxHeight;
+        unsigned long m_RefCount;
     };
 
     // 0xC-byte factory (operator_new(0xc) @06f8232c): vptr 06f83070, RefCount, Name
@@ -870,8 +880,9 @@ namespace
         }
     };
 
-    // FUN_06f82320: DACOM_Acquire, operator_new(0xC) (null passes a null factory on, as
+    // DACOM_Acquire, operator_new(0xC) (null passes a null factory on, as
     // retail does), RegisterComponent(factory, "BigImage", 0x40000000), drop the creation ref.
+    // Retail: 0x06f82320
     void RegisterBigImage()
     {
         ICOManager* manager = DACOM_Acquire();
@@ -882,7 +893,8 @@ namespace
     }
 } // namespace
 
-// FUN_06f828d0: always returns 1; attach registers the factory.
+// Always returns 1; attach registers the factory.
+// Retail: 0x06f828d0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID Reserved)
 {
     (void)instance;

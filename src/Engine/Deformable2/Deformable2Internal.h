@@ -41,23 +41,22 @@ static const int MAX_BONE_COUNT = 150;
 // FUN_065f7c70 face group 0x24. +0x10/+0x14 min/max after FUN_065f7e00.
 struct UVDeformBinding;
 
-// Retail size 0x24.
 struct FaceGroup
 {
     unsigned long Kind;       // +0 = 4
     unsigned long MaterialCRC;
     IMaterial* Material;
-    UVDeformBinding* UVBinding; // +0x0C
+    UVDeformBinding* UVBinding;
     unsigned long IndexMin;
     unsigned long IndexMax;
     unsigned short* Indices;
     unsigned long IndexCount;
     unsigned long UVBoneIndex; // +0x20 FUN_065f7590: -1 none; 0 = EyeMaterial
 
-    // FUN_065f7c70. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     void Construct();
 
-    // FUN_065f7340. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     int Draw(MaterialSubmitContext* context, int startIndex);
 };
 
@@ -110,7 +109,7 @@ struct BoneVertexList
     unsigned short* Finish;
     unsigned short* CapacityEnd;
 
-    // FUN_065f9430. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     void Destroy();
 
     // FUN_065f96b0 (thiscall) is the vector's insert(pos, n, value); its only caller passes
@@ -128,7 +127,7 @@ struct VertexRemapList
     unsigned int* Finish;
     unsigned int* CapacityEnd;
 
-    // FUN_065f9ba0 (thiscall), the scalar deleting destructor with flags 0. Defined in
+    // The scalar deleting destructor with flags 0. Defined in
     // DeformablePartArchetype.cpp.
     void Destroy();
 };
@@ -151,26 +150,26 @@ struct ICamera;
 struct CDeformMesh
 {
 private:
-    int m_RefCount;           // +0x04
-    unsigned long m_NameCRC;  // +0x08
+    int m_RefCount;
+    unsigned long m_NameCRC;
 
 public:
     explicit CDeformMesh(const char* name);
-    virtual int GetIndexCount();                                              // 0 +0x00
-    virtual int GetVertexCapacity();                                          // 1 +0x04
+    virtual int GetIndexCount();
+    virtual int GetVertexCapacity();
     // 2 +0x08 -- the part's index-buffer descriptor (&part+0x24).
     virtual unsigned char FillIndexBuffer(DeformIBDesc* ib);
     // 3 +0x0C -- (part+0 holder, &part+0x14, a flag byte). FUN_065f69d0 pushes the flag as a
     // whole dword but LAB_065f6bf0 reads only its low byte.
     virtual unsigned char Skin(FLODHolder* holder, DeformVBDesc* vb, unsigned char force);
-    virtual unsigned char GetBoundSphere(float* outRadius, Vector* outCenter); // 4 +0x10
-    virtual unsigned char Draw(ICamera* camera, DeformPart* part) = 0;       // 5 +0x14
-    virtual ~CDeformMesh();                                                   // 6 +0x18
+    virtual unsigned char GetBoundSphere(float* outRadius, Vector* outCenter);
+    virtual unsigned char Draw(ICamera* camera, DeformPart* part) = 0;
+    virtual ~CDeformMesh();
 
-    // FUN_065f28e0. Defined in DeformMesh.cpp.
+    // Defined in DeformMesh.cpp.
     void AddRef();
 
-    // FUN_065f28f0. Defined in DeformMesh.cpp.
+    // Defined in DeformMesh.cpp.
     int Release();
 };
 
@@ -233,19 +232,19 @@ public:
     // Defined in DeformPart.cpp.
     void BindUVBoneIDsToFaceGroups();
 
-    // FUN_065f90c0. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     void FillStreamDesc(RpVertexSrcDesc* out);
 
-    // FUN_065f7e80. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     bool LoadGeometry(IFileSystem* fs);
 
-    // FUN_065f8480. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     bool LoadUVDeformTables(IFileSystem* fs);
 
-    // FUN_065f89e0. Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     bool LoadTables(FLODHolder* holder, IFileSystem* fs);
 
-    // FUN_065f7760 (thiscall). Defined in DeformablePartArchetype.cpp.
+    // Defined in DeformablePartArchetype.cpp.
     bool LoadFaceGroups(IFileSystem* fs);
 
     // The tail of FUN_065f89e0 (LoadTables), which retail inlines. Defined in
@@ -290,7 +289,7 @@ private:
 // The EyeMaterial classes (LAB_065fe070 operator new(0x78)) live in EyeMaterial.h/.cpp.
 
 // Shared between the Deformable2 source files and EyeMaterial.cpp (module-internal, not exported).
-extern IEngine* g_Engine;                                        // DAT_06603134
+extern IEngine* g_Engine;
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in); // FUN_065f7120
 
 // Shared implementation and its concrete DACOM aggregate wrapper.
@@ -360,7 +359,6 @@ struct CDeformable : IDeformable, IEngineComponent
 // Nondelegating unknown owned by the concrete aggregate.
 struct CDeformableObject;
 
-// Retail size 0xc.
 struct CDeformableInner : IDAComponent
 {
 private:
@@ -396,7 +394,7 @@ public:
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
 
-    // FUN_065f1900 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     Genresult ApplyCreateInstanceInit(EngineComponentDesc* desc);
 };
 
@@ -408,7 +406,6 @@ struct BoneSlot
     Transform BoneToRoot;
 };
 
-// Retail size 0x1e88.
 struct Skeleton
 {
     float Scale;
@@ -420,13 +417,13 @@ struct Skeleton
     // FUN_065f10c0. Defined in Deformable.cpp.
     void DestroyHandles();
 
-    // FUN_065f1100. Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     bool Load(const char* name, IFileSystem* fs);
 
-    // FUN_065f1420 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     int Release();
 
-    // FUN_065f1410 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     void AddRef();
 };
 
@@ -445,31 +442,31 @@ struct CBoneRuntime : IEngineInstance
     Transform LocalTransform; // +0x0C rotation followed by position
     unsigned char Flags;
     unsigned char FlagPadding[3];
-    Transform WorldMatrix;    // +0x40
+    Transform WorldMatrix;
 
     void ResetWorldMatrix() { TransformSetIdentity(WorldMatrix); }
 
     // The per-slot body of the FUN_065f1550 construct loop.
     CBoneRuntime();
 
-    void DACOM_API InitializeInstance(long inst) override;                           // LAB_065f1690
+    void DACOM_API InitializeInstance(long inst) override;
     void DACOM_API CreateInstance(long inst) override;                               // FUN_065f16a0
-    void DACOM_API DestroyInstance(long inst) override;                              // FUN_065f16a0
-    void DACOM_API SetPosition(long inst, Vector const& pos) override;               // LAB_065f16b0
-    Vector const& DACOM_API GetPosition(long inst) const override;                   // LAB_065f16e0
-    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;         // LAB_065f16f0
-    Matrix const& DACOM_API GetOrientation(long inst) const override;                // LAB_065f1720
-    void DACOM_API SetTransform(long inst, Transform const& xform) override;         // LAB_065f1730
-    Transform const& DACOM_API GetTransform(long inst) const override;               // LAB_065f1720
+    void DACOM_API DestroyInstance(long inst) override;
+    void DACOM_API SetPosition(long inst, Vector const& pos) override;
+    Vector const& DACOM_API GetPosition(long inst) const override;
+    void DACOM_API SetOrientation(long inst, Matrix const& orient) override;
+    Matrix const& DACOM_API GetOrientation(long inst) const override;
+    void DACOM_API SetTransform(long inst, Transform const& xform) override;
+    Transform const& DACOM_API GetTransform(long inst) const override;
     void DACOM_API GetCenteredRadius(long inst, float* outRadius,
-                                       Vector* outCenter) const override;             // LAB_065f1760
+                                       Vector* outCenter) const override;
     void DACOM_API SetCenteredRadius(long inst, float radius,
-                                       Vector const& center) override;                // LAB_065f1780
+                                       Vector const& center) override;
     void DACOM_API SetInstanceFlags(long inst, unsigned long instFlags) override;   // LAB_065f1790
-    unsigned long DACOM_API GetInstanceFlags(long inst) const override;             // LAB_065f17a0
-    bool DACOM_API JointChanged(long inst) override;                                 // LAB_065f17b0
+    unsigned long DACOM_API GetInstanceFlags(long inst) const override;
+    bool DACOM_API JointChanged(long inst) override;
 
-    // FUN_065f1030. Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     void ComposeWorldMatrix(const Transform* inverseRoot);
 };
 
@@ -497,21 +494,21 @@ public:
         m_RefCount = 1;
     }
 
-    unsigned char AttachSkeleton(Skeleton* skel); // FUN_065f1550
+    unsigned char AttachSkeleton(Skeleton* skel);
 
-    // FUN_065f14a0. Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     CBoneRuntime* BindOneBoneRuntime(int index, InstanceIndex boneInst);
 
-    // FUN_065f14f0. Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     bool LinkBoneByParent(InstanceIndex boneInst, int parent);
 
-    // FUN_065f17d0 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     void AddRef();
 
-    // FUN_065f17e0 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     int Release();
 
-    // FUN_065f1470 (thiscall). Defined in Deformable.cpp.
+    // Defined in Deformable.cpp.
     void DestroyBody();
 };
 
@@ -545,10 +542,10 @@ public:
     void MulVec(const struct IkVec* vec, struct IkVec* out) const;
     void Damp(float damp);
 
-    // FUN_065f9f00. Defined in DeformIK.cpp.
+    // Defined in DeformIK.cpp.
     unsigned char SvdCmp(float* a, float* w, float* v);
 
-    // FUN_065fadb0. Defined in DeformIK.cpp.
+    // Defined in DeformIK.cpp.
     void PseudoInverse(SvdMatrix* out);
 
     // FUN_065f9d70. Defined in DeformIK.cpp.
@@ -570,8 +567,8 @@ struct IkListNode
     unsigned char Active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
     struct CIkEvent* Event; // +4 handle or CIkEvent*
     float StartHeight; // +8 the root height FUN_065f41d0 played at
-    IkListNode* Prev; // +0xC
-    IkListNode* Next; // +0x10
+    IkListNode* Prev;
+    IkListNode* Next;
 };
 
 // The invalid aim handle, and the Event value of an animation node with no playback.
@@ -601,24 +598,24 @@ struct CIkEvent : IChannelOwner
                         float time) override;
 
 private:
-    IkListNode* m_Owner;      // +0x04
-    int* m_JointIDs;           // +0x08
+    IkListNode* m_Owner;
+    int* m_JointIDs;
     Matrix* m_BindMats;        // +0x0C count * 0x24
-    int m_StartJoint;          // +0x10
-    int m_EndJoint;            // +0x14
-    void** m_Channels;         // +0x18
+    int m_StartJoint;
+    int m_EndJoint;
+    void** m_Channels;
     Quaternion* m_Quats;       // +0x1C count * 0x10
     Vector* m_TargetPosition;         // +0x20 desc+0x10
     Matrix* m_TargetOrientation;         // +0x24 desc+0x14
     // +0x28 desc+0x0C: bit 0 m_TargetPosition is a point (else a direction), 0x20 / 0x40 position /
     // orientation target, 0x80 no rest pull and no joint-limit clamp.
     unsigned long m_AimFlags;
-    unsigned char* m_LockBytes;// +0x2C
+    unsigned char* m_LockBytes;
     int m_LockCount;           // +0x30 desc+0x1C, locked joint ids at desc+0x20
     unsigned char m_StateFlags; // +0x34 bit 0 stopped (FUN_065f5950), bit 1 sphere axis (DLS alt)
     float m_Damping;           // +0x38 desc+0x18, the DLS damping factor
     int m_ApplyTick;           // +0x3C Apply calls this round; solves on 0, wraps at JointCount
-    int m_JointCount;          // +0x40 FUN_065fb030
+    int m_JointCount;
 
     // CDeformInstance::AllocAimEvent holds the event's inlined constructor and fills it;
     // StopAimNode and SweepExpiredList drive its stopped flag.
@@ -639,7 +636,7 @@ public:
     // FUN_065fce60. Defined in DeformIK.cpp.
     void SolveDlsAlt();
 
-    // FUN_065fb030 (thiscall). Defined in DeformIK.cpp.
+    // Defined in DeformIK.cpp.
     bool SetJointCount(unsigned int jointCount);
 
     // The single-joint path of Apply (LAB_065fb540), which retail inlines. Defined in DeformIK.cpp.
@@ -679,33 +676,33 @@ struct DeformIBDesc
 // Retail size 0x34.
 struct DeformPart
 {
-    FLODHolder* LOD;             // +0x00
-    CDeformMesh* Current;        // +0x04
+    FLODHolder* LOD;
+    CDeformMesh* Current;
     CDeformMesh** Meshes;        // +0x08 counted body (FUN_065f67f0)
-    int MeshCount;               // +0x0C
-    int LODIndex;                // +0x10
-    DeformVBDesc VB;            // +0x14
-    DeformIBDesc IB;            // +0x24
+    int MeshCount;
+    int LODIndex;
+    DeformVBDesc VB;
+    DeformIBDesc IB;
     // Bit 0: the LOD changed (FUN_065f6930) -- rebuild both buffers; bit 1: the skin is
     // stale (FUN_065f69c0). FUN_065f69d0 clears both after a draw.
     unsigned char Flags;         // +0x30 = 1
 
-    unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
-    void Reset(); // FUN_065f6760
+    unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count);
+    void Reset();
 
-    // FUN_065f6930. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     bool SelectLOD(int lodIndex);
 
-    // FUN_065f69c0. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     void MarkSkinDirty();
 
-    // FUN_065f6720. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     void Construct();
 
-    // FUN_065f68c0. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     unsigned char BoundSphere(float* outRadius, Vector* outCenter);
 
-    // FUN_065f69d0. Defined in DeformPart.cpp.
+    // Defined in DeformPart.cpp.
     unsigned char DrawLive(ICamera* camera, void* /*Unused*/);
 };
 
@@ -717,11 +714,11 @@ typedef void(__cdecl* HardpointUserFn)(InstanceIndex, char const*, void*);
 struct CDeformInstance : IChannelSink
 {
     // +0x00 vtable PTR_FUN_06601308 (3 slots)
-    int PartCount;           // +0x04
+    int PartCount;
     DeformPart* PartArray;  // +0x08 counted array body (header at -4)
-    IkListNode* ListHead;          // +0x0C
-    IkListNode* ListTail;          // +0x10
-    int ListCount;           // +0x14
+    IkListNode* ListHead;
+    IkListNode* ListTail;
+    int ListCount;
     IChannelSink* ForwardSink;  // +0x18 Create's forwardSink: the sink the notifications go on to
     void* DefaultScript;        // +0x1C Create's defaultScript: the script of a Play without one
     float BaseHeight;           // +0x20 SetHeight (FUN_065f50b0); added to the pose Y
@@ -737,48 +734,48 @@ private:
 public:
 
     void DACOM_API OnKeys(unsigned long channelKey, void* context,
-                          ChannelKeyBatch* batch) override;                 // FUN_065f5210
-    void DACOM_API OnOpaqueNotification(void* a, void* b) override; // LAB_065f5290
+                          ChannelKeyBatch* batch) override;
+    void DACOM_API OnOpaqueNotification(void* a, void* b) override;
     void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                          void* context) override;                           // LAB_065f52b0
+                          void* context) override;
 
-    // FUN_065f4c80. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void DestroyAllList();
 
     // FUN_065f5950 (thiscall; `this` is not read). Defined in DeformInstance.cpp.
     void StopAimNode(IkListNode* node);
 
-    // FUN_065f4d30. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void DestroyListByHandle(int handle);
 
-    // FUN_065f4de0. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void SweepExpiredList();
 
-    // FUN_065f5400. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     IkListNode* AllocAimEvent(const unsigned char* desc, void* blendDuration);
 
-    // FUN_065f3650. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void ConstructBody();
 
-    // FUN_065f36c0. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     bool ConnectParts(DeformPartTable* parts, void* forwardSink, void* defaultScript);
 
-    // FUN_065f3ed0. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void Teardown();
 
-    // FUN_065f4070. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     void DrawParts(void* /*Unused*/, ICamera* camera, int* outLOD, void* renderArg,
                    unsigned long flags);
 
-    // FUN_065f41d0. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     int PlayAnim(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
                  void* argG, void* argH, void* scriptOrNull);
 
-    // FUN_065f4660. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     int PlayAnimChain(void* name, void* extra, void* argC, void* argD, void* argE, void* argF,
                       void* argG, void* argH, InstanceIndex joint);
 
-    // FUN_065f59d0. Defined in DeformInstance.cpp.
+    // Defined in DeformInstance.cpp.
     unsigned char WalkHardpoints(HardpointUserFn userFn, void* userData);
 };
 

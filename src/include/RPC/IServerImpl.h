@@ -31,7 +31,7 @@
 
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-#include "IClient.h"        // RPCLOCAL_API, IClient
+#include "IClient.h"
 
 // The packet classes of the two HandleX exports, under the original's names; rpclocal and
 // RemoteCommon define them.

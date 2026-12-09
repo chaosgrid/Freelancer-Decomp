@@ -24,7 +24,7 @@
 // Helpers local to this file.
 namespace
 {
-    CI3DMathEngine* g_MathEngine = nullptr; // DAT_066033a8 FUN_06600de0
+    CI3DMathEngine* g_MathEngine = nullptr;
 } // namespace
 
 // Enumerate FileSystem children using the published ReadFile contract.
@@ -108,7 +108,8 @@ namespace
     unsigned long g_VmeshPaletteSkinning = 1;
 } // namespace
 
-// LAB_065fdd10, the VMesh wrapper's slot 5 (Camera, Part).
+// The VMesh wrapper's slot 5 (Camera, Part).
+// Retail: 0x065fdd10
 unsigned char CVmeshWrapper::Draw(ICamera* camera, DeformPart* part)
 {
     FLODHolder* const holder = part->LOD;

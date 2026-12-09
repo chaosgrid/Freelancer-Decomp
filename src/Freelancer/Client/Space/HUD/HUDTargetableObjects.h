@@ -28,7 +28,7 @@
 #include "Interface/WinControl.h"
 
 #include "Common/Equip.h"
-#include "Common/Object.h"  // CObject, Vector
+#include "Common/Object.h"
 
 #include <list>
 #include <map>
@@ -74,7 +74,7 @@ struct HUDContactRecord
 // list first (FUN_004f2d50).
 struct HUDLeadMarker
 {
-    BaseWatcher Target;         // +0x00
+    BaseWatcher Target;
     Vector LeadWorld;           // +0x08 CShip::get_tgt_lead_fire_pos
     Vector LeadScreen;          // +0x14 ICamera::ProjectVec of leadWorld
 };
@@ -134,26 +134,23 @@ public:
     // FUN_004e8fe0 -- built by HUDFACTORY<CHUDTargetableObjects>::Create (FUN_004f28a0), which
     // passes the reader of the (empty) [Targetable_Objects] section; the ctor never reads it.
     explicit CHUDTargetableObjects(INIReader& reader);
-    // FUN_004ea7b0
     ~CHUDTargetableObjects() override;
 
     // --- HUDItem face ---
     // slot 5 LAB_004ead20 -- FUN_004c81a0, then the watched ship's scanner (FindFirst(0x80000)
     // + CEScanner::cast) into +0x368.
     void SetTarget(IObjRW* target) override;
-    // slot 6 LAB_004ec450
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
     // --- WinControl face ---
-    // slot 9 FUN_004f17c0 -- SetPosition(own position), Win3D::Create, and on success
+    // SetPosition(own position), Win3D::Create, and on success
     // RegisterEvent(6) on the handler face.
     bool Create(CWin3D* newParent, void* data) override;
 
     // --- Event::Handler face ---
-    // slot 0 LAB_004ed910
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004f1da0 -- copy the aim point at +0x91c into Out; returns Out.
+    // Copy the aim point at +0x91c into Out; returns Out.
     Vector* GetAimPoint(Vector* out) const;
 
     // FUN_004ec400's body on this instance: clear the low two bits of +0x6c on the four alerts.
@@ -165,16 +162,15 @@ private:
     // fill Screen / screenRadius. Distance to the player is always written. True when on screen.
     static bool ProjectContact(Vector const* world, float radius, Vector* outScreen,
                                float* outScreenRadius, float* outDistance);
-    // FUN_004ed180
     void RebuildContacts();
-    // FUN_004ed9f0 -- what a click would select: fills m_PickID / m_PickSubObjID
+    // What a click would select: fills m_PickID / m_PickSubObjID
     // (+0x448 / +0x446). A click on the nav or best-path waypoint's bracket selects that waypoint
     // unless bQuiet (then the result is false); otherwise the bracketed contact, else the camera
     // ray's object, else the pickable client object nearest the cursor, with a hostile contact
     // under the cursor taking over when it is nearer ("hostile pick assistance").
     // Callers: OnEvent (once with bQuiet 1, once with bQuiet 0).
     bool PickUnderCursor(bool quiet);
-    // FUN_004edeb0 -- the id and sub-object a camera ray hit selects: a
+    // The id and sub-object a camera ray hit selects: a
     // simple within the scanner's radar range of the player's ship (an object with none of the
     // type bits 7 always, others within 45 radii), a solar's parent for a solar with one; the
     // sub-object from CEqObj::inst_to_subobj_id, SUBOBJ_ID_ROOT reported as SUBOBJ_ID_NONE.
@@ -198,7 +194,7 @@ private:
     // points at RGBA bytes. Nothing for a zero bracket radius. Sole caller: DrawContactMarkers.
     static void DrawContactBracket(HUDContactRecord const* record, unsigned long const* color,
                                    bool hostile, bool watchListed);
-    // FUN_004ee260 -- the waypoint and best-path markers with their labels, every scanned
+    // The waypoint and best-path markers with their labels, every scanned
     // contact's reticle / off-screen arrow and player-ship name label, then the ship's target
     // when the scan did not already draw it.
     void DrawTargetReticle();
@@ -210,7 +206,7 @@ private:
     // FUN_004f0620 -- the edge arrow of an off-screen waypoint record, and the
     // pick of that record when the cursor is over the arrow (DAT_00674b78 / DAT_00674b74).
     void DrawWaypointArrow(HUDContactRecord const* record);
-    // FUN_004ef030 -- the reticle of an on-screen target (Object / Record):
+    // The reticle of an on-screen target (Object / Record):
     // corner tiles (or the waypoint tile), the hat, the health / shield bars, the caption, the
     // range and toughness read-outs, and the lead-fire marker.
     void DrawOnScreenTarget(IObjRW* object, HUDContactRecord const* record);
@@ -230,17 +226,17 @@ private:
     // (the record) are not read.
     void DrawRangeLabel(void const* unused1, float radius, HUDContactRecord const* unused3,
                         int distance, Vector const* point);
-    // FUN_004f0900 -- the edge arrow of an off-screen contact; bIsTarget for
+    // The edge arrow of an off-screen contact; bIsTarget for
     // the player's target.
     void DrawOffScreenContact(IObjRW* object, HUDContactRecord const* record, bool isTarget);
     // DrawOffScreenContact's bars of the target (FUN_004f0900 runs them inline).
     void DrawOffScreenTargetBars(IObjRW* object, Transform const& arrowXform);
-    // FUN_004f1dd0 -- a lead marker for every fully on-screen object of ObjDB bucket 9 with a
+    // A lead marker for every fully on-screen object of ObjDB bucket 9 with a
     // collision state that the player's ship can lead-fire at.
     void CollectLeadMarkers();
     // FUN_004f2070 -- a small cross on each lead marker (FUN_005a2940).
     void DrawLeadMarkers();
-    // FUN_004f2220 -- the aim point at +0x91c.
+    // The aim point at +0x91c.
     void UpdateAimPoint();
     // FUN_004f18d0 -- the missile alert: blinks while a missile targets the player's ship, faster
     // the nearer it is; the first sighting queues "incoming_missile" / "incoming_torpedo".
@@ -252,9 +248,9 @@ private:
     void UpdateLagAlert();
 
     // Instance state (offsets from the ctor and the functions that read them).
-    CEScanner* m_Scanner;                          // +0x368 LAB_004ead20
+    CEScanner* m_Scanner;
     ScanList* m_ScanEntries;                       // +0x36c Scanner + 0x24 (FUN_004ed180)
-    std::vector<HUDContactRecord> m_Contacts;     // +0x370
+    std::vector<HUDContactRecord> m_Contacts;
     HUDContactRecord m_WaypointRecord;            // +0x380 nav waypoint (FUN_004c46a0)
     HUDContactRecord m_BestPathRecord;            // +0x3b4 best-path waypoint (FUN_004c4ff0)
     int m_HotIndex;                                // +0x3e8 the contact under the mouse, -1 none
@@ -263,21 +259,21 @@ private:
     CSimple* m_RayObject;                          // +0x408 unscanned object under the mouse
     CNNTextControl* m_ReticleRangeText;             // +0x40c TextControl
     CWinControl* m_MissileAlert;                    // +0x410 StaticControl
-    CWinControl* m_TrailAlert;                      // +0x414
-    CWinControl* m_RadiationAlert;                  // +0x418
-    CWinControl* m_LagAlert;                        // +0x41c
-    float m_MissileBlinkTimer;                     // +0x420 0.1f (FUN_004f18d0)
+    CWinControl* m_TrailAlert;
+    CWinControl* m_RadiationAlert;
+    CWinControl* m_LagAlert;
+    float m_MissileBlinkTimer;
     float m_MissileBlinkPeriod;                    // +0x424 0.1f; sqrt(nearest) * 0.001, >= 0.1
-    unsigned char m_MissileBlinkOn;               // +0x428 1
-    float m_TrailBlinkTimer;                       // +0x42c 0.5f (FUN_004f1800)
-    float m_TrailBlinkPeriod;                      // +0x430 0.5f
-    unsigned char m_TrailBlinkOn;                 // +0x434 1
+    unsigned char m_MissileBlinkOn;
+    float m_TrailBlinkTimer;
+    float m_TrailBlinkPeriod;
+    unsigned char m_TrailBlinkOn;
     float m_RadiationBlinkTimer;                   // +0x438 0.7f (Render)
-    unsigned char m_RadiationBlinkOn;             // +0x43c 1
-    float m_LagTimer;                              // +0x440 1.0f (FUN_004f1b40)
-    unsigned char m_LagBlinkOn;                   // +0x444 0
+    unsigned char m_RadiationBlinkOn;
+    float m_LagTimer;
+    unsigned char m_LagBlinkOn;
     unsigned short m_PickSubObjID;                 // +0x446 SUBOBJ_ID_NONE
-    unsigned m_PickID;                             // +0x448 0
+    unsigned m_PickID;
     unsigned char m_MissileWarned;                // +0x44c 0; the missile voice line was queued
     CClientMeshHolder m_TargetArrow;               // +0x450 hud_targetarrow.3db
     CClientMeshHolder m_TargetArrowHat;            // +0x478 hud_targetarrowhat.3db
@@ -304,32 +300,32 @@ private:
     float m_WaypointReticleHeight;                 // +0x76c maxY - minY
     HUDMeshRect m_ReticleRect;                    // +0x770 minX, minY, width, height
     HUDMeshRect m_ReticleHealthRect;              // +0x780 minX, minY, width, maxY
-    HUDMeshRect m_ReticleShieldsRect;             // +0x790
+    HUDMeshRect m_ReticleShieldsRect;
     ButtonMontageTile* m_CurrentTargetCorner;     // +0x7a0 FUN_0055a360 tiles
-    ButtonMontageTile* m_CurrentTargetArrow;      // +0x7a4
-    ButtonMontageTile* m_CurrentTargetArrowOutline; // +0x7a8
-    ButtonMontageTile* m_CurrentTargetArrowHat;   // +0x7ac
-    ButtonMontageTile* m_CurrentTargetHat;        // +0x7b0
-    ButtonMontageTile* m_WaypointTarget;          // +0x7b4
-    ButtonMontageTile* m_WaypointArrow;           // +0x7b8
-    ButtonMontageTile* m_LootArrowTile;           // +0x7bc
-    ButtonMontageTile* m_NSTargetArrow;           // +0x7c0
-    ButtonMontageTile* m_NSTargetHat;             // +0x7c4
-    ButtonMontageTile* m_PlayerArrow;             // +0x7c8
-    ButtonMontageTile* m_NSArrowBackground;       // +0x7cc
-    ButtonMontageTile* m_LootArrowBackground;     // +0x7d0
-    ButtonMontageTile* m_WaypointArrowBackground; // +0x7d4
-    ButtonMontageTile* m_PlayerArrowBackground;   // +0x7d8
+    ButtonMontageTile* m_CurrentTargetArrow;
+    ButtonMontageTile* m_CurrentTargetArrowOutline;
+    ButtonMontageTile* m_CurrentTargetArrowHat;
+    ButtonMontageTile* m_CurrentTargetHat;
+    ButtonMontageTile* m_WaypointTarget;
+    ButtonMontageTile* m_WaypointArrow;
+    ButtonMontageTile* m_LootArrowTile;
+    ButtonMontageTile* m_NSTargetArrow;
+    ButtonMontageTile* m_NSTargetHat;
+    ButtonMontageTile* m_PlayerArrow;
+    ButtonMontageTile* m_NSArrowBackground;
+    ButtonMontageTile* m_LootArrowBackground;
+    ButtonMontageTile* m_WaypointArrowBackground;
+    ButtonMontageTile* m_PlayerArrowBackground;
     FontString m_WaypointLabel;                   // +0x7dc IDS 0x442
     FontString m_BestPathLabel;                   // +0x810 IDS 0x443
     // The target caption cache FUN_004ef030 keeps: the CSimple id
     // (+0xb0) the caption was built for, its loot units (1 for non-loot) and its visited flag;
     // a caption that fails to build resets them to 0 / -1 / -1. The timer (float) runs only for
     // m_TypeBits 0x80 objects and drops the id after 10 s, forcing a rebuild.
-    unsigned m_NameCacheSimpleID;                  // +0x844 0
+    unsigned m_NameCacheSimpleID;
     int m_NameCacheLootUnits;                         // +0x848 -1 loot units
     int m_NameCacheVisited;                         // +0x84c -1 visited (1) / unvisited (0)
-    float m_NameCacheTimer;                        // +0x850 0
+    float m_NameCacheTimer;
     FontString m_TargetNameText;                  // +0x854 caption, HudSmall
     FontString m_TargetInfoText;                  // +0x888 caption of a player-owned ship, PlayerName
     int m_TargetInfoKey;                           // +0x8bc -1 the toughness m_RangeText shows
@@ -337,11 +333,11 @@ private:
     IFont* m_SmallFont;                            // +0x8f4 "HudSmall"
     IFont* m_PlayerNameFont;                       // +0x8f8 "PlayerName"
     std::map<unsigned, HUDNameLabel> m_NameLabels; // +0x8fc keyed by CShip +0xb0
-    std::list<HUDLeadMarker> m_LeadMarkers;       // +0x910 FUN_004ebf70 / FUN_004f1dd0
+    std::list<HUDLeadMarker> m_LeadMarkers;
     Vector m_AimPoint;                             // +0x91c written by FUN_004f2220
-    unsigned char m_FireAttitudeFlag;                 // +0x928
+    unsigned char m_FireAttitudeFlag;
     int m_FireAttitude;                            // +0x92c -1 hostile / 0 neutral / 1 friendly
-    unsigned m_LastTargetID;                       // +0x930
+    unsigned m_LastTargetID;
     float m_SelectPulse;                           // +0x934 seconds since the target changed
     unsigned char m_PickPending;                  // +0x938 OnEvent's deferred pick
 };
@@ -379,7 +375,6 @@ struct HUDHazardWarning
     unsigned ZoneFlags; // +0x4 the zone mask of the last zone sample
     float Timer;        // +0x8 seconds since the last zone sample
 
-    // FUN_004f4f50.
     void Update(float deltaSeconds);
 };
 

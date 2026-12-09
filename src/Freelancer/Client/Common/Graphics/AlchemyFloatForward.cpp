@@ -19,7 +19,8 @@ __declspec(noinline) void ForwardAlchemyEffectFloat(
     (effect->*method)(value);
 }
 
-// FUN_00447f50: each live engine effect takes the original argument through slot 6.
+// Each live engine effect takes the original argument through slot 6.
+// Retail: 0x00447f50
 __declspec(noinline) void CObjectShip::SetEngineSparam(float sparam)
 {
     int index = 0;

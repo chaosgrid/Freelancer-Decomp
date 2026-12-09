@@ -7,7 +7,7 @@
 
 #include "RPC/Packet.h"
 #include "RPCWireStream.h"
-#include "ServerChannelCodecs.h" // RPCServerBuildHardpointDictionary
+#include "ServerChannelCodecs.h"
 
 #include <cstdio>
 #include <map>

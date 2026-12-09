@@ -6,12 +6,12 @@
 // Retail: Common.dll, class ThrustManager.
 
 #include "Common/SystemManager.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
-#include "Behavior.h"  // Behavior_GetTransform (FUN_062e61f0)
-#include "Common/Csys.h"      // Transform, Acquire3DMathEngine
+#include "Behavior.h"
+#include "Common/Csys.h"
 #include "X86Math/X86Math.h"          // CI3DMathEngine::TransposeTransform / TransformMatrix, Vector, Matrix
-#include "Common/CmnMisc.h"      // SUBOBJ_ID_NONE
+#include "Common/CmnMisc.h"
 #include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
 #include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
 #include "AITargetList.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
@@ -81,22 +81,24 @@ void ThrustManager::EngageCruise(bool engage)
     CruiseEngaged = engageByte;
 }
 
-// FUN_062e92d0
+// Retail: 0x062e92d0
 void ThrustManager::SetSteeringFallbackFlag(unsigned char value)
 {
     AutoLevel = value;
 }
 
-// 0x06263bd0, an ICF fold shared by CNudgeEngine::Activate and three unrelated setters; on a
+// An ICF fold shared by CNudgeEngine::Activate and three unrelated setters; on a
 // ThrustManager receiver (from update_current_behavior_auto_avoidance) it writes
 // AutoAvoidance and returns the argument.
+// Retail: 0x06263bd0
 bool ThrustManager::SetAutoAvoidance(bool on)
 {
     AutoAvoidance = on ? 1 : 0;
     return on;
 }
 
-// FUN_062e92e0. No null tests anywhere, as in retail.
+// No null tests anywhere, as in retail.
+// Retail: 0x062e92e0
 bool ThrustManager::CheckSteeringGate()
 {
     if (Owner->Owner->GetCameraLevelStatus())
@@ -117,7 +119,7 @@ bool ThrustManager::CheckSteeringGate()
 // every interface call, as retail does; none null-tests it beyond the entry gates noted.
 // ============================================================================
 
-// FUN_062e91d0, RET 4.
+// Retail: 0x062e91d0
 void ThrustManager::SetEngineActive(bool active)
 {
     if (Owner->OwnerObject() == nullptr)
@@ -150,7 +152,7 @@ void ThrustManager::SetEngineActive(bool active)
     EngineActive = (unsigned char)active;
 }
 
-// FUN_062e8c20, RET 4.
+// Retail: 0x062e8c20
 void ThrustManager::SetAxisThrottle(Vector const& wanted)
 {
     if (Owner->OwnerObject() == nullptr)
@@ -174,7 +176,7 @@ void ThrustManager::SetAxisThrottle(Vector const& wanted)
     AxisThrottle = wanted;
 }
 
-// FUN_062e9030, RET 4.
+// Retail: 0x062e9030
 void ThrustManager::SetStrafeDir(StrafeDir dir)
 {
     SetEngineActive(true);
@@ -188,7 +190,7 @@ void ThrustManager::SetStrafeDir(StrafeDir dir)
     ObjAffectOf(Owner->OwnerObject())->SetStrafeDir(dir);
 }
 
-// FUN_062e9120, RET 4.
+// Retail: 0x062e9120
 void ThrustManager::SetThrustersActive(bool active)
 {
     bool cruise = false;
@@ -208,7 +210,7 @@ void ThrustManager::SetThrustersActive(bool active)
     ObjAffectOf(Owner->OwnerObject())->ToggleThrusters(active, -1);
 }
 
-// FUN_062e89a0, RET 8.
+// Retail: 0x062e89a0
 bool ThrustManager::SetThrottle(float throttle, int mode)
 {
     if (Owner->OwnerObject() == nullptr)
@@ -225,7 +227,6 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
 
     if (effectiveMode == THROTTLE_MODE_CRUISE)
     {
-        // DAT_063a07a0 / DAT_06399408.
         if (clamped > 1.2f) clamped = 1.2f;
         if (clamped < 0.0f) clamped = 0.0f;
 
@@ -280,7 +281,7 @@ bool ThrustManager::SetThrottle(float throttle, int mode)
     return true;
 }
 
-// FUN_062e8ce0, RET 4.
+// Retail: 0x062e8ce0
 void ThrustManager::SetNudgeDirection(Vector const& worldDir)
 {
     SetEngineActive(true);
@@ -309,14 +310,13 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     double const deltaX = (double)nudge.x - current.x;
     double const deltaY = (double)nudge.y - current.y;
     double const deltaZ = (double)nudge.z - current.z;
-    float const epsilon = 1.0000001111620804e-06f;                  // 0x358637be
+    float const epsilon = 1.0000001111620804e-06f;
     if (!(deltaX * deltaX <= epsilon) || !(deltaY * deltaY <= epsilon) || !(deltaZ * deltaZ <= epsilon))
     {
         ObjAffectOf(Owner->OwnerObject())->SetNudgeVec(nudge);
     }
 }
 
-// FUN_062e8e60.
 
 // Constants local to this file.
 namespace
@@ -325,10 +325,10 @@ namespace
     // constant.
     float const NUDGE_BLEND_SCALE = 1.5f;
 
-    // .rdata:0639e6cc
     float const NUDGE_ALIGNMENT_THRESHOLD = 0.99f;
 } // namespace
 
+// Retail: 0x062e8e60
 void ThrustManager::BlendNudgeDirection(Vector const& worldDir, float deltaTime)
 {
     Vector working = worldDir;

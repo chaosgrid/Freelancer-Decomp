@@ -360,25 +360,25 @@ namespace Archetype
         return HP_TYPE_NONE;
     }
 
-    // 0x06261260 (ICF-shared).
+    // Retail: 0x06261260
     CEquipmentArchetype* CEquipmentArchetype::GetLootAppearance()
     {
         return this;
     }
 
-    // 0x06325390 (ICF-shared).
+    // Retail: 0x06325390
     CCargoPodArchetype* CEquipmentArchetype::GetPodAppearance()
     {
         return nullptr;
     }
 
-    // 0x0629ba00 (ICF-shared).
+    // Retail: 0x0629ba00
     bool CEquipmentArchetype::IsAttached() const
     {
         return false;
     }
 
-    // 0x062f4720 (+0x74).
+    // Retail: 0x062f4720
     CEquipmentArchetype* CCommodityArchetype::GetLootAppearance()
     {
         if (LootAppearance != nullptr)
@@ -386,13 +386,14 @@ namespace Archetype
         return this;
     }
 
-    // 0x062f4730 (+0x78).
+    // Retail: 0x062f4730
     CCargoPodArchetype* CCommodityArchetype::GetPodAppearance()
     {
         return PodAppearance;
     }
 
-    // 0x062f4e30, one body for both classes (both keep the pointer at +0x70).
+    // One body for both classes (both keep the pointer at +0x70).
+    // Retail: 0x062f4e30
     CEquipmentArchetype* CRepairKitArchetype::GetLootAppearance()
     {
         if (LootAppearance != nullptr)
@@ -711,8 +712,9 @@ namespace Archetype
         return HP_TYPE_INTERNAL;
     }
 
-    // Retail 0626dd20, also used by the "inherit=" donor copy for RepairDroid/RepairKit/
+    // Also used by the "inherit=" donor copy for RepairDroid/RepairKit/
     // ShieldBattery (same Equipment + one-field shape). No self test.
+    // Retail: 0x0626dd20
     CArmorArchetype& CArmorArchetype::operator=(CArmorArchetype const& other)
     {
         CEquipmentArchetype::operator=(other);
@@ -989,10 +991,10 @@ namespace Archetype
             MaxThrust = donor->MaxThrust;
     }
 
+    // Retail: 0x062f48e0
     CScannerArchetype::CScannerArchetype(ICliObj* inCompanion)
         : CEquipmentArchetype(inCompanion)
     {
-        // Retail 062f48e0.
         PowerThreshold = 0.0f;
         RadarRange = 1000.0f;
         CargoScanRange = 0.0f;
@@ -1147,8 +1149,9 @@ namespace Archetype
         return A_CLASS_ATTACHED_FX;
     }
 
-    // Retail 0626daa0, also used by the "inherit=" donor copy for LootCrate (same bare
+    // Also used by the "inherit=" donor copy for LootCrate (same bare
     // Equipment shape). No self test.
+    // Retail: 0x0626daa0
     CAttachedFXEquipArchetype& CAttachedFXEquipArchetype::operator=(CAttachedFXEquipArchetype const& other)
     {
         CEquipmentArchetype::operator=(other);
@@ -1287,7 +1290,8 @@ namespace Archetype
         return A_CLASS_CLOAKING_DEVICE;
     }
 
-    // Retail 0626e0a0, used by the "inherit=" donor copy. No self test.
+    // Used by the "inherit=" donor copy. No self test.
+    // Retail: 0x0626e0a0
     CCloakingDeviceArchetype& CCloakingDeviceArchetype::operator=(CCloakingDeviceArchetype const& other)
     {
         CAttachedEquipmentArchetype::operator=(other);

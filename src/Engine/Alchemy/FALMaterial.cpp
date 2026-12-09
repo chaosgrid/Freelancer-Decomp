@@ -22,52 +22,50 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CFALBatchedMaterialFacet::AddRef()
     {
-        // LAB_06203450 -> LAB_06203400.
         return m_Outer->AddRef();
     }
 
     unsigned long DACOM_API CFALBatchedMaterialFacet::Release()
     {
-        // LAB_06203460 -> LAB_06203410.
         return m_Outer->Release();
     }
 
+    // Retail: 0x062032a0
     Genresult DACOM_API CFALBatchedMaterialFacet::CreateInnerMaterial(void* /*A*/)
     {
-        // LAB_062032a0.
         return -1;
     }
 
+    // Retail: 0x062032b0
     Genresult DACOM_API CFALBatchedMaterialFacet::SetBatchBin(void* /*A*/)
     {
-        // LAB_062032b0.
         return -1;
     }
 
+    // Retail: 0x062032c0
     Genresult DACOM_API CFALBatchedMaterialFacet::GetBatchBin(unsigned long* out)
     {
-        // LAB_062032c0.
         *out = 1;
         return GR_OK;
     }
 
+    // Retail: 0x06203300
     Genresult DACOM_API CFALBatchedMaterialFacet::Bind(void* /*A*/)
     {
-        // LAB_06203300.
         return CFALMaterial::ApplyDefaultRenderPipelineState();
     }
 
+    // Retail: 0x06203310
     Genresult DACOM_API CFALBatchedMaterialFacet::Teardown(void* /*A*/)
     {
-        // LAB_06203310.
         return GR_OK;
     }
 
+    // Retail: 0x062032f0
     Genresult DACOM_API CFALBatchedMaterialFacet::Submit(void* /*A*/, void* /*B*/, void* /*C*/,
                                                         void* /*D*/, void* /*E*/, void* /*F*/,
                                                         void* /*G*/)
     {
-        // LAB_062032f0.
         return GR_OK;
     }
 
@@ -102,109 +100,109 @@ namespace AlchemyImpl
         return 0;
     }
 
+    // Retail: 0x062031d0
     Genresult DACOM_API CFALMaterial::Initialize(void* /*A*/)
     {
-        // LAB_062031d0.
         return GR_OK;
     }
 
+    // Retail: 0x062031e0
     Genresult DACOM_API CFALMaterial::LoadFromFileSystem(void* /*A*/)
     {
-        // LAB_062031e0.
         return GR_OK;
     }
 
+    // Retail: 0x062031f0
     Genresult DACOM_API CFALMaterial::SaveProperties(void* /*A*/)
     {
-        // LAB_062031f0.
         return GR_OK;
     }
 
+    // Retail: 0x06203200
     Genresult DACOM_API CFALMaterial::ApplyVerify(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203200.
         return GR_OK;
     }
 
+    // Retail: 0x06203210
     Genresult DACOM_API CFALMaterial::ResolveTextures(void* /*A*/)
     {
-        // LAB_06203210.
         return GR_OK;
     }
 
+    // Retail: 0x06203320
     Genresult DACOM_API CFALMaterial::Bind(void* /*A*/)
     {
-        // LAB_06203320.
         return ApplyDefaultRenderPipelineState();
     }
 
+    // Retail: 0x06203330
     Genresult DACOM_API CFALMaterial::Teardown(void* /*A*/)
     {
-        // LAB_06203330.
         return GR_OK;
     }
 
+    // Retail: 0x062032e0
     Genresult DACOM_API CFALMaterial::Submit(void* /*A*/, void* /*B*/, void* /*C*/, void* /*D*/,
                                             void* /*E*/, void* /*F*/, void* /*G*/)
     {
-        // LAB_062032e0.
         return -1;
     }
 
+    // Retail: 0x06203220
     Genresult DACOM_API CFALMaterial::SetName(void* /*A*/)
     {
-        // LAB_06203220.
         return -1;
     }
 
+    // Retail: 0x06203230
     Genresult DACOM_API CFALMaterial::GetName(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203230.
         return -1;
     }
 
+    // Retail: 0x06203240
     Genresult DACOM_API CFALMaterial::CopyClassName(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203240.
         return -1;
     }
 
+    // Retail: 0x06203250
     Genresult DACOM_API CFALMaterial::GetPassCount(unsigned long* out)
     {
-        // LAB_06203250.
         *out = 1;
         return GR_OK;
     }
 
+    // Retail: 0x062032d0
     Genresult DACOM_API CFALMaterial::GetRenderFlags(unsigned long* out)
     {
-        // LAB_062032d0.
         *out = 2;
         return GR_OK;
     }
 
+    // Retail: 0x06203260
     Genresult DACOM_API CFALMaterial::GetParameterCount(unsigned long* out)
     {
-        // LAB_06203260.
         *out = 0;
         return GR_OK;
     }
 
+    // Retail: 0x06203270
     Genresult DACOM_API CFALMaterial::GetParameterDescriptor(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203270.
         return -1;
     }
 
+    // Retail: 0x06203280
     Genresult DACOM_API CFALMaterial::GetParameterValue(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203280.
         return -1;
     }
 
+    // Retail: 0x06203290
     Genresult DACOM_API CFALMaterial::SetParameterValue(void* /*A*/, void* /*B*/)
     {
-        // LAB_06203290.
         return -1;
     }
 

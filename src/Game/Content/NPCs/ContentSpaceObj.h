@@ -5,13 +5,13 @@
 // ships (TU43) and the player ship (TU46). Retail vtable 06fb464c has one slot (scalar
 // deleting dtor FUN_06eb7210), size 0x118. No RTTI in Content; the class name is the port's.
 //
-// Retail: Content.dll, TU20 (06eb6c00-06eb7360).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "Common/INIReader.h"       // Vector
-#include "Common/Csys.h"      // Matrix
-#include "Common/FixedString.h"   // TString
+#include "Common/INIReader.h"
+#include "Common/Csys.h"
+#include "Common/FixedString.h"
 
 #include <vector>
 
@@ -23,11 +23,11 @@ struct CSystemInfo;               // SystemInfo.h (TU58)
 // Retail size 0x44.
 struct CContentSpaceObjParams
 {
-    CContentPlayerStateBase* ReputationHandle = nullptr;   // +0x00
-    CContentBase* Base = nullptr;                          // +0x04
+    CContentPlayerStateBase* ReputationHandle = nullptr;
+    CContentBase* Base = nullptr;
     // +0x08: the ctor zeroes Length and Name[0] only.
-    FixedString<0x30> Nickname;                                // +0x08
-    CSystemInfo* System = nullptr;                         // +0x3c
+    FixedString<0x30> Nickname;
+    CSystemInfo* System = nullptr;
     // +0x40: -1 = default hit points. Written by the mission ship spawn from the slot's
     // hit_points, read by the TU43 ship create as ShipInfo::HitPts.
     int HitPoints = -1;
@@ -71,12 +71,12 @@ struct SpaceObjPendingComm
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.
 struct SpaceObjPlacement
 {
-    Matrix Orientation;        // +0x00
-    Vector Position;           // +0x24
+    Matrix Orientation;
+    Vector Position;
 
-    // FUN_06f5be70 (RET 4): identity orientation, the position.
+    // Identity orientation, the position.
     void SetAt(Vector const* atPosition);
-    // FUN_06f5c6d0 (RET 8): the point transformed by the placement (CI3DMathEngine slot
+    // The point transformed by the placement (CI3DMathEngine slot
     // +0x28, TransformXform).
     Vector TransformPoint(Vector const* point) const;
 };
@@ -93,38 +93,33 @@ public:
 
     // FUN_06eb6e00 (only the second argument is read).
     void SendPendingComm(unsigned int unused1, unsigned int key, unsigned int unused3);
-    // FUN_06eb7070: -1 without a handle.
+    // -1 without a handle.
     unsigned int GetAffiliation() const;
-    // FUN_06eb7080: -1 without a handle.
+    // -1 without a handle.
     int GetReputation() const;
-    // FUN_06eb7090.
     void SetSystem(CSystemInfo* inSystem);
     // FUN_06eea860 (in TU25's range, ICF-shared getter).
     CSystemInfo* GetSystem() const
     {
         return System;
     }
-    // FUN_06eb70a0.
     void GetPlacement(SpaceObjPlacement* out) const;
-    // FUN_06eb70f0.
     void GetPosition(Vector* out) const;
-    // FUN_06eb7130.
     void GetOrientation(Matrix* out) const;
-    // FUN_06eb7170.
     void GetMotion(Vector& outLinear, Vector& outAngular) const;
     // FUN_06f34670 (in TU43's range).
     void DestroySpaceObj();
-    // FUN_06eb7280: always returns true.
+    // Always returns true.
     bool FindOrAllocAttacker(unsigned int victimID, SpaceObjAttacker** out);
 
     unsigned int SpaceObjID;                              // +0x04 0 from the ctor
     CContentPlayerStateBase* ReputationHandle;            // +0x08 not released by the dtor
 
-    CContentBase* Base;                                   // +0x0c
+    CContentBase* Base;
 
-    CSystemInfo* System;                                  // +0x10
+    CSystemInfo* System;
 
-    SpaceObjAttacker Attackers[8];                       // +0x14
+    SpaceObjAttacker Attackers[8];
     FixedString<0x30> Nickname;                               // +0xd4 (chars at +0xd8)
-    std::vector<SpaceObjPendingComm> PendingComms;       // +0x108
+    std::vector<SpaceObjPendingComm> PendingComms;
 };

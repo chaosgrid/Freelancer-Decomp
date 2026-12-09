@@ -35,8 +35,9 @@ namespace
     // FUN_06358ee0 is in ivp_physics/ivp_impact.cpp; its callees FUN_06358bb0
     // and FUN_06358c50 follow.
 
-    // FUN_06356730: the 7-bit material tag in bits 24-30 of the triangle
+    // The 7-bit material tag in bits 24-30 of the triangle
     // header of a tagged IVP_Compact_Edge* (Synapse1.edge/Synapse2.edge).
+    // Retail: 0x06356730
     inline uint32_t IVP_ReadFeatureTag7(void* TaggedFeature)
     {
         uint32_t* Base = reinterpret_cast<uint32_t*>(reinterpret_cast<uintptr_t>(TaggedFeature) & ~static_cast<uintptr_t>(0xF));
@@ -169,7 +170,7 @@ namespace
         Delta.x = (float)((double)(PointB->x) - PointA->x);
         Delta.y = (float)((double)(PointB->y) - PointA->y);
         Delta.z = (float)((double)(PointB->z) - PointA->z);
-        Candidate->GapDistance = (float)(Delta.real_length_plus_normize()); // FUN_06347e90
+        Candidate->GapDistance = (float)(Delta.real_length_plus_normize());
 
         Owner->ContactNormalWS.x = Delta.x;
         Owner->ContactNormalWS.y = Delta.y;
@@ -177,14 +178,14 @@ namespace
 
         double ReferenceR;
         float ReferenceQ;
-        if ((double)(Delta.x) * Delta.x >= (double)(0.9f)) // DAT_063a53fc
+        if ((double)(Delta.x) * Delta.x >= (double)(0.9f))
         {
-            ReferenceR = 0.0; // DAT_063a53d4
+            ReferenceR = 0.0;
             ReferenceQ = 1.0f;
         }
         else
         {
-            ReferenceR = 1.0; // DAT_063a53d0
+            ReferenceR = 1.0;
             ReferenceQ = 0.0f;
         }
 
@@ -192,7 +193,7 @@ namespace
         Owner->TangentAxis0.x = (float)((double)(Delta.y) * ReferenceQ);
         Owner->TangentAxis0.y = (float)((double)(Delta.z) * ReferenceR - (double)(Delta.x) * ReferenceQ);
         Owner->TangentAxis0.z = (float)(0.0 - (double)(YTimesR));
-        IVP_ContactFrameSlotAsPoint(&Owner->TangentAxis0)->normize(); // FUN_06347ef0
+        IVP_ContactFrameSlotAsPoint(&Owner->TangentAxis0)->normize();
 
         Owner->SolverContactPointWS.x = PointA->x;
         Owner->SolverContactPointWS.y = PointA->y;
@@ -215,7 +216,7 @@ namespace
         Owner->SolverContactPointWS.z = Point->z;
 
         IVP_U_Point LocalPoint;
-        CacheF->cache_object->transform_world_to_slot_space(Point, &LocalPoint); // FUN_0634d860
+        CacheF->cache_object->transform_world_to_slot_space(Point, &LocalPoint);
 
         if (static_cast<uint8_t>(Candidate->RecheckFeatureFlags) == 1)
         {
@@ -236,7 +237,7 @@ namespace
         Normal.x = (float)((double)(Normal.x) * InvNormalLength);
 
         IVP_U_Point WorldNormal;
-        CacheF->cache_object->rotate_slot_to_world_space(&Normal, &WorldNormal); // FUN_0634d9d0
+        CacheF->cache_object->rotate_slot_to_world_space(&Normal, &WorldNormal);
 
         const IVP_U_Float_Point* const V0 = CacheF->compact_poly_points + F->GetStartPointIndex();
         const IVP_U_Float_Point* const V1 = CacheF->compact_poly_points + F->GetNextEdge()->GetStartPointIndex();
@@ -289,7 +290,7 @@ namespace
         const float EdgeQuadLength = (float)(
             ((double)(EdgeDir.z) * EdgeDir.z + (double)(EdgeDir.y) * EdgeDir.y) +
             (double)(EdgeDir.x) * EdgeDir.x);
-        const float InvEdgeLength = (float)(1.0 / std::sqrt((double)(EdgeQuadLength))); // FUN_06347df0
+        const float InvEdgeLength = (float)(1.0 / std::sqrt((double)(EdgeQuadLength)));
 
         IVP_U_Point Perp;
         Perp.x = (float)((double)(ToPoint.z) * EdgeDir.y - (double)(EdgeDir.z) * ToPoint.y);
@@ -315,7 +316,7 @@ namespace
         Owner->ContactNormalWS.x = (float)((double)(Perp.z) * EdgeDir.y - (double)(Perp.y) * EdgeDir.z);
         Owner->ContactNormalWS.y = (float)((double)(EdgeDir.z) * Perp.x - (double)(Perp.z) * EdgeDir.x);
         Owner->ContactNormalWS.z = (float)((double)(Perp.y) * EdgeDir.x - (double)(EdgeDir.y) * Perp.x);
-        IVP_ContactFrameSlotAsPoint(&Owner->ContactNormalWS)->normize(); // FUN_06347ef0
+        IVP_ContactFrameSlotAsPoint(&Owner->ContactNormalWS)->normize();
 
         Owner->SolverContactPointWS.x = Point->x;
         Owner->SolverContactPointWS.y = Point->y;
@@ -372,7 +373,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     IVP_Compact_Edge* const Edge2 = Synapse2.edge;
     IVP_Cache_Ledge_Point Cache2;
     Cache2.compact_ledge = Edge2->GetCompactLedge();
-    Cache2.cache_object = Synapse2.l_obj->ResolveNarrowPhaseCacheSlot(); // FUN_06353510
+    Cache2.cache_object = Synapse2.l_obj->ResolveNarrowPhaseCacheSlot();
     Cache2.object = Synapse2.l_obj;
     Cache2.compact_poly_points = Cache2.compact_ledge->GetPointArray();
     // The library's friction synapse (record+0x1c); none of the leaves reads it.
@@ -449,7 +450,7 @@ void IVP_Contact_Point::UpdateContactFrame()
     --Cache1.cache_object->RefCount;
     --Cache2.cache_object->RefCount;
 
-    IVP_ContactFrameSlotAsPoint(&NewOwner->TangentAxis0)->normize(); // FUN_06347ef0
+    IVP_ContactFrameSlotAsPoint(&NewOwner->TangentAxis0)->normize();
 
     // TangentAxis1 = n x t0.
     const Vector& Normal = NewOwner->ContactNormalWS;
@@ -502,7 +503,7 @@ void IVP_Contact_Point::UpdateContactFrame()
         NewOwner->CoordOSCrossNormal[0].z = (float)((double)(CrossZa) - CrossZb);
 
         Core0->calc_point_speed_ws(&NewOwner->CoordOS[0], &Core0->Speed, &Core0->RotSpeed,
-                                   &RelativeSpeed); // FUN_063461a0
+                                   &RelativeSpeed);
 
         const Vector& Cross = NewOwner->CoordOSCrossNormal[0];
         NewOwner->EffectiveMassDenom = (float)(
@@ -551,7 +552,7 @@ void IVP_Contact_Point::UpdateContactFrame()
 
         Vector PointSpeed1; // local_38
         Core1->calc_point_speed_ws(&NewOwner->CoordOS[1], &Core1->Speed, &Core1->RotSpeed,
-                                   &PointSpeed1); // FUN_063461a0
+                                   &PointSpeed1);
         // FUN_0628bea0: RelativeSpeed -= PointSpeed1.
         RelativeSpeed.y = (float)((double)(RelativeSpeed.y) - PointSpeed1.y);
         RelativeSpeed.z = (float)((double)(RelativeSpeed.z) - PointSpeed1.z);

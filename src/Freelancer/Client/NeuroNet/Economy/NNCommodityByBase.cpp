@@ -6,24 +6,24 @@
 
 #include "NNCommodityByBase.h"
 
-#include "Core/Player.h" // GetPlayerVisitFlags (FUN_004c4da0)
-#include "Core/FrameTimer.h"             // IsClientServerTickPaused (FUN_0042d730)
-#include "Interface/EventHandler.h"   // HUDPostCommand (FUN_005763b0)
-#include "Space/HUD/HUDTarget.h"             // HUDIsMousePickBlocked (FUN_0045a740)
-#include "Common/Fonts/IDsRdl.h"                // AppendTextMaybeXMLRdl (FUN_0057e2c0)
-#include "Common/Fonts/IDsStrings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
+#include "Core/Player.h"
+#include "Core/FrameTimer.h"
+#include "Interface/EventHandler.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"          // GetClientSoftwareCursor, GetClientMouseCursorDrawFlag
-#include "Common/MiscUtil.h"              // FormatGroupedNumber (FUN_004779a0)
-#include "GameFlow/NavBar.h"                // CNavBar::HasServiceWindow (FUN_00442720), CNavBar::IsBarAnimating (FUN_00442790)
-#include "NeuroNet/NNModal.h"               // NNMainButtonHasActivePanel, g_NNScreenUp
-#include "NeuroNet/NavMap/NNNavMap.h"              // NavMapRequestFocus (FUN_004a2aa0)
+#include "Common/MiscUtil.h"
+#include "GameFlow/NavBar.h"
+#include "NeuroNet/NNModal.h"
+#include "NeuroNet/NavMap/NNNavMap.h"
 #include "Interface/Controls/NNButtonControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/TextScratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"            // NNUIPulseBlendARGB (FUN_00561da0), palette colours
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera
-#include "Space/Letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
+#include "Space/Letterbox.h"
 #include "Interface/UIPage/UIScroll.h"
 #include "Interface/Win3D.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetCamera
 #include "Interface/WinFactory.h"
@@ -56,8 +56,8 @@ namespace
     // DAT_0066db04 -- this TU's 3DMathEngine, acquired on first use by Update.
     CI3DMathEngine* g_CommodityByBaseMath = nullptr;
 
-    char const g_CommodityByBaseMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp"; // 005ce994
-    char const g_CommodityByBaseCloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";           // 005d01d0
+    char const g_CommodityByBaseMesh[] = "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";
+    char const g_CommodityByBaseCloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";
 
     // The column layout Create pushes as immediates: each column's x (shared by its title and
     // its 13 line texts), the title row's y, and the texts' widths, height and font scale.
@@ -72,20 +72,21 @@ namespace
     float const CBB_TEXT_HEIGHT = 0.03f;
     float const CBB_FONT_SCALE = 1.9f;
 
-    // FUN_0046fc90 -- true when the window may not stay open: docked with a base-service window
+    // True when the window may not stay open: docked with a base-service window
     // or a moving NavBar, in space without a player ship, a "NeuroNetMissionMessage",
     // "NN_Trade" or "NN_Scanner" window, an NN_MainButton panel, a NeuroNet screen, a held
     // server tick, the letterbox, or the software cursor hidden.
+    // Retail: 0x0046fc90
     bool CommodityByBaseMustClose()
     {
-        if (IsPlayerDocked()) // FUN_004c4810
+        if (IsPlayerDocked())
         {
-            if (CNavBar::HasServiceWindow()) // FUN_00442720
+            if (CNavBar::HasServiceWindow())
                 return true;
-            if (CNavBar::IsBarAnimating()) // FUN_00442790
+            if (CNavBar::IsBarAnimating())
                 return true;
         }
-        else if (GetPlayerObjRW() == nullptr) // FUN_0054baf0
+        else if (GetPlayerObjRW() == nullptr)
         {
             return true;
         }
@@ -95,15 +96,15 @@ namespace
             return true;
         if (Win3DFindByName("NN_Scanner") != nullptr)
             return true;
-        if (NNMainButtonHasActivePanel()) // FUN_0045a470
+        if (NNMainButtonHasActivePanel())
             return true;
-        if (g_NNScreenUp) // DAT_0067dcc8
+        if (g_NNScreenUp)
             return true;
-        if (IsClientServerTickPaused()) // FUN_0042d730
+        if (IsClientServerTickPaused())
             return true;
-        if (IsLetterboxVisible()) // FUN_0041a3e0
+        if (IsLetterboxVisible())
             return true;
-        if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
+        if (GetClientMouseCursorDrawFlag() == 0)
             return true;
         return false;
     }
@@ -139,9 +140,9 @@ bool IsCommodityByBaseListedName(int ids)
     return true;
 }
 
+// Retail: 0x0046f6d0
 void BuildCommodityByBaseRows(unsigned archID)
 {
-    // FUN_0046f6d0.
     g_CommodityByBaseRows.clear();
     g_CommodityByBaseBaseNames.clear();
     g_CommodityByBaseSystemNames.clear();
@@ -307,9 +308,9 @@ void SortCommodityByBaseRows(int column)
     }
 }
 
+// Retail: 0x004704d0
 void AppendCommodityTradeReport(RenderDisplayList* card, unsigned archID)
 {
-    // FUN_004704d0.
     BuildCommodityByBaseRows(archID);
     SortCommodityByBaseRows(COMMODITY_COLUMN_PRICE);
 
@@ -355,9 +356,9 @@ CNNCommodityByBase::CNNCommodityByBase()
     // Inlined in FUN_00470790.
 }
 
+// Retail: 0x00470870
 CNNCommodityByBase::~CNNCommodityByBase()
 {
-    // FUN_00470870.
 }
 
 void CNNCommodityByBase::Close()
@@ -366,9 +367,9 @@ void CNNCommodityByBase::Close()
     CWin3D::DeleteTree(this);
 }
 
+// Retail: 0x0046ef80
 bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 {
-    // FUN_0046ef80.
     m_ArchID = (unsigned)reinterpret_cast<uintptr_t>(data);
     m_FirstRow = 0;
     m_SortColumn = 0;
@@ -439,8 +440,8 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
 
     // 13 lines. Retail computes Y on x87 with one rounding at the store; the product and the
     // difference are exact in double, so the port's one rounding gives the same float.
-    float const lineTop = 0.153f; // DAT_005d0118
-    float const lineStep = 0.03f; // DAT_005d011c
+    float const lineTop = 0.153f;
+    float const lineStep = 0.03f;
     for (int line = 0; line < 13; ++line)
     {
         float const y = (float)((double)lineTop -
@@ -501,9 +502,9 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     return CWin3D::Create(m_Parent, nullptr);
 }
 
+// Retail: 0x0046fa80
 void CNNCommodityByBase::RefreshRows()
 {
-    // FUN_0046fa80.
     int const count = (int)g_CommodityByBaseRows.size();
 
     // Line i shows row m_FirstRow + i (signed compare with the count).
@@ -615,15 +616,15 @@ intptr_t CNNCommodityByBase::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // Read before the close; no bounds test, as in retail.
         unsigned const id = g_CommodityByBaseRows[m_FirstRow + line].SpaceObjectID;
         Close();
-        NavMapRequestFocus(id, 0); // FUN_004a2aa0
+        NavMapRequestFocus(id, 0);
         return 1;
     }
     return 0;
 }
 
+// Retail: 0x0046fd20
 void CNNCommodityByBase::Update()
 {
-    // LAB_0046fd20.
     if (CommodityByBaseMustClose())
     {
         Close();
@@ -682,7 +683,7 @@ void CNNCommodityByBase::Update()
 bool CNNCommodityByBase::OnEvent(unsigned msgID)
 {
     // FUN_0046ffe0 on the +0x32c face.
-    if (HUDIsMousePickBlocked()) // FUN_0045a740
+    if (HUDIsMousePickBlocked())
         return false;
     if (msgID != USER_CANCEL)
         return false;

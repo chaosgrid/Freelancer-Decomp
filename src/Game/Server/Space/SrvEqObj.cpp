@@ -14,7 +14,7 @@
 #include "Server/Controller.h"
 #include "Server/PlayerDB.h"
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
-#include "Common/Equip.h"  // CEquip / EquipTraverser (UseShieldBatteries / RebuildServerEquip)
+#include "Common/Equip.h"
 #include "Common/Loot.h"
 #include "Common/Solar.h"
 #include "Common/ELauncher.h"
@@ -22,7 +22,7 @@
 #include <windows.h>
 #include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
 #include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
-#include "Server/PlayerData.h"  // PlayerData::ShipObjectID / TradeOffer (PlayerOfShip / DecayCargo)
+#include "Server/PlayerData.h"
 #include "Server/IServerTypes.h"     // ServerStats (EqObj::destroy)
 #include "RPC/IClientArgs.h"        // ServerBurnFuseInfo (EqObj::LightFuse)
 #include <map>                                  // ServerFuseDB::Get (EqObj::LightFuse)
@@ -70,7 +70,8 @@ CSrvEqObj::~CSrvEqObj()
     ClearServerEquip();
 }
 
-// Retail FUN_06ce6870 (RET 0), the (& 0x103) narrowing both cargo paths use.
+// The (& 0x103) narrowing both cargo paths use.
+// Retail: 0x06ce6870
 CEqObj* CSrvGameObject::Ceqobj() const
 {
     CObject* obj = Cobj();
@@ -238,7 +239,7 @@ int CSrvEqObj::FireWeapons(unsigned short const* equipIDs, unsigned count, Vecto
     }
 
     unsigned int const objID = GetID();
-    GetOwnerSystem()->NotifyFireWeapon(objID, fired, aim, sourceClient);   // FUN_06d0e2e0
+    GetOwnerSystem()->NotifyFireWeapon(objID, fired, aim, sourceClient);
 
     return result;
 }
@@ -302,7 +303,7 @@ int CSrvEqObj::TractorSingle(unsigned short const* equipID, IObjRW* target, int 
     info.TargetIDs.insert(info.TargetIDs.end(), 1, target->GetID());
 
     unsigned int const skipPlayerID = (unsigned int)sourceClient;
-    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);   // FUN_06d0e7a0
+    GetOwnerSystem()->SendTractorObjects(skipPlayerID, info);
 
     return result;
 }
@@ -407,7 +408,7 @@ int CSrvEqObj::SetGunTarget(unsigned short const* equipID, IObjRW* target, unsig
     }
 
     unsigned int const objID = GetID();
-    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, sourceClient);   // FUN_06d0e670
+    GetOwnerSystem()->NotifySetTarget(objID, *equipID, target, subTarget, sourceClient);
     return result;
 }
 
@@ -460,7 +461,7 @@ int CSrvEqObj::ToggleItem(unsigned short const* equipID, bool activate, int sour
     }
 
     unsigned int const objID = GetID();
-    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, sourceClient);   // FUN_06d0e500
+    GetOwnerSystem()->NotifyActivateEquip(objID, *equipID, activate, sourceClient);
     return result;
 }
 
@@ -514,11 +515,11 @@ int CSrvEqObj::UseItem(unsigned short equipID, unsigned count, int sourceClient)
         return result;
 
     cargo->RemoveFromStack((unsigned)taken);
-    GetOwnerSystem()->UseItem(this, equipID, taken);   // FUN_06d0efe0
+    GetOwnerSystem()->UseItem(this, equipID, taken);
     return result;
 }
 
-// FUN_06ce7350.
+// Retail: 0x06ce7350
 int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchetype const* kit, int count)
 {
     (void)equipID;
@@ -593,7 +594,7 @@ int CSrvEqObj::UseRepairKits(unsigned short equipID, Archetype::CRepairKitArchet
     return taken;
 }
 
-// FUN_06ce7630.
+// Retail: 0x06ce7630
 int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatteryArchetype const* battery,
                                 int count)
 {
@@ -660,14 +661,15 @@ int CSrvEqObj::UseShieldBatteries(unsigned short equipID, Archetype::CShieldBatt
     return taken;
 }
 
-// FUN_06ce7850: a tail jump to CEqObj vt +0xb4 through the (& 0x103)
+// A tail jump to CEqObj vt +0xb4 through the (& 0x103)
 // narrowing, no null test.
+// Retail: 0x06ce7850
 ObjActivateResult CSrvEqObj::Activate(bool on, unsigned int dockIndex)
 {
     return Ceqobj()->Activate(on, dockIndex);
 }
 
-// FUN_06ce7880.
+// Retail: 0x06ce7880
 void CSrvEqObj::QueueDockRequest(int port, unsigned int shipID)
 {
     DockRequest request;
@@ -675,10 +677,11 @@ void CSrvEqObj::QueueDockRequest(int port, unsigned int shipID)
     request.ShipID = shipID;
     m_DockQueue.push_back(request);
 
-    GetOwnerSystem()->AddDockingSolar(this);   // FUN_06d0c6d0
+    GetOwnerSystem()->AddDockingSolar(this);
 }
 
-// FUN_06ce78d0. Port < 0 (signed test) matches any port.
+// Port < 0 (signed test) matches any port.
+// Retail: 0x06ce78d0
 bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
 {
     for (std::list<DockRequest>::iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
@@ -690,7 +693,7 @@ bool CSrvEqObj::DequeueDockRequest(int port, unsigned int shipID)
 
         m_DockQueue.erase(it);
 
-        GetOwnerSystem()->RemoveDockingSolar(this);   // FUN_06d0c730
+        GetOwnerSystem()->RemoveDockingSolar(this);
         return true;
     }
 
@@ -711,7 +714,7 @@ void CSrvEqObj::ProcessDockQueue(float dt)
     std::list<DockRequest>::iterator it = m_DockQueue.begin();
     while (it != m_DockQueue.end())
     {
-        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(it->ShipID, OBJ_SHIP_MASK);   // FUN_06d0c8d0
+        CSrvGameObject* const shipObj = GetOwnerSystem()->FindObject(it->ShipID, OBJ_SHIP_MASK);
         if (shipObj == nullptr)
         {
             // The ship is gone.
@@ -762,7 +765,7 @@ void CSrvEqObj::ProcessDockQueue(float dt)
         unsigned int const bits = GetTypeBits();
         if (bits == (bits & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE)))
         {
-            GetOwnerSystem()->CompleteDock(shipObj, this);   // FUN_06d0c970
+            GetOwnerSystem()->CompleteDock(shipObj, this);
         }
         else if ((bits & OBJ_JUMP_HOLE) != 0)
         {
@@ -784,7 +787,7 @@ void CSrvEqObj::ProcessDockQueue(float dt)
     }
 }
 
-// FUN_06ce7c50.
+// Retail: 0x06ce7c50
 bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
 {
     for (std::list<DockRequest>::const_iterator it = m_DockQueue.begin(); it != m_DockQueue.end(); ++it)
@@ -795,7 +798,7 @@ bool CSrvEqObj::IsShipQueued(unsigned int shipID) const
     return false;
 }
 
-// +0x15c -- .text:06ce7c80.
+// Retail: 0x06ce7c80
 void CSrvEqObj::DestroyNotify()
 {
     // StarSystem FUN_06d0c730(this), once per m_DockQueue entry.
@@ -809,10 +812,10 @@ void CSrvEqObj::DestroyNotify()
     CSrvGameObject::DestroyNotify();
 }
 
-// +0x1bc -- .text:06ce7d00.
+// Retail: 0x06ce7d00
 void CSrvEqObj::CheckFuses()
 {
-    RebuildServerEquip();                                        // vt +0x1dc
+    RebuildServerEquip();
 
     // The archetype's fuse list (Archetype::EqObj +0x74): hull hit points <=
     // HitPointThreshold (unordered skips) lights the fuse at StartOffset.
@@ -823,7 +826,7 @@ void CSrvEqObj::CheckFuses()
     {
         if (ce->GetHitPts() > it->HitPointThreshold)
             continue;
-        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, -1.0f); // vt +0x1e4
+        LightFuse(0, it->Fuse, SUBOBJ_ID_ROOT, it->StartOffset, -1.0f);
     }
 
     // Every arch group's own FuseIgnitions, same test on the group's hit
@@ -843,7 +846,7 @@ void CSrvEqObj::CheckFuses()
     }
 }
 
-// FUN_06ce7e20.
+// Retail: 0x06ce7e20
 bool CSrvEqObj::Update(float dt)
 {
     // Direct call to GameObject's gate (FUN_06cee9e0).
@@ -887,7 +890,7 @@ bool CSrvEqObj::Update(float dt)
             ApplyDamageList(repair);
     }
 
-    ProcessDockQueue(dt);                               // FUN_06ce7930
+    ProcessDockQueue(dt);
 
     for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin();
          it != m_ServerEquips.end(); ++it)
@@ -907,7 +910,7 @@ bool CSrvEqObj::Update(float dt)
     return !IsDestroyed();
 }
 
-// +0x158 -- .text:06ce8080.
+// Retail: 0x06ce8080
 bool CSrvEqObj::Destroy(int kind, unsigned int objID)
 {
     // The first destroy only: latch +0x88.
@@ -927,7 +930,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
                 ev.ObjID = 0;
                 ev.ObjType = 0;
                 ev.Lifetime = 0.0f;
-                ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;     // FUN_06d06cd0
+                ev.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
                 ev.ObjID = GetID();                                    // vt +0x20
                 GetType(ev.ObjType);                                   // vt +0x88
                 Server_ControllerDispatch(0, pub::Controller::Message::DEATH_FUSE_LIT, &ev);
@@ -981,7 +984,7 @@ bool CSrvEqObj::Destroy(int kind, unsigned int objID)
         CollectDroppableEquip(ev.DroppedEquip);                  // vt +0x1f4
     Server_ControllerDispatch(0, pub::Controller::Message::OBJECT_DESTROYED, &ev);
 
-    GetOwnerSystem()->OnObjectDestroyed(this, kind);                  // FUN_06d0b160
+    GetOwnerSystem()->OnObjectDestroyed(this, kind);
     DestroyNotify();                                              // vt +0x15c
 
     if (kind == DESTROY_FUSE)
@@ -1000,7 +1003,7 @@ unsigned int CSrvEqObj::OwnerPlayer() const
     return Csimple()->GetOwnerPlayer();
 }
 
-// +0x1f0 -- .text:06ce8400.
+// Retail: 0x06ce8400
 void CSrvEqObj::Explode()
 {
     IDString const& explosionArch = Ceqobj()->GetArchetype()->ExplosionArch;
@@ -1033,10 +1036,10 @@ void CSrvEqObj::Explode()
     event.ExplosionArch = blast;
     event.SkipCollisionGroup = PhySys::GetCollisionGroup(m_Object);
 
-    GetOwnerSystem()->Explode(event);   // FUN_06d0b260
+    GetOwnerSystem()->Explode(event);
 }
 
-// +0x1f4 -- .text:06ce8510.
+// Retail: 0x06ce8510
 void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
 {
     // One EquipDesc for the whole walk (GetEquipDesc refills it).
@@ -1060,7 +1063,7 @@ void CSrvEqObj::CollectDroppableEquip(std::vector<EquipDesc>& out)
     }
 }
 
-// +0x1f8 -- .text:06ce8760.
+// Retail: 0x06ce8760
 void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
 {
     std::vector<FLootRecord> loot;
@@ -1082,10 +1085,10 @@ void CSrvEqObj::DropLoot(std::vector<EquipDesc> const& descs)
         GetOwnerSystem()->CreateLoot(GetID(), 2, loot.data(), (int)loot.size());
 }
 
-// +0x1dc -- .text:06ce88d0.
+// Retail: 0x06ce88d0
 void CSrvEqObj::RebuildServerEquip()
 {
-    ClearServerEquip();                                          // vt +0x1e0
+    ClearServerEquip();
     EquipTraverser walk;
     for (;;)
     {
@@ -1093,11 +1096,11 @@ void CSrvEqObj::RebuildServerEquip()
         CEquip* const equip = Ceqobj()->GetEquipManager().Traverse(walk);
         if (equip == nullptr)
             break;
-        CreateServerEquip(equip->GetID());                            // FUN_06ce8990
+        CreateServerEquip(equip->GetID());
     }
 }
 
-// +0x1e0 -- .text:06ce8930.
+// Retail: 0x06ce8930
 void CSrvEqObj::ClearServerEquip()
 {
     for (std::list<CServerEquip*>::iterator it = m_ServerEquips.begin(); it != m_ServerEquips.end(); ++it)
@@ -1109,7 +1112,7 @@ void CSrvEqObj::ClearServerEquip()
     m_ServerEquips.clear();
 }
 
-// FUN_06ce8990.
+// Retail: 0x06ce8990
 void CSrvEqObj::CreateServerEquip(unsigned short equipID)
 {
     // No null test on the equip.
@@ -1340,7 +1343,7 @@ bool CSrvEqObj::BuildEquipLoot(CAttachedEquip const* equip, FLootRecord& out)
     return true;
 }
 
-// +0x1e4 -- .text:06cec4d0.
+// Retail: 0x06cec4d0
 bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigned short subObjID,
                        float atT, float lifetime)
 {
@@ -1386,7 +1389,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
             }
             CServerFuse& lit = m_Fuses.back();
 
-            lit.SetOwner(this);                                    // FUN_06cfd1e0
+            lit.SetOwner(this);
             lit.RandomizeActions();
 
             if (!m_DeathFuseLit && lit.HasDestroyRoot())
@@ -1441,7 +1444,7 @@ bool CSrvEqObj::LightFuse(unsigned int sourceID, IDString const& fuseID, unsigne
     return foundFlag;
 }
 
-// +0x1e8 -- .text:06cec7f0.
+// Retail: 0x06cec7f0
 bool CSrvEqObj::UnlightFuse(IDString const& fuseID, unsigned short subObjID, float atT)
 {
     // The first burning copy of FuseId only.
@@ -1482,7 +1485,7 @@ bool CSrvEqObj::IsDying() const
     return const_cast<CSrvEqObj*>(this)->IsDeathFuseBurning();
 }
 
-// +0x24c -- .text:06cec910.
+// Retail: 0x06cec910
 void CSrvEqObj::DecayCargo(float elapsed)
 {
     DamageList decay;

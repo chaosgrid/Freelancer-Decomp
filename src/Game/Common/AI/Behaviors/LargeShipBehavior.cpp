@@ -8,11 +8,11 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class LargeShipBehavior.
 
 #include "LargeShipBehavior.h"
-#include "Common/AISteer.h"        // AITarget, AITarget::GetCachedRange, RaySphereIntersect
+#include "Common/AISteer.h"
 #include "AI/AITargetList.h"   // SystemManagerTimerTable::BuildAITargetList / GetAITargetList (FUN_062e7580)
-#include "Common/SystemManager.h"  // SystemManager, AITargetVector
-#include "Common/INIReader.h"            // Vec3Assign (FUN_0628b030)
-#include "AI/AISteerInternal.h" // CmnAiSteer::InlineFastLength
+#include "Common/SystemManager.h"
+#include "Common/INIReader.h"
+#include "AI/AISteerInternal.h"
 
 #include <cmath>  // sqrtf, for the two places retail uses a real FSQRT rather than the bit-hack
 
@@ -36,8 +36,9 @@ CLargeShipBehavior::~CLargeShipBehavior()
     m_Move.ClearWatcher();
 }
 
-// Slot 1, LAB_062cff40. Retail does not test the BindContext result before binding the ideas
+// Retail does not test the BindContext result before binding the ideas
 // (they run with whatever +0x14/+0x24 hold); it only returns it.
+// Retail: 0x062cff40
 bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     bool const bound = BindContext(owner, manager, sys);
@@ -49,7 +50,7 @@ bool CLargeShipBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, Sy
     return bound;
 }
 
-// Slot 3, LAB_062cffa0.
+// Retail: 0x062cffa0
 void CLargeShipBehavior::OnEngage()
 {
     CBehavior::OnEngage();
@@ -58,7 +59,7 @@ void CLargeShipBehavior::OnEngage()
     // restoring MoveIdea's ctor default.
     m_Move.SetMaxThrustBearing(3.14159274f);
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
     // FUN_062eb5a0 (ComputeGunRangeStats): the average, not the max.
     float outAverage = 0.0f;
@@ -67,7 +68,8 @@ void CLargeShipBehavior::OnEngage()
         m_AverageGunRange = outAverage;
 }
 
-// Slot 4, FUN_062d09e0. Face commits before Move.
+// Face commits before Move.
+// Retail: 0x062d09e0
 void CLargeShipBehavior::OnDisengage()
 {
     m_Face.Commit();
@@ -76,7 +78,7 @@ void CLargeShipBehavior::OnDisengage()
     CBehavior::OnDisengage();
 }
 
-// Slot 5, LAB_062cfff0.
+// Retail: 0x062cfff0
 int CLargeShipBehavior::OnEvaluateReadiness(float value)
 {
     (void)value;   // argument unread
@@ -87,7 +89,7 @@ int CLargeShipBehavior::OnEvaluateReadiness(float value)
     m_OwnerContext->GetType(objectType);
     if ((objectType & OBJ_CRUISER) != 0)
     {
-        if (m_SysMgr->Targeting.GetTarget() != nullptr)      // FUN_062ed5a0
+        if (m_SysMgr->Targeting.GetTarget() != nullptr)
             mode = BEHAVIOR_READINESS_WEIGHTED;
     }
 
@@ -145,13 +147,13 @@ int CLargeShipBehavior::Update()
         scratch.RefreshPos();
         Vector const threatPos = scratch.CachedPos;
 
-        m_Move.SetArrivalRange(500.0f);  // DAT_0639f55c
+        m_Move.SetArrivalRange(500.0f);
         m_Move.SetMode(MOVE_MODE_ENGINE);
-        m_Move.SetThrottle(0.6f);    // DAT_0639f554
+        m_Move.SetThrottle(0.6f);
         m_Face.SetPosition(threatPos);
         m_Move.SetPosition(threatPos);
 
-        m_ThreatCooldown = 30.0f;  // DAT_0639f550
+        m_ThreatCooldown = 30.0f;
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
         return BEHAVIOR_UPDATE_RUNNING;  // early return: this path skips the shared tail's tick calls
     }
@@ -160,7 +162,7 @@ int CLargeShipBehavior::Update()
     m_AvoidanceScanCooldown -= m_DeltaTime;
     if (m_AvoidanceScanCooldown < 0.0f)
     {
-        m_AvoidanceScanCooldown = 5.0f;  // DAT_0639f54c
+        m_AvoidanceScanCooldown = 5.0f;
 
         SystemManager* const sys = m_SysMgr;
 
@@ -242,7 +244,7 @@ int CLargeShipBehavior::Update()
                     double const distSq = ((double)delta.x * delta.x
                                            + (double)delta.z * delta.z)
                                         + (double)delta.y * delta.y;
-                    if (!(CmnAiSteer::InlineFastLength(distSq) < 1500.0))  // DAT_0639ff94
+                    if (!(CmnAiSteer::InlineFastLength(distSq) < 1500.0))
                     {
                         continue;
                     }
@@ -270,7 +272,7 @@ int CLargeShipBehavior::Update()
                     double const invLen = 1.0 / std::sqrt(((double)awayDir.x * awayDir.x
                                                            + (double)awayDir.z * awayDir.z)
                                                           + (double)awayDir.y * awayDir.y);
-                    double const pushX = (awayDir.x * invLen) * 500.0;             // DAT_0639ff90
+                    double const pushX = (awayDir.x * invLen) * 500.0;
                     float const normY = (float)(awayDir.y * invLen);
                     float const normZ = (float)(awayDir.z * invLen);
                     double const pushY = (double)normY * 500.0;
@@ -309,7 +311,7 @@ int CLargeShipBehavior::Update()
                 double const toGoalSq = ((double)toGoal.x * toGoal.x
                                          + (double)toGoal.z * toGoal.z)
                                       + (double)toGoal.y * toGoal.y;
-                if (CmnAiSteer::InlineFastLength(toGoalSq) < 100.0)  // DAT_0639fb58
+                if (CmnAiSteer::InlineFastLength(toGoalSq) < 100.0)
                 {
                     m_Face.Update(m_DeltaTime);
                     m_Move.Update(m_DeltaTime);
@@ -357,7 +359,7 @@ int CLargeShipBehavior::Update()
                     rayDir.z = (float)(rayDir.z * rayInv);
 
                     elem->RefreshPos();
-                    float const limit = elem->CachedRadius + 500.0f;  // DAT_0639ff90
+                    float const limit = elem->CachedRadius + 500.0f;
                     float hit = 0.0f;
                     elem->RefreshPos();  // retail's own second, redundant refresh
 
@@ -400,12 +402,12 @@ int CLargeShipBehavior::Update()
                 // directly when the candidate list is empty.
                 if (!blocked)
                 {
-                    m_Move.SetArrivalRange(250.0f);  // DAT_0639f558
+                    m_Move.SetArrivalRange(250.0f);
                     m_Move.SetMode(MOVE_MODE_ENGINE);
-                    m_Move.SetThrottle(0.6f);    // DAT_0639f554
+                    m_Move.SetThrottle(0.6f);
                     m_Face.SetPosition(m_AvoidanceGoalPos);
                     m_Move.SetPosition(m_AvoidanceGoalPos);
-                    m_ThreatCooldown = 30.0f;               // DAT_0639f550
+                    m_ThreatCooldown = 30.0f;
                 }
 
                 if (blocked)

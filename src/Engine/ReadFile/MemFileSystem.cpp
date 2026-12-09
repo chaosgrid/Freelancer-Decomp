@@ -58,6 +58,7 @@ Genresult DACOM_API CMemFileSystem::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
+// Retail: 0x06b77290
 Genresult DACOM_API CMemFileSystem::CreateInstance(ComponentDesc*, void** instance)
 {
     *instance = nullptr;
@@ -112,6 +113,7 @@ Genresult CMemFileSystem::InitializeFromDescriptor(FileSystemDesc* desc)
     return GR_OK;
 }
 
+// Retail: 0x06b77250
 void CMemFileSystem::ReleaseMemBuffer()
 {
     if ((m_MemFlags & MEM_FILE_OWNS_VIEW) != 0)

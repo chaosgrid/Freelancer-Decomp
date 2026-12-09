@@ -92,7 +92,7 @@ struct COMMON_API DamageEntry
 
     static char const* FateToString(SubObjFate fate);
 
-    unsigned short SubObjID;   // +0x00
+    unsigned short SubObjID;
     float HitPts;              // +0x04  default -1.0f
     SubObjFate Fate;           // +0x08  default None
 };
@@ -151,9 +151,9 @@ struct COMMON_API DamageList
     static char const* DmgCauseToString(DamageCause cause);
 
     std::list<DamageEntry> Entries;   // +0x00/+0x04  retail VC6 std::list head+proxy
-    int Count;                        // +0x08
-    bool Destroyed;                  // +0x0c
-    DamageCause Cause;                 // +0x10
-    unsigned int InflictorID;          // +0x14
-    unsigned int InflictorOwner;       // +0x18
+    int Count;
+    bool Destroyed;
+    DamageCause Cause;
+    unsigned int InflictorID;
+    unsigned int InflictorOwner;
 };

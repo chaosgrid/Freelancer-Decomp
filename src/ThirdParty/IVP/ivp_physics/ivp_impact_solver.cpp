@@ -60,12 +60,13 @@ namespace
     }
 } // namespace
 
-// FUN_06357400. Pushes the contact apart until the relative speed along
+// Pushes the contact apart until the relative speed along
 // -PushVector reaches RescueSpeed. With bNormalDirection == 1 a positive
 // relative speed counts as 0. Returns early when the needed speed or the
 // magnitude is negative or NaN. The denominator sums core 1's term (with P0),
 // rounded to float, and core 0's (with -P0). Core 0's deltas land in the
 // solver fields +0x84 / +0x64, core 1's in +0x94 / +0x74.
+// Retail: 0x06357400
 void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNormalDirection)
 {
     // Retail transforms both contact points (vmult4) into locals never read again.
@@ -75,7 +76,7 @@ void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNorm
     MWorldFCore[1]->vmult4(AsPoint(ContactCoordsOS[1]), &WorldContactPoint1);
 
     Vector Push0;
-    Push0.x = -PushVector->x; // * DAT_063a5498 (-1.0f)
+    Push0.x = -PushVector->x;
     Push0.y = -PushVector->y;
     Push0.z = -PushVector->z;
 
@@ -91,7 +92,7 @@ void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNorm
 
     if (bNormalDirection == 1 && RelativeSpeed > 0.0)
     {
-        RelativeSpeed = 0.0; // DAT_063a53d4
+        RelativeSpeed = 0.0;
     }
 
     const float Needed = (float)((double)(RescueSpeed) - RelativeSpeed);
@@ -180,7 +181,8 @@ void IVP_Impact_Solver::PushContactPoint(const Vector* PushVector, int32_t bNorm
     Speed1.z = SpeedDelta1.z + Speed1.z;
 }
 
-// FUN_06356f30: RelativePointSpeed = point speed of core 1 - point speed of core 0.
+// RelativePointSpeed = point speed of core 1 - point speed of core 0.
+// Retail: 0x06356f30
 void IVP_Impact_Solver::UpdateRelativeSpeed()
 {
     Vector PointSpeed0;
@@ -205,7 +207,7 @@ void IVP_Impact_Solver::PopulateEffectiveMasses(const Vector* NormalWS)
         MWorldFCore[CoreIndex]->vimult(AsPoint(&LocalNormal), &NormalOS);
         const float EffectiveMass = (float)(
             Cores[CoreIndex]->calc_effective_mass_along_direction(ContactCoordsOS[CoreIndex], AsVector(&NormalOS),
-                                                                  &LocalNormal)); // FUN_06346790
+                                                                  &LocalNormal));
         if (CoreIndex == 1)
         {
             EffectiveMass1 = EffectiveMass;
@@ -230,7 +232,8 @@ void IVP_Impact_Solver::PopulateEffectiveMasses(const Vector* NormalWS)
     }
 }
 
-// FUN_06358630. Returned unrounded (x87 ST0).
+// Returned unrounded (x87 ST0).
+// Retail: 0x06358630
 double IVP_Impact_Solver::CalcImpulseNeeded2()
 {
     PopulateEffectiveMasses(NormalVectorWS);
@@ -270,7 +273,7 @@ void IVP_Impact_Solver::StepImpulse2(float ImpulseMagnitude)
         return;
 
     Vector NegImpulse;
-    NegImpulse.x = -Impulse.x; // * DAT_063a5498 (-1.0f)
+    NegImpulse.x = -Impulse.x;
     NegImpulse.y = -Impulse.y;
     NegImpulse.z = -Impulse.z;
     Vector ImpulseOS;
@@ -285,7 +288,8 @@ void IVP_Impact_Solver::StepImpulse2(float ImpulseMagnitude)
     Speed1.z = SpeedDelta1.z + Speed1.z;
 }
 
-// FUN_06357340: subtracts the deltas StepImpulse2 last wrote.
+// Subtracts the deltas StepImpulse2 last wrote.
+// Retail: 0x06357340
 void IVP_Impact_Solver::UndoLastStepImpulse()
 {
     if ((Cores[0]->Flags & IVP_CORE_PHYSICAL_UNMOVEABLE) == 0)
@@ -309,7 +313,8 @@ void IVP_Impact_Solver::UndoLastStepImpulse()
     Speed1.z = Speed1.z - SpeedDelta1.z;
 }
 
-// FUN_06356fb0. The sign test uses the unrounded dot; the rest uses its float.
+// The sign test uses the unrounded dot; the rest uses its float.
+// Retail: 0x06356fb0
 void IVP_Impact_Solver::UpdateFrictionPushDirection()
 {
     PushDirection = RelativePointSpeed;
@@ -357,9 +362,10 @@ void IVP_Impact_Solver::UpdateFrictionPushDirection()
     PushDirection.y = NewY;
 }
 
-// FUN_06357120. The unrounded |dot| and sqrt go to _CIasin; their float
+// The unrounded |dot| and sqrt go to _CIasin; their float
 // roundings are used in the sums. Nothing changes when the tangent length
 // squared is <= the cone radius squared, or unordered.
+// Retail: 0x06357120
 void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
 {
     const Vector* Normal = NormalVectorWS;
@@ -369,7 +375,7 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
     Tangent.k[1] = (float)(NegDot * Normal->y + PushDirection.y);
     Tangent.k[2] = (float)(NegDot * Normal->z + PushDirection.z);
     Tangent.k[0] = (float)(NegDot * Normal->x + PushDirection.x);
-    const float Length = (float)(Tangent.real_length_plus_normize()); // FUN_06347e90
+    const float Length = (float)(Tangent.real_length_plus_normize());
 
     const double AbsDotExt = std::fabs(((double)(Tangent.k[2]) * FrictionReferenceAxis.z +
                                         (double)(Tangent.k[1]) * FrictionReferenceAxis.y) +
@@ -403,8 +409,9 @@ void IVP_Impact_Solver::ClampPushDirectionToFrictionCone(float Dot)
 // Helpers local to this file.
 namespace
 {
-    // FUN_06346340: point speed of A minus point speed of B, a fixed core counting
+    // Point speed of A minus point speed of B, a fixed core counting
     // as 0. Only caller: FinalizeImpact.
+    // Retail: 0x06346340
     void CalcRelativePointVelocity(IVP_Core* CoreA, IVP_Core* CoreB,
                                     const Vector* ArmA, const Vector* ArmB,
                                     const Vector* LinVelA, const Vector* AngVelA,
@@ -441,7 +448,7 @@ namespace
     }
 } // namespace
 
-// FUN_063582f0
+// Retail: 0x063582f0
 void IVP_Impact_Solver::ClearPendingCoreChanges()
 {
     Cores[0]->RotSpeedChange = Vector{0.0f, 0.0f, 0.0f};
@@ -450,8 +457,9 @@ void IVP_Impact_Solver::ClearPendingCoreChanges()
     Cores[1]->SpeedChange    = Vector{0.0f, 0.0f, 0.0f};
 }
 
-// FUN_063572b0. Past MaxCollisionsPerPsi (signed word compare) the anomaly
+// Past MaxCollisionsPerPsi (signed word compare) the anomaly
 // manager's slot 3 result goes into MovementState bits 8..15.
+// Retail: 0x063572b0
 void IVP_Impact_Solver::CommitCoreVelocityImmediate(int32_t CoreIndex)
 {
     IVP_Core* Core = Cores[CoreIndex];
@@ -469,7 +477,7 @@ void IVP_Impact_Solver::CommitCoreVelocityImmediate(int32_t CoreIndex)
     }
 }
 
-// FUN_06358270
+// Retail: 0x06358270
 void IVP_Impact_Solver::CommitCoreVelocityDeferred(int32_t CoreIndex)
 {
     IVP_Core* Core = Cores[CoreIndex];
@@ -533,10 +541,10 @@ void IVP_Impact_Solver::FinalizeImpact(IVP_Core* CoresOut[2])
                  (double)(RelVel.x) * Normal->x;
     if (WinnerIdx != 0)
     {
-        Dot = Dot * -1.0; // DAT_063a5498
+        Dot = Dot * -1.0;
     }
 
-    const double Threshold = (double)(RescueSpeed) * (double)(-0.8333333f); // DAT_063a566c
+    const double Threshold = (double)(RescueSpeed) * (double)(-0.8333333f);
     if (!(Dot < Threshold))
     {
         CommitBothImmediately();
@@ -612,7 +620,7 @@ namespace
         const double SpeedX = WorkingSpeed->x;
         const double SpeedY = WorkingSpeed->y;
         const double SpeedZ = WorkingSpeed->z;
-        const double SpeedMagSq = (SpeedX * SpeedX + SpeedY * SpeedY) + SpeedZ * SpeedZ; // FUN_062c4780
+        const double SpeedMagSq = (SpeedX * SpeedX + SpeedY * SpeedY) + SpeedZ * SpeedZ;
         if (!(MaxSpeed * MaxSpeed >= SpeedMagSq))
         {
             Env->anomaly_manager->MaxVelocityExceeded(Limits, Core, WorkingSpeed);

@@ -25,7 +25,7 @@
 // The VC6 std::list globals are modern std::lists here (no retail ABI); the static
 // constructor / atexit destructor pairs retail emits for them are the lists' own ctors/dtors.
 
-#include "Common/Archetype.h" // CacheString
+#include "Common/Archetype.h"
 #include "Common/Universe.h"
 #include "Common/Graphics/MeshHolder.h" // CClientMeshHolder
 
@@ -53,7 +53,7 @@ struct StarSphereLayer
     CMeshHolder Holder;
     CacheString Name;
 
-    // FUN_00552fd0 -- load the layer's mesh when it is not bound yet.
+    // Load the layer's mesh when it is not bound yet.
     void Load();
 };
 
@@ -73,19 +73,19 @@ enum StarSphereQuality
 struct StarSphereBackground
 {
     StarSphereLayer Layers[3];
-    int CurrentQuality; // +0x3c  DAT_0067993c
+    int CurrentQuality;
     int DesiredQuality; // +0x40  DAT_00679940, written by the star_sphere perf option
 
     StarSphereBackground();  // FUN_00552b80
     ~StarSphereBackground(); // FUN_00552c70
 
-    // FUN_00552ea0 -- load the layers the desired quality needs, then draw them.
+    // Load the layers the desired quality needs, then draw them.
     void Render(CSpaceCamera* camera);
 };
 
-extern StarSphereBackground g_StarSphereBackground; // DAT_00679900
+extern StarSphereBackground g_StarSphereBackground;
 
-// FUN_00552e70 -- draw the background when [BACKGROUND] and STARS are on (options 0x19/0x1a).
+// Draw the background when [BACKGROUND] and STARS are on (options 0x19/0x1a).
 void StarSphereDraw(CSpaceCamera* camera);
 
 // LAB_00552cd0 -- the `star_sphere` perf option (IDS 0x57b): pick the desired quality.
@@ -101,17 +101,17 @@ extern unsigned char g_StarSysAmbientWorkRGB[3];
 // FUN_005556a0 -- DAT_00679954.
 Universe::ISystem const* StarSysGetSystem();
 
-// FUN_00554e90 -- the current system's id (ISystem slot 0), 0 when there is none.
+// The current system's id (ISystem slot 0), 0 when there is none.
 unsigned StarSysGetActiveSystemID();
 
 // FUN_005553a0 -- &DAT_006798c4, the nebula list.
 std::list<CNebulaEffect*>& StarSysNebulaList();
 
-// FUN_005553b0 -- the nebula whose slot +0x20 fog factor at Pos is > 0; Hint is tried first.
+// The nebula whose slot +0x20 fog factor at Pos is > 0; Hint is tried first.
 // OutFactor (may be null) receives the factor, 0 when none.
 CNebulaEffect* StarSysFindNebula(Vector const* pos, float* outFactor, CNebulaEffect* hint);
 
-// FUN_005552e0 -- the fog colour at Pos: the nebula's slot +0x34 colour * 255 when a nebula
+// The fog colour at Pos: the nebula's slot +0x34 colour * 255 when a nebula
 // covers Pos with a factor >= 1, else the system's space_color.
 void StarSysGetFogColor(Vector const* pos, unsigned char* outRGB);
 
@@ -125,10 +125,10 @@ unsigned char const* StarSysAmbientColor();
 // lists.
 void StarSysEnter(unsigned systemID);
 
-// FUN_00554eb0 -- per-frame tick.
+// Per-frame tick.
 void StarSysUpdate(float dt);
 
-// FUN_00553660 -- is (Voice, Msg) on the [Archetype] voice preload list?
+// Is (Voice, Msg) on the [Archetype] voice preload list?
 bool StarSysHasVoiceMessage(unsigned voiceID, unsigned msgID);
 // FUN_00553590 -- Acquire the voice message and append it to that list (the body is the
 // file-local PreloadVoiceLine). Also called by the NN voice queue FUN_00489a80.
@@ -143,7 +143,7 @@ void StarSysClearMusicOverride();
 // FUN_00553250 -- a hit between A and the object the damage record names; flags battle music
 // (DAT_00679968) when one side is the player and the other is hostile to it.
 void StarSysNoteDamage(IObjRW* victim, DamageList const* damage);
-// FUN_005532d0 -- flags battle music when the player's target (ship id) is hostile.
+// Flags battle music when the player's target (ship id) is hostile.
 void StarSysNoteTargetChange(unsigned shipID);
 
 // FUN_005544d0 -- suppress player collision reporting for Seconds from now (DAT_00679978).
@@ -153,7 +153,7 @@ void StarSysSuppressPlayerCollisions(double seconds);
 // the system-switch step FUN_0054a940 and the space teardown FUN_0054aec0 (SpaceApp::Destroy),
 // both in SpaceApp.cpp.
 void StarSysLeave(IObjRW* player);
-// FUN_00554e80 -- StarSysLeave(nullptr). Retail caller: SpaceApp::Shutdown (SpaceApp.cpp).
+// StarSysLeave(nullptr). Retail caller: SpaceApp::Shutdown (SpaceApp.cpp).
 void StarSysLeaveWithoutPlayer();
 
 // FUN_0045a490(param_1 = Target, param_2 = Viewer) -- Viewer's attitude towards Target

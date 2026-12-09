@@ -8,8 +8,8 @@
 
 #pragma once
 
-#include "Core/ContentPlayerState.h"   // CContentPlayerStateBase
-#include "Common/Reputation.h"     // NO_AFFILIATION
+#include "Core/ContentPlayerState.h"
+#include "Common/Reputation.h"
 
 struct MsnNpc;                   // NpcArchetypes.h
 
@@ -75,15 +75,15 @@ public:
 // DAT_06fd0884: the number of live CNpcNameReputation objects (written only).
 extern int g_NpcNameReputationCount;
 
-// FUN_06f319b0: the faction record is not null-tested.
+// The faction record is not null-tested.
 bool __cdecl PickNpcNameGender(unsigned int affiliation, NpcNameParams* params);
 
-// FUN_06f319d0: GetFactionNames is not null-tested; the picked names are reserved. Always
+// GetFactionNames is not null-tested; the picked names are reserved. Always
 // true.
 bool __cdecl BuildNpcName(unsigned int affiliation, NpcNameRequest const* request,
                           NpcNameParams* out, bool namedLeader);
 
-// FUN_06f31910: true when the handle was created.
+// True when the handle was created.
 bool __cdecl CreateNpcNameReputation(NpcNameParams const* params, CContentPlayerStateBase** out);
 
 // FUN_06f31d40: the same from a mission [NPC] block: an empty name and the nickname mad lib

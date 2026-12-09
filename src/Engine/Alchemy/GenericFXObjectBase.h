@@ -50,12 +50,12 @@ namespace AlchemyImpl
     // (e.g. LAB_062328c0 on the perp descriptor).
     struct FXTextureWrapper
     {
-        FXTextureWrapper();                        // FUN_06244b20
+        FXTextureWrapper();
         void ReleaseHandle();                       // FUN_06244b50
         void SetTexture(const NameKey* key);  // FUN_06244b80
-        void Resolve();                             // FUN_06244df0
-        void Advance(const float& dt);              // FUN_06244ef0
-        void LookupFrame(int frameIndex, float* out); // FUN_06244f30
+        void Resolve();
+        void Advance(const float& dt);
+        void LookupFrame(int frameIndex, float* out);
 
     public:
         int GetHandle() const { return m_Handle; }
@@ -68,7 +68,7 @@ namespace AlchemyImpl
         }
 
     private:
-        unsigned long m_TexCRC;     // +0x00
+        unsigned long m_TexCRC;
         int m_Handle;               // +0x04 ITextureLibrary +0x34 id, -1 = none
         // +0x08..+0x18: ITextureLibrary +0x70 GetFrame output -- the frame's texture
         // dword, then its UV rect. The draw fills read [1..4] as floats and copy [0]
@@ -291,7 +291,7 @@ namespace AlchemyImpl
         Genresult DACOM_API EndBatchedDraw() override { return GR_OK; }
         // Appearance +0xA8: every retail body returns 0xfffffff9.
         Genresult DACOM_API Pad42() override { return (Genresult)0xfffffff9; }
-        // FUN_06244430, inner +0x5c / appearance +0xB0 (remove a field): the unchecked
+        // Inner +0x5c / appearance +0xB0 (remove a field): the unchecked
         // iterator starts at the by-value argument itself. Retail's malformed algorithm is
         // kept, not a search by field or index.
         Genresult DACOM_API RemoveField(IDAComponent* field) override;
@@ -366,7 +366,7 @@ namespace AlchemyImpl
         Genresult DACOM_API GetAssociatedFieldAt(unsigned long index, IDAComponent** out) override;
         // Internal field-update loops borrow a vector entry directly in retail.
         unsigned long BorrowAssociatedFieldCount() const { return m_FieldCount; }
-        // FUN_06226600: the shift-erase ApplyFieldsToPool uses when a field's +0x1C reports it
+        // The shift-erase ApplyFieldsToPool uses when a field's +0x1C reports it
         // dead. Not part of IGenericFx.
         IDAComponent** EraseAssociatedField(IDAComponent** position);
         // FUN_06244120 (the appearance archetype copy base, called by all eight

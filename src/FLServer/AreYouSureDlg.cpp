@@ -6,6 +6,7 @@
 
 #include "AreYouSureDlg.h"
 
+// Retail: 0x00402770
 CAreYouSureDlg::CAreYouSureDlg(CWnd* parent)
 	: CDialog(CAreYouSureDlg::IDD, parent)
 {

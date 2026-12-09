@@ -39,12 +39,12 @@ public:
     CRoomButton();
     // FUN_0044d300 (the vftable put back; thunk 0x0044d190), scalar deleting LAB_0044d2e0.
     virtual ~CRoomButton();
-    // Slot 1 -- 0x00401e90: nothing.
+    // Nothing.
     virtual void Activate();
-    // Slot 2 -- 0x0053e4a0: nothing.
+    // Nothing.
     virtual void Update(float delta);
 
-    // FUN_0044d310 -- +0x04 = InLocation, +0x08 = InBehavior.
+    // +0x04 = InLocation, +0x08 = InBehavior.
     void Set(unsigned inLocation, int inBehavior);
 
     unsigned GetLocation() const { return m_Location; }
@@ -84,18 +84,16 @@ class CExitDoorButton : public CRoomButton  // retail: ExitDoorButton
 public:
     // Inlined in FUN_0044ced0: FUN_0044d2c0, vftable 0x005cc068, +0x10 = +0x0c = 0.
     CExitDoorButton();
-    // FUN_0044d1a0 -- ~RoomButton, then the conditional delete.
+    // ~RoomButton, then the conditional delete.
     ~CExitDoorButton() override;
-    // FUN_0044d330.
     void Activate() override;
-    // FUN_0044d380.
     void Update(float delta) override;
 
 private:
-    ExitDoorState m_State; // +0x0c
+    ExitDoorState m_State;
 
 protected:
-    ExitDoorMode m_Mode;   // +0x10
+    ExitDoorMode m_Mode;
 
 private:
     float m_Elapsed; // +0x14 the fade time run so far (not written by the ctor)
@@ -116,7 +114,6 @@ public:
     CNewsVendorButton();
     // FUN_0044d450 (scalar deleting FUN_0044d430).
     ~CNewsVendorButton() override;
-    // LAB_0044d4e0.
     void Activate() override;
 };
 
@@ -128,6 +125,5 @@ public:
     CMissionVendorButton();
     // FUN_0044d580 (scalar deleting FUN_0044d560).
     ~CMissionVendorButton() override;
-    // LAB_0044d5e0.
     void Activate() override;
 };

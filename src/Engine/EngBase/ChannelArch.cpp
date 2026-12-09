@@ -41,7 +41,8 @@ namespace
     unsigned long g_ChannelFramePoolSize = 0;
 } // namespace
 
-// FUN_0661d750. The last live archetype also frees the shared frame pool.
+// The last live archetype also frees the shared frame pool.
+// Retail: 0x0661d750
 void CChannelArchetypeObject::Teardown()
 {
     if (m_Frames != nullptr)
@@ -55,21 +56,24 @@ void CChannelArchetypeObject::Teardown()
     }
 }
 
-// FUN_0661d7a0: Frames (+0x10), Stride (+0x14); time-stamped frames skip their leading time.
+// Frames (+0x10), Stride (+0x14); time-stamped frames skip their leading time.
+// Retail: 0x0661d7a0
 const unsigned char* CChannelArchetypeObject::FramePayload(unsigned long index) const
 {
     const unsigned long skip = (double)(m_SampleRate) < 0.0 ? 4 : 0;
     return m_Frames + m_Stride * index + skip;
 }
 
-// LAB_0661d7e0, IChannelArchetype slot 5: Flags is +0xC. No checks.
+// IChannelArchetype slot 5: Flags is +0xC. No checks.
+// Retail: 0x0661d7e0
 Genresult DACOM_API CChannelArchetypeObject::GetFlags(unsigned long* out)
 {
     *out = m_Flags;
     return GR_OK;
 }
 
-// LAB_0661d800, IChannelArchetype slot 4: Duration is +0x18. No checks.
+// IChannelArchetype slot 4: Duration is +0x18. No checks.
+// Retail: 0x0661d800
 Genresult DACOM_API CChannelArchetypeObject::GetDuration(float* out)
 {
     *out = m_Duration;
@@ -90,7 +94,8 @@ double CChannelArchetypeObject::FrameTime(unsigned long index) const
            (double)(m_SampleRate);
 }
 
-// FUN_0661d820. No checks.
+// No checks.
+// Retail: 0x0661d820
 unsigned long CChannelArchetypeObject::FrameIndexAt(float time) const
 {
     if ((double)(m_SampleRate) > 0.0)
@@ -147,7 +152,8 @@ namespace
     }
 } // namespace
 
-// LAB_0661d8d0, IChannelArchetype slot 3 (Load). This is not tested.
+// IChannelArchetype slot 3 (Load). This is not tested.
+// Retail: 0x0661d8d0
 Genresult DACOM_API CChannelArchetypeObject::Load(IFileSystem* fileSystem)
 {
     if (fileSystem == nullptr)
@@ -425,7 +431,8 @@ void CChannelArchetypeObject::DecompressFrames()
     m_Frames = out;
 }
 
-// LAB_0661e1a0, IChannelArchetype slot 6.
+// IChannelArchetype slot 6.
+// Retail: 0x0661e1a0
 Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned char** outA,
                                                      const unsigned char** outB, float* alpha)
 {
@@ -453,7 +460,8 @@ Genresult DACOM_API CChannelArchetypeObject::Sample(float time, const unsigned c
     return GR_OK;
 }
 
-// LAB_0661e2e0, IChannelArchetype slot 8: the first or the last frame.
+// IChannelArchetype slot 8: the first or the last frame.
+// Retail: 0x0661e2e0
 Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const unsigned char** out)
 {
     long index = 0;
@@ -467,7 +475,8 @@ Genresult DACOM_API CChannelArchetypeObject::GetFrame(unsigned char last, const 
     return GR_OK;
 }
 
-// LAB_0661e310, IChannelArchetype slot 10.
+// IChannelArchetype slot 10.
+// Retail: 0x0661e310
 Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKeys,
                                                         unsigned long capacity, unsigned long* count)
 {
@@ -493,8 +502,9 @@ Genresult DACOM_API CChannelArchetypeObject::CollectAt(float time, float* outKey
     return result;
 }
 
-// FUN_0661e3d0: the payload dword is an offset past the end of the frame block (FrameCount
+// The payload dword is an offset past the end of the frame block (FrameCount
 // at +4). No checks.
+// Retail: 0x0661e3d0
 unsigned long CChannelArchetypeObject::RelocatedKey(unsigned long index) const
 {
     const unsigned char* payload = FramePayload(index);
@@ -512,7 +522,8 @@ namespace
     const float CHANNEL_TIME_EPS_POS = 1.0000000116860974e-07f;
 } // namespace
 
-// LAB_0661e400, IChannelArchetype slot 9.
+// IChannelArchetype slot 9.
+// Retail: 0x0661e400
 Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float time1, float* outKeys,
                                                           unsigned long capacity, unsigned long* count)
 {
@@ -577,7 +588,8 @@ Genresult DACOM_API CChannelArchetypeObject::CollectRange(float time0, float tim
     return GR_OK;
 }
 
-// LAB_0661e670, IChannelArchetype slot 7.
+// IChannelArchetype slot 7.
+// Retail: 0x0661e670
 Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsigned char** outLo,
                                                          const unsigned char** outHi, float* timeLo,
                                                          float* timeHi, float* alpha)
@@ -611,7 +623,8 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
     return GR_OK;
 }
 
-// LAB_0661e800. No null checks of Desc / Out.
+// No null checks of Desc / Out.
+// Retail: 0x0661e800
 Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_CHANNEL_ARCHETYPE ||
@@ -656,14 +669,16 @@ Genresult DACOM_API CChannelArchetypeObject::QueryInterface(const char* iid, voi
     return GR_OK;
 }
 
-// LAB_0661e990: count at +0x1C.
+// Count at +0x1C.
+// Retail: 0x0661e990
 unsigned long DACOM_API CChannelArchetypeObject::AddRef()
 {
     m_RefCount += 1;
     return m_RefCount;
 }
 
-// FUN_0661e9a0: at zero the count is reset to 1 before teardown. No null check.
+// At zero the count is reset to 1 before teardown. No null check.
+// Retail: 0x0661e9a0
 unsigned long DACOM_API CChannelArchetypeObject::Release()
 {
     if (m_RefCount != 0)

@@ -41,7 +41,7 @@ namespace
         return map;
     }
 
-    // FUN_06c26c70 (cdecl).
+    // Retail: 0x06c26c70
     void TriMeshCompactStream(const RpVertexStream* source, long sourceVertexCount, RpVertexStream* dest,
                               unsigned long destVertexCount, unsigned long destElementCount,
                               const long* vertexMap, const long* elementMap)
@@ -68,7 +68,8 @@ namespace
         }
     }
 
-    // FUN_06c26700 (cdecl): 0 after compacting into Dest, -1 when every vertex and element is used.
+    // 0 after compacting into Dest, -1 when every vertex and element is used.
+    // Retail: 0x06c26700
     int TriMeshCompactInto(TriMeshGroup** list, int groupCount, const RpVertexSrcDesc* source,
                            RpVertexSrcDesc* dest)
     {
@@ -221,7 +222,7 @@ int CTriMeshArch::PrivatizeCursorGroup()
     return 0;
 }
 
-// FUN_06c26630.
+// Retail: 0x06c26630
 int CTriMeshArch::ShareGroupVertices(bool all)
 {
     const size_t size = (m_Groups.data() == nullptr) ? 0 : m_Groups.size();
@@ -276,7 +277,7 @@ namespace
     }
 } // namespace
 
-// FUN_06c25140.
+// Retail: 0x06c25140
 int CTriMeshArch::CompactVertices()
 {
     TriMeshGroup** begin = m_Groups.data();
@@ -432,7 +433,7 @@ int CTriMeshArch::CompactVertices()
 // Plane split (IRenderComponent::SplitByPlane)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06c27ba0.
+// Retail: 0x06c27ba0
 unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, float planeD) const
 {
     const RpVertexSrcDesc* desc = Vertices;
@@ -464,7 +465,7 @@ unsigned long TriMeshGroup::ClassifyTriangle(int triangle, const float* plane, f
     return (side2 == 2) ? TRI_MESH_TRIANGLE_BACK_FRONT_BACK : TRI_MESH_TRIANGLE_BACK_FRONT_FRONT;
 }
 
-// FUN_06c27b00.
+// Retail: 0x06c27b00
 void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long* classes, unsigned long wanted, unsigned long count)
 {
     IndexCount = count * 3;
@@ -483,7 +484,7 @@ void TriMeshGroup::CopyTriangles(const TriMeshGroup* source, const unsigned long
     PrivatizeVertices();
 }
 
-// FUN_06c24d00.
+// Retail: 0x06c24d00
 int CTriMeshArch::SplitByPlane(const float* plane, float planeD, unsigned char splitFlags,
                                CTriMeshArch** outFront, CTriMeshArch** outBack)
 {

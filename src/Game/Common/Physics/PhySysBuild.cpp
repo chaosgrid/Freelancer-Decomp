@@ -36,22 +36,20 @@ namespace PhySys
         {
         }
 
-        // FUN_06289340
+        // Retail: 0x06289340
         ~CPhySurfaceManager() override {}
 
-        // Slot 4, FUN_06285f10
         void get_all_ledges_within_radius(const float* center3, float radius, void* param3,
                                           void* param4, void* param5,
                                           IVP_SurfaceManager_OutList* outList) override;
-        // Slot 5, FUN_06285fa0
         void get_all_terminal_ledges(IVP_SurfaceManager_OutList* outList) override;
-        // Slot 6, FUN_06285e80: Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
+        // Param1 = IVP_Ray_Solver*, Param2 = IVP_Real_Object*.
         void insert_all_ledges_hitting_ray(IVP_Ray_Solver* raySolver, IVP_Real_Object* realObject) override;
 
         CObject* GetOwner() const { return m_Owner; }
 
     private:
-        CObject* m_Owner; // +0x08
+        CObject* m_Owner;
     };
 
     // vtable .rdata:0639baec, one slot. Built on the stack by insert_all_ledges_hitting_ray.
@@ -65,11 +63,10 @@ namespace PhySys
         {
         }
 
-        // Slot 0, FUN_06285ec0
         int check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* ledge) override;
 
     private:
-        CPhySurfaceManager* m_Manager; // +0x50
+        CPhySurfaceManager* m_Manager;
     };
 }
 
@@ -99,6 +96,7 @@ namespace
 } // namespace
 
 // The base query, then the filter.
+// Retail: 0x06285f10
 void PhySys::CPhySurfaceManager::get_all_ledges_within_radius(const float* center3, float radius, void* param3,
                                                              void* param4, void* param5,
                                                              IVP_SurfaceManager_OutList* outList)
@@ -108,6 +106,7 @@ void PhySys::CPhySurfaceManager::get_all_ledges_within_radius(const float* cente
 }
 
 // The base query, then the filter.
+// Retail: 0x06285fa0
 void PhySys::CPhySurfaceManager::get_all_terminal_ledges(IVP_SurfaceManager_OutList* outList)
 {
     IVP_SurfaceManager_Polygon::get_all_terminal_ledges(outList);
@@ -115,6 +114,7 @@ void PhySys::CPhySurfaceManager::get_all_terminal_ledges(IVP_SurfaceManager_OutL
 }
 
 // Instead of the base's plain IVP_Ray_Solver_Os, a masked one over this manager's surface.
+// Retail: 0x06285e80
 void PhySys::CPhySurfaceManager::insert_all_ledges_hitting_ray(IVP_Ray_Solver* raySolver, IVP_Real_Object* realObject)
 {
     // The IVP base declares the slot with void* parameters (ivp_surman_polygon.h).
@@ -123,6 +123,7 @@ void PhySys::CPhySurfaceManager::insert_all_ledges_hitting_ray(IVP_Ray_Solver* r
 }
 
 // A ledge of a detached part reports no hit (0); any other goes to IVP_Ray_Solver_Os's test.
+// Retail: 0x06285ec0
 int PhySys::CRaySolverMaskedSurface::check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* ledge)
 {
     if (!PhySys_LedgeIsAttached(m_Manager->GetOwner(), ledge))
@@ -138,25 +139,26 @@ namespace
     // the constructor's value there.
     void PhySys_FillTemplateInertia(IVP_RealObjectConstructionTemplate& vpRealObjectConstructionTemplate, Vector const& inertia)
     {
-        vpRealObjectConstructionTemplate.AutoCheckRotInertia = 0;          // +0x20
-        vpRealObjectConstructionTemplate.InertiaBoxVector.x = inertia.x;   // +0x24
-        vpRealObjectConstructionTemplate.InertiaBoxVector.y = inertia.y;   // +0x28
-        vpRealObjectConstructionTemplate.InertiaBoxVector.z = inertia.z;   // +0x2c
-        vpRealObjectConstructionTemplate.RotInertiaClampFactor = 0.0f;     // +0x34
+        vpRealObjectConstructionTemplate.AutoCheckRotInertia = 0;
+        vpRealObjectConstructionTemplate.InertiaBoxVector.x = inertia.x;
+        vpRealObjectConstructionTemplate.InertiaBoxVector.y = inertia.y;
+        vpRealObjectConstructionTemplate.InertiaBoxVector.z = inertia.z;
+        vpRealObjectConstructionTemplate.RotInertiaClampFactor = 0.0f;
     }
 
     // The CreateParms inputs BuildPartIVP_Real and FUN_0628a510 copy. Both also store an
     // unwritten stack float at +0x48; the port keeps the constructor's 0.
     void PhySys_FillTemplateDamping(IVP_RealObjectConstructionTemplate& vpRealObjectConstructionTemplate, PhySys::CreateParms const& parms)
     {
-        vpRealObjectConstructionTemplate.MassInput = parms.Mass;                        // +0x1c <- +0x00
-        vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;          // +0x38 <- +0x04
-        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;  // +0x3c <- +0x08
-        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;  // +0x40 <- +0x0c
-        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;  // +0x44 <- +0x10
+        vpRealObjectConstructionTemplate.MassInput = parms.Mass;
+        vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;
+        vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
+        vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
+        vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
     }
 
-    // FUN_06289100, retail's BuildPartIVP_Real (cdecl).
+    // retail's BuildPartIVP_Real (cdecl).
+    // Retail: 0x06289100
     void PhySys_BuildPartIVP_Real(CObject* object, PhyArch::Part const* part, PhySys::CreateParms const& parms)
     {
         if (part->Surface == nullptr)
@@ -213,9 +215,10 @@ namespace
         object->PartMap.push_back(entry);
     }
 
-    // FUN_06288b30 (cdecl): one engine instance of BuildIVP_Real's walk. A free ('!fxd') part
+    // One engine instance of BuildIVP_Real's walk. A free ('!fxd') part
     // becomes an object of its own; any other instance stays with Owner. Then the instance's
     // children, owned by whichever of the two it went to.
+    // Retail: 0x06288b30
     void PhySys_BuildInstanceIVP_Real(CObject* owner, long instance, PhySys::CreateParms const& parms)
     {
         IEngine* const engine = DALib::g_Engine;
@@ -233,9 +236,9 @@ namespace
             newObject->Open(owner->GetArchetype());                                 // vtbl +0x4c
             engine->SetInstanceTransform(instance, newObject); // IEngine +0x70
             PhySys_SetInstanceObject(instance, newObject);                     // IEngine +0x7c
-            PhySys_AppendPart(newObject, partID, instance);                    // FUN_0628f700
-            PhySys_BuildPartIVP_Real(newObject, part, parms);                  // FUN_06289100
-            PhySys::AttachGolemController(newObject, parms);                   // FUN_06288e60
+            PhySys_AppendPart(newObject, partID, instance);
+            PhySys_BuildPartIVP_Real(newObject, part, parms);
+            PhySys::AttachGolemController(newObject, parms);
             recursionOwner = newObject;
         }
         else
@@ -256,7 +259,7 @@ namespace
 // PhySys::BuildIVP_Real
 // ============================================================================
 
-// FUN_06288970
+// Retail: 0x06288970
 void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
 {
     long const instance = object->GetIndex();
@@ -317,18 +320,18 @@ void __cdecl PhySys::BuildIVPReal(CObject* object, CreateParms const& parms)
 // PhySys::BuildIVP_Sphere
 // ============================================================================
 
-// FUN_06289370
+// Retail: 0x06289370
 void __cdecl PhySys::BuildIVPSphere(CObject* object, float radius, CreateParms const& parms)
 {
     IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
     vpRealObjectConstructionTemplate.set_short_name(parms.Name);
 
-    vpRealObjectConstructionTemplate.MassInput = parms.Mass;                        // +0x1c <- +0x00
-    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;           // +0x0c <- +0x1c
-    vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;          // +0x38 <- +0x04
-    vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;  // +0x3c <- +0x08
-    vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;  // +0x40 <- +0x0c
-    vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;  // +0x44 <- +0x10
+    vpRealObjectConstructionTemplate.MassInput = parms.Mass;
+    vpRealObjectConstructionTemplate.FlagsHi = parms.PhysicalUnmoveable;
+    vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;
+    vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
+    vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
+    vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
     // Retail stores an unwritten stack float at +0x48; the port keeps the constructor's zero.
 
     // No miss test: a miss builds into the map head node's unconstructed storage (retail
@@ -387,8 +390,9 @@ namespace
         child->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_MERGED;
     }
 
-    // FUN_062847e0 (cdecl): detach Object's body from the core it shares, with DetachParms as
+    // Detach Object's body from the core it shares, with DetachParms as
     // the new core's mass / damping / inertia.
+    // Retail: 0x062847e0
     void PhySys_DetachBody(CObject* object, PhySys::DetachParms const& parms)
     {
         IVP_Real_Object* const body = object->BodyPtr;
@@ -401,16 +405,16 @@ namespace
 
             // Retail stores an unwritten stack float at +0x30 and +0x48; the port keeps the
             // constructor's values.
-            vpRealObjectConstructionTemplate.MassInput = parms.Mass;                            // +0x1c <- +0x18
+            vpRealObjectConstructionTemplate.MassInput = parms.Mass;
             if (parms.HasInertia != 0)
-                PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);    // +0x20..+0x34
+                PhySys_FillTemplateInertia(vpRealObjectConstructionTemplate, parms.Inertia);
 
-            vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;              // +0x38 <- +0x00
-            vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;       // +0x3c <- +0x04
-            vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;       // +0x40 <- +0x08
-            vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;       // +0x44 <- +0x0c
-            vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;                       // +0x18 <- DAT_063fc0bc
-            vpRealObjectConstructionTemplate.FlagsHi = 0;                                       // +0x0c
+            vpRealObjectConstructionTemplate.SpeedDampInput = parms.LinearDamping;
+            vpRealObjectConstructionTemplate.RotSpeedDampInputX = parms.AngularDamping.x;
+            vpRealObjectConstructionTemplate.RotSpeedDampInputY = parms.AngularDamping.y;
+            vpRealObjectConstructionTemplate.RotSpeedDampInputZ = parms.AngularDamping.z;
+            vpRealObjectConstructionTemplate.Material = g_PhySysMaterial;
+            vpRealObjectConstructionTemplate.FlagsHi = 0;
 
             // A ball (object_type 3) keeps its radius.
             if (body->object_type == IVP_BALL)
@@ -422,9 +426,10 @@ namespace
         object->PhysicsControlMode = PhySys::ANIM_TECHNIQUE_NONE;
     }
 
-    // FUN_06284ae0 (cdecl): walk ObjId's children; an instance of another object (not null,
+    // Walk ObjId's children; an instance of another object (not null,
     // not PrevRef) is linked onto NewParent and becomes PrevRef for its own subtree, any other
     // instance is descended into with PrevRef unchanged.
+    // Retail: 0x06284ae0
     void PhySys_ReparentSubtree(long objID, CObject* newParent, CObject* prevRef)
     {
         if (objID == -1)
@@ -446,10 +451,11 @@ namespace
         }
     }
 
-    // FUN_06284bc0 (cdecl): the direct children of Container's instance (the id is read once),
+    // The direct children of Container's instance (the id is read once),
     // each linked onto NewParent unless it is Container's own (or nobody's), then
     // PhySys_ReparentSubtree below it. Caller: PhySys_SplitInstance with NewParent ==
     // Container.
+    // Retail: 0x06284bc0
     void PhySys_LinkAllDirectChildren(CObject* newParent, CObject* container)
     {
         long const objID = container->GetIndex();
@@ -472,10 +478,11 @@ namespace
         }
     }
 
-    // FUN_06284690 (cdecl): walk ObjId's children. Every instance of another object (not null,
+    // Walk ObjId's children. Every instance of another object (not null,
     // not Ref) has its desired collision state saved, its collisions switched off and its body
     // detached with default parms, and becomes Ref for its own subtree; any other instance is
     // descended into with Ref unchanged.
+    // Retail: 0x06284690
     void PhySys_DisableCollisionsAndDetachSubtree(long objID, CObject* ref, CollisionSaveList& saveList)
     {
         if (objID == -1)
@@ -521,9 +528,10 @@ namespace
     }
 } // namespace
 
-// FUN_06284ca0. Child's subtree is pulled apart (collision states saved), Child is linked onto
+// Child's subtree is pulled apart (collision states saved), Child is linked onto
 // Parent, then every other object hanging off Child's instance, and the saved collision states
 // come back.
+// Retail: 0x06284ca0
 void __cdecl PhySys::Attach(CObject* parent, CObject* child)
 {
     CollisionSaveList saveList;
@@ -553,9 +561,10 @@ void __cdecl PhySys::Attach(CObject* parent, CObject* child)
     PhySys_RestoreCollisionStates(saveList);
 }
 
-// FUN_06284910. Mode 2 (welded): pull the subtree apart, detach the body with Parms, re-link
+// Mode 2 (welded): pull the subtree apart, detach the body with Parms, re-link
 // everything below Object onto Object, restore the collision states. Mode 1 (golem): delete
 // the controller. Every mode ends at 0.
+// Retail: 0x06284910
 void __cdecl PhySys::Detach(CObject* object, DetachParms const& parms)
 {
     if (object->PhysicsControlMode == PhySys::ANIM_TECHNIQUE_MERGED)
@@ -709,9 +718,10 @@ namespace
 {
     void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms);
 
-    // FUN_0628a510 (cdecl): a new body for an object that keeps its surface manager (or a
+    // A new body for an object that keeps its surface manager (or a
     // ball of Radius without one), in Parms' system, then the same for every other object
     // hanging off its instance tree.
+    // Retail: 0x0628a510
     void PhySys_ReMakeBody(CObject* object, PhySys::CreateParms const& parms, float radius)
     {
         IVP_RealObjectConstructionTemplate vpRealObjectConstructionTemplate;
@@ -746,9 +756,10 @@ namespace
         }
     }
 
-    // FUN_0628a700 (cdecl): an instance that belongs to another object rebuilds that object
+    // An instance that belongs to another object rebuilds that object
     // (as a ball of radius 0 if it has no surface manager) and re-attaches it to Owner's root;
     // an instance of Owner (or of nobody) is descended into.
+    // Retail: 0x0628a700
     void PhySys_ReMakeInstance(CObject* owner, long instance, PhySys::CreateParms const& parms)
     {
         CObject* const child = PhySys_InstanceObject(instance);
@@ -771,7 +782,7 @@ namespace
     }
 } // namespace
 
-// FUN_0628a4e0
+// Retail: 0x0628a4e0
 void __cdecl PhySys::ReMakePhysicalR(CObject* object, CreateParms const& parms, float radius)
 {
     PhySys_ReMakeBody(object, parms, radius);
@@ -843,9 +854,10 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* object)
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628a0c0 (cdecl): DetachInstance's sub-part branch. Instance becomes a new object of
+    // DetachInstance's sub-part branch. Instance becomes a new object of
     // Owner's archetype with a polygon body of its own part, takes along every part-map entry and
     // instance below it, and inherits Owner's velocity.
+    // Retail: 0x0628a0c0
     CObject* PhySys_SplitInstance(CObject* owner, long instance, PhySys::DetachParms const& parms)
     {
         IEngine* const engine = DALib::g_Engine;
@@ -921,7 +933,7 @@ namespace
 // Callers: CNonPhysAttachment::Disconnect, CPhysAttachment::Disconnect, CArchGroup::Destroy.
 // Retail has no null guards in either function.
 
-// FUN_0628a410
+// Retail: 0x0628a410
 void __cdecl DetachInstanceInPlace(long instanceID)
 {
     long const parentID = PhySys_InstanceParent(instanceID);
@@ -947,7 +959,7 @@ void __cdecl DetachInstanceInPlace(long instanceID)
     DALib::g_Engine->DestroyInstance(instanceID);
 }
 
-// FUN_0628a050
+// Retail: 0x0628a050
 CObject* __cdecl DetachInstance(long instanceID, PhySys::DetachParms const& parms)
 {
     long const parentID = PhySys_InstanceParent(instanceID);

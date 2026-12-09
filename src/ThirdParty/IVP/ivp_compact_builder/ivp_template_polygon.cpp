@@ -8,7 +8,8 @@
 #include <cstdlib>
 #include <new>
 
-// FUN_0636d940: every field zeroed.
+// Every field zeroed.
+// Retail: 0x0636d940
 IVP_Template_Polygon::IVP_Template_Polygon()
     : n_points(0)
     , points(nullptr)
@@ -37,7 +38,8 @@ IVP_Template_Polygon::~IVP_Template_Polygon()
     surfaces = nullptr;
 }
 
-// LAB_0636d9c0: 8 zero dwords.
+// 8 zero dwords.
+// Retail: 0x0636d9c0
 IVP_Template_Surface::IVP_Template_Surface()
     : templ(nullptr)
     , n_lines(0)
@@ -64,7 +66,8 @@ IVP_Template_Surface::~IVP_Template_Surface()
     revert_line = nullptr;
 }
 
-// FUN_0636da10: this surface's index in templ->surfaces.
+// This surface's index in templ->surfaces.
+// Retail: 0x0636da10
 int32_t IVP_Template_Surface::get_surface_index() const
 {
     return static_cast<int32_t>(this - templ->surfaces);

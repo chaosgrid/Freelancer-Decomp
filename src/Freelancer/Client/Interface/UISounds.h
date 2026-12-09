@@ -56,25 +56,23 @@ enum UISoundSlot
     UI_SOUND_HUD_COMM_WINDOW = 44                // "hud_comm_window"
 };
 
-// FUN_00564520.
 void InitUISoundTable();
-// FUN_00564610.
 int FindUISoundSlot(const char* name);
-// FUN_00564570 -- start only if no live source plays this slot.
+// Start only if no live source plays this slot.
 void PlayUISoundSlot(unsigned int slot);
 // FUN_00564650 -- as PlayUISoundSlot, with a play key whose +4 flag byte has bit 0 set.
 // Callers: NN_Preferences::SetSliderOption and one more site (0x0058b147).
 void PlayUISoundSlotLooped(unsigned int slot);
-// FUN_005645c0 -- rewind a live source of this slot, else start one.
+// Rewind a live source of this slot, else start one.
 void PlayOrRewindUISoundSlot(unsigned int slot);
-// FUN_005646e0 -- stop every live source of the cached archetype (an empty slot is passed
+// Stop every live source of the cached archetype (an empty slot is passed
 // through as null, like retail).
 void StopUISoundSlot(unsigned int slot);
-// FUN_00564700 -- "ui_rollover" (slot 0x1d), only while the intro menu is the current state or
+// "ui_rollover" (slot 0x1d), only while the intro menu is the current state or
 // the local server tick is held.
 void PlayUIRolloverSound();
-// FUN_00564760 -- true when a live source plays any cached UI archetype. Caller: the
+// True when a live source plays any cached UI archetype. Caller: the
 // MissionBriefing state's update.
 bool IsAnyUISoundPlaying();
-// FUN_00564540 -- release every cached archetype reference and null the table.
+// Release every cached archetype reference and null the table.
 void ShutdownUISoundTable();

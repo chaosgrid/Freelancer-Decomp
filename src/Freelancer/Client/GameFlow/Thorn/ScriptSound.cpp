@@ -7,10 +7,10 @@
 #include "ScriptSound.h"
 #include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
 
-#include "Common/FLIDMaker.h"   // CreateID
-#include "Common/CmnMisc.h" // malloc_strcpy / malloc_strfree
+#include "Common/FLIDMaker.h"
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
-#include "GameFlow/CharacterObject.h" // CCharacterObject::ResolveBgcsContextToken (FUN_00445720)
+#include "GameFlow/CharacterObject.h"
 #include "GameFlow/ObjectShip.h"
 #include "Script.h"
 #include "Common/Audio/ClientSoundArch.h"
@@ -39,7 +39,7 @@ namespace
 // Thorn_Sound
 // ---------------------------------------------------------------------------------------
 
-// FUN_00456d80.
+// Retail: 0x00456d80
 CThornSound::CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
       m_Template(nullptr),
@@ -65,7 +65,8 @@ CThornSound::CThornSound(Csys const& scriptFrame, GFScript* inOwner, ThornEntity
     MatrixSetIdentity(m_Local.Orient);
 }
 
-// FUN_00456ee0. A background sound only releases the source it borrowed.
+// A background sound only releases the source it borrowed.
+// Retail: 0x00456ee0
 CThornSound::~CThornSound()
 {
     MallocStrfree(&m_Template);
@@ -113,20 +114,21 @@ void CThornSound::BindTemplate(char const* inTemplate, unsigned char inVoice)
     }
 }
 
-// FUN_004572b0.
+// Retail: 0x004572b0
 void CThornSound::SetSpeaker(char const* inSpeaker)
 {
     if (inSpeaker != nullptr)
         MallocStrcpy(&m_Speaker, inSpeaker);
 }
 
-// FUN_004572d0.
+// Retail: 0x004572d0
 void CThornSound::SetSpatial(unsigned char inSpatial)
 {
     m_Spatial = inSpatial;
 }
 
-// FUN_00457380. ISoundSource slot 29 (+0x74).
+// ISoundSource slot 29 (+0x74).
+// Retail: 0x00457380
 bool CThornSound::IsHoldingScript() const
 {
     if (m_Handle == nullptr || m_HoldScript == 0)
@@ -196,7 +198,7 @@ void CThornSound::ResolveVoice(void* voiceID, CCharacterObject* actor)
           g_ScriptSoundFile, 0xe3, profile->GetName(), voice, messageName);
 }
 
-// LAB_00457400.
+// Retail: 0x00457400
 Genresult DACOM_API CThornSound::SetTransform(const Transform* transform12)
 {
     m_Local.Pos = transform12->translation;
@@ -205,7 +207,7 @@ Genresult DACOM_API CThornSound::SetTransform(const Transform* transform12)
     return GR_OK;
 }
 
-// LAB_00457490.
+// Retail: 0x00457490
 Genresult DACOM_API CThornSound::GetTransform(Transform* outTransform12)
 {
     outTransform12->translation = m_Local.Pos;
@@ -250,7 +252,8 @@ Genresult DACOM_API CThornSound::StartSound(void* desc, int timeMs)
     return GR_OK;
 }
 
-// FUN_004575e0. A background sound is left alone.
+// A background sound is left alone.
+// Retail: 0x004575e0
 Genresult DACOM_API CThornSound::StopSound(void*)
 {
     if (m_Music != 0 || m_Ambient != 0)
@@ -276,7 +279,7 @@ Genresult DACOM_API CThornSound::SetAttenuation(float value)
     return GR_OK;
 }
 
-// LAB_00457720.
+// Retail: 0x00457720
 Genresult DACOM_API CThornSound::SetPan(float value)
 {
     m_Pan = value;
@@ -284,21 +287,22 @@ Genresult DACOM_API CThornSound::SetPan(float value)
     return GR_OK;
 }
 
-// LAB_00457700.
+// Retail: 0x00457700
 Genresult DACOM_API CThornSound::GetAttenuation(float* outAttenuation)
 {
     *outAttenuation = m_Attenuation;
     return GR_OK;
 }
 
-// LAB_00457740.
+// Retail: 0x00457740
 Genresult DACOM_API CThornSound::GetPan(float* outPan)
 {
     *outPan = m_Pan;
     return GR_OK;
 }
 
-// LAB_00457760. Mask bit i copies Props[i] into the i-th dword from +0x88.
+// Mask bit i copies Props[i] into the i-th dword from +0x88.
+// Retail: 0x00457760
 Genresult DACOM_API CThornSound::SetAudioProps(float const* props8, int mask)
 {
     if ((mask & THORN_AUDIO_ATTENUATION) != 0)
@@ -326,7 +330,7 @@ Genresult DACOM_API CThornSound::SetAudioProps(float const* props8, int mask)
     return GR_OK;
 }
 
-// LAB_00457810.
+// Retail: 0x00457810
 Genresult DACOM_API CThornSound::GetAudioProps(float* props8, int mask)
 {
     if ((mask & THORN_AUDIO_ATTENUATION) != 0)
@@ -348,7 +352,7 @@ Genresult DACOM_API CThornSound::GetAudioProps(float* props8, int mask)
     return GR_OK;
 }
 
-// LAB_004573b0.
+// Retail: 0x004573b0
 Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
 {
     m_Local.Pos = *position;
@@ -356,21 +360,22 @@ Genresult DACOM_API CThornSound::SetPosition(const Vector* position)
     return GR_OK;
 }
 
-// LAB_004573e0. No RefreshSound here.
+// No RefreshSound here.
+// Retail: 0x004573e0
 Genresult DACOM_API CThornSound::SetOrientation(const Matrix* orient9)
 {
     m_Local.Orient = *orient9;
     return GR_OK;
 }
 
-// LAB_00457440.
+// Retail: 0x00457440
 Genresult DACOM_API CThornSound::GetPosition(Vector* outPosition)
 {
     *outPosition = m_Local.Pos;
     return GR_OK;
 }
 
-// LAB_00457470.
+// Retail: 0x00457470
 Genresult DACOM_API CThornSound::GetOrientation(Matrix* outOrient9)
 {
     *outOrient9 = m_Local.Orient;
@@ -405,7 +410,7 @@ void CThornSound::SetSpawnTable(CThornComponent** table, int count)
     ResolveVoice(voiceID, actor);
 }
 
-// FUN_00450870.
+// Retail: 0x00450870
 InstanceIndex CThornSound::GetEngineInstance()
 {
     return (intptr_t)(-1);
@@ -425,7 +430,7 @@ void CThornSound::RefreshSound()
     m_Handle->SetPosition(&m_Local.Pos);
 }
 
-// LAB_00456ea0.
+// Retail: 0x00456ea0
 bool CThornSound::IsBackgroundSound()
 {
     return m_Music != 0 || m_Ambient != 0;
@@ -435,7 +440,7 @@ bool CThornSound::IsBackgroundSound()
 // Thorn_PlayerEngineSound
 // ---------------------------------------------------------------------------------------
 
-// FUN_004578a0.
+// Retail: 0x004578a0
 CThornPlayerEngineSound::CThornPlayerEngineSound(Csys const& scriptFrame, GFScript* inOwner,
                                                  ThornEntitySnap const* desc)
     : CThornComponent(scriptFrame, inOwner, desc),
@@ -471,14 +476,15 @@ Genresult DACOM_API CThornPlayerEngineSound::SetAttenuation(float value)
     return GR_OK;
 }
 
-// LAB_00457a10.
+// Retail: 0x00457a10
 Genresult DACOM_API CThornPlayerEngineSound::GetAttenuation(float* outAttenuation)
 {
     *outAttenuation = m_Attenuation;
     return GR_OK;
 }
 
-// LAB_00457a30. Mask bit 0 only.
+// Mask bit 0 only.
+// Retail: 0x00457a30
 Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, int mask)
 {
     if ((mask & 1) == 0)
@@ -490,7 +496,8 @@ Genresult DACOM_API CThornPlayerEngineSound::SetAudioProps(float const* props8, 
     return GR_OK;
 }
 
-// LAB_00457a60. Mask bit 0 only.
+// Mask bit 0 only.
+// Retail: 0x00457a60
 Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(float* props8, int mask)
 {
     if ((mask & 1) != 0)
@@ -498,7 +505,7 @@ Genresult DACOM_API CThornPlayerEngineSound::GetAudioProps(float* props8, int ma
     return GR_OK;
 }
 
-// LAB_00457980.
+// Retail: 0x00457980
 void CThornPlayerEngineSound::Stop()
 {
     CObjectShip* const ship = GFObjectShip();
@@ -506,7 +513,7 @@ void CThornPlayerEngineSound::Stop()
         ship->StopEngineSound();
 }
 
-// FUN_00450870.
+// Retail: 0x00450870
 InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
 {
     return (intptr_t)(-1);
@@ -516,7 +523,7 @@ InstanceIndex CThornPlayerEngineSound::GetEngineInstance()
 // Thorn_SoundReference
 // ---------------------------------------------------------------------------------------
 
-// FUN_00457a80.
+// Retail: 0x00457a80
 CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* inOwner,
                                            ThornEntitySnap const* desc)
     : CThornReference(scriptFrame, inOwner, desc)
@@ -529,25 +536,27 @@ CThornSoundReference::CThornSoundReference(Csys const& scriptFrame, GFScript* in
     }
 }
 
-// FUN_00457b70.
+// Retail: 0x00457b70
 CThornSoundReference::~CThornSoundReference()
 {
     SetTarget(nullptr);
 }
 
-// LAB_00457c40 -- a reference never starts its target.
+// A reference never starts its target.
+// Retail: 0x00457c40
 Genresult DACOM_API CThornSoundReference::StartSound(void*, int)
 {
     return GR_OK;
 }
 
-// LAB_00451370.
+// Retail: 0x00451370
 Genresult DACOM_API CThornSoundReference::StopSound(void*)
 {
     return GR_OK;
 }
 
-// LAB_00457c50 -- the target's sound facet slot 5, or -1.
+// The target's sound facet slot 5, or -1.
+// Retail: 0x00457c50
 Genresult DACOM_API CThornSoundReference::SetAttenuation(float value)
 {
     if (GetTarget() == nullptr)
@@ -555,7 +564,8 @@ Genresult DACOM_API CThornSoundReference::SetAttenuation(float value)
     return static_cast<ISoundControl*>(GetTarget())->SetAttenuation(value);
 }
 
-// LAB_00457ca0 -- slot 6, or -1.
+// Slot 6, or -1.
+// Retail: 0x00457ca0
 Genresult DACOM_API CThornSoundReference::SetPan(float value)
 {
     if (GetTarget() == nullptr)
@@ -563,7 +573,8 @@ Genresult DACOM_API CThornSoundReference::SetPan(float value)
     return static_cast<ISoundControl*>(GetTarget())->SetPan(value);
 }
 
-// LAB_00457c80 -- slot 7, or -1.
+// Slot 7, or -1.
+// Retail: 0x00457c80
 Genresult DACOM_API CThornSoundReference::GetAttenuation(float* outAttenuation)
 {
     if (GetTarget() == nullptr)
@@ -571,7 +582,8 @@ Genresult DACOM_API CThornSoundReference::GetAttenuation(float* outAttenuation)
     return static_cast<ISoundControl*>(GetTarget())->GetAttenuation(outAttenuation);
 }
 
-// LAB_00457cd0 -- slot 8, or -1.
+// Slot 8, or -1.
+// Retail: 0x00457cd0
 Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
 {
     if (GetTarget() == nullptr)
@@ -579,7 +591,8 @@ Genresult DACOM_API CThornSoundReference::GetPan(float* outPan)
     return static_cast<ISoundControl*>(GetTarget())->GetPan(outPan);
 }
 
-// LAB_00457cf0 -- slot 9, or -1.
+// Slot 9, or -1.
+// Retail: 0x00457cf0
 Genresult DACOM_API CThornSoundReference::SetAudioProps(float const* props8, int mask)
 {
     if (GetTarget() == nullptr)
@@ -587,7 +600,8 @@ Genresult DACOM_API CThornSoundReference::SetAudioProps(float const* props8, int
     return static_cast<ISoundControl*>(GetTarget())->SetAudioProps(props8, mask);
 }
 
-// LAB_00457d10 -- slot 10, or -1.
+// Slot 10, or -1.
+// Retail: 0x00457d10
 Genresult DACOM_API CThornSoundReference::GetAudioProps(float* props8, int mask)
 {
     if (GetTarget() == nullptr)

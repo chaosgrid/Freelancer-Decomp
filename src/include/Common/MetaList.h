@@ -31,9 +31,9 @@ template <typename T>
 class MetaNode
 {
 public:
-    MetaNode* Next; // +0x00
-    MetaNode* Prev; // +0x04
-    T* Data;        // +0x08
+    MetaNode* Next;
+    MetaNode* Prev;
+    T* Data;
 };
 
 template <typename T>
@@ -48,14 +48,13 @@ public:
     {
     }
 
-    // .text:0627c930: the free() walk, then the FreeHeap() walk, inlined.
+    // The free() walk, then the FreeHeap() walk, inlined.
     virtual ~CMetaList()
     {
         Free();
         FreeHeap();
     }
 
-    // .text:0627c6e0
     void Prepend(T* item)
     {
         MetaNode<T>* node = AllocNode();
@@ -72,7 +71,7 @@ public:
         m_Head = node;
     }
 
-    // .text:0627c720: splice Other's chain after Tail, then empty Other (its
+    // Splice Other's chain after Tail, then empty Other (its
     // FreeList is left alone).
     void Append(CMetaList& other)
     {
@@ -93,7 +92,6 @@ public:
         other.m_Head = nullptr;
     }
 
-    // .text:0627c760
     void Append(T* item)
     {
         MetaNode<T>* node = AllocNode();
@@ -110,7 +108,7 @@ public:
         m_Tail = node;
     }
 
-    // .text:0627c7a0: After == 0 prepends, After == Tail appends (both inlined
+    // After == 0 prepends, After == Tail appends (both inlined
     // there), anything else links the new node between After and After->Next.
     void InsertAfter(MetaNode<T>* after, T* item)
     {
@@ -132,7 +130,7 @@ public:
         node->Next->Prev = node;
     }
 
-    // .text:0627c840: unlink, FreeNode (inlined), and leave Node pointing at the
+    // Unlink, FreeNode (inlined), and leave Node pointing at the
     // removed node's old Prev. A null Node is a no-op.
     void Remove(MetaNode<T>*& node)
     {
@@ -164,7 +162,7 @@ public:
         node = oldPrev;
     }
 
-    // .text:0627c8d0: a null Node starts at Head (forward) or Tail (backward);
+    // A null Node starts at Head (forward) or Tail (backward);
     // otherwise it steps to Next or Prev. True while Node is non-null.
     bool Traverse(MetaNode<T>*& node, bool forward) const
     {
@@ -175,7 +173,7 @@ public:
         return node != nullptr;
     }
 
-    // .text:0627c990: every node goes to FreeList (m_UseHeap) or is deleted; the
+    // Every node goes to FreeList (m_UseHeap) or is deleted; the
     // data pointers are not touched. Then Tail = Head = 0.
     void Free()
     {
@@ -198,7 +196,7 @@ public:
         m_Head = nullptr;
     }
 
-    // .text:0627c9d0: delete every node on FreeList, then FreeList = 0.
+    // Delete every node on FreeList, then FreeList = 0.
     void FreeHeap()
     {
         MetaNode<T>* current = m_FreeList;
@@ -211,7 +209,6 @@ public:
         m_FreeList = nullptr;
     }
 
-    // .text:0627ca00
     unsigned int Count() const
     {
         unsigned int result = 0;
@@ -220,14 +217,12 @@ public:
         return result;
     }
 
-    // .text:062d1ad0 (`MOV EAX,[ECX+4]; RET`, ICF-shared).
     MetaNode<T>* GetHead() const { return m_Head; }
 
-    // .text:062a66a0 (`MOV EAX,[ECX+8]; RET`, ICF-shared).
     MetaNode<T>* GetTail() const { return m_Tail; }
 
 protected:
-    // .text:0627c5c0: only the vptr is stored; nothing is copied or initialised.
+    // Only the vptr is stored; nothing is copied or initialised.
     CMetaList(CMetaList const& other)
     {
         (void)other;
@@ -239,7 +234,7 @@ protected:
         (void)other;
     }
 
-    // .text:0627c690: pop FreeList when m_UseHeap and it is not empty, otherwise
+    // Pop FreeList when m_UseHeap and it is not empty, otherwise
     // operator new(0xc) (the node is not initialised).
     MetaNode<T>* AllocNode()
     {
@@ -252,7 +247,7 @@ protected:
         return new MetaNode<T>;
     }
 
-    // .text:0627c6b0: with m_UseHeap a non-null node is pushed on FreeList,
+    // With m_UseHeap a non-null node is pushed on FreeList,
     // otherwise it is deleted.
     void FreeNode(MetaNode<T>* node)
     {
@@ -268,10 +263,10 @@ protected:
         delete node;
     }
 
-    MetaNode<T>* m_Head;     // +0x04
-    MetaNode<T>* m_Tail;     // +0x08
-    bool m_UseHeap;         // +0x0C byte
-    MetaNode<T>* m_FreeList; // +0x10
+    MetaNode<T>* m_Head;
+    MetaNode<T>* m_Tail;
+    bool m_UseHeap;
+    MetaNode<T>* m_FreeList;
 };
 
 // How OwnerList<T>::free releases one element. Retail's free() is `delete Data`

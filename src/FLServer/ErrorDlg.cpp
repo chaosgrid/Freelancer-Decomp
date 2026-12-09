@@ -6,6 +6,7 @@
 
 #include "ErrorDlg.h"
 
+// Retail: 0x00401290
 CErrorDlg::CErrorDlg(CWnd* parent)
 	: CDialog(CErrorDlg::IDD, parent)
 {

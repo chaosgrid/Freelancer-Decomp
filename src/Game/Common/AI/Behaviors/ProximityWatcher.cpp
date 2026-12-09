@@ -18,7 +18,8 @@
 // FPU compare polarity below matches the retail compare and jump instructions.
 // ============================================================================
 
-// FUN_062c29f0. Only caller is GotoBehavior::OnApplyDirective.
+// Only caller is GotoBehavior::OnApplyDirective.
+// Retail: 0x062c29f0
 void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue, float farValue,
                             float cruiseRatio)
 {
@@ -54,7 +55,7 @@ void ProximityWatcher::Init(SystemManager* sysMgr, void* target, float nearValue
         *ratio = 1.0f;
 }
 
-// FUN_062c2af0.
+// Retail: 0x062c2af0
 void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& refPoint)
 {
     IObjRW* const obj = WatchedObject(TargetWatcher);
@@ -71,7 +72,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
 
     AITarget* const steerElem = &sysMgr->SelfTarget;
     // Unrounded ST0 return.
-    double const radialClearance = GetSignedRadialClearanceToPoint(steerElem, refPoint); // FUN_062e4ea0
+    double const radialClearance = GetSignedRadialClearanceToPoint(steerElem, refPoint);
 
     // (z*z + x*x) + y*y of the float differences, square-rooted unrounded; unordered
     // leaves bit 1 clear.
@@ -84,7 +85,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
     // Retail re-reads the watcher before each of the next two calls and re-guards neither.
     IObjRW* const clearanceObj = WatchedObject(TargetWatcher);
     // Rounded to float (stored into the RefPoint argument's home slot).
-    float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj); // FUN_062e4bb0
+    float const interceptClearance = (float)GetInterceptClearanceOfIface(steerElem, clearanceObj);
 
     IObjRW* const cruiseObj = WatchedObject(TargetWatcher);
     bool cruiseActive = false;
@@ -120,7 +121,7 @@ void ProximityWatcher::RecomputeZoneFlags(SystemManager* sysMgr, Vector const& r
         ZoneFlags |= PrevZoneFlags;
 }
 
-// FUN_062c2c70.
+// Retail: 0x062c2c70
 double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sysMgr, int selector,
                                          float selectorValue)
 {
@@ -134,7 +135,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
     // passed on unchanged.
     float const queryValue = (selector == 1) ? selectorValue : 1.0f;
     float const ownerSpeed =
-        Behavior_GetSpeed(ownerContext, queryValue, thrustType); // FUN_062e5af0
+        Behavior_GetSpeed(ownerContext, queryValue, thrustType);
 
     unsigned const flags = ZoneFlags;
     double zoneSpeed;
@@ -156,7 +157,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
         float const nearThreshold = NearDistance;
         float const farThreshold = FarDistance;
         AITarget* const steerElem = &sysMgr->SelfTarget;
-        double const clearance = GetInterceptClearanceOfIface(steerElem, obj); // FUN_062e4bb0
+        double const clearance = GetInterceptClearanceOfIface(steerElem, obj);
         float const blend = (float)(
             1.0 - ((clearance - nearThreshold) / ((double)farThreshold - nearThreshold))); // DAT_0639a1d0 = 1.0f
 
@@ -175,7 +176,7 @@ double ProximityWatcher::ComputeSpeedCap(IObjRW* ownerContext, SystemManager* sy
     return !(zoneSpeed > (double)ownerSpeed) ? zoneSpeed : (double)ownerSpeed;
 }
 
-// FUN_062c2d90.
+// Retail: 0x062c2d90
 void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager* behaviorMgr,
                                         Vector const& refPoint)
 {
@@ -202,7 +203,6 @@ void ProximityWatcher::NotifyZoneChange(SystemManager* sysMgr, IBehaviorManager*
 
     unsigned const watchedID = obj->GetID();
 
-    // FUN_062d2a10.
     (void)behaviorMgr->NotifyTetherEvent(
         ownerID, watchedID, (pub::AI::CContentCallback::TetherStatusType)code, refPoint);
 }

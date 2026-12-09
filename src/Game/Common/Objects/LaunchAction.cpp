@@ -17,7 +17,7 @@
 #include "Common/Fuse.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"     // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Spatial.h"
 #include "Common/Timing.h"
@@ -26,7 +26,7 @@
 #include "DACOM/DACOM.h"
 #include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (CLaunchAction::update)
 #include "ivp_physics/ivp_real_object.h"
-#include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
+#include "ivp_physics/ivp_controller.h"
 
 #include <cstdarg>
 #include <cstdint>
@@ -59,9 +59,10 @@ namespace
     }
 } // namespace
 
-// FUN_062afda0. m_DockObjWatcher retail +0x1c, m_BaseObj retail +0x24, m_DockPortIndex retail
+// m_DockObjWatcher retail +0x1c, m_BaseObj retail +0x24, m_DockPortIndex retail
 // +0x2c. m_LaunchFlags is m_BaseObj's m_TypeBits (no null test); bit 0x20 forces
 // m_DockPortIndex 1. The pad bytes retail +0x4e/+0x4f are not written.
+// Retail: 0x062afda0
 CLaunchAction::CLaunchAction(IObjRW* dockObj, CEqObj* inBaseObj, int inDockPortIndex)
     : m_BaseObj(inBaseObj)
     , m_LaunchFlags(0)
@@ -450,12 +451,13 @@ bool CJumpInAction::Update(float /*Dt*/)
     return !m_JumpComplete;
 }
 
-// LAB_062afbe0, CJumpInAction's PhySys::Controller slot 4 (from the listing). Until m_JumpDuration
+// CJumpInAction's PhySys::Controller slot 4 (from the listing). Until m_JumpDuration
 // seconds have elapsed the ship eases toward m_JumpPos along m_JumpOrient's forward column by
 // ((m_JumpDuration - t) / m_JumpDuration)^2 * m_JumpApproachBudget; then it is placed
 // exactly, its engine re-activated and the arrival system id reported (IObjAffect
 // JumpInComplete).
 // Retail quirk kept: no null test on the resolved ship (a non-ship faults).
+// Retail: 0x062afbe0
 void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;

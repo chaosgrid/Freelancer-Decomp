@@ -5,11 +5,11 @@
 // below are the retail ones; containers are current std types (no retail ABI). The class is
 // implemented in ContentPlayerState.cpp (state, save, access) and ContentPlayerStateLoad.cpp (load, stats, rank).
 //
-// Retail: Content.dll, TU46 (06f46940-06f4a780).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "NPCs/ContentShipBase.h"    // CContentShipBase (TU50)
+#include "NPCs/ContentShipBase.h"
 #include "ContentRef.h" // CContentRefObject (vtable 06fb43f8)
 
 #include <cstdio>
@@ -37,7 +37,7 @@ enum VnpcMissionState : unsigned int
 // [mPlayer] "vnpc" record (vector at player +0xec, 0x10 stride): base, npc, and two values.
 struct VnpcRecord
 {
-    unsigned int BaseID;          // +0x00
+    unsigned int BaseID;
     unsigned int NpcID;           // +0x04 the bar character's nickname id
     unsigned int TalkCount;       // +0x08 RecordVnpcTalk: 1 on the first talk, then ++
     unsigned int MissionState;    // +0x0c VnpcMissionState
@@ -46,7 +46,7 @@ struct VnpcRecord
 // [mPlayer] "rumor" record (vector at player +0xfc, 8 stride).
 struct RumorRecord
 {
-    unsigned int RumorID;         // +0x00
+    unsigned int RumorID;
     unsigned int Count;           // +0x04 AddRumor: 1 on the first, then ++
 };
 
@@ -54,8 +54,8 @@ struct RumorRecord
 // bound an exempt stretch of a lane (Act_PlayerCanTradelane's nickname pairs).
 struct TlrException
 {
-    unsigned int FirstRingID;     // +0x00
-    unsigned int SecondRingID;    // +0x04
+    unsigned int FirstRingID;
+    unsigned int SecondRingID;
 };
 
 // CContentPlayerState::m_EncounterFlags (+0xd0) bits, named after their readers.
@@ -77,15 +77,15 @@ enum ContentPlayerFlags : unsigned int
 // loaded by FUN_06f49780.
 struct ContentPlayerStats
 {
-    std::map<unsigned int, int> ShipTypesKilled;              // +0x00
-    std::map<unsigned char, int> RandomMissionsCompleted;     // +0x14
-    std::map<unsigned char, int> RandomMissionsAborted;       // +0x28
-    std::map<unsigned char, int> RandomMissionsFailed;        // +0x3c
-    float TotalCashEarned = 0.0f;                             // +0x50
-    float TotalTimePlayed = 0.0f;                             // +0x54
-    std::vector<unsigned int> SystemsVisited;                 // +0x58
-    std::vector<unsigned int> BasesVisited;                   // +0x68
-    std::vector<unsigned int> HolesVisited;                   // +0x78
+    std::map<unsigned int, int> ShipTypesKilled;
+    std::map<unsigned char, int> RandomMissionsCompleted;
+    std::map<unsigned char, int> RandomMissionsAborted;
+    std::map<unsigned char, int> RandomMissionsFailed;
+    float TotalCashEarned = 0.0f;
+    float TotalTimePlayed = 0.0f;
+    std::vector<unsigned int> SystemsVisited;
+    std::vector<unsigned int> BasesVisited;
+    std::vector<unsigned int> HolesVisited;
 
     // FUN_06f495f0: write the statistics block.
     void Save(FILE* file) const;
@@ -99,7 +99,7 @@ struct ContentPlayerStats
 struct CContentPlayerStateBase : public CContentRefObject
 {
 protected:
-    int m_Reputation;                 // +0x08
+    int m_Reputation;
 
 public:
     CContentPlayerStateBase();
@@ -152,7 +152,7 @@ public:
     unsigned int GetTargetID() const { return m_TargetID; }
 
 private:
-    unsigned int m_TargetID = 0;                               // +0x174
+    unsigned int m_TargetID = 0;
     // +0x178: the game time the last hostile contact was lost (FUN_06f47590); -1.0
     // (DAT_06fb7d70) while hostiles are near.
     double m_CalmSince = -1.0;
@@ -160,7 +160,7 @@ private:
     // Writer FUN_06f47590: a hostile space object within 2500 of the ship.
     struct HostileContact
     {
-        CContentSpaceObj* Object;                             // +0x00
+        CContentSpaceObj* Object;
         float TimeNear;                                       // +0x04 seconds spent near
         float TimeSinceSeen;                                  // +0x08 reset to 0 when seen
     };
@@ -175,20 +175,20 @@ struct CContentBase;
 struct CContentPlayerState : CContentPlayerStateBase
 {
 private:
-    unsigned int m_PlayerID;                                    // +0x0c
+    unsigned int m_PlayerID;
     CContentPlayerShip* m_ShipObject = nullptr;                 // +0x10 owned
-    unsigned int m_LocationID = 0;                              // +0x14
+    unsigned int m_LocationID = 0;
     CSystemInfo* m_SystemRecord = nullptr;                      // +0x18 FUN_06f75f30 result
-    CContentBase* m_BaseRecord = nullptr;                       // +0x1c
+    CContentBase* m_BaseRecord = nullptr;
     // +0x20: 0 from the ctor; GameSupport msg 0x39 sets 1 when the player's ship is
     // destroyed (Server ObjectDestroyedMessage, ship id = event +0). No reader in Content.
     unsigned char m_ShipDestroyed = 0;
-    unsigned char m_CanDock;                                   // +0x21
-    std::vector<unsigned int> m_DockExceptions;                 // +0x24
-    unsigned char m_CanTradelane;                              // +0x34
-    std::vector<TlrException> m_TradelaneExceptions;           // +0x38
+    unsigned char m_CanDock;
+    std::vector<unsigned int> m_DockExceptions;
+    unsigned char m_CanTradelane;
+    std::vector<TlrException> m_TradelaneExceptions;
 public:
-    ContentPlayerStats Stats;                                // +0x48
+    ContentPlayerStats Stats;
 private:
     unsigned int m_EncounterFlags;                              // +0xd0 ContentPlayerFlags
     // +0xd4: seconds until PLAYER_FLAG_MISSION_AREA clears (UpdateTime), -1 = idle.
@@ -196,7 +196,7 @@ private:
     // +0xd8: the controller id of the mission the player is on (JoinMission,
     // JoinMissionAsGroup; 0 after LeaveLiveMission).
     unsigned int m_LiveMissionID;
-    unsigned int m_MissionNumber;                               // +0xdc
+    unsigned int m_MissionNumber;
     // +0xe0: the next mission vendor offer id, 1 at first; only AllocateVendorOfferID
     // (FUN_06f48c50) reads and writes it.
     unsigned int m_NextVendorOfferID;
@@ -205,8 +205,8 @@ private:
     // player leaves the formation) and its target (0 when that object is destroyed).
     unsigned int m_ManeuverBehaviorID;
     unsigned int m_ManeuverTargetID;
-    std::vector<VnpcRecord> m_Vnpcs;                           // +0xec
-    std::vector<RumorRecord> m_Rumors;                         // +0xfc
+    std::vector<VnpcRecord> m_Vnpcs;
+    std::vector<RumorRecord> m_Rumors;
 
 public:
     // FUN_06f46b90. The retail dtor FUN_06f47060 only destroys the containers:
@@ -234,7 +234,7 @@ public:
     bool CanDockAt(unsigned int dockTargetID) const;
     // FUN_06f47880: delete the old ship object through its vtable, store the new one.
     void SetShipObject(CContentPlayerShip* newShip);
-    // FUN_06f478c0: return +0x18.
+    // Return +0x18.
     CSystemInfo* GetSystemRecord() const;
     // FUN_06f47980: return +0x1c.
     CContentBase* GetBaseRecord() const;
@@ -249,7 +249,7 @@ public:
     void OnSystemChange(unsigned int systemID);
     // FUN_06f479b0: base enter / exit (0 = exit).
     void OnBaseChange(unsigned int baseID);
-    // FUN_06f47b90: store +0x14.
+    // Store +0x14.
     void SetLocation(unsigned int inLocationID);
     // FUN_06f49030: heartbeat — play time and the +0xd4 countdown.
     void UpdateTime(float deltaTime);
@@ -268,7 +268,7 @@ public:
     // FUN_06f49390 / FUN_06f493a0: ftol of the float totals.
     int GetTotalCashEarned() const;
     int GetTotalTimePlayed() const;
-    // FUN_06f493b0: number of ship types killed.
+    // Number of ship types killed.
     unsigned int GetShipTypesKilledCount() const;
     // FUN_06f493c0: {ship type, count} pairs in key order.
     void CopyShipTypesKilled(unsigned int* out) const;
@@ -303,7 +303,7 @@ public:
     void RewardGroup(int amount);
     // FUN_06f480c0: pub::Player::GetGroupSize(+0xc) into a local preset to 1.
     unsigned int GetGroupSize() const;
-    // FUN_06f487c0: +0xd8, the live mission controller.
+    // +0xd8, the live mission controller.
     unsigned int GetLiveMission() const;
     // FUN_06f48a20 (RET 0xc): +0xec records in MissionState ACTIVE take VnpcState
     // (VnpcMissionState); then the player (or, with bGroup, every group member that has a
@@ -372,9 +372,9 @@ public:
     // Callers in DestroyMission and TU61.
     bool HasShip() const;
 
-    // FUN_06f483d0 (RET 4): read the [mPlayer] section (the counterpart of Save).
+    // Read the [mPlayer] section (the counterpart of Save).
     void Load(INIReader* reader);
-    // FUN_06f47a30 (RET 8): store +0xdc; with bAdvanceRank, the chapters that finish a rank
+    // Store +0xdc; with bAdvanceRank, the chapters that finish a rank
     // step the player rank first.
     void SetMissionNumber(unsigned int missionNumber, unsigned int advanceRank);
 

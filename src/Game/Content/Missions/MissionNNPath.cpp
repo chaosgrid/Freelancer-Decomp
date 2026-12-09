@@ -1,19 +1,19 @@
 // MissionNNPath, the NN path objective of a mission: the legs to the target, the type 5
 // objectives built from them, the sends to the player and the path timer.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 #include "MissionNNPath.h"
 #include "MissionObject.h"   // CMissionObject (the path's owner)
 
-#include "Core/ContentInternal.h"    // g_ContentNextUniqueID (DAT_06fce76c), ID_VALUE_MASK
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (TU53 FUN_06f5ea40)
-#include "Universe/SystemConnections.h"  // TU41 GetNextHopConnectionObject (FUN_06f29c10), GetConnectionPosition (FUN_06f2a190)
+#include "SpaceSupport/SpacePaths.h"
+#include "Universe/SystemConnections.h"
 #include "Universe/SystemInfo.h"         // CSystemInfo::SystemId (+0x48)
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
-#include "Server/Controller.h"         // pub::SetTimer, TimerExpired
+#include "Server/Controller.h"
 
 #include <cstdio>
 
@@ -159,7 +159,7 @@ int MissionNNPath::HandleMessage(pub::Controller::Message messageID, void const*
     return m_State;
 }
 
-// FUN_06f1c3f0.
+// Retail: 0x06f1c3f0
 void MissionNNPath::Save(FILE* file)
 {
     fprintf(file, "nnpath = %u, %u, %f, %f, %f, %s, %u\n", m_TravelIDs, m_TargetIDs,
@@ -167,7 +167,8 @@ void MissionNNPath::Save(FILE* file)
             (double)m_Position.z, m_Label.Data, m_SystemID);
 }
 
-// FUN_06f1c430. The position is read in the order 4, 3, 2.
+// The position is read in the order 4, 3, 2.
+// Retail: 0x06f1c430
 void MissionNNPath::Load(INIReader* reader, CMissionObject* inMission)
 {
     m_TravelIDs = reader->GetValueInt(0);
@@ -251,8 +252,9 @@ void MissionNNPath::Rebuild()
                                nullptr);
 }
 
-// FUN_06f1c7c0. The array is sent with Count, not the number filled (unfilled entries stay
+// The array is sent with Count, not the number filled (unfilled entries stay
 // Type 1 with an empty text).
+// Retail: 0x06f1c7c0
 void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
 {
     int const count = (int)m_Objectives.GetObjectives().size() - (skipFirst ? 1 : 0);
@@ -296,7 +298,8 @@ void MissionNNPath::SendObjectives(bool skipFirst, bool launched)
                                       m_Mission->MissionType, m_Mission->MissionOffer);
 }
 
-// FUN_06f1c990. Retail clears the label twice and does not touch the list's +0x10 Owner.
+// Retail clears the label twice and does not touch the list's +0x10 Owner.
+// Retail: 0x06f1c990
 void MissionNNPath::Reset()
 {
     m_Active = 0;

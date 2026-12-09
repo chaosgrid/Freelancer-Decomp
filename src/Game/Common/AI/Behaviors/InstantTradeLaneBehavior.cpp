@@ -50,18 +50,18 @@ bool CInstantTradeLaneBehavior::SetContext(IObjRW* owner, IBehaviorManager* mana
     return installed;
 }
 
-// Slot 3, FUN_062cef10.
+// Retail: 0x062cef10
 void CInstantTradeLaneBehavior::TurnOff()
 {
     if (m_OwnerContext == nullptr)
         return;
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                                    // FUN_062d21d0
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_LaneState = ITL_STATE_START;
     CBehavior::OnEngage();
     m_SysMgr->Thrust.EngageCruise(false);
 }
 
-// Slot 4, FUN_062cef40.
+// Retail: 0x062cef40
 void CInstantTradeLaneBehavior::RequestExitTradeLane()
 {
     // The null test gates the whole body, tail included.
@@ -93,7 +93,7 @@ void CInstantTradeLaneBehavior::RequestExitTradeLane()
     SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 }
 
-// Slot 5, LAB_062ceeb0.
+// Retail: 0x062ceeb0
 int CInstantTradeLaneBehavior::UpdateMode()
 {
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
@@ -121,7 +121,8 @@ int CInstantTradeLaneBehavior::UpdateMode()
     return mode;
 }
 
-// Slot 7, LAB_062cefb0: a 7-way switch on m_LaneState.
+// A 7-way switch on m_LaneState.
+// Retail: 0x062cefb0
 int CInstantTradeLaneBehavior::Update()
 {
     // The exit-tradelane bit is already set.
@@ -199,7 +200,7 @@ int CInstantTradeLaneBehavior::Update()
 
         m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
         OnDisengage();
-        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, directiveResult);    // FUN_062d29a0
+        m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_INSTANT_TRADE_LANE, directiveResult);
         m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
     }
@@ -235,7 +236,8 @@ bool CInstantTradeLaneBehavior::AttachDirective(pub::AI::CDirectiveInstantTradel
     return m_EntranceRing != nullptr;
 }
 
-// Slot 22, LAB_062cf1d0. Proceeds only for Tag 4 with a zero first payload byte.
+// Proceeds only for Tag 4 with a zero first payload byte.
+// Retail: 0x062cf1d0
 void CInstantTradeLaneBehavior::HandleTargetEvent(BehaviorManagerEvent const* event)
 {
     if (event->EventType != BehaviorManagerEvent::EVENT_TRADELANE ||

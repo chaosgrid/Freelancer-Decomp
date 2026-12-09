@@ -29,19 +29,16 @@ class CBlockingDialog : public CWinControl  // retail: BlockingDialog
 public:
     // Inlined into FUN_004747c0.
     CBlockingDialog();
-    // FUN_00474420
     ~CBlockingDialog() override;
 
-    // slot 9 FUN_00474490
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 13 FUN_00488960
     void Draw() override;
 
 
-    unsigned char CursorDrawFlag; // +0x32c
+    unsigned char CursorDrawFlag;
 };
 
-// FUN_00474520 (cdecl) -- unless one is registered, build a BlockingDialog, send it SetProperty
+// Unless one is registered, build a BlockingDialog, send it SetProperty
 // 0x42 with {0,0,0} (WinControl's switch ignores 0x42) and capture the mouse.
 void BlockingDialogOpen();
 // FUN_00474590 (cdecl) -- close the registered BlockingDialog, if any. While the letterbox is

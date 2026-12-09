@@ -5,33 +5,32 @@
 
 #include "LoadingScreen.h"
 
-#include "Core/FrameTick.h"   // TickMaterialAnimationPlayback
+#include "Core/FrameTick.h"
 #include "Core/RenderMgr.h"   // RenderMgrFrameReadyToDraw, the frame bracket
-#include "Common/Fonts/IDsStrings.h"         // GetIDsStringWWithRawFallback
+#include "Common/Fonts/IDsStrings.h"
 #include "Interface/Pages/Image.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/NNTextControl.h"
-#include "Interface/Controls/UIPulse.h"         // NNUIPulseIdleARGB
+#include "Interface/Controls/UIPulse.h"
 #include "Win3D.h"
-#include "Common/Graphics/OpenGL.h"     // Win3DSetPipelineClearColor
-#include "Win3DRenderables.h"   // UIOverlayPrepPipeline
+#include "Common/Graphics/OpenGL.h"
+#include "Win3DRenderables.h"
 
 #include "Common/INIReader.h"
-#include "Common/Timing.h"       // Timing
+#include "Common/Timing.h"
 #include "Resources/StringIDs.h"
 
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
-unsigned char g_LoadingScreenStarted = 0; // DAT_0067c3e0
-int g_LoadingScreenUpdateCount = 0;       // DAT_0067c3f4
-int g_LoadingScreenSkipCount = 0;         // DAT_0067c3f8
+unsigned char g_LoadingScreenStarted = 0;
+int g_LoadingScreenUpdateCount = 0;
+int g_LoadingScreenSkipCount = 0;
 
 // Variables local to this file.
 namespace
 {
-    // DAT_0067c3b8.
     CLoadingScreen g_LoadingScreen;
 } // namespace
 
@@ -49,14 +48,14 @@ CLoadingProgressBar::CLoadingProgressBar()
     Fraction = 0.0f;
 }
 
+// Retail: 0x00578e70
 CLoadingProgressBar::~CLoadingProgressBar()
 {
-    // FUN_00578e70.
 }
 
+// Retail: 0x00578b70
 bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00578b70 (RET 8).
     Vector textPosition = {-0.095f, 0.0192f, 0.0f};
     Text = CreateTextControl("LoadingProgressText", "PageHeader", &textPosition, nullptr, 0.2f,
                              0.04f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 1);
@@ -104,18 +103,18 @@ void CLoadingProgressBar::UpdateInactive()
     CWin3D::UpdateInactive();
 }
 
+// Retail: 0x00401e90
 void CLoadingProgressBar::Draw()
 {
-    // FUN_00401e90.
 }
 
 // ---------------------------------------------------------------------------------------
 // LoadingScreen
 // ---------------------------------------------------------------------------------------
 
+// Retail: 0x00579110
 CLoadingScreen::CLoadingScreen()
 {
-    // LAB_00579110.
     m_Screen = nullptr;
     m_BeginEnd = 1;
     g_LoadingScreenStarted = 0;
@@ -132,9 +131,9 @@ CLoadingScreen::~CLoadingScreen()
         delete m_Screen;
 }
 
+// Retail: 0x00578e90
 void CLoadingScreen::Refresh()
 {
-    // FUN_00578e90.
     if (m_Disabled != 0)
         return;
 
@@ -164,16 +163,16 @@ void CLoadingScreen::Refresh()
     }
 }
 
+// Retail: 0x00578f50
 void CLoadingScreen::Start()
 {
-    // LAB_00578f50.
     g_LoadingScreenStarted = 1;
     Update(-1.0f);
 }
 
+// Retail: 0x00578f70
 void CLoadingScreen::Update(float deltaSeconds)
 {
-    // FUN_00578f70 (RET 4).
     if (m_Disabled != 0)
         return;
     m_LastUpdateTicks = Timing::ReadTicks();
@@ -258,30 +257,30 @@ void CLoadingScreen::CreateProgressBar()
     bar->ClassName = "LoadingProgressBar";
 }
 
+// Retail: 0x00579170
 void LoadingScreenCreateProgressBar()
 {
-    // FUN_00579170.
     g_LoadingScreen.CreateProgressBar();
 }
 
+// Retail: 0x00579180
 void LoadingScreenRegister()
 {
-    // FUN_00579180.
     RegisterLoadingScreen(&g_LoadingScreen);
 }
 
+// Retail: 0x00579190
 void CLoadingScreen::Reset()
 {
-    // FUN_00579190.
     g_LoadingScreen.m_ResetTicks = Timing::ReadTicks();
     g_LoadingScreenStarted = 0;
     g_LoadingScreen.m_Clear = 0;
     g_LoadingScreen.m_ShowBar = 1;
 }
 
+// Retail: 0x005791c0
 void CLoadingScreen::Shutdown()
 {
-    // FUN_005791c0.
     if (g_LoadingScreen.m_Screen != nullptr)
         delete g_LoadingScreen.m_Screen;
     g_LoadingScreen.m_Screen = nullptr;
@@ -295,9 +294,9 @@ void CLoadingScreen::Shutdown()
     g_LoadingScreen.m_Disabled = 1;
 }
 
+// Retail: 0x00579220
 bool CLoadingScreen::SetImage(char const* path)
 {
-    // FUN_00579220 (cdecl).
     if (g_LoadingScreen.m_Screen != nullptr)
     {
         delete g_LoadingScreen.m_Screen;
@@ -309,9 +308,9 @@ bool CLoadingScreen::SetImage(char const* path)
     return false;
 }
 
+// Retail: 0x00579260
 void CLoadingScreen::ReleaseImage()
 {
-    // FUN_00579260.
     if (g_LoadingScreen.m_Screen != nullptr)
     {
         delete g_LoadingScreen.m_Screen;
@@ -319,9 +318,9 @@ void CLoadingScreen::ReleaseImage()
     }
 }
 
+// Retail: 0x00579280
 void CLoadingScreen::SetClear(unsigned char value)
 {
-    // FUN_00579280.
     g_LoadingScreen.m_Clear = value;
 }
 

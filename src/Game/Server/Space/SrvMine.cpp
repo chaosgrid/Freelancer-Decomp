@@ -9,12 +9,12 @@
 #include "Common/Hierarchy.h"
 #include "Server/StarSystem.h"   // StarSystem::explode
 #include "Common/CmnMisc.h"    // SUBOBJ_ID_*
-#include "Common/FLIDMaker.h"      // ID_String::IsEmpty
+#include "Common/FLIDMaker.h"
 #include "DALib/DALib.h"          // DALib::g_Engine (Mine::create)
 #include "EngBase/EngBase.h"      // IEngine +0x6c
 #include "../../../ThirdParty/IVP/ivp_physics/ivp_core.h"        // IVP_Core::Speed (+0xa4)
 #include "IVP/ivp_real_object.h" // IVP_Real_Object::core (+0x98)
-#include "IVP/ivp_controller.h"  // IVP_Event_Sim::delta_time
+#include "IVP/ivp_controller.h"
 #include "Common/Projectile.h"
 
 #include <cfloat>
@@ -39,8 +39,9 @@ CSrvMine::CSrvMine()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3440, entered on the CBase sub-object (+0xc).
+// Entered on the CBase sub-object (+0xc).
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3440
 CSrvMine::~CSrvMine()
 {
     // No null test on the phantom.
@@ -48,7 +49,7 @@ CSrvMine::~CSrvMine()
     m_Phantom = nullptr;
 }
 
-// LAB_06cf3400.
+// Retail: 0x06cf3400
 unsigned int CSrvMine::GetTypeBits() const
 {
     return OBJ_MINE;
@@ -63,8 +64,8 @@ CMine* CSrvMine::Cmine() const
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf34e0 -- vtable +0x164.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf34e0
 bool CSrvMine::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_MINE);
@@ -86,7 +87,8 @@ bool CSrvMine::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// .text:06d02cb0 -- the Mine vtable's +0x168.
+// The Mine vtable's +0x168.
+// Retail: 0x06d02cb0
 bool CSrvMine::Find(unsigned int const& id)
 {
     (void)id;
@@ -94,8 +96,8 @@ bool CSrvMine::Find(unsigned int const& id)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3560.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3560
 void CSrvMine::Arm()
 {
     // A seeking mine (seekDist +0x88 > 0) registers its controller and uses seekDist as the
@@ -137,8 +139,8 @@ void CSrvMine::Arm()
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf36a0 -- vtable +0x16c.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf36a0
 bool CSrvMine::Update(float dt)
 {
     if (!CSrvGameObject::Update(dt))
@@ -222,8 +224,8 @@ bool CSrvMine::Update(float dt)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf3870 -- vtable +0x158.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3870
 bool CSrvMine::Destroy(int kind, unsigned int objID)
 {
     // GameObject's destroy (FUN_06cee630); its result is not used.
@@ -262,8 +264,9 @@ bool CSrvMine::Destroy(int kind, unsigned int objID)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3990 -- CObjectCB slot 0 on the +0x70 sub-object.
+// CObjectCB slot 0 on the +0x70 sub-object.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3990
 void CSrvMine::Added(CObject* obj)
 {
     Archetype::CMineArchetype const* const arch =
@@ -293,8 +296,9 @@ void CSrvMine::Added(CObject* obj)
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06cf3a50 -- CObjectCB slot 1 on the +0x70 sub-object.
+// CObjectCB slot 1 on the +0x70 sub-object.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3a50
 void CSrvMine::Deleted(CObject* obj)
 {
     // Only a seeking mine counts intruders.
@@ -308,8 +312,9 @@ void CSrvMine::Deleted(CObject* obj)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf3aa0 -- PhySys::Controller slot 4 on +0x60.
+// PhySys::Controller slot 4 on +0x60.
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf3aa0
 void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
@@ -378,9 +383,10 @@ void CSrvMine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4230 -- vtable +0x17c (Mine and Guided).
+// Vtable +0x17c (Mine and Guided).
 // Any sub-object hit destroys the projectile (DamageList byte +0xc).
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4230
 void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
     (void)hit;
@@ -388,8 +394,9 @@ void CSrvMine::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 }
 
 // ---------------------------------------------------------------------------
-// LAB_06cf4240 -- vtable +0x180 (Mine and Guided).
+// Vtable +0x180 (Mine and Guided).
 // ---------------------------------------------------------------------------
+// Retail: 0x06cf4240
 void CSrvMine::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
     // A seeker munition (Munition+0x90 != 0) always kills.

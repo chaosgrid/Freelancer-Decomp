@@ -26,7 +26,7 @@
 #include "NeuroNet/NNMessaging.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNButtonControl.h"   // CNNButtonControl::MontageTile (+0x338)
-#include "Interface/Controls/ButtonMontage.h"     // FindButtonMontageTile (FUN_0055a360)
+#include "Interface/Controls/ButtonMontage.h"
 #include "Interface/Controls/NNStaticControl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Core/PerfOptions.h"
@@ -50,7 +50,6 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674a58.
     CHUD_Maneuvers* g_HUDManeuvers = nullptr;
 
     // LAB_004d75a0 / LAB_004d75c0 (static initializers): DAT_00674a18, DAT_00674a14.
@@ -156,9 +155,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004d9ca0
 bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
 {
-    // FUN_004d9ca0.
     for (unsigned i = 0; i < count; ++i)
     {
         if (this[i].Name != nullptr && _stricmp(key, this[i].Name) == 0)
@@ -170,14 +169,15 @@ bool HUDNamedValue::Lookup(char const* key, int* outValue, unsigned count) const
     return false;
 }
 
+// Retail: 0x00674a58
 CHUD_Maneuvers* GetHUDManeuvers()
 {
     return g_HUDManeuvers;
 }
 
+// Retail: 0x004d75e0
 CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
 {
-    // FUN_004d75e0.
     g_HUDManeuvers = this;
 
     while (reader.ReadValue())
@@ -225,7 +225,7 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     m_TrailField14 = 0.0f;
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
-    m_TrailDistance = 100.0f;                    // DAT_005d828c
+    m_TrailDistance = 100.0f;
     m_TabMeshReset = 1;
 }
 
@@ -240,14 +240,14 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
     // FUN_004d7b50 (this = the WinControl face).
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
-    Vector const framePos = {0.0f, 0.176f, -0.5f};          // 0x3e343958, 0xbf000000
+    Vector const framePos = {0.0f, 0.176f, -0.5f};
     m_Frame = CreateStaticControl("ManeuverFrame", "Interface\\HUD\\HUD_maneuverbox9.cmp", &framePos,
                                 nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     m_FrameButtonCount = 9;
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The first four elements, whatever the vector holds (no size check, as in retail).
-    Vector const buttonHalf = {0.014f, 0.014f, 0.0f};        // 0x3c656042
+    Vector const buttonHalf = {0.014f, 0.014f, 0.0f};
     for (int i = 0; i < 4; ++i)
     {
         char buttonName[0x64];
@@ -264,13 +264,13 @@ bool CHUD_Maneuvers::Create(CWin3D* newParent, void* data)
         button->Hide();
     }
 
-    Vector const tabPos = {0.0f, 0.292f, -1.0f};             // 0x3e958106, 0xbf800000
+    Vector const tabPos = {0.0f, 0.292f, -1.0f};
     m_Tab = CreateStaticControl("ManeuverTab", "Interface\\Baseside\\CITY_maneuvertab1.cmp", &tabPos,
                               nullptr, &zero, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, &zero);
     m_Tab->Hide();
     WinControlHalfExtentsFromMesh(&m_TabHalfExtents, &m_Tab->GetMeshHolder());
 
-    Vector const cruisePos = {0.0f, 0.297f, 0.0f};           // 0x3e981062
+    Vector const cruisePos = {0.0f, 0.297f, 0.0f};
     m_CruiseButton = CreateButtonControl("ManeuverCruiseButton", "interface\\HUD\\hud_mnvrwarp.3db",
                                        nullptr, "ui_select_item", nullptr, &cruisePos, nullptr,
                                        &buttonHalf, 0, 1, 0, 0, IDS_TIP_CRUISE, 0, USER_CRUISE);
@@ -331,9 +331,9 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         // Trail closer; the unrounded difference is compared.
         if (current == BEHAVIOR_TRAIL)
         {
-            double const closer = (double)m_TrailDistance - 20.0;   // DAT_005d8290
+            double const closer = (double)m_TrailDistance - 20.0;
             m_TrailDistance = (float)closer;
-            if (closer < 20.0)                                                // DAT_005d8284
+            if (closer < 20.0)
                 m_TrailDistance = 20.0f;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
@@ -345,7 +345,7 @@ bool CHUD_Maneuvers::OnEvent(unsigned msgID)
         {
             double const farther = 20.0 + (double)m_TrailDistance;
             m_TrailDistance = (float)farther;
-            if (farther > 2000.0)                                             // DAT_005d8288
+            if (farther > 2000.0)
                 m_TrailDistance = 2000.0f;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, m_TrailDistance);
         }
@@ -600,7 +600,7 @@ void CHUD_Maneuvers::Draw()
 bool CHUD_Maneuvers::HitTest(Vector const* ray)
 {
     // LAB_004d9820 (this = the WinControl face).
-    if (CWinControl::HitTest(ray))               // FUN_005a0340
+    if (CWinControl::HitTest(ray))
         return true;
     Transform xform;
     ControlBoxTransform(m_Tab, &xform);
@@ -632,9 +632,9 @@ intptr_t CHUD_Maneuvers::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x004d88f0
 void CHUD_Maneuvers::UpdateButtons()
 {
-    // FUN_004d88f0.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
@@ -723,7 +723,7 @@ void CHUD_Maneuvers::UpdateButtons()
         CWinControl* const button = m_Buttons[i];
         if (!button->HasFlag(WIN3D_VISIBLE))
             continue;
-        Vector const pos = {x, 0.1777f, 0.5f};    // 0x3e35f6fd, 0x3f000000
+        Vector const pos = {x, 0.1777f, 0.5f};
         button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);
         x = x + 0.04f;
     }
@@ -731,9 +731,9 @@ void CHUD_Maneuvers::UpdateButtons()
     UpdateTabAndCruise(current);
 }
 
+// Retail: 0x004d8bf0
 void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
 {
-    // FUN_004d8bf0.
     if (behaviorID != BEHAVIOR_FREE_FLIGHT && behaviorID != BEHAVIOR_GOTO && behaviorID != BEHAVIOR_TRAIL && behaviorID != BEHAVIOR_EVADE &&
         behaviorID != BEHAVIOR_DOCK)
     {
@@ -762,7 +762,7 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     }
 
     offset.x = offset.x + offset.x;
-    offset.y = 0.294f;                          // 0x3e966cf5
+    offset.y = 0.294f;
     offset.z = -1.0f;
     m_Tab->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
 
@@ -772,15 +772,15 @@ void CHUD_Maneuvers::UpdateTabAndCruise(int behaviorID)
     if (behaviorID != BEHAVIOR_GOTO && behaviorID != BEHAVIOR_FREE_FLIGHT && behaviorID != BEHAVIOR_DOCK)
         offset.x = offset.x - 0.032f;
 
-    offset.y = 0.297f;                          // 0x3e981062
+    offset.y = 0.297f;
     offset.z = 0.0f;
     m_CruiseButton->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&offset), 0);
     m_CruiseButton->SetProperty(WIN_PROP_LIT, GetPlayerEngineCruiseActive() ? 1u : 0u, 0);
 }
 
+// Retail: 0x004d8e20
 bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
 {
-    // FUN_004d8e20.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;
@@ -873,28 +873,28 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
             target->GetType(type);
             float factor = 1.0f;
             if ((type & (OBJ_FIGHTER | OBJ_FREIGHTER)) != 0)
-                factor = 5.0f;                                     // DAT_005d8464
+                factor = 5.0f;
             else if ((type & (OBJ_GUNBOAT | OBJ_TRANSPORT)) != 0)
-                factor = 2.0f;                                     // DAT_005d55b4
+                factor = 2.0f;
             else if ((type & (OBJ_CRUISER | OBJ_CAPITAL | OBJ_MINING)) != 0)
-                factor = 1.0f;                                     // DAT_005c75dc
+                factor = 1.0f;
             else if ((type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
-                factor = 0.5f;                                     // DAT_005c75e0
+                factor = 0.5f;
             else if ((type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-                factor = 1.0f;                                     // DAT_005c75dc
+                factor = 1.0f;
             double const range = (double)factor * (double)radius;
             op.ArrivalRange = (float)range;
-            if (range < 100.0)                                     // DAT_005ca320
+            if (range < 100.0)
                 op.ArrivalRange = 100.0f;
             if (type == OBJ_WAYPOINT)
                 op.ArrivalRange = 100.0f;
             else if (type == OBJ_TRADELANE_RING)
-                op.ArrivalRange = 750.0f;                              // 0x443b8000
+                op.ArrivalRange = 750.0f;
         }
         else
         {
             op.GotoKind = GOTO_KIND_POINT;
-            op.ArrivalRange = 500.0f;                                  // 0x43fa0000
+            op.ArrivalRange = 500.0f;
             Vector point;
             PointAlongShipZ(ship, -100000.0f, &point);
             op.Destination = point;
@@ -978,9 +978,9 @@ bool CHUD_Maneuvers::RequestManeuver(int behaviorID, bool flag)
     return result;
 }
 
+// Retail: 0x004d9470
 void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
 {
-    // FUN_004d9470.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return;
@@ -1012,7 +1012,7 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         RequestManeuver(maneuver->BehaviorID, false);
         if (maneuver->BehaviorID == BEHAVIOR_TRAIL)
         {
-            m_TrailDistance = 100.0f;              // DAT_005d828c
+            m_TrailDistance = 100.0f;
             m_TrailField14 = 0.0f;
         }
         return;
@@ -1023,9 +1023,9 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         QueueManeuverVoice(MANEUVER_VOICE_TRADE_LANE_DISRUPTED);
 }
 
+// Retail: 0x004d95b0
 void CHUD_Maneuvers::SetFrameButtonCount(int count)
 {
-    // FUN_004d95b0.
     if (count == -1)
     {
         // Count the maneuvers the manager does not refuse.
@@ -1052,19 +1052,19 @@ void CHUD_Maneuvers::SetFrameButtonCount(int count)
     WinControlHalfExtentsFromMesh(&m_FrameHalfExtents, &m_Frame->GetMeshHolder());
 
     // The frame box grows (x1.1, y2.5); this window's own box and hit offset are fixed.
-    m_FrameHalfExtents.y = m_FrameHalfExtents.y * 2.5f;     // DAT_005d74c8
-    HalfExtents.x = 0.174f;                               // 0x3e322d0e
-    m_FrameHalfExtents.x = m_FrameHalfExtents.x * 1.1f;     // DAT_005d8468
-    HalfExtents.y = 0.036f;                               // 0x3d1374bc
+    m_FrameHalfExtents.y = m_FrameHalfExtents.y * 2.5f;
+    HalfExtents.x = 0.174f;
+    m_FrameHalfExtents.x = m_FrameHalfExtents.x * 1.1f;
+    HalfExtents.y = 0.036f;
     HalfExtents.z = 0.0f;
-    m_HitOffset.x = 0.002f;                                 // 0x3b03126f
-    m_HitOffset.y = 0.351f;                                 // 0x3eb3b646
+    m_HitOffset.x = 0.002f;
+    m_HitOffset.y = 0.351f;
     m_HitOffset.z = 0.0f;
 }
 
+// Retail: 0x004d9750
 bool CHUD_Maneuvers::IsTargetTradeLaneDisrupted()
 {
-    // FUN_004d9750.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
         return false;

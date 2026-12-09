@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include <cstddef>
 #include "Common/CliArch.h"
 
@@ -32,19 +32,19 @@ struct CMeshHolder
     virtual ~CMeshHolder(); // FUN_00420d10; scalar deleting wrapper LAB_00420d20
 
 
-    InstanceIndex EngineInstance = INVALID_INSTANCE_INDEX;   // +0x04
+    InstanceIndex EngineInstance = INVALID_INSTANCE_INDEX;
 protected:
-    Archetype::CliMaterialEntry* m_MaterialEntry = nullptr;    // +0x08
-    Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr; // +0x0c
+    Archetype::CliMaterialEntry* m_MaterialEntry = nullptr;
+    Archetype::CliMaterialEntry* m_AuxMaterialEntry = nullptr;
 
 public:
     // FUN_00420d40 itself: the four stores and nothing else.
     void Construct();
 
-    // FUN_00420d60 — instance bound?
+    // Instance bound?
     bool HasInstance() const;
 
-    // FUN_00420f70 — destroy the instance and release both material-cache slots.
+    // Destroy the instance and release both material-cache slots.
     void Release();
 
     // FUN_00420dd0 (thiscall on the holder, RET 8) - open Path as a DALib::g_Data FileSystem,
@@ -121,14 +121,14 @@ private:
     void AnalyzeBoundInstance();
 
 
-    int m_AnimOrArchIndex = -1;                             // +0x10
-    float m_UserFloats[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f}; // +0x14..+0x24 (FUN_00492250)
+    int m_AnimOrArchIndex = -1;
+    float m_UserFloats[5] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
 
 public:
     // FUN_00420d40 + the inlined Object3D part — construct an empty holder.
     void Construct();
 
-    // FUN_0059eee0 — close the animation script, then release a bound mesh holder.
+    // Close the animation script, then release a bound mesh holder.
     void ReleaseWithAnim();
 
     // FUN_004a1af0 (thiscall on the holder, RET 4) - the RGBA byte quad at Rgba scaled by 1/255
@@ -149,7 +149,7 @@ public:
     // false path.
     bool QueryAABB(ClientMeshAABB* outAABB);
 
-    // FUN_0059efa0 — thiscall on the holder (its instance at +0x04). bDepthTested non-zero: ZFUNC
+    // Thiscall on the holder (its instance at +0x04). bDepthTested non-zero: ZFUNC
     // LESSEQUAL with z write off; zero: ZFUNC ALWAYS with z write on (RS 0x17 / 0x0e, not restored).
     void SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested, float scale,
                                    unsigned long flags);
@@ -167,9 +167,9 @@ struct ClientMeshAABB
 // material-cache entries -- alive until the Win3D manager shuts down.
 struct Win3DModelCacheEntry
 {
-    ArchetypeIndex ArchHandle;                          // +0x00
-    Archetype::CliMaterialEntry* MaterialEntry;        // +0x04
-    Archetype::CliMaterialEntry* AuxMaterialEntry;     // +0x08
+    ArchetypeIndex ArchHandle;
+    Archetype::CliMaterialEntry* MaterialEntry;
+    Archetype::CliMaterialEntry* AuxMaterialEntry;
 };
 
 // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8) -- preload Path into the model cache.

@@ -4,24 +4,24 @@
 // The goto and dock guides are in GotoGuides.cpp, the patrol guide in PatrolGuides.cpp; the
 // classes are in GuidesInternal.h.
 //
-// Retail: Content.dll, TU37 (06f05d00-06f0e000).
+// Retail: Content.dll.
 
 #include "Guides.h"
 #include "GuidesInternal.h"
-#include "Bases/BaseDB.h"               // FindContentBaseInfo (CGuideDesc::FindTargetBase)
+#include "Bases/BaseDB.h"
 #include "NPCs/ContentShipBase.h"         // CContentShipBase directive list
-#include "SpaceSupport/DockQueues.h"           // GetShipDockingTarget, CollectFormationMembers
-#include "Missions/MissionObject.h"        // NNPathLeg, MissionDirectiveList
+#include "SpaceSupport/DockQueues.h"
+#include "Missions/MissionObject.h"
 #include "Missions/MissionObjList.h"       // CreateObjListDirective and the directive setters
-#include "NPCs/ContentNpcShip.h"              // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"
 #include "SpaceSupport/SpacePaths.h"           // BuildNNPath, BuildPathDirectives, the wander helpers
 #include "Universe/SystemInfo.h"
 #include "Core/StaticIDs.h"     // TU37's 16 static-init thunks 06f05d00-06f05ee0
-#include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
+#include "Core/ContentInternal.h"
 #include "Core/RandomIndex.h"
-#include "Common/FLIDMaker.h"            // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
-#include "Server/Pub.h"        // pub::GetNicknameId, pub::SpaceObj, pub::Zone
+#include "Server/Pub.h"
 
 #include <cmath>
 #include <cstdint>
@@ -45,7 +45,8 @@ float g_WanderObstacleRange = 150.0f;
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f0bb80 (cdecl): *Out = A + B.
+    // *Out = A + B.
+    // Retail: 0x06f0bb80
     Vector Add(Vector const& a, Vector const& b)
     {
         Vector out;
@@ -60,11 +61,11 @@ namespace
 Vector GetShipPosition(CContentNpcShip* ship)
 {
     Vector position;
-    ship->GetPosition(&position);                                       // FUN_06eb70f0
+    ship->GetPosition(&position);
     return position;
 }
 
-// FUN_06f0de80.
+// Retail: 0x06f0de80
 void AssignDirective(CObjListDirective** slot, CObjListDirective* newObject)
 {
     if (*slot == newObject)
@@ -87,7 +88,8 @@ void IssueOnlyDirective(CContentNpcShip* ship, CObjListDirective* directive)
     ship->RestartDirectives();
 }
 
-// FUN_06f07a80. Any other non-empty name (compared against DAT_06fb572c "") gives 1.
+// Any other non-empty name (compared against DAT_06fb572c "") gives 1.
+// Retail: 0x06f07a80
 int __cdecl ParseGuideBehavior(char const* name)
 {
     if (strcmp(name, "trade") == 0)
@@ -125,8 +127,9 @@ CMbGotoGuide::CMbGotoGuide()
 // (FUN_06ecfe80), the head freed, then the base vptr.
 CMbGotoGuide::~CMbGotoGuide() = default;
 
-// FUN_06f07c30. The float values are read 3, 2, 1 and 6, 5, 4 (the order
+// The float values are read 3, 2, 1 and 6, 5, 4 (the order
 // does not matter: get_value_float has no side effect on the reader's position).
+// Retail: 0x06f07c30
 void CMbGotoGuide::Parse(INIReader* reader)
 {
     TargetName = reader->GetValueString(0);
@@ -150,8 +153,9 @@ void CMbGotoGuide::Parse(INIReader* reader)
         Priority = 0;
 }
 
-// FUN_06f0a030. Values 2, 1, 3 are read in that order (no side effect).
+// Values 2, 1, 3 are read in that order (no side effect).
 // Destination (+0x130) is left as the ctor left it (not written).
+// Retail: 0x06f0a030
 void CMbDockGuide::Parse(INIReader* reader)
 {
     TargetName = reader->GetValueString(0);                         // FUN_06ea9f40 clamp
@@ -204,7 +208,7 @@ void __cdecl LoadMetaBehavior(INIReader* reader, std::list<CMetaBehavior*>* list
         behavior->Type = type;
         behavior->Line = reader->GetLinePtr();
         behavior->Parse(reader);
-        list->push_back(behavior);                                     // FUN_06f1e390
+        list->push_back(behavior);
         behavior->AddRef();
         created->Release();
     }
@@ -270,15 +274,15 @@ bool __cdecl CreateGuide(CGuideDescBase* desc, CContentGuide** inOutGuide)
 CTargetGuide::CTargetGuide(CGuideDesc const* desc)
     : CContentGuide(desc)
 {
-    desc->GetTargets(&m_OriginID, &m_DestinationID, &m_OriginBase, &m_DestinationBase);   // FUN_06f062d0
+    desc->GetTargets(&m_OriginID, &m_DestinationID, &m_OriginBase, &m_DestinationBase);
 }
 
-// 06ebf720.
+// Retail: 0x06ebf720
 void CTargetGuide::Reset()
 {
 }
 
-// LAB_06f068f0.
+// Retail: 0x06f068f0
 void CTargetGuide::GetTargets(unsigned int* outID1, unsigned int* outID2,
                               CContentBase** outBase1, CContentBase** outBase2)
 {
@@ -292,7 +296,7 @@ void CTargetGuide::GetTargets(unsigned int* outID1, unsigned int* outID2,
     *outBase2 = m_DestinationBase;
 }
 
-// LAB_06f068d0.
+// Retail: 0x06f068d0
 void CTargetGuide::SwapTargets()
 {
     unsigned int const id1 = m_OriginID;
@@ -308,7 +312,7 @@ void CTargetGuide::SwapTargets()
 void CTargetGuide::IssueDelayDirective()
 {
     RefHandle<CObjListDirective> directive;
-    CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);                      // FUN_06f24870
+    CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
     int const seconds = RandomIndex(11) + 20;
     CObjListDelay* delay = static_cast<CObjListDelay*>(directive.Pointer);
     delay->SetDelay((float)(long long)seconds);
@@ -316,7 +320,8 @@ void CTargetGuide::IssueDelayDirective()
     IssueOnlyDirective(m_Ship, directive);
 }
 
-// FUN_06f069c0: factory 0x15 without a setter.
+// Factory 0x15 without a setter.
+// Retail: 0x06f069c0
 void CTargetGuide::IssueLaunchDirective()
 {
     RefHandle<CObjListDirective> directive;
@@ -325,22 +330,23 @@ void CTargetGuide::IssueLaunchDirective()
     IssueOnlyDirective(m_Ship, directive);
 }
 
-// FUN_06f06920.
+// Retail: 0x06f06920
 void CTargetGuide::IssueDockDirective()
 {
     RefHandle<CObjListDirective> directive;
     CreateObjListDirective(OBJLIST_DOCK, &directive.Pointer);
-    unsigned int const zero = 0;                                        // DAT_06fb80e4
+    unsigned int const zero = 0;
     CObjListDock* dock = static_cast<CObjListDock*>(directive.Pointer);
-    dock->SetTarget(&m_DestinationID, &zero);                                 // FUN_06f276f0
+    dock->SetTarget(&m_DestinationID, &zero);
     dock->Op.Priority = 1;
     IssueOnlyDirective(m_Ship, directive);
 }
 
-// LAB_06f06b20. The two squared distances are rounded to float before the compare; the
+// The two squared distances are rounded to float before the compare; the
 // first target wins only when strictly nearer (not on NaN). The directive
 // list is built for the nearer target (Range 2500, flags 1) only to read its first directive;
 // taking the first target swaps the targets. The list is released afterwards.
+// Retail: 0x06f06b20
 bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinationType& outType,
                                           Vector& outPosition, unsigned int& outParam,
                                           float& outFloat)
@@ -351,19 +357,19 @@ bool CTargetGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestina
     Vector position1;
     Matrix orientation;
     pub::SpaceObj::GetLocation(m_OriginID, position1, orientation);
-    Vector const delta1 = SubtractVectors(GetShipPosition(m_Ship), position1);   // 06f06b81
+    Vector const delta1 = SubtractVectors(GetShipPosition(m_Ship), position1);
     float const distance1 = (float)(
         ((double)delta1.z * delta1.z + (double)delta1.y * delta1.y) +
         (double)delta1.x * delta1.x);
 
     Vector position2;
     pub::SpaceObj::GetLocation(m_DestinationID, position2, orientation);
-    Vector const delta2 = SubtractVectors(GetShipPosition(m_Ship), position2);   // 06f06bd1
+    Vector const delta2 = SubtractVectors(GetShipPosition(m_Ship), position2);
     float const distance2 = (float)(
         ((double)delta2.z * delta2.z + (double)delta2.y * delta2.y) +
         (double)delta2.x * delta2.x);
 
-    MissionDirectiveList directives;                                   // FUN_06f93460
+    MissionDirectiveList directives;
     float const range = 2500.0f;
     if (distance1 < distance2)
     {
@@ -419,7 +425,7 @@ CNothingGuide::CNothingGuide(CGuideDesc const* desc)
 {
     CObjListDelay* delay = new CObjListDelay();
     AssignDirective(&m_DelayDirective.Pointer, delay);
-    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->SetDelay(10000.0f);    // 0x461c4000
+    static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->SetDelay(10000.0f);
     static_cast<CObjListDelay*>(m_DelayDirective.Pointer)->Op.Priority = 1;
 }
 
@@ -433,19 +439,19 @@ CNothingGuide::CNothingGuide(CNothingGuide const& other)
 // FUN_06f06e00: +0x24 released when set and cleared (the member's destructor).
 CNothingGuide::~CNothingGuide() = default;
 
-// FUN_06f06ed0.
+// Retail: 0x06f06ed0
 CContentGuide* CNothingGuide::Clone()
 {
     return new CNothingGuide(*this);
 }
 
-// FUN_06f06fa0.
+// Retail: 0x06f06fa0
 void CNothingGuide::Start()
 {
     IssueOnlyDirective(m_Ship, m_DelayDirective);
 }
 
-// LAB_06f0af30.
+// Retail: 0x06f0af30
 void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
     (void)completedBehavior;
@@ -457,7 +463,7 @@ void CNothingGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 // Routes (06fb839c / 06fb8384)
 // ---------------------------------------------------------------------------------------
 
-// LAB_06f070f0 (RET 8).
+// Retail: 0x06f070f0
 int CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
 {
     (void)msgID;
@@ -465,32 +471,33 @@ int CGuideRoute::HandleEvent(pub::Controller::Message msgID, void const* parms)
     return GetStatus();
 }
 
-// LAB_06f07100 (RET 4).
+// Retail: 0x06f07100
 void CGuideRoute::SetShip(CContentNpcShip* inShip)
 {
     m_Ship = inShip;
 }
 
-// LAB_06f07750.
+// Retail: 0x06f07750
 CGuideRoute* CTradeRoute::Clone()
 {
     CTradeRoute* copy = new CTradeRoute(*this);
     return copy;
 }
 
-// 06ee9e10.
+// Retail: 0x06ee9e10
 int CTradeRoute::GetType()
 {
     return GUIDE_ROUTE_TRADE;
 }
 
-// LAB_06f07110.
+// Retail: 0x06f07110
 int CTradeRoute::GetStatus()
 {
     return m_State == TRADE_ROUTE_DONE ? GUIDE_ROUTE_FINISHED : GUIDE_ROUTE_BUSY;
 }
 
-// LAB_06f077b0 (RET 4). As retail, a State above 4 spins the loop forever.
+// As retail, a State above 4 spins the loop forever.
+// Retail: 0x06f077b0
 int CTradeRoute::Update(std::list<CObjListDirective*>* out)
 {
     for (;;)
@@ -550,16 +557,16 @@ int CTradeRoute::Update(std::list<CObjListDirective*>* out)
     }
 }
 
-// FUN_06f07950.
+// Retail: 0x06f07950
 bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 {
     std::vector<CContentShipBase*> members;
-    CollectFormationMembers(&members, m_Ship->GetFormationID());               // FUN_06f66220
+    CollectFormationMembers(&members, m_Ship->GetFormationID());
     for (std::vector<CContentShipBase*>::iterator it = members.begin(); it != members.end(); ++it)
     {
         if ((*it)->SpaceObjID == m_Ship->SpaceObjID)
             continue;
-        if (!(*it)->IsInTradeLane())                                      // FUN_06f57710
+        if (!(*it)->IsInTradeLane())
             continue;
         RefHandle<CObjListDirective> directive;
         CreateObjListDirective(OBJLIST_DELAY, &directive.Pointer);
@@ -577,8 +584,9 @@ bool CTradeRoute::AddFormationWaitDirective(std::list<CObjListDirective*>* out)
 // Type 2: trade (06fb8330)
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f06fe0. The route (0x20): Ship = Desc->Ship, State 0, Center =
+// The route (0x20): Ship = Desc->Ship, State 0, Center =
 // the GetRadius centre of m_DestinationID, Range = its radius + DAT_06fb83b4 (3000), +0x1c = 0.
+// Retail: 0x06f06fe0
 CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     : CTargetGuide(desc)
     , m_TradeGood(desc->TradeGood)
@@ -606,18 +614,19 @@ CTradeGuide::CTradeGuide(CTradeGuide const& other)
 
 CTradeGuide::~CTradeGuide()
 {
-    delete m_Route;                                                       // FUN_06fa8fe0
+    delete m_Route;
 }
 
-// FUN_06f07180.
+// Retail: 0x06f07180
 CContentGuide* CTradeGuide::Clone()
 {
     return new CTradeGuide(*this);
 }
 
-// FUN_06f07240. Retail also builds an outer local directive list that nothing fills and tears
+// Retail also builds an outer local directive list that nothing fills and tears
 // it down on the way out; the port keeps it as the same local. A State above 3 spins the loop
 // as in retail.
+// Retail: 0x06f07240
 void CTradeGuide::Start()
 {
     MissionDirectiveList unusedDirectives;
@@ -633,7 +642,7 @@ void CTradeGuide::Start()
                 m_State = TRADE_GUIDE_DOCK;
                 continue;
             }
-            m_Ship->SetDirectives(&next.Items, 0);                        // FUN_06f57840
+            m_Ship->SetDirectives(&next.Items, 0);
             return;
         }
         case TRADE_GUIDE_DOCK:
@@ -645,7 +654,7 @@ void CTradeGuide::Start()
             unsigned int const shipID = m_Ship->SpaceObjID;
             unsigned int dockTarget;
             int dockIndex;
-            if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))   // FUN_06f6eca0
+            if (GetShipDockingTarget(&shipID, &dockTarget, &dockIndex, nullptr))
             {
                 IssueDelayDirective();
                 m_State = TRADE_GUIDE_LAUNCH;
@@ -666,13 +675,13 @@ void CTradeGuide::Start()
     }
 }
 
-// LAB_06f061a0: +0x24 = 0.
+// Retail: 0x06f061a0
 void CTradeGuide::Reset()
 {
     m_State = TRADE_GUIDE_ROUTE;
 }
 
-// LAB_06f0af30.
+// Retail: 0x06f0af30
 void CTradeGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
     (void)completedBehavior;
@@ -680,28 +689,29 @@ void CTradeGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
     Start();
 }
 
-// LAB_06f07120.
+// Retail: 0x06f07120
 void CTradeGuide::SetShip(CContentNpcShip* inShip)
 {
     m_Ship = inShip;
     m_Route->SetShip(inShip);
 }
 
-// LAB_06f07140.
+// Retail: 0x06f07140
 unsigned int CTradeGuide::GetTradeGood()
 {
     return m_TradeGood;
 }
 
-// LAB_06f07150.
+// Retail: 0x06f07150
 unsigned int CTradeGuide::GetReturnGood()
 {
     return m_ReturnGood;
 }
 
-// LAB_06f076c0: goods and targets swapped; the route aims at the new
+// Goods and targets swapped; the route aims at the new
 // m_DestinationID: Center = its GetLocation position (the GetRadius centre is fetched and unused),
 // Range = its radius + 3000, State 0.
+// Retail: 0x06f076c0
 void CTradeGuide::SwapTargets()
 {
     unsigned int const good = m_TradeGood;
@@ -715,7 +725,7 @@ void CTradeGuide::SwapTargets()
     float radius;
     Vector radiusCenter;
     pub::SpaceObj::GetRadius(m_DestinationID, radius, radiusCenter);
-    m_Route->m_Range = radius + 3000.0f;                                    // DAT_06fb83b4
+    m_Route->m_Range = radius + 3000.0f;
     m_Route->m_Center = position;
     m_Route->m_State = 0;
 }
@@ -731,7 +741,7 @@ bool CTradeGuide::RequestFleeDestination(pub::AI::CContentCallback::FleeDestinat
                                          Vector& outPosition, unsigned int& outParam,
                                          float& outFloat)
 {
-    std::list<NNPathLeg> legs;                                         // FUN_06f93640
+    std::list<NNPathLeg> legs;
     Vector const shipPosition = GetShipPosition(m_Ship);
     Vector targetPosition;
     Matrix orientation;
@@ -807,19 +817,19 @@ CWanderGuide::CWanderGuide(CWanderGuide const& other)
 // FUN_06f0b300: +0x28 released when set and cleared (the member's destructor).
 CWanderGuide::~CWanderGuide() = default;
 
-// FUN_06f0b350.
+// Retail: 0x06f0b350
 CContentGuide* CWanderGuide::Clone()
 {
     return new CWanderGuide(*this);
 }
 
-// LAB_06f061a0: +0x24 = 0.
+// Retail: 0x06f061a0
 void CWanderGuide::Reset()
 {
     m_State = 0;
 }
 
-// LAB_06f0af30.
+// Retail: 0x06f0af30
 void CWanderGuide::OnDirectivesDone(int completedBehavior, int directiveResult)
 {
     (void)completedBehavior;
@@ -850,23 +860,23 @@ void CWanderGuide::Start()
     Vector obstacle;
     if (FindObstacleCenter(system->GetSystemID(), shipPosition, g_WanderObstacleRange, &obstacle))
     {
-        Vector away = SubtractVectors(shipPosition, obstacle);         // 06f0b4a5
-        double const length = std::sqrt(                                // FUN_06f0bb50
+        Vector away = SubtractVectors(shipPosition, obstacle);
+        double const length = std::sqrt(
             ((double)away.x * away.x + (double)away.y * away.y) +
             (double)away.z * away.z);
         double const inverse = 1.0 / length;
         double const x = away.x * inverse;
         away.y = (float)(away.y * inverse);
         away.z = (float)(away.z * inverse);
-        away.x = (float)(x * 200.0);                         // DAT_06fb8578
+        away.x = (float)(x * 200.0);
         away.y = (float)((double)away.y * 200.0);
         away.z = (float)((double)away.z * 200.0);
 
         RefHandle<CObjListDirective> newObject;
         CreateObjListDirective(OBJLIST_GOTO_VEC, &newObject.Pointer);
-        Vector const destination = Add(shipPosition, away);             // FUN_06f0bb80
+        Vector const destination = Add(shipPosition, away);
         CObjListGotoVec* objListGotoVec = static_cast<CObjListGotoVec*>(newObject.Pointer);
-        objListGotoVec->SetDestination(&destination, 100.0f, -1.0f, 0, false, false);   // FUN_06f26460
+        objListGotoVec->SetDestination(&destination, 100.0f, -1.0f, 0, false, false);
         objListGotoVec->Op.GotoCruise = 0;
         objListGotoVec->Op.GotoNoCruise = 1;
         objListGotoVec->Op.FlyThrough = 1;
@@ -881,7 +891,7 @@ void CWanderGuide::Start()
     center.y = m_Height;
     center.z = shipPosition.z;
     Vector points[16];
-    PickPointsAround(&center, &m_MinRange, m_MaxRange, points);             // FUN_06f61430
+    PickPointsAround(&center, &m_MinRange, m_MaxRange, points);
 
     std::vector<int> used;
     used.reserve(16);
@@ -906,7 +916,7 @@ void CWanderGuide::Start()
             ++index;
         }
         index &= 0xf;
-        used.push_back(index);                                          // FUN_06eb5770
+        used.push_back(index);
 
         if (m_Zone != nullptr && !(pub::Zone::ClassifyPoint(*m_Zone, points[index]) < 1.0f))
             continue;
@@ -961,7 +971,7 @@ void CWanderGuide::Start()
                 ((double)toward.z * toward.z + (double)toward.y * toward.y) +
                 (double)toward.x * toward.x;
             Vector target;
-            if (!(lengthSquared > 1000000.0))                           // DAT_06fb8570
+            if (!(lengthSquared > 1000000.0))
             {
                 target = zonePosition;
             }
@@ -971,7 +981,7 @@ void CWanderGuide::Start()
                 double const x = toward.x * inverse;
                 toward.y = (float)(toward.y * inverse);
                 toward.z = (float)(toward.z * inverse);
-                toward.x = (float)(x * 1000.0);              // DAT_06fb856c
+                toward.x = (float)(x * 1000.0);
                 toward.y = (float)((double)toward.y * 1000.0);
                 double const z = (double)toward.z * 1000.0;
                 toward.z = (float)z;
@@ -1006,7 +1016,7 @@ void CGuideDesc::SetTargets(unsigned int const* id1, unsigned int const* id2,
     DestinationBase = FindTargetBase(id2, *classIDs, rep);
 }
 
-// FUN_06f06300 (RET 0x18).
+// Retail: 0x06f06300
 CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
                                          std::vector<unsigned int> classIDs, int const* rep)
 {
@@ -1027,11 +1037,11 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
         std::vector<unsigned int> candidates;
         candidates.reserve(count);
         for (unsigned int index = 0; index < count; ++index)
-            candidates.push_back(bases[index]);                                 // FUN_06f937c0
+            candidates.push_back(bases[index]);
         while (!candidates.empty() && baseID == 0)
         {
             int const pick = RandomIndex((int)candidates.size());
-            if (IsBaseOfAffiliation(rep, &candidates[(size_t)pick]))  // FUN_06f6cb60
+            if (IsBaseOfAffiliation(rep, &candidates[(size_t)pick]))
                 baseID = candidates[(size_t)pick];
             else
                 candidates.erase(candidates.begin() + pick);
@@ -1041,5 +1051,5 @@ CContentBase* CGuideDesc::FindTargetBase(unsigned int const* objectID,
     {
         pub::SpaceObj::GetDockingTarget(*objectID, baseID);
     }
-    return FindContentBaseInfo(&baseID);                                        // FUN_06eac0c0
+    return FindContentBaseInfo(&baseID);
 }

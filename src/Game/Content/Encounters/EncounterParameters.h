@@ -9,7 +9,7 @@
 
 #pragma once
 
-#include "Common/FLIDMaker.h"                  // ID_String
+#include "Common/FLIDMaker.h"
 #include "Common/WeightedVector.h"     // weighted_vector<unsigned int>
 
 #include <list>
@@ -37,7 +37,7 @@ struct EncounterPermutationEntry
 // weight); copy FUN_06efa740, dtor = the vector.
 struct EncounterPermutation
 {
-    std::vector<EncounterPermutationEntry> Entries;   // +0x04
+    std::vector<EncounterPermutationEntry> Entries;
     float Weight;                                      // +0x10 (float) value 1
 };
 
@@ -128,14 +128,13 @@ struct EncounterFormation
     int TimesCreated;                     // +0x78 0; FUN_06ef52d0 zeroes it on a reroll
     int Longevity;                      // +0x7c value 0 (24)
 
-    // FUN_06ef5b50 (RET 4).
     explicit EncounterFormation(INIReader* reader);
 
-    // FUN_06ef5ca0 (RET 4): the section's values; true when it has a ship line.
+    // The section's values; true when it has a ship line.
     bool ParseSection(INIReader* reader);
-    // FUN_06ef3cf0 (RET 4): group_reroll_frequency / feeling_to_formation.
+    // group_reroll_frequency / feeling_to_formation.
     void ParseFeeling(INIReader* reader);
-    // FUN_06ef6360 (RET 4): "arrival = all, -tradelane, ...".
+    // "arrival = all, -tradelane, ...".
     void ParseArrival(INIReader* reader);
 };
 
@@ -147,7 +146,7 @@ struct EncounterParameters
 {
 private:
     IDString m_Nickname;                 // +0x00 the [EncounterParameters] nickname id
-    unsigned int m_SystemID;              // +0x04
+    unsigned int m_SystemID;
     unsigned int m_ZoneID;                // +0x08 0; the zone "encounter" key writes it
     float m_RerollInterval;               // +0x0c (float) value 2 of a "permutation" line (0)
     float m_LastRerollTime;               // +0x10 -1.0f until FUN_06ef52d0 runs
@@ -156,7 +155,7 @@ private:
     // +0x28: the permutation picked by FUN_06ef52d0 (read by FUN_06ef54e0). The ctor sets
     // it to the (null) end of the empty +0x18; the copy ctor copies the pointer as is.
     EncounterPermutation* m_CurrentPermutation;
-    std::vector<EncounterFormation> m_Formations;       // +0x2c [EncounterFormation]
+    std::vector<EncounterFormation> m_Formations;
 public:
     // +0x3c: faction weights; filled from the zone's "faction = name, weight" lines that
     // follow its "encounter" line (TU30 ZonePopulation::ParseValue).
@@ -176,13 +175,13 @@ public:
     // FUN_06ef3830 (RET 0xc): defaults, then Load(Reader).
     EncounterParameters(INIReader* reader, unsigned int const* id, unsigned int const* inSystemID);
 
-    // FUN_06ef3ab0 (RET 4): [EncounterFormation] / [Creation] sections; a missing
+    // [EncounterFormation] / [Creation] sections; a missing
     // permutation list becomes one permutation of every formation (weight 1). True when
     // the first formation has a ship line.
     bool Load(INIReader* reader);
-    // FUN_06ef3ef0 (RET 4): the [Creation] section.
+    // The [Creation] section.
     void ParseCreation(INIReader* reader);
-    // FUN_06ef39a0 (RET 4): the first call sets Difficulty and adds "diff<n>" to every ship
+    // The first call sets Difficulty and adds "diff<n>" to every ship
     // line with ship classes (n = Difficulty + its offset, at least 1).
     void ApplyDifficulty(int level);
 
@@ -195,7 +194,7 @@ public:
     // fly every ship line of the formation (TU44 FUN_06f35540 / FUN_06f35310). True when
     // any remain.
     bool BuildFormationFactions(EncounterFormation* formation);
-    // FUN_06ef44b0 (RET 4): Formation->Faction = a weighted pick from Formation->Factions;
+    // Formation->Faction = a weighted pick from Formation->Factions;
     // with feeling_to_formation only among the factions whose feeling towards the faction
     // of formation feelingValue matches FeelingMask ("same": that very faction).
     bool PickFaction(EncounterFormation* formation);
@@ -208,14 +207,14 @@ public:
     // spawn returns at once.
     int Spawn(SpawnRequest const* request, bool const* starred,
               std::list<DensityRestriction> const* restrictions);
-    // FUN_06ef5a20 (RET 0xc): every restriction whose class occurs in the formation (ship
+    // Every restriction whose class occurs in the formation (ship
     // classes, make_class or the line's arch classes) must still have room: the NPC ships of
     // that class within the density radius / cone of Placement plus the formation's count of
     // it may not exceed MaxCount.
     bool CheckDensityRestrictions(SpaceObjPlacement const* placement,
                                   std::list<DensityRestriction> const* restrictions,
                                   EncounterFormation const* formation);
-    // FUN_06ef4eb0 (RET 0x10): the blocks of one formation, placed (TU53), named, the
+    // The blocks of one formation, placed (TU53), named, the
     // leader's guide given the plan and, for a trade guide, cargo for the freighters /
     // transports; then laid out in its formation and clamped against SpacePop. Blocks is
     // emptied when TU53 finds no placement.

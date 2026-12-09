@@ -36,10 +36,10 @@ private:
     Vector m_ViewPosition;  // +0x100  [RearViewCamera] view_position, default (0, 5, 20)
 
 public:
-    // FUN_0051ad30. Chains to the HUDCamera ctor and then plants the default view position (0, 5, 20).
+    // Chains to the HUDCamera ctor and then plants the default view position (0, 5, 20).
     void Construct();
 
-    // FUN_0051ad80, taking the cockpit ini path. Reads the single key
+    // Taking the cockpit ini path. Reads the single key
     // [RearViewCamera] view_position and warns about the obsolete [m_RearView] section. Returns false
     // when the file could not be opened, which is the one case retail also reports.
     bool Load(const char* cockpitINIPath);

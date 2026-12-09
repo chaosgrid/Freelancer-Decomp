@@ -37,10 +37,10 @@ int JoinRoot(const char* root, const char* rel, char* out, long outChars);
 struct UTFArchiveMap
 {
     HANDLE File;           // +0x00  -1 when none
-    HANDLE Mapping;        // +0x04
-    void* View;            // +0x08
-    unsigned long Size;    // +0x0C
-    unsigned long Pos;     // +0x10
+    HANDLE Mapping;
+    void* View;
+    unsigned long Size;
+    unsigned long Pos;
 };
 
 unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
@@ -49,8 +49,8 @@ unsigned long ReadUTFDword(const unsigned char* base, unsigned long offset);
 struct UTFHandle
 {
     bool LargeNodes;
-    const unsigned char* Node;   // +0x04
-    unsigned long Position;      // +0x08
+    const unsigned char* Node;
+    unsigned long Position;
 
     // Slot 1: 06b73e50 (byte [node+8] >> 4 & 1) / 06b73e90 (node[0] >> 31).
     bool IsDirectory() const
@@ -120,13 +120,12 @@ public:
         return m_RootHandle;
     }
 
-    // Slot 1: LAB_06b714d0: the view (+4), i.e. the archive header.
+    // The view (+4), i.e. the archive header.
     const unsigned char* GetView() const
     {
         return m_View;
     }
 
-    // Slot 2: LAB_06b714e0: +0x474.
     unsigned long GetLastError() const
     {
         return m_LastError;
@@ -138,16 +137,16 @@ public:
     // path names (0x2C: byte [rec+8] & 0x10; 0x0C: bit 31 << 4), -1 when it is missing.
     int GetAttributes(const char* path, unsigned long baseValue) const;
 
-    // Slot 7: LAB_06b717a0: -1 -> false; true when Value is the address of a handle in the
+    // -1 -> false; true when Value is the address of a handle in the
     // list (released handles included).
     bool IsValidHandle(unsigned long value) const;
 
-    // Slot 8: LAB_06b71790: -1 -> 0, anything else is taken as a handle address as is.
+    // -1 -> 0, anything else is taken as a handle address as is.
     static UTFHandle* HandleFromValue(unsigned long value);
 
     UTFHandle* Open(const char* path, unsigned long baseValue, unsigned long extra);
 
-    // Slot 10: LAB_06b719b0: a handle's record = 0 and the free count + 1 (no list or
+    // A handle's record = 0 and the free count + 1 (no list or
     // double-release test); always true.
     bool CloseHandle(UTFHandle* handle);
 
@@ -184,13 +183,13 @@ private:
     void AdvanceSlot(UTFFindSlot* slot) const;
 
     bool m_LargeNodes;
-    const unsigned char* m_View;        // +0x04
-    UTFHandle* m_RootHandle;           // +0x08 (0x2C) / +0x0C (0x0C)
-    const char* m_Strings;              // +0x0C (0x2C) / +0x08 (0x0C)
+    const unsigned char* m_View;
+    UTFHandle* m_RootHandle;
+    const char* m_Strings;
     std::list<UTFHandle> m_Handles;    // +0x10 (list, count +0x18)
-    unsigned long m_FreeCount;          // +0x1C
-    UTFFindBlock m_FirstBlock;         // +0x20
-    unsigned long m_LastError;          // +0x474
+    unsigned long m_FreeCount;
+    UTFFindBlock m_FirstBlock;
+    unsigned long m_LastError;
     FILETIME m_ArchiveTimes[3];         // +0x478 / +0x480 / +0x488 (0x0C walker only)
 };
 
@@ -412,7 +411,7 @@ public:
     // FUN_06b74b20 (DOS part): a fresh instance's root is "\".
     CDosFileSystem();
 
-    // LAB_06b74470. Single exit: *Instance = Created; every early failure leaves Created = 0.
+    // Single exit: *Instance = Created; every early failure leaves Created = 0.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
@@ -555,7 +554,7 @@ public:
     // LAB_06b77a50, table 06b79398: {"1.11_IFileSystem", 0}, {"1.11_IDataBuffer", 4}, null.
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
-    // LAB_06b77290: no null check of Instance.
+    // No null check of Instance.
     Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
     {
@@ -563,7 +562,7 @@ public:
     }
     Genresult InitializeFromDescriptor(FileSystemDesc* desc);
 
-    // FUN_06b77250: owned (flags & 1) -> VirtualFree(MEM_RELEASE) when flags & 4, else
+    // Owned (flags & 1) -> VirtualFree(MEM_RELEASE) when flags & 4, else
     // free(); the view (+8) is released without a null test and cleared in every path.
     void ReleaseMemBuffer();
 
@@ -669,7 +668,7 @@ public:
         std::memset(m_PathText, 0, sizeof(m_PathText));
     }
 
-    // FUN_06b78210. The vector frees itself here.
+    // The vector frees itself here.
     ~CSearchPathInstance();
 
     // LAB_06b78140, table 06b793d8: {"1.11_ISearchPath", 0}, {"1.11_IComponentFactory", 0},
@@ -688,17 +687,17 @@ public:
 
     void OpenSearchPathSlot(size_t slot, char* segment);
 
-    // LAB_06b77fc0: copy the path at +4.
+    // Copy the path at +4.
     int DACOM_API GetPath(char* dest, unsigned long maxChars) override;
 
     // Inlined twice in retail: slots are released from the last to the first.
     void ReleaseChildren();
 
 private:
-    unsigned long m_RefCount;            // +0x114
-    char m_PathText[0x108];              // +0x4
+    unsigned long m_RefCount;
+    char m_PathText[0x108];
     std::vector<IFileSystem*> m_Children; // +0x10c block, slot count = size()
-    int m_ChildCount;                    // +0x110
+    int m_ChildCount;
 };
 
 class CSearchPathFactory final : public CNamedFactory
@@ -706,6 +705,6 @@ class CSearchPathFactory final : public CNamedFactory
 public:
     CSearchPathFactory() : CNamedFactory("SearchPath") {}
 
-    // LAB_06b78090: case-sensitive name compare; the object is calloc(0x118) in retail.
+    // Case-sensitive name compare; the object is calloc(0x118) in retail.
     Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };

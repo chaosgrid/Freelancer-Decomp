@@ -31,7 +31,7 @@
 #include "Common/Graphics/SwappedMaterial.h"
 #include "Interface/WinControl.h"
 
-#include "Common/FLIDMaker.h" // ID_String
+#include "Common/FLIDMaker.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -55,12 +55,12 @@ public:
     // FUN_004a4110 (FUN_004a40f0 the scalar deleting wrapper).
     ~CNNNews() override;
 
-    // slot 9 LAB_004a4250 (RET 8) -- every control, the news, the ticker, the open sound,
+    // Every control, the news, the ticker, the open sound,
     // Win3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
-    // slot 11 LAB_004a5e50 -- the ticker scrolled by the frame time, then Win3D's Update.
+    // The ticker scrolled by the frame time, then Win3D's Update.
     void Update() override;
-    // slot 13 FUN_004a5d80 -- row layers and the box column, WinControl's Draw, then the button
+    // Row layers and the box column, WinControl's Draw, then the button
     // montage flushed.
     void Draw() override;
     // slot 42 LAB_004a4d60 (RET 0xc) -- clicks (0x26), hover (0x2c / 0x2d), scroll (0x3e, which
@@ -118,14 +118,14 @@ private:
     // FUN_004a4fd0 -- copy the current base's news: flag +9 first, then category 1, then flag
     // +8, then the rest; rows from the top, item 0 selected.
     void LoadNews();
-    // FUN_004a5270 -- fill the five rows from m_ScrollOffset.
+    // Fill the five rows from m_ScrollOffset.
     void RefreshRows();
-    // FUN_004a5580 -- the selected item's headline, story, logo texture and icon.
+    // The selected item's headline, story, logo texture and icon.
     void ShowSelected();
-    // FUN_004a5890 -- the ticker text (flagged headlines, then commodity prices, repeated until
+    // The ticker text (flagged headlines, then commodity prices, repeated until
     // at least 0x80 characters), its character widths, then TickerShow(0, 0).
     void BuildTicker();
-    // FUN_004a5ca0 (RET 8) -- the slice of the ticker that fits from Start, shifted by Offset.
+    // The slice of the ticker that fits from Start, shifted by Offset.
     void TickerShow(int start, float offset);
     // The two FUN_00459950 calls on the selected item (Create, SetProperty 0x26).
     void RevealSelected();

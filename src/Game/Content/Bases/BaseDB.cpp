@@ -3,18 +3,18 @@
 // The GF_NPC record parsers (TU22, 06ed3d90..06ed4220) are in BaseNpcRecords.cpp, the bar
 // characters, bar offers and bar scenes in BarCharacters.cpp.
 //
-// Retail: Content.dll, TU17 (06ea7750-06eb2670).
+// Retail: Content.dll.
 
 // 06ea7750-06ea7930: TU17's own 16 static-ID initializers (DAT_06fceec0..DAT_06fcee84),
 // before the g_ContentBases initializer 06ea7950.
 #include "Core/StaticIDs.h"
 
 #include "BaseDB.h"
-#include "Core/ContentInternal.h"     // OpenContentDataINI
+#include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "GenericScripts.h"      // StartBarCharacterScript
-#include "Core/ContentRef.h"           // RefHandle (FUN_06f28e10)
-#include "Universe/SystemInfo.h"          // FindSystemInfo
+#include "GenericScripts.h"
+#include "Core/ContentRef.h"
+#include "Universe/SystemInfo.h"
 #include "Common/FLIDMaker.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -129,7 +129,8 @@ BaseFixtureList& BaseFixtureList::operator=(BaseFixtureList const& other)
     return *this;
 }
 
-// FUN_06eacbf0: Release every element, then free the nodes.
+// Release every element, then free the nodes.
+// Retail: 0x06eacbf0
 BaseFixtureList::~BaseFixtureList()
 {
     Clear();
@@ -141,7 +142,7 @@ void BaseFixtureList::Add(CBaseFixture* fixture)
     fixture->AddRef();
 }
 
-// FUN_06ed2a00.
+// Retail: 0x06ed2a00
 void BaseFixtureList::Clear()
 {
     for (std::list<CBaseFixture*>::iterator it = Fixtures.begin(); it != Fixtures.end(); ++it)
@@ -153,8 +154,8 @@ void BaseFixtureList::Clear()
 // TU17 -- MBase
 // ---------------------------------------------------------------------------------------
 
-bool g_BaseMissionTypesInSinglePlayer = true;    // DAT_06fce379
-bool g_BaseMissionTypesInMultiplayer = true;     // DAT_06fce378
+bool g_BaseMissionTypesInSinglePlayer = true;
+bool g_BaseMissionTypesInMultiplayer = true;
 
 // FUN_06ea8f80 (06ea8f80-06ea90de).
 CContentBase::CContentBase(unsigned int const* inBaseID)
@@ -472,7 +473,7 @@ void __cdecl SaveContentBases(FILE* /*File*/)
 
 // Declared in BarCharacters.h with the bar code (BarCharacters.cpp); the definition stays here
 // so that its static initialiser keeps its place in this TU.
-std::map<int, CContentBase*> g_BarSceneBases;    // DAT_06fcee5c
+std::map<int, CContentBase*> g_BarSceneBases;
 
 // FUN_06eacd40 (06eacd40-06eacd47). CContentRefObject (ContentRef.h) is defined
 // here, in the TU that holds the retail body.
@@ -512,9 +513,10 @@ namespace
         Vector* OutPosition = nullptr;
         unsigned int* OutNickname = nullptr;
 
-        // LAB_06eac560: dock_with (+0x58) != base -> go on; else
+        // dock_with (+0x58) != base -> go on; else
         // nickname id (pub::GetNicknameId of the record's name), ids name (+0x30),
         // position (+0x20), stop.
+        // Retail: 0x06eac560
         bool OnObject(pub::System::SysObj const* object) override
         {
             if (object->DockWith != BaseID)
@@ -675,14 +677,14 @@ void CContentBase::OnPlayerEnter(unsigned int playerID)
             desc.Fidget = fixture->Fidget.Data;
             desc.Nickname = npc->Desc.Nickname;
 
-            BarCharacterList::iterator character = AddBarCharacter(&desc);   // FUN_06ea9340
+            BarCharacterList::iterator character = AddBarCharacter(&desc);
             // Retail does not test this find (AddBarCharacter has just created the state).
             RoomStates.find(room->RoomID)->second.CharacterRefs.push_back(character);
 
             BarOffer offer;
-            npc->ChooseOffer(&offer, FindContentPlayerState(playerID));    // FUN_06ea8370
-            character->Offer = offer;                                       // FUN_06ea8cd0
-            StartBarCharacterScript(character);                             // FUN_06f00b60
+            npc->ChooseOffer(&offer, FindContentPlayerState(playerID));
+            character->Offer = offer;
+            StartBarCharacterScript(character);
             // The handle releases the fixture here.
         }
     }
@@ -700,7 +702,7 @@ void CContentBase::OnPlayerExit(unsigned int playerID)
         {
             if ((*ref)->PlayerID == playerID)
             {
-                RemoveBarCharacter(-1, *ref, nullptr);                          // FUN_06ea94c0
+                RemoveBarCharacter(-1, *ref, nullptr);
                 ref = refs.erase(ref);
             }
             else

@@ -36,7 +36,7 @@ namespace
     // ===========================================================================
     const char* const g_RPCHardpointNames[] = {
         nullptr,               // code 0 -- DAT_06dbb76c itself, never a valid hardpoint
-        "HpCM01",              // 06dbb770
+        "HpCM01",
         "HpCargo01",
         "HpCargo02",
         "HpContrail01",
@@ -77,7 +77,7 @@ namespace
         "HpWeapon01",
         "HpWeapon02",
         "HpWeapon03",
-        "HpWeapon04",          // 06dbb814
+        "HpWeapon04",
         nullptr                // 06dbb818, the terminator
     };
 
@@ -90,7 +90,8 @@ namespace
     unsigned int g_RPCHardpointCount = 0;
 } // namespace
 
-// FUN_06da2820. Codes start at 1.
+// Codes start at 1.
+// Retail: 0x06da2820
 void RPCBuildHardpointDictionary() {
     g_RPCHardpointCount = 0;
     int code = 1;

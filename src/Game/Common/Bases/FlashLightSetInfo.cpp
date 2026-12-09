@@ -6,19 +6,18 @@
 // Retail: Common.dll, Common\RoomData.cpp (06273bb0..06274120).
 
 #include "Common/RoomData.h"
-#include "Common/Csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
-#include "Common/CmnMisc.h"  // malloc_strfree
-#include "X86Math/X86Math.h"      // CI3DMathEngine::MulTransform
-#include "DALib/DALib.h"        // DALib::g_Engine
+#include "Common/Csys.h"
+#include "Common/CmnMisc.h"
+#include "X86Math/X86Math.h"
+#include "DALib/DALib.h"
 #include "EngBase/EngBase.h"
-#include "DACOM/DACOM.h"        // FDUMP
+#include "DACOM/DACOM.h"
 #include "DACOM/CallDacomStricmp.h"
 
 #include <cstring>
 
 FlashLightSetInfo::FlashLightSetInfo()
 {
-    // Retail 0x13bb0.
     Clear();
 }
 
@@ -75,7 +74,6 @@ void FlashLightSetInfo::AddLightCsys(Csys const& lightFrame)
 
 void FlashLightSetInfo::Unfixup()
 {
-    // Retail 0x14120.
     m_Cursor = 0;
 }
 

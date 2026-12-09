@@ -12,7 +12,7 @@
 
 #include "DACOM/DACOM.h"
 #include "EngBase/HardpointInfo.h"
-#include "EngBase/IEngineInstance.h" // IEngineInstance, InstanceIndex, ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "Port/BitCast.h"
 
 struct IFileSystem;
@@ -60,24 +60,24 @@ struct EngineJointBlock
         {
             Vector Axis;  // +0x40  the rotation axis in that frame
             float Minimum;    // +0x4c  angle limits
-            float Maximum;    // +0x50
+            float Maximum;
             // +0x54 / +0x58 are never written by FUN_062940c0 (stack garbage in retail); a
             // revolute joint does not use them.
             // min2 / max2: second limit pair, low and high (Cyl: slide); never written for Rev
             // (FUN_062940c0). Declared as dwords: AttachmentObj.cpp zeroes them with integer
             // stores, and a float store of 0 compiles to a different instruction sequence there.
-            unsigned long Min2;   // +0x54
-            unsigned long Max2;   // +0x58
+            unsigned long Min2;
+            unsigned long Max2;
         };
         struct
         {
             float RollMin;   // +0x40  Euler limits (Sphere joints, Deformable2 IkEulerClamp)
-            float RollMax;   // +0x44
-            float Unused48;  // +0x48
-            float YawMin;    // +0x4c
-            float YawMax;    // +0x50
-            float PitchMin;  // +0x54
-            float PitchMax;  // +0x58
+            float RollMax;
+            float Unused48;
+            float YawMin;
+            float YawMax;
+            float PitchMin;
+            float PitchMax;
         };
     };
 };
@@ -86,7 +86,7 @@ static_assert(sizeof(EngineJointBlock) == ENGINE_JOINT_PAYLOAD_DWORDS * sizeof(u
 
 struct IEngine : IDAComponent
 {
-    virtual Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) = 0; // 3 +0x0C
+    virtual Genresult DACOM_API LoadEngineComponents(IDAComponent* systemContainer) = 0;
     virtual unsigned long DACOM_API EnumerateEngineComponents(
         int(__cdecl* callback)(const char*, void*)) = 0;                                 // 4
     virtual Genresult DACOM_API NotifyEngineComponents(void* arg) = 0;                 // 5
@@ -205,7 +205,7 @@ using CIEngine2 = IEngine;  // retail: IEngine2
 // g_EngineComponent dispatch fans out archetype, instance and notification operations.
 struct IEngineComponent : IDAComponent
 {
-    virtual int DACOM_API Initialize() = 0;                                  // 3  +0x0C
+    virtual int DACOM_API Initialize() = 0;
     // 4 +0x10 -- (archetype, IFileSystem). RendComp loads the archetype's LODs from it.
     virtual int DACOM_API CreateArchetype(ArchetypeIndex archetype, IFileSystem* fileSystem) = 0;
     // 5 +0x14 -- (new archetype, old archetype). RendComp AddRefs each LOD handle.
@@ -217,11 +217,11 @@ struct IEngineComponent : IDAComponent
     virtual int DACOM_API QueryArchetype(ArchetypeIndex archetype, const char* name, void** out) = 0;
     // 8 +0x20 -- (instance, archetype). RendComp rolls the LODs back if one refuses.
     virtual int DACOM_API CreateInstance(InstanceIndex instance, ArchetypeIndex archetype) = 0;
-    virtual int DACOM_API DestroyInstance(InstanceIndex instance) = 0;                // 9  +0x24
-    virtual int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) = 0;      // 10 +0x28
+    virtual int DACOM_API DestroyInstance(InstanceIndex instance) = 0;
+    virtual int DACOM_API UpdateInstance(InstanceIndex instance, void* arg) = 0;
     // 11 +0x2C -- (instance, iid, out); resolves the instance to its archetype first.
     virtual int DACOM_API QueryInstance(InstanceIndex instance, const char* iid, void** out) = 0;
-    virtual int DACOM_API Notify(void* arg) = 0;                             // 12 +0x30
+    virtual int DACOM_API Notify(void* arg) = 0;
 };
 #endif
 
@@ -329,7 +329,7 @@ using CIAnimation = IAnimation2;
 struct IChannelOwner
 {
     virtual int DACOM_API Apply(float* sampled, unsigned long channelKey, void* bindDesc,
-                                float time) = 0; // +0x00
+                                float time) = 0;
 };
 // Keys an event channel (archetype flags 8) crossed in one tick: FUN_0661b120 fills at most
 // 0x40 {time, value} pairs, FUN_0661b420 copies them here with the count behind them
@@ -343,11 +343,11 @@ struct ChannelKeyBatch
 struct IChannelSink
 {
     virtual void DACOM_API OnKeys(unsigned long channelKey, void* context,
-                                  ChannelKeyBatch* batch) = 0; // +0x00
+                                  ChannelKeyBatch* batch) = 0;
     // TODO: purpose of both opaque notification arguments remains unknown.
-    virtual void DACOM_API OnOpaqueNotification(void* a, void* b) = 0; // +0x04
+    virtual void DACOM_API OnOpaqueNotification(void* a, void* b) = 0;
     virtual void DACOM_API OnLoop(unsigned long channelKey, Transform* xform,
-                                  void* context) = 0; // +0x08
+                                  void* context) = 0;
 };
 
 struct IChannel : IDAComponent

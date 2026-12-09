@@ -35,7 +35,7 @@
 // 0x7f0000). The EqObj / GameObject slots they call (+0x188, +0x194, +0x1c0 .. +0x1e8) are
 // declared in SrvGameObject.h.
 
-#include "Common/Archetype.h" // CacheString
+#include "Common/Archetype.h"
 #include "Common/Fuse.h"
 #include "Common/INIReader.h"       // INI_Reader, Vector
 
@@ -56,18 +56,18 @@ public:
     // EqObj LightFuse .text:06cec59c-06cec5b9 (inlined): the Common copy constructor (which
     // clones every action through FuseAction slot 1), then +0x34 and +0x38 copied.
     CServerFuse(CServerFuse const& other);
-    // .text:06cec7c0: Fuse::~Fuse only.
+    // Fuse::~Fuse only.
     ~CServerFuse() override;
 
-    // FUN_06cfc650 -- reads one [fuse] section and the action sections that follow it.
+    // Reads one [fuse] section and the action sections that follow it.
     bool Read(INIReader& reader);
-    // FUN_06cfd1e0 -- stores the owning object in the fuse and in every action.
+    // Stores the owning object in the fuse and in every action.
     void SetOwner(CSrvEqObj* newOwner);
 
     bool HasDestroyRoot() const { return m_HasDestroyRoot; }
 
 private:
-    CSrvEqObj* m_Owner;                   // +0x34
+    CSrvEqObj* m_Owner;
     // +0x38. Set by Read when a [destroy_root] section is met (.text:06cfc711); read by EqObj
     // LightFuse (.text:06cec61c) to decide whether igniting this fuse kills the object.
     bool m_HasDestroyRoot;
@@ -93,7 +93,7 @@ public:
     void SetOwner(CSrvEqObj* value) { m_Owner = value; }
 
 private:
-    CSrvEqObj* m_Owner; // +0x24
+    CSrvEqObj* m_Owner;
 };
 
 // Slot 12 (+0x30) of every action subclass below except DestroyRootAction is a new virtual
@@ -109,15 +109,15 @@ class CIgniteFuseAction : public CServerFuseAction  // retail: IgniteFuseAction
 public:
     CIgniteFuseAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcea0
-    bool Read(INIReader& reader) override;  // FUN_06cfefd0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // FUN_06cff050
-    // LAB_06cff0e0 -- the only UnTrigger override in the family (slot 8).
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
+    // The only UnTrigger override in the family (slot 8).
     void UnTrigger(unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CIgniteFuseAction const& other); // FUN_06cff150
+    virtual void CopyArchProperties(CIgniteFuseAction const& other);
 
 private:
     IDString m_FuseID; // +0x28 "fuse"
@@ -133,9 +133,9 @@ class CDestroyRootAction : public CServerFuseAction  // retail: DestroyRootActio
 public:
     CDestroyRootAction();
 
-    CFuseAction* Clone() const override;                          // LAB_06cfcb30
-    bool Read(INIReader& reader) override;                     // FUN_06cfe040
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // FUN_06cfe070
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 };
 
 // ---------------------------------------------------------------------------
@@ -146,13 +146,13 @@ class CDamageRootAction : public CServerFuseAction  // retail: DamageRootAction
 public:
     CDamageRootAction();
 
-    CFuseAction* Clone() const override;       // LAB_06cfcb90
-    bool Read(INIReader& reader) override;  // FUN_06cfe0f0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cfe180
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageRootAction const& other); // FUN_06cfe330
+    virtual void CopyArchProperties(CDamageRootAction const& other);
 
 private:
     int m_Hitpoints;    // +0x28 "hitpoints"
@@ -167,13 +167,13 @@ class CDestroyGroupAction : public CServerFuseAction  // retail: DestroyGroupAct
 public:
     CDestroyGroupAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcc00
-    bool Read(INIReader& reader) override;  // FUN_06cfe370
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cfe490
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDestroyGroupAction const& other); // FUN_06cff150 (ICF)
+    virtual void CopyArchProperties(CDestroyGroupAction const& other);
 
 private:
     CacheString m_GroupName; // +0x28 "group_name"
@@ -188,13 +188,13 @@ class CDamageGroupAction : public CServerFuseAction  // retail: DamageGroupActio
 public:
     CDamageGroupAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcca0
-    bool Read(INIReader& reader) override;  // FUN_06cfe6c0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cfe7d0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageGroupAction const& other); // FUN_06cfe950
+    virtual void CopyArchProperties(CDamageGroupAction const& other);
 
 private:
     CacheString m_GroupName; // +0x28 "group_name"
@@ -212,13 +212,13 @@ class CDestroyHardpointAttachmentAction : public CServerFuseAction
 public:
     CDestroyHardpointAttachmentAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcd50
-    bool Read(INIReader& reader) override;  // FUN_06cfe9a0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cfeae0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other); // FUN_06cff150 (ICF)
+    virtual void CopyArchProperties(CDestroyHardpointAttachmentAction const& other);
 
 private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
@@ -235,13 +235,13 @@ class CDamageHardpointAttachmentAction : public CServerFuseAction
 public:
     CDamageHardpointAttachmentAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcdf0
-    bool Read(INIReader& reader) override;  // FUN_06cfed40
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cfee50
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other); // FUN_06cfe950 (ICF)
+    virtual void CopyArchProperties(CDamageHardpointAttachmentAction const& other);
 
 private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
@@ -257,13 +257,13 @@ class CImpulseAction : public CServerFuseAction  // retail: ImpulseAction
 public:
     CImpulseAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfcf60
-    bool Read(INIReader& reader) override;  // FUN_06cff170
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
     void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cff290
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CImpulseAction const& other); // FUN_06cff550
+    virtual void CopyArchProperties(CImpulseAction const& other);
 
 private:
     CacheString m_Hardpoint; // +0x28 "hardpoint"
@@ -281,13 +281,13 @@ class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 public:
     CTumbleAction();
 
-    CFuseAction* Clone() const override;       // LAB_06cfd010
-    bool Read(INIReader& reader) override;  // FUN_06cff5a0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cff6c0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CTumbleAction const& other); // FUN_06cff940
+    virtual void CopyArchProperties(CTumbleAction const& other);
 
 private:
     float m_AngDragScale;      // +0x28 "ang_drag_scale" (1.0f by default)
@@ -307,13 +307,13 @@ class CMakeInvincibleAction : public CServerFuseAction  // retail: MakeInvincibl
 public:
     CMakeInvincibleAction();
 
-    CFuseAction* Clone() const override;       // LAB_06cfd0a0
-    bool Read(INIReader& reader) override;  // FUN_06cff970
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cff9d0
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CMakeInvincibleAction const& other); // FUN_06cffa80
+    virtual void CopyArchProperties(CMakeInvincibleAction const& other);
 
 private:
     bool m_TurnOn; // +0x28 "turn_on" (1 by default)
@@ -327,13 +327,13 @@ class CDumpCargoAction : public CServerFuseAction  // retail: DumpCargoAction
 public:
     CDumpCargoAction();
 
-    CFuseAction* Clone() const override;       // FUN_06cfd110
-    bool Read(INIReader& reader) override;  // FUN_06cffaa0
-    void Trigger(unsigned sourceID, unsigned short subObjID) override; // LAB_06cffb10
+    CFuseAction* Clone() const override;
+    bool Read(INIReader& reader) override;
+    void Trigger(unsigned sourceID, unsigned short subObjID) override;
 
 protected:
     using CFuseAction::CopyArchProperties;
-    virtual void CopyArchProperties(CDumpCargoAction const& other); // FUN_06cffc80
+    virtual void CopyArchProperties(CDumpCargoAction const& other);
 
 private:
     CacheString m_OriginHardpoint; // +0x28 "origin_hardpoint"
@@ -346,18 +346,18 @@ private:
 class ServerFuseDB : public FuseDB
 {
 public:
-    static std::map<unsigned, CServerFuse*>& Get(); // FUN_06cfd390
-    static void Clear();                           // FUN_06cfd3a0
-    static void LoadAll();                         // FUN_06cfd4b0
+    static std::map<unsigned, CServerFuse*>& Get();
+    static void Clear();
+    static void LoadAll();
 
 private:
     static void LoadFile(char const* path);        // FUN_06cfd4e0 (thiscall on the map)
 
-    static std::map<unsigned, CServerFuse*> s_Fuses;  // DAT_06d8d870
+    static std::map<unsigned, CServerFuse*> s_Fuses;
 };
 
 // "random" (.rdata:06d66f18) interned once at load time: the group / hardpoint name the
 // DestroyGroupAction (LAB_06cfe350 -> DAT_06d8d8ac) and DestroyHardpointAttachmentAction
 // (LAB_06cfe980 -> DAT_06d8d8a8) Trigger bodies compare against with stricmp.
-extern char const* g_RandomGroupName;     // DAT_06d8d8ac
-extern char const* g_RandomHardpointName; // DAT_06d8d8a8
+extern char const* g_RandomGroupName;
+extern char const* g_RandomHardpointName;

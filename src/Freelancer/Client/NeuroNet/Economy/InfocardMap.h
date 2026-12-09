@@ -31,20 +31,19 @@ struct InfocardMapEntry
 
 struct InfocardMap
 {
-    // FUN_004583a0 -- read interface\InfocardMap.ini into Entries (first line of a key wins).
+    // Read interface\InfocardMap.ini into Entries (first line of a key wins).
     void Load();
 
     // FUN_004582e0 is the map's clear, run by FUN_00458860 before the delete: the destructor.
     std::map<unsigned, InfocardMapEntry> Entries;
 };
 
-// DAT_0066d320.
 extern InfocardMap* g_InfocardMap;
 
 // FUN_00458790 (cdecl) -- make and load the singleton when there is none. Caller: FUN_0045a100.
 void InfocardMapCreate();
 // FUN_00458860 (cdecl) -- free the singleton. Caller: FUN_0045a140.
 void InfocardMapDestroy();
-// FUN_00458890 (cdecl) -- the entry of Key into *OutEntry; false without the singleton or the
+// The entry of Key into *OutEntry; false without the singleton or the
 // key.
 bool InfocardMapFind(unsigned key, InfocardMapEntry const** outEntry);

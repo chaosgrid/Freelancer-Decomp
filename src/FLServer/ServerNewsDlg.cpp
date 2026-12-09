@@ -19,19 +19,20 @@ namespace
 	const int NEWS_TEXT_BYTES = 0x1400;
 } // namespace
 
-// .text:00413560
+// Retail: 0x00413560
 CServerNewsDlg::CServerNewsDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
 }
 
-// .text:004135e0
+// Retail: 0x004135e0
 void CServerNewsDlg::DoDataExchange(CDataExchange* dx)
 {
 	DDX_Control(dx, CONTROL_NEWS, m_NewsEdit);
 }
 
-// .rdata:0041e078: no entries.
+// No entries.
+// Retail: 0x0041e078
 BEGIN_MESSAGE_MAP(CServerNewsDlg, CDialog)
 END_MESSAGE_MAP()
 
@@ -46,7 +47,7 @@ BOOL CServerNewsDlg::OnInitDialog()
 	return TRUE;
 }
 
-// .text:00413620
+// Retail: 0x00413620
 void CServerNewsDlg::OnOK()
 {
 	wchar_t text[NEWS_TEXT_BYTES];
@@ -59,7 +60,7 @@ void CServerNewsDlg::OnOK()
 	CDialog::OnOK();
 }
 
-// .text:00413780
+// Retail: 0x00413780
 void ApplyServerNews()
 {
 	LockServer();

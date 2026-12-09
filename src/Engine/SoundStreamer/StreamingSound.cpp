@@ -42,7 +42,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ef1d10. No handle test.
+// No handle test.
+// Retail: 0x06ef1d10
 void StreamingSound::Start()
 {
     if (m_WantPlay == 0)
@@ -51,7 +52,8 @@ void StreamingSound::Start()
         m_State = STREAM_PRIMING;
 }
 
-// FUN_06ef1d50: the value is stored before the buffer test.
+// The value is stored before the buffer test.
+// Retail: 0x06ef1d50
 void StreamingSound::SetVolume(long value)
 {
     m_Volume = value;
@@ -59,7 +61,8 @@ void StreamingSound::SetVolume(long value)
         m_Buffer->SetVolume(value);
 }
 
-// FUN_06ef1da0: as SetVolume, for the pan.
+// As SetVolume, for the pan.
+// Retail: 0x06ef1da0
 void StreamingSound::SetPan(long value)
 {
     m_Pan = value;
@@ -67,7 +70,8 @@ void StreamingSound::SetPan(long value)
         m_Buffer->SetPan(value);
 }
 
-// FUN_06ef1d70: the buffer's value when it answers, else the cached +0x88.
+// The buffer's value when it answers, else the cached +0x88.
+// Retail: 0x06ef1d70
 long StreamingSound::QueryBufferVolume()
 {
     if (m_Buffer != nullptr)
@@ -79,6 +83,7 @@ long StreamingSound::QueryBufferVolume()
     return m_Volume;
 }
 
+// Retail: 0x06ef1dc0
 long StreamingSound::QueryBufferPan()
 {
     if (m_Buffer != nullptr)
@@ -90,9 +95,10 @@ long StreamingSound::QueryBufferPan()
     return m_Pan;
 }
 
-// FUN_06ef1200: the 0x110 stream handle ctor. No null test on Name. Retail leaves
+// The 0x110 stream handle ctor. No null test on Name. Retail leaves
 // +0xAC..+0xB4 and +0xEA unwritten (operator new memory); the port's calloc gives 0, and
 // none of them is read before LoadWav / the decoder writes it.
+// Retail: 0x06ef1200
 void StreamingSound::Construct(const char* name, IDAComponent* fs)
 {
     const size_t nameLen = strlen(name);
@@ -126,7 +132,7 @@ unsigned char StreamingSound::DecodeHeapExhausted()
     return 1;
 }
 
-// retail FUN_06ef28c0
+// Retail: 0x06ef28c0
 unsigned char* StreamingSound::PeekMapped(unsigned long offset, unsigned long size)
 {
     // Unsigned range check; no view test.
@@ -137,7 +143,7 @@ unsigned char* StreamingSound::PeekMapped(unsigned long offset, unsigned long si
     return m_MappedView + offset;
 }
 
-// retail FUN_06ef2850
+// Retail: 0x06ef2850
 unsigned char StreamingSound::MapFileView()
 {
     if (m_FileSystem == nullptr)
@@ -183,7 +189,7 @@ unsigned long StreamingSound::GetPlayCursor()
     return play;
 }
 
-// retail FUN_06ef1080
+// Retail: 0x06ef1080
 unsigned long StreamingSound::GetBufferedBytes()
 {
     const unsigned long play = GetPlayCursor();
@@ -193,7 +199,7 @@ unsigned long StreamingSound::GetBufferedBytes()
     return (m_BufferBytes - play) + write;
 }
 
-// retail FUN_06ef10b0
+// Retail: 0x06ef10b0
 unsigned long StreamingSound::ComputeLockFree(unsigned long* lock1, unsigned long* lock2)
 {
     *lock1 = 0;
@@ -217,7 +223,7 @@ unsigned long StreamingSound::ComputeLockFree(unsigned long* lock1, unsigned lon
     return *lock1;
 }
 
-// retail FUN_06ef23c0
+// Retail: 0x06ef23c0
 unsigned char StreamingSound::LockBufferRegion(unsigned long want)
 {
     // Want == 0 or a failed Lock (no buffer test) clears only the two pointers; the byte
@@ -237,7 +243,7 @@ unsigned char StreamingSound::LockBufferRegion(unsigned long want)
     return 0;
 }
 
-// retail FUN_06ef22d0
+// Retail: 0x06ef22d0
 unsigned long StreamingSound::TrimEncoderDelay(unsigned char* dest, unsigned long count)
 {
     long delay = m_EncoderDelayBytes;
@@ -274,7 +280,7 @@ unsigned long StreamingSound::TrimEncoderDelay(unsigned char* dest, unsigned lon
     return count;
 }
 
-// retail FUN_06ef2440
+// Retail: 0x06ef2440
 unsigned long StreamingSound::UnlockAdvance(unsigned long used1, unsigned long used2)
 {
     if (m_LockPtr1 == nullptr)
@@ -301,7 +307,7 @@ unsigned long StreamingSound::UnlockAdvance(unsigned long used1, unsigned long u
     return trimmed1 + trimmed2;
 }
 
-// retail FUN_06ef1fb0
+// Retail: 0x06ef1fb0
 void StreamingSound::PrepareAcmSource(unsigned long want)
 {
     if (want < m_DecodeOutSize)
@@ -323,7 +329,7 @@ void StreamingSound::PrepareAcmSource(unsigned long want)
     m_AcmHeader.cbSrcLengthUsed = 0;
 }
 
-// retail FUN_06ef2190
+// Retail: 0x06ef2190
 unsigned char StreamingSound::AcmConvertBlock(void* dest, unsigned long destBytes)
 {
     m_AcmHeader.cbSrcLengthUsed = 0;
@@ -369,6 +375,7 @@ unsigned char StreamingSound::AcmConvertBlock(void* dest, unsigned long destByte
     return 0;
 }
 
+// Retail: 0x06ef2020
 void StreamingSound::ReopenAcmStream()
 {
     if (m_AcmStream == nullptr)
@@ -382,6 +389,7 @@ void StreamingSound::ReopenAcmStream()
         Fdump(FDUMP_ERROR, 0x3FD, "StreamingSound: unable to re-open stream");
 }
 
+// Retail: 0x06ef1ee0
 void StreamingSound::SilenceLocked()
 {
     if (m_SilenceBytes == 0)
@@ -404,6 +412,7 @@ void StreamingSound::SilenceLocked()
     m_SilenceBytes = 0;
 }
 
+// Retail: 0x06ef2090
 void StreamingSound::AdvanceSourceOrDrain(unsigned long used)
 {
     m_DataCursor += used;
@@ -468,7 +477,7 @@ unsigned long StreamingSound::CopyHeapIntoLocks(unsigned long lock1, unsigned lo
     return copied1 + copied2;
 }
 
-// retail FUN_06ef1df0
+// Retail: 0x06ef1df0
 unsigned long StreamingSound::FillPcmLocked(unsigned long want)
 {
     unsigned long copied = 0;
@@ -501,7 +510,7 @@ unsigned long StreamingSound::FillPcmLocked(unsigned long want)
     return copied;
 }
 
-// retail FUN_06ef24f0
+// Retail: 0x06ef24f0
 void StreamingSound::FillAcmBlock(unsigned long want)
 {
     if (m_AcmStream == nullptr || want == 0)
@@ -573,7 +582,7 @@ void StreamingSound::FillAcmBlock(unsigned long want)
     m_AcmHeader.cbDstLengthUsed = 0;
 }
 
-// retail FUN_06ef27a0
+// Retail: 0x06ef27a0
 void StreamingSound::Fill(unsigned long want)
 {
     if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING)
@@ -593,7 +602,7 @@ void StreamingSound::Fill(unsigned long want)
         FillPcmLocked(want);
 }
 
-// retail FUN_06ef1990
+// Retail: 0x06ef1990
 void StreamingSound::Stop()
 {
     m_WantPlay = 0;
@@ -662,7 +671,7 @@ void StreamingSound::PrefillAndPlay()
         m_State = STREAM_PLAYING;
 }
 
-// retail FUN_06ef1b70
+// Retail: 0x06ef1b70
 unsigned char StreamingSound::Pump()
 {
     if (m_State == STREAM_PRIMING)
@@ -920,7 +929,7 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
             Fdump(FDUMP_ERROR, 0x1E7,
                   FormatFdumpText(msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",
-                                        name)); // 06efe14c
+                                        name));
             return false;
         }
         m_BytesPerSec = m_PcmAvg;

@@ -28,7 +28,6 @@ public:
     {
     }
 
-    // FUN_0636cfe0.
     int Compare(void* Elem0, void* Elem1) override
     {
         return IVP_PointHashCompare(Elem0, Elem1);
@@ -48,7 +47,7 @@ struct IVP_Template_Triangle_Points
 {
     int32_t Field_0x00;            // +0x00 0 at the only caller (0636c800); not read by the ctor 0636db00
     int32_t Field_0x04;            // +0x04 2 at the only caller (0636c800); not read by the ctor 0636db00
-    IVP_U_Float_Point* points;     // +0x08
+    IVP_U_Float_Point* points;
 };
 
 // 0xc bytes, built on the stack by 0636e080 / 0636e0c0.
@@ -67,13 +66,13 @@ public:
     // 0636e0c0 (cdecl): null triangle -> null.
     static IVP_Compact_Ledge* convert_triangle_to_ledge(IVP_Template_Triangle_Points* Triangle);
 
-    IVP_Object_Polygon_Tetra* tetras;   // +0x00
+    IVP_Object_Polygon_Tetra* tetras;
     IVP_Compact_Ledge* c_ledge;         // +0x04 aligned block (FUN_06343fc0)
     FPolygonPointHash* point_hash;      // +0x08 the deduplicated triangle points (second ctor)
 
 private:
     // 0636ded0.
     void init_surface_manager_polygon();
-    // 0636e030 (thiscall, RET 4): appends every front triangle (is_back_side == 0).
+    // Appends every front triangle (is_back_side == 0).
     void add_triangles_to_vector(IVP_U_Vector<IVP_Triangle>* Triangles);
 };

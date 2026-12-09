@@ -29,21 +29,24 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildOrientedDescriptorRamps);
     }
 
-    // LAB_0622e950: four vertices per node-local particle.
+    // Four vertices per node-local particle.
+    // Retail: 0x0622e950
     Genresult DACOM_API CFXOrientedAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
-    // LAB_0622e970: six indices per node-local particle.
+    // Six indices per node-local particle.
+    // Retail: 0x0622e970
     Genresult DACOM_API CFXOrientedAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount * 6;
         return GR_OK;
     }
 
-    // FUN_0622bbc0: as basic's clone.
+    // As basic's clone.
+    // Retail: 0x0622bbc0
     Genresult DACOM_API CFXOrientedAppearance::CloneNode(IDAComponent** out)
     {
         CFXOrientedAppearance* const node = new (std::nothrow) CFXOrientedAppearance(m_PrimaryIID, m_FactoryName);

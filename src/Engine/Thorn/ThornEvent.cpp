@@ -627,6 +627,7 @@ void CThornEvent::ApplyUserEventDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f49d00
 void CThornEvent::ApplySubtitleDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -638,6 +639,7 @@ void CThornEvent::ApplySubtitleDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f484e0
 void CThornEvent::ApplySubSceneDesc(const void* descIn, float startTimeValue)
 {
     (void)startTimeValue;
@@ -687,6 +689,7 @@ void CThornEvent::ApplyConnectDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f477e0
 void CThornEvent::ApplyAttachDesc(const void* descIn)
 {
     m_AttachStorageActive = true;
@@ -745,6 +748,7 @@ void CThornEvent::ApplyPathAnimDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f45660
 void CThornEvent::ApplyLightEventDesc(const void* descIn)
 {
     ApplyCommonDesc(descIn);
@@ -773,9 +777,9 @@ void CThornEvent::ApplyLightEventDesc(const void* descIn)
     FinalizeDesc();
 }
 
+// Retail: 0x06f43af0
 void CThornEvent::ApplyMotionDesc(const void* descIn)
 {
-    // FUN_06f43af0.
     m_MotionStorageActive = true;
     ApplyCommonDesc(descIn);
     m_Desc.Type = THORN_TYPE_START_MOTION;

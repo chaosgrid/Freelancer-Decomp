@@ -29,9 +29,9 @@ struct MgsdbRecordSet
 {
     explicit MgsdbRecordSet(MgsdbDatabase* inOwner);
 
-    // FUN_06d22851: overwrite the value of the record whose name _stricmp-matches, else append.
+    // Overwrite the value of the record whose name _stricmp-matches, else append.
     void Insert(const char* name, const char* value);
-    // FUN_06d22bdf: strncpy the value of the record whose name _stricmp-matches into Out.
+    // Strncpy the value of the record whose name _stricmp-matches into Out.
     bool Find(const char* name, char* out, size_t outSize) const;
 
     std::vector<MgsdbRecord> Records;
@@ -77,39 +77,35 @@ public:
     static MgsdbDatabase* Create();
 
     MgsdbDatabase();  // FUN_06d25e9a
-    ~MgsdbDatabase(); // FUN_06d26172
+    ~MgsdbDatabase();
 
-    // Slot 0, FUN_06d25808.
     bool Load(const char* path, const Rp9Identifier8* ident, const Rp9Caps8* caps,
               unsigned long ram, unsigned long videoRam, unsigned long cpuSpeed);
-    // Slot 1, FUN_06d27da0: destroy + operator delete.
+    // Destroy + operator delete.
     void Destroy();
-    // Slot 2, FUN_06d27ff0.
     MgsdbRecordSet* GetRecords();
-    // Slot 3, FUN_06d22c93: the record set of a propertyset definition, or null.
+    // The record set of a propertyset definition, or null.
     MgsdbRecordSet* FindPropertySet(const char* name);
     // Slot 7, FUN_06d28010: +0x30 (written by the device match of FUN_06d26b14).
     const char* GetDeviceName() const;
     // Slot 8, FUN_06d28050: +0x40 (written by the vendor match of FUN_06d26b14).
     const char* GetVendorName() const;
-    // Slot 9, FUN_06d28090: +0x1C.
     bool HasError() const;
-    // Slot 10, FUN_06d280b0: +0x20.
     const char* GetError() const;
 
 private:
     // Scanner primitives.
-    void SkipLine();                          // FUN_06d22ed0
-    void SkipWhite();                         // FUN_06d22f4d
-    void SetError(const char* message);       // FUN_06d22f85
-    int ReadHexDigit();                       // FUN_06d233dd
-    unsigned long ReadNumber();               // FUN_06d234a6
-    const char* ReadQuoted();                 // FUN_06d23639
-    const char* ReadFlag(MgsdbRecordSet* target); // FUN_06d236f4
-    unsigned long ReadGUIDWord();             // FUN_06d23cc9
-    unsigned long ReadGUIDWordSwapped();      // FUN_06d23d5f
-    bool Match(const char* keyword) const;    // FUN_06d23d9b
-    const char* EvaluateIf();                 // FUN_06d23e0a
+    void SkipLine();
+    void SkipWhite();
+    void SetError(const char* message);
+    int ReadHexDigit();
+    unsigned long ReadNumber();
+    const char* ReadQuoted();
+    const char* ReadFlag(MgsdbRecordSet* target);
+    unsigned long ReadGUIDWord();
+    unsigned long ReadGUIDWordSwapped();
+    bool Match(const char* keyword) const;
+    const char* EvaluateIf();
     // The parts of EvaluateIf, which retail has in one function.
     bool ReadIfKey(unsigned long* current, int* kind);
     bool ReadIfOperator(unsigned long* op);
@@ -118,25 +114,25 @@ private:
     const char* CompareIfValue(unsigned long current, int kind, unsigned long op);
 
     // Passes of Load.
-    bool ReadPropertySets();                  // FUN_06d266f2
-    bool ReadLeadingApplyToAll();             // FUN_06d26627
-    bool ReadVendorDevice();                  // FUN_06d26b14
-    bool ReadTrailingApplyToAll();            // FUN_06d26699
-    bool ReadBlock(MgsdbRecordSet* target);  // FUN_06d27198
+    bool ReadPropertySets();
+    bool ReadLeadingApplyToAll();
+    bool ReadVendorDevice();
+    bool ReadTrailingApplyToAll();
+    bool ReadBlock(MgsdbRecordSet* target);
 
-    char* m_Buffer;                  // +0x04
-    const char* m_Cursor;            // +0x08
-    const char* m_End;               // +0x0C
-    const char* m_LineStart;         // +0x10
-    unsigned long m_Line;            // +0x14
-    MgsdbRecordSet* m_Records;      // +0x18
-    bool m_ErrorFlag;                   // +0x1C
-    std::string m_Error;             // +0x20
-    std::string m_DeviceName;        // +0x30
-    std::string m_VendorName;        // +0x40
-    unsigned long m_CPUSpeed;        // +0x50
-    unsigned long m_Ram;             // +0x54
-    unsigned long m_VideoRam;        // +0x58
+    char* m_Buffer;
+    const char* m_Cursor;
+    const char* m_End;
+    const char* m_LineStart;
+    unsigned long m_Line;
+    MgsdbRecordSet* m_Records;
+    bool m_ErrorFlag;
+    std::string m_Error;
+    std::string m_DeviceName;
+    std::string m_VendorName;
+    unsigned long m_CPUSpeed;
+    unsigned long m_Ram;
+    unsigned long m_VideoRam;
     Rp9Identifier8 m_Ident;         // +0x5C (D3DADAPTER_IDENTIFIER8 shape)
     Rp9Caps8 m_Caps;                // +0x488 (D3DCAPS8 shape)
     // +0x55C: propertyset name -> its record set (owned; deleted by the destructor).

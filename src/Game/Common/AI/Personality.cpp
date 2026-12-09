@@ -6,7 +6,7 @@
 // Retail: Common.dll, class pub::AI::Personality.
 
 #include "Common/Personality.h"
-#include "Common/IObjInspectImpl.h" // BehaviorTypes::get_behavior_id
+#include "Common/IObjInspectImpl.h"
 #include <windows.h> // OutputDebugStringA
 #include <cstdio>    // snprintf
 
@@ -293,9 +293,10 @@ Personality::FormationUseStruct::FormationUseStruct()
 
 Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
-// .text:062da980. Retail writes attackPreferences[0], attackPreferences[1].ShipClass and
+// Retail writes attackPreferences[0], attackPreferences[1].ShipClass and
 // attackSubtargetOrder[0..1] only; the rest of both arrays, waitForLeaderTarget and
 // ScanForCargo are left as they were. The port zeroes them (over-initialisation).
+// Retail: 0x062da980
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
     , SceneToughnessThreshold(2)

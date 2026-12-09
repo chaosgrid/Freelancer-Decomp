@@ -49,16 +49,16 @@ public:
     void Init(CreateParms const& parms);  // retail: init
 
 protected:
-    // 0x062a2930. Builds a near-immovable IVP body (Mass 1000, linear and angular damping
+    // Builds a near-immovable IVP body (Mass 1000, linear and angular damping
     // 1e6); retail never applies Velocity/AngularVelocity, so asteroids never move.
     // Retail: ?init_physics@CAsteroid@@MAEXABVVector@@0@Z (M = protected virtual).
     // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
 public:
-    // 0x062a28e0. Trivial passthrough (COMDAT-folded with CDynamicAsteroid::update).
+    // Trivial passthrough (COMDAT-folded with CDynamicAsteroid::update).
     virtual int Update(float dt, unsigned flags);  // retail: update
-    // 0x063623d0. COMDAT-folded with CSolar::get_velocity: always the zero vector.
+    // COMDAT-folded with CSolar::get_velocity: always the zero vector.
     virtual Vector GetVelocity() const;  // retail: get_velocity
 
     Archetype::CAsteroidArchetype const* Asteroidarch() const;  // retail: asteroidarch
@@ -75,14 +75,14 @@ public:
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has 4 bytes here (+0xe4) that only the copy constructor copies; nothing reads them.
-    unsigned long m_AsteroidID;       // +0xe8
+    unsigned long m_AsteroidID;
     unsigned m_CubeID;                // +0xec  owning cube's id (CreateParms::CubeId)
-    bool m_Mine;                     // +0xf0
-    bool m_InstantKill;              // +0xf1
+    bool m_Mine;
+    bool m_InstantKill;
     // Stored by the owning CAsteroidCube before init() (the cube's SystemId, cube+0x50), not
     // through CreateParms. init_physics passes it as PhySys::CreateParms::SystemId.
-    unsigned m_SystemID;              // +0xf4
-    CmnAsteroid::AsteroidField const* m_OwnerField;  // +0xf8
+    unsigned m_SystemID;
+    CmnAsteroid::AsteroidField const* m_OwnerField;
 };
 
 // CDynamicAsteroid: animated/scripted asteroid-like scenery (ObjectClass 0x4001). A direct
@@ -97,10 +97,10 @@ public:
     // Retail size 0x1c.
     struct CreateParms
     {
-        unsigned SystemID;          // +0x00
-        Vector Velocity;            // +0x04
+        unsigned SystemID;
+        Vector Velocity;
 
-        Vector AngularVelocity;     // +0x10
+        Vector AngularVelocity;
     };
 
     CDynamicAsteroid();
@@ -113,7 +113,7 @@ public:
     // retail: dynamicAsteroidArch
     Archetype::CDynamicAsteroidArchetype const* DynamicAsteroidArch() const;
 
-    // 0x062a2a70. Non-virtual; just forwards to the virtual init_physics below.
+    // Non-virtual; just forwards to the virtual init_physics below.
     void Init(CreateParms const& parms);  // retail: init
     // 0x062a2a90. Mass 1.0, linearDamping 1e-5, angularDamping (0,0,0);
     // SystemId comes from CreateParms rather than a cube (unlike CAsteroid).

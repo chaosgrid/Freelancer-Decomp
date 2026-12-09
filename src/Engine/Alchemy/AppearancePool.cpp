@@ -350,6 +350,7 @@ namespace AlchemyImpl
                                        itemOffset);
     }
 
+    // Retail: 0x0623ecf0
     void AppearancePool::FreeItem(void* item)
     {
         const unsigned long offset = (unsigned long)(

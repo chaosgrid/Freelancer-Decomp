@@ -1,21 +1,21 @@
 // Implementation of the [m_ObjList] directives declared in MissionObjList.h: the loader, the
 // factory, and Parse / Execute / Save of every directive class.
 //
-// Retail: Content.dll, TU40 (06f24670-06f28f60).
+// Retail: Content.dll.
 
 #include "MissionObjList.h"
 
 #include "NPCs/ContentShipBase.h"
-#include "Core/ContentPlayerState.h"   // FindContentPlayerStateByShip, CContentPlayerShip
-#include "SpaceSupport/DockQueues.h"           // RemoveFromFormation (FUN_06f67090), SetDockEquipment
+#include "Core/ContentPlayerState.h"
+#include "SpaceSupport/DockQueues.h"
 #include "Encounters/Formations.h"           // Formation, FindFormation
-#include "NPCs/ContentNpcShip.h"              // CContentNpcShip
+#include "NPCs/ContentNpcShip.h"
 #include "SpaceSupport/NpcShipEventList.h"
 #include "Core/ContentRef.h"            // RefHandle (LoadObjList's local directive handle)
 #include "Universe/SystemInfo.h"
 #include "Core/StaticIDs.h"     // TU40's 16 static-init thunks 06f24670-06f24850
-#include "Core/ContentInternal.h"      // SubtractVectors (FUN_06eeaee0)
-#include "Common/DirectiveOps.h"   // FACE_KIND_OBJECT / FACE_KIND_POINT
+#include "Core/ContentInternal.h"
+#include "Common/DirectiveOps.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Port/BitCast.h"
@@ -180,8 +180,9 @@ namespace
     };
 } // namespace
 
-// FUN_06f25260. "system" and unknown keys are skipped. Name is clamped to 0xff. The list
+// "system" and unknown keys are skipped. Name is clamped to 0xff. The list
 // holds the one reference left once the creation reference is released.
+// Retail: 0x06f25260
 void __cdecl LoadObjList(INIReader* reader, std::list<CObjListDirective*>* list,
                          unsigned int* outNickname)
 {
@@ -233,20 +234,20 @@ bool CObjListAvoidance::Execute(CContentShipBase* ship)
     return true;
 }
 
-// FUN_06f25fe0.
+// Retail: 0x06f25fe0
 void CObjListAvoidance::Parse(INIReader* reader)
 {
     m_Op.FlagID = 0;
     m_Op.Enabled = _stricmp(reader->GetValueString(0), "true") == 0 ? 1 : 0;
 }
 
-// 06ea1450.
+// Retail: 0x06ea1450
 int CObjListAvoidance::GetType()
 {
     return OBJLIST_AVOIDANCE;
 }
 
-// FUN_06f26020.
+// Retail: 0x06f26020
 void CObjListAvoidance::SetAvoidance(bool avoid)
 {
     m_Op.FlagID = 0;
@@ -264,19 +265,19 @@ bool CObjListDelay::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// FUN_06f27950.
+// Retail: 0x06f27950
 void CObjListDelay::Parse(INIReader* reader)
 {
     Op.DelaySeconds = reader->GetValueFloat(0);
 }
 
-// 06ee9e10.
+// Retail: 0x06ee9e10
 int CObjListDelay::GetType()
 {
     return OBJLIST_DELAY;
 }
 
-// FUN_06f27940.
+// Retail: 0x06f27940
 void CObjListDelay::SetDelay(float seconds)
 {
     Op.DelaySeconds = seconds;
@@ -289,7 +290,7 @@ bool CObjListIdle::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// 06ee9660.
+// Retail: 0x06ee9660
 int CObjListIdle::GetType()
 {
     return OBJLIST_IDLE;
@@ -302,8 +303,9 @@ int CObjListIdle::GetType()
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f263a0, the Execute of GotoSpline and GotoVec. An object name that does not
+    // The Execute of GotoSpline and GotoVec. An object name that does not
     // resolve finishes the directive.
+    // Retail: 0x06f263a0
     bool ExecuteGotoToObject(CContentShipBase* ship, pub::AI::CDirectiveGotoOp* op,
                              FixedString<0x30> const* objectName)
     {
@@ -330,7 +332,8 @@ CObjListGotoShip::CObjListGotoShip()
     m_ObjectName.Clear();
 }
 
-// FUN_06f26040. A name that does not resolve finishes the directive.
+// A name that does not resolve finishes the directive.
+// Retail: 0x06f26040
 bool CObjListGotoShip::Execute(CContentShipBase* ship)
 {
     if (m_TargetName.Length != 0)
@@ -358,7 +361,7 @@ bool CObjListGotoShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// FUN_06f26190.
+// Retail: 0x06f26190
 void CObjListGotoShip::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
@@ -380,13 +383,13 @@ void CObjListGotoShip::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(9);
 }
 
-// 06f5e540.
+// Retail: 0x06f5e540
 int CObjListGotoShip::GetType()
 {
     return OBJLIST_GOTO_SHIP;
 }
 
-// FUN_06f26150.
+// Retail: 0x06f26150
 void CObjListGotoShip::SetTarget(unsigned int const* targetID, float range, float maxSpeed)
 {
     Op.GotoKind = GOTO_KIND_OBJECT;
@@ -407,9 +410,10 @@ bool CObjListGotoSpline::Execute(CContentShipBase* ship)
     return ExecuteGotoToObject(ship, &m_Op, &m_ObjectName);
 }
 
-// FUN_06f26e60. m_GotoKind = 2 (a spline); the four points come in the
+// m_GotoKind = 2 (a spline); the four points come in the
 // value order 2, 0, 1, 3 (values 1-3 -> +0x144, 4-6 -> +0x12c, 7-9 -> +0x138, 10-12 ->
 // +0x150); m_ArrivalRange is a float here.
+// Retail: 0x06f26e60
 void CObjListGotoSpline::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
@@ -446,7 +450,7 @@ void CObjListGotoSpline::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(20);
 }
 
-// 06f25080.
+// Retail: 0x06f25080
 int CObjListGotoSpline::GetType()
 {
     return OBJLIST_GOTO_SPLINE;
@@ -458,12 +462,14 @@ CObjListGotoVec::CObjListGotoVec()
     ObjectName.Clear();
 }
 
+// Retail: 0x06f263a0
 bool CObjListGotoVec::Execute(CContentShipBase* ship)
 {
     return ExecuteGotoToObject(ship, &Op, &ObjectName);
 }
 
-// FUN_06f264d0. m_GotoKind = 1 (a point); the point and m_ArrivalRange are read as ints.
+// m_GotoKind = 1 (a point); the point and m_ArrivalRange are read as ints.
+// Retail: 0x06f264d0
 void CObjListGotoVec::Parse(INIReader* reader)
 {
     FailTextID = 1;
@@ -487,13 +493,13 @@ void CObjListGotoVec::Parse(INIReader* reader)
         FailTextID = reader->GetValueInt(11);
 }
 
-// 06ee99a0.
+// Retail: 0x06ee99a0
 int CObjListGotoVec::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
 
-// FUN_06f26460.
+// Retail: 0x06f26460
 void CObjListGotoVec::SetDestination(Vector const* destination, float range, float maxSpeed,
                                      unsigned int objectID, bool noCruise, bool cruise)
 {
@@ -518,8 +524,9 @@ CObjListTrail::CObjListTrail()
     m_TargetName.Clear();
 }
 
-// LAB_06f27520. Retail calls vtbl +4 (IsNpcShip) and drops the result. A name that does not
+// Retail calls vtbl +4 (IsNpcShip) and drops the result. A name that does not
 // resolve finishes the directive.
+// Retail: 0x06f27520
 bool CObjListTrail::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -537,20 +544,20 @@ bool CObjListTrail::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f275d0.
+// Retail: 0x06f275d0
 void CObjListTrail::Parse(INIReader* reader)
 {
     m_TargetName = reader->GetValueString(0);
     m_Op.TrailDistance = (float)reader->GetValueInt(1);
 }
 
-// 06f250c0.
+// Retail: 0x06f250c0
 int CObjListTrail::GetType()
 {
     return OBJLIST_TRAIL;
 }
 
-// FUN_06f275b0.
+// Retail: 0x06f275b0
 void CObjListTrail::SetTarget(unsigned int const* targetID, float distance)
 {
     m_Op.TargetID = *targetID;
@@ -563,7 +570,8 @@ CObjListFollow::CObjListFollow()
     m_TargetName.Clear();
 }
 
-// LAB_06f27340. A name that does not resolve finishes the directive.
+// A name that does not resolve finishes the directive.
+// Retail: 0x06f27340
 bool CObjListFollow::Execute(CContentShipBase* ship)
 {
     if (m_TargetName.Length != 0)
@@ -581,7 +589,8 @@ bool CObjListFollow::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f27400. m_FollowDistance is read as an int; exactly -1.0 becomes 2500.0 (DAT_06fb8e2c).
+// m_FollowDistance is read as an int; exactly -1.0 becomes 2500.0 (DAT_06fb8e2c).
+// Retail: 0x06f27400
 void CObjListFollow::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
@@ -599,7 +608,7 @@ void CObjListFollow::Parse(INIReader* reader)
         m_Op.EngageRange = (float)reader->GetValueInt(5);
 }
 
-// 06f250d0.
+// Retail: 0x06f250d0
 int CObjListFollow::GetType()
 {
     return OBJLIST_FOLLOW;
@@ -615,8 +624,9 @@ CObjListGuide::CObjListGuide()
     m_TargetName.Clear();
 }
 
-// LAB_06f266a0. Retail calls vtbl +4 and drops the result. A name that does not resolve
+// Retail calls vtbl +4 and drops the result. A name that does not resolve
 // finishes the directive.
+// Retail: 0x06f266a0
 bool CObjListGuide::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -636,7 +646,7 @@ bool CObjListGuide::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f26810.
+// Retail: 0x06f26810
 void CObjListGuide::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
@@ -670,13 +680,13 @@ void CObjListGuide::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(19);
 }
 
-// 06ee99a0.
+// Retail: 0x06ee99a0
 int CObjListGuide::GetType()
 {
     return OBJLIST_GOTO_VEC;
 }
 
-// FUN_06f26770.
+// Retail: 0x06f26770
 void CObjListGuide::SetGuide(unsigned int const* targetID, Vector const* followOffset,
                              Vector const* destination, float range, bool noCruise,
                              bool cruise, bool startFollowing, bool flyThrough)
@@ -704,8 +714,9 @@ CObjListGuideShip::CObjListGuideShip()
     m_TargetName.Clear();
 }
 
-// LAB_06f26a90. Retail calls vtbl +4 and drops the result. No Length test here: an empty name
+// Retail calls vtbl +4 and drops the result. No Length test here: an empty name
 // resolves to 0 and finishes the directive. The GetLocation result is never read.
+// Retail: 0x06f26a90
 bool CObjListGuideShip::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -733,7 +744,8 @@ bool CObjListGuideShip::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// FUN_06f26bb0. m_GotoKind = 0 (the goto target is an object).
+// m_GotoKind = 0 (the goto target is an object).
+// Retail: 0x06f26bb0
 void CObjListGuideShip::Parse(INIReader* reader)
 {
     m_FailTextID = 1;
@@ -765,7 +777,7 @@ void CObjListGuideShip::Parse(INIReader* reader)
         m_FailTextID = reader->GetValueInt(17);
 }
 
-// 06ee99a0.
+// Retail: 0x06ee99a0
 int CObjListGuideShip::GetType()
 {
     return OBJLIST_GOTO_VEC;
@@ -781,8 +793,9 @@ CObjListFace::CObjListFace()
     m_TargetName.Clear();
 }
 
-// LAB_06f27150. Retail calls vtbl +4 and drops the result. A name that does not resolve
+// Retail calls vtbl +4 and drops the result. A name that does not resolve
 // finishes the directive.
+// Retail: 0x06f27150
 bool CObjListFace::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -800,7 +813,8 @@ bool CObjListFace::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// LAB_06f271f0. Any other mode name leaves Mode.
+// Any other mode name leaves Mode.
+// Retail: 0x06f271f0
 void CObjListFace::Parse(INIReader* reader)
 {
     if (_stricmp(reader->GetValueString(0), "OBJECT") == 0)
@@ -824,7 +838,7 @@ void CObjListFace::Parse(INIReader* reader)
         m_Op.KillEngine = reader->GetValueBool(4) ? 1 : 0;
 }
 
-// 06f25070.
+// Retail: 0x06f25070
 int CObjListFace::GetType()
 {
     return OBJLIST_FACE;
@@ -834,8 +848,9 @@ int CObjListFace::GetType()
 // 0xb SetLifeTime, 0xc SetPriority
 // ---------------------------------------------------------------------------------------
 
-// LAB_06f282e0: NPC +0x1bc / +0x1c8, also on the formation mates. Retail calls vtbl +4 twice
+// NPC +0x1bc / +0x1c8, also on the formation mates. Retail calls vtbl +4 twice
 // and drops the first result.
+// Retail: 0x06f282e0
 bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -866,13 +881,13 @@ bool CObjListSetLifeTime::Execute(CContentShipBase* ship)
     return true;
 }
 
-// FUN_06f28390.
+// Retail: 0x06f28390
 void CObjListSetLifeTime::Parse(INIReader* reader)
 {
     m_LifeTime = reader->GetValueInt(0);
 }
 
-// 06f250e0.
+// Retail: 0x06f250e0
 int CObjListSetLifeTime::GetType()
 {
     return OBJLIST_SET_LIFE_TIME;
@@ -886,7 +901,7 @@ bool CObjListSetPriority::Execute(CContentShipBase* ship)
     return true;
 }
 
-// FUN_06f28280.
+// Retail: 0x06f28280
 void CObjListSetPriority::Parse(INIReader* reader)
 {
     if (_stricmp(reader->GetValueString(0), "NORMAL") == 0)
@@ -898,7 +913,7 @@ void CObjListSetPriority::Parse(INIReader* reader)
         m_Priority = 0;
 }
 
-// 06f250b0.
+// Retail: 0x06f250b0
 int CObjListSetPriority::GetType()
 {
     return OBJLIST_SET_PRIORITY;
@@ -985,24 +1000,26 @@ CObjListStayInRange::CObjListStayInRange()
     m_ObjectName.Clear();
 }
 
+// Retail: 0x06f27cb0
 bool CObjListStayInRange::Execute(CContentShipBase* ship)
 {
     return ExecuteZone(ship, &m_Op, &m_ObjectName);
 }
 
+// Retail: 0x06f27df0
 void CObjListStayInRange::Parse(INIReader* reader)
 {
     m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_NORMAL;
     ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
-// 06f250f0.
+// Retail: 0x06f250f0
 int CObjListStayInRange::GetType()
 {
     return OBJLIST_STAY_IN_RANGE;
 }
 
-// FUN_06f27db0.
+// Retail: 0x06f27db0
 void CObjListStayInRange::SetSphere(Vector const* center, float radius)
 {
     m_Op.TargetPoint = *center;
@@ -1017,18 +1034,20 @@ CObjListStayOutOfRange::CObjListStayOutOfRange()
     m_ObjectName.Clear();
 }
 
+// Retail: 0x06f27fa0
 bool CObjListStayOutOfRange::Execute(CContentShipBase* ship)
 {
     return ExecuteZone(ship, &m_Op, &m_ObjectName);
 }
 
+// Retail: 0x06f280a0
 void CObjListStayOutOfRange::Parse(INIReader* reader)
 {
     m_Op.ZoneInvertMode = pub::AI::CSetZoneBehaviorParams::INVERT_INVERTED;
     ParseZone(reader, &m_Op, &m_ObjectName);
 }
 
-// 06f25100.
+// Retail: 0x06f25100
 int CObjListStayOutOfRange::GetType()
 {
     return OBJLIST_STAY_OUT_OF_RANGE;
@@ -1091,7 +1110,7 @@ void CObjListMakeNewFormation::Parse(INIReader* reader)
     }
 }
 
-// 06f25110.
+// Retail: 0x06f25110
 int CObjListMakeNewFormation::GetType()
 {
     return OBJLIST_MAKE_NEW_FORMATION;
@@ -1147,7 +1166,8 @@ bool CObjListFollowPlayer::Execute(CContentShipBase* ship)
     return result;
 }
 
-// LAB_06f28ae0: values 1 .. slot count + 1 that are present are appended to the names.
+// Values 1 .. slot count + 1 that are present are appended to the names.
+// Retail: 0x06f28ae0
 void CObjListFollowPlayer::Parse(INIReader* reader)
 {
     unsigned int formationID = CreateID(reader->GetValueString(0));
@@ -1179,7 +1199,7 @@ bool CObjListBreakFormation::Execute(CContentShipBase* ship)
     return true;
 }
 
-// 06f25120.
+// Retail: 0x06f25120
 int CObjListBreakFormation::GetType()
 {
     return OBJLIST_BREAK_FORMATION;
@@ -1196,7 +1216,7 @@ bool CObjListCancelObjective::Execute(CContentShipBase* ship)
     return true;
 }
 
-// 06f25130.
+// Retail: 0x06f25130
 int CObjListCancelObjective::GetType()
 {
     return OBJLIST_CANCEL_OBJECTIVE;
@@ -1212,7 +1232,8 @@ CObjListDock::CObjListDock()
     m_ObjectName.Clear();
 }
 
-// FUN_06f27660. A name that does not resolve finishes the directive.
+// A name that does not resolve finishes the directive.
+// Retail: 0x06f27660
 bool CObjListDock::Execute(CContentShipBase* ship)
 {
     if (m_ObjectName.Length != 0)
@@ -1229,7 +1250,7 @@ bool CObjListDock::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// LAB_06f27710.
+// Retail: 0x06f27710
 void CObjListDock::Parse(INIReader* reader)
 {
     Op.DockObjectID = pub::GetNicknameID(reader->GetValueString(0));
@@ -1249,20 +1270,21 @@ void CObjListDock::Parse(INIReader* reader)
     Op.TetherFarRange = (float)reader->GetValueInt(4);
 }
 
-// 06f250a0.
+// Retail: 0x06f250a0
 int CObjListDock::GetType()
 {
     return OBJLIST_DOCK;
 }
 
-// FUN_06f276f0.
+// Retail: 0x06f276f0
 void CObjListDock::SetTarget(unsigned int const* dockObjectID, unsigned int const* nextRingID)
 {
     Op.DockObjectID = *dockObjectID;
     Op.NextRingID = (int32_t)(*nextRingID);
 }
 
-// LAB_06f27830. Retail calls vtbl +4 and drops the result.
+// Retail calls vtbl +4 and drops the result.
+// Retail: 0x06f27830
 bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
 {
     ship->IsNpcShip();
@@ -1270,7 +1292,7 @@ bool CObjListInstantTradelane::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&Op);
 }
 
-// LAB_06f278a0.
+// Retail: 0x06f278a0
 void CObjListInstantTradelane::Parse(INIReader* reader)
 {
     Op.TradeLaneID = pub::GetNicknameID(reader->GetValueString(0));
@@ -1288,7 +1310,7 @@ int CObjListInstantTradelane::GetType()
     return OBJLIST_DOCK;
 }
 
-// FUN_06f27870.
+// Retail: 0x06f27870
 void CObjListInstantTradelane::SetLane(unsigned int const* tradeLaneID, float offset,
                                        unsigned int const* nextRingID)
 {
@@ -1316,7 +1338,8 @@ bool CObjListLaunch::Execute(CContentShipBase* ship)
     return ship->SubmitDirective(&m_Op);
 }
 
-// LAB_06f27a40. An unknown terminal type leaves TerminalType.
+// An unknown terminal type leaves TerminalType.
+// Retail: 0x06f27a40
 void CObjListLaunch::Parse(INIReader* reader)
 {
     m_Op.LaunchObjectID = pub::GetNicknameID(reader->GetValueString(0));
@@ -1340,13 +1363,13 @@ void CObjListLaunch::Parse(INIReader* reader)
         m_Op.TerminalType = TERM_JUMP;
 }
 
-// 06f25090.
+// Retail: 0x06f25090
 int CObjListLaunch::GetType()
 {
     return OBJLIST_LAUNCH;
 }
 
-// FUN_06f27a10.
+// Retail: 0x06f27a10
 void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex, int terminalType)
 {
     m_Op.LaunchObjectID = *launchObjectID;
@@ -1358,7 +1381,7 @@ void CObjListLaunch::SetLaunch(unsigned int const* launchObjectID, int dockIndex
 // 0x16 WaitForPlayerManeuver, 0x19 TractorBeam
 // ---------------------------------------------------------------------------------------
 
-// FUN_06f25140.
+// Retail: 0x06f25140
 CObjListWaitForPlayerManeuver::CObjListWaitForPlayerManeuver()
 {
     m_BehaviorName[0] = '\0';
@@ -1397,25 +1420,26 @@ void CObjListWaitForPlayerManeuver::Parse(INIReader* reader)
     m_Op.BehaviorName = m_BehaviorName;
 }
 
-// 06f251a0.
+// Retail: 0x06f251a0
 int CObjListWaitForPlayerManeuver::GetType()
 {
     return OBJLIST_WAIT_FOR_PLAYER_MANEUVER;
 }
 
-// LAB_06f28dd0: no priority default here.
+// No priority default here.
+// Retail: 0x06f28dd0
 bool CObjListTractorBeam::Execute(CContentShipBase* ship)
 {
     return ship->SubmitDirective(&m_Op);
 }
 
-// 06eea870.
+// Retail: 0x06eea870
 int CObjListTractorBeam::GetType()
 {
     return OBJLIST_TRACTOR_BEAM;
 }
 
-// FUN_06f28df0.
+// Retail: 0x06f28df0
 void CObjListTractorBeam::SetTarget(unsigned int targetID, bool field10)
 {
     m_Op.TargetID = targetID;

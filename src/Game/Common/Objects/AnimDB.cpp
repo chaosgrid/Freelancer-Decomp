@@ -14,7 +14,7 @@
 
 #include "Common/Object.h"
 #include "Common/Hierarchy.h"
-#include "Common/Csys.h"  // Acquire3DMathEngine
+#include "Common/Csys.h"
 #include "Common/PhySys.h"  // IVP_Controller_Golem (through ivp_controller.h), PhySys::GetCurrentTime
 #include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
 #include "Common/AnimDB.h"
@@ -43,7 +43,7 @@ namespace AnimDB {
 
 struct AnimSub
 {
-    CObject* Root = nullptr;     // +0x00
+    CObject* Root = nullptr;
     std::list<CObject*> Members; // +0x04 alloc / +0x08 _Myhead / +0x0C _Mysize
 };
 
@@ -53,10 +53,10 @@ struct AnimSub
 
 struct AnimEntry
 {
-    AnimEntry* Next;   // +0x00
-    AnimEntry* Prev;   // +0x04
-    CVChannel* Channel;  // +0x08
-    AnimSub Sub;       // +0x0C .. +0x1B
+    AnimEntry* Next;
+    AnimEntry* Prev;
+    CVChannel* Channel;
+    AnimSub Sub;
 };
 
 // ============================================================================
@@ -87,13 +87,13 @@ static IVP_Controller* GetGolemController(CObject const* obj)
 // Global state — mirrors retail statics
 // ============================================================================
 
-static AnimEntry* g_VChannelSentinel = nullptr;  // DAT_063fbff0
-static int g_VChannelCount = 0;                    // DAT_063fbff4
+static AnimEntry* g_VChannelSentinel = nullptr;
+static int g_VChannelCount = 0;
 
 static PlayMap g_PlayMap;                          // DAT_063fbffc (std::_Tree)
 
-static AnimEntry* g_FreeList = nullptr;           // DAT_063fc01c
-static int g_FreeCount = 0;                        // DAT_063fc028
+static AnimEntry* g_FreeList = nullptr;
+static int g_FreeCount = 0;
 
 // ============================================================================
 // Internal helpers
@@ -172,7 +172,7 @@ static int g_PoolListCount = 0;
 // ctor FUN_0627d3b0 and registers atexit(LAB_0627d460), which jumps to the dtor FUN_0627e690.
 struct FVChannelList
 {
-    // FUN_0627d3b0
+    // Retail: 0x0627d3b0
     FVChannelList()
     {
         // Two allocator copies are counted (the default-argument temporary and the list's own).
@@ -200,7 +200,7 @@ struct FVChannelList
             FlushFreeList();
     }
 
-    // FUN_0627e690
+    // Retail: 0x0627e690
     ~FVChannelList()
     {
         AnimEntry* const head = g_VChannelSentinel;
@@ -226,7 +226,7 @@ struct FVChannelList
     }
 };
 
-static FVChannelList g_VChannelList;   // DAT_063fbfec
+static FVChannelList g_VChannelList;
 
 // ============================================================================
 // Exported functions
@@ -368,9 +368,10 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
     return std::pair<typename std::vector<T>::iterator, bool>(it, true);
 }
 
-// FUN_0627e3b0, recursive scene-graph walk. A child with its own CObject (non-null and not Obj)
+// Recursive scene-graph walk. A child with its own CObject (non-null and not Obj)
 // is added and becomes the current object; otherwise the walk recurses with Obj. Either way it
 // descends on the child's instance id, so instances without a CObject are still traversed.
+// Retail: 0x0627e3b0
 static void CollectInstanceChildren(CObject* obj, long instanceID, std::vector<CObject*>& objs)
 {
     // IEngine carries the instance id in a void* (EngBase/EngBase.h).
@@ -530,9 +531,9 @@ void __cdecl Update(float dt)
     }
 }
 
+// Retail: 0x0627e480
 unsigned int __cdecl Count()
 {
-    // FUN_0627e480
     return (unsigned int)g_PlayMap.size() + (unsigned int)g_VChannelCount;
 }
 

@@ -5,7 +5,7 @@
 // MissionObjectSpawn.cpp and MissionObjectLoad.cpp); the retail functions it holds are listed
 // below.
 //
-// Retail: Content.dll, TU38 (06f0e000-06f24080).
+// Retail: Content.dll.
 
 //   FUN_06f130b0  SnapshotMissionObjects   (messages 4 and 0x37)
 //   FUN_06f11ff0  SnapshotVibeInfos        (the tail of FUN_06f130b0)
@@ -22,11 +22,11 @@
 #include "MissionObject.h"
 
 #include "Core/ContentPlayerState.h"
-#include "Core/ContentInternal.h"     // ID_VALUE_MASK
-#include "Core/IDLists.h"             // AppendUnique
+#include "Core/ContentInternal.h"
+#include "Core/IDLists.h"
 #include "Encounters/Formations.h"         // Formation (NPC ship +0x150)
 #include "Guides/GuidesInternal.h"     // CFLineGuide: the save prints the guide's line (guide +0x18)
-#include "MissionObjList.h"     // LoadObjList (FUN_06f25260)
+#include "MissionObjList.h"
 #include "NPCs/ContentNpcShip.h"
 #include "ObjListDirective.h"
 #include "Encounters/RandomEncounters.h"
@@ -148,8 +148,9 @@ namespace
     }
 } // namespace
 
-// FUN_06f68360. Retail leaves both reputations unset before GetRep
+// Retail leaves both reputations unset before GetRep
 // (which writes its out-parameter on every path); the port starts them at 0.
+// Retail: 0x06f68360
 bool __cdecl GetSpaceObjAttitude(unsigned int fromID, unsigned int toID, float* outAttitude)
 {
     int fromRep = 0;
@@ -168,11 +169,11 @@ MissionRandEncRespawn::MissionRandEncRespawn()
     , HitPoints(-1)
 {
     EncounterID.Clear();
-    // FUN_06f143d0.
     TransformSetIdentity(Placement);
 }
 
-// FUN_06f15790: per record, first its nickname, then each ship's.
+// Per record, first its nickname, then each ship's.
+// Retail: 0x06f15790
 MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const* nickname)
 {
     std::list<MissionShipGroup>::iterator it = MissionShips.begin();
@@ -190,7 +191,7 @@ MissionShipGroup* CMissionObject::FindMissionShipGroup(FixedString<0x30> const* 
     return nullptr;
 }
 
-// FUN_06f22f50.
+// Retail: 0x06f22f50
 bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip const* b)
 {
     CContentNpcShip* npcA = FindNpcByName(&a->Nickname);
@@ -200,7 +201,7 @@ bool CMissionObject::IsShipBeforeInFormation(CMissionShip const* a, CMissionShip
     return (int)npcA->GetFormationSlot() < (int)npcB->GetFormationSlot();
 }
 
-// FUN_06f130b0.
+// Retail: 0x06f130b0
 void CMissionObject::SnapshotMissionObjects()
 {
     RespawnShips.clear();
@@ -448,8 +449,9 @@ void CMissionObject::SnapshotMissionObjects()
     SnapshotVibeInfos();
 }
 
-// FUN_06f11ff0. The label rows leave RepA / RepB unset in retail (only read for an empty
+// The label rows leave RepA / RepB unset in retail (only read for an empty
 // name); the port zeroes them.
+// Retail: 0x06f11ff0
 void CMissionObject::SnapshotVibeInfos()
 {
     VibeInfos.clear();
@@ -640,8 +642,9 @@ void CMissionObject::SnapshotVibeInfos()
     }
 }
 
-// FUN_06f12c10. A named party's reputation is GetRep of its label's object (GetLabelObjectID
+// A named party's reputation is GetRep of its label's object (GetLabelObjectID
 // inlined twice), an unnamed one is the row's own.
+// Retail: 0x06f12c10
 void CMissionObject::ApplyVibeInfos()
 {
     std::vector<MissionVibeInfo>::iterator it = VibeInfos.begin();
@@ -661,7 +664,7 @@ void CMissionObject::ApplyVibeInfos()
     }
 }
 
-// FUN_06f0ff90.
+// Retail: 0x06f0ff90
 void CMissionObject::SaveMission(FILE* file)
 {
     std::list<MissionShipGroup>::iterator groupIt = RespawnShips.begin();
@@ -786,7 +789,8 @@ void CMissionObject::SaveMission(FILE* file)
     SaveNNObjectives(file, &GetFirstPlayer()->GetObjectives());
 }
 
-// FUN_06f11f70. Params is not null-tested.
+// Params is not null-tested.
+// Retail: 0x06f11f70
 void CMissionObject::SaveRandEncs(FILE* file)
 {
     std::list<MissionRandEnc>::iterator it = RandEncs.begin();
@@ -1053,10 +1057,11 @@ void CMissionObject::LoadMissionSave(INIReader* reader)
     }
 }
 
-// FUN_06f11b90: the values of one [RandomEncounter] section of the save. The nickname buffer is
+// The values of one [RandomEncounter] section of the save. The nickname buffer is
 // garbage in retail until "nickname" strncpy's it (0x20, possibly unterminated); the port
 // zeroes it. "enabled" updates every +0x98 record of that name (not for
 // "RandomMission"); "encounter_type" creates a new record only for the name "RandomMission".
+// Retail: 0x06f11b90
 void CMissionObject::LoadRandEncsSave(INIReader* reader)
 {
     char nickname[0x20] = {};
@@ -1110,13 +1115,13 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
                     record.Params->Release();
                     record.Params = nullptr;
                 }
-                CreateRandEncParams(paramsName, &record.Params.Pointer);   // FUN_06efb830
+                CreateRandEncParams(paramsName, &record.Params.Pointer);
                 if (record.Populator != nullptr)
                 {
                     record.Populator->Release();
                     record.Populator = nullptr;
                 }
-                CreateRandEncPopulator(populatorName, &record.Populator.Pointer);  // FUN_06efb980
+                CreateRandEncPopulator(populatorName, &record.Populator.Pointer);
                 record.Populator->Parse(reader, record.Params);
             }
             // No null test, as in retail.
@@ -1127,8 +1132,9 @@ void CMissionObject::LoadRandEncsSave(INIReader* reader)
     }
 }
 
-// FUN_06f12e10: one row per "vibe" value; a name "empty" (stricmp)
+// One row per "vibe" value; a name "empty" (stricmp)
 // leaves the party unnamed and adds its reputation (value 2 / 3) to +0x174 once.
+// Retail: 0x06f12e10
 void CMissionObject::LoadVibeInfos(INIReader* reader)
 {
     while (reader->ReadValue())

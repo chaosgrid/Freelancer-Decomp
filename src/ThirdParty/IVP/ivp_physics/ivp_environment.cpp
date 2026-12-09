@@ -9,10 +9,10 @@
 #include "ivp_material.h"
 #include "../ivp_utility/ivp_active_value.h"
 #include "ivp_real_object.h"
-#include "../ivp_collision/ivp_mindist.h" // IVP_Ledge_Mindist / IVP_Synapse_Real (IVP_Anomaly_Manager::inter_penetration)
+#include "../ivp_collision/ivp_mindist.h"
 #include "../ivp_collision/ivp_collision.h" // IVP_Collision_Delegator_Root(_Mindist): collision_delegator_roots elements
 #include "../ivp_collision/ivp_mindist_minimize.h" // IVP_Mindist_Minimize_Solver::init_mms_function_table (06353940)
-#include "../ivp_collision/ivp_ledge_sweep_solver.h" // IVP_InitSweepEstimatorTable
+#include "../ivp_collision/ivp_ledge_sweep_solver.h"
 #include "ivp_listener.h" // IVP_Collision_Filter(_Coll_Group_Ident): collision_filter (+0x18); IVP_Listener_PSI
 #include "ivp_ov_element.h" // IVP_Mindist_Manager (mindist_manager, +0x10)
 #include "ivp_simulation_unit.h"       // IVP_Sim_Units_Manager (env+0x08; 06349380 / 063499c0)
@@ -41,15 +41,16 @@
 
 
 // ============================================================================
-// FUN_0634bbe0: wakes every queued core from the top down, clears its queued
+// Wakes every queued core from the top down, clears its queued
 // bits (0x30), then empties event_queue (inline buffer at +0xe0 kept).
 // ============================================================================
+// Retail: 0x0634bbe0
 void IVP_Environment::process_wake_queue()
 {
     for (int i = static_cast<int>(event_queue.n_elems) - 1; i >= 0; --i)
     {
         IVP_Core* core = event_queue.elems[i];
-        core->wake_or_ensure_simulation(); // FUN_06347d80
+        core->wake_or_ensure_simulation();
         core->Flags &= ~IVP_CORE_IS_IN_WAKEUP_VEC;
     }
 
@@ -91,9 +92,10 @@ void IVP_Environment::dequeue_core(IVP_Core* core)
 }
 
 // ============================================================================
-// FUN_0634bb90: IVP_Environment::add_revive_core. (Flags & 0x30) == 0x10 means
+// IVP_Environment::add_revive_core. (Flags & 0x30) == 0x10 means
 // already queued. No null test on either pointer.
 // ============================================================================
+// Retail: 0x0634bb90
 void IVP_Environment::add_revive_core(IVP_Core* core)
 {
     if ((core->Flags & IVP_CORE_IS_IN_WAKEUP_VEC) == 0x10u)
@@ -106,16 +108,18 @@ void IVP_Environment::add_revive_core(IVP_Core* core)
 }
 
 // ============================================================================
-// FUN_06348f50: IVP_Controller_Manager::ensure_core_to_be_in_simulation. The
+// IVP_Controller_Manager::ensure_core_to_be_in_simulation. The
 // controller manager (`this`) is never read.
 // ============================================================================
+// Retail: 0x06348f50
 void IVP_Controller_Manager_Ensure_Core_To_Be_In_Simulation(IVP_Core* core)
 {
     core->Environment->add_revive_core(core);
 }
 
-// FUN_0634cf60: top-down over the IVP_Listener_Collision vector, elems re-read
+// Top-down over the IVP_Listener_Collision vector, elems re-read
 // every pass, no null test; enabled_callbacks bit 0 gates event_pre_collision.
+// Retail: 0x0634cf60
 void IVP_Environment::fire_event_pre_collision(IVP_Event_Collision* arg)
 {
     for (int i = static_cast<int>(collision_listeners.n_elems) - 1; i >= 0; --i)
@@ -142,9 +146,10 @@ void IVP_Environment::fire_event_object_revived(IVP_Environment_Object_Notify_Ev
 }
 
 // ============================================================================
-// FUN_0634caf0: top-down over collision_delegator_roots, elems re-read every pass, no gate;
+// Top-down over collision_delegator_roots, elems re-read every pass, no gate;
 // slot 4 = object_is_removed_from_collision_detection.
 // ============================================================================
+// Retail: 0x0634caf0
 void IVP_Environment::notify_object_removed_from_collision_detection(IVP_Real_Object* arg)
 {
     for (int i = static_cast<int>(collision_delegator_roots.n_elems) - 1; i >= 0; --i)
@@ -155,22 +160,23 @@ void IVP_Environment::notify_object_removed_from_collision_detection(IVP_Real_Ob
 }
 
 // ============================================================================
-// FUN_0634cd00
 // ============================================================================
+// Retail: 0x0634cd00
 IVP_Env_Buffer_Node::~IVP_Env_Buffer_Node()
 {
     if (OwnedBuffer != nullptr)
     {
-        free(OwnedBuffer);      // FUN_06343fb0
+        free(OwnedBuffer);
         OwnedBuffer = nullptr;
     }
 }
 
 // ============================================================================
-// FUN_0634cd20. Each node's +0x28 buffer is freed before
+// Each node's +0x28 buffer is freed before
 // IVP_Environment_Free_Field13c_Node runs on it (so that helper's own free is
 // a no-op here, as in retail), then the node itself is freed.
 // ============================================================================
+// Retail: 0x0634cd20
 void IVP_Environment::free_buffer_node_list()
 {
     IVP_Env_Buffer_Node* Node = buffer_node_list;
@@ -178,7 +184,7 @@ void IVP_Environment::free_buffer_node_list()
     {
         if (Node->OwnedBuffer != nullptr)
         {
-            free(Node->OwnedBuffer);                    // FUN_06343fb0
+            free(Node->OwnedBuffer);
             Node->OwnedBuffer = nullptr;
         }
 
@@ -190,8 +196,8 @@ void IVP_Environment::free_buffer_node_list()
 }
 
 // ============================================================================
-// FUN_0634ce60
 // ============================================================================
+// Retail: 0x0634ce60
 void IVP_Environment::add_listener_object(IVP_Listener_Object* listener)
 {
     object_listeners.Add(listener);
@@ -218,6 +224,7 @@ void IVP_Environment::fire_event_object_frozen(IVP_Environment_Object_Notify_Eve
 }
 
 // Notify each object listener of a newly created object, last to first.
+// Retail: 0x0634cea0
 void IVP_Environment::fire_event_object_created(IVP_Environment_Object_Notify_Event* arg)
 {
     for (int i = static_cast<int>(object_listeners.n_elems) - 1; i >= 0; --i)
@@ -255,8 +262,8 @@ void IVP_Environment::notify_friction_deleted(void* arg)
 }
 
 // ============================================================================
-// FUN_0634d050
 // ============================================================================
+// Retail: 0x0634d050
 void IVP_Environment::add_listener_collision(IVP_Listener_Collision* listener)
 {
     collision_listeners.Add(listener);
@@ -267,16 +274,18 @@ void IVP_Environment::add_listener_collision(IVP_Listener_Collision* listener)
 // ivp_real_object.cpp next to the cache-object refresh it calls.
 // ============================================================================
 
-// FUN_0634d5c0. Slots are 0x70 bytes each.
+// Slots are 0x70 bytes each.
+// Retail: 0x0634d5c0
 IVP_Cache_Object_Manager::IVP_Cache_Object_Manager(int32_t NumberOfCacheObjects)
 {
     number_of_cache_objects = NumberOfCacheObjects;
     cache_objects = static_cast<IVP_NarrowPhaseCacheSlot*>(
-        calloc(static_cast<size_t>(NumberOfCacheObjects), sizeof(IVP_NarrowPhaseCacheSlot))); // FUN_06343f80
+        calloc(static_cast<size_t>(NumberOfCacheObjects), sizeof(IVP_NarrowPhaseCacheSlot)));
     next_free_index = 0;
 }
 
-// FUN_0634d5f0. n is re-read from the member each pass.
+// N is re-read from the member each pass.
+// Retail: 0x0634d5f0
 IVP_Cache_Object_Manager::~IVP_Cache_Object_Manager()
 {
     for (int32_t I = 0; I < number_of_cache_objects; ++I)
@@ -284,13 +293,13 @@ IVP_Cache_Object_Manager::~IVP_Cache_Object_Manager()
         IVP_Real_Object* const Owner = cache_objects[I].Owner;
         if (Owner != nullptr)
         {
-            IVP_Real_Object_Free_Cache_Object(Owner); // FUN_0634d510
+            IVP_Real_Object_Free_Cache_Object(Owner);
         }
     }
 
     if (cache_objects != nullptr)
     {
-        free(cache_objects); // FUN_06343fb0
+        free(cache_objects);
         cache_objects = nullptr;
     }
 }
@@ -306,7 +315,8 @@ namespace
     float GIvpIntervalGateLastTime = 0.0f;
 } // namespace
 
-// FUN_063605e0. +0x14 (LastTime) is not written.
+// +0x14 (LastTime) is not written.
+// Retail: 0x063605e0
 IVP_Env_Interval_Gate::IVP_Env_Interval_Gate()
 {
     Field_0x00 = 1;
@@ -314,7 +324,8 @@ IVP_Env_Interval_Gate::IVP_Env_Interval_Gate()
     bWithinInterval = 1;
 }
 
-// FUN_06360640: the member vector destructors (VectorB, then VectorA).
+// The member vector destructors (VectorB, then VectorA).
+// Retail: 0x06360640
 IVP_Env_Interval_Gate::~IVP_Env_Interval_Gate()
 {
 }
@@ -334,9 +345,10 @@ void IVP_Env_Interval_Gate::set_time(float Time)
 }
 
 // ============================================================================
-// FUN_0634c6f0: ~IVP_Environment. The order of the steps is retail's; another order
+// ~IVP_Environment. The order of the steps is retail's; another order
 // would read fields that are already nulled.
 // ============================================================================
+// Retail: 0x0634c6f0
 void IVP_Environment::destroy()
 {
     if (state_magic == 0x1e240)
@@ -366,7 +378,7 @@ void IVP_Environment::destroy()
         standard_gravity_controller = nullptr;
 
         // Plain operator delete, no null test, no destructor.
-        ::operator delete(controller_manager); // FUN_06391d5a
+        ::operator delete(controller_manager);
         controller_manager = nullptr;
 
         IVP_Sim_Unit_Manager* simUnitManager = sim_unit_manager;
@@ -374,13 +386,13 @@ void IVP_Environment::destroy()
         {
             // Drains and frees every queued event payload, the +0x04 listener
             // and the pool; the caller frees the manager block, as in retail.
-            simUnitManager->DestroyContents();   // FUN_06360960
+            simUnitManager->DestroyContents();
             ::operator delete(simUnitManager);   // FUN_06391d5a (allocated with operator new(0x1c))
         }
         sim_unit_manager = nullptr;
 
         // Plain operator delete, no null test, no destructor.
-        ::operator delete(sim_units_manager); // FUN_06391d5a
+        ::operator delete(sim_units_manager);
         sim_units_manager = nullptr;
 
         IVP_Mindist_Manager* const MindistManager = mindist_manager;
@@ -423,7 +435,7 @@ void IVP_Environment::destroy()
         // Slot 5 (LAB_0634bda0): deletes itself when created owned.
         l_material_manager->environment_will_be_deleted(this);
         l_material_manager = nullptr;
-        range_manager->environment_will_be_deleted(this); // slot 2
+        range_manager->environment_will_be_deleted(this);
         range_manager = nullptr;
 
         // n_elems read once, elems re-read per pass; slot 6 with the environment.
@@ -449,7 +461,7 @@ void IVP_Environment::destroy()
 
         if (license_name != nullptr)
         {
-            free(license_name); // FUN_06343fb0
+            free(license_name);
             license_name = nullptr;
         }
 
@@ -477,7 +489,7 @@ void IVP_Environment::destroy()
             }
         }
 
-        free_buffer_node_list(); // FUN_0634cd20
+        free_buffer_node_list();
     }
 
     // Shared tail, also reached directly when state_magic does not match: the
@@ -506,27 +518,28 @@ void IVP_Environment::fire_event_PSI()
     }
 }
 
-// FUN_0634d090: IVP_Environment::simulate_psi. The IVP_Time argument is never
+// IVP_Environment::simulate_psi. The IVP_Time argument is never
 // read.
+// Retail: 0x0634d090
 void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
 {
     sim_substate = 0;
 
     if (event_queue.n_elems != 0)
     {
-        process_wake_queue();                                   // FUN_0634bbe0
+        process_wake_queue();
     }
 
     if (universe_manager != nullptr)
     {
-        cluster_manager->check_for_unused_objects(universe_manager);    // FUN_0634b230
+        cluster_manager->check_for_unused_objects(universe_manager);
     }
 
-    l_active_value_manager->RefreshPsiActiveValues(this); // slot 10
+    l_active_value_manager->RefreshPsiActiveValues(this);
 
     fire_event_PSI();
 
-    mindist_manager->recalc_all_exact_wheel_mindist(); // FUN_0634f230
+    mindist_manager->recalc_all_exact_wheel_mindist();
 
     // Two 128-slot inline vectors on the stack.
     IVP_U_Vector_Fixed<IVP_Core, 128> ActiveCores;
@@ -536,16 +549,16 @@ void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
     // calc_next_PSI_matrix.
     sim_units_manager->simulate_sim_units_psi(this, &ActiveCores);
 
-    IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(this, &ActiveCores, &ActiveHullManagers); // FUN_06351eb0
+    IVP_Calc_Next_PSI_Solver::commit_all_calc_next_PSI_matrix(this, &ActiveCores, &ActiveHullManagers);
 
     sim_substate = 2;
-    IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(this, &ActiveHullManagers); // FUN_06351f80
+    IVP_Calc_Next_PSI_Solver::commit_all_hull_managers(this, &ActiveHullManagers);
 
     sim_substate = 3;
-    mindist_manager->recalc_all_exact_mindists(); // FUN_0634f300
+    mindist_manager->recalc_all_exact_mindists();
 
     sim_substate = 4;
-    mindist_manager->recalc_all_exact_mindists_events();                      // FUN_0634f210
+    mindist_manager->recalc_all_exact_mindists_events();
 
     sim_substate = 5;
 }
@@ -555,8 +568,9 @@ void IVP_Environment::simulate_psi(IVP_Time /*current_sim_time*/)
 // ivp_anomaly_manager.h.
 // ============================================================================
 
-// FUN_06360e30. Raw immediates: 0x44fa0000 == 2000.0f, 0x00011170 == 70000
+// Raw immediates: 0x44fa0000 == 2000.0f, 0x00011170 == 70000
 // (integer), 0x3fc90fdb == 1.5707964f.
+// Retail: 0x06360e30
 IVP_Anomaly_Limits::IVP_Anomaly_Limits(int32_t bDeleteWithEnvironment)
     : bDeleteOnEnvironmentDelete(bDeleteWithEnvironment)
     , MaxVelocity(2000.0f)
@@ -565,8 +579,9 @@ IVP_Anomaly_Limits::IVP_Anomaly_Limits(int32_t bDeleteWithEnvironment)
 {
 }
 
-// Slot 0, LAB_06360e90. Retail's null-this test comes from an inlined
+// Retail's null-this test comes from an inlined
 // "delete if owned" helper and cannot fire through a virtual call.
+// Retail: 0x06360e90
 void IVP_Anomaly_Limits::EnvironmentWillBeDeleted(IVP_Environment* /*Env*/)
 {
     if (bDeleteOnEnvironmentDelete != 0)
@@ -581,7 +596,7 @@ IVP_Anomaly_Limits::~IVP_Anomaly_Limits()
 {
 }
 
-// FUN_06360eb0
+// Retail: 0x06360eb0
 IVP_Anomaly_Manager::IVP_Anomaly_Manager(int32_t bDeleteWithEnvironment)
     : bDeleteOnEnvironmentDelete(bDeleteWithEnvironment)
 {
@@ -615,10 +630,11 @@ void IVP_Anomaly_Manager::MaxAngularVelocityExceeded(IVP_Anomaly_Limits* Limits,
     RotSpeed->z = (float)(Scale * RotSpeed->z);
 }
 
-// FUN_06360fd0. Pushes the two objects apart along the centre line; speed is
+// Pushes the two objects apart along the centre line; speed is
 // the virtual get_push_speed_penetration (slot 5), rounded to float. Retail
 // quirks kept: Object1 is also pushed at Core0's position, and both get the
 // rotation speed {delta_time, 0, 0}. No pointer is tested.
+// Retail: 0x06360fd0
 void IVP_Anomaly_Manager::solve_inter_penetration_simple(IVP_Real_Object* Object0, IVP_Real_Object* Object1)
 {
     IVP_Environment* const Env = Object0->environment;
@@ -711,7 +727,7 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
     BestNormal.k[0] = 1.0f;
     BestNormal.k[1] = 0.0f;
     BestNormal.k[2] = 0.0f;
-    float Best = -1e20f;                               // 0xe0ad78ec
+    float Best = -1e20f;
 
     const IVP_Compact_Triangle* Triangle = Ledge->GetFirstTriangle();
     for (int32_t i = 0; i < static_cast<int32_t>(Ledge->GetNTriangles()); ++i, ++Triangle)
@@ -763,13 +779,13 @@ void IVP_Anomaly_Manager::inter_penetration(IVP_Ledge_Mindist* Mindist, IVP_Real
     Free->async_add_speed_object_ws(&Dir);
 }
 
-// Slot 3, LAB_06361490
+// Retail: 0x06361490
 int32_t IVP_Anomaly_Manager::MaxCollisionsExceededCheckFreezing(IVP_Anomaly_Limits* /*Limits*/, IVP_Core* /*Core*/)
 {
     return 1;
 }
 
-// Slot 4, LAB_06360f00
+// Retail: 0x06360f00
 void IVP_Anomaly_Manager::EnvironmentWillBeDeleted(IVP_Environment* /*Env*/)
 {
     if (bDeleteOnEnvironmentDelete != 0)
@@ -787,7 +803,7 @@ double IVP_Anomaly_Manager::get_push_speed_penetration(IVP_Real_Object* Object0,
     const double X = Env->gravity_x;
     const double Y = Env->gravity_y;
     const double Z = Env->gravity_z;
-    const double Length = std::sqrt((X * X + Y * Y) + Z * Z);     // FUN_06347e60
+    const double Length = std::sqrt((X * X + Y * Y) + Z * Z);
     return (Length + Length) * DeltaTime;
 }
 
@@ -806,8 +822,8 @@ IVP_Anomaly_Manager::~IVP_Anomaly_Manager()
 // ############################################################################
 
 // ============================================================================
-// FUN_063505f0
 // ============================================================================
+// Retail: 0x063505f0
 void* IVP_Environment_Init_Block34(void* block34)
 {
     std::memset(block34, 0, 0x54);
@@ -824,6 +840,7 @@ void IVP_Freeze_Manager_Init(float* FreezeManager)
     *FreezeManager = 0.3f;
 }
 
+// Retail: 0x0634bf30
 float* IVP_Freeze_Manager_Construct(float* FreezeManager)
 {
     IVP_Freeze_Manager_Init(FreezeManager);
@@ -833,7 +850,7 @@ float* IVP_Freeze_Manager_Construct(float* FreezeManager)
 // ============================================================================
 // FUN_0634c6d0: IVP_Environment::set_delta_PSI_time.
 // ============================================================================
-const float IVP_ENVIRONMENT_DEFAULT_DELTA_PSI_TIME = 1.0f / 66.0f; // 0x3c783e10
+const float IVP_ENVIRONMENT_DEFAULT_DELTA_PSI_TIME = 1.0f / 66.0f;
 
 void IVP_Environment::set_delta_PSI_time(float dt)
 {
@@ -868,20 +885,22 @@ uint16_t IVP_Sim_Unit_Manager::EnqueueEvent(void* Payload, float EventHi, float 
     return EventPool->Insert(Payload, MakeEventKey(EventHi, EventLo));
 }
 
-// FUN_063609f0
+// Retail: 0x063609f0
 void IVP_Sim_Unit_Manager::CancelEvent(int32_t Handle)
 {
     EventPool->Remove(static_cast<uint16_t>(Handle));
 }
 
-// FUN_063609c0. The slot goes back into the listener's handle field (+0x04).
+// The slot goes back into the listener's handle field (+0x04).
+// Retail: 0x063609c0
 void IVP_Sim_Unit_Manager::ScheduleListener(IVP_Time_Event* Listener, float EventHi, float EventLo)
 {
     Listener->EventQueueHandle = static_cast<int32_t>(EnqueueEvent(Listener, EventHi, EventLo));
 }
 
-// FUN_06360a10. Removal goes through the payload's own handle field rather
+// Removal goes through the payload's own handle field rather
 // than LiveIndex (the same slot), as retail spells it.
+// Retail: 0x06360a10
 void* IVP_Sim_Unit_Manager::PopMinEventPayload()
 {
     if (EventPool->PoolCount == 0)
@@ -893,9 +912,10 @@ void* IVP_Sim_Unit_Manager::PopMinEventPayload()
     return Payload;
 }
 
-// FUN_06360960. Drains the pool, then deletes the event manager and the pool.
+// Drains the pool, then deletes the event manager and the pool.
 // The PSI event (+0x0c) is not freed separately: it sits in the pool, so the
 // drain already freed it, and the member keeps a stale pointer, as in retail.
+// Retail: 0x06360960
 void IVP_Sim_Unit_Manager::DestroyContents()
 {
     while (EventPool->PoolCount > 0)
@@ -941,13 +961,14 @@ void IVP_Sim_Unit_Manager::env_set_current_time(IVP_Environment* Environment, fl
     Environment->set_current_time(TimeHi, TimeLo);
 }
 
-// FUN_06360a40. The whole step runs with the x87 precision control set to a
+// The whole step runs with the x87 precision control set to a
 // 64-bit mantissa (retail: FSTCW; OR 0x300; FLDCW) and the saved control word
 // is reloaded afterwards, so the caller's precision (the client runs at 24 or
 // 53 bits) does not reach the simulation. __control87_2 with a null SSE
 // pointer reads and writes only the x87 control word; for every control word
 // with a defined precision encoding the result equals the original's.
 // Clamp: below 0.005f or NaN -> 0.005f; above 0.1f -> 0.1f.
+// Retail: 0x06360a40
 void IVP_Sim_Unit_Manager::simulate_variable_time_step(IVP_Environment* Environment, float DeltaTime)
 {
     unsigned int SavedControl;
@@ -960,7 +981,7 @@ void IVP_Sim_Unit_Manager::simulate_variable_time_step(IVP_Environment* Environm
     else if (DeltaTime > 0.1f)
         DeltaTime = 0.1f;
 
-    EventManager->simulate_variable_time_step(this, Environment, PsiEvent, DeltaTime); // slot 1
+    EventManager->simulate_variable_time_step(this, Environment, PsiEvent, DeltaTime);
 
     __control87_2(SavedControl, _MCW_EM | _MCW_IC | _MCW_RC | _MCW_PC, &ExtendedControl, nullptr);
 }
@@ -995,7 +1016,7 @@ void IVP_Event_Manager::simulate_time_events(IVP_Sim_Unit_Manager* TimeManager, 
             Lo = Lo - 1.0f;
         }
         TimeManager->env_set_current_time(Environment, (float)(Hi), (float)(Lo));
-        Event->simulate_time_event(Environment); // slot 0
+        Event->simulate_time_event(Environment);
 
         if (TimeManager->EventManager->Mode == 1)
             break;
@@ -1034,7 +1055,7 @@ void IVP_Event_Manager::simulate_variable_time_step(IVP_Sim_Unit_Manager* TimeMa
             ++PsiCount;
             if (PsiCount == 2)
                 return;
-            Environment->set_delta_PSI_time(DeltaTime);            // FUN_0634c6d0
+            Environment->set_delta_PSI_time(DeltaTime);
         }
 
         TimeManager->LastEventRelTime = MinKey;
@@ -1085,13 +1106,13 @@ void IVP_Time_Event_PSI::simulate_time_event(IVP_Environment* Environment)
     TimeManager->TimeBaseLo = Environment->time_of_last_psi.time_offset;
     TimeManager->LastEventRelTime = 0.0f;
 
-    Environment->simulate_psi(Environment->time_of_last_psi); // FUN_0634d090
+    Environment->simulate_psi(Environment->time_of_last_psi);
 
     // Requeue at the following PSI.
     TimeManager->ScheduleListener(this, Environment->next_psi_time_base, Environment->next_psi_time_offset);
 }
 
-// FUN_0634ccd0
+// Retail: 0x0634ccd0
 void IVP_Environment::set_current_time(float TimeHi, float TimeLo)
 {
     ++sim_step_count;
@@ -1100,20 +1121,20 @@ void IVP_Environment::set_current_time(float TimeHi, float TimeLo)
 }
 
 
-// FUN_0634cc80
+// Retail: 0x0634cc80
 void IVP_Environment::simulate_dtime(float DeltaTime)
 {
     // x87: double until the single float store.
     const float Target = (float)(
         ((double)(current_time.time_offset) + current_time.time_base) + DeltaTime);
-    interval_gate->set_time(Target);                                    // FUN_063605a0
+    interval_gate->set_time(Target);
     sim_unit_manager->simulate_variable_time_step(this, DeltaTime);
 }
 
-// FUN_0634cb90
+// Retail: 0x0634cb90
 IVP_Cluster* IVP_Environment::get_root_cluster()
 {
-    return cluster_manager->get_root_cluster(); // 06261d90
+    return cluster_manager->get_root_cluster();
 }
 
 // FUN_0634cd80: operator new(0xa8) + FUN_06362280. Retail's null result on a
@@ -1134,7 +1155,7 @@ IVP_Ball* IVP_Environment::create_ball(const float* BallRadius,
     return new IVP_Ball(get_root_cluster(), BallRadius, Template, Rotation, Position);
 }
 
-// FUN_0634cb20
+// Retail: 0x0634cb20
 void IVP_Environment::set_gravity(const IVP_U_Point* Gravity)
 {
     gravity_x = Gravity->x;
@@ -1148,7 +1169,7 @@ void IVP_Environment::set_gravity(const IVP_U_Point* Gravity)
     standard_gravity_controller->set_grav_vector(Gravity);
 }
 
-// FUN_06349510
+// Retail: 0x06349510
 void IVP_Standard_Gravity_Controller::set_grav_vector(const IVP_U_Point* Gravity)
 {
     grav_vec.x = Gravity->x;
@@ -1156,8 +1177,9 @@ void IVP_Standard_Gravity_Controller::set_grav_vector(const IVP_U_Point* Gravity
     grav_vec.z = Gravity->z;
 }
 
-// LAB_06349530. Cores with Flags bits 8/9 set are skipped. The three sums are
+// Cores with Flags bits 8/9 set are skipped. The three sums are
 // formed in double and stored in the order z, x, y.
+// Retail: 0x06349530
 void IVP_Standard_Gravity_Controller::do_simulation_controller(IVP_Event_Sim* EventSim, IVP_U_Vector<IVP_Core>* CoreList)
 {
     for (int32_t I = static_cast<int32_t>(CoreList->n_elems) - 1; I >= 0; --I)
@@ -1166,8 +1188,8 @@ void IVP_Standard_Gravity_Controller::do_simulation_controller(IVP_Event_Sim* Ev
         if ((Core->Flags & IVP_CORE_PINNED) != 0)
             continue;
 
-        Core->damp_velocities(EventSim->delta_time);                            // FUN_06346980
-        Core->commit_speed_changes();                                           // FUN_06346dd0
+        Core->damp_velocities(EventSim->delta_time);
+        Core->commit_speed_changes();
 
         const double Dt = EventSim->delta_time;
         const double NewY = Dt * grav_vec.y + Core->Speed.y;
@@ -1178,7 +1200,7 @@ void IVP_Standard_Gravity_Controller::do_simulation_controller(IVP_Event_Sim* Ev
     }
 }
 
-// LAB_0634c6c0: 0x3e8.
+// Retail: 0x0634c6c0
 IVP_CONTROLLER_PRIORITY IVP_Standard_Gravity_Controller::get_controller_priority()
 {
     return IVP_CP_GRAVITY;
@@ -1208,7 +1230,7 @@ IVP_Range_Manager::IVP_Range_Manager(IVP_Environment* Environment, int32_t bInDe
 {
 }
 
-// LAB_063603e0
+// Retail: 0x063603e0
 void IVP_Range_Manager::get_coll_range_intra_objects(const IVP_Real_Object* Object0, const IVP_Real_Object* Object1,
                                                      float* Range0, float* Range1)
 {
@@ -1249,7 +1271,8 @@ void IVP_Range_Manager::get_coll_range_intra_objects(const IVP_Real_Object* Obje
     *Range1 = (float)(Scale * Share1);
 }
 
-// FUN_06360500. The result is left unrounded on the x87 stack, hence double.
+// The result is left unrounded on the x87 stack, hence double.
+// Retail: 0x06360500
 double IVP_Range_Manager::get_coll_range_in_world(const IVP_Real_Object* Object)
 {
     const IVP_Core* Core = Object->core;
@@ -1274,7 +1297,8 @@ double IVP_Range_Manager::get_coll_range_in_world(const IVP_Real_Object* Object)
     return Value;
 }
 
-// LAB_063603c0: operator delete without a destructor call (the class has none).
+// Operator delete without a destructor call (the class has none).
+// Retail: 0x063603c0
 void IVP_Range_Manager::environment_will_be_deleted(IVP_Environment* /*Environment*/)
 {
     if (bDeleteOnEnvDelete != 0)
@@ -1291,13 +1315,13 @@ IVP_PerformanceCounter_Simple::IVP_PerformanceCounter_Simple()
     std::memset(reinterpret_cast<char*>(this) + 4, 0, 0xa4);
 }
 
-// LAB_06360350
+// Retail: 0x06360350
 void IVP_PerformanceCounter_Simple::start_pcount()
 {
     CurrentElement = 0;
 }
 
-// LAB_063602e0
+// Retail: 0x063602e0
 void IVP_PerformanceCounter_Simple::pcount(int32_t Element)
 {
     if (Element == 1)
@@ -1321,14 +1345,16 @@ void IVP_PerformanceCounter_Simple::pcount(int32_t Element)
     CurrentElement = Element;
 }
 
-// LAB_06360280: `if (this) this->slot5(1)`.
+// `if (this) this->slot5(1)`.
+// Retail: 0x06360280
 void IVP_PerformanceCounter_Simple::environment_is_going_to_be_deleted(IVP_Environment* /*Env*/)
 {
     delete this;
 }
 
-// FUN_06360110: reset_and_print_performance_counters(IVP_Time). No-op until
+// reset_and_print_performance_counters(IVP_Time). No-op until
 // at least one PSI was counted.
+// Retail: 0x06360110
 void IVP_PerformanceCounter_Simple::reset_and_print_performance_counters(float TimeHi, float TimeLo)
 {
     const float PsiCount = (float)(CountPSIs);
@@ -1366,7 +1392,7 @@ void IVP_PerformanceCounter_Simple::reset_and_print_performance_counters(float T
 }
 
 // ============================================================================
-// FUN_0634bf50: IVP_Environment's constructor.
+// IVP_Environment's constructor.
 //
 // Most sub-objects follow one adopt-or-construct pattern: a non-null
 // Parms->Field is adopted (not owned); a null one makes the environment
@@ -1378,13 +1404,14 @@ void IVP_PerformanceCounter_Simple::reset_and_print_performance_counters(float T
 // retail re-runs the +0x88 one but not the +0x34 one. Reproduced in that
 // order, redundant first pass included. SEH scope-index stores are omitted.
 // ============================================================================
+// Retail: 0x0634bf50
 IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
                                             const IVP_Environment_Create_Parms* Parms,
                                             const char* LicenseName, void* LicenseKey)
 {
     // ---- compiler-emitted member constructors, before the body -------------
-    IVP_Environment_Init_Block34(&statistics_owner);          // FUN_063505f0
-    IVP_Freeze_Manager_Construct(&freeze_check_dtime);          // FUN_0634bf30
+    IVP_Environment_Init_Block34(&statistics_owner);
+    IVP_Freeze_Manager_Construct(&freeze_check_dtime);
 
     new (&collision_listeners) IVP_U_Vector<IVP_Listener_Collision>();             // +0xC8
     new (&psi_listeners) IVP_U_Vector<IVP_Listener_PSI>();                         // +0xD0
@@ -1395,7 +1422,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
 
     // ---- the constructor body proper ---------------------------------------
     std::memset(this, 0, sizeof(IVP_Environment));
-    IVP_Freeze_Manager_Init(&freeze_check_dtime);  // FUN_0634bf40
+    IVP_Freeze_Manager_Init(&freeze_check_dtime);
 
     sim_substate = 5;
     // The +0x34 block's first dword is a back-pointer to the owner.
@@ -1406,13 +1433,13 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     l_material_manager = Parms->MaterialManager;
     if (l_material_manager == nullptr)
     {
-        l_material_manager = new IVP_Material_Manager(1);     // FUN_0634bd80
+        l_material_manager = new IVP_Material_Manager(1);
     }
 
     l_active_value_manager = Parms->ActiveValueManager;
     if (l_active_value_manager == nullptr)
     {
-        l_active_value_manager = new IVP_U_Active_Value_Manager(1); // FUN_063615a0
+        l_active_value_manager = new IVP_U_Active_Value_Manager(1);
     }
 
     collision_filter = Parms->CollisionFilter;
@@ -1484,7 +1511,7 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     sim_units_manager = new IVP_Sim_Units_Manager(this);       // ctor 06349380
     {
         IVP_Sim_Unit_Manager* p = new IVP_Sim_Unit_Manager;
-        IVP_SimUnitManager_Construct(p);                           // FUN_063608a0
+        IVP_SimUnitManager_Construct(p);
         sim_unit_manager = p;
     }
     mindist_manager = new IVP_Mindist_Manager(this);           // ctor 06350390
@@ -1496,13 +1523,13 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     range_manager = Parms->RangeManager;
     if (range_manager == nullptr)
     {
-        range_manager = new IVP_Range_Manager(this, 1);        // FUN_06360360
+        range_manager = new IVP_Range_Manager(this, 1);
     }
 
     performance_counter = Parms->PerformanceCounter;
     if (performance_counter == nullptr)
     {
-        performance_counter = new IVP_PerformanceCounter_Simple(); // FUN_063602a0
+        performance_counter = new IVP_PerformanceCounter_Simple();
     }
 
     cache_object_manager = new IVP_Cache_Object_Manager(Parms->NumberOfCacheObjects); // ctor 0634d5c0
@@ -1539,8 +1566,8 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     integrated_energy_damp = (float)(
         std::pow((double)(0.9f), (double)(delta_time)));
 
-    IVP_Mindist_Minimize_Solver::init_mms_function_table();        // FUN_06353940
-    IVP_InitSimUnitDispatchTable();                                // FUN_06360090
+    IVP_Mindist_Minimize_Solver::init_mms_function_table();
+    IVP_InitSimUnitDispatchTable();
 
     // ---- licence name and key ----------------------------------------------
     // FUN_06356920 (IVP's strdup) returns null for a null string itself.
@@ -1555,8 +1582,8 @@ IVP_Environment* IVP_Environment::construct(IVP_Environment_Manager* Registry,
     {
         float Bias = 1.0f;
 
-        IVP_RealObjectConstructionTemplate Template; // FUN_063486c0
-        Template.set_long_name("static_object");  // FUN_06348690
+        IVP_RealObjectConstructionTemplate Template;
+        Template.set_long_name("static_object");
 
         // FUN_063481b0: zero-fills all 0x40 bytes before setting the
         // diagonal, so the row k[3] pads are zeroed too (IVP_U_Matrix::init()
@@ -1604,14 +1631,15 @@ namespace
     IVP_Environment_Manager G_IVP_EnvironmentManager;
 } // namespace
 
-// FUN_0634cc70
+// Retail: 0x0634cc70
 IVP_Environment_Manager* IVP_Environment_Manager::get_environment_manager()
 {
     return &G_IVP_EnvironmentManager;
 }
 
-// FUN_0634cba0. Retail returns 0 when operator new(0x148) fails; the port's
+// Retail returns 0 when operator new(0x148) fails; the port's
 // throws instead.
+// Retail: 0x0634cba0
 IVP_Environment* IVP_Environment_Manager::create_environment(IVP_Environment_Create_Parms* Parms,
                                                              const char* LicenseName, uint32_t LicenseKey)
 {

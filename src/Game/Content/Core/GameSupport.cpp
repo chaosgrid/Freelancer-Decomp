@@ -5,7 +5,7 @@
 // CreateInstance("GameSupport") builds an 8-byte object (FUN_06efeb10); vtable 06fb7d74 has
 // slot 0 HandleMessage (LAB_06efec50) and slot 1 the deleting dtor (FUN_06efeb90).
 //
-// Retail: Content.dll, TU33 (06efe8e0-06f00670).
+// Retail: Content.dll.
 
 #include "ContentInternal.h"
 #include "ContentMessageRouter.h"
@@ -14,19 +14,19 @@
 #include "StaticIDs.h"   // TU33 static IDs 06efe8e0..06efeac0
 #include "DefaultID.h"   // TU33 06efeae0 (CreateID("default") -> DAT_06fcf3e8)
 #include "Bases/BaseDB.h"
-#include "SpaceSupport/DockQueues.h"         // AllocateFormationID (FUN_06efeb00)
+#include "SpaceSupport/DockQueues.h"
 #include "GameTables.h"
-#include "Missions/MissionObject.h"      // NNPathLeg
-#include "SpaceSupport/SpacePaths.h"         // BuildNNPath (FUN_06f5ea40)
-#include "SpaceSupport/SpaceSupport.h"       // BuildBestPathLegs (FUN_06f5e910)
+#include "Missions/MissionObject.h"
+#include "SpaceSupport/SpacePaths.h"
+#include "SpaceSupport/SpaceSupport.h"
 #include "Universe/SystemInfo.h"
-#include "Universe/SystemConnections.h"  // InitSystemPathTables (TU41)
+#include "Universe/SystemConnections.h"
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
 #include "Server/Controller.h"
-#include "Server/GameObjectEvents.h"   // ObjectDestroyedMessage
+#include "Server/GameObjectEvents.h"
 
-#include "RandomMissions/RandomMissionDB.h"   // GetShipMissionProperties (TU51)
+#include "RandomMissions/RandomMissionDB.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,8 +44,8 @@ namespace
     // +4 vector<Reputation::Relation> ({group, feeling}), +0x14 player reputation (pub::Player::GetRep out).
     struct CGroupFeelingEnumerator : pub::Reputation::CEnumerator
     {
-        std::vector<Reputation::Relation> Feelings;          // +0x04
-        int PlayerRep = 0;                                   // +0x14
+        std::vector<Reputation::Relation> Feelings;
+        int PlayerRep = 0;
 
         char Execute(unsigned int groupID) override;
     };
@@ -163,10 +163,10 @@ namespace
         if (request->FromSystemID == request->ToSystemID)
         {
             // No system record -> no reply.
-            CSystemInfo* system = FindSystemInfo(&request->FromSystemID);        // FUN_06f75f30
+            CSystemInfo* system = FindSystemInfo(&request->FromSystemID);
             if (system == nullptr)
                 return;
-            system->Load(false);                                                // FUN_06f75830
+            system->Load(false);
 
             std::list<NNPathLeg> legs;
             float const range = 500.0f;
@@ -193,7 +193,7 @@ namespace
             // The block is freed before the unload; the legs after it.
             data.clear();
             data.shrink_to_fit();
-            system->Unload();                                                   // FUN_06f75840
+            system->Unload();
             return;
         }
 
@@ -345,16 +345,16 @@ namespace
     // GameSupport message 0x36: build the player ship.
     void CGameSupport::OnPlayerLaunch(unsigned int const* playerID)
     {
-        CContentPlayerShipParams params;                                        // FUN_06efff70
+        CContentPlayerShipParams params;
         params.ShipID = 0;
         pub::Player::GetShip(*playerID, params.ShipID);
         unsigned int shipArch;
         pub::Player::GetShipID(*playerID, shipArch);
         params.ShipArchID = shipArch;
-        GetShipMissionProperties(shipArch, &params.ClassIDs);                   // FUN_06f587d0
+        GetShipMissionProperties(shipArch, &params.ClassIDs);
 
         // The reputation handle takes the player state.
-        CContentPlayerState* state = FindContentPlayerState(*playerID);          // FUN_06f49b00
+        CContentPlayerState* state = FindContentPlayerState(*playerID);
         if (params.ReputationHandle != state)
         {
             if (params.ReputationHandle != nullptr)
@@ -363,23 +363,23 @@ namespace
             if (state != nullptr)
                 state->AddRef();
         }
-        params.System = state->GetSystemRecord();                               // FUN_06f478c0
+        params.System = state->GetSystemRecord();
 
         // Fighters and freighters get their class id once.
         unsigned int type;
         pub::SpaceObj::GetType(params.ShipID, type);
         unsigned int const* classID = nullptr;
         if ((type & OBJ_FIGHTER) != 0)
-            classID = &ID_FIGHTER;                                              // DAT_06fcf400
+            classID = &ID_FIGHTER;
         else if ((type & OBJ_FREIGHTER) != 0)
-            classID = &ID_FREIGHTER;                                            // DAT_06fcf3fc
+            classID = &ID_FREIGHTER;
         if (classID != nullptr &&
             std::find(params.ClassIDs.begin(), params.ClassIDs.end(), *classID) == params.ClassIDs.end())
         {
-            params.ClassIDs.insert(params.ClassIDs.end(), *classID);           // FUN_06eae440
+            params.ClassIDs.insert(params.ClassIDs.end(), *classID);
         }
 
-        state->SetShipObject(new CContentPlayerShip(&params));                   // FUN_06f471d0, FUN_06f47880
+        state->SetShipObject(new CContentPlayerShip(&params));
     }
 
     // FUN_06efeb10 (06efeb10-06efeb89).
@@ -396,7 +396,7 @@ namespace
     // FUN_06efebb0 (06efebb0-06efec06).
     CGameSupport::~CGameSupport()
     {
-        UnloadContentGameTables();                                             // FUN_06efe870
+        UnloadContentGameTables();
         if (g_MessageRouter != nullptr)
             delete g_MessageRouter;
     }
@@ -478,17 +478,17 @@ namespace
     void CGameSupport::OnTradelaneEnter(pub::Controller::TradelaneMessage const* lane)
     {
         // Retail tests neither System nor the lane; the port tests both.
-        CSystemInfo* system = FindSystemInfo(&lane->SystemID);              // FUN_06f75f30
+        CSystemInfo* system = FindSystemInfo(&lane->SystemID);
         // Retail calls FindShip on the record without a null test; the port skips a message
         // for a system without a record.
         if (system == nullptr)
             return;
         CContentShipBase* ship =
-            static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));  // FUN_06f73930
+            static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));
         if (ship == nullptr)
             return;
         TradeLane* tradeLane;
-        system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);     // FUN_06f77e00
+        system->FindTradeLaneByRing(&lane->EntranceRingID, &tradeLane);
         // Retail reads the lane without a test (06efed55..06efed9a); the entry ring comes from
         // the client, so the port skips a ring that has no lane.
         if (tradeLane == nullptr)
@@ -516,7 +516,6 @@ namespace
         // Unsigned compare: forward when the entry comes first.
         if (entryIndex < targetIndex)
         {
-            // FUN_06f576f0, FUN_06f78110.
             ship->SetTradeLaneRings(&lane->EntranceRingID, &rings.back().ObjectID);
             int const direction = 1;
             system->AddTradeLaneShip(&lane->EntranceRingID, &direction, &shipID);
@@ -554,8 +553,8 @@ namespace
             CContentBase* base = FindContentBaseInfo(&message->BaseID);
             if (base != nullptr)
             {
-                base->Load(nullptr);                            // FUN_06eaa820
-                base->OnPlayerEnter(message->PlayerID);         // FUN_06eaa3e0
+                base->Load(nullptr);
+                base->OnPlayerEnter(message->PlayerID);
             }
             break;
         }
@@ -568,7 +567,7 @@ namespace
             if (state != nullptr)
             {
                 if (base != nullptr)
-                    base->OnPlayerExit(message->PlayerID);      // FUN_06eaa790
+                    base->OnPlayerExit(message->PlayerID);
                 state->OnBaseChange(0);
             }
             break;
@@ -648,22 +647,22 @@ namespace
         {
             // Parms = INI_Reader*.
             INIReader* reader = static_cast<INIReader*>(const_cast<void*>(parms));
-            LoadDynBaseInfo(reader);                            // FUN_06eabf40
+            LoadDynBaseInfo(reader);
             reader->Reset();
-            LoadContentGateLocks(reader);                       // FUN_06f67cd0
+            LoadContentGateLocks(reader);
             reader->Reset();
-            LoadDynSysInfo(reader);                             // FUN_06f76200
+            LoadDynSysInfo(reader);
             reader->Reset();
-            InitSystemPathTables();                             // FUN_06f29a90
+            InitSystemPathTables();
             break;
         }
         case Message::SAVE_GAME:
         {
             // Parms = FILE*.
             FILE* file = static_cast<FILE*>(const_cast<void*>(parms));
-            SaveContentBases(file);                             // FUN_06eac090
-            SaveContentGateLocks(file);                         // FUN_06f67bc0
-            VisitSystemInfos();                                 // FUN_06f76350
+            SaveContentBases(file);
+            SaveContentGateLocks(file);
+            VisitSystemInfos();
             break;
         }
         case Message::TRADELANE_ENTER:
@@ -673,27 +672,27 @@ namespace
         {
             pub::Controller::TradelaneMessage const* lane =
                 static_cast<pub::Controller::TradelaneMessage const*>(parms);
-            CSystemInfo* system = FindSystemInfo(&lane->SystemID);              // FUN_06f75f30
+            CSystemInfo* system = FindSystemInfo(&lane->SystemID);
             // Retail tests System only after FindShip used it (06efed1e-06efed2d); the port tests
             // it first.
             if (system == nullptr)
                 break;
             CContentShipBase* ship =
-                static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));  // FUN_06f73930
+                static_cast<CContentShipBase*>(system->FindShip(lane->ShipID));
             if (ship == nullptr)
                 break;
-            unsigned int const noRing = 0;                                      // DAT_06fb7d60
-            ship->SetTradeLaneRings(&noRing, &noRing);                                // FUN_06f576f0
-            system->RemoveTradeLaneShip(&lane->ShipID, &lane->EntranceRingID);  // FUN_06f78dd0
+            unsigned int const noRing = 0;
+            ship->SetTradeLaneRings(&noRing, &noRing);
+            system->RemoveTradeLaneShip(&lane->ShipID, &lane->EntranceRingID);
             break;
         }
         case Message::SHIP_LEFT_SYSTEM:
         {
             pub::Controller::ShipLeftSystemMessage const* left =
                 static_cast<pub::Controller::ShipLeftSystemMessage const*>(parms);
-            CContentPlayerState* state = FindContentPlayerStateByShip(&left->ShipID); // FUN_06f49bc0
+            CContentPlayerState* state = FindContentPlayerStateByShip(&left->ShipID);
             if (state != nullptr)
-                state->GetShipObject()->OnTargetChanged(&left->GateID);                // FUN_06f47430
+                state->GetShipObject()->OnTargetChanged(&left->GateID);
             break;
         }
         case Message::SPACE_ENTER:

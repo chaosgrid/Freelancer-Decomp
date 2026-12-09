@@ -7,12 +7,12 @@
 
 #include "ClientIMEFocus.h"   // ClientConfirmPlayerFont, ClientIme*Key, ClientIMESwapFontMaterialKey
 #include "Common/Fonts/IFont.h"               // IFont::GetLogFont
-#include "Common/Fonts/FontAtlas.h"         // FontAtlasSetDrawColor (FUN_00417780)
-#include "Common/Fonts/FontString.h"        // CFontStringChild, FontStringDrawOrigin
+#include "Common/Fonts/FontAtlas.h"
+#include "Common/Fonts/FontString.h"
 #include "Interface/Controls/RichDisplay.h"      // RichTextEditWin::SetText
-#include "Common/Graphics/ScreenQuadState.h"  // ScreenQuadFlush (FUN_00403ea0)
+#include "Common/Graphics/ScreenQuadState.h"
 
-#include "DALib/DALib.h"              // DALib::g_Pipeline
+#include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 
 CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
@@ -30,18 +30,18 @@ CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
     m_CompositionString->SetShadow(0);
 }
 
+// Retail: 0x005641f0
 CFLIMEInputBox::~CFLIMEInputBox()
 {
-    // FUN_005641f0.
     if (m_TextString != nullptr)
         m_TextString->Release();
     if (m_CompositionString != nullptr)
         m_CompositionString->Release();
 }
 
+// Retail: 0x005643c0
 void CFLIMEInputBox::Resize(const RECT* rect)
 {
-    // LAB_005643c0.
     RECT local;
     local.left = 0;
     local.top = 0;
@@ -50,22 +50,22 @@ void CFLIMEInputBox::Resize(const RECT* rect)
     IMEInputBox::Resize(&local);
 }
 
+// Retail: 0x00564390
 void CFLIMEInputBox::UpdatedText(const unsigned short* rawText)
 {
-    // LAB_00564390.
     wchar_t const* const text = reinterpret_cast<wchar_t const*>(rawText);
     m_Owner->SetText(text, nullptr);
     m_CompositionString->SetText(text);
 }
 
+// Retail: 0x0053e4a0
 void CFLIMEInputBox::Draw(void* /*pContext*/)
 {
-    // LAB_0053e4a0.
 }
 
+// Retail: 0x005643f0
 void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* text)
 {
-    // FUN_005643f0 (RET 0x10).
     unsigned previousKey = 0;
     ClientIMESwapFontMaterialKey(&previousKey, (unsigned)ClientIMETextKey());
 

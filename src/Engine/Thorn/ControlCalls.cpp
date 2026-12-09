@@ -5,6 +5,7 @@
 
 #include "ControlCalls.h"
 
+// Retail: 0x06f493a1
 void ThornSetReverbProperties(IReverbControl* control,
                               const ThornReverb4* properties)
 {
@@ -12,6 +13,7 @@ void ThornSetReverbProperties(IReverbControl* control,
                        properties->Decay, properties->Damping);
 }
 
+// Retail: 0x06f49b45
 void ThornSetFloorHeight(ICompoundControl* control, const float* height)
 {
     control->SetFloorHeight(*height);

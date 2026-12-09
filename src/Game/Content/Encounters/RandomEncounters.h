@@ -13,9 +13,9 @@
 #include "RandomMissions/RandomMissionLoot.h"   // the TU62 killable solar and critical loot tables
 #include "Core/ContentRef.h"   // CContentRefObject: the ref-counted base, vtable 06fb43f8
 #include "Common/FLIDMaker.h"
-#include "Server/Controller.h" // pub::Controller::Message (Accept)
+#include "Server/Controller.h"
 #include "Common/FixedString.h"
-#include "X86Math/X86Math.h"            // Transform
+#include "X86Math/X86Math.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -44,7 +44,7 @@ struct SystemZone;             // SystemZoneEnumerator.h (TU64)
 // +0x28 element (list node 0x18): "formation_position" -- a spawn point and its weight.
 struct RandEncPosition
 {
-    Vector Position;                // +0x00
+    Vector Position;
     float Weight;                   // +0x0c summed and picked in FUN_06efc2d0
 };
 
@@ -66,7 +66,7 @@ struct RandEncFormation
     // dumps read +0x08, writing it back as the line's value 1.
     float ParsedWeight = 0.0f;
     int MinCount = 0;                       // +0x0c ship count range (FUN_06efba30)
-    int MaxCount = 0;                       // +0x10
+    int MaxCount = 0;
     int Count = 0;                          // +0x14 the count picked for the current spawn
     std::list<RandEncShipChoice> ShipChoices;  // +0x18 (head +0x1c, size +0x20)
     float Weight = 0.0f;                    // +0x24 summed and picked in FUN_06efba30
@@ -83,7 +83,7 @@ class CRandEncParams : public CContentRefObject
 public:
     // FUN_06efb550.
     CRandEncParams();
-    // FUN_06efb710: the three lists freed, vptr back to 06fb43f8.
+    // The three lists freed, vptr back to 06fb43f8.
     ~CRandEncParams() override;
 
     // Slot 3 (purecall in the base): TL 3 (LAB_06f5e540), SP 2 (LAB_06ee9660) -- the type
@@ -128,7 +128,7 @@ public:
     int FormationsToSpawn = 0;              // +0x38 formations Spawn creates (0 afterwards)
     int NumFormsMin = 0;                    // +0x3c "num_forms" (0: not given)
     int NumFormsMax = 0;                    // +0x40 (0: the number of formations, set by Dump)
-    std::list<RandEncFormation> Formations;    // +0x44 (size +0x4c)
+    std::list<RandEncFormation> Formations;
     FixedString<0x30> TargetShipName;           // +0x50 "target_ship_name" (+0x54 chars)
     // +0x84: the object the leader's goto directive heads for (Spawn: CObjListGotoShip::
     // SetTarget(&gotoTargetID, 200, -1)); both populators' Reset zero it.
@@ -154,12 +154,12 @@ public:
     // FUN_06f81bb0.
     CRandEncTLParams() = default;
 
-    int GetType() override;                 // LAB_06f5e540: 3
-    // FUN_06f83af0: DrainShields on the ring; bForced -> the base body, else every
+    int GetType() override;
+    // DrainShields on the ring; bForced -> the base body, else every
     // formation to spawn goes to a weighted spawn point turned by the ring's orientation,
     // with a 25 s delay directive for its leader (SpawnLaneFormation).
     void Spawn(bool forced) override;
-    void Dump(FILE* file) override;         // FUN_06f81d50
+    void Dump(FILE* file) override;
 
     // FUN_06f832b0 (only caller Spawn): the lane counterpart of
     // SpawnFormation -- a weighted formation, its ships through the attacker faction's
@@ -204,8 +204,8 @@ public:
     // FUN_06f804d0.
     CRandEncSPParams() = default;
 
-    int GetType() override;                 // LAB_06ee9660: 2
-    void Dump(FILE* file) override;         // FUN_06f80f10
+    int GetType() override;
+    void Dump(FILE* file) override;
 
     // +0xa0 "activation_type": 0 time_cumulative, 1 location, 2 time.
     int ActivationType = 0;
@@ -244,14 +244,12 @@ public:
 class CRandEncTLPopulator : public CRandEncPopulator
 {
 public:
-    // FUN_06f81ed0: 0x16 (a ship entered a trade lane: {ship, entry ring, exit ring, system})
+    // 0x16 (a ship entered a trade lane: {ship, entry ring, exit ring, system})
     // arms the attack on a ring of the player's lane; 0x20 fires it once the player's ship
     // is within 10000 of that ring; 0x3b restores the attack chance.
     bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
                 void const* messageParms) override;
-    // FUN_06f82b90.
     void Parse(INIReader* reader, CRandEncParams* params) override;
-    // LAB_06f83280.
     void Reset(CRandEncParams* params) override;
 
 private:
@@ -264,14 +262,12 @@ private:
 class CRandEncSPPopulator : public CRandEncPopulator
 {
 public:
-    // FUN_06f80680: on 0x20 (MessageParms = the elapsed seconds, float) the activation test,
+    // On 0x20 (MessageParms = the elapsed seconds, float) the activation test,
     // then the formation / position defaults and, without an attacker_rep, the attacker
     // faction picked from the target zone's population.
     bool Accept(CRandEncParams* params, pub::Controller::Message messageID,
                 void const* messageParms) override;
-    // FUN_06f81120.
     void Parse(INIReader* reader, CRandEncParams* params) override;
-    // LAB_06f818d0.
     void Reset(CRandEncParams* params) override;
 
 private:
@@ -321,5 +317,5 @@ enum RandEncParamsType
 bool __cdecl CreateRandEncParams(char const* name, CRandEncParams** out);
 // FUN_06efb8e0 (cdecl; caller TU58): the same by GetType code, 2 SP, 3 TL.
 bool __cdecl CreateRandEncParamsByType(int type, CRandEncParams** out);
-// FUN_06efb980 (cdecl): "TLPzr" or "SPPzr" -> a new populator in *Out, else null.
+// "TLPzr" or "SPPzr" -> a new populator in *Out, else null.
 bool __cdecl CreateRandEncPopulator(char const* name, CRandEncPopulator** out);

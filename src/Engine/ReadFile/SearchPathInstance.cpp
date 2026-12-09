@@ -86,6 +86,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06b78210
 CSearchPathInstance::~CSearchPathInstance()
 {
     ReleaseChildren();
@@ -193,6 +194,7 @@ void CSearchPathInstance::OpenSearchPathSlot(size_t slot, char* segment)
     OpenSearchPathEntry(g_Dacom, segment, &m_Children[slot]);
 }
 
+// Retail: 0x06b77fc0
 int DACOM_API CSearchPathInstance::GetPath(char* dest, unsigned long maxChars)
 {
     char* out = dest;

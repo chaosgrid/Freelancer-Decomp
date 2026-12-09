@@ -1,29 +1,30 @@
 // The formation helpers of the dock queues and the spawners, declared in ShipFormations.h.
 //
-// Retail: Content.dll, TU53 (06f66220-06f682c0).
+// Retail: Content.dll.
 
 #include "ShipFormations.h"
 
-#include "Core/ContentInternal.h"     // ID_VALUE_MASK, SubtractVectors, FastReciprocalSqrt
-#include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
+#include "Core/ContentInternal.h"
+#include "Core/ContentPlayerState.h"
 #include "Port/Vc6Sort.h"      // Vc6Sort::Sort (the VC6 std::sort of CollectFormationMembers)
-#include "Encounters/Formations.h"    // Formation::GetSlotPosition
+#include "Encounters/Formations.h"
 #include "NPCs/ContentNpcShip.h"
-#include "DockLaunchQueue.h" // GetSpaceMathEngine
-#include "DockQueues.h"  // CancelDockingBehindLeader, GetShipDockingTarget, CancelShipDocking, UpdateDockQueues
-#include "GateLocks.h"   // IsContentGateLocked
+#include "DockLaunchQueue.h"
+#include "DockQueues.h"
+#include "GateLocks.h"
 #include "Universe/SystemInfo.h"
-#include "Common/FLIDMaker.h"         // CreateID
+#include "Common/FLIDMaker.h"
 #include "Common/NewCharDB.h"
-#include "Common/PubStateGraph.h"     // pub::StateGraph::GetStateGraph
+#include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
 
-// FUN_06f66220. The whole vector is sorted by the signed slot with retail's inlined VC6
+// The whole vector is sorted by the signed slot with retail's inlined VC6
 // std::sort (Vc6Sort), so ties keep retail's order.
+// Retail: 0x06f66220
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
 {
     if (formationID == NO_FORMATION_ID)
@@ -60,8 +61,9 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
                   });
 }
 
-// FUN_06f67660. The player walk sits inside the system loop (retail quirk: the players are
+// The player walk sits inside the system loop (retail quirk: the players are
 // rescanned per system).
+// Retail: 0x06f67660
 CContentShipBase* __cdecl FindFormationLeader(unsigned int formationID)
 {
     std::map<unsigned int, CSystemInfo>* systems = GetSystemInfos();
@@ -125,8 +127,9 @@ void __cdecl ResetFormationState(CContentShipBase* ship)
     pub::AI::UpdateFormationState(ship->SpaceObjID, leaderID, offset);
 }
 
-// FUN_06f67090. A leader's members are looked up again in their own system; a dissolved member
+// A leader's members are looked up again in their own system; a dissolved member
 // gets slot 0, a single leaver slot -1.
+// Retail: 0x06f67090
 void __cdecl RemoveFromFormation(CContentShipBase* ship)
 {
     unsigned int formationID = ship->GetFormationID();
@@ -156,7 +159,7 @@ void __cdecl RemoveFromFormation(CContentShipBase* ship)
     ResetFormationState(ship);
 }
 
-// FUN_06f66dc0.
+// Retail: 0x06f66dc0
 void __cdecl ReleaseFormationMembers(CContentShipBase* ship, std::list<CContentShipBase*>* ships)
 {
     std::vector<CContentShipBase*> members;
@@ -227,7 +230,7 @@ void __cdecl FormFormation(std::list<CContentShipBase*>* ships, Formation* forma
     }
 }
 
-// FUN_06f67740.
+// Retail: 0x06f67740
 void __cdecl RelocateShip(unsigned int const* shipID, unsigned int const* systemID,
                           Vector const* position, Matrix const* orientation)
 {

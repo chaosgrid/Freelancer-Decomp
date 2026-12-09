@@ -8,17 +8,17 @@
 // GcsLines.cpp and GcsConversations.cpp; the line and conversation classes are private
 // (GcsInternal.h).
 //
-// Retail: Content.dll, TU25 (06ed5a70-06eeea30).
+// Retail: Content.dll.
 
 #pragma once
 
 // Conversations 1 (06ee2000), 2 (06ee6e60), 3 (06ee8880), 5 (06ee4cd0), 6..0x10 (06ee2c20),
 // 0x11..0x18 (06ee55f0) and 0x19 (06ee7b00); see QueueConversation.
 
-#include "Common/INIReader.h"    // Vector
-#include "Server/Controller.h" // pub::Controller::Message
-#include "Common/FixedString.h" // TString
-#include "Server/Pub.h"         // DOCK_HOST_RESPONSE_NO_TERMINAL (CGcsDockGrantedEvent)
+#include "Common/INIReader.h"
+#include "Server/Controller.h"
+#include "Common/FixedString.h"
+#include "Server/Pub.h"
 
 #include <list>
 #include <map>
@@ -38,7 +38,7 @@ class CRmConversationBase;  // RandomMissionOffer.h (TU61)
 // then the TString copy clamped to 0x3f.
 void FormatTString64(FixedString<0x40>* out, char const* format, ...);
 
-// FUN_06eeb010 (cdecl): pick a voice line "<Name>_NN<Suffix>" of VoiceId. The index is
+// Pick a voice line "<Name>_NN<Suffix>" of VoiceId. The index is
 // floor(n - cos(rand() * 2^-15 * pi/2) * (n - 1) + 0.5) for the voice's permutation count n
 // of GetNicknameId(Name). 0 on success; -2 (no voice) / -3 (n <= 0) empty *Out.
 int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voiceID,
@@ -50,10 +50,10 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
                                         unsigned int voiceID);
 
-// FUN_06eec1f0 (thiscall ctor, RET 4): the TString copy of Str (null -> empty, clamp 0x3f).
+// The TString copy of Str (null -> empty, clamp 0x3f).
 FixedString<0x40> MakeTString64(char const* str);
 
-// FUN_06eeb110 (cdecl): *Out = the msg_id_prefix of the base (FindContentBaseInfo, then
+// *Out = the msg_id_prefix of the base (FindContentBaseInfo, then
 // CommReferrable slot 1), 0; -4 without the base (Out untouched).
 int __cdecl GetBaseMsgIDPrefix(unsigned int baseID, FixedString<0x40>* out);
 // FUN_06eeb190 (cdecl): the same for the faction (GetFactionProps).
@@ -78,9 +78,9 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
 // SpaceObjId stands for -- its docking target's base, or for a jump gate / hole (type &
 // 0xc40) the target system -- followed by "-"; empty when it is neither.
 FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID);
-// FUN_06eeb870 (cdecl): the ship's formation group (+0x154) has more than one member.
+// The ship's formation group (+0x154) has more than one member.
 bool __cdecl HasFormationWingmen(CContentSpaceObj* ship);
-// FUN_06eeb590 (cdecl): one "gcs_misc_number_<digit>" name per decimal digit of Number,
+// One "gcs_misc_number_<digit>" name per decimal digit of Number,
 // most significant first (each digit is inserted at the front); the last digit gets Suffix
 // appended (when non-null). 0 appends "gcs_misc_number_0<Suffix>"; a negative Number adds
 // nothing. Out gets room for three first.
@@ -148,16 +148,16 @@ class CGcsLine
 public:
     // FUN_06ed72c0 (scalar deleting) -> FUN_06ed61d0: the text ids are freed.
     virtual ~CGcsLine();
-    // Slot 1, FUN_06ed6780: +0x28 set, a system, the speaker found in it (FindShipOrSolar)
+    // +0x28 set, a system, the speaker found in it (FindShipOrSolar)
     // and at least one text. CGcsConversation::OnMessage and the conversation ctors read it.
     virtual bool CanPlay();
-    // Slot 2, LAB_06ed6a40: sends the comm (SendSpaceComm); outside single player the
+    // Sends the comm (SendSpaceComm); outside single player the
     // conversation manager also gets the delayed "line done" message 0xb.
     virtual void Play();
-    // Slot 3, LAB_06ed67c0 (RET 4): whether the finished line of the COMM_COMPLETE message is
+    // Whether the finished line of the COMM_COMPLETE message is
     // this line (listener, system, speaker and last text).
     virtual bool IsDone(pub::Controller::CommCompleteMessage const* done);
-    // Slot 4, LAB_06ed69c0: the summed voice durations of the texts, 5.0 when one is unknown.
+    // The summed voice durations of the texts, 5.0 when one is unknown.
     // QueueConversation returns it for event type 7.
     virtual float GetDuration();
 
@@ -169,8 +169,8 @@ public:
     void FetchSpeakerVoiceID() { pub::SpaceObj::GetVoiceID(Speaker, VoiceID); }
 
 
-    unsigned int Speaker;               // +0x04
-    unsigned int Listener;              // +0x08
+    unsigned int Speaker;
+    unsigned int Listener;
     unsigned int VoiceID;               // +0x0c 0 = the speaker's (GetVoiceID)
     int CostumeID;                      // +0x10 0 = no costume (GetCostumeByID)
     std::vector<unsigned int> TextIDs;  // +0x18 (allocator byte +0x14)
@@ -233,19 +233,19 @@ protected:
 class CGcsPlayerListLine : public CGcsCloneableLine
 {
 public:
-    // FUN_06ed6180 (RET 4): no speaker / listener, the system, no players.
+    // No speaker / listener, the system, no players.
     explicit CGcsPlayerListLine(CSystemInfo* inSystem);
 
     // Slot 1, FUN_06ed6710 (also called directly by TU61 06f849c3): the first player with
     // a ship decides; a live speaker refuses, otherwise playable when there are texts.
     bool CanPlay() override;
-    // Slot 2, LAB_06ed6200: the comm to every player's ship in the player's system; outside
+    // The comm to every player's ship in the player's system; outside
     // single player the delayed "line done" message 0xb for the last such player.
     void Play() override;
-    // Slot 3, FUN_06ed6560 (RET 4): the message's listener is the ship of one of the players,
+    // The message's listener is the ship of one of the players,
     // and the speaker and last text match (the system is not compared).
     bool IsDone(pub::Controller::CommCompleteMessage const* done) override;
-    // Slot 5, FUN_06ed65c0: new 0x40 copy.
+    // New 0x40 copy.
     CGcsCloneableLine* Clone() override;
 
     void ClearPlayerIDs() { m_PlayerIDs.clear(); }
@@ -263,17 +263,16 @@ class CGcsConversation
 {
 public:
     CGcsConversation() = default;
-    // FUN_06ee2b70: every line is deleted, front first.
+    // Every line is deleted, front first.
     virtual ~CGcsConversation();
-    // LAB_06ee1f40: plays the first line (tail call of its +0x08), nothing without lines.
+    // Plays the first line (tail call of its +0x08), nothing without lines.
     virtual void Start();
     // Slot 2: whether the conversation can take place (e.g. LAB_06ee8870: +0x18 != 0).
     virtual bool IsValid() = 0;
-    // FUN_06ee1f60 (RET 4): the first line that takes the COMM_COMPLETE message is deleted and
+    // The first line that takes the COMM_COMPLETE message is deleted and
     // removed; the next one plays when it CanPlay, otherwise the conversation is finished.
     // False when no line took the message.
     virtual bool OnMessage(pub::Controller::CommCompleteMessage const* done);
-    // LAB_06ed6da0: +0x14.
     virtual bool IsFinished();
 
     // Appends the line at the end of m_Lines.
@@ -282,10 +281,10 @@ public:
     std::vector<CGcsLine*> const& GetLines() const { return m_Lines; }
 
 protected:
-    std::vector<CGcsLine*> m_Lines;       // +0x08
+    std::vector<CGcsLine*> m_Lines;
 
 private:
-    bool m_Finished = false;             // +0x14
+    bool m_Finished = false;
 
 protected:
     // The conversation ctors' common step: a line that CanPlay is appended (FUN_06f937c0),
@@ -344,7 +343,7 @@ class CGcsEvent
 public:
     virtual int GetType() const = 0;
 
-    CSystemInfo* System = nullptr;      // +0x04
+    CSystemInfo* System = nullptr;
 };
 
 // Types 1..3: two space objects (+0x08 the speaker, +0x0c the listener; the admission
@@ -352,8 +351,8 @@ public:
 class CGcsObjectEvent : public CGcsEvent
 {
 public:
-    unsigned int Speaker = 0;           // +0x08
-    unsigned int Listener = 0;          // +0x0c
+    unsigned int Speaker = 0;
+    unsigned int Listener = 0;
 };
 
 // Type 1 (vtable 06fb74c0 = {LAB_06ee9e10}), built by the dock hail handler: the solar of
@@ -369,10 +368,9 @@ public:
 class CGcsDockGrantedEvent : public CGcsObjectEvent
 {
 public:
-    // LAB_06ee9660.
     int GetType() const override;
 
-    int DockIndex = -1;                  // +0x10
+    int DockIndex = -1;
     // +0x14: the terminal's TerminalInfo::Value, or with index -1 GetDockTypeForClasses.
     unsigned int DockType = 0;
     int Response = DOCK_HOST_RESPONSE_NO_TERMINAL;                    // +0x18 DOCK_HOST_RESPONSE, 4 when sent
@@ -386,10 +384,9 @@ public:
 class CGcsLaunchEvent : public CGcsObjectEvent
 {
 public:
-    // LAB_06f5e540.
     int GetType() const override;
 
-    int DockIndex = 0;                   // +0x10
+    int DockIndex = 0;
     unsigned int TerminalType = 0;       // +0x14 TerminalInfo::Value
 };
 
@@ -413,35 +410,35 @@ public:
 
     unsigned int ObjectA = 0;           // +0x08 (e.g. the attacker / the ship)
     unsigned int ObjectB = 0;           // +0x0c (e.g. the victim / the target)
-    int Type = 0;                       // +0x10
+    int Type = 0;
 };
 
 // Type 6 (vtable 06fb74d0): +0x14 the victim's relative health.
 class CGcsCombatDamageEvent : public CGcsCombatEvent
 {
 public:
-    float Health = 0.0f;                // +0x14
+    float Health = 0.0f;
 };
 
 // Type 0xa (vtable 06fb74c8): +0x14 message 0x1001's word 0 (3 or 4).
 class CGcsCombatOverEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;                     // +0x14
+    int Reason = 0;
 };
 
 // Type 0xb (vtable 06fb74cc): +0x14 message 0x1001's word 0 (1 or 2; 2 = too tough).
 class CGcsCombatNoEngageEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;                     // +0x14
+    int Reason = 0;
 };
 
 // Type 0xe (vtable 06fb74c4): +0x14 message 0x1004's word 1, the flee reason.
 class CGcsCombatFleeEvent : public CGcsCombatEvent
 {
 public:
-    int Reason = 0;                     // +0x14
+    int Reason = 0;
 };
 
 // Types 0x11..0x18 (vtable 06fb857c = {FUN_06f33f80}: the ICF getter returns +0x08), built by
@@ -453,7 +450,7 @@ class CGcsScanEvent : public CGcsEvent
 public:
     int GetType() const override;
 
-    int Type = 0;                       // +0x08
+    int Type = 0;
     unsigned int Speaker = 0;           // +0x0c the patrol ship
     unsigned int Listener = 0;          // +0x10 the scanned ship
     unsigned int LootTakerID = 0;       // +0x14 type 0x18: the ship that took the loot
@@ -481,12 +478,12 @@ public:
 // delay. FUN_06ee8c50 sends it as a CommCompleteMessage.
 struct GcsDelayedMessage
 {
-    unsigned int SystemID;              // +0x00
-    unsigned int Speaker;               // +0x04
-    unsigned int Listener;              // +0x08
-    unsigned int LastTextID;            // +0x0c
+    unsigned int SystemID;
+    unsigned int Speaker;
+    unsigned int Listener;
+    unsigned int LastTextID;
     float Elapsed;                      // +0x10 0 when queued
-    float Delay;                        // +0x14
+    float Delay;
 };
 
 // The empty base of CGcsConversationManager at +0x04 (sharing the address with bEnabled).
@@ -510,7 +507,7 @@ public:
     // (06fb7488 starts the next vtable) and the dtor is only called directly (atexit 06f5c9a0).
     ~CGcsConversationManager();
 
-    // Slot 0, LAB_06ee91b0 (RET 0x14): {*A, *B, *C, *D, 0, *Delay} appended to the delayed
+    // {*A, *B, *C, *D, 0, *Delay} appended to the delayed
     // messages. Callers outside TU25 reach it through the vtable.
     virtual void QueueMessage(unsigned int const* a, unsigned int const* b,
                               unsigned int const* c, unsigned int const* d,
@@ -522,7 +519,7 @@ public:
     // FUN_06ee8c50 (RET 4): outside single player, every delayed message whose time is up
     // is sent (message 0xb to the SpaceSupport controller). SpaceSupport heartbeat 06f5d722.
     void Update(float deltaTime);
-    // FUN_06ee8d70 (RET 4): starts the conversation of Event; 1.0 when one was queued (for
+    // Starts the conversation of Event; 1.0 when one was queued (for
     // type 7 the first line's +0x10), 0.0 otherwise.
     float QueueConversation(CGcsEvent const* event);
     // FUN_06ee9140 (RET 4, caller TU61 06f8c56a): while enabled, a clone of Conversation
@@ -532,12 +529,11 @@ public:
     void AppendDelayedMessage(GcsDelayedMessage const& entry) { m_DelayedMessages.insert(m_DelayedMessages.end(), 1, entry); }
 
 private:
-    bool m_Enabled = true;                              // +0x04
+    bool m_Enabled = true;
     std::list<CGcsConversation*> m_Conversations;         // +0x08 (head +0x0c, size +0x10)
     std::vector<GcsDelayedMessage> m_DelayedMessages;    // +0x18 (allocator byte +0x14)
 };
 
-// DAT_06fd1c08.
 extern CGcsConversationManager g_GcsConversations;
 // DAT_06fcf1b0: the live manager (set by its ctor, cleared by its dtor).
 extern CGcsConversationManager* g_GcsConversationManager;
@@ -561,7 +557,6 @@ public:
     virtual ~CGcsHandler() = default;
     // Slot 1: a SpaceSupport message (RET 8).
     virtual void HandleMessage(pub::Controller::Message messageID, void const* parms) = 0;
-    // Slot 2.
     virtual int GetType() const = 0;
 };
 
@@ -572,11 +567,9 @@ class CGcsDockHailHandler : public CGcsHandler
 {
 public:
     CGcsDockHailHandler() = default;
-    // FUN_06ee9aa0: OnSystemUnloaded(&0), then the members.
+    // OnSystemUnloaded(&0), then the members.
     ~CGcsDockHailHandler() override;
-    // LAB_06ee9c10.
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    // LAB_06ea1450: 0.
     int GetType() const override;
 
     // FUN_06ee9b70 (thiscall, RET 0xc): {*Phantom, *Ship} appended to the recent hails; a
@@ -584,9 +577,9 @@ public:
     // Phantom 0 matches every phantom. Callers TU29 06ef58d8, TU53 06f5e1de, 06f60be0.
     void SuppressHail(unsigned int const* ship, void* const* phantom, int delay);
 
-    // FUN_06ee9e20 (RET 4): message 0x3c, *SystemId loaded.
+    // Message 0x3c, *SystemId loaded.
     void OnSystemLoaded(unsigned int const* systemID);
-    // FUN_06eea080 (RET 4): message 0x3d and the dtor; *SystemId 0 = every system.
+    // Message 0x3d and the dtor; *SystemId 0 = every system.
     void OnSystemUnloaded(unsigned int const* systemID);
 
 private:
@@ -600,13 +593,12 @@ private:
 class CGcsCombatHandler : public CGcsHandler
 {
 public:
-    // LAB_06eea160: the combat messages 0xd (damage), 0x38 / 0x39 (a ship died), 0x1001
+    // The combat messages 0xd (damage), 0x38 / 0x39 (a ship died), 0x1001
     // (engage / no engage / over), 0x1002 (drift), 0x1003 (help), 0x1004 (flight), 0x1005
     // (friendly fire), 0x1009 (taking the lead), 0x100e (in sights) become combat events (types
     // 6..0x10) once IsGcsCommAllowed passes; each is recorded and queued. Message 0x38 gets
     // the queued conversation's result in its word 3.
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    // LAB_06ee9e10: 1.
     int GetType() const override;
 };
 
@@ -619,15 +611,14 @@ extern float g_GcsFidgetRangeSquared;
 class CGcsFidgetHandler : public CGcsHandler
 {
 public:
-    // LAB_06eea890: on message 0x20 every player not yet handled this
+    // On message 0x20 every player not yet handled this
     // tick may (rand) get a chattering formation leader within 2500 m (event type 0x19);
     // the players near that leader count as handled.
     void HandleMessage(pub::Controller::Message messageID, void const* parms) override;
-    // LAB_06ee9660: 2.
     int GetType() const override;
 };
 
-// FUN_06ee93f0 (cdecl): the handler of *Type from DAT_06fcf0e0, created on first use
+// The handler of *Type from DAT_06fcf0e0, created on first use
 // (0, 1, 2); null for any other type. The map does not own the handlers.
 CGcsHandler* __cdecl GetGcsHandler(int const* type);
 
@@ -653,7 +644,6 @@ private:
     std::vector<CGcsHandler*> m_Handlers;  // +0x08 (allocator byte +0x04)
 };
 
-// DAT_06fd1bf0.
 extern CGcsHandlerSet g_GcsHandlers;
 
 // ---------------------------------------------------------------------------------------
@@ -664,30 +654,30 @@ extern CGcsHandlerSet g_GcsHandlers;
 struct GcsRecentComm
 {
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    CSystemInfo* System;                // +0x00
+    CSystemInfo* System;
     float Time;                         // +0x04 the game time
     Vector Position;                    // +0x08 GetLocation of the speaker (else listener)
-    unsigned int Speaker;               // +0x14
-    unsigned int Listener;              // +0x18
+    unsigned int Speaker;
+    unsigned int Listener;
     // The original has an int here (+0x1c) that RecordGcsComm sets to -1; nothing reads it.
 };
 
-// FUN_06eeba30 (cdecl): DAT_06fce360, the interval of a category without its own.
+// DAT_06fce360, the interval of a category without its own.
 void __cdecl SetGcsDefaultInterval(double interval);
-// FUN_06eeba50 (cdecl): DAT_06fcf140.insert({Category, Interval}) (an existing entry wins).
+// DAT_06fcf140.insert({Category, Interval}) (an existing entry wins).
 void __cdecl SetGcsCategoryInterval(int category, float interval);
-// FUN_06eebb00 (cdecl): DAT_06fcf128.insert({Category, Chance}).
+// DAT_06fcf128.insert({Category, Chance}).
 void __cdecl SetGcsCategoryChance(int category, float chance);
-// FUN_06eebbb0 (cdecl): DAT_06fcf0fc.insert({Category, true}): categories a speaker that
+// DAT_06fcf0fc.insert({Category, true}): categories a speaker that
 // is not a SpacePop ship may use.
 void __cdecl EnableGcsSpeakerCategory(int category);
-// FUN_06eebc60 (cdecl): DAT_06fcf110.insert({Category, true}): the same for listeners.
+// DAT_06fcf110.insert({Category, true}): the same for listeners.
 void __cdecl EnableGcsListenerCategory(int category);
 
-// FUN_06eebd10 (cdecl): whether a comm of Category between Speaker and Listener may be
+// Whether a comm of Category between Speaker and Listener may be
 // spoken now.
 bool __cdecl IsGcsCommAllowed(int category, CSystemInfo* system, unsigned int speaker,
                               unsigned int listener);
-// FUN_06eeb920 (cdecl): remembers a spoken comm (at most 10 per category, newest first).
+// Remembers a spoken comm (at most 10 per category, newest first).
 void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speaker,
                            unsigned int listener);

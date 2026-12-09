@@ -14,18 +14,18 @@
 // Track copies retain the channel and duplicate names; destruction releases them.
 struct AnimTrack
 {
-    struct CChannelArchetypeObject* Channel = nullptr; // +0x00
-    unsigned long ParentCRC = 0;                       // +0x04
-    unsigned long ChildCRC = 0;                        // +0x08
+    struct CChannelArchetypeObject* Channel = nullptr;
+    unsigned long ParentCRC = 0;
+    unsigned long ChildCRC = 0;
     char* ParentName = nullptr;                        // +0x0C (malloc'd by FUN_06611290)
-    char* ChildName = nullptr;                         // +0x10
+    char* ChildName = nullptr;
 
     AnimTrack() = default;
     AnimTrack(const AnimTrack& other);    // FUN_06613210
-    ~AnimTrack();                          // FUN_066131d0
+    ~AnimTrack();
     AnimTrack& operator=(const AnimTrack&) = delete;
 
-    // FUN_06611350. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void LoadChannelNode(IFileSystem* fileSystem);
 };
 
@@ -48,7 +48,7 @@ struct AnimNameEntry
     AnimNameEntry(const AnimNameEntry&) = delete;
     AnimNameEntry& operator=(const AnimNameEntry&) = delete;
 
-    // FUN_06611440. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void LoadScriptMaps(const char* name, IFileSystem* fileSystem);
 };
 
@@ -63,13 +63,12 @@ public:
     // LAB_06612df0 (vtable +0x00): answers -1. The same body is also referenced from 06629714
     // (ICF fold); its name is not recovered.
     virtual unsigned long DACOM_API RejectOperation(void* argA, void* argB);
-    // LAB_06612d20 (vtable +0x04).
     virtual unsigned long DACOM_API AddRef();
-    // FUN_06612d30 (vtable +0x08); deletes the script at zero.
+    // Deletes the script at zero.
     virtual unsigned long DACOM_API Release();
 
-    AnimNameMap Names;                      // retail +0x04..+0x17
-    unsigned long RefCount = 1;              // retail +0x18
+    AnimNameMap Names;
+    unsigned long RefCount = 1;
 
 protected:
     // Only Release destroys a script (retail inlines the destructor there).
@@ -119,11 +118,11 @@ private:
 public:
     unsigned long GetCount() const { return m_Count; }
 
-    // FUN_0661d0b0. Defined in Mixer.cpp.
+    // Defined in Mixer.cpp.
     void Push(CMixerNode* node);
-    // FUN_0661d0d0. Defined in Mixer.cpp.
+    // Defined in Mixer.cpp.
     CMixerNode* Pop();
-    // FUN_0661d0f0. Defined in Mixer.cpp.
+    // Defined in Mixer.cpp.
     void Evaluate(float* out, unsigned long kind);
 };
 
@@ -179,18 +178,18 @@ struct CMixerNode
     }
 
     unsigned long Type;     // +0x04: 0 leaf, 1 blend, 2 overlay
-    CMixerNode* Prev;       // +0x08
-    CMixerNode* Next;       // +0x0C
+    CMixerNode* Prev;
+    CMixerNode* Next;
     unsigned char Remove;  // +0x10: FUN_066152d0's third pass unlinks and frees these
 };
 
 // operator_new(0x18), vtable PTR_LAB_06629228 (built by FUN_06616090).
 struct CMixerLeaf : CMixerNode
 {
-    CTypedChannel* Typed;   // +0x14
+    CTypedChannel* Typed;
 
     unsigned long Tick(float dt) override;                    // LAB_0661d110
-    void Evaluate(float* out, MixerStack* stack) override;   // LAB_0661d120
+    void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
@@ -198,9 +197,9 @@ struct CMixerLeaf : CMixerNode
 // operator_new(0x48), vtable PTR_LAB_06629210 (built by FUN_06616090 and FUN_066152d0).
 struct CMixerBlend : CMixerNode
 {
-    float Time;             // +0x14
-    float Duration;         // +0x18
-    float InvDuration;      // +0x1C
+    float Time;
+    float Duration;
+    float InvDuration;
     // +0x20, a byte: bit 0 "drop the outgoing side when done" (FUN_066152d0),
     // bit 1 "carry the root's position through the blend".
     unsigned char Flags;
@@ -212,8 +211,8 @@ struct CMixerBlend : CMixerNode
     // predicted one relative to Rate. Defined in Mixer.cpp.
     void SetPoseCurve(const Vector* rate, const Vector& predicted);
 
-    unsigned long Tick(float dt) override;                    // LAB_0661d130
-    void Evaluate(float* out, MixerStack* stack) override;   // LAB_0661d160
+    unsigned long Tick(float dt) override;
+    void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
@@ -224,10 +223,10 @@ struct CMixerOverlay : CMixerNode
 {
 private:
     unsigned long m_Count;    // +0x14: dwords LAB_0661d710 copies (1/2/3/4/7, 0 = none)
-    float m_Values[7];        // +0x18
+    float m_Values[7];
 
 public:
-    explicit CMixerOverlay(const AnimBindOut* desc);         // FUN_0661d5b0
+    explicit CMixerOverlay(const AnimBindOut* desc);
 
     unsigned long GetCount() const { return m_Count; }
     const float* GetValues() const { return m_Values; }
@@ -254,8 +253,8 @@ public:
         m_Values[2] = (float)((double)(delta->z) + m_Values[2]);
     }
 
-    unsigned long Tick(float dt) override;                    // FUN_0661d700
-    void Evaluate(float* out, MixerStack* stack) override;   // LAB_0661d710
+    unsigned long Tick(float dt) override;
+    void Evaluate(float* out, MixerStack* stack) override;
     void UpdateDeltaRate(float dt) override;
     Vector* SampleDisplacement(Vector* out, float dt) override;
 };
@@ -295,47 +294,47 @@ struct AnimPlayback
     void WriteOverlayPos(const Vector* pos, MixerDescMap* inner);
     void AddOverlayPos(const Vector* delta, MixerDescMap* inner);
 
-    // FUN_06612a00. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void FreeTyped();
 
-    // FUN_06611f90. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void CloneTypedChannels(AnimNameEntry* entry);
 
-    // FUN_06612250. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     unsigned long FilterTyped(IChannel* filter);
 
     // FUN_066122a0. Defined in Anim.cpp.
     unsigned long HasTyped(void* object);
 
-    // FUN_066122d0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     unsigned long TouchMappedTyped(Vector* outPos, Vector* outSampledPos);
 
-    // FUN_066128f0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void StopTyped();
 
-    // FUN_06612920. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void ApplyTyped();
 
-    // FUN_066126e0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     unsigned long EvalTyped(unsigned long flags, float start, float speed,
                             unsigned long blendDurationBits, unsigned long scaleBits,
                             unsigned long translationScaleBits, const ::Transform* transform);
 
-    // FUN_066127e0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     unsigned long EvalStoredTyped();
 
-    // FUN_06612940. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     CTypedChannel* FindTypedByHeader(const AnimBindOut* header);
 
-    // FUN_066129c0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void SetTypedTime(float time);
 
-    // FUN_066129f0. Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     float StoredDuration();
 
     void WriteOverlayOrient(const Matrix* mat, MixerDescMap* inner);
 
-    // FUN_066124e0 (thiscall). Defined in Anim.cpp.
+    // Defined in Anim.cpp.
     void BindTracks(EngineInstance* root, void* sink, void* sinkContext);
 };
 
@@ -465,19 +464,16 @@ public:
                                  float translationScale) override;
 
     // Mixer maps on the Animation object (Mixer.cpp).
-    MixerDescMap* MixerFindKey(long key);            // FUN_06614f70 (thiscall)
-    MixerDescMap* MixerFindOrAddKey(long key);       // FUN_06614e20 (thiscall)
+    MixerDescMap* MixerFindKey(long key);
+    MixerDescMap* MixerFindOrAddKey(long key);
     void MixerDestroyAll();                           // FUN_06616d90 (+0x3C part)
     // FUN_066152d0 (thiscall; this is not read).
     void MixerWalkPlayback(const AnimBindOut* desc, MixerList* list, float dt);
-    // FUN_06616090 (thiscall).
     void MixerBlendAttach(CTypedChannel* typed, float duration, unsigned long flags);
-    // FUN_06615ec0 (thiscall).
     void MixerUnbindTyped(CTypedChannel* typed);
 
     // Playbacks and channels (AnimationObject.cpp). The facet classes call them, so they
     // are public.
-    // FUN_06614580 (thiscall).
     unsigned char FindPlayback(unsigned long key, AnimPlayback** out);
     // The shared tail IChannel::CreateTyped and CreateFromObject inline.
     unsigned long BindAndInsertChannel(CTypedChannel* typed, void* bindA, void* bindB,

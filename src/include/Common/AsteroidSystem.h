@@ -204,7 +204,7 @@ namespace CmnAsteroid
         bool CubeActive;           // +0x0c  cube State == CUBE_STATE_ACTIVE
         bool Mine;                 // +0x0d  CAsteroid::bMine (+0xf0)
         bool InstantKill;          // +0x0e  CAsteroid::bInstantKill (+0xf1)
-        AsteroidMarker* Next;      // +0x10
+        AsteroidMarker* Next;
     };
 
     // CmnAsteroid::CAsteroidCube: one grid cell of a CAsteroidField (the map node holds it
@@ -273,7 +273,7 @@ namespace CmnAsteroid
         bool Empty;
 
     private:
-        // 0x062a66c0. Packs Pos into a 20-bit local asteroid id (10 bits per
+        // Packs Pos into a 20-bit local asteroid id (10 bits per
         // axis: abs(round(coord)) >> 1, sign folded into bit 9) via the same
         // truncate-with-epsilon convention as CAsteroidField::create_cube_id/
         // closest_cube_pos. Pure function of Pos -- does not read/write any CAsteroidCube
@@ -293,7 +293,7 @@ namespace CmnAsteroid
         AsteroidField();
         ~AsteroidField();
 
-        // .text:062a4940. Stores the cube size (+0x44 and +0x0c), then parses [Cube]
+        // Stores the cube size (+0x44 and +0x0c), then parses [Cube]
         // (x/y/zaxis_rotation, asteroid -> archList), [Exclusion Zones] (m_ExclusionMgr) and
         // [LootableZone] (a heap LootableZoneEntry handed to the zone's slot +0x8c, the zone
         // appended to m_LootZones).
@@ -312,11 +312,11 @@ namespace CmnAsteroid
         // The field's zone (+0x28, set by set_zone from the exe's CliAsteroid load) answers
         // these through Universe::IZone slots +0x00 (immersion), +0x10 (position), +0x30
         // (radius) and +0x40 (extent along a direction). With no zone: 1.0f / true / 1.0f.
-        // .text:062a53a0: the zone's immersion at Pos.
+        // The zone's immersion at Pos.
         float GetImmersion(Vector const& pos);  // retail: get_immersion
-        // .text:062a53c0: Pos lies within (CubeSize + m_FillDist) * 1.74 of the zone surface.
+        // Pos lies within (CubeSize + m_FillDist) * 1.74 of the zone surface.
         bool NearField(Vector const& pos);  // retail: near_field
-        // .text:062a54e0: 1 - (distance outside the surface) / Dist, 0 when farther than Dist;
+        // 1 - (distance outside the surface) / Dist, 0 when farther than Dist;
         // Dist <= 0 defaults to (m_FillDist + CubeSize) * 1.2.
         float NearFieldFraction(Vector const& pos, float dist);  // retail: near_field_fraction
 
@@ -358,9 +358,9 @@ namespace CmnAsteroid
         void SetCubeSize(int size);  // retail: set_cube_size
         // .text:062a33e0 (ICF fold with CAsteroidCube::set_state): MOV [this+0x40],arg.
         void SetSystem(unsigned systemIDValue);  // retail: set_system
-        // .text:0629d990: LEA EAX,[this+0x50].
+        // LEA EAX,[this+0x50].
         AxisRotations& GetAxisRotations();  // retail: get_axis_rotations
-        // .text:063275a0: MOV EAX,[this+0x30].
+        // MOV EAX,[this+0x30].
         Exclusion::CAsteroidExclusionZoneMgr* GetExclusionMgr();  // retail: get_exclusion_mgr
         // .text:062a5e80: the first zone in the [LootableZone] list (+0x38) whose
         // containment (IZone slot 0x00) at Pos is non-zero; otherwise this field's own Zone
@@ -432,10 +432,10 @@ namespace CmnAsteroid
         AsteroidSystem();
         ~AsteroidSystem();
 
-        // .text:062a4410. Creates a field with RefCount 1, links it into Fields,
+        // Creates a field with RefCount 1, links it into Fields,
         // and stamps it with this system's SystemId.
         AsteroidField* CreateField();  // retail: create_field
-        // .text:062a44c0: flush_changes on every field; for every IObjDB candidate (mask
+        // flush_changes on every field; for every IObjDB candidate (mask
         // 0x7f0000) not on a trade lane, near_field / populate_asteroids(Pos, -forward) on at
         // most two fields; then update(Dt) on every field.
         void Update(IObjDB* objDB, float dt);  // retail: update
@@ -451,8 +451,8 @@ namespace CmnAsteroid
         // .text:06309b30 (ordinal 3673, ICF-folded `MOV [this+4],arg; RET 4`).
         void SetSysID(unsigned sysID) { SystemID = sysID; }  // retail: set_sys_id
 
-        int RefCount;                                   // +0x00
-        unsigned SystemID;                              // +0x04
+        int RefCount;
+        unsigned SystemID;
         std::list<AsteroidField*> Fields;              // +0x08 (allocator, head, size)
         std::list<AsteroidField*>::iterator FindIter;  // +0x14 FindFirst / FindNext cursor
     };

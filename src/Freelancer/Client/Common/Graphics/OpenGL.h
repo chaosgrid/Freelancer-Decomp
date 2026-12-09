@@ -43,36 +43,36 @@ enum Win3DPrimitive
 // not locked -- retail's DAT_006168ac -- so a locked buffer accumulates across begins.
 void Win3DBegin(int primitiveMode);
 
-// FUN_00421cc0. Adds a vertex at the current colour and texture coordinate. Silently drops the
+// Adds a vertex at the current colour and texture coordinate. Silently drops the
 // vertex when either buffer is full, and warns once a second while it is dropping them.
 void Win3DVertex3f(float x, float y, float z);
 
-// FUN_00421bd0. Sets the current colour from four floats in 0..1. Each component is scaled,
+// Sets the current colour from four floats in 0..1. Each component is scaled,
 // converted with ftol and CLAMPED to 0..255 -- retail clamps after the conversion, not before,
 // so an out-of-range float saturates rather than wrapping.
 void Win3DColor4f(float r, float g, float b, float a);
 
-// FUN_00421ad0. The three-float form, clamped like Win3DColor4f; the alpha byte is 0xff.
+// The three-float form, clamped like Win3DColor4f; the alpha byte is 0xff.
 void Win3DColor3f(float r, float g, float b);
 
-// FUN_00421a70. The three-byte form; the alpha byte is left as 0xff.
+// The three-byte form; the alpha byte is left as 0xff.
 void Win3DColor3Ub(unsigned char r, unsigned char g, unsigned char b);
 
-// FUN_00421aa0. The pointer form of Win3DColor3Ub: Rgb[0..2], alpha 0xff.
+// The pointer form of Win3DColor3Ub: Rgb[0..2], alpha 0xff.
 void Win3DColor3Ubv(const unsigned char* rgb);
 
-// FUN_00421b70. The four-byte form: R, G, B, A packed straight into ARGB with no scale and no
+// The four-byte form: R, G, B, A packed straight into ARGB with no scale and no
 // clamp -- the bytes are already in 0..255.
 void Win3DColor4Ub(unsigned char r, unsigned char g, unsigned char b, unsigned char a);
 
-// FUN_00421ba0. The pointer form of Win3DColor4Ub: Rgba[0]=R, Rgba[1]=G, Rgba[2]=B, Rgba[3]=A.
+// The pointer form of Win3DColor4Ub: Rgba[0]=R, Rgba[1]=G, Rgba[2]=B, Rgba[3]=A.
 void Win3DColor4Ubv(const unsigned char* rgba);
 
-// FUN_00421ca0. Sets the current texture coordinate that subsequent Win3DVertex3f calls stamp
+// Sets the current texture coordinate that subsequent Win3DVertex3f calls stamp
 // onto the vertex, the same way Win3DColor4f/3ub set the current colour.
 void Win3DTexCoord2f(float u, float v);
 
-// FUN_004214d0. Packs four 0..1 floats into a D3DCOLOR the same way Win3DColor4f does and sets
+// Packs four 0..1 floats into a D3DCOLOR the same way Win3DColor4f does and sets
 // it as pipeline state 8 -- the clear colour, not the current vertex colour.
 void Win3DSetPipelineClearColor(float r, float g, float b, float a);
 
@@ -90,7 +90,7 @@ void ClearWin3DBuffers(unsigned int bits);
 // clears both the colour and depth buffers.
 void ClearWin3DBuffersToColor(unsigned char const* rgba);
 
-// FUN_00421690. Ends the primitive and issues the draw.
+// Ends the primitive and issues the draw.
 void Win3DEnd();
 
 // The GL capability names glEnable/glDisable understand: five for glEnable, and GL_FOG as a
@@ -119,7 +119,7 @@ enum Win3DBlendFactor
 void Win3DEnable(int capability);
 void Win3DDisable(int capability);
 
-// FUN_004220a0. Binds a texture handle for the next glEnd's texture-stage apply and marks a
+// Binds a texture handle for the next glEnd's texture-stage apply and marks a
 // texture as bound -- the counterpart of Win3DEnable(WIN3D_TEXTURE2D), which only raises the
 // flag. Retail's glBindTexture.
 void Win3DBindTexture(void* textureHandle);
@@ -130,14 +130,14 @@ void Win3DBindTexture(void* textureHandle);
 void* Win3DSetTextureFilterLinear(void* passThrough);
 void Win3DSetTextureFilterPoint();
 
-// FUN_00422120. The depth compare function (a D3DCMPFUNC), plus the same re-apply.
+// The depth compare function (a D3DCMPFUNC), plus the same re-apply.
 void Win3DSetDepthFunc(int compareFunc);
-// FUN_004220c0. D3DRS_SRCBLEND / D3DRS_DESTBLEND, and re-applies D3DRS_ALPHABLENDENABLE from
+// D3DRS_SRCBLEND / D3DRS_DESTBLEND, and re-applies D3DRS_ALPHABLENDENABLE from
 // the cached flag. The arguments are D3D blend factors: 5 is SRCALPHA and 6 is INVSRCALPHA,
 // which is the pair the fade uses.
 void Win3DSetBlendFunc(int sourceFactor, int destFactor);
 
-// FUN_00422190. D3DRS_ZWRITEENABLE, plus a re-apply of the cached ZFUNC and ZENABLE.
+// D3DRS_ZWRITEENABLE, plus a re-apply of the cached ZFUNC and ZENABLE.
 void Win3DSetDepthWrite(int enabled);
 
 // FUN_00422610. Sets the pipeline viewport from a camera's ViewRect, or to the whole surface
@@ -145,7 +145,7 @@ void Win3DSetDepthWrite(int enabled);
 struct ICamera;
 void Win3DSetViewport(ICamera* cam, const char* sourceFile, int sourceLine);
 
-// FUN_00422390. Answers GL_VIEWPORT (0xba2) out of the state Win3DSetViewport last installed;
+// Answers GL_VIEWPORT (0xba2) out of the state Win3DSetViewport last installed;
 // any other query id is ignored. Out4[1] is the flipped Y origin, not Top itself, as retail.
 void Win3DGetViewport(int query, int* out4);
 
@@ -157,23 +157,23 @@ void Win3DGetViewport(int query, int* out4);
 void Win3DSetViewportRect(int x, int y, int width, int height, const char* sourceFile,
                           int sourceLine);
 
-// FUN_004227d0. Win3DSetOrtho2D's shape, but the box comes from the camera's own viewport rect
+// Win3DSetOrtho2D's shape, but the box comes from the camera's own viewport rect
 // instead of the display size.
 void Win3DSetOrtho2DForCamera(CSpaceCamera* cam);
 
-// FUN_004221f0. Sets the projection, and resets the modelview to the identity on the way.
+// Sets the projection, and resets the modelview to the identity on the way.
 //
 // The six arguments are glOrtho's, in glOrtho's order. The modelview reset happens BEFORE the
 // cache test, so it runs on every call; the cache store is unconditional.
 void Win3DSetProjection(float left, float right, float bottom, float top, float nearPlane,
                         float farPlane);
 
-// FUN_004225e0. The 2D projection every flat overlay draws through: an orthographic box from
+// The 2D projection every flat overlay draws through: an orthographic box from
 // (0, 0) at the top left to (Width, Height) at the bottom right, with near -1 and far 1. Top and
 // bottom are the way round they are because screen Y runs downward.
 void Win3DSetOrtho2D();
 
-// FUN_00422820. Perspective's sibling to Win3DSetProjection: same change-cache, sharing the same
+// Perspective's sibling to Win3DSetProjection: same change-cache, sharing the same
 // backing store (only the first four of its six slots), under cache "kind" 1 instead of ortho's
 // kind 2. Unlike the ortho setter it does NOT touch the modelview.
 void Win3DSetPerspective(float fovDeg, float aspect, float nearPlane, float farPlane);
@@ -195,7 +195,7 @@ void Win3DApplyCamera(ICamera* camera);
 void Win3DPushProjection();
 void Win3DPopProjection();
 
-// FUN_004213d0 -- the render-state defaults RenderMgrCreateBuffers installs after the device is
+// The render-state defaults RenderMgrCreateBuffers installs after the device is
 // made: blend 2/2, depth test/write on, depth func 4, no alpha blend / texture / lighting, an
 // empty accumulator, identity modelview, no cached projection.
 void Win3DResetState();
@@ -208,15 +208,15 @@ void Win3DOnPresentFrame();
 // Exposed because the projection setter is what writes it and glEnd is what reads it.
 extern Transform g_Win3DModelview;
 
-// FUN_004215b0 -- write identity 3x3 into *Out (nine floats, no translation).
+// Write identity 3x3 into *Out (nine floats, no translation).
 void Win3DIdentityRotation3X3(Matrix* out);
 
-// FUN_00422690 — g_Win3DModelview = ObjectOrNull ? view(vt+0x40) * Xform : Xform;
+// g_Win3DModelview = ObjectOrNull ? view(vt+0x40) * Xform : Xform;
 // pipeline state 7 set -> SetModelview, else SetView(view or identity) + SetWorld(Xform).
 // ObjectOrNull is a camera (TexturePanelsDrawPiece) or null (DrawClouds, the UI tables).
 void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
 
-// FUN_00422fe0. A GLU-style sphere helper from the same retail source file. Fills OutPoints
+// A GLU-style sphere helper from the same retail source file. Fills OutPoints
 // (Cols*Rows*3 floats) with a UV-sphere point grid: Rows rings from pole to pole (phi 0..pi) of
 // Cols points each (theta 0..2pi), at Radius.
 //
@@ -226,7 +226,7 @@ void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
 // theta==0 mod 2pi. The port keeps that quirk and the same 256-column ceiling.
 void Win3DBuildSpherePoints(float* outPoints, float radius, int cols, int rows);
 
-// FUN_004230c0. Draws the grid Win3DBuildSpherePoints produces: every interior latitude ring
+// Draws the grid Win3DBuildSpherePoints produces: every interior latitude ring
 // (all rows except the first and last) as a closed line loop, then every longitude line (all
 // rows, one column) as a line strip. Disables WIN3D_TEXTURE2D first.
 void Win3DDrawSphereGrid(const float* points, int cols, int rows);
@@ -248,7 +248,7 @@ struct Win3DFuzzyLine
     unsigned char Curved;   // +0x00 0 = a straight line, else the arc
     void* Texture;           // +0x04 ITextureLibrary2 record (a shape's TextureRef::Texture); null
                              //       = an untextured line strip
-    Vector Start;          // +0x08
+    Vector Start;
     Vector End;            // +0x14 the straight line's end; the arc ends at Control + (End -
                              //       Control) rescaled to |Start - Control|
     Vector Control;        // +0x20 the arc's centre (read only when curved)

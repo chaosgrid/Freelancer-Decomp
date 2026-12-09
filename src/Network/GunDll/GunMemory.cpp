@@ -7,7 +7,7 @@
 
 #include <string.h>
 
-// 0x1000c1b0
+// Retail: 0x1000c1b0
 void* GunHeapAlloc(unsigned long size)
 {
     unsigned long* const block =
@@ -20,7 +20,7 @@ void* GunHeapAlloc(unsigned long size)
     return block + 2;
 }
 
-// 0x1000c290
+// Retail: 0x1000c290
 void GunHeapFree(void* data)
 {
     if (data == nullptr)
@@ -33,7 +33,7 @@ void GunHeapFree(void* data)
     HeapFree(GetProcessHeap(), 0, block);
 }
 
-// 0x10001d20
+// Retail: 0x10001d20
 void* GunAllocBlock(unsigned long size)
 {
     long* const header = static_cast<long*>(GunHeapAlloc(size + 8));
@@ -43,13 +43,13 @@ void* GunAllocBlock(unsigned long size)
     return header + 2;
 }
 
-// 0x10001d50
+// Retail: 0x10001d50
 void* GunAlloc(size_t size)
 {
     return GunAllocBlock((unsigned long)size);
 }
 
-// 0x10001d60
+// Retail: 0x10001d60
 void GunFree(void* data)
 {
     if (data == nullptr)
@@ -140,8 +140,9 @@ HRESULT GunCreateBlob(GunBlob** blob, unsigned long length, const void* data)
     return S_OK;
 }
 
-// 0x1000c2e0. A block holds a link word, the elements and 12 bytes of slack: as many elements as
+// A block holds a link word, the elements and 12 bytes of slack: as many elements as
 // fit into the smallest number of whole pages that holds m_ElementsPerBlock of them.
+// Retail: 0x1000c2e0
 GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BOOL useGuardsIn)
 {
     if (elementSize < 4)
@@ -176,7 +177,7 @@ GunPool::GunPool(unsigned long elementSize, unsigned long elementsPerBlockIn, BO
     m_BlockSize = m_ElementsPerBlock * m_Stride + 0x10;
 }
 
-// 0x1000c3a0
+// Retail: 0x1000c3a0
 GunPool::~GunPool()
 {
     EnterCriticalSection(&m_Lock);
@@ -190,7 +191,7 @@ GunPool::~GunPool()
     DeleteCriticalSection(&m_Lock);
 }
 
-// 0x1000c3d0
+// Retail: 0x1000c3d0
 HRESULT GunPool::Grow()
 {
     EnterCriticalSection(&m_Lock);
@@ -203,9 +204,10 @@ HRESULT GunPool::Grow()
     return S_OK;
 }
 
-// 0x1000c410. An element taken from the free list gets 0xeeeeeeee in its link word; the cached
+// An element taken from the free list gets 0xeeeeeeee in its link word; the cached
 // element keeps its link word. The count is raised before the guard check, also when the check
 // then fails.
+// Retail: 0x1000c410
 void* GunPool::Alloc()
 {
     unsigned long* element =
@@ -238,8 +240,9 @@ void* GunPool::Alloc()
     return element;
 }
 
-// 0x1000c4c0. The freed element goes into the cache; the element it displaces goes onto the free
+// The freed element goes into the cache; the element it displaces goes onto the free
 // list.
+// Retail: 0x1000c4c0
 void GunPool::Free(void* elementIn)
 {
     unsigned long* const element = static_cast<unsigned long*>(elementIn);
@@ -263,7 +266,7 @@ void GunPool::Free(void* elementIn)
     InterlockedDecrement(&m_Outstanding);
 }
 
-// 0x1000c530
+// Retail: 0x1000c530
 void GunPool::FreeTaggedElement(GunPool* pool, void* data)
 {
     long* const header = static_cast<long*>(data) - 2;
@@ -272,8 +275,9 @@ void GunPool::FreeTaggedElement(GunPool* pool, void* data)
     pool->Free(header);
 }
 
-// 0x1000c590. The block is filled with 0xee; its first word links it into Blocks, the elements
+// The block is filled with 0xee; its first word links it into Blocks, the elements
 // follow and are pushed onto the free list in address order (so the last one is taken first).
+// Retail: 0x1000c590
 BOOL GunPool::AddBlock()
 {
     unsigned char* const block = static_cast<unsigned char*>(GunHeapAlloc(m_BlockSize));

@@ -9,7 +9,7 @@
 
 #include "CrashReport.h"
 
-#include "DALib/Net.h"           // CDPServer::CrashCleanup
+#include "DALib/Net.h"
 #include "Common/ErrorHandler.h" // ErrorHandler::deactivate
 
 #include <windows.h>
@@ -28,8 +28,9 @@ namespace
 	// forced to zero).
 	wchar_t g_CrashAppName[0x80];
 
-	// .text:00408b70 — run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
+	// Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
 	// it timed out, append the report path to g_CrashReportFiles.
+	// Retail: 0x00408b70
 	void AppendDxDiagReport()
 	{
 		STARTUPINFOA startupInfo;
@@ -70,11 +71,12 @@ namespace
 		CloseHandle(processInfo.hThread);
 	}
 
-	// .text:00408cc0 — the unhandled-exception filter. Breakpoint (0x80000003) and
+	// The unhandled-exception filter. Breakpoint (0x80000003) and
 	// single-step (0x80000004) go to the next handler. Everything else: close a hosted
 	// DirectPlay session, then hand the crash to Dr. Watson (dw15.exe) through a 0x1c50-byte
 	// shared block and wait for it. Returns EXCEPTION_EXECUTE_HANDLER unless dw15 says the
 	// process may continue.
+	// Retail: 0x00408cc0
 	LONG WINAPI CrashFilter(EXCEPTION_POINTERS* info)
 	{
 		LONG result = 1;
@@ -242,7 +244,7 @@ namespace
 	}
 } // namespace
 
-// .text:004090f0
+// Retail: 0x004090f0
 void InstallCrashHandler(const wchar_t* appName)
 {
 	wcsncpy(g_CrashAppName, appName, 0x80);

@@ -38,7 +38,8 @@ void MovieOldSbhImage()
 // Helpers local to this file.
 namespace
 {
-    // FUN_06ad4d1c. MEM_RELEASE the region. The static descriptor's region is set back to -1.
+    // MEM_RELEASE the region. The static descriptor's region is set back to -1.
+    // Retail: 0x06ad4d1c
     void MovieOldSbhRelease(MovieOldSbhDesc* desc)
     {
         VirtualFree(desc->Region, 0, 0x8000);
@@ -56,7 +57,8 @@ namespace
         desc->Region = MovieOldSbhSentinelValue();
     }
 
-    // FUN_06ad4d72. Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
+    // Decommit full 4KB pages, up to Limit of them, walking the descriptor list backward.
+    // Retail: 0x06ad4d72
     void MovieOldSbhTrim(int limit)
     {
         MovieOldSbhImage();
@@ -121,7 +123,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad4bd8. Reserve 4MB and commit the first 64KB. Region == -1 reuses the static descriptor.
+// Reserve 4MB and commit the first 64KB. Region == -1 reuses the static descriptor.
+// Retail: 0x06ad4bd8
 MovieOldSbhDesc* MovieOldSbhInit()
 {
     MovieOldSbhImage();
@@ -205,7 +208,8 @@ MovieOldSbhDesc* MovieOldSbhInit()
     return desc;
 }
 
-// FUN_06ad4e34. Descriptor and page that own the pointer, plus the class byte inside the page.
+// Descriptor and page that own the pointer, plus the class byte inside the page.
+// Retail: 0x06ad4e34
 uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPage)
 {
     MovieOldSbhImage();
@@ -238,7 +242,8 @@ uint8_t* MovieOldSbhFind(void* block, MovieOldSbhDesc** outDesc, uint8_t** outPa
     return (uint8_t*)pageBits + 8 + (delta >> 4);
 }
 
-// FUN_06ad4e8b. Add the freed class back onto the page and trim after 0x20 full pages.
+// Add the freed class back onto the page and trim after 0x20 full pages.
+// Retail: 0x06ad4e8b
 void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 {
     int index = (int)((page - desc->Region) >> 12);
@@ -259,14 +264,16 @@ void MovieOldSbhFree(MovieOldSbhDesc* desc, uint8_t* page, uint8_t* header)
 // Helpers local to this file.
 namespace
 {
-    // 06ad51eb. User pointer from the class byte: (header + 8) << 4 - page * 15.
+    // User pointer from the class byte: (header + 8) << 4 - page * 15.
+    // Retail: 0x06ad51eb
     uint8_t* MovieOldSbhUser(uint8_t* page, uint8_t* header)
     {
         uintptr_t encoded = ((uintptr_t)(header + 8) << 4) - ((uintptr_t)page * 15);
         return (uint8_t*)encoded;
     }
 
-    // FUN_06ad50d8. Carve Class bytes out of one committed page. 0 means this page cannot.
+    // Carve Class bytes out of one committed page. 0 means this page cannot.
+    // Retail: 0x06ad50d8
     uint8_t* MovieOldSbhCarve(uint8_t* page, unsigned int freeCount, unsigned int classValue)
     {
         unsigned int run = *(uint32_t*)(page + 4);
@@ -384,7 +391,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad4ed0. Class is the size already shifted right by 4. A miss is 0.
+// Class is the size already shifted right by 4. A miss is 0.
+// Retail: 0x06ad4ed0
 uint8_t* MovieOldSbhAlloc(unsigned int classValue)
 {
     MovieOldSbhImage();

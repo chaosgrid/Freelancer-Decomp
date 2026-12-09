@@ -12,7 +12,7 @@
 #include "Common/AISteer.h"        // BearingAngleToIface, GetInterceptClearanceOfIface,
                                    // BuildPerpendicularFrame, BuildOrientationBasis
 #include "Common/IObjInspectImpl.h"          // IObjInspect, ObjInspectOf
-#include "Common/PubAI.h"            // pub::AI::Personality::EngineKillUseStruct
+#include "Common/PubAI.h"
 #include "AI/AITargetList.h"   // SystemManagerTimerTable::FindClosestHostileTarget
 
 #include <cstdint>
@@ -60,10 +60,10 @@ CFaceBehavior::~CFaceBehavior()
     // FUN_062d2080 (~Behavior) runs as the base destructor.
 }
 
-// Slot 1, LAB_062c8ac0.
+// Retail: 0x062c8ac0
 bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
-    if (!BindContext(owner, manager, sys))   // FUN_062d2090
+    if (!BindContext(owner, manager, sys))
         return false;
 
     // Unlike DockBehavior, retail does not call Move's slot 0 here.
@@ -77,17 +77,16 @@ bool CFaceBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return true;
 }
 
-// Slot 3, FUN_062c9320.
+// Retail: 0x062c9320
 void CFaceBehavior::OnEngage()
 {
-    CBehavior::OnEngage();                                              // FUN_062d20d0
+    CBehavior::OnEngage();
 
     m_LockedOn = 0;
     m_EngineKillStateElapsed = 0.0f;
 
-    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                                            // FUN_062d21d0
+    SetAvoidanceAllowed(0, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
 
-    // FUN_062e91d0.
     m_SysMgr->Thrust.SetEngineActive(m_KillEngine == 0);
 
     m_FaceAxisSet = 0;
@@ -97,7 +96,7 @@ void CFaceBehavior::OnEngage()
     m_AfterburnerElapsed = 0.0f;
 }
 
-// Slot 4, FUN_062c9380.
+// Retail: 0x062c9380
 void CFaceBehavior::OnDisengage()
 {
     if ((m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0 && m_TargetWatcher.Target() != nullptr)
@@ -110,10 +109,10 @@ void CFaceBehavior::OnDisengage()
     // AfterburnerIdea::Commit: afterburner off.
     m_Afterburner.Commit();
 
-    CBehavior::OnDisengage();                                              // FUN_062d20f0
+    CBehavior::OnDisengage();
 }
 
-// Slot 5, LAB_062c8c10.
+// Retail: 0x062c8c10
 int CFaceBehavior::OnEvaluateReadiness(float unused)
 {
     (void)unused;
@@ -126,7 +125,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
 
     BehaviorReadiness result = BEHAVIOR_READINESS_NOT_READY;
     SystemManager* const sys = m_SysMgr;
-    if (!sys->FormationLeaders.FollowerDirectiveGateA())     // FUN_062ecb20
+    if (!sys->FormationLeaders.FollowerDirectiveGateA())
     {
         // A cached pathfind obstacle skips the scan. Retail also copies m_CachedObstacleID into
         // a local that nothing reads.
@@ -150,7 +149,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
                                            (double)v.x * v.x;
                     if (speedSq > 2500.0)
                     {
-                        result = sys->Timers.IsTimer3Active() ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;   // FUN_062e8830
+                        result = sys->Timers.IsTimer3Active() ? BEHAVIOR_READINESS_SELECT : BEHAVIOR_READINESS_WEIGHTED;
                     }
                 }
             }
@@ -163,7 +162,7 @@ int CFaceBehavior::OnEvaluateReadiness(float unused)
     return result;
 }
 
-// Slot 6, LAB_062c8d80.
+// Retail: 0x062c8d80
 EvaluateResult CFaceBehavior::Evaluate(unsigned int context)
 {
     (void)context;
@@ -377,7 +376,7 @@ int CFaceBehavior::Update()
         else
         {
             bool frameBuilt = false;
-            if (!sys->Thrust.CheckSteeringGate())   // FUN_062e92e0
+            if (!sys->Thrust.CheckSteeringGate())
             {
                 sys->SelfTarget.RefreshPos();
 
@@ -539,14 +538,16 @@ void CFaceBehavior::SetDirection(Vector const& offset)
         m_FaceAxisY = 1.0f;
 }
 
-// Slot 13, LAB_062c9530: any throttle request aborts the manoeuvre on the next Update.
+// Any throttle request aborts the manoeuvre on the next Update.
+// Retail: 0x062c9530
 void CFaceBehavior::SetThrottle(float throttle)
 {
     (void)throttle;
     m_ThrottleRequested = 1;
 }
 
-// Slot 21, LAB_062c89c0: drop the watch when the watched object is the one leaving.
+// Drop the watch when the watched object is the one leaving.
+// Retail: 0x062c89c0
 void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
 {
     IObjRW* const watched = GetWatchedRawBlock();
@@ -557,7 +558,7 @@ void CFaceBehavior::OnObjectLeftSystem(unsigned int leftID)
     m_TargetWatcher.Set(nullptr);
 }
 
-// Slot 24, LAB_062c8a00.
+// Retail: 0x062c8a00
 IObjRW const* CFaceBehavior::GetTarget()
 {
     return GetWatchedRawBlock();

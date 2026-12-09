@@ -16,8 +16,9 @@ namespace
     float g_CollisionMaxImpactSpeed = 250.0f;
 } // namespace
 
-// FUN_06302940. Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
+// Not [CollisionConsts] -> false. A repeated "damage" type keeps its first
 // value (map insert semantics). Returns true.
+// Retail: 0x06302940
 bool __cdecl Collision::Load(INIReader& reader)
 {
     if (!reader.IsHeader("CollisionConsts"))
@@ -43,13 +44,15 @@ bool __cdecl Collision::Load(INIReader& reader)
     return true;
 }
 
-// FUN_06302aa0. max_impact_speed is not touched.
+// max_impact_speed is not touched.
+// Retail: 0x06302aa0
 void __cdecl Collision::Free()
 {
     g_CollisionDamage.clear();
 }
 
-// FUN_06302b50: a miss gives 0.0f.
+// A miss gives 0.0f.
+// Retail: 0x06302b50
 float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
 {
     std::map<unsigned, float>::const_iterator found = g_CollisionDamage.find(typeID);
@@ -60,10 +63,11 @@ float __cdecl Collision::GetImpactDamageFromType(unsigned typeID)
     return 0.0f;
 }
 
-// FUN_06302ba0: type damage * (|RelVel| / max_impact_speed) * |Normal . unit(RelVel)|. No
+// Type damage * (|RelVel| / max_impact_speed) * |Normal . unit(RelVel)|. No
 // retail binary calls it; the third argument is the velocity (its length is the one divided by
 // max_impact_speed). x87: the length stays unrounded; AbsDot and Ratio are stored as floats.
 // Returns 0 for a zero or NaN RelVel length.
+// Retail: 0x06302ba0
 float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& normal,
                                               Vector const& relVel)
 {
@@ -92,9 +96,10 @@ float __cdecl Collision::CalcCollisionDamage(unsigned typeID, Vector const& norm
     return (float)(damage * ((double)(ratio) * (double)(absDot)));
 }
 
-// FUN_06302cb0: COLLISION_DAMAGE_FACTOR * Speed, scaled by OtherMass / Mass only when
+// COLLISION_DAMAGE_FACTOR * Speed, scaled by OtherMass / Mass only when
 // Mass > OtherMass (NaN takes 1.0). Every retail caller passes the relative speed and two
 // get_mass results. x87: Scaled stays unrounded.
+// Retail: 0x06302cb0
 float __cdecl Collision::CalcCollisionDamage(float speed, float mass, float otherMass)
 {
     const double scaled = (double)(g_CollisionDamageFactor) * (double)(speed);

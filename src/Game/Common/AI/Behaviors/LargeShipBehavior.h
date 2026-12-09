@@ -78,13 +78,10 @@ public:
     // DAT_0639a1d0 = 1.0f.
     // ------------------------------------------------------------------
 
-    // Slot 1, LAB_062cff40 (RET 0xc).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Slot 3, LAB_062cffa0.
     void OnEngage() override;
 
-    // Slot 4, FUN_062d09e0.
     void OnDisengage() override;
 
     // Slot 5, LAB_062cfff0:
@@ -118,8 +115,8 @@ private:
     float m_AverageGunRange;       // +0x2c. Ctor 1500.0f; OnEngage refreshes it from
                                   // gunGroups.ComputeGunRangeStats's average when that succeeds.
                                   // No reader found.
-    CMoveIdea m_Move;             // +0x30, ends +0xa8.
-    CFaceIdea m_Face;             // +0xa8, ends +0x168.
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
 
     // +0x168. Ctor-zeroed cooldown: Update() subtracts m_DeltaTime; once negative the
     // avoidance scan runs and resets it to 5.0f (DAT_0639f54c).

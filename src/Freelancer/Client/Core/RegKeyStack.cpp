@@ -25,7 +25,7 @@ RegKeyStack::~RegKeyStack()
     CloseAll();
 }
 
-// FUN_005687c0.
+// Retail: 0x005687c0
 HKEY RegKeyStack::Pop()
 {
     if (m_Depth > 0)
@@ -36,7 +36,7 @@ HKEY RegKeyStack::Pop()
     return nullptr;
 }
 
-// FUN_005687e0.
+// Retail: 0x005687e0
 void RegKeyStack::CloseAll()
 {
     while (m_Depth > 0)
@@ -46,7 +46,7 @@ void RegKeyStack::CloseAll()
     }
 }
 
-// FUN_00568810.
+// Retail: 0x00568810
 void RegKeyStack::PopClose()
 {
     if (m_Depth > 0)
@@ -56,7 +56,7 @@ void RegKeyStack::PopClose()
     }
 }
 
-// FUN_00568830.
+// Retail: 0x00568830
 HKEY RegKeyStack::Open(char const* subKey, REGSAM access)
 {
     if (m_Depth <= 0 || m_Keys[m_Depth - 1] == nullptr || m_Depth >= 32)
@@ -76,7 +76,7 @@ HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
         return nullptr;
     HKEY key = nullptr;
     DWORD disposition = 0;
-    char classObject[] = ""; // DAT_005c865c
+    char classObject[] = "";
     if (RegCreateKeyExA(m_Keys[m_Depth - 1], subKey, 0, classObject, 0, access, nullptr, &key,
                         &disposition) != ERROR_SUCCESS)
         return nullptr;
@@ -85,13 +85,13 @@ HKEY RegKeyStack::Create(char const* subKey, REGSAM access)
     return key;
 }
 
-// FUN_005b6630.
+// Retail: 0x005b6630
 HKEY RegKeyStack::Top() const
 {
     return m_Depth > 0 ? m_Keys[m_Depth - 1] : nullptr;
 }
 
-// FUN_005b6b90.
+// Retail: 0x005b6b90
 LONG RegKeyStack::SetString(char const* name, char const* value)
 {
     return RegSetValueExA(Top(), name, 0, REG_SZ, reinterpret_cast<BYTE const*>(value),

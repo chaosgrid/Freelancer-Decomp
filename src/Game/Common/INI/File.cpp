@@ -23,9 +23,9 @@ File::File()
     m_Offset = 0;
 }
 
+// Retail: 0x0630b290
 File::~File()
 {
-    // FUN_0630b290
     Close();
 }
 
@@ -72,9 +72,9 @@ int File::Read(void* buffer, int bytes)
     return (int)fread(buffer, 1, bytes, m_Handle);
 }
 
+// Retail: 0x06262de0
 int File::Read(void* buffer, int offsetFromStart, int bytes)
 {
-    // FUN_06262de0
     Seek(offsetFromStart);
     return Read(buffer, bytes);
 }
@@ -119,9 +119,9 @@ int File::ReadLine(char* line, int maxLen)
     return count;
 }
 
+// Retail: 0x06262d80
 bool File::IsOpen()
 {
-    // FUN_06262d80
     return m_Handle != nullptr;
 }
 

@@ -46,27 +46,26 @@ class CNNShipTrader : public CWinControl, public CEventHandler
 public:
     // Inlined into FUN_004b9720.
     CNNShipTrader();
-    // FUN_004b9800.
     ~CNNShipTrader() override;
 
-    // slot 9 FUN_004b7440 (RET 8) -- the market's ships and every control; Win3D's Create last.
+    // The market's ships and every control; Win3D's Create last.
     bool Create(CWin3D* newParent, void* data) override;
     // slot 11 FUN_004b93d0 -- the children, then RefreshRows when the player's rank level moved.
     void Update() override;
-    // slot 13 LAB_004b9260 -- the row frames' layers, the two frame columns, WinControl's Draw and
+    // The row frames' layers, the two frame columns, WinControl's Draw and
     // the drag rotation of the 3D ship.
     void Draw() override;
-    // slot 20 LAB_004b89a0 (RET 8) -- Escape closes the window; returns false.
+    // Escape closes the window; returns false.
     bool KeyEvent(unsigned key, unsigned char* modifiers) override;
-    // slot 42 LAB_004b85f0 (RET 0xc) -- clicks (0x26 / 0x27), hover (0x2c / 0x2d), close (0x4e).
+    // Clicks (0x26 / 0x27), hover (0x2c / 0x2d), close (0x4e).
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
     // Event::Handler face LAB_004b9370 (RET 4) -- USER_STACKABLE_CANCEL (0x10) closes the window.
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_004b8a00 (RET 4) -- select a row (0..RowCount-1), -2 for the current ship.
+    // Select a row (0..RowCount-1), -2 for the current ship.
     void SelectRow(int row);
-    // FUN_004b93f0 -- every row's rank / reputation status, the rows sorted by status, the row
+    // Every row's rank / reputation status, the rows sorted by status, the row
     // controls refilled.
     void RefreshRows();
 

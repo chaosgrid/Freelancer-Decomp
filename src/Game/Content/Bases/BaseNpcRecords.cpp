@@ -5,7 +5,7 @@
 // opens with its own 16 static-ID initializers 06ed3d90..06ed3f70 (DAT_06fcf058..DAT_06fcf01c),
 // which are StaticIDs.h.
 //
-// Retail: Content.dll, TU22 (06ed3d90-06ed4220).
+// Retail: Content.dll.
 
 #include "Core/StaticIDs.h"
 

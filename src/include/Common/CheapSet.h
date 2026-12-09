@@ -32,7 +32,6 @@ struct CheapSet
     typedef typename std::vector<T>::iterator Iterator;
     typedef typename std::vector<T>::const_iterator ConstIterator;
 
-    // FUN_0627f260.
     Iterator Find(T const& value)
     {
         Iterator it = Items.begin();

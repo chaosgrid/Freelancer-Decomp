@@ -11,20 +11,20 @@
 #include "Common/Fonts/FontString.h"
 #include "Core/GameOptions.h"
 #include "Core/RenderMgr.h"
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
+#include "Core/FrameTimer.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Common/Mouse.h"          // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Interface/UISounds.h"
 #include "UIPulse.h"
 #include "Space/Cameras/SpaceCamera.h"           // CSpaceCamera (DAT_0067dbf8 fields)
 #include "TextWin.h"
-#include "ToolTipHoverInfo.h"          // ToolTipHoverInfo, NNToolTipFeedHover (FUN_004be370)
+#include "ToolTipHoverInfo.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DEngineSubmit.h"    // Win3DRayHitsAABBHalfExtents (FUN_005a1130)
+#include "Interface/Win3DEngineSubmit.h"
 #include "Common/Graphics/OpenGL.h"
 #include "Interface/WinFactory.h"
 
-#include "Common/Csys.h"      // Acquire3DMathEngine (FUN_005b73e0)
+#include "Common/Csys.h"
 #include "Common/INIReader.h"
 #include "X86Math/X86Math.h"
 
@@ -64,9 +64,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00589ba0
 CNNTextControl::CNNTextControl()
 {
-    // FUN_00589ba0.
     m_OverrideColour[0] = 0;
     m_OverrideColour[1] = 0;
     m_OverrideColour[2] = 0;
@@ -111,21 +111,21 @@ CNNTextControl::CNNTextControl()
     m_InCaptureList = 0;
 }
 
+// Retail: 0x00589d50
 CNNTextControl::~CNNTextControl()
 {
-    // FUN_00589d50.
     if (m_Typing != 0)
     {
         // End the typewriter run; the full pending text goes into the Font::String.
         m_Typing = 0;
         g_TextControlTypingCount = g_TextControlTypingCount - 1;
         if (g_TextControlTypingCount <= 0)
-            StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);   // FUN_005646e0(0xb)
+            StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
         wchar_t* const text = m_PendingText;
         m_FontString->SetScale(m_Width, TextDepth(this));
         m_FontString->SetText(text);
     }
-    m_FontString->ClearContents(); // FUN_004144f0
+    m_FontString->ClearContents();
 
     // The Font::String's own destructor inlined (FUN_004144f0 again; the clear left no child).
     FontString* const string = m_FontString;
@@ -138,7 +138,7 @@ CNNTextControl::~CNNTextControl()
     m_FontString = nullptr;
 
     if (m_InCaptureList != 0)
-        CWin3D::RemoveCapture(this);   // FUN_0059d960
+        CWin3D::RemoveCapture(this);
 
     if (m_PendingText != nullptr)
     {
@@ -185,7 +185,7 @@ void CNNTextControl::Init(char const* styleName, Vector const* inPosition, char 
 
     m_Height = inHeight;
     m_Width = inWidth;
-    SetIDs(ids);                    // FUN_0058a5f0
+    SetIDs(ids);
     m_Justification = inJustification;
     m_TextToolTipIDs = inTextToolTipIDs;
 }
@@ -266,9 +266,9 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x0058a230
 bool CNNTextControl::HitTest(Vector const* ray)
 {
-    // LAB_0058a230 (RET 4).
     if (m_TextToolTipIDs == 0 && m_Clickable == 0)
         return false;
 
@@ -278,7 +278,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
     double const sumY = (double)Placement.translation.y + (double)Offset.y;
     float const centreZ =
         (float)((double)Placement.translation.z + (double)Offset.z);
-    float const halfWidth = m_Width * 0.5f;   // DAT_005c75e0
+    float const halfWidth = m_Width * 0.5f;
     float const halfHeight = m_Height * 0.5f;
     float const centreX = (float)(sumX + (double)halfWidth);
     float const centreY = (float)(sumY - (double)halfHeight);
@@ -286,7 +286,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
     Vector const halfExtents = {halfWidth, halfHeight, 0.0f};
     Transform xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
                        {centreX, centreY, centreZ}};
-    if (!Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray)) // FUN_005a1130
+    if (!Win3DRayHitsAABBHalfExtents(&halfExtents, &xform, ray))
         return false;
 
     if (m_TextToolTipIDs != 0)
@@ -302,7 +302,7 @@ bool CNNTextControl::HitTest(Vector const* ray)
         info.HalfExtents[0] = halfWidth;
         info.HalfExtents[1] = halfHeight;
         info.HalfExtents[2] = 0.0f;
-        NNToolTipFeedHover(&info);                      // FUN_004be370
+        NNToolTipFeedHover(&info);
     }
 
     CWin3D* const parentWin = GetParent();
@@ -315,9 +315,9 @@ bool CNNTextControl::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x0058ad90
 bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_0058ad90 (RET 4).
     if (m_Clickable == 0)
         return false;
 
@@ -357,12 +357,12 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Retail: 0x0058af70
 void CNNTextControl::SetOrientation(Matrix const* newOrientation)
 {
-    // LAB_0058af70 (RET 4).
     m_Attached = 1;
     Matrix attach;
-    GetAttachOrientation(&attach);   // slot 40
+    GetAttachOrientation(&attach);
     if (g_TextControlMath == nullptr)
         g_TextControlMath = Acquire3DMathEngine();
     Matrix product;
@@ -386,15 +386,15 @@ void CNNTextControl::UpdateInactive()
     m_Typing = 0;
     g_TextControlTypingCount = g_TextControlTypingCount - 1;
     if (g_TextControlTypingCount <= 0)
-        StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);           // FUN_005646e0(0xb)
+        StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
     m_FontString->SetScale(m_Width, TextDepth(this));
-    m_FontString->SetText(m_PendingText);             // FUN_00415860
+    m_FontString->SetText(m_PendingText);
 }
 
+// Retail: 0x0058b060
 void CNNTextControl::Update()
 {
-    // FUN_0058b060.
-    CWin3D::Update(); // FUN_005a17b0
+    CWin3D::Update();
 
     // The typewriter runs while +0x362 is set, the Font::String has a child slot (read inline,
     // no layout rebuild), the control is visible and the local server tick is not held
@@ -499,38 +499,37 @@ void CNNTextControl::Update()
         memcpy(m_OverrideColour, m_BlinkColourOff, sizeof(m_OverrideColour));
 }
 
+// Retail: 0x0058a5f0
 void CNNTextControl::SetIDs(unsigned ids)
 {
-    // FUN_0058a5f0.
     if (ids != 0)
     {
         wchar_t buffer[0x1000];
-        unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, 0x1000); // FUN_004347e0
+        unsigned const count = GetIDsStringWWithRawFallback(ids, buffer, 0x1000);
         // "IDS?" when the lookup copied nothing.
         std::wstring temp;
         if (count == 0)
             temp.assign(L"IDS?");
         else
             temp.assign(buffer, count);
-        m_FontString->SetScale(m_Width, TextDepth(this)); // FUN_004145d0
-        m_FontString->SetText(temp.c_str());            // FUN_00415860
+        m_FontString->SetScale(m_Width, TextDepth(this));
+        m_FontString->SetText(temp.c_str());
         return;
     }
-    // DAT_005c8ce0.
     m_FontString->SetScale(m_Width, TextDepth(this));
     m_FontString->SetText(L"");
 }
 
+// Retail: 0x0058a530
 void CNNTextControl::SetText(wchar_t const* text)
 {
-    // FUN_0058a530.
     m_FontString->SetScale(m_Width, TextDepth(this));
     m_FontString->SetText(text);
 }
 
+// Retail: 0x0058a580
 void CNNTextControl::SetNumberText(char const* format)
 {
-    // FUN_0058a580.
     m_FontString->SetScale(m_Width, TextDepth(this));
     m_FontString->SetNumberText(format);
 }
@@ -550,16 +549,16 @@ void CNNTextControl::SetFontByName(char const* styleName)
     SetFont(font);
 }
 
+// Retail: 0x0058b730
 void CNNTextControl::SetWidth(float newWidth)
 {
-    // FUN_0058b730.
     m_Width = newWidth;
     m_FontString->SetScale(m_Width, TextDepth(this));
 }
 
+// Retail: 0x0058ad70
 void CNNTextControl::SetCachedDraw(unsigned char cached, unsigned char invalidate)
 {
-    // FUN_0058ad70.
     m_UseCachedPlacement = cached;
     if (invalidate != 0)
         m_CachedPlacementValid = 0;
@@ -633,7 +632,7 @@ void CNNTextControl::Draw()
                         StopUISoundSlot(UI_SOUND_TYPING_CHARACTERS);
                     wchar_t* const whole = m_PendingText;
                     Vector sum;
-                    Win3DVec3Add(&sum, &Placement.translation, &Offset); // FUN_00423b30
+                    Win3DVec3Add(&sum, &Placement.translation, &Offset);
                     m_FontString->SetScale(m_Width, sum.z);
                     m_FontString->SetText(whole);
                 }
@@ -642,7 +641,7 @@ void CNNTextControl::Draw()
             wchar_t typed[0x400];
             wcsncpy(typed, m_PendingText, (size_t)m_TypedCount);
             typed[m_TypedCount] = L'\0';
-            float const typedDepth = Placement.translation.z + Offset.z; // FUN_00422b80
+            float const typedDepth = Placement.translation.z + Offset.z;
             m_FontString->SetScale(m_Width, typedDepth);
             m_FontString->SetText(typed);
         }
@@ -653,7 +652,7 @@ void CNNTextControl::Draw()
                           Placement.translation.z + Offset.z};
     m_FontString->SetScale(m_Width, world.z);
     // No line: nothing more, and no depth-test call.
-    if (m_FontString->ChildCount() == 0) // FUN_004145a0
+    if (m_FontString->ChildCount() == 0)
         return;
     // No font: "Normal", through FUN_004ea670's body inline.
     if (m_FontString->FontIface == nullptr)
@@ -747,9 +746,9 @@ void CNNTextControl::Draw()
     Win3DDisable(WIN3D_DEPTH_TEST);
 }
 
+// Retail: 0x0058b360
 intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_0058b360.
     switch (msg)
     {
     case WIN_PROP_OFFSET:
@@ -762,7 +761,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         GetAttachPosition(&local);   // vt+0xa4
         if (m_TopLeftAnchor == 0)
         {
-            local.x = local.x - m_Width * 0.5f; // DAT_005c75e0
+            local.x = local.x - m_Width * 0.5f;
             local.y = m_Height * 0.5f + local.y;
         }
         // Without +0x2f4 bit 0 retail copies the Offset itself, not Local (as here).
@@ -850,7 +849,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         return 0;
     default:
-        return CWinControl::SetProperty(msg, a, b); // FUN_005a13c0
+        return CWinControl::SetProperty(msg, a, b);
     }
 
     // Cases 0x1d and 0x1e: a non-empty pending text is emptied.
@@ -871,8 +870,8 @@ CWinfactory<CNNEditControl> g_EditControlFactory("EditControl");
 // Constants local to this file.
 namespace
 {
-    wchar_t const g_EditCursor[] = L"|"; // DAT_005e50d0
-    float const EDIT_BLINK_SECONDS = 0.5f; // DAT_005c75e0
+    wchar_t const g_EditCursor[] = L"|";
+    float const EDIT_BLINK_SECONDS = 0.5f;
 } // namespace
 
 CNNEditControl::CNNEditControl()
@@ -894,7 +893,7 @@ void CNNEditControl::RemoveCursor()
     // A non-empty copy of the text loses its last character and goes back in (FUN_0058a530's
     // two calls, inlined).
     HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
+    copy.Assign(m_FontString->GetText(), 0xffffffff);
     if (copy.Text != nullptr)
     {
         size_t const len = wcslen(copy.Text);
@@ -947,7 +946,7 @@ void CNNEditControl::Update()
         } while (m_CursorTimer >= EDIT_BLINK_SECONDS);
     }
 
-    CNNTextControl::Update(); // FUN_0058b060
+    CNNTextControl::Update();
 }
 
 bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
@@ -963,7 +962,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
             return true;
         RemoveCursor(); // inline in retail
         m_CursorTimer = 0.0f;
-        CWinControl* const owner = m_Parent->AsWinControl(); // slot 2
+        CWinControl* const owner = m_Parent->AsWinControl();
         if (owner != nullptr)
             owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->GetText()), 1);
         return true;
@@ -1022,7 +1021,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if (m_MaxLength > 0)
     {
         HUDWideText copy = {nullptr, 0};
-        copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
+        copy.Assign(m_FontString->GetText(), 0xffffffff);
         int const len = (int)wcslen(copy.Text);
         copy.Free();
         if (len + 1 > m_MaxLength)
@@ -1040,7 +1039,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     m_CursorTimer = 0.0f;
 
     HUDWideText copy = {nullptr, 0};
-    copy.Assign(m_FontString->GetText(), 0xffffffff); // FUN_00413df0
+    copy.Assign(m_FontString->GetText(), 0xffffffff);
     unsigned const len = copy.Text != nullptr ? (unsigned)wcslen(copy.Text) : 0;
     copy.Reserve(len + 2);
     wcsncpy(&copy.Text[len], wide, 1);
@@ -1056,20 +1055,20 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     return true;
 }
 
+// Retail: 0x0058c030
 intptr_t CNNEditControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // LAB_0058c030 (slot 42, RET 0xc).
     switch (msg)
     {
     case TEXT_PROP_SET_TEXT:
         // The new text carries no cursor.
         m_CursorShown = 0;
-        return CNNTextControl::SetProperty(msg, a, b); // FUN_0058b360
+        return CNNTextControl::SetProperty(msg, a, b);
     case EDIT_PROP_EDITABLE:
         if (a == 0)
         {
             m_Editable = 0;
-            RemoveCursor(); // FUN_0058bcb0
+            RemoveCursor();
             return 1;
         }
         m_Editable = 1;
@@ -1080,6 +1079,6 @@ intptr_t CNNEditControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_DigitsOnly = (a & 1) != 0 ? 1 : 0;
         return 1;
     default:
-        return CNNTextControl::SetProperty(msg, a, b); // FUN_0058b360
+        return CNNTextControl::SetProperty(msg, a, b);
     }
 }

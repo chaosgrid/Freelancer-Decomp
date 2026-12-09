@@ -15,7 +15,7 @@
 #include "Common/Exports.h"
 #include "Common/Csys.h"   // Acquire3DMathEngine (FUN_005b73e0, EngineInit.cpp)
 #include "Common/IObjInspectImpl.h"  // IObjInspect -- the watched object's thiscall getters
-#include "Common/CmnMisc.h"   // GetFullFilename
+#include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
 #include "Thorn/Thorn.h"
 #include "X86Math/X86Math.h"
@@ -160,30 +160,30 @@ unsigned long DACOM_API CScriptCamSink::Release()
 
 // ------------------------------------------------------------------ camera sink slots
 
+// Retail: 0x0051e080
 Genresult DACOM_API CScriptCamTransform::SetPosition(const Vector* position3)
 {
-    // LAB_0051e080.
     m_Position = *position3;
     return GR_OK;
 }
 
+// Retail: 0x0051e0a0
 Genresult DACOM_API CScriptCamTransform::SetOrientation(const Matrix* orientation9)
 {
-    // LAB_0051e0a0.
     m_Orientation = *orientation9;
     return GR_OK;
 }
 
+// Retail: 0x0051e0c0
 Genresult DACOM_API CScriptCamTransform::GetPosition(Vector* outPosition3)
 {
-    // LAB_0051e0c0.
     *outPosition3 = m_Position;
     return GR_OK;
 }
 
+// Retail: 0x0051e0e0
 Genresult DACOM_API CScriptCamTransform::GetOrientation(Matrix* outOrientation9)
 {
-    // LAB_0051e0e0.
     *outOrientation9 = m_Orientation;
     return GR_OK;
 }
@@ -204,15 +204,15 @@ Genresult DACOM_API CScriptCamObjectTransform::SetPosition(const Vector* /*Posit
     return GR_OK;
 }
 
+// Retail: 0x00451370
 Genresult DACOM_API CScriptCamObjectTransform::SetOrientation(const Matrix* /*Orientation9*/)
 {
-    // LAB_00451370.
     return GR_OK;
 }
 
+// Retail: 0x0051e250
 Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
 {
-    // LAB_0051e250.
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
@@ -229,9 +229,9 @@ Genresult DACOM_API CScriptCamObjectTransform::GetPosition(Vector* outPosition3)
     return GR_OK;
 }
 
+// Retail: 0x0051e2e0
 Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrientation9)
 {
-    // LAB_0051e2e0.
     IObjRW* const object = WatchedObject(m_Watched);
     if (object != nullptr)
     {
@@ -259,6 +259,7 @@ Genresult DACOM_API CScriptCamObjectTransform::GetOrientation(Matrix* outOrienta
 //   0x68  0x0051e660  (GameCamera 0x0051b480)   deactivate
 //   0x6c  0x0051e740  (GameCamera 0x0051b650)   update
 
+// Retail: 0x0051e100
 void CScriptCamera::Construct()
 {
     // ScriptCamera skips HUDCamera entirely. No null test on `this` (the one caller passes a
@@ -480,8 +481,8 @@ void CScriptCamera::Update(float deltaSeconds)
     // The camera sink (retail +0xfc, no null test) is read back through its slots, not off the fields.
     Vector localPosition;
     Matrix localOrientation;
-    m_CameraTransform->GetPosition(&localPosition);        // 0x14
-    m_CameraTransform->GetOrientation(&localOrientation);  // 0x18
+    m_CameraTransform->GetPosition(&localPosition);
+    m_CameraTransform->GetOrientation(&localOrientation);
 
     // The script's transform is composed ONTO the stored starting one, so a script written
     // around the origin lands wherever the setup put the camera.
@@ -497,8 +498,8 @@ void CScriptCamera::Update(float deltaSeconds)
     base->MarkViewDirty();
 }
 
+// Retail: 0x0051e070
 char const* CScriptCamera::GetName()
 {
-    // 0x0051e070.
     return ScriptCameraName();
 }

@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"      // IdleIdea (m_Idle)
+#include "AI/Ideas/Idea.h"
 
 #include <cstddef>
 
@@ -82,8 +82,8 @@ public:
 
     // Slots 3/4/5/10 of the vftable (.rdata:0639ff9c); 5 and 10 are `RET 4`.
     void OnEngage() override { ResetTickState(); }                      // 3 FUN_062d0ac0
-    void OnDisengage() override { Disengage(); }                           // 4 FUN_062cd5e0
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }         // 5 LAB_062ce3c0
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                                  // 10
     { return ApplyDirective(static_cast<pub::AI::CDirectiveDelayOp const*>(directiveOp)); }
 

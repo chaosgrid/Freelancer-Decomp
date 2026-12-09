@@ -17,28 +17,28 @@ struct IObjRW;
 
 IObjRW* GetPlayerObjRW();
 
-// FUN_004c7950 -- IBehaviorManager::reset_current_behavior_direction.
+// IBehaviorManager::reset_current_behavior_direction.
 void ResetPlayerBehaviorDirection();
 
-// FUN_004c7a30 -- IBehaviorManager::update_current_behavior_slide_strafe_burst.
+// IBehaviorManager::update_current_behavior_slide_strafe_burst.
 void SetPlayerStrafeBurst(StrafeDir dir);
 
-// FUN_004c7970 -- IBehaviorManager::update_current_behavior_afterburner.
+// IBehaviorManager::update_current_behavior_afterburner.
 void SetPlayerAfterburner(bool on);
 
-// FUN_004c79a0 -- IBehaviorManager::update_current_behavior_auto_level.
+// IBehaviorManager::update_current_behavior_auto_level.
 void SetPlayerAutoLevel(bool on);
 
-// FUN_004c79d0 -- IBehaviorManager::update_current_behavior_auto_avoidance.
+// IBehaviorManager::update_current_behavior_auto_avoidance.
 void SetPlayerAutoAvoidance(bool on);
 
-// FUN_004c7a60 -- IBehaviorManager::update_current_behavior_brake_reverse.
+// IBehaviorManager::update_current_behavior_brake_reverse.
 void SetPlayerBrakeReverse(bool on);
 
-// FUN_004c7a90 -- IBehaviorManager::update_current_behavior_cruise.
+// IBehaviorManager::update_current_behavior_cruise.
 void SetPlayerCruise(bool on);
 
-// FUN_004c7ac0 -- IBehaviorManager::update_current_behavior_engage_engine.
+// IBehaviorManager::update_current_behavior_engage_engine.
 void SetPlayerEngageEngine(bool on);
 
 // FUN_004c7af0: clamps to [-1, 1], stores the result in the retail global DAT_00673564, forwards
@@ -57,12 +57,12 @@ float GetLastPlayerThrottle();
 // 0x82 (HUD_Maneuvers.cpp): (0, 0, trail distance), so for them the gate always forwards.
 void SetPlayerBehaviorDirectionGated(float x, float y, float z);
 
-// FUN_004c7b90 -- reads the player's engine CEEngine+0x54 (m_CruiseActive) directly, i.e.
+// Reads the player's engine CEEngine+0x54 (m_CruiseActive) directly, i.e.
 // IBehaviorManager is bypassed and CEEngine::IsCruiseEngaged() is read straight off the player's
 // engine equipment. False with no ship or no engine.
 bool GetPlayerEngineCruiseActive();
 
-// FUN_004c7be0 -- CEEngine::IsActive() (CEquip vtable slot 1) on the player's engine equipment.
+// CEEngine::IsActive() (CEquip vtable slot 1) on the player's engine equipment.
 // False with no ship or no engine.
 bool GetPlayerEngineIsActive();
 
@@ -77,13 +77,13 @@ bool GetPlayerEngineIsActive();
 // DAT_00616850 & 1 (the left mouse button, GetClientMouseButtons), which is the basis for calling
 // this a lock toggle rather than a plain hold.
 
-// FUN_004c7270 -- true unless mouse-flight is locked on.
+// True unless mouse-flight is locked on.
 bool IsMouseFlightUnlocked();
 
-// FUN_004c7c80 -- the toggle's raw state.
+// The toggle's raw state.
 bool IsMouseFlightLocked();
 
-// FUN_004c7c40 -- flip the toggle and play UI sound slot 0x1c (UISounds.cpp).
+// Flip the toggle and play UI sound slot 0x1c (UISounds.cpp).
 void ToggleMouseFlightLock();
 
 // FUN_004c80f0 -- the raw mouse-message hook FUN_0045a270 (NnMainButtonOnUnclaimedMouse)

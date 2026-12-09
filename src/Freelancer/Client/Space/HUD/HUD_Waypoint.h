@@ -58,22 +58,22 @@ public:
     // Callers: Render, SelectBestPath / SelectPlayerWaypoint (FUN_004cef30 /
     // FUN_004ceeb0), the contact list.
     void SetWaypoint(Vector const* pos, bool user, int index, int id);
-    // FUN_004f42a0 (thiscall) -- with a live waypoint: its list and index, true.
+    // With a live waypoint: its list and index, true.
     bool GetWaypointEntry(unsigned char* outUser, int* outIndex);
-    // FUN_004f4b90 (thiscall) -- a live waypoint within 2 m of Pos on every axis. Called by the
+    // A live waypoint within 2 m of Pos on every axis. Called by the
     // contact list.
     bool IsWaypointAt(Vector const* pos);
-    // FUN_004f4ca0 -- returns Scale.
+    // Returns Scale.
     float GetScale() const;
-    // FUN_004f4cb0 -- the waypoint Solar's IObjRW, or null.
+    // The waypoint Solar's IObjRW, or null.
     IObjRW* GetWaypointObject() const;
-    // FUN_004f4d20 -- returns bActive.
+    // Returns bActive.
     bool IsActive() const;
 
     BaseWatcher const& GetWaypoint() const { return m_Waypoint; }
     BaseWatcher& GetWaypoint() { return m_Waypoint; }
 
-    // DAT_00674bc8 -- the live HUD_Waypoint, or null.
+    // The live HUD_Waypoint, or null.
     static CHUD_Waypoint* GetInstance();
 
     // FUN_004f4cd0 (cdecl) -- the player's waypoint list was emptied: with a live, active waypoint
@@ -84,11 +84,11 @@ public:
     // FUN_004c83c0 (cdecl) -- 1 when the waypoint has a Solar, else 0 (DAT_00674bc8 is not
     // tested). Caller: the space draw.
     static int GetObjectCount();
-    // FUN_004c83e0 (cdecl) -- object Index of that list: the waypoint Solar for 0, null otherwise.
+    // Object Index of that list: the waypoint Solar for 0, null otherwise.
     // Caller: the space draw.
     static IObjRW* GetObjectAt(int objectIndex);
 
-    // FUN_004cef30 (cdecl) -- make best-path point Index the waypoint: target the object its
+    // Make best-path point Index the waypoint: target the object its
     // record names, else put the waypoint at the record's position. Retail keeps it with HUD_Comm;
     // Render calls it with 0 when a best-path waypoint is lost.
     static void SelectBestPath(int index);

@@ -27,32 +27,27 @@ class CUIWinDeform : public CWin3D
 public:
     // FUN_0059aca0.
     CUIWinDeform();
-    // FUN_0059ae60.
     ~CUIWinDeform() override;
 
-    // slot 5 (+0x14) -- LAB_0059bb40.
     void SetPosition(Vector const* newPosition) override;
-    // slot 8 (+0x20) -- LAB_0059b8f0.
     void SetTransform(Transform const* newXform) override;
-    // slot 9 (+0x24) -- LAB_0059b8a0.
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 11 (+0x2c) -- LAB_0059bc30.
     void Update() override;
     // slot 13 (+0x34) -- LAB_0059bda0.
     void Draw() override;
 
-    // FUN_0059b020 (thiscall, RET 4) -- the body rebuilt from the costume called Name, then
+    // The body rebuilt from the costume called Name, then
     // posed; a failed build FDUMPs a notice. Caller: CPageCharacterCreate.
     void SetCostume(char const* name);
 
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // The original has a std::string here (+0x07c) that is constructed and destroyed only.
-    EngineCharacterBody Body;    // +0x08c
-    CSpaceCamera Camera;          // +0x324
-    float Width;                  // +0x3e4
-    float Height;                 // +0x3e8
-    float PoseZ;                  // +0x3ec
-    float PoseHeight;             // +0x3f0
+    EngineCharacterBody Body;
+    CSpaceCamera Camera;
+    float Width;
+    float Height;
+    float PoseZ;
+    float PoseHeight;
 
 private:
     // The body's pose that SetCostume and SetPosition both spell inline: a rotation of pi about

@@ -3,13 +3,13 @@
 // BaseSupport is the controller that answers the base's messages: mission offers accepted at
 // the bar, news items, base visits and vendor offers. Its code is in BaseSupport.cpp.
 //
-// Retail: Content.dll, TU19 (06eb3ec0-06eb6c00).
+// Retail: Content.dll.
 
 #pragma once
 
-#include "BaseDB.h"             // BarMissionOfferData
-#include "Common/Archetype.h"   // CacheString
-#include "Common/BaseProperties.h"       // NewsBroadcastDescription
+#include "BaseDB.h"
+#include "Common/Archetype.h"
+#include "Common/BaseProperties.h"
 
 #include <list>
 #include <map>
@@ -62,7 +62,7 @@ struct BaseVendorOffer
 struct BaseVisit
 {
     std::vector<unsigned long> NewsHandles;         // +0x00 pub::GF::NewsBroadcastCreate
-    std::list<BaseVendorOffer> VendorOffers;       // +0x10
+    std::list<BaseVendorOffer> VendorOffers;
 };
 
 // DAT_06fcef10: player id -> visit (map; find FUN_06f7b0f0, insert FUN_06eb5940, erase

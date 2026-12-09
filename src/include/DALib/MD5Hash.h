@@ -38,11 +38,11 @@ protected:
     void Encode(unsigned char* output, unsigned long* input, unsigned long length);
     void Decode(unsigned long* output, unsigned char* input, unsigned long length);
 
-    unsigned long m_State[4];         // +0x04
-    unsigned long m_BitCountLow;      // +0x14
-    unsigned long m_BitCountHigh;     // +0x18
-    unsigned char m_Buffer[64];       // +0x1c
-    char m_StringValue[128];          // +0x5c
+    unsigned long m_State[4];
+    unsigned long m_BitCountLow;
+    unsigned long m_BitCountHigh;
+    unsigned char m_Buffer[64];
+    char m_StringValue[128];
 };
 
 // Server .text:06ce15da: PUSH 0xdc is the element size its vector deleting

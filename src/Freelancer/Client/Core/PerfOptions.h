@@ -30,9 +30,9 @@ struct RenderMode;
 // the PE, so the "value parsed" hook is dropped too. See docs/deviations.md, PerfOptions.
 struct PerfOption
 {
-    char const* Name;           // +0x04
-    int         IDsName;        // +0x08
-    int         IDsInfo;        // +0x0c
+    char const* Name;
+    int         IDsName;
+    int         IDsInfo;
     float       Value;          // +0x10  last parsed / assigned
     float       Applied;        // +0x14  last applied; -1 means "never" (retail 0xbf800000)
     void        (*Apply)(float);
@@ -46,19 +46,19 @@ PerfOption* FindPerfOptionByIDs(int idsName);
 // function of the option it is named after.
 enum PerfSlot
 {
-    PERF_SLOT_USE_ENVIRONMENT_MAPS = 0,   // LAB_005b4700
-    PERF_SLOT_HIGH_DETAIL_TEXTURES = 1,   // LAB_005b4870
-    PERF_SLOT_SOUND_MAX_DIST_SCALE = 2,    // LAB_005b6230
-    PERF_SLOT_SOUND_LEVEL_OF_DETAIL = 3,   // LAB_005b4bd0
-    PERF_SLOT_USE3D_SOUNDS = 4,          // LAB_005b6240
-    PERF_SLOT_DYNAMIC_COMM_HEAD = 5,      // LAB_005b6250
-    PERF_SLOT_DIFFICULTY_SCALE = 6       // LAB_005b6260
+    PERF_SLOT_USE_ENVIRONMENT_MAPS = 0,
+    PERF_SLOT_HIGH_DETAIL_TEXTURES = 1,
+    PERF_SLOT_SOUND_MAX_DIST_SCALE = 2,
+    PERF_SLOT_SOUND_LEVEL_OF_DETAIL = 3,
+    PERF_SLOT_USE3D_SOUNDS = 4,
+    PERF_SLOT_DYNAMIC_COMM_HEAD = 5,
+    PERF_SLOT_DIFFICULTY_SCALE = 6
 };
 
 // FUN_005b3510 — the seven shared floats at DAT_0067ed10 that some applies write into.
 float GetPerfOptionSlot(int index);
 
-// FUN_005b40f0 — apply every option whose Value drifted from Applied.
+// Apply every option whose Value drifted from Applied.
 void ApplyChangedPerfOptions();
 
 // FUN_005b38d0 / FUN_005b3ec0. FileName is a bare name; both prepend GetUserDataPath().
@@ -86,5 +86,5 @@ void SetSkipMachineWarnings(bool skip);
 int GetMaxSubmittedSounds();
 
 // Simple globals the option callbacks write.
-float GetPerfSpaceDustDetail();         // DAT_00614080
-float GetPerfGenericEffectPerf();       // DAT_006129c8
+float GetPerfSpaceDustDetail();
+float GetPerfGenericEffectPerf();

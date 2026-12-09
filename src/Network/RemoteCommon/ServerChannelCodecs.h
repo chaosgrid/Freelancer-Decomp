@@ -79,7 +79,7 @@ struct RPCServerCreateObjectFields {
     unsigned int ArchetypeID;           // +0x24 <- ArchetypeNickname (+0x08)
     unsigned int DockingBaseID;         // +0x28 <- DockingBaseId (+0x0c)
     int VibeGroupID;                    // +0x2c <- VibeGroupId (+0x10)
-    RPCServerCreateObjectCostume Costume; // +0x30
+    RPCServerCreateObjectCostume Costume;
     unsigned int VoiceID;               // +0x48 <- VoiceId (+0x48)
     Vector Position;                    // +0x4c <- Position (+0x4c)
     Quaternion Orientation;             // +0x58 <- Orientation (+0x58), w first

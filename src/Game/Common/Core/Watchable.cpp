@@ -8,7 +8,7 @@
 // Retail: Common.dll, classes Watchable, BaseWatcher and CommReferrable.
 
 #include "Common/INIReader.h" // INI_Reader -- CommReferrable::read_comm_ini_data
-#include "Common/IObjInspectImpl.h" // IObjRW, ObjRwFromWatchable (BaseWatcher::GetWatchedID)
+#include "Common/IObjInspectImpl.h"
 
 // ===========================================================================
 // Watchable
@@ -53,9 +53,9 @@ unsigned int CWatchable::Unwatch()
 // CommReferrable
 // ===========================================================================
 
+// Retail: 0x06261060
 CCommReferrable::CCommReferrable()
 {
-    // .text:06261060
     m_MsgIDPrefix.Length = 0;
     m_MsgIDPrefix.Data[0] = '\0';
 }
@@ -73,9 +73,9 @@ CCommReferrable& CCommReferrable::operator=(const CCommReferrable& other)
     return *this;
 }
 
+// Retail: 0x0632e7b0
 bool CCommReferrable::ReadCommINIData(INIReader& reader)
 {
-    // .text:0632e7b0
     if (!reader.IsValue("msg_id_prefix"))
         return false;
 
@@ -83,15 +83,15 @@ bool CCommReferrable::ReadCommINIData(INIReader& reader)
     return true;
 }
 
+// Retail: 0x0632e7a0
 FixedString<64> const& CCommReferrable::GetMsgIDPrefix() const
 {
-    // .text:0632e7a0
     return m_MsgIDPrefix;
 }
 
+// Retail: 0x0629d860
 bool CCommReferrable::HasVoiceInfo() const
 {
-    // .text:0629d860
     return m_MsgIDPrefix.Length != 0;
 }
 

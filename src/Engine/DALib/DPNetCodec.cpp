@@ -5,20 +5,22 @@
 
 #include "DPNetCodec.h"
 
-// Retail FUN_065c1000: deflate level 6, zlib 1.1.4.
+// Deflate level 6, zlib 1.1.4.
+// Retail: 0x065c1000
 DPNetCodec::DPNetCodec()
 {
     deflateInit(&m_DeflateStream, Z_DEFAULT_COMPRESSION);
     inflateInit(&m_InflateStream);
 }
 
-// Retail FUN_065c1090.
+// Retail: 0x065c1090
 DPNetCodec::~DPNetCodec()
 {
     deflateEnd(&m_DeflateStream);
     inflateEnd(&m_InflateStream);
 }
 
+// Retail: 0x065c10b0
 bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
     if (inputSize < 0x20)
@@ -34,6 +36,7 @@ bool DPNetCodec::Compress(const void* input, unsigned int inputSize, void* outpu
     return result == Z_STREAM_END;
 }
 
+// Retail: 0x065c1110
 bool DPNetCodec::Decompress(const void* input, unsigned int inputSize, void* output, unsigned int outputCapacity)
 {
     m_InflateStream.next_in = static_cast<Bytef*>((void*)input);

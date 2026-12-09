@@ -5,10 +5,10 @@
 
 #include "Hotspot.h"
 
-#include "GF.h"     // ClearHoveredHotspotIf (FUN_00558de0)
+#include "GF.h"
 #include "RoomControl.h" // FRoomObject slots 10..12
 
-#include "DACOM/DACOM.h"        // FDUMP
+#include "DACOM/DACOM.h"
 
 // Helpers local to this file.
 namespace
@@ -55,9 +55,9 @@ CHotspot::~CHotspot()
     }
 }
 
+// Retail: 0x00555f00
 void CHotspot::SendEvent(int event, int const* point)
 {
-    // FUN_00555f00.
     if (Owner == nullptr)
         return;
     if (event == HOTSPOT_EVENT_ENTER)
@@ -68,9 +68,9 @@ void CHotspot::SendEvent(int event, int const* point)
         Owner->OnHotspotClick(Cookie, point);
 }
 
+// Retail: 0x00556090
 bool FindHotspotAt(int const* point, CHotspot** outHotspot)
 {
-    // FUN_00556090.
     CHotspot* best = nullptr;
     float bestScore = 0.0f;
 
@@ -118,9 +118,9 @@ bool FindHotspotAt(int const* point, CHotspot** outHotspot)
     return false;
 }
 
+// Retail: 0x00556200
 bool ReportLeakedHotspots()
 {
-    // FUN_00556200.
     for (std::list<CHotspot*>::iterator it = g_Hotspots.begin(); it != g_Hotspots.end(); ++it)
     {
         CHotspot* const hotspot = *it;

@@ -33,7 +33,7 @@ namespace
     std::map<unsigned long, CDeformMesh*> g_MeshCache;
 } // namespace
 
-// FUN_065f26f0.
+// Retail: 0x065f26f0
 CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char* name,
                             unsigned char skinned)
 {
@@ -87,20 +87,21 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
     return result;
 }
 
-// PTR_LAB_06601378 -- the base's slots.
+// The base's slots.
+// Retail: 0x06601378
 CDeformMesh::CDeformMesh(const char* name)
     : m_RefCount(1)
     , m_NameCRC(DACOM_CRC::GetCRC32(name))
 {
 }
 
-// FUN_065f28e0.
+// Retail: 0x065f28e0
 void CDeformMesh::AddRef()
 {
     m_RefCount += 1;
 }
 
-// FUN_065f28f0.
+// Retail: 0x065f28f0
 int CDeformMesh::Release()
 {
     m_RefCount -= 1;

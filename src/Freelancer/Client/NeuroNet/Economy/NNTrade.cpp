@@ -6,26 +6,26 @@
 
 #include "NNTrade.h"
 
-#include "Interface/Controls/CargoBarControl.h"      // CTradeEquipListLine::HealthBar
-#include "NeuroNet/Chat/ChatInit.h"              // ChatPlaceMsgWinForTrade (FUN_0046b450)
+#include "Interface/Controls/CargoBarControl.h"
+#include "NeuroNet/Chat/ChatInit.h"
 #include "Core/Player.h" // GetPlayerEquipDescList (FUN_004c4060),
                                     // FindPlayerNonMissionEquip (FUN_004c45d0),
                                     // GetPlayerCharacterName (DAT_006732f0)
 #include "Space/Objects/GameObj.h"         // CClientGameobj -> IObjRW
 #include "Common/Graphics/MeshHolder.h"       // CMeshHolder::HasInstance (FUN_00420d60)
-#include "Space/Objects/ClientObjDB.h"           // ClientObjDB_FindObject (FUN_005416c0)
-#include "Core/FrameTimer.h"             // GetClientFrameTimeCapped (FUN_0042d680)
-#include "Space/HUD/HUD_Status.h"        // GetHUDStatus (DAT_00674aa0)
-#include "Space/HUD/HUD_Core.h"          // g_HUDTargetPanel (DAT_00674b04)
-#include "Space/HUD/HUDTarget.h"             // HUDShipOfObjRw (FUN_00543320), CHUDTargetBase
-#include "Common/Fonts/IDsRdl.h"                // LoadIDsIntoRdl (FUN_0057da40), RdlAppendNode
-#include "Network/LoginMgr.h"              // g_Server (DAT_0067ecd0)
+#include "Space/Objects/ClientObjDB.h"
+#include "Core/FrameTimer.h"
+#include "Space/HUD/HUD_Status.h"
+#include "Space/HUD/HUD_Core.h"
+#include "Space/HUD/HUDTarget.h"
+#include "Common/Fonts/IDsRdl.h"
+#include "Network/LoginMgr.h"
 #include "Interface/Controls/NNButtonControl.h"
-#include "NNInventory.h"           // g_NanobotArchID (DAT_00674a8c), g_ShieldBatteryArchID (DAT_00674a88)
-#include "NeuroNet/NNMessaging.h"           // NNVoiceEnqueue (FUN_00489e80)
+#include "NNInventory.h"
+#include "NeuroNet/NNMessaging.h"
 #include "Interface/Controls/NNStaticControl.h"      // StaticControl +0x348 / +0x410 / +0x414
 #include "Interface/Controls/NNTextControl.h"
-#include "Space/PlayerBehavior.h"        // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"           // GetPlayerConnectionID (DAT_00673344),
                                     // GetPlayerShipHoldSize (FUN_004c4610)
 #include "Interface/Controls/RichDisplay.h"
@@ -33,7 +33,7 @@
 #include "Interface/Controls/ShipViewControl.h"
 #include "Interface/Win3D.h"
 #include "Common/Graphics/OpenGL.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ... (OpenGL.cpp)
-#include "Interface/Win3DRenderables.h"      // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 
 #include "DALib/DALib.h"
@@ -45,7 +45,7 @@
 #include "Common/Archetype.h"
 #include "Common/Object.h"
 #include "Common/GoodList.h"
-#include "Common/FLIDMaker.h"              // CreateID
+#include "Common/FLIDMaker.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"      // IServer
 #include "Resources/StringIDs.h"
@@ -56,7 +56,7 @@
 
 #include <string>
 
-CNNTrade* g_NNTrade = nullptr; // DAT_006724b4
+CNNTrade* g_NNTrade = nullptr;
 
 // Retail DAT_0067245c -- WINFACTORY<NN_Trade> static (LAB_004be670 -> FUN_004c37a0; Create
 // FUN_004c3810; atexit LAB_004be690 -> FUN_00579380).
@@ -105,8 +105,9 @@ namespace
         return reinterpret_cast<uintptr_t>(pointer);
     }
 
-    // FUN_004a1ad0 (thiscall, RET 0x10) -- four bytes in argument order; the trade window stores
+    // Four bytes in argument order; the trade window stores
     // the result as the TextControl's +0x348 dword.
+    // Retail: 0x004a1ad0
     unsigned long TradeColour(unsigned char b0, unsigned char b1, unsigned char b2,
                               unsigned char b3)
     {
@@ -139,20 +140,21 @@ namespace
         list->Refresh(-1);
     }
 
-    // FUN_004bff30 (cdecl) -- blink a '|' caret at the end of Text every half second.
+    // Blink a '|' caret at the end of Text every half second.
+    // Retail: 0x004bff30
     void BlinkQuantityCaret(CNNTextControl* text)
     {
         // The sum is compared before it is rounded to the float.
         double const timer = GetClientFrameTimeCapped() + (double)g_NNTradeCaretTimer;
         g_NNTradeCaretTimer = (float)timer;
-        if (timer > 0.5) // DAT_005c75e8
+        if (timer > 0.5)
         {
             g_NNTradeCaretShown = (g_NNTradeCaretShown == 0) ? 1 : 0;
             g_NNTradeCaretTimer = 0.0f;
         }
 
         // Nothing to do when the text is empty or already agrees.
-        wchar_t const* const current = text->GetFontString()->GetText(); // FUN_0058a520
+        wchar_t const* const current = text->GetFontString()->GetText();
         int const last = (int)wcslen(current) - 1;
         if (last < 0)
             return;
@@ -180,22 +182,22 @@ namespace
         Transform transform;
         transform = *DALib::g_Engine->GetInstanceTransform(bar->GetMeshHolder().EngineInstance); // IEngine +0xa0
         Win3DBindModelview(nullptr, &transform); // FUN_00422690(0, &Transform)
-        Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
-        Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
-        Win3DSetBlendFunc(2, 4);                // FUN_004220c0
-        Win3DColor4Ub(0, 0, 0, 0x0a);           // FUN_00421b70
-        Win3DBegin(WIN3D_QUADS);                // FUN_00421670(8)
+        Win3DDisable(WIN3D_TEXTURE2D);
+        Win3DEnable(WIN3D_BLEND);
+        Win3DSetBlendFunc(2, 4);
+        Win3DColor4Ub(0, 0, 0, 0x0a);
+        Win3DBegin(WIN3D_QUADS);
         float const halfX = bar->HalfExtents.x;
         float const halfY = bar->HalfExtents.y;
-        Win3DVertex3f(halfX, halfY, 0.0f);      // FUN_00421cc0
+        Win3DVertex3f(halfX, halfY, 0.0f);
         Win3DVertex3f(halfX, -halfY, 0.0f);
         Win3DVertex3f(x, -halfY, 0.0f);
         Win3DVertex3f(x, halfY, 0.0f);
-        Win3DEnd();                             // FUN_00421690
+        Win3DEnd();
         pipe->SetRenderState(D3DRS_ZFUNC, 4);
         DALib::g_Renderer->RenderInstance(Win3DGetCamera(), bar->GetMeshHolder().EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
-        Win3DDisable(WIN3D_BLEND);               // FUN_00421ed0(0xbe2)
+        Win3DDisable(WIN3D_BLEND);
     }
 
     // Kept at full precision and rounded to a float at the vertex.
@@ -214,6 +216,7 @@ namespace
     }
 } // namespace
 
+// Retail: 0x006724b4
 bool NNTradeIsOpen()
 {
     return g_NNTrade != nullptr;
@@ -311,17 +314,17 @@ CNNTrade::~CNNTrade()
     g_NNTrade = nullptr;
 }
 
+// Retail: 0x0043d8e0
 bool CNNTrade::OnEvent(unsigned msgID)
 {
-    // LAB_0043d8e0.
     (void)msgID;
     return true;
 }
 
+// Retail: 0x004bfe00
 bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
 {
-    // LAB_004bfe00 (RET 8).
-    if (m_MeshHolder.HasInstance()) // FUN_00420d60
+    if (m_MeshHolder.HasInstance())
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
         DALib::g_Engine->ReleaseHandle(archetype);
@@ -348,14 +351,14 @@ bool CNNTrade::GetHardpointTransform(char const* name, Transform* outXform)
     return false;
 }
 
+// Retail: 0x004c04f0
 bool CNNTrade::Create(CWin3D* newParent, void* data)
 {
-    // LAB_004c04f0 (RET 8).
-    if (!CWin3D::Create(newParent, data)) // FUN_004b5060
+    if (!CWin3D::Create(newParent, data))
         return false;
 
     // What the player carries of nanobots and shield batteries.
-    EquipDesc* const nanobots = FindPlayerNonMissionEquip(g_NanobotArchID);    // FUN_004c45d0
+    EquipDesc* const nanobots = FindPlayerNonMissionEquip(g_NanobotArchID);
     EquipDesc* const batteries = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
     if (nanobots != nullptr)
         m_PlayerNanobots = nanobots->Count;
@@ -363,7 +366,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
         m_PlayerBatteries = batteries->Count;
 
     // The player's ship (FUN_00543320 inlined) and its limits.
-    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0
+    CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
     if (ship != nullptr)
     {
         Archetype::CShipArchetype const* const shipArch = ship->Shiparch(); // CObject +0x88
@@ -375,11 +378,11 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
             m_PlayerNanobotLimit = UNLIMITED_AMMO;
     }
     m_PlayerShip = ship;
-    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied(); // FUN_004c4640
+    m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied();
 
     Offset = {g_NNTradeOffsetX, g_NNTradeOffsetY, 0.0f};
     Vector const zero = {0.0f, 0.0f, 0.0f};
-    SetMesh(g_BackgroundMesh, 0); // slot 38
+    SetMesh(g_BackgroundMesh, 0);
     WinControlHalfExtentsFromMesh(&HalfExtents, &m_MeshHolder);
 
     FormatTradeWidgetName("TitleFrame");
@@ -401,7 +404,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("TargetName");
     m_TargetName = CreateTextControl(g_TradeWidgetName, "TradePlayerName", &zero, "hp_target_name",
                                    0.415f, 0.039f, 2.0f, 0, FONT_ALIGN_CENTER, 0, 0);
-    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0); // DAT_006732f0
+    m_PlayerName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(GetPlayerCharacterName()), 0);
     m_TargetName->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_TargetNamePlaceholder), 0);
 
     // The two "accepted" texts start as red "not accepted" (ids 0x75a).
@@ -560,9 +563,9 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     FormatTradeWidgetName("PICInfo");
     m_PlayerCardInfo = static_cast<CRichTextWin*>(
         WinFactoryCreate(g_TradeWidgetName, "RichTextWin", m_PlayerCardFrame, nullptr));
-    m_PlayerCardInfo->SetNormSize(0.23f, 0.205f);             // FUN_00579cc0
+    m_PlayerCardInfo->SetNormSize(0.23f, 0.205f);
     Vector const playerInfoAt = {-0.124f, 0.0325f, 0.0f};
-    m_PlayerCardInfo->SetAttachOffset(&playerInfoAt);          // FUN_00579c40
+    m_PlayerCardInfo->SetAttachOffset(&playerInfoAt);
     m_PlayerCardInfo->HideAndDeactivate();
 
     // The other player's info card, the same, a little further right.
@@ -618,7 +621,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
                                      "hp_player_scroll_up", "hp_player_scroll_down",
                                      "hp_player_scroll_thumb_top", "hp_player_scroll_thumb_bottom",
                                      5, 1, 1);
-    m_PlayerList->Rebuild(); // FUN_004bf720
+    m_PlayerList->Rebuild();
     m_CenterList = new CTradeEquipList(this, "hp_center_inventory_list", "hp_center_scroll_bar",
                                      "hp_center_scroll_up", "hp_center_scroll_down",
                                      "hp_center_thumb_top", "hp_center_thumb_down", 5, 0, 1);
@@ -630,14 +633,14 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 
     // The status and target panels are collapsed while trading; what they were is kept for the
     // close (0xef02).
-    CHUD_Status* const status = GetHUDStatus(); // DAT_00674aa0
+    CHUD_Status* const status = GetHUDStatus();
     if (status != nullptr)
     {
         m_HUDStatusWasExpanded = status->GetExpanded();
         if (m_HUDStatusWasExpanded != 0)
             status->ToggleExpanded(); // HUDItem vt+0x30
     }
-    CHUDTargetBase* const target = g_HUDTargetPanel; // DAT_00674b04
+    CHUDTargetBase* const target = g_HUDTargetPanel;
     if (target != nullptr)
     {
         m_HUDTargetWasExpanded = target->GetExpanded();
@@ -645,7 +648,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
             target->ToggleExpanded();
     }
 
-    ChatPlaceMsgWinForTrade(1); // FUN_0046b450(1)
+    ChatPlaceMsgWinForTrade(1);
     return true;
 }
 
@@ -653,27 +656,27 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
 // Per frame
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c0120
 void CNNTrade::Draw()
 {
-    // LAB_004c0120.
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    BlinkQuantityCaret(m_QuantityText); // FUN_004bff30
-    CWinControl::Draw();               // FUN_005a0760
+    Win3DFlushBeforeOverlayDraw();
+    BlinkQuantityCaret(m_QuantityText);
+    CWinControl::Draw();
 
     // The player's bar, shaded right of the used share of the hold.
     if (m_PlayerCargoFull != nullptr)
     {
-        double const hold = GetPlayerShipHoldSize(); // FUN_004c4610
+        double const hold = GetPlayerShipHoldSize();
         double ratio;
-        if (m_PlayerCargoUsed > 1e-5) // DAT_005cbfb0
+        if (m_PlayerCargoUsed > 1e-5)
         {
             ratio = m_PlayerCargoUsed / hold;
-            if (ratio > 1.0)                // DAT_005c89b8
+            if (ratio > 1.0)
                 ratio = 1.0;
         }
         else
         {
-            ratio = 0.0; // DAT_005c8ba8
+            ratio = 0.0;
         }
         m_PlayerCargoFull->SetUseColours(1);
         // The quad and the mesh are both the (hidden) full bar's.
@@ -747,9 +750,9 @@ bool CNNTrade::KeyEvent(unsigned key, unsigned char* modifiers)
 // Quantity panel and modes
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c1a10
 void CNNTrade::SetQuantity(int newQuantity)
 {
-    // FUN_004c1a10 (RET 4).
     if (m_QuantityBar != nullptr)
     {
         if (newQuantity > m_QuantityBar->MaxRange)
@@ -789,9 +792,9 @@ void CNNTrade::SetQuantity(int newQuantity)
     m_Quantity = newQuantity;
 }
 
+// Retail: 0x004c1ae0
 void CNNTrade::SetMode(int newMode)
 {
-    // FUN_004c1ae0 (RET 4).
     int previous = m_Mode;
     if (newMode == TRADE_PANEL_QUANTITY_RECHECK)
     {
@@ -806,7 +809,7 @@ void CNNTrade::SetMode(int newMode)
         m_TitleFrame->Hide();
         m_TitleArrow->Hide();
         m_TitleText->Hide();
-        m_QuantityLine->Hide(); // FUN_004bed40 inlined
+        m_QuantityLine->Hide();
         m_QuantityTitle->Hide();
         m_QuantityFrame->Hide();
         m_QuantityAccept->Hide();
@@ -827,7 +830,7 @@ void CNNTrade::SetMode(int newMode)
         m_TitleFrame->Hide();
         m_TitleArrow->Show();
         m_TitleText->Show();
-        m_QuantityLine->Hide(); // FUN_004bed40 inlined
+        m_QuantityLine->Hide();
         m_QuantityTitle->Hide();
         m_QuantityFrame->Hide();
         m_QuantityAccept->Hide();
@@ -835,7 +838,7 @@ void CNNTrade::SetMode(int newMode)
         m_QuantityText->Hide();
         m_QuantityBar->Hide();
         for (size_t index = 0; index < m_CenterList->Lines.size(); ++index)
-            m_CenterList->Lines[index]->Show(); // FUN_004bedc0
+            m_CenterList->Lines[index]->Show();
         m_CenterList->ScrollBar->Show();
         m_CenterList->Refresh(-1);
         m_AcceptTradeFrame->Show();
@@ -855,8 +858,8 @@ void CNNTrade::SetMode(int newMode)
     m_TitleFrame->Hide();
     m_TitleArrow->Show();
     m_TitleText->Show();
-    m_QuantityLine->SetItem(m_SelectedItem); // FUN_004bef00
-    m_QuantityLine->Show();                // FUN_004bedc0
+    m_QuantityLine->SetItem(m_SelectedItem);
+    m_QuantityLine->Show();
     m_QuantityTitle->Show();
     m_QuantityFrame->Show();
     m_QuantityAccept->Show();
@@ -884,17 +887,17 @@ void CNNTrade::SetMode(int newMode)
     // when one of them is missing.
     int held = 0;
     int most;
-    if (unit.ArchID == g_ShieldBatteryArchID) // DAT_00674a88
+    if (unit.ArchID == g_ShieldBatteryArchID)
     {
         most = m_TargetBatteryLimit - m_TargetBatteries - (fromPlayer ? m_BatteriesOffered : 0);
     }
-    else if (unit.ArchID == g_NanobotArchID) // DAT_00674a8c
+    else if (unit.ArchID == g_NanobotArchID)
     {
         most = m_TargetNanobotLimit - m_TargetNanobots - (fromPlayer ? m_NanobotsOffered : 0);
     }
     else
     {
-        m_PlayerShip = HUDShipOfObjRw(GetPlayerObjRW()); // FUN_0054baf0, FUN_00543320
+        m_PlayerShip = HUDShipOfObjRw(GetPlayerObjRW());
         if (m_PlayerShip == nullptr)
         {
             most = 0;
@@ -940,7 +943,7 @@ void CNNTrade::SetMode(int newMode)
     if (previous == TRADE_PANEL_QUANTITY_RECHECK)
     {
         if (m_QuantityBar->GetValue() > most)
-            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0); // FUN_00489e80(DAT_00672458, 0)
+            NNVoiceEnqueue(INSUFFICIENT_CARGO_SPACE_VOICE_ID, 0);
     }
     else
     {
@@ -968,9 +971,9 @@ void CNNTrade::SetMode(int newMode)
 // The other player's side (IClient slots)
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c2220
 void CNNTrade::AddTargetItem(EquipDesc const* item)
 {
-    // FUN_004c2220 (RET 4).
     // Retail adds any item and then sums the list's cargo volume, which reads the item's
     // equipment archetype without a test (Common 0630a91a): an archetype the client lacks
     // faults. The port leaves such an item out of the window and ends the trade as the close
@@ -1006,7 +1009,7 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         double const playerOffer = m_CenterList->CargoVolume;
         double const targetOffer = m_TargetList->CargoVolume;
         m_PlayerCargoUsed = GetPlayerEquipDescList().GetCargoSpaceOccupied() - playerOffer +
-                          targetOffer; // FUN_004c4640
+                          targetOffer;
     }
 
     // An open quantity panel re-checks its limits.
@@ -1014,9 +1017,9 @@ void CNNTrade::AddTargetItem(EquipDesc const* item)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
+// Retail: 0x004c2380
 void CNNTrade::RemoveTargetItem(EquipDesc const* item)
 {
-    // FUN_004c2380 (RET 4).
     if (m_TargetList != nullptr)
     {
         EquipDescList& items = m_TargetList->Items;
@@ -1070,9 +1073,9 @@ void CNNTrade::RemoveTargetItem(EquipDesc const* item)
         SetMode(TRADE_PANEL_QUANTITY_RECHECK);
 }
 
+// Retail: 0x004c2510
 void CNNTrade::SetTarget(unsigned objectID)
 {
-    // FUN_004c2510 (RET 4).
     CClientGameobj* const object = FindTradeObject(objectID);
     m_TargetObjectID = objectID;
     if (object == nullptr)
@@ -1131,9 +1134,9 @@ void CNNTrade::SetTargetMoney(int money)
     m_TargetList->SetMoney(money);
 }
 
+// Retail: 0x004c2800
 void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 {
-    // FUN_004c2800 (RET 8).
     CacheString mesh;
     CacheString material;
     mesh.Clear();
@@ -1159,18 +1162,18 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
             // Retail's FUN_0053e4a0(1) on the ship view is a bare RET 4 and is not ported.
             if (mesh.Value != nullptr)
                 m_PlayerCardModel->LoadMesh(mesh.Value, material.Value, false,
-                                          false); // FUN_00585890
+                                          false);
             m_PlayerCardTitle->SetProperty(TEXT_PROP_SET_IDS, (uintptr_t)idsName, 0);
             RenderDisplayList card;
             {
                 CStyleNode style(TEXT_STYLE_CHAT_SYSTEM);
                 RdlAppendNode(card, style.Clone());
             }
-            LoadIDsIntoRdl((unsigned)idsInfo, card); // FUN_0057da40
-            m_PlayerCardInfo->ClearContent();                      // FUN_0057b370
-            m_PlayerCardInfo->AppendContent(card);                 // FUN_0057b3e0
+            LoadIDsIntoRdl((unsigned)idsInfo, card);
+            m_PlayerCardInfo->ClearContent();
+            m_PlayerCardInfo->AppendContent(card);
             m_PlayerCardInfo->ShowAndActivate();
-            m_PlayerCardInfo->ShowScrollBarV(true);                // FUN_00579bd0
+            m_PlayerCardInfo->ShowScrollBarV(true);
         }
         else
         {
@@ -1220,9 +1223,9 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
 // Messages
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x004c2d50
 intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_004c2d50 (RET 0xc).
     CWinControl* const control = reinterpret_cast<CWinControl*>(a);
 
     if (msg == WIN_NOTIFY_HIGHLIGHT || msg == WIN_NOTIFY_UNHIGHLIGHT)
@@ -1301,9 +1304,9 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (target != nullptr && target->GetExpanded() == 0)
                 target->ToggleExpanded();
         }
-        ChatPlaceMsgWinForTrade(0); // FUN_0046b450(0)
-        CWin3D::Reparent(this, nullptr); // FUN_0059dd00
-        CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
+        ChatPlaceMsgWinForTrade(0);
+        CWin3D::Reparent(this, nullptr);
+        CWin3D::DeleteTree(this);
         return 0;
     }
 
@@ -1338,7 +1341,7 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // from the player's cargo (+0x338) it is what is added to the offer.
         EquipDesc* unmark = m_SelectedItem; // cleared when its entry is gone
         EquipDesc* const item = m_SelectedItem;
-        unsigned const session = GetPlayerConnectionID(); // DAT_00673344
+        unsigned const session = GetPlayerConnectionID();
 
         if (item->ArchID == 0)
         {

@@ -28,13 +28,14 @@
 #include <new>          // placement new: the loadout's EquipDescs (CreateSolar / CreateShip)
 #include <algorithm>
 #include "Server/Controller.h"
-#include "Common/EShield.h"  // CEShield (ResolveCollisionSide)
+#include "Common/EShield.h"
 #include "Common/Loot.h"
 #include "Common/Projectile.h"
 #include "Common/Ship.h"
 #include "Common/Solar.h"
 
-// FUN_06d08940. See StarSystem.h.
+// See StarSystem.h.
+// Retail: 0x06d08940
 bool CStarSystem::RemoveSolar(CSrvGameObject* obj)
 {
     unsigned int const objID = obj->GetID();
@@ -135,7 +136,7 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
             msg.Count = record->Count;
             Server_ControllerDispatch(0, pub::Controller::Message::LOOT_SPAWNED, &msg);
 
-            ServerLootDescFill(item, lootObject);                  // FUN_06d07b90
+            ServerLootDescFill(item, lootObject);
 
             ++item;
             ++record;
@@ -164,7 +165,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
         return;
     }
 
-    ::CSrvMine* const obj = new ::CSrvMine();                               // FUN_06cf3330
+    ::CSrvMine* const obj = new ::CSrvMine();
 
     Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
@@ -203,7 +204,7 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
 
     mineObject->Init(parms);
     obj->EnterSystem(this, nullptr);
-    obj->Arm();                                                     // FUN_06cf3560
+    obj->Arm();
 
     m_Mines.Append(obj);
 
@@ -249,7 +250,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
         return;
     }
 
-    ::CSrvCounterMeasure* const obj = new ::CSrvCounterMeasure();          // FUN_06ce6170
+    ::CSrvCounterMeasure* const obj = new ::CSrvCounterMeasure();
 
     Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
@@ -286,7 +287,7 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
 
     cmObject->Init(parms);
     obj->EnterSystem(this, nullptr);
-    obj->DivertMissiles();                                         // FUN_06ce6300
+    obj->DivertMissiles();
 
     m_CounterMeasures.Append(obj);
 
@@ -331,7 +332,7 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     // The lock target.
     CSrvGameObject* const target = FindObject(rec.TargetID);
 
-    CSrvGuided* const obj = new CSrvGuided();                           // FUN_06cf3ce0
+    CSrvGuided* const obj = new CSrvGuided();
 
     Archetype::CEquipmentArchetype* const arch = const_cast<Archetype::CEquipmentArchetype*>(rec.Arch);
     arch->Load();
@@ -411,7 +412,7 @@ void CStarSystem::CreateBullet(ServerBulletRecord const& rec)
 
     Archetype::CMunitionArchetype* const arch = const_cast<Archetype::CMunitionArchetype*>(rec.Arch);
     arch->Load();
-    obj->Create(arch);                                              // FUN_06cf4d40
+    obj->Create(arch);
     arch->Release();
 
     CBeam* const beam = obj->Cbeam();
@@ -487,7 +488,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.MarkedByPlayerID = 0;
     parms.DockingBaseID = 0;
     parms.VibeID = 0;
-    parms.SpaceCostume.PartIDs[0] = 0;                             // FUN_06d0a060
+    parms.SpaceCostume.PartIDs[0] = 0;
     parms.SpaceCostume.PartIDs[1] = 0;
     parms.SpaceCostume.PartIDs[2] = 0;
     parms.SpaceCostume.PartIDs[3] = 0;
@@ -569,7 +570,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     parms.ObjDB = this;
     parms.Pos = req.Position;
     parms.OwnerPlayer = 0;
-    Server_QuatToMatrix(parms.Orient, req.Orientation);            // DAT_06d8da08 vt +0x54
+    Server_QuatToMatrix(parms.Orient, req.Orientation);
 
     // Req.DockingBaseId feeds both DockingBaseId and dockWithBaseID.
     parms.VisitValue = req.VisitValue;
@@ -635,7 +636,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 // StarSystem::CreateShip -- retail FUN_06d0a880. See StarSystem.h.
 ::CSrvShip* CStarSystem::CreateShip(CShipCreateRequest const& req)
 {
-    ::CSrvShip* const wrapper = new ::CSrvShip();                           // FUN_06d00e80
+    ::CSrvShip* const wrapper = new ::CSrvShip();
 
     CShipCreateInfo copy(static_cast<CShipCreateInfo const&>(req));
 
@@ -719,7 +720,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         wrapper->MarkForPlayer(req.MarkPlayerID, 1);
 
     wrapper->EnterSystem(this, nullptr);
-    wrapper->SetEquipState(state);                               // FUN_06d010e0
+    wrapper->SetEquipState(state);
 
     m_Ships.Append(wrapper);
 
@@ -993,7 +994,8 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
     }
 }
 
-// FUN_06d0d500 -- StarSystem::MunitionCollision. See StarSystem.h for the record.
+// StarSystem::MunitionCollision. See StarSystem.h for the record.
+// Retail: 0x06d0d500
 void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
 {
     CSrvGameObject* const target = FindObject(info.ObjectID);
@@ -1048,7 +1050,7 @@ void CStarSystem::MunitionCollision(SPMunitionCollisionInfo const& info)
     target->ApplyDamageList(damage);
 }
 
-// FUN_06d0d6e0.
+// Retail: 0x06d0d6e0
 void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
 {
     CSrvGameObject* const obj = FindObject(info.ObjectID);
@@ -1061,7 +1063,7 @@ void CStarSystem::BadlandsCollision(SPBadLandsObjCollisionInfo const& info)
     obj->Destroy(DESTROY_FUSE, info.BadLandsObjID);
 }
 
-// FUN_06d0d730.
+// Retail: 0x06d0d730
 void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject* target)
 {
     CSrvGameObject* const source = FindObject(rec.SourceID);
@@ -1115,7 +1117,7 @@ void CStarSystem::ResolveCollisionSide(CObject* part, unsigned int partID, CSrvG
         {
             if ((classValue & CObject::CLASS_BEAM) != CObject::CLASS_BEAM)
             {
-                found = FindObject(static_cast<CSimple*>(root)->GetID());   // FUN_06d0c840
+                found = FindObject(static_cast<CSimple*>(root)->GetID());
             }
             else
             {
@@ -1233,7 +1235,8 @@ void CStarSystem::ProcessCollisions()
     }
 }
 
-// FUN_06d0d9b0. See StarSystem.h for the map.
+// See StarSystem.h for the map.
+// Retail: 0x06d0d9b0
 void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID,
                                   unsigned int contentsArchID, int count)
 {
@@ -1281,7 +1284,7 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 
     rec.AngularVelocity = RandomInsideSphere(3.0f);
 
-    CreateLoot(0, 3, &rec, 1);                                    // FUN_06d08a40
+    CreateLoot(0, 3, &rec, 1);
 }
 
 // ===========================================================================
@@ -1291,11 +1294,12 @@ void CStarSystem::SpawnMinedLoot(Vector const& pos, unsigned int containerArchID
 // Helpers local to this file.
 namespace
 {
-    // FUN_06d0dd50 (cdecl), on the two pointers of slot 0's ObjDBCursor: the node last returned
+    // On the two pointers of slot 0's ObjDBCursor: the node last returned
     // (a SystemListNode) and its list (a CObjectList). A walk already running in ANOTHER list
     // returns null at once, cursor untouched. With filter, a non-zero get_type result or no
     // common bit skips the node (retail uses the filter stack slot as get_type's out
     // parameter). A null Data ends this list's walk like running off its end.
+    // Retail: 0x06d0dd50
     CSrvGameObject* StarSystem_ObjDBStep(unsigned int mask, CObjectList* list,
                                             void** cursorNode,
                                             void** cursorList, bool filter)
@@ -1331,9 +1335,10 @@ namespace
     }
 } // namespace
 
-// Slot 0 -- FUN_06d0dde0. Each list is tried when its mask test passes, in this order; the
+// Each list is tried when its mask test passes, in this order; the
 // first object found wins. Ships and solars are filtered unless the mask covers their
 // whole group; the rest are unfiltered.
+// Retail: 0x06d0dde0
 IObjRW* __thiscall CStarSystem::GetNext(ObjDBCursor* cursor)
 {
     CSrvGameObject* found = nullptr;

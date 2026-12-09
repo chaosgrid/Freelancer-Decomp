@@ -21,9 +21,9 @@
 // Member offsets are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no retail
 // byte layout (see PageOptions.h), so the members keep only the order.
 
-#include "Network/LoginMgr.h"     // ServerInfo
+#include "Network/LoginMgr.h"
 #include "Interface/ServerFilter.h"
-#include "Interface/UIPage/UIFastTable.h" // CUIFastTableRefCounter, UIFastTableEdges
+#include "Interface/UIPage/UIFastTable.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -60,24 +60,19 @@ public:
     public:
         // FUN_00571280 (RET 4).
         explicit CServerRowData(ServerInfo const& source);
-        // FUN_005725e0.
         ~CServerRowData() override;
 
-        ServerInfo Info; // +0x08
+        ServerInfo Info;
     };
 
     // FUN_0056d510.
     CPageServerSelect();
-    // FUN_005723b0.
     ~CPageServerSelect() override;
 
-    // slot 9 FUN_0056dbf0 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 10 FUN_0056d8f0.
     void Destroy() override;
-    // slot 11 FUN_0056f6e0 -- the list pump, the slide in / out, then Win3D's child walk.
+    // The list pump, the slide in / out, then Win3D's child walk.
     void Update() override;
-    // slot 23 FUN_005714d0 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_00572330 (RET 4).
     bool OnEvent(unsigned msgID) override;
@@ -107,8 +102,8 @@ private:
     Vector m_InfoBoxHome;                    // +0xf0 -- m_ServerInfoBox's position after Create
     Vector m_SelectBoxHome;                  // +0xfc -- m_ServerSelectBox's position after Create
     double m_SlideT;                           // +0x108 -- Create -1.5; 0..2 in, 0..-1.5 leaving
-    unsigned char m_Leaving;                  // +0x110
-    ServerSelectLeave m_LeaveDirection;        // +0x114
+    unsigned char m_Leaving;
+    ServerSelectLeave m_LeaveDirection;
     int m_FirstVisible;                        // +0x118 -- ftol(scroll value) at the last rebuild
     RenderDisplayList m_ColumnHeaders[8];      // +0x11c -- IDS table 0x005e2604 (0x747..0x74c)
     RenderDisplayList m_ServerNameText;        // +0x17c -- IDS 0x729 "SERVER NAME"; no reader
@@ -143,9 +138,9 @@ private:
     CTextRenderContext::CTextImage* m_ServerConnectImage;   // +0x28c -- MULTI_ServerConnect.bmp
     CTextRenderContext::CTextImage* m_ServerNoConnectImage; // +0x290 -- MULTI_ServerNoConnect.bmp
     unsigned char m_ListRequested;            // +0x294 -- CLoginMgr::RequestServerList answered
-    unsigned m_SortColumn;                     // +0x298 -- 2
+    unsigned m_SortColumn;
     unsigned char m_Ascending[8];             // +0x29c -- all 1
-    CServerFilter m_Filter;                     // +0x2a4
+    CServerFilter m_Filter;
     unsigned m_SelectedServerID;               // +0x2c8 -- -1: none
     IGunConnection::ConnectStatus m_ListStatus; // +0x2cc -- CLoginMgr::GetGunStatus, disconnected at Create
     UIFastTableEdges m_Edges;                 // +0x2d0 -- HKCU\...\m_ServerTable "Columns" / "Rows"
@@ -153,29 +148,29 @@ private:
     // FUN_0056daa0 -- the table's edges into HKCU\Software\Microsoft\Microsoft Games\
     // Freelancer\1.0\m_ServerTable (FUN_0058c370); true when saved.
     bool SaveEdges();
-    // FUN_0056f180 (RET 0x14) -- Content into the cell (Row, Column) behind a style (the header
+    // Content into the cell (Row, Column) behind a style (the header
     // row: the sort column's, with its sort arrow after the content) and a justification.
     void SetCell(unsigned row, unsigned column, RenderDisplayList const* content,
                  bool versionMatch, bool selected);
-    // FUN_0056f610 -- m_ServerDetails shows only the details caption.
+    // m_ServerDetails shows only the details caption.
     void RefreshDetailsText();
-    // FUN_0056fc90 -- m_ListServerStatus shows the text for m_ListStatus.
+    // m_ListServerStatus shows the text for m_ListStatus.
     void RefreshListStatus();
-    // FUN_0056fdf0 -- the filtered, sorted list into the visible rows, the rest emptied.
+    // The filtered, sorted list into the visible rows, the rest emptied.
     void RebuildTable();
-    // FUN_00570040 (RET 8) -- one server into the eight cells of Row and the row payload.
+    // One server into the eight cells of Row and the row payload.
     void FillRow(unsigned row, ServerInfo const* server);
-    // FUN_00571b50 (RET 4) -- every cell of Row emptied, its payload released.
+    // Every cell of Row emptied, its payload released.
     void ClearRow(unsigned row);
-    // FUN_00571bd0 (RET 8) -- m_ServerDetails shows Server's description and restrictions;
+    // m_ServerDetails shows Server's description and restrictions;
     // bNewServer resets the vertical scroll.
     void ShowServerDetails(ServerInfo const* server, bool newServer);
-    // FUN_00571f50 (RET 4) -- the tool tips on or off (Legend's always off).
+    // The tool tips on or off (Legend's always off).
     void SetToolTipsEnabled(bool enabled);
-    // FUN_00571fc0 -- the leave sequence (no direction); retail also inlines it twice in
+    // The leave sequence (no direction); retail also inlines it twice in
     // ProcessMessage.
     void BeginLeave();
-    // FUN_00572100 (RET 4) -- the connect: current server, the password prompt, then the global
+    // The connect: current server, the password prompt, then the global
     // ConnectToServer on the ini path. False when any step fails.
     bool ConnectToServer(ServerInfo const* server);
     // The server ProcessMessage's 0x3003 and 0xf002 act on: the selected row's payload, else the
@@ -186,5 +181,4 @@ private:
     CPageServerSelect& operator=(CPageServerSelect const&) = delete;
 };
 
-// DAT_0067ab20.
 CPageServerSelect& GetPageServerSelect();

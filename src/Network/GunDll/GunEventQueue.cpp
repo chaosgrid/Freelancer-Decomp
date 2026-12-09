@@ -45,7 +45,8 @@ namespace
     }
 } // namespace
 
-// 0x1002ef30. When Init fails the queue is released through its vtable.
+// When Init fails the queue is released through its vtable.
+// Retail: 0x1002ef30
 HRESULT __stdcall CGunQueue::Create(CGunQueue** queue, CGunAllocator* allocator)
 {
     CGunQueue* const newQueue = new (std::nothrow) CGunQueue;
@@ -59,7 +60,7 @@ HRESULT __stdcall CGunQueue::Create(CGunQueue** queue, CGunAllocator* allocator)
     return result;
 }
 
-// 0x1002efd0
+// Retail: 0x1002efd0
 CGunQueue::CGunQueue()
 {
     m_SpinLock = 0;
@@ -79,9 +80,10 @@ CGunQueue::CGunQueue()
     m_RefCount = 1;
 }
 
-// 0x1002f020. The first loop frees the queued items and stops at a link without an item (Post
+// The first loop frees the queued items and stops at a link without an item (Post
 // never queues one); the allocator is released before the remaining links are returned to the
 // pool. The spin lock is not taken.
+// Retail: 0x1002f020
 CGunQueue::~CGunQueue()
 {
     if (m_Event != nullptr)
@@ -114,8 +116,9 @@ CGunQueue::~CGunQueue()
     GunQueueLinkPool::Release();
 }
 
-// 0x1002f0e0. A failed CreateEventA returns HRESULT_FROM_WIN32 of a positive last error, else the
+// A failed CreateEventA returns HRESULT_FROM_WIN32 of a positive last error, else the
 // last error itself (0 counts as success, with no event and no allocator stored).
+// Retail: 0x1002f0e0
 HRESULT CGunQueue::Init(CGunAllocator* newAllocator)
 {
     if (newAllocator == nullptr)
@@ -134,7 +137,8 @@ HRESULT CGunQueue::Init(CGunAllocator* newAllocator)
     return S_OK;
 }
 
-// 0x1002f1b0. On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
+// On a match the object is AddRef'ed and stored; otherwise *Object is cleared.
+// Retail: 0x1002f1b0
 HRESULT __stdcall CGunQueue::QueryInterface(REFIID iid, void** object)
 {
     if (std::memcmp(&iid, &GUN_QUEUE_IID, sizeof(GUID)) != 0 && std::memcmp(&iid, &IID_IUnknown, sizeof(GUID)) != 0)
@@ -147,13 +151,14 @@ HRESULT __stdcall CGunQueue::QueryInterface(REFIID iid, void** object)
     return S_OK;
 }
 
-// 0x1002f150
+// Retail: 0x1002f150
 ULONG __stdcall CGunQueue::AddRef()
 {
     return (ULONG)InterlockedIncrement(&m_RefCount);
 }
 
-// 0x1002f170: the destructor and operator delete at zero.
+// The destructor and operator delete at zero.
+// Retail: 0x1002f170
 ULONG __stdcall CGunQueue::Release()
 {
     const long count = InterlockedDecrement(&m_RefCount);
@@ -162,9 +167,10 @@ ULONG __stdcall CGunQueue::Release()
     return (ULONG)count;
 }
 
-// 0x1002f210. The copy is made before the lock is taken. When no link can be taken the copy is
+// The copy is made before the lock is taken. When no link can be taken the copy is
 // freed with FreeItem, which leaves a flag-4 body alone: the caller's message is then neither
 // queued nor freed. The event is set when the list goes from empty to one item in signal mode.
+// Retail: 0x1002f210
 HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
 {
     HRESULT result = S_OK;
@@ -210,8 +216,9 @@ HRESULT __stdcall CGunQueue::Post(const Gun2::GUNQueueMessage* item)
     return result;
 }
 
-// 0x1002f370. The lock is released before the handler runs; the counters are updated and the
+// The lock is released before the handler runs; the counters are updated and the
 // copy freed after it returns. The event is reset when the list becomes empty in signal mode.
+// Retail: 0x1002f370
 HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
 {
     HRESULT result = S_OK;
@@ -243,8 +250,9 @@ HRESULT __stdcall CGunQueue::Pop(CGunQueueHandler* handler)
     return result;
 }
 
-// 0x1002f4a0. Switching the mode off while items wait resets the event; switching it on while
+// Switching the mode off while items wait resets the event; switching it on while
 // items wait sets it.
+// Retail: 0x1002f4a0
 HRESULT __stdcall CGunQueue::SetSignalMode(bool newSignal)
 {
     if (m_Signal)
@@ -267,13 +275,13 @@ HRESULT __stdcall CGunQueue::SetSignalMode(bool newSignal)
     return S_OK;
 }
 
-// 0x1002f500
+// Retail: 0x1002f500
 HANDLE __stdcall CGunQueue::GetEvent()
 {
     return m_Event;
 }
 
-// 0x1002f510
+// Retail: 0x1002f510
 HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
 {
     stats[0] = (unsigned long)m_Items;
@@ -281,16 +289,17 @@ HRESULT __stdcall CGunQueue::GetStats(unsigned long* stats)
     return S_OK;
 }
 
-// 0x1002f490
+// Retail: 0x1002f490
 HRESULT __stdcall CGunQueue::NotImplemented(void* argument)
 {
     (void)argument;
     return E_NOTIMPL;
 }
 
-// 0x1002f530. Flag 2: the body is AddRef'ed and shared; flag 4: the body pointer is kept; flags
+// Flag 2: the body is AddRef'ed and shared; flag 4: the body pointer is kept; flags
 // 0: Size bytes are copied into a block of the allocator, or no body for Size 0. The item itself
 // is a 0x14-byte block of the allocator.
+// Retail: 0x1002f530
 Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
 {
     Gun2::GUNQueueMessage* const copy = static_cast<Gun2::GUNQueueMessage*>(m_Allocator->Alloc(sizeof(Gun2::GUNQueueMessage)));
@@ -329,7 +338,7 @@ Gun2::GUNQueueMessage* CGunQueue::CopyItem(const Gun2::GUNQueueMessage* item)
     return copy;
 }
 
-// 0x1002f5d0
+// Retail: 0x1002f5d0
 void CGunQueue::FreeItem(Gun2::GUNQueueMessage* item)
 {
     if (item->Body != nullptr)

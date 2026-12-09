@@ -19,16 +19,16 @@ struct CClientIMEFocus : public IMEFocus
     explicit CClientIMEFocus(HWND hwnd);
     ~CClientIMEFocus() override;
 
-    void DrawRect(int x1, int y1, int x2, int y2, DWORD color) override; // LAB_00563e70
+    void DrawRect(int x1, int y1, int x2, int y2, DWORD color) override;
     void DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
-                   unsigned count) override; // LAB_00563cf0
+                   unsigned count) override;
 
 private:
     CFontStringChild* m_ConfirmText; // retail wrapper +0x18
 };
 #pragma pack(pop)
 
-// FUN_00564060 -- construct the client IMEFocus singleton (once, from the pre-init tail).
+// Construct the client IMEFocus singleton (once, from the pre-init tail).
 IMEFocus* EnsureClientIMEFocus();
 
 // FUN_005641d0 (cdecl) -- delete the singleton (DAT_0067a4a4) and zero it. Called at client
@@ -37,7 +37,7 @@ void ReleaseClientIMEFocus();
 
 class IFont;
 
-// DAT_0067a4a0 -- "ConfirmPlayerText", fetched on first use at every site (CClientIMEFocus and
+// "ConfirmPlayerText", fetched on first use at every site (CClientIMEFocus and
 // FLImeInputBox ctors).
 IFont* ClientConfirmPlayerFont();
 
@@ -45,10 +45,10 @@ IFont* ClientConfirmPlayerFont();
 unsigned long ClientIMEBackgroundKey();
 unsigned long ClientIMETextKey();
 
-// FUN_00417790 -- swap the font atlas material key; the previous one goes to OutPrev.
+// Swap the font atlas material key; the previous one goes to OutPrev.
 void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey);
 
-// FUN_00563af0 -- IME focus overlay pass: with a singleton that has input boxes, IMEFocus::Draw(0)
+// IME focus overlay pass: with a singleton that has input boxes, IMEFocus::Draw(0)
 // under a 2D projection, point filtering, depth func ALWAYS / no depth write and no culling, then
 // the "IMEbkground" and "IMEtext" screen-quad lists flushed.
 void IMEFocusDrawPass();

@@ -30,8 +30,8 @@ namespace
     }
 } // namespace
 
-// 0x06ac86a0
 // MUL, then ADD the running carry. The high half is the next carry. Count 0 returns 0.
+// Retail: 0x06ac86a0
 unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, unsigned int* dest, int count)
 {
     unsigned int* limbs = (unsigned int*)source;
@@ -54,11 +54,11 @@ unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, un
     return carry;
 }
 
-// 0x06ac86f0
 // Count <= 2 writes the low limbs with 32-bit IMUL and drops the add carry.
 // Count >= 3 fills the 0x428-byte stack image: diagonal products at ESP+0x10, limb copies
 // at ESP+0x220 and ESP+0x324. Cross terms are |Li-L0|*|Rj-R0| added at a sign-adjusted index.
 // The odd and even epilogues subtract adjacent buffer limbs into Count outputs.
+// Retail: 0x06ac86f0
 void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int count)
 {
     unsigned long long wide;
@@ -251,9 +251,9 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
     }
 }
 
-// 0x06ac8910
 // Retail pairs limbs with SBB, then propagates the borrow. A cleared borrow copies
 // the untouched tail when Dest is not Left. The final borrow is 0 or 1.
+// Retail: 0x06ac8910
 long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum)
 {
     unsigned int* diff = (unsigned int*)sum;
@@ -299,8 +299,8 @@ long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsign
     return 0;
 }
 
-// 0x06ac8a40
 // The longer vector is the left operand of AddLimbs. A nonzero carry becomes one more limb.
+// Retail: 0x06ac8a40
 unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, int dest)
 {
     long carry;
@@ -323,8 +323,8 @@ unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int lef
     return length;
 }
 
-// 0x06ac8d90
 // The longer vector is scaled once per limb of the shorter. Carries land at Dest[LongCount + k].
+// Retail: 0x06ac8d90
 void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, unsigned int* dest)
 {
     unsigned int* shortLimbs;

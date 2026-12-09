@@ -37,17 +37,17 @@ struct IVP_Contact_Situation
     float surf_normal[4];                     // +0x00 (x, y, z read)
     float speed[4];                           // +0x10 (x, y, z read)
     float contact_point_ws[4];                // +0x20 (x, y, z read)
-    IVP_Real_Object* objects[2];              // +0x30 / +0x34
-    const IVP_Compact_Edge* compact_edges[2]; // +0x38 / +0x3c
+    IVP_Real_Object* objects[2];
+    const IVP_Compact_Edge* compact_edges[2];
 };
 
 // Built on the stack by IVP_Mindist_Do_Impact before it fires the collision
 // listeners (FUN_0634cf60).
 struct IVP_Event_Collision
 {
-    float d_time_since_last_collision;        // +0x00
-    IVP_Environment* environment;             // +0x04
-    IVP_Contact_Situation* contact_situation; // +0x08
+    float d_time_since_last_collision;
+    IVP_Environment* environment;
+    IVP_Contact_Situation* contact_situation;
 };
 
 // vtable .rdata:0639c288: four _purecall slots + deleting dtor LAB_06289740.
@@ -56,11 +56,11 @@ struct IVP_Event_Collision
 class IVP_Listener_Object
 {
 public:
-    virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* Event) = 0; // slot 0
-    virtual void event_object_created(IVP_Environment_Object_Notify_Event* Event) = 0; // slot 1
-    virtual void event_object_revived(IVP_Environment_Object_Notify_Event* Event) = 0; // slot 2
-    virtual void event_object_frozen(IVP_Environment_Object_Notify_Event* Event) = 0;  // slot 3
-    virtual ~IVP_Listener_Object() {}                                                  // slot 4
+    virtual void event_object_deleted(IVP_Environment_Object_Notify_Event* Event) = 0;
+    virtual void event_object_created(IVP_Environment_Object_Notify_Event* Event) = 0;
+    virtual void event_object_revived(IVP_Environment_Object_Notify_Event* Event) = 0;
+    virtual void event_object_frozen(IVP_Environment_Object_Notify_Event* Event) = 0;
+    virtual ~IVP_Listener_Object() {}
 };
 
 // IVP_Listener_Collision::enabled_callbacks bits: 1 gated by FUN_0634cf60 (slot 0), 2 by 0634b090 (slot 1),
@@ -89,9 +89,9 @@ public:
     virtual void event_collision_object_deleted(IVP_Real_Object* /*Object*/) {}
     virtual void event_friction_created(void* /*Arg*/) {}                 // slot 2 (enabled_callbacks & 4): 0634b0e0, 0634cfa0
     virtual void event_friction_deleted(void* /*Arg*/) {}                 // slot 3 (enabled_callbacks & 4): 0634b140, 0634cfe0
-    virtual ~IVP_Listener_Collision() {}                              // slot 4
+    virtual ~IVP_Listener_Collision() {}
 
-    int32_t enabled_callbacks; // +0x04
+    int32_t enabled_callbacks;
 };
 
 // ============================================================================
@@ -109,12 +109,12 @@ class IVP_Hull_Manager;
 class IVP_Listener_Hull
 {
 public:
-    virtual int32_t get_type() = 0;                                                        // slot 0
-    virtual void hull_limit_exceeded_event(IVP_Hull_Manager* HullManager, float HullIntrusionValue) = 0; // slot 1 (RET 8)
-    virtual void hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* HullManager) = 0;  // slot 2 (RET 4)
+    virtual int32_t get_type() = 0;
+    virtual void hull_limit_exceeded_event(IVP_Hull_Manager* HullManager, float HullIntrusionValue) = 0;
+    virtual void hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager* HullManager) = 0;
     virtual void hull_manager_is_reset(float /*DeltaTime*/, float /*CenterDeltaTime*/) {}   // slot 3, 0628f050 `RET 8`
 
-    uint32_t HullPoolSlot; // +0x04
+    uint32_t HullPoolSlot;
 
 protected:
     IVP_Listener_Hull() {}
@@ -125,7 +125,7 @@ protected:
 // one-dword stack local holding the environment.
 struct IVP_Event_PSI
 {
-    IVP_Environment* environment; // +0x00
+    IVP_Environment* environment;
 };
 
 // Elements of IVP_Environment::psi_listeners (+0xd0), library name
@@ -146,9 +146,7 @@ class IVP_Collision_Filter
 public:
     // slot 0: nonzero (IVP_BOOL) = the pair may be collision-tested.
     virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* A, IVP_Real_Object* B) = 0;
-    // slot 1
     virtual void environment_will_be_deleted(IVP_Environment* Env) = 0;
-    // slot 2
     virtual ~IVP_Collision_Filter() {}
 };
 
@@ -159,14 +157,12 @@ public:
     // FUN_0634bcb0
     explicit IVP_Collision_Filter_Coll_Group_Ident(int32_t bInDeleteOnEnvDelete);
 
-    // FUN_0634bc60
     virtual int32_t check_objects_for_collision_detection(IVP_Real_Object* A, IVP_Real_Object* B) override;
-    // LAB_0634bcd0
     virtual void environment_will_be_deleted(IVP_Environment* Env) override;
     // FUN_0628ed90 (stamps 0639c3fc through FUN_0634bca0, then the base's).
     virtual ~IVP_Collision_Filter_Coll_Group_Ident() {}
 
-    int32_t bDeleteOnEnvDelete; // +0x04
+    int32_t bDeleteOnEnvDelete;
 };
 
 // vtable .rdata:0639bac8: five _purecall slots + deleting dtor LAB_06285e10.
@@ -175,13 +171,13 @@ public:
 class IVP_PerformanceCounter
 {
 public:
-    virtual void start_pcount() = 0;                                                  // slot 0
-    virtual void pcount(int32_t Arg) = 0;                                       // slot 1
-    virtual void stop_pcount() = 0;                                                  // slot 2
+    virtual void start_pcount() = 0;
+    virtual void pcount(int32_t Arg) = 0;
+    virtual void stop_pcount() = 0;
     // slot 3: PhyPerfCounter's body (LAB_06285e30) deletes the counter.
     virtual void environment_is_going_to_be_deleted(IVP_Environment* Env) = 0;
     // slot 4: 8 bytes of stack arguments (IVP_PerformanceCounter_Simple reads
     // them as an IVP_Time).
     virtual void reset_and_print_performance_counters(float Arg0, float Arg1) = 0;
-    virtual ~IVP_PerformanceCounter() {}                                        // slot 5
+    virtual ~IVP_PerformanceCounter() {}
 };

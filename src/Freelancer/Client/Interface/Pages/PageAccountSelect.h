@@ -16,7 +16,7 @@
 // The offsets below are retail's (MasterWin is +0x00..+0x8b). The port's MasterWin has no
 // retail byte layout (see PageOptions.h), so the members keep only the order.
 
-#include "Common/RenderDisplayList.h" // RenderDisplayList
+#include "Common/RenderDisplayList.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -44,16 +44,14 @@ class CPageAccountSelect : public UIPage::CMasterWin  // retail: PageAccountSele
 public:
     // FUN_005726c0.
     CPageAccountSelect();
-    // FUN_00573470.
     ~CPageAccountSelect() override;
 
     // slot 9 FUN_005727f0 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
     // slot 10 FUN_005727b0.
     void Destroy() override;
-    // slot 11 LAB_00572cc0 -- the slide in / out, then Win3D's child walk.
+    // The slide in / out, then Win3D's child walk.
     void Update() override;
-    // slot 23 FUN_00573010 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_005733b0 (RET 4).
     bool OnEvent(unsigned msgID) override;
@@ -70,8 +68,8 @@ public:
     int Result;                    // +0xb4 -- DAT_0067aac4: the next IntroFocus state
 private:
     double m_SlideT;                 // +0xb8 -- Create -1.5; 0..2 while in, 0..-0.9 while leaving
-    unsigned char m_Leaving;        // +0xc0
-    AccountSelectLeave m_LeaveDirection; // +0xc4
+    unsigned char m_Leaving;
+    AccountSelectLeave m_LeaveDirection;
     Vector m_BoxHome;                // +0xd4 -- AccountBoxShort's position after Create
     CUITextEdit* m_AccountID;         // +0xe0 -- "AccountID"
     CUITextMsgButton* m_SelectServer; // +0xe4 -- "m_SelectServer"
@@ -95,5 +93,4 @@ private:
     CPageAccountSelect& operator=(CPageAccountSelect const&) = delete;
 };
 
-// DAT_0067aa10.
 CPageAccountSelect& GetPageAccountSelect();

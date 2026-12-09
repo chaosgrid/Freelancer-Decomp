@@ -10,11 +10,11 @@
 #include "DALib/DALib.h"
 #include "Common/Archetype.h"
 #include "Common/Object.h"
-#include "Common/Hierarchy.h"  // CompoundInstanceAnalyze
-#include "Common/Csys.h"    // Acquire3DMathEngine (FUN_005b73e0)
-#include "X86Math/X86Math.h"        // CI3DMathEngine::TransformXform
+#include "Common/Hierarchy.h"
+#include "Common/Csys.h"
+#include "X86Math/X86Math.h"
 #include "DACOM/DACOM.h"
-#include "ReadFile/ReadFile.h" // IFileSystem
+#include "ReadFile/ReadFile.h"
 #include "EngBase/EngBase.h"
 #include "RendComp/RendComp.h" // IRenderer2
 #include "Render/RenderPipeline.h"
@@ -98,11 +98,13 @@ void CMeshHolder::Construct()
     m_AuxMaterialEntry = nullptr;
 }
 
+// Retail: 0x00420d60
 bool CMeshHolder::HasInstance() const
 {
     return EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
+// Retail: 0x00420f70
 void CMeshHolder::Release()
 {
     if (EngineInstance != INVALID_INSTANCE_INDEX)
@@ -118,6 +120,7 @@ CClientMeshHolder::~CClientMeshHolder()
     ReleaseWithAnim();
 }
 
+// Retail: 0x0059eee0
 void CClientMeshHolder::ReleaseWithAnim()
 {
     if (m_AnimOrArchIndex != -1)
@@ -129,9 +132,9 @@ void CClientMeshHolder::ReleaseWithAnim()
         Release();
 }
 
+// Retail: 0x00420dd0
 bool CMeshHolder::Load(char const* path, char const* auxPath)
 {
-    // FUN_00420dd0 (thiscall, RET 8).
     bool ok = false;
 
     // The DALib::OpenData-shaped FileSystem desc with no backend name.
@@ -171,9 +174,9 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
     return ok;
 }
 
+// Retail: 0x00420f30
 void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
 {
-    // FUN_00420f30.
     if (path != nullptr)
         m_MaterialEntry = Archetype::ResolveMaterialEntry(path, true, 0xffffffff);
     if (auxPath != nullptr)
@@ -194,9 +197,9 @@ bool CMeshHolder::BindInstance(ArchetypeIndex archHandle)
     return EngineInstance != INVALID_INSTANCE_INDEX;
 }
 
+// Retail: 0x00421030
 const Transform* CMeshHolder::GetTransform() const
 {
-    // FUN_00421030.
     return DALib::g_Engine->GetInstanceTransform(EngineInstance);
 }
 
@@ -207,9 +210,9 @@ namespace
     CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
 } // namespace
 
+// Retail: 0x00421090
 float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
 {
-    // FUN_00421090.
     float radius = 0.0f;
     DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &radius, outCenter);
     const Transform* const instanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
@@ -224,45 +227,45 @@ float CMeshHolder::GetBoundingSphere(Vector* outCenter) const
     return radius;
 }
 
+// Retail: 0x00421050
 void CMeshHolder::SetMatrix(const Transform* xform)
 {
-    // FUN_00421050.
     DALib::g_Engine->SetInstanceMatrix(EngineInstance, xform);
 }
 
+// Retail: 0x00421120
 void CMeshHolder::Render(void* camera, unsigned long flags)
 {
-    // FUN_00421120.
     DALib::g_Renderer->RenderInstance(camera, EngineInstance, 1.0f, flags, nullptr, nullptr);
 }
 
+// Retail: 0x00420fd0
 void CMeshHolder::SetPosition(Vector const* position)
 {
-    // FUN_00420fd0.
     DALib::g_Engine->SetInstancePosition(EngineInstance, position);
 }
 
+// Retail: 0x00420fb0
 const Vector* CMeshHolder::GetPosition() const
 {
-    // FUN_00420fb0.
     return DALib::g_Engine->GetInstancePosition(EngineInstance);
 }
 
+// Retail: 0x00420ff0
 const Matrix* CMeshHolder::GetOrientation() const
 {
-    // FUN_00420ff0.
     return DALib::g_Engine->GetInstanceOrientation(EngineInstance);
 }
 
+// Retail: 0x00421010
 void CMeshHolder::SetOrientation(Matrix const* orientation)
 {
-    // FUN_00421010.
     DALib::g_Engine->SetInstanceOrientation(EngineInstance, orientation);
 }
 
+// Retail: 0x00421070
 void CMeshHolder::Update()
 {
-    // FUN_00421070.
     DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
 }
 

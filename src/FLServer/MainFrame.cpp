@@ -9,12 +9,12 @@
 #include "StdAfx.h"
 
 #include "MainFrame.h"
-#include "FLServerApp.h"           // g_App
-#include "ServerControl.h"      // LoadStringChecked
+#include "FLServerApp.h"
+#include "ServerControl.h"
 
-#include "RemoteClient/RemoteClient.h"       // GetNumClients, GetClientStats, ClientStats
+#include "RemoteClient/RemoteClient.h"
 #include "Common/INIReader.h"         // INI_Reader
-#include "DACOM/DACOM.h"              // FDUMP
+#include "DACOM/DACOM.h"
 
 #include <mmsystem.h>
 #include <sys/timeb.h>
@@ -156,7 +156,7 @@ CMainFrame::CMainFrame()
 	m_BandwidthLog = NULL;
 }
 
-// .text:00412020
+// Retail: 0x00412020
 CMainFrame::~CMainFrame()
 {
 	if (m_BandwidthLog != NULL)
@@ -166,21 +166,21 @@ CMainFrame::~CMainFrame()
 	}
 }
 
-// .text:004120b0
+// Retail: 0x004120b0
 BOOL CMainFrame::LoadFrame(UINT idResource, DWORD defaultStyle, CWnd* parentWnd, CCreateContext* context)
 {
 	defaultStyle &= ~WS_THICKFRAME;
 	return CFrameWnd::LoadFrame(idResource, defaultStyle, parentWnd, context);
 }
 
-// .text:004120d0
+// Retail: 0x004120d0
 int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 {
 	if (CFrameWnd::OnCreate(createStruct) == -1)
 	{
 		return -1;
 	}
-	if (!m_StatusBar.Create(this, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_STATUS_BAR)) // 0x50008200, 0xe801
+	if (!m_StatusBar.Create(this, WS_CHILD | WS_VISIBLE | CBRS_BOTTOM, AFX_IDW_STATUS_BAR))
 	{
 		return -1;
 	}
@@ -202,13 +202,15 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	return 0;
 }
 
-// .text:00412180 — the base's answer normalised to 0/1.
+// The base's answer normalised to 0/1.
+// Retail: 0x00412180
 BOOL CMainFrame::PreCreateWindow(CREATESTRUCT& cs)
 {
 	return CFrameWnd::PreCreateWindow(cs) != 0 ? TRUE : FALSE;
 }
 
-// .text:004121a0 — "%.2f kbi, %.2f kbo" (0xf028).
+// "%.2f kbi, %.2f kbo" (0xf028).
+// Retail: 0x004121a0
 void CMainFrame::OnUpdateTraffic(CCmdUI* cmdUI)
 {
 	CString format;
@@ -218,7 +220,8 @@ void CMainFrame::OnUpdateTraffic(CCmdUI* cmdUI)
 	cmdUI->SetText(text);
 }
 
-// .text:00412270 — "Connects: %02d" (0xf029).
+// "Connects: %02d" (0xf029).
+// Retail: 0x00412270
 void CMainFrame::OnUpdateConnects(CCmdUI* cmdUI)
 {
 	CString format;
@@ -228,7 +231,8 @@ void CMainFrame::OnUpdateConnects(CCmdUI* cmdUI)
 	cmdUI->SetText(text);
 }
 
-// .text:00412300 — "%03.2f kbp/s" (0xf02a).
+// "%03.2f kbp/s" (0xf02a).
+// Retail: 0x00412300
 void CMainFrame::OnUpdateThroughput(CCmdUI* cmdUI)
 {
 	CString format;
@@ -238,7 +242,8 @@ void CMainFrame::OnUpdateThroughput(CCmdUI* cmdUI)
 	cmdUI->SetText(text);
 }
 
-// .text:004123a0 — "PktOut: %05d" (0xf02b).
+// "PktOut: %05d" (0xf02b).
+// Retail: 0x004123a0
 void CMainFrame::OnUpdatePacketsOut(CCmdUI* cmdUI)
 {
 	CString format;
@@ -248,7 +253,8 @@ void CMainFrame::OnUpdatePacketsOut(CCmdUI* cmdUI)
 	cmdUI->SetText(text);
 }
 
-// .text:00412430 — "PktIn: %05d" (0xf02c).
+// "PktIn: %05d" (0xf02c).
+// Retail: 0x00412430
 void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 {
 	CString format;
@@ -258,9 +264,10 @@ void CMainFrame::OnUpdatePacketsIn(CCmdUI* cmdUI)
 	cmdUI->SetText(text);
 }
 
-// .text:004124c0 — the uptime pane: "%D:%H:%M:%S" since the frame was built. Retail measures
+// The uptime pane: "%D:%H:%M:%S" since the frame was built. Retail measures
 // the text in the status bar's font and widens pane 0 (not the uptime pane) to that width
 // with SBPS_STRETCH added.
+// Retail: 0x004124c0
 void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 {
 	CString uptime("00:00:00:00");
@@ -295,9 +302,10 @@ void CMainFrame::OnUpdateUptime(CCmdUI* cmdUI)
 	cmdUI->Enable(TRUE);
 }
 
-// .text:00412670 — timer 0x111 (1 s): samples RemoteClient's per-client counters, sums them,
+// Timer 0x111 (1 s): samples RemoteClient's per-client counters, sums them,
 // appends a CSV row to the bandwidth log and computes the throughput. With no client, or more
 // than 16, the sample stops early and the message is not passed on.
+// Retail: 0x00412670
 void CMainFrame::OnTimer(UINT_PTR idEvent)
 {
 	if (idEvent == BANDWIDTH_SAMPLE_TIMER_ID)
@@ -370,7 +378,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 	Default();
 }
 
-// .text:004128b0
+// Retail: 0x004128b0
 void CMainFrame::OpenBandwidthLog(const char* path)
 {
 	if (m_BandwidthLog != NULL)
@@ -396,7 +404,7 @@ void CMainFrame::OpenBandwidthLog(const char* path)
 	fprintf(m_BandwidthLog, "\n");
 }
 
-// .text:00412950
+// Retail: 0x00412950
 void CMainFrame::CloseBandwidthLog()
 {
 	if (m_BandwidthLog != NULL)
@@ -418,7 +426,7 @@ void WriteServerTrafficPanesNotice()
 	}
 }
 
-// .text:00412980
+// Retail: 0x00412980
 void CMainFrame::OnClose()
 {
 	g_App->WaitForStartupThread();

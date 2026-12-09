@@ -6,14 +6,14 @@
 #include "SystemInfo.h"
 #include "SystemZoneEnumerator.h"
 
-#include "NPCs/Cargo.h"              // GetHostileFactionShares (TU44 FUN_06f35190)
+#include "NPCs/Cargo.h"
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
-#include "Encounters/Formations.h"   // SetMatrixIdentity, FindFormation
-#include "NPCs/FactionProps.h"       // GetFactionProps (TU48 FUN_06f50650)
-#include "SpaceSupport/SpacePop.h"   // CollectSpacePopZones, g_SpacePopControllerID
-#include "Encounters/RandomEncounters.h" // CRandEncTLParams, CreateRandEncParamsByType (TU31 FUN_06efb8e0)
-#include "Core/ContentRef.h"         // RefHandle (FUN_06f28e10)
+#include "Encounters/Formations.h"
+#include "NPCs/FactionProps.h"
+#include "SpaceSupport/SpacePop.h"
+#include "Encounters/RandomEncounters.h"
+#include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Server/Pub.h"
 
@@ -44,7 +44,7 @@ TradeLane::TradeLane()
     Placement.translation = {0.0f, 0.0f, 0.0f};
 }
 
-// FUN_06f77e00.
+// Retail: 0x06f77e00
 bool CSystemInfo::FindTradeLaneByRing(unsigned int const* ringID, TradeLane** outLane)
 {
     std::map<unsigned int, TradeLane*>::iterator it = m_TradeLaneByRing.find(*ringID);
@@ -57,7 +57,8 @@ bool CSystemInfo::FindTradeLaneByRing(unsigned int const* ringID, TradeLane** ou
     return true;
 }
 
-// FUN_06f77bd0; the vector operator= is inlined.
+// The vector operator= is inlined.
+// Retail: 0x06f77bd0
 bool CSystemInfo::GetTradeLaneRingsByRing(unsigned int const* ringID,
                                           std::vector<TradeLaneRing>* outRings)
 {
@@ -89,7 +90,7 @@ namespace
         Matrix orientation;
         pub::SpaceObj::GetLocation(ringID, position, orientation);
         TradeLaneRing ring;
-        SetRingPlacement(&ring.Placement, &orientation);                    // FUN_06f778b0
+        SetRingPlacement(&ring.Placement, &orientation);
         ring.ObjectID = ringID;
         ring.Position = position;
         ring.Reputation = 0xffffffff;
@@ -97,7 +98,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f77090.
+// Retail: 0x06f77090
 int CSystemInfo::RebuildTradeLanes()
 {
     m_TradeLanes.clear();
@@ -192,7 +193,7 @@ int CSystemInfo::RebuildTradeLanes()
 
             TradeLaneRingCandidates found;
             found.RingIndex = (int)ringIndex;
-            CollectRingCandidates(&ring, &ring.Position, &affiliation, &found);   // FUN_06f778e0
+            CollectRingCandidates(&ring, &ring.Position, &affiliation, &found);
 
             // The ring's largest weight, then the lane's; NaN never replaces.
             float ringMax = 0.0f;
@@ -218,7 +219,7 @@ int CSystemInfo::RebuildTradeLanes()
     return (int)m_TradeLanes.size();
 }
 
-// FUN_06f778e0.
+// Retail: 0x06f778e0
 void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector const* position,
                                         unsigned int const* affiliation,
                                         TradeLaneRingCandidates* out)
@@ -230,11 +231,11 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
     for (int row = 0; row < 3; ++row)
     {
         for (int column = 0; column < 3; ++column)
-            placement.Orientation.e[row][column] = row == column ? 1.0f : 0.0f;   // FUN_06efc7a0
+            placement.Orientation.e[row][column] = row == column ? 1.0f : 0.0f;
     }
     placement.Position = *position;
     bool blocked;
-    CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);  // FUN_06f5b000
+    CollectSpacePopZones(this, &placement, &atShip, &nearObject, &ahead, &blocked);
 
     // The zones at the ring, then the near ones. Retail keeps a running maximum that is
     // never read.
@@ -249,10 +250,10 @@ void CSystemInfo::CollectRingCandidates(TradeLaneRing const* /*Ring*/, Vector co
             float hostileFrom;
             float hostileTo;
             GetHostileFactionShares(zone->GetPopulationFactions(), affiliation, &hostileFrom,
-                                    &hostileTo);                           // FUN_06fa7fb0 / FUN_06f35190
+                                    &hostileTo);
             if (!(hostileTo > 0.0f))
                 continue;
-            float const weight = zone->GetTradelaneAttack();                // FUN_06fa7fd0
+            float const weight = zone->GetTradelaneAttack();
             if (weight > 0.0f)
                 out->Candidates.insert(out->Candidates.end(), 1,
                                        std::pair<SystemZone*, float>(zone, weight));
@@ -273,13 +274,13 @@ namespace
                  source.Items.begin();
              it != source.Items.end(); ++it)
         {
-            if ((GetFactionFeelingMask(it->first, affiliation) & FEELING_HOSTILE) != 0)   // FUN_06f350f0
+            if ((GetFactionFeelingMask(it->first, affiliation) & FEELING_HOSTILE) != 0)
                 out->Items.push_back(*it);
         }
     }
 } // namespace
 
-// FUN_06f782e0.
+// Retail: 0x06f782e0
 void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const* direction,
                                        int entryIndex, TradeLane** lane)
 {
@@ -377,7 +378,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     // A "TLParams" object (type 3); the result is not tested. The ref holder releases through
     // FUN_06f28e10.
     RefHandle<CRandEncParams> params;
-    CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.Pointer);                          // FUN_06efb8e0
+    CreateRandEncParamsByType(RAND_ENC_PARAMS_TL, &params.Pointer);
     CRandEncTLParams* attack = static_cast<CRandEncTLParams*>(params.Pointer);
 
     attack->TargetTradelane = ring.ObjectID;
@@ -398,7 +399,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     position.Weight = 80.0f;
     attack->Positions.push_back(position);
     attack->FormationsToSpawn = 1;
-    attack->ControllerID = g_SpacePopControllerID;                           // DAT_06fd0e64
+    attack->ControllerID = g_SpacePopControllerID;
 
     // Per formation to spawn, the encounter formation as a formation line: formation_by_class
     // through the faction's formations (GetFormation FUN_06f4f3d0, result ignored), else
@@ -412,7 +413,7 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
                                                                &entry.Nickname.ID);
         else
             entry.Nickname.ID = formation->Formation.ID;
-        entry.FormationArch = FindFormation(&entry.Nickname.ID);                // FUN_06efd1a0
+        entry.FormationArch = FindFormation(&entry.Nickname.ID);
         entry.MinCount = 0;
         entry.MaxCount = 0;
         for (std::vector<EncounterShip>::const_iterator line = formation->Ships.begin();
@@ -437,7 +438,8 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     attack->Spawn(false);
 }
 
-// FUN_06f78110. Retail reads the head node's value for an unknown ring.
+// Retail reads the head node's value for an unknown ring.
+// Retail: 0x06f78110
 void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direction,
                                    unsigned int const* shipID)
 {
@@ -448,7 +450,7 @@ void CSystemInfo::AddTradeLaneShip(unsigned int const* ringID, int const* direct
         theLane->BackwardShips.push_back(*shipID);
 }
 
-// FUN_06f78dd0.
+// Retail: 0x06f78dd0
 void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int const* ringID)
 {
     // The ring's lane, else the first. Retail reads the find result without testing it; the
@@ -490,19 +492,19 @@ void CSystemInfo::RemoveTradeLaneShip(unsigned int const* shipID, unsigned int c
     }
 }
 
-// FUN_06f78ee0.
+// Retail: 0x06f78ee0
 std::vector<CContentPlayerState*>* CSystemInfo::GetPlayers()
 {
     return &m_Players;
 }
 
-// FUN_06f767c0.
+// Retail: 0x06f767c0
 std::vector<TradeLane>* CSystemInfo::GetTradeLanes()
 {
     return &m_TradeLanes;
 }
 
-// FUN_06f767d0.
+// Retail: 0x06f767d0
 void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
                                      std::vector<TradeLane*>* out)
 {
@@ -547,7 +549,8 @@ void CSystemInfo::FindTradeLanesNear(Vector const* position, float radius,
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f792c0: both ring lists non-empty and their first rings have the same id.
+    // Both ring lists non-empty and their first rings have the same id.
+    // Retail: 0x06f792c0
     bool SameFirstRing(std::vector<TradeLaneRing> const& list, TradeLane const& lane)
     {
         if (list.empty() || lane.Rings.empty())
@@ -556,7 +559,7 @@ namespace
     }
 } // namespace
 
-// FUN_06f76970.
+// Retail: 0x06f76970
 void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radius,
                                              std::vector<std::vector<TradeLaneRing>>* out)
 {
@@ -593,7 +596,7 @@ void CSystemInfo::FindTradeLaneRingListsNear(Vector const* position, float radiu
     }
 }
 
-// FUN_06f76b10.
+// Retail: 0x06f76b10
 int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* rings)
 {
     m_TradeLanes.clear();
@@ -659,7 +662,7 @@ int CSystemInfo::BuildTradeLanes(std::map<unsigned int, TradeLaneRingInfo>* ring
     return (int)m_TradeLanes.size();
 }
 
-// FUN_06f77b40.
+// Retail: 0x06f77b40
 int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
                                        unsigned int const* secondRing)
 {
@@ -678,7 +681,7 @@ int CSystemInfo::GetTradeLaneRingOrder(unsigned int const* firstRing,
     return secondIndex == firstIndex + 1 ? 1 : -1;
 }
 
-// FUN_06f77e70.
+// Retail: 0x06f77e70
 bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* ringID,
                                       Vector const* position, float* outDistance)
 {
@@ -696,7 +699,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
         Vector shipPosition;
         Matrix orientation;
         pub::SpaceObj::GetLocation(*ship, shipPosition, orientation);
-        float const dx = position->x - shipPosition.x;                              // FUN_06eb7810
+        float const dx = position->x - shipPosition.x;
         float const dy = position->y - shipPosition.y;
         float const dz = position->z - shipPosition.z;
         double const distanceSq = ((double)dz * dz + (double)dy * dy) +
@@ -711,7 +714,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
 
     float const distance = (float)std::sqrt((double)nearest);
     *outDistance = distance;
-    float const ax = position->x - nearestPosition.x;                               // FUN_06eb7810
+    float const ax = position->x - nearestPosition.x;
     float const ay = position->y - nearestPosition.y;
     float const az = position->z - nearestPosition.z;
     // The lane's z axis: the third column of its placement.
@@ -735,7 +738,7 @@ bool CSystemInfo::GetLaneShipDistance(int const* direction, unsigned int const* 
     return true;
 }
 
-// FUN_06f78070.
+// Retail: 0x06f78070
 double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int const* ringID)
 {
     // The find is not tested, as retail.
@@ -743,8 +746,8 @@ double CSystemInfo::GetTimeSinceLaneLeave(int const* direction, unsigned int con
     float const leaveTime =
         *direction == 1 ? theLane->LastForwardLeaveTime : theLane->LastBackwardLeaveTime;
     if (leaveTime == -1.0f)
-        return -1.0f;                                                               // DAT_06fb5e84
-    return GetContentGameTime() - leaveTime;                                        // FUN_06efec10
+        return -1.0f;
+    return GetContentGameTime() - leaveTime;
 }
 
 // FUN_06f67050, also inlined in FUN_06f62120, FUN_06f62290 and FUN_06f62440. The original

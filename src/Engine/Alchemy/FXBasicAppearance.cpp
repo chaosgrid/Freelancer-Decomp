@@ -113,14 +113,16 @@ namespace AlchemyImpl
         AdoptBillboardSet(&BuildBasicDescriptorRamps);
     }
 
-    // LAB_06219520: outer +0xf0 is the node's own live-instance count; four vertices each.
+    // Outer +0xf0 is the node's own live-instance count; four vertices each.
+    // Retail: 0x06219520
     Genresult DACOM_API CFXBasicAppearance::GetQueuedVertCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount << 2;
         return GR_OK;
     }
 
-    // LAB_06219540: six indices per particle.
+    // Six indices per particle.
+    // Retail: 0x06219540
     Genresult DACOM_API CFXBasicAppearance::GetQueuedIndexCount(unsigned long* out)
     {
         *out = m_LiveInstanceCount * 6;

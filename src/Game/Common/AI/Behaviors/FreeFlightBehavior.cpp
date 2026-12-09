@@ -9,8 +9,9 @@
 #include "FreeFlightBehavior.h"
 #include "Common/SystemManager.h"  // SystemManager::Thrust (ThrustManager::AutoAvoidance)
 
-// FUN_062c6d10. m_Flag3fc is not written by retail; it is value-initialised here and OnEngage
+// m_Flag3fc is not written by retail; it is value-initialised here and OnEngage
 // clears it before anything could read it.
+// Retail: 0x062c6d10
 CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
     : CGotoBehavior(inTypeID)
     , m_Flag3fc(0)
@@ -23,21 +24,21 @@ CFreeFlightBehavior::~CFreeFlightBehavior()
 {
 }
 
-// Slot 3, FUN_062c6ee0.
+// Retail: 0x062c6ee0
 void CFreeFlightBehavior::OnEngage()
 {
     CBehavior::OnEngage();
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     m_CruiseRangePending = 1;
     m_Flag3fc = 0;
-    m_Move.SetMaxThrustBearing(3.14159274f);                             // 0x40490fdb
+    m_Move.SetMaxThrustBearing(3.14159274f);
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);
-    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);                                       // FUN_062d88b0
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
     // The lock value is ThrustManager::AutoAvoidance, read through the ICF fold named
     // EquipDesc::get_temporary.
     SystemManager* const sys = m_SysMgr;
-    SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);                   // FUN_062d21d0
+    SetAvoidanceAllowed(sys->Thrust.AutoAvoidance, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_GotoKind = GOTO_KIND_POINT;
     m_SteerAxisSet = 1;
     m_SteerAxis.x = 0.0f;
@@ -60,7 +61,8 @@ void CFreeFlightBehavior::OnEngage()
     m_Destination.z = 1000000.0f;
 }
 
-// Slot 4, LAB_062c6fc0: jumps to Behavior's slot 4, bypassing GotoBehavior::OnDisengage.
+// Jumps to Behavior's slot 4, bypassing GotoBehavior::OnDisengage.
+// Retail: 0x062c6fc0
 void CFreeFlightBehavior::OnDisengage()
 {
     CBehavior::OnDisengage();
@@ -86,7 +88,7 @@ bool CFreeFlightBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
     return true;
 }
 
-// Slot 15, LAB_062c7000.
+// Retail: 0x062c7000
 void CFreeFlightBehavior::EngageEngine(bool on)
 {
     m_UserEngineOn = on ? 1 : 0;

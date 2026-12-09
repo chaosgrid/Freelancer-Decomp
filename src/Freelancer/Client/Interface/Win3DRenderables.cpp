@@ -26,8 +26,8 @@ int g_DrawCallCount = 0;
 static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
 
 // Static initializers LAB_005a28c0 / LAB_005a2900.
-ImmedBatcher g_ImmedBatchA; // DAT_0067dd90
-ImmedBatcher g_ImmedBatchB; // DAT_0067dd68
+ImmedBatcher g_ImmedBatchA;
+ImmedBatcher g_ImmedBatchB;
 
 void ImmedBatcher::Rewind()
 {
@@ -51,9 +51,9 @@ namespace
         return DALib::g_Pipeline;
     }
 
+    // Retail: 0x005a29b0
     void ResetImmedBatchDirty()
     {
-        // FUN_005a29b0
         if (g_ImmedBatchA.IsDirty())
             g_ImmedBatchA.Rewind();
         if (!g_ImmedBatchB.IsDirty())
@@ -97,16 +97,16 @@ namespace
         }
     };
 
+    // Retail: 0x005a2a20
     void FlushImmedBatchers()
     {
-        // FUN_005a2a20
         g_ImmedBatchA.Flush();
         g_ImmedBatchB.Flush();
     }
 
 } // namespace
 
-// FUN_005a2ee0 (thiscall).
+// Retail: 0x005a2ee0
 void ImmedBatcher::Flush()
 {
     // The dirty byte is raised before the empty test.
@@ -184,8 +184,9 @@ void ImmedBatcher::Flush()
     }
 }
 
-// FUN_005a2df0 (thiscall). The cursors are left to the reset; the query results are not
+// The cursors are left to the reset; the query results are not
 // read.
+// Retail: 0x005a2df0
 void ImmedBatcher::Create()
 {
     m_VertBase = static_cast<ImmedVertex*>(operator new(0xc00 * sizeof(ImmedVertex)));
@@ -202,7 +203,7 @@ void ImmedBatcher::Create()
         DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&m_Draw));
 }
 
-// FUN_005a2e80 (thiscall).
+// Retail: 0x005a2e80
 void ImmedBatcher::Destroy()
 {
     if (m_VertBase != nullptr)
@@ -232,11 +233,13 @@ void ImmedBatcher::Destroy()
     }
 }
 
+// Retail: 0x005a29b0
 void Win3DImmedBatchReset()
 {
     ResetImmedBatchDirty();
 }
 
+// Retail: 0x005a2a20
 void Win3DImmedBatchFlushAll()
 {
     FlushImmedBatchers();
@@ -295,25 +298,25 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     }
 }
 
+// Retail: 0x005a2970
 void Win3DImmedBatchCreateAll()
 {
-    // FUN_005a2970
     g_ImmedBatchA.Create();
     g_ImmedBatchB.Create();
     g_ImmedBatchB.SetOrtho(1);
 }
 
+// Retail: 0x005a2990
 void Win3DImmedBatchDestroyAll()
 {
-    // FUN_005a2990
     g_ImmedBatchA.Destroy();
     g_ImmedBatchB.Destroy();
 }
 
+// Retail: 0x005a2940
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
                         unsigned long edgeColor, float width)
 {
-    // FUN_005a2940
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 

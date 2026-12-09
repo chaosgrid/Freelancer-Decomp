@@ -9,7 +9,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "AI/Ideas/Idea.h"  // BaseIdea (TickSubObject / ReleaseSubObject)
+#include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 
@@ -113,17 +113,17 @@ public:
     int OnUpdate() override { return Update(); }
 
     // Slots 3/4/5/10 as overrides. Slot 5 is `RET 4`: the float argument is ignored.
-    void OnEngage() override { Engage(); }                        // 3 +0x0c FUN_062cd830
-    void OnDisengage() override { Disengage(); }                     // 4 +0x10 FUN_062cd8b0
-    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }   // 5 +0x14 LAB_062cd910
-    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override                       // 10 +0x28 FUN_062cdf30
+    void OnEngage() override { Engage(); }
+    void OnDisengage() override { Disengage(); }
+    int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
+    bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override
     { return ApplyDirective(static_cast<pub::AI::CDirectiveLaunchOp const*>(directiveOp)); }
 
 private:
     // .text:062cd838-062cd846 / 062cd980-062cd98c: `ECX=[this+0x18]; CALL [[ECX]+8]` (IObjDB::
     // GetZoneDB, a Universe::ISystem*), then `CALL [[EAX]+0]` (ISystem slot 0, the system id).
     unsigned FetchSystemID() const;
-    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // FUN_062e74a0, ApplyDirective()'s own lookup
+    static IObjRW* FindLaunchObject(SystemManager* sysMgr, pub::AI::CDirectiveLaunchOp const* op); // ApplyDirective()'s own lookup
 
     // ---- Update() (slot 7) payload helpers. SysMgr is the SystemManager. ----
 
@@ -180,10 +180,10 @@ public:
     // ------------------------------------------------------------------
 
 private:
-    CMoveIdea m_Move;    // +0x2c, ends +0xa4.
-    CFaceIdea m_Face;    // +0xa4, ends +0x164.
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
 
-    LaunchState m_LaunchState;   // +0x164.
+    LaunchState m_LaunchState;
     BaseWatcher m_TargetWatcher;     // +0x168 (ends +0x170). Zeroed by ctor; cleared by dtor. The
                                  // launch target.
     unsigned m_SystemID; // +0x170. Engage(): m_ObjectDB->GetZoneDB()->GetId() (the current

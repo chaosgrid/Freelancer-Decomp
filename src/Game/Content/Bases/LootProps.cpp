@@ -1,7 +1,7 @@
 // Loot property loaders and lookups declared in LootProps.h. The bar and vendor mission offer
 // builders are in MissionVendorOffers.cpp.
 //
-// Retail: Content.dll, TU35 (06f03fa0-06f056d0).
+// Retail: Content.dll.
 
 #include "LootProps.h"
 #include "Core/StaticIDs.h"   // TU35 static IDs 06f03fa0..06f04180

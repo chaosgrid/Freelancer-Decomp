@@ -19,10 +19,9 @@
 // DAT_00679bc0. Zero-initialised like retail's .bss copy; FUN_005621a0 fills it.
 // (The definition is in Window.cpp.)
 
-// DAT_0067ecbc.
 bool g_FpExceptionTrap = false;
 
-// FUN_00417c50.
+// Retail: 0x00417c50
 unsigned CopyBoundedString(char* dest, unsigned capacity, const char* src)
 {
     if (src == nullptr)

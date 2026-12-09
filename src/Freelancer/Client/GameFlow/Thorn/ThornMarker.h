@@ -16,21 +16,21 @@
 
 struct CThornMarker : CThornComponent
 {
-    // FUN_00453690 (thiscall, RET 0xc) -- base ctor, Pos 0, Orient identity.
+    // Base ctor, Pos 0, Orient identity.
     CThornMarker(Csys const& scriptFrame, GFScript* inOwner, ThornEntitySnap const* desc);
 
     // ICompoundControl (0x005cd908 / 0x005cd90c)
     Genresult DACOM_API SetTransform(const Transform* transform12) override; // 11 LAB_004537d0
-    Genresult DACOM_API GetTransform(Transform* outTransform12) override;    // 12 LAB_004538b0
+    Genresult DACOM_API GetTransform(Transform* outTransform12) override;
 
     // IGeoTransformControl (0x005cd87c..0x005cd888)
     Genresult DACOM_API SetPosition(const Vector* position) override;           // 3  LAB_00453750
-    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;         // 4  LAB_00453790
-    Genresult DACOM_API GetPosition(Vector* outPosition) override;        // 5  LAB_00453830
-    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;      // 6  LAB_00453870
+    Genresult DACOM_API SetOrientation(const Matrix* orient9) override;
+    Genresult DACOM_API GetPosition(Vector* outPosition) override;
+    Genresult DACOM_API GetOrientation(Matrix* outOrient9) override;
 
     // identity tail
-    InstanceIndex GetEngineInstance() override;                                  // 17 FUN_00450870
+    InstanceIndex GetEngineInstance() override;
 
 private:
     Csys m_World; // +0x6c the marker in world space (position +0x6c, orientation +0x78)
@@ -38,7 +38,7 @@ private:
 
 struct CThornMarkerReference : CThornReference
 {
-    // FUN_00453910 (thiscall, RET 0xc) -- base ctor, +0x6c = 0.
+    // Base ctor, +0x6c = 0.
     CThornMarkerReference(Csys const& scriptFrame, GFScript* inOwner,
                           ThornEntitySnap const* desc);
 

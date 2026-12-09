@@ -23,7 +23,7 @@
 // byte layout (see PageOptions.h), so the members keep only the order. +0xe8..+0xf3 are never
 // accessed and are not held.
 
-#include "Common/RenderDisplayList.h" // RenderDisplayList
+#include "Common/RenderDisplayList.h"
 #include "Interface/UIPage/UIPage.h"
 #include "Interface/UIPage/UIPageDesc.h"
 
@@ -57,43 +57,35 @@ public:
     // FUN_0055fea0 (RET 4) -- Selection = &DAT_0067bcf8 (SCreateCharacterInfo, then its faction
     // index at +0x40).
     explicit CPageCharacterCreate(CreateCharacterInfo* newSelection);
-    // FUN_005600c0.
     ~CPageCharacterCreate() override;
 
-    // slot 9 FUN_00560310 (RET 8).
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 10 FUN_005602f0.
     void Destroy() override;
-    // slot 11 LAB_00561790.
     void Update() override;
     // slot 13 FUN_00566500 -- JMP FUN_0059e5c0 (Win3D's sorted children).
     void Draw() override;
-    // slot 19 LAB_00561730 (RET 4).
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // slot 23 LAB_00561630 (RET 0xc).
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
     // Event::Handler face (+0x80) slot 0 LAB_00561700 (RET 4).
     bool OnEvent(unsigned msgID) override;
 
-    // FUN_005602a0.
     int GetResult() const;
-    // FUN_005602b0 (RET 4) -- the descriptor loaded from FullPath; on success Create(0, 0),
+    // The descriptor loaded from FullPath; on success Create(0, 0),
     // whose result is not tested, and true.
     bool Load(char const* fullPath);
-    // FUN_005602e0.
     bool HasResult() const;
 
 private:
-    UIPageDesc m_Desc;                    // +0x8c
+    UIPageDesc m_Desc;
     int m_Result;                          // +0xb4 -- the next IntroFocus state (5 / 8)
-    CreateCharacterInfo* m_Selection;     // +0xb8 -- &DAT_0067bcf8
+    CreateCharacterInfo* m_Selection;
     int* m_SelectionFactionIndex;          // +0xbc -- &DAT_0067bd38; no reader in CharCreate.cpp
     RenderDisplayList m_BackText;          // +0xc0 -- IDS 0x60029, Back's text
     // +0xcc -- IDS 0x60028 "Select Another Account"; loaded, never referenced
     RenderDisplayList m_SelectAnotherAccountText;
     double m_SlideT;                       // +0xd8 -- Create -1.0, 0..2 in; Leave 0, down to -0.9
-    unsigned char m_Leaving;              // +0xe0
-    CharacterCreateLeave m_LeaveDirection; // +0xe4
+    unsigned char m_Leaving;
+    CharacterCreateLeave m_LeaveDirection;
     Vector m_DataFrameHome;                // +0xf4 -- m_DataFrame's position at Create
     CUIWinObject* m_DataFrame;              // +0x100 -- "m_DataFrame"
     CUIWinDeform* m_BaseCostume;            // +0x104 -- "BaseCostume"
@@ -114,13 +106,13 @@ private:
     RenderDisplayList m_TitleText;         // +0x174 -- IDS 0x60034
 
 private:
-    // FUN_00560c00 (RET 4) -- the name box and m_StartingDesc from the pick; with bWithCostume the
+    // The name box and m_StartingDesc from the pick; with bWithCostume the
     // pilot's body on BaseCostume, settled for 0.1 s and posed.
     void ShowSelection(bool withCostume);
-    // FUN_00561560 -- the typed name into the pick ("higeneko" becomes its hiragana), then
+    // The typed name into the pick ("higeneko" becomes its hiragana), then
     // CLoginMgr::CreateNewCharacter and the leave.
     void Confirm();
-    // FUN_00561b20 -- start the leave slide.
+    // Start the leave slide.
     void BeginLeave();
     // The name read-back retail inlines in ProcessMessage and Confirm: GetText into the pick's
     // Name (0x18 chars), and the easter egg.
@@ -130,5 +122,4 @@ private:
     CPageCharacterCreate& operator=(CPageCharacterCreate const&) = delete;
 };
 
-// DAT_0067a890.
 CPageCharacterCreate& GetPageCharacterCreate();

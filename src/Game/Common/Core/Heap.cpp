@@ -14,15 +14,14 @@
 // Heap
 // ============================================================================
 
+// Retail: 0x062ad450
 Heap::Heap(unsigned int elementSize, int maxFreeCount)
     : m_ElementSize(elementSize), m_FreeList(nullptr), m_MaxFreeCount(maxFreeCount), m_CurrentFreeCount(0)
 {
-    // RVA 0x4d450.
 }
 
 void* Heap::Malloc()
 {
-    // RVA 0xae580.
     if (m_FreeList != nullptr)
     {
         FreeBlock* block = m_FreeList;
@@ -53,7 +52,6 @@ void Heap::Free(void* ptr)
 
 void Heap::Shrink()
 {
-    // RVA 0xae600.
     FreeBlock* node = m_FreeList;
     while (node != nullptr)
     {

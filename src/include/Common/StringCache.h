@@ -6,7 +6,7 @@
 
 COMMON_API char const* __cdecl StringIndex(char const* text, unsigned int index);
 COMMON_API double __cdecl ParseNumber(char const* text);
-// 0x06333ca0. Returns a pointer into Common's static StringCache pool: never null,
+// Returns a pointer into Common's static StringCache pool: never null,
 // never freed or moved (null / "" -> the shared empty string; bTemporary == false interns
 // case-insensitively, so equal names share one pointer).
 COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
@@ -16,12 +16,12 @@ COMMON_API char* __cdecl StringAlloc(char const* text, bool temporary);
 // bytes the game's own data and each client put into the pool.
 COMMON_API void __cdecl StringCacheSetSource(unsigned int clientID);
 
-// 0x0631bee0, ?ValueNum@@YANPBDI@Z. Field Index of a comma-separated value,
+// ?ValueNum@@YANPBDI@Z. Field Index of a comma-separated value,
 // run through the CRT atof -- NOT through ParseNumber, so no 0x / base-N / char-literal
 // handling here.
 COMMON_API double __cdecl ValueNum(char const* text, unsigned int index);
 
-// 0x06333c70, ?StringShutdown@@YAXXZ. Retail tears down the StringCache pool.
+// ?StringShutdown@@YAXXZ. Retail tears down the StringCache pool.
 COMMON_API void __cdecl StringShutdown();
 
 // Retail ILoadingScreen (PAVILoadingScreen). Slot 0 = thiscall, no extra args
@@ -34,7 +34,7 @@ class ILoadingScreen
 {
 public:
     virtual void Refresh() = 0;
-    virtual void Start() = 0;   // +0x04
+    virtual void Start() = 0;
 };
 
 COMMON_API void __cdecl RegisterLoadingScreen(ILoadingScreen* screen);

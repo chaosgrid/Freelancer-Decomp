@@ -12,7 +12,7 @@
 #include "Common/PhySys.h"
 #include "Common/FLIDMaker.h"
 #include "Server/PlayerData.h"
-#include "SaveGame.h" // Server_AccountDirName / Server_GetAccountsRoot (FUN_06d49f60)
+#include "SaveGame.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Universe.h"
@@ -164,6 +164,7 @@ unsigned int Server_AccountCRC(unsigned char const* bytes, unsigned int byteCoun
 }
 
 // Declared in SaveGame.h.
+// Retail: 0x06d46370
 void Server_AccountDirName(char* out, wchar_t const* accountName) {
     // No null check in retail.
     unsigned int const length = (unsigned int)wcslen(accountName);
@@ -441,8 +442,9 @@ PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
     return *this;
 }
 
-// FUN_06d18880 -- the UNDOCK: BaseDB::ExitLocation / UnloadBase, then CurrentBase and
+// The UNDOCK: BaseDB::ExitLocation / UnloadBase, then CurrentBase and
 // CurrentLocation zeroed on both paths.
+// Retail: 0x06d18880
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID) {
     if ((slot.CurrentBase & 0x3fffffff) != 0) {
         if ((slot.CurrentLocation & 0x3fffffff) != 0) {
@@ -478,6 +480,7 @@ bool PlayerDB::IsValid(const unsigned int& id) {
 
 // PlayerDB::is_valid_ship_owner -- retail RVA 0x1A40, ordinal 496: the FIRST argument is
 // the player id, the SECOND the ship flid.
+// Retail: 0x06ce1a40
 bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) {
     if (!IsValid(playerID)) return false;
     return m_PlayerArray[playerID - 1].ShipObjectID == shipFlid;
@@ -1296,8 +1299,9 @@ unsigned char PlayerDB::LoadUserData(const LoginInfo& info, unsigned int session
 // Helpers local to this file.
 namespace
 {
-    // Retail FUN_06d53b60: the FDUMP flags word ((Category << 4) with the level in the low
+    // The FDUMP flags word ((Category << 4) with the level in the low
     // nibble).
+    // Retail: 0x06d53b60
     int PlayerDB_MakeDumpFlags(int category, unsigned int level) {
         unsigned int const high = (unsigned int)category << 4;
         return (int)(((high ^ level) & 0xf) ^ high);
@@ -1336,8 +1340,8 @@ bool PlayerDB::CreateRestartFile(const char* accountDir) {
             templateObject.CloseFile();
             templateObject.File = fopen(templatePath, "rb");
             if (templateObject.File != nullptr) {
-                templateObject.ReadTail(4);                                       // FUN_06d48960
-                templateObject.Encode();                                          // FUN_06d48b60
+                templateObject.ReadTail(4);
+                templateObject.Encode();
             }
         } else if (magic == 0x47534c46) {                                  // "FLSG"
             goto TemplateFailed;
@@ -1399,7 +1403,7 @@ TemplateFailed:
     g_Fdump(PlayerDB_MakeDumpFlags(0x10000, 2),
           "%s(%d) : *** WARNING: Failed to open '%s' for reading.\n",
           sourceFile, 0x1565, templatePath);
-    save.Close();                                                           // FUN_06d4eb00
+    save.Close();
     remove(restartPath);
     return result;
 }

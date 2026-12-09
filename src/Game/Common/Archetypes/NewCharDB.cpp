@@ -249,21 +249,21 @@ bool NewChar::CDatabase::ForEachFaction(bool(__cdecl* callback)(unsigned, NewCha
     return true;
 }
 
+// Retail: 0x06314910
 bool NewChar::CDatabase::RemovePilot(unsigned nicknameID)
 {
-    // FUN_06314910 (slot 12).
     return m_Pilots.erase(nicknameID) != 0;
 }
 
+// Retail: 0x063148b0
 bool NewChar::CDatabase::RemovePackage(unsigned nicknameID)
 {
-    // FUN_063148b0 (slot 11).
     return m_Packages.erase(nicknameID) != 0;
 }
 
+// Retail: 0x06314850
 bool NewChar::CDatabase::RemoveFaction(unsigned nicknameID)
 {
-    // LAB_06314850 (slot 10).
     return m_Factions.erase(nicknameID) != 0;
 }
 
@@ -305,15 +305,15 @@ bool NewChar::CDatabase::InsertPilot(NewCharPilot const& pilot)
     return true;
 }
 
+// Retail: 0x06314970
 bool NewChar::CDatabase::RemoveExtra(unsigned id)
 {
-    // FUN_06314970 (slot 13).
     return m_Extras.erase(id) != 0;
 }
 
+// Retail: 0x06313f00
 NewCharExtra const* NewChar::CDatabase::FindExtra(unsigned id) const
 {
-    // LAB_06313f00 (slot 3).
     std::map<unsigned, NewCharExtra>::const_iterator it = m_Extras.find(id);
     if (it == m_Extras.end())
         return nullptr;

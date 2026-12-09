@@ -50,7 +50,7 @@ namespace AlchemyImpl
 
         // FUN_0623ec90 (thiscall): takes a node off the free chain, returns its item or null.
         void* AllocItem();
-        // FUN_0623ecf0 (thiscall, RET 4): gives the item's node back to the free chain.
+        // Gives the item's node back to the free chain.
         void FreeItem(void* item);
         // FUN_0623eb40 (thiscall): frees the item and node buffers and zeroes the pool (the
         // original also unlinks every node first; see the definition).

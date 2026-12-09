@@ -4,7 +4,7 @@
 // slot 0 HandleMessage (LAB_06eb4ba0) and slot 1 the deleting dtor (FUN_06eb4b30).
 // Declarations are in BaseSupport.h.
 //
-// Retail: Content.dll, TU19 (06eb3ec0-06eb6c00).
+// Retail: Content.dll.
 
 // 06eb3ec0-06eb40a0: TU19's own 16 static-ID initializers (DAT_06fcef70..DAT_06fcef34),
 // before g_NewsItems (LAB_06eb4440, _initterm 06fcd548) and g_BaseVisits (LAB_06eb54a0,
@@ -16,9 +16,9 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "Core/ContentStageNames.h"
-#include "GenericScripts.h"     // StartBarCharacterScript (FUN_06f00b60)
-#include "MissionVendorOffers.h" // BuildMissionVendorOffers / ClearMissionVendorOffers (TU35)
-#include "BasePop.h"                // BasePopHasPlayer (FUN_06eb3390)
+#include "GenericScripts.h"
+#include "MissionVendorOffers.h"
+#include "BasePop.h"
 #include "RandomMissions/RandomMission.h"      // CRandomMissionLoader::CanAccept / Release
 #include "Common/INIReader.h"
 #include "Server/Pub.h"
@@ -160,7 +160,7 @@ void __cdecl LoadNewsItems(INIReader* reader)
         {
             NewsItem item;
             LoadNewsItemValues(reader, &item);
-            g_NewsItems.insert(g_NewsItems.end(), 1, item);                      // FUN_06eb6240
+            g_NewsItems.insert(g_NewsItems.end(), 1, item);
         }
     }
 }
@@ -191,13 +191,13 @@ namespace
     CBaseSupport::CBaseSupport(unsigned int const& inControllerID)
         : m_ControllerID(inControllerID)
     {
-        LoadGenericScripts("scripts\\gcs\\genericScripts.ini");                // FUN_06f01d70
+        LoadGenericScripts("scripts\\gcs\\genericScripts.ini");
     }
 
     // FUN_06eb4b50 (06eb4b50-06eb4b95).
     CBaseSupport::~CBaseSupport()
     {
-        UnloadGenericScripts();                                                // FUN_06f01c70
+        UnloadGenericScripts();
     }
 
     // The "start the script of every character in the player's room" walk, inlined four
@@ -214,7 +214,7 @@ namespace
             return;
         for (BarCharacterList::iterator it = room->Characters.begin();
              it != room->Characters.end(); ++it)
-            StartBarCharacterScript(it);                                       // FUN_06f00b60
+            StartBarCharacterScript(it);
     }
 
     // FUN_06eb4a00 (06eb4a00-06eb4ac2, cdecl; caller msg 0x1b 06eb4caa): a rumor was told.
@@ -237,7 +237,7 @@ namespace
             if (it != teller)
             {
                 BarOffer noOffer;
-                it->SetOffer(&noOffer);                                        // FUN_06ea7ef0
+                it->SetOffer(&noOffer);
             }
             StartBarCharacterScript(it);
         }
@@ -246,8 +246,8 @@ namespace
     // Case BASE_ENTER of LAB_06eb4ba0: a player entered a base.
     void CBaseSupport::OnBaseEnter(pub::Controller::BaseMessage const* msg)
     {
-        CContentPlayerState* state = FindContentPlayerState(msg->PlayerID); // FUN_06f49b00
-        CContentBase* base = FindContentBaseInfo(&msg->BaseID);           // FUN_06eac0c0
+        CContentPlayerState* state = FindContentPlayerState(msg->PlayerID);
+        CContentBase* base = FindContentBaseInfo(&msg->BaseID);
         // Retail uses both below without a test; the port records no visit for a player
         // Content has no state for or a base it has no record of.
         if (state == nullptr || base == nullptr)
@@ -257,7 +257,7 @@ namespace
         pub::Player::GetShipID(msg->PlayerID, shipID);
         BaseVisit visit;
         if (shipID != 0)
-            BuildMissionVendorOffers(base, &visit, state);                // FUN_06f047e0
+            BuildMissionVendorOffers(base, &visit, state);
         // No null test on Base or State in retail.
         unsigned int const baseID = base->BaseID;
         for (std::vector<NewsItem>::iterator item = g_NewsItems.begin();
@@ -271,7 +271,7 @@ namespace
                 continue;
             item->Desc.BaseID = baseID;
             unsigned long const handle = pub::GF::NewsBroadcastCreate(item->Desc);
-            visit.NewsHandles.push_back(handle);                           // FUN_06eb5770
+            visit.NewsHandles.push_back(handle);
         }
         // The offers are copied without a reference; a second record for the player is
         // dropped.
@@ -304,7 +304,7 @@ namespace
             {
                 FmtStr reason;
                 bool accept = false;
-                if (state->GetGroupLiveMission() == 0)                     // FUN_06f487d0
+                if (state->GetGroupLiveMission() == 0)
                 {
                     // Loader slot 7 (+0x1c).
                     int code = 0;
@@ -349,9 +349,9 @@ namespace
             {
                 if (it->CharacterID != msg->OfferID)
                     continue;
-                if (it->Offer.Accept(state, &*it))                        // FUN_06ea8d50
+                if (it->Offer.Accept(state, &*it))
                 {
-                    it->SetBehavior(0xffffffff);                          // FUN_06ea7ce0
+                    it->SetBehavior(0xffffffff);
                     BarOffer noOffer;
                     it->SetOffer(&noOffer);
                 }
@@ -388,9 +388,9 @@ namespace
                          visit->second.NewsHandles.begin();
                      handle != visit->second.NewsHandles.end(); ++handle)
                     pub::GF::NewsBroadcastDestroy(&*handle);
-                visit->second.NewsHandles.clear();                             // FUN_06eb5910
-                ClearMissionVendorOffers(&visit->second);                      // FUN_06f04a40
-                g_BaseVisits.erase(visit);                                      // FUN_06eb5b50
+                visit->second.NewsHandles.clear();
+                ClearMissionVendorOffers(&visit->second);
+                g_BaseVisits.erase(visit);
             }
             if (base == nullptr)
                 break;
@@ -400,7 +400,7 @@ namespace
                 // player go), which ends the process without a debugger; with one it unloads
                 // the base anyway. The port goes on without the INT3.
             }
-            base->Unload();                                                   // FUN_06eab1c0
+            base->Unload();
             break;
         }
 
@@ -417,10 +417,10 @@ namespace
                 break;
             BarCharacterList::iterator character;
             BaseRoomState* room = nullptr;
-            if (!base->FindBarCharacter(&character, &room, select->CharacterID)) // FUN_06ea95e0
+            if (!base->FindBarCharacter(&character, &room, select->CharacterID))
                 break;
-            state->RecordVnpcTalk(base->BaseID, character->Nickname.ID);       // FUN_06f48ca0
-            character->CountTalk();                                            // FUN_06ea7ee0
+            state->RecordVnpcTalk(base->BaseID, character->Nickname.ID);
+            character->CountTalk();
             if (character->Offer.Kind != BAR_OFFER_RUMOR)
             {
                 StartRoomCharacterScripts(state);
@@ -434,7 +434,7 @@ namespace
             rumorMsg.Role = character->Role.Data;
             unsigned int const noController = 0;
             pub::Controller::_SendMessage(noController, pub::Controller::Message::RUMOR_HEARD, &rumorMsg);
-            OnRumorTold(state, character);                                     // FUN_06eb4a00
+            OnRumorTold(state, character);
             break;
         }
 
@@ -471,8 +471,8 @@ void __cdecl RefreshMissionVendorOffers(CContentPlayerState* state)
     std::map<unsigned int, BaseVisit>::iterator visit = g_BaseVisits.find(state->GetPlayerID());
     if (visit == g_BaseVisits.end())
         return;
-    ClearMissionVendorOffers(&visit->second);                                  // FUN_06f04a40
-    BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);   // FUN_06f047e0
+    ClearMissionVendorOffers(&visit->second);
+    BuildMissionVendorOffers(state->GetBaseRecord(), &visit->second, state);
 }
 
 IDLL* CreateBaseSupport(char const* /*Name*/, unsigned int controllerID, void const* /*Parms*/)

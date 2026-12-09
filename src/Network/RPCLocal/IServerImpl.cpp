@@ -10,7 +10,7 @@
 #include "PacketClasses.h" // the channel-1 classes the IServer-direction marshallers fill
 #include "RPC/IClient.h"        // the real 126-slot IClient / IChatClient
 #include "RPC/IServerImpl.h"        // IServerImpl, g_Server, Get*Interface -- the exported ABI
-#include "Common/CmnMisc.h"       // GiveServerRunPermission / WaitForClientRunPermission
+#include "Common/CmnMisc.h"
 #include "Port/BitCast.h"
 #include <windows.h>
 #include <cstring>
@@ -376,9 +376,9 @@ void IServerImpl::Shutdown() {
     }
     g_ServerConnection = nullptr;
 
-    m_PacketFactory->Release();                                          // FUN_06d8f4a0
+    m_PacketFactory->Release();
 
-    g_RPCConnected = false;                                         // DAT_06dbbd19
+    g_RPCConnected = false;
 }
 
 // Retail 0x06d8f400: COMMON.DLL GiveServerRunPermission (IAT .rdata:06db30fc), drain the
@@ -406,7 +406,8 @@ int IServerImpl::Update() {
     return 1;
 }
 
-// Retail 0x06d8f370: a tail jump into the real IServer, no test.
+// A tail jump into the real IServer, no test.
+// Retail: 0x06d8f370
 void IServerImpl::ElapseTime(float dt) {
     g_ServerInterface->ElapseTime(dt);
 }
@@ -416,7 +417,8 @@ void IServerImpl::ElapseTime(float dt) {
 // ?OnConnect@, ?GetServerStats@ (non-virtual) and ?SetActiveConnection@.
 void IServerImpl::SetActiveConnection(FLConnection conn) {
 }
-// Retail 0x06d8f3f0: always true, never forwarded.
+// Always true, never forwarded.
+// Retail: 0x06d8f3f0
 bool IServerImpl::SwapConnections(FLConnection connA, FLConnection connB) {
     return true;
 }
@@ -437,12 +439,14 @@ void IServerImpl::Connect(const char* serverName, unsigned short* password) {
     }
     g_ServerInterface->Connect(serverName, password);
 }
-// Retail 0x06d8f3d0: forward, then clear the connected byte. No test.
+// Forward, then clear the connected byte. No test.
+// Retail: 0x06d8f3d0
 void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
     g_ServerInterface->DisConnect(sessionID, type);
     g_RPCConnected = false;
 }
-// Retail 0x06d8eae0 -- the same shared RET as SetActiveConnection. A no-op.
+// The same shared RET as SetActiveConnection. A no-op.
+// Retail: 0x06d8eae0
 void IServerImpl::OnConnect(unsigned int /*sessionID*/) {
 }
 // Retail 0x06d8eae0 again (ordinal 38, public NON-virtual): the out-parameter is never
@@ -891,7 +895,8 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
     const unsigned int args[2] = { BitCast<unsigned int>(scale), sessionID };
     RPCSendToServer(this, PACKET_CHANNEL_CLIENT, FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE), args, 2);
 }
-// Retail 0x06d8cda0: always zero, never forwarded to Server.dll.
+// Always zero, never forwarded to Server.dll.
+// Retail: 0x06d8cda0
 unsigned int IServerImpl::GetServerID() {
     return 0;
 }
@@ -1037,7 +1042,7 @@ void* __cdecl GetChatClientInterface() {
 BOOL APIENTRY DllMain(HMODULE module, DWORD ulReasonForCall, LPVOID reserved) {
     (void)reserved;
     if (ulReasonForCall == DLL_PROCESS_ATTACH) {
-        g_SelfModule = module;              // DAT_06dbbccc
+        g_SelfModule = module;
         DisableThreadLibraryCalls(module);
     }
     return TRUE;

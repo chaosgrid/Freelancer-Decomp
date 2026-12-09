@@ -10,7 +10,7 @@
 
 #include "Common/Exports.h"
 #include "AI/Behavior.h"  // Behavior
-#include "Common/INIReader.h"       // Vector
+#include "Common/INIReader.h"
 
 #include <cstddef>
 
@@ -42,7 +42,6 @@ enum DrasticEvadeMode
     DRASTIC_EVADE_REVERSE = 1,   // full reverse throttle for Duration seconds
 };
 
-// Retail size 0x44.
 class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
@@ -60,12 +59,12 @@ public:
     // Slot 4, FUN_062c87b0: FUN_062d20f0, then Flags28 |= 0x2.
     void OnDisengage() override;
 
-    // Slot 5, LAB_062c8760, `RET 4`, argument unread.
+    // Argument unread.
     // With Flags28 bit 0x2: 3 when Flag29 is set, else 0. Without it: 3 when Flag29 is
     // set, else 2. Stored at +0x0c and returned.
     int OnEvaluateReadiness(float unused) override;
 
-    // Slot 7, LAB_062c8800. Switch on m_EvadeMode:
+    // Switch on m_EvadeMode:
     //   0 -> timer += delta; owner's IObjAffect::set_nudge_vec({Offset.x, Offset.y, 0})
     //        while timer < duration (result 1), else set_nudge_vec({0,0,0}) (result 2);
     //   1 -> timer += delta; Behavior_UpdateCruiseGate(Sys+0x18, -1.0f or 0.0f, 0),
@@ -73,7 +72,7 @@ public:
     //   other -> result 3.
     int OnUpdate() override;
 
-    // Slot 10, LAB_062c87c0, `RET 4`: takes a
+    // Takes a
     // pub::AI::DirectiveDrasticEvadeOp: m_EvadeMode = Op.Mode; when it is 0, m_NudgeOffset =
     // Op.nudge; Flags28 |= 0x2; m_Duration = Op.Duration; returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;

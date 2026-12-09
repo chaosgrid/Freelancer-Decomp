@@ -8,7 +8,7 @@
 #include "Common/PetalInterfaceDatabase.h"
 
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h" // GetFileSysPath
+#include "Common/CmnMisc.h"
 #include "DALib/DALib.h"
 #include "DACOM/CallDacomStricmp.h"
 
@@ -101,9 +101,10 @@ int __cdecl PetalInterfaceDatabase::GetCategory(char const* name)
     return -1;
 }
 
-// FUN_0631c870. The nickname text is dropped (only its id kept); extras are StringAlloc'd with
+// The nickname text is dropped (only its id kept); extras are StringAlloc'd with
 // the temporary flag. The first record under a nickname stays. Category is used as an index
 // with no range test.
+// Retail: 0x0631c870
 void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char const* mesh,
                                         char** extraNames, int extraCount)
 {
@@ -119,7 +120,8 @@ void PetalInterfaceDatabase::AddRecord(int category, char const* nickname, char 
         std::pair<unsigned const, PetalRecord>(record.NicknameID, record));
 }
 
-// FUN_0631cb40; no range test of Category.
+// No range test of Category.
+// Retail: 0x0631cb40
 PetalInterfaceDatabase::PetalRecord const* PetalInterfaceDatabase::FindRecord(
     int category, unsigned long nicknameID) const
 {

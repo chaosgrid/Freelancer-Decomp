@@ -27,8 +27,9 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_062b8ab0 (cdecl). Returns the vibe handle, which is the nickname id; Vibe::Alloc does
+    // Returns the vibe handle, which is the nickname id; Vibe::Alloc does
     // not write it back.
+    // Retail: 0x062b8ab0
     int AllocObjectVibe(IDString const* nick, unsigned idsName, FixedString<16> const* group,
                         unsigned infocard, Archetype::CSolarArchetype const* arch)
     {
@@ -53,7 +54,8 @@ namespace
         return handle;
     }
 
-    // FUN_062b8c20. One [Object] section.
+    // One [Object] section.
+    // Retail: 0x062b8c20
     int LoadOneObjectSection(INIReader& reader)
     {
         IDString nick;
@@ -117,17 +119,17 @@ namespace
     }
 } // namespace
 
+// Retail: 0x062b8a80
 int __cdecl SolarReps::FindSolarRep(IDString const& id)
 {
-    // FUN_062b8a80
     if (Reputation::Vibe::Verify((int)id.ID))
         return (int)id.ID;
     return -1;
 }
 
+// Retail: 0x062b8de0
 void __cdecl Reputation::SolarReps::LoadObjectVibesFromSystemINI(INIReader& reader)
 {
-    // FUN_062b8de0
     while (reader.ReadHeader())
     {
         if (reader.IsHeader("Object"))

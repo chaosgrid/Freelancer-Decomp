@@ -24,7 +24,7 @@
 
 #include "Common/Csys.h"
 #include "Common/FLIDMaker.h"
-#include "Common/Graphics/ShapeDB.h" // TextureRef
+#include "Common/Graphics/ShapeDB.h"
 #include "X86Math/X86Math.h"
 
 #include <vector>
@@ -36,16 +36,16 @@ struct CSpaceCamera;      // SpaceCamera.h
 // One cubic segment of a curve: value = ((c3 t + c2) t + c1) t + c0 (0x10 bytes).
 struct GateTunnelCoeff
 {
-    float c0; // +0x00
-    float c1; // +0x04
-    float c2; // +0x08
-    float c3; // +0x0c
+    float c0;
+    float c1;
+    float c2;
+    float c3;
 
-    // FUN_00501c40 -- the cubic at T, unrounded.
+    // The cubic at T, unrounded.
     double Eval(float t) const;
 };
 
-// FUN_005018a0 -- the natural-end cubic spline through Y[0..N] (tridiagonal solve for
+// The natural-end cubic spline through Y[0..N] (tridiagonal solve for
 // the tangents D, then Out[i] = {Y[i], D[i], 3(Y[i+1]-Y[i]) - 2D[i] - D[i+1],
 // 2(Y[i]-Y[i+1]) + D[i] + D[i+1]}). Out is emptied and resized to N segments.
 void GateTunnelSolveSpline(float const* y, int n, std::vector<GateTunnelCoeff>* out);
@@ -57,21 +57,21 @@ struct GateTunnelCurve
     // FUN_00501720 + the ctor's `[+0x20] = 0, [+0x24] = 1.0f`.
     GateTunnelCurve();
 
-    // FUN_00501810 -- the curve at T in [0, 1]: T == 1 gives the last control value, anything
+    // The curve at T in [0, 1]: T == 1 gives the last control value, anything
     // else the segment floor(Count * T) at the fraction. Unrounded.
     double Sample(float t) const;
 
-    // FUN_005012e0 -- Count control values drawn uniformly from
+    // Count control values drawn uniformly from
     // [Minimum, Maximum] (which become the curve's range), the first ZeroHead and the last
     // ZeroTail forced to 0, then the spline.
     void Randomize(int count, float minimum, float maximum, int zeroHead, int zeroTail);
 
-    // FUN_00501470 -- with Shift >= 8 and at least 8 control values: the
+    // With Shift >= 8 and at least 8 control values: the
     // last Shift values move to the front, the rest are redrawn from the range, the spline is
     // rebuilt, and -((Count - Shift) / (Count - 1)) (integer division) comes back; otherwise 0.
     double Scroll(int shift);
 
-    // FUN_00501750 -- Count control values read from Source with a Stride
+    // Count control values read from Source with a Stride
     // of floats, then the spline.
     void SetFromSamples(int count, float const* source, int stride);
 
@@ -91,8 +91,8 @@ struct GateTunnelCurve
 private:
     std::vector<float> m_Samples;              // +0x00 (VC6: first +0x04, last +0x08)
     std::vector<GateTunnelCoeff> m_Coeffs;    // +0x10 (VC6: first +0x14, last +0x18)
-    float m_Minimum;                           // +0x20
-    float m_Maximum;                           // +0x24
+    float m_Minimum;
+    float m_Maximum;
 };
 
 // One render layer (0x34 bytes, two at +0xc). Constructor LAB_004ff090 and destructor
@@ -138,28 +138,26 @@ struct CGateTunnel
     CGateTunnel(CGateTunnel const&) = delete;
     CGateTunnel& operator=(CGateTunnel const&) = delete;
 
-    // FUN_004ff360: State = NewState, then slot 1 + NewState for 0..3. Called by the
+    // State = NewState, then slot 1 + NewState for 0..3. Called by the
     // JumpShipEffect methods.
     void SetState(GateTunnelState newState);
     // FUN_004ff3c0. Caller: FUN_00503cd0.
     void Update(float dt);
     // FUN_004ffab0. Caller: FUN_00504890, the JumpShipEffect's tunnel draw.
     void Draw(CSpaceCamera* camera);
-    // FUN_004ffbb0: the path frame at T -- columns (left, up, forward), the point on the path as
+    // The path frame at T -- columns (left, up, forward), the point on the path as
     // translation.
     void BuildFrame(Transform* out, float t) const;
-    // FUN_004ffe50: one layer's ring strips from T0 to T1.
+    // One layer's ring strips from T0 to T1.
     void EmitLayer(float t0, float t1, GateTunnelLayer* layer, int layerIndex);
-    // FUN_00500a80.
     void RebuildPath(int shift);
-    // FUN_00500de0.
     void RebuildColorOffsets(int shift);
 
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     IDString m_ID;                  // +0x004 nickname ("default")
-    int m_LayerCount;                // +0x008
-    GateTunnelLayer m_Layers[2];    // +0x00c
+    int m_LayerCount;
+    GateTunnelLayer m_Layers[2];
     unsigned char m_WriteDepthBuffer; // +0x074 write_depth_buffer (1)
     int m_NumSplineControlPoints;    // +0x078 num_spline_control_points (11)
     float m_XRange;                  // +0x07c x_range (0)
@@ -177,26 +175,26 @@ private:
     float m_MaxRotation;             // +0x0ac max_rotation (pi)
     Vector m_MinRGB;                // +0x0b0 min_rgb (0)
     Vector m_MaxRGB;                // +0x0bc max_rgb (0)
-    GateTunnelCurve m_PathX;        // +0x0c8
-    GateTunnelCurve m_PathY;        // +0x0f0
-    GateTunnelCurve m_PathZ;        // +0x118
-    GateTunnelCurve m_Radius;       // +0x140 [min_radius, max_radius]
+    GateTunnelCurve m_PathX;
+    GateTunnelCurve m_PathY;
+    GateTunnelCurve m_PathZ;
+    GateTunnelCurve m_Radius;
     GateTunnelCurve m_Rotation;     // +0x168 [min_rotation, max_rotation]; no reader traced
     GateTunnelCurve m_Brightness;   // +0x190 [0.5, 1.0], scales the layer colour
-    GateTunnelCurve m_ColorOffsetR; // +0x1b8 [min_rgb.x, max_rgb.x]
-    GateTunnelCurve m_ColorOffsetG; // +0x1e0 [min_rgb.y, max_rgb.y]
+    GateTunnelCurve m_ColorOffsetR;
+    GateTunnelCurve m_ColorOffsetG;
     GateTunnelCurve m_ColorOffsetB; // +0x208 [min_rgb.z, max_rgb.z]; retail EmitLayer reads R for B
     Transform m_Frame;               // +0x230 the path's world frame (FUN_00503440 sets it)
-    CClientShipGameobj* m_Ship;      // +0x260 FUN_004ff3b0
-    float m_SpeedClock;              // +0x264
+    CClientShipGameobj* m_Ship;
+    float m_SpeedClock;
     // The original has a dword here (+0x268) that nothing writes or reads.
-    int m_SegmentIndex;              // +0x26c
+    int m_SegmentIndex;
     float m_Phase;                   // +0x270 the path position (0..1) the ship is at
-    Vector m_ShipPosition;           // +0x274
-    Matrix m_ShipOrientation;        // +0x280
-    GateTunnelState m_State;         // +0x2a4
-    CGameLight* m_Light;             // +0x2a8
-    Vector m_LightDirection;         // +0x2ac
+    Vector m_ShipPosition;
+    Matrix m_ShipOrientation;
+    GateTunnelState m_State;
+    CGameLight* m_Light;
+    Vector m_LightDirection;
 
 public:
     // FUN_004ff3b0 -- +0x260 = Ship. Caller: FUN_00503440.
@@ -229,5 +227,5 @@ extern GateTunnelList g_GateTunnels;
 // FUN_00503440.
 CGateTunnel* GateTunnelFind(IDString const* id);
 
-// FUN_004fe180 -- every tunnel deleted, the list emptied. Caller: the space teardown.
+// Every tunnel deleted, the list emptied. Caller: the space teardown.
 void GateTunnelsClear();

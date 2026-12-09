@@ -18,7 +18,7 @@
 
 #include <cstdint>
 
-#include "Math/Math3D.h" // Vector
+#include "Math/Math3D.h"
 #include "../ivp_utility/ivp_math.h"
 #include "../ivp_utility/ivp_u_vector.h"
 
@@ -31,10 +31,10 @@ class IVP_OV_Tree_Manager;
 // Retail size 0x18.
 struct FIVP_Sphere_Query_Record
 {
-    Vector Center;              // +0x00
+    Vector Center;
     float Unwritten_0x0c;       // +0x0c: retail copies an uninitialised stack dword here;
                                 //        06350740 never reads it
-    float Radius;               // +0x10
+    float Radius;
     int32_t MaxLedgeTreeDepth;  // +0x14 (0628d450 passes 4)
 };
 
@@ -43,11 +43,10 @@ class IVP_Sphere_Object_Query
 public:
     IVP_U_Vector_Fixed<IVP_Real_Object, 0x80> Found; // +0x000: header + 0x80 inline slots
     IVP_U_Point Center;                    // +0x208 (hesse +0x214 is never written)
-    float Radius;                          // +0x218
-    int32_t MaxLedgeTreeDepth;             // +0x21c
-    IVP_OV_Tree_Manager* TreeManager;      // +0x220
+    float Radius;
+    int32_t MaxLedgeTreeDepth;
+    IVP_OV_Tree_Manager* TreeManager;
 
-    // FUN_06350740, thiscall RET 8.
     void collect_objects(const FIVP_Sphere_Query_Record* Record, IVP_Environment* Environment);
 
     // FUN_063507e0, thiscall RET 0xc, recursive over the OV tree.

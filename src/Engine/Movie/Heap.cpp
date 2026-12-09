@@ -36,7 +36,8 @@ namespace
         return 0;
     }
 
-    // FUN_06ad2b38. The major and minor linker version from the optional header.
+    // The major and minor linker version from the optional header.
+    // Retail: 0x06ad2b38
     void MovieReadLinkerVersion(uint8_t* out)
     {
         *(uint32_t*)out = 0;
@@ -67,7 +68,8 @@ namespace
         }
     }
 
-    // FUN_06ad2b65. NT major >= 5 returns 1. Else the environment override, else 2 or 3.
+    // NT major >= 5 returns 1. Else the environment override, else 2 or 3.
+    // Retail: 0x06ad2b65
     int MovieChooseHeapKind()
     {
         OSVERSIONINFOEXA version;
@@ -154,7 +156,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad2cad. HeapCreate, then the small-block init when the kind is MOVIE_HEAP_V5 or MOVIE_HEAP_V6.
+// HeapCreate, then the small-block init when the kind is MOVIE_HEAP_V5 or MOVIE_HEAP_V6.
+// Retail: 0x06ad2cad
 int MovieHeapInit(int serializeFlag)
 {
     DWORD options = 0;
@@ -189,7 +192,8 @@ int MovieHeapInit(int serializeFlag)
     return 1;
 }
 
-// FUN_06ad2d0a. MOVIE_HEAP_V6 releases each region and the group table, MOVIE_HEAP_V5 walks the descriptor ring. Then HeapDestroy.
+// MOVIE_HEAP_V6 releases each region and the group table, MOVIE_HEAP_V5 walks the descriptor ring. Then HeapDestroy.
+// Retail: 0x06ad2d0a
 void MovieHeapShutdown()
 {
     if (g_MovieHeapKind == MOVIE_HEAP_V6)
@@ -240,7 +244,8 @@ namespace
         return size;
     }
 
-    // FUN_06ad0991. Mode 1 (NT >= 5) is HeapAlloc. Mode 3 uses the V6 heap.
+    // Mode 1 (NT >= 5) is HeapAlloc. Mode 3 uses the V6 heap.
+    // Retail: 0x06ad0991
     void* MovieHeapAlloc(unsigned int size)
     {
         if (g_MovieHeapKind == MOVIE_HEAP_V6)
@@ -295,7 +300,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad5414. calloc. MOVIE_HEAP_V6 and MOVIE_HEAP_V5 are zeroed after the small-block alloc; the heap path uses flags 8.
+// Calloc. MOVIE_HEAP_V6 and MOVIE_HEAP_V5 are zeroed after the small-block alloc; the heap path uses flags 8.
+// Retail: 0x06ad5414
 void* MovieCrtCalloc(unsigned int count, unsigned int size)
 {
     unsigned int product = count * size;
@@ -382,7 +388,8 @@ void* MovieNhMalloc(unsigned int size, int nhFlag)
     }
 }
 
-// FUN_06ad07b3. Mode 1 is HeapFree. A null pointer returns.
+// Mode 1 is HeapFree. A null pointer returns.
+// Retail: 0x06ad07b3
 void MovieHeapFree(void* block)
 {
     if (block == nullptr)

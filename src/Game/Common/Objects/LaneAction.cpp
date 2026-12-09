@@ -6,18 +6,18 @@
 // Retail: Common.dll, class LaneAction.
 
 #include "Common/Equip.h"
-#include "Port/BitCast.h"  // BitCast
+#include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/Object.h"
 #include "Common/IObjDB.h"   // IObjDB::FindByID (the ring hop)
-#include "Common/Csys.h"     // Acquire3DMathEngine, MatrixSetIdentity
+#include "Common/Csys.h"
 #include "Common/IObjInspectImpl.h"    // IObjRW / IObjInspect / IObjAffect
 #include "Common/INIReader.h"
-#include "Common/CmnMisc.h"     // SinglePlayer
+#include "Common/CmnMisc.h"
 #include "Common/PhySys.h"
 #include "Common/Universe.h"
-#include "ivp_physics/ivp_controller.h"  // IVP_Event_Sim (do_simulation_controller)
+#include "ivp_physics/ivp_controller.h"
 #include "Math/X87Trig.h"        // retail's inline FSIN / FCOS (BuildRingTransform)
 
 #include <math.h>
@@ -27,12 +27,13 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628b070: Out = MatrixToQuaternion(In) through the 3D math engine (slot 0x50, no
+    // Out = MatrixToQuaternion(In) through the 3D math engine (slot 0x50, no
     // null test); returns &Out.
+    // Retail: 0x0628b070
     Quaternion* MatrixToQuaternionViaMathEngine(Quaternion& out, Matrix const& in)
     {
         CI3DMathEngine* math = Acquire3DMathEngine();
-        math->MatrixToQuaternion(out, in); // +0x50
+        math->MatrixToQuaternion(out, in);
         return &out;
     }
 } // namespace
@@ -98,16 +99,16 @@ bool CLaneAction::Update(float dt)
     return m_LaneState != LANE_STOPPED;
 }
 
+// Retail: 0x062c2300
 void CLaneAction::RequestExit()
 {
-    // FUN_062c2300
     m_ExitFlag = 1;
     m_LaneState = LANE_LEAVING;
 }
 
+// Retail: 0x062c2350
 void CLaneAction::Stop(char skipStopTradelane)
 {
-    // FUN_062c2350
     if (m_LaneState == LANE_STOPPED)
         return;
 
@@ -173,9 +174,9 @@ void CLaneAction::BuildRingTransform(IObjInspect const* ring, LaneRingTransform&
     outXform.Orient = turned;
 }
 
+// Retail: 0x062c1490
 void CLaneAction::InitializeApproach()
 {
-    // FUN_062c1490
     if (m_RingApproachValid != 0)
     {
         // LANE_CRUISE, or LANE_LAST_LEG when the exit ring has no ring after it.
@@ -187,7 +188,6 @@ void CLaneAction::InitializeApproach()
             m_LaneState = LANE_LAST_LEG;
         }
 
-        // DAT_0639f410 (80.0f) / DAT_0639f3cc (2500.0f).
         m_TransitRamp = 1.0f;
         m_TransitElapsed = 3.0f;
         m_TransitRampTarget = 80.0f / 2500.0f;
@@ -267,11 +267,11 @@ void CLaneAction::ProjectOntoSegment(LaneRingTransform const& a, LaneRingTransfo
     outResult->rotation = a.Orient;
 }
 
+// Retail: 0x062c19d0
 void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
 
-    // FUN_062c19d0
     if (m_TradelaneObjWatcher.Target() == nullptr || TradelaneObj() == nullptr || m_LaneState == LANE_DONE)
     {
         Stop(0);
@@ -512,17 +512,17 @@ void CLaneAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector
         CI3DMathEngine* const math = Acquire3DMathEngine();
 
         Quaternion laneQuat;
-        math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);   // slot 0x50
+        math->MatrixToQuaternion(laneQuat, m_LanePose.rotation);
 
         // 1/3 is the double DAT_0639e0e8.
         float const blend = (float)((double)m_TransitElapsed * (1.0 / 3.0));
 
         Quaternion blended;
         math->QuatSlerp(blended, m_CapturedShipOrient,
-                        laneQuat, blend);   // slot 0x58
+                        laneQuat, blend);
 
         Matrix blendedRotation;
-        math->QuaternionToMatrix(blendedRotation, blended);   // slot 0x54
+        math->QuaternionToMatrix(blendedRotation, blended);
         m_LanePose.rotation = blendedRotation;
 
         // x87: x keeps both products unrounded, y rounds the captured product, z rounds both.

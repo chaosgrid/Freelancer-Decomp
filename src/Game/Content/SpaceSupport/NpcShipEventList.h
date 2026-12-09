@@ -1,12 +1,12 @@
 // The NPC ship event list of TU53 (DAT_06fd1bd8): SpaceSupport routes the NPC ship events into
 // it. The code is in NpcShipEventList.cpp.
 //
-// Retail: Content.dll, TU53 (06f5c760-06f6b840).
+// Retail: Content.dll.
 
 #pragma once
 
 #include "Server/Controller.h"
-#include "Common/INIReader.h"    // Vector
+#include "Common/INIReader.h"
 
 #include <list>
 
@@ -35,11 +35,11 @@ struct NpcShipEvent
     unsigned int CommLineID;      // +0x04 SetCommLine; matched by msg 0xb
     unsigned int TimerID;         // +0x08 0 = no timer pending
     unsigned int ObjectID;        // +0x0c lead / tether object
-    unsigned int LeadProgress;    // +0x10
+    unsigned int LeadProgress;
     unsigned int FollowStatus;    // +0x14 kind 2 only; no writer in Content
-    unsigned int TetherStatus;    // +0x18
+    unsigned int TetherStatus;
     float Value;                  // +0x1c lead value (kind 2: follow distance)
-    Vector Position;              // +0x20
+    Vector Position;
     // +0x2c what the timer reports: 0 clear the ship's m_CommMuted, 1 lead_object_event,
     // 2 follow_event, 3 tether_object_event.
     int Kind;
@@ -51,16 +51,14 @@ public:
     // FUN_06f683e0: SpaceSupport messages 0x3e (timer), 0x39 (object destroyed), 0xb (comm
     // line finished).
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
-    // FUN_06f68570.
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
-    // FUN_06f68600.
     void ClearTimer(CContentNpcShip* ship);
-    // FUN_06f68630: mute the ship (SetCommMuted(true)) for Delay seconds.
+    // Mute the ship (SetCommMuted(true)) for Delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
-    // FUN_06f68710: report the lead event again in 30 s.
+    // Report the lead event again in 30 s.
     void QueueLeadEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int progress,
                         float value, Vector const* position);
-    // FUN_06f68840: report the tether event again in 30 s.
+    // Report the tether event again in 30 s.
     void QueueTetherEvent(CContentNpcShip* ship, unsigned int objectID, unsigned int status,
                           Vector const* position);
 
@@ -68,10 +66,10 @@ public:
     unsigned int GetLastTetherStatus() const { return m_LastTetherStatus; }
 
 private:
-    std::list<NpcShipEvent> m_Events;      // +0x00
-    unsigned int m_LastLeadProgress = 0;     // +0x0c DAT_06fd1be4
-    unsigned int m_LastFollowStatus = 0;     // +0x10 DAT_06fd1be8
-    unsigned int m_LastTetherStatus = 0;     // +0x14 DAT_06fd1bec
+    std::list<NpcShipEvent> m_Events;
+    unsigned int m_LastLeadProgress = 0;
+    unsigned int m_LastFollowStatus = 0;
+    unsigned int m_LastTetherStatus = 0;
 };
 
-extern NpcShipEventList g_NpcShipEvents;   // DAT_06fd1bd8
+extern NpcShipEventList g_NpcShipEvents;

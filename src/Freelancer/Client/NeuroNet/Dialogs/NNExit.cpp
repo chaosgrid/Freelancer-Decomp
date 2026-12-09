@@ -7,15 +7,15 @@
 #include "Core/Globals.h"            // g_Client.window (DAT_0067eca0)
 #include "Interface/EventHandler.h"
 #include "Common/Mouse.h"      // MouseSetCursor, Get/SetClientMouseCursorDrawFlag
-#include "GameFlow/NavBar.h"            // CNavBar::CloseBarService (FUN_004424f0)
-#include "NeuroNet/NNPause.h"           // CNNPause::CloseNow (FUN_004a7560)
-#include "NeuroNet/NNMainButton.h"     // g_NNKeepPanelOpen (DAT_0066d359)
+#include "GameFlow/NavBar.h"
+#include "NeuroNet/NNPause.h"
+#include "NeuroNet/NNMainButton.h"
 #include "NeuroNet/NNModal.h"
-#include "NeuroNet/Missions/NNStoryStar.h"      // StoryStarOnMissionMessage (FUN_004b9c60)
-#include "Server/Pub.h"                         // MISSION_MSG_SHIP_LOST
+#include "NeuroNet/Missions/NNStoryStar.h"
+#include "Server/Pub.h"
 #include "Interface/Controls/NNTextControl.h"
 #include "Interface/Win3D.h"
-#include "Interface/Win3DRenderables.h"  // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
+#include "Interface/Win3DRenderables.h"
 #include "Interface/WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
@@ -29,8 +29,8 @@ CWinfactory<CNNExit> g_NNExitFactory("NN_Exit");
 // Constants local to this file.
 namespace
 {
-    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";     // 005d04a8
-    char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db"; // 005d046c
+    char const g_ExitFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4window.cmp";
+    char const g_ExitTextFrameMesh[] = "Interface\\NeuroNet\\Options\\alt-f4textplain.3db";
 } // namespace
 
 CNNExit::CNNExit()
@@ -41,24 +41,24 @@ CNNExit::CNNExit()
     // Inlined in FUN_00472020. Nothing else is written before Create.
 }
 
+// Retail: 0x00471790
 CNNExit::~CNNExit()
 {
-    // FUN_00471790.
     HUDPopInputFocus(this);
 }
 
+// Retail: 0x00471810
 bool CNNExit::Create(CWin3D* newParent, void* data)
 {
-    // FUN_00471810.
     //
     // Close NN_MainButton's panel unless something holds it open (DAT_0066d359).
     if (g_NNKeepPanelOpen == 0)
         NNMainButtonOnModalOpen();
-    CNavBar::CloseBarService(true); // FUN_004424f0(1)
+    CNavBar::CloseBarService(true);
 
     CNNPause* const pause = static_cast<CNNPause*>(Win3DFindByName("NN_Pause"));
     if (pause != nullptr)
-        pause->CloseNow();   // FUN_004a7560
+        pause->CloseNow();
 
     // Lower-case in retail; the lookup is stricmp.
     MouseSetCursor("arrow", false);
@@ -80,10 +80,10 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
 
     // Two buttons side by side. The row coordinate i * step - origin is rounded to float; the
     // box and the caption add their offsets to it as the X component.
-    float const ROW_STEP = 0.2f;              // DAT_005d043c
+    float const ROW_STEP = 0.2f;
     float const ROW_ORIGIN = 0.22999999f;     // DAT_005d0438, one ulp below 0.23f
-    float const BOX_OFFSET = 0.13f;           // DAT_005d0434
-    float const CAPTION_OFFSET = 0.13000001f; // DAT_005d041c
+    float const BOX_OFFSET = 0.13f;
+    float const CAPTION_OFFSET = 0.13000001f;
     for (int index = 0; index < 2; ++index)
     {
         float const row = (float)index * ROW_STEP - ROW_ORIGIN;
@@ -116,7 +116,7 @@ bool CNNExit::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
     RegisterEvent(USER_ENTER);
 
-    return CWin3D::Create(newParent, data); // FUN_004b5060
+    return CWin3D::Create(newParent, data);
 }
 
 void CNNExit::Close(int result)
@@ -138,13 +138,13 @@ void CNNExit::Update()
     DestroyWindow(g_Client.Window);
 }
 
+// Retail: 0x00471b60
 void CNNExit::Draw()
 {
-    // FUN_00471b60.
     if (GetClientMouseCursorDrawFlag() == 0)
         SetClientMouseCursorDrawFlag(1);
-    Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
-    CWinControl::Draw();            // FUN_005a0760
+    Win3DFlushBeforeOverlayDraw();
+    CWinControl::Draw();
 }
 
 intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
@@ -181,9 +181,9 @@ intptr_t CNNExit::SetProperty(int msg, uintptr_t a, uintptr_t b)
     return 0;
 }
 
+// Retail: 0x00471b90
 bool CNNExit::OnEvent(unsigned msgID)
 {
-    // LAB_00471b90.
     switch (msgID)
     {
     case USER_CANCEL:
@@ -200,18 +200,18 @@ bool CNNExit::OnEvent(unsigned msgID)
     }
 }
 
+// Retail: 0x00471e80
 void NNExitPostShipLostMessage()
 {
-    // FUN_00471e80.
     FmtStr text;
     text.BeginMadLib(0x723);
     text.EndMadLib();
     StoryStarOnMissionMessage(&text, MISSION_MSG_SHIP_LOST);
 }
 
+// Retail: 0x00471f30
 void NNExitOpen(bool immediate)
 {
-    // FUN_00471f30.
     if (Win3DFindByClassName("NN_Exit") != nullptr)
         return;
     CWin3D* const created = WinFactoryCreate("NN_Exit", "NN_Exit", nullptr, nullptr);

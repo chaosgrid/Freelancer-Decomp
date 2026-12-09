@@ -9,6 +9,7 @@
 
 #include "RichEditText.h"
 
+// Retail: 0x00409800
 int GetRichEditText(HWND window, wchar_t* buf, int bufBytes)
 {
 	GETTEXTEX request;
@@ -20,6 +21,7 @@ int GetRichEditText(HWND window, wchar_t* buf, int bufBytes)
 	return (int)SendMessageA(window, EM_GETTEXTEX, (WPARAM)&request, (LPARAM)buf);
 }
 
+// Retail: 0x00409840
 void SetRichEditText(HWND window, const wchar_t* text)
 {
 	SETTEXTEX request;
@@ -28,6 +30,7 @@ void SetRichEditText(HWND window, const wchar_t* text)
 	SendMessageA(window, EM_SETTEXTEX, (WPARAM)&request, (LPARAM)text);
 }
 
+// Retail: 0x00409880
 void AppendRichEditText(HWND window, const wchar_t* text)
 {
 	const LRESULT length = SendMessageA(window, WM_GETTEXTLENGTH, 0, 0);

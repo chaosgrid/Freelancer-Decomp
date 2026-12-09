@@ -18,9 +18,9 @@
 #include "Space/HUD/HUD_Status.h" // HUDStatusIsTurretView / HUDStatusIsRearView (retail +0x5b9 / +0x5ba)
 #include "Common/Mouse.h"
 #include "Interface/UISounds.h"
-#include "NeuroNet/NNModal.h" // NNMainButtonHasActivePanel (FUN_0045a470)
+#include "NeuroNet/NNModal.h"
 #include "Letterbox.h"
-#include "Interface/Win3D.h" // Win3DGetHover (FUN_0059daa0)
+#include "Interface/Win3D.h"
 
 // Helpers local to this file.
 namespace
@@ -102,65 +102,65 @@ IObjRW* GetPlayerObjRW()
     return ObjRwFromWatchable(GetPlayerShipWatcher());
 }
 
+// Retail: 0x004c7950
 void ResetPlayerBehaviorDirection()
 {
-    // FUN_004c7950
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->ResetCurrentBehaviorDirection();
 }
 
+// Retail: 0x004c7a30
 void SetPlayerStrafeBurst(StrafeDir dir)
 {
-    // FUN_004c7a30
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorSlideStrafeBurst(dir);
 }
 
+// Retail: 0x004c7970
 void SetPlayerAfterburner(bool on)
 {
-    // FUN_004c7970
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorAfterburner(on);
 }
 
+// Retail: 0x004c79a0
 void SetPlayerAutoLevel(bool on)
 {
-    // FUN_004c79a0
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorAutoLevel(on);
 }
 
+// Retail: 0x004c79d0
 void SetPlayerAutoAvoidance(bool on)
 {
-    // FUN_004c79d0
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorAutoAvoidance(on);
 }
 
+// Retail: 0x004c7a60
 void SetPlayerBrakeReverse(bool on)
 {
-    // FUN_004c7a60
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorBrakeReverse(on);
 }
 
+// Retail: 0x004c7a90
 void SetPlayerCruise(bool on)
 {
-    // FUN_004c7a90
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorCruise(on);
 }
 
+// Retail: 0x004c7ac0
 void SetPlayerEngageEngine(bool on)
 {
-    // FUN_004c7ac0
     IBehaviorManager* const manager = PlayerBehaviorManager();
     if (manager != nullptr)
         manager->UpdateCurrentBehaviorEngageEngine(on);
@@ -218,6 +218,7 @@ void SetPlayerBehaviorDirectionGated(float x, float y, float z)
     manager->UpdateCurrentBehaviorDirection(dir);
 }
 
+// Retail: 0x004c7b90
 bool GetPlayerEngineCruiseActive()
 {
     CEEngine* const engine = GetPlayerEngineEquip();
@@ -226,6 +227,7 @@ bool GetPlayerEngineCruiseActive()
     return engine->IsCruiseEngaged();
 }
 
+// Retail: 0x004c7be0
 bool GetPlayerEngineIsActive()
 {
     CEEngine* const engine = GetPlayerEngineEquip();
@@ -234,27 +236,27 @@ bool GetPlayerEngineIsActive()
     return engine->IsActive();
 }
 
+// Retail: 0x004c7270
 bool IsMouseFlightUnlocked()
 {
-    // FUN_004c7270
     if (NNMainButtonHasActivePanel())
         return true;
     return !g_MouseFlightLocked;
 }
 
+// Retail: 0x004c7c80
 bool IsMouseFlightLocked()
 {
-    // FUN_004c7c80
     if (NNMainButtonHasActivePanel())
         return false;
     return g_MouseFlightLocked;
 }
 
+// Retail: 0x004c7c40
 void ToggleMouseFlightLock()
 {
-    // FUN_004c7c40
     g_MouseFlightLocked = !g_MouseFlightLocked;
-    PlayOrRewindUISoundSlot(UI_SOUND_TOGGLE_MOUSE_FLIGHT); // FUN_005645c0
+    PlayOrRewindUISoundSlot(UI_SOUND_TOGGLE_MOUSE_FLIGHT);
 }
 
 void OnMouseFlightRawMessage(unsigned msg)
@@ -264,9 +266,9 @@ void OnMouseFlightRawMessage(unsigned msg)
         g_MouseFlightButtonTrigger = true;
 }
 
+// Retail: 0x004c7cb0
 void UpdateMouseFlightDirection()
 {
-    // FUN_004c7cb0
     CEqObj* const shipEqObj = GetPlayerShipEqObj();
     IBehaviorManager* const shipBehavior =
         (shipEqObj != nullptr) ? shipEqObj->GetBehaviorInterface() : nullptr;
@@ -384,27 +386,27 @@ void ResetMouseFlightState()
     g_MouseFlightOriginY = 0.0f;
 }
 
+// Retail: 0x004c7c60
 bool IsMouseFlightHoldThresholdReached()
 {
-    // FUN_004c7c60
     return g_MouseFlightHoldTimer >= MOUSE_FLIGHT_HOLD_THRESHOLD;
 }
 
 // Variables local to this file.
 namespace
 {
-    float g_TargetWindowNotification = 0.0f; // .data:00673568
-    float g_StatusWindowNotification = 0.0f; // .data:0067356c
+    float g_TargetWindowNotification = 0.0f;
+    float g_StatusWindowNotification = 0.0f;
 } // namespace
 
+// Retail: 0x004c83a0
 void SetTargetWindowNotification(float value)
 {
-    // FUN_004c83a0
     g_TargetWindowNotification = value;
 }
 
+// Retail: 0x004c83b0
 void SetStatusWindowNotification(float value)
 {
-    // FUN_004c83b0
     g_StatusWindowNotification = value;
 }

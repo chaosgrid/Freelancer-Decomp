@@ -48,11 +48,11 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerBurnFusePacket>(outPacket);
     }
-    unsigned int SourceID;      // +0x20
-    unsigned int ObjectID;      // +0x24
-    unsigned int FuseID;        // +0x28
+    unsigned int SourceID;
+    unsigned int ObjectID;
+    unsigned int FuseID;
     unsigned short SubObjID;    // +0x2c  ctor: SUBOBJ_ID_NONE
-    float AtT;                  // +0x30
+    float AtT;
     float Lifetime;             // +0x34  ctor: -1.0f
     unsigned char Lit;         // +0x38  raw byte
 };
@@ -92,7 +92,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetMissionMessagePacket>(outPacket);
     }
-    unsigned int TextSize;        // +0x20
+    unsigned int TextSize;
     unsigned char* TextData;      // +0x24  owned, operator new / operator delete
     unsigned int Type;            // +0x28  SetMissionMessageInfo::Type; ctor leaves it
 };
@@ -126,8 +126,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerCfgInterfaceNotificationPacket>(outPacket);
     }
-    unsigned int NotifType;       // +0x20
-    unsigned int Param;           // +0x24
+    unsigned int NotifType;
+    unsigned int Param;
     unsigned char Enable;        // +0x28  raw byte
 };
 
@@ -165,8 +165,8 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetCameraPacket>(outPacket);
     }
-    Vector Position;              // +0x20
-    Quaternion Orientation;       // +0x2c
+    Vector Position;
+    Quaternion Orientation;
     float Fov;                    // +0x3c  pub::Player::SetCamera fov
     float Aspect;                 // +0x40  pub::Player::SetCamera aspect
 };
@@ -184,9 +184,9 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerUseItemPacket>(outPacket);
     }
-    unsigned int ObjectID;        // +0x20
-    unsigned short EquipID;       // +0x24
-    unsigned short Count;         // +0x26
+    unsigned int ObjectID;
+    unsigned short EquipID;
+    unsigned short Count;
 };
 
 // 0x53 FLPACKET_SERVER_FORMATION_UPDATE. RC 06b4cfd0 / ctor 06b4d010, RS 06be7bf0 /
@@ -270,7 +270,7 @@ public:
         return RPCPacketFactory<CServerLoadHintPacket>(outPacket);
     }
     unsigned char* Data;          // +0x20  owned, operator new / operator delete
-    unsigned int Size;            // +0x24
+    unsigned int Size;
     unsigned int Kind;            // +0x28  BaseHint::Kind
 };
 
@@ -291,7 +291,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetDirectivePacket>(outPacket);
     }
-    PayloadServerSetDirective Directive; // +0x20
+    PayloadServerSetDirective Directive;
 };
 
 // 0x52 FLPACKET_SERVER_PLAYERLIST. RC 06b4cee0 / ctor 06b4cf20 / deleting dtor
@@ -320,10 +320,10 @@ public:
                                   //        (SendServerPlayerListClear), 1 entry
                                   //        (SendServerPlayerListAdd), 2 drop (SendServerPlayerListRemove)
     wchar_t* Name;                // +0x24  owned, CRT heap
-    unsigned int PlayerID;        // +0x28
+    unsigned int PlayerID;
     // TODO: meaning. SendServerPlayerListAdd's alreadyPresent byte; Server passes 1 for players already present and 0
     // for the newcomer, the client tests it against zero. Raw byte here, SETNZ on receive.
-    unsigned char AlreadyPresent;     // +0x2c
+    unsigned char AlreadyPresent;
 };
 
 // 0x48 FLPACKET_SERVER_SETCOLLISIONGROUPS. RC 06b4ca50 / ctor 06b4ca90 / deleting
@@ -343,7 +343,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerSetCollisionGroupsPacket>(outPacket);
     }
-    std::list<CollisionGroupDesc> Groups; // +0x20
+    std::list<CollisionGroupDesc> Groups;
 };
 
 // The text ids the game's comm record holds (freelancer.exe ClientSendComm, 0053c044).
@@ -373,9 +373,9 @@ public:
         return RPCPacketFactory<CServerSendCommPacket>(outPacket);
     }
     // TODO: semantic names. SendServerSendComm's senderID, receiverID, voiceID in this order.
-    unsigned int SenderID;      // +0x20
-    unsigned int ReceiverID;      // +0x24
-    unsigned int VoiceID;      // +0x28
+    unsigned int SenderID;
+    unsigned int ReceiverID;
+    unsigned int VoiceID;
     Costume Body;                 // +0x2c  SendServerSendComm commCostume (13 dwords by value)
     unsigned int CaptionIDs;      // +0x60  SendServerSendComm captionIDs
     unsigned int* TextIDs;     // +0x64  owned array (operator new / operator delete), textIDs
@@ -383,7 +383,7 @@ public:
     unsigned int PermutationIDs;      // +0x6c  permutationIDs; the wire carries the low word
     float Duration;             // +0x70  duration; one quantized byte on the wire
     // TODO: meaning. receiverIsOwnShip's byte, raw; the codec sends the costume only when it is not 0.
-    unsigned char ReceiverIsOwnShip;     // +0x74
+    unsigned char ReceiverIsOwnShip;
 };
 
 // 0x54 FLPACKET_SERVER_MISCOBJUPDATE. RC factory 06b4d070 / ctor 06b4d0b0 / deleting
@@ -455,7 +455,7 @@ public:
     static int Factory(CDAPacket** outPacket) {
         return RPCPacketFactory<CServerCreateSolarPacket>(outPacket);
     }
-    RPCServerCreateObjectFields Object; // +0x20..+0x9b
+    RPCServerCreateObjectFields Object;
     unsigned char Destructible;     // +0x9c  <- CSolarCreateInfo::bDestructible
     unsigned char MarkedBy;      // +0x9d  <- CEqObjCreateInfo::bMarkedBy (+0xa8), raw byte
     unsigned int NameASize;       // +0xa0  Reputation::Vibe::GetName's first FmtStr, flattened

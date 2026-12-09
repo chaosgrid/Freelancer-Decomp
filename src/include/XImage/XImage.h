@@ -22,8 +22,8 @@ struct IBigImageSource : IDAComponent
 {
     virtual Genresult DACOM_API CopyPixels(unsigned long format, void* buffer,
                                            unsigned long pitch, int arg4) = 0; // +0x0c; TODO: Arg4 meaning
-    virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0; // +0x10
-    virtual Genresult DACOM_API GetFormat(unsigned long* format) = 0; // +0x14
+    virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
+    virtual Genresult DACOM_API GetFormat(unsigned long* format) = 0;
 };
 
 // DestXy has four floats, UvQuad has eight; TextureHandle is an opaque RP8 handle.
@@ -54,12 +54,12 @@ struct IBigImage2 : IDAComponent
     // +0x0C (slot 3). TODO: original purpose and return contract.
     virtual Genresult DACOM_API NoOp(void* a, void* b) = 0;
 
-    virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0; // +0x10
-    virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0; // +0x14
-    virtual Genresult DACOM_API SetAlpha(float alpha) = 0;                   // +0x18
+    virtual Genresult DACOM_API Draw(const RECT* src, const RECT* dest) = 0;
+    virtual Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) = 0;
+    virtual Genresult DACOM_API SetAlpha(float alpha) = 0;
     virtual Genresult DACOM_API SetColor(const float* rgb) = 0;              // +0x1C three floats
-    virtual unsigned long DACOM_API GetTileCount() = 0;                      // +0x20
-    virtual Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) = 0; // +0x24
+    virtual unsigned long DACOM_API GetTileCount() = 0;
+    virtual Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) = 0;
     virtual Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                               unsigned long width, unsigned long height,
                                               unsigned long pitch) = 0; // +0x28 RET 0x18; fail parms −2

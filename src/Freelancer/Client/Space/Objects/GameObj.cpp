@@ -12,7 +12,7 @@
 
 #include "GameObj.h"
 #include "Common/Projectile.h"
-#include "EquippedObj.h" // CClientEquippedObj (CreateOpenConnect)
+#include "EquippedObj.h"
 #include "Port/BitCast.h"
 
 #include "GameObjInternal.h"
@@ -32,15 +32,15 @@
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"      // DestroyType
 #include "Common/CmnMisc.h"         // SinglePlayer, GetFileSysPath (Common exports)
-#include "DACOM/DACOM.h"               // FDUMP
-#include "Common/PhySys.h"       // Collision::CalcCollisionDamage
-#include "Space/Effects/EffectTypes.h"    // EffectTypeWithinPerf (FUN_004fd570)
+#include "DACOM/DACOM.h"
+#include "Common/PhySys.h"
+#include "Space/Effects/EffectTypes.h"
 #include "EngBase/EngBase.h"
 #include "Common/Graphics/FadeToBlack.h"       // SetFadeImmediate (FUN_00412070)
 #include "Common/Graphics/EngineLight.h"        // m_EngineLight setters (FUN_00544230)
-#include "Core/GameOptions.h"        // GetGameOption (FUN_005792b0)
-#include "Core/RenderMgr.h"           // g_RenderSurfaceWidth (DAT_00610850)
-#include "Core/PerfOptions.h"        // GetPerfOptionSlot (FUN_005b3510)
+#include "Core/GameOptions.h"
+#include "Core/RenderMgr.h"
+#include "Core/PerfOptions.h"
 #include "Common/Audio/ClientSoundArch.h"     // LookupClientSoundArch (FUN_0042ae40), Source3D factory
 #include "NeuroNet/NNMessaging.h"        // NNVoiceEnqueue (FUN_00489e80)
 #include "NeuroNet/NNModal.h"            // g_NNScreenUp (DAT_0067dcc8), NNArrivalTextShow (FUN_0045b310)
@@ -50,27 +50,27 @@
 #include "Space/Effects/JumpEffect.h"         // JumpShipEffect (Ship +0x188, dtor FUN_00503a80)
 #include "Space/Effects/GateTunnel.h"         // CGateTunnel::Light (+0x2a8, Ship slot 97 LAB_00546480)
 #include "Common/Graphics/PartCache.h"          // CopyTransform12 (FUN_00406880)
-#include "Render/IFLAppearance.h" // FUN_005462d0 / 00546380 / 00546400
+#include "Render/IFLAppearance.h"
 #include "Space/HUD/HUD_Waypoint.h"        // CHUD_Waypoint::GetInstance (DAT_00674bc8), FUN_004f4d20 / 004f4ca0
 #include "Common/Mouse.h"       // GetClientMouseCursorDrawFlag (FUN_0041dd90)
 #include "Interface/Controls/UIPulse.h"         // g_NNPaletteViolet (DAT_00679b80)
 #include "Interface/Win3DEngineSubmit.h" // FUN_00433f40 / FUN_00434630 (Solar waypoint marker)
-#include "Space/ActionLand.h"  // Action_Land (FUN_00542b70)
-#include "Space/Effects/ParticleEffect.h"     // CParticleEffect, CParticleEffect::Kill / Release
-#include "Space/PlayerBehavior.h"     // GetPlayerObjRW (FUN_0054baf0)
+#include "Space/ActionLand.h"
+#include "Space/Effects/ParticleEffect.h"
+#include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"        // GetPlayerCharacterID (DAT_00673378), GetPlayerConnectionID
 #include "RendComp/RendComp.h"     // IRenderer2 (Guided slot 112's extents / centre)
 #include "Shading/Shading.h"          // IMaterialBatcher2::FlushAll
-#include "Network/ServerConnect.h"      // GetLocalServerInterface (DAT_0067ecd0)
-#include "SoundManager/SoundManager.h"        // ISoundSource
+#include "Network/ServerConnect.h"
+#include "SoundManager/SoundManager.h"
 #include "Space/Cameras/SpaceCamera.h"        // CSpaceApp::SetDockingCameraTransform / CSpaceApp::RequestCameraMode
-#include "Space/SceneObjDraw.h" // GameobjMathEngine, FUN_00533880 / FUN_00533930
+#include "Space/SceneObjDraw.h"
 #include "Space/SpaceApp.h"         // SetPendingLandBase (FUN_00548ef0)
 #include "Space/Environment/StarSphere.h"         // CStarSphere (Solar +0xe4)
 #include "Space/Environment/StarSys.h"            // StarSysSuppressPlayerCollisions, GetAttitudeClass
 #include "Space/Environment/TexturePanels.h"      // TexturePanelsCreate / Load (Solar "ring", FUN_005485c0)
 #include "Space/Effects/TradeLaneRingRuntime.h"        // TradeLaneShipGoHandler (the LAB_00546e90 tail)
-#include "Common/Graphics/VisEffectArch.h"     // FindEffectArch / EffectArch::AddRef / EffectArch::Release
+#include "Common/Graphics/VisEffectArch.h"
 
 #include <cmath>
 #include <cstdio>
@@ -201,7 +201,7 @@ CClientGameobj::CClientGameobj(ClientGameobjKind kind)
 CClientGameobj::~CClientGameobj()
 {
     // FUN_005394b0 (this = the CBase sub-object).
-    m_HUDLabel.ClearContents(); // FUN_004144f0
+    m_HUDLabel.ClearContents();
 
     // The count is taken once; a null begin counts as empty.
     int const soundCount = (m_SoundsBegin == nullptr) ? 0 : (int)(m_SoundsEnd - m_SoundsBegin);
@@ -247,9 +247,9 @@ CClientGameobj::~CClientGameobj()
     // (+0x20), the order retail's EH states give.
 }
 
+// Retail: 0x00524e70
 unsigned int const CClientGameobj::GetID() const
 {
-    // LAB_00524e70
     CObject* const obj = ObjectCast<CObject>(m_Object, CObject::CLASS_SIMPLE);
     if (obj == nullptr)
         return 0;
@@ -261,15 +261,15 @@ CEqObj* CClientGameobj::GetEqObject() const
     return ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
 }
 
+// Retail: 0x00524e20
 bool CClientGameobj::IsExploding() const
 {
-    // LAB_00524e20
     return ((m_Flags >> 2) & 1) != 0;
 }
 
+// Retail: 0x00524e30
 bool CClientGameobj::IsDead() const
 {
-    // LAB_00524e30
     return (m_Flags & 1) != 0;
 }
 
@@ -281,15 +281,15 @@ void CClientGameobj::MarkForRemoval(bool value)
         m_Object->EnableCollisionsR(false);
 }
 
+// Retail: 0x00524e40
 bool CClientGameobj::Slot160() const
 {
-    // LAB_00524e40
     return ((m_Flags >> 1) & 1) != 0;
 }
 
+// Retail: 0x00539c40
 void CClientGameobj::Slot164(bool value)
 {
-    // LAB_00539c40
     m_Flags = (unsigned char)((m_Flags & ~2u) | (((unsigned)value << 1) & 2));
 }
 
@@ -329,9 +329,9 @@ void CClientGameobj::PostCreateInit()
         GameobjWatchListAdd(this);
 }
 
+// Retail: 0x00539c60
 void CClientGameobj::Update(float dt)
 {
-    // FUN_00539c60
     m_Actions.Update(dt);
     UpdateNebula(dt);
 }
@@ -342,7 +342,8 @@ float CClientGameobj::GetPhysicalRadiusAndCenter(Vector& center)
     return m_Object->GetPhysicalRadiusR(center);
 }
 
-// FUN_00539820 -- CClientGameobj::PickLOD (vtable +0x17c).
+// CClientGameobj::PickLOD (vtable +0x17c).
+// Retail: 0x00539820
 unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD)
 {
     // FUN_00539820. A cached LOD whose low word is non-zero is the answer.
@@ -408,11 +409,11 @@ unsigned* CClientGameobj::PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsign
     return outLOD;
 }
 
-// FUN_00539980 -- CClientGameobj::SubmitDraw (vtable +0x188).
+// CClientGameobj::SubmitDraw (vtable +0x188).
+// Retail: 0x00539980
 unsigned* CClientGameobj::SubmitDraw(unsigned* outLOD, CSpaceCamera* camera, unsigned cachedLOD,
                                   Transform const* xform, void* extra)
 {
-    // FUN_00539980
     PreSubmitDraw();
 
     // The pick is written back over the CachedLod argument, which every later read uses.
@@ -506,16 +507,16 @@ void CClientGameobj::PreSubmitDraw()
     // LAB_00401e90: empty.
 }
 
+// Retail: 0x00524e50
 CNebulaEffect* CClientGameobj::GetNebula(float* outB)
 {
-    // LAB_00524e50
     *outB = m_NebulaFogFactor;
     return m_CurrentNebula;
 }
 
+// Retail: 0x00524e60
 void CClientGameobj::ResetNebula()
 {
-    // LAB_00524e60
     m_CurrentNebula = nullptr;
     m_NebulaFogFactor = 0.0f;
     m_NebulaUpdateTimer = 10.0f;
@@ -534,9 +535,9 @@ void CClientGameobj::ApplyDamageList(DamageList const& damage)
     (void)damage;
 }
 
+// Retail: 0x0053a820
 void CClientGameobj::Destroy(int destroyType)
 {
-    // FUN_0053a820
     if (destroyType == DESTROY_VANISH)
     {
         MarkForRemoval(true);
@@ -641,9 +642,9 @@ void CClientGameobj::ReportCollisionToServer(ClientCollisionRecord const* a, voi
     GetLocalServerInterface()->SPObjCollision(info, GetPlayerConnectionID());
 }
 
+// Retail: 0x0053a880
 void CClientGameobj::Explode(Vector const* pos)
 {
-    // FUN_0053a880
     if (m_ExplosionArch == nullptr)
     {
         MarkForRemoval(true);
@@ -817,11 +818,11 @@ void CClientGameobj::SpawnSurfaceHitEffect(unsigned sourceID, EffectArch* effect
         PlayHitSound(sourceID, effectArch->SndEffect, pos);
 }
 
+// Retail: 0x0053a230
 void CClientGameobj::SpawnSplashHitEffect(EffectArch* effectArch, Vector const* pos,
                                           Vector const* normal, Vector const* velocity,
                                           EffectCompanion* companionOut)
 {
-    // FUN_0053a230
     if (static_cast<IObjRW*>(this) == GetPlayerObjRW() &&
         GetGameOption(GAME_OPT_SPLASH_HIT_EFFECTS) == 0)
         return;
@@ -868,9 +869,9 @@ void CClientGameobj::UpdateNebula(float dt)
     (void)dt;
 }
 
+// Retail: 0x0053a960
 int CClientGameobj::GetCachedAttitude()
 {
-    // FUN_0053a960
     int const countdown = m_AttitudeCountdown;
     if (countdown > 0)
     {
@@ -886,21 +887,21 @@ int CClientGameobj::GetCachedAttitude()
         m_CachedAttitude = 0;
         return m_CachedAttitude;
     }
-    m_CachedAttitude = GetAttitudeClass(player, this); // FUN_0045a490
+    m_CachedAttitude = GetAttitudeClass(player, this);
     return m_CachedAttitude;
 }
 
+// Retail: 0x0053a9f0
 bool CClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
 {
-    // FUN_0053a9f0
     if ((unsigned)m_HUDLabelSurfaceWidth != g_RenderSurfaceWidth)
         return false;
     return ((m_Flags >> 3) & 1) != 0;
 }
 
+// Retail: 0x0053aa10
 void CClientGameobj::SetFlag3(bool value)
 {
-    // FUN_0053aa10
     m_Flags = (unsigned char)((m_Flags & ~8u) | (((unsigned)value << 3) & 8));
     if ((m_Flags & 8) != 0)
         m_HUDLabelSurfaceWidth = (int)g_RenderSurfaceWidth;
@@ -911,44 +912,73 @@ void CClientGameobj::SetFlag3(bool value)
 // pattern as Server.dll GameObject's .rdata:06d6576c. Simple (005e0024) and Solar (005e0284)
 // keep every entry; EquippedObj and Ship override some.
 int CClientGameobj::SetThrottle(float) { return -3; }                                   // 0053a950
-int CClientGameobj::SetAxisThrottle(Vector const&) { return -3; }                      // 0053a950
-int CClientGameobj::SetNudgeVec(Vector const&) { return -3; }                          // 0053a950
-int CClientGameobj::SetStrafeDir(StrafeDir) { return -3; }                             // 0053a950
-int CClientGameobj::SetFormationLeader(IObjRW*) { return -8; }                         // 0053a900
-int CClientGameobj::SetFormationOffset(Vector const&) { return -8; }                   // 0053a900
-int CClientGameobj::AddFormationFollower(IObjRW*) { return -8; }                       // 0053a900
-int CClientGameobj::RemoveFormationFollower(IObjRW*) { return -8; }                    // 0053a900
-int CClientGameobj::GetFormationFollowerCount() { return 0; }                         // 004b5010
-int CClientGameobj::SetFollowLeader(IObjRW*) { return -8; }                            // 0053a900
-int CClientGameobj::SetFollowOffset(Vector const&) { return -8; }                      // 0053a900
-int CClientGameobj::AddFollowFollower(IObjRW*) { return -8; }                          // 0053a900
-int CClientGameobj::RemoveFollowFollower(IObjRW*) { return -8; }                       // 0053a900
-int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }  // 0053a920
-int CClientGameobj::JettisonCargo(unsigned short, int, int) { return -3; }                     // 0053a910
-int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }  // 0053a910
-int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }          // 0053a910
-int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }  // 0053a920
-int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return -3; }              // 0053a910
-int CClientGameobj::ToggleItem(unsigned short const*, bool, int) { return -3; }             // 0053a910
-int CClientGameobj::ToggleCruise(bool, bool, int) { return -3; }                              // 0053a910
-int CClientGameobj::ToggleThrusters(bool, int) { return -3; }                                    // 0053a940
-int CClientGameobj::UseItem(unsigned short, unsigned, int) { return -3; }                // 0053a910
-int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }  // 0053a8f0
-int CClientGameobj::RequestCancel(int, unsigned const*, int) { return -3; }                    // 0053a910
-int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }  // 0053a920
-int CClientGameobj::StopTradelane() { return -3; }                                      // 0053a930
-int CClientGameobj::PlayShipVoice(int, int) { return -3; }                                     // 0053a940
-int CClientGameobj::LaunchComplete(unsigned) { return -3; }                             // 0053a950
-int CClientGameobj::JumpInComplete(unsigned) { return -3; }                            // 0053a950
+// Retail: 0x0053a950
+int CClientGameobj::SetAxisThrottle(Vector const&) { return -3; }
+// Retail: 0x0053a950
+int CClientGameobj::SetNudgeVec(Vector const&) { return -3; }
+// Retail: 0x0053a950
+int CClientGameobj::SetStrafeDir(StrafeDir) { return -3; }
+// Retail: 0x0053a900
+int CClientGameobj::SetFormationLeader(IObjRW*) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::SetFormationOffset(Vector const&) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::AddFormationFollower(IObjRW*) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::RemoveFormationFollower(IObjRW*) { return -8; }
+// Retail: 0x004b5010
+int CClientGameobj::GetFormationFollowerCount() { return 0; }
+// Retail: 0x0053a900
+int CClientGameobj::SetFollowLeader(IObjRW*) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::SetFollowOffset(Vector const&) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::AddFollowFollower(IObjRW*) { return -8; }
+// Retail: 0x0053a900
+int CClientGameobj::RemoveFollowFollower(IObjRW*) { return -8; }
+// Retail: 0x0053a920
+int CClientGameobj::FireWeapons(unsigned short const*, unsigned, Vector const*, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::JettisonCargo(unsigned short, int, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::TractorAll(unsigned short const*, std::vector<IObjRW*> const&, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::TractorSingle(unsigned short const*, IObjRW*, int) { return -3; }
+// Retail: 0x0053a920
+int CClientGameobj::SetGunTarget(unsigned short const*, IObjRW*, unsigned short, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::SetTarget(IObjRW*, unsigned short, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::ToggleItem(unsigned short const*, bool, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::ToggleCruise(bool, bool, int) { return -3; }
+// Retail: 0x0053a940
+int CClientGameobj::ToggleThrusters(bool, int) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::UseItem(unsigned short, unsigned, int) { return -3; }
+// Retail: 0x0053a8f0
+int CClientGameobj::RequestEvent(int, unsigned const*, unsigned const*, int, CRequestCB*) { return -3; }
+// Retail: 0x0053a910
+int CClientGameobj::RequestCancel(int, unsigned const*, int) { return -3; }
+// Retail: 0x0053a920
+int CClientGameobj::GoTradelane(IObjInspect const*, IObjInspect const*, bool, float) { return -3; }
+// Retail: 0x0053a930
+int CClientGameobj::StopTradelane() { return -3; }
+// Retail: 0x0053a940
+int CClientGameobj::PlayShipVoice(int, int) { return -3; }
+// Retail: 0x0053a950
+int CClientGameobj::LaunchComplete(unsigned) { return -3; }
+// Retail: 0x0053a950
+int CClientGameobj::JumpInComplete(unsigned) { return -3; }
 
 // ===========================================================================
 // Simple
 // ===========================================================================
 
+// Retail: 0x00547440
 CClientSimpleGameobj::CClientSimpleGameobj(ClientGameobjKind kind)
     : CClientGameobj(kind)
 {
-    // FUN_00547440
     m_WatchListed = 0;
 }
 

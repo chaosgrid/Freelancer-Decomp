@@ -31,7 +31,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "EquipInternal.h"   // CallDacomStricmp
+#include "EquipInternal.h"
 
 using namespace CmnCequip;
 
@@ -82,9 +82,9 @@ void CECargo::Destroy()
     CEquip::Destroy();
 }
 
+// Retail: 0x06295510
 void CECargo::Init(float healthFrac, unsigned stackCount, CacheString const& hardpoint)
 {
-    // FUN_06295510
     m_HitPts = GetMaxHitPoints() * healthFrac;
     m_Count = stackCount;
 
@@ -156,7 +156,6 @@ void CECargo::RemoveFromStack(unsigned amount)
 
 float CECargo::GetHitPoints() const
 {
-    // RVA 0x35810
     return m_HitPts;
 }
 
@@ -190,13 +189,11 @@ bool CECargo::GetEquipDesc(EquipDesc& desc) const
 
 unsigned CECargo::GetCount() const
 {
-    // RVA 0xdbaf0
     return m_Count;
 }
 
 void CECargo::SetCount(unsigned newCount)
 {
-    // RVA 0xdbae0
     m_Count = newCount;
 }
 
@@ -223,12 +220,10 @@ CECargo const* __cdecl CECargo::Cast(CEquip const* equip)
 
 unsigned CECargo::GetType() const
 {
-    // RVA 0x35740
     return EQUIP_TYPE_CARGO;
 }
 
 CECargoPod const* CECargo::GetContainer() const
 {
-    // RVA 0x3d880 (ICF-shared).
     return m_CargoPod;
 }

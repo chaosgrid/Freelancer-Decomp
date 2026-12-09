@@ -23,7 +23,7 @@
 #include <map>
 #include <string>
 
-// DAT_0067dbc0 -- the UI_PAGE widgets' shared lazily acquired 3DMathEngine, used by every UI*
+// The UI_PAGE widgets' shared lazily acquired 3DMathEngine, used by every UI*
 // SetTransform override.
 CI3DMathEngine* UIWidgetMathEngine();
 
@@ -48,7 +48,6 @@ void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1,
 
 namespace UIPage
 {
-    // vftable 0x005e534c.
     class IUIPage
     {
     public:
@@ -74,24 +73,20 @@ namespace UIPage
         // FUN_00591510 (via FUN_005914f0): delete every mapped widget, then the map.
         ~CPage() override;
 
-        // LAB_00415070.
         unsigned GetCount() override;
-        // FUN_00591900
         char const* GetWidgetName(unsigned index) override;
-        // FUN_00591980
         CWin3D* GetWidget(unsigned index) override;
-        // FUN_005919f0
         CWin3D* FindWidget(char const* name) override;
 
-        // FUN_005916b0 — build every entry through the WINFACTORY registry, place it and
+        // Build every entry through the WINFACTORY registry, place it and
         // record it by name. Returns the result of the last child recursion (1 for an empty
         // array); a factory miss returns 0 at once.
         bool Instantiate(UIWidgetEntry** entries, CWin3D* parent, Transform const* mat);
 
     private:
-        float m_Aspect;   // +0x18
+        float m_Aspect;
 
-        std::map<std::string, CWin3D*> m_Widgets;   // +0x04
+        std::map<std::string, CWin3D*> m_Widgets;
 
         CPage(CPage const&) = delete;
         CPage& operator=(CPage const&) = delete;
@@ -99,7 +94,7 @@ namespace UIPage
         friend CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
     };
 
-    // FUN_00594590 (cdecl) — new Page, Aspect = Data->Aspect, Instantiate(Data->Entries, Parent,
+    // New Page, Aspect = Data->Aspect, Instantiate(Data->Entries, Parent,
     // Matrix); on failure the page is deleted and null returned.
     CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
 
@@ -115,9 +110,7 @@ namespace UIPage
         // FUN_00591ba0 (scalar deleting FUN_00591b80, IUIPage thunk LAB_00595320).
         ~CMasterWin() override;
 
-        // slot 9 (+0x24) — FUN_00591cd0.
         bool Create(CWin3D* newParent, void* payload) override;
-        // slot 10 (+0x28) — FUN_00591de0.
         void Destroy() override;
 
         // IUIPage face at +0x7c — LAB_00591c60 / 00591c70 / 00591c90 / 00591cb0 forward to
@@ -130,8 +123,8 @@ namespace UIPage
         bool OnEvent(unsigned msgID) override;
 
     protected:
-        UIPageData* m_PageData;   // +0x84
-        CPage* m_PageObject;        // +0x88
+        UIPageData* m_PageData;
+        CPage* m_PageObject;
 
     private:
         CMasterWin(CMasterWin const&) = delete;

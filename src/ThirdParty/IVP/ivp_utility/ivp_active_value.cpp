@@ -11,15 +11,16 @@
 
 #include "../ivp_physics/ivp_core.h"
 #include "../ivp_physics/ivp_environment.h"
-#include "ivp_crc32.h" // g_IVP_Crc32Table (GetHashIndex, FUN_06361530)
+#include "ivp_crc32.h"
 #include "ivp_hash.h"  // FUN_063569e0, the three-way name compare
 
 // Helpers local to this file.
 namespace
 {
-    // FUN_063569c0. Returns 0 for a null or empty string, else its length --
+    // Returns 0 for a null or empty string, else its length --
     // the "has a name" gate InsertActiveFloat / InsertActiveInt apply before
     // hashing.
+    // Retail: 0x063569c0
     int IVP_StringLengthOrZero(const char* String)
     {
         if (String == nullptr || *String == '\0')
@@ -30,7 +31,6 @@ namespace
     }
 } // namespace
 
-// .data:063ee640.
 int GActiveValueChangeCounter = -1;
 
 // ============================================================================
@@ -67,7 +67,8 @@ IVP_U_Active_Float::IVP_U_Active_Float(const char* NameIn)
 {
 }
 
-// FUN_06362060: highest index first.
+// Highest index first.
+// Retail: 0x06362060
 void IVP_U_Active_Float::FireListeners()
 {
     for (int Index = static_cast<int>(Listeners.n_elems) - 1; Index >= 0; --Index)
@@ -106,15 +107,16 @@ IVP_U_Active_Terminal_Double::IVP_U_Active_Terminal_Double(const char* NameIn, f
     LastFiredValue = Value;
 }
 
-// LAB_063621f0.
+// Retail: 0x063621f0
 int IVP_U_Active_Terminal_Double::PrintTypeName()
 {
     printf("DoubleVal");
     return 0;
 }
 
-// LAB_063621a0: when delayed and owned by a manager, queue the +0x20
+// When delayed and owned by a manager, queue the +0x20
 // sub-object (manager slot 6), otherwise fire at once.
+// Retail: 0x063621a0
 void IVP_U_Active_Terminal_Double::SetDoubleValue(float Value, int32_t bDelayed)
 {
     DoubleValue = Value;
@@ -151,14 +153,15 @@ IVP_U_Active_Terminal_Int::IVP_U_Active_Terminal_Int(const char* NameIn, int32_t
     LastFiredValue = Value;
 }
 
-// LAB_06362260.
+// Retail: 0x06362260
 int IVP_U_Active_Terminal_Int::PrintTypeName()
 {
     printf("IntVal");
     return 0;
 }
 
-// LAB_06362210: as SetDoubleValue, queueing through manager slot 7.
+// As SetDoubleValue, queueing through manager slot 7.
+// Retail: 0x06362210
 void IVP_U_Active_Terminal_Int::SetIntValue(int32_t Value, int32_t bDelayed)
 {
     IntValue = Value;
@@ -171,7 +174,7 @@ void IVP_U_Active_Terminal_Int::SetIntValue(int32_t Value, int32_t bDelayed)
     static_cast<IVP_U_Active_Int_Delayed*>(this)->FireIfChanged();
 }
 
-// LAB_06362180.
+// Retail: 0x06362180
 void IVP_U_Active_Terminal_Int::FireIfChanged()
 {
     if (IntValue == LastFiredValue)
@@ -249,9 +252,10 @@ IVP_U_Active_Value_Manager::IVP_U_Active_Value_Manager(int32_t DeleteOnEnvDelete
     InitActiveValuesGeneric();
 }
 
-// FUN_063616e0. The two vector members are destroyed after this body, in
+// The two vector members are destroyed after this body, in
 // reverse declaration order. CurrentTime is not deleted here: it lives in
 // FloatHash, whose destructor drops the reference.
+// Retail: 0x063616e0
 IVP_U_Active_Value_Manager::~IVP_U_Active_Value_Manager()
 {
     if (FloatHash != nullptr)
@@ -271,7 +275,7 @@ IVP_U_Active_Value_Manager::~IVP_U_Active_Value_Manager()
     SearchTemplate = nullptr;
 }
 
-// LAB_063616a0.
+// Retail: 0x063616a0
 void IVP_U_Active_Value_Manager::EnvironmentWillBeDeleted(IVP_Environment* Environment)
 {
     (void)Environment;
@@ -281,7 +285,7 @@ void IVP_U_Active_Value_Manager::EnvironmentWillBeDeleted(IVP_Environment* Envir
     }
 }
 
-// FUN_06361860.
+// Retail: 0x06361860
 void IVP_U_Active_Value_Manager::InsertActiveFloat(IVP_U_Active_Float* Value)
 {
     char* ValueName = Value->Name;
@@ -300,8 +304,9 @@ void IVP_U_Active_Value_Manager::InsertActiveFloat(IVP_U_Active_Float* Value)
     Value->ReferenceCount = Value->ReferenceCount + 1;
 }
 
-// LAB_06361980. Retail decrements the removed value's reference before its null test, so an
+// Retail decrements the removed value's reference before its null test, so an
 // absent value writes through null; the port returns for an absent value.
+// Retail: 0x06361980
 void IVP_U_Active_Value_Manager::RemoveActiveFloat(IVP_U_Active_Float* Value)
 {
     IVP_U_Active_Value* Removed =
@@ -315,8 +320,9 @@ void IVP_U_Active_Value_Manager::RemoveActiveFloat(IVP_U_Active_Float* Value)
     }
 }
 
-// FUN_063618f0. As InsertActiveFloat on IntHash, except that retail adds 2
+// As InsertActiveFloat on IntHash, except that retail adds 2
 // references, so one RemoveActiveInt never deletes the value.
+// Retail: 0x063618f0
 void IVP_U_Active_Value_Manager::InsertActiveInt(IVP_U_Active_Int* Value)
 {
     char* ValueName = Value->Name;
@@ -335,7 +341,8 @@ void IVP_U_Active_Value_Manager::InsertActiveInt(IVP_U_Active_Int* Value)
     Value->ReferenceCount = Value->ReferenceCount + 2;
 }
 
-// LAB_063619c0: RemoveActiveFloat on IntHash.
+// RemoveActiveFloat on IntHash.
+// Retail: 0x063619c0
 void IVP_U_Active_Value_Manager::RemoveActiveInt(IVP_U_Active_Int* Value)
 {
     IVP_U_Active_Value* Removed =
@@ -349,7 +356,8 @@ void IVP_U_Active_Value_Manager::RemoveActiveInt(IVP_U_Active_Int* Value)
     }
 }
 
-// LAB_06361a00: appends only when absent.
+// Appends only when absent.
+// Retail: 0x06361a00
 void IVP_U_Active_Value_Manager::AddDelayedFloat(IVP_U_Active_Float_Delayed* Value)
 {
     if (!DelayedFloats.Contains(Value))
@@ -358,7 +366,7 @@ void IVP_U_Active_Value_Manager::AddDelayedFloat(IVP_U_Active_Float_Delayed* Val
     }
 }
 
-// LAB_06361a50.
+// Retail: 0x06361a50
 void IVP_U_Active_Value_Manager::AddDelayedInt(IVP_U_Active_Int_Delayed* Value)
 {
     if (!DelayedInts.Contains(Value))
@@ -367,7 +375,8 @@ void IVP_U_Active_Value_Manager::AddDelayedInt(IVP_U_Active_Int_Delayed* Value)
     }
 }
 
-// FUN_06361aa0: lowest index first, n_elems re-read after each call.
+// Lowest index first, n_elems re-read after each call.
+// Retail: 0x06361aa0
 void IVP_U_Active_Value_Manager::FireDelayed()
 {
     for (int Index = 0; Index < static_cast<int>(DelayedFloats.n_elems); ++Index)
@@ -382,7 +391,7 @@ void IVP_U_Active_Value_Manager::FireDelayed()
     DelayedInts.Clear();
 }
 
-// FUN_063617b0.
+// Retail: 0x063617b0
 void IVP_U_Active_Value_Manager::InitActiveValuesGeneric()
 {
     IVP_U_Active_Terminal_Double* DoubleNull = new IVP_U_Active_Terminal_Double("double_null", 0.0f);
@@ -391,7 +400,7 @@ void IVP_U_Active_Value_Manager::InitActiveValuesGeneric()
     InsertActiveFloat(CurrentTime);
 }
 
-// LAB_06361b30.
+// Retail: 0x06361b30
 void IVP_U_Active_Value_Manager::RefreshPsiActiveValues(IVP_Environment* Environment)
 {
     if (CurrentTime != nullptr)
@@ -402,7 +411,7 @@ void IVP_U_Active_Value_Manager::RefreshPsiActiveValues(IVP_Environment* Environ
     FireDelayed();
 }
 
-// LAB_06361b80.
+// Retail: 0x06361b80
 IVP_U_Active_Float* IVP_U_Active_Value_Manager::GetActiveFloat(const char* Name, float Value)
 {
     SearchTemplate->Name = const_cast<char*>(Name);
@@ -417,7 +426,7 @@ IVP_U_Active_Float* IVP_U_Active_Value_Manager::GetActiveFloat(const char* Name,
     return Created;
 }
 
-// LAB_06361c20.
+// Retail: 0x06361c20
 IVP_U_Active_Float* IVP_U_Active_Value_Manager::CreateActiveFloat(const char* Name, float Value)
 {
     SearchTemplate->Name = const_cast<char*>(Name);
@@ -432,7 +441,7 @@ IVP_U_Active_Float* IVP_U_Active_Value_Manager::CreateActiveFloat(const char* Na
     return Created;
 }
 
-// LAB_06361d60.
+// Retail: 0x06361d60
 IVP_U_Active_Int* IVP_U_Active_Value_Manager::GetActiveInt(const char* Name, int32_t Value)
 {
     SearchTemplate->Name = const_cast<char*>(Name);
@@ -447,7 +456,7 @@ IVP_U_Active_Int* IVP_U_Active_Value_Manager::GetActiveInt(const char* Name, int
     return Created;
 }
 
-// LAB_06361cc0.
+// Retail: 0x06361cc0
 IVP_U_Active_Int* IVP_U_Active_Value_Manager::CreateActiveInt(const char* Name, int32_t Value)
 {
     SearchTemplate->Name = const_cast<char*>(Name);

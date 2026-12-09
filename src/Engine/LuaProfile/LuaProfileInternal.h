@@ -23,7 +23,6 @@ static const char g_InnerAggregate[] = "IAggregateComponent";
 static_assert(sizeof(Iids::g_ComponentFactory) == IID_COMPONENT_FACTORY_BYTES, "cmpsb ECX=0x17");
 static_assert(sizeof(g_ComponentName) == 5, "ILua + NUL");
 
-// Retail size 0x8.
 struct SectionHandle
 {
     SectionHandle* Next;
