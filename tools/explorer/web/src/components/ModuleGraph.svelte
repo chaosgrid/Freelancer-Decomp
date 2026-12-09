@@ -356,11 +356,16 @@
         },
       },
       {
+        // The border width stays as it is: the edge routes end on the node outline of the
+        // layout, and Cytoscape does not draw an edge whose first route point lies inside
+        // a node that has grown. The glow is an underlay, which is not part of the outline.
         selector: 'node:selected, node.active-mod',
         style: {
-          'border-width': 3,
           'border-color': c('select', '#a8e2ff'),
           'background-color': c('select-bg', '#123a55'),
+          'underlay-color': c('select', '#a8e2ff'),
+          'underlay-padding': 4,
+          'underlay-opacity': 0.28,
         },
       },
       {
