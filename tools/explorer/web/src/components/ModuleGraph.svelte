@@ -1,11 +1,14 @@
 <script lang="ts">
   import { onMount, onDestroy, untrack } from 'svelte';
   import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
-  import elk from 'cytoscape-elk';
+  import ELK, { type ElkNode, type ElkPoint } from 'elkjs/lib/elk.bundled.js';
   import type { GroupInfo, OverviewModule, ProcessInfo } from '../lib/types';
+  import { attachMiddleButtonPan } from '../lib/graph-pan';
   import { themeSize, themeVar, type Theme } from '../lib/theme';
 
-  cytoscape.use(elk);
+  const elkEngine = new ELK();
+
+  type CollapsedSet = 'resources' | 'third_party' | 'plugins';
 
   let {
     modules,
@@ -13,6 +16,8 @@
     activeProcess,
     collapseResources,
     collapseThirdParty,
+    collapsePlugins,
+    hideImpliedEdges,
     edgeMode,
     selectedModule,
     selectedEdge,
@@ -27,20 +32,102 @@
     activeProcess: ProcessInfo | null;
     collapseResources: boolean;
     collapseThirdParty: boolean;
+    collapsePlugins: boolean;
+    hideImpliedEdges: boolean;
     edgeMode: 'build' | 'runtime' | 'all';
     selectedModule: string | null;
     selectedEdge: { source: string; target: string } | null;
     theme: Theme;
     onSelectModule: (name: string | null) => void;
     onSelectEdge: (edge: { source: string; target: string } | null) => void;
-    onExpandCollapsed: (which: 'resources' | 'third_party') => void;
+    onExpandCollapsed: (which: CollapsedSet) => void;
     onOpenModule: (name: string) => void;
   } = $props();
 
   let containerEl: HTMLDivElement | undefined = $state();
   let cy: Core | null = null;
+  let renderSeq = 0;
 
-  function buildElements(): ElementDefinition[] {
+  // The layout stacks the modules in bands by role, from the executables at the top down to the
+  // foundation everything links against; inside the bands ELK layers them by dependency.
+  const BANDS = [
+    'Executables',
+    'Network & RPC',
+    'Game core & resources',
+    'Engine & media',
+    'Foundation',
+  ];
+  const GROUP_BAND: Record<string, number> = {
+    executables: 0,
+    network: 1,
+    game: 2,
+    resources: 2,
+    engine_core: 3,
+    engine_render: 3,
+    third_party: 4,
+  };
+
+  // Proxy nodes that stand for a collapsed set of modules.
+  const PROXY: Record<CollapsedSet, { id: string; band: number; label: (n: number) => string }> = {
+    resources: { id: '__group_resources__', band: 2, label: (n) => `Resource DLLs (${n})` },
+    third_party: { id: '__group_third_party__', band: 4, label: (n) => `Third-party (${n})` },
+    plugins: { id: '__group_plugins__', band: 3, label: (n) => `DACOM plugins (${n})` },
+  };
+  const PROXY_IDS = new Set(Object.values(PROXY).map((p) => p.id));
+
+  // Module names are shown at the small interface text size, never below 11 px on screen.
+  const MIN_LABEL_PX = 11;
+  const MAX_INITIAL_ZOOM = 1.15;
+  const PANEL_MIN_HEIGHT = 380;
+  const PANEL_MAX_HEIGHT = 760;
+  const VIEW_PAD = 24;
+  const CONTROLS_HEIGHT = 48;
+
+  interface GraphNode {
+    id: string;
+    label: string;
+    band: number;
+    kind: string;
+    isThirdParty: boolean;
+    isResource: boolean;
+    collapsed: boolean;
+  }
+
+  interface GraphEdge {
+    source: string;
+    target: string;
+    styleKind: 'build' | 'runtime' | 'symbol';
+  }
+
+  function isBuildDep(kinds: string[]): boolean {
+    return kinds.includes('projectRef') || kinds.includes('link');
+  }
+
+  /** Drops build edges that a longer build path already implies (transitive reduction). */
+  function withoutImpliedEdges(edges: GraphEdge[]): GraphEdge[] {
+    const out = new Map<string, string[]>();
+    for (const e of edges) {
+      if (e.styleKind !== 'build') continue;
+      if (!out.has(e.source)) out.set(e.source, []);
+      out.get(e.source)!.push(e.target);
+    }
+    // Whether `to` is reachable from `from` without using the direct edge from -> to.
+    const reachableAvoidingDirect = (from: string, to: string): boolean => {
+      const seen = new Set<string>([from]);
+      const stack = (out.get(from) ?? []).filter((n) => n !== to);
+      while (stack.length > 0) {
+        const n = stack.pop()!;
+        if (n === to) return true;
+        if (seen.has(n)) continue;
+        seen.add(n);
+        stack.push(...(out.get(n) ?? []));
+      }
+      return false;
+    };
+    return edges.filter((e) => e.styleKind !== 'build' || !reachableAvoidingDirect(e.source, e.target));
+  }
+
+  function buildGraph(): { nodes: GraphNode[]; edges: GraphEdge[] } {
     const allowedSet = activeProcess
       ? new Set([
           ...activeProcess.linkedModules,
@@ -49,114 +136,127 @@
           ...activeProcess.staticLibraries,
         ])
       : null;
-
     const visibleModules = modules.filter((m) => !allowedSet || allowedSet.has(m.name));
-    const resourceMods = visibleModules.filter((m) => m.isResource);
-    const tpMods = visibleModules.filter((m) => m.isThirdParty);
+    const visibleNames = new Set(visibleModules.map((m) => m.name));
 
-    const elements: ElementDefinition[] = [];
-    const usedGroups = new Set<string>();
-    const nodeIds = new Set<string>();
-
-    // Map collapsed module names to their proxy node id
-    const targetRedirect = new Map<string, string>();
-    if (collapseResources && resourceMods.length > 0) {
-      for (const m of resourceMods) targetRedirect.set(m.name, '__group_resources__');
-    }
-    if (collapseThirdParty && tpMods.length > 0) {
-      for (const m of tpMods) targetRedirect.set(m.name, '__group_third_party__');
-    }
-
+    // DACOM plugins: engine and media DLLs that no module links against and that link nothing
+    // but dacom; the executables load them at run time through DACOM.
+    const linkedAgainst = new Set<string>();
     for (const m of visibleModules) {
-      if (targetRedirect.has(m.name)) continue;
-      usedGroups.add(m.group);
-      nodeIds.add(m.name);
-      elements.push({
-        data: {
-          id: m.name,
-          label: m.name,
-          parent: `grp:${m.group}`,
-          kind: m.kind,
-          isThirdParty: m.isThirdParty,
-          isResource: m.isResource,
-          collapsed: false,
-        },
-      });
+      for (const dep of m.dependencies) {
+        if (visibleNames.has(dep.target) && isBuildDep(dep.kinds)) linkedAgainst.add(dep.target);
+      }
+    }
+    const isPlugin = (m: OverviewModule) =>
+      (m.group === 'engine_core' || m.group === 'engine_render') &&
+      m.kind === 'dll' &&
+      !linkedAgainst.has(m.name) &&
+      m.dependencies.some((d) => d.target === 'dacom' && isBuildDep(d.kinds)) &&
+      m.dependencies.every((d) => !isBuildDep(d.kinds) || d.target === 'dacom');
+
+    const members: Record<CollapsedSet, OverviewModule[]> = {
+      resources: collapseResources ? visibleModules.filter((m) => m.isResource) : [],
+      third_party: collapseThirdParty ? visibleModules.filter((m) => m.isThirdParty) : [],
+      plugins: collapsePlugins ? visibleModules.filter(isPlugin) : [],
+    };
+    const redirect = new Map<string, string>();
+    for (const set of Object.keys(members) as CollapsedSet[]) {
+      for (const m of members[set]) redirect.set(m.name, PROXY[set].id);
     }
 
-    if (collapseResources && resourceMods.length > 0) {
-      usedGroups.add('resources');
-      nodeIds.add('__group_resources__');
-      elements.push({
-        data: {
-          id: '__group_resources__',
-          label: `Resource DLLs (${resourceMods.length}) — click to expand`,
-          parent: 'grp:resources',
-          kind: 'res-group',
-          collapsed: true,
-        },
-      });
-    }
-
-    if (collapseThirdParty && tpMods.length > 0) {
-      usedGroups.add('third_party');
-      nodeIds.add('__group_third_party__');
-      elements.push({
-        data: {
-          id: '__group_third_party__',
-          label: `Third-Party (${tpMods.length}) — click to expand`,
-          parent: 'grp:third_party',
-          kind: 'tp-group',
-          collapsed: true,
-        },
-      });
-    }
-
-    for (const grpKey of usedGroups) {
-      elements.push({
-        data: {
-          id: `grp:${grpKey}`,
-          label: groups[grpKey]?.label ?? grpKey,
-          isGroup: true,
-        },
-      });
-    }
-
-    const edgeSet = new Map<string, { source: string; target: string; styleKind: string }>();
+    const nodes: GraphNode[] = [];
     for (const m of visibleModules) {
-      const src = targetRedirect.get(m.name) ?? m.name;
+      if (redirect.has(m.name)) continue;
+      nodes.push({
+        id: m.name,
+        label: m.name,
+        band: GROUP_BAND[m.group] ?? 3,
+        kind: m.kind,
+        isThirdParty: m.isThirdParty,
+        isResource: m.isResource,
+        collapsed: false,
+      });
+    }
+    for (const set of Object.keys(members) as CollapsedSet[]) {
+      if (members[set].length === 0) continue;
+      nodes.push({
+        id: PROXY[set].id,
+        label: PROXY[set].label(members[set].length),
+        band: PROXY[set].band,
+        kind: set,
+        isThirdParty: set === 'third_party',
+        isResource: set === 'resources',
+        collapsed: true,
+      });
+    }
+    const nodeIds = new Set(nodes.map((n) => n.id));
+
+    const edgeMap = new Map<string, GraphEdge>();
+    for (const m of visibleModules) {
+      const src = redirect.get(m.name) ?? m.name;
       if (!nodeIds.has(src)) continue;
       for (const dep of m.dependencies) {
-        const dst = targetRedirect.get(dep.target) ?? dep.target;
+        const dst = redirect.get(dep.target) ?? dep.target;
         if (!nodeIds.has(dst) || src === dst) continue;
-        const hasBuild = dep.kinds.includes('projectRef') || dep.kinds.includes('link');
+        const hasBuild = isBuildDep(dep.kinds);
         const hasRuntime = dep.kinds.includes('runtimeLoad');
         const hasSymbol = dep.kinds.includes('symbolRef');
-
         if (edgeMode === 'build' && !hasBuild) continue;
         if (edgeMode === 'runtime' && !hasBuild && !hasRuntime) continue;
         if (edgeMode === 'all' && !hasBuild && !hasRuntime && !hasSymbol) continue;
-
         const styleKind = hasBuild ? 'build' : hasRuntime ? 'runtime' : 'symbol';
-        const eKey = `${src}->${dst}`;
-        const prev = edgeSet.get(eKey);
+        const key = `${src}->${dst}`;
+        const prev = edgeMap.get(key);
         if (!prev || (styleKind === 'build' && prev.styleKind !== 'build')) {
-          edgeSet.set(eKey, { source: src, target: dst, styleKind });
+          edgeMap.set(key, { source: src, target: dst, styleKind });
         }
       }
     }
+    let edges = [...edgeMap.values()];
+    if (hideImpliedEdges) edges = withoutImpliedEdges(edges);
 
-    for (const [eKey, e] of edgeSet.entries()) {
-      elements.push({
-        data: {
-          id: eKey,
-          source: e.source,
-          target: e.target,
-          styleKind: e.styleKind,
-        },
-      });
+    // The module everything else rests on (dacom) and other engine modules that only others
+    // depend on sit in the foundation band with the third-party libraries.
+    const hasOut = new Set(edges.map((e) => e.source));
+    const hasIn = new Set(edges.map((e) => e.target));
+    for (const n of nodes) {
+      const mod = visibleModules.find((m) => m.name === n.id);
+      if (mod?.group === 'engine_core' && !hasOut.has(n.id) && hasIn.has(n.id)) n.band = 4;
     }
 
+    // A fixed input order keeps the layout the same on every load.
+    const groupOrder = (id: string) => {
+      const mod = visibleModules.find((m) => m.name === id);
+      return mod ? (groups[mod.group]?.order ?? 99) : 99;
+    };
+    nodes.sort(
+      (a, b) =>
+        a.band - b.band ||
+        Number(a.collapsed) - Number(b.collapsed) ||
+        groupOrder(a.id) - groupOrder(b.id) ||
+        a.id.localeCompare(b.id)
+    );
+    edges.sort((a, b) => `${a.source}->${a.target}`.localeCompare(`${b.source}->${b.target}`));
+    return { nodes, edges };
+  }
+
+  function buildElements(graph: { nodes: GraphNode[]; edges: GraphEdge[] }): ElementDefinition[] {
+    const elements: ElementDefinition[] = graph.nodes.map((n) => ({
+      data: {
+        id: n.id,
+        label: n.label,
+        band: n.band,
+        kind: n.kind,
+        isThirdParty: n.isThirdParty,
+        isResource: n.isResource,
+        collapsed: n.collapsed,
+      },
+    }));
+    for (const e of graph.edges) {
+      elements.push({
+        data: { id: `${e.source}->${e.target}`, source: e.source, target: e.target, styleKind: e.styleKind },
+      });
+    }
     return elements;
   }
 
@@ -172,18 +272,22 @@
         selector: 'node',
         style: {
           label: 'data(label)',
-          'font-size': themeSize('--fs-2xs', 11),
+          'font-size': themeSize('--fs-xs', 12),
           'font-family': mono,
           'text-valign': 'center',
           'text-halign': 'center',
           width: 'label',
           height: 28,
-          padding: '8px',
+          padding: '9px',
           shape: 'rectangle',
           'background-color': c('node', '#0d1626'),
           'border-width': 1.5,
           'border-color': c('dll', '#5cc8ff'),
           color: c('node-text', '#dbe7f5'),
+          'z-index': 10,
+          'z-index-compare': 'manual',
+          'transition-property': 'opacity',
+          'transition-duration': 120,
         },
       },
       {
@@ -196,7 +300,7 @@
         },
       },
       {
-        selector: 'node[kind = "lib"], node[kind = "tp-group"], node[?isThirdParty]',
+        selector: 'node[kind = "lib"], node[kind = "third_party"], node[?isThirdParty]',
         style: {
           'background-color': c('lib-bg', '#1c1a33'),
           'border-color': c('lib', '#b69cff'),
@@ -204,28 +308,51 @@
         },
       },
       {
-        selector: 'node[kind = "res-group"], node[?isResource]',
+        selector: 'node[kind = "resources"], node[?isResource]',
         style: {
           'background-color': c('res-bg', '#0d1626'),
           'border-color': c('res', '#6f86a3'),
         },
       },
       {
-        selector: 'node[?isGroup]',
+        selector: 'node[?collapsed]',
         style: {
-          'text-valign': 'top',
-          'text-halign': 'center',
-          'text-margin-y': -6,
-          'font-family': display,
-          'font-size': themeSize('--fs-xs', 12),
-          'font-weight': 'bold',
-          'text-transform': 'uppercase',
+          'border-style': 'dashed',
+          color: c('group-text', '#8ea3bd'),
+        },
+      },
+      {
+        selector: 'node[?isBand]',
+        style: {
+          label: '',
+          width: 'data(w)',
+          height: 'data(h)',
+          padding: '0px',
           'background-color': c('group-bg', '#0a1322'),
-          'background-opacity': 0.6,
+          'background-opacity': 0.55,
           'border-width': 1,
           'border-color': c('group-border', '#1d3350'),
+          events: 'no',
+          'z-index': 0,
+        },
+      },
+      {
+        selector: 'node[?isBandLabel]',
+        style: {
+          width: 1,
+          height: 1,
+          padding: '0px',
+          'background-opacity': 0,
+          'border-width': 0,
+          'text-halign': 'right',
+          'text-valign': 'center',
+          'font-family': display,
+          'font-size': themeSize('--fs-label', 12),
+          'font-weight': 'bold',
+          'text-transform': 'uppercase',
           color: c('group-text', '#8ea3bd'),
-          padding: '14px',
+          events: 'no',
+          'z-index': 1,
         },
       },
       {
@@ -239,13 +366,25 @@
       {
         selector: 'edge',
         style: {
-          width: 1.4,
+          width: 1.5,
           'line-color': c('edge', '#3a5577'),
           'target-arrow-color': c('edge', '#3a5577'),
           'target-arrow-shape': 'triangle',
-          'arrow-scale': 0.8,
+          'arrow-scale': 0.9,
           'curve-style': 'bezier',
-          opacity: 0.85,
+          opacity: 0.9,
+          'z-index': 5,
+          'z-index-compare': 'manual',
+        },
+      },
+      {
+        // Routed by ELK: the bend points as segments relative to the line between the nodes.
+        selector: 'edge[segW]',
+        style: {
+          'curve-style': 'segments',
+          'segment-weights': 'data(segW)',
+          'segment-distances': 'data(segD)',
+          'edge-distances': 'node-position',
         },
       },
       {
@@ -298,56 +437,131 @@
       {
         selector: '.dimmed',
         style: {
-          opacity: 0.18,
+          opacity: 0.2,
         },
       },
     ] as cytoscape.StylesheetStyle[];
   }
 
   function isCollapsedProxyId(id: string): boolean {
-    return id === '__group_resources__' || id === '__group_third_party__';
+    return PROXY_IDS.has(id);
+  }
+
+  function proxySet(id: string): CollapsedSet | null {
+    for (const set of Object.keys(PROXY) as CollapsedSet[]) {
+      if (PROXY[set].id === id) return set;
+    }
+    return null;
+  }
+
+  /** Background boxes and labels of the bands, from the laid-out module positions. */
+  function addBands(core: Core) {
+    const mods = core.nodes();
+    if (mods.length === 0) return;
+    const all = mods.boundingBox({ includeLabels: true });
+    // A gutter on the left keeps the band labels clear of the modules and their links.
+    const x1 = all.x1 - 124;
+    const x2 = all.x2 + 20;
+    const ranges: { band: number; y1: number; y2: number }[] = [];
+    for (let band = 0; band < BANDS.length; band += 1) {
+      const inBand = mods.filter((n) => n.data('band') === band);
+      if (inBand.length === 0) continue;
+      const bb = inBand.boundingBox({ includeLabels: true });
+      ranges.push({ band, y1: bb.y1, y2: bb.y2 });
+    }
+    // Neighbouring bands meet halfway between their modules.
+    const elements: ElementDefinition[] = [];
+    ranges.forEach((r, i) => {
+      const top = i === 0 ? r.y1 - 26 : (ranges[i - 1].y2 + r.y1) / 2;
+      const bottom = i === ranges.length - 1 ? r.y2 + 12 : (r.y2 + ranges[i + 1].y1) / 2;
+      elements.push({
+        data: { id: `band:${r.band}`, isBand: true, w: x2 - x1, h: bottom - top - 4 },
+        position: { x: (x1 + x2) / 2, y: (top + bottom) / 2 },
+        locked: true,
+        selectable: false,
+        grabbable: false,
+      });
+      elements.push({
+        data: { id: `band-label:${r.band}`, isBandLabel: true, label: BANDS[r.band] },
+        position: { x: x1 + 8, y: top + 11 },
+        locked: true,
+        selectable: false,
+        grabbable: false,
+      });
+    });
+    core.add(elements);
+  }
+
+  /**
+   * Initial view: the whole graph when its names stay readable, otherwise the readable zoom
+   * from the top of the graph (the executables), to be panned from there. The panel grows with
+   * the graph up to a limit.
+   */
+  function initialView(core: Core) {
+    if (!containerEl) return;
+    const fontPx = themeSize('--fs-xs', 12);
+    const readableZoom = MIN_LABEL_PX / fontPx;
+    const bb = core.elements().boundingBox();
+    const wanted = bb.h * readableZoom + 2 * VIEW_PAD + CONTROLS_HEIGHT;
+    const height = Math.round(Math.max(PANEL_MIN_HEIGHT, Math.min(PANEL_MAX_HEIGHT, wanted)));
+    containerEl.style.height = `${height}px`;
+    core.resize();
+    const w = core.width();
+    const h = core.height() - CONTROLS_HEIGHT;
+    let zoom = Math.min((w - 2 * VIEW_PAD) / bb.w, (h - 2 * VIEW_PAD) / bb.h, MAX_INITIAL_ZOOM);
+    let panY = VIEW_PAD + (h - 2 * VIEW_PAD - bb.h * zoom) / 2 - bb.y1 * zoom;
+    if (zoom < readableZoom) {
+      zoom = readableZoom;
+      panY = VIEW_PAD - bb.y1 * zoom;
+    }
+    let panX = w / 2 - (bb.x1 + bb.w / 2) * zoom;
+    if (bb.w * zoom > w - 2 * VIEW_PAD) {
+      // Wider than the panel: start at the executables.
+      const exes = core.nodes('[kind = "exe"]');
+      const anchor = exes.length > 0 ? exes.boundingBox() : bb;
+      panX = w / 2 - (anchor.x1 + anchor.w / 2) * zoom;
+      panX = Math.min(VIEW_PAD - bb.x1 * zoom, Math.max(w - VIEW_PAD - bb.x2 * zoom, panX));
+    }
+    core.viewport({ zoom, pan: { x: panX, y: panY } });
   }
 
   function renderGraph() {
     if (!containerEl) return;
+    const seq = ++renderSeq;
     if (cy) {
       cy.destroy();
       cy = null;
     }
-    const elements = buildElements();
-    cy = cytoscape({
+    const graph = buildGraph();
+    const core = cytoscape({
       container: containerEl,
-      elements,
+      elements: buildElements(graph),
       style: makeStyle(theme),
       userZoomingEnabled: false,
       minZoom: 0.15,
       maxZoom: 3.5,
     });
+    cy = core;
 
-    cy.on('tap', 'node', (evt) => {
+    core.on('tap', 'node', (evt) => {
       const node = evt.target;
-      if (node.data('isGroup')) return;
-      const id = node.id();
-      if (id === '__group_resources__') {
-        onExpandCollapsed('resources');
+      if (node.data('isBand') || node.data('isBandLabel')) return;
+      const set = proxySet(node.id());
+      if (set) {
+        onExpandCollapsed(set);
         return;
       }
-      if (id === '__group_third_party__') {
-        onExpandCollapsed('third_party');
-        return;
-      }
-      if (node.data('collapsed')) return;
       onSelectEdge(null);
-      onSelectModule(id);
+      onSelectModule(node.id());
     });
 
-    cy.on('dbltap', 'node', (evt) => {
+    core.on('dbltap', 'node', (evt) => {
       const node = evt.target;
-      if (node.data('isGroup') || node.data('collapsed')) return;
+      if (node.data('isBand') || node.data('isBandLabel') || node.data('collapsed')) return;
       onOpenModule(node.id());
     });
 
-    cy.on('tap', 'edge', (evt) => {
+    core.on('tap', 'edge', (evt) => {
       const edge = evt.target;
       const source = edge.data('source') as string;
       const target = edge.data('target') as string;
@@ -356,20 +570,22 @@
       onSelectEdge({ source, target });
     });
 
-    cy.on('tap', (evt) => {
-      if (evt.target === cy) {
+    core.on('tap', (evt) => {
+      if (evt.target === core) {
         onSelectModule(null);
         onSelectEdge(null);
       }
     });
 
-    cy.on('mouseover', 'node', (evt) => {
-      if (containerEl && !evt.target.data('isGroup')) {
-        containerEl.style.cursor = 'pointer';
-      }
+    // Hovering a module emphasises it and its direct neighbours, as a selection does.
+    core.on('mouseover', 'node', (evt) => {
+      const node = evt.target;
+      if (node.data('isBand') || node.data('isBandLabel')) return;
+      if (containerEl) containerEl.style.cursor = 'pointer';
+      if (!node.data('collapsed')) applySelectionHighlight(node.id(), null);
     });
 
-    cy.on('mouseover', 'edge', (evt) => {
+    core.on('mouseover', 'edge', (evt) => {
       const source = evt.target.data('source') as string;
       const target = evt.target.data('target') as string;
       if (containerEl && !isCollapsedProxyId(source) && !isCollapsedProxyId(target)) {
@@ -377,24 +593,95 @@
       }
     });
 
-    cy.on('mouseout', 'node, edge', () => {
+    core.on('mouseout', 'node, edge', () => {
       if (containerEl) containerEl.style.cursor = '';
+      applySelectionHighlight(selectedModule, selectedEdge);
     });
 
-    const layout = cy.layout({
-      name: 'elk',
-      fit: true,
-      padding: 24,
-      elk: {
-        algorithm: 'layered',
+    const elkGraph: ElkNode = {
+      id: 'root',
+      layoutOptions: {
+        'elk.algorithm': 'layered',
         'elk.direction': 'DOWN',
-        'elk.spacing.nodeNode': 24,
-        'elk.layered.spacing.nodeNodeBetweenLayers': 42,
-        'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+        'elk.partitioning.activate': 'true',
+        'elk.edgeRouting': 'ORTHOGONAL',
+        'elk.spacing.nodeNode': '22',
+        'elk.spacing.edgeNode': '14',
+        'elk.spacing.edgeEdge': '8',
+        'elk.layered.spacing.nodeNodeBetweenLayers': '44',
+        'elk.layered.spacing.edgeNodeBetweenLayers': '14',
+        'elk.layered.spacing.edgeEdgeBetweenLayers': '8',
+        'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP',
+        'elk.layered.nodePlacement.strategy': 'BRANDES_KOEPF',
+        'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+        'elk.separateConnectedComponents': 'false',
+        'elk.randomSeed': '1',
       },
-    } as cytoscape.LayoutOptions);
-    layout.run();
-    untrack(() => applySelectionHighlight(selectedModule, selectedEdge));
+      children: core.nodes().map((n) => ({
+        id: n.id(),
+        width: n.outerWidth(),
+        height: n.outerHeight(),
+        layoutOptions: { 'elk.partitioning.partition': String(n.data('band')) },
+      })),
+      edges: core.edges().map((e) => ({ id: e.id(), sources: [e.source().id()], targets: [e.target().id()] })),
+    };
+    elkEngine
+      .layout(elkGraph)
+      .then((result) => {
+        if (seq !== renderSeq || cy !== core) return;
+        core.batch(() => {
+          for (const child of result.children ?? []) {
+            core.getElementById(child.id).position({
+              x: (child.x ?? 0) + (child.width ?? 0) / 2,
+              y: (child.y ?? 0) + (child.height ?? 0) / 2,
+            });
+          }
+          for (const edge of result.edges ?? []) {
+            const section = edge.sections?.[0];
+            if (!section) continue;
+            const ele = core.getElementById(edge.id);
+            const route = routeAsSegments(
+              ele.source().position(),
+              ele.target().position(),
+              [section.startPoint, ...(section.bendPoints ?? []), section.endPoint]
+            );
+            if (route) ele.data({ segW: route.weights, segD: route.distances });
+          }
+        });
+        addBands(core);
+        initialView(core);
+        untrack(() => applySelectionHighlight(selectedModule, selectedEdge));
+      })
+      .catch((err: unknown) => {
+        console.error('Module graph layout failed', err);
+      });
+  }
+
+  /**
+   * Cytoscape segment weights and distances for route points: the share along the line from
+   * the source centre to the target centre, and the signed distance from that line.
+   */
+  function routeAsSegments(
+    src: { x: number; y: number },
+    tgt: { x: number; y: number },
+    points: ElkPoint[]
+  ): { weights: string; distances: string } | null {
+    const dx = tgt.x - src.x;
+    const dy = tgt.y - src.y;
+    const lengthSq = dx * dx + dy * dy;
+    if (lengthSq < 1) return null;
+    const length = Math.sqrt(lengthSq);
+    const nx = -dy / length;
+    const ny = dx / length;
+    const weights: string[] = [];
+    const distances: string[] = [];
+    for (const p of points) {
+      const px = p.x - src.x;
+      const py = p.y - src.y;
+      weights.push(((px * dx + py * dy) / lengthSq).toFixed(4));
+      distances.push((px * nx + py * ny).toFixed(2));
+    }
+    return { weights: weights.join(' '), distances: distances.join(' ') };
   }
 
   function applySelectionHighlight(
@@ -402,14 +689,15 @@
     edgeSel: { source: string; target: string } | null
   ) {
     if (!cy) return;
-    cy.elements().removeClass('active-mod active-edge highlighted-out highlighted-in dimmed');
+    const graphEls = cy.elements().not('[?isBand]').not('[?isBandLabel]');
+    graphEls.removeClass('active-mod active-edge highlighted-out highlighted-in dimmed');
     if (sel) {
       const node = cy.getElementById(sel);
       if (!node || node.length === 0) return;
       const outEdges = node.outgoers('edge');
       const inEdges = node.incomers('edge');
       const neighbors = outEdges.targets().union(inEdges.sources());
-      cy.elements().not(node).not(neighbors).not(outEdges).not(inEdges).not('node[?isGroup]').addClass('dimmed');
+      graphEls.not(node).not(neighbors).not(outEdges).not(inEdges).addClass('dimmed');
       node.addClass('active-mod');
       outEdges.addClass('highlighted-out');
       inEdges.addClass('highlighted-in');
@@ -420,12 +708,7 @@
       if (!edge || edge.length === 0) return;
       const srcNode = cy.getElementById(edgeSel.source);
       const dstNode = cy.getElementById(edgeSel.target);
-      cy.elements()
-        .not(edge)
-        .not(srcNode)
-        .not(dstNode)
-        .not('node[?isGroup]')
-        .addClass('dimmed');
+      graphEls.not(edge).not(srcNode).not(dstNode).addClass('dimmed');
       srcNode.addClass('active-mod');
       dstNode.addClass('active-mod');
       edge.addClass('active-edge');
@@ -450,7 +733,7 @@
   }
 
   export function fitView() {
-    cy?.fit(undefined, 24);
+    cy?.fit(undefined, VIEW_PAD);
   }
 
   function zoomBy(factor: number) {
@@ -468,6 +751,8 @@
     void activeProcess;
     void collapseResources;
     void collapseThirdParty;
+    void collapsePlugins;
+    void hideImpliedEdges;
     void edgeMode;
     void theme;
     renderGraph();
@@ -478,17 +763,22 @@
   });
 
   let wheelTarget: HTMLDivElement | null = null;
+  let detachMiddleButtonPan: (() => void) | null = null;
 
   onMount(() => {
     if (containerEl) {
       wheelTarget = containerEl;
       wheelTarget.addEventListener('wheel', handleWheel, { passive: false });
+      detachMiddleButtonPan = attachMiddleButtonPan(containerEl, (dx, dy) => cy?.panBy({ x: dx, y: dy }));
     }
   });
 
   onDestroy(() => {
+    renderSeq += 1;
     wheelTarget?.removeEventListener('wheel', handleWheel);
     wheelTarget = null;
+    detachMiddleButtonPan?.();
+    detachMiddleButtonPan = null;
     cy?.destroy();
     cy = null;
   });

@@ -1,9 +1,61 @@
-// Logo geometry: emblem (64 x 64 units) and the wordmark outlines of
+// Logo geometry: the helmet emblem (64 x 64 units) and the wordmark outlines of
 // "FREELANCER" and "// CODE EXPLORER" (Agency FB Bold converted to paths).
 
-export const EMBLEM_BOX = 'M4 14V4H14M50 4H60V14M60 50V60H50M14 60H4V50';
-export const EMBLEM_RIM = 'M32 13A19 19 0 0 1 32 51A20.12 20.12 0 0 0 32 13Z';
-export const EMBLEM_PROMPT = 'M20 25L28.0 32.0L20 39.0';
+export interface EmblemRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A code line on the visor. */
+export interface EmblemLine extends EmblemRect {
+  colour: 'cyan' | 'amber';
+}
+
+/**
+ * Helmet with a code listing on its visor. The jaw lines and the chin slot are cut out of the
+ * shell; the visor is drawn over the shell.
+ */
+export interface EmblemDrawing {
+  shell: string;
+  visor: string;
+  jaw: string | null;
+  jawWidth: number;
+  chin: EmblemRect | null;
+  lines: EmblemLine[];
+}
+
+/** The full emblem, for sizes from about 24 px up. */
+export const EMBLEM: EmblemDrawing = {
+  shell: 'M32 3C46 3 57 11 58 26L59 40C59 51 50 61 39 61H25C14 61 5 51 5 40L6 26C7 11 18 3 32 3Z',
+  visor: 'M7 25C17 20 47 20 57 25V38C49 40 42 42 37 46L32 50L27 46C22 42 15 40 7 38Z',
+  jaw: 'M12 43L21 59M52 43L43 59',
+  jawWidth: 2,
+  chin: { x: 30.5, y: 53, width: 3, height: 8 },
+  lines: [
+    { x: 13, y: 27, width: 13, height: 3.4, colour: 'cyan' },
+    { x: 29, y: 27, width: 20, height: 3.4, colour: 'cyan' },
+    { x: 18, y: 33.5, width: 22, height: 3.4, colour: 'amber' },
+  ],
+};
+
+/**
+ * Reduced emblem for sizes under about 24 px and the 16 px favicon: two thicker code lines and
+ * no jaw lines or chin slot. The visor is stepped and its edges lie on a 4-unit grid, which
+ * is the pixel grid at 16 px.
+ */
+export const EMBLEM_SMALL: EmblemDrawing = {
+  shell: 'M32 4C45 4 56 10 56 22V42C56 52 49 60 39 60H25C15 60 8 52 8 42V22C8 10 19 4 32 4Z',
+  visor: 'M12 24H24V20H40V24H52V44H44V48H36V52H28V48H20V44H12Z',
+  jaw: null,
+  jawWidth: 0,
+  chin: null,
+  lines: [
+    { x: 16, y: 28, width: 32, height: 4, colour: 'cyan' },
+    { x: 20, y: 36, width: 20, height: 4, colour: 'amber' },
+  ],
+};
 
 export interface WordmarkPath {
   d: string;

@@ -25,10 +25,14 @@
      Display sizes are for the headings face (Agency FB, else Rajdhani), the rest for Inter and
      JetBrains Mono. */
   --fs-hero: 40px; /* overview title */
-  --fs-title: 30px; /* page titles: guide, module, guides index, search */
+  --fs-title: 30px; /* page titles: module, guides index, search */
   --fs-stat: 30px; /* stat card numbers */
-  --fs-h2: 22px; /* guide section headings */
-  --fs-h3: 18px; /* guide sub-headings, guide card titles */
+  --fs-h2: 22px; /* guide card titles on the guides index, stat numbers on narrow screens */
+  --fs-h3: 18px; /* symbol name on the symbol page */
+  --fs-guide-h1: 34px; /* guide title */
+  --fs-guide-h2: 27px; /* guide section headings */
+  --fs-guide-h3: 21px; /* guide sub-headings */
+  --fs-guide-h4: 15px; /* guide minor headings (upper case) */
   --fs-panel: 16px; /* panel titles in card headers */
   --fs-nav: 15px; /* main navigation, call-to-action buttons */
   --fs-btn: 14px; /* buttons, tabs, summaries, crumbs */
@@ -80,6 +84,9 @@
   --amber-text: #ffcf8a;
   --hud: #5cc8ff;
   --highlight-line: rgba(255, 179, 71, 0.14);
+  --code-link: #5cc8ff; /* inline code that links to a symbol or file */
+  --code-literal: #ffcf8a; /* other inline code */
+  --code-literal-bg: rgba(255, 179, 71, 0.08);
 
   --badge-exe-bg: rgba(255, 179, 71, 0.16);
   --badge-exe-fg: #ffcf8a;
@@ -104,10 +111,11 @@
   --warn-border: #b8782a;
   --warn-text: #ffcf8a;
 
-  --logo-planet: #e8f0fa;
-  --logo-rim: #ffb347;
-  --logo-box: #5cc8ff;
-  --logo-cut: #0a1322;
+  --logo-shell: #e8f0fa;
+  --logo-outline: transparent; /* the shell edge and the jaw cut-outs need no outline here */
+  --logo-visor: #0d1626;
+  --logo-cyan: #5cc8ff;
+  --logo-amber: #ffb347;
   --logo-title: #ffffff;
   --logo-subtitle: #5cc8ff;
 
@@ -181,6 +189,9 @@
   --amber-text: #8a4b00;
   --hud: #0b6fb3;
   --highlight-line: rgba(255, 179, 71, 0.28);
+  --code-link: #0a64a3;
+  --code-literal: #8a4b00;
+  --code-literal-bg: rgba(199, 122, 18, 0.09);
 
   --badge-exe-bg: rgba(199, 122, 18, 0.14);
   --badge-exe-fg: #8a4b00;
@@ -205,10 +216,12 @@
   --warn-border: #d98a1f;
   --warn-text: #7a4300;
 
-  --logo-planet: #14243a;
-  --logo-rim: #e08a1e;
-  --logo-box: #0b6fb3;
-  --logo-cut: #ffffff;
+  /* White helmet with a navy outline, as the light helmet of the dark theme on a light page. */
+  --logo-shell: #ffffff;
+  --logo-outline: #1d3a5f;
+  --logo-visor: #0d1626;
+  --logo-cyan: #5cc8ff;
+  --logo-amber: #ffb347;
   --logo-title: #0a1628;
   --logo-subtitle: #0b6fb3;
 
@@ -812,4 +825,12 @@ table.data-table tr:hover td {
 
 details > summary {
   cursor: pointer;
+}
+
+/* ---------- Graphs ---------- */
+
+/* A graph or diagram while it is panned with the middle mouse button (lib/graph-pan.ts). */
+.graph-middle-panning,
+.graph-middle-panning * {
+  cursor: grabbing !important;
 }

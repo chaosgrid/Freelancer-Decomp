@@ -18,8 +18,12 @@
 
   let selectedProcessId = $state<string>('all');
   let collapseResources = $state(true);
+  // Third-party stays expanded: there are only two such modules (zlib, qhull), each linked
+  // directly by one engine or game module.
   let collapseThirdParty = $state(false);
-  let edgeMode = $state<'build' | 'runtime' | 'all'>('runtime');
+  let collapsePlugins = $state(true);
+  let hideImpliedEdges = $state(true);
+  let edgeMode = $state<'build' | 'runtime' | 'all'>('build');
   let selectedModuleName = $state<string | null>(null);
   let selectedEdge = $state<{ source: string; target: string } | null>(null);
   let edgeSourceDetail = $state<ModuleDetail | null>(null);
@@ -207,6 +211,14 @@
             <input type="checkbox" bind:checked={collapseThirdParty} />
             Collapse Third-Party
           </label>
+          <label class="toggle" title="Engine and media DLLs that only DACOM loads at run time">
+            <input type="checkbox" bind:checked={collapsePlugins} />
+            Collapse DACOM plugins
+          </label>
+          <label class="toggle" title="Hide a link when a longer chain of links already implies it">
+            <input type="checkbox" bind:checked={hideImpliedEdges} />
+            Hide implied links
+          </label>
           <select class="input compact" bind:value={edgeMode} aria-label="Dependency edge filter">
             <option value="build">Edges: Project / Link only</option>
             <option value="runtime">Edges: Build + Runtime load</option>
@@ -221,6 +233,8 @@
         {activeProcess}
         {collapseResources}
         {collapseThirdParty}
+        {collapsePlugins}
+        {hideImpliedEdges}
         {edgeMode}
         selectedModule={selectedModuleName}
         {selectedEdge}
@@ -236,6 +250,7 @@
         onExpandCollapsed={(which) => {
           if (which === 'resources') collapseResources = false;
           else if (which === 'third_party') collapseThirdParty = false;
+          else if (which === 'plugins') collapsePlugins = false;
         }}
         onOpenModule={(name) => navigate({ view: 'module', module: name })}
       />
@@ -458,7 +473,6 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    --logo-cut: var(--bg);
   }
   h1 {
     margin: 0;

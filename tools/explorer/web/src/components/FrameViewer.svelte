@@ -7,9 +7,14 @@
   import { loadFrameCapture } from '../lib/data';
   import {
     initialNavState,
+    nextStageId,
+    playTarget,
     playTick,
+    previousStageId,
+    scrubberValue,
     selectDraw as navSelectDraw,
     selectStage as navSelectStage,
+    selectStageEnd,
     showView,
     stageDrawRange,
     startPlay,
@@ -172,10 +177,54 @@
     return idx >= 0 ? idx : 0;
   });
 
-  // Draw indices of the selected stage; its end picture is the frame after its last draw.
+  // Draw indices of the selected stage; its end picture is the frame after its last draw, its
+  // start picture the end picture of the stage before it (the cleared frame for the first).
   let stageRange = $derived(stageDrawRange(layout, nav.stageId));
+  let stageFirstDrawN = $derived(stageRange ? draws[stageRange[0]].n : null);
   let stageLastDrawN = $derived(stageRange ? draws[stageRange[1]].n : null);
-  let atStageEnd = $derived(stageRange !== null && selectedIdx >= stageRange[1]);
+  let startStage = $derived<FrameStage | null>(
+    stages.find((s) => s.id === previousStageId(layout, nav.stageId)) ?? null
+  );
+  // Colour of the frame's first clear, shown as the start of the first stage.
+  let clearColor = $derived(
+    data?.events?.find((ev) => ev.type === 'clear' && typeof ev.color === 'string')?.color ?? null
+  );
+
+  // Progress inside the selected stage: 0 at its start, all its draws at its end. Null when no
+  // stage is active (finished frame, video).
+  let stageProgress = $derived.by(() => {
+    if (!stageRange || viewMode === 'frame' || viewMode === 'video') return null;
+    const total = stageRange[1] - stageRange[0] + 1;
+    if (viewMode === 'start') return { done: 0, total };
+    if (viewMode === 'stage') return { done: total, total };
+    return { done: Math.max(0, Math.min(total, selectedIdx - stageRange[0] + 1)), total };
+  });
+
+  /** Filled share of a stage's segment in the progress strip. */
+  function stageFill(stageIndex: number): number {
+    if (viewMode === 'frame' || viewMode === 'video') return 1;
+    if (stageIndex < activeStageIdx) return 1;
+    if (stageIndex > activeStageIdx || !stageProgress) return 0;
+    return stageProgress.done / stageProgress.total;
+  }
+
+  // The play button: the stage it plays and its label.
+  let playStageId = $derived(playTarget(nav, layout));
+  let playsNextStage = $derived(viewMode === 'stage' && playStageId !== null && playStageId !== nav.stageId);
+  let replaysFromFirst = $derived(
+    playsNextStage && layout.stageIds.indexOf(playStageId ?? '') < layout.stageIds.indexOf(nav.stageId ?? '')
+  );
+  let playLabel = $derived(
+    replaysFromFirst
+      ? `↺ Replay from ${playStageId}`
+      : playsNextStage
+        ? `▶ Play next stage ${playStageId}`
+        : `▶ Play stage ${playStageId ?? ''}`
+  );
+  let canStepBack = $derived(!(viewMode === 'start' && selectedIdx === 0) && draws.length > 0);
+  let canStepForward = $derived(
+    draws.length > 0 && !(viewMode === 'stage' && nextStageId(layout, nav.stageId) === null)
+  );
 
   let groupedStages = $derived.by(() => {
     if (!data) return [] as { stage: FrameStage; items: { draw: FrameDraw; index: number }[] }[];
@@ -238,6 +287,7 @@
     if (!data) return '';
     if (viewMode === 'frame') return bundleAssetUrl(data.capture.final);
     if (viewMode === 'stage') return selectedStage ? bundleAssetUrl(selectedStage.image) : '';
+    if (viewMode === 'start') return startStage ? bundleAssetUrl(startStage.image) : '';
     return selectedDraw ? bundleAssetUrl(selectedDraw.thumb) : '';
   });
 
@@ -248,6 +298,11 @@
     }
     if (viewMode === 'stage') {
       return selectedStage ? `End of stage ${selectedStage.id}: ${selectedStage.label}` : 'No stage selected';
+    }
+    if (viewMode === 'start') {
+      return selectedStage
+        ? `Start of stage ${selectedStage.id}: ${startStage ? `end of stage ${startStage.id}` : 'the cleared frame'}`
+        : 'No stage selected';
     }
     return selectedDraw
       ? `Frame after draw #${selectedDraw.n} (${selectedDraw.api} ${selectedDraw.prim})`
@@ -286,6 +341,21 @@
           mImg.src = maskUrl;
         }
       }
+    }
+  });
+
+  // Preload the full-resolution start and end pictures of the selected stage (and of the stage
+  // that the play button plays next), so the switch at a stage end does not flash.
+  $effect(() => {
+    if (!data) return;
+    const wanted = [selectedStage, startStage, stages.find((st) => st.id === playStageId) ?? null];
+    for (const st of wanted) {
+      if (!st) continue;
+      const url = bundleAssetUrl(st.image);
+      if (preloadedUrls.has(url)) continue;
+      preloadedUrls.add(url);
+      const img = new Image();
+      img.src = url;
     }
   });
 
@@ -356,7 +426,7 @@
     };
   });
 
-  // Playback steps through the selected stage and stops on its last draw.
+  // Playback steps through the selected stage and stops on its end picture.
   $effect(() => {
     if (!playing) return;
     const timer = window.setInterval(() => {
@@ -449,7 +519,7 @@
   }
 
   function showStageEnd(stage: FrameStage) {
-    applyNav(showView(navSelectStage(nav, layout, stage.id), 'stage'));
+    applyNav(selectStageEnd(nav, layout, stage.id));
   }
 
   function stepStage(delta: number) {
@@ -457,7 +527,7 @@
   }
 
   function setView(mode: FrameViewMode) {
-    applyNav(showView(nav, mode));
+    applyNav(showView(nav, layout, mode));
   }
 
   function togglePlay() {
@@ -598,7 +668,7 @@
         <button
           type="button"
           class="btn fv-btn-sm"
-          disabled={selectedIdx <= 0}
+          disabled={!canStepBack}
           onclick={() => stepDraw(-1)}
           title="Previous draw (Left Arrow)"
           aria-label="Previous draw"
@@ -609,19 +679,19 @@
           type="button"
           class="btn fv-btn-sm"
           class:active={playing}
-          disabled={stageRange === null || stageRange[0] === stageRange[1]}
+          disabled={!playing && playStageId === null}
           onclick={togglePlay}
           title={playing
             ? 'Pause playback'
-            : `Play the draws of stage ${selectedStage?.id ?? ''}${atStageEnd ? ' from its first draw' : ''}; stops at the end of the stage`}
-          aria-label={playing ? 'Pause playback' : `Play stage ${selectedStage?.id ?? ''}`}
+            : `Play the draws of stage ${playStageId ?? ''}${playsNextStage || viewMode === 'frame' || viewMode === 'video' ? ' from its start' : ''}; stops at the end of the stage`}
+          aria-label={playing ? 'Pause playback' : playLabel}
         >
-          {playing ? '⏸ Pause' : '▶ Play stage'}
+          {playing ? '⏸ Pause' : playLabel}
         </button>
         <button
           type="button"
           class="btn fv-btn-sm"
-          disabled={selectedIdx >= draws.length - 1}
+          disabled={!canStepForward}
           onclick={() => stepDraw(1)}
           title="Next draw (Right Arrow)"
           aria-label="Next draw"
@@ -641,26 +711,57 @@
       </div>
 
       <div class="fv-range-wrap">
+        <!-- Stage segments by draw count: the frame's progress in a quiet tone, the active stage's
+             progress in its colour. A segment click shows that stage's start. -->
+        <div class="fv-progress" role="group" aria-label="Progress by stage">
+          {#each stages as st, sIdx}
+            {@const fill = stageFill(sIdx)}
+            {@const isActive = viewMode !== 'frame' && viewMode !== 'video' && sIdx === activeStageIdx}
+            <button
+              type="button"
+              class="fv-progress-seg"
+              class:active={isActive}
+              style="flex: {stageDrawCount(st)} 1 0; --stage-color: {stageColor(st.kind, sIdx)}; --fill: {(fill * 100).toFixed(2)}%;"
+              title="{st.id}: {st.label} ({stageDrawCount(st)} draws) · show the start of the stage"
+              aria-label="Start of stage {st.id}"
+              data-stage={st.id}
+              data-fill={fill.toFixed(4)}
+              onclick={() => selectStage(st)}
+            ></button>
+          {/each}
+        </div>
         <input
           type="range"
           class="fv-range"
-          min={0}
-          max={Math.max(0, draws.length - 1)}
-          value={selectedIdx}
+          min={-0.5}
+          max={Math.max(0, draws.length - 0.5)}
+          step="any"
+          value={scrubberValue(nav, layout)}
           disabled={draws.length === 0}
           aria-label="Draw timeline scrubber"
           oninput={(e) => {
             const val = Number((e.currentTarget as HTMLInputElement).value);
-            selectDraw(val);
+            selectDraw(Math.round(val));
           }}
         />
       </div>
 
       <div class="fv-draw-counter mono">
-        {#if selectedDraw}
-          Draw {selectedDraw.n} / {data.capture.drawCount}
-        {:else}
-          0 draws
+        <span class="fv-counter-frame">
+          {#if viewMode === 'start' && stageFirstDrawN !== null}
+            Before draw {stageFirstDrawN} / {data.capture.drawCount}
+          {:else if viewMode === 'stage' && stageLastDrawN !== null}
+            After draw {stageLastDrawN} / {data.capture.drawCount}
+          {:else if selectedDraw}
+            Draw {selectedDraw.n} / {data.capture.drawCount}
+          {:else}
+            0 draws
+          {/if}
+        </span>
+        {#if stageProgress && selectedStage}
+          <span class="fv-counter-stage" style="--stage-color: {stageColor(selectedStage.kind, activeStageIdx)};">
+            {selectedStage.id} · {stageProgress.done} / {stageProgress.total}
+          </span>
         {/if}
       </div>
     </div>
@@ -767,11 +868,18 @@
             >
               {#if mainImageUrl}
                 <img class="fv-main-img" src={mainImageUrl} alt={mainImageAlt} />
+              {:else if viewMode === 'start'}
+                <div
+                  class="fv-main-img fv-cleared"
+                  style="background: {clearColor ?? 'var(--graph-bg)'};"
+                  role="img"
+                  aria-label={mainImageAlt}
+                ></div>
               {/if}
               {#if viewMode !== 'draw' || selectedDraw}
                 <span
                   class="fv-view-tag"
-                  class:fv-tag-stage={viewMode === 'stage'}
+                  class:fv-tag-stage={viewMode === 'stage' || viewMode === 'start'}
                   class:fv-tag-frame={viewMode === 'frame'}
                   aria-hidden="true"
                 >
@@ -779,6 +887,8 @@
                     Finished frame
                   {:else if viewMode === 'stage'}
                     End of stage {selectedStage?.id ?? ''}
+                  {:else if viewMode === 'start'}
+                    Start of stage {selectedStage?.id ?? ''}
                   {:else if selectedDraw}
                     After draw #{selectedDraw.n} · {selectedDraw.stage}
                   {/if}
@@ -815,8 +925,17 @@
             <span>Finished frame, all {stages.length} stages · {data.capture.width}×{data.capture.height} · {data.capture.final}</span>
           {:else if viewMode === 'stage' && selectedStage}
             <span>
-              End of stage {selectedStage.id}{stageLastDrawN !== null ? ` (after draw #${stageLastDrawN})` : ''}
+              {stageLastDrawN !== null ? `After draw #${stageLastDrawN}, end of stage ${selectedStage.id}` : `End of stage ${selectedStage.id}`}
               · {data.capture.width}×{data.capture.height} · {selectedStage.image}
+            </span>
+          {:else if viewMode === 'start' && selectedStage}
+            <span>
+              {stageFirstDrawN !== null ? `Before draw #${stageFirstDrawN}, start of stage ${selectedStage.id}` : `Start of stage ${selectedStage.id}`}
+              {#if startStage}
+                · end of stage {startStage.id} · {data.capture.width}×{data.capture.height} · {startStage.image}
+              {:else}
+                · cleared frame{clearColor ? ` (${clearColor})` : ''}
+              {/if}
             </span>
           {:else if selectedDraw}
             <span>
@@ -877,7 +996,7 @@
 
                 {#if !collapsed}
                   {#each grp.items as { draw, index }}
-                    {@const isSelected = index === selectedIdx}
+                    {@const isSelected = viewMode === 'draw' && index === selectedIdx}
                     {@const zeroChanged = draw.changedPixels === 0}
                     <button
                       type="button"
@@ -1228,7 +1347,39 @@
     flex: 1;
     min-width: 160px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fv-progress {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    /* Lines up with the scrubber track, which stops half a thumb short of the ends. */
+    margin: 0 7px;
+  }
+  .fv-progress-seg {
+    position: relative;
+    min-width: 10px;
+    padding: 0;
+    border: none;
+    background: color-mix(in srgb, var(--stage-color) 16%, var(--bg-elev));
+    cursor: pointer;
+  }
+  .fv-progress-seg::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--fill);
+    background: color-mix(in srgb, var(--stage-color) 42%, var(--bg-elev));
+  }
+  .fv-progress-seg:hover {
+    background: color-mix(in srgb, var(--stage-color) 28%, var(--bg-elev));
+  }
+  .fv-progress-seg.active {
+    box-shadow: 0 0 0 1px var(--stage-color);
+  }
+  .fv-progress-seg.active::before {
+    background: var(--stage-color);
   }
   .fv-range {
     width: 100%;
@@ -1238,8 +1389,14 @@
   .fv-draw-counter {
     font-size: var(--fs-xs);
     font-weight: 600;
-    min-width: 105px;
+    min-width: 150px;
     text-align: right;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .fv-counter-stage {
+    color: color-mix(in srgb, var(--stage-color) 70%, var(--text));
   }
 
   .fv-workspace {

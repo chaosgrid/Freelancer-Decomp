@@ -284,7 +284,7 @@
   }
   .guide-title {
     margin: 0 0 0.6rem;
-    font-size: var(--fs-title);
+    font-size: var(--fs-guide-h1);
   }
   .guide-summary {
     margin: 0 0 1.25rem;
@@ -308,22 +308,26 @@
     color: var(--text-lead);
     font-size: var(--fs-prose);
   }
+  /* Heading levels differ by size and spacing first (more space above than below), weight
+     second; h4 is upper case in the accent colour, so it does not read as bold body text. */
   .md-prose :global(h2) {
-    margin: 2rem 0 0.6rem;
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--border-soft);
-    font-size: var(--fs-h2);
+    margin: 2.6rem 0 0.8rem;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px solid var(--border);
+    font-size: var(--fs-guide-h2);
   }
   .md-prose :global(h3) {
-    margin: 1.5rem 0 0.5rem;
-    font-size: var(--fs-h3);
+    margin: 2.1rem 0 0.55rem;
+    font-size: var(--fs-guide-h3);
+    font-weight: 600;
   }
   .md-prose :global(h4) {
-    margin: 1.25rem 0 0.4rem;
-    font-size: var(--fs-btn);
-    letter-spacing: var(--ls-display);
+    margin: 1.7rem 0 0.4rem;
+    font-size: var(--fs-guide-h4);
+    font-weight: 600;
+    letter-spacing: var(--ls-label);
     text-transform: uppercase;
-    color: var(--text-muted);
+    color: var(--accent-text);
   }
   .md-prose :global(strong) {
     color: var(--text-heading);
@@ -348,12 +352,29 @@
     border-left: 3px solid var(--amber);
     background: var(--bg-muted);
   }
+  /* Inline code: a literal is an amber chip without a border; a name that links into the
+     explorer is link-coloured and underlined, without a chip. Neither changes the line height. */
   .md-prose :global(code) {
-    padding: 0.08rem 0.35rem;
-    background: var(--bg-muted);
-    border: 1px solid var(--border-soft);
-    color: var(--text);
+    padding: 0.06em 0.3em;
+    background: var(--code-literal-bg);
+    color: var(--code-literal);
     font-size: 0.86em;
+  }
+  .md-prose :global(a:has(> code)) {
+    color: var(--code-link);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  }
+  .md-prose :global(a:has(> code):hover) {
+    color: var(--accent-strong);
+    text-decoration-color: currentColor;
+  }
+  .md-prose :global(a code) {
+    padding: 0;
+    background: none;
+    color: inherit;
   }
   .md-prose :global(pre) {
     padding: 1rem 1.1rem;

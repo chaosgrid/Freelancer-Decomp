@@ -156,7 +156,7 @@ At the end of [[Win3DDrawAll]], [[UIOverlayPrepPipeline]] pushes an orthographic
 Most `s05` draws follow this path; child parts of compound objects add nested `RenderInstance` calls.
 
 ```mermaid
-flowchart LR
+flowchart TD
   Node["CFZItemGameObject::Draw"] --> Submit["CClientGameobj::SubmitDraw"]
   Submit --> Render["CRenderManager::RenderInstance"]
   Render --> Plugin["CFVMeshPlugin::RenderInstance"]

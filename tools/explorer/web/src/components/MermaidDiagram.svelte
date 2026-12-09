@@ -1,7 +1,9 @@
 <script lang="ts">
+  import { onDestroy, onMount } from 'svelte';
   import type { GuideMermaidAnchor } from '../lib/types';
   import { themeVar, type Theme } from '../lib/theme';
   import { fileHref, symbolHref } from '../lib/router';
+  import { attachMiddleButtonPan } from '../lib/graph-pan';
 
   let {
     code,
@@ -16,6 +18,26 @@
   let containerEl: HTMLDivElement | undefined = $state();
   let errorMsg = $state<string | null>(null);
   let seq = 0;
+  // Diagrams render at their natural size (node text at the body text size). A diagram wider
+  // than the column scrolls inside its frame; "Fit to width" scales it down instead.
+  let overflowing = $state(false);
+  let fitToWidth = $state(false);
+  let anchorCount = $derived(Object.keys(anchors).length);
+
+  function measure() {
+    if (!containerEl) return;
+    const svgEl = containerEl.querySelector('svg');
+    const naturalWidth = svgEl?.viewBox.baseVal?.width ?? 0;
+    overflowing = naturalWidth > containerEl.clientWidth - 32;
+  }
+
+  function sizeNaturally(svgEl: SVGSVGElement) {
+    const box = svgEl.viewBox.baseVal;
+    if (!box || box.width === 0) return;
+    svgEl.setAttribute('width', String(Math.ceil(box.width)));
+    svgEl.setAttribute('height', String(Math.ceil(box.height)));
+    svgEl.style.removeProperty('max-width');
+  }
 
   async function renderDiagram() {
     if (!containerEl) return;
@@ -34,7 +56,7 @@
           darkMode: theme === 'dark',
           background: c('--graph-bg', '#070d18'),
           fontFamily: themeVar('--font-mono', 'monospace'),
-          fontSize: themeVar('--fs-sm', '13px'),
+          fontSize: themeVar('--fs-body', '14px'),
           primaryColor: c('--graph-node', '#0d1626'),
           primaryBorderColor: c('--graph-dll', '#5cc8ff'),
           primaryTextColor: c('--graph-node-text', '#dbe7f5'),
@@ -78,6 +100,7 @@
       // Bind clickable links onto anchored Mermaid nodes
       const svgEl = containerEl.querySelector('svg');
       if (svgEl) {
+        sizeNaturally(svgEl);
         for (const [nodeId, anchor] of Object.entries(anchors)) {
           const href = anchor.kind === 'symbol' ? symbolHref(anchor.target) : fileHref(anchor.target);
           // Mermaid flowchart nodes have id like "flowchart-<nodeId>-<num>" or data-id="<nodeId>"
@@ -98,10 +121,32 @@
           });
         }
       }
+      measure();
     } catch (err) {
       errorMsg = err instanceof Error ? err.message : String(err);
     }
   }
+
+  let resizeObserver: ResizeObserver | null = null;
+  let detachMiddleButtonPan: (() => void) | null = null;
+
+  onMount(() => {
+    if (!containerEl) return;
+    const canvas = containerEl;
+    resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(canvas);
+    detachMiddleButtonPan = attachMiddleButtonPan(canvas, (dx, dy) => {
+      canvas.scrollLeft -= dx;
+      canvas.scrollTop -= dy;
+    });
+  });
+
+  onDestroy(() => {
+    resizeObserver?.disconnect();
+    resizeObserver = null;
+    detachMiddleButtonPan?.();
+    detachMiddleButtonPan = null;
+  });
 
   $effect(() => {
     void code;
@@ -115,19 +160,30 @@
   {#if errorMsg}
     <div class="notice-banner">Diagram render error: {errorMsg}</div>
   {/if}
-  <div class="mmd-canvas" bind:this={containerEl}></div>
-  {#if Object.keys(anchors).length > 0}
-    <div class="mmd-anchors">
-      <span class="eyebrow">Linked nodes</span>
-      {#each Object.entries(anchors) as [nid, anc]}
-        <a
-          class="chip"
-          href={anc.kind === 'symbol' ? symbolHref(anc.target) : fileHref(anc.target)}
-        >
-          {anc.name}
-        </a>
-      {/each}
+  {#if overflowing}
+    <div class="mmd-bar">
+      <span class="mmd-hint">
+        {#if fitToWidth}
+          Scaled down to the column width.
+        {:else}
+          Wider than the column: scroll sideways (Shift + wheel) or drag with the middle mouse button.
+        {/if}
+      </span>
+      <button class="btn mmd-fit" onclick={() => { fitToWidth = !fitToWidth; }}>
+        {fitToWidth ? 'Actual size' : 'Fit to width'}
+      </button>
     </div>
+  {/if}
+  <div class="mmd-canvas" class:fit={fitToWidth} bind:this={containerEl}></div>
+  {#if anchorCount > 0}
+    <details class="mmd-anchors">
+      <summary>Linked nodes ({anchorCount})</summary>
+      <div class="mmd-anchor-list">
+        {#each Object.entries(anchors) as [, anc]}
+          <a href={anc.kind === 'symbol' ? symbolHref(anc.target) : fileHref(anc.target)}>{anc.name}</a>
+        {/each}
+      </div>
+    </details>
   {/if}
 </div>
 
@@ -135,13 +191,32 @@
   .mmd-card {
     margin: 1.25rem 0;
   }
+  .mmd-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0.5rem 0.35rem 1rem;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: var(--fs-xs);
+    color: var(--text-muted);
+  }
+  .mmd-fit {
+    min-height: 28px;
+    padding: 0 0.6rem;
+    font-size: var(--fs-xs);
+  }
   .mmd-canvas {
     padding: 1rem;
     overflow-x: auto;
     background: var(--graph-bg);
-    text-align: center;
   }
   .mmd-canvas :global(svg) {
+    display: block;
+    margin: 0 auto;
+    max-width: none;
+  }
+  .mmd-canvas.fit :global(svg) {
     max-width: 100%;
     height: auto;
   }
@@ -151,14 +226,22 @@
     stroke-width: 2.5px !important;
   }
   .mmd-anchors {
-    padding: 0.6rem 1rem;
+    padding: 0.4rem 1rem;
     border-top: 1px solid var(--border-soft);
+    font-size: var(--fs-xs);
+  }
+  .mmd-anchors summary {
+    color: var(--text-muted);
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+  .mmd-anchor-list {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .mmd-anchors .eyebrow {
-    margin-right: 0.35rem;
+    gap: 0.2rem 1rem;
+    padding: 0.4rem 0 0.2rem;
+    font-family: var(--font-mono);
   }
 </style>

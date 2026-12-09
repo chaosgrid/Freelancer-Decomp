@@ -4,6 +4,7 @@
   import elk from 'cytoscape-elk';
   import { loadSymbol } from '../lib/data';
   import type { SymbolRecord } from '../lib/types';
+  import { attachMiddleButtonPan } from '../lib/graph-pan';
   import { themeSize, themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
@@ -281,11 +282,13 @@
   });
 
   let wheelTarget: HTMLDivElement | null = null;
+  let detachMiddleButtonPan: (() => void) | null = null;
 
   onMount(() => {
     if (containerEl) {
       wheelTarget = containerEl;
       wheelTarget.addEventListener('wheel', handleWheel, { passive: false });
+      detachMiddleButtonPan = attachMiddleButtonPan(containerEl, (dx, dy) => cy?.panBy({ x: dx, y: dy }));
     }
   });
 
@@ -293,6 +296,8 @@
     renderSeq += 1;
     wheelTarget?.removeEventListener('wheel', handleWheel);
     wheelTarget = null;
+    detachMiddleButtonPan?.();
+    detachMiddleButtonPan = null;
     cy?.destroy();
     cy = null;
   });

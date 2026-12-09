@@ -1,14 +1,11 @@
 <script lang="ts">
-  import {
-    EMBLEM_BOX,
-    EMBLEM_PROMPT,
-    EMBLEM_RIM,
-    WORDMARK_SUBTITLE,
-    WORDMARK_TITLE,
-  } from '../lib/logo-paths';
+  import { EMBLEM, EMBLEM_SMALL, WORDMARK_SUBTITLE, WORDMARK_TITLE } from '../lib/logo-paths';
 
-  // Emblem (planet with amber rim and a >_ prompt in a target box), optionally followed by the
-  // two-line wordmark. All colours come from the --logo-* theme variables in app.css.
+  // Emblem (helmet with a code listing on its visor), optionally followed by the two-line
+  // wordmark. All colours come from the --logo-* theme variables in app.css. The jaw lines and
+  // the chin slot are masked out of the shell, so the surface behind the logo shows through.
+  // Where the theme gives an outline colour (the light theme's white shell), the shell gets an
+  // outline drawn inside its edge and the jaw lines and chin slot are drawn in that colour.
   let {
     size = 36,
     wordmark = true,
@@ -16,6 +13,19 @@
     size?: number;
     wordmark?: boolean;
   } = $props();
+
+  // Under about 24 px the three code lines and the jaw lines do not survive.
+  const SMALL_BELOW = 24;
+  // Outline width in view box units: about 1 px at 16 px for the small drawing.
+  const OUTLINE_WIDTH = 3;
+  const OUTLINE_WIDTH_SMALL = 4;
+
+  const uid = $props.id();
+  const maskId = `logo-cut-${uid}`;
+  const clipId = `logo-shell-${uid}`;
+  let small = $derived(size < SMALL_BELOW);
+  let emblem = $derived(small ? EMBLEM_SMALL : EMBLEM);
+  let hasCuts = $derived(emblem.jaw !== null || emblem.chin !== null);
 
   // Wordmark scale relative to the emblem: at a 36 px emblem the title is 15 px high and the
   // subtitle 8 px high, as in the approved navbar.
@@ -31,25 +41,66 @@
 
 <span class="logo" style="gap: {Math.round(size / 3)}px;">
   <svg class="emblem" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    {#if hasCuts}
+      <mask id={maskId}>
+        <rect width="64" height="64" fill="#fff" />
+        {#if emblem.jaw}
+          <path
+            d={emblem.jaw}
+            stroke="#000"
+            stroke-width={emblem.jawWidth}
+            stroke-linecap="round"
+          />
+        {/if}
+        {#if emblem.chin}
+          <rect
+            x={emblem.chin.x}
+            y={emblem.chin.y}
+            width={emblem.chin.width}
+            height={emblem.chin.height}
+            fill="#000"
+          />
+        {/if}
+      </mask>
+    {/if}
+    <clipPath id={clipId}>
+      <path d={emblem.shell} />
+    </clipPath>
     <path
-      d={EMBLEM_BOX}
-      fill="none"
-      stroke="var(--logo-box)"
-      stroke-width="3"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      d={emblem.shell}
+      fill="var(--logo-shell)"
+      mask={hasCuts ? `url(#${maskId})` : undefined}
     />
-    <circle cx="32" cy="32" r="19" fill="var(--logo-planet)" />
-    <path d={EMBLEM_RIM} fill="var(--logo-rim)" />
+    <!-- Twice the width, clipped to the shell: the outline lies inside the edge. -->
     <path
-      d={EMBLEM_PROMPT}
+      d={emblem.shell}
       fill="none"
-      stroke="var(--logo-cut)"
-      stroke-width="4.6"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      stroke="var(--logo-outline)"
+      stroke-width={(small ? OUTLINE_WIDTH_SMALL : OUTLINE_WIDTH) * 2}
+      clip-path="url(#{clipId})"
     />
-    <rect x="31" y="36.5" width="11" height="4.6" fill="var(--logo-cut)" />
+    {#if emblem.jaw}
+      <path d={emblem.jaw} stroke="var(--logo-outline)" stroke-width={emblem.jawWidth} stroke-linecap="round" />
+    {/if}
+    {#if emblem.chin}
+      <rect
+        x={emblem.chin.x}
+        y={emblem.chin.y}
+        width={emblem.chin.width}
+        height={emblem.chin.height}
+        fill="var(--logo-outline)"
+      />
+    {/if}
+    <path d={emblem.visor} fill="var(--logo-visor)" />
+    {#each emblem.lines as line, i (i)}
+      <rect
+        x={line.x}
+        y={line.y}
+        width={line.width}
+        height={line.height}
+        fill={line.colour === 'cyan' ? 'var(--logo-cyan)' : 'var(--logo-amber)'}
+      />
+    {/each}
   </svg>
   {#if wordmark}
     <span class="wordmark" style="gap: {Math.round(size * (5 / 36))}px;">
