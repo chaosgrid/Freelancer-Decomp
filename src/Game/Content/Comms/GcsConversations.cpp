@@ -10,7 +10,7 @@
 #include "Core/ContentInternal.h"     // game time
 #include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
 #include "SpaceSupport/ShipFormations.h" // CollectFormationMembers (FUN_06f66220), FindFormationLeader
-#include "Core/Sort.h"         // ContentSort (the VC6 std::sort of FUN_06f66440)
+#include "Port/Vc6Sort.h"
 #include "Core/RandomIndex.h"
 #include "Guides/Guides.h"            // CContentGuide::GetTargets (slot +0x34)
 #include "Guides/GuidesInternal.h"    // CTradeGuide slots +0x4c / +0x50
@@ -733,7 +733,7 @@ namespace
 {
     // FUN_06f66440 (cdecl; only caller FUN_06ee7b00): FUN_06f66220 without the player walk --
     // every m_SystemInfo's space objects (+0xdc) whose formation (+0x154) matches, sorted by the
-    // formation slot +0x14c (signed) with the VC6 std::sort (ContentSort).
+    // formation slot +0x14c (signed) with the VC6 std::sort (Vc6Sort).
     void CollectSystemFormationMembers(std::vector<CContentShipBase*>* out,
                                        unsigned int formationID)
     {
@@ -754,11 +754,11 @@ namespace
             }
         }
 
-        ContentSort(out->data(), out->data() + out->size(),
-                    [](CContentShipBase* a, CContentShipBase* b)
-                    {
-                        return (int)a->GetFormationSlot() < (int)b->GetFormationSlot();
-                    });
+        Vc6Sort::Sort(out->data(), out->data() + out->size(),
+                      [](CContentShipBase* a, CContentShipBase* b)
+                      {
+                          return (int)a->GetFormationSlot() < (int)b->GetFormationSlot();
+                      });
     }
 } // namespace
 

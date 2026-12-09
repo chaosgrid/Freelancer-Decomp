@@ -9,6 +9,7 @@
 #include "ClientSoundArch.h"
 #include "Port/BitCast.h"
 #include "Port/TextOrEmpty.h"
+#include "Port/Vc6Sort.h"
 
 #include "Core/PerfOptions.h"
 
@@ -1444,140 +1445,15 @@ namespace
         return 1;
     }
 
-    // FUN_0042a970 -- the mixer's ranking predicate (VC6 std::sort's less): A goes before B
-    // when both are non-null and B's score (+0x28) is below A's (a NaN compares false). The
-    // same test is inlined all through FUN_0042a810 / FUN_0042a9a0 / FUN_0042a9e0.
-    bool MixerRanksBefore(CSoundSource const* a, CSoundSource const* b)
+    // FUN_0042a970 -- the mixer's ranking predicate (the less of the VC6 sort): A goes before B
+    // when both are non-null and B's score is below A's (a NaN compares false).
+    struct MixerRanksBefore
     {
-        return a != nullptr && b != nullptr && b->GetMixerScale() < a->GetMixerScale();
-    }
-
-    // FUN_0042a9a0 -- VC6 _Unguarded_insert(Last, Value): every predecessor Value ranks before
-    // moves up one place; the first one it does not rank before stops the walk (unguarded:
-    // the caller guarantees one), and Value takes the hole.
-    void MixerUnguardedInsert(CSoundSource** last, CSoundSource* value)
-    {
-        CSoundSource** hole = last;
-        CSoundSource** prev = last;
-        for (;;)
+        bool operator()(CSoundSource const* a, CSoundSource const* b) const
         {
-            --prev;
-            if (!MixerRanksBefore(value, *prev))
-                break;
-            *hole = *prev;
-            hole = prev;
+            return a != nullptr && b != nullptr && b->GetMixerScale() < a->GetMixerScale();
         }
-        *hole = value;
-    }
-
-    // FUN_0042a9e0 -- VC6 _Insertion_sort(First, Last): an entry that ranks before the first
-    // shifts the whole prefix up (copy_backward) and goes to the front; any other one takes the
-    // unguarded insert.
-    void MixerInsertionSort(CSoundSource** first, CSoundSource** last)
-    {
-        if (first == last)
-            return;
-        for (CSoundSource** mid = first + 1; mid != last; ++mid)
-        {
-            CSoundSource* const value = *mid;
-            if (MixerRanksBefore(value, *first))
-            {
-                for (CSoundSource** move = mid; move != first; --move)
-                    *move = *(move - 1);
-                *first = value;
-            }
-            else
-            {
-                MixerUnguardedInsert(mid, value);
-            }
-        }
-    }
-
-    // FUN_0042a810 -- VC6 _Sort(First, Last): while more than 16 entries remain, partition
-    // around the median of the first, middle (count / 2) and last entries (VC6 _Median, in
-    // retail's predicate order) with the unguarded partition, recurse into the part that is not
-    // larger -- the distances compared signed -- and loop on the other.
-    void MixerIntroSort(CSoundSource** first, CSoundSource** last)
-    {
-        int count = (int)(last - first);
-        while (count > 16)
-        {
-            CSoundSource* const a = *first;
-            CSoundSource* const b = first[count / 2];
-            CSoundSource* const c = *(last - 1);
-            CSoundSource* pivot = nullptr;
-            if (MixerRanksBefore(a, b))
-            {
-                if (MixerRanksBefore(b, c))
-                    pivot = b;
-                else if (MixerRanksBefore(a, c))
-                    pivot = c;
-                else
-                    pivot = a;
-            }
-            else if (MixerRanksBefore(a, c))
-            {
-                pivot = a;
-            }
-            else if (MixerRanksBefore(b, c))
-            {
-                pivot = c;
-            }
-            else
-            {
-                pivot = b;
-            }
-
-            CSoundSource** lo = first;
-            CSoundSource** hi = last;
-            for (;;)
-            {
-                while (MixerRanksBefore(*lo, pivot))
-                    ++lo;
-                do
-                {
-                    --hi;
-                } while (MixerRanksBefore(pivot, *hi));
-                if (hi <= lo)
-                    break;
-                CSoundSource* const swap = *lo;
-                *lo = *hi;
-                *hi = swap;
-                ++lo;
-            }
-
-            CSoundSource** const mid = lo;
-            if ((last - mid) > (mid - first))
-            {
-                MixerIntroSort(first, mid);
-                first = mid;
-            }
-            else
-            {
-                MixerIntroSort(mid, last);
-                last = mid;
-            }
-            count = (int)(last - first);
-        }
-    }
-
-    // FUN_00428040's inlined VC6 std::sort over DAT_00667a58[0..count) -- above 16 entries
-    // FUN_0042a810, FUN_0042a9e0 on the first 16 and FUN_0042a9a0 for each of the rest;
-    // otherwise FUN_0042a9e0 alone.
-    void MixerSortRanked(CSoundSource** first, CSoundSource** last)
-    {
-        if ((last - first) > 16)
-        {
-            MixerIntroSort(first, last);
-            MixerInsertionSort(first, first + 16);
-            for (CSoundSource** it = first + 16; it != last; ++it)
-                MixerUnguardedInsert(it, *it);
-        }
-        else
-        {
-            MixerInsertionSort(first, last);
-        }
-    }
+    };
 
     // LAB_004278a0 -- the static initializer: the head node from operator new(0xc), linked to
     // itself, size 0 (and LAB_004278e0 registered with atexit -- here the destructor).
@@ -3194,7 +3070,7 @@ void TickClientSoundMixer(ICamera* camera, float deltaSeconds)
     // start latch for every ranked source, then the table to ISoundManager slot 38.
     if (DALib::g_Sound != nullptr)
     {
-        MixerSortRanked(g_MixerRanked, g_MixerRanked + g_MixerRankedCount);
+        Vc6Sort::Sort(g_MixerRanked, g_MixerRanked + g_MixerRankedCount, MixerRanksBefore());
         if (g_MixerRankedCount > maxVoices)
             g_MixerRankedCount = maxVoices;
         for (unsigned index = 0; index < g_MixerRankedCount; ++index)

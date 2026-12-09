@@ -37,8 +37,6 @@
 #include <list>
 #include <map>
 #include <set>
-#include <new>          // placement new: Observer is constructed into a raw
-                        // player-list node, as std::list's _Construct does
 #include <algorithm>
 #include "Server/IServerImpl.h"   // IServerImpl, Server
 #include "Server/Controller.h"
@@ -83,50 +81,17 @@ namespace
             return IVP_TRUE;
         return IVP_FALSE;
     }
-
-    // ===========================================================================
-    // StarSystem's constructors, destructor and SysDB init.
-    // ===========================================================================
-
-    // FUN_06d0f3e0(0, 0): the player list's self-linked sentinel. MSVC6's _Buynode allocates a
-    // full node (0x50 in retail; sizeof here, since the port's Observer embeds a CRT-sized
-    // std::set).
-    SystemPlayerNode* StarSystem_NewPlayerSentinel()
-    {
-        SystemPlayerNode* const node =
-            static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-        node->Next = node;
-        node->Prev = node;
-        return node;
-    }
-
-    // The dock queue's self-linked 0x20-byte sentinel (also FUN_06d10aa0 in the copy).
-    SystemDockNode* StarSystem_NewDockSentinel()
-    {
-        SystemDockNode* const node =
-            static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
-        node->Next = node;
-        node->Prev = node;
-        return node;
-    }
 } // namespace
 
-// FUN_06d06ce0. The ten ObjectLists get m_UseHeap = 1. Retail's allocator bytes are copies
-// of an uninitialised stack byte and +0x04 is not written at all (FUN_06d06ea0 sets it on
-// the map's copy first); the port writes zero instead of copying indeterminate memory.
+// ===========================================================================
+// StarSystem's constructors, destructor and SysDB init.
+// ===========================================================================
+
+// FUN_06d06ce0. The ten ObjectLists get m_UseHeap = 1. The system info is set on the map's
+// copy by Init (FUN_06d06ea0).
 CStarSystem::CStarSystem()
     : m_SystemInfo(nullptr),
-      m_ListAlloc(0),
-      m_PlayerListHead(StarSystem_NewPlayerSentinel()),
-      m_PlayerListSize(0),
-      m_DockQueueAlloc(0),
-      m_DockQueueHead(StarSystem_NewDockSentinel()),
-      m_DockQueueSize(0),
       m_Spatial(nullptr),
-      m_VectorAlloc(0),
-      m_VectorBegin(nullptr),
-      m_VectorEnd(nullptr),
-      m_VectorCapacity(nullptr),
       Loaded(0)
 {
 }
@@ -299,31 +264,15 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
     if ((sessionID & 0x3fffffff) == 0)
         return;
 
-    // A push_back; no null test on the sentinel (the StarSystem ctor always allocates it).
-    SystemPlayerNode* const sentinel = m_PlayerListHead;
-
-    // Retail builds the Observer on the stack, copies it into the node and destroys the
-    // temporary at the end of this block.
+    // The Observer is built on the stack, copied to the back of the list and the temporary
+    // destroyed at the end of this block.
     {
         CObserver temp(sessionID);
-
-        // FUN_06d0f330 (list::insert), inlined, including MSVC6 _Buynode's null-Prev
-        // fallback.
-        SystemPlayerNode* prev = sentinel->Prev;
-        SystemPlayerNode* const node =
-            static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-        node->Next = sentinel;
-        if (prev == nullptr)
-            prev = node;
-        node->Prev = prev;
-        sentinel->Prev = node;
-        node->Prev->Next = node;
-        ::new (static_cast<void*>(&node->View)) CObserver(temp);
-        ++m_PlayerListSize;
+        m_Players.push_back(temp);
     }
 
     // The live element, kept for every pass below.
-    CObserver* const view = &sentinel->Prev->View;
+    CObserver* const view = &m_Players.back();
 
     // The multiplayer-only head is SKIPPED in single player.
     bool const single = SinglePlayer();
@@ -534,24 +483,14 @@ void CStarSystem::SyncLootToPlayer(CObserver* view, unsigned int sessionID, bool
 // entry points (FUN_06d087f0 and FUN_06d08890).
 void CStarSystem::RemovePlayer(unsigned int sessionID)
 {
-    // (a) Unlink this session's player node (one match only). Retail dereferences the
-    //     head at once, with no null test.
-    SystemPlayerNode* const sentinel = m_PlayerListHead;
-    // KNOWN CRASH (intentional, retail-faithful): a fault on a garbage Sentinel coming from
+    // (a) Remove this session's view (one match only).
+    // KNOWN CRASH (intentional, retail-faithful): a fault on a garbage list coming from
     // PlayerDB_LeaveSystem means `this` is SysMap's unconstructed head node -- a SysMap
     // miss (bad universe.ini system id). See PlayerDB_LeaveSystem.
-    for (SystemPlayerNode* node = sentinel->Next; node != sentinel; node = node->Next) {
-        if (node->View.GetPlayerID() != sessionID)
+    for (std::list<CObserver>::iterator view = m_Players.begin(); view != m_Players.end(); ++view) {
+        if (view->GetPlayerID() != sessionID)
             continue;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        // The element is embedded IN the node at +0x08 (a LEA, not a load);
-        // retail calls its scalar deleting destructor with 0 -- destroy in
-        // place, do not free -- and frees the node separately.
-        CObserver* const element = &node->View;
-        element->~CObserver();
-        ::operator delete(node);
-        --m_PlayerListSize;
+        m_Players.erase(view);
         break;
     }
 
@@ -629,25 +568,23 @@ void CStarSystem::SPObjUpdate(SPObjUpdateInfo const& info, unsigned int sessionI
     rec.State = info.State;
 
     // Every player but the sender.
-    for (SystemPlayerNode* player = m_PlayerListHead->Next;
-         player != m_PlayerListHead; player = player->Next)
+    for (CObserver& view : m_Players)
     {
-        if (player->View.GetPlayerID() == sessionID)
+        if (view.GetPlayerID() == sessionID)
             continue;
-        player->View.SendObjectUpdate(&rec);
+        view.SendObjectUpdate(&rec);
     }
 }
 
 // The `Server` export (ordinal 524) is the IServerImpl object, defined in IServerImpl.cpp.
 
-// StarSystem::count_players -- retail RVA 0x2BCB0, ordinal 476: the players whose id
-// (node+0x40) is not ExcludeId. No null test on the sentinel.
+// StarSystem::count_players -- retail RVA 0x2BCB0, ordinal 476: the players whose id is not
+// ExcludeId.
 unsigned int CStarSystem::CountPlayers(unsigned int excludeID) const
 {
     unsigned int count = 0;
-    SystemPlayerNode const* const sentinel = m_PlayerListHead;
-    for (SystemPlayerNode const* node = sentinel->Next; node != sentinel; node = node->Next) {
-        if (node->View.GetPlayerID() != excludeID) {
+    for (CObserver const& view : m_Players) {
+        if (view.GetPlayerID() != excludeID) {
             count++;
         }
     }
@@ -733,11 +670,10 @@ void CStarSystem::SendChangedAffiliations()
         if (ship != 0)
         {
             CSrvGameObject* const obj = Server_LookupGameObject(ship);
-            SystemPlayerNode* const head = m_PlayerListHead;
-            for (SystemPlayerNode* node = head->Next; node != head; node = node->Next)
+            for (CObserver& view : m_Players)
             {
-                if (node->View.IsObjectVisible(obj))
-                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(node->View.GetPlayerID(), ship, affiliation);
+                if (view.IsObjectVisible(obj))
+                    g_ClientInterface->SendServerMiscObjUpdateAffiliation(view.GetPlayerID(), ship, affiliation);
             }
         }
         else
@@ -766,11 +702,9 @@ void CStarSystem::UpdateNearShips(float step)
     // ISpatialPartition +0x1c (sphere query).
     ISpatialPartition* const partition = bucket;
 
-    for (SystemPlayerNode* node = m_PlayerListHead->Next;
-         node != m_PlayerListHead;
-         node = node->Next)
+    for (CObserver& view : m_Players)
     {
-        unsigned int const shipID = g_Players[node->View.GetPlayerID()].ShipObjectID;
+        unsigned int const shipID = g_Players[view.GetPlayerID()].ShipObjectID;
         CSrvGameObject* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -875,13 +809,13 @@ unsigned int CStarSystem::Update(float dt)
             // (a) Drain the deferred block.
             DeleteDeferredObjects();
 
-            // (b) The dock queue at +0x14, skipped while empty.
-            if (m_DockQueueSize != 0)
+            // (b) The dock queue, skipped while empty.
+            if (!m_DockQueue.empty())
                 ProcessDockQueue();
 
             // Multiplayer only, and only while the system has players. SinglePlayer() is
             // called again here, not reused from the clamp.
-            if (!SinglePlayer() && m_PlayerListSize != 0)
+            if (!SinglePlayer() && !m_Players.empty())
                 StepPhysics(curStep);
 
             if (target - accum < (double)curStep)
@@ -891,12 +825,11 @@ unsigned int CStarSystem::Update(float dt)
 
     // After the step loop (or the skip): every player view gets FUN_06cf53e0 with the
     // original dt as a double.
-    if (m_PlayerListSize != 0)
+    if (!m_Players.empty())
     {
-        for (SystemPlayerNode* node = m_PlayerListHead->Next;
-             node != m_PlayerListHead; node = node->Next)
+        for (CObserver& view : m_Players)
         {
-            node->View.Update(target);
+            view.Update(target);
         }
     }
 
@@ -925,19 +858,19 @@ void CStarSystem::DeleteDeferredObjects()
     }
 }
 
-// Update's step (b): the dock queue at +0x14 (StarSystem.h, SystemDockNode); Update skips
-// it while empty. Lands or reports each entry, then the landed players leave the system.
+// Update's step (b): the dock queue (StarSystem.h, SystemDockEntry); Update skips it while
+// empty. Lands or reports each entry, then the landed players leave the system.
 void CStarSystem::ProcessDockQueue()
 {
     // The players whose ships land this step.
     std::list<unsigned int> landed;
 
-    // The end test re-reads the head every pass.
-    SystemDockNode* node = m_DockQueueHead->Next;
-    while (node != m_DockQueueHead)
+    // An entry queued during the walk is visited too.
+    for (std::list<SystemDockEntry>::iterator entry = m_DockQueue.begin();
+         entry != m_DockQueue.end(); ++entry)
     {
-        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(node->Entry.Object);
-        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(node->Entry.Target);
+        CSrvGameObject* const obj = SystemDockEntry::WatchedObject(entry->Object);
+        CSrvGameObject* const dockTarget = SystemDockEntry::WatchedObject(entry->Target);
 
         // The target's id, but only when its CEqObj has no DockingBaseId
         // (+0x160). Retail reads +0x160 without a null test on the narrowed
@@ -951,23 +884,20 @@ void CStarSystem::ProcessDockQueue()
                 targetID = dockTarget->GetID();
         }
 
-        if (node->Entry.Land)
+        if (entry->Land)
         {
             // Every player in the system is told (FLPACKET_SERVER_LAND, and the
             // multiplayer autosave of the owner's slot). ObjId is re-read for
             // each view.
-            SystemPlayerNode* view = m_PlayerListHead->Next;
-            while (view != m_PlayerListHead)
+            for (CObserver& view : m_Players)
             {
                 unsigned int objID = obj->GetID();
-                view->View.OnObjectLanded(&objID, &targetID,
-                                            &node->Entry.BaseID);
-                view = view->Next;
+                view.OnObjectLanded(&objID, &targetID, &entry->BaseID);
             }
 
             pub::Controller::DockEventMessage event;
             event.ShipID = obj->GetID();
-            event.BaseID = node->Entry.BaseID;
+            event.BaseID = entry->BaseID;
             event.TargetID = targetID;
             event.Land = true;
             Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
@@ -988,13 +918,11 @@ void CStarSystem::ProcessDockQueue()
         {
             pub::Controller::DockEventMessage event;
             event.ShipID = obj->GetID();
-            event.BaseID = node->Entry.BaseID;
+            event.BaseID = entry->BaseID;
             event.TargetID = targetID;
             event.Land = false;
             Server_ControllerDispatch(0, pub::Controller::Message::DOCK_EVENT, &event);
         }
-
-        node = node->Next;
     }
 
     // Every collected player leaves the system; in single player the system
@@ -1009,8 +937,7 @@ void CStarSystem::ProcessDockQueue()
     }
 
     landed.clear();
-    SystemDockNode* const dockHead = m_DockQueueHead;
-    EraseDocks(dockHead->Next, dockHead);   // FUN_06d0f410
+    m_DockQueue.clear();
 }
 
 // Update's multiplayer step, while the system has players: the beams move, PhySys steps
@@ -1141,19 +1068,8 @@ namespace
 
 void CStarSystem::Unload()
 {
-    // FUN_06d0f390: erase the whole player list (each view destroyed in place, flag 0).
-    SystemPlayerNode* const sentinel = m_PlayerListHead;
-    SystemPlayerNode* view = sentinel->Next;
-    while (view != sentinel) {
-        SystemPlayerNode* const node = view;
-        view = view->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        CObserver* const element = &node->View;
-        element->~CObserver();
-        ::operator delete(node);
-        --m_PlayerListSize;
-    }
+    // Every player view goes, front to back.
+    m_Players.clear();
 
     // Six lists in retail's order.
     StarSystem_DeleteBlock(m_Ships);           // +0x34
@@ -1187,25 +1103,7 @@ void CStarSystem::Unload()
     CmnAsteroid::Unload(systemID);
     StarSystem_DeleteBlock(m_MedAsteroids);
 
-    // FUN_06d0f2f0: clear the 0xC-byte POD vector.
-    m_VectorEnd = m_VectorBegin;
-
     PhySys::Shutdown(m_SystemInfo->NicknameID);
-}
-
-// FUN_06d0f410. See StarSystem.h.
-SystemDockNode* CStarSystem::EraseDocks(SystemDockNode* first, SystemDockNode* last)
-{
-    while (first != last) {
-        SystemDockNode* const node = first;
-        first = first->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        node->Entry.~SystemDockEntry();             // FUN_06d0d4a0
-        ::operator delete(node);
-        --m_DockQueueSize;
-    }
-    return first;
 }
 
 // FUN_06d0fb40 -- SysDB initialization: a StarSystem per Universe system, inserted as a
@@ -1226,40 +1124,12 @@ void SysDB_Initialize() {
     }
 }
 
-// FUN_06d10030 (the map pair's destructor inlines it). The ObjectLists' own destructors run
-// afterwards in member order. Nothing deletes the objects the lists point at, and the
-// partition is not freed here: unload() does both.
+// FUN_06d10030 (the map pair's destructor inlines it). The members go in reverse order: the
+// ten ObjectLists, the dock queue, then the player views. Nothing deletes the objects the
+// lists point at, and the partition is not freed here: unload() does both. The order of the
+// ObjectLists against the two std::lists is not observable: each frees only its own nodes.
 CStarSystem::~CStarSystem()
 {
-    ::operator delete(m_VectorBegin);
-    m_VectorBegin = nullptr;
-    m_VectorEnd = nullptr;
-    m_VectorCapacity = nullptr;
-
-    SystemDockNode* const dockHead = m_DockQueueHead;
-    EraseDocks(dockHead->Next, dockHead);
-    ::operator delete(m_DockQueueHead);
-    m_DockQueueHead = nullptr;
-    m_DockQueueSize = 0;
-
-    // FUN_06d0f230.
-    SystemPlayerNode* const sentinel = m_PlayerListHead;
-    SystemPlayerNode* node = sentinel->Next;
-    while (node != sentinel) {
-        SystemPlayerNode* const current = node;
-        node = node->Next;
-        current->Prev->Next = current->Next;
-        current->Next->Prev = current->Prev;
-        CObserver* const element = &current->View;
-        element->~CObserver();
-        ::operator delete(current);
-        --m_PlayerListSize;
-    }
-    ::operator delete(m_PlayerListHead);
-    m_PlayerListHead = nullptr;
-    m_PlayerListSize = 0;
-    // The ten ObjectLists are destroyed after this body; retail runs them first. The
-    // order is not observable: a list's destructor frees only its own nodes.
 }
 
 // FUN_06d10200 -- SysDB teardown, called only by Server_CleanupPhysics (FUN_06cffff0):
@@ -1329,23 +1199,14 @@ void Server_StepSystems(float dt) {
 }
 
 // FUN_06d10520; FUN_06d11330 inlines the same body for the map node. Both player views and
-// dock entries are copied; the partition POINTER is shared; the vector is copied with a
-// block allocated even for 0 elements; the ten ObjectLists come out EMPTY with m_UseHeap = 0
-// (nothing of Other's is copied).
+// dock entries are copied; the partition POINTER is shared; the ten ObjectLists come out
+// EMPTY with m_UseHeap = 0 (nothing of Other's is copied).
 CStarSystem::CStarSystem(CStarSystem const& other)
     : IObjDB(),
       m_SystemInfo(other.m_SystemInfo),
-      m_ListAlloc(other.m_ListAlloc),
-      m_PlayerListHead(StarSystem_NewPlayerSentinel()),
-      m_PlayerListSize(0),
-      m_DockQueueAlloc(other.m_DockQueueAlloc),
-      m_DockQueueHead(StarSystem_NewDockSentinel()),
-      m_DockQueueSize(0),
+      m_Players(other.m_Players),
+      m_DockQueue(other.m_DockQueue),
       m_Spatial(other.m_Spatial),
-      m_VectorAlloc(other.m_VectorAlloc),
-      m_VectorBegin(nullptr),
-      m_VectorEnd(nullptr),
-      m_VectorCapacity(nullptr),
       m_Ships(other.m_Ships),
       m_Loot(other.m_Loot),
       m_Solars(other.m_Solars),
@@ -1358,55 +1219,6 @@ CStarSystem::CStarSystem(CStarSystem const& other)
       m_Deferred(other.m_Deferred),
       Loaded(other.Loaded)
 {
-
-    // FUN_06d109c0: push_back of a copy of every player view.
-    {
-        SystemPlayerNode* const end = m_PlayerListHead;
-        SystemPlayerNode* const srcEnd = other.m_PlayerListHead;
-        for (SystemPlayerNode* src = srcEnd->Next; src != srcEnd; src = src->Next) {
-            SystemPlayerNode* const node =
-                static_cast<SystemPlayerNode*>(::operator new(sizeof(SystemPlayerNode)));
-            node->Next = end;
-            node->Prev = (end->Prev != nullptr) ? end->Prev : node;
-            end->Prev = node;
-            node->Prev->Next = node;
-            ::new (static_cast<void*>(&node->View)) CObserver(src->View);   // FUN_06d0f6d0
-            ++m_PlayerListSize;
-        }
-    }
-
-    // FUN_06d10a30: the same for the dock queue (FUN_06d0f830 copies each entry).
-    {
-        SystemDockNode* const end = m_DockQueueHead;
-        SystemDockNode* const srcEnd = other.m_DockQueueHead;
-        for (SystemDockNode* src = srcEnd->Next; src != srcEnd; src = src->Next) {
-            SystemDockNode* const node =
-                static_cast<SystemDockNode*>(::operator new(sizeof(SystemDockNode)));
-            node->Next = end;
-            node->Prev = (end->Prev != nullptr) ? end->Prev : node;
-            end->Prev = node;
-            node->Prev->Next = node;
-            ::new (static_cast<void*>(&node->Entry)) SystemDockEntry(src->Entry);
-            ++m_DockQueueSize;
-        }
-    }
-
-    // The 0xC-byte-element vector.
-    int count = 0;
-    if (other.m_VectorBegin != nullptr) {
-        count = (int)(
-            (static_cast<char const*>(other.m_VectorEnd) -
-             static_cast<char const*>(other.m_VectorBegin)) / 0xC);
-    }
-    if (count < 0)
-        count = 0;
-    m_VectorBegin = ::operator new((size_t)count * 0xC);
-    size_t const bytes = (size_t)(
-        static_cast<char const*>(other.m_VectorEnd) - static_cast<char const*>(other.m_VectorBegin));
-    if (bytes != 0)
-        memcpy(m_VectorBegin, other.m_VectorBegin, bytes);
-    m_VectorEnd = static_cast<char*>(m_VectorBegin) + bytes;
-    m_VectorCapacity = m_VectorEnd;
 }
 
 // ===========================================================================

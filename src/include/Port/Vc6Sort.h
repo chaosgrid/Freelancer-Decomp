@@ -1,35 +1,32 @@
-// The Visual C++ 6 std::sort as retail instantiated it, for call sites whose comparator has
-// ties and so depends on the order the old algorithm leaves equal elements in.
+// Vc6Sort: the std::sort of Visual C++ 6, for the places whose order of equal elements, or
+// whose comparison that is not a strict weak order, must come out as in the original.
 //
 // Median-of-three quicksort while a range holds more than 16 elements, then an insertion sort
-// of the first 16 and an unguarded insert of every later element. The current CRT's std::sort
-// orders equal elements differently.
+// of the first 16 and an unguarded insert of every later element. The algorithm is not stable:
+// the order it leaves equal elements in, and the result of a comparison that is not transitive
+// or treats some elements as unordered, follow from these exact steps. The current CRT's
+// std::sort orders such elements differently. less(a, b) is true when a goes first. Elements
+// are copied with their copy constructor and assigned with their operator=.
 //
-// Retail: freelancer.exe, the std::sort on FServerInfo* inlined in GetFilteredServers.
+// Port-only: one template for the VC6 std::sort that the original's modules each compiled in.
 
 #pragma once
 
-// The freelancer.exe instantiation on FServerInfo* (std::sort inlined in GetFilteredServers):
-//   FUN_005afea0  _Sort                 (the median and the partition inlined)
-//   FUN_005affc0  _Insertion_sort
-//   FUN_005b0060  _Median
-//   FUN_005b00d0  _Unguarded_partition
-
 namespace Vc6Sort
 {
-    // FUN_005b0060 (cdecl): the median of three by Less.
+    // The median of three by less.
     template <class T, class PredType>
-    T Median(T a, T b, T c, PredType less)
+    T Median(T const& a, T const& b, T const& c, PredType less)
     {
         if (less(a, b))
             return less(b, c) ? b : (less(a, c) ? c : a);
         return less(a, c) ? a : (less(b, c) ? c : b);
     }
 
-    // FUN_005b00d0 (cdecl): advance First past elements below Pivot, step Last back past
-    // elements above it; stop when they meet (Last <= First, unsigned), else swap and go on.
+    // Advance first past elements below pivot, step last back past elements above it; stop
+    // when they meet (last <= first), else swap the two and go on.
     template <class T, class PredType>
-    T* UnguardedPartition(T* first, T* last, T pivot, PredType less)
+    T* UnguardedPartition(T* first, T* last, T const& pivot, PredType less)
     {
         for (;; ++first)
         {
@@ -47,8 +44,8 @@ namespace Vc6Sort
         }
     }
 
-    // _Unguarded_insert (inlined into FUN_005affc0 and std::sort): shift the elements above
-    // Value up by one until one is not above it, then store Value.
+    // Shift the elements above value up by one until one is not above it, then store value.
+    // An element that value does not go before must exist in front of last.
     template <class T, class PredType>
     void UnguardedInsert(T* last, T value, PredType less)
     {
@@ -62,8 +59,8 @@ namespace Vc6Sort
         *last = value;
     }
 
-    // FUN_005affc0 (cdecl): an element below the first moves to the front (the range shifted
-    // up by one); any other goes through UnguardedInsert.
+    // An element that goes before the first moves to the front (the range shifted up by one);
+    // any other goes through UnguardedInsert.
     template <class T, class PredType>
     void InsertionSort(T* first, T* last, PredType less)
     {
@@ -85,13 +82,14 @@ namespace Vc6Sort
         }
     }
 
-    // FUN_005afea0 (cdecl): while more than 16 elements remain, partition around the median of
-    // the first, middle ((Last - First) / 2, signed) and last element; recurse into the shorter
-    // side when the right one is not longer (L - M <= M - F), else into the left one.
+    // While more than 16 elements remain, partition around the median of the first, middle
+    // ((last - first) / 2) and last element; recurse into the right side when it is not longer
+    // than the left one (last - mid <= mid - first), else into the left one, and loop on the
+    // other side.
     template <class T, class PredType>
     void SortRange(T* first, T* last, PredType less)
     {
-        int count = static_cast<int>(last - first);
+        int count = (int)(last - first);
         while (count > 16)
         {
             T* const mid = UnguardedPartition(
@@ -106,7 +104,7 @@ namespace Vc6Sort
                 SortRange(first, mid, less);
                 first = mid;
             }
-            count = static_cast<int>(last - first);
+            count = (int)(last - first);
         }
     }
 

@@ -3,7 +3,7 @@
 // An exclusion zone ties a universe zone to an asteroid field or a nebula and changes how the
 // field is filled inside it (billboards, dynamic asteroids, empty cube frequency; for a nebula,
 // its shell zone). The managers keep the zones and update their distance to the observer, and
-// include VC6 vector and sort helpers.
+// include VC6 vector helpers.
 //
 // Retail: Common.dll, Common\ExclusionZoneMgr.cpp.
 
@@ -11,6 +11,7 @@
 #include "Common/FLIDMaker.h" // CreateID for NebulaExclusionZone::set_zone_shell_name
 
 #include "DACOM/DACOM.h"
+#include "Port/Vc6Sort.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -314,108 +315,15 @@ namespace
         end = nullptr;
     }
 
-    // The comparison every sort step makes (unordered compares false).
-    template <typename ZoneType>
-    bool ZoneCloser(ZoneType const* a, ZoneType const* b)
+    // The comparison of the zone sort: the closer zone goes first (unordered compares false).
+    struct ZoneCloser
     {
-        return a->MaxDistSq < b->MaxDistSq;
-    }
-
-    // VC6 std::sort on the zone arrays, inlined into both sort members with these out-of-line
-    // pieces: _Unguarded_insert FUN_062bcf70, _Unguarded_partition FUN_062bcfa0 and the
-    // recursive _Sort FUN_062bcd70 / FUN_062bce70 (one per zone type).
-    template <typename ZoneType>
-    void ZoneUnguardedInsert(ZoneType** last, ZoneType* value)
-    {
-        // FUN_062bcf70: shift right while Value sorts before the previous element.
-        for (ZoneType** prev = last; ZoneCloser(value, *--prev); last = prev)
-            *last = *prev;
-        *last = value;
-    }
-
-    template <typename ZoneType>
-    void ZoneInsertionSort(ZoneType** first, ZoneType** last)
-    {
-        if (first == last)
-            return;
-        for (ZoneType** it = first; ++it != last;)
+        template <typename ZoneType>
+        bool operator()(ZoneType const* a, ZoneType const* b) const
         {
-            ZoneType* const value = *it;
-            if (ZoneCloser(value, *first))
-            {
-                for (ZoneType** move = it; move != first; --move)
-                    *move = *(move - 1);
-                *first = value;
-            }
-            else
-            {
-                ZoneUnguardedInsert(it, value);
-            }
+            return a->MaxDistSq < b->MaxDistSq;
         }
-    }
-
-    template <typename ZoneType>
-    ZoneType* ZoneMedian(ZoneType* x, ZoneType* y, ZoneType* z)
-    {
-        if (ZoneCloser(x, y))
-            return ZoneCloser(y, z) ? y : (ZoneCloser(x, z) ? z : x);
-        return ZoneCloser(x, z) ? x : (ZoneCloser(y, z) ? z : y);
-    }
-
-    template <typename ZoneType>
-    ZoneType** ZoneUnguardedPartition(ZoneType** first, ZoneType** last, ZoneType* pivot)
-    {
-        // FUN_062bcfa0.
-        for (;; ++first)
-        {
-            for (; ZoneCloser(*first, pivot); ++first)
-            {
-            }
-            for (; ZoneCloser(pivot, *--last);)
-            {
-            }
-            if (!(last > first))
-                return first;
-            ZoneType* const swap = *first;
-            *first = *last;
-            *last = swap;
-        }
-    }
-
-    template <typename ZoneType>
-    void ZoneSortRange(ZoneType** first, ZoneType** last)
-    {
-        // FUN_062bcd70 / FUN_062bce70: recurse into the side that is not longer.
-        while ((last - first) > 16)
-        {
-            ZoneType** const mid = ZoneUnguardedPartition(
-                first, last, ZoneMedian(*first, *(first + (last - first) / 2), *(last - 1)));
-            if ((last - mid) <= (mid - first))
-            {
-                ZoneSortRange(mid, last);
-                last = mid;
-            }
-            else
-            {
-                ZoneSortRange(first, mid);
-                first = mid;
-            }
-        }
-    }
-
-    template <typename ZoneType>
-    void ZoneSort(ZoneType** first, ZoneType** last)
-    {
-        if ((last - first) <= 16)
-        {
-            ZoneInsertionSort(first, last);
-            return;
-        }
-        ZoneSortRange(first, last);
-        ZoneInsertionSort(first, first + 16);
-        for (ZoneType** it = first + 16; it != last; ++it)
-            ZoneUnguardedInsert(it, *it);
-    }
+    };
 } // namespace
 
 // --- AsteroidExclusionZoneMgr ---
@@ -488,7 +396,7 @@ void CAsteroidExclusionZoneMgr::Sort(Vector const* observer)
     // .text:062bbfe0. No null tests.
     for (AsteroidExclusionZone** it = m_Begin; it != m_End; ++it)
         (*it)->UpdateDist(*observer);
-    ZoneSort(m_Begin, m_End);
+    Vc6Sort::Sort(m_Begin, m_End, ZoneCloser());
 }
 
 AsteroidExclusionZone* CAsteroidExclusionZoneMgr::back()
@@ -706,7 +614,7 @@ void CNebulaExclusionZoneMgr::Sort(Vector const* observer)
         else
             zone->MaxDistSq = (float)(dist * dist);
     }
-    ZoneSort(m_Begin, m_End);
+    Vc6Sort::Sort(m_Begin, m_End, ZoneCloser());
 }
 
 NebulaExclusionZone* CNebulaExclusionZoneMgr::back()

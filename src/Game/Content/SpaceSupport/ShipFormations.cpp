@@ -6,7 +6,7 @@
 
 #include "Core/ContentInternal.h"     // ID_VALUE_MASK, SubtractVectors, FastReciprocalSqrt
 #include "Core/ContentPlayerState.h"  // FindContentPlayerStateByShip
-#include "Core/Sort.h"         // ContentSort (the VC6 std::sort of CollectFormationMembers)
+#include "Port/Vc6Sort.h"      // Vc6Sort::Sort (the VC6 std::sort of CollectFormationMembers)
 #include "Encounters/Formations.h"    // Formation::GetSlotPosition
 #include "NPCs/ContentNpcShip.h"
 #include "DockLaunchQueue.h" // GetSpaceMathEngine
@@ -23,7 +23,7 @@
 #include <cstring>
 
 // FUN_06f66220. The whole vector is sorted by the signed slot with retail's inlined VC6
-// std::sort (ContentSort), so ties keep retail's order.
+// std::sort (Vc6Sort), so ties keep retail's order.
 void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsigned int formationID)
 {
     if (formationID == NO_FORMATION_ID)
@@ -53,11 +53,11 @@ void __cdecl CollectFormationMembers(std::vector<CContentShipBase*>* out, unsign
             out->push_back(ship);
     }
 
-    ContentSort(out->data(), out->data() + out->size(),
-                [](CContentShipBase* a, CContentShipBase* b)
-                {
-                    return (int)a->GetFormationSlot() < (int)b->GetFormationSlot();
-                });
+    Vc6Sort::Sort(out->data(), out->data() + out->size(),
+                  [](CContentShipBase* a, CContentShipBase* b)
+                  {
+                      return (int)a->GetFormationSlot() < (int)b->GetFormationSlot();
+                  });
 }
 
 // FUN_06f67660. The player walk sits inside the system loop (retail quirk: the players are

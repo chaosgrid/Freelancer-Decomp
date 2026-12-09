@@ -29,6 +29,7 @@
 #include "Render/IRenderPipeline.h"
 #include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
+#include "Math/VectorX87.h" // NormalizeX87
 
 #include <math.h>
 #include <stdint.h>
@@ -1356,19 +1357,6 @@ void CWin3D::ShutdownManager()
 // Types and helpers local to this file.
 namespace
 {
-    // FUN_0041a390 (thiscall on the vector): scale by 1 / |v|. There is no zero test: a zero
-    // vector divides by zero exactly as retail does.
-    void NormalizeInPlace(Vector& v)
-    {
-        double const x = v.x;
-        double const y = v.y;
-        double const z = v.z;
-        double const inv = 1.0 / sqrt(x * x + y * y + z * z);
-        v.x = (float)(inv * v.x);
-        v.y = (float)(inv * v.y);
-        v.z = (float)(inv * v.z);
-    }
-
     // The handler object at DAT_0067dbf0 (vftable 0x005e5dcc, one slot: the CEventHandler
     // shape the event dispatch calls through).
     class CWin3DInputHandler : public CEventHandler
@@ -1460,7 +1448,7 @@ namespace
             orientation = cam->WorldXform.rotation;
             Vector world;
             Win3DTransformByMatrix(world, orientation, local);
-            NormalizeInPlace(world);
+            NormalizeX87(world);
             g_MouseRay = world;
 
             // With a capture, the pick inside it, falling back to the capture head itself;

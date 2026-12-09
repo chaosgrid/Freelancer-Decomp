@@ -52,21 +52,6 @@ namespace
     }
 } // namespace
 
-// ObserverTrackedList -- Observer+0x08, retail's std::list<SystemTrackedObject*>. See
-// StarSystem.h.
-
-// Inside FUN_06cf51e0.
-ObserverTrackedList::ObserverTrackedList()
-{
-    // Retail's allocator byte is a leftover argument byte with no value; the port writes 0.
-    Alloc = 0;
-    SystemTrackedNode* const sentinel = new SystemTrackedNode;
-    sentinel->Next = sentinel;
-    sentinel->Prev = sentinel;
-    Head = sentinel;
-    Size = 0;
-}
-
 // FUN_06cf51e0 -- Observer's constructor; members in retail's order. +0x04 and +0x2C are
 // not written, in retail or here.
 CObserver::CObserver(unsigned int inPlayerID)
@@ -79,32 +64,9 @@ CObserver::CObserver(unsigned int inPlayerID)
     m_Position = {0.0f, 0.0f, 0.0f};
 }
 
-// Inside FUN_06d0f6d0.
-ObserverTrackedList::ObserverTrackedList(ObserverTrackedList const& source)
-{
-    Alloc = source.Alloc;
-    SystemTrackedNode* const sentinel = new SystemTrackedNode;
-    sentinel->Next = sentinel;
-    sentinel->Prev = sentinel;
-    Head = sentinel;
-    Size = 0;
-
-    // The record pointers are copied: the RECORD is shared, not duplicated.
-    SystemTrackedNode* const srcSentinel = source.Head;
-    for (SystemTrackedNode* src = srcSentinel->Next; src != srcSentinel; src = src->Next) {
-        SystemTrackedNode* const node = new SystemTrackedNode;
-        node->Next = sentinel;
-        node->Prev = sentinel->Prev;
-        sentinel->Prev = node;
-        node->Prev->Next = node;
-        node->Data = src->Data;
-        ++Size;
-    }
-}
-
-// FUN_06d0f6d0 -- Observer's copy constructor, compiled as std::list's _Construct (a
-// placement new). Callers: list::insert (StarSystem::AddPlayer) and StarSystem's copy
-// constructor (FUN_06d109c0). +0x04 and +0x2c are not written.
+// FUN_06d0f6d0 -- Observer's copy constructor. Callers: the player list's push_back
+// (StarSystem::AddPlayer) and StarSystem's copy constructor. The record pointers are
+// copied: the RECORD is shared, not duplicated. +0x04 and +0x2c are not written.
 CObserver::CObserver(CObserver const& source)
     : m_Tracked(source.m_Tracked)
     , m_PendingDamageIDs(source.m_PendingDamageIDs)
@@ -115,47 +77,14 @@ CObserver::CObserver(CObserver const& source)
     m_Position = source.m_Position;
 }
 
-// The tail of FUN_06cf52d0, MSVC6's ~list(). ~Observer's body has already emptied the
-// list, so the walk finds nothing, in retail as here.
-ObserverTrackedList::~ObserverTrackedList()
-{
-    SystemTrackedNode* const sentinel = Head;
-    SystemTrackedNode* node = sentinel->Next;
-    while (node != sentinel) {
-        SystemTrackedNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        --Size;
-        node = next;
-    }
-    delete sentinel;
-    Head = nullptr;
-    Size = 0;
-}
-
 // FUN_06cf52d0 -- ~Observer. Its scalar deleting destructor (FUN_06cf52b0) is vtable slot
 // 0; every retail dispatch passes flag 0.
 CObserver::~CObserver()
 {
-    // No null test on the list head; both constructors always allocate the sentinel.
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    SystemTrackedNode* node;
-    // Pass 1: every RECORD (its CRemotePhysicsSimulation destroyed with it).
-    for (node = sentinel->Next; node != sentinel; node = node->Next) {
-        delete node->Data;
-    }
-    // Pass 2: every node erased.
-    node = sentinel->Next;
-    while (node != sentinel) {
-        SystemTrackedNode* const next = node->Next;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        --m_Tracked.Size;
-        node = next;
-    }
-    // ~m_PendingDamageIDs, then ~Tracked, follow.
+    // Every RECORD (its CRemotePhysicsSimulation destroyed with it), front to back.
+    for (SystemTrackedObject* record : m_Tracked)
+        delete record;
+    // ~m_PendingDamageIDs, then ~m_Tracked, follow.
 }
 
 // ---------------------------------------------------------------------------
@@ -266,11 +195,8 @@ void CObserver::Update(double dt)
     // created half also gets its CRemotePhysicsSimulation stepped with the caller's Dt.
     // -----------------------------------------------------------------------
     {
-        // Neither a node nor its record is null-tested.
-        SystemTrackedNode* const sentinel = m_Tracked.Head;
-        for (SystemTrackedNode* node = sentinel->Next; node != sentinel;
-             node = node->Next) {
-            SystemTrackedObject* const record = node->Data;
+        // No record is null-tested.
+        for (SystemTrackedObject* const record : m_Tracked) {
             if (record->CreatedOnClient) {
                 created.push_back(record);
                 record->Simulation.Doit(dt);
@@ -616,9 +542,8 @@ void CObserver::SendObjectUpdate(CommonUpdateObjectInfo const* rec)
     if (SinglePlayer())
         return;
 
-    for (SystemTrackedNode* node = this->m_Tracked.Head->Next; node != this->m_Tracked.Head; node = node->Next)
+    for (SystemTrackedObject* const tracked : m_Tracked)
     {
-        SystemTrackedObject* const tracked = node->Data;
         if (tracked->Object->GetID() != rec->ObjectID)
             continue;
 
@@ -695,16 +620,10 @@ void CObserver::CreateSolarForPlayer(CSolarCreateInfo* info, CSrvGameObject* obj
 // through it.
 void CObserver::SendRemoteCargoUpdate(CSrvGameObject* obj)
 {
-    SystemTrackedNode* const head = m_Tracked.Head;
-    SystemTrackedNode* node = head->Next;
-    for (; node != head; node = node->Next)
-    {
-        if (node->Data->Object == obj)
-            break;
-    }
-    if (node == head)
+    std::list<SystemTrackedObject*>::iterator const node = FindByPointer(obj);
+    if (node == m_Tracked.end())
         return;
-    if (!node->Data->CreatedOnClient)
+    if (!(*node)->CreatedOnClient)
         return;
 
     EquipDescVector items;
@@ -742,9 +661,9 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     wire.Pad_0x05[1] = (unsigned char)((kindDword >> 16) & 0xff);
     wire.Pad_0x05[2] = (unsigned char)((kindDword >> 24) & 0xff);
 
-    SystemTrackedNode* const node = FindByID(wire.ObjectID);
+    std::list<SystemTrackedObject*>::iterator const node = FindByID(wire.ObjectID);
 
-    if (node == nullptr) {
+    if (node == m_Tracked.end()) {
         // Not tracked. Retail still tells the client when the object belonged to this very
         // player (OwnerPlayer read through the narrowing with no null test)...
         unsigned int const ownerPlayer = obj->Csimple()->GetOwnerPlayer();
@@ -763,22 +682,15 @@ bool CObserver::OnObjectDestroyed(CSrvGameObject* obj, int kind)
 
     // Tracked: notify only when the client was ever told the object exists. The record is
     // read with no null test here; the only null test is the one before the free below.
-    SystemTrackedObject* const record = node->Data;
+    SystemTrackedObject* const record = *node;
     if (record->CreatedOnClient) {
         g_ClientInterface->SendServerDestroyObject(m_PlayerID, wire);
     }
 
     // delete runs ~CRemotePhysicsSimulation, as FUN_06cf6940 does before retail frees the
     // record.
-    if (record != nullptr) {
-        delete record;
-        node->Data = nullptr;
-    }
-
-    node->Prev->Next = node->Next;
-    node->Next->Prev = node->Prev;
-    delete node;
-    m_Tracked.Size--;
+    delete record;
+    m_Tracked.erase(node);
     return true;
 }
 
@@ -998,21 +910,17 @@ void CObserver::SendMineExplosion(MineExplosion* rec)
 // deferred-damage set CLEAR, and the m_ShipGone latch.
 void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const* destination)
 {
-    // No null test on View, ObjId or Destination, nor on the sentinel, nodes, records or
-    // their objects. The first hit ends the walk; +0x2f0 is read before the record's null
-    // test, and size-- is unconditional.
+    // No null test on View, ObjId or Destination, nor on the records or their objects. The
+    // first hit ends the walk.
     bool wasCreatedOnClient = false;
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
-        SystemTrackedObject* const record = node->Data;
+    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+         node != m_Tracked.end(); ++node) {
+        SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
         wasCreatedOnClient = (record->CreatedOnClient != false);
         delete record;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        --m_Tracked.Size;
+        m_Tracked.erase(node);
         break;
     }
 
@@ -1036,19 +944,16 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
 void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
                                 unsigned int const* baseID)
 {
-    // As above: one hit at most, +0x2f0 read before the null test, size-- unguarded.
+    // As above: one hit at most.
     bool wasCreatedOnClient = false;
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
-        SystemTrackedObject* const record = node->Data;
+    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+         node != m_Tracked.end(); ++node) {
+        SystemTrackedObject* const record = *node;
         if (record->Object->GetID() != *objID)
             continue;
         wasCreatedOnClient = (record->CreatedOnClient != false);
         delete record;
-        node->Prev->Next = node->Next;
-        node->Next->Prev = node->Prev;
-        delete node;
-        --m_Tracked.Size;
+        m_Tracked.erase(node);
         break;
     }
 
@@ -1092,8 +997,6 @@ void CObserver::SendGroupChange(unsigned int objID)
 // FUN_06cf7140 -- the only producer the tracked-object list has in retail.
 SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
-    // No null test on the view or its list head; every Observer ctor allocates the sentinel.
-
     // +0x04 is never written (see SystemTrackedObject in StarSystem.h).
     SystemTrackedObject* const record = new SystemTrackedObject;
     record->Object = nullptr;
@@ -1105,15 +1008,7 @@ SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
     // the record counts as created the moment it exists.
     record->CreatedOnClient = SinglePlayer();
 
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    SystemTrackedNode* const node = new SystemTrackedNode;
-    node->Next = sentinel;
-    node->Prev = sentinel->Prev;
-    node->Data = record;
-    sentinel->Prev->Next = node;
-    sentinel->Prev = node;
-
-    ++m_Tracked.Size;
+    m_Tracked.push_back(record);
 
     // Outside single player, prime the simulation with the object's current state.
     // SinglePlayer() is called a SECOND time, not reused from the flag above. The math
@@ -1197,28 +1092,28 @@ bool CObserver::IsObjectIDVisible(unsigned int objID)
     return IsObjectVisible(obj);
 }
 
-SystemTrackedNode* CObserver::FindByID(unsigned int objID)
+std::list<SystemTrackedObject*>::iterator CObserver::FindByID(unsigned int objID)
 {
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
-        if (node->Data->Object->GetID() == objID)
+    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+         node != m_Tracked.end(); ++node) {
+        if ((*node)->Object->GetID() == objID)
             return node;
     }
-    return nullptr;
+    return m_Tracked.end();
 }
 
 // Retail's inner-list search, inlined in FUN_06cf73d0 (by object POINTER) and FUN_06cf6820
 // (by get_id()). For a live object those agree; the id form is what survives an object
 // already being torn down, which is why the destroy path uses it. Neither tests the
-// sentinel or the records.
-SystemTrackedNode* CObserver::FindByPointer(CSrvGameObject* obj)
+// records. A miss returns end().
+std::list<SystemTrackedObject*>::iterator CObserver::FindByPointer(CSrvGameObject* obj)
 {
-    SystemTrackedNode* const sentinel = m_Tracked.Head;
-    for (SystemTrackedNode* node = sentinel->Next; node != sentinel; node = node->Next) {
-        if (node->Data->Object == obj)
+    for (std::list<SystemTrackedObject*>::iterator node = m_Tracked.begin();
+         node != m_Tracked.end(); ++node) {
+        if ((*node)->Object == obj)
             return node;
     }
-    return nullptr;
+    return m_Tracked.end();
 }
 
 // FUN_06cf73d0.
@@ -1234,9 +1129,9 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
         return true;
 
     // Already tracked: the record's "created on the client" byte, verbatim.
-    SystemTrackedNode* const node = FindByPointer(obj);
-    if (node != nullptr)
-        return node->Data->CreatedOnClient;
+    std::list<SystemTrackedObject*>::iterator const node = FindByPointer(obj);
+    if (node != m_Tracked.end())
+        return (*node)->CreatedOnClient;
 
     return ShouldBeVisible(obj);
 }
@@ -1244,9 +1139,7 @@ bool CObserver::IsObjectVisible(CSrvGameObject* obj)
 // FUN_06cf7440. Only caller FUN_06d0f190 below (IServerImpl::SubmitChat's local chat).
 void CObserver::CollectCreatedOwners(std::set<unsigned int>* owners)
 {
-    for (SystemTrackedNode* node = m_Tracked.Head->Next; node != m_Tracked.Head;
-         node = node->Next) {
-        SystemTrackedObject* const record = node->Data;
+    for (SystemTrackedObject* const record : m_Tracked) {
         CSrvGameObject* const obj = record->Object;
         if (obj == nullptr)
             continue;

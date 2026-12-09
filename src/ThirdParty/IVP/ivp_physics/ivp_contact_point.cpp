@@ -14,6 +14,7 @@
 #include "../ivp_collision/ivp_compact_ledge_solver.h" // give_world_coords_AT (FUN_0635bda0), IVP_U_Point::calc_cross_product (06359d10)
 #include "../ivp_collision/ivp_listmanager_topology.h" // IVP_Contact_Point::ResolveSideMaterials (FUN_06358bb0)
 #include "Math/X87Trig.h"
+#include "Math/VectorX87.h" // LengthX87
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -1151,13 +1152,6 @@ namespace
         Out->y = Y;
     }
 
-    // FUN_06347e60: sqrt((x*x + y*y) + z*z), returned unrounded.
-    double IVP_VectorLengthX87(const Vector& V)
-    {
-        return std::sqrt(((double)(V.x) * V.x + (double)(V.y) * V.y) +
-                         (double)(V.z) * V.z);
-    }
-
     // FUN_06347ef0 / FUN_06347e90: lenSq below 1e-10f or unordered leaves V
     // untouched (ef0 returns 0 in EAX, e90
     // returns 0.0f); otherwise each component becomes float(c * 1/sqrt(lenSq)),
@@ -1227,7 +1221,7 @@ float IVP_Contact_Point::ClampTangentDirection(Vector* InOutDir)
 
         Vector Perp;
         IVP_ProjectOutDirection(&Perp, Axis, Contact->ContactNormalWS);
-        const float PerpLength = (float)(IVP_VectorLengthX87(Perp));
+        const float PerpLength = (float)(LengthX87(Perp));
 
         const float SecondFriction = SideMaterial->get_second_friction_factor();
         const double K = (double)(Materials[1 - Side]->get_friction_factor()) * SecondFriction;
@@ -1844,7 +1838,7 @@ void IVP_Impact_Solver::CalcSecondFriction(IVP_Contact_Point* Cp)
 
         Vector Perp;
         IVP_ProjectOutDirection(&Perp, Axis, Cp->Owner->ContactNormalWS); // FUN_06347f50
-        const float PerpLength = (float)(IVP_VectorLengthX87(Perp)); // FUN_06347e60
+        const float PerpLength = (float)(LengthX87(Perp)); // FUN_06347e60
 
         const float SecondFriction = SideMaterial->get_second_friction_factor();
         const double Product = (double)(Materials[1 - Side]->get_friction_factor()) * SecondFriction;

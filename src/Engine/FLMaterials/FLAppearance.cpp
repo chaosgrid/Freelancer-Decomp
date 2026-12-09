@@ -11,6 +11,7 @@
 #include "RendComp/RendComp.h" // IRenderer2
 #include "Shading/Shading.h"  // IMaterialLibrary, ITextureLibrary2
 #include "X86Math/X86Math.h"         // CI3DMathEngine
+#include "Math/VectorX87.h"         // LengthX87
 
 #include <cmath>
 #include <cstddef>
@@ -739,14 +740,6 @@ namespace
         PipelineSetPerspective(pipeline, fov, aspect, nearPlane, farPlane);
     }
 
-    double CameraAxisLength(const Vector* axis) // FUN_066fe480
-    {
-        const double x = axis->x;
-        const double y = axis->y;
-        const double z = axis->z;
-        return std::sqrt((x * x + y * y) + z * z);
-    }
-
     void FillLocalAxes(CCameraBlob* camera)
     {
         const int* viewport = camera->Inner()->GetViewport();
@@ -756,13 +749,13 @@ namespace
         const float vertical = (float)((double)horizontal / camera->GetAspect());
         Vector* right = camera->SidePlaneX();
         *right = {1.0f, 0.0f, horizontal};
-        const double rightScale = (double)CAMERA_NEAR_CONST / CameraAxisLength(right);
+        const double rightScale = (double)CAMERA_NEAR_CONST / LengthX87(*right);
         right->x = (float)(rightScale * right->x);
         right->y = (float)(rightScale * right->y);
         right->z = (float)(rightScale * right->z);
         Vector* up = camera->SidePlaneY();
         *up = {0.0f, 1.0f, vertical};
-        const double upScale = (double)CAMERA_NEAR_CONST / CameraAxisLength(up);
+        const double upScale = (double)CAMERA_NEAR_CONST / LengthX87(*up);
         up->x = (float)(upScale * up->x);
         up->y = (float)(upScale * up->y);
         up->z = (float)(upScale * up->z);

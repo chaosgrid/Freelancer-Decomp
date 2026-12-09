@@ -23,6 +23,7 @@
 #include "Shading/Shading.h"
 #include "Render/Slots.h"      // Render::PipelineState
 #include "X86Math/X86Math.h"
+#include "Math/VectorX87.h" // LengthX87
 
 #include <math.h>
 #include <string.h>
@@ -1147,13 +1148,6 @@ namespace
     constexpr float FUZZY_LINE_QUAD_SCALE = 1.25f;
     constexpr float FUZZY_ARC_QUAD_SCALE = 1.2f;
 
-    // FUN_00410190 (thiscall on the vector): sqrt((x*x + y*y) + z*z), unrounded.
-    double FuzzyVecLength(Vector const* v)
-    {
-        return sqrt((double)v->x * v->x + (double)v->y * v->y +
-                    (double)v->z * v->z);
-    }
-
     // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
     double FuzzyInlineLength(Vector const* v)
     {
@@ -1183,7 +1177,7 @@ namespace
     // Scale V in place by Wanted / |V|, each product rounded to float.
     void FuzzyRescale(Vector* v, float wanted)
     {
-        double const scale = (double)wanted / FuzzyVecLength(v);
+        double const scale = (double)wanted / LengthX87(*v);
         v->x = (float)(v->x * scale);
         v->y = (float)(v->y * scale);
         v->z = (float)(v->z * scale);
@@ -1440,7 +1434,7 @@ void Win3DDrawFuzzyArc(Win3DFuzzyLine const* line)
             Quaternion rotation;
             rotation.w = (float)cos((double)halfAngle);
             Vector vec;
-            ScaleVec3(&vec.x, &axis.x, (float)(sine / FuzzyVecLength(&axis)));
+            ScaleVec3(&vec.x, &axis.x, (float)(sine / LengthX87(axis)));
             rotation.x = vec.x;
             rotation.y = vec.y;
             rotation.z = vec.z;

@@ -31,6 +31,7 @@
 #include "Server/Pub.h"
 #include "X86Math/X86Math.h"                // Vector, Matrix
 #include "Port/BitCast.h"
+#include "Math/VectorX87.h"                // LengthX87
 
 #include <algorithm>
 #include <cmath>
@@ -64,13 +65,6 @@ namespace
 
     bool const TRUE_VALUE = true;
     bool const FALSE_VALUE = false;
-
-    // FUN_06f0bb50 (thiscall): sqrt((x^2 + y^2) + z^2) on the x87 stack.
-    double VectorLength(Vector const& v)
-    {
-        return std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
-                         (double)v.z * v.z);
-    }
 
     // The inline form: the components subtracted in place and stored through the
     // Vector(x, y, z) ctor FUN_06eb7810. The call sites of FUN_06eeaee0 use SubtractVectors.
@@ -773,7 +767,7 @@ namespace
         up.z = (float)((double)right.y * forward.x -
                                   (double)forward.y * right.x);
         *outUpRaw = up;
-        double const invUp = 1.0 / VectorLength(up);                                // DAT_06fb5810
+        double const invUp = 1.0 / LengthX87(up);                                // DAT_06fb5810
         Matrix out;
         out.e[0][0] = right.x;
         out.e[0][1] = (float)(up.x * invUp);
@@ -1133,7 +1127,7 @@ namespace
         else
         {
             // The direction of travel.
-            double const invSpeed = 1.0 / VectorLength(velocity);
+            double const invSpeed = 1.0 / LengthX87(velocity);
             Vector direction;
             direction.x = (float)(velocity.x * invSpeed);
             direction.y = (float)(velocity.y * invSpeed);
@@ -1152,7 +1146,7 @@ namespace
             lookFrom = behind;
             // The direction from behind to ahead, and right = (0,1,0) x it.
             Vector const track = SubtractVectors(ahead, behind);
-            double const invTrack = 1.0 / VectorLength(track);
+            double const invTrack = 1.0 / LengthX87(track);
             Vector trackDirection;
             trackDirection.x = (float)(track.x * invTrack);
             trackDirection.y = (float)(track.y * invTrack);
@@ -1171,7 +1165,7 @@ namespace
             }
             else
             {
-                double const invRight = 1.0 / VectorLength(right);
+                double const invRight = 1.0 / LengthX87(right);
                 right.x = (float)(right.x * invRight);
                 right.y = (float)(right.y * invRight);
                 right.z = (float)(right.z * invRight);
@@ -1182,7 +1176,7 @@ namespace
                                           (double)trackDirection.x * right.z);
                 up.z = (float)((double)trackDirection.x * right.y -
                                           (double)trackDirection.y * right.x);
-                double const invUp = 1.0 / VectorLength(up);
+                double const invUp = 1.0 / LengthX87(up);
                 up.x = (float)(up.x * invUp);
                 up.y = (float)(up.y * invUp);
                 up.z = (float)(up.z * invUp);
@@ -1218,7 +1212,7 @@ namespace
         // Forward = (spawn - destination) normalized by FUN_06f0bb50, right = (0,1,0) x forward
         // stored as floats, then normalized by FUN_06f0bb50.
         Vector const delta = SubtractVectors(spawnPosition, destination);
-        double const invLength = 1.0 / VectorLength(delta);
+        double const invLength = 1.0 / LengthX87(delta);
         Vector forward;
         forward.x = (float)(delta.x * invLength);
         forward.y = (float)(delta.y * invLength);
@@ -1229,7 +1223,7 @@ namespace
         right.y = (float)((double)forward.x * 0.0f -
                                      (double)forward.z * 0.0f);
         right.z = (float)(y0 - forward.x);
-        double const invRight = 1.0 / VectorLength(right);
+        double const invRight = 1.0 / LengthX87(right);
         right.x = (float)(right.x * invRight);
         right.y = (float)(right.y * invRight);
         right.z = (float)(right.z * invRight);
@@ -1238,7 +1232,7 @@ namespace
         SetBlocksOrientation(blocks, orientation);
 
         // The leader moves 50 along the (renormalized) up axis.
-        double const invUp = 1.0 / VectorLength(upRaw);
+        double const invUp = 1.0 / LengthX87(upRaw);
         Vector up;
         up.x = (float)(upRaw.x * invUp);
         up.y = (float)(upRaw.y * invUp);

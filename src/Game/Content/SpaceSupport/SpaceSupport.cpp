@@ -14,7 +14,7 @@
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
 #include "GateLocks.h"
-#include "Core/Sort.h"        // ContentSort (the VC6 std::sort FUN_06f6ab00)
+#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (the VC6 std::sort FUN_06f6ab00)
 #include "DockQueues.h"
 #include "NPCs/FactionProps.h"       // HandleFactionNameTimer (FUN_06f513c0)
 #include "Comms/Gcs.h"                // g_GcsHandlers, g_GcsConversations, the category setters
@@ -328,8 +328,8 @@ namespace
                                     std::vector<EquipDesc>* items, bool addPhantomLoot)
     {
         // FUN_06f6ab00 = the VC6 std::sort with LAB_06f5cf80 (unsigned ArchId compare).
-        ContentSort(items->data(), items->data() + items->size(),
-                    [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
+        Vc6Sort::Sort(items->data(), items->data() + items->size(),
+                      [](EquipDesc const& a, EquipDesc const& b) { return a.ArchID < b.ArchID; });
 
         // Runs of one arch id fold into their first item.
         std::vector<EquipDesc>::iterator current = items->begin();

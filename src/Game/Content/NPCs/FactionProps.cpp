@@ -6,7 +6,7 @@
 #include "FactionProps.h"
 
 #include "Core/ContentInternal.h"    // OpenContentDataINI, g_ContentNextUniqueID
-#include "Core/Sort.h"        // ContentSort (VC6 std::sort)
+#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 std::sort)
 #include "Core/StaticIDs.h"
 #include "Core/RandomIndex.h"
 #include "NpcArchetypes.h"           // ParseSpaceCostume
@@ -957,7 +957,7 @@ void __cdecl LoadFactionEmpathy(char const* relativePath)
         if (!empathy.EmpathyRates.empty())
         {
             FactionEmpathyRate* first = &empathy.EmpathyRates[0];
-            ContentSort(first, first + empathy.EmpathyRates.size(), &EmpathyRateLess);
+            Vc6Sort::Sort(first, first + empathy.EmpathyRates.size(), &EmpathyRateLess);
         }
 
         g_FactionEmpathy.insert(std::make_pair(group, empathy));

@@ -14,7 +14,6 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/Sort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
 #include "Core/ContentStageNames.h"
 #include "NPCs/Cargo.h"              // PickFactionShipLineArch (TU44)
 #include "SpaceSupport/DockQueues.h"         // PlaceFormationBlocks (TU53)

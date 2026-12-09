@@ -449,9 +449,6 @@
     <ClInclude Include="Missions\MissionObjList.h">
       <Filter>Missions</Filter>
     </ClInclude>
-    <ClInclude Include="Core\Sort.h">
-      <Filter>Core</Filter>
-    </ClInclude>
     <ClInclude Include="Core\IDLists.h">
       <Filter>Core</Filter>
     </ClInclude>

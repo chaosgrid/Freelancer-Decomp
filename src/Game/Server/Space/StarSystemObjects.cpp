@@ -142,12 +142,10 @@ void CStarSystem::CreateLoot(unsigned int sourceObjID, int mode, FLootRecord con
         }
     }
 
-    SystemPlayerNode* node = m_PlayerListHead->Next;
-    while (node != m_PlayerListHead) {
+    for (CObserver& view : m_Players) {
         CSrvGameObject* const* const first = spawned.empty() ? nullptr : &spawned[0];
         CSrvGameObject* const* const last = first + spawned.size();
-        node->View.CreateLootForPlayer(&request, first, last);
-        node = node->Next;
+        view.CreateLootForPlayer(&request, first, last);
     }
 
     operator delete(items);
@@ -223,9 +221,8 @@ void CStarSystem::CreateMine(ServerLaunchRecord const& rec)
     info.AngularVelocity = parms.AngularVelocity;
     info.OwnerPlayer = 0;
 
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
-        player->View.CreateMineForPlayer(&info, obj);
+    for (CObserver& view : m_Players)
+        view.CreateMineForPlayer(&info, obj);
 }
 
 SrvAsteroid::CSrvMedMine* CStarSystem::CreateMedMine(unsigned int const& objID)
@@ -305,9 +302,8 @@ void CStarSystem::CreateCounterMeasure(ServerLaunchRecord const& rec)
     info.AngularVelocity = parms.AngularVelocity;
     info.OwnerPlayer = 0;
 
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
-        player->View.CreateCounterForPlayer(&info, obj);
+    for (CObserver& view : m_Players)
+        view.CreateCounterForPlayer(&info, obj);
 }
 
 // StarSystem::CreateGuided -- retail FUN_06d09640, from SrvGun::LaunchGuided. Unlike
@@ -378,11 +374,10 @@ void CStarSystem::CreateGuided(ServerLaunchRecord const& rec)
     info.SubObjID = rec.EquipID;
     info.Pad36 = 0;
 
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
+    for (CObserver& view : m_Players)
     {
         CSrvGameObject* const* const first = &spawned[0];
-        player->View.CreateGuidedForPlayer(&info, first, first + spawned.size());
+        view.CreateGuidedForPlayer(&info, first, first + spawned.size());
     }
 
     // A live CEqObj target with a behavior interface hears of the incoming missile (event 6,
@@ -627,12 +622,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     cs->EnableCollisionsR(true);
 
     // Every player of this system; the request is patched per player.
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
+    for (CObserver& view : m_Players)
     {
-        req.MarkedBy = wrapper->IsMarkedBy(player->View.GetPlayerID()) ? 1u : 0u;
-        req.VibeOtherGroupID = g_Players[player->View.GetPlayerID()].RepVibe;
-        player->View.CreateSolarForPlayer(&req, wrapper);
+        req.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID()) ? 1u : 0u;
+        req.VibeOtherGroupID = g_Players[view.GetPlayerID()].RepVibe;
+        view.CreateSolarForPlayer(&req, wrapper);
     }
 
     return wrapper;
@@ -733,13 +727,12 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         cs->EnableCollisionsR(true);
 
     // Every player of this system but the owner.
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* player = head->Next; player != head; player = player->Next)
+    for (CObserver& view : m_Players)
     {
-        if (player->View.GetPlayerID() == copy.OwnerPlayer)
+        if (view.GetPlayerID() == copy.OwnerPlayer)
             continue;
-        copy.MarkedBy = wrapper->IsMarkedBy(player->View.GetPlayerID()) ? 1u : 0u;
-        player->View.CreateShipForPlayer(&copy, wrapper);
+        copy.MarkedBy = wrapper->IsMarkedBy(view.GetPlayerID()) ? 1u : 0u;
+        view.CreateShipForPlayer(&copy, wrapper);
     }
 
     return wrapper;
@@ -779,9 +772,8 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
     // Unconditionally, every player in this system is told. No null test on the sentinel
     // or a node.
     {
-        for (SystemPlayerNode* node = m_PlayerListHead->Next;
-             node != m_PlayerListHead; node = node->Next) {
-            node->View.OnObjectDestroyed(obj, kind);
+        for (CObserver& view : m_Players) {
+            view.OnObjectDestroyed(obj, kind);
         }
     }
 }
@@ -995,12 +987,9 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
         reduced.Count = (int)reduced.Entries.size();
     }
 
-    // Fan out over StarSystem::m_PlayerListHead (+0xc); each node's Observer is
-    // embedded at node+0x08 (an address, not a load). No null test on the head or a
-    // node; the walk stops only at the sentinel.
-    SystemPlayerNode* const head = m_PlayerListHead;
-    for (SystemPlayerNode* node = head->Next; node != head; node = node->Next) {
-        node->View.DamageObject(objID, damage, &reduced);
+    // Every player's view gets the damage.
+    for (CObserver& view : m_Players) {
+        view.DamageObject(objID, damage, &reduced);
     }
 }
 

@@ -691,7 +691,7 @@ int NudgeObstaclePathPoint(ObstacleAvoidance::Slot const& candidate, Vector cons
     // Scaled by the unrounded reciprocal of the FUN_06347e60 length.
     Vector dirToObstacle = Sub(obstaclePos, midpoint);
     {
-        double const inv = 1.0 / VectorLengthX87(dirToObstacle);
+        double const inv = 1.0 / LengthX87(dirToObstacle);
         dirToObstacle.x = (float)(dirToObstacle.x * inv);
         dirToObstacle.y = (float)(dirToObstacle.y * inv);
         dirToObstacle.z = (float)(dirToObstacle.z * inv);

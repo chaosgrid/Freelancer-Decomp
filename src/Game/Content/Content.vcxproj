@@ -127,7 +127,6 @@
     <ClInclude Include="SpaceSupport\DockLaunchQueue.h" />
     <ClInclude Include="NPCs\Cargo.h" />
     <ClInclude Include="Missions\MissionObjList.h" />
-    <ClInclude Include="Core\Sort.h" />
     <ClInclude Include="Core\IDLists.h" />
     <ClInclude Include="Core\RandomIndex.h" />
     <ClInclude Include="Comms\Gcs.h" />

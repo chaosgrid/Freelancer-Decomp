@@ -12,6 +12,7 @@
 #include "Common/Graphics/EngineLight.h"
 #include "Common/Graphics/GameLight.h"
 #include "Common/ClientMath.h"
+#include "Math/VectorX87.h" // LengthX87
 #include "Space/HUD/HUDTarget.h"      // HUDTransformPoint (FUN_004e7090)
 #include "Space/Cameras/SpaceCamera.h"    // AsCamera
 #include "Common/Graphics/OpenGL.h"
@@ -81,13 +82,6 @@ namespace
         return (float)((double)rand() * RAND_UNIT *
                                       ((double)maximum - minimum) +
                                   minimum);
-    }
-
-    // FUN_00410190 -- sqrt((x*x + y*y) + z*z), unrounded.
-    double VectorLength(Vector const* v)
-    {
-        return sqrt((double)v->x * v->x + (double)v->y * v->y +
-                    (double)v->z * v->z);
     }
 
     // The normalise the light code inlines twice.
@@ -544,7 +538,7 @@ void CGateTunnel::Update(float dt)
             dir.x = aheadPoint.x - m_ShipPosition.x;
             dir.y = aheadPoint.y - m_ShipPosition.y;
             dir.z = aheadPoint.z - m_ShipPosition.z;
-            double const invDirLength = 1.0 / VectorLength(&dir);
+            double const invDirLength = 1.0 / LengthX87(dir);
             dir.x = (float)(dir.x * invDirLength);
             dir.y = (float)(dir.y * invDirLength);
             dir.z = (float)(dir.z * invDirLength);
@@ -576,15 +570,15 @@ void CGateTunnel::Update(float dt)
                                       (double)back.y * right.x);
 
             // The columns of +0x280, each normalised.
-            double const invRight = 1.0 / VectorLength(&right);
+            double const invRight = 1.0 / LengthX87(right);
             m_ShipOrientation.e[0][0] = (float)(right.x * invRight);
             m_ShipOrientation.e[1][0] = (float)(right.y * invRight);
             m_ShipOrientation.e[2][0] = (float)(right.z * invRight);
-            double const invUp = 1.0 / VectorLength(&up);
+            double const invUp = 1.0 / LengthX87(up);
             m_ShipOrientation.e[0][1] = (float)(up.x * invUp);
             m_ShipOrientation.e[1][1] = (float)(up.y * invUp);
             m_ShipOrientation.e[2][1] = (float)(up.z * invUp);
-            double const invBack = 1.0 / VectorLength(&back);
+            double const invBack = 1.0 / LengthX87(back);
             m_ShipOrientation.e[0][2] = (float)(back.x * invBack);
             m_ShipOrientation.e[1][2] = (float)(back.y * invBack);
             m_ShipOrientation.e[2][2] = (float)(back.z * invBack);
@@ -728,7 +722,7 @@ void CGateTunnel::BuildFrame(Transform* out, float t) const
     delta.x = aheadPoint.x - point.x;
     delta.y = aheadPoint.y - point.y;
     delta.z = aheadPoint.z - point.z;
-    double const invLength = 1.0 / VectorLength(&delta);
+    double const invLength = 1.0 / LengthX87(delta);
     Vector forward;
     forward.x = (float)(-(delta.x * invLength));
     forward.y = (float)(-(delta.y * invLength));

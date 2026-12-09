@@ -22,6 +22,7 @@
 #include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 #include "X86Math/X86Math.h"
+#include "Math/VectorX87.h" // LengthX87
 
 #include <math.h>
 #include <string.h>
@@ -84,18 +85,10 @@ namespace
         out->z = static_cast<float>(z);
     }
 
-    // FUN_00410190: sqrt((x*x + y*y) + z*z), unrounded.
-    double Vec3Length(const Vector* v)
-    {
-        double sumSq = static_cast<double>(v->x) * v->x + static_cast<double>(v->y) * v->y;
-        sumSq = sumSq + static_cast<double>(v->z) * v->z;
-        return sqrt(sumSq);
-    }
-
     // FUN_0041a390: scale by 1.0f / length (unrounded), each product rounded.
     void Vec3NormaliseInPlace(Vector* v)
     {
-        const double inv = 1.0f / Vec3Length(v);
+        const double inv = 1.0f / LengthX87(*v);
         v->x = static_cast<float>(inv * v->x);
         v->y = static_cast<float>(inv * v->y);
         v->z = static_cast<float>(inv * v->z);
@@ -434,7 +427,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
     // The speed, rounded to float.
     const Vector velocity = WatchedObject(this)->GetVelocity();
     Vector heading = {velocity.x, velocity.y, velocity.z};
-    const double speedExact = Vec3Length(&heading);
+    const double speedExact = LengthX87(heading);
     const float speed = static_cast<float>(speedExact);
 
     // Over 1.0f (not for a NaN): the velocity again, normalised, and the heading replaced by
@@ -447,7 +440,7 @@ bool CThirdPersonCamera::Solve(Transform* out12, float deltaSeconds, bool reset)
         velocityDir.x = again.x;
         velocityDir.y = again.y;
         velocityDir.z = again.z;
-        const double inv = 1.0f / Vec3Length(&velocityDir);
+        const double inv = 1.0f / LengthX87(velocityDir);
         velocityDir.x = static_cast<float>(velocityDir.x * inv);
         velocityDir.y = static_cast<float>(velocityDir.y * inv);
         velocityDir.z = static_cast<float>(velocityDir.z * inv);

@@ -24,19 +24,6 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail's normalize-in-place tail, shared by FUN_062d5890 and FUN_062d58f0:
-    // reciprocal of the length (1.0f is DAT_0639a1d0) kept in double, each component
-    // rounded once. No zero-length guard in retail, and none added here.
-    void NormalizeInPlace(Vector& v)
-    {
-        double const len = std::sqrt(((double)v.x * v.x + (double)v.y * v.y) +
-                                     (double)v.z * v.z);
-        double const invLen = 1.0 / len;
-        v.x = (float)(invLen * v.x);
-        v.y = (float)(invLen * v.y);
-        v.z = (float)(invLen * v.z);
-    }
-
     // MoveIdea::Update's inline speed of a get_velocity() result: sum order x, z, y,
     // unrounded.
     double VelocityMagnitude(Vector const& v)
@@ -409,7 +396,7 @@ void CMoveIdea::SetDirection(Vector const& dir)
 {
     m_TargetKind = MOVE_TARGET_DIRECTION;
     m_Direction = dir;
-    NormalizeInPlace(m_Direction);
+    NormalizeX87(m_Direction);
 }
 
 // FUN_062d58f0, RET 4. Direction = -(Src's +0x08/+0x14/+0x20), i.e. minus column 2
@@ -428,7 +415,7 @@ void CMoveIdea::SetDirectionFrom(Matrix const* src)
     m_Direction.y = -srcY;
     m_Direction.z = -srcZ;
 
-    NormalizeInPlace(m_Direction);
+    NormalizeX87(m_Direction);
 }
 
 // FUN_062d5760, RET 4.

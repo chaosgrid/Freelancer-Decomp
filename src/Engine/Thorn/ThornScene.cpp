@@ -10,6 +10,7 @@
 
 #include "ThornScene.h"
 #include "ReadFile/ReadFile.h"
+#include "Port/Vc6Sort.h"
 
 #include <cmath>
 #include <cstdarg>
@@ -30,260 +31,27 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_06f400b0: signed event-type predicate; either null means false.
-    bool ActiveEventTypePrecedes(const CThornEvent* left, const CThornEvent* right)
+    // FUN_06f400b0: the less of the active-event sort, signed event type; either null means
+    // false.
+    struct ActiveEventTypePrecedes
     {
-        return left != nullptr && right != nullptr && left->GetType() < right->GetType();
-    }
-
-    // FUN_06f400e0: the sorted first sixteen entries provide the sentinel.
-    void InsertActiveEventType(CThornEvent** slot, CThornEvent* event)
-    {
-        while (event != nullptr)
+        bool operator()(const CThornEvent* left, const CThornEvent* right) const
         {
-            CThornEvent* previous = slot[-1];
-            if (previous == nullptr || event->GetType() >= previous->GetType())
-                break;
-            *slot = previous;
-            --slot;
+            return left != nullptr && right != nullptr && left->GetType() < right->GetType();
         }
-        *slot = event;
-    }
+    };
 
-    // FUN_06f40290: signed Type insertion sort, including the front shift.
-    void SortActiveEventTypes(CThornEvent** begin, CThornEvent** end)
+    // FUN_06f3fee0: the less of the master-event sort, unsigned start time; either null means
+    // false.
+    struct MasterEventPrecedes
     {
-        if (begin == end)
-            return;
-        for (CThornEvent** slot = begin + 1; slot != end; ++slot)
+        bool operator()(const CThornEvent* left, const CThornEvent* right) const
         {
-            CThornEvent* event = *slot;
-            if (event != nullptr && *begin != nullptr && event->GetType() < (*begin)->GetType())
-            {
-                CThornEvent** write = slot;
-                while (write != begin)
-                {
-                    *write = write[-1];
-                    --write;
-                }
-                *begin = event;
-            }
-            else
-                InsertActiveEventType(slot, event);
+            return left != nullptr && right != nullptr &&
+                   (unsigned int)left->GetStartTimeMs() <
+                       (unsigned int)right->GetStartTimeMs();
         }
-    }
-
-    // FUN_06f3ff10: the already sorted prefix supplies the first sentinel.
-    void InsertMasterEvent(CThornEvent** slot, CThornEvent* event)
-    {
-        while (event != nullptr && slot[-1] != nullptr &&
-               (unsigned int)event->GetStartTimeMs() <
-                   (unsigned int)slot[-1]->GetStartTimeMs())
-        {
-            *slot = slot[-1];
-            --slot;
-        }
-        *slot = event;
-    }
-
-    // FUN_06f40120: unsigned-time insertion sort, including the front shift.
-    void SortNodesByKey(CThornEvent** nodes, int count)
-    {
-        if (count == 0)
-            return;
-        for (int index = 1; index < count; ++index)
-        {
-            CThornEvent* event = nodes[index];
-            CThornEvent** slot = nodes + index;
-            if (event == nullptr || nodes[0] == nullptr ||
-                (unsigned int)nodes[0]->GetStartTimeMs() <=
-                    (unsigned int)event->GetStartTimeMs())
-            {
-                InsertMasterEvent(slot, event);
-            }
-            else
-            {
-                for (; slot != nodes; --slot)
-                    *slot = slot[-1];
-                *nodes = event;
-            }
-        }
-    }
-
-    // FUN_06f3fee0: AL-only unsigned event-time predicate.
-    bool MasterEventPrecedes(const CThornEvent* left, const CThornEvent* right)
-    {
-        return left != nullptr && right != nullptr &&
-               (unsigned int)left->GetStartTimeMs() <
-                   (unsigned int)right->GetStartTimeMs();
-    }
-
-    // FUN_06f401b0: median of three by the unsigned +0x08 key. Branch order
-    // and null fallbacks follow retail.
-    CThornEvent* SelectMedianNode(CThornEvent* first, CThornEvent* second, CThornEvent* third)
-    {
-        if (first != nullptr)
-        {
-            if (second != nullptr)
-            {
-                const unsigned int firstKey = (unsigned int)first->GetStartTimeMs();
-                const unsigned int secondKey = (unsigned int)second->GetStartTimeMs();
-                if (firstKey < secondKey)
-                {
-                    if (third == nullptr)
-                        return first;
-                    const unsigned int thirdKey = (unsigned int)third->GetStartTimeMs();
-                    if (secondKey < thirdKey)
-                        return second;
-                    if (thirdKey <= firstKey)
-                        return first;
-                    return third;
-                }
-            }
-            if (third != nullptr)
-            {
-                if (MasterEventPrecedes(first, third))
-                    return first;
-            }
-        }
-        if (second != nullptr && third != nullptr)
-        {
-            if (MasterEventPrecedes(second, third))
-                return third;
-        }
-        return second;
-    }
-
-    // FUN_06f40230: Hoare partition over [Begin, End) on the unsigned +0x08
-    // key, with retail's null-stop branches.
-    CThornEvent** PartitionNodes(CThornEvent** begin, CThornEvent** end, CThornEvent* pivot)
-    {
-        CThornEvent** left = begin;
-        CThornEvent** right = end;
-        while (true)
-        {
-            CThornEvent* leftNode = *left;
-            while (leftNode != nullptr && pivot != nullptr &&
-                   (unsigned int)leftNode->GetStartTimeMs() <
-                   (unsigned int)pivot->GetStartTimeMs())
-            {
-                left = left + 1;
-                leftNode = *left;
-            }
-
-            do
-            {
-                right = right - 1;
-                if (pivot == nullptr || *right == nullptr)
-                    break;
-            }
-            while ((unsigned int)pivot->GetStartTimeMs() <
-                   (unsigned int)(*right)->GetStartTimeMs());
-
-            if (right <= left)
-                return left;
-            *left = *right;
-            *right = leftNode;
-            left = left + 1;
-        }
-    }
-
-    // FUN_06f3fd80: partition only; insertion follows in the load caller.
-    void SortMasterPartitions(CThornEvent** begin, CThornEvent** end)
-    {
-        while (end - begin > 16)
-        {
-            const int count = (int)(end - begin);
-            CThornEvent* pivot = SelectMedianNode(begin[0], begin[count / 2], end[-1]);
-            CThornEvent** middle = PartitionNodes(begin, end, pivot);
-            if (end - middle <= middle - begin)
-            {
-                SortMasterPartitions(middle, end);
-                end = middle;
-            }
-            else
-            {
-                SortMasterPartitions(begin, middle);
-                begin = middle;
-            }
-        }
-    }
-
-    // Inlined in the scene load (IScriptEngine slot 4): partition the whole
-    // range, sort the first 16 entries, then insert the rest.
-    void SortMasterEvents(CThornEvent** events, int count)
-    {
-        if (count <= 16)
-        {
-            SortNodesByKey(events, count);
-            return;
-        }
-        SortMasterPartitions(events, events + count);
-        SortNodesByKey(events, 16);
-        for (int index = 16; index < count; ++index)
-            InsertMasterEvent(events + index, events[index]);
-    }
-
-    // FUN_06f3ff50: literal signed-Type median/Hoare partitions.
-    void PartitionActiveEventTypes(CThornEvent** begin, CThornEvent** end)
-    {
-        while (end - begin > 16)
-        {
-            CThornEvent* first = begin[0];
-            CThornEvent* middle = begin[(end - begin) / 2];
-            CThornEvent* last = end[-1];
-            CThornEvent* pivot;
-            if (ActiveEventTypePrecedes(first, middle))
-            {
-                if (last == nullptr)
-                    pivot = first;
-                else if (middle->GetType() < last->GetType())
-                    pivot = middle;
-                else if (first->GetType() < last->GetType())
-                    pivot = last;
-                else
-                    pivot = first;
-            }
-            else if (ActiveEventTypePrecedes(first, last))
-                pivot = first;
-            else if (ActiveEventTypePrecedes(middle, last))
-                pivot = last;
-            else
-                pivot = middle;
-
-            CThornEvent** left = begin;
-            CThornEvent** right = end;
-            while (true)
-            {
-                CThornEvent* event = *left;
-                while (ActiveEventTypePrecedes(event, pivot))
-                {
-                    ++left;
-                    event = *left;
-                }
-                do
-                {
-                    --right;
-                }
-                while (pivot != nullptr && *right != nullptr && pivot->GetType() < (*right)->GetType());
-                if (right <= left)
-                    break;
-                *left = *right;
-                *right = event;
-                ++left;
-            }
-            if (end - left <= left - begin)
-            {
-                PartitionActiveEventTypes(left, end);
-                end = left;
-            }
-            else
-            {
-                PartitionActiveEventTypes(begin, left);
-                begin = left;
-            }
-        }
-    }
+    };
 
     // LAB_06f38d20: the Count gate precedes signed-map selection and traversal.
     const char* NthSortedUserPropKey(const CThornEntity* entity, int n)
@@ -488,7 +256,7 @@ void ThornScene::FinalizeLoad(int durationMs)
     // Tail of the scene load (IScriptEngine slot 4): store the duration, then
     // sort MASTER only.
     m_DurationMs = durationMs;
-    SortMasterEvents(m_Master, m_MasterCount);
+    Vc6Sort::Sort(m_Master, m_Master + m_MasterCount, MasterEventPrecedes());
 }
 
 CThornEntity** ThornScene::FindEntityEntry(int index)
@@ -1111,15 +879,7 @@ void ThornScene::EmitActiveGroup(std::map<int, ActiveGroup>& groups,
     CThornEvent** begin = events.data();
     CThornEvent** end = events.empty() ? begin : begin + events.size();
     group->second.Visited = true;
-    if (events.size() <= 16)
-        SortActiveEventTypes(begin, end);
-    else
-    {
-        PartitionActiveEventTypes(begin, end);
-        SortActiveEventTypes(begin, begin + 16);
-        for (CThornEvent** slot = begin + 16; slot != end; ++slot)
-            InsertActiveEventType(slot, *slot);
-    }
+    Vc6Sort::Sort(begin, end, ActiveEventTypePrecedes());
 
     // Groups an event depends on (its secondary) are emitted first.
     CThornEvent** slot = events.data();

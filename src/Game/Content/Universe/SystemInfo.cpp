@@ -11,7 +11,7 @@
 #include "Core/ContentInternal.h"
 #include "Core/ContentPlayerState.h"
 #include "SpaceSupport/GateLocks.h"
-#include "Core/Sort.h"        // ContentSort (VC6 _Sort_0; TU58 instance FUN_06f7f370)
+#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 _Sort_0; TU58 instance FUN_06f7f370)
 #include "Core/StaticIDs.h"   // TU58 static-init thunks
 #include "SpaceSupport/DockQueues.h"         // CollectFormationMembers (TU53 FUN_06f66220)
 #include "Encounters/Formations.h"
@@ -1056,10 +1056,10 @@ namespace
 int CSystemInfo::BuildPatrolPaths(std::vector<ZonePathLabel>* labels)
 {
     // FUN_06f7f370, retail's std::sort instance (_Sort FUN_06f7f990, _Median FUN_06f7fea0,
-    // _Unguarded_insert FUN_06f7fba0, _Insertion_sort FUN_06f7fc80). ContentSort keeps its
+    // _Unguarded_insert FUN_06f7fba0, _Insertion_sort FUN_06f7fc80). Vc6Sort keeps its
     // order of labels with equal ids -- the zones of one path_label reach the PatrolPath ctor
     // in it.
-    ContentSort(labels->data(), labels->data() + labels->size(), PathLabelLess);
+    Vc6Sort::Sort(labels->data(), labels->data() + labels->size(), PathLabelLess);
 
     m_Paths.clear();
 

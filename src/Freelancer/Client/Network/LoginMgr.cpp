@@ -19,7 +19,7 @@
 #include "Space/PlayerSpawn.h"  // DAT_00673344
 #include "Interface/ServerFilter.h" // ServerFilter::Match (GetFilteredServers)
 #include "Core/RegKeyStack.h" // RegKeyStack (login history)
-#include "Common/Vc6Sort.h"      // Vc6Sort::Sort (GetFilteredServers' inlined VC6 std::sort)
+#include "Port/Vc6Sort.h"        // Vc6Sort::Sort (GetFilteredServers' inlined VC6 std::sort)
 
 #include <algorithm>
 #include <malloc.h>        // _alloca (ReadRegHexString)

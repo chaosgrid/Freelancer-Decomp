@@ -7,8 +7,8 @@
 #include "Voices.h"
 
 #include "Gcs.h"            // VoiceRole (VOICE_ROLE_*)
-#include "Core/Sort.h"   // ContentSort (the VC6 std::sort of LoadVoiceLines)
 #include "Common/INIReader.h"
+#include "Port/Vc6Sort.h"
 #include "Server/Pub.h"
 
 #include <algorithm>
@@ -73,8 +73,8 @@ int __cdecl LoadVoiceLines(INIReader* reader)
         }
     }
 
-    // The VC6 std::sort (ContentSort; _Sort FUN_06f6b140), so equal keys keep retail's order.
-    ContentSort(g_VoiceLines.data(), g_VoiceLines.data() + g_VoiceLines.size(), VoiceLineLess);
+    // The VC6 std::sort, so equal keys keep retail's order.
+    Vc6Sort::Sort(g_VoiceLines.data(), g_VoiceLines.data() + g_VoiceLines.size(), VoiceLineLess);
     return (int)g_VoiceLines.size();
 }
 

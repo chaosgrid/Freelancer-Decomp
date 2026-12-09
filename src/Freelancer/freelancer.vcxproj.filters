@@ -1016,9 +1016,6 @@
     <ClInclude Include="Client\Interface\UIPage\UIShipViewControl.h">
       <Filter>Interface\UIPage</Filter>
     </ClInclude>
-    <ClInclude Include="Client\Common\Vc6Sort.h">
-      <Filter>Common</Filter>
-    </ClInclude>
     <ClInclude Include="Client\Common\ColorRGB.h">
       <Filter>Common</Filter>
     </ClInclude>

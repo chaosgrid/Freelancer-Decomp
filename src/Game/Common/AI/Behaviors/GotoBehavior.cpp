@@ -207,13 +207,6 @@ namespace
     {
         return Vector{ -rotation.e[0][2], -rotation.e[1][2], -rotation.e[2][2] };
     }
-
-    // Summed in double; never stored.
-    double LengthSquaredXyz(Vector const& v)
-    {
-        return (static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y) +
-               static_cast<double>(v.z) * v.z;
-    }
 } // namespace
 
 int CGotoBehavior::Update()
@@ -278,7 +271,7 @@ int CGotoBehavior::Update()
             // A non-zero steering triple makes the FaceIdea face that axis, otherwise it
             // faces the point ahead.
             Vector const& steer = m_SteerAxis;
-            if (LengthSquaredXyz(steer) > 0.0)
+            if (LengthSquaredX87(steer) > 0.0)
                 m_Face.SetAxis(steer);
             else
                 m_Face.SetPosition(ahead);
@@ -335,7 +328,7 @@ int CGotoBehavior::Update()
         if (elem->Iface->IsPlayer())
         {
             Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
-            if (LengthSquaredXyz(velocity) > 25.0)
+            if (LengthSquaredX87(velocity) > 25.0)
             {
                 ObjAffectOf(m_OwnerContext)->PlayShipVoice(2, 0);
                 m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);

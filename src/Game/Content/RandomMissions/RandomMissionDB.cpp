@@ -14,7 +14,7 @@
 #include "Core/IDLists.h"   // AppendUnique
 #include "Core/ContentMessageRouter.h"
 #include "Core/ContentPlayerState.h"
-#include "Core/Sort.h"        // ContentSort (VC6 std::sort, FUN_06f4a9f0's tail)
+#include "Port/Vc6Sort.h"     // Vc6Sort::Sort (VC6 std::sort, FUN_06f4a9f0's tail)
 #include "Core/ContentStageNames.h"
 #include "Core/StaticIDs.h"
 #include "NPCs/FactionProps.h"
@@ -86,14 +86,14 @@ void __cdecl LoadRankDifficulties(INIReader* reader)
     }
 
     // VC6 std::sort (_Median FUN_06f4ece0, _Sort FUN_06f4eb70, _Unguarded_insert
-    // FUN_06f4eca0), ordered by Stage only. ContentSort runs the same steps, so records with
+    // FUN_06f4eca0), ordered by Stage only. Vc6Sort runs the same steps, so records with
     // an equal Stage keep retail's order.
     RmRankDifficulty* const first = g_RmRankDifficulties.data();
-    ContentSort(first, first + g_RmRankDifficulties.size(),
-                [](RmRankDifficulty const& left, RmRankDifficulty const& right)
-                {
-                    return left.Stage < right.Stage;
-                });
+    Vc6Sort::Sort(first, first + g_RmRankDifficulties.size(),
+                  [](RmRankDifficulty const& left, RmRankDifficulty const& right)
+                  {
+                      return left.Stage < right.Stage;
+                  });
 }
 
 // FUN_06f4ad30.

@@ -8,6 +8,7 @@
 
 #include "PhySysInternal.h"
 #include "Common/Hierarchy.h"
+#include "Math/VectorX87.h" // LengthSquaredX87
 #include "IVP/ivp_phantom.h" // IVP_Template_Phantom, IVP_Controller_Phantom
 #include "ivp_utility/ivp_core_trap.h"      // IVP_CoreTrap -- retail's `MOV [0],0`
 
@@ -491,13 +492,6 @@ namespace
         PhySys_Vec3Normize(dst);
     }
 
-    // FUN_062c4780: |V|^2 = (x*x + y*y) + z*z, returned in ST0 (double).
-    double PhySys_Vec3QuadLength(Vector const& v)
-    {
-        return ((double)(v.x) * v.x + (double)(v.y) * v.y) +
-               (double)(v.z) * v.z;
-    }
-
     // FUN_0628bf80(P, A, B, Out): closest point on the segment A..B to P:
     // t = -dot(A - P, B - A) / |B - A|^2 clamped to [0,1], Out = A + (B - A) * t.
     // x87: Dy, Ex, Ey are stored as floats; Dz and Dx stay on the stack; Ez is stored but its
@@ -684,11 +678,11 @@ namespace
             Vector delta;
             PhySys_Vec3AddMul(delta, out, candV0V1, -1.0f);
             // x87: D1 and D2 are stored as floats; D3 stays double.
-            float const d1 = (float)(PhySys_Vec3QuadLength(delta));
+            float const d1 = (float)(LengthSquaredX87(delta));
             PhySys_Vec3AddMul(delta, out, candV0V2, -1.0f);
-            float const d2 = (float)(PhySys_Vec3QuadLength(delta));
+            float const d2 = (float)(LengthSquaredX87(delta));
             PhySys_Vec3AddMul(delta, out, candV1V2, -1.0f);
-            double const d3 = PhySys_Vec3QuadLength(delta);
+            double const d3 = LengthSquaredX87(delta);
 
             // Ordered <= tests (NaN fails them). The final else is IVP's core trap (retail's
             // `MOV [0],0`), reachable only with a NaN distance.

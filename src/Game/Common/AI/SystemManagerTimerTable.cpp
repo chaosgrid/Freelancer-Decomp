@@ -622,7 +622,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     Vector const ownerVelocity = ownerElem->Iface->GetVelocity();
     // The rounded Speed is used later, but the test compares the unrounded length
     // (unordered continues).
-    double const speedExact = VectorLengthX87(ownerVelocity);
+    double const speedExact = LengthX87(ownerVelocity);
     float const speed = (float)(speedExact);
     if (speedExact < 5.0) // .rdata:063a078c
         return nullptr;
@@ -800,7 +800,7 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
         float const ownerTravel = effectiveTime * speed;
         // The unrounded length times EffT, rounded once.
         float const candidateTravel =
-            (float)(VectorLengthX87(candidateVelocity) * effectiveTime);
+            (float)(LengthX87(candidateVelocity) * effectiveTime);
         // Retail stores both travels negated; kept positive here with the sign moved to the
         // use sites.
 

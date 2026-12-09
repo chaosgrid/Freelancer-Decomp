@@ -6,9 +6,6 @@
 // ones are inline, the rest are defined in AISteer.cpp. Consumers write
 // `using namespace CmnAiSteer;` after their includes.
 //
-// VectorLengthX87 (retail FUN_06347e60) is shared by ObstacleAvoidance.cpp and
-// SystemManagerTimerTable.cpp and sits in an anonymous namespace.
-//
 // Port-only: none of these is an export of retail's Common.dll.
 
 #pragma once
@@ -18,6 +15,7 @@
 #include "Common/IObjInspectImpl.h"         // IObjInspect
 #include "Common/SystemManager.h" // SystemManager
 #include "Port/BitCast.h"  // BitCast
+#include "Math/VectorX87.h"       // LengthX87
 
 #include <cmath>
 #include <cstring>
@@ -66,16 +64,6 @@ namespace CmnAiSteer
 
     // FUN_062e3730, cdecl (Out, Reference, RelDir, UpHint).
     void SteeringFrameFromRelativeDir(Matrix& out, Matrix const& reference, Vector const& relDir, Vector const& upHint);
-}
-
-namespace
-{
-    // FUN_06347e60 as retail leaves it in ST0: sqrt((x*x + y*y) + z*z), never rounded.
-    double VectorLengthX87(Vector const& v)
-    {
-        return std::sqrt(((double)(v.x) * v.x + (double)(v.y) * v.y) +
-                         (double)(v.z) * v.z);
-    }
 }
 
 #include "Common/AISteer.h"

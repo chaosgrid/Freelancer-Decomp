@@ -13,6 +13,7 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "DACOM/DACOM.h"
+#include "Port/Vc6Sort.h"
 
 #include <algorithm>
 #include <cmath>
@@ -40,6 +41,15 @@ namespace
     {
         int Key;
         Reputation::Vibe::VibeValue Value;
+
+        // The assignment the sort of the static store uses: the key, then CopyFieldsFrom, which
+        // prepends the source's deltas to this slot's list without freeing it.
+        VibeSlot& operator=(VibeSlot const& other)
+        {
+            Key = other.Key;
+            Value.CopyFieldsFrom(other.Value);
+            return *this;
+        }
     };
     std::vector<VibeSlot> g_StaticVibes;
     // DAT_06401934: set by BeginStaticLoad, cleared by EndStaticLoad. While set, Alloc appends
@@ -70,140 +80,25 @@ namespace
     // and the bsearch comparator FUN_063782e0). The 32-bit difference wraps for keys more than
     // 2^31 apart (nickname hashes, so such pairs exist), which makes the order non-transitive:
     // the sort result, and which keys bsearch then finds, depend on the exact algorithms, so
-    // both are reproduced below.
+    // the sort is the VC6 one (Vc6Sort) and the lookup MSVCRT's bsearch.
     int StaticVibeKeyDiff(int a, int b)
     {
         return (int)((unsigned)a - (unsigned)b);
     }
 
-    bool StaticVibeSlotBefore(VibeSlot const& a, VibeSlot const& b)
+    // The comparison of the static-store sort.
+    struct StaticVibeSlotBefore
     {
-        return StaticVibeKeyDiff(a.Key, b.Key) < 0;
-    }
+        bool operator()(VibeSlot const& a, VibeSlot const& b) const
+        {
+            return StaticVibeKeyDiff(a.Key, b.Key) < 0;
+        }
+    };
 
     // FUN_063782e0, handed to MSVCRT bsearch: the search key against a slot's key.
     int __cdecl StaticVibeKeyCompare(void const* keyPtr, void const* slotPtr)
     {
         return StaticVibeKeyDiff(*static_cast<int const*>(keyPtr), static_cast<VibeSlot const*>(slotPtr)->Key);
-    }
-
-    // VC6 <algorithm> std::sort as FUN_063241c0 instantiates it for the static store: _Sort
-    // FUN_06324640, _Median FUN_06324b00, _Insertion_sort FUN_06324920, _Unguarded_insert
-    // FUN_06324830, iter_swap FUN_06324d10, copy_backward FUN_06323e90; slot copy ctor
-    // FUN_06324570.
-    int const VC6_SORT_MAX = 16;
-
-    // FUN_06324550: the slot assignment every step of the sort uses. It prepends the source's
-    // deltas to the destination's list without freeing it (CopyFieldsFrom).
-    void Vc6AssignSlot(VibeSlot& dst, VibeSlot const& src)
-    {
-        dst.Key = src.Key;
-        dst.Value.CopyFieldsFrom(src.Value);
-    }
-
-    // FUN_06324d10
-    void Vc6IterSwap(VibeSlot* x, VibeSlot* y)
-    {
-        VibeSlot const tmp = *x;
-        Vc6AssignSlot(*x, *y);
-        Vc6AssignSlot(*y, tmp);
-    }
-
-    // FUN_06323e90
-    VibeSlot* Vc6CopyBackward(VibeSlot* first, VibeSlot* last, VibeSlot* destLast)
-    {
-        while (first != last)
-            Vc6AssignSlot(*--destLast, *--last);
-        return destLast;
-    }
-
-    void Vc6UnguardedInsert(VibeSlot* last, VibeSlot value)
-    {
-        VibeSlot* mid = last;
-        while (StaticVibeSlotBefore(value, *--mid))
-        {
-            Vc6AssignSlot(*last, *mid);
-            last = mid;
-        }
-        Vc6AssignSlot(*last, value);
-    }
-
-    void Vc6InsertionSort(VibeSlot* first, VibeSlot* last)
-    {
-        if (first == last)
-            return;
-        for (VibeSlot* mid = first; ++mid != last;)
-        {
-            VibeSlot value = *mid;
-            if (!StaticVibeSlotBefore(value, *first))
-            {
-                Vc6UnguardedInsert(mid, value);
-            }
-            else
-            {
-                Vc6CopyBackward(first, mid, mid + 1);
-                Vc6AssignSlot(*first, value);
-            }
-        }
-    }
-
-    VibeSlot Vc6Median(VibeSlot const& x, VibeSlot const& y, VibeSlot const& z)
-    {
-        if (StaticVibeSlotBefore(x, y))
-            return StaticVibeSlotBefore(y, z) ? y : (StaticVibeSlotBefore(x, z) ? z : x);
-        return StaticVibeSlotBefore(x, z) ? x : (StaticVibeSlotBefore(y, z) ? z : y);
-    }
-
-    VibeSlot* Vc6UnguardedPartition(VibeSlot* first, VibeSlot* last, VibeSlot const& pivot)
-    {
-        for (;; ++first)
-        {
-            while (StaticVibeSlotBefore(*first, pivot))
-                ++first;
-            while (StaticVibeSlotBefore(pivot, *--last))
-            {
-            }
-            if (last <= first)
-                return first;
-            Vc6IterSwap(first, last);
-        }
-    }
-
-    void Vc6Sort(VibeSlot* first, VibeSlot* last)
-    {
-        while (VC6_SORT_MAX < last - first)
-        {
-            VibeSlot* mid = nullptr;
-            {
-                // The pivot temporary dies before the recursion.
-                VibeSlot const pivot =
-                    Vc6Median(*first, *(first + (last - first) / 2), *(last - 1));
-                mid = Vc6UnguardedPartition(first, last, pivot);
-            }
-            if (last - mid <= mid - first)
-            {
-                Vc6Sort(mid, last);
-                last = mid;
-            }
-            else
-            {
-                Vc6Sort(first, mid);
-                first = mid;
-            }
-        }
-    }
-
-    void Vc6SortStaticVibes(VibeSlot* first, VibeSlot* last)
-    {
-        if (last - first <= VC6_SORT_MAX)
-        {
-            Vc6InsertionSort(first, last);
-            return;
-        }
-        Vc6Sort(first, last);
-        Vc6InsertionSort(first, first + VC6_SORT_MAX);
-        for (first += VC6_SORT_MAX; first != last; ++first)
-            Vc6UnguardedInsert(first, *first);
     }
 
     // FUN_06320290: the static-store lookup. Retail's bsearch key is a lazily constructed static
@@ -434,7 +329,7 @@ void __cdecl Reputation::Vibe::EndStaticLoad()
     // FUN_06320530. The cache is kept: it still points at a slot, and FindStaticVibe's key check
     // handles whatever key now sits there.
     g_StaticVibeLoading = false;
-    Vc6SortStaticVibes(g_StaticVibes.data(), g_StaticVibes.data() + g_StaticVibes.size());
+    Vc6Sort::Sort(g_StaticVibes.data(), g_StaticVibes.data() + g_StaticVibes.size(), StaticVibeSlotBefore());
 }
 
 void __cdecl Reputation::Vibe::FreeStatic()

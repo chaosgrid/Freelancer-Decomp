@@ -99,10 +99,8 @@ struct ServerCreateGuidedInfo;     // CreateInfo.h
 // and calls vtable slots +0x20/+0x158/+0x160 on it, and .text:06d072fe deletes
 // it virtually through its CBase sub-object at +0x0c.
 //
-// These are NOT the same nodes as the player list at StarSystem+0x0c. That list
-// is circular through a self-referencing sentinel and its element is EMBEDDED at
-// node+0x08 -- .text:06d0876c is `LEA ECX,[ESI + 0x8]`, an address computation.
-// Do not unify them.
+// These are NOT the player list's nodes (a std::list of CObserver). Do not unify
+// them.
 //
 // The two constructors differ in ONE byte, and it matters:
 //   default  -- MetaList(true): the StarSystem constructor (.text:06d06ce0)
@@ -256,39 +254,10 @@ struct SystemTrackedObject {
     bool CreatedOnClient;
 };
 
-struct SystemTrackedNode {
-    SystemTrackedNode* Next;          // +0x00
-    SystemTrackedNode* Prev;          // +0x04
-    SystemTrackedObject* Data;        // +0x08  a real pointer (.text:06cf6860 MOV)
-};
-
-// +0x08 .. +0x13 of Observer: retail's MSVC6 std::list<SystemTrackedObject*>
-// {allocator byte +0, _Head +4, _Size +8}. Its three special members are the
-// parts of Observer's constructor / copy constructor / destructor that belong to
-// this member, and they run where member construction and destruction put them:
-//   ctor       .text:06cf5205 .. 06cf5217  allocator byte; operator new(0xc)
-//              self-linked sentinel; size 0 -- before the _Tree is built
-//   copy ctor  .text:06d0f705 .. 06d0f778  allocator byte; a fresh sentinel; one
-//              new node per source node carrying the SAME record pointer
-//              (FUN_06d06720 is a pointer copy); ++size each
-//   dtor       .text:06cf538d .. 06cf53ca  FUN_06d0f620 erase over what is left
-//              (nothing: ~Observer's body has emptied it), free the sentinel,
-//              head = size = 0 -- after the _Tree teardown, as the member
-//              declared first is destroyed last.
-struct ObserverTrackedList {
-    ObserverTrackedList();
-    ObserverTrackedList(ObserverTrackedList const& source);
-    ~ObserverTrackedList();
-
-    unsigned char Alloc;              // +0x00  MSVC6 std::allocator, no value
-    SystemTrackedNode* Head;          // +0x04  self-referencing sentinel
-    unsigned int Size;                // +0x08
-};
-
 // Observer -- retail's own name: RTTI TypeDescriptor .data:06d88858
 // ".?AVObserver@@" (a `class`, CHD 06d6c888: one entry, no base class), source
-// file E:\FL\Scratch\Source\Server\space\Observer.cpp. The per-player view
-// element embedded at StarSystem player-list node+0x08.
+// file E:\FL\Scratch\Source\Server\space\Observer.cpp. The per-player view, an
+// element of StarSystem's player list.
 //
 // Polymorphic in retail, with a one-slot vftable .rdata:06d66988 (COL 06d6c898):
 //   slot 0  FUN_06cf52b0  the compiler's scalar deleting destructor around
@@ -298,34 +267,24 @@ struct ObserverTrackedList {
 // the constructor (.text:06cf5294), the copy constructor (.text:06d0f813) and the
 // destructor (.text:06cf52f2) -- and three places call through it, every one a
 // std::list erase that destroys the element in place with flag 0 and frees the
-// node itself afterwards:
-//   .text:06d0876c  LEA ECX,[ESI+0x8] / MOV EDX,[ECX] / PUSH 0 / CALL [EDX]
-//                   (StarSystem::RemovePlayer, FUN_06d08740)
-//   .text:06d0f25a  (FUN_06d0f230, the player list's destructor)
-//   .text:06d0f3bc  (FUN_06d0f390, the player list's erase(first, last))
-// The port spells those three as `Element->~Observer()` through a pointer, which
-// MSVC compiles to the same `PUSH 0 / CALL [vptr+0]`.
-//
-// The node is a raw heap block in both retail and this port (operator new
-// 0x50 in retail), and the element is placement-constructed into it, exactly as
-// MSVC6's std::list<Observer> constructs its value into _Buynode's storage.
+// node itself afterwards: RemovePlayer, the player list's destructor and its
+// erase(first, last).
 class CObserver {  // retail: Observer
 public:
-    // FUN_06cf51e0 (.text:06cf51e0, `RET 0x4`) -- builds the tracked-object
-    // list's sentinel and the pending-damage set, zeroes the rest; the only value
-    // that comes in is the session id.
+    // FUN_06cf51e0 (.text:06cf51e0, `RET 0x4`) -- builds the empty tracked-object
+    // list and the pending-damage set, zeroes the rest; the only value that comes in
+    // is the session id.
     explicit CObserver(unsigned int inPlayerID);
 
-    // FUN_06d0f6d0 (.text:06d0f6d0) -- run in place on a raw node by the list's
-    // insert (FUN_06d0f330, .text:06d0f365) and by StarSystem's copy constructor
-    // (FUN_06d109c0, .text:06d10a08). The tracked records are shared with the
-    // source, not duplicated (FUN_06d06720 copies the pointer); the
-    // pending-damage set is copied.
+    // FUN_06d0f6d0 (.text:06d0f6d0) -- used by the player list's push_back and by
+    // StarSystem's copy constructor. The tracked records are shared with the
+    // source, not duplicated (the list holds pointers); the pending-damage set is
+    // copied.
     CObserver(CObserver const& source);
 
     // FUN_06cf52d0 (.text:06cf52d0) -- destroys every tracked record (each
-    // one's CRemotePhysicsSimulation first, .text:06cf5317), frees the inner
-    // nodes, the pending-damage set and the sentinel. Virtual: slot 0.
+    // one's CRemotePhysicsSimulation first); the list and the pending-damage set
+    // free their own nodes. Virtual: slot 0.
     virtual ~CObserver();
 
     unsigned int GetPlayerID() const { return m_PlayerID; }
@@ -333,7 +292,9 @@ public:
 private:
     // +0x00  vptr (.rdata:06d66988)
     unsigned int Field_0x04;          // +0x04  written by neither constructor (FUN_06cf51e0, FUN_06d0f6d0), never read
-    ObserverTrackedList m_Tracked;     // +0x08 .. +0x13
+    // The objects this view tracks, one record each, in the order they were added. The
+    // records are owned by the view: ~CObserver deletes them.
+    std::list<SystemTrackedObject*> m_Tracked;
     // +0x14 .. +0x27 -- retail's _Tree: a std::set<unsigned int> of object ids (0x14-byte
     // nodes, value at +0x0C). FUN_06cf6950, the per-player FLPACKET_SERVER_DAMAGEOBJECT
     // gate, is its only writer: when the player cannot see the object it remembers the id
@@ -471,8 +432,8 @@ public:
     // +0x0ec == SendServerLand) with the payload {*ObjId, *Arg2, *Arg3}; outside single
     // player the player's own ship landing first autosaves the slot (FUN_06d4c430). Its only
     // caller is the per-system step FUN_06d0be50 (StarSystem::update in StarSystem.cpp),
-    // walking the dock queue (SystemDockNode below). Arg2 is the id from a vtable +0x20
-    // get_id (0 if none) and Arg3 is the dock node's +0x18.
+    // walking the dock queue (SystemDockEntry below). Arg2 is the id from a vtable +0x20
+    // get_id (0 if none) and Arg3 is the dock entry's BaseID.
     void OnObjectLanded(unsigned int const* objID, unsigned int const* dockTargetID,
                           unsigned int const* baseID);
 
@@ -552,19 +513,11 @@ public:
 
     // The tracked-list search by get_id(), inlined in FUN_06cf6820. Defined in
     // Observer.cpp.
-    SystemTrackedNode* FindByID(unsigned int objID);
+    std::list<SystemTrackedObject*>::iterator FindByID(unsigned int objID);
 
     // The tracked-list search by object pointer, inlined in FUN_06cf73d0. Defined in
     // Observer.cpp.
-    SystemTrackedNode* FindByPointer(CSrvGameObject* obj);
-};
-
-// The player-list node. The element really is embedded, so `View` must stay the
-// third member and must not become a pointer.
-struct SystemPlayerNode {
-    SystemPlayerNode* Next;           // +0x00
-    SystemPlayerNode* Prev;           // +0x04
-    CObserver View;                    // +0x08
+    std::list<SystemTrackedObject*>::iterator FindByPointer(CSrvGameObject* obj);
 };
 
 // ---------------------------------------------------------------------------
@@ -618,15 +571,6 @@ struct SystemDockEntry {
     static CSrvGameObject* WatchedObject(BaseWatcher const& watcher);
 };
 
-// The list node. The element is embedded, like the player list's
-// (SystemPlayerNode): 0x08 header + 0x18 element = 0x20, which is the size the
-// constructor's sentinel (.text:06d06d26 `PUSH 0x20`) and every node use.
-struct SystemDockNode {
-    SystemDockNode* Next;             // +0x00
-    SystemDockNode* Prev;             // +0x04
-    SystemDockEntry Entry;           // +0x08
-};
-
 // StarSystem -- runtime per-system state in Server.dll SysDB, 0x100 bytes.
 // Retail: std::map<unsigned int, StarSystem> SysDB::SysMap.
 //
@@ -646,7 +590,7 @@ struct SystemDockNode {
 // Layout (constructor .text:06d06ce0, copy constructor .text:06d10520,
 // destructor body inlined in ~pair .text:06d10030):
 //   +0x00 vptr   +0x04 m_SystemInfo   +0x08 player list   +0x14 dock queue
-//   +0x20 Spatial   +0x24 a std::vector of 0xC-byte elements
+//   +0x20 Spatial   +0x24 a std::vector of 0xC-byte elements (not kept)
 //   +0x34 .. +0xFB ten ObjectLists   +0xFC Loaded
 class CStarSystem : public IObjDB {  // retail: StarSystem
 public:
@@ -690,26 +634,13 @@ private:
     // on it.
     Universe::ISystem* m_SystemInfo;
 
-    // +0x08..+0x13: std::list of the players currently in this system.
-    // MSVC6 std::list is {allocator byte (padded), _Head, _Size}: the ctor
-    // writes the allocator byte at +0x08, the head node from
-    // FUN_06d0f3e0(0,0) (operator new(0x50), self-linked) at +0x0C and zero
-    // at +0x10. count_players walks `**(this+0xC)` to the sentinel `*(this+0xC)`;
-    // RemovePlayer decrements `*(this+0x10)` after unlinking a node.
-    // Node layout: SystemPlayerNode above.
-    unsigned char m_ListAlloc;
-    SystemPlayerNode* m_PlayerListHead;  // +0x0C  _Head (self-referencing sentinel)
-    unsigned int m_PlayerListSize;       // +0x10  _Size -- NOT the system id
+    // The view of every player currently in this system, in arrival order. Declared before
+    // the dock queue, so the destructor frees the dock queue first.
+    std::list<CObserver> m_Players;
 
-    // +0x14..+0x1F: a second std::list, same shape (allocator byte at +0x14, a
-    // fresh operator_new(0x20) self-referencing head at +0x18, size at +0x1C).
-    // It is the dock queue -- SystemDockNode / SystemDockEntry above.
-    // QueueDock (FUN_06d0d370) is its only producer, the landing block of the
-    // system update (FUN_06d0be50, .text:06d0c1ae .. .text:06d0c3f3) its only
-    // consumer, and EraseDocks (FUN_06d0f410) empties it.
-    unsigned char m_DockQueueAlloc;      // +0x14
-    SystemDockNode* m_DockQueueHead;     // +0x18  _Head
-    unsigned int m_DockQueueSize;        // +0x1C  _Size
+    // The dock queue (SystemDockEntry above). QueueDock is its only producer, the landing
+    // block of the system update (ProcessDockQueue) its only consumer, which empties it.
+    std::list<SystemDockEntry> m_DockQueue;
 
     // +0x20: the system's spatial partition. load() stores
     // COMMON.DLL::NewSpatial("BSP") here (.text:06d0705c .. 06d07067) and bulk-
@@ -719,17 +650,8 @@ private:
     // free it.
     ISpatialPartition* m_Spatial;
 
-    // +0x24..+0x33: an MSVC6 std::vector {allocator byte +0x24, _First +0x28,
-    // _Last +0x2C, _End +0x30} whose element is 0xC bytes (the copy
-    // constructor sizes it with `IMUL 0x2aaaaaab / SAR 1`, .text:06d105f7,
-    // and FUN_06d0f2f0 moves three dwords per element). The destructor frees
-    // _First (.text:06d10180) and unload empties it (FUN_06d0f2f0,
-    // .text:06d07551). What the element is has not been traced; no port code
-    // fills it.
-    unsigned char m_VectorAlloc;         // +0x24
-    void* m_VectorBegin;                 // +0x28
-    void* m_VectorEnd;                   // +0x2C
-    void* m_VectorCapacity;              // +0x30
+    // A vector of 0xC-byte elements stood here: the constructors, unload and the destructor
+    // created, emptied and freed it, nothing filled or read it, so it is not kept.
 
     // +0x34 .. +0xFB: the ten dispatch blocks (ObjectList above). The type
     // mask each one answers to in GetNext / FindObject(Id, Mask) names it.
@@ -1541,7 +1463,7 @@ public:
     //   .text:06d07549  FUN_06d075f0: FUN_06d03410(sysId) (SrvAsteroid_
     //                   UnloadSystem), CmnAsteroid::Unload(sysId), then the two
     //                   passes over +0xc0;
-    //   .text:06d07551  FUN_06d0f2f0: the +0x24 vector emptied (_Last = _First);
+    //   .text:06d07551  FUN_06d0f2f0: the +0x24 vector emptied (not kept);
     //   .text:06d07556 .. 06d0755e  PhySys::Shutdown(sysId).
     // +0xd4 is never touched, and +0xfc is not written (shutdown clears it).
     void Unload();
@@ -1568,16 +1490,6 @@ public:
     // ------------------------------------------------------------------
     void QueueDock(CSrvGameObject* object, CSrvGameObject* target,
                     unsigned int const* baseID, bool const* land);
-
-    // ------------------------------------------------------------------
-    // EraseDocks -- retail FUN_06d0f410 (.text:06d0f410, thiscall on
-    // `this + 0x14`, RET 0xc): std::list<SystemDockEntry>::erase(First, Last).
-    // For every node from First up to (not including) Last: unlink it
-    // (.text:06d0f422 .. 06d0f435), destroy the element (FUN_06d0d4a0 at
-    // .text:06d0f438), free the node (.text:06d0f43e) and --[this+0x1c]
-    // (.text:06d0f443 .. 06d0f44c; unguarded). Returns Last (.text:06d0f452).
-    // ------------------------------------------------------------------
-    SystemDockNode* EraseDocks(SystemDockNode* first, SystemDockNode* last);
 
     // ------------------------------------------------------------------
     // shutdown -- retail FUN_06d07130 (.text:06d07130, thiscall, no stack

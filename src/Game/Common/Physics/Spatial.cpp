@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "Math/X87Trig.h" // X87Tan (BspPartition::QueryFrustum's FPTAN)
+#include "Math/VectorX87.h" // LengthX87, LengthSquaredX87
 
 // Floating point: retail evaluates on the x87 stack with 53-bit precision control. A value that
 // stays on the stack is kept as double here; a value retail stores with FSTP float is rounded to
@@ -31,16 +32,6 @@ namespace
     unsigned g_SpatialQueryStatB = 0;
     // DAT_0640a750: +1 per Add, -1 per Remove, over all partitions; read nowhere.
     int g_SpatialObjectCount = 0;
-
-    double LengthSquared(Vector const& v) // FUN_062c4780: (x*x + y*y) + z*z
-    {
-        return ((double)(v.x) * v.x + (double)(v.y) * v.y) + (double)(v.z) * v.z;
-    }
-
-    double Length(Vector const& v) // FUN_06347e60
-    {
-        return std::sqrt(LengthSquared(v));
-    }
 
     double Dot(Vector const& a, Vector const& b) // FUN_062c47a0: (a.z*b.z + a.y*b.y) + a.x*b.x
     {
@@ -86,14 +77,6 @@ namespace
         v.x = s * v.x;
         v.y = s * v.y;
         v.z = s * v.z;
-    }
-
-    void NormalizeInPlace(Vector& v) // FUN_0632f940
-    {
-        double const inv = 1.0 / Length(v);
-        v.x = (float)(inv * v.x);
-        v.y = (float)(inv * v.y);
-        v.z = (float)(inv * v.z);
     }
 
     void DivideByLength(Vector& v, float len) // FUN_062dc410: this *= 1 / len
@@ -193,7 +176,7 @@ namespace
     void SpatialPlane::Build(Vector const& point, Vector const& direction)
     {
         Normal = direction;
-        double const inv = 1.0 / Length(Normal);
+        double const inv = 1.0 / LengthX87(Normal);
         double const x = inv * Normal.x;
         Normal.x = (float)(x);
         double const y = inv * Normal.y;
@@ -292,7 +275,7 @@ namespace
         if (count == 2)
         {
             Vector delta = Subtract(entries[0].Position, centroid);
-            NormalizeInPlace(delta);
+            NormalizeX87(delta);
             direction = delta;
         }
         else
@@ -304,13 +287,13 @@ namespace
             for (int index = 0; index < count; ++index)
             {
                 Vector const delta = Subtract(entries[index].Position, centroid);
-                double const len = Length(delta);
+                double const len = LengthX87(delta);
                 if (len > 0.01) // strictly greater
                 {
                     Accumulate(sum, Scale(delta, (float)(1.0 / len)));
                 }
             }
-            double const sumLen = Length(sum);
+            double const sumLen = LengthX87(sum);
             if (sumLen > 0.25)
             {
                 ScaleInPlace(sum, (float)(1.0 / sumLen));
@@ -319,7 +302,7 @@ namespace
             else
             {
                 Vector delta = Subtract(entries[0].Position, centroid);
-                NormalizeInPlace(delta);
+                NormalizeX87(delta);
                 direction = delta;
             }
         }
@@ -444,7 +427,7 @@ namespace
         Normal.x = (float)(sum.x * inv2);
         Normal.y = (float)(sum.y * inv2);
         Normal.z = (float)(sum.z * inv2);
-        NormalizeInPlace(Normal);
+        NormalizeX87(Normal);
         Distance = (float)(Dot(centroid, Normal));
     }
 
@@ -461,7 +444,7 @@ namespace
         bool IsSplit() const
         {
             // Not below 0.05, or unordered, is a leaf.
-            return std::fabs(1.0 - LengthSquared(Plane.Normal)) < 0.05;
+            return std::fabs(1.0 - LengthSquaredX87(Plane.Normal)) < 0.05;
         }
 
         // The used slots: counted up to the first empty one.
@@ -1010,7 +993,7 @@ void CBspPartition::Add(SpatialEntry const* entry)
     node->Plane.Normal.y = 0.0f;
     node->Plane.Normal.z = 0.0f;
     {
-        double const inv = 1.0 / Length(node->Plane.Normal);
+        double const inv = 1.0 / LengthX87(node->Plane.Normal);
         double const x = inv * node->Plane.Normal.x;
         node->Plane.Normal.x = (float)(x);
         double const y = inv * node->Plane.Normal.y;
@@ -1188,7 +1171,7 @@ SpatialPlane CBspPartition::SplitEntries(std::vector<SpatialEntry> const& entrie
         }
         SpatialPlane candidate;
         candidate.Normal = delta;
-        double const inv = 1.0 / Length(candidate.Normal);
+        double const inv = 1.0 / LengthX87(candidate.Normal);
         candidate.Normal.x = (float)(candidate.Normal.x * inv);
         candidate.Normal.y = (float)(candidate.Normal.y * inv);
         candidate.Normal.z = (float)(candidate.Normal.z * inv);
@@ -1315,7 +1298,7 @@ void CBspPartition::Build(SpatialNode* node, std::vector<SpatialEntry> const& en
     for (int index = 0; index < count; ++index)
     {
         Vector const delta = Subtract(entries[index].Position, centroid);
-        if (LengthSquared(delta) < 0.05)
+        if (LengthSquaredX87(delta) < 0.05)
         {
             continue;
         }
@@ -1530,7 +1513,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
                 break;
             }
             Vector const delta = Subtract(slot.Position, ray->Origin);
-            if (RayHitsEntry(ray, slot, delta, Length(delta)))
+            if (RayHitsEntry(ray, slot, delta, LengthX87(delta)))
             {
                 result->Append(slot.Object);
             }
