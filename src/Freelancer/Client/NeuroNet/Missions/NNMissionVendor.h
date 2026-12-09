@@ -25,8 +25,7 @@
 //
 // Layout: retail's, except that the std::string at +0x34c is the current CRT's (retail's VC6
 // string is 0x10 bytes); every later member sits MISSION_VENDOR_STRING_DELTA bytes further on. The
-// comments give retail offsets. The row arrays +0x3b0..+0x458 keep retail's relative layout,
-// which Draw depends on (it indexes them out of range, see RowDword).
+// comments give retail offsets.
 
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
@@ -140,9 +139,8 @@ private:
     // The three FUN_00459950 calls on the selected offer (Create, SetProperty 0x26,
     // OnAcceptResult).
     void RevealSelectedOffer();
-    // Draw's `[this + Row*4 + 0x3c4]` / `+0x3d8` with Row outside 0..4 (a selection or hover
-    // scrolled out of the rows): the dword that far from the array in retail's layout.
-    uintptr_t RowDword(size_t arrayOffset, int index) const;
+    // The control of a row in a column of row controls, null for a row outside 0..4.
+    static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
 
     struct LayoutCheck;
 

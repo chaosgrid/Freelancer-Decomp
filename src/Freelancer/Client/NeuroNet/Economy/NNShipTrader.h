@@ -113,10 +113,6 @@ private:
     CWinControl* m_RowClassTexts[3];    // +0x43c "ShipTraderShipClass%d"
 
 private:
-    // Retail indexes the row arrays with Selected == -2 in SelectRow (0x004b8f29) and so reads
-    // the dwords 8 bytes before the array; with retail's layout this reads the same fields.
-    int RowDword(size_t arrayOffset, int index) const;
-
     struct LayoutCheck;
 
     CNNShipTrader(CNNShipTrader const&) = delete;

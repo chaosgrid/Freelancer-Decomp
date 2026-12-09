@@ -156,12 +156,13 @@ CNNNews::~CNNNews()
     m_MaterialGroup = -1;
 }
 
-uintptr_t CNNNews::RowDword(size_t arrayOffset, int index) const
+// The control of a visible row (0..4) in one of the row columns; null for a row outside them,
+// which no child of the window is.
+CWinControl* CNNNews::RowControl(CWinControl* const (&column)[5], int row)
 {
-    uintptr_t value = 0;
-    unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(this);
-    memcpy(&value, bytes + arrayOffset + (ptrdiff_t)index * 4, sizeof(value));
-    return value;
+    if (row < 0 || row >= 5)
+        return nullptr;
+    return column[row];
 }
 
 void CNNNews::RevealSelected()
@@ -621,28 +622,27 @@ void CNNNews::TickerShow(int start, float offset)
 void CNNNews::Draw()
 {
     // FUN_004a5d80. The hovered row's frame or box draws at 0x65, the selected row's at 0x66
-    // (gated on Clicked, indexed by Selected; the second test wins). The rows are not
-    // range-checked.
+    // (gated on Clicked, indexed by Selected; the second test wins). A hovered or selected item
+    // scrolled out of the five rows highlights nothing; the original reads the members beside
+    // the row columns then and highlights those controls.
     int const selectedRow = m_Selected - m_ScrollOffset;
     int const hoveredRow = m_Hovered - m_ScrollOffset;
-    size_t const framesOffset = offsetof(CNNNews, m_IconFrames);
-    size_t const boxesOffset = offsetof(CNNNews, m_HeadlineBoxes);
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         child->DrawLayer = 0x64;
         if (m_Hovered >= 0)
         {
-            uintptr_t const control = PointerArg(child->AsWinControl()); // slot 2
-            if (control == RowDword(framesOffset, hoveredRow) ||
-                control == RowDword(boxesOffset, hoveredRow))
+            CWinControl const* const control = child->AsWinControl(); // slot 2
+            if (control == RowControl(m_IconFrames, hoveredRow) ||
+                control == RowControl(m_HeadlineBoxes, hoveredRow))
                 child->DrawLayer = 0x65;
         }
         if (m_Clicked < 0)
             continue;
 
-        uintptr_t const control = PointerArg(child->AsWinControl());
-        if (control == RowDword(framesOffset, selectedRow) ||
-            control == RowDword(boxesOffset, selectedRow))
+        CWinControl const* const control = child->AsWinControl();
+        if (control == RowControl(m_IconFrames, selectedRow) ||
+            control == RowControl(m_HeadlineBoxes, selectedRow))
             child->DrawLayer = 0x66;
     }
 

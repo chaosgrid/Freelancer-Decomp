@@ -127,9 +127,8 @@ private:
     void TickerShow(int start, float offset);
     // The two FUN_00459950 calls on the selected item (Create, SetProperty 0x26).
     void RevealSelected();
-    // Draw's `[this + Row*4 + 0x5d0]` / `+0x5e4` with Row outside 0..4 (a selection or hover
-    // scrolled out of the rows): the dword that far from the array in retail's layout.
-    uintptr_t RowDword(size_t arrayOffset, int index) const;
+    // The control of a row in a column of row controls, null for a row outside 0..4.
+    static CWinControl* RowControl(CWinControl* const (&column)[5], int row);
 
     struct LayoutCheck;
 

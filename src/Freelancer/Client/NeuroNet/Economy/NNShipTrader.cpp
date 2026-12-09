@@ -92,14 +92,6 @@ CNNShipTrader::~CNNShipTrader()
     // FUN_004b9800; the base destructors do all of it.
 }
 
-int CNNShipTrader::RowDword(size_t arrayOffset, int index) const
-{
-    int value = 0;
-    unsigned char const* const bytes = reinterpret_cast<unsigned char const*>(this);
-    memcpy(&value, bytes + arrayOffset + (ptrdiff_t)index * 4, sizeof(value));
-    return value;
-}
-
 bool CNNShipTrader::Create(CWin3D* newParent, void* data)
 {
     // FUN_004b7440 (RET 8). The ships (category 3) of the player's base market.
@@ -831,16 +823,22 @@ void CNNShipTrader::SelectRow(int row)
         m_ShipView->SetDragYpr(&ypr);   // FUN_00585070
     }
 
-    // Why the row cannot be bought, or the buy controls. Retail indexes the row arrays with
-    // Selected even when it is -2 (the dwords 8 bytes before each array); the -2 case hides
-    // everything again below.
-    int const status = RowDword(offsetof(CNNShipTrader, m_RowStatus), m_Selected);
+    // The current ship cannot be bought.
+    if (m_Selected == -2)
+    {
+        m_BuyButton->Hide();
+        m_BuyText->Hide();
+        m_ErrorHelp->Hide();
+        return;
+    }
+
+    // Why the row cannot be bought, or the buy controls.
+    int const status = m_RowStatus[m_Selected];
     if (status == SHIP_ROW_RANK_TOO_LOW)
     {
         // Ids 0x61b with the required rank level.
         GetIDsStringWWithRawFallback(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, g_NNTextScratchA, g_NNTextScratchCapacity); // FUN_004347e0
-        swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA,
-                 RowDword(offsetof(CNNShipTrader, m_RowRequiredLevels), m_Selected));
+        swprintf(g_NNTextScratchB, 0x1000, g_NNTextScratchA, m_RowRequiredLevels[m_Selected]);
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(g_NNTextScratchB), 0);
         m_ErrorHelp->Show();
         m_BuyButton->Hide();
@@ -854,7 +852,7 @@ void CNNShipTrader::SelectRow(int row)
         m_BuyButton->Hide();
         m_BuyText->Hide();
     }
-    else if (RowDword(offsetof(CNNShipTrader, m_RowPrices), m_Selected) > m_PlayerWorth)
+    else if (m_RowPrices[m_Selected] > m_PlayerWorth)
     {
         // Too expensive (ids 0x49a).
         m_ErrorHelp->SetProperty(TEXT_PROP_SET_IDS, 0x49a, 0);
@@ -868,13 +866,5 @@ void CNNShipTrader::SelectRow(int row)
         m_ErrorHelp->Hide();
         m_BuyButton->Show();
         m_BuyText->Show();
-    }
-
-    // The current ship cannot be bought.
-    if (m_Selected == -2)
-    {
-        m_BuyButton->Hide();
-        m_BuyText->Hide();
-        m_ErrorHelp->Hide();
     }
 }
