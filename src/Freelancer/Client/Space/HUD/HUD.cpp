@@ -550,10 +550,8 @@ CHUD_Steer::CHUD_Steer(INIReader& reader)
     m_Name = "Steer";
     m_Byte38 = 0;
     m_Target.Set(nullptr);
-    m_Field44 = 0.2f;
     m_Range = 200.0f;
     m_Radius = 40.0f;
-    m_Byte48 = 0;
     m_MeshHolder.LoadFromPath("interface\\hud\\HUD_steeringarrow.3db", 0, true);
 
     while (reader.ReadValue())

@@ -222,19 +222,11 @@ CHUD_Maneuvers::CHUD_Maneuvers(INIReader& reader)
     ClassName = "HUD_Maneuvers";
     m_FormationState = FORMATION_STATE_IDLE;
     m_FormationTarget.Set(nullptr);
-    m_Field398[0] = 0.039f;                      // 0x3d1fbe77
-    m_Field398[1] = 0.039f;
-    m_Field398[2] = 0.0f;
-    m_Field3a4 = -1;
-    m_Field3a8 = -1;
     m_TrailField14 = 0.0f;
     m_FrameButtonCount = 0;                      // Create left 9 here
     m_ThrottleRate = 0.0f;
     m_TrailDistance = 100.0f;                    // DAT_005d828c
     m_TabMeshReset = 1;
-    m_Field3c8 = 0x13;
-    m_Byte3cc = 0;
-    m_Byte3cd = 0;
 }
 
 CHUD_Maneuvers::~CHUD_Maneuvers()
@@ -994,8 +986,6 @@ void CHUD_Maneuvers::ActivateManeuver(HUDManeuver* maneuver)
         return;
     if (HUDIsMousePickBlocked())
         return;
-    m_Field3a4 = -1;
-    m_Field3a8 = -1;
 
     if (maneuver->BehaviorID == -1)
     {

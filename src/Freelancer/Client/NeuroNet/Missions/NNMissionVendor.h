@@ -23,8 +23,9 @@
 // bucket, copied once by LoadOffers), a scroll bar, the selected offer's text, its icon and a
 // video window whose material "MV_vidmaterial" gets the offer's icon texture swapped in.
 //
-// Layout: retail's, except that the std::string at +0x34c is the current CRT's (retail's VC6
-// string is 0x10 bytes); every later member sits MISSION_VENDOR_STRING_DELTA bytes further on. The
+// Layout: retail's up to m_VideoMaterial, except that the std::string at +0x34c is the current
+// CRT's (retail's VC6 string is 0x10 bytes) and moves the members after it by
+// MISSION_VENDOR_STRING_DELTA bytes; the port also leaves out the unused members noted below. The
 // comments give retail offsets.
 
 #include "Interface/EventHandler.h"
@@ -85,6 +86,7 @@ public:
     static void OnAcceptResult(MissionVendorAcceptanceInfo const& result);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     Vector m_BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
@@ -94,7 +96,8 @@ private:
     std::string m_VideoTexture;            // +0x34c the swapped-in texture name
     SwappedMaterial m_VideoMaterial;      // +0x35c "MV_vidmaterial"
     int m_ScrollOffset;                    // +0x370 first offer in row 0
-    int Field_0x374;                     // +0x374 zeroed by the ctor and LoadOffers, never read
+    // The original has an int here (+0x374) that the constructor and LoadOffers() zero; nothing
+    // reads it.
     int m_Selected;                        // +0x378 offer index, -1 none
     FmtStr m_StatusText;                   // +0x37c the full text without a selection
     MissionVendorProperties* m_Offers;     // +0x394 new[] copy of the bucket
@@ -115,9 +118,9 @@ private:
     CWinControl* m_MissionTitle;            // +0x430 "MissionVendorMissionTitle"
     CWinControl* m_MissionReward;           // +0x434 "MissionVendorMissionReward"
     CRichTextWin* m_FullText;               // +0x438 "MissionVendorMissionFullText"
-    unsigned Field_0x43c;                // +0x43c not written or read by this class
+    // The original has a dword here (+0x43c) that nothing writes or reads.
     CWinControl* m_MissionReject;           // +0x440 "MissionVendorMissionReject"
-    unsigned Field_0x444;                // +0x444 not written or read by this class
+    // The original has a dword here (+0x444) that nothing writes or reads.
     int m_Hovered;                         // +0x448 offer index under the mouse, -1 none
     int m_Clicked;                         // +0x44c row last clicked, -1 none
     CWinControl* m_MissionIcon;             // +0x450 "MissionVendorIcon"
@@ -157,12 +160,4 @@ struct CNNMissionVendor::LayoutCheck
     static_assert(offsetof(CNNMissionVendor, m_MaterialGroup) == 0x348, "NN_MissionVendor +0x348");
     static_assert(offsetof(CNNMissionVendor, m_VideoTexture) == 0x34c, "NN_MissionVendor +0x34c");
     static_assert(offsetof(CNNMissionVendor, m_VideoMaterial) == 0x35c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x35c");
-    static_assert(offsetof(CNNMissionVendor, m_StatusText) == 0x37c + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x37c");
-    static_assert(offsetof(CNNMissionVendor, m_AcceptButton) == 0x3a4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3a4");
-    static_assert(offsetof(CNNMissionVendor, m_SummaryIcons) == 0x3b0 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3b0");
-    static_assert(offsetof(CNNMissionVendor, m_IconFrames) == 0x3c4 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x3c4");
-    static_assert(offsetof(CNNMissionVendor, m_SummaryScroll) == 0x428 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x428");
-    static_assert(offsetof(CNNMissionVendor, m_Hovered) == 0x448 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x448");
-    static_assert(offsetof(CNNMissionVendor, m_NoMissions) == 0x458 + MISSION_VENDOR_STRING_DELTA, "NN_MissionVendor +0x458");
 };
-static_assert(sizeof(CNNMissionVendor) == 0x45c + MISSION_VENDOR_STRING_DELTA, "retail NN_MissionVendor is 0x45c bytes (operator_new 0x0048d638)");

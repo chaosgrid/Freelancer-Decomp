@@ -54,11 +54,12 @@ public:
     intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     unsigned char m_SavedCursorDrawFlag; // +0x32c -- FUN_004a7670's result (kind 6, in space)
     CWinControl* m_CloseButton;        // +0x330 "MissionCloseButton"
     CWinControl* m_Title;              // +0x334 "MissionMessageTitle"
     CRichTextWin* m_Text;              // +0x338 "MissionMessageText"
-    int Field_0x33c;                // +0x33c -- never written or read by this class
+    // The original has an int here (+0x33c) that nothing writes or reads.
     CWinControl* m_DropCargoButton;    // +0x340 "m_DropCargoButton" (kind 4)
     CWinControl* m_DropCargoText;      // +0x344 "m_DropCargoText"
     CWinControl* m_CancelButton;       // +0x348 "DCCancelButton"

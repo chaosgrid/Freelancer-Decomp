@@ -207,7 +207,8 @@ public:
 
 protected:
     // --- retail members, in order (retail offsets) ---
-    int m_Mode;                         // +0x32c -- the NNItemFilter shown (Draw, 0x0047f6a4)
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    int m_Mode;                        // +0x32c -- the NNItemFilter shown (Draw, 0x0047f6a4)
     InventoryShipModel m_Ship;         // +0x330
     unsigned char m_DealerMode;        // +0x35c -- NN_Dealer's ctor sets 1
 
@@ -281,34 +282,33 @@ protected:
     CWinControl* m_CloseButton;          // +0x4d8 "Inventory_Close" (slot 45)
     CWinControl* m_CargoLabel;           // +0x4dc "m_CargoLabel" (slot 45 stores it)
     unsigned char m_ShowShipInfoCard;           // +0x4e0
-    unsigned char m_Field4e1;           // +0x4e1 -- vestigial: only zeroed (ResetFields, ShowInfoCard); RefreshItemList
-                                      // hands it to the empty 0x0053e4a0
-    unsigned char m_Field4e2;           // +0x4e2 -- vestigial: only zeroed (ResetFields, dealer refreshes); passed to the
-                                      // empty 0x0053e4a0
+    // The original has a byte here (+0x4e1) that ResetFields() and ShowInfoCard() zero; nothing
+    // reads it.
+    // The original has a byte here (+0x4e2) that ResetFields() and the dealer's refreshes zero;
+    // nothing reads it.
     unsigned char m_JettisonLocked;    // +0x4e3 -- jettison refused while set; cleared by ResetFields and Close, never
                                       // set to 1 in retail
-    unsigned char m_Field4e4;           // +0x4e4 -- vestigial: ResetFields 0; SetProperty 0x48 (open) sets 1 when a
-                                      // dealer is attached; never read
+    // The original has a byte here (+0x4e4) that ResetFields() zeroes and opening the window
+    // with a dealer sets to 1; nothing reads it.
     unsigned char m_NoTransaction;     // +0x4e5 -- 1 on open (0x48), 0 after a buy or sale; the
                                       // result callback's first argument
     unsigned char m_SelectedSellable;           // +0x4e6
     unsigned char m_NeedBind;          // +0x4e7 -- Create sets it; BindControls clears it
     unsigned m_ShownInfoArchID;                // +0x4e8
     unsigned m_ShownInfoIDs;                // +0x4ec
-    int m_Field4f0;                     // +0x4f0 -- vestigial (only zeroed in ResetFields)
+    // The original has an int here (+0x4f0) that ResetFields() zeroes; nothing reads it.
     EquipDesc* m_SelectedItem;          // +0x4f4 -- GetSelectedItem's cache (FUN_0047e790)
-    int m_Field4f8;                     // +0x4f8 -- unreferenced in retail (not even by the ctor)
-    int m_Field4fc;                     // +0x4fc -- unreferenced in retail (not even by the ctor)
+    // The original has two ints here (+0x4f8, +0x4fc) that nothing writes or reads.
     NNInventoryResultFn m_ResultFn;    // +0x500
     void* m_ResultArg;                  // +0x504
     wchar_t m_ToolTipText[0xff];        // +0x508 -- SetProperty 0x4f swprintf target
     wchar_t m_ToolTipFormat[0xff];      // +0x706 -- IDS 0x49b
-    int m_Field904;                     // +0x904 -- vestigial (only zeroed in ResetFields)
+    // The original has an int here (+0x904) that ResetFields() zeroes; nothing reads it.
     int m_LastEquipRevision;                     // +0x908 -- -1
     int m_LastCollisionRevision;                     // +0x90c -- -1
     int m_HoveredCargoVolume;                     // +0x910
     float m_JettisonCooldown;                   // +0x914 -- counted down by Update
-    int m_Field918;                     // +0x918 -- vestigial (only zeroed in ResetFields)
+    // The original has an int here (+0x918) that ResetFields() zeroes; nothing reads it.
     CWinControl* m_QuantityControl[8];   // +0x91c..+0x938 -- ShowQuantityControls
     int m_JettisonQuantity;                     // +0x93c -- 1
     int m_JettisonMaxQuantity;                     // +0x940 -- 1 (slot 45: 100)

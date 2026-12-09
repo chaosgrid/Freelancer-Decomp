@@ -91,20 +91,22 @@ Vector* HUDInverseTransformPoint(Transform const* xform, Vector* out, Vector con
 // HUDSpherePick -- a ray against the part spheres of an instance hierarchy, keeping the nearest
 // part (the largest cosine to the ray) whose closest point lies within a slack distance of its
 // sphere. Retail stack object of at least 0x74 bytes, with a block at +0x1c..+0x4b that nothing
-// reads or writes; the port leaves it out (retail offsets in brackets). Used by
-// HUD_Target_Base::PickSubTarget.
+// reads or writes; the port leaves it out. Used by HUD_Target_Base::PickSubTarget.
 // -------------------------------------------------------------------------------------------
 struct HUDSpherePick
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     Vector Origin;             // +0x00
     Vector Dir;                // +0x0c  unit
-    float Field18;              // +0x18  -1.0f (Setup), never read
-    unsigned char Field4c;      // +0x1c (retail +0x4c)  ctor argument, never read
-    int Field50;                // +0x20 (retail +0x50)  -1 (ctor, Setup), never read
-    int HitCount;               // +0x24 (retail +0x54)
-    float BestKey;              // +0x28 (retail +0x58)  -cosine of the best hit
-    Vector HitPoint;           // +0x2c (retail +0x5c)  ray point of the best hit
-    Vector HitSurface;         // +0x38 (retail +0x68)  sphere point of the best hit
+    // The original has a float here (+0x18) that Setup() sets to -1.0f; nothing reads it.
+    // The original has a byte here (+0x4c) that the constructor sets to its argument; nothing
+    // reads it.
+    // The original has an int here (+0x50) that the constructor and Setup() set to -1; nothing
+    // reads it.
+    int HitCount;               // +0x54
+    float BestKey;              // +0x58  -cosine of the best hit
+    Vector HitPoint;           // +0x5c  ray point of the best hit
+    Vector HitSurface;         // +0x68  sphere point of the best hit
 
     // FUN_00422ba0
     explicit HUDSpherePick(unsigned char flag);

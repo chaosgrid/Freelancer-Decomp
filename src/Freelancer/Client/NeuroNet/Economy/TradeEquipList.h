@@ -123,16 +123,15 @@ public:
 
     bool HasInfoCard() const { return InfoCard != 0; }
 
-    unsigned Field04;             // +0x04 -- not written by the ctor; no access in CTradeEquipList's code
-                                  // (004bf120..004bfb5f)
-    CWinControl* ScrollBar;        // +0x08 "ScrollBar" -- ScrollControl, its +0x2f0 = this
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a dword here (+0x04) that nothing writes or reads.
+    CWinControl* ScrollBar;       // +0x08 "ScrollBar" -- ScrollControl, its +0x2f0 = this
     CWinControl* Parent;           // +0x0c
     std::vector<CTradeEquipListLine*> Lines; // +0x10 VC6 vector (allocator byte + 3 pointers)
     EquipDescList Items;          // +0x20 std::list<EquipDesc> (see note above)
     int TopIndex;                 // +0x2c -- the first list item shown; NN_Trade sets it
     int VisibleRows;              // +0x30
-    unsigned Field34;             // +0x34 -- not written by the ctor; no access in CTradeEquipList's code
-                                  // (004bf120..004bfb5f)
+    // The original has a dword here (+0x34) that nothing writes or reads.
     EquipDesc CreditsTemplate;    // +0x38 -- the credits entry SetMoney adds (count = credits)
     EquipDesc* SelectedItem;      // +0x58 -- NN_Trade's selection (it clears the byte at +0)
     unsigned char InfoCard;      // +0x5c -- rows get an InfoCard button

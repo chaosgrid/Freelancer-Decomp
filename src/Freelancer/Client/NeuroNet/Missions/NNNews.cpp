@@ -121,7 +121,6 @@ CNNNews::CNNNews()
     , m_TickerIndex(0)
     , m_VideoTexture(nullptr)
     , m_ScrollOffset(0)
-    , Field_0x57c(0)
     , m_Selected(0)
     , m_News(nullptr)
     , m_NewsCount(0)
@@ -318,7 +317,6 @@ bool CNNNews::Create(CWin3D* newParent, void* data)
     LoadNews();
     BuildTicker();
     RefreshRows();
-    Field_0x57c = 0;
     ShowSelected();
     RevealSelected();
 
@@ -381,7 +379,6 @@ void CNNNews::LoadNews()
     }
 
     m_ScrollOffset = 0;
-    Field_0x57c = 0;
     m_Selected = 0;
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_NewsCount - 1));
     ::operator delete(static_cast<void*>(taken));
@@ -763,7 +760,6 @@ intptr_t CNNNews::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         m_Selected = m_ScrollOffset + m_Clicked;
         RefreshRows();
-        Field_0x57c = 0;
         ShowSelected();
         RevealSelected();
         return 0;

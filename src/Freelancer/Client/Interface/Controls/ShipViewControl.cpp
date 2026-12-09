@@ -252,8 +252,7 @@ int ShipViewHPTypeTableType(int index)
 CShipViewControl::CShipViewControl()
 {
     // FUN_005836a0, in store order. m_ObjectYpr (+0x37c), m_ScreenRect (+0x494), m_SelRadius /
-    // m_SelExtent (+0x50c / +0x510), Lights[3..7], m_Field514 and m_Field548 are not written, as in
-    // retail.
+    // m_SelExtent (+0x50c / +0x510) and Lights[3..7] are not written, as in retail.
     m_ShipID.Clear();
     m_ShipHolder.Construct();
     m_Camera.Construct();
@@ -269,10 +268,6 @@ CShipViewControl::CShipViewControl()
     m_RectColor[2] = 0;
     m_RectColor[1] = 0;
     m_RectColor[0] = 0;
-    m_Color4c4[3] = 0;
-    m_Color4c4[2] = 0;
-    m_Color4c4[1] = 0;
-    m_Color4c4[0] = 0;
     m_Visuals = nullptr;
     m_Distance = 0.0f;
     m_Mode = 2;
@@ -285,10 +280,6 @@ CShipViewControl::CShipViewControl()
 
     memcpy(m_WireColor, g_HUDChromeColorRGBA, sizeof(m_WireColor));
     memcpy(m_RectColor, g_HUDChromeColorRGBA, sizeof(m_RectColor));
-    m_Color4c4[0] = 0xc3;
-    m_Color4c4[1] = 0xb8;
-    m_Color4c4[2] = 0x20;
-    m_Color4c4[3] = 0xff;
     m_RotSpeed = {0.0f, 0.0f, 0.0f};
     m_RotAccum.x = 0.0f;
     m_RotAccum.y = 0.0f;
@@ -326,7 +317,6 @@ CShipViewControl::CShipViewControl()
         light->SetColorBytes(colors[index]);
         light->Enable();
     }
-    m_Byte55c = 0;
 }
 
 CShipViewControl::~CShipViewControl()
@@ -356,12 +346,9 @@ void CShipViewControl::Reset()
     m_SelHPClass = 0;
     m_SelWeapon = nullptr;
     m_SelShield = nullptr;
-    m_Field4f4 = 0;
-    m_Field4f8 = 0;
     m_ViewFlags = 0;
     m_Instance = -1;
     m_SelInstance = -1;
-    m_Field4f0 = -1;
     m_DragLast = {0.0f, 0.0f, 0.0f};
     m_DragYpr = {0.0f, 0.0f, 0.0f};
 }

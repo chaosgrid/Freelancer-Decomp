@@ -165,6 +165,7 @@ public:
     void ClearViewFlags(unsigned char flags) { m_ViewFlags = (unsigned char)(m_ViewFlags & ~flags); }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     IDString m_ShipID;                          // +0x32c
     CClientMeshHolder m_ShipHolder;              // +0x330
     Matrix m_ObjectOrientation;                  // +0x358
@@ -183,21 +184,22 @@ private:
     long m_Instance;                             // +0x4b8 -- the framed engine instance (-1)
     unsigned char m_WireColor[4];                // +0x4bc
     unsigned char m_RectColor[4];                // +0x4c0
-    unsigned char m_Color4c4[4];                 // +0x4c4 -- {0xc3,0xb8,0x20,0xff}; no reader here
+    // The original has four colour bytes here (+0x4c4) that the constructor sets to
+    // {0xc3, 0xb8, 0x20, 0xff}; nothing reads them.
     EquipDescList m_Equipment;                   // +0x4c8 (retail VC6 list, 0xc bytes)
     EquipVisualSet* m_Visuals;                  // +0x4d4
     Vector m_RotAccum;                         // +0x4d8
     Vector m_RotSpeed;                         // +0x4e4
-    int m_Field4f0;                              // +0x4f0 -- Reset -1, no reader in this class
-    int m_Field4f4;                              // +0x4f4 -- Reset 0, no reader in this class
-    int m_Field4f8;                              // +0x4f8 -- Reset 0, no reader in this class
+    // The original has an int here (+0x4f0) that Reset() sets to -1; nothing reads it.
+    // The original has an int here (+0x4f4) that Reset() zeroes; nothing reads it.
+    // The original has an int here (+0x4f8) that Reset() zeroes; nothing reads it.
     int m_SelHPClass;                            // +0x4fc
     Archetype::CEquipmentArchetype const* m_SelWeapon;     // +0x500
     Archetype::CEquipmentArchetype const* m_SelShield;     // +0x504
     long m_SelInstance;                          // +0x508
     float m_SelRadius;                           // +0x50c
     float m_SelExtent;                           // +0x510
-    int m_Field514;                              // +0x514 -- never read or written
+    // The original has an int here (+0x514) that nothing writes or reads.
     // +0x518 -- bit2 show_rect, bit3 show_wireframe (also property 0x19), bit4 (SelectInstance),
     // bit5 (SelectHPClass / SelectEquipDesc / SelectGood). Win3D::Flags is +0x6c.
     unsigned char m_ViewFlags;
@@ -205,9 +207,9 @@ private:
     Vector m_DragYpr;                          // +0x520
     Vector m_DragLast;                         // +0x52c -- the last drag angles
     std::vector<CClientMeshHolder*> m_MountHolders; // +0x538 -- a marker per hardpoint
-    int m_Field548;                              // +0x548 -- never read or written
+    // The original has an int here (+0x548) that nothing writes or reads.
     std::vector<int> m_HPTypes;                  // +0x54c -- the hp types of one hardpoint
-    unsigned char m_Byte55c;                     // +0x55c -- ctor 0, never read
+    // The original has a byte here (+0x55c) that the constructor zeroes; nothing reads it.
     std::vector<ShipViewHPEntry> m_HPList;      // +0x560
 
 private:

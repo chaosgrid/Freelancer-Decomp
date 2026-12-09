@@ -173,11 +173,12 @@ struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
     void Render(CSpaceCamera* camera, float deltaSeconds) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned char m_Byte38;          // +0x38 -- ctor 0, never set; Slot1 (LAB_004c8670) returns it
     float m_Radius;                  // +0x3c "radius", 40.0f
     float m_Range;                   // +0x40 "range", 200.0f
-    float m_Field44;                 // +0x44 0.2f, never read
-    unsigned char m_Byte48;          // +0x48 cleared, never read
+    // The original has a float here (+0x44) that the constructor sets to 0.2f; nothing reads it.
+    // The original has a byte here (+0x48) that the constructor zeroes; nothing reads it.
     CClientMeshHolder m_MeshHolder;  // +0x4c interface\hud\HUD_steeringarrow.3db
 };
 

@@ -226,22 +226,17 @@ private:
 
 // Retail RichTextButtonControl (RTTI .?AVRichTextButtonControl@@ : ButtonControl).
 // WINFACTORY<RichTextButtonControl> DAT_00679a54: static init LAB_00559800; its Create
-// FUN_0055d550 inlines the ctor (operator_new(0x380), +0x37c = &+0x378, +0x378 = 0). vftable
-// 0x005e1834 is ButtonControl's slot for slot, so the class adds only those two fields (no
-// retail code reads them) and no behaviour. PORT: the empty class omits the two fields.
+// FUN_0055d550 inlines the ctor. vftable 0x005e1834 is ButtonControl's slot for slot, so the
+// class adds no behaviour.
 class CNNRichTextButtonControl : public CNNButtonControl
 {
 public:
-    CNNRichTextButtonControl()
-        : Field_0x378(nullptr)
-        , Field_0x37c(&Field_0x378)
-    {
-    }
+    CNNRichTextButtonControl() {}
 
-    // TODO: meaning not recovered -- a null head (+0x378) and a pointer to it (+0x37c), the
-    // shape of an empty singly linked queue; nothing in the exe reads either field.
-    void* Field_0x378;          // retail +0x378
-    void** Field_0x37c;         // retail +0x37c
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a pointer here (+0x378) that the constructor sets to null; nothing reads it.
+    // The original has a pointer here (+0x37c) that the constructor sets to the address of +0x378;
+    // nothing reads it.
 
 private:
     CNNRichTextButtonControl(CNNRichTextButtonControl const&) = delete;

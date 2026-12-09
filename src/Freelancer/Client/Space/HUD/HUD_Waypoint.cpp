@@ -113,7 +113,6 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     , m_Scale(1.0f)
     , m_Reached(0)
     , m_ID(-1)
-    , m_Field388(0)
     , m_Active(0)
 {
     // FUN_004f3af0: Create's body is inlined here (Win3D::Create called directly);

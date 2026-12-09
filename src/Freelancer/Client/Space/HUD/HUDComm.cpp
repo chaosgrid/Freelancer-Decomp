@@ -666,7 +666,6 @@ CommWindow::CommWindow()
     Rect[1] = 0;
     Rect[2] = 1;
     Rect[3] = 1;
-    memset(Unknown14, 0, sizeof(Unknown14)); // port-only: retail never writes +0x14..+0x23
     WinPos = {0.3f, 0.3f, -1.0f};
     BtnPos = {0.0f, 0.0f, -2.0f};
     WinSizeX = 0.2f;

@@ -110,7 +110,6 @@ bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
     m_Height = 0.1f;      // +0xb8
     Flags &= ~WIN3D_VISIBLE;
     DrawSubLayer = 7;         // +0x78
-    m_FlagE0 = 0;               // +0xe0
     m_TextScale = 0.0011f;      // +0xb0 = 0x3a902de0
     m_DrawBackground = 1;      // +0xe1
     m_BackgroundColor = 0xff434343; // +0xd8, bytes 43 43 43 ff

@@ -122,6 +122,7 @@ public:
     void SetMaxLines(int value) { m_FontString->SetMaxLines(value); }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     float m_Width;                    // +0x32c
     float m_Height;                   // +0x330
 
@@ -129,9 +130,10 @@ protected:
     FontString* m_FontString;        // +0x334 -- operator_new(0x34) + FUN_004144b0 in the ctor
 
 private:
-    int m_Field338;                   // +0x338 -- ctor -1; property 0x22 A (callers pass 0); never read
-    int m_Field33c;                   // +0x33c -- ctor -1; property 0x22 B (nav map objectives 5, card titles / news
-                                    // ticker 1); never read
+    // The original has an int here (+0x338) that the constructor sets to -1 and property 0x22 to
+    // A; nothing reads it.
+    // The original has an int here (+0x33c) that the constructor sets to -1 and property 0x22 to
+    // B; nothing reads it.
     int m_LineCount;                  // +0x340 -- ctor 0; Draw stores the line count; property 0x21
     int m_TextToolTipIDs;             // +0x344 -- Init's 9th argument, INI "tooltip"; HitTest feeds it
     unsigned long m_TextColour;       // +0x348 -- ctor DAT_00679bb0 with the top byte forced 0xff

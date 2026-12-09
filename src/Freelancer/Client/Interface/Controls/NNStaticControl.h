@@ -24,7 +24,7 @@
 //   +0x338 "starting_yaw_pitch_roll": yaw, +0x33c pitch, +0x340 roll (Update snaps the current
 //          angles back to these while rotation is off)
 //   +0x344 "no_mesh_render", +0x345 "no_wire_render", +0x346 "no_coloring", +0x347 property
-//          0xc (nothing in this class reads it), +0x348 use the two colours at +0x410 / +0x414
+//          0xc (nothing reads it; the port leaves it out), +0x348 use the two colours at +0x410 / +0x414
 //          (property 0x18), +0x349 "enable_rotation", +0x34a "no_clear_render" (ctor 1; not
 //          read by this class), +0x34b "render_to_window", +0x34c "zclear"
 //   +0x350 the render-to-window camera (FUN_0040f150 base camera, vftable 0x005c8944, 0xc0)
@@ -93,6 +93,7 @@ public:
     }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     float m_CurRoll;                 // +0x32c
     float m_CurPitch;                // +0x330
     float m_CurYaw;                  // +0x334
@@ -100,8 +101,8 @@ private:
     unsigned char m_NoMeshRender;   // +0x344
     unsigned char m_NoWireRender;   // +0x345
     unsigned char m_NoColoring;     // +0x346
-    unsigned char Field_0x347;     // +0x347 -- ctor 0; property 0xc (lit) stores A != 0; nothing in StaticControl reads
-                                   // it
+    // The original has a byte here (+0x347) that the constructor zeroes and property 0xc (lit)
+    // sets to A != 0; nothing reads it.
     unsigned char m_UseColours;     // +0x348
     unsigned char m_EnableRotation; // +0x349
     unsigned char m_NoClearRender;  // +0x34a

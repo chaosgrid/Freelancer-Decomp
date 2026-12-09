@@ -100,6 +100,7 @@ public:
     static void SelectPlayerWaypoint(int index);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     BaseWatcher m_Waypoint;          // +0x364 the waypoint Solar (its Watchable, IObjRW + 8)
     int m_SpawnCounter;              // +0x36c -1; "waypoint_target%d" uses it, then ++
     float m_SpinAngle;               // +0x370 degrees, += 250 * Dt in Render
@@ -108,7 +109,7 @@ private:
     float m_Scale;                   // +0x37c 1.0; 0 inside 15 m, Dist / 100 inside 100 m
     unsigned char m_Reached;        // +0x380 the "objective_reached" latch
     int m_ID;                        // +0x384 -1; the player waypoint's autoID
-    int m_Field388;                  // +0x388 0 (ctor), never read
+    // The original has an int here (+0x388) that the constructor zeroes; nothing reads it.
     unsigned char m_Active;         // +0x38c the waypoint is targeted
 
 private:

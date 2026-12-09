@@ -118,7 +118,6 @@ CNNMissionVendor::CNNMissionVendor()
     , m_ResultContext(nullptr)
     , m_CloseRequested(0)
     , m_ScrollOffset(0)
-    , Field_0x374(0)
     , m_Selected(0)
     , m_Offers(nullptr)
     , m_OfferCount(0)
@@ -411,7 +410,6 @@ void CNNMissionVendor::LoadOffers()
     }
 
     m_ScrollOffset = 0;
-    Field_0x374 = 0;
     m_Selected = 0;
     m_SummaryScroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(m_OfferCount - 1));
 }

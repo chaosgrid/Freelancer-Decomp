@@ -48,6 +48,7 @@ public:
     int AddItem(wchar_t const* text, int data);
 
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int HoverIndex;                         // +0x07c -- -1 = none, rebuilt by Update from the cursor
     // +0x080 -- drawn with the pulse colour; ListBox never sets it (NN_LoadSave copies the
     // hovered row into it).
@@ -60,8 +61,8 @@ public:
 
     int FirstVisible;                       // +0x88c
 
-    float Timer890;                         // +0x890 -- Update adds the frame time; MouseOver
-    float Timer894;                         // +0x894 -- sets both to 10.0f; no reader seen
+    // The original has two floats here (+0x890, +0x894) that the constructor zeroes, Update()
+    // advances by the frame time and MouseOver() sets to 10.0f; nothing else reads them.
 
     float Width;                            // +0x898 -- world units
     float Height;                           // +0x89c

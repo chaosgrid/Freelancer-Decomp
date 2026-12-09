@@ -455,7 +455,6 @@ void MenuNavState::EnterMainMenu()
     for (int index = 0; index < 5; ++index)
     {
         column.GetButtons()[index].SetHorizontalAlign(FONT_ALIGN_CENTER);
-        column.GetButtons()[index].SetFlagsE4E5(1, 1);
     }
     column.SetAnimTime(-2.0);
 

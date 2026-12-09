@@ -64,15 +64,16 @@ struct CWinButton : public CWinObject  // retail: WinButton
     void SetTransform(Transform const& newTransform);
 
 protected:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     Transform m_RestPose;         // +0xac
     unsigned char m_Hover;        // +0xdc
 
 private:
     float m_SpinAngle;             // +0xe0
     float m_SpinSpeed;             // +0xe4
-    float m_FieldE8;               // +0xe8  ctor 0.85f, never read
-    float m_FieldEC;               // +0xec  ctor 0.75f, never read
-    unsigned char m_ByteF0;        // +0xf0  ctor 0, never read
+    // The original has a float here (+0xe8) that the constructor sets to 0.85f; nothing reads it.
+    // The original has a float here (+0xec) that the constructor sets to 0.75f; nothing reads it.
+    // The original has a byte here (+0xf0) that the constructor zeroes; nothing reads it.
 };
 
 // FUN_0059f200 -- the instance's projected screen rectangle as four floats

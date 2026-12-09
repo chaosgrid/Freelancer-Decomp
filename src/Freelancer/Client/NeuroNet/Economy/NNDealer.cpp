@@ -84,7 +84,6 @@ CNNDealer::CNNDealer()
     m_TransferItemQuantity = nullptr;
     m_ErrorHelp = nullptr;
     m_PlusMinus = nullptr;
-    m_Field9dc = 0;
     m_ContinueButton = nullptr;
     m_ContinueText = nullptr;
     m_ShipBuyProblem = nullptr;
@@ -95,8 +94,6 @@ CNNDealer::CNNDealer()
     TradeMode = TRADE_MODE_COMMODITY;      // +0x978
     m_DealerMode = 1;    // +0x35c
     Inventory = nullptr; // +0x974
-    m_Field980 = 1;
-    m_Field984 = 0;
     Quantity = 1;
     m_TransferPanelHidden = 1;
     m_PreviewingShip = 0;
@@ -618,11 +615,9 @@ void CNNDealer::Update()
         EquipDesc* const item = GetSelectedItem();
         if (item != nullptr)
             ShowInfoCard(item->ArchID, 0); // FUN_0047ba90
-        m_Field4e2 = 0;
     }
 
     m_ErrorHelp->Hide();
-    m_Field4e2 = 0;
 
     // A selection here and on the partner; a
     // window in dealer mode (+0x35c) tests its row, otherwise its item. The partner is not
@@ -1166,14 +1161,12 @@ intptr_t CNNDealer::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
 
         // A control of a row (every row is tested; retail does not stop at
-        // the first match). A click on the row's button also clears +0x984.
+        // the first match).
         for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
         {
             if (control != m_ItemButton[row] && control != m_ItemView[row] &&
                 control != m_ItemGoodDeal[row])
                 continue;
-            if (control == m_ItemButton[row])
-                m_Field984 = 0;
             SelectDealerRow(row, 1); // FUN_00482120
             m_ShowShipInfoCard = 0;
             if (Inventory != nullptr)
@@ -1423,7 +1416,6 @@ void CNNDealer::RefreshMarketList()
     if (selected != nullptr)
         ShowInfoCard(Good2Arch(selected->Info.GoodID), 0); // FUN_0047ba90
 
-    m_Field4e2 = 0;
     UpdateRowVisibility(counter); // FUN_0047f3e0
 
     // The row count changed -- rescale the scroll bar, keep no gap below the

@@ -8,7 +8,7 @@
 #pragma once
 
 // The one element is HUD_Receiver (RTTI .?AUHUD_Receiver@@ : Win3D @0, HUDItem @0x7c; retail
-// 0x5b8 bytes, the port's 0x5b4). Its factory is the static HUDFACTORY<HUD_Receiver>
+// 0x5b8 bytes, the port's 0x594). Its factory is the static HUDFACTORY<HUD_Receiver>
 // DAT_00673578 ("Receiver"; XC entry LAB_004cc850, ctor FUN_004cd270, atexit LAB_004cc870 ->
 // FUN_004cf010), vftable 0x005d74d0 whose Create FUN_004cd2e0 is operator new(0x5b8) +
 // FUN_004cd350 and the HUDItem face.
@@ -239,9 +239,10 @@ public:
     // FUN_004cd160 -- ambient white, then the corner mesh drawn at each of the four transforms.
     void DrawCorners();
 
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     unsigned char Open;          // +0x00
     int Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
-    unsigned char Unknown14[0x10]; // +0x14..+0x23 never read or written
+    // The original has 0x10 bytes here (+0x14..+0x23) that nothing writes or reads.
     Vector WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
     Vector BtnPos;               // +0x30 "btn_pos" (ctor 0, 0, -2)
     float WinSizeX;               // +0x3c "win_size" (ctor 0.2)
@@ -380,8 +381,8 @@ private:
     Vector m_MaleOffset;               // +0x4a0
     Vector m_FemaleOffset;             // +0x4ac
     CGameCamera m_Camera;               // +0x4b8 -- "video_fovx", near 1.4 / far 50
-    CEngineLight* m_Light;              // +0x5ac (retail +0x5b0)
-    CWin3D* m_LowEndCommButton;          // +0x5b0 (retail +0x5b4)
+    CEngineLight* m_Light;              // +0x58c (retail +0x5b0)
+    CWin3D* m_LowEndCommButton;          // +0x590 (retail +0x5b4)
 
 private:
     CHUD_Receiver(CHUD_Receiver const&) = delete;

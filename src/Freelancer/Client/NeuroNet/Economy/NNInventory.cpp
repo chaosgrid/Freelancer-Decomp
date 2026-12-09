@@ -226,18 +226,13 @@ void CNNInventory::ResetFields()
 
     m_LastEquipRevision = -1;
     m_LastCollisionRevision = -1;
-    m_Field4e1 = 0;
-    m_Field4e2 = 0;
     m_JettisonLocked = 0;
-    m_Field4e4 = 0;
     m_NoTransaction = 0;
     m_ShowShipInfoCard = 0;
     m_SelectedSellable = 0;
     m_NeedBind = 0;
     m_DealerMode = 0;
-    m_Field4f0 = 0;
     Dealer = nullptr;
-    m_Field904 = 0;
     m_ResultFn = nullptr;
     m_TransferItemButton = nullptr;
     m_TransferItemView = nullptr;
@@ -252,7 +247,6 @@ void CNNInventory::ResetFields()
     m_TransferItemArchID = 0;
     m_CargoLabel = nullptr;
     m_JettisonCooldown = 0.0f;
-    m_Field918 = 0;
     m_InfoCardFacts = nullptr;
     m_InfoCardStats = nullptr;
     m_InfoCardValues = nullptr;
@@ -1746,7 +1740,6 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (Dealer != nullptr)
         {
             Dealer->TradeMode = (int)a;
-            Dealer->SetField980(1);
         }
         break;
 
@@ -1756,7 +1749,6 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int const tradeMode = (Dealer != nullptr) ? Dealer->TradeMode : TRADE_MODE_NONE;
         if (Dealer != nullptr)
         {
-            m_Field4e4 = 1;
             Dealer->TradeMode = tradeMode;
             Dealer->ProcessMessage(WIN_MSG_SHOW, 0, 0);
         }
@@ -2824,7 +2816,6 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     if (archID == 0)
     {
         m_ShownInfoArchID = 0;
-        m_Field4e1 = 0;
         if (ids == 0)
         {
             m_ShownInfoIDs = 0;

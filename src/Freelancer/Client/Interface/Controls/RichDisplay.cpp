@@ -1079,7 +1079,6 @@ CRichTextEditWin::CRichTextEditWin()
     : m_Caret(0)
     , m_SelectionStart(0)
     , m_SelectionEnd(0)
-    , Field_0x4a8(4)
     , m_CaretVisible(1)
     , m_CaretTimer(0.5f)                       // DAT_005e4564
     , m_CaretPeriod(0.5f)                      // DAT_005e4564

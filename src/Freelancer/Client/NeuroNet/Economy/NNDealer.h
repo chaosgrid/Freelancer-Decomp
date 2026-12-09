@@ -138,19 +138,20 @@ public:
     // object's group is copied into m_BaseFeeling (+0x990). Table holds Count 8-byte entries.
     static void ApplyPlayerStatsFeeling(int count, PlayerStatsRepEntry const* table);
 
-    void SetField980(int value) { m_Field980 = value; }
     bool IsPreviewingShip() const { return m_PreviewingShip != 0; }
     CUIScroll* GetQuantitySlider() const { return m_QuantitySlider; }
     CWinControl* GetQuantityEdit() const { return m_QuantityEdit; }
 
     // --- retail members (retail offsets) ---
-    CNNInventory* Inventory;          // +0x974 -- the inventory this dealer sits next to
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    CNNInventory* Inventory;         // +0x974 -- the inventory this dealer sits next to
     int TradeMode;                   // +0x978 -- NNTradeMode; 1 (ctor); ProcessMessage 0xef02 resets it to 0
 private:
     int m_ShipPackageGoodID;                    // +0x97c
-    int m_Field980;                    // +0x980 -- vestigial: ctor 1; NN_Inventory's SetProperty sets 1 with the trade
-                                     // mode; never read
-    unsigned char m_Field984;          // +0x984 -- vestigial: ctor 0; a click on a row's m_ItemButton clears it; never read
+    // The original has an int here (+0x980) that the constructor and the inventory's trade mode
+    // property set to 1; nothing reads it.
+    // The original has a byte here (+0x984) that the constructor and a click on a row's item
+    // button zero; nothing reads it.
 public:
     int Quantity;                    // +0x988 -- 1
 private:
@@ -176,7 +177,7 @@ private:
     CWinControl* m_TransferItemQuantity; // +0x9d0 "m_TransferItemQuantity"
     CWinControl* m_ErrorHelp;           // +0x9d4 "m_ErrorHelp"
     CWinControl* m_PlusMinus;           // +0x9d8 "m_PlusMinus"
-    int m_Field9dc;                    // +0x9dc -- never accessed in retail (the port's ctor zero is its own)
+    // The original has an int here (+0x9dc) that nothing writes or reads.
     CWinControl* m_ContinueButton;      // +0x9e0 "m_ContinueButton" (ship dealer only)
     CWinControl* m_ContinueText;        // +0x9e4 "m_ContinueText" (ship dealer only)
     CWinControl* m_ShipBuyProblem;      // +0x9e8 "m_ShipBuyProblem" (ship dealer with a ship)

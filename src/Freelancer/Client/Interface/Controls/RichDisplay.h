@@ -268,7 +268,7 @@ private:
 //
 // The retail layout is kept in the comments; the port holds the containers as STL members, so
 // the object is larger than retail's 0x530.
-//   +0x498 Event::Handler, +0x49c caret, +0x4a0 / +0x4a4 (see below), +0x4a8 4,
+//   +0x498 Event::Handler, +0x49c caret, +0x4a0 / +0x4a4 (see below), +0x4a8 4 (unused),
 //   +0x4ac caret shown, +0x4b0 caret timer, +0x4b4 caret period (0.5f), +0x4b8 caret RGBA,
 //   +0x4bc caret height scale (1.0f), +0x4c0 editable, +0x4c4 cells, +0x4d4 current attributes
 //   (TRA DAT_0067c40c, static init LAB_0057b8b0: 00 ff ff ff), +0x4dc prefix list, +0x4e8 text
@@ -364,6 +364,7 @@ public:
     RenderDisplayList& GetFixedStyle() { return m_FixedStyle; }
 
 protected:
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     int m_Caret;                          // +0x49c
     // +0x4a0 / +0x4a4 -- always written together with the caret (SetText, ClearText); every edit
     // path (FUN_0057c9b0, LAB_0057ceb0) requires them equal. Writers: the ctor, FUN_0057be30,
@@ -371,7 +372,7 @@ protected:
     int m_SelectionStart;                 // +0x4a0 selection start: collapsed to the caret with +0x4a4; key / char edits
                                         // run only when it is empty
     int m_SelectionEnd;                   // +0x4a4 selection end: see m_SelectionStart
-    int Field_0x4a8;                    // +0x4a8 -- ctor 4; nothing in this class reads it
+    // The original has an int here (+0x4a8) that the constructor sets to 4; nothing reads it.
     unsigned char m_CaretVisible;        // +0x4ac
     float m_CaretTimer;                   // +0x4b0
     float m_CaretPeriod;                  // +0x4b4

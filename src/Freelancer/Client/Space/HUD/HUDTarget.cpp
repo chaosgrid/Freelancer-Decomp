@@ -183,7 +183,6 @@ HUDSubTargetFlash::HUDSubTargetFlash()
     m_Timer = 0.0f;
     m_Duration = 0.6f;         // 0x3f19999a
     m_BaseSize = 16.0f;        // 0x41800000
-    m_Field10 = 32.0f;         // 0x42000000
     m_CornerFrac = 0.22727273f;  // 0x3e68ba2f
     m_TickFrac = 0.27272728f;    // 0x3e8ba2e9
     m_TickLenFrac = 0.36363637f; // 0x3eba2e8c

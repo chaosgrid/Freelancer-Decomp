@@ -1016,8 +1016,7 @@ void CMissionObjectiveWindow::ShowFrontObjective()
 // CNNStoryStar
 
 CNNStoryStar::CNNStoryStar()
-    : Field_0x32c(0)
-    , m_CloseButton(nullptr)
+    : m_CloseButton(nullptr)
     , m_HistoryText(nullptr)
     , m_HistoryShownCount(0)
     , m_LoadAutosaveButton(nullptr)

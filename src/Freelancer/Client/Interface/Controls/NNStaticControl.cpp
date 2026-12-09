@@ -131,7 +131,6 @@ CNNStaticControl::CNNStaticControl()
     , m_NoMeshRender(0)
     , m_NoWireRender(0)
     , m_NoColoring(0)
-    , Field_0x347(0)
     , m_UseColours(0)
     , m_EnableRotation(0)
     , m_NoClearRender(1)
@@ -606,7 +605,7 @@ intptr_t CNNStaticControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     switch (msg)
     {
     case WIN_PROP_LIT:
-        Field_0x347 = (a != 0) ? 1 : 0;
+        // The original keeps A != 0 in a byte that nothing reads.
         return 0;
     case STATIC_PROP_SET_ROLL:
         // Roll (+0x32c): the instance turned back and forth on columns 0/1; the new angle is

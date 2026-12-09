@@ -79,7 +79,7 @@ enum WinTextProperty
     TEXT_PROP_GET_TEXT = 0x1f,      // returns the text pointer
     TEXT_PROP_GET_LENGTH = 0x20,    // returns wcslen of the text (0 without one)
     TEXT_PROP_GET_LINE_COUNT = 0x21,
-    TEXT_PROP_UNKNOWN_22 = 0x22,   // A, B kept in two members nothing reads
+    TEXT_PROP_UNKNOWN_22 = 0x22,   // A, B: the original keeps them in two members nothing reads
     TEXT_PROP_TRIM = 0x23,         // A, B = the left and right trim, as float bits
     TEXT_PROP_CLICKABLE = 0x24,    // A != 0
     TEXT_PROP_TYPEWRITER = 0x50,   // A == 1: on, B milliseconds per character; else off

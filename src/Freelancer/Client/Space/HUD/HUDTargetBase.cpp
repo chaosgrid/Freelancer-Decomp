@@ -280,13 +280,11 @@ bool HUDInstanceBounds::IsShieldPart(InstanceIndex instance) const
 // HUDSpherePick
 // =============================================================================================
 
-HUDSpherePick::HUDSpherePick(unsigned char flag)
+HUDSpherePick::HUDSpherePick(unsigned char /*Flag*/)
     : HitCount(0)
 {
     // FUN_00422ba0.
     BestKey = 0.0f;
-    Field50 = -1;
-    Field4c = flag;
 }
 
 void HUDSpherePick::Setup(Vector const* from, Vector const* to)
@@ -302,9 +300,7 @@ void HUDSpherePick::Setup(Vector const* from, Vector const* to)
     Dir.x = (float)(inverse * Dir.x);
     Dir.y = (float)(inverse * Dir.y);
     Dir.z = (float)(inverse * Dir.z);
-    Field18 = -1.0f;
     HitCount = 0;
-    Field50 = -1;
     BestKey = 0.0f;
 }
 

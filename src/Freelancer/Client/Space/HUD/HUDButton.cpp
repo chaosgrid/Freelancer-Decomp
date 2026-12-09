@@ -48,9 +48,6 @@ CWinButton::CWinButton()
     m_Hover = 0;
     m_SpinAngle = 0.0f;
     m_SpinSpeed = 180.0f;
-    m_FieldE8 = 0.85f;
-    m_FieldEC = 0.75f;
-    m_ByteF0 = 0;
 }
 
 bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4)

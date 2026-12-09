@@ -41,8 +41,6 @@ public:
     // FUN_005753d0 (thiscall, RET 0x14).
     void Init(CWin3D* parent, wchar_t const* caption, float boxWidth, float boxHeight,
               int command);
-    // FUN_005753b0 (thiscall, RET 8) -- +0xe3 = 1, +0xe4 = A, +0xe5 = B.
-    void SetFlagsE4E5(unsigned char a, unsigned char b);
 
 private:
     int m_Command; // +0xec -- the ProcessMessage argument sent on a click

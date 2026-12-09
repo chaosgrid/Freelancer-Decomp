@@ -131,14 +131,6 @@ void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWi
     SetFont("ButtonText", 1.0f);
 }
 
-void CTextMsgButton::SetFlagsE4E5(unsigned char a, unsigned char b)
-{
-    // FUN_005753b0.
-    m_FlagE3 = 1;
-    m_FieldE4 = a;
-    m_FieldE5 = b;
-}
-
 // ---------------------------------------------------------------------------------------
 // TypeSelect
 // ---------------------------------------------------------------------------------------

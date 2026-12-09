@@ -30,8 +30,6 @@ CUIListBoxBase::CUIListBoxBase()
     // FUN_005a2100. The item data at +0x8c and +0x898..+0x8b4 are not written.
     for (unsigned index = 0; index < ROW_CAPACITY; ++index)
         Items[index] = nullptr;
-    Timer890 = 0.0f;
-    Timer894 = 0.0f;
     SelectedIndex = -1;
     HoverIndex = -1;
     HighlightIndex = -1;
@@ -100,10 +98,6 @@ void CUIListBoxBase::Update()
 {
     // LAB_005a2230.
     CWin3D::Update();
-
-    double const delta = GetClientFrameTimeCapped();
-    Timer890 = (float)(delta + Timer890);
-    Timer894 = (float)(delta + Timer894);
 
     float screenX = 0.0f;
     float screenY = 0.0f;
@@ -264,9 +258,7 @@ void CUIListBoxBase::Draw()
 
 void CUIListBoxBase::MouseOver(Vector const* /*Ray*/)
 {
-    // LAB_0059c8b0 (RET 4).
-    Timer894 = 10.0f;
-    Timer890 = 10.0f;
+    // LAB_0059c8b0 (RET 4). The original sets two timers that nothing reads to 10.0f.
 }
 
 bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)

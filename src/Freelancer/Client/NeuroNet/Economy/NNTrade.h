@@ -54,8 +54,8 @@ enum NNTradePanel
 class CNNTrade : public CWinControl, public CEventHandler
 {
 public:
-    // FUN_004bfb60 -- every member below 0 (+0x42c = -1); +0x394, +0x3e4, +0x438 and +0x43c are
-    // not written (the port sets +0x438 and +0x43c to null).
+    // FUN_004bfb60 -- every member below 0 (+0x42c = -1); +0x438 and +0x43c are not written
+    // (the port sets them to null).
     CNNTrade();
     // FUN_004bfd40 -- the three lists through their deleting destructors.
     ~CNNTrade() override;
@@ -102,12 +102,13 @@ public:
     void ShowInfoCard(CTradeEquipList* list, unsigned char show);
 
 private:
-    CTradeEquipList* m_TargetList;       // +0x330 "hp_target_inventory_list" (5 rows, card, no hl)
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    CTradeEquipList* m_TargetList;      // +0x330 "hp_target_inventory_list" (5 rows, card, no hl)
     CTradeEquipList* m_CenterList;       // +0x334 "hp_center_inventory_list" (5 rows, no card, hl)
     CTradeEquipList* m_PlayerList;       // +0x338 "hp_player_inventory_list" (5 rows, card, hl)
     CTradeEquipListLine* m_QuantityLine; // +0x33c the item row of the quantity panel (no owner)
     CWinControl* m_TradeClose;            // +0x340 "m_TradeClose" -- TRADE_closeinterfacex, hp_tradecancel
-    unsigned m_Field344;                 // +0x344 ctor 0 (FUN_004bfb60); no other access in 004bfb60..004c3908
+    // The original has a dword here (+0x344) that the constructor zeroes; nothing reads it.
     CWinControl* m_QuantityTitle;         // +0x348 "QuantTitTxt"
     CScrollControl* m_QuantityBar;        // +0x34c "QuantScrollBar"
     CWinControl* m_QuantityFrame;         // +0x350 "QuantFrame"
@@ -127,14 +128,14 @@ private:
     CWinControl* m_TargetCardTitle;       // +0x388 "TICTitle"
     CRichTextWin* m_TargetCardInfo;       // +0x38c "TICInfo"
     int m_Mode;                          // +0x390
-    unsigned m_Field394;                 // +0x394 never accessed in 004bfb60..004c3908 (not even by the ctor)
+    // The original has a dword here (+0x394) that nothing writes or reads.
     CWinControl* m_PlayerName;            // +0x398 "m_PlayerName"
     CWinControl* m_TargetName;            // +0x39c "m_TargetName"
     CWinControl* m_TitleFrame;            // +0x3a0 "m_TitleFrame"
     CWinControl* m_TitleArrow;            // +0x3a4 "m_TitleArrow"
     CWinControl* m_TitleText;             // +0x3a8 "m_TitleText"
-    unsigned m_Field3ac;                 // +0x3ac ctor 0 (FUN_004bfb60); no other access
-    unsigned m_Field3b0;                 // +0x3b0 ctor 0 (FUN_004bfb60); no other access
+    // The original has two dwords here (+0x3ac, +0x3b0) that the constructor zeroes; nothing
+    // reads them.
     CWinControl* m_PlayerCargoText;       // +0x3b4 "m_PlayerCargoText"
     CNNStaticControl* m_PlayerCargoFull;  // +0x3b8 "PlayerCargoBarFull" -- TRADE_cargofull
     CWinControl* m_PlayerCargoEmpty;      // +0x3bc second "PlayerCargoBarFull" -- TRADE_cargoempty
@@ -146,7 +147,8 @@ private:
     CWinControl* m_TargetCargoText;       // +0x3d8 "m_TargetCargoText"
     CNNStaticControl* m_TargetCargoFull;  // +0x3dc "TargetCargoBarFull" -- TRADE_cargofull
     CWinControl* m_TargetCargoEmpty;      // +0x3e0 second "TargetCargoBarFull" -- TRADE_cargoempty
-    unsigned m_Field3e4;                 // +0x3e4 never accessed: alignment gap before the double at +0x3e8
+    // The original has a dword here (+0x3e4), the alignment gap before the double; nothing
+    // writes or reads it.
     double m_TargetCargoUsed;            // +0x3e8
     double m_TargetHoldSize;             // +0x3f0
     int m_TargetNanobots;                // +0x3f8
@@ -157,8 +159,8 @@ private:
     int m_BatteriesOffered;              // +0x40c
     CNNTextControl* m_PlayerAcceptedText; // +0x410 "m_PlayerAcceptedText"
     CNNTextControl* m_TargetAcceptedText; // +0x414 "m_TargetAcceptedText"
-    unsigned char m_Byte418;             // +0x418 ctor 0 (FUN_004bfb60); no other access
-    unsigned char m_Byte419;             // +0x419 ctor 0 (FUN_004bfb60); no other access
+    // The original has two bytes here (+0x418, +0x419) that the constructor zeroes; nothing
+    // reads them.
     CWinControl* m_AcceptTradeFrame;      // +0x41c "m_AcceptTradeFrame"
     CWinControl* m_AcceptTradeText;       // +0x420 "m_AcceptTradeText"
     CTradeEquipListLine* m_SelectedLine; // +0x424 the row the quantity panel was opened from

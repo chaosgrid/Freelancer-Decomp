@@ -24,7 +24,8 @@
 // video window whose material "MV_vidmaterial" gets the item's logo texture swapped in, and a
 // ticker scrolling the flagged headlines and the base's commodity prices.
 //
-// Layout: retail's -- no member is a std container, so every offset is retail's.
+// Layout: retail's -- no member is a std container -- except that the port leaves out the unused
+// members noted below.
 
 #include "Interface/EventHandler.h"
 #include "Common/Graphics/SwappedMaterial.h"
@@ -70,6 +71,7 @@ public:
     bool OnEvent(unsigned msgID) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     Vector m_BasePosition;               // +0x330 {0, -0.1, -1.498}, set by Create
     ResultCallback m_ResultCallback;      // +0x33c
     void* m_ResultContext;                 // +0x340
@@ -84,15 +86,15 @@ private:
     char* m_VideoTexture;                  // +0x560 malloc_strcpy of the swapped-in texture name
     SwappedMaterial m_VideoMaterial;      // +0x564 "MV_vidmaterial"
     int m_ScrollOffset;                    // +0x578 first item in row 0
-    int Field_0x57c;                     // +0x57c zeroed by the ctor, LoadNews, Create and
-                                         //        SetProperty 0x26, never read
+    // The original has an int here (+0x57c) that the constructor, LoadNews(), Create() and
+    // SetProperty 0x26 zero; nothing reads it.
     int m_Selected;                        // +0x580 item index, -1 none
     NewsBroadcastProperties* m_News;       // +0x584 new[] sorted copy of the bucket
     int m_NewsCount;                       // +0x588
     char const** m_IconPaths;              // +0x58c 7 mesh paths (operator_new(0x1c))
     unsigned m_IconPathCount;              // +0x590 7
     int m_IconIDs[7];                      // +0x594 the icons' tooltip ids
-    unsigned Field_0x5b0;                // +0x5b0 not written or read by this class
+    // The original has a dword here (+0x5b0) that nothing writes or reads.
     CNNButtonControl* m_CloseButton;        // +0x5b4 "NewsCloseButton"
     CNNTextControl* m_Ticker;               // +0x5b8 "NewsTicker"
     CNNStaticControl* m_HeadlineIcons[5];   // +0x5bc "NewsHeadlineIcon%d"
@@ -103,9 +105,9 @@ private:
     CUIScroll* m_Scroll;                    // +0x648 "NewsHeadlineScroll"
     CNNTextControl* m_StoryHeadline;        // +0x64c "NewsStoryHeadline"
     CRichTextWin* m_StoryText;              // +0x650 "NewsStoryText"
-    unsigned Field_0x654;                // +0x654 not written or read by this class
+    // The original has a dword here (+0x654) that nothing writes or reads.
     CNNStaticControl* m_StoryIcon;          // +0x658 "NewsStoryIcon"
-    unsigned Field_0x65c;                // +0x65c not written or read by this class
+    // The original has a dword here (+0x65c) that nothing writes or reads.
     int m_Hovered;                         // +0x660 item index under the mouse, -1 none
     int m_Clicked;                         // +0x664 row last clicked, -1 none
     IDString m_OpenSound;                 // +0x668 "news_vendor_open"
@@ -148,17 +150,4 @@ struct CNNNews::LayoutCheck
     static_assert(offsetof(CNNNews, m_MaterialGroup) == 0x55c, "NN_News +0x55c");
     static_assert(offsetof(CNNNews, m_VideoMaterial) == 0x564, "NN_News +0x564");
     static_assert(offsetof(CNNNews, m_ScrollOffset) == 0x578, "NN_News +0x578");
-    static_assert(offsetof(CNNNews, m_News) == 0x584, "NN_News +0x584");
-    static_assert(offsetof(CNNNews, m_IconIDs) == 0x594, "NN_News +0x594");
-    static_assert(offsetof(CNNNews, m_CloseButton) == 0x5b4, "NN_News +0x5b4");
-    static_assert(offsetof(CNNNews, m_HeadlineIcons) == 0x5bc, "NN_News +0x5bc");
-    static_assert(offsetof(CNNNews, m_IconFrames) == 0x5d0, "NN_News +0x5d0");
-    static_assert(offsetof(CNNNews, m_HeadlineBoxes) == 0x5e4, "NN_News +0x5e4");
-    static_assert(offsetof(CNNNews, m_Headlines) == 0x5f8, "NN_News +0x5f8");
-    static_assert(offsetof(CNNNews, m_HeadlinePositions) == 0x60c, "NN_News +0x60c");
-    static_assert(offsetof(CNNNews, m_Scroll) == 0x648, "NN_News +0x648");
-    static_assert(offsetof(CNNNews, m_Hovered) == 0x660, "NN_News +0x660");
-    static_assert(offsetof(CNNNews, m_OpenSound) == 0x668, "NN_News +0x668");
-    static_assert(offsetof(CNNNews, m_Background) == 0x670, "NN_News +0x670");
 };
-static_assert(sizeof(CNNNews) == 0x674, "retail NN_News is 0x674 bytes (operator_new 0x004a6038)");

@@ -20,7 +20,6 @@ CTextWin::CTextWin()
     // Inlined into every derived ctor in retail.
     m_ColorIdle = 0;
     m_ColorPulse = 0;
-    m_ColorD4 = 0;
     m_BackgroundColor = 0;
     m_ColorInactive = 0;
 }
@@ -125,10 +124,7 @@ void CTextWin::SetText(wchar_t const* newText)
 void CTextWin::InitTextDefaults()
 {
     // FUN_005a1c50.
-    m_FlagE0 = 0;
-    m_FlagE3 = 0;
     m_DrawBackground = 0;
-    m_FlagE2 = 1;
     m_Enabled = 1;
     m_HorizontalAlign = FONT_ALIGN_START;
     m_TextScale = 0.002f; // DAT_005e5f88

@@ -126,13 +126,15 @@ public:
     bool IsTargetTradeLaneDisrupted();
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CWinControl* m_Buttons[4];              // +0x36c "ManeuverButton0..3"
     std::vector<HUDManeuver> m_Maneuvers; // +0x37c (VC6: +0x380 first, +0x384 last, +0x388 end)
     FormationRequestState m_FormationState; // +0x38c
     BaseWatcher m_FormationTarget;         // +0x390
-    float m_Field398[3];                   // +0x398 ctor {0.039, 0.039, 0}; not read here
-    int m_Field3a4;                        // +0x3a4 ctor / ActivateManeuver -1; not read here
-    int m_Field3a8;                        // +0x3a8 ctor / ActivateManeuver -1; not read here
+    // The original has three floats here (+0x398) that the constructor sets to
+    // {0.039f, 0.039f, 0.0f}; nothing reads them.
+    // The original has two ints here (+0x3a4, +0x3a8) that the constructor and
+    // ActivateManeuver() set to -1; nothing reads them.
     float m_TrailDistance;                 // +0x3ac 100; commands 0x81 / 0x82 in [20, 2000]
     float m_TrailField14;                  // +0x3b0 0; DirectiveTrailOp +0x14
     int m_FrameButtonCount;                // +0x3b4 SetFrameButtonCount's last count
@@ -140,9 +142,9 @@ private:
     CWinControl* m_Tab;                     // +0x3bc "ManeuverTab"
     int m_TabMeshReset;                   // +0x3c0 1 once the tab carries CITY_maneuvertab1
     CWinControl* m_CruiseButton;            // +0x3c4 "ManeuverCruiseButton"
-    int m_Field3c8;                        // +0x3c8 ctor 0x13; not read here
-    unsigned char m_Byte3cc;               // +0x3cc ctor 0; not read here
-    unsigned char m_Byte3cd;               // +0x3cd ctor 0; not read here
+    // The original has an int here (+0x3c8) that the constructor sets to 0x13; nothing reads it.
+    // The original has two bytes here (+0x3cc, +0x3cd) that the constructor zeroes; nothing reads
+    // them.
     Vector m_FrameHalfExtents;             // +0x3d0
     Vector m_TabHalfExtents;               // +0x3dc
     float m_ThrottleRate;                  // +0x3e8 commands 0x43 / 0x44: +1 / -1 / 0

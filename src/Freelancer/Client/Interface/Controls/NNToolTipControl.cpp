@@ -314,13 +314,11 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     m_Hover.HalfExtents[2] = info->HalfExtents[2];
     m_Hover.Live = info->Live;
 
-    // 0x004bd8dc..0x004bd949: three byte-built colour dwords into +0xd8 / +0xd4 / +0xcc, the
-    // two flag bytes +0xe1 / +0xe0 = 1 and the text scale +0xb0.
+    // 0x004bd8dc..0x004bd949: byte-built colour dwords into +0xd8 / +0xcc, the flag byte
+    // +0xe1 = 1 and the text scale +0xb0.
     m_BackgroundColor = 0xFF706143; // bytes 43 61 70 ff
-    m_ColorD4 = 0x19e0c387; // bytes 87 c3 e0 19
     m_ColorIdle = 0xFFFFF7B9; // bytes b9 f7 ff ff
     m_TextScale = 0.0011f;
-    m_FlagE0 = 1;
     m_DrawBackground = 1;
 
     wchar_t scratch[0x100];

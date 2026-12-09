@@ -84,8 +84,6 @@ CNNTextControl::CNNTextControl()
     m_Justification = FONT_ALIGN_START;
     // DAT_00679bb0 at full alpha.
     m_TextColour = (g_NNPaletteCyan & 0x00ffffffUL) | 0xff000000UL;
-    m_Field338 = -1;
-    m_Field33c = -1;
     m_LineCount = 0;
     TrimFromBits(&m_TrimLeft, 0);
     TrimFromBits(&m_TrimRight, 0);
@@ -800,8 +798,7 @@ intptr_t CNNTextControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case TEXT_PROP_GET_LINE_COUNT:
         return m_LineCount;
     case TEXT_PROP_UNKNOWN_22:
-        m_Field33c = (int)b;
-        m_Field338 = (int)a;
+        // The original keeps B and A in two ints that nothing reads.
         return 0;
     case TEXT_PROP_TRIM:
         TrimFromBits(&m_TrimLeft, a);

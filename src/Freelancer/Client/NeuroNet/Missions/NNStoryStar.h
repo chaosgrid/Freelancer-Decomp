@@ -143,8 +143,9 @@ public:
     void LoadAutosave();
 
 private:
-    int Field_0x32c;                // +0x32c -- never written or read by this class
-    CWinControl* m_CloseButton;        // +0x330 "StoryStarCloseButton"
+    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
+    // The original has an int here (+0x32c) that nothing writes or reads.
+    CWinControl* m_CloseButton;       // +0x330 "StoryStarCloseButton"
     CRichTextWin* m_HistoryText;       // +0x334 "StoryStarHistoryText"
     int m_HistoryShownCount;          // +0x338 -- DAT_00672338 when the text was built
     CWinControl* m_LoadAutosaveButton; // +0x33c
