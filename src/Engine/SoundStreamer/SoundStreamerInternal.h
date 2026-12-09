@@ -11,7 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "SoundStreamer/SoundStreamer.h"
-#include "SoundManager/AcmMp3Driver.h"   // RiffDwordChunk, AcmDriverSearch
+#include "SoundManager/AcmMp3Driver.h"
 #include "SDK/DSound8.h"
 #include <mmreg.h>
 #include <msacm.h>
@@ -23,11 +23,10 @@ static const unsigned long REGISTER_PRIORITY = 0x40000000;
 
 static const char g_ComponentName[] = "SoundStreamer";
 
-// .data:06efe070: __FILE__ of the StreamingSound handle code.
+// __FILE__ of the StreamingSound handle code.
 static const char g_SourcePath[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\NewStream.cpp";
-// .data:06efe320: __FILE__ of the streamer object code (device init 06ef2e00, CreateStream
-// 06ef3060).
+// __FILE__ of the streamer object code (device start-up, CreateStream).
 static const char g_StreamerSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundStreamer\\SoundStreamer.cpp";
 
@@ -63,8 +62,7 @@ private:
     CSoundStreamer* m_Self;
 };
 
-// Slots 0-2 are CDacomComponentFactory's (retail LAB_06ef3b80 QueryInterface).
-// Retail size 0xc.
+// QueryInterface, AddRef and Release are CDacomComponentFactory's.
 class CSoundStreamerFactory final : public CDacomComponentFactory
 {
 public:
@@ -93,7 +91,8 @@ enum StreamerThreadFlag
     STREAMER_THREAD_STOP = 0x80,    // stop request from the destructor
 };
 
-// Heap handle — retail StreamingSound 0x110 (FUN_06ef1200 / FUN_06ef13d0).
+// The heap handle of one stream that IStreamer2 hands out: file, ACM decoder and DirectSound
+// buffer.
 struct StreamingSound
 {
     unsigned long GetState() const { return m_State; }
@@ -115,12 +114,12 @@ private:
     unsigned long m_MappedSize;        // +0x20
     unsigned long m_ReadCursor;        // +0x24
     HACMSTREAM m_AcmStream;            // +0x28
-    ACMSTREAMHEADER m_AcmHeader;       // +0x2C size 0x54 → +0x80
+    ACMSTREAMHEADER m_AcmHeader;       // +0x2C size 0x54, up to +0x80
     unsigned long m_State;             // +0x80
     unsigned char m_BufferReady;      // +0x84
     unsigned char m_Loop;             // +0x85
     unsigned char m_WantPlay;         // +0x86
-    unsigned char m_OwnedMap;         // +0x87 retail owned-map flag; port uses FS view
+    unsigned char m_OwnedMap;         // +0x87 the original's owned-map flag; here the file system's view is used
     long m_Volume;                     // +0x88
     long m_Pan;                        // +0x8C
     unsigned long m_FactSamples;       // +0x90
@@ -153,18 +152,18 @@ private:
     unsigned long m_BytesPerSec;       // +0xF0
     unsigned long m_DrainStartCursor;  // +0xF4 play cursor at EOF
     unsigned long m_DrainEndCursor;    // +0xF8 write cursor at EOF; -1 = not armed
-    unsigned long m_SilenceBytes;      // +0xFC FUN_06ef1ee0 remaining silence
+    unsigned long m_SilenceBytes;      // +0xFC silence still to write (SilenceLocked)
     void* m_LockPtr1;                  // +0x100
     unsigned long m_LockBytes1;        // +0x104
     void* m_LockPtr2;                  // +0x108
     unsigned long m_LockBytes2;        // +0x10C
 
 public:
-    // Retail StreamingSound members (thiscall, this = the stream). Defined in StreamingSound.cpp.
+    // Defined in StreamingSound.cpp.
     void Construct(const char* name, IDAComponent* fs);          // The constructor body
     bool LoadWav(IDirectSound* directSound, float gain);
     bool OpenAcmStream();
-    void ReleaseResources(); // FUN_06ef1120 and the member destructors 06ef3910 / 3ea0 / 3ec0
+    void ReleaseResources(); // the destructor body with the member destructors
     void Stop();
     void Start();
     void SetVolume(long value);
@@ -189,14 +188,15 @@ public:
     void Fill(unsigned long want);
     void PrefillAndPlay();
     unsigned char Pump();
-    // Pieces retail inlines into the members named.
-    unsigned long PcmFrameBytes();          // in FUN_06ef22d0 and FUN_06ef2190
-    unsigned char DecodeHeapExhausted();    // in FUN_06ef2090 and FUN_06ef1b70
-    void OpenNestedWavFile();               // in FUN_06ef1560
-    unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FUN_06ef24f0
+    // Helpers of the members named.
+    unsigned long PcmFrameBytes();          // used by TrimEncoderDelay and AcmConvertBlock
+    unsigned char DecodeHeapExhausted();    // used by AdvanceSourceOrDrain and Pump
+    void OpenNestedWavFile();               // used by LoadWav
+    unsigned long CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2); // twice in FillAcmBlock
 };
 
-// Retail size 0x7c (port 0x78).
+// The streamer: IStreamer2 and the aggregate facet; owns the worker thread and the active and
+// pending stream lists.
 class CSoundStreamer final : public IStreamer2, public IAggregateComponent
 {
 public:
@@ -233,12 +233,11 @@ private:
     IDirectSound* m_DirectSound;
     HWND m_Window;
     unsigned long m_Extra;
-    // Retail has a dword at +0x14 that Initialize zeroes and nothing reads; the port leaves it
-    // out, so the members below sit 4 lower than in retail.
+    // The original has a dword here that Initialize zeroes; nothing reads it.
     float m_Gain;
     unsigned char m_CoInitialized;
     CRITICAL_SECTION m_Lock;
-    unsigned long m_ActiveCookie;   // +0x34 (retail +0x38) VC6 vector cookie
+    unsigned long m_ActiveCookie;   // vector allocator slot
     StreamingSound** m_ActiveBegin;
     StreamingSound** m_ActiveEnd;
     StreamingSound** m_ActiveCap;
@@ -249,7 +248,7 @@ private:
     unsigned long Reserved58;
     unsigned long Reserved5C;
     HANDLE m_WorkerThread;
-    unsigned long m_ThreadFlags;    // +0x60 (retail +0x64) bit0 started, bit1 exited, bit7 stop
+    unsigned long m_ThreadFlags;    // StreamerThreadFlag bits
     HANDLE m_WakeEvent;
     IDAComponent* m_Controlling;
     CStreamerInner m_Inner;

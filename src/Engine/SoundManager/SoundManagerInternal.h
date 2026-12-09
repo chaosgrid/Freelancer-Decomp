@@ -11,7 +11,7 @@
 #include "DACOM/DACOM.h"
 #include "DACOM/DacomComponentFactory.h"
 #include "SoundManager/SoundManager.h"
-#include "SoundManager/AcmMp3Driver.h"   // RiffDwordChunk, AcmDriverSearch
+#include "SoundManager/AcmMp3Driver.h"
 #include "LuaProfile/LuaProfile.h"
 #include "SDK/DSound8.h"
 #include <mmreg.h>
@@ -24,14 +24,14 @@ static const unsigned long REGISTER_PRIORITY = 0x40000000;
 static const char g_ComponentName[] = "SoundManager";
 
 
-// s_C:\work\... at .data:06eea070 (21 FDUMP sites in SoundMan.cpp code).
+// The original's source path, which the FDUMP messages report.
 static const char g_SourcePath[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\SoundManager\\SoundMan.cpp";
-// .data:06eeadd4 - the statically linked WavLib (FDUMP sites 06ee867d, 8812, 883f, 88f8).
+// The source path of the statically linked WavLib.
 static const char g_WavLibSource[] =
     "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\WavLib\\wavlib.cpp";
 
-// Retail DAT_06ee91cc / 06ee91bc / 06ee91ac — last word E5 60, not SDK A7 70.
+// The original's values: the IIDs end in E5 60 where the DirectSound SDK has A7 70.
 static const GUID CLSID_DIRECT_SOUND = {
     0x47D4D946, 0x62E8, 0x11CF, {0x93, 0xBC, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 static const GUID IID_DIRECT_SOUND_RETAIL = {
@@ -40,7 +40,7 @@ static const GUID IID_DIRECT_SOUND3D_LISTENER_RETAIL = {
     0x279AFA84, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
 static const GUID IID_DIRECT_SOUND3D_BUFFER_RETAIL = {
     0x279AFA86, 0x4981, 0x11CE, {0xA5, 0x21, 0x00, 0x20, 0xAF, 0x0B, 0xE5, 0x60}};
-// DAT_06ee918c — IID_IDirectSoundNotify (FUN_06ee1a40 QI).
+// IID_IDirectSoundNotify (SetupInstanceNotify).
 static const GUID IID_DIRECT_SOUND_NOTIFY = {
     0xB0210783, 0x89CD, 0x11D0, {0xAF, 0x08, 0x00, 0xA0, 0xC9, 0x25, 0xCD, 0x16}};
 
@@ -52,23 +52,24 @@ static const GUID DS_PROP_SET_EAX20_LISTENER = {
 static const GUID DS_PROP_SET_EAX20_BUFFER = {
     0x4A4E6FC1, 0xC341, 0x11D1, {0xB7, 0x3A, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00}};
 
-// The PCM descriptor ISoundManager::CreateArchetypeFromSource reads (LAB_06ee2dc0) and hands
-// to CSoundArchetype::FillFromPcm. +0x10 is not read; nothing past +0x1C is.
+// The PCM descriptor ISoundManager::CreateArchetypeFromSource reads and hands to
+// CSoundArchetype::FillFromPcm. Field_0x10 is not read; nothing past Samples is.
 struct SoundPcmSource
 {
-    unsigned short Format[4];   // +0x00 FillFromPcm's Fmt8: channels, bytes per sample, rate,
-                                //       block align
+    // FillFromPcm's fmt8: channels, bytes per sample, rate, block align.
+    unsigned short Format[4];
     unsigned long LoopStart;
     unsigned long LoopEnd;
-    unsigned long Field_0x10;   // +0x10 not read by CreateArchetypeFromSource (LAB_06ee2dc0)
+    unsigned long Field_0x10;   // not read by CreateArchetypeFromSource
     unsigned long ByteCount;
     void* Samples;
 };
 
-// Nested vtbl @ object +0x08 — not in the aggregator QI table. Slot 3 binds IProfileParser.
+// The parser-bind facet; not in the aggregator's interface table. BindParser binds
+// IProfileParser.
 struct ISoundManagerParserBind : IDAComponent
 {
-    virtual Genresult DACOM_API BindParser() = 0; // +0x0C LAB_06ee56f0
+    virtual Genresult DACOM_API BindParser() = 0;
 };
 
 class CSoundArchetype final : public ISoundArchetype
@@ -94,8 +95,8 @@ public:
     Genresult FillFromPcm(const unsigned short* fmt8, unsigned long byteCount,
                           unsigned long loopStart, unsigned long loopEnd, const void* samples,
                           IDirectSound* directSound, unsigned long inFlags);
-    // Retail FUN_06ee1240: the caller opens the file as an IFileSystem and this reads the
-    // RIFF straight out of its mapping (WavLib FUN_06ee8960). No path is involved.
+    // The caller opens the file as an IFileSystem and this reads the RIFF straight out of its
+    // mapping (WavLibLoad). No path is involved.
     Genresult FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
                           unsigned long inFlags);
 
@@ -147,8 +148,8 @@ enum KsPropertySupport
     KS_PROPERTY_SUPPORT_SET = 0x2,
 };
 
-// Instance list node 0x60 (FUN_06ee7d50). Payload starts at +8.
-// Retail size 0x60.
+// A node of the global and the pending instance list: the two links, then the payload of one
+// playing sound.
 struct SoundInstanceNode
 {
     SoundInstanceNode* Next;
@@ -156,21 +157,21 @@ struct SoundInstanceNode
     ISoundSource* PlayKey;
     IDirectSoundBuffer* Buffer;
     IDirectSound3DBuffer* Buffer3d;
-    HANDLE NotifyEvent;            // +0x14 payload+0x0C (FUN_06ee1a40)
-    unsigned long LoopStartBytes;  // +0x18 payload+0x10
-    unsigned long LoopEndBytes;    // +0x1C payload+0x14 notify offset / loop-end bytes
-    unsigned long CapsFlags;       // +0x20 → Status +8 via node+0x28
+    HANDLE NotifyEvent;            // armed by SetupInstanceNotify
+    unsigned long LoopStartBytes;
+    unsigned long LoopEndBytes;    // notify offset / loop-end bytes
+    unsigned long CapsFlags;       // the node's index in the attached list, set by MixerTick
     unsigned long StatusFlags;
     unsigned long DsCapsFlags;
-    float DistSq;                  // +0x2C payload +0x24
+    float DistSq;
     float MaxDistance;
     float MaxDistSq;
     float MinDistance;
     float MinDistSq;
     Vector Position;
-    Vector Direction;               // +0x4C listener→source (payload +0x44)
-    unsigned char Is3DCache;      // +0x58 payload+0x50
-    unsigned long LastStartTick;   // +0x5C payload+0x54
+    Vector Direction;               // listener -> source
+    unsigned char Is3DCache;
+    unsigned long LastStartTick;
 };
 
 struct AttachedNode
@@ -203,9 +204,7 @@ private:
     CSoundManager* m_Self;
 };
 
-// QueryInterface LAB_06ee8290 (no null checks), AddRef and Release are
-// CDacomComponentFactory's.
-// Retail size 0xc.
+// QueryInterface (no null checks), AddRef and Release are CDacomComponentFactory's.
 class CSoundManagerFactory final : public CDacomComponentFactory
 {
 public:
@@ -292,7 +291,7 @@ public:
 
     void BindOuter(AggregatedComponentDesc* desc);
     Genresult CreateDirectSound();
-    void DumpDeviceNotices();      // FUN_06ee5b20
+    void DumpDeviceNotices();
     void ApplyListener();
     void ReleaseCom();
     CSoundArchetype* LookupArchetype(int id);
@@ -310,7 +309,7 @@ public:
     unsigned char MixerAllowCreate(ISoundSource* playKey);
     unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed);
     void LinkPendingInstance(SoundInstanceNode* node);
-    void SplicePendingInstances();                               // FUN_06ee7c70
+    void SplicePendingInstances();
     unsigned char MixerSetStartOffset(SoundInstanceNode* node);
     void ApplyListenerFromSource(ISoundListenerPose* pose);
     unsigned char OneShotAlreadyExpired(ISoundSource* playKey);
@@ -335,10 +334,10 @@ private:
     unsigned long m_SavedEaxDecay;    // +0x70 cached EAX decay bits for restore
     unsigned long m_SavedEaxDamp;     // +0x74 cached EAX damping bits for restore
     float m_ReverbMix;                // +0x78
-    unsigned long m_Ds3DAlgGUID0;     // +0x7C DS3DALG GUID dword0 (ctor DAT_06ee95e4 = 0)
-    unsigned long m_Ds3DAlgGUID1;     // +0x80 DAT_06ee95e8
-    unsigned long m_Ds3DAlgGUID2;     // +0x84 DAT_06ee95ec
-    unsigned long m_Ds3DAlgGUID3;     // +0x88 DAT_06ee95f0
+    unsigned long m_Ds3DAlgGUID0;     // +0x7C DS3DALG GUID dword 0
+    unsigned long m_Ds3DAlgGUID1;     // +0x80
+    unsigned long m_Ds3DAlgGUID2;     // +0x84
+    unsigned long m_Ds3DAlgGUID3;     // +0x88
     unsigned long m_Flags;            // +0x8C
     unsigned long m_CapsFlags;        // +0x90
     unsigned long m_FreeHw3DBuffers;  // +0x94 DSCAPS::dwFreeHw3DAllBuffers
@@ -348,39 +347,36 @@ private:
     int m_CoordScale;                 // +0xA4
     Vector m_Front;                    // +0xA8
     Vector m_Up;                       // +0xB4
-    // Retail has a third Vector at +0xC0..+0xCB here that only its ctor writes (zeros, 06ee1d49)
-    // and nothing reads; the port leaves it out, so every member below sits 0xC lower than in
-    // retail.
-    Vector m_Position;                 // +0xC0 (retail +0xCC)
-    Vector m_Velocity;                 // +0xCC (retail +0xD8)
-    float m_DistanceFactor;           // +0xD8 (retail +0xE4)
-    float m_DopplerFactor;            // +0xDC (retail +0xE8)
-    float m_RolloffFactor;            // +0xE0 (retail +0xEC)
-    float m_Max3DPan;                 // +0xE4 (retail +0xF0)
-    HWND m_Window;                    // +0xE8 (retail +0xF4) not written by FUN_06ee1b40
-    ArchMapEntry* m_ArchEntries;     // +0xEC (retail +0xF8, FUN_06ee7620 std::map)
-    unsigned long m_ArchCount;        // +0xF0 (retail +0xFC)
-    unsigned long m_ArchCap;          // +0xF4 (retail +0x100)
-    unsigned char m_ArchEmpty;       // +0xF8 (retail +0x104)
-    // +0xFC the _Size of retail's map (retail +0xF8..+0x10B, the size at +0x108, read by
-    // DestroyAllArchetypes 06ee485e); the port's array above keeps its own count in m_ArchCount
-    // and does not use it.
+    // The original has a third Vector here that only its constructor writes (zeros); nothing
+    // reads it.
+    Vector m_Position;                 // +0xC0
+    Vector m_Velocity;                 // +0xCC
+    float m_DistanceFactor;           // +0xD8
+    float m_DopplerFactor;            // +0xDC
+    float m_RolloffFactor;            // +0xE0
+    float m_Max3DPan;                 // +0xE4
+    HWND m_Window;                    // +0xE8 not written by the constructor
+    ArchMapEntry* m_ArchEntries;     // +0xEC the original keeps a std::map here
+    unsigned long m_ArchCount;        // +0xF0
+    unsigned long m_ArchCap;          // +0xF4
+    unsigned char m_ArchEmpty;       // +0xF8
+    // +0xFC the size field of the original's map; the array above keeps its own count in
+    // m_ArchCount and does not use it.
     unsigned long m_ArchMapSize;
-    AttachedNode* m_AttachedListAllocator; // +0x100 VC6 std::list allocator slot; retail passes
-                                          // its +0x10C as the list (FUN_06ee7d80 node size 0xC)
-    AttachedNode* m_AttachedSentinel;// +0x104 (retail +0x110)
-    unsigned long m_AttachedCount;    // +0x108 (retail +0x114)
-    SoundInstanceNode* m_InstanceListAllocator; // +0x10C (retail +0x118) likewise (FUN_06ee7d50 node size 0x60)
-    SoundInstanceNode* m_InstanceSentinel; // +0x110 (retail +0x11C)
-    unsigned long m_InstanceEmbeddedCount;  // +0x114 (retail +0x120) (play count is DAT_06eeaf08)
-    unsigned long m_NextArchID;       // +0x118 (retail +0x124)
-    IDirectSound3DListener* m_Listener; // +0x11C (retail +0x128)
-    IDirectSound* m_DirectSound;      // +0x120 (retail +0x12C)
-    IDirectSoundBuffer* m_Primary;    // +0x124 (retail +0x130)
-    IProfileParser* m_Parser;         // +0x128 (retail +0x134)
-    unsigned char m_CoInitialized;   // +0x12C (retail +0x138)
-    IDAComponent* m_Controlling;      // +0x130 (retail +0x13C)
-    CSoundInner m_Inner;              // +0x134 (retail +0x140)
+    AttachedNode* m_AttachedListAllocator; // +0x100 std::list allocator slot
+    AttachedNode* m_AttachedSentinel;// +0x104
+    unsigned long m_AttachedCount;    // +0x108
+    SoundInstanceNode* m_InstanceListAllocator; // +0x10C std::list allocator slot
+    SoundInstanceNode* m_InstanceSentinel; // +0x110
+    unsigned long m_InstanceEmbeddedCount;  // +0x114 (the play count is g_InstanceCount)
+    unsigned long m_NextArchID;       // +0x118
+    IDirectSound3DListener* m_Listener; // +0x11C
+    IDirectSound* m_DirectSound;      // +0x120
+    IDirectSoundBuffer* m_Primary;    // +0x124
+    IProfileParser* m_Parser;         // +0x128
+    unsigned char m_CoInitialized;   // +0x12C
+    IDAComponent* m_Controlling;      // +0x130
+    CSoundInner m_Inner;              // +0x134
 };
 
 struct CSoundManager::LayoutCheck
@@ -407,9 +403,9 @@ struct CSoundManager::LayoutCheck
     static_assert(sizeof(CSoundManager) == 0x140, "object is 0x140 (retail 0x14C)");
 };
 
-// One-slot sink WavLib hands the decoded sound to (slot 0, thiscall, RET 0xC). The only
-// implementation is FUN_06ee1240's stack object (vtable PTR_LAB_06ee9210, CArchetypeWavSink).
-// It is consumed while the file mapping (PCM) or the ACM output buffer is still live.
+// A one-method sink WavLib hands the decoded sound to. The only implementation is
+// CArchetypeWavSink, which CSoundArchetype::FillFromWav keeps on the stack. It is consumed
+// while the file mapping (PCM) or the ACM output buffer is still live.
 class CWavSink
 {
 public:
@@ -419,6 +415,6 @@ public:
 
 struct IFileSystem;
 
-// FUN_06ee8960 (WavLib.cpp): map the file through the file system, walk RIFF/WAVE and hand the
-// decoded sound to the sink. Returns the sink's result, 0 on any failure.
+// WavLib.cpp: map the file through the file system, walk RIFF/WAVE and hand the decoded sound
+// to the sink. Returns the sink's result, 0 on any failure.
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink);

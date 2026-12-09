@@ -21,18 +21,19 @@
 // Types and helpers local to this file.
 namespace
 {
-    // FDUMP sites inside the statically linked WavLib report wavlib.cpp (06eeadd4).
+    // FDUMP sites inside the statically linked WavLib report wavlib.cpp.
     void FdumpWavLib(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, g_WavLibSource, line, message);
     }
 
-    // ---- WavLib (statically linked into SoundManager.dll, 06ee8660..06ee8d4d) ----
+    // ---- WavLib (statically linked into SoundManager.dll) ----
 
     HACMDRIVER g_WavLibDriver = nullptr;
 
-    // FUN_06ee8d00 cdecl: enumerate for LongName (callback LAB_06ee8c60), then open whatever id
-    // the search left (still 0 when nothing matched - acmDriverOpen then fails).
+    // Enumerates the ACM drivers for longName, then opens whatever id the search left (still 0
+    // when nothing matched - acmDriverOpen then fails).
+    // Retail: 0x06ee8d00
     HACMDRIVER WavLibOpenAcmDriver(const char* longName)
     {
         AcmDriverSearch search;
@@ -46,8 +47,9 @@ namespace
         return driver;
     }
 
-    // FUN_06ee8660: unconditional (the caller FUN_06ee86c0 tests DAT_06eeaf7c first).
-    // The name is .data:06eeae38 - the "(advanced)" codec, same as SoundStreamer's.
+    // Unconditional; the caller WavLibAcmDecode tests g_WavLibDriver first. The codec is the
+    // "(advanced)" one, the same as SoundStreamer's.
+    // Retail: 0x06ee8660
     void WavLibInitAcmDriver()
     {
         g_WavLibDriver = WavLibOpenAcmDriver("Fraunhofer IIS MPEG Layer-3 Codec (advanced)");
@@ -55,9 +57,8 @@ namespace
             FdumpWavLib(FDUMP_ERROR, 0x20, "StreamingSound: missing MP3 codec?");
     }
 
-    // Stack object of FUN_06ee8960: {file system, map handle, view, mapped size, read cursor}.
-    // Its destructor FUN_06ee8c00 is the EH unwind action (LAB_06ee8f88) and is inlined on every
-    // normal exit as well.
+    // The mapping state WavLibLoad keeps on the stack: file system, map handle, view, mapped
+    // size, read cursor. The destructor closes the mapping on every exit, exceptions included.
     struct WavLibMap
     {
         IFileSystem* FileSystem;
@@ -71,7 +72,7 @@ namespace
         {
             if (Handle != -1 && FileSystem != nullptr)
             {
-                FileSystem->CloseFile((unsigned long)Handle); // +0x10
+                FileSystem->CloseFile((unsigned long)Handle);
                 Handle = -1;
             }
         }
@@ -98,7 +99,7 @@ namespace
             WavLibInitAcmDriver();
         ACMSTREAMHEADER header;
         memset(&header, 0, sizeof(header));
-        WAVEFORMATEX dst;                    // retail sets only the tag before the suggest
+        WAVEFORMATEX dst;                    // only the tag is set before the suggest
         dst.wFormatTag = WAVE_FORMAT_PCM;
         unsigned char ok = 0;
         HACMSTREAM acm = nullptr;
@@ -178,10 +179,11 @@ namespace
     }
 } // namespace
 
-// FUN_06ee8960: map the file through the caller's IFileSystem (+0x3C/+0x40/+0x28),
-// walk RIFF/WAVE, and hand fmt/data to the sink while the mapping is open. PCM goes to the
-// sink as is; anything else through FUN_06ee86c0. Returns the sink's result, 0 on any
-// failure. No path and no other file access.
+// Maps the file through the caller's IFileSystem (CreateMapping, MapFileView, GetSize), walks
+// RIFF/WAVE, and hands fmt/data to the sink while the mapping is open. PCM goes to the sink as
+// is; anything else through WavLibAcmDecode. Returns the sink's result, 0 on any failure. No
+// path and no other file access.
+// Retail: 0x06ee8960
 unsigned char WavLibLoad(IFileSystem* fileSystem, CWavSink* sink)
 {
     WavLibMap map;

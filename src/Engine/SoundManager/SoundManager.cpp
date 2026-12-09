@@ -28,11 +28,10 @@
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_06eeaf0c: initialised by every CSoundManager ctor, deleted by every dtor.
+    // Initialised by every CSoundManager constructor, deleted by every destructor.
     CRITICAL_SECTION g_InstanceLock;
-    // DAT_06eeaf00 global instance list (head DAT_06eeaf04, count DAT_06eeaf08). Retail builds the
-    // head node in the static initializer 06ee1740 at DLL load and registers 06ee17f0 through
-    // _onexit; InstanceListInit below does both.
+    // The global instance list. The original builds the head node in a static initializer at
+    // DLL load and registers the list teardown through _onexit; InstanceListInit below does both.
     SoundInstanceNode g_InstanceSentinel;
     unsigned long g_InstanceCount = 0;
     struct InstanceListInit
@@ -43,12 +42,12 @@ namespace
             g_InstanceSentinel.Prev = &g_InstanceSentinel;
             g_InstanceCount = 0;
         }
-        ~InstanceListInit(); // 06ee17f0, defined after ReleaseInstancePayload
+        ~InstanceListInit(); // defined after ReleaseInstancePayload
     };
     InstanceListInit g_InstanceListInit;
-    HANDLE g_MixerEvent = nullptr;   // DAT_06eeaf70: created in the ctor, closed in the dtor
+    HANDLE g_MixerEvent = nullptr;   // created in the constructor, closed in the destructor
     HANDLE g_NotifyThread = nullptr;
-    unsigned long g_MixerStopFlag = 0; // DAT_06eeaf74, set by FUN_06ee4900, read by FUN_06ee18e0
+    unsigned long g_MixerStopFlag = 0; // set by ShutdownDevice, read by NotifyThreadProc
 
     unsigned long g_AllowHwToSw = 0;
     unsigned long g_AllowSwToHw = 0;
@@ -58,12 +57,11 @@ namespace
     unsigned long g_Ds3DCreateFlags = DSBCAPS_LOCDEFER | DSBCAPS_CTRLVOLUME | DSBCAPS_CTRL3D;
 
     const char g_DefaultDeviceID[] = "{00000000-0000-0000-0000-000000000000}";
-    // s_0123456789truefalsynox.. at 06eea428 (36 chars + NUL); the trailing "OX+-" lets "0X1F"
-    // reach the hex branch.
+    // 36 characters; the trailing "OX+-" lets "0X1F" reach the hex branch.
     const char g_IntCharset[] = "0123456789truefalsynoxTRUEFALSYNOX+-";
     const char g_FloatCharset[] = "0123456789eE.+-";
 
-    // Retail DAT_06ee915c / 914c / 916c — last dword CA8AC24F, not SDK 4FACC94F.
+    // The original's values: the last four bytes differ from the DirectSound SDK's DS3DALG_* GUIDs.
     const GUID DS3D_ALG_HRTF_FULL = {
         0xC2413340, 0x1C1B, 0x11D2, {0x94, 0xF5, 0x00, 0xC0, 0x4F, 0xC2, 0x8A, 0xCA}};
     const GUID DS3D_ALG_HRTF_LIGHT = {
@@ -73,7 +71,7 @@ namespace
     const GUID DS3D_ALG_GUID_NULL = {0, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}};
 
     const unsigned long g_SpeakerTable[] = {
-        DSSPEAKER_MONO,                             // 0 unused by slot 7
+        DSSPEAKER_MONO,                             // 0 rejected by SetSpeakerConfig
         DSSPEAKER_HEADPHONE,                        // 1
         DSSPEAKER_STEREO,                           // 2
         DSSPEAKER_COMBINED(DSSPEAKER_STEREO, 5),    // 3
@@ -86,8 +84,8 @@ namespace
         7,                                          // 10 DSSPEAKER_7POINT1
     };
 
-    // Retail calls through the DACOM FDUMP import unconditionally; dacom initialises it
-    // statically to DefaultFdump.
+    // The original calls through the DACOM FDUMP hook unconditionally; DACOM sets it to its
+    // default handler at load.
     void Fdump(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, g_SourcePath, line, message);
@@ -100,7 +98,7 @@ namespace
               FormatFdumpText(buf, "SoundMgr:Couldn't create archetype %d.\n", archID));
     }
 
-    // Signed-char range tests, inlined three times in FUN_06ee6fd0.
+    // Signed-char range tests.
     bool IsGUIDHexDigit(char c)
     {
         return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
@@ -116,12 +114,13 @@ namespace
         return strtoul(field, nullptr, 16);
     }
 
-    // FUN_06ee6fd0 (sole caller StartupDevice, with +0x0D/+0x38). The default id DAT_06eea024
-    // zeroes the GUID. Otherwise: skip to '{' and one past it (past the NUL when there is none);
-    // strcpy the rest into a 0xC8-byte stack buffer that is never read again; three
-    // hex-run fields (Data1 dword, Data2/Data3 word); then Data4 as eight two-character
-    // strtoul pairs, the cursor skipping one extra character after the second pair. No
-    // validation and no guards, as retail.
+    // Only StartupDevice calls it, with m_DeviceIDString and m_DeviceGUID. The default id zeroes
+    // the GUID. Otherwise: skip to '{' and one past it (past the NUL when there is none);
+    // strcpy the rest into a 200-byte buffer that is never read again; three hex-run fields
+    // (Data1 dword, Data2/Data3 word); then Data4 as eight two-character strtoul pairs, the
+    // cursor skipping one extra character after the second pair. No validation and no guards,
+    // as in the original.
+    // Retail: 0x06ee6fd0
     void ParseGUIDString(const char* text, GUID* out)
     {
         if (strcmp(text, g_DefaultDeviceID) == 0)
@@ -164,19 +163,20 @@ namespace
         memcpy(out->Data4, data4, sizeof(data4));
     }
 
-    // Retail StartupDevice / FUN_06ee72f0 read every INI value through IProfileParser vtbl+0x20
+    // StartupDevice and ReadProfileInt read every INI value through IProfileParser::GetString
     // (section, key, buffer, 0x400) into one of four global scratch buffers, never cleared first:
-    // DAT_06eeafa0 (integers, also FUN_06ee72f0), DAT_06eeb3c0 (reverb floats), DAT_06eeb7e0
-    // (deviceID, 3D_SW_Algorithm) and DAT_06eebc00 (speakerConfiguration presence probe).
+    // integers (also ReadProfileInt), reverb floats, deviceID and 3D_SW_Algorithm, and the
+    // speakerConfiguration presence probe.
     char g_INIIntBuffer[0x420];
     char g_INIFloatBuffer[0x420];
     char g_INIStringBuffer[0x420];
     char g_INISpeakerBuffer[0x404];
 
-    // Inlined after every integer GetString (StartupDevice and FUN_06ee72f0): strspn against the
-    // 36-char set and cut there only when the span is non-zero; then "true"/"yes" -> 1 and "false"/"no" -> 0 (stricmp, one call each), an 'x' or 'X'
-    // anywhere -> strtoul(.., 0, 16), else atoi. The strspn(buf, "0123456789+-") retail runs just
-    // before atoi has its result discarded, so nothing is cut there.
+    // Applied after every integer GetString (StartupDevice and ReadProfileInt): strspn against the
+    // 36-char set and cut there only when the span is non-zero; then "true"/"yes" -> 1 and
+    // "false"/"no" -> 0 (stricmp, one call each), an 'x' or 'X' anywhere -> strtoul(.., 0, 16),
+    // else atoi. The original also runs strspn(buf, "0123456789+-") just before atoi and discards
+    // the result, so nothing is cut there.
     unsigned long ParseINIUnsigned(char* text)
     {
         const size_t span = strspn(text, g_IntCharset);
@@ -195,7 +195,7 @@ namespace
         return (unsigned long)MsvcrtAtoi(text);
     }
 
-    // Inlined after every float GetString; the charset is at 06eea3c4.
+    // Applied after every float GetString.
     float ParseINIFloat(char* text)
     {
         const size_t span = strspn(text, g_FloatCharset);
@@ -232,9 +232,9 @@ namespace
         }
     }
 
-    // StartupDevice's per-key prologue (inlined ten times): Local = 0; FUN_06ee74d0(&Local,
-    // cached parser [retail +0x134]) and, when that leaves nothing, Dacom QueryInterface for
-    // "1.11_IProfileParser" into Local. True when a parser is held.
+    // StartupDevice's per-key prologue: clear local, AssignComPtr(local, cached parser m_Parser)
+    // and, when that leaves nothing, Dacom QueryInterface for "1.11_IProfileParser" into local.
+    // True when a parser is held.
     bool AcquireParserLocal(ICOManager* dacom, IProfileParser* cached, IDAComponent** local)
     {
         *local = nullptr;
@@ -243,12 +243,13 @@ namespace
         return dacom->QueryInterface(Iids::g_ProfileParser, reinterpret_cast<void**>(local)) == GR_OK;
     }
 
-    // FUN_06ee72f0 cdecl (dacom, cached, section, key, default, out). Out may be null (then the
-    // value lives in the 'cached' argument slot). Parser acquisition as above; when no parser is
-    // obtained *Out is NOT written and its previous content is returned - StartupDevice passes one
-    // stack variable to every call and reads it back, so a failed acquisition keeps the previous
-    // key's value. Otherwise *Out = default, OpenSection(section, 3) (0 -> skip), GetString(key,
-    // DAT_06eeafa0, 0x400) (0 -> keep default), parse, CloseSection; Release the parser; return *Out.
+    // out may be null (then a local holds the value). Parser acquisition as above; when no parser
+    // is obtained *out is NOT written and its previous content is returned - StartupDevice passes
+    // one stack variable to every call and reads it back, so a failed acquisition keeps the
+    // previous key's value. Otherwise *out = default, OpenSection(section, 3) (0 -> skip),
+    // GetString(key, g_INIIntBuffer, 0x400) (0 -> keep default), parse, CloseSection; release the
+    // parser; return *out.
+    // Retail: 0x06ee72f0
     unsigned long ReadProfileInt(ICOManager* dacom, IProfileParser* cached, const char* section,
                                  const char* key, unsigned long defaultValue, unsigned long* out)
     {
@@ -302,7 +303,7 @@ namespace
     {
         if (g_DisplayExtraDebug == 0)
             return;
-        // The MixerTick sites call GetArchID on node+8 unguarded.
+        // The MixerTick callers do not test the play key.
         char text[0x2000];
         Fdump(FDUMP_NOTICE, line, FormatFdumpText(text, fmt, playKey->GetArchID()));
     }
@@ -314,16 +315,17 @@ namespace
         return 0;
     }
 
+    // Retail: 0x06ee7d80
     AttachedNode* MakeAttachedSentinel()
     {
-        // FUN_06ee7d80 head node (0xC); retail stores the self-links into the result unchecked.
+        // The self-links are stored without a null test, as in the original.
         AttachedNode* node = static_cast<AttachedNode*>(calloc(1, sizeof(AttachedNode)));
         node->Next = node;
         node->Prev = node;
         return node;
     }
 
-    // Stack object of FUN_06ee1240 (vtable PTR_LAB_06ee9210).
+    // The WAV sink CSoundArchetype::FillFromWav keeps on the stack.
     class CArchetypeWavSink final : public CWavSink
     {
     public:
@@ -352,10 +354,8 @@ namespace
         }
     };
 
-    // Inlined in FUN_06ee64c0: the 0x5F3759DF inverse square root, times x. The products stay
-    // on the x87 stack until the final store; the port is x87 too (/arch:IA32), and its double
-    // locals are exact spills of those register values, so the single float rounding point is
-    // the same.
+    // Used by MixerApplyInstance: the 0x5F3759DF inverse square root, times x. The products are
+    // kept in double (x87, /arch:IA32) and rounded to float once at the end.
     float QuakeDistance(float distSq)
     {
         long bits = *reinterpret_cast<long*>(&distSq);
@@ -367,9 +367,10 @@ namespace
         return (float)((((double)1.5f - half) * YD) * XD);
     }
 
-    // Inlined in FUN_06ee64c0, only when DistSq > minDistSq:
-    // 10 * log10(Min / (Min + Rolloff * (Dist * DistanceFactor - Min))) + ClientAtten. Kept as
-    // x87 code because FYL2X is not bit-identical to the CRT log10. No guard on the log argument.
+    // Used by MixerApplyInstance, only when DistSq > MinDistSq:
+    // 10 * log10(minDistance / (minDistance + rolloffFactor * (dist * distanceFactor - minDistance)))
+    // + clientAtten. Written as x87 code because FYL2X is not bit-identical to the CRT log10. No
+    // guard on the log argument.
     float SoftwareAttenuation(float minDistance, float dist, float distanceFactor,
                               float rolloffFactor, float clientAtten)
     {
@@ -395,10 +396,10 @@ namespace
         return result;
     }
 
-    // FUN_06ee1670: clamp to DAT_06ee9220 = -100 / DAT_06ee9250 = 100, then
-    // pow(DAT_06ee9248 = 2.0, pitch * DAT_06ee9240 = 0.01f). NaN is clamped by neither test.
+    // Clamp to [-100, 100], then pow(2.0, pitch * 0.01f). NaN is clamped by neither test.
     // The product is not rounded to float and _CIpow leaves the result on the FPU stack, so
     // the multiplier is a double.
+    // Retail: 0x06ee1670
     double PitchToMultiplier(float pitch)
     {
         if (pitch < -100.0f)
@@ -408,13 +409,13 @@ namespace
         return pow(2.0, (double)pitch * (double)0.01f);
     }
 
-    // MSVCRT ftol: truncate toward zero into a 64-bit integer; the callers keep EAX.
+    // MSVCRT ftol: truncate toward zero into a 64-bit integer; the callers keep the low 32 bits.
     unsigned long Ftol32(double value)
     {
         return (unsigned long)(long long)value;
     }
 
-    // DurationMs (+0x1C), scaled by pitch when flags (+0x20) bit 1 is set. A NaN
+    // The duration, scaled by pitch when the archetype has SOUND_ARCH_FREQUENCY. A NaN
     // pitch is not "== 0" and goes on to the division. The duration is rounded to float first;
     // the division stays on the FPU. No play-key null check.
     // Retail: 0x06ee16c0
@@ -434,7 +435,7 @@ namespace
         return Ftol32((double)durationF / PitchToMultiplier(pitch));
     }
 
-    // CapsFlags, MinDistance and minDistSq are left alone.
+    // CapsFlags, MinDistance and MinDistSq are left alone.
     // Retail: 0x06ee1040
     void InitInstancePayload(SoundInstanceNode* node)
     {
@@ -476,8 +477,9 @@ namespace
         }
     }
 
-    // 06ee17f0 (_onexit, once-guard byte DAT_06eeaf24): erase every node still on the list, then
-    // release the head. The port's head is the embedded sentinel.
+    // Erases every node still on the list, then releases the head; the original runs this
+    // through _onexit behind a once-guard. Here the head is the embedded sentinel.
+    // Retail: 0x06ee17f0
     InstanceListInit::~InstanceListInit()
     {
         SoundInstanceNode* node = g_InstanceSentinel.Next;
@@ -552,13 +554,13 @@ namespace
         return 0;
     }
 
-    // FUN_06ee18e0: DS-notify thread. Waits on every node's notify event plus DAT_06eeaf70; a
-    // looping sound wraps to loopStartBytes, a one-shot's event is closed.
+    // The DirectSound notification thread. Waits on every node's notify event plus g_MixerEvent;
+    // a looping sound wraps to LoopStartBytes, a one-shot's event is closed.
+    // Retail: 0x06ee18e0
     DWORD WINAPI NotifyThreadProc(void* /*Unused*/)
     {
         HANDLE* handles = nullptr;
-        // Retail's play-cursor slot is never zeroed and keeps its value across iterations when
-        // GetCurrentPosition fails.
+        // The play cursor keeps its value across iterations when GetCurrentPosition fails.
         DWORD playPos = 0;
         for (;;)
         {
@@ -633,7 +635,7 @@ namespace
         return value;
     }
 
-    // { IDirectSoundBuffer* +0x00, DSBUFFERDESC +0x04 }. A stack object: the users call
+    // A buffer and the DSBUFFERDESC that creates it. A stack object: the users call
     // ReleaseBuffer at each exit themselves; there is no destructor.
     struct DsBufferDescWrapper
     {
@@ -663,7 +665,7 @@ namespace
     };
 } // namespace
 
-// FUN_06ee5f00 (thiscall; node is the payload at node+8).
+// Retail: 0x06ee5f00
 unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed)
 {
     unsigned long flags = node->StatusFlags;
@@ -710,7 +712,8 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
                   (int)m_FreeHwMixingBuffers));
         return need;
     }
-    // Retail tests the flags after clearing bit 0, so this notice never fires; kept as retail.
+    // The flags are tested after INSTANCE_HARDWARE was cleared, so this notice never fires, as in
+    // the original.
     if ((flags & INSTANCE_HARDWARE) != 0)
     {
         Fdump(FDUMP_NOTICE, 0xC30,
@@ -720,10 +723,11 @@ unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned 
     return need;
 }
 
+// Retail: 0x06ee11f0
 CSoundArchetype::CSoundArchetype()
     : m_NChannels(0), m_BytesPerSample(0), m_NSamplesPerSec(0), m_NBlockAlign(0), m_LoopStart(0), m_LoopEnd(0),
       m_NumFrames(0), m_Gain(0.0f), m_DurationMs(0), m_Flags(0), m_Buffer(nullptr), m_SamplesReady(0),
-      m_RefCount(1) // retail: the caller of FUN_06ee11f0 stores 1 at +0x2C, not the ctor
+      m_RefCount(1) // in the original the caller stores the 1 after construction
 {
 }
 
@@ -737,9 +741,10 @@ CSoundArchetype::~CSoundArchetype()
     }
 }
 
+// Retail: 0x06ee8190
 Genresult DACOM_API CSoundArchetype::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ee8190: the one-entry table DAT_06ee94b0; no null checks on Iid or Out.
+    // A one-entry interface table; no null checks on iid or out.
     if (!Iids::EqualNoNullTest(iid, Iids::g_SoundArchetype))
     {
         *out = nullptr; // only after the table walk
@@ -770,10 +775,11 @@ unsigned long DACOM_API CSoundArchetype::Release()
     return remaining;
 }
 
+// Retail: 0x06ee1530
 Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
 {
-    // LAB_06ee1530: the four format words. No null check. Retail's EAX is left holding the
-    // sample rate and block align as one dword; callers ignore the result.
+    // The four format words. No null check. Returns the sample rate and block align as one
+    // dword, as the original does; callers ignore the result.
     unsigned short* format = static_cast<unsigned short*>(out);
     format[0] = m_NChannels;
     format[1] = m_BytesPerSample;
@@ -782,9 +788,10 @@ Genresult DACOM_API CSoundArchetype::GetFormat(void* out)
     return (Genresult)((unsigned long)m_NSamplesPerSec | ((unsigned long)m_NBlockAlign << 16));
 }
 
+// Retail: 0x06ee1550
 Genresult DACOM_API CSoundArchetype::GetSamples(void* /*Out*/)
 {
-    // LAB_06ee1550. Not supported in retail either.
+    // Not supported in the original either.
     Fdump(FDUMP_ERROR, 0x204, "SoundManager: get_samples() function is not supported.");
     return GR_OK;
 }
@@ -812,16 +819,18 @@ unsigned long DACOM_API CSoundArchetype::GetDurationMs()
     return m_DurationMs;
 }
 
+// Retail: 0x06ee15f0
 Genresult DACOM_API CSoundArchetype::SetSamples(void* /*A*/, void* /*B*/)
 {
-    // LAB_06ee15f0. Not supported in retail either; retail returns whatever EAX holds.
+    // Not supported in the original either; the original's result is undefined, here GR_OK.
     Fdump(FDUMP_ERROR, 0x23A, "SoundManager: function set_samples() not supported.\n");
     return GR_OK;
 }
 
+// Retail: 0x06ee1620
 Genresult DACOM_API CSoundArchetype::SetGain(float inGain)
 {
-    // LAB_06ee1620: clamp to [DAT_06ee9228 = -100, DAT_06ee9238 = 0].
+    // Clamp to [-100, 0].
     m_Gain = inGain;
     if (m_Gain > 0.0f)
         m_Gain = 0.0f;
@@ -837,9 +846,10 @@ unsigned long DACOM_API CSoundArchetype::IsReady()
     return 1;
 }
 
+// Retail: 0x06ee15d0
 Genresult DACOM_API CSoundArchetype::GetLoopRange(unsigned long* start, unsigned long* end)
 {
-    // LAB_06ee15d0: no null check; retail's EAX is left holding LoopEnd.
+    // No null check. Returns m_LoopEnd, as the original does.
     *start = m_LoopStart;
     *end = m_LoopEnd;
     return (Genresult)m_LoopEnd;
@@ -867,8 +877,8 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     m_NumFrames = byteCount / m_NBlockAlign;
     m_DurationMs = (m_NumFrames * 1000) / m_NSamplesPerSec;
 
-    // The format's block align is NOT the input align but bits * channels * 0.125
-    // (DAT_06ee9218) through ftol, truncated to a word.
+    // The format's block align is NOT the input align but bits * channels * 0.125 through ftol,
+    // truncated to a word.
     WAVEFORMATEX wave;
     wave.wFormatTag = WAVE_FORMAT_PCM;
     wave.nChannels = m_NChannels;
@@ -922,10 +932,11 @@ Genresult CSoundArchetype::FillFromPcm(const unsigned short* fmt8, unsigned long
     return GR_OK;
 }
 
+// Retail: 0x06ee1240
 Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* directSound,
                                        unsigned long inFlags)
 {
-    // FUN_06ee1240. The failure message takes the name from FS+0x84. Nothing else reads the
+    // The failure message takes the name from the file system's path. Nothing else reads the
     // file.
     CArchetypeWavSink sink;
     sink.Init(this, directSound, inFlags);
@@ -942,11 +953,11 @@ Genresult CSoundArchetype::FillFromWav(IDAComponent* fileSystem, IDirectSound* d
 
 CSoundInner::CSoundInner() : m_RefCount(1), m_Self(nullptr) {}
 
+// Retail: 0x06ee8460
 Genresult DACOM_API CSoundInner::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ee8460: table DAT_06ee95cc {"1.11_ISoundManager", +0}, {"1.11_ISoundManagerStatus",
-    // +4}; no null checks. The hit is AddRef'd through its own vtable, which goes to the
-    // controlling unknown.
+    // Two entries, "1.11_ISoundManager" and "1.11_ISoundManagerStatus"; no null checks. The hit
+    // is AddRef'd through its own interface, which goes to the controlling unknown.
     if (Iids::EqualNoNullTest(iid, Iids::g_SoundManager))
     {
         ISoundManager* found = m_Self;
@@ -971,6 +982,7 @@ unsigned long DACOM_API CSoundInner::AddRef()
     return m_RefCount;
 }
 
+// Retail: 0x06ee8520
 unsigned long DACOM_API CSoundInner::Release()
 {
     if (m_RefCount > 0)
@@ -979,7 +991,7 @@ unsigned long DACOM_API CSoundInner::Release()
     if (remaining != 0)
         return remaining;
 
-    // LAB_06ee8520. The dtor FUN_06ee1de0 itself calls ShutdownDevice.
+    // The CSoundManager destructor itself calls ShutdownDevice.
     m_RefCount = 1;
     CSoundManager* owner = m_Self;
     if (owner != nullptr)
@@ -993,9 +1005,10 @@ unsigned long DACOM_API CSoundInner::Release()
 
 CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
+// Retail: 0x06ee8310
 Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    // FUN_06ee8310. No null checks on Desc, its name or Instance.
+    // No null checks on desc, its name or instance.
     if (desc->Size != AGG_DESC_SIZE || strcmp(desc->InterfaceName, Name) != 0)
     {
         *instance = nullptr;
@@ -1003,8 +1016,8 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
     }
     AggregatedComponentDesc* soundDesc = static_cast<AggregatedComponentDesc*>(desc);
 
-    // calloc: every field FUN_06ee1b40 does not store (m_DeviceGUID +0x38, m_Window retail +0xF4, ...)
-    // starts zeroed.
+    // calloc: every field the constructor does not store (m_DeviceGUID, m_Window, ...) starts
+    // zeroed.
     void* memory = calloc(1, sizeof(CSoundManager));
     if (memory == nullptr)
     {
@@ -1014,12 +1027,13 @@ Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, vo
     CSoundManager* object = new (memory) CSoundManager();
 
     object->BindOuter(soundDesc);
-    // FUN_06ee56e0 always returns 0, so retail's failure tail cannot run.
+    // SoundManagerFactoryInitialize always returns 0, so the original's failure path cannot run.
     SoundManagerFactoryInitialize(object);
     *instance = static_cast<ISoundManager*>(object);
     return GR_OK;
 }
 
+// Retail: 0x06ee1b40
 CSoundManager::CSoundManager()
     : m_ParserBound(0), m_MasterGain(0.0f), m_CurrentTickMs(0), m_FreeHwMixingBuffers(0), m_MaxChannels(0), m_EaxEnv(0),
       m_EaxVol(0.0f), m_EaxDecay(0.0f), m_EaxDamp(0.0f), m_SavedEaxEnv(0), m_SavedEaxVol(0), m_SavedEaxDecay(0), m_SavedEaxDamp(0),
@@ -1032,10 +1046,9 @@ CSoundManager::CSoundManager()
       m_Listener(nullptr), m_DirectSound(nullptr), m_Primary(nullptr), m_Parser(nullptr),
       m_CoInitialized(0), m_Controlling(nullptr)
 {
-    // FUN_06ee1b40. The global critical section and event are (re)created on every
-    // construction.
+    // The global critical section and event are created again on every construction.
     m_AttachedSentinel = MakeAttachedSentinel();
-    // FUN_06ee7d50 head node (0x60), self-linked unchecked.
+    // The head node is self-linked without a null test.
     m_InstanceSentinel = static_cast<SoundInstanceNode*>(calloc(1, sizeof(SoundInstanceNode)));
     m_InstanceSentinel->Next = m_InstanceSentinel;
     m_InstanceSentinel->Prev = m_InstanceSentinel;
@@ -1051,9 +1064,10 @@ CSoundManager::CSoundManager()
     g_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
 }
 
+// Retail: 0x06ee1de0
 CSoundManager::~CSoundManager()
 {
-    // FUN_06ee1de0, in retail order; ReleaseCom is the member-container teardown.
+    // In the original's order; ReleaseCom is the member-container teardown.
     ShutdownDevice();
     DeleteCriticalSection(&g_InstanceLock);
     CloseHandle(g_MixerEvent);
@@ -1067,8 +1081,8 @@ CSoundManager::~CSoundManager()
 
 void CSoundManager::BindOuter(AggregatedComponentDesc* desc)
 {
-    // Inner unknown at retail +0x140 (vtable 06ee95c0), controlling unknown at retail +0x13C. With an outer,
-    // *desc+0xC = inner is written unconditionally.
+    // Sets up the inner unknown and the controlling unknown. With an outer, *desc->InnerOut is
+    // written unconditionally.
     m_Inner.Init(this);
     if (desc->Outer != nullptr)
     {
@@ -1083,9 +1097,9 @@ void CSoundManager::BindOuter(AggregatedComponentDesc* desc)
 
 void CSoundManager::ReleaseCom()
 {
-    // Member-container teardown of FUN_06ee1de0, after ShutdownDevice already emptied the global
-    // list, the attached list and the archetype map and released the DirectSound objects.
-    // Retail +0x118 pending list: FUN_06ee7590 per node, then FUN_06ee7d10 frees the head.
+    // The member-container part of the destructor, after ShutdownDevice already emptied the
+    // global list, the attached list and the archetype map and released the DirectSound objects.
+    // The pending list: every node's payload is released and the node freed, then the head.
     SoundInstanceNode* pending = m_InstanceSentinel->Next;
     while (pending != m_InstanceSentinel)
     {
@@ -1100,7 +1114,7 @@ void CSoundManager::ReleaseCom()
     free(m_InstanceSentinel);
     m_InstanceSentinel = nullptr;
     m_InstanceEmbeddedCount = 0;
-    // Retail +0x10C attached list: FUN_06ee7510 per node (the play key is not released), then the head.
+    // The attached list: every node is freed (the play key is not released), then the head.
     AttachedNode* attached = m_AttachedSentinel->Next;
     while (attached != m_AttachedSentinel)
     {
@@ -1111,8 +1125,8 @@ void CSoundManager::ReleaseCom()
     free(m_AttachedSentinel);
     m_AttachedSentinel = nullptr;
     m_AttachedCount = 0;
-    // Retail +0xF8 map (std::map, FUN_06ee7ad0 / FUN_06ee7cd0): already emptied by FUN_06ee4800
-    // inside ShutdownDevice; only the storage is left.
+    // The archetype map is already emptied by DestroyAllArchetypes inside ShutdownDevice; only
+    // the storage is left.
     free(m_ArchEntries);
     m_ArchEntries = nullptr;
     m_ArchCount = 0;
@@ -1120,17 +1134,20 @@ void CSoundManager::ReleaseCom()
     m_ArchEmpty = 1;
 }
 
-// FUN_06ee8560 / 8580 / 85a0: forward to the controlling unknown at retail +0x13C. No null check.
+// QueryInterface, AddRef and Release forward to the controlling unknown. No null check.
+// Retail: 0x06ee8560
 Genresult DACOM_API CSoundManager::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
 }
 
+// Retail: 0x06ee8580
 unsigned long DACOM_API CSoundManager::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x06ee85a0
 unsigned long DACOM_API CSoundManager::Release()
 {
     return m_Controlling->Release();
@@ -1144,9 +1161,10 @@ Genresult DACOM_API CSoundManager::SetPcmFormat(unsigned short* fmt)
     return GR_OK;
 }
 
+// Retail: 0x06ee1ff0
 Genresult DACOM_API CSoundManager::GetPcmFormat(unsigned short* fmt)
 {
-    // LAB_06ee1ff0. No null check, no zero-channel check.
+    // No null check, no zero-channel check.
     fmt[2] = (unsigned short)m_SampleRate;
     fmt[0] = (unsigned short)m_Channels;
     fmt[3] = (unsigned short)(m_BitsPerSample >> 3);
@@ -1201,17 +1219,17 @@ unsigned long DACOM_API CSoundManager::GetSpeakerConfig()
     return 0xC;
 }
 
+// Retail: 0x06ee2100
 Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay, float damp)
 {
-    // LAB_06ee2100. An out-of-range Env becomes 0 (not clamped to 0x19). The values are stored
-    // before the Flags bit 2 test. The probe buffer comes from FUN_06ee1000. The success path
-    // does not Release the property set (retail leak, kept).
+    // An out-of-range env becomes 0 (not clamped to 0x19). The values are stored before the
+    // SOUND_FLAG_EAX test. The probe buffer comes from DsBufferDescWrapper. The success path
+    // does not release the property set (a leak in the original, kept).
     if (m_DirectSound == nullptr)
         return GR_GENERIC;
 
     m_EaxEnv = ((unsigned int)env < 0x1A) ? env : 0;
     // Each clamp compares the float against a double constant; NaN is stored unchanged.
-    // Bounds DAT_06ee9238 0.0 / 9440 1.0, 9438 0.1 / 9430 100.0, 9238 0.0 / 9248 2.0.
     if ((double)vol < 0.0)
         m_EaxVol = (float)0.0;
     else if ((double)vol > 1.0)
@@ -1269,7 +1287,7 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     if ((m_CapsFlags & SOUND_FLAG_EAX) == 0)
     {
         // The buffer is not pre-zeroed and the Get result is ignored; whatever is there lands
-        // in +0x68..+0x74.
+        // in the m_SavedEax* fields.
         unsigned long cached[4];
         propertySet->Get(DS_PROP_SET_EAX20_BUFFER, 0, nullptr, 0, cached, 0x10, nullptr);
         m_SavedEaxEnv = cached[0];
@@ -1296,11 +1314,12 @@ Genresult DACOM_API CSoundManager::SetEaxPreview(int env, float vol, float decay
     return GR_OK;
 }
 
+// Retail: 0x06ee2350
 Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned long* env, unsigned long* vol,
                                                 unsigned long* decay, unsigned long* damp)
 {
-    // LAB_06ee2350: raw dword copies of +0x58..+0x64. No null checks. Retail's EAX is left
-    // holding the +0x64 dword.
+    // Raw dword copies of m_EaxEnv..m_EaxDamp. No null checks. Returns the m_EaxDamp bits, as
+    // the original does.
     *env = (unsigned long)m_EaxEnv;
     *vol = BitCast<unsigned long>(m_EaxVol);
     *decay = BitCast<unsigned long>(m_EaxDecay);
@@ -1309,10 +1328,11 @@ Genresult DACOM_API CSoundManager::GetEaxPreview(unsigned long* env, unsigned lo
     return (Genresult)dampBits;
 }
 
+// Retail: 0x06ee6d50
 void CSoundManager::ApplyListener()
 {
-    // FUN_06ee6d50: push the stored retail +0xA8..+0xEC as-is. Every listener call here and in the
-    // setters below is DS3D_DEFERRED; the mixer commits them.
+    // Pushes the stored listener state as-is. Every listener call here and in the setters below
+    // is DS3D_DEFERRED; the mixer commits them.
     if (m_Listener == nullptr)
         return;
     m_Listener->SetOrientation(m_Front.x, m_Front.y, m_Front.z, m_Up.x, m_Up.y, m_Up.z, DS3D_DEFERRED);
@@ -1323,9 +1343,10 @@ void CSoundManager::ApplyListener()
     m_Listener->SetRolloffFactor(m_RolloffFactor, DS3D_DEFERRED);
 }
 
+// Retail: 0x06ee23d0
 Genresult DACOM_API CSoundManager::SetOrientation(Vector* inFront, Vector* inUp)
 {
-    // LAB_06ee23d0: Front is stored negated; both Z components are scaled by m_CoordScale (+0xA4).
+    // Front is stored negated; both Z components are scaled by m_CoordScale.
     const float scale = (float)m_CoordScale;
     m_Front.x = -inFront->x;
     m_Front.y = -inFront->y;
@@ -1340,9 +1361,10 @@ Genresult DACOM_API CSoundManager::SetOrientation(Vector* inFront, Vector* inUp)
     return GR_OK;
 }
 
+// Retail: 0x06ee2380
 Genresult DACOM_API CSoundManager::SetOrientationFromMatrix(const Matrix* orient)
 {
-    // LAB_06ee2380: Front = column 2, Up = column 1, through the vtable (+0x34).
+    // Front = column 2, Up = column 1, passed on to SetOrientation.
     Vector inUp;
     Vector inFront;
     inUp = {orient->e[0][1], orient->e[1][1], orient->e[2][1]};
@@ -1350,9 +1372,10 @@ Genresult DACOM_API CSoundManager::SetOrientationFromMatrix(const Matrix* orient
     return SetOrientation(&inFront, &inUp);
 }
 
+// Retail: 0x06ee24a0
 Genresult DACOM_API CSoundManager::SetListenerPosition(Vector* pos)
 {
-    // LAB_06ee24a0: the scaled Z is stored back.
+    // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
     m_Position.x = pos->x;
     m_Position.y = pos->y;
@@ -1362,9 +1385,10 @@ Genresult DACOM_API CSoundManager::SetListenerPosition(Vector* pos)
     return GR_OK;
 }
 
+// Retail: 0x06ee2500
 Genresult DACOM_API CSoundManager::SetListenerVelocity(Vector* vel)
 {
-    // LAB_06ee2500: the scaled Z is stored back.
+    // The scaled Z is stored back.
     const float scale = (float)m_CoordScale;
     m_Velocity.x = vel->x;
     m_Velocity.y = vel->y;
@@ -1398,9 +1422,10 @@ Genresult DACOM_API CSoundManager::SetRolloffFactor(float value)
     return GR_OK;
 }
 
+// Retail: 0x06ee2730
 Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* pos, Vector* vel)
 {
-    // LAB_06ee2730: undoes SetOrientation's negation of Front.
+    // Undoes SetOrientation's negation of Front.
     const float scale = static_cast<float>(m_CoordScale);
     pos->x = m_Front.x;
     pos->y = m_Front.y;
@@ -1411,14 +1436,15 @@ Genresult DACOM_API CSoundManager::GetOrientationSpace(Vector* pos, Vector* vel)
     vel->x = m_Up.x;
     vel->y = m_Up.y;
     vel->z = m_Up.z * scale;
-    // Retail's EAX is left holding the second out pointer.
+    // Returns the second out pointer, as the original does.
     return (Genresult)reinterpret_cast<uintptr_t>(vel);
 }
 
+// Retail: 0x06ee25f0
 Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
 {
-    // LAB_06ee25f0. Right comes from the stored +0xA8 / +0xB4; Flags bit 4 (+0x8C) picks the
-    // operand order. Each term is a product of two floats (exact) and one subtraction, rounded
+    // Right comes from the stored m_Front / m_Up; SOUND_FLAG_RIGHT_HANDED picks the operand
+    // order. Each term is a product of two floats (exact) and one subtraction, rounded
     // once to float. Column-major out: [0/3/6] Right (Z scaled), [1/4/7] Up, [2/5/8] Front.
     Vector spaceFront;
     Vector spaceUp;
@@ -1447,13 +1473,14 @@ Genresult DACOM_API CSoundManager::GetOrientationMatrix(Matrix* out9)
     out9->e[2][0] = static_cast<float>(static_cast<double>(m_CoordScale) * right.z);
     out9->e[2][1] = spaceUp.z;
     out9->e[2][2] = spaceFront.z;
-    // Retail returns Out9 in EAX.
+    // Returns out9, as the original does.
     return (Genresult)reinterpret_cast<uintptr_t>(out9);
 }
 
+// Retail: 0x06ee27c0
 Genresult DACOM_API CSoundManager::GetListenerPosition(Vector* out)
 {
-    // FUN_06ee27c0. Retail returns Out in EAX (both getters).
+    // Returns out, as the original does (both getters).
     out->x = m_Position.x;
     out->y = m_Position.y;
     out->z = m_Position.z * static_cast<float>(m_CoordScale);
@@ -1484,10 +1511,11 @@ float DACOM_API CSoundManager::GetRolloffFactor()
     return m_RolloffFactor;
 }
 
+// Retail: 0x06ee2890
 Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned long prop, void* buf,
                                                  unsigned long cb, unsigned long* pcb)
 {
-    // LAB_06ee2890: the global instance list, matched on node+8. The Get result is ignored.
+    // The global instance list, matched on the play key. The Get result is ignored.
     Genresult result = GR_GENERIC;
     SoundInstanceNode* node = g_InstanceSentinel.Next;
     while (node != &g_InstanceSentinel)
@@ -1514,10 +1542,11 @@ Genresult DACOM_API CSoundManager::EaxGetInstance(void* id, GUID* set, unsigned 
     return result;
 }
 
+// Retail: 0x06ee2a40
 Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned long prop, void* data,
                                                  unsigned long cb)
 {
-    // LAB_06ee2a40: as EaxGetInstance.
+    // As EaxGetInstance.
     Genresult result = GR_GENERIC;
     SoundInstanceNode* node = g_InstanceSentinel.Next;
     while (node != &g_InstanceSentinel)
@@ -1544,11 +1573,12 @@ Genresult DACOM_API CSoundManager::EaxSetInstance(void* id, GUID* set, unsigned 
     return result;
 }
 
+// Retail: 0x06ee2940
 Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID* set, unsigned long prop, void* buf,
                                                 unsigned long cb, unsigned long* pcb)
 {
-    // LAB_06ee2940: a 22050/16/2 probe buffer is created, but the property set is queried on
-    // the primary buffer (retail +0x130). The Get result is ignored.
+    // A 22050/16/2 probe buffer is created, but the property set is queried on the primary
+    // buffer (m_Primary). The Get result is ignored.
     Genresult result = GR_GENERIC;
     if (m_DirectSound == nullptr)
         return result;
@@ -1583,10 +1613,11 @@ Genresult DACOM_API CSoundManager::EaxGetPrimary(GUID* set, unsigned long prop, 
     return result;
 }
 
+// Retail: 0x06ee2af0
 Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, void* data,
                                                 unsigned long cb)
 {
-    // LAB_06ee2af0: as EaxGetPrimary.
+    // As EaxGetPrimary.
     Genresult result = GR_GENERIC;
     if (m_DirectSound == nullptr)
         return result;
@@ -1621,6 +1652,7 @@ Genresult DACOM_API CSoundManager::EaxSetPrimary(GUID* set, unsigned long prop, 
     return result;
 }
 
+// Retail: 0x06ee31d0
 CSoundArchetype* CSoundManager::LookupArchetype(int id)
 {
     if (id == -1)
@@ -1659,9 +1691,10 @@ int CSoundManager::InsertArchetype(CSoundArchetype* archetype)
     return id;
 }
 
+// Retail: 0x06ee4740
 void CSoundManager::StopInstancesForArch(int archID)
 {
-    // FUN_06ee4740. GetArchID is called unconditionally; the list walk itself is unlocked.
+    // GetArchID is called unconditionally; the list walk itself is unlocked.
     SoundInstanceNode* node = g_InstanceSentinel.Next;
     while (node != &g_InstanceSentinel)
     {
@@ -1677,11 +1710,11 @@ void CSoundManager::StopInstancesForArch(int archID)
     }
 }
 
+// Retail: 0x06ee4800
 void CSoundManager::DestroyAllArchetypes()
 {
-    // FUN_06ee4800: in ascending id order. Deviation (deviations.md): retail walks an RB-tree at
-    // retail +0xF8; the port keeps a linear array sorted by id (insert appends increasing ids, erase
-    // shifts down), so the order matches.
+    // In ascending id order. The original walks a std::map; here a linear array sorted by id
+    // (insert appends increasing ids, erase shifts down) gives the same order.
     for (unsigned long index = 0; index < m_ArchCount; ++index)
     {
         StopInstancesForArch(m_ArchEntries[index].ID);
@@ -1696,8 +1729,8 @@ void CSoundManager::DestroyAllArchetypes()
 
 void CSoundManager::ClearAttached()
 {
-    // Head of FUN_06ee33b0: first every attached key is Released with the list intact (no null
-    // check), then every node is erased (FUN_06ee7510).
+    // The start of ReplaceAttachedList: first every attached key is released with the list intact
+    // (no null check), then every node is erased.
     AttachedNode* node = m_AttachedSentinel->Next;
     while (node != m_AttachedSentinel)
     {
@@ -1718,8 +1751,8 @@ void CSoundManager::ClearAttached()
 
 void CSoundManager::UnlinkInstance(SoundInstanceNode* node)
 {
-    // Inline erase of the global list. The payload dtor only releases COM pointers: the notify
-    // event (+0x14) is not closed. No underflow check.
+    // Inline erase of the global list. The payload teardown only releases COM pointers: the
+    // notify event is not closed. No underflow check.
     node->Prev->Next = node->Next;
     node->Next->Prev = node->Prev;
     ReleaseInstancePayload(node);
@@ -1729,7 +1762,7 @@ void CSoundManager::UnlinkInstance(SoundInstanceNode* node)
 
 SoundInstanceNode* CSoundManager::FindInstanceByKey(ISoundSource* playKey)
 {
-    // Inline walks of the global list comparing node+8 with the key; no key test.
+    // Inline walks of the global list comparing the node's play key with the key; no key test.
     SoundInstanceNode* node = g_InstanceSentinel.Next;
     while (node != &g_InstanceSentinel)
     {
@@ -1742,7 +1775,7 @@ SoundInstanceNode* CSoundManager::FindInstanceByKey(ISoundSource* playKey)
 
 AttachedNode* CSoundManager::FindAttached(ISoundSource* playKey)
 {
-    // Inline in the mixer: the attached list (retail +0x110 head) compared on node+8.
+    // Inline in the mixer: the attached list compared on the play key.
     AttachedNode* node = m_AttachedSentinel->Next;
     while (node != m_AttachedSentinel)
     {
@@ -1779,8 +1812,8 @@ void CSoundManager::RefreshInstancePose(SoundInstanceNode* node)
 
 unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
 {
-    // Inline in the mixer. A distance-culled archetype (flags bit 0) is allowed only when
-    // max^2 > dist^2; equal and NaN deny.
+    // Inline in the mixer. A distance-culled archetype (SOUND_ARCH_MUTE3D_AT_MAX_DISTANCE) is
+    // allowed only when max^2 > dist^2; equal and NaN deny.
     if (playKey->Is3d() == 0)
         return 1;
     const int archID = playKey->GetArchID();
@@ -1815,8 +1848,8 @@ unsigned char CSoundManager::MixerAllowCreate(ISoundSource* playKey)
 
 void CSoundManager::LinkPendingInstance(SoundInstanceNode* node)
 {
-    // FUN_06ee7c00 inserts a new 0x60 node and copy-constructs the payload; the port links the
-    // already-filled node instead. No checks.
+    // The original inserts a new node and copy-constructs the payload; here the already-filled
+    // node is linked instead. No checks.
     node->Next = m_InstanceSentinel;
     node->Prev = m_InstanceSentinel->Prev;
     m_InstanceSentinel->Prev->Next = node;
@@ -1824,10 +1857,11 @@ void CSoundManager::LinkPendingInstance(SoundInstanceNode* node)
     ++m_InstanceEmbeddedCount;
 }
 
+// Retail: 0x06ee7c70
 void CSoundManager::SplicePendingInstances()
 {
-    // FUN_06ee7c70 (raw _Splice of the whole retail +0x118 chain before head DAT_06eeaf04) plus the
-    // count transfer. MixerTick already checked retail +0x120 != 0; the splice itself has no checks.
+    // Moves the whole pending chain before the global head and transfers the count. MixerTick
+    // already checked m_InstanceEmbeddedCount != 0; the splice itself has no checks.
     SoundInstanceNode* first = m_InstanceSentinel->Next;
     SoundInstanceNode* last = m_InstanceSentinel->Prev;
     m_InstanceSentinel->Next = m_InstanceSentinel;
@@ -1842,7 +1876,7 @@ void CSoundManager::SplicePendingInstances()
 
 void CSoundManager::MixerApplyEax(SoundInstanceNode* node)
 {
-    // Tail of FUN_06ee64c0. The QuerySupport result is ignored; only its SET bit is tested.
+    // The tail of MixerApplyInstance. The QuerySupport result is ignored; only its SET bit is tested.
     if ((m_CapsFlags & SOUND_FLAG_EAX) == 0)
         return;
     unsigned long probe = 0;
@@ -1859,10 +1893,11 @@ void CSoundManager::MixerApplyEax(SoundInstanceNode* node)
     propertySet->Release();
 }
 
+// Retail: 0x06ee64c0
 unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
 {
-    // FUN_06ee64c0. Retail is handed the payload (node+8) and the mixer ignores the result. The
-    // pose is filled by FUN_06ee6e20, not here. No null checks on the play key or the buffer.
+    // The mixer ignores the result. The listener pose is set by ApplyListenerFromSource, not
+    // here. No null checks on the play key or the buffer.
     ISoundSource* playKey = node->PlayKey;
 
     // The value is handed to every DS3D setter as dwApply as-is, so mode 0 means
@@ -2023,7 +2058,7 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
         }
     }
 
-    // FUN_06ee31d0. Retail does not test the lookup result; DestroyArchetype erases every
+    // The lookup result is not tested, as in the original; DestroyArchetype erases every
     // instance node of that archetype under the instance lock, so a node the mixer walks always
     // resolves.
     CSoundArchetype* archetype = LookupArchetype(playKey->GetArchID());
@@ -2070,9 +2105,10 @@ unsigned char CSoundManager::MixerApplyInstance(SoundInstanceNode* node)
     return changed;
 }
 
+// Retail: 0x06ee6070
 unsigned char CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
 {
-    // FUN_06ee6070 (sole caller MixerTick). Unsigned compare. No play-key null check.
+    // Only MixerTick calls it. Unsigned compare. No play-key null check.
     if (playKey->IsLooping() != 0)
         return 0;
     const int archID = playKey->GetArchID();
@@ -2085,9 +2121,10 @@ unsigned char CSoundManager::OneShotAlreadyExpired(ISoundSource* playKey)
     return m_CurrentTickMs > (durationMs + startTick) ? 1 : 0;
 }
 
+// Retail: 0x06ee6e20
 void CSoundManager::ApplyListenerFromSource(ISoundListenerPose* pose)
 {
-    // FUN_06ee6e20 (sole caller MixerTick, which skips a null pose). The position and velocity
+    // Only MixerTick calls it, and it skips a null pose. The position and velocity
     // calls share one vector and the three factor calls share one float, so a failed getter
     // hands the next setter whatever the previous getter left there.
     Vector inFront;
@@ -2111,9 +2148,10 @@ void CSoundManager::ApplyListenerFromSource(ISoundListenerPose* pose)
     ApplyListener();
 }
 
+// Retail: 0x06ee6b70
 unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
 {
-    // FUN_06ee6b70 (sole caller MixerTick). The result gates the mixer's Play. No null checks.
+    // Only MixerTick calls it. The result gates the mixer's Play. No null checks.
     ISoundSource* playKey = node->PlayKey;
     unsigned long tick;
     if ((node->StatusFlags & INSTANCE_STARTED) == 0)
@@ -2136,7 +2174,7 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     unsigned long delta = m_CurrentTickMs - tick;
     if ((node->StatusFlags & INSTANCE_FREQUENCY) != 0)
     {
-        // A failed GetPitch clears bit 0x20.
+        // A failed GetPitch clears INSTANCE_FREQUENCY.
         float pitch;
         double multiplier = 1.0;
         if (playKey->GetPitch(&pitch) == 0)
@@ -2145,7 +2183,6 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
             node->StatusFlags &= ~INSTANCE_FREQUENCY;
         delta = Ftol32((double)(unsigned long long)delta * multiplier);
     }
-    // 0.001f is DAT_06ee949c.
     unsigned long samples =
         Ftol32(((double)(unsigned long long)delta *
                 (double)0.001f) *
@@ -2177,12 +2214,13 @@ unsigned char CSoundManager::MixerSetStartOffset(SoundInstanceNode* node)
     return (unsigned char)((~(unsigned char)status) & 1);
 }
 
+// Retail: 0x06ee60e0
 SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 {
-    // FUN_06ee60e0 (sole caller MixerTick). Retail fills a stack payload that MixerTick freshly
-    // zeroed, so its opening releases find nothing; the port fills a freshly zeroed node instead
-    // and returns it (nullptr = retail's -1). No null checks on the key, the device or the
-    // archetype buffer.
+    // Only MixerTick calls it. The original fills a payload on the stack that MixerTick freshly
+    // zeroed, so its opening releases find nothing; here a freshly zeroed node is filled and
+    // returned (nullptr where the original returns -1). No null checks on the key, the device
+    // or the archetype buffer.
     char message[0x2000];
     const int archID = playKey->GetArchID();
     CSoundArchetype* archetype = LookupArchetype(archID);
@@ -2195,7 +2233,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
         return nullptr;
     }
 
-    // Port-only allocation (retail's list node comes from FUN_06ee7c00 in MixerTick).
+    // The original allocates the list node when MixerTick links it; here it is allocated now.
     SoundInstanceNode* node = static_cast<SoundInstanceNode*>(calloc(1, sizeof(SoundInstanceNode)));
     if (node == nullptr)
     {
@@ -2228,7 +2266,7 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
 
     if ((caps.dwFlags & DSBCAPS_CTRL3D) != 0)
     {
-        // IID at DAT_06ee919c; the result is ignored.
+        // The result is ignored.
         dup->QueryInterface(IID_DIRECT_SOUND3D_BUFFER_RETAIL, reinterpret_cast<void**>(&node->Buffer3d));
         if (node->Buffer3d != nullptr)
         {
@@ -2286,16 +2324,17 @@ SoundInstanceNode* CSoundManager::CreateInstanceFromKey(ISoundSource* playKey)
     const double dirZ = node->Direction.z;
     node->DistSq = (float)((dirX * dirX + dirY * dirY) + dirZ * dirZ);
 
-    // MixerTick links it into the pending list (FUN_06ee7c00).
+    // MixerTick links it into the pending list.
     return node;
 }
 
+// Retail: 0x06ee2be0
 int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCount,
                                                 unsigned long loopStart, unsigned long loopEnd,
                                                 void* samples, unsigned long archFlags)
 {
-    // FUN_06ee2be0: new 0x30 + FUN_06ee11f0, FUN_06ee1330 fill, FUN_06ee7e10 map insert. A null
-    // operator new result is dereferenced unchecked, as retail.
+    // Construct, FillFromPcm, insert into the map. A null operator new result is dereferenced
+    // unchecked, as in the original.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
     if (m_DirectSound == nullptr ||
         archetype->FillFromPcm(static_cast<unsigned short*>(fmt), byteCount, loopStart, loopEnd,
@@ -2308,10 +2347,12 @@ int DACOM_API CSoundManager::CreateArchetypePcm(void* fmt, unsigned long byteCou
     return InsertArchetype(archetype);
 }
 
+// Retail: 0x06ee2dc0
 int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned long archFlags)
 {
-    // LAB_06ee2dc0: FUN_06ee2be0's sequence with the arguments read from a PCM descriptor
-    // (SoundPcmSource), read only once the device is known to exist. A null operator new result is dereferenced unchecked.
+    // CreateArchetypePcm's sequence with the arguments read from a PCM descriptor
+    // (SoundPcmSource), read only once the device is known to exist. A null operator new
+    // result is dereferenced unchecked.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
     const SoundPcmSource* desc = static_cast<const SoundPcmSource*>(source);
     if (m_DirectSound == nullptr ||
@@ -2329,10 +2370,11 @@ int DACOM_API CSoundManager::CreateArchetypeFromSource(void* source, unsigned lo
     return InsertArchetype(archetype);
 }
 
+// Retail: 0x06ee2f90
 int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
                                                     unsigned long archFlags)
 {
-    // LAB_06ee2f90. No file-system null test; a null operator new result is dereferenced
+    // No file-system null test; a null operator new result is dereferenced
     // unchecked.
     CSoundArchetype* archetype = new (std::nothrow) CSoundArchetype();
     if (m_DirectSound == nullptr || archetype->FillFromWav(fileSystem, m_DirectSound, archFlags) != GR_OK)
@@ -2344,10 +2386,10 @@ int DACOM_API CSoundManager::CreateArchetypeFromWav(IDAComponent* fileSystem,
     return InsertArchetype(archetype);
 }
 
+// Retail: 0x06ee3150
 Genresult DACOM_API CSoundManager::DestroyArchetype(int id)
 {
-    // LAB_06ee3150: map find FUN_06ee80d0, erase FUN_06ee76d0. A null value fails only after
-    // the erase. No lookup AddRef/Release pair; the id -1 is never a key.
+    // Map find, then erase. A null value fails only after the erase. No lookup AddRef/Release pair; the id -1 is never a key.
     unsigned long index = 0;
     while (index < m_ArchCount && m_ArchEntries[index].ID != id)
         ++index;
@@ -2389,10 +2431,11 @@ Genresult DACOM_API CSoundManager::QueryArchetype(int id, void** out)
     return GR_OK;
 }
 
+// Retail: 0x06ee32e0
 Genresult DACOM_API CSoundManager::AttachPlayKey(ISoundSource* playKey, unsigned long index)
 {
-    // FUN_06ee32e0: insert before the Index-th node, or at the end when Index >= count
-    // (unsigned). The head (retail +0x110) always exists, so retail does not test it.
+    // Insert before the index-th node, or at the end when index >= count (unsigned). The head
+    // always exists, so the original does not test it.
     if (playKey == nullptr)
         return GR_GENERIC;
     ISoundSource* key = playKey;
@@ -2420,9 +2463,10 @@ Genresult DACOM_API CSoundManager::AttachPlayKey(ISoundSource* playKey, unsigned
     return GR_OK;
 }
 
+// Retail: 0x06ee34d0
 Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
 {
-    // LAB_06ee34d0: the matching instance first, then the attached list.
+    // The matching instance first, then the attached list.
     SoundInstanceNode* inst = FindInstanceByKey(playKey);
     if (inst != nullptr)
     {
@@ -2453,9 +2497,10 @@ Genresult DACOM_API CSoundManager::DetachPlayKey(ISoundSource* playKey)
     return GR_OK;
 }
 
+// Retail: 0x06ee33b0
 Genresult DACOM_API CSoundManager::ReplaceAttachedList(void** keys, unsigned long count)
 {
-    // FUN_06ee33b0. Count == 0 destroys every instance under the lock. A null key returns -1 at
+    // count == 0 destroys every instance under the lock. A null key returns -1 at
     // once, leaving the keys already appended attached. No test on the key array pointer.
     ClearAttached();
     if (count == 0)
@@ -2499,9 +2544,9 @@ unsigned long DACOM_API CSoundManager::GetPlayingCount()
     return g_InstanceCount;
 }
 
+// Retail: 0x06ee56f0
 Genresult DACOM_API CSoundManager::BindParser()
 {
-    // LAB_06ee56f0 (nested this is object+8).
     if (m_Parser != nullptr)
     {
         m_Parser->Release();
@@ -2514,9 +2559,9 @@ Genresult DACOM_API CSoundManager::BindParser()
     return GR_OK;
 }
 
+// Retail: 0x06ee5b20
 void CSoundManager::DumpDeviceNotices()
 {
-    // FUN_06ee5b20. "" is DAT_06eeaf78, " NOT" is DAT_06eeaae4.
     char line[0x2000];
     const char* enabled = ((m_CapsFlags & SOUND_FLAG_HW2D) != 0) ? "ENABLED" : "DISABLED";
     const char* requested = ((m_Flags & SOUND_FLAG_HW2D) != 0) ? "" : " NOT";
@@ -2543,7 +2588,6 @@ void CSoundManager::DumpDeviceNotices()
                                 requested));
     }
 
-    // Literals 06eea9a0 / 964 / 928 / 8f0 / 8c0 / 894 / 86c / 830 / 804 / 7e0.
     if ((m_CapsFlags & SOUND_FLAG_ALG_FULL) != 0)
         Fdump(FDUMP_NOTICE, 0xBB1,
               FormatFdumpText(line, "SoundMgr:Using Full Algorithm for DSound3D SW buffers.\n"));
@@ -2577,9 +2621,10 @@ void CSoundManager::DumpDeviceNotices()
     Fdump(FDUMP_NOTICE, 0xBE0, FormatFdumpText(line, "SoundMgr:Max channels set to %d.\n", m_MaxChannels));
 }
 
+// Retail: 0x06ee5730
 Genresult CSoundManager::CreateDirectSound()
 {
-    // FUN_06ee5730. An already-created device returns -1, not success.
+    // An already-created device returns GR_GENERIC.
     if (m_DirectSound != nullptr)
         return GR_GENERIC;
 
@@ -2707,9 +2752,10 @@ Genresult CSoundManager::CreateDirectSound()
     return GR_OK;
 }
 
+// Retail: 0x06ee3670
 Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlags)
 {
-    // LAB_06ee3670. The parser bind runs before the flags == 0 reject.
+    // The parser bind runs before the flags == 0 reject.
     if (m_ParserBound == 0)
         BindParser();
 
@@ -2731,7 +2777,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ICOManager* dacom = DACOM_Acquire();
     IDAComponent* local = nullptr;
 
-    // useEAX (default = current bit 2). The parser is released inline here.
+    // useEAX (default = current SOUND_FLAG_EAX). The parser is released inline here.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2751,7 +2797,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     else
         m_Flags &= ~SOUND_FLAG_EAX;
 
-    // reverbBaseEnvironment (default 0) -> +0x58.
+    // reverbBaseEnvironment (default 0) -> m_EaxEnv.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2767,7 +2813,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     m_EaxEnv = (int)value;
 
-    // reverbMasterVolume (default 0.0f) -> +0x5C.
+    // reverbMasterVolume (default 0.0f) -> m_EaxVol.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2783,7 +2829,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     m_EaxVol = floatValue;
 
-    // reverbDecayTime (default 0.1f) -> +0x60.
+    // reverbDecayTime (default 0.1f) -> m_EaxDecay.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2799,7 +2845,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     m_EaxDecay = floatValue;
 
-    // reverbDamping (default 1.0f) -> +0x64.
+    // reverbDamping (default 1.0f) -> m_EaxDamp.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2815,7 +2861,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     m_EaxDamp = floatValue;
 
-    // reverbMix (default 0.0f) -> +0x78, stored as ftol(value) in a float field.
+    // reverbMix (default 0.0f) -> m_ReverbMix, stored as ftol(value) in a float field.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2831,8 +2877,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     ReleaseComPtr(&local);
     *reinterpret_cast<int*>(&m_ReverbMix) = (int)floatValue;
 
-    // deviceID: the default (DAT_06eea024) is copied into +0x0D only once a parser was obtained;
-    // without one +0x0D keeps the ctor's zeros. Neither strncpy forces a terminator.
+    // deviceID: the default is copied into m_DeviceIDString only once a parser was obtained;
+    // without one it keeps the constructor's zeros. Neither strncpy forces a terminator.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2858,8 +2904,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         algName = "LIGHT";
     else if (algBits == SOUND_FLAG_ALG_NONE)
         algName = "NONE";
-    // Retail copies the default name into AlgBuf only once a parser was obtained, so without one
-    // it compares an uninitialised buffer. Deviation: the port fills it up front so that case
+    // The original copies the default name into the buffer only once a parser was obtained, so
+    // without one it compares an uninitialised buffer; here it is filled up front so that case
     // stays defined.
     char algBuf[0x20];
     strncpy(algBuf, algName, 0x20);
@@ -2906,7 +2952,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         CopyAlgGUID(&m_Ds3DAlgGUID0, &DS3D_ALG_GUID_NULL);
     }
 
-    // useNoHW (default = current bit 0x800): a non-zero value clears bits 0/1.
+    // useNoHW (default = current SOUND_FLAG_NO_HW): a non-zero value clears SOUND_FLAG_HW2D and
+    // SOUND_FLAG_HW3D.
     if (AcquireParserLocal(dacom, m_Parser, &local))
     {
         IProfileParser* ini = static_cast<IProfileParser*>(local);
@@ -2923,15 +2970,16 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     if (value != 0)
         m_Flags &= ~(SOUND_FLAG_HW2D | SOUND_FLAG_HW3D);
 
-    // From here on FUN_06ee72f0 does the reads; every call writes the shared Value and the caller
-    // reads Value back (not the return), so a failed parser acquisition keeps the previous value.
+    // From here on ReadProfileInt does the reads; every call writes the shared value and the
+    // caller reads it back (not the return), so a failed parser acquisition keeps the previous
+    // value.
     IProfileParser* cached = m_Parser;
     ReadProfileInt(dacom, cached, "SoundManager", "rightHandedCoordinates", m_Flags & SOUND_FLAG_RIGHT_HANDED, &value);
     if (value != 0)
     {
         m_Flags |= SOUND_FLAG_RIGHT_HANDED;
         m_CapsFlags |= SOUND_FLAG_RIGHT_HANDED;
-        m_CoordScale = -1; // +0xA4
+        m_CoordScale = -1;
     }
     else
         m_Flags &= ~SOUND_FLAG_RIGHT_HANDED;
@@ -2948,8 +2996,8 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
         m_CapsFlags &= ~SOUND_FLAG_ALL2D_IN_SOFTWARE;
     }
 
-    // Presence probe of speakerConfiguration into DAT_06eebc00; only when the key exists is it
-    // read through FUN_06ee72f0 (default 2) and applied after the device is up.
+    // Presence probe of speakerConfiguration into g_INISpeakerBuffer; only when the key exists is
+    // it read through ReadProfileInt (default 2) and applied after the device is up.
     unsigned char speakerKey = 0;
     unsigned long speakerValue = 0;
     int speakerFound = -1;
@@ -2973,7 +3021,7 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     }
 
     ReadProfileInt(dacom, cached, "SoundManager", "maxSoundChannels", m_MaxChannels, &value);
-    m_MaxChannels = value; // +0x54
+    m_MaxChannels = value;
 
     ReadProfileInt(dacom, cached, "SoundManager", "use2DHW", m_Flags & SOUND_FLAG_HW2D, &value);
     if (value != 0)
@@ -3014,14 +3062,14 @@ Genresult DACOM_API CSoundManager::StartupDevice(HWND hwnd, unsigned long inFlag
     if (CreateDirectSound() < 0)
         return GR_GENERIC;
     if (speakerKey != 0)
-        SetSpeakerConfig(speakerValue); // through the vtable (+0x1C)
+        SetSpeakerConfig(speakerValue);
     ApplyListener();
     return GR_OK;
 }
 
+// Retail: 0x06ee1a40
 unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
 {
-    // FUN_06ee1a40 (retail is handed the payload, node+8).
     if (g_NotifyThread == nullptr)
     {
         unsigned long tid = 0;
@@ -3058,9 +3106,10 @@ unsigned char CSoundManager::SetupInstanceNotify(SoundInstanceNode* node)
     return 1;
 }
 
+// Retail: 0x06ee4900
 Genresult DACOM_API CSoundManager::ShutdownDevice()
 {
-    // FUN_06ee4900. Does not Release the parser cache at retail +0x134. The notify thread is only
+    // Does not release the parser cache m_Parser. The notify thread is only
     // flagged and its handle closed: no SetEvent, no wait.
     if (g_NotifyThread != nullptr)
     {
@@ -3100,7 +3149,7 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
     }
     DestroyAllArchetypes();
     if ((m_CapsFlags & SOUND_FLAG_EAX) != 0)
-        // Retail quirk (06EE4A0E): vol and damp are swapped when the saved EAX state is restored.
+        // As in the original, vol and damp are swapped when the saved EAX state is restored.
         SetEaxPreview((int)m_SavedEaxEnv, *reinterpret_cast<float*>(&m_SavedEaxDamp),
                       *reinterpret_cast<float*>(&m_SavedEaxDecay), *reinterpret_cast<float*>(&m_SavedEaxVol));
     if (m_Primary != nullptr)
@@ -3124,9 +3173,10 @@ Genresult DACOM_API CSoundManager::ShutdownDevice()
     return GR_OK;
 }
 
+// Retail: 0x06ee4a90
 Genresult DACOM_API CSoundManager::GetDirectSound(IDirectSound** out)
 {
-    // LAB_06ee4a90. No check on Out.
+    // No check on out.
     if (m_DirectSound == nullptr)
     {
         *out = nullptr;
@@ -3142,9 +3192,10 @@ unsigned long DACOM_API CSoundManager::GetTickCountSlot()
     return GetTickCount();
 }
 
+// Retail: 0x06ee4ad0
 Genresult CSoundManager::GetDeviceSnapshot(void* out)
 {
-    // LAB_06ee4ad0. No memset. The caps copies are dwFree*, not dwMax*.
+    // No memset. The caps copies are dwFree*, not dwMax*.
     unsigned char* bytes = static_cast<unsigned char*>(out);
     memcpy(bytes + 4, &m_CapsFlags, sizeof(m_CapsFlags));
     memcpy(bytes + 8, &m_MaxChannels, sizeof(m_MaxChannels));
@@ -3162,9 +3213,10 @@ Genresult CSoundManager::GetDeviceSnapshot(void* out)
     return GR_OK;
 }
 
+// Retail: 0x06ee4b50
 Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
 {
-    // LAB_06ee4b50: listener pose, prune detached instances, per attached key (active /
+    // Listener pose, prune detached instances, per attached key (active /
     // expired / start tick, pose and range cull, create into the pending list), splice, apply,
     // commit, play.
     unsigned char dirty = 0;
@@ -3189,7 +3241,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     unsigned long created = 0;
     unsigned long attachedIndex = 0;
     {
-        // The attached head (retail +0x110) always exists; retail does not test it.
+        // The attached head always exists; the original does not test it.
         AttachedNode* attached = m_AttachedSentinel->Next;
         while (attached != m_AttachedSentinel)
         {
@@ -3260,7 +3312,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                 }
                 else if (MixerAllowCreate(playKey) != 0)
                 {
-                    // The FUN_06ee5f00 result is unused here.
+                    // The MaybeMigrateHwSw result is unused here.
                     SoundInstanceNode* createdNode = CreateInstanceFromKey(playKey);
                     if (createdNode != nullptr)
                     {
@@ -3296,7 +3348,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
     if (m_Listener != nullptr)
         m_Listener->CommitDeferredSettings();
 
-    // Play pass. IsLooping is asked before FUN_06ee6b70; no null checks on the key or the
+    // Play pass. IsLooping is asked before MixerSetStartOffset; no null checks on the key or the
     // buffer.
     node = g_InstanceSentinel.Next;
     while (node != &g_InstanceSentinel)
@@ -3398,9 +3450,10 @@ Genresult DACOM_API CSoundManager::PlayInstanceBuffer(ISoundSource* playKey)
     return GR_OK;
 }
 
+// Retail: 0x06ee5530
 Genresult DACOM_API CSoundManager::GetArchetypeFormat(void* id, void* out)
 {
-    // LAB_06ee5530: a hit returns Release's result.
+    // A hit returns Release's result.
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return GR_OK;
@@ -3408,9 +3461,10 @@ Genresult DACOM_API CSoundManager::GetArchetypeFormat(void* id, void* out)
     return (Genresult)archetype->Release();
 }
 
+// Retail: 0x06ee5570
 Genresult DACOM_API CSoundManager::GetArchetypeSamples(void* id, void* out)
 {
-    // LAB_06ee5570: a miss returns 0 without an FDUMP.
+    // A miss returns 0 without an FDUMP.
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return GR_OK;
@@ -3429,9 +3483,10 @@ unsigned long DACOM_API CSoundManager::GetArchetypeFrames(void* id)
     return frames;
 }
 
+// Retail: 0x06ee55f0
 float DACOM_API CSoundManager::GetArchetypeGain(void* id)
 {
-    // LAB_06ee55f0: arch+0x18 is read after Release in retail.
+    // The original reads the gain after Release; here it is read before.
     CSoundArchetype* archetype = LookupArchetype((int)reinterpret_cast<intptr_t>(id));
     if (archetype == nullptr)
         return 0.0f;
@@ -3451,9 +3506,10 @@ unsigned long DACOM_API CSoundManager::GetArchetypeChannels(void* id)
     return count;
 }
 
+// Retail: 0x06ee5670
 Genresult DACOM_API CSoundManager::SetArchetypeSamples(void* /*A*/, void* /*B*/, void* /*C*/)
 {
-    // LAB_06ee5670: not supported in retail; no lookup.
+    // Not supported in the original; no lookup.
     Fdump(FDUMP_ERROR, 0xAF5, "SoundManager: set_samples() not supported.");
     return GR_OK;
 }
@@ -3469,9 +3525,10 @@ unsigned long DACOM_API CSoundManager::GetArchetypeReady(void* id)
     return ready;
 }
 
+// Retail: 0x06ee3620
 Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
 {
-    // LAB_06ee3620: Out receives node+8, +0x24, +0x28. No Out-null check.
+    // out receives the play key, StatusFlags and DsCapsFlags. No null check on out.
     if (index < 0 || (unsigned long)index >= g_InstanceCount)
         return GR_GENERIC;
     SoundInstanceNode* node = g_InstanceSentinel.Next;
@@ -3488,14 +3545,14 @@ Genresult DACOM_API CSoundManager::GetInstanceStatus(int index, void* out)
     return GR_OK;
 }
 
+// Retail: 0x06ee71f0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
     DisableThreadLibraryCalls(instance);
-    // FUN_06ee71f0: DACOM_Acquire is called once for the null test and again for the
-    // RegisterComponent call. Literals 06eead5c / 06eeace8 / 06eead24.
+    // DACOM_Acquire is called once for the null test and again for the RegisterComponent call.
     if (DACOM_Acquire() == nullptr)
     {
         Fdump(FDUMP_WARNING, 0x10B4, "SoundManager: DllMain: unable to get DACOM!\n");

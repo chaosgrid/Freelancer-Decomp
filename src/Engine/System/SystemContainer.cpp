@@ -26,27 +26,27 @@ namespace
     const unsigned long REGISTER_PRIORITY = 0x40000000;
     const int LOAD_COMPONENTS_LINE = 0x123;
 
-    const char g_ComponentName[] = "SystemContainer";  // s_SystemContainer_06f13080
-    const char g_SystemSection[] = "System";            // s_System_06f13154
+    const char g_ComponentName[] = "SystemContainer";
+    const char g_SystemSection[] = "System";
     const char g_StatusOk[] = "[OK]";
-    const char g_StatusFailed[] = "[FAILED]";           // s_[FAILED]_06f13148
-    const char g_EmptyExtra[] = "";                     // DAT_06f13190 (zero dword)
+    const char g_StatusFailed[] = "[FAILED]";
+    const char g_EmptyExtra[] = "";
     const char g_LoadFormat[] = "SystemContainer: LoadSystemComponents: Loading '%s' [%s] returned %s";
     const char g_SourcePath[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\System\\SysContainer.cpp";
     const char g_FdumpPrefix[] = "%s(%d) : NOTICE:General:%s";
     const unsigned int FDUMP_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
-    const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer @06f11246
+    const unsigned int LINE_BUFFER_SIZE = 0x100;    // ReadLine buffer
 } // namespace
 
 // Optional child lifecycle facet; cached pointers are borrowed after QI/Release.
 struct ISystemComponent : IDAComponent
 {
-    virtual Genresult DACOM_API Initialize() = 0; // +0x0C — unused on children by this DLL
+    virtual Genresult DACOM_API Initialize() = 0; // not called on children by this DLL
     virtual Genresult DACOM_API Shutdown() = 0;
 };
 
-// ISystemContainer (+0x10 Shutdown .. +0x1C AddComponent) is public: src/include/System/System.h.
+// ISystemContainer is public: src/include/System/System.h.
 
 // Fans requests out to children and stops at the first GR_OK result.
 struct IDAConnectionPointContainer : IDAComponent
@@ -55,8 +55,8 @@ struct IDAConnectionPointContainer : IDAComponent
     virtual Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) = 0;
 };
 
-// operator new(0x14) node. Retail zeroes only Next/Inner; Object is the
-// CreateInstance out-param, SystemComponent/Aggregate are the QI out-params.
+// A node of the component list. Only Next and Inner are zeroed; Object is the CreateInstance
+// out-param, SystemComponent and Aggregate are the QueryInterface out-params.
 struct ComponentNode
 {
     ComponentNode* Next;
@@ -114,9 +114,8 @@ struct CSystemContainer::LayoutCheck
 };
 static_assert(sizeof(CSystemContainer) == 0x28, "calloc(0x28, 1) @06f118f6");
 
-// QueryInterface LAB_06f11830 (*Out = 0, then an exact compare with "1.11_IComponentFactory"),
-// AddRef and Release FUN_06f11870 are CDacomComponentFactory's.
-// Retail size 0xc.
+// QueryInterface (*out = 0, then an exact compare with "1.11_IComponentFactory"), AddRef and
+// Release are CDacomComponentFactory's.
 class CSystemContainerFactory final : public CDacomComponentFactory
 {
 public:
@@ -131,7 +130,7 @@ HMODULE g_Module = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // Smart-pointer release of node->Inner, inlined three times in retail.
+    // Smart-pointer release of node->Inner.
     void ReleaseNodeInner(ComponentNode* node)
     {
         if (node->Inner != nullptr)
@@ -185,40 +184,45 @@ Genresult CSystemContainer::NonDelegatingQueryInterface(const char* iid, void** 
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-// LAB_06f119a0 (inner Release at a count of 0): the container destructor (FUN_06f11130), then
-// free() of the calloc'd block.
+// The inner Release at a count of 0: the container destructor, then free() of the calloc'd
+// block.
+// Retail: 0x06f119a0
 void CSystemContainer::DestroyFromInner()
 {
     this->~CSystemContainer();
     free(this);
 }
 
-// Inlined in LAB_06f118a0, on calloc'd memory: Inner.RefCount=1,
-// Inner.Outer=this, Controlling=&Inner; Head/Tail/m_Aggregated/m_Loaded are calloc zeros.
+// CreateInstance constructs it on calloc'd memory: m_Inner's count 1 and outer this,
+// m_Controlling = &m_Inner; m_Head, m_Tail, m_Aggregated and m_Loaded are calloc zeros.
 CSystemContainer::CSystemContainer()
     : m_Head(nullptr), m_Tail(nullptr), m_Inner(this), m_Controlling(nullptr), m_Aggregated(0), m_Loaded(0)
 {
     m_Controlling = &m_Inner;
 }
 
-// FUN_06f11130: AddRef the controlling unknown, then UnloadSystemComponents (FUN_06f11190).
+// AddRef the controlling unknown, then UnloadSystemComponents.
+// Retail: 0x06f11130
 CSystemContainer::~CSystemContainer()
 {
     m_Controlling->AddRef();
     UnloadSystemComponents();
 }
 
-// FUN_06f11160 / 06f11170 / 06f11180: tail-jumps through Controlling (+0x1C).
+// QueryInterface, AddRef and Release forward to m_Controlling.
+// Retail: 0x06f11160
 Genresult DACOM_API CSystemContainer::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
 }
 
+// Retail: 0x06f11170
 unsigned long DACOM_API CSystemContainer::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x06f11180
 unsigned long DACOM_API CSystemContainer::Release()
 {
     return m_Controlling->Release();
@@ -269,8 +273,9 @@ Genresult DACOM_API CSystemContainer::Shutdown()
     return result;
 }
 
-// LAB_06f111e0 (+ tail LAB_06f113d1): read [System] from the DACOM profile parser and
-// aggregate one child per line ("Name [= Extra]").
+// Reads [System] from the DACOM profile parser and aggregates one child per line
+// ("Name [= Extra]").
+// Retail: 0x06f111e0
 Genresult DACOM_API CSystemContainer::LoadSystemComponents()
 {
     if (m_Loaded != 0)
@@ -309,8 +314,8 @@ Genresult DACOM_API CSystemContainer::LoadSystemComponents()
                     } while (*extra == ' ' || *extra == '\t');
                 }
 
-                // operator new(0x14); retail has no null path (a null node faults), so
-                // the throwing form is used.
+                // The original has no null path (a null node faults), so the throwing form is
+                // used.
                 ComponentNode* node = new ComponentNode;
                 node->Inner = nullptr;
                 node->Next = nullptr;
@@ -411,7 +416,7 @@ Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
     return result;
 }
 
-// Default -1, RET 0xC, stop on GR_OK. Args forwarded as-is.
+// Default GR_GENERIC, stop on GR_OK. Arguments forwarded as-is.
 // Retail: 0x06f11690
 Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void** out)
 {
@@ -439,7 +444,7 @@ Genresult DACOM_API CSystemContainer::FindConnectionPoint(const char* iid, void*
     return result;
 }
 
-// Default 1, RET 0xC, stop on GR_OK. Not OLE Enum (1 arg).
+// Default 1, stop on GR_OK. Two arguments, unlike the one of the OLE method.
 // Retail: 0x06f11710
 Genresult DACOM_API CSystemContainer::EnumConnectionPoints(void* arg0, void* arg1)
 {
@@ -483,7 +488,6 @@ Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
     return GR_OK;
 }
 
-// Inlined in FUN_06f117a0.
 CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
 // Retail: 0x06f118a0
@@ -521,7 +525,7 @@ Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc,
 // Helpers local to this file.
 namespace
 {
-    // operator_new(0xC) (silent return on null), register, drop the creation ref.
+    // Allocate (silent return on null), register, drop the creation reference.
     // Retail: 0x06f117a0
     void RegisterSystemContainer(ICOManager* dacom)
     {
@@ -533,17 +537,17 @@ namespace
     }
 } // namespace
 
+// Retail: 0x06f117f0
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID)
 {
-    // FUN_06f117f0: only PROCESS_ATTACH does anything; DETACH does not
-    // unregister or release DAT_06f13194.
+    // Only PROCESS_ATTACH does anything; DETACH does not unregister or release g_Dacom.
     if (reason != DLL_PROCESS_ATTACH)
         return TRUE;
 
     g_Module = instance;
     DisableThreadLibraryCalls(instance);
     g_Dacom = DACOM_Acquire();
-    // A second DACOM_Acquire call feeds the registration, not DAT_06f13194.
+    // A second DACOM_Acquire call feeds the registration, not g_Dacom.
     RegisterSystemContainer(DACOM_Acquire());
     return TRUE;
 }

@@ -27,13 +27,13 @@ namespace
     CSoundStreamer* g_Streamer = nullptr;
     HACMDRIVERID g_FraunhoferDriverID = nullptr;
 
-    // FDUMP sites of the streamer object (06ef2e00 / 06ef3060) report SoundStreamer.cpp.
+    // FDUMP sites of the streamer object report SoundStreamer.cpp.
     void FdumpStreamer(unsigned int flags, int line, const char* message)
     {
         FdumpAt((int)flags, g_StreamerSource, line, message);
     }
 
-    // Retail formats the file and line into the message and then FDUMPs with them again.
+    // As in the original, the file and line go into the message and again into the FDUMP.
     void FdumpDsound(int line, HRESULT hr)
     {
         char inner[0x2000];
@@ -44,8 +44,8 @@ namespace
 
     static const char g_FraunhoferName[] = "Fraunhofer IIS MPEG Layer-3 Codec (advanced)";
 
-    // FUN_06ef3fb0 (callback LAB_06ef3f10). Unlike WavLib's, it refuses a search that found
-    // nothing and records the driver id.
+    // Unlike WavLib's, it refuses a search that found nothing and records the driver id.
+    // Retail: 0x06ef3fb0
     HACMDRIVER OpenFraunhoferDriver()
     {
         AcmDriverSearch search;
@@ -84,7 +84,7 @@ namespace
                                      reinterpret_cast<void**>(out));
     }
 
-    // FileSystem slot 0x70 on the path, no checks.
+    // IFileSystem::GetPathAttributes on the path, no checks.
     unsigned long FileSystemAttributes(IDAComponent* fileSystem, const char* path)
     {
         return (unsigned long)(
@@ -100,7 +100,7 @@ namespace
             const size_t newCap = count == 0 ? 4 : count * 2;
             StreamingSound** grown =
                 static_cast<StreamingSound**>(realloc(*begin, newCap * sizeof(StreamingSound*)));
-            // VC6 vector growth (FUN_06ef3960) does not test its allocation either.
+            // The original's vector growth does not test its allocation either.
             *begin = grown;
             *end = grown + count;
             *cap = grown + newCap;
@@ -110,12 +110,12 @@ namespace
     }
 } // namespace
 
-// The handle of the Fraunhofer MP3 codec that InitializeDevice opens (FUN_06ef3fb0); the streams
-// open their ACM conversions on it.
+// The handle of the Fraunhofer MP3 codec that Initialize opens; the streams open their ACM
+// conversions on it.
 HACMDRIVER g_FraunhoferDriver = nullptr;
 
-// FDUMP is DACOM's statically initialised handler (DefaultFdump); retail calls through the import
-// with no null test. Reports the StreamingSound source (g_SourcePath).
+// FDUMP is DACOM's statically initialised handler; the original calls through the import with
+// no null test. Reports the StreamingSound source (g_SourcePath).
 void Fdump(unsigned int flags, int line, const char* message)
 {
     FdumpAt((int)flags, g_SourcePath, line, message);
@@ -123,10 +123,11 @@ void Fdump(unsigned int flags, int line, const char* message)
 
 CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
 
+// Retail: 0x06ef3d00
 Genresult DACOM_API CStreamerInner::QueryInterface(const char* iid, void** out)
 {
-    // LAB_06ef3d00: table 06efc24c {IStreamer,+0} {IStreamer2,+0} {IAggregateComponent,+4}, no
-    // null checks. The hit is AddRef'd through its own vtable.
+    // IStreamer and IStreamer2 answer with the streamer, IAggregateComponent with its aggregate
+    // facet; no null checks. The hit is AddRef'd through its own interface.
     if (Iids::EqualNoNullTest(iid, Iids::g_Streamer) || Iids::EqualNoNullTest(iid, Iids::g_Streamer2))
     {
         IStreamer2* facet = m_Self;
@@ -151,6 +152,7 @@ unsigned long DACOM_API CStreamerInner::AddRef()
     return m_RefCount;
 }
 
+// Retail: 0x06ef3dd0
 unsigned long DACOM_API CStreamerInner::Release()
 {
     if (m_RefCount > 0)
@@ -159,7 +161,7 @@ unsigned long DACOM_API CStreamerInner::Release()
     if (remaining != 0)
         return remaining;
 
-    // LAB_06ef3dd0. The dtor FUN_06ef2b50's ShutdownDevice clears DAT_06f010a4; this does not.
+    // The destructor's ShutdownDevice clears g_Streamer; this does not.
     m_RefCount = 1;
     CSoundStreamer* owner = m_Self;
     if (owner != nullptr)
@@ -169,9 +171,10 @@ unsigned long DACOM_API CStreamerInner::Release()
 
 CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
+// Retail: 0x06ef3bf0
 Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    // LAB_06ef3bf0. No null checks on Desc, its name or Instance.
+    // No null checks on desc, its name or instance.
     *instance = nullptr;
     AggregatedComponentDesc* streamDesc = static_cast<AggregatedComponentDesc*>(desc);
     if (streamDesc->Size != AGG_DESC_SIZE || strcmp(streamDesc->InterfaceName, Name) != 0)
@@ -182,7 +185,7 @@ Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, v
         return GR_OUT_OF_MEMORY;
 
     object->BindOuter(streamDesc);
-    // FUN_06ef2d80: a second streamer is refused with -1.
+    // A second streamer is refused with GR_GENERIC.
     if (g_Streamer != nullptr)
     {
         if (streamDesc->InnerOut != nullptr)
@@ -208,9 +211,10 @@ CSoundStreamer::CSoundStreamer()
     m_Controlling = &m_Inner;
 }
 
+// Retail: 0x06ef2b50
 CSoundStreamer::~CSoundStreamer()
 {
-    // FUN_06ef2b50. The CloseHandle is unconditional; DAT_06f010a4 is left to ShutdownDevice.
+    // The CloseHandle is unconditional; g_Streamer is left to ShutdownDevice.
     ShutdownDevice();
     CloseHandle(m_WakeEvent);
     free(m_PendingBegin);
@@ -226,7 +230,7 @@ CSoundStreamer::~CSoundStreamer()
 
 void CSoundStreamer::BindOuter(AggregatedComponentDesc* desc)
 {
-    // Inline in LAB_06ef3bf0; innerOut is written unchecked when there is an outer.
+    // Inline in CreateInstance; InnerOut is written unchecked when there is an outer.
     m_Inner.Init(this);
     if (desc->Outer != nullptr)
     {
@@ -239,17 +243,20 @@ void CSoundStreamer::BindOuter(AggregatedComponentDesc* desc)
     }
 }
 
-// LAB_06ef3e10 / 3e20 / 3e30: forward to the controlling unknown at retail +0x6C. No null check.
+// QueryInterface, AddRef and Release forward to the controlling unknown. No null check.
+// Retail: 0x06ef3e10
 Genresult DACOM_API CSoundStreamer::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
 }
 
+// Retail: 0x06ef3e20
 unsigned long DACOM_API CSoundStreamer::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x06ef3e30
 unsigned long DACOM_API CSoundStreamer::Release()
 {
     return m_Controlling->Release();
@@ -263,8 +270,7 @@ Genresult DACOM_API CSoundStreamer::Initialize()
     m_Gain = 0.0f;
     m_WorkerThread = nullptr;
     m_ThreadFlags = 0;
-    // FUN_06ef1000 on every Initialize (driver DAT_06f010a0, open FUN_06ef3fb0). A previously
-    // opened driver is neither checked nor closed.
+    // On every Initialize. A previously opened driver is neither checked nor closed.
     g_FraunhoferDriver = OpenFraunhoferDriver();
     if (g_FraunhoferDriver == nullptr)
         Fdump(FDUMP_ERROR, 0x32, "StreamingSound: missing MP3 codec?");
@@ -422,10 +428,11 @@ void CSoundStreamer::ShutdownDevice()
     m_CoInitialized = 0;
 }
 
+// Retail: 0x06ef3790
 void CSoundStreamer::MovePendingActive()
 {
-    // FUN_06ef3790: no null-handle checks. A moving entry is erased in place and appended to the
-    // other vector (FUN_06ef3960).
+    // No null-handle checks. A moving entry is erased in place and appended to the other
+    // vector.
     EnterCriticalSection(&m_Lock);
     StreamingSound** scan = m_ActiveBegin;
     while (scan != m_ActiveEnd)
@@ -463,9 +470,9 @@ unsigned long CSoundStreamer::PumpStreams()
     {
         if (m_ActiveBegin != nullptr && m_ActiveBegin != m_ActiveEnd)
         {
-            // The port is x87 (/arch:IA32): double locals are exact widenings of retail's
-            // register values, the float locals are retail's float stores (rate, threshold,
-            // best), and each multiply / divide is the same single rounding step.
+            // x87 (/arch:IA32): the double locals are exact widenings, the float locals (rate,
+            // threshold, best) are rounded to float where the original rounds, and each
+            // multiply / divide rounds once.
             EnterCriticalSection(&m_Lock);
             StreamingSound* emptiest = nullptr;
             float bestBuffered = 60.0f;
@@ -512,7 +519,7 @@ unsigned long CSoundStreamer::PumpStreams()
                 const unsigned long block = emptiest->GetPcmBlock();
                 if (block != 0)
                 {
-                    // 4.0f is DAT_06efc170; the rate is multiplied as a signed int.
+                    // The rate is multiplied as a signed int.
                     const double raw = (double)(int)count * 4.0 *
                                        (double)0.04f *
                                        (double)(int)emptiest->GetBytesPerSec();
@@ -544,10 +551,9 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     const char* name = nullptr;
     if (fileSystem == nullptr)
     {
-        // Create a FileSystem on the file itself. Retail gives the handle a NULL name
-        // (06ef3118) and FUN_06ef1200 runs repne scasb on it (06ef123e), a fault; the port gives
-        // it the empty name, for which OpenNestedWavFile reads the file system's own file
-        // (handle 0).
+        // Create a FileSystem on the file itself. The original gives the handle a null name and
+        // its constructor takes the length of it, a fault; here it gets the empty name, for
+        // which OpenNestedWavFile reads the file system's own file (handle 0).
         if (path == nullptr)
             return nullptr;
         if (CreateFileSystem(path, &ownedFs) != GR_OK)
@@ -568,7 +574,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
             return reinterpret_cast<void*>((uintptr_t)0xFFFFFFFF);
     }
 
-    // operator new(0x110) + FUN_06ef1200; a null allocation is dereferenced unchecked.
+    // A null allocation is dereferenced unchecked, as in the original.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
     stream->Construct(name, fileSystem);
     stream->SetLoop((unsigned char)((flags >> 1) & 1));
@@ -597,14 +603,15 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     return stream;
 }
 
+// Retail: 0x06ef3290
 Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
 {
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    // LAB_06ef3290: the handle is torn down and freed only where it is found (first match in
-    // the active vector, then in the pending vector). A handle in neither vector is left alone
-    // (retail leaks it).
+    // The handle is torn down and freed only where it is found (first match in the active
+    // vector, then in the pending vector). A handle in neither vector is left alone (the
+    // original leaks it).
     StopStream(stream);
     EnterCriticalSection(&m_Lock);
     StreamingSound** scan = m_ActiveBegin;
@@ -728,11 +735,12 @@ Genresult DACOM_API CSoundStreamer::GetPan(void* handle, long* out)
     return 1;
 }
 
+// Retail: 0x06ef3890
 BOOL WINAPI DllMain(HINSTANCE /*Instance*/, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)
     {
-        // FUN_06ef3890: DACOM_Acquire has no null check. No DisableThreadLibraryCalls.
+        // DACOM_Acquire has no null check. No DisableThreadLibraryCalls.
         CSoundStreamerFactory* factory = new (std::nothrow) CSoundStreamerFactory();
         if (factory == nullptr)
             return TRUE;

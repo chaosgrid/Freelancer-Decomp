@@ -14,7 +14,7 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail copies inline or with memcpy, with no pointer tests.
+    // No pointer tests.
     void CopyBytes(void* dest, const void* src, unsigned long count)
     {
         memcpy(dest, src, count);
@@ -70,7 +70,7 @@ void StreamingSound::SetPan(long value)
         m_Buffer->SetPan(value);
 }
 
-// The buffer's value when it answers, else the cached +0x88.
+// The buffer's value when it answers, else the cached m_Volume.
 // Retail: 0x06ef1d70
 long StreamingSound::QueryBufferVolume()
 {
@@ -95,9 +95,9 @@ long StreamingSound::QueryBufferPan()
     return m_Pan;
 }
 
-// The 0x110 stream handle ctor. No null test on Name. Retail leaves
-// +0xAC..+0xB4 and +0xEA unwritten (operator new memory); the port's calloc gives 0, and
-// none of them is read before LoadWav / the decoder writes it.
+// The stream handle constructor. No null test on name. The original leaves m_DecodeCap,
+// m_DecodeRead, m_DecodeFilled and m_FmtPad unwritten (operator new memory); here calloc gives
+// 0, and none of them is read before LoadWav or the decoder writes it.
 // Retail: 0x06ef1200
 void StreamingSound::Construct(const char* name, IDAComponent* fs)
 {
@@ -149,7 +149,6 @@ unsigned char StreamingSound::MapFileView()
     if (m_FileSystem == nullptr)
         return 0;
     IFileSystem* fs = static_cast<IFileSystem*>(m_FileSystem);
-    // +0x3C CreateFileMappingA-like, +0x40 MapViewOfFile-like, +0x28 GetSize
     const unsigned long map =
         (unsigned long)fs->CreateMapping(m_FileHandle, 0, 2, 0, 0, 0);
     m_MapHandle = map;
@@ -171,11 +170,12 @@ void StreamingSound::OpenNestedWavFile()
     }
     FileSystemDesc desc;
     desc.Init(m_Path, "FileSystem");
-    m_FileHandle = static_cast<IFileSystem*>(m_FileSystem) // +0x7C
+    m_FileHandle = static_cast<IFileSystem*>(m_FileSystem)
                              ->OpenByDesc(&desc);
 }
 
-// retail FUN_06ef1040 — play cursor, not the buffer pointer
+// The buffer's play cursor; 0 when the stream is not playing or has no buffer.
+// Retail: 0x06ef1040
 unsigned long StreamingSound::GetPlayCursor()
 {
     if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING && m_State != STREAM_DRAINING)
@@ -614,14 +614,14 @@ void StreamingSound::Stop()
     }
 }
 
-// retail FUN_06ef19d0 (thiscall, no return value). The port is x87 (/arch:IA32): the double
-// operands are exact widenings, the division is the same single rounding step as retail, and
-// the float locals are retail's FSTP float points (see docs/re/audio.md).
+// x87 (/arch:IA32): the double operands are exact widenings, each division rounds once, and
+// the float locals are rounded to float where the original rounds (see docs/re/audio.md).
+// Retail: 0x06ef19d0
 void StreamingSound::PrefillAndPlay()
 {
     m_State = STREAM_PRIMING;
     m_WantPlay = 1;
-    // Threshold (+0xC4) clamped to 1.0, compared as a double.
+    // m_Threshold clamped to 1.0, compared as a double.
     float thresh = m_Threshold;
     if (thresh > 1.0)
         thresh = 1.0f;
@@ -633,7 +633,7 @@ void StreamingSound::PrefillAndPlay()
         (double)(unsigned long long)buffered / (double)byteRate;
     if (seconds < (double)thresh)
     {
-        const unsigned long block = m_PcmBlock; // +0xE4
+        const unsigned long block = m_PcmBlock;
         unsigned long want = 0;
         if (block != 0)
         {
@@ -729,10 +729,11 @@ unsigned char StreamingSound::Pump()
     return 0;
 }
 
+// Retail: 0x06ef1120
 void StreamingSound::ReleaseResources()
 {
-    // The teardown + dtor sequence every retail delete site runs (FUN_06ef1120, FUN_06ef3910,
-    // FUN_06ef3ea0, FUN_06ef3ec0); the caller frees the 0x110 block. No null test on the handle.
+    // The teardown and destructor sequence every delete site of the original runs; the caller
+    // frees the block. No null test on the handle.
     m_BufferReady = 0;
     if (m_Buffer != nullptr)
     {
@@ -747,12 +748,12 @@ void StreamingSound::ReleaseResources()
         IFileSystem* fs = static_cast<IFileSystem*>(m_FileSystem);
         if (m_MapHandle != 0xFFFFFFFF)
         {
-            fs->CloseFile(m_MapHandle); // +0x10
+            fs->CloseFile(m_MapHandle);
             m_MapHandle = 0xFFFFFFFF;
         }
         if (m_FileHandle != 0xFFFFFFFF)
         {
-            fs->CloseFile(m_FileHandle); // +0x10
+            fs->CloseFile(m_FileHandle);
             m_FileHandle = 0xFFFFFFFF;
         }
         m_FileSystem->Release();
@@ -768,7 +769,7 @@ void StreamingSound::ReleaseResources()
         m_AcmStream = nullptr;
     }
     m_State = STREAM_IDLE;
-    // FUN_06ef3ea0: +0xA8 freed again when still set (no ACM stream but a decode heap).
+    // m_DecodeHeap is freed again when still set (no ACM stream but a decode heap).
     if (m_DecodeHeap != nullptr)
     {
         free(m_DecodeHeap);
@@ -778,9 +779,10 @@ void StreamingSound::ReleaseResources()
     m_Path = nullptr;
 }
 
+// Retail: 0x06ef13d0
 bool StreamingSound::OpenAcmStream()
 {
-    // FUN_06ef13d0. No handle check.
+    // No handle check.
     if (m_DataPtr == nullptr)
         return false;
     WAVEFORMATEX* src = m_FmtBlob;
@@ -822,9 +824,10 @@ bool StreamingSound::OpenAcmStream()
     return true;
 }
 
+// Retail: 0x06ef1560
 bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 {
-    // FUN_06ef1560. The caller passes the streamer's DirectSound (+8) and Gain (retail +0x18).
+    // The caller passes the streamer's m_DirectSound and m_Gain.
     if (m_BufferReady != 0 || m_State != STREAM_IDLE)
         return false;
     if (directSound == nullptr)
@@ -924,7 +927,6 @@ bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
     {
         if (!OpenAcmStream())
         {
-            // "" is DAT_06efc14c.
             const char* name = TextOrEmpty(m_Path);
             Fdump(FDUMP_ERROR, 0x1E7,
                   FormatFdumpText(msg,

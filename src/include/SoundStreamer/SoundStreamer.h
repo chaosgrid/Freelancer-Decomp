@@ -11,21 +11,17 @@
 #include "DACOM/DACOM.h"
 #include "SDK/DSound8.h"
 
-// soundstreamer.dll public ABI. Source: EXE/Disasm/soundstreamer.dll,
-// docs/re/audio.md. DALib holds the live streamer and drives the device through it;
-// everything private to the port stays in src/Engine/SoundStreamer/SoundStreamerInternal.h.
-
 struct StreamerInitDesc
 {
-    unsigned long Size;        // +0x00 must be 0x18
+    unsigned long Size;        // must be 0x18
     IDirectSound* DirectSound;
     HWND Window;
-    unsigned long Extra;       // +0x0C never read after store
+    unsigned long Extra;       // never read after the store
     unsigned long Unused10;
-    float Gain;                // +0x14; 0 → 1.0f
+    float Gain;                // 0 -> 1.0f
 };
 
-// IStreamer2::QueryStatus results: FSoundStreamer::QueryStatus maps the handle's state onto them.
+// IStreamer2::QueryStatus results: CSoundStreamer::QueryStatus maps the handle's state onto them.
 enum StreamStatus
 {
     STREAM_STATUS_INVALID = 0,    // no handle or no worker thread
@@ -36,7 +32,7 @@ enum StreamStatus
 
 struct IStreamer2 : IDAComponent
 {
-    virtual int DACOM_API InitializeDevice(StreamerInitDesc* desc) = 0; // +0x0C BOOL
+    virtual int DACOM_API InitializeDevice(StreamerInitDesc* desc) = 0; // a BOOL
     virtual void* DACOM_API CreateStream(const char* path, IDAComponent* fileSystem,
                                          unsigned long flags) = 0;
     virtual Genresult DACOM_API DestroyStream(void* handle) = 0;
