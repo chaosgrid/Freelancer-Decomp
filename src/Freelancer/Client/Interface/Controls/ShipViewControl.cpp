@@ -810,7 +810,7 @@ void CShipViewControl::LoadEquipment(EquipDescList const* list)
     while (it != m_Equipment.end())
     {
         EquipDesc const& desc = *it;
-        if (desc.IsInternal() || summary->FindName(desc.Hardpoint) == -1)
+        if (desc.IsInternal() || summary->FindName(desc.Hardpoint.Value) == -1)
         {
             it = m_Equipment.Erase(it);
             continue;

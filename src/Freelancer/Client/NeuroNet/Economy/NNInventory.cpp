@@ -841,7 +841,7 @@ void CNNInventory::SellSelected(int count)
     if (item == nullptr)
         return;
     if (m_Mode == NN_FILTER_WEAPONS) // +0x32c, weapons
-        g_WeaponGroups.RemoveHardpoint(item->Hardpoint); // FUN_004f6380
+        g_WeaponGroups.RemoveHardpoint(item->Hardpoint.Value); // FUN_004f6380
 
     // The market is not null-tested.
     ClientMarket* const market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
@@ -2005,7 +2005,7 @@ void CNNInventory::SelectHardpoint(char const* name)
     m_SelectedItem = nullptr;
     ShowQuantityControls(false);
     EquipDesc* const first = GetSelectedItem();
-    if (first != nullptr && _stricmp(first->Hardpoint, name) == 0) // DACOM stricmp
+    if (first != nullptr && _stricmp(first->Hardpoint.Value, name) == 0) // DACOM stricmp
     {
         m_Ship.ShowItem(first, NNInventoryShowFlag(Dealer), NNItemFilterMode(first->ArchID));
         return;
@@ -2033,7 +2033,7 @@ void CNNInventory::SelectHardpoint(char const* name)
         {
             SelectRow(row, 1);
             found = GetSelectedItem();
-            if (found != nullptr && _stricmp(found->Hardpoint, name) == 0)
+            if (found != nullptr && _stricmp(found->Hardpoint.Value, name) == 0)
             {
                 if (m_InventoryScroll != nullptr)
                     m_InventoryScroll->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)m_FirstRow, 0);
@@ -2181,7 +2181,7 @@ void CNNInventory::ToggleEquip(EquipDesc* item, int state)
 
         PlayOrRewindUISoundSlot(UI_SOUND_EQUIP_DETACH); // FUN_005645c0
         if (filter == NN_FILTER_WEAPONS)
-            g_WeaponGroups.RemoveHardpoint(item->Hardpoint); // FUN_004f6380
+            g_WeaponGroups.RemoveHardpoint(item->Hardpoint.Value); // FUN_004f6380
         item->MakeInternal();
         item->SetEquipped(false);
         m_Ship.ShowItem(item, NNInventoryShowFlag(Dealer), NNItemFilterMode(item->ArchID));

@@ -49,7 +49,7 @@ namespace
                     continue;
 
                 if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                    CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
+                    CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
                     continue;
 
                 if (!(match->Health < 1.0f))

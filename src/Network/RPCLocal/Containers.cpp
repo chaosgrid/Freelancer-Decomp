@@ -298,8 +298,8 @@ void RPCEquipHandleFromVector(RPCEquipWireHandle* handle,
         // stored before the allocation it sizes.
         if (!item->IsInternal()) {
             record->HardpointSize =
-                (unsigned short)(RPCContainerStringLength(item->Hardpoint) + 1);
-            record->Hardpoint = RPCContainerCopyString(item->Hardpoint, record->HardpointSize);
+                (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
+            record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
         }
         handle->PushBack(record);
     }
@@ -438,8 +438,8 @@ void RPCEquipHandleFromList(RPCEquipWireHandle* handle, const EquipDescList& sou
         // BEFORE the allocation it sizes.
         if (!it->IsInternal()) {
             record->HardpointSize =
-                (unsigned short)(RPCContainerStringLength(it->Hardpoint) + 1);
-            record->Hardpoint = RPCContainerCopyString(it->Hardpoint, record->HardpointSize);
+                (unsigned short)(RPCContainerStringLength(it->Hardpoint.Value) + 1);
+            record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, record->HardpointSize);
         }
         handle->PushBack(record);
     }
@@ -681,8 +681,8 @@ namespace
             // The size is stored before the allocation it sizes.
             if (!item->IsInternal()) {
                 record->HardpointSize =
-                    (unsigned short)(RPCContainerStringLength(item->Hardpoint) + 1);
-                record->Hardpoint = RPCContainerCopyString(item->Hardpoint, record->HardpointSize);
+                    (unsigned short)(RPCContainerStringLength(item->Hardpoint.Value) + 1);
+                record->Hardpoint = RPCContainerCopyString(item->Hardpoint.Value, record->HardpointSize);
             }
             handle->PushBack(record);
         }
@@ -1029,8 +1029,8 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
         // EquipDesc+0x18 (bMission) -> record +0x0f (06d89d72); the receiver puts it straight
         // back (06d848fd). Every other user of the record leaves +0x0f at zero.
         record->Mission = (unsigned char)(it->Mission ? 1 : 0);
-        const unsigned int length = RPCContainerStringLength(it->Hardpoint);
-        record->Hardpoint = RPCContainerCopyString(it->Hardpoint, length + 1);
+        const unsigned int length = RPCContainerStringLength(it->Hardpoint.Value);
+        record->Hardpoint = RPCContainerCopyString(it->Hardpoint.Value, length + 1);
         record->HardpointSize = (unsigned short)(length + 1);
         wire->Equipment.PushBack(record);
     }

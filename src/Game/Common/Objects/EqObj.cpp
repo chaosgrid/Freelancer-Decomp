@@ -172,7 +172,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
         CExternalEquip* const ext = CExternalEquip::Cast(equip);
         if (ext != nullptr)
         {
-            ext->Connect(desc.Hardpoint);                              // vtable +0x5c
+            ext->Connect(desc.Hardpoint.Value);                            // vtable +0x5c
         }
         else
         {
@@ -180,7 +180,7 @@ bool CEqObj::AddEquippedItem(EquipDesc const& desc)
                   "%s(%d) : *** WARNING: Object(%s) tried to connect internal type(%s) to "
                   "hardpoint(%s). Ignorable.",
                   g_CEqObjSource, 0x116, GetArchetype()->Nickname.GetString(),
-                  arch->Nickname.GetString(), desc.Hardpoint);
+                  arch->Nickname.GetString(), desc.Hardpoint.Value);
         }
     }
     m_EquipManager.AddNewEquipment(equip);

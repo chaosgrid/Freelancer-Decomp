@@ -105,11 +105,11 @@ void RPCServerEquipHandleFromVector(const EquipDescVector* source,
         record->ID = desc->ID;
         record->Equipped = desc->Equipped;
         if (!desc->IsInternal()) {
-            const unsigned int length = (unsigned int)std::strlen(desc->Hardpoint) + 1;
+            const unsigned int length = (unsigned int)std::strlen(desc->Hardpoint.Value) + 1;
             record->HardpointSize = (unsigned short)length;
             record->Hardpoint = static_cast<char*>(
                 ::operator new((unsigned short)length, std::nothrow));
-            const char* text = desc->Hardpoint;
+            const char* text = desc->Hardpoint.Value;
             char* out = record->Hardpoint;
             char value;
             do {

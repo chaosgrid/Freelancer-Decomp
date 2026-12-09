@@ -1204,7 +1204,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
             if (item.IsInternal()) {
                 sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
             } else {
-                sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint,
+                sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value,
                         (double)item.Health);
             }
             fprintf(out, "%s = %s\n", "equip", line);
@@ -1269,7 +1269,7 @@ bool PlayerData::SerializeToFile(char const* fileName, wchar_t const* descriptio
                     if (item.IsInternal()) {
                         sprintf(line, "%u, , %g", nicknameID, (double)item.Health);
                     } else {
-                        sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint,
+                        sprintf(line, "%u, %s, %g", nicknameID, item.Hardpoint.Value,
                                 (double)item.Health);
                     }
                     fprintf(out, "%s = %s\n", "base_equip", line);
@@ -1776,7 +1776,7 @@ bool PlayerData::CreateNewCharacter(CreateCharacterInfo const& info) {
                                         continue;
                                     char line[0x100];
                                     if (it->Equipped) {
-                                        sprintf(line, "%u, %s", equipment->Nickname.ID, it->Hardpoint);
+                                        sprintf(line, "%u, %s", equipment->Nickname.ID, it->Hardpoint.Value);
                                         fprintf(out, "%s = %s\n", "equip", line);
                                     } else {
                                         sprintf(line, "%u, %d", equipment->Nickname.ID, it->Count);

@@ -162,7 +162,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
     ++g_EquipListGeneration; // DAT_00673384
 
     // The same hardpoint (pointer compare): update the item where it is.
-    if (item->Hardpoint == hardpoint->Value)
+    if (item->Hardpoint.Value == hardpoint->Value)
     {
         item->SetCount(count);
         item->SetStatus(health);
@@ -185,7 +185,7 @@ bool ModifyPlayerEquip(unsigned short id, CacheString const* hardpoint, int coun
         return true;
 
     ship->UnmountEquipment(removed, moved.ArchID, moved.ID,
-                           reinterpret_cast<CacheString const*>(&moved.Hardpoint),
+                           &moved.Hardpoint,
                            (unsigned)moved.Count);
     ship->MountEquipment(added, moved.ArchID, moved.ID, hardpoint, count, health);
     return true;
@@ -218,7 +218,7 @@ void AddPlayerEquip(unsigned char unusedFlag, EquipDesc const* desc)
     if (ship != nullptr)
     {
         ship->MountEquipment(added, desc->ArchID, desc->ID,
-                             reinterpret_cast<CacheString const*>(&desc->Hardpoint), desc->Count,
+                             &desc->Hardpoint, desc->Count,
                              desc->Health);
     }
 }
@@ -239,7 +239,7 @@ bool RemovePlayerEquip(unsigned char unusedFlag, unsigned short id, int count)
     if (ship != nullptr)
     {
         ship->UnmountEquipment(removedIndex, removed.ArchID, removed.ID,
-                               reinterpret_cast<CacheString const*>(&removed.Hardpoint),
+                               &removed.Hardpoint,
                                (unsigned)count);
     }
     return true;

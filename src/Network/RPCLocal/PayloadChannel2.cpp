@@ -429,9 +429,9 @@ namespace
         // non-empty interned cargo-bay name that retail still omits.
         if (!desc->IsInternal()) {
             // FUN_06d97470(packet, str, len), which no-ops when len == 0.
-            const unsigned int length = RPCStringLength(desc->Hardpoint);
+            const unsigned int length = RPCStringLength(desc->Hardpoint.Value);
             if (length != 0) {
-                wire.Hardpoint = static_cast<char*>(RPCCopyBlock(desc->Hardpoint, length + 1));
+                wire.Hardpoint = static_cast<char*>(RPCCopyBlock(desc->Hardpoint.Value, length + 1));
                 wire.HardpointSize = length + 1;
             }
         }

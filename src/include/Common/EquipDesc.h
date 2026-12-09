@@ -88,7 +88,7 @@ struct COMMON_API EquipDesc
     unsigned short Cached;          // +0x00
     unsigned short ID;              // +0x02
     unsigned ArchID;                // +0x04
-    char const* Hardpoint;          // +0x08  CacheString
+    CacheString Hardpoint;          // +0x08
     unsigned char Equipped;        // +0x0C; native raw BYTE, preserved by RPC
     float Health;                   // +0x10  default 1
     int Count;                      // +0x14  default 1

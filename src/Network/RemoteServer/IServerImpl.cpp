@@ -248,11 +248,11 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
         record->ID = desc.ID;
         record->Equipped = desc.Equipped;
         if (!desc.IsInternal()) {
-            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint) + 1;
+            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint.Value) + 1;
             record->HardpointSize = (unsigned short)length;
             record->Hardpoint = static_cast<char*>(
                 ::operator new(record->HardpointSize, std::nothrow));
-            std::strcpy(record->Hardpoint, desc.Hardpoint);
+            std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
         }
         records.PushBack(record);
     }
@@ -288,11 +288,11 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
         record->ID = desc.ID;
         record->Equipped = desc.Equipped;
         if (!desc.IsInternal()) {
-            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint) + 1;
+            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint.Value) + 1;
             record->HardpointSize = (unsigned short)length;
             record->Hardpoint = static_cast<char*>(
                 ::operator new(record->HardpointSize, std::nothrow));
-            std::strcpy(record->Hardpoint, desc.Hardpoint);
+            std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
         }
         records.PushBack(record);
     }

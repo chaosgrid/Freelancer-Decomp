@@ -173,7 +173,7 @@ void EquipVisualSet::AttachAll(EquipDescList const* list)
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint);
+        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         Attach(hpIndex, equip);
@@ -189,7 +189,7 @@ void EquipVisualSet::AddFlashLights(EquipDescList const* list)
         Archetype::CEquipmentArchetype* const equip = Archetype::GetEquipment(desc.ArchID);
         if (desc.IsInternal())
             continue;
-        int const hpIndex = m_Summary->FindName(desc.Hardpoint);
+        int const hpIndex = m_Summary->FindName(desc.Hardpoint.Value);
         if (hpIndex == -1)
             continue;
         // Always-on lights only (class type 0x15).

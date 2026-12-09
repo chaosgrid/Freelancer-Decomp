@@ -1030,7 +1030,7 @@ bool EquipManager::VerifyListSync(EquipDescList const& other) const
         // Retail computes this stricmp but never checks its result -- reproduced verbatim.
         CExternalEquip const* ext = CExternalEquip::Cast(const_cast<CEquip*>(equip));
         if (ext != nullptr)
-            CallDacomStricmp(desc.Hardpoint, ext->GetParentHPName().Value);
+            CallDacomStricmp(desc.Hardpoint.Value, ext->GetParentHPName().Value);
     }
 
     // Phase 2: every live equip that reports a GetEquipDesc() must appear somewhere in Other.

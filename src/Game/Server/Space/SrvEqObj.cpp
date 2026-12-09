@@ -1194,7 +1194,7 @@ int CSrvEqObj::BuildLoot(EquipDesc const& desc, std::vector<FLootRecord>& out)
             }
         }
         if (!placed)
-            HardpointPosition(GetIndex(), desc.Hardpoint, &record.Position, nullptr);
+            HardpointPosition(GetIndex(), desc.Hardpoint.Value, &record.Position, nullptr);
     }
 
     // Equipment+0x64 units_per_container.

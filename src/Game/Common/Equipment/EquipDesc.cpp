@@ -32,7 +32,7 @@ EquipDesc::EquipDesc()
     : Cached(0)
     , ID(SUBOBJ_ID_NONE)
     , ArchID(0)
-    , Hardpoint(CARGO_BAY_HP_NAME.Value)
+    , Hardpoint(CARGO_BAY_HP_NAME)
     , Equipped(false)
     , Health(1.0f)
     , Count(1)
@@ -63,8 +63,7 @@ unsigned short EquipDesc::GetID() const
 
 CacheString const& EquipDesc::GetHardpoint() const
 {
-    // Retail returns the field's address: a CacheString is exactly the one char const* there.
-    return *reinterpret_cast<CacheString const*>(&Hardpoint);
+    return Hardpoint;
 }
 
 float EquipDesc::GetStatus() const
@@ -90,7 +89,7 @@ void EquipDesc::SetCount(int newCount)
 
 void EquipDesc::SetHardpoint(CacheString const& hp)
 {
-    Hardpoint = hp.Value;
+    Hardpoint = hp;
 }
 
 void EquipDesc::SetEquipped(unsigned char on)
@@ -106,12 +105,12 @@ void EquipDesc::SetStatus(float healthValue)
 // FUN_06309b80
 void EquipDesc::MakeInternal()
 {
-    Hardpoint = CARGO_BAY_HP_NAME.Value;
+    Hardpoint = CARGO_BAY_HP_NAME;
 }
 
 bool EquipDesc::IsInternal() const
 {
-    return Hardpoint == CARGO_BAY_HP_NAME.Value;
+    return Hardpoint.Value == CARGO_BAY_HP_NAME.Value;
 }
 
 bool EquipDesc::GetTemporary() const
@@ -153,7 +152,7 @@ void EquipDesc::SetOwner(int newOwner)
 // in ST0 (hence double); GetEquipment's result is not tested.
 double EquipDesc::GetCargoSpaceOccupied() const
 {
-    if (Hardpoint != CARGO_BAY_HP_NAME.Value || ArchID == 0)
+    if (Hardpoint.Value != CARGO_BAY_HP_NAME.Value || ArchID == 0)
         return 0.0;
     Archetype::CEquipmentArchetype* arch = Archetype::GetEquipment(ArchID);
     return (double)Count * arch->Volume;
@@ -315,7 +314,7 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
                 continue;
             EquipDesc* const match = it;
             if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
+                CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
                 continue;
 
             if (!(match->Health < 1.0f))
@@ -405,7 +404,7 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
                 continue;
             EquipDesc* const match = &*it;
             if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                CallDacomStricmp(match->Hardpoint, desc.Hardpoint) != 0)
+                CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
                 continue;
 
             if (!(match->Health < 1.0f))
@@ -508,7 +507,7 @@ EquipDesc* EquipDescList::FindEquipmentItem(CacheString const& hp)
 {
     for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
     {
-        if (it->Hardpoint == hp.Value)
+        if (it->Hardpoint.Value == hp.Value)
             return &*it;
     }
     return nullptr;

@@ -456,9 +456,9 @@ void RPCServerCharacterRecord::FillFromInfo(const CharacterSet::CharacterInfo* s
         // EquipDesc +0x18 (bMission) copied as a raw byte.
         e->Mission = it->Mission;
         // Bare new(strlen + 1); the size is stored truncated to a word.
-        const unsigned int length = (unsigned int)std::strlen(it->Hardpoint) + 1;
+        const unsigned int length = (unsigned int)std::strlen(it->Hardpoint.Value) + 1;
         e->Hardpoint = static_cast<char*>(::operator new(length, std::nothrow));
-        const char* text = it->Hardpoint;
+        const char* text = it->Hardpoint.Value;
         char* out = e->Hardpoint;
         char value;
         do {

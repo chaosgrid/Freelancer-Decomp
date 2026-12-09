@@ -918,7 +918,7 @@ bool PlayerData::EquipmentExceedsShipSpecs() const {
         EquipDesc const& item = *itemIt;
 
         // Retail compares the interned Hardpoint POINTER.
-        if (item.Hardpoint == cargoBayHP.Value)
+        if (item.Hardpoint.Value == cargoBayHP.Value)
             continue;
 
         Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.ArchID);

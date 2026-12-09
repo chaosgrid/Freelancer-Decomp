@@ -319,7 +319,7 @@ void InventoryShipModel::SetItemHardpoint(EquipDesc* desc, char const* hardpoint
     // FUN_004c6910 (RET 8).
     if (desc == nullptr || ShipView == nullptr)
         return;
-    if (_stricmp(desc->Hardpoint, hardpoint) == 0) // DACOM stricmp
+    if (_stricmp(desc->Hardpoint.Value, hardpoint) == 0) // DACOM stricmp
         return;
     CacheString newHardpoint;
     newHardpoint.Value = StringAlloc(hardpoint, false);
@@ -367,7 +367,7 @@ bool InventoryShipModel::ShowItem(EquipDesc const* item, bool flag, int mode)
     }
 
     ShipView->SelectEquipDesc(item, flag);
-    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint), true, 0);
+    ShipView->SelectInstance(ShipView->GetInstanceOnHardpoint(item->Hardpoint.Value), true, 0);
     return true;
 }
 

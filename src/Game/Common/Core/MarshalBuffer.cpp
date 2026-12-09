@@ -463,7 +463,7 @@ void MarshalBuffer::PutEquipDescList(const EquipDescList& list)
     {
         EquipDesc const& item = *it;
         PutU32(item.ArchID);
-        PutString(item.Hardpoint);
+        PutString(item.Hardpoint.Value);
         PutInt(item.Count);
         PutFloat(item.Health);
         PutU32((unsigned long)item.ID);

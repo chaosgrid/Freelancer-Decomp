@@ -391,8 +391,8 @@ void CClientImpl::SendServerSetAddItem(unsigned int clientID, int addResult, con
     packet->Mission = item.Mission; // raw byte, not a bool test
     packet->AddResult = (unsigned int)addResult;
     if (!item.IsInternal()) {
-        packet->SetHardpoint(item.Hardpoint,
-            (unsigned int)std::strlen(item.Hardpoint));
+        packet->SetHardpoint(item.Hardpoint.Value,
+            (unsigned int)std::strlen(item.Hardpoint.Value));
     }
     PushToClient(clientID, packet);
 }

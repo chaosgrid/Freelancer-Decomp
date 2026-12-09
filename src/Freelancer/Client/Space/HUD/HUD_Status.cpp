@@ -426,7 +426,7 @@ void CHUD_Status::RebuildWeaponList()
                 char const* hardpointName = nullptr;
                 if (launcher->GetEquipDesc(desc))
                 {
-                    hardpointName = desc.Hardpoint;
+                    hardpointName = desc.Hardpoint.Value;
                 }
                 HUDStatusWeapon row;
                 row.SortKey = FindHardpointRow(hardpointName);
