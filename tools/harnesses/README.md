@@ -34,7 +34,19 @@
    - Captures pre-present back buffers via `LockBuffer`/`UnlockBuffer` directly in `SwapBuffers`, bilinear-downscales BGRA frames to preserve thin wireframe geometry, and encodes H.264 `.mp4` natively via Windows Media Foundation `IMFSinkWriter` (`MFVideoFormat_RGB32` with explicit positive `MF_MT_DEFAULT_STRIDE` for top-down orientation).
    - Frame capture pacing targets `[probe] video_fps` using `QueryPerformanceCounter` timestamps so variable engine framerates play back at real-time speed, and active recordings finalize automatically if `quit` or watchdog shutdown triggers.
 
-5. **Clean Exit & Profile Safety**:
+5. **Game-Event Trace (Content.dll)**:
+   - Content.dll is loaded by Server.dll after the probe attaches, and a loaded save can start its story mission within the same frame. The probe therefore hooks `LoadLibraryA` in the loader chain (`freelancer.exe`, `rpclocal.dll`, `Server.dll`) and patches Content.dll's import table as soon as it is loaded; `SwapBuffers` repeats the check every frame. The hooks call the original Server.dll functions.
+   - Hooked imports from `Server.dll`, each written to the probe log as one event with the frame number:
+     - `pub::Controller::_SendMessage`: event named after the message (`guide_not_followed`, `lead_object`, `tether_object`, `player_mission_changed`, `mission_start`, ...; `controller_message` for ids outside 0x1000..0x1011), with `controller` and `msg`. Decoded payloads: `guide_not_followed` has `ship_id`, `no_fail`, `fail_text_id`, `fail_text_id_hex`; `lead_object` has `ship_id`, `watched_id`, `progress`, `value`; `tether_object` has `ship_id`, `watched_id`, `released`; `player_mission_changed` has `mission_controller`, `player_id`.
+     - `pub::Player::DisplayMissionMessage`: event `mission_message` with `type` (`failure`, `success`, `objective`, `history`, ...), `type_id`, `text_id` / `text_id_hex` (the mad-lib id of the FmtStr, i.e. the displayed text id), `has_values`, `broadcast`.
+     - `pub::SpaceObj::SendComm`: event `send_comm` with `sender`, `target`, `voice`, `line_count`, `first_line`, `duration`.
+     - `pub::AI::SubmitDirective`: event `submit_directive` with `ship_id`, `op_type`, `priority`, `result`; a goto op (`op_type` 3) adds `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`.
+     - `pub::SetTimer`: event `set_timer` with `controller`, `timer_id`, `user_data`, `timeout`.
+   - The `content_hooks` event records the Content.dll base address and which of the five imports were patched.
+   - `npc_ship_created` also logs `ship_id`. With `[probe] trace_positions` set, a `positions` event lists the player ship and the ships named in `submit_directive` with their positions; with `trace_npc_comm` also set, it adds `npc_comm` with `muted` and `lines_left` of each `CContentNpcShip` announced by `npc_ship_created`.
+   - Every traced event increments a counter under its event name; `mission_message` also counts under `mission_message.<type>`. The `wait_event` step waits on these counters.
+
+6. **Clean Exit & Profile Safety**:
    - On completion (`action = quit`) or `max_seconds` timeout, `fl_probe.dll` clears virtual input state, finalizes any open video writer, and posts `WM_CLOSE` to the game window so `WinMain` tears down cleanly and returns `0`.
    - Any staged `.fl` save file under `<CSIDL_PERSONAL>/My Games/Freelancer/Accts/SinglePlayer/` uses a dedicated `fl_probe_*` filename and is removed in a `finally:` block, alongside restoring `PerfOptions.ini` and `AutoSave.fl`.
 
@@ -74,11 +86,14 @@ action = quit
 ```
 
 Supported `[probe]` settings:
-- `max_seconds`: watchdog timeout in seconds (default `45`).
+- `max_seconds`: watchdog timeout in seconds (default `45`, at most `900`). The runner kills the process 15 s after it.
 - `out_dir`: default repo-relative screenshot/video output directory.
 - `save_file`, `staged_save_name`, `char_name`: optional single-player save fixture staging.
 - `virtual_input`: `true` / `false` (auto-enabled when any input step is present).
 - `video_width`, `video_height`, `video_fps`, `video_bitrate`: default H.264 `.mp4` recording settings (defaults: `960`, `540`, `30`, `2500000`).
+- `trace_positions`: interval in seconds of the `positions` event (default `0`, off).
+- `trace_npc_comm = <muted offset>, <lines offset>`: byte offsets of `m_CommMuted` and `m_CommLinesLeft` in `CContentNpcShip` for the staged Content.dll build (read from its PDB, e.g. `llvm-pdbutil dump -types Content.pdb`); default off. Offsets that do not match the build give wrong values.
+- `stage_file = <src> -> <dst>` (repeatable): copies `<src>` (relative to the scenario folder) to `<dst>` (relative to `tools/harnesses/.staging/`) before the game starts and removes it, with any folder left empty, afterwards. `<dst>` must not lie under `DATA`, `bin` or `EXE`. Content reads data files as `<data path>\<relative path>`, so a file staged as `fl_probe_msn/x.ini` is read by the game as `..\fl_probe_msn\x.ini` relative to `DATA`.
 
 Supported `[step_N]` actions:
 - `wait`: waits until `min_scene_frames` total 3D frames have rendered, then waits for `seconds`, `frames` (`SwapBuffers` calls), and `scene_frames` within the step.
@@ -92,7 +107,42 @@ Supported `[step_N]` actions:
 - `mouse_down` / `mouse_up`: presses or releases `button` (`left`, `right`, `middle`), optionally moving to `pos = x,y` first.
 - `mouse_click`: moves to optional `pos = x,y` (`coords = auto|norm|pixel`), settles pointer hover, presses `button` for `frames` (default `2`), then releases.
 - `mouse_move`: smoothly interpolates pointer from optional `from = x0,y0` (defaults to current virtual cursor) to `to = x1,y1` over `seconds` and/or `frames` using `curve = smoothstep|linear` (`coords = auto|norm|pixel`; normalized `[0.0..1.0]` pairs scale resolution-independently across client dimensions).
+- `wait_event`: waits until the game-event counter `event` (an event name such as `guide_not_followed`, or `mission_message.failure`) has reached `count` (default `1`) since the game started, or until `timeout` seconds (default `60`) have passed in this step. Logs `wait_event_done` or `wait_event_timeout`; after a timeout the scenario continues with the next step, and the runner reports the run as failed.
 - `quit`: posts `WM_CLOSE` to the game window.
+
+### Expectations
+
+`[expect]` holds checks the runner applies to the probe log after the run. `[expect.<name>]` holds further checks that apply only when the run is given `--expect <name>`; a scenario uses this for values that differ between two builds.
+
+```ini
+[expect]
+guide_not_followed.min_count = 1
+mission_message.failure.text_id = 23175
+
+[expect.before]
+guide_not_followed.fail_text_id = 0x44160000
+```
+
+- The key is `<event>.<field>` or `<event>.<type>.<field>`. It selects the first log event with that `event` name and, when given, that `type` value, and compares its `field` with the value.
+- The fields `min_count` and `max_count` compare the number of matching events instead (at least / at most the value).
+- Values that parse as numbers (decimal or `0x` hex) compare as numbers; other values compare as case-insensitive text.
+- A run passes when every check holds and no `wait_event_timeout` was logged. The summary lists each check with the observed value (`expect`), the traced `guide_not_followed`, `mission_message` and `tether_object` events (`game_events`), `passed`, the staged binaries folder (`bin`) and a short SHA-256 of its `Content.dll`. The exit code is `0` for a pass and `1` otherwise.
+
+### S3-02 Test Missions (`scenarios/s302_*.ini`)
+
+`s302_guide.ini` checks the fail text id of `GUIDE_NOT_FOLLOWED` (`CContentNpcShip::OnCommLineDone`, `src/Game/Content/NPCs/ContentNpcShip.cpp`) for a Guide directive. `s302_gotovec.ini` runs the same set-up with a GotoVec directive and checks its call-back line sequence.
+
+- Fixtures in `scenarios/s302/`: a save per variant (`s302_<variant>_save.fl`, the `pilot_space_li01.fl` player with `[StoryInfo] Mission = GenericMission, ..\fl_probe_msn\s302_<variant>.ini` and `MissionNum = 1`) and a text mission script per variant (`s302_<variant>_msn.ini`), staged as `.staging/fl_probe_msn/s302_<variant>.ini`.
+- Loading the save makes `CStory::OnLoad` create a `GenericMission` controller that loads the staged script and starts it.
+- The script reuses M02's King (`npc_ship_file = missions\m02\npcships.ini`, voice `King`, which has call-back lines). On `Cnd_SpaceEnter` it turns random population off; 3 s later it spawns King 140 m from the player with the objective list `s302_lead`:
+  - Guide variant: `Guide = Player, 0, 0, 100, goto_no_cruise, -20000, 150, -26700, 500, false, 30, 300, 600` (tether far range 600, no fail text).
+  - GotoVec variant: `GotoVec = goto_no_cruise, -20000, 150, -26700, 500, false, 30, Player, 300, 600, 1, 23175`.
+  - The directive mutes King's comm for 10 s (`MuteNpcShip`), and a tether or lead event during the mute is dropped. The speed cap of 30 makes King leave the 600 m range after the mute ends.
+- The save faces west (`rotate = 0, 90, 0`), away from the guide destination. King's tether and lead call-back lines count down from 5 (`m_CommLinesLeft`); at 0 King's controller gets `GUIDE_NOT_FOLLOWED` and the mission fails with `DisplayMissionMessage(..., MISSION_MSG_FAILURE)`.
+- Each lead or tether status change plays a line and queues a 30 s timer that repeats it once. `NpcShipEventList::HandleMessage` sets the event's timer id to 0 after the repeat, which also drops the timer the repeat queued, so a status that does not change is reported twice. A tether or lead entry calls `NpcShipEventList::StartTimer`, which sets the count back to 5.
+- Guide steps: screenshot at start, 37.5 s idle (King reports FOLLOW_FLAT twice and switches to following), full throttle west (FOLLOW_NEG, then GOTO_NEG and its 30 s repeat), `wait_event guide_not_followed` (150 s), `wait_event mission_message.failure` (20 s), screenshot of the failure, quit.
+- GotoVec steps: screenshot at start, 17 s idle, full throttle west (TETHER_EXIT_FAR, then its repeat), `wait_event tether_object` count 2 (60 s), 45 s wait, screenshot, quit. The count stops at 3, and no `GUIDE_NOT_FOLLOWED` follows.
+- Expected values: the Guide variant reports the float bits of 600.0 (`0x44160000`) for a build without the S3-02 change (`[expect.before]`) and `1`, shown as text `0x5462`, for a build with it (`[expect.after]`). The GotoVec variant expects exactly two `tether_object` and two `send_comm` events and no `guide_not_followed` or failure message, for any build.
 
 ### Usage
 
@@ -108,4 +158,10 @@ python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_
 
 # Override output directory
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/menu_rp9_wireframe.ini --out-dir path/to/out
+
+# Stage the game binaries from another folder (default: bin/) and apply [expect.before]
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/s302_guide.ini --bin path/to/old/bin --expect before
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/s302_guide.ini --expect after
 ```
+
+`--bin <dir>` stages `freelancer.exe`, the DLLs, PDBs and config templates from `<dir>` instead of `bin/`. When the folder differs from the one staged last, every file is copied again.

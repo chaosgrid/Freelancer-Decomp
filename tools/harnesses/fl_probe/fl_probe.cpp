@@ -1,6 +1,7 @@
 // fl_probe.cpp -- In-game DACOM [Libraries] probe DLL for automated rendering,
 // wireframe toggling, in-process virtual mouse/keyboard input, PNG screenshot
-// capture, Media Foundation MP4 video capture, JSONL logging, and clean exit.
+// capture, Media Foundation MP4 video capture, a game-event trace of Content.dll's
+// Server.dll calls, JSONL logging, and clean exit.
 //
 // Built as a 32-bit x86 DLL matching Freelancer's DACOM/IRenderPipeline/DirectInput8
 // ABI without depending on src/ headers or modifying any game binaries.
@@ -267,6 +268,7 @@ enum class StepAction {
     MouseUp,
     MouseClick,
     MouseMove,
+    WaitEvent,
     Quit
 };
 
@@ -321,6 +323,11 @@ struct ProbeStep {
     double toY = 0.5;
     CoordMode coordMode = CoordMode::Auto;
     MoveCurve curve = MoveCurve::Smoothstep;
+
+    // wait_event parameters: the game-event counter name, the count to reach, the time limit
+    std::string eventName;
+    int eventCount = 1;
+    double timeout = 60.0;
 };
 
 struct ProbeConfig {
@@ -332,6 +339,11 @@ struct ProbeConfig {
     uint32_t videoHeight = 540;
     uint32_t videoFps = 30;
     uint32_t videoBitrate = 2500000;
+    double tracePositionsSec = 0.0;  // 0 = off
+    // trace_npc_comm = <m_CommMuted offset>, <m_CommLinesLeft offset> of CContentNpcShip in the
+    // staged Content.dll build; 0 = off.
+    uint32_t npcCommMutedOffset = 0;
+    uint32_t npcCommLinesOffset = 0;
     std::vector<ProbeStep> steps;
 };
 
@@ -654,6 +666,16 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
             } else if (key == "video_bitrate") {
                 const int br = std::atoi(val.c_str());
                 if (br >= 100000) cfg.videoBitrate = static_cast<uint32_t>(br);
+            } else if (key == "trace_positions") {
+                cfg.tracePositionsSec = std::atof(val.c_str());
+            } else if (key == "trace_npc_comm") {
+                const size_t comma = val.find(',');
+                if (comma != std::string::npos) {
+                    cfg.npcCommMutedOffset = static_cast<uint32_t>(
+                        std::strtoul(Trim(val.substr(0, comma)).c_str(), nullptr, 0));
+                    cfg.npcCommLinesOffset = static_cast<uint32_t>(
+                        std::strtoul(Trim(val.substr(comma + 1)).c_str(), nullptr, 0));
+                }
             }
         } else if (curStep != nullptr) {
             if (key == "action") {
@@ -671,6 +693,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "mouse_up") curStep->action = StepAction::MouseUp;
                 else if (act == "mouse_click") curStep->action = StepAction::MouseClick;
                 else if (act == "mouse_move") curStep->action = StepAction::MouseMove;
+                else if (act == "wait_event") curStep->action = StepAction::WaitEvent;
                 else if (act == "quit") curStep->action = StepAction::Quit;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
@@ -737,6 +760,13 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
             } else if (key == "curve") {
                 const std::string cv = ToLower(val);
                 curStep->curve = (cv == "linear") ? MoveCurve::Linear : MoveCurve::Smoothstep;
+            } else if (key == "event") {
+                curStep->eventName = ToLower(val);
+            } else if (key == "count") {
+                const int n = std::atoi(val.c_str());
+                if (n >= 1) curStep->eventCount = n;
+            } else if (key == "timeout") {
+                curStep->timeout = std::atof(val.c_str());
             }
         }
     }
@@ -974,6 +1004,396 @@ bool PatchModuleIat(HMODULE mod, const char* dllName, const char* procName, void
         }
     }
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// Game-event trace: IAT hooks on the Server.dll imports of Content.dll
+// ---------------------------------------------------------------------------
+//
+// Content.dll is loaded by Server.dll when the first controller is created, after the probe
+// attaches, so HookSwapBuffers calls InstallContentHooks every frame; it patches the IAT of
+// each newly loaded Content.dll image. Every hooked call writes one JSONL event and counts it
+// under its event name (and "<name>.<type>" for mission messages) for the wait_event step.
+// The single-player server runs on the render thread, so the hooks and the step machine run
+// on the same thread; the counters still go through g_Lock.
+
+using FnControllerSendMessage = int(__cdecl*)(const unsigned int& controller, int message,
+                                              const void* data);
+using FnDisplayMissionMessage = int(__cdecl*)(const unsigned int& player, const void* fmtStr,
+                                              int type, bool broadcast);
+using FnSendComm = int(__cdecl*)(unsigned int sender, unsigned int target, unsigned int voice,
+                                 const void* costume, unsigned int captionIds,
+                                 unsigned int* textIds, int textCount,
+                                 unsigned int permutationIds, float duration, bool interrupt);
+using FnSubmitDirective = int(__cdecl*)(unsigned int ship, void* op);
+using FnSetTimer = int(__cdecl*)(const unsigned int& controller, const void* timer, float timeout);
+
+constexpr const char* kImportControllerSendMessage =
+    "?_SendMessage@Controller@pub@@YAHABIW4Message@12@PBX@Z";
+constexpr const char* kImportDisplayMissionMessage =
+    "?DisplayMissionMessage@Player@pub@@YAHABIABUFmtStr@@W4MissionMessageType@@_N@Z";
+constexpr const char* kImportSendComm = "?SendComm@SpaceObj@pub@@YAHIIIPBUCostume@@IPAIHIM_N@Z";
+constexpr const char* kImportSubmitDirective =
+    "?SubmitDirective@AI@pub@@YA?AW4OpRtype@12@IPAVCBaseOp@12@@Z";
+constexpr const char* kImportSetTimer = "?SetTimer@pub@@YAHABIABUTimerExpired@Controller@1@M@Z";
+
+// pub::Controller::Message ids that Content.dll sends (src/include/Server/Controller.h).
+constexpr int kMsgGuideNotFollowed = 0x1006;
+constexpr int kMsgLeadObject = 0x1008;
+constexpr int kMsgTetherObject = 0x1011;
+constexpr int kMsgPlayerMissionChanged = 0x100b;
+constexpr int kMsgNpcShipCreated = 0x1010;
+
+// CContentNpcShip objects announced by NPC_SHIP_CREATED, sampled by trace_positions (at most 16).
+std::vector<uintptr_t> g_NpcShipObjects;
+
+FnControllerSendMessage g_OrigControllerSendMessage = nullptr;
+FnDisplayMissionMessage g_OrigDisplayMissionMessage = nullptr;
+FnSendComm g_OrigSendComm = nullptr;
+FnSubmitDirective g_OrigSubmitDirective = nullptr;
+FnSetTimer g_OrigSetTimer = nullptr;
+HMODULE g_ContentModule = nullptr;
+std::map<std::string, int> g_GameEventCounts;
+
+void CountGameEvent(const std::string& name) {
+    EnterCriticalSection(&g_Lock);
+    ++g_GameEventCounts[name];
+    LeaveCriticalSection(&g_Lock);
+}
+
+int GetGameEventCount(const std::string& name) {
+    EnterCriticalSection(&g_Lock);
+    const auto it = g_GameEventCounts.find(name);
+    const int count = (it == g_GameEventCounts.end()) ? 0 : it->second;
+    LeaveCriticalSection(&g_Lock);
+    return count;
+}
+
+// Copies count dwords from src; false when src is null or the read faults.
+bool ReadDwordsGuarded(const void* src, unsigned int* out, int count) {
+    if (!src) {
+        return false;
+    }
+    __try {
+        std::memcpy(out, src, static_cast<size_t>(count) * sizeof(unsigned int));
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    return true;
+}
+
+const char* ControllerMessageName(int message) {
+    switch (message) {
+    case 0x1000: return "mission_start";
+    case 0x1001: return "combat_state";
+    case 0x1002: return "combat_drift";
+    case 0x1003: return "npc_turned_hostile";
+    case 0x1004: return "flee_request";
+    case 0x1005: return "damage_reputation";
+    case kMsgGuideNotFollowed: return "guide_not_followed";
+    case 0x1007: return "jumpgate_act";
+    case kMsgLeadObject: return "lead_object";
+    case 0x1009: return "formation_leader_changed";
+    case 0x100a: return "npc_system_exit";
+    case kMsgPlayerMissionChanged: return "player_mission_changed";
+    case 0x100c: return "encounter_launched";
+    case 0x100d: return "rumor_heard";
+    case 0x100e: return "ship_in_sights";
+    case 0x100f: return "npc_system_enter";
+    case kMsgNpcShipCreated: return "npc_ship_created";
+    case kMsgTetherObject: return "tether_object";
+    default: return "controller_message";
+    }
+}
+
+const char* MissionMessageTypeName(int type) {
+    switch (type) {
+    case 0: return "failure";
+    case 1: return "success";
+    case 2: return "random_failure";
+    case 3: return "random_success";
+    case 5: return "ship_lost";
+    case 7: return "objective";
+    case 8: return "history";
+    case 9: return "objective_history";
+    case 10: return "prune_history";
+    default: return "other";
+    }
+}
+
+int __cdecl HookControllerSendMessage(const unsigned int& controller, int message,
+                                      const void* data) {
+    const char* name = ControllerMessageName(message);
+    char msg[512];
+    int len = std::snprintf(msg, sizeof(msg),
+                            "\"event\":\"%s\",\"frame\":%d,\"controller\":%u,\"msg\":\"0x%x\"", name,
+                            g_TotalFrames, controller, static_cast<unsigned int>(message));
+    unsigned int words[5] = {};
+    if (message == kMsgGuideNotFollowed && ReadDwordsGuarded(data, words, 3)) {
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"ship_id\":%u,\"no_fail\":%u,\"fail_text_id\":%u,\"fail_text_id_hex\":\"0x%08x\"",
+                             words[0], words[1], words[2], words[2]);
+    } else if (message == kMsgLeadObject && ReadDwordsGuarded(data, words, 4)) {
+        float value = 0.0f;
+        std::memcpy(&value, &words[3], sizeof(value));
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"ship_id\":%u,\"watched_id\":%u,\"progress\":%u,\"value\":%.3f", words[0],
+                             words[1], words[2], value);
+    } else if (message == kMsgTetherObject && ReadDwordsGuarded(data, words, 4)) {
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"ship_id\":%u,\"watched_id\":%u,\"released\":%u", words[0], words[1],
+                             words[3] & 0xFFu);
+    } else if (message == kMsgNpcShipCreated && ReadDwordsGuarded(data, words, 1)) {
+        // Payload: CContentNpcShip* (src/Game/Content/Universe/SystemInfo.cpp).
+        unsigned int shipId = 0;
+        ReadDwordsGuarded(reinterpret_cast<const void*>(static_cast<uintptr_t>(words[0]) + 4),
+                          &shipId, 1);
+        if (g_NpcShipObjects.size() < 16) {
+            g_NpcShipObjects.push_back(static_cast<uintptr_t>(words[0]));
+        }
+        len += std::snprintf(msg + len, sizeof(msg) - len, ",\"ship_id\":%u", shipId);
+    } else if (message == kMsgPlayerMissionChanged && ReadDwordsGuarded(data, words, 2)) {
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"mission_controller\":%u,\"player_id\":%u", words[0], words[1]);
+    }
+    (void)len;
+    WriteLogLine(msg);
+    CountGameEvent(name);
+    return g_OrigControllerSendMessage(controller, message, data);
+}
+
+int __cdecl HookDisplayMissionMessage(const unsigned int& player, const void* fmtStr, int type,
+                                      bool broadcast) {
+    // FmtStr: +0x00 head of the value list, +0x04 mad-lib id (src/include/Common/FmtStr.h).
+    unsigned int words[2] = {};
+    const bool haveText = ReadDwordsGuarded(fmtStr, words, 2);
+    const char* typeName = MissionMessageTypeName(type);
+    char msg[384];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"mission_message\",\"frame\":%d,\"player_id\":%u,\"type\":\"%s\",\"type_id\":%d,\"text_id\":%u,\"text_id_hex\":\"0x%08x\",\"has_values\":%s,\"broadcast\":%s",
+                  g_TotalFrames, player, typeName, type, haveText ? words[1] : 0u,
+                  haveText ? words[1] : 0u, (haveText && words[0] != 0) ? "true" : "false",
+                  broadcast ? "true" : "false");
+    WriteLogLine(msg);
+    CountGameEvent("mission_message");
+    CountGameEvent(std::string("mission_message.") + typeName);
+    return g_OrigDisplayMissionMessage(player, fmtStr, type, broadcast);
+}
+
+int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int voice,
+                         const void* costume, unsigned int captionIds, unsigned int* textIds,
+                         int textCount, unsigned int permutationIds, float duration,
+                         bool interrupt) {
+    unsigned int firstLine = 0;
+    if (textCount > 0) {
+        ReadDwordsGuarded(textIds, &firstLine, 1);
+    }
+    char msg[384];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"send_comm\",\"frame\":%d,\"sender\":%u,\"target\":%u,\"voice\":%u,\"line_count\":%d,\"first_line\":%u,\"first_line_hex\":\"0x%08x\",\"duration\":%.2f",
+                  g_TotalFrames, sender, target, voice, textCount, firstLine, firstLine, duration);
+    WriteLogLine(msg);
+    CountGameEvent("send_comm");
+    return g_OrigSendComm(sender, target, voice, costume, captionIds, textIds, textCount,
+                          permutationIds, duration, interrupt);
+}
+
+// Ships that got a directive, sampled by the trace_positions option (at most 16).
+std::vector<unsigned int> g_TracedShips;
+
+int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
+    if (g_TracedShips.size() < 16 &&
+        std::find(g_TracedShips.begin(), g_TracedShips.end(), ship) == g_TracedShips.end()) {
+        g_TracedShips.push_back(ship);
+    }
+    // CBaseOp: +0x04 OpType, +0x08 priority (src/include/Common/DirectiveOps.h).
+    unsigned int words[3] = {};
+    const bool haveOp = ReadDwordsGuarded(op, words, 3);
+    // CDirectiveGotoOp (op type 3): +0x0C kind, +0x10 destination, +0x54 max speed,
+    // +0x5C tether object, +0x60 / +0x64 tether near / far range.
+    unsigned int gotoWords[0x68 / 4] = {};
+    const bool haveGoto = haveOp && words[1] == 3 && ReadDwordsGuarded(op, gotoWords, 0x68 / 4);
+    const int result = g_OrigSubmitDirective(ship, op);
+    char msg[512];
+    int len = std::snprintf(msg, sizeof(msg),
+                            "\"event\":\"submit_directive\",\"frame\":%d,\"ship_id\":%u,\"op_type\":%d,\"priority\":%u,\"result\":%d",
+                            g_TotalFrames, ship, haveOp ? static_cast<int>(words[1]) : -1,
+                            haveOp ? words[2] : 0u, result);
+    if (haveGoto) {
+        float f[0x68 / 4];
+        std::memcpy(f, gotoWords, sizeof(f));
+        len += std::snprintf(msg + len, sizeof(msg) - len,
+                             ",\"goto_kind\":%d,\"dest\":[%.0f,%.0f,%.0f],\"max_speed\":%.1f,\"tether_object\":%u,\"tether_near\":%.0f,\"tether_far\":%.0f",
+                             static_cast<int>(gotoWords[3]), f[4], f[5], f[6], f[0x54 / 4],
+                             gotoWords[0x5C / 4], f[0x60 / 4], f[0x64 / 4]);
+    }
+    (void)len;
+    WriteLogLine(msg);
+    CountGameEvent("submit_directive");
+    return result;
+}
+
+int __cdecl HookSetTimer(const unsigned int& controller, const void* timer, float timeout) {
+    // pub::Controller::TimerExpired: +0x00 timer id, +0x04 user data.
+    unsigned int words[2] = {};
+    ReadDwordsGuarded(timer, words, 2);
+    char msg[256];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"set_timer\",\"frame\":%d,\"controller\":%u,\"timer_id\":%u,\"user_data\":%u,\"timeout\":%.2f",
+                  g_TotalFrames, controller, words[0], words[1], timeout);
+    WriteLogLine(msg);
+    CountGameEvent("set_timer");
+    return g_OrigSetTimer(controller, timer, timeout);
+}
+
+void InstallContentHooks();
+
+// Content.dll can be loaded and receive its first messages (the story mission start of a
+// loaded save) within a single frame. The loader chain is freelancer.exe -> rpclocal.dll ->
+// Server.dll -> Content.dll, each through LoadLibraryA, so a LoadLibraryA hook in these modules
+// patches Content.dll as soon as it is loaded, before Server.dll sends it anything.
+using FnLoadLibraryA = HMODULE(WINAPI*)(LPCSTR name);
+FnLoadLibraryA g_OrigLoadLibraryA = nullptr;
+
+HMODULE WINAPI HookLoadLibraryA(LPCSTR name);
+
+void PatchLoaderModules() {
+    const HMODULE loaders[] = {GetModuleHandleA(nullptr), GetModuleHandleA("rpclocal.dll"),
+                               GetModuleHandleA("server.dll")};
+    for (HMODULE mod : loaders) {
+        PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryA",
+                       reinterpret_cast<void*>(&HookLoadLibraryA),
+                       reinterpret_cast<void**>(&g_OrigLoadLibraryA));
+    }
+}
+
+HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
+    const HMODULE mod = g_OrigLoadLibraryA(name);
+    PatchLoaderModules();
+    InstallContentHooks();
+    return mod;
+}
+
+void InstallContentHooks() {
+    HMODULE content = GetModuleHandleA("content.dll");
+    if (!content) {
+        return;
+    }
+    const bool newImage = (content != g_ContentModule);
+    const bool sendMessage = PatchModuleIat(
+        content, "Server.dll", kImportControllerSendMessage,
+        reinterpret_cast<void*>(&HookControllerSendMessage),
+        reinterpret_cast<void**>(&g_OrigControllerSendMessage));
+    const bool displayMessage = PatchModuleIat(
+        content, "Server.dll", kImportDisplayMissionMessage,
+        reinterpret_cast<void*>(&HookDisplayMissionMessage),
+        reinterpret_cast<void**>(&g_OrigDisplayMissionMessage));
+    const bool sendComm = PatchModuleIat(content, "Server.dll", kImportSendComm,
+                                         reinterpret_cast<void*>(&HookSendComm),
+                                         reinterpret_cast<void**>(&g_OrigSendComm));
+    const bool submitDirective = PatchModuleIat(
+        content, "Server.dll", kImportSubmitDirective,
+        reinterpret_cast<void*>(&HookSubmitDirective),
+        reinterpret_cast<void**>(&g_OrigSubmitDirective));
+    const bool setTimer = PatchModuleIat(content, "Server.dll", kImportSetTimer,
+                                         reinterpret_cast<void*>(&HookSetTimer),
+                                         reinterpret_cast<void**>(&g_OrigSetTimer));
+    if (!newImage) {
+        return;
+    }
+    g_ContentModule = content;
+    char msg[320];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"content_hooks\",\"frame\":%d,\"base\":\"0x%p\",\"send_message\":%s,\"display_mission_message\":%s,\"send_comm\":%s,\"submit_directive\":%s,\"set_timer\":%s",
+                  g_TotalFrames, static_cast<void*>(content), sendMessage ? "true" : "false",
+                  displayMessage ? "true" : "false", sendComm ? "true" : "false",
+                  submitDirective ? "true" : "false", setTimer ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+// trace_positions: every interval a `positions` event with the player's ship (player id 1, the
+// single-player client) and every ship that got a directive, read through Server.dll's
+// pub::Player::GetShip and pub::SpaceObj::GetLocation.
+using FnPlayerGetShip = int(__cdecl*)(const unsigned int& player, unsigned int& ship);
+using FnSpaceObjGetLocation = int(__cdecl*)(unsigned int obj, float* position, float* orientation);
+
+ULONGLONG g_LastPositionSampleMs = 0;
+
+void MaybeTracePositions() {
+    if (g_Config.tracePositionsSec <= 0.0) {
+        return;
+    }
+    const ULONGLONG now = GetTickCount64();
+    if (now - g_LastPositionSampleMs < static_cast<ULONGLONG>(g_Config.tracePositionsSec * 1000.0)) {
+        return;
+    }
+    g_LastPositionSampleMs = now;
+    HMODULE server = GetModuleHandleA("server.dll");
+    if (!server) {
+        return;
+    }
+    const auto getShip = reinterpret_cast<FnPlayerGetShip>(
+        GetProcAddress(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
+    const auto getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
+        GetProcAddress(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
+    if (!getShip || !getLocation) {
+        return;
+    }
+    std::vector<unsigned int> ids;
+    unsigned int playerShip = 0;
+    const unsigned int playerId = 1;
+    if (getShip(playerId, playerShip) == 0 && playerShip != 0) {
+        ids.push_back(playerShip);
+    }
+    for (unsigned int id : g_TracedShips) {
+        if (id != playerShip) {
+            ids.push_back(id);
+        }
+    }
+    if (ids.empty()) {
+        return;
+    }
+    std::string body = "\"event\":\"positions\",\"frame\":" + std::to_string(g_TotalFrames) +
+                       ",\"player_ship\":" + std::to_string(playerShip) + ",\"objects\":[";
+    bool first = true;
+    for (unsigned int id : ids) {
+        float position[3] = {};
+        float orientation[9] = {};
+        if (getLocation(id, position, orientation) != 0) {
+            continue;
+        }
+        char item[128];
+        std::snprintf(item, sizeof(item), "%s{\"id\":%u,\"pos\":[%.0f,%.0f,%.0f]}", first ? "" : ",",
+                      id, position[0], position[1], position[2]);
+        body += item;
+        first = false;
+    }
+    body += "]";
+    // CContentNpcShip (src/Game/Content/NPCs/ContentNpcShip.h): +0x04 SpaceObjID; the comm
+    // fields at the offsets the scenario gives for the staged build.
+    if (g_Config.npcCommLinesOffset != 0) {
+        body += ",\"npc_comm\":[";
+        first = true;
+        for (uintptr_t object : g_NpcShipObjects) {
+            unsigned int id = 0;
+            unsigned int mutedWord = 0;
+            unsigned int linesLeft = 0;
+            if (!ReadDwordsGuarded(reinterpret_cast<const void*>(object + 4), &id, 1) ||
+                !ReadDwordsGuarded(reinterpret_cast<const void*>(object + g_Config.npcCommMutedOffset),
+                                   &mutedWord, 1) ||
+                !ReadDwordsGuarded(reinterpret_cast<const void*>(object + g_Config.npcCommLinesOffset),
+                                   &linesLeft, 1)) {
+                continue;
+            }
+            char item[128];
+            std::snprintf(item, sizeof(item), "%s{\"id\":%u,\"muted\":%u,\"lines_left\":%d}",
+                          first ? "" : ",", id, mutedWord & 0xFFu, static_cast<int>(linesLeft));
+            body += item;
+            first = false;
+        }
+        body += "]";
+    }
+    WriteLogLine(body);
 }
 
 // ---------------------------------------------------------------------------
@@ -4828,6 +5248,39 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
+        if (step.action == StepAction::WaitEvent) {
+            if (!g_StepTimerStarted) {
+                g_StepTimerStarted = true;
+                g_StepStartMs = now;
+                g_StepFrames = 0;
+                g_StepSceneFrames = 0;
+                char msg[320];
+                std::snprintf(msg, sizeof(msg),
+                              "\"event\":\"wait_event_started\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"timeout\":%.1f,\"seen\":%d",
+                              step.order, JsonEscape(step.eventName).c_str(), step.eventCount,
+                              step.timeout, GetGameEventCount(step.eventName));
+                WriteLogLine(msg);
+            }
+            const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+            const int seen = GetGameEventCount(step.eventName);
+            const bool reached = seen >= step.eventCount;
+            if (!reached && waitedSec < step.timeout) {
+                return;
+            }
+            // A timeout is logged and the scenario goes on, so the remaining steps (normally a
+            // screenshot and quit) still run; the runner fails the run on wait_event_timeout.
+            char msg[320];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"waited_s\":%.3f,\"frame\":%d",
+                          reached ? "wait_event_done" : "wait_event_timeout", step.order,
+                          JsonEscape(step.eventName).c_str(), step.eventCount, seen, waitedSec,
+                          g_TotalFrames);
+            WriteLogLine(msg);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
         if (step.action == StepAction::Quit) {
             RequestCleanQuit("scenario_complete");
             ++g_StepIndex;
@@ -5349,6 +5802,8 @@ Genresult __stdcall HookSwapBuffers(void* self) {
         }
     }
 
+    InstallContentHooks();
+    MaybeTracePositions();
     AdvanceScenarioPreSwap(self);
     MaybeCaptureVideoFrame(self);
 
@@ -5754,6 +6209,7 @@ void InitializeProbe() {
     }
 
     InstallVirtualInputHooks();
+    PatchLoaderModules();
 
     HMODULE dacomMod = GetModuleHandleA("dacom.dll");
     if (!dacomMod) {

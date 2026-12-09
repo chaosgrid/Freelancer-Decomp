@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import hashlib
 import json
 import os
 import re
@@ -21,6 +22,10 @@ REPO_ROOT = HARNESSES_DIR.parent.parent
 STAGING_DIR = HARNESSES_DIR / ".staging"
 BUILD_DIR = PACKAGE_DIR / "build"
 DEFAULT_OUT_ROOT = PACKAGE_DIR / ".out"
+# Ceiling for a scenario's max_seconds; the process is killed 15 s after it.
+MAX_RUN_SECONDS = 900.0
+# Trace events copied into the run summary (the full trace stays in the log).
+GAME_EVENTS_IN_SUMMARY = {"guide_not_followed", "mission_message", "tether_object", "content_hooks"}
 
 
 def find_vswhere() -> Path | None:
@@ -132,6 +137,8 @@ def build_probe(force: bool = False) -> Path:
 
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
     probe_meta: dict[str, str] = {}
+    stage_files: list[str] = []
+    expect_sets: dict[str, list[tuple[str, str]]] = {}
     steps: list[tuple[int, dict[str, str]]] = []
     cur_section = ""
     cur_step: dict[str, str] | None = None
@@ -144,6 +151,8 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         if line.startswith("[") and line.endswith("]"):
             cur_section = line[1:-1].strip().lower()
             cur_step = None
+            if cur_section == "expect" or cur_section.startswith("expect."):
+                expect_sets.setdefault(cur_section[len("expect."):] if "." in cur_section else "", [])
             if cur_section.startswith("step_"):
                 idx_str = cur_section[5:]
                 if idx_str.isdigit():
@@ -155,7 +164,13 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
         key, val = (p.strip() for p in line.split("=", 1))
         key_l = key.lower()
         if cur_section == "probe":
-            probe_meta[key_l] = val
+            if key_l == "stage_file":
+                stage_files.append(val)
+            else:
+                probe_meta[key_l] = val
+        elif cur_section == "expect" or cur_section.startswith("expect."):
+            set_name = cur_section[len("expect."):] if "." in cur_section else ""
+            expect_sets.setdefault(set_name, []).append((key_l, val))
         elif cur_step is not None:
             cur_step[key_l] = val
 
@@ -166,8 +181,116 @@ def parse_scenario(scenario_path: Path) -> dict[str, Any]:
 
     return {
         "probe": probe_meta,
+        "stage_files": stage_files,
+        "expect_sets": expect_sets,
         "steps": ordered_steps,
     }
+
+
+def resolve_stage_files(scenario_path: Path, entries: list[str]) -> list[tuple[Path, Path]]:
+    """Resolve `stage_file = <src> -> <dst>` entries: src relative to the scenario folder,
+    dst relative to the staging folder and outside its DATA, bin and EXE folders."""
+    resolved: list[tuple[Path, Path]] = []
+    staging_root = STAGING_DIR.resolve()
+    for entry in entries:
+        if "->" not in entry:
+            raise ValueError(f"stage_file needs '<src> -> <dst>': {entry!r}")
+        src_raw, dst_raw = (p.strip() for p in entry.split("->", 1))
+        src = Path(src_raw)
+        src = src if src.is_absolute() else (scenario_path.parent / src).resolve()
+        if not src.is_file():
+            raise FileNotFoundError(f"stage_file source not found: {src}")
+        dst_rel = Path(dst_raw.replace("\\", "/"))
+        parts = [p.lower() for p in dst_rel.parts]
+        if dst_rel.is_absolute() or not parts or ".." in parts:
+            raise ValueError(f"stage_file destination must be a plain relative path: {dst_raw!r}")
+        if parts[0] in ("data", "bin", "exe"):
+            raise ValueError(f"stage_file destination must not be under DATA, bin or EXE: {dst_raw!r}")
+        dst = (staging_root / dst_rel).resolve()
+        dst.relative_to(staging_root)
+        resolved.append((src, dst))
+    return resolved
+
+
+def remove_staged_files(staged: list[Path]) -> None:
+    staging_root = STAGING_DIR.resolve()
+    for dst in staged:
+        if dst.exists():
+            dst.unlink()
+        parent = dst.parent
+        while parent != staging_root and parent.is_dir() and not any(parent.iterdir()):
+            parent.rmdir()
+            parent = parent.parent
+
+
+def _parse_number(text: Any) -> int | float | None:
+    if isinstance(text, bool):
+        return None
+    if isinstance(text, (int, float)):
+        return text
+    if not isinstance(text, str):
+        return None
+    try:
+        return int(text.strip(), 0)
+    except ValueError:
+        pass
+    try:
+        return float(text.strip())
+    except ValueError:
+        return None
+
+
+def check_expectations(
+    events: list[dict[str, Any]], checks: list[tuple[str, str]]
+) -> list[dict[str, Any]]:
+    """Evaluate `[expect]` entries against the probe events.
+
+    A key is `<event>.<field>` or `<event>.<type>.<field>`; it selects the first event with
+    that `event` name (and that `type` value). The fields `min_count` and `max_count` compare
+    the number of matching events instead. Numbers compare as numbers (hex allowed), other values as
+    case-insensitive text."""
+    results: list[dict[str, Any]] = []
+    for key, expected in checks:
+        parts = key.split(".")
+        if len(parts) < 2:
+            results.append({"key": key, "expected": expected, "observed": None, "ok": False,
+                            "detail": "key needs <event>.<field>"})
+            continue
+        name, field = parts[0], parts[-1]
+        type_filter = ".".join(parts[1:-1]) or None
+        matching = [
+            ev for ev in events
+            if ev.get("event") == name and (type_filter is None or ev.get("type") == type_filter)
+        ]
+        if field in ("min_count", "max_count"):
+            want = _parse_number(expected)
+            if want is None:
+                ok = False
+            elif field == "min_count":
+                ok = len(matching) >= want
+            else:
+                ok = len(matching) <= want
+            results.append({"key": key, "expected": expected, "observed": len(matching), "ok": ok})
+            continue
+        if not matching:
+            results.append({"key": key, "expected": expected, "observed": None, "ok": False,
+                            "detail": "no matching event"})
+            continue
+        observed = matching[0].get(field)
+        want_num = _parse_number(expected)
+        got_num = _parse_number(observed)
+        if want_num is not None and got_num is not None:
+            ok = want_num == got_num
+        else:
+            ok = str(observed).lower() == expected.lower()
+        results.append({"key": key, "expected": expected, "observed": observed, "ok": ok})
+    return results
+
+
+def file_digest(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    return hashlib.sha256(path.read_bytes()).hexdigest()[:16]
 
 
 def ensure_data_junction(staging_data: Path, target_data: Path) -> None:
@@ -302,7 +425,9 @@ def copy_if_newer(src: Path, dst: Path) -> None:
     shutil.copy2(src, dst)
 
 
-def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
+def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path) -> Path:
+    if not (repo_bin / "freelancer.exe").is_file():
+        raise FileNotFoundError(f"Game binaries folder has no freelancer.exe: {repo_bin}")
     STAGING_DIR.mkdir(parents=True, exist_ok=True)
     ensure_data_junction(STAGING_DIR / "DATA", REPO_ROOT / "DATA")
 
@@ -316,9 +441,14 @@ def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
     if exe_gundll.is_file():
         copy_if_newer(exe_gundll, STAGING_DIR / "EXE" / "gundll.dll")
 
-    repo_bin = REPO_ROOT / "bin"
     staging_bin = STAGING_DIR / "bin"
     staging_bin.mkdir(parents=True, exist_ok=True)
+
+    # A change of the source folder copies every file, so two builds whose files share size
+    # and time stamp cannot mix.
+    source_marker = staging_bin / ".bin_source"
+    source_text = str(repo_bin.resolve())
+    same_source = source_marker.is_file() and source_marker.read_text(encoding="utf-8") == source_text
 
     runtime_suffixes = {".exe", ".dll", ".pdb"}
     runtime_exact = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
@@ -327,7 +457,11 @@ def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
             continue
         low = entry.name.lower()
         if entry.suffix.lower() in runtime_suffixes or low in runtime_exact:
-            copy_if_newer(entry, staging_bin / entry.name)
+            if same_source:
+                copy_if_newer(entry, staging_bin / entry.name)
+            else:
+                shutil.copy2(entry, staging_bin / entry.name)
+    source_marker.write_text(source_text, encoding="utf-8")
 
     shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
 
@@ -475,6 +609,8 @@ def run_scenario(
     out_dir: Path | None = None,
     force_build: bool = False,
     timeout_override: float | None = None,
+    bin_dir: Path | None = None,
+    expect_set: str | None = None,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
     if not scenario_path.is_file():
@@ -483,6 +619,20 @@ def run_scenario(
     parsed = parse_scenario(scenario_path)
     probe_meta: dict[str, str] = parsed["probe"]
     steps: list[dict[str, str]] = parsed["steps"]
+    expect_sets: dict[str, list[tuple[str, str]]] = parsed["expect_sets"]
+    if expect_set and expect_set.lower() not in expect_sets:
+        raise ValueError(
+            f"Scenario has no [expect.{expect_set}] section; sets: {sorted(k for k in expect_sets if k)}"
+        )
+    checks = list(expect_sets.get("", []))
+    if expect_set:
+        checks += expect_sets[expect_set.lower()]
+    stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
+
+    if bin_dir is None:
+        repo_bin = REPO_ROOT / "bin"
+    else:
+        repo_bin = (bin_dir if bin_dir.is_absolute() else (Path.cwd() / bin_dir)).resolve()
 
     if out_dir is None:
         if "out_dir" in probe_meta and probe_meta["out_dir"]:
@@ -510,7 +660,7 @@ def run_scenario(
             )
         char_name = probe_meta.get("char_name", "fl_probe_pilot").strip()
 
-    staging_bin = prepare_staging(probe_dll, char_name)
+    staging_bin = prepare_staging(probe_dll, char_name, repo_bin)
     freelancer_exe = staging_bin / "freelancer.exe"
     if not freelancer_exe.is_file():
         raise FileNotFoundError(f"Staged freelancer.exe missing: {freelancer_exe}")
@@ -531,7 +681,13 @@ def run_scenario(
     staged_save_path: Path | None = None
 
     max_seconds = float(probe_meta.get("max_seconds", "35"))
-    hard_timeout = timeout_override if timeout_override is not None else min(max(max_seconds + 15.0, 20.0), 120.0)
+    if max_seconds > MAX_RUN_SECONDS:
+        raise ValueError(f"max_seconds {max_seconds} exceeds the {MAX_RUN_SECONDS:.0f} s ceiling")
+    hard_timeout = (
+        timeout_override
+        if timeout_override is not None
+        else min(max(max_seconds + 15.0, 20.0), MAX_RUN_SECONDS + 15.0)
+    )
 
     try:
         scenario_rel = scenario_path.relative_to(REPO_ROOT).as_posix()
@@ -547,8 +703,14 @@ def run_scenario(
     t0 = time.monotonic()
     returncode: int | None = None
     timed_out = False
+    staged_extra: list[Path] = []
 
     try:
+        for src, dst in stage_files:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            staged_extra.append(dst)
+
         if save_src is not None:
             sp_dir.mkdir(parents=True, exist_ok=True)
             staged_save_path = sp_dir / staged_save_name
@@ -566,6 +728,8 @@ def run_scenario(
             proc.kill()
             proc.wait(timeout=5)
     finally:
+        remove_staged_files(staged_extra)
+
         if staged_save_path is not None and staged_save_path.exists():
             staged_save_path.unlink()
 
@@ -657,16 +821,36 @@ def run_scenario(
 
     if staged_save_path is not None and staged_save_path.exists():
         raise RuntimeError(f"Staged save cleanup failed; still exists: {staged_save_path}")
+    leftover = [str(p) for p in staged_extra if p.exists()]
+    if leftover:
+        raise RuntimeError(f"Staged file cleanup failed; still exist: {leftover}")
+
+    wait_timeouts = [ev for ev in events if ev.get("event") == "wait_event_timeout"]
+    expect_results = check_expectations(events, checks)
+    passed = not wait_timeouts and all(r["ok"] for r in expect_results)
+    traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
+
+    try:
+        bin_display = repo_bin.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        bin_display = str(repo_bin)
 
     return {
         "scenario": scenario_rel,
         "log": str(log_path),
+        "bin": bin_display,
+        "content_dll_sha256": file_digest(repo_bin / "Content.dll"),
         "elapsed_s": round(elapsed, 3),
         "exit_code": returncode,
         "screenshots": logged_shots,
         "videos": logged_video_stops,
         "frame_dissects": dissect_summaries,
         "events_count": len(events),
+        "game_events": traced,
+        "wait_event_timeouts": wait_timeouts,
+        "expect_set": expect_set or "",
+        "expect": expect_results,
+        "passed": passed,
     }
 
 
@@ -685,6 +869,17 @@ def main(argv: list[str] | None = None) -> int:
     p_run.add_argument("--out-dir", type=Path, default=None, help="Output directory for logs and screenshots.")
     p_run.add_argument("--force-build", action="store_true", help="Force rebuild of fl_probe.dll.")
     p_run.add_argument("--timeout", type=float, default=None, help="Hard process timeout in seconds.")
+    p_run.add_argument(
+        "--bin",
+        type=Path,
+        default=None,
+        help="Folder the game binaries are staged from (default: <repo>/bin).",
+    )
+    p_run.add_argument(
+        "--expect",
+        default=None,
+        help="Name of an [expect.<name>] section checked in addition to [expect].",
+    )
 
     args = parser.parse_args(argv)
 
@@ -699,9 +894,11 @@ def main(argv: list[str] | None = None) -> int:
             out_dir=args.out_dir,
             force_build=args.force_build,
             timeout_override=args.timeout,
+            bin_dir=args.bin,
+            expect_set=args.expect,
         )
         print(json.dumps(summary, indent=2))
-        return 0
+        return 0 if summary["passed"] else 1
 
     return 1
 
