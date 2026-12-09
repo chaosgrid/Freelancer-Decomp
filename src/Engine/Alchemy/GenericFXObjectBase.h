@@ -347,7 +347,7 @@ namespace AlchemyImpl
         // give it the class name (the creation descriptor's +4 name, hashed), then
         // Duration = set m_LifeSpan. A null descriptor FDUMPs "you should set DACOMDESC for
         // create FxNode" and skips the name.
-        Genresult InitializeFromFactory(const Aggdesc* desc);
+        Genresult InitializeFromFactory(const ComponentDesc* desc);
 
         // Retail IFxEmitter+0x9C (this, appearance). One slot; last wins. No emit.
         Genresult DACOM_API AssociateAppearance(IDAComponent* appearance) override;

@@ -61,7 +61,7 @@ private:
 class CMaterialAnimation;
 
 // Retail non-delegating IUnknown at g_MaterialAnimation+0x20 (LAB_06ec8020 / PTR_LAB_06ed2b68).
-// Factory writes this to AGGDESC innerOut when Outer is set — not the Aggregate face at +4.
+// Factory writes this to AggregatedComponentDesc innerOut when Outer is set — not the Aggregate face at +4.
 class CMaterialAnimationController final : public IDAComponent
 {
 public:

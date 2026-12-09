@@ -1446,11 +1446,11 @@ namespace
     struct CEyeMaterialFactory : CDacomComponentFactory
     {
         using CDacomComponentFactory::CDacomComponentFactory;
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
     };
 } // namespace
 
-Genresult DACOM_API CEyeMaterialFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CEyeMaterialFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     // LAB_065fe070. The desc is {0x14, name, outer, inner-out}.
     if (desc->Size != sizeof(AggregatedComponentDesc) || std::strcmp(desc->InterfaceName, Name) != 0)

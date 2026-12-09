@@ -35,7 +35,7 @@ static const char* const g_FileSystemName = "FileSystem";
 
 static const int MAX_BONE_COUNT = 150;
 
-// The 0x34 FileSystem AGGDESC (FUN_065f3e80 / FUN_065f36c0) and IFileSystem come from
+// The 0x34 FileSystem creation descriptor (FUN_065f3e80 / FUN_065f36c0) and IFileSystem come from
 // ReadFile.h.
 
 // FUN_065f7c70 face group 0x24. +0x10/+0x14 min/max after FUN_065f7e00.

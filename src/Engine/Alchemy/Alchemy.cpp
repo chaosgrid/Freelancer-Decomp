@@ -647,7 +647,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult DACOM_API CAlchemy::Initialize(Aggdesc* desc)
+    Genresult DACOM_API CAlchemy::Initialize(ComponentDesc* desc)
     {
         const Genresult qi = AcquirePipelineInterfaces(desc);
         if (qi != GR_OK)
@@ -656,7 +656,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult CAlchemy::AcquirePipelineInterfaces(Aggdesc* desc)
+    Genresult CAlchemy::AcquirePipelineInterfaces(ComponentDesc* desc)
     {
         g_PipelineOuter = static_cast<AggregatedComponentDesc*>(desc)->Outer;
         g_InitializedAlchemy = this;
@@ -714,7 +714,7 @@ namespace AlchemyImpl
             m_InitNode->Release();
             m_InitNode = nullptr;
         }
-        Aggdesc desc;
+        ComponentDesc desc;
         desc.Size = 8;
         desc.InterfaceName = g_FXNodeFactory;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));

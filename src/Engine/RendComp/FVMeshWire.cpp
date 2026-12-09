@@ -146,7 +146,7 @@ public:
 private:
     // Stored instances retain their own references.
     std::map<int, CVmeshWireInstance*> m_Archetypes;
-    IDAComponent* m_Outer;        // +0x18 AGGDESC+8, or &Inner when not aggregated
+    IDAComponent* m_Outer;        // +0x18 creation descriptor+8, or &Inner when not aggregated
     CInner m_Inner;
 
 public:
@@ -383,10 +383,10 @@ int DACOM_API CFVMeshWire::QueryInstance(InstanceIndex instance, const char* iid
     return QueryArchetype(archetype, iid, out);
 }
 
-// LAB_06c2f4e0 (factory table 06c36520 slot 3). Only a 0x18 AGGDESC whose name matches the
-// factory's; otherwise *Out = 0, -3. Allocation failure -> *Out = 0, -4. Outer = AGGDESC+8;
-// when set the inner goes to *(AGGDESC+0xC), otherwise the object is its own outer.
-Genresult DACOM_API CVMeshWireFactory::CreateInstance(Aggdesc* desc, void** out)
+// LAB_06c2f4e0 (factory table 06c36520 slot 3). Only a 0x18 creation descriptor whose name matches the
+// factory's; otherwise *Out = 0, -3. Allocation failure -> *Out = 0, -4. Outer = creation descriptor+8;
+// when set the inner goes to *(creation descriptor+0xC), otherwise the object is its own outer.
+Genresult DACOM_API CVMeshWireFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

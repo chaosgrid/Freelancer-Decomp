@@ -58,7 +58,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // Validate size and name, construct the object and its controller, then Slot22.
             if (desc->Size != sizeof(AggregatedComponentDesc))
@@ -100,7 +100,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // LAB_066fd830: descriptor and result pointer are mandatory.
             if (desc->Size != sizeof(EngineComponentDesc))

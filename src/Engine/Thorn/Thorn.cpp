@@ -62,7 +62,7 @@ namespace
         // FUN_06f374d0 / FUN_06f37b50, controlling unknown at +0x70 / +0x108, and with an Outer
         // *[Desc+0xc] = inner without a NULL test. The post-init calls FUN_06f34830 /
         // FUN_06f3b520 return 0. The name compare is case-sensitive.
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             if (desc->Size != AGG_DESC_SIZE_THORN)
             {

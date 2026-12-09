@@ -74,7 +74,7 @@ void AnimTrack::LoadChannelNode(IFileSystem* fileSystem)
         Channel->Release();
         Channel = nullptr;
     }
-    Aggdesc desc;
+    ComponentDesc desc;
     desc.Size = AGG_DESC_SIZE_CHANNEL_ARCHETYPE;
     desc.InterfaceName = g_NameChannelArchetype;
     ICOManager* dacom = DACOM_Acquire();

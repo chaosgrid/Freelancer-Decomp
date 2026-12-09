@@ -68,7 +68,7 @@ struct IFxEffectArchetype : IDAComponent
     virtual Genresult DACOM_API SetHeader16(const unsigned char* header16) = 0;  // 19 +0x4C FUN_0621ed50 RET 8
     // 20 +0x50 LAB_0621e660 RET 8: ResetRecords, return 0. The factory (06222267) calls it on
     // every new archetype with the creation descriptor.
-    virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;
+    virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };
 
 // Node-library contract shared by the standalone component and IAlchemy.
@@ -117,7 +117,7 @@ struct IAlchemy : IFxNodeLibrary
     virtual void* DACOM_API GetVertexBufferHandle() = 0;                        // 34 RET 4
     virtual Genresult DACOM_API SetDrawFlags(unsigned char* pair) = 0;                   // 35 RET 8
     virtual Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) = 0;             // 36 RET 8
-    virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                  // 37 +0x94
+    virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                  // 37 +0x94
     virtual Genresult DACOM_API Slot38() = 0;                                   // 38 RET 4
     virtual Genresult DACOM_API GetUseDynamicVB() = 0;                                 // 39 RET 4
     virtual Genresult DACOM_API GetCopyToDynamicVB() = 0;                                 // 40 RET 4
@@ -183,7 +183,7 @@ struct IFxEffectLibrary : IDAComponent
                                                     unsigned long newID) = 0; // 13 FUN_06220950 RET 0xC
     // 14 LAB_0621fd20 RET 8: ClearEffects, return 0. The factory (062225b8) calls it on every
     // new library with the creation descriptor.
-    virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;
+    virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;
 };
 
 struct IFxEffect : IDAComponent
@@ -203,5 +203,5 @@ struct IFxEffect : IDAComponent
     virtual Genresult DACOM_API GetBoundingSphere(void* arg) = 0;      // LAB_0621f880 RET 8
     virtual Genresult DACOM_API GetBoundComponent(void** out) = 0;     // 16 LAB_0621fd00 RET 8
     virtual Genresult DACOM_API DestructorSlot() = 0;                  // FUN_06220d70 scalar deleting dtor
-    virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;         // +0x48 FUN_0621eed0 RET 8
+    virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;         // +0x48 FUN_0621eed0 RET 8
 };

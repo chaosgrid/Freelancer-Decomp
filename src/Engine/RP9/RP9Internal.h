@@ -320,7 +320,7 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
     unsigned long m_RefCount;
@@ -566,7 +566,7 @@ public:
 
 private:
     IProfileParser* m_Parser;
-    // AGGDESC+0x10 (or "RenderPipeline") is strcpy'd here; startup(0) reads this.
+    // AggregatedComponentDesc+0x10 (or "RenderPipeline") is strcpy'd here; startup(0) reads this.
     char m_SectionName[0x80];
     // The section startup last read DeviceId/DeviceType/DeviceTypeFallback from; a startup with
     // the same name skips that block. The ability map is read from this section too.

@@ -71,7 +71,7 @@ class CSoundStreamerFactory final : public CDacomComponentFactory
 public:
     CSoundStreamerFactory();
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 // StreamingSound::State.

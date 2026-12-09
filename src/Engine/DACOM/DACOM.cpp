@@ -214,7 +214,7 @@ namespace
         unsigned long DACOM_API AddRef() override { return 1; }
         unsigned long DACOM_API Release() override { return 1; }
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
         Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name, void* priority) override;
         Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) override;
         Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
@@ -270,7 +270,7 @@ namespace
 
     // Retail FUN_065b2100. The lookup name is desc+4; none, or exactly "COManager"
     // (case-sensitive), answers with the manager itself.
-    Genresult DACOM_API CFCOManager::CreateInstance(Aggdesc* desc, void** instance)
+    Genresult DACOM_API CFCOManager::CreateInstance(ComponentDesc* desc, void** instance)
     {
         *instance = nullptr;
         if (desc == nullptr || desc->InterfaceName == nullptr || std::strcmp(desc->InterfaceName, "COManager") == 0)

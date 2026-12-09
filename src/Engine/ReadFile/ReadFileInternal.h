@@ -413,7 +413,7 @@ public:
     CDosFileSystem();
 
     // LAB_06b74470. Single exit: *Instance = Created; every early failure leaves Created = 0.
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
     void AdoptDirectoryRoot(const char* path);
@@ -442,7 +442,7 @@ public:
     // This object's root handle: the own walker's slot 0, else +0x23c (a clone's node).
     UTFHandle* RootHandle() const;
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
     void SetOwnPath(const char* path, UTFHandle* handle);
@@ -556,7 +556,7 @@ public:
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
 
     // LAB_06b77290: no null check of Instance.
-    Genresult DACOM_API CreateInstance(Aggdesc*, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc*, void** instance) override;
     int DACOM_API GetAccessFlags() override
     {
         return (int)(m_Access);
@@ -657,7 +657,7 @@ class CMemFactory final : public CNamedFactory
 public:
     CMemFactory() : CNamedFactory("FileSystem") {}
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 // Ordered child file systems searched for an instance request.
@@ -680,7 +680,7 @@ public:
 
     unsigned long DACOM_API Release() override;
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
     int DACOM_API SetPath(const char* pathList) override;
 
@@ -707,5 +707,5 @@ public:
     CSearchPathFactory() : CNamedFactory("SearchPath") {}
 
     // LAB_06b78090: case-sensitive name compare; the object is calloc(0x118) in retail.
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };

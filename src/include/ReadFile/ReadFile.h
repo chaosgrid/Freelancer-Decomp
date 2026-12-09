@@ -2,7 +2,7 @@
 // SearchPath.
 //
 // Every module that touches game data calls through it; it is declared here and nowhere else
-// (docs/cross_dll_protocol.md). FileSystemDesc is the AGGDESC (size 0x30 or 0x34) that
+// (docs/cross_dll_protocol.md). FileSystemDesc is the creation descriptor (size 0x30 or 0x34) that
 // DALib::OpenData and ReadFile.dll take.
 //
 // Retail: ReadFile.dll.
@@ -15,7 +15,7 @@
 #include <cstddef>
 #include <cstring>
 
-// Digital Anvil FileSystem AGGDESC (size 0x30 or 0x34). DALib::OpenData / ReadFile.dll.c.
+// Digital Anvil FileSystem creation descriptor (size 0x30 or 0x34). DALib::OpenData / ReadFile.dll.c.
 // FileSystemDesc::MemFlags of a "MEM" file system descriptor (FUN_06b777f0).
 enum MemFileDescFlag
 {
@@ -24,7 +24,7 @@ enum MemFileDescFlag
 };
 
 // Size is 0x30 or 0x34 (0x40 for MEM); InterfaceName is "FileSystem".
-struct FileSystemDesc : Aggdesc
+struct FileSystemDesc : ComponentDesc
 {
     const char* Implementation;      // +0x08  "DOS" / "UTF" / "MEM"
     const char* Path;                // +0x0C

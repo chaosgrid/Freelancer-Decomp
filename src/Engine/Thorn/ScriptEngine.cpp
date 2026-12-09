@@ -77,7 +77,7 @@ namespace
         // FUN_06f37b50 (0x118-byte object): +0/+4/+8 the three facet vtables,
         // +0xc a VC6 basic_string (m_ScriptPath -- assigned by LAB_06f38110
         // LoadFromPath / LAB_06f38590 SaveToPath, read back only by
-        // SavePath as the "FileSystem"/"DOS" AGGDESC DataPath), the scene
+        // SavePath as the "FileSystem"/"DOS" creation descriptor DataPath), the scene
         // containers (+0xa4 map, +0xbc/+0xcc/+0xdc vectors, +0xe8/+0xf4
         // lists), +0x108 controlling unknown and +0x10c the embedded inner
         // unknown {PTR_LAB_06f5b004, RefCount=1, Owner}.

@@ -48,7 +48,7 @@ namespace AlchemyImpl
             m_Controller = outerUnknown != nullptr ? outerUnknown : &m_Inner;
         }
         IDAComponent* InnerUnknown() { return &m_Inner; }
-        Genresult InitializeFromFactory(Aggdesc*) { return GR_OK; }
+        Genresult InitializeFromFactory(ComponentDesc*) { return GR_OK; }
 
         Genresult DACOM_API BindAlchemy(IAlchemy* alchemy) override;
         Genresult DACOM_API BindUnknown(void* value) override;

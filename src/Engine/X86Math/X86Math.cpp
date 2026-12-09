@@ -657,7 +657,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
     unsigned long DACOM_API AddRef() override { return 1; }
     unsigned long DACOM_API Release() override { return 1; }
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
     {
         if (instance == nullptr)
             return GR_INVALID_PARMS;

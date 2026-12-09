@@ -52,7 +52,7 @@ unsigned long DACOM_API CNamedFactory::Release()
     return remaining;
 }
 
-Genresult DACOM_API CMemFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CMemFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     if (desc->Size != sizeof(FileSystemDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
     {
@@ -77,9 +77,9 @@ Genresult DACOM_API CMemFactory::CreateInstance(Aggdesc* desc, void** instance)
     return GR_OK;
 }
 
-Genresult DACOM_API CSearchPathFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CSearchPathFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
-    if (desc->Size != sizeof(Aggdesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
+    if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
     {
         *instance = nullptr;
         return GR_INTERFACE_UNSUPPORTED;

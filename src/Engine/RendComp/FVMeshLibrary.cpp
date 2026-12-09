@@ -252,7 +252,7 @@ public:
     }
 
 private:
-    IDAComponent* m_Outer;        // +0x08 AGGDESC+8, or &Inner when not aggregated
+    IDAComponent* m_Outer;        // +0x08 AggregatedComponentDesc+8, or &Inner when not aggregated
     CInner m_Inner;
 
 public:
@@ -430,7 +430,7 @@ void DACOM_API CFVMeshLibrary::Unload(void* handle)
 }
 
 // LAB_06c2ed50 (factory table 06c364ac slot 3).
-Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CVMeshLibraryFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x14 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

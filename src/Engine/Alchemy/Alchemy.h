@@ -113,7 +113,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetDrawFlags(unsigned char* pair) override;
         Genresult DACOM_API CopyCounters(unsigned char* out9Dwords) override;
 
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
         Genresult DACOM_API Slot38() override { return GR_OK; }
         Genresult DACOM_API GetUseDynamicVB() override
@@ -131,7 +131,7 @@ namespace AlchemyImpl
         Genresult NonDelegatingQueryInterface(const char* iid, void** out);
         void DestroyFromInner();
 
-        Genresult AcquirePipelineInterfaces(Aggdesc* desc);
+        Genresult AcquirePipelineInterfaces(ComponentDesc* desc);
         void BindInitFXNode();
         // FUN_06202070: shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);

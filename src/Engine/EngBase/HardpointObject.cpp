@@ -514,7 +514,7 @@ namespace
 } // namespace
 
 // FUN_06627c40. No checks of Desc / Out.
-Genresult DACOM_API CHardpointFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CHardpointFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_HARDPOINT || std::strcmp(desc->InterfaceName, Name) != 0)
     {

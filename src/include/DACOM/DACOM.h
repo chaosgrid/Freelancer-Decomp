@@ -1,5 +1,5 @@
 // The core DACOM definitions: Genresult and the result codes, IDAComponent, IAggregateComponent
-// and AGGDESC, the component manager (ICOManager), IComponentFactory, IRegExp and the C exports of
+// and the creation descriptors, the component manager (ICOManager), IComponentFactory, IRegExp and the C exports of
 // dacom.dll.
 //
 // C exports are __cdecl; interface methods are __stdcall (this on the stack). Interface ids are
@@ -93,10 +93,10 @@ inline bool DacomReleaseReachesZero(unsigned long& refCount)
     return true;
 }
 
-// The DACOM creation descriptors. CreateInstance takes the 0x8 prefix; each factory tests `size`
+// The DACOM creation descriptors. CreateInstance takes a ComponentDesc; each factory tests `Size`
 // and the name and reads the longer record it expects. The 0xC descriptor of the 3DMathEngine
 // component is MathDesc (X86Math/X86Math.h).
-struct Aggdesc
+struct ComponentDesc  // retail: DACOMDESC
 {
     unsigned long Size;
     const char* InterfaceName;
@@ -104,7 +104,7 @@ struct Aggdesc
 
 // 0x14: an aggregated component. The outer component controls identity (null when the component
 // is not aggregated); innerOut receives the component's inner unknown.
-struct AggregatedComponentDesc : Aggdesc
+struct AggregatedComponentDesc : ComponentDesc  // retail: AGGDESC
 {
     IDAComponent* Outer;      // +0x08
     IDAComponent** InnerOut;  // +0x0C
@@ -129,7 +129,7 @@ typedef int(__cdecl* ComponentEnumCallback)(IDAComponent* factory, const char* n
 // ICOManager singleton from DACOM_Acquire(), vtable 065b70cc (docs/re/dacom.md).
 struct ICOManager : IDAComponent
 {
-    virtual Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) = 0;          // +0x0C
+    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;          // +0x0C
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                                   void* priority) = 0;                       // +0x10
     // 065b23a0, RET 0xC. A null name searches every registration.
@@ -145,7 +145,7 @@ struct ICOManager : IDAComponent
 
 struct IComponentFactory : IDAComponent
 {
-    virtual Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) = 0; // +0x0C
+    virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0; // +0x0C
 };
 
 // "g_RegExp" component: the compiled program is owned; pattern and subject are borrowed.

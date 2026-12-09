@@ -170,7 +170,7 @@ namespace AlchemyImpl
     }
 
     // FUN_0623f8d0.
-    Genresult CFXNodePropertySet::Initialize(const Aggdesc* /*Desc*/)
+    Genresult CFXNodePropertySet::Initialize(const ComponentDesc* /*Desc*/)
     {
         m_Transform->Reset();
         m_Name.Assign(nullptr);

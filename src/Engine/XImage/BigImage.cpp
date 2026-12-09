@@ -842,7 +842,7 @@ namespace
     public:
         CBigImageFactory() : CDacomComponentFactory(Render::Factory::g_BigImage) {}
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override
         {
             if (desc->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(desc->InterfaceName, Name) != 0)
             {

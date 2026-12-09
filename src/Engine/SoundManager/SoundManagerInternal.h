@@ -212,7 +212,7 @@ class CSoundManagerFactory final : public CDacomComponentFactory
 public:
     CSoundManagerFactory();
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 class CSoundManager final : public ISoundManager,

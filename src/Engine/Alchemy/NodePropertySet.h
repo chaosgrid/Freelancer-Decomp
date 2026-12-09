@@ -204,7 +204,7 @@ namespace AlchemyImpl
 
         // Inner +0x00, FUN_0623f8d0 (the descriptor is not read): Transform Reset, Node_Name
         // emptied. Called by the set factories only (CreateInstance FUN_06240ad0).
-        virtual Genresult Initialize(const Aggdesc* desc);
+        virtual Genresult Initialize(const ComponentDesc* desc);
 
         // Not GetClassName: <windows.h> defines that name as a macro.
         const FXHashedName& GetNodeClassName() const { return m_ClassName; }

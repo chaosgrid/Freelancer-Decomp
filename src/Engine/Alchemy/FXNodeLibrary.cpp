@@ -303,7 +303,7 @@ namespace AlchemyImpl
 
             FLoadedInterfaceReference<IDAComponent> created;
             FLoadedInterfaceReference<IGenericFx> fx;
-            Aggdesc desc;
+            ComponentDesc desc;
             desc.Size = sizeof(desc);
             desc.InterfaceName = name;
             result = DACOM_Acquire()->CreateInstance(

@@ -612,7 +612,7 @@ Genresult DACOM_API CChannelArchetypeObject::SamplePair(float time, const unsign
 }
 
 // LAB_0661e800. No null checks of Desc / Out.
-Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CChannelArchetypeFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_CHANNEL_ARCHETYPE ||
         std::strcmp(desc->InterfaceName, Name) != 0)

@@ -652,7 +652,7 @@ unsigned long DACOM_API CRp9Factory::Release()
 }
 
 // RP8: FRp8Factory::CreateInstance
-Genresult DACOM_API CRp9Factory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CRp9Factory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     Genresult result = GR_OK;
     CDirectX9* object = nullptr;
@@ -807,7 +807,7 @@ unsigned long DACOM_API CDirectX9::Release()
     return m_Outer->Release();
 }
 
-// FUN_06d01a06 (CreateInstance's last step): a non-empty AGGDESC+0x10 is strcpy'd into the
+// FUN_06d01a06 (CreateInstance's last step): a non-empty AggregatedComponentDesc+0x10 is strcpy'd into the
 // 0x80-byte name buffer +0x24 (unbounded, as in retail), else "RenderPipeline".
 // RP8: FDirectX8::ApplySectionName
 Genresult CDirectX9::ApplySectionName(const AggregatedComponentDesc* desc)

@@ -143,7 +143,7 @@ unsigned char CParticleEffect::CreateAlchemyNodes()
     if ((m_ParticleFlags & PARTICLE_FLAG_STARTED) == 0)
         return 0;
 
-    Aggdesc desc = {8, "FxNode"};
+    ComponentDesc desc = {8, "FxNode"};
     Genresult const nodeHr = DALib::g_Dacom->CreateInstance(
         &desc, reinterpret_cast<void**>(&m_FXNode));
     if (nodeHr != GR_OK)

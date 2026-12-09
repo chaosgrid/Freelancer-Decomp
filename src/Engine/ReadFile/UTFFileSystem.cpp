@@ -130,7 +130,7 @@ UTFHandle* CUTFFileSystem::RootHandle() const
     return m_OwnRootHandle;
 }
 
-Genresult DACOM_API CUTFFileSystem::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CUTFFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
     if (desc == nullptr || desc->InterfaceName == nullptr)

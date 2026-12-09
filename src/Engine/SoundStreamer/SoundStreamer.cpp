@@ -169,7 +169,7 @@ unsigned long DACOM_API CStreamerInner::Release()
 
 CSoundStreamerFactory::CSoundStreamerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
-Genresult DACOM_API CSoundStreamerFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CSoundStreamerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     // LAB_06ef3bf0. No null checks on Desc, its name or Instance.
     *instance = nullptr;

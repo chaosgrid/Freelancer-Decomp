@@ -890,7 +890,7 @@ void CAnimationObject::DestroyLists()
 }
 
 // FUN_0661a750. No checks of Desc / Out.
-Genresult DACOM_API CAnimationFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CAnimationFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_ANIMATION || std::strcmp(desc->InterfaceName, Name) != 0)
     {

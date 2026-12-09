@@ -22,7 +22,7 @@
 
 // The 3DMathEngine creation descriptor: size 0xC, "3DMathEngine", and an implementation id the
 // factory compares with its own, or null for any.
-struct MathDesc : Aggdesc
+struct MathDesc : ComponentDesc
 {
     const char* implementation;
 };

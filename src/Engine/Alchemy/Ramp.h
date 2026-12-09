@@ -235,7 +235,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
         Genresult DACOM_API GetKeyFactoryName(const char** out) override;
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
         // The tail AddKey / RemoveKey / SetKeyTime share: cached segment 0, InvSpan 0, and
@@ -280,7 +280,7 @@ namespace AlchemyImpl
         int DACOM_API AddKeyPacked(float time, const unsigned long* packed) override;
         Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) override;
         Genresult DACOM_API SetKeyPacked(int index, const unsigned long* packed) override;
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
         void ResetEvalCache();
@@ -354,7 +354,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetLoopType(unsigned long loopType) override;
         Genresult DACOM_API GetLoopType(unsigned long* out) override;
         Genresult DACOM_API ComputeSlopes(unsigned long mode) override;
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
     private:
         // FUN_06243280: allocate the track on the first AddKey.
@@ -399,7 +399,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
         Genresult DACOM_API GetKeyFactoryName(const char** out) override;
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
         Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
     private:
@@ -469,7 +469,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SetMode(unsigned long mode) override;
         int DACOM_API GetKeyCount() override;
         Genresult DACOM_API GetKeyFactoryName(const char** out) override;
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
         Genresult DACOM_API CreateKeyValue(IDAComponent** out) override;
 
     private:

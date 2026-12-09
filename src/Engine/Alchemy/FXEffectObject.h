@@ -72,7 +72,7 @@ namespace AlchemyImpl
         // Port: unbind only. Lifetime stays on Release (factory fail path).
         Genresult DACOM_API DestructorSlot() override;
 
-        Genresult DACOM_API Initialize(Aggdesc* desc) override;
+        Genresult DACOM_API Initialize(ComponentDesc* desc) override;
 
         void BindArchetype(IFxEffectArchetype* archetype);
         void Unbind();

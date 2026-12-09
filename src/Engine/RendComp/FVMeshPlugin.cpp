@@ -248,10 +248,10 @@ public:
     }
 };
 
-// LAB_06c2db50 (factory table 06c36414 slot 3). Only a 0x10 AGGDESC whose name matches the
+// LAB_06c2db50 (factory table 06c36414 slot 3). Only a 0x10 creation descriptor whose name matches the
 // factory's (else *Out = 0, -3); calloc failure -> *Out = 0, -4. FUN_06c2d720 then requires
-// AGGDESC +8 and +0xC to be set, otherwise the object is freed, *Out = 0, -2.
-Genresult DACOM_API CVMeshPluginFactory::CreateInstance(Aggdesc* desc, void** out)
+// creation descriptor +8 and +0xC to be set, otherwise the object is freed, *Out = 0, -2.
+Genresult DACOM_API CVMeshPluginFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

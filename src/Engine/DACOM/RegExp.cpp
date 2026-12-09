@@ -983,10 +983,10 @@ namespace
             return 0;
         }
 
-        // Retail LAB_065b5cc0: plain 8-byte AGGDESC whose name matches (strcmp).
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        // Retail LAB_065b5cc0: plain 8-byte ComponentDesc whose name matches (strcmp).
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            if (desc->Size != sizeof(Aggdesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
+            if (desc->Size != sizeof(ComponentDesc) || std::strcmp(desc->InterfaceName, m_Name) != 0)
             {
                 *instance = nullptr;
                 return GR_INTERFACE_UNSUPPORTED;

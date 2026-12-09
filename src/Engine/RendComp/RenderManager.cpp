@@ -115,8 +115,8 @@ public:
 
 private:
     ArchetypeMap m_Archetypes; // +0x08
-    IDAComponent* m_Parent;     // +0x28, FUN_06c32350 from AGGDESC+0x14
-    IDAComponent* m_Outer;      // +0x30, AGGDESC+8, or &Inner when not aggregated
+    IDAComponent* m_Parent;     // +0x28, FUN_06c32350 from creation descriptor+0x14
+    IDAComponent* m_Outer;      // +0x30, creation descriptor+8, or &Inner when not aggregated
     CInner m_Inner;             // +0x34
     unsigned char m_PluginsLoaded;
     PluginNode m_PluginSentinel;
@@ -1050,7 +1050,7 @@ int DACOM_API CRenderManager::GetInstanceRootLODSelection(InstanceIndex id, void
     return GetArchetypeRootLODSelection(arch, a, b);
 }
 
-// FUN_06c32350: the system container from AGGDESC+0x14, AddRef'd; none -> -2.
+// FUN_06c32350: the system container from creation descriptor+0x14, AddRef'd; none -> -2.
 int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 {
     if (desc == nullptr || desc->SystemContainer == nullptr)
@@ -1061,7 +1061,7 @@ int CRenderManager::SetParentFromDesc(EngineComponentDesc* desc)
 }
 
 // FUN_06c34b90 (factory table 06c367e8 slot 3).
-Genresult DACOM_API CRenderManagerFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CRenderManagerFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x18 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

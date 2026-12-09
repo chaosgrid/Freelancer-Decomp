@@ -42,7 +42,7 @@ bool FLightsCameraParticles::Create(VisEffectArch* inVis)
     m_Vis->AddRef();
 
     IDAComponent* node = nullptr;
-    Aggdesc desc = {8, "FxNode"};
+    ComponentDesc desc = {8, "FxNode"};
     bool failed = true;
     if (DALib::g_Dacom->CreateInstance(&desc, reinterpret_cast<void**>(&node)) == GR_OK)
     {

@@ -476,7 +476,7 @@ namespace AlchemyImpl
     }
 
     // 06209210, called only by the factory.
-    Genresult DACOM_API CRampSingle::Initialize(Aggdesc* /*Desc*/)
+    Genresult DACOM_API CRampSingle::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         SetMode(4);
@@ -715,7 +715,7 @@ namespace AlchemyImpl
     }
 
     // 06209890, called only by the factory 06242630.
-    Genresult DACOM_API CRampColor::Initialize(Aggdesc* /*Desc*/)
+    Genresult DACOM_API CRampColor::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         SetMode(4);
@@ -1000,7 +1000,7 @@ namespace AlchemyImpl
 
     // 062074e0 / 06206d30 (factories 062414e0 / 06241900).
     template <typename TraitsType>
-    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Initialize(Aggdesc* /*Desc*/)
+    Genresult DACOM_API CNestedSingleRamp<TraitsType>::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
@@ -1374,7 +1374,7 @@ namespace AlchemyImpl
     }
 
     // 06207c90.
-    Genresult DACOM_API CRampColorRamp::Initialize(Aggdesc* /*Desc*/)
+    Genresult DACOM_API CRampColorRamp::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         return GR_OK;
@@ -1392,7 +1392,7 @@ namespace AlchemyImpl
 
     Genresult CreateRampKeyValue(const char* name, IDAComponent** out)
     {
-        Aggdesc desc;
+        ComponentDesc desc;
         desc.Size = 8;
         desc.InterfaceName = name;
         ICOManager* manager = DACOM_Acquire();
@@ -1692,7 +1692,7 @@ namespace AlchemyImpl
     }
 
     // 06242f20. The factory 06243390 runs it right after construction.
-    Genresult DACOM_API CFXAnimatedSingle::Initialize(Aggdesc* /*Desc*/)
+    Genresult DACOM_API CFXAnimatedSingle::Initialize(ComponentDesc* /*Desc*/)
     {
         Reset();
         return GR_OK;

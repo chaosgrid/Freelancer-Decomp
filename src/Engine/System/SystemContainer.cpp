@@ -80,7 +80,7 @@ public:
     Genresult DACOM_API Shutdown() override;
     Genresult DACOM_API LoadSystemComponents() override;
     Genresult DACOM_API UnloadSystemComponents() override;
-    Genresult DACOM_API AddComponent(Aggdesc* desc) override;
+    Genresult DACOM_API AddComponent(ComponentDesc* desc) override;
 
     Genresult DACOM_API FindConnectionPoint(const char* iid, void** out) override;
     Genresult DACOM_API EnumConnectionPoints(void* arg0, void* arg1) override;
@@ -122,7 +122,7 @@ class CSystemContainerFactory final : public CDacomComponentFactory
 public:
     CSystemContainerFactory();
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 ICOManager* g_Dacom = nullptr; // DAT_06f13194
@@ -376,7 +376,7 @@ Genresult DACOM_API CSystemContainer::UnloadSystemComponents()
 
 // LAB_06f114b0: aggregate one child from a caller descriptor. Outer/innerOut are borrowed for
 // the CreateInstance call and restored on both exits. No Initialize call here.
-Genresult DACOM_API CSystemContainer::AddComponent(Aggdesc* desc)
+Genresult DACOM_API CSystemContainer::AddComponent(ComponentDesc* desc)
 {
     if (desc == nullptr)
         return GR_INVALID_PARMS;
@@ -482,7 +482,7 @@ Genresult CSystemContainer::BindOuter(AggregatedComponentDesc* desc)
 CSystemContainerFactory::CSystemContainerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
 // LAB_06f118a0.
-Genresult DACOM_API CSystemContainerFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CSystemContainerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     AggregatedComponentDesc* systemDesc = static_cast<AggregatedComponentDesc*>(desc);
     if (systemDesc->Size != sizeof(AggregatedComponentDesc) || strcmp(systemDesc->InterfaceName, Name) != 0)

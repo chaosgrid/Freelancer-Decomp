@@ -144,25 +144,25 @@ static const unsigned long ANIMATION_OBJECT_SIZE = 0x60;
 struct CEngineFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_06625380 (EngineObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // LAB_06625380 (EngineObject.cpp)
 };
 
 struct CAnimationFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_0661a750 (AnimationObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // FUN_0661a750 (AnimationObject.cpp)
 };
 
 struct CHardpointFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // FUN_06627c40 (HardpointObject.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // FUN_06627c40 (HardpointObject.cpp)
 };
 
 struct CChannelArchetypeFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // LAB_0661e800 (ChannelArch.cpp)
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // LAB_0661e800 (ChannelArch.cpp)
 };
 
 // Nondelegating inner unknowns own the aggregate lifetime.

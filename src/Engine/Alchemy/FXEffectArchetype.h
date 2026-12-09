@@ -60,7 +60,7 @@ namespace AlchemyImpl
         Genresult DACOM_API GetHeader16(unsigned char* out16) override;
         Genresult DACOM_API SetHeader16(const unsigned char* header16) override;
 
-        Genresult DACOM_API Initialize(Aggdesc* /*Desc*/) override
+        Genresult DACOM_API Initialize(ComponentDesc* /*Desc*/) override
         {
             ResetRecords();
             return GR_OK;

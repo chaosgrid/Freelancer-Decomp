@@ -30,9 +30,9 @@ struct IBigImageSource : IDAComponent
 typedef void(__cdecl* BigImageDrawTileFn)(void* textureHandle, unsigned long packedColor,
                                          float* destXy, float* uvQuad);
 
-// AGGDESC size 0x2C — not the generic 0x14 DACOM descriptor.
+// Creation descriptor size 0x2C — not the generic 0x14 DACOM descriptor.
 // Size must be 0x2C; InterfaceName is "BigImage".
-struct BigImageDesc : Aggdesc
+struct BigImageDesc : ComponentDesc
 {
     IRenderPipeline* Pipeline;  // +0x08
     IBigImageSource* ImageSource; // +0x0C optional external image provider

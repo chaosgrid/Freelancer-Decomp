@@ -52,7 +52,7 @@ namespace AlchemyImpl
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
         unsigned long DACOM_API Release() override;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
         const char* Name() const { return m_Spec.Name; }
 

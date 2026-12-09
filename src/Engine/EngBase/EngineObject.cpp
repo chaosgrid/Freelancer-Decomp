@@ -798,7 +798,7 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
     }
     else
     {
-        Aggdesc desc;
+        ComponentDesc desc;
         desc.Size = AGG_DESC_SIZE_SEARCH_PATH;
         desc.InterfaceName = g_NameSearchPath;
         if (DACOM_Acquire()->CreateInstance(&desc,
@@ -2343,7 +2343,7 @@ void CEngineObject::EraseRootInstance(EngineInstance* instance)
 }
 
 // LAB_06625380.
-Genresult DACOM_API CEngineFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CEngineFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != AGG_DESC_SIZE_ENGINE || std::strcmp(desc->InterfaceName, Name) != 0)
     {

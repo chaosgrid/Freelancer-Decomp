@@ -185,7 +185,7 @@ namespace AlchemyImpl
 
     // FUN_0623fde0, called by every node factory right after construction (a non-zero
     // result destroys the node). Node slot +0x48 creates the set.
-    Genresult CGenericFXObjectBase::InitializeFromFactory(const Aggdesc* desc)
+    Genresult CGenericFXObjectBase::InitializeFromFactory(const ComponentDesc* desc)
     {
         CreatePropertySet();
         if (desc == nullptr)

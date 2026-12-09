@@ -741,7 +741,7 @@ namespace
         }
 
         // Retail FUN_065b4420: post-construction init, always 0.
-        Genresult Initialize(Aggdesc* /*Desc*/) { return GR_OK; }
+        Genresult Initialize(ComponentDesc* /*Desc*/) { return GR_OK; }
 
         // The aggregate wiring: without an outer the inner unknown is the outer; with one, the
         // outer receives the inner unknown.
@@ -819,7 +819,7 @@ namespace
 
 // Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
 // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
-Genresult DACOM_API CProfileParserFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CProfileParserFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     AggregatedComponentDesc* aggregate = static_cast<AggregatedComponentDesc*>(desc);
     if (aggregate->Size != sizeof(AggregatedComponentDesc) || std::strcmp(aggregate->InterfaceName, m_Name) != 0)

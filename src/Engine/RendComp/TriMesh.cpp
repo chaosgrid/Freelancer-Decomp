@@ -796,10 +796,10 @@ public:
     }
 };
 
-// LAB_06c22210 (factory table 06c360b0 slot 3). Only a 0x10 AGGDESC whose name matches the
+// LAB_06c22210 (factory table 06c360b0 slot 3). Only a 0x10 creation descriptor whose name matches the
 // factory's (else *Out = 0, -3); then calloc(1, 0x38), the ctor and FUN_06c211a0; a failure
 // runs the dtor FUN_06c21080 and frees the plugin.
-Genresult DACOM_API CTriMeshFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CTriMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

@@ -34,7 +34,7 @@ namespace AlchemyImpl
 
     // The descriptor CFXEffectLibrary::CreateEffect hands IFxEffect::Initialize: Size is 8,
     // InterfaceName is "FxEffect"; Initialize reads the members without testing either.
-    struct FXEffectCreateDesc : Aggdesc
+    struct FXEffectCreateDesc : ComponentDesc
     {
         IFxEffectArchetype* Archetype;
         IDAComponent* RootParent;
@@ -605,7 +605,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x34 06242880
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x38 06209120
         virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x3C 06209130
-        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x40 06209210
+        virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                    // +0x40 06209210
     };
 
     // FxRampColor, vtable 0x0624bc40: the FxRampSingle layout with a packed 0x00RRGGBB
@@ -631,7 +631,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API GetKeyPacked(int index, unsigned long* out) = 0;  // +0x48 062094a0
         virtual Genresult DACOM_API SetKeyPacked(int index,
                                                  const unsigned long* packed) = 0;    // +0x4C 06209770
-        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x50 06209890
+        virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                    // +0x50 06209890
     };
 
     // Port-only name for the slot shape FxRampSingleRamp (0x0624bb18) and
@@ -658,7 +658,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x34
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x38
         virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x3C
-        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x40
+        virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                    // +0x40
         virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;           // +0x44
     };
 
@@ -701,7 +701,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API SetMode(unsigned long mode) = 0;                  // +0x38 06208430
         virtual int DACOM_API GetKeyCount() = 0;                                      // +0x3C 06208440
         virtual Genresult DACOM_API GetKeyFactoryName(const char** out) = 0;          // +0x40 06209b50
-        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                    // +0x44 06207c90
+        virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                    // +0x44 06207c90
         virtual Genresult DACOM_API CreateKeyValue(IDAComponent** out) = 0;           // +0x48 06208450
     };
 
@@ -767,7 +767,7 @@ namespace AlchemyImpl
         virtual Genresult DACOM_API ComputeSlopes(unsigned long mode) = 0;         // +0x44 06243260
         // +0x48 in retail is the scalar deleting destructor (06209b10); the port's Release
         // deletes directly, so Initialize sits one slot earlier here.
-        virtual Genresult DACOM_API Initialize(Aggdesc* desc) = 0;                 // +0x4C 06242f20
+        virtual Genresult DACOM_API Initialize(ComponentDesc* desc) = 0;                 // +0x4C 06242f20
     };
 
     // IAnimatedTransform (retail vtable 0x0624bbb8, "1.11_IAnimatedTransform"): composes an

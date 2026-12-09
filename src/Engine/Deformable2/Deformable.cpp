@@ -1213,7 +1213,7 @@ Genresult DACOM_API CDeformable::GetBoundSphere(void* instance, float* outRadius
 struct CDeformableComponentFactory : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override;
 };
 
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
@@ -1289,7 +1289,7 @@ int DACOM_API CDeformable::Notify(void* /*Arg1*/)
 
 // --- factory ---
 
-Genresult DACOM_API CDeformableComponentFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CDeformableComponentFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     // FUN_065f22f0. operator new(0x18) returns null on failure (VC6 MSVCRT), which retail tests.
     // No test of this, Desc, Out or either name.

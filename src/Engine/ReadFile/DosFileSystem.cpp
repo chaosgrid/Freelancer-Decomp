@@ -34,7 +34,7 @@ CDosFileSystem::CDosFileSystem()
     m_RootPath[1] = '\0';
 }
 
-Genresult DACOM_API CDosFileSystem::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CDosFileSystem::CreateInstance(ComponentDesc* desc, void** instance)
 {
     // Retail compares 0xB bytes, which equals strcmp.
     if ((desc->Size != offsetof(FileSystemDesc, MemBuffer) && desc->Size != offsetof(FileSystemDesc, FindHandle)) ||

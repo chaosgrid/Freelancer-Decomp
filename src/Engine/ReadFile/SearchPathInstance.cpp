@@ -126,7 +126,7 @@ unsigned long DACOM_API CSearchPathInstance::Release()
     return remaining;
 }
 
-Genresult DACOM_API CSearchPathInstance::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CSearchPathInstance::CreateInstance(ComponentDesc* desc, void** instance)
 {
     *instance = nullptr;
     Genresult result = (Genresult)(0xFFFFFFFA);

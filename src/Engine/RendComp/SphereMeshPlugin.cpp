@@ -1469,10 +1469,10 @@ public:
     }
 };
 
-// LAB_06c2a3d0 (factory table 06c3629c slot 3). Only a 0x10 AGGDESC whose name matches the
-// factory's (else *Out = 0, -3); then calloc(1, 0x34), the ctor and FUN_06c2d720 (AGGDESC +8
+// LAB_06c2a3d0 (factory table 06c3629c slot 3). Only a 0x10 creation descriptor whose name matches the
+// factory's (else *Out = 0, -3); then calloc(1, 0x34), the ctor and FUN_06c2d720 (creation descriptor +8
 // and +0xC must be set, else -2).
-Genresult DACOM_API CSphereMeshFactory::CreateInstance(Aggdesc* desc, void** out)
+Genresult DACOM_API CSphereMeshFactory::CreateInstance(ComponentDesc* desc, void** out)
 {
     if (desc->Size != 0x10 || std::strcmp(desc->InterfaceName, Name) != 0)
     {

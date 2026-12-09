@@ -33,7 +33,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
                 std::strcmp(desc->InterfaceName, Name) != 0)
@@ -69,7 +69,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // 06eb4530: FUN_06eb3e80 runs after the controller is published.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
@@ -106,7 +106,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // FUN_06ec6760: descriptor initialization is distinct from aggregate Initialize.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
@@ -143,7 +143,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // LAB_06ec6d40.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
@@ -171,7 +171,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // FUN_06ecb940: controller publication precedes descriptor init.
             if (desc->Size != sizeof(AggregatedComponentDesc) ||
@@ -208,7 +208,7 @@ namespace
     public:
         using CComponentFactory::CComponentFactory;
 
-        Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override
+        Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
             // 06eceff0: the nondelegating face is published only when aggregated;
             // descriptor initialization runs either way.

@@ -37,7 +37,7 @@ namespace AlchemyImpl
         Genresult DACOM_API FindByHash(unsigned long hash, IFxEffectArchetype** out) override;
         Genresult DACOM_API MakeUniqueName(const char* name, const char** out) override;
         Genresult DACOM_API RemapAllRec16FieldD(unsigned long oldID, unsigned long newID) override;
-        Genresult DACOM_API Initialize(Aggdesc* /*Desc*/) override
+        Genresult DACOM_API Initialize(ComponentDesc* /*Desc*/) override
         {
             ClearEffects();
             return GR_OK;

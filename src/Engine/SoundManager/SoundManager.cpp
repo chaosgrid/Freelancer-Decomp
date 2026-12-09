@@ -987,7 +987,7 @@ unsigned long DACOM_API CSoundInner::Release()
 
 CSoundManagerFactory::CSoundManagerFactory() : CDacomComponentFactory(g_ComponentName) {}
 
-Genresult DACOM_API CSoundManagerFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CSoundManagerFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     // FUN_06ee8310. No null checks on Desc, its name or Instance.
     if (desc->Size != AGG_DESC_SIZE || strcmp(desc->InterfaceName, Name) != 0)

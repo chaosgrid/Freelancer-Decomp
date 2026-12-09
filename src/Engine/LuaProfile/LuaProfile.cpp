@@ -69,7 +69,7 @@ class CFLuaFactory final : public CDacomComponentFactory
 public:
     CFLuaFactory();
 
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 };
 
 // Variables local to this file.
@@ -571,7 +571,7 @@ Genresult DACOM_API CFLuaObject::Initialize()
 
 CFLuaFactory::CFLuaFactory() : CDacomComponentFactory(g_ComponentName) {}
 
-Genresult DACOM_API CFLuaFactory::CreateInstance(Aggdesc* desc, void** instance)
+Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** instance)
 {
     if (desc->Size != AGG_DESC_SIZE || !ExactMatch(desc->InterfaceName, Name))
     {

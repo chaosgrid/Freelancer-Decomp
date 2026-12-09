@@ -12,7 +12,7 @@
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
 #include "Common/Csys.h"       // Matrix
-#include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, AGGDESC (FUN_06d5ff70)
+#include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, ComponentDesc (FUN_06d5ff70)
 #include "Common/IObjInspectImpl.h"      // IObjRW
 #include "Common/CmnMisc.h"       // SUBOBJ_ID_NONE
 #include "Common/Reputation.h" // Reputation::Vibe::GetRank

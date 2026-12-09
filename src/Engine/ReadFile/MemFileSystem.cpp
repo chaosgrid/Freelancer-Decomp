@@ -58,7 +58,7 @@ Genresult DACOM_API CMemFileSystem::QueryInterface(const char* iid, void** out)
     return GR_INTERFACE_UNSUPPORTED;
 }
 
-Genresult DACOM_API CMemFileSystem::CreateInstance(Aggdesc*, void** instance)
+Genresult DACOM_API CMemFileSystem::CreateInstance(ComponentDesc*, void** instance)
 {
     *instance = nullptr;
     return GR_GENERIC;

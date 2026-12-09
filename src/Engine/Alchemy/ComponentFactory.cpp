@@ -158,7 +158,7 @@ namespace AlchemyImpl
     // The per-name CreateInstance bodies (06243390 and twins): no null test on Desc or
     // Instance; a size or name mismatch stores 0 and returns -3, and every failure path
     // leaves *Instance = 0.
-    Genresult DACOM_API CComponentFactory::CreateInstance(Aggdesc* desc, void** instance)
+    Genresult DACOM_API CComponentFactory::CreateInstance(ComponentDesc* desc, void** instance)
     {
         const bool aggregation = m_Spec.Kind == KIND_ALCHEMY || m_Spec.Kind == KIND_FX_RUNTIME;
         if (!aggregation && m_Spec.Kind != KIND_FX_NODE_LIBRARY)

@@ -57,7 +57,7 @@ static const float DEFAULT_LOD_DISTANCE = 1000000.0f;
 struct CRenderManagerFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, FUN_06c34b90
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, FUN_06c34b90
 };
 
 // Table 06c360b0, registrar FUN_06c21a90. CreateInstance in TriMesh.cpp.
@@ -65,7 +65,7 @@ struct CRenderManagerFactory final : CDacomComponentFactory
 struct CTriMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c22210
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c22210
 };
 
 // Table 06c3629c, registrar FUN_06c2a000. CreateInstance in SphereMeshPlugin.cpp.
@@ -73,7 +73,7 @@ struct CTriMeshFactory final : CDacomComponentFactory
 struct CSphereMeshFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2a3d0
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2a3d0
 };
 
 // Table 06c36414, registrar FUN_06c2dae0. CreateInstance in FVMeshPlugin.cpp.
@@ -81,7 +81,7 @@ struct CSphereMeshFactory final : CDacomComponentFactory
 struct CVMeshPluginFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2db50
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2db50
 };
 
 // Table 06c364ac, registrar FUN_06c2ecf0. CreateInstance in FVMeshLibrary.cpp.
@@ -89,7 +89,7 @@ struct CVMeshPluginFactory final : CDacomComponentFactory
 struct CVMeshLibraryFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2ed50
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2ed50
 };
 
 // Table 06c36520, registrar FUN_06c2f490. CreateInstance in FVMeshWire.cpp.
@@ -97,20 +97,20 @@ struct CVMeshLibraryFactory final : CDacomComponentFactory
 struct CVMeshWireFactory final : CDacomComponentFactory
 {
     using CDacomComponentFactory::CDacomComponentFactory;
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override; // slot 3, LAB_06c2f4e0
 };
 
 // The 0x10 descriptor g_RenderManager's plugin loader (FUN_06c33a10) hands DACOM CreateInstance
 // for every [g_RenderManager] name. The VMesh factory
 // (LAB_06c2db50) requires exactly this size, and FUN_06c2d720 requires +8 and +0xC non-null.
 // Size is 0x10; InterfaceName is the [g_RenderManager] line, cut at the first tab/space/';'.
-struct RenderPluginDesc : Aggdesc
+struct RenderPluginDesc : ComponentDesc
 {
     IDAComponent* Parent;       // +0x08 g_RenderManager +0x28 (the system container)
     IEngine* Engine;            // +0x0C DAT_06c37d4c
 };
 
-static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin AGGDESC 0x10");
+static_assert(sizeof(RenderPluginDesc) == 0x10, "render plugin creation descriptor 0x10");
 
 struct PluginNode
 {

@@ -94,7 +94,7 @@ public:
 
     // Retail FUN_065b4750. The descriptor is the 0x14-byte aggregate form: +4 the factory
     // name, +8 the controlling outer unknown, +0xC the inner-unknown output.
-    Genresult DACOM_API CreateInstance(Aggdesc* desc, void** instance) override;
+    Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override;
 
 private:
     unsigned long m_RefCount; // +4

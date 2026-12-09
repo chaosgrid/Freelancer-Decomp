@@ -275,7 +275,7 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    Genresult DACOM_API CFXEffectObject::Initialize(Aggdesc* desc)
+    Genresult DACOM_API CFXEffectObject::Initialize(ComponentDesc* desc)
     {
         // FUN_0621eed0 reads desc+8 unconditionally (no size or null test); CreateEffect
         // passes {8, "FxEffect", archetype, param1}.
@@ -643,7 +643,7 @@ namespace AlchemyImpl
             }
             else
             {
-                Aggdesc desc = {};
+                ComponentDesc desc = {};
                 desc.Size = 8;
                 desc.InterfaceName = g_FXNodeFactory;
                 if (DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&node)) < 0)

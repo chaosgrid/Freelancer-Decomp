@@ -123,7 +123,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
 
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
-    // LAB_00431590 — same AGGDESC as DALib::OpenData, backend "UTF". The only test is the
+    // LAB_00431590 — same creation descriptor as DALib::OpenData, backend "UTF". The only test is the
     // string's length; DALib::g_DataFileSystem is called untested.
     if (m_UTFPath.empty())
         return nullptr;
