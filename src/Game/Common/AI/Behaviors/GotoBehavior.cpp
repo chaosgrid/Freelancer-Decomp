@@ -193,10 +193,8 @@ IObjRW const* CGotoBehavior::GetTarget()
 }
 
 // ============================================================================
-// GotoBehavior::Update -- vtable slot 7, LAB_062fdb80 (jump table PTR_LAB_062fe658).
-// Both `switch` statements dispatch on m_GotoKind (0 watch an object, 1 a point, 2 a spline).
-// Clearance holds the FUN_062e4ea0 / FUN_062e4bb0 result in cases 1 / 0, then the
-// FUN_062c2c70 speed cap in the tail.
+// GotoBehavior::Update -- vtable slot 7, LAB_062fdb80. RunTick and its steps below are parts
+// of it. m_GotoKind selects the arm: 0 flies to an object, 1 to a point, 2 along a spline.
 // ============================================================================
 
 // Helpers local to this file.
@@ -209,370 +207,101 @@ namespace
     }
 } // namespace
 
+// Runs one tick of the goto and keeps its result in m_UpdateResult.
 int CGotoBehavior::Update()
+{
+    int const result = RunTick();
+    m_UpdateResult = result;
+    return result;
+}
+
+// One tick of the goto. Steers toward the point or object (or along the spline), ends the goto
+// on arrival or failure and returns the update result.
+int CGotoBehavior::RunTick()
 {
     // A pending disengage request finishes the tick with 2.
     if ((m_StateFlags & BEHAVIOR_FLAG_DISENGAGE_REQUESTED) != 0)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
         return BEHAVIOR_UPDATE_FINISHED;
-    }
 
     if (m_OwnerContext == nullptr || (m_StateFlags & BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED) == 0)
-    {
-        m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
-    }
 
     IObjInspect const* const owner = m_OwnerContext;
-    SystemManager* const sys = m_SysMgr;
-    AITarget* const elem = &sys->SelfTarget;
+    AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // Nothing reads bOwnerCruise; retail issues the call anyway.
+    // Nothing reads ownerCruise; retail issues the call anyway.
     bool ownerCruise = false;
-    int result = BEHAVIOR_UPDATE_ABORTED;
     owner->IsCruiseActive(ownerCruise);
 
-    elem->RefreshPos();
+    self->RefreshPos();
 
     // The lead point starts as our own cached position.
-    m_ActiveTargetPos = elem->CachedPos;
+    m_ActiveTargetPos = self->CachedPos;
 
-    float throttle = m_MaxThrottle;
+    float const throttle = ChooseThrottle(self);
     float clearance = 0.0f;
-    if (elem->Iface->IsPlayer())
+
+    // Everything but kinds 0 and 1 goes straight to the proximity watcher.
+    if (m_GotoKind == GOTO_KIND_POINT)
+    {
+        clearance = static_cast<float>(GetSignedRadialClearanceToPoint(self, m_Destination));
+        if (SteerTowardPoint(self, clearance))
+            return EndGoto(BEHAVIOR_UPDATE_FINISHED);
+        m_ActiveTargetPos = m_Destination;
+    }
+    else if (m_GotoKind == GOTO_KIND_OBJECT)
+    {
+        if (WatchedObject(m_DestinationWatcher) == nullptr)
+            return EndWithLostDestination(self);
+
+        // For the player, a watched object moving faster than 5 m/s ends the goto.
+        if (self->Iface->IsPlayer() && IsDestinationMoving())
+        {
+            ObjAffectOf(m_OwnerContext)->PlayShipVoice(2, 0);
+            return EndGoto(BEHAVIOR_UPDATE_ABORTED);
+        }
+
+        Vector watchedPos;
+        GetIfacePositionOrZero(&watchedPos, WatchedObject(m_DestinationWatcher));
+        m_ActiveTargetPos = watchedPos;
+        clearance = static_cast<float>(GetInterceptClearanceOfIface(self, WatchedObject(m_DestinationWatcher)));
+        if (SteerTowardObject(self, clearance))
+            return EndGoto(BEHAVIOR_UPDATE_FINISHED);
+    }
+
+    m_ProxWatcher.RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
+    m_ProxWatcher.NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
+
+    int result = BEHAVIOR_UPDATE_ABORTED;
+    if (m_GotoKind == GOTO_KIND_SPLINE)
+        result = FlySpline(throttle);
+    else if (m_GotoKind == GOTO_KIND_OBJECT || m_GotoKind == GOTO_KIND_POINT)
+        result = FlyWithIdeas(self, throttle, clearance);
+
+    if (result == BEHAVIOR_UPDATE_RUNNING)
+        return result;
+    return EndGoto(result);
+}
+
+// The throttle the goto starts from: m_MaxThrottle, for the player full throttle in user cruise
+// (unless the goto forbids cruise), else the player's own throttle.
+float CGotoBehavior::ChooseThrottle(AITarget* self) const
+{
+    float throttle = m_MaxThrottle;
+    if (self->Iface->IsPlayer())
     {
         if (m_UserCruise != 0 && m_GotoNoCruise == 0)
             throttle = 1.0f;
         else
             throttle = m_UserThrottle;
     }
+    return throttle;
+}
 
-    // Everything but kinds 0 and 1 goes straight to the tail.
-    if (m_GotoKind == GOTO_KIND_POINT)
-    {
-        clearance = static_cast<float>(GetSignedRadialClearanceToPoint(elem, m_Destination));
-
-        if (m_SteerAxisSet != 0)
-        {
-            Vector const dir = NegatedColumn2(elem->Iface->GetTransform().rotation);
-
-            elem->RefreshPos();
-
-            // Ahead = cachedPos + Dir * 1750.0f (DAT_063a22f0). x and y round the product
-            // before the add; z adds the unrounded product.
-            float const scaledX = dir.x * 1750.0f;
-            float const scaledY = dir.y * 1750.0f;
-            Vector const ahead{
-                scaledX + elem->CachedPos.x,
-                scaledY + elem->CachedPos.y,
-                static_cast<float>(static_cast<double>(dir.z) * 1750.0f + elem->CachedPos.z) };
-
-            // A non-zero steering triple makes the FaceIdea face that axis, otherwise it
-            // faces the point ahead.
-            Vector const& steer = m_SteerAxis;
-            if (LengthSquaredX87(steer) > 0.0)
-                m_Face.SetAxis(steer);
-            else
-                m_Face.SetPosition(ahead);
-
-            m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
-            m_Move.SetDirection(dir);
-
-            // m_FlyThrough is stored between the load and the compare.
-            m_FlyThrough = 1;
-            if (clearance < m_ArrivalRange)
-            {
-                // Arrived.
-                m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-                m_Cruising = 0;
-                OnDisengage();
-                m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
-                m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-                return BEHAVIOR_UPDATE_FINISHED;
-            }
-        }
-        else
-        {
-            m_Face.SetPosition(m_Destination);
-            m_Move.SetPosition(m_Destination);
-        }
-
-        m_ActiveTargetPos = m_Destination;
-    }
-    else if (m_GotoKind == GOTO_KIND_OBJECT)
-    {
-        if (WatchedObject(m_DestinationWatcher) == nullptr)
-        {
-            // The watched object is gone. Retail disengages and reports twice.
-            m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-            OnDisengage();
-            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
-
-            if (elem->Iface->IsPlayer())
-                ObjAffectOf(m_OwnerContext)->PlayShipVoice(3, 0);
-
-            m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-            m_Cruising = 0;
-            OnDisengage();
-            m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-            m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
-            m_UpdateResult = result;
-            return result;
-        }
-
-        // For the player, a watched object moving faster than 5 m/s ends the goto
-        // (DAT_063a227c = 25.0f).
-        if (elem->Iface->IsPlayer())
-        {
-            Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
-            if (LengthSquaredX87(velocity) > 25.0)
-            {
-                ObjAffectOf(m_OwnerContext)->PlayShipVoice(2, 0);
-                m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-                m_Cruising = 0;
-                OnDisengage();
-                m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
-                m_UpdateResult = result;
-                return result;
-            }
-        }
-
-        Vector watchedPos;
-        GetIfacePositionOrZero(&watchedPos, WatchedObject(m_DestinationWatcher));
-        m_ActiveTargetPos = watchedPos;
-        clearance = static_cast<float>(GetInterceptClearanceOfIface(elem, WatchedObject(m_DestinationWatcher)));
-
-        if (m_SteerAxisSet != 0)
-        {
-            // Here the FaceIdea faces the steering triple unconditionally.
-            Vector const dir = NegatedColumn2(elem->Iface->GetTransform().rotation);
-            m_Face.SetAxis(m_SteerAxis);
-            m_Move.SetDirection(dir);
-
-            if (clearance < m_ArrivalRange)
-            {
-                m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
-                m_Cruising = 0;
-                OnDisengage();
-                m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-                m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
-                m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-                return BEHAVIOR_UPDATE_FINISHED;
-            }
-        }
-        else
-        {
-            m_Move.SetWatchObject(WatchedObject(m_DestinationWatcher));
-            m_Face.SetWatchObject(WatchedObject(m_DestinationWatcher));
-        }
-    }
-
-    // The proximity watcher at +0x370.
-    ProximityWatcher* const proxWatcher = &m_ProxWatcher;
-    proxWatcher->RecomputeZoneFlags(m_SysMgr, m_ActiveTargetPos);
-    proxWatcher->NotifyZoneChange(m_SysMgr, m_BehaviorMgr, m_ActiveTargetPos);
-
-    if (m_GotoKind == GOTO_KIND_SPLINE)
-    {
-        // The lead point is the spline's end point (+0x330).
-        m_ActiveTargetPos = m_Spline.P2;
-        m_SplineMove.SetBankBlendCap(throttle);
-
-        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
-        {
-            // Clearance is reused for the speed cap.
-            clearance = static_cast<float>(
-                proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
-            if (Behavior_GetSpeed(owner, throttle, THRUST_EQUIP_ENGINE) > clearance)
-                m_SplineMove.SetThrottleScale(clearance);
-        }
-
-        int const splineResult = m_SplineMove.Update(m_DeltaTime);
-        if (splineResult == IDEA_RESULT_RUNNING)
-        {
-            result = BEHAVIOR_UPDATE_RUNNING;
-            m_UpdateResult = result;
-            return result;
-        }
-        if (splineResult != IDEA_RESULT_DONE)
-        {
-            result = BEHAVIOR_UPDATE_ABORTED;
-        }
-        else
-        {
-            // Done with the spline: keep going while the watcher still has an object outside
-            // zone 2 and m_FlyThrough is clear.
-            if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
-            {
-                result = BEHAVIOR_UPDATE_RUNNING;
-                m_UpdateResult = result;
-                return result;
-            }
-            result = BEHAVIOR_UPDATE_FINISHED;
-        }
-    }
-    else if (m_GotoKind == GOTO_KIND_OBJECT || m_GotoKind == GOTO_KIND_POINT)
-    {
-        m_Move.SetStopStyle(m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
-
-        // Once per goto (m_CruiseRangePending); unordered gives 0.
-        if (m_CruiseRangePending != 0)
-        {
-            m_FarEnoughToCruise = (clearance > 1750.0f) ? 1 : 0;
-            m_CruiseRangePending = 0;
-        }
-
-        // For the player, m_FarEnoughToCruise only while m_UserCruise is set; a non-zero value is then
-        // confirmed by the pathfinder when there is one (FUN_062de160). m_GotoCruise forces it on,
-        // m_GotoNoCruise forces it off.
-        unsigned char cruise;
-        if (elem->Iface->IsPlayer())
-        {
-            cruise = m_UserCruise;
-            if (m_UserCruise != 0)
-                cruise = m_FarEnoughToCruise;
-        }
-        else
-        {
-            cruise = m_FarEnoughToCruise;
-        }
-        if (cruise != 0 && m_BehaviorMgr->GetPathfind() != nullptr)
-            cruise = m_BehaviorMgr->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
-        if (m_GotoCruise != 0)
-            cruise = 1;
-        if (m_GotoNoCruise != 0)
-            cruise = 0;
-
-        // FUN_062ebf50. Retail zeroes only the out-struct's first four dwords; the flag byte
-        // is value-initialised here too (the callee writes it on every path returning true).
-        FormationFollowerEnvelope envelope{};
-        if (sys->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
-        {
-            m_Move.SetMaxThrustBearing(3.14159274f);
-            if (envelope.Throttle < throttle)
-                throttle = envelope.Throttle;
-            m_Move.SetThrottle(throttle);
-
-            // A clear envelope flag cancels cruise.
-            m_Face.SetThrottleScale(envelope.AngularSpeed);
-            if (envelope.CruiseAllowed == 0)
-                cruise = 0;
-        }
-        else
-        {
-            m_Face.SetTurnThrottle(1.0f);                            // FUN_062d9490
-        }
-
-        unsigned char targetCruise = 0;
-        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
-        {
-            bool watchedCruise = false;
-            WatchedObject(m_ProxWatcher.TargetWatcher)->IsCruiseActive(watchedCruise);
-            targetCruise = watchedCruise ? 1 : 0;
-        }
-
-        // Unless forced, a watched object that is not cruising and is not one of our formation
-        // followers (FUN_062c2ab0, FUN_062ec520) cancels cruise.
-        if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && targetCruise == 0)
-        {
-            if (!sys->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.TargetWatcher.GetWatchedID()))
-                cruise = 0;
-        }
-
-        if (cruise != m_Cruising)
-        {
-            if (cruise != 0)
-            {
-                m_Move.SetMode(MOVE_MODE_CRUISE);
-                m_Cruising = 1;
-            }
-            else
-            {
-                // SetArrivalRange is the DeviceTRC::bind_to_dc ICF fold.
-                m_Move.SetArrivalRange(m_ArrivalRange);
-                m_Move.SetMode(MOVE_MODE_ENGINE);
-                m_Cruising = 0;
-            }
-        }
-
-        // Speed cap from the proximity watcher (selector 4 in cruise, else 1). The query type
-        // is cruise only while both we and the watched object cruise.
-        if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
-        {
-            clearance = static_cast<float>(proxWatcher->ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
-            ThrustEquipType const queryType =
-                (m_Cruising != 0 && targetCruise != 0) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
-            if (Behavior_GetSpeed(owner, throttle, queryType) > clearance)
-                throttle = Behavior_GetProjectedThrottle(owner, clearance, queryType);
-        }
-
-        int const faceResult = m_Face.Update(m_DeltaTime);
-
-        // For the player, m_BrakeReverse sets throttle -1.0f (FUN_062e89a0) and a clear m_UserEngineOn
-        // deactivates the engine (FUN_062e91d0), both dispatching index 0. Otherwise the
-        // MoveIdea's own Update picks the index.
-        unsigned int index = 0;
-        bool runMove = true;
-        if (elem->Iface->IsPlayer())
-        {
-            if (m_BrakeReverse != 0)
-            {
-                sys->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
-                runMove = false;
-            }
-            else if (m_UserEngineOn == 0)
-            {
-                sys->Thrust.SetEngineActive(false);
-                runMove = false;
-            }
-        }
-        if (runMove)
-        {
-            m_Move.SetThrottle(throttle);
-            index = (unsigned int)m_Move.Update(m_DeltaTime);
-        }
-
-        // Jump table PTR_LAB_062fe658; an index above IDEA_RESULT_NO_TARGET keeps ABORTED.
-        if (index == IDEA_RESULT_RUNNING)
-        {
-            result = BEHAVIOR_UPDATE_RUNNING;
-            m_UpdateResult = result;
-            return result;
-        }
-        if (index == IDEA_RESULT_DONE)
-        {
-            // The face counts as done while m_WaitForFace is clear. The player keeps going when
-            // neither cruise nor the face is pending.
-            bool faceDone = (faceResult == IDEA_RESULT_DONE);
-            if (m_WaitForFace == 0)
-                faceDone = true;
-            if (owner->IsPlayer() && cruise == 0 && !faceDone)
-            {
-                result = BEHAVIOR_UPDATE_RUNNING;
-                m_UpdateResult = result;
-                return result;
-            }
-
-            // Same keep-going test as the spline arm.
-            if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0)
-            {
-                result = BEHAVIOR_UPDATE_RUNNING;
-                m_UpdateResult = result;
-                return result;
-            }
-            result = BEHAVIOR_UPDATE_FINISHED;
-        }
-        else if (index <= IDEA_RESULT_NO_TARGET)
-        {
-            result = BEHAVIOR_UPDATE_ABORTED;
-        }
-    }
-
-    // LAB_062fe5ea: finish and report to the manager.
+// Ends the goto: requests the disengage, leaves cruise, disengages and reports the directive as
+// completed for BEHAVIOR_UPDATE_FINISHED, otherwise as failed. Returns the result.
+int CGotoBehavior::EndGoto(int result)
+{
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
     m_Cruising = 0;
     OnDisengage();
@@ -581,8 +310,286 @@ int CGotoBehavior::Update()
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     else
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
-    m_UpdateResult = result;
     return result;
+}
+
+// Point arm. In user steering the FaceIdea faces the steering triple, or the point 1750 ahead
+// when the triple is zero, and the MoveIdea moves along the own heading; returns true when the
+// clearance is then below the arrival range. Otherwise both ideas head for the destination.
+bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
+{
+    if (m_SteerAxisSet == 0)
+    {
+        m_Face.SetPosition(m_Destination);
+        m_Move.SetPosition(m_Destination);
+        return false;
+    }
+
+    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+
+    self->RefreshPos();
+
+    // Ahead = cachedPos + Dir * 1750.0f. x and y round the product before the add; z adds the
+    // unrounded product.
+    float const scaledX = dir.x * 1750.0f;
+    float const scaledY = dir.y * 1750.0f;
+    Vector const ahead{
+        scaledX + self->CachedPos.x,
+        scaledY + self->CachedPos.y,
+        static_cast<float>(static_cast<double>(dir.z) * 1750.0f + self->CachedPos.z) };
+
+    // A non-zero steering triple makes the FaceIdea face that axis, otherwise it faces the
+    // point ahead.
+    Vector const& steer = m_SteerAxis;
+    if (LengthSquaredX87(steer) > 0.0)
+        m_Face.SetAxis(steer);
+    else
+        m_Face.SetPosition(ahead);
+
+    m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
+    m_Move.SetDirection(dir);
+
+    m_FlyThrough = 1;
+    return clearance < m_ArrivalRange;
+}
+
+// The watched destination object is gone: the goto fails. Retail disengages and reports twice,
+// the first time without leaving cruise; the player hears voice line 3 in between.
+int CGotoBehavior::EndWithLostDestination(AITarget* self)
+{
+    m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DISENGAGE_REQUESTED);
+    OnDisengage();
+    m_StateFlags = (unsigned char)(m_StateFlags & ~BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
+    m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_GOTO, pub::AI::DIRECTIVE_RESULT_FAILED);
+
+    if (self->Iface->IsPlayer())
+        ObjAffectOf(m_OwnerContext)->PlayShipVoice(3, 0);
+
+    return EndGoto(BEHAVIOR_UPDATE_ABORTED);
+}
+
+// Whether the watched destination object moves faster than 5 m/s (squared speed above 25).
+bool CGotoBehavior::IsDestinationMoving() const
+{
+    Vector const velocity = WatchedObject(m_DestinationWatcher)->GetVelocity();
+    return LengthSquaredX87(velocity) > 25.0;
+}
+
+// Object arm. In user steering the FaceIdea faces the steering triple and the MoveIdea moves
+// along the own heading; returns true when the clearance is then below the arrival range.
+// Otherwise both ideas watch the object.
+bool CGotoBehavior::SteerTowardObject(AITarget* self, float clearance)
+{
+    if (m_SteerAxisSet == 0)
+    {
+        m_Move.SetWatchObject(WatchedObject(m_DestinationWatcher));
+        m_Face.SetWatchObject(WatchedObject(m_DestinationWatcher));
+        return false;
+    }
+
+    Vector const dir = NegatedColumn2(self->Iface->GetTransform().rotation);
+    m_Face.SetAxis(m_SteerAxis);
+    m_Move.SetDirection(dir);
+    return clearance < m_ArrivalRange;
+}
+
+// Spline arm: the lead point is the spline's end point and the SplineMoveIdea flies the curve,
+// slowed to the proximity watcher's speed cap while there is a tether object. Returns the
+// update result.
+int CGotoBehavior::FlySpline(float throttle)
+{
+    m_ActiveTargetPos = m_Spline.P2;
+    m_SplineMove.SetBankBlendCap(throttle);
+
+    if (WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr)
+    {
+        float const speedCap = static_cast<float>(
+            m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, THRUST_EQUIP_ENGINE, m_MaxThrottle));
+        // RunTick has checked the owner, so the speed comes from GetSpeed without the null
+        // guard of Behavior_GetSpeed; the result is compared unrounded.
+        IObjInspect const* const owner = m_OwnerContext;
+        if (owner->GetSpeed(throttle, THRUST_EQUIP_ENGINE) > speedCap)
+            m_SplineMove.SetThrottleScale(speedCap);
+    }
+
+    int const splineResult = m_SplineMove.Update(m_DeltaTime);
+    if (splineResult == IDEA_RESULT_RUNNING)
+        return BEHAVIOR_UPDATE_RUNNING;
+    if (splineResult != IDEA_RESULT_DONE)
+        return BEHAVIOR_UPDATE_ABORTED;
+    if (WaitsForTether())
+        return BEHAVIOR_UPDATE_RUNNING;
+    return BEHAVIOR_UPDATE_FINISHED;
+}
+
+// Point and object arms with the MoveIdea and FaceIdea: picks cruise, applies the formation
+// envelope and the tether's speed cap, runs both ideas and returns the update result.
+int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
+{
+    m_Move.SetStopStyle(m_FlyThrough != 0 ? MOVE_STOP_FLY_THROUGH : MOVE_STOP_THROTTLE_CUT);
+
+    unsigned char cruise = ChooseCruise(self, clearance);
+    ApplyFormationEnvelope(throttle, cruise);
+
+    // Unless forced, a tether object that is not cruising and is not one of our formation
+    // followers cancels cruise.
+    bool const tetherCruise = IsTetherCruising();
+    if (m_GotoCruise == 0 && WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && !tetherCruise)
+    {
+        if (!m_SysMgr->FormationLeaders.IsIDAmongOwnerFormationFollowers(m_ProxWatcher.TargetWatcher.GetWatchedID()))
+            cruise = 0;
+    }
+
+    SwitchCruiseMode(cruise);
+    throttle = CapThrottleForTether(throttle, tetherCruise);
+
+    int const faceResult = m_Face.Update(m_DeltaTime);
+    int const moveResult = RunMoveIdea(self, throttle);
+    if (moveResult == IDEA_RESULT_RUNNING)
+        return BEHAVIOR_UPDATE_RUNNING;
+    if (moveResult != IDEA_RESULT_DONE)
+        return BEHAVIOR_UPDATE_ABORTED;
+
+    // The face counts as done while m_WaitForFace is clear. The player keeps going while
+    // neither cruise is on nor the face is done.
+    bool const faceDone = m_WaitForFace == 0 || faceResult == IDEA_RESULT_DONE;
+    IObjInspect const* const owner = m_OwnerContext;
+    if (owner->IsPlayer() && cruise == 0 && !faceDone)
+        return BEHAVIOR_UPDATE_RUNNING;
+    if (WaitsForTether())
+        return BEHAVIOR_UPDATE_RUNNING;
+    return BEHAVIOR_UPDATE_FINISHED;
+}
+
+// The cruise wish. Once per goto (m_CruiseRangePending) a clearance above 1750 marks the
+// destination far enough to cruise; unordered gives 0. For the player that counts only while
+// m_UserCruise is set; a non-zero wish is then confirmed by the pathfinder when there is one.
+// m_GotoCruise forces it on, m_GotoNoCruise forces it off.
+unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
+{
+    if (m_CruiseRangePending != 0)
+    {
+        m_FarEnoughToCruise = (clearance > 1750.0f) ? 1 : 0;
+        m_CruiseRangePending = 0;
+    }
+
+    unsigned char cruise;
+    if (self->Iface->IsPlayer())
+    {
+        cruise = m_UserCruise;
+        if (m_UserCruise != 0)
+            cruise = m_FarEnoughToCruise;
+    }
+    else
+    {
+        cruise = m_FarEnoughToCruise;
+    }
+    if (cruise != 0 && m_BehaviorMgr->GetPathfind() != nullptr)
+        cruise = m_BehaviorMgr->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
+    if (m_GotoCruise != 0)
+        cruise = 1;
+    if (m_GotoNoCruise != 0)
+        cruise = 0;
+    return cruise;
+}
+
+// Inside a formation the follower envelope caps the throttle, scales the FaceIdea's turning and
+// can cancel cruise; outside one the FaceIdea turns at full throttle.
+void CGotoBehavior::ApplyFormationEnvelope(float& throttle, unsigned char& cruise)
+{
+    // Retail zeroes only the out-struct's first four dwords; the flag byte is value-initialised
+    // here too (the callee writes it on every path returning true).
+    FormationFollowerEnvelope envelope{};
+    if (!m_SysMgr->FormationLeaders.ComputeFormationFollowerEnvelope(&envelope))
+    {
+        m_Face.SetTurnThrottle(1.0f);
+        return;
+    }
+
+    m_Move.SetMaxThrustBearing(3.14159274f);
+    if (envelope.Throttle < throttle)
+        throttle = envelope.Throttle;
+    m_Move.SetThrottle(throttle);
+
+    // A clear envelope flag cancels cruise.
+    m_Face.SetThrottleScale(envelope.AngularSpeed);
+    if (envelope.CruiseAllowed == 0)
+        cruise = 0;
+}
+
+// Whether there is a tether object and it cruises.
+bool CGotoBehavior::IsTetherCruising() const
+{
+    if (WatchedObject(m_ProxWatcher.TargetWatcher) == nullptr)
+        return false;
+    bool watchedCruise = false;
+    WatchedObject(m_ProxWatcher.TargetWatcher)->IsCruiseActive(watchedCruise);
+    return watchedCruise;
+}
+
+// Switches the MoveIdea between cruise and engine mode when the wish differs from m_Cruising.
+void CGotoBehavior::SwitchCruiseMode(unsigned char cruise)
+{
+    if (cruise == m_Cruising)
+        return;
+
+    if (cruise != 0)
+    {
+        m_Move.SetMode(MOVE_MODE_CRUISE);
+        m_Cruising = 1;
+    }
+    else
+    {
+        m_Move.SetArrivalRange(m_ArrivalRange);
+        m_Move.SetMode(MOVE_MODE_ENGINE);
+        m_Cruising = 0;
+    }
+}
+
+// With a tether object, lowers the throttle to the proximity watcher's speed cap (the cruise cap
+// while we cruise). The speed is judged in cruise only while both we and the tether cruise.
+float CGotoBehavior::CapThrottleForTether(float throttle, bool tetherCruise)
+{
+    if (WatchedObject(m_ProxWatcher.TargetWatcher) == nullptr)
+        return throttle;
+
+    float const speedCap = static_cast<float>(m_ProxWatcher.ComputeSpeedCap(m_OwnerContext, m_SysMgr, m_Cruising != 0 ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE, m_MaxThrottle));
+    ThrustEquipType const queryType =
+        (m_Cruising != 0 && tetherCruise) ? THRUST_EQUIP_CRUISE : THRUST_EQUIP_ENGINE;
+    // As in FlySpline, GetSpeed without the null guard; the result is compared unrounded.
+    IObjInspect const* const owner = m_OwnerContext;
+    if (owner->GetSpeed(throttle, queryType) > speedCap)
+        return Behavior_GetProjectedThrottle(m_OwnerContext, speedCap, queryType);
+    return throttle;
+}
+
+// Runs the MoveIdea at the throttle and returns its result. For the player, m_BrakeReverse
+// sets throttle -1.0f and a clear m_UserEngineOn switches the engine off instead; both count
+// as running.
+int CGotoBehavior::RunMoveIdea(AITarget* self, float throttle)
+{
+    if (self->Iface->IsPlayer())
+    {
+        if (m_BrakeReverse != 0)
+        {
+            m_SysMgr->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
+            return IDEA_RESULT_RUNNING;
+        }
+        if (m_UserEngineOn == 0)
+        {
+            m_SysMgr->Thrust.SetEngineActive(false);
+            return IDEA_RESULT_RUNNING;
+        }
+    }
+    m_Move.SetThrottle(throttle);
+    return m_Move.Update(m_DeltaTime);
+}
+
+// After the ideas or the spline are done, the goto keeps running while there is a tether object
+// that is not near yet and m_FlyThrough is clear.
+bool CGotoBehavior::WaitsForTether() const
+{
+    return WatchedObject(m_ProxWatcher.TargetWatcher) != nullptr && (m_ProxWatcher.ZoneFlags & PROX_ZONE_NEAR) == 0 && m_FlyThrough == 0;
 }
 
 // Slot 10, LAB_062fe670: apply a pub::AI::DirectiveGotoOp.

@@ -168,6 +168,25 @@ public:
     void BrakeReverse(bool on) override;                             // 18 LAB_062feb60 (RET 4)
     void OnObjectLeftSystem(unsigned int leftID) override;                         // 21 FUN_062c6d30 (RET 4)
     IObjRW const* GetTarget() override;                               // 24 LAB_062c6db0
+
+private:
+    // ---- The steps of Update (GotoBehavior.cpp).
+    int RunTick();
+    float ChooseThrottle(AITarget* self) const;
+    int EndGoto(int result);
+    bool SteerTowardPoint(AITarget* self, float clearance);
+    int EndWithLostDestination(AITarget* self);
+    bool IsDestinationMoving() const;
+    bool SteerTowardObject(AITarget* self, float clearance);
+    int FlySpline(float throttle);
+    int FlyWithIdeas(AITarget* self, float throttle, float clearance);
+    unsigned char ChooseCruise(AITarget* self, float clearance);
+    void ApplyFormationEnvelope(float& throttle, unsigned char& cruise);
+    bool IsTetherCruising() const;
+    void SwitchCruiseMode(unsigned char cruise);
+    float CapThrottleForTether(float throttle, bool tetherCruise);
+    int RunMoveIdea(AITarget* self, float throttle);
+    bool WaitsForTether() const;
 };
 
 struct CGotoBehavior::LayoutCheck
