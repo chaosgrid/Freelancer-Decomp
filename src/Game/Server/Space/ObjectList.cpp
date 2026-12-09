@@ -1,14 +1,15 @@
-// ObjectList, the object list StarSystem keeps per object kind: counting, the sphere search,
-// the lookup by id and the per-step update of the list's objects.
+// CObjectList, the object list CStarSystem keeps per object kind: counting, the sphere
+// search, the lookup by id and the per-step update of the list's objects.
 //
-// Retail: Server.dll, class ObjectList (06cf4f00..06cf5169).
+// Retail: Server.dll, class ObjectList.
 
 #include "SrvGameObject.h"
 #include "Server/StarSystem.h"
 
-// ObjectList::CountType -- FUN_06cf5130: the objects whose type bits intersect Mask (not a
-// size read, not an equality test). Every StarSystem caller passes 0xffffffff, so in
-// practice it counts nodes with ANY type bit. node->Data is dereferenced unguarded.
+// Counts the objects whose type bits intersect mask. Every CStarSystem caller passes
+// 0xffffffff, so in practice it counts the nodes with any type bit. node->Data is not
+// null-tested.
+// Retail: 0x06cf5130
 unsigned int CObjectList::CountType(unsigned int mask) const
 {
     unsigned int count = 0;
@@ -19,9 +20,10 @@ unsigned int CObjectList::CountType(unsigned int mask) const
     return count;
 }
 
-// ObjectList::CollectInSphere -- FUN_06cf5020. A negative radius takes every matching
-// object without a distance test. x87: the squared radius is stored as a float, the
-// distance (dx*dx + dz*dz) + dy*dy stays at extended precision.
+// Collects the ids of the matching objects within radius of pos. A negative radius takes
+// every matching object without a distance test. The squared radius is rounded to float;
+// the distance (dx*dx + dz*dz) + dy*dy stays in double (extended precision on the x87).
+// Retail: 0x06cf5020
 unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int maxCount,
                                            Vector const* pos, float radius,
                                            unsigned int typeMask) const
@@ -70,7 +72,8 @@ unsigned int CObjectList::CollectInSphere(unsigned int* outIDs, unsigned int max
     return count;
 }
 
-// ObjectList::find_by_id -- FUN_06cf4f00: the first node whose get_id() matches, or null.
+// The first node whose GetID() matches, or null.
+// Retail: 0x06cf4f00
 MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
 {
     MetaNode<CSrvGameObject>* node = nullptr;
@@ -84,11 +87,9 @@ MetaNode<CSrvGameObject>* CObjectList::FindByID(unsigned int id) const
     return node;
 }
 
-// ===========================================================================
-// FUN_06cf4f40 (thiscall on the list) -- update every object (vt+0x16c); one that
-// answers false is unlinked (MetaList::remove inlined) and appended to Deferred
-// (FUN_06d11850 is Deferred's AllocNode). No null test on Data.
-// ===========================================================================
+// Updates every object; one whose Update answers false is unlinked and appended to
+// deferred. No null test on Data.
+// Retail: 0x06cf4f40
 void CObjectList::Tick(float dt, CObjectList* deferred)
 {
     SystemListNode* node = nullptr;

@@ -1,30 +1,30 @@
-// The server-side equipment wrappers: ServerEquip and its subclasses SrvThruster, SrvGun,
-// SrvLauncher, SrvMineDropper, SrvCounterMeasureDropper and SrvRepairDroid, which an EqObj
-// creates for its equipment.
+// The server-side equipment wrappers: CServerEquip and its subclasses CSrvThruster,
+// CSrvTractor, CSrvGun, CSrvLauncher, CSrvMineDropper, CSrvCounterMeasureDropper and
+// CSrvRepairDroid, which a CSrvEqObj creates for its equipment.
 //
-// The classes are declared in SrvGameObject.h, which also has the RTTI evidence behind the
-// GameObject hierarchy and the list of things this port does not model yet.
+// The classes are declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class ServerEquip and subclasses.
 
 #include "SrvGameObject.h"
-#include "Server/StarSystem.h"   // StarSystem::OnObjectDestroyed (GameObject::destroy)
+#include "Server/StarSystem.h"
 #include "Server/PlayerDB.h"
-#include "Common/CmnMisc.h"    // SUBOBJ_ID_NONE (Ship::AllocateEquipID)
+#include "Common/CmnMisc.h"
 #include "Common/ELauncher.h"
 #include "Server/CreateInfo.h"
-#include "X86Math/X86Math.h"          // CI3DMathEngine::MatrixToQuaternion
+#include "X86Math/X86Math.h"
 #include <cmath>
 #include <windows.h>
-#include "Common/INIReader.h"              // StringAlloc (EqObj::*_by_name / DumpCargo)
-#include "Server/Pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
+#include "Common/INIReader.h"
+#include "Server/Pub.h"
 #include "Common/Loot.h"
 
 // ---------------------------------------------------------------------------
-// ServerEquip family -- .text:06ced2d0 .. .text:06cee2e5
+// CServerEquip family
 // ---------------------------------------------------------------------------
 
-// .text:06ced2d0: vtable .rdata:06d65744; ConnectServerEquip with no null test.
+// ConnectServerEquip with no null test.
+// Retail: 0x06ced2d0
 CServerEquip::CServerEquip(CEquip* inEquip, CSrvEqObj* inOwner)
     : m_Equip(inEquip)
     , m_Owner(inOwner)
@@ -32,15 +32,14 @@ CServerEquip::CServerEquip(CEquip* inEquip, CSrvEqObj* inOwner)
     m_Equip->ConnectServerEquip(this);
 }
 
-// .text:06ced330 (scalar deleting destructor .text:06ced300; the one every
-// subclass table carries is .text:06ce8c20).
+// Retail: 0x06ced330
 CServerEquip::~CServerEquip()
 {
     if (m_Equip != nullptr)
         m_Equip->NotifyDisconnecting(this);
 }
 
-// Only event 0xa (the equip is going away); no null
+// Only EQUIP_DESTROYING (the equip is going away); no null
 // test on the held equip.
 // Retail: 0x06ced360
 void CServerEquip::Notify(Event code, void* param)
@@ -52,7 +51,7 @@ void CServerEquip::Notify(Event code, void* param)
     m_Equip = nullptr;
 }
 
-// Dt is not read.
+// dt is not read.
 // Retail: 0x06ced350
 bool CServerEquip::Update(float dt)
 {
@@ -60,7 +59,6 @@ bool CServerEquip::Update(float dt)
     return m_Equip != nullptr;
 }
 
-// new(0x0c), vtable .rdata:06d65564.
 CSrvThruster::CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
 {
@@ -73,32 +71,29 @@ void CSrvThruster::Notify(Event code, void* param)
     if (code == NOT_ENOUGH_POWER)
     {
         // An AI-owned object (OwnerPlayer read through the unguarded narrowing)
-        // switches its thrusters off: a tail jump into the owner's IObjAffect
-        // slot +0x54 with both arguments rewritten to 0. A player's object
-        // ignores the event.
+        // switches its thrusters off through the owner's ToggleThrusters with both
+        // arguments 0. A player's object ignores the event.
         if (GetOwner()->Csimple()->GetOwnerPlayer() == 0)
             GetOwner()->ToggleThrusters(false, 0);
         return;
     }
     if (code == EQUIP_DESTROYING)
     {
-        // The base body, inlined.
+        // The same as CServerEquip::Notify.
         m_Equip->NotifyDisconnecting(this);
         m_Equip = nullptr;
     }
 }
 
-// new(0x0c), vtable .rdata:06d65544. Its notify body follows (.text:06d06a40, in
-// retail's StarSystem address range).
 CSrvTractor::CSrvTractor(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
 {
 }
 
-// LAB_06d06a40 -- SrvTractor's vtable slot 0 (.rdata:06d65544).
+// Retail: 0x06d06a40
 void CSrvTractor::Notify(Event code, void* param)
 {
-    // Event 0x18: TractorArm::Update's consume timer ran out; Param is the TractorArm.
+    // TractorArm::Update's consume timer ran out; param is the TractorArm.
     if (code == TRACTOR_ARM_ACQUIRE_TIME_UP)
     {
         CLoot* const target = static_cast<TractorArm*>(param)->GetTarget();
@@ -111,7 +106,7 @@ void CSrvTractor::Notify(Event code, void* param)
             int const space = shipCobj->GetSpaceForCargoType(target->ContentsArch());
             if (space != 0)
             {
-                // The mask only matches Loot::GetTypeBits.
+                // The mask only matches CSrvLoot::GetTypeBits.
                 CSrvGameObject* const lootObj = GetOwner()->GetOwnerSystem()->FindObject(target->GetID(), OBJ_LOOT);
                 if (lootObj != nullptr && !lootObj->IsDestroyed())
                 {
@@ -126,7 +121,6 @@ void CSrvTractor::Notify(Event code, void* param)
     CServerEquip::Notify(code, param);
 }
 
-// new(0x14), vtable .rdata:06d65554.
 CSrvRepairDroid::CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
     , m_RepairTimer(0.0f)
@@ -149,13 +143,13 @@ bool CSrvRepairDroid::Update(float dt)
     if (m_TargetID == SUBOBJ_ID_NONE)
         return true;
 
-    // Only past 2.0f (DAT_06d6573c); the timer keeps counting otherwise.
+    // Only past 2.0f; the timer keeps counting otherwise.
     m_RepairTimer = dt + m_RepairTimer;
     if (!(m_RepairTimer > 2.0f))
         return true;
 
-    // A failed lookup, or a target already at 1.0f or above (DAT_06d65520;
-    // unordered too), drops the target.
+    // A failed lookup, or a target already at 1.0f or above (unordered too), drops
+    // the target.
     float relative = 0.0f;
     if (!droid->GetOwner()->GetSubObjRelativeHealth(m_TargetID, relative) || !(relative < 1.0f))
     {
@@ -164,7 +158,7 @@ bool CSrvRepairDroid::Update(float dt)
         return true;
     }
 
-    // A cause-0x11 list from this droid's owner.
+    // A DamageCause::REPAIR_DROID list from this droid's owner.
     DamageList repair;
     repair.Cause = DamageCause::REPAIR_DROID;
     repair.InflictorID = GetOwner()->GetID();
@@ -174,8 +168,8 @@ bool CSrvRepairDroid::Update(float dt)
     float current = 0.0f;
     if (droid->GetOwner()->GetSubObjHitPts(m_TargetID, current))
     {
-        // The droid pays for the repair out of its own hit points: Amount =
-        // repair_rate (RepairDroid+0x70) * timer, floored at 0 (GetHitPoints
+        // The droid pays for the repair out of its own hit points: amount =
+        // RepairRate * timer, the droid's rest floored at 0 (GetHitPoints
         // re-read for the store).
         float const amount = static_cast<CERepairDroid*>(droid)->RepairDroidArch()->RepairRate * m_RepairTimer;
         float droidHitPts = 0.0f;
@@ -184,7 +178,7 @@ bool CSrvRepairDroid::Update(float dt)
         repair.AddDamageEntry(droid->GetID(), droidHitPts, DamageEntry::SubObjFate::NONE);
 
         // The target's max: current / relative when the relative health is
-        // above 0, else get_sub_obj_max_hit_pts.
+        // above 0, else GetSubObjMaxHitPts.
         float maxHitPts = 0.0f;
         if (relative > 0.0f)
             maxHitPts = current / relative;
@@ -215,7 +209,7 @@ unsigned short CSrvRepairDroid::PickTarget() const
     float lowest = 1.0f;
     unsigned short best = SUBOBJ_ID_NONE;
 
-    // The equip owner's (CEquip+0x04) attached, non-shield equipment: a
+    // The equip owner's attached, non-shield equipment: a
     // relative health strictly below the best so far wins.
     CEqObj* const ce = m_Equip->GetOwner();
     EquipTraverser walk;
@@ -251,9 +245,9 @@ unsigned short CSrvRepairDroid::PickTarget() const
     return best;
 }
 
-// The launcher wrappers' shared base. Retail has no constructor of its own:
-// the factory stores +0x0c = 0 inline and never writes +0x10 (operator new
-// garbage); deviation: the port zeroes both.
+// The launcher wrappers' shared base. The original has no constructor of its
+// own: the factory zeroes the fire count inline and leaves the last damage time
+// unset; here both start at zero.
 CSrvLauncher::CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner)
     : CServerEquip(inEquip, inOwner)
     , m_FireCount(0)
@@ -261,10 +255,10 @@ CSrvLauncher::CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner)
 {
 }
 
-// slot 4 -- .text:06ced7a0, shared by the mine and countermeasure tables;
-// SourceClient is not read. The barrels' average world position plus their
-// average direction scaled to 1e10 (DAT_06d65750) over its length (on the x87
-// stack), handed to slot 3.
+// Shared by the mine and countermeasure droppers; sourceClient is not read. The
+// barrels' average world position plus their average direction scaled to 1e10
+// over its length (the scale unrounded, on the x87), handed to Fire.
+// Retail: 0x06ced7a0
 bool CSrvLauncher::FireForward(int sourceClient)
 {
     (void)sourceClient;
@@ -280,10 +274,11 @@ bool CSrvLauncher::FireForward(int sourceClient)
     direction.z = (float)(direction.z * scale);
 
     Vector const target = { position.x + direction.x, direction.y + position.y, direction.z + position.z };
-    return Fire(target);                                            // vt +0x0c
+    return Fire(target);
 }
 
-// FUN_06ced840 (the Vector is not read).
+// The target is not read.
+// Retail: 0x06ced840
 bool CSrvLauncher::UseAmmo(Vector const& target)
 {
     (void)target;
@@ -304,10 +299,8 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
         launcher->ConsumeFireResources();
     }
 
-    // A player's current ship (PlayerDB::is_valid inlined, PlayerData+0x3e4
-    // against the id) with an ammunition-using projectile (Projectile+0x78)
-    // loses one round of it from the player's cargo (FUN_06d4f260: the
-    // projectile's nickname, 1, 1.0f, no notify).
+    // A player's current ship with an ammunition-using projectile loses one
+    // round of it from the player's cargo (no notify).
     unsigned int const ownerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
     unsigned int const ownerID = GetOwner()->GetID();
     if (!g_Players.IsValid(ownerPlayer))
@@ -323,7 +316,6 @@ bool CSrvLauncher::UseAmmo(Vector const& target)
     return true;
 }
 
-// Vtable .rdata:06d65574, new(0x18).
 CSrvMineDropper::CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner)
     : CSrvLauncher(inEquip, inOwner)
 {
@@ -337,10 +329,9 @@ bool CSrvMineDropper::Fire(Vector const& target)
     if (GetOwner()->IsDestroyed())
         return false;
     CELauncher* const launcher = static_cast<CELauncher*>(m_Equip);
-    // FIRE_OK is 9.
     if (launcher->Fire(target) != FIRE_OK)
         return false;
-    launcher->ConsumeFireResources();                              // vt +0x94
+    launcher->ConsumeFireResources();
     ++m_FireCount;
     Launch(target);
     return true;
@@ -371,12 +362,12 @@ namespace
 void CSrvMineDropper::Launch(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);   // vt +0x98
+    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
     if (shots.empty())
         return;
 
-    // Deviation: retail leaves +0x4c/+0x50 (guided-only) as stack garbage; the
-    // port value-initialises.
+    // The original leaves the guided-only target fields unset; here the record is
+    // value-initialised.
     ServerLaunchRecord record = {};
     record.EquipID = SUBOBJ_ID_NONE;
     record.OwnerPlayer = GetOwner()->Csimple()->GetOwnerPlayer();
@@ -384,7 +375,7 @@ void CSrvMineDropper::Launch(Vector const& target)
     record.Arch = static_cast<CEMineDropper*>(m_Equip)->MineArch();
     record.EquipID = m_Equip->GetID();
 
-    // StarSystem FUN_06d08ef0 per shot, the system re-read each time.
+    // CStarSystem::CreateMine per shot, the system re-read each time.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         SrvLauncherCopyLaunchInfo(record, *it);
@@ -392,7 +383,6 @@ void CSrvMineDropper::Launch(Vector const& target)
     }
 }
 
-// Vtable .rdata:06d65590, new(0x18).
 CSrvCounterMeasureDropper::CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner)
     : CSrvLauncher(inEquip, inOwner)
 {
@@ -404,8 +394,8 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     (void)param;
     if (code == INCOMING_MISSILE_DETECTED)
     {
-        // An AI owner drops a countermeasure through its own IObjAffect slot
-        // +0x34: count 1, no target position, client -1.
+        // An AI owner drops a countermeasure through its own FireWeapons:
+        // count 1, no target position, client -1.
         if (GetOwner()->Csimple()->GetOwnerPlayer() != 0)
             return;
         unsigned short const equipID = m_Equip->GetID();
@@ -414,7 +404,7 @@ void CSrvCounterMeasureDropper::Notify(Event code, void* param)
     }
     if (code == EQUIP_DESTROYING)
     {
-        // The base body, inlined.
+        // The same as CServerEquip::Notify.
         m_Equip->NotifyDisconnecting(this);
         m_Equip = nullptr;
     }
@@ -445,9 +435,10 @@ bool CSrvCounterMeasureDropper::FireUnchecked(Vector const& target)
     return true;
 }
 
-// FUN_06cedc30. SrvMineDropper::launch with the
-// countermeasure archetype (CECounterMeasureDropper::CounterMeasureArch) and
-// StarSystem FUN_06d092c0.
+// CSrvMineDropper::Launch with the countermeasure archetype
+// (CECounterMeasureDropper::CounterMeasureArch) and
+// CStarSystem::CreateCounterMeasure.
+// Retail: 0x06cedc30
 void CSrvCounterMeasureDropper::Launch(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
@@ -469,7 +460,6 @@ void CSrvCounterMeasureDropper::Launch(Vector const& target)
     }
 }
 
-// Vtable .rdata:06d655ac, new(0x18).
 CSrvGun::CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner)
     : CSrvLauncher(inEquip, inOwner)
 {
@@ -488,15 +478,15 @@ bool CSrvGun::Fire(Vector const& target)
     launcher->ConsumeFireResources();
     ++m_FireCount;
 
-    // A seeking munition (Munition+0x90) goes out as guided missiles; anything
-    // else as bullets, and only outside single player.
+    // A seeking munition goes out as guided missiles; anything else as
+    // bullets, and only outside single player.
     if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
     {
-        LaunchGuided(target);                                      // vt +0x1c
+        LaunchGuided(target);
         return true;
     }
     if (!SinglePlayer())
-        LaunchBullets(target);                                     // vt +0x18
+        LaunchBullets(target);
     return true;
 }
 
@@ -525,7 +515,7 @@ bool CSrvGun::FireForward(int sourceClient)
         return fired;
 
     // Outside single player, a locked target turns the aim point into the
-    // target's frame (EngineObject+0x08 orientation, +0x2c position).
+    // target's frame.
     if (!SinglePlayer())
     {
         CSimple* lockTarget = nullptr;
@@ -555,7 +545,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
     if (!UseAmmo(target))
         return false;
     if (static_cast<CEGun*>(m_Equip)->MunitionArch()->Seeker != Archetype::CMunitionArchetype::SEEKER_NONE)
-        LaunchGuided(target);                                      // vt +0x1c
+        LaunchGuided(target);
     return true;
 }
 
@@ -563,7 +553,7 @@ bool CSrvGun::FireUnchecked(Vector const& target)
 void CSrvGun::LaunchBullets(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);   // vt +0x98
+    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
 
     // The system is read once here.
     CStarSystem* const system = GetOwner()->GetOwnerSystem();
@@ -572,7 +562,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.EquipID = m_Equip->GetID();
 
-    // StarSystem FUN_06d099e0 per shot.
+    // CStarSystem::CreateBullet per shot.
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         record.Position = it->Pos;
@@ -586,7 +576,7 @@ void CSrvGun::LaunchBullets(Vector const& target)
 void CSrvGun::LaunchGuided(Vector const& target)
 {
     std::vector<ProjLaunchInfo> shots;
-    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);   // vt +0x98
+    static_cast<CELauncher*>(m_Equip)->ComputeLaunchInfo(shots, target);
     if (shots.empty())
         return;
 
@@ -599,8 +589,8 @@ void CSrvGun::LaunchGuided(Vector const& target)
     record.Arch = static_cast<CEGun*>(m_Equip)->MunitionArch();
     record.EquipID = m_Equip->GetID();
 
-    // Per shot: the lock target's id (CSimple+0xb0) or 0, its sub-object, and
-    // StarSystem FUN_06d09640 (system re-read each time).
+    // Per shot: the lock target's id or 0, its sub-object, and
+    // CStarSystem::CreateGuided (system re-read each time).
     for (std::vector<ProjLaunchInfo>::const_iterator it = shots.begin(); it != shots.end(); ++it)
     {
         SrvLauncherCopyLaunchInfo(record, *it);

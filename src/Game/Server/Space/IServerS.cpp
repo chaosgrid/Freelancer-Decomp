@@ -10,7 +10,7 @@
 #include "Server/Pub.h"
 #include "Common/Hierarchy.h"
 #include "Server/PlayerDB.h"
-#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/IServerImpl.h"
 #include "SrvGameObject.h"
 #include "Common/PlayerTradeOffer.h"
 #include "Common/FLIDMaker.h"
@@ -22,10 +22,10 @@
 #include "Server/StarSystem.h"
 #include "../GF/BaseDB.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
+#include "RPC/IClientArgs.h"
 #include "Common/PhySys.h"
 #include "Server/CreateInfo.h"
-#include "X86Math/X86Math.h"           // CI3DMathEngine (PlayerLaunch)
+#include "X86Math/X86Math.h"
 #include "../ServerInternal.h"
 #include "Common/Solar.h"
 #include "Port/BitCast.h"
@@ -39,8 +39,8 @@
 // Types and helpers local to this file.
 namespace {
 
-// One entry of the block RequestGroupPositions sends (IClient slot 96), after a dword count of
-// the entries. freelancer.exe reads it as FNavMapGroupMember.
+// One entry of the block RequestGroupPositions sends (SendCommonRequestGroupPositions), after
+// a dword count of the entries. The client reads it as NavMapGroupMember.
 struct GroupPositionEntry {
     Vector Position;         // +0x00 zero when the ship lookup fails; unwritten when in a base
     unsigned int BaseID;     // +0x0c zero when the member has a ship
@@ -51,35 +51,35 @@ static_assert(sizeof(GroupPositionEntry) == 0x18, "GroupPositionEntry is 0x18 by
 
 } // namespace
 
-// SystemSwitchOutComplete -- retail .text:06cef600: the player's ship has finished the
-// jump-out animation at a gate/hole; move it into the destination system at the arrival
-// object.
+// The player's ship has finished the jump-out animation at a gate/hole; move it into the
+// destination system at the arrival object.
+// Retail: 0x06cef600
 void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     // Not in a base, in a ship.
     if ((p->CurrentBase & 0x3fffffff) != 0) return;
     if ((p->ShipObjectID & 0x3fffffff) == 0) return;
-    // Retail (06cef6b2..06cef6c8) reads the found object's DockedObjID as a Ship's after an
-    // owner test that the session's mines, missiles and countermeasures pass as well; the
-    // port takes only the session's own ship.
+    // The original reads the found object's DockedObjID as a ship's after an owner test
+    // that the session's mines, missiles and countermeasures pass as well; here only the
+    // session's own ship is taken.
     if (shipID != p->ShipObjectID) return;
 
-    // A miss or a null system (in transit) ends it. Obj is not null-tested.
+    // A miss or a null system (in transit) ends it. obj is not null-tested.
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(shipID, obj, sys)) return;
     if (sys == nullptr) return;
 
-    // The object's CSimple must be owned by this session. Retail reads +0xb4 off the
-    // (& 3) accessor's result without a null test.
+    // The object's CSimple must be owned by this session. The owner is read off the
+    // CSimple narrowing without a null test.
     CObject* const shipRaw = obj->GetCObject();
     CSimple* const shipSimple = ObjectCast<CSimple>(shipRaw, CObject::CLASS_SIMPLE);
     if (shipSimple->GetOwnerPlayer() != sessionID) return;
 
-    // The gate is the ship's DockedObjID (+0x90, read with no class test; CompleteDock
-    // stores the jump object's id right after controller event 0x11), found under type
-    // mask 0xc40; its CObject must be a CSolar (0x303).
+    // The gate is the ship's DockedObjID (read with no class test; CompleteDock stores the
+    // jump object's id right after its controller message), found among the jump gates,
+    // airlock gates and jump holes; its CObject must be a CSolar.
     CSrvShip* const dockedShip = static_cast<CSrvShip*>(obj);
     CSrvGameObject* const gate = sys->FindObject(dockedShip->DockedObjID, OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE);
     if (gate == nullptr) return;
@@ -88,7 +88,7 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     if (!IsObjectClass(gateRaw, CObject::CLASS_SOLAR)) return;
     CSolar* const gateSolar = static_cast<CSolar*>(gateRaw);
 
-    // Retail calls GetTypeBits and drops the result.
+    // GetTypeBits is called and its result dropped, as in the original.
     (void)gate->GetTypeBits();
 
     unsigned int const destSystemID = gateSolar->GetDestSystem();
@@ -139,9 +139,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
 
     p->SystemID = destSystemID;
 
-    // Controller event 0x3b. Retail calls the arrival object's get_id with no null
-    // test -- after the "Couldn't find arrival gate" FDUMP it faults here, and so does
-    // the port.
+    // The arrival object's GetID is called with no null test -- after the "Couldn't find
+    // arrival gate" FDUMP it faults here, as in the original.
     pub::Controller::SystemEnterMessage msg3b;
     msg3b.SystemID = destSys->GetSystemInfo()->NicknameID;
     msg3b.PlayerID = sessionID;
@@ -153,11 +152,11 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     p->AutoSave();
 }
 
-// RequestCreateShip -- retail .text:06cef9e0: reserves the ship id in +0x3E8
-// CreatedShipID (which PlayerLaunch checks) and answers with IClient
-// SendServerRequestCreateShipResp, no null test. Retail's null-CFLIDMaker path stores
-// `sid & 0xffffff00` as both flid and flag; for every session id below 0x100 that is
-// the 0 / false the port passes.
+// Reserves the ship id in CreatedShipID (which PlayerLaunch checks) and answers with
+// SendServerRequestCreateShipResp, no null test. Without a FLIDMaker the original stores
+// `sid & 0xffffff00` as both flid and flag; for every session id below 0x100 that is the
+// 0 / false passed here.
+// Retail: 0x06cef9e0
 void IServerImpl::RequestCreateShip(unsigned int sessionID) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* p = &g_Players[sessionID];
@@ -176,11 +175,11 @@ void IServerImpl::RequestCreateShip(unsigned int sessionID) {
     g_ClientInterface->SendServerRequestCreateShipResp(sessionID, flag != 0, flid);
 }
 
+// Retail: 0x06cefaa0
 void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) {
-    // Retail .text:06cefaa0. rpclocal serializes both arguments, so neither is an
-    // implicit session id; base_obj_id goes to IObjAffect slot 28 (Ship::LaunchComplete
-    // sends it as the first dword of controller event 0x28). No controller message of its
-    // own.
+    // rpclocal serializes both arguments, so neither is an implicit session id; baseObjID
+    // goes to IObjAffect::LaunchComplete (CSrvShip::LaunchComplete sends it as the first
+    // field of its controller message). No controller message of its own.
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(objectID, obj, sys))
@@ -190,9 +189,10 @@ void IServerImpl::LaunchComplete(unsigned int baseObjID, unsigned int objectID) 
     static_cast<IObjAffect*>(obj)->LaunchComplete(baseObjID);
 }
 
+// Retail: 0x06cefae0
 void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
-    // Retail .text:06cefae0, as LaunchComplete with IObjAffect slot 29 (Ship::JumpInComplete
-    // sends system_id in controller event 0x26).
+    // As LaunchComplete, with IObjAffect::JumpInComplete (CSrvShip::JumpInComplete sends
+    // systemID in its controller message).
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
     if (!Server_FindObject(objectID, obj, sys))
@@ -202,31 +202,30 @@ void IServerImpl::JumpInComplete(unsigned int systemID, unsigned int objectID) {
     static_cast<IObjAffect*>(obj)->JumpInComplete(systemID);
 }
 
-// PlayerLaunch -- retail .text:06cefb20.
+// Retail: 0x06cefb20
 void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    // Not in a ship, and ship_id must be the ship RequestCreateShip reserved (+0x3E8).
+    // Not in a ship, and shipID must be the ship RequestCreateShip reserved.
     if ((p->ShipObjectID & 0x3fffffff) != 0) return; // Already in ship
     if ((p->CreatedShipID & 0x3fffffff) == 0) return; // No ship reserved
     if (shipID != p->CreatedShipID) return; // Ship ID mismatch
 
     CStarSystem* const sys = SysDB_LookupSystem(p->SystemID);
     if (sys == nullptr) return;
-    // Retail loads the hull below without a test (06cefc6f..06cefc7e); a ship archetype that
-    // does not resolve (ReqShipArch accepts 0) refuses the launch here, before the player
-    // joins the system.
+    // The original loads the hull below without a test; here a ship archetype that does not
+    // resolve (ReqShipArch accepts 0) refuses the launch, before the player joins the
+    // system.
     if (Archetype::GetShip(p->GetShipArchetype()) == nullptr) return;
 
-    // Retail calls an empty function on the slot here (.text:06ce1090, an ICF fold).
+    // The original calls an empty function on the slot here.
 
     sys->AddPlayer(sessionID);
 
-    // Controller event 6 with ExitedBaseID (the base the session just left).
+    // PLAYER_LAUNCH with ExitedBaseID (the base the session just left).
     pub::Controller::PlayerLaunchMessage msg6 = { sessionID, p->ExitedBaseID };
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LAUNCH, &msg6);
 
-    // FUN_06cf0330 (the CShipCreateInfo constructor).
     CShipCreateRequest req;
     req.EquipStateData = nullptr;
     req.MarkPlayerID = 0;
@@ -237,8 +236,8 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     Archetype::CShipArchetype* const shipArch = Archetype::GetShip(req.ArchetypeNickname);
     shipArch->Load();
 
-    // The result is not tested. Retail leaves HpPos as the stack held it when the call
-    // fails; the port starts it at zero.
+    // The result is not tested. The original leaves hpPos unset when the call fails; here
+    // it starts at zero.
     Vector hpPos;
     hpPos = {0.0f, 0.0f, 0.0f};
     HardpointPositionLocal(shipArch->EngineIndex, "HpMount", &hpPos, nullptr);
@@ -274,7 +273,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
         g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, shipID, affiliation);
     }
 
-    // Retail stores the zero velocities again although the request already holds them.
+    // The zero velocities are stored again although the request already holds them.
     req.Velocity = {0.0f, 0.0f, 0.0f};
     req.ObjID = shipID;
     req.OwnerPlayer = sessionID;
@@ -297,7 +296,7 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     req.Equipment = EquipDescVector(p->GetEquipment());
     req.CollisionGroups = p->GetCollisionGroups();
 
-    // Retail's Rank is not initialised before the call; the port starts it at 0.
+    // The original leaves rank unset before the call; here it starts at 0.
     unsigned int rank = 0;
     ::Reputation::Vibe::GetRank(req.VibeGroupID, rank);
     req.Throttle = 0.2f;
@@ -307,12 +306,13 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     ::CSrvShip* const newShip = sys->CreateShip(req);
     shipArch->Release();
 
-    // Launched from an object: FUN_06d01110 on the new wrapper (not null-tested).
+    // Launched from an object: launch invincibility on the new wrapper (not null-tested).
     if (launchObjID != 0)
         newShip->ApplyLaunchInvincibility();
 
-    // Single player: the orientation matrix again and beam_object on the wrapper's raw
-    // object under the (& 1) test -- called whatever that test yields, as in retail.
+    // Single player: the orientation matrix again and BeamObject on the wrapper's raw
+    // object under the CLASS_OBJECT test -- called whatever that test yields, as in the
+    // original.
     if (SinglePlayer()) {
         Server_MathEngine()->QuaternionToMatrix(launchOrient, req.Orientation);
         CObject* raw = nullptr;
@@ -326,7 +326,6 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
 
     p->ShipObjectID = req.ObjID;
 
-    // Controller event 0x36.
     pub::Controller::SpaceEnterMessage msg36;
     msg36.SystemID = sys->GetSystemInfo()->NicknameID;
     msg36.PlayerID = sessionID;
@@ -335,8 +334,9 @@ void IServerImpl::PlayerLaunch(unsigned int shipID, unsigned int sessionID) {
     Server_ControllerDispatch(0, pub::Controller::Message::SPACE_ENTER, &msg36);
 }
 
-// SPObjUpdate -- retail .text:06cf0620. An invalid session skips ONLY the bound check;
-// the update still goes to StarSystem::SPObjUpdate (FUN_06d0bbc0).
+// An invalid session skips ONLY the bound check; the update still goes to
+// CStarSystem::SPObjUpdate.
+// Retail: 0x06cf0620
 void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionID) {
     if (SinglePlayer()) return;
     CSrvGameObject* obj = nullptr;
@@ -344,22 +344,20 @@ void IServerImpl::SPObjUpdate(const SPObjUpdateInfo& info, unsigned int sessionI
     if (!Server_FindObject(info.ObjectID, obj, system)) return;
     if (system == nullptr) return;
     if (g_Players.IsValid(sessionID)) {
-        // FUN_06d498f0 reads only its first stack argument; the port's helper takes
-        // just that one (PlayerData.h).
+        // The bound check reads only the position (PlayerData.h).
         if (!g_Players[sessionID].CheckPositionBound(&info.Position))
             return;
     }
     system->SPObjUpdate(info, sessionID);
 }
 
-// SPMunitionCollision -- retail .text:06cf06c0; StarSystem::MunitionCollision is
-// FUN_06d0d500.
+// Retail: 0x06cf06c0
 void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
     if ((p->ShipObjectID & 0x3fffffff) == 0) return;
     double const health = (double)p->GetRelativeHealth();
-    // x87 compare against 0.0001 (.rdata:06d65190): an unordered health continues.
+    // x87 compare against 0.0001: an unordered health continues.
     if (health < 0.0001 || health == 0.0001) return;
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -370,9 +368,9 @@ void IServerImpl::SPMunitionCollision(const SPMunitionCollisionInfo& info, unsig
     sys->MunitionCollision(info);
 }
 
-// SPObjCollision -- retail .text:06cf0750; no session test (session_id is not read).
-// StarSystem::CollisionDamage is FUN_06d0d730. Looks up the target and hands the collision on
-// as the CollisionDamageInfo record GameObject::OnCollision builds on the server side.
+// No session test (sessionID is not read). Looks up the target and hands the collision on
+// as the CollisionDamageInfo record CSrvGameObject::OnCollision builds on the server side.
+// Retail: 0x06cf0750
 void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int sessionID) {
     (void)sessionID;
     CSrvGameObject* obj = nullptr;
@@ -390,8 +388,8 @@ void IServerImpl::SPObjCollision(const SPObjCollisionInfo& info, unsigned int se
     sys->CollisionDamage(record, obj);
 }
 
-// SPBadLandsObjCollision -- retail .text:06cf0790; no session test (session_id is not
-// read). StarSystem::BadlandsCollision is FUN_06d0d6e0.
+// No session test (sessionID is not read).
+// Retail: 0x06cf0790
 void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info, unsigned int sessionID) {
     (void)sessionID;
     CSrvGameObject* obj = nullptr;
@@ -403,21 +401,21 @@ void IServerImpl::SPBadLandsObjCollision(const SPBadLandsObjCollisionInfo& info,
     sys->BadlandsCollision(info);
 }
 
-// MineAsteroid -- retail .text:06cf07d0: the SysDB lookup is not null-tested in retail;
-// StarSystem::SpawnMinedLoot is FUN_06d0d9b0. session_id is never read; no controller
-// message.
+// sessionID is never read; no controller message.
+// Retail: 0x06cf07d0
 void IServerImpl::MineAsteroid(unsigned int systemID, const Vector& position, unsigned int lootID,
                       unsigned int secondaryLoot, unsigned int quantity, unsigned int sessionID) {
     (void)sessionID;
     CStarSystem* const system = SysDB_LookupSystem(systemID);
-    // Retail calls SpawnMinedLoot on the lookup's result without a test; the port ignores a
-    // system id that names no system of the universe.
+    // The original calls SpawnMinedLoot on the lookup's result without a test; here a
+    // system id that names no system of the universe is ignored.
     if (system == nullptr) return;
     system->SpawnMinedLoot(position, lootID, secondaryLoot, (int)quantity);
 }
 
-// Hail -- retail .text:06cf0800. Only the found flag is tested. All three arguments are
-// serialized by rpclocal -- no session id.
+// Only the found flag is tested. All three arguments are serialized by rpclocal -- no
+// session id.
+// Retail: 0x06cf0800
 void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int systemID) {
     if (Server_LookupGameObject(shipID) == nullptr)
         return;
@@ -425,9 +423,9 @@ void IServerImpl::Hail(unsigned int shipID, unsigned int targetID, unsigned int 
     Server_ControllerDispatch(0, pub::Controller::Message::HAIL, &msgData);
 }
 
-// CommComplete -- retail .text:06cf0850. The system comes from the listener's object, else
-// the speaker's. When neither resolves, retail sends whatever the stack held in payload+4; the
-// port sends 0 (safety fix, deviations.md "indeterminate stack bytes are written as zeros").
+// The system comes from the listener's object, else the speaker's. When neither resolves,
+// the original sends an unset system id; here it is 0.
+// Retail: 0x06cf0850
 void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, unsigned int lastTextID,
                                CommResult result) {
     CSrvGameObject* obj = nullptr;
@@ -442,8 +440,9 @@ void IServerImpl::CommComplete(unsigned int speakerID, unsigned int listenerID, 
     Server_ControllerDispatch(0, pub::Controller::Message::COMM_COMPLETE, &msgData);
 }
 
-// RequestEvent -- retail .text:06cf08e0: IObjAffect +0x5c with no RequestCB. retail never
-// reads session_id; no controller message.
+// IObjAffect::RequestEvent with no CRequestCB. The original never reads sessionID; no
+// controller message.
+// Retail: 0x06cf08e0
 void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned int targetID, unsigned int secondID, unsigned long flag, unsigned int sessionID) {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
@@ -453,8 +452,8 @@ void IServerImpl::RequestEvent(int eventType, unsigned int objectID, unsigned in
                                                  (int)flag, nullptr);
 }
 
-// RequestCancel -- retail .text:06cf0930: IObjAffect +0x60. retail never reads session_id;
-// no controller message.
+// IObjAffect::RequestCancel. The original never reads sessionID; no controller message.
+// Retail: 0x06cf0930
 void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned int targetID, unsigned long arg3, unsigned int sessionID) {
     if (!g_Players.IsValidShipOwner(sessionID, objectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(objectID);
@@ -463,7 +462,7 @@ void IServerImpl::RequestCancel(int eventType, unsigned int objectID, unsigned i
     static_cast<IObjAffect*>(obj)->RequestCancel(eventType, &targetID, (int)arg3);
 }
 
-// Slot 1: ActivateEquip -- retail .text:06cf0980.
+// Retail: 0x06cf0980
 void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -475,7 +474,7 @@ void IServerImpl::ActivateEquip(unsigned int playerID, const ActivateEquipInfo& 
                                            (int)playerID);
 }
 
-// Slot 2: ActivateCruise -- retail .text:06cf09e0.
+// Retail: 0x06cf09e0
 void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -487,7 +486,7 @@ void IServerImpl::ActivateCruise(unsigned int playerID, const ActivateCruiseInfo
                                            (int)playerID);
 }
 
-// Slot 3: ActivateThrusters -- retail .text:06cf0a40.
+// Retail: 0x06cf0a40
 void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThrustersInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -498,9 +497,10 @@ void IServerImpl::ActivateThrusters(unsigned int playerID, const ActivateThruste
     static_cast<IObjAffect*>(obj)->ToggleThrusters(info.Activate, (int)playerID);
 }
 
-// Slot 6: GoTradelane -- retail .text:06cf0a90. The ship id is read from the raw slot
-// with no PlayerDB::is_valid; the SYSTEM out is tested, not the object. Controller event
-// 0x16 and SendCommonGoTradeLane are StarSystem::NotifyGoTradelane's (FUN_06d0df40) work.
+// The ship id is read from the raw slot with no PlayerDB::IsValid; the SYSTEM out is
+// tested, not the object. The controller message and SendCommonGoTradeLane are
+// CStarSystem::NotifyGoTradelane's work.
+// Retail: 0x06cf0a90
 void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info) {
     if (info.ObjectID != g_Players[playerID].ShipObjectID) return;
     CSrvGameObject* obj = nullptr;
@@ -513,8 +513,8 @@ void IServerImpl::GoTradelane(unsigned int playerID, const GoTradelaneInfo& info
                              info.MidLane, 0.0f);
 }
 
-// Slot 7: StopTradelane -- retail .text:06cf0af0; as GoTradelane, ending in
-// StarSystem::NotifyStopTradelane (FUN_06d0e120).
+// As GoTradelane, ending in CStarSystem::NotifyStopTradelane.
+// Retail: 0x06cf0af0
 void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
     if (shipID != g_Players[sessionID].ShipObjectID) return;
     CSrvGameObject* obj = nullptr;
@@ -526,8 +526,8 @@ void IServerImpl::StopTradelane(unsigned int sessionID, unsigned int shipID, uns
     sys->NotifyStopTradelane(shipID, tradelaneRing1, tradelaneRing2);
 }
 
-// Slot 5: TractorObjects -- retail .text:06cf0b50. The loop count is signed; missing
-// targets are skipped.
+// The loop count is signed; missing targets are skipped.
+// Retail: 0x06cf0b50
 void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -548,7 +548,8 @@ void IServerImpl::TractorObjects(unsigned int playerID, const TractorObjectsInfo
                                            (int)playerID);
 }
 
-// Slot 4: SetTarget -- retail .text:06cf0c70. A missing target is passed on as null.
+// A missing target is passed on as null.
+// Retail: 0x06cf0c70
 void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -568,7 +569,7 @@ void IServerImpl::SetTarget(unsigned int playerID, const SetTargetInfo& info) {
                     (int)playerID);
 }
 
-// Slot 8: JettisonCargo -- retail .text:06cf0d50.
+// Retail: 0x06cf0d50
 void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -581,17 +582,17 @@ void IServerImpl::JettisonCargo(unsigned int playerID, const JettisonCargoInfo& 
                                            (int)playerID);
 }
 
-// Slots 0..8 -- the object-command handlers. Each opens with FUN_06d006c0
-// (Server_FindObject, SrvGameObject.h): found flag, the IObjRW and its owning
-// StarSystem. Handlers that only keep the object use Server_LookupGameObject (null ==
-// not found); the ones that test the SYSTEM out call Server_FindObject itself (for an
-// in-transit object that out is 0, not m_OwnerSystem). The IObjAffect sub-object is at
-// obj + 4; its slots are declared in IObjInspectImpl.h. None of these sends a
-// pub::Controller message.
-// Retail acts on whatever object a client names; the port carries a plain ship command out
-// only for the sender's own ship (PlayerDB::is_valid_ship_owner) and ignores it otherwise.
+// The object-command handlers. Each opens with Server_FindObject (SrvGameObject.h): found
+// flag, the IObjRW and its owning CStarSystem. Handlers that only keep the object use
+// Server_LookupGameObject (null == not found); the ones that test the SYSTEM out call
+// Server_FindObject itself (for an in-transit object that out is 0, not m_OwnerSystem).
+// IObjAffect is declared in IObjInspectImpl.h. None of these sends a pub::Controller
+// message.
+// The original acts on whatever object a client names; here a plain ship command is
+// carried out only for the sender's own ship (PlayerDB::IsValidShipOwner) and ignored
+// otherwise.
 
-// Slot 0: FireWeapon -- retail .text:06cf0dc0. FUN_06d50af0 is TerminateTrade.
+// Retail: 0x06cf0dc0
 void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) {
     if (!g_Players.IsValidShipOwner(playerID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -608,8 +609,8 @@ void IServerImpl::FireWeapon(unsigned int playerID, const FireWeaponInfo& info) 
 // Helpers local to this file.
 namespace
 {
-    // True when Text has the shape of the weapon-group block a stock client sends
-    // (FWeaponGroups::SendToServer, freelancer.exe 004f5c20): zero or more lines
+    // True when text has the shape of the weapon-group block a stock client sends
+    // (WeaponGroups::SendToServer): zero or more lines
     // "wg = <int>, <hardpoint>\n", each at most 0x1ee characters before its '\n' (the client's own
     // 0x1f0-byte line buffer), then one empty line. A hardpoint name may hold any byte but the
     // control characters below 0x20 and 0x7f. Such a text puts only `wg` keys into the character
@@ -642,28 +643,28 @@ namespace
     }
 } // namespace
 
-// SetWeaponGroup -- retail .text:06cf0e40.
+// Retail: 0x06cf0e40
 void IServerImpl::SetWeaponGroup(unsigned int sessionID, unsigned char* data, int size) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    // FUN_06d504f0 is the inlined string assign on player+0x380: strlen of the whole
-    // buffer, no bound from `size` and no null check on `data`, as in retail. Retail stores
-    // any text, which the save writes into the [Player] section as it is; the port keeps
-    // the old groups unless the text has the stock shape.
+    // The text is assigned with strlen of the whole buffer, no bound from `size` and no
+    // null check on `data`, as in the original. The original stores any text, which the
+    // save writes into the [Player] section as it is; here the old groups stay unless the
+    // text has the stock shape.
     (void)size;
     if (!Server_IsWeaponGroupText(reinterpret_cast<const char*>(data)))
         return;
     p->SetWeaponGroupName(reinterpret_cast<const char*>(data));
 }
 
-// SetVisitedState -- retail .text:06cf0e90: a signed count, then 5-byte records into
-// FUN_06d508a0. No `data` null test.
+// A signed count, then 5-byte records merged into the visit map. No `data` null test.
+// Retail: 0x06cf0e90
 void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, int dataLen) {
     if (!g_Players.IsValid(sessionID)) return;
     PlayerSlot* p = &g_Players[sessionID];
 
-    // Retail reads the count and its records without looking at data_len; the port refuses a
-    // block shorter than its count says.
+    // The original reads the count and its records without looking at dataLen; here a block
+    // shorter than its count says is refused.
     if (dataLen < 4) return;
     int count = *(int*)data;
     if (count < 0 || count > (dataLen - 4) / 5) return;
@@ -672,22 +673,22 @@ void IServerImpl::SetVisitedState(unsigned int sessionID, unsigned char* data, i
         unsigned int systemID = *(unsigned int*)ptr;
         unsigned char visitFlags = ptr[4];
         ptr += 5;
-        // FUN_06d508a0: OR the flags into the visited MAP at +0x3a0 (PlayerData::VisitMap),
-        // not the pending queue at +0x3b8 (see PlayerData.h).
+        // OR the flags into the visited MAP (PlayerData::VisitMap), not the pending queue
+        // (see PlayerData.h).
         p->MergeVisitFlags(systemID, visitFlags);
     }
 }
 
-// RequestBestPath -- retail .text:06cf0f00: packs nine fields from the buffer, message
-// 0x31. No test on `data`.
+// Packs nine dwords from the buffer into REQUEST_BEST_PATH. No test on `data`.
+// Retail: 0x06cf0f00
 void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, int dataLen) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    // Retail reads the fields up to +0x33 without looking at data_len; the port refuses a
-    // block shorter than the client's 0x34-byte request.
+    // The original reads the fields without looking at dataLen; here a block shorter than
+    // the client's 0x34-byte request is refused.
     if (dataLen < 0x34) return;
 
-    // Retail's field order.
+    // The fields are read in the original's order.
     pub::Controller::BestPathRequestMessage msgData;
     msgData.PlayerID = sessionID;
     msgData.ClientCookie = *(unsigned int*)(data + 0x00);
@@ -698,7 +699,8 @@ void IServerImpl::RequestBestPath(unsigned int sessionID, unsigned char* data, i
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_BEST_PATH, &msgData);
 }
 
-// RequestPlayerStats — retail 0x10fa0: validates player, sends message 0x33
+// Validates the player and sends REQUEST_PLAYER_STATS.
+// Retail: 0x06cf0fa0
 void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data, int dataLen) {
     (void)data; (void)dataLen;
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
@@ -706,17 +708,18 @@ void IServerImpl::RequestPlayerStats(unsigned int sessionID, unsigned char* data
     Server_ControllerDispatch(0, pub::Controller::Message::REQUEST_PLAYER_STATS, &sessionID);
 }
 
-// PopUpDialog -- retail .text:06cf0ff0, unconditional; message 0x30.
+// Unconditional.
+// Retail: 0x06cf0ff0
 void IServerImpl::PopUpDialog(unsigned int sessionID, unsigned int buttons) {
     pub::Controller::PopUpDialogMessage msgData = { sessionID, buttons };
     Server_ControllerDispatch(0, pub::Controller::Message::POP_UP_DIALOG, &msgData);
 }
 
-// RequestGroupPositions -- retail .text:06cf1020, ordinal 380. The reply buffer is a
-// count of the OTHER members followed by one GroupPositionEntry each, sent through
-// IClient slot 96 (FLPACKET_COMMON_REQUEST_GROUP_POSITIONS). The buffer is
-// handed over: rpclocal's sender (0x06d8b7a0) marks the packet as owning it. The
-// request payload (data/size) is not read.
+// The reply buffer is a count of the OTHER members followed by one GroupPositionEntry
+// each, sent as FLPACKET_COMMON_REQUEST_GROUP_POSITIONS. The buffer is handed over:
+// rpclocal's sender marks the packet as owning it. The request payload (data/size) is not
+// read.
+// Retail: 0x06cf1020
 void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* data, int size) {
     (void)data; (void)size;
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
@@ -744,7 +747,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     for (int i = 0; i < (int)count; ++i) {
         unsigned int memberID = group->GetMember(i);
         if (memberID == sessionID) continue;
-        // Retail indexes Players[member] directly, no logged-in test.
+        // g_Players[memberID] is indexed directly, no logged-in test.
         PlayerSlot* member = &g_Players[memberID];
         entry->SystemID = member->SystemID;
         entry->RepVibe = (unsigned int)member->RepVibe;
@@ -771,21 +774,21 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
 
 // Helpers local to this file.
 namespace {
-// The widest text the save writer (Server_FormatMissionLogEntry, retail FUN_06d4cc20) makes of
-// an entry's header ("%u, %u": mad-lib id, node count) and of one node (", %u, %u, %u": value,
-// tag, flags), and the line it writes into (FUN_06d4ccd0's 0x1000-byte stack buffer).
+// The widest text the save writer (Server_FormatMissionLogEntry) makes of an entry's header
+// ("%u, %u": mad-lib id, node count) and of one node (", %u, %u, %u": value, tag, flags),
+// and the line it writes into (the save writer's 0x1000-byte buffer).
 const unsigned int LOG_ENTRY_HEADER_TEXT = 10 + 2 + 5;
 const unsigned int LOG_NODE_TEXT = 2 + 10 + 2 + 5 + 2 + 3;
 const unsigned int LOG_LINE_SIZE = 0x1000;
 // The nesting Common's ExtractMissionLogData admits (FMT_STR_FLAT_MAX_DEPTH).
 const unsigned int LOG_ENTRY_MAX_DEPTH = 16;
 
-// Walks one flattened FmtStr (FmtStr::flatten, Common 0630df60: {mad-lib id dword, node count
-// word}, then per node a {tag word, flags byte} header and a 4-byte value, the 0x14-byte
-// nav-marker block for tag 0x4e, or for tag 0x21 a nested flattened FmtStr) within Size bytes.
-// Returns the bytes it takes, or 0 when it does not fit, nests deeper than Depth, holds a nav
-// marker in multiplayer (the save writer would store its pointer), or would format to more
-// than the save writer's line holds; Text carries the formatted length.
+// Walks one flattened FmtStr (FmtStr::Flatten: {mad-lib id dword, node count word}, then
+// per node a {tag word, flags byte} header and a 4-byte value, the nav-marker block for
+// TAG_NAV_MARKER, or for TAG_FMT_STR a nested flattened FmtStr) within size bytes.
+// Returns the bytes it takes, or 0 when it does not fit, nests deeper than depth, holds a
+// nav marker in multiplayer (the save writer would store its pointer), or would format to
+// more than the save writer's line holds; text carries the formatted length.
 unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int size,
                                         unsigned int& text, unsigned int depth)
 {
@@ -829,18 +832,18 @@ unsigned int Server_MissionLogEntrySize(const unsigned char* data, unsigned int 
 }
 } // namespace
 
-// SetMissionLog -- retail .text:06cf11c0: the player validation plus FUN_06d505a0 on the
-// std::list<FmtStr> at +0x390; no controller message, no check on data/data_len in retail.
-// Op 0 clears the log; op 1 reads a signed count of entries and inserts each BEFORE
-// begin() (push_front); any other op does nothing.
+// The player validation plus PlayerData::ApplyMissionLogUpdate on the mission log; no
+// controller message. Op 0 clears the log; op 1 reads a signed count of entries and
+// inserts each BEFORE begin() (push_front); any other op does nothing.
+// Retail: 0x06cf11c0
 void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int dataLen) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
 
-    // Retail reads the two header dwords and the entries without looking at data_len. The
-    // port refuses the request when they do not fit in data_len, an entry nests deeper than
-    // Common's reader admits, holds a nav marker in multiplayer, or would not fit the save
-    // writer's line.
+    // The original reads the two header dwords and the entries without looking at dataLen.
+    // Here the request is refused when they do not fit in dataLen, an entry nests deeper
+    // than Common's reader admits, holds a nav marker in multiplayer, or would not fit the
+    // save writer's line.
     if (dataLen < 8) return;
     int* const ops = reinterpret_cast<int*>(data);
     if (ops[0] == 1) {
@@ -858,19 +861,20 @@ void IServerImpl::SetMissionLog(unsigned int sessionID, unsigned char* data, int
     p->ApplyMissionLogUpdate(data, dataLen);
 }
 
-// SetInterfaceState -- retail .text:06cf1210: FUN_06d50730 stores *data into +0x39C.
-// Nothing tests `data`.
+// Stores *data as the player's interface state. Nothing tests `data`.
+// Retail: 0x06cf1210
 void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data, int dataLen) {
     if (!g_Players.IsValid(sessionID)) return;
-    // Retail reads the dword without looking at data_len; the port refuses a shorter block.
+    // The original reads the dword without looking at dataLen; here a shorter block is
+    // refused.
     if (dataLen < 4) return;
     g_Players[sessionID].SetInterfaceState(*(unsigned int*)data);
 }
 
-// RequestRankLevel -- retail .text:06cf1260: IClient slot 99
-// (FLPACKET_COMMON_REQUEST_RANK_LEVEL) with a 4-byte block holding RankLevel (+0x284,
-// FUN_06d4ec00) in single player, else 0xffffffff. The block is handed over: rpclocal's
-// sender (0x06d8b890) marks the packet as owning it.
+// FLPACKET_COMMON_REQUEST_RANK_LEVEL with a 4-byte block holding the rank level in single
+// player, else 0xffffffff. The block is handed over: rpclocal's sender marks the packet
+// as owning it.
+// Retail: 0x06cf1260
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int dataLen) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -884,8 +888,9 @@ void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, 
         sessionID, reinterpret_cast<unsigned char*>(rankBlock), 4);
 }
 
-// SPScanCargo -- retail .text:06cf12e0: no branch; retail never reads the session; message 3
-// with a TWO-dword payload.
+// The original has no branch and never reads the session; CARGO_SCANNED with a TWO-dword
+// payload.
+// Retail: 0x06cf12e0
 void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int& targetID,
                      unsigned int sessionID) {
     if (!g_Players.IsValidShipOwner(sessionID, scannerID)) return;
@@ -893,8 +898,8 @@ void IServerImpl::SPScanCargo(const unsigned int& scannerID, const unsigned int&
     Server_ControllerDispatch(0, pub::Controller::Message::CARGO_SCANNED, &msgData);
 }
 
-// SPRequestUseItem -- retail .text:06cf1310; no session test in retail. Trade is terminated
-// only when UseItem returns 0.
+// The original has no session test. Trade is terminated only when UseItem returns 0.
+// Retail: 0x06cf1310
 void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID) {
     if (!g_Players.IsValidShipOwner(sessionID, info.ObjectID)) return;
     CSrvGameObject* const obj = Server_LookupGameObject(info.ObjectID);
@@ -908,11 +913,11 @@ void IServerImpl::SPRequestUseItem(const SPUseItem& info, unsigned int sessionID
     g_Players[sessionID].TerminateTrade();
 }
 
-// SPRequestInvincibility -- retail .text:06cf1380. Raw (unmasked) ship id compare.
-// Turning invincibility on is honoured only for DOCKING (the ship is in some dockable
-// solar's dock queue, FUN_06d0cd60 / FUN_06ce7c50) or CAMERA. The record's pad bytes
-// (+6/+7) are never written by retail; the port zeroes them (safety fix, deviations.md
-// "indeterminate stack bytes are written as zeros").
+// Raw (unmasked) ship id compare. Turning invincibility on is honoured only for
+// INVINCIBILITY_DOCKING (the ship is in some dockable solar's dock queue) or
+// INVINCIBILITY_CAMERA. The original leaves the record's pad bytes unset; here they are
+// zero.
+// Retail: 0x06cf1380
 void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invincible,
                                 InvincibilityReason reason, unsigned int sessionID) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
@@ -964,9 +969,9 @@ void IServerImpl::SPRequestInvincibility(unsigned int shipID, unsigned char invi
     obj->SetInvincible(cmd);
 }
 
-// SetManeuver -- retail .text:06cf1540. The behavior manager's slot 0 (Common
-// LAB_062d3f90) gets the event {2, &info}. Every early out skips the single-player
-// message as well.
+// The behavior manager's OnEvent gets EVENT_SET_MANEUVER with the info. Every early out
+// skips the single-player message as well.
+// Retail: 0x06cf1540
 void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& info) {
     if (!g_Players.IsValidShipOwner(sessionID, info.ShipFrom)) return;
     CSrvGameObject* obj = nullptr;
@@ -993,13 +998,13 @@ void IServerImpl::SetManeuver(unsigned int sessionID, const SetManeuverInfo& inf
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_MANEUVER, &msgData);
 }
 
-// Slot 91: Dock -- retail .text:06cf15f0, ?Dock@IServerImpl@@UAEXABI0@Z. rpclocal
-// serializes *BaseId only, so the session is the second argument.
+// rpclocal serializes baseID only, so the session is the second argument.
 // pub::Player::ForceLand is the other caller. The base is entered later, by the
 // client's own BaseEnter after FLPACKET_SERVER_LAND.
+// Retail: 0x06cf15f0
 void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID) {
-    // No validation of sid. The system out-parameter is used below without a null test
-    // (an in-transit ship leaves it 0, as in retail).
+    // No validation of sessionID. The system out-parameter is used below without a null
+    // test (an in-transit ship leaves it 0, as in the original).
     PlayerData& slot = g_Players[sessionID];
     CSrvGameObject* shipObj = nullptr;
     CStarSystem* system = nullptr;
@@ -1008,8 +1013,7 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     Universe::IBase const* const base = Universe::GetBase(baseID);
     if (base == nullptr) return;
 
-    // FUN_06d0d370. Retail's land flag is the caller's own param_2 slot, overwritten
-    // with 1.
+    // The land flag is always set.
     bool const land = true;
     system->QueueDock(shipObj, nullptr, &baseID, &land);
 
@@ -1038,15 +1042,12 @@ void IServerImpl::Dock(const unsigned int& baseID, const unsigned int& sessionID
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, &enterEvent);
 }
 
-// Trade system. The offers are Common.dll's CPlayerTradeOffer (PlayerTradeOffer.h,
-// retail sizeof 0x24). Server.dll imports its ctor/dtor and setters and reads +8 / +0xc /
-// +0x10 / +0x1c / +0x20 inline; the port uses the exported accessors. No null test on
-// the IClient pointer anywhere in the family.
+// Trade system. The offers are Common.dll's CPlayerTradeOffer (PlayerTradeOffer.h), used
+// through its accessors. No null test on the IClient pointer anywhere in the family.
 
-// Slot 79: InitiateTrade -- retail .text:06cf1780. Only the TARGET is validated; a live
-// offer on the source is terminated and execution falls through. Retail stamps Server's
-// own copy of the offer vtable (.rdata:06d65f80, deleting dtor FUN_06cf1970). Retail
-// writes neither side's TradeRequestPartner here.
+// Only the TARGET is validated; a live offer on the source is terminated and execution
+// falls through. Neither side's TradeRequestPartner is written here.
+// Retail: 0x06cf1780
 void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     PlayerSlot* const target = PlayerDB_GetPlayer(targetID);
     if (!target) {
@@ -1090,8 +1091,8 @@ void IServerImpl::InitiateTrade(unsigned int sessionID, unsigned int targetID) {
     g_ClientInterface->SendCommonPlayerTradeInitiateTrade(targetID, g_Players[sessionID].ShipObjectID);
 }
 
-// Slot 80: TerminateTrade -- retail .text:06cf1990. The partner slot is indexed raw;
-// the requester is always notified, offer or not.
+// The partner slot is indexed raw; the requester is always notified, offer or not.
+// Retail: 0x06cf1990
 void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1112,15 +1113,13 @@ void IServerImpl::TerminateTrade(unsigned int sessionID, int reason) {
     g_ClientInterface->SendCommonPlayerTradeTerminateTrade(sessionID, reason);
 }
 
-// Slot 81: AcceptTrade -- retail .text:06cf1a40. The partner slot is indexed raw from
-// the offer and the partner's offer is used with NO null test. Money is compared
-// unsigned; each offer's items are matched against a COPY of the giver's cargo; free hold
-// is computed per side through ftol and a negative result ends the trade (reason 5). The
-// cash exchange is unconditional. sync_cargo is called on both narrowed ships, and the
-// system from the own ship's lookup is used, all without null tests.
-// FUN_06d4f460 = PlayerData::GetCash, FUN_06d4f4e0 = PlayerData::AdjustCash,
-// FUN_06d4f260 = PlayerData::RemoveCargo, FUN_06d4f230 = PlayerData::AddEquipment with
-// the cargo-bay hardpoint, FUN_06d0b110 = StarSystem::SendRemoteCargoUpdate.
+// The partner slot is indexed raw from the offer and the partner's offer is used with NO
+// null test. Money is compared unsigned; each offer's items are matched against a COPY of
+// the giver's cargo; free hold is computed per side, truncated to int, and a negative
+// result ends the trade (reason 5). The cash exchange is unconditional. SyncCargo is
+// called on both narrowed ships, and the system from the own ship's lookup is used
+// without a null test.
+// Retail: 0x06cf1a40
 void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1195,12 +1194,12 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     }
 
     // The x87 difference is taken in double: both operands are floats, so the
-    // subtraction is exact before ftol truncates it.
+    // subtraction is exact before the truncation to int.
     int const ownOfferVolume = (int)offer->GetList().GetCargoSpaceOccupied();
     int const partnerOfferVolume = (int)partnerOffer->GetList().GetCargoSpaceOccupied();
-    // Retail reads both hulls and, further on, both ships without a test (06cf1d38,
-    // 06cf1eaf); the port ends the trade (reason 3, as for cargo that does not match) when a
-    // side has no hull or no ship in space.
+    // The original reads both hulls and, further on, both ships without a test; here the
+    // trade ends (reason 3, as for cargo that does not match) when a side has no hull or no
+    // ship in space.
     Archetype::CShipArchetype* const ownShipArch = Archetype::GetShip(own.GetShipArchetype());
     if (ownShipArch == nullptr) {
         TerminateTrade(sessionID, 3);
@@ -1259,8 +1258,8 @@ void IServerImpl::AcceptTrade(unsigned int sessionID, bool accepted) {
     TerminateTrade(sessionID, 1);
 }
 
-// Slot 82: SetTradeMoney -- retail .text:06cf2010. Any change clears both sides'
-// Accepted and is echoed to both players.
+// Any change clears both sides' Accepted and is echoed to both players.
+// Retail: 0x06cf2010
 void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1280,8 +1279,8 @@ void IServerImpl::SetTradeMoney(unsigned int sessionID, unsigned long money) {
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, money);
 }
 
-// Slot 83: AddTradeEquip -- retail .text:06cf20e0, as SetTradeMoney. The
-// add_equipment_item result is dropped.
+// As SetTradeMoney. The AddEquipmentItem result is dropped.
+// Retail: 0x06cf20e0
 void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1301,7 +1300,8 @@ void IServerImpl::AddTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
-// Slot 84: DelTradeEquip -- retail .text:06cf21c0, as AddTradeEquip.
+// As AddTradeEquip.
+// Retail: 0x06cf21c0
 void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1324,8 +1324,8 @@ void IServerImpl::DelTradeEquip(unsigned int sessionID, const EquipDesc& equip) 
         offer->GetTargetPlayerID(), g_Players[sessionID].ShipObjectID, equip);
 }
 
-// Slot 85: RequestTrade -- retail .text:06cf22c0. FUN_06d50920 is
-// PlayerData::SetTradeRequest. Retail's own body makes no IClient call.
+// No IClient call of its own.
+// Retail: 0x06cf22c0
 void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1339,8 +1339,8 @@ void IServerImpl::RequestTrade(unsigned int sessionID, unsigned int targetID) {
     g_Players[sessionID].SetTradeRequest(targetID);
 }
 
-// Slot 86: StopTradeRequest -- retail .text:06cf2350. FUN_06d50a40(record, 1) is
 // PlayerData::CancelTradeRequest with the partner-list unlink on.
+// Retail: 0x06cf2350
 void IServerImpl::StopTradeRequest(unsigned int sessionID) {
     PlayerSlot* const p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
@@ -1348,8 +1348,8 @@ void IServerImpl::StopTradeRequest(unsigned int sessionID) {
     g_Players[sessionID].CancelTradeRequest(true);
 }
 
-// DumpPacketStats -- retail .text:06cf23b0: forwards to IClient slot 125, the same code as
-// rpclocal's ?DumpPacketStats@IServerImpl@@UAEXPBD@Z; the null test is retail's.
+// Forwards to IClient::DumpPacketStats; the null test is as in the original.
+// Retail: 0x06cf23b0
 void IServerImpl::DumpPacketStats(const char* name) {
     if (g_ClientInterface) g_ClientInterface->DumpPacketStats(name);
 }

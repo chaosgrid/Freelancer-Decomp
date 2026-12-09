@@ -1,21 +1,21 @@
-// The Guided (missile) and Bullet (gun round) object wrappers: creation, arming, seeking a
-// target, update, collision and damage. The two damage bodies Guided shares with Mine are in
-// SrvMine.cpp, and the out-of-line Vector helpers of retail are inlined here.
+// The CSrvGuided (missile) and CSrvBullet (gun round) object wrappers: creation, arming,
+// seeking a target, update, collision and damage. The two damage bodies CSrvGuided shares
+// with CSrvMine are in SrvMine.cpp; the vector arithmetic is written out inline.
 //
 // The classes are declared in SrvGameObject.h.
 //
-// Retail: Server.dll, classes Guided and Bullet (06cf3ce0..06cf4ecf).
+// Retail: Server.dll, classes Guided and Bullet.
 
 #include "SrvGameObject.h"
 #include "Common/Hierarchy.h"
-#include "Server/StarSystem.h"       // StarSystem::explode / MunitionCollision / FindObject
+#include "Server/StarSystem.h"
 #include "Server/CreateInfo.h"
-#include "X86Math/X86Math.h"            // CI3DMathEngine::TransformMatrix
+#include "X86Math/X86Math.h"
 #include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
 #include "Common/Csys.h"
-#include "DALib/DALib.h"              // DALib::g_Engine (create)
-#include "EngBase/EngBase.h"          // IEngine +0x6c
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "IVP/ivp_controller.h"
 #include "Common/Projectile.h"
 #include "Server/IServerTypes.h"
@@ -26,14 +26,8 @@
 // Helpers local to this file.
 namespace
 {
-    // Guided layout: Munition/Projectile/GameObject +0x00..+0x5f, PhySys::Controller +0x60
-    // (vtable .rdata:06d66700), PhySys::CObjectCB +0x70 (vtable .rdata:06d664a4), then
-    // +0x74..+0x7f; size 0x80 from the spawner (StarSystem FUN_06d09640).
-    // Bullet has no field of its own (operator new(0x60) in FUN_06d099e0).
-    // ---------------------------------------------------------------------------
-    // FUN_06cf4a90: Matrix * Vector through CI3DMathEngine::TransformMatrix (vt+0x2c). The
-    // engine is fetched once (FUN_06d5ff70) and never null-tested.
-    // ---------------------------------------------------------------------------
+    // Matrix * Vector through the math engine's TransformMatrix. The engine is fetched once
+    // and never null-tested.
     Vector GuidedTransformMatrix(Matrix const& m, Vector const& v)
     {
         Vector tmp;
@@ -48,9 +42,6 @@ namespace
 // Guided
 // ===========================================================================
 
-// ---------------------------------------------------------------------------
-// Fields: +0x74 Phantom, byte +0x78 m_Triggered, +0x7c m_TriggerObjID.
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3ce0
 CSrvGuided::CSrvGuided()
     : m_Phantom(nullptr)
@@ -59,14 +50,10 @@ CSrvGuided::CSrvGuided()
 {
 }
 
-// ---------------------------------------------------------------------------
-// Entered on the CBase sub-object (+0xc).
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3db0
 CSrvGuided::~CSrvGuided()
 {
-    // Retail calls the +0x15c slot of Guided's own table (.rdata:06d66698), which from the
-    // destructor resolves to GameObject's DestroyNotify (FUN_06cee670).
+    // A virtual DestroyNotify call from the destructor reaches the CSrvGameObject version.
     CSrvGameObject::DestroyNotify();
 
     // No null test on the phantom.
@@ -88,19 +75,17 @@ CGuided* CSrvGuided::Cguided() const
     return static_cast<CGuided*>(obj);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3e50
 bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
 {
     m_Object = CObject::Alloc(CObject::CLASS_GUIDED);
 
-    // create_instance runs before open.
+    // CreateInstance runs before Open.
     arch->CreateInstance(static_cast<IEngineInstance*>(m_Object));
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
-    // The CGuided narrowing is not null-tested before open (vt+0x4c).
+    // The CGuided narrowing is not null-tested before Open.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_GUIDED))
         narrowed = nullptr;
@@ -111,8 +96,6 @@ bool CSrvGuided::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3ed0
 bool CSrvGuided::Find(unsigned int const& id)
 {
@@ -121,15 +104,12 @@ bool CSrvGuided::Find(unsigned int const& id)
     return m_Object != nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4310
 void CSrvGuided::Arm()
 {
     PhySys::CController::Register(static_cast<PhySys::CController*>(this), m_Object);
 
-    // A proximity phantom only for a strictly positive detonation distance (Munition+0xa4,
-    // squared).
+    // A proximity phantom only for a strictly positive (squared) detonation distance.
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
     if (!(arch->DetonationDistSq > 0.0f))
@@ -146,13 +126,13 @@ void CSrvGuided::Arm()
                                0.0f, 0.0f, 1.0f);
     parms.Listener = nullptr;
 
-    // FUN_06d06cd0, the system's nickname id.
+    // The system's nickname id.
     parms.SystemID = GetOwnerSystem()->GetSystemInfo()->NicknameID;
 
-    // The group name is passed as the format string, as retail does.
+    // The group name is passed as the format string, as in the original.
     std::sprintf(parms.Name, PhySys::GetCollisionGroup(m_Object));
 
-    // The CObjectCB sub-object (+0x70) is the listener.
+    // The CObjectCB base is the listener.
     parms.Position = GetPosition();
     parms.Listener = static_cast<PhySys::CObjectCB*>(this);
     parms.ResolveCompoundMindists = 1;
@@ -162,8 +142,6 @@ void CSrvGuided::Arm()
     PhySys::AttachPhantom(m_Object, m_Phantom);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf3f10
 bool CSrvGuided::Update(float dt)
 {
@@ -174,14 +152,14 @@ bool CSrvGuided::Update(float dt)
     CGuided* const cg = Cguided();
     cg->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // A spent lifetime (CProjectile+0xe8 below zero, or unordered) kills.
+    // A spent lifetime (below zero, or unordered) kills.
     if (!(cg->GetLifetime() >= 0.0f))
     {
         Destroy(DESTROY_FUSE, 0);
         return !IsDestroyed();
     }
 
-    // The phantom's collisions go on first; once they are on, a touch latched by added()
+    // The phantom's collisions go on first; once they are on, a touch latched by Added()
     // detonates.
     if (!PhySys::GetCollisionStatePhantom(m_Phantom))
         PhySys::SetCollisionStatePhantom(m_Phantom, true);
@@ -190,7 +168,7 @@ bool CSrvGuided::Update(float dt)
 
     Wakeup();
 
-    // Only a lock-on seeker (Munition+0x90 == 2) steers; retail tests zero, then two.
+    // Only a lock-on seeker (SEEKER_LOCK) steers.
     Archetype::CMunitionArchetype const* const arch =
         static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
     if (arch->Seeker == Archetype::CMunitionArchetype::SEEKER_NONE)
@@ -198,20 +176,20 @@ bool CSrvGuided::Update(float dt)
     if (arch->Seeker != Archetype::CMunitionArchetype::SEEKER_LOCK)
         return !IsDestroyed();
 
-    // ... and only with a target (CGuided+0xf0, the watched IObjRW).
+    // ... and only with a target.
     if (Cguided()->GetTarget() == nullptr)
         return !IsDestroyed();
 
-    // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass (CEqObj
-    // vt+0xe0); otherwise, or when that fails, the target's centre of mass. Retail leaves
-    // the slot unwritten if the re-read finds no target (ruled out above); the port zeroes it.
+    // Aim point: a sub-targeted CEqObj gives its sub-object's centre of mass; otherwise, or
+    // when that fails, the target's centre of mass. The original leaves the position unset
+    // if the re-read finds no target (ruled out above); here it starts at zero.
     Vector targetPos;
     targetPos = {0.0f, 0.0f, 0.0f};
     IObjRW* const posTarget = Cguided()->GetTarget();
     if (posTarget != nullptr)
     {
         bool havePos = false;
-        CObject const* const targetObj = posTarget->Cobject();                     // vt+0x150
+        CObject const* const targetObj = posTarget->Cobject();
         if (targetObj != nullptr && IsObjectClass(targetObj, CObject::CLASS_EQ_OBJ))
         {
             unsigned short const subTarget = Cguided()->GetSubTarget();
@@ -227,7 +205,7 @@ bool CSrvGuided::Update(float dt)
 
     if (Cguided()->SeekerCanSee(targetPos))
     {
-        // Same shape for velocity: sub-object velocity (CEqObj vt+0xdc), else the target's.
+        // Same shape for velocity: sub-object velocity, else the target's.
         Vector targetVel;
         targetVel = {0.0f, 0.0f, 0.0f};
         IObjRW* const velTarget = Cguided()->GetTarget();
@@ -252,18 +230,16 @@ bool CSrvGuided::Update(float dt)
     }
     else
     {
-        // Lost sight: this Guided's own set_target (IObjAffect vt+0x48).
+        // Lost sight: the target is dropped through this object's own SetTarget.
         SetTarget(nullptr, SUBOBJ_ID_ROOT, 0);
     }
 
     return !IsDestroyed();
 }
 
-// ---------------------------------------------------------------------------
-// FUN_06cf45a0. Every out-of-line Vector helper (FUN_06cf49e0 subtract, FUN_06cf4a10 scale,
-// FUN_06cf4960 length, FUN_06cf4990 negate, FUN_06cf49b0 add, FUN_06ce7c10 construct)
-// stores floats, so each intermediate is rounded to float where retail stores it.
-// ---------------------------------------------------------------------------
+// Turns the missile toward the target and puts its speed back on the nose. Every
+// intermediate vector is rounded to float, as the original stores each one.
+// Retail: 0x06cf45a0
 void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
 {
     Vector const& myPos = GetPosition();
@@ -279,7 +255,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     relVel.z = (float)((double)targetVel.z - (double)myVel.z);
 
     // Turn only while the target closes in (strictly negative; unordered does not turn).
-    // The summation order (z, y, then x) is retail's.
+    // The summation order (z, y, then x) is as in the original.
     double const closing =
         ((double)relVel.z * (double)relPos.z +
          (double)relVel.y * (double)relPos.y) +
@@ -295,7 +271,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
         cross.x = (float)((double)relVel.z * (double)relPos.y -
                                      (double)relPos.z * (double)relVel.y);
 
-        // No turn below 0.0001f (.rdata:06d66968) or unordered.
+        // No turn below 0.0001f or unordered.
         double const distSq =
             ((double)relPos.z * (double)relPos.z +
              (double)relPos.y * (double)relPos.y) +
@@ -309,7 +285,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             omega.y = (float)((double)invDistSq * (double)cross.y);
             omega.z = (float)((double)invDistSq * (double)cross.z);
 
-            // Navigation gain 3.0f (.rdata:06d6649c).
+            // Navigation gain 3.
             Vector desired;
             desired.x = (float)(3.0 * (double)omega.x);
             desired.y = (float)(3.0 * (double)omega.y);
@@ -321,12 +297,12 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
                  (double)desired.z * (double)desired.z) +
                 (double)desired.x * (double)desired.x);
 
-            // Only a strictly larger rate is clamped to m_MaxAngularVelocity (Munition+0xa0).
+            // Only a strictly larger rate is clamped to the archetype's MaxAngularVelocity.
             Archetype::CMunitionArchetype const* const arch =
                 static_cast<Archetype::CMunitionArchetype const*>(m_Object->GetArchetype());
             if (magnitude > arch->MaxAngularVelocity)
             {
-                // Normalise (FUN_06cf4960); the reciprocal stays on the FPU unrounded.
+                // Normalise; the reciprocal stays unrounded in double.
                 double const length = std::sqrt(
                     ((double)desired.x * (double)desired.x +
                      (double)desired.y * (double)desired.y) +
@@ -348,7 +324,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
             negAngular.y = -angularVelocity.y;
             negAngular.z = -angularVelocity.z;
 
-            // Transpose of CObject+0x08 (FUN_06cf4a40).
+            // Transpose of the object's orientation.
             Matrix const& orientation = m_Object->GetOrientation();
             Matrix const transposed(orientation.e[0][0], orientation.e[1][0], orientation.e[2][0],
                                     orientation.e[0][1], orientation.e[1][1], orientation.e[2][1],
@@ -374,7 +350,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     nose.y = -xform.rotation.e[1][2];
     nose.x = -xform.rotation.e[0][2];
 
-    // Nothing unless flying nose first (strictly positive; double 0.0 at .rdata:06d65538).
+    // Nothing unless flying nose first (strictly positive).
     double const along =
         ((double)nose.z * (double)velocity.z +
          (double)nose.y * (double)velocity.y) +
@@ -387,7 +363,7 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
          (double)velocity.y * (double)velocity.y) +
         (double)velocity.x * (double)velocity.x);
 
-    // Retail fetches the transform again.
+    // The transform is fetched again, as in the original.
     Transform const& xform2 = GetTransform();
     Vector forward;
     forward = {-xform2.rotation.e[0][2], -xform2.rotation.e[1][2], -xform2.rotation.e[2][2]};
@@ -410,21 +386,19 @@ void CSrvGuided::Seek(Vector const& targetPos, Vector const& targetVel)
     PhySys::AddToVelocity(m_Object, change);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4450
 bool CSrvGuided::Destroy(int kind, unsigned int objID)
 {
-    // GameObject's destroy (FUN_06cee630); its result is not used.
+    // The base Destroy; its result is not used.
     CSrvGameObject::Destroy(kind, objID);
 
-    // Explode only on a real kill, and not one by a countermeasure (type mask 0x8000000).
+    // Explode only on a real kill, and not one by a countermeasure.
     if (kind != DESTROY_FUSE)
         return true;
     if (GetOwnerSystem()->FindObject(objID, OBJ_COUNTERMEASURE) != nullptr)
         return true;
 
-    // Needs an explosion with a radius and some effect (double 0.0001 at .rdata:06d65190).
+    // Needs an explosion with a radius and some effect (above 0.0001).
     Archetype::CRootArchetype* const arch = m_Object->GetArchetype();
     if (arch->ExplosionArch.IsEmpty())
         return true;
@@ -439,8 +413,8 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
         !((double)explosion->EnergyDamage > epsilon))
         return true;
 
-    // Owner is CGuided+0xe4 (narrowing not null-tested). Cause 6 for a cruise disruptor
-    // (Munition+0xac), else 5; retail first stores 4, then overwrites it.
+    // The narrowing for the owner is not null-tested. A cruise disruptor blasts with
+    // DamageCause::CRUISE_DISRUPTER, any other munition with DamageCause::MISSILE_TORPEDO.
     ExplosionDamageEvent blast;
     blast.ExplodingObjID = GetID();
     blast.InflictorID = Cguided()->GetOwner();
@@ -455,7 +429,7 @@ bool CSrvGuided::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// Guided's +0x17c, the body Mine::DamageSubObj ports.
+// Any hit destroys the missile; CSrvMine::DamageSubObj has the same body.
 // Retail: 0x06cf4230
 void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -463,7 +437,8 @@ void CSrvGuided::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     damage.Destroyed = true;
 }
 
-// Guided's +0x180, the body Mine::MunitionHit ports.
+// A seeking munition destroys the missile; any other goes to the base. CSrvMine::MunitionHit
+// has the same body.
 // Retail: 0x06cf4240
 void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
@@ -475,8 +450,6 @@ void CSrvGuided::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     CSrvGameObject::MunitionHit(hit, damage);
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4270
 void CSrvGuided::OnCollision(CollisionEvent const& hit)
 {
@@ -486,13 +459,11 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     // Not null-tested.
     CGuided* const cg = Cguided();
 
-    // A player-owned object (CSimple+0xb4; narrowing not null-tested) handles the hit on
-    // its own client.
+    // A player-owned object (narrowing not null-tested) handles the hit on its own client.
     if (hit.Other->Csimple()->GetOwnerPlayer() != 0)
         return;
 
-    // StarSystem::MunitionCollision (FUN_06d0d500). Retail never writes the record's
-    // +0x10..+0x1b (hit position); the port zeroes it.
+    // The original leaves the hit position unset; here it is zero.
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;
     info.AttackerID = cg->GetOwner();
@@ -501,10 +472,7 @@ void CSrvGuided::OnCollision(CollisionEvent const& hit)
     GetOwnerSystem()->MunitionCollision(info);
 }
 
-// ---------------------------------------------------------------------------
-// CObjectCB slot 0 on the +0x70 sub-object: something entered the
-// proximity phantom.
-// ---------------------------------------------------------------------------
+// Something entered the proximity phantom.
 // Retail: 0x06cf4ae0
 void CSrvGuided::Added(CObject* obj)
 {
@@ -522,23 +490,21 @@ void CSrvGuided::Added(CObject* obj)
     m_TriggerObjID = id;
 }
 
-// CObjectCB slot 1 of Guided's table: nothing.
+// Nothing to do when an object leaves the phantom.
 // Retail: 0x06ce1050
 void CSrvGuided::Deleted(CObject* obj)
 {
     (void)obj;
 }
 
-// ---------------------------------------------------------------------------
-// PhySys::Controller slot 4 on +0x60.
-// ---------------------------------------------------------------------------
+// The physics controller step: the motor's thrust along the nose.
 // Retail: 0x06cf4b50
 void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IVP_Core>* coreList)
 {
     (void)coreList;
 
-    // Only while the motor burns: MotorData (CGuided+0xfc) set and m_SeekerElapsed (+0x100)
-    // within [Delay (+8), Delay + Lifetime (+0x10)]; an unordered compare also stops it.
+    // Only while the motor burns: a motor is set and the seeker's elapsed time lies within
+    // [Delay, Delay + Lifetime]; an unordered compare also stops it.
     CGuided* const cg = Cguided();
     Archetype::MotorData const* const motor = cg->GetMotorArch();
     if (motor == nullptr)
@@ -549,13 +515,12 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     if (!(burnEnd >= (double)cg->GetSeekerElapsed()))
         return;
 
-    // Retail re-narrows to re-read the motor.
+    // The motor is read again through a new narrowing, as in the original.
     Archetype::MotorData const* const motor2 = Cguided()->GetMotorArch();
     Transform const& xform = GetTransform();
     Vector axis;
     axis = {xform.rotation.e[0][2], xform.rotation.e[1][2], xform.rotation.e[2][2]};
 
-    // Accel is MotorData+0xc.
     float const mass = GetMass();
     float const amount = (float)(
         -(((double)mass * (double)motor2->Accel) *
@@ -563,9 +528,6 @@ void CSrvGuided::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
     Push(axis, amount);
 }
 
-// ---------------------------------------------------------------------------
-// IObjAffect +0x48 on the +4 sub-object.
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4c10
 int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceClient)
 {
@@ -580,7 +542,6 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
     bool changed = false;
     if (!SinglePlayer() || sourceClient == 0)
     {
-        // CGuided's set_target / set_sub_target are inlined in retail.
         CGuided* const cg = Cguided();
         if (cg->GetTarget() != target || cg->GetSubTarget() != subTarget)
         {
@@ -593,7 +554,7 @@ int CSrvGuided::SetTarget(IObjRW* target, unsigned short subTarget, int sourceCl
             return 0;
     }
 
-    // StarSystem FUN_06d0e670 -- IClient XSetTarget.
+    // The change goes out to the clients.
     unsigned int const objID = GetID();
     GetOwnerSystem()->NotifySetTarget(objID, SUBOBJ_ID_ROOT, target, subTarget, sourceClient);
 
@@ -618,9 +579,7 @@ CBeam* CSrvBullet::Cbeam() const
     return static_cast<CBeam*>(obj);
 }
 
-// ---------------------------------------------------------------------------
-// Vtable +0x164. Same shape as Guided::create.
-// ---------------------------------------------------------------------------
+// Same shape as CSrvGuided::Create.
 // Retail: 0x06cf4d40
 bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 {
@@ -630,7 +589,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
-    // The CBeam narrowing is not null-tested before open.
+    // The CBeam narrowing is not null-tested before Open.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_BEAM))
         narrowed = nullptr;
@@ -641,7 +600,7 @@ bool CSrvBullet::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// The Bullet vtable's +0x168.
+// Always false.
 // Retail: 0x06d02cb0
 bool CSrvBullet::Find(unsigned int const& id)
 {
@@ -649,8 +608,6 @@ bool CSrvBullet::Find(unsigned int const& id)
     return false;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4dc0
 bool CSrvBullet::Update(float dt)
 {
@@ -661,14 +618,14 @@ bool CSrvBullet::Update(float dt)
     CBeam* const cb = Cbeam();
     cb->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // A spent lifetime (CProjectile+0xe8 below zero, or unordered) removes it quietly.
+    // A spent lifetime (below zero, or unordered) removes it quietly.
     if (!(cb->GetLifetime() >= 0.0f))
         Destroy(DESTROY_VANISH, 0);
 
     return !IsDestroyed();
 }
 
-// Bullet's +0x17c: nothing.
+// Nothing.
 // Retail: 0x06d28880
 void CSrvBullet::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {
@@ -676,7 +633,7 @@ void CSrvBullet::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Bullet's +0x180: nothing.
+// Nothing.
 // Retail: 0x06d28880
 void CSrvBullet::MunitionHit(MunitionImpact const& hit, DamageList& damage)
 {
@@ -684,7 +641,7 @@ void CSrvBullet::MunitionHit(MunitionImpact const& hit, DamageList& damage)
     (void)damage;
 }
 
-// Bullet's +0x184: nothing.
+// Nothing.
 // Retail: 0x06d28880
 void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage)
 {
@@ -692,7 +649,7 @@ void CSrvBullet::ExplosionHit(ExplosionDamageEvent const& blast, DamageList& dam
     (void)damage;
 }
 
-// Bullet's own +0x1bc: nothing.
+// Nothing. Its purpose is not known.
 // Retail: 0x06d28880
 void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
 {
@@ -700,13 +657,11 @@ void CSrvBullet::Slot1bc(unsigned int arg1, unsigned int arg2)
     (void)arg2;
 }
 
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
 // Retail: 0x06cf4e40
 void CSrvBullet::OnCollision(CollisionEvent const& hit)
 {
-    // Owner is CBeam+0xe4 (narrowing not null-tested). Retail never writes the record's
-    // +0x10..+0x1b (hit position); the port zeroes it.
+    // The narrowing for the owner is not null-tested. The original leaves the hit position
+    // unset; here it is zero.
     CBeam* const cb = Cbeam();
     SPMunitionCollisionInfo info = {};
     info.ProjectileArchID = m_Object->GetArchetype()->Nickname.ID;

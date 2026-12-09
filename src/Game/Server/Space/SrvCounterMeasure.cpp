@@ -1,17 +1,17 @@
-// The CounterMeasure object wrapper (a flare or decoy): creation, update, and diverting nearby
-// missiles. It has no fields of its own beyond GameObject's 0x60 bytes.
+// The CSrvCounterMeasure object wrapper (a flare or decoy): creation, update, and diverting
+// nearby missiles. It has no fields of its own beyond those of CSrvGameObject.
 //
 // The class is declared in SrvGameObject.h.
 //
 // Retail: Server.dll, class CounterMeasure.
 
 #include "SrvGameObject.h"
-#include "Server/StarSystem.h"   // StarSystem::explode / FindObject
+#include "Server/StarSystem.h"
 #include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
 #include "Common/PhySys.h"
-#include "DALib/DALib.h"          // DALib::g_Engine (CounterMeasure::create)
-#include "EngBase/EngBase.h"      // IEngine +0x6c
+#include "DALib/DALib.h"
+#include "EngBase/EngBase.h"
 #include "Common/Projectile.h"
 
 #include <cstdlib>   // rand
@@ -19,8 +19,7 @@
 // Variables local to this file.
 namespace
 {
-    // CounterMeasure vtable .rdata:06d64fcc.
-    // DAT_06d8d588 -- the file-static hit buffer DivertMissiles hands to FindSphereCollisions.
+    // The hit buffer DivertMissiles hands to FindSphereCollisions.
     CObject* g_CounterMeasureHits[0x1e];
 } // namespace
 
@@ -53,7 +52,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
 
     DALib::g_Engine->UpdateInstance(m_Object->GetIndex(), 0, nullptr);
 
-    // The (& 3) narrowing is not null-tested.
+    // The CSimple narrowing is not null-tested.
     CObject* narrowed = m_Object;
     if (narrowed == nullptr || !IsObjectClass(narrowed, CObject::CLASS_SIMPLE))
         narrowed = nullptr;
@@ -64,7 +63,7 @@ bool CSrvCounterMeasure::Create(Archetype::CRootArchetype* arch)
     return GetIndex() != -1;
 }
 
-// Vtable +0x168: always false.
+// Always false.
 // Retail: 0x06d02cb0
 bool CSrvCounterMeasure::Find(unsigned int const& id)
 {
@@ -82,7 +81,7 @@ bool CSrvCounterMeasure::Update(float dt)
     CCounterMeasure* const cm = Ccountermeasure();
     cm->Update(dt, CObject::UPDATE_DEFAULT);
 
-    // A spent lifetime (below zero, or unordered on x87) destroys it quietly.
+    // A spent lifetime (below zero, or unordered) destroys it quietly.
     if (!(cm->GetLifetime() >= 0.0f))
         Destroy(DESTROY_VANISH, 0);
 
@@ -92,7 +91,7 @@ bool CSrvCounterMeasure::Update(float dt)
 // Retail: 0x06ce6300
 void CSrvCounterMeasure::DivertMissiles()
 {
-    // The archetype's Range, read through the raw CBase::Object.
+    // The archetype's Range, read through the raw m_Object.
     Archetype::CCounterMeasureArchetype const* const arch =
         static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
     int const count = PhySys::FindSphereCollisions(GetOwnerSystem()->GetSystemInfo()->NicknameID,
@@ -101,7 +100,7 @@ void CSrvCounterMeasure::DivertMissiles()
 
     for (int index = 0; index < count; ++index)
     {
-        // Missiles only ((& 0xa7), a CGuided).
+        // Missiles (CGuided) only.
         CObject* const hit = g_CounterMeasureHits[index];
         if (hit == nullptr || !IsObjectClass(hit, CObject::CLASS_GUIDED))
             continue;
@@ -119,7 +118,7 @@ void CSrvCounterMeasure::DivertMissiles()
         // 0..99, with MSVC's signed-division rounding.
         int const roll = (std::rand() * 100) / 0x8000;
 
-        // A roll above diversionPctg keeps the target (the archetype fetched again).
+        // A roll above DiversionPctg keeps the target (the archetype is fetched again).
         Archetype::CCounterMeasureArchetype const* const rollArch =
             static_cast<Archetype::CCounterMeasureArchetype const*>(m_Object->GetArchetype());
         if (roll > rollArch->DiversionPctg)
@@ -137,7 +136,7 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
     CSrvGameObject::Destroy(kind, objID);
 
     // Only a real kill blows up, and only with an explosion that has a radius and some
-    // effect above 0.0001 (DAT_06d65190).
+    // effect above 0.0001.
     if (kind != DESTROY_FUSE)
         return true;
 
@@ -153,7 +152,7 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
          (double)explosion->HullDamage > epsilon ||
          (double)explosion->EnergyDamage > epsilon))
     {
-        // The owner read off the raw object with no narrowing; cause 4.
+        // The owner is read off the raw object with no narrowing.
         ExplosionDamageEvent blast;
         blast.ExplodingObjID = GetID();
         blast.InflictorID = static_cast<CProjectile*>(m_Object)->GetOwner();
@@ -167,7 +166,7 @@ bool CSrvCounterMeasure::Destroy(int kind, unsigned int objID)
     return true;
 }
 
-// Vtable +0x17c AND +0x180: any hit destroys it.
+// Any hit destroys it; MunitionHit below has the same body.
 // Retail: 0x06cf4230
 void CSrvCounterMeasure::DamageSubObj(SubObjDamage const& hit, DamageList& damage)
 {

@@ -1,6 +1,6 @@
 // Server-wide object lookup and transit: Server_FindObject and Server_FindLiveObject with their
 // lookup cache, the table of objects in transit between systems, the queue of ships that have
-// exited a dock, and the teardown steps that PlayerDB::cleanup and logout share.
+// exited a dock, and the teardown steps that PlayerDB::Cleanup and Logout share.
 //
 // Retail: Server.dll, Server\space\ServerSpace.cpp.
 
@@ -11,23 +11,23 @@
 #include "Server/PlayerData.h"
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
-#include "X86Math/X86Math.h" // CI3DMathEngine
+#include "X86Math/X86Math.h"
 #include "Common/Universe.h"
 #include "Server/StarSystem.h"
-#include "SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "SrvGameObject.h"
 #include "Server/CreateInfo.h"
 #include "RPC/IClient.h"
 #include "../ServerInternal.h"
 #include <windows.h>
 #include <cmath>
 #include <list>
-#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/IServerImpl.h"
 #include "Server/Controller.h"
 #include "../ServerFuse.h"
 #include "Common/Solar.h"
 
-// FUN_06cfffd0 (cdecl), called only from IServerImpl::Startup. SysDB_Initialize never reads
-// the argument retail pushes; FUN_06cfd4b0 is the fuse DB load.
+// Called only from IServerImpl::Startup. maxPlayers is not read.
+// Retail: 0x06cfffd0
 void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp) {
     (void)maxPlayers;
     g_AllowPvp = (unsigned char)allowPvp;
@@ -37,7 +37,7 @@ void Server_PlayerSubsystemInit(unsigned int maxPlayers, unsigned int allowPvp) 
 
 CStarSystem* g_LookupCacheSystem = nullptr;
 
-// Called only by IServerImpl::Shutdown. Only the StarSystem half of the
+// Called only by IServerImpl::Shutdown. Only the system half of the
 // lookup cache is cleared; the watcher half is left as it is.
 // Retail: 0x06cffff0
 void Server_CleanupPhysics() {
@@ -46,21 +46,22 @@ void Server_CleanupPhysics() {
     g_LookupCacheSystem = nullptr;
 }
 
-// The two teardown steps PlayerDB::cleanup and PlayerDB::logout share, retail FUN_06d00010
-// (leave the system, via FUN_06d08890) and FUN_06d18880 (leave the base).
+// The first of the two teardown steps PlayerDB::Cleanup and PlayerDB::Logout share: leaving
+// the system (the second leaves the base).
 //
-// FUN_06d00010 / FUN_06d08890: StarSystem::RemovePlayer, flush the pending visits, event
-// 0x3a when system_id was set, and in single player the last player out unloads the
-// system (event 0x3d, StarSystem::unload).
+// CStarSystem::RemovePlayer, flush the pending visits, SYSTEM_EXIT when the player's
+// SystemID was set, and in single player the last player out unloads the system
+// (SYSTEM_UNLOADED, CStarSystem::Unload).
 //
-// THE MISS ARM: on a SysMap miss retail runs FUN_06d08890 on the head node's value slot,
-// which SysMap's constructor (FUN_06d104a0) never constructs, so it reads stale heap bytes
-// (player-list head, ISystem*, loaded byte) and normally faults at .text:06d0874c. A miss
-// needs a system id with no SysMap entry: +0x3e0 can come from IBase::SystemId, a bare
-// CreateID of the base's `system` key that Common never checks against the system list.
-// MSVC's std::map head is equally unconstructed (_Buyheadnode), so the port addresses that
-// storage through the iterator's node pointer (MSVC-STL specific: _Ptr, _Myval) and runs
-// the same body on it.
+// THE MISS ARM: on a g_SysMap miss the original runs this body on the head node's value
+// slot, which the map's constructor never constructs, so it reads stale heap bytes
+// (player-list head, system pointer, loaded byte) and normally faults. A miss needs a
+// system id with no g_SysMap entry: the player's SystemID can come from IBase::SystemID, a
+// bare CreateID of the base's `system` key that Common never checks against the system
+// list. MSVC's std::map head is equally unconstructed (_Buyheadnode), so here that storage
+// is addressed through the iterator's node pointer (MSVC-STL specific: _Ptr, _Myval) and
+// the same body runs on it.
+// Retail: 0x06d00010
 void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     unsigned int const systemID = slot.SystemID;
     if ((systemID & 0x3fffffff) == 0) {
@@ -72,10 +73,10 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     if (it == SysDB::g_SysMap.end() || systemID < it->first) {
         it = SysDB::g_SysMap.end();
     }
-    // KNOWN CRASH (intentional, retail-faithful, owner's decision): on a miss System is the
-    // unconstructed storage of SysMap's head node -- the player's system id has no SysMap
-    // entry; check universe.ini. See THE MISS ARM above.
-    CStarSystem& system = it._Ptr->_Myval.second; // KNOWN CRASH on SysMap miss, see above
+    // KNOWN CRASH (kept on purpose, as in the original): on a miss system is the
+    // unconstructed storage of g_SysMap's head node -- the player's system id has no
+    // g_SysMap entry; check universe.ini. See THE MISS ARM above.
+    CStarSystem& system = it._Ptr->_Myval.second; // KNOWN CRASH on g_SysMap miss, see above
 
     system.RemovePlayer(sessionID);
 
@@ -84,7 +85,7 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     if (slot.SystemID != 0) {
         slot.SystemID = 0;
         pub::Controller::SystemExitMessage payload;
-        // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
+        // KNOWN CRASH site on g_SysMap miss (garbage m_SystemInfo) -- see system above.
         payload.SystemID = system.GetSystemInfo()->NicknameID;
         payload.ToSystemID = 0;
         payload.PlayerID = sessionID;
@@ -95,19 +96,18 @@ void PlayerDB_LeaveSystem(PlayerData& slot, unsigned int sessionID) {
     if (!SinglePlayer() || system.Loaded == 0)
         return;
     system.Loaded = 0;
-    // KNOWN CRASH site on SysMap miss (garbage m_SystemInfo) -- see System above.
+    // KNOWN CRASH site on g_SysMap miss (garbage m_SystemInfo) -- see system above.
     unsigned int systemNickname = system.GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_UNLOADED, &systemNickname);
     system.Unload();
 }
 
 // ---------------------------------------------------------------------------
-// The dock-exited ship list (SrvGameObject.h). FUN_06d00090 / FUN_06d000d0 are
-// this definition's construction and atexit destruction.
+// The dock-exited ship list (SrvGameObject.h).
 // ---------------------------------------------------------------------------
 std::list<CSrvShip*> g_DockExitedShips;
 
-// FUN_06d00130 (size at DAT_06d8d8e8).
+// Retail: 0x06d00130
 void ShipQueueDockExited(CSrvShip* exitedShip)
 {
     g_DockExitedShips.push_back(exitedShip);
@@ -127,9 +127,10 @@ void ShipForgetDockExited(CSrvShip* exitedShip)
     }
 }
 
-// FUN_06d001d0 (cdecl), called only by ElapseTime: step the systems, pump the phantom
-// events (FUN_06cffdc0), then controller event 0x25 for every dock-exited ship (DAT_06d8d8e4)
-// and empty that list. The system id is read BEFORE get_id.
+// Called only by ElapseTime: step the systems, pump the phantom events, then
+// SHIP_LEFT_SYSTEM for every dock-exited ship, and empty that list. The system id is read
+// before GetID.
+// Retail: 0x06d001d0
 void Server_PhysicsUpdate(float dt) {
     Server_StepSystems(dt);
 
@@ -140,13 +141,13 @@ void Server_PhysicsUpdate(float dt) {
         pub::Controller::ShipLeftSystemMessage event;
         event.SystemID = exited->GetOwnerSystem()->GetSystemInfo()->NicknameID;
         event.ShipID = exited->GetID();
-        event.GateID = exited->DockedObjID;                       // +0x90, the dock object
+        event.GateID = exited->DockedObjID;                       // the dock object
         Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &event);
     }
     g_DockExitedShips.clear();
 }
 
-// Look up a system in SysMap by id.
+// Look up a system in g_SysMap by id.
 // Retail: 0x06d00280
 CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
     if ((systemID & 0x3fffffff) == 0) return nullptr;
@@ -159,12 +160,9 @@ CStarSystem* SysDB_LookupSystem(unsigned int systemID) {
 // The objects between systems and the object lookup by id. See SrvGameObject.h.
 // ---------------------------------------------------------------------------
 
-// Retail's CRT init LAB_06d002e0 / atexit FUN_06d00320 pair is this global std::list's
-// constructor and destructor.
 std::list<InTransitObject> g_InTransitObjects;
 
-// FUN_06d006c0's one-entry lookup cache -- see StarSystem.h. LAB_06cfff90 / FUN_06cfffb0
-// are the watcher's CRT constructor and atexit destructor.
+// Server_FindObject's one-entry lookup cache -- see StarSystem.h.
 BaseWatcher g_LookupCacheObject;
 
 // The cache's system half is left alone.
@@ -180,7 +178,7 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     outParms = it->Parms;
     g_InTransitObjects.erase(it);
 
-    // set(nullptr) is set_pointer(0): something is watched on this path.
+    // Set(nullptr) is SetPointer(0): something is watched on this path.
     CWatchable const* const watched = g_LookupCacheObject.Target();
     if (watched != nullptr &&
         static_cast<CSrvGameObject const*>(static_cast<IObjRW const*>(watched)) == obj)
@@ -188,8 +186,8 @@ bool Server_TakeInTransit(CSrvGameObject* obj, PhySys::CreateParms& outParms)
     return true;
 }
 
-// Only caller pub::SpaceObj::Destroy. Controller message 0x39 with
-// every field 0 but the id, then the scalar deleting destructor.
+// Only caller pub::SpaceObj::Destroy. OBJECT_DESTROYED with every field 0 but the id,
+// then the object is deleted.
 // Retail: 0x06d00410
 bool Server_DestroyInTransit(CSrvGameObject* obj)
 {
@@ -231,7 +229,7 @@ void Server_PushInTransit(CSrvGameObject* obj, PhySys::CreateParms const& parms)
     g_InTransitObjects.push_back(entry);
 }
 
-// See StarSystem.h. Forgets the lookup cache when it holds ObjId
+// See StarSystem.h. Forgets the lookup cache when it holds objID
 // (the cached object's CSimple id read unguarded).
 // Retail: 0x06d005d0
 void Server_LookupCacheForget(unsigned int const& objID)
@@ -252,8 +250,8 @@ unsigned int g_LookupCacheHits = 0;
 unsigned int g_LookupCacheMisses = 0;
 
 // The cache first (CSimple id read with no null test), then the
-// cached system, then the in-transit list (no break: the LAST match stays, with OutSys 0),
-// then every other system in SysMap order. On a miss OutSys keeps what the cached-system
+// cached system, then the in-transit list (no break: the LAST match stays, with outSys 0),
+// then every other system in g_SysMap order. On a miss outSys keeps what the cached-system
 // step wrote. A hit refreshes the cache.
 // Retail: 0x06d006c0
 bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSystem*& outSys)
@@ -319,7 +317,7 @@ bool Server_FindObject(unsigned int const& id, CSrvGameObject*& outObj, CStarSys
     return true;
 }
 
-// A destroyed object counts as missing; OutSys is left as written.
+// A destroyed object counts as missing; outSys is left as written.
 // Retail: 0x06d00630
 bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem*& outSys)
 {
@@ -329,10 +327,9 @@ bool Server_FindLiveObject(unsigned int id, CSrvGameObject*& outObj, CStarSystem
     return false;
 }
 
-// Object lookup over Server_FindObject (FUN_06d006c0): its one-entry cache, the cached
-// system's blocks, the in-transit list, then every system in SysDB::SysMap. An object is
-// found only once it is in a StarSystem block. Returns the GameObject wrapper:
-// pub::SpaceObj::GetCenterOfMass (.text:06cf9069) reads CBase::Object at +0x0c+4 of it.
+// Object lookup over Server_FindObject: its one-entry cache, the cached system's blocks,
+// the in-transit list, then every system in SysDB::g_SysMap. An object is found only once
+// it is in a CStarSystem block. Returns the CSrvGameObject wrapper.
 CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
     CSrvGameObject* obj = nullptr;
     CStarSystem* sys = nullptr;
@@ -340,12 +337,11 @@ CSrvGameObject* Server_LookupGameObject(unsigned int objID) {
     return obj;
 }
 
-// Retail FUN_06d00670, cdecl, Flid by value: look an object up by flid (Server_FindObject,
-// FUN_06d006c0) and reject it when destroyed. Not related to the local player.
-// The liveness test is slot +0x160 of the wrapper's own vtable (GameObject::is_destroyed,
-// .text:06cee6d0 in all thirteen Server.dll vtables), not an IObjInspect slot (those end
-// at +0x150). Retail does not test the CObject's class here; callers that need it apply
-// the guard themselves. Declared in SrvGameObject.h.
+// Look an object up by flid through Server_FindObject and reject it when destroyed
+// (CSrvGameObject::IsDestroyed). Not related to the local player. The CObject's class is
+// not tested here; callers that need it apply the guard themselves. Declared in
+// SrvGameObject.h.
+// Retail: 0x06d00670
 CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
     CSrvGameObject* obj = Server_LookupGameObject(flid);
     if (obj == nullptr) return nullptr;
@@ -353,14 +349,15 @@ CSrvGameObject* Server_LookupLiveObject(unsigned int flid) {
     return obj;
 }
 
-// Server_GetLaunchPosition -- retail FUN_06d00830 (cdecl).
-// - Leaving a base: the first dockable solar of that base. A docking ring (type 0x20) is
-//   kind 1; otherwise controller event 0x32 asks for a free terminal through the
-//   g_ReportedFreeTerminal mailbox (-1 read back as 0). No ring at all FDUMPs and places
-//   the ship 2.2 radii out from the base, facing away from the origin.
-// - Otherwise the StartingRing solar, kind from its type bit 0x20; or, with no ring, the
-//   slot's initial position and orientation.
-// No object or system pointer is tested where retail does not test it.
+// The launch point of a player's ship.
+// - Leaving a base: the first dockable solar of that base. A docking ring
+//   (OBJ_DOCKING_RING) is kind 1; otherwise FREE_TERMINAL_REQUEST asks for a free terminal
+//   through the g_ReportedFreeTerminal mailbox (-1 read back as 0). No ring at all FDUMPs
+//   and places the ship 2.2 radii out from the base, facing away from the origin.
+// - Otherwise the StartingRing solar, kind from its docking-ring type bit; or, with no
+//   ring, the slot's initial position and orientation.
+// No object or system pointer is tested where the original does not test it.
+// Retail: 0x06d00830
 void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int* outKind,
                               Vector* outPos, Quaternion* outOrient)
 {
@@ -400,7 +397,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
             Vector center;
             float const radius = baseSimple->GetPhysicalRadiusR(center);
 
-            // Two FUN_06cf4a10 scalings, each stored as a float.
+            // Two scalings, each rounded to float.
             Vector scaled;
             scaled.x = (float)((double)radius * dir.x);
             scaled.y = (float)((double)radius * dir.y);
@@ -449,7 +446,7 @@ void Server_GetLaunchPosition(unsigned int playerID, unsigned int* outObjID, int
         }
 
         g_Players[playerID].ExitedBaseID = 0;
-        return;                                  // the list's erase + head free (~list)
+        return;
     }
 
     IDString const& startingRing = g_Players[playerID].StartingRing;
