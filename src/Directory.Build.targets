@@ -10,6 +10,16 @@
       <PreprocessorDefinitions>_ITERATOR_DEBUG_LEVEL=1;%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
   </ItemDefinitionGroup>
+  <!-- Release links with incremental link-time code generation (the default with
+       WholeProgramOptimization). The linker keeps the generated code of functions it considers
+       unchanged in <target>.iobj; after a class layout change it can keep inlined copies that
+       use the old member offsets. Removing the file whenever a link input is newer than the
+       binary makes the linker generate all code again. -->
+  <Target Name="FlFreshLinkTimeCodeGeneration" BeforeTargets="Link"
+          Condition="'$(Configuration)'=='Release' and '$(ConfigurationType)'!='StaticLibrary'"
+          Inputs="@(Link)" Outputs="$(TargetPath)">
+    <Delete Files="$(IntDir)$(TargetName).iobj;$(IntDir)$(TargetName).ipdb" />
+  </Target>
   <!-- DebugASan: MSVC AddressSanitizer (/fsanitize=address). Win32 requires VS 2022 17.7+.
        Output is repo binasan\ (a sibling of bin\, same depth, so every ..\DATA / ..\EXE
        path resolves as from bin\). Debug builds go to bin_debug\ and Release to bin\.
