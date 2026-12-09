@@ -36,47 +36,17 @@ namespace
     // mission byte, owner and hardpoint (DACOM stricmp); retail (0630a109..0630a122) restarts
     // the scan at Begin when mission byte, owner or hardpoint differ, so it finds the same
     // element again and never ends; the port moves on to the next element with the same arch
-    // and appends when none matches all fields. On a full match the health-aware fold
-    // (unordered counts as not below 1.0). Otherwise the item is appended and 0 returned.
+    // and appends when none matches all fields. On a full match the health-aware merge
+    // (EquipDesc::AddToStack) and 1 returned. Otherwise the item is appended and 0 returned.
     int AddEquipmentItem(std::vector<EquipDesc>& items, EquipDesc const& desc, bool combinable)
     {
         if (combinable)
         {
             for (size_t index = 0; index < items.size(); ++index)
             {
-                EquipDesc* const match = &items[index];
-                if (match->ArchID != desc.ArchID)
+                if (!items[index].IsSameStack(desc))
                     continue;
-
-                if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                    CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
-                    continue;
-
-                if (!(match->Health < 1.0f))
-                {
-                    match->Count += desc.Count;
-                    match->Health = desc.Health;
-                }
-                else if (!(desc.Health < 1.0f))
-                {
-                    match->Count += desc.Count;
-                }
-                else
-                {
-                    // The sum stays on the x87 stack; a sum of two floats is exact in a double.
-                    double const sum = (double)match->Health + desc.Health;
-                    int const total = desc.Count + match->Count;
-                    if (!(sum < 1.0))
-                    {
-                        match->Count = total;
-                        match->Health = (float)(sum - 1.0);
-                    }
-                    else
-                    {
-                        match->Health = (float)sum;
-                        match->Count = total - 1;
-                    }
-                }
+                items[index].AddToStack(desc);
                 return 1;
             }
         }

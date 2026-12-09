@@ -174,10 +174,9 @@ public:
     unsigned char ShipHandleEquipUpdate(SpaceCommand const* command);
 
 protected:
-    // The set-target helpers SetGunTarget and CClientShipGameobj::SetTarget share: Host's object
-    // as a CEqObj (null for none), Host's IObjInspect get_id, Target's id (0 for none), and
-    // IServer::SetTarget (DAT_0067ecd0 vt+0x10) for the player's connection.
-    static CEqObj* ResolveEqObjFromHost(CClientEquippedObj* host);
+    // The set-target helpers SetGunTarget and CClientShipGameobj::SetTarget share: Host's
+    // IObjInspect get_id, Target's id (0 for none), and IServer::SetTarget (DAT_0067ecd0
+    // vt+0x10) for the player's connection.
     static unsigned HostObjectID(CClientEquippedObj* host);
     static unsigned TargetObjectID(IObjRW* target);
     static void InvokeServerSetTarget(SetTargetInfo const& info);

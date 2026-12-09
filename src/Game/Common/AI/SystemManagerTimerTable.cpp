@@ -180,7 +180,18 @@ bool SystemManagerTimerTable::IsMissileWithinEvadeAfterburnTime() const
 // ============================================================================
 void SystemManagerTimerTable::Construct()
 {
-    std::memset(this, 0, sizeof(*this));
+    // Every member starts at zero: m_BestCandidateWatcher through its constructor, the others
+    // here or in the steps below.
+    m_ObjectDB = nullptr;
+    m_Owner = nullptr;
+    m_ScannerEquipID = 0;
+    m_Targets = AITargetVector{};
+    m_Built = 0;
+    m_KeepCache = 0;
+    m_DecayRate = 0.0f;
+    m_Level = 0.0f;
+    Reserved0xDC = 0;
+    Gap0xF0 = 0;
 
     SustainedThresholdTimer* const timers = this->m_Timers;
     for (int i = 0; i < 11; ++i)
@@ -229,7 +240,6 @@ void SystemManagerTimerTable::DestroyTimerList()
 // FUN_062d2700
 SystemManagerTimerTable::~SystemManagerTimerTable()
 {
-    reinterpret_cast<BaseWatcher*>(m_BestCandidateWatcherBytes)->Set(nullptr);
     DestroyTimerList();
     ::operator delete(m_Targets.Begin);
     m_Targets.Begin = nullptr;
@@ -425,10 +435,7 @@ bool SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality()
 // ============================================================================
 void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
 {
-    BaseWatcher* const bestWatcher =
-        reinterpret_cast<BaseWatcher*>(m_BestCandidateWatcherBytes);
-
-    bestWatcher->Set(nullptr);
+    m_BestCandidateWatcher.Set(nullptr);
 
     float const NO_CANDIDATE = 3.402823466e38f;      // FLT_MAX
 
@@ -505,7 +512,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
                 {
                     bestDistance = (float)distance;
                     bestCandidateVelocity = candidate->GetVelocity();
-                    bestWatcher->Set(watched);
+                    m_BestCandidateWatcher.Set(watched);
                     found = true;
                 }
             }

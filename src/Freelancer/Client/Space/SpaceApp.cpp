@@ -672,22 +672,8 @@ namespace
 
             RefreshLoadingProgress();
 
-            // The re-make parameters -- mass 1.0f, the default
-            // dampings, system 0, type 2, flag 0, collisions on, empty name, no inertia.
+            // The re-make parameters: the defaults with the object's mass and inertia.
             PhySys::CreateParms parms;
-            parms.Mass = 1.0f;
-            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-            parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            parms.SystemID = 0;
-            parms.Type = 2;
-            parms.PhysicalUnmoveable = 0;
-            parms.EnableCollisions = 1;
-            parms.Name[0] = '\0';
-            parms.HasInertia = 0;
-            parms.Inertia = {0.0f, 0.0f, 0.0f};
-
             parms.Mass = object->GetMass();
             parms.HasInertia = 1;
 

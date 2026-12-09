@@ -303,10 +303,9 @@ CClientShipGameobj* SpawnPlayerShip()
     CObject* const obj = go->GetObject();
     CShip* const ship = ObjectCast<CShip>(obj, CObject::CLASS_SHIP);
 
-    // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume; value-initialisation
+    // The CSimple head holds its defaults, FUN_004cdc10 on the costume; value-initialisation
     // covers the rest of retail's stores.
     CShip::CreateParms parms{};
-    InitCreateParmsScratch(&parms);
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
 

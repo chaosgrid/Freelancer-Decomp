@@ -663,20 +663,6 @@ void SetPlayerLastOrientation(float const* orientation)
         g_PlayerLastOrientation[index] = orientation[index];
 }
 
-void InitCreateParmsScratch(void* parmsBytes)
-{
-    // FUN_0052e0a0 (thiscall, returns this) -- the exe's compiled CSimple::CreateParms default
-    // constructor: +0x00..+0x58 zero except HitPts +0x0c = -1.0f and the matrix diagonal
-    // +0x1c / +0x2c / +0x3c = 1.0f. No null test.
-    unsigned* words = static_cast<unsigned*>(parmsBytes);
-    for (int index = 0; index < 0x17; ++index)
-        words[index] = 0;
-    words[3] = 0xbf800000;  // -1.0f HitPts
-    words[7] = 0x3f800000;
-    words[0xb] = 0x3f800000;
-    words[0xf] = 0x3f800000;
-}
-
 bool ApplyCharacterSelectEquipFields(CharacterSet::CharacterInfo const* charInfo)
 {
     // FUN_005ab250's extract tail, after the IServer::CharacterSelect wait succeeds. The

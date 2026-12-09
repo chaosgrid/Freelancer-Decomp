@@ -1499,7 +1499,7 @@ int CClientShipGameobj::SetTarget(IObjRW* target, unsigned short subTarget, int 
     if (sourceClient == -1 || sourceClient == localID)
         local = 1;
 
-    CEqObj* eqObj = ResolveEqObjFromHost(this);
+    CEqObj* eqObj = GetEqObject();
     CShip* ship = nullptr;
     if (eqObj != nullptr &&
         IsObjectClass(eqObj, CObject::CLASS_SHIP))

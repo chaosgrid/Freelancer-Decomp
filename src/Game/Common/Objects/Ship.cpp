@@ -159,16 +159,9 @@ CShip::~CShip()
 
 void CShip::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062b2850. Default dampings kept (unlike CGuided); enableCollisions is written 1 then
-    // 0; Name = _itoa(Id, radix 24); no null test on the archetype. The bytes retail leaves
-    // unwritten are zero here.
+    // FUN_062b2850. Default dampings kept (unlike CGuided); collisions off; Name = _itoa(Id,
+    // radix 24); no null test on the archetype.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.LinearDamping = PhySys::g_DefaultLinearDamping;
-    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
     _itoa((int)GetID(), phy.Name, 0x18);
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());

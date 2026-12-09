@@ -220,28 +220,17 @@ void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups
     PushToServer(packet);
 }
 
-void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
-    CRequestEquipmentPacket* packet = nullptr;
-    if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQEQUIPMENT, &packet) != 0)
-        return;
-    RPCServerEquipHandle records;
-    const std::list<EquipDesc>::const_iterator end = equipment.end();
-    for (std::list<EquipDesc>::const_iterator it = equipment.begin(); it != end; ++it) {
+// Helpers local to this file.
+namespace {
+
+// One wire record per EquipDesc, in list order: ArchID, Count, Health (bit copy), ID and
+// Equipped, and for non-internal equipment the hardpoint with its size (strlen + 1). Mission
+// stays zero. A failed record allocation is written through, as the stores are not guarded.
+void BuildEquipRecords(const EquipDescList& list, RPCServerEquipHandle& records) {
+    const std::list<EquipDesc>::const_iterator end = list.end();
+    for (std::list<EquipDesc>::const_iterator it = list.begin(); it != end; ++it) {
         const EquipDesc& desc = *it;
-        // The null test only skips the zero stores; a failed allocation is written through,
-        // as in retail (06bd736a).
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record != nullptr) {
-            record->ArchID = 0;
-            record->Count = 0;
-            record->Health = 0.0f;
-            record->ID = 0;
-            record->Equipped = 0;
-            record->Mission = 0;
-            record->HardpointSize = 0;
-            record->Hardpoint = nullptr;
-        }
+        RPCEquipWireRecord* record = new (std::nothrow) RPCEquipWireRecord{};
         record->ArchID = desc.ArchID;
         record->Count = desc.Count;
         std::memcpy(&record->Health, &desc.Health, sizeof(record->Health));
@@ -256,6 +245,16 @@ void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sess
         }
         records.PushBack(record);
     }
+}
+
+} // namespace
+
+void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
+    CRequestEquipmentPacket* packet = nullptr;
+    if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQEQUIPMENT, &packet) != 0)
+        return;
+    RPCServerEquipHandle records;
+    BuildEquipRecords(equipment, records);
     packet->AssignEquipment(records);
     PushToServer(packet);
 }
@@ -265,37 +264,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     if (m_PacketFactory->AllocateAs(FLPACKET_CLIENT_REQCARGO, &packet) != 0)
         return;
     RPCServerEquipHandle records;
-    const std::list<EquipDesc>::const_iterator end = cargo.end();
-    for (std::list<EquipDesc>::const_iterator it = cargo.begin(); it != end; ++it) {
-        const EquipDesc& desc = *it;
-        // The null test only skips the zero stores; a failed allocation is written through,
-        // as in retail (06bd74ba).
-        RPCEquipWireRecord* record = static_cast<RPCEquipWireRecord*>(
-            ::operator new(sizeof(RPCEquipWireRecord), std::nothrow));
-        if (record != nullptr) {
-            record->ArchID = 0;
-            record->Count = 0;
-            record->Health = 0.0f;
-            record->ID = 0;
-            record->Equipped = 0;
-            record->Mission = 0;
-            record->HardpointSize = 0;
-            record->Hardpoint = nullptr;
-        }
-        record->ArchID = desc.ArchID;
-        record->Count = desc.Count;
-        std::memcpy(&record->Health, &desc.Health, sizeof(record->Health));
-        record->ID = desc.ID;
-        record->Equipped = desc.Equipped;
-        if (!desc.IsInternal()) {
-            const unsigned int length = (unsigned int)std::strlen(desc.Hardpoint.Value) + 1;
-            record->HardpointSize = (unsigned short)length;
-            record->Hardpoint = static_cast<char*>(
-                ::operator new(record->HardpointSize, std::nothrow));
-            std::strcpy(record->Hardpoint, desc.Hardpoint.Value);
-        }
-        records.PushBack(record);
-    }
+    BuildEquipRecords(cargo, records);
     packet->AssignEquipment(records);
     PushToServer(packet);
 }

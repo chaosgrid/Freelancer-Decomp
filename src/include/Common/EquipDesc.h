@@ -85,7 +85,14 @@ struct COMMON_API EquipDesc
     // FSTP double).
     double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
-    unsigned short Cached;          // +0x00
+    // True when `other` stacks onto this entry: same archetype, mission flag, owner and
+    // hardpoint (DACOM stricmp).
+    bool IsSameStack(EquipDesc const& other) const;
+    // Adds `added` to this stack with the health-aware merge of the add_equipment_item
+    // functions.
+    void AddToStack(EquipDesc const& added);
+
+    unsigned short Cached;         // +0x00
     unsigned short ID;              // +0x02
     unsigned ArchID;                // +0x04
     CacheString Hardpoint;          // +0x08

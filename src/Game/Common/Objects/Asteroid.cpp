@@ -60,26 +60,18 @@ void CAsteroid::Init(CreateParms const& parms)
 
 void CAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
-    // FUN_062a2930. Retail's dead first pass of default dampings is skipped. Velocity and
-    // AngularVelocity are never applied, as in retail.
+    // FUN_062a2930. Velocity and AngularVelocity are never applied, as in retail.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
     phy.Mass = 1000.0f;
     phy.LinearDamping = 1000000.0f;
     phy.AngularDamping.x = 1000000.0f;
     phy.AngularDamping.y = 1000000.0f;
     phy.AngularDamping.z = 1000000.0f;
     phy.SystemID = m_SystemID;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
     phy.PhysicalUnmoveable = 1;
-    phy.EnableCollisions = 1;
-    // Retail's sprintf of "Asteroid" into the 8-byte Name writes its NUL into hasInertia
-    // (+0x26), which is zeroed next anyway; 8 raw bytes give the same content without UB.
+    // Retail's sprintf of "Asteroid" into the 8-byte Name writes its NUL into HasInertia,
+    // which it zeroes next; 8 raw bytes give the same content without UB.
     memcpy(phy.Name, "Asteroid", 8);
-    phy.HasInertia = 0;
-    phy.Inertia.x = 0.0f;
-    phy.Inertia.y = 0.0f;
-    phy.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(this, phy);
 }
 
@@ -167,23 +159,14 @@ void CDynamicAsteroid::Init(CreateParms const& parms)
 
 void CDynamicAsteroid::InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID)
 {
-    // FUN_062a2a90. As CAsteroid::init_physics: dead first pass skipped, velocities never applied.
+    // FUN_062a2a90. As CAsteroid::init_physics: velocities never applied.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.Mass = 1.0f;
     phy.LinearDamping = 0.00001f;
     phy.AngularDamping.x = 0.0f;
     phy.AngularDamping.y = 0.0f;
     phy.AngularDamping.z = 0.0f;
     phy.SystemID = systemID;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.PhysicalUnmoveable = 0;
-    phy.EnableCollisions = 1;
     strcpy(phy.Name, "DynAst");
-    phy.HasInertia = 0;
-    phy.Inertia.x = 0.0f;
-    phy.Inertia.y = 0.0f;
-    phy.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(this, phy);
 }
 

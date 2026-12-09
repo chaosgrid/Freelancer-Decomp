@@ -304,19 +304,6 @@ void CAction_Explode::Shatter()
         if (piece->BodyPtr == nullptr)
         {
             PhySys::CreateParms parms;
-            std::memset(&parms, 0, sizeof(parms));
-            parms.Mass = 1.0f;
-            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-            parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-            parms.SystemID = 0;
-            parms.Type = 2;
-            parms.PhysicalUnmoveable = 0;
-            parms.EnableCollisions = 1;
-            parms.HasInertia = 0;
-            parms.Inertia = {0.0f, 0.0f, 0.0f};
-            parms.Name[0] = '\0';
             Vector massCenter;
             parms.Mass = piece->GetPhysicalRadiusR(massCenter) * PIECE_MASS_PER_RADIUS;
             parms.SystemID = StarSysGetActiveSystemID();
@@ -437,13 +424,6 @@ void CAction_Explode::CollectChildPieces(long instance, int maxPieces,
         if (owner->PhysicsControlMode == 2)
         {
             PhySys::DetachParms parms;
-            std::memset(&parms, 0, sizeof(parms));
-            parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-            parms.AngularDamping = PhySys::g_DefaultAngularDamping;
-            parms.Mass = 1.0f;
-            parms.HasInertia = 0;
-            parms.Inertia = {0.0f, 0.0f, 0.0f};
-            parms.Name[0] = '\0';
             Vector center;
             parms.Mass = owner->GetPhysicalRadiusR(center) * PIECE_MASS_PER_RADIUS;
             PhySys::Detach(owner, parms);

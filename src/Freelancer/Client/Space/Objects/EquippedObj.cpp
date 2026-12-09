@@ -617,16 +617,6 @@ int CClientEquippedObj::ScanCargo(IObjRW* scanned, EquipDescVector& outCargo) co
     return result;
 }
 
-CEqObj* CClientEquippedObj::ResolveEqObjFromHost(CClientEquippedObj* host)
-{
-    if (host == nullptr || host->m_Object == nullptr)
-        return nullptr;
-    CObject* obj = host->m_Object;
-    if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-        return nullptr;
-    return static_cast<CEqObj*>(obj);
-}
-
 unsigned CClientEquippedObj::HostObjectID(CClientEquippedObj* host)
 {
     // The host's IObjInspect get_id, nothing else.
@@ -679,7 +669,7 @@ unsigned char CClientEquippedObj::HandleEquipMsg(SpaceCommand const* command)
 
     // ActivateEquip arm, cases 0..4 (all return 0). FindByID is called with no test of the
     // class & 0x103 narrowing's result.
-    CEqObj* ship = ResolveEqObjFromHost(this);
+    CEqObj* ship = GetEqObject();
 
     CEquip* equip = ship->GetEquipManager().FindByID(command->EquipID);
     if (equip == nullptr || equip->IsDestroyed())

@@ -369,10 +369,8 @@ private:
     SystemManagerTimerListNode* m_ListHeadNode; // +0xE0: heap-allocated (operator_new(0x10)) empty
                                     // self-referential 2-pointer circular-list sentinel
     int m_ListCount;                 // +0xE4 = 0
-    // +0xE8: a BaseWatcher (FUN_062e6d40 calls set / set_pointer on it) holding the
-    // current best missile-reaction candidate. Raw bytes so
-    // SystemManagerTimerTable::Construct's whole-struct memset stays valid.
-    unsigned char m_BestCandidateWatcherBytes[0x08]; // +0xE8..+0xF0
+    // +0xE8: the current best missile-reaction candidate (UpdateCandidateScan sets it).
+    BaseWatcher m_BestCandidateWatcher;
     int Gap0xF0;                   // +0xF0 genuine gap, never written by the ctor
     float m_BestValueSoFar;          // +0xF4 = FLT_MAX sentinel
 
@@ -388,13 +386,14 @@ public:
     SystemManager* GetOwner() const { return m_Owner; }
     void SetKeepCache(unsigned char value) { m_KeepCache = value; }
     SustainedThresholdTimer const* GetTimers() const { return m_Timers; }
-    unsigned char const* GetBestCandidateWatcherBytes() const { return m_BestCandidateWatcherBytes; }
+    // The watched best candidate, or null.
+    IObjRW* GetBestCandidate() const { return WatchedObject(m_BestCandidateWatcher); }
     float GetBestValueSoFar() const { return m_BestValueSoFar; }
 
     // FUN_062d2700, the table's out-of-line destructor (reached from the SystemManager
-    // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Clears the +0xE8
-    // watcher, tears down the candidate list (nodes, sentinel, +0xE0 / +0xE4), then frees
-    // the Targets buffer and zeroes its pointers.
+    // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Tears down the
+    // candidate list (nodes, sentinel, +0xE0 / +0xE4), then frees the Targets buffer and
+    // zeroes its pointers; the best-candidate watcher unlinks itself as a member afterwards.
     ~SystemManagerTimerTable();
 
     // The Active byte of Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
@@ -586,8 +585,8 @@ static_assert(offsetof(SystemManagerTimerTable, m_DecayRate) == 0x20, "SystemMan
 static_assert(offsetof(SystemManagerTimerTable, m_Level) == 0x24, "SystemManagerTimerTable+0x24 Level");
 static_assert(offsetof(SystemManagerTimerTable, m_Timers) == 0x28, "SystemManagerTimerTable+0x28 Timers");
 static_assert(offsetof(SystemManagerTimerTable, m_ListHeadNode) == 0xE0, "SystemManagerTimerTable+0xE0 ListHeadNode");
-static_assert(offsetof(SystemManagerTimerTable, m_BestCandidateWatcherBytes) == 0xE8,
-    "SystemManagerTimerTable+0xE8 BestCandidateWatcher (a real BaseWatcher)");
+static_assert(offsetof(SystemManagerTimerTable, m_BestCandidateWatcher) == 0xE8,
+    "SystemManagerTimerTable+0xE8 BestCandidateWatcher");
 static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "SystemManagerTimerTable+0xF4 BestValueSoFar");
 };
 

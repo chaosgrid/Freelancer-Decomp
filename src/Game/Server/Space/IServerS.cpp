@@ -110,22 +110,8 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     msg25.SystemID = sys->GetSystemInfo()->NicknameID;
     Server_ControllerDispatch(0, pub::Controller::Message::SHIP_LEFT_SYSTEM, &msg25);
 
-    // The transit CreateParms. The bytes retail never writes (+0x1f .. +0x25, +0x27) are
-    // stack contents there; the port zero-initialises them.
-    PhySys::CreateParms parms = {};
-    parms.Mass = 1.0f;                                                 // 0x3f800000
-    parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-    parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.SystemID = 0;                                                // +0x14
-    parms.Type = 2;                                                    // +0x18
-    parms.PhysicalUnmoveable = 0;
-    parms.EnableCollisions = 1;
-    parms.Name[0] = '\0';                                              // +0x1e
-    parms.HasInertia = 0;                                             // +0x26
-    parms.Inertia = {0.0f, 0.0f, 0.0f};
-
+    // The transit CreateParms, the defaults; RemoveShip fills it from the body.
+    PhySys::CreateParms parms;
     sys->RemoveShip(obj, &parms);
     sys->PlayerSwitchedOut(sessionID, destSystemID);
     destSys->AddPlayer(sessionID);

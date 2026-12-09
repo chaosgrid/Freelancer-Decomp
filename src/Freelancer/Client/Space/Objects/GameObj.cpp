@@ -256,6 +256,11 @@ unsigned int const CClientGameobj::GetID() const
     return static_cast<CSimple const*>(obj)->GetID();
 }
 
+CEqObj* CClientGameobj::GetEqObject() const
+{
+    return ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ);
+}
+
 bool CClientGameobj::IsExploding() const
 {
     // LAB_00524e20

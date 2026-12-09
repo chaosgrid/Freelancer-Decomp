@@ -344,11 +344,8 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // FUN_062b7780. Velocity is never read.
     (void)velocity;
 
-    // Retail's seeded defaults are all overwritten below or zero; the port zeroes the bytes
-    // retail leaves uninitialised. Name is radix 24.
+    // The dampings, mass and type of the defaults are all overwritten below. Name is radix 24.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.EnableCollisions = 1;
     _itoa((int)GetID(), phy.Name, 0x18);
 
     // Zero, negative or unordered spin makes the solar static.

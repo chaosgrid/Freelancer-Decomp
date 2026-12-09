@@ -204,11 +204,10 @@ bool CGuided::SeekerCanSee(Vector const& pos) const
 void CGuided::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // FUN_062acf00. Mass from the archetype (no null test), both dampings 0, Name =
-    // _itoa(OwnerId, radix 24). The bytes retail leaves unwritten are zero here.
+    // _itoa(OwnerId, radix 24).
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.EnableCollisions = 1;
+    phy.LinearDamping = 0.0f;
+    phy.AngularDamping = {0.0f, 0.0f, 0.0f};
     _itoa((int)GetOwner(), phy.Name, 0x18);
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());

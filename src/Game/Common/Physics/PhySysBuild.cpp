@@ -496,17 +496,7 @@ namespace
                 if (childObject->BodyPtr != nullptr)
                     childObject->CollisionStateMgr->EnableCollisions(false, true);
 
-                // Retail leaves the unread bytes of the defaults unwritten; the port zeroes
-                // them.
-                PhySys::DetachParms defaults = {};
-                defaults.LinearDamping = PhySys::g_DefaultLinearDamping;
-                defaults.AngularDamping = PhySys::g_DefaultAngularDamping;
-                defaults.Name[0] = 0;
-                defaults.Mass = 1.0f;
-                defaults.HasInertia = 0;
-                defaults.Inertia.x = 0.0f;
-                defaults.Inertia.y = 0.0f;
-                defaults.Inertia.z = 0.0f;
+                PhySys::DetachParms defaults;
                 PhySys_DetachBody(childObject, defaults);
 
                 PhySys_DisableCollisionsAndDetachSubtree(childID, childObject, saveList);

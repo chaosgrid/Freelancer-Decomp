@@ -206,16 +206,6 @@ bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
 namespace
 {
 
-    CEqObj* ResolveEqObjFromHost(CClientGameobj* host)
-    {
-        if (host == nullptr || host->GetObject() == nullptr)
-            return nullptr;
-        CObject* obj = host->GetObject();
-        if (!IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
-            return nullptr;
-        return static_cast<CEqObj*>(obj);
-    }
-
     // The light equipment's client wrapper: operator new(0x20) in the factory FUN_00533160,
     // constructor FUN_00531b40, vtable PTR_FUN_005de14c {notify FUN_00531c20, scalar deleting
     // dtor FUN_005323a0 (body FUN_005323c0), FUN_00532000}. Its base (vtable PTR_FUN_005de13c,
@@ -2982,7 +2972,7 @@ namespace
         // The fuse block of FUN_00533e10: the hit-point threshold walks that ignite fuses, and
         // Fuse::Load on each prototype. The host's object narrowed by 0x103 (null otherwise, then
         // read anyway); its root fuse list at archetype +0x78.
-        CObject* const obj = ResolveEqObjFromHost(host);
+        CObject* const obj = host->GetEqObject();
         Archetype::CEqObjArchetype const* const eqArch =
             static_cast<Archetype::CEqObjArchetype const*>(obj->GetArchetype());
         if (eqArch->Fuses != nullptr)
@@ -3069,7 +3059,7 @@ void CClientGameobj::ClearEquipFX()
 void CClientGameobj::CreateEquipFX(unsigned short equipID)
 {
     // FUN_00533160 — full type switch.
-    CEqObj* eq = ResolveEqObjFromHost(this);
+    CEqObj* eq = GetEqObject();
     if (eq == nullptr)
         return;
     CEquip* equip = eq->GetEquipManager().FindByID(equipID);
@@ -3121,7 +3111,7 @@ void CClientGameobj::RebuildEquipFX()
     ClearEquipFX();
     // Each step narrows the object by 0x103 again (null otherwise) and traverses its equipment
     // without a test.
-    CEqObj* eq = ResolveEqObjFromHost(this);
+    CEqObj* eq = GetEqObject();
     EquipTraverser walk;
     CEquip* equip = eq->GetEquipManager().Traverse(walk);
     while (equip != nullptr)
@@ -3239,7 +3229,7 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
     // FUN_00533100 (on the EquippedObj). Retail uses the narrowed object untested (0053312d) and
     // then the EquippedObj's wrapper list at +0xb8, which only ships and solars have; the port
     // answers no wrapper for any other gameobj.
-    CEqObj* const eq = ResolveEqObjFromHost(this);
+    CEqObj* const eq = GetEqObject();
     if (eq == nullptr)
         return nullptr;
     CEquip const* const equip = eq->GetEquipManager().FindByID(equipID);

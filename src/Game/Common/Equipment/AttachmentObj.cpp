@@ -311,9 +311,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         IEngineInstance* const debrisInstance = debris;
         DALib::g_Engine->SetInstanceTransform(inst, debrisInstance);
 
-        // Retail stores the CreateParms defaults and then overwrites them: what reaches
-        // BuildIVP_Real is ZERO linear and angular damping (verified in the raw bytes), radix
-        // 0x18 for the name.
+        // The defaults with ZERO linear and angular damping, radix 0x18 for the name.
         PhySys::CreateParms parms;
         parms.Mass = equip->EquipArch()->Mass;
         parms.LinearDamping = 0.0f;
@@ -321,15 +319,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.AngularDamping.y = 0.0f;
         parms.AngularDamping.z = 0.0f;
         parms.SystemID = parentObj->PhysicsSystemID;
-        parms.Type = 2;
-        parms.PhysicalUnmoveable = 0;
-        parms.EnableCollisions = 1;
-        parms.Name[0] = '\0';
         _itoa((int)equip->GetOwner()->GetID(), parms.Name, 0x18);
-        parms.HasInertia = 0;
-        parms.Inertia.x = 0.0f;
-        parms.Inertia.y = 0.0f;
-        parms.Inertia.z = 0.0f;
         if (equip->EquipArch()->HasRotationInertia)
         {
             parms.HasInertia = 1;
@@ -448,21 +438,9 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
 
     // Collisions start off (enabled after Attach below).
     PhySys::CreateParms parms;
-    parms.Mass = 1.0f;
-    parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-    parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
     parms.SystemID = parentObj->PhysicsSystemID;
-    parms.Type = 2;
-    parms.PhysicalUnmoveable = 0;
     parms.EnableCollisions = 0;
-    parms.Name[0] = '\0';
     _itoa((int)parentObj->GetID(), parms.Name, 0x18);
-    parms.HasInertia = 0;
-    parms.Inertia.x = 0.0f;
-    parms.Inertia.y = 0.0f;
-    parms.Inertia.z = 0.0f;
     PhySys::BuildIVPReal(m_EquipObject, parms);
 
     if (m_EquipObject->BodyPtr != nullptr)
@@ -488,14 +466,7 @@ CObject* CPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
     {
         Archetype::CEquipmentArchetype* arch = equip->GetArch();
         PhySys::DetachParms parms;
-        parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-        parms.AngularDamping = PhySys::g_DefaultAngularDamping;
-        parms.Name[0] = '\0';
         parms.Mass = arch->Mass;
-        parms.HasInertia = 0;
-        parms.Inertia.x = 0.0f;
-        parms.Inertia.y = 0.0f;
-        parms.Inertia.z = 0.0f;
         if (arch->HasRotationInertia)
         {
             parms.HasInertia = 1;

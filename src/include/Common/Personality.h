@@ -62,7 +62,7 @@ public:
         float   EvadeDodgeCorkscrewTurnThrottle;         // +0x3C  0.15
         float   EvadeDodgeCorkscrewRollThrottle;         // +0x40  1.0
         uint8_t EvadeDodgeCorkscrewRollFlipDirection;   // +0x44  0
-        // +0x45..+0x47 alignment padding: the ctor never writes it, operator= copies it.
+        // +0x45..+0x47 alignment padding: the ctor never writes it.
         float   EvadeDodgeDirectionWeightLeft;           // +0x48  0.0
         float   EvadeDodgeDirectionWeightRight;          // +0x4C  0.0
         float   EvadeDodgeDirectionWeightUp;             // +0x50  0.0
@@ -352,7 +352,7 @@ public:
         float    BreakFormationMissileReactionTime;         // +0x18  0.0
         float    BreakApartFormationMissileReactionTime;    // +0x1C  4.0
         // The bytes between the uint8_t fields and the next float are alignment
-        // padding: the ctor never writes them, operator= copies them.
+        // padding: the ctor never writes them.
         uint8_t  BreakApartFormationOnBuzzHeadToward;      // +0x20  0
         float    BreakFormationOnBuzzHeadTowardTime;        // +0x24  4.0
         uint8_t  RegroupFormationOnBuzzHeadToward;         // +0x28  0

@@ -40,11 +40,9 @@ bool SpawnWorldSolarFromObjectSection(INIReader& reader)
     INIReader::State sectionStart;
     reader.GetState(sectionStart);
 
-    // Built in retail's order (FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume).
-    // Value-initialisation zeroes what retail leaves unwritten (+0x74..+0x90); ReadObj fills
-    // the rest.
+    // The CSimple head holds its defaults; FUN_004cdc10 on the costume follows. Value-
+    // initialisation zeroes what retail leaves unwritten (+0x74..+0x90); ReadObj fills the rest.
     CSolar::CreateParms parms{};
-    InitCreateParmsScratch(&parms);
     parms.DockingBaseID = 0;
     parms.VibeID = 0xffffffff;
     parms.SpaceCostume.PartIDs[0] = 0;

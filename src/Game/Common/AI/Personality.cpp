@@ -9,7 +9,6 @@
 #include "Common/IObjInspectImpl.h" // BehaviorTypes::get_behavior_id
 #include <windows.h> // OutputDebugStringA
 #include <cstdio>    // snprintf
-#include <cstring>   // memcpy
 
 namespace pub { namespace AI {
 
@@ -30,7 +29,7 @@ GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 // ============================================================================
 
 // The default values are retail's default ctors (per-struct addresses in PubAI.h);
-// operator= is a raw copy, as retail's dword-copy loops (all plain data, no pointers).
+// operator= copies member by member (all plain data, no pointers).
 
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
     : EvadeActivateRange(500.0f)
@@ -58,11 +57,7 @@ Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
 {
 }
 
-Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& other) = default;
 
 Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
     : EvadeBreakTime(3.0f)
@@ -83,11 +78,7 @@ Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
 {
 }
 
-Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& other) = default;
 
 Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
     : BuzzMaxTimeToHeadAway(4.0f)
@@ -117,11 +108,7 @@ Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
 {
 }
 
-Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& other) = default;
 
 Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
     : BuzzPassByStyleWeightStraightBy(0.0f)
@@ -140,11 +127,7 @@ Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
 {
 }
 
-Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& other) = default;
 
 Personality::TrailUseStruct::TrailUseStruct()
     : TrailLockConeAngle(0.5235987901687622f)
@@ -157,11 +140,7 @@ Personality::TrailUseStruct::TrailUseStruct()
 {
 }
 
-Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& other) = default;
 
 Personality::StrafeUseStruct::StrafeUseStruct()
     : StrafeRunAwayDistance(150.0f)
@@ -170,11 +149,7 @@ Personality::StrafeUseStruct::StrafeUseStruct()
 {
 }
 
-Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& other) = default;
 
 Personality::EngineKillUseStruct::EngineKillUseStruct()
     : EngineKillSearchTime(6.0f)
@@ -185,11 +160,7 @@ Personality::EngineKillUseStruct::EngineKillUseStruct()
 {
 }
 
-Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& other) = default;
 
 Personality::RepairUseStruct::RepairUseStruct()
     : UseShieldRepairPreDelay(2.0f)
@@ -201,17 +172,8 @@ Personality::RepairUseStruct::RepairUseStruct()
 {
 }
 
-Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other)
-{
-    // FUN_06263b40 (ICF-shared with MarshalBuffer::operator=), no self test.
-    UseShieldRepairPreDelay = other.UseShieldRepairPreDelay;
-    UseShieldRepairAtDamagePercent = other.UseShieldRepairAtDamagePercent;
-    UseShieldRepairPostDelay = other.UseShieldRepairPostDelay;
-    UseHullRepairPreDelay = other.UseHullRepairPreDelay;
-    UseHullRepairAtDamagePercent = other.UseHullRepairAtDamagePercent;
-    UseHullRepairPostDelay = other.UseHullRepairPostDelay;
-    return *this;
-}
+// FUN_06263b40 (ICF-shared with MarshalBuffer::operator=), no self test.
+Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other) = default;
 
 Personality::GunUseStruct::GunUseStruct()
     : GunFireStyle(FIRE_STYLE_MULTIPLE)
@@ -233,11 +195,7 @@ Personality::GunUseStruct::GunUseStruct()
 {
 }
 
-Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& other) = default;
 
 Personality::MineUseStruct::MineUseStruct()
     : MineLaunchInterval(0.0f)
@@ -246,11 +204,7 @@ Personality::MineUseStruct::MineUseStruct()
 {
 }
 
-Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& other) = default;
 
 Personality::MissileUseStruct::MissileUseStruct()
     : MissileLaunchRange(-1.0f)
@@ -265,11 +219,7 @@ Personality::MissileUseStruct::MissileUseStruct()
 {
 }
 
-Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& other) = default;
 
 Personality::DamageReactionStruct::DamageReactionStruct()
     : EvadeBreakDamageTriggerPercent(1.0f)
@@ -292,11 +242,7 @@ Personality::DamageReactionStruct::DamageReactionStruct()
 {
 }
 
-Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& other) = default;
 
 Personality::MissileReactionStruct::MissileReactionStruct()
     : EvadeBreakMissileReactionTime(0.0f)
@@ -306,11 +252,7 @@ Personality::MissileReactionStruct::MissileReactionStruct()
 {
 }
 
-Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& other) = default;
 
 Personality::CountermeasureUseStruct::CountermeasureUseStruct()
     : CountermeasureActiveTime(1.0f)
@@ -318,11 +260,7 @@ Personality::CountermeasureUseStruct::CountermeasureUseStruct()
 {
 }
 
-Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& other) = default;
 
 Personality::FormationUseStruct::FormationUseStruct()
     : ForceAttackFormationActiveTime(1.0f)
@@ -353,11 +291,7 @@ Personality::FormationUseStruct::FormationUseStruct()
 {
 }
 
-Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
 // .text:062da980. Retail writes attackPreferences[0], attackPreferences[1].ShipClass and
 // attackSubtargetOrder[0..1] only; the rest of both arrays, waitForLeaderTarget and
@@ -394,12 +328,8 @@ Personality::JobStruct::JobStruct()
     AttackSubtargetOrder[1] = ATTACK_SUBTARGET_END;
 }
 
-Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other)
-{
-    // .text:062a8890: REP MOVSD of 0x4E dwords, no self test.
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+// .text:062a8890, no self test.
+Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other) = default;
 
 // ============================================================================
 // Personality
@@ -432,11 +362,7 @@ Personality::Personality()
 // No user copy constructor: retail exports none (see PubAI.h); the implicit one is the
 // same bitwise copy.
 
-Personality& Personality::operator=(Personality const& other)
-{
-    std::memcpy(this, &other, sizeof(*this));
-    return *this;
-}
+Personality& Personality::operator=(Personality const& other) = default;
 
 float Personality::GetToughnessRatio(ToughnessType type)
 {

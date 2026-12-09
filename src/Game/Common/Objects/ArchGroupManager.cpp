@@ -137,18 +137,7 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
 
             PhySys::CreateParms phy;
             phy.Mass = simple->Mass;
-            phy.LinearDamping = PhySys::g_DefaultLinearDamping;
-            phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-            phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-            phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
             phy.SystemID = m_Owner->PhysicsSystemID;
-            phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-            phy.PhysicalUnmoveable = 0;
-            phy.EnableCollisions = 1;
-            phy.HasInertia = 0;
-            phy.Inertia.x = 0.0f;
-            phy.Inertia.y = 0.0f;
-            phy.Inertia.z = 0.0f;
             strcpy(phy.Name, PhySys::GetCollisionGroup(target));
             PhySys::BuildIVPReal(obj, phy);
             PhySys::Attach(target, obj);
@@ -206,19 +195,13 @@ void ArchGroup::Destroy()
             childPush.y = childPush.y * m_Arch->ChildImpulse;
             childPush.z = childPush.z * m_Arch->ChildImpulse;
 
-            // Retail stores the default dampings first and then overwrites them with zeros.
-            // Name is itoa(Owner->Id) in radix 0x18 (sic).
+            // The defaults with zero dampings. Name is itoa(Owner->Id) in radix 0x18 (sic).
             PhySys::DetachParms parms;
             parms.LinearDamping = 0.0f;
             parms.AngularDamping.x = 0.0f;
             parms.AngularDamping.y = 0.0f;
             parms.AngularDamping.z = 0.0f;
-            parms.Name[0] = '\0';
             parms.Mass = m_Arch->Mass;
-            parms.HasInertia = 0;
-            parms.Inertia.x = 0.0f;
-            parms.Inertia.y = 0.0f;
-            parms.Inertia.z = 0.0f;
             if (m_Arch->HasRotationInertia)
             {
                 parms.Inertia.x = m_Arch->RotationInertiaX;

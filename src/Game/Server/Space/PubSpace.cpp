@@ -1063,26 +1063,6 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
     return result;
 }
 
-// The PhySys::CreateParms that JumpIn, Relocate and Launch each build inline before a
-// system transfer. Deviation: retail leaves Name[1..7] unwritten; the port
-// zeroes the whole block first.
-static void SpaceObj_InitTransferParms(PhySys::CreateParms& parms)
-{
-    memset(&parms, 0, sizeof(parms));
-    parms.Mass = 1.0f;
-    parms.LinearDamping = PhySys::g_DefaultLinearDamping;
-    parms.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    parms.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    parms.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    parms.SystemID = 0;
-    parms.Type = 2;
-    parms.PhysicalUnmoveable = 0;
-    parms.EnableCollisions = 1;
-    parms.Name[0] = 0;
-    parms.HasInertia = 0;
-    parms.Inertia = {0.0f, 0.0f, 0.0f};
-}
-
 // SpaceObj::JumpIn -- retail .text:06cfa220 (ordinal 0x1a220, cdecl). The arrival location
 // comes from gate vtable +0x250 (Solar::ChooseSystemArrivalLocation), called on whatever
 // the gate object is. An in-transit ship goes through Server_TakeInTransit (FUN_06d00380).
@@ -1098,7 +1078,6 @@ SERVER_API int __cdecl JumpIn(const unsigned int& shipID, const unsigned int& ga
         return -3;
 
     PhySys::CreateParms parms;
-    SpaceObj_InitTransferParms(parms);
     if (shipSystem == nullptr)
         Server_TakeInTransit(shipObj, parms);
     else if (gateSystem != shipSystem)
@@ -1131,7 +1110,6 @@ SERVER_API int __cdecl Relocate(const unsigned int& objID, const unsigned int& s
         targetSystem = SysDB_LookupSystem(systemID);
 
     PhySys::CreateParms parms;
-    SpaceObj_InitTransferParms(parms);
     if (ownSystem == nullptr)
         Server_TakeInTransit(obj, parms);
     else if (targetSystem != ownSystem)
@@ -1175,7 +1153,6 @@ SERVER_API int __cdecl Launch(const unsigned int& launchObjID, const unsigned in
 
     if (dockSystem != launchSystem) {
         PhySys::CreateParms parms;
-        SpaceObj_InitTransferParms(parms);
         launchSystem->RemoveShip(shipRw, &parms);                       // FUN_06d0d000
         Vector pos;
         pos = {0.0f, 0.0f, 0.0f};

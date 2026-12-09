@@ -513,11 +513,10 @@ namespace
 
         CShip* const ship = ObjectCast<CShip>(go->GetObject(), CObject::CLASS_SHIP);
 
-        // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume. Port deviation:
+        // The CSimple head holds its defaults, FUN_004cdc10 on the costume. Port deviation:
         // retail leaves +0x74..+0x90 and +0xb8..+0xe7 as they lie; value-initialisation zeroes
         // them, and CShip::init reads neither.
         CShip::CreateParms parms{};
-        InitCreateParmsScratch(&parms);
         parms.DockingBaseID = 0;
         parms.VibeID = 0xffffffff;
         parms.SpaceCostume.PartIDs[0] = 0;

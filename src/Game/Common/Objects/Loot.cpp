@@ -74,15 +74,8 @@ void CLoot::Init(CreateParms const& parms)
 void CLoot::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
 {
     // FUN_062ac4c0. No null test on the container archetype. Name is _itoa(OwnerId, else Id,
-    // radix 24). The bytes retail leaves unwritten are zero here.
+    // radix 24).
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.LinearDamping = PhySys::g_DefaultLinearDamping;
-    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.EnableCollisions = 1;
     phy.Mass = GetArchetype()->Mass;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
     _itoa((int)((m_OwnerID != 0) ? m_OwnerID : GetID()), phy.Name, 0x18);

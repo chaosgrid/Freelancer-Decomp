@@ -79,9 +79,6 @@ void SetPlayerLastPosition(float const* position);      // FUN_004c4a30
 float const* GetPlayerLastOrientation();                // FUN_004c4a50
 void SetPlayerLastOrientation(float const* orientation); // FUN_004c4a60
 
-// Zero-init a CSimple::CreateParms-sized scratch (FUN_0052e0a0), as FUN_0054b520 does.
-void InitCreateParmsScratch(void* parmsBytes);
-
 // Apply CharacterSelect response fields (FUN_005ab250 extract tail) from one record
 // of the character list (src/include/Server/CharacterSet.h). Returns false if
 // CharInfo is null. Does NOT call IServer::CharacterSelect / wait.

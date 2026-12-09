@@ -158,6 +158,44 @@ double EquipDesc::GetCargoSpaceOccupied() const
     return (double)Count * arch->Volume;
 }
 
+bool EquipDesc::IsSameStack(EquipDesc const& other) const
+{
+    return ArchID == other.ArchID && Mission == other.Mission && Owner == other.Owner &&
+           CallDacomStricmp(Hardpoint.Value, other.Hardpoint.Value) == 0;
+}
+
+// A full-health stack (not below 1.0, which includes NaN) takes the incoming health. Two damaged
+// stacks add their healths: from 1.0 up the counts add and the health is the part above 1.0;
+// below 1.0 the two damaged units count as one.
+void EquipDesc::AddToStack(EquipDesc const& added)
+{
+    if (!(Health < 1.0f))
+    {
+        Count += added.Count;
+        Health = added.Health;
+    }
+    else if (!(added.Health < 1.0f))
+    {
+        Count += added.Count;
+    }
+    else
+    {
+        // The sum of two floats is exact in a double.
+        double const sum = (double)Health + added.Health;
+        int const total = added.Count + Count;
+        if (!(sum < 1.0))
+        {
+            Count = total;
+            Health = (float)(sum - 1.0);
+        }
+        else
+        {
+            Health = (float)sum;
+            Count = total - 1;
+        }
+    }
+}
+
 // FUN_06266310, ICF-folded with weighted_vector<unsigned int>'s default ctor.
 EquipDescVector::EquipDescVector()
     : AllocPad(0)
@@ -307,42 +345,12 @@ int EquipDescVector::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // Retail (0630a109..0630a122) restarts the scan at Begin when the first entry with the
         // archetype differs in mission flag, owner or hardpoint (DACOM stricmp), finds it again
         // and never ends; the port goes on to the next entry with the archetype and appends when
-        // none matches all three. "Not below 1.0" includes NaN.
+        // none matches all three.
         for (EquipDesc* it = Begin; it != End; ++it)
         {
-            if (it->ArchID != desc.ArchID)
+            if (!it->IsSameStack(desc))
                 continue;
-            EquipDesc* const match = it;
-            if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
-                continue;
-
-            if (!(match->Health < 1.0f))
-            {
-                // Full-health stack takes the incoming health (overwritten, not summed).
-                match->Count += desc.Count;
-                match->Health = desc.Health;
-            }
-            else if (!(desc.Health < 1.0f))
-            {
-                match->Count += desc.Count;
-            }
-            else
-            {
-                // The sum stays on the x87 stack (exact in a double).
-                double const newHealth = (double)match->Health + desc.Health;
-                const int newCount = desc.Count + match->Count;
-                if (!(newHealth < 1.0))
-                {
-                    match->Count = newCount;
-                    match->Health = (float)(newHealth - 1.0);
-                }
-                else
-                {
-                    match->Health = (float)newHealth;
-                    match->Count = newCount - 1;
-                }
-            }
+            it->AddToStack(desc);
             return 1;
         }
     }
@@ -400,37 +408,9 @@ int EquipDescList::AddEquipmentItem(EquipDesc const& desc, bool combinable)
         // appends when none matches all three.
         for (std::list<EquipDesc>::iterator it = m_Items.begin(); it != m_Items.end(); ++it)
         {
-            if (it->ArchID != desc.ArchID)
+            if (!it->IsSameStack(desc))
                 continue;
-            EquipDesc* const match = &*it;
-            if (match->Mission != desc.Mission || match->Owner != desc.Owner ||
-                CallDacomStricmp(match->Hardpoint.Value, desc.Hardpoint.Value) != 0)
-                continue;
-
-            if (!(match->Health < 1.0f))
-            {
-                match->Count += desc.Count;
-                match->Health = desc.Health;
-            }
-            else if (!(desc.Health < 1.0f))
-            {
-                match->Count += desc.Count;
-            }
-            else
-            {
-                double const newHealth = (double)desc.Health + match->Health;
-                const int newCount = desc.Count + match->Count;
-                if (!(newHealth < 1.0))
-                {
-                    match->Count = newCount;
-                    match->Health = (float)(newHealth - 1.0);
-                }
-                else
-                {
-                    match->Health = (float)newHealth;
-                    match->Count = newCount - 1;
-                }
-            }
+            it->AddToStack(desc);
             return 1;
         }
     }

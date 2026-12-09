@@ -310,6 +310,8 @@ public:
                               Vector const* velocity, EffectCompanion* companionOut);
 
     CObject* GetObject() const { return m_Object; }
+    // The object as a CEqObj; null when there is no object or it is not an EqObj.
+    CEqObj* GetEqObject() const;
 
     CClientGameobj* GetListNext() const { return m_ListNext; }
     void SetListNext(CClientGameobj* value) { m_ListNext = value; }

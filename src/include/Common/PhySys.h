@@ -159,26 +159,29 @@ namespace PhySys
     // ---- CreateParms ----
     // CShip::init_physics stack -> BuildIVP_Real. 13 dwords (copy loop at 0x06288970).
     // Retail size 0x34.
+    // A default-constructed record holds the values every builder starts from: mass 1, the
+    // INI default dampings, system 0, merged child parts, movable, collisions on, empty name,
+    // no inertia. The dampings are read from the globals at construction.
     struct CreateParms
     {
-        float Mass;                  // +0x00  arch Root+0x20
-        float LinearDamping;         // +0x04  DEFAULT_LINEAR_DAMPING
-        Vector AngularDamping;       // +0x08
+        float Mass = 1.0f;           // +0x00  arch Root+0x20
+        float LinearDamping = g_DefaultLinearDamping;     // +0x04  DEFAULT_LINEAR_DAMPING
+        Vector AngularDamping = g_DefaultAngularDamping;  // +0x08
         // +0x14: the star-system id. BuildIVP_Sphere and ReMakePhysicalR copy it straight onto
         // CObject+0x50 (.text:06289471 / 0628a681, `MOV EDX,[EBP+0x14]` then `MOV [EDI+0x50],EDX`
         // right after the BodyPtr store at +0x54), and CObject+0x50 is then handed to
         // PhySys::GetCurrentTime(unsigned) at .text:0627e261 as the key into the systems map
         // DAT_063fc098 -- the same unsigned key PhySys::Startup(unsigned) and
         // Update(unsigned,float) take.
-        unsigned SystemID;           // +0x14
+        unsigned SystemID = 0;       // +0x14
 
-        int Type;                    // +0x18  AnimTechnique for the child parts (CShip: merged)
+        int Type = ANIM_TECHNIQUE_MERGED; // +0x18  AnimTechnique for the child parts
 
-        unsigned char PhysicalUnmoveable;       // +0x1c
-        unsigned char EnableCollisions; // +0x1d  BuildIVP_Real reads this
-        char Name[8];                // +0x1e  itoa(object id)
-        unsigned char HasInertia;   // +0x26  Root+0x38
-        Vector Inertia;              // +0x28  Root+0x2c..+0x34
+        unsigned char PhysicalUnmoveable = 0;   // +0x1c
+        unsigned char EnableCollisions = 1; // +0x1d  BuildIVP_Real reads this
+        char Name[8] = {};           // +0x1e  itoa(object id)
+        unsigned char HasInertia = 0; // +0x26  Root+0x38
+        Vector Inertia{0.0f, 0.0f, 0.0f}; // +0x28  Root+0x2c..+0x34
     };
 
     // ---- DetachParms ----
@@ -193,15 +196,16 @@ namespace PhySys
     // helper CreatePhantom calls on PhantomParms+0x06); +0x18 (06284837); the +0x1c flag
     // gating +0x20..+0x28 (0628483e..06284846); +0x00..+0x0c (06284882..062848a8). The same
     // tail as CreateParms (+0x1e name, +0x26 flag, +0x28 Vector), so the names follow it.
-    // The bytes +0x11..+0x17 and +0x1d..+0x1f are never written by either builder.
+    // A default-constructed record holds these builder values (dampings read from the globals
+    // at construction, empty name, mass 1, no inertia).
     struct DetachParms
     {
-        float LinearDamping;         // +0x00
-        Vector AngularDamping;       // +0x04
-        char Name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
-        float Mass;                  // +0x18
-        unsigned char HasInertia;   // +0x1c
-        Vector Inertia;              // +0x20
+        float LinearDamping = g_DefaultLinearDamping;     // +0x00
+        Vector AngularDamping = g_DefaultAngularDamping;  // +0x04
+        char Name[8] = {};           // +0x10  NUL-terminated
+        float Mass = 1.0f;           // +0x18
+        unsigned char HasInertia = 0; // +0x1c
+        Vector Inertia{0.0f, 0.0f, 0.0f}; // +0x20
     };
 
     // ---- CObjectCB ----

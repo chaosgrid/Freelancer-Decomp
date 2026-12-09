@@ -484,9 +484,9 @@ int CEvadeBehavior::OnUpdate()
 
     case EVADE_MODE_MISSILE:
     {
-        // The missile the timer table tracks (Timers+0xe8, Sys+0x11c); the dodge mode comes from
+        // The missile the timer table tracks; the dodge mode comes from
         // the Personality::MissileReaction range it falls inside.
-        void* const missileRaw = *reinterpret_cast<void* const*>(sys->Timers.GetBestCandidateWatcherBytes());
+        IObjRW* const missile = sys->Timers.GetBestCandidate();
         DodgeMissileMode mode;
         if (sys->Timers.IsMissileWithinEvadeBreakTime())        // FUN_062e8910
             mode = DODGE_MISSILE_BREAK;
@@ -499,7 +499,7 @@ int CEvadeBehavior::OnUpdate()
             m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;
             return BEHAVIOR_UPDATE_RUNNING;
         }
-        m_DodgeMissile.SetWatchObject(ObjRwFromWatchable(missileRaw));    // FUN_062d9ae0
+        m_DodgeMissile.SetWatchObject(missile);    // FUN_062d9ae0
         m_DodgeMissile.SetMode(mode);                                 // .text:0631d950
         m_DodgeMissile.Update(m_DeltaTime);
         m_UpdateResult = BEHAVIOR_UPDATE_RUNNING;

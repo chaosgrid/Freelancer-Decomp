@@ -659,7 +659,6 @@ VisEffectArch* FindVisEffectByNickname(char const* nickname)
 // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).
 void BeamEffectArch::InitDefaults()
 {
-    memset(this, 0, sizeof(*this));
     Nickname = nullptr;
     SegmentMode = 0;
     UVModeV = 0;

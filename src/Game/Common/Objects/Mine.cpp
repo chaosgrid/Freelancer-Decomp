@@ -33,12 +33,6 @@ void CMine::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     // FUN_062aca30. Name is _itoa(OwnerId, radix 24). No null test on the archetype and no
     // zero test on the mass.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.EnableCollisions = 1;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
     Archetype::CMineArchetype const* const arch = Minearch();
@@ -86,12 +80,6 @@ void CCounterMeasure::InitPhysics(Vector const& velocity, Vector const& angularV
 {
     // FUN_062a85a0. The same body as CMine::init_physics.
     PhySys::CreateParms phy;
-    memset(&phy, 0, sizeof(phy));
-    phy.AngularDamping.x = PhySys::g_DefaultAngularDamping.x;
-    phy.AngularDamping.y = PhySys::g_DefaultAngularDamping.y;
-    phy.AngularDamping.z = PhySys::g_DefaultAngularDamping.z;
-    phy.Type = PhySys::ANIM_TECHNIQUE_MERGED;
-    phy.EnableCollisions = 1;
     _itoa((int)GetOwner(), phy.Name, 0x18);
 
     Archetype::CCounterMeasureArchetype const* const arch = CountermeasureArch();

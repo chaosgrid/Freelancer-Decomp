@@ -277,18 +277,28 @@ bool ThornUserPropLess::operator()(const std::string& left, const std::string& r
     return left.size() < right.size();
 }
 
+// Every member from m_Snap on starts at zero (value-initialised), apart from the ones set here.
 CThornEntity::CThornEntity()
-    : m_NameStorage(std::in_place), m_TemplateStorage(std::in_place), m_UserProps(std::in_place)
+    : m_NameStorage(std::in_place), m_TemplateStorage(std::in_place), m_UserProps(std::in_place),
+      m_Snap(), m_LoadPos(), m_LoadOrient(), m_ParentCsys(), m_BindState(), m_Bound(),
+      m_BoundControlType(-1), m_GeoControl(), m_CameraControl(), m_CompoundControl(),
+      m_IkControl(), m_LightControl(), m_D3DLightControl(), m_SoundControl(),
+      m_UserEventControl(), m_SubtitleControl(), m_FogControl(), m_ReverbControl(),
+      m_PsysControl(), m_MotionPath(), m_ParsedMotionPathDescObject(), m_MotionPathBoundObject(),
+      m_MotionPathDescriptorOwner(false), m_MotionPathConstructionComplete(false),
+      m_ScriptControl(), m_DescriptorOwnerType(), m_CameraRuntimeProps(), m_FloorHeight(),
+      m_LightMask(), m_LightOn(), m_LightInfinite(), m_LightType(), m_LightColor(),
+      m_LightDiffuse(), m_LightSpecular(), m_LightAmbient(), m_LightDirection(), m_LightRange(),
+      m_LightCutoff(), m_LightTheta(), m_LightAtten(), m_LightRuntimeState(),
+      m_LightStateInitialized(), m_LightEntityDescriptor(), m_Audio(), m_AudioMask(),
+      m_PsysRuntimeSparam(), m_PathType(), m_PathTypeCapacity(), m_MotionPathBoundType(),
+      m_PathData(), m_SceneAmbient(), m_LiveSceneBlob(), m_UpAxisSink(), m_FrontAxisSink()
 {
-    std::memset(&m_Snap, 0, sizeof(CThornEntity) - offsetof(CThornEntity, m_Snap));
-    m_MotionPathDescriptorOwner = false;
-    m_MotionPathConstructionComplete = false;
     MatrixSetIdentity(m_Snap.Orient);
     m_Snap.Camera.Fovh = 60.0f;
     m_Snap.Camera.NearPlane = 0.1f;
     m_Snap.Camera.FarPlane = 100000.0f;
     m_Snap.Camera.Aspect = 4.0f / 3.0f;
-    m_BoundControlType = -1;
     InitializeLightEntityPortState();
 }
 
