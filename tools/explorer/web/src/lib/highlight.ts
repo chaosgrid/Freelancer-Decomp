@@ -1,8 +1,70 @@
-import type { HighlighterCore, ThemedToken } from 'shiki/core';
+import type { HighlighterCore, ThemedToken, ThemeRegistration } from 'shiki/core';
 import type { Theme } from './theme';
 import { symbolHref } from './router';
 
 let highlighterPromise: Promise<HighlighterCore> | null = null;
+
+const v = (name: string) => `var(--syn-${name})`;
+
+// One theme for both colour schemes: token colours are the --syn-* theme variables in app.css
+// (keywords amber, types cyan, comments muted), so the code follows the light/dark switch.
+const EXPLORER_THEME: ThemeRegistration = {
+  name: 'fl-explorer',
+  type: 'dark',
+  colors: {
+    'editor.foreground': v('fg'),
+    'editor.background': 'var(--bg-code)',
+  },
+  tokenColors: [
+    { scope: ['comment', 'punctuation.definition.comment'], settings: { foreground: v('comment') } },
+    {
+      scope: ['string', 'string.quoted', 'constant.character', 'punctuation.definition.string'],
+      settings: { foreground: v('string') },
+    },
+    { scope: ['constant.numeric'], settings: { foreground: v('number') } },
+    {
+      scope: [
+        'keyword',
+        'storage.type',
+        'storage.modifier',
+        'constant.language',
+        'variable.language.this',
+        'keyword.operator.cast',
+        'keyword.operator.new',
+        'keyword.operator.delete',
+        'keyword.operator.sizeof',
+        'keyword.operator.alignof',
+        'keyword.operator.typeid',
+        'keyword.operator.wordlike',
+      ],
+      settings: { foreground: v('keyword') },
+    },
+    {
+      scope: ['keyword.control.directive', 'punctuation.definition.directive', 'meta.preprocessor'],
+      settings: { foreground: v('preproc') },
+    },
+    {
+      scope: ['meta.preprocessor.include string', 'string.quoted.other.lt-gt.include'],
+      settings: { foreground: v('string') },
+    },
+    {
+      scope: [
+        'entity.name.type',
+        'entity.name.class',
+        'entity.name.scope-resolution',
+        'entity.other.inherited-class',
+        'support.type',
+        'support.class',
+        'storage.type.user-defined',
+      ],
+      settings: { foreground: v('type') },
+    },
+    {
+      scope: ['keyword.operator', 'punctuation', 'entity.name.function', 'variable', 'meta.preprocessor.macro entity.name.function'],
+      settings: { foreground: v('fg') },
+    },
+  ],
+};
 
 function getHighlighter(): Promise<HighlighterCore> {
   if (!highlighterPromise) {
@@ -10,11 +72,9 @@ function getHighlighter(): Promise<HighlighterCore> {
       import('shiki/core'),
       import('shiki/engine/javascript'),
       import('shiki/langs/cpp.mjs'),
-      import('shiki/themes/github-dark.mjs'),
-      import('shiki/themes/github-light.mjs'),
-    ]).then(([core, engine, cppLang, githubDark, githubLight]) =>
+    ]).then(([core, engine, cppLang]) =>
       core.createHighlighterCore({
-        themes: [githubLight.default, githubDark.default],
+        themes: [EXPLORER_THEME],
         langs: [cppLang.default],
         engine: engine.createJavaScriptRegexEngine(),
       })
@@ -46,11 +106,13 @@ export async function highlightCppLines(
   spansByLine?: Map<number, CodeSpan[]>,
   startLineNumber = 1
 ): Promise<string[]> {
+  // The colours are theme variables, so the result does not depend on the active theme; callers
+  // still pass it so that they re-render on a switch.
+  void theme;
   const hl = await getHighlighter();
-  const shikiTheme = theme === 'dark' ? 'github-dark' : 'github-light';
   const { tokens } = hl.codeToTokens(code, {
     lang: 'cpp',
-    theme: shikiTheme,
+    theme: EXPLORER_THEME.name!,
   });
 
   return tokens.map((lineTokens: ThemedToken[], idx: number) => {

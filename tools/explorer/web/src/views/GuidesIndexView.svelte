@@ -28,16 +28,17 @@
   <span>Guides</span>
 </div>
 
-<section class="card" style="margin-bottom: 1rem;">
+<section class="card" style="margin-bottom: 1.5rem;">
   <div class="card-body">
-    <div style="display:flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;">
+    <div style="display:flex; justify-content: space-between; align-items: flex-end; gap: 1rem 2rem; flex-wrap: wrap;">
       <div>
-        <h1 style="margin: 0 0 0.25rem; font-size: 1.3rem;">Architecture Guides</h1>
-        <p class="muted" style="margin: 0;">
+        <span class="eyebrow amber">Guides</span>
+        <h1 class="page-title">Architecture Guides</h1>
+        <p class="lead">
           Technical guides explaining how Freelancer's subsystems work, backed by build-validated symbol links, live source excerpts, anchored Mermaid diagrams, and media captures.
         </p>
       </div>
-      <div style="display: flex; gap: 0.35rem;">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
         {#each [['all', 'All audiences'], ['contributors', 'Contributors'], ['modders', 'Modders']] as [id, lbl]}
           <button class="btn" class:active={audienceFilter === id} onclick={() => { audienceFilter = id; }}>
             {lbl}
@@ -59,7 +60,8 @@
     {#each filtered as gd}
       <a class="card guide-card" href={guideHref(gd.slug)}>
         <div class="card-body">
-          <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.45rem;">
+          <span class="eyebrow">Guide</span>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.75rem;">
             {#if gd.pipelineTest}
               <span class="badge badge-tp">Pipeline Test Fixture</span>
             {/if}
@@ -68,9 +70,9 @@
             {/each}
             <span class="badge badge-dll">{gd.symbolCount} validated symbols</span>
           </div>
-          <h2 style="margin: 0 0 0.35rem; font-size: 1.05rem;">{gd.title}</h2>
-          <p class="muted" style="margin: 0 0 0.6rem; font-size: 0.86rem;">{gd.summary}</p>
-          <div style="display: flex; flex-wrap: wrap; gap: 0.3rem;">
+          <h2 class="guide-title">{gd.title}</h2>
+          <p class="guide-summary">{gd.summary}</p>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
             {#each gd.symbols as sym}
               <span class="badge badge-neutral mono">{sym}</span>
             {/each}
@@ -82,10 +84,23 @@
 {/if}
 
 <style>
+  .page-title {
+    margin: 0.35rem 0 0.5rem;
+    font-size: 40px;
+    line-height: 1.05;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .lead {
+    margin: 0;
+    max-width: 680px;
+    color: var(--text-lead);
+    font-size: 16px;
+  }
   .guide-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+    gap: 1.5rem;
   }
   .guide-card {
     display: block;
@@ -94,6 +109,20 @@
   }
   .guide-card:hover {
     text-decoration: none;
+    color: var(--text);
     border-color: var(--accent);
+  }
+  .guide-title {
+    margin: 0 0 0.5rem;
+    font-size: 26px;
+    letter-spacing: 0.03em;
+  }
+  .guide-card:hover .guide-title {
+    color: var(--accent-strong);
+  }
+  .guide-summary {
+    margin: 0 0 0.9rem;
+    color: var(--text-lead);
+    font-size: 14px;
   }
 </style>

@@ -125,12 +125,12 @@
 {:else if !detail}
   <p class="muted">Loading {filePath}…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <div class="file-head">
         <div>
-          <h1 class="mono" style="margin: 0 0 0.25rem; font-size: 1.15rem;">{detail.path}</h1>
-          <div class="faint" style="font-size: 0.82rem;">
+          <h1 class="mono" style="margin: 0 0 0.35rem; word-break: break-word;">{detail.path}</h1>
+          <div class="muted" style="font-size: 14px;">
             Module <a href={moduleHref(detail.module)} class="mono">{detail.module}</a>
             · {detail.lines.toLocaleString()} lines
             · {detail.outline.length} symbols in outline
@@ -212,7 +212,7 @@
 
     <section class="card code-card">
       <div class="card-header">
-        <span class="mono" style="font-size: 0.85rem;">Source — click any underlined identifier to open its symbol page</span>
+        <span class="code-hint">Source — click any underlined identifier to open its symbol page</span>
         {#if activeLine}
           <span class="badge badge-neutral mono">
             {#if activeEndLine && activeEndLine > activeLine}
@@ -225,7 +225,7 @@
       </div>
       <div class="code-scroll">
         {#if highlightedLines.length === 0}
-          <p class="muted" style="padding: 1rem;">Highlighting source…</p>
+          <p class="muted" style="padding: 1rem 1.5rem;">Highlighting source…</p>
         {:else}
           <table class="code-table">
             <tbody>
@@ -256,33 +256,33 @@
     flex-wrap: wrap;
   }
   .doc-block {
-    margin-top: 0.75rem;
-    padding: 0.55rem 0.8rem;
-    background: var(--bg-muted);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 6px 6px 0;
-    font-size: 0.85rem;
-    white-space: pre-wrap;
-    line-height: 1.5;
+    margin-top: 1rem;
   }
   .inc-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.82rem;
+    gap: 0.75rem 1.5rem;
+    margin-top: 1rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
   }
   @media (max-width: 800px) {
     .inc-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .inc-grid summary {
-    cursor: pointer;
+    font-family: var(--font-display);
     font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
     color: var(--text-muted);
+    min-height: 28px;
+  }
+  .inc-grid summary:hover {
+    color: var(--text-heading);
   }
   .inc-list {
     list-style: none;
@@ -290,61 +290,79 @@
     margin: 0.4rem 0 0;
     max-height: 180px;
     overflow-y: auto;
-    font-size: 0.78rem;
+    font-size: 13px;
   }
   .inc-list li {
-    padding: 0.1rem 0;
+    padding: 0.12rem 0;
   }
   .file-layout {
     display: grid;
-    grid-template-columns: 290px minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 1.5rem;
     align-items: start;
   }
   @media (max-width: 1020px) {
     .file-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .outline-card {
     position: sticky;
-    top: 64px;
-    max-height: calc(100vh - 84px);
+    top: 76px;
+    max-height: calc(100vh - 96px);
     display: flex;
     flex-direction: column;
   }
+  @media (max-width: 1020px) {
+    .outline-card {
+      position: relative;
+      top: auto;
+      max-height: 420px;
+    }
+  }
   .outline-search {
-    padding: 0.5rem 0.65rem;
-    border-bottom: 1px solid var(--border);
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid var(--border-soft);
   }
   .outline-body {
     overflow-y: auto;
-    padding: 0.35rem 0.5rem;
+    padding: 0.4rem 0.5rem;
   }
   .outline-row {
     display: flex;
     align-items: center;
-    gap: 0.35rem;
-    padding: 0.22rem 0.25rem;
-    border-radius: 4px;
-    font-size: 0.78rem;
+    gap: 0.4rem;
+    padding: 0.22rem 0.3rem;
+    font-size: 13px;
   }
   .outline-row:hover {
-    background: var(--bg-muted);
+    background: var(--bg-hover);
+  }
+  .outline-row .badge {
+    font-size: 11px;
+    padding: 1px 6px;
   }
   .line-jump {
     background: none;
     border: none;
     padding: 0;
     cursor: pointer;
-    font-size: 0.75rem;
-    min-width: 38px;
+    font-size: 12px;
+    min-width: 40px;
+    min-height: 22px;
     text-align: right;
+  }
+  .line-jump:hover {
+    color: var(--accent-text);
   }
   .out-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .code-hint {
+    font-size: 13px;
+    color: var(--text-muted);
   }
   .code-scroll {
     overflow-x: auto;

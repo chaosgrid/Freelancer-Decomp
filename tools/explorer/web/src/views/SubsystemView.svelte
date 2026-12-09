@@ -65,9 +65,9 @@
 {:else if !detail}
   <p class="muted">Loading subsystem…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-body">
-      <h1 style="margin: 0 0 0.25rem;" class="mono">{moduleName} / {subPath || '(root)'}</h1>
+      <h1 style="margin: 0 0 0.35rem;" class="mono">{moduleName} / {subPath || '(root)'}</h1>
       {#if currentNode}
         <p class="muted" style="margin: 0;">
           {currentNode.fileCount} files · {currentNode.lineCount.toLocaleString()} lines ({directFiles.length} direct, {nestedFiles.length} in subfolders)
@@ -77,7 +77,7 @@
   </section>
 
   {#if childNodes.length > 0}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header"><h2>Subfolders ({childNodes.length})</h2></div>
       <table class="data-table">
         <thead>
@@ -99,7 +99,7 @@
   <section class="card">
     <div class="card-header"><h2>Files in this folder ({directFiles.length})</h2></div>
     {#if directFiles.length === 0}
-      <p class="muted" style="padding: 1rem;">No files directly in this folder; inspect a subfolder above.</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">No files directly in this folder; inspect a subfolder above.</p>
     {:else}
       <table class="data-table">
         <thead>

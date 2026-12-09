@@ -160,16 +160,16 @@
     <a class="btn" href="#/search?q={encodeURIComponent(symbolId)}">Search for "{symbolId}"</a>
   </div>
 {:else}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <div class="sym-head">
         <div>
-          <div class="badges" style="margin-bottom: 0.4rem;">
+          <div class="badges" style="margin-bottom: 0.75rem;">
             <span class="badge badge-dll">{sym.kind}</span>
             <a class="badge badge-neutral mono" href={moduleHref(sym.module)}>{sym.module}</a>
             {#if sym.access}<span class="badge badge-{sym.access}">{sym.access}</span>{/if}
-            {#if sym.virtual}<span class="badge badge-lib">virtual</span>{/if}
-            {#if sym.pureVirtual}<span class="badge badge-exe">pure virtual</span>{/if}
+            {#if sym.virtual}<span class="badge badge-virtual">virtual</span>{/if}
+            {#if sym.pureVirtual}<span class="badge badge-pure">pure virtual</span>{/if}
             {#if sym.static}<span class="badge badge-neutral">static</span>{/if}
             {#if sym.const}<span class="badge badge-neutral">const</span>{/if}
             {#if sym.isThirdParty}<span class="badge badge-tp">third-party</span>{/if}
@@ -179,7 +179,7 @@
               </span>
             {/if}
           </div>
-          <h1 class="mono" style="margin: 0; font-size: 1.25rem; word-break: break-word;">
+          <h1 class="mono sym-title">
             {#if sym.returnType}<span class="faint">{sym.returnType} </span>{/if}
             {sym.displayName && sym.qualifiedName.includes('::')
               ? `${sym.qualifiedName.slice(0, sym.qualifiedName.lastIndexOf('::') + 2)}${sym.displayName}`
@@ -232,7 +232,7 @@
   </section>
 
   {#if hasBodyPreview && sym.definition && sym.body}
-    <section class="card" style="margin-bottom: 1rem; overflow: hidden;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header">
         <div>
           <h2 style="display: inline;">Implementation</h2>
@@ -265,18 +265,18 @@
   {/if}
 
   {#if sym.guides.length > 0}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header"><h2>Architecture Guides ({sym.guides.length})</h2></div>
       <div class="card-body guide-chips">
         {#each sym.guides as gd}
-          <a class="btn active" href={guideHref(gd.slug)}>📖 {gd.title}</a>
+          <a class="btn active" href={guideHref(gd.slug)}>{gd.title}</a>
         {/each}
       </div>
     </section>
   {/if}
 
   {#if hasHierarchy}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header">
         <h2>Class Hierarchy ({sym.bases.length} base{sym.bases.length === 1 ? '' : 's'}, {sym.derived.length} derived)</h2>
       </div>
@@ -324,7 +324,7 @@
   {/if}
 
   {#if sym.overrides.length > 0 || sym.overriddenBy.length > 0}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header"><h2>Virtual Overrides</h2></div>
       <div class="card-body hier-lists">
         {#if sym.overrides.length > 0}
@@ -360,7 +360,7 @@
   {/if}
 
   {#if isRecord}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header">
         <h2>Members ({sym.methods.length} methods · {sym.fields.length} fields{#if sym.nestedTypes.length > 0} · {sym.nestedTypes.length} nested types{/if})</h2>
       </div>
@@ -408,8 +408,8 @@
                       {#each accMethods as m}
                         <tr>
                           <td>
-                            {#if m.virtual}<span class="badge badge-lib">virtual</span>{/if}
-                            {#if m.pureVirtual}<span class="badge badge-exe">=0</span>{/if}
+                            {#if m.virtual}<span class="badge badge-virtual">virtual</span>{/if}
+                            {#if m.pureVirtual}<span class="badge badge-pure">=0</span>{/if}
                             {#if m.static}<span class="badge badge-neutral">static</span>{/if}
                             {#if m.const}<span class="badge badge-neutral">const</span>{/if}
                           </td>
@@ -455,7 +455,7 @@
   {/if}
 
   {#if sym.enumerators.length > 0}
-    <section class="card" style="margin-bottom: 1rem;">
+    <section class="card" style="margin-bottom: 1.5rem;">
       <div class="card-header"><h2>Enumerators ({sym.enumerators.length})</h2></div>
       <table class="data-table">
         <thead>
@@ -479,7 +479,7 @@
       <h2>Where it is used ({sym.usedBy.length} file{sym.usedBy.length === 1 ? '' : 's'})</h2>
     </div>
     {#if sym.usedBy.length === 0}
-      <p class="muted" style="padding: 1rem;">No referencing files recorded in parsed translation units.</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">No referencing files recorded in parsed translation units.</p>
     {:else}
       <div style="overflow-x: auto;">
         <table class="data-table">
@@ -511,42 +511,56 @@
   .badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.4rem;
+  }
+  .sym-title {
+    margin: 0;
+    font-size: 1.3rem;
+    word-break: break-word;
+  }
+  .doc-block {
+    margin-top: 1rem;
   }
   .loc-grid {
     display: grid;
-    grid-template-columns: 120px 1fr;
-    gap: 0.35rem 0.75rem;
-    margin: 0.9rem 0 0;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.85rem;
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 0.45rem 0.9rem;
+    margin: 1rem 0 0;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
   }
   .loc-grid dt {
-    color: var(--text-faint);
+    color: var(--text-muted);
   }
   .loc-grid dd {
     margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .loc-grid dd.mono {
+    font-size: 13px;
   }
   .guide-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.5rem;
   }
   .hier-lists {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
-    margin-top: 0.85rem;
+    gap: 1rem 1.5rem;
+    margin-top: 1rem;
   }
   @media (max-width: 800px) {
     .hier-lists {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .sub-h3 {
-    margin: 0.5rem 0 0.35rem;
-    font-size: 0.8rem;
+    margin: 0.6rem 0 0.45rem;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.2em;
     text-transform: uppercase;
     color: var(--text-muted);
   }
@@ -554,16 +568,16 @@
     list-style: none;
     padding: 0;
     margin: 0;
-    font-size: 0.83rem;
+    font-size: 13px;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.35rem;
   }
   .access-group {
-    margin-bottom: 1.15rem;
+    margin-bottom: 1.4rem;
   }
   .access-group h3 {
-    margin: 0 0 0.45rem;
+    margin: 0 0 0.5rem;
   }
   .lines-cell {
     display: flex;
@@ -571,26 +585,16 @@
     gap: 0.3rem;
   }
   .line-pill {
-    font-size: 0.76rem;
-    padding: 0.05rem 0.3rem;
-    border-radius: 4px;
+    font-size: 12px;
+    padding: 0.05rem 0.35rem;
     background: var(--bg-muted);
-  }
-  .doc-block {
-    margin-top: 0.85rem;
-    padding: 0.55rem 0.8rem;
-    background: var(--bg-muted);
-    border-left: 3px solid var(--accent);
-    border-radius: 0 6px 6px 0;
-    font-size: 0.85rem;
-    white-space: pre-wrap;
-    line-height: 1.5;
+    border: 1px solid var(--border-soft);
   }
   .member-doc {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-    font-size: 0.8rem;
+    font-family: var(--font-body);
+    font-size: 13px;
     margin-top: 0.2rem;
     white-space: pre-wrap;
-    line-height: 1.4;
+    line-height: 1.45;
   }
 </style>

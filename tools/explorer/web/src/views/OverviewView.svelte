@@ -1,6 +1,6 @@
 <script lang="ts">
   import ModuleGraph from '../components/ModuleGraph.svelte';
-  import logoMarkUrl from '../assets/logo-mark.png';
+  import Logo from '../components/Logo.svelte';
   import { loadModuleDetail } from '../lib/data';
   import { moduleHref, navigate, symbolHref } from '../lib/router';
   import type { ModuleDetail, OverviewData, OverviewModule, ProcessInfo } from '../lib/types';
@@ -122,58 +122,66 @@
 </script>
 
 <div class="overview-page">
-  <section class="hero card">
+  <section class="hero">
     <div class="hero-main">
-      <div class="hero-intro">
-        <img class="hero-emblem" src={logoMarkUrl} alt="" width="52" height="52" />
-        <div>
-          <h1>Freelancer Architecture Overview</h1>
-          <p class="muted">
-            Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
-          </p>
-        </div>
+      <div class="hero-brand">
+        <Logo size={44} wordmark={false} />
+        <span class="eyebrow amber">Sirius Sector / Source Map</span>
       </div>
-      <div class="stat-strip">
-        <div class="stat">
-          <span class="stat-val">{overview.stats.moduleCount}</span>
-          <span class="stat-lbl">Modules</span>
-        </div>
-        <div class="stat">
-          <span class="stat-val">{overview.stats.fileCount.toLocaleString()}</span>
-          <span class="stat-lbl">Files</span>
-        </div>
-        <div class="stat">
-          <span class="stat-val">{overview.stats.lineCount.toLocaleString()}</span>
-          <span class="stat-lbl">Lines</span>
-        </div>
-        <div class="stat">
-          <span class="stat-val">{overview.stats.symbolCount.toLocaleString()}</span>
-          <span class="stat-lbl">Symbols</span>
-        </div>
-        <div class="stat">
-          <span class="stat-val">{overview.stats.iniKeyCount.toLocaleString()}</span>
-          <span class="stat-lbl">INI Keys</span>
-        </div>
+      <h1>Freelancer Architecture Overview</h1>
+      <p class="hero-lead">
+        Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#/search">Search the code</a>
+        <a class="btn btn-outline" href="#/guides">Read the guides</a>
       </div>
     </div>
+    <div class="stat-grid">
+      <div class="stat card">
+        <span class="stat-val">{overview.stats.moduleCount}</span>
+        <span class="stat-lbl">Modules</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-val">{overview.stats.fileCount.toLocaleString()}</span>
+        <span class="stat-lbl">Files</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-val">{overview.stats.symbolCount.toLocaleString()}</span>
+        <span class="stat-lbl">Symbols</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-val">{overview.stats.iniKeyCount.toLocaleString()}</span>
+        <span class="stat-lbl">INI Keys</span>
+      </div>
+      <div class="stat card">
+        <span class="stat-val">{overview.stats.lineCount.toLocaleString()}</span>
+        <span class="stat-lbl">Lines</span>
+      </div>
+    </div>
+  </section>
 
-    <div class="process-bar">
-      <button
-        class="btn"
-        class:active={selectedProcessId === 'all'}
-        onclick={() => { selectedProcessId = 'all'; }}
-      >
-        All binaries ({overview.modules.length})
-      </button>
-      {#each overview.processes as proc}
+  <section class="card process-panel">
+    <div class="process-row">
+      <span class="eyebrow process-label">Process</span>
+      <div class="process-bar">
         <button
           class="btn"
-          class:active={selectedProcessId === proc.id}
-          onclick={() => { selectedProcessId = proc.id; }}
+          class:active={selectedProcessId === 'all'}
+          onclick={() => { selectedProcessId = 'all'; }}
         >
-          {proc.name}
+          All binaries ({overview.modules.length})
         </button>
-      {/each}
+        {#each overview.processes as proc}
+          <button
+            class="btn"
+            class:active={selectedProcessId === proc.id}
+            onclick={() => { selectedProcessId = proc.id; }}
+          >
+            {proc.name}
+          </button>
+        {/each}
+      </div>
     </div>
 
     {#if activeProcess}
@@ -381,7 +389,7 @@
     </aside>
   </section>
 
-  <section class="card" style="margin-top: 1.25rem;">
+  <section class="card modules-panel">
     <div class="card-header">
       <h2>All Modules ({filteredModules.length})</h2>
       <input
@@ -429,174 +437,224 @@
 </div>
 
 <style>
+  .overview-page {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
   .hero {
-    padding: 1rem 1.25rem;
-    margin-bottom: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+    padding-top: 0.5rem;
   }
   .hero-main {
+    min-width: 0;
     display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
+    flex-direction: column;
     gap: 1rem;
-    flex-wrap: wrap;
   }
-  .hero-intro {
+  .hero-brand {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-  }
-  .hero-emblem {
-    width: 52px;
-    height: 52px;
-    border-radius: 10px;
-    display: block;
-    flex-shrink: 0;
+    gap: 14px;
+    --logo-cut: var(--bg);
   }
   h1 {
-    margin: 0 0 0.25rem;
-    font-size: 1.35rem;
-  }
-  .hero p {
     margin: 0;
-    max-width: 680px;
+    font-size: 52px;
+    line-height: 1.05;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
   }
-  .stat-strip {
+  .hero-lead {
+    margin: 0;
+    max-width: 640px;
+    color: var(--text-lead);
+    font-size: 17px;
+  }
+  .hero-actions {
     display: flex;
-    gap: 1.1rem;
     flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
   }
   .stat {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    padding: 16px 18px;
+    min-width: 0;
   }
   .stat-val {
-    font-size: 1.15rem;
+    font-family: var(--font-display);
     font-weight: 700;
+    font-size: 40px;
+    line-height: 1;
+    color: var(--text-heading);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   .stat-lbl {
-    font-size: 0.74rem;
-    color: var(--text-faint);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    color: var(--text-muted);
     text-transform: uppercase;
+    margin-top: 6px;
+  }
+  @media (max-width: 640px) {
+    h1 {
+      font-size: 38px;
+    }
+    .stat-val {
+      font-size: 32px;
+    }
+  }
+  .process-panel {
+    padding: 1rem 1.5rem;
+  }
+  .process-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1.25rem;
+  }
+  .process-label {
+    flex: 0 0 auto;
+    color: var(--amber);
   }
   .process-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    margin-top: 0.85rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--border);
+    gap: 8px;
   }
   .proc-desc {
-    margin-top: 0.65rem;
-    font-size: 0.86rem;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
+    color: var(--text-lead);
+  }
+  .proc-desc strong {
+    color: var(--text-heading);
   }
   .proc-counts {
-    font-size: 0.78rem;
+    font-size: 13px;
     margin-top: 0.2rem;
   }
   .graph-layout {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 1rem;
+    gap: 1.5rem;
     align-items: start;
   }
   @media (max-width: 1080px) {
     .graph-layout {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    font-size: 0.82rem;
+    gap: 0.75rem 1rem;
+    font-size: 14px;
   }
   .toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.3rem;
+    gap: 0.4rem;
+    min-height: 32px;
     cursor: pointer;
     color: var(--text-muted);
   }
   .compact {
-    padding: 0.28rem 0.5rem;
-    font-size: 0.8rem;
+    min-height: 34px;
+    font-size: 13px;
   }
   .legend {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.9rem;
-    padding: 0.55rem 1rem;
-    border-top: 1px solid var(--border);
-    background: var(--bg-muted);
-    font-size: 0.76rem;
+    gap: 0.5rem 1.1rem;
+    padding: 0.7rem 1.5rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13px;
     color: var(--text-muted);
-    border-radius: 0 0 8px 8px;
   }
   .swatch {
     display: inline-block;
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    margin-right: 4px;
+    width: 11px;
+    height: 11px;
+    margin-right: 5px;
     vertical-align: middle;
+    border: 2px solid;
   }
-  .sw-exe { background: #ef4444; }
-  .sw-dll { background: #3b82f6; }
-  .sw-tp { background: #f59e0b; }
-  .sw-res { background: #94a3b8; }
+  .sw-exe { border-color: var(--graph-exe); background: var(--graph-exe-bg); }
+  .sw-dll { border-color: var(--graph-dll); background: var(--graph-node); }
+  .sw-tp { border-color: var(--graph-lib); background: var(--graph-lib-bg); border-style: dashed; }
+  .sw-res { border-color: var(--graph-res); background: var(--graph-res-bg); }
   .line-swatch {
     display: inline-block;
     width: 18px;
     height: 0;
-    border-top: 2px solid #94a3b8;
-    margin-right: 4px;
+    border-top: 2px solid var(--graph-edge);
+    margin-right: 5px;
     vertical-align: middle;
   }
-  .ls-rt { border-top-style: dashed; border-top-color: #0284c7; }
-  .ls-sym { border-top-style: dotted; border-top-color: #7c3aed; }
-  .inspector {
-    max-height: 700px;
+  .ls-rt { border-top-style: dashed; border-top-color: var(--graph-edge-runtime); }
+  .ls-sym { border-top-style: dotted; border-top-color: var(--graph-edge-symbol); }
+  .inspector .card-body {
+    max-height: 680px;
     overflow-y: auto;
   }
+  .inspector .card-header h2 {
+    font-size: 1.1rem;
+  }
   .edge-title {
-    font-size: 0.9rem;
     word-break: break-word;
   }
   .badge-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
-    margin-bottom: 0.65rem;
+    gap: 0.4rem;
+    margin-bottom: 0.8rem;
   }
   .summary-text {
-    margin: 0 0 0.8rem;
-    font-size: 0.88rem;
+    margin: 0 0 0.9rem;
+    font-size: 14px;
+    color: var(--text-lead);
   }
   .kv {
     display: grid;
-    grid-template-columns: 74px 1fr;
-    gap: 0.3rem 0.5rem;
-    margin: 0 0 0.9rem;
-    font-size: 0.82rem;
+    grid-template-columns: 74px minmax(0, 1fr);
+    gap: 0.45rem 0.75rem;
+    margin: 0 0 1rem;
+    font-size: 13px;
   }
   .kv dt {
-    color: var(--text-faint);
+    color: var(--text-muted);
   }
   .kv dd {
     margin: 0;
     word-break: break-word;
   }
   .dep-section {
-    margin-top: 0.85rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-soft);
   }
   .dep-section h3 {
-    margin: 0 0 0.4rem;
-    font-size: 0.84rem;
+    margin: 0 0 0.55rem;
+    font-size: 14px;
+    font-weight: 600;
     color: var(--text-muted);
+    letter-spacing: 0.2em;
     text-transform: uppercase;
   }
   .dep-list {
@@ -605,7 +663,7 @@
     margin: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
   .dep-list li {
     display: flex;
@@ -613,12 +671,12 @@
     align-items: center;
     justify-content: space-between;
     gap: 0.3rem;
-    font-size: 0.82rem;
+    font-size: 13px;
   }
   .dep-tags {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.3rem;
     align-items: center;
   }
 </style>

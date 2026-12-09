@@ -9,10 +9,14 @@ export function getInitialTheme(): Theme {
   } catch {
     // ignore storage errors
   }
-  if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    return 'dark';
-  }
-  return 'light';
+  return 'dark';
+}
+
+/** Reads a theme variable from the document root (graphs take their colours from these). */
+export function themeVar(name: string, fallback = ''): string {
+  if (typeof document === 'undefined') return fallback;
+  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return value || fallback;
 }
 
 export function applyTheme(theme: Theme): void {

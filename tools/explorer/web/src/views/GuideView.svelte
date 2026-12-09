@@ -73,7 +73,7 @@
   }}
 />
 
-<div class="breadcrumbs">
+<div class="breadcrumbs guide-crumbs" class:has-frame={hasFrameBlock}>
   <a href="#/overview">Architecture</a>
   <span class="sep">/</span>
   <a href="#/guides">Guides</a>
@@ -94,21 +94,22 @@
         </div>
       {/if}
 
-      <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem;">
+      <span class="eyebrow">Guide</span>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.9rem;">
         {#each guide.audience as a}
           <span class="badge badge-neutral">{a}</span>
         {/each}
         <span class="badge badge-neutral mono">{guide.sourcePath}</span>
       </div>
 
-      <h1 style="margin: 0 0 0.4rem; font-size: 1.5rem;">{guide.title}</h1>
-      <p class="muted" style="margin: 0 0 1rem; font-size: 0.95rem;">{guide.summary}</p>
+      <h1 class="guide-title">{guide.title}</h1>
+      <p class="guide-summary">{guide.summary}</p>
 
       {#if guide.symbols.length > 0}
         <div class="sym-bar">
-          <span class="faint">Key symbols:</span>
+          <span class="eyebrow">Key symbols</span>
           {#each guide.symbols as s}
-            <a class="badge badge-dll mono" href={symbolHref(s.symbolId)}>{s.name}</a>
+            <a class="chip" href={symbolHref(s.symbolId)}>{s.name}</a>
           {/each}
         </div>
       {/if}
@@ -124,7 +125,7 @@
           {:else if blk.type === 'excerpt'}
             <div class="excerpt-box card">
               <div class="card-header">
-                <span class="mono" style="font-size: 0.82rem;">
+                <span class="mono" style="font-size: 13px;">
                   {#if blk.symbolId}
                     <a href={symbolHref(blk.symbolId)}><strong>{blk.symbolName}</strong></a>
                   {:else}
@@ -150,7 +151,7 @@
                     </tbody>
                   </table>
                 {:else}
-                  <pre class="mono" style="padding: 0.75rem; margin: 0;">{blk.code}</pre>
+                  <pre class="mono" style="padding: 0.75rem 1rem; margin: 0; font-size: 13px;">{blk.code}</pre>
                 {/if}
               </div>
             </div>
@@ -198,9 +199,9 @@
                   {#if blk.symbols.length > 0 || blk.recipe}
                     <div class="media-links">
                       {#if blk.symbols.length > 0}
-                        <span class="faint">Symbols:</span>
+                        <span class="eyebrow">Symbols</span>
                         {#each blk.symbols as s}
-                          <a class="badge badge-dll mono" href={symbolHref(s.symbolId)}>{s.name}</a>
+                          <a class="chip" href={symbolHref(s.symbolId)}>{s.name}</a>
                         {/each}
                       {/if}
                       {#if blk.recipe}
@@ -258,72 +259,159 @@
 {/if}
 
 <style>
-  .guide-article {
-    max-width: 980px;
-    margin: 0 auto;
+  .guide-article,
+  .guide-crumbs {
+    max-width: 1000px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .guide-crumbs.has-frame {
+    max-width: none;
+  }
+  .guide-article > .card-body {
+    padding: 1.75rem 2rem 2rem;
   }
   .guide-article.has-frame {
-    max-width: 1280px;
+    max-width: none;
   }
   .guide-article.has-frame .md-prose {
     max-width: 920px;
+  }
+  @media (max-width: 640px) {
+    .guide-article > .card-body {
+      padding: 1.25rem 1rem 1.5rem;
+    }
+  }
+  .guide-title {
+    margin: 0 0 0.6rem;
+    font-size: 40px;
+    line-height: 1.08;
+    letter-spacing: 0.03em;
+  }
+  .guide-summary {
+    margin: 0 0 1.25rem;
+    color: var(--text-lead);
+    font-size: 17px;
   }
   .sym-bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.4rem;
-    padding: 0.6rem 0.75rem;
+    gap: 0.5rem;
+    padding: 0.8rem 1rem;
     background: var(--bg-muted);
-    border-radius: 6px;
-    margin-bottom: 1.25rem;
-    font-size: 0.82rem;
+    border: 1px solid var(--border-soft);
+    margin-bottom: 1.5rem;
+  }
+  .sym-bar .eyebrow {
+    margin-right: 0.4rem;
+  }
+  .md-prose {
+    color: var(--text-lead);
   }
   .md-prose :global(h2) {
+    margin: 2rem 0 0.6rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--border-soft);
+    font-size: 28px;
+    letter-spacing: 0.04em;
+  }
+  .md-prose :global(h3) {
     margin: 1.5rem 0 0.5rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--border);
-    font-size: 1.15rem;
+    font-size: 21px;
+    letter-spacing: 0.06em;
+  }
+  .md-prose :global(h4) {
+    margin: 1.25rem 0 0.4rem;
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .md-prose :global(strong) {
+    color: var(--text-heading);
+  }
+  .md-prose :global(p),
+  .md-prose :global(li) {
+    line-height: 1.7;
   }
   .md-prose :global(p) {
-    margin: 0.65rem 0;
-    line-height: 1.65;
+    margin: 0.75rem 0;
+  }
+  .md-prose :global(ul),
+  .md-prose :global(ol) {
+    padding-left: 1.4rem;
+  }
+  .md-prose :global(li::marker) {
+    color: var(--amber);
   }
   .md-prose :global(blockquote) {
-    margin: 0.75rem 0;
-    padding: 0.5rem 0.9rem;
-    border-left: 3px solid var(--accent);
+    margin: 1rem 0;
+    padding: 0.6rem 1rem;
+    border-left: 3px solid var(--amber);
     background: var(--bg-muted);
-    border-radius: 0 6px 6px 0;
   }
   .md-prose :global(code) {
-    padding: 0.1rem 0.32rem;
-    border-radius: 4px;
+    padding: 0.08rem 0.35rem;
     background: var(--bg-muted);
-    font-size: 0.85em;
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    font-size: 0.86em;
+  }
+  .md-prose :global(pre) {
+    padding: 1rem 1.1rem;
+    background: var(--bg-code);
+    border: 1px solid var(--border-soft);
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .md-prose :global(pre code) {
+    padding: 0;
+    border: none;
+    background: none;
+    font-size: inherit;
+  }
+  .md-prose :global(table) {
+    border-collapse: collapse;
+    font-size: 14px;
+    margin: 1rem 0;
+  }
+  .md-prose :global(th),
+  .md-prose :global(td) {
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border-soft);
+    text-align: left;
+  }
+  .md-prose :global(th) {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    background: var(--bg-muted);
   }
   .md-prose :global(img) {
     max-width: 100%;
     height: auto;
-    border-radius: 6px;
     border: 1px solid var(--border);
     cursor: zoom-in;
     display: block;
     margin: 0.75rem 0;
   }
   .excerpt-box {
-    margin: 1rem 0;
-    overflow: hidden;
+    margin: 1.25rem 0;
   }
-  .excerpt-cap {
-    padding: 0.4rem 0.9rem;
-    font-size: 0.8rem;
-    border-bottom: 1px solid var(--border);
+  .excerpt-box .card-header {
     background: var(--bg-muted);
   }
+  .excerpt-cap {
+    padding: 0.5rem 1rem;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border-soft);
+  }
   .media-box {
-    margin: 1.15rem 0;
-    overflow: hidden;
+    margin: 1.4rem 0;
   }
   .media-viewport {
     background: var(--graph-bg);
@@ -346,42 +434,39 @@
     max-width: 100%;
     max-height: 540px;
     height: auto;
-    border-radius: 4px;
     display: block;
   }
   .media-meta {
-    padding: 0.6rem 0.9rem;
-    border-top: 1px solid var(--border);
-    background: var(--bg-muted);
-    font-size: 0.83rem;
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 14px;
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: 0.55rem;
   }
   .media-caption {
     color: var(--text);
-    line-height: 1.45;
+    line-height: 1.5;
   }
   .media-links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    font-size: 0.78rem;
+    gap: 0.45rem;
+    font-size: 13px;
   }
   .media-recipe {
     margin-left: auto;
   }
   .media-recipe code {
     padding: 0.08rem 0.3rem;
-    border-radius: 4px;
     background: var(--bg-elev);
   }
   .lightbox-backdrop {
     position: fixed;
     inset: 0;
     z-index: 200;
-    background: rgba(0, 0, 0, 0.82);
+    background: rgba(3, 7, 14, 0.88);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -398,18 +483,17 @@
   }
   .lightbox-close {
     align-self: flex-end;
-    background: var(--bg-elev);
   }
   .lightbox-img {
     max-width: 100%;
     max-height: calc(92vh - 5rem);
     object-fit: contain;
-    border-radius: 6px;
+    border: 1px solid var(--border);
     box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
   }
   .lightbox-caption {
     color: #f1f5f9;
-    font-size: 0.88rem;
+    font-size: 14px;
     text-align: center;
     max-width: 820px;
   }

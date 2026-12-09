@@ -4,7 +4,7 @@
   import elk from 'cytoscape-elk';
   import { loadSymbol } from '../lib/data';
   import type { SymbolRecord } from '../lib/types';
-  import type { Theme } from '../lib/theme';
+  import { themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
 
@@ -143,7 +143,8 @@
       });
     }
 
-    const dark = theme === 'dark';
+    // Colours come from the --graph-* theme variables; `theme` re-runs this render on a switch.
+    const c = (name: string, fallback: string) => themeVar(`--graph-${name}`, fallback);
     cy = cytoscape({
       container: containerEl,
       elements,
@@ -154,24 +155,24 @@
             label: 'data(label)',
             'text-wrap': 'wrap',
             'font-size': 11,
-            'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+            'font-family': themeVar('--font-mono', 'monospace'),
             'text-valign': 'center',
             'text-halign': 'center',
             width: 'label',
             height: 'label',
             padding: '10px',
-            shape: 'round-rectangle',
-            'background-color': dark ? '#1e293b' : '#f8fafc',
+            shape: 'rectangle',
+            'background-color': c('node', '#0d1626'),
             'border-width': 1.5,
-            'border-color': dark ? '#64748b' : '#94a3b8',
-            color: dark ? '#f1f5f9' : '#0f172a',
+            'border-color': c('edge', '#3a5577'),
+            color: c('node-text', '#dbe7f5'),
           },
         },
         {
           selector: 'node[role = "current"]',
           style: {
-            'background-color': dark ? '#1d4ed8' : '#dbeafe',
-            'border-color': dark ? '#60a5fa' : '#2563eb',
+            'background-color': c('current-bg', '#123a55'),
+            'border-color': c('dll', '#5cc8ff'),
             'border-width': 2.5,
             'font-weight': 'bold',
           },
@@ -179,15 +180,15 @@
         {
           selector: 'node[role = "base"]',
           style: {
-            'background-color': dark ? '#064e3b' : '#dcfce7',
-            'border-color': dark ? '#34d399' : '#16a34a',
+            'background-color': c('exe-bg', '#2a2214'),
+            'border-color': c('exe', '#ffb347'),
           },
         },
         {
           selector: 'node[role = "derived"]',
           style: {
-            'background-color': dark ? '#312e81' : '#ede9fe',
-            'border-color': dark ? '#a78bfa' : '#7c3aed',
+            'background-color': c('lib-bg', '#1c1a33'),
+            'border-color': c('lib', '#b69cff'),
           },
         },
         {
@@ -201,9 +202,9 @@
           selector: 'edge',
           style: {
             width: 1.5,
-            'line-color': dark ? '#64748b' : '#94a3b8',
+            'line-color': c('edge', '#3a5577'),
             'source-arrow-shape': 'triangle-backcurve',
-            'source-arrow-color': dark ? '#64748b' : '#94a3b8',
+            'source-arrow-color': c('edge', '#3a5577'),
             'curve-style': 'bezier',
           },
         },
@@ -315,9 +316,7 @@
 <style>
   .hier-wrap {
     background: var(--graph-bg);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    overflow: hidden;
+    border: 1px solid var(--border-soft);
   }
   .hier-stage {
     position: relative;
@@ -330,7 +329,7 @@
     position: absolute;
     top: 0.6rem;
     left: 0.75rem;
-    font-size: 0.78rem;
+    font-size: 13px;
   }
   .graph-controls {
     position: absolute;
@@ -339,20 +338,14 @@
     display: flex;
     align-items: center;
     gap: 0.4rem;
-    background: var(--bg-elev);
-    border: 1px solid var(--border);
-    padding: 0.25rem 0.45rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
   }
   .graph-controls .btn {
-    padding: 0.2rem 0.5rem;
-    font-size: 0.78rem;
+    min-width: 34px;
   }
   .hier-legend {
-    padding: 0.35rem 0.7rem;
-    font-size: 0.76rem;
-    border-top: 1px solid var(--border);
+    padding: 0.45rem 0.8rem;
+    font-size: 13px;
+    border-top: 1px solid var(--border-soft);
     background: var(--bg-muted);
   }
 </style>

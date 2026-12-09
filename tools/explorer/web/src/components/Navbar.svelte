@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import logoMarkUrl from '../assets/logo-mark.png';
+  import Logo from './Logo.svelte';
   import { navigate, fileHref, symbolHref, moduleHref, routeToHash, type Route } from '../lib/router';
   import { isRetailAddressQuery, searchEngine } from '../lib/search';
   import type { RetailMatchResult, SearchItem } from '../lib/types';
@@ -115,24 +115,21 @@
 </script>
 
 <header class="navbar">
-  <div class="navbar-inner">
-    <div class="brand-group">
-      <a href="#/overview" class="brand">
-        <img class="brand-mark-img" src={logoMarkUrl} alt="" width="28" height="28" />
-        <span>Freelancer Code Explorer</span>
+  <div class="navbar-inner" class:wide={route.view === 'file'}>
+    <a href="#/overview" class="brand" aria-label="Freelancer Code Explorer: architecture overview">
+      <Logo size={36} />
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#/overview" class:active={route.view === 'overview' || route.view === 'module' || route.view === 'subsystem'}>
+        Architecture
       </a>
-      <nav class="nav-links" aria-label="Main navigation">
-        <a href="#/overview" class:active={route.view === 'overview' || route.view === 'module' || route.view === 'subsystem'}>
-          Architecture
-        </a>
-        <a href="#/search" class:active={route.view === 'search'}>
-          Search / INI / Retail
-        </a>
-        <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
-          Guides
-        </a>
-      </nav>
-    </div>
+      <a href="#/search" class:active={route.view === 'search'}>
+        Search / INI / Retail
+      </a>
+      <a href="#/guides" class:active={route.view === 'guides' || route.view === 'guide'}>
+        Guides
+      </a>
+    </nav>
 
     <div class="right-group">
       <div class="search-wrap">
@@ -198,7 +195,7 @@
         {/if}
       </div>
 
-      <button class="btn" onclick={onToggleTheme} title="Toggle light/dark theme" aria-label="Toggle theme">
+      <button class="btn theme-btn" onclick={onToggleTheme} title="Toggle light/dark theme" aria-label="Toggle theme">
         {theme === 'dark' ? '☀ Light' : '☾ Dark'}
       </button>
     </div>
@@ -210,111 +207,116 @@
     position: sticky;
     top: 0;
     z-index: 40;
-    background: var(--bg-elev);
+    background: var(--nav-bg);
     border-bottom: 1px solid var(--border);
   }
   .navbar-inner {
-    max-width: 1440px;
+    max-width: var(--page-max);
     margin: 0 auto;
-    padding: 0.55rem 1.25rem;
+    padding: 8px 24px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
     flex-wrap: wrap;
+    gap: 8px 28px;
   }
-  .brand-group {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
+  .navbar-inner.wide {
+    max-width: var(--page-max-wide);
   }
   .brand {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    font-weight: 700;
-    color: var(--text);
-    font-size: 0.96rem;
+    min-height: 44px;
+    color: inherit;
   }
   .brand:hover {
     text-decoration: none;
   }
-  .brand-mark-img {
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    display: block;
-    flex-shrink: 0;
-  }
   .nav-links {
     display: flex;
-    gap: 0.3rem;
+    flex-wrap: wrap;
+    gap: 4px 22px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .nav-links a {
-    padding: 0.3rem 0.65rem;
-    border-radius: 6px;
-    color: var(--text-muted);
-    font-weight: 500;
-    font-size: 0.86rem;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-lead);
+    border-bottom: 2px solid transparent;
+    padding-top: 2px;
   }
   .nav-links a:hover {
-    background: var(--bg-muted);
-    color: var(--text);
+    color: var(--text-heading);
     text-decoration: none;
   }
   .nav-links a.active {
-    background: var(--accent-soft);
-    color: var(--accent-text);
+    color: var(--text-heading);
+    border-bottom-color: var(--accent);
   }
   .right-group {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
-    flex: 1;
+    gap: 10px;
+    flex: 1 1 260px;
     justify-content: flex-end;
-    min-width: 260px;
+    min-width: 0;
   }
   .search-wrap {
     position: relative;
-    flex: 1;
-    max-width: 480px;
+    flex: 1 1 auto;
+    max-width: 440px;
+    min-width: 0;
   }
   .nav-search {
     width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+  }
+  .theme-btn {
+    min-height: 44px;
+    flex-shrink: 0;
   }
   .dropdown {
     position: absolute;
-    top: calc(100% + 4px);
+    top: calc(100% + 6px);
     left: 0;
     right: 0;
     z-index: 60;
     max-height: 440px;
     overflow-y: auto;
-    padding: 0.3rem 0;
+    padding: 0.35rem 0;
+    box-shadow: var(--shadow-pop);
   }
   .dd-section {
-    padding: 0.3rem 0.75rem;
-    font-size: 0.72rem;
-    font-weight: 700;
+    padding: 0.4rem 0.85rem 0.25rem;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
     text-transform: uppercase;
-    color: var(--text-faint);
-    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    letter-spacing: 0.2em;
   }
   .dd-item {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.4rem 0.75rem;
+    gap: 0.55rem;
+    padding: 0.45rem 0.85rem;
     color: var(--text);
-    font-size: 0.83rem;
+    font-size: 14px;
   }
   .dd-item:hover,
   .dd-item.selected {
-    background: var(--bg-muted);
+    background: var(--accent-soft);
+    color: var(--text-heading);
     text-decoration: none;
   }
   .dd-name {
     font-weight: 600;
+    font-size: 13px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -322,7 +324,7 @@
   .dd-sub {
     margin-left: auto;
     color: var(--text-faint);
-    font-size: 0.76rem;
+    font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -330,9 +332,11 @@
   }
   .dd-footer {
     display: block;
-    padding: 0.5rem 0.75rem;
-    border-top: 1px solid var(--border);
-    font-size: 0.82rem;
+    padding: 0.6rem 0.85rem;
+    border-top: 1px solid var(--border-soft);
+    font-family: var(--font-display);
+    font-size: 15px;
     font-weight: 600;
+    letter-spacing: 0.06em;
   }
 </style>

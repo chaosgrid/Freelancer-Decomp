@@ -3,12 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="./assets/favicon-C_RgP30y.png" />
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon-BCyGQ7bn.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32-Dq907V7y.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./assets/favicon-16-iCbPDbZT.png" />
     <title>Freelancer Code Explorer</title>
-    <script type="module" crossorigin src="./assets/index-CfI3xoRX.js"></script>
+    <script>
+      // Apply the stored theme before the first paint (dark when nothing is stored).
+      try {
+        if (localStorage.getItem('fl-explorer-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+        }
+      } catch (e) {}
+    </script>
+    <script type="module" crossorigin src="./assets/index-GJxys4PG.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/mermaid-D8m5c8Cd.js">
     <link rel="modulepreload" crossorigin href="./assets/cytoscape-BOfBajX_.js">
-    <link rel="stylesheet" crossorigin href="./assets/index-9A4wHRg1.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-B2FIxMzt.css">
   </head>
   <body>
     <div id="app"></div>

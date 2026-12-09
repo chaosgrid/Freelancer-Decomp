@@ -14,17 +14,19 @@
   import { applyTheme, getInitialTheme, type Theme } from './lib/theme';
   import type { OverviewData } from './lib/types';
 
-  let theme = $state<Theme>(getInitialTheme());
+  // Applied before any child renders, so graphs that read the theme variables see the right values.
+  const initialTheme = getInitialTheme();
+  applyTheme(initialTheme);
+
+  let theme = $state<Theme>(initialTheme);
   let route = $state<Route>(parseHash(window.location.hash));
   let overview = $state<OverviewData | null>(null);
   let overviewError = $state<string | null>(null);
 
-  $effect(() => {
-    applyTheme(theme);
-  });
-
   function toggleTheme() {
-    theme = theme === 'dark' ? 'light' : 'dark';
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    theme = next;
   }
 
   onMount(() => {
@@ -51,7 +53,7 @@
 
 <Navbar {route} {theme} onToggleTheme={toggleTheme} />
 
-<main class="container">
+<main class="container" class:wide={route.view === 'file'}>
   {#if route.view === 'overview'}
     {#if overviewError}
       <div class="notice-banner">

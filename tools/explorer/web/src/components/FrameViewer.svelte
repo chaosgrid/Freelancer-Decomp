@@ -43,19 +43,27 @@
 
   const preloadedUrls = new Set<string>();
 
+  // Stage colours are the --stage-* theme variables in app.css.
   const STAGE_COLORS: Record<string, string> = {
-    clear: '#64748b',
-    background: '#3b82f6',
-    scene_opaque: '#10b981',
-    scene_alpha: '#f59e0b',
-    effects: '#8b5cf6',
-    hud: '#ec4899',
-    other: '#06b6d4',
+    clear: 'var(--stage-clear)',
+    background: 'var(--stage-background)',
+    scene_opaque: 'var(--stage-opaque)',
+    scene_alpha: 'var(--stage-alpha)',
+    effects: 'var(--stage-effects)',
+    hud: 'var(--stage-hud)',
+    other: 'var(--stage-other)',
   };
 
   function stageColor(kind: string, index: number): string {
     if (kind in STAGE_COLORS) return STAGE_COLORS[kind];
-    const palette = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+    const palette = [
+      'var(--stage-background)',
+      'var(--stage-opaque)',
+      'var(--stage-alpha)',
+      'var(--stage-effects)',
+      'var(--stage-hud)',
+      'var(--stage-other)',
+    ];
     return palette[index % palette.length];
   }
 
@@ -1035,7 +1043,6 @@
 <style>
   .fv-root {
     margin: 1.25rem 0;
-    overflow: hidden;
   }
   .fv-header {
     padding: 0.65rem 0.9rem;
@@ -1065,9 +1072,8 @@
   .fv-hints kbd {
     padding: 0.05rem 0.3rem;
     border: 1px solid var(--border-strong);
-    border-radius: 3px;
     background: var(--bg-elev);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 0.7rem;
   }
 
@@ -1088,7 +1094,6 @@
     min-width: 28px;
     padding: 0.35rem 0.45rem;
     border: 1px solid transparent;
-    border-radius: 4px;
     background: color-mix(in srgb, var(--stage-color) 20%, var(--bg-muted));
     color: var(--text);
     cursor: pointer;
@@ -1141,7 +1146,6 @@
   .fv-caller-pill {
     font-size: 0.72rem;
     padding: 0.08rem 0.35rem;
-    border-radius: 4px;
     background: var(--bg-muted);
     border: 1px solid var(--border);
   }
@@ -1226,7 +1230,6 @@
     position: relative;
     width: 100%;
     background: #050811;
-    border-radius: 4px;
     overflow: hidden;
     border: 1px solid var(--border);
   }
@@ -1239,7 +1242,6 @@
   .fv-video {
     width: 100%;
     max-height: 460px;
-    border-radius: 4px;
     background: #000;
     display: block;
   }
@@ -1279,7 +1281,11 @@
     padding: 0.45rem 0.75rem;
     border-bottom: 1px solid var(--border);
     background: var(--bg-muted);
-    font-size: 0.78rem;
+    font-family: var(--font-display);
+    font-size: 14px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
     font-weight: 600;
     display: flex;
     justify-content: space-between;
@@ -1431,7 +1437,6 @@
     max-height: 210px;
     overflow-y: auto;
     border: 1px solid var(--border);
-    border-radius: 4px;
   }
   .fv-state-table {
     width: 100%;
@@ -1500,7 +1505,6 @@
   .fv-mat-card {
     background: var(--bg-muted);
     border: 1px solid var(--border);
-    border-radius: 4px;
     padding: 0.4rem 0.5rem;
   }
   .fv-mat-title {
@@ -1527,7 +1531,6 @@
   .fv-stack-item {
     padding: 0.3rem 0.45rem;
     border: 1px solid var(--border);
-    border-radius: 4px;
     background: var(--bg);
     display: flex;
     flex-direction: column;
@@ -1573,13 +1576,12 @@
   }
   .fv-recipe code {
     padding: 0.08rem 0.3rem;
-    border-radius: 4px;
     background: var(--bg-elev);
   }
 
   @media (max-width: 1000px) {
     .fv-workspace {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .fv-left-col {
       border-right: none;

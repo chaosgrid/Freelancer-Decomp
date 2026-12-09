@@ -1,77 +1,231 @@
-:root,
-[data-theme='light'] {
-  --bg: #f8fafc;
-  --bg-elev: #ffffff;
-  --bg-muted: #f1f5f9;
-  --bg-code: #ffffff;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --text-faint: #64748b;
-  --accent: #2563eb;
-  --accent-soft: #dbeafe;
-  --accent-text: #1d4ed8;
-  --highlight-line: #fef9c3;
-  --badge-exe-bg: #fee2e2;
-  --badge-exe-fg: #991b1b;
-  --badge-dll-bg: #dbeafe;
-  --badge-dll-fg: #1e40af;
-  --badge-lib-bg: #f3e8ff;
-  --badge-lib-fg: #6b21a8;
-  --badge-tp-bg: #fef3c7;
-  --badge-tp-fg: #92400e;
-  --badge-res-bg: #e2e8f0;
-  --badge-res-fg: #475569;
-  --badge-pub-bg: #dcfce7;
-  --badge-pub-fg: #166534;
-  --badge-prot-bg: #fef3c7;
-  --badge-prot-fg: #92400e;
-  --badge-priv-bg: #fee2e2;
-  --badge-priv-fg: #991b1b;
-  --warn-bg: #fffbeb;
-  --warn-border: #f59e0b;
-  --warn-text: #92400e;
-  --graph-bg: #ffffff;
-  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+/* Fonts bundled with the app (latin subsets). Agency FB is used first when it is installed
+   locally; it is never shipped. */
+@import '@fontsource/rajdhani/latin-500.css';
+@import '@fontsource/rajdhani/latin-600.css';
+@import '@fontsource/rajdhani/latin-700.css';
+@import '@fontsource/inter/latin-400.css';
+@import '@fontsource/inter/latin-500.css';
+@import '@fontsource/inter/latin-600.css';
+@import '@fontsource/inter/latin-700.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-500.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+
+/* ---------- Theme variables ---------- */
+
+:root {
+  --font-display: 'Agency FB', Rajdhani, sans-serif;
+  --font-body: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 0;
+  --page-max: 1200px;
+  --page-max-wide: 1440px;
 }
 
+/* Dark is the default theme ("Nav Map"). */
+:root,
 [data-theme='dark'] {
-  --bg: #0b1120;
-  --bg-elev: #111827;
-  --bg-muted: #1e293b;
-  --bg-code: #0d1117;
-  --border: #1f2937;
-  --border-strong: #334155;
-  --text: #e2e8f0;
-  --text-muted: #94a3b8;
-  --text-faint: #64748b;
-  --accent: #60a5fa;
-  --accent-soft: rgba(59, 130, 246, 0.18);
-  --accent-text: #93c5fd;
-  --highlight-line: rgba(234, 179, 8, 0.22);
-  --badge-exe-bg: rgba(239, 68, 68, 0.2);
-  --badge-exe-fg: #fca5a5;
-  --badge-dll-bg: rgba(59, 130, 246, 0.2);
-  --badge-dll-fg: #93c5fd;
-  --badge-lib-bg: rgba(168, 85, 247, 0.2);
-  --badge-lib-fg: #d8b4fe;
-  --badge-tp-bg: rgba(245, 158, 11, 0.2);
-  --badge-tp-fg: #fcd34d;
-  --badge-res-bg: rgba(148, 163, 184, 0.18);
-  --badge-res-fg: #cbd5e1;
-  --badge-pub-bg: rgba(34, 197, 94, 0.18);
-  --badge-pub-fg: #86efac;
-  --badge-prot-bg: rgba(245, 158, 11, 0.18);
-  --badge-prot-fg: #fcd34d;
-  --badge-priv-bg: rgba(239, 68, 68, 0.18);
-  --badge-priv-fg: #fca5a5;
-  --warn-bg: rgba(245, 158, 11, 0.12);
-  --warn-border: #d97706;
-  --warn-text: #fcd34d;
-  --graph-bg: #0d1322;
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+  --bg: #070d18;
+  --bg-elev: #0d1626;
+  --bg-muted: #0a1322;
+  --bg-code: #070d18;
+  --bg-hover: rgba(92, 200, 255, 0.06);
+  --nav-bg: #0a1322;
+  --grid-line: rgba(92, 200, 255, 0.045);
+  --border: #1d3350;
+  --border-soft: #16273f;
+  --border-strong: #2a4568;
+  --text: #dbe7f5;
+  --text-heading: #ffffff;
+  --text-lead: #b8c9de;
+  --text-muted: #8ea3bd;
+  --text-faint: #7f93ad;
+  --accent: #5cc8ff;
+  --accent-strong: #a8e2ff;
+  --accent-soft: rgba(92, 200, 255, 0.16);
+  --accent-text: #5cc8ff;
+  --on-accent: #04121f;
+  --amber: #ffb347;
+  --amber-soft: rgba(255, 179, 71, 0.16);
+  --amber-text: #ffcf8a;
+  --hud: #5cc8ff;
+  --highlight-line: rgba(255, 179, 71, 0.14);
+
+  --badge-exe-bg: rgba(255, 179, 71, 0.16);
+  --badge-exe-fg: #ffcf8a;
+  --badge-dll-bg: rgba(92, 200, 255, 0.16);
+  --badge-dll-fg: #a8e2ff;
+  --badge-lib-bg: rgba(182, 156, 255, 0.16);
+  --badge-lib-fg: #d2c4ff;
+  --badge-tp-bg: rgba(255, 128, 170, 0.16);
+  --badge-tp-fg: #ffb8cf;
+  --badge-res-bg: rgba(142, 163, 189, 0.16);
+  --badge-res-fg: #c3d0e0;
+  --badge-pub-bg: rgba(94, 224, 160, 0.15);
+  --badge-pub-fg: #9ef0c4;
+  --badge-prot-bg: rgba(240, 214, 92, 0.15);
+  --badge-prot-fg: #f3e08f;
+  --badge-priv-bg: rgba(255, 122, 106, 0.16);
+  --badge-priv-fg: #ffb3a8;
+  --badge-neutral-bg: #0a1322;
+  --badge-neutral-fg: #b8c9de;
+
+  --warn-bg: rgba(255, 179, 71, 0.08);
+  --warn-border: #b8782a;
+  --warn-text: #ffcf8a;
+
+  --logo-planet: #e8f0fa;
+  --logo-rim: #ffb347;
+  --logo-box: #5cc8ff;
+  --logo-cut: #0a1322;
+  --logo-title: #ffffff;
+  --logo-subtitle: #5cc8ff;
+
+  --syn-fg: #dbe7f5;
+  --syn-keyword: #ffb347;
+  --syn-type: #5cc8ff;
+  --syn-comment: #7f93ad;
+  --syn-string: #9fdcaa;
+  --syn-number: #d2c4ff;
+  --syn-preproc: #ffb347;
+
+  /* Graph palettes (cytoscape reads these at render time; hex only). */
+  --graph-bg: #070d18;
+  --graph-node: #0d1626;
+  --graph-node-text: #dbe7f5;
+  --graph-dll: #5cc8ff;
+  --graph-exe: #ffb347;
+  --graph-exe-bg: #2a2214;
+  --graph-lib: #b69cff;
+  --graph-lib-bg: #1c1a33;
+  --graph-res: #6f86a3;
+  --graph-res-bg: #0d1626;
+  --graph-group-bg: #0a1322;
+  --graph-group-border: #1d3350;
+  --graph-group-text: #8ea3bd;
+  --graph-select: #a8e2ff;
+  --graph-select-bg: #123a55;
+  --graph-edge: #3a5577;
+  --graph-edge-runtime: #2b8fd0;
+  --graph-edge-symbol: #8f7bd6;
+  --graph-edge-out: #5cc8ff;
+  --graph-edge-in: #ffb347;
+  --graph-edge-active: #a8e2ff;
+  --graph-current-bg: #123a55;
+
+  --stage-clear: #6f86a3;
+  --stage-background: #2b8fd0;
+  --stage-opaque: #3fbf8a;
+  --stage-alpha: #ffb347;
+  --stage-effects: #b69cff;
+  --stage-hud: #ff80aa;
+  --stage-other: #5cc8ff;
+
+  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef3f9;
+  --bg-elev: #ffffff;
+  --bg-muted: #f3f7fb;
+  --bg-code: #f7fafd;
+  --bg-hover: rgba(11, 111, 179, 0.06);
+  --nav-bg: #ffffff;
+  --grid-line: rgba(11, 111, 179, 0.06);
+  --border: #c9d6e6;
+  --border-soft: #dfe7f1;
+  --border-strong: #a9bcd3;
+  --text: #14243a;
+  --text-heading: #0a1628;
+  --text-lead: #34485f;
+  --text-muted: #4d6079;
+  --text-faint: #5b6e86;
+  --accent: #0b6fb3;
+  --accent-strong: #084f82;
+  --accent-soft: rgba(11, 111, 179, 0.12);
+  --accent-text: #0a64a3;
+  --on-accent: #ffffff;
+  --amber: #9a5600;
+  --amber-soft: rgba(199, 122, 18, 0.14);
+  --amber-text: #8a4b00;
+  --hud: #0b6fb3;
+  --highlight-line: rgba(255, 179, 71, 0.28);
+
+  --badge-exe-bg: rgba(199, 122, 18, 0.14);
+  --badge-exe-fg: #8a4b00;
+  --badge-dll-bg: rgba(11, 111, 179, 0.12);
+  --badge-dll-fg: #0b5f99;
+  --badge-lib-bg: rgba(109, 74, 214, 0.12);
+  --badge-lib-fg: #5a3bb8;
+  --badge-tp-bg: rgba(200, 50, 110, 0.11);
+  --badge-tp-fg: #a3245a;
+  --badge-res-bg: rgba(77, 96, 121, 0.12);
+  --badge-res-fg: #3f526b;
+  --badge-pub-bg: rgba(20, 140, 80, 0.12);
+  --badge-pub-fg: #13693f;
+  --badge-prot-bg: rgba(170, 140, 0, 0.15);
+  --badge-prot-fg: #6b5800;
+  --badge-priv-bg: rgba(210, 60, 40, 0.12);
+  --badge-priv-fg: #a3321f;
+  --badge-neutral-bg: #f3f7fb;
+  --badge-neutral-fg: #34485f;
+
+  --warn-bg: #fff6e8;
+  --warn-border: #d98a1f;
+  --warn-text: #7a4300;
+
+  --logo-planet: #14243a;
+  --logo-rim: #e08a1e;
+  --logo-box: #0b6fb3;
+  --logo-cut: #ffffff;
+  --logo-title: #0a1628;
+  --logo-subtitle: #0b6fb3;
+
+  --syn-fg: #14243a;
+  --syn-keyword: #9a5600;
+  --syn-type: #0a64a3;
+  --syn-comment: #5b6e86;
+  --syn-string: #2b7a3d;
+  --syn-number: #5a3bb8;
+  --syn-preproc: #9a5600;
+
+  --graph-bg: #ffffff;
+  --graph-node: #f3f7fb;
+  --graph-node-text: #14243a;
+  --graph-dll: #0b6fb3;
+  --graph-exe: #c77a12;
+  --graph-exe-bg: #fdf1e0;
+  --graph-lib: #6d4ad6;
+  --graph-lib-bg: #f1edff;
+  --graph-res: #8a9bb0;
+  --graph-res-bg: #f3f7fb;
+  --graph-group-bg: #f6f9fc;
+  --graph-group-border: #c9d6e6;
+  --graph-group-text: #4d6079;
+  --graph-select: #0b6fb3;
+  --graph-select-bg: #d9ecf9;
+  --graph-edge: #9fb2c8;
+  --graph-edge-runtime: #0b6fb3;
+  --graph-edge-symbol: #6d4ad6;
+  --graph-edge-out: #0b6fb3;
+  --graph-edge-in: #c77a12;
+  --graph-edge-active: #084f82;
+  --graph-current-bg: #d9ecf9;
+
+  --stage-clear: #8a9bb0;
+  --stage-background: #0b6fb3;
+  --stage-opaque: #1f9a63;
+  --stage-alpha: #d98a1f;
+  --stage-effects: #6d4ad6;
+  --stage-hud: #c8326e;
+  --stage-other: #1aa3d9;
+
+  --shadow-pop: 0 12px 32px rgba(20, 36, 58, 0.18);
+}
+
+/* ---------- Base ---------- */
 
 * {
   box-sizing: border-box;
@@ -81,11 +235,34 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  color: var(--text-heading);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 2.1rem;
 }
 
 a {
@@ -94,74 +271,208 @@ a {
 }
 
 a:hover {
+  color: var(--accent-strong);
   text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 code,
 pre,
+kbd,
 .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+}
+
+h1.mono,
+h2.mono,
+h3.mono {
+  font-weight: 600;
+  letter-spacing: 0;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+::selection {
+  background: var(--accent-soft);
 }
 
 .container {
-  max-width: 1440px;
+  max-width: var(--page-max);
   margin: 0 auto;
-  padding: 1rem 1.25rem 3rem;
+  padding: 2rem 1.5rem 3.5rem;
 }
 
+.container.wide {
+  max-width: var(--page-max-wide);
+}
+
+/* Upper-case display label with wide tracking ("SIRIUS SECTOR / SOURCE MAP", "GUIDE", "SYMBOL"). */
+.eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.eyebrow.amber {
+  color: var(--amber);
+  font-size: 14px;
+}
+
+/* ---------- Panels ---------- */
+
 .card {
+  position: relative;
   background: var(--bg-elev);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
+  border-radius: var(--radius);
+}
+
+/* HUD corner brackets on top-level panels. */
+.card::before,
+.card::after,
+.hud::before,
+.hud::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 0 solid var(--hud);
+  pointer-events: none;
+}
+
+.card::before,
+.hud::before {
+  left: -1px;
+  top: -1px;
+  border-left-width: 2px;
+  border-top-width: 2px;
+}
+
+.card::after,
+.hud::after {
+  right: -1px;
+  bottom: -1px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+}
+
+.hud {
+  position: relative;
+}
+
+/* Panels nested inside panels are plain insets. */
+.card .card {
+  background: var(--bg-muted);
+  border-color: var(--border-soft);
+}
+
+.card .card::before,
+.card .card::after {
+  content: none;
 }
 
 .card-header {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border);
+  padding: 0.9rem 1.5rem;
+  border-bottom: 1px solid var(--border-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 0.75rem;
 }
 
 .card-header h2,
 .card-header h3 {
   margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.card-header h2.mono,
+.card-header h3.mono {
   font-size: 0.95rem;
-  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.card .card .card-header {
+  padding: 0.6rem 1rem;
 }
 
 .card-body {
-  padding: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.card .card .card-body {
+  padding: 0.9rem 1rem;
 }
 
 .breadcrumbs {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.1em;
   color: var(--text-muted);
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.1rem;
+}
+
+.breadcrumbs .mono {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
 .breadcrumbs .sep {
-  color: var(--text-faint);
+  color: var(--amber);
 }
+
+/* ---------- Badges (reference "DLL / VIRTUAL" shape) ---------- */
 
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.45rem;
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   line-height: 1.4;
+  text-transform: uppercase;
   white-space: nowrap;
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
 }
 
-.badge-exe {
+.badge.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+a.badge:hover {
+  text-decoration: none;
+  filter: brightness(1.15);
+}
+
+.badge-exe,
+.badge-virtual {
   background: var(--badge-exe-bg);
   color: var(--badge-exe-fg);
 }
@@ -189,87 +500,189 @@ pre,
   background: var(--badge-prot-bg);
   color: var(--badge-prot-fg);
 }
-.badge-private {
+.badge-private,
+.badge-pure {
   background: var(--badge-priv-bg);
   color: var(--badge-priv-fg);
 }
 .badge-neutral {
-  background: var(--bg-muted);
-  color: var(--text-muted);
-  border: 1px solid var(--border);
+  background: var(--badge-neutral-bg);
+  color: var(--badge-neutral-fg);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
+
+/* ---------- Buttons and chips ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.7rem;
-  border-radius: 6px;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  border-radius: var(--radius);
   border: 1px solid var(--border-strong);
-  background: var(--bg-elev);
+  background: var(--bg-muted);
   color: var(--text);
-  font-size: 0.82rem;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-decoration: none;
   cursor: pointer;
 }
 
 .btn:hover {
-  background: var(--bg-muted);
+  border-color: var(--accent);
+  color: var(--text-heading);
+  text-decoration: none;
 }
 
 .btn.active {
   background: var(--accent-soft);
   border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.btn-primary {
+  min-height: 46px;
+  padding: 0 22px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+
+.btn-primary:hover {
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--on-accent);
+}
+
+.btn-outline {
+  min-height: 46px;
+  padding: 0 22px;
+  background: transparent;
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.12em;
+}
+
+/* Monospace link chip (module and symbol chips of the reference). */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-muted);
   color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  text-decoration: none;
 }
 
 .input {
-  padding: 0.42rem 0.65rem;
-  border-radius: 6px;
+  min-height: 38px;
+  padding: 0 0.8rem;
+  border-radius: var(--radius);
   border: 1px solid var(--border-strong);
-  background: var(--bg-elev);
+  background: var(--bg);
   color: var(--text);
-  font-size: 0.86rem;
+  font-family: var(--font-body);
+  font-size: 14px;
+}
+
+.input::placeholder {
+  color: var(--text-faint);
 }
 
 .input:focus {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
+  border-color: var(--accent);
 }
+
+select.input {
+  padding-right: 0.5rem;
+}
+
+input[type='checkbox'] {
+  accent-color: var(--accent);
+}
+
+/* ---------- Tables ---------- */
 
 table.data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.85rem;
+  font-size: 14px;
 }
 
 table.data-table th,
 table.data-table td {
-  padding: 0.45rem 0.65rem;
+  padding: 0.55rem 0.8rem;
   text-align: left;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-soft);
   vertical-align: top;
+}
+
+table.data-table th:first-child,
+table.data-table td:first-child {
+  padding-left: 1.5rem;
+}
+
+.card .card table.data-table th:first-child,
+.card .card table.data-table td:first-child,
+.card-body table.data-table th:first-child,
+.card-body table.data-table td:first-child {
+  padding-left: 0.8rem;
 }
 
 table.data-table th {
   color: var(--text-muted);
+  font-family: var(--font-display);
   font-weight: 600;
-  font-size: 0.78rem;
+  font-size: 13px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.14em;
   background: var(--bg-muted);
+  white-space: nowrap;
+}
+
+table.data-table td.mono,
+table.data-table .mono {
+  font-size: 13px;
 }
 
 table.data-table tr:hover td {
-  background: var(--bg-muted);
+  background: var(--bg-hover);
 }
+
+/* ---------- Code ---------- */
 
 .code-table {
   width: 100%;
   border-collapse: collapse;
   background: var(--bg-code);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 12.5px;
-  line-height: 1.5;
+  color: var(--syn-fg);
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .code-table tr.highlighted {
@@ -279,16 +692,28 @@ table.data-table tr:hover td {
 .code-table td.ln {
   user-select: none;
   text-align: right;
-  padding: 0 0.75rem 0 0.5rem;
+  padding: 0 0.85rem 0 0.75rem;
   color: var(--text-faint);
   width: 1%;
   white-space: nowrap;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--border-soft);
+}
+
+.code-table td.ln a {
+  color: inherit;
 }
 
 .code-table td.code-line {
-  padding: 0 0.75rem;
+  padding: 0 1rem;
   white-space: pre;
+}
+
+.code-table tr:first-child td {
+  padding-top: 0.6rem;
+}
+
+.code-table tr:last-child td {
+  padding-bottom: 0.6rem;
 }
 
 .code-sym-link {
@@ -299,18 +724,25 @@ table.data-table tr:hover td {
 .code-sym-link:hover {
   border-bottom-color: currentColor;
   background: var(--accent-soft);
-  border-radius: 2px;
   text-decoration: none;
 }
 
+/* ---------- Notices and text helpers ---------- */
+
 .notice-banner {
-  padding: 0.65rem 0.9rem;
-  border-radius: 6px;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
   background: var(--warn-bg);
   border: 1px solid var(--warn-border);
+  border-left-width: 3px;
   color: var(--warn-text);
-  font-size: 0.85rem;
+  font-size: 14px;
   margin-bottom: 1rem;
+}
+
+.notice-banner a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 .muted {
@@ -319,4 +751,36 @@ table.data-table tr:hover td {
 
 .faint {
   color: var(--text-faint);
+}
+
+.doc-block {
+  padding: 0.65rem 0.9rem;
+  background: var(--bg-muted);
+  border-left: 3px solid var(--amber);
+  font-size: 14px;
+  white-space: pre-wrap;
+  line-height: 1.55;
+  color: var(--text-lead);
+}
+
+/* Key / value grid used in inspectors ("Module", "File", "Calls" of the reference). */
+.kv-grid {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 0.45rem 0.9rem;
+  margin: 0;
+  font-size: 14px;
+}
+
+.kv-grid dt {
+  color: var(--text-muted);
+}
+
+.kv-grid dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+details > summary {
+  cursor: pointer;
 }

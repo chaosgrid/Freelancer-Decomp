@@ -10,6 +10,9 @@
     "check": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/rajdhani": "^5.3.1",
     "cytoscape": "^3.30.4",
     "cytoscape-elk": "^2.2.0",
     "elkjs": "^0.9.3",

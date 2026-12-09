@@ -39,12 +39,13 @@
 {:else if !detail}
   <p class="muted">Loading module {moduleName}…</p>
 {:else}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-body">
       <div class="mod-head">
         <div>
-          <h1 style="margin: 0 0 0.3rem;">{detail.name}</h1>
-          <p class="muted" style="margin: 0;">{detail.summary}</p>
+          <span class="eyebrow amber">Module</span>
+          <h1 class="mod-title">{detail.name}</h1>
+          <p class="mod-summary">{detail.summary}</p>
         </div>
         <div class="badges">
           <span class="badge badge-{detail.kind}">{detail.kind.toUpperCase()}</span>
@@ -70,7 +71,7 @@
       </div>
       <div style="overflow-x: auto; max-height: 460px; overflow-y: auto;">
         {#if detail.subsystems.length === 0}
-          <p class="muted" style="padding: 1rem;">No C/C++ source folders in this module.</p>
+          <p class="muted" style="padding: 1rem 1.5rem;">No C/C++ source folders in this module.</p>
         {:else}
           <table class="data-table">
             <thead>
@@ -83,7 +84,7 @@
             <tbody>
               {#each detail.subsystems as sub}
                 <tr>
-                  <td class="mono" style="padding-left: {0.65 + (sub.path ? sub.path.split('/').length * 0.85 : 0)}rem">
+                  <td class="mono" style="padding-left: {1.5 + (sub.path ? sub.path.split('/').length * 0.85 : 0)}rem">
                     <a href={subsystemHref(detail.name, sub.path)}>
                       {sub.path || '(module root)'}
                     </a>
@@ -104,7 +105,7 @@
       </div>
       <div style="overflow-x: auto; max-height: 460px; overflow-y: auto;">
         {#if detail.topClasses.length === 0}
-          <p class="muted" style="padding: 1rem;">No indexed classes in this module.</p>
+          <p class="muted" style="padding: 1rem 1.5rem;">No indexed classes in this module.</p>
         {:else}
           <table class="data-table">
             <thead>
@@ -133,7 +134,7 @@
     </section>
   </div>
 
-  <div class="two-col" style="margin-top: 1rem;">
+  <div class="two-col" style="margin-top: 1.5rem;">
     <section class="card">
       <div class="card-header">
         <h2>Outgoing Dependencies ({detail.outgoingDeps.length})</h2>
@@ -211,7 +212,7 @@
     </section>
   </div>
 
-  <section class="card" style="margin-top: 1rem;">
+  <section class="card" style="margin-top: 1.5rem;">
     <div class="card-header">
       <h2>Top-Level Symbols ({detail.symbols.length.toLocaleString()})</h2>
       <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -265,52 +266,68 @@
     gap: 1rem;
     flex-wrap: wrap;
   }
+  .mod-title {
+    margin: 0.35rem 0 0.4rem;
+    font-size: 40px;
+    line-height: 1.05;
+  }
+  .mod-summary {
+    margin: 0;
+    max-width: 760px;
+    color: var(--text-lead);
+    font-size: 16px;
+  }
   .badges {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
+    gap: 0.4rem;
   }
   .meta-line {
-    margin-top: 0.65rem;
-    font-size: 0.8rem;
+    margin-top: 0.9rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-soft);
+    font-size: 13px;
   }
   .two-col {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 1.5rem;
   }
   @media (max-width: 960px) {
     .two-col {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
   }
   .dep-card {
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--border-soft);
+    background: var(--bg-muted);
+    padding: 0.55rem 0.8rem;
     margin-bottom: 0.5rem;
   }
+  .dep-card[open] {
+    border-color: var(--border-strong);
+  }
   .dep-card summary {
-    cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5rem;
     flex-wrap: wrap;
+    min-height: 28px;
   }
   .dep-badges {
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.25rem;
+    gap: 0.3rem;
     align-items: center;
-    font-size: 0.78rem;
+    font-size: 13px;
   }
   .dep-syms {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.3rem;
-    margin-top: 0.55rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--border);
+    gap: 0.35rem;
+    margin-top: 0.6rem;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--border-soft);
   }
 </style>

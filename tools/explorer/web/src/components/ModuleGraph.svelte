@@ -3,7 +3,7 @@
   import cytoscape, { type Core, type ElementDefinition } from 'cytoscape';
   import elk from 'cytoscape-elk';
   import type { GroupInfo, OverviewModule, ProcessInfo } from '../lib/types';
-  import type { Theme } from '../lib/theme';
+  import { themeVar, type Theme } from '../lib/theme';
 
   cytoscape.use(elk);
 
@@ -160,32 +160,37 @@
     return elements;
   }
 
+  // Colours come from the --graph-* theme variables; `theme` is passed so the graph re-renders on
+  // a switch.
   function makeStyle(t: Theme) {
-    const dark = t === 'dark';
+    void t;
+    const c = (name: string, fallback: string) => themeVar(`--graph-${name}`, fallback);
+    const display = themeVar('--font-display', 'sans-serif');
+    const mono = themeVar('--font-mono', 'monospace');
     return [
       {
         selector: 'node',
         style: {
           label: 'data(label)',
           'font-size': 11,
-          'font-family': 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+          'font-family': mono,
           'text-valign': 'center',
           'text-halign': 'center',
           width: 'label',
           height: 28,
           padding: '8px',
-          shape: 'round-rectangle',
-          'background-color': dark ? '#1e293b' : '#eff6ff',
+          shape: 'rectangle',
+          'background-color': c('node', '#0d1626'),
           'border-width': 1.5,
-          'border-color': dark ? '#3b82f6' : '#2563eb',
-          color: dark ? '#f1f5f9' : '#0f172a',
+          'border-color': c('dll', '#5cc8ff'),
+          color: c('node-text', '#dbe7f5'),
         },
       },
       {
         selector: 'node[kind = "exe"]',
         style: {
-          'background-color': dark ? '#450a0a' : '#fee2e2',
-          'border-color': dark ? '#f87171' : '#dc2626',
+          'background-color': c('exe-bg', '#2a2214'),
+          'border-color': c('exe', '#ffb347'),
           'border-width': 2,
           'font-weight': 'bold',
         },
@@ -193,16 +198,16 @@
       {
         selector: 'node[kind = "lib"], node[kind = "tp-group"], node[?isThirdParty]',
         style: {
-          'background-color': dark ? '#422006' : '#fef3c7',
-          'border-color': dark ? '#f59e0b' : '#d97706',
+          'background-color': c('lib-bg', '#1c1a33'),
+          'border-color': c('lib', '#b69cff'),
           'border-style': 'dashed',
         },
       },
       {
         selector: 'node[kind = "res-group"], node[?isResource]',
         style: {
-          'background-color': dark ? '#1e293b' : '#f1f5f9',
-          'border-color': dark ? '#64748b' : '#94a3b8',
+          'background-color': c('res-bg', '#0d1626'),
+          'border-color': c('res', '#6f86a3'),
         },
       },
       {
@@ -211,13 +216,15 @@
           'text-valign': 'top',
           'text-halign': 'center',
           'text-margin-y': -6,
-          'font-family': '-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif',
-          'font-size': 11,
+          'font-family': display,
+          'font-size': 13,
           'font-weight': 'bold',
-          'background-color': dark ? 'rgba(30, 41, 59, 0.35)' : 'rgba(241, 245, 249, 0.7)',
+          'text-transform': 'uppercase',
+          'background-color': c('group-bg', '#0a1322'),
+          'background-opacity': 0.6,
           'border-width': 1,
-          'border-color': dark ? '#334155' : '#cbd5e1',
-          color: dark ? '#94a3b8' : '#475569',
+          'border-color': c('group-border', '#1d3350'),
+          color: c('group-text', '#8ea3bd'),
           padding: '14px',
         },
       },
@@ -225,45 +232,45 @@
         selector: 'node:selected, node.active-mod',
         style: {
           'border-width': 3,
-          'border-color': dark ? '#38bdf8' : '#0284c7',
-          'background-color': dark ? '#0c4a6e' : '#bae6fd',
+          'border-color': c('select', '#a8e2ff'),
+          'background-color': c('select-bg', '#123a55'),
         },
       },
       {
         selector: 'edge',
         style: {
           width: 1.4,
-          'line-color': dark ? '#475569' : '#94a3b8',
-          'target-arrow-color': dark ? '#475569' : '#94a3b8',
+          'line-color': c('edge', '#3a5577'),
+          'target-arrow-color': c('edge', '#3a5577'),
           'target-arrow-shape': 'triangle',
           'arrow-scale': 0.8,
           'curve-style': 'bezier',
-          opacity: 0.75,
+          opacity: 0.85,
         },
       },
       {
         selector: 'edge[styleKind = "runtime"]',
         style: {
           'line-style': 'dashed',
-          'line-color': dark ? '#38bdf8' : '#0284c7',
-          'target-arrow-color': dark ? '#38bdf8' : '#0284c7',
+          'line-color': c('edge-runtime', '#2b8fd0'),
+          'target-arrow-color': c('edge-runtime', '#2b8fd0'),
         },
       },
       {
         selector: 'edge[styleKind = "symbol"]',
         style: {
           'line-style': 'dotted',
-          'line-color': dark ? '#a78bfa' : '#7c3aed',
-          'target-arrow-color': dark ? '#a78bfa' : '#7c3aed',
-          opacity: 0.55,
+          'line-color': c('edge-symbol', '#8f7bd6'),
+          'target-arrow-color': c('edge-symbol', '#8f7bd6'),
+          opacity: 0.6,
         },
       },
       {
         selector: 'edge.highlighted-out',
         style: {
           width: 2.6,
-          'line-color': dark ? '#60a5fa' : '#2563eb',
-          'target-arrow-color': dark ? '#60a5fa' : '#2563eb',
+          'line-color': c('edge-out', '#5cc8ff'),
+          'target-arrow-color': c('edge-out', '#5cc8ff'),
           opacity: 1,
           'z-index': 20,
         },
@@ -272,8 +279,8 @@
         selector: 'edge.highlighted-in',
         style: {
           width: 2.6,
-          'line-color': dark ? '#34d399' : '#059669',
-          'target-arrow-color': dark ? '#34d399' : '#059669',
+          'line-color': c('edge-in', '#ffb347'),
+          'target-arrow-color': c('edge-in', '#ffb347'),
           opacity: 1,
           'z-index': 20,
         },
@@ -282,8 +289,8 @@
         selector: 'edge.active-edge',
         style: {
           width: 3,
-          'line-color': dark ? '#38bdf8' : '#0284c7',
-          'target-arrow-color': dark ? '#38bdf8' : '#0284c7',
+          'line-color': c('edge-active', '#a8e2ff'),
+          'target-arrow-color': c('edge-active', '#a8e2ff'),
           opacity: 1,
           'z-index': 25,
         },
@@ -501,7 +508,6 @@
   .graph-shell {
     position: relative;
     background: var(--graph-bg);
-    border-radius: 0 0 8px 8px;
   }
   .cy-box {
     width: 100%;
@@ -511,13 +517,21 @@
     position: absolute;
     left: 0.75rem;
     bottom: 0.75rem;
+    right: 0.75rem;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem 0.75rem;
+    pointer-events: none;
+    font-size: 13px;
+  }
+  .graph-controls .btn {
+    pointer-events: auto;
+    min-width: 34px;
+  }
+  .hint {
+    padding: 0.2rem 0.5rem;
     background: var(--bg-elev);
-    border: 1px solid var(--border);
-    padding: 0.3rem 0.6rem;
-    border-radius: 6px;
-    font-size: 0.78rem;
+    border: 1px solid var(--border-soft);
   }
 </style>

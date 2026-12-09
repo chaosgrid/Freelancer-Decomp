@@ -99,9 +99,10 @@
   <span>Search, INI Keys & Retail Addresses</span>
 </div>
 
-<section class="card" style="margin-bottom: 1rem;">
+<section class="card" style="margin-bottom: 1.5rem;">
   <div class="card-body">
-    <h1 style="margin: 0 0 0.5rem; font-size: 1.25rem;">Search Codebase, INI Data Keys & Retail Addresses</h1>
+    <span class="eyebrow amber">Search</span>
+    <h1 class="page-title">Search Codebase, INI Data Keys & Retail Addresses</h1>
     <div class="search-row">
       <input
         class="input search-big"
@@ -124,7 +125,7 @@
         {/each}
       </div>
     </div>
-    <p class="faint" style="margin: 0.45rem 0 0; font-size: 0.8rem;">
+    <p class="faint" style="margin: 0.75rem 0 0; font-size: 13px;">
       Retail lookup accepts an absolute virtual address (<code class="mono">0x06295c40</code>) or <code class="mono">module+offset</code> (<code class="mono">Common+35c40</code>, <code class="mono">rp8+0x1234</code>).
       {#if !membersReady} Loading method & field index…{/if}
     </p>
@@ -132,11 +133,11 @@
 </section>
 
 {#if retailResults.length > 0 || tab === 'retail'}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-header">
       <h2>Retail Address Lookup</h2>
       {#if retailIndex}
-        <span class="faint" style="font-size: 0.8rem;">
+        <span class="faint" style="font-size: 13px;">
           {retailIndex.totalFunctionsTagged.toLocaleString()} functions currently carry <code>// Retail: 0x...</code> tags
         </span>
       {/if}
@@ -196,14 +197,14 @@
 {/if}
 
 {#if selectedIniItem}
-  <section class="card" style="margin-bottom: 1rem;">
+  <section class="card" style="margin-bottom: 1.5rem;">
     <div class="card-header">
       <h2 class="mono">INI {selectedIniItem.kind === 'section' ? 'Section' : 'Key'}: {selectedIniItem.name}</h2>
       <span class="badge badge-tp">Extracted (not curated)</span>
     </div>
     <div class="card-body">
       {#if iniIndex}
-        <p class="faint" style="margin: 0 0 0.65rem; font-size: 0.8rem;">{iniIndex.disclaimer}</p>
+        <p class="faint" style="margin: 0 0 0.75rem; font-size: 13px;">{iniIndex.disclaimer}</p>
       {/if}
       <table class="data-table">
         <thead>
@@ -244,9 +245,9 @@
       <span class="badge badge-tp">Extracted (not curated)</span>
     </div>
     {#if !iniIndex}
-      <p class="muted" style="padding: 1rem;">Loading INI index…</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">Loading INI index…</p>
     {:else}
-      <p class="faint" style="padding: 0.55rem 1rem 0; margin: 0; font-size: 0.8rem;">{iniIndex.disclaimer}</p>
+      <p class="faint" style="padding: 0.75rem 1.5rem 0; margin: 0; font-size: 13px;">{iniIndex.disclaimer}</p>
       <div style="overflow-x: auto; margin-top: 0.5rem;">
         <table class="data-table">
           <thead>
@@ -291,13 +292,13 @@
       <h2>Results ({textResults.length})</h2>
     </div>
     {#if loading}
-      <p class="muted" style="padding: 1rem;">Loading search index…</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">Loading search index…</p>
     {:else if !query.trim()}
-      <p class="muted" style="padding: 1rem;">
+      <p class="muted" style="padding: 1rem 1.5rem;">
         Type a class name, function name, file path, INI key (for example <code class="mono">distance_render</code> or <code class="mono">thrust_force</code>), or a retail address (<code class="mono">0x06295c40</code>, <code class="mono">Common+35c40</code>).
       </p>
     {:else if textResults.length === 0}
-      <p class="muted" style="padding: 1rem;">No matches for "{query}".</p>
+      <p class="muted" style="padding: 1rem 1.5rem;">No matches for "{query}".</p>
     {:else}
       <div style="overflow-x: auto;">
         <table class="data-table">
@@ -324,20 +325,25 @@
 {/if}
 
 <style>
+  .page-title {
+    margin: 0.35rem 0 1rem;
+    font-size: 34px;
+  }
   .search-row {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.75rem;
   }
   .search-big {
     width: 100%;
-    font-size: 0.95rem;
-    padding: 0.55rem 0.75rem;
+    min-height: 46px;
+    font-size: 15px;
+    padding: 0 14px;
   }
   .tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem;
+    gap: 8px;
   }
   .link-btn {
     background: none;
@@ -346,8 +352,10 @@
     color: var(--accent-text);
     cursor: pointer;
     text-align: left;
+    font-size: 13px;
   }
   .link-btn:hover {
+    color: var(--accent-strong);
     text-decoration: underline;
   }
 </style>
