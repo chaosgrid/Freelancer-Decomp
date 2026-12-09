@@ -106,6 +106,7 @@ public:
     void SetIntroBaseLeft(unsigned char value) { m_IntroBaseLeft = value; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CharacterID m_CurrentCharacter;          // +0x8c  -- DAT_0067b20c
     UIPageDesc m_Desc;                        // +0x28c -- DAT_0067b40c, EnterState case 9 loads it
     int m_Result;                              // +0x2b4 -- DAT_0067b434: the next IntroFocus state
@@ -131,9 +132,8 @@ private:
     RenderDisplayList m_DetailsNoNewPlayers;   // +0x35c -- IDS 0x74f (server +0x95 clear)
     RenderDisplayList m_DetailsRestricted;     // +0x368 -- IDS 0x6007c, trailing paragraph cut
     RenderDisplayList m_MotdHeader;            // +0x374 -- IDS 0x60007, trailing paragraph cut
-    // +0x380 (5 bytes): the constructor writes flags 0 and colour 0x52eaf5; nothing in the page
-    // reads it; no reader identified.
-    TextRenderAttributes Field_0x380; // +0x380 the ctor's attributes (flags 0, colour 0x52eaf5); no reader in the page
+    // The original has text attributes here (+0x380) that the constructor sets to flags 0 and
+    // colour 0x52eaf5; nothing reads them.
     CTextRenderContext::CTextImage* m_UpPip;         // +0x388 -- interface\intro\images\uppip.bmp
     CTextRenderContext::CTextImage* m_DownPip;       // +0x38c -- m_DownPip.bmp
     unsigned m_SortColumn;                     // +0x390 -- 0

@@ -46,7 +46,6 @@ CLoadingProgressBar::CLoadingProgressBar()
     Text = nullptr;
     g_LoadingScreenStarted = 0;
     Flags &= ~WIN3D_ACTIVE;
-    Field32c = 0;
     Fraction = 0.0f;
 }
 

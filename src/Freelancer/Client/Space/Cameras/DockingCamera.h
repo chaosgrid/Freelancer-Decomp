@@ -17,9 +17,9 @@
 //
 // Its own fields, all zeroed by the ctor:
 //
-//   +0xf4 (retail +0xf8)   m_FadePending   whether the docking fade-out has been armed
-//   +0xf8 (retail +0xfc)   m_TotalSeconds   how long the docking sequence lasts
-//   +0xfc (retail +0x100)  m_ElapsedSeconds how much of it has gone by
+//   +0xf8   m_FadePending   whether the docking fade-out has been armed
+//   +0xfc   m_TotalSeconds   how long the docking sequence lasts
+//   +0x100  m_ElapsedSeconds how much of it has gone by
 //
 // The countdown is what makes the screen fade to black just as the ship reaches the airlock: the
 // update fades out once the REMAINING time drops below the fade's own duration, so the fade
@@ -27,7 +27,7 @@
 
 #include "GameCam.h"
 
-// Retail size 0x104 (port 0x100).
+// Retail size 0x104. Member offsets in the comments are the original's.
 struct CDockingCamera : CGameCamera
 {
     void Attach(IObjRW* object) override;
@@ -37,9 +37,9 @@ struct CDockingCamera : CGameCamera
     void Update(float deltaSeconds) override;
 
 private:
-    unsigned char m_FadePending;      // +0x0f4 (retail +0x0f8)  ctor writes 0
-    float         m_TotalSeconds;      // +0x0f8 (retail +0x0fc)  ctor writes 0
-    float         m_ElapsedSeconds;    // +0xfc (retail +0x100)  ctor writes 0
+    unsigned char m_FadePending;      // +0x0f8  ctor writes 0
+    float         m_TotalSeconds;      // +0x0fc  ctor writes 0
+    float         m_ElapsedSeconds;    // +0x100  ctor writes 0
 
 public:
     // FUN_0051ea20.

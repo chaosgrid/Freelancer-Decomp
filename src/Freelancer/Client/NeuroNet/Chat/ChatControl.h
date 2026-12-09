@@ -84,7 +84,8 @@ public:
     void RenderPrivateRow(unsigned row, ChatControlEntry const* entry, bool enabled);
 
 private:
-    int Field_0x32c;                        // +0x32c ctor 0 (FUN_00464dc0); no other access
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has an int here (+0x32c) that the constructor zeroes; nothing reads it.
     int m_TableGeneration;                    // +0x330
     RenderDisplayList m_HistoryTitleText;     // +0x334
     RenderDisplayList m_BroadcastTitleText;   // +0x340

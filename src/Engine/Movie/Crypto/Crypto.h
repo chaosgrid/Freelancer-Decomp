@@ -543,18 +543,17 @@ void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsi
 // Retail: movie.dll, the RNG, RC4 and MD4 block (06ace800..06acef00).
 
 // Magic 0x1423. The pool is 0x100 bytes at +0x20.
-// +0x18 and +0x1c are not read or written in this block.
 // Retail size 0x120.
 struct RngState
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int Magic;
     unsigned int Size;
     unsigned int Flags;
     unsigned int Step;
     unsigned int Index;
     unsigned int Mode;
-    unsigned int Field_0x18;
-    unsigned int Field_0x1C;
+    // The original has two dwords here (+0x18, +0x1c) that nothing writes or reads.
     unsigned char Buffer[0x100];
 };
 

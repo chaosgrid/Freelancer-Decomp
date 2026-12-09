@@ -56,23 +56,22 @@ namespace AlchemyImpl
         // FUN_06208b00 (thiscall, RET 0xc).
         void SubmitTriangleIndices(unsigned short i0, unsigned short i1, unsigned short i2);
 
-        // Zeroes Field_0xA and the primitive counter, as each per-frame update does.
+        // Zeroes the primitive counter, as each per-frame update does.
         void ResetPrimCounters()
         {
-            Field_0xA = 0;
             m_PrimCount = 0;
         }
         unsigned long GetRequestedVerts() const { return m_RequestedVerts; }
 
     private:
+        // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
         unsigned long m_Prim;          // +0x00
     public:
         unsigned short VertCount;    // +0x04
     private:
         unsigned short m_IndexCount;   // +0x06
         unsigned char m_InBegin;      // +0x08
-        unsigned short Field_0xA;    // +0x0a zeroed with m_PrimCount by each per-frame update and the __xc init
-                                     // FUN_06240f40; never read
+        // The original has a word here (+0x0a) that each per-frame update zeroes; nothing reads it.
         unsigned short m_PrimCount;    // +0x0c
     public:
         AlchemyVertex* LockedVerts;    // +0x10

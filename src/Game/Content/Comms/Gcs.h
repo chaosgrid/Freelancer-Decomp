@@ -663,13 +663,13 @@ extern CGcsHandlerSet g_GcsHandlers;
 // A spoken comm as FUN_06eeb920 remembers it (list node payload, 0x20 bytes).
 struct GcsRecentComm
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CSystemInfo* System;                // +0x00
     float Time;                         // +0x04 the game time
     Vector Position;                    // +0x08 GetLocation of the speaker (else listener)
     unsigned int Speaker;               // +0x14
     unsigned int Listener;              // +0x18
-    int Field_0x1c;                     // +0x1c -1 from FUN_06eeb920; not read by the other
-                                        // user of DAT_06fcf158, FUN_06eebd10
+    // The original has an int here (+0x1c) that RecordGcsComm sets to -1; nothing reads it.
 };
 
 // FUN_06eeba30 (cdecl): DAT_06fce360, the interval of a category without its own.

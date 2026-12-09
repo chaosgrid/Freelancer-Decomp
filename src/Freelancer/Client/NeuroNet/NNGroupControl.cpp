@@ -130,7 +130,6 @@ CNNGroupControl::CNNGroupControl()
     , m_ChannelTableGeneration(0)
     , m_ShownFrom(CHAT_ID_NONE)
     , m_ShownShipID(0)
-    , Field_0x33c(0)
     , m_BtnClose(nullptr)
     , m_BtnLeave(nullptr)
     , m_BtnAccept(nullptr)
@@ -139,8 +138,8 @@ CNNGroupControl::CNNGroupControl()
     , m_AttentionTitle(nullptr)
 {
     // FUN_0045fd70: WinControl, +0x334 = {0}, the set (FUN_0046d100), the list (FUN_00489f40),
-    // 25 empty RDLs, the six control pointers 0, then +0x338/+0x33c/+0x330/+0x32c = 0 and
-    // +0x334 = DAT_0066da48.
+    // 25 empty RDLs, the six control pointers 0, then +0x338/+0x330/+0x32c = 0 (and the unused
+    // +0x33c) and +0x334 = DAT_0066da48.
 }
 
 CNNGroupControl::~CNNGroupControl()
@@ -175,7 +174,6 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
     Offset.y = 0.052f;     // 0x3d54fdf4
     Offset.z = 0.0f;
     SetMesh("Interface\\intro\\objects\\MULTI_attentionreq'd.cmp", 0);
-    m_Field2d2 = 1;
 
     // The 25 texts, in retail's order.
     LoadGroupText(m_Texts[NN_GROUP_TEXT_INVITE_FROM], 0, IDS_RECEIVED_GROUP_INVITATION,

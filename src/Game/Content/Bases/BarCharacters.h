@@ -155,10 +155,10 @@ struct BarCharacter
     // FUN_06ea7ee0 (caller BaseSupport msg 0x1b 06eb4c4d).
     void CountTalk() { ++TalkCount; }
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int UseCount;                  // +0x00 1; one per player visit holding it
     unsigned long Behavior;         // +0x04 -1, pub::GF::CharacterBehaviorCreate handle
-    int Field_0x08;                 // +0x08 left unset by the ctor (FUN_06ea9340) and Create;
-                                    // only copied (FUN_06eb15b0); no reader in the port
+    // The original has an int here (+0x08) that only the copy constructor writes; nothing reads it.
     unsigned int CharacterID;       // +0x0c 0, pub::GF::CharacterCreate
     unsigned int RoomID;            // +0x10 0
     unsigned int Affiliation;       // +0x14 -1

@@ -721,7 +721,6 @@ bool CActDisableTradelane::Execute()
 CActDockRequest::CActDockRequest(CMissionScript* inMission)
     : CAct(inMission)
     , m_TargetID(0)
-    , Field_0x10{0}
 {
 }
 
@@ -815,8 +814,6 @@ bool CActHostileClamp::Execute()
 CActNagClamp::CActNagClamp(CMissionScript* inMission)
     : CAct(inMission)
     , m_Clamp(0)
-    , Field_0x0d(1)
-    , Field_0x0e(1)
 {
 }
 
@@ -3387,7 +3384,6 @@ bool CActSpawnShip::Execute()
 CActSpawnShipRel::CActSpawnShipRel(CMissionScript* inMission)
     : CAct(inMission)
     , m_Mode(-1)
-    , Field_0xdc(0)
     , m_Rename(0)
     , m_ObjList(0)
     , m_Heading(-1.0f)

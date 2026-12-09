@@ -323,8 +323,7 @@ private:
     unsigned int m_RingID; // +0x0c pub::GetNicknameId(s0)
 };
 
-// Act_DockRequest: new(0x14), ctor FUN_06ec8500, vtable 06fb5c1c. +0x0c = 0; +0x10 is an
-// ID_String cleared by the ctor and never written or read again.
+// Act_DockRequest: new(0x14), ctor FUN_06ec8500, vtable 06fb5c1c. +0x0c = 0.
 class CActDockRequest : public CAct
 {
 public:
@@ -333,9 +332,9 @@ public:
     bool Execute() override;                 // LAB_06ec8570
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int m_TargetID;   // +0x0c pub::GetNicknameId(s0)
-    IDString Field_0x10;    // +0x10 cleared by the ctor (retail calls ID_String::clear; the port
-                             // stores 0); Execute (LAB_06ec8570) reads only +0x0c
+    // The original has an ID_String here (+0x10) that the constructor clears; nothing reads it.
 };
 
 // Act_EnableManeuver: new(0x14), ctor FUN_06ec86a0, vtable 06fb5c34.
@@ -375,7 +374,7 @@ private:
     unsigned char m_Clamp; // +0x0c !get_value_bool(0)
 };
 
-// Act_NagClamp: new(0x10), ctor FUN_06ecb3f0, vtable 06fb5e3c. +0x0c = 0, +0x0d = +0x0e = 1.
+// Act_NagClamp: new(0x10), ctor FUN_06ecb3f0, vtable 06fb5e3c. +0x0c = 0.
 class CActNagClamp : public CAct
 {
 public:
@@ -384,11 +383,9 @@ public:
     bool Execute() override;                 // FUN_06ecb420
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned char m_Clamp;     // +0x0c get_value_bool(0)
-    // +0x0d / +0x0e: 1 from the ctor (06ecb405); Parse (FUN_06ecdb30) and Execute
-    // (FUN_06ecb420) do not touch them.
-    unsigned char Field_0x0d;
-    unsigned char Field_0x0e;
+    // The original has two bytes here (+0x0d, +0x0e) that the constructor sets to 1; nothing reads them.
 };
 
 // Act_PlayerEnemyClamp: new(0x14), ctor FUN_06eccb30, vtable 06fb5ef4. +0x0c = +0x10 = 2.
@@ -1148,6 +1145,7 @@ public:
     bool Execute() override;                 // FUN_06ec6c40
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     FixedString<0x30> m_Name;        // +0x0c s0: a ship slot or [MsnShip] / [MsnFormation] nickname
     FixedString<0x30> m_RelObj;      // +0x40 s2: label of the reference object
     FixedString<0x30> m_NewNickname; // +0x74 s8 (with +0xdd)
@@ -1156,7 +1154,7 @@ private:
     // writes it; the port starts it at -1, a mode FUN_06ecebc0 treats like any other that is not
     // 0..2 (rotation only).
     int m_Mode;
-    unsigned char Field_0xdc;  // +0xdc 0 from the ctor (06ec6a68); Parse / Execute never touch it
+    // The original has a byte here (+0xdc) that the constructor zeroes; nothing reads it.
     unsigned char m_Rename;     // +0xdd (ctor 0) value 8 present
     unsigned int m_ObjList;      // +0xe0 ID_String CreateID(s1)
     float m_Heading;             // +0xe4 (ctor -1.0f) optional f7, degrees about Y (< 0: none)

@@ -11,8 +11,8 @@
 // what the four cockpit cameras derive from:
 //
 //   CSpaceCamera        0x000..0x0c0   vtable 0x005c8944, ctor 0x0040f150
-//     CGameCamera       0x0c0..0x0f4   vtable 0x005dbf5c, ctor 0x0051b2f0 (retail ..0x0f8)
-//       CHUDCamera      0x0f4..0x0fc   vtable 0x005dc08c, ctor 0x0051ca80 (retail 0x0f8..0x100)
+//     CGameCamera       0x0c0..0x0f8   vtable 0x005dbf5c, ctor 0x0051b2f0
+//       CHUDCamera      0x0f8..0x100   vtable 0x005dc08c, ctor 0x0051ca80
 //         m_FirstPerson   0x005db944  ctor 0x00517180
 //         m_ThirdPerson   0x005dbb14  ctor 0x00518600
 //         Turret        0x005dbcc4
@@ -69,7 +69,7 @@ enum GameCameraSlot
                                            // 0x005dc08c..0x005dc108, the name string at 0x005dc10c)
 };
 
-// CGameCamera::Flags (+0xe4, retail +0xe8), read by FUN_0051b500 (CGameCamera::Clear).
+// CGameCamera::Flags (+0xe8), read by FUN_0051b500 (CGameCamera::Clear).
 enum GameCameraFlag
 {
     GAME_CAMERA_CLEAR_COLOUR = 0x1, // clear the colour buffer to m_ClearColor
@@ -77,7 +77,7 @@ enum GameCameraFlag
 };
 
 // Retail layout, every offset traced to the store in FUN_0051b2f0.
-// Retail size 0xf8 (port 0xf4).
+// Retail size 0xf8.
 struct CGameCamera : CSpaceCamera
 {
     ~CGameCamera() = default;
@@ -103,23 +103,20 @@ struct CGameCamera : CSpaceCamera
     void SetClearColor(const unsigned char* rgb);
 
 protected:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     BaseWatcher    m_Watched;          // +0x0c0  Common.dll BaseWatcher (sizeof 8)
     float          m_BaseHalfFovXDeg;  // +0x0c8  35.0f; re-cached whenever fovx/fovy is set
-    // Retail has a dword at +0x0cc that nothing reads or writes; the port leaves it out, so every
-    // member below (and every member of the derived cameras) sits 4 lower than in retail.
-    float          m_LastPosition[3];  // +0x0cc (retail +0x0d0)  zeroed; the position as of the last update
-    float          m_Velocity[3];      // +0x0d8 (retail +0x0dc)  zeroed; slot 0x48 hands this out
-    unsigned char  m_Flags;            // +0x0e4 (retail +0x0e8)  the ctor clears its low two bits; bit 0 = clear the
+    // The original has a dword here (+0x0cc) that nothing writes or reads.
+    float          m_LastPosition[3];  // +0x0d0  zeroed; the position as of the last update
+    float          m_Velocity[3];      // +0x0dc  zeroed; slot 0x48 hands this out
+    unsigned char  m_Flags;            // +0x0e8  the ctor clears its low two bits; bit 0 = clear the
                                      //         colour buffer, bit 1 = clear depth (FUN_0051b500)
-    unsigned char  m_ClearColor[3];    // +0x0e5 (retail +0x0e9)  R, G, B bytes (written at 0x0051c303, 0x0051c881,
+    unsigned char  m_ClearColor[3];    // +0x0e9  R, G, B bytes (written at 0x0051c303, 0x0051c881,
                                      //         0x00549cfe; read by FUN_0051b500)
-    // +0xe8..+0xf2 (retail +0xec..+0xf6): zeroed by the ctor; no access in the camera code
-    // (0x00516f00..0x0051e200) but the ctor's stores.
-    unsigned       m_FieldEC;          // +0x0e8 (retail +0x0ec)  ctor 0, never read
-    unsigned       m_FieldF0;          // +0x0ec (retail +0x0f0)  ctor 0, never read
-    unsigned char  m_FlagF4;          // +0x0f0 (retail +0x0f4)
-    unsigned char  m_FlagF5;          // +0x0f1 (retail +0x0f5)
-    unsigned char  m_FlagF6;          // +0x0f2 (retail +0x0f6)
+    // The original has two dwords here (+0x0ec, +0x0f0) that the constructor zeroes; nothing
+    // reads them.
+    // The original has three bytes here (+0x0f4..+0x0f6) that the constructor zeroes; nothing
+    // reads them.
 
 public:
     // Field initialisation only; C++ construction owns the vptrs.
@@ -148,12 +145,12 @@ private:
 };
 
 // The HUDCamera ctor's first own write is the vptr at retail +0xf8, so retail's CGameCamera is
-// exactly 0xf8 (the port's 0xf4).
+// exactly 0xf8.
 
-// FUN_0051ca80. Adds a SECOND base (CEventHandler) whose vptr lives at +0xf4 (retail +0xf8), with one virtual
+// FUN_0051ca80. Adds a SECOND base (CEventHandler) whose vptr lives at +0xf8, with one virtual
 // (abstract table .rdata 0x005cbed8; implementations 0x0051d7f0 for HUDCamera and m_RearView,
 // 0x0051a190 for m_ThirdPerson). An input sink: the camera gets first refusal on a command.
-// Retail size 0x100 (port 0xfc).
+// Retail size 0x100.
 struct CHUDCamera : CGameCamera, CEventHandler
 {
     ~CHUDCamera() = default;
@@ -173,10 +170,9 @@ struct CHUDCamera : CGameCamera, CEventHandler
     int GetSoundMode() override;
     bool OnEvent(unsigned msgID) override;
 
-protected:
-    unsigned char m_FlagFC;          // +0x0f8 (retail +0x0fc)  ctor sets 0
-    unsigned char m_FlagFD;          // +0x0f9 (retail +0x0fd)  only the m_FirstPerson ctor clears it
-    unsigned char m_FlagFE;          // +0x0fa (retail +0x0fe)  ctor sets 1
+    // The original has three bytes here (+0x0fc..+0x0fe) that the constructor sets to 0, 0 and 1
+    // (the first-person and third-person constructors zero the first two again); nothing reads
+    // them.
 
 public:
     void Construct();
@@ -205,8 +201,7 @@ protected:
     void DrawSceneAndHUD(unsigned layerFlags, unsigned param2);
 };
 
-// The m_RearView ctor's first own write is retail +0x100, so retail's CHUDCamera is exactly 0x100
-// (the port's 0xfc).
+// The m_RearView ctor's first own write is retail +0x100, so retail's CHUDCamera is exactly 0x100.
 
 // The CSpaceCamera subobject is always at offset zero.
 inline CSpaceCamera* SpaceCameraOf(CGameCamera* cam) { return cam; }

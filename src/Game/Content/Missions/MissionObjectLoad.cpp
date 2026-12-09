@@ -418,7 +418,6 @@ MissionLoot::MissionLoot()
     : SpaceObjID(0)
     , Spawned(0)
     , RelPos(0)
-    , Field_0xe8(0)
     , SubObjID(SUBOBJ_ID_NONE)
     , CannotJettison(0)
 {

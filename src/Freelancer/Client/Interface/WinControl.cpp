@@ -82,7 +82,6 @@ CWinControl::CWinControl()
     m_Attached = 0;
     m_MeshPath[0] = '\0';
     m_HardpointName[0] = '\0';
-    m_Field2d2 = 0;
 }
 
 CWinControl::~CWinControl()
@@ -625,7 +624,6 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         return 1;
     case WIN_PROP_FLAG2D2:
-        m_Field2d2 = (a != 0) ? 1 : 0;
         return 1;
     case WIN_PROP_GET_INSTANCE:
         return (intptr_t)m_MeshHolder.EngineInstance;

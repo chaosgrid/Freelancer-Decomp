@@ -1233,15 +1233,16 @@ protected:
                                   IVP_U_Vector<IVP_Core>* coreList) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     void* m_Phantom;                  // retail +0x74  PhySys phantom handle (CreatePhantom)
     unsigned int m_IntruderCount;     // retail +0x78  objects inside the phantom (Slot00 ++ / Slot04 --)
-    unsigned int Field_0x7c;        // retail +0x7c  never written or read by Mine's bodies
+    // The original has a dword here (+0x7c) that nothing writes or reads.
     bool m_Seeking;                  // retail +0x80  update sets it while a target is in range
     Vector m_Target;                  // retail +0x84  closest intruder position (GetClosestPhantomIntruderPos)
     float m_SeekTimer;                // retail +0x90  constructor FLT_MAX; update adds Dt, zeroed past 1.0
     bool m_Triggered;                // retail +0x94  Slot00 latch: a hostile ship touched the phantom
     unsigned int m_TriggerObjID;      // retail +0x98  that ship's id (CSimple+0xb0)
-    unsigned int Field_0x9c;        // retail +0x9c  never written or read by Mine's bodies
+    // The original has a dword here (+0x9c) that nothing writes or reads.
 };
 
 // ---------------------------------------------------------------------------
@@ -1436,13 +1437,13 @@ public:
     void ExplosionHit(ExplosionDamageEvent const& blast, DamageList& damage) override;  // .text:06d28880
     void ApplyDamageList(DamageList& damage) override;                                  // .text:06ce1050
 
-    // +0x60 / +0x64. The constructor clears both, the destructor frees +0x64
-    // (FUN_06d5ffb0, operator delete) when it is non-null, and nothing else in
-    // Server.dll writes either: no MedAsteroid slot differs from GameObject's
-    // except the ones listed above, none of which touches them. Their meaning
-    // is therefore not recoverable from this binary; the types are the ones the
-    // constructor and destructor use (a byte, and a heap pointer).
-    unsigned char Field_0x60;
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a byte here (+0x60) that the constructor zeroes; nothing reads it.
+    // +0x64. The constructor clears it, the destructor frees it (FUN_06d5ffb0, operator
+    // delete) when it is non-null, and nothing else in Server.dll writes it: no MedAsteroid
+    // slot differs from GameObject's except the ones listed above, none of which touches it.
+    // Its meaning is therefore not recoverable from this binary; the type is the one the
+    // constructor and destructor use (a heap pointer).
     void* Field_0x64;
 };
 

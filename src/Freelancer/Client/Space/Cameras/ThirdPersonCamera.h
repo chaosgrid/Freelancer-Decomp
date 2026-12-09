@@ -1,6 +1,5 @@
 // The third-person (chase) camera: the object at retail in-flight-controller + 0x1b0, vtable
-// .rdata 0x005dbb14, retail size 0x218 (the gap to the turret camera at retail + 0x3c8); the
-// port's is 0x214.
+// .rdata 0x005dbb14, retail size 0x218 (the gap to the turret camera at retail + 0x3c8).
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the third-person camera).
 
@@ -33,7 +32,7 @@ class IBehaviorManager; // Common/IBehaviorManager.h
 
 // Field names below are the port's; the OFFSETS are retail's, each traced to the ctor
 // (0x00518600), the attach (0x00518af0) or the solver (FUN_00518f20).
-// Retail size 0x218 (port 0x214).
+// Retail size 0x218.
 struct CThirdPersonCamera : CHUDCamera
 {
     char const* GetName() override;
@@ -45,53 +44,54 @@ struct CThirdPersonCamera : CHUDCamera
     bool OnEvent(unsigned msgID) override;
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // Written from the "HpCockpit" hardpoint, or the fallback (0, 0, -4.0f) and identity. The
     // solver adds the position to the look offset; the orientation is never read back.
-    Vector m_HardpointPos;              // +0xfc (retail +0x100)
-    Matrix m_HardpointOrient;             // +0x108 (retail +0x10c)
+    Vector m_HardpointPos;              // +0x100
+    Matrix m_HardpointOrient;             // +0x10c
 
-    Vector m_TranslationCache;          // +0x12c (retail +0x130)  the placement FUN_00518f20 produced; it is
+    Vector m_TranslationCache;          // +0x130  the placement FUN_00518f20 produced; it is
                                         //         also what the output transform's translation
                                         //         is copied from
-    unsigned char m_CameraLevelEnabled;  // +0x138 (retail +0x13c)  gates the auto-level branch; ctor sets 1
+    unsigned char m_CameraLevelEnabled;  // +0x13c  gates the auto-level branch; ctor sets 1
 
-    // The look offset vector {+0x13c, +0x140, +0x144} (retail {+0x140, +0x144, +0x148}):
+    // The look offset vector {+0x140, +0x144, +0x148}:
     // {0, camera_offset[0], camera_offset[1]}
     // from the ship companion (ctor default {0, 7, 60}).
-    float m_LookOffsetX;                  // +0x13c (retail +0x140)  always 0
-    float m_LookOffsetY;                  // +0x140 (retail +0x144)  ICliObj camera_offset[0]
-    float m_LookOffsetZ;                  // +0x144 (retail +0x148)  ICliObj camera_offset[1]
+    float m_LookOffsetX;                  // +0x140  always 0
+    float m_LookOffsetY;                  // +0x144  ICliObj camera_offset[0]
+    float m_LookOffsetZ;                  // +0x148  ICliObj camera_offset[1]
     // A second offset vector added to it; zeroed by the ctor and on every attach, never
     // written otherwise.
-    float m_ExtraOffsetX;                 // +0x148 (retail +0x14c)
-    float m_ExtraOffsetY;                 // +0x14c (retail +0x150)
-    float m_ExtraOffsetZ;                 // +0x150 (retail +0x154)
-    Matrix m_ResetOrient;                 // +0x154 (retail +0x158)  the camera orientation as of the last solve;
+    float m_ExtraOffsetX;                 // +0x14c
+    float m_ExtraOffsetY;                 // +0x150
+    float m_ExtraOffsetZ;                 // +0x154
+    Matrix m_ResetOrient;                 // +0x158  the camera orientation as of the last solve;
                                         //         seeded from the target on a reset
 
-    Matrix m_TargetOrientB;               // +0x178 (retail +0x17c)  second copy of the target's orientation
-    Vector m_LevelAxis;                 // +0x19c (retail +0x1a0)  reset to (0, 0, -1)
-    float m_PrevAngularRate;              // +0x1a8 (retail +0x1ac)  the last frame's turn rate (rad/s)
-    Matrix m_TargetOrientA;               // +0x1ac (retail +0x1b0)  first copy of the target's orientation
+    Matrix m_TargetOrientB;               // +0x17c  second copy of the target's orientation
+    Vector m_LevelAxis;                 // +0x1a0  reset to (0, 0, -1)
+    float m_PrevAngularRate;              // +0x1ac  the last frame's turn rate (rad/s)
+    Matrix m_TargetOrientA;               // +0x1b0  first copy of the target's orientation
 
-    float m_AngularAcceleration;          // +0x1d0 (retail +0x1d4)  ICliObj retail +0x70
-    float m_AngularSlerpMultiplier;       // +0x1d4 (retail +0x1d8)  ICliObj retail +0x74
-    float m_HorizontalTurnAngle;          // +0x1d8 (retail +0x1dc)  ICliObj retail +0x78 (radians)
-    float m_VerticalTurnUpAngle;          // +0x1dc (retail +0x1e0)  ICliObj retail +0x7c (radians)
-    float m_VerticalTurnDownAngle;        // +0x1e0 (retail +0x1e4)  ICliObj retail +0x80 (radians)
-    float m_TurnLookAheadSlerpAmount;     // +0x1e4 (retail +0x1e8)  ICliObj retail +0x84
+    float m_AngularAcceleration;          // +0x1d4  ICliObj retail +0x70
+    float m_AngularSlerpMultiplier;       // +0x1d8  ICliObj retail +0x74
+    float m_HorizontalTurnAngle;          // +0x1dc  ICliObj retail +0x78 (radians)
+    float m_VerticalTurnUpAngle;          // +0x1e0  ICliObj retail +0x7c (radians)
+    float m_VerticalTurnDownAngle;        // +0x1e4  ICliObj retail +0x80 (radians)
+    float m_TurnLookAheadSlerpAmount;     // +0x1e8  ICliObj retail +0x84
 
     // The speed tracker FUN_00518f20 runs every frame. None of these come from the ini.
-    float m_PrevSpeed;                    // +0x1e8 (retail +0x1ec)  last frame's speed, for the acceleration
-    float m_LookAheadMultiplier;          // +0x1ec (retail +0x1f0)  ctor 0.05f
-    float m_AccelerationLimit;            // +0x1f0 (retail +0x1f4)  ctor 40.0f; scaled by the slack
-    float m_SmoothedSpeed;                // +0x1f4 (retail +0x1f8)  what the camera actually follows
-    float m_SpeedSlack;                   // +0x1f8 (retail +0x1fc)  integrated (speed - smoothed), never negative
-    float m_TurnRateScale;                // +0x1fc (retail +0x200)  ctor 2.0f
+    float m_PrevSpeed;                    // +0x1ec  last frame's speed, for the acceleration
+    float m_LookAheadMultiplier;          // +0x1f0  ctor 0.05f
+    float m_AccelerationLimit;            // +0x1f4  ctor 40.0f; scaled by the slack
+    float m_SmoothedSpeed;                // +0x1f8  what the camera actually follows
+    float m_SpeedSlack;                   // +0x1fc  integrated (speed - smoothed), never negative
+    float m_TurnRateScale;                // +0x200  ctor 2.0f
 
-    Vector m_UpAxis;                    // +0x200 (retail +0x204)  the up the camera levels towards
-    float m_Unused210;                    // +0x20c (retail +0x210)  zeroed by the ctor, never read
-    unsigned char m_Initialised;         // +0x210 (retail +0x214)  set on every exit from the attach; the next
+    Vector m_UpAxis;                    // +0x204  the up the camera levels towards
+    // The original has a float here (+0x210) that the constructor zeroes; nothing reads it.
+    unsigned char m_Initialised;         // +0x214  set on every exit from the attach; the next
 
 public:
                                         //         update skips its own solve and clears it

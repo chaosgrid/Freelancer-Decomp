@@ -24,14 +24,16 @@ struct CStarSphere;
 // Star-glow CacheString-ish record (0x50). Shape name: length@+0, chars@+4 (0x20).
 struct StarGlowDesc
 {
-    unsigned ShapeLen;       // +0x00  FUN_00417c50 return length
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    unsigned ShapeLen;      // +0x00  FUN_00417c50 return length
     char ShapeName[0x20];    // +0x04
     float Scale;             // +0x24
     ColorRGB InnerColor;     // +0x28
     ColorRGB OuterColor;     // +0x34
     float Alpha;             // +0x40
-    unsigned Field44;        // +0x44  zeroed by the ctor and Load's inline init (0x00511202), never read
-    TexShape const* Shape;  // +0x48  resolved from ShapeName on first use (LAB_00511690)
+    // The original has a dword here (+0x44) that the constructor and the load's initialisation
+    // zero; nothing reads it.
+    TexShape const* Shape; // +0x48  resolved from ShapeName on first use (LAB_00511690)
     unsigned char ShapeAlpha; // +0x4c the shape's texture has alpha
 
     // FUN_0050c950 — parse [star_glow] nickname into Desc from IniPath. Returns 0 on ok.
@@ -44,7 +46,6 @@ struct StarGlowDesc
     void DrawBillboard(Vector const* pos, float scale, Vector const* right, Vector const* up,
                        float alpha);
 };
-static_assert(sizeof(StarGlowDesc) == 0x50, "star_glow desc 0x50");
 
 // One corona sample of the lens glow (0x18): a screen offset around the sun, its UV, and the
 // visibility alpha the occlusion pass (FUN_0050da20) approaches.
@@ -222,6 +223,7 @@ struct CStarSphere
     virtual void DrawBillboard(CSpaceCamera* camera, float a, float b);   // +0x18
 
 private:
+    // Member offsets in the comments are the original's (size 0x8c); the port leaves out the unused members noted below.
     IObjInspect* m_Owner;              // +0x04 borrowed solar IObjRW primary base
     float m_Radius;                    // +0x08  default 1000
     StarGlowDesc* m_StarCenter;       // +0x0c
@@ -233,19 +235,19 @@ private:
     float m_IntensityFadeOut;          // +0x24  default 1
     float m_ZoneOcclusionFadeIn;       // +0x28  default 2
     float m_ZoneOcclusionFadeOut;      // +0x2c  default 2
-    float m_Field30;                   // +0x30  pi (ctor), never read
+    // The original has a float here (+0x30) that the constructor sets to pi; nothing reads it.
     float m_ZoneOcclusion;             // +0x34  approaches FUN_00511b90
     float m_CoronaOcclusion;           // +0x38  1 − FUN_0050f2a0(m_SunBody), the hidden corona share
-    // Retail's object is 0x8c bytes with two blocks nothing reads or writes, +0x3c..+0x5f and
-    // +0x74; the port leaves both out (0x64 bytes). Retail offsets in brackets.
-    float m_Dt;                        // +0x3c (retail +0x60)  UpdateIntensity stores Dt
-    float m_Intensity;                 // +0x40 (retail +0x64)  default 1
-    Vector m_WorldPos;               // +0x44 .. +0x4c (retail +0x68 .. +0x70)  owner position in VIEW space (Draw)
-    float m_ScreenDepth;               // +0x50 (retail +0x78)  Project OutZ
-    float m_ScreenX;                   // +0x54 (retail +0x7c)  Project OutX
-    float m_ScreenY;                   // +0x58 (retail +0x80)  Project OutY
-    float m_ScreenZFlat;               // +0x5c (retail +0x84)  forced 0 for 2D corona
-    float m_PixelScale;                // +0x60 (retail +0x88)  znear·xscale / depth
+    // The original has 0x24 bytes here (+0x3c..+0x5f) that nothing writes or reads.
+    float m_Dt;                       // +0x60  UpdateIntensity stores Dt
+    float m_Intensity;                 // +0x64  default 1
+    Vector m_WorldPos;               // +0x68 .. +0x70  owner position in VIEW space (Draw)
+    // The original has a dword here (+0x74) that nothing writes or reads.
+    float m_ScreenDepth;               // +0x78  Project OutZ
+    float m_ScreenX;                   // +0x7c  Project OutX
+    float m_ScreenY;                   // +0x80  Project OutY
+    float m_ScreenZFlat;               // +0x84  forced 0 for 2D corona
+    float m_PixelScale;                // +0x88  znear·xscale / depth
 
 public:
     IObjInspect* GetOwner() const { return m_Owner; }

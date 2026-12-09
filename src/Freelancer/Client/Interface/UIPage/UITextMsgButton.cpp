@@ -41,7 +41,6 @@ CUITextMsgButton::CUITextMsgButton()
     , m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
     , m_MessageArg(0)
-    , m_Field4c4(0)
 {
     // Inlined into FUN_0059c580. Retail leaves +0x498..+0x4a4 and +0x4c0 to Create.
     m_CaptionAttrs.Packed = 0;
@@ -148,7 +147,6 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
             SetMesh(g_UITextMsgButtonDefaultStyle, 0);
         else
             SetMesh(styleName, 0);
-        m_Field2d2 = 1;
     }
 
     ApplyCaptionLayout();

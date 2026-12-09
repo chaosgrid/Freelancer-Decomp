@@ -193,12 +193,12 @@ private:
     // The trade guide builds and re-aims its route (ctor, Start).
     friend class CTradeGuide;
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int m_State = 0;                             // +0x08 0..4
     Vector m_Center = {};                          // +0x0c
     float m_Range = 0.0f;                          // +0x18 radius + 3000
-    // +0x1c: 0 from the guide ctor (FUN_06f06fe0), the guide copy (FUN_06f07180) and the
-    // route Clone (LAB_06f07750, 06f07791: set to 0, not copied); no route slot reads it.
-    unsigned int Field_0x1c = 0;
+    // The original has a dword here (+0x1c) that the trade guide's constructor and copy and the
+    // route's Clone set to 0; nothing reads it.
 };
 
 // ---------------------------------------------------------------------------------------
@@ -364,6 +364,7 @@ public:
                         unsigned int response);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     MissionDirectiveList m_Directives;            // +0x08 the directives Update hands out
     int m_State = SCAN_OFF;                         // +0x14 CargoScanState
     // +0x18: SetShip: the scanner's cargo scan range (pub::SpaceObj::GetScannerRange's second
@@ -379,9 +380,8 @@ private:
     std::vector<unsigned int> m_ScannedIDs;        // +0x30 (allocator byte; +0x34..+0x3c)
     std::vector<unsigned int> m_LootIDs;           // +0x40 the jettisoned cargo (+0x44..+0x4c)
     float m_AnswerTimer = 0.0f;                    // +0x50 state 8
-    // +0x54: 0 from the ctor (06f0ab93), copied by FUN_06f0c2c0 (06f0c3af); no other access
-    // in the scanner's code (06f0a900-06f0e000).
-    unsigned int Field_0x54 = 0;
+    // The original has a dword here (+0x54) that the constructor zeroes and the copy constructor
+    // copies; nothing reads it.
     float m_ScanChance = 0.0f;                     // +0x58 SetShip: personality or faction scan_chance
     float m_LootTimer = -1.0f;                     // +0x5c 3.1 s before the loot is collected; -1 off
     bool m_ScanEnabled = true;                    // +0x60 SetScanEnabled

@@ -179,6 +179,7 @@ protected:
     // handler ids go to +0x26c.
     void CreateRuntimeMachines();
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x240: one reference in a holder (the holder dtor FUN_06fa0330 runs after the +0x248
     // list, inlined).
     RmRef<CRandomMissionData> m_MissionData;
@@ -186,10 +187,7 @@ protected:
     // +0x248: the owned objective list (FUN_06f1ca70, derived vptr 06fb478c); its Owner
     // (+0x258) starts 0.
     MissionOwnedObjectiveList m_Objectives;
-    // +0x25c: set to 1 by message DAT_06fd3bac (LAB_06eef740, 06eef8af: StateMachine
-    // subobject +0xac). Retail's ctor leaves it as heap garbage; the port starts it at 0.
-    // No reader in TU27 (06eee000-06ef2100, the only code that knows this layout).
-    unsigned char Field_0x25c = 0;
+    // The original has a byte here (+0x25c) that RM_MSG_REFRESH_OBJECTIVES sets to 1; nothing reads it.
     std::vector<unsigned int> m_PendingMachines;          // +0x26c ids not started yet
     std::vector<unsigned int> m_StartingMachines;         // +0x27c ids sent DAT_06fd3bbc
     std::vector<unsigned int> m_RunningMachines;          // +0x28c ids that answered DAT_06fd3bb8

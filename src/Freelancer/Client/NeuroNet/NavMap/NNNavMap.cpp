@@ -210,7 +210,6 @@ CNNNavMap::CNNNavMap()
     // nav_map_zone_outlines (0 when absent).
     m_DrawZoneOutlines = g_DevNavMapZoneOutlines;
     m_GroupMarkerMesh.EngineInstance = INVALID_INSTANCE_INDEX;
-    Field_0x8c4 = 0;
     m_ViewSwitch = 0;
     m_OutlineObjectOrNebulaZonesOnly = 0;
     m_SidePanelsOpen = 0;

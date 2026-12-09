@@ -41,6 +41,7 @@ public:
     RenderDisplayList& GetTextBodyList() { return m_TextBodyList; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned char m_Interactive;            // +0x498 -- Create writes 1
     float m_LocalWidth;                      // +0x49c
     float m_LocalHeight;                     // +0x4a0
@@ -48,8 +49,8 @@ private:
     RenderDisplayList m_CaptionBodyList;     // +0x4a8
     RenderDisplayList m_TextBodyList;        // +0x4b4
     TextRenderAttributes m_CaptionAttrs;     // +0x4c0
-    unsigned m_Field4c4;                     // +0x4c4 -- the upper half of retail's 8-byte m_CaptionAttrs; never read or
-                                           // written
+    // The original has a dword here (+0x4c4), the upper half of an 8-byte caption attribute
+    // record; nothing writes or reads it.
 
 private:
     CUITextMsgButton(CUITextMsgButton const&) = delete;

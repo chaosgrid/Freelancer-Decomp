@@ -1,6 +1,6 @@
 // The first-person (cockpit) camera: the object at in-flight-controller + 0x00c, vtable
 // .rdata 0x005db944, ctor 0x00517180, retail size 0x1a4 (the gap to the third-person camera at
-// retail + 0x1b0); the port's is 0x1a0.
+// retail + 0x1b0).
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp.
 
@@ -23,7 +23,7 @@
 // The three (position, orientation) pairs the ctor plants, at their retail offsets. The loader
 // overwrites the middle one from the cockpit mesh's "cam" part; the attach (LAB_005178e0) writes
 // the first and the eye position, the per-frame update (LAB_00517ba0) the eye position.
-// Retail size 0x1a4 (port 0x1a0).
+// Retail size 0x1a4. Member offsets in the comments are the original's.
 struct CFirstPersonCamera : CHUDCamera
 {
     void ScaleEnvironmentEffects() override;
@@ -36,25 +36,25 @@ struct CFirstPersonCamera : CHUDCamera
 
 
 private:
-    Vector m_CockpitHPPosition;        // +0xfc (retail +0x100)  zeroed; the attach writes the "HpCockpit" hardpoint
-    Matrix m_CockpitHPOrientation;     // +0x108 (retail +0x10c)  identity; likewise
-    Vector m_HeadPosition;             // +0x12c (retail +0x130)  zeroed; loader fills it from IEngine slot 0x90
-    Matrix m_HeadOrientation;          // +0x138 (retail +0x13c)  identity; loader fills it from IEngine slot 0x98
-    Vector m_EyePosition;              // +0x15c (retail +0x160)  zeroed; the eye point the attach and update place
-    Matrix m_EyeOrientation;           // +0x168 (retail +0x16c)  identity, never written again; the update
+    Vector m_CockpitHPPosition;        // +0x100  zeroed; the attach writes the "HpCockpit" hardpoint
+    Matrix m_CockpitHPOrientation;     // +0x10c  identity; likewise
+    Vector m_HeadPosition;             // +0x130  zeroed; loader fills it from IEngine slot 0x90
+    Matrix m_HeadOrientation;          // +0x13c  identity; loader fills it from IEngine slot 0x98
+    Vector m_EyePosition;              // +0x160  zeroed; the eye point the attach and update place
+    Matrix m_EyeOrientation;           // +0x16c  identity, never written again; the update
                                      //         multiplies it onto the head orientation
 
     // FUN_00420d40 builds the cockpit mesh holder in place here; FUN_00420dd0
     // loads it from the mesh and material-library names the loader collected, and its +0x04
     // (retail +0x194 here) is the compound instance CompoundInstanceAnalyze walks to find the
     // cockpit's camera hardpoint.
-    CMeshHolder m_Mesh;                // +0x18c (retail +0x190)
+    CMeshHolder m_Mesh;                // +0x190
 
-    unsigned char m_JustAttached;     // +0x19c (retail +0x1a0)  ctor and attach set 1, the update clears it
+    unsigned char m_JustAttached;     // +0x1a0  ctor and attach set 1, the update clears it
 
 public:
     // FUN_00517180. Chains to the HUDCamera ctor, builds the mesh helper, then plants three
-    // identity transforms and clears the two HUDCamera flag bytes (retail +0xfc and +0xfd).
+    // identity transforms (the original also zeroes two unused HUDCamera bytes).
     void Construct();
 
     // FUN_00518410: FUN_00420f70 on m_Mesh (retail +0x190) -- release the cockpit mesh holder (destroy the engine

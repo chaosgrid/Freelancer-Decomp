@@ -181,7 +181,7 @@ BarCharacter::BarCharacter()
 
 // FUN_06eb15b0 (the list node construct): member-wise; the copy counts like the ctor.
 BarCharacter::BarCharacter(BarCharacter const& other)
-    : UseCount(other.UseCount), Behavior(other.Behavior), Field_0x08(other.Field_0x08),
+    : UseCount(other.UseCount), Behavior(other.Behavior),
       CharacterID(other.CharacterID), RoomID(other.RoomID), Affiliation(other.Affiliation),
       Placement(other.Placement), Role(other.Role), PlayerID(other.PlayerID),
       Gender(other.Gender), Voice(other.Voice), Nickname(other.Nickname),

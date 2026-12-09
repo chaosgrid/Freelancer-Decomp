@@ -471,11 +471,10 @@ void CGuideRoute::SetShip(CContentNpcShip* inShip)
     m_Ship = inShip;
 }
 
-// LAB_06f07750: everything copied but +0x1c, which is zeroed.
+// LAB_06f07750.
 CGuideRoute* CTradeRoute::Clone()
 {
     CTradeRoute* copy = new CTradeRoute(*this);
-    copy->Field_0x1c = 0;
     return copy;
 }
 
@@ -593,7 +592,6 @@ CTradeGuide::CTradeGuide(CGuideDesc const* desc)
     newRoute->m_State = 0;
     newRoute->m_Center = radiusCenter;
     newRoute->m_Range = radius + 3000.0f;
-    newRoute->Field_0x1c = 0;
     m_Route = newRoute;
 }
 

@@ -32,8 +32,8 @@ bool HUDStatusIsRearView();
 // HUD_Status / [Status] -- Client\Space\HUD_Status.cpp. The player-status panel.
 //
 // RTTI HUD_Status : HUD_Target_Base (HUDItem @0, WinControl @0x38, ButtonMover @0x364,
-// Event::Handler @0x384) + ButtonScaler @0x4e0. Retail size 0x5ec (the port's object is 4
-// bytes smaller, see CHUDTargetBase::m_ViewCamera). Create FUN_004de840 = operator new(0x5ec) +
+// Event::Handler @0x384) + ButtonScaler @0x4e0. Retail size 0x5ec (the port's object is
+// smaller, see CHUDTargetBase::m_ViewCamera); member offsets in the comments are the original's. Create FUN_004de840 = operator new(0x5ec) +
 // ctor FUN_004da170.
 // vftables: HUDItem face 0x005d85bc (17 slots), WinControl face 0x005d8504 (45 slots),
 // IDataViewOwner 0x005d84f4, ButtonMover 0x005d84e8, Handler 0x005d84e0, ButtonScaler
@@ -187,46 +187,46 @@ public:
 
 
 private:
-    unsigned char m_PendingWeaponGroupInit;         // +0x4fc (retail +0x500) ctor 1
-    // +0x500 (retail +0x504) ctor 0: the weapon group OnEvent 0x91..0x96 selected last. Firing
+    unsigned char m_PendingWeaponGroupInit;         // +0x500 ctor 1
+    // +0x504 ctor 0: the weapon group OnEvent 0x91..0x96 selected last. Firing
     // that group (FireWeaponGroup, OnEvent 0xab) fires every active launcher instead of the
     // group's list.
     int m_ActiveWeaponGroup;
-    CWinControl* m_WeaponText[10];        // +0x504 (retail +0x508) "m_WeaponText%d" (Create)
-    CNNTextControl* m_WeaponNumberText[10]; // +0x52c (retail +0x530) "m_WeaponNumberText%d"
-    CNNTextControl* m_AmmoText[10];       // +0x554 (retail +0x558) "m_AmmoText%d"
-    CWinControl* m_CloseButton;       // +0x57c (retail +0x580) "StatusCloseButton"
-    unsigned char m_ThrustersOn;         // +0x580 (retail +0x584) ctor 0
-    unsigned char m_HasThruster;         // +0x581 (retail +0x585) ctor 0
-    unsigned char m_CruiseActive;         // +0x582 (retail +0x586) ctor 0
-    float m_RefreshTimer;                // +0x584 (retail +0x588) ctor 1.0f (DAT_005d8484)
-    std::vector<HUDStatusWeapon> m_Weapons; // +0x588 (retail +0x58c, a VC6 vector of 0x10 bytes)
-    CWinControl* m_MinimizedFrame;    // +0x598 (retail +0x59c) "StatusMinimizedFrame"
-    int m_ShowWeaponList;                  // +0x59c (retail +0x5a0) ctor 1 -- HideExpandedControls touches the weapon rows while set
-    int m_LastShowWeaponList;                  // +0x5a0 (retail +0x5a4) ctor 1
-    CWinControl* m_RepairButton;      // +0x5a4 (retail +0x5a8) "HudRepairButton"
-    CWinControl* m_RepairCountText;   // +0x5a8 (retail +0x5ac) "m_RepairCountText"
-    CWinControl* m_UseBatteryButton;  // +0x5ac (retail +0x5b0) "m_UseBatteryButton"
-    CWinControl* m_BatteryCountText;  // +0x5b0 (retail +0x5b4) "m_BatteryCountText"
-    unsigned char m_UsingTradeLane;         // +0x5b4 (retail +0x5b8) ctor 0
+    CWinControl* m_WeaponText[10];        // +0x508 "m_WeaponText%d" (Create)
+    CNNTextControl* m_WeaponNumberText[10]; // +0x530 "m_WeaponNumberText%d"
+    CNNTextControl* m_AmmoText[10];       // +0x558 "m_AmmoText%d"
+    CWinControl* m_CloseButton;       // +0x580 "StatusCloseButton"
+    unsigned char m_ThrustersOn;         // +0x584 ctor 0
+    unsigned char m_HasThruster;         // +0x585 ctor 0
+    unsigned char m_CruiseActive;         // +0x586 ctor 0
+    float m_RefreshTimer;                // +0x588 ctor 1.0f (DAT_005d8484)
+    std::vector<HUDStatusWeapon> m_Weapons; // +0x58c (a VC6 vector of 0x10 bytes)
+    CWinControl* m_MinimizedFrame;    // +0x59c "StatusMinimizedFrame"
+    int m_ShowWeaponList;                  // +0x5a0 ctor 1 -- HideExpandedControls touches the weapon rows while set
+    int m_LastShowWeaponList;                  // +0x5a4 ctor 1
+    CWinControl* m_RepairButton;      // +0x5a8 "HudRepairButton"
+    CWinControl* m_RepairCountText;   // +0x5ac "m_RepairCountText"
+    CWinControl* m_UseBatteryButton;  // +0x5b0 "m_UseBatteryButton"
+    CWinControl* m_BatteryCountText;  // +0x5b4 "m_BatteryCountText"
+    unsigned char m_UsingTradeLane;         // +0x5b8 ctor 0
 public:
-    // +0x5b5 (retail +0x5b9): the turret view is up. Flipped by the space state's command switch
+    // +0x5b9: the turret view is up. Flipped by the space state's command switch
     // (0x0054a655), not by OnEvent. Read by HUD_Steer::Render, ClientShipGameobj.cpp,
     // UpdateSpecialModeCaptions and OnEvent 0xb7..0xba.
     unsigned char TurretView;
-    // +0x5b6 (retail +0x5ba): the rear view is up -- the key-down byte of the command record,
+    // +0x5ba: the rear view is up -- the key-down byte of the command record,
     // cleared by command 0x39 (the same switch).
     unsigned char RearView;
 private:
-    CWinControl* m_SpecialModeText;       // +0x5b8 (retail +0x5bc) "m_SpecialModeText"
-    CWinControl* m_SpecialModeTextCancel; // +0x5bc (retail +0x5c0) "m_SpecialModeTextCancel"
-    CUIScroll* m_WeaponListScroll;    // +0x5c0 (retail +0x5c4) "m_WeaponListScroll"
-    int m_WeaponTopRow;              // +0x5c4 (retail +0x5c8) ctor 0 -- first Weapons row shown (FUN_004de0a0)
-    unsigned char m_PendingExpandedSync;         // +0x5c8 (retail +0x5cc) ctor 1
-    unsigned char m_DockingOrTradeLaneCaption;         // +0x5c9 (retail +0x5cd) ctor 0
-    HUDStatusCaption m_Caption;     // +0x5cc (retail +0x5d0) filled by HUDBuildObjectCaption (Update)
-    CWinControl* m_LootButton;        // +0x5d4 (retail +0x5d8) "m_LootButton"
-    std::vector<HUDStatusHPRow> m_HPRowCache; // +0x5d8 (retail +0x5dc, a VC6 vector)
+    CWinControl* m_SpecialModeText;       // +0x5bc "m_SpecialModeText"
+    CWinControl* m_SpecialModeTextCancel; // +0x5c0 "m_SpecialModeTextCancel"
+    CUIScroll* m_WeaponListScroll;    // +0x5c4 "m_WeaponListScroll"
+    int m_WeaponTopRow;              // +0x5c8 ctor 0 -- first Weapons row shown (FUN_004de0a0)
+    unsigned char m_PendingExpandedSync;         // +0x5cc ctor 1
+    unsigned char m_DockingOrTradeLaneCaption;         // +0x5cd ctor 0
+    HUDStatusCaption m_Caption;     // +0x5d0 filled by HUDBuildObjectCaption (Update)
+    CWinControl* m_LootButton;        // +0x5d8 "m_LootButton"
+    std::vector<HUDStatusHPRow> m_HPRowCache; // +0x5dc (a VC6 vector)
 
     CHUD_Status(CHUD_Status const&) = delete;
     CHUD_Status& operator=(CHUD_Status const&) = delete;

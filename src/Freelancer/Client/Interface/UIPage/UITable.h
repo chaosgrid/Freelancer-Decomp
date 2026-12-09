@@ -84,13 +84,14 @@ public:
     void Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, unsigned colCount);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     float m_Width;                          // +0x07c -- payload [0]
     float m_Height;                         // +0x080 -- payload [1]
     std::vector<CBaseRichTextWin*> m_Cells;  // +0x084
     std::vector<float> m_RowEdges;          // +0x094
     std::vector<float> m_ColumnEdges;       // +0x0a4
     std::vector<UITableRow> m_Rows;        // +0x0b4
-    unsigned char m_FieldC4;                // +0x0c4 -- ctor 1, not read by UITable
+    // The original has a byte here (+0x0c4) that the constructor sets to 1; nothing reads it.
     unsigned char m_Selected;              // +0x0d0
     unsigned m_SelectedRow;                 // +0x0d4
     unsigned char m_Hovered;               // +0x0d8

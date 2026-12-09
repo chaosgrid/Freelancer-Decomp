@@ -197,8 +197,7 @@ void CChatControl::RefreshAll()
 // ---------------------------------------------------------------------------------------------
 
 CChatControl::CChatControl()
-    : Field_0x32c(0)
-    , m_TableGeneration(0)
+    : m_TableGeneration(0)
     , m_GroupColorImage(nullptr)
     , m_SystemColorImage(nullptr)
     , m_InactiveColorImage(nullptr)
@@ -238,7 +237,6 @@ bool CChatControl::Create(CWin3D* newParent, void* data)
     Offset.y = 0.056f;     // 0x3d656042
     Offset.z = 0.0f;
     SetMesh("Interface\\NeuroNet\\Chat\\CHAT_background.cmp", 0);
-    m_Field2d2 = 1;
 
     {
         CStyleNode style(0xfaa9);

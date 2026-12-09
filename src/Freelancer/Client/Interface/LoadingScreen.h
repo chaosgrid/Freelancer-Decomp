@@ -32,8 +32,9 @@ public:
     // screen's Update draws its two children itself.
     void Draw() override;
 
-    unsigned char Field32c;   // +0x32c -- ctor 0; no other reader or writer in the class
-    float Phase;              // +0x330 -- advanced by dt modulo Period
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a byte here (+0x32c) that the constructor zeroes; nothing reads it.
+    float Phase;             // +0x330 -- advanced by dt modulo Period
     float Fraction;           // +0x334 -- min(dt, 1.0), the material animation tick
     float Period;             // +0x338 -- ctor 3.0f
     CWinControl* Text;         // +0x33c -- "LoadingProgressText"

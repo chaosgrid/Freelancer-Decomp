@@ -156,6 +156,7 @@ struct CGateTunnel
     void RebuildColorOffsets(int shift);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     IDString m_ID;                  // +0x004 nickname ("default")
     int m_LayerCount;                // +0x008
     GateTunnelLayer m_Layers[2];    // +0x00c
@@ -188,7 +189,7 @@ private:
     Transform m_Frame;               // +0x230 the path's world frame (FUN_00503440 sets it)
     CClientShipGameobj* m_Ship;      // +0x260 FUN_004ff3b0
     float m_SpeedClock;              // +0x264
-    unsigned m_Unused268;            // +0x268 never read or written in retail, not even by the ctor
+    // The original has a dword here (+0x268) that nothing writes or reads.
     int m_SegmentIndex;              // +0x26c
     float m_Phase;                   // +0x270 the path position (0..1) the ship is at
     Vector m_ShipPosition;           // +0x274

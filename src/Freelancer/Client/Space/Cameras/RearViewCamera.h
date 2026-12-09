@@ -1,6 +1,6 @@
 // The rear-view camera: the object at retail in-flight-controller + 0x500, vtable .rdata
 // 0x005dbe24, ctor 0x0051ad30, retail size 0x10c (the gap to the death camera at retail
-// + 0x60c); the port's is 0x108.
+// + 0x60c).
 //
 // Retail: freelancer.exe, Client\space\Cockpit.cpp (the rear-view camera).
 
@@ -24,7 +24,7 @@
 
 #include <stddef.h>
 
-// Retail size 0x10c (port 0x108).
+// Retail size 0x10c. Member offsets in the comments are the original's.
 struct CRearViewCamera : CHUDCamera
 {
     char const* GetName() override;
@@ -33,7 +33,7 @@ struct CRearViewCamera : CHUDCamera
     void DrawScene(unsigned layerFlags, unsigned param2) override;
 
 private:
-    Vector m_ViewPosition;  // +0xfc (retail +0x100)  [RearViewCamera] view_position, default (0, 5, 20)
+    Vector m_ViewPosition;  // +0x100  [RearViewCamera] view_position, default (0, 5, 20)
 
 public:
     // FUN_0051ad30. Chains to the HUDCamera ctor and then plants the default view position (0, 5, 20).

@@ -48,9 +48,8 @@ struct CUIImage : public IImage  // retail: Image
     bool LoadTGA(char const* path);
 
 private:
-    // +0x04..+0x13 -- nothing in Image's functions or at the three embedding sites reads or
-    // writes them (padding of a base or dead fields).
-    unsigned char Field_0x04[0x10];
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has 0x10 bytes here (+0x04..+0x13) that nothing writes or reads.
     IBigImage2* m_BigImage; // +0x14
 
     CUIImage(CUIImage const&) = delete;

@@ -54,6 +54,7 @@ struct NebulaCloudPuff
 struct NebulaClouds
 {
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     NebulaCloudPuff** m_PuffTable;              // +0x00
     int m_PuffCountINI;                          // +0x04 puff_count
     float m_DetailCountScale;                    // +0x08 from the detail level (FUN_00552530)
@@ -81,13 +82,13 @@ private:
     Universe::IZoneImmersion const* m_Owner;     // +0xc4 the nebula zone or the TexturePanels
     float m_LLightRange;                         // +0xc8 llight_range
     ColorRGB m_LLightColor;                      // +0xcc llight_color
-    float Unknown_0xd8;                        // +0xd8 never read or written
+    // The original has a float here (+0xd8) that nothing writes or reads.
     float m_LightningIntensity;                  // +0xdc lightning_intensity
     float m_Fade;                                // +0xe0 visibility / m_FullVisibility, clamped to [0, 1]
     float m_NearFadeStart;                       // +0xe4 near_fade_distance[0]
     float m_NearFadeEnd;                         // +0xe8 near_fade_distance[1]
     unsigned char m_Loaded;                     // +0xec set once the [Clouds] block is parsed
-    int Unknown_0xf0;                          // +0xf0 zeroed by the parse, never read
+    // The original has an int here (+0xf0) that the parse zeroes; nothing reads it.
     float m_Centre[3];                           // +0xf4 camera position + m_CentreAhead along -z
     float m_CloudRadius;                         // +0x100 max_distance / 2 + puff_radius
     float m_FullVisibility;                      // +0x104 visibility at full fade
@@ -178,8 +179,6 @@ struct NebulaCloudsListStorage
     NebulaCloudsListNode* Sentinel;
     unsigned Count;
 };
-static_assert(sizeof(ShapeDB) < 0x18, "ShapeDB fits reserved storage");
-static_assert(sizeof(NebulaZoneShellMap) < 0x14, "zone shell map fits reserved storage");
 
 struct INebula
 {
@@ -232,18 +231,19 @@ struct NebulaLightningSegment
 // Retail size 0x150.
 struct NebulaLightning
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     float Timer;                           // +0x00 countdown, only written by the load (nothing advances it)
-    float Unknown_0x04[4];                 // +0x04 never read or written
+    // The original has four floats here (+0x04..+0x13) that nothing writes or reads.
     float Intensity;                       // +0x14
-    float Unknown_0x18;                    // +0x18 zeroed by the load, never read
+    // The original has a float here (+0x18) that the load zeroes; nothing reads it.
     ColorRGB Color;                        // +0x1c color
     float Gap;                             // +0x28 gap
     float Size;                            // +0x2c size
     float Duration;                        // +0x30 duration
-    float Unknown_0x34;                    // +0x34 never read or written
+    // The original has a float here (+0x34) that nothing writes or reads.
     TextureRef const* Texture;            // +0x38 zeroed by the load
-    float Unknown_0x3c[3];                 // +0x3c zeroed by the load, never read
-    NebulaLightningSegment Segments[8];   // +0x48
+    // The original has three floats here (+0x3c..+0x47) that the load zeroes; nothing reads them.
+    NebulaLightningSegment Segments[8];  // +0x48
     int SegmentAge[8];                     // +0x128 a segment draws while below 3
     Universe::IZone* Zone;                 // +0x148 zeroed by the load, then the nebula zone
     unsigned char Active;                 // +0x14c
@@ -283,12 +283,12 @@ struct CNebulaEffect : INebula
     void Detail(float detailLevel) override;
     ~CNebulaEffect() override;
 
-    struct LayoutCheck;
-
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     ShapeDB m_Shapes;                                 // +0x04, built there by FUN_00509c30
-    unsigned char m_ShapePadding[0x18 - sizeof(ShapeDB)];
-    float m_FrameDelta;                                // +0x1c
+    // The original reserves 0x18 bytes (+0x04..+0x1b) for the shape table; nothing touches the
+    // bytes past it.
+    float m_FrameDelta;                               // +0x1c
     Universe::IZone* m_Zone;                            // +0x20
     Exclusion::NebulaExclusionZone* m_ActiveExclusionZone; // +0x24
     float m_ExclusionImmersion;                        // +0x28 the camera's immersion in it
@@ -296,7 +296,8 @@ private:
     NebulaZoneShell* m_ActiveExclusionShell;          // +0x30
     Exclusion::CNebulaExclusionZoneMgr* m_ExclusionMgr;  // +0x34
     NebulaZoneShellMap m_ZoneShells;                  // +0x38
-    unsigned char m_MapPadding[0x14 - sizeof(NebulaZoneShellMap)];
+    // The original reserves 0x14 bytes (+0x38..+0x4b) for the zone shell map; nothing touches the
+    // bytes past it.
     unsigned char m_ReachPending;                     // +0x4c set by Load, cleared once Update took the clouds reach
     float m_ExclusionSortTimer;                        // +0x50
     float m_ExteriorSortTimer;                         // +0x54
@@ -377,29 +378,6 @@ private:
     void ParseDynamicLightningSection(INIReader& reader);
     void ParseNebulaLightSection(INIReader& reader);
     void ParseExclusionZonesSection(INIReader& reader, unsigned systemID);
-};
-
-struct CNebulaEffect::LayoutCheck
-{
-    static_assert(sizeof(CNebulaEffect) == 0x2d0, "Nebula 0x2d0");
-    static_assert(offsetof(CNebulaEffect, m_ReachPending) == 0x4c, "bReachPending +0x4c");
-    static_assert(offsetof(CNebulaEffect, m_ExteriorBits) == 0xe0, "ExteriorBits +0xe0");
-    static_assert(offsetof(CNebulaEffect, m_Lightning) == 0x100, "Lightning +0x100");
-    static_assert(offsetof(CNebulaEffect, m_DynamicLight) == 0x270, "DynamicLight +0x270");
-    static_assert(offsetof(CNebulaEffect, m_InsideFade) == 0x294, "InsideFade +0x294");
-    static_assert(offsetof(CNebulaEffect, m_FogColor) == 0x2a0, "FogColor +0x2a0");
-    static_assert(offsetof(CNebulaEffect, m_SunBurnthroughIntensity) == 0x2c4, "burnthrough +0x2c4");
-    static_assert(offsetof(CNebulaEffect, m_Ambient) == 0x2cd, "Ambient +0x2cd");
-    static_assert(offsetof(CNebulaEffect, m_Shapes) == 0x04, "Shapes +0x04");
-    static_assert(offsetof(CNebulaEffect, m_FrameDelta) == 0x1c, "FrameDelta +0x1c");
-    static_assert(offsetof(CNebulaEffect, m_Companion) == 0xe4, "Companion +0xe4");
-    static_assert(offsetof(CNebulaEffect, m_Clouds) == 0xf4, "Clouds list +0xf4");
-    static_assert(offsetof(CNebulaEffect, m_Zone) == 0x20, "Zone +0x20");
-    static_assert(offsetof(CNebulaEffect, m_ExclusionMgr) == 0x34, "ExclusionMgr +0x34");
-    static_assert(offsetof(CNebulaEffect, m_ZoneShells) == 0x38, "zone_shell map +0x38");
-    static_assert(offsetof(CNebulaEffect, m_Clouds) + offsetof(NebulaCloudsListStorage, Sentinel) == 0xf8, "CloudsList +0xf8");
-    static_assert(offsetof(CNebulaEffect, m_FogDistance) == 0x298, "FogDistance +0x298");
-    static_assert(offsetof(CNebulaEffect, m_FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0");
 };
 
 CNebulaEffect* NebulaCreate();

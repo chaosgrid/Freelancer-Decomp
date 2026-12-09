@@ -626,7 +626,6 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
     m_FullVisibility = BitCast<float>(0x3dcccccdu);
     m_BudgetVisibility = BitCast<float>(0x3e99999au);
     m_AcceptVisibility = BitCast<float>(0x3e99999au);
-    Unknown_0xf0 = 0;
 
     // How many puff_colora / puff_colorb keys were taken (at most two).
     int colorCount = 0;
@@ -1324,11 +1323,7 @@ void NebulaLightning::LoadINI(INIReader& reader)
         else if (reader.IsValue("duration"))
             Duration = reader.GetValueFloat(0);
     }
-    Unknown_0x18 = 0.0f;
     Texture = nullptr;
-    Unknown_0x3c[0] = 0.0f;
-    Unknown_0x3c[1] = 0.0f;
-    Unknown_0x3c[2] = 0.0f;
     // The first flash is a negative countdown (DAT_005e0df8 = double(-0.8f),
     // DAT_005db0b8 = double(0.7f)). This is the only write of +0x00 in Freelancer.exe, so
     // the draw's "+0x00 >= 0" test keeps a lightning with a positive gap dark for good.

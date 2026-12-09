@@ -100,13 +100,13 @@ enum EncounterFeeling
 // member-wise).
 struct EncounterFormation
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00: 1 once feeling_to_formation was read (FUN_06ef3cf0); while it is 0 the four
     // feeling_* / explicit_group keys go to FUN_06ef3cf0.
     int FeelingToFormation;
     int RerollFrequency;                // +0x04 once 0, synch 1, every 2 (default 2)
     unsigned int FeelingMask;           // +0x08 friendly 1, hostile 4, same 8, any 7 (default 7)
-    int Field_0x0c;                     // +0x0c -1 from the ctor FUN_06ef5b50, then only copied;
-                                        // no retail function of this TU (06ef3830-06ef7bd0) reads it
+    // The original has an int here (+0x0c) that the constructor sets to -1; nothing reads it.
     int FeelingValue;                   // +0x10 feeling_to_formation value 1 (-1 default)
     // +0x14: the faction choices of the formation (FUN_06ef4180 builds them, FUN_06ef44b0
     // picks from them).

@@ -88,18 +88,11 @@ void CGameCamera::Construct()
 
     // Retail installs vtable 0x005dbf5c here; a derived ctor overwrites it immediately after.
 
-    m_FieldF0 = 0;                        // retail +0xf0
-    m_FieldEC = 0;                        // retail +0xec
-
     // Retail re-tests the watcher it has just zeroed; it is never non-null.
     if (m_Watched.Target() != nullptr)
         m_Watched.Set(nullptr);
 
     m_Flags = (unsigned char)(m_Flags & ~(GAME_CAMERA_CLEAR_COLOUR | GAME_CAMERA_CLEAR_DEPTH));
-
-    m_FlagF4 = 0;
-    m_FlagF5 = 0;
-    m_FlagF6 = 0;
 
     // The resting half-FOV is cached BEFORE it is applied, through the base's non-virtual
     // setter rather than the vtable.
@@ -123,10 +116,6 @@ void CHUDCamera::Construct()
 
     // The secondary base's abstract table (0x005cbed8, one _purecall thunk) is installed first
     // and replaced below; it is never callable.
-    m_FlagFC = 0;        // retail +0xfc
-    m_FlagFE = 1;        // retail +0xfe
-    // retail +0xfd and retail +0xff are not written here (the m_FirstPerson ctor clears retail +0xfd itself); every
-    // HUDCamera lives in g_SpaceApp's zeroed static storage.
 
     // Retail then swaps the primary vptr to 0x005dc08c (HUDCamera) and the face's to
     // 0x005dc084.

@@ -281,7 +281,6 @@ bool CDestroyMission::OnStateEvent(CSMEventData const* event, int const& state)
         }
         if (IsRmMessage(this, event, RM_MSG_REFRESH_OBJECTIVES))
         {
-            Field_0x25c = 1;
             RefreshAllObjectives();
             return true;
         }

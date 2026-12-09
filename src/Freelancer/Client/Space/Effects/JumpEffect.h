@@ -187,6 +187,7 @@ struct JumpShipEffect
     // the tunnel effect FXB is stopped and released and +0x6d latches.
     void Update(float dt);
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     JumpShipEffectDesc* Desc;        // +0x00  FUN_00502b00 / DAT_00674fd0
     // +0x04 .. +0x20 -- FUN_00503440 copies them from the gate's JumpEffectDesc (+0x44..+0x63;
     // JumpOutTime is 0 when the gate's type has bit 0x800). FUN_00503e20 divides by JumpOutTime
@@ -205,7 +206,7 @@ struct JumpShipEffect
     JumpFXCompanion FXC;              // +0x48
     JumpFXCompanion FXD;              // +0x58  also linked into the ship's +0x28 effect list
     CClientShipGameobj* Ship;          // +0x68
-    unsigned char Field_0x6c;          // +0x6c  0 by FUN_005038c0 / FUN_00503440; no reader found
+    // The original has a byte here (+0x6c) that both constructors zero; nothing reads it.
     unsigned char TunnelEffectKilled;          // +0x6d  ctor 0; FUN_00503cd0 sets 1, FUN_00503ea0 0
     float Clock;                  // +0x70  ctor 0; the effect's clock (FUN_00503e20)
     // +0x74 / +0x80 -- where the ship comes out of the jump: FUN_00543630 copies its Vector and

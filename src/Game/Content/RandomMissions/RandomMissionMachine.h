@@ -544,8 +544,8 @@ private:
     // objective 8.
     void MarkGroupTargets(CRmRecordList* members, CRmObjectiveMap* map);
 
-    // +0xa8: 0 from the factory (FUN_06f890f0, 06f89140); no other access in TU61.
-    unsigned int Field_0xa8 = 0;
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a dword here (+0xa8) that the factory zeroes; nothing reads it.
     // +0xac: the game time the players left the combat area (FUN_06efec10, stored as float),
     // -1.0 while they are in it.
     float m_LeftAreaTime = -1.0f;

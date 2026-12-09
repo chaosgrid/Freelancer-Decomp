@@ -74,20 +74,21 @@ static_assert(offsetof(MaterialParamDesc, Value) == 0x10, "descriptor value cell
 static_assert(offsetof(MaterialParamDesc, Min) == 0x24, "descriptor min cell +0x24");
 static_assert(offsetof(MaterialParamDesc, Max) == 0x38, "descriptor max cell +0x38");
 
-// One texture row (0x2C bytes), one per type-7 parameter (FUN_065fe1b0 counts them).
+// One texture row (the original's is 0x2C bytes), one per type-7 parameter (FUN_065fe1b0
+// counts them).
 struct MaterialTextureRow
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     char* Name;                 // +0x00 owned char[] from StoreParameterValue
     int Handle;                 // +0x04 ITextureLibrary2 playback group id, -1 = none
     unsigned long Frame;        // +0x08 current stage handle (+0x70 GetFrame)
-    unsigned char Field0C[0x10]; // +0x0C TODO: never read or written by this module (the
-                                 //       ctor skips it)
+    // The original has 0x10 bytes here (+0x0C..+0x1B) that nothing writes or reads.
     unsigned long WrapMode;     // +0x1C "Texture Wrap Mode", default 4
     unsigned long AddressU;     // +0x20 "Texture U Address Mode"
     unsigned long AddressV;     // +0x24 "Texture V Address Mode"
     unsigned char SingleFrame; // +0x28 Setup: GetFrameCount == 1
 
-    // Inlined at 065fe2c0; +0x0C is left alone.
+    // Inlined at 065fe2c0.
     MaterialTextureRow();
     // Rows release their owned name buffers in reverse array order.
     ~MaterialTextureRow();

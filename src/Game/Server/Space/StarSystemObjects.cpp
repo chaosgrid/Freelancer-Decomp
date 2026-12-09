@@ -1079,13 +1079,10 @@ void CStarSystem::CollisionDamage(CollisionDamageInfo const& rec, CSrvGameObject
     if (target->IsDestroyed())
         return;
 
-    // Byte +0x0c is the low byte of this function's own first argument slot, i.e. of the
-    // Rec POINTER; retail never writes a value of its own there. Reproduced as read.
     SubObjDamage hit;
     hit.InflictorID = rec.SourceID;
     hit.SubObjID = rec.TargetSubObjID;
     hit.Damage = rec.Damage;
-    hit.Field_0x0c = (unsigned char)(reinterpret_cast<uintptr_t>(&rec) & 0xff);
 
     // Collision; the owner player read through the narrowing without a null test.
     DamageList damage;

@@ -81,26 +81,13 @@ T* PickByWeight(T* begin, T* end, WeightFnType getWeight)
     return end;
 }
 
-// Mapped value of CSystemInfo +0xc8. The tree node is 0x20 bytes (links +0/+4/+8, a
-// 16-byte value_type at +0xc, colour +0x1c, isnil +0x1d); the value_type is copied as four
-// dwords by FUN_06f6a670 (copy FUN_06f7a9f0) and has no destructor (FUN_06f79600 frees the
-// nodes only). No retail code inserts into, looks up or iterates this map (only the ctor,
-// dtor, copy ctor and the pair<id, CSystemInfo> copy FUN_06f2f320 touch it), so the
-// key/mapped split and the field types are not derivable. TODO: the 4-byte key + three
-// dwords are an assumption.
-struct FSystemInfoField0xc8Value
-{
-    unsigned int Field_0x0 = 0;
-    unsigned int Field_0x4 = 0;
-    unsigned int Field_0x8 = 0;
-};
-
 // Retail class (0x124 bytes) derived from CommReferrable without overriding any slot:
 // vtable 06fb93c4 = the three CommReferrable import thunks 06fa8f0c/06fa8f06/06fa8f00.
 // Ctor FUN_06f721c0, copy ctor FUN_06f79d30 and dtor FUN_06f75d10 are member-wise.
 struct CSystemInfo : public CCommReferrable
 {
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int m_SystemID;                          // +0x48
     int m_LoadCount = 0;                              // +0x4c FUN_06f74ae0 / FUN_06f75840
     // +0x50: the zone paths, one per path_label (FUN_06f76380); FUN_06f75840 keeps them.
@@ -121,9 +108,8 @@ private:
     // +0xb8: the player states in the system, added uniquely by FUN_06f72a20; searched
     // through the player's ship (+0x10) by FUN_06f73930 / FUN_06f73a40.
     std::vector<CContentPlayerState*> m_Players;
-    // +0xc8: a map only ever constructed (FUN_06f2e290), copied (FUN_06f7a9f0) and destroyed
-    // (FUN_06f79600); see FSystemInfoField0xc8Value.
-    std::map<unsigned int, FSystemInfoField0xc8Value> Field_0xc8;
+    // The original has a std::map here (+0xc8, 0x10-byte values) that is only constructed,
+    // copied and destroyed; nothing inserts into or reads it.
     // +0xdc: the space objects (NPC ships) of the system: FUN_06f74380 appends and sets
     // their system, FUN_06f74310 removes; node value = the object.
     std::list<CContentSpaceObj*> m_SpaceObjs;

@@ -56,10 +56,11 @@ public:
     void ShowObjectInfo(IObjRW* object);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CWinControl* m_CloseButton;  // +0x32c "PlayerInfoCloseButton"
     CRichTextWin* m_Text;        // +0x330 "PlayerInfoText"
     CWinControl* m_Title;        // +0x334 "PlayerInfoTitle"
-    unsigned Field_0x338;     // +0x338 not written or read by any NN_Help code (the ctor leaves it unwritten)
+    // The original has a dword here (+0x338) that nothing writes or reads.
 
 private:
     CNNHelp(CNNHelp const&) = delete;

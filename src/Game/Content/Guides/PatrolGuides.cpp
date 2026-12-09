@@ -287,7 +287,7 @@ CCargoScanRoute::CCargoScanRoute(CContentNpcShip* inShip)
 }
 
 // FUN_06f0c2c0: Ship; the directives copied and each AddRef'ed; +0x14..+0x2c; the two
-// vectors are NOT copied (empty); +0x50..+0x58; +0x60 / +0x61. +0x5c is not written (retail
+// vectors are NOT copied (empty); +0x50 / +0x58; +0x60 / +0x61. +0x5c is not written (retail
 // heap garbage; the port starts it at -1.0f, "off").
 CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
     : CGuideRoute(other)
@@ -300,7 +300,6 @@ CCargoScanRoute::CCargoScanRoute(CCargoScanRoute const& other)
     , m_CargoGoodID(other.m_CargoGoodID)
     , m_Cargo(other.m_Cargo)
     , m_AnswerTimer(other.m_AnswerTimer)
-    , Field_0x54(other.Field_0x54)
     , m_ScanChance(other.m_ScanChance)
     , m_ScanEnabled(other.m_ScanEnabled)
     , m_ScanAnnounce(other.m_ScanAnnounce)

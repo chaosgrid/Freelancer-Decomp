@@ -259,12 +259,13 @@ namespace
     // is its destructor (the simulation's); FUN_00541040 frees it.
     struct RemotePhysBlock
     {
+        // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
         // FUN_00541580 adds Dt to it as a double every multiplayer frame and sends it as
         // SSPObjUpdateInfo::Timestamp.
         double ElapsedTime;                    // +0x00
         CShip* Ship;                           // +0x08  FUN_00541040 matches blocks on it
-        unsigned Field_0x0c;                   // +0x0c  never read or written (alignment before the 8-aligned
-                                               // Simulation)
+        // The original has a dword here (+0x0c), alignment before the 8-aligned simulation, that
+        // nothing writes or reads.
         CRemotePhysicsSimulation Simulation;   // +0x10
     };
 

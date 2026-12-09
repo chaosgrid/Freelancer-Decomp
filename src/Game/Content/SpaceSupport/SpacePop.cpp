@@ -211,9 +211,7 @@ namespace
                              std::vector<SystemZone*> const* atShip,
                              std::vector<SystemZone*> const* nearObject);
 
-    private:
-        // +4: the retail object is 8 bytes; neither the ctor nor the handler writes it.
-        unsigned int Field_0x4;
+        // The original has a dword at +0x04 (the object is 8 bytes) that nothing writes or reads.
     };
 
     // FUN_06f5a550.

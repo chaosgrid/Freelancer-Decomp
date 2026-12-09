@@ -997,7 +997,6 @@ void CObserver::SendGroupChange(unsigned int objID)
 // FUN_06cf7140 -- the only producer the tracked-object list has in retail.
 SystemTrackedObject* CObserver::AddTrackedObject(CSrvGameObject* obj)
 {
-    // +0x04 is never written (see SystemTrackedObject in StarSystem.h).
     SystemTrackedObject* const record = new SystemTrackedObject;
     record->Object = nullptr;
     record->CreatedOnClient = false;

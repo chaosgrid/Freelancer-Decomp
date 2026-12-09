@@ -120,9 +120,10 @@ public:
                           int* outChoice, bool updateServer);
 
 private:
-    unsigned char m_Byte330;                // +0x330 -- never written or read by NN_Prompt's code
-    unsigned char m_Byte331;                // +0x331 -- ctor 0 (FUN_00474a30, 00474aba); never read
-    PromptAnswer* m_Result;                 // +0x334
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a byte here (+0x330) that nothing writes or reads.
+    // The original has a byte here (+0x331) that the constructor zeroes; nothing reads it.
+    PromptAnswer* m_Result;                // +0x334
     std::wstring* m_EditText;               // +0x338
     PromptMode m_Mode;                      // +0x33c
     CRichTextWin* m_PromptText;              // +0x340

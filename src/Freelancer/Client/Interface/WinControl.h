@@ -65,7 +65,7 @@ enum WinControlProperty
     WIN_PROP_OFFSET = 6,          // Offset = *A, the instance re-placed
     WIN_PROP_GET_OFFSET = 7,       // *A = Offset
     WIN_PROP_ORIENTATION = 8,     // the instance's rotation from A (9 floats)
-    WIN_PROP_FLAG2D2 = 9,         // +0x2d2 = (A != 0); nothing reads it
+    WIN_PROP_FLAG2D2 = 9,         // A != 0: the original keeps it in a byte nothing reads
     WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
     WIN_PROP_GET_MESH_PATH = 11,    // strncpy(A, MeshPath, B)
 };
@@ -454,6 +454,7 @@ public:
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     CClientMeshHolder m_MeshHolder;   // +0x080
 public:
     Vector Offset;                  // +0x0a8
@@ -465,8 +466,8 @@ protected:
     char m_HardpointName[0x100];      // +0x1d0
     unsigned char m_Captured;        // +0x2d0
     unsigned char m_NoZEnable;       // +0x2d1
-    unsigned char m_Field2d2;         // +0x2d2 -- property 9 (FUN_005a13c0) and 1 by several subclasses; never read in
-                                    // the exe
+    // The original has a byte here (+0x2d2) that the constructor zeroes and property 9 and several
+    // subclasses set; nothing reads it.
     unsigned char m_IdentityHitOrientation; // +0x2d3
     // +0x2d4 -- not written by the ctor and never read by WinControl itself: the HUD panels park
     // a child's rest Offset here (HUD_Target 0x004e0ee0.., HUD_ContactList 0x004d38e7) and hand

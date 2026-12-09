@@ -146,6 +146,7 @@ public:
 
 private:
     // ---- data -------------------------------------------------------------------------
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // (+0xac is INotify's vptr.)
     unsigned char m_EquipFlags;          // +0xb0  the ctor clears bit 0 only
 public:
@@ -156,10 +157,9 @@ public:
 private:
     // +0xcc .. +0xdf: retail's VC6 std::map<unsigned short, EquipSubTarget> (nodes 0x1c, key
     // at +0x0c, value at +0x10) -- the target each gun hardpoint was last told to track,
-    // written by slot 106 and applied by FUN_005357f0. The port keeps a std::map of its own in
-    // the same 0x14 bytes (no retail ABI).
+    // written by slot 106 and applied by FUN_005357f0. The port keeps a std::map of its own
+    // (no retail ABI); the bytes of the original's 0x14 past it are left out.
     std::map<unsigned short, EquipSubTarget> m_SubTargets; // +0xcc
-    unsigned char m_PadSubTargets[0x14 - sizeof(std::map<unsigned short, EquipSubTarget>)];
     unsigned char m_CloakOverrideActive;          // +0xe0
 
 public:

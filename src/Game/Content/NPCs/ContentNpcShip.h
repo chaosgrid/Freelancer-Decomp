@@ -41,6 +41,7 @@ enum NpcCreationKind
 // block (see CContentShipParams), then the members below with their ctor values.
 struct CContentNpcShipParams : public CContentShipParams
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned char ExcludeFromShipCount = 0;             // +0x78 -> ship +0x5a8
     unsigned int Loadout = 0;                            // +0x7c ShipInfo::LoadoutID; arch +8
     std::vector<pub::SpaceObj::CargoDesc> Cargo;         // +0x80 copied into ShipInfo::Cargo
@@ -58,8 +59,8 @@ struct CContentNpcShipParams : public CContentShipParams
     IDString Pilot;                                     // +0x100 cleared
     float Longevity = -1.0f;                             // +0x104 DAT_06fb956c -> ship +0x1bc
     float InitialLifeTime = 24.0f;                       // +0x108 -> ship +0x1c8
-    float Field_0x10c = 500.0f;                          // +0x10c 500 (ctor FUN_06f33500), copied; ship ctor
-                                                         // FUN_06f336a0 moves it to ship +0x1c0, never read
+    // The original has a float here (+0x10c) that the constructor sets to 500 and the copy
+    // constructor copies; nothing reads it.
     int DockIndex = -1;                                // +0x110 TODO: no reader in TU43
     // +0x114: an object id; when set, the guide starts only if the object's type has a bit
     // of 0xc40.
@@ -185,6 +186,7 @@ public:
     void SetEncounterParamsID(unsigned int id) { m_EncounterParamsID.ID = id; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x178: ref-holding; the dtor's unwind map (FuncInfo 06fc3b8c) releases it after
     // LabelIds and before the TU50 base.
     ContentGuideHandle m_Guide;
@@ -218,8 +220,8 @@ public:
     // ship flies in a formation; -1 = never expires (CSystemInfo::UpdateNpcShipLives).
     float Longevity;
 private:
-    // +0x1c0: params +0x10c (ctor FUN_06f336a0); no known reader.
-    float Field_0x1c0;
+    // The original has a float here (+0x1c0) that the constructor copies from the parameters'
+    // unused float; nothing reads it.
     unsigned int m_Loadout;                          // +0x1c4 params +0x7c
 public:
     // +0x1c8 params +0x108: the remaining life; run down by UpdateNpcShipLives at

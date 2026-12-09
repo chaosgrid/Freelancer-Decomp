@@ -13,8 +13,7 @@
 // 8 (with the camera viewport), 9, 11 (the body advanced in 0.2 s steps) and 13. The body build
 // is FUN_0059b220 (EngineCharacterBody::Build, EngineCharacter.cpp).
 //
-// Layout past Win3D: +0x07c a std::string with no reader or writer anywhere in the exe;
-// +0x08c the body (0x298); +0x324 the preview camera (0xc0); +0x3e4 / +0x3e8 width / height in
+// Layout past Win3D: +0x07c an unused std::string (left out by the port); +0x08c the body (0x298); +0x324 the preview camera (0xc0); +0x3e4 / +0x3e8 width / height in
 // world units; +0x3ec the pose Z (ctor -5.0f); +0x3f0 the body's height (ctor -1.0f).
 
 #include "Common/Graphics/EngineCharacter.h"
@@ -46,7 +45,8 @@ public:
     // posed; a failed build FDUMPs a notice. Caller: CPageCharacterCreate.
     void SetCostume(char const* name);
 
-    std::string Field_0x7c;       // +0x07c -- constructed and destroyed only
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
+    // The original has a std::string here (+0x07c) that is constructed and destroyed only.
     EngineCharacterBody Body;    // +0x08c
     CSpaceCamera Camera;          // +0x324
     float Width;                  // +0x3e4

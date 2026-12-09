@@ -18,11 +18,12 @@ struct NpcNameRequest
 {
     // FUN_06f31650.
     NpcNameRequest();
-    // FUN_06f31670 (only caller TU29; the argument order of the retail call). +0x14..+0x1c
+    // FUN_06f31670 (only caller TU29; the argument order of the retail call). +0x18 and +0x1c
     // are left unwritten, as in retail.
     NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber, int inDesig,
                     int inDesigNumber);
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00: index into FactionNames::NameIds; non-zero builds the ship-type name
     // (FactionNames::GetNameID), zero the pilot name.
     int NameIndex;
@@ -35,7 +36,7 @@ struct NpcNameRequest
     // 0x3f1e, the latter appending it as the escort number (resources.dll 0x3f1e =
     // "%s0 %d0 %s1 %s2" with %s0 = 0x3f1f "Escort").
     int EscortNumber;
-    unsigned char Field_0x14;   // +0x14 0 from FUN_06f31650 only; no reader in TU42
+    // The original has a byte here (+0x14) that the default constructor zeroes; nothing reads it.
     int RankLevel;              // +0x18 FactionNames::GetRankDesig; non-zero -> 0x3f22
     unsigned int ShipArchID;    // +0x1c pub::GetType / pub::GetShipArchSTRID
 };

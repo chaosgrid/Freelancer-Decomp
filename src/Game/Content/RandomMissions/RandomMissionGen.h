@@ -186,12 +186,11 @@ struct RmCommLine
 // FUN_06f956a0).
 struct RmCommSequence
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int Trigger;                                // +0x00 g_RmCommTriggerNames value
     int Target;                                 // +0x04 g_RmCommTargetNames value, default 1
-    // +0x08: value 2 as read (FUN_06f98df0). FUN_06f9e770, which builds the conversation from
-    // the sequence, reads +0x00, +0x04, +0x0c, +0x10 and the lines, not +0x08.
-    float Field_0x08; // +0x08: comm_sequence value 2 (1.0 on every VignetteParams.ini line); FUN_06f9e770 does not read
-                      // it
+    // The original has a float here (+0x08) that Parse sets to comm_sequence value 2 (1.0 on
+    // every VignetteParams.ini line); nothing reads it.
     // +0x0c / +0x10 values 3 / 4: the conversation's delay is minDelay + (maxDelay - minDelay)
     // * rand() / 32768 (FUN_06f9e770).
     float MinDelay;                             // +0x0c

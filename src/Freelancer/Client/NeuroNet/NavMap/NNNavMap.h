@@ -22,7 +22,8 @@
 // "BriefingParentWindow") and by NavBar / NN_MainButton.
 //
 // Member offsets in the comments are retail's. The port holds the lists and vectors in
-// current-STL containers, so from +0x3fc on the C++ offsets differ.
+// current-STL containers, so from +0x3fc on the C++ offsets differ, and it leaves out the
+// unused members noted at their places.
 //
 // Update and its helpers live in NNNavMapUpdate.cpp / NNNavMapView.cpp, Draw in
 // NNNavMapDraw.cpp (its zone layers in NNNavMapZones.cpp), MouseEvent / SetProperty in
@@ -565,7 +566,7 @@ private:
                                         //        never draws the outlines; the port's ctor
                                         //        stores [Developer] nav_map_zone_outlines
     CClientMeshHolder m_GroupMarkerMesh;  // +0x89c NAV_playership.3db, loaded by FUN_004a1ce0
-    unsigned char Field_0x8c4;          // +0x8c4 ctor 0 (FUN_0048de20); no other access found
+    // The original has a byte here (+0x8c4) that the constructor zeroes; nothing reads it.
     CWinControl* m_SystemNameText;         // +0x8c8 "NavMapSystemName"
     CWinControl* m_DebugText;              // +0x8cc "NavMapDebugText"
     CWinControl* m_NoBestPathText;         // +0x8d0 "NavMapNoBestPathText"
@@ -579,7 +580,7 @@ private:
     CWinControl* m_ClearWaypointButton;    // +0x8ec "NavMapClearWaypointButton"
     CWinControl* m_InfoTitle;              // +0x8f0 "NavMapInfoTitle"
     CRichTextWin* m_InfoText;              // +0x8f4 "NavMapInfoText"
-    int Field_0x8f8;                    // +0x8f8 no access found
+    // The original has an int here (+0x8f8) that nothing writes or reads.
     CWinControl* m_ClearAllWaypointsButton; // +0x8fc "NavMapClearAllWaypointsButton"
     CWinControl* m_ClearAllWaypointsText;  // +0x900 "NavMapClearAllWaypointsText"
     CWinControl* m_AbortMissionButton;     // +0x904 "NavMapAbortMissionButton"

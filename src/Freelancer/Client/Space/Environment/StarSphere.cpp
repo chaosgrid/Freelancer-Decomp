@@ -120,7 +120,6 @@ void StarGlowDesc::InitDefaults(unsigned char ownerTag)
         OuterColor.b = 1.0f;
         Scale = 1.0f;
         Alpha = 1.0f;
-        Field44 = 0;
         ShapeAlpha = 0;
         Shape = nullptr;
     }
@@ -2563,7 +2562,6 @@ CStarSphere::CStarSphere(IObjInspect* inOwner)
     m_IntensityFadeOut = 1.0f;
     m_ZoneOcclusionFadeIn = 2.0f;
     m_ZoneOcclusionFadeOut = 2.0f;
-    m_Field30 = PI;
 
     StarGlowDesc* glow = static_cast<StarGlowDesc*>(operator new(sizeof(StarGlowDesc)));
     if (glow != nullptr)

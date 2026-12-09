@@ -76,6 +76,7 @@ public:
               NNOfferDialogCallback callback, void* context);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     NNOfferDialogCallback m_Callback; // +0x330
     void* m_Context;                   // +0x334
     unsigned char m_SingleButton;     // +0x338
@@ -84,7 +85,7 @@ private:
     CWinControl* m_CloseButton;         // +0x344
     CWinControl* m_Title;               // +0x348
     CRichTextWin* m_OfferText;          // +0x34c
-    unsigned Field_0x350;            // +0x350 no access in the class's code (004a6140..004a69d0)
+    // The original has a dword here (+0x350) that nothing writes or reads.
     CWinControl* m_DeclineButton;       // +0x354
     CWinControl* m_DeclineText;         // +0x358
     CWinControl* m_Close2Button;        // +0x35c

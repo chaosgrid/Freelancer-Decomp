@@ -178,17 +178,18 @@ struct VmeshData
     void Destruct();
 };
 
-// Shared-buffer group, 0x28 bytes: operator new(0x28) + ten zero stores (LAB_06c2ee30).
+// Shared-buffer group. The original's is 0x28 bytes: operator new(0x28) + ten zero stores
+// (LAB_06c2ee30).
 struct VmeshGroup
 {
     int GetCount() const { return m_Count; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned long m_VertexTotal;  // +0x00 sum of member Header->Vertices
     unsigned long m_IndexTotal;   // +0x04 sum of member Header->Indices
     unsigned long m_Fvf;          // +0x08 0 until the first member is added
-    unsigned long m_Field0C;      // +0x0C TODO: zeroed at construction, no reader in the VMesh code
-    unsigned long m_Field10;      // +0x10 TODO: zeroed at construction, no reader in the VMesh code
+    // The original has two dwords here (+0x0C, +0x10) that construction zeroes; nothing reads them.
     void* m_VertexBuffer;         // +0x14
     void* m_IndexBuffer;          // +0x18
     VmeshData* m_First;          // +0x1C

@@ -96,7 +96,6 @@ ServerInfo::ServerInfo()
     , LastResponseTime(0)
     , EnumAttempts(0)
     , ResponseCount(0)
-    , Field_0x3c(0)
     , EnumInFlight(0)
     , Lan(0)
     , MissedPingCount(0)
@@ -280,7 +279,6 @@ CLoginMgr::CLoginMgr()
     , m_LoginTimeout(50000.0f)         // DAT_005e64c4
     , m_LoginResponse(0)
     , m_LoginStatus(5)
-    , Field_0x1c8(0)
     , SaveFailureCount(0)
     , m_CharacterInfoTimeout(3000.0f)          // DAT_005e64c8
     , m_CharacterInfoArrived(0)
@@ -296,8 +294,8 @@ CLoginMgr::CLoginMgr()
 {
     m_SelectCharacterName[0] = L'\0';
     m_Logins.Load();                  // FUN_005b62a0
-    // Field_0x1c8 / SaveFailureCount: the constructor does not write them; the retail object
-    // is static and therefore zero-initialised.
+    // SaveFailureCount: the constructor does not write it; the retail object is static and
+    // therefore zero-initialised.
 }
 
 // .text:005a9440
@@ -791,7 +789,6 @@ bool CLoginMgr::SetupSinglePlayer()
     m_CurrentServer.Version = g_Client.PackedVersion; // DAT_0067ecb8
     m_CurrentServer.Name = L"";                       // .rdata:005c8ce0
     m_CurrentServer.Description = L"";
-    m_CurrentServer.Field_0x74 = "";                  // .rdata:005c865c
 
     ResetServerLists(); // FUN_005abc80 inlined
     return true;

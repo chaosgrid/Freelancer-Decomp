@@ -113,11 +113,12 @@ public:
     void RemoveTradeRequest(unsigned shipID);
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     ChatChannelTable* m_ChannelTable;            // +0x32c
     int m_ChannelTableGeneration;                 // +0x330
     ChatID m_ShownFrom;                          // +0x334
     unsigned m_ShownShipID;                       // +0x338
-    int Field_0x33c;                            // +0x33c ctor 0 (FUN_0045fd70); no other access
+    // The original has an int here (+0x33c) that the constructor zeroes; nothing reads it.
     std::set<unsigned> m_GroupMembers;            // +0x340 keyed by CHAT_ID::Id
     std::list<NNGroupRequest> m_Requests;        // +0x354
     RenderDisplayList m_Texts[NN_GROUP_TEXT_COUNT]; // +0x360

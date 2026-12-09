@@ -153,6 +153,7 @@ struct MissionLoot
     // FUN_06f19ca0.
     bool HasLabel(unsigned int const* labelID) const;
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     FixedString<0x30> Nickname;                           // +0x00 "nickname" (FUN_06ed0160)
     unsigned int SpaceObjID;                          // +0x34 the spawned loot, 0 until then
     unsigned int Spawned;                            // +0x38 1 once created (FUN_06f16fa0), 2 after msg 0x39
@@ -163,9 +164,7 @@ struct MissionLoot
     FixedString<0x30> RelPosObj;                          // +0xa4 "rel_pos_obj"
     Vector RelPosOffset;                              // +0xd8 "rel_pos_offset"
     unsigned char RelPos;                            // +0xe4 set by "rel_pos_obj"
-    // +0xe8: 0 in the LoadMission template; the loot users (spawn FUN_06f16fa0, HasLabel
-    // FUN_06f19ca0) read +0xf0 (the label list), not +0xe8.
-    unsigned int Field_0xe8;
+    // The original has a dword here (+0xe8) that the LoadMission template zeroes; nothing reads it.
     std::list<unsigned int> LabelIDs;                 // +0xec CreateID of the nickname and labels
     // +0xf8: SUBOBJ_ID_NONE; message 0x18 writes word parms+8 (FUN_06eb8f50).
     unsigned short SubObjID;
@@ -616,6 +615,7 @@ private:
     void LoadMissionHeaderValues(INIReader* reader);
 
 public:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int ControllerID;                       // +0x04
     CContentPlayerState* PlayerState;                 // +0x08 (FUN_06f49b00 cache)
     unsigned int PlayerID;                            // +0x0c
@@ -638,9 +638,7 @@ public:
     // passes JumpDelay).
     unsigned char JumpPending;                       // +0x30 (ctor 0)
     float JumpTimer;                                  // +0x34 (ctor -1.0f)
-    // +0x38: cleared by the ctor (FUN_06f0e3e0); no other this+0x38 access in TU38, TU21,
-    // TU27 or TU47.
-    IDString Field_0x38;
+    // The original has an ID_String here (+0x38) that the constructor clears; nothing reads it.
     std::map<unsigned int, CMissionPlayer*> Players;  // +0x3c
 
     // +0x50 / +0x68: FmtStr, ctor inlined.
@@ -653,9 +651,7 @@ public:
 
     unsigned char Destroyed;                        // +0x81 (FUN_06f0f100)
     float ObjectiveResendTimer;                       // +0x84 slot 19 accumulates dt (FADD)
-    // +0x88: 0 from the ctor (06f0e4db); no other access in TU38, TU21, TU27, TU47 or
-    // TU15/16.
-    unsigned int Field_0x88;
+    // The original has a dword here (+0x88) that the constructor zeroes; nothing reads it.
     // +0x8c list (ctor FUN_06f1e5b0): random-encounter formations to create again, consumed by
     // FUN_06f145d0 (message 0x36).
     std::list<MissionRandEncRespawn> RandEncRespawns;

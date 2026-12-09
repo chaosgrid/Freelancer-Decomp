@@ -98,11 +98,11 @@ bool __cdecl LoadNpcCharacterDesc(IDString* outNickname, NpcCharacterDesc* desc,
 // 0x4c-byte mission [NPC] block (mission ini FUN_06eb84c0; random mission runtime).
 struct MsnNpc
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int Affiliation;  // +0x00 affiliation, pub::Reputation::GetReputationGroup
     int IndividualName;        // +0x04 individual_name
     IDString NpcShipArch;     // +0x08 npc_ship_arch
-    IDString Field_0x0C;      // +0x0C ID_String cleared by the ctor (FUN_06f31430); no [NPC] key or reader fills or
-                               // reads it
+    // The original has an ID_String here (+0x0C) that the constructor clears; nothing reads it.
     Costume Appearance;        // +0x10 space_costume
     unsigned int Voice;        // +0x44 voice, pub::GetVoiceID
     IDString Nickname;        // +0x48 nickname

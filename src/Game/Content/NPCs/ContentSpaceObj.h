@@ -61,11 +61,11 @@ struct SpaceObjAttacker
 // a dialog line). The whole vector is assigned by StartMissionDialog and TU58.
 struct SpaceObjPendingComm
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int Key;          // +0x00 the dialog line after which this one is spoken
     unsigned int TextID;       // +0x04 the line's id, SendComm's TextId
     unsigned int TargetID;     // +0x08 the addressee's SpaceObj id, SendComm's TargetId
-    unsigned int Field_0x0c;   // +0x0c 0 from the TU28 dialog loader; SendPendingComm (FUN_06eb6e00) only moves it when
-                               // erasing
+    // The original has a dword here (+0x0c) that the dialog loader zeroes; nothing reads it.
 };
 
 // FUN_06eb70a0 output (0x30 bytes): orientation first, then position.

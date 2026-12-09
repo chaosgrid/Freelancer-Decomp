@@ -118,11 +118,6 @@ void CFirstPersonCamera::Construct()
     m_EyePosition = {0.0f, 0.0f, 0.0f};
     SetIdentity(&m_EyeOrientation.e[0][0]);
 
-    // Clears BOTH HUDCamera bytes retail +0xfc and retail +0xfd -- the only evidence retail +0xfd is a field rather
-    // than padding. retail +0xfe keeps the 1 the HUDCamera ctor put there.
-    m_FlagFC = 0;
-    m_FlagFD = 0;
-
     m_JustAttached = 1;
 }
 

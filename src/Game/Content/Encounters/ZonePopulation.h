@@ -28,19 +28,18 @@ struct DensityRestriction
 // Ctor FUN_06ef8f90, value parser FUN_06ef9000, validation FUN_06ef9dd0.
 struct ZonePopulation
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int Density = 0;                                   // +0x00 zone "density" (FUN_06fa7980)
     float RepopTime = 10.0f;                            // +0x04 zone "repop_time"
     bool Valid = false;                                // +0x08 FUN_06ef9dd0 result
     bool PopulationKeysRead = false;                    // +0x09 set by every key FUN_06ef9000 takes
     float TradelaneAttack = 0.0f;                       // +0x0c "tradelane_attack" * 0.01
     std::list<DensityRestriction> DensityRestrictions; // +0x10 "density_restriction"
-    // +0x1c / +0x30 (3.0f / -1.0f): written only by the ctor FUN_06ef8f90; the TU30 population
-    // functions (FUN_06ef9000, FUN_06ef95d0, FUN_06ef9dd0) do not read them.
-    float Field_0x1c = 3.0f;
+    // The original has a float here (+0x1c) that the constructor sets to 3.0; nothing reads it.
     // +0x20 "encounter" (EncounterParameters.h); element dtor FUN_06ef93c0 / its twin
     // FUN_06ef94e0, insert FUN_06efa050.
     std::vector<ZoneEncounter> Encounters;
-    float Field_0x30 = -1.0f;                           // +0x30 -1.0f from the ctor FUN_06ef8f90 only; see +0x1c
+    // The original has a float here (+0x30) that the constructor sets to -1.0; nothing reads it.
     bool PopulationAdditive = true;                    // +0x34 "population_additive"
     int MaxBattleSize = 0;                              // +0x38 "max_battle_size"
     float ReliefTime = 15.0f;                           // +0x3c "relief_time"

@@ -401,7 +401,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip)
     KillTimeBeforeDone = 0.5f;
     JumpInTime = 0.5f;
     Tunnel = nullptr;
-    Field_0x6c = 0;
     TunnelEffectKilled = 0;
     Clock = 0.0f;
     SkipFirstJumpInTick = 0;
@@ -431,7 +430,6 @@ JumpShipEffect::JumpShipEffect(CClientShipGameobj* inShip, CClientSolarGameobj* 
 
     Ship = inShip;
     Tunnel = nullptr;
-    Field_0x6c = 0;
     TunnelEffectKilled = 0;
     Clock = 0.0f;
     SkipFirstJumpInTick = 0;

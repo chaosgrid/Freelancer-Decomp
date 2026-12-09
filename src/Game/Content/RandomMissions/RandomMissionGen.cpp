@@ -800,7 +800,6 @@ RmCommLine::RmCommLine()
 RmCommSequence::RmCommSequence()
     : Trigger(0)
     , Target(1)
-    , Field_0x08(0.0f)
     , MinDelay(0.0f)
     , MaxDelay(0.0f)
 {
@@ -831,7 +830,7 @@ void RmCommSequence::Parse(INIReader* reader)
             break;
         }
     }
-    Field_0x08 = reader->GetValueFloat(2);
+    reader->GetValueFloat(2); // value 2 is read (a missing one is reported) but not kept
     MinDelay = reader->GetValueFloat(3);
     MaxDelay = reader->GetValueFloat(4);
     if (Trigger == RM_COMM_GLOBAL_SUCCESS || Trigger == RM_COMM_GLOBAL_FAIL_COMBAT_RANGE ||

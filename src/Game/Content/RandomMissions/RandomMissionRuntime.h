@@ -406,15 +406,15 @@ public:
     void SetObjectiveType(int value) { m_ObjectiveType = value; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x30: the mission objective's Type (pub::Player::MissionObjective, 0x3a by default).
     int m_ObjectiveType = 0x3a;
 public:
     int Key = 0;                    // +0x34 the CRmObjectiveMap key (FUN_06f8ade0 writes it)
 private:
     Vector m_Position = {};           // +0x38 TODO: reader (only the copies touch it)
-    // +0x44: 0 from the ctors (06f85642, 06f85925, 06f90acd), copied by the Clones
-    // (06f85511, 06f85860, 06f85b63); no other byte access at +0x44 in TU61.
-    unsigned char Field_0x44 = 0;
+    // The original has a byte here (+0x44) that the constructors zero and the Clones copy;
+    // nothing reads it.
 };
 
 // ---------------------------------------------------------------------------------------

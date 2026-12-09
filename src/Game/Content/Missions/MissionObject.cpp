@@ -82,11 +82,9 @@ CMissionObject::CMissionObject(unsigned int const* inControllerID, void const* p
     , MissionType(7)
     , Destroyed(0)
     , ObjectiveResendTimer(0.0f)
-    , Field_0x88(0)
     , JumpDelay(3)
 {
     (void)parms;
-    Field_0x38.Clear();
     pub::Controller::SetHeartbeatInterval(ControllerID, HeartbeatInterval);
 }
 

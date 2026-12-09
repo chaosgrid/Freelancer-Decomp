@@ -337,7 +337,6 @@ MsnNpc::MsnNpc()
     Affiliation = 0xFFFFFFFF;
     IndividualName = 0;
     NpcShipArch.Clear();
-    Field_0x0C.Clear();
     Appearance.PartIDs[0] = 0;
     Appearance.PartIDs[1] = 0;
     Appearance.PartIDs[2] = 0;

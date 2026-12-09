@@ -42,9 +42,7 @@ void MissionDialog::Load(INIReader* reader)
             MissionDialogLine line;
             line.Speaker.Clear();
             line.Target.Clear();
-            line.Field_0x69 = 0;
             line.First = 0;
-            line.Comm.Field_0x0c = 0;
             line.Speaker = speakerName.Data;
             line.Target = reader->GetValueString(1);
             line.Comm.Key = prevLineID;

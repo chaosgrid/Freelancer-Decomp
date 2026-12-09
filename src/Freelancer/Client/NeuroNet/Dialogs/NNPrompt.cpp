@@ -38,9 +38,7 @@ namespace
 } // namespace
 
 CNNPrompt::CNNPrompt()
-    : m_Byte330(0)
-    , m_Byte331(0)
-    , m_Result(nullptr)
+    : m_Result(nullptr)
     , m_EditText(nullptr)
     , m_Mode(PROMPT_MODE_TEXT_ENTRY)
     , m_PromptText(nullptr)
@@ -49,7 +47,7 @@ CNNPrompt::CNNPrompt()
     , m_PromptNo(nullptr)
     , m_PromptYes(nullptr)
 {
-    // Inlined into FUN_00474a30 (0x00474a68). Retail does not write +0x330; the port zeroes it.
+    // Inlined into FUN_00474a30 (0x00474a68).
     g_ModalCaptureCount = g_ModalCaptureCount + 1;
 }
 

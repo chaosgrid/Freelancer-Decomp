@@ -66,16 +66,12 @@ namespace
         void HandleMissionMessage(pub::Controller::Message messageID, void const* messageParms) override;
 
     private:
+        // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
         // +0x32c once-flag: set when the player first enters Li01_01_Base; gates the
         // [Mission01aSave] block.
         unsigned char m_BaseEnterHandled;
-        // Write-only in retail: only this ctor stores them, and neither overridden slot reads
-        // +0x334..+0x43d. +0x334 and +0x3b8 are the first dwords of two 0x84-byte blocks
-        // ending at +0x43c. With no reader their meaning cannot be derived.
-        int Field_0x334;                              // +0x334 (ctor -1)
-        int Field_0x3b8;                              // +0x3b8 (ctor -1)
-        unsigned char Field_0x43c;                    // +0x43c (ctor 0)
-        unsigned char Field_0x43d;                    // +0x43d (ctor 0)
+        // The original has two 0x84-byte blocks here (+0x334, +0x3b8) whose first dwords the
+        // constructor sets to -1, and two bytes (+0x43c, +0x43d) that it zeroes; nothing reads them.
     };
 
     // The heartbeat is set to 0.0333 again here.
@@ -83,10 +79,6 @@ namespace
                              CStoryMissionCreateParms const* parms)
         : CMissionScript(inControllerID, parms)
         , m_BaseEnterHandled(0)
-        , Field_0x334(-1)
-        , Field_0x3b8(-1)
-        , Field_0x43c(0)
-        , Field_0x43d(0)
     {
         SetChapter(1, 2, 0x5528, 0x7d00);
         HeartbeatInterval = 0.0333333351f;

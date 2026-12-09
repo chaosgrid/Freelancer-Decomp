@@ -88,7 +88,6 @@ CWinfactory<CUITable> g_UITableFactory("UITable");
 CUITable::CUITable()
     : m_Width(0.0f)
     , m_Height(0.0f)
-    , m_FieldC4(1)
     , m_Selected(0)
     , m_SelectedRow(0)
     , m_Hovered(0)

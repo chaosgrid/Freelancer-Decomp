@@ -25,17 +25,16 @@ struct CSystemInfo;
 // element of a speaker's vector (appended by FUN_06ef3190 in the loader FUN_06ef2380).
 struct MissionDialogLine
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     FixedString<0x30> Speaker;                        // +0x00 value 0 (the speaker's map key)
     FixedString<0x30> Target;                         // +0x34 value 1 (empty when absent)
     // +0x68: the first line of the section (the id before it, masked with 0x3fffffff, is 0);
     // StartMissionDialog sends this line at once.
     unsigned char First;
-    // +0x69: 0 from the loader (FUN_06ef2380); otherwise only copied with the element
-    // (06ef35df); no other access in TU28.
-    unsigned char Field_0x69;
+    // The original has a byte here (+0x69) that the loader zeroes; nothing reads it.
     // +0x6c: the pending comm the speaker gets: Key = the id of the line before this one in the
     // section (0 for the first), TextId = pub::GetNicknameId of value 2, TargetId = the target's
-    // SpaceObj id (written by StartMissionDialog), Field_0x0c = 0.
+    // SpaceObj id (written by StartMissionDialog).
     SpaceObjPendingComm Comm;
 };
 

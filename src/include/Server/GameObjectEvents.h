@@ -36,16 +36,17 @@ struct Invincibility
 
 // +0x17c DamageSubObj's record. Built by StarSystem FUN_06d0d730
 // (.text:06d0d7ad..06d0d7ca): +0 = the inflictor's id, +4 = the damaged
-// sub-object, +8 = the damage, +0xc = the low byte of FUN_06d0d730's first argument.
+// sub-object, +8 = the damage.
 // Read by .text:06ceeb04 (+4) / .text:06ceeb23 (+8) and EqObj .text:06ce926c /
 // .text:06ce92bc.
 struct SubObjDamage
 {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int InflictorID;   // +0x00
     unsigned short SubObjID;    // +0x04
     float Damage;               // +0x08
-    unsigned char Field_0x0c;   // +0x0c  low byte of FUN_06d0d730's record POINTER (06d0d7bc MOV AL,[ESP+0x44]); no
-                                // reader
+    // The original has a byte here (+0x0c) that the builder sets to the low byte of its
+    // record pointer; nothing reads it.
 };
 
 // +0x180 MunitionHit's record. .text:06ceeb44 reads the sub-object at +8 and

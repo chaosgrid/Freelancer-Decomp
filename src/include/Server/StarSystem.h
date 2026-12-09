@@ -239,13 +239,13 @@ typedef MetaNode<CSrvGameObject> SystemListNode;
 
 // One tracked object, the Data of a node in the element's inner list.
 struct SystemTrackedObject {
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00 -- the object being tracked. .text:06cf6863 loads it and calls the
     // wrapper's get_id through vtable +0x20; .text:06cf7413 compares it against
     // the candidate object directly.
     CSrvGameObject* Object;
-    // +0x04 -- retail never writes it. It is the alignment gap that the
-    // simulation's 8-byte alignment forces. Placeholder.
-    unsigned int Field_0x04;
+    // The original has a dword here (+0x04), the alignment gap before the 8-aligned
+    // simulation, that nothing writes or reads.
     // +0x08 -- the network-physics interpolator, BY VALUE (0x2E8 bytes).
     CRemotePhysicsSimulation Simulation;
     // +0x2F0 -- FUN_06cf73d0 returns it verbatim as the visibility answer
@@ -290,8 +290,9 @@ public:
     unsigned int GetPlayerID() const { return m_PlayerID; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     // +0x00  vptr (.rdata:06d66988)
-    unsigned int Field_0x04;          // +0x04  written by neither constructor (FUN_06cf51e0, FUN_06d0f6d0), never read
+    // The original has a dword here (+0x04) that nothing writes or reads.
     // The objects this view tracks, one record each, in the order they were added. The
     // records are owned by the view: ~CObserver deletes them.
     std::list<SystemTrackedObject*> m_Tracked;
@@ -309,7 +310,7 @@ private:
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the port's.
     unsigned char m_ShipGone;          // +0x28
-    unsigned int Field_0x2C;          // +0x2C  never written by the constructor
+    // The original has a dword here (+0x2C) that nothing writes or reads.
     // +0x30 .. +0x37 -- one double: the observer's own clock. FUN_06cf53e0 accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
     // so the client can order samples.

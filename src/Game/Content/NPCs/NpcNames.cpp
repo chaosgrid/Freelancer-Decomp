@@ -23,14 +23,13 @@ NpcNameRequest::NpcNameRequest()
     , DesigNumber(0)
     , FormationSize(1)
     , EscortNumber(0)
-    , Field_0x14(0)
     , RankLevel(0)
     , ShipArchID(0)
 {
 }
 
-// FUN_06f31670. +0x14..+0x1c are left unwritten, as in retail (the only caller writes +0x18
-// and +0x1c before every BuildNpcName; +0x14 has no reader).
+// FUN_06f31670. +0x18 and +0x1c are left unwritten, as in retail (the only caller writes them
+// before every BuildNpcName).
 NpcNameRequest::NpcNameRequest(int inNameIndex, int inFormationSize, int inEscortNumber,
                                  int inDesig, int inDesigNumber)
     : NameIndex(inNameIndex)

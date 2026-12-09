@@ -1156,7 +1156,6 @@ void __cdecl RecordGcsComm(int category, CSystemInfo* system, unsigned int speak
     comm.Position = {-0.1f, -0.1f, -0.1f};
     comm.Speaker = speaker;
     comm.Listener = listener;
-    comm.Field_0x1c = -1;
     Matrix orientation;
     pub::SpaceObj::GetLocation(speaker != 0 ? speaker : listener, comm.Position, orientation);
 

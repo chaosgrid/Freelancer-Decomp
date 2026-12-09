@@ -351,17 +351,17 @@ protected:
     BaseWatcher m_ViewObject;            // +0x398
     PartCache m_PartCache;              // +0x3a0
     unsigned short m_SubTargetID;        // +0x3b4
-    // CGameCamera is 4 bytes smaller than retail's, so the members after it sit 4 lower than in
-    // retail (retail offsets in brackets).
-    CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4ac (retail .. +0x4b0)
-    unsigned char m_SubTargetPickEnabled; // +0x4ac (retail +0x4b0)
-    Vector m_HitCenter;                 // +0x4b0 (retail +0x4b4)  derived ctors (HUD_Target {-0.387, -0.29, -1})
-    float m_HitHalfWidth;                // +0x4bc (retail +0x4c0)  HUD_Target 0.11
-    float m_HitHalfHeight;               // +0x4c0 (retail +0x4c4)  HUD_Target 0.11
-    CWinControl* m_ToggleButton;          // +0x4c4 (retail +0x4c8)  SetProperty(0x26, this) -> ToggleExpanded
-    CWinControl* m_ViewPanel;             // +0x4c8 (retail +0x4cc)  Draw -> DrawViewObject after drawing it
-    unsigned char m_Expanded;           // +0x4cc (retail +0x4d0)  toggled by OnMoveFinished
-    Vector m_HomePosition;              // +0x4d0 (retail +0x4d4)  derived ctors
+    // Member offsets in the comments are the original's; the port's CGameCamera leaves out the
+    // original's unused members, so the members after it sit lower.
+    CGameCamera m_ViewCamera;            // +0x3b8 .. +0x4b0
+    unsigned char m_SubTargetPickEnabled; // +0x4b0
+    Vector m_HitCenter;                 // +0x4b4  derived ctors (HUD_Target {-0.387, -0.29, -1})
+    float m_HitHalfWidth;                // +0x4c0  HUD_Target 0.11
+    float m_HitHalfHeight;               // +0x4c4  HUD_Target 0.11
+    CWinControl* m_ToggleButton;          // +0x4c8  SetProperty(0x26, this) -> ToggleExpanded
+    CWinControl* m_ViewPanel;             // +0x4cc  Draw -> DrawViewObject after drawing it
+    unsigned char m_Expanded;           // +0x4d0  toggled by OnMoveFinished
+    Vector m_HomePosition;              // +0x4d4  derived ctors
 
 private:
     CHUDTargetBase(CHUDTargetBase const&) = delete;

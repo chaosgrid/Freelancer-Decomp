@@ -57,6 +57,7 @@ struct ServerInfo
 {
     ServerInfo();
 
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     std::wstring Address;           // +0x00 host/IP; L"localpass" in single player (005aa226)
     int IpAddress;                  // +0x10 IPv4 in host order, ntohl(inet_addr(host)) (005acf78,
                                     //       005ac8f3); -1 (INADDR_NONE) by default (005a8c3c,
@@ -70,15 +71,16 @@ struct ServerInfo
     int LastResponseTime;           // +0x30 timeGetTime of the last enum reply (005ace46)
     int EnumAttempts;                 // +0x34
     int ResponseCount;              // +0x38 raised by every enum reply for a known server (005ad2f7)
-    unsigned char Field_0x3c;       // +0x3c 0 from the ctor (005a8c6b); copied by the copy ctor / operator=, never read
+    // The original has a byte here (+0x3c) that the constructor zeroes and the copies copy;
+    // nothing reads it.
     unsigned char EnumInFlight;       // +0x3d cleared on every copy into +0x160 (005abd81)
     unsigned char Lan;       // +0x3e ServerFilter key (562990)
     int MissedPingCount;                 // +0x40
     std::wstring Name;              // +0x44 "MP Connect: Server %S" (005a9adc)
     std::wstring Description;        // +0x54 L"" in single player (005aa30b)
     std::string ServerSig;         // +0x64
-    std::string Field_0x74;         // +0x74 "" from the ctor (005a8ca8) and in single player (005aa35b); copied,
-                                    // destroyed, never read
+    // The original has a std::string here (+0x74) that the constructor and the single-player
+    // setup set to ""; nothing reads it.
     int PlayerCount;                // +0x84 0 in single player; dwCurrentPlayers - 1 (005ace1f)
     int MaxPlayers;                 // +0x88 1 in single player; dwMaxPlayers - 1 (005ace33)
     unsigned int Version;           // +0x8c DAT_0067ecb8 in single player (005aa2ae)
@@ -262,6 +264,7 @@ public:
     unsigned int GetServerListPage() const { return m_ServerListPage; }
 
 private:
+    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     ServerInfo m_CurrentServer;                      // +0x94
     std::wstring m_ServerPassword;                    // +0x130 handed to IServer::Connect
     std::vector<ServerInfo> m_Servers;               // +0x140 searched by FindServer
@@ -278,9 +281,7 @@ private:
     unsigned char m_LoginStatus;                      // +0x1b1 5 at construction, 3 = accepted
 public:
     COwnerList<CharacterSet::CharacterInfo> Characters; // +0x1b4 filled by FUN_005aa9c0
-private:
-    unsigned int Field_0x1c8;                       // +0x1c8 zeroed by the port's ctor only (static object), never read
-                                                    // or written in retail
+    // The original has a dword here (+0x1c8) that nothing writes or reads.
 public:
     unsigned int SaveFailureCount;                  // +0x1cc FUN_005aa9c0 (.text:005aac82)
 private:

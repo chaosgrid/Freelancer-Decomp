@@ -6,7 +6,7 @@
 // RTTI .?AVSpaceApp@@ (COL .rdata 0x005e0550), bases IEnvironment and IInputEvent (primary vptr
 // .rdata 0x005e0554, 15 slots) and Event::Handler at +4 (vptr .rdata 0x005e0548, one slot:
 // LAB_0054a580). Retail size 0xbac: the docking camera at +0xa9c is 0x104 bytes and the
-// controller's own words sit at +0xba0..+0xbab (the port's object is 0xb8c, see below).
+// controller's own words sit at +0xba0..+0xbab (the port's object is smaller, see below).
 //
 // Retail: freelancer.exe, Client\space\space.cpp, class SpaceApp.
 
@@ -148,9 +148,8 @@ private:
     // The two-way tail of OnEvent after the rear view closes.
     void RestoreViewAfterRear();
 
-    // Each camera is 4 bytes smaller than in retail (CGameCamera leaves out retail's unused
-    // +0x0cc), so from m_ThirdPerson on the members sit lower than retail's; retail offsets in
-    // brackets.
+    // Member offsets in the comments are the original's. The cameras leave out the original's
+    // unused members (GameCam.h), so from m_ThirdPerson on the members sit lower than these.
     //                                      +0x000  vptr .rdata 0x005e0554 (IEnvironment)
     //                                      +0x004  vptr .rdata 0x005e0548 (CEventHandler)
     unsigned char      m_CameraReady;        // +0x008  DAT_00678ba0 -- set by Init, cleared by Destroy
@@ -158,22 +157,22 @@ private:
     unsigned char      m_LeaveRequested;     // +0x00a  the frame returns 6 while set
     unsigned char      m_InitInProgress;     // +0x00b  DAT_00678ba3 (FUN_0054bd40)
     CFirstPersonCamera m_FirstPerson;         // +0x00c  ctor FUN_00517180
-    CThirdPersonCamera m_ThirdPerson;         // +0x1ac (retail +0x1b0)  ctor FUN_00518600
-    CTurretCamera      m_Turret;              // +0x3c0 (retail +0x3c8)  ctor FUN_0051a210
-    CRearViewCamera    m_RearView;            // +0x4f4 (retail +0x500)  ctor FUN_0051ad30
-    CDeathCamera       m_Death;               // +0x5fc (retail +0x60c)  GameCamera ctor + four floats, vt 0x005e061c
-    CScriptCamera      m_Script;              // +0x74c (retail +0x760)  ctor FUN_0051e100
-    CStaticCamera      m_Static;              // +0x98c (retail +0x9a4)  GameCamera ctor, vt 0x005e0594
-    CDockingCamera     m_Docking;             // +0xa80 (retail +0xa9c)  ctor FUN_0051ea20
-    CGameCamera*       m_ActiveCamera;        // +0xb80 (retail +0xba0)  DAT_00679738
-    int                m_PlayerPreference;    // +0xb84 (retail +0xba4)  0 first person, 1 third (ctor 1)
+    CThirdPersonCamera m_ThirdPerson;         // +0x1b0  ctor FUN_00518600
+    CTurretCamera      m_Turret;              // +0x3c8  ctor FUN_0051a210
+    CRearViewCamera    m_RearView;            // +0x500  ctor FUN_0051ad30
+    CDeathCamera       m_Death;               // +0x60c  GameCamera ctor + four floats, vt 0x005e061c
+    CScriptCamera      m_Script;              // +0x760  ctor FUN_0051e100
+    CStaticCamera      m_Static;              // +0x9a4  GameCamera ctor, vt 0x005e0594
+    CDockingCamera     m_Docking;             // +0xa9c  ctor FUN_0051ea20
+    CGameCamera*       m_ActiveCamera;        // +0xba0  DAT_00679738
+    int                m_PlayerPreference;    // +0xba4  0 first person, 1 third (ctor 1)
     // Retail +0xba8 = DAT_00679740: raised by FUN_0054bb10 (a script camera was set up) and read
     // by FUN_0054bc90; the frame drops it when the view returns to "player", and FUN_0054b230
     // keeps the camera where it is while it is up.
-    unsigned char      m_ScriptCameraLatch;  // +0xb88 (retail +0xba8)
-    unsigned char      m_SpaceReady;         // +0xb89 (retail +0xba9)  set by Init, dropped once the launch ends
-    unsigned char      m_DockingPending;     // +0xb8a (retail +0xbaa)
-    unsigned char      m_DockingActive;      // +0xb8b (retail +0xbab)
+    unsigned char      m_ScriptCameraLatch;  // +0xba8
+    unsigned char      m_SpaceReady;         // +0xba9  set by Init, dropped once the launch ends
+    unsigned char      m_DockingPending;     // +0xbaa
+    unsigned char      m_DockingActive;      // +0xbab
 
 private:
     // FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
@@ -188,23 +187,11 @@ private:
     CSpaceApp& operator=(CSpaceApp const&) = delete;
 };
 
-static_assert(sizeof(void*) != 4 || sizeof(CSpaceApp) == 0xb8c, "CSpaceApp is 0xb8c (retail 0xbac)");
 struct CSpaceApp::LayoutCheck
 {
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ThirdPerson) == 0x1ac, "CSpaceApp +0x1ac");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Turret) == 0x3c0, "CSpaceApp +0x3c0");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_RearView) == 0x4f4, "CSpaceApp +0x4f4");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Death) == 0x5fc, "CSpaceApp +0x5fc");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Script) == 0x74c, "CSpaceApp +0x74c");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Static) == 0x98c, "CSpaceApp +0x98c");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Docking) == 0xa80, "CSpaceApp +0xa80");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ActiveCamera) == 0xb80, "CSpaceApp +0xb80");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_PlayerPreference) == 0xb84, "CSpaceApp +0xb84");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_ScriptCameraLatch) == 0xb88, "CSpaceApp +0xb88");
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_DockingActive) == 0xb8b, "CSpaceApp +0xb8b");
 };
 
 // DAT_00678b98 (SpaceApp.cpp).

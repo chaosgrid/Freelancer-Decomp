@@ -448,8 +448,7 @@ void SrvAsteroidCube::ApplyMarker(CmnAsteroid::AsteroidMarker const* marker) {
 
 // FUN_06d04ba0 (vtables .rdata:06d67894 / 06d67814 / 06d67808).
 CSrvMedAsteroid::CSrvMedAsteroid()
-    : Field_0x60(0)
-    , Field_0x64(nullptr)
+    : Field_0x64(nullptr)
 {
 }
 

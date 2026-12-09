@@ -227,10 +227,6 @@ void CThirdPersonCamera::Construct()
     m_ExtraOffsetY = 0.0f;
     m_ExtraOffsetZ = 0.0f;
 
-    // HUDCamera's bytes retail +0xfc and retail +0xfd.
-    m_FlagFC = 0;
-    m_FlagFD = 0;
-
     // The speed tracker, auto-level on.
     m_SpeedSlack = 0.0f;
     m_SmoothedSpeed = 0.0f;
@@ -259,7 +255,6 @@ void CThirdPersonCamera::Construct()
     m_UpAxis.y = 1.0f;
     m_UpAxis.x = 0.0f;
     m_UpAxis.z = 0.0f;
-    m_Unused210 = 0.0f;
 
     m_TurnRateScale = 2.0f;                // 0x40000000
     m_LevelAxis.x = 0.0f;
