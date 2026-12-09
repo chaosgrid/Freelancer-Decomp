@@ -20,8 +20,8 @@ namespace AlchemyImpl
         return m_Filesys->OpenNode(name);
     }
 
-    // IFileSystem +0x54 (name, 0): the savers create the directory before entering it
-    // (effect library FUN_06220140 at 0622016c).
+    // IFileSystem::CreateNode(name, 0): the savers create the directory before entering it
+    // (for example CFXEffectLibrary::SaveALE).
     void ALEChunk::CreateNode(const char* name)
     {
         m_Filesys->CreateNode(name, 0);

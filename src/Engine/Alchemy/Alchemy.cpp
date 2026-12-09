@@ -4,7 +4,7 @@
 // Retail: alchemy.dll, Src\Alchemy\Alchemy.cpp.
 
 #include "Alchemy.h"
-#include "Port/MsvcrtCompat.h" // MsvcrtAtoi: retail MSVCRT.DLL wraps mod 2^32, the UCRT saturates
+#include "Port/MsvcrtCompat.h"
 
 #include "Shared.h"
 #include "GenericFXObjectBase.h"
@@ -38,9 +38,8 @@ namespace AlchemyImpl
     // Helpers local to this file.
     namespace
     {
-        // Pre-order node walk shared by retail's tree walkers (LAB_06201910 DrawNodes,
-        // FUN_06202180 FindNode, ...): visit, then first child, else next sibling, else
-        // climb ancestors (stopping at StartNode) looking for an uncle sibling.
+        // Pre-order node walk (FindNode): visit, then the first child, else the next sibling,
+        // else climb the ancestors (stopping at startNode) looking for an uncle sibling.
         template <typename VisitFnType>
         void WalkNodePreOrder(IDAComponent* startNode, VisitFnType&& visit)
         {
@@ -81,14 +80,14 @@ namespace AlchemyImpl
             }
         }
 
-        // DAT_06257880: the 12-float parent transform the node walk hands to every node's
-        // compose. Seeded to identity by the static initializer LAB_06201060 and re-seeded
-        // by LAB_062016c0.
+        // The parent transform the node walk hands to every node's compose. It starts as the
+        // identity and ComposeNodeTransforms resets it to the identity.
         Transform g_NodeWalkXform = {Matrix(1.f, 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 0.f, 1.f), {0.f, 0.f, 0.f}};
 
-        // FUN_06201620 (__thiscall on IAlchemy): for Node and each following sibling,
-        // compose against g_NodeWalkXform; a node with children replaces the accumulator
-        // with its own world transform for the subtree, then restores it.
+        // For node and each following sibling, compose against g_NodeWalkXform; a node with
+        // children replaces the accumulator with its own world transform for the subtree,
+        // then restores it.
+        // Retail: 0x06201620
         void PropagateNodeChainTransform(IDAComponent* node, void* a)
         {
             while (node != nullptr)
@@ -111,16 +110,15 @@ namespace AlchemyImpl
         }
     } // namespace
 
-    // FUN_06201810 (used by UpdateNodes): per node, vt+0x14(A) then GetNodeFlags.
-    // Flag bit0 calls this Alchemy's SubmitNode(node) (vt+0x5C on the Alchemy, not
-    // on A); A carries the dt float bits.
+    // Used by UpdateNodes: per node, UpdateNode then GetNodeFlags. Flag bit 0 calls this
+    // CAlchemy's SubmitNode(node); otherwise the walk descends into the children. a carries
+    // the frame time as float bits.
+    // Retail: 0x06201810
     void CAlchemy::WalkNodeChainFlagDispatch(void* a, IDAComponent* node)
     {
         while (node != nullptr)
         {
             IDAComponent* next = CallGetNextSibling(node);
-            // +0x14 per-node update (A carries the dt float bits), then
-            // +0x20 GetNodeFlags: retail stores the whole node+4 dword.
             float dt = BitCast<float>(a);
             AsFXNode(node)->UpdateNode(dt);
             unsigned long flag = 0;
@@ -139,9 +137,9 @@ namespace AlchemyImpl
         }
     }
 
-    // FUN_0623f450. BeginDraw calls it (0x06201b5e) after saving its six render
-    // states and before the counter reset; EndDraw restores those six but not the
-    // texture-stage states set here.
+    // BeginDraw calls it after saving its six render states and before the counter reset;
+    // EndDraw restores those six but not the texture-stage states set here.
+    // Retail: 0x0623f450
     void ApplyParticleDrawRenderState()
     {
         g_RenderPipeline->SetRenderState(D3DRS_LIGHTING, FALSE);
@@ -164,6 +162,7 @@ namespace AlchemyImpl
         g_RenderPipeline->SetTextureStageTexture(1, nullptr);
     }
 
+    // Retail: 0x06201190
     CAlchemy::~CAlchemy() noexcept(false)
     {
         struct InitNodeOwner
@@ -188,17 +187,18 @@ namespace AlchemyImpl
             }
         } initNodeOwner{this};
 
-        // FUN_06201190: submit the InitNode child chain before releasing
-        // the node or node-library storage. SubmitNodeChain preserves the
-        // cached sibling, child-first tagging, global callback and detach.
+        // Submit the m_InitNode child chain before releasing the node or the node-library
+        // storage. SubmitNodeChain keeps the cached sibling, child-first tagging, global
+        // callback and detach.
         SubmitNodeChain(AsFXNode(m_InitNode)->GetFirstChild());
         initNodeOwner.Release();
         m_NodeRegistry.Destroy();
     }
 
+    // Retail: 0x06204260
     Genresult CAlchemy::NonDelegatingQueryInterface(const char* iid, void** out)
     {
-        // LAB_06204260: resolve against the owner, then AddRef the selected
+        // Resolve against the owner, then AddRef the selected
         // delegating interface before publishing it.
         if (Iids::EqualNoNullTest(iid, Iids::g_Alchemy) || Iids::EqualNoNullTest(iid, Iids::g_FXNodeLibrary) ||
             Iids::EqualNoNullTest(iid, Iids::g_DAComponent))
@@ -284,9 +284,11 @@ namespace AlchemyImpl
         return m_NodeRegistry.FindWithRef(hash, out);
     }
 
+    // Retail: 0x06201330
     Genresult DACOM_API CAlchemy::CreateVertexBuffer()
     {
-        // LAB_06201330: the entry null test and post-call global reloads differ.
+        // Unlike the copy in BeginDraw, this tests g_RpVertexBuffer on entry and reloads it
+        // after each call.
         IRPVertexBuffer* vertexBuffer = g_RpVertexBuffer;
         if (vertexBuffer == nullptr)
         {
@@ -321,12 +323,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x062016c0
     Genresult DACOM_API CAlchemy::ComposeNodeTransforms(void* a, IDAComponent* b)
     {
-        // LAB_062016c0: Start = B, or g_RootNode (DAT_062578b0) when B is null, then
-        // dereferenced without a null test. Start's world transform replaces
-        // g_NodeWalkXform and is not restored; the child loop is FUN_06201620 inlined.
-        // Start's own siblings are not visited.
+        // The start node is b, or g_RootNode when b is null, and is dereferenced without a
+        // null test. Its world transform replaces g_NodeWalkXform and is not restored; the
+        // child loop is PropagateNodeChainTransform. The start node's own siblings are not
+        // visited.
         IDAComponent* startNode = b;
         if (startNode == nullptr)
             startNode = g_RootNode;
@@ -342,9 +345,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06201870
     Genresult DACOM_API CAlchemy::UpdateNodes(void* a, IDAComponent* b)
     {
-        // LAB_06201870: B (root when null), then its descendants via FUN_06201810.
+        // b (the root when null), then its descendants through WalkNodeChainFlagDispatch.
         IDAComponent* startNode = b;
         if (startNode == nullptr)
             startNode = g_RootNode;
@@ -366,9 +370,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06201910
     Genresult DACOM_API CAlchemy::DrawNodes(void* cookie, IDAComponent* startNode)
     {
-        // LAB_06201910: successful child/sibling probes are called again;
+        // Successful child/sibling probes are called again;
         // ancestor traversal reads the parent even after finding a sibling.
         if (!g_InDraw)
         {
@@ -405,20 +410,22 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06201d60
     Genresult DACOM_API CAlchemy::CreateNamedNode(const char* name, void* /*Unused*/)
     {
-        // FUN_06201d60: initializes a local FxNode and names it. Retail retains
-        // its creation reference, ignores argument two, and publishes no output.
+        // Creates a CFXNode and names it. As in the original, the node keeps its creation
+        // reference, the second argument is ignored and nothing is handed back.
         CFXNode* const node = new (std::nothrow) CFXNode(Iids::g_FXNode, g_FXNodeFactory);
         node->InitializeFromFactory(nullptr);
         node->SetInstanceName(name);
         return GR_OK;
     }
 
+    // Retail: 0x06201e90
     Genresult DACOM_API CAlchemy::AttachNode(IDAComponent* parentRaw, IDAComponent* childRaw)
     {
-        // FUN_06201e90: fails when the child already has a parent; links through
-        // FUN_06201e00 and AddRefs the child's new parent and the child.
+        // Fails when the child already has a parent; links through LinkNodeTree and AddRefs
+        // the child's new parent and the child.
         IDAComponent* child = childRaw;
         if (AsFXNode(child)->GetAttachParent() != nullptr)
             return GR_GENERIC;
@@ -429,15 +436,16 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06201ed0
     Genresult DACOM_API CAlchemy::AttachNodeFiltered(void* a, IDAComponent* b)
     {
-        // LAB_06201ed0: filter the parent before attaching the child.
+        // Filter the parent before attaching the child.
         IDAComponent* filterResult = nullptr;
         if (g_FilterCallback != nullptr)
             filterResult = g_FilterCallback(a, b);
-        // Retail attaches to whatever the filter gave; with no callback (or one answering 0) the
-        // parent is null and FUN_06201e00 dereferences it. The port fails the attach then, as
-        // AttachNode fails for a child that already has a parent.
+        // The original attaches to whatever the filter gave; with no callback (or one
+        // answering null) the parent is null and LinkNodeTree dereferences it. Here the
+        // attach fails then, as AttachNode fails for a child that already has a parent.
         if (filterResult == nullptr)
             return GR_GENERIC;
         return AttachNode(filterResult, b);
@@ -480,10 +488,11 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06202010
     Genresult DACOM_API CAlchemy::SubmitNode(IDAComponent* node)
     {
-        // FUN_06202010: children first, then tag the node (flags | 0x80000000),
-        // fire the update callback and detach. Always returns 0.
+        // Children first, then tag the node with NODE_FLAG_DEAD, fire the update callback
+        // and detach. Always returns GR_OK.
         IDAComponent* nodePtr = node;
         SubmitChildNodes(nodePtr);
         unsigned long flag = 0;
@@ -496,9 +505,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x062020e0
     Genresult DACOM_API CAlchemy::SubmitChildNodes(IDAComponent* node)
     {
-        // LAB_062020e0: every child of Node, depth-first (FUN_06202070).
+        // Every child of node, depth-first (SubmitNodeChain).
         IDAComponent* nodePtr = node;
         IDAComponent* child = AsFXNode(nodePtr)->GetFirstChild();
         if (child != nullptr)
@@ -517,10 +527,10 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
+    // Retail: 0x06202180
     Genresult DACOM_API CAlchemy::FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode)
     {
-        // FUN_06202180: pre-order search; each node's instance-name hash (+0x74,
-        // out-parameter getter) is compared with SearchKey.
+        // Pre-order search; each node's instance-name hash is compared with searchKey.
         IDAComponent** outPtr = out;
         IDAComponent* start = startNode;
         if (start == nullptr)
@@ -544,16 +554,16 @@ namespace AlchemyImpl
         return found ? GR_OK : (Genresult)0xfffffff8;
     }
 
+    // Retail: 0x062024c0
     Genresult DACOM_API CAlchemy::SetUpdateCallback(void* fn)
     {
-        // LAB_062024c0: raw pointer store (DAT_06257914 in retail).
         g_UpdateCallback = reinterpret_cast<FnUpdateCallback>(fn);
         return GR_OK;
     }
 
+    // Retail: 0x062024d0
     Genresult DACOM_API CAlchemy::SetFilterCallback(void* fn)
     {
-        // LAB_062024d0: raw pointer store (DAT_06257910 in retail).
         g_FilterCallback = reinterpret_cast<FnFilterCallback>(fn);
         return GR_OK;
     }
@@ -589,8 +599,8 @@ namespace AlchemyImpl
                 return GR_GENERIC;
             }
         }
-        // 0x06201abf: with the batcher on, zero the four batch lists (DAT_062578b4, stride
-        // 0xc) before the render-state saves. EndDraw's flush does not clear them.
+        // With the batcher on, zero the four batch lists before the render-state saves.
+        // EndDraw's flush does not clear them.
         if (g_Defaults.UseMaterialBatcher != 0)
             ClearBatchLists();
         g_RenderPipeline->GetRenderState(D3DRS_CULLMODE, &m_SavedRsCullMode);
@@ -723,7 +733,7 @@ namespace AlchemyImpl
         desc.Size = 8;
         desc.InterfaceName = g_FXNodeFactory;
         DACOM_Acquire()->CreateInstance(&desc, reinterpret_cast<void**>(&m_InitNode));
-        // 0x7F7FFFFF (FLT_MAX), pushed at 0x0620156b.
+        // FLT_MAX.
         AsFXNode(m_InitNode)->SetNodeDuration(BitCast<float>(0x7F7FFFFFu));
         if (g_RootNode == nullptr)
         {
@@ -733,9 +743,8 @@ namespace AlchemyImpl
             AsFXNode(m_InitNode)->SetNextSibling(nullptr);
             return;
         }
-        // FUN_062013f0: under an existing root, m_InitNode is appended as the root's
-        // last child directly -- no sort-key ordering (unlike LinkNodeTree /
-        // FUN_06201e00) and no AddRef.
+        // Under an existing root, m_InitNode is appended as the root's last child directly:
+        // no sort-key ordering (unlike LinkNodeTree) and no AddRef.
         AsFXNode(m_InitNode)->SetParent(g_RootNode);
         if (AsFXNode(g_RootNode)->GetFirstChild() == nullptr)
         {
@@ -752,9 +761,10 @@ namespace AlchemyImpl
         AsFXNode(m_InitNode)->SetNextSibling(nullptr);
     }
 
+    // Retail: 0x06202070
     void CAlchemy::SubmitNodeChain(IDAComponent* node)
     {
-        // FUN_06202070: depth-first over a sibling chain, children before the node.
+        // Depth-first over a sibling chain, children before the node.
         // The next sibling is cached first because detaching unlinks the node.
         while (node != nullptr)
         {

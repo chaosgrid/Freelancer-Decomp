@@ -12,11 +12,11 @@ namespace AlchemyImpl
 {
     CFALMaterial g_DefaultALMaterial;
 
-    // ---- CFALBatchedMaterialFacet ("1.11_IBatchedMaterial", object+4) -----
+    // ---- CFALBatchedMaterialFacet ("1.11_IBatchedMaterial") -----
 
+    // Retail: 0x06203440
     Genresult DACOM_API CFALBatchedMaterialFacet::QueryInterface(const char* iid, void** out)
     {
-        // LAB_06203440: this -= 4, then the outer QI (LAB_06203350).
         return m_Outer->QueryInterface(iid, out);
     }
 
@@ -69,12 +69,13 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // ---- CFALMaterial ("1.11_IMaterial", object+0) -------------------------
+    // ---- CFALMaterial ("1.11_IMaterial") -------------------------
 
+    // Retail: 0x06203350
     Genresult DACOM_API CFALMaterial::QueryInterface(const char* iid, void** out)
     {
-        // LAB_06203350: a 2-entry IID table walk ("1.11_IBatchedMaterial" -> offset 4,
-        // "1.11_IMaterial" -> offset 0).
+        // A two-entry IID table walk: "1.11_IBatchedMaterial" gives the facet,
+        // "1.11_IMaterial" the object itself.
         if (Iids::EqualNoNullTest(iid, Iids::g_BatchedMaterial))
         {
             m_Facet.AddRef();
@@ -91,9 +92,10 @@ namespace AlchemyImpl
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x06203410
     unsigned long DACOM_API CFALMaterial::Release()
     {
-        // LAB_06203410: re-arms the count to 1 at zero before freeing (FUN_062460e0).
+        // At zero the count is set back to 1 before the object is freed.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         delete this;
@@ -206,16 +208,16 @@ namespace AlchemyImpl
         return -1;
     }
 
+    // Retail: 0x06203340
     const char* __thiscall CFALMaterial::GetClassName()
     {
-        // LAB_06203340 returns the class string without accessing the receiver.
+        // Returns the class string without accessing the receiver.
         return "ALMaterial";
     }
 
     Genresult CFALMaterial::ApplyDefaultRenderPipelineState()
     {
-        // FUN_0623f450 = ApplyParticleDrawRenderState (Alchemy.cpp). Both retail
-        // callers (LAB_06203300, LAB_06203320) discard its result and return 0.
+        // ApplyParticleDrawRenderState (Alchemy.cpp); both Bind methods then return GR_OK.
         ApplyParticleDrawRenderState();
         return GR_OK;
     }

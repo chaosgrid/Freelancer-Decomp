@@ -27,9 +27,8 @@ namespace AlchemyImpl
         unsigned char UseMaterialBatcher;
     };
 
-    // FUN_0623ebc0 pool: +0 Items, +4 FreeNodes (count*{Next,Prev}), +8 stride,
-    // +0xC capacity, +0x10 free count, +0x14/+0x18 used head/tail,
-    // +0x1C/+0x20 free head/tail. Alloc/free only — no particle update.
+    // An item pool: the items, one {Next, Prev} link per item, and the used and free chains
+    // through the links. Alloc and free only, no particle update.
     struct PoolLink
     {
         PoolLink* Next;
@@ -48,28 +47,27 @@ namespace AlchemyImpl
         PoolLink* FreeHead;
         PoolLink* FreeTail;
 
-        // FUN_0623ec90 (thiscall): takes a node off the free chain, returns its item or null.
+        // Takes a node off the free chain, returns its item or null.
         void* AllocItem();
         // Gives the item's node back to the free chain.
         void FreeItem(void* item);
-        // FUN_0623eb40 (thiscall): frees the item and node buffers and zeroes the pool (the
+        // Frees the item and node buffers and zeroes the pool (the
         // original also unlinks every node first; see the definition).
         void Free();
         // The counters and chain heads zeroed (inline in retail).
         void ResetLists();
     };
 
-    // Pool item: FUN_0620be90 / FUN_06215f40. Stride Basic 0x30; Beam/Mesh 0x34
-    // Extra2 +0x30 = COM (FUN_062257b0), not a 3x3.
+    // The common head of every pool item, 0x30 bytes (the whole item in the basic, rect and
+    // oriented pools). The perp, dust, mesh and beam records below add one member at +0x30.
     //
     // STRIDE_PARTICLE (0x74, g_PoolParticle / CFXParticleAppearance only): the tail
-    // past these 0x30 bytes is ParticleAppRecord (FXParticleAppearance.h) -- +0x30
+    // past these 0x30 bytes is ParticleAppRecord (FXParticleAppearance.h): +0x30
     // and +0x4c float triples, +0x3c / +0x58 quaternions, +0x68 blend, and at
-    // +0x6c / +0x70 the record's life and death child EFFECTS (IFxEffect from
-    // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / m_DeathName). The
-    // spawn FUN_0622f6a0 (CFXParticleAppearance::SpawnParticle) builds them; the record
-    // teardown FUN_06230600 (ReleaseAppearancePoolItem's g_PoolParticle branch) calls IFxEffect
-    // slot 13(7) on each and releases them.
+    // +0x6c / +0x70 the record's life and death child effects (IFxEffect from
+    // IFxEffectLibrary::CreateEffect, keyed by ParticleApp_LifeName / ParticleApp_DeathName).
+    // CFXParticleAppearance::SpawnParticle builds them; ReleaseAppearancePoolItem's
+    // g_PoolParticle branch calls IFxEffect::DestroyNodes(7) on each and releases them.
     struct PooledParticle
     {
         PooledParticle* Next;
@@ -86,7 +84,7 @@ namespace AlchemyImpl
                   "FPooledParticle must match Basic/Rect stride 0x30");
 
     // A g_PoolPerp record (stride STRIDE_PERP 0x3C): the billboard axis CFXPerpAppearance
-    // seeds at spawn (FUN_06235db0) and carries from frame to frame (FUN_06233330).
+    // seeds at spawn and carries from frame to frame.
     struct PooledPerpParticle : PooledParticle
     {
         Vector Axis;            // +0x30
@@ -95,7 +93,7 @@ namespace AlchemyImpl
     static_assert(sizeof(PooledPerpParticle) == 0x3C, "perp record stride 0x3C");
 
     // A g_PoolDust record (stride STRIDE_DUST 0x3C): the camera-space position CFLDustAppearance
-    // stores at spawn (FUN_06212700) and on every draw (FUN_0620fcb0), where a streak starts.
+    // stores at spawn and on every draw, where a streak starts.
     struct PooledDustParticle : PooledParticle
     {
         Vector LastViewPos;     // +0x30
@@ -104,7 +102,8 @@ namespace AlchemyImpl
     static_assert(sizeof(PooledDustParticle) == 0x3C, "dust record stride 0x3C");
 
     // A g_PoolMesh record (stride STRIDE_MESH 0x34): the particle's own mesh, a counted copy
-    // FUN_06224c20 stores through FUN_062257b0; updated, drawn and destroyed with the record.
+    // the mesh EmitOne stores through AssignComPtr; updated, drawn and destroyed with the
+    // record.
     struct PooledMeshParticle : PooledParticle
     {
         IFxMesh* Mesh;          // +0x30
@@ -112,24 +111,25 @@ namespace AlchemyImpl
     static_assert(offsetof(PooledMeshParticle, Mesh) == 0x30, "mesh record Mesh");
     static_assert(sizeof(PooledMeshParticle) == 0x34, "mesh record stride 0x34");
 
-    // A g_PoolBeam record (stride STRIDE_BEAM 0x34): the spawn FUN_0620e430 copies node+0xdc
-    // (zero from the node ctors) into +0x30; the shared emit and release treat the word as a
-    // COM slot (FUN_062257b0 / Release).
+    // A g_PoolBeam record (stride STRIDE_BEAM 0x34): the beam spawn copies a node member
+    // (zero from the node constructors) into +0x30; the shared emit and release treat the
+    // word as a COM slot (AssignComPtr / ReleaseComPtr).
     struct PooledBeamParticle : PooledParticle
     {
-        IDAComponent* Component;    // +0x30 always null for beams: spawn FUN_0620e430 stores 0, the shared emit/release
-                                    // only reset or Release it
+        // +0x30, always null for beams: the spawn stores 0, the shared emit and release only
+        // reset or release it.
+        IDAComponent* Component;
     };
     static_assert(offsetof(PooledBeamParticle, Component) == 0x30, "beam record +0x30");
     static_assert(sizeof(PooledBeamParticle) == 0x34, "beam record stride 0x34");
 
     extern const char g_AlchemySection[];
-    extern const unsigned long ALCHEMY_VERTEX_STRIDE; // FUN_06208aa0 pointer += 0x18
-    // FUN_06203c20 / FUN_06203480 defaults when the key or parser is missing.
+    extern const unsigned long ALCHEMY_VERTEX_STRIDE; // the step of AlDrawContext::SubmitVertex
+    // The defaults when the key or the parser is missing.
     extern const unsigned long DEFAULT_POOL_SIZE;
     extern const unsigned long DEFAULT_USE_MATERIAL_BATCHER;
 
-    // FUN_0623ebc0 element sizes (third arg) per appearance pool.
+    // The item size of each appearance pool.
     extern const unsigned long STRIDE_BASIC;
     extern const unsigned long STRIDE_PARTICLE;
     extern const unsigned long STRIDE_RECT;
@@ -159,7 +159,7 @@ namespace AlchemyImpl
     void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
     void AppendPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node);
     // As above, on PooledParticle's own Next/Prev: the per-node particle list
-    // (CGenericFXObjectBase::m_InstanceListHead/Tail_) that IntegratePool and
+    // (CGenericFXObjectBase::m_InstanceListHead / m_InstanceListTail) that IntegratePool and
     // ApplyFieldsToPool walk.
     void UnlinkParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
     void AppendParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node);
@@ -172,8 +172,8 @@ namespace AlchemyImpl
     PooledParticle* ParticleFromUsedLink(AppearancePool* pool, PoolLink* link);
     void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
                           float duration);
-    double AlchemyRand01(); // FUN_0623f1f0: the x87 product, unrounded
-    // Walks Owner's own particle list (m_InstanceListHead/Tail_).
+    double AlchemyRand01(); // the x87 product, unrounded
+    // Walks owner's own particle list (m_InstanceListHead / m_InstanceListTail).
     void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool, const float& dt);
 
     void ReleaseAppearancePoolItem(AppearancePool* pool, void* item);
@@ -185,7 +185,7 @@ namespace AlchemyImpl
                                      unsigned long defaultValue, unsigned long* out);
     void ApplyAlchemyINIAndPools(ICOManager* manager);
 
-    // bLiveItemsOnly: apply only to items with Age < Duration (the particle appearance's
-    // inline walk, 0x0623046b); every other retail copy applies to every listed item.
+    // liveItemsOnly: apply only to items with Age < Duration (the particle appearance's
+    // walk); every other copy in the original applies to every listed item.
     void ApplyFieldsToPool(CGenericFXObjectBase* owner, bool liveItemsOnly);
 }

@@ -48,10 +48,8 @@ namespace AlchemyImpl
             return new (std::nothrow) CFXEffectObject();
         case KIND_FX_EFFECT_ARCHETYPE:
             return new (std::nothrow) CFXEffectArchetype();
-        // The five keyed ramps: 06242c90 (0x2C, vtable 0x0624bbf0), 06242630 (0x2C,
-        // 0x0624bc40), 062414e0 (0x20, 0x0624bb18), 062416f0 (0x20, 0x0624bb68),
-        // 06241900 (0x20, 0x0624bac8). Each runs its Initialize slot right after
-        // construction (CComponentFactory::CreateInstance below).
+        // The five keyed ramps. Each runs its Initialize right after construction
+        // (CComponentFactory::CreateInstance below).
         case KIND_FX_RAMP_SINGLE:
             return static_cast<IRampSingle*>(new (std::nothrow) CRampSingle());
         case KIND_FX_RAMP_COLOR:
@@ -63,17 +61,15 @@ namespace AlchemyImpl
         case KIND_FX_ANIMATED_SINGLE_RAMP:
             return static_cast<INestedSingleRamp*>(new (std::nothrow) CAnimatedSingleRamp());
         case KIND_FX_ANIMATED_SINGLE:
-            // CFXAnimatedSingle backs exactly one interface (IAnimatedSingle).
+            // CFXAnimatedSingle backs exactly one interface (IFxAnimatedSingle).
             return new (std::nothrow) CFXAnimatedSingle();
         case KIND_FX_ANIMATED_TRANSFORM:
-            // CFXAnimatedTransform backs exactly one interface (IAnimatedTransform,
-            // vtable 0x0624bbb8).
+            // CFXAnimatedTransform backs exactly one interface (IAnimatedTransform).
             return new (std::nothrow) CFXAnimatedTransform();
         case KIND_FX_NODE_LIBRARY:
             return new (std::nothrow) CFXNodeLibrary();
         case KIND_FX_NODE_PROPERTY_SET:
-            // FUN_06240ad0 0x06240b3a..0x06240b75: operator_new(0x54), FUN_0623f7b0, inner
-            // vtable 0x0624f9e0, outer 0x0624f980, count 1.
+            // FxNode's own property set, made with a reference count of 1.
             return static_cast<IFxNodePropertySet*>(new (std::nothrow) CFXNodeOwnPropertySet());
         case KIND_GENERIC:
             return CreateGenericFXLeaf(spec.PrimaryIID, spec.Name);
@@ -83,7 +79,7 @@ namespace AlchemyImpl
     }
 
     // The KIND_GENERIC names (FxNode, 3 emitters, 7 fields, 8 appearances) each have their
-    // own leaf class. Matched by name, not PrimaryIid: the emitters, fields and
+    // own leaf class. Matched by name, not PrimaryIID: the emitters, fields and
     // appearances each share one IID string.
     static IDAComponent* CreateGenericFXLeaf(const char* primaryIID, const char* name)
     {
@@ -132,8 +128,8 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    // Every per-name factory QI (06243310, 06243d50 and their twins): exact 0x17-byte
-    // compare with "1.11_IComponentFactory". No null test on Out.
+    // As every per-name factory QI of the original: an exact compare with
+    // "1.11_IComponentFactory". No null test on out.
     Genresult DACOM_API CComponentFactory::QueryInterface(const char* iid, void** out)
     {
         *out = nullptr;
@@ -146,18 +142,17 @@ namespace AlchemyImpl
 
     unsigned long DACOM_API CComponentFactory::Release()
     {
-        // FUN_06203ea0 / FUN_062040f0 / FUN_06222150 (the same body in all 33 factory
-        // Release slots): the decrement saturates at 0, and the count is set back to 1
-        // before delete.
+        // The same body as all 33 factory Release methods of the original: the decrement
+        // saturates at 0, and the count is set back to 1 before delete.
         if (!DacomReleaseReachesZero(m_RefCount))
             return m_RefCount;
         delete this;
         return 0;
     }
 
-    // The per-name CreateInstance bodies (06243390 and twins): no null test on Desc or
-    // Instance; a size or name mismatch stores 0 and returns -3, and every failure path
-    // leaves *Instance = 0.
+    // As the per-name CreateInstance bodies of the original: no null test on desc or
+    // instance; a size or name mismatch stores 0 and returns GR_INTERFACE_UNSUPPORTED, and
+    // every failure path leaves *instance = 0.
     Genresult DACOM_API CComponentFactory::CreateInstance(ComponentDesc* desc, void** instance)
     {
         const bool aggregation = m_Spec.Kind == KIND_ALCHEMY || m_Spec.Kind == KIND_FX_RUNTIME;
@@ -224,8 +219,8 @@ namespace AlchemyImpl
         }
         else if (m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE || m_Spec.Kind == KIND_FX_EFFECT_LIBRARY)
         {
-            // 06222180 / 062224e0: the new archetype's +0x50 or library's +0x38 Initialize
-            // with the descriptor; a non-zero result destroys the object.
+            // The new archetype's or library's Initialize with the descriptor; a non-zero
+            // result destroys the object.
             const Genresult initResult = m_Spec.Kind == KIND_FX_EFFECT_ARCHETYPE
                 ? static_cast<IFxEffectArchetype*>(object)->Initialize(desc)
                 : static_cast<IFxEffectLibrary*>(object)->Initialize(desc);
@@ -249,10 +244,8 @@ namespace AlchemyImpl
                  m_Spec.Kind == KIND_FX_RAMP_SINGLE_RAMP || m_Spec.Kind == KIND_FX_RAMP_COLOR_RAMP ||
                  m_Spec.Kind == KIND_FX_ANIMATED_SINGLE_RAMP)
         {
-            // The ramp factories (06242c90, 06242630, 062414e0, 062416f0, 06241900) call
-            // the new object's Initialize slot (+0x40 / +0x50 / +0x40 / +0x44 / +0x40)
-            // with the descriptor; a failure destroys the object, *Instance = 0 and the
-            // code is returned (06242d6e -> 06242dfb).
+            // The ramp factories call the new object's Initialize with the descriptor; a
+            // failure destroys the object, *instance = 0 and the code is returned.
             Genresult initResult = GR_OK;
             if (m_Spec.Kind == KIND_FX_RAMP_SINGLE)
                 initResult = static_cast<IRampSingle*>(object)->Initialize(desc);
@@ -270,10 +263,9 @@ namespace AlchemyImpl
         }
         else if (m_Spec.Kind == KIND_GENERIC)
         {
-            // Every node factory (e.g. the sphere emitter's 0x0623cb8d) calls the new node's
-            // slot 1, FUN_0623fde0, with the creation descriptor: the class's property set
-            // is created there. A non-zero result destroys the node (0x0623cb96..) and is
-            // returned with *Instance = 0.
+            // Every node factory calls the new node's InitializeFromFactory with the creation
+            // descriptor: the class's property set is created there. A non-zero result
+            // destroys the node and is returned with *instance = 0.
             CGenericFXObjectBase* const node = static_cast<CGenericFXObjectBase*>(object);
             const Genresult initResult =
                 node->InitializeFromFactory(desc);
@@ -285,10 +277,8 @@ namespace AlchemyImpl
         }
         else if (m_Spec.Kind == KIND_FX_NODE_PROPERTY_SET)
         {
-            // FUN_06240ad0 0x06240b93..0x06240c37: the set's Initialize (inner +0x00,
-            // FUN_0623f8d0) with the descriptor; a non-zero result destroys the set (the
-            // inlined FUN_0623f7b0 destructor and operator_delete), *Instance = 0 and the
-            // result is returned; otherwise *Instance = the set, 0.
+            // The set's Initialize with the descriptor; a non-zero result destroys the set,
+            // *instance = 0 and the result is returned; otherwise *instance = the set, GR_OK.
             CFXNodePropertySet* const set =
                 static_cast<CFXNodePropertySet*>(object);
             const Genresult initResult = set->Initialize(desc);
@@ -300,10 +290,8 @@ namespace AlchemyImpl
         }
         else if (m_Spec.Kind == KIND_FX_ANIMATED_SINGLE)
         {
-            // 06243390 (0x0624341f): the new
-            // FxAnimatedSingle's Initialize (+0x4C, 06242f20 -> Reset); a non-zero result
-            // runs the scalar deleting destructor (+0x48 with 1), *Instance = 0 and
-            // returns that result.
+            // The new FxAnimatedSingle's Initialize (which runs Reset); a non-zero result
+            // destroys the object, *instance = 0 and that result is returned.
             const Genresult initResult = static_cast<IFxAnimatedSingle*>(object)->Initialize(desc);
             if (initResult != GR_OK)
             {
@@ -330,11 +318,8 @@ namespace AlchemyImpl
         {"Alchemy", 0x14, KIND_ALCHEMY, Iids::g_Alchemy},
         {"FxRuntime", 0x14, KIND_FX_RUNTIME, Iids::g_FXRuntime},
         {"FxNodeLibrary", 8, KIND_FX_NODE_LIBRARY, Iids::g_FXNodeLibrary},
-        // The animated transform and the six ramp-family names: each is registered by
-        // its own RegisterComponent thunk with its own factory and object vtable
-        // (FxAnimatedTransform 0x0624bbb8, FxAnimatedSingle 0x0624bca0 via FUN_06242e20,
-        // FxAnimatedSingleRamp 0x0624bac8 via FUN_062412d0, and the four keyed ramps
-        // listed in CreateComponent above).
+        // The animated transform and the six ramp-family names: in the original each is
+        // registered by its own function with its own factory and object class.
         {"FxAnimatedTransform", 8, KIND_FX_ANIMATED_TRANSFORM, Iids::g_AnimatedTransform},
         {"FxAnimatedSingle", 8, KIND_FX_ANIMATED_SINGLE, Iids::g_AnimatedSingle},
         {"FxRampSingle", 8, KIND_FX_RAMP_SINGLE, Iids::g_RampSingle},

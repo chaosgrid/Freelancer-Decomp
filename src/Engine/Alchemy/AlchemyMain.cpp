@@ -16,8 +16,8 @@
 #include "Ramp.h"
 #include "ComponentFactory.h"
 
-// FUN_06203b60: CPU selection precedes ordered factory/INI/pool startup.
-
+// The CPU selection comes before the ordered factory, INI and pool startup.
+// Retail: 0x06203b60
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason == DLL_PROCESS_ATTACH)

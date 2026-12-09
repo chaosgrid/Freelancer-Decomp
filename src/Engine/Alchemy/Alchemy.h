@@ -15,16 +15,15 @@
 
 namespace AlchemyImpl
 {
-    // FUN_0623f450: the fixed particle-draw render-state and texture-stage
-    // block, applied to g_RenderPipeline (DAT_06257bc0). Retail
-    // callers: CAlchemy::BeginDraw (0x06201b5e) and the two material Bind slots
-    // in FALMaterial.cpp (LAB_06203300 / LAB_06203320).
+    // The fixed particle-draw render-state and texture-stage block, applied to
+    // g_RenderPipeline. Callers: CAlchemy::BeginDraw and the Bind of CFALMaterial and
+    // CFALBatchedMaterialFacet.
     void ApplyParticleDrawRenderState();
 
     class CAlchemy final : public IAlchemy
     {
     public:
-        // DLL-global callbacks set by LAB_062024c0 / LAB_062024d0.
+        // DLL-global callbacks set by SetUpdateCallback / SetFilterCallback.
         using FnUpdateCallback = void(__cdecl*)(unsigned long, void*, unsigned long);
         using FnFilterCallback = IDAComponent*(__cdecl*)(void*, void*);
 
@@ -88,7 +87,7 @@ namespace AlchemyImpl
         Genresult DACOM_API SubmitNode(IDAComponent* node) override;
         Genresult DACOM_API SubmitChildNodes(IDAComponent* node) override;
         Genresult DACOM_API GetRootNode(IDAComponent** out) override;
-        // Out is written through; StartNode is never read.
+        // out is written only when a node matches; a null startNode means the root.
         Genresult DACOM_API FindNode(IDAComponent** out, void* searchKey, IDAComponent* startNode) override;
         Genresult DACOM_API SetUpdateCallback(void* fn) override;
         Genresult DACOM_API SetFilterCallback(void* fn) override;
@@ -135,7 +134,7 @@ namespace AlchemyImpl
         void BindInitFXNode();
         // Shared submit walk used by SubmitNode/SubmitChildNodes.
         void SubmitNodeChain(IDAComponent* node);
-        // FUN_06201810 (thiscall, RET 8; used by UpdateNodes): A is the first argument.
+        // The descendant walk of UpdateNodes; a carries the frame time as float bits.
         void WalkNodeChainFlagDispatch(void* a, IDAComponent* node);
 
         CDacomInnerUnknown<CAlchemy> m_Inner;

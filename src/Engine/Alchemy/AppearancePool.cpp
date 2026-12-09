@@ -15,10 +15,8 @@
 // CGenericFXObjectBase's definition, for IntegratePool / ApplyFieldsToPool (its friends);
 // included here rather than in AppearancePool.h to avoid an include cycle.
 #include "GenericFXObjectBase.h"
-#include "FXParticleAppearance.h" // ParticleAppRecord (the g_PoolParticle record)
+#include "FXParticleAppearance.h"
 
-// The concrete ramp classes the node-lib readers construct with `new`, as retail does
-// (FUN_06229eb0 / FUN_06229f00 children, the FUN_06227c70 IAnimatedSingle children).
 #include "Ramp.h"
 
 #include <cmath>
@@ -32,12 +30,12 @@
 namespace AlchemyImpl
 {
     const char g_AlchemySection[] = "Alchemy";
-    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // FUN_06208aa0 pointer += 0x18
-    // FUN_06203c20 / FUN_06203480 defaults when the key or parser is missing.
+    const unsigned long ALCHEMY_VERTEX_STRIDE = 0x18; // the step of AlDrawContext::SubmitVertex
+    // The defaults when the key or the parser is missing.
     const unsigned long DEFAULT_POOL_SIZE = 1000;
     const unsigned long DEFAULT_USE_MATERIAL_BATCHER = 1;
 
-    // FUN_0623ebc0 element sizes (third arg) per appearance pool.
+    // The item size of each appearance pool (AllocateAppearancePool's stride).
     const unsigned long STRIDE_BASIC = 0x30;
     const unsigned long STRIDE_PARTICLE = 0x74;
     const unsigned long STRIDE_RECT = 0x30;
@@ -69,10 +67,10 @@ namespace AlchemyImpl
     AppearancePool g_PoolDust = {};
     AppearancePool g_PoolBeam = {};
 
-    // FUN_0623f1f0's state (DAT_06257bac) and call counter (DAT_06257bb0).
+    // AlchemyRand01's state and call counter.
     unsigned long g_AlchemyRandState = 0;
     unsigned long g_AlchemyRandCounter = 0;
-    // DAT_0624bc98 (0x3b808081 = 1/255).
+    // 1/255 as a float.
     const float ALCHEMY_RAND_SCALE = 0.003921568859368563f;
 
     void UnlinkPoolNode(PoolLink** head, PoolLink** tail, PoolLink* node)
@@ -131,9 +129,9 @@ namespace AlchemyImpl
         *tail = node;
     }
 
-    // The link-in half of FUN_0620be90 (0x0620bee4..0x0620bf04): Prev = 0,
-    // Next = head, old head's Prev = node, head = node, and tail = node when the
-    // tail was empty. The beam spawn prepends; everything else appends.
+    // The link-in half of the beam's EmitOne: prev = null, next = head, the old head's
+    // prev = node, head = node, and tail = node when the tail was empty. The beam spawn
+    // prepends; everything else appends.
     void PrependParticleNode(PooledParticle** head, PooledParticle** tail, PooledParticle* node)
     {
         node->Prev = nullptr;
@@ -157,15 +155,16 @@ namespace AlchemyImpl
 
     void ReleaseComPtr(IDAComponent** slot);
 
+    // Retail: 0x0623eb40
     void AppearancePool::Free()
     {
-        // FUN_0623eb40 (and the same prologue of FUN_0623ebc0) first unlinks every node of the
-        // used (+0x14/+0x18) and free (+0x1c/+0x20) chains one by one; the port does not walk
-        // the chains: it frees the item and node buffers (the nodes live in the latter), zeroes
-        // stride and capacity, and ResetLists zeroes the free count and the four chain ends.
-        // No COM release of any live item -- the per-item teardown
-        // (IFxMesh slot 7, the particle record's child effects) belongs to the erasers.
-        // On the perp/dust pools +0x30 is a float triple, not a COM pointer.
+        // The original (like the start of AllocateAppearancePool) first unlinks every node of
+        // the used and free chains one by one; here the chains are not walked: the item and
+        // node buffers are freed (the nodes live in the latter), stride and capacity are
+        // zeroed, and ResetLists zeroes the free count and the four chain ends.
+        // No COM release of any live item: the per-item teardown (IFxMesh::Destroy, the
+        // particle record's child effects) belongs to the erasers. On the perp and dust pools
+        // the member after PooledParticle is a float triple, not a COM pointer.
         ::operator delete(Items);
         ::operator delete(FreeNodes);
         Items = nullptr;
@@ -199,8 +198,9 @@ namespace AlchemyImpl
     }
 
 
-    // FUN_062257b0 thiscall RET 4: *slot = value; if value: AddRef (+4). No QI,
-    // no Release of the previous pointer (listing 062257b0–062257c6).
+    // *slot = value, and AddRef when value is set. No QI, no Release of the previous
+    // pointer.
+    // Retail: 0x062257b0
     IDAComponent** AssignComPtr(IDAComponent** slot, IDAComponent* value)
     {
         *slot = value;
@@ -209,8 +209,8 @@ namespace AlchemyImpl
         return slot;
     }
 
-    // FUN_062257d0 thiscall RET 0: if *slot: Release (+8); *slot = 0.
-    // XREF unwind 06248e06 / 06248e11 / 06248ed6 / 06248f06 and item+0x30.
+    // Release *slot when it is set, then null it.
+    // Retail: 0x062257d0
     void ReleaseComPtr(IDAComponent** slot)
     {
         if (*slot == nullptr)
@@ -231,7 +231,8 @@ namespace AlchemyImpl
                                                   index * pool->Stride);
     }
 
-    // FUN_0620be90 / FUN_06215f40: AppearancePool::AllocItem + the spawn values + 1/duration. Not poolSize loop.
+    // The shared body of the beam and basic EmitOne: AllocItem, then the spawn values and
+    // 1/duration.
     void* EmitOneParticle(AppearancePool* pool, CGenericFXObjectBase* appearance, const ParticleSpawn* spawn, float age,
                           float duration)
     {
@@ -247,15 +248,15 @@ namespace AlchemyImpl
         particle->Age = age;
         particle->Duration = duration;
         particle->InvDuration = 1.0f / duration;
-        // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne with
-        // FUN_06224c20 (FXMeshAppearance.cpp), which asks the mesh factory and fills
-        // Extra2 +0x30 itself. Particle (0x74) records never come through here either:
-        // CFXParticleAppearance::SpawnParticle (FUN_0622f6a0) allocates and fills them itself.
+        // Mesh particles never come through here: CFXMeshAppearance overrides EmitOne
+        // (FXMeshAppearance.cpp), which asks the mesh factory and fills
+        // PooledMeshParticle::Mesh itself. Particle records never come through here either:
+        // CFXParticleAppearance::SpawnParticle allocates and fills them itself.
         //
-        // Perp and dust (stride 0x3C, STRIDE_DUST == STRIDE_PERP) keep three floats at
-        // +0x30 (perp's persisted billboard axis, FUN_06233330; dust's previous
-        // view-space position), not a COM pointer, so they are zeroed instead -- pool
-        // storage is a raw new[], and the first frame reads them.
+        // Perp and dust (STRIDE_DUST == STRIDE_PERP) keep three floats after PooledParticle
+        // (perp's persisted billboard axis, dust's previous view-space position), not a COM
+        // pointer, so they are zeroed instead: pool storage is raw, and the first frame
+        // reads them.
         if (pool->Stride == STRIDE_PERP)
         {
             Vector* axis = &reinterpret_cast<PooledPerpParticle*>(item)->Axis;
@@ -266,14 +267,15 @@ namespace AlchemyImpl
         return particle;
     }
 
-    // FUN_0623f1f0: the module's shift-register generator. State S = DAT_06257bac,
-    // call counter C = DAT_06257bb0 (both 0 at load).
+    // The module's shift-register generator. State S = g_AlchemyRandState, call counter
+    // C = g_AlchemyRandCounter (both 0 at load).
     //   Mixed = ((S & 0xff) << 8) ^ (S & 0xff00) | ((C ^ S) & 0xff)
     //   Bit   = ((S >> 14) & 1) ^ (S & 1);  C += 1
     //   S     = Bit + Mixed * 2
-    //   return ((S & 0xff) ^ ((S >> 8) & 0xff)) * DAT_0624bc98 (1/255), in [0, 1].
-    // The product (0x0623f250) is left unrounded on the x87 stack, so it is returned as
-    // double; an 8-bit integer times a 24-bit mantissa is exact in double.
+    //   return ((S & 0xff) ^ ((S >> 8) & 0xff)) * ALCHEMY_RAND_SCALE (1/255), in [0, 1].
+    // The product is left unrounded on the x87 stack, so it is returned as double; an
+    // 8-bit integer times a 24-bit mantissa is exact in double.
+    // Retail: 0x0623f1f0
     double AlchemyRand01()
     {
         const unsigned long state = g_AlchemyRandState;
@@ -288,13 +290,13 @@ namespace AlchemyImpl
                (double)ALCHEMY_RAND_SCALE;
     }
 
-    // FUN_062188c0 (basic; perp FUN_06234c70, rect FUN_0623a4a0, oriented FUN_0622de40 are
-    // the same instructions; beam FUN_0620bda0) over Owner's own particle list: Age = Dt +
-    // Age; not greater than Duration (or unordered) integrates pos += vel * Dt, greater
-    // erases through FUN_06217ae0 -- unlink, decrement the owning appearance's live count
-    // ([item+8] + 0xe4, only when [item+8] is non-null), free the slot (FUN_0623ecf0).
-    // No Dt, pool or count guards. Only the billboard and beam pools come here; the
-    // particle appearance has its own (FUN_06230370 / FUN_0622ff00).
+    // Over owner's own particle list: age = dt + age; not greater than the duration (or
+    // unordered) integrates pos += vel * dt, greater erases: unlink, decrement the owning
+    // appearance's live count (only when the particle has an appearance), free the slot.
+    // No dt, pool or count guards. Only the billboard and beam pools come here; the
+    // particle appearance has its own. The original has one copy per appearance class
+    // (basic, perp, rect, oriented, beam); the address is the basic one.
+    // Retail: 0x062188c0
 #pragma optimize("", off)
 #pragma float_control(except, on, push)
     __declspec(noinline) void IntegratePool(CGenericFXObjectBase* owner, AppearancePool* pool,
@@ -317,7 +319,8 @@ namespace AlchemyImpl
             }
             else
             {
-                // Retail rounds only the Z product before the three additions.
+                // As in the original, only the z product is rounded to float before the
+                // three additions.
                 const double deltaX = (double)dt * particle->Vel.x;
                 const double deltaY = (double)dt * particle->Vel.y;
                 const float deltaZ = (float)((double)dt * particle->Vel.z);
@@ -331,11 +334,10 @@ namespace AlchemyImpl
 #pragma float_control(pop)
 #pragma optimize("", on)
 
+    // Called only by the EmitOne bodies, which then copy the spawn values and the lifetime.
+    // Retail: 0x0623ec90
     void* AppearancePool::AllocItem()
     {
-        // FUN_0623ec90. Retail XREF only from emit-one (FUN_0620be90 / FUN_06211440 /
-        // FUN_06215f40 / FUN_06234ab0 / FUN_0623a2e0): copy 6 floats + lifetime.
-        // Not IAlchemy::Initialize / BeginDraw / IFxEffect+0x48. No poolSize one-shot.
         if (FreeHead == nullptr)
             return nullptr;
         PoolLink* node = FreeHead;
@@ -419,6 +421,7 @@ namespace AlchemyImpl
     }
 
 
+    // Retail: 0x0623ebc0
     void AllocateAppearancePool(AppearancePool* pool, unsigned long count, unsigned long stride)
     {
         while (pool->UsedHead != nullptr)
@@ -469,7 +472,8 @@ namespace AlchemyImpl
         g_PoolBeam.Free();
     }
 
-    // FUN_06203c20 value parse: strspn charset, then "true"/"yes"/"false"/"no", else atoi/strtoul.
+    // The value parse of ReadAlchemyINIValue: strspn over the charset, then
+    // "true"/"yes"/"false"/"no", else strtoul (hex) or atoi.
     unsigned long ParseAlchemyINIValue(char* buffer, unsigned long /*Default*/)
     {
         const size_t span = strspn(buffer, g_CharsetValue);
@@ -488,8 +492,8 @@ namespace AlchemyImpl
         return (unsigned long)MsvcrtAtoi(buffer);
     }
 
-    // FUN_06203c20 owns only the parser across exceptions; an open section is
-    // closed on the normal GetString path. DAT_06257f80 is shared across reads.
+    // ReadAlchemyINIValue owns only the parser across exceptions; an open section is
+    // closed on the normal GetString path. The buffer is shared across reads.
     char g_AlchemyINIBuffer[0x400] = {};
 
     struct AlchemyINIParserRef
@@ -503,6 +507,7 @@ namespace AlchemyImpl
         }
     };
 
+    // Retail: 0x06203c20
     unsigned long ReadAlchemyINIValue(ICOManager* manager, IProfileParser* parser,
                                      const char* sectionName, const char* key,
                                      unsigned long defaultValue, unsigned long* out)
@@ -530,17 +535,17 @@ namespace AlchemyImpl
         if (got != 0)
             *out = ParseAlchemyINIValue(g_AlchemyINIBuffer, defaultValue);
         owned.Parser->CloseSection(section);
-        // Capture the value before Owned releases the parser, as 06203dfe does.
+        // The value is read before owned releases the parser, as in the original.
         return *out;
     }
 
-    // RTC stack poisoning would otherwise seed the two intentionally untouched
-    // retail words with a compiler-defined value before either parser QI.
+    // RTC stack poisoning would otherwise seed the two stack words the original leaves
+    // untouched with a compiler-defined value before either parser QI.
 #pragma runtime_checks("", off)
     void ApplyAlchemyINIAndPools(ICOManager* manager)
     {
-        // The two inline retail reads seed their defaults only after parser QI.
-        // A QI failure leaves these stack words untouched; there is no fallback.
+        // As in the original, the two inline reads seed their defaults only after the parser
+        // QI; a QI failure leaves these stack words untouched, with no fallback.
         unsigned long basicPoolSize;
         unsigned long particlePoolSize;
         ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "FxBasicAppearance.poolSize",
@@ -561,7 +566,7 @@ namespace AlchemyImpl
             manager, nullptr, g_AlchemySection, "FLDustAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
         g_Defaults.BeamPoolSize = ReadAlchemyINIValue(
             manager, nullptr, g_AlchemySection, "FLBeamAppearance.poolSize", DEFAULT_POOL_SIZE, nullptr);
-        // Retail reads this key but discards its value (0620398c onward).
+        // As in the original, this key is read and its value discarded.
         ReadAlchemyINIValue(manager, nullptr, g_AlchemySection, "Alchemy.useMaterialBatcher",
                             DEFAULT_USE_MATERIAL_BATCHER, nullptr);
 
