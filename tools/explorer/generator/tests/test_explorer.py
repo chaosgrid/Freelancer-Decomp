@@ -564,6 +564,74 @@ stage: s02  # optional initial stage
         self.assertIn("media/frame-guide/li01-space/thumbs/d0001.jpg", guide["mediaFiles"])
         self.assertIn("media/frame-guide/li01-space/masks/d0002.png", guide["mediaFiles"])
 
+    def test_frame_anonymous_namespace_callers_resolve(self):
+        symbols = _sample_symbols()
+        symbols["ScreenQuadBatchNode::Flush"] = {
+            "id": "ScreenQuadBatchNode::Flush",
+            "name": "Flush",
+            "qualifiedName": "ScreenQuadBatchNode::Flush",
+            "kind": "method",
+            "module": "Common",
+            "declaration": {"file": "src/Game/Common/Objects/Ship.cpp", "line": 20, "col": 10},
+            "definition": {"file": "src/Game/Common/Objects/Ship.cpp", "line": 20, "col": 10},
+            "body": [20, 24],
+            "displayName": "Flush()",
+        }
+        symbols["FlushContainer"] = {
+            "id": "FlushContainer",
+            "name": "FlushContainer",
+            "qualifiedName": "FlushContainer",
+            "kind": "function",
+            "module": "Common",
+            "declaration": {"file": "src/Game/Common/Objects/Ship.cpp", "line": 30, "col": 6},
+            "definition": {"file": "src/Game/Common/Objects/Ship.cpp", "line": 30, "col": 6},
+            "body": [30, 34],
+            "displayName": "FlushContainer()",
+        }
+        resolver = AnchorResolver(symbols, _sample_files())
+
+        arch_dir = self.root / "docs/architecture"
+        bundle_dir = arch_dir / "media/frame-guide/anon"
+        frame_p = self._create_synthetic_frame_bundle(bundle_dir, with_video=False)
+        payload = json.loads(frame_p.read_text(encoding="utf-8"))
+        payload["stages"][1]["dominantCallers"] = [
+            "`anonymous namespace'::ScreenQuadBatchNode::Flush",
+            "(anonymous namespace)::FlushContainer",
+        ]
+        # No file/line: the name alone must resolve once the qualifier is stripped.
+        payload["draws"][1]["stack"][0] = {
+            "module": "Common.dll",
+            "function": "`anonymous namespace'::FlushContainer",
+            "file": None,
+            "line": None,
+            "symbolId": None,
+        }
+        frame_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+        guide_p = arch_dir / "frame-anon.md"
+        guide_p.write_text(
+            """---
+title: Anonymous namespace callers
+summary: Exercises anonymous-namespace stripping in frame caller resolution.
+audience: [contributors]
+symbols: [CShip]
+---
+
+:::frame media/frame-guide/anon/frame.json
+:::
+""",
+            encoding="utf-8",
+        )
+
+        frame_bundles: dict[str, dict] = {}
+        guide, errors = parse_and_validate_guide(self.root, guide_p, resolver, frame_bundles=frame_bundles)
+        self.assertEqual(errors, [])
+        assert guide is not None
+        self.assertIn("ScreenQuadBatchNode::Flush", guide["linkedSymbols"])
+        self.assertIn("FlushContainer", guide["linkedSymbols"])
+        enriched = frame_bundles["media/frame-guide/anon/frame.json"]["data"]
+        self.assertEqual(enriched["draws"][1]["stack"][0]["symbolId"], "FlushContainer")
+
     def test_frame_validation_failures_with_diagnostics(self):
         arch_dir = self.root / "docs/architecture"
 

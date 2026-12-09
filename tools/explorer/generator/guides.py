@@ -29,6 +29,14 @@ MERMAID_CLICK_RE = re.compile(r'^\s*click\s+([A-Za-z0-9_-]+)\s+"symbol:([^"]+)"'
 HOST_DRIVE_PATH_RE = re.compile(r"(?:^|[^A-Za-z0-9_:])[A-Za-z]:[/\\]")
 HOST_POSIX_PATH_RE = re.compile(r"^/(?:[A-Za-z0-9._~-]+(?:/|$)|/)")
 FUNCTION_SYMBOL_KINDS = {"function", "method", "ctor", "dtor", "conversion", "function_template"}
+# Runtime symbolizers spell anonymous namespaces as "`anonymous namespace'::" (MSVC/DbgHelp) or
+# "(anonymous namespace)::" (Clang/GCC); the extracted model omits the qualifier.
+ANONYMOUS_NAMESPACE_RE = re.compile(r"`anonymous namespace'::|\(anonymous namespace\)::")
+
+
+def strip_anonymous_namespace(name: str) -> str:
+    """Remove anonymous-namespace qualifiers from a runtime function name."""
+    return ANONYMOUS_NAMESPACE_RE.sub("", name)
 
 
 @dataclass
@@ -122,7 +130,7 @@ class AnchorResolver:
         module_name: str | None = None,
     ) -> str | None:
         """Best-effort resolution for a runtime stack frame to a symbolId."""
-        fn = function_name.strip() if isinstance(function_name, str) else ""
+        fn = strip_anonymous_namespace(function_name.strip()) if isinstance(function_name, str) else ""
         if fn:
             kind, target, err = self.resolve(fn)
             if err is None and kind == "symbol" and target:
@@ -613,7 +621,7 @@ def _parse_and_enrich_frame_bundle(
         if isinstance(dom, list):
             for caller in dom:
                 if isinstance(caller, str) and caller.strip():
-                    ckind, ctarget, cerr = resolver.resolve(caller.strip())
+                    ckind, ctarget, cerr = resolver.resolve(strip_anonymous_namespace(caller.strip()))
                     if cerr is None and ckind == "symbol" and ctarget:
                         linked_symbols.add(ctarget)
 
