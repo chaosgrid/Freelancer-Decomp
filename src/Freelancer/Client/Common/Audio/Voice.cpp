@@ -28,14 +28,14 @@
 // Helpers local to this file.
 namespace
 {
-    // FDUMP call sites in FUN_00430b00 (s_E:\FL\Scratch\Source\Client\cmn\Voice.cpp @ 005cacac).
+    // The source file name the voice loader's FDUMP messages report.
     char const* const g_VoiceSource = "E:\\FL\\Scratch\\Source\\Client\\cmn\\Voice.cpp";
 
-    // Retail registry: VC6 std::map at DAT_00667e18 (head DAT_00667e1c, size DAT_00667e28).
+    // The profiles by nickname id.
     std::map<unsigned int, CVoiceProfile> g_VoiceProfiles;
 
-    // LAB_004314e0 formats the message id into the static buffer DAT_0067eda0 with "0x%X"
-    // (DAT_005cad38) and returns it; the caller must copy before the next call.
+    // CVoiceProfile::GetSoundFile formats the message id into this buffer with "0x%X" and
+    // returns it; the caller must copy before the next call.
     char g_VoiceFileScratch[32];
 
     void ReleaseFileSystem(IFileSystem* component)
@@ -53,10 +53,10 @@ CVoiceMsg::CVoiceMsg()
     m_ID.Clear();
 }
 
+// Retail: 0x00431200
 char const* CVoiceMsg::GetFileName()
 {
-    // LAB_00431200. No null test in retail: every message is built by the [Sound] reader with
-    // Owner already set.
+    // No null test: every message is built by the [Sound] reader with m_Owner already set.
     return m_Owner->GetSoundFile(m_ID.ID);
 }
 
@@ -75,9 +75,10 @@ unsigned char CVoiceMsg::Acquire()
     return m_SmArchID != -1 ? 1 : 0;
 }
 
+// Retail: 0x00431260
 int CVoiceMsg::Release()
 {
-    // FUN_00431260. Signed word compare.
+    // Signed word compare.
     if (m_RefCount != 0)
         --m_RefCount;
     if (m_RefCount < 1 && m_SmArchID != -1)
@@ -93,12 +94,13 @@ CVoiceProfile::CVoiceProfile() : m_Name(nullptr)
     m_ID.Clear();
 }
 
+// Retail: 0x00431410
 void CVoiceProfile::SetSoundFile(unsigned int msgID, char const* file)
 {
-    // LAB_00431410: a resolved .utf wins over per-message `file =`.
+    // A resolved .utf wins over per-message `file =`.
     if (!m_UTFPath.empty())
         return;
-    // Retail assigns straight from the INI pointer, with no null test.
+    // Assigned straight from the INI pointer, with no null test, as in the original.
     m_SoundFiles[msgID] = file;
 }
 
@@ -110,7 +112,7 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
         CVoiceMsg const* msg = FindMessage(msgID);
         if (msg == nullptr)
             return "";
-        // Unbounded as retail (at most "0xFFFFFFFF" -- 11 bytes of the 32).
+        // Unbounded, as in the original (at most "0xFFFFFFFF" -- 11 bytes of the 32).
         sprintf(g_VoiceFileScratch, "0x%X", msg->m_ID.ID);
         return g_VoiceFileScratch;
     }
@@ -121,9 +123,10 @@ char const* CVoiceProfile::GetSoundFile(unsigned int msgID)
     return it->second.c_str();
 }
 
+// Retail: 0x00431590
 IFileSystem* CVoiceProfile::OpenScriptFileSystem()
 {
-    // LAB_00431590 — same creation descriptor as DALib::OpenData, backend "UTF". The only test is the
+    // The same creation descriptor as DALib::OpenData, backend "UTF". The only test is the
     // string's length; DALib::g_DataFileSystem is called untested.
     if (m_UTFPath.empty())
         return nullptr;
@@ -148,9 +151,10 @@ CVoiceMsg* CVoiceProfile::FindMessage(unsigned int msgID)
     return &it->second;
 }
 
+// Retail: 0x004312e0
 void CVoiceProfile::ResolveScriptFile()
 {
-    // FUN_004312e0 — DATA\AUDIO\<nickname>.utf.
+    // DATA\AUDIO\<nickname>.utf.
     char audioDir[MAX_PATH];
     audioDir[0] = '\0';
     GetFileSysPath(audioDir, "audio", static_cast<IFileSystem*>(DALib::g_DataFileSystem));
@@ -164,9 +168,10 @@ void CVoiceProfile::ResolveScriptFile()
     m_UTFPath = fullPath;
 }
 
+// Retail: 0x00430b00
 int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
 {
-    // FUN_00430b00 — returns how many profiles the file added (DAT_00667e28 delta).
+    // Returns how many profiles the file added.
     unsigned int const startCount = (unsigned int)g_VoiceProfiles.size();
 
     INIReader reader;
@@ -279,7 +284,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                             }
                             else if (reader.IsValue("duration"))
                             {
-                                // Parsed by the INI files, ignored by retail (no store).
+                                // The INI files carry it; nothing stores it.
                             }
                             else if (reader.IsValue("msg"))
                             {
@@ -306,8 +311,7 @@ int CVoiceProfile::LoadClientVoicesINI(char const* fullPath)
                     }
                     else if (current->m_Messages.find(msg.m_ID.ID) == current->m_Messages.end())
                     {
-                        // Retail inserts a default-constructed VoiceMsg, then FUN_00431690
-                        // copies +4..+0x13 over it. First entry wins; duplicates are dropped.
+                        // First entry wins; duplicates are dropped.
                         current->m_Messages.insert(
                             std::map<unsigned int, CVoiceMsg>::value_type(msg.m_ID.ID, msg));
                     }
@@ -331,11 +335,12 @@ CVoiceProfile* LookupClientVoice(unsigned int voiceID)
     return &found->second;
 }
 
+// Retail: 0x00431850
 void ClearClientVoices()
 {
-    // FUN_00431850 — WinMain teardown.
+    // WinMain teardown.
     g_VoiceProfiles.clear();
 }
 
-// FUN_00445720 (the "$BGCS_*" context tokens) is FCharacterObject::ResolveBgcsContextToken
-// (CharacterObject.cpp), a method of the speaking character as in retail.
+// The "$BGCS_*" context tokens are resolved by CCharacterObject::ResolveBgcsContextToken
+// (CharacterObject.cpp), a method of the speaking character.

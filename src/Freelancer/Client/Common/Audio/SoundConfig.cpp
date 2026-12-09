@@ -1,8 +1,8 @@
 // Loader for audio\SoundCFG.ini and the state it sets: music fade time, the ducking values and
 // the dialogue pan range, plus the audio mode and the master audio fade.
 //
-// The defaults are retail's initialised .data values (docs/re/audio.md); keys the ini omits
-// keep them. The declarations are in SoundConfig.h.
+// The defaults are the original's start values; keys the ini omits keep them. The
+// declarations are in SoundConfig.h.
 //
 // Retail: freelancer.exe, Client\cmn\Sound.cpp.
 
@@ -20,8 +20,7 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Defaults are the initialized .data values in retail (see docs/re/audio.md);
-    // keys missing from audio\SoundCFG.ini keep them.
+    // The original's start values; keys missing from audio\SoundCFG.ini keep them.
     float g_MusicFadeTime = 3.f;
     float g_CrossFadeSilence = -96.f;
     float g_DuckingRTCDownBy = -10.f;
@@ -38,8 +37,7 @@ namespace
     float g_CockpitAttenuation = 0.f;
     int g_AudioMode = 0;
 
-    // DAT_0066d2d0 — retail object fields +0x10 (current), +0x14 (last reported),
-    // +0x18 (target), +0x1c (rate per second), +0x20 (dirty).
+    // The Gf audio fade: current value, last reported value, target, rate per second, dirty.
     struct AudioFade
     {
         float Current;
@@ -53,9 +51,10 @@ namespace
 
 } // namespace
 
+// Retail: 0x00427a70
 void LoadClientSoundCfgINI(char const* fullPath)
 {
-    // FUN_00427a70 (cdecl path). The path itself is not tested. Only the "CFG" header is read;
+    // The path itself is not tested. Only the "CFG" header is read;
     // `[reverb]` blocks in the same file are not.
     INIReader reader;
     if (!reader.Open(fullPath, false) || !reader.ReadHeader())
@@ -101,7 +100,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
                 g_DialoguePanFactor = reader.GetValueFloat(0);
             else if (reader.IsValue("ear_doppler_factor"))
             {
-                // Retail's own null test comes before the value is read.
+                // The null test comes before the value is read, as in the original.
                 if (DALib::g_Sound != nullptr)
                     DALib::g_Sound->SetDopplerFactor(reader.GetValueFloat(0));
             }
@@ -114,6 +113,7 @@ void LoadClientSoundCfgINI(char const* fullPath)
     } while (reader.ReadHeader());
 }
 
+// Retail: 0x00428030
 void SetClientAudioMode(int mode)
 {
     g_AudioMode = mode;
@@ -192,19 +192,20 @@ float GetClientDialoguePanFactor()
     return g_DialoguePanFactor;
 }
 
+// Retail: 0x004569b0
 void SnapClientAudioFade(float value)
 {
-    // FUN_004569b0 — +0x14 (last) is deliberately left alone, as in retail.
+    // Last is deliberately left alone, as in the original.
     g_AudioFade.Current = value;
     g_AudioFade.Target = value;
     g_AudioFade.Rate = 0.f;
     g_AudioFade.Dirty = 1;
 }
 
+// Retail: 0x004569d0
 void SetClientAudioFade(float target, float seconds)
 {
-    // FUN_004569d0 (thiscall on DAT_0066d2d0, RET 8). A negative Seconds takes the ducking
-    // down_time; NaN keeps Seconds.
+    // A negative seconds takes the ducking down_time; NaN keeps seconds.
     if (seconds < 0.f)
         GetClientDuckingConfig(nullptr, &seconds, nullptr);
 
@@ -225,11 +226,11 @@ void SetClientAudioFadeTargetRate(float target, float rate)
     g_AudioFade.Rate = rate;
 }
 
+// Retail: 0x00456a40
 bool TickClientAudioFade(float deltaSeconds)
 {
-    // FUN_00456a40 (thiscall on DAT_0066d2d0, RET 4). Unordered compares go on. Retail compares
-    // the extended step with Target -- the same outcome as comparing the stored float, since
-    // Target is a float itself.
+    // Unordered compares go on. The original compares the extended step with Target -- the
+    // same outcome as comparing the stored float, since Target is a float itself.
     if (g_AudioFade.Current != g_AudioFade.Target && g_AudioFade.Rate != 0.f)
     {
         if (g_AudioFade.Target < g_AudioFade.Current)

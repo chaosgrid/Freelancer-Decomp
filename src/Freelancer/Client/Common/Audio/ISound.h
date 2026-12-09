@@ -1,21 +1,13 @@
 // Archetype::ISound, the interface every client sound archetype implements.
 //
-// Two implementations: Archetype::SoundImpl (the [Sound] archetypes of ClientSoundArch.cpp, port
-// class CClientSoundArch) and VoiceMsg (one line of a voice profile, Voice.h). Both
-// have the same 15 virtual slots, and the sound heap only ever talks to an archetype through
-// that table, which is how the comm HUD hands a VoiceMsg straight to the heap. The slot names
-// come from what both implementations return; all are plain thiscall.
-//
-// RTTI: ".?AUISound@Archetype@@" (type descriptor 0x006109b0); SoundImpl TD 0x006109d0,
-// vtable 0x005ca36c; VoiceMsg : IVoiceMsg : ISound, TDs 0x00610a70 / 0x00610a4c, vtable
-// 0x005cabfc.
+// Two implementations: CClientSoundArch (the [Sound] archetypes of ClientSoundArch.cpp) and
+// CVoiceMsg (one line of a voice profile, Voice.h). The sound heap only ever talks to an
+// archetype through this interface, which is how the comm HUD hands a CVoiceMsg straight to
+// the heap.
 //
 // Retail: freelancer.exe, Archetype::ISound.
 
 #pragma once
-
-// The sound heap (FUN_00428680) and Sound::Source Start (FUN_004291c0) only ever talk to an
-// archetype through this table.
 
 #include <list>
 #include <string>
@@ -26,66 +18,64 @@ namespace Archetype
 {
     struct ISound
     {
-        // 0  SoundImpl FUN_0042bee0 (the lod-linked archetype's g_SoundManager id), VoiceMsg
-        //    LAB_0042adc0 (its +8).
+        // The g_SoundManager archetype id: CClientSoundArch answers its lod-linked archetype's,
+        // CVoiceMsg its own.
         virtual int GetSmArchID() = 0;
-        // 1  SoundImpl LAB_0042adc0 (+8 file), VoiceMsg LAB_00431200 (profile slot 1 on its id).
+        // CClientSoundArch: its `file =`; CVoiceMsg: the file its profile names for its id.
         virtual char const* GetFileName() = 0;
-        // 2  SoundImpl LAB_0042add0 (type nibble of the flags), VoiceMsg LAB_00517320 (2).
+        // CClientSoundArch: the type bits of its flags; CVoiceMsg: SOUND_SOURCE_VOICE.
         virtual unsigned GetSourceType() = 0;
-        // 3  SoundImpl FUN_0042b840, VoiceMsg FUN_00431220 -- create the wav on first use and
-        //    count the reference; answers "has a g_SoundManager id".
+        // Create the wav on first use and count the reference; answers "has a g_SoundManager
+        // id".
         virtual unsigned char Acquire() = 0;
-        // 4  SoundImpl FUN_0042b8a0, VoiceMsg FUN_00431260 -- both return the remaining count
-        //    sign-extended from its word.
+        // Both implementations return the remaining count sign-extended from its 16-bit word.
         virtual int Release() = 0;
-        // 5  SoundImpl FUN_0042b910, VoiceMsg LAB_004312a0 -- the reference count.
+        // The reference count.
         virtual int GetUseCount() = 0;
-        // 6  SoundImpl LAB_0042ade0, VoiceMsg LAB_004312b0 -- attenuation in dB (signed byte).
+        // Attenuation in dB (signed byte).
         virtual int GetAttenuation() = 0;
-        // 7  SoundImpl FUN_0042adf0, VoiceMsg LAB_004312c0 (-1.0f).
+        // The near end of the range; CVoiceMsg answers -1.0f.
         virtual float GetRangeMin() = 0;
-        // 8  SoundImpl LAB_0042ae00, VoiceMsg LAB_004312c0 (-1.0f).
+        // The far end of the range; CVoiceMsg answers -1.0f.
         virtual float GetRangeMax() = 0;
-        // 9  SoundImpl LAB_0042ae10 (flag bit 26), VoiceMsg FUN_0044fd00 (false).
+        // CClientSoundArch: flag bit 26 (`streamer =`); CVoiceMsg: false.
         virtual unsigned char IsStreamer() = 0;
-        // 10 SoundImpl LAB_0042ae20 (flag bit 27), VoiceMsg FUN_004b6c50 (true).
+        // CClientSoundArch: flag bit 27 (`is_2d =`); CVoiceMsg: true.
         virtual unsigned char Is2d() = 0;
-        // 11 SoundImpl LAB_0042bf10 (random pitch), VoiceMsg LAB_004312d0 (0.0f).
+        // CClientSoundArch: a random pitch offset; CVoiceMsg: 0.0f.
         virtual float GetRandomPitch() = 0;
-        // 12 SoundImpl FUN_0042bf70 (resolve the lod link), VoiceMsg FUN_0043d950 (this).
+        // CClientSoundArch: resolves the lod link; CVoiceMsg: itself.
         virtual ISound* GetLinked() = 0;
-        // 13 SoundImpl LAB_0042ae30 (flag bit 24), VoiceMsg FUN_0044fd00 (false).
+        // CClientSoundArch: flag bit 24 (`pitch_bendable =`); CVoiceMsg: false.
         virtual unsigned char IsPitchBendable() = 0;
-        // 14 SoundImpl LAB_004b5010 (0), VoiceMsg LAB_00431210 (signed word +0x10, `priority =`).
+        // CClientSoundArch: 0; CVoiceMsg: its signed `priority =`.
         virtual int GetPriority() = 0;
     };
 
-    // RTTI ".?AUIVoiceMsg@Archetype@@": no slots of its own beyond ISound's 15.
+    // The voice-line archetype interface; it adds nothing to ISound.
     struct IVoiceMsg : ISound
     {
     };
 
-    // RTTI ".?AUIVoice@Archetype@@": the voice-profile interface, vtable 0x005cad10 -- eight
-    // slots, every one _purecall (LAB_005b8064). Its one implementation is VoiceProfile (vtable
-    // 0x005cacec, port FVoiceProfile in Voice.h). There is no virtual destructor slot.
+    // The voice-profile interface. Its one implementation is CVoiceProfile (Voice.h). It has
+    // no virtual destructor.
     struct IVoice
     {
-        // 0  LAB_00431410 -- `file =` of one message (ignored once the profile has a .utf).
+        // `file =` of one message (ignored once the profile has a .utf).
         virtual void SetSoundFile(unsigned int msgID, char const* file) = 0;
-        // 1  LAB_004314e0 -- the message's sound file ("0x%X" of the id inside a .utf profile).
+        // The message's sound file ("0x%X" of the id inside a .utf profile).
         virtual char const* GetSoundFile(unsigned int msgID) = 0;
-        // 2  LAB_00431590 -- the profile's .utf as an IFileSystem, null without one.
+        // The profile's .utf as an IFileSystem, null without one.
         virtual IFileSystem* OpenScriptFileSystem() = 0;
-        // 3  LAB_004313f0 -- the profile id.
+        // The profile id.
         virtual unsigned int GetID() const = 0;
-        // 4  LAB_00431400 -- ID_String::get_string of the id.
+        // IDString::GetString of the id.
         virtual char const* GetName() const = 0;
-        // 5  LAB_00431630 -- the message by id, null when absent.
+        // The message by id, null when absent.
         virtual IVoiceMsg* FindMessage(unsigned int msgID) = 0;
-        // 6  LAB_00431680 -- the `script =` list.
+        // The `script =` list.
         virtual std::list<std::string>& GetScripts() = 0;
-        // 7  LAB_00431580 -- "" (DAT_005c865c); RET 4: one stack argument, never read.
+        // Always ""; the one argument is never read.
         virtual char const* GetUnusedString(void* unused) const = 0;
     };
 }
