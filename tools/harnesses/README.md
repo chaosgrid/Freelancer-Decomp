@@ -39,23 +39,48 @@
    - Frame capture pacing targets `[probe] video_fps` using `QueryPerformanceCounter` timestamps so variable engine framerates play back at real-time speed, and active recordings finalize automatically if `quit` or watchdog shutdown triggers.
 
 5. **Game-Event Trace (Content.dll)**:
-   - Content.dll is loaded by Server.dll after the probe attaches, and a loaded save can start its story mission within the same frame. The probe therefore hooks `LoadLibraryA` in the loader chain (`freelancer.exe`, `rpclocal.dll`, `Server.dll`) and patches Content.dll's import table as soon as it is loaded; `SwapBuffers` repeats the check every frame. The hooks call the original Server.dll functions.
+   - Content.dll is loaded by Server.dll after the probe attaches, and a loaded save can start its story mission within the same frame. The probe therefore hooks `LoadLibraryA` and `LoadLibraryExA` in every module of the game folder and patches Content.dll's import table as soon as it is loaded; `SwapBuffers` repeats the check every frame. The hooks call the original Server.dll functions.
    - Hooked imports from `Server.dll`, each written to the probe log as one event with the frame number:
      - `pub::Controller::_SendMessage`: event named after the message (`guide_not_followed`, `lead_object`, `tether_object`, `player_mission_changed`, `mission_start`, ...; `controller_message` for ids outside 0x1000..0x1011), with `controller` and `msg`. Decoded payloads: `guide_not_followed` has `ship_id`, `no_fail`, `fail_text_id`, `fail_text_id_hex`; `lead_object` has `ship_id`, `watched_id`, `progress`, `value`; `tether_object` has `ship_id`, `watched_id`, `released`; `player_mission_changed` has `mission_controller`, `player_id`.
      - `pub::Player::DisplayMissionMessage`: event `mission_message` with `type` (`failure`, `success`, `objective`, `history`, ...), `type_id`, `text_id` / `text_id_hex` (the mad-lib id of the FmtStr, i.e. the displayed text id), `has_values`, `broadcast`.
      - `pub::SpaceObj::SendComm`: event `send_comm` with `sender`, `target`, `voice`, `line_count`, `first_line`, `duration`.
      - `pub::AI::SubmitDirective`: event `submit_directive` with `ship_id`, `op_type`, `priority`, `result`; a goto op (`op_type` 3) adds `goto_kind`, `dest`, `max_speed`, `tether_object`, `tether_near`, `tether_far`.
-     - `pub::SetTimer`: event `set_timer` with `controller`, `timer_id`, `user_data`, `timeout`.
+     - `pub::SetTimer`: event `set_timer` with `controller`, `timer_id`, `user_data`, `timeout` (the gameplay trace leaves out `user_data`, which is often a heap address).
    - The `content_hooks` event records the Content.dll base address and which of the five imports were patched.
    - `npc_ship_created` also logs `ship_id`. With `[probe] trace_positions` set, a `positions` event lists the player ship and the ships named in `submit_directive` with their positions; with `trace_npc_comm` also set, it adds `npc_comm` with `muted` and `lines_left` of each `CContentNpcShip` announced by `npc_ship_created`.
    - Every traced event increments a counter under its event name; `mission_message` also counts under `mission_message.<type>`. The `wait_event` step waits on these counters.
 
-6. **Modal Dialogs**:
+6. **Repeatable Runs (`virtual_clock`, `seed`)**:
+   - Two runs of the same binaries differ because of the clocks and the random seeds: the frame time comes from `QueryPerformanceCounter` (`Timing::Delta` in Common.dll, checked against `GetTickCount`), so wall-clock jitter changes every frame's dt and with it every trajectory; scenario steps given in seconds start on different frames; `srand(timeGetTime())` in `freelancer.exe` (EngineInit) and `Server.dll` (`IServerImpl::Startup`) seeds the one `rand` state the game thread shares with Content.dll (random population, voice line picks).
+   - With `[probe] virtual_clock = <fps>`, every module of the game folder (all of the staged `bin/` except `fl_probe.dll`, including modules loaded later) reads `QueryPerformanceCounter`, `GetTickCount` and `timeGetTime` from one virtual clock. It advances by `1 / fps` seconds per `SwapBuffers` call and, when the game thread calls `Sleep`, by the requested time; it stands still otherwise, so every frame lasts exactly one step and a loading pause lasts none. `QueryPerformanceCounter` and `GetTickCount` come from the same tick count, so `Timing::Delta`'s 50 ms cross-check never falls back. The clock starts at fixed values (8,000,000 s of counter time, tick count `0x40000000`) far above a real reading, so a `Timing::Delta` started before its module was patched never sees time run backwards.
+   - The step machine (`seconds`, `timeout`, `trace_positions`, `trace_interval`) and the DirectInput timestamps use the virtual clock too.
+   - `virtual_clock_pace = realtime` (default) holds each frame until real time has caught up with the virtual time, so the game runs at the same speed as with the real clock; `none` runs frames as fast as the game can render them (the null render device then also stops pacing `Present`). Audio and anything else outside the game thread still run in real time.
+   - `seed = <n>` passes `n` to `srand` in `freelancer.exe` and `Server.dll` (default `1` with the virtual clock; `seed = off` keeps the game's own seed, which the virtual `timeGetTime` already makes constant). Content.dll's `srand` (random missions seed from their saved seed) is not touched. Each call is logged as `srand` with `module`, `requested` and `applied`.
+   - The `virtual_clock` log event records `enabled`, `fps`, `step_ticks`, `qpc_frequency`, `paced`, `seed_fixed` and `seed`.
+   - What stays outside the clock: threads other than the game thread (sound streaming, DirectSound), comm line ends when a sound device plays the voice (`CommChannel` waits for the voice to finish; without a sound device lines end by the frame-counted timers), the real-time watchdog (`max_seconds`), and heap addresses (pointer values are left out of the trace).
+
+7. **Gameplay Trace (`trace = true`)**:
+   - A per-run JSONL file (`.out/<scenario>/<scenario>[.<label>].trace.jsonl`, path in `FL_PROBE_TRACE`). Every line is `{"f": <frame>, "t": <game clock seconds>, "event": <kind>, ...}`; `f` counts `SwapBuffers` calls since the probe attached, `t` is the virtual time with the virtual clock and the real time otherwise.
+   - Values come from Server.dll exports only (`pub::Player::GetShip`, `GetSystem`, `GetBase`, `InspectCash`, `EnumerateCargo`; `pub::System::ScanObjects`; `pub::SpaceObj::GetLocation`, `GetMotion`, `GetHealth`, `GetShieldHealth`, `GetTarget`, `GetType`), so the trace needs no member offsets and works for any build. Single player has one client, player id 1.
+   - Events:
+     - `trace_start`: `virtual_clock`, `seed`, `interval`, `radius`.
+     - `step`: `step`, `action` when a scenario step starts.
+     - `srand`: `module`, `seed`.
+     - `player` (on change): `ship`, `system`, `base` (0 while undocked / without ship).
+     - `money` (on change): `value`. `cargo` (on change): `items`, a sorted list of `[good id, count]`.
+     - `spawn`: a ship that is new in the player's system, with `id`, `type` (object type bits), `pos`, `hull`, `target`. `despawn`: a ship that has left the system list (destroyed, docked, jumped or removed by the population manager), with `id` and `last_hull`.
+     - `target` (on change): `id`, `target` for every ship of the system, the player's included.
+     - `state` every `trace_interval` game seconds: `rand` (number of `rand` calls in all game modules so far) and `objs`, the player's ship and every ship within `trace_radius` metres of it (negative radius: every ship of the system), each with `id`, `pos` (metres, 2 decimals), `rot` (Euler angles in degrees in the order of a save's `rotate`), `vel` (m/s), `hull`, `shield` (`-1` without a shield) and `shield_up`.
+     - The Content.dll events of section 5 (`submit_directive`, `send_comm`, `mission_message`, controller messages, `set_timer` without `user_data`), `positions` (with `trace_positions`) and `first_3d_scene_frame`.
+   - A fault inside a Server.dll call stops the trace; it ends with a `trace_fault` line.
+   - `trace_npc_comm = pdb` reads the offsets of `CContentNpcShip::m_CommMuted` and `m_CommLinesLeft` from the `Content.pdb` next to the loaded `Content.dll` (DbgHelp type information, base classes included) and logs them as `npc_comm_offsets`; two builds with different layouts can then both be traced. `trace_npc_comm = <muted>, <lines>` still takes fixed offsets.
+
+8. **Modal Dialogs**:
    - A message box blocks the game thread until it is answered. The probe patches `MessageBoxA` / `MessageBoxW` in `freelancer.exe`, `Common.dll` and `dacom.dll` and `DialogBoxParamA` (low-machine warning, template `0x82`) in `freelancer.exe`, answers them itself and logs a `message_box` event with `caption`, `text`, `type` and `answer`.
    - Answers: Yes for Yes/No boxes (the critical warning "continue without sound?", which DALib raises when DirectSound has no device, as in a disconnected session), Ignore for Abort/Retry/Ignore (asserts), Cancel for Retry/Cancel, OK otherwise; 1 (continue) for the low-machine warning. A fatal error box is answered with OK and the game exits with code 1.
    - The runner lists the answered boxes when the game exits with a non-zero code or is killed, and on a hard timeout also the game's visible windows with their texts.
 
-7. **Clean Exit & Profile Safety**:
+9. **Clean Exit & Profile Safety**:
    - On completion (`action = quit`) or `max_seconds` timeout, `fl_probe.dll` clears virtual input state, finalizes any open video writer, and posts `WM_CLOSE` to the game window so `WinMain` tears down cleanly and returns `0`.
    - Any staged `.fl` save file under `<CSIDL_PERSONAL>/My Games/Freelancer/Accts/SinglePlayer/` uses a dedicated `fl_probe_*` filename and is removed in a `finally:` block, alongside restoring `PerfOptions.ini` and `AutoSave.fl`.
 
@@ -101,7 +126,10 @@ Supported `[probe]` settings:
 - `virtual_input`: `true` / `false` (auto-enabled when any input step is present).
 - `video_width`, `video_height`, `video_fps`, `video_bitrate`: default H.264 `.mp4` recording settings (defaults: `960`, `540`, `30`, `2500000`).
 - `trace_positions`: interval in seconds of the `positions` event (default `0`, off).
-- `trace_npc_comm = <muted offset>, <lines offset>`: byte offsets of `m_CommMuted` and `m_CommLinesLeft` in `CContentNpcShip` for the staged Content.dll build (read from its PDB, e.g. `llvm-pdbutil dump -types Content.pdb`); default off. Offsets that do not match the build give wrong values.
+- `trace_npc_comm = <muted offset>, <lines offset>`: byte offsets of `m_CommMuted` and `m_CommLinesLeft` in `CContentNpcShip` for the staged Content.dll build; default off. Offsets that do not match the build give wrong values. `trace_npc_comm = pdb` reads both from the staged `Content.pdb` at run time.
+- `virtual_clock = <fps>`: the virtual clock of section 6, `1 / fps` seconds per frame (default `0`, real clocks). `virtual_clock_pace = realtime | none` (default `realtime`).
+- `seed = <n> | off`: `srand` value for `freelancer.exe` and `Server.dll` (default `1` with the virtual clock, otherwise `off`).
+- `trace = true`: the gameplay trace of section 7. `trace_interval`: game seconds between `state` samples (default `1.0`). `trace_radius`: metres around the player's ship for `state` samples (default `10000`; negative: the whole system).
 - `stage_file = <src> -> <dst>` (repeatable): copies `<src>` (relative to the scenario folder) to `<dst>` (relative to `tools/harnesses/.staging/`) before the game starts and removes it, with any folder left empty, afterwards. `<dst>` must not lie under `DATA`, `bin` or `EXE`. Content reads data files as `<data path>\<relative path>`, so a file staged as `fl_probe_msn/x.ini` is read by the game as `..\fl_probe_msn\x.ini` relative to `DATA`.
 
 Supported `[step_N]` actions:
@@ -115,6 +143,7 @@ Supported `[step_N]` actions:
 - `key_tap`: presses `key`, holds for `frames` (default `2`) and optional `seconds`, then releases.
 - `mouse_down` / `mouse_up`: presses or releases `button` (`left`, `right`, `middle`), optionally moving to `pos = x,y` first.
 - `mouse_click`: moves to optional `pos = x,y` (`coords = auto|norm|pixel`), settles pointer hover, presses `button` for `frames` (default `2`), then releases.
+- The game moves its cursor by the DirectInput mouse deltas times the mouse speed, so every move step also writes the target point into the game's cursor (`g_CursorX` / `g_CursorY` in `freelancer.exe`, addresses from the staged `freelancer.pdb`; logged once as `game_cursor`).
 - `mouse_move`: smoothly interpolates pointer from optional `from = x0,y0` (defaults to current virtual cursor) to `to = x1,y1` over `seconds` and/or `frames` using `curve = smoothstep|linear` (`coords = auto|norm|pixel`; normalized `[0.0..1.0]` pairs scale resolution-independently across client dimensions).
 - `wait_event`: waits until the game-event counter `event` (an event name such as `guide_not_followed`, or `mission_message.failure`) has reached `count` (default `1`) since the game started, or until `timeout` seconds (default `60`) have passed in this step. Logs `wait_event_done` or `wait_event_timeout`; after a timeout the scenario continues with the next step, and the runner reports the run as failed.
 - `quit`: posts `WM_CLOSE` to the game window.
@@ -175,3 +204,34 @@ python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/s302_g
 ```
 
 `--bin <dir>` stages `freelancer.exe`, the DLLs, PDBs and config templates from `<dir>` instead of `bin/`. When the folder differs from the one staged last, every file is copied again.
+
+`--set key=value` (repeatable, `run`, `repeat` and `compare`) replaces a `[probe]` setting of the scenario for this run, for the runner and the probe (environment variable `FL_PROBE_SET`), e.g. `--set virtual_clock=0 --set seed=off` for a run with the game's own clocks.
+
+### Comparing Runs and Builds
+
+```powershell
+# Run a scenario three times on bin/ and compare each trace with the first
+python -m tools.harnesses.fl_probe repeat tools/harnesses/fl_probe/scenarios/regress_combat.ini --runs 3
+
+# Run a scenario on two binary folders and compare the traces
+python -m tools.harnesses.fl_probe compare tools/harnesses/fl_probe/scenarios/regress_combat.ini --bin .agent-tools/harness-s302/bin_base --bin bin
+
+# Compare two existing traces
+python -m tools.harnesses.fl_probe compare-traces a.trace.jsonl b.trace.jsonl --tolerance frames=30,pos=50,vel=5,rot=5,hull=1
+```
+
+- `repeat` writes `<scenario>.run<n>.trace.jsonl`; `compare` writes `<scenario>.A.trace.jsonl` and `<scenario>.B.trace.jsonl` (and the matching logs) under `.out/<scenario>/`. Each run must pass its `[expect]` checks.
+- Without `--tolerance` the comparison is exact: line by line, frame numbers and every value included. This is the mode for runs with the virtual clock, which repeat exactly.
+- With `--tolerance frames=..,pos=..,vel=..,rot=..,hull=..` (missing keys are `0`) each event kind is compared as its own sequence, so a different interleaving of kinds is accepted: the fields must be equal except `f`, `t` and `frame`, whose frame numbers may differ by `frames`; `state` samples are paired in order and their objects must be the same ships, with positions within `pos` metres per axis, velocities within `vel` m/s per axis, orientations within `rot` degrees (angle between the two rotations) and hull and shield within `hull`.
+- `--ignore-event <kind>` (repeatable) leaves a trace event kind out of the comparison.
+- The result is `same (<mode>, <n> trace lines)` with exit code `0`, or `differ (<mode>): <detail>` with the first differing line of each trace (line number after the ignored kinds are removed) and both paths, exit code `1`. `<detail>` names the first differing field (`.objs[3].pos[0]`), a value beyond tolerance (`state: objs[id 21].rot beyond tolerance`) or the line where one trace ends.
+
+### Regression Scenarios (`scenarios/regress_*.ini`)
+
+Single-player scenarios with the virtual clock (60 fps, seed 1) and the gameplay trace, for `repeat` and `compare`. They start from the fixtures in `scenarios/regress/` (the `pilot_space_li01.fl` player in Li01 at `-33000, 150, -26800`, 1 km from trade lane ring `Li01_Trade_Lane_Ring_147`); the mission variants load a text mission script through `[StoryInfo] Mission = GenericMission, ..\fl_probe_msn\<name>.ini`, as the S3-02 test missions do. All of them run with the null render device. Autopilot orders come from the mission scripts because the target keys do not select an object in these runs (`T` leaves the player's target at 0).
+
+- `regress_free_flight.ini` (about 75 s): `regress/goto_msn.ini` gives the player's ship `GotoVec = goto_cruise` to a waypoint 8 km west; the ship turns, charges the cruise engine, cruises at 300 m/s and stops at the waypoint after about 40 s. Then full throttle (`W`) for 5 s and `SHIFT+W` (cruise) for 10 s by hand. Random population runs, so the trace also records NPC traffic.
+- `regress_lane_traffic.ini` (about 125 s): the player idles while random population formations arrive, fly, dock at Planet Manhattan's ring and use the trade lane; positions of every ship within 10 km every 2 s. Expects at least 20 `submit_directive` events.
+- `regress_dock.ini` (about 65 s): `regress/dock_msn.ini` turns random population off and gives the player's ship `Dock = Li01_08`; the ship flies to the station on autopilot and docks after about 45 s (`player` with `ship` 0 and the base id).
+- `regress_combat.ini` (about 95 s): `regress/combat_msn.ini` turns random population off, makes the player invulnerable and spawns two Liberty Rogue fighters and two Liberty Navy elites, hostile to each other, 700 m from the passive player. The trace records their targets, hull and shield values and the destroyed ships (in the reference run the Navy destroys both Rogues by 65 s).
+- Not covered: launching from a base and buying or selling a commodity. Both need a click on a base UI control (the navigation bar's launch tab, the trader's list and buttons); the probe places the game cursor, but without a rendered image the controls' screen positions are not known, and a sweep of 20 positions along the tab row did not launch.

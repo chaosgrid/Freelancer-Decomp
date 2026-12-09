@@ -19,6 +19,8 @@
 #pragma warning(push)
 #pragma warning(disable : 4091)
 #include <dbghelp.h>
+#include <intrin.h>
+#include <psapi.h>
 #pragma warning(pop)
 
 #include <algorithm>
@@ -346,6 +348,25 @@ struct ProbeConfig {
     // staged Content.dll build; 0 = off.
     uint32_t npcCommMutedOffset = 0;
     uint32_t npcCommLinesOffset = 0;
+    // trace_npc_comm = pdb: both offsets come from the staged Content.pdb.
+    bool npcCommOffsetsFromPdb = false;
+    // virtual_clock = <steps per second>: the game's clocks advance 1 / steps per SwapBuffers;
+    // 0 = the real clocks.
+    double virtualClockFps = 0.0;
+    // virtual_clock_pace = realtime (frames are held to real time) or none (as fast as the game
+    // runs).
+    bool virtualClockPaced = true;
+    // seed = <n>: the value srand gets in freelancer.exe and Server.dll; seed = off keeps the
+    // game's own. Default with the virtual clock: 1.
+    bool seedFixed = false;
+    bool seedExplicit = false;
+    unsigned int seed = 1;
+    // trace = true: the gameplay trace file (FL_PROBE_TRACE); trace_interval in game seconds
+    // between `state` samples, trace_radius in metres around the player (negative: every ship
+    // of the system).
+    bool trace = false;
+    double traceInterval = 1.0;
+    double traceRadius = 10000.0;
     std::vector<ProbeStep> steps;
 };
 
@@ -616,6 +637,60 @@ bool IsInputAction(StepAction act) {
     }
 }
 
+// One [probe] setting; also used for the FL_PROBE_SET overrides.
+void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::string& val) {
+    if (key == "max_seconds") {
+        cfg.maxSeconds = std::atof(val.c_str());
+    } else if (key == "virtual_input") {
+        cfg.virtualInput = ParseBool(val, true);
+        cfg.virtualInputExplicit = true;
+    } else if (key == "video_width") {
+        const int w = std::atoi(val.c_str());
+        if (w >= 64) cfg.videoWidth = static_cast<uint32_t>(w);
+    } else if (key == "video_height") {
+        const int h = std::atoi(val.c_str());
+        if (h >= 64) cfg.videoHeight = static_cast<uint32_t>(h);
+    } else if (key == "video_fps") {
+        const int fps = std::atoi(val.c_str());
+        if (fps >= 1 && fps <= 120) cfg.videoFps = static_cast<uint32_t>(fps);
+    } else if (key == "video_bitrate") {
+        const int br = std::atoi(val.c_str());
+        if (br >= 100000) cfg.videoBitrate = static_cast<uint32_t>(br);
+    } else if (key == "trace_positions") {
+        cfg.tracePositionsSec = std::atof(val.c_str());
+    } else if (key == "virtual_clock") {
+        const double fps = std::atof(val.c_str());
+        cfg.virtualClockFps = (fps >= 1.0 && fps <= 1000.0) ? fps : 0.0;
+    } else if (key == "virtual_clock_pace") {
+        cfg.virtualClockPaced = ToLower(val) != "none";
+    } else if (key == "seed") {
+        cfg.seedExplicit = true;
+        if (ToLower(val) == "off") {
+            cfg.seedFixed = false;
+        } else {
+            cfg.seedFixed = true;
+            cfg.seed = static_cast<unsigned int>(std::strtoul(val.c_str(), nullptr, 0));
+        }
+    } else if (key == "trace") {
+        cfg.trace = ParseBool(val, false);
+    } else if (key == "trace_interval") {
+        const double sec = std::atof(val.c_str());
+        if (sec > 0.0) cfg.traceInterval = sec;
+    } else if (key == "trace_radius") {
+        cfg.traceRadius = std::atof(val.c_str());
+    } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
+        cfg.npcCommOffsetsFromPdb = true;
+    } else if (key == "trace_npc_comm") {
+        const size_t comma = val.find(',');
+        if (comma != std::string::npos) {
+            cfg.npcCommMutedOffset = static_cast<uint32_t>(
+                std::strtoul(Trim(val.substr(0, comma)).c_str(), nullptr, 0));
+            cfg.npcCommLinesOffset = static_cast<uint32_t>(
+                std::strtoul(Trim(val.substr(comma + 1)).c_str(), nullptr, 0));
+        }
+    }
+}
+
 ProbeConfig LoadScenario(const std::string& iniPath) {
     ProbeConfig cfg;
     FILE* f = std::fopen(iniPath.c_str(), "rb");
@@ -651,34 +726,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
         std::string val = Trim(line.substr(eq + 1));
 
         if (curSection == "probe") {
-            if (key == "max_seconds") {
-                cfg.maxSeconds = std::atof(val.c_str());
-            } else if (key == "virtual_input") {
-                cfg.virtualInput = ParseBool(val, true);
-                cfg.virtualInputExplicit = true;
-            } else if (key == "video_width") {
-                const int w = std::atoi(val.c_str());
-                if (w >= 64) cfg.videoWidth = static_cast<uint32_t>(w);
-            } else if (key == "video_height") {
-                const int h = std::atoi(val.c_str());
-                if (h >= 64) cfg.videoHeight = static_cast<uint32_t>(h);
-            } else if (key == "video_fps") {
-                const int fps = std::atoi(val.c_str());
-                if (fps >= 1 && fps <= 120) cfg.videoFps = static_cast<uint32_t>(fps);
-            } else if (key == "video_bitrate") {
-                const int br = std::atoi(val.c_str());
-                if (br >= 100000) cfg.videoBitrate = static_cast<uint32_t>(br);
-            } else if (key == "trace_positions") {
-                cfg.tracePositionsSec = std::atof(val.c_str());
-            } else if (key == "trace_npc_comm") {
-                const size_t comma = val.find(',');
-                if (comma != std::string::npos) {
-                    cfg.npcCommMutedOffset = static_cast<uint32_t>(
-                        std::strtoul(Trim(val.substr(0, comma)).c_str(), nullptr, 0));
-                    cfg.npcCommLinesOffset = static_cast<uint32_t>(
-                        std::strtoul(Trim(val.substr(comma + 1)).c_str(), nullptr, 0));
-                }
-            }
+            ApplyProbeSetting(cfg, key, val);
         } else if (curStep != nullptr) {
             if (key == "action") {
                 const std::string act = ToLower(val);
@@ -777,6 +825,25 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
     std::sort(cfg.steps.begin(), cfg.steps.end(), [](const ProbeStep& a, const ProbeStep& b) {
         return a.order < b.order;
     });
+    // FL_PROBE_SET = "key=value;key=value": [probe] settings that replace the scenario's.
+    const std::string overrides = GetEnvString("FL_PROBE_SET");
+    size_t pos = 0;
+    while (pos < overrides.size()) {
+        size_t end = overrides.find(';', pos);
+        if (end == std::string::npos) {
+            end = overrides.size();
+        }
+        const std::string item = overrides.substr(pos, end - pos);
+        const size_t eq = item.find('=');
+        if (eq != std::string::npos) {
+            ApplyProbeSetting(cfg, ToLower(Trim(item.substr(0, eq))), Trim(item.substr(eq + 1)));
+        }
+        pos = end + 1;
+    }
+    if (!cfg.seedExplicit && cfg.virtualClockFps > 0.0) {
+        cfg.seedFixed = true;
+        cfg.seed = 1;
+    }
     if (!cfg.virtualInputExplicit) {
         for (const ProbeStep& st : cfg.steps) {
             if (IsInputAction(st.action)) {
@@ -800,6 +867,9 @@ std::string g_ScenarioPath;
 std::string g_OutDir;
 ProbeConfig g_Config;
 ULONGLONG g_AttachTickMs = 0;
+// Gameplay trace (trace = true): FL_PROBE_TRACE, one JSON object per line.
+std::string g_TracePath;
+FILE* g_TraceFile = nullptr;
 
 std::string JsonEscape(const std::string& s) {
     std::string out;
@@ -980,7 +1050,7 @@ bool PatchModuleIat(HMODULE mod, const char* dllName, const char* procName, void
     auto* imp = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress);
     for (; imp->Name != 0; ++imp) {
         const char* modName = reinterpret_cast<const char*>(base + imp->Name);
-        if (_stricmp(modName, dllName) != 0) {
+        if (dllName && _stricmp(modName, dllName) != 0) {
             continue;
         }
         auto* origThunk = reinterpret_cast<const IMAGE_THUNK_DATA32*>(
@@ -1013,6 +1083,298 @@ bool PatchModuleIat(HMODULE mod, const char* dllName, const char* procName, void
         }
     }
     return false;
+}
+
+// ---------------------------------------------------------------------------
+// Repeatable runs: virtual clock, fixed seed, rand counter
+// ---------------------------------------------------------------------------
+//
+// With virtual_clock = <fps>, every module of the game folder (the staged bin/, without
+// fl_probe.dll) reads QueryPerformanceCounter, GetTickCount and timeGetTime from one virtual
+// clock. It advances by 1 / fps seconds per SwapBuffers call and by the requested time when the
+// game thread calls Sleep, and stands still otherwise, so a frame always lasts one step and a
+// loading pause lasts none. Timing::Delta (Common.dll) falls back to GetTickCount when it and
+// QueryPerformanceCounter disagree by more than 50 ms, so both come from the same tick count.
+// The clock starts at fixed values far above a real QueryPerformanceCounter reading, so a Delta
+// started before its module was patched never sees time run backwards.
+//
+// srand in freelancer.exe and Server.dll (both seed with timeGetTime) gets the scenario's seed;
+// Content.dll's srand (random missions, which seed from their own saved value) is left alone.
+// rand is counted in every game module; the count goes into each trace `state` sample.
+
+constexpr double kVirtualQpcBaseSeconds = 8.0e6;  // about 93 days of uptime
+constexpr DWORD kVirtualTickBase = 0x40000000u;
+
+using FnQueryPerformanceCounter = BOOL(WINAPI*)(LARGE_INTEGER* counter);
+using FnGetTickCount = DWORD(WINAPI*)();
+using FnTimeGetTime = DWORD(WINAPI*)();
+using FnSleep = void(WINAPI*)(DWORD ms);
+using FnSrand = void(__cdecl*)(unsigned int seed);
+using FnRand = int(__cdecl*)();
+using FnLoadLibraryA = HMODULE(WINAPI*)(LPCSTR name);
+using FnLoadLibraryExA = HMODULE(WINAPI*)(LPCSTR name, HANDLE file, DWORD flags);
+
+bool g_VirtualClock = false;
+LONGLONG g_QpcFrequency = 10000000;
+LONGLONG g_VirtualQpcBase = 0;
+LONGLONG g_VirtualStepTicks = 0;
+// Ticks since the clock started; written by the game thread, read by every thread.
+volatile LONGLONG g_VirtualTicks = 0;
+DWORD g_GameThreadId = 0;
+ULONGLONG g_ClockStartRealMs = 0;
+int g_VirtualSleepCalls = 0;
+volatile LONG g_RandCalls = 0;
+
+FnQueryPerformanceCounter g_OrigQueryPerformanceCounter = nullptr;
+FnGetTickCount g_OrigGetTickCount = nullptr;
+FnTimeGetTime g_OrigTimeGetTime = nullptr;
+FnSleep g_OrigSleep = nullptr;
+FnSrand g_OrigSrand = nullptr;
+FnRand g_OrigRand = nullptr;
+FnLoadLibraryA g_OrigLoadLibraryA = nullptr;
+FnLoadLibraryExA g_OrigLoadLibraryExA = nullptr;
+
+LONGLONG VirtualTicksNow() {
+    return InterlockedCompareExchange64(&g_VirtualTicks, 0, 0);
+}
+
+void AdvanceVirtualClock(LONGLONG ticks) {
+    InterlockedExchange64(&g_VirtualTicks, VirtualTicksNow() + ticks);
+}
+
+// Seconds since the clock started: virtual with the virtual clock, real otherwise.
+double GameClockSeconds() {
+    if (g_VirtualClock) {
+        return static_cast<double>(VirtualTicksNow()) / static_cast<double>(g_QpcFrequency);
+    }
+    return static_cast<double>(GetTickCount64() - g_AttachTickMs) / 1000.0;
+}
+
+// Milliseconds for the step machine and the trace interval (virtual or real).
+ULONGLONG ProbeClockMs() {
+    if (g_VirtualClock) {
+        return static_cast<ULONGLONG>(VirtualTicksNow() * 1000 / g_QpcFrequency);
+    }
+    return GetTickCount64();
+}
+
+DWORD VirtualTickCount() {
+    return kVirtualTickBase + static_cast<DWORD>(VirtualTicksNow() * 1000 / g_QpcFrequency);
+}
+
+BOOL WINAPI HookQueryPerformanceCounter(LARGE_INTEGER* counter) {
+    if (!counter) {
+        return FALSE;
+    }
+    counter->QuadPart = g_VirtualQpcBase + VirtualTicksNow();
+    return TRUE;
+}
+
+DWORD WINAPI HookGetTickCount() {
+    return VirtualTickCount();
+}
+
+DWORD WINAPI HookTimeGetTime() {
+    return VirtualTickCount();
+}
+
+void WINAPI HookSleep(DWORD ms) {
+    if (GetCurrentThreadId() == g_GameThreadId && ms != 0 && ms != INFINITE) {
+        AdvanceVirtualClock(static_cast<LONGLONG>(ms) * g_QpcFrequency / 1000);
+        ++g_VirtualSleepCalls;
+    }
+    g_OrigSleep(ms);
+}
+
+std::string ModuleNameOfAddress(const void* address) {
+    HMODULE mod = nullptr;
+    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            static_cast<LPCSTR>(address), &mod)) {
+        return "";
+    }
+    char path[MAX_PATH] = {};
+    const DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
+    const std::string full(path, len);
+    const size_t slash = full.find_last_of("\\/");
+    return slash == std::string::npos ? full : full.substr(slash + 1);
+}
+
+void WriteTraceLine(const std::string& body);
+
+void __cdecl HookSrand(unsigned int seed) {
+    const unsigned int applied = g_Config.seedFixed ? g_Config.seed : seed;
+    const std::string module = ModuleNameOfAddress(_ReturnAddress());
+    char msg[256];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"srand\",\"frame\":%d,\"module\":\"%s\",\"requested\":%u,\"applied\":%u",
+                  g_TotalFrames, JsonEscape(module).c_str(), seed, applied);
+    WriteLogLine(msg);
+    std::snprintf(msg, sizeof(msg), "\"event\":\"srand\",\"module\":\"%s\",\"seed\":%u",
+                  JsonEscape(module).c_str(), applied);
+    WriteTraceLine(msg);
+    g_OrigSrand(applied);
+}
+
+int __cdecl HookRand() {
+    InterlockedIncrement(&g_RandCalls);
+    return g_OrigRand();
+}
+
+// Every module loaded from the game folder, patched once each.
+std::vector<HMODULE> g_SeenModules;
+std::string g_GameDirLower;
+
+HMODULE WINAPI HookLoadLibraryA(LPCSTR name);
+HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags);
+void InstallContentHooks();
+
+void PatchGameModule(HMODULE mod, const std::string& nameLower) {
+    PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryA", reinterpret_cast<void*>(&HookLoadLibraryA),
+                   reinterpret_cast<void**>(&g_OrigLoadLibraryA));
+    PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryExA",
+                   reinterpret_cast<void*>(&HookLoadLibraryExA),
+                   reinterpret_cast<void**>(&g_OrigLoadLibraryExA));
+    if (g_VirtualClock) {
+        PatchModuleIat(mod, nullptr, "QueryPerformanceCounter",
+                       reinterpret_cast<void*>(&HookQueryPerformanceCounter),
+                       reinterpret_cast<void**>(&g_OrigQueryPerformanceCounter));
+        PatchModuleIat(mod, nullptr, "GetTickCount", reinterpret_cast<void*>(&HookGetTickCount),
+                       reinterpret_cast<void**>(&g_OrigGetTickCount));
+        PatchModuleIat(mod, nullptr, "timeGetTime", reinterpret_cast<void*>(&HookTimeGetTime),
+                       reinterpret_cast<void**>(&g_OrigTimeGetTime));
+        PatchModuleIat(mod, nullptr, "Sleep", reinterpret_cast<void*>(&HookSleep),
+                       reinterpret_cast<void**>(&g_OrigSleep));
+    }
+    if (g_Config.seedFixed && (nameLower == "freelancer.exe" || nameLower == "server.dll")) {
+        PatchModuleIat(mod, nullptr, "srand", reinterpret_cast<void*>(&HookSrand),
+                       reinterpret_cast<void**>(&g_OrigSrand));
+    }
+    if (g_Config.trace) {
+        PatchModuleIat(mod, nullptr, "rand", reinterpret_cast<void*>(&HookRand),
+                       reinterpret_cast<void**>(&g_OrigRand));
+    }
+}
+
+// Patches the modules of the game folder that are new since the last call.
+void PatchGameModules() {
+    if (g_GameDirLower.empty()) {
+        return;
+    }
+    HMODULE mods[512];
+    DWORD needed = 0;
+    if (!K32EnumProcessModules(GetCurrentProcess(), mods, sizeof(mods), &needed)) {
+        return;
+    }
+    const DWORD count = (std::min)(needed / static_cast<DWORD>(sizeof(HMODULE)), 512ul);
+    for (DWORD i = 0; i < count; ++i) {
+        const HMODULE mod = mods[i];
+        if (mod == g_SelfModule ||
+            std::find(g_SeenModules.begin(), g_SeenModules.end(), mod) != g_SeenModules.end()) {
+            continue;
+        }
+        g_SeenModules.push_back(mod);
+        char path[MAX_PATH] = {};
+        const DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
+        const std::string full = ToLower(std::string(path, len));
+        const size_t slash = full.find_last_of("\\/");
+        if (slash == std::string::npos || full.substr(0, slash) != g_GameDirLower) {
+            continue;
+        }
+        PatchGameModule(mod, full.substr(slash + 1));
+    }
+}
+
+// Content.dll can be loaded and receive its first messages (the story mission start of a
+// loaded save) within a single frame, and a module loaded later must read the virtual clock
+// from its first call, so every game module's LoadLibraryA / LoadLibraryExA patches the new
+// modules (and Content.dll's trace imports) before returning.
+HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
+    const HMODULE mod = g_OrigLoadLibraryA(name);
+    PatchGameModules();
+    InstallContentHooks();
+    return mod;
+}
+
+HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags) {
+    const HMODULE mod = g_OrigLoadLibraryExA(name, file, flags);
+    PatchGameModules();
+    InstallContentHooks();
+    return mod;
+}
+
+void StartVirtualClock() {
+    g_GameThreadId = GetCurrentThreadId();
+    g_GameDirLower = ToLower(GetExeDir());
+    LARGE_INTEGER freq = {};
+    if (QueryPerformanceFrequency(&freq) && freq.QuadPart > 0) {
+        g_QpcFrequency = freq.QuadPart;
+    }
+    if (g_Config.virtualClockFps > 0.0) {
+        g_VirtualClock = true;
+        g_VirtualQpcBase = static_cast<LONGLONG>(kVirtualQpcBaseSeconds) * g_QpcFrequency;
+        g_VirtualStepTicks = static_cast<LONGLONG>(
+            std::llround(static_cast<double>(g_QpcFrequency) / g_Config.virtualClockFps));
+        g_ClockStartRealMs = GetTickCount64();
+        nulld3d9::g_PacePresent = g_Config.virtualClockPaced;
+    }
+    char msg[256];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"virtual_clock\",\"enabled\":%s,\"fps\":%.3f,\"step_ticks\":%lld,\"qpc_frequency\":%lld,\"paced\":%s,\"seed_fixed\":%s,\"seed\":%u",
+                  g_VirtualClock ? "true" : "false", g_Config.virtualClockFps, g_VirtualStepTicks,
+                  g_QpcFrequency, g_Config.virtualClockPaced ? "true" : "false",
+                  g_Config.seedFixed ? "true" : "false", g_Config.seed);
+    WriteLogLine(msg);
+    char header[320];
+    std::snprintf(header, sizeof(header),
+                  "\"event\":\"trace_start\",\"virtual_clock\":%.3f,\"seed\":%s,\"interval\":%.3f,\"radius\":%.1f",
+                  g_VirtualClock ? g_Config.virtualClockFps : 0.0,
+                  g_Config.seedFixed ? std::to_string(g_Config.seed).c_str() : "null",
+                  g_Config.traceInterval, g_Config.traceRadius);
+    WriteTraceLine(header);
+    PatchGameModules();
+}
+
+// Called once per SwapBuffers on the game thread: one clock step, then (pace = realtime) a wait
+// until real time has caught up with the virtual time.
+void StepVirtualClock() {
+    if (!g_VirtualClock) {
+        return;
+    }
+    g_GameThreadId = GetCurrentThreadId();
+    AdvanceVirtualClock(g_VirtualStepTicks);
+    if (!g_Config.virtualClockPaced) {
+        return;
+    }
+    const ULONGLONG due = g_ClockStartRealMs + ProbeClockMs();
+    const ULONGLONG now = GetTickCount64();
+    if (due > now && due - now < 1000) {
+        Sleep(static_cast<DWORD>(due - now));
+    }
+}
+
+// One trace line: {"f":<frame>,"t":<game clock seconds>,<body>}. Written only with trace = true.
+void WriteTraceLine(const std::string& body) {
+    if (!g_Config.trace || g_TracePath.empty()) {
+        return;
+    }
+    EnterCriticalSection(&g_Lock);
+    if (!g_TraceFile) {
+        EnsureParentDirectories(g_TracePath);
+        g_TraceFile = std::fopen(g_TracePath.c_str(), "wb");
+    }
+    if (g_TraceFile) {
+        std::fprintf(g_TraceFile, "{\"f\":%d,\"t\":%.4f,%s}\n", g_TotalFrames, GameClockSeconds(),
+                     body.c_str());
+        std::fflush(g_TraceFile);
+    }
+    LeaveCriticalSection(&g_Lock);
+}
+
+// A game event goes to the probe log and to the trace.
+void WriteGameEvent(const std::string& body) {
+    WriteLogLine(body);
+    WriteTraceLine(body);
 }
 
 // ---------------------------------------------------------------------------
@@ -1166,7 +1528,7 @@ int __cdecl HookControllerSendMessage(const unsigned int& controller, int messag
                              ",\"mission_controller\":%u,\"player_id\":%u", words[0], words[1]);
     }
     (void)len;
-    WriteLogLine(msg);
+    WriteGameEvent(msg);
     CountGameEvent(name);
     return g_OrigControllerSendMessage(controller, message, data);
 }
@@ -1183,7 +1545,7 @@ int __cdecl HookDisplayMissionMessage(const unsigned int& player, const void* fm
                   g_TotalFrames, player, typeName, type, haveText ? words[1] : 0u,
                   haveText ? words[1] : 0u, (haveText && words[0] != 0) ? "true" : "false",
                   broadcast ? "true" : "false");
-    WriteLogLine(msg);
+    WriteGameEvent(msg);
     CountGameEvent("mission_message");
     CountGameEvent(std::string("mission_message.") + typeName);
     return g_OrigDisplayMissionMessage(player, fmtStr, type, broadcast);
@@ -1201,7 +1563,7 @@ int __cdecl HookSendComm(unsigned int sender, unsigned int target, unsigned int 
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"send_comm\",\"frame\":%d,\"sender\":%u,\"target\":%u,\"voice\":%u,\"line_count\":%d,\"first_line\":%u,\"first_line_hex\":\"0x%08x\",\"duration\":%.2f",
                   g_TotalFrames, sender, target, voice, textCount, firstLine, firstLine, duration);
-    WriteLogLine(msg);
+    WriteGameEvent(msg);
     CountGameEvent("send_comm");
     return g_OrigSendComm(sender, target, voice, costume, captionIds, textIds, textCount,
                           permutationIds, duration, interrupt);
@@ -1237,7 +1599,7 @@ int __cdecl HookSubmitDirective(unsigned int ship, void* op) {
                              gotoWords[0x5C / 4], f[0x60 / 4], f[0x64 / 4]);
     }
     (void)len;
-    WriteLogLine(msg);
+    WriteGameEvent(msg);
     CountGameEvent("submit_directive");
     return result;
 }
@@ -1251,37 +1613,16 @@ int __cdecl HookSetTimer(const unsigned int& controller, const void* timer, floa
                   "\"event\":\"set_timer\",\"frame\":%d,\"controller\":%u,\"timer_id\":%u,\"user_data\":%u,\"timeout\":%.2f",
                   g_TotalFrames, controller, words[0], words[1], timeout);
     WriteLogLine(msg);
+    // The user data is often a heap address, which differs between runs: not in the trace.
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"set_timer\",\"frame\":%d,\"controller\":%u,\"timer_id\":%u,\"timeout\":%.2f",
+                  g_TotalFrames, controller, words[0], timeout);
+    WriteTraceLine(msg);
     CountGameEvent("set_timer");
     return g_OrigSetTimer(controller, timer, timeout);
 }
 
-void InstallContentHooks();
-
-// Content.dll can be loaded and receive its first messages (the story mission start of a
-// loaded save) within a single frame. The loader chain is freelancer.exe -> rpclocal.dll ->
-// Server.dll -> Content.dll, each through LoadLibraryA, so a LoadLibraryA hook in these modules
-// patches Content.dll as soon as it is loaded, before Server.dll sends it anything.
-using FnLoadLibraryA = HMODULE(WINAPI*)(LPCSTR name);
-FnLoadLibraryA g_OrigLoadLibraryA = nullptr;
-
-HMODULE WINAPI HookLoadLibraryA(LPCSTR name);
-
-void PatchLoaderModules() {
-    const HMODULE loaders[] = {GetModuleHandleA(nullptr), GetModuleHandleA("rpclocal.dll"),
-                               GetModuleHandleA("server.dll")};
-    for (HMODULE mod : loaders) {
-        PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryA",
-                       reinterpret_cast<void*>(&HookLoadLibraryA),
-                       reinterpret_cast<void**>(&g_OrigLoadLibraryA));
-    }
-}
-
-HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
-    const HMODULE mod = g_OrigLoadLibraryA(name);
-    PatchLoaderModules();
-    InstallContentHooks();
-    return mod;
-}
+void ResolveNpcCommOffsetsFromPdb(HMODULE content);
 
 void InstallContentHooks() {
     HMODULE content = GetModuleHandleA("content.dll");
@@ -1318,6 +1659,9 @@ void InstallContentHooks() {
                   displayMessage ? "true" : "false", sendComm ? "true" : "false",
                   submitDirective ? "true" : "false", setTimer ? "true" : "false");
     WriteLogLine(msg);
+    if (g_Config.npcCommOffsetsFromPdb) {
+        ResolveNpcCommOffsetsFromPdb(content);
+    }
 }
 
 // trace_positions: every interval a `positions` event with the player's ship (player id 1, the
@@ -1332,7 +1676,7 @@ void MaybeTracePositions() {
     if (g_Config.tracePositionsSec <= 0.0) {
         return;
     }
-    const ULONGLONG now = GetTickCount64();
+    const ULONGLONG now = ProbeClockMs();
     if (now - g_LastPositionSampleMs < static_cast<ULONGLONG>(g_Config.tracePositionsSec * 1000.0)) {
         return;
     }
@@ -1402,7 +1746,476 @@ void MaybeTracePositions() {
         }
         body += "]";
     }
-    WriteLogLine(body);
+    WriteGameEvent(body);
+}
+
+// trace_npc_comm = pdb: m_CommMuted and m_CommLinesLeft of CContentNpcShip, read from the
+// Content.pdb next to the loaded Content.dll (DbgHelp type information, base classes
+// included), so that two builds with different layouts can both be traced.
+constexpr DWORD kSymTagData = 7;        // cvconst.h SymTagData
+constexpr DWORD kSymTagBaseClass = 18;  // cvconst.h SymTagBaseClass
+
+long PdbMemberOffset(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const wchar_t* member,
+                     int depth) {
+    DWORD count = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_GET_CHILDRENCOUNT, &count) || count == 0) {
+        return -1;
+    }
+    std::vector<char> buffer(sizeof(TI_FINDCHILDREN_PARAMS) + count * sizeof(ULONG));
+    auto* params = reinterpret_cast<TI_FINDCHILDREN_PARAMS*>(buffer.data());
+    params->Count = count;
+    params->Start = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_FINDCHILDREN, params)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        const ULONG child = params->ChildId[i];
+        DWORD tag = 0;
+        SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMTAG, &tag);
+        if (tag == kSymTagData) {
+            WCHAR* name = nullptr;
+            if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMNAME, &name) || !name) {
+                continue;
+            }
+            const bool match = std::wcscmp(name, member) == 0;
+            LocalFree(name);
+            DWORD offset = 0;
+            if (match && SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &offset)) {
+                return static_cast<long>(offset);
+            }
+        } else if (tag == kSymTagBaseClass && depth < 8) {
+            ULONG baseType = 0;
+            DWORD baseOffset = 0;
+            if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_TYPEID, &baseType) ||
+                !SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &baseOffset)) {
+                continue;
+            }
+            const long inner = PdbMemberOffset(symHandle, modBase, baseType, member, depth + 1);
+            if (inner >= 0) {
+                return static_cast<long>(baseOffset) + inner;
+            }
+        }
+    }
+    return -1;
+}
+
+void ResolveNpcCommOffsetsFromPdb(HMODULE content) {
+    // DbgHelp accepts any unique value as the handle when no process is read.
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F1F));
+    long muted = -1;
+    long lines = -1;
+    const std::string exeDir = GetExeDir();
+    if (SymInitialize(symHandle, exeDir.c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(content, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), content, &info, sizeof(info));
+        const DWORD64 base =
+            SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                            static_cast<DWORD64>(reinterpret_cast<uintptr_t>(content)),
+                            info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CContentNpcShip", sym)) {
+                muted = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_CommMuted", 0);
+                lines = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_CommLinesLeft", 0);
+            }
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    if (muted >= 0 && lines >= 0) {
+        g_Config.npcCommMutedOffset = static_cast<uint32_t>(muted);
+        g_Config.npcCommLinesOffset = static_cast<uint32_t>(lines);
+    }
+    char msg[200];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"npc_comm_offsets\",\"source\":\"pdb\",\"ok\":%s,\"muted\":\"0x%lx\",\"lines_left\":\"0x%lx\"",
+                  (muted >= 0 && lines >= 0) ? "true" : "false", static_cast<unsigned long>(muted),
+                  static_cast<unsigned long>(lines));
+    WriteLogLine(msg);
+}
+
+// The game's own cursor (g_CursorX / g_CursorY in freelancer.exe, Client/Common/Mouse.cpp) is
+// the sum of the DirectInput mouse deltas times the mouse speed, so the virtual DirectInput
+// mouse cannot place it at an absolute point. The probe writes the two globals instead; their
+// addresses come from the staged freelancer.pdb.
+int* g_GameCursorX = nullptr;
+int* g_GameCursorY = nullptr;
+bool g_GameCursorResolved = false;
+
+struct PdbGlobalSearch {
+    const char* name;
+    DWORD64 address;
+};
+
+BOOL CALLBACK FindPdbGlobal(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
+    auto* search = static_cast<PdbGlobalSearch*>(context);
+    const size_t nameLen = std::strlen(search->name);
+    const size_t symLen = std::strlen(sym->Name);
+    if (symLen < nameLen || std::strcmp(sym->Name + symLen - nameLen, search->name) != 0) {
+        return TRUE;
+    }
+    if (symLen > nameLen && sym->Name[symLen - nameLen - 1] != ':') {
+        return TRUE;
+    }
+    search->address = sym->Address;
+    return FALSE;
+}
+
+void ResolveGameCursor() {
+    if (g_GameCursorResolved) {
+        return;
+    }
+    g_GameCursorResolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F2F));
+    PdbGlobalSearch cursorX = {"g_CursorX", 0};
+    PdbGlobalSearch cursorY = {"g_CursorY", 0};
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(exe, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            SymEnumSymbols(symHandle, base, "*g_CursorX", FindPdbGlobal, &cursorX);
+            SymEnumSymbols(symHandle, base, "*g_CursorY", FindPdbGlobal, &cursorY);
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    if (cursorX.address != 0 && cursorY.address != 0) {
+        g_GameCursorX = reinterpret_cast<int*>(static_cast<uintptr_t>(cursorX.address));
+        g_GameCursorY = reinterpret_cast<int*>(static_cast<uintptr_t>(cursorY.address));
+    }
+    char msg[160];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"game_cursor\",\"source\":\"pdb\",\"ok\":%s",
+                  g_GameCursorX != nullptr ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+// ---------------------------------------------------------------------------
+// Gameplay trace (trace = true)
+// ---------------------------------------------------------------------------
+//
+// Every frame, through Server.dll exports only (no member offsets): the player's ship, system
+// and base (`player` on change), money (`money`), cargo (`cargo`), the ships of the player's
+// system (`spawn` / `despawn`) and their targets (`target`). Every trace_interval game seconds
+// a `state` sample with position, orientation (Euler angles in degrees, the order of a save's
+// `rotate`), velocity, hull and shield of the player's ship and of every ship within
+// trace_radius of it, plus the number of rand calls so far. Content.dll's traced Server.dll
+// calls and the scenario steps go into the same file.
+
+using FnPlayerGetId = int(__cdecl*)(const unsigned int& player, unsigned int& out);
+using FnPlayerInspectCash = int(__cdecl*)(const unsigned int& player, int& cash);
+using FnScanObjects = int(__cdecl*)(const unsigned int& system, unsigned int* buffer,
+                                    unsigned int maxResults, const float* position, float radius,
+                                    unsigned int typeMask, unsigned int& count);
+using FnObjGetMotion = int(__cdecl*)(unsigned int obj, float* linear, float* angular);
+using FnObjGetHealth = int(__cdecl*)(const unsigned int& obj, float& current, float& maximum);
+using FnObjGetShieldHealth = int(__cdecl*)(const unsigned int& obj, float& current,
+                                           float& maximum, bool& up);
+using FnObjGetId = int(__cdecl*)(const unsigned int& obj, unsigned int& out);
+using FnObjGetType = int(__cdecl*)(unsigned int obj, unsigned int& type);
+
+// pub::CargoEnumerator (src/include/Server/Pub.h): one virtual, called per cargo entry.
+struct CargoEnumeratorAbi {
+    virtual void NotifyCargo(const unsigned int& goodId, int count, unsigned short id) = 0;
+};
+using FnPlayerEnumerateCargo = int(__cdecl*)(const unsigned int& player,
+                                             CargoEnumeratorAbi& enumerator);
+
+struct CargoCollector final : CargoEnumeratorAbi {
+    std::vector<std::pair<unsigned int, int>> items;
+    void NotifyCargo(const unsigned int& goodId, int count, unsigned short /*id*/) override {
+        items.emplace_back(goodId, count);
+    }
+};
+
+struct TraceExports {
+    bool resolved = false;
+    FnPlayerGetId getShip = nullptr;
+    FnPlayerGetId getSystem = nullptr;
+    FnPlayerGetId getBase = nullptr;
+    FnPlayerInspectCash inspectCash = nullptr;
+    FnPlayerEnumerateCargo enumerateCargo = nullptr;
+    FnScanObjects scanObjects = nullptr;
+    FnSpaceObjGetLocation getLocation = nullptr;
+    FnObjGetMotion getMotion = nullptr;
+    FnObjGetHealth getHealth = nullptr;
+    FnObjGetShieldHealth getShieldHealth = nullptr;
+    FnObjGetId getTarget = nullptr;
+    FnObjGetType getType = nullptr;
+};
+
+struct TraceShipState {
+    unsigned int target = 0;
+    float hull = 0.0f;
+};
+
+TraceExports g_TraceFns;
+bool g_TracePlayerKnown = false;
+unsigned int g_TracePlayer[3] = {};  // ship, system, base
+bool g_TraceMoneyKnown = false;
+int g_TraceMoney = 0;
+bool g_TraceCargoKnown = false;
+std::vector<std::pair<unsigned int, int>> g_TraceCargo;
+std::map<unsigned int, TraceShipState> g_TraceShips;
+bool g_TraceStateSampled = false;
+ULONGLONG g_TraceLastStateMs = 0;
+
+bool ResolveTraceExports() {
+    if (g_TraceFns.resolved) {
+        return true;
+    }
+    HMODULE server = GetModuleHandleA("server.dll");
+    if (!server) {
+        return false;
+    }
+    TraceExports fns;
+    fns.getShip = reinterpret_cast<FnPlayerGetId>(
+        GetProcAddress(server, "?GetShip@Player@pub@@YAHABIAAI@Z"));
+    fns.getSystem = reinterpret_cast<FnPlayerGetId>(
+        GetProcAddress(server, "?GetSystem@Player@pub@@YAHABIAAI@Z"));
+    fns.getBase = reinterpret_cast<FnPlayerGetId>(
+        GetProcAddress(server, "?GetBase@Player@pub@@YAHABIAAI@Z"));
+    fns.inspectCash = reinterpret_cast<FnPlayerInspectCash>(
+        GetProcAddress(server, "?InspectCash@Player@pub@@YAHABIAAH@Z"));
+    fns.enumerateCargo = reinterpret_cast<FnPlayerEnumerateCargo>(
+        GetProcAddress(server, "?EnumerateCargo@Player@pub@@YAHABIAAUCCargoEnumerator@2@@Z"));
+    fns.scanObjects = reinterpret_cast<FnScanObjects>(
+        GetProcAddress(server, "?ScanObjects@System@pub@@YAHABIQAIIABVVector@@MIAAI@Z"));
+    fns.getLocation = reinterpret_cast<FnSpaceObjGetLocation>(
+        GetProcAddress(server, "?GetLocation@SpaceObj@pub@@YAHIAAVVector@@AAVMatrix@@@Z"));
+    fns.getMotion = reinterpret_cast<FnObjGetMotion>(
+        GetProcAddress(server, "?GetMotion@SpaceObj@pub@@YAHIAAVVector@@0@Z"));
+    fns.getHealth = reinterpret_cast<FnObjGetHealth>(
+        GetProcAddress(server, "?GetHealth@SpaceObj@pub@@YAHABIAAM1@Z"));
+    fns.getShieldHealth = reinterpret_cast<FnObjGetShieldHealth>(
+        GetProcAddress(server, "?GetShieldHealth@SpaceObj@pub@@YAHABIAAM1AA_N@Z"));
+    fns.getTarget = reinterpret_cast<FnObjGetId>(
+        GetProcAddress(server, "?GetTarget@SpaceObj@pub@@YAHABIAAI@Z"));
+    fns.getType = reinterpret_cast<FnObjGetType>(
+        GetProcAddress(server, "?GetType@SpaceObj@pub@@YAHIAAI@Z"));
+    const bool complete = fns.getShip && fns.getSystem && fns.getBase && fns.inspectCash &&
+                          fns.enumerateCargo && fns.scanObjects && fns.getLocation &&
+                          fns.getMotion && fns.getHealth && fns.getShieldHealth &&
+                          fns.getTarget && fns.getType;
+    char msg[96];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"trace_exports\",\"ok\":%s",
+                  complete ? "true" : "false");
+    WriteLogLine(msg);
+    fns.resolved = true;
+    if (!complete) {
+        g_Config.trace = false;
+        return false;
+    }
+    g_TraceFns = fns;
+    return true;
+}
+
+// Euler angles in degrees of an orientation built by EulerMatrix (Rz(roll) * Ry(yaw) *
+// Rx(pitch), src/Game/Common/Physics/Csys.cpp).
+void MatrixToEulerDegrees(const float* m, double* out) {
+    constexpr double kRadToDeg = 57.29577951308232;
+    const double sinYaw = (std::max)(-1.0, (std::min)(1.0, -static_cast<double>(m[6])));
+    out[0] = std::atan2(static_cast<double>(m[7]), static_cast<double>(m[8])) * kRadToDeg;
+    out[1] = std::asin(sinYaw) * kRadToDeg;
+    out[2] = std::atan2(static_cast<double>(m[3]), static_cast<double>(m[0])) * kRadToDeg;
+}
+
+std::string FormatTraceObject(unsigned int id) {
+    const TraceExports& fns = g_TraceFns;
+    float pos[3] = {};
+    float rot[9] = {};
+    float vel[3] = {};
+    float angular[3] = {};
+    float hull = 0.0f;
+    float hullMax = 0.0f;
+    float shield = 0.0f;
+    float shieldMax = 0.0f;
+    bool shieldUp = false;
+    if (fns.getLocation(id, pos, rot) != 0) {
+        return "";
+    }
+    fns.getMotion(id, vel, angular);
+    fns.getHealth(id, hull, hullMax);
+    const bool haveShield = fns.getShieldHealth(id, shield, shieldMax, shieldUp) == 0;
+    double euler[3] = {};
+    MatrixToEulerDegrees(rot, euler);
+    char item[400];
+    std::snprintf(item, sizeof(item),
+                  "{\"id\":%u,\"pos\":[%.2f,%.2f,%.2f],\"rot\":[%.2f,%.2f,%.2f],\"vel\":[%.2f,%.2f,%.2f],\"hull\":%.2f,\"shield\":%.2f,\"shield_up\":%s}",
+                  id, pos[0], pos[1], pos[2], euler[0], euler[1], euler[2], vel[0], vel[1], vel[2],
+                  hull, haveShield ? shield : -1.0f, (haveShield && shieldUp) ? "true" : "false");
+    return item;
+}
+
+void TraceTickBody() {
+    const TraceExports& fns = g_TraceFns;
+    const unsigned int playerId = 1;  // the single-player client
+    unsigned int player[3] = {};
+    if (fns.getShip(playerId, player[0]) != 0) {
+        player[0] = 0;
+    }
+    if (fns.getSystem(playerId, player[1]) != 0) {
+        player[1] = 0;
+    }
+    if (fns.getBase(playerId, player[2]) != 0) {
+        player[2] = 0;
+    }
+    if (!g_TracePlayerKnown || std::memcmp(player, g_TracePlayer, sizeof(player)) != 0) {
+        g_TracePlayerKnown = true;
+        std::memcpy(g_TracePlayer, player, sizeof(player));
+        char msg[160];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"player\",\"ship\":%u,\"system\":%u,\"base\":%u",
+                      player[0], player[1], player[2]);
+        WriteTraceLine(msg);
+    }
+
+    int cash = 0;
+    if (fns.inspectCash(playerId, cash) == 0 && (!g_TraceMoneyKnown || cash != g_TraceMoney)) {
+        g_TraceMoneyKnown = true;
+        g_TraceMoney = cash;
+        WriteTraceLine("\"event\":\"money\",\"value\":" + std::to_string(cash));
+    }
+
+    CargoCollector cargo;
+    if (fns.enumerateCargo(playerId, cargo) == 0) {
+        std::sort(cargo.items.begin(), cargo.items.end());
+        if (!g_TraceCargoKnown || cargo.items != g_TraceCargo) {
+            g_TraceCargoKnown = true;
+            g_TraceCargo = cargo.items;
+            std::string body = "\"event\":\"cargo\",\"items\":[";
+            for (size_t i = 0; i < cargo.items.size(); ++i) {
+                body += (i ? ",[" : "[") + std::to_string(cargo.items[i].first) + "," +
+                        std::to_string(cargo.items[i].second) + "]";
+            }
+            WriteTraceLine(body + "]");
+        }
+    }
+
+    // Every ship of the player's system: OBJ_SHIP_MASK 0x7f0000; a negative radius skips the
+    // distance test (CObjectList::CollectInSphere).
+    std::vector<unsigned int> ids;
+    if (player[1] != 0) {
+        static unsigned int buffer[2048];
+        unsigned int count = 0;
+        const float origin[3] = {};
+        if (fns.scanObjects(player[1], buffer, 2048, origin, -1.0f, 0x7f0000u, count) == 0) {
+            ids.assign(buffer, buffer + (std::min)(count, 2048u));
+            std::sort(ids.begin(), ids.end());
+            ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+        }
+    }
+    for (auto it = g_TraceShips.begin(); it != g_TraceShips.end();) {
+        if (std::binary_search(ids.begin(), ids.end(), it->first)) {
+            ++it;
+            continue;
+        }
+        char msg[128];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"despawn\",\"id\":%u,\"last_hull\":%.2f",
+                      it->first, it->second.hull);
+        WriteTraceLine(msg);
+        it = g_TraceShips.erase(it);
+    }
+    for (unsigned int id : ids) {
+        TraceShipState now;
+        if (fns.getTarget(id, now.target) != 0) {
+            now.target = 0;
+        }
+        float hullMax = 0.0f;
+        fns.getHealth(id, now.hull, hullMax);
+        const auto found = g_TraceShips.find(id);
+        if (found == g_TraceShips.end()) {
+            unsigned int type = 0;
+            fns.getType(id, type);
+            float pos[3] = {};
+            float rot[9] = {};
+            fns.getLocation(id, pos, rot);
+            char msg[200];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"spawn\",\"id\":%u,\"type\":\"0x%x\",\"pos\":[%.2f,%.2f,%.2f],\"hull\":%.2f,\"target\":%u",
+                          id, type, pos[0], pos[1], pos[2], now.hull, now.target);
+            WriteTraceLine(msg);
+        } else if (found->second.target != now.target) {
+            char msg[96];
+            std::snprintf(msg, sizeof(msg), "\"event\":\"target\",\"id\":%u,\"target\":%u", id,
+                          now.target);
+            WriteTraceLine(msg);
+        }
+        g_TraceShips[id] = now;
+    }
+
+    const ULONGLONG nowMs = ProbeClockMs();
+    if (g_TraceStateSampled &&
+        nowMs - g_TraceLastStateMs < static_cast<ULONGLONG>(g_Config.traceInterval * 1000.0)) {
+        return;
+    }
+    g_TraceStateSampled = true;
+    g_TraceLastStateMs = nowMs;
+    std::vector<unsigned int> sampled;
+    float playerPos[3] = {};
+    float playerRot[9] = {};
+    const bool havePlayerPos =
+        player[0] != 0 && fns.getLocation(player[0], playerPos, playerRot) == 0;
+    for (unsigned int id : ids) {
+        if (g_Config.traceRadius < 0.0 || id == player[0]) {
+            sampled.push_back(id);
+            continue;
+        }
+        float pos[3] = {};
+        float rot[9] = {};
+        if (!havePlayerPos || fns.getLocation(id, pos, rot) != 0) {
+            continue;
+        }
+        const double dx = static_cast<double>(pos[0]) - playerPos[0];
+        const double dy = static_cast<double>(pos[1]) - playerPos[1];
+        const double dz = static_cast<double>(pos[2]) - playerPos[2];
+        if (dx * dx + dy * dy + dz * dz <= g_Config.traceRadius * g_Config.traceRadius) {
+            sampled.push_back(id);
+        }
+    }
+    std::string body = "\"event\":\"state\",\"rand\":" +
+                       std::to_string(InterlockedCompareExchange(&g_RandCalls, 0, 0)) +
+                       ",\"objs\":[";
+    bool first = true;
+    for (unsigned int id : sampled) {
+        const std::string item = FormatTraceObject(id);
+        if (item.empty()) {
+            continue;
+        }
+        body += (first ? "" : ",") + item;
+        first = false;
+    }
+    WriteTraceLine(body + "]");
+}
+
+// Server.dll calls on objects that are being torn down can fault; a fault stops the trace.
+bool TraceTickGuarded() {
+    __try {
+        TraceTickBody();
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+    return true;
+}
+
+void TraceTick() {
+    if (!g_Config.trace || !ResolveTraceExports()) {
+        return;
+    }
+    if (!TraceTickGuarded()) {
+        WriteTraceLine("\"event\":\"trace_fault\"");
+        WriteLogLine("\"event\":\"trace_fault\",\"frame\":" + std::to_string(g_TotalFrames));
+        g_Config.trace = false;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2217,6 +3030,13 @@ void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent) {
     }
     LeaveCriticalSection(&g_InputLock);
 
+    // Called from the step machine on the game thread: the game's cursor is placed directly.
+    ResolveGameCursor();
+    if (g_GameCursorX != nullptr) {
+        *g_GameCursorX = px;
+        *g_GameCursorY = py;
+    }
+
     if (g_Hwnd && IsWindow(g_Hwnd)) {
         PostMessageA(g_Hwnd, WM_MOUSEMOVE, CurrentMouseMkFlags(), MAKELPARAM(px, py));
     }
@@ -2231,7 +3051,7 @@ void SetVirtualMouseButton(int buttonIndex, bool down) {
     DIDEVICEOBJECTDATA ev = {};
     ev.dwOfs = DIMOFS_BUTTON0 + static_cast<DWORD>(buttonIndex * 1);
     ev.dwData = down ? 0x80u : 0x00u;
-    ev.dwTimeStamp = GetTickCount();
+    ev.dwTimeStamp = g_VirtualClock ? VirtualTickCount() : GetTickCount();
     ev.dwSequence = g_DiSeqCounter++;
     g_DiBuffer.push_back(ev);
     LeaveCriticalSection(&g_InputLock);
@@ -5033,6 +5853,28 @@ void ResetDissectFrameState() {
 // Scenario step runner
 // ---------------------------------------------------------------------------
 
+const char* StepActionName(StepAction action) {
+    switch (action) {
+    case StepAction::Wait: return "wait";
+    case StepAction::FillMode: return "fill_mode";
+    case StepAction::Screenshot: return "screenshot";
+    case StepAction::FrameDissect: return "frame_dissect";
+    case StepAction::VideoStart: return "video_start";
+    case StepAction::VideoStop: return "video_stop";
+    case StepAction::KeyDown: return "key_down";
+    case StepAction::KeyUp: return "key_up";
+    case StepAction::KeyTap: return "key_tap";
+    case StepAction::MouseDown: return "mouse_down";
+    case StepAction::MouseUp: return "mouse_up";
+    case StepAction::MouseClick: return "mouse_click";
+    case StepAction::MouseMove: return "mouse_move";
+    case StepAction::WaitEvent: return "wait_event";
+    case StepAction::Quit: return "quit";
+    }
+    return "unknown";
+}
+
+// Resets the per-step state and marks the step that starts now in the trace.
 void BeginCurrentStep() {
     g_StepTimerStarted = false;
     g_StepStartMs = 0;
@@ -5040,6 +5882,11 @@ void BeginCurrentStep() {
     g_StepSceneFrames = 0;
     g_StepPhaseInitialized = false;
     g_StepSubPhase = 0;
+    if (g_StepIndex < g_Config.steps.size()) {
+        const ProbeStep& step = g_Config.steps[g_StepIndex];
+        WriteTraceLine("\"event\":\"step\",\"step\":" + std::to_string(step.order) +
+                       ",\"action\":\"" + StepActionName(step.action) + "\"");
+    }
 }
 
 void AdvanceScenarioPreSwap(void* pipeline) {
@@ -5047,7 +5894,7 @@ void AdvanceScenarioPreSwap(void* pipeline) {
         return;
     }
 
-    const ULONGLONG now = GetTickCount64();
+    const ULONGLONG now = ProbeClockMs();
 
     while (g_StepIndex < g_Config.steps.size()) {
         const ProbeStep& step = g_Config.steps[g_StepIndex];
@@ -5911,6 +6758,7 @@ Genresult __stdcall HookRpVb_SelectVB(void* vbSelf, void* handle) {
 
 Genresult __stdcall HookSwapBuffers(void* self) {
     ++g_TotalFrames;
+    StepVirtualClock();
     EnsureWindowSubclassAndFocus(true);
     if (g_StepTimerStarted) {
         ++g_StepFrames;
@@ -5924,7 +6772,7 @@ Genresult __stdcall HookSwapBuffers(void* self) {
             char msg[160];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"first_3d_scene_frame\",\"frame\":%d", g_TotalFrames);
-            WriteLogLine(msg);
+            WriteGameEvent(msg);
         }
     }
 
@@ -5940,8 +6788,10 @@ Genresult __stdcall HookSwapBuffers(void* self) {
         }
     }
 
+    PatchGameModules();
     InstallContentHooks();
     MaybeTracePositions();
+    TraceTick();
     AdvanceScenarioPreSwap(self);
     MaybeCaptureVideoFrame(self);
 
@@ -6384,6 +7234,7 @@ void InitializeProbe() {
         g_LogPath = JoinPath(exeDir, "fl_probe.log");
     }
     g_OutDir = GetEnvString("FL_PROBE_OUT_DIR");
+    g_TracePath = GetEnvString("FL_PROBE_TRACE");
 
     g_Config = LoadScenario(g_ScenarioPath);
     g_VirtualInputActive = g_Config.valid && g_Config.virtualInput;
@@ -6403,7 +7254,9 @@ void InitializeProbe() {
 
     InstallModalDialogHooks();
     InstallVirtualInputHooks();
-    PatchLoaderModules();
+    StartVirtualClock();
+    g_StepIndex = 0;
+    BeginCurrentStep();
 
     HMODULE dacomMod = GetModuleHandleA("dacom.dll");
     if (!dacomMod) {
@@ -6486,6 +7339,10 @@ void ShutdownProbe(bool processTerminating) {
     if (g_LogFile) {
         std::fclose(g_LogFile);
         g_LogFile = nullptr;
+    }
+    if (g_TraceFile) {
+        std::fclose(g_TraceFile);
+        g_TraceFile = nullptr;
     }
     LeaveCriticalSection(&g_Lock);
     DeleteCriticalSection(&g_Lock);

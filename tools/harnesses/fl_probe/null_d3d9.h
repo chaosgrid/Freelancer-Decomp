@@ -23,6 +23,9 @@ class NullDevice;
 constexpr UINT kTextureMemory = 512u * 1024u * 1024u;
 constexpr UINT kMaxTextureSize = 8192;
 
+// false: Present returns at once (fl_probe sets it for virtual_clock_pace = none).
+bool g_PacePresent = true;
+
 // Bytes per pixel, or per 4x4 block for the block-compressed formats.
 UINT FormatUnitBytes(D3DFORMAT format, bool& blockCompressed) {
     blockCompressed = false;
@@ -1320,6 +1323,9 @@ private:
 
     // Presents at most once per 60 Hz tick, like a vsynced display.
     void WaitForNextTick() {
+        if (!g_PacePresent) {
+            return;
+        }
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         const LONGLONG tick = m_Frequency.QuadPart / 60;

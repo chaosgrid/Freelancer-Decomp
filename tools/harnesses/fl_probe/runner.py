@@ -6,6 +6,7 @@ import argparse
 import ctypes
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -675,6 +676,8 @@ def run_scenario(
     timeout_override: float | None = None,
     bin_dir: Path | None = None,
     expect_set: str | None = None,
+    run_label: str | None = None,
+    probe_overrides: list[str] | None = None,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
     if not scenario_path.is_file():
@@ -682,6 +685,14 @@ def run_scenario(
 
     parsed = parse_scenario(scenario_path)
     probe_meta: dict[str, str] = parsed["probe"]
+    # --set key=value: [probe] settings that replace the scenario's (runner and probe).
+    overrides: list[tuple[str, str]] = []
+    for item in probe_overrides or []:
+        key, sep, value = item.partition("=")
+        if not sep or not key.strip() or ";" in item:
+            raise ValueError(f"--set needs key=value without ';': {item!r}")
+        overrides.append((key.strip().lower(), value.strip()))
+        probe_meta[key.strip().lower()] = value.strip()
     steps: list[dict[str, str]] = parsed["steps"]
     expect_sets: dict[str, list[tuple[str, str]]] = parsed["expect_sets"]
     if expect_set and expect_set.lower() not in expect_sets:
@@ -731,9 +742,12 @@ def run_scenario(
 
     log_dir = DEFAULT_OUT_ROOT / scenario_path.stem
     log_dir.mkdir(parents=True, exist_ok=True)
-    log_path = log_dir / f"{scenario_path.stem}.log.jsonl"
-    if log_path.exists():
-        log_path.unlink()
+    file_stem = scenario_path.stem if not run_label else f"{scenario_path.stem}.{run_label}"
+    log_path = log_dir / f"{file_stem}.log.jsonl"
+    trace_path = log_dir / f"{file_stem}.trace.jsonl"
+    for stale in (log_path, trace_path):
+        if stale.exists():
+            stale.unlink()
 
     user_fl_dir = get_user_freelancer_dir()
     sp_dir = user_fl_dir / "Accts" / "SinglePlayer"
@@ -762,6 +776,8 @@ def run_scenario(
     env["FL_PROBE_SCENARIO"] = str(scenario_path)
     env["FL_PROBE_SCENARIO_REL"] = scenario_rel
     env["FL_PROBE_LOG"] = str(log_path)
+    env["FL_PROBE_TRACE"] = str(trace_path)
+    env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
 
     t0 = time.monotonic()
@@ -932,9 +948,27 @@ def run_scenario(
     except ValueError:
         bin_display = str(repo_bin)
 
+    clock = next((ev for ev in events if ev.get("event") == "virtual_clock"), None)
+    srand_calls = [ev for ev in events if ev.get("event") == "srand"]
+    trace_summary: dict[str, Any] | None = None
+    if trace_path.is_file():
+        trace_events = read_probe_events(trace_path)
+        kinds: dict[str, int] = {}
+        for ev in trace_events:
+            kinds[ev.get("event", "?")] = kinds.get(ev.get("event", "?"), 0) + 1
+        trace_summary = {"path": str(trace_path), "lines": len(trace_events), "events": kinds}
+
     return {
         "scenario": scenario_rel,
+        "overrides": [f"{k}={v}" for k, v in overrides],
         "log": str(log_path),
+        "trace": trace_summary,
+        "virtual_clock": (
+            {k: clock.get(k) for k in ("enabled", "fps", "paced", "seed_fixed", "seed")}
+            if clock else None
+        ),
+        "srand": [{k: ev.get(k) for k in ("frame", "module", "requested", "applied")}
+                  for ev in srand_calls],
         "bin": bin_display,
         "content_dll_sha256": file_digest(repo_bin / "Content.dll"),
         "elapsed_s": round(elapsed, 3),
@@ -955,6 +989,227 @@ def run_scenario(
         "expect": expect_results,
         "passed": passed,
     }
+
+
+def _first_difference_path(a: Any, b: Any, path: str = "") -> str | None:
+    """The path of the first value that differs between two parsed JSON values."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        for key in list(a.keys()) + [k for k in b.keys() if k not in a]:
+            if key not in a or key not in b:
+                return f"{path}.{key}"
+            sub = _first_difference_path(a[key], b[key], f"{path}.{key}")
+            if sub is not None:
+                return sub
+        return None
+    if isinstance(a, list) and isinstance(b, list):
+        # Objects with an "id" (state samples) are matched by id, so a missing ship is named.
+        if all(isinstance(x, dict) and "id" in x for x in a + b):
+            ids_a = [x["id"] for x in a]
+            ids_b = [x["id"] for x in b]
+            if ids_a != ids_b:
+                only_a = [i for i in ids_a if i not in ids_b]
+                only_b = [i for i in ids_b if i not in ids_a]
+                return f"{path}[ids: only in A {only_a}, only in B {only_b}]"
+            for x, y in zip(a, b):
+                sub = _first_difference_path(x, y, f"{path}[id {x['id']}]")
+                if sub is not None:
+                    return sub
+            return None
+        for i, (x, y) in enumerate(zip(a, b)):
+            sub = _first_difference_path(x, y, f"{path}[{i}]")
+            if sub is not None:
+                return sub
+        return None if len(a) == len(b) else f"{path}[length {len(a)} vs {len(b)}]"
+    return None if a == b else (path or "$")
+
+
+def _numbers_close(a: Any, b: Any, tol: float) -> bool:
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= tol
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_numbers_close(x, y, tol) for x, y in zip(a, b))
+    return a == b
+
+
+def _state_objects_close(a: dict[str, Any], b: dict[str, Any], tol: dict[str, float]) -> str | None:
+    objs_a = {o["id"]: o for o in a.get("objs", [])}
+    objs_b = {o["id"]: o for o in b.get("objs", [])}
+    if set(objs_a) != set(objs_b):
+        return (f"objs[ids: only in A {sorted(set(objs_a) - set(objs_b))}, "
+                f"only in B {sorted(set(objs_b) - set(objs_a))}]")
+    field_tol = {"pos": tol["pos"], "vel": tol["vel"], "rot": tol["rot"], "hull": tol["hull"],
+                 "shield": tol["hull"]}
+    for oid in sorted(objs_a):
+        for field, value in objs_a[oid].items():
+            other = objs_b[oid].get(field)
+            if field == "rot" and value is not None and other is not None:
+                if _rotation_angle(value, other) > tol["rot"]:
+                    return f"objs[id {oid}].rot"
+                continue
+            if not _numbers_close(value, other, field_tol.get(field, 0.0)):
+                return f"objs[id {oid}].{field}"
+    return None
+
+
+def _euler_matrix(rot: list[float]) -> list[list[float]]:
+    """Rz(roll) * Ry(yaw) * Rx(pitch) for a trace `rot` of [pitch, yaw, roll] in degrees."""
+    px, py, pz = (math.radians(v) for v in rot)
+    cx, sx = math.cos(px), math.sin(px)
+    cy, sy = math.cos(py), math.sin(py)
+    cz, sz = math.cos(pz), math.sin(pz)
+    return [
+        [cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx],
+        [sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx],
+        [-sy, cy * sx, cy * cx],
+    ]
+
+
+def _rotation_angle(rot_a: list[float], rot_b: list[float]) -> float:
+    """Angle in degrees between two orientations; equal rotations with other Euler angles give 0."""
+    ma = _euler_matrix(rot_a)
+    mb = _euler_matrix(rot_b)
+    trace = sum(ma[k][i] * mb[k][i] for i in range(3) for k in range(3))
+    return math.degrees(math.acos(max(-1.0, min(1.0, (trace - 1.0) / 2.0))))
+
+
+DEFAULT_TOLERANCE = {"frames": 0.0, "pos": 0.0, "vel": 0.0, "rot": 0.0, "hull": 0.0}
+
+
+def parse_tolerance(text: str | None) -> dict[str, float] | None:
+    """`frames=30,pos=50,vel=5,rot=5,hull=1` -> tolerance dict; None for exact comparison."""
+    if not text:
+        return None
+    tol = dict(DEFAULT_TOLERANCE)
+    for part in text.split(","):
+        if not part.strip():
+            continue
+        key, _, value = part.partition("=")
+        key = key.strip().lower()
+        if key not in tol:
+            raise ValueError(f"Unknown tolerance {key!r}; known: {sorted(tol)}")
+        tol[key] = float(value)
+    return tol
+
+
+def compare_traces(
+    path_a: Path,
+    path_b: Path,
+    tolerance: dict[str, float] | None = None,
+    ignore_events: set[str] | None = None,
+) -> dict[str, Any]:
+    """Compare two gameplay traces.
+
+    Exact (no tolerance): every line must be equal, frame numbers included. With a tolerance,
+    each event kind is compared as its own sequence (so interleaving may differ): the fields
+    must be equal except `f`, `t` and `frame`, whose frame numbers may differ by `frames`; the
+    `state` samples are paired in order and their objects compared within `pos` (metres per
+    axis), `vel`, `rot` (degrees) and `hull` (hull and shield points)."""
+    ignore_events = set(ignore_events or ())
+    lines_a = [ev for ev in read_probe_events(path_a) if ev.get("event") not in ignore_events]
+    lines_b = [ev for ev in read_probe_events(path_b) if ev.get("event") not in ignore_events]
+    result: dict[str, Any] = {
+        "a": str(path_a),
+        "b": str(path_b),
+        "lines_a": len(lines_a),
+        "lines_b": len(lines_b),
+        "mode": "exact" if tolerance is None else "tolerance",
+        "tolerance": tolerance,
+    }
+
+    def differ(index_a: int | None, index_b: int | None, detail: str) -> dict[str, Any]:
+        ev_a = lines_a[index_a] if index_a is not None and index_a < len(lines_a) else None
+        ev_b = lines_b[index_b] if index_b is not None and index_b < len(lines_b) else None
+        result.update({
+            "same": False,
+            "detail": detail,
+            "line_a": None if index_a is None else index_a + 1,
+            "line_b": None if index_b is None else index_b + 1,
+            "a_event": ev_a,
+            "b_event": ev_b,
+        })
+        return result
+
+    if tolerance is None:
+        for i, (ev_a, ev_b) in enumerate(zip(lines_a, lines_b)):
+            if ev_a != ev_b:
+                return differ(i, i, f"first different field: {_first_difference_path(ev_a, ev_b)}")
+        if len(lines_a) != len(lines_b):
+            n = min(len(lines_a), len(lines_b))
+            return differ(n, n, f"one trace ends at line {n}")
+        result["same"] = True
+        return result
+
+    # Tolerance mode: per event kind, in order.
+    def by_kind(lines: list[dict[str, Any]]) -> dict[str, list[int]]:
+        kinds: dict[str, list[int]] = {}
+        for idx, ev in enumerate(lines):
+            kinds.setdefault(ev.get("event", "?"), []).append(idx)
+        return kinds
+
+    kinds_a = by_kind(lines_a)
+    kinds_b = by_kind(lines_b)
+    first: tuple[int, int | None, int | None, str] | None = None
+    for kind in sorted(set(kinds_a) | set(kinds_b)):
+        seq_a = kinds_a.get(kind, [])
+        seq_b = kinds_b.get(kind, [])
+        problem: tuple[int | None, int | None, str] | None = None
+        for ia, ib in zip(seq_a, seq_b):
+            ev_a, ev_b = lines_a[ia], lines_b[ib]
+            if abs(ev_a.get("f", 0) - ev_b.get("f", 0)) > tolerance["frames"]:
+                problem = (ia, ib, f"{kind}: frame {ev_a.get('f')} vs {ev_b.get('f')}")
+                break
+            rest_a = {k: v for k, v in ev_a.items() if k not in ("f", "t", "frame", "objs", "rand")}
+            rest_b = {k: v for k, v in ev_b.items() if k not in ("f", "t", "frame", "objs", "rand")}
+            if rest_a != rest_b:
+                problem = (ia, ib, f"{kind}: field {_first_difference_path(rest_a, rest_b)}")
+                break
+            if kind == "state":
+                bad = _state_objects_close(ev_a, ev_b, tolerance)
+                if bad:
+                    problem = (ia, ib, f"state: {bad} beyond tolerance")
+                    break
+        if problem is None and len(seq_a) != len(seq_b):
+            n = min(len(seq_a), len(seq_b))
+            problem = (seq_a[n] if n < len(seq_a) else None, seq_b[n] if n < len(seq_b) else None,
+                       f"{kind}: {len(seq_a)} events in A, {len(seq_b)} in B")
+        if problem is not None:
+            order = min(x for x in (problem[0], problem[1]) if x is not None)
+            if first is None or order < first[0]:
+                first = (order, problem[0], problem[1], problem[2])
+    if first is not None:
+        return differ(first[1], first[2], first[3])
+    result["same"] = True
+    return result
+
+
+def format_comparison(cmp: dict[str, Any]) -> str:
+    if cmp.get("same"):
+        return f"same ({cmp['mode']}, {cmp['lines_a']} trace lines)"
+    out = [
+        f"differ ({cmp['mode']}): {cmp['detail']}",
+        f"  A line {cmp.get('line_a')}: {json.dumps(cmp.get('a_event'))}",
+        f"  B line {cmp.get('line_b')}: {json.dumps(cmp.get('b_event'))}",
+        f"  A: {cmp['a']}",
+        f"  B: {cmp['b']}",
+    ]
+    return "\n".join(out)
+
+
+def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: str | None,
+                  force_build: bool = False, overrides: list[str] | None = None) -> dict[str, Any]:
+    summary = run_scenario(
+        scenario_path=scenario,
+        force_build=force_build,
+        bin_dir=bin_dir,
+        expect_set=expect_set,
+        run_label=label,
+        probe_overrides=overrides,
+    )
+    if not summary.get("trace"):
+        raise RuntimeError(f"Run {label} wrote no trace: the scenario needs [probe] trace = true")
+    return summary
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -983,8 +1238,90 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Name of an [expect.<name>] section checked in addition to [expect].",
     )
+    p_run.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                       help="[probe] setting that replaces the scenario's, e.g. virtual_clock=0 (repeatable).")
+
+    tolerance_help = (
+        "Compare within tolerances instead of exactly, e.g. frames=30,pos=50,vel=5,rot=5,hull=1."
+    )
+    p_cmp = sub.add_parser(
+        "compare",
+        help="Run a scenario on two binary folders and compare the gameplay traces.",
+    )
+    p_cmp.add_argument("scenario", type=Path, help="Path to scenario .ini file (with trace = true).")
+    p_cmp.add_argument("--bin", type=Path, action="append", required=True,
+                       help="Binary folder; give it twice (A, then B).")
+    p_cmp.add_argument("--expect", default=None, help="[expect.<name>] set applied to both runs.")
+    p_cmp.add_argument("--tolerance", default=None, help=tolerance_help)
+    p_cmp.add_argument("--ignore-event", action="append", default=[],
+                       help="Trace event kind left out of the comparison (repeatable).")
+    p_cmp.add_argument("--force-build", action="store_true", help="Force rebuild of fl_probe.dll.")
+    p_cmp.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                       help="[probe] setting that replaces the scenario's, e.g. virtual_clock=0 (repeatable).")
+
+    p_rep = sub.add_parser(
+        "repeat",
+        help="Run a scenario several times on one binary folder and compare each trace with the first.",
+    )
+    p_rep.add_argument("scenario", type=Path, help="Path to scenario .ini file (with trace = true).")
+    p_rep.add_argument("--bin", type=Path, default=None, help="Binary folder (default: <repo>/bin).")
+    p_rep.add_argument("--runs", type=int, default=3, help="Number of runs (default 3).")
+    p_rep.add_argument("--expect", default=None, help="[expect.<name>] set applied to every run.")
+    p_rep.add_argument("--tolerance", default=None, help=tolerance_help)
+    p_rep.add_argument("--ignore-event", action="append", default=[],
+                       help="Trace event kind left out of the comparison (repeatable).")
+    p_rep.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                       help="[probe] setting that replaces the scenario's, e.g. virtual_clock=0 (repeatable).")
+
+    p_ct = sub.add_parser("compare-traces", help="Compare two existing trace files.")
+    p_ct.add_argument("trace_a", type=Path)
+    p_ct.add_argument("trace_b", type=Path)
+    p_ct.add_argument("--tolerance", default=None, help=tolerance_help)
+    p_ct.add_argument("--ignore-event", action="append", default=[],
+                      help="Trace event kind left out of the comparison (repeatable).")
 
     args = parser.parse_args(argv)
+
+    if args.command == "compare-traces":
+        cmp = compare_traces(args.trace_a, args.trace_b, parse_tolerance(args.tolerance),
+                             set(args.ignore_event))
+        print(format_comparison(cmp))
+        return 0 if cmp["same"] else 1
+
+    if args.command == "compare":
+        if len(args.bin) != 2:
+            parser.error("compare needs --bin twice (A and B)")
+        tolerance = parse_tolerance(args.tolerance)
+        runs = []
+        for label, bin_dir in (("A", args.bin[0]), ("B", args.bin[1])):
+            summary = run_for_trace(args.scenario, bin_dir, label, args.expect, args.force_build,
+                                    args.set)
+            runs.append(summary)
+            print(f"run {label}: bin {summary['bin']} (Content.dll {summary['content_dll_sha256']}), "
+                  f"{summary['elapsed_s']:.1f} s, passed {summary['passed']}, "
+                  f"trace {summary['trace']['lines']} lines")
+        cmp = compare_traces(Path(runs[0]["trace"]["path"]), Path(runs[1]["trace"]["path"]),
+                             tolerance, set(args.ignore_event))
+        print(format_comparison(cmp))
+        return 0 if cmp["same"] and all(r["passed"] for r in runs) else 1
+
+    if args.command == "repeat":
+        tolerance = parse_tolerance(args.tolerance)
+        runs = []
+        all_same = True
+        for index in range(1, max(args.runs, 1) + 1):
+            summary = run_for_trace(args.scenario, args.bin, f"run{index}", args.expect,
+                                    overrides=args.set)
+            runs.append(summary)
+            line = (f"run {index}: {summary['elapsed_s']:.1f} s, passed {summary['passed']}, "
+                    f"trace {summary['trace']['lines']} lines")
+            if index > 1:
+                cmp = compare_traces(Path(runs[0]["trace"]["path"]), Path(summary["trace"]["path"]),
+                                     tolerance, set(args.ignore_event))
+                all_same = all_same and cmp["same"]
+                line += "\n  vs run 1: " + format_comparison(cmp).replace("\n", "\n  ")
+            print(line, flush=True)
+        return 0 if all_same and all(r["passed"] for r in runs) else 1
 
     if args.command == "build":
         dll = build_probe(force=args.force)
@@ -999,6 +1336,7 @@ def main(argv: list[str] | None = None) -> int:
             timeout_override=args.timeout,
             bin_dir=args.bin,
             expect_set=args.expect,
+            probe_overrides=args.set,
         )
         print(json.dumps(summary, indent=2))
         return 0 if summary["passed"] else 1
