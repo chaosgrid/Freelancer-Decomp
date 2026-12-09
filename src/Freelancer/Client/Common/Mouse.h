@@ -8,93 +8,86 @@
 
 #pragma once
 
-// Three pieces of retail state:
+// Three pieces of state:
 //
-//   * The mouse object at DAT_006167b8 (0x74 bytes, constructed lazily behind DAT_0061682c bit 0
-//     by FUN_0041e740, destroyed through the atexit thunk LAB_0041e880). It owns the directInput
-//     interface (+0x0c, DAT_006167c4), the SysMouse device (+0x10, DAT_006167c8), a flags byte
-//     (+0x14, DAT_006167cc), the buffered-data array (+0x24 count / +0x28 data) and a std::list of
-//     0x24-byte input events (+0x04 head / +0x08 size) that the per-frame poll fills and the
-//     message pump drains. The device is created once, behind DAT_00616854.
-//   * The software cursor position DAT_00616840 / DAT_00616844 / DAT_00616848 (x, y, wheel
-//     accumulator) and the button bits DAT_00616850. While the object is active (flags bit 0)
-//     the position is driven by directInput deltas scaled by the surface width, not by
-//     GetCursorPos; GetCursorPos is only read when the object (re)activates.
-//   * The named cursors: up to 0x14 records from mouse.ini [Cursor] (DAT_00616740 count,
-//     DAT_00616744 array), the one in use (DAT_00616858), the "DEFAULT" alias (TString<32> at
-//     DAT_00616794) and the cursor shapes in the ShapeDB DAT_00616728 (g_MouseShapeDB). The
-//     cursor is drawn at the very end of FUN_0059e300 by FUN_0041f150.
+//   * The mouse object, constructed once. It owns the directInput interface, the SysMouse
+//     device, a flags byte, the buffered-data array and a std::list of input events that the
+//     per-frame poll fills and the message pump drains. The device is created once.
+//   * The software cursor position (x, y, wheel accumulator) and the button bits. While the
+//     object is active (flags bit 0) the position is driven by directInput deltas scaled by the
+//     surface width, not by GetCursorPos; GetCursorPos is only read when the object
+//     (re)activates.
+//   * The named cursors: up to 0x14 records from mouse.ini [Cursor], the one in use, the
+//     "DEFAULT" alias and the cursor shapes in the ShapeDB g_MouseShapeDB. The cursor is drawn
+//     at the very end of Win3DDrawAll by MouseFrameUpdate.
 //
-// Flags byte (+0x14):
-//   0x01 active (FUN_004201a0(1)) -- the device is polled and owns the cursor
-//   0x02 absolute axis mode (base captured at acquire); never set in the PE, branches kept
+// Flags byte:
+//   0x01 active (SetActive(true)) -- the device is polled and owns the cursor
+//   0x02 absolute axis mode (base captured at acquire); never set, branches kept
 //   0x04 acquired and the last read succeeded
 //   0x08 cooperative level set to DISCL_EXCLUSIVE | DISCL_FOREGROUND
 //   0x10 clamp the cursor to the surface instead of releasing the mouse when it leaves it
 //   0x20 the device needs Poll
-//   0x40 buffered mode (GetDeviceData into the +0x28 array)
+//   0x40 buffered mode (GetDeviceData into the buffer array)
 
-#include "Interface/EventHandler.h" // HUDCmdRecord (the event layout's first 0x1c bytes)
+#include "Interface/EventHandler.h"
 
 #include <stddef.h>
 
-// One queued input event (a 0x2c-byte list node minus the two links). The first 0x1c bytes are
-// exactly what FUN_00577680 copies into the key-map record DAT_0067c278.
+// One queued input event. Record is exactly what KeyMapRouteMouseEvent copies into the key-map
+// record.
 struct MouseEvent
 {
-    HUDCmdRecord Record;       // +0x00  Key +0x04 (-1 - button, -9 wheel), keyDown down,
-                                //        repeat repeat (always 0), doubleClick double click
-    unsigned char Move;        // +0x1c  a cursor-move event (FUN_0041f850)
-    unsigned ButtonIndex;       // +0x20  0..7 buttons, 8 wheel
+    // Key (-1 - button, -9 wheel), KeyDown, Repeat (always 0) and DoubleClick.
+    HUDCmdRecord Record;
+    unsigned char Move;        // a cursor-move event (QueueMoveEvent)
+    unsigned ButtonIndex;       // 0..7 buttons, 8 wheel
 };
 
-// FUN_0041e890 -- WM_MOUSEMOVE: with input focus (DAT_0061685c), make sure the device exists and
-// re-activate the object (FUN_004201a0(1) inlined): the cursor jumps to the OS pointer.
+// WM_MOUSEMOVE: with input focus, make sure the device exists and re-activate the object: the
+// cursor jumps to the OS pointer.
 void ClientInputOnMouseMove();
-// FUN_0041eac0 -- WM_SETFOCUS: the same, unconditionally, then DAT_0061685c = 1.
+// WM_SETFOCUS: the same, unconditionally, then input focus is set.
 void ClientInputOnFocusGained();
-// FUN_0041ecf0 -- WM_KILLFOCUS: deactivate (FUN_004201a0(0) inlined) and DAT_0061685c = 0.
+// WM_KILLFOCUS: deactivate and clear input focus.
 void ClientInputOnFocusLost();
 
-// FUN_00420350(bEnable, Width, Height, bFullscreen) -- called by FUN_004249c0 (device buffers
-// created) and FUN_00424c60 (WM_ACTIVATEAPP). Enable needs bFullscreen or the window to hold the
-// focus; bFullscreen becomes flags bit 0x10 (clamp instead of release). Width and Height are
-// not read.
+// Called when the device buffers are created and on WM_ACTIVATEAPP. enable needs fullscreen or
+// the window to hold the focus; fullscreen becomes flags bit 0x10 (clamp instead of release).
+// width and height are not read.
 void MouseSetEnabled(bool enable, int width, int height, bool fullscreen);
 
-// FUN_0041ef20 -- drain the event queue: move events post key-map command 5 (FUN_005763b0),
-// button / wheel events go through FUN_00577680, and an unclaimed left press reaches
-// FUN_0045a270(0x201, 0, 0). Called first in every message-pump loop.
+// Drain the event queue: move events post USER_MOVE through HUDPostCommand, button / wheel
+// events go through KeyMapRouteMouseEvent, and an unclaimed left press reaches
+// NNMainButtonOnUnclaimedMouse(WM_LBUTTONDOWN, 0, 0). Called first in every message-pump loop.
 void MouseDispatchEvents();
 
-// FUN_0041f150 -- the per-frame mouse update and cursor draw (gated by DAT_00616855): poll the
+// The per-frame mouse update and cursor draw (nothing until the cursors are loaded): poll the
 // device, move the cursor, queue move / button / wheel events, then draw the current cursor.
-// The last call of FUN_0059e300 (Win3DDrawAll) and of the NN_Error modal loop.
+// The last call of Win3DDrawAll and of the NN_Error modal loop.
 void MouseFrameUpdate();
 
-// FUN_0041e5c0 -- load the mouse.ini shapes (FUN_00425b30) and cursors (FUN_0041df30), set
-// DAT_00616855 and select "DEFAULT". Called by FUN_0059d5a0.
+// Load the mouse.ini shapes and cursors, mark the cursors loaded and select "DEFAULT".
 void MouseInitCursors();
-// FUN_0041e610 -- release the device and the directInput interface, free the cursors, clear the
-// shape DB and DAT_00616855. Called by FUN_0059d6d0.
+// Release the device and the directInput interface, free the cursors, clear the shape DB and
+// the loaded mark.
 void MouseShutdown();
 
-// FUN_0041dde0(Name, bSetDefault) -- select the cursor called Name ("DEFAULT" is the name stored
-// by the last bSetDefault call). With bSetDefault the name (or its absence) is stored first.
-// Returns retail's EAX, which no caller reads.
+// Select the cursor called name ("DEFAULT" is the name stored by the last setDefault call).
+// With setDefault the name (or its absence) is stored first.
 void MouseSetCursor(char const* name, bool setDefault);
 // Whether the cursor in use is "Arrow".
 bool MouseIsArrowCursor();
 
-// DAT_00616840 / DAT_00616844 / DAT_00616848.
+// The software cursor x, y and wheel accumulator; a null out pointer is skipped.
 void GetClientSoftwareCursor(int* outX, int* outY, int* outZ);
-// DAT_0061684c -- the wheel delta of the last FUN_0041f150; read by FUN_0059d140 (event 4).
+// The wheel delta of the last MouseFrameUpdate.
 int GetClientMouseWheel();
-// DAT_00616850 -- button bits (bit n = button n held), kept by FUN_0041fa10 / FUN_0041fd90.
+// Button bits (bit n = button n held), kept by the buffered and immediate reads.
 unsigned GetClientMouseButtons();
-// LAB_0041d970 -- perf option "mouse_speed": DAT_006107d0 = clamp(Value, 0, 1) * 1.75 + 0.25.
+// Perf option "mouse_speed": the axis multiplier = clamp(value, 0, 1) * 1.75 + 0.25.
 void ApplyMouseSpeedOption(float value);
 
-// DAT_006107dc / FUN_0041dd90 / FUN_0041dda0 -- the software-cursor draw latch.
+// The software-cursor draw latch.
 unsigned char GetClientMouseCursorDrawFlag();
 void SetClientMouseCursorDrawFlag(unsigned char value);

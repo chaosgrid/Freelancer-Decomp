@@ -21,7 +21,7 @@
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
 #include "Common/Fonts/IDsStrings.h"
-#include "Shading/Shading.h" // ITextureLibrary2 (FUN_0041c7e0 / FUN_0041c830)
+#include "Shading/Shading.h"
 #include "X86Math/X86Math.h"
 #include "Resources/StringIDs.h"
 
@@ -52,7 +52,7 @@ FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) con
 // Retail: 0x0041c770
 wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
 {
-    wchar_t text[0x400]; // local_800
+    wchar_t text[0x400];
     if (GetIDsStringWWithRawFallback(ids, text, 0x400) == 0)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: Failed to find string resource %d\n", g_MiscUtilCpp,
@@ -61,11 +61,11 @@ wchar_t const* MiscUtilLoadIDsCopy(wchar_t** out, unsigned ids)
     return MallocWstrcpy(out, text);
 }
 
+// Retail: 0x0041c7e0
 int MiscUtilLoadTextureLibrary(char const* file)
 {
-    // 0041c7e0. The out slot of TextureLib slot 5 is the local the prologue's PUSH ECX made; it
-    // is not initialised first, so a failing load hands back whatever slot 5 left there. The
-    // file system is not checked for null.
+    // As in the original, group is not initialised first, so a failing load hands back
+    // whatever LoadTextureGroup left there. The file system is not checked for null.
     IFileSystem* fileSystem = nullptr;
     DAEngineCreateFilesystem(file, &fileSystem, "UTF");
     int group;
@@ -74,24 +74,26 @@ int MiscUtilLoadTextureLibrary(char const* file)
     return group;
 }
 
+// Retail: 0x0041c830
 void MiscUtilReleaseTextureLibrary(int group)
 {
-    // 0041c830: TextureLib slot 7 (+0x1c), the result dropped.
+    // The result is dropped.
     DALib::g_TextureLib->GarbageCollect(group);
 }
 
+// Retail: 0x0041c850
 int MiscUtilLoadMaterialLibrary(char const* file)
 {
-    // 0041c850. The file system lands in the argument's own stack slot; the group local is -1
-    // before the load. Implementation 0 lets Common pick the file system. None of the results
-    // is checked.
+    // group is -1 before the load. A null implementation lets Common pick the file system. None
+    // of the results is checked.
     IFileSystem* fileSystem = nullptr;
     unsigned long group = 0xffffffff;
     DAEngineCreateFilesystem(file, &fileSystem, nullptr);
-    DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);            // slot 8 (+0x20)
-    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr, // slot 11 (+0x2c)
+    DALib::g_MaterialLib->LoadFromFileSystem(fileSystem, &group);
+    // The third argument is the bit pattern of 1.0f.
+    DALib::g_MaterialLib->ApplyVerifyGroup((int)group, nullptr,
                                          reinterpret_cast<void*>(0x3f800000));
-    DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f); // slot 12 (+0x30)
+    DALib::g_MaterialLib->ResolveTexturesGroup((int)group, 0.0f);
     DAEngineReleaseFilesystem(&fileSystem);
     return (int)group;
 }
@@ -136,7 +138,7 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
         {
             int const group = value / divisor;
             wchar_t text[64];
-            // u"%03d" 005d0ecc once a group has been written, u"%d" 005d0ec4 before.
+            // "%03d" once a group has been written, "%d" before.
             swprintf(text, 64, started ? L"%03d" : L"%d", group);
             wcscat(out, text);
             if (divisor > 1)
@@ -148,16 +150,17 @@ void FormatGroupedNumber(wchar_t* out, int value, int prefixIDs)
     } while (divisor > 0);
 }
 
+// Retail: 0x0041d440
 void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
 {
-    // 0041d440. End (the third argument) is never read: the copy is an unbounded wcscpy.
+    // end is never read: the copy is an unbounded wcscpy, as in the original.
     (void)end;
 
     FmtStr name1;
     FmtStr name2;
     wchar_t rebuilt[0x18];
-    // Retail does not initialise this local; on a miss GetName leaves it untouched and retail
-    // reads whatever the stack held. Null steers that case into the rebuild branch.
+    // The original leaves this local unset, so a miss in GetName reads whatever the stack held;
+    // here it starts null, which steers that case into the rebuild branch.
     wchar_t const* displayName = nullptr;
 
     Reputation::Vibe::GetName(repID, name1, name2, displayName);
@@ -234,7 +237,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                     break;
                 digits[digitCount] = next;
                 ++digitCount;
-                // The 63rd digit is stored but Source is not stepped past it.
+                // The 63rd digit is stored but source is not stepped past it.
                 if (digitCount >= 0x3f)
                     break;
                 next = source[1];
@@ -296,7 +299,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 Universe::GetSystem(val->Value);
             if (system == nullptr)
                 break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName()); // vtable +0xc
+            MiscUtilAppendIDs(&cursor, end, (unsigned)system->GetStridName());
             break;
         }
 
@@ -309,8 +312,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 Universe::GetBase(val->Value);
             if (base == nullptr)
                 break;
-            // Retail calls IBase vtable +0x8 (Common 0629fb90, returns strid_name at +0xc); the
-            // port's Universe::IBase is a plain record, so the field is read directly.
+            // Universe::IBase is a plain record, so StridName is read directly.
             MiscUtilAppendIDs(&cursor, end, (unsigned)base->StridName);
             break;
         }
@@ -356,7 +358,7 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 GoodList::FindByID(val->Value);
             if (good == nullptr)
                 break;
-            MiscUtilAppendIDs(&cursor, end, (unsigned)good->IDsName); // [+0x88]
+            MiscUtilAppendIDs(&cursor, end, (unsigned)good->IDsName);
             break;
         }
 
@@ -383,10 +385,10 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
             {
                 if (zone != nullptr)
                 {
-                    MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName()); // +0x84
+                    MiscUtilAppendIDs(&cursor, end, (unsigned)zone->GetName());
                     break;
                 }
-                // No zone -- a grid cell id: ids 0x331b, ids 1, column, row.
+                // No zone -- a grid cell id: IDS_SECTOR_PREFIX, IDS_BLANK, column, row.
                 if (zoneID > 0x3f)
                     break;
                 MiscUtilAppendIDs(&cursor, end, IDS_SECTOR_PREFIX);
@@ -403,8 +405,6 @@ int FmtStr::Sprintf(wchar_t* dest, int destChars) const
                 MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + offset + 0x50fa1);
                 break;
             }
-            // Retail builds the inlined append's FDUMP severity with FUN_00411c50(0x10000, 2),
-            // the same 0x100002 every other warning passes.
             if (zoneID > 0x3f)
                 break;
             MiscUtilAppendIDs(&cursor, end, (unsigned)(variant * 200) + 0x50fa0);
@@ -474,7 +474,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
         if (scripts == nullptr)
             return created;
 
-        // The scripts through a fresh file system, which retail does not test.
+        // The scripts through a fresh file system, which is not tested, as in the original.
         IFileSystem* filesys = nullptr;
         DAEngineCreateFilesystem(file, &filesys, nullptr);
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
@@ -516,8 +516,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
         scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(filesys)));
     DAEngineReleaseFilesystem(&filesys);
 
-    // The entries are appended to Entries, the file's own first, or each released
-    // (FUN_0041b030).
+    // The entries are appended to entries, the file's own first, or each released.
     if (entries != nullptr)
     {
         entries->push_back(fileEntry);
@@ -534,8 +533,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* file, IFileSystem* /*Data*/
 // Variables local to this file.
 namespace
 {
-    // DAT_00616720 -- this file's 3DMathEngine, acquired (FUN_005b73e0) by FUN_0041c8d0 on first
-    // use.
+    // This file's 3DMathEngine, acquired by MiscUtilSphereInView on first use.
     CI3DMathEngine* g_MiscUtilMath = nullptr;
 } // namespace
 

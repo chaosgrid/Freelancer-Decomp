@@ -1,12 +1,12 @@
 // The client ICliObj companions and their factory: one typed class for every retail
 // Archetype::Cli* class, built per archetype by CCliObjFactoryArchetype.
 //
-// The classes are CliSolar, CliShip, CliAsteroid, CliDynamicAsteroid, CliEQEngine, Shield,
-// ShieldGenerator, Thruster, Launcher, Gun, Light, Tractor, AttachedFX, InternalFX, RepairDroid,
-// TradeLane, CliProj and CliMunition; their member functions are in CliArch.cpp and the
-// type-to-class table is documented on CCliObjFactoryArchetype::Create. Types with no class of their own
-// get the bare CliRoot. Common.dll only sees ICliObjFactory (src/include/Common/ICliObjFactory.h);
-// nothing here is exported from any DLL.
+// There is one class per companion kind: solar, ship, asteroid, dynamic asteroid, engine,
+// shield, shield generator, thruster, launcher, gun, light, tractor, attached FX, internal FX,
+// repair droid, trade lane, projectile and munition; their member functions are in CliArch.cpp
+// and the type-to-class table is in CCliObjFactoryArchetype::Create. Types with no class of their
+// own get a bare CCliObjArchetype. Common.dll only sees ICliObjFactory
+// (src/include/Common/ICliObjFactory.h); nothing here is exported from any DLL.
 //
 // Retail: freelancer.exe, Client\cmn\CliArch.cpp.
 
@@ -20,45 +20,41 @@
 
 #include <cstddef>
 
-// Retail exe DAT_006164a0 / FUN_0040ca50 is the factory; the bare CliRoot (0x54 bytes) is
-// FUN_004068d0 and the LOD list at +0x04 is FUN_004023f0. See docs/re/common_archetype.md.
-
 struct EffectArch; // VisEffectArch.h
 struct EquipDescVector; // EquipDesc.h
 
 namespace Archetype
 {
-    // FUN_0040d830 insert-at-end for a material path list (stride 8).
+    // Insert-at-end for a material path list.
     void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
                               unsigned arg);
 
-    // The companion (ICliObj) fields and methods other client code reads by raw offset in
-    // retail: +0x10 the envmap material name (CacheString), +0x20 the material path list, and
-    // FUN_00406cd0, the explicit-parameter LOD recompute.
+    // The companion (ICliObj) fields and methods other client code reads: the envmap material
+    // name (CacheString), the material path list, and the explicit-parameter LOD recompute.
     char const* CliObjEnvmapMaterial(ICliObj* companion);
     CliVc6Vector<CliMaterialPathPair> const* CliObjMaterialPaths(ICliObj* companion);
-    // A solar archetype's companion (CliSolar) +0x60: its shape_name text. Companion must be a
-    // CliSolar (retail reads the offset without a type test).
+    // A solar archetype's companion's shape_name text. The companion must be a
+    // CCliSolarArchetype; there is no type test.
     char const* CliSolarShapeName(ICliObj* companion);
     void CliObjRecomputeLODPickExplicit(ICliObj* companion, long engineIndex,
                                         float const* blendSource, bool solarOrShip);
     // Recompute the companion's m_LODPick from its bound archetype (kept as is
-    // while that archetype is not loaded). Thiscall on the companion in retail.
+    // while that archetype is not loaded).
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource);
 
-    // Distance / FX record at +0x44 (stride 0x24). EffectArch id list + live instances.
-    // Layout from FUN_00555810 / 00555860 / 005559c0 (not StarSys code).
-    // +0x04/+0x14 are VC6 vector cookies (FUN_00406dc0 surface_hit_effects pushes into +0x04).
+    // A distance-banded hit-effect record: the distance threshold, the EffectArch id list and
+    // the live instances. +0x04/+0x14 are VC6 vector cookies (surface_hit_effects pushes into
+    // the +0x04 list).
     struct CliDistanceRecord
     {
         float DistanceThreshold; // +0x00
     private:
         unsigned char m_EffectIDCookie; // +0x04
         unsigned char m_EffectIDPad[3];
-        unsigned* m_EffectIDBegin; // +0x08  CreateID keys → FUN_0040f080
+        unsigned* m_EffectIDBegin; // +0x08  CreateID keys for FindEffectArch
         unsigned* m_EffectIDEnd;   // +0x0C
         unsigned* m_EffectIDCap;   // +0x10
-        unsigned char m_LiveCookie; // +0x14  IDPMsgHandler this for live vector
+        unsigned char m_LiveCookie; // +0x14
         unsigned char m_LivePad[3];
         EffectArch** m_LiveBegin; // +0x18  EffectArch*
         EffectArch** m_LiveEnd;   // +0x1C
@@ -74,7 +70,7 @@ namespace Archetype
 
         // Copy-constructs a record in raw storage at dst.
         static void CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src);
-        // Appends EffectID to the id vector (doubling the buffer when full); nothing for a null
+        // Appends effectID to the id vector (doubling the buffer when full); nothing for a null
         // record.
         static void PushEffectID(CliDistanceRecord* record, unsigned effectID);
         // Frees both buffers and nulls the six pointers; the live EffectArch references are
@@ -83,15 +79,14 @@ namespace Archetype
 
         // Random pick from the live EffectArch* vector.
         EffectArch* Activate();
-        // FUN_005559c0 — Release every live EffectArch* and reset end = begin (also inlined
-        // in FUN_00555860).
+        // Release every live EffectArch* and reset end = begin.
         void ClearLiveEffects();
-        // Rebuild the live list from the EffectId keys.
+        // Rebuild the live list from the effect id keys.
         void Apply(unsigned arg);
-        // Free the Live (+0x18) then the EffectId (+0x08) buffers.
+        // Free the live (+0x18) then the effect id (+0x08) buffers.
         void DestroyBuffers();
-        // FUN_0040e0a0 — retail's operator=: threshold, the id vector (skipped only on
-        // self-assignment), then the live vector. Cookies are not copied.
+        // The record's operator=: threshold, the id vector (skipped only on self-assignment),
+        // then the live vector. Cookies are not copied.
         void Assign(CliDistanceRecord const* src);
     };
 
@@ -104,8 +99,9 @@ namespace Archetype
     static_assert(offsetof(CliDistanceRecord, m_LiveCookie) == 0x14, "live vector header +0x14");
     };
 
-    // Retail default case FUN_0040ca50: operator_new(0x54) + FUN_004068d0.
-    // Layout +0x1C…+0x50: see the CliRoot table in docs/re/freelancer_cliobj.md.
+    // The base companion: material library paths, LOD list, envmap material, surface hit
+    // effects and the bound archetype. Types without a class of their own get it bare.
+    // Retail: freelancer.exe, class Archetype::CliRoot.
     class CCliObjArchetype : public ICliObj
     {
     public:
@@ -126,13 +122,13 @@ namespace Archetype
         void LoadHitEffects(unsigned arg) override;
         void ReleaseHitEffects() override;
 
-        // FUN_00407310 — public non-virtual thunk into FUN_00407100.
+        // Public non-virtual entry into BuildMaterialCache.
         bool PreloadMaterials(bool applyNow) { return BuildMaterialCache(applyNow); }
 
-        // Not a vtable slot; distance-threshold pick into record payload.
+        // Non-virtual; a random live effect of the record the distance falls into.
         EffectArch* PickDistanceRecord(float distance);
 
-        // Recompute m_LODPick from m_BoundRoot; keeps stale value if !is_loaded.
+        // Recompute m_LODPick from m_BoundRoot; keeps the stale value while it is not loaded.
         void RecomputeLODPick(float const* blendSource);
         // Same with caller-supplied engine index / flag (no Root lookup).
         void RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
@@ -145,10 +141,10 @@ namespace Archetype
 
     protected:
         FLODNode* m_LODHead;
-        float m_DistanceRender;           // +0x08 default -1
+        float m_DistanceRender;           // default -1
 
     private:
-        float m_LODPick;                  // +0x0C default -1
+        float m_LODPick;                  // default -1
         CacheString m_EnvmapMaterial;
 
     protected:
@@ -164,17 +160,17 @@ namespace Archetype
     protected:
         unsigned char m_StateFlags;
 
-        // CliRoot::operator= (compiler-generated): +0x04..+0x1C copied raw
-        // (m_LODHead shallow), the three vectors assigned, the +0x50 flag bits and then the
-        // whole +0x50 dword. Every derived Inherit (slot 7) runs it, inlined or called.
+        // The original's compiler-generated operator=: the scalar members copied raw
+        // (m_LODHead shallow), the three vectors assigned, then the dword holding m_StateFlags.
+        // Every Inherit runs it.
         void AssignRootMembers(CCliObjArchetype const* src);
-        bool BuildMaterialCache(bool applyNow); // FUN_00407100
+        bool BuildMaterialCache(bool applyNow);
         void PushResolvedEntry(CliMaterialEntry* entry);
         void FreeVectorBuffers();
     };
 
-    // Retail CliShip — operator_new(0x88), cockpit CacheString at +0x60.
-    // Retail size 0x88 (port 0x84).
+    // The ship companion: bay door sounds, cockpit ini, pilot mesh and the camera block.
+    // Retail: freelancer.exe, class Archetype::CliShip.
     class CCliShipArchetype : public CCliObjArchetype
     {
     public:
@@ -184,59 +180,58 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        // Retail has a dword at +0x54 that its ctor leaves uninitialised and only the member-wise
-        // copy in Inherit (00407b67) touches; the port leaves it out, so the members below sit 4
-        // lower than in retail.
-        IDString BayDoorsOpenSnd;   // +0x54 (retail +0x58) bay_doors_open_snd
-        IDString BayDoorsCloseSnd;  // +0x58 (retail +0x5C) bay_doors_close_snd
-        CacheString CockpitINI;      // +0x5C (retail +0x60) shiparch cockpit = …
-        IDString PilotMesh;         // +0x60 (retail +0x64) pilot_mesh
+        // The original has a dword before BayDoorsOpenSnd that its constructor leaves unset and
+        // only Inherit copies; nothing reads it.
+        IDString BayDoorsOpenSnd;   // bay_doors_open_snd
+        IDString BayDoorsCloseSnd;  // bay_doors_close_snd
+        CacheString CockpitINI;      // shiparch cockpit = …
+        IDString PilotMesh;         // pilot_mesh
         float CameraOffsetX;
         float CameraOffsetY;
         float CamAngularAccel;
         float CamAngularSlerp;
-        float CamHorizontalTurnAngle;   // +0x74 (retail +0x78) camera_horizontal_turn_angle (radians)
-        float CamVerticalTurnUpAngle;   // +0x78 (retail +0x7C) camera_vertical_turn_up_angle
-        float CamVerticalTurnDownAngle; // +0x7C (retail +0x80) camera_vertical_turn_down_angle
+        float CamHorizontalTurnAngle;   // camera_horizontal_turn_angle (radians)
+        float CamVerticalTurnUpAngle;   // camera_vertical_turn_up_angle
+        float CamVerticalTurnDownAngle; // camera_vertical_turn_down_angle
         float CamTurnLookAhead;
     };
 
-    // Retail case 2: operator_new(0x88), FUN_004068d0, PTR_FUN_005c7908.
-    // Two ID_String clears at +0x54/+0x58 (not init_docking_points).
-    // Inline texture at +0x5C length / +0x60 32-byte "DEFAULT_TEXTURE".
+    // The solar companion: door sounds, the inline shape name (default "DEFAULT_TEXTURE"),
+    // infocard and animated_textures.
+    // Retail: freelancer.exe, class Archetype::CliSolar.
     class CCliSolarArchetype : public CCliObjArchetype
     {
     public:
         CCliSolarArchetype();
 
         bool Read(INIReader* reader) override;
-        void Redefine(ICliObj* donor) override;   // FUN_0040a0e0
+        void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        // +0x54 open_sound / +0x58 close_sound, read raw by the solar notify FUN_005478f0.
+        // open_sound / close_sound, read by the solar notify.
         IDString const* DoorSound(bool open) const
         {
             return open ? &m_OpenSound : &m_CloseSound;
         }
 
-        // +0x60 shape_name (default "DEFAULT_TEXTURE"), read raw by the nav map.
+        // shape_name (default "DEFAULT_TEXTURE"), read by the nav map.
         char const* ShapeName() const
         {
             return m_ShapeNameText;
         }
 
     private:
-        IDString m_OpenSound;        // +0x54 open_sound
-        IDString m_CloseSound;       // +0x58 close_sound
+        IDString m_OpenSound;        // open_sound
+        IDString m_CloseSound;       // close_sound
         unsigned m_ShapeNameLen;
-        char m_ShapeNameText[32];     // +0x60 shape_name
-        unsigned m_IDsInfo;           // +0x80 infocard_ids / ids_info
-        unsigned char m_AnimatedTextures; // +0x84 animated_textures
+        char m_ShapeNameText[32];     // shape_name
+        unsigned m_IDsInfo;           // infocard_ids / ids_info
+        unsigned char m_AnimatedTextures; // animated_textures
     };
 
-    // Retail Archetype::CliProj (RTTI .?AUCliProj@Archetype@@, vtable 005c79a8), sizeof 0x60.
-    // Factory types 0x20 (Mine) / 0x21 (CounterMeasure) at 0040cc44 / 0040cc92, and the
-    // base of CliMunition. Slots: Read 00407e60, Redefine 00407f00, Inherit 00407fc0.
+    // The projectile companion of mines and countermeasures, and the base of
+    // CCliMunitionArchetype.
+    // Retail: freelancer.exe, class Archetype::CliProj.
     class CCliProjArchetype : public CCliObjArchetype
     {
     public:
@@ -251,13 +246,13 @@ namespace Archetype
         IDString const& GetOneShotSound() const { return m_OneShotSound; }
 
     protected:
-        float m_ConstEffectDelay;     // +0x54 (ctor stores dword 0)
+        float m_ConstEffectDelay;     // ctor stores 0
         IDString m_ConstEffect;
         IDString m_OneShotSound;
     };
 
-    // Retail Archetype::CliEQAttachedFX (vtable 005c7fe0), sizeof 0x5C, factory type 0x17 at
-    // 0040cfda. Slots: Read 0040b6d0, Redefine 0040b740, Inherit 0040b7f0.
+    // The attached-FX companion: particles and use_throttle.
+    // Retail: freelancer.exe, class Archetype::CliEQAttachedFX.
     class CCliEQAttachedFXArchetype : public CCliObjArchetype
     {
     public:
@@ -271,21 +266,21 @@ namespace Archetype
         bool IsThrottleUsed() const { return m_UseThrottle; }
 
     private:
-        IDString m_Particles;         // +0x54 "particles"
-        bool m_UseThrottle;           // +0x58 "use_throttle"
+        IDString m_Particles;         // "particles"
+        bool m_UseThrottle;           // "use_throttle"
     };
 
-    // Retail Archetype::CliAsteroid (vtable 005c7a3c), sizeof 0x54, factory type 4 at 0040ccc2.
-    // Read 00408ac0 only forwards to FUN_00406dc0 (the base parser, so no override);
-    // Inherit 00408ae0 is CliRoot::operator= without the base Inherit's FUN_00402500 step.
+    // The asteroid companion. Its Read only forwards to the base parser (so no override);
+    // Inherit is the root assignment without the base Inherit's deep LOD copy.
+    // Retail: freelancer.exe, class Archetype::CliAsteroid.
     class CCliAsteroidArchetype : public CCliObjArchetype
     {
     public:
         void Inherit(ICliObj* donor) override;
     };
 
-    // Retail Archetype::CliDynamicAsteroid (vtable 005c7a78), sizeof 0x5C, factory type 5 at
-    // 0040ccf8. Slots: Read 00408cd0, Inherit 00408d20 (Redefine is the base 00407050).
+    // The dynamic asteroid companion: particle_effect. Redefine is the base one.
+    // Retail: freelancer.exe, class Archetype::CliDynamicAsteroid.
     class CCliDynamicAsteroidArchetype : public CCliObjArchetype
     {
     public:
@@ -298,12 +293,12 @@ namespace Archetype
         bool HasParticleEffect() const { return m_HasParticleEffect; }
 
     private:
-        IDString m_ParticleEffect;   // +0x54 "particle_effect"
-        bool m_HasParticleEffect;     // +0x58 set with it
+        IDString m_ParticleEffect;   // "particle_effect"
+        bool m_HasParticleEffect;     // set with it
     };
 
-    // Retail Archetype::CliEQTractor (vtable 005c7f78), sizeof 0x60, factory type 0x16 at
-    // 0040cf7c. Slots: Read 0040b320, Redefine 0040b3f0, Inherit 0040b4c0.
+    // The tractor companion: beam color, operating effect and completion sound.
+    // Retail: freelancer.exe, class Archetype::CliEQTractor.
     class CCliTractorArchetype : public CCliObjArchetype
     {
     public:
@@ -317,14 +312,14 @@ namespace Archetype
         IDString const& GetCompleteSound() const { return m_CompleteSound; }
 
     private:
-        unsigned char m_Color[3];     // +0x54 "color" (bytes via ftol), ctor 0xff each
-        IDString m_OperatingEffect;   // +0x58 "operating_effect"
-        IDString m_CompleteSound;     // +0x5c "tractor_complete_snd"
+        unsigned char m_Color[3];     // "color" (truncated to bytes), ctor 0xff each
+        IDString m_OperatingEffect;   // "operating_effect"
+        IDString m_CompleteSound;     // "tractor_complete_snd"
     };
 
-    // Retail Archetype::CliEQThruster (vtable 005c7d98), sizeof 0x5C, factory type 0xF at
-    // 0040cf27. Slots: Read 0040a060, Redefine 0040a0e0 (shared with CliSolar),
-    // Inherit 0040a190.
+    // The thruster companion: particles and hp_particles. In the original its Redefine is
+    // shared with CCliSolarArchetype.
+    // Retail: freelancer.exe, class Archetype::CliEQThruster.
     class CCliEQThrusterArchetype : public CCliObjArchetype
     {
     public:
@@ -338,12 +333,12 @@ namespace Archetype
         CacheString const& GetHPParticles() const { return m_HPParticles; }
 
     private:
-        IDString m_Particles;        // +0x54 "particles"
-        CacheString m_HPParticles;    // +0x58 "hp_particles"
+        IDString m_Particles;        // "particles"
+        CacheString m_HPParticles;    // "hp_particles"
     };
 
-    // Retail Archetype::CliEQInternalFX (vtable 005c802c), sizeof 0x64, factory type 0x18 at
-    // 0040d029. Slots: Read 0040b9f0, Redefine 0040bab0, Inherit 0040bb90.
+    // The internal-FX companion: use sound and its sound cones.
+    // Retail: freelancer.exe, class Archetype::CliEQInternalFX.
     class CCliInternalFXArchetype : public CCliObjArchetype
     {
     public:
@@ -356,15 +351,15 @@ namespace Archetype
         IDString const& GetUseSound() const { return m_UseSound; }
 
     private:
-        IDString m_UseSound;             // +0x54 "use_sound"
-        float m_InsideSoundCone;           // +0x58 "inside_sound_cone", ctor 360
-        float m_OutsideSoundCone;          // +0x5c "outside_sound_cone", ctor 360
-        float m_OutsideConeAttenuation;    // +0x60 "outside_cone_attenuation", ctor 0
+        IDString m_UseSound;             // "use_sound"
+        float m_InsideSoundCone;           // "inside_sound_cone", ctor 360
+        float m_OutsideSoundCone;          // "outside_sound_cone", ctor 360
+        float m_OutsideConeAttenuation;    // "outside_cone_attenuation", ctor 0
     };
 
-    // Retail Archetype::CliEQLight (vtable 005c7eb8), sizeof 0x98, factory type 0x15 at
-    // 0040cef8 (ctor FUN_0040a9e0). Slots: Read 0040ab30, Redefine 0040ae70, Inherit
-    // 0040b0a0. FlashLight.cpp reads the fields by these offsets.
+    // The light companion: colors, bulb and glow sizes, blinking and flare cone.
+    // FlashLight.cpp reads the fields.
+    // Retail: freelancer.exe, class Archetype::CliEQLight.
     class CCliEQLightArchetype : public CCliObjArchetype
     {
     public:
@@ -374,22 +369,21 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        ColorRGB Color;         // +0x54 "color" / 255
-        ColorRGB GlowColor;      // +0x60 "glow_color" / 255 (seeded by color while all zero)
-        ColorRGB MinColor;       // +0x6c "min_color" / 255
-        float BulbSize;          // +0x78 "bulb_size", ctor 1
-        float GlowSize;          // +0x7c "glow_size", ctor 1
-        float AvgDelay;          // +0x80 "avg_delay", ctor 0
-        float BlinkDuration;     // +0x84 "blink_duration", ctor 0.3
-        float Intensity;         // +0x88 "intensity", ctor 0
-        float FlareConeCos[2];   // +0x8c cos(value 1), +0x90 cos(value 0); ctor -1, -1
-        float LightsourceCone;   // +0x94 "lightsource_cone", ctor 180
+        ColorRGB Color;         // "color" / 255
+        ColorRGB GlowColor;      // "glow_color" / 255 (seeded by color while all zero)
+        ColorRGB MinColor;       // "min_color" / 255
+        float BulbSize;          // "bulb_size", ctor 1
+        float GlowSize;          // "glow_size", ctor 1
+        float AvgDelay;          // "avg_delay", ctor 0
+        float BlinkDuration;     // "blink_duration", ctor 0.3
+        float Intensity;         // "intensity", ctor 0
+        float FlareConeCos[2];   // "flare_cone": cos(value 1), cos(value 0); ctor -1, -1
+        float LightsourceCone;   // "lightsource_cone", ctor 180
     };
 
-    // Retail Archetype::CliMunition : CliProj (vtable 005c8420), sizeof 0x84, factory type
-    // 0x1F at 0040cbbd. Slots: Read 004083a0, Redefine 004084b0, Inherit 00408520,
-    // Load 004081c0, destructor 0040d1e0, Slot11 004089a0.
-    // Hit-effect CreateID list at +0x64; live EffectArch* at +0x74.
+    // The munition companion: the projectile keys, HP_trail_parent, the munition_hit_effect
+    // CreateID list and the live EffectArch* built from it.
+    // Retail: freelancer.exe, class Archetype::CliMunition.
     class CCliMunitionArchetype : public CCliProjArchetype
     {
     public:
@@ -417,19 +411,18 @@ namespace Archetype
         CliVc6Vector<EffectArch*> m_LiveEffects;
     };
 
-    // Retail Archetype::CliEQShield (vtable 005c83e4), sizeof 0x54, factory type 0xD at
-    // 0040cd7c (FUN_004068d0, then the vptr). Every slot is CliRoot's except slot 10
-    // (005c840c), which is 00401e90 -- a bare RET: a shield companion never realizes its
-    // resolved materials nor unloads engine components the way FUN_00407320 does.
+    // The shield companion: the base companion with an empty RealizeMaterials, so it never
+    // realizes its resolved materials nor hooks up engine components the way the base does.
+    // Retail: freelancer.exe, class Archetype::CliEQShield.
     class CCliEQShieldArchetype : public CCliObjArchetype
     {
     public:
         void RealizeMaterials() override;
     };
 
-    // Retail Archetype::CliEQRepairDroid (vtable 005c83a8), sizeof 0x58, factory type 0x19 at
-    // 0040d0ab. Slots: Read 0040c810, Redefine 00409bd0 (shared with
-    // CliEQShieldGenerator), Inherit 0040c860.
+    // The repair droid companion: active_effect. In the original its Redefine is shared with
+    // CCliShieldGeneratorArchetype.
+    // Retail: freelancer.exe, class Archetype::CliEQRepairDroid.
     class CCliRepairDroidArchetype : public CCliObjArchetype
     {
     public:
@@ -442,13 +435,12 @@ namespace Archetype
         IDString const& GetActiveEffect() const { return m_ActiveEffect; }
 
     private:
-        IDString m_ActiveEffect;     // +0x54 "active_effect"
+        IDString m_ActiveEffect;     // "active_effect"
     };
 
-    // Retail Archetype::CliEQShieldGenerator (vtable 005c7cfc), sizeof 0x70, factory type 0xE
-    // at 0040cdba. Slots: Read 004098b0, Redefine 00409bd0, Inherit 00409c80,
-    // destructor 004097a0, Slot12 00409fb0, Slot13 0040a010. The +0x60 vector holds
-    // the same 0x24-byte records as CliRoot's surface_hit_effects list at +0x40.
+    // The shield generator companion: collapse and rebuild effects, and shield_hit_effects,
+    // held in the same distance records as the base's surface_hit_effects.
+    // Retail: freelancer.exe, class Archetype::CliEQShieldGenerator.
     class CCliShieldGeneratorArchetype : public CCliObjArchetype
     {
     public:
@@ -461,8 +453,7 @@ namespace Archetype
         void LoadHitEffects(unsigned arg) override;
         void ReleaseHitEffects() override;
 
-        // FUN_00409f10 -- not a vtable slot; the shield-hit twin of PickDistanceRecord over
-        // the +0x60 list. Retail callers 0x0052e81a / 0x0052e96a.
+        // Non-virtual; the shield-hit twin of PickDistanceRecord over m_ShieldHitEffects.
         EffectArch* PickShieldHitEffect(float distance);
 
         IDString const& GetCollapseParticle() const { return m_CollapseParticle; }
@@ -470,15 +461,15 @@ namespace Archetype
         IDString const& GetRebuiltSound() const { return m_RebuiltSound; }
 
     private:
-        IDString m_CollapseParticle;                       // +0x54 "shield_collapse_particle"
-        IDString m_CollapseSound;                           // +0x58 "shield_collapse_sound"
-        IDString m_RebuiltSound;                            // +0x5c "shield_rebuilt_sound"
-        CliVc6Vector<CliDistanceRecord> m_ShieldHitEffects; // +0x60 "shield_hit_effects"
+        IDString m_CollapseParticle;                       // "shield_collapse_particle"
+        IDString m_CollapseSound;                           // "shield_collapse_sound"
+        IDString m_RebuiltSound;                            // "shield_rebuilt_sound"
+        CliVc6Vector<CliDistanceRecord> m_ShieldHitEffects; // "shield_hit_effects"
     };
 
-    // Retail Archetype::CliEQLauncher (vtable 005c7df0), sizeof 0x84, factory types 0x12 / 0x13
-    // (MineDropper / CounterMeasureDropper) at 0040ce88. Slots: Read 0040a4d0, Redefine
-    // 0040a5e0, Inherit 0040a720, Load 0040a3b0.
+    // The launcher companion of mine and countermeasure droppers, and the base of
+    // CCliGunArchetype: muzzle flash, light animation and dry-fire sound.
+    // Retail: freelancer.exe, class Archetype::CliEQLauncher.
     class CCliLauncherArchetype : public CCliObjArchetype
     {
     public:
@@ -489,24 +480,23 @@ namespace Archetype
         void Inherit(ICliObj* donor) override;
         unsigned long Load(int loadMode) override;
 
-        IDString FlashParticle;     // +0x54 "flash_particle_name"
-        float FlashRadius;           // +0x58 "flash_radius", ctor 4.0
+        IDString FlashParticle;     // "flash_particle_name"
+        float FlashRadius;           // "flash_radius", ctor 4.0
 
         unsigned LightAnimLength;
 
-        char LightAnim[0x20];       // +0x60 "light_anim", at most 0x1f chars + NUL
-        IDString DryFireSound;      // +0x80 "dry_fire_sound"
+        char LightAnim[0x20];       // "light_anim", at most 0x1f chars + NUL
+        IDString DryFireSound;      // "dry_fire_sound"
 
     protected:
-        // The fixed-string assign retail inlines at 0040a524, 0040a6b7 and 0040a7e7: a null
-        // source empties it; otherwise strlen clamped to 0x1f, copied, NUL-terminated, and the
-        // length stored at +0x5c.
+        // The fixed-string assign of LightAnim: a null source empties it; otherwise strlen
+        // clamped to 0x1f, copied, NUL-terminated, and the length stored in LightAnimLength.
         void AssignLightAnim(char const* text);
     };
 
-    // Retail Archetype::CliEQGun : CliEQLauncher (vtable 005c7e6c), sizeof 0x88, factory type
-    // 0x11 at 0040ce1a. Slots: Read 0040a850 (chains to 0040a4d0 first), Redefine
-    // 0040a5e0 and Load 0040a3b0 inherited, Inherit 0040a8a0.
+    // The gun companion: the launcher plus turret_sound. Read chains to the launcher's first;
+    // Redefine and Load are the launcher's.
+    // Retail: freelancer.exe, class Archetype::CliEQGun.
     class CCliGunArchetype : public CCliLauncherArchetype
     {
     public:
@@ -518,12 +508,12 @@ namespace Archetype
         IDString const& GetTurretSound() const { return m_TurretSound; }
 
     private:
-        IDString m_TurretSound;      // +0x84 "turret_sound"
+        IDString m_TurretSound;      // "turret_sound"
     };
 
-    // Retail Archetype::CliEQEngine (vtable 005c7ac4), sizeof 0xAC, factory type 0xC at
-    // 0040cd4d (ctor FUN_00408f20). Slots: Read 00408ff0, Redefine 004093e0, Inherit
-    // 004094e0.
+    // The engine companion: sound cones, rumble, character and cruise sounds with their
+    // ranges, and the flame, trail and cruise-disrupt effects.
+    // Retail: freelancer.exe, class Archetype::CliEQEngine.
     class CCliEngineArchetype : public CCliObjArchetype
     {
     public:
@@ -550,8 +540,8 @@ namespace Archetype
         static IDString CCliEngineArchetype::* const SOUND_CUES[];
 
     private:
-        unsigned m_InsideSoundCone;        // +0x54 get_value_int, ctor 0
-        unsigned m_OutsideSoundCone;        // +0x58 get_value_int, ctor 0x168
+        unsigned m_InsideSoundCone;        // GetValueInt, ctor 0
+        unsigned m_OutsideSoundCone;        // GetValueInt, ctor 0x168
         float m_OutsideConeAttenuation;
         IDString m_RumbleSound;
         int m_RumblePitchRange[2];
@@ -571,10 +561,9 @@ namespace Archetype
         IDString m_CruiseDisruptEffect;
     };
 
-    // Retail Archetype::CliEQTradeLane (vtable 005c8074), sizeof 0xC8, factory type 0x1D at
-    // 0040d083 (ctor FUN_0040bd90). Slots: Read 0040be90, Redefine 0040c290, Inherit
-    // 0040c4d0. Non-virtual: FUN_0040c690 (effect AddRef, caller 0x00516cb0) and FUN_0040c7d0
-    // (effect Release, caller 0x00516be4).
+    // The trade lane companion: player and ship effect ids, ring effects, timings and spin,
+    // and the five effects resolved while the lane holds a reference.
+    // Retail: freelancer.exe, class Archetype::CliEQTradeLane.
     class CCliTradeLaneArchetype : public CCliObjArchetype
     {
     public:
@@ -584,35 +573,35 @@ namespace Archetype
         void Redefine(ICliObj* donor) override;
         void Inherit(ICliObj* donor) override;
 
-        void AddEffectRef();          // FUN_0040c690
-        int ReleaseEffectRef();       // FUN_0040c7d0
+        void AddEffectRef();
+        int ReleaseEffectRef();
 
 
-        IDString PlayerEnter;        // +0x54 "tl_player_enter"
-        IDString PlayerTravel;       // +0x58 "tl_player_travel"
-        IDString PlayerSplash;       // +0x5c "tl_player_splash"
-        IDString PlayerExit;         // +0x60 "tl_player_exit"
-        IDString PlayerDisrupt;      // +0x64 "tl_player_disrupt"
-        IDString ShipEnter;          // +0x68 "tl_ship_enter"
-        IDString ShipTravel;         // +0x6c "tl_ship_travel"
-        IDString ShipSplash;         // +0x70 "tl_ship_splash"
-        IDString ShipExit;           // +0x74 "tl_ship_exit"
-        IDString ShipDisrupt;        // +0x78 "tl_ship_disrupt"
-        IDString RingActive;         // +0x7c "tl_ring_active"
-        IDString RingShield;         // +0x80 "tl_ring_shield"
-        IDString RingTube;           // +0x84 "tl_ring_tube"
-        IDString RingActiveStart;    // +0x88 "tl_ring_active_start"
-        IDString RingActiveLoop;     // +0x8c "tl_ring_active_loop"
-        IDString RingActiveEnd;      // +0x90 "tl_ring_active_end"
-        float SecsBeforeEnter;        // +0x94 ctor 1
-        float SecsBeforeExit;         // +0x98 ctor 1
-        float SecsBeforeSplash;       // +0x9c ctor 1
-        float ActivationStart;        // +0xa0 ctor 600
-        float ActivationEnd;          // +0xa4 ctor 300
-        float SpinAccel;              // +0xa8 ctor 25
-        float SpinMax;                // +0xac ctor 50
-        int EffectRefCount;           // +0xb0 ctor 0
-        EffectArch* Effects[5];      // +0xb4 player effect, else the ship one (0040c690)
+        IDString PlayerEnter;        // "tl_player_enter"
+        IDString PlayerTravel;       // "tl_player_travel"
+        IDString PlayerSplash;       // "tl_player_splash"
+        IDString PlayerExit;         // "tl_player_exit"
+        IDString PlayerDisrupt;      // "tl_player_disrupt"
+        IDString ShipEnter;          // "tl_ship_enter"
+        IDString ShipTravel;         // "tl_ship_travel"
+        IDString ShipSplash;         // "tl_ship_splash"
+        IDString ShipExit;           // "tl_ship_exit"
+        IDString ShipDisrupt;        // "tl_ship_disrupt"
+        IDString RingActive;         // "tl_ring_active"
+        IDString RingShield;         // "tl_ring_shield"
+        IDString RingTube;           // "tl_ring_tube"
+        IDString RingActiveStart;    // "tl_ring_active_start"
+        IDString RingActiveLoop;     // "tl_ring_active_loop"
+        IDString RingActiveEnd;      // "tl_ring_active_end"
+        float SecsBeforeEnter;        // ctor 1
+        float SecsBeforeExit;         // ctor 1
+        float SecsBeforeSplash;       // ctor 1
+        float ActivationStart;        // ctor 600
+        float ActivationEnd;          // ctor 300
+        float SpinAccel;              // ctor 25
+        float SpinMax;                // ctor 50
+        int EffectRefCount;           // ctor 0
+        EffectArch* Effects[5];      // player effect, else the ship one (AddEffectRef)
     };
 
     class CCliObjFactoryArchetype final : public ICliObjFactory
@@ -621,63 +610,58 @@ namespace Archetype
         void Create(int typeID, ICliObj** out) override;
     };
 
-    // Retail DAT_006164a0 — the factory WinMain hands to DataConfig::startup.
+    // The factory WinMain hands to DataConfig::startup.
     extern CCliObjFactoryArchetype g_CliObjFactory;
 
-    // FUN_00407310 — non-virtual thunk into FUN_00407100 (build the companion's material
-    // cache; retail's zero applies now, nonzero defers application). Caller: FUN_00553100.
+    // Build the companion's material cache; false applies now, true defers application.
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply);
 
-    // FUN_0040c690 -- a TradeLane companion's (CliEQTradeLane) effect reference: the first one
-    // resolves its five player-or-ship EffectArch pointers and AddRefs them. Caller: the
-    // TradeLane equipment FX constructor FUN_00516c30.
+    // A trade lane companion's (CCliTradeLaneArchetype) effect reference: the first one
+    // resolves its five player-or-ship EffectArch pointers and AddRefs them. Called by the
+    // trade lane equipment FX constructor.
     void CliTradeLaneAddEffectRef(ICliObj* companion);
-    // FUN_0040c7d0 -- the matching release; the last one releases and clears the five.
-    // Returns the remaining count. Caller: the TradeLane equipment FX dtor FUN_00516bc0.
+    // The matching release; the last one releases and clears the five. Returns the remaining
+    // count. Called by the trade lane equipment FX destructor.
     int CliTradeLaneReleaseEffectRef(ICliObj* companion);
 
-    // FUN_00407450 (thiscall on the companion, RET 4) -- CliRoot's distance-record pick: a
-    // random live effect of the record the distance falls into, or null. Callers: GameObject
-    // slots 104 and 105.
+    // The base companion's distance-record pick: a random live effect of the record the
+    // distance falls into, or null. Called by the game object's surface hit effects.
     EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance);
-    // FUN_00409f10 (thiscall on the companion, RET 4) -- the same pick over a
-    // CliEQShieldGenerator's shield_hit_effects.
+    // The same pick over a CCliShieldGeneratorArchetype's shield_hit_effects.
     EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float distance);
-    // FUN_00408a70 (thiscall on the companion) -- a random entry of a CliMunition's live
-    // effects, or null.
+    // A random entry of a CCliMunitionArchetype's live effects, or null.
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion);
-    // A CliShip companion's bay door sound ids: +0x58 bay_doors_open_snd when bOpen, else +0x5c
-    // bay_doors_close_snd. Reader: the ship notify FUN_00545670 case 2.
+    // A CCliShipArchetype companion's bay door sound ids: bay_doors_open_snd when open, else
+    // bay_doors_close_snd. Read by the ship notify.
     IDString const* CliShipBayDoorSound(ICliObj* companion, bool open);
-    // A CliSolar companion's +0x54 open_sound when bOpen, else +0x58 close_sound. Reader: the
-    // solar notify FUN_005478f0 codes 0 and 1.
+    // A CCliSolarArchetype companion's open_sound when open, else close_sound. Read by the
+    // solar notify.
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open);
-    // A CliEQEngine companion's +0x9c flame_effect, +0x60 rumble_sound and +0x78
-    // character_loop_sound. Companion must be a CliEQEngine (retail reads the offsets after an
-    // Engine class test on the archetype). Readers: Gf ObjectShip FUN_00446ca0 and FUN_00447f90.
+    // A CCliEngineArchetype companion's flame_effect, rumble_sound and character_loop_sound.
+    // The companion must be a CCliEngineArchetype (callers test the archetype's class first).
+    // Read by the ship object.
     IDString const* CliEngineFlameEffect(ICliObj* companion);
     IDString const* CliEngineRumbleSound(ICliObj* companion);
     IDString const* CliEngineCharacterLoopSound(ICliObj* companion);
 
-    // A CliProj companion's (projectiles: CliMunition and the rest) +0x58 const_effect and
-    // +0x54 const_effect_delay. Readers: Projectile slot 92 FUN_005426e0 and slot 93
-    // FUN_00542790.
+    // A CCliProjArchetype companion's (projectiles: CCliMunitionArchetype and the rest)
+    // const_effect and const_effect_delay. Read by the projectile object.
     IDString const* CliProjConstEffect(ICliObj* companion);
     float CliProjConstEffectDelay(ICliObj* companion);
-    // A CliMunition companion's +0x60 HP_trail_parent (CacheString text; "" when unset, never
-    // null after the ctor's clear). Reader: Guided slot 112 LAB_0053f030.
+    // A CCliMunitionArchetype companion's HP_trail_parent (CacheString text; "" when unset,
+    // never null after the ctor's clear). Read by the guided munition.
     char const* CliMunitionHPTrailParent(ICliObj* companion);
-    // A CliDynamicAsteroid companion's +0x58 flag and +0x54 particle_effect. Reader: the
-    // dynamic asteroid update FUN_00525c80, no class test.
+    // A CCliDynamicAsteroidArchetype companion's has-effect flag and particle_effect. Read by
+    // the dynamic asteroid update, with no class test.
     bool CliDynamicAsteroidHasParticleEffect(ICliObj* companion);
     IDString const* CliDynamicAsteroidParticleEffect(ICliObj* companion);
 
-    // FUN_004252d0 (cdecl) -- Load(LoadMode) the companion (Root +0x04, vt+0x20) of every
-    // mounted, non-internal equipment in the vector whose archetype resolves. Callers: the
-    // player ship build FUN_0054b520 (LoadMode 1) and three gameobj sites.
+    // Load(loadMode) the companion of every mounted, non-internal equipment in the vector
+    // whose archetype resolves. Called by the player ship build (loadMode 1) and three game
+    // object sites.
     void LoadMountedEquipmentCompanions(EquipDescVector const* items, int loadMode);
-    // FUN_00425480 (cdecl) -- hook up the materials (IMatHookUp slot 3) of an engine instance
-    // and of every instance IEngine::GetRelatedInstance(Instance, 1, ...) walks to. Callers:
-    // FUN_0054b520 and eight Gameobj/equipment paths.
+    // Hook up the materials (IMatHookUp) of an engine instance and of every instance
+    // IEngine::GetRelatedInstance(instance, 1, ...) walks to. Called by the player ship build
+    // and eight game object and equipment paths.
     void HookUpInstanceTreeMaterials(long engineIndex);
 }

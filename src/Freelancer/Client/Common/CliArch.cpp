@@ -30,25 +30,21 @@
 #include <map>
 #include <windows.h>
 
-// The turn-angle clamp of the camera block of a ship archetype's ini loader (the ini value handler
-// 0x0040763f, CCliShipArchetype::Read below; the third-person camera's attach FUN_00518af0
-// reads the block back). camera_angular_acceleration lands in CamAngularAccel (+0x6c) while
-// camera_angular_slerp_multiplier, which retail tests FIRST, lands in CamAngularSlerp (+0x70),
-// and the three turn angles are clamped before the degrees-to-radians conversion, not after.
-// Clamped to [0, 90] DEGREES and then converted to radians.
+// The turn-angle clamp of the camera block of a ship archetype's ini loader
+// (CCliShipArchetype::Read below; the third-person camera reads the block back). The three turn
+// angles are clamped to [0, 90] degrees and then converted to radians.
 // Helpers local to this file.
 namespace
 {
-    // .rdata 0x005c7474, 0x005c77f0, 0x005c77f4.
     const float MIN_TURN_ANGLE_DEGREES = 0.0f;
     const float MAX_TURN_ANGLE_DEGREES = 90.0f;
     const float DEGREES_TO_RADIANS = 0.01745329238474369f;
 
     float ShipCameraClampTurnAngle(float degrees)
     {
-        // Only a strictly negative value clamps to 0 and only a greater one to 90; retail keeps a
-        // NaN through both tests, so a NaN turn angle in the ini stays NaN all the way into the
-        // camera.
+        // Only a strictly negative value clamps to 0 and only a greater one to 90; as in the
+        // original, a NaN passes both tests, so a NaN turn angle in the ini stays NaN all the way
+        // into the camera.
         if (degrees < MIN_TURN_ANGLE_DEGREES)
             return MIN_TURN_ANGLE_DEGREES * DEGREES_TO_RADIANS;
         if (degrees > MAX_TURN_ANGLE_DEGREES)
@@ -64,7 +60,8 @@ namespace Archetype
     {
         // CliVc6Vector is declared in CliVc6Vector.h, CliMaterialPathPair in MaterialLib.h.
 
-        // StateFlags (+0x50) bits from FUN_00407100 / Slot10 / Slot11 / Slot12 / Load.
+        // m_StateFlags bits, kept by BuildMaterialCache, RealizeMaterials, ReleaseResources,
+        // LoadHitEffects, ReleaseHitEffects and Load.
         enum CliObjStateFlags : unsigned char
         {
             CLI_OBJ_FLAG_CACHE_BUILT = 0x01,
@@ -84,8 +81,8 @@ namespace Archetype
             return static_cast<CCliSolarArchetype*>(companion);
         }
 
-        // The per-mesh body FUN_00425330 and its child callback LAB_004253f0 share: for every
-        // LOD level from the last down, select it and hook up its materials through
+        // The per-mesh body UnloadEngineComponents runs on the archetype or on each child: for
+        // every LOD level from the last down, select it and hook up its materials through
         // IMatHookUp (no null test on the hook).
         void UnloadMatHookUpsSimple(ArchetypeIndex handle)
         {
@@ -108,9 +105,9 @@ namespace Archetype
             }
         }
 
-        // FUN_00425330 (cdecl): a compound archetype walks its children with LAB_004253f0;
-        // otherwise the body on the argument itself. No test of the argument or of the DALib
-        // globals.
+        // A compound archetype runs the per-mesh body on each child; any other archetype on
+        // itself. No test of the argument or of the DALib globals.
+        // Retail: 0x00425330
         void UnloadEngineComponents(long engineIndex)
         {
             const ArchetypeIndex handle = engineIndex;
@@ -131,9 +128,8 @@ namespace Archetype
             UnloadMatHookUpsSimple(handle);
         }
 
-        // --- EffectArch registry (DAT_006164b0) — shared by distance-record + CliMunition ---
-        // The lookup FUN_0040f080 (::FindEffectArch) and EffectArch AddRef/Release
-        // FUN_0040e960 / FUN_0040e990 (::EffectArch::AddRef / ::EffectArch::Release) live with the
+        // The EffectArch registry the distance records and CCliMunitionArchetype share: the
+        // lookup ::FindEffectArch and ::EffectArch::AddRef / ::EffectArch::Release live with the
         // registry in VisEffectArch.cpp.
     } // namespace
 
@@ -149,16 +145,17 @@ namespace Archetype
             return nullptr;
 
         // Signed divide by 0x8000. rand() is at most 0x7fff, so the index is always below
-        // count; retail has no clamp.
+        // count; as in the original there is no clamp.
         int raw = rand() * count;
         int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
         return m_LiveBegin[pick];
     }
 
-    // FUN_005559c0 (also inlined in FUN_00555860).
+    // Also run at the start of Apply.
+    // Retail: 0x005559c0
     void CliDistanceRecord::ClearLiveEffects()
     {
-        // A null live begin is an empty range (retail FUN_005559c0 just finds begin == end).
+        // A null live begin is an empty range.
         if (m_LiveBegin == nullptr)
             return;
         EffectArch** it = m_LiveBegin;
@@ -171,7 +168,7 @@ namespace Archetype
         m_LiveEnd = m_LiveBegin;
     }
 
-    // Rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
+    // Rebuild the live list from the effect id keys (EffectArch::AddRef does not read arg).
     // Retail: 0x00555860
     void CliDistanceRecord::Apply(unsigned arg)
     {
@@ -194,8 +191,8 @@ namespace Archetype
             if (newCap > 0)
                 newBuf = new EffectArch*[(unsigned)newCap];
 
-            // Retail copies old live entries then OnReceive-destroys old buffer — after
-            // ClearLiveEffects the live range is empty, so just swap buffers.
+            // After ClearLiveEffects the live range is empty, so the old buffer is freed
+            // without a copy.
             delete[] m_LiveBegin;
             m_LiveBegin = newBuf;
             m_LiveEnd = newBuf;
@@ -207,7 +204,7 @@ namespace Archetype
         while (idIt != idEnd)
         {
             // The reserve above guarantees room for every id, so the plain store never
-            // outgrows the buffer (retail push_back FUN_00537260).
+            // outgrows the buffer.
             EffectArch* arch = FindEffectArch(idIt);
             if (arch != nullptr)
             {
@@ -219,6 +216,7 @@ namespace Archetype
         }
     }
 
+    // Retail: 0x004068d0
     CCliObjArchetype::CCliObjArchetype()
         : m_LODHead(nullptr)
         , m_DistanceRender(-1.0f)
@@ -271,8 +269,8 @@ namespace Archetype
             CliDistanceRecord* end = m_DistanceRecords.End;
             while (it != end)
             {
-                // FUN_00406b80: buffers freed only; the live EffectArch references are NOT
-                // released here (that is Slot13's job, FUN_00407530).
+                // Only the buffers are freed; ReleaseHitEffects releases the live EffectArch
+                // references.
                 it->FreeBuffers();
                 it += 1;
             }
@@ -286,8 +284,7 @@ namespace Archetype
         DestroyVc6Buffer(&m_MaterialPaths);
     }
 
-    // Free Live (+0x18) then EffectId (+0x08) buffers of one distance record
-    // (no null test on the record in retail).
+    // Free the live then the effect id buffers of one distance record.
     // Retail: 0x00407000
     void CliDistanceRecord::DestroyBuffers()
     {
@@ -304,10 +301,9 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // VC6 vector<POD>::operator= (FUN_005595c0 for pointers, the +0x04 block of FUN_0040e0a0
-        // for unsigned, the +0x20 block of FUN_004086c0 for 8-byte pairs): only a self test; a
-        // count within size or capacity reuses the buffer, otherwise it is freed and reallocated
-        // to exactly the count. End state matches every branch.
+        // VC6 vector<POD>::operator= (for pointers, unsigned and the 8-byte path pairs): only a
+        // self test; a count within the capacity reuses the buffer, otherwise it is freed and
+        // reallocated to exactly the count.
         template <typename T>
         void AssignVc6Vector(CliVc6Vector<T>* dst, CliVc6Vector<T> const* src)
         {
@@ -347,8 +343,8 @@ namespace Archetype
     } // namespace
 
     // Copy-construct a distance record in raw storage: threshold, both
-    // cookies, and each vector with a buffer of exactly its size (operator_new(n * 4) even
-    // for n == 0), end = cap = begin + n.
+    // cookies, and each vector with a buffer of exactly its size (allocated even for n == 0),
+    // end = cap = begin + n.
     // Retail: 0x0040dfa0
     void CliDistanceRecord::CopyConstruct(CliDistanceRecord* dst, CliDistanceRecord const* src)
     {
@@ -384,8 +380,9 @@ namespace Archetype
         dst->m_LiveCap = live + liveCount;
     }
 
-    // FUN_0040e0a0 -- distance record operator=: threshold; the id vector (skipped only on
-    // self-assignment); then the live vector through FUN_005595c0. Cookies are not copied.
+    // The distance record operator=: threshold; the id vector (skipped only on
+    // self-assignment); then the live vector. Cookies are not copied.
+    // Retail: 0x0040e0a0
     void CliDistanceRecord::Assign(CliDistanceRecord const* src)
     {
         CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
@@ -398,13 +395,14 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // FUN_0040d4b0 -- vector<distance record>::operator=. Self test only. Source count
-        //  <= size:     assign over the first n (FUN_0040e0a0), destroy the tail (FUN_0040e200(0)
-        //               = FUN_00407000), end = begin + n;
-        //  <= capacity: assign over the existing size, copy-construct the rest (FUN_0040dfa0),
+        // vector<distance record>::operator=. Self test only. Source count
+        //  <= size:     assign over the first n (Assign), destroy the tail (DestroyBuffers),
         //               end = begin + n;
-        //  else:        destroy all (FUN_00407000), free, allocate exactly n, copy-construct each,
-        //               end = cap = begin + n.
+        //  <= capacity: assign over the existing size, copy-construct the rest (CopyConstruct),
+        //               end = begin + n;
+        //  else:        destroy all (DestroyBuffers), free, allocate exactly n, copy-construct
+        //               each, end = cap = begin + n.
+        // Retail: 0x0040d4b0
         void AssignDistanceRecords(CliVc6Vector<CliDistanceRecord>* dst,
                                    CliVc6Vector<CliDistanceRecord> const* src)
         {
@@ -475,10 +473,11 @@ namespace Archetype
             dst->End = buf + srcCount;
             dst->Capacity = buf + srcCount;
         }
-    } // namespace (reopened below): FUN_0040d830 has a caller outside this file (FUN_00446160)
+    } // namespace (reopened below): PushMaterialPathPair has a caller outside this file
 
-        // FUN_0040d830 insert-at-end for m_MaterialPaths (stride 8). The buffer comes from
-        // new[]; a caller that owns the list frees Begin with delete[].
+        // Insert-at-end for a material path list. The buffer comes from new[]; a caller that
+        // owns the list frees Begin with delete[].
+        // Retail: 0x0040d830
         void PushMaterialPathPair(CliVc6Vector<CliMaterialPathPair>* vec, char const* path,
                                   unsigned arg)
         {
@@ -521,7 +520,8 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // FUN_0040daa0 insert-at-end for one empty DistanceRecord, returns pointer to it.
+        // Appends one empty distance record and returns it.
+        // Retail: 0x0040daa0
         CliDistanceRecord* PushEmptyDistanceRecord(CliVc6Vector<CliDistanceRecord>* vec)
         {
             if (vec == nullptr)
@@ -595,9 +595,10 @@ namespace Archetype
         record->m_EffectIDEnd += 1;
     }
 
+    // Retail: 0x00406b80
     CCliObjArchetype::~CCliObjArchetype()
     {
-        // FUN_00406b80: FUN_004024d0 on the LOD head slot first, then the vectors.
+        // The LOD list first, then the vectors.
         FreeLODList(m_LODHead);
         m_LODHead = nullptr;
         FreeVectorBuffers();
@@ -608,9 +609,10 @@ namespace Archetype
         m_RefCount += 1;
     }
 
+    // Retail: 0x00406b60
     void CCliObjArchetype::Release()
     {
-        // FUN_00406b60: --ref; at 0 → Slot11, then the companion is deleted.
+        // At zero references, ReleaseResources and then the companion is deleted.
         m_RefCount -= 1;
         if (m_RefCount == 0)
         {
@@ -619,11 +621,10 @@ namespace Archetype
         }
     }
 
-    // Vtable slot 2 Read.
     // Retail: 0x00406dc0
     bool CCliObjArchetype::Read(INIReader* reader)
     {
-        // Retail does not test Reader for null.
+        // As in the original, reader is not tested for null.
         if (reader->IsValue("material_library"))
         {
             int libID = -1;
@@ -669,18 +670,19 @@ namespace Archetype
 
     }
 
+    // Retail: 0x00407030
     void CCliObjArchetype::ReadLODSection(INIReader* reader)
     {
-        // FUN_00407030: a straight forward to FUN_004023f0, no test of Reader.
+        // A straight forward to ApplyLODSection, no test of reader.
         ApplyLODSection(&m_LODHead, reader);
     }
 
     // Base redefine: deep-copy LOD + m_DistanceRender, then m_LODPick.
-    // Retail quirk: if m_BoundRoot is not loaded, m_LODPick is left untouched.
+    // As in the original, m_LODPick is left untouched while m_BoundRoot is not loaded.
     // Retail: 0x00407050
     void CCliObjArchetype::Redefine(ICliObj* donor)
     {
-        // Retail does not test Donor for null.
+        // As in the original, donor is not tested for null.
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
 
         CopyLODChain(&m_LODHead, src->m_LODHead);
@@ -693,7 +695,8 @@ namespace Archetype
             return;
         }
 
-        // Early-out keeps a stale m_LODPick when !is_loaded (m_BoundRoot not null-tested).
+        // Keeps a stale m_LODPick while m_BoundRoot is not loaded (m_BoundRoot is not
+        // null-tested).
         if (!m_BoundRoot->IsLoaded())
             return;
 
@@ -707,15 +710,15 @@ namespace Archetype
         m_BoundRoot = record;
     }
 
+    // Retail: 0x00406d10
     void CCliObjArchetype::FreeResources()
     {
-        // LAB_00406d10: a tail jump to Slot11.
         ReleaseResources();
     }
 
+    // Retail: 0x004086c0
     void CCliObjArchetype::AssignRootMembers(CCliObjArchetype const* src)
     {
-        // FUN_004086c0 (thiscall, RET 4, returns this).
         m_LODHead = src->m_LODHead;
         m_DistanceRender = src->m_DistanceRender;
         m_LODPick = src->m_LODPick;
@@ -728,21 +731,21 @@ namespace Archetype
         AssignVc6Vector(&m_ResolvedEntries, &src->m_ResolvedEntries);
         AssignDistanceRecords(&m_DistanceRecords, &src->m_DistanceRecords);
 
-        // Bit-merge of flags 1/2/4/8/0x10 is overwritten by a full dword store (retail).
+        // As in the original, the whole dword that holds the donor's flags is copied.
         unsigned donorFlagsDword = 0;
         memcpy(&donorFlagsDword, &src->m_StateFlags, sizeof(donorFlagsDword));
         memcpy(&m_StateFlags, &donorFlagsDword, sizeof(donorFlagsDword));
     }
 
-    // Inherit (slot 7) for CliRoot / CliEQShield.
+    // Inherit for CCliObjArchetype and CCliEQShieldArchetype.
     // Retail: 0x00406970
     void CCliObjArchetype::Inherit(ICliObj* donor)
     {
-        // Retail does not test Donor for null.
+        // As in the original, donor is not tested for null.
         CCliObjArchetype* src = static_cast<CCliObjArchetype*>(donor);
         int savedRef = m_RefCount;
 
-        // Retail first writes LodHead shallow, then FUN_00402500 deep-copies at the end.
+        // m_LODHead is first copied shallow, then CopyLODChain deep-copies it at the end.
         AssignRootMembers(src);
 
         m_RefCount = savedRef;
@@ -762,7 +765,7 @@ namespace Archetype
             return;
         }
 
-        // Retail does not test m_BoundRoot for null.
+        // As in the original, m_BoundRoot is not tested for null.
         if (!m_BoundRoot->IsLoaded())
             return;
 
@@ -778,7 +781,7 @@ namespace Archetype
         m_LODPick = ComputeLODPick(m_BoundRoot->EngineIndex, m_LODHead, blendSource, solarOrShip);
     }
 
-    // Explicit-parameter overload (no Root::is_loaded gate).
+    // Explicit-parameter overload (no IsLoaded gate).
     // Retail: 0x00406cd0
     void CCliObjArchetype::RecomputeLODPickExplicit(long engineIndex, float const* blendSource,
                                            bool solarOrShip)
@@ -794,7 +797,7 @@ namespace Archetype
 
     void CCliObjArchetype::PushResolvedEntry(CliMaterialEntry* entry)
     {
-        // FUN_00407100 append into vector B (+0x30): VC6 growth when free slots < 1.
+        // Append to m_ResolvedEntries with VC6 growth when no slot is free:
         // grow = 1 if empty or size < 2, else grow = size; new_cap = size + grow.
         unsigned count = 0;
         if (m_ResolvedEntries.Begin != nullptr && m_ResolvedEntries.End != nullptr)
@@ -820,7 +823,6 @@ namespace Archetype
                 newBuf[index] = m_ResolvedEntries.Begin[index];
                 index += 1;
             }
-            // Retail OnReceive(ICF) on old [begin,end) is a no-op for POD pointers.
             delete[] m_ResolvedEntries.Begin;
             m_ResolvedEntries.Begin = newBuf;
             m_ResolvedEntries.End = newBuf + count;
@@ -831,11 +833,11 @@ namespace Archetype
         m_ResolvedEntries.End += 1;
     }
 
+    // Retail: 0x00407100
     bool CCliObjArchetype::BuildMaterialCache(bool applyNow)
     {
-        // FUN_00407100. bApplyNow is retail's argument negated: retail's zero applies each
-        // entry on resolve (FUN_0041aa50's second argument is `arg == 0`) and latches
-        // CLI_OBJ_FLAG_MATERIALS_REALIZED.
+        // applyNow is the original's argument negated: true applies each entry as it resolves
+        // and latches CLI_OBJ_FLAG_MATERIALS_REALIZED.
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
             return true;
 
@@ -857,7 +859,7 @@ namespace Archetype
             }
         }
 
-        // Retail does not test m_BoundRoot for null.
+        // As in the original, m_BoundRoot is not tested for null.
         char const* archPath = m_BoundRoot->DAArchetype.Value;
         CliMaterialEntry* rootEntry =
             ResolveMaterialEntry(archPath, forceApply, 0xFFFFFFFF);
@@ -880,7 +882,6 @@ namespace Archetype
             CliMaterialEntry** end = m_ResolvedEntries.End;
             while (it != end)
             {
-                // FUN_0041afd0 — force-realize, not release.
                 ForceRealizeMaterialEntry(*it);
                 it += 1;
             }
@@ -889,7 +890,7 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_ENGINE_SIDE) == 0)
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_ENGINE_SIDE);
-            // Retail does not test m_BoundRoot for null.
+            // As in the original, m_BoundRoot is not tested for null.
             if (m_BoundRoot->IsLoaded())
                 UnloadEngineComponents(m_BoundRoot->EngineIndex);
         }
@@ -900,7 +901,8 @@ namespace Archetype
     {
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0)
         {
-            // Retail's m_PendingLoad branch is unreachable: nothing ever sets it non-null.
+            // The original also handles a non-null m_PendingLoad; nothing ever sets it, so that
+            // branch is left out.
             CliMaterialEntry** it = m_ResolvedEntries.Begin;
             while (it != m_ResolvedEntries.End)
             {
@@ -947,9 +949,10 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The body shared by FUN_00407450 (CliRoot, the +0x40 list) and FUN_00409f10
-        // (CliEQShieldGenerator, the +0x60 list): null begin or empty list -> 0; the first record
-        // whose threshold is above Distance (strictly, ordered) selects the record before it, or 0 when it is the first; no such record -> the last.
+        // The body PickDistanceRecord (m_DistanceRecords) and PickShieldHitEffect
+        // (m_ShieldHitEffects) share: null begin or empty list -> null; the first record whose
+        // threshold is above distance (strictly, ordered) selects the record before it, or null
+        // when it is the first; no such record -> the last.
         EffectArch* PickRecordByDistance(CliVc6Vector<CliDistanceRecord> const* records, float distance)
         {
             if (records->Begin == nullptr)
@@ -989,9 +992,10 @@ namespace Archetype
         return PickRecordByDistance(&m_ShieldHitEffects, distance);
     }
 
+    // Retail: 0x00407380
     unsigned long CCliObjArchetype::Load(int loadMode)
     {
-        // LAB_00407380 — LoadMode unread in base (Munition override uses it).
+        // The base does not read loadMode (CCliMunitionArchetype's override does).
         (void)loadMode;
 
         if ((m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) == 0)
@@ -1006,7 +1010,7 @@ namespace Archetype
         if ((m_StateFlags & CLI_OBJ_FLAG_LOD_PICK_DONE) != 0)
             return 1;
 
-        // Retail does not test m_BoundRoot for null.
+        // As in the original, m_BoundRoot is not tested for null.
         if (!m_BoundRoot->IsLoaded())
         {
             m_StateFlags = (unsigned char)(m_StateFlags | CLI_OBJ_FLAG_LOD_PICK_DONE);
@@ -1043,7 +1047,6 @@ namespace Archetype
         return 1;
     }
 
-    // Factory caseD_3 (vptr 005c77b8).
     CCliShipArchetype::CCliShipArchetype()
         : CameraOffsetX(0.0f)
         , CameraOffsetY(0.0f)
@@ -1060,9 +1063,9 @@ namespace Archetype
         CamTurnLookAhead = 0.5f;
     }
 
-    // LAB_00407560. The three turn angles go through
-    // ShipCameraClampTurnAngle (above): below 0.0 -> 0.0, above 90.0 ->
-    // 90.0, NaN kept, then times DAT_005c77f4.
+    // The three turn angles go through ShipCameraClampTurnAngle (above): below 0.0 -> 0.0,
+    // above 90.0 -> 90.0, NaN kept, then converted to radians.
+    // Retail: 0x00407560
     bool CCliShipArchetype::Read(INIReader* reader)
     {
         if (CCliObjArchetype::Read(reader))
@@ -1138,9 +1141,10 @@ namespace Archetype
         return false;
     }
 
+    // Retail: 0x00407830
     void CCliShipArchetype::Redefine(ICliObj* donor)
     {
-        // FUN_00407830 — base LOD redefine then ship cam/id fields.
+        // The base redefine, then the ship camera and id fields.
         CCliObjArchetype::Redefine(donor);
 
         CCliShipArchetype* src = AsCliShip(donor);
@@ -1167,10 +1171,10 @@ namespace Archetype
         }
     }
 
-    // FUN_00407990: __RTDynamicCast to CliShip (no null test), RefCount saved, CliRoot's
-    // operator= inlined (no FUN_00402500 -- the LOD list stays shared with the donor), the
-    // members BayDoorsOpenSnd..CamTurnLookAhead (+0x54..+0x80) copied, RefCount restored.
-    // Retail copies the dwords +0x54..+0x84, the first of them a field the port does not have.
+    // The root members are assigned without a deep LOD copy, so the LOD list stays shared with
+    // the donor; then BayDoorsOpenSnd..CamTurnLookAhead are copied, with m_RefCount kept. The
+    // original also copies the unused field before BayDoorsOpenSnd that this class leaves out.
+    // Retail: 0x00407990
     void CCliShipArchetype::Inherit(ICliObj* donor)
     {
         CCliShipArchetype* donorShip = AsCliShip(donor);
@@ -1266,10 +1270,9 @@ namespace Archetype
         return false;
     }
 
-    // LAB_00407d20: __RTDynamicCast to CliSolar (no null test), RefCount saved, CliRoot's
-    // operator= inlined (the +0x20 vector through FUN_0040d2c0, the out-of-line copy of the
-    // same assign) -- no FUN_00402500, so the LOD list stays shared with the donor -- then
-    // the solar fields, RefCount restored.
+    // The root members are assigned without a deep LOD copy, so the LOD list stays shared with
+    // the donor; then the solar fields, with m_RefCount kept.
+    // Retail: 0x00407d20
     void CCliSolarArchetype::Inherit(ICliObj* donor)
     {
         CCliSolarArchetype* donorSolar = AsCliSolar(donor);
@@ -1302,7 +1305,8 @@ namespace Archetype
             obj->AddRef();
         }
 
-        // exe FUN_00537260 (vector<unsigned>::insert(end(), 1, value), i.e. push_back).
+        // vector<unsigned>::push_back.
+        // Retail: 0x00537260
         void PushU32ToVc6Vector(CliVc6Vector<unsigned>* vec, unsigned value)
         {
             if (vec->End == vec->Capacity)
@@ -1337,7 +1341,6 @@ namespace Archetype
         }
     } // namespace
 
-    // Factory types 0x20 / 0x21 (vptr 005c79a8).
     CCliProjArchetype::CCliProjArchetype()
     {
         m_ConstEffectDelay = 0.0f;
@@ -1372,8 +1375,9 @@ namespace Archetype
         return false;
     }
 
-    // FUN_00407f00: FUN_00407050's body inlined, then +0x54 and +0x58 are copied when they
-    // differ (a NaN compares unequal, so it copies). +0x5c is not touched.
+    // The base redefine, then m_ConstEffectDelay and m_ConstEffect are copied when they differ
+    // (a NaN compares unequal, so it copies). m_OneShotSound is not touched.
+    // Retail: 0x00407f00
     void CCliProjArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1385,9 +1389,9 @@ namespace Archetype
             m_ConstEffect.ID = src->m_ConstEffect.ID;
     }
 
-    // FUN_00407fc0. __RTDynamicCast(Donor, ICliObj -> CliProj) with no null test, RefCount
-    // saved, CliRoot::operator= inlined, +0x54 / +0x58 / +0x5c copied,
-    // RefCount restored. No FUN_00402500: the LOD list stays shared with the donor.
+    // The root members and the three projectile fields are copied, with m_RefCount kept. No
+    // deep LOD copy: the LOD list stays shared with the donor.
+    // Retail: 0x00407fc0
     void CCliProjArchetype::Inherit(ICliObj* donor)
     {
         CCliProjArchetype* src = static_cast<CCliProjArchetype*>(static_cast<CCliObjArchetype*>(donor));
@@ -1428,8 +1432,8 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040b740: FUN_00407050's body inlined, then +0x54 (dword) and
-    // +0x58 (byte) copied when they differ.
+    // The base redefine, then m_Particles and m_UseThrottle copied when they differ.
+    // Retail: 0x0040b740
     void CCliEQAttachedFXArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1441,8 +1445,7 @@ namespace Archetype
             m_UseThrottle = src->m_UseThrottle;
     }
 
-    // __RTDynamicCast to CliEQAttachedFX (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54 dword and +0x58 byte copied, RefCount restored.
+    // The root members, m_Particles and m_UseThrottle are copied, with m_RefCount kept.
     // Retail: 0x0040b7f0
     void CCliEQAttachedFXArchetype::Inherit(ICliObj* donor)
     {
@@ -1456,8 +1459,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // __RTDynamicCast to CliAsteroid (no null test), RefCount saved,
-    // CliRoot::operator= inlined, RefCount restored. Nothing else.
+    // The root members are copied, with m_RefCount kept. Nothing else.
     // Retail: 0x00408ae0
     void CCliAsteroidArchetype::Inherit(ICliObj* donor)
     {
@@ -1467,7 +1469,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Retail clears +0x54 and then stores CreateID(null) there.
+    // m_ParticleEffect is cleared and then set to CreateID(null).
     CCliDynamicAsteroidArchetype::CCliDynamicAsteroidArchetype()
     {
         m_ParticleEffect.Clear();
@@ -1491,8 +1493,8 @@ namespace Archetype
         return false;
     }
 
-    // __RTDynamicCast to CliDynamicAsteroid (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54 dword and +0x58 byte copied, RefCount restored.
+    // The root members, m_ParticleEffect and m_HasParticleEffect are copied, with m_RefCount
+    // kept.
     // Retail: 0x00408d20
     void CCliDynamicAsteroidArchetype::Inherit(ICliObj* donor)
     {
@@ -1504,7 +1506,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Retail leaves +0x57 as allocated.
+    // The byte after m_Color is left as allocated.
     CCliTractorArchetype::CCliTractorArchetype()
     {
         m_OperatingEffect.Clear();
@@ -1514,13 +1516,13 @@ namespace Archetype
         m_Color[0] = 0xff;
     }
 
-    // LAB_0040b320 (inside FUN_0040b0a0's address range).
+    // Retail: 0x0040b320
     bool CCliTractorArchetype::Read(INIReader* reader)
     {
         if (CCliObjArchetype::Read(reader))
             return true;
 
-        // ftol, low byte stored.
+        // Truncated to int, the low byte stored.
         if (reader->IsValue("color"))
         {
             m_Color[0] = (unsigned char)(int)reader->GetValueFloat(0);
@@ -1544,8 +1546,9 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040b3f0: FUN_00407050's body inlined, then when any of the three color bytes
-    // differs, all three are copied. +0x58/+0x5c untouched.
+    // The base redefine, then when any of the three color bytes differs, all three are
+    // copied. m_OperatingEffect and m_CompleteSound are not touched.
+    // Retail: 0x0040b3f0
     void CCliTractorArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1559,8 +1562,8 @@ namespace Archetype
         }
     }
 
-    // __RTDynamicCast to CliEQTractor (no null test), RefCount saved,
-    // CliRoot::operator= inlined, three color bytes, +0x58, +0x5c, RefCount restored.
+    // The root members, the three color bytes, m_OperatingEffect and m_CompleteSound are
+    // copied, with m_RefCount kept.
     // Retail: 0x0040b4c0
     void CCliTractorArchetype::Inherit(ICliObj* donor)
     {
@@ -1602,9 +1605,10 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040a0e0 (also CliSolar's slot 4): the inlined FUN_00407050 body, then the dwords at
-    // +0x54 and +0x58 copied when they differ. The hp_particles pointer is copied, not the
-    // string.
+    // In the original also CCliSolarArchetype's Redefine: the base redefine, then m_Particles
+    // and m_HPParticles copied when they differ. The hp_particles pointer is copied; the string
+    // is shared.
+    // Retail: 0x0040a0e0
     void CCliEQThrusterArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1616,8 +1620,9 @@ namespace Archetype
             m_HPParticles.Value = src->m_HPParticles.Value;
     }
 
-    // CliSolar's vtable 005c7908 slot 4 is the same FUN_0040a0e0: open_sound (+0x54) and
-    // close_sound (+0x58) follow the donor; the texture name and infocard do not.
+    // In the original the same function as CCliEQThrusterArchetype::Redefine: open_sound and
+    // close_sound follow the donor; the shape name and infocard do not.
+    // Retail: 0x0040a0e0
     void CCliSolarArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1629,8 +1634,7 @@ namespace Archetype
             m_CloseSound.ID = src->m_CloseSound.ID;
     }
 
-    // __RTDynamicCast to CliEQThruster (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54 and +0x58 copied, RefCount restored.
+    // The root members, m_Particles and m_HPParticles are copied, with m_RefCount kept.
     // Retail: 0x0040a190
     void CCliEQThrusterArchetype::Inherit(ICliObj* donor)
     {
@@ -1642,7 +1646,7 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // Stores in retail order.
+    // The stores follow the original's order.
     // Retail: 0x0040a9e0
     CCliEQLightArchetype::CCliEQLightArchetype()
     {
@@ -1665,7 +1669,7 @@ namespace Archetype
         LightsourceCone = 180.0f;
     }
 
-    // CliEQLight companion keys (FlashLight.cpp consumers).
+    // CCliEQLightArchetype keys (read by FlashLight.cpp).
     // Retail: 0x0040ab30
     bool CCliEQLightArchetype::Read(INIReader* reader)
     {
@@ -1748,8 +1752,8 @@ namespace Archetype
 
         if (reader->IsValue("flare_cone"))
         {
-            // Value 0 read first; note the swap: cos(v1) -> +0x8c, cos(v0) -> +0x90. x87
-            // extended precision before the float store; double is the closest the port gets.
+            // Value 0 read first; note the swap: cos(v1) -> FlareConeCos[0], cos(v0) ->
+            // FlareConeCos[1]. Computed in double and rounded to float once (x87).
             float v0 = reader->GetValueFloat(0);
             float v1 = reader->GetValueFloat(1);
             FlareConeCos[0] = (float)(
@@ -1768,9 +1772,10 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040ae70: FUN_00407050's body inlined, then each color triplet is copied whole when
-    // any component differs (NaN counts as different); the scalars each unless equal; the
-    // flare-cone pair together when either differs.
+    // The base redefine, then each color triplet is copied whole when any component differs
+    // (NaN counts as different); the scalars each unless equal; the flare-cone pair together
+    // when either differs.
+    // Retail: 0x0040ae70
     void CCliEQLightArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1817,8 +1822,7 @@ namespace Archetype
             LightsourceCone = src->LightsourceCone;
     }
 
-    // __RTDynamicCast to CliEQLight (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54..+0x94 copied, RefCount restored.
+    // The root members and every light field are copied, with m_RefCount kept.
     // Retail: 0x0040b0a0
     void CCliEQLightArchetype::Inherit(ICliObj* donor)
     {
@@ -1886,8 +1890,8 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040bab0: FUN_00407050's body inlined, then each field copied unless equal (a NaN
-    // float copies).
+    // The base redefine, then each field copied unless equal (a NaN float copies).
+    // Retail: 0x0040bab0
     void CCliInternalFXArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -1903,8 +1907,7 @@ namespace Archetype
             m_OutsideConeAttenuation = src->m_OutsideConeAttenuation;
     }
 
-    // __RTDynamicCast to CliEQInternalFX (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54..+0x60 copied, RefCount restored.
+    // The root members and the four internal-FX fields are copied, with m_RefCount kept.
     // Retail: 0x0040bb90
     void CCliInternalFXArchetype::Inherit(ICliObj* donor)
     {
@@ -1918,8 +1921,9 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // LAB_004083a0. Calls FUN_00406dc0 (CliRoot's Read) directly, not CliProj's
-    // 00407e60, and repeats the three CliProj keys itself.
+    // Calls CCliObjArchetype::Read directly and repeats the three CCliProjArchetype keys
+    // itself.
+    // Retail: 0x004083a0
     bool CCliMunitionArchetype::Read(INIReader* reader)
     {
         if (CCliObjArchetype::Read(reader))
@@ -1958,7 +1962,6 @@ namespace Archetype
         return false;
     }
 
-    // Retail builds the +0x74 vector with FUN_005a6900.
     CCliMunitionArchetype::CCliMunitionArchetype()
     {
         m_HPTrailParent.Clear();
@@ -1966,8 +1969,9 @@ namespace Archetype
         memset(&m_LiveEffects, 0, sizeof(m_LiveEffects));
     }
 
-    // Free the +0x74 buffer and the +0x64 buffer (no EffectArch release --
-    // that happens in Slot11 before Release reaches the destructor), then the CliRoot part.
+    // Free the m_LiveEffects and m_HitEffectIDs buffers (no EffectArch release --
+    // ReleaseResources does that before Release reaches the destructor), then the
+    // CCliObjArchetype part.
     // Retail: 0x0040d1e0
     CCliMunitionArchetype::~CCliMunitionArchetype()
     {
@@ -1981,7 +1985,7 @@ namespace Archetype
         m_HitEffectIDs.Capacity = nullptr;
     }
 
-    // Inlined in FUN_004089a0 and in Load: release every live EffectArch, then erase.
+    // Used by ReleaseResources and Load: release every live EffectArch, then erase.
     void CCliMunitionArchetype::ReleaseLiveEffects()
     {
         EffectArch** it = m_LiveEffects.Begin;
@@ -1993,7 +1997,7 @@ namespace Archetype
         m_LiveEffects.End = m_LiveEffects.Begin;
     }
 
-    // Tail of LAB_004081c0.
+    // The tail of Load.
     void CCliMunitionArchetype::RebuildLiveEffects(unsigned arg)
     {
         ReleaseLiveEffects();
@@ -2046,21 +2050,23 @@ namespace Archetype
         if (count == 0)
             return nullptr;
 
-        // Signed divide by 0x8000, as in FUN_00555810.
+        // Signed divide by 0x8000, as in CliDistanceRecord::Activate.
         int raw = rand() * count;
         int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
         return m_LiveEffects.Begin[pick];
     }
 
-    // FUN_004089a0: release + erase the live list, then CliRoot's Slot11 (00406d20) inlined.
+    // Release and erase the live list, then the base ReleaseResources.
+    // Retail: 0x004089a0
     void CCliMunitionArchetype::ReleaseResources()
     {
         ReleaseLiveEffects();
         CCliObjArchetype::ReleaseResources();
     }
 
-    // LAB_004081c0. "skip" = cache built AND Slot12 done, sampled before anything runs;
-    // then LAB_00407380's body inlined.
+    // "skip" = cache built and hit effects loaded, sampled before anything runs; then the base
+    // Load.
+    // Retail: 0x004081c0
     unsigned long CCliMunitionArchetype::Load(int loadMode)
     {
         bool skipEffectRebuild =
@@ -2075,9 +2081,10 @@ namespace Archetype
         return result;
     }
 
-    // LAB_004084b0: FUN_00402500 on the LOD list, distance_render copied when unequal,
-    // FUN_00406c50(0) -- together FUN_00407050's effect -- then +0x54, +0x58 and the
-    // +0x60 string pointer copied when unequal. +0x5c is not touched.
+    // CopyLODChain on the LOD list, m_DistanceRender copied when unequal, RecomputeLODPick(null)
+    // -- together the base redefine's effect -- then m_ConstEffectDelay, m_ConstEffect and the
+    // m_HPTrailParent string pointer copied when unequal. m_OneShotSound is not touched.
+    // Retail: 0x004084b0
     void CCliMunitionArchetype::Redefine(ICliObj* donor)
     {
         CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
@@ -2095,10 +2102,10 @@ namespace Archetype
             m_HPTrailParent.Value = src->m_HPTrailParent.Value;
     }
 
-    // FUN_00408520: __RTDynamicCast to CliMunition (no null test), RefCount saved,
-    // FUN_004086c0 (CliRoot::operator=), +0x54..+0x60 copied, the +0x64 id vector
-    // assigned (inline), the +0x74 EffectArch* vector assigned (FUN_005595c0 -- a plain
-    // pointer copy, no AddRef and no release of what was there), RefCount restored.
+    // AssignRootMembers, the four projectile and munition fields copied, m_HitEffectIDs
+    // assigned, m_LiveEffects assigned (a plain pointer copy, no AddRef and no release of what
+    // was there), with m_RefCount kept.
+    // Retail: 0x00408520
     void CCliMunitionArchetype::Inherit(ICliObj* donor)
     {
         CCliMunitionArchetype* src = static_cast<CCliMunitionArchetype*>(donor);
@@ -2143,8 +2150,9 @@ namespace Archetype
         return false;
     }
 
-    // Slot 4 is FUN_00409bd0, shared with CliEQShieldGenerator: FUN_00407050's body, then +0x54
-    // copied when it differs.
+    // In the original the same function as CCliShieldGeneratorArchetype::Redefine: the base
+    // redefine, then m_ActiveEffect copied when it differs.
+    // Retail: 0x00409bd0
     void CCliRepairDroidArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -2154,8 +2162,7 @@ namespace Archetype
             m_ActiveEffect.ID = src->m_ActiveEffect.ID;
     }
 
-    // __RTDynamicCast to CliEQRepairDroid (no null test), RefCount saved,
-    // CliRoot::operator= inlined, +0x54 copied, RefCount restored.
+    // The root members and m_ActiveEffect are copied, with m_RefCount kept.
     // Retail: 0x0040c860
     void CCliRepairDroidArchetype::Inherit(ICliObj* donor)
     {
@@ -2174,8 +2181,8 @@ namespace Archetype
         memset(&m_ShieldHitEffects, 0, sizeof(m_ShieldHitEffects));
     }
 
-    // Every +0x60 record's buffers are freed -- no EffectArch release -- then
-    // the vector's own buffer; then the CliRoot part.
+    // Every m_ShieldHitEffects record's buffers are freed -- no EffectArch release -- then
+    // the vector's own buffer; then the CCliObjArchetype part.
     // Retail: 0x004097a0
     CCliShieldGeneratorArchetype::~CCliShieldGeneratorArchetype()
     {
@@ -2234,7 +2241,8 @@ namespace Archetype
 
     }
 
-    // Slot 4 is FUN_00409bd0: FUN_00407050's body, then +0x54 copied when it differs.
+    // The base redefine, then m_CollapseParticle copied when it differs.
+    // Retail: 0x00409bd0
     void CCliShieldGeneratorArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -2244,10 +2252,9 @@ namespace Archetype
             m_CollapseParticle.ID = src->m_CollapseParticle.ID;
     }
 
-    // LAB_00409c80: __RTDynamicCast to CliEQShieldGenerator (no null test), RefCount saved;
-    // CliRoot::operator= written out with its helpers called (FUN_0040d2c0 / FUN_005595c0 /
-    // FUN_0040d4b0 on the three vectors); +0x54/+0x58/+0x5c raw; the +0x60 record vector
-    // assigned when the two differ; RefCount restored.
+    // The root members; m_CollapseParticle, m_CollapseSound and m_RebuiltSound raw; the
+    // m_ShieldHitEffects records assigned when the two vectors differ; m_RefCount kept.
+    // Retail: 0x00409c80
     void CCliShieldGeneratorArchetype::Inherit(ICliObj* donor)
     {
         CCliShieldGeneratorArchetype* src = static_cast<CCliShieldGeneratorArchetype*>(donor);
@@ -2260,8 +2267,9 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // FUN_00409fb0: flag 8 raised, FUN_00555860(Arg) on every +0x40 record, then on every
-    // +0x60 record.
+    // CLI_OBJ_FLAG_HIT_EFFECTS_LOADED raised, Apply(arg) on every m_DistanceRecords record,
+    // then on every m_ShieldHitEffects record.
+    // Retail: 0x00409fb0
     void CCliShieldGeneratorArchetype::LoadHitEffects(unsigned arg)
     {
         CCliObjArchetype::LoadHitEffects(arg);
@@ -2273,8 +2281,10 @@ namespace Archetype
         }
     }
 
-    // FUN_0040a010: the +0x40 records released and flag 8 dropped only when flag 8 was set
-    // (FUN_00407530's body); the +0x60 records are released (FUN_005559c0) unconditionally.
+    // The m_DistanceRecords records released and CLI_OBJ_FLAG_HIT_EFFECTS_LOADED dropped only
+    // when it was set (the base ReleaseHitEffects); the m_ShieldHitEffects records are released
+    // unconditionally.
+    // Retail: 0x0040a010
     void CCliShieldGeneratorArchetype::ReleaseHitEffects()
     {
         CCliObjArchetype::ReleaseHitEffects();
@@ -2345,10 +2355,10 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040a5e0 (slot 4 of CliEQLauncher and CliEQGun): FUN_00407050's body (with the
-    // m_LODPick step through FUN_00406cd0, the same computation), then +0x58 unless equal, the
-    // light_anim string when strcmp says it differs, +0x54 when it differs. +0x80 (and the
-    // gun's +0x84) are not touched.
+    // Also CCliGunArchetype's Redefine: the base redefine, then FlashRadius unless equal, the
+    // light_anim string when strcmp says it differs, FlashParticle when it differs.
+    // DryFireSound (and the gun's m_TurretSound) are not touched.
+    // Retail: 0x0040a5e0
     void CCliLauncherArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -2362,9 +2372,8 @@ namespace Archetype
             FlashParticle.ID = src->FlashParticle.ID;
     }
 
-    // __RTDynamicCast to CliEQLauncher (no null test), RefCount saved,
-    // CliRoot::operator= written out with its helpers called, +0x54 / +0x58, the light_anim
-    // string assigned from the donor's, +0x80, RefCount restored.
+    // The root members, FlashParticle, FlashRadius, the light_anim string assigned from the
+    // donor's, and DryFireSound, with m_RefCount kept.
     // Retail: 0x0040a720
     void CCliLauncherArchetype::Inherit(ICliObj* donor)
     {
@@ -2378,10 +2387,11 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // FUN_0040a3b0. Whether this object was already fully loaded (flags 1 and 8 both set) is
-    // taken on entry; then FUN_00407380's body; then, unless it was already loaded, the
-    // launcher's projectile_archetype companion is loaded with the same argument (a tail
-    // call; the companion is not null-tested).
+    // Whether this object was already fully loaded (cache built and hit effects loaded) is
+    // taken on entry; then the base Load; then, unless it was already loaded, the launcher's
+    // projectile_archetype companion is loaded with the same argument (the companion is not
+    // null-tested).
+    // Retail: 0x0040a3b0
     unsigned long CCliLauncherArchetype::Load(int loadMode)
     {
         bool const wasLoaded = (m_StateFlags & CLI_OBJ_FLAG_CACHE_BUILT) != 0 &&
@@ -2407,7 +2417,8 @@ namespace Archetype
         m_TurretSound.Clear();
     }
 
-    // FUN_0040a850: FUN_0040a4d0 first, then "turret_sound" -> CreateID -> +0x84.
+    // CCliLauncherArchetype::Read first, then "turret_sound" -> CreateID -> m_TurretSound.
+    // Retail: 0x0040a850
     bool CCliGunArchetype::Read(INIReader* reader)
     {
         if (CCliLauncherArchetype::Read(reader))
@@ -2422,8 +2433,8 @@ namespace Archetype
         return false;
     }
 
-    // LAB_0040a8a0: __RTDynamicCast to CliEQGun (no null test); the same body as 0040a720
-    // plus +0x84; RefCount restored.
+    // The same body as CCliLauncherArchetype::Inherit plus m_TurretSound.
+    // Retail: 0x0040a8a0
     void CCliGunArchetype::Inherit(ICliObj* donor)
     {
         CCliGunArchetype* src = static_cast<CCliGunArchetype*>(donor);
@@ -2480,7 +2491,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The three "*_range" keys: when the first is greater (signed), log_link with the
+        // The three "*_range" keys: when the first is greater (signed), LogLink with the
         // "... out of order!" text and the second forced to the first.
         void ReadEngineRange(INIReader* reader, int* range, char const* outOfOrder)
         {
@@ -2618,8 +2629,9 @@ namespace Archetype
         return false;
     }
 
-    // FUN_004093e0: FUN_00407050's body inlined, then each of the three int pairs copied
-    // whole when either half differs. Nothing else follows the donor.
+    // The base redefine, then each of the three int pairs copied whole when either half
+    // differs. Nothing else follows the donor.
+    // Retail: 0x004093e0
     void CCliEngineArchetype::Redefine(ICliObj* donor)
     {
         CCliObjArchetype::Redefine(donor);
@@ -2645,8 +2657,7 @@ namespace Archetype
         }
     }
 
-    // __RTDynamicCast to CliEQEngine (no null test), RefCount saved,
-    // CliRoot::operator= inlined, every dword +0x54..+0xa8 copied, RefCount restored.
+    // The root members and every engine field are copied, with m_RefCount kept.
     // Retail: 0x004094e0
     void CCliEngineArchetype::Inherit(ICliObj* donor)
     {
@@ -2678,8 +2689,9 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // FUN_0040bd90, stores in retail order. Retail leaves the five effect pointers at +0xb4 as allocated; FUN_0040c690 writes them
-    // before anything reads them, so the port starts them null.
+    // The stores follow the original's order. The original leaves the five effect pointers
+    // unset; AddEffectRef writes them before anything reads them, and here they start null.
+    // Retail: 0x0040bd90
     CCliTradeLaneArchetype::CCliTradeLaneArchetype()
     {
         PlayerEnter.Clear();
@@ -2782,9 +2794,10 @@ namespace Archetype
         return false;
     }
 
-    // FUN_0040c290. Unlike every other Redefine it tests the donor for null. Then
-    // FUN_00407050's body (m_LODPick through FUN_00406cd0), then five floats, each -- when it
-    // differs (NaN differs) -- warned about with (this value, donor value) and then copied.
+    // Unlike every other Redefine it tests the donor for null. Then the base redefine, then
+    // five floats, each -- when it differs (NaN differs) -- warned about with (this value,
+    // donor value) and then copied.
+    // Retail: 0x0040c290
     void CCliTradeLaneArchetype::Redefine(ICliObj* donor)
     {
         if (donor == nullptr)
@@ -2829,9 +2842,8 @@ namespace Archetype
         SecsBeforeExit = src->SecsBeforeExit;
     }
 
-    // __RTDynamicCast to CliEQTradeLane (no null test), RefCount saved,
-    // CliRoot::operator= written out with its helpers called, then every dword +0x54..+0xb0
-    // and the five effect pointers +0xb4..+0xc4 copied raw (no AddRef), RefCount restored.
+    // The root members, every field through EffectRefCount and the five effect pointers
+    // copied raw (no AddRef), with m_RefCount kept.
     // Retail: 0x0040c4d0
     void CCliTradeLaneArchetype::Inherit(ICliObj* donor)
     {
@@ -2867,9 +2879,10 @@ namespace Archetype
         m_RefCount = savedRef;
     }
 
-    // FUN_0040c690: the first reference resolves the five effects -- the player variant
-    // (+0x54..+0x64) through FUN_0040f080, else the ship variant (+0x68..+0x78) -- and
-    // takes a FUN_0040e960(0) reference on each one found; every call bumps +0xb0.
+    // The first reference resolves the five effects -- the player variant through
+    // FindEffectArch, else the ship variant -- and takes an AddRef(0) reference on each one
+    // found; every call bumps EffectRefCount.
+    // Retail: 0x0040c690
     void CCliTradeLaneArchetype::AddEffectRef()
     {
         if (EffectRefCount == 0)
@@ -2902,8 +2915,9 @@ namespace Archetype
         EffectRefCount += 1;
     }
 
-    // FUN_0040c7d0: --(+0xb0); at zero each non-null effect is released (FUN_0040e990) and
-    // its slot cleared. Returns the remaining count.
+    // --EffectRefCount; at zero each non-null effect is released and its slot cleared. Returns
+    // the remaining count.
+    // Retail: 0x0040c7d0
     int CCliTradeLaneArchetype::ReleaseEffectRef()
     {
         EffectRefCount -= 1;
@@ -2923,11 +2937,10 @@ namespace Archetype
         return EffectRefCount;
     }
 
-    // FUN_0040ca50 (DAT_006164a0 vtable slot 0). TypeID is the record's AClassType, which the
-    // Load* functions of Common.dll push. Index = TypeID - 2 into the byte table 0040d1a0
-    // (types 0/1 and >= 0x22 go to caseD_7). Every case stores the new object through
-    // Out with no null test and AddRefs it. Retail returns 0; the port's Create is void and no
-    // caller reads it.
+    // typeID is the record's AClassType, which the Load* functions of Common.dll pass. Every
+    // case stores the new object through out with no null test and AddRefs it. The original
+    // returns 0, which no caller reads; here Create returns nothing.
+    // Retail: 0x0040ca50
     void CCliObjFactoryArchetype::Create(int typeID, ICliObj** out)
     {
         switch (typeID)
@@ -2948,49 +2961,42 @@ namespace Archetype
 
         case A_CLASS_ASTEROID:
         {
-            // caseD_4 (CliAsteroid).
             NewCompanion<CCliAsteroidArchetype>(out);
             return;
         }
 
         case A_CLASS_DYNAMIC_ASTEROID:
         {
-            // caseD_5 (CliDynamicAsteroid).
             NewCompanion<CCliDynamicAsteroidArchetype>(out);
             return;
         }
 
         case A_CLASS_ENGINE:
         {
-            // caseD_c (CliEQEngine).
             NewCompanion<CCliEngineArchetype>(out);
             return;
         }
 
         case A_CLASS_SHIELD:
         {
-            // caseD_d (CliEQShield).
             NewCompanion<CCliEQShieldArchetype>(out);
             return;
         }
 
         case A_CLASS_SHIELD_GENERATOR:
         {
-            // caseD_e (CliEQShieldGenerator).
             NewCompanion<CCliShieldGeneratorArchetype>(out);
             return;
         }
 
         case A_CLASS_THRUSTER:
         {
-            // caseD_f (CliEQThruster).
             NewCompanion<CCliEQThrusterArchetype>(out);
             return;
         }
 
         case A_CLASS_GUN:
         {
-            // caseD_11 (CliEQGun : CliEQLauncher).
             NewCompanion<CCliGunArchetype>(out);
             return;
         }
@@ -2998,56 +3004,48 @@ namespace Archetype
         case A_CLASS_MINE_DROPPER:
         case A_CLASS_COUNTER_MEASURE_DROPPER:
         {
-            // caseD_12, shared by types 0x12 and 0x13 (CliEQLauncher).
             NewCompanion<CCliLauncherArchetype>(out);
             return;
         }
 
         case A_CLASS_LIGHT:
         {
-            // caseD_15 (CliEQLight).
             NewCompanion<CCliEQLightArchetype>(out);
             return;
         }
 
         case A_CLASS_TRACTOR:
         {
-            // caseD_16 (CliEQTractor).
             NewCompanion<CCliTractorArchetype>(out);
             return;
         }
 
         case A_CLASS_ATTACHED_FX:
         {
-            // caseD_17 (CliEQAttachedFX).
             NewCompanion<CCliEQAttachedFXArchetype>(out);
             return;
         }
 
         case A_CLASS_INTERNAL_FX:
         {
-            // caseD_18 (CliEQInternalFX).
             NewCompanion<CCliInternalFXArchetype>(out);
             return;
         }
 
         case A_CLASS_REPAIR_DROID:
         {
-            // caseD_19 (CliEQRepairDroid).
             NewCompanion<CCliRepairDroidArchetype>(out);
             return;
         }
 
         case A_CLASS_TRADE_LANE:
         {
-            // caseD_1d (CliEQTradeLane).
             NewCompanion<CCliTradeLaneArchetype>(out);
             return;
         }
 
         case A_CLASS_MUNITION:
         {
-            // caseD_1f (CliMunition).
             NewCompanion<CCliMunitionArchetype>(out);
             return;
         }
@@ -3055,16 +3053,17 @@ namespace Archetype
         case A_CLASS_MINE:
         case A_CLASS_COUNTER_MEASURE:
         {
-            // caseD_20 / caseD_21 (CliProj).
             NewCompanion<CCliProjArchetype>(out);
             return;
         }
 
         default:
         {
-            // caseD_7: a bare CliRoot (FUN_004068d0). Types 6, 7, LootCrate 8, CargoPod 9, Commodity 0xA,
-            // Power 0xB, 0x10, Scanner 0x14, RepairKit 0x1A, ShieldBattery 0x1B,
-            // CloakingDevice 0x1C, 0x1E; plus the out-of-range Root 0, EqObj 1 and Armor 0x22+.
+            // A bare CCliObjArchetype: A_CLASS_EQUIPMENT, A_CLASS_ATTACHED_EQUIPMENT,
+            // A_CLASS_LOOT_CRATE, A_CLASS_CARGO_POD, A_CLASS_COMMODITY, A_CLASS_POWER,
+            // A_CLASS_LAUNCHER, A_CLASS_SCANNER, A_CLASS_REPAIR_KIT, A_CLASS_SHIELD_BATTERY,
+            // A_CLASS_CLOAKING_DEVICE, A_CLASS_PROJECTILE; plus A_CLASS_ROOT, A_CLASS_EQ_OBJ and
+            // A_CLASS_ARMOR and above.
             CCliObjArchetype* simple = new CCliObjArchetype();
             AdoptCompanion(out, simple);
             return;
@@ -3074,84 +3073,84 @@ namespace Archetype
 
     CCliObjFactoryArchetype g_CliObjFactory;
 
+    // Retail: 0x00407310
     bool CliObjPreloadMaterials(ICliObj* companion, bool deferApply)
     {
-        // FUN_00407310. Retail calls it directly (not through the vtable) on Root+0x04, which
-        // CCliObjFactoryArchetype::Create always fills with an CCliObjArchetype or a subclass of it. Retail's zero
-        // means apply now and latch CLI_OBJ_FLAG_MATERIALS_REALIZED, so slot 10 (RealizeMaterials)
-        // then skips its walk.
+        // Called directly (not through the vtable) on the archetype's companion, which
+        // CCliObjFactoryArchetype::Create always fills with a CCliObjArchetype or a subclass of
+        // it. A false deferApply means apply now and latch CLI_OBJ_FLAG_MATERIALS_REALIZED, so
+        // RealizeMaterials then skips its walk.
         return static_cast<CCliObjArchetype*>(companion)->PreloadMaterials(!deferApply);
     }
 
     void CliTradeLaneAddEffectRef(ICliObj* companion)
     {
-        // FUN_0040c690, called on the equipment archetype's companion with no null test; the
-        // equipment is a TradeLane, whose companion the factory built as CliEQTradeLane.
+        // Called on the equipment archetype's companion with no null test; the equipment is a
+        // trade lane, whose companion the factory built as CCliTradeLaneArchetype.
         static_cast<CCliTradeLaneArchetype*>(static_cast<CCliObjArchetype*>(companion))->AddEffectRef();
     }
 
     int CliTradeLaneReleaseEffectRef(ICliObj* companion)
     {
-        // FUN_0040c7d0, called the same way.
+        // Called the same way.
         return static_cast<CCliTradeLaneArchetype*>(static_cast<CCliObjArchetype*>(companion))->ReleaseEffectRef();
     }
 
     EffectArch* CliObjPickDistanceRecord(ICliObj* companion, float distance)
     {
-        // FUN_00407450, thiscall on the archetype's companion; GameObject slot 104 passes the
-        // companion or null with no test, so a null companion reaches the callee as in retail.
+        // On the archetype's companion; the game object passes the companion or null with no
+        // test, so a null companion reaches the callee, as in the original.
         return static_cast<CCliObjArchetype*>(companion)->PickDistanceRecord(distance);
     }
 
     EffectArch* CliShieldGeneratorPickHitEffect(ICliObj* companion, float distance)
     {
-        // FUN_00409f10 on a shield generator's companion (the factory builds CliEQShieldGenerator
-        // for that equipment type).
+        // On a shield generator's companion (the factory builds CCliShieldGeneratorArchetype for
+        // that equipment type).
         return static_cast<CCliShieldGeneratorArchetype*>(static_cast<CCliObjArchetype*>(companion))
             ->PickShieldHitEffect(distance);
     }
 
     EffectArch* CliMunitionPickLiveEffect(ICliObj* companion)
     {
-        // FUN_00408a70 on a munition archetype's companion (CliMunition by the factory table).
+        // On a munition archetype's companion (CCliMunitionArchetype by the factory table).
         return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->PickLiveEffect();
     }
 
     IDString const* CliShipBayDoorSound(ICliObj* companion, bool open)
     {
-        // The raw reads FUN_00545670 case 2 makes on a ship archetype's companion (a CliShip by
-        // the factory table): +0x58 bay_doors_open_snd, +0x5c bay_doors_close_snd.
+        // On a ship archetype's companion (a CCliShipArchetype by the factory table):
+        // bay_doors_open_snd or bay_doors_close_snd.
         CCliShipArchetype* const ship = static_cast<CCliShipArchetype*>(static_cast<CCliObjArchetype*>(companion));
         return open ? &ship->BayDoorsOpenSnd : &ship->BayDoorsCloseSnd;
     }
 
     IDString const* CliSolarDoorSound(ICliObj* companion, bool open)
     {
-        // FUN_005478f0 on a solar archetype's companion (a CliSolar by the factory table): +0x54
-        // open_sound, +0x58 close_sound.
+        // On a solar archetype's companion (a CCliSolarArchetype by the factory table):
+        // open_sound or close_sound.
         return static_cast<CCliSolarArchetype*>(static_cast<CCliObjArchetype*>(companion))->DoorSound(open);
     }
 
     IDString const* CliEngineFlameEffect(ICliObj* companion)
     {
-        // Gf ObjectShip FUN_00446ca0 reads +0x9c on the companion of an archetype whose class is
-        // Engine (0xc).
+        // The ship object reads this on the companion of an archetype whose class is
+        // A_CLASS_ENGINE.
         return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetFlameEffect();
     }
 
     IDString const* CliEngineRumbleSound(ICliObj* companion)
     {
-        // FUN_00447f90 reads +0x60.
         return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetRumbleSound();
     }
 
     IDString const* CliEngineCharacterLoopSound(ICliObj* companion)
     {
-        // FUN_00447f90 reads +0x78.
         return &static_cast<CCliEngineArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetCharacterLoopSound();
     }
 
-    // The raw-offset reads Gf::ObjectProp (FUN_004464f0) makes on Root+0x04: +0x10 and +0x20. The same CCliObjArchetype-or-subclass guarantee as above holds.
+    // The reads Gf::ObjectProp makes on the archetype's companion. The same
+    // CCliObjArchetype-or-subclass guarantee as above holds.
     char const* CliObjEnvmapMaterial(ICliObj* companion)
     {
         return static_cast<CCliObjArchetype*>(companion)->GetEnvmapMaterial().Value;
@@ -3164,23 +3163,20 @@ namespace Archetype
 
     char const* CliSolarShapeName(ICliObj* companion)
     {
-        // Companion +0x60 (e.g. the nav map's FUN_004917c0).
+        // Read by the nav map, among others.
         return static_cast<CCliSolarArchetype*>(companion)->ShapeName();
     }
 
     void CliObjRecomputeLODPickExplicit(ICliObj* companion, long engineIndex,
                                         float const* blendSource, bool solarOrShip)
     {
-        // FUN_00406cd0, called directly (thiscall on the companion) by FUN_005595a0 and
-        // FUN_004468f0.
         static_cast<CCliObjArchetype*>(companion)->RecomputeLODPickExplicit(engineIndex, blendSource,
                                                                    solarOrShip);
     }
 
     void CliObjRecomputeLODPick(ICliObj* companion, float const* blendSource)
     {
-        // FUN_00406c50, called directly (thiscall on the companion, RET 4) by the
-        // level_of_detail enumerator LAB_005b4540 and by FUN_004084b0.
+        // Called by the level_of_detail enumerator.
         static_cast<CCliObjArchetype*>(companion)->RecomputeLODPick(blendSource);
     }
 
@@ -3196,8 +3192,8 @@ namespace Archetype
 
     char const* CliMunitionHPTrailParent(ICliObj* companion)
     {
-        // The raw +0x60 read Guided slot 112 LAB_0053f030 makes: the CacheString's text
-        // pointer, tested by its first byte.
+        // The read the guided munition makes: the CacheString's text pointer, tested by its
+        // first byte.
         return static_cast<CCliMunitionArchetype*>(static_cast<CCliObjArchetype*>(companion))->GetHPTrailParent().Value;
     }
 
@@ -3232,7 +3228,7 @@ namespace Archetype
     // Helpers local to this file.
     namespace
     {
-        // The per-instance body FUN_00425480 inlines twice (the instance, then each related
+        // The per-instance body of HookUpInstanceTreeMaterials (the instance, then each related
         // instance): for every LOD index from the last down, select it and hook up the
         // instance's materials through IMatHookUp.
         void HookUpInstanceMaterials(InstanceIndex instance)

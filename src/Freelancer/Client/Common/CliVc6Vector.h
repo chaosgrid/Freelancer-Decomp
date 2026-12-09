@@ -9,8 +9,8 @@
 namespace Archetype
 {
     // VC6 std::vector empty-allocator shape: 1-byte cookie + 3 pad + begin/end/cap. The
-    // companions' material-path list (ICliObj +0x20) and the list Gf::ObjectProp builds from a
-    // PetalDB record (FUN_00446160) both have this shape and both reach FUN_0041af40.
+    // companions' material-path list and the list Gf::ObjectProp builds from a PetalDB record
+    // both have this shape and both reach ResolveMaterialEntryList.
     template <typename T>
     struct CliVc6Vector
     {

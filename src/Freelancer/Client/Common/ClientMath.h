@@ -10,17 +10,15 @@
 
 #include "Math/Math3D.h"
 
-// Generic 3-float negate. Lives in EngineLight.cpp in retail (most callers are
-// outside this subsystem).
+// Generic 3-float negate.
 void Vec3Negate(Vector* out, Vector const* in);
-// FUN_00410190 (thiscall on a 3-float vector) — sqrt((x*x + y*y) + z*z), left on the FPU
-// (so returned as double).
+// sqrt((x*x + y*y) + z*z), returned unrounded as double (x87).
 double Vec3Length(Vector const* v);
-// FUN_00411d60 — generic Out = Scalar * V.
+// Generic out = scalar * v.
 void ScaleVec3(float* out, float const* v, float scalar);
-// Pack two nibbles into a byte-ish uint: *Out = (Lo & 0xF) | (Hi << 4). Purpose
-// beyond the raw bit-op not recovered.
+// Pack two nibbles into a byte-ish uint: *out = (lo & 0xF) | (hi << 4). Its purpose beyond the
+// bit operation is not known.
 void PackNibbleByte(unsigned int* out, int hi, unsigned int lo);
-// FUN_00411f70 — write column 2 of a row-major 3x3 (elements 2, 5, 8). Also called from outside
-// the light code.
+// Write column 2 of a row-major 3x3 (elements 2, 5, 8). Also called from outside the light
+// code.
 void MatrixSetColumn2(Matrix* matrix9, Vector const* vec3);
