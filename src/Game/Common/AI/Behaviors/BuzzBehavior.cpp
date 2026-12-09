@@ -242,20 +242,73 @@ int CBuzzBehavior::EvaluateReadiness()
 }
 
 // ----------------------------------------------------------------------------
-// Internal helper, FUN_062c6170; called twice from Update().
+// Internal helper, FUN_062c6170. Points the FaceIdea and the MoveIdea at the current target and
+// ticks both; the MoveIdea flies along the own heading.
 // ----------------------------------------------------------------------------
 void CBuzzBehavior::AcquireLockEffects()
 {
     SystemManager* const sys = m_SysMgr;
 
-    // FUN_062ed5a0; retail uses the result unchecked.
+    // The target is used unchecked.
     IObjRW* const target = sys->Targeting.GetTarget();
 
-    m_Face.PublishTargetID(target->GetID());   // FUN_062d4e50
-    m_Face.SetTurnThrottle(m_HeadTowardTurnThrottle);   // FUN_062d9490
-    m_Face.SetWatchObject(target);   // FUN_062d7510
+    m_Face.PublishTargetID(target->GetID());
+    m_Face.SetTurnThrottle(m_HeadTowardTurnThrottle);
+    m_Face.SetWatchObject(target);
+    UpdateFaceIdea();
 
-    // FUN_062e8840 gates FUN_062d7640.
+    // Aligned outside the heading cone: afterburner and full throttle.
+    float throttle;
+    if (IsAlignedAndOutsideHeadingCone(&sys->SelfTarget, target, 0.0f))
+    {
+        m_Afterburner.Update(m_DeltaTime);
+        throttle = 1.0f;
+    }
+    else
+    {
+        m_Afterburner.Commit();
+        throttle = m_HeadTowardEngineThrottle;
+    }
+    m_Move.SetThrottle(throttle);
+
+    // GetID is called again, not reused.
+    m_Move.PublishTargetID(target->GetID());
+
+    MoveAlongHeading();
+}
+
+// Sets the DodgeIdea's style (0 waggle, 2 slide, 3 corkscrew) and its interval pair.
+void CBuzzBehavior::SetDodgeFate(int fate, float interval, float intervalVariance)
+{
+    m_Dodge.SetDodgeStyle(fate);
+    m_Dodge.SetIntervalTime(interval);
+    m_Dodge.SetIntervalTimeVariancePercent(intervalVariance);
+}
+
+// Hands the manoeuvre to the DodgeIdea with the style and interval pair, then ticks it.
+void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVariance)
+{
+    SetDodgeFate(fate, interval, intervalVariance);
+    m_Dodge.Update(m_DeltaTime);
+}
+
+// Flies the MoveIdea along the own heading (the negated z column of the own orientation) and
+// ticks it.
+void CBuzzBehavior::MoveAlongHeading()
+{
+    Matrix const& basis = FetchNavCandidateBasis(m_SysMgr);
+    Vector dir;
+    dir.x = -basis.e[0][2];
+    dir.y = -basis.e[1][2];
+    dir.z = -basis.e[2][2];
+    m_Move.SetDirection(dir);
+
+    m_Move.Update(m_DeltaTime);
+}
+
+// Ticks the FaceIdea; while the roll-damage timer runs, the world z axis is its up vector.
+void CBuzzBehavior::UpdateFaceIdea()
+{
     if (IsRollDamageTimerActive(m_SysMgr))
     {
         Vector const worldUp{ 0.0f, 0.0f, 1.0f };
@@ -263,485 +316,400 @@ void CBuzzBehavior::AcquireLockEffects()
     }
 
     m_Face.Update(m_DeltaTime);
-
-    // FUN_062e5190. MoveIdea::SetThrottle is the .text:062a33e0 fold.
-    float scale40;
-    if (IsAlignedAndOutsideHeadingCone(&sys->SelfTarget, target, 0.0f))
-    {
-        m_Afterburner.Update(m_DeltaTime);
-        scale40 = 1.0f;
-    }
-    else
-    {
-        m_Afterburner.Commit();
-        scale40 = m_HeadTowardEngineThrottle;
-    }
-    m_Move.SetThrottle(scale40);
-
-    // get_id() is re-read, not reused.
-    m_Move.PublishTargetID(target->GetID());
-
-    // Negated z column of the own ship's transform; FUN_062d5890 = MoveIdea::SetDirection.
-    Matrix const& rotation = sys->SelfTarget.Iface->GetTransform().rotation;
-    Vector dir;
-    dir.x = -rotation.e[0][2];
-    dir.y = -rotation.e[1][2];
-    dir.z = -rotation.e[2][2];
-    m_Move.SetDirection(dir);
-
-    m_Move.Update(m_DeltaTime);
 }
 
-// ----------------------------------------------------------------------------
-// LAB_062c66cb + LAB_062c66f2: retail's shared "commit a fate to Dodge" epilogue, reached
-// from five sites across both m_HeadTowardStyle switches. Per site only the fate and the
-// interval pair differ (BuzzDodgeInterval* for fates 0 and 3, BuzzSlideInterval* for fate 2).
-// The fate is the DodgeIdea style: 0 Waggle, 2 Slide, 3 Corkscrew. The three stores are ICF
-// folds called by borrowed names (CSimple::SetOwnerPlayer, CAttachedEquip::SetFate,
-// TextRenderContext::set_origin_h).
-// ----------------------------------------------------------------------------
-void CBuzzBehavior::ApplySteeringFate(int fate, float interval, float intervalVariance)
+// Notifies the formation leader: a break-apart with breakTime as its delay when breakApart is
+// set, then a regroup when regroup is set.
+void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool regroup)
 {
-    m_Dodge.SetDodgeStyle(fate);                                           // .text:062d8920, +0xb4
-    m_Dodge.SetIntervalTime(interval);                                     // .text:063275d0, +0x34
-    m_Dodge.SetIntervalTimeVariancePercent(intervalVariance);              // .text:063275f0, +0x38
-
-    m_Dodge.Update(m_DeltaTime);   // DodgeIdea::Update, LAB_062d7950
+    FormationLeaderState& leader = m_SysMgr->FormationLeaders;
+    if (breakApart)
+        leader.NotifyLeaderBreakApart(breakTime);
+    if (regroup)
+        leader.NotifyLeaderRegroup();
 }
 
 // ----------------------------------------------------------------------------
-// Slot 7, LAB_062c62a0. m_BuzzState: 0 head away,
-// 1 head toward, 2 pass by.
+// Slot 7, LAB_062c62a0. FlyFastPath, FlyStages and their steps below are parts of it.
+// m_BuzzState: 0 head away, 1 head toward, 2 pass by.
 // ----------------------------------------------------------------------------
+
+// Runs one tick of the buzz against the current target and keeps the result in m_UpdateResult.
+// Outside the pass-by stage, a target aligned ahead within m_FastPathRange takes the fast path;
+// otherwise the stages run. An active timer 0 finishes the tick.
 int CBuzzBehavior::Update()
 {
-    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();   // FUN_062ed5a0
+    IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
 
-    // Retail inlines FUN_062d09b0 (AITarget::Init) into a stack AITarget, the same 0x88-byte
-    // record LargeShipBehavior::Update builds. Only Init's stores happen; every other slice is
-    // behind a cache guard Init clears.
-    AITarget record;
-    record.Init(m_OwnerContext, handle);
+    // A target record on the stack. Init writes its interface pointers before either is tested.
+    AITarget target;
+    target.Init(m_OwnerContext, handle);
 
-    // Retail writes the record's interface pointers before testing either.
     if (m_OwnerContext == nullptr || handle == nullptr)
     {
         m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;
         return BEHAVIOR_UPDATE_ABORTED;
     }
 
-    // SysMgr+0x14fc, the first argument to all four intercept probes.
-    AITarget* const navRecord = &m_SysMgr->SelfTarget;
+    AITarget* const self = &m_SysMgr->SelfTarget;
 
-    // SysMgr+0x1584, the personality: buzzHeadParams at +0x1618, buzzPassParams at
-    // +0x1678, formationParams at +0x17cc.
-    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
+    // Strict less-than on the clearance.
+    int result;
+    if (m_BuzzState != BUZZ_STATE_PASS_BY && IsTargetCoAlignedAndAhead(self, &target, 0.0f) &&
+        GetInterceptClearance(self, &target) < m_FastPathRange)
+        result = FlyFastPath(target);
+    else
+        result = FlyStages(self, target, handle);
 
-    int result = BEHAVIOR_UPDATE_RUNNING;  // EDI throughout retail; becomes m_UpdateResult.
-
-    Vector& candidatePos = record.CachedPos;
-
-    // ------------------------------------------------------------------
-    // "Immediate direction" fast path, only when m_BuzzState != 2. Both exits go to the shared
-    // tail (LAB_062c6cda), so the timeout check below still runs.
-    // ------------------------------------------------------------------
-    bool fastPathTaken = false;
-    if (m_BuzzState != BUZZ_STATE_PASS_BY)
-    {
-        // FUN_062e4f60 / FUN_062e4d00, arguments in retail's push order. Strict less-than.
-        if (IsTargetCoAlignedAndAhead(navRecord, &record, 0.0f) &&
-            GetInterceptClearance(navRecord, &record) < m_FastPathRange)
-        {
-            // Handle->vtbl[0xc]() returns the 3x3 basis.
-            Matrix const& basis = FetchHandleBasis(record.Iface);
-            {
-                m_Face.SetBasis(basis);   // FUN_062d75c0
-
-                // FUN_062d93c0; pi/8, wider than the pi/32 ctor default.
-                m_Face.SetFacingTolerance(0.3926991f);  // 0x3ec90fdb
-
-                m_Face.SetTurnThrottle(1.0f);   // FUN_062d9490
-
-                // The return value is used here (CMP EAX,1).
-                int const faceTick = m_Face.Update(m_DeltaTime);
-                if (faceTick == IDEA_RESULT_DONE)
-                {
-                    // Strictly greater.
-                    if (m_AlignedElapsed > m_AfterburnerDelay)
-                    {
-                        m_Afterburner.Update(m_DeltaTime);
-                    }
-                    m_AlignedElapsed += m_DeltaTime;
-                }
-                else
-                {
-                    m_AlignedElapsed = 0.0f;
-                }
-
-                m_Move.SetDirectionFrom(&basis);   // FUN_062d58f0
-
-                // CAsteroidCube::set_state, the .text:062a33e0 fold.
-                m_Move.SetThrottle(1.0f);
-
-                m_Move.Update(m_DeltaTime);
-            }
-
-            // Retail compares the unrounded x87 sum (FST, not FSTP); less-equal and unordered
-            // take the reset-and-1 arm.
-            double const sum308 = (double)(m_FastPathElapsed) + (double)(m_DeltaTime);
-            m_FastPathElapsed = (float)(sum308);
-            if (sum308 > (double)(m_FastPathMaxDuration))
-            {
-                result = BEHAVIOR_UPDATE_BUSY;
-            }
-            else
-            {
-                m_FastPathElapsed = 0.0f;
-                result = BEHAVIOR_UPDATE_RUNNING;
-            }
-            fastPathTaken = true;
-        }
-    }
-
-    if (!fastPathTaken)
-    {
-        // Shared landing pad: the m_BuzzState == 2 entry skips the posValid test, but there the
-        // flag is still Init's 0, so the guarded RefreshPos covers both entries.
-        record.RefreshPos();
-
-        // ------------------------------------------------------------------
-        // m_BuzzState == 0, the head-away stage.
-        // ------------------------------------------------------------------
-        if (m_BuzzState == BUZZ_STATE_HEAD_AWAY)
-        {
-            // IObjAffect slot 8 (named from Server.dll's Ship forwarder .text:06d02a70);
-            // retail discards the result.
-            (void)ObjAffectOf(m_OwnerContext)->GetFormationFollowerCount();
-
-            // FUN_062e4350. True enters the m_HeadTowardStyle switch; false moves to head-toward.
-            if (IsWithinInterceptRange(navRecord, &record, m_MinDistanceToHeadToward))
-            {
-                // Any other style goes straight to the timer. No own field is written here.
-                switch (m_HeadTowardStyle)
-                {
-                case BUZZ_HEAD_STRAIGHT_TO:
-                {
-                    // Retail pushes the argument before the branch and both arms tick Afterburner,
-                    // so the tick is hoisted.
-                    m_Afterburner.Update(m_DeltaTime);
-
-                    // TEST AH,0x44 / JP is MSVC's equality idiom: taken on not-equal or
-                    // unordered. The second switch gates the same field with JNP.
-                    if (pers.BuzzHeadParams.BuzzHeadTowardRollThrottle != 0.0f)   // [0x1638]
-                    {
-                        ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
-                                          pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
-                    }
-                    else
-                    {
-                        m_Move.SetThrottle(1.0f);
-
-                        // SysMgr[+0x14fc][+0x84]->vtbl[0xc](); retail inlines the negated
-                        // z column instead of calling MoveIdea::SetDirectionFrom.
-                        Matrix const& basis = FetchNavCandidateBasis(m_SysMgr);
-                        {
-                            Vector dir;
-                            dir.x = -basis.e[0][2];
-                            dir.y = -basis.e[1][2];
-                            dir.z = -basis.e[2][2];
-                            m_Move.SetDirection(dir);
-                        }
-
-                        // retail 062c6612-062c661a: `Move->vtbl[4](dt)`.
-                        m_Move.Update(m_DeltaTime);
-
-                        // AITarget::RefreshPos inlined on SysMgr+0x14fc (guard +0x157a).
-                        navRecord->RefreshPos();
-
-                        // FUN_062d7590 = FaceIdea::SetDirection.
-                        Vector const leadMinusCandidate{
-                            navRecord->CachedPos.x - candidatePos.x,
-                            navRecord->CachedPos.y - candidatePos.y,
-                            navRecord->CachedPos.z - candidatePos.z };
-                        m_Face.SetDirection(leadMinusCandidate);
-
-                        m_Face.SetTurnThrottle(1.0f);   // FUN_062d9490
-
-                        // FUN_062e8840 gates FUN_062d7640 (FaceIdea::SetUpVector).
-                        if (IsRollDamageTimerActive(m_SysMgr))
-                        {
-                            Vector const worldUp{ 0.0f, 0.0f, 1.0f };
-                            m_Face.SetUpVector(worldUp);
-                        }
-
-                        m_Face.Update(m_DeltaTime);
-                    }
-                    break;
-                }
-                case BUZZ_HEAD_SLIDE:
-                    // Retail enters the epilogue at LAB_062c66f2, past the push sequence, but
-                    // performs the same three stores.
-                    m_Afterburner.Update(m_DeltaTime);
-                    ApplySteeringFate(DODGE_STYLE_SLIDE, pers.BuzzHeadParams.BuzzSlideIntervalTime,
-                                      pers.BuzzHeadParams.BuzzSlideIntervalTimeVariancePercent);
-                    break;
-                case BUZZ_HEAD_WAGGLE:
-                    m_Afterburner.Update(m_DeltaTime);
-                    ApplySteeringFate(DODGE_STYLE_WAGGLE, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
-                                      pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
-                    break;
-                default:
-                    break;
-                }
-
-                // Timer, LAB_062c6705: reached only by falling out of the switch; the
-                // m_BuzzState != 0 and head-toward-commit paths jump past it. Retail re-seeds
-                // Result (EDI was scratch in the cases) and compares the unrounded sum.
-                result = BEHAVIOR_UPDATE_RUNNING;
-                double const sum340 = (double)(m_DeltaTime) + (double)(m_HeadAwayElapsed);
-                m_HeadAwayElapsed = (float)(sum340);
-                if (!(sum340 < (double)(m_MaxTimeToHeadAway)))
-                {
-                    result = BEHAVIOR_UPDATE_FINISHED;
-                }
-            }
-            else
-            {
-                // Head-toward commit, in retail's order C, B, A.
-                m_Afterburner.Commit();
-                m_Face.Commit();
-                m_Move.Commit();
-                m_BuzzState = BUZZ_STATE_HEAD_TOWARD;
-
-                // FUN_062ecc60 / FUN_062ecce0 on the SysMgr+0x1364 record.
-                FormationLeaderState& leaderRec = m_SysMgr->FormationLeaders;
-                if (pers.FormationParams.BreakApartFormationOnBuzzHeadToward != 0)     // [0x17ec]
-                {
-                    leaderRec.NotifyLeaderBreakApart(pers.FormationParams.BreakFormationOnBuzzHeadTowardTime);
-                }
-                if (pers.FormationParams.RegroupFormationOnBuzzHeadToward != 0)        // [0x17f4]
-                {
-                    leaderRec.NotifyLeaderRegroup();
-                }
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // LAB_062c672b: m_BuzzState == 1, the head-toward stage. Runs in the same tick as the
-        // head-toward commit above.
-        // ------------------------------------------------------------------
-        if (m_BuzzState == BUZZ_STATE_HEAD_TOWARD)
-        {
-            if (IsWithinInterceptRange(navRecord, &record, m_DistanceToPassBy))
-            {
-                // Transition to pass-by. This path skips the shared `Result = 0` merge, so
-                // Result keeps its entry seed of 1.
-                m_Face.Commit();
-                m_Move.Commit();
-
-                // FUN_062e8850.
-                if (IsAfterburnerDamageTimerActive(m_SysMgr))
-                {
-                    m_Afterburner.Update(m_DeltaTime);
-                }
-                else
-                {
-                    m_Afterburner.Commit();
-                }
-                m_BuzzState = BUZZ_STATE_PASS_BY;
-
-                if (pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0)
-                {
-                    m_SysMgr->FormationLeaders.NotifyLeaderBreakApart(
-                        pers.FormationParams.BreakFormationOnBuzzPassByTime);
-                }
-                if (pers.FormationParams.RegroupFormationOnBuzzPassBy != 0)
-                {
-                    m_SysMgr->FormationLeaders.NotifyLeaderRegroup();
-                }
-                if (pers.BuzzPassParams.BuzzDropBombOnPassBy != 0)
-                {
-                    m_SysMgr->GunGroups.DropAllMines();   // FUN_062eb550
-                }
-            }
-            else
-            {
-                if (IsWithinInterceptRange(navRecord, &record, m_MinDistanceToHeadToward))
-                {
-                    // A second, independent m_HeadTowardStyle switch. Each case refreshes both
-                    // records, then compares the candidate angle strictly below its threshold:
-                    // DAT_0639f5d0 pi/8, DAT_0639f534 pi/16, DAT_0639f5d4 pi/2.
-                    switch (m_HeadTowardStyle)
-                    {
-                    case BUZZ_HEAD_STRAIGHT_TO:
-                    {
-                        record.RefreshPos();
-                        navRecord->RefreshPos();
-
-                        // The second gate tests the same [0x1638] as the first switch, with JNP:
-                        // equal goes to AcquireLockEffects().
-                        bool const withinAngle =
-                            ReadCandidateMetric(m_SysMgr, candidatePos) < 0.3926991f;  // DAT_0639f5d0
-                        if (withinAngle && pers.BuzzHeadParams.BuzzHeadTowardRollThrottle != 0.0f)
-                        {
-                            ApplySteeringFate(DODGE_STYLE_CORKSCREW, pers.BuzzHeadParams.BuzzDodgeIntervalTime,
-                                              pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent);
-                        }
-                        else
-                        {
-                            AcquireLockEffects();  // LAB_062c6b47
-                        }
-                        break;
-                    }
-                    case BUZZ_HEAD_SLIDE:
-                        record.RefreshPos();
-                        navRecord->RefreshPos();
-                        if (ReadCandidateMetric(m_SysMgr, candidatePos) < 0.19634955f)  // DAT_0639f534
-                        {
-                            ApplySteeringFate(DODGE_STYLE_SLIDE, pers.BuzzHeadParams.BuzzSlideIntervalTime,
-                                              pers.BuzzHeadParams.BuzzSlideIntervalTimeVariancePercent);
-                        }
-                        else
-                        {
-                            AcquireLockEffects();
-                        }
-                        break;
-                    case BUZZ_HEAD_WAGGLE:
-                    {
-                        // Not the shared epilogue: a guide-vector write sits between the fate
-                        // stores and the Dodge tick.
-                        record.RefreshPos();
-                        navRecord->RefreshPos();
-                        if (ReadCandidateMetric(m_SysMgr, candidatePos) < 1.5707964f)  // DAT_0639f5d4
-                        {
-                            m_Dodge.SetDodgeStyle(DODGE_STYLE_WAGGLE);                                 // .text:062d8920
-                            m_Dodge.SetIntervalTime(pers.BuzzHeadParams.BuzzDodgeIntervalTime);                // [0x1664] .text:063275d0
-                            m_Dodge.SetIntervalTimeVariancePercent(pers.BuzzHeadParams.BuzzDodgeIntervalTimeVariancePercent); // [0x1668] .text:063275f0
-
-                            // Retail repeats both flag-gated refreshes; they are no-ops by now.
-                            navRecord->RefreshPos();
-                            record.RefreshPos();
-
-                            // Operand order is reversed relative to the first switch's case 0
-                            // (candidate minus lead), as in retail.
-                            Vector guide;
-                            guide.x = candidatePos.x - navRecord->CachedPos.x;
-                            guide.y = candidatePos.y - navRecord->CachedPos.y;
-                            guide.z = candidatePos.z - navRecord->CachedPos.z;
-                            m_Dodge.SetPreferredForward(guide);   // FUN_062d88c0
-
-                            m_Dodge.Update(m_DeltaTime);
-                        }
-                        else
-                        {
-                            AcquireLockEffects();
-                        }
-                        break;
-                    }
-                    default:
-                        // Calls nothing, unlike the cases' own fallback.
-                        break;
-                    }
-                }
-                else
-                {
-                    // Lost lock: run AcquireLockEffects() at full intensity, then restore the
-                    // Personality values.
-                    m_HeadTowardEngineThrottle = 1.0f;
-                    m_HeadTowardTurnThrottle = 1.0f;
-                    AcquireLockEffects();
-                    m_HeadTowardEngineThrottle = pers.BuzzHeadParams.BuzzHeadTowardEngineThrottle;   // [0x1630]
-                    m_HeadTowardTurnThrottle = pers.BuzzHeadParams.BuzzHeadTowardTurnThrottle;     // [0x1634]
-                }
-
-                // LAB_062c6b4e: merge point for the second switch and the lost-lock path,
-                // not the pass-by transition.
-                result = BEHAVIOR_UPDATE_BUSY;
-            }
-        }
-
-        // ------------------------------------------------------------------
-        // LAB_062c6b50: m_BuzzState == 2, the pass-by stage. Also runs in the same tick as the
-        // transition above.
-        // ------------------------------------------------------------------
-        if (m_BuzzState == BUZZ_STATE_PASS_BY)
-        {
-            // Compare on the unrounded sum, strictly less.
-            double const sum338 = (double)(m_PassByElapsed) + (double)(m_DeltaTime);
-            m_PassByElapsed = (float)(sum338);
-            if (sum338 < (double)(m_PassByTime))
-            {
-                switch (m_PassByStyle)
-                {
-                case BUZZ_PASS_BREAK_AWAY:
-                    // All four on m_BreakAway (BreakAwayIdea).
-                    m_BreakAway.SetTurnThrottle(pers.BuzzPassParams.BuzzBreakTurnThrottle);   // FUN_062d9490, +0x94
-                    m_BreakAway.SetBreakStyle(BREAK_STYLE_SIDEWAYS);   // .text:063275d0 fold, +0x34
-                    m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(record.Iface));   // FUN_062d9450
-                    m_BreakAway.Update(m_DeltaTime);   // LAB_062d8a50
-                    break;
-                case BUZZ_PASS_STRAIGHT_BY:
-                    m_Face.PublishTargetID(0);   // FUN_062d4e50
-                    // FUN_062d75e0 (FaceIdea::SetAxis); the roll throttle goes in .z.
-                    {
-                        Vector axis;
-                        axis.x = 0.0f;
-                        axis.y = 0.0f;
-                        axis.z = m_PassByRollThrottle;
-                        m_Face.SetAxis(axis);
-                    }
-                    m_Face.Update(m_DeltaTime);
-
-                    m_Move.PublishTargetID(0);   // FUN_062d4e50
-                    m_Move.SetThrottle(1.0f);
-                    {
-                        // Same inlined negated-z-column sequence as the first switch's case 0.
-                        Matrix const& basis = FetchNavCandidateBasis(m_SysMgr);
-                        Vector dir;
-                        dir.x = -basis.e[0][2];
-                        dir.y = -basis.e[1][2];
-                        dir.z = -basis.e[2][2];
-                        m_Move.SetDirection(dir);
-                    }
-                    m_Move.Update(m_DeltaTime);
-                    break;
-                default:
-                    // m_PassByStyle == 2 only; other values just zero Result (LAB_062c6cbf).
-                    if (m_PassByStyle == BUZZ_PASS_ENGINE_KILL)
-                    {
-                        m_SysMgr->Thrust.SetEngineActive(false);   // FUN_062e91d0
-
-                        m_Face.SetWatchObject(handle);   // FUN_062d7510; Handle is non-null here
-
-                        m_Face.SetTurnThrottle(1.0f);
-                        m_Face.Update(m_DeltaTime);
-                    }
-                    break;
-                }
-                result = BEHAVIOR_UPDATE_BUSY;
-            }
-            else
-            {
-                // Give up the maneuver and restart at head away.
-                m_PassByElapsed = 0.0f;
-                m_HeadAwayElapsed = 0.0f;
-                m_BuzzState = BUZZ_STATE_HEAD_AWAY;
-                result = BEHAVIOR_UPDATE_FINISHED;
-            }
-        }
-    }
-
-    // ------------------------------------------------------------------
-    // LAB_062c6cda, the shared tail of every path including the fast path.
-    // FUN_062e8810 reads SysMgr's byte at +0x5c.
-    // ------------------------------------------------------------------
     if (CheckNavHelperTimeout(m_SysMgr))
-    {
         result = BEHAVIOR_UPDATE_FINISHED;
-    }
 
     m_UpdateResult = result;
     return result;
+}
+
+// The fast path: faces along the target's basis, fires the afterburner once aligned for longer
+// than m_AfterburnerDelay and flies along the basis at full throttle. Returns BUSY once
+// m_FastPathElapsed passes m_FastPathMaxDuration, otherwise resets it and returns RUNNING.
+int CBuzzBehavior::FlyFastPath(AITarget& target)
+{
+    Matrix const& basis = FetchHandleBasis(target.Iface);
+    m_Face.SetBasis(basis);
+
+    // pi/8, wider than the FaceIdea's default of pi/32.
+    m_Face.SetFacingTolerance(0.3926991f);
+
+    m_Face.SetTurnThrottle(1.0f);
+
+    int const faceTick = m_Face.Update(m_DeltaTime);
+    if (faceTick == IDEA_RESULT_DONE)
+    {
+        // Strictly greater.
+        if (m_AlignedElapsed > m_AfterburnerDelay)
+        {
+            m_Afterburner.Update(m_DeltaTime);
+        }
+        m_AlignedElapsed += m_DeltaTime;
+    }
+    else
+    {
+        m_AlignedElapsed = 0.0f;
+    }
+
+    m_Move.SetDirectionFrom(&basis);
+    m_Move.SetThrottle(1.0f);
+    m_Move.Update(m_DeltaTime);
+
+    // The unrounded sum is compared; less-equal and unordered reset the timer.
+    double const elapsed = (double)m_FastPathElapsed + (double)m_DeltaTime;
+    m_FastPathElapsed = (float)elapsed;
+    if (elapsed > (double)m_FastPathMaxDuration)
+        return BEHAVIOR_UPDATE_BUSY;
+
+    m_FastPathElapsed = 0.0f;
+    return BEHAVIOR_UPDATE_RUNNING;
+}
+
+// The stages. Each runs when m_BuzzState names it after the stage before, so a stage that hands
+// over runs the next one in the same tick. A hand-over itself leaves RUNNING.
+int CBuzzBehavior::FlyStages(AITarget* self, AITarget& target, IObjRW* handle)
+{
+    // Init cleared the record's valid flag, so this refreshes it.
+    target.RefreshPos();
+
+    int result = BEHAVIOR_UPDATE_RUNNING;
+    if (m_BuzzState == BUZZ_STATE_HEAD_AWAY)
+        result = HeadAway(self, target);
+    if (m_BuzzState == BUZZ_STATE_HEAD_TOWARD)
+        result = HeadToward(self, target);
+    if (m_BuzzState == BUZZ_STATE_PASS_BY)
+        result = PassBy(target, handle);
+    return result;
+}
+
+// Head-away stage. While the target is within m_MinDistanceToHeadToward, flies the style's
+// away manoeuvre and runs the head-away timer: FINISHED once it reaches m_MaxTimeToHeadAway,
+// otherwise RUNNING. Farther away the buzz turns to head toward the target (RUNNING).
+int CBuzzBehavior::HeadAway(AITarget* self, AITarget& target)
+{
+    // The follower count is not used; the call is made anyway.
+    (void)ObjAffectOf(m_OwnerContext)->GetFormationFollowerCount();
+
+    if (!IsWithinInterceptRange(self, &target, m_MinDistanceToHeadToward))
+    {
+        StartHeadToward();
+        return BEHAVIOR_UPDATE_RUNNING;
+    }
+
+    RunHeadAwayStyle(self, target);
+
+    // The unrounded sum is compared.
+    double const elapsed = (double)m_DeltaTime + (double)m_HeadAwayElapsed;
+    m_HeadAwayElapsed = (float)elapsed;
+    if (!(elapsed < (double)m_MaxTimeToHeadAway))
+        return BEHAVIOR_UPDATE_FINISHED;
+    return BEHAVIOR_UPDATE_RUNNING;
+}
+
+// The away manoeuvre of the head-toward style, each with the afterburner on. Straight-to rolls
+// in a corkscrew when the personality gives a roll throttle, otherwise turns away from the
+// target; slide and waggle hand the manoeuvre to the DodgeIdea.
+void CBuzzBehavior::RunHeadAwayStyle(AITarget* self, AITarget& target)
+{
+    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    switch (m_HeadTowardStyle)
+    {
+    case BUZZ_HEAD_STRAIGHT_TO:
+        m_Afterburner.Update(m_DeltaTime);
+
+        // Not-equal holds for unordered too.
+        if (head.BuzzHeadTowardRollThrottle != 0.0f)
+        {
+            ApplySteeringFate(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
+                              head.BuzzDodgeIntervalTimeVariancePercent);
+        }
+        else
+        {
+            TurnAwayFromTarget(self, target);
+        }
+        break;
+    case BUZZ_HEAD_SLIDE:
+        m_Afterburner.Update(m_DeltaTime);
+        ApplySteeringFate(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
+                          head.BuzzSlideIntervalTimeVariancePercent);
+        break;
+    case BUZZ_HEAD_WAGGLE:
+        m_Afterburner.Update(m_DeltaTime);
+        ApplySteeringFate(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime,
+                          head.BuzzDodgeIntervalTimeVariancePercent);
+        break;
+    default:
+        break;
+    }
+}
+
+// Flies along the own heading at full throttle and turns the nose away from the target.
+void CBuzzBehavior::TurnAwayFromTarget(AITarget* self, AITarget& target)
+{
+    m_Move.SetThrottle(1.0f);
+    MoveAlongHeading();
+
+    self->RefreshPos();
+    Vector const away{
+        self->CachedPos.x - target.CachedPos.x,
+        self->CachedPos.y - target.CachedPos.y,
+        self->CachedPos.z - target.CachedPos.z };
+    m_Face.SetDirection(away);
+
+    m_Face.SetTurnThrottle(1.0f);
+    UpdateFaceIdea();
+}
+
+// Leaves the head-away stage: commits the afterburner, face and move ideas in that order, enters
+// the head-toward stage and notifies the formation leader as the personality asks.
+void CBuzzBehavior::StartHeadToward()
+{
+    m_Afterburner.Commit();
+    m_Face.Commit();
+    m_Move.Commit();
+    m_BuzzState = BUZZ_STATE_HEAD_TOWARD;
+
+    pub::AI::Personality::FormationUseStruct const& formation = m_SysMgr->PersonalityData.FormationParams;
+    NotifyFormationLeader(formation.BreakApartFormationOnBuzzHeadToward != 0,
+                          formation.BreakFormationOnBuzzHeadTowardTime,
+                          formation.RegroupFormationOnBuzzHeadToward != 0);
+}
+
+// Head-toward stage. Within m_DistanceToPassBy the buzz starts the pass-by (RUNNING). Otherwise,
+// within m_MinDistanceToHeadToward it flies the style's head-toward manoeuvre, farther away it
+// locks on at full throttle; both return BUSY.
+int CBuzzBehavior::HeadToward(AITarget* self, AITarget& target)
+{
+    if (IsWithinInterceptRange(self, &target, m_DistanceToPassBy))
+    {
+        StartPassBy();
+        return BEHAVIOR_UPDATE_RUNNING;
+    }
+
+    if (IsWithinInterceptRange(self, &target, m_MinDistanceToHeadToward))
+        RunHeadTowardStyle(self, target);
+    else
+        AcquireLockAtFullThrottle();
+    return BEHAVIOR_UPDATE_BUSY;
+}
+
+// Leaves the head-toward stage: commits the face and move ideas, ticks the afterburner while its
+// damage timer runs (otherwise commits it), enters the pass-by stage, notifies the formation
+// leader and drops all mines as the personality asks.
+void CBuzzBehavior::StartPassBy()
+{
+    m_Face.Commit();
+    m_Move.Commit();
+
+    if (IsAfterburnerDamageTimerActive(m_SysMgr))
+    {
+        m_Afterburner.Update(m_DeltaTime);
+    }
+    else
+    {
+        m_Afterburner.Commit();
+    }
+    m_BuzzState = BUZZ_STATE_PASS_BY;
+
+    pub::AI::Personality const& pers = m_SysMgr->PersonalityData;
+    NotifyFormationLeader(pers.FormationParams.BreakApartFormationOnBuzzPassBy != 0,
+                          pers.FormationParams.BreakFormationOnBuzzPassByTime,
+                          pers.FormationParams.RegroupFormationOnBuzzPassBy != 0);
+    if (pers.BuzzPassParams.BuzzDropBombOnPassBy != 0)
+    {
+        m_SysMgr->GunGroups.DropAllMines();
+    }
+}
+
+// The head-toward manoeuvre of the style. While the target lies within the style's angle
+// (straight-to pi/8, slide pi/16, waggle pi/2), straight-to rolls in a corkscrew when the
+// personality gives a roll throttle, slide slides and waggle waggles toward the target;
+// otherwise AcquireLockEffects locks on.
+void CBuzzBehavior::RunHeadTowardStyle(AITarget* self, AITarget& target)
+{
+    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    switch (m_HeadTowardStyle)
+    {
+    case BUZZ_HEAD_STRAIGHT_TO:
+        if (IsTargetWithinAngle(self, target, 0.3926991f) && head.BuzzHeadTowardRollThrottle != 0.0f)
+        {
+            ApplySteeringFate(DODGE_STYLE_CORKSCREW, head.BuzzDodgeIntervalTime,
+                              head.BuzzDodgeIntervalTimeVariancePercent);
+        }
+        else
+        {
+            AcquireLockEffects();
+        }
+        break;
+    case BUZZ_HEAD_SLIDE:
+        if (IsTargetWithinAngle(self, target, 0.19634955f))
+        {
+            ApplySteeringFate(DODGE_STYLE_SLIDE, head.BuzzSlideIntervalTime,
+                              head.BuzzSlideIntervalTimeVariancePercent);
+        }
+        else
+        {
+            AcquireLockEffects();
+        }
+        break;
+    case BUZZ_HEAD_WAGGLE:
+        if (IsTargetWithinAngle(self, target, 1.5707964f))
+        {
+            WaggleTowardTarget(self, target);
+        }
+        else
+        {
+            AcquireLockEffects();
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+// Refreshes both target records and tests the angle ReadCandidateMetric measures from the own
+// orientation to the target, strictly below maxAngle.
+bool CBuzzBehavior::IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle)
+{
+    target.RefreshPos();
+    self->RefreshPos();
+    return ReadCandidateMetric(m_SysMgr, target.CachedPos) < maxAngle;
+}
+
+// The DodgeIdea waggles with the dodge interval pair, its preferred forward pointing from the
+// own ship to the target.
+void CBuzzBehavior::WaggleTowardTarget(AITarget* self, AITarget& target)
+{
+    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    SetDodgeFate(DODGE_STYLE_WAGGLE, head.BuzzDodgeIntervalTime, head.BuzzDodgeIntervalTimeVariancePercent);
+
+    // Both records are fresh already; the refreshes change nothing.
+    self->RefreshPos();
+    target.RefreshPos();
+
+    Vector guide;
+    guide.x = target.CachedPos.x - self->CachedPos.x;
+    guide.y = target.CachedPos.y - self->CachedPos.y;
+    guide.z = target.CachedPos.z - self->CachedPos.z;
+    m_Dodge.SetPreferredForward(guide);
+
+    m_Dodge.Update(m_DeltaTime);
+}
+
+// The target is beyond m_MinDistanceToHeadToward: AcquireLockEffects at full engine and turn
+// throttle, after which both return to the personality's values.
+void CBuzzBehavior::AcquireLockAtFullThrottle()
+{
+    m_HeadTowardEngineThrottle = 1.0f;
+    m_HeadTowardTurnThrottle = 1.0f;
+    AcquireLockEffects();
+
+    pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
+    m_HeadTowardEngineThrottle = head.BuzzHeadTowardEngineThrottle;
+    m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
+}
+
+// Pass-by stage. Runs the pass-by timer: below m_PassByTime the style's pass-by manoeuvre flies
+// (BUSY); then the buzz restarts at head away (FINISHED).
+int CBuzzBehavior::PassBy(AITarget& target, IObjRW* handle)
+{
+    // The unrounded sum is compared, strictly less.
+    double const elapsed = (double)m_PassByElapsed + (double)m_DeltaTime;
+    m_PassByElapsed = (float)elapsed;
+    if (elapsed < (double)m_PassByTime)
+    {
+        RunPassByStyle(target, handle);
+        return BEHAVIOR_UPDATE_BUSY;
+    }
+
+    m_PassByElapsed = 0.0f;
+    m_HeadAwayElapsed = 0.0f;
+    m_BuzzState = BUZZ_STATE_HEAD_AWAY;
+    return BEHAVIOR_UPDATE_FINISHED;
+}
+
+// The pass-by manoeuvre of the style: break away from the target, fly straight by rolling at
+// m_PassByRollThrottle, or kill the engine and keep facing the target.
+void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
+{
+    switch (m_PassByStyle)
+    {
+    case BUZZ_PASS_BREAK_AWAY:
+        m_BreakAway.SetTurnThrottle(m_SysMgr->PersonalityData.BuzzPassParams.BuzzBreakTurnThrottle);
+        m_BreakAway.SetBreakStyle(BREAK_STYLE_SIDEWAYS);
+        m_BreakAway.SetWatchObject(static_cast<IObjRW const*>(target.Iface));
+        m_BreakAway.Update(m_DeltaTime);
+        break;
+    case BUZZ_PASS_STRAIGHT_BY:
+    {
+        m_Face.PublishTargetID(0);
+        // The roll throttle goes in z.
+        Vector axis;
+        axis.x = 0.0f;
+        axis.y = 0.0f;
+        axis.z = m_PassByRollThrottle;
+        m_Face.SetAxis(axis);
+        m_Face.Update(m_DeltaTime);
+
+        m_Move.PublishTargetID(0);
+        m_Move.SetThrottle(1.0f);
+        MoveAlongHeading();
+        break;
+    }
+    case BUZZ_PASS_ENGINE_KILL:
+        m_SysMgr->Thrust.SetEngineActive(false);
+        m_Face.SetWatchObject(handle);
+        m_Face.SetTurnThrottle(1.0f);
+        m_Face.Update(m_DeltaTime);
+        break;
+    default:
+        break;
+    }
 }
 
 // Handle->vtbl[0xc]() (get_transform) on the stack record's Iface (Record+0x84), no null test.

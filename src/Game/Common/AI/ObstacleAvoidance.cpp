@@ -141,126 +141,82 @@ bool ObstacleAvoidance::GetAvoidPoint(Vector* outPoint, unsigned* outObjectID) c
     return true;
 }
 
-void ObstacleAvoidance::Update(float dt)
+// Types and helpers local to this file.
+namespace
 {
-    // FUN_062de490. Values retail keeps on the x87 stack are held in double; a float local is
-    // a retail `FSTP dword`.
-
-    // The watched object (0 when nothing is watched); retail dereferences it without a test.
-    IObjRW* const ship = Owner->OwnerObject();
-
-    // Age the slot timers; the unrounded difference is compared with 0 for the clamp.
-    for (int index = 0; index < 25; ++index)
+    // The ship's frame for one tick of ObstacleAvoidance::Update.
+    struct ProbeFrame
     {
-        Slot& entry = Slots[index];
-        if (!(entry.Timer > 0.0f))
-            continue;
+        Vector Forward;         // the negated z column of the ship's rotation
+        Vector Nose;            // NoseDistance along Forward from the ship's position
+        Matrix Rotation;        // a copy of the ship's rotation
+        float LookAhead;        // 50 * NoseDistance, at most 750
+        CI3DMathEngine* Math;   // set by CastSpiralProbe
+    };
 
-        double const left = (double)(entry.Timer) - dt;
-        entry.Timer = (float)(left);
+    // What the forward probe found.
+    enum ProbeResult
+    {
+        PROBE_CLEAR,          // no obstacle hit within the look-ahead
+        PROBE_BLOCKED,        // an obstacle hit within the look-ahead
+        PROBE_TARGET_FIRST,   // the steering target lies nearer than an obstacle hit
+    };
+
+    // Ages the slot timers and ContactTimer by dt and adds dt to ElapsedTime. The unrounded
+    // difference is compared with 0 for each clamp.
+    void AgeTimers(ObstacleAvoidance& avoidance, float dt)
+    {
+        for (int index = 0; index < 25; ++index)
+        {
+            ObstacleAvoidance::Slot& entry = avoidance.Slots[index];
+            if (!(entry.Timer > 0.0f))
+                continue;
+
+            double const left = (double)(entry.Timer) - dt;
+            entry.Timer = (float)(left);
+            if (left < 0.0)
+            {
+                entry.Timer = 0.0f;
+            }
+        }
+
+        avoidance.ElapsedTime = dt + avoidance.ElapsedTime;
+
+        double const left = (double)(avoidance.ContactTimer) - dt;
+        avoidance.ContactTimer = (float)(left);
         if (left < 0.0)
         {
-            entry.Timer = 0.0f;
+            avoidance.ContactTimer = 0.0f;
         }
     }
 
-    ElapsedTime = dt + ElapsedTime;
+    // Casts the forward probe: a ray from the nose to a point 900 ahead in ship space that
+    // circles the nose axis at spiralAngle, with a radius of 900 / LookAhead * Breadth. Fetches
+    // the math engine into the frame. Returns the number of hits (at most 8).
+    int CastSpiralProbe(ObstacleAvoidance const& avoidance, ProbeFrame& frame, float spiralAngle,
+                        PhySys::RayHit* hits)
     {
-        double const left = (double)(ContactTimer) - dt;
-        ContactTimer = (float)(left);
-        if (left < 0.0)                              // double 0.0 (DAT_0639c430)
-        {
-            ContactTimer = 0.0f;
-        }
+        // The radius stays unrounded.
+        double const spiralRadius = 900.0f / (double)(frame.LookAhead) * avoidance.Breadth;
+        Vector const probeLocal{ (float)(X87Cos((double)(spiralAngle)) * spiralRadius),
+                                 (float)(X87Sin((double)(spiralAngle)) * spiralRadius),
+                                 -900.0f };
+
+        frame.Math = Acquire3DMathEngine();
+        Vector probeOffset;
+        frame.Math->TransformMatrix(probeOffset, frame.Rotation, probeLocal);
+        Vector const probeEnd{ frame.Nose.x + probeOffset.x, frame.Nose.y + probeOffset.y,
+                               frame.Nose.z + probeOffset.z };
+
+        return PhySys::FindRayCollisions(avoidance.PhysSystemID, frame.Nose, probeEnd, hits, 8);
     }
 
-    if (PhysSystemID == 0)
+    // One-time XOR shuffle of the all-zero, never-read table: 50 rand() calls on the first tick.
+    void ShuffleIndexTableOnce()
     {
-        ContactObjectID = 0;
-        ContactCloseRate = 0.0f;
-        ContactTimer = 0.0f;
-        Active = 0;
-        HasContact = 0;
-        return;
-    }
+        if (g_AvoidIndexTableShuffled != 0)
+            return;
 
-    // The fast speed is kept as a float for later; the unrounded length is compared with 1.0f
-    // (unordered continues).
-    Vector const velocity = ship->GetVelocity();
-    double const speedExt = InlineFastLength((double)(velocity.x) * velocity.x
-                                             + (double)(velocity.y) * velocity.y
-                                             + (double)(velocity.z) * velocity.z);
-    float const speed = (float)(speedExt);
-    if (speedExt < 1.0)
-    {
-        ContactObjectID = 0;
-        ContactCloseRate = 0.0f;
-        ContactTimer = 0.0f;
-        Active = 0;
-        HasContact = 0;
-        return;
-    }
-
-    // 2*pi is double DAT_0639c9e0.
-    float const spiralAngle = (float)(
-        std::fmod((double)(6.89f) * ElapsedTime, 6.2831854820251465));
-
-    // Retail calls slot 4 (get_orientation), which shares its body with get_transform
-    // (0x062bf1f0), and reads the whole Transform off the result.
-    Transform const& shipXform = ship->GetTransform();
-
-    // Forward = -column 2 of the rotation (retail builds it twice, with equal values).
-    Vector const forward{ -shipXform.rotation.e[0][2], -shipXform.rotation.e[1][2],
-                          -shipXform.rotation.e[2][2] };
-
-    // FUN_06288830 then FUN_062887d0, each component a float.
-    Vector const noseOffset{ forward.x * NoseDistance, forward.y * NoseDistance, forward.z * NoseDistance };
-    Vector const nose{ shipXform.translation.x + noseOffset.x, shipXform.translation.y + noseOffset.y,
-                       shipXform.translation.z + noseOffset.z };
-
-    Matrix const rotation = shipXform.rotation;
-
-    // The unrounded product is compared with 0; only "equal" bails.
-    double const lookAheadExt = 50.0f * (double)(NoseDistance);
-    float lookAhead = (float)(lookAheadExt);
-    if (lookAheadExt == 0.0)
-    {
-        Active = 0;
-        HasContact = 0;
-        ContactObjectID = 0;
-        ContactCloseRate = 0.0f;
-        ContactTimer = 0.0f;
-        return;
-    }
-
-    if (lookAhead > 750.0f)
-    {
-        lookAhead = 750.0f;
-    }
-
-    // Probe spiral in ship space; the radius stays unrounded.
-    double const spiralRadius = 900.0f / (double)(lookAhead) * Breadth;
-    Vector const probeLocal{ (float)(X87Cos((double)(spiralAngle)) * spiralRadius),
-                             (float)(X87Sin((double)(spiralAngle)) * spiralRadius),
-                             -900.0f };
-
-    // DAT_063fca10 is the function's cached math engine.
-    CI3DMathEngine* const math = Acquire3DMathEngine();
-    Vector probeOffset;
-    math->TransformMatrix(probeOffset, rotation, probeLocal);
-    Vector const probeEnd{ nose.x + probeOffset.x, nose.y + probeOffset.y, nose.z + probeOffset.z };
-
-    PhySys::RayHit hits[8];
-    int const hitCount = PhySys::FindRayCollisions(PhysSystemID, nose, probeEnd, hits, 8);
-
-    // Hits of the ship's own type are ignored below. Retail leaves OwnType uninitialised;
-    // get_type stores 0 into it first on every path, so the zero here changes nothing.
-    unsigned ownType = 0;
-    ship->GetType(ownType);
-
-    // One-time XOR shuffle of the all-zero, never-read table.
-    if (g_AvoidIndexTableShuffled == 0)
-    {
         for (int round = 0; round < 25; ++round)
         {
             int const a = (std::rand() * 25) >> 15;
@@ -272,81 +228,102 @@ void ObstacleAvoidance::Update(float dt)
         g_AvoidIndexTableShuffled = 1;
     }
 
-    // The steering target cached at PathfindManager+0x200.
-    Vector const target = Owner->GetPathfind()->CachedTargetPosition;
-    bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
-                              + (double)(target.x) * target.x) > 1.0;
-
-    bool blocked = false;
-    HasContact = 0;
-    for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
+    // Walks the probe hits. A hit counts when it is a satellite, gate, station, non-targetable,
+    // mission satellite or capital, and not of the ship's own type. Every counted hit marks the
+    // contact; one nearer than the look-ahead also records its point and normal. A steering
+    // target nearer than a counted hit ends the walk with PROBE_TARGET_FIRST.
+    ProbeResult ScanProbeHits(ObstacleAvoidance& avoidance, ProbeFrame const& frame,
+                              PhySys::RayHit const* hits, int hitCount, unsigned ownType,
+                              Vector const& target, bool haveTarget)
     {
-        PhySys::RayHit const& hit = hits[hitIndex];
-        CObject* const hitObject = hit.Object;
-        if (hitObject == nullptr)
+        bool blocked = false;
+        avoidance.HasContact = 0;
+        for (int hitIndex = 0; hitIndex < hitCount; ++hitIndex)
         {
-            continue;
-        }
-        if (!IsObjectClass(hitObject, CObject::CLASS_SIMPLE))
-        {
-            continue;
-        }
-        CSimple const* const hitSimple = static_cast<CSimple const*>(hitObject);
-        unsigned const hitType = hitSimple->GetType();
-        if ((hitType & (OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE | OBJ_CAPITAL)) == 0 || hitType == ownType)
-        {
-            continue;
-        }
-
-        Vector const toHit{ hit.Point.x - nose.x, hit.Point.y - nose.y, hit.Point.z - nose.z };
-        float const hitDistance = (float)(InlineFastLength(
-            (double)(toHit.z) * toHit.z + (double)(toHit.y) * toHit.y
-            + (double)(toHit.x) * toHit.x));
-
-        // A target nearer than the hit drops the whole avoidance state.
-        if (haveTarget)
-        {
-            Vector const toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
-            double const targetDistance = InlineFastLength(
-                (double)(toTarget.z) * toTarget.z + (double)(toTarget.y) * toTarget.y
-                + (double)(toTarget.x) * toTarget.x);
-            if (targetDistance < hitDistance)
+            PhySys::RayHit const& hit = hits[hitIndex];
+            CObject* const hitObject = hit.Object;
+            if (hitObject == nullptr)
             {
-                Active = 0;
-                HasContact = 0;
-                ContactObjectID = 0;
-                ContactCloseRate = 0.0f;
-                ContactTimer = 0.0f;
-                return;
+                continue;
+            }
+            if (!IsObjectClass(hitObject, CObject::CLASS_SIMPLE))
+            {
+                continue;
+            }
+            CSimple const* const hitSimple = static_cast<CSimple const*>(hitObject);
+            unsigned const hitType = hitSimple->GetType();
+            if ((hitType & (OBJ_SATELLITE | OBJ_JUMP_GATE | OBJ_STATION | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE | OBJ_CAPITAL)) == 0 || hitType == ownType)
+            {
+                continue;
+            }
+
+            Vector const& nose = frame.Nose;
+            Vector const toHit{ hit.Point.x - nose.x, hit.Point.y - nose.y, hit.Point.z - nose.z };
+            float const hitDistance = (float)(InlineFastLength(
+                (double)(toHit.z) * toHit.z + (double)(toHit.y) * toHit.y
+                + (double)(toHit.x) * toHit.x));
+
+            if (haveTarget)
+            {
+                Vector const toTarget{ target.x - nose.x, target.y - nose.y, target.z - nose.z };
+                double const targetDistance = InlineFastLength(
+                    (double)(toTarget.z) * toTarget.z + (double)(toTarget.y) * toTarget.y
+                    + (double)(toTarget.x) * toTarget.x);
+                if (targetDistance < hitDistance)
+                    return PROBE_TARGET_FIRST;
+            }
+
+            avoidance.HasContact = 1;
+            avoidance.ContactObjectID = hitSimple->GetID();
+            if (hitDistance < frame.LookAhead)
+            {
+                avoidance.ContactPoint = hit.Point;
+                avoidance.ContactNormal = hit.Normal;
+                blocked = true;
             }
         }
-
-        // Every surviving hit marks the contact; one nearer than LookAhead also records its
-        // point and normal.
-        HasContact = 1;
-        ContactObjectID = hitSimple->GetID();
-        if (hitDistance < lookAhead)
-        {
-            ContactPoint = hit.Point;
-            ContactNormal = hit.Normal;
-            blocked = true;
-        }
+        return blocked ? PROBE_BLOCKED : PROBE_CLEAR;
     }
 
-    if (!blocked)
+    // Turns forward by twice halfAngle about axis: a quaternion of halfAngle about the axis
+    // scaled to unit length, applied through the math engine.
+    Vector TurnAboutAxis(CI3DMathEngine* math, Vector const& axis, double halfAngle, Vector const& forward)
     {
-        // Entered only when contactTimer < 0, which the clamp above never leaves, so retail
-        // never takes this branch either; it is kept as written.
-        if (!(ContactTimer < 0.0f) || !haveTarget)
+        Quaternion turn;
+        turn.w = X87CosF(halfAngle);
+        float const axisScale = (float)(X87Sin(halfAngle) / std::sqrt(
+            (double)(axis.z) * axis.z + (double)(axis.y) * axis.y
+            + (double)(axis.x) * axis.x));
+        turn.x = axis.x * axisScale;
+        turn.y = axis.y * axisScale;
+        turn.z = axis.z * axisScale;
+        Matrix turnMatrix;
+        math->QuaternionToMatrix(turnMatrix, turn);
+        Vector heading;
+        math->TransformMatrix(heading, turnMatrix, forward);
+        return heading;
+    }
+
+    // No obstacle within the look-ahead. Only with ContactTimer below 0, which AgeTimers never
+    // leaves, and a steering target that a ray from the nose hits on the way, Forward is turned
+    // toward the target by (1 - dot) * g_AvoidTurnGain, or the target direction is taken when
+    // the two are nearly parallel; AvoidDirection and an AvoidPoint 1000 along it are set and
+    // Active is left as it is. Otherwise Active is cleared. The branch is kept although it is
+    // never taken.
+    void SteerTowardTarget(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& target,
+                           bool haveTarget)
+    {
+        if (!(avoidance.ContactTimer < 0.0f) || !haveTarget)
         {
-            Active = 0;
+            avoidance.Active = 0;
             return;
         }
 
+        Vector const& nose = frame.Nose;
         PhySys::RayHit targetHit[1];
-        if (PhySys::FindRayCollisions(PhysSystemID, nose, target, targetHit, 1) <= 0)
+        if (PhySys::FindRayCollisions(avoidance.PhysSystemID, nose, target, targetHit, 1) <= 0)
         {
-            Active = 0;
+            avoidance.Active = 0;
             return;
         }
 
@@ -359,6 +336,7 @@ void ObstacleAvoidance::Update(float dt)
         toTarget.z = (float)(toTarget.z * invLength);
 
         // Axis = Forward x ToTarget; Dot stays unrounded.
+        Vector const& forward = frame.Forward;
         Vector const axis{
             (float)((double)(toTarget.z) * forward.y - (double)(forward.z) * toTarget.y),
             (float)((double)(forward.z) * toTarget.x - (double)(toTarget.z) * forward.x),
@@ -366,7 +344,7 @@ void ObstacleAvoidance::Update(float dt)
         double const dot = (double)(toTarget.z) * forward.z + (double)(forward.y) * toTarget.y
                            + (double)(forward.x) * toTarget.x;
 
-        // 0.98 is double DAT_063a0610; otherwise (unordered too) Forward is turned about Axis.
+        // Otherwise (unordered too) Forward is turned about Axis.
         Vector heading;
         if (std::fabs(dot) > 0.98)
         {
@@ -375,177 +353,253 @@ void ObstacleAvoidance::Update(float dt)
         else
         {
             double const halfAngle = (1.0 - dot) * g_AvoidTurnGain * 0.5f;
-            Quaternion turn;
-            turn.w = X87CosF(halfAngle);
-            float const axisScale = (float)(X87Sin(halfAngle) / std::sqrt(
-                (double)(axis.z) * axis.z + (double)(axis.y) * axis.y
-                + (double)(axis.x) * axis.x));
-            turn.x = axis.x * axisScale;                 // FUN_06288830
-            turn.y = axis.y * axisScale;
-            turn.z = axis.z * axisScale;
-            Matrix turnMatrix;
-            math->QuaternionToMatrix(turnMatrix, turn);  // +0x54
-            math->TransformMatrix(heading, turnMatrix,
-                                  forward); // +0x2c
+            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
         }
 
-        // 1000.0f is DAT_063a0608. Active is left as it is.
-        AvoidDirection = heading;
+        avoidance.AvoidDirection = heading;
         Vector const reach{ heading.x * 1000.0f, heading.y * 1000.0f, heading.z * 1000.0f };
-        AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
+        avoidance.AvoidPoint = Vector{ reach.x + nose.x, reach.y + nose.y, reach.z + nose.z };
+    }
+
+    // Picks the slot for a cone hit, walking (CursorIndex + K) % 25 for K = 0..24. An expired
+    // slot is taken at once and CursorIndex becomes K, the step count, not the slot index.
+    // Otherwise the lowest timer below 1e8 is tracked by K, and Slots[K] is taken, not the slot
+    // it compared; with no timer below 1e8 the index is -1 (unreachable with the timers of 1
+    // written by CastConeRays).
+    ObstacleAvoidance::Slot* ChooseSlot(ObstacleAvoidance& avoidance)
+    {
+        float lowest = 100000000.0f;
+        int lowestStep = -1;
+        int cursor = avoidance.CursorIndex;
+        for (int step = 0; step < 25; ++step, ++cursor)
+        {
+            ObstacleAvoidance::Slot& candidate = avoidance.Slots[cursor % 25];
+            if (candidate.Timer <= 0.0f)
+            {
+                avoidance.CursorIndex = step;
+                return &candidate;
+            }
+            if (lowest > candidate.Timer)
+            {
+                lowest = candidate.Timer;
+                lowestStep = step;
+            }
+        }
+        return avoidance.Slots + lowestStep;
+    }
+
+    // Casts three random rays from the nose into a cone of radius LookAhead * 0.5 at depth
+    // LookAhead ahead. Every ray that hits stores the hit point and normal in the slot ChooseSlot
+    // picks, with a timer of 1.
+    void CastConeRays(ObstacleAvoidance& avoidance, ProbeFrame const& frame)
+    {
+        Vector const& nose = frame.Nose;
+        float const coneRadius = (float)(frame.LookAhead * 0.5);
+        float const coneDepth = -frame.LookAhead;
+        for (int attempt = 3; attempt != 0; --attempt)
+        {
+            // The radius is rounded to float, the angle stays on the x87 stack.
+            float const radius = (float)((double)(std::rand()) * 3.0517578125e-05f * coneRadius);
+            double const angle = (double)(std::rand()) * 3.0517578125e-05f * 6.2831854820251465;
+            Vector const coneLocal{ (float)(X87Cos(angle) * radius),
+                                    (float)(X87Sin(angle) * radius), coneDepth };
+
+            Vector coneOffset;
+            frame.Math->TransformMatrix(coneOffset, frame.Rotation, coneLocal);
+            Vector const coneEnd{ coneOffset.x + nose.x, coneOffset.y + nose.y, coneOffset.z + nose.z };
+            Vector coneDirection{ coneEnd.x - nose.x, coneEnd.y - nose.y, coneEnd.z - nose.z };
+
+            // Normalised and never read again.
+            double const invConeLength = 1.0f / std::sqrt((double)(coneDirection.y) * coneDirection.y
+                                                          + (double)(coneDirection.z) * coneDirection.z
+                                                          + (double)(coneDirection.x) * coneDirection.x);
+            coneDirection.x = (float)(coneDirection.x * invConeLength);
+            coneDirection.y = (float)(coneDirection.y * invConeLength);
+            coneDirection.z = (float)(coneDirection.z * invConeLength);
+
+            PhySys::RayHit coneHit[1];
+            if (PhySys::FindRayCollisions(avoidance.PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
+            {
+                continue;
+            }
+
+            // Never null here; the test is kept.
+            ObstacleAvoidance::Slot* const chosen = ChooseSlot(avoidance);
+            if (chosen != nullptr)
+            {
+                chosen->Point = coneHit[0].Point;
+                chosen->Direction = coneHit[0].Normal;
+                chosen->Timer = 1.0f;
+            }
+        }
+    }
+
+    // Steers along the escape direction of the active slots: sets AvoidDirection, ContactTimer
+    // to 1 and the close rate (contact distance over the float speed, 0 at speeds up to 1).
+    // Then Forward is turned toward the escape by (1 - dot) * 0.2, by 0 while the escape lies
+    // ahead, unless the two are nearly parallel; AvoidDirection and an AvoidPoint
+    // 10 * LookAhead along it are set.
+    void SteerAlongEscape(ObstacleAvoidance& avoidance, ProbeFrame const& frame, Vector const& escape,
+                          float speed)
+    {
+        Vector const& nose = frame.Nose;
+        Vector const& forward = frame.Forward;
+
+        avoidance.AvoidDirection = escape;
+        avoidance.ContactTimer = 1.0f;
+
+        Vector const toContact{ avoidance.ContactPoint.x - nose.x, avoidance.ContactPoint.y - nose.y,
+                                avoidance.ContactPoint.z - nose.z };
+        double const contactLengthSq = (double)(toContact.z) * toContact.z
+                                       + (double)(toContact.y) * toContact.y
+                                       + (double)(toContact.x) * toContact.x;
+        if (speed > 1.0f)
+        {
+            avoidance.ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
+        }
+        else
+        {
+            avoidance.ContactCloseRate = 0.0f;
+        }
+
+        // The unrounded |Dot| is tested against 0.999; the float image feeds the turn angle.
+        Vector const& direction = avoidance.AvoidDirection;
+        double const escapeDotExt = (double)(forward.z) * direction.z
+                                    + (double)(forward.y) * direction.y
+                                    + (double)(forward.x) * direction.x;
+        float const escapeDot = (float)(escapeDotExt);
+        Vector heading;
+        if (std::fabs(escapeDotExt) <= 0.999)
+        {
+            Vector const axis{
+                (float)((double)(forward.y) * direction.z - (double)(forward.z) * direction.y),
+                (float)((double)(forward.z) * direction.x - (double)(forward.x) * direction.z),
+                (float)((double)(forward.x) * direction.y - (double)(forward.y) * direction.x) };
+
+            double turnAngle = (1.0 - escapeDot) * 0.2f;
+            if (escapeDot > 0.0)
+            {
+                turnAngle = 0.0f;
+            }
+            double const halfAngle = turnAngle * 0.5f;
+            heading = TurnAboutAxis(frame.Math, axis, halfAngle, forward);
+        }
+        else
+        {
+            heading = forward;
+        }
+
+        // x * LookAhead * 10 is rounded once, z * LookAhead before the * 10, and y stays
+        // unrounded until the sum.
+        avoidance.AvoidDirection = heading;
+        float const reachX = (float)((double)(heading.x) * frame.LookAhead * 10.0f);
+        double const reachY = (double)(heading.y) * frame.LookAhead * 10.0f;
+        float const reachZScaled = (float)((double)(heading.z) * frame.LookAhead);
+        avoidance.AvoidPoint = Vector{ reachX + nose.x,
+                                       (float)(reachY + nose.y),
+                                       (float)((double)(reachZScaled) * 10.0f + nose.z) };
+    }
+} // namespace
+
+void ObstacleAvoidance::Update(float dt)
+{
+    // FUN_062de490. Values kept on the x87 stack are held in double; a float local is a float
+    // store. The steps above are parts of it.
+
+    // The watched object (0 when nothing is watched); it is dereferenced without a test.
+    IObjRW* const ship = Owner->OwnerObject();
+
+    AgeTimers(*this, dt);
+
+    if (PhysSystemID == 0)
+    {
+        ResetContact();
         return;
     }
 
-    // Blocked: three random rays into a cone of radius LookAhead * 0.5 (double DAT_0639df88)
-    // at depth -LookAhead.
-    Active = 1;
-    float const coneRadius = (float)(lookAhead * 0.5);
-    float const coneDepth = -lookAhead;
-    for (int attempt = 3; attempt != 0; --attempt)
+    // The fast speed is kept as a float for SteerAlongEscape; the unrounded length is compared
+    // with 1.0f (unordered continues).
+    Vector const velocity = ship->GetVelocity();
+    double const speedExt = InlineFastLength((double)(velocity.x) * velocity.x
+                                             + (double)(velocity.y) * velocity.y
+                                             + (double)(velocity.z) * velocity.z);
+    float const speed = (float)(speedExt);
+    if (speedExt < 1.0)
     {
-        // The radius is rounded to float, the angle stays on the x87 stack.
-        float const radius = (float)((double)(std::rand()) * 3.0517578125e-05f * coneRadius);
-        double const angle = (double)(std::rand()) * 3.0517578125e-05f * 6.2831854820251465;
-        Vector const coneLocal{ (float)(X87Cos(angle) * radius),
-                                (float)(X87Sin(angle) * radius), coneDepth };
-
-        Vector coneOffset;
-        math->TransformMatrix(coneOffset, rotation, coneLocal);
-        Vector const coneEnd{ coneOffset.x + nose.x, coneOffset.y + nose.y, coneOffset.z + nose.z };
-        Vector coneDirection{ coneEnd.x - nose.x, coneEnd.y - nose.y, coneEnd.z - nose.z };
-
-        // Normalised and never read again (kept as retail).
-        double const invConeLength = 1.0f / std::sqrt((double)(coneDirection.y) * coneDirection.y
-                                                      + (double)(coneDirection.z) * coneDirection.z
-                                                      + (double)(coneDirection.x) * coneDirection.x);
-        coneDirection.x = (float)(coneDirection.x * invConeLength);
-        coneDirection.y = (float)(coneDirection.y * invConeLength);
-        coneDirection.z = (float)(coneDirection.z * invConeLength);
-
-        PhySys::RayHit coneHit[1];
-        if (PhySys::FindRayCollisions(PhysSystemID, nose, coneEnd, coneHit, 1) <= 0)
-        {
-            continue;
-        }
-
-        // Pick a slot, walking (cursorIndex + K) % 25. An expired one is taken at once and
-        // cursorIndex becomes K -- the step count, not the slot index. Otherwise the lowest
-        // timer below 1e8f (DAT_063a0604) is tracked by K, and retail then takes Slots[K], not
-        // the slot it compared. Retail quirks kept, including index -1 when no timer is below
-        // 1e8f (unreachable with the 1.0f timers written here).
-        ObstacleAvoidance::Slot* chosen = nullptr;
-        {
-            float lowest = 100000000.0f;
-            int lowestStep = -1;
-            int cursor = CursorIndex;
-            int step = 0;
-            for (; step < 25; ++step, ++cursor)
-            {
-                ObstacleAvoidance::Slot& candidate = Slots[cursor % 25];
-                if (candidate.Timer <= 0.0f)
-                {
-                    CursorIndex = step;
-                    chosen = &candidate;
-                    break;
-                }
-                if (lowest > candidate.Timer)
-                {
-                    lowest = candidate.Timer;
-                    lowestStep = step;
-                }
-            }
-            if (step == 25)
-            {
-                // Retail indexes by the loop step, not by the cursor-relative slot it compared.
-                chosen = Slots + lowestStep;
-            }
-        }
-
-        // Retail's null test; never null here.
-        if (chosen != nullptr)
-        {
-            chosen->Point = coneHit[0].Point;
-            chosen->Direction = coneHit[0].Normal;
-            chosen->Timer = 1.0f;
-        }
+        ResetContact();
+        return;
     }
+
+    float const spiralAngle = (float)(
+        std::fmod((double)(6.89f) * ElapsedTime, 6.2831854820251465));
+
+    // Slot 4 (get_orientation) shares its body with get_transform.
+    Transform const& shipXform = ship->GetTransform();
+
+    ProbeFrame frame;
+    frame.Forward = Vector{ -shipXform.rotation.e[0][2], -shipXform.rotation.e[1][2],
+                            -shipXform.rotation.e[2][2] };
+
+    // Each component a float.
+    Vector const noseOffset{ frame.Forward.x * NoseDistance, frame.Forward.y * NoseDistance,
+                             frame.Forward.z * NoseDistance };
+    frame.Nose = Vector{ shipXform.translation.x + noseOffset.x, shipXform.translation.y + noseOffset.y,
+                         shipXform.translation.z + noseOffset.z };
+
+    frame.Rotation = shipXform.rotation;
+
+    // The unrounded product is compared with 0; only "equal" bails.
+    double const lookAheadExt = 50.0f * (double)(NoseDistance);
+    frame.LookAhead = (float)(lookAheadExt);
+    if (lookAheadExt == 0.0)
+    {
+        ResetContact();
+        return;
+    }
+
+    if (frame.LookAhead > 750.0f)
+    {
+        frame.LookAhead = 750.0f;
+    }
+
+    PhySys::RayHit hits[8];
+    int const hitCount = CastSpiralProbe(*this, frame, spiralAngle, hits);
+
+    // Hits of the ship's own type are ignored. GetType stores 0 into ownType first on every
+    // path, so the zero here changes nothing.
+    unsigned ownType = 0;
+    ship->GetType(ownType);
+
+    ShuffleIndexTableOnce();
+
+    // The steering target cached in the PathfindManager.
+    Vector const target = Owner->GetPathfind()->CachedTargetPosition;
+    bool const haveTarget = ((double)(target.z) * target.z + (double)(target.y) * target.y
+                              + (double)(target.x) * target.x) > 1.0;
+
+    ProbeResult const probe = ScanProbeHits(*this, frame, hits, hitCount, ownType, target, haveTarget);
+    if (probe == PROBE_TARGET_FIRST)
+    {
+        ResetContact();
+        return;
+    }
+    if (probe == PROBE_CLEAR)
+    {
+        SteerTowardTarget(*this, frame, target, haveTarget);
+        return;
+    }
+
+    Active = 1;
+    CastConeRays(*this, frame);
 
     Vector escape;
     if (!ObstacleAvoidanceAverageActiveDirection(Slots, shipXform, escape))
     {
-        Active = 0;
-        HasContact = 0;
-        ContactObjectID = 0;
-        ContactCloseRate = 0.0f;
-        ContactTimer = 0.0f;
+        ResetContact();
         return;
     }
 
-    AvoidDirection = escape;
-    ContactTimer = 1.0f;                             // DAT_063a05fc
-
-    // Uses the float-rounded Speed.
-    Vector const toContact{ ContactPoint.x - nose.x, ContactPoint.y - nose.y, ContactPoint.z - nose.z };
-    double const contactLengthSq = (double)(toContact.z) * toContact.z
-                                   + (double)(toContact.y) * toContact.y
-                                   + (double)(toContact.x) * toContact.x;
-    if (speed > 1.0f)
-    {
-        ContactCloseRate = (float)(InlineFastLength(contactLengthSq) / speed);
-    }
-    else
-    {
-        ContactCloseRate = 0.0f;
-    }
-
-    // The unrounded |Dot| is tested against 0.999 (double DAT_0639fd40); the float image feeds
-    // the turn angle.
-    double const escapeDotExt = (double)(forward.z) * AvoidDirection.z
-                                + (double)(forward.y) * AvoidDirection.y
-                                + (double)(forward.x) * AvoidDirection.x;
-    float const escapeDot = (float)(escapeDotExt);
-    Vector heading;
-    if (std::fabs(escapeDotExt) <= 0.999)
-    {
-        Vector const axis{
-            (float)((double)(forward.y) * AvoidDirection.z - (double)(forward.z) * AvoidDirection.y),
-            (float)((double)(forward.z) * AvoidDirection.x - (double)(forward.x) * AvoidDirection.z),
-            (float)((double)(forward.x) * AvoidDirection.y - (double)(forward.y) * AvoidDirection.x) };
-
-        // 0.2f is DAT_063a0600.
-        double turnAngle = (1.0 - escapeDot) * 0.2f;
-        if (escapeDot > 0.0)
-        {
-            turnAngle = 0.0f;
-        }
-        double const halfAngle = turnAngle * 0.5f;
-
-        Quaternion turn;
-        turn.w = X87CosF(halfAngle);
-        float const axisScale = (float)(X87Sin(halfAngle) / std::sqrt(
-            (double)(axis.z) * axis.z + (double)(axis.y) * axis.y
-            + (double)(axis.x) * axis.x));
-        turn.x = axis.x * axisScale;                     // FUN_06288830
-        turn.y = axis.y * axisScale;
-        turn.z = axis.z * axisScale;
-        Matrix turnMatrix;
-        math->QuaternionToMatrix(turnMatrix, turn);
-        math->TransformMatrix(heading, turnMatrix, forward);
-    }
-    else
-    {
-        heading = forward;
-    }
-
-    // 10.0f is DAT_0639e884. Retail rounds x * LookAhead * 10 once, z * LookAhead before the
-    // * 10, and keeps y unrounded until the sum.
-    AvoidDirection = heading;
-    float const reachX = (float)((double)(heading.x) * lookAhead * 10.0f);
-    double const reachY = (double)(heading.y) * lookAhead * 10.0f;
-    float const reachZScaled = (float)((double)(heading.z) * lookAhead);
-    AvoidPoint = Vector{ reachX + nose.x,
-                         (float)(reachY + nose.y),
-                         (float)((double)(reachZScaled) * 10.0f + nose.z) };
+    SteerAlongEscape(*this, frame, escape, speed);
 }
 
 bool ObstacleAvoidanceAverageActiveDirection(ObstacleAvoidance::Slot const* slots,

@@ -127,29 +127,9 @@ public:
     // mode 1 (ready) or 2; otherwise resets the timer. bDisabled forces mode 3.
     int EvaluateReadiness();
 
-    // ------------------------------------------------------------------
-    // Slot 7, LAB_062c62a0 (741 instructions). Points that are easy to
-    // get wrong (all matched in the .cpp):
-    //  (1) `m_HeadAwayElapsed += m_DeltaTime` (LAB_062c6705) is reached only by falling out of
-    //      the first m_HeadTowardStyle switch; m_BuzzState != 0 (062c646f) and the 0 -> 1 commit
-    //      (062c64fa/062c650b) jump past it to 062c672b.
-    //  (2) The first switch's case-0 gate at 062c659b is `TEST AH,0x44; JP`, an equality
-    //      test: `SysMgr[0x1638] != 0.0f` (the second switch's case 0 at 062c6b07
-    //      agrees).
-    //  (3) The "immediate direction" fast path is not an early return: both exits
-    //      (062c6415/062c6425) reach the shared tail LAB_062c6cda, so the SysMgr timeout
-    //      check still runs.
-    //  (4) m_PassByStyle case 1's second vector is `{0, 0, m_PassByRollThrottle}` (FSTP at
-    //      062c6bed into the third float).
-    // No case body of either m_HeadTowardStyle switch writes a BuzzBehavior field; every
-    // effect lands on the Ideas or on SysMgr.
-    //
-    // Both target records are FAiTargets: SysMgr+0x14fc and a stack record retail builds
-    // at [ESP+0x2c] by inlining FUN_062d09b0. Their lazy refreshes are the inlined
-    // FUN_062c47c0 (AITarget::RefreshPos, guard byte +0x7E). FUN_062ed5a0 is
-    // TargetManager::GetTarget; FUN_062d9450 at .text:062c6caf is
-    // BreakAwayIdea::SetWatchObject. The candidate-angle metric is AngleToBasisZColumn3
-    // (FUN_062e1e20).
+    // One tick of the buzz against the current target: the fast path while the target is
+    // aligned ahead and close, otherwise the head-away, head-toward and pass-by stages. Keeps
+    // the result in m_UpdateResult.
     int Update();
 
     // Slot 7: IBehaviorManager::UpdateBehaviorTick stores the tick delta to +0x1c and
@@ -165,18 +145,36 @@ private:
     // FUN_062d75c0 and FUN_062d93c0 are plain FaceIdea field writes (a 9-dword basis copy
     // into m_Basis with FieldA0 = 4, and AngleWeight8c = Value), done at the call sites.
 
-    // LAB_062c66cb/LAB_062c66f2 -- retail's own shared "commit a fate to
-    // Dodge" epilogue, reached from five call sites across both m_HeadTowardStyle
-    // switches. Writes +0xb4/+0x34/+0x38 then ticks Dodge. Interval / IntervalVariance
-    // are the personality's buzzDodgeIntervalTime pair (+0x1664) or buzzSlideIntervalTime
-    // pair (+0x1670).
+    // ---- The steps of Update (BuzzBehavior.cpp).
+    int FlyFastPath(AITarget& target);
+    int FlyStages(AITarget* self, AITarget& target, IObjRW* handle);
+    int HeadAway(AITarget* self, AITarget& target);
+    void RunHeadAwayStyle(AITarget* self, AITarget& target);
+    void TurnAwayFromTarget(AITarget* self, AITarget& target);
+    void StartHeadToward();
+    int HeadToward(AITarget* self, AITarget& target);
+    void StartPassBy();
+    void RunHeadTowardStyle(AITarget* self, AITarget& target);
+    bool IsTargetWithinAngle(AITarget* self, AITarget& target, float maxAngle);
+    void WaggleTowardTarget(AITarget* self, AITarget& target);
+    void AcquireLockAtFullThrottle();
+    int PassBy(AITarget& target, IObjRW* handle);
+    void RunPassByStyle(AITarget& target, IObjRW* handle);
+    void MoveAlongHeading();
+    void UpdateFaceIdea();
+    void NotifyFormationLeader(bool breakApart, float breakTime, bool regroup);
+
+    // Sets the DodgeIdea's style and interval pair (the personality's dodge pair, or its slide
+    // pair for the slide).
+    void SetDodgeFate(int fate, float interval, float intervalVariance);
+
+    // SetDodgeFate, then ticks the DodgeIdea.
     void ApplySteeringFate(int fate, float interval, float intervalVariance);
 
-    // FUN_062c6170, called
-    // twice from Update() (062c682d, 062c6b49). Points Face (face) and Move
-    // (move) at the current target (TargetManager::GetTarget), ticks Face, ticks or
-    // commits Afterburner by IsAlignedAndOutsideHeadingCone, and steers Move along the
-    // own ship's -z axis. Writes no BuzzBehavior-own field.
+    // Points the FaceIdea and the MoveIdea at the current target
+    // (TargetManager::GetTarget), ticks the FaceIdea, ticks or commits the afterburner by
+    // IsAlignedAndOutsideHeadingCone, and flies the MoveIdea along the own heading. Writes no
+    // field of its own.
     void AcquireLockEffects();
 
     // The three SysMgr+0x34 byte probes: the timer table's IsTimer0/5/4Active
