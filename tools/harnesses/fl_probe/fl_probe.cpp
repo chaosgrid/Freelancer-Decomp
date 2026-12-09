@@ -273,6 +273,7 @@ enum class StepAction {
     MouseClick,
     MouseMove,
     WaitEvent,
+    DumpControls,
     Quit
 };
 
@@ -332,6 +333,17 @@ struct ProbeStep {
     std::string eventName;
     int eventCount = 1;
     double timeout = 60.0;
+
+    // Control selector of mouse_click (and the grid of dump_controls): the target is found by
+    // the game's own pick (Win3DPick) on a grid of cursor positions.
+    bool hasSelector = false;
+    std::string controlName;    // Win3D name of the picked object
+    std::string controlClass;   // its class (RTTI name without decoration)
+    std::string controlParent;  // the Win3D name of one of its ancestors
+    bool hasControlData = false;
+    long long controlData = 0;  // CWinControl user data (the nav bar tabs: tooltip ids)
+    int grid = 16;              // grid spacing in pixels
+    double region[4] = {0.0, 0.0, 1.0, 1.0};  // swept area, normalized x0, y0, x1, y1
 };
 
 struct ProbeConfig {
@@ -367,6 +379,12 @@ struct ProbeConfig {
     bool trace = false;
     double traceInterval = 1.0;
     double traceRadius = 10000.0;
+    // fault_log = true: a vectored exception handler logs fatal exceptions (heap corruption,
+    // access violation, ...) with the stack, symbols from the staged PDBs.
+    bool faultLog = false;
+    // heap_check = <frames>: HeapValidate on every heap of the process every that many frames
+    // and at the quit step; 0 = off.
+    int heapCheckFrames = 0;
     std::vector<ProbeStep> steps;
 };
 
@@ -631,6 +649,7 @@ bool IsInputAction(StepAction act) {
     case StepAction::MouseUp:
     case StepAction::MouseClick:
     case StepAction::MouseMove:
+    case StepAction::DumpControls:
         return true;
     default:
         return false;
@@ -678,6 +697,11 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         if (sec > 0.0) cfg.traceInterval = sec;
     } else if (key == "trace_radius") {
         cfg.traceRadius = std::atof(val.c_str());
+    } else if (key == "fault_log") {
+        cfg.faultLog = ParseBool(val, false);
+    } else if (key == "heap_check") {
+        const int frames = std::atoi(val.c_str());
+        cfg.heapCheckFrames = frames > 0 ? frames : 0;
     } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
         cfg.npcCommOffsetsFromPdb = true;
     } else if (key == "trace_npc_comm") {
@@ -744,6 +768,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "mouse_click") curStep->action = StepAction::MouseClick;
                 else if (act == "mouse_move") curStep->action = StepAction::MouseMove;
                 else if (act == "wait_event") curStep->action = StepAction::WaitEvent;
+                else if (act == "dump_controls") curStep->action = StepAction::DumpControls;
                 else if (act == "quit") curStep->action = StepAction::Quit;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
@@ -817,6 +842,29 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 if (n >= 1) curStep->eventCount = n;
             } else if (key == "timeout") {
                 curStep->timeout = std::atof(val.c_str());
+            } else if (key == "control") {
+                curStep->controlName = val;
+                curStep->hasSelector = true;
+            } else if (key == "control_class") {
+                curStep->controlClass = val;
+                curStep->hasSelector = true;
+            } else if (key == "control_parent") {
+                curStep->controlParent = val;
+                curStep->hasSelector = true;
+            } else if (key == "control_data") {
+                curStep->controlData = std::strtoll(val.c_str(), nullptr, 0);
+                curStep->hasControlData = true;
+                curStep->hasSelector = true;
+            } else if (key == "region") {
+                double r[4] = {0.0, 0.0, 1.0, 1.0};
+                if (std::sscanf(val.c_str(), "%lf , %lf , %lf , %lf", &r[0], &r[1], &r[2], &r[3]) == 4) {
+                    for (int i = 0; i < 4; ++i) {
+                        curStep->region[i] = (std::max)(0.0, (std::min)(1.0, r[i]));
+                    }
+                }
+            } else if (key == "grid") {
+                const int g = std::atoi(val.c_str());
+                if (g >= 2 && g <= 64) curStep->grid = g;
             }
         }
     }
@@ -1898,6 +1946,338 @@ void ResolveGameCursor() {
     std::snprintf(msg, sizeof(msg), "\"event\":\"game_cursor\",\"source\":\"pdb\",\"ok\":%s",
                   g_GameCursorX != nullptr ? "true" : "false");
     WriteLogLine(msg);
+}
+
+// ---------------------------------------------------------------------------
+// Interface controls through the game's own hover
+// ---------------------------------------------------------------------------
+//
+// The interface (nav bar, dealer windows, dialogs) is a tree of Win3D objects in a 3D
+// interface scene. On every mouse move the game builds the cursor ray and picks the object
+// under the cursor into its hover (g_Hover in Win3D.cpp). The probe sweeps the virtual mouse
+// over a grid, one point per frame, and reads the hover after each move, so it sees exactly
+// what a click at that point would hit. The hover address and the member offsets it reads
+// (CWin3D name and parent, CWinControl user data) come from freelancer.pdb; the class name
+// comes from the object's RTTI. The game's own pick functions are not called: link-time code
+// generation gives them a register calling convention that differs between builds.
+
+struct Win3DAccess {
+    bool resolved = false;
+    bool ok = false;
+    void* const* hover = nullptr;
+    long nameOffset = -1;
+    long parentOffset = -1;
+    long userDataOffset = -1;
+};
+Win3DAccess g_Win3D;
+
+void ResolveWin3DAccess() {
+    if (g_Win3D.resolved) {
+        return;
+    }
+    g_Win3D.resolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F3F));
+    if (SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        char path[MAX_PATH] = {};
+        GetModuleFileNameA(exe, path, MAX_PATH);
+        MODULEINFO info = {};
+        K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+        const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                             static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)),
+                                             info.SizeOfImage, nullptr, 0);
+        if (base != 0) {
+            PdbGlobalSearch hover = {"g_Hover", 0};
+            SymEnumSymbols(symHandle, base, "*g_Hover", FindPdbGlobal, &hover);
+            g_Win3D.hover = reinterpret_cast<void* const*>(static_cast<uintptr_t>(hover.address));
+            std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+            auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CWin3D", sym)) {
+                g_Win3D.nameOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Name", 0);
+                g_Win3D.parentOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Parent", 0);
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CWinControl", sym)) {
+                g_Win3D.userDataOffset =
+                    PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_UserData", 0);
+            }
+            SymUnloadModule64(symHandle, base);
+        }
+        SymCleanup(symHandle);
+    }
+    g_Win3D.ok = g_Win3D.hover != nullptr && g_Win3D.nameOffset >= 0 && g_Win3D.parentOffset >= 0;
+    char msg[320];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"win3d_access\",\"source\":\"pdb\",\"ok\":%s,\"name\":\"0x%lx\","
+                  "\"parent\":\"0x%lx\",\"user_data\":\"0x%lx\"",
+                  g_Win3D.ok ? "true" : "false", static_cast<unsigned long>(g_Win3D.nameOffset),
+                  static_cast<unsigned long>(g_Win3D.parentOffset),
+                  static_cast<unsigned long>(g_Win3D.userDataOffset));
+    WriteLogLine(msg);
+}
+
+// The MSVC x86 RTTI of a polymorphic object: vftable[-1] is the complete object locator
+// (+0x0c type descriptor, +0x10 class hierarchy descriptor); a type descriptor's decorated name
+// is at +8 (".?AVCNNButtonControl@@"). Copies the undecorated class name and tells whether
+// requiredBase is among the bases; false on unreadable memory.
+bool ReadRttiClassName(const void* object, char* out, size_t outSize, const char* requiredBase,
+                       bool* hasBase) {
+    out[0] = '\0';
+    *hasBase = false;
+    __try {
+        const auto* vtable = *reinterpret_cast<const uintptr_t* const*>(object);
+        const auto* locator = reinterpret_cast<const uint32_t*>(vtable[-1]);
+        const char* name = reinterpret_cast<const char*>(static_cast<uintptr_t>(locator[3]) + 8);
+        if (std::strncmp(name, ".?AV", 4) == 0 || std::strncmp(name, ".?AU", 4) == 0) {
+            name += 4;
+        }
+        size_t n = 0;
+        while (name[n] != '\0' && !(name[n] == '@' && name[n + 1] == '@') && n + 1 < outSize) {
+            out[n] = name[n];
+            ++n;
+        }
+        out[n] = '\0';
+        const auto* hierarchy = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(locator[4]));
+        const uint32_t count = hierarchy[2];
+        const auto* bases = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(hierarchy[3]));
+        for (uint32_t i = 0; i < count && i < 64; ++i) {
+            const auto* descriptor = reinterpret_cast<const uint32_t*>(static_cast<uintptr_t>(bases[i]));
+            const char* baseName = reinterpret_cast<const char*>(static_cast<uintptr_t>(descriptor[0]) + 8);
+            if (std::strcmp(baseName, requiredBase) == 0) {
+                *hasBase = true;
+                break;
+            }
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        out[0] = '\0';
+        return false;
+    }
+}
+
+struct ControlInfo {
+    void* object = nullptr;
+    std::string name;
+    std::string className;
+    std::string parentName;
+    std::vector<std::string> ancestors;
+    bool isWinControl = false;
+    long long userData = 0;
+    int minX = 0, minY = 0, maxX = 0, maxY = 0;
+    long long sumX = 0, sumY = 0;
+    int hits = 0;
+    std::vector<std::pair<int, int>> points;
+};
+
+std::string Win3DNameOf(const void* object) {
+    if (object == nullptr) {
+        return std::string();
+    }
+    const char* name = static_cast<const char*>(object) + g_Win3D.nameOffset;
+    size_t n = 0;
+    while (n < 32 && name[n] != '\0') {
+        ++n;
+    }
+    return std::string(name, n);
+}
+
+void* Win3DParentOf(const void* object) {
+    return *reinterpret_cast<void* const*>(static_cast<const char*>(object) + g_Win3D.parentOffset);
+}
+
+void UpdateClientDimensionsFromWindow();
+void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent);
+
+// One sweep of the virtual mouse: the grid points and what the hover was at each.
+struct HoverSweep {
+    std::vector<std::pair<int, int>> points;
+    size_t next = 0;
+    bool readPending = false;
+    std::vector<ControlInfo> controls;
+    std::unordered_map<void*, size_t> index;
+};
+HoverSweep g_Sweep;
+
+// Starts a sweep over the step's region (normalized; default the whole client area). False
+// when the hover cannot be read in this build.
+bool StartHoverSweep(const ProbeStep& step) {
+    ResolveGameCursor();
+    ResolveWin3DAccess();
+    g_Sweep = HoverSweep();
+    if (!g_Win3D.ok) {
+        return false;
+    }
+    UpdateClientDimensionsFromWindow();
+    const int w = (std::max)(g_ClientWidth, 64);
+    const int h = (std::max)(g_ClientHeight, 64);
+    const int x0 = static_cast<int>(step.region[0] * w);
+    const int y0 = static_cast<int>(step.region[1] * h);
+    const int x1 = static_cast<int>(step.region[2] * w);
+    const int y1 = static_cast<int>(step.region[3] * h);
+    for (int y = y0 + step.grid / 2; y < y1; y += step.grid) {
+        for (int x = x0 + step.grid / 2; x < x1; x += step.grid) {
+            g_Sweep.points.emplace_back(x, y);
+        }
+    }
+    return true;
+}
+
+// One frame of the sweep: records the hover of the last point and moves to the next one.
+// True when every point has been read.
+bool AdvanceHoverSweep() {
+    if (g_Sweep.readPending) {
+        const std::pair<int, int>& p = g_Sweep.points[g_Sweep.next - 1];
+        void* hovered = *g_Win3D.hover;
+        if (hovered != nullptr) {
+            auto it = g_Sweep.index.find(hovered);
+            if (it == g_Sweep.index.end()) {
+                it = g_Sweep.index.emplace(hovered, g_Sweep.controls.size()).first;
+                ControlInfo info;
+                info.object = hovered;
+                info.minX = info.maxX = p.first;
+                info.minY = info.maxY = p.second;
+                g_Sweep.controls.push_back(info);
+            }
+            ControlInfo& info = g_Sweep.controls[it->second];
+            info.minX = (std::min)(info.minX, p.first);
+            info.maxX = (std::max)(info.maxX, p.first);
+            info.minY = (std::min)(info.minY, p.second);
+            info.maxY = (std::max)(info.maxY, p.second);
+            info.sumX += p.first;
+            info.sumY += p.second;
+            ++info.hits;
+            info.points.push_back(p);
+        }
+        g_Sweep.readPending = false;
+    }
+    if (g_Sweep.next < g_Sweep.points.size()) {
+        const std::pair<int, int>& p = g_Sweep.points[g_Sweep.next++];
+        SetVirtualMousePosition(p.first, p.second, true);
+        g_Sweep.readPending = true;
+        return false;
+    }
+    // The names, classes and ancestors, read while the objects still exist.
+    for (ControlInfo& info : g_Sweep.controls) {
+        info.name = Win3DNameOf(info.object);
+        char className[128];
+        bool isWinControl = false;
+        ReadRttiClassName(info.object, className, sizeof(className), ".?AVCWinControl@@",
+                          &isWinControl);
+        info.className = className;
+        info.isWinControl = isWinControl;
+        if (isWinControl && g_Win3D.userDataOffset >= 0) {
+            info.userData = *reinterpret_cast<const int*>(static_cast<const char*>(info.object) +
+                                                         g_Win3D.userDataOffset);
+        }
+        void* parent = Win3DParentOf(info.object);
+        info.parentName = Win3DNameOf(parent);
+        for (int depth = 0; parent != nullptr && depth < 16; ++depth) {
+            info.ancestors.push_back(Win3DNameOf(parent));
+            parent = Win3DParentOf(parent);
+        }
+    }
+    return true;
+}
+
+bool ControlMatches(const ControlInfo& info, const ProbeStep& step) {
+    if (!step.controlName.empty() && _stricmp(info.name.c_str(), step.controlName.c_str()) != 0) {
+        return false;
+    }
+    if (!step.controlClass.empty() && _stricmp(info.className.c_str(), step.controlClass.c_str()) != 0) {
+        return false;
+    }
+    if (!step.controlParent.empty()) {
+        bool found = false;
+        for (const std::string& ancestor : info.ancestors) {
+            if (_stricmp(ancestor.c_str(), step.controlParent.c_str()) == 0) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            return false;
+        }
+    }
+    if (step.hasControlData && (!info.isWinControl || info.userData != step.controlData)) {
+        return false;
+    }
+    return true;
+}
+
+std::string ControlJson(const ControlInfo& info, int x, int y) {
+    char buf[640];
+    std::snprintf(buf, sizeof(buf),
+                  "\"name\":\"%s\",\"class\":\"%s\",\"parent\":\"%s\",\"user_data\":%lld,"
+                  "\"x\":%d,\"y\":%d,\"norm\":[%.4f,%.4f],\"rect\":[%d,%d,%d,%d],\"hits\":%d",
+                  JsonEscape(info.name).c_str(), JsonEscape(info.className).c_str(),
+                  JsonEscape(info.parentName).c_str(), info.isWinControl ? info.userData : -1LL, x, y,
+                  static_cast<double>(x) / (std::max)(g_ClientWidth, 1),
+                  static_cast<double>(y) / (std::max)(g_ClientHeight, 1), info.minX, info.minY,
+                  info.maxX, info.maxY, info.hits);
+    return buf;
+}
+
+// The grid point of the control nearest to the centre of its hits.
+void ControlClickPoint(const ControlInfo& info, int& x, int& y) {
+    const double cx = static_cast<double>(info.sumX) / info.hits;
+    const double cy = static_cast<double>(info.sumY) / info.hits;
+    double best = 1e30;
+    x = info.points.front().first;
+    y = info.points.front().second;
+    for (const auto& p : info.points) {
+        const double d = (p.first - cx) * (p.first - cx) + (p.second - cy) * (p.second - cy);
+        if (d < best) {
+            best = d;
+            x = p.first;
+            y = p.second;
+        }
+    }
+}
+
+void DumpControls(int stepOrder) {
+    const std::vector<ControlInfo>& controls = g_Sweep.controls;
+    char head[160];
+    std::snprintf(head, sizeof(head), "\"event\":\"dump_controls\",\"step\":%d,\"ok\":%s,\"count\":%u,\"frame\":%d",
+                  stepOrder, g_Win3D.ok ? "true" : "false", static_cast<unsigned>(controls.size()),
+                  g_TotalFrames);
+    WriteLogLine(head);
+    for (const ControlInfo& info : controls) {
+        int x = 0;
+        int y = 0;
+        ControlClickPoint(info, x, y);
+        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(stepOrder) + "," +
+                     ControlJson(info, x, y));
+    }
+}
+
+// The click point of the step's control selector; false when no picked object matches.
+bool FindSelectedControl(const ProbeStep& step, int& x, int& y) {
+    const std::vector<ControlInfo>& controls = g_Sweep.controls;
+    const ControlInfo* best = nullptr;
+    for (const ControlInfo& info : controls) {
+        if (ControlMatches(info, step) && (best == nullptr || info.hits > best->hits)) {
+            best = &info;
+        }
+    }
+    if (best == nullptr) {
+        char msg[640];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"control_not_found\",\"step\":%d,\"control\":\"%s\",\"control_class\":\"%s\","
+                      "\"control_parent\":\"%s\",\"control_data\":%lld,\"scanned\":%u,\"win3d_ok\":%s,\"frame\":%d",
+                      step.order, JsonEscape(step.controlName).c_str(),
+                      JsonEscape(step.controlClass).c_str(), JsonEscape(step.controlParent).c_str(),
+                      step.hasControlData ? step.controlData : -1LL, static_cast<unsigned>(controls.size()), g_Win3D.ok ? "true" : "false",
+                      g_TotalFrames);
+        WriteLogLine(msg);
+        return false;
+    }
+    ControlClickPoint(*best, x, y);
+    WriteLogLine("\"event\":\"control_target\",\"step\":" + std::to_string(step.order) + "," +
+                 ControlJson(*best, x, y) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -3116,11 +3496,21 @@ HWND ResolveMainWindow() {
 // Forward declaration so watchdog / shutdown can finalize active MP4 cleanly.
 void StopVideoCaptureIfActive(const char* reason, int stepOrder);
 
+bool ValidateProcessHeaps(const char* where);
+
 void RequestCleanQuit(const char* reason) {
     if (g_QuitPosted) {
         return;
     }
     g_QuitPosted = true;
+    if (g_Config.heapCheckFrames > 0) {
+        const bool heapOk = ValidateProcessHeaps("quit");
+        char heapMsg[128];
+        std::snprintf(heapMsg, sizeof(heapMsg),
+                      "\"event\":\"heap_check_quit\",\"ok\":%s,\"frame\":%d", heapOk ? "true" : "false",
+                      g_TotalFrames);
+        WriteLogLine(heapMsg);
+    }
     InterlockedExchange(&g_ShutdownRequested, 1);
 
     ClearAllVirtualInputs();
@@ -5869,6 +6259,7 @@ const char* StepActionName(StepAction action) {
     case StepAction::MouseClick: return "mouse_click";
     case StepAction::MouseMove: return "mouse_move";
     case StepAction::WaitEvent: return "wait_event";
+    case StepAction::DumpControls: return "dump_controls";
     case StepAction::Quit: return "quit";
     }
     return "unknown";
@@ -6134,7 +6525,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
                 g_StepFrames = 0;
-                if (step.hasTo) {
+                if (step.hasSelector) {
+                    // The control's point comes from a hover sweep (sub-phase 10).
+                    StartHoverSweep(step);
+                    g_StepSubPhase = 10;
+                } else if (step.hasTo) {
                     int px = g_VirtMouseX;
                     int py = g_VirtMouseY;
                     ResolveStepPoint(step.toX, step.toY, step.coordMode, px, py);
@@ -6145,6 +6540,23 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     g_StepSubPhase = 1;
                     g_StepFrames = 0;
                 }
+            }
+            if (g_StepSubPhase == 10) {
+                if (!AdvanceHoverSweep()) {
+                    return;
+                }
+                // Without a match the click is skipped; control_not_found fails the run.
+                int px = 0;
+                int py = 0;
+                if (!FindSelectedControl(step, px, py)) {
+                    ++g_StepIndex;
+                    BeginCurrentStep();
+                    continue;
+                }
+                SetVirtualMousePosition(px, py, true);
+                g_StepSubPhase = 0;
+                g_StepFrames = 0;
+                return;
             }
             if (g_StepSubPhase == 0) {
                 if (g_StepFrames < 2) {
@@ -6261,6 +6673,20 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           JsonEscape(step.eventName).c_str(), step.eventCount, seen, waitedSec,
                           g_TotalFrames);
             WriteLogLine(msg);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
+        if (step.action == StepAction::DumpControls) {
+            if (!g_StepPhaseInitialized) {
+                g_StepPhaseInitialized = true;
+                StartHoverSweep(step);
+            }
+            if (!AdvanceHoverSweep()) {
+                return;
+            }
+            DumpControls(step.order);
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -6756,8 +7182,11 @@ Genresult __stdcall HookRpVb_SelectVB(void* vbSelf, void* handle) {
     return gr;
 }
 
+void MaybeCheckHeaps();
+
 Genresult __stdcall HookSwapBuffers(void* self) {
     ++g_TotalFrames;
+    MaybeCheckHeaps();
     StepVirtualClock();
     EnsureWindowSubclassAndFocus(true);
     if (g_StepTimerStarted) {
@@ -7212,6 +7641,272 @@ int __cdecl FindOriginalDirectX9Cb(IDAComponent* factory, const char* /*name*/, 
     return 1;
 }
 
+// ---------------------------------------------------------------------------
+// Fault log (fault_log) and heap checks (heap_check)
+// ---------------------------------------------------------------------------
+//
+// The fault handler can run while the heap is already damaged, so it formats into stack
+// buffers and writes the exception and a stack scan before it asks DbgHelp (which allocates)
+// for the symbolised stack.
+
+PVOID g_FaultHandler = nullptr;
+volatile LONG g_FaultCount = 0;
+volatile LONG g_FaultLogClosed = 0;
+HANDLE g_FaultProcess = nullptr;
+bool g_FaultSymbolsLoaded = false;
+char g_FaultExeDir[MAX_PATH] = {};
+bool g_HeapCorruptLogged = false;
+int g_HeapLastGoodFrame = -1;
+
+void WriteLogLineRaw(const char* body) {
+    if (InterlockedCompareExchange(&g_FaultLogClosed, 0, 0) != 0) {
+        return;
+    }
+    EnterCriticalSection(&g_Lock);
+    if (g_LogFile) {
+        std::fprintf(g_LogFile, "{\"t_s\":%.3f,%s}\n", ElapsedSec(), body);
+        std::fflush(g_LogFile);
+    }
+    LeaveCriticalSection(&g_Lock);
+}
+
+// "<module>+0x<offset>" without heap use; false when the address lies in no module.
+bool DescribeCodeAddress(uintptr_t address, char* out, size_t outSize) {
+    HMODULE mod = nullptr;
+    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCSTR>(address), &mod) ||
+        mod == nullptr) {
+        std::snprintf(out, outSize, "0x%08lx", static_cast<unsigned long>(address));
+        return false;
+    }
+    char path[MAX_PATH] = {};
+    GetModuleFileNameA(mod, path, MAX_PATH);
+    const char* name = std::strrchr(path, '\\');
+    name = name != nullptr ? name + 1 : path;
+    std::snprintf(out, outSize, "%s+0x%lx", name,
+                  static_cast<unsigned long>(address - reinterpret_cast<uintptr_t>(mod)));
+    return true;
+}
+
+// A stack value that points just behind a call instruction in a module of the game folder.
+bool LooksLikeGameReturnAddress(uintptr_t value) {
+    HMODULE mod = nullptr;
+    if (!GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                                GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCSTR>(value), &mod) ||
+        mod == nullptr || mod == g_SelfModule) {
+        return false;
+    }
+    char path[MAX_PATH] = {};
+    GetModuleFileNameA(mod, path, MAX_PATH);
+    if (_strnicmp(path, g_FaultExeDir, std::strlen(g_FaultExeDir)) != 0) {
+        return false;
+    }
+    MEMORY_BASIC_INFORMATION mbi = {};
+    if (VirtualQuery(reinterpret_cast<void*>(value - 6), &mbi, sizeof(mbi)) == 0 ||
+        (mbi.Protect & (PAGE_EXECUTE_READ | PAGE_EXECUTE | PAGE_EXECUTE_READWRITE)) == 0) {
+        return false;
+    }
+    const auto* code = reinterpret_cast<const unsigned char*>(value);
+    if (code[-5] == 0xE8) {
+        return true;  // call rel32
+    }
+    if (code[-6] == 0xFF && (code[-5] & 0x38) == 0x10) {
+        return true;  // call [disp32] / [reg+disp32]
+    }
+    if (code[-3] == 0xFF && (code[-2] & 0x38) == 0x10) {
+        return true;  // call [reg+disp8]
+    }
+    return code[-2] == 0xFF && (code[-1] & 0x38) == 0x10;  // call reg / [reg]
+}
+
+void LogFaultSymbols(LONG faultIndex, const CONTEXT& context) {
+    if (!g_FaultSymbolsLoaded) {
+        SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
+        g_FaultSymbolsLoaded = SymInitialize(g_FaultProcess, g_FaultExeDir, TRUE) != FALSE;
+    } else {
+        SymRefreshModuleList(g_FaultProcess);
+    }
+    if (!g_FaultSymbolsLoaded) {
+        WriteLogLineRaw("\"event\":\"fault_symbols\",\"ok\":false");
+        return;
+    }
+    CONTEXT ctx = context;
+    STACKFRAME64 frame = {};
+    frame.AddrPC.Offset = ctx.Eip;
+    frame.AddrPC.Mode = AddrModeFlat;
+    frame.AddrFrame.Offset = ctx.Ebp;
+    frame.AddrFrame.Mode = AddrModeFlat;
+    frame.AddrStack.Offset = ctx.Esp;
+    frame.AddrStack.Mode = AddrModeFlat;
+    alignas(SYMBOL_INFO) unsigned char symBuffer[sizeof(SYMBOL_INFO) + 256] = {};
+    auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer);
+    for (int depth = 0; depth < 40; ++depth) {
+        if (!StackWalk64(IMAGE_FILE_MACHINE_I386, g_FaultProcess, GetCurrentThread(), &frame, &ctx,
+                         nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) ||
+            frame.AddrPC.Offset == 0) {
+            break;
+        }
+        const uintptr_t pc = static_cast<uintptr_t>(frame.AddrPC.Offset);
+        char where[160];
+        DescribeCodeAddress(pc, where, sizeof(where));
+        char function[200] = "?";
+        std::memset(symBuffer, 0, sizeof(symBuffer));
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        DWORD64 displacement = 0;
+        if (SymFromAddr(g_FaultProcess, frame.AddrPC.Offset, &displacement, sym)) {
+            std::snprintf(function, sizeof(function), "%s+0x%llx", sym->Name,
+                          static_cast<unsigned long long>(displacement));
+        }
+        char file[200] = "";
+        IMAGEHLP_LINE64 line = {};
+        line.SizeOfStruct = sizeof(line);
+        DWORD lineDisplacement = 0;
+        if (SymGetLineFromAddr64(g_FaultProcess, frame.AddrPC.Offset, &lineDisplacement, &line) &&
+            line.FileName != nullptr) {
+            const char* src = std::strstr(line.FileName, "\\src\\");
+            std::snprintf(file, sizeof(file), "%s:%lu", src != nullptr ? src + 1 : line.FileName,
+                          static_cast<unsigned long>(line.LineNumber));
+        }
+        for (char* p = file; *p != '\0'; ++p) {
+            if (*p == '\\') *p = '/';
+        }
+        char msg[700];
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"fault_frame\",\"fault\":%ld,\"depth\":%d,\"address\":\"%s\","
+                      "\"function\":\"%s\",\"source\":\"%s\"",
+                      faultIndex, depth, where, function, file);
+        WriteLogLineRaw(msg);
+    }
+}
+
+bool IsFatalExceptionCode(DWORD code) {
+    switch (code) {
+    case 0xC0000374:  // STATUS_HEAP_CORRUPTION
+    case 0xC0000409:  // STATUS_STACK_BUFFER_OVERRUN
+    case EXCEPTION_ACCESS_VIOLATION:
+    case EXCEPTION_ILLEGAL_INSTRUCTION:
+    case EXCEPTION_PRIV_INSTRUCTION:
+    case EXCEPTION_INT_DIVIDE_BY_ZERO:
+    case EXCEPTION_STACK_OVERFLOW:
+        return true;
+    default:
+        return false;
+    }
+}
+
+LONG CALLBACK FaultHandler(EXCEPTION_POINTERS* info) {
+    const DWORD code = info->ExceptionRecord->ExceptionCode;
+    if (!IsFatalExceptionCode(code)) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    const LONG index = InterlockedIncrement(&g_FaultCount);
+    if (index > 4) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    const uintptr_t address = reinterpret_cast<uintptr_t>(info->ExceptionRecord->ExceptionAddress);
+    char where[160];
+    DescribeCodeAddress(address, where, sizeof(where));
+    char access[96] = "";
+    if (code == EXCEPTION_ACCESS_VIOLATION && info->ExceptionRecord->NumberParameters >= 2) {
+        std::snprintf(access, sizeof(access), ",\"access\":%lu,\"target\":\"0x%08lx\"",
+                      static_cast<unsigned long>(info->ExceptionRecord->ExceptionInformation[0]),
+                      static_cast<unsigned long>(info->ExceptionRecord->ExceptionInformation[1]));
+    }
+    char msg[512];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"fault\",\"fault\":%ld,\"frame\":%d,\"code\":\"0x%08lX\","
+                  "\"address\":\"%s\",\"thread\":%lu,\"quit_posted\":%s%s",
+                  index, g_TotalFrames, static_cast<unsigned long>(code), where,
+                  static_cast<unsigned long>(GetCurrentThreadId()), g_QuitPosted ? "true" : "false",
+                  access);
+    WriteLogLineRaw(msg);
+
+    // Stack scan: return addresses into game modules between ESP and ESP + 8 KB.
+    const CONTEXT& ctx = *info->ContextRecord;
+    char scan[1800];
+    size_t used = static_cast<size_t>(
+        std::snprintf(scan, sizeof(scan), "\"event\":\"fault_stack_scan\",\"fault\":%ld,\"addresses\":[",
+                      index));
+    int found = 0;
+    const auto* stack = reinterpret_cast<const uintptr_t*>(static_cast<uintptr_t>(ctx.Esp));
+    for (int i = 0; i < 2048 && found < 32; ++i) {
+        MEMORY_BASIC_INFORMATION mbi = {};
+        if (VirtualQuery(stack + i, &mbi, sizeof(mbi)) == 0 || mbi.State != MEM_COMMIT) {
+            break;
+        }
+        const uintptr_t value = stack[i];
+        if (!LooksLikeGameReturnAddress(value)) {
+            continue;
+        }
+        char entry[160];
+        DescribeCodeAddress(value, entry, sizeof(entry));
+        const int n = std::snprintf(scan + used, sizeof(scan) - used, "%s\"%s\"", found ? "," : "", entry);
+        if (n < 0 || used + static_cast<size_t>(n) + 4 >= sizeof(scan)) {
+            break;
+        }
+        used += static_cast<size_t>(n);
+        ++found;
+    }
+    std::snprintf(scan + used, sizeof(scan) - used, "]");
+    WriteLogLineRaw(scan);
+
+    LogFaultSymbols(index, ctx);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void InstallFaultHandler() {
+    GetModuleFileNameA(nullptr, g_FaultExeDir, MAX_PATH);
+    char* slash = std::strrchr(g_FaultExeDir, '\\');
+    if (slash != nullptr) {
+        slash[1] = '\0';
+    }
+    // A handle of its own gives DbgHelp a session apart from the frame dissection's.
+    DuplicateHandle(GetCurrentProcess(), GetCurrentProcess(), GetCurrentProcess(), &g_FaultProcess, 0,
+                    FALSE, DUPLICATE_SAME_ACCESS);
+    g_FaultHandler = AddVectoredExceptionHandler(1, FaultHandler);
+    char msg[128];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"fault_log\",\"installed\":%s",
+                  g_FaultHandler != nullptr ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+// HeapValidate on every heap of the process. Logs the first failure (with the last frame that
+// passed) once; `where` names the check point.
+bool ValidateProcessHeaps(const char* where) {
+    HANDLE heaps[64];
+    const DWORD count = GetProcessHeaps(64, heaps);
+    const HANDLE processHeap = GetProcessHeap();
+    for (DWORD i = 0; i < count && i < 64; ++i) {
+        if (HeapValidate(heaps[i], 0, nullptr)) {
+            continue;
+        }
+        if (!g_HeapCorruptLogged) {
+            g_HeapCorruptLogged = true;
+            char msg[256];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"heap_check\",\"ok\":false,\"where\":\"%s\",\"frame\":%d,"
+                          "\"last_good_frame\":%d,\"heap\":%lu,\"process_heap\":%s",
+                          where, g_TotalFrames, g_HeapLastGoodFrame, static_cast<unsigned long>(i),
+                          heaps[i] == processHeap ? "true" : "false");
+            WriteLogLineRaw(msg);
+        }
+        return false;
+    }
+    g_HeapLastGoodFrame = g_TotalFrames;
+    return true;
+}
+
+void MaybeCheckHeaps() {
+    if (g_Config.heapCheckFrames <= 0 || g_HeapCorruptLogged ||
+        g_TotalFrames % g_Config.heapCheckFrames != 0) {
+        return;
+    }
+    ValidateProcessHeaps("frame");
+}
+
 void InitializeProbe() {
     g_AttachTickMs = GetTickCount64();
     InitializeCriticalSection(&g_Lock);
@@ -7253,6 +7948,9 @@ void InitializeProbe() {
     }
 
     InstallModalDialogHooks();
+    if (g_Config.faultLog) {
+        InstallFaultHandler();
+    }
     InstallVirtualInputHooks();
     StartVirtualClock();
     g_StepIndex = 0;
@@ -7290,6 +7988,11 @@ void InitializeProbe() {
 
 void ShutdownProbe(bool processTerminating) {
     InterlockedExchange(&g_ShutdownRequested, 1);
+    if (g_FaultHandler != nullptr) {
+        RemoveVectoredExceptionHandler(g_FaultHandler);
+        g_FaultHandler = nullptr;
+    }
+    InterlockedExchange(&g_FaultLogClosed, 1);
     ClearAllVirtualInputs();
     if (!processTerminating && g_WatchdogThread) {
         WaitForSingleObject(g_WatchdogThread, 1000);

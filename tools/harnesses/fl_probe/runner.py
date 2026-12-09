@@ -940,7 +940,8 @@ def run_scenario(
 
     wait_timeouts = [ev for ev in events if ev.get("event") == "wait_event_timeout"]
     expect_results = check_expectations(events, checks)
-    passed = not wait_timeouts and all(r["ok"] for r in expect_results)
+    controls_missing = [ev for ev in events if ev.get("event") == "control_not_found"]
+    passed = not wait_timeouts and not controls_missing and all(r["ok"] for r in expect_results)
     traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
 
     try:
@@ -985,6 +986,7 @@ def run_scenario(
         "events_count": len(events),
         "game_events": traced,
         "wait_event_timeouts": wait_timeouts,
+        "controls_not_found": controls_missing,
         "expect_set": expect_set or "",
         "expect": expect_results,
         "passed": passed,
