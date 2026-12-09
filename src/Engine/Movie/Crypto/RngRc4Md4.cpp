@@ -4,7 +4,7 @@
 // keeps in the registry; the RC4 cipher and the MD4 hash are used alongside. Declared in
 // Crypto.h.
 //
-// Retail: movie.dll, the RNG, RC4 and MD4 block (06ace800..06acef00).
+// Retail: movie.dll, the RNG, RC4 and MD4 block.
 
 #include "Crypto.h"
 #include "Limbs.h"
@@ -19,8 +19,7 @@ static_assert(sizeof(Sha1Context) == 0x74, "sha context scrubbed as 29 dwords");
 // Helpers local to this file.
 namespace
 {
-    // 0x06ada920 through 0x06ada95f. First byte 0x80, the other 63 bytes are 0.
-    // Md4Final copies at most 0x40 of these.
+    // First byte 0x80, the other 63 bytes are 0. Md4Final absorbs at most 0x40 of these.
     const unsigned char g_Md4Padding[64] = { 0x80 };
 
     unsigned int Md4F(unsigned int b, unsigned int c, unsigned int d)
@@ -50,7 +49,7 @@ namespace
     }
 } // namespace
 
-// Straight-line MD4 block (retail is fully unrolled). Round 1 has
+// One MD4 block. Round 1 has
 // no constant, round 2 adds 0x5A827999, round 3 adds 0x6ED9EBA1; the four state
 // words are added back at the end.
 // Retail: 0x06acef00
@@ -102,7 +101,7 @@ void __stdcall Md4Init(Md4Context* context)
 }
 
 // Index is (old bit count >> 3) & 0x3f. The high count increments
-// when the low count wraps, then Length>>29 is added either way.
+// when the low count wraps, then length>>29 is added either way.
 // Retail: 0x06acedc0
 void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigned int length)
 {
@@ -148,7 +147,7 @@ void __stdcall Md4Update(Md4Context* context, const unsigned char* data, unsigne
 }
 
 // Pad length is 0x38-index, or 0x78-index when index >= 0x38.
-// The 64-bit bit count is appended, then the four state words land at +0x58.
+// The 64-bit bit count is appended, then the four state words land in Digest.
 // Retail: 0x06aceea0
 void __stdcall Md4Final(Md4Context* context)
 {
@@ -188,7 +187,7 @@ int __stdcall RngInitState(RngState* state, unsigned int step, unsigned int mode
     return 1;
 }
 
-// Does not test Buffer or Size for null.
+// Does not test buffer or size for null.
 // Retail: 0x06ace834
 int __stdcall RngQueryBuffer(RngState* state, unsigned char** buffer, unsigned int* size)
 {
@@ -268,7 +267,7 @@ int __stdcall RngStir(RngState* state, const void* data, unsigned int length)
     return 1;
 }
 
-// lpdwDisposition is a local; retail points it at the PHKEY slot.
+// The original writes the disposition into the key slot; here it goes to a local.
 // Retail: 0x06ace9f8
 int __stdcall RngOpenKey(unsigned int access, void** key)
 {
@@ -311,7 +310,7 @@ int __stdcall RngReadSeed(unsigned char* data, unsigned int size)
     return 0;
 }
 
-// Access is 2 (KEY_SET_VALUE). Type immediate is 3.
+// Access is 2 (KEY_SET_VALUE). The value type is REG_BINARY.
 // Retail: 0x06ace9b5
 int __stdcall RngWriteSeed(const unsigned char* data, unsigned int size)
 {
@@ -390,9 +389,10 @@ void __stdcall Rc4Init(unsigned char* box, unsigned int keyLength, const unsigne
     }
 }
 
-// 0x06aceb0f. Quarter is Length>>2 bytes. Returns 0 when Blocks, Data, or Quarter is 0.
-// Each of the eight hashes is SHA-1 init / update-unswapped / final (0x06ac9250, 0x06ac9360, 0x06ac9430).
-// After the fold, 29 dwords of the SHA context and 20 dwords of the intermediate digests are cleared.
+// quarter is length>>2 bytes. Returns 0 when blocks, data, or quarter is 0.
+// Each of the eight hashes is Sha1Init / Sha1UpdateUnswapped / Sha1Final.
+// After the fold, the SHA context (29 dwords) and the 20 dwords of the intermediate digests are cleared.
+// Retail: 0x06aceb0f
 int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsigned char* blocks)
 {
     unsigned int quarter;
@@ -491,7 +491,7 @@ int __stdcall MixShaBlocks(const unsigned char* data, unsigned int length, unsig
     return 1;
 }
 
-// Stub in retail: always 0. Its caller passes a buffer and a DWORD* (0x40).
+// Always returns 0, as in the original. CollectEntropy passes a buffer and a count of 0x40.
 // Retail: 0x06aced89
 int __stdcall RngTryReadBlock(void*, unsigned int*)
 {

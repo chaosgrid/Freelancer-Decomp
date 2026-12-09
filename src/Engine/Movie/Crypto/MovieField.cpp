@@ -13,14 +13,14 @@
 
 #include <windows.h>
 
-// DAT_06ae0980. Allocation counter. Only 0x06ac4f80 and 0x06ac4fb0 touch it.
+// Allocation counter. Only Movie_AllocateBlock and Movie_FreeBlock touch it.
 int g_MovieAllocCount = 0;
 
 // Helpers local to this file.
 namespace
 {
-    // Shared by 0x06ac4fd0 and the inlined copy at 0x06ac5206.
-    // Shift counts are masked to 5 bits, matching SHR/SHL by CL.
+    // Shared by Movie_EstimateQuotient and Movie_DivideLimbs.
+    // Shift counts are masked to 5 bits.
     unsigned int Movie_ReciprocalHigh(unsigned int carry, unsigned int top, unsigned int second, unsigned int* reciprocal)
     {
         unsigned int shift = reciprocal[1] & 0x1f;
@@ -38,7 +38,7 @@ namespace
     }
 } // namespace
 
-// Field_0x110 == 0 copies LimbCount limbs. Otherwise reduces modulo (mode 1).
+// modulus[0x44] == 0 copies limbCount limbs. Otherwise reduces modulo (mode 1).
 // Returns the significant limb count, or 0 when the reduction fails.
 // Retail: 0x06ac4080
 unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* source, unsigned int* dest, unsigned int* modulus)
@@ -55,7 +55,7 @@ unsigned int __stdcall Movie_CopyOrReduceField(unsigned int* source, unsigned in
     return SignificantLimbs(dest, limbCount);
 }
 
-// Sum = Left + Right. Subtracts Modulus unless the sum produced no carry and is below it.
+// sum = left + right. Subtracts modulus unless the sum produced no carry and is below it.
 // Status 0x19 when the subtract's borrow disagrees with the add's carry.
 // Retail: 0x06ac40e0
 void __stdcall Movie_AddModulo(unsigned int* left, unsigned int* right, unsigned int* sum, unsigned int* modulus)
@@ -76,8 +76,8 @@ void __stdcall Movie_AddModulo(unsigned int* left, unsigned int* right, unsigned
     }
 }
 
-// Product of Left and Right (one expand when they alias), then modular reduction.
-// Allocates a 0x231C scratch when Scratch is null and frees it on the way out.
+// Product of left and right (one expand when they alias), then modular reduction.
+// Allocates a MovieModScratch when scratch is null and frees it on the way out.
 // Retail: 0x06ac4160
 void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
@@ -117,7 +117,7 @@ void __stdcall Movie_MultiplyModulo(unsigned int* left, unsigned int* right, uns
         Movie_FreeBlock(work);
     }
 }
-// Expands Source, multiplies it by the (Factor, FactorTail) pair, then reduces.
+// Expands source, multiplies it by the (factor, factorTail) pair, then reduces.
 // Retail: 0x06ac4250
 void __stdcall Movie_MultiplyFactorModulo(unsigned int* source, unsigned int* factor, unsigned int* factorTail, unsigned int* dest, unsigned int* modulus, unsigned int* scratch)
 {
@@ -142,7 +142,7 @@ void __stdcall Movie_MultiplyTermsModulo(unsigned int* termA, unsigned int* term
     ReduceLimbsModulo(product, limbCount << 1, modulus[0x44], dest, modulus, scratch);
 }
 
-// Dest = -Source modulo Modulus. A zero source stays zero; otherwise Dest = Modulus - Dest.
+// dest = -source modulo modulus. A zero source stays zero; otherwise dest = modulus - dest.
 // Retail: 0x06ac4340
 void __stdcall Movie_NegateModulo(unsigned int* source, unsigned int* dest, unsigned int* modulus)
 {
@@ -165,7 +165,7 @@ void __stdcall Movie_NegateModulo(unsigned int* source, unsigned int* dest, unsi
     }
 }
 
-// Shifts Dest left (BitCount > 0) or right (BitCount < 0), reducing modulo Modulus.
+// Shifts dest left (bitCount > 0) or right (bitCount < 0), reducing modulo modulus.
 // A right shift of an even modulus stores status 0x1c. A failed correction stores 0x1a or 0x1b.
 // Retail: 0x06ac4390
 void __stdcall Movie_ShiftModulo(unsigned int* source, int bitCount, unsigned int* dest, unsigned int* modulus)
@@ -250,7 +250,7 @@ void __stdcall Movie_ShiftModulo(unsigned int* source, int bitCount, unsigned in
     }
 }
 
-// Dest = Left - Right. On borrow, adds Modulus back.
+// dest = left - right. On borrow, adds modulus back.
 // Status 0x1d when that add's carry disagrees with the borrow.
 // Retail: 0x06ac4550
 void __stdcall Movie_SubtractModulo(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* modulus)
@@ -267,8 +267,8 @@ void __stdcall Movie_SubtractModulo(unsigned int* left, unsigned int* right, uns
     }
 }
 
-// Splits Source at min(Count, Bound[0]) into Dest+0x1B4 and Dest+0x1C4.
-// Status 0x38 when the tail is longer than Bound[0].
+// Splits source at min(count, bound[0]) and evaluates the two parts into the windows at dest
+// and dest + 0x71. Status 0x38 when the tail is longer than bound[0].
 // Retail: 0x06ac4db0
 void __stdcall Movie_SplitLimbs(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* bound)
 {
@@ -289,9 +289,9 @@ void __stdcall Movie_SplitLimbs(unsigned int* source, unsigned int count, unsign
     Movie_EvaluateWindow(source + head, tail, dest + 0x71, (unsigned char*)(dest + 0xde), bound);
 }
 
-// Reduces Source[0..Count) into Dest. Field_0x110 == 0 copies and zero-pads.
-// Otherwise the value is staged at Workspace+0x100 and reduced.
-// Returns 0 after clearing Dest when the 0x261C workspace cannot be allocated.
+// Reduces source[0..count) into dest. modulus[0x44] == 0 copies and zero-pads.
+// Otherwise the value is staged at workspace + 0x40 and reduced.
+// Returns 0 after clearing dest when the 0x261C-byte workspace cannot be allocated.
 // Retail: 0x06ac4e20
 long __stdcall Movie_ReduceModulo(unsigned int* source, unsigned int count, unsigned int* dest, unsigned int* modulus)
 {
@@ -347,8 +347,8 @@ void __cdecl Movie_InitForProcessor()
     }
 }
 
-// 0x06ac4f80
-// LocalAlloc(LMEM_FIXED). Status 0x2b on failure. Otherwise increments DAT_06ae0980.
+// LocalAlloc(LMEM_FIXED). Status 0x2b on failure. Otherwise increments g_MovieAllocCount.
+// Retail: 0x06ac4f80
 void* __stdcall Movie_AllocateBlock(unsigned int size)
 {
     void* block = LocalAlloc(0, size);
@@ -378,7 +378,7 @@ unsigned int __stdcall Movie_EstimateQuotient(unsigned int carry, unsigned int t
 }
 
 // Quotient and remainder of a 64-bit dividend by a 32-bit divisor.
-// Status 9 when High >= Divisor, which also covers a zero divisor.
+// Status 9 when high >= divisor, which also covers a zero divisor.
 // Retail: 0x06ac5050
 void __stdcall Movie_DivideDoubleWord(unsigned int low, unsigned int high, unsigned int divisor, int* quotient, int* remainder)
 {
@@ -395,8 +395,8 @@ void __stdcall Movie_DivideDoubleWord(unsigned int low, unsigned int high, unsig
     *remainder = (int)(low - quot * divisor);
 }
 
-// Divides Dividend by Divisor. Remainder lands in Remainder.
-// Quotient digits are stored at Quotient when that address is nonzero, high digit first.
+// Divides dividend by divisor. The remainder lands in remainder.
+// Quotient digits are stored at quotient when that address is nonzero, high digit first.
 // Returns the remainder's significant length. Status 0xB, 0xC, or 0xA, and 0, on the error paths.
 // Retail: 0x06ac5090
 int __stdcall Movie_DivideLimbs(unsigned int* dividend, unsigned int dividendCount, unsigned int* divisor, int divisorCount, unsigned int* reciprocal, unsigned int quotient, unsigned int* remainder)

@@ -2,7 +2,7 @@
 // square and compare in each field kind, and the field context that Authorizer.cpp's authorizer
 // builds, queries and releases under a lock.
 //
-// Declared in MovieFieldHolder.h.
+// Declared in Crypto.h and MovieFieldHolder.h.
 //
 // Retail: movie.dll, the field arithmetic cluster.
 
@@ -23,8 +23,7 @@ int g_MovieGraphCode = 0;
 // Helpers local to this file.
 namespace
 {
-    // Five dwords at .rdata:06ada788, 06ada79c, 06ada7b0, 06ada7c4, 06ada7d8, 06ada7ec.
-    // 06ada7ec is 20 bytes (its tail shows up as DAT_06ada7f8 / DAT_06ada7fc).
+    // The six five-limb constants of the field context.
     const unsigned int g_Limbs788[5] = { 0x141424F7u, 0x31415926u, 0x27182818u, 0x01234567u, 0x89ABCDEF };
     const unsigned int g_Limbs79c[5] = { 0x28C2A675u, 0xEC149044, 0x2716B26Eu, 0x01234567u, 0x89ABCDEF };
     const unsigned int g_Limbs7b0[5] = { 0xEBE41497, 0x4780C009u, 0x7632FF3Du, 0xD277BCE8, 0x37A5ABCCu };
@@ -32,14 +31,14 @@ namespace
     const unsigned int g_Limbs7d8[5] = { 0x109FA120u, 0xBA38DAF0, 0x3510C07Du, 0xD6A3A1E5, 0x8723947F };
     const unsigned int g_Limbs7ec[5] = { 0xA379936F, 0xD4ED7ACD, 0x8C3C5856, 0x1075522Du, 0x44574491u };
 
-    // NEG / SBB / AND 0x7fffbffb / ADD 0x80004005. Nonzero -> 0, zero -> 0x80004005.
+    // Nonzero -> 0, zero -> E_FAIL.
     long Movie_CodeFromFlag(unsigned int flag)
     {
         unsigned int mask = (flag != 0) ? 0x7fffbffbu : 0u;
         return (long)(mask + 0x80004005);
     }
 
-    // REP MOVSD + REP MOVSB. ByteCount from `SHL count,2` makes the MOVSB trip count 0.
+    // Dwords, then the tail bytes. A byteCount that is a multiple of 4 leaves no tail.
     void Movie_MoveBytes(void* dst, const void* src, unsigned int byteCount)
     {
         unsigned int dwordCount = byteCount >> 2;
@@ -59,7 +58,7 @@ namespace
         }
     }
 
-    // IMUL by Groups, then SHL 2. FUN_06ac3110 / FUN_06ac3140.
+    // Byte size of `groups` groups of field[0] dwords.
     unsigned int Movie_GroupBytes(const int* field, int groups)
     {
         return (field[0] * (unsigned int)groups) << 2;
@@ -102,7 +101,7 @@ namespace
         }
     }
 
-    // x86 SHL/SHR mask the count to 5 bits.
+    // Shift counts are masked to 5 bits.
     unsigned int Movie_Shl(unsigned int value, unsigned int count)
     {
         return value << (count & 31);
@@ -188,6 +187,7 @@ long __stdcall Movie_SearchFieldWitness(unsigned int* seed, unsigned int* elemen
     return 0;
 }
 
+// Retail: 0x06ac2870
 long __stdcall Movie_CopyAndReduceLimbs(unsigned int* src, unsigned int count, unsigned int* dst, unsigned int* modulus)
 {
     unsigned int local[5];
@@ -308,6 +308,7 @@ void  MovieFieldHolder::ReleaseFieldContext()
     LeaveCriticalSection(&g_MovieGraphLock);
 }
 
+// Retail: 0x06ac2b60
 long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
     return ExponentiateSlidingWindow(base, 4, 0x3c, exponent, exponentCount, dest, fieldHolder);
@@ -316,8 +317,8 @@ long __stdcall Movie_ReduceWithFixedWidth(void* base, void* exponent, int expone
 // Retail: 0x06ac2b90
 long  MovieFieldHolder::MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs)
 {
-    // Stack image of SUB ESP,0xDC. Adjacent 5-dword slots so a 10-dword
-    // write through local50 / local78 lands in local3c / local64.
+    // Adjacent 5-dword slots, so a 10-dword write through Local50 / Local78
+    // lands in Local3c / Local64.
     struct Frame
     {
         unsigned int LocalDc[10];
@@ -464,7 +465,7 @@ long __stdcall Movie_StoreLowFourLimbs(unsigned int* source, unsigned int* dest,
     unsigned int local[5];
     unsigned int* modulus = *(unsigned int**)holder;
     Movie_CopyOrReduceField(source, local, (unsigned int*)modulus[4]);
-    // Retail copies the five dwords out; the reduce result (FUN_06ac4080) is ignored.
+    // The Movie_CopyOrReduceField result is ignored, as in the original.
     dest[0] = local[0];
     dest[1] = local[1];
     dest[2] = local[2];
@@ -577,7 +578,7 @@ long __stdcall Movie_SetFieldFromSigned(unsigned int value, unsigned int* dest, 
     return 1;
 }
 
-// The modulus record keeps its limb count at [0x40] and its one at [0x451] (byte +0x1144).
+// The modulus record keeps its limb count at [0x40] and its one at [0x451].
 // Retail: 0x06ac32b0
 long __stdcall Movie_BindFieldHeader(int modulus, int stored, int* field)
 {
@@ -828,7 +829,7 @@ long __stdcall Movie_PowFieldByBitScan(unsigned int* base, int dest, unsigned in
     {
         return 0;
     }
-    // FUN_06ac3140 always returns 1, so retail's failure test is never taken.
+    // The copy cannot fail, so it has no failure test.
     Movie_MoveBytes(power, base, Movie_GroupBytes((int*)field, 1));
     for (;;)
     {
@@ -921,7 +922,7 @@ long __stdcall Movie_MultiplyBinaryField(unsigned int* left, unsigned int* right
         unsigned int ret2 = ShiftLimbs(copy2, 0 - shift, copy2 + count, (int)count);
         if (shift != 0)
         {
-            // ORs into the last copied dword (index Count - 1), not [Count].
+            // ORs into the last copied dword, index count - 1.
             copy1[(int)count - 1] |= Movie_Shl(ret1, complement);
             copy2[(int)count - 1] |= Movie_Shl(ret2, complement);
         }
@@ -1035,9 +1036,8 @@ long __stdcall Movie_TraceFieldLimbs(unsigned int* source, unsigned int* dest, u
     return 0;
 }
 
-// The 0x304-byte block of FUN_06ac3d40. The kind-1 products and then the Span-limb dividend
-// of ones live in Dividend; Movie_DivideLimbs writes its quotient and remainder after it.
-// Retail size 0x304.
+// The work block of Movie_BuildModulusRecord. The kind-1 products and then the span-limb
+// dividend of ones live in Dividend; Movie_DivideLimbs writes its quotient and remainder after it.
 struct MovieModulusBuildBlock
 {
     unsigned int Dividend[0x60];
@@ -1045,6 +1045,7 @@ struct MovieModulusBuildBlock
     unsigned int Remainder[0x40];
 };
 
+// Retail: 0x06ac3d40
 long __stdcall Movie_BuildModulusRecord(unsigned int* limbs,unsigned int count, unsigned int flag, unsigned int* record)
 {
     MovieModulusBuildBlock* buildBlock = static_cast<MovieModulusBuildBlock*>(Movie_AllocateBlock(sizeof(MovieModulusBuildBlock)));

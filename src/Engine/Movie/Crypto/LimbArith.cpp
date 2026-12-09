@@ -30,7 +30,8 @@ namespace
     }
 } // namespace
 
-// MUL, then ADD the running carry. The high half is the next carry. Count 0 returns 0.
+// Multiplies each limb by digit and adds the running carry; the high half is the next carry.
+// count 0 returns 0.
 // Retail: 0x06ac86a0
 unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, unsigned int* dest, int count)
 {
@@ -54,10 +55,10 @@ unsigned int __stdcall Movie_StoreScaledLimbs(int source, unsigned int digit, un
     return carry;
 }
 
-// Count <= 2 writes the low limbs with 32-bit IMUL and drops the add carry.
-// Count >= 3 fills the 0x428-byte stack image: diagonal products at ESP+0x10, limb copies
-// at ESP+0x220 and ESP+0x324. Cross terms are |Li-L0|*|Rj-R0| added at a sign-adjusted index.
-// The odd and even epilogues subtract adjacent buffer limbs into Count outputs.
+// count <= 2 writes the low limbs with 32-bit multiplies and drops the add carry.
+// count >= 3 fills frame: the diagonal products from frame[4], the limb copies from
+// frame[0x88] and frame[0xc9]. Cross terms are |Li-L0|*|Rj-R0| added at a sign-adjusted index.
+// The odd and even endings subtract adjacent buffer limbs into count outputs.
 // Retail: 0x06ac86f0
 void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int count)
 {
@@ -251,8 +252,8 @@ void __stdcall Movie_MultiplyLowLimbs(unsigned int* left, unsigned int* right, u
     }
 }
 
-// Retail pairs limbs with SBB, then propagates the borrow. A cleared borrow copies
-// the untouched tail when Dest is not Left. The final borrow is 0 or 1.
+// Subtracts limb by limb, then propagates the borrow. A cleared borrow copies
+// the untouched tail when sum is not left. The final borrow is 0 or 1.
 // Retail: 0x06ac8910
 long __stdcall Movie_SubtractLimbsWide(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum)
 {
@@ -323,7 +324,7 @@ unsigned int __stdcall Movie_AddLimbsLength(unsigned int* left, unsigned int lef
     return length;
 }
 
-// The longer vector is scaled once per limb of the shorter. Carries land at Dest[LongCount + k].
+// The longer vector is scaled once per limb of the shorter. Carries land at dest[longCount + k].
 // Retail: 0x06ac8d90
 void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCount, unsigned int* right, unsigned int rightCount, unsigned int* dest)
 {
@@ -363,10 +364,11 @@ void __stdcall Movie_MultiplySchoolbook(unsigned int* left, unsigned int leftCou
     }
 }
 
-// 0x06ac8e40
-// Workspace is 0x808 bytes: slots of 0x100 hold the two operands and the two coefficients,
-// the quotient sits at +0x400, and the remainder at +0x608. Status 0x27, 0x25, or 0x26.
-// 0x06ac91ab returns the gcd length without freeing the block.
+// The workspace is 0x808 bytes: slots of 0x100 bytes hold the two operands and the two
+// coefficients, the quotient sits at byte 0x400, and the remainder at byte 0x608.
+// Status 0x27, 0x25, or 0x26. The two status-0x25 exits return the gcd length without
+// freeing the block.
+// Retail: 0x06ac8e40
 unsigned int __stdcall Movie_ExtendedEuclidLimbs(unsigned int* operandA, unsigned int countA, unsigned int* operandB, unsigned int countB, unsigned int* coefficient, unsigned int* quotientOut, unsigned int* gcd, unsigned int* product)
 {
     unsigned int sigA;

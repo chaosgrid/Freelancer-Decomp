@@ -1,7 +1,7 @@
 // The fixed-size limb multiplication kernels of the movie.dll crypto library: multiply (or
 // square) a run of one, two, three, four, six, eight or twelve limb numbers pair by pair.
 //
-// The carry helpers below reproduce the retail MUL, ADD and SBB sequences. Declared in
+// The carry helpers below do the 32-bit multiply, add and subtract steps. Declared in
 // Crypto.h.
 //
 // Retail: movie.dll, the limb multiply kernels.
@@ -9,7 +9,7 @@
 #include "Crypto.h"
 #include "Limbs.h"
 
-// Carry helpers. A 32x32 unsigned MUL is the retail MUL; the high half is EDX.
+// Carry helpers. A 32x32 unsigned multiply gives a 64-bit product split into low and high halves.
 
 // Helpers local to this file.
 namespace
@@ -28,7 +28,7 @@ namespace
         *hi = (unsigned int)(wide >> 32);
     }
 
-    // SUB; SBB reg,reg; ADD; XOR. Sign is 0, or 0xFFFFFFFF when Left < Right.
+    // |left - right|. *sign is 0, or 0xFFFFFFFF when left < right.
     unsigned int AbsoluteWord(unsigned int left, unsigned int right, unsigned int* sign)
     {
         unsigned int difference;
@@ -40,8 +40,8 @@ namespace
         return adjusted ^ mask;
     }
 
-    // 1 when (LowA, HighA) < (LowB, HighB) as a little-endian 64-bit value.
-    // Retail compares the high words first, then the low words (0x06acdd18, 0x06acdaf0).
+    // 1 when (lowA, highA) < (lowB, highB) as a little-endian 64-bit value.
+    // The high words are compared first, then the low words.
     unsigned int HalfLess(unsigned int lowA, unsigned int highA, unsigned int lowB, unsigned int highB)
     {
         if (highA != highB)
@@ -52,7 +52,7 @@ namespace
     }
 } // namespace
 
-// 0x06acd4c0. Square body 0x06acd4cf, multiply body 0x06acd503.
+// Retail: 0x06acd4c0
 void __stdcall MultiplyOneLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     unsigned int index;
@@ -251,8 +251,9 @@ namespace
         product[5] = limb2;
     }
 
-    // 0x06acd7c8. Diagonal products, then (ai-aj)*(bi-bj).
-    // ADC EAX, ESP at 0x06acd908 and SBB EAX, ESP at 0x06acd92a cancel, so each is a carry of 0.
+    // Diagonal products, then (ai-aj)*(bi-bj).
+    // Two steps add and then subtract the same value; they cancel, so each is a carry of 0.
+    // Retail: 0x06acd7c8
     void MultiplyThreeLimbs(unsigned int* left, unsigned int* right, unsigned int* product)
     {
         unsigned int a0;
@@ -535,9 +536,9 @@ namespace
         product[7] = r7;
     }
 
-    // 0x06acdb14 and 0x06acdd72. Product of two positive 64-bit halves, then the
-    // absolute (hi-lo) cross is subtracted out of limbs 1..3. EDI on that subtract
-    // is added back by the following ADC, so it contributes only a carry.
+    // Product of two positive 64-bit halves, then the absolute (hi-lo) cross is
+    // subtracted out of limbs 1..3. The sign mask in that subtract is added back by
+    // the following add, so it contributes only a carry.
     void ProductOfHalves(unsigned int diffA0, unsigned int diffA1, unsigned int diffB0, unsigned int diffB1, unsigned int* piece0, unsigned int* piece1, unsigned int* piece2, unsigned int* piece3)
     {
         unsigned int lo;
@@ -585,7 +586,7 @@ namespace
         *piece3 = p3;
     }
 
-    // 0x06acdb00 adds the half product at limb 2. 0x06acdd5e subtracts it.
+    // Adds the half product at limb 2, or subtracts it when subtract is nonzero.
     void ApplyHalfProduct(unsigned int* product, unsigned int diffA0, unsigned int diffA1, unsigned int diffB0, unsigned int diffB1, unsigned int subtract)
     {
         unsigned int piece0;
@@ -641,7 +642,7 @@ namespace
     }
 
     // One 2-limb product used inside the 4-limb multiply. Stores are interleaved
-    // with the second read of each limb (0x06acdbcf and 0x06acdc50).
+    // with the second read of each limb.
     void PlaceTwoByTwo(unsigned int* left, unsigned int* right, unsigned int* product)
     {
         unsigned int lo;
@@ -836,7 +837,7 @@ namespace
     }
 } // namespace
 
-// ADD EAX,EAX / JZ skips Count 0 and Count 0x80000000.
+// count doubled wraps to 0 for count 0 and count 0x80000000; both write nothing.
 // Retail: 0x06acd960
 void __stdcall MultiplyFourLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
@@ -862,8 +863,8 @@ void __stdcall MultiplyFourLimbPairs(unsigned int* left, unsigned int* right, un
 // Helpers local to this file.
 namespace
 {
-    // One source limb times Factor. The high half of the last MUL is stored at Dest[Count].
-    // First multiply row: 0x06acde92, 0x06ace162, 0x06ace482.
+    // source times one limb, factor. The high half of the last multiply is stored at dest[count].
+    // This is the first multiply row.
     void MultiplyByLimb(unsigned int* dest, unsigned int* source, unsigned int count, unsigned int factor)
     {
         unsigned int index;
@@ -881,8 +882,8 @@ namespace
         dest[count] = carry;
     }
 
-    // Same product added into Dest[0..Count-1]. Dest[Count] is the outgoing high half, stored.
-    // Later multiply rows: 0x06acdef1, 0x06ace1df, 0x06ace53b.
+    // Same product added into dest[0..count-1]. dest[count] is the outgoing high half, stored.
+    // These are the later multiply rows.
     void AddMultiplyByLimb(unsigned int* dest, unsigned int* source, unsigned int count, unsigned int factor)
     {
         unsigned int index;
@@ -903,7 +904,7 @@ namespace
         dest[count] = carry;
     }
 
-    // Schoolbook product. Right[0] is written with MultiplyByLimb; each later limb is added.
+    // Schoolbook product. right[0] is written with MultiplyByLimb; each later limb is added.
     void MultiplyEqualLimbs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int width)
     {
         unsigned int row;
@@ -914,12 +915,12 @@ namespace
         }
     }
 
-    // Square at 0x06acdfa2 / 0x06ace2be / 0x06ace676.
-    // Cross terms are a[0]*a[1..] at Product[1], then a[k]*a[k+1..] added two limbs higher.
-    // Just before a[0]*a[0] (0x06ace091, 0x06ace3ad, 0x06ace765) every limb matches that
-    // walk except limb 0 and the top limb, which retail has not stored yet. The diagonal
-    // replaces both. Clearing the product first is that zero cross term, then the bytes
-    // double the cross terms and add a[i]*a[i] at limb 2*i.
+    // Square of width limbs.
+    // Cross terms are a[0]*a[1..] at product[1], then a[k]*a[k+1..] added two limbs higher.
+    // Just before a[0]*a[0] every limb matches that walk except limb 0 and the top limb,
+    // which the original has not stored yet. The diagonal replaces both. Clearing the
+    // product first is that zero cross term, then the loops double the cross terms and
+    // add a[i]*a[i] at limb 2*i.
     void SquareEqualLimbs(unsigned int* value, unsigned int* product, unsigned int width)
     {
         unsigned int index;
@@ -960,9 +961,9 @@ namespace
         }
     }
 
-    // StrideBytes is the IMUL immediate: the byte length of one 2*Width-limb product.
-    // The pair walk is LEA end,[product+bytecount] / ADD product,stride / CMP, so a
-    // Count whose unsigned Count*stride wraps still runs bytecount/stride pairs.
+    // strideBytes is the byte length of one 2*width-limb product.
+    // The pair walk runs up to product + byteCount in steps of strideBytes, so a
+    // count whose unsigned count*strideBytes wraps still runs byteCount/strideBytes pairs.
     void WalkLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count, unsigned int width, unsigned int strideBytes)
     {
         unsigned int byteCount;
@@ -989,21 +990,21 @@ namespace
     }
 } // namespace
 
-// IMUL EAX,EAX,0x30.
+// Products are 0x30 bytes apart.
 // Retail: 0x06acde50
 void __stdcall MultiplySixLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     WalkLimbPairs(left, right, product, count, 6, 0x30);
 }
 
-// IMUL EAX,EAX,0x40.
+// Products are 0x40 bytes apart.
 // Retail: 0x06ace120
 void __stdcall MultiplyEightLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {
     WalkLimbPairs(left, right, product, count, 8, 0x40);
 }
 
-// IMUL EAX,EAX,0x60.
+// Products are 0x60 bytes apart.
 // Retail: 0x06ace440
 void __stdcall MultiplyTwelveLimbPairs(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int count)
 {

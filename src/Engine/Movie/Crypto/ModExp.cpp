@@ -11,10 +11,10 @@
 #include "MovieFieldHolder.h"
 
 
-// Modular reduction of a long integer. RET 0x18.
-// Mode 0 shifts, then three product stages off +0x4A8, +0x830 and +0x120.
-// Any other mode uses the factors at +0xA74 and then +0x120.
-// Count above LimbCount+2*Dispatch[0], or equal and not strictly below the modulus, stores 0x1F and returns 0.
+// Modular reduction of a long integer.
+// Mode 0 shifts, then runs three window-product stages against factors kept in the modulus record.
+// Any other mode uses another factor and then the last of those three.
+// count above limbCount + 2*dispatch[0], or equal and not strictly below the modulus, stores 0x1F and returns 0.
 // A nonzero carry/borrow accumulator stores 0x20. Returns 1 only when that accumulator is 0.
 // Retail: 0x06ac45a0
 long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsigned int mode, unsigned int* dest, unsigned int* modulus, void* scratch)
@@ -90,7 +90,7 @@ long __stdcall ReduceLimbsModulo(unsigned int* source, unsigned int count, unsig
             active = shifted;
         }
 
-        aligned = AlignOddSlot(pairBase, context + 0x4a8 + 0x1c4);   // 06ac46ff; Reference is the right operand + 0x1c4
+        aligned = AlignOddSlot(pairBase, context + 0x4a8 + 0x1c4);   // the reference is the right operand + 0x1c4
         Movie_EvaluateWindow(active + span, second, aligned, (unsigned char*)pairTail, dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x4a8), (unsigned int*)(context + 0x65c), product, (unsigned int*)dispatch);
         Movie_MultiplyWindows((unsigned int*)aligned, (unsigned int*)pairTail, (unsigned int*)(context + 0x66c), (unsigned int*)(context + 0x820), productHigh, (unsigned int*)dispatch);
@@ -217,7 +217,8 @@ struct WindowPair
 // Helpers local to this file.
 namespace
 {
-    // Slot records are 0x204 bytes. Data sits at +0x140, the use-count at +0x200 inside the record.
+    // Slot records are 0x204 bytes apart, starting 0x140 bytes into the frame; the use count
+    // sits 0x200 bytes after a record's data.
     unsigned int* WindowSlot(unsigned char* frame, int index)
     {
         return (unsigned int*)(frame + 0x140 + (index * 0x204));
@@ -229,11 +230,12 @@ namespace
     }
 } // namespace
 
-// 0x06ac5610. Signed sliding-window exponentiation. RET 0x1C, seven arguments.
-// Window is accepted only for 3..7. The 0x11578 frame is the chkstk block.
-// State at +0x2C is the object FUN_06ac6a90, FUN_06ac7680, FUN_06ac61a0 and FUN_06ac69a0 index:
-// +0 success, +4 kind-is-2-or-3, +8 refill counter, +0xC window half, +0x10 field holder.
-// +0x11184 is the depth counter at state+0x11158.
+// Signed sliding-window exponentiation. window is accepted only for 3..7.
+// state (frame + 0x2c) is the object Movie_QueueOrCommitFieldLimbs, Movie_RecordWindowSumDiff,
+// Movie_AdvanceFieldRecordStates and Movie_CommitFieldSlot index: state[0] success,
+// state[1] kind is 2 or 3, state[2] refill counter, state[3] window half, state[4] field holder.
+// frame + 0x11184 is the depth counter, state[0x4456].
+// Retail: 0x06ac5610
 long __stdcall ExponentiateSlidingWindow(void* base, int window, int span, void* exponent, int exponentCount, void* dest, void* fieldHolder)
 {
     unsigned char frame[0x11578];

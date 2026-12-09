@@ -12,17 +12,18 @@
 // Helpers local to this file.
 namespace
 {
-    // Slot stride is 0x14f dwords (0x53c bytes). Work+0x53c0 is the scratch passed to the products.
+    // Slots are 0x14f dwords apart. work + 0x53c0 is the scratch passed to the products.
     unsigned int* Movie_ExponentSlot(unsigned int* work, unsigned int index)
     {
         return work + index * 0x14f;
     }
 } // namespace
 
-// 0x06ac61a0. Walks Context[2] records of stride 0x410. The state dword is at
-// byte +0x881c and the 0x100-byte buffers start at +0xe958. A zero flag at
-// *Context returns immediately. The second pass clears Context[2], then for
-// each record applies the state formula and may call 0x06ac69a0.
+// Walks context[2] records 0x410 bytes apart. A record's state dword is at byte
+// 0x881c and the 0x100-byte buffers start at byte 0xe958 of the context. A zero
+// flag at *context returns immediately. The second pass clears context[2], then for
+// each record applies the state formula and may call Movie_CommitFieldSlot.
+// Retail: 0x06ac61a0
 void __stdcall Movie_AdvanceFieldRecordStates(int* context)
 {
     unsigned char* bytes = (unsigned char*)context;
@@ -36,7 +37,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
         return;
     }
 
-    // Local400, Local300, Local200. Retail lays these out as 0x100, 0x100, 0x200 bytes.
+    // local400, local300 and local200: 0x100, 0x100 and 0x200 bytes.
     unsigned int work[64 + 64 + 128];
     unsigned int* local400 = work;
     unsigned int* local300 = work + 64;
@@ -57,7 +58,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             unsigned int* at3N = at2N + limbCount;
             int stepOk = 0;
             // State 1 copies the second limb group. State 2 subtracts.
-            // Any other state zeros the buffer; that call's EAX is ignored.
+            // Any other state zeros the buffer; that call's result is ignored.
             if (state == 1)
             {
                 if (context[0] != 0 && Movie_CopyFieldGroups(at2N, buffer, 1, field) != 0)
@@ -240,7 +241,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
         unsigned int* at3N = at2N + limbCount;
         unsigned int stateSlot = (unsigned int)(state - 1);
         int enterSlot = 0;
-        // Jump table 06ac698c: states 1..4. State 0 and states above 4 do nothing.
+        // States 1..4. State 0 and states above 4 fail the step.
         if (stateSlot > 3)
         {
             result = 0;
@@ -342,7 +343,7 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
             }
         }
 
-        // Slot is the dword at +0x8820. The counter stride is 0x204.
+        // slot is the record's dword at byte 0x8820. Counters are 0x204 bytes apart.
         if (enterSlot != 0)
         {
             if (slot > 0 && slot <= context[3])
@@ -380,9 +381,9 @@ void __stdcall Movie_AdvanceFieldRecordStates(int* context)
     }
 }
 
-// Depth is the dword at byte +0x11158. Slot limbs are at +0x114 + Slot*0x204.
-// Returns Slot when *Context is 0. Every other path increments the depth, merges
-// the step into *Context as 0 or 1, then decrements the depth.
+// The depth is context[0x4456]. The slot limbs are at context[0x45 + slot * 0x81].
+// Returns slot when *context is 0. Every other path increments the depth, merges
+// the step into *context as 0 or 1, then decrements the depth.
 // Retail: 0x06ac69a0
 long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int* context, int sign)
 {
@@ -431,7 +432,7 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int
             {
                 step = 0;
             }
-            // Retail reaches 0x06ac7760 from both the success and the failure side.
+            // Movie_AssignWindowSlot runs after both the success and the failure side.
             Movie_AssignWindowSlot(saved, limbs, slot, (int*)context, sign);
         }
     }
@@ -446,8 +447,9 @@ long __stdcall Movie_CommitFieldSlot(unsigned int* limbs, int slot, unsigned int
     return (long)result;
 }
 
-// 0x06ac6b70. Calls 0x06ac61a0 while *Context is live and Context[2] is 0x14.
+// Calls Movie_AdvanceFieldRecordStates while *context is live and context[2] is 0x14.
 // Returns the count before the increment.
+// Retail: 0x06ac6b70
 int __stdcall Movie_AllocateFieldRecord(int* context)
 {
     if (context[0] == 0)
@@ -471,11 +473,12 @@ int __stdcall Movie_AllocateFieldRecord(int* context)
     return index;
 }
 
-// 0x06ac6a90. High is Limbs + 2 * Field[0].
+// high is limbs + 2 * field[0].
 // A nonzero zero-test result is returned as is. Slot 0 returns 0.
-// Field+0x12c matching the high half tail-calls 0x06ac69a0. Otherwise the
-// record at Index * 0x410 gets state 1, the slot, and the sign, and three
-// limb groups are copied to +0x8418.
+// A high half equal to the field's One goes to Movie_CommitFieldSlot. Otherwise the
+// record at index * 0x410 gets state 1, the slot, and the sign, and three
+// limb groups are copied to its byte 0x8418.
+// Retail: 0x06ac6a90
 long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int slot, unsigned int* context, unsigned int sign)
 {
     unsigned int* fieldHolder = (unsigned int*)context[4];
@@ -520,8 +523,8 @@ long __stdcall Movie_QueueOrCommitFieldLimbs(unsigned int* limbs, unsigned int s
 }
 
 // Multiplies two paired values. A zero high half copies the other
-// operand (5 groups) and returns that copy's EAX. Otherwise the halves are
-// squared or copied into Scratch at n..6n, and Field[2] >= 2 selects the
+// operand (5 groups) and returns that copy's result. Otherwise the halves are
+// squared or copied into scratch at n..6n, and field[2] >= 2 selects the
 // product formula (signed compare).
 // Retail: 0x06ac6c90
 long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, unsigned int* scratch)
@@ -667,8 +670,7 @@ long __stdcall Movie_MultiplyPairedLimbs(unsigned int* left, unsigned int* right
         return 0;
     }
 
-    // A failed step above arrives here with EAX clear and returns 0
-    // before either formula's first call.
+    // A failed step above has returned 0 before either formula's first call.
     if (modeAtLeast2 != 0)
     {
         if (Movie_MultiplyFieldLimbs(scratch4, scratch1, scratch1, (unsigned int*)field) != 0 &&
@@ -718,9 +720,10 @@ long __stdcall Movie_SeedAndMultiplyLimbs(unsigned int* left, unsigned int* valu
     return 1;
 }
 
-// 0x06ac94c0. Strips leading zero limbs. Fewer than two limbs tail-calls
-// 0x06ac9a30. Otherwise widths 3..7 are costed, and width 8 with a non-null
-// Dest exponentiates at the cheapest width. Return is squares + multiplies.
+// Strips leading zero limbs. Fewer than two limbs goes to
+// Movie_ExponentiateLimb. Otherwise widths 3..7 are costed, and width 8 with a non-null
+// dest exponentiates at the cheapest width. Returns squares + multiplies.
+// Retail: 0x06ac94c0
 int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* exponent, unsigned int exponentLimbs, unsigned int* dest, unsigned int* context)
 {
     unsigned int significant = exponentLimbs;
@@ -819,7 +822,7 @@ int __stdcall Movie_ExponentiateByWindow(unsigned int* base, unsigned int* expon
             }
         }
 
-        // Unsigned compare. The switch is on Window & 3; 0, 1 and 3 share a case.
+        // Unsigned compare. The switch is on window & 3; 0, 1 and 3 share a case.
         if (window > span * 3 - 2u)
         {
             unsigned int quarter = window >> 2;

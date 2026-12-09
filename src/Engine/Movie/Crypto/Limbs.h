@@ -40,8 +40,7 @@ inline unsigned int SignificantLimbs(const unsigned int* limbs, unsigned int cou
     return 0;
 }
 
-// High limb first. -1 when Left < Right, 0 when equal, 1 when Left > Right.
-// SBB EAX,EAX / OR EAX,1 after the first differing limb.
+// High limb first. -1 when left < right, 0 when equal, 1 when left > right.
 inline int CompareLimbsDescending(const unsigned int* left, const unsigned int* right, unsigned int count)
 {
     unsigned int index = count;
@@ -59,8 +58,7 @@ inline int CompareLimbsDescending(const unsigned int* left, const unsigned int* 
     return 0;
 }
 
-// SAR / NOT / AND 1: Slot, plus one dword when the distance from Slot to Reference is an even
-// number of dwords.
+// slot, plus one dword when the distance from slot to reference is an even number of dwords.
 inline unsigned int* AlignOddSlot(unsigned int* slot, unsigned char* reference)
 {
     int delta = (int)(reference - (unsigned char*)slot);
@@ -68,8 +66,8 @@ inline unsigned int* AlignOddSlot(unsigned int* slot, unsigned char* reference)
     return slot + bit;
 }
 
-// Forward copy, dwords then bytes (REP MOVSD then REP MOVSB). x86 stores the dwords at whatever
-// alignment the pointer has. Source and Dest do not overlap at any caller.
+// Forward copy, dwords then bytes. The dword stores do not need aligned pointers. source and
+// dest do not overlap at any caller.
 inline void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned int count)
 {
     unsigned int words = count >> 2;
@@ -87,7 +85,7 @@ inline void CopyBytes(unsigned char* dest, const unsigned char* source, unsigned
     }
 }
 
-// REP STOSD of 0, then REP STOSB.
+// Zeros the dwords, then the tail bytes.
 inline void ZeroBytes(void* dest, unsigned int byteCount)
 {
     unsigned int words = byteCount >> 2;
@@ -111,7 +109,7 @@ inline unsigned int RotateLeft(unsigned int value, unsigned int bits)
     return (value << bits) | (value >> (32 - bits));
 }
 
-// Left - Right - Borrow into *Difference; the borrow out (0 or 1).
+// left - right - borrow into *difference; the borrow out (0 or 1).
 inline unsigned int SubBorrow(unsigned int left, unsigned int right, unsigned int borrow, unsigned int* difference)
 {
     unsigned long long need = (unsigned long long)right + (unsigned long long)borrow;

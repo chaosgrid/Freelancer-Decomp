@@ -10,13 +10,13 @@
 
 #include <intrin.h>
 
-// Karatsuba helpers for the windowed multiply (0x06aca920 / 0x06acb0a0). A
-// block's operand of 2*Half limbs is Low (limbs 0..Half) and High (Half..2*Half).
+// Karatsuba helpers for Movie_FoldPartialProducts and Movie_SubtractHalves. A
+// block's operand of 2*half limbs is Low (limbs 0..half) and High (half..2*half).
 
 // Helpers local to this file.
 namespace
 {
-    // Dest = Left + Right + CarryIn over Count limbs, ascending; returns the carry out.
+    // dest = left + right + carryIn over count limbs, ascending; returns the carry out.
     unsigned int AddLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
                             unsigned int count, unsigned int carryIn)
     {
@@ -30,7 +30,7 @@ namespace
         return carry;
     }
 
-    // Dest = Left - Right over Count limbs, ascending; returns the borrow out.
+    // dest = left - right over count limbs, ascending; returns the borrow out.
     unsigned int SubtractLimbRun(unsigned int* dest, const unsigned int* left, const unsigned int* right,
                                  unsigned int count)
     {
@@ -45,7 +45,7 @@ namespace
         return borrow;
     }
 
-    // Dest = Source + Carry over Count limbs; returns the carry out.
+    // dest = source + carry over count limbs; returns the carry out.
     unsigned int CopyLimbRunWithCarry(unsigned int* dest, const unsigned int* source, unsigned int count,
                                       unsigned int carry)
     {
@@ -58,7 +58,7 @@ namespace
         return carry;
     }
 
-    // Ripples a carry (or a borrow) into Limbs through at most Reach limbs; what is
+    // Ripples a carry (or a borrow) into limbs through at most reach limbs; what is
     // left after the last one is dropped.
     void RippleCarry(unsigned int* limbs, unsigned int carry, unsigned int reach)
     {
@@ -79,8 +79,8 @@ namespace
     }
 } // namespace
 
-// DAT_06add4cc. Index is Dispatch[2]. Empty slots are the retail null dwords.
-// Slots 1..4, 6, 8 and 12 are Multiply*LimbPairs.
+// The width-product table g_WidthProducts is indexed by dispatch[2]. Slots 1..4, 6, 8 and 12
+// are the Multiply*LimbPairs kernels; the other slots are empty.
 typedef void (__stdcall *WidthProductFn)(unsigned int* left, unsigned int* right, unsigned int* product, unsigned int scale);
 
 // Helpers local to this file.
@@ -103,8 +103,8 @@ namespace
         MultiplyTwelveLimbPairs
     };
 
-    // DAT_06ada800. 3^0 through 3^15. The dword before it (0x06ada7fc) is not read
-    // by the loops below: they start at index Halvings-1 and walk down to index 0.
+    // 3^0 through 3^15. The loops below start at index halvings-1 and walk down to
+    // index 0, so nothing reads before the table.
     unsigned int const g_PowersOfThree[16] =
     {
         0x00000001u, 0x00000003u, 0x00000009u, 0x0000001bu,
@@ -146,10 +146,10 @@ namespace
     }
 } // namespace
 
-// Exponent is one limb. Below 2, Dest is replaced by the field one
-// (Context+0x451) or by Base, and the return is 0. Otherwise the bits below the
+// exponent is one limb. Below 2, dest is replaced by the field one
+// (context + 0x451) or by base, and the return is 0. Otherwise the bits below the
 // top pair walk a 2-bit window. The return is squares plus multiplies, including
-// when Dest is null and the limb calls are skipped.
+// when dest is null and the limb calls are skipped.
 // Retail: 0x06ac9a30
 int __stdcall Movie_ExponentiateLimb(unsigned int* base, unsigned int exponent, unsigned int* dest, unsigned int* context)
 {
@@ -288,9 +288,9 @@ void __stdcall Movie_FillByteBuffer(unsigned char* buffer, unsigned int byteCoun
     GenerateRngBytes(0, 0, buffer, byteCount);
 }
 
-// Dispatch[0] is the width, [1] the halving count, [2] the width-product
-// index. The first call uses 3^Halvings. Each later step folds Product with one
-// power, walking Dispatch[2] upward and the power table downward.
+// dispatch[0] is the width, [1] the halving count, [2] the width-product
+// index. The first call uses 3^halvings. Each later step folds product with one
+// power, walking dispatch[2] upward and the power table downward.
 // Retail: 0x06aca890
 void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail, unsigned int* right, unsigned int* rightTail, unsigned int* product, unsigned int* dispatch)
 {
@@ -322,9 +322,10 @@ void __stdcall Movie_MultiplyWindows(unsigned int* left, unsigned int* leftTail,
     }
 }
 
-// 0x06acae10. Halvings == 0 calls the width product with scale 1 and returns.
-// Otherwise the slot is Dispatch[Halvings+1]. Mark bytes choose add versus subtract
-// at the end: equal selects 0x06ac8910, different selects 0x06ac8500.
+// halvings == 0 calls the width product with scale 1 and returns.
+// Otherwise the slot is dispatch[halvings+1]. The mark bytes choose add versus subtract
+// at the end: equal selects Movie_SubtractLimbsWide, different selects AddLimbs.
+// Retail: 0x06acae10
 void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* leftMark, unsigned int* right, unsigned char* rightMark, unsigned int* middle, unsigned int* product, unsigned int* dispatch)
 {
     unsigned int selector = dispatch[2];
@@ -377,8 +378,8 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* left
             unsigned int fromSlot16 = product[(slot * 4) + index];
             unsigned int fromSlot8 = product[(slot * 2) + index];
             unsigned int fromHalf = product[half + index];
-            // Four ADD / ADC 0 pairs: the low dword is the sum, the high one
-            // counts the carries and is the next limb's Adjust.
+            // The four terms are summed in 64 bits: the low dword is the sum, the high one
+            // counts the carries and is the next limb's adjust.
             const unsigned long long total = (unsigned long long)(fromSlot16 ^ mask) + fromHalf +
                                              (unsigned int)~fromSlot8 + (unsigned int)~fromMiddle + adjust;
             unsigned int mixed = (unsigned int)total;
@@ -430,9 +431,10 @@ void __stdcall Movie_MultiplyWindowCross(unsigned int* left, unsigned char* left
     }
 }
 
-// 0x06acb290. Count above Dispatch[0] sets status 0x37 and returns.
+// count above dispatch[0] sets status 0x37 and returns.
 // Otherwise the source is copied, the gap to the width is zeroed, and each
-// halving calls 0x06acb0a0. DestTail is a byte address: the sign base adds Power>>1.
+// halving calls Movie_SubtractHalves. destTail is a byte address: the sign base adds power>>1.
+// Retail: 0x06acb290
 void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, unsigned int* dest, unsigned char* destTail, unsigned int* dispatch)
 {
     unsigned int depth = dispatch[1];
@@ -472,16 +474,16 @@ void __stdcall Movie_EvaluateWindow(unsigned int* source, unsigned int count, un
 }
 
 // Karatsuba recombination, one block per group, blocks ascending
-// 3*SlotWords limbs apart. A block holds three products SlotWords limbs apart:
-// P0 = Low*Low', P1 = High*High', P2 = |Low-High|*|Low'-High'|, each 2*Half
-// limbs. It is rewritten in place to the 4*Half-limb product
-//   P0 + (P0 + P1 -/+ P2) * B^Half + P1 * B^(2*Half)
+// 3*slotWords limbs apart. A block holds three products slotWords limbs apart:
+// P0 = Low*Low', P1 = High*High', P2 = |Low-High|*|Low'-High'|, each 2*half
+// limbs. It is rewritten in place to the 4*half-limb product
+//   P0 + (P0 + P1 -/+ P2) * B^half + P1 * B^(2*half)
 // with P2 subtracted when the group's two sign bytes are equal, added otherwise.
 // The carries out of the top quarter are not all kept: the carry out of
 // P0.high + P1 is dropped, and the two carries rippled into the top quarter
-// stop after Half/2 limbs in the paired loop, after Half limbs in the unrolled
-// Half 3 / 4 bodies retail uses when SlotWords is exactly 2*Half. The paired
-// loop does nothing for an odd Half.
+// stop after half/2 limbs in the paired loop, after half limbs in the unrolled
+// half 3 / 4 case (slotWords exactly 2*half). The paired loop does nothing for
+// an odd half.
 // Retail: 0x06aca920
 void __stdcall Movie_FoldPartialProducts(unsigned int* products, unsigned int half, unsigned int groups,
                                          unsigned int slotWords, unsigned char* signLeft,
@@ -517,9 +519,9 @@ void __stdcall Movie_FoldPartialProducts(unsigned int* products, unsigned int ha
 }
 
 // Karatsuba split, one block per trip, blocks walked downward from
-// Top, 3*Stride limbs each. A block's 2*Half-limb operand becomes three slots
-// Stride limbs apart: Low stays, High moves up to the second slot (top limb
-// first), and |Low - High| goes to the third. Signs[trip], counted from the
+// top, 3*stride limbs each. A block's 2*half-limb operand becomes three slots
+// stride limbs apart: Low stays, High moves up to the second slot (top limb
+// first), and |Low - High| goes to the third. signs[trip], counted from the
 // lowest block, is 0xff when Low < High, else 0.
 // Retail: 0x06acb0a0
 void __stdcall Movie_SubtractHalves(unsigned int* top, unsigned int half, unsigned int blocks,

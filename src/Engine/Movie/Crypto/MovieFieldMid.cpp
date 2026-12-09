@@ -11,11 +11,12 @@
 
 #include <intrin.h>
 
-// 0x06ac52f0
 // One-limb division. A leading dividend limb below the divisor is the starting remainder
-// and, when Quotient is nonzero, a zero digit. Count below 2 with no reciprocal uses
-// 0x06ac5050. Otherwise the reciprocal (built by 0x06ac54d0 when absent) estimates each digit.
-// The slow path's quotient slot keeps its previous value when 0x06ac5050 returns on status 9.
+// and, when quotient is nonzero, a zero digit. A count below 2 with no reciprocal uses
+// Movie_DivideDoubleWord. Otherwise the reciprocal (built by StoreLeadingReciprocal when
+// absent) estimates each digit. The slow path's quotient slot keeps its previous value when
+// Movie_DivideDoubleWord returns on status 9.
+// Retail: 0x06ac52f0
 unsigned int __stdcall Movie_DivideByLimb(unsigned int* dividend, unsigned int divisorLimb, unsigned int* reciprocal, unsigned int quotient, int dividendCount)
 {
     unsigned int remainder = 0;
@@ -101,8 +102,9 @@ unsigned int __stdcall Movie_DivideByLimb(unsigned int* dividend, unsigned int d
     return remainder;
 }
 
-// 0x06ac7570
-// Field+0x12c is the odd constant installed by 0x06ac32b0. Two copies, then three zero groups.
+// The field's One is the constant Movie_BindFieldHeader installs. Two copies, then three zero
+// groups.
+// Retail: 0x06ac7570
 long __stdcall Movie_LoadFieldOne(unsigned int* work, int* fieldHolder, unsigned int* scratch)
 {
     int* field = (int*)fieldHolder[0];
@@ -124,8 +126,8 @@ long __stdcall Movie_LoadFieldOne(unsigned int* work, int* fieldHolder, unsigned
     return 1;
 }
 
-// 0x06ac75d0
-// NEG / SBB / NEG on the unit path folds any nonzero 0x06ac8190 result to 1.
+// The unit path folds any nonzero StoreFieldUnit result to 1.
+// Retail: 0x06ac75d0
 long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, int* fieldHolder, unsigned int* scratch)
 {
     int* field = (int*)fieldHolder[0];
@@ -164,9 +166,10 @@ long __stdcall Movie_ScalePairByTail(unsigned int* first, unsigned int* second, 
     return 1;
 }
 
-// 0x06ac7680
-// Counters live at State[Index * 0x81 + 0xC5]. JLE rejects a counter that is not positive.
-// State[4] is the field holder passed to 0x06ac7e60. State[2] > 0x12 (unsigned) runs 0x06ac61a0.
+// Counters live at state[index * 0x81 + 0xC5]; a counter that is not positive is rejected.
+// state[4] is the field holder passed to Movie_FieldElementIsUnit. state[2] > 0x12 (unsigned)
+// runs Movie_AdvanceFieldRecordStates.
+// Retail: 0x06ac7680
 void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* diffSlot, int first, int second, int* state)
 {
     int* fieldHolder = (int*)state[4];
@@ -207,9 +210,10 @@ void __stdcall Movie_RecordWindowSumDiff(unsigned int* sumSlot, unsigned int* di
     Movie_AssignWindowSlot(sumSlot, diffSlot, second, state, -1);
 }
 
-// 0x06ac7760
-// Limb count is captured before 0x06ac6b70. A failed copy still writes the record header and increments the slot counter.
-// The saved State[0] is replaced by 0/1 only on the record path. Early rejects leave State[0] unchanged.
+// The limb count is read before Movie_AllocateFieldRecord. A failed copy still writes the record
+// header and increments the slot counter. The saved state[0] is replaced by 0/1 only on the
+// record path. Early rejects leave state[0] unchanged.
+// Retail: 0x06ac7760
 void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second, int slot, int* state, int sign)
 {
     int* fieldHolder = (int*)state[4];
@@ -258,7 +262,7 @@ void __stdcall Movie_AssignWindowSlot(unsigned int* first, unsigned int* second,
 // Helpers local to this file.
 namespace
 {
-    // NEG / SBB / NEG. Any nonzero EAX becomes 1.
+    // Any nonzero value becomes 1.
     long Movie_Flag(long value)
     {
         if (value != 0)
@@ -268,8 +272,8 @@ namespace
         return 0;
     }
 
-    // Kind 2/3 epilogue. The XOR runs even when the multiplies returned 0,
-    // reading whatever the stack buffers hold.
+    // Kind 2/3 ending of Movie_AddFieldElements. The XOR runs even when the multiplies
+    // returned 0, reading whatever the temporary buffers hold.
     // Retail: 0x06ac7a3d
     long Movie_MixBinaryElements(unsigned int* left, unsigned int* right, unsigned int* dest, unsigned int* fieldHolder, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC, int succeeded)
     {
@@ -317,7 +321,7 @@ namespace
         return keep;
     }
 
-    // Kind 1 tail after the common product is in TempB.
+    // Kind 1 ending of Movie_AddFieldElements, once the common product is in tempB.
     // Retail: 0x06ac7d67
     long Movie_FinishKind1Add(unsigned int* left, unsigned int* right, unsigned int* dest, int* field, int count, unsigned int* tempA, unsigned int* tempB, unsigned int* tempC)
     {
@@ -502,8 +506,8 @@ long __stdcall Movie_AddFieldElements(unsigned int* left, unsigned int* right, u
     return Movie_MixBinaryElements(left, right, dest, fieldHolder, field, count, tempA, tempB, tempC, 1);
 }
 
-// Kind 1 compares each half with Field[4] from the top limb (CMP / SBB / OR 1, then reject any difference).
-// Any other kind returns 1 only when all 2*Count limbs are 0 (SETZ).
+// Kind 1 compares each half with the limbs at the field's Modulus from the top limb and rejects
+// any difference. Any other kind returns 1 only when all 2*field[0] limbs are 0.
 // Retail: 0x06ac7e60
 long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder)
 {
@@ -553,7 +557,7 @@ long __stdcall Movie_FieldElementIsUnit(int limbs, int* fieldHolder)
     return 1;
 }
 
-// NEG / SBB / NEG on both call results. Sign is compared with CMP, so only +1 and -1 match.
+// Both call results are folded to 0 or 1. Only sign +1 and -1 match.
 // Retail: 0x06ac7f20
 long __stdcall Movie_CopyOrNegatePair(unsigned int* source, unsigned int* dest, int* fieldHolder, int sign)
 {
@@ -601,9 +605,9 @@ long __stdcall Movie_NegateFieldPair(unsigned int* source, unsigned int* dest, i
     return 1;
 }
 
-// Kind 1 builds 0x1B * Right^3 and (Left+Left)^2, then Left * that sum + the cube, and rejects a zero.
-// Kinds 2 and 3 reject a zero Right. Success copies both inputs over those temporaries.
-// Record[0] = Field is stored before the copies and is left in place if a copy returns 0.
+// Kind 1 builds 0x1B * right^3 and (left+left)^2, then left * that sum + the cube, and rejects a zero.
+// Kinds 2 and 3 reject a zero right. Success copies both inputs over those temporaries.
+// record[0] = fieldWords is stored before the copies and is left in place if a copy returns 0.
 // Retail: 0x06ac8200
 long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, unsigned int* fieldWords, unsigned int* record)
 {
@@ -666,8 +670,9 @@ long __stdcall Movie_CommitFieldPair(unsigned int* left, unsigned int* right, un
     return 1;
 }
 
-// 0x06ac8300
-// BSR of (gap | 1), which cannot be zero. 0x06aca450 rewrites that dword until the top bits fit in the gap.
+// The shift comes from the highest set bit of (gap | 1), which cannot be zero.
+// Movie_FillByteBuffer rewrites that dword until the top bits fit in the gap.
+// Retail: 0x06ac8300
 unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int subtrahend)
 {
     unsigned int gap;
@@ -694,9 +699,9 @@ unsigned int __stdcall Movie_DrawBoundedLimb(unsigned int minuend, unsigned int 
     return drawn + minuend;
 }
 
-// 0x06ac8410
-// 0x06ac8a90 against the dword 1. A non-positive result, or a zero top limb, zeros Dest and sets status 0x30.
-// Otherwise 0x06ac8360 runs until Dest has a nonzero limb.
+// CompareLimbs against the dword 1. A non-positive result, or a zero top limb, zeros dest and
+// sets status 0x30. Otherwise ReduceLimbsBelow runs until dest has a nonzero limb.
+// Retail: 0x06ac8410
 void __stdcall Movie_FillRandomBelow(int source, void* dest, unsigned int count)
 {
     unsigned int one = 1;
@@ -728,7 +733,7 @@ void __stdcall Movie_FillRandomBelow(int source, void* dest, unsigned int count)
     while (index == 0);
 }
 
-// MUL, then ADD the buffer limb, then ADD the carry. The two ADC-from-zero steps fit in 64 bits.
+// Multiply, then add the buffer limb, then add the carry; the sum fits in 64 bits.
 // Retail: 0x06ac8490
 unsigned int __stdcall Movie_AddScaledLimbs(int source, unsigned int scale, unsigned int* buffer, int count)
 {
@@ -754,8 +759,8 @@ unsigned int __stdcall Movie_AddScaledLimbs(int source, unsigned int scale, unsi
     return carry;
 }
 
-// SAR of -Count selects the odd limb. Pairs then use ADC. The second right limb of a pair is read
-// before the first limb is stored. Count 0 returns 0. The final ADC EAX,EAX is the carry, 0 or 1.
+// An odd count adds one limb first; the rest goes two limbs per step. The second right limb of
+// a pair is read before the first limb is stored. count 0 returns 0. The carry out is 0 or 1.
 // Retail: 0x06ac85c0
 long __stdcall Movie_AddLimbsCarry(unsigned int* left, unsigned int* right, int dest, int count)
 {
@@ -822,7 +827,7 @@ long __stdcall Movie_AddLimbsCarry(unsigned int* left, unsigned int* right, int 
     return (long)carry;
 }
 
-// SUB / SBB the product, then SUB / SBB the running borrow. NEG of that high dword is the next borrow.
+// Subtracts the 64-bit product, then the running borrow; the negated high dword is the next borrow.
 // Retail: 0x06ac8630
 unsigned int __stdcall Movie_SubtractScaledLimbs(int source, unsigned int digit, unsigned int* buffer, int count)
 {

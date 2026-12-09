@@ -1,5 +1,5 @@
 // The field-context holder through which IWMAuthorizer::GetSharedData works, and the lock
-// its functions take. Included by Crypto.h.
+// its functions take. Included by the crypto sources and by Authorizer.cpp.
 //
 // Retail: movie.dll, the DRM crypto library linked into it.
 
@@ -9,24 +9,18 @@
 
 struct MovieFieldContext;  // Crypto.h
 
-// Field-arithmetic helpers for the COM object at vtable PTR_FUN_06ada770.
-// FUN_06ac1e50 (PlayMovie, approach 0) installs an IServiceProvider at
-// g_ServiceProvider. QueryService (FUN_06ac1b60) builds that object, and its
-// vtable slot +0x14 (FUN_06ac2549) works through an MovieFieldHolder: the constructor,
-// HresultIfNonZeroLocked, RecoverFieldLimbsLocked, MapFieldLimbsLocked and ReleaseFieldContext
-// (FUN_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30).
-// The rest of this file is that cluster calling itself.
+// CAuthorizer::GetSharedData (IWMAuthorizer::GetSharedData) works through a MovieFieldHolder:
+// the constructor, HresultIfNonZeroLocked, RecoverFieldLimbsLocked, MapFieldLimbsLocked and
+// ReleaseFieldContext. The rest of the crypto library is that cluster calling itself.
 
-// DAT_06ae0960, the CRITICAL_SECTION these helpers take. DAT_06ae0978 is the
-// one-shot init flag. DAT_06ae097c is the status dword FUN_06ac3d40 writes.
+// g_MovieGraphLock is the CRITICAL_SECTION these helpers take and g_MovieGraphLockInit its
+// one-shot init flag. g_MovieGraphCode is the status code the crypto functions set on failure.
 extern CRITICAL_SECTION g_MovieGraphLock;
 extern int g_MovieGraphLockInit;
 extern int g_MovieGraphCode;
 
-// The four-byte object FUN_06ac2549 keeps on its stack at [EBP-4]: a pointer to the field
-// context. Its functions are thiscall with ECX = the object. The owner calls
-// ReleaseFieldContext itself at each exit; there is no destructor.
-// Retail size 0x4.
+// A pointer to the field context, kept on the stack of CAuthorizer::GetSharedData. The owner
+// calls ReleaseFieldContext itself at each exit; there is no destructor.
 struct MovieFieldHolder
 {
     // Lazy-inits the lock, then AllocateFieldContext under it.
@@ -39,24 +33,24 @@ struct MovieFieldHolder
     // EnterCriticalSection, HresultIfNonZero, Leave.
     long  HresultIfNonZeroLocked();
 
-    // RET 0xC. MapFieldLimbs under the lock.
+    // MapFieldLimbs under the lock.
     long  MapFieldLimbsLocked(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
-    // RET 0xC. RecoverFieldLimbs under the lock.
+    // RecoverFieldLimbs under the lock.
     long  RecoverFieldLimbsLocked(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
 private:
-    // Allocates 0x439C and fills it, or stores 0.
+    // Allocates a MovieFieldContext and fills it, or stores 0.
     void  AllocateFieldContext();
 
-    // 0 -> 0x80004005, nonzero -> 0.
+    // E_FAIL when there is no context, else 0.
     long  HresultIfNonZero();
 
-    // RET 0xC. Four groups of five limbs into OutLimbs.
+    // Four groups of five limbs into outLimbs.
     long  MapFieldLimbs(unsigned int* inLimbs, unsigned int* seed, unsigned int* outLimbs);
 
-    // RET 0xC. Inverse of the map; HRESULT from the low-half store.
+    // Inverse of the map; HRESULT from the low-half store.
     long  RecoverFieldLimbs(unsigned int* baseLimbs, unsigned int* groups, unsigned int* outWords);
 
-    MovieFieldContext* m_Context; // +0x00 operator new(0x439C), or 0
+    MovieFieldContext* m_Context; // a new MovieFieldContext, or 0
 };

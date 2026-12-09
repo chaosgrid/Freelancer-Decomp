@@ -24,12 +24,13 @@ static_assert(sizeof(SYSTEM_EXCEPTION_INFORMATION) == 0x10 && sizeof(SYSTEM_LOOK
 // Variables local to this file.
 namespace
 {
-    // DAT_06add3c0, DAT_06add3c4, DAT_06add3c8, with their retail initial bytes.
+    // With the original's initial values.
     unsigned int g_PoolCapacity = 0x200;
     unsigned int g_PoolIndex = 0x4000;
     unsigned int g_PlatformNt = 1;
 
-    // DAT_06ae0ad8, DAT_06ae0ae0 (0x50 bytes), DAT_06ae0b30 (RC4 box, indices at +0x100).
+    // g_RngSeed is the 0x50-byte seed; g_Rc4Box is an RC4 box with its two indices in the
+    // last two bytes.
     unsigned int g_UserNameLength = 0;
     unsigned char g_RngSeed[0x50];
     unsigned char g_Rc4Box[0x102];
@@ -59,8 +60,7 @@ namespace
     unsigned int g_PlatformReady = 0;
 } // namespace
 
-// 16-byte request at 0x06acca22. Magic 0x10 lives in the first dword.
-// Retail size 0x10.
+// The request FillRngBuffer takes. Magic is 0x10.
 struct RngRequest
 {
     unsigned int Magic;
@@ -69,7 +69,7 @@ struct RngRequest
     unsigned int Length;
 };
 
-// OBJECT_ATTRIBUTES is 0x18 bytes in the 0x06acd11d frame. UNICODE_STRING is 8.
+// UNICODE_STRING and OBJECT_ATTRIBUTES for the NtOpenFile call in ReadKsecRandom.
 struct KernelUnicodeString
 {
     unsigned short Length;
@@ -93,7 +93,8 @@ static_assert(sizeof(KernelObjectAttributes) == 0x18, "OBJECT_ATTRIBUTES");
 // Helpers local to this file.
 namespace
 {
-    // (address & 3) + Payload. JA skips the advance. Equal still advances.
+    // The stride is (address & 3) + payload. A stride above remaining skips the advance; an
+    // equal one still advances.
     bool Commit(unsigned char*& cursor, unsigned int& remaining, unsigned int payload)
     {
         unsigned int stride = (reinterpret_cast<unsigned int>(cursor) & 3) + payload;
@@ -106,7 +107,7 @@ namespace
         return true;
     }
 
-    // Same stride. The cursor register is replaced by the stride and is not written back.
+    // Same stride. The cursor is not advanced.
     void AccountTail(unsigned char* cursor, unsigned int& remaining, unsigned int payload)
     {
         unsigned int stride = (reinterpret_cast<unsigned int>(cursor) & 3) + payload;
@@ -140,7 +141,7 @@ namespace
         return Commit(cursor, remaining, returned);
     }
 
-    // RET 0. Cached after the first call. 1 means the NT branch.
+    // Cached after the first call. 1 means the NT branch.
     // Retail: 0x06acd1bf
     unsigned int __stdcall QueryRngPlatform()
     {
@@ -191,7 +192,7 @@ namespace
         return g_PlatformNt;
     }
 
-    // RET 0x10. Opens \Device\KsecDD and issues IOCTL 0x390008.
+    // Opens \Device\KsecDD and issues IOCTL 0x390008.
     // Returns the DeviceIoControl result. Every miss returns 0.
     // Retail: 0x06acd11d
     int __stdcall ReadKsecRandom(void* input, unsigned int inputLength, void* output, unsigned int* outputLength)
@@ -482,7 +483,7 @@ namespace
         return *count;
     }
 
-    // RET 0xC. The first argument is unread.
+    // The first argument is unread.
     // Retail: 0x06accb95
     int __stdcall ReadRngStream(unsigned int, unsigned char* output, unsigned int length)
     {
@@ -503,7 +504,7 @@ namespace
         return 1;
     }
 
-    // RET 8. Always returns 1. Copies min(Count, pool size) bytes
+    // Always returns 1. Copies min(count, pool size) bytes
     // from the pool when both arguments are non-zero and the pool query succeeds.
     // Retail: 0x06accb47
     int __stdcall CopyRngPrefix(void* dest, unsigned int count)
@@ -528,7 +529,7 @@ namespace
         return 1;
     }
 
-    // RET 8. Always returns 1.
+    // Always returns 1.
     // The first call inits the global pool (step 7, mode 1, flags 0) and reads
     // 0x50 seed bytes. A following call only stirs when both slots are present
     // and the length dword is non-zero.
@@ -548,7 +549,7 @@ namespace
         return 1;
     }
 
-    // RET 0xC. Magic other than 0x10 returns 0.
+    // Magic other than 0x10 returns 0.
     // Bit 0 of Flags selects GatherRngBytes; otherwise the pool stream is used.
     // When Seed and Length are both non-zero they are stirred in and then the
     // pool prefix is copied over the seed buffer. The return is the fill result.
@@ -604,7 +605,7 @@ void __stdcall GenerateRngBytes(unsigned int* seed, unsigned int* seedLength, un
     *seedLength = request.Length;
 }
 
-// Work is 0x251c bytes: the square at +0, the shift slot at +0x100, the product scratch at +0x200.
+// work is 0x251c bytes: the square first, the shift slot at byte 0x100, the product scratch at byte 0x200.
 // Square becomes P*P - (Q<<2). The loop walks exponent bits from (bit length - 2) down to 0.
 // Retail: 0x06acd2b0
 void __stdcall LadderLucasModulo(unsigned int* first, unsigned int* second, unsigned int* third, unsigned int count, unsigned int* fourth, unsigned int* fifth, unsigned int* context)

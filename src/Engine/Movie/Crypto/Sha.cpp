@@ -24,7 +24,7 @@ namespace
         return (value >> bits) | (value << (32 - bits));
     }
 
-    // 32 trips, two words each (06acb3b0 / 06acbf05):
+    // 32 trips, two words each:
     // W[i] = ROL1(W[i-16] ^ W[i-14] ^ W[i-8] ^ W[i-3]), i = 16..79.
     void ExpandSchedule(unsigned int* schedule)
     {
@@ -38,9 +38,9 @@ namespace
         }
     }
 
-    // Rounds 0..79, fully unrolled in both retail compressors (same body).
+    // Rounds 0..79, shared by both compressors.
     // Ch / Parity / Majority and the four K constants change on the phase edges.
-    // Each round does ROL5(A), ROR2(B) as two ROR1, then A,B,C,D,E rotate.
+    // Each round rotates A left by 5 and B right by 2, then A,B,C,D,E rotate.
     void CompressSchedule(unsigned int* state, const unsigned int* schedule)
     {
         unsigned int a = state[0];
@@ -131,7 +131,7 @@ void __stdcall Sha1CompressUnswapped(unsigned int* state, const unsigned int* bl
 // Helpers local to this file.
 namespace
 {
-    // x86 MOV dword, including when the address is not 4-aligned.
+    // Little-endian dword store that does not need a 4-aligned address.
     void StoreWord(unsigned char* dest, unsigned int value)
     {
         dest[0] = (unsigned char)(value & 0xff);
@@ -153,8 +153,8 @@ void __stdcall Sha1Init(Sha1Context* context)
     context->State[4] = 0xc3d2e1f0;
 }
 
-// 0x06ac9290. RET 0xC. The 195-byte body matches 0x06ac9360 except the two
-// calls, which are Sha1CompressSwapped (0x06acb360).
+// Same as Sha1UpdateUnswapped except that both compressor calls are Sha1CompressSwapped.
+// Retail: 0x06ac9290
 void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data, unsigned int length)
 {
     unsigned int newLow = context->ByteCountLow + length;
@@ -197,8 +197,8 @@ void __stdcall Sha1UpdateSwapped(Sha1Context* context, const unsigned char* data
     }
 }
 
-// 0x06ac9360. RET 0xC. Same body as 0x06ac9290. Both calls are
-// Sha1CompressUnswapped (0x06acbedd).
+// Same body as Sha1UpdateSwapped. Both compressor calls are Sha1CompressUnswapped.
+// Retail: 0x06ac9360
 void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* data, unsigned int length)
 {
     unsigned int newLow = context->ByteCountLow + length;
@@ -241,7 +241,7 @@ void __stdcall Sha1UpdateUnswapped(Sha1Context* context, const unsigned char* da
     }
 }
 
-// RET 8. The padding block is absorbed by the swapped update.
+// The padding block is absorbed by the swapped update.
 // Retail: 0x06ac9430
 void __stdcall Sha1Final(Sha1Context* context, unsigned int* digest)
 {

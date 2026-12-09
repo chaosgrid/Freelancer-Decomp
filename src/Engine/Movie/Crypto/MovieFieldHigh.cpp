@@ -15,19 +15,19 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_06ada800. Powers of three consumed by FillWindowTable.
+    // Powers of three consumed by FillWindowTable.
     const unsigned int g_PowersOfThree[8] =
     {
         0x00000001u, 0x00000003u, 0x00000009u, 0x0000001Bu,
         0x00000051u, 0x000000F3u, 0x000002D9u, 0x0000088Bu
     };
 
-    // DAT_06ae0988. Twelve records of 7 dwords. The last record's product loop
-    // writes two dwords past the table.
+    // Twelve records of 7 dwords. The last record's product loop can write two dwords
+    // past them, into the four spare dwords at the end.
     unsigned int g_WindowTable[12 * 7 + 4];
 } // namespace
 
-// Strip leading zero limbs, then BSR. Result is the bit length.
+// Strip leading zero limbs, then scan the top limb. Result is the bit length.
 // Retail: 0x06ac8d40
 int __stdcall LimbBitLength(int limbs, int count)
 {
@@ -212,7 +212,7 @@ void __stdcall ShiftLimbsByBits(unsigned int* source, unsigned int bitCount, uns
     }
 }
 
-// Magnitude compare. 1 if Left is greater, -1 if Right is greater, 0 if equal.
+// Magnitude compare. 1 if left is greater, -1 if right is greater, 0 if equal.
 // Retail: 0x06ac8a90
 long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rightCount)
 {
@@ -260,7 +260,7 @@ long __stdcall CompareLimbs(int left, unsigned int leftCount, int right, int rig
     return 0;
 }
 
-// Subtract Count limbs. Returns the borrow.
+// Subtract count limbs. Returns the borrow.
 // Retail: 0x06ac89d0
 long __stdcall SubtractLimbs(unsigned int* minuend, unsigned int* subtrahend, int difference, int count)
 {
@@ -281,7 +281,7 @@ long __stdcall SubtractLimbs(unsigned int* minuend, unsigned int* subtrahend, in
     return (long)borrow;
 }
 
-// Add RightCount limbs, then propagate the carry through Left. Returns the carry.
+// Add rightCount limbs, then propagate the carry through left. Returns the carry.
 // Retail: 0x06ac8500
 long __stdcall AddLimbs(unsigned int* left, int leftCount, unsigned int* right, int rightCount, int sum)
 {
@@ -453,7 +453,7 @@ void __stdcall FillWindowTable(unsigned int width)
     }
 }
 
-// Walk the window table downward and keep the last slot whose width is >= LimbCount.
+// Walk the window table downward and keep the last slot whose width is >= limbCount.
 // Retail: 0x06aca860
 unsigned int* __stdcall FindWindowSlot(unsigned int limbCount)
 {
@@ -568,7 +568,7 @@ long __stdcall ReduceLimbsShiftXor(unsigned int* left, unsigned int leftBits, un
     return 1;
 }
 
-// Bit-serial shift-XOR multiply of Left by Right, reduced by Modulus.
+// Bit-serial shift-XOR multiply of left by right, reduced by modulus.
 // Retail: 0x06ac9f60
 long __stdcall MultiplyLimbsShiftXor(int left, int right, unsigned int* product, int modulus, unsigned int modulusBits)
 {
@@ -620,7 +620,8 @@ long __stdcall MultiplyLimbsShiftXor(int left, int right, unsigned int* product,
     return fits;
 }
 
-// 0x06ac6bb0. Seed the work buffer from the field, or hand the same buffers to 0x06ac7570.
+// Seed the work buffer from the field, or hand the same buffers to Movie_LoadFieldOne.
+// Retail: 0x06ac6bb0
 long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* fieldHolder, unsigned int* upper)
 {
     unsigned int* field = (unsigned int*)fieldHolder[0];
@@ -649,7 +650,7 @@ long __stdcall SeedFieldWork(unsigned int* value, unsigned int* work, int* field
     return 1;
 }
 
-// Multiply the value through the record's Left (+4) and Right (+0x104).
+// Multiply the value through the record's Left and Right.
 // Retail: 0x06ac8010
 long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
 {
@@ -715,7 +716,9 @@ long __stdcall MultiplyByFieldFactors(unsigned int* value, int* fieldHolder)
     return 1;
 }
 
-// 0x06ac8190. When the field kind is 1, duplicate the constant at Field+0x10. Otherwise call 0x06ac3110.
+// When the field kind is 1, copy the limbs at the field's Modulus into both halves. Otherwise
+// zero both halves with Movie_ZeroFieldGroups.
+// Retail: 0x06ac8190
 long __stdcall StoreFieldUnit(unsigned int* dest, int* fieldHolder)
 {
     unsigned int* field = (unsigned int*)fieldHolder[0];
@@ -741,7 +744,7 @@ long __stdcall StoreFieldUnit(unsigned int* dest, int* fieldHolder)
     return 0;
 }
 
-// Field multiply of Left by Right through Scratch. Kind selects the factor chain.
+// Field multiply of left by right through scratch. The kind selects the factor chain.
 // Retail: 0x06ac7210
 long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* fieldHolder, unsigned int* scratch)
 {
@@ -818,11 +821,11 @@ long __stdcall MultiplyFieldLimbs(unsigned int* left, unsigned int* right, int* 
     }
 }
 
-// The 0x1000-byte block 0x06ac5d70 allocates. Work receives the five groups SeedFieldWork writes;
+// The block CollectSquaredRows allocates. Work receives the five groups SeedFieldWork writes;
 // Upper is the scratch of the squarings.
 struct MovieRowWorkspace
 {
-    unsigned int Base[0x40];   // +0x000 one group: the unary result and the running product
+    unsigned int Base[0x40];   // one group: the unary result and the running product
     unsigned int Work[0x140];
     unsigned int Upper[0x280];
 };
@@ -1054,7 +1057,8 @@ long __stdcall CollectSquaredRows(unsigned int* value, int squareSteps, int rowC
     return ok;
 }
 
-// 0x06ac8360. Rewrite Dest until it compares below Source. Top limb comes from 0x06ac8300.
+// Rewrite dest until it compares below source. The top limb comes from Movie_DrawBoundedLimb.
+// Retail: 0x06ac8360
 long __stdcall ReduceLimbsBelow(int source, unsigned char* dest, unsigned int count)
 {
     unsigned int* reference = (unsigned int*)source;
@@ -1284,8 +1288,8 @@ long __stdcall BinaryGcdLimbs(unsigned int* left, unsigned int* context, unsigne
     return (long)sign;
 }
 
-// Kind is the low 3 bits of Context. Every path squares Output and
-// returns 1 when that square equals Input.
+// The kind is the low 3 bits of context[0]. Every path squares output and
+// returns 1 when that square equals input.
 // Retail: 0x06aca470
 unsigned int __stdcall SquareLimbByKind(unsigned int* input, unsigned int* output, unsigned int* context)
 {
