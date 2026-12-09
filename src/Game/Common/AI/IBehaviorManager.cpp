@@ -1055,56 +1055,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
     // COMBAT_AI_FLAG_TARGETING gates both the attack-override timer and the target branch after it.
     if ((m_CombatAIFlags & COMBAT_AI_FLAG_TARGETING) != 0)
-    {
-        // The sum is stored rounded but compared unrounded; fmod runs on the rounded value.
-        // Only a strictly greater sum wraps and fires FUN_062ed780 (Sys+0x142C).
-        double const sumD = (double)dt + (double)m_AttackOverrideTimer;
-        m_AttackOverrideTimer = (float)sumD;
-        if (sumD > (double)m_AttackOverridePeriod)
-        {
-            m_AttackOverrideTimer = (float)std::fmod((double)m_AttackOverrideTimer,
-                                                               (double)m_AttackOverridePeriod);
-            m_Sys->Targeting.UpdateAttackTargetOverride();
-        }
-
-        // FUN_062ed5a0. Null skips the rest without clearing m_InSightsTargetID.
-        IObjRW* const target = m_Sys->Targeting.GetTarget();
-        if (target != nullptr)
-        {
-            // FUN_062ed5e0's result and Dt are pushed to FUN_062eb670, which reads only the
-            // Target argument.
-            (void)m_Sys->Targeting.GetSubTarget();
-            m_Sys->GunGroups.RunFireControlTick(target);
-
-            // Report the target to the content callback once it is in sights: FUN_062e5190
-            // (-0.7f) and FUN_062e4500 (600.0f at DAT_063a034c). Any failed test zeroes +0xE8.
-            AITarget* const selfRecord = &m_Sys->SelfTarget;
-            bool inSights = false;
-            if (m_ContentCbPtr != nullptr
-                && !m_Sys->SelfTarget.Iface->IsPlayer()
-                && IsAlignedAndOutsideHeadingCone(selfRecord, target, -0.7f)
-                && IsWithinInterceptRangeOfIface(selfRecord, target, 600.0f))
-            {
-                inSights = true;
-            }
-
-            if (inSights)
-            {
-                // get_id is called twice, as retail; ship_in_sights_event is ContentCallback
-                // slot +0x0C.
-                if (m_InSightsTargetID != target->GetID())
-                {
-                    unsigned int const targetID = target->GetID();
-                    m_InSightsTargetID = targetID;
-                    m_ContentCbPtr->ShipInSightsEvent(targetID);
-                }
-            }
-            else
-            {
-                m_InSightsTargetID = 0;
-            }
-        }
-    }
+        UpdateTargeting(dt);
 
     // Non-player ships run the auto-turret scan and fire (FUN_062e9c50, FUN_062ea050).
     if (!externalIfaceFlag)
@@ -1117,30 +1068,12 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     m_Pathfind->Update(dt);
 
     // The watched object is re-read with no null test (the null arm reads address 0, as in
-    // retail). For the player a nonzero m_LastCommandedDirection is re-dispatched; NaN still
-    // dispatches.
+    // retail).
     if (OwnerObject()->IsPlayer())
-    {
-        // Unrounded for the compare.
-        double const magSq = (double)m_LastCommandedDirection.x * m_LastCommandedDirection.x
-                           + (double)m_LastCommandedDirection.y * m_LastCommandedDirection.y
-                           + (double)m_LastCommandedDirection.z * m_LastCommandedDirection.z;
-        if (magSq != 0.0)
-            UpdateCurrentBehaviorDirection(m_LastCommandedDirection);
-    }
+        ReapplyCommandedDirection();
 
-    // Scan-state reconciliation: Sys+0x1434 is Targeting.m_AttackState. On a change the flag is
-    // stored in +0xF8 and reported through scan_state_change (ContentCallback slot +0x18).
     if (m_ContentCbPtr != nullptr)
-    {
-        bool newContentFlag = (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
-                             && (m_DirectiveStorage.Kind == DIRECTIVE_INFO_CANCEL || m_DirectiveStorage.Priority == pub::AI::DIR_PRI_LOW);
-        if (newContentFlag != (m_ScanState != 0))
-        {
-            m_ScanState = newContentFlag ? 1 : 0;
-            m_ContentCbPtr->ScanStateChange(newContentFlag);
-        }
-    }
+        ReportScanState();
 
     // ========================================================================
     // The behavior dispatch tail. Behavior slots used: OnEvaluateReadiness +0x14, GetStatus
@@ -1148,26 +1081,8 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // SetCurrentBehavior.
     // ========================================================================
 
-    // The three accumulators m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime (see
-    // IBehaviorManager.h). The reevaluation timer's sum is stored first, then wrapped with fmod
-    // once it reaches 3.0f (DAT_063a0340). The new elapsed time is kept in a local for
-    // OnEvaluateReadiness. Unordered does not wrap; fmod runs on the rounded value.
-    bool reevaluateTimerWrapped = false;
-    bool reevaluate = false;
-    float const newElapsedTime = dt + m_ElapsedTime;
-    {
-        double const newReevaluateTimerExt = (double)dt + m_ReevaluateTimer;
-        float const newReevaluateTimer = (float)newReevaluateTimerExt;
-        m_ReevaluateTimer = newReevaluateTimer;
-        m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
-        m_ElapsedTime = newElapsedTime;
-        if (newReevaluateTimerExt >= 3.0)
-        {
-            m_ReevaluateTimer = (float)std::fmod((double)newReevaluateTimer, 3.0);
-            reevaluateTimerWrapped = true;
-            reevaluate = true;
-        }
-    }
+    bool reevaluateTimerWrapped = AdvanceBehaviorTimers(dt);
+    bool reevaluate = reevaluateTimerWrapped;
 
     // Retail keeps this in the dead Dt parameter slot.
     bool const directiveArmed = (m_DirectiveStorage.Kind != DIRECTIVE_INFO_CANCEL) && (m_DirectiveStorage.Priority == pub::AI::DIR_PRI_NONE);
@@ -1197,7 +1112,8 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
     // back to m_DefaultBehaviorIndex plus a m_DirectiveCallbacks[] fan-out.
     if (reevaluateTimerWrapped)
     {
-        int const polled = currentBehavior->OnEvaluateReadiness(newElapsedTime);
+        // m_ElapsedTime holds this tick's new elapsed time.
+        int const polled = currentBehavior->OnEvaluateReadiness(m_ElapsedTime);
 
         // An armed directive suppresses the wrap-driven re-evaluation.
         if (!currentIsIndex6 && directiveArmed)
@@ -1210,11 +1126,7 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
             m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
             m_PendingCompletedBehavior = finishedIndex;
             if (finishedIndex != BEHAVIOR_NONE)
-            {
-                m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
-                SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
-                NotifyDirectiveCallbacks();
-            }
+                CompleteDirective();
             m_PendingCompletedBehavior = BEHAVIOR_NONE;
             return;
         }
@@ -1240,98 +1152,10 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
 
     // The rest is gated on the watched object being the player. Retail re-derives
     // m_OwnerWatcher's object (watched - 8) and calls is_player with no null test (the null arm reads address 0).
-    IObjRW* const watchedObj = OwnerObject();
-    if (watchedObj->IsPlayer())
+    if (OwnerObject()->IsPlayer())
     {
-        // On the player's own ship a status 2 or 3 behavior is abandoned right away.
-        if (behaviorStatus == BEHAVIOR_UPDATE_FINISHED || behaviorStatus == BEHAVIOR_UPDATE_ABORTED)
-            SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
-
-        // Defaults, overwritten below.
-        m_AllowUserSteering = 1;
-        m_DockingPortFlag = 0;
-        m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
+        UpdatePlayerControlState(behaviorStatus);
         reevaluate = false;
-
-        // Free flight has no docking-probe handling.
-        if (m_CurrentBehaviorIndex != BEHAVIOR_NONE && m_CurrentBehaviorIndex != BEHAVIOR_FREE_FLIGHT)
-        {
-            // The entry is called (+0x2c) with no null test.
-            CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
-            {
-                m_AllowUserSteering = active->AllowUserSteering() ? 1 : 0;
-                if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_LockManeuversByte != 0)
-                    m_DockingPortFlag = 1;
-
-                // Resolve the docking target; the source depends on the running behavior.
-                IObjRW* target = nullptr;
-                bool proximityGated = false;
-                if (m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
-                {
-                    target = active->GetDockTarget();
-                }
-                else if (m_CurrentBehaviorIndex == BEHAVIOR_FORMATION)
-                {
-                    // FUN_062ecaf0 on Sys+0x1364 returns the leader, already -8 adjusted.
-                    proximityGated = true;
-                    IObjRW* const partner =
-                        m_Sys->FormationLeaders.GetCurrentLeader();
-                    if (partner != nullptr)
-                    {
-                        if (SinglePlayer())
-                        {
-                            // Single player reaches through the partner ship's own behavior
-                            // manager and asks its dock behavior.
-                            CObject const* const partnerObj = partner->Cobject();
-                            if (partnerObj != nullptr
-                                && IsObjectClass(partnerObj, CObject::CLASS_SHIP))
-                            {
-                                IBehaviorManager* const partnerMgr =
-                                    static_cast<CEqObj*>(const_cast<CObject*>(partnerObj))->GetBehaviorInterface();
-                                // The manager is null-tested, its Dock entry is not.
-                                if (partnerMgr != nullptr && partnerMgr->m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
-                                {
-                                    target = partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
-                                }
-                            }
-                        }
-                        else
-                        {
-                            // Multiplayer asks the partner for its own current target.
-                            if (partner->GetBehaviorID() == BEHAVIOR_DOCK)
-                                partner->GetTarget(target);
-                        }
-                    }
-                }
-
-                if (target != nullptr)
-                {
-                    unsigned targetType = 0;
-                    target->GetType(targetType);
-
-                    // The leader path also requires the target within 1000 units (squared
-                    // 1.0e6f at DAT_063a03ec); strict `<`, unordered fails.
-                    bool inRange = true;
-                    if (proximityGated)
-                    {
-                        // Both get_position calls in this order; the sum stays on the x87 stack.
-                        Vector const& selfPos = OwnerObject()->GetPosition();
-                        Vector const& tgtPos = target->GetPosition();
-                        double const dx = (double)tgtPos.x - selfPos.x;
-                        double const dy = (double)tgtPos.y - selfPos.y;
-                        double const dz = (double)tgtPos.z - selfPos.z;
-                        inRange = ((dz * dz + dy * dy) + dx * dx) < 1000000.0f;
-                    }
-
-                    if (inRange)
-                    {
-                        m_DockingPortStatus = ((targetType & OBJ_TRADELANE_RING) != 0)
-                                                  ? DOCKING_PORT_STATUS_TRADELANE
-                                                  : DOCKING_PORT_STATUS_DOCK;
-                    }
-                }
-            }
-        }
     }
 
     // A locked-maneuvers manager never re-evaluates.
@@ -1339,148 +1163,364 @@ void IBehaviorManager::UpdateBehaviorTick(float dt)
         reevaluate = false;
 
     if (reevaluate)
-    {
-        // --------------------------------------------------------------------
-        // Re-evaluation: score all 21 candidates, then pick one -- deterministically if any
-        // scored exactly 1.0, otherwise by a weighted random draw over the prefix sums. The
-        // state graph's transition matrix at m_StateGraph+0x48 is 21x21.
-        // --------------------------------------------------------------------
-        int scoreCount = 0;
-        bool foundUnityWeight = false;
-        for (int index = 0; index < 21; ++index)
-        {
-            CBehavior* const candidate = m_BehaviorDispatchTable[index];
+        ReevaluateBehavior();
 
-            // Retail re-reads m_StateGraph and m_CurrentBehaviorIndex every iteration;
-            // OnEvaluateReadiness can change either.
-            float weight = m_StateGraph->Weights[m_CurrentBehaviorIndex][index];
-
-            // An armed directive naming this behavior gets a token weight of 0.001f: enough to
-            // stay in the running, not enough to beat a real transition.
-            if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR && (int)m_DirectiveStorage.BehaviorID == index)
-                weight = 0.001f;
-
-            // A zero-weight transition is not allowed; the candidate is not polled.
-            if (weight == 0.0)
-                continue;
-
-            // Retail polls without a null check. NOT_READY..DONE are rejected below; anything
-            // else keeps the weight.
-            int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
-            float value;
-            if (verdict == BEHAVIOR_READINESS_SELECT)
-                value = 1.0f;
-            else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
-                value = 0.0f;
-            else
-                value = weight;
-
-            // Strictly positive only.
-            if (!(value > 0.0))
-                continue;
-
-            m_BehaviorScores[scoreCount].Weight = value;
-            m_BehaviorScores[scoreCount].BehaviorIndex = index;
-            if (value == 1.0)
-                foundUnityWeight = true;
-            ++scoreCount;
-        }
-
-        if (scoreCount == 0)
-        {
-            // Nothing is eligible: retire any armed directive and fall back to
-            // m_DefaultBehaviorIndex unless it is already current.
-            if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR)
-            {
-                m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
-                m_PendingCompletedBehavior = (int)m_DirectiveStorage.BehaviorID;
-                m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
-            }
-            if (m_CurrentBehaviorIndex != (int)m_DefaultBehaviorIndex)
-                SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
-        }
-        else
-        {
-            int chosen = BEHAVIOR_NONE;
-            if (foundUnityWeight)
-            {
-                // The draw is skipped and the last entry scoring exactly 1.0 wins.
-                for (int index = 0; index < scoreCount; ++index)
-                {
-                    if (m_BehaviorScores[index].Weight == 1.0)
-                        chosen = m_BehaviorScores[index].BehaviorIndex;
-                }
-                SetCurrentBehavior(chosen, false, nullptr);
-            }
-            else
-            {
-                // Prefix sums in place, then draw. DAT_063997d0 = 1/32768, DAT_0639b984 =
-                // the float 1.0e-5f, DAT_0639c3f0 = that float widened to a double
-                // (9.999999747378752e-06; bytes 00 00 00 80 b5 f8 e4 3e), which is added
-                // to the product at 062d32d1. The running total stays unrounded while each
-                // prefix sum is stored as a float; the total is rounded once.
-                double total = 0.0;
-                for (int index = 0; index < scoreCount; ++index)
-                {
-                    float const own = m_BehaviorScores[index].Weight;
-                    m_BehaviorScores[index].Weight = (float)(total + (double)own);
-                    total = (double)own + total;
-                }
-                float const totalF = (float)total;
-
-                // One rounding, at the end.
-                double const unit = (double)rand() * (double)(1.0f / 32768.0f);
-                float const pick = (float)(
-                    ((double)totalF - (double)(1.0e-5f)) * unit +
-                    (double)(1.0e-5f));
-
-                // Walk to the first prefix sum strictly greater than the draw. Retail
-                // (062d32e0..062d32f2) walks the 21-entry table, not the ScoreCount scores of
-                // this tick, so a draw above the last stored prefix sum (only when the eligible
-                // weights sum to less than about 1e-5) reads scores of earlier ticks or the
-                // dword at +0xBC. The port stops at the last stored score.
-                int picked = 0;
-                while (picked < scoreCount - 1 && !(m_BehaviorScores[picked].Weight > pick))
-                    ++picked;
-                chosen = m_BehaviorScores[picked].BehaviorIndex;
-
-                // .text:062d32f4: a chosen index of -1 hits INT3 (an assertion); execution past
-                // it still makes the SetCurrentBehavior call with the -1. The bounded walk above
-                // only reaches stored scores, so the port does not get here with -1.
-                if (chosen == BEHAVIOR_NONE)
-                    __debugbreak();
-                SetCurrentBehavior(chosen, false, nullptr);
-            }
-        }
-    }
-
-    // Hand the accumulated m_BehaviorDeltaTime to the active behavior every 0.2s (DAT_063a0344),
-    // or at once when m_BehaviorDirty is set or this tick re-evaluated. Retail reads the table
-    // entry with no range or null test.
-    CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
-    {
-        if (m_BehaviorDeltaTime >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
-        {
-            tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
-            tickBehavior->OnUpdate();
-            m_BehaviorDeltaTime = 0.0f;
-            m_BehaviorDirty = 0;
-        }
-
-        // Unconditional end-of-tick call (the base body for this slot is a bare RET).
-        tickBehavior->PostUpdate();
-    }
+    TickCurrentBehavior(reevaluate);
 
     // A pending directive result whose behavior is still running, or is Launch, completes now.
     if (m_PendingCompletedBehavior != BEHAVIOR_NONE && (m_PendingCompletedBehavior == m_CurrentBehaviorIndex || m_PendingCompletedBehavior == BEHAVIOR_LAUNCH))
-    {
-        m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
-        SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
-        NotifyDirectiveCallbacks();
-    }
+        CompleteDirective();
     m_PendingCompletedBehavior = BEHAVIOR_NONE;
 
     // KeepCacheScope's destructor releases the keep-cache flag on the way out.
+}
+
+// The attack-override timer and the current target: fire control, and the in-sights report to
+// the content callback.
+void IBehaviorManager::UpdateTargeting(float dt)
+{
+    // The sum is stored rounded but compared unrounded; fmod runs on the rounded value.
+    // Only a strictly greater sum wraps and fires FUN_062ed780 (Sys+0x142C).
+    double const sumD = (double)dt + (double)m_AttackOverrideTimer;
+    m_AttackOverrideTimer = (float)sumD;
+    if (sumD > (double)m_AttackOverridePeriod)
+    {
+        m_AttackOverrideTimer = (float)std::fmod((double)m_AttackOverrideTimer,
+                                                           (double)m_AttackOverridePeriod);
+        m_Sys->Targeting.UpdateAttackTargetOverride();
+    }
+
+    // FUN_062ed5a0. Null skips the rest without clearing m_InSightsTargetID.
+    IObjRW* const target = m_Sys->Targeting.GetTarget();
+    if (target == nullptr)
+        return;
+
+    // FUN_062ed5e0's result and Dt are pushed to FUN_062eb670, which reads only the
+    // Target argument.
+    (void)m_Sys->Targeting.GetSubTarget();
+    m_Sys->GunGroups.RunFireControlTick(target);
+
+    ReportTargetInSights(target);
+}
+
+// Reports the target to the content callback once it is in sights: FUN_062e5190 (-0.7f) and
+// FUN_062e4500 (600.0f at DAT_063a034c). Any failed test zeroes m_InSightsTargetID.
+void IBehaviorManager::ReportTargetInSights(IObjRW* target)
+{
+    AITarget* const selfRecord = &m_Sys->SelfTarget;
+    bool inSights = false;
+    if (m_ContentCbPtr != nullptr
+        && !m_Sys->SelfTarget.Iface->IsPlayer()
+        && IsAlignedAndOutsideHeadingCone(selfRecord, target, -0.7f)
+        && IsWithinInterceptRangeOfIface(selfRecord, target, 600.0f))
+    {
+        inSights = true;
+    }
+
+    if (inSights)
+    {
+        // get_id is called twice, as retail; ship_in_sights_event is ContentCallback
+        // slot +0x0C.
+        if (m_InSightsTargetID != target->GetID())
+        {
+            unsigned int const targetID = target->GetID();
+            m_InSightsTargetID = targetID;
+            m_ContentCbPtr->ShipInSightsEvent(targetID);
+        }
+    }
+    else
+    {
+        m_InSightsTargetID = 0;
+    }
+}
+
+// For the player a nonzero m_LastCommandedDirection is re-dispatched; NaN still dispatches.
+void IBehaviorManager::ReapplyCommandedDirection()
+{
+    // Unrounded for the compare.
+    double const magSq = (double)m_LastCommandedDirection.x * m_LastCommandedDirection.x
+                       + (double)m_LastCommandedDirection.y * m_LastCommandedDirection.y
+                       + (double)m_LastCommandedDirection.z * m_LastCommandedDirection.z;
+    if (magSq != 0.0)
+        UpdateCurrentBehaviorDirection(m_LastCommandedDirection);
+}
+
+// Scan-state reconciliation: Sys+0x1434 is Targeting.m_AttackState. On a change the flag is
+// stored in m_ScanState and reported through scan_state_change (ContentCallback slot +0x18).
+void IBehaviorManager::ReportScanState()
+{
+    bool newContentFlag = (m_Sys->Targeting.GetAttackState() == CTargetManager::ATTACK_STATE_COMBAT_OVER) && (m_CurrentBehaviorIndex == BEHAVIOR_GOTO)
+                         && (m_DirectiveStorage.Kind == DIRECTIVE_INFO_CANCEL || m_DirectiveStorage.Priority == pub::AI::DIR_PRI_LOW);
+    if (newContentFlag != (m_ScanState != 0))
+    {
+        m_ScanState = newContentFlag ? 1 : 0;
+        m_ContentCbPtr->ScanStateChange(newContentFlag);
+    }
+}
+
+// The three accumulators m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime (see
+// IBehaviorManager.h). The reevaluation timer's sum is stored first, then wrapped with fmod
+// once it reaches 3.0f (DAT_063a0340); returns whether it wrapped. Unordered does not wrap;
+// fmod runs on the rounded value.
+bool IBehaviorManager::AdvanceBehaviorTimers(float dt)
+{
+    float const newElapsedTime = dt + m_ElapsedTime;
+    double const newReevaluateTimerExt = (double)dt + m_ReevaluateTimer;
+    float const newReevaluateTimer = (float)newReevaluateTimerExt;
+    m_ReevaluateTimer = newReevaluateTimer;
+    m_BehaviorDeltaTime = dt + m_BehaviorDeltaTime;
+    m_ElapsedTime = newElapsedTime;
+    if (!(newReevaluateTimerExt >= 3.0))
+        return false;
+    m_ReevaluateTimer = (float)std::fmod((double)newReevaluateTimer, 3.0);
+    return true;
+}
+
+// Ends the directive: cancels the stored directive, switches to m_DefaultBehaviorIndex (forced)
+// and reports m_PendingCompletedBehavior and m_PendingDirectiveResult to the directive
+// callbacks.
+void IBehaviorManager::CompleteDirective()
+{
+    m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
+    SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
+    NotifyDirectiveCallbacks();
+}
+
+// The player's ship: a finished or aborted behavior is abandoned, then m_AllowUserSteering,
+// m_DockingPortFlag and m_DockingPortStatus are set from the running behavior.
+void IBehaviorManager::UpdatePlayerControlState(int behaviorStatus)
+{
+    // On the player's own ship a status 2 or 3 behavior is abandoned right away.
+    if (behaviorStatus == BEHAVIOR_UPDATE_FINISHED || behaviorStatus == BEHAVIOR_UPDATE_ABORTED)
+        SetCurrentBehavior((int)m_DefaultBehaviorIndex, true, nullptr);
+
+    // Defaults, overwritten below.
+    m_AllowUserSteering = 1;
+    m_DockingPortFlag = 0;
+    m_DockingPortStatus = DOCKING_PORT_STATUS_NONE;
+
+    // Free flight has no docking-probe handling.
+    if (m_CurrentBehaviorIndex == BEHAVIOR_NONE || m_CurrentBehaviorIndex == BEHAVIOR_FREE_FLIGHT)
+        return;
+
+    // The entry is called (+0x2c) with no null test.
+    CBehavior* const active = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    m_AllowUserSteering = active->AllowUserSteering() ? 1 : 0;
+    if (behaviorStatus == BEHAVIOR_UPDATE_BUSY || m_LockManeuversByte != 0)
+        m_DockingPortFlag = 1;
+
+    // Resolve the docking target; the source depends on the running behavior.
+    IObjRW* target = nullptr;
+    bool proximityGated = false;
+    if (m_CurrentBehaviorIndex == BEHAVIOR_DOCK)
+    {
+        target = active->GetDockTarget();
+    }
+    else if (m_CurrentBehaviorIndex == BEHAVIOR_FORMATION)
+    {
+        proximityGated = true;
+        target = FindLeaderDockTarget();
+    }
+
+    if (target == nullptr)
+        return;
+
+    unsigned targetType = 0;
+    target->GetType(targetType);
+
+    // The leader path also requires the target within range.
+    if (proximityGated && !IsWithinDockProbeRange(target))
+        return;
+
+    m_DockingPortStatus = ((targetType & OBJ_TRADELANE_RING) != 0)
+                              ? DOCKING_PORT_STATUS_TRADELANE
+                              : DOCKING_PORT_STATUS_DOCK;
+}
+
+// The docking target of the formation leader, or null when it has none.
+IObjRW* IBehaviorManager::FindLeaderDockTarget()
+{
+    // FUN_062ecaf0 on Sys+0x1364 returns the leader, already -8 adjusted.
+    IObjRW* const partner = m_Sys->FormationLeaders.GetCurrentLeader();
+    if (partner == nullptr)
+        return nullptr;
+
+    if (!SinglePlayer())
+    {
+        // Multiplayer asks the partner for its own current target.
+        IObjRW* target = nullptr;
+        if (partner->GetBehaviorID() == BEHAVIOR_DOCK)
+            partner->GetTarget(target);
+        return target;
+    }
+
+    // Single player reaches through the partner ship's own behavior manager and asks its dock
+    // behavior.
+    CObject const* const partnerObj = partner->Cobject();
+    if (partnerObj == nullptr || !IsObjectClass(partnerObj, CObject::CLASS_SHIP))
+        return nullptr;
+    IBehaviorManager* const partnerMgr =
+        static_cast<CEqObj*>(const_cast<CObject*>(partnerObj))->GetBehaviorInterface();
+    // The manager is null-tested, its Dock entry is not.
+    if (partnerMgr == nullptr || partnerMgr->m_CurrentBehaviorIndex != BEHAVIOR_DOCK)
+        return nullptr;
+    return partnerMgr->m_BehaviorDispatchTable[BEHAVIOR_DOCK]->GetDockTarget();
+}
+
+// True when the target is within 1000 units of the owner (squared 1.0e6f at DAT_063a03ec);
+// strict `<`, unordered fails.
+bool IBehaviorManager::IsWithinDockProbeRange(IObjRW* target)
+{
+    // Both get_position calls in this order; the sum stays on the x87 stack.
+    Vector const& selfPos = OwnerObject()->GetPosition();
+    Vector const& tgtPos = target->GetPosition();
+    double const dx = (double)tgtPos.x - selfPos.x;
+    double const dy = (double)tgtPos.y - selfPos.y;
+    double const dz = (double)tgtPos.z - selfPos.z;
+    return ((dz * dz + dy * dy) + dx * dx) < 1000000.0f;
+}
+
+// Re-evaluation: score all 21 candidates, then pick one -- deterministically if any scored
+// exactly 1.0, otherwise by a weighted random draw over the prefix sums. With none eligible,
+// any armed directive is retired and m_DefaultBehaviorIndex is set unless it is already current.
+void IBehaviorManager::ReevaluateBehavior()
+{
+    bool foundUnityWeight = false;
+    int const scoreCount = ScoreCandidateBehaviors(foundUnityWeight);
+
+    if (scoreCount == 0)
+    {
+        if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR)
+        {
+            m_PendingDirectiveResult = pub::AI::DIRECTIVE_RESULT_FAILED;
+            m_PendingCompletedBehavior = (int)m_DirectiveStorage.BehaviorID;
+            m_DirectiveStorage.Kind = DIRECTIVE_INFO_CANCEL;
+        }
+        if (m_CurrentBehaviorIndex != (int)m_DefaultBehaviorIndex)
+            SetCurrentBehavior((int)m_DefaultBehaviorIndex, false, nullptr);
+        return;
+    }
+
+    if (foundUnityWeight)
+    {
+        // The draw is skipped and the last entry scoring exactly 1.0 wins.
+        int chosen = BEHAVIOR_NONE;
+        for (int index = 0; index < scoreCount; ++index)
+        {
+            if (m_BehaviorScores[index].Weight == 1.0)
+                chosen = m_BehaviorScores[index].BehaviorIndex;
+        }
+        SetCurrentBehavior(chosen, false, nullptr);
+        return;
+    }
+
+    SetCurrentBehavior(DrawWeightedBehavior(scoreCount), false, nullptr);
+}
+
+// Scores the 21 candidates into m_BehaviorScores and returns how many are eligible;
+// foundUnityWeight tells whether one scored exactly 1.0. The state graph's transition matrix at
+// m_StateGraph+0x48 is 21x21.
+int IBehaviorManager::ScoreCandidateBehaviors(bool& foundUnityWeight)
+{
+    int scoreCount = 0;
+    for (int index = 0; index < 21; ++index)
+    {
+        CBehavior* const candidate = m_BehaviorDispatchTable[index];
+
+        // Retail re-reads m_StateGraph and m_CurrentBehaviorIndex every iteration;
+        // OnEvaluateReadiness can change either.
+        float weight = m_StateGraph->Weights[m_CurrentBehaviorIndex][index];
+
+        // An armed directive naming this behavior gets a token weight of 0.001f: enough to
+        // stay in the running, not enough to beat a real transition.
+        if (m_DirectiveStorage.Kind == DIRECTIVE_INFO_BEHAVIOR && (int)m_DirectiveStorage.BehaviorID == index)
+            weight = 0.001f;
+
+        // A zero-weight transition is not allowed; the candidate is not polled.
+        if (weight == 0.0)
+            continue;
+
+        // Retail polls without a null check. NOT_READY..DONE are rejected below; anything
+        // else keeps the weight.
+        int const verdict = candidate->OnEvaluateReadiness(m_ElapsedTime);
+        float value;
+        if (verdict == BEHAVIOR_READINESS_SELECT)
+            value = 1.0f;
+        else if (verdict >= BEHAVIOR_READINESS_NOT_READY && verdict <= BEHAVIOR_READINESS_DONE)
+            value = 0.0f;
+        else
+            value = weight;
+
+        // Strictly positive only.
+        if (!(value > 0.0))
+            continue;
+
+        m_BehaviorScores[scoreCount].Weight = value;
+        m_BehaviorScores[scoreCount].BehaviorIndex = index;
+        if (value == 1.0)
+            foundUnityWeight = true;
+        ++scoreCount;
+    }
+    return scoreCount;
+}
+
+// The weighted random draw over the first scoreCount scores; returns the chosen behavior index.
+int IBehaviorManager::DrawWeightedBehavior(int scoreCount)
+{
+    // Prefix sums in place, then draw. DAT_063997d0 = 1/32768, DAT_0639b984 =
+    // the float 1.0e-5f, DAT_0639c3f0 = that float widened to a double
+    // (9.999999747378752e-06; bytes 00 00 00 80 b5 f8 e4 3e), which is added
+    // to the product at 062d32d1. The running total stays unrounded while each
+    // prefix sum is stored as a float; the total is rounded once.
+    double total = 0.0;
+    for (int index = 0; index < scoreCount; ++index)
+    {
+        float const own = m_BehaviorScores[index].Weight;
+        m_BehaviorScores[index].Weight = (float)(total + (double)own);
+        total = (double)own + total;
+    }
+    float const totalF = (float)total;
+
+    // One rounding, at the end.
+    double const unit = (double)rand() * (double)(1.0f / 32768.0f);
+    float const pick = (float)(
+        ((double)totalF - (double)(1.0e-5f)) * unit +
+        (double)(1.0e-5f));
+
+    // Walk to the first prefix sum strictly greater than the draw. Retail
+    // (062d32e0..062d32f2) walks the 21-entry table, not the ScoreCount scores of
+    // this tick, so a draw above the last stored prefix sum (only when the eligible
+    // weights sum to less than about 1e-5) reads scores of earlier ticks or the
+    // dword at +0xBC. The port stops at the last stored score.
+    int picked = 0;
+    while (picked < scoreCount - 1 && !(m_BehaviorScores[picked].Weight > pick))
+        ++picked;
+    int const chosen = m_BehaviorScores[picked].BehaviorIndex;
+
+    // .text:062d32f4: a chosen index of -1 hits INT3 (an assertion); execution past
+    // it still makes the SetCurrentBehavior call with the -1. The bounded walk above
+    // only reaches stored scores, so the port does not get here with -1.
+    if (chosen == BEHAVIOR_NONE)
+        __debugbreak();
+    return chosen;
+}
+
+// Hands the accumulated m_BehaviorDeltaTime to the active behavior every 0.2s (DAT_063a0344),
+// or at once when m_BehaviorDirty is set or this tick re-evaluated, then makes the end-of-tick
+// call. Retail reads the table entry with no range or null test.
+void IBehaviorManager::TickCurrentBehavior(bool reevaluate)
+{
+    CBehavior* const tickBehavior = m_BehaviorDispatchTable[m_CurrentBehaviorIndex];
+    if (m_BehaviorDeltaTime >= 0.2f || m_BehaviorDirty != 0 || reevaluate)
+    {
+        tickBehavior->SetDeltaTime(m_BehaviorDeltaTime);
+        tickBehavior->OnUpdate();
+        m_BehaviorDeltaTime = 0.0f;
+        m_BehaviorDirty = 0;
+    }
+
+    // Unconditional end-of-tick call (the base body for this slot is a bare RET).
+    tickBehavior->PostUpdate();
 }
 
 void IBehaviorManager::NotifyDirectiveCallbacks()

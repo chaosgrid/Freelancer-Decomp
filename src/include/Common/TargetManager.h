@@ -27,6 +27,8 @@ class SystemManager;
 // SelectAttackCandidate / UpdateAttackTargetOverride still read `this` as raw bytes at the
 // offsets this layout names. Field names come from those readers.
 struct AITarget; // Common/SystemManager.h -- TargetManager::MatchesAttackOrder's argument
+struct AITargetVector; // Common/SystemManager.h -- the AI target list UpdateAttackTargetOverride scans
+class PathfindManager; // Common/PathfindManager.h -- the user-zone probes of the candidate scan
 
 class CTargetManager : public IObjInspect::CSubtargetEnumerator  // retail: TargetManager
 {
@@ -153,6 +155,39 @@ public:
     int GetSelectionPriority() const { return m_SelectionPriority; }
 
 private:
+    // What the candidate scan of UpdateAttackTargetOverride filters against.
+    struct CandidateScan
+    {
+        Vector const& SelfPos;    // the owner's position at the start of the tick
+        IObjRW* Leader;           // the formation leader, or null when the owner leads itself
+        PathfindManager* Probe;   // the receiver of the user-zone probes
+        float HostileThreshold;   // attitude a candidate must be at or below
+        bool UseZoneTier;         // candidates must pass the zone-tier test
+    };
+
+    // The steps of UpdateAttackTargetOverride, in the order the tick runs them.
+    // Ends combat when the engaged owner has drifted from the anchor; returns whether it did.
+    bool EndCombatOnDrift(Vector const& selfPos);
+    // True when the object's zone decodes to a tier the personality may target in.
+    bool IsInTargetableZoneTier(IObjInspect const* object);
+    // Counts the hostile entries of the list; returns the attitude threshold of the candidate
+    // scan (-1.0f when a maximally hostile entry is close, else -0.6f).
+    float CountHostileNeighbours(AITargetVector const* targets, Vector const& selfPos);
+    // Stores the hostile power ratio; true when it is above the personality's threshold.
+    bool IsAggressionAboveThreshold();
+    // Collects up to 16 attack candidates into slots; returns their number.
+    int GatherAttackCandidates(AITargetVector const* targets, CandidateScan const& scan,
+                               AITarget** slots);
+    // The filter chain a non-forced candidate must pass.
+    bool IsAttackCandidate(AITarget* candidate, CandidateScan const& scan, bool skipContainmentTest);
+    // Engages the selected target and hands it on to the formation.
+    void EngageTarget(IObjInspect* selectedIface, int selectionPriority, bool followLeader,
+                      IObjRW* leaderTarget);
+    // Points the owner at the leader's target unless it already holds it.
+    void FollowLeaderTarget(IObjRW* leaderTarget);
+    // Gives the target to every non-player formation follower of the owner's ship.
+    void ShareTargetWithFollowers(IObjInspect* selectedIface);
+
     // +0x00: vfptr (IObjInspect::SubtargetEnumerator).
     SystemManager* m_Owner;                  // +0x04 Attach; FUN_062ee600 / EnumerateEquip read SystemManager through it
     int m_AttackState;                       // +0x08 SetAttackState (062ee280) compares and stores it; Attach sets 2.

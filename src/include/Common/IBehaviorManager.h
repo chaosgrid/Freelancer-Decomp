@@ -444,6 +444,38 @@ private:
     NotificationNode* InsertNotificationNodeBefore(NotificationNode* anchor);
     static void ReleaseNotificationWatchers(NotificationNode* node);
 
+    // The steps of UpdateBehaviorTick, in the order the tick runs them.
+    // The attack-override timer, fire control on the current target and the in-sights report.
+    void UpdateTargeting(float dt);
+    // Reports the target to the content callback once it is in sights.
+    void ReportTargetInSights(IObjRW* target);
+    // Re-dispatches a nonzero m_LastCommandedDirection to the current behavior.
+    void ReapplyCommandedDirection();
+    // Stores and reports a change of the scan state to the content callback.
+    void ReportScanState();
+    // Advances m_ReevaluateTimer, m_BehaviorDeltaTime and m_ElapsedTime by dt; returns whether
+    // the reevaluation timer wrapped.
+    bool AdvanceBehaviorTimers(float dt);
+    // Cancels the directive, switches to the default behavior and reports the pending result to
+    // the directive callbacks.
+    void CompleteDirective();
+    // The player's ship: abandons a finished behavior and sets the user-steering and docking
+    // port state from the running behavior.
+    void UpdatePlayerControlState(int behaviorStatus);
+    // The docking target of the formation leader, or null.
+    IObjRW* FindLeaderDockTarget();
+    // True when the target is within 1000 units of the owner.
+    bool IsWithinDockProbeRange(IObjRW* target);
+    // Scores the candidates and switches to the chosen behavior.
+    void ReevaluateBehavior();
+    // Fills m_BehaviorScores and returns the number of eligible candidates.
+    int ScoreCandidateBehaviors(bool& foundUnityWeight);
+    // The weighted random pick over the first scoreCount scores.
+    int DrawWeightedBehavior(int scoreCount);
+    // Hands the accumulated delta time to the current behavior when due, then its end-of-tick
+    // call.
+    void TickCurrentBehavior(bool reevaluate);
+
 public:
     // Layout summary:
     // +0x00: vptr (compiler-generated; one-slot vftable, see OnEvent)
