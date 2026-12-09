@@ -352,6 +352,281 @@ symbols: [NoSuchMediaSymbol]
         self.assertIn("tools/captures/missing_recipe.py", formatted)
         self.assertIn("NoSuchMediaSymbol", formatted)
 
+    def _create_synthetic_frame_bundle(self, bundle_dir: Path, *, with_video: bool = True) -> Path:
+        (bundle_dir / "stages").mkdir(parents=True, exist_ok=True)
+        (bundle_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+        (bundle_dir / "masks").mkdir(parents=True, exist_ok=True)
+
+        (bundle_dir / "final.png").write_bytes(b"\x89PNG\r\n\x1a\nFINAL")
+        (bundle_dir / "stages/s01.png").write_bytes(b"\x89PNG\r\n\x1a\nSTAGE1")
+        (bundle_dir / "stages/s02.png").write_bytes(b"\x89PNG\r\n\x1a\nSTAGE2")
+        (bundle_dir / "thumbs/d0001.jpg").write_bytes(b"\xff\xd8\xff\xe0THUMB1")
+        (bundle_dir / "thumbs/d0002.jpg").write_bytes(b"\xff\xd8\xff\xe0THUMB2")
+        (bundle_dir / "masks/d0001.png").write_bytes(b"\x89PNG\r\n\x1a\nMASK1")
+        (bundle_dir / "masks/d0002.png").write_bytes(b"\x89PNG\r\n\x1a\nMASK2")
+        if with_video:
+            (bundle_dir / "assembly.mp4").write_bytes(b"\x00\x00\x00\x18ftypmp42")
+
+        payload = {
+            "schemaVersion": 1,
+            "kind": "fl-frame-capture",
+            "capture": {
+                "scenario": "tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini",
+                "frameIndex": 412,
+                "width": 1600,
+                "height": 900,
+                "thumbWidth": 480,
+                "thumbHeight": 270,
+                "pixelFormat": "X8R8G8B8",
+                "final": "final.png",
+                "assemblyVideo": "assembly.mp4" if with_video else None,
+                "drawCount": 2,
+                "stageCount": 2,
+            },
+            "stages": [
+                {
+                    "id": "s01",
+                    "index": 0,
+                    "label": "Background",
+                    "kind": "background",
+                    "reason": "first draw",
+                    "firstDraw": 1,
+                    "lastDraw": 1,
+                    "image": "stages/s01.png",
+                    "dominantCallers": ["CShip::SetTarget"],
+                },
+                {
+                    "id": "s02",
+                    "index": 1,
+                    "label": "Opaque scene",
+                    "kind": "scene_opaque",
+                    "reason": "z-state change",
+                    "firstDraw": 2,
+                    "lastDraw": 2,
+                    "image": "stages/s02.png",
+                    "dominantCallers": ["UnresolvedCaller::Draw"],
+                },
+            ],
+            "draws": [
+                {
+                    "n": 1,
+                    "stage": "s01",
+                    "api": "DrawIndexedPrimitive",
+                    "prim": "TRIANGLELIST",
+                    "primCount": 128,
+                    "vertexCount": 96,
+                    "indexCount": 384,
+                    "fvf": "0x00000152",
+                    "state": {"ZENABLE": 1, "FILLMODE": "SOLID"},
+                    "stateDelta": {"ZENABLE": 1},
+                    "textures": [],
+                    "transforms": {"world": 0, "view": 0, "projection": 0},
+                    "viewport": [0, 0, 1600, 900, 0.0, 1.0],
+                    "stack": [
+                        {
+                            "module": "Common.dll",
+                            "function": "CShip::SetTarget",
+                            "file": "src/Game/Common/Objects/Ship.cpp",
+                            "line": 12,
+                            "symbolId": None,
+                        },
+                        {
+                            "module": "Server.dll",
+                            "function": "DllMain",
+                            "file": "src/Game/Server/DllMain.cpp",
+                            "line": 8,
+                            "symbolId": None,
+                        },
+                    ],
+                    "thumb": "thumbs/d0001.jpg",
+                    "mask": "masks/d0001.png",
+                    "changedPixels": 18342,
+                    "bbox": [0.1, 0.2, 0.5, 0.8],
+                },
+                {
+                    "n": 2,
+                    "stage": "s02",
+                    "api": "DrawPrimitive",
+                    "prim": "TRIANGLELIST",
+                    "primCount": 4,
+                    "vertexCount": 12,
+                    "indexCount": None,
+                    "fvf": "0x00000102",
+                    "state": {"ZENABLE": 1, "FILLMODE": "SOLID"},
+                    "stateDelta": {},
+                    "textures": [],
+                    "transforms": {"world": None, "view": 0, "projection": 0},
+                    "viewport": [0, 0, 1600, 900, 0.0, 1.0],
+                    "stack": [
+                        {
+                            "module": "Common.dll",
+                            "function": "RenamedInternalLambda",
+                            "file": "src/Game/Common/Objects/Ship.cpp",
+                            "line": 13,
+                            "symbolId": None,
+                        },
+                        {
+                            "module": "d3d9.dll",
+                            "function": "Direct3DCreate9",
+                            "file": None,
+                            "line": None,
+                            "symbolId": None,
+                        },
+                    ],
+                    "thumb": "thumbs/d0002.jpg",
+                    "mask": "masks/d0002.png",
+                    "changedPixels": 0,
+                    "bbox": None,
+                },
+            ],
+            "events": [{"afterDraw": 0, "type": "clear", "flags": "TARGET|ZBUFFER", "color": "#000000", "z": 1.0}],
+            "matrices": [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]],
+        }
+        frame_p = bundle_dir / "frame.json"
+        frame_p.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        return frame_p
+
+    def test_valid_frame_directive_and_stack_resolution(self):
+        arch_dir = self.root / "docs/architecture"
+        bundle_dir = arch_dir / "media/frame-guide/li01-space"
+        frame_p = self._create_synthetic_frame_bundle(bundle_dir, with_video=True)
+        raw_before = frame_p.read_text(encoding="utf-8")
+
+        recipe_p = self.root / "tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini"
+        recipe_p.parent.mkdir(parents=True, exist_ok=True)
+        recipe_p.write_text("[scenario]\n", encoding="utf-8")
+
+        guide_p = arch_dir / "frame-ok.md"
+        guide_p.write_text(
+            """---
+title: Frame Anatomy
+summary: Exercises frame capture parsing and stack enrichment.
+audience: [contributors]
+symbols: [CShip]
+---
+
+:::frame media/frame-guide/li01-space/frame.json
+caption: One frame of space rendering
+recipe: tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini
+stage: s02  # optional initial stage
+:::
+""",
+            encoding="utf-8",
+        )
+
+        frame_bundles: dict[str, dict] = {}
+        guide, errors = parse_and_validate_guide(
+            self.root, guide_p, self.resolver, frame_bundles=frame_bundles
+        )
+        self.assertEqual(errors, [])
+        self.assertIsNotNone(guide)
+        assert guide is not None
+
+        # Original frame.json on disk must remain unmodified
+        self.assertEqual(frame_p.read_text(encoding="utf-8"), raw_before)
+
+        frame_blocks = [b for b in guide["blocks"] if b["type"] == "frame"]
+        self.assertEqual(len(frame_blocks), 1)
+        blk = frame_blocks[0]
+        self.assertEqual(
+            blk,
+            {
+                "type": "frame",
+                "src": "media/frame-guide/li01-space/frame.json",
+                "caption": "One frame of space rendering",
+                "recipe": "tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini",
+                "initialStage": "s02",
+                "summary": {
+                    "drawCount": 2,
+                    "stageCount": 2,
+                    "width": 1600,
+                    "height": 900,
+                },
+            },
+        )
+        # Ensure full capture is not inlined on the guide block
+        self.assertNotIn("draws", blk)
+        self.assertNotIn("stages", blk)
+
+        # Stack enrichment: exact name + ambiguous file:line + unmatched name file:line + unresolved external
+        enriched = frame_bundles["media/frame-guide/li01-space/frame.json"]["data"]
+        d1_stack = enriched["draws"][0]["stack"]
+        d2_stack = enriched["draws"][1]["stack"]
+        self.assertEqual(d1_stack[0]["symbolId"], "CShip::SetTarget")
+        self.assertEqual(d1_stack[1]["symbolId"], "Server::DllMain")
+        self.assertEqual(d2_stack[0]["symbolId"], "CShip::SetTarget")
+        self.assertIsNone(d2_stack[1]["symbolId"])
+
+        self.assertEqual(sorted(guide["linkedSymbols"]), ["CShip", "CShip::SetTarget", "Server::DllMain"])
+        self.assertNotIn("media/frame-guide/li01-space/frame.json", guide["mediaFiles"])
+        self.assertIn("media/frame-guide/li01-space/final.png", guide["mediaFiles"])
+        self.assertIn("media/frame-guide/li01-space/assembly.mp4", guide["mediaFiles"])
+        self.assertIn("media/frame-guide/li01-space/thumbs/d0001.jpg", guide["mediaFiles"])
+        self.assertIn("media/frame-guide/li01-space/masks/d0002.png", guide["mediaFiles"])
+
+    def test_frame_validation_failures_with_diagnostics(self):
+        arch_dir = self.root / "docs/architecture"
+
+        # 1. Missing asset (thumbs/d0002.jpg deleted)
+        b_missing = arch_dir / "media/bad-missing"
+        self._create_synthetic_frame_bundle(b_missing, with_video=False)
+        (b_missing / "thumbs/d0002.jpg").unlink()
+
+        # 2. Absolute / drive-letter / POSIX host paths inside frame.json
+        b_host = arch_dir / "media/bad-host"
+        hp_json = self._create_synthetic_frame_bundle(b_host, with_video=False)
+        hp_data = json.loads(hp_json.read_text(encoding="utf-8"))
+        hp_data["draws"][0]["stack"][0]["file"] = r"C:\dev\fl\Ship.cpp"
+        hp_data["capture"]["scenario"] = "/Users/dev/fl/space.ini"
+        hp_data["stages"][0]["label"] = "F:/temp/bad_label"
+        hp_json.write_text(json.dumps(hp_data), encoding="utf-8")
+
+        # 3. Bad schemaVersion + count mismatch + unknown initial stage + missing recipe
+        b_schema = arch_dir / "media/bad-schema"
+        bs_json = self._create_synthetic_frame_bundle(b_schema, with_video=False)
+        bs_data = json.loads(bs_json.read_text(encoding="utf-8"))
+        bs_data["schemaVersion"] = 2
+        bs_data["capture"]["drawCount"] = 99
+        bs_json.write_text(json.dumps(bs_data), encoding="utf-8")
+
+        guide_p = arch_dir / "frame-bad.md"
+        guide_p.write_text(
+            """---
+title: Broken Frame Guide
+summary: Exercises frame validation diagnostics.
+audience: [contributors]
+symbols: [CShip]
+---
+
+:::frame media/bad-missing/frame.json
+caption: Missing asset
+:::
+
+:::frame media/bad-host/frame.json
+caption: Host paths
+:::
+
+:::frame media/bad-schema/frame.json
+stage: s99
+recipe: tools/captures/missing_recipe.ini
+:::
+""",
+            encoding="utf-8",
+        )
+
+        guide, errors = parse_and_validate_guide(self.root, guide_p, self.resolver)
+        self.assertIsNone(guide)
+        formatted = "\n".join(e.format() for e in errors)
+        self.assertIn("thumbs/d0002.jpg", formatted)
+        self.assertIn("not found on disk", formatted)
+        self.assertIn("C:\\\\dev\\\\fl\\\\Ship.cpp", formatted)
+        self.assertIn("/Users/dev/fl/space.ini", formatted)
+        self.assertIn("F:/temp/bad_label", formatted)
+        self.assertIn("schemaVersion", formatted)
+        self.assertIn("drawCount", formatted)
+        self.assertIn("unknown initial stage 's99'", formatted)
+        self.assertIn("tools/captures/missing_recipe.ini", formatted)
+
 
 class TestRetailAddressLookup(unittest.TestCase):
     def setUp(self):
@@ -1083,6 +1358,247 @@ symbols: [CEEngine]
             copied_media = out_dir / "guides/media/test.png"
             self.assertTrue(copied_media.is_file())
             self.assertEqual(copied_media.read_bytes(), media_bytes)
+
+    def test_write_model_shards_publishes_enriched_frame_bundle_and_backlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exp = self._make_repo_with_explorer_meta(root)
+            out_dir = root / "out"
+
+            hdr = "src/include/Common/EngineEquip.h"
+            hdr_src = """#pragma once
+
+class CEEngine
+{
+public:
+    void ApplyThrust();
+};
+"""
+            cpp = "src/Game/Common/Equipment/EEngine.cpp"
+            cpp_src = """#include "Common/EngineEquip.h"
+
+void CEEngine::ApplyThrust()
+{
+    // body
+}
+"""
+            (root / hdr).parent.mkdir(parents=True, exist_ok=True)
+            (root / hdr).write_text(hdr_src, encoding="utf-8")
+            (root / cpp).parent.mkdir(parents=True, exist_ok=True)
+            (root / cpp).write_text(cpp_src, encoding="utf-8")
+
+            arch_dir = root / "docs/architecture"
+            bundle_dir = arch_dir / "media/frame-anatomy/li01"
+            (bundle_dir / "stages").mkdir(parents=True, exist_ok=True)
+            (bundle_dir / "thumbs").mkdir(parents=True, exist_ok=True)
+            (bundle_dir / "masks").mkdir(parents=True, exist_ok=True)
+
+            final_bytes = b"\x89PNG\r\n\x1a\nFINAL"
+            stage_bytes = b"\x89PNG\r\n\x1a\nS01"
+            thumb_bytes = b"\xff\xd8\xff\xe0D1"
+            mask_bytes = b"\x89PNG\r\n\x1a\nM1"
+            video_bytes = b"\x00\x00\x00\x18ftypmp42"
+            (bundle_dir / "final.png").write_bytes(final_bytes)
+            (bundle_dir / "stages/s01.png").write_bytes(stage_bytes)
+            (bundle_dir / "thumbs/d0001.jpg").write_bytes(thumb_bytes)
+            (bundle_dir / "masks/d0001.png").write_bytes(mask_bytes)
+            (bundle_dir / "assembly.mp4").write_bytes(video_bytes)
+
+            frame_payload = {
+                "schemaVersion": 1,
+                "kind": "fl-frame-capture",
+                "capture": {
+                    "scenario": "tools/harnesses/fl_probe/scenarios/space.ini",
+                    "frameIndex": 100,
+                    "width": 1280,
+                    "height": 720,
+                    "thumbWidth": 480,
+                    "thumbHeight": 270,
+                    "pixelFormat": "X8R8G8B8",
+                    "final": "final.png",
+                    "assemblyVideo": "assembly.mp4",
+                    "drawCount": 1,
+                    "stageCount": 1,
+                },
+                "stages": [
+                    {
+                        "id": "s01",
+                        "index": 0,
+                        "label": "Engine thrust pass",
+                        "kind": "scene_opaque",
+                        "reason": "first draw",
+                        "firstDraw": 1,
+                        "lastDraw": 1,
+                        "image": "stages/s01.png",
+                        "dominantCallers": ["CEEngine::ApplyThrust"],
+                    }
+                ],
+                "draws": [
+                    {
+                        "n": 1,
+                        "stage": "s01",
+                        "api": "DrawIndexedPrimitive",
+                        "prim": "TRIANGLELIST",
+                        "primCount": 10,
+                        "vertexCount": 12,
+                        "indexCount": 30,
+                        "fvf": "0x00000152",
+                        "state": {"ZENABLE": 1},
+                        "stateDelta": {"ZENABLE": 1},
+                        "textures": [],
+                        "transforms": {"world": 0, "view": None, "projection": None},
+                        "viewport": [0, 0, 1280, 720, 0.0, 1.0],
+                        "stack": [
+                            {
+                                "module": "Common.dll",
+                                "function": "CEEngine::ApplyThrust_PDB_Mismatch",
+                                "file": cpp,
+                                "line": 5,
+                                "symbolId": None,
+                            },
+                            {
+                                "module": "d3d9.dll",
+                                "function": "D3D9Draw",
+                                "file": None,
+                                "line": None,
+                                "symbolId": None,
+                            },
+                        ],
+                        "thumb": "thumbs/d0001.jpg",
+                        "mask": "masks/d0001.png",
+                        "changedPixels": 500,
+                        "bbox": [0.1, 0.1, 0.9, 0.9],
+                    }
+                ],
+                "events": [],
+                "matrices": [[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]],
+            }
+            (bundle_dir / "frame.json").write_text(json.dumps(frame_payload), encoding="utf-8")
+
+            (arch_dir / "frame-anatomy.md").write_text(
+                """---
+title: Frame Anatomy
+summary: Frame dissection guide.
+audience: [contributors]
+symbols: [CEEngine]
+---
+
+:::frame media/frame-anatomy/li01/frame.json
+caption: Space frame dissection
+stage: s01
+:::
+""",
+                encoding="utf-8",
+            )
+
+            modules = {
+                "Common": ModuleSpec(
+                    name="Common",
+                    guid="G1",
+                    kind="dll",
+                    project_file="src/Game/Common/Common.vcxproj",
+                    source_dir="src/Game/Common",
+                    group="game",
+                    summary="Common",
+                    is_third_party=False,
+                    is_resource=False,
+                )
+            }
+            files = {
+                hdr: FileRecord(hdr, "Common", "include/Common", 7, len(hdr_src), True, False),
+                cpp: FileRecord(cpp, "Common", "Equipment", 6, len(cpp_src), False, False),
+            }
+            tu_results = [
+                {
+                    "module": "Common",
+                    "directIncludes": [],
+                    "decls": [
+                        {
+                            "key": "c:@S@CEEngine",
+                            "name": "CEEngine",
+                            "kind": "class",
+                            "where": f"{hdr}:3:7",
+                            "definition": True,
+                            "parent": "",
+                            "parentKind": "",
+                            "parentUsr": "",
+                            "parentLoc": "",
+                            "body": [3, 7],
+                        },
+                        {
+                            "key": "c:@S@CEEngine@F@ApplyThrust#",
+                            "name": "ApplyThrust",
+                            "kind": "method",
+                            "where": f"{hdr}:6:10",
+                            "definition": False,
+                            "parent": "CEEngine",
+                            "parentKind": "class",
+                            "parentUsr": "c:@S@CEEngine",
+                            "parentLoc": f"{hdr}:3:7",
+                            "displayName": "ApplyThrust()",
+                        },
+                        {
+                            "key": "c:@S@CEEngine@F@ApplyThrust#",
+                            "name": "ApplyThrust",
+                            "kind": "method",
+                            "where": f"{cpp}:3:16",
+                            "definition": True,
+                            "parent": "CEEngine",
+                            "parentKind": "class",
+                            "parentUsr": "c:@S@CEEngine",
+                            "parentLoc": f"{hdr}:3:7",
+                            "displayName": "ApplyThrust()",
+                            "body": [3, 6],
+                        },
+                    ],
+                    "usrsig": [
+                        ["c:@S@CEEngine", [f"{hdr}:3:7"]],
+                        ["c:@S@CEEngine@F@ApplyThrust#", [f"{hdr}:6:10", f"{cpp}:3:16"]],
+                    ],
+                    "refs": [],
+                    "usrinfo": [],
+                    "bases": [],
+                }
+            ]
+
+            model = assemble_model(root, exp, modules, files, tu_results, {"totalTus": 1}, verbose=False)
+            bundle, errors = build_and_validate_guides(root, model["symbols"], files)
+            self.assertEqual(errors, [])
+
+            write_model_shards(root, out_dir, files, model, guides_bundle=bundle, verbose=False)
+
+            guide_json = json.loads((out_dir / "guides/frame-anatomy.json").read_text(encoding="utf-8"))
+            self.assertEqual(guide_json["blocks"][0]["type"], "frame")
+            self.assertEqual(guide_json["blocks"][0]["initialStage"], "s01")
+            self.assertEqual(
+                guide_json["blocks"][0]["summary"],
+                {"drawCount": 1, "stageCount": 1, "width": 1280, "height": 720},
+            )
+            self.assertNotIn("draws", guide_json["blocks"][0])
+
+            published_frame = json.loads(
+                (out_dir / "guides/media/frame-anatomy/li01/frame.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(published_frame["draws"][0]["stack"][0]["symbolId"], "CEEngine::ApplyThrust")
+            self.assertIsNone(published_frame["draws"][0]["stack"][1]["symbolId"])
+
+            # Original frame.json on disk still has symbolId: null
+            orig_frame = json.loads((bundle_dir / "frame.json").read_text(encoding="utf-8"))
+            self.assertIsNone(orig_frame["draws"][0]["stack"][0]["symbolId"])
+
+            # Guide backlink attached to symbol resolved from stack / dominantCallers
+            sym_shard = json.loads((out_dir / "symbols/Common.json").read_text(encoding="utf-8"))
+            self.assertEqual(
+                sym_shard["CEEngine::ApplyThrust"]["guides"],
+                [{"slug": "frame-anatomy", "title": "Frame Anatomy"}],
+            )
+
+            # All referenced assets copied
+            self.assertEqual((out_dir / "guides/media/frame-anatomy/li01/final.png").read_bytes(), final_bytes)
+            self.assertEqual((out_dir / "guides/media/frame-anatomy/li01/stages/s01.png").read_bytes(), stage_bytes)
+            self.assertEqual((out_dir / "guides/media/frame-anatomy/li01/thumbs/d0001.jpg").read_bytes(), thumb_bytes)
+            self.assertEqual((out_dir / "guides/media/frame-anatomy/li01/masks/d0001.png").read_bytes(), mask_bytes)
+            self.assertEqual((out_dir / "guides/media/frame-anatomy/li01/assembly.mp4").read_bytes(), video_bytes)
 
 
 if __name__ == "__main__":

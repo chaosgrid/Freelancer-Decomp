@@ -10,7 +10,7 @@
    - `runner.py` creates an isolated runtime layout under `tools/harnesses/.staging/`:
      - `DATA` directory junction pointing to `<repo_root>/DATA`
      - `EBUEula.dll`, `EULA.RTF`, and `EXE/gundll.dll` copied from the repo root / `EXE/`
-     - Runtime executables, DLLs, and config templates copied from `bin/` alongside the compiled `fl_probe.dll`
+     - Runtime executables, DLLs, PDBs, and config templates copied from `bin/` alongside the compiled `fl_probe.dll`
    - Staged `DACOM.INI` adds `LOCKABLE_BACKBUFFER = true` under `[RenderPipeline]` and appends `fl_probe.dll` to `[Libraries]`.
    - Staged `freelancer.ini` disables `[Startup]` `movie_file` playback, enables `[Developer] run_when_inactive = true` so background windowed frames render, and optionally injects `[Login]` (`name = SinglePlayer`, `char = <name>`) to boot straight into a saved game.
 
@@ -84,6 +84,7 @@ Supported `[step_N]` actions:
 - `wait`: waits until `min_scene_frames` total 3D frames have rendered, then waits for `seconds`, `frames` (`SwapBuffers` calls), and `scene_frames` within the step.
 - `fill_mode`: switches `mode` between `solid` and `wireframe`.
 - `screenshot`: captures the current back buffer to `path` (resolved relative to `--out-dir` or `[probe] out_dir`).
+- `frame_dissect`: arms single-frame draw-call dissection on the next live 3D scene frame (`BeginScene` to `SwapBuffers`) and writes a complete bundle to `path` (or `--out-dir` / `[probe] out_dir` when omitted or `.`): `frame.json` (`schemaVersion: 1`, `kind: "fl-frame-capture"`), `final.png`, `stages/sNN.jpg` (full-resolution Q88 JPEG), `thumbs/dNNNN.jpg`, `masks/dNNNN.png`, and `assembly.mp4`. Supports optional `thumb_width` (`384`), `thumb_height` (`216`), `thumb_quality` (`60`), `assembly_video` (`true`/`false`), `video_width` (`960`), `video_height` (`540`), `video_fps` (`30`), and `video_bitrate` (`1000000`). Call stacks are captured via `CaptureStackBackTrace`, filtered to drop `RP9.dll` and `fl_probe.dll`, and resolved post-frame via DbgHelp against staged PDBs with repo-relative `src/...` paths.
 - `video_start`: starts MP4 recording to `path` (optional `width`, `height`, `fps`, `bitrate` overrides).
 - `video_stop`: finalizes and closes the active MP4 recording, logging frame count, duration, and file size.
 - `key_down` / `key_up`: holds or releases `key` (supports single keys such as `W`, `S`, `A`, `D`, `SPACE`, `TAB`, `SHIFT`, `CTRL`, `ALT`, arrows, `F1`..`F12`, `VK_...`, modifier combos like `SHIFT+W`, or comma-separated lists).
@@ -103,6 +104,7 @@ python -m tools.harnesses.fl_probe build
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/menu_rp9_wireframe.ini
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_save_pilot.ini
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_flight_video.ini
+python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini
 
 # Override output directory
 python -m tools.harnesses.fl_probe run tools/harnesses/fl_probe/scenarios/menu_rp9_wireframe.ini --out-dir path/to/out

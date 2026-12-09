@@ -101,6 +101,25 @@ recipe: tools/explorer/captures/example.py
 - Inline Markdown images (`![alt](media/<slug>/example.png)`) are also supported in prose outside code spans; the generator validates that the target file exists under `docs/architecture/` and rewrites its URL to `./data/guides/...`.
 - Build and validation check every referenced media file on disk, every `symbols` anchor, and every `recipe` path.
 
+### Frame dissections (`:::frame`)
+
+Embed an interactive draw-by-draw frame dissection capture bundle stored under `docs/architecture/media/<guide-slug>/<capture-name>/`:
+
+```markdown
+:::frame media/<slug>/<capture-name>/frame.json
+caption: One frame of New York space, broken down by render stage and draw call
+recipe: tools/harnesses/fl_probe/scenarios/space_frame_dissect.ini
+stage: s03
+:::
+```
+
+- The target path after `:::frame` must point to a `frame.json` file relative to `docs/architecture/` inside `docs/architecture/`.
+- `caption:` (optional) displays a caption below the frame viewer.
+- `recipe:` (optional) names a repository-relative capture scenario or script path, validated to exist on disk.
+- `stage:` (optional) selects the initially active stage id; the generator verifies that the id exists in `stages`.
+- Validation checks that `kind` is `"fl-frame-capture"`, `schemaVersion` is `1`, `capture.drawCount` and `capture.stageCount` match `draws` and `stages`, every referenced asset (`capture.final`, `capture.assemblyVideo` when non-null, each `stage.image`, and each `draw.thumb` and `draw.mask`) is relative inside the bundle directory and exists on disk, and no string in `frame.json` contains an absolute or drive-letter host path.
+- At build time, the generator resolves stack frame `function` names (falling back to `file` and `line` when needed) and stage `dominantCallers` against the extracted symbol model, publishes an enriched copy of `frame.json` with `symbolId` links to the output `guides/` directory without modifying the source file, copies all bundle assets, and adds resolved symbols to guide backlinks.
+
 ## Recommended article template (Phase 2)
 
 Every guide in Phase 2 follows this five-section structure:
@@ -129,4 +148,4 @@ Before committing a guide change, validate all guides without rebuilding the web
 python -m tools.explorer.generator validate-guides
 ```
 
-(`validate-stories` remains accepted as a compatibility alias.) The command exits with code 0 when every front-matter symbol, inline `[[...]]` link, `:::excerpt` block, `:::media` block, inline image, `recipe:` path, and Mermaid `%% anchor` resolves cleanly.
+(`validate-stories` remains accepted as a compatibility alias.) The command exits with code 0 when every front-matter symbol, inline `[[...]]` link, `:::excerpt` block, `:::media` block, `:::frame` bundle, inline image, `recipe:` path, and Mermaid `%% anchor` resolves without error.

@@ -1,6 +1,6 @@
 # Freelancer Code Explorer
 
-Interactive static web explorer for the Freelancer C++ codebase: process/module dependency graph, subsystem trees, syntax-highlighted source with clickable symbol links, class hierarchies, cross-module symbol references, mechanically extracted INI data keys, retail address lookup, and build-validated architecture guides.
+Interactive static web explorer for the Freelancer C++ codebase: process/module dependency graph, subsystem trees, syntax-highlighted source with clickable symbol links, class hierarchies, cross-module symbol references, mechanically extracted INI data keys, retail address lookup, and build-validated architecture guides with interactive draw-by-draw frame dissections.
 
 ## Quick start (offline, no Node.js or pip packages required)
 
@@ -32,7 +32,7 @@ Optional `serve` flags:
 
 ## Validating architecture guides (fast check)
 
-Validate all Markdown guides under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, `:::media` blocks, inline images, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
+Validate all Markdown guides under `docs/architecture/` (front matter, inline `[[...]]` links, `:::excerpt` blocks, `:::media` blocks, `:::frame` dissection bundles, inline images, and Mermaid `%% anchor` nodes) without rebuilding the web UI:
 
 ```powershell
 python -m tools.explorer.generator validate-guides
@@ -73,7 +73,7 @@ tools/explorer/
     retail_extract.py          // Retail: 0x... extractor and address/offset resolver
     ini_extract.py             Mechanical INIReader / IProfileParser key extractor
     model_builder.py           Sharded versioned JSON model assembler
-    guides.py                  Markdown guide parser, excerpt/media resolver, anchor validator
+    guides.py                  Markdown guide parser, excerpt/media/frame resolver, anchor validator
     cli.py                     CLI entry point (`extract`, `validate-guides`, `serve`)
     tests/                     Unit tests
   web/                         Vite + TypeScript + Svelte 5 frontend source

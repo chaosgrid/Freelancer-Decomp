@@ -6,6 +6,7 @@ import argparse
 import ctypes
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -108,7 +109,7 @@ def build_probe(force: bool = False) -> Path:
     build_cmd.write_text(
         "@echo off\r\n"
         f'call "{vcvars}" >nul || exit /b 1\r\n'
-        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /W4 "
+        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /Oy- /W4 "
         "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
         f'/Fo"{obj_path}" /Fd"{pdb_path}" "{cpp_path}" '
         f'/Fe"{dll_path}" /link /IMPLIB:"{lib_path}"\r\n',
@@ -319,7 +320,7 @@ def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
     staging_bin = STAGING_DIR / "bin"
     staging_bin.mkdir(parents=True, exist_ok=True)
 
-    runtime_suffixes = {".exe", ".dll"}
+    runtime_suffixes = {".exe", ".dll", ".pdb"}
     runtime_exact = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
     for entry in repo_bin.iterdir():
         if not entry.is_file():
@@ -341,14 +342,24 @@ def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
     return staging_bin
 
 
-def verify_png_file(path: Path) -> None:
+def verify_png_file(path: Path, min_bytes: int = 1024) -> None:
     if not path.is_file():
         raise FileNotFoundError(f"Expected screenshot file missing: {path}")
     data = path.read_bytes()
-    if len(data) < 1024:
+    if len(data) < min_bytes:
         raise RuntimeError(f"Screenshot file suspiciously small ({len(data)} bytes): {path}")
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise RuntimeError(f"File is not a valid PNG signature: {path}")
+
+
+def verify_jpeg_file(path: Path, min_bytes: int = 64) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected JPEG file missing: {path}")
+    data = path.read_bytes()
+    if len(data) < min_bytes:
+        raise RuntimeError(f"JPEG file suspiciously small ({len(data)} bytes): {path}")
+    if data[:3] != b"\xff\xd8\xff":
+        raise RuntimeError(f"File is not a valid JPEG signature: {path}")
 
 
 def verify_mp4_file(path: Path) -> None:
@@ -359,6 +370,104 @@ def verify_mp4_file(path: Path) -> None:
         raise RuntimeError(f"Video file suspiciously small ({len(data)} bytes): {path}")
     if len(data) < 12 or data[4:8] != b"ftyp":
         raise RuntimeError(f"File is not a valid MP4 (missing ftyp box): {path}")
+
+
+def _find_absolute_paths_in_json(obj: Any, path_prefix: str = "$") -> list[str]:
+    hits: list[str] = []
+    if isinstance(obj, str):
+        if (
+            re.match(r"^[A-Za-z]:[/\\]", obj)
+            or obj.startswith("\\\\")
+            or obj.startswith("/")
+        ):
+            hits.append(f"{path_prefix}={obj!r}")
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            hits.extend(_find_absolute_paths_in_json(item, f"{path_prefix}[{idx}]"))
+    elif isinstance(obj, dict):
+        for key, val in obj.items():
+            hits.extend(_find_absolute_paths_in_json(val, f"{path_prefix}.{key}"))
+    return hits
+
+
+def _resolve_bundle_asset(bundle_dir: Path, rel_path: str) -> Path:
+    if not isinstance(rel_path, str) or not rel_path:
+        raise RuntimeError(f"Invalid empty asset path in frame.json: {rel_path!r}")
+    p = Path(rel_path)
+    if p.is_absolute():
+        raise RuntimeError(f"Absolute asset path not allowed in frame.json: {rel_path!r}")
+    resolved_bundle = bundle_dir.resolve()
+    resolved_asset = (resolved_bundle / p).resolve()
+    try:
+        resolved_asset.relative_to(resolved_bundle)
+    except ValueError as exc:
+        raise RuntimeError(f"Asset path escapes bundle directory: {rel_path!r}") from exc
+    if not resolved_asset.is_file():
+        raise FileNotFoundError(f"Referenced asset missing in bundle: {resolved_asset}")
+    return resolved_asset
+
+
+def verify_frame_dissect_bundle(bundle_dir: Path) -> dict[str, Any]:
+    bundle_root = bundle_dir.resolve()
+    frame_json_path = bundle_root / "frame.json"
+    if not frame_json_path.is_file():
+        raise FileNotFoundError(f"Missing frame.json in bundle: {frame_json_path}")
+
+    data = json.loads(frame_json_path.read_text(encoding="utf-8"))
+    if data.get("schemaVersion") != 1:
+        raise RuntimeError(f"Unexpected frame.json schemaVersion: {data.get('schemaVersion')!r}")
+    if data.get("kind") != "fl-frame-capture":
+        raise RuntimeError(f"Unexpected frame.json kind: {data.get('kind')!r}")
+
+    abs_hits = _find_absolute_paths_in_json(data)
+    if abs_hits:
+        raise RuntimeError(f"Absolute host paths found in frame.json: {abs_hits[:5]}")
+
+    cap = data.get("capture")
+    stages = data.get("stages")
+    draws = data.get("draws")
+    if not isinstance(cap, dict) or not isinstance(stages, list) or not isinstance(draws, list):
+        raise RuntimeError("frame.json missing capture, stages, or draws")
+
+    draw_count = cap.get("drawCount")
+    stage_count = cap.get("stageCount")
+    if not isinstance(draw_count, int) or draw_count <= 0 or draw_count != len(draws):
+        raise RuntimeError(f"drawCount mismatch: capture={draw_count!r}, len(draws)={len(draws)}")
+    if not isinstance(stage_count, int) or stage_count <= 0 or stage_count != len(stages):
+        raise RuntimeError(f"stageCount mismatch: capture={stage_count!r}, len(stages)={len(stages)}")
+
+    verify_png_file(_resolve_bundle_asset(bundle_root, cap.get("final", "")))
+    if cap.get("assemblyVideo") is not None:
+        verify_mp4_file(_resolve_bundle_asset(bundle_root, cap["assemblyVideo"]))
+
+    for st in stages:
+        st_img = _resolve_bundle_asset(bundle_root, st.get("image", ""))
+        if st_img.suffix.lower() in (".jpg", ".jpeg"):
+            verify_jpeg_file(st_img, min_bytes=1024)
+        else:
+            verify_png_file(st_img)
+    for dr in draws:
+        verify_jpeg_file(_resolve_bundle_asset(bundle_root, dr.get("thumb", "")))
+        verify_png_file(_resolve_bundle_asset(bundle_root, dr.get("mask", "")), min_bytes=64)
+
+    total_bytes = sum(f.stat().st_size for f in bundle_root.rglob("*") if f.is_file())
+    if total_bytes > 8 * 1024 * 1024:
+        raise RuntimeError(
+            f"Frame dissect bundle exceeds 8 MB budget ({total_bytes} bytes): {bundle_root}"
+        )
+
+    try:
+        display_dir = bundle_root.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        display_dir = bundle_root.name
+
+    return {
+        "dir": display_dir,
+        "draw_count": draw_count,
+        "stage_count": stage_count,
+        "total_bytes": total_bytes,
+        "total_mb": round(total_bytes / (1024.0 * 1024.0), 3),
+    }
 
 
 def run_scenario(
@@ -422,10 +531,16 @@ def run_scenario(
     staged_save_path: Path | None = None
 
     max_seconds = float(probe_meta.get("max_seconds", "35"))
-    hard_timeout = timeout_override if timeout_override is not None else min(max(max_seconds + 10.0, 20.0), 45.0)
+    hard_timeout = timeout_override if timeout_override is not None else min(max(max_seconds + 15.0, 20.0), 120.0)
+
+    try:
+        scenario_rel = scenario_path.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        scenario_rel = scenario_path.name
 
     env = os.environ.copy()
     env["FL_PROBE_SCENARIO"] = str(scenario_path)
+    env["FL_PROBE_SCENARIO_REL"] = scenario_rel
     env["FL_PROBE_LOG"] = str(log_path)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
 
@@ -526,16 +641,31 @@ def run_scenario(
             raise RuntimeError(f"Video has zero frames written: {vsp}")
         verify_mp4_file(Path(vsp["path"]))
 
+    expected_dissects = [st for st in steps if st.get("action", "").lower() == "frame_dissect"]
+    logged_dissects = [ev for ev in events if ev.get("event") == "frame_dissect"]
+    if len(logged_dissects) != len(expected_dissects):
+        raise RuntimeError(
+            f"Expected {len(expected_dissects)} frame_dissect events, got {len(logged_dissects)} in {log_path}"
+        )
+    dissect_summaries: list[dict[str, Any]] = []
+    for st, ev in zip(expected_dissects, logged_dissects):
+        if not ev.get("ok"):
+            raise RuntimeError(f"frame_dissect failed in probe log: {ev}")
+        raw_p = st.get("path", "").strip()
+        bundle_dir = out_dir if raw_p in ("", ".") else (Path(raw_p) if Path(raw_p).is_absolute() else (out_dir / raw_p))
+        dissect_summaries.append(verify_frame_dissect_bundle(bundle_dir))
+
     if staged_save_path is not None and staged_save_path.exists():
         raise RuntimeError(f"Staged save cleanup failed; still exists: {staged_save_path}")
 
     return {
-        "scenario": str(scenario_path),
+        "scenario": scenario_rel,
         "log": str(log_path),
         "elapsed_s": round(elapsed, 3),
         "exit_code": returncode,
         "screenshots": logged_shots,
         "videos": logged_video_stops,
+        "frame_dissects": dissect_summaries,
         "events_count": len(events),
     }
 

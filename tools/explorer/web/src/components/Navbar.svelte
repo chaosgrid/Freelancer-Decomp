@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import logoMarkUrl from '../assets/logo-mark.png';
   import { navigate, fileHref, symbolHref, moduleHref, routeToHash, type Route } from '../lib/router';
   import { isRetailAddressQuery, searchEngine } from '../lib/search';
   import type { RetailMatchResult, SearchItem } from '../lib/types';
@@ -117,7 +118,7 @@
   <div class="navbar-inner">
     <div class="brand-group">
       <a href="#/overview" class="brand">
-        <span class="brand-mark">FL</span>
+        <img class="brand-mark-img" src={logoMarkUrl} alt="" width="28" height="28" />
         <span>Freelancer Code Explorer</span>
       </a>
       <nav class="nav-links" aria-label="Main navigation">
@@ -238,17 +239,12 @@
   .brand:hover {
     text-decoration: none;
   }
-  .brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 5px;
-    background: var(--accent);
-    color: #fff;
-    font-size: 0.72rem;
-    font-weight: 800;
+  .brand-mark-img {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: block;
+    flex-shrink: 0;
   }
   .nav-links {
     display: flex;

@@ -1476,12 +1476,21 @@ def write_model_shards(
             guide_bytes += dump_json(guides_dir / f"{g['slug']}.json", g)
 
         arch_dir = Path(guides_bundle["guidesDir"]) if guides_bundle.get("guidesDir") else (repo_root / "docs" / "architecture")
+        frame_bundles = guides_bundle.get("frameBundles", {})
+        for frame_rel, frame_entry in sorted(frame_bundles.items()):
+            guide_bytes += dump_json(guides_dir / frame_rel, frame_entry["data"])
+
         media_rels: set[str] = set(guides_bundle.get("mediaFiles", []))
         for g in guides_bundle["guides"]:
             media_rels.update(g.get("mediaFiles", []))
             for blk in g.get("blocks", []):
                 if blk.get("type") == "media" and blk.get("src"):
                     media_rels.add(blk["src"])
+                elif blk.get("type") == "frame" and blk.get("src"):
+                    frame_entry = frame_bundles.get(blk["src"])
+                    if frame_entry:
+                        media_rels.update(frame_entry.get("assets", []))
+        media_rels -= set(frame_bundles.keys())
         for rel in sorted(media_rels):
             src_media = arch_dir / rel
             if src_media.is_file():

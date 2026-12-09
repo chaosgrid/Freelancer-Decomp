@@ -1,0 +1,1592 @@
+<script lang="ts" module>
+  let activeViewerToken: symbol | null = null;
+</script>
+
+<script lang="ts">
+  import { tick } from 'svelte';
+  import { loadFrameCapture } from '../lib/data';
+  import { fileHref, symbolHref } from '../lib/router';
+  import type { Theme } from '../lib/theme';
+  import type {
+    FrameCaptureData,
+    FrameDraw,
+    FrameEvent,
+    FrameStage,
+    GuideFrameBlock,
+  } from '../lib/types';
+
+  type ViewportMode = 'draw' | 'stage' | 'final' | 'video';
+
+  let {
+    block,
+    theme,
+  }: {
+    block: GuideFrameBlock;
+    theme: Theme;
+  } = $props();
+
+  const viewerToken = Symbol('frame-viewer');
+
+  let rootEl: HTMLElement | undefined = $state();
+  let drawListEl: HTMLDivElement | undefined = $state();
+  let maskCanvasEl: HTMLCanvasElement | undefined = $state();
+
+  let data = $state<FrameCaptureData | null>(null);
+  let loadError = $state<string | null>(null);
+
+  let selectedIdx = $state(0);
+  let viewMode = $state<ViewportMode>('draw');
+  let showMask = $state(false);
+  let showBbox = $state(false);
+  let playing = $state(false);
+  let collapsedStages = $state<Record<string, boolean>>({});
+
+  const preloadedUrls = new Set<string>();
+
+  const STAGE_COLORS: Record<string, string> = {
+    clear: '#64748b',
+    background: '#3b82f6',
+    scene_opaque: '#10b981',
+    scene_alpha: '#f59e0b',
+    effects: '#8b5cf6',
+    hud: '#ec4899',
+    other: '#06b6d4',
+  };
+
+  function stageColor(kind: string, index: number): string {
+    if (kind in STAGE_COLORS) return STAGE_COLORS[kind];
+    const palette = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
+    return palette[index % palette.length];
+  }
+
+  function bundleAssetUrl(relAsset: string): string {
+    const slash = block.src.lastIndexOf('/');
+    const baseDir = slash >= 0 ? block.src.slice(0, slash + 1) : '';
+    const full = `${baseDir}${relAsset}`
+      .split('/')
+      .filter((seg) => seg.length > 0)
+      .map((seg) => encodeURIComponent(seg))
+      .join('/');
+    return `./data/guides/${full}`;
+  }
+
+  function parseCssColor(raw: string): [number, number, number] {
+    const hex = /^#([0-9a-f]{6})$/i.exec(raw.trim());
+    if (hex) {
+      const n = parseInt(hex[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const rgb = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(raw.trim());
+    if (rgb) {
+      return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+    }
+    return [37, 99, 235];
+  }
+
+  $effect(() => {
+    const src = block.src;
+    const initStage = block.initialStage;
+    data = null;
+    loadError = null;
+    selectedIdx = 0;
+    viewMode = 'draw';
+    playing = false;
+    collapsedStages = {};
+
+    let cancelled = false;
+    loadFrameCapture(src)
+      .then((loaded) => {
+        if (cancelled) return;
+        data = loaded;
+        if (initStage && loaded.draws.length > 0) {
+          const matchIdx = loaded.draws.findIndex((d) => d.stage === initStage);
+          if (matchIdx >= 0) {
+            selectedIdx = matchIdx;
+          }
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          loadError = err instanceof Error ? err.message : String(err);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  $effect(() => {
+    if (activeViewerToken === null) {
+      activeViewerToken = viewerToken;
+    }
+    return () => {
+      if (activeViewerToken === viewerToken) {
+        activeViewerToken = null;
+      }
+    };
+  });
+
+  let draws = $derived(data?.draws ?? []);
+  let stages = $derived(data?.stages ?? []);
+
+  let selectedDraw = $derived<FrameDraw | null>(
+    draws.length > 0 ? draws[Math.max(0, Math.min(selectedIdx, draws.length - 1))] : null
+  );
+
+  let selectedStage = $derived.by<FrameStage | null>(() => {
+    if (!data || stages.length === 0) return null;
+    if (selectedDraw) {
+      const found = stages.find((s) => s.id === selectedDraw.stage);
+      if (found) return found;
+    }
+    return stages[0];
+  });
+
+  let activeStageIdx = $derived.by(() => {
+    if (!selectedStage) return 0;
+    const idx = stages.findIndex((s) => s.id === selectedStage.id);
+    return idx >= 0 ? idx : 0;
+  });
+
+  let groupedStages = $derived.by(() => {
+    if (!data) return [] as { stage: FrameStage; items: { draw: FrameDraw; index: number }[] }[];
+    const byStage = new Map<string, { draw: FrameDraw; index: number }[]>();
+    data.draws.forEach((draw, index) => {
+      let bucket = byStage.get(draw.stage);
+      if (!bucket) {
+        bucket = [];
+        byStage.set(draw.stage, bucket);
+      }
+      bucket.push({ draw, index });
+    });
+    return data.stages.map((stage) => ({
+      stage,
+      items: byStage.get(stage.id) ?? [],
+    }));
+  });
+
+  let eventsByAfterDraw = $derived.by(() => {
+    const map = new Map<number, FrameEvent[]>();
+    if (!data?.events) return map;
+    for (const ev of data.events) {
+      let arr = map.get(ev.afterDraw);
+      if (!arr) {
+        arr = [];
+        map.set(ev.afterDraw, arr);
+      }
+      arr.push(ev);
+    }
+    return map;
+  });
+
+  let mergedStateRows = $derived.by(() => {
+    if (!selectedDraw) return [] as { key: string; value: string; changed: boolean }[];
+    const state = selectedDraw.state ?? {};
+    const delta = selectedDraw.stateDelta ?? {};
+    const keys = new Set<string>([...Object.keys(state), ...Object.keys(delta)]);
+    const rows = Array.from(keys).map((key) => {
+      const changed = Object.prototype.hasOwnProperty.call(delta, key);
+      const rawVal = changed ? delta[key] : state[key];
+      return {
+        key,
+        value: String(rawVal),
+        changed,
+      };
+    });
+    rows.sort((a, b) => {
+      if (a.changed !== b.changed) return a.changed ? -1 : 1;
+      return a.key.localeCompare(b.key);
+    });
+    return rows;
+  });
+
+  let deltaCount = $derived(
+    selectedDraw ? Object.keys(selectedDraw.stateDelta ?? {}).length : 0
+  );
+
+  let mainImageUrl = $derived.by(() => {
+    if (!data) return '';
+    if (viewMode === 'final') return bundleAssetUrl(data.capture.final);
+    if (viewMode === 'stage' && selectedStage) return bundleAssetUrl(selectedStage.image);
+    if (selectedDraw) return bundleAssetUrl(selectedDraw.thumb);
+    return bundleAssetUrl(data.capture.final);
+  });
+
+  let mainImageAlt = $derived.by(() => {
+    if (!data) return 'Frame capture';
+    if (viewMode === 'final') return `Final frame (${data.capture.width}x${data.capture.height})`;
+    if (viewMode === 'stage' && selectedStage) {
+      return `Stage ${selectedStage.id}: ${selectedStage.label}`;
+    }
+    if (selectedDraw) {
+      return `Draw #${selectedDraw.n} (${selectedDraw.api} ${selectedDraw.prim})`;
+    }
+    return 'Frame capture';
+  });
+
+  let viewportBoxMaxWidth = $derived.by(() => {
+    const w = data?.capture.width || block.summary.width || 1600;
+    const h = data?.capture.height || block.summary.height || 900;
+    return Math.round(460 * (w / Math.max(1, h)));
+  });
+
+  let aspectRatioCss = $derived.by(() => {
+    const w = data?.capture.width || block.summary.width || 1600;
+    const h = data?.capture.height || block.summary.height || 900;
+    return `${w} / ${h}`;
+  });
+
+  // Neighboring thumbnail and mask preloading for smooth scrubbing
+  $effect(() => {
+    if (!data || draws.length === 0) return;
+    const lo = Math.max(0, selectedIdx - 4);
+    const hi = Math.min(draws.length - 1, selectedIdx + 8);
+    for (let i = lo; i <= hi; i += 1) {
+      const thumbUrl = bundleAssetUrl(draws[i].thumb);
+      if (!preloadedUrls.has(thumbUrl)) {
+        preloadedUrls.add(thumbUrl);
+        const img = new Image();
+        img.src = thumbUrl;
+      }
+      if (showMask) {
+        const maskUrl = bundleAssetUrl(draws[i].mask);
+        if (!preloadedUrls.has(maskUrl)) {
+          preloadedUrls.add(maskUrl);
+          const mImg = new Image();
+          mImg.src = maskUrl;
+        }
+      }
+    }
+  });
+
+  // Render accent-tinted changed-pixel mask onto canvas
+  $effect(() => {
+    const currentTheme = theme;
+    void currentTheme;
+    const canvas = maskCanvasEl;
+    const draw = selectedDraw;
+    const active = showMask && viewMode === 'draw' && draw !== null;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    if (!active || !draw || draw.changedPixels === 0) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+
+    const accentRaw = rootEl
+      ? getComputedStyle(rootEl).getPropertyValue('--accent')
+      : '#2563eb';
+    const [ar, ag, ab] = parseCssColor(accentRaw || '#2563eb');
+    const maskUrl = bundleAssetUrl(draw.mask);
+
+    let cancelled = false;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled || !maskCanvasEl) return;
+      const w = img.naturalWidth || 1;
+      const h = img.naturalHeight || 1;
+      maskCanvasEl.width = w;
+      maskCanvasEl.height = h;
+      const c2d = maskCanvasEl.getContext('2d');
+      if (!c2d) return;
+      c2d.clearRect(0, 0, w, h);
+      c2d.drawImage(img, 0, 0);
+      try {
+        const imgData = c2d.getImageData(0, 0, w, h);
+        const px = imgData.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const luma = px[i];
+          if (luma > 2) {
+            px[i] = ar;
+            px[i + 1] = ag;
+            px[i + 2] = ab;
+            px[i + 3] = Math.min(225, Math.round(48 + luma * 0.7));
+          } else {
+            px[i + 3] = 0;
+          }
+        }
+        c2d.putImageData(imgData, 0, 0);
+      } catch {
+        c2d.clearRect(0, 0, w, h);
+      }
+    };
+    img.onerror = () => {
+      if (!cancelled) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    };
+    img.src = maskUrl;
+
+    return () => {
+      cancelled = true;
+    };
+  });
+
+  // Play/pause auto-stepper
+  $effect(() => {
+    if (!playing || draws.length === 0) return;
+    const timer = window.setInterval(() => {
+      if (selectedIdx >= draws.length - 1) {
+        playing = false;
+        return;
+      }
+      selectedIdx += 1;
+    }, 160);
+    return () => {
+      window.clearInterval(timer);
+    };
+  });
+
+  // Keep selected draw visible inside the draw list container without scrolling outer page
+  $effect(() => {
+    const idx = selectedIdx;
+    const list = drawListEl;
+    if (!list || draws.length === 0) return;
+    tick().then(() => {
+      const row = list.querySelector(`[data-draw-idx="${idx}"]`) as HTMLElement | null;
+      if (!row) return;
+      const rowTop = row.offsetTop;
+      const rowBottom = rowTop + row.offsetHeight;
+      const viewTop = list.scrollTop;
+      const viewBottom = viewTop + list.clientHeight;
+      if (rowTop < viewTop) {
+        list.scrollTop = rowTop;
+      } else if (rowBottom > viewBottom) {
+        list.scrollTop = rowBottom - list.clientHeight;
+      }
+    });
+  });
+
+  // Keyboard navigation (ArrowLeft / ArrowRight for draws, Shift+Left / Shift+Right for stages)
+  $effect(() => {
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (activeViewerToken !== viewerToken || !data || draws.length === 0) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const target = e.target as HTMLElement | null;
+      if (target) {
+        const tag = target.tagName;
+        const inputType = tag === 'INPUT' ? (target as HTMLInputElement).type : '';
+        if (
+          tag === 'TEXTAREA' ||
+          tag === 'SELECT' ||
+          target.isContentEditable ||
+          (tag === 'INPUT' && inputType !== 'range')
+        ) {
+          return;
+        }
+        // Only intercept plain range-input arrows if focus is inside this viewer
+        if (tag === 'INPUT' && inputType === 'range' && !rootEl?.contains(target)) {
+          return;
+        }
+      }
+      e.preventDefault();
+      if (e.shiftKey) {
+        stepStage(e.key === 'ArrowRight' ? 1 : -1);
+      } else {
+        stepDraw(e.key === 'ArrowRight' ? 1 : -1);
+      }
+    };
+    window.addEventListener('keydown', handleKeydown);
+    return () => {
+      window.removeEventListener('keydown', handleKeydown);
+    };
+  });
+
+  function claimActive() {
+    activeViewerToken = viewerToken;
+  }
+
+  function selectDraw(idx: number) {
+    claimActive();
+    playing = false;
+    if (draws.length === 0) return;
+    const clamped = Math.max(0, Math.min(idx, draws.length - 1));
+    selectedIdx = clamped;
+    const stId = draws[clamped].stage;
+    if (collapsedStages[stId]) {
+      collapsedStages = { ...collapsedStages, [stId]: false };
+    }
+    if (viewMode !== 'draw') {
+      viewMode = 'draw';
+    }
+  }
+
+  function stepDraw(delta: number) {
+    selectDraw(selectedIdx + delta);
+  }
+
+  function selectStage(stage: FrameStage, mode: ViewportMode = 'draw') {
+    claimActive();
+    playing = false;
+    const firstIdx = draws.findIndex((d) => d.stage === stage.id);
+    if (firstIdx >= 0) {
+      selectedIdx = firstIdx;
+    }
+    if (collapsedStages[stage.id]) {
+      collapsedStages = { ...collapsedStages, [stage.id]: false };
+    }
+    viewMode = mode;
+  }
+
+  function stepStage(delta: number) {
+    if (stages.length === 0) return;
+    const targetIdx = Math.max(0, Math.min(activeStageIdx + delta, stages.length - 1));
+    selectStage(stages[targetIdx], 'draw');
+  }
+
+  function togglePlay() {
+    claimActive();
+    if (draws.length === 0) return;
+    if (viewMode !== 'draw') {
+      viewMode = 'draw';
+    }
+    if (!playing && selectedIdx >= draws.length - 1) {
+      selectedIdx = 0;
+    }
+    playing = !playing;
+  }
+
+  function toggleStageCollapse(stageId: string) {
+    collapsedStages = { ...collapsedStages, [stageId]: !collapsedStages[stageId] };
+  }
+
+  function formatEventLabel(ev: FrameEvent): string {
+    if (ev.type === 'clear') {
+      const parts = ['clear'];
+      if (ev.flags) parts.push(ev.flags);
+      if (ev.color) parts.push(ev.color);
+      if (typeof ev.z === 'number') parts.push(`z=${ev.z}`);
+      return parts.join(' · ');
+    }
+    if (ev.type === 'viewport' && Array.isArray(ev.value)) {
+      return `viewport · [${ev.value.join(', ')}]`;
+    }
+    if (ev.value !== undefined) {
+      return `${ev.type} · ${typeof ev.value === 'string' ? ev.value : JSON.stringify(ev.value)}`;
+    }
+    return ev.type;
+  }
+
+  function matrixEntries(m: number[] | undefined): string[] {
+    if (!Array.isArray(m) || m.length === 0) return [];
+    return m.slice(0, 16).map((v) => {
+      if (Math.abs(v) < 1e-6) return '0';
+      if (Math.abs(v - Math.round(v)) < 1e-5) return String(Math.round(v));
+      return v.toFixed(3);
+    });
+  }
+
+  function stageDrawCount(stage: FrameStage): number {
+    return Math.max(1, stage.lastDraw - stage.firstDraw + 1);
+  }
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<section
+  class="fv-root card"
+  bind:this={rootEl}
+  aria-label="Frame dissection viewer"
+  onpointerdown={claimActive}
+  onfocusin={claimActive}
+>
+  <header class="fv-header">
+    <div class="fv-title-row">
+      <span class="badge badge-dll">Frame Dissection</span>
+      <span class="mono fv-meta-text">
+        {block.summary.width}×{block.summary.height} · {block.summary.drawCount} draws · {block.summary.stageCount} stages
+        {#if data}
+          · {data.capture.pixelFormat} · frame #{data.capture.frameIndex}
+        {/if}
+      </span>
+    </div>
+    <div class="fv-hints faint">
+      <span><kbd>←</kbd>/<kbd>→</kbd> draw</span>
+      <span><kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> stage</span>
+    </div>
+  </header>
+
+  {#if loadError}
+    <div class="card-body">
+      <div class="notice-banner">Could not load frame capture ({block.src}): {loadError}</div>
+    </div>
+  {:else if !data}
+    <div class="card-body">
+      <p class="muted" style="margin: 0;">Loading frame capture…</p>
+    </div>
+  {:else}
+    <!-- Proportional clickable stage strip -->
+    <div class="fv-stage-section">
+      <div class="fv-stage-strip" role="group" aria-label="Render stages">
+        {#each stages as st, sIdx}
+          {@const count = stageDrawCount(st)}
+          {@const active = selectedStage?.id === st.id}
+          <button
+            type="button"
+            class="fv-stage-seg"
+            class:active
+            style="flex: {count} 1 0; --stage-color: {stageColor(st.kind, sIdx)};"
+            title="{st.id}: {st.label} ({st.kind}, draws {st.firstDraw}–{st.lastDraw}, {count} draws, trigger: {st.reason})"
+            aria-pressed={active}
+            onclick={() => selectStage(st, 'draw')}
+          >
+            <span class="fv-stage-seg-id mono">{st.id}</span>
+            <span class="fv-stage-seg-label">{st.label}</span>
+          </button>
+        {/each}
+      </div>
+
+      {#if selectedStage}
+        <div class="fv-stage-info">
+          <span
+            class="fv-stage-dot"
+            style="background: {stageColor(selectedStage.kind, activeStageIdx)};"
+          ></span>
+          <span class="mono"><strong>{selectedStage.id}</strong></span>
+          <span>{selectedStage.label}</span>
+          <span class="badge badge-neutral">{selectedStage.kind}</span>
+          <span class="muted">draws {selectedStage.firstDraw}–{selectedStage.lastDraw}</span>
+          <span class="faint">({selectedStage.reason})</span>
+          {#if selectedStage.dominantCallers.length > 0}
+            <span class="fv-stage-callers">
+              {#each selectedStage.dominantCallers as caller}
+                <code class="fv-caller-pill">{caller}</code>
+              {/each}
+            </span>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    <!-- Timeline scrubber & transport controls -->
+    <div class="fv-scrubber-bar">
+      <div class="fv-transport">
+        <button
+          type="button"
+          class="btn fv-btn-sm"
+          disabled={activeStageIdx <= 0}
+          onclick={() => stepStage(-1)}
+          title="Previous stage (Shift+Left)"
+          aria-label="Previous stage"
+        >
+          ⏮ Stage
+        </button>
+        <button
+          type="button"
+          class="btn fv-btn-sm"
+          disabled={selectedIdx <= 0}
+          onclick={() => stepDraw(-1)}
+          title="Previous draw (Left Arrow)"
+          aria-label="Previous draw"
+        >
+          ◀
+        </button>
+        <button
+          type="button"
+          class="btn fv-btn-sm"
+          class:active={playing}
+          disabled={draws.length === 0}
+          onclick={togglePlay}
+          title={playing ? 'Pause playback' : 'Play through draws'}
+          aria-label={playing ? 'Pause playback' : 'Play through draws'}
+        >
+          {playing ? '⏸ Pause' : '▶ Play'}
+        </button>
+        <button
+          type="button"
+          class="btn fv-btn-sm"
+          disabled={selectedIdx >= draws.length - 1}
+          onclick={() => stepDraw(1)}
+          title="Next draw (Right Arrow)"
+          aria-label="Next draw"
+        >
+          ▶
+        </button>
+        <button
+          type="button"
+          class="btn fv-btn-sm"
+          disabled={activeStageIdx >= stages.length - 1}
+          onclick={() => stepStage(1)}
+          title="Next stage (Shift+Right)"
+          aria-label="Next stage"
+        >
+          Stage ⏭
+        </button>
+      </div>
+
+      <div class="fv-range-wrap">
+        <input
+          type="range"
+          class="fv-range"
+          min={0}
+          max={Math.max(0, draws.length - 1)}
+          value={selectedIdx}
+          disabled={draws.length === 0}
+          aria-label="Draw timeline scrubber"
+          oninput={(e) => {
+            const val = Number((e.currentTarget as HTMLInputElement).value);
+            selectDraw(val);
+          }}
+        />
+      </div>
+
+      <div class="fv-draw-counter mono">
+        {#if selectedDraw}
+          Draw {selectedDraw.n} / {data.capture.drawCount}
+        {:else}
+          0 draws
+        {/if}
+      </div>
+    </div>
+
+    <!-- Main 2-column RenderDoc workspace -->
+    <div class="fv-workspace">
+      <div class="fv-left-col">
+        <!-- Viewport toolbar -->
+        <div class="fv-view-toolbar">
+          <div class="fv-mode-pills" role="group" aria-label="Viewport source">
+            <button
+              type="button"
+              class="btn fv-btn-sm"
+              class:active={viewMode === 'draw'}
+              disabled={!selectedDraw}
+              onclick={() => { playing = false; viewMode = 'draw'; }}
+            >
+              Draw {selectedDraw ? `#${selectedDraw.n}` : ''}
+            </button>
+            <button
+              type="button"
+              class="btn fv-btn-sm"
+              class:active={viewMode === 'stage'}
+              disabled={!selectedStage}
+              onclick={() => { playing = false; viewMode = 'stage'; }}
+              title="Show full-resolution image at the end of the current stage"
+            >
+              Stage {selectedStage?.id ?? ''} full-res
+            </button>
+            <button
+              type="button"
+              class="btn fv-btn-sm"
+              class:active={viewMode === 'final'}
+              onclick={() => { playing = false; viewMode = 'final'; }}
+              title="Show full-resolution final frame"
+            >
+              Final frame
+            </button>
+            {#if data.capture.assemblyVideo}
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={viewMode === 'video'}
+                onclick={() => {
+                  playing = false;
+                  viewMode = viewMode === 'video' ? 'draw' : 'video';
+                }}
+              >
+                {viewMode === 'video' ? 'Exit assembly' : 'Watch assembly'}
+              </button>
+            {/if}
+          </div>
+
+          {#if viewMode === 'draw'}
+            <div class="fv-overlay-toggles">
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={showMask}
+                onclick={() => { showMask = !showMask; }}
+                aria-pressed={showMask}
+                title="Toggle changed-pixel mask overlay"
+              >
+                Mask
+              </button>
+              <button
+                type="button"
+                class="btn fv-btn-sm"
+                class:active={showBbox}
+                disabled={!selectedDraw?.bbox}
+                onclick={() => { showBbox = !showBbox; }}
+                aria-pressed={showBbox}
+                title="Toggle changed-pixel bounding box"
+              >
+                BBox
+              </button>
+            </div>
+          {/if}
+        </div>
+
+        <!-- Viewport display -->
+        <div class="fv-viewport">
+          {#if viewMode === 'video' && data.capture.assemblyVideo}
+            <video
+              class="fv-video"
+              src={bundleAssetUrl(data.capture.assemblyVideo)}
+              controls
+              loop
+              muted
+              playsinline
+              autoplay
+              aria-label="Frame assembly video"
+            ></video>
+          {:else}
+            <div
+              class="fv-media-box"
+              style="max-width: {viewportBoxMaxWidth}px; aspect-ratio: {aspectRatioCss};"
+            >
+              <img class="fv-main-img" src={mainImageUrl} alt={mainImageAlt} />
+              {#if viewMode === 'draw' && showMask}
+                <canvas
+                  class="fv-mask-canvas"
+                  bind:this={maskCanvasEl}
+                  aria-hidden="true"
+                ></canvas>
+              {/if}
+              {#if viewMode === 'draw' && showBbox && selectedDraw?.bbox}
+                {@const [x0, y0, x1, y1] = selectedDraw.bbox}
+                {@const bx = Math.max(0, Math.min(1, x0))}
+                {@const by = Math.max(0, Math.min(1, y0))}
+                {@const bw = Math.max(0, Math.min(1, x1) - bx)}
+                {@const bh = Math.max(0, Math.min(1, y1) - by)}
+                <div
+                  class="fv-bbox"
+                  style="left: {bx * 100}%; top: {by * 100}%; width: {bw * 100}%; height: {bh * 100}%;"
+                  aria-hidden="true"
+                ></div>
+              {/if}
+            </div>
+          {/if}
+        </div>
+
+        <!-- Viewport status line -->
+        <div class="fv-viewport-status mono">
+          {#if viewMode === 'video'}
+            <span>Assembly video ({data.capture.assemblyVideo})</span>
+          {:else if viewMode === 'final'}
+            <span>Full frame · {data.capture.width}×{data.capture.height} · {data.capture.final}</span>
+          {:else if viewMode === 'stage' && selectedStage}
+            <span>Stage {selectedStage.id} end · {data.capture.width}×{data.capture.height} · {selectedStage.image}</span>
+          {:else if selectedDraw}
+            <span>
+              Draw #{selectedDraw.n} · {selectedDraw.changedPixels.toLocaleString()} changed px
+              {#if selectedDraw.changedPixels === 0}
+                <span class="fv-zero-tag">(0 px visible)</span>
+              {/if}
+              {#if selectedDraw.bbox}
+                · bbox [{selectedDraw.bbox.map((v) => v.toFixed(2)).join(', ')}]
+              {/if}
+            </span>
+          {/if}
+        </div>
+
+        <!-- Grouped draw call list -->
+        <div class="fv-draw-list-wrap">
+          <div class="fv-panel-title">
+            <span>Draw Calls ({draws.length})</span>
+            <span class="faint mono">Click a draw to inspect</span>
+          </div>
+          <div class="fv-draw-list" bind:this={drawListEl} role="listbox" aria-label="Grouped draw calls">
+            {#if eventsByAfterDraw.has(0)}
+              {#each eventsByAfterDraw.get(0) ?? [] as ev}
+                <div class="fv-event-row mono">{formatEventLabel(ev)}</div>
+              {/each}
+            {/if}
+
+            {#each groupedStages as grp, gIdx}
+              {@const collapsed = Boolean(collapsedStages[grp.stage.id])}
+              <div class="fv-stage-group">
+                <div class="fv-stage-group-hdr">
+                  <button
+                    type="button"
+                    class="fv-group-toggle"
+                    onclick={() => toggleStageCollapse(grp.stage.id)}
+                    aria-expanded={!collapsed}
+                  >
+                    <span class="fv-caret">{collapsed ? '▸' : '▾'}</span>
+                    <span
+                      class="fv-stage-dot"
+                      style="background: {stageColor(grp.stage.kind, gIdx)};"
+                    ></span>
+                    <span class="mono"><strong>{grp.stage.id}</strong></span>
+                    <span class="fv-group-label">{grp.stage.label}</span>
+                    <span class="badge badge-neutral">{grp.items.length}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="fv-group-img-btn"
+                    onclick={() => selectStage(grp.stage, 'stage')}
+                    title="View full-resolution stage {grp.stage.id} image"
+                  >
+                    Stage img
+                  </button>
+                </div>
+
+                {#if !collapsed}
+                  {#each grp.items as { draw, index }}
+                    {@const isSelected = index === selectedIdx}
+                    {@const zeroChanged = draw.changedPixels === 0}
+                    <button
+                      type="button"
+                      class="fv-draw-row"
+                      class:selected={isSelected}
+                      class:dimmed={zeroChanged}
+                      data-draw-idx={index}
+                      role="option"
+                      aria-selected={isSelected}
+                      onclick={() => selectDraw(index)}
+                    >
+                      <span class="fv-dr-n mono">#{draw.n}</span>
+                      <span class="fv-dr-api mono" title={draw.api}>{draw.api}</span>
+                      <span class="fv-dr-prim mono">{draw.prim} ×{draw.primCount}</span>
+                      <span class="fv-dr-px mono">
+                        {draw.changedPixels.toLocaleString()} px
+                      </span>
+                    </button>
+
+                    {#if eventsByAfterDraw.has(draw.n)}
+                      {#each eventsByAfterDraw.get(draw.n) ?? [] as ev}
+                        <div class="fv-event-row mono">{formatEventLabel(ev)}</div>
+                      {/each}
+                    {/if}
+                  {/each}
+                {/if}
+              </div>
+            {/each}
+          </div>
+        </div>
+      </div>
+
+      <!-- Side inspector panel -->
+      <aside class="fv-inspector" aria-label="Selected draw inspector">
+        {#if !selectedDraw}
+          <div class="fv-insp-empty muted">No draw selected.</div>
+        {:else}
+          <div class="fv-insp-block">
+            <div class="fv-insp-hdr">
+              <strong>Draw #{selectedDraw.n}</strong>
+              <span class="badge badge-neutral mono">{selectedDraw.stage}</span>
+            </div>
+            <dl class="fv-kv-grid mono">
+              <dt>API</dt>
+              <dd>{selectedDraw.api}</dd>
+              <dt>Primitive</dt>
+              <dd>{selectedDraw.prim} ({selectedDraw.primCount})</dd>
+              <dt>Vertices / Indices</dt>
+              <dd>{selectedDraw.vertexCount ?? '—'} / {selectedDraw.indexCount ?? '—'}</dd>
+              <dt>FVF</dt>
+              <dd>{selectedDraw.fvf ?? '—'}</dd>
+              <dt>Changed pixels</dt>
+              <dd>{selectedDraw.changedPixels.toLocaleString()}</dd>
+              <dt>Viewport</dt>
+              <dd>
+                {#if selectedDraw.viewport && selectedDraw.viewport.length >= 6}
+                  {selectedDraw.viewport[0]}, {selectedDraw.viewport[1]} · {selectedDraw.viewport[2]}×{selectedDraw.viewport[3]} · z [{selectedDraw.viewport[4]}, {selectedDraw.viewport[5]}]
+                {:else if selectedDraw.viewport}
+                  [{selectedDraw.viewport.join(', ')}]
+                {:else}
+                  —
+                {/if}
+              </dd>
+            </dl>
+          </div>
+
+          <div class="fv-insp-block">
+            <div class="fv-insp-hdr">
+              <strong>Pipeline State</strong>
+              <span class="faint mono">
+                {deltaCount > 0 ? `${deltaCount} changed` : 'no delta'} · {mergedStateRows.length} keys
+              </span>
+            </div>
+            {#if mergedStateRows.length === 0}
+              <div class="muted fv-empty-note">No recorded render state.</div>
+            {:else}
+              <div class="fv-state-scroll">
+                <table class="fv-state-table mono">
+                  <tbody>
+                    {#each mergedStateRows as row}
+                      <tr class:fv-state-delta={row.changed}>
+                        <td class="fv-st-key">
+                          {#if row.changed}
+                            <span class="fv-delta-dot" title="Changed since previous draw">Δ</span>
+                          {/if}
+                          {row.key}
+                        </td>
+                        <td class="fv-st-val">{row.value}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {/if}
+          </div>
+
+          <div class="fv-insp-block">
+            <div class="fv-insp-hdr">
+              <strong>Bound Textures ({selectedDraw.textures.length})</strong>
+            </div>
+            {#if selectedDraw.textures.length === 0}
+              <div class="muted fv-empty-note">None bound</div>
+            {:else}
+              <ul class="fv-tex-list mono">
+                {#each selectedDraw.textures as tex}
+                  <li>
+                    <span class="badge badge-neutral">S{tex.stage}</span>
+                    <span class="fv-tex-name" title={tex.name ?? tex.handle}>
+                      {tex.name ?? tex.handle}
+                    </span>
+                    <span class="faint">{tex.width}×{tex.height} {tex.format}</span>
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </div>
+
+          <details class="fv-insp-block fv-details">
+            <summary class="fv-insp-hdr fv-details-summary">
+              <strong>Matrices</strong>
+              <span class="faint mono">
+                W:{selectedDraw.transforms.world ?? '—'} V:{selectedDraw.transforms.view ?? '—'} P:{selectedDraw.transforms.projection ?? '—'}
+              </span>
+            </summary>
+            <div class="fv-matrices-body">
+              {#each [['World', selectedDraw.transforms.world], ['View', selectedDraw.transforms.view], ['Projection', selectedDraw.transforms.projection]] as [label, matIdx]}
+                <div class="fv-mat-card">
+                  <div class="fv-mat-title mono">
+                    {label} {matIdx !== null ? `(#${matIdx})` : '(unset)'}
+                  </div>
+                  {#if typeof matIdx === 'number' && data.matrices[matIdx]}
+                    <div class="fv-mat-grid mono">
+                      {#each matrixEntries(data.matrices[matIdx]) as cell}
+                        <span>{cell}</span>
+                      {/each}
+                    </div>
+                  {/if}
+                </div>
+              {/each}
+            </div>
+          </details>
+
+          <div class="fv-insp-block">
+            <div class="fv-insp-hdr">
+              <strong>Call Stack ({selectedDraw.stack.length})</strong>
+              <span class="faint">innermost first</span>
+            </div>
+            {#if selectedDraw.stack.length === 0}
+              <div class="muted fv-empty-note">No caller frames captured.</div>
+            {:else}
+              <ol class="fv-stack-list">
+                {#each selectedDraw.stack as frame, sIdx}
+                  <li class="fv-stack-item">
+                    <div class="fv-stack-top">
+                      <span class="fv-stack-idx mono faint">{sIdx}</span>
+                      <span class="badge badge-neutral mono">{frame.module}</span>
+                      {#if frame.symbolId}
+                        <a class="fv-stack-fn mono" href={symbolHref(frame.symbolId)}>
+                          {frame.function}
+                        </a>
+                      {:else if frame.file}
+                        <a class="fv-stack-fn mono" href={fileHref(frame.file, frame.line ?? undefined)}>
+                          {frame.function}
+                        </a>
+                      {:else}
+                        <span class="fv-stack-fn mono">{frame.function}</span>
+                      {/if}
+                    </div>
+                    {#if frame.file}
+                      <a
+                        class="fv-stack-file mono"
+                        href={fileHref(frame.file, frame.line ?? undefined)}
+                      >
+                        {frame.file}{frame.line !== null ? `:${frame.line}` : ''}
+                      </a>
+                    {/if}
+                  </li>
+                {/each}
+              </ol>
+            {/if}
+          </div>
+        {/if}
+      </aside>
+    </div>
+  {/if}
+
+  {#if block.caption || block.recipe}
+    <footer class="fv-footer">
+      {#if block.caption}
+        <div class="fv-caption">{block.caption}</div>
+      {/if}
+      {#if block.recipe}
+        <div class="fv-recipe mono faint">
+          Capture recipe:
+          {#if block.recipe.startsWith('src/')}
+            <a href={fileHref(block.recipe)}>{block.recipe}</a>
+          {:else}
+            <code>{block.recipe}</code>
+          {/if}
+        </div>
+      {/if}
+    </footer>
+  {/if}
+</section>
+
+<style>
+  .fv-root {
+    margin: 1.25rem 0;
+    overflow: hidden;
+  }
+  .fv-header {
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .fv-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .fv-meta-text {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+  .fv-hints {
+    display: flex;
+    gap: 0.65rem;
+    font-size: 0.74rem;
+  }
+  .fv-hints kbd {
+    padding: 0.05rem 0.3rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 3px;
+    background: var(--bg-elev);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.7rem;
+  }
+
+  .fv-stage-section {
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .fv-stage-strip {
+    display: flex;
+    width: 100%;
+    gap: 2px;
+    align-items: stretch;
+  }
+  .fv-stage-seg {
+    min-width: 28px;
+    padding: 0.35rem 0.45rem;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--stage-color) 20%, var(--bg-muted));
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    overflow: hidden;
+    font-size: 0.76rem;
+    text-align: left;
+    border-bottom: 3px solid var(--stage-color);
+  }
+  .fv-stage-seg:hover {
+    background: color-mix(in srgb, var(--stage-color) 32%, var(--bg-muted));
+  }
+  .fv-stage-seg.active {
+    background: color-mix(in srgb, var(--stage-color) 35%, var(--bg-elev));
+    border-color: var(--stage-color);
+    box-shadow: 0 0 0 1px var(--stage-color);
+  }
+  .fv-stage-seg-id {
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .fv-stage-seg-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text-muted);
+  }
+  .fv-stage-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.8rem;
+  }
+  .fv-stage-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .fv-stage-callers {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-left: auto;
+  }
+  .fv-caller-pill {
+    font-size: 0.72rem;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+    background: var(--bg-muted);
+    border: 1px solid var(--border);
+  }
+
+  .fv-scrubber-bar {
+    padding: 0.55rem 0.9rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+  }
+  .fv-transport {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  .fv-btn-sm {
+    padding: 0.24rem 0.52rem;
+    font-size: 0.76rem;
+  }
+  .fv-btn-sm:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .fv-range-wrap {
+    flex: 1;
+    min-width: 160px;
+    display: flex;
+    align-items: center;
+  }
+  .fv-range {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .fv-draw-counter {
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 105px;
+    text-align: right;
+  }
+
+  .fv-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(320px, 1fr);
+    align-items: stretch;
+  }
+  .fv-left-col {
+    min-width: 0;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .fv-view-toolbar {
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.45rem;
+  }
+  .fv-mode-pills,
+  .fv-overlay-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .fv-viewport {
+    background: var(--graph-bg);
+    padding: 0.65rem;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+  }
+  .fv-media-box {
+    position: relative;
+    width: 100%;
+    background: #050811;
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .fv-main-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .fv-video {
+    width: 100%;
+    max-height: 460px;
+    border-radius: 4px;
+    background: #000;
+    display: block;
+  }
+  .fv-mask-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .fv-bbox {
+    position: absolute;
+    border: 2px solid var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5);
+    pointer-events: none;
+  }
+
+  .fv-viewport-status {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    background: var(--bg-muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .fv-zero-tag {
+    color: var(--warn-text);
+  }
+
+  .fv-draw-list-wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 220px;
+    flex: 1;
+  }
+  .fv-panel-title {
+    padding: 0.45rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .fv-draw-list {
+    max-height: 300px;
+    overflow-y: auto;
+    position: relative;
+  }
+  .fv-stage-group-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--bg-muted);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .fv-group-toggle {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    padding: 0.35rem 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+    font-size: 0.78rem;
+    text-align: left;
+  }
+  .fv-group-toggle:hover {
+    background: var(--accent-soft);
+  }
+  .fv-caret {
+    width: 0.85rem;
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+  .fv-group-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fv-group-img-btn {
+    border: none;
+    border-left: 1px solid var(--border);
+    background: transparent;
+    color: var(--accent-text);
+    padding: 0.35rem 0.55rem;
+    font-size: 0.72rem;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .fv-group-img-btn:hover {
+    background: var(--accent-soft);
+  }
+
+  .fv-draw-row {
+    width: 100%;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    padding: 0.3rem 0.65rem 0.3rem 1.4rem;
+    display: grid;
+    grid-template-columns: 3.1rem minmax(0, 1.3fr) minmax(0, 1.2fr) 5.2rem;
+    gap: 0.45rem;
+    align-items: center;
+    font-size: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+  }
+  .fv-draw-row:hover {
+    background: var(--bg-muted);
+  }
+  .fv-draw-row.selected {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .fv-draw-row.dimmed {
+    opacity: 0.52;
+  }
+  .fv-draw-row.dimmed.selected {
+    opacity: 0.88;
+  }
+  .fv-dr-api,
+  .fv-dr-prim {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fv-dr-px {
+    text-align: right;
+  }
+  .fv-event-row {
+    padding: 0.22rem 0.65rem 0.22rem 1.4rem;
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .fv-inspector {
+    min-width: 0;
+    max-height: 820px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .fv-insp-empty {
+    padding: 1rem;
+  }
+  .fv-insp-block {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .fv-insp-block:last-child {
+    border-bottom: none;
+  }
+  .fv-insp-hdr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.8rem;
+  }
+  .fv-kv-grid {
+    margin: 0;
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: 0.2rem 0.5rem;
+    font-size: 0.75rem;
+  }
+  .fv-kv-grid dt {
+    color: var(--text-faint);
+  }
+  .fv-kv-grid dd {
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .fv-state-scroll {
+    max-height: 210px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .fv-state-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.74rem;
+  }
+  .fv-state-table td {
+    padding: 0.22rem 0.45rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .fv-state-table tr:last-child td {
+    border-bottom: none;
+  }
+  .fv-state-delta td {
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .fv-delta-dot {
+    display: inline-block;
+    margin-right: 0.25rem;
+    font-weight: 700;
+  }
+  .fv-st-val {
+    text-align: right;
+    word-break: break-all;
+  }
+
+  .fv-empty-note {
+    font-size: 0.76rem;
+  }
+  .fv-tex-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.74rem;
+  }
+  .fv-tex-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .fv-tex-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+
+  .fv-details-summary {
+    cursor: pointer;
+    margin-bottom: 0;
+  }
+  .fv-details[open] .fv-details-summary {
+    margin-bottom: 0.45rem;
+  }
+  .fv-matrices-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .fv-mat-card {
+    background: var(--bg-muted);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0.4rem 0.5rem;
+  }
+  .fv-mat-title {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    margin-bottom: 0.25rem;
+  }
+  .fv-mat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.15rem 0.35rem;
+    font-size: 0.7rem;
+    text-align: right;
+  }
+
+  .fv-stack-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.38rem;
+  }
+  .fv-stack-item {
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .fv-stack-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+  }
+  .fv-stack-idx {
+    min-width: 1rem;
+  }
+  .fv-stack-fn {
+    word-break: break-word;
+    font-weight: 600;
+  }
+  .fv-stack-file {
+    font-size: 0.7rem;
+    padding-left: 1.35rem;
+    word-break: break-all;
+  }
+
+  .fv-footer {
+    padding: 0.55rem 0.9rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+  }
+  .fv-caption {
+    color: var(--text);
+  }
+  .fv-recipe {
+    font-size: 0.76rem;
+    margin-left: auto;
+  }
+  .fv-recipe code {
+    padding: 0.08rem 0.3rem;
+    border-radius: 4px;
+    background: var(--bg-elev);
+  }
+
+  @media (max-width: 1000px) {
+    .fv-workspace {
+      grid-template-columns: 1fr;
+    }
+    .fv-left-col {
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .fv-inspector {
+      max-height: none;
+    }
+  }
+</style>

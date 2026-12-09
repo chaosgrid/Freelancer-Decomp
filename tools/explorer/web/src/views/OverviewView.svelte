@@ -1,5 +1,6 @@
 <script lang="ts">
   import ModuleGraph from '../components/ModuleGraph.svelte';
+  import logoMarkUrl from '../assets/logo-mark.png';
   import { loadModuleDetail } from '../lib/data';
   import { moduleHref, navigate, symbolHref } from '../lib/router';
   import type { ModuleDetail, OverviewData, OverviewModule, ProcessInfo } from '../lib/types';
@@ -123,11 +124,14 @@
 <div class="overview-page">
   <section class="hero card">
     <div class="hero-main">
-      <div>
-        <h1>Freelancer Architecture Overview</h1>
-        <p class="muted">
-          Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
-        </p>
+      <div class="hero-intro">
+        <img class="hero-emblem" src={logoMarkUrl} alt="" width="52" height="52" />
+        <div>
+          <h1>Freelancer Architecture Overview</h1>
+          <p class="muted">
+            Interactive map of the 32-bit C++ reimplementation: processes, binaries, subsystems, files, symbols, INI data keys, and retail addresses.
+          </p>
+        </div>
       </div>
       <div class="stat-strip">
         <div class="stat">
@@ -435,6 +439,18 @@
     align-items: flex-start;
     gap: 1rem;
     flex-wrap: wrap;
+  }
+  .hero-intro {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .hero-emblem {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    display: block;
+    flex-shrink: 0;
   }
   h1 {
     margin: 0 0 0.25rem;

@@ -1,5 +1,6 @@
 import type {
   FileDetail,
+  FrameCaptureData,
   IniIndex,
   ModuleDetail,
   OverviewData,
@@ -131,4 +132,13 @@ export function loadGuidesIndex(): Promise<GuideIndex> {
 
 export function loadGuideDetail(slug: string): Promise<GuideDetail> {
   return fetchJson<GuideDetail>(`guides/${encodeURIComponent(slug)}.json`);
+}
+
+export function loadFrameCapture(src: string): Promise<FrameCaptureData> {
+  const encoded = src
+    .split('/')
+    .filter((seg) => seg.length > 0)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+  return fetchJson<FrameCaptureData>(`guides/${encoded}`);
 }

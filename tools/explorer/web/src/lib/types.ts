@@ -413,11 +413,117 @@ export interface GuideMediaBlock {
   symbols: GuideMediaSymbol[];
 }
 
+export interface GuideFrameSummary {
+  drawCount: number;
+  stageCount: number;
+  width: number;
+  height: number;
+}
+
+export interface GuideFrameBlock {
+  type: 'frame';
+  src: string;
+  caption?: string;
+  recipe?: string;
+  initialStage?: string;
+  summary: GuideFrameSummary;
+}
+
+export interface FrameCaptureMeta {
+  scenario: string;
+  frameIndex: number;
+  width: number;
+  height: number;
+  thumbWidth: number;
+  thumbHeight: number;
+  pixelFormat: string;
+  final: string;
+  assemblyVideo: string | null;
+  drawCount: number;
+  stageCount: number;
+}
+
+export interface FrameStage {
+  id: string;
+  index: number;
+  label: string;
+  kind: string;
+  reason: string;
+  firstDraw: number;
+  lastDraw: number;
+  image: string;
+  dominantCallers: string[];
+}
+
+export interface FrameTextureBinding {
+  stage: number;
+  handle: string;
+  width: number;
+  height: number;
+  format: string;
+  name: string | null;
+}
+
+export interface FrameTransforms {
+  world: number | null;
+  view: number | null;
+  projection: number | null;
+}
+
+export interface FrameStackEntry {
+  module: string;
+  function: string;
+  file: string | null;
+  line: number | null;
+  symbolId: string | null;
+}
+
+export interface FrameDraw {
+  n: number;
+  stage: string;
+  api: string;
+  prim: string;
+  primCount: number;
+  vertexCount: number | null;
+  indexCount: number | null;
+  fvf: string | null;
+  state: Record<string, string | number | boolean>;
+  stateDelta: Record<string, string | number | boolean>;
+  textures: FrameTextureBinding[];
+  transforms: FrameTransforms;
+  viewport: number[] | null;
+  stack: FrameStackEntry[];
+  thumb: string;
+  mask: string;
+  changedPixels: number;
+  bbox: [number, number, number, number] | null;
+}
+
+export interface FrameEvent {
+  afterDraw: number;
+  type: string;
+  flags?: string;
+  color?: string;
+  z?: number;
+  value?: unknown;
+}
+
+export interface FrameCaptureData {
+  schemaVersion: number;
+  kind: 'fl-frame-capture';
+  capture: FrameCaptureMeta;
+  stages: FrameStage[];
+  draws: FrameDraw[];
+  events: FrameEvent[];
+  matrices: number[][];
+}
+
 export type GuideBlock =
   | GuideMarkdownBlock
   | GuideExcerptBlock
   | GuideMermaidBlock
-  | GuideMediaBlock;
+  | GuideMediaBlock
+  | GuideFrameBlock;
 
 export interface GuideDetail {
   schemaVersion: number;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { marked } from 'marked';
+  import FrameViewer from '../components/FrameViewer.svelte';
   import MermaidDiagram from '../components/MermaidDiagram.svelte';
   import { loadGuideDetail } from '../lib/data';
   import { highlightCppLines } from '../lib/highlight';
@@ -19,6 +20,7 @@
   let excerptHtml = $state<Record<number, string[]>>({});
   let error = $state<string | null>(null);
   let lightbox = $state<{ src: string; alt: string; caption?: string } | null>(null);
+  let hasFrameBlock = $derived(guide?.blocks.some((b) => b.type === 'frame') ?? false);
 
   $effect(() => {
     guide = null;
@@ -84,7 +86,7 @@
 {:else if !guide}
   <p class="muted">Loading guide…</p>
 {:else}
-  <article class="guide-article card">
+  <article class="guide-article card" class:has-frame={hasFrameBlock}>
     <div class="card-body">
       {#if guide.pipelineTest}
         <div class="notice-banner">
@@ -216,6 +218,8 @@
                 </figcaption>
               {/if}
             </figure>
+          {:else if blk.type === 'frame'}
+            <FrameViewer block={blk} {theme} />
           {/if}
         {/each}
       </div>
@@ -257,6 +261,12 @@
   .guide-article {
     max-width: 980px;
     margin: 0 auto;
+  }
+  .guide-article.has-frame {
+    max-width: 1280px;
+  }
+  .guide-article.has-frame .md-prose {
+    max-width: 920px;
   }
   .sym-bar {
     display: flex;
