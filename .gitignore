@@ -84,3 +84,9 @@ tools/explorer/web/node_modules/
 tools/explorer/web/dist/
 tools/explorer/web/public/data/
 tools/explorer/**/__pycache__/
+
+# In-game probe harnesses: isolated staging, compiled binaries, and temp outputs
+tools/harnesses/.staging/
+tools/harnesses/**/build/
+tools/harnesses/**/__pycache__/
+tools/harnesses/fl_probe/.out/

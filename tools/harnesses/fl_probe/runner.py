@@ -1,0 +1,580 @@
+"""Build, stage, execute, and verify fl_probe scenarios against Freelancer."""
+
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+
+PACKAGE_DIR = Path(__file__).resolve().parent
+HARNESSES_DIR = PACKAGE_DIR.parent
+REPO_ROOT = HARNESSES_DIR.parent.parent
+STAGING_DIR = HARNESSES_DIR / ".staging"
+BUILD_DIR = PACKAGE_DIR / "build"
+DEFAULT_OUT_ROOT = PACKAGE_DIR / ".out"
+
+
+def find_vswhere() -> Path | None:
+    candidates = []
+    for env_var in ("ProgramFiles(x86)", "ProgramFiles"):
+        base = os.environ.get(env_var)
+        if base:
+            candidates.append(Path(base) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe")
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def find_vcvars32() -> Path:
+    vswhere = find_vswhere()
+    if vswhere is not None:
+        try:
+            res = subprocess.run(
+                [
+                    str(vswhere),
+                    "-latest",
+                    "-products",
+                    "*",
+                    "-requires",
+                    "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
+                    "-property",
+                    "installationPath",
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=10,
+            )
+            for line in res.stdout.splitlines():
+                install = Path(line.strip())
+                vc = install / "VC" / "Auxiliary" / "Build" / "vcvars32.bat"
+                if vc.is_file():
+                    return vc
+        except OSError:
+            pass
+
+    for env_var in ("ProgramFiles", "ProgramFiles(x86)"):
+        base = os.environ.get(env_var)
+        if not base:
+            continue
+        vs_root = Path(base) / "Microsoft Visual Studio"
+        if not vs_root.is_dir():
+            continue
+        for year_or_ver in ("18", "2022", "2019"):
+            for edition in ("Community", "Professional", "Enterprise", "BuildTools"):
+                vc = vs_root / year_or_ver / edition / "VC" / "Auxiliary" / "Build" / "vcvars32.bat"
+                if vc.is_file():
+                    return vc
+
+    raise FileNotFoundError(
+        "Unable to locate vcvars32.bat via vswhere.exe or standard Visual Studio install paths."
+    )
+
+
+def get_user_freelancer_dir() -> Path:
+    # CSIDL_PERSONAL = 5 (matches GetUserDataPath in Common.dll)
+    buf = ctypes.create_unicode_buffer(260)
+    hr = ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, buf)
+    if hr != 0 or not buf.value:
+        raise RuntimeError(f"SHGetFolderPathW(CSIDL_PERSONAL) failed with HRESULT={hr:#x}")
+    return Path(buf.value) / "My Games" / "Freelancer"
+
+
+def build_probe(force: bool = False) -> Path:
+    cpp_path = PACKAGE_DIR / "fl_probe.cpp"
+    if not cpp_path.is_file():
+        raise FileNotFoundError(f"Missing probe source: {cpp_path}")
+
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    dll_path = BUILD_DIR / "fl_probe.dll"
+    obj_path = BUILD_DIR / "fl_probe.obj"
+    pdb_path = BUILD_DIR / "fl_probe.pdb"
+    lib_path = BUILD_DIR / "fl_probe.lib"
+
+    if not force and dll_path.is_file() and dll_path.stat().st_mtime >= cpp_path.stat().st_mtime:
+        return dll_path
+
+    vcvars = find_vcvars32()
+    build_cmd = BUILD_DIR / "_build.cmd"
+    build_cmd.write_text(
+        "@echo off\r\n"
+        f'call "{vcvars}" >nul || exit /b 1\r\n'
+        "cl /nologo /LD /std:c++17 /arch:IA32 /fp:precise /MD /O2 /W4 "
+        "/DWIN32 /D_CRT_SECURE_NO_WARNINGS /D_ITERATOR_DEBUG_LEVEL=1 /EHsc "
+        f'/Fo"{obj_path}" /Fd"{pdb_path}" "{cpp_path}" '
+        f'/Fe"{dll_path}" /link /IMPLIB:"{lib_path}"\r\n',
+        encoding="ascii",
+    )
+    res = subprocess.run(
+        ["cmd.exe", "/d", "/c", str(build_cmd)],
+        cwd=str(BUILD_DIR),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=120,
+    )
+    if res.returncode != 0 or not dll_path.is_file():
+        raise RuntimeError(
+            f"Building fl_probe.dll failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}"
+        )
+    return dll_path
+
+
+def parse_scenario(scenario_path: Path) -> dict[str, Any]:
+    probe_meta: dict[str, str] = {}
+    steps: list[tuple[int, dict[str, str]]] = []
+    cur_section = ""
+    cur_step: dict[str, str] | None = None
+
+    raw = scenario_path.read_text(encoding="utf-8")
+    for raw_line in raw.splitlines():
+        line = raw_line.split(";", 1)[0].strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("[") and line.endswith("]"):
+            cur_section = line[1:-1].strip().lower()
+            cur_step = None
+            if cur_section.startswith("step_"):
+                idx_str = cur_section[5:]
+                if idx_str.isdigit():
+                    cur_step = {"_section": cur_section}
+                    steps.append((int(idx_str), cur_step))
+            continue
+        if "=" not in line:
+            continue
+        key, val = (p.strip() for p in line.split("=", 1))
+        key_l = key.lower()
+        if cur_section == "probe":
+            probe_meta[key_l] = val
+        elif cur_step is not None:
+            cur_step[key_l] = val
+
+    steps.sort(key=lambda item: item[0])
+    ordered_steps = [st for _, st in steps]
+    if not ordered_steps:
+        raise ValueError(f"Scenario {scenario_path} defines no [step_N] entries")
+
+    return {
+        "probe": probe_meta,
+        "steps": ordered_steps,
+    }
+
+
+def ensure_data_junction(staging_data: Path, target_data: Path) -> None:
+    if not target_data.is_dir():
+        raise FileNotFoundError(f"Repo DATA directory not found: {target_data}")
+
+    if staging_data.exists():
+        # Check if already pointing to target_data
+        try:
+            if os.path.realpath(str(staging_data)).lower() == os.path.realpath(str(target_data)).lower():
+                return
+        except OSError:
+            pass
+        # Remove stale junction/directory
+        if staging_data.is_symlink() or os.path.isdir(staging_data):
+            subprocess.run(
+                ["cmd.exe", "/d", "/c", "rmdir", str(staging_data)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+    res = subprocess.run(
+        ["cmd.exe", "/d", "/c", "mklink", "/J", str(staging_data), str(target_data)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0 or not staging_data.exists():
+        raise RuntimeError(
+            f"Failed to create DATA directory junction ({staging_data} -> {target_data}): "
+            f"{res.stdout}\n{res.stderr}"
+        )
+
+
+def patch_dacom_ini(src_text: str) -> str:
+    lines = src_text.splitlines()
+    out: list[str] = []
+    cur_section = ""
+    has_probe_dll = False
+    has_lockable = False
+    last_lib_idx = -1
+
+    def flush_section_tail(sec: str) -> None:
+        nonlocal has_probe_dll, has_lockable
+        if sec == "libraries" and not has_probe_dll:
+            insert_at = last_lib_idx + 1 if last_lib_idx >= 0 else len(out)
+            out.insert(insert_at, "fl_probe.dll")
+            has_probe_dll = True
+        elif sec == "renderpipeline" and not has_lockable:
+            out.append("LOCKABLE_BACKBUFFER = true")
+            has_lockable = True
+
+    for raw_line in lines:
+        stripped = raw_line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            flush_section_tail(cur_section)
+            cur_section = stripped[1:-1].strip().lower()
+            out.append(raw_line)
+            last_lib_idx = len(out) - 1
+            continue
+
+        if cur_section == "libraries":
+            if stripped.lower() == "fl_probe.dll":
+                has_probe_dll = True
+            out.append(raw_line)
+            if stripped and not stripped.startswith(";"):
+                last_lib_idx = len(out) - 1
+            continue
+
+        if cur_section == "renderpipeline":
+            key_part = stripped.split("=", 1)[0].strip().lower() if "=" in stripped else ""
+            if key_part == "lockable_backbuffer" and not stripped.startswith(";"):
+                out.append("LOCKABLE_BACKBUFFER = true")
+                has_lockable = True
+                continue
+
+        out.append(raw_line)
+
+    flush_section_tail(cur_section)
+    return "\r\n".join(out) + "\r\n"
+
+
+def patch_freelancer_ini(src_text: str, login_char: str | None) -> str:
+    lines = src_text.splitlines()
+    out: list[str] = []
+    cur_section = ""
+    skip_login = False
+
+    for raw_line in lines:
+        stripped = raw_line.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            cur_section = stripped[1:-1].strip().lower()
+            if cur_section == "login":
+                skip_login = True
+                continue
+            skip_login = False
+            out.append(raw_line)
+            continue
+
+        if skip_login:
+            continue
+
+        if cur_section == "startup":
+            key_part = stripped.split("=", 1)[0].strip().lower() if "=" in stripped else ""
+            if key_part == "movie_file" and not stripped.startswith(";"):
+                out.append(f"; {raw_line}")
+                continue
+
+        out.append(raw_line)
+
+    out.append("")
+    out.append("[Developer]")
+    out.append("run_when_inactive = true")
+
+    if login_char:
+        out.append("")
+        out.append("[Login]")
+        out.append("name = SinglePlayer")
+        out.append(f"char = {login_char}")
+
+    return "\r\n".join(out) + "\r\n"
+
+
+def copy_if_newer(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_file():
+        src_st = src.stat()
+        dst_st = dst.stat()
+        if dst_st.st_size == src_st.st_size and int(dst_st.st_mtime) == int(src_st.st_mtime):
+            return
+    shutil.copy2(src, dst)
+
+
+def prepare_staging(probe_dll: Path, login_char: str | None) -> Path:
+    STAGING_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_data_junction(STAGING_DIR / "DATA", REPO_ROOT / "DATA")
+
+    for root_file in ("EBUEula.dll", "EULA.RTF"):
+        src = REPO_ROOT / root_file
+        if not src.is_file():
+            raise FileNotFoundError(f"Required root file missing: {src}")
+        copy_if_newer(src, STAGING_DIR / root_file)
+
+    exe_gundll = REPO_ROOT / "EXE" / "gundll.dll"
+    if exe_gundll.is_file():
+        copy_if_newer(exe_gundll, STAGING_DIR / "EXE" / "gundll.dll")
+
+    repo_bin = REPO_ROOT / "bin"
+    staging_bin = STAGING_DIR / "bin"
+    staging_bin.mkdir(parents=True, exist_ok=True)
+
+    runtime_suffixes = {".exe", ".dll"}
+    runtime_exact = {"flconfigdatabase.txt", "newplayer.fl", "mpnewcharacter.fl"}
+    for entry in repo_bin.iterdir():
+        if not entry.is_file():
+            continue
+        low = entry.name.lower()
+        if entry.suffix.lower() in runtime_suffixes or low in runtime_exact:
+            copy_if_newer(entry, staging_bin / entry.name)
+
+    shutil.copy2(probe_dll, staging_bin / "fl_probe.dll")
+
+    dacom_src = (repo_bin / "DACOM.INI").read_text(encoding="latin1")
+    (staging_bin / "DACOM.INI").write_text(patch_dacom_ini(dacom_src), encoding="latin1")
+
+    fl_ini_src = (repo_bin / "freelancer.ini").read_text(encoding="latin1")
+    (staging_bin / "freelancer.ini").write_text(
+        patch_freelancer_ini(fl_ini_src, login_char), encoding="latin1"
+    )
+
+    return staging_bin
+
+
+def verify_png_file(path: Path) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected screenshot file missing: {path}")
+    data = path.read_bytes()
+    if len(data) < 1024:
+        raise RuntimeError(f"Screenshot file suspiciously small ({len(data)} bytes): {path}")
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError(f"File is not a valid PNG signature: {path}")
+
+
+def verify_mp4_file(path: Path) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(f"Expected video file missing: {path}")
+    data = path.read_bytes()
+    if len(data) < 4096:
+        raise RuntimeError(f"Video file suspiciously small ({len(data)} bytes): {path}")
+    if len(data) < 12 or data[4:8] != b"ftyp":
+        raise RuntimeError(f"File is not a valid MP4 (missing ftyp box): {path}")
+
+
+def run_scenario(
+    scenario_path: Path,
+    out_dir: Path | None = None,
+    force_build: bool = False,
+    timeout_override: float | None = None,
+) -> dict[str, Any]:
+    scenario_path = scenario_path.resolve()
+    if not scenario_path.is_file():
+        raise FileNotFoundError(f"Scenario file not found: {scenario_path}")
+
+    parsed = parse_scenario(scenario_path)
+    probe_meta: dict[str, str] = parsed["probe"]
+    steps: list[dict[str, str]] = parsed["steps"]
+
+    if out_dir is None:
+        if "out_dir" in probe_meta and probe_meta["out_dir"]:
+            raw_out = Path(probe_meta["out_dir"])
+            out_dir = raw_out if raw_out.is_absolute() else (REPO_ROOT / raw_out)
+        else:
+            out_dir = DEFAULT_OUT_ROOT / scenario_path.stem
+    out_dir = out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    probe_dll = build_probe(force=force_build)
+
+    save_file_rel = probe_meta.get("save_file", "").strip()
+    char_name: str | None = None
+    save_src: Path | None = None
+    staged_save_name = probe_meta.get("staged_save_name", "fl_probe_pilot.fl").strip()
+    if save_file_rel:
+        cand = Path(save_file_rel)
+        save_src = cand if cand.is_absolute() else (scenario_path.parent / cand).resolve()
+        if not save_src.is_file():
+            raise FileNotFoundError(f"Scenario save_file not found: {save_src}")
+        if not staged_save_name.lower().startswith("fl_probe_") or not staged_save_name.lower().endswith(".fl"):
+            raise ValueError(
+                f"staged_save_name must start with 'fl_probe_' and end with '.fl': {staged_save_name}"
+            )
+        char_name = probe_meta.get("char_name", "fl_probe_pilot").strip()
+
+    staging_bin = prepare_staging(probe_dll, char_name)
+    freelancer_exe = staging_bin / "freelancer.exe"
+    if not freelancer_exe.is_file():
+        raise FileNotFoundError(f"Staged freelancer.exe missing: {freelancer_exe}")
+
+    log_dir = DEFAULT_OUT_ROOT / scenario_path.stem
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / f"{scenario_path.stem}.log.jsonl"
+    if log_path.exists():
+        log_path.unlink()
+
+    user_fl_dir = get_user_freelancer_dir()
+    sp_dir = user_fl_dir / "Accts" / "SinglePlayer"
+    perf_path = user_fl_dir / "PerfOptions.ini"
+    autosave_path = sp_dir / "AutoSave.fl"
+
+    perf_backup: bytes | None = perf_path.read_bytes() if perf_path.is_file() else None
+    autosave_backup: bytes | None = autosave_path.read_bytes() if autosave_path.is_file() else None
+    staged_save_path: Path | None = None
+
+    max_seconds = float(probe_meta.get("max_seconds", "35"))
+    hard_timeout = timeout_override if timeout_override is not None else min(max(max_seconds + 10.0, 20.0), 45.0)
+
+    env = os.environ.copy()
+    env["FL_PROBE_SCENARIO"] = str(scenario_path)
+    env["FL_PROBE_LOG"] = str(log_path)
+    env["FL_PROBE_OUT_DIR"] = str(out_dir)
+
+    t0 = time.monotonic()
+    returncode: int | None = None
+    timed_out = False
+
+    try:
+        if save_src is not None:
+            sp_dir.mkdir(parents=True, exist_ok=True)
+            staged_save_path = sp_dir / staged_save_name
+            shutil.copy2(save_src, staged_save_path)
+
+        proc = subprocess.Popen(
+            [str(freelancer_exe), "-w"],
+            cwd=str(staging_bin),
+            env=env,
+        )
+        try:
+            returncode = proc.wait(timeout=hard_timeout)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            proc.kill()
+            proc.wait(timeout=5)
+    finally:
+        if staged_save_path is not None and staged_save_path.exists():
+            staged_save_path.unlink()
+
+        if perf_backup is not None:
+            perf_path.parent.mkdir(parents=True, exist_ok=True)
+            perf_path.write_bytes(perf_backup)
+        elif perf_path.exists():
+            perf_path.unlink()
+
+        if autosave_backup is not None:
+            autosave_path.parent.mkdir(parents=True, exist_ok=True)
+            autosave_path.write_bytes(autosave_backup)
+
+    elapsed = time.monotonic() - t0
+
+    if timed_out:
+        raise RuntimeError(
+            f"freelancer.exe exceeded hard timeout ({hard_timeout:.1f}s) and was killed. Log: {log_path}"
+        )
+    if returncode != 0:
+        raise RuntimeError(
+            f"freelancer.exe exited with non-zero code {returncode}. Log: {log_path}"
+        )
+    if not log_path.is_file():
+        raise RuntimeError(f"Probe log was not written: {log_path}")
+
+    events: list[dict[str, Any]] = []
+    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        events.append(json.loads(line))
+
+    event_types = {ev.get("event") for ev in events}
+    if "watchdog_timeout" in event_types:
+        raise RuntimeError(f"Probe hit internal watchdog timeout. Log: {log_path}")
+    for required in ("dll_attach", "vtable_hooked", "create_buffers", "first_3d_scene_frame", "quit_requested"):
+        if required not in event_types:
+            raise RuntimeError(f"Missing expected probe event '{required}' in {log_path}")
+
+    expected_shots = [st for st in steps if st.get("action", "").lower() == "screenshot"]
+    logged_shots = [ev for ev in events if ev.get("event") == "screenshot"]
+    if len(logged_shots) != len(expected_shots):
+        raise RuntimeError(
+            f"Expected {len(expected_shots)} screenshot events, got {len(logged_shots)} in {log_path}"
+        )
+
+    for shot in logged_shots:
+        if not shot.get("ok"):
+            raise RuntimeError(f"Screenshot failed in probe log: {shot}")
+        if int(shot.get("non_black_pixels", 0)) <= 0:
+            raise RuntimeError(f"Screenshot is completely black: {shot}")
+        verify_png_file(Path(shot["path"]))
+
+    expected_videos = [st for st in steps if st.get("action", "").lower() == "video_start"]
+    logged_video_starts = [ev for ev in events if ev.get("event") == "video_start"]
+    logged_video_stops = [ev for ev in events if ev.get("event") == "video_stop"]
+    if len(logged_video_starts) != len(expected_videos):
+        raise RuntimeError(
+            f"Expected {len(expected_videos)} video_start events, got {len(logged_video_starts)} in {log_path}"
+        )
+    if len(logged_video_stops) < len(expected_videos):
+        raise RuntimeError(
+            f"Expected at least {len(expected_videos)} video_stop events, got {len(logged_video_stops)} in {log_path}"
+        )
+    for vst in logged_video_starts:
+        if not vst.get("ok"):
+            raise RuntimeError(f"video_start failed in probe log: {vst}")
+    for vsp in logged_video_stops:
+        if not vsp.get("ok"):
+            raise RuntimeError(f"video_stop failed in probe log: {vsp}")
+        if int(vsp.get("frames_written", 0)) <= 0:
+            raise RuntimeError(f"Video has zero frames written: {vsp}")
+        verify_mp4_file(Path(vsp["path"]))
+
+    if staged_save_path is not None and staged_save_path.exists():
+        raise RuntimeError(f"Staged save cleanup failed; still exists: {staged_save_path}")
+
+    return {
+        "scenario": str(scenario_path),
+        "log": str(log_path),
+        "elapsed_s": round(elapsed, 3),
+        "exit_code": returncode,
+        "screenshots": logged_shots,
+        "videos": logged_video_stops,
+        "events_count": len(events),
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.harnesses.fl_probe",
+        description="Build and run automated Freelancer in-game probe scenarios.",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_build = sub.add_parser("build", help="Compile fl_probe.dll (32-bit x86).")
+    p_build.add_argument("--force", action="store_true", help="Rebuild even if up to date.")
+
+    p_run = sub.add_parser("run", help="Stage and execute a scenario .ini against freelancer.exe -w.")
+    p_run.add_argument("scenario", type=Path, help="Path to scenario .ini file.")
+    p_run.add_argument("--out-dir", type=Path, default=None, help="Output directory for logs and screenshots.")
+    p_run.add_argument("--force-build", action="store_true", help="Force rebuild of fl_probe.dll.")
+    p_run.add_argument("--timeout", type=float, default=None, help="Hard process timeout in seconds.")
+
+    args = parser.parse_args(argv)
+
+    if args.command == "build":
+        dll = build_probe(force=args.force)
+        print(f"Built {dll}")
+        return 0
+
+    if args.command == "run":
+        summary = run_scenario(
+            scenario_path=args.scenario,
+            out_dir=args.out_dir,
+            force_build=args.force_build,
+            timeout_override=args.timeout,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
