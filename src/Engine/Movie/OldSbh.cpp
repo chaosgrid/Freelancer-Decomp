@@ -20,7 +20,7 @@ namespace
     }
 } // namespace
 
-// Image: next/prev of 06addc50 point at themselves, and the region dword is -1.
+// Sets up g_MovieOldSbhFirst once: Next and Prev point at itself, and the region is -1.
 void MovieOldSbhImage()
 {
     if (g_MovieOldSbhImageReady != 0)

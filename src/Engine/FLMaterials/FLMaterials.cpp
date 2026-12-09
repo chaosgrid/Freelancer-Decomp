@@ -42,16 +42,12 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
 // Types and helpers local to this file.
 namespace
 {
-    // The part every flmaterials component factory shares. QueryInterface (066f44c0), AddRef
-    // (066f63f0) and Release (FUN_066f4500) are one body for all 16 factory classes; each class
-    // adds only its CreateInstance.
+    // The part every flmaterials component factory shares. QueryInterface, AddRef and Release
+    // are one body for all 16 factory classes; each class adds only its CreateInstance.
     using CComponentFactory = CDacomComponentFactory;
 
-    // The fifteen material factory classes, one per material class. Each retail CreateInstance is
-    // this body with the class's constructor inlined: Backdrop 066f10c0, Cloak 066f3680,
-    // Colorize 066f4530, EngineGlow 066f5220, EnvMap 066f5980, ExclusionZone 066f6590,
-    // Glass 066f7040, HUDIcon 066f7ac0, Nomad 066f8340, PlanetWater 066f9740, Shadow 066fa280,
-    // VisibleCounter 066fac40, Wire 066faf30, Wire2 066fbbc0, HUDAnim 066ffa10.
+    // The fifteen material factory classes, one per material class. Each CreateInstance is this
+    // body with its class's material object.
     template <class MaterialType>
     class CMaterialFactory final : public CComponentFactory
     {
@@ -60,7 +56,8 @@ namespace
 
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // Validate size and name, construct the object and its controller, then Slot22.
+            // Checks size and name, constructs the object, sets up aggregation, then runs
+            // InitializeFromDescriptor.
             if (desc->Size != sizeof(AggregatedComponentDesc))
             {
                 *instance = nullptr;
@@ -94,15 +91,16 @@ namespace
         }
     };
 
-    // "FLAppearance" (factory vtable 06702b94).
+    // The factory of the "FLAppearance" component.
     class CAppearanceFactory final : public CComponentFactory
     {
     public:
         using CComponentFactory::CComponentFactory;
 
+        // desc and instance are used with no null test.
+        // Retail: 0x066fd830
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) override
         {
-            // LAB_066fd830: descriptor and result pointer are mandatory.
             if (desc->Size != sizeof(EngineComponentDesc))
             {
                 *instance = nullptr;
@@ -133,9 +131,10 @@ namespace
         return true;
     }
 
+    // Acquires the manager for the appearance factory before the material registrations.
+    // Retail: 0x066fcf30
     void RegisterAll()
     {
-        // FUN_066fcf30 captures this manager before the individual material wrappers.
         ICOManager* appearanceManager = DACOM_Acquire();
         RegisterMaterial<CNomadMaterial>(g_NameNomadMaterial);
         RegisterMaterial<CNomadMaterial>(g_NameNomadNoBendy);

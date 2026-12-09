@@ -62,8 +62,8 @@ public:
     void DestroyFromInner();
 };
 
-// QueryInterface LAB_068018e0 (*Out = 0, compare 0x17 bytes, then *Out = this and AddRef via
-// vt+4), AddRef and Release are CDacomComponentFactory's.
+// The factory of the "ILua" component; QueryInterface, AddRef and Release are
+// CDacomComponentFactory's.
 class CFLuaFactory final : public CDacomComponentFactory
 {
 public:
@@ -75,7 +75,7 @@ public:
 // Variables local to this file.
 namespace
 {
-    // PE file 0xD118 / 0xD020 — TAB-separated, 0-based i, next/nextvar, string|number only.
+    // The Lua helpers of ReadLine: tab-separated, 0-based i, string and number values only.
     char g_GetProfileLine[] =
         "function __get_profile_line (i)\tlocal n, v = nextvar(nil)\twhile n do\t\tlocal t = type(v);\t\t"
         "if (t == \"string\" or t == \"number\") then\t\t\tif i == 0 then\t\t\t\treturn n, v;\t\t\telse\t\t\t\t"
@@ -99,7 +99,8 @@ namespace
     const int FDUMP_LINE = 0x167;
 } // namespace
 
-// LAB_06801120: FDUMP is called through the import with no null test.
+// g_Fdump is called with no null test.
+// Retail: 0x06801120
 extern "C" static void LuaErrorMessage(void)
 {
     lua_Object param = lua_getparam(1);
@@ -112,7 +113,7 @@ extern "C" static void LuaErrorMessage(void)
 // Helpers local to this file.
 namespace
 {
-    // Inlined strcmp (06801970, 06801a45): no null tests.
+    // An inlined strcmp with no null tests.
     bool ExactMatch(const char* left, const char* right)
     {
         unsigned int index = 0;
@@ -126,7 +127,7 @@ namespace
         }
     }
 
-    // Inlined strlen: every retail site has a non-null string here.
+    // An inlined strlen; every caller passes a non-null string.
     int StringLength(const char* text)
     {
         return (int)(strlen(text));
@@ -169,8 +170,8 @@ namespace
         lua_pushnumber(number);
     }
 
-    // LAB_068013b0 tail. The value string is fetched only where retail
-    // fetches it: after the key copy, and never when the key alone fills the buffer.
+    // The tail of ReadLine. The value string is fetched after the key copy, and not at all when
+    // the key alone fills the buffer, as in the original.
     int FormatKeyValue(char* buffer, unsigned int bufferSize, const char* key, lua_Object valueObj)
     {
         if (buffer == nullptr || bufferSize == 0)
@@ -225,8 +226,9 @@ Genresult CFLuaObject::NonDelegatingQueryInterface(const char* iid, void** out)
     return GR_OK;
 }
 
-// LAB_06801b00 (inner Release at a count of 0): the back-pointer is read but not cleared; the
+// Called by the inner Release at a count of 0: the back-pointer is read but not cleared; the
 // object dies with it. Pairs with the zero-filled allocation and placement construction.
+// Retail: 0x06801b00
 void CFLuaObject::DestroyFromInner()
 {
     this->~CFLuaObject();
@@ -255,20 +257,19 @@ void CFLuaObject::OpenLuaVm()
     lua_open();
     lua_dostring(g_GetProfileLine);
     lua_dostring(g_GetTableLine);
-    // Retail FUN_06801000: lua_pushcclosure(LAB_06801120, 0) + FUN_06801e80
-    // (lua_seterrormethod — hardcoded _ERRORMESSAGE).
+    // lua_seterrormethod installs LuaErrorMessage as _ERRORMESSAGE.
     lua_pushcfunction(&LuaErrorMessage);
     lua_seterrormethod();
     m_LuaState = lua_setstate(previous);
 }
 
+// m_SectionList and m_LuaState are left as they are; the object is freed right after.
+// Retail: 0x06801080
 void CFLuaObject::CloseLuaVm()
 {
     lua_State* ours = m_LuaState;
     lua_State* previous = lua_setstate(ours);
 
-    // FUN_06801080: the list head (+0x10) and the state (+0xC) are left as they are; the
-    // object is freed right after (LAB_06801b00).
     SectionHandle* node = m_SectionList;
     while (node != nullptr)
     {
@@ -288,8 +289,8 @@ void CFLuaObject::CloseLuaVm()
     m_ExtraLuaRef = -1;
 }
 
-// +0x18 = Desc->Outer; a null outer means +0x18 = &inner, else
-// *Desc->InnerOut = &inner (no null test on innerOut).
+// m_Controlling is desc->Outer, or m_Inner when that is null; otherwise *desc->InnerOut gets
+// m_Inner, with no null test.
 // Retail: 0x06801950
 void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
 {
@@ -300,22 +301,26 @@ void CFLuaObject::BindOuter(AggregatedComponentDesc* desc)
         *desc->InnerOut = &m_Inner;
 }
 
-// LAB_06801b40/b50/b60 (+ the -4/-8 adjustors b70..bc0): tail-jump through +0x18, no test.
+// QueryInterface, AddRef and Release forward to m_Controlling with no null test.
+// Retail: 0x06801b40
 Genresult DACOM_API CFLuaObject::QueryInterface(const char* iid, void** out)
 {
     return m_Controlling->QueryInterface(iid, out);
 }
 
+// Retail: 0x06801b50
 unsigned long DACOM_API CFLuaObject::AddRef()
 {
     return m_Controlling->AddRef();
 }
 
+// Retail: 0x06801b60
 unsigned long DACOM_API CFLuaObject::Release()
 {
     return m_Controlling->Release();
 }
 
+// Retail: 0x06801690
 Genresult DACOM_API CFLuaObject::InvokeGlobal(const char* name, FLuaTaggedValue* outValue,
                                            int argc, FLuaTaggedValue* const* argv)
 {
@@ -392,8 +397,8 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
                 parserOrZero = nullptr;
             if (enumCb(parserOrZero, name, context) == 0)
             {
-                // Retail LAB_068011b0: callback 0 jumps to RET without restore
-                // of DAT_0680e604 (same as InvokeGlobal fail).
+                // A callback result of 0 returns without restoring the previous Lua state, as
+                // a failed InvokeGlobal lookup does.
                 return 0;
             }
         }
@@ -404,9 +409,10 @@ int DACOM_API CFLuaObject::EnumerateSections(SectionEnumCallback callback, void*
     return 1;
 }
 
+// Only flags is tested; name is dereferenced unconditionally.
+// Retail: 0x06801250
 void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
 {
-    // LAB_06801250: only Flags is tested; Name is dereferenced unconditionally.
     if (flags != 3)
         return nullptr;
 
@@ -427,8 +433,8 @@ void* DACOM_API CFLuaObject::OpenSection(const char* name, unsigned int flags)
             lua_pushobject(table);
             int ref = lua_ref(0);
             handle = new (std::nothrow) SectionHandle{};
-            // Retail (LAB_06801250) stores through the new handle untested; the port tests it
-            // like the "$" branch above and answers null.
+            // The original stores through the new handle untested; here it is tested like the
+            // "$" branch above, and the answer is null.
             if (handle != nullptr)
                 handle->LuaRef = ref;
         }
@@ -581,7 +587,7 @@ Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** ins
     }
     AggregatedComponentDesc* luaDesc = static_cast<AggregatedComponentDesc*>(desc);
 
-    // Zero-filled storage, as retail.
+    // Zero-filled storage, as in the original.
     void* memory = calloc(sizeof(CFLuaObject), 1);
     if (memory == nullptr)
     {
@@ -595,6 +601,7 @@ Genresult DACOM_API CFLuaFactory::CreateInstance(ComponentDesc* desc, void** ins
     return GR_OK;
 }
 
+// Retail: 0x06801870
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 {
     if (reason != DLL_PROCESS_ATTACH)
@@ -604,8 +611,8 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID /*Reserved*/)
 
     CFLuaFactory* factory = new (std::nothrow) CFLuaFactory();
 
-    // FUN_06801870: RegisterComponent (vt+0x10) and the factory Release (vt+8) run with
-    // no null test on either the factory or DACOM_Acquire's result.
+    // RegisterComponent and the factory's Release run with no null test of the factory or of
+    // DACOM_Acquire's result.
     ICOManager* dacom = DACOM_Acquire();
     dacom->RegisterComponent(factory, g_ComponentName,
                              reinterpret_cast<void*>(REGISTER_PRIORITY));

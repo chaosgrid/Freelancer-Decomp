@@ -19,7 +19,8 @@ namespace
         D3DTSS_COLORARG2, D3DTA_CURRENT, D3DTSS_ALPHAOP, D3DTOP_DISABLE,
         D3DTSS_ALPHAARG1, D3DTA_TEXTURE, D3DTSS_ALPHAARG2, D3DTA_CURRENT, 0};
 
-    // Only IMesh QI, same status/cursor cleanup, twelve output vertices per edge.
+    // Queries the instance's mesh, selects the current group and draws its edges, twelve
+    // output vertices per edge.
     // Retail: 0x066fc150
     Genresult SubmitWire2Geometry(const unsigned long& colorFromP0, const unsigned long& colorFromP1, IRenderPipeline* pipeline,
                          IVertexBufferManager* vertexBufferManager, unsigned long* groupCursor, MaterialSubmitContext* context,
@@ -65,7 +66,7 @@ Genresult DACOM_API CWire2Material::Submit(MaterialSubmitContext* context, unsig
                                            unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                            unsigned long flags)
 {
-    // 066fc150: Color0 for original points, Color1 for shifted duplicates.
+    // m_WireColorARGB colours the original points, m_WireColorRGB555 the shifted duplicates.
     return SubmitWire2Geometry(m_WireColorARGB, m_WireColorRGB555, m_Pipeline, m_VertexBufferManager,
                        &m_WireGroupIndex, context, count, indexSpan);
 }
@@ -79,9 +80,10 @@ Genresult DACOM_API CWire2Material::GetRenderFlags(unsigned long* out)
 
 const char* __thiscall CWire2Material::ClassName() { return g_NameWireMaterial2; }
 
+// The colour starts white.
+// Retail: 0x066fbe60
 Genresult __thiscall CWire2Material::InitializeFromDescriptor(void* /*Arg*/)
 {
-    // 066fbe60: the colour starts white.
     m_WireColorR = 1.0f;
     m_WireColorG = 1.0f;
     m_WireColorB = 1.0f;
@@ -100,9 +102,10 @@ Genresult __thiscall CWire2Material::ApplyInitialRenderStates(void* /*Arg*/)
     return GR_OK;
 }
 
+// The packed colours are updated after the RGBA store.
+// Retail: 0x066fbe90
 Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, void* entry, void* value)
 {
-    // 066fbe90: the packed colours are updated after the RGBA store.
     void* raw = GetParameterAddress(index);
     if (raw != nullptr)
     {
@@ -148,7 +151,7 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
         m_Material.Ambient = m_Material.Diffuse;
     }
     else if (shortTag[0] == 'O' && shortTag[1] == 'c' && shortTag[2] == '\0')
-        RecomputeOpacityFlags(); // FUN_066fb3e0, called before color writeback
+        RecomputeOpacityFlags();
 
     if (index != 0)
         return GR_OK;
@@ -159,8 +162,8 @@ Genresult __thiscall CWire2Material::StoreParameterValue(unsigned long index, vo
     unsigned long green;
     unsigned long blue;
     unsigned long alpha;
-    // 066fbfaf: Wire2 packs incoming values without a second RGBA/material
-    // writeback. Reduced RGB keeps 5 bits per byte.
+    // Packs the incoming colour without writing it back to the RGBA fields or the material.
+    // The reduced colour keeps the top 5 bits of each channel.
     red = FlmWireColorByte(components[0]);
     green = FlmWireColorByte(components[1]);
     blue = FlmWireColorByte(components[2]);
@@ -180,9 +183,10 @@ unsigned long __thiscall CWire2Material::GetParameterTable(void** outBase)
     return 1;
 }
 
+// Only index zero, the RGBA colour.
+// Retail: 0x066fbe40
 void* __thiscall CWire2Material::GetParameterAddress(unsigned long index)
 {
-    // 066fbe40: only index zero, the RGBA storage.
     if (index != 0)
         return nullptr;
     return &m_WireColorR;

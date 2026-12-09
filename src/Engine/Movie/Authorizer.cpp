@@ -1,7 +1,7 @@
 // CServiceProvider, the IServiceProvider the playback path gives the WM ASF Reader: it answers
 // a request for IWMReader with a CAuthorizer, an IWMAuthorizer whose certificates and
 // shared-data computation (using the arithmetic of the crypto folder) the reader asks for. The
-// IIDs it needs are kept as byte tables read from the retail image. Declared in Authorizer.h.
+// IIDs it needs are kept as local constants. Declared in Authorizer.h.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
@@ -15,29 +15,27 @@
 #include <new>
 #include <stdlib.h>
 
-// Bytes read from EXE\movie.dll (image base 0x06ac0000).
-
 // Helpers local to this file.
 namespace
 {
-    // IID_IUnknown {00000000-0000-0000-C000-000000000046} DAT_06ada960
+    // IID_IUnknown {00000000-0000-0000-C000-000000000046}
     const GUID IID_UNKNOWN =
     	{0x00000000, 0x0000, 0x0000, {0xC0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
-    // IID_IServiceProvider {6D5140C1-7436-11CE-8034-00AA006009FA} DAT_06ada980
+    // IID_IServiceProvider {6D5140C1-7436-11CE-8034-00AA006009FA}
     const GUID IID_SERVICE_PROVIDER =
     	{0x6D5140C1, 0x7436, 0x11CE, {0x80, 0x34, 0x00, 0xAA, 0x00, 0x60, 0x09, 0xFA}};
 
-    // IID_IWMReader {96406BD6-2B2B-11D3-B36B-00C04F6108FF} DAT_06add108
+    // IID_IWMReader {96406BD6-2B2B-11D3-B36B-00C04F6108FF}
     const GUID IID_WM_READER =
     	{0x96406BD6, 0x2B2B, 0x11D3, {0xB3, 0x6B, 0x00, 0xC0, 0x4F, 0x61, 0x08, 0xFF}};
 
-    // IID_IWMAuthorizer {D9B67D36-A9AD-4EB4-BAEF-DB284EF5504C} DAT_06ada760
+    // IID_IWMAuthorizer {D9B67D36-A9AD-4EB4-BAEF-DB284EF5504C}
     const GUID IID_WM_AUTHORIZER =
     	{0xD9B67D36, 0xA9AD, 0x4EB4, {0xBA, 0xEF, 0xDB, 0x28, 0x4E, 0xF5, 0x50, 0x4C}};
 
-    // DAT_06add1d0. Four certificate records follow at DAT_06add1d8, stride 0x78.
-    // DAT_06add23c is DAT_06add1d8 + 0x64.
+    // The number of certificate records in g_AuthorizerCerts. Each record is 0x78 bytes: a
+    // 0x64-byte certificate, then the key data GetSharedData reads at record + 0x64.
     int g_AuthorizerCertCount = 4;
 
     const unsigned char g_AuthorizerCerts[4 * 0x78] =
@@ -85,7 +83,7 @@ namespace
     }
 } // namespace
 
-// Thiscall ctor. RefCount starts at 1. Inner is 0.
+// m_RefCount starts at 1 and m_Inner is null.
 // Retail: 0x06ac23fc
 CAuthorizer::CAuthorizer()
 {
@@ -93,8 +91,8 @@ CAuthorizer::CAuthorizer()
 	m_RefCount = 1;
 }
 
-// FUN_06ac2410. Drops Inner when Release hits zero.
-// Retail rewrites the vfptr with PTR_FUN_06ada770 first. The compiler vfptr is already that table.
+// Releases m_Inner when Release reaches zero.
+// Retail: 0x06ac2410
 void CAuthorizer::ClearInner()
 {
 	IWMAuthorizer* held = m_Inner;
@@ -105,14 +103,14 @@ void CAuthorizer::ClearInner()
 	}
 }
 
-// IUnknown::AddRef. RET 4.
+// IUnknown::AddRef.
 // Retail: 0x06ac242c
 ULONG STDMETHODCALLTYPE CAuthorizer::AddRef()
 {
 	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
-// IUnknown::Release. RET 4. Deletes on a zero return from the decrement.
+// IUnknown::Release. Deletes the object when the decrement returns zero.
 // Retail: 0x06ac243d
 ULONG STDMETHODCALLTYPE CAuthorizer::Release()
 {
@@ -126,8 +124,8 @@ ULONG STDMETHODCALLTYPE CAuthorizer::Release()
 	return 0;
 }
 
-// QueryInterface. IID_IUnknown or IID_IWMAuthorizer. RET 0xC.
-// Failure stores NULL through Out.
+// QueryInterface. IID_IUnknown or IID_IWMAuthorizer.
+// Failure stores null through out.
 // Retail: 0x06ac2468
 HRESULT STDMETHODCALLTYPE CAuthorizer::QueryInterface(REFIID iid, void** out)
 {
@@ -179,7 +177,7 @@ namespace
     }
 } // namespace
 
-// IWMAuthorizer::GetCertCount. RET 8.
+// IWMAuthorizer::GetCertCount.
 // Retail: 0x06ac24b2
 HRESULT STDMETHODCALLTYPE CAuthorizer::GetCertCount(DWORD* count)
 {
@@ -195,8 +193,8 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCertCount(DWORD* count)
 	return 0;
 }
 
-// FUN_06ac24e1. IWMAuthorizer::GetCert. RET 0xC.
-// Copies 0x19 dwords from DAT_06add1d8 + Index * 0x78.
+// IWMAuthorizer::GetCert. Copies the 0x64-byte certificate of record index.
+// Retail: 0x06ac24e1
 HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 {
 	if (certOut == nullptr)
@@ -228,8 +226,8 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetCert(DWORD index, BYTE** certOut)
 	return 0;
 }
 
-// FUN_06ac2549. IWMAuthorizer::GetSharedData. RET 0x14.
-// Works through a MovieFieldHolder (FUN_06ac2ae0 / 28e0 / 3060 / 2e40 / 2b30, MovieFieldHolder.h).
+// IWMAuthorizer::GetSharedData. Works through a MovieFieldHolder.
+// Retail: 0x06ac2549
 HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE* sharedData, BYTE* cert, BYTE** outShared)
 {
 	if (cert == nullptr || sharedData == nullptr || outShared == nullptr)
@@ -316,8 +314,8 @@ HRESULT STDMETHODCALLTYPE CAuthorizer::GetSharedData(DWORD certIndex, const BYTE
 // Helpers local to this file.
 namespace
 {
-    // Builds an IWMAuthorizer and QI's it for IID_IUnknown into *OutUnknown.
-    // A failed QI becomes 0x8000FFFF. RET 4.
+    // Builds an IWMAuthorizer and QI's it for IID_IUnknown into *outUnknown.
+    // A failed QI becomes E_UNEXPECTED.
     // Retail: 0x06ac23a0
     long __stdcall CreateAuthorizer(void** outUnknown)
     {
@@ -340,21 +338,21 @@ namespace
     }
 } // namespace
 
-// RefCount starts at 0; the following AddRef stores 1. The vfptr is the compiler table.
+// m_RefCount starts at 0; the AddRef that follows makes it 1.
 // Retail: 0x06ac1ea3
 CServiceProvider::CServiceProvider()
 {
 	m_RefCount = 0;
 }
 
-// AddRef. JMP InterlockedIncrement(&RefCount).
+// AddRef. InterlockedIncrement of m_RefCount.
 // Retail: 0x06ac1aa0
 ULONG STDMETHODCALLTYPE CServiceProvider::AddRef()
 {
 	return (unsigned long)InterlockedIncrement(&m_RefCount);
 }
 
-// Release. operator delete when the stored count is 0. RET 4.
+// Release. operator delete when the stored count is 0.
 // Retail: 0x06ac1ac0
 ULONG STDMETHODCALLTYPE CServiceProvider::Release()
 {
@@ -367,8 +365,8 @@ ULONG STDMETHODCALLTYPE CServiceProvider::Release()
 	return 0;
 }
 
-// QueryInterface. IID_IUnknown or IID_IServiceProvider. RET 0xC.
-// Does not write Out on E_NOINTERFACE.
+// QueryInterface. IID_IUnknown or IID_IServiceProvider.
+// Does not write out on E_NOINTERFACE.
 // Retail: 0x06ac1af0
 HRESULT STDMETHODCALLTYPE CServiceProvider::QueryInterface(REFIID iid, void** out)
 {
@@ -385,7 +383,7 @@ HRESULT STDMETHODCALLTYPE CServiceProvider::QueryInterface(REFIID iid, void** ou
 	return E_NOINTERFACE;
 }
 
-// IServiceProvider::QueryService. RET 0x10.
+// IServiceProvider::QueryService.
 // Succeeds only for service IID_IWMReader and riid IID_IUnknown.
 // Retail: 0x06ac1b60
 HRESULT STDMETHODCALLTYPE CServiceProvider::QueryService(REFGUID service, REFIID iid, void** out)

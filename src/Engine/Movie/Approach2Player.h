@@ -1,5 +1,5 @@
 // Declarations of the MCI "approach 2" player of movie.dll: CApproach2Player, its base class
-// with the retail vtable, the VC6 string it embeds, and the MPMCIParent window class helpers.
+// whose methods abort, the VC6 string it embeds, and the MPMCIParent window class helpers.
 //
 // The player only runs when the approach flag is already 2; the shipped game uses the
 // DirectShow path. docs/re/movie.md describes both.
@@ -12,7 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// VC6 basic_string<char> embedded at CApproach2Player+0x10. 0x10 bytes.
+// The VC6 basic_string<char> that holds the path of CApproach2Player.
 // Ptr addresses the characters; the allocation byte immediately before Ptr is the refcount
 // (0 or 0xFF: unique/frozen, operator delete the block; otherwise decrement and detach).
 struct Approach2String
@@ -22,19 +22,18 @@ struct Approach2String
     uint32_t Length;
     uint32_t Capacity;
 
-    // RET 4. VC6 string tidy. FreeBuffers == 0 only zeros the fields.
+    // VC6 string tidy. freeBuffers == 0 only zeros the fields.
     void  Release(char freeBuffers);
-    // RET 4. VC6 basic_string grow.
+    // VC6 basic_string grow.
     void  Grow(uint32_t size);
 
 private:
-    // A block inside Grow: copies the old text into Block, frees or detaches the
-    // old allocation and installs Block with Capacity.
+    // The rest of Grow: copies the old text into block, frees or detaches the old allocation
+    // and installs block with capacity.
     void  GrowInstall(uint8_t* block, uint32_t capacity);
 };
 
-// PTR_LAB_06ada20c. Eleven thiscall slots. Slots after the destructor call __amsg_exit.
-// Retail size 0x4.
+// The base of the approach-2 player; every method after the destructor aborts the runtime.
 struct CApproach2Base
 {
     virtual ~CApproach2Base() {}
@@ -55,8 +54,7 @@ struct CApproach2Base
     static void operator delete(void* block);
 };
 
-// PTR_FUN_06ada1e0. Same eleven slots. Retail operator new(0x20), then this constructor.
-// Padding at +0x0E and string +0x01..+0x03 is not written.
+// The MCI player of approach 2: an MPMCIParent window with an MCIWnd child.
 struct CApproach2Player : CApproach2Base
 {
     CApproach2Player();
@@ -80,18 +78,18 @@ struct CApproach2Player : CApproach2Base
     void SetParentWindow(HWND value) { m_ParentWindow = value; }
 
 private:
-    HWND m_ParentWindow; // +0x04 MPMCIParent
-    HWND m_MciWindow;    // +0x08 MCIWndCreateA child
-    uint8_t m_Stopped;  // +0x0C 1 until MCI_PLAY returns 0; MCI_MODE_STOP sets it back to 1
+    HWND m_ParentWindow; // MPMCIParent
+    HWND m_MciWindow;    // MCIWndCreateA child
+    uint8_t m_Stopped;  // 1 until MCI_PLAY returns 0; MCI_MODE_STOP sets it back to 1
     uint8_t m_Error;
     Approach2String m_Path;
 };
 
-// stdcall WNDPROC of class MPMCIParent, RET 0x10.
+// The window procedure of class MPMCIParent.
 LRESULT __stdcall Approach2ParentWindowProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
-// Called from MediaPlayer::Startup only when DAT_06ae0930 == 2. Registers MPMCIParent.
+// Called from MediaPlayer::Startup only when g_StateFlag is APPROACH_MCI. Registers MPMCIParent.
 void __cdecl Approach2RegisterParentClass();
 
-// Called from MediaPlayer::Shutdown when DAT_06ae0930 == 2. UnregisterClass MPMCIParent.
+// Called from MediaPlayer::Shutdown when g_StateFlag is APPROACH_MCI. Unregisters MPMCIParent.
 void __cdecl Approach2UnregisterParentClass();

@@ -27,7 +27,8 @@ struct MovieXcptAct
 // Variables local to this file.
 namespace
 {
-    // DAT_06adfc80. Ten records, then the separate counts at 06adfcf8 / 06adfcfc / 06adfd04.
+    // The exception-action table: ten records, then the first FPE record, the FPE record count
+    // and the record count.
     MovieXcptAct g_MovieXcptAct[0x0A] = {
         {0xC0000005, 0x0Bu, 0},
         {0xC000001D, 0x04u, 0},
@@ -49,21 +50,21 @@ namespace
     void (__cdecl* g_MovieSigTerm)(int) = nullptr;
 } // namespace
 
-// The 0x74-byte per-thread block FUN_06ad1381 allocates: the VC6 CRT _tiddata. Only the
-// members this module touches are named.
+// The per-thread block MovieGetPtd allocates: the VC6 CRT _tiddata. Only the members this
+// module touches are named.
 struct MovieThreadData
 {
-    uint32_t ThreadID;              // +0x00 _tid: GetCurrentThreadId
-    uint32_t ThreadHandle;          // +0x04 _thandle: ORed with 0xFFFFFFFF on creation
-    int ErrnoValue;                      // +0x08 _terrno (FUN_06ad24de)
+    uint32_t ThreadID;              // _tid: GetCurrentThreadId
+    uint32_t ThreadHandle;          // _thandle: ORed with 0xFFFFFFFF on creation
+    int ErrnoValue;                      // _terrno (MovieErrnoSlot)
     uint8_t Pad_0x0C[0x8];
-    uint32_t HoldRand;              // +0x14 _holdrand: 1 on creation (FUN_06ad136e)
+    uint32_t HoldRand;              // _holdrand: 1 on creation (MovieInitPtd)
     uint8_t Pad_0x18[0x38];
-    MovieXcptAct* XcptActTab;      // +0x50 _pxcptacttab: g_MovieXcptAct (FUN_06ad136e), searched by _raise
-    int XcptInfoPtrs;               // +0x54 _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
-    int FpeCode;                    // +0x58 _tfpecode: _raise(SIGFPE) sets 0x8C and passes it to the handler
+    MovieXcptAct* XcptActTab;      // _pxcptacttab: g_MovieXcptAct (MovieInitPtd), searched by MovieRaise
+    int XcptInfoPtrs;               // _tpxcptinfoptrs: cleared and restored around a SIGILL/SIGFPE/SIGSEGV handler
+    int FpeCode;                    // _tfpecode: MovieRaise(SIGFPE) sets 0x8C and passes it to the handler
     uint8_t Pad_0x5C[0x4];
-    void (__cdecl* Terminate)();    // +0x60 _terminate: called by FUN_06ad089c when set
+    void (__cdecl* Terminate)();    // _terminate: called by MovieCppTerminate when set
     uint8_t Pad_0x64[0x10];
 };
 
@@ -78,7 +79,8 @@ namespace
         ptd->HoldRand = 1;
     }
 
-    // FUN_06ad1381. TlsGetValue of DAT_06add570. A miss allocates 0x74 bytes and stores the thread id.
+    // TlsGetValue of g_MovieTlsIndex. A miss allocates a new block and stores the thread id.
+    // Retail: 0x06ad1381
     MovieThreadData* MovieGetPtd()
     {
         DWORD saved = GetLastError();
@@ -128,7 +130,7 @@ int MovieInitThreadData()
     return 1;
 }
 
-// Errno lives at ptd + 8.
+// The errno of the calling thread's block.
 // Retail: 0x06ad24de
 int* MovieErrnoSlot()
 {
@@ -138,7 +140,7 @@ int* MovieErrnoSlot()
 // Helpers local to this file.
 namespace
 {
-    // 12-byte records; the signal number is at +4. A miss is 0.
+    // The first record of the signal; a miss is null.
     // Retail: 0x06ad79e5
     MovieXcptAct* MovieFindXcpt(int signal, MovieXcptAct* table)
     {
@@ -167,7 +169,8 @@ namespace
         return nullptr;
     }
 
-    // FUN_06ad7863. _raise. 0x16 reads DAT_06ae1118. 0 is SIG_DFL and calls __exit(3). 1 is SIG_IGN.
+    // _raise. SIGABRT reads g_MovieSigAbrt. SIG_DFL calls MovieExit(3); SIG_IGN returns 0.
+    // Retail: 0x06ad7863
     int MovieRaise(int signal)
     {
         void (__cdecl* handler)(int) = nullptr;
@@ -289,8 +292,9 @@ namespace
         return 0;
     }
 
-    // FUN_06ad089c. SEH frame whose filter always handles; the level-0 handler
-    // jumps to FUN_06ad52a5.
+    // Calls the thread's terminate hook under a filter that always handles, then reports
+    // abnormal termination, raises SIGABRT and exits.
+    // Retail: 0x06ad089c
     void MovieCppTerminate()
     {
         __try
@@ -328,7 +332,9 @@ namespace
         return 1;
     }
 
-    // FUN_06ad52d7. C++ exception 0xE06D7363 / 0x19930520 jumps to 06ad089c.
+    // A C++ exception (0xE06D7363, magic 0x19930520) goes to MovieCppTerminate; anything else
+    // goes to the saved filter when it is code.
+    // Retail: 0x06ad52d7
     LONG WINAPI MovieUnhandledFilter(EXCEPTION_POINTERS* pointers)
     {
         EXCEPTION_RECORD* record = pointers->ExceptionRecord;

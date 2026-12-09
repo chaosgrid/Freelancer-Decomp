@@ -19,7 +19,7 @@ namespace
 {
     const char* const g_ImplFile = "E:\\FL\\Scratch\\libs\\include\\IMaterialImpl.h";
 
-    // DAT_067013ec raw PE bits 0x34000000: 2^-23, kept unspilled in x87 bounds.
+    // 2^-23, the tolerance of the range tests; the bounds are widened by it in double.
     const double FLM_VERIFY_EPSILON = 0x1p-23;
 
     // Typed strings use the process heap because their values cross material boundaries.
@@ -98,19 +98,19 @@ namespace
         FileSystemDesc desc;
         desc.Init(path, "FileSystem");
         return (unsigned long)(fileSystem
-            ->OpenByDesc(&desc)); // +0x7C
+            ->OpenByDesc(&desc));
     }
 
     bool FsRead(IFileSystem* fileSystem, unsigned long handle, void* buffer, unsigned long size)
     {
         unsigned long bytesRead = 0;
         const int result = fileSystem
-                               ->Read(handle, buffer, size, &bytesRead, 0); // +0x14
+                               ->Read(handle, buffer, size, &bytesRead, 0);
         return result != 0 && bytesRead == size;
     }
 
-    // Required filesystem; only a successful four-byte read
-    // publishes the caller output. The property decoder is a separate function.
+    // fileSystem is not tested for null; only a successful four-byte read writes *outValue.
+    // The property decoder is a separate function.
     // Retail: 0x066f30a0
     Genresult FlmReadPackedWord(IFileSystem* fileSystem, const char* path,
                                 unsigned long* outValue)
@@ -130,9 +130,10 @@ namespace
         return read ? GR_OK : GR_GENERIC;
     }
 
+    // Field indices other than 0 and 1 return zero.
+    // Retail: 0x066f2470
     unsigned long FlmUnpackTwoBitField(unsigned long value, int fieldIndex)
     {
-        // FUN_066f2470: unknown field indices return zero.
         if (fieldIndex == 0)
             return value & 3ul;
         if (fieldIndex == 1)
@@ -157,7 +158,7 @@ namespace
         }
     }
 
-    // FUN_066f24a0 write descriptors and FUN_066f3160: UTF create/write.
+    // Opens path for writing through the UTF file system, creating it anew.
     unsigned long FsOpenForWrite(IFileSystem* fileSystem, const char* path)
     {
         FileSystemDesc desc;
@@ -166,13 +167,13 @@ namespace
         desc.Access = GENERIC_READ | GENERIC_WRITE;
         desc.Creation = CREATE_ALWAYS;
         return (unsigned long)(fileSystem
-            ->OpenByDesc(&desc)); // +0x7C
+            ->OpenByDesc(&desc));
     }
 
     bool FsWrite(IFileSystem* fileSystem, unsigned long handle, const void* buffer, unsigned long size)
     {
         unsigned long bytesWritten = 0;
-        // +0x18: typed source, byte-count output, optional position override.
+        // Write takes the source, a byte-count output and an optional position.
         const int result = fileSystem
                                ->Write(handle, buffer, size, &bytesWritten, nullptr);
         return result != 0 && bytesWritten == size;
@@ -209,11 +210,12 @@ namespace
     }
 
     // Lock, copy through the vertex manager, unlock, then draw with the granted buffer offset.
+    // No pointer is tested for null; the lock and draw results are returned as they are.
+    // Retail: 0x066f60d0
     Genresult FlmFillMeshAndDraw(IRenderPipeline* pipeline, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                 unsigned long prim, unsigned long start, unsigned long count,
                                 unsigned long ibStart, unsigned long indexSpan, unsigned long /*Flags*/)
     {
-        // 066f60d0: all pointers required, and lock/draw results pass through.
         MaterialSubmitContext* submit = context;
         IVertexBufferManager* manager = vbMgr;
         const unsigned long requestedFvf =
@@ -255,8 +257,8 @@ namespace
             count, indices, indexSpan, 0);
     }
 
-    // Same draw core, with inline granted-FVF fill in retail.
-    // FlmFillMeshAndDraw preserves that complete calculation and call sequence.
+    // The shared draw of Colorize, EngineGlow and HUDIcon; FlmFillMeshAndDraw does the vertex
+    // fill.
     // Retail: 0x066f3370
     Genresult SubmitRpDrawGeometry(IRPDraw* rpDraw, IRenderPipeline* pipeline, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long prim, unsigned long start, unsigned long count,
@@ -285,7 +287,7 @@ void FlmReleaseTypedValue(unsigned long* slot)
         slot[1] = 0;
         if (old != nullptr)
             old->Release();
-        slot[1] = 0; // Retail repeats the clear after the Release callback.
+        slot[1] = 0; // Cleared again after Release, as in the original.
         return;
     }
     slot[1] = 0;
@@ -307,8 +309,8 @@ void FlmAssignStringRaw(void** slot, const unsigned long* value)
     if (copy == nullptr)
         throw std::bad_alloc();
     *slot = copy;
-    // All four retail bodies reload Value[1] after publishing the
-    // allocation. Preserve that order even when Value aliases Slot.
+    // value[1] is read again after *slot is set, as in the original; this matters when value
+    // aliases slot.
     source = (const char*)(value[1]);
     char* dest = (char*)(copy);
     char character;
@@ -386,7 +388,7 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
             return result;
     }
 
-    // Every listing explicitly discards a failed RpDraw result here.
+    // A failed RpDraw result is discarded here.
     Genresult result = (Genresult)(-1);
     if (submit->VertexListing != nullptr)
     {
@@ -419,8 +421,8 @@ FlmMaterialParamDesc* FlmMaterialParamDesc::Construct()
     return this;
 }
 
-// FUN_066f3de0, including fragments LAB_066f3e5e/066f3f09:
-// header stores precede three ordered type-dependent assignments.
+// Stores the header fields, then the current, minimum and maximum values in that order.
+// Retail: 0x066f3de0
 void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, const char* nameText,
                                const char* metadataText, const void* currentValue,
                                const void* minimumValue, const void* maximumValue)
@@ -434,8 +436,8 @@ void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, c
     FlmSetDescriptorSubBlockValue(&Type2, type, maximumValue);
 }
 
-// Borrowed header clear, then typed resource cleanup in
-// reverse order. RAII keeps earlier subblocks on the retail EH path.
+// Clears the borrowed header pointers, then releases the typed values in reverse order; the
+// earlier values are still released when a later release throws.
 // Retail: 0x066f3cd0
 void FlmMaterialParamDesc::Reset()
 {
@@ -453,8 +455,8 @@ void FlmMaterialParamDesc::Reset()
     ReleaseSubBlock third{&Type2};
 }
 
-// The typed load result is committed through Slot26 only
-// after successful I/O. Type6/default cases still commit their zero value.
+// The loaded value is stored through StoreParameterValue only after a successful read. Types
+// that are not read from the file still store their zero value.
 // Retail: 0x066f1fc0
 bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry,
                                           unsigned long index)
@@ -495,7 +497,7 @@ bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, ShadingProper
             const bool ok = FsRead(fs, handle, buffer, size);
             fs->CloseFile(handle);
             if (!ok)
-                return false; // Retail 066f2272 branches before buffer delete.
+                return false; // Returns before deleting buffer, as in the original.
             FlmAssignString(value.Words, buffer);
             delete[] buffer;
         }
@@ -558,7 +560,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
             fileSystem->CloseFile(handle);
         }
         packed ^= (packed ^ (value.Words[1] << 4)) & 0xf0ul;
-        // 066f28cb / 066f2924 reread the path after filesystem callbacks.
+        // The path is read from the entry again after the file system calls.
         const char* writePath = entry->Name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
@@ -569,7 +571,7 @@ bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const Sha
         const unsigned long flags = entry->Flags;
         const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
         FlmPackTwoBitField(&packed, value.Words[1], fieldIndex);
-        // 066f28cb / 066f2924 reread the path after filesystem callbacks.
+        // The path is read from the entry again after the file system calls.
         const char* writePath = entry->Name;
         return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
     }
@@ -609,9 +611,8 @@ CMaterialImpl::CMaterialImpl()
     m_Material.Specular.b = 1.0f;
 }
 
-// The Colorize (066f45bd), Wire (066fafc1), Wire2 (066fbc51), Shadow, EngineGlow (066f529b) and
-// HUDAnim (066ffa98) factories clear the material, then set only Diffuse and Ambient RGBA to
-// white.
+// The Colorize, Wire, Wire2, Shadow, EngineGlow and HUDAnim constructors clear the material,
+// then set only Diffuse and Ambient RGBA to white.
 void CMaterialImpl::SeedWhiteMaterial()
 {
     const D3DCOLORVALUE white = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -620,8 +621,7 @@ void CMaterialImpl::SeedWhiteMaterial()
     m_Material.Ambient = white;
 }
 
-// The base part is destroyed after the class's own destructor, also when that one throws
-// (retail's unwind funclets 06700c30 / 06700d30 / 06700eb0 call 066f6ec0 for the same reason).
+// The base part is destroyed after the class's own destructor, also when that one throws.
 CMaterialImpl::~CMaterialImpl() noexcept(false)
 {
     ReleaseMaterialResources();
@@ -640,7 +640,7 @@ void CMaterialImpl::ReleaseMaterialResources()
             *playbackGroupID = -1;
         }
     }
-    // 06700643 -> 0670071b: all groups are released before reverse element teardown.
+    // All groups are released before the elements are torn down in reverse order.
     if (m_TextureBlock != nullptr)
     {
         for (unsigned long remaining = m_TextureVerifyCount; remaining != 0; --remaining)
@@ -657,13 +657,14 @@ void CMaterialImpl::ReleaseMaterialResources()
     m_TextureLibrary = nullptr;
     m_Pipeline = nullptr;
     m_VertexBufferManager = nullptr;
-    std::free(m_InstanceName); // 06700661: owned name, after texture-array destruction.
+    std::free(m_InstanceName); // The owned name goes after the texture array.
     m_InstanceName = nullptr;
 }
 
+// Answers only IMaterial.
+// Retail: 0x066f5830
 Genresult DACOM_API CMaterialImpl::CInner::QueryInterface(const char* iid, void** out)
 {
-    // LAB_066f5830, map 06701980: one IMaterial face at offset zero, then null.
     if (std::strcmp(iid, Iids::g_Material) == 0)
     {
         IMaterial* face = m_Owner;
@@ -680,9 +681,10 @@ unsigned long DACOM_API CMaterialImpl::CInner::AddRef()
     return ++m_RefCount;
 }
 
+// A count of zero is not decremented; the count is set to 1 before the owner is deleted.
+// Retail: 0x066f5190
 unsigned long DACOM_API CMaterialImpl::CInner::Release()
 {
-    // LAB_066f5190: saturating decrement, reset before callback into owner teardown.
     if (m_RefCount != 0)
         --m_RefCount;
     const unsigned long remaining = m_RefCount;
@@ -695,9 +697,10 @@ unsigned long DACOM_API CMaterialImpl::CInner::Release()
     return remaining;
 }
 
+// Each interface is queried, then released at once; the outer container holds the objects.
+// Retail: 0x066f1210
 Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
 {
-    // FUN_066F1210 — QI then Release (container holds the objects).
     if (outer == nullptr)
         return GR_GENERIC;
 
@@ -774,10 +777,11 @@ Genresult DACOM_API CMaterialImpl::Initialize(IDAComponent* outer)
     return GR_OK;
 }
 
+// Entries with flag 1 are not loaded. A failed entry with flag 4 reports a diagnostic; the loop
+// goes on and the result is still GR_OK.
+// Retail: 0x066f13e0
 Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
 {
-    // LAB_066f13e0: bit0 skips loading; failed mandatory (bit2) entries
-    // report a diagnostic, while the loop and final success continue.
     void* base = nullptr;
     const unsigned long count = GetParameterTable(&base);
     for (unsigned long index = 0; index < count; ++index)
@@ -800,10 +804,11 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
     return GR_OK;
 }
 
+// Saves each entry without flag 1. A failed write is reported; the loop goes on and returns -1
+// after the last entry.
+// Retail: 0x066f14f0
 Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
 {
-    // LAB_066f14f0: save each descriptor with bit 0 clear. A failed write is
-    // reported, but the loop continues and returns -1 after the last entry.
     void* base = nullptr;
     const unsigned long count = GetParameterTable(&base);
 
@@ -838,9 +843,11 @@ Genresult DACOM_API CMaterialImpl::ApplyVerify(void* /*Context*/, void* /*Extra*
     return verify;
 }
 
+// m_TextureBlock and m_TextureLibrary are not tested for null; the count is read again on
+// every iteration.
+// Retail: 0x066f1610
 Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
 {
-    // LAB_066f1610: mandatory storage/library, unsigned count re-read each iteration.
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         unsigned char* entry = (unsigned char*)(m_TextureBlock) +
@@ -855,10 +862,11 @@ Genresult DACOM_API CMaterialImpl::ResolveTextures(float /*Delta*/)
     return GR_OK;
 }
 
+// Per-vertex colour is reset only when the context enabled it. m_Pipeline is never tested for
+// null in this module: a failed query in Initialize fails the creation.
+// Retail: 0x066f3330
 Genresult DACOM_API CMaterialImpl::Teardown(MaterialSubmitContext* context)
 {
-    // 066f3330: per-vertex colour is reset only when the context enabled it. The pipeline (+0x4)
-    // is never null-tested in flmaterials.dll: a failed QI in Initialize fails the creation.
     if (ContextWantsColorVertex(context))
         PipelineSetRenderState(m_Pipeline, D3DRS_COLORVERTEX, FALSE);
     return GR_OK;
@@ -868,13 +876,14 @@ Genresult DACOM_API CMaterialImpl::Submit(MaterialSubmitContext* context, unsign
                                           unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                           unsigned long flags)
 {
-    // LAB_066f3370: the shared draw of Colorize, EngineGlow and HUDIcon.
+    // The shared draw of Colorize, EngineGlow and HUDIcon.
     return SubmitRpDrawGeometry(m_RpDraw, m_Pipeline, m_VertexBufferManager, context, primType, start, count, ibStart, indexSpan, flags);
 }
 
+// Keeps at most 64 bytes, lowercased.
+// Retail: 0x066f1670
 Genresult DACOM_API CMaterialImpl::SetName(const char* name)
 {
-    // LAB_066f1670: at most 64 bytes, lowercased.
     std::free(m_InstanceName);
     m_InstanceName = nullptr;
     if (name == nullptr)
@@ -885,16 +894,17 @@ Genresult DACOM_API CMaterialImpl::SetName(const char* name)
         nameBytes = 64;
     m_InstanceName = (char*)(std::malloc(nameBytes));
     if (m_InstanceName == nullptr)
-        throw std::bad_alloc(); // Same allocation failure as retail operator new.
+        throw std::bad_alloc(); // Fails as operator new does in the original.
     std::strncpy(m_InstanceName, name, nameBytes);
     m_InstanceName[nameBytes - 1] = '\0';
     _strlwr(m_InstanceName);
     return GR_OK;
 }
 
+// The only early return is an unset name.
+// Retail: 0x066f16e0
 Genresult DACOM_API CMaterialImpl::GetName(char* out, unsigned long size)
 {
-    // LAB_066f16e0: the only early return is an unset name.
     if (m_InstanceName == nullptr)
         return GR_GENERIC;
     std::strncpy(out, m_InstanceName, size);
@@ -902,9 +912,10 @@ Genresult DACOM_API CMaterialImpl::GetName(char* out, unsigned long size)
     return GR_OK;
 }
 
+// Calls ClassName twice; out and size are not tested.
+// Retail: 0x066f1720
 Genresult DACOM_API CMaterialImpl::CopyClassName(char* out, unsigned long size)
 {
-    // FUN_066f1720: two virtual class-name reads; mandatory output and size.
     if (ClassName() == nullptr)
         return GR_GENERIC;
     std::strncpy(out, ClassName(), size);
@@ -922,13 +933,14 @@ Genresult DACOM_API CMaterialImpl::GetPassCount(int* out)
 // Retail: 0x066f2d80
 Genresult DACOM_API CMaterialImpl::GetRenderFlags(unsigned long* out)
 {
-    *out = 8; // 066f2d80: Backdrop / Starsphere, Glass, PlanetWater and Shadow; no alpha bit
+    *out = 8; // Backdrop / Starsphere, Glass, PlanetWater and Shadow; no alpha bit
     return GR_OK;
 }
 
+// outCount is not tested for null.
+// Retail: 0x066f1770
 Genresult DACOM_API CMaterialImpl::GetParameterCount(unsigned long* outCount)
 {
-    // 066f1770: virtual Slot27(null), then mandatory output publication.
     *outCount = GetParameterTable(nullptr);
     return GR_OK;
 }
@@ -976,7 +988,7 @@ Genresult DACOM_API CMaterialImpl::GetParameterValue(unsigned long index, void* 
         return (Genresult)-1;
     const unsigned long* rawWords = (const unsigned long*)raw;
 
-    // 066f1c29 reloads the output type after virtual Slot28 returns.
+    // The output type is read again after GetParameterAddress returns.
     switch (result->Type)
     {
     case MATERIAL_PARAM_VECTOR3:
@@ -1021,7 +1033,7 @@ Genresult DACOM_API CMaterialImpl::SetParameterValue(unsigned long index, void* 
     if (!ValueWithinDeclaredRange(index, entry, value))
         return (Genresult)-1;
     StoreParameterValue(index, entry, value);
-    return GR_OK; // Independent of Slot26's result, as in retail.
+    return GR_OK; // Whatever StoreParameterValue returns, as in the original.
 }
 
 // Retail: 0x066fad90
@@ -1036,10 +1048,11 @@ Genresult __thiscall CMaterialImpl::ApplyInitialRenderStates(void* /*Arg*/)
     return GR_OK;
 }
 
+// Resolves the new groups before dropping the old ids.
+// Retail: 0x066f1da0
 Genresult __thiscall CMaterialImpl::Setup()
 {
-    // LAB_066f1da0: resolve new groups before dropping old IDs.
-    void* resolvedRecord; // Retail does not preclear the Slot12 output scratch.
+    void* resolvedRecord; // Not cleared before FindTextureByCRC, as in the original.
     for (unsigned long index = 0; index < m_TextureVerifyCount; ++index)
     {
         unsigned char* entry = (unsigned char*)(m_TextureBlock) +
@@ -1096,7 +1109,7 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     // Require the declared type, then check the type-specific range.
     const ShadingPropertyRecord* record = static_cast<const ShadingPropertyRecord*>(entry);
     const ShadingPropertyValue* typed = static_cast<const ShadingPropertyValue*>(value);
-    const unsigned long entryType = record->Current.Type; // +0x10
+    const unsigned long entryType = record->Current.Type;
     if (entryType != typed->Type)
         return false;
 
@@ -1108,11 +1121,11 @@ bool __thiscall CMaterialImpl::ValueWithinDeclaredRange(unsigned long index, voi
     else if (entryType == MATERIAL_PARAM_VECTOR4)
         componentCount = 4;
     else
-        return true; // non-range types: retail always accepts
+        return true; // types without a range are always accepted
 
-    const float* lo = (const float*)(&record->Minimum.Payload0); // +0x28
-    const float* hi = (const float*)(&record->Maximum.Payload0); // +0x3C
-    const float* val = (const float*)(&typed->Payload0);         // Value+4
+    const float* lo = (const float*)(&record->Minimum.Payload0);
+    const float* hi = (const float*)(&record->Maximum.Payload0);
+    const float* val = (const float*)(&typed->Payload0);
 
     for (unsigned long component = 0; component < componentCount; ++component)
     {
@@ -1168,7 +1181,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
         }
     }
 
-    // 066f2b21: the entry and its ShortTag are required by retail.
+    // entry and its ShortTag are not tested for null.
     const char* shortTag = *(const char* const*)(
         (const unsigned char*)(entry) + 4);
     if (shortTag[0] == 'D' && shortTag[1] == 'c' && shortTag[2] == '\0')
@@ -1183,7 +1196,7 @@ Genresult __thiscall CMaterialImpl::StoreParameterValue(unsigned long index, voi
 
 void CMaterialImpl::RecomputeOpacityFlags()
 {
-    // Shared 066f2bf5 and Colorize 066f4c43. Equal/greater/unordered clear the flag.
+    // Equal, greater or unordered alpha clears m_AlphaBlend.
     m_AlphaBlend = m_Material.Diffuse.a < (float)(CLOAK_COLORIZE_THRESHOLD) ? 1 : 0;
     m_OneBitAlpha = 0;
     if (m_AlphaBlend != 0)
@@ -1194,7 +1207,6 @@ void CMaterialImpl::RecomputeOpacityFlags()
         return;
     if (m_Pipeline->GetTextureFormat((void*)(handle), &actualFormat) < 0)
         return;
-    // FUN_067006b0: DAT_067040f0 (Render/PixelFormat.h).
     const PixelFormatDesc* actualDescriptor = PixelFormatGetDesc(actualFormat);
     m_OneBitAlpha = actualDescriptor->Alpha.Bits == 1 ? 1 : 0;
     if ((actualFormat >= TEXTURE_FORMAT_DXT1 && actualFormat <= TEXTURE_FORMAT_DXT5) ||
@@ -1204,9 +1216,10 @@ void CMaterialImpl::RecomputeOpacityFlags()
         m_AlphaBlend = 0;
 }
 
+// The base has no properties.
+// Retail: 0x066f2cd0
 unsigned long __thiscall CMaterialImpl::GetParameterTable(void** outBase)
 {
-    // FUN_066F2CD0: the zero-property base.
     if (outBase != nullptr)
         *outBase = nullptr;
     return 0;
@@ -1227,8 +1240,8 @@ void CMaterialImpl::ApplyTssFromTextureBlock(unsigned long stage, const unsigned
     PipelineSetTextureStageState(m_Pipeline, stage, D3DTSS_ADDRESSV, block[9] + 1);
 }
 
-// Block+0x08, the texture handle handed to the pipeline's SetTexture (vt+0x108) right before
-// the stage setup above.
+// The texture handle of a texture entry; callers hand it to SetTextureStageTexture right
+// before the stage setup above.
 unsigned long CMaterialImpl::TextureHandleAt(const unsigned long* block) const
 {
     return block[2];
@@ -1251,7 +1264,7 @@ float CMaterialImpl::GetDiffuseAlpha() const
 
 void CMaterialImpl::TeardownCandidateIgnoringResult(MaterialSubmitContext* context)
 {
-    // 066f42e0 / 066f5010 / 066f6240: optional candidate, result discarded.
+    // The replaced material is optional; its result is discarded.
     if (context == nullptr)
         return;
     MaterialSubmitContext* submit = context;
@@ -1270,7 +1283,7 @@ Genresult CMaterialImpl::SubmitCandidateGeometry(MaterialSubmitContext* context,
                                                 unsigned long indexSpan,
                                                 unsigned long flags)
 {
-    // 066f4220: caller owns the optional candidate checks and material flag.
+    // The caller tests context and the replaced material and adds the material's flags.
     MaterialSubmitContext* submit = context;
     ScopedComponentReference batched;
     if (submit->ReplacedMaterial->QueryInterface(Iids::g_BatchedMaterial, &batched.Object) >= 0)

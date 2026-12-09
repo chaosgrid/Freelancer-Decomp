@@ -113,9 +113,10 @@ bool CInputBox::CharFilter(unsigned short character) const
     return (characterType & C1_CNTRL) == 0;
 }
 
+// Does nothing, as in the original.
+// Retail: 0x06711110
 void CInputBox::UpdatedText(const unsigned short* text)
 {
-    // Empty in retail (FUN_06711110, folded with ImeShowToolbar).
 }
 
 void CInputBox::ToggleInsertMode()
@@ -180,7 +181,7 @@ unsigned short* CInputBox::GetTitle()
 
 void CInputBox::SetTitle(unsigned short* title)
 {
-    // Retail passes 0x3f to lstrcpynW despite a 32-WCHAR inline title.
+    // Passes 0x3f as the length although m_Title holds 32 characters, as in the original.
     lstrcpynW(reinterpret_cast<wchar_t*>(m_Title), reinterpret_cast<wchar_t*>(title), 0x3f);
 }
 

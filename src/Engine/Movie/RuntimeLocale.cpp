@@ -16,7 +16,7 @@ namespace
     LONG g_MovieLocaleRefs = 0;
     int g_MovieLocaleOwned = 0;
 
-    // Word at DAT_06add75a + byte*2. PTR_DAT_06add750 holds 06add75a.
+    // The C locale ctype word of a byte.
     // 0x20 is 0x48, 0x09..0x0D are 0x28, 0x00..0x1F and 0x7F are 0x20, '0'..'9' are 0x84.
     // 'A'..'F' are 0x81, 'G'..'Z' are 0x01, 'a'..'f' are 0x82, 'g'..'z' are 0x02.
     // 0x80..0xFF are 0. The other bytes below 0x80 are 0x10.
@@ -61,11 +61,11 @@ namespace
         return 0x10;
     }
 
-    // FUN_06ad3817 for a byte (char+1 <= 0x100): load the ctype word, AND the mask.
-    // DAT_06addc10 starts at 1, so strtol's JLE path does this directly.
+    // Loads the ctype word of a byte and ANDs the mask. g_MovieMbCodePage starts at 1, so
+    // strtol takes the single-byte path.
     unsigned int MovieCtypeMask(unsigned int byte, unsigned int mask)
     {
-        // Both the JLE path and FUN_06ad3817's byte path (char+1 <= 0x100) load this word.
+        // The single-byte and the multibyte path both load this word for a byte.
         unsigned int word = (unsigned int)MovieCtypeWord(byte & 0xFF);
         if (g_MovieMbCodePage <= 1)
         {
@@ -74,7 +74,8 @@ namespace
         return word & mask;
     }
 
-    // FUN_06ad7b6b. DAT_06ae1128 caches the probe. DAT_06ae0f74 is the code page, image 0.
+    // g_MovieLcMapKind caches the probe of MovieLcMapString; g_MovieLcCodePage is the code
+    // page and starts at 0.
     int g_MovieLcMapKind = 0;
     unsigned int g_MovieLcCodePage = 0;
 
@@ -108,8 +109,9 @@ namespace
         return (int)(cursor - text);
     }
 
-    // FUN_06ad7b6b. Mode 2 is LCMapStringA. Mode 1 (06ad7c1d) is MultiByteToWideChar, LCMapStringW, WideCharToMultiByte.
-    // FUN_06acf7c0 sizes the stack buffers. The filters at 06ad7c7b and 06ad7d2f return 1 and the handlers zero the pointer.
+    // Mode 2 is LCMapStringA. Mode 1 is MultiByteToWideChar, LCMapStringW, WideCharToMultiByte.
+    // A failed stack allocation leaves its buffer null.
+    // Retail: 0x06ad7b6b
     int MovieLcMapString(unsigned int locale, unsigned int flags, const char* source, int sourceCount, char* dest, int destCount, unsigned int codePage, int multiFlag)
     {
         if (g_MovieLcMapKind == 0)
@@ -280,7 +282,9 @@ namespace
         return ((unsigned int)(unsigned char)out[1] << 8) | (unsigned int)(unsigned char)out[0];
     }
 
-    // FUN_06ad8b91. DAT_06ae0f64 == 0 subtracts 0x20 from 'a'..'z'. 06ad8baf locks and calls 06ad8c00.
+    // The C locale subtracts 0x20 from 'a'..'z'; otherwise MovieCrtToUpperOs runs under the
+    // locale lock.
+    // Retail: 0x06ad8b91
     unsigned int MovieCrtToUpper(unsigned int byte)
     {
         if (g_MovieLocaleUseOs == 0)
@@ -312,7 +316,8 @@ namespace
     }
 } // namespace
 
-// FUN_06ad641e / FUN_06ad6435. The fourth argument pushed by 06ad641e is 0.
+// strtol: the shared string-to-number conversion with the unsigned flag clear.
+// Retail: 0x06ad641e
 int MovieCrtStrtol(const char* text, char** end, int base)
 {
     unsigned int flags = 0;

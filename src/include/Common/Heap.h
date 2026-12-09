@@ -7,18 +7,15 @@
 #include "Common/Exports.h"
 
 // ============================================================================
-// Heap — tiny fixed-size-block free-list pool allocator (0xae580/0xae5a0/0xae600).
+// Heap — tiny fixed-size-block free-list pool allocator.
 // Used by CObject::Alloc's per-class object pools (6 static instances, one per
 // CObject subclass size).
 // ============================================================================
-// Retail exports the ctor, Malloc, Free and Shrink only (no class-level export: no operator=).
-// Retail size 0x10.
+// Only the constructor, Malloc, Free and Shrink are exported (no class-level export: no operator=).
 class Heap
 {
 public:
-    // {ElementSize, FreeList=nullptr, MaxFreeCount,
-    // m_CurrentFreeCount=0}. No traced call site; the 6 static pools are presumably built
-    // through it at static-init time.
+    // Sets m_ElementSize and m_MaxFreeCount; the free list starts empty.
     COMMON_API Heap(unsigned int elementSize, int maxFreeCount);
 
     COMMON_API void* Malloc();
@@ -33,8 +30,8 @@ private:
         FreeBlock* Next;
     };
 
-    unsigned int m_ElementSize; // +0x00  size of one pooled block, passed to malloc() on a miss
-    FreeBlock* m_FreeList;     // +0x04  head of the free-block linked list
-    int m_MaxFreeCount;         // +0x08  pool cap; negative means "unlimited" (always pool)
-    int m_CurrentFreeCount;     // +0x0C  number of blocks currently on FreeList
+    unsigned int m_ElementSize; // size of one pooled block, passed to malloc() on a miss
+    FreeBlock* m_FreeList;     // head of the free-block linked list
+    int m_MaxFreeCount;         // pool cap; negative means "unlimited" (always pool)
+    int m_CurrentFreeCount;     // number of blocks currently on m_FreeList
 };

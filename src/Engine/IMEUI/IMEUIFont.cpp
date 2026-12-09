@@ -46,9 +46,10 @@ CImeUiFont::CImeUiFont(IMEInputBox* owner)
     memset(&m_LogFont, 0, sizeof(m_LogFont));
 }
 
+// DeleteObject is called for the DC too, as in the original.
+// Retail: 0x06712440
 CImeUiFont::~CImeUiFont()
 {
-    // FUN_06712440 calls DeleteObject for the DC too.
     if (m_HDC != nullptr)
         SelectObject(m_HDC, nullptr);
     if (m_Font != nullptr)

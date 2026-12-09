@@ -10,9 +10,8 @@
 #include <wmsecure.h>
 #include <stddef.h>
 
-// IServiceProvider is IUnknown plus QueryService. IWMAuthorizer is IUnknown plus the three cert slots.
-// Both are stdcall: Quartz PUSHes the object and the method RETs 4/8/0xC/0x10.
-// Retail size 0x8.
+// IServiceProvider is IUnknown plus QueryService. IWMAuthorizer is IUnknown plus the three
+// certificate methods.
 struct CServiceProvider : IServiceProvider
 {
 	HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override;

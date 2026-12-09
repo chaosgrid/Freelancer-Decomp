@@ -62,9 +62,10 @@ void IMEInputBox::Resize(const RECT* rect)
     UpdateAppearance();
 }
 
+// Does nothing, as in the original.
+// Retail: 0x06711110
 void IMEInputBox::IMEShowToolbar(bool show)
 {
-    // Empty in retail (FUN_06711110, folded with UpdatedText).
 }
 
 void IMEInputBox::ToggleInsertMode()

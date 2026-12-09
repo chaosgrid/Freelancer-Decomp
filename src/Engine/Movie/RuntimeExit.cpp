@@ -159,7 +159,8 @@ namespace
         SetUnhandledExceptionFilter(g_MovieSavedFilter);
     }
 
-    // 06ad890c when DAT_06ae2440 <= 0: lock 2, unlock 2. The FILE walk is not taken.
+    // Takes and drops lock 2; g_MovieStreamCount stays 0, so the FILE walk is never taken.
+    // Retail: 0x06ad890c
     void MovieFlushStreams()
     {
         MovieLock(2);
@@ -171,7 +172,7 @@ namespace
         MovieUnlock(2);
     }
 
-    // Called from the slow exit range, not from __exit (param_2 != 0).
+    // Runs only when MovieDoExit walks the onexit table, so never from MovieExit.
     // Retail: 0x06ad5c72
     void MovieCrtTermIo()
     {
@@ -244,13 +245,15 @@ namespace
     }
 } // namespace
 
-// 06ad14b5 __exit.
+// __exit.
+// Retail: 0x06ad14b5
 void MovieExit(int code)
 {
     MovieDoExit((unsigned int)code, 1, 0);
 }
 
-// 06acff18 __amsg_exit.
+// __amsg_exit.
+// Retail: 0x06acff18
 void MovieAmsgExit(int runtimeError)
 {
     if (g_MovieErrorMode == 1 || (g_MovieErrorMode == 0 && g_MovieAppType == 1))
@@ -265,8 +268,8 @@ void MovieAmsgExit(int runtimeError)
 namespace
 {
     // malloc(0x80). Failure is __amsg_exit(0x18).
-    // Deviation: returns 0 explicitly. Retail leaves the nonzero g_MovieOnexitEnd in
-    // EAX, which the UCRT would treat as a failed .CRT$XI initializer.
+    // Returns 0. The original returns the nonzero g_MovieOnexitEnd, which the UCRT would
+    // treat as a failed .CRT$XI initializer.
     // Retail: 0x06acf888
     int __cdecl MovieInitOnexitTable()
     {

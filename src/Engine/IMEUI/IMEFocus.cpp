@@ -19,7 +19,8 @@ namespace
 {
     IMEFocus* g_IMEFocusSingleton = NULL;
 } // namespace
-// Separate symbol-font table 06717140: height/draw/position are retail no-ops.
+// The symbol font: height, position and draw do nothing; it holds the symbol and its colour for
+// StaticDrawFan.
 class CSymbolFont : public CImeUiFont_Base
 {
 public:
@@ -55,7 +56,7 @@ namespace
     int g_ResourceStringIndex = -1;
 } // namespace
 
-// Constructor unwind 06716cc0 destroys the completed list subobject via 06711a00.
+// Destroys the box list when the constructor or destructor does not complete.
 struct IMEListConstructionGuard
 {
     explicit IMEListConstructionGuard(IMEFocus* inOwner) : Owner(inOwner), Complete(false) {}
@@ -133,8 +134,7 @@ namespace
             g_IMEFocusSingleton->DrawRect(x1, y1, x2, y2, color);
     }
 
-    // Bridges ImeUiCore's fan callback to retail DrawTextW's arity. Count == 1
-    // skips the underline loop in the client's LAB_00563cf0.
+    // Bridges the g_DrawFan callback of IMEUICore.cpp to the arguments of IMEFocus::DrawTextW.
     void StaticDrawFan(IMEToolbarVertex* layout, unsigned count)
     {
         if (g_IMEFocusSingleton != nullptr)
@@ -153,11 +153,11 @@ namespace
             g_IMEFocusSingleton->OnKeyDown(key);
     }
 
-    // FUN_06712310/06712380: suppress and restore the operating-system language bar.
-    // GUIDs are the raw bytes at retail 06717494 and 06717804.
+    // Suppress and restore the operating-system language bar.
     const CLSID LANG_BAR_CLASS = {0xebb08c45,0x6c4a,0x4fdc,{0xae,0x53,0x4e,0xb8,0xc4,0xc7,0xdb,0x8e}};
     DWORD g_LangBarStatus = 0;
 
+    // Retail: 0x06712310
     void HideLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
@@ -174,6 +174,7 @@ namespace
         manager->Release();
     }
 
+    // Retail: 0x06712380
     void RestoreLanguageBar()
     {
         ITfLangBarMgr* manager = nullptr;
@@ -208,9 +209,9 @@ namespace
     }
 } // namespace
 
+// Retail: 0x067112c0
 IMEFocus::IMEFocus(HWND window)
 {
-    // Retail IMEFocus::IMEFocus @ 067112c0 — field order through +0x17.
     m_ListAllocator = (BYTE)reinterpret_cast<UINT_PTR>(window);
 
     IMEBoxNode* dummy = new IMEBoxNode();
@@ -487,9 +488,10 @@ int IMEFocus::NumInputBoxes() const
     return m_NumBoxes;
 }
 
+// Inserts before the list head, at the end of the circular list.
+// Retail: 0x06711480
 IMEInputBox* IMEFocus::RegisterInputBox(IMEInputBox* inputBox)
 {
-    // Retail 06711480 — insert before list head (push_back on circular list).
     if (inputBox == NULL)
         return NULL;
     if (m_ActiveInputBox == NULL)

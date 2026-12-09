@@ -1,7 +1,7 @@
 // The DirectShow playback path of movie.dll: builds a filter graph around the WM ASF Reader,
 // subclasses the window to end playback on Shift or Escape, and runs the movie. The reader gets
 // a CServiceProvider (Authorizer.cpp) as its site. The CLSIDs and IIDs the path needs are kept
-// as byte tables read from the retail image. Declared in MoviePlayer.h.
+// as local constants. Declared in MoviePlayer.h.
 //
 // Retail: movie.dll, Movie\MoviePlayer.cpp.
 
@@ -16,52 +16,50 @@
 #include <new>
 #include <stdlib.h>
 
-// Bytes read from EXE\movie.dll (image base 0x06ac0000).
-
 // Helpers local to this file.
 namespace
 {
-    // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770} DAT_06adb22c
+    // CLSID_FilterGraph {E436EBB3-524F-11CE-9F53-0020AF0BA770}
     const GUID CLSID_FILTER_GRAPH =
     	{0xE436EBB3, 0x524F, 0x11CE, {0x9F, 0x53, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E} DAT_06adb21c
+    // CLSID_WMAsfReader {187463A0-5BB7-11D3-ACBE-0080C75E246E}
     const GUID CLSID_WM_ASF_READER =
     	{0x187463A0, 0x5BB7, 0x11D3, {0xAC, 0xBE, 0x00, 0x80, 0xC7, 0x5E, 0x24, 0x6E}};
 
-    // IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ac
+    // IID_IGraphBuilder {56A868A9-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_GRAPH_BUILDER =
     	{0x56A868A9, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1cc
+    // IID_IBaseFilter {56A86895-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_BASE_FILTER =
     	{0x56A86895, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1bc
+    // IID_IFileSourceFilter {56A868A6-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_FILE_SOURCE_FILTER =
     	{0x56A868A6, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb20c
+    // IID_IMediaControl {56A868B1-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_MEDIA_CONTROL =
     	{0x56A868B1, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1ec
+    // IID_IVideoWindow {56A868B4-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_VIDEO_WINDOW =
     	{0x56A868B4, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1dc
+    // IID_IBasicVideo {56A868B5-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_BASIC_VIDEO =
     	{0x56A868B5, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770} DAT_06adb1fc
+    // IID_IMediaEventEx {56A868C0-0AD4-11CE-B03A-0020AF0BA770}
     const GUID IID_MEDIA_EVENT_EX =
     	{0x56A868C0, 0x0AD4, 0x11CE, {0xB0, 0x3A, 0x00, 0x20, 0xAF, 0x0B, 0xA7, 0x70}};
 
-    // IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352} DAT_06ada970
+    // IID_IObjectWithSite {FC4801A3-2BA9-11CF-A229-00AA003D7352}
     const GUID IID_OBJECT_WITH_SITE =
     	{0xFC4801A3, 0x2BA9, 0x11CF, {0xA2, 0x29, 0x00, 0xAA, 0x00, 0x3D, 0x73, 0x52}};
 
-    // __FILE__ baked into FUN_06ac1e50 at 06ada718.
+    // The source file name BuildAndRunWmAsfGraph logs.
     const char g_MoviePlayerSourceFile[] = "E:\\FL\\Scratch\\Source\\Movie\\MoviePlayer.cpp";
 
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -296,7 +294,6 @@ long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path)
 	left = (client.right - usedWidth) / 2;
 	top = (client.bottom - usedHeight) / 2;
 
-	// control.h: SetDefaultSourcePosition sits at 0x78, so SetDestinationPosition is slot 0x7C.
 	hr = g_BasicVideo->SetDestinationPosition(left, top, usedWidth, usedHeight);
 	Movie_LogNegativeCode(hr, g_MoviePlayerSourceFile, 0x2C6);
 
@@ -325,7 +322,7 @@ Epilogue:
 // Helpers local to this file.
 namespace
 {
-    // Subclass proc installed by BuildAndRunWmAsfGraph. RET 0x10.
+    // Subclass proc installed by BuildAndRunWmAsfGraph.
     // Retail: 0x06ac1cf0
     LRESULT CALLBACK MoviePlaybackWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     {

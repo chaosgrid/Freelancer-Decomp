@@ -16,9 +16,9 @@ namespace
     // VC5 or of the VC6 runtime in front of it (the values of __MSVCRT_HEAP_SELECT).
     enum MovieHeapKind
     {
-        MOVIE_HEAP_SYSTEM = 1, // retail: __SYSTEM_HEAP
-        MOVIE_HEAP_V5 = 2,     // retail: __V5_HEAP
-        MOVIE_HEAP_V6 = 3,     // retail: __V6_HEAP
+        MOVIE_HEAP_SYSTEM = 1, // CRT: __SYSTEM_HEAP
+        MOVIE_HEAP_V5 = 2,     // CRT: __V5_HEAP
+        MOVIE_HEAP_V6 = 3,     // CRT: __V6_HEAP
     };
 
     int g_MovieHeapKind = 0;
@@ -26,7 +26,8 @@ namespace
     int (__cdecl* g_MovieNewHandler)(unsigned int) = nullptr;
     int g_MovieNewMode = 0;
 
-    // FUN_06ad52bc. DAT_06ae1090 starts 0, so this returns 0 until a handler is stored.
+    // g_MovieNewHandler starts null, so this returns 0 until a handler is stored.
+    // Retail: 0x06ad52bc
     int MovieCallNewHandler(unsigned int size)
     {
         if (g_MovieNewHandler != nullptr && g_MovieNewHandler(size) != 0)
@@ -367,7 +368,8 @@ void* MovieCrtCalloc(unsigned int count, unsigned int size)
     }
 }
 
-// 06ad0965 __nh_malloc. Does not throw.
+// __nh_malloc. Does not throw.
+// Retail: 0x06ad0965
 void* MovieNhMalloc(unsigned int size, int nhFlag)
 {
     if (size > 0xFFFFFFE0)

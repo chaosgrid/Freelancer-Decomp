@@ -11,8 +11,8 @@
 // Variables local to this file.
 namespace
 {
-    double g_ToolbarLastTick = 0.0; // DAT_0671cee0; written only by this function.
-    unsigned g_ToolbarPhase = 0;   // DAT_0671cfc0; zero-initialized retail .data.
+    double g_ToolbarLastTick = 0.0; // written only by IMEUI_RenderToolbar
+    unsigned g_ToolbarPhase = 0;
 } // namespace
 
 void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding,
@@ -23,7 +23,7 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     const float diameter = (float)appearance.SymbolHeight;
     const double radius = (double)diameter * 0.5;
     IMEToolbarVertex vertices[16] = {};
-    // Retail loads the screen dimensions as unsigned (zero-extended qword FILD).
+    // The screen dimensions are converted as unsigned, as in the original.
     const double width = (unsigned)screenWidth;
     const double height = (unsigned)screenHeight;
     switch (appearance.SymbolPosition)
@@ -67,12 +67,12 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     }
     else g_ToolbarPhase = 0;
 
-    const float angleStep = 0.4487989246845245361328125f; // PE 0x3ee5c8f9
+    const float angleStep = 0.4487989246845245361328125f; // 2*pi/14
     unsigned step = active ? g_ToolbarPhase : 0;
     for (unsigned index = 1; index < 16; ++index, ++step)
     {
         const double angle = (double)step * angleStep;
-        // Radius/angle stay double; FSTP dword rounds each final coordinate.
+        // Radius and angle stay double; each final coordinate is rounded to float once.
         vertices[index].x = (float)(radius * std::cos(angle) + vertices[0].x);
         vertices[index].y = (float)(radius * std::sin(angle) + vertices[0].y);
         vertices[index].Rhw = 1.0f;
@@ -93,20 +93,21 @@ void IMEUI_RenderToolbar(const IMEUIAPPEARANCE& appearance, const RECT& bounding
     }
     g_DrawFan(vertices, 16);
 
-    // Retail rereads symbolHeight after the callback, and uses Language&3ff.
+    // SymbolHeight is read again after the callback; the Korean test uses the primary language
+    // id (language & 0x3ff).
     double fontHeight = (double)appearance.SymbolHeight * 0.625f;
     if ((language & 0x3ff) == LANG_KOREAN && active) fontHeight *= 0.800000011920928955078125f;
     CImeUiFont_Base* font = appearance.SymbolFont;
     if (!font) return;
     fontHeight *= 1.33333337306976318359375f;
-    font->SetHeight((int)fontHeight); // retail ftol truncates.
+    font->SetHeight((int)fontHeight); // truncates
     appearance.SymbolFont->SetColor(((unsigned)appearance.SymbolAlpha << 24) | appearance.SymbolBackgroundColor);
     const wchar_t* text = state == IME_STATE_ON ? symbol : L"A";
     int textWidth;
     int textHeight;
     appearance.SymbolFont->GetTextExtent(text, &textWidth, &textHeight);
-    // SHR on extents is unsigned; each center coordinate goes through ftol
-    // before subtracting the half extent (not rounding the difference).
+    // The extents are halved as unsigned; each center coordinate is truncated to int before the
+    // half extent is subtracted.
     const int x = (int)vertices[0].x - ((unsigned)textWidth >> 1);
     const int y = (int)vertices[0].y - ((unsigned)textHeight >> 1);
     appearance.SymbolFont->SetPosition(x, y);

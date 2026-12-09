@@ -27,7 +27,7 @@ struct FLuaTaggedValue
     } Payload;
 };
 
-// ILua @ object+0. Slot 3 = FUN_06801690 (call Lua global). RET 0x14.
+// The Lua interface: InvokeGlobal calls a Lua global by name.
 struct ILua : IDAComponent
 {
     virtual Genresult DACOM_API InvokeGlobal(const char* name, FLuaTaggedValue* outValue,

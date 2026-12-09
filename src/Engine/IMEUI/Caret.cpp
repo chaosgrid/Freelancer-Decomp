@@ -11,7 +11,7 @@
 Caret::Caret(HWND hWnd)
 {
     Visible = false;
-    BlinkTimestamp = 0; // Retail +4 stores blink timestamp, ignores HWnd.
+    BlinkTimestamp = 0; // hWnd is not used.
     CaretState = false;
     NX = 0;
     NY = 0;

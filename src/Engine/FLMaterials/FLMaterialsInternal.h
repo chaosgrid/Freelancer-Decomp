@@ -45,7 +45,8 @@ void FlmFdump(int flags, const char* file, int line, const char* kind, const cha
 
 Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance);
 
-// VisibleCounter slot 10 / IFLAppearance slot 13 (DAT_067045B4 / B8 / BC).
+// The visible geometry counters: CVisibleCounterMaterial::Submit adds to them,
+// CountVisibleGeometry resets and reads them.
 extern unsigned long g_VisibleCounterA;
 extern unsigned long g_VisibleCounterB;
 extern unsigned long g_VisibleCounterC;
@@ -55,14 +56,12 @@ void FlmVisibleCounterCopy(unsigned long* out3);
 // Borrowed engine outer component cached by g_FLAppearance initialization.
 extern IEngine* g_FlmEngineOuter;
 
-// Look up the root-instance fade value; leave Out untouched on a miss.
+// Look up the root-instance fade value; leave out untouched on a miss.
 bool FlmLookupIDValue(int id, void** out);
 
 
-// The part every flmaterials material shares (retail 0x68 bytes, base vtable 06701428; the same
-// layout as Shading's material base). The fifteen material classes derive from it, add their
-// own members from +0x68, and CFlmMaterialObject<> appends the aggregation tail. A virtual a
-// class does not override is the body retail's vtables share.
+// The part every flmaterials material shares, laid out like Shading's material base. The
+// fifteen material classes derive from it and CFlmMaterialObject<> appends the aggregation tail.
 class CMaterialImpl : public IMaterial
 {
 public:
@@ -103,7 +102,7 @@ public:
     Genresult __thiscall Setup() override;
     bool __thiscall ValueWithinDeclaredRange(unsigned long index, void* entry, void* value) override;
     Genresult __thiscall StoreParameterValue(unsigned long index, void* entry, void* value) override;
-    // FUN_066f1fc0 / FUN_066f24a0: one declared parameter loaded from / saved to the file system.
+    // One declared parameter loaded from / saved to the file system.
     bool LoadDeclaredParameter(IFileSystem* fileSystem, ShadingPropertyRecord* entry, unsigned long index);
     bool SaveParameterToFileSystem(IFileSystem* fileSystem, const ShadingPropertyRecord* entry,
                                    unsigned long index);
@@ -127,18 +126,18 @@ protected:
     bool ContextWantsColorVertex(MaterialSubmitContext* context) const;
     float GetDiffuseAlpha() const;
 
-    IRenderPipeline* m_Pipeline;                  // +4
-    ITextureLibrary2* m_TextureLibrary;           // +8   borrowed from the outer component
-    IVertexBufferManager* m_VertexBufferManager;  // +C
-    IRPDraw* m_RpDraw;                            // +10
-    char* m_InstanceName;                         // +14  owned, lowercase, at most 64 bytes
-    unsigned long* m_TextureBlock;                // +18  0x2C-byte texture records
-    unsigned long m_TextureVerifyCount;           // +1C  number of texture records
-    D3DMATERIAL8 m_Material;                      // +20
-    // +0x64: alpha-blended draw (diffuse alpha below the threshold, or a texture with more than
-    // one alpha bit); selects the blend RS tables and render flag 2.
+    IRenderPipeline* m_Pipeline;
+    ITextureLibrary2* m_TextureLibrary;           // borrowed from the outer component
+    IVertexBufferManager* m_VertexBufferManager;
+    IRPDraw* m_RpDraw;
+    char* m_InstanceName;                         // owned, lowercase, at most 64 bytes
+    unsigned long* m_TextureBlock;                // texture records of FLM_TEXTURE_VERIFY_ENTRY_SIZE bytes
+    unsigned long m_TextureVerifyCount;           // number of texture records
+    D3DMATERIAL8 m_Material;
+    // Alpha-blended draw (diffuse alpha below the threshold, or a texture with more than one
+    // alpha bit); selects the blend render-state tables and render flag 2.
     unsigned char m_AlphaBlend;
-    // +0x65: the texture's format has a 1-bit alpha (descriptor +0x38 == 1).
+    // The texture's format has a 1-bit alpha.
     unsigned char m_OneBitAlpha;
 };
 
@@ -157,14 +156,14 @@ enum GenericPropertyParam
     GENERIC_PROPERTY_TEXTURE_ADDRESS_V = 9,
 };
 
-// The seven classes whose GetParameterAddress is retail's shared 066f7f70 map.
+// The base of the seven classes that share one GetParameterAddress over the generic rows.
 class CGenericPropertyMaterial : public CMaterialImpl
 {
 public:
     void* __thiscall GetParameterAddress(unsigned long index) override;
 };
 
-// "BackdropMaterial" / "StarsphereMaterial" (object vtable 067010e0).
+// "BackdropMaterial" / "StarsphereMaterial".
 class CBackdropMaterial : public CMaterialImpl
 {
 public:
@@ -182,11 +181,11 @@ protected:
     Genresult DrawBackdrop(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                            unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-    unsigned char m_Backdrop;              // +68  1 for g_BackdropMaterial, 0 for g_StarsphereMaterial
-    unsigned char m_BackdropNameMatchCopy; // +69  the same predicate, stored twice
+    unsigned char m_Backdrop;              // 1 for "BackdropMaterial", 0 for "StarsphereMaterial"
+    unsigned char m_BackdropNameMatchCopy; // the same predicate, stored twice
 };
 
-// "CloakMaterial" (object vtable 06701578).
+// "CloakMaterial".
 class CCloakMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -217,7 +216,7 @@ enum ColorizeParam
     COLORIZE_OPTIONS = 10,
 };
 
-// "ColorizeMaterial" (object vtable 067017c0).
+// "ColorizeMaterial".
 class CColorizeMaterial : public CMaterialImpl
 {
 public:
@@ -233,11 +232,11 @@ public:
 protected:
     CColorizeMaterial();
 
-    float m_ColorizeExtraW;               // +68  alpha component: render flags and base opacity
-    unsigned long m_ColorizeOptionsFlags; // +6C  raw "Options" flags word
+    float m_ColorizeExtraW;               // alpha component: render flags and base opacity
+    unsigned long m_ColorizeOptionsFlags; // raw "Options" flags word
 };
 
-// "EngineGlowMaterial" (object vtable 06701900).
+// "EngineGlowMaterial".
 class CEngineGlowMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -251,12 +250,12 @@ public:
 protected:
     CEngineGlowMaterial();
 
-    unsigned long m_Unread68; // +68  zeroed by InitializeFromDescriptor, never read. TODO: meaning unknown.
-    // Retail's object is 0x80 bytes with a dword at +6C that nothing zeroes, reads or writes; the
-    // port leaves it out (object 0x7C).
+    // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
+    unsigned long m_Unread68;
+    // The original has a dword here that nothing reads or writes; it is left out.
 };
 
-// "EnvMapMaterial" (object vtable 06701a58).
+// "EnvMapMaterial".
 class CEnvMapMaterial : public CMaterialImpl
 {
 public:
@@ -272,13 +271,13 @@ protected:
     CEnvMapMaterial();
     ~CEnvMapMaterial() noexcept(false);
 
-    unsigned long m_EnvMapTextureRecord;  // +68  retained texture record
+    unsigned long m_EnvMapTextureRecord;  // retained texture record
     unsigned long m_EnvMapFlag;
     unsigned long m_EnvMapResolvedHandle; // stage texture handle resolved by Bind and reused by Submit
     unsigned long m_EnvMapTexNameCRC;     // CRC of the texture name retained in m_EnvMapTextureRecord
 };
 
-// "ExclusionZoneMaterial" (object vtable 06701c78).
+// "ExclusionZoneMaterial".
 class CExclusionZoneMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -294,10 +293,11 @@ public:
 protected:
     CExclusionZoneMaterial();
 
-    unsigned long m_Unread68; // +68  zeroed by InitializeFromDescriptor, never read. TODO: meaning unknown.
+    // Zeroed by InitializeFromDescriptor and never read; its purpose is not known.
+    unsigned long m_Unread68;
 };
 
-// "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial" (object vtable 06701e20).
+// "GlassMaterial" / "HighGlassMaterial" / "GFGlassMaterial".
 class CGlassMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -309,7 +309,7 @@ public:
     unsigned long __thiscall GetParameterTable(void** outBase) override;
 };
 
-// "HUDIconMaterial" (object vtable 06701fb8).
+// "HUDIconMaterial".
 class CHUDIconMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -333,11 +333,11 @@ enum NomadParam
     NOMAD_NOMAD_TEXTURE_ADDRESS_V = 8,
 };
 
-// "NomadMaterial" / "NomadMaterialNoBendy" (object vtable 06702160).
+// "NomadMaterial" / "NomadMaterialNoBendy".
 class CNomadMaterial : public CMaterialImpl
 {
 public:
-    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;          // 066f8bf0
+    Genresult DACOM_API ApplyVerify(void* context, void* extra) override;
     Genresult DACOM_API ResolveTextures(float delta) override;
     Genresult DACOM_API Bind(MaterialSubmitContext* context) override;
     Genresult DACOM_API Teardown(MaterialSubmitContext* context) override;
@@ -353,22 +353,21 @@ public:
 protected:
     CNomadMaterial();
 
-    // +68: seconds accumulated by ResolveTextures only for the bendy variant; no reader in the port.
+    // Seconds accumulated by ResolveTextures for the bendy variant only; nothing reads it.
     float m_NomadBendElapsed;
-    // +6C: seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
+    // Seconds accumulated by ResolveTextures; drives the second texture's phase in Submit.
     float m_NomadElapsed;
-    // +70: 0 for "NomadMaterialNoBendy" (InitializeFromDescriptor 066f8887; ResolveTextures reads it).
+    // 0 for "NomadMaterialNoBendy"; set by InitializeFromDescriptor, read by ResolveTextures.
     unsigned char m_NomadRegular;
-    // +71: the second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by
-    // Bind 066f898c and Submit 066f8d20).
+    // The second texture is used (set by InitializeFromDescriptor and ApplyVerify, read by Bind
+    // and Submit).
     unsigned char m_SecondTexture;
-    float m_NomadDiffuseColor[3];  // +74  property 0, "Diffuse Color"
-    // Retail has a dword at +80 that nothing accesses; the port leaves it out (object 0x94,
-    // retail 0x98).
-    unsigned long m_StageCounter;  // +80 (retail +84)
+    float m_NomadDiffuseColor[3];  // property 0, "Diffuse Color"
+    // The original has a dword here that nothing reads or writes; it is left out.
+    unsigned long m_StageCounter;
 };
 
-// "PlanetWaterMaterial" (object vtable 067023d8).
+// "PlanetWaterMaterial".
 class CPlanetWaterMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -385,10 +384,10 @@ protected:
     CPlanetWaterMaterial();
     ~CPlanetWaterMaterial() noexcept(false);
 
-    IImaInstance* m_MatAnim; // +68
+    IImaInstance* m_MatAnim;
 };
 
-// "ShadowMaterial" (object vtable 067024e0).
+// "ShadowMaterial".
 class CShadowMaterial : public CMaterialImpl
 {
 public:
@@ -406,14 +405,14 @@ protected:
     Genresult DrawShadow(MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
                          unsigned long ibStart, unsigned long indexSpan, unsigned long flags);
 
-    unsigned long m_ShadowLayerCount;         // +68  candidate layer count
-    ITextureLibrary2* m_ShadowTextureLibrary; // +6C  borrowed
-    unsigned long m_ShadowResolvedHandle;     // +70  pipeline texture
-    void* m_ShadowTextureRecord;              // +74  retained
-    bool m_ShadowTextureInitialized;         // +78  one-shot lookup
+    unsigned long m_ShadowLayerCount;         // candidate layer count
+    ITextureLibrary2* m_ShadowTextureLibrary; // borrowed
+    unsigned long m_ShadowResolvedHandle;     // pipeline texture
+    void* m_ShadowTextureRecord;              // retained
+    bool m_ShadowTextureInitialized;         // one-shot lookup
 };
 
-// "VisibleCounterMaterial" (object vtable 06702628).
+// "VisibleCounterMaterial".
 class CVisibleCounterMaterial : public CMaterialImpl
 {
 public:
@@ -426,7 +425,7 @@ public:
     const char* __thiscall ClassName() override;
 };
 
-// "WireMaterial" (object vtable 06702788).
+// "WireMaterial".
 class CWireMaterial : public CMaterialImpl
 {
 public:
@@ -444,15 +443,15 @@ public:
 protected:
     CWireMaterial();
 
-    float m_WireColorR;             // +68  RGBA, initially white
+    float m_WireColorR;             // RGBA, initially white
     float m_WireColorG;
     float m_WireColorB;
     float m_WireColorA;
-    unsigned long m_WireColorARGB;  // +78
-    unsigned long m_WireGroupIndex; // +7C  cached facegroup cursor; group zero is retried once
+    unsigned long m_WireColorARGB;
+    unsigned long m_WireGroupIndex; // cached facegroup cursor; group zero is retried once
 };
 
-// "WireMaterial2" (object vtable 06702900).
+// "WireMaterial2".
 class CWire2Material : public CMaterialImpl
 {
 public:
@@ -472,16 +471,16 @@ public:
 protected:
     CWire2Material();
 
-    float m_WireColorR;               // +68  RGBA, initially white
+    float m_WireColorR;               // RGBA, initially white
     float m_WireColorG;
     float m_WireColorB;
     float m_WireColorA;
-    unsigned long m_WireColorARGB;    // +78
-    unsigned long m_WireColorRGB555;  // +7C  reduced RGB for the shifted duplicate points
-    unsigned long m_WireGroupIndex;   // +80  cached facegroup cursor; group zero is retried once
+    unsigned long m_WireColorARGB;
+    unsigned long m_WireColorRGB555;  // reduced RGB for the shifted duplicate points
+    unsigned long m_WireGroupIndex;   // cached facegroup cursor; group zero is retried once
 };
 
-// "HUDAnimMaterial" (object vtable 06703158).
+// "HUDAnimMaterial".
 class CHUDAnimMaterial : public CGenericPropertyMaterial
 {
 public:
@@ -500,20 +499,14 @@ protected:
     CHUDAnimMaterial();
     ~CHUDAnimMaterial() noexcept(false);
 
-    IImaInstance* m_MatAnim;             // +68
-    // The object is 0x84 bytes; the order of the two members below is not verified.
+    IImaInstance* m_MatAnim;
+    // The order of the two members below is not verified.
     unsigned long m_HUDAnimFlag;
     IMaterialLibrary* m_MaterialLibrary; // borrowed from the outer container
 };
 
-// The complete object retail allocates: the material class, then the aggregation tail
+// The complete material object: the material class, then the aggregation tail
 // {controlling outer, inner controller}.
-// Retail sizes, the operator_new arguments of the fifteen retail CreateInstance bodies:
-// CBackdropMaterial 0x7c, CCloakMaterial 0x78, CColorizeMaterial 0x80, CEngineGlowMaterial 0x80
-// (port 0x7c), CEnvMapMaterial 0x88, CExclusionZoneMaterial 0x7c, CGlassMaterial 0x78,
-// CHUDIconMaterial 0x78, CNomadMaterial 0x98 (port 0x94), CPlanetWaterMaterial 0x7c,
-// CShadowMaterial 0x8c, CVisibleCounterMaterial 0x78, CWireMaterial 0x90, CWire2Material 0x94,
-// CHUDAnimMaterial 0x84.
 template <class ImplType>
 class CFlmMaterialObject final : public ImplType
 {
@@ -522,7 +515,7 @@ public:
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override
     {
-        // LAB_066f51c0: the public face always delegates to its controlling outer.
+        // The public face always delegates to its controlling outer.
         return m_ControllingOuter->QueryInterface(iid, out);
     }
     unsigned long DACOM_API AddRef() override { return m_ControllingOuter->AddRef(); }
@@ -534,8 +527,7 @@ public:
     unsigned long DACOM_API InnerAddRef() override { return m_Inner.AddRef(); }
     unsigned long DACOM_API InnerRelease() override { return m_Inner.Release(); }
 
-    // Inlined into every retail CreateInstance (066f52cb in EngineGlow's): the controller is
-    // installed before Slot22.
+    // Installs the controlling outer before InitializeFromDescriptor runs.
     void ConfigureAggregation(AggregatedComponentDesc* desc)
     {
         m_ControllingOuter = desc->Outer;
@@ -553,7 +545,6 @@ private:
 // Helpers of the material sources (MaterialImpl.cpp, FLMaterialClasses.cpp, Wire2Material.cpp)
 // that more than one of them uses.
 
-// DAT_067016D8 = double 1.0.
 const double CLOAK_COLORIZE_THRESHOLD = 1.0;
 
 // The low byte of component * 255, without clamp (FLM_WIRE_COLOR_SCALE in FLMaterialClasses.cpp).
@@ -571,7 +562,7 @@ struct FlmMaterialParamDesc
     unsigned long Path; // EntryFlags for the U/V address-mode entries, else 0
     const char* ShortTag;
     const char* Name;
-    const char* Metadata; // "" (067016d4), or "flcopt" for Colorize Options
+    const char* Metadata; // "", or "flcopt" for Colorize Options
     unsigned long Type0;
     unsigned long Value0[4];
     unsigned long Type1;
@@ -579,14 +570,13 @@ struct FlmMaterialParamDesc
     unsigned long Type2;
     unsigned long Value2[4];
 
-    // The retail constructor body: only the first payload word of
-    // each typed block is cleared. Called where retail constructs the entry.
+    // The constructor body: only the first payload word of each typed block is cleared. Called
+    // where the original constructs the entry.
     FlmMaterialParamDesc* Construct();
-    // FUN_066f3de0 (thiscall).
     void Set(int type, unsigned long flags, const char* tag, const char* nameText,
              const char* metadataText, const void* currentValue, const void* minimumValue,
              const void* maximumValue);
-    // The retail destructor body.
+    // The destructor body.
     void Reset();
 };
 static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");
@@ -594,8 +584,8 @@ static_assert(offsetof(FlmMaterialParamDesc, Type0) == offsetof(ShadingPropertyR
 static_assert(offsetof(FlmMaterialParamDesc, Type1) == offsetof(ShadingPropertyRecord, Minimum), "minimum value boundary");
 static_assert(offsetof(FlmMaterialParamDesc, Type2) == offsetof(ShadingPropertyRecord, Maximum), "maximum value boundary");
 
-// LAB_066fb090 / LAB_066fbd20: construction guard precedes construction;
-// type0 independently gates the mutable defaults on every invocation.
+// The one-entry colour table of CWireMaterial, or of CWire2Material when wire2 is set. The
+// entry is constructed once; its defaults are filled on every call while its Type0 is zero.
 void* FlmWireColorDescBase(bool wire2);
 
 // Typed property values own strings and interfaces according to their current type.
@@ -611,8 +601,8 @@ void FlmAssignInterfaceRaw(void** slot, IDAComponent* newIface);
 // Sub-block setters take the new type and a pointer to the untagged payload.
 void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
 
-// The retail material binds and teardowns hold the QI reference in an EH-unwound smart
-// pointer. Own the out-param before QI so an exception also releases it.
+// Holds a queried interface and releases it at scope exit, also when an exception unwinds.
+// Pass Object as the output of the query so that it is owned from the start.
 struct ScopedComponentReference
 {
     void* Object = nullptr;
@@ -635,7 +625,8 @@ Genresult FlmMeshDrawPass(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBuf
 // The caller owns the QI pointer before the call, including negative QI outputs.
 bool MeshSelectAndAdvanceCursor(IMesh* mesh, unsigned long* cursor);
 
-// Slot18 is a status, only -8 has a special branch. Count comes from Slot24(80).
-// Each accepted edge emits two vertices in 066fb540, twelve in 066fc150.
+// OpenFaceGroupChannels returns a status; only -8 has its own branch. The index count comes
+// from the edge-index channel. Each accepted edge writes two vertices for Wire, twelve for
+// Wire2.
 Genresult WireDrawEdges(IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                        IMesh* mesh, const unsigned long& color0, const unsigned long& color1, bool wire2);

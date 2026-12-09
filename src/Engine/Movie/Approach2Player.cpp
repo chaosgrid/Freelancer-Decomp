@@ -28,10 +28,10 @@ static_assert(MCIWNDM_OPENA == 0x499 && MCI_PLAY == 0x806 && MCI_STOP == 0x808 &
 // Helpers local to this file.
 namespace
 {
-    // DAT_06ada238 is four zero bytes. MCIWndCreateA reads it as an empty C string.
+    // Four zero bytes; MCIWndCreateA reads them as an empty C string.
     const char g_Approach2EmptyFile[4] = { 0, 0, 0, 0 };
 
-    // PTR_LAB_06ada20c slots after the destructor. Retail stores one __amsg_exit address in every slot.
+    // Every CApproach2Base method after the destructor aborts the runtime, as in the original.
     void Approach2BaseAbort()
     {
         MovieAbortRuntime();
@@ -60,7 +60,7 @@ void CApproach2Player::Nop28() {}
 // Helpers local to this file.
 namespace
 {
-    // Catch of the string grow. pType of HandlerType_06adb3a8 is null (catch-all).
+    // The catch-all handler of the string grow.
     // Replaces the rounded capacity with the requested size and allocates that size plus 2.
     // Retail: 0x06ac15a9
     uint8_t* Approach2StringGrowOnAllocFailure(uint32_t size, uint32_t* capacity)
@@ -120,12 +120,11 @@ void __cdecl Approach2UnregisterParentClass()
     UnregisterClassA("MPMCIParent", instance);
 }
 
-// Constructor of the 0x20-byte approach-2 player.
+// Constructor of the approach-2 player.
 // Retail: 0x06ac10d0
 CApproach2Player::CApproach2Player()
 {
-    // Retail quirk: the allocator byte is the high byte of this (read off the
-    // pushed ECX).
+    // The allocator byte is the high byte of this, as in the original.
     uint8_t allocator = (uint8_t)((uintptr_t)this >> 24);
     m_Path.Allocator = allocator;
     m_Path.Ptr = nullptr;
@@ -345,7 +344,7 @@ bool CApproach2Player::OpenFile(const char* file)
     return false;
 }
 
-// MCI_PLAY (0x806). The stack dword is not read.
+// MCI_PLAY (0x806). The argument is not read.
 // Retail: 0x06ac1460
 void CApproach2Player::Play(int /*Unused*/)
 {
@@ -380,21 +379,21 @@ bool CApproach2Player::IsPlaying()
     return flag == 0;
 }
 
-// 0x06ac14e0. Returns false. Slot +0x1c of PTR_FUN_06ada1e0 has no call site in
-// movie.dll.
+// Returns false; nothing in movie.dll calls it.
+// Retail: 0x06ac14e0
 bool CApproach2Player::ReturnFalse()
 {
     return false;
 }
 
-// Returns m_Error (+0x0d). UpdateMovie is the only caller.
+// Returns m_Error. UpdateMovie is the only caller.
 // Retail: 0x06ac14f0
 uint8_t CApproach2Player::GetError()
 {
     return m_Error;
 }
 
-// VC6 string tidy. FreeBuffers == 0 only zeros ptr/len/cap.
+// VC6 string tidy. freeBuffers == 0 only zeros Ptr, Length and Capacity.
 // Retail: 0x06ac1500
 void  Approach2String::Release(char freeBuffers)
 {
@@ -442,8 +441,7 @@ void Approach2String::Grow(uint32_t size)
     GrowInstall(block, newCapacity);
 }
 
-// Continuation after the allocation, a block of Grow: EBX = this, ESI = capacity,
-// [EBP+8] = block.
+// The rest of Grow after the allocation: copies the old text into block and installs it.
 // Retail: 0x06ac15d0
 void Approach2String::GrowInstall(uint8_t* block, uint32_t newCapacity)
 {

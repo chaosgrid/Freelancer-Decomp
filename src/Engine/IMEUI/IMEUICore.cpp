@@ -1207,7 +1207,7 @@ namespace
                                     g_IMEID[0] = id | language;
                                     g_IMEID[1] = version->dwFileVersionLS;
                                     free(data);
-                                    // Retail returns first ID on the first lookup, irrespective of Index.
+                                    // The first lookup returns the first id whatever index is, as in the original.
                                     return g_IMEID[0];
                                 }
                             }
@@ -1264,7 +1264,7 @@ namespace
         SendKey(VK_RIGHT, (unsigned)(wcslen(g_Composition) - g_CompositionCursor));
     }
 
-    // FUN_06714360(HWND, bool, int); the HWND parameter is real.
+    // Retail: 0x06714360
     void RemoveComposition(HWND window, bool all, int newLength)
     {
         if (g_SupportLevel != 3) return;

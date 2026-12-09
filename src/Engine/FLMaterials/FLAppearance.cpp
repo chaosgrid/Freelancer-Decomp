@@ -39,15 +39,16 @@ namespace
 
     IMaterial* g_Overrides[OVERRIDE_COUNT] = {};
 
-    // Slot 6 writes these; no readers in this DLL. CRT-initialised defaults.
+    // SetDirectionalLight and SetDirectionalLightEnabled write these; nothing in this module
+    // reads them.
     float g_DirectionalLightDir[3] = {0.0f, -1.0f, 0.0f};
     float g_DirectionalLightColor[3] = {1.0f, 1.0f, 1.0f};
     unsigned char g_DirectionalLightEnabled = 0;
 
-    // LAB_066fc980: native private unique-key map owns construction and CRT teardown.
+    // The values of SetInstanceValue, keyed by instance id.
     std::map<int, void*> g_IDValues;
 
-    // Slot 11/12 flags: initialized DATA bytes are 1; BSS flag bytes stay zero.
+    // Options of DrawFadingShadows and DrawFixedShadows; nothing changes them.
     unsigned char g_FadingShadowFadeAlpha = 1;
     unsigned char g_FadingShadowScaleQuad = 1;
     unsigned char g_FadingShadowAddExtent = 0;
@@ -101,9 +102,10 @@ namespace
             m_SidePlaneY = {0.0f, 1.0f, 0.0f};
         }
 
+        // Answers only the camera interface.
+        // Retail: 0x066ff700
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            // LAB_066ff700: immutable map contains only Camera at offset zero.
             if (std::strcmp(iid, Iids::g_Camera) != 0)
             {
                 *out = nullptr;
@@ -133,7 +135,9 @@ namespace
             return next;
         }
 
-        // +0x0C LAB_066fdc60: byte+9 → this+0x30, else inner GetPosition.
+        // With m_OwnTransform set, the translation of m_CameraTransform; else the inner
+        // camera's position.
+        // Retail: 0x066fdc60
         virtual const Vector* DACOM_API GetPosition()
         {
             if (m_OwnTransform != 0)
@@ -141,7 +145,9 @@ namespace
             return m_Inner->GetPosition();
         }
 
-        // +0x10 LAB_066fdc80: byte+9 → this+0x0C, else inner GetOrientation.
+        // With m_OwnTransform set, the rotation of m_CameraTransform; else the inner camera's
+        // orientation.
+        // Retail: 0x066fdc80
         virtual const Matrix* DACOM_API GetOrientation()
         {
             if (m_OwnTransform != 0)
@@ -149,16 +155,17 @@ namespace
             return m_Inner->GetOrientation();
         }
 
-        // +0x14 LAB_066fdcc0: tail-call inner GetViewport.
+        // Retail: 0x066fdcc0
         virtual int const* DACOM_API GetViewport() { return m_Inner->GetViewport(); }
 
-        // +0x18 LAB_066fdcd0: tail-call inner GetHalfFovXDeg. Float in ST0, not EAX.
+        // Retail: 0x066fdcd0
         virtual float DACOM_API GetHalfFovXDeg() { return m_Inner->GetHalfFovXDeg(); }
 
-        // +0x1C LAB_066fdce0: tail-call inner GetFovYDeg.
+        // Retail: 0x066fdce0
         virtual float DACOM_API GetFovYDeg() { return m_Inner->GetFovYDeg(); }
 
-        // +0x20 LAB_066fdcf0: byte+8 → 1.0, else inner GetZNear.
+        // With m_BackdropClip set, the fixed near plane 1; else the inner camera's.
+        // Retail: 0x066fdcf0
         virtual float DACOM_API GetZNear()
         {
             if (m_BackdropClip != 0)
@@ -166,7 +173,8 @@ namespace
             return m_Inner->GetZNear();
         }
 
-        // +0x24 LAB_066fdd10: byte+8 → 200000, else inner GetZFar.
+        // With m_BackdropClip set, the fixed far plane 200000; else the inner camera's.
+        // Retail: 0x066fdd10
         virtual float DACOM_API GetZFar()
         {
             if (m_BackdropClip != 0)
@@ -174,10 +182,11 @@ namespace
             return m_Inner->GetZFar();
         }
 
-        // +0x28 LAB_066fdd30: tail-call inner GetAspect.
+        // Retail: 0x066fdd30
         virtual float DACOM_API GetAspect() { return m_Inner->GetAspect(); }
 
-        // Round each inner scale result to float before dividing.
+        // Rounds the inner scale to float; with m_BackdropClip set, multiplies it by the inner
+        // camera's near plane.
         virtual double DACOM_API GetXScaleOverNear()
         {
             const float first = (float)(m_Inner->GetXScaleOverNear());
@@ -186,7 +195,8 @@ namespace
             return (double)(m_Inner->GetZNear()) * first;
         }
 
-        // +0x30 FUN_066fdd80: same shape as slot 11, on GetYScaleOverNear.
+        // Same as GetXScaleOverNear, on the Y scale.
+        // Retail: 0x066fdd80
         virtual double DACOM_API GetYScaleOverNear()
         {
             const float first = (float)(m_Inner->GetYScaleOverNear());
@@ -195,20 +205,21 @@ namespace
             return (double)(m_Inner->GetZNear()) * first;
         }
 
-        // +0x34 LAB_066fddc0 RET 0x14: tail-call inner Project.
+        // Retail: 0x066fddc0
         virtual int DACOM_API Project(float* outX, float* outY, float* outZ, const Vector* world)
         {
             return m_Inner->Project(outX, outY, outZ, world);
         }
 
-        // +0x38 LAB_066fddd0 RET 0x10: tail-call inner Unproject.
+        // Retail: 0x066fddd0
         virtual void DACOM_API Unproject(Vector* outWorld3, float screenX, float screenY)
         {
             m_Inner->Unproject(outWorld3, screenX, screenY);
         }
 
-        // +0x3C LAB_066fddf0 RET 0xC. Byte+8 clear forwards ClassifySphere. Byte+8 set
-        // classifies against this object's near/far and the axes at +0x6C/+0x78.
+        // With m_BackdropClip clear, forwards to the inner camera. With it set, classifies
+        // against this camera's near and far planes and m_SidePlaneX / m_SidePlaneY.
+        // Retail: 0x066fddf0
         virtual int DACOM_API ClassifySphere(const Vector* center, float radius)
         {
             if (m_BackdropClip == 0)
@@ -247,7 +258,8 @@ namespace
             return SPHERE_STRADDLING;
         }
 
-        // +0x40 LAB_066fdca0: byte+9 → this+0x3C, else inner GetViewTransform.
+        // With m_OwnTransform set, m_ViewTransform; else the inner camera's view transform.
+        // Retail: 0x066fdca0
         virtual const Transform* DACOM_API GetViewTransform()
         {
             if (m_OwnTransform != 0)
@@ -288,7 +300,7 @@ namespace
         void BuildInverseTransform(Transform* outTransform)
         {
             if (g_MathEngine == nullptr)
-                g_MathEngine = Create3DMathEngine(); // FUN_067006d0
+                g_MathEngine = Create3DMathEngine();
             CI3DMathEngine* math = g_MathEngine;
             Vector dest;
             math->TransposeTransform(dest,
@@ -469,7 +481,7 @@ namespace
         CInner m_Inner;
     };
 
-    // Native C++ installs the retail pure QI/refcount base phase before callbacks.
+    // The appearance object; QueryInterface, AddRef and Release go to the outer object.
     class CFLAppearance final : public CFLAppearanceBase
     {
     public:
@@ -497,7 +509,6 @@ namespace
 
     CFLAppearanceBase::~CFLAppearanceBase() noexcept(false)
     {
-        // LAB_066ff8d0: base phase, overrides, direct camera deletion, owner free.
         ReleaseOverrides();
         delete m_Camera;
     }
@@ -522,16 +533,18 @@ namespace
         return m_Owner->EngineInitialize();
     }
 
+    // Forwards to the appearance's RemoveInstanceValue.
+    // Retail: 0x066fda20
     int DACOM_API CFLAppearanceBase::CEngineFace::DestroyInstance(InstanceIndex instance)
     {
-        // LAB_066fda20: forward to the appearance's RemoveInstanceValue (IFLAppearance slot 5).
         return m_Owner->RemoveInstanceValue(
             (int)((unsigned long)(instance)));
     }
 
+    // Answers IFLAppearance, the aggregate component and the engine component only.
+    // Retail: 0x066ff810
     Genresult DACOM_API CFLAppearanceBase::CInner::QueryInterface(const char* iid, void** out)
     {
-        // LAB_066ff810: the immutable map contains these three owner faces only.
         IDAComponent* face;
         if (std::strcmp(iid, Iids::g_FLAppearance) == 0)
             face = static_cast<IFLAppearance*>(m_Owner);
@@ -554,9 +567,10 @@ namespace
         return m_RefCount;
     }
 
+    // A count of zero is not decremented and still deletes the owner.
+    // Retail: 0x066ff8d0
     unsigned long DACOM_API CFLAppearanceBase::CInner::Release()
     {
-        // LAB_066ff8d0: zero skips decrement, then still enters destruction.
         if (m_RefCount != 0)
             m_RefCount -= 1;
         const unsigned long next = m_RefCount;
@@ -610,7 +624,7 @@ namespace
         if (m_System == nullptr)
             return GR_GENERIC;
 
-        // Unwind@06700da0: retain the local library across every QI and allocation.
+        // Holds the material library until the function returns, on every path.
         struct MaterialLibraryReference
         {
             IDAComponent* Library = nullptr;
@@ -671,7 +685,7 @@ namespace
         }
         m_Renderer->Release();
 
-        // FUN_066FCA80's first statement (DAT_06704630 = arg). See FLMaterialsInternal.h.
+        // The materials reach the engine through g_FlmEngineOuter; see FLMaterialsInternal.h.
         g_FlmEngineOuter = m_Engine;
         CreateOverrides(reference.Library);
 
@@ -680,11 +694,11 @@ namespace
         return GR_OK;
     }
 
+    // Retail: 0x066fdf20
     Genresult DACOM_API CFLAppearanceBase::SetInstanceValue(int id, void* value)
     {
         if (id == -1)
             return (Genresult)-1;
-        // LAB_066fdf20: unique insert with initial null value, then assign caller value.
         g_IDValues[id] = value;
         return GR_OK;
     }
@@ -708,9 +722,10 @@ namespace
         return GR_OK;
     }
 
+    // Sets the flag before reading either vector; neither pointer is tested for null.
+    // Retail: 0x066fe1f0
     Genresult DACOM_API CFLAppearanceBase::SetDirectionalLight(const float* first, const float* second)
     {
-        // LAB_066fe1f0: flag precedes both mandatory vector reads.
         g_DirectionalLightEnabled = 1;
         CopyVec3(g_DirectionalLightDir, first);
         CopyVec3(g_DirectionalLightColor, second);
@@ -733,7 +748,7 @@ namespace
 
     void CallSetPerspective(IRenderPipeline* pipeline, CCameraBlob* camera)
     {
-        // Retail evaluates these virtual calls in push order, rounding each to float.
+        // The calls run in this order, as in the original, and each result is rounded to float.
         const float farPlane = camera->GetZFar();
         const float nearPlane = camera->GetZNear();
         const float aspect = camera->GetAspect();
@@ -865,7 +880,6 @@ namespace
 
         void Reset(char* dest, int vertexLimit, unsigned long fvf);
         void WriteRaw(const ShadowCorner* corner);
-        // FUN_066ff460 (thiscall) with the bit-4 quad expander.
         void Emit(float x, float y, float z);
     };
 
@@ -909,7 +923,9 @@ namespace
         Written += 1;
     }
 
-    // FUN_066FF460 + bit4 expander: 4 corners → 6-vert triangle list (0,1,2)+(3,0,2).
+    // Writes one corner. After every fourth corner it repeats corners 0 and 2, so each quad
+    // becomes the triangles (0,1,2) and (3,0,2).
+    // Retail: 0x066ff460
     void ShadowVertWriter::Emit(float x, float y, float z)
     {
         ShadowCorner corner;
@@ -1102,7 +1118,7 @@ namespace
             camera->BuildInverseTransform(&inverse);
             *camera->ViewTransform() = inverse;
         }
-        // LAB_066fe41c: Inst is the second argument, Extra is the Backdrop override.
+        // Draws the instance with the backdrop override material.
         IRenderer2* const renderer = m_Renderer;
         camera = m_Camera;
         renderer->RenderInstance(camera, extra, 1.0f, 0, nullptr, override);
@@ -1120,7 +1136,7 @@ namespace
     {
         if (m_Renderer == nullptr)
             return GR_OK;
-        // The pipeline (+0x14) is used with no null test, as in retail.
+        // m_Pipeline is used with no null test, as in the original.
         AppearanceRenderStateScope savedState(m_Pipeline);
         IDAComponent* const override = g_Overrides[6];
         CCameraBlob* camera = m_Camera;
@@ -1133,7 +1149,7 @@ namespace
             camera->BuildInverseTransform(&inverse);
             *camera->ViewTransform() = inverse;
         }
-        // LAB_066fe667: Inst is the second argument, Extra is the Starsphere override.
+        // Draws the instance with the starsphere override material.
         IRenderer2* const renderer = m_Renderer;
         camera = m_Camera;
         renderer->RenderInstance(camera, extra, 1.0f, DRAW_KEEP_CURRENT, nullptr, override);
@@ -1159,6 +1175,7 @@ namespace
         return GR_OK;
     }
 
+    // Retail: 0x066ff620
     Genresult DACOM_API CFLAppearanceBase::CountVisibleGeometry(void* a, InstanceIndex b, void* c)
     {
         void* visible = nullptr;
@@ -1166,7 +1183,7 @@ namespace
         if (got < 0)
             return GR_OK;
         FlmVisibleCounterReset();
-        // FUN_066ff620: both renderer and result destination are mandatory.
+        // Neither m_Renderer nor the result pointer is tested for null.
         m_Renderer->RenderInstance(a, b, 1.0f, DRAW_KEEP_CURRENT, nullptr, visible);
         FlmVisibleCounterCopy((unsigned long*)c);
         return GR_OK;
@@ -1198,7 +1215,7 @@ Genresult FlmCreateAppearanceInstance(EngineComponentDesc* desc, void** instance
     if (result >= 0)
         return result;
 
-    // LAB_066fd92a: clear published inner before base destruction callbacks.
+    // Clears the published inner pointer before the object is deleted.
     if (desc->InnerOut != nullptr)
         *desc->InnerOut = nullptr;
     delete appearance;

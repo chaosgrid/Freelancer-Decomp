@@ -17,8 +17,8 @@ namespace
     int g_MovieLocksReady = 0;
 } // namespace
 
-// FUN_06ad22e5. InitializeCriticalSection on the four static lock objects.
-// Table 06add57c..06add63c. Slots: 1, 9, 0xD, 0x11.
+// InitializeCriticalSection on the four static lock objects, in table slots 1, 9, 0xD and 0x11.
+// Retail: 0x06ad22e5
 void MovieInitStaticLocks()
 {
     if (g_MovieLocksReady != 0)

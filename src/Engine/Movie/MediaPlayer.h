@@ -18,16 +18,17 @@ struct IVideoWindow;
 struct IUnknown;
 
 // Global state variables (BSS)
-extern MediaPlayer::Approach g_StateFlag; // DAT_06ae0930: the player PlayMovie uses; SetApproach stores APPROACH_STANDARD whatever it is given
+// The player PlayMovie uses; SetApproach stores APPROACH_STANDARD whatever it is given.
+extern MediaPlayer::Approach g_StateFlag;
 extern CApproach2Player* g_PlayerObject;
 extern IGraphBuilder* g_GraphBuilder;
 extern IMediaEventEx* g_MediaEventEx;
 extern IMediaControl* g_MediaControl;
 extern IBasicVideo* g_BasicVideo;
 extern IVideoWindow* g_VideoWindow;
-extern int g_InitSuccess;         // DAT_06ae0954: initialization success flag
-extern unsigned char g_Playing;   // DAT_06ae0955: playback active flag
-extern HWND g_HwndParent;         // DAT_06ae094c: parent window handle
-extern WNDPROC g_OriginalWndProc; // DAT_06ae0950: original WindowProc for subclassing
+extern int g_InitSuccess;         // initialization success flag
+extern unsigned char g_Playing;   // playback active flag
+extern HWND g_HwndParent;         // parent window handle
+extern WNDPROC g_OriginalWndProc; // original WindowProc for subclassing
 extern IUnknown* g_ServiceProvider;
 extern HMODULE g_MovieModule;

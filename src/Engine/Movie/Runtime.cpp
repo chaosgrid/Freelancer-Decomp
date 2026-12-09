@@ -10,7 +10,8 @@
 
 #include <stdexcept>
 
-// FUN_06acf3d0. operator delete -> free (FUN_06ad07b3).
+// operator delete -> free.
+// Retail: 0x06acf3d0
 void __cdecl MovieOperatorDelete(void* block)
 {
     MovieHeapFree(block);
@@ -37,7 +38,8 @@ void __cdecl MovieAbortRuntime()
     MovieAmsgExit(0x19);
 }
 
-// FUN_06acfda2. PROCESS_ATTACH calls FUN_06ad12fc. A zero result calls FUN_06ad2d0a and returns 0.
+// PROCESS_ATTACH calls MovieInitThreadData; a zero result calls MovieHeapShutdown and returns 0.
+// Retail: 0x06acfda2
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID Reserved)
 {
     (void)module;

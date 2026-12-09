@@ -10,7 +10,7 @@
 // Builds the filter graph with WM ASF Reader, calls Run, returns while playback continues.
 long __cdecl BuildAndRunWmAsfGraph(HWND hwnd, int fullscreen, const char* path);
 
-// Logs when Code < 0. Returns true when Code < 0.
+// Logs when code < 0. Returns true when code < 0.
 bool __cdecl Movie_LogNegativeCode(long code, const char* file, int line);
 
 // Returns the playback flag.
