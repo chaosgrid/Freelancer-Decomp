@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import ctypes
+import fnmatch
 import hashlib
 import json
 import math
 import os
 import re
 import shutil
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -27,6 +31,10 @@ DEFAULT_OUT_ROOT = PACKAGE_DIR / ".out"
 MAX_RUN_SECONDS = 900.0
 # Trace events copied into the run summary (the full trace stays in the log).
 GAME_EVENTS_IN_SUMMARY = {"guide_not_followed", "mission_message", "tether_object", "content_hooks"}
+# The only host the staged configuration may name.
+LOOPBACK_HOST = "127.0.0.1"
+# Exit code of a game process whose network guard could not be installed (fl_probe.cpp).
+NET_GUARD_FAILED_EXIT_CODE = 0x4E47
 
 
 def find_vswhere() -> Path | None:
@@ -136,6 +144,93 @@ def build_probe(force: bool = False) -> Path:
             f"Building fl_probe.dll failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}"
         )
     return dll_path
+
+
+def build_guard_test(force: bool = False) -> Path:
+    cpp_path = PACKAGE_DIR / "net_guard_test.cpp"
+    BUILD_DIR.mkdir(parents=True, exist_ok=True)
+    exe_path = BUILD_DIR / "net_guard_test.exe"
+    if not force and exe_path.is_file() and exe_path.stat().st_mtime >= cpp_path.stat().st_mtime:
+        return exe_path
+    build_cmd = BUILD_DIR / "_build_guard_test.cmd"
+    build_cmd.write_text(
+        "@echo off\r\n"
+        f'call "{find_vcvars32()}" >nul || exit /b 1\r\n'
+        "cl /nologo /std:c++17 /MD /O2 /W4 /EHsc /DWIN32 /D_CRT_SECURE_NO_WARNINGS "
+        f'/Fo"{BUILD_DIR / "net_guard_test.obj"}" "{cpp_path}" /Fe"{exe_path}"\r\n',
+        encoding="ascii",
+    )
+    res = subprocess.run(["cmd.exe", "/d", "/c", str(build_cmd)], cwd=str(BUILD_DIR),
+                         capture_output=True, text=True, check=False, timeout=120)
+    if res.returncode != 0 or not exe_path.is_file():
+        raise RuntimeError(f"Building net_guard_test.exe failed (rc={res.returncode}):\n{res.stdout}\n{res.stderr}")
+    return exe_path
+
+
+# What net_guard_test.exe itself tries to reach; DirectPlay's own attempts (dpnet.dll and its NAT
+# helper) depend on the machine's adapters and are listed, not checked.
+GUARD_TEST_TARGETS = ["192.0.2.1*", "[2001:db8::1]*", "255.255.255.255:*", "239.255.42.99*",
+                      "fl-probe-test.invalid"]
+GUARD_TEST_CALLERS = {"net_guard_test.exe", "wsock32.dll"}
+
+
+def run_net_guard_test(force_build: bool = False) -> int:
+    """Runs net_guard_test.exe with fl_probe.dll and checks the probe log: the guard installed,
+    every refusal of the test's own calls aimed at one of its targets, and a refused call from
+    dpnet.dll (DirectPlay goes through the same hooks)."""
+    probe_dll = build_probe(force=force_build)
+    exe = build_guard_test(force=force_build)
+    out_dir = DEFAULT_OUT_ROOT / "net_guard_test"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log_path = out_dir / "net_guard_test.log.jsonl"
+    if log_path.exists():
+        log_path.unlink()
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("FL_PROBE_")}
+    env["FL_PROBE_LOG"] = str(log_path)
+    res = subprocess.run([str(exe), str(probe_dll)], cwd=str(out_dir), env=env, capture_output=True,
+                         text=True, check=False, timeout=180)
+    print(res.stdout.rstrip())
+    # The subnet broadcast address depends on this machine; the test names it in its output.
+    targets = list(GUARD_TEST_TARGETS)
+    for line in res.stdout.splitlines():
+        match = re.match(r"sendto (\S+):\d+ \(subnet broadcast\)", line)
+        if match:
+            targets.append(f"{match.group(1)}:*")
+    events = read_probe_events(log_path)
+    local = next((ev for ev in events if ev.get("event") == "net_local_addresses"), {})
+    print(f"net_local_addresses: {len(local.get('ipv4', []))} IPv4, {len(local.get('ipv6', []))} IPv6, "
+          f"{len(local.get('names', []))} names")
+    guard = net_guard_result(events, targets)
+    entry = next((ev for ev in events if ev.get("event") == "net_guard"), {})
+    methods: dict[str, int] = {}
+    for fn in entry.get("functions", []):
+        methods[fn["method"]] = methods.get(fn["method"], 0) + 1
+    print(f"net_guard: installed {guard['installed']}, {guard['hooked']} functions in "
+          f"{sorted({fn['module'] for fn in entry.get('functions', [])})} ({methods})")
+    print(f"net_blocked: {guard['blocked']}")
+    test_unexpected = []
+    by_caller: dict[str, dict[str, int]] = {}
+    for key, count in guard["destinations"].items():
+        caller = key.rsplit("(", 1)[-1].rstrip(")")
+        by_caller.setdefault(caller, {})[key] = count
+        if caller in GUARD_TEST_CALLERS and key in guard["unexpected"]:
+            test_unexpected.append(key)
+    for caller in sorted(by_caller):
+        print(f"  {caller}:")
+        for key, count in sorted(by_caller[caller].items()):
+            print(f"    {count:4d} x {key.rsplit(' (', 1)[0]}")
+    binds = [ev for ev in events if ev.get("event") == "net_bind"]
+    print(f"net_bind: {len(binds)} binds moved to loopback")
+    if not local.get("ok"):
+        print("  the own addresses could not be read")
+    dpnet = "dpnet.dll" in by_caller
+    ok = (res.returncode == 0 and guard["installed"] and not test_unexpected and dpnet
+          and not guard["unlogged"] and bool(local.get("ok")))
+    for key in test_unexpected:
+        print(f"  not a test target: {key}")
+    print(f"net-guard-test: {'passed' if ok else 'failed'} (test exit code {res.returncode}, "
+          f"refusals from dpnet.dll {'present' if dpnet else 'missing'}). Log: {log_path}")
+    return 0 if ok else 1
 
 
 def parse_scenario(scenario_path: Path) -> dict[str, Any]:
@@ -378,23 +473,28 @@ def patch_dacom_ini(src_text: str) -> str:
 
 
 def patch_freelancer_ini(src_text: str, login_char: str | None) -> str:
+    """The staged freelancer.ini: [Login] replaced, the intro movie off, run_when_inactive on,
+    and [ListServer] (with its comments, which name outside hosts) reduced to 127.0.0.1."""
     lines = src_text.splitlines()
     out: list[str] = []
     cur_section = ""
-    skip_login = False
+    skip_section = False
 
     for raw_line in lines:
         stripped = raw_line.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             cur_section = stripped[1:-1].strip().lower()
             if cur_section == "login":
-                skip_login = True
+                skip_section = True
                 continue
-            skip_login = False
+            skip_section = cur_section == "listserver"
             out.append(raw_line)
+            if skip_section:
+                out.append(f"hostname = {LOOPBACK_HOST}")
+                out.append("port = 2300")
             continue
 
-        if skip_login:
+        if skip_section:
             continue
 
         if cur_section == "startup":
@@ -416,6 +516,188 @@ def patch_freelancer_ini(src_text: str, login_char: str | None) -> str:
         out.append(f"char = {login_char}")
 
     return "\r\n".join(out) + "\r\n"
+
+
+class _SocketAddress(ctypes.Structure):
+    _fields_ = [("lpSockaddr", ctypes.c_void_p), ("iSockaddrLength", ctypes.c_int)]
+
+
+class _UnicastAddress(ctypes.Structure):
+    pass
+
+
+_UnicastAddress._fields_ = [("Length", ctypes.c_ulong), ("Flags", ctypes.c_ulong),
+                            ("Next", ctypes.POINTER(_UnicastAddress)), ("Address", _SocketAddress)]
+
+
+class _AdapterAddresses(ctypes.Structure):
+    pass
+
+
+# IP_ADAPTER_ADDRESSES up to OperStatus.
+_AdapterAddresses._fields_ = [
+    ("Length", ctypes.c_ulong), ("IfIndex", ctypes.c_ulong), ("Next", ctypes.POINTER(_AdapterAddresses)),
+    ("AdapterName", ctypes.c_char_p), ("FirstUnicastAddress", ctypes.POINTER(_UnicastAddress)),
+    ("FirstAnycastAddress", ctypes.c_void_p), ("FirstMulticastAddress", ctypes.c_void_p),
+    ("FirstDnsServerAddress", ctypes.c_void_p), ("DnsSuffix", ctypes.c_wchar_p),
+    ("Description", ctypes.c_wchar_p), ("FriendlyName", ctypes.c_wchar_p),
+    ("PhysicalAddress", ctypes.c_ubyte * 8), ("PhysicalAddressLength", ctypes.c_ulong),
+    ("Flags", ctypes.c_ulong), ("Mtu", ctypes.c_ulong), ("IfType", ctypes.c_ulong),
+    ("OperStatus", ctypes.c_int)]
+
+
+def own_addresses() -> list[tuple[str, bool]]:
+    """This machine's own unicast addresses other than loopback, as the network guard reads them
+    (GetAdaptersAddresses), each with whether its adapter is up; IPv4 and IPv6 as text."""
+    flags = 0x2 | 0x4 | 0x8  # GAA_FLAG_SKIP_ANYCAST, _SKIP_MULTICAST, _SKIP_DNS_SERVER
+    size = ctypes.c_ulong(32 * 1024)
+    for _ in range(3):
+        buffer = ctypes.create_string_buffer(size.value)
+        rc = ctypes.windll.iphlpapi.GetAdaptersAddresses(0, flags, None, buffer, ctypes.byref(size))
+        if rc != 111:  # ERROR_BUFFER_OVERFLOW
+            break
+    if rc != 0:
+        raise RuntimeError(f"GetAdaptersAddresses failed ({rc})")
+    found: list[tuple[str, bool]] = []
+    adapter = ctypes.cast(buffer, ctypes.POINTER(_AdapterAddresses))
+    while adapter:
+        up = adapter.contents.OperStatus == 1
+        unicast = adapter.contents.FirstUnicastAddress
+        while unicast:
+            sockaddr = unicast.contents.Address.lpSockaddr
+            family = ctypes.c_ushort.from_address(sockaddr).value
+            text = ""
+            if family == socket.AF_INET:
+                text = socket.inet_ntop(socket.AF_INET, ctypes.string_at(sockaddr + 4, 4))
+            elif family == socket.AF_INET6:
+                text = socket.inet_ntop(socket.AF_INET6, ctypes.string_at(sockaddr + 8, 16))
+            if text and not is_loopback_name(text) and all(text != t for t, _ in found):
+                found.append((text, up))
+            unicast = unicast.contents.Next
+        adapter = adapter.contents.Next
+    return found
+
+
+def own_ipv4_for_clients() -> str:
+    """The address a client on this machine connects to: the first IPv4 address of an adapter
+    that is up, link-local addresses (169.254.0.0/16) excluded."""
+    for text, up in own_addresses():
+        if up and ":" not in text and not text.startswith("169.254."):
+            return text
+    raise RuntimeError("This machine has no IPv4 address besides loopback; the multiplayer client "
+                       "has no address to connect to.")
+
+
+_IPV4_RE = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])")
+_HOST_KEY_RE = re.compile(r"^[\s;]*(hostname|host|server|listserver|address|url|ip)\s*=\s*([^;\s]+)", re.I)
+_DOMAIN_RE = re.compile(
+    r"\b(?:[a-z0-9-]+\.)+(?:com|net|org|info|biz|io|de|uk|ru|fr|us|eu|co|gg|tv|cc|edu|gov)\b", re.I)
+_URL_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.I)
+
+
+def is_loopback_name(name: str) -> bool:
+    name = name.strip().strip("[]").lower().rstrip(".")
+    if name in ("localhost", "::1"):
+        return True
+    match = _IPV4_RE.fullmatch(name)
+    return bool(match) and int(match.group(1)) == 127
+
+
+def is_local_name(name: str, own: set[str]) -> bool:
+    """Loopback, or one of this machine's own addresses (exact text)."""
+    return is_loopback_name(name) or name.strip().strip("[]").lower() in own
+
+
+def find_outside_hosts(text: str, own: set[str] | None = None) -> list[str]:
+    """Everything in a configuration text that can name a host other than loopback and this
+    machine's own addresses: IPv4 literals, values of host-like keys (commented ones included),
+    domain names and URLs."""
+    own = own or set()
+    found: list[str] = []
+    for number, line in enumerate(text.splitlines(), 1):
+        for match in _IPV4_RE.finditer(line):
+            if all(int(g) <= 255 for g in match.groups()) and not is_local_name(match.group(0), own):
+                found.append(f"line {number}: {match.group(0)}")
+        key = _HOST_KEY_RE.match(line)
+        if key and not is_local_name(key.group(2), own):
+            found.append(f"line {number}: {key.group(1)} = {key.group(2)}")
+        found.extend(f"line {number}: {m.group(0)}" for m in _DOMAIN_RE.finditer(line))
+        found.extend(f"line {number}: URL {line.strip()[:80]!r}" for _ in _URL_RE.finditer(line))
+    return found
+
+
+def check_staged_hosts(files: list[Path]) -> None:
+    """Refuses to start a process while a staged configuration file names a host other than
+    loopback and this machine's own addresses."""
+    own = {text.lower() for text, _ in own_addresses()}
+    problems: list[str] = []
+    for path in files:
+        if path.is_file():
+            text = path.read_bytes().decode("latin1")
+            problems.extend(f"{path.name} {item}" for item in find_outside_hosts(text, own))
+    if problems:
+        raise RuntimeError("The staged configuration names hosts other than loopback and this "
+                           "machine's own addresses; nothing was started: "
+                           + "; ".join(sorted(set(problems))))
+
+
+def staged_config_files(staging_bin: Path) -> list[Path]:
+    """The configuration files of the staged folder (.ini, .cfg). flconfigdatabase.txt holds
+    display driver versions and is not part of the check."""
+    suffixes = {".ini", ".cfg"}
+    return sorted(p for p in staging_bin.iterdir() if p.is_file() and p.suffix.lower() in suffixes)
+
+
+def split_net_allow(checks: list[tuple[str, str]], prefix: str = "") -> tuple[list[str], list[tuple[str, str]]]:
+    """The patterns of `<prefix>net_blocked.allow` entries, and the other checks."""
+    allow: list[str] = []
+    rest: list[tuple[str, str]] = []
+    for key, value in checks:
+        if key == f"{prefix}net_blocked.allow":
+            allow.extend(p.strip() for p in value.split(",") if p.strip())
+        else:
+            rest.append((key, value))
+    return allow, rest
+
+
+def destination_matches(dest: str, pattern: str) -> bool:
+    """A `net_blocked.allow` pattern: `*` stands for any text, `?` for one character, everything
+    else (brackets of IPv6 addresses included) for itself; case is ignored."""
+    regex = "".join(".*" if c == "*" else "." if c == "?" else re.escape(c) for c in pattern.lower())
+    return re.fullmatch(regex, dest.lower()) is not None
+
+
+def net_guard_result(events: list[dict[str, Any]], allow: list[str]) -> dict[str, Any]:
+    """The network guard of one process: installed, the refused attempts by destination, and
+    those no `net_blocked.allow` pattern expects."""
+    guard = next((ev for ev in events if ev.get("event") == "net_guard"), None)
+    summary = next((ev for ev in reversed(events) if ev.get("event") == "net_guard_summary"), None)
+    # The summary counts every refused attempt per destination; without it (a process that was
+    # killed) the logged net_blocked lines are all there is.
+    if summary is not None and "destinations" in summary:
+        entries = [(d, int(d.get("count", 0))) for d in summary["destinations"]]
+        count = int(summary.get("blocked", 0))
+    else:
+        entries = [(ev, 1) for ev in events if ev.get("event") == "net_blocked"]
+        count = len(entries)
+    destinations: dict[str, int] = {}
+    unexpected: set[str] = set()
+    for entry, times in entries:
+        key = f"{entry.get('api')} {entry.get('dest')} ({entry.get('caller')})"
+        destinations[key] = destinations.get(key, 0) + times
+        if not any(destination_matches(str(entry.get("dest", "")), p) for p in allow):
+            unexpected.add(key)
+    installed = bool(guard and guard.get("ok"))
+    unlogged = count > sum(destinations.values())
+    return {
+        "installed": installed,
+        "hooked": guard.get("hooked") if guard else 0,
+        "blocked": count,
+        "destinations": destinations,
+        "unexpected": sorted(unexpected),
+        "unlogged": unlogged,
+        "ok": installed and not unexpected and not unlogged,
+    }
 
 
 def copy_if_newer(src: Path, dst: Path) -> None:
@@ -476,6 +758,12 @@ def prepare_staging(probe_dll: Path, login_char: str | None, repo_bin: Path) -> 
         patch_freelancer_ini(fl_ini_src, login_char), encoding="latin1"
     )
 
+    dacom_srv = repo_bin / "dacomsrv.ini"
+    if dacom_srv.is_file():
+        (staging_bin / "dacomsrv.ini").write_text(
+            patch_dacom_ini(dacom_srv.read_text(encoding="latin1")), encoding="latin1")
+
+    check_staged_hosts(staged_config_files(staging_bin))
     return staging_bin
 
 
@@ -669,6 +957,314 @@ def message_box_report(log_path: Path) -> str:
     )
 
 
+# ---------------------------------------------------------------------------
+# Multiplayer runs: FLServer.exe and freelancer.exe on this machine, joined over 127.0.0.1
+# ---------------------------------------------------------------------------
+
+MP_DEFAULT_PORT = 2402
+MP_ACCOUNT_SEED = "fl_probe_mp_account"
+# Per-user folders of the two processes; created before and removed after every run.
+MP_SERVER_USER_DIR = STAGING_DIR / "fl_probe_mp_server"
+MP_CLIENT_USER_DIR = STAGING_DIR / "fl_probe_mp_client"
+# Seconds the server gets after the client's max_seconds before its own watchdog closes it.
+MP_SERVER_EXTRA_SECONDS = 120.0
+MP_SERVER_READY_TIMEOUT = 180.0
+MP_SERVER_CLOSE_TIMEOUT = 60.0
+
+
+def md5_account_text(data: bytes) -> str:
+    """CMD5Hash::AsString: the four state words of the MD5 digest as "%08x-%08x-%08x-%08x"."""
+    words = struct.unpack("<4I", hashlib.md5(data).digest())
+    return "-".join(f"{w:08x}" for w in words)
+
+
+def mp_account() -> tuple[str, str]:
+    """The fixed multiplayer account of the client: MPAccountName and MPAccountNameSig (the MD5
+    of the name text), the pair CPlayerAccount::VerifyAccount accepts."""
+    name = md5_account_text(MP_ACCOUNT_SEED.encode("ascii"))
+    return name, md5_account_text(name.encode("ascii"))
+
+
+def mp_user_data_dir(user_dir: Path) -> Path:
+    """<CSIDL_PERSONAL>\\My Games\\Freelancer as the probe's SHGetFolderPathA answer gives it."""
+    return user_dir / "Documents" / "My Games" / "Freelancer"
+
+
+def server_config_bytes(name: str, description: str, max_players: int) -> bytes:
+    """FLServer.cfg version 3 (ServerConfigDlg.cpp), field by field: InternetAccessible is 0, so
+    the server does not register with a list server."""
+    def wide(text: str, chars: int) -> bytes:
+        raw = text.encode("utf-16-le")[: (chars - 1) * 2]
+        return raw + b"\0" * (chars * 2 - len(raw))
+    return (struct.pack("<i", 3) + wide(name, 0x21) + wide(description, 0x81) + wide("", 0x11)
+            + struct.pack("<??i?", True, False, max_players, True))
+
+
+def port_is_free(port: int) -> bool:
+    for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):
+        with socket.socket(socket.AF_INET, kind) as sock:
+            try:
+                sock.bind((LOOPBACK_HOST, port))
+            except OSError:
+                return False
+    return True
+
+
+def running_processes(names: set[str]) -> list[tuple[str, int]]:
+    """(image name, pid) of the running processes with one of the given image names."""
+    res = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, text=True,
+                         check=False)
+    found: list[tuple[str, int]] = []
+    for row in csv.reader(res.stdout.splitlines()):
+        if len(row) >= 2 and row[0].lower() in names:
+            found.append((row[0], int(row[1])))
+    return found
+
+
+def post_close_to_process(pid: int) -> int:
+    """Posts WM_CLOSE to the visible top-level windows of one process; returns their number."""
+    user32 = ctypes.windll.user32
+    enum_proc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    posted = 0
+
+    def on_top(hwnd: int, _: int) -> bool:
+        nonlocal posted
+        owner = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+            user32.PostMessageW(ctypes.c_void_p(hwnd), 0x0010, None, None)
+            posted += 1
+        return True
+
+    user32.EnumWindows(enum_proc(on_top), None)
+    return posted
+
+
+def security_alert_windows() -> list[str]:
+    """Titles of visible top-level windows of a Windows Firewall prompt ("Windows Security
+    Alert"), which a program receiving on a network address can raise."""
+    user32 = ctypes.windll.user32
+    enum_proc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    titles: list[str] = []
+
+    def on_top(hwnd: int, _: int) -> bool:
+        if user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+            buffer = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(ctypes.c_void_p(hwnd), buffer, 256)
+            if "security alert" in buffer.value.lower() or "firewall" in buffer.value.lower():
+                titles.append(buffer.value)
+        return True
+
+    user32.EnumWindows(enum_proc(on_top), None)
+    return titles
+
+
+def read_probe_events_partial(log_path: Path) -> list[dict[str, Any]]:
+    """The complete lines of a log another process is still writing."""
+    events: list[dict[str, Any]] = []
+    if not log_path.is_file():
+        return events
+    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            events.append(json.loads(line))
+        except json.JSONDecodeError:
+            pass
+    return events
+
+
+class MultiplayerServer:
+    """FLServer.exe started by the runner with the probe (role server) on 127.0.0.1:<port>."""
+
+    def __init__(self, staging_bin: Path, scenario_path: Path, log_path: Path, trace_path: Path,
+                 port: int, max_seconds: float, overrides: list[tuple[str, str]]):
+        self.staging_bin = staging_bin
+        self.scenario_path = scenario_path
+        self.log_path = log_path
+        self.trace_path = trace_path
+        self.console_path = log_path.with_name(log_path.name.replace(".server.log.jsonl", ".server_console.txt"))
+        self.port = port
+        self.max_seconds = max_seconds
+        self.overrides = overrides
+        self.proc: subprocess.Popen | None = None
+        self.exit_code: int | None = None
+        self.killed = False
+        self.windows_at_kill: list[str] = []
+        self.ready_seconds: float | None = None
+
+    def start(self) -> None:
+        exe = self.staging_bin / "FLServer.exe"
+        if not exe.is_file():
+            raise FileNotFoundError(f"Staged FLServer.exe missing: {exe}")
+        accts = mp_user_data_dir(MP_SERVER_USER_DIR) / "Accts" / "MultiPlayer"
+        accts.mkdir(parents=True, exist_ok=True)
+        cfg = server_config_bytes("fl_probe", "fl_probe test server", 4)
+        (accts / "FLServer.cfg").write_bytes(cfg)
+        texts = [cfg[4:4 + 0x42].decode("utf-16-le"), cfg[0x46:0x46 + 0x102].decode("utf-16-le")]
+        problems = [p for t in texts for p in find_outside_hosts(t)]
+        if problems:
+            raise RuntimeError(f"FLServer.cfg names hosts other than loopback: {problems}")
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("FL_PROBE_")}
+        env["FL_PROBE_ROLE"] = "server"
+        env["FL_PROBE_SCENARIO"] = str(self.scenario_path)
+        env["FL_PROBE_LOG"] = str(self.log_path)
+        env["FL_PROBE_TRACE"] = str(self.trace_path)
+        env["FL_PROBE_USER_DIR"] = str(MP_SERVER_USER_DIR)
+        settings = [f"{k}={v}" for k, v in self.overrides if k != "max_seconds"]
+        settings.append(f"max_seconds={self.max_seconds + MP_SERVER_EXTRA_SECONDS:.0f}")
+        env["FL_PROBE_SET"] = ";".join(settings)
+        # /c: the configuration above without the dialog; /p: the port; /l: the console log.
+        self.proc = subprocess.Popen([str(exe), "/c", f"/p{self.port}", f"/l{self.console_path}"],
+                                     cwd=str(self.staging_bin), env=env)
+
+    def wait_ready(self) -> None:
+        """Waits for the probe's dplay_host event (the DirectPlay session is hosted)."""
+        assert self.proc is not None
+        t0 = time.monotonic()
+        while time.monotonic() - t0 < MP_SERVER_READY_TIMEOUT:
+            code = self.proc.poll()
+            events = read_probe_events_partial(self.log_path)
+            guard = next((ev for ev in events if ev.get("event") == "net_guard"), None)
+            if guard is not None and not guard.get("ok"):
+                raise RuntimeError(f"The server's network guard is incomplete. Log: {self.log_path}")
+            host = next((ev for ev in events if ev.get("event") == "dplay_host"), None)
+            if host is not None:
+                if not host.get("ok"):
+                    raise RuntimeError(f"The server could not host the session ({host.get('hr')}). "
+                                       f"Log: {self.log_path}")
+                self.ready_seconds = round(time.monotonic() - t0, 1)
+                return
+            if code is not None:
+                self.exit_code = code
+                raise RuntimeError(f"FLServer.exe ended with code {code} before hosting."
+                                   f"{message_box_report(self.log_path)} Log: {self.log_path}")
+            time.sleep(0.5)
+        raise RuntimeError(f"FLServer.exe did not host within {MP_SERVER_READY_TIMEOUT:.0f} s. "
+                           f"Windows: {describe_process_windows(self.proc.pid)} Log: {self.log_path}")
+
+    def stop(self) -> None:
+        """WM_CLOSE to the server's window, then a wait; a server that does not end is killed
+        (only this process, which the runner started)."""
+        if self.proc is None or self.proc.poll() is not None:
+            if self.proc is not None:
+                self.exit_code = self.proc.returncode
+            return
+        post_close_to_process(self.proc.pid)
+        try:
+            self.exit_code = self.proc.wait(timeout=MP_SERVER_CLOSE_TIMEOUT)
+            return
+        except subprocess.TimeoutExpired:
+            pass
+        self.windows_at_kill = describe_process_windows(self.proc.pid)
+        self.killed = True
+        self.proc.kill()
+        self.exit_code = self.proc.wait(timeout=10)
+
+
+def print_net_blocked(summary: dict[str, Any]) -> None:
+    """The `net_blocked: <n>` lines of a run summary (client and, in multiplayer, server)."""
+    sides = [("", summary)]
+    if summary.get("server"):
+        sides.append(("server ", summary["server"]))
+    for label, side in sides:
+        print(f"{label}net_blocked: {side['net_blocked']}")
+        for key, count in sorted(side["net_blocked_destinations"].items()):
+            mark = "not expected" if key in side["net_blocked_unexpected"] else "expected"
+            print(f"  {count:4d} x {key} [{mark}]")
+
+
+def foreground_frames(events: list[dict[str, Any]]) -> list[list[int | None]]:
+    """The frame ranges `[first, last]` in which a game window was the real foreground window
+    (`foreground` events; `last` is None when the run ended in front)."""
+    ranges: list[list[int | None]] = []
+    for ev in events:
+        if ev.get("event") != "foreground":
+            continue
+        if ev.get("value"):
+            ranges.append([ev.get("frame"), None])
+        elif ranges and ranges[-1][1] is None:
+            ranges[-1][1] = ev.get("frame")
+    return ranges
+
+
+def summarize_mp_server(server: MultiplayerServer, checks: list[tuple[str, str]],
+                        allow: list[str]) -> dict[str, Any]:
+    """The server side of a multiplayer run: exit, network guard (net_blocked.allow of [expect]
+    and server.net_blocked.allow), the `server.` checks and the trace."""
+    events = read_probe_events_partial(server.log_path)
+    server_allow, checks = split_net_allow(checks)
+    guard = net_guard_result(events, allow + server_allow)
+    expect_results = check_expectations(events, checks)
+    kinds = {ev.get("event") for ev in events}
+    missing = [name for name in ("dll_attach", "net_guard", "dplay_host", "server_first_frame")
+               if name not in kinds]
+    trace: dict[str, Any] | None = None
+    if server.trace_path.is_file():
+        trace_events = read_probe_events_partial(server.trace_path)
+        counts: dict[str, int] = {}
+        for ev in trace_events:
+            counts[ev.get("event", "?")] = counts.get(ev.get("event", "?"), 0) + 1
+        trace = {"path": str(server.trace_path), "lines": len(trace_events), "events": counts}
+    clean_exit = server.exit_code == 0 and not server.killed
+    faults, heap_errors = fault_events(events)
+    return {
+        "log": str(server.log_path),
+        "console_log": str(server.console_path),
+        "trace": trace,
+        "port": server.port,
+        "ready_s": server.ready_seconds,
+        "exit_code": server.exit_code,
+        "killed": server.killed,
+        "windows_at_kill": server.windows_at_kill,
+        "missing_events": missing,
+        "message_boxes": [ev for ev in events if ev.get("event") == "message_box"],
+        "registry_writes": [ev for ev in events if ev.get("event") == "registry_write"],
+        "expect": expect_results,
+        "faults": faults,
+        "heap_errors": heap_errors,
+        "net_blocked": guard["blocked"],
+        "net_blocked_destinations": guard["destinations"],
+        "net_blocked_unexpected": guard["unexpected"],
+        "passed": (clean_exit and not missing and guard["ok"] and not faults and not heap_errors
+                   and all(r["ok"] for r in expect_results)),
+    }
+
+
+def fault_events(events: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The `fault` events (fault_log) and the failed heap checks (heap_check) of a probe log."""
+    faults = [ev for ev in events if ev.get("event") == "fault"]
+    heap_errors = [ev for ev in events if ev.get("event") in ("heap_check", "heap_check_quit")
+                   and not ev.get("ok", True)]
+    return faults, heap_errors
+
+
+def prepare_mp_user_dirs() -> None:
+    """Fresh per-user folders for server and client; the client gets a copy of the owner's
+    PerfOptions.ini (read only), so it renders as in single-player runs."""
+    for folder in (MP_SERVER_USER_DIR, MP_CLIENT_USER_DIR):
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+    owner_perf = get_user_freelancer_dir() / "PerfOptions.ini"
+    if owner_perf.is_file():
+        client_data = mp_user_data_dir(MP_CLIENT_USER_DIR)
+        client_data.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(owner_perf, client_data / "PerfOptions.ini")
+
+
+def remove_mp_user_dirs(keep_in: Path | None) -> None:
+    """Copies both user folders (accounts, FLServer.cfg, the game's FLSpew.txt logs) to
+    keep_in/server_user and keep_in/client_user (when given), then removes them."""
+    for folder, name in ((MP_SERVER_USER_DIR, "server_user"), (MP_CLIENT_USER_DIR, "client_user")):
+        if keep_in is not None:
+            target = keep_in / name
+            if target.exists():
+                shutil.rmtree(target)
+            if folder.is_dir():
+                shutil.copytree(folder, target)
+        if folder.exists():
+            shutil.rmtree(folder, ignore_errors=True)
+
+
 def run_scenario(
     scenario_path: Path,
     out_dir: Path | None = None,
@@ -702,6 +1298,13 @@ def run_scenario(
     checks = list(expect_sets.get("", []))
     if expect_set:
         checks += expect_sets[expect_set.lower()]
+    # Multiplayer: `server.<event>.<field>` checks apply to the server's log.
+    server_checks = [(k[len("server."):], v) for k, v in checks if k.startswith("server.")]
+    checks = [(k, v) for k, v in checks if not k.startswith("server.")]
+    multiplayer = probe_meta.get("multiplayer", "").strip().lower() == "true"
+    mp_port = int(probe_meta.get("mp_port", str(MP_DEFAULT_PORT)))
+    if multiplayer and probe_meta.get("save_file", "").strip():
+        raise ValueError("A multiplayer scenario has no save_file; the server holds the character.")
     stage_files = resolve_stage_files(scenario_path, parsed["stage_files"])
 
     if bin_dir is None:
@@ -754,8 +1357,12 @@ def run_scenario(
     perf_path = user_fl_dir / "PerfOptions.ini"
     autosave_path = sp_dir / "AutoSave.fl"
 
-    perf_backup: bytes | None = perf_path.read_bytes() if perf_path.is_file() else None
-    autosave_backup: bytes | None = autosave_path.read_bytes() if autosave_path.is_file() else None
+    # A multiplayer client and server use their own user folders and never touch the owner's.
+    perf_backup: bytes | None = None
+    autosave_backup: bytes | None = None
+    if not multiplayer:
+        perf_backup = perf_path.read_bytes() if perf_path.is_file() else None
+        autosave_backup = autosave_path.read_bytes() if autosave_path.is_file() else None
     staged_save_path: Path | None = None
 
     max_seconds = float(probe_meta.get("max_seconds", "35"))
@@ -779,11 +1386,35 @@ def run_scenario(
     env["FL_PROBE_TRACE"] = str(trace_path)
     env["FL_PROBE_SET"] = ";".join(f"{k}={v}" for k, v in overrides)
     env["FL_PROBE_OUT_DIR"] = str(out_dir)
+    client_args = [str(freelancer_exe), "-w"]
+    server: MultiplayerServer | None = None
+    if multiplayer:
+        account_name, account_sig = mp_account()
+        env["FL_PROBE_ROLE"] = "client"
+        env["FL_PROBE_USER_DIR"] = str(MP_CLIENT_USER_DIR)
+        env["FL_PROBE_MP_ACCOUNT"] = f"{account_name},{account_sig}"
+        # The client connects to this machine's own address: DirectPlay's connect to 127.0.0.1
+        # gets no answer from the server. mp_host names another local address.
+        mp_host = probe_meta.get("mp_host", "own").strip()
+        if mp_host.lower() == "own":
+            mp_host = own_ipv4_for_clients()
+        elif not is_local_name(mp_host, {text.lower() for text, _ in own_addresses()}):
+            raise ValueError(f"mp_host must be loopback or one of this machine's addresses: {mp_host}")
+        client_args.append(f"-s{mp_host}:{mp_port}")
+        server = MultiplayerServer(staging_bin, scenario_path, log_dir / f"{file_stem}.server.log.jsonl",
+                                   log_dir / f"{file_stem}.server.trace.jsonl", mp_port, max_seconds,
+                                   overrides)
+        for stale in (server.log_path, server.trace_path):
+            if stale.exists():
+                stale.unlink()
+        if not port_is_free(mp_port):
+            raise RuntimeError(f"Port {mp_port} on {LOOPBACK_HOST} is in use; nothing was started.")
 
     t0 = time.monotonic()
     returncode: int | None = None
     timed_out = False
     windows_at_timeout: list[str] = []
+    firewall_prompts: list[str] = []
     staged_extra: list[Path] = []
 
     try:
@@ -797,8 +1428,13 @@ def run_scenario(
             staged_save_path = sp_dir / staged_save_name
             shutil.copy2(save_src, staged_save_path)
 
+        if server is not None:
+            prepare_mp_user_dirs()
+            server.start()
+            server.wait_ready()
+
         proc = subprocess.Popen(
-            [str(freelancer_exe), "-w"],
+            client_args,
             cwd=str(staging_bin),
             env=env,
         )
@@ -818,7 +1454,11 @@ def run_scenario(
         if staged_save_path is not None and staged_save_path.exists():
             staged_save_path.unlink()
 
-        if perf_backup is not None:
+        if server is not None:
+            firewall_prompts = security_alert_windows()
+            server.stop()
+            remove_mp_user_dirs(log_dir)
+        elif perf_backup is not None:
             perf_path.parent.mkdir(parents=True, exist_ok=True)
             perf_path.write_bytes(perf_backup)
         elif perf_path.exists():
@@ -840,6 +1480,9 @@ def run_scenario(
             f"freelancer.exe exceeded hard timeout ({hard_timeout:.1f}s) and was killed."
             f"{windows_text}{message_box_report(log_path)} Log: {log_path}"
         )
+    if returncode == NET_GUARD_FAILED_EXIT_CODE:
+        raise RuntimeError(f"The network guard could not be installed; the probe ended the game. "
+                           f"Log: {log_path}")
     if returncode != 0:
         raise RuntimeError(
             f"freelancer.exe exited with non-zero code {returncode}."
@@ -849,6 +1492,13 @@ def run_scenario(
         raise RuntimeError(f"Probe log was not written: {log_path}")
 
     events = read_probe_events(log_path)
+    net_allow, checks = split_net_allow(checks)
+    guard = net_guard_result(events, net_allow)
+    if not guard["installed"]:
+        raise RuntimeError(f"The network guard is not installed (no net_guard event with ok). Log: {log_path}")
+    server_summary: dict[str, Any] | None = None
+    if server is not None:
+        server_summary = summarize_mp_server(server, server_checks, net_allow)
     render_device = next((ev for ev in events if ev.get("event") == "render_device"), None)
 
     # Picture steps that could not run because the session has no D3D9 display adapter: a
@@ -883,7 +1533,10 @@ def run_scenario(
 
     expected_shots = [st for st in steps if st.get("action", "").lower() == "screenshot"]
     logged_shots = [ev for ev in events if ev.get("event") == "screenshot"]
-    if len(logged_shots) != len(expected_shots):
+    # A scenario stopped at a failed step (on_failure = quit) skips the screenshots after it.
+    stopped_early = "scenario_stopped" in event_types
+    if (len(logged_shots) > len(expected_shots)
+            or (len(logged_shots) < len(expected_shots) and not stopped_early)):
         raise RuntimeError(
             f"Expected {len(expected_shots)} screenshot events, got {len(logged_shots)} in {log_path}"
         )
@@ -938,10 +1591,16 @@ def run_scenario(
     if leftover:
         raise RuntimeError(f"Staged file cleanup failed; still exist: {leftover}")
 
-    wait_timeouts = [ev for ev in events if ev.get("event") == "wait_event_timeout"]
+    wait_timeouts = [ev for ev in events
+                     if ev.get("event") in ("wait_event_timeout", "wait_control_timeout")]
     expect_results = check_expectations(events, checks)
     controls_missing = [ev for ev in events if ev.get("event") == "control_not_found"]
-    passed = not wait_timeouts and not controls_missing and all(r["ok"] for r in expect_results)
+    stopped = next((ev for ev in events if ev.get("event") == "scenario_stopped"), None)
+    faults, heap_errors = fault_events(events)
+    passed = (not wait_timeouts and not controls_missing and stopped is None
+              and not faults and not heap_errors
+              and all(r["ok"] for r in expect_results)
+              and guard["ok"] and (server_summary is None or server_summary["passed"]))
     traced = [ev for ev in events if ev.get("event") in GAME_EVENTS_IN_SUMMARY]
 
     try:
@@ -980,6 +1639,7 @@ def run_scenario(
             for ev in skipped_pictures
         ],
         "message_boxes": [ev for ev in events if ev.get("event") == "message_box"],
+        "foreground_frames": foreground_frames(events),
         "screenshots": [ev for ev in logged_shots if ev.get("step") not in skipped_steps],
         "videos": logged_video_stops,
         "frame_dissects": dissect_summaries,
@@ -987,8 +1647,17 @@ def run_scenario(
         "game_events": traced,
         "wait_event_timeouts": wait_timeouts,
         "controls_not_found": controls_missing,
+        "scenario_stopped": stopped,
+        "faults": faults,
+        "heap_errors": heap_errors,
         "expect_set": expect_set or "",
         "expect": expect_results,
+        "net_blocked": guard["blocked"],
+        "net_blocked_destinations": guard["destinations"],
+        "net_blocked_unexpected": guard["unexpected"],
+        "server": server_summary,
+        "server_net_blocked_unexpected": server_summary["net_blocked_unexpected"] if server_summary else [],
+        "firewall_prompts": firewall_prompts,
         "passed": passed,
     }
 
@@ -1199,6 +1868,124 @@ def format_comparison(cmp: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
+# The player's server trace events a multiplayer comparison takes, values only.
+MP_PLAYER_EVENTS = ("player", "money", "cargo")
+# Message ids whose number and content follow real time (server ticks, client frames on a
+# real-time server) and differ from run to run; compared by presence only.
+MP_VARYING_PACKETS: tuple[int, ...] = ()
+
+
+def packet_kinds(paths: list[Path]) -> dict[str, list[tuple[Any, Any]]]:
+    """The `packet` lines of traces per kind `<side> 0x<id>`: (size, hash) in order."""
+    kinds: dict[str, list[tuple[Any, Any]]] = {}
+    for path in paths:
+        if not path.is_file():
+            continue
+        for ev in read_probe_events(path):
+            if ev.get("event") == "packet":
+                kind = f"{ev.get('side')} 0x{int(ev.get('id', 0)):04x}"
+                kinds.setdefault(kind, []).append((ev.get("size"), ev.get("hash")))
+    return kinds
+
+
+def compare_mp_runs(run_a: dict[str, Any], run_b: dict[str, Any],
+                    tolerance: dict[str, float] | None, ignore_events: set[str],
+                    varying: set[int]) -> dict[str, Any]:
+    """Two multiplayer runs: the game's trace without packets (as compare_traces does), the
+    player's `player`, `money` and `cargo` events of the server trace in order (values only: the
+    server runs on real time), and the packets of both sides per kind as the sequence of size
+    and payload hash; kinds in `varying` only have to occur in both runs."""
+    client = compare_traces(Path(run_a["trace"]["path"]), Path(run_b["trace"]["path"]),
+                            tolerance, set(ignore_events) | {"packet"})
+    server_paths = []
+    for run in (run_a, run_b):
+        server_trace = (run.get("server") or {}).get("trace") or {}
+        server_paths.append(Path(server_trace["path"]) if server_trace.get("path") else None)
+
+    def player_events(path: Path | None) -> list[dict[str, Any]]:
+        if path is None or not path.is_file():
+            return []
+        return [{k: v for k, v in ev.items() if k not in ("f", "t")}
+                for ev in read_probe_events(path) if ev.get("event") in MP_PLAYER_EVENTS]
+
+    player_a, player_b = player_events(server_paths[0]), player_events(server_paths[1])
+    player_detail = None
+    for index, (ev_a, ev_b) in enumerate(zip(player_a, player_b)):
+        if ev_a != ev_b:
+            player_detail = f"event {index + 1}: {json.dumps(ev_a)} / {json.dumps(ev_b)}"
+            break
+    if player_detail is None and len(player_a) != len(player_b):
+        player_detail = f"{len(player_a)} / {len(player_b)} events"
+
+    def side_paths(run: dict[str, Any], server_path: Path | None) -> list[Path]:
+        return [Path(run["trace"]["path"])] + ([server_path] if server_path else [])
+
+    kinds_a = packet_kinds(side_paths(run_a, server_paths[0]))
+    kinds_b = packet_kinds(side_paths(run_b, server_paths[1]))
+    packet_diffs = []
+    for kind in sorted(set(kinds_a) | set(kinds_b)):
+        seq_a, seq_b = kinds_a.get(kind, []), kinds_b.get(kind, [])
+        if int(kind.split()[1], 16) in varying:
+            if bool(seq_a) != bool(seq_b):
+                packet_diffs.append(f"{kind}: {len(seq_a)} / {len(seq_b)} messages")
+            continue
+        if seq_a == seq_b:
+            continue
+        if len(seq_a) != len(seq_b):
+            packet_diffs.append(f"{kind}: {len(seq_a)} / {len(seq_b)} messages")
+        else:
+            first = next(i for i, (x, y) in enumerate(zip(seq_a, seq_b)) if x != y)
+            packet_diffs.append(f"{kind}: message {first + 1} of {len(seq_a)} differs")
+    return {
+        "same": client["same"] and player_detail is None and not packet_diffs,
+        "client": client,
+        "player_events": len(player_a),
+        "player_detail": player_detail,
+        "packet_kinds": len(set(kinds_a) | set(kinds_b)),
+        "packets": (sum(len(v) for v in kinds_a.values()), sum(len(v) for v in kinds_b.values())),
+        "packet_diffs": packet_diffs,
+        "varying": sorted(varying),
+    }
+
+
+def format_mp_comparison(cmp: dict[str, Any]) -> str:
+    lines = [f"{'same' if cmp['same'] else 'differ'} (multiplayer)",
+             "  game trace without packets: " + format_comparison(cmp["client"]).replace("\n", "\n  "),
+             f"  server player events: " + ("same" if cmp["player_detail"] is None else
+                                            f"differ, {cmp['player_detail']}")
+             + f" ({cmp['player_events']} events)",
+             f"  packets: {cmp['packets'][0]} / {cmp['packets'][1]} in {cmp['packet_kinds']} kinds, "
+             + (f"{len(cmp['packet_diffs'])} kinds differ" if cmp["packet_diffs"] else "same")
+             + (f" (by presence only: {', '.join(f'0x{i:04x}' for i in cmp['varying'])})"
+                if cmp["varying"] else "")]
+    lines += [f"    {d}" for d in cmp["packet_diffs"]]
+    return "\n".join(lines)
+
+
+def compare_runs(run_a: dict[str, Any], run_b: dict[str, Any], tolerance: dict[str, float] | None,
+                 ignore_events: set[str], varying: set[int]) -> tuple[bool, str]:
+    """`compare_traces` for single-player runs, `compare_mp_runs` for multiplayer ones: whether
+    they are the same, and the text to print."""
+    if run_a.get("server") and run_b.get("server"):
+        cmp = compare_mp_runs(run_a, run_b, tolerance, ignore_events, varying)
+        return cmp["same"], format_mp_comparison(cmp)
+    cmp = compare_traces(Path(run_a["trace"]["path"]), Path(run_b["trace"]["path"]),
+                         tolerance, ignore_events)
+    return cmp["same"], format_comparison(cmp)
+
+
+def parse_packet_ids(values: list[str] | None) -> set[int]:
+    """`--packet-vary` values (hex or decimal ids, comma lists allowed); default MP_VARYING_PACKETS."""
+    if not values:
+        return set(MP_VARYING_PACKETS)
+    ids = set()
+    for value in values:
+        for part in value.split(","):
+            if part.strip():
+                ids.add(int(part.strip(), 0))
+    return ids
+
+
 def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: str | None,
                   force_build: bool = False, overrides: list[str] | None = None) -> dict[str, Any]:
     summary = run_scenario(
@@ -1212,6 +1999,132 @@ def run_for_trace(scenario: Path, bin_dir: Path | None, label: str, expect_set: 
     if not summary.get("trace"):
         raise RuntimeError(f"Run {label} wrote no trace: the scenario needs [probe] trace = true")
     return summary
+
+
+SCENARIO_DIR = PACKAGE_DIR / "scenarios"
+
+
+def select_regression_scenarios(names: list[str]) -> list[Path]:
+    """`scenarios/regress_*.ini`, sorted; with names only those whose stem matches a name (the
+    stem, the stem without `regress_`, or a glob pattern on either)."""
+    available = sorted(SCENARIO_DIR.glob("regress_*.ini"))
+    if not names:
+        return available
+
+    def matches(path: Path, name: str) -> bool:
+        stem = path.stem.lower()
+        pattern = name.lower().removesuffix(".ini")
+        return (fnmatch.fnmatchcase(stem, pattern) or
+                fnmatch.fnmatchcase(stem[len("regress_"):], pattern))
+
+    unknown = [n for n in names if not any(matches(p, n) for p in available)]
+    if unknown:
+        raise ValueError(
+            f"No regression scenario matches {unknown}; known: {[p.stem for p in available]}")
+    return [p for p in available if any(matches(p, n) for n in names)]
+
+
+def describe_stop(event: dict[str, Any]) -> str:
+    """One line for a `scenario_stopped` event: the step, its action, the reason, the control."""
+    selector = ", ".join(f"{key} {event[key]}" for key in ("control", "control_parent", "wait_for")
+                         if event.get(key))
+    return (f"scenario stopped at step {event.get('step')} ({event.get('action')}): "
+            f"{event.get('reason')}" + (f" ({selector})" if selector else ""))
+
+
+def describe_failed_checks(summary: dict[str, Any]) -> str:
+    """The reasons a run did not pass, from its summary."""
+    reasons = [f"{c['key']} = {c['observed']!r} (expected {c['expected']})"
+               for c in summary["expect"] if not c["ok"]]
+    if summary.get("scenario_stopped"):
+        reasons.append(describe_stop(summary["scenario_stopped"]))
+    for key in ("wait_event_timeouts", "controls_not_found", "faults", "heap_errors"):
+        if summary.get(key):
+            reasons.append(f"{key} {len(summary[key])}")
+    for key in ("net_blocked_unexpected", "server_net_blocked_unexpected"):
+        if summary.get(key):
+            reasons.append(f"{key}: {'; '.join(summary[key])}")
+    server = summary.get("server")
+    if server and not server["passed"]:
+        reasons += [f"server {c['key']} = {c['observed']!r} (expected {c['expected']})"
+                    for c in server["expect"] if not c["ok"]]
+        for key in ("faults", "heap_errors"):
+            if server.get(key):
+                reasons.append(f"server {key} {len(server[key])}")
+        if server["exit_code"] != 0 or server["killed"]:
+            reasons.append(f"server exit code {server['exit_code']}{' (killed)' if server['killed'] else ''}")
+        if server["missing_events"]:
+            reasons.append(f"server events missing: {', '.join(server['missing_events'])}")
+    return ", ".join(reasons) or "not passed"
+
+
+def run_suite(bins: list[Path | None], names: list[str], expect_set: str | None,
+              tolerance: dict[str, float] | None, ignore_events: set[str],
+              overrides: list[str], force_build: bool = False, exact: bool = False) -> int:
+    """Runs every selected regression scenario on one folder or on two (A, then B); one line per
+    scenario, then the verdict. A scenario passes when every run passes its checks (it runs to
+    the end, its [expect] events occur, no fault, no failed heap check, no unexpected
+    net_blocked). With `exact` and two folders the traces must also be the same (as `compare`)."""
+    scenarios = select_regression_scenarios(names)
+    two = len(bins) == 2
+    exact = exact and two
+    counts = {"same": 0, "differ": 0, "passed": 0, "failed": 0}
+    started = time.monotonic()
+    for scenario in scenarios:
+        label = scenario.stem
+        runs: list[dict[str, Any]] = []
+        error = None
+        for run_label, bin_dir in zip(("A", "B") if two else ("suite",), bins):
+            try:
+                runs.append(run_for_trace(scenario, bin_dir, run_label, expect_set, force_build,
+                                          overrides))
+            except (RuntimeError, OSError, ValueError) as exc:
+                error = f"run {run_label}: {str(exc).splitlines()[0]}"
+                break
+            force_build = False
+        times = ", ".join(f"{r['elapsed_s']:.1f} s" for r in runs)
+        if runs:
+            times += f", net_blocked {sum(r['net_blocked'] for r in runs)}"
+            in_front = [lbl for lbl, r in zip(("A", "B") if two else ("1",), runs)
+                        if r.get("foreground_frames")]
+            if in_front:
+                times += f", window in the foreground in run {', '.join(in_front)}"
+        if error is not None:
+            counts["failed"] += 1
+            print(f"{label}: failed ({error})", flush=True)
+            continue
+        failed_checks = [
+            f"run {lbl}: {describe_failed_checks(r)}"
+            for lbl, r in zip(("A", "B") if two else ("1",), runs) if not r["passed"]
+        ]
+        if failed_checks:
+            counts["failed"] += 1
+            print(f"{label}: failed ({'; '.join(failed_checks)}; {times})", flush=True)
+            continue
+        if not exact:
+            counts["passed"] += 1
+            print(f"{label}: passed ({runs[0]['trace']['lines']} trace lines, {times})", flush=True)
+            continue
+        cmp = compare_traces(Path(runs[0]["trace"]["path"]), Path(runs[1]["trace"]["path"]),
+                             tolerance, ignore_events)
+        if cmp["same"]:
+            counts["same"] += 1
+            print(f"{label}: same ({cmp['mode']}, {cmp['lines_a']} trace lines, {times})",
+                  flush=True)
+        else:
+            counts["differ"] += 1
+            print(f"{label}: " + format_comparison(cmp).replace("\n", "\n  ") + f"\n  ({times})",
+                  flush=True)
+    total = time.monotonic() - started
+    if exact:
+        ok = counts["same"] == len(scenarios)
+        print(f"suite: {'same' if ok else 'not same'}: {counts['same']} same, {counts['differ']} "
+              f"differ, {counts['failed']} failed of {len(scenarios)} ({total:.0f} s)")
+    else:
+        ok = counts["passed"] == len(scenarios)
+        print(f"suite: {'passed' if ok else 'failed'}: {counts['passed']} passed, "
+              f"{counts['failed']} failed of {len(scenarios)} ({total:.0f} s)")
+    return 0 if ok else 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1274,6 +2187,38 @@ def main(argv: list[str] | None = None) -> int:
                        help="Trace event kind left out of the comparison (repeatable).")
     p_rep.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                        help="[probe] setting that replaces the scenario's, e.g. virtual_clock=0 (repeatable).")
+    for p in (p_cmp, p_rep):
+        p.add_argument("--packet-vary", action="append", default=[], metavar="ID",
+                       help="Multiplayer: message id (e.g. 0x0101) compared by presence only "
+                            "(repeatable; default: the ids that follow real time).")
+
+    p_suite = sub.add_parser(
+        "suite",
+        help="Run every scenarios/regress_*.ini on one or two binary folders; a scenario passes "
+             "when every run passes its checks.",
+    )
+    p_suite.add_argument("--bin", type=Path, action="append", default=[],
+                         help="Binary folder; once or twice (A, then B). Default: <repo>/bin once.")
+    p_suite.add_argument("--exact", action="store_true",
+                         help="With two folders: the traces of A and B must also be the same.")
+    p_suite.add_argument("--pace", choices=("none", "realtime"), default=None,
+                         help="virtual_clock_pace for every run (the scenarios use none); realtime "
+                              "for checks of critical changes.")
+    p_suite.add_argument("--only", action="append", default=[], metavar="NAME",
+                         help="Scenario to run (stem, stem without regress_, or a glob); repeatable.")
+    p_suite.add_argument("--expect", default=None, help="[expect.<name>] set applied to every run.")
+    p_suite.add_argument("--tolerance", default=None, help=tolerance_help)
+    p_suite.add_argument("--ignore-event", action="append", default=[],
+                         help="Trace event kind left out of the comparison (repeatable).")
+    p_suite.add_argument("--force-build", action="store_true", help="Force rebuild of fl_probe.dll.")
+    p_suite.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                         help="[probe] setting that replaces the scenarios', e.g. virtual_clock_pace=none (repeatable).")
+
+    p_guard = sub.add_parser(
+        "net-guard-test",
+        help="Prove the network guard without the game: net_guard_test.exe with fl_probe.dll.",
+    )
+    p_guard.add_argument("--force-build", action="store_true", help="Rebuild the probe and the test.")
 
     p_ct = sub.add_parser("compare-traces", help="Compare two existing trace files.")
     p_ct.add_argument("trace_a", type=Path)
@@ -1290,6 +2235,21 @@ def main(argv: list[str] | None = None) -> int:
         print(format_comparison(cmp))
         return 0 if cmp["same"] else 1
 
+    if args.command == "net-guard-test":
+        return run_net_guard_test(args.force_build)
+
+    if args.command == "suite":
+        if len(args.bin) > 2:
+            parser.error("suite takes --bin once or twice")
+        bins: list[Path | None] = list(args.bin) or [None]
+        try:
+            select_regression_scenarios(args.only)
+        except ValueError as exc:
+            parser.error(str(exc))
+        overrides = list(args.set) + ([f"virtual_clock_pace={args.pace}"] if args.pace else [])
+        return run_suite(bins, args.only, args.expect, parse_tolerance(args.tolerance),
+                         set(args.ignore_event), overrides, args.force_build, args.exact)
+
     if args.command == "compare":
         if len(args.bin) != 2:
             parser.error("compare needs --bin twice (A and B)")
@@ -1302,10 +2262,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"run {label}: bin {summary['bin']} (Content.dll {summary['content_dll_sha256']}), "
                   f"{summary['elapsed_s']:.1f} s, passed {summary['passed']}, "
                   f"trace {summary['trace']['lines']} lines")
-        cmp = compare_traces(Path(runs[0]["trace"]["path"]), Path(runs[1]["trace"]["path"]),
-                             tolerance, set(args.ignore_event))
-        print(format_comparison(cmp))
-        return 0 if cmp["same"] and all(r["passed"] for r in runs) else 1
+        same, text = compare_runs(runs[0], runs[1], tolerance, set(args.ignore_event),
+                                  parse_packet_ids(args.packet_vary))
+        print(text)
+        return 0 if same and all(r["passed"] for r in runs) else 1
 
     if args.command == "repeat":
         tolerance = parse_tolerance(args.tolerance)
@@ -1318,10 +2278,10 @@ def main(argv: list[str] | None = None) -> int:
             line = (f"run {index}: {summary['elapsed_s']:.1f} s, passed {summary['passed']}, "
                     f"trace {summary['trace']['lines']} lines")
             if index > 1:
-                cmp = compare_traces(Path(runs[0]["trace"]["path"]), Path(summary["trace"]["path"]),
-                                     tolerance, set(args.ignore_event))
-                all_same = all_same and cmp["same"]
-                line += "\n  vs run 1: " + format_comparison(cmp).replace("\n", "\n  ")
+                same, text = compare_runs(runs[0], summary, tolerance, set(args.ignore_event),
+                                          parse_packet_ids(args.packet_vary))
+                all_same = all_same and same
+                line += "\n  vs run 1: " + text.replace("\n", "\n  ")
             print(line, flush=True)
         return 0 if all_same and all(r["passed"] for r in runs) else 1
 
@@ -1341,6 +2301,14 @@ def main(argv: list[str] | None = None) -> int:
             probe_overrides=args.set,
         )
         print(json.dumps(summary, indent=2))
+        if summary.get("scenario_stopped"):
+            print(describe_stop(summary["scenario_stopped"]))
+        print_net_blocked(summary)
+        for first, last in summary.get("foreground_frames", []):
+            print(f"game window in the foreground from frame {first} to "
+                  f"{'the end' if last is None else f'frame {last}'}")
+        for title in summary.get("firewall_prompts", []):
+            print(f"firewall prompt open after the run: {title!r} (left as it is)")
         return 0 if summary["passed"] else 1
 
     return 1

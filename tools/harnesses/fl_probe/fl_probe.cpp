@@ -6,6 +6,9 @@
 // Built as a 32-bit x86 DLL matching Freelancer's DACOM/IRenderPipeline/DirectInput8
 // ABI without depending on src/ headers or modifying any game binaries.
 
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <mswsock.h>
 #include <windows.h>
 #include <d3d9.h>
 #define DIRECTINPUT_VERSION 0x0800
@@ -20,12 +23,14 @@
 #pragma warning(disable : 4091)
 #include <dbghelp.h>
 #include <intrin.h>
+#include <iphlpapi.h>
 #include <psapi.h>
 #pragma warning(pop)
 
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <climits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -42,12 +47,14 @@
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
+#pragma comment(lib, "iphlpapi.lib")
 #pragma comment(lib, "mfplat.lib")
 #pragma comment(lib, "mfreadwrite.lib")
 #pragma comment(lib, "mfuuid.lib")
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "windowscodecs.lib")
+#pragma comment(lib, "ws2_32.lib")
 
 namespace {
 
@@ -274,6 +281,8 @@ enum class StepAction {
     MouseMove,
     WaitEvent,
     DumpControls,
+    WaitControl,
+    TypeText,
     Quit
 };
 
@@ -329,10 +338,22 @@ struct ProbeStep {
     CoordMode coordMode = CoordMode::Auto;
     MoveCurve curve = MoveCurve::Smoothstep;
 
+    // type_text: the characters and the frames from one character to the next
+    std::string text;
+    int charFrames = 2;
+
     // wait_event parameters: the game-event counter name, the count to reach, the time limit
+    // (also the limit of mouse_click with a selector and of wait_control; default 30 s there)
     std::string eventName;
     int eventCount = 1;
     double timeout = 60.0;
+    bool hasTimeout = false;
+
+    // wait_control: wait for the selected control to be there (state = present) or gone
+    // (absent); after a timeout, go back to step retry_from (if set) at most `retries` times.
+    bool expectAbsent = false;
+    int retryFrom = -1;
+    int retries = 5;
 
     // Control selector of mouse_click (and the grid of dump_controls): the target is found by
     // the game's own pick (Win3DPick) on a grid of cursor positions.
@@ -342,7 +363,7 @@ struct ProbeStep {
     std::string controlParent;  // the Win3D name of one of its ancestors
     bool hasControlData = false;
     long long controlData = 0;  // CWinControl user data (the nav bar tabs: tooltip ids)
-    int grid = 16;              // grid spacing in pixels
+    int grid = 16;            // grid spacing in pixels
     double region[4] = {0.0, 0.0, 1.0, 1.0};  // swept area, normalized x0, y0, x1, y1
 };
 
@@ -368,6 +389,15 @@ struct ProbeConfig {
     // virtual_clock_pace = realtime (frames are held to real time) or none (as fast as the game
     // runs).
     bool virtualClockPaced = true;
+    // render_device = auto (the device the session offers) or null (the null device of
+    // null_d3d9.h even on a display: nothing drawn, no compositor holding Present back).
+    bool forceNullDevice = false;
+    // control_lookup = fast (registry lookup, spiral, scans, lookup frames unpaced) or full (every
+    // point of the step's grid, paced like the rest of the run).
+    bool controlLookupFast = true;
+    // on_failure = quit (a failed step ends the scenario) or continue (the step is skipped and
+    // the next step runs).
+    bool quitOnFailure = true;
     // seed = <n>: the value srand gets in freelancer.exe and Server.dll; seed = off keeps the
     // game's own. Default with the virtual clock: 1.
     bool seedFixed = false;
@@ -650,6 +680,8 @@ bool IsInputAction(StepAction act) {
     case StepAction::MouseClick:
     case StepAction::MouseMove:
     case StepAction::DumpControls:
+    case StepAction::WaitControl:
+    case StepAction::TypeText:
         return true;
     default:
         return false;
@@ -682,6 +714,12 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
         cfg.virtualClockFps = (fps >= 1.0 && fps <= 1000.0) ? fps : 0.0;
     } else if (key == "virtual_clock_pace") {
         cfg.virtualClockPaced = ToLower(val) != "none";
+    } else if (key == "render_device") {
+        cfg.forceNullDevice = ToLower(val) == "null";
+    } else if (key == "control_lookup") {
+        cfg.controlLookupFast = ToLower(val) != "full";
+    } else if (key == "on_failure") {
+        cfg.quitOnFailure = ToLower(val) != "continue";
     } else if (key == "seed") {
         cfg.seedExplicit = true;
         if (ToLower(val) == "off") {
@@ -769,6 +807,8 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "mouse_move") curStep->action = StepAction::MouseMove;
                 else if (act == "wait_event") curStep->action = StepAction::WaitEvent;
                 else if (act == "dump_controls") curStep->action = StepAction::DumpControls;
+                else if (act == "wait_control") curStep->action = StepAction::WaitControl;
+                else if (act == "type_text") curStep->action = StepAction::TypeText;
                 else if (act == "quit") curStep->action = StepAction::Quit;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
@@ -817,6 +857,10 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->keys = ParseKeySpecList(val);
             } else if (key == "button") {
                 curStep->mouseButton = ParseMouseButtonName(val);
+            } else if (key == "text") {
+                curStep->text = val;
+            } else if (key == "char_frames") {
+                curStep->charFrames = (std::max)(1, std::atoi(val.c_str()));
             } else if (key == "from") {
                 bool dec = false;
                 if (ParseCoordPair(val, curStep->fromX, curStep->fromY, dec)) {
@@ -842,6 +886,13 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 if (n >= 1) curStep->eventCount = n;
             } else if (key == "timeout") {
                 curStep->timeout = std::atof(val.c_str());
+                curStep->hasTimeout = true;
+            } else if (key == "state") {
+                curStep->expectAbsent = ToLower(val) == "absent";
+            } else if (key == "retry_from") {
+                curStep->retryFrom = std::atoi(val.c_str());
+            } else if (key == "retries") {
+                curStep->retries = (std::max)(0, std::atoi(val.c_str()));
             } else if (key == "control") {
                 curStep->controlName = val;
                 curStep->hasSelector = true;
@@ -1134,6 +1185,1795 @@ bool PatchModuleIat(HMODULE mod, const char* dllName, const char* procName, void
 }
 
 // ---------------------------------------------------------------------------
+// Network guard
+// ---------------------------------------------------------------------------
+//
+// Nothing a probe run does leaves this machine. The guard replaces the entry of every Winsock
+// function in ws2_32.dll that names a destination or resolves a name with a jump to a check
+// (inline hook), so it covers every caller: the game's modules, the system modules that do the
+// sending (dpnet.dll and the DirectPlay NAT helpers dpnhupnp.dll and dpnhpast.dll, which load
+// ws2_32.dll at run time) and wsock32.dll, whose exports forward to ws2_32.dll or call it.
+//
+// - Allowed destinations are 127.0.0.0/8, ::1, ::ffff:127.0.0.0/104 and this machine's own
+//   unicast addresses (read with GetAdaptersAddresses when the guard is installed). Any other
+//   destination fails with WSAEACCES: connect, WSAConnect, WSAConnectByList, WSAJoinLeaf,
+//   sendto, WSASendTo, WSASendMsg, and the ConnectEx and WSASendMsg extension functions WSAIoctl
+//   hands out. Broadcast addresses (255.255.255.255 and the subnets' broadcast addresses) and
+//   multicast addresses are not allowed.
+// - A multicast group join (setsockopt) fails with WSAEACCES.
+// - Resolving any name but "localhost", this machine's own names, or a literal of an allowed
+//   address fails with WSAHOST_NOT_FOUND: gethostbyname, getaddrinfo, GetAddrInfoW,
+//   GetAddrInfoExA/W, WSAAsyncGetHostByName, WSAConnectByNameA/W, WSALookupServiceBeginA/W with a
+//   name. A reverse lookup of an address other than loopback fails the same way: gethostbyaddr,
+//   WSAAsyncGetHostByAddr, and getnameinfo and GetNameInfoW without NI_NUMERICHOST.
+// - bind to the wildcard address or to an address that is neither loopback nor this machine's
+//   own binds to 127.0.0.1 or ::1 instead. A bind to an own address stays: such a socket can
+//   receive from the network, and every answer to another host is refused.
+//
+// Each refusal is logged as `net_blocked` (function, destination, calling module), each changed
+// bind as `net_bind`, the own addresses and names as `net_local_addresses`, the installation as
+// `net_guard` with every hooked function and its first bytes. If a function cannot be hooked the
+// probe ends the process before the game reaches the network. In multiplayer roles the probe
+// module is pinned so the guard lasts until the process ends; otherwise DACOM unloads the probe
+// at shutdown and the guard restores the original bytes.
+
+std::string ModuleNameOfAddress(const void* address);
+std::string WideToUtf8(const wchar_t* text);
+
+using FnConnect = int(WSAAPI*)(SOCKET, const sockaddr*, int);
+using FnWSAConnect = int(WSAAPI*)(SOCKET, const sockaddr*, int, LPWSABUF, LPWSABUF, LPQOS, LPQOS);
+using FnWSAConnectByNameA = BOOL(WSAAPI*)(SOCKET, LPCSTR, LPCSTR, LPDWORD, LPSOCKADDR, LPDWORD,
+                                          LPSOCKADDR, const timeval*, LPWSAOVERLAPPED);
+using FnWSAConnectByNameW = BOOL(WSAAPI*)(SOCKET, LPWSTR, LPWSTR, LPDWORD, LPSOCKADDR, LPDWORD,
+                                          LPSOCKADDR, const timeval*, LPWSAOVERLAPPED);
+using FnWSAConnectByList = BOOL(WSAAPI*)(SOCKET, PSOCKET_ADDRESS_LIST, LPDWORD, LPSOCKADDR, LPDWORD,
+                                         LPSOCKADDR, const timeval*, LPWSAOVERLAPPED);
+using FnWSAJoinLeaf = SOCKET(WSAAPI*)(SOCKET, const sockaddr*, int, LPWSABUF, LPWSABUF, LPQOS, LPQOS,
+                                      DWORD);
+using FnSendTo = int(WSAAPI*)(SOCKET, const char*, int, int, const sockaddr*, int);
+using FnWSASendTo = int(WSAAPI*)(SOCKET, LPWSABUF, DWORD, LPDWORD, DWORD, const sockaddr*, int,
+                                 LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE);
+using FnWSASendMsg = int(WSAAPI*)(SOCKET, LPWSAMSG, DWORD, LPDWORD, LPWSAOVERLAPPED,
+                                  LPWSAOVERLAPPED_COMPLETION_ROUTINE);
+using FnWSAIoctl = int(WSAAPI*)(SOCKET, DWORD, LPVOID, DWORD, LPVOID, DWORD, LPDWORD, LPWSAOVERLAPPED,
+                                LPWSAOVERLAPPED_COMPLETION_ROUTINE);
+using FnSetSockOpt = int(WSAAPI*)(SOCKET, int, int, const char*, int);
+using FnBind = int(WSAAPI*)(SOCKET, const sockaddr*, int);
+using FnGetHostByName = hostent*(WSAAPI*)(const char*);
+using FnGetHostByAddr = hostent*(WSAAPI*)(const char*, int, int);
+using FnGetAddrInfo = INT(WSAAPI*)(PCSTR, PCSTR, const ADDRINFOA*, PADDRINFOA*);
+using FnGetAddrInfoW = INT(WSAAPI*)(PCWSTR, PCWSTR, const ADDRINFOW*, PADDRINFOW*);
+using FnGetAddrInfoExA = INT(WSAAPI*)(PCSTR, PCSTR, DWORD, LPGUID, const ADDRINFOEXA*, PADDRINFOEXA*,
+                                      timeval*, LPOVERLAPPED, LPLOOKUPSERVICE_COMPLETION_ROUTINE,
+                                      LPHANDLE);
+using FnGetAddrInfoExW = INT(WSAAPI*)(PCWSTR, PCWSTR, DWORD, LPGUID, const ADDRINFOEXW*,
+                                      PADDRINFOEXW*, timeval*, LPOVERLAPPED,
+                                      LPLOOKUPSERVICE_COMPLETION_ROUTINE, LPHANDLE);
+using FnAsyncGetHostByName = HANDLE(WSAAPI*)(HWND, u_int, const char*, char*, int);
+using FnAsyncGetHostByAddr = HANDLE(WSAAPI*)(HWND, u_int, const char*, int, int, char*, int);
+using FnGetNameInfo = INT(WSAAPI*)(const SOCKADDR*, socklen_t, PCHAR, DWORD, PCHAR, DWORD, INT);
+using FnGetNameInfoW = INT(WSAAPI*)(const SOCKADDR*, socklen_t, PWCHAR, DWORD, PWCHAR, DWORD, INT);
+using FnLookupServiceBeginA = INT(WSAAPI*)(LPWSAQUERYSETA, DWORD, LPHANDLE);
+using FnLookupServiceBeginW = INT(WSAAPI*)(LPWSAQUERYSETW, DWORD, LPHANDLE);
+
+FnConnect g_RealConnect = nullptr;
+FnWSAConnect g_RealWSAConnect = nullptr;
+FnWSAConnectByNameA g_RealWSAConnectByNameA = nullptr;
+FnWSAConnectByNameW g_RealWSAConnectByNameW = nullptr;
+FnWSAConnectByList g_RealWSAConnectByList = nullptr;
+FnWSAJoinLeaf g_RealWSAJoinLeaf = nullptr;
+FnSendTo g_RealSendTo = nullptr;
+FnWSASendTo g_RealWSASendTo = nullptr;
+FnWSASendMsg g_RealWSASendMsg = nullptr;
+FnWSAIoctl g_RealWSAIoctl = nullptr;
+FnSetSockOpt g_RealSetSockOpt = nullptr;
+FnBind g_RealBind = nullptr;
+FnGetHostByName g_RealGetHostByName = nullptr;
+FnGetHostByAddr g_RealGetHostByAddr = nullptr;
+FnGetAddrInfo g_RealGetAddrInfo = nullptr;
+FnGetAddrInfoW g_RealGetAddrInfoW = nullptr;
+FnGetAddrInfoExA g_RealGetAddrInfoExA = nullptr;
+FnGetAddrInfoExW g_RealGetAddrInfoExW = nullptr;
+FnAsyncGetHostByName g_RealAsyncGetHostByName = nullptr;
+FnAsyncGetHostByAddr g_RealAsyncGetHostByAddr = nullptr;
+FnGetNameInfo g_RealGetNameInfo = nullptr;
+FnGetNameInfoW g_RealGetNameInfoW = nullptr;
+FnLookupServiceBeginA g_RealLookupServiceBeginA = nullptr;
+FnLookupServiceBeginW g_RealLookupServiceBeginW = nullptr;
+
+// Refused attempts are counted per api, destination and calling module; the first few of each
+// are logged as net_blocked lines (DirectPlay repeats its LAN enumeration many times a second),
+// and net_guard_summary lists every count.
+constexpr LONG kNetBlockedLinesPerDestination = 5;
+constexpr size_t kNetBlockedDestinationLimit = 512;
+struct NetBlockedDestination {
+    std::string api;
+    std::string destination;
+    std::string caller;
+    LONG count;
+};
+SRWLOCK g_NetBlockedLock = SRWLOCK_INIT;
+std::vector<NetBlockedDestination> g_NetBlockedDestinations;
+volatile LONG g_NetBlockedCount = 0;
+volatile LONG g_NetBindCount = 0;
+// sockaddr_in6 without sin6_scope_id, which older callers pass.
+constexpr int kMinSockaddrIn6Length = 24;
+
+bool IsLoopbackIpv4(const in_addr& address) {
+    return (ntohl(address.s_addr) >> 24) == 127;
+}
+
+bool IsLoopbackIpv6(const in6_addr& address) {
+    static const uint8_t kLoopback[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1};
+    static const uint8_t kV4MappedPrefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+    if (std::memcmp(address.s6_addr, kLoopback, sizeof(kLoopback)) == 0) {
+        return true;
+    }
+    return std::memcmp(address.s6_addr, kV4MappedPrefix, sizeof(kV4MappedPrefix)) == 0 &&
+           address.s6_addr[12] == 127;
+}
+
+// This machine's own unicast addresses and names, read once when the guard is installed
+// (GetAdaptersAddresses, GetComputerNameEx) and logged as `net_local_addresses`. Addresses are
+// compared exactly; a subnet's broadcast address is not among them.
+std::vector<in_addr> g_OwnIpv4;
+std::vector<in6_addr> g_OwnIpv6;
+std::vector<std::string> g_OwnNames;
+
+bool IsOwnIpv4(const in_addr& address) {
+    return std::any_of(g_OwnIpv4.begin(), g_OwnIpv4.end(),
+                       [&address](const in_addr& own) { return own.s_addr == address.s_addr; });
+}
+
+bool IsOwnIpv6(const in6_addr& address) {
+    static const uint8_t kV4MappedPrefix[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xff};
+    if (std::memcmp(address.s6_addr, kV4MappedPrefix, sizeof(kV4MappedPrefix)) == 0) {
+        in_addr v4{};
+        std::memcpy(&v4, address.s6_addr + 12, sizeof(v4));
+        return IsOwnIpv4(v4);
+    }
+    return std::any_of(g_OwnIpv6.begin(), g_OwnIpv6.end(), [&address](const in6_addr& own) {
+        return std::memcmp(own.s6_addr, address.s6_addr, sizeof(own.s6_addr)) == 0;
+    });
+}
+
+void ReadOwnAddresses() {
+    ULONG size = 32 * 1024;
+    std::vector<unsigned char> buffer;
+    ULONG rc = ERROR_BUFFER_OVERFLOW;
+    for (int attempt = 0; attempt < 3 && rc == ERROR_BUFFER_OVERFLOW; ++attempt) {
+        buffer.resize(size);
+        rc = GetAdaptersAddresses(AF_UNSPEC,
+                                  GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER,
+                                  nullptr, reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()), &size);
+    }
+    std::string ipv4;
+    std::string ipv6;
+    char text[INET6_ADDRSTRLEN] = {};
+    if (rc == NO_ERROR) {
+        for (auto* adapter = reinterpret_cast<IP_ADAPTER_ADDRESSES*>(buffer.data()); adapter != nullptr;
+             adapter = adapter->Next) {
+            for (auto* unicast = adapter->FirstUnicastAddress; unicast != nullptr; unicast = unicast->Next) {
+                const sockaddr* address = unicast->Address.lpSockaddr;
+                if (address->sa_family == AF_INET) {
+                    const in_addr v4 = reinterpret_cast<const sockaddr_in*>(address)->sin_addr;
+                    if (!IsLoopbackIpv4(v4) && !IsOwnIpv4(v4)) {
+                        g_OwnIpv4.push_back(v4);
+                        inet_ntop(AF_INET, &v4, text, sizeof(text));
+                        ipv4 += std::string(ipv4.empty() ? "\"" : ",\"") + text + "\"";
+                    }
+                } else if (address->sa_family == AF_INET6) {
+                    const in6_addr v6 = reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr;
+                    if (!IsLoopbackIpv6(v6) && !IsOwnIpv6(v6)) {
+                        g_OwnIpv6.push_back(v6);
+                        inet_ntop(AF_INET6, &v6, text, sizeof(text));
+                        ipv6 += std::string(ipv6.empty() ? "\"" : ",\"") + text + "\"";
+                    }
+                }
+            }
+        }
+    }
+    std::string names;
+    for (COMPUTER_NAME_FORMAT format :
+         {ComputerNameDnsHostname, ComputerNameDnsFullyQualified, ComputerNameNetBIOS}) {
+        char name[256] = {};
+        DWORD length = sizeof(name);
+        if (!GetComputerNameExA(format, name, &length) || length == 0) {
+            continue;
+        }
+        const std::string lower = ToLower(name);
+        if (std::find(g_OwnNames.begin(), g_OwnNames.end(), lower) == g_OwnNames.end()) {
+            g_OwnNames.push_back(lower);
+            names += std::string(names.empty() ? "\"" : ",\"") + JsonEscape(lower) + "\"";
+        }
+    }
+    WriteLogLine("\"event\":\"net_local_addresses\",\"ok\":" + std::string(rc == NO_ERROR ? "true" : "false") +
+                 ",\"ipv4\":[" + ipv4 + "],\"ipv6\":[" + ipv6 + "],\"names\":[" + names + "]");
+}
+
+// A null address (connected socket) and AF_UNSPEC (dissolves a datagram association) name no
+// destination.
+bool IsLocalDestination(const sockaddr* address, int length) {
+    if (address == nullptr) {
+        return true;
+    }
+    if (length < static_cast<int>(sizeof(address->sa_family))) {
+        return false;
+    }
+    switch (address->sa_family) {
+    case AF_UNSPEC:
+        return true;
+    case AF_INET: {
+        if (length < static_cast<int>(sizeof(sockaddr_in))) {
+            return false;
+        }
+        const in_addr& v4 = reinterpret_cast<const sockaddr_in*>(address)->sin_addr;
+        return IsLoopbackIpv4(v4) || IsOwnIpv4(v4);
+    }
+    case AF_INET6: {
+        if (length < kMinSockaddrIn6Length) {
+            return false;
+        }
+        const in6_addr& v6 = reinterpret_cast<const sockaddr_in6*>(address)->sin6_addr;
+        return IsLoopbackIpv6(v6) || IsOwnIpv6(v6);
+    }
+    default:
+        return false;
+    }
+}
+
+std::string FormatSockaddr(const sockaddr* address, int length) {
+    if (address == nullptr) {
+        return "(none)";
+    }
+    char text[INET6_ADDRSTRLEN] = {};
+    if (address->sa_family == AF_INET && length >= static_cast<int>(sizeof(sockaddr_in))) {
+        const auto* in4 = reinterpret_cast<const sockaddr_in*>(address);
+        inet_ntop(AF_INET, &in4->sin_addr, text, sizeof(text));
+        return std::string(text) + ":" + std::to_string(ntohs(in4->sin_port));
+    }
+    if (address->sa_family == AF_INET6 && length >= kMinSockaddrIn6Length) {
+        const auto* in6 = reinterpret_cast<const sockaddr_in6*>(address);
+        inet_ntop(AF_INET6, &in6->sin6_addr, text, sizeof(text));
+        return "[" + std::string(text) + "]:" + std::to_string(ntohs(in6->sin6_port));
+    }
+    return "family " + std::to_string(address->sa_family) + " length " + std::to_string(length);
+}
+
+std::string FormatRawAddress(const char* address, int length, int family) {
+    char text[INET6_ADDRSTRLEN] = {};
+    if (address != nullptr && family == AF_INET && length >= 4) {
+        inet_ntop(AF_INET, address, text, sizeof(text));
+        return text;
+    }
+    if (address != nullptr && family == AF_INET6 && length >= 16) {
+        inet_ntop(AF_INET6, address, text, sizeof(text));
+        return text;
+    }
+    return "family " + std::to_string(family) + " length " + std::to_string(length);
+}
+
+bool IsLocalRawAddress(const char* address, int length, int family) {
+    if (address == nullptr) {
+        return false;
+    }
+    if (family == AF_INET && length >= 4) {
+        return IsLoopbackIpv4(*reinterpret_cast<const in_addr*>(address));
+    }
+    if (family == AF_INET6 && length >= 16) {
+        return IsLoopbackIpv6(*reinterpret_cast<const in6_addr*>(address));
+    }
+    return false;
+}
+
+// "localhost", this machine's own names (Windows answers them from its own address list), and
+// literals of loopback or own addresses; every other name would need a resolver.
+bool IsLocalHostName(const std::string& rawName) {
+    std::string name = ToLower(Trim(rawName));
+    if (!name.empty() && name.back() == '.') {
+        name.pop_back();
+    }
+    if (name == "localhost" || std::find(g_OwnNames.begin(), g_OwnNames.end(), name) != g_OwnNames.end()) {
+        return true;
+    }
+    in_addr v4{};
+    if (inet_pton(AF_INET, name.c_str(), &v4) == 1) {
+        return IsLoopbackIpv4(v4) || IsOwnIpv4(v4);
+    }
+    if (name.size() > 2 && name.front() == '[' && name.back() == ']') {
+        name = name.substr(1, name.size() - 2);
+    }
+    in6_addr v6{};
+    if (inet_pton(AF_INET6, name.c_str(), &v6) == 1) {
+        return IsLoopbackIpv6(v6) || IsOwnIpv6(v6);
+    }
+    return false;
+}
+
+void LogNetBlocked(const char* api, const char* kind, const std::string& destination,
+                   const void* returnAddress) {
+    InterlockedIncrement(&g_NetBlockedCount);
+    const std::string caller = ToLower(ModuleNameOfAddress(returnAddress));
+    const std::string shortDestination = destination.substr(0, 256);
+    LONG seen = 0;
+    AcquireSRWLockExclusive(&g_NetBlockedLock);
+    auto entry = std::find_if(g_NetBlockedDestinations.begin(), g_NetBlockedDestinations.end(),
+                              [&](const NetBlockedDestination& d) {
+                                  return d.api == api && d.destination == shortDestination && d.caller == caller;
+                              });
+    if (entry != g_NetBlockedDestinations.end()) {
+        seen = ++entry->count;
+    } else if (g_NetBlockedDestinations.size() < kNetBlockedDestinationLimit) {
+        g_NetBlockedDestinations.push_back({api, shortDestination, caller, 1});
+        seen = 1;
+    }
+    ReleaseSRWLockExclusive(&g_NetBlockedLock);
+    if (seen == 0 || seen > kNetBlockedLinesPerDestination) {
+        return;
+    }
+    WriteLogLine("\"event\":\"net_blocked\",\"api\":\"" + std::string(api) + "\",\"kind\":\"" + kind +
+                 "\",\"dest\":\"" + JsonEscape(shortDestination) + "\",\"caller\":\"" +
+                 JsonEscape(caller) + "\"");
+}
+
+// The first allowed use of each pair of local socket address and destination is logged as
+// `net_allowed` (`from` is the socket's own address); the summary lists every pair with its
+// count and the times of its first and last use.
+struct NetAllowedPair {
+    std::string key;
+    std::string api;
+    std::string from;
+    std::string destination;
+    unsigned long count;
+    double first;
+    double last;
+};
+
+constexpr size_t kNetAllowedLogLimit = 256;
+SRWLOCK g_NetAllowedLock = SRWLOCK_INIT;
+std::vector<NetAllowedPair> g_NetAllowedPairs;
+volatile LONG g_NetAllowedCount = 0;
+
+void NoteAllowedDestination(SOCKET s, const char* api, const sockaddr* address, int length,
+                            const void* returnAddress) {
+    if (address == nullptr || length < static_cast<int>(sizeof(address->sa_family)) ||
+        address->sa_family == AF_UNSPEC) {
+        return;
+    }
+    InterlockedIncrement(&g_NetAllowedCount);
+    const std::string destination = FormatSockaddr(address, length);
+    sockaddr_storage local = {};
+    int localLength = sizeof(local);
+    const std::string from = getsockname(s, reinterpret_cast<sockaddr*>(&local), &localLength) == 0
+                                 ? FormatSockaddr(reinterpret_cast<const sockaddr*>(&local), localLength)
+                                 : std::string("unbound");
+    const std::string key = std::string(api) + " " + from + " " + destination;
+    const double now = ElapsedSec();
+    bool fresh = false;
+    AcquireSRWLockExclusive(&g_NetAllowedLock);
+    const auto known = std::find_if(g_NetAllowedPairs.begin(), g_NetAllowedPairs.end(),
+                                    [&key](const NetAllowedPair& pair) { return pair.key == key; });
+    if (known != g_NetAllowedPairs.end()) {
+        ++known->count;
+        known->last = now;
+    } else if (g_NetAllowedPairs.size() < kNetAllowedLogLimit) {
+        g_NetAllowedPairs.push_back({key, api, from, destination, 1, now, now});
+        fresh = true;
+    }
+    ReleaseSRWLockExclusive(&g_NetAllowedLock);
+    if (fresh) {
+        WriteLogLine("\"event\":\"net_allowed\",\"api\":\"" + std::string(api) + "\",\"from\":\"" +
+                     JsonEscape(from) + "\",\"dest\":\"" + JsonEscape(destination) + "\",\"caller\":\"" +
+                     JsonEscape(ToLower(ModuleNameOfAddress(returnAddress))) + "\"");
+    }
+}
+
+// The net_guard_summary event: totals and the refused attempts per destination.
+void LogNetGuardSummary() {
+    std::string line = "\"event\":\"net_guard_summary\",\"blocked\":" + std::to_string(g_NetBlockedCount) +
+                       ",\"bind_changed\":" + std::to_string(g_NetBindCount) + ",\"allowed\":" +
+                       std::to_string(g_NetAllowedCount) + ",\"destinations\":[";
+    AcquireSRWLockShared(&g_NetBlockedLock);
+    for (size_t i = 0; i < g_NetBlockedDestinations.size(); ++i) {
+        const NetBlockedDestination& d = g_NetBlockedDestinations[i];
+        line += std::string(i == 0 ? "" : ",") + "{\"api\":\"" + d.api + "\",\"dest\":\"" +
+                JsonEscape(d.destination) + "\",\"caller\":\"" + JsonEscape(d.caller) +
+                "\",\"count\":" + std::to_string(d.count) + "}";
+    }
+    ReleaseSRWLockShared(&g_NetBlockedLock);
+    line += "],\"allowed_pairs\":[";
+    AcquireSRWLockShared(&g_NetAllowedLock);
+    for (size_t i = 0; i < g_NetAllowedPairs.size(); ++i) {
+        const NetAllowedPair& pair = g_NetAllowedPairs[i];
+        char times[64];
+        std::snprintf(times, sizeof(times), ",\"first_s\":%.3f,\"last_s\":%.3f}", pair.first, pair.last);
+        line += std::string(i == 0 ? "" : ",") + "{\"api\":\"" + pair.api + "\",\"from\":\"" +
+                JsonEscape(pair.from) + "\",\"dest\":\"" + JsonEscape(pair.destination) +
+                "\",\"count\":" + std::to_string(pair.count) + times;
+    }
+    ReleaseSRWLockShared(&g_NetAllowedLock);
+    WriteLogLine(line + "]");
+}
+
+int RefuseSocketCall(const char* api, const char* kind, const std::string& destination,
+                     const void* returnAddress) {
+    LogNetBlocked(api, kind, destination, returnAddress);
+    WSASetLastError(WSAEACCES);
+    return SOCKET_ERROR;
+}
+
+void RefuseLookup(const char* api, const std::string& name, const void* returnAddress) {
+    LogNetBlocked(api, "resolve", name, returnAddress);
+    WSASetLastError(WSAHOST_NOT_FOUND);
+}
+
+std::string NameOrOwnHost(const char* name) {
+    return name != nullptr ? std::string(name) : std::string("(this computer)");
+}
+
+std::string NameOrOwnHost(const wchar_t* name) {
+    return name != nullptr ? WideToUtf8(name) : std::string("(this computer)");
+}
+
+int WSAAPI GuardConnect(SOCKET s, const sockaddr* name, int nameLength) {
+    if (!IsLocalDestination(name, nameLength)) {
+        return RefuseSocketCall("connect", "connect", FormatSockaddr(name, nameLength), _ReturnAddress());
+    }
+    NoteAllowedDestination(s, "connect", name, nameLength, _ReturnAddress());
+    return g_RealConnect(s, name, nameLength);
+}
+
+int WSAAPI GuardWSAConnect(SOCKET s, const sockaddr* name, int nameLength, LPWSABUF callerData,
+                           LPWSABUF calleeData, LPQOS sqos, LPQOS gqos) {
+    if (!IsLocalDestination(name, nameLength)) {
+        return RefuseSocketCall("WSAConnect", "connect", FormatSockaddr(name, nameLength),
+                                _ReturnAddress());
+    }
+    NoteAllowedDestination(s, "WSAConnect", name, nameLength, _ReturnAddress());
+    return g_RealWSAConnect(s, name, nameLength, callerData, calleeData, sqos, gqos);
+}
+
+BOOL WSAAPI GuardWSAConnectByNameA(SOCKET s, LPCSTR nodeName, LPCSTR serviceName,
+                                   LPDWORD localLength, LPSOCKADDR localAddress,
+                                   LPDWORD remoteLength, LPSOCKADDR remoteAddress,
+                                   const timeval* timeout, LPWSAOVERLAPPED reserved) {
+    if (nodeName == nullptr || !IsLocalHostName(nodeName)) {
+        RefuseLookup("WSAConnectByNameA", NameOrOwnHost(nodeName), _ReturnAddress());
+        return FALSE;
+    }
+    return g_RealWSAConnectByNameA(s, nodeName, serviceName, localLength, localAddress, remoteLength,
+                                   remoteAddress, timeout, reserved);
+}
+
+BOOL WSAAPI GuardWSAConnectByNameW(SOCKET s, LPWSTR nodeName, LPWSTR serviceName,
+                                   LPDWORD localLength, LPSOCKADDR localAddress,
+                                   LPDWORD remoteLength, LPSOCKADDR remoteAddress,
+                                   const timeval* timeout, LPWSAOVERLAPPED reserved) {
+    if (nodeName == nullptr || !IsLocalHostName(WideToUtf8(nodeName))) {
+        RefuseLookup("WSAConnectByNameW", NameOrOwnHost(nodeName), _ReturnAddress());
+        return FALSE;
+    }
+    return g_RealWSAConnectByNameW(s, nodeName, serviceName, localLength, localAddress, remoteLength,
+                                   remoteAddress, timeout, reserved);
+}
+
+BOOL WSAAPI GuardWSAConnectByList(SOCKET s, PSOCKET_ADDRESS_LIST list, LPDWORD localLength,
+                                  LPSOCKADDR localAddress, LPDWORD remoteLength,
+                                  LPSOCKADDR remoteAddress, const timeval* timeout,
+                                  LPWSAOVERLAPPED reserved) {
+    if (list != nullptr) {
+        for (INT i = 0; i < list->iAddressCount; ++i) {
+            const SOCKET_ADDRESS& entry = list->Address[i];
+            if (!IsLocalDestination(entry.lpSockaddr, entry.iSockaddrLength)) {
+                RefuseSocketCall("WSAConnectByList", "connect",
+                                 FormatSockaddr(entry.lpSockaddr, entry.iSockaddrLength),
+                                 _ReturnAddress());
+                return FALSE;
+            }
+        }
+    }
+    return g_RealWSAConnectByList(s, list, localLength, localAddress, remoteLength, remoteAddress,
+                                  timeout, reserved);
+}
+
+SOCKET WSAAPI GuardWSAJoinLeaf(SOCKET s, const sockaddr* name, int nameLength, LPWSABUF callerData,
+                               LPWSABUF calleeData, LPQOS sqos, LPQOS gqos, DWORD flags) {
+    if (!IsLocalDestination(name, nameLength)) {
+        RefuseSocketCall("WSAJoinLeaf", "connect", FormatSockaddr(name, nameLength), _ReturnAddress());
+        return INVALID_SOCKET;
+    }
+    return g_RealWSAJoinLeaf(s, name, nameLength, callerData, calleeData, sqos, gqos, flags);
+}
+
+int WSAAPI GuardSendTo(SOCKET s, const char* buffer, int length, int flags, const sockaddr* to,
+                       int toLength) {
+    if (!IsLocalDestination(to, toLength)) {
+        return RefuseSocketCall("sendto", "send", FormatSockaddr(to, toLength), _ReturnAddress());
+    }
+    NoteAllowedDestination(s, "sendto", to, toLength, _ReturnAddress());
+    return g_RealSendTo(s, buffer, length, flags, to, toLength);
+}
+
+int WSAAPI GuardWSASendTo(SOCKET s, LPWSABUF buffers, DWORD bufferCount, LPDWORD sent, DWORD flags,
+                          const sockaddr* to, int toLength, LPWSAOVERLAPPED overlapped,
+                          LPWSAOVERLAPPED_COMPLETION_ROUTINE completion) {
+    if (!IsLocalDestination(to, toLength)) {
+        return RefuseSocketCall("WSASendTo", "send", FormatSockaddr(to, toLength), _ReturnAddress());
+    }
+    NoteAllowedDestination(s, "WSASendTo", to, toLength, _ReturnAddress());
+    return g_RealWSASendTo(s, buffers, bufferCount, sent, flags, to, toLength, overlapped, completion);
+}
+
+int WSAAPI GuardWSASendMsg(SOCKET s, LPWSAMSG message, DWORD flags, LPDWORD sent,
+                           LPWSAOVERLAPPED overlapped, LPWSAOVERLAPPED_COMPLETION_ROUTINE completion) {
+    if (message != nullptr && !IsLocalDestination(message->name, message->namelen)) {
+        return RefuseSocketCall("WSASendMsg", "send", FormatSockaddr(message->name, message->namelen),
+                                _ReturnAddress());
+    }
+    if (message != nullptr) {
+        NoteAllowedDestination(s, "WSASendMsg", message->name, message->namelen, _ReturnAddress());
+    }
+    return g_RealWSASendMsg(s, message, flags, sent, overlapped, completion);
+}
+
+// The extension functions belong to the socket's provider; the wrappers ask for the real one
+// on every call.
+template <typename Fn>
+Fn RealExtensionFunction(SOCKET s, GUID id) {
+    Fn function = nullptr;
+    DWORD bytes = 0;
+    if (g_RealWSAIoctl(s, SIO_GET_EXTENSION_FUNCTION_POINTER, &id, sizeof(id), &function,
+                       sizeof(function), &bytes, nullptr, nullptr) != 0) {
+        return nullptr;
+    }
+    return function;
+}
+
+BOOL PASCAL GuardConnectEx(SOCKET s, const sockaddr* name, int nameLength, PVOID sendBuffer,
+                           DWORD sendLength, LPDWORD sent, LPOVERLAPPED overlapped) {
+    if (!IsLocalDestination(name, nameLength)) {
+        RefuseSocketCall("ConnectEx", "connect", FormatSockaddr(name, nameLength), _ReturnAddress());
+        return FALSE;
+    }
+    const LPFN_CONNECTEX real = RealExtensionFunction<LPFN_CONNECTEX>(s, WSAID_CONNECTEX);
+    if (real == nullptr) {
+        return FALSE;
+    }
+    NoteAllowedDestination(s, "ConnectEx", name, nameLength, _ReturnAddress());
+    return real(s, name, nameLength, sendBuffer, sendLength, sent, overlapped);
+}
+
+INT PASCAL GuardSendMsgExtension(SOCKET s, LPWSAMSG message, DWORD flags, LPDWORD sent,
+                                 LPWSAOVERLAPPED overlapped,
+                                 LPWSAOVERLAPPED_COMPLETION_ROUTINE completion) {
+    if (message != nullptr && !IsLocalDestination(message->name, message->namelen)) {
+        return RefuseSocketCall("WSASendMsg (extension)", "send",
+                                FormatSockaddr(message->name, message->namelen), _ReturnAddress());
+    }
+    const LPFN_WSASENDMSG real = RealExtensionFunction<LPFN_WSASENDMSG>(s, WSAID_WSASENDMSG);
+    if (real == nullptr) {
+        return SOCKET_ERROR;
+    }
+    if (message != nullptr) {
+        NoteAllowedDestination(s, "WSASendMsg (extension)", message->name, message->namelen,
+                               _ReturnAddress());
+    }
+    return real(s, message, flags, sent, overlapped, completion);
+}
+
+int WSAAPI GuardWSAIoctl(SOCKET s, DWORD code, LPVOID input, DWORD inputLength, LPVOID output,
+                         DWORD outputLength, LPDWORD returned, LPWSAOVERLAPPED overlapped,
+                         LPWSAOVERLAPPED_COMPLETION_ROUTINE completion) {
+    const int result = g_RealWSAIoctl(s, code, input, inputLength, output, outputLength, returned,
+                                      overlapped, completion);
+    if (result != 0 || code != SIO_GET_EXTENSION_FUNCTION_POINTER || input == nullptr ||
+        inputLength < sizeof(GUID) || output == nullptr || outputLength < sizeof(void*)) {
+        return result;
+    }
+    const GUID& id = *static_cast<const GUID*>(input);
+    const GUID connectEx = WSAID_CONNECTEX;
+    const GUID sendMsg = WSAID_WSASENDMSG;
+    if (IsEqualGUID(id, connectEx)) {
+        *static_cast<LPFN_CONNECTEX*>(output) = &GuardConnectEx;
+    } else if (IsEqualGUID(id, sendMsg)) {
+        *static_cast<LPFN_WSASENDMSG*>(output) = &GuardSendMsgExtension;
+    }
+    return result;
+}
+
+bool IsMulticastJoin(int level, int option) {
+    if (level == IPPROTO_IP) {
+        return option == IP_ADD_MEMBERSHIP || option == IP_ADD_SOURCE_MEMBERSHIP ||
+               option == MCAST_JOIN_GROUP || option == MCAST_JOIN_SOURCE_GROUP;
+    }
+    if (level == IPPROTO_IPV6) {
+        return option == IPV6_ADD_MEMBERSHIP || option == MCAST_JOIN_GROUP ||
+               option == MCAST_JOIN_SOURCE_GROUP;
+    }
+    return false;
+}
+
+int WSAAPI GuardSetSockOpt(SOCKET s, int level, int option, const char* value, int valueLength) {
+    if (IsMulticastJoin(level, option)) {
+        std::string group = "group";
+        if (level == IPPROTO_IP && option == IP_ADD_MEMBERSHIP && value != nullptr &&
+            valueLength >= static_cast<int>(sizeof(ip_mreq))) {
+            group = FormatRawAddress(value, 4, AF_INET);
+        } else if (level == IPPROTO_IPV6 && option == IPV6_ADD_MEMBERSHIP && value != nullptr &&
+                   valueLength >= static_cast<int>(sizeof(ipv6_mreq))) {
+            group = FormatRawAddress(value, 16, AF_INET6);
+        }
+        return RefuseSocketCall("setsockopt", "multicast_join", group, _ReturnAddress());
+    }
+    return g_RealSetSockOpt(s, level, option, value, valueLength);
+}
+
+int WSAAPI GuardBind(SOCKET s, const sockaddr* name, int nameLength) {
+    if (name != nullptr && name->sa_family == AF_INET &&
+        nameLength >= static_cast<int>(sizeof(sockaddr_in)) &&
+        !IsLoopbackIpv4(reinterpret_cast<const sockaddr_in*>(name)->sin_addr) &&
+        !IsOwnIpv4(reinterpret_cast<const sockaddr_in*>(name)->sin_addr)) {
+        sockaddr_in local = *reinterpret_cast<const sockaddr_in*>(name);
+        local.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        InterlockedIncrement(&g_NetBindCount);
+        const int result = g_RealBind(s, reinterpret_cast<sockaddr*>(&local), sizeof(local));
+        const int error = result == 0 ? 0 : WSAGetLastError();
+        WriteLogLine("\"event\":\"net_bind\",\"from\":\"" + FormatSockaddr(name, nameLength) +
+                     "\",\"to\":\"" + FormatSockaddr(reinterpret_cast<sockaddr*>(&local), sizeof(local)) +
+                     "\",\"error\":" + std::to_string(error) + ",\"caller\":\"" +
+                     JsonEscape(ToLower(ModuleNameOfAddress(_ReturnAddress()))) + "\"");
+        WSASetLastError(error);
+        return result;
+    }
+    if (name != nullptr && name->sa_family == AF_INET6 && nameLength >= kMinSockaddrIn6Length &&
+        !IsLoopbackIpv6(reinterpret_cast<const sockaddr_in6*>(name)->sin6_addr) &&
+        !IsOwnIpv6(reinterpret_cast<const sockaddr_in6*>(name)->sin6_addr)) {
+        sockaddr_in6 local{};
+        const int length = (std::min)(nameLength, static_cast<int>(sizeof(local)));
+        std::memcpy(&local, name, static_cast<size_t>(length));
+        std::memset(&local.sin6_addr, 0, sizeof(local.sin6_addr));
+        local.sin6_addr.s6_addr[15] = 1;
+        local.sin6_scope_id = 0;
+        InterlockedIncrement(&g_NetBindCount);
+        const int result = g_RealBind(s, reinterpret_cast<sockaddr*>(&local), length);
+        const int error = result == 0 ? 0 : WSAGetLastError();
+        WriteLogLine("\"event\":\"net_bind\",\"from\":\"" + FormatSockaddr(name, nameLength) +
+                     "\",\"to\":\"" + FormatSockaddr(reinterpret_cast<sockaddr*>(&local), length) +
+                     "\",\"error\":" + std::to_string(error) + ",\"caller\":\"" +
+                     JsonEscape(ToLower(ModuleNameOfAddress(_ReturnAddress()))) + "\"");
+        WSASetLastError(error);
+        return result;
+    }
+    return g_RealBind(s, name, nameLength);
+}
+
+hostent* WSAAPI GuardGetHostByName(const char* name) {
+    if (name == nullptr || !IsLocalHostName(name)) {
+        RefuseLookup("gethostbyname", NameOrOwnHost(name), _ReturnAddress());
+        return nullptr;
+    }
+    return g_RealGetHostByName(name);
+}
+
+hostent* WSAAPI GuardGetHostByAddr(const char* address, int length, int family) {
+    if (!IsLocalRawAddress(address, length, family)) {
+        RefuseLookup("gethostbyaddr", FormatRawAddress(address, length, family), _ReturnAddress());
+        return nullptr;
+    }
+    return g_RealGetHostByAddr(address, length, family);
+}
+
+// A null node name asks for this computer's wildcard or loopback addresses, which needs no
+// resolver.
+INT WSAAPI GuardGetAddrInfo(PCSTR node, PCSTR service, const ADDRINFOA* hints, PADDRINFOA* result) {
+    if (node != nullptr && !IsLocalHostName(node)) {
+        RefuseLookup("getaddrinfo", node, _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetAddrInfo(node, service, hints, result);
+}
+
+INT WSAAPI GuardGetAddrInfoW(PCWSTR node, PCWSTR service, const ADDRINFOW* hints, PADDRINFOW* result) {
+    if (node != nullptr && !IsLocalHostName(WideToUtf8(node))) {
+        RefuseLookup("GetAddrInfoW", WideToUtf8(node), _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetAddrInfoW(node, service, hints, result);
+}
+
+INT WSAAPI GuardGetAddrInfoExA(PCSTR name, PCSTR service, DWORD nameSpace, LPGUID providerId,
+                               const ADDRINFOEXA* hints, PADDRINFOEXA* result, timeval* timeout,
+                               LPOVERLAPPED overlapped,
+                               LPLOOKUPSERVICE_COMPLETION_ROUTINE completion, LPHANDLE handle) {
+    if (name != nullptr && !IsLocalHostName(name)) {
+        RefuseLookup("GetAddrInfoExA", name, _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetAddrInfoExA(name, service, nameSpace, providerId, hints, result, timeout,
+                                overlapped, completion, handle);
+}
+
+INT WSAAPI GuardGetAddrInfoExW(PCWSTR name, PCWSTR service, DWORD nameSpace, LPGUID providerId,
+                               const ADDRINFOEXW* hints, PADDRINFOEXW* result, timeval* timeout,
+                               LPOVERLAPPED overlapped,
+                               LPLOOKUPSERVICE_COMPLETION_ROUTINE completion, LPHANDLE handle) {
+    if (name != nullptr && !IsLocalHostName(WideToUtf8(name))) {
+        RefuseLookup("GetAddrInfoExW", WideToUtf8(name), _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetAddrInfoExW(name, service, nameSpace, providerId, hints, result, timeout,
+                                overlapped, completion, handle);
+}
+
+HANDLE WSAAPI GuardAsyncGetHostByName(HWND window, u_int message, const char* name, char* buffer,
+                                      int bufferLength) {
+    if (name == nullptr || !IsLocalHostName(name)) {
+        RefuseLookup("WSAAsyncGetHostByName", NameOrOwnHost(name), _ReturnAddress());
+        return nullptr;
+    }
+    return g_RealAsyncGetHostByName(window, message, name, buffer, bufferLength);
+}
+
+HANDLE WSAAPI GuardAsyncGetHostByAddr(HWND window, u_int message, const char* address, int length,
+                                      int family, char* buffer, int bufferLength) {
+    if (!IsLocalRawAddress(address, length, family)) {
+        RefuseLookup("WSAAsyncGetHostByAddr", FormatRawAddress(address, length, family),
+                     _ReturnAddress());
+        return nullptr;
+    }
+    return g_RealAsyncGetHostByAddr(window, message, address, length, family, buffer, bufferLength);
+}
+
+// Only a host name wanted without NI_NUMERICHOST needs a resolver.
+bool NeedsReverseLookup(const SOCKADDR* address, socklen_t length, DWORD hostLength, INT flags) {
+    return hostLength != 0 && (flags & NI_NUMERICHOST) == 0 && !IsLocalDestination(address, length);
+}
+
+INT WSAAPI GuardGetNameInfo(const SOCKADDR* address, socklen_t length, PCHAR host, DWORD hostLength,
+                            PCHAR service, DWORD serviceLength, INT flags) {
+    if (host != nullptr && NeedsReverseLookup(address, length, hostLength, flags)) {
+        RefuseLookup("getnameinfo", FormatSockaddr(address, length), _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetNameInfo(address, length, host, hostLength, service, serviceLength, flags);
+}
+
+INT WSAAPI GuardGetNameInfoW(const SOCKADDR* address, socklen_t length, PWCHAR host,
+                             DWORD hostLength, PWCHAR service, DWORD serviceLength, INT flags) {
+    if (host != nullptr && NeedsReverseLookup(address, length, hostLength, flags)) {
+        RefuseLookup("GetNameInfoW", FormatSockaddr(address, length), _ReturnAddress());
+        return WSAHOST_NOT_FOUND;
+    }
+    return g_RealGetNameInfoW(address, length, host, hostLength, service, serviceLength, flags);
+}
+
+// A query without a service instance name (network list, provider enumeration) names no host.
+INT WSAAPI GuardLookupServiceBeginA(LPWSAQUERYSETA query, DWORD flags, LPHANDLE lookup) {
+#pragma warning(suppress : 4996)  // the ANSI query set is deprecated, still exported
+    const char* name = query != nullptr ? query->lpszServiceInstanceName : nullptr;
+    if (name != nullptr && *name != '\0' && !IsLocalHostName(name)) {
+        RefuseLookup("WSALookupServiceBeginA", name, _ReturnAddress());
+        return SOCKET_ERROR;
+    }
+    return g_RealLookupServiceBeginA(query, flags, lookup);
+}
+
+INT WSAAPI GuardLookupServiceBeginW(LPWSAQUERYSETW query, DWORD flags, LPHANDLE lookup) {
+    const wchar_t* name = query != nullptr ? query->lpszServiceInstanceName : nullptr;
+    if (name != nullptr && *name != L'\0' && !IsLocalHostName(WideToUtf8(name))) {
+        RefuseLookup("WSALookupServiceBeginW", WideToUtf8(name), _ReturnAddress());
+        return SOCKET_ERROR;
+    }
+    return g_RealLookupServiceBeginW(query, flags, lookup);
+}
+
+struct NetGuardHook {
+    const char* name;
+    void* replacement;
+    void** original;
+    uint8_t* target;
+    uint8_t savedBytes[8];
+    size_t savedLength;
+    uint8_t* savedAt;
+};
+
+NetGuardHook g_NetGuardHooks[] = {
+    {"connect", reinterpret_cast<void*>(&GuardConnect), reinterpret_cast<void**>(&g_RealConnect)},
+    {"WSAConnect", reinterpret_cast<void*>(&GuardWSAConnect), reinterpret_cast<void**>(&g_RealWSAConnect)},
+    {"WSAConnectByNameA", reinterpret_cast<void*>(&GuardWSAConnectByNameA),
+     reinterpret_cast<void**>(&g_RealWSAConnectByNameA)},
+    {"WSAConnectByNameW", reinterpret_cast<void*>(&GuardWSAConnectByNameW),
+     reinterpret_cast<void**>(&g_RealWSAConnectByNameW)},
+    {"WSAConnectByList", reinterpret_cast<void*>(&GuardWSAConnectByList),
+     reinterpret_cast<void**>(&g_RealWSAConnectByList)},
+    {"WSAJoinLeaf", reinterpret_cast<void*>(&GuardWSAJoinLeaf), reinterpret_cast<void**>(&g_RealWSAJoinLeaf)},
+    {"sendto", reinterpret_cast<void*>(&GuardSendTo), reinterpret_cast<void**>(&g_RealSendTo)},
+    {"WSASendTo", reinterpret_cast<void*>(&GuardWSASendTo), reinterpret_cast<void**>(&g_RealWSASendTo)},
+    {"WSASendMsg", reinterpret_cast<void*>(&GuardWSASendMsg), reinterpret_cast<void**>(&g_RealWSASendMsg)},
+    {"WSAIoctl", reinterpret_cast<void*>(&GuardWSAIoctl), reinterpret_cast<void**>(&g_RealWSAIoctl)},
+    {"setsockopt", reinterpret_cast<void*>(&GuardSetSockOpt), reinterpret_cast<void**>(&g_RealSetSockOpt)},
+    {"bind", reinterpret_cast<void*>(&GuardBind), reinterpret_cast<void**>(&g_RealBind)},
+    {"gethostbyname", reinterpret_cast<void*>(&GuardGetHostByName),
+     reinterpret_cast<void**>(&g_RealGetHostByName)},
+    {"gethostbyaddr", reinterpret_cast<void*>(&GuardGetHostByAddr),
+     reinterpret_cast<void**>(&g_RealGetHostByAddr)},
+    {"getaddrinfo", reinterpret_cast<void*>(&GuardGetAddrInfo), reinterpret_cast<void**>(&g_RealGetAddrInfo)},
+    {"GetAddrInfoW", reinterpret_cast<void*>(&GuardGetAddrInfoW), reinterpret_cast<void**>(&g_RealGetAddrInfoW)},
+    {"GetAddrInfoExA", reinterpret_cast<void*>(&GuardGetAddrInfoExA),
+     reinterpret_cast<void**>(&g_RealGetAddrInfoExA)},
+    {"GetAddrInfoExW", reinterpret_cast<void*>(&GuardGetAddrInfoExW),
+     reinterpret_cast<void**>(&g_RealGetAddrInfoExW)},
+    {"WSAAsyncGetHostByName", reinterpret_cast<void*>(&GuardAsyncGetHostByName),
+     reinterpret_cast<void**>(&g_RealAsyncGetHostByName)},
+    {"WSAAsyncGetHostByAddr", reinterpret_cast<void*>(&GuardAsyncGetHostByAddr),
+     reinterpret_cast<void**>(&g_RealAsyncGetHostByAddr)},
+    {"getnameinfo", reinterpret_cast<void*>(&GuardGetNameInfo), reinterpret_cast<void**>(&g_RealGetNameInfo)},
+    {"GetNameInfoW", reinterpret_cast<void*>(&GuardGetNameInfoW), reinterpret_cast<void**>(&g_RealGetNameInfoW)},
+    {"WSALookupServiceBeginA", reinterpret_cast<void*>(&GuardLookupServiceBeginA),
+     reinterpret_cast<void**>(&g_RealLookupServiceBeginA)},
+    {"WSALookupServiceBeginW", reinterpret_cast<void*>(&GuardLookupServiceBeginW),
+     reinterpret_cast<void**>(&g_RealLookupServiceBeginW)},
+};
+
+uint8_t* g_TrampolineArena = nullptr;
+size_t g_TrampolineArenaUsed = 0;
+constexpr size_t kTrampolineArenaSize = 4096;
+constexpr size_t kTrampolineSlotSize = 32;
+constexpr size_t kJumpLength = 5;
+
+uint8_t* AllocateTrampoline() {
+    if (g_TrampolineArena == nullptr) {
+        g_TrampolineArena = static_cast<uint8_t*>(VirtualAlloc(
+            nullptr, kTrampolineArenaSize, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+        if (g_TrampolineArena == nullptr) {
+            return nullptr;
+        }
+        std::memset(g_TrampolineArena, 0xCC, kTrampolineArenaSize);
+    }
+    if (g_TrampolineArenaUsed + kTrampolineSlotSize > kTrampolineArenaSize) {
+        return nullptr;
+    }
+    uint8_t* slot = g_TrampolineArena + g_TrampolineArenaUsed;
+    g_TrampolineArenaUsed += kTrampolineSlotSize;
+    return slot;
+}
+
+int32_t RelativeOffset(const uint8_t* instructionEnd, const void* destination) {
+    return static_cast<int32_t>(reinterpret_cast<uintptr_t>(destination) -
+                                reinterpret_cast<uintptr_t>(instructionEnd));
+}
+
+// The bytes after an opcode taken by its ModRM operand (ModRM, SIB, displacement), 32-bit
+// addressing.
+size_t ModRmLength(const uint8_t* modRm) {
+    const uint8_t mod = static_cast<uint8_t>(modRm[0] >> 6);
+    const uint8_t rm = static_cast<uint8_t>(modRm[0] & 7);
+    if (mod == 3) {
+        return 1;
+    }
+    size_t length = 1;
+    if (rm == 4) {
+        length += 1;
+        if (mod == 0 && (modRm[1] & 7) == 5) {
+            length += 4;
+        }
+    } else if (mod == 0 && rm == 5) {
+        length += 4;
+    }
+    if (mod == 1) {
+        length += 1;
+    } else if (mod == 2) {
+        length += 4;
+    }
+    return length;
+}
+
+// Length of a function-entry instruction that still works when copied to the trampoline
+// (relative is set for a call or jump whose rel32 operand needs adjusting); 0 for anything the
+// guard does not move.
+size_t MovableInstructionLength(const uint8_t* code, bool& relative) {
+    relative = false;
+    size_t prefixes = 0;
+    bool operandSize16 = false;
+    while (prefixes < 2 && (code[prefixes] == 0x64 || code[prefixes] == 0x65 || code[prefixes] == 0x66)) {
+        operandSize16 = operandSize16 || code[prefixes] == 0x66;
+        ++prefixes;
+    }
+    const uint8_t* op = code + prefixes;
+    if (op[0] >= 0x50 && op[0] <= 0x5F) {  // push / pop register
+        return prefixes + 1;
+    }
+    if (op[0] >= 0xB8 && op[0] <= 0xBF) {  // mov register, immediate
+        return prefixes + (operandSize16 ? 3 : 5);
+    }
+    switch (op[0]) {
+    case 0x90:  // nop
+        return prefixes + 1;
+    case 0x6A:  // push imm8
+        return prefixes + 2;
+    case 0x68:  // push imm32
+        return prefixes + 5;
+    case 0xA1:  // mov eax, [moffs32]
+    case 0xA3:  // mov [moffs32], eax
+        return prefixes + 5;
+    case 0xE8:  // call rel32
+    case 0xE9:  // jmp rel32
+        if (prefixes != 0) {
+            return 0;
+        }
+        relative = true;
+        return 5;
+    case 0x01: case 0x03: case 0x09: case 0x0B: case 0x21: case 0x23: case 0x29: case 0x2B:
+    case 0x31: case 0x33: case 0x39: case 0x3B: case 0x84: case 0x85: case 0x87: case 0x88:
+    case 0x89: case 0x8A: case 0x8B: case 0x8D:
+        return prefixes + 1 + ModRmLength(op + 1);
+    case 0x80: case 0x83: case 0xC6:  // group 1 / mov with imm8
+        return prefixes + 1 + ModRmLength(op + 1) + 1;
+    case 0x81: case 0xC7:  // group 1 / mov with imm32
+        return prefixes + 1 + ModRmLength(op + 1) + (operandSize16 ? 2 : 4);
+    case 0xFF: {  // inc, dec, call, jmp, push r/m: absolute or register operand
+        const uint8_t reg = static_cast<uint8_t>((op[1] >> 3) & 7);
+        if (reg == 7) {
+            return 0;
+        }
+        return prefixes + 1 + ModRmLength(op + 1);
+    }
+    default:
+        return 0;
+    }
+}
+
+bool WriteCode(uint8_t* at, const uint8_t* bytes, size_t length) {
+    DWORD oldProtect = 0;
+    if (!VirtualProtect(at, length, PAGE_EXECUTE_READWRITE, &oldProtect)) {
+        return false;
+    }
+    std::memcpy(at, bytes, length);
+    DWORD ignored = 0;
+    VirtualProtect(at, length, oldProtect, &ignored);
+    FlushInstructionCache(GetCurrentProcess(), at, length);
+    return true;
+}
+
+std::string HexBytes(const uint8_t* bytes, size_t length) {
+    static const char kDigits[] = "0123456789abcdef";
+    std::string out;
+    for (size_t i = 0; i < length; ++i) {
+        out.push_back(kDigits[bytes[i] >> 4]);
+        out.push_back(kDigits[bytes[i] & 15]);
+    }
+    return out;
+}
+
+// A hot-patchable entry (mov edi, edi after five bytes of padding) takes a long jump in the
+// padding and a two-byte short jump over the entry; the original continues after mov edi, edi.
+bool InstallHotpatchHook(NetGuardHook& hook) {
+    uint8_t* target = hook.target;
+    if (target[0] != 0x8B || target[1] != 0xFF) {
+        return false;
+    }
+    for (int i = 1; i <= static_cast<int>(kJumpLength); ++i) {
+        if (target[-i] != 0xCC && target[-i] != 0x90) {
+            return false;
+        }
+    }
+    uint8_t* pad = target - kJumpLength;
+    std::memcpy(hook.savedBytes, pad, kJumpLength + 2);
+    hook.savedAt = pad;
+    hook.savedLength = kJumpLength + 2;
+    uint8_t longJump[kJumpLength] = {0xE9};
+    const int32_t rel = RelativeOffset(pad + kJumpLength, hook.replacement);
+    std::memcpy(longJump + 1, &rel, sizeof(rel));
+    if (!WriteCode(pad, longJump, sizeof(longJump))) {
+        return false;
+    }
+    *hook.original = target + 2;
+    const uint8_t shortJump[2] = {0xEB, static_cast<uint8_t>(-static_cast<int>(kJumpLength + 2))};
+    return WriteCode(target, shortJump, sizeof(shortJump));
+}
+
+// Any other entry: whole instructions covering five bytes move to a trampoline that jumps back,
+// and the entry becomes a jump to the replacement.
+bool InstallTrampolineHook(NetGuardHook& hook) {
+    uint8_t* target = hook.target;
+    uint8_t* trampoline = AllocateTrampoline();
+    if (trampoline == nullptr) {
+        return false;
+    }
+    size_t copied = 0;
+    while (copied < kJumpLength) {
+        bool relative = false;
+        const size_t length = MovableInstructionLength(target + copied, relative);
+        if (length == 0 || copied + length + kJumpLength > kTrampolineSlotSize) {
+            return false;
+        }
+        std::memcpy(trampoline + copied, target + copied, length);
+        if (relative) {
+            int32_t rel = 0;
+            std::memcpy(&rel, target + copied + 1, sizeof(rel));
+            const uint8_t* destination = target + copied + length + rel;
+            const int32_t moved = RelativeOffset(trampoline + copied + length, destination);
+            std::memcpy(trampoline + copied + 1, &moved, sizeof(moved));
+        }
+        copied += length;
+    }
+    trampoline[copied] = 0xE9;
+    const int32_t back = RelativeOffset(trampoline + copied + kJumpLength, target + copied);
+    std::memcpy(trampoline + copied + 1, &back, sizeof(back));
+
+    uint8_t entry[kTrampolineSlotSize];
+    std::memset(entry, 0xCC, sizeof(entry));
+    entry[0] = 0xE9;
+    const int32_t rel = RelativeOffset(target + kJumpLength, hook.replacement);
+    std::memcpy(entry + 1, &rel, sizeof(rel));
+    if (copied > sizeof(hook.savedBytes)) {
+        return false;
+    }
+    hook.savedLength = copied;
+    std::memcpy(hook.savedBytes, target, copied);
+    hook.savedAt = target;
+    *hook.original = trampoline;
+    return WriteCode(target, entry, copied);
+}
+
+bool g_NetGuardInstalled = false;
+// Exit code of a process whose guard could not be completed.
+constexpr UINT kNetGuardFailedExitCode = 0x4E47;
+// FL_PROBE_ROLE: "server" (FLServer.exe, also taken from the executable name), "client" (the
+// game in a multiplayer run) or "guard_test" (the network guard test program); empty in
+// single-player runs.
+std::string g_ProbeRole;
+
+// Logs net_guard; false when a function that exists could not be hooked.
+bool InstallNetworkGuard() {
+    ReadOwnAddresses();
+    HMODULE ws2 = GetModuleHandleA("ws2_32.dll");
+    std::string functions;
+    std::string failed;
+    std::string absent;
+    int hooked = 0;
+    for (NetGuardHook& hook : g_NetGuardHooks) {
+        hook.target = ws2 != nullptr ? reinterpret_cast<uint8_t*>(GetProcAddress(ws2, hook.name)) : nullptr;
+        if (hook.target == nullptr) {
+            absent += std::string(absent.empty() ? "" : ",") + hook.name;
+            continue;
+        }
+        const NetGuardHook* alias = nullptr;
+        for (const NetGuardHook& other : g_NetGuardHooks) {
+            if (&other == &hook) {
+                break;
+            }
+            if (other.target == hook.target) {
+                alias = &other;
+            }
+        }
+        const std::string prologue = HexBytes(hook.target, 8);
+        std::string method;
+        if (alias != nullptr) {
+            *hook.original = *alias->original;
+            method = std::string("alias of ") + alias->name;
+        } else if (InstallHotpatchHook(hook)) {
+            method = "hotpatch";
+        } else if (InstallTrampolineHook(hook)) {
+            method = "trampoline";
+        } else {
+            failed += std::string(failed.empty() ? "" : ",") + hook.name + " (" + prologue + ")";
+            continue;
+        }
+        ++hooked;
+        if (!functions.empty()) {
+            functions += ",";
+        }
+        functions += "{\"name\":\"" + std::string(hook.name) + "\",\"module\":\"" +
+                     JsonEscape(ToLower(ModuleNameOfAddress(hook.target))) + "\",\"method\":\"" + method +
+                     "\",\"entry\":\"" + prologue + "\"}";
+    }
+    if (g_TrampolineArena != nullptr) {
+        DWORD ignored = 0;
+        VirtualProtect(g_TrampolineArena, kTrampolineArenaSize, PAGE_EXECUTE_READ, &ignored);
+    }
+
+    // wsock32.dll forwards its socket functions to ws2_32.dll; its own setsockopt calls
+    // ws2_32.dll's after translating the Winsock 1 option numbers.
+    std::string wsock32 = "not loaded";
+    if (HMODULE ws1 = GetModuleHandleA("wsock32.dll")) {
+        wsock32 = "forwards";
+        for (const char* name : {"connect", "sendto", "bind", "gethostbyname", "gethostbyaddr"}) {
+            if (GetProcAddress(ws1, name) != GetProcAddress(ws2, name)) {
+                wsock32 = std::string("own ") + name;
+            }
+        }
+    }
+    const bool ok = ws2 != nullptr && failed.empty();
+    g_NetGuardInstalled = hooked > 0;
+    WriteLogLine("\"event\":\"net_guard\",\"ok\":" + std::string(ok ? "true" : "false") +
+                 ",\"hooked\":" + std::to_string(hooked) + ",\"failed\":\"" + JsonEscape(failed) +
+                 "\",\"absent\":\"" + absent + "\",\"wsock32\":\"" + wsock32 + "\",\"functions\":[" +
+                 functions + "]");
+    return ok;
+}
+
+// The original bytes go back before DACOM unloads the probe.
+void RemoveNetworkGuard() {
+    if (!g_NetGuardInstalled) {
+        return;
+    }
+    for (NetGuardHook& hook : g_NetGuardHooks) {
+        if (hook.savedAt != nullptr && hook.savedLength != 0) {
+            WriteCode(hook.savedAt, hook.savedBytes, hook.savedLength);
+            hook.savedAt = nullptr;
+        }
+    }
+    g_NetGuardInstalled = false;
+}
+
+// IDirectPlay8Server::Host starts dpnsvr.exe, a separate process outside the guard that answers
+// enumeration queries from the network on port 6073, unless the session flags carry
+// DPNSESSION_NODPNSVR. The probe adds the flag: DALib.dll's CoCreateInstance is hooked, and the
+// Host entry of the DirectPlay server's interface table is replaced when the first server
+// object is created. The client finds the server at its own port, so DPNSVR is not needed.
+struct DpnApplicationDesc {
+    DWORD size;
+    DWORD flags;
+    GUID instance;
+    GUID application;
+    DWORD maxPlayers;
+    DWORD currentPlayers;
+    WCHAR* sessionName;
+    WCHAR* password;
+    void* reservedData;
+    DWORD reservedDataSize;
+    void* applicationReservedData;
+    DWORD applicationReservedDataSize;
+};
+
+constexpr DWORD kDpnSessionNoDpnSvr = 0x40;
+constexpr size_t kDirectPlay8ServerHostSlot = 13;
+const GUID kClsidDirectPlay8Server = {
+    0xda825e1b, 0x6830, 0x43d7, {0x83, 0x5d, 0x0b, 0x5a, 0xd8, 0x29, 0x56, 0xa2}};
+
+using FnCoCreateInstance = HRESULT(WINAPI*)(REFCLSID, LPUNKNOWN, DWORD, REFIID, LPVOID*);
+using FnDirectPlay8ServerHost = HRESULT(STDMETHODCALLTYPE*)(void*, const DpnApplicationDesc*, void**,
+                                                            DWORD, const void*, const void*, void*,
+                                                            DWORD);
+FnCoCreateInstance g_RealCoCreateInstance = nullptr;
+FnDirectPlay8ServerHost g_RealDirectPlay8ServerHost = nullptr;
+
+HRESULT STDMETHODCALLTYPE HookDirectPlay8ServerHost(void* server, const DpnApplicationDesc* desc,
+                                                    void** devices, DWORD deviceCount,
+                                                    const void* security, const void* credentials,
+                                                    void* playerContext, DWORD flags) {
+    if (desc == nullptr) {
+        return g_RealDirectPlay8ServerHost(server, desc, devices, deviceCount, security, credentials,
+                                           playerContext, flags);
+    }
+    DpnApplicationDesc local = *desc;
+    local.flags |= kDpnSessionNoDpnSvr;
+    const HRESULT hr = g_RealDirectPlay8ServerHost(server, &local, devices, deviceCount, security,
+                                                   credentials, playerContext, flags);
+    char msg[192];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"dplay_host\",\"session_flags\":%lu,\"applied\":%lu,\"devices\":%lu,"
+                  "\"hr\":\"0x%08lX\",\"ok\":%s",
+                  static_cast<unsigned long>(desc->flags), static_cast<unsigned long>(local.flags),
+                  static_cast<unsigned long>(deviceCount), static_cast<unsigned long>(hr),
+                  SUCCEEDED(hr) ? "true" : "false");
+    WriteLogLine(msg);
+    return hr;
+}
+
+void PatchDirectPlay8ServerHost(void* server) {
+    void** table = *static_cast<void***>(server);
+    void** slot = &table[kDirectPlay8ServerHostSlot];
+    if (*slot == reinterpret_cast<void*>(&HookDirectPlay8ServerHost)) {
+        return;
+    }
+    DWORD oldProtect = 0;
+    if (!VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"DirectPlay server Host entry not writable\"");
+        return;
+    }
+    g_RealDirectPlay8ServerHost = reinterpret_cast<FnDirectPlay8ServerHost>(*slot);
+    *slot = reinterpret_cast<void*>(&HookDirectPlay8ServerHost);
+    DWORD ignored = 0;
+    VirtualProtect(slot, sizeof(void*), oldProtect, &ignored);
+}
+
+// DirectPlay messages and connects (multiplayer roles): the message handler DALib passes to
+// Initialize is wrapped, and the session-level messages are logged as `dplay_message` (connect
+// result, a client's connect indication with its address and the answer, players created and
+// destroyed, the end of the session); IDirectPlay8Client::Connect is logged as `dplay_connect`
+// with the host and device addresses.
+using FnDpnMessageHandler = HRESULT(WINAPI*)(void* context, DWORD type, void* message);
+using FnDirectPlay8Initialize = HRESULT(STDMETHODCALLTYPE*)(void* self, void* context, FnDpnMessageHandler handler,
+                                                            DWORD flags);
+using FnDirectPlay8ClientConnect = HRESULT(STDMETHODCALLTYPE*)(void* self, const void* appDesc, void* host,
+                                                               void* device, const void* security,
+                                                               const void* credentials, const void* userData,
+                                                               DWORD userDataSize, void* asyncContext,
+                                                               DWORD* asyncHandle, DWORD flags);
+using FnDirectPlay8AddressGetUrlA = HRESULT(STDMETHODCALLTYPE*)(void* self, char* url, DWORD* chars);
+constexpr size_t kDirectPlay8InitializeSlot = 3;
+constexpr size_t kDirectPlay8ClientConnectSlot = 7;
+constexpr size_t kDirectPlay8AddressGetUrlASlot = 10;
+constexpr DWORD kDpnMsgConnectComplete = 0xFFFF0005;
+constexpr DWORD kDpnMsgCreatePlayer = 0xFFFF0007;
+constexpr DWORD kDpnMsgEnumHostsResponse = 0xFFFF000B;
+constexpr DWORD kDpnMsgDestroyPlayer = 0xFFFF0009;
+constexpr DWORD kDpnMsgIndicateConnect = 0xFFFF000E;
+constexpr DWORD kDpnMsgIndicatedConnectAborted = 0xFFFF000F;
+constexpr DWORD kDpnMsgTerminateSession = 0xFFFF0016;
+const GUID kClsidDirectPlay8Client = {
+    0x743f1dc6, 0x5aba, 0x429f, {0x8b, 0xdf, 0xc5, 0x4d, 0x03, 0x25, 0x3d, 0xc2}};
+
+FnDirectPlay8Initialize g_RealServerInitialize = nullptr;
+FnDirectPlay8Initialize g_RealClientInitialize = nullptr;
+FnDirectPlay8ClientConnect g_RealClientConnect = nullptr;
+SRWLOCK g_DpnHandlerLock = SRWLOCK_INIT;
+std::vector<std::pair<void*, FnDpnMessageHandler>> g_DpnHandlers;
+
+void ReplaceVtableSlot(void* object, size_t slot, void* replacement, void** original);
+
+std::string DirectPlayAddressUrl(void* address) {
+    if (address == nullptr) {
+        return "";
+    }
+    char url[512] = {};
+    DWORD chars = sizeof(url);
+    const auto getUrl = reinterpret_cast<FnDirectPlay8AddressGetUrlA>(
+        (*static_cast<void***>(address))[kDirectPlay8AddressGetUrlASlot]);
+    return SUCCEEDED(getUrl(address, url, &chars)) ? std::string(url) : std::string("?");
+}
+
+void CountGameEvent(const std::string& name);
+
+// Logs the session-level DirectPlay messages as `dplay_message` and counts each under
+// `dplay.<kind>` for wait_event.
+HRESULT WINAPI HookDpnMessageHandler(void* context, DWORD type, void* message) {
+    FnDpnMessageHandler original = nullptr;
+    AcquireSRWLockShared(&g_DpnHandlerLock);
+    for (const auto& entry : g_DpnHandlers) {
+        if (entry.first == context) {
+            original = entry.second;
+        }
+    }
+    ReleaseSRWLockShared(&g_DpnHandlerLock);
+    const HRESULT result = original != nullptr ? original(context, type, message) : E_FAIL;
+    const auto* words = static_cast<const DWORD*>(message);
+    char msg[640];
+    msg[0] = '\0';
+    const char* kind = nullptr;
+    switch (type) {
+    case kDpnMsgConnectComplete:
+        kind = "connect_complete";
+        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"connect_complete\",\"hr\":\"0x%08lX\"",
+                      static_cast<unsigned long>(words[3]));
+        break;
+    case kDpnMsgEnumHostsResponse:
+        kind = "enum_hosts_response";
+        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"enum_hosts_response\"");
+        break;
+    case kDpnMsgTerminateSession:
+        kind = "terminate_session";
+        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"terminate_session\",\"hr\":\"0x%08lX\"",
+                      static_cast<unsigned long>(words[1]));
+        break;
+    case kDpnMsgCreatePlayer:
+        kind = "create_player";
+        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"create_player\",\"player\":\"0x%08lX\"",
+                      static_cast<unsigned long>(words[1]));
+        break;
+    case kDpnMsgDestroyPlayer:
+        kind = "destroy_player";
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"dplay_message\",\"kind\":\"destroy_player\",\"player\":\"0x%08lX\",\"reason\":%lu",
+                      static_cast<unsigned long>(words[1]), static_cast<unsigned long>(words[3]));
+        break;
+    case kDpnMsgIndicateConnect:
+        kind = "indicate_connect";
+        std::snprintf(msg, sizeof(msg),
+                      "\"event\":\"dplay_message\",\"kind\":\"indicate_connect\",\"player_address\":\"%s\","
+                      "\"answer\":\"0x%08lX\"",
+                      JsonEscape(DirectPlayAddressUrl(reinterpret_cast<void*>(static_cast<uintptr_t>(words[7]))))
+                          .c_str(),
+                      static_cast<unsigned long>(result));
+        break;
+    case kDpnMsgIndicatedConnectAborted:
+        kind = "indicated_connect_aborted";
+        std::snprintf(msg, sizeof(msg), "\"event\":\"dplay_message\",\"kind\":\"indicated_connect_aborted\"");
+        break;
+    default:
+        break;
+    }
+    if (kind != nullptr) {
+        WriteLogLine(msg);
+        CountGameEvent(std::string("dplay.") + kind);
+    }
+    return result;
+}
+
+HRESULT DirectPlayInitialize(FnDirectPlay8Initialize real, void* self, void* context,
+                             FnDpnMessageHandler handler, DWORD flags) {
+    if (handler == nullptr) {
+        return real(self, context, handler, flags);
+    }
+    AcquireSRWLockExclusive(&g_DpnHandlerLock);
+    g_DpnHandlers.emplace_back(context, handler);
+    ReleaseSRWLockExclusive(&g_DpnHandlerLock);
+    return real(self, context, &HookDpnMessageHandler, flags);
+}
+
+HRESULT STDMETHODCALLTYPE HookServerInitialize(void* self, void* context, FnDpnMessageHandler handler, DWORD flags) {
+    return DirectPlayInitialize(g_RealServerInitialize, self, context, handler, flags);
+}
+
+HRESULT STDMETHODCALLTYPE HookClientInitialize(void* self, void* context, FnDpnMessageHandler handler, DWORD flags) {
+    return DirectPlayInitialize(g_RealClientInitialize, self, context, handler, flags);
+}
+
+HRESULT STDMETHODCALLTYPE HookClientConnect(void* self, const void* appDesc, void* host, void* device,
+                                            const void* security, const void* credentials,
+                                            const void* userData, DWORD userDataSize, void* asyncContext,
+                                            DWORD* asyncHandle, DWORD flags) {
+    const HRESULT hr = g_RealClientConnect(self, appDesc, host, device, security, credentials, userData,
+                                           userDataSize, asyncContext, asyncHandle, flags);
+    char result[16];
+    std::snprintf(result, sizeof(result), "0x%08lX", static_cast<unsigned long>(hr));
+    WriteLogLine("\"event\":\"dplay_connect\",\"host\":\"" + JsonEscape(DirectPlayAddressUrl(host)) +
+                 "\",\"device\":\"" + JsonEscape(DirectPlayAddressUrl(device)) + "\",\"hr\":\"" + result + "\"");
+    return hr;
+}
+
+HRESULT WINAPI HookCoCreateInstance(REFCLSID clsid, LPUNKNOWN outer, DWORD context, REFIID iid,
+                                    LPVOID* object) {
+    const HRESULT hr = g_RealCoCreateInstance(clsid, outer, context, iid, object);
+    if (FAILED(hr) || object == nullptr || *object == nullptr) {
+        return hr;
+    }
+    if (IsEqualCLSID(clsid, kClsidDirectPlay8Server)) {
+        PatchDirectPlay8ServerHost(*object);
+        if (!g_ProbeRole.empty()) {
+            ReplaceVtableSlot(*object, kDirectPlay8InitializeSlot, reinterpret_cast<void*>(&HookServerInitialize),
+                              reinterpret_cast<void**>(&g_RealServerInitialize));
+        }
+    } else if (IsEqualCLSID(clsid, kClsidDirectPlay8Client) && !g_ProbeRole.empty()) {
+        ReplaceVtableSlot(*object, kDirectPlay8InitializeSlot, reinterpret_cast<void*>(&HookClientInitialize),
+                          reinterpret_cast<void**>(&g_RealClientInitialize));
+        ReplaceVtableSlot(*object, kDirectPlay8ClientConnectSlot, reinterpret_cast<void*>(&HookClientConnect),
+                          reinterpret_cast<void**>(&g_RealClientConnect));
+    }
+    return hr;
+}
+
+void InstallDirectPlayHostHook() {
+    PatchModuleIat(GetModuleHandleA("DALib.dll"), "ole32.dll", "CoCreateInstance",
+                   reinterpret_cast<void*>(&HookCoCreateInstance),
+                   reinterpret_cast<void**>(&g_RealCoCreateInstance));
+}
+
+// ---------------------------------------------------------------------------
+// Multiplayer runs: user folders, virtual registry, server tick, packet trace
+// ---------------------------------------------------------------------------
+//
+// User folders: with FL_PROBE_USER_DIR set, SHGetFolderPathA in the game modules answers
+// CSIDL_PERSONAL, CSIDL_LOCAL_APPDATA and CSIDL_MYPICTURES with Documents, LocalAppData and
+// Pictures under that folder, so the accounts (Accts\MultiPlayer), FLServer.cfg, PerfOptions.ini
+// and the logs of the run stay out of the owner's folders.
+//
+// Virtual registry (multiplayer roles): the keys HKCU\Software\Microsoft\Microsoft Games\
+// Freelancer (the client's multiplayer account) and HKCU\Software\Microsoft\FLServer (MFC's
+// recent file list and settings of FLServer.exe) and everything below them live in memory.
+// RegOpenKeyA, RegOpenKeyExA, RegCreateKeyExA, RegQueryValueExA, RegSetValueExA, RegDeleteKeyA,
+// RegDeleteValueA and RegCloseKey of the game modules (and of mfc140.dll in the server) serve
+// these trees; other keys pass through. A key opened through the real functions below HKCU keeps
+// its path, so a virtual key opened relative to it (MFC opens Software, then Microsoft, then
+// FLServer) is found. The Freelancer tree starts with the multiplayer account of
+// FL_PROBE_MP_ACCOUNT ("<MPAccountName>,<MPAccountNameSig>"); each write is logged as
+// `registry_write`.
+
+constexpr int kCsidlPersonal = 0x0005;
+constexpr int kCsidlLocalAppData = 0x001c;
+constexpr int kCsidlMyPictures = 0x0027;
+constexpr int kCsidlFolderMask = 0x00ff;
+
+std::string g_UserDirRoot;
+using FnSHGetFolderPathA = HRESULT(WINAPI*)(HWND, int, HANDLE, DWORD, LPSTR);
+FnSHGetFolderPathA g_RealSHGetFolderPathA = nullptr;
+
+HRESULT WINAPI HookSHGetFolderPathA(HWND owner, int folder, HANDLE token, DWORD flags, LPSTR path) {
+    const int id = folder & kCsidlFolderMask;
+    const char* leaf = id == kCsidlPersonal       ? "Documents"
+                       : id == kCsidlLocalAppData ? "LocalAppData"
+                       : id == kCsidlMyPictures   ? "Pictures"
+                                                  : nullptr;
+    if (leaf == nullptr || path == nullptr) {
+        return g_RealSHGetFolderPathA(owner, folder, token, flags, path);
+    }
+    const std::string dir = JoinPath(g_UserDirRoot, leaf);
+    CreateDirectoryA(g_UserDirRoot.c_str(), nullptr);
+    CreateDirectoryA(dir.c_str(), nullptr);
+    if (dir.size() >= MAX_PATH) {
+        return E_FAIL;
+    }
+    std::memcpy(path, dir.c_str(), dir.size() + 1);
+    return S_OK;
+}
+
+struct VirtualRegistryValue {
+    DWORD type;
+    std::vector<BYTE> data;
+};
+
+const char kFreelancerRegistryRoot[] = "hkcu\\software\\microsoft\\microsoft games\\freelancer";
+const char* const kVirtualRegistryRoots[] = {kFreelancerRegistryRoot, "hkcu\\software\\microsoft\\flserver"};
+bool g_VirtualRegistry = false;
+SRWLOCK g_RegistryLock = SRWLOCK_INIT;
+std::map<std::string, std::map<std::string, VirtualRegistryValue>> g_VirtualKeys;
+std::map<HKEY, std::string> g_VirtualHandles;
+// Real keys below HKCU opened through the hooks, with their paths.
+std::map<HKEY, std::string> g_RealKeyPaths;
+uintptr_t g_NextVirtualHandle = 0x5F100000;
+
+using FnRegOpenKeyA = LSTATUS(WINAPI*)(HKEY, LPCSTR, PHKEY);
+using FnRegOpenKeyExA = LSTATUS(WINAPI*)(HKEY, LPCSTR, DWORD, REGSAM, PHKEY);
+using FnRegCreateKeyExA = LSTATUS(WINAPI*)(HKEY, LPCSTR, DWORD, LPSTR, DWORD, REGSAM,
+                                           const LPSECURITY_ATTRIBUTES, PHKEY, LPDWORD);
+using FnRegQueryValueExA = LSTATUS(WINAPI*)(HKEY, LPCSTR, LPDWORD, LPDWORD, LPBYTE, LPDWORD);
+using FnRegSetValueExA = LSTATUS(WINAPI*)(HKEY, LPCSTR, DWORD, DWORD, const BYTE*, DWORD);
+using FnRegDeleteKeyA = LSTATUS(WINAPI*)(HKEY, LPCSTR);
+using FnRegDeleteValueA = LSTATUS(WINAPI*)(HKEY, LPCSTR);
+using FnRegCloseKey = LSTATUS(WINAPI*)(HKEY);
+FnRegOpenKeyA g_RealRegOpenKeyA = nullptr;
+FnRegOpenKeyExA g_RealRegOpenKeyExA = nullptr;
+FnRegCreateKeyExA g_RealRegCreateKeyExA = nullptr;
+FnRegQueryValueExA g_RealRegQueryValueExA = nullptr;
+FnRegSetValueExA g_RealRegSetValueExA = nullptr;
+FnRegDeleteKeyA g_RealRegDeleteKeyA = nullptr;
+FnRegDeleteValueA g_RealRegDeleteValueA = nullptr;
+FnRegCloseKey g_RealRegCloseKey = nullptr;
+
+std::string NormalizeKeyPath(const char* text) {
+    std::string out;
+    for (const char* p = text; p != nullptr && *p != '\0'; ++p) {
+        const char c = *p == '/' ? '\\' : static_cast<char>(std::tolower(static_cast<unsigned char>(*p)));
+        if (c == '\\' && (out.empty() || out.back() == '\\')) {
+            continue;
+        }
+        out.push_back(c);
+    }
+    while (!out.empty() && out.back() == '\\') {
+        out.pop_back();
+    }
+    return out;
+}
+
+// The path of base + subKey ("hkcu\..."; empty when base is neither HKCU nor a key the hooks
+// know), and whether it lies in a virtual tree. Called with g_RegistryLock held.
+bool VirtualKeyPath(HKEY base, const char* subKey, std::string& path) {
+    path.clear();
+    if (base == HKEY_CURRENT_USER) {
+        path = "hkcu";
+    } else if (const auto handle = g_VirtualHandles.find(base); handle != g_VirtualHandles.end()) {
+        path = handle->second;
+    } else if (const auto real = g_RealKeyPaths.find(base); real != g_RealKeyPaths.end()) {
+        path = real->second;
+    } else {
+        return false;
+    }
+    const std::string relative = NormalizeKeyPath(subKey);
+    if (!relative.empty()) {
+        path += "\\" + relative;
+    }
+    for (const char* root : kVirtualRegistryRoots) {
+        const size_t rootLength = std::strlen(root);
+        if (path.compare(0, rootLength, root) == 0 && (path.size() == rootLength || path[rootLength] == '\\')) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Keeps the path of a real key opened below HKCU.
+void NoteRealKey(const std::string& path, LSTATUS status, PHKEY result) {
+    if (status != ERROR_SUCCESS || path.empty() || result == nullptr || *result == nullptr) {
+        return;
+    }
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    g_RealKeyPaths[*result] = path;
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+}
+
+bool VirtualKeyExists(const std::string& path) {
+    for (const auto& key : g_VirtualKeys) {
+        if (key.first == path || key.first.compare(0, path.size() + 1, path + "\\") == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+HKEY NewVirtualHandle(const std::string& path) {
+    const HKEY handle = reinterpret_cast<HKEY>(g_NextVirtualHandle);
+    g_NextVirtualHandle += 4;
+    g_VirtualHandles[handle] = path;
+    return handle;
+}
+
+// Open (create = false) or create a key of a virtual tree; -1 when the key is not in one (path
+// then holds its path for NoteRealKey, or is empty).
+LSTATUS OpenVirtualKey(HKEY base, const char* subKey, bool create, PHKEY result, LPDWORD disposition,
+                       std::string& path) {
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    LSTATUS status = -1;
+    if (VirtualKeyPath(base, subKey, path)) {
+        const bool exists = VirtualKeyExists(path);
+        if (!exists && !create) {
+            status = ERROR_FILE_NOT_FOUND;
+        } else {
+            g_VirtualKeys[path];
+            if (disposition != nullptr) {
+                *disposition = exists ? REG_OPENED_EXISTING_KEY : REG_CREATED_NEW_KEY;
+            }
+            *result = NewVirtualHandle(path);
+            status = ERROR_SUCCESS;
+        }
+    }
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+    return status;
+}
+
+LSTATUS WINAPI HookRegOpenKeyA(HKEY base, LPCSTR subKey, PHKEY result) {
+    std::string path;
+    LSTATUS status = result != nullptr ? OpenVirtualKey(base, subKey, false, result, nullptr, path) : -1;
+    if (status == -1) {
+        status = g_RealRegOpenKeyA(base, subKey, result);
+        NoteRealKey(path, status, result);
+    }
+    return status;
+}
+
+LSTATUS WINAPI HookRegOpenKeyExA(HKEY base, LPCSTR subKey, DWORD options, REGSAM access, PHKEY result) {
+    std::string path;
+    LSTATUS status = result != nullptr ? OpenVirtualKey(base, subKey, false, result, nullptr, path) : -1;
+    if (status == -1) {
+        status = g_RealRegOpenKeyExA(base, subKey, options, access, result);
+        NoteRealKey(path, status, result);
+    }
+    return status;
+}
+
+LSTATUS WINAPI HookRegCreateKeyExA(HKEY base, LPCSTR subKey, DWORD reserved, LPSTR keyClass,
+                                   DWORD options, REGSAM access, const LPSECURITY_ATTRIBUTES security,
+                                   PHKEY result, LPDWORD disposition) {
+    std::string path;
+    LSTATUS status = result != nullptr ? OpenVirtualKey(base, subKey, true, result, disposition, path) : -1;
+    if (status == -1) {
+        status = g_RealRegCreateKeyExA(base, subKey, reserved, keyClass, options, access, security,
+                                       result, disposition);
+        NoteRealKey(path, status, result);
+    }
+    return status;
+}
+
+LSTATUS WINAPI HookRegQueryValueExA(HKEY key, LPCSTR name, LPDWORD reserved, LPDWORD type, LPBYTE data,
+                                    LPDWORD size) {
+    AcquireSRWLockShared(&g_RegistryLock);
+    const auto handle = g_VirtualHandles.find(key);
+    if (handle == g_VirtualHandles.end()) {
+        ReleaseSRWLockShared(&g_RegistryLock);
+        return g_RealRegQueryValueExA(key, name, reserved, type, data, size);
+    }
+    LSTATUS status = ERROR_FILE_NOT_FOUND;
+    const auto values = g_VirtualKeys.find(handle->second);
+    if (values != g_VirtualKeys.end()) {
+        const auto value = values->second.find(ToLower(name != nullptr ? name : ""));
+        if (value != values->second.end()) {
+            std::vector<BYTE> bytes = value->second.data;
+            const bool text = value->second.type == REG_SZ || value->second.type == REG_EXPAND_SZ;
+            if (text && (bytes.empty() || bytes.back() != 0)) {
+                bytes.push_back(0);
+            }
+            if (type != nullptr) {
+                *type = value->second.type;
+            }
+            status = ERROR_SUCCESS;
+            if (size != nullptr) {
+                if (data != nullptr && *size < bytes.size()) {
+                    status = ERROR_MORE_DATA;
+                } else if (data != nullptr && !bytes.empty()) {
+                    std::memcpy(data, bytes.data(), bytes.size());
+                }
+                *size = static_cast<DWORD>(bytes.size());
+            }
+        }
+    }
+    ReleaseSRWLockShared(&g_RegistryLock);
+    return status;
+}
+
+LSTATUS WINAPI HookRegSetValueExA(HKEY key, LPCSTR name, DWORD reserved, DWORD type, const BYTE* data,
+                                  DWORD size) {
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    const auto handle = g_VirtualHandles.find(key);
+    if (handle == g_VirtualHandles.end()) {
+        ReleaseSRWLockExclusive(&g_RegistryLock);
+        return g_RealRegSetValueExA(key, name, reserved, type, data, size);
+    }
+    const std::string path = handle->second;
+    VirtualRegistryValue& value = g_VirtualKeys[path][ToLower(name != nullptr ? name : "")];
+    value.type = type;
+    value.data.assign(data, data + (data != nullptr ? size : 0));
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+    WriteLogLine("\"event\":\"registry_write\",\"key\":\"" + JsonEscape(path) + "\",\"value\":\"" +
+                 JsonEscape(name != nullptr ? name : "") + "\",\"type\":" + std::to_string(type) +
+                 ",\"size\":" + std::to_string(size));
+    return ERROR_SUCCESS;
+}
+
+LSTATUS WINAPI HookRegDeleteKeyA(HKEY base, LPCSTR subKey) {
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    std::string path;
+    if (!VirtualKeyPath(base, subKey, path)) {
+        ReleaseSRWLockExclusive(&g_RegistryLock);
+        return g_RealRegDeleteKeyA(base, subKey);
+    }
+    const LSTATUS status = g_VirtualKeys.erase(path) != 0 ? ERROR_SUCCESS : ERROR_FILE_NOT_FOUND;
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+    WriteLogLine("\"event\":\"registry_write\",\"key\":\"" + JsonEscape(path) + "\",\"deleted\":true");
+    return status;
+}
+
+LSTATUS WINAPI HookRegDeleteValueA(HKEY key, LPCSTR name) {
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    const auto handle = g_VirtualHandles.find(key);
+    if (handle == g_VirtualHandles.end()) {
+        ReleaseSRWLockExclusive(&g_RegistryLock);
+        return g_RealRegDeleteValueA(key, name);
+    }
+    const LSTATUS status = g_VirtualKeys[handle->second].erase(ToLower(name != nullptr ? name : "")) != 0
+                               ? ERROR_SUCCESS
+                               : ERROR_FILE_NOT_FOUND;
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+    return status;
+}
+
+LSTATUS WINAPI HookRegCloseKey(HKEY key) {
+    AcquireSRWLockExclusive(&g_RegistryLock);
+    const bool isVirtual = g_VirtualHandles.erase(key) != 0;
+    g_RealKeyPaths.erase(key);
+    ReleaseSRWLockExclusive(&g_RegistryLock);
+    return isVirtual ? ERROR_SUCCESS : g_RealRegCloseKey(key);
+}
+
+// Seeds the Freelancer tree with the account of FL_PROBE_MP_ACCOUNT.
+void StartVirtualRegistry() {
+    g_VirtualRegistry = true;
+    const std::string account = GetEnvString("FL_PROBE_MP_ACCOUNT");
+    const size_t comma = account.find(',');
+    const std::string key = std::string(kFreelancerRegistryRoot) + "\\1.0";
+    auto& values = g_VirtualKeys[key];
+    if (comma != std::string::npos) {
+        const std::string name = account.substr(0, comma);
+        const std::string signature = account.substr(comma + 1);
+        values["mpaccountname"] = {REG_SZ, std::vector<BYTE>(name.begin(), name.end())};
+        values["mpaccountnamesig"] = {REG_SZ, std::vector<BYTE>(signature.begin(), signature.end())};
+    }
+    WriteLogLine("\"event\":\"virtual_registry\",\"key\":\"" + JsonEscape(key) + "\",\"account\":\"" +
+                 JsonEscape(account.substr(0, comma)) + "\"");
+}
+
+void PatchRegistryImports(HMODULE mod) {
+    PatchModuleIat(mod, nullptr, "RegOpenKeyA", reinterpret_cast<void*>(&HookRegOpenKeyA),
+                   reinterpret_cast<void**>(&g_RealRegOpenKeyA));
+    PatchModuleIat(mod, nullptr, "RegOpenKeyExA", reinterpret_cast<void*>(&HookRegOpenKeyExA),
+                   reinterpret_cast<void**>(&g_RealRegOpenKeyExA));
+    PatchModuleIat(mod, nullptr, "RegCreateKeyExA", reinterpret_cast<void*>(&HookRegCreateKeyExA),
+                   reinterpret_cast<void**>(&g_RealRegCreateKeyExA));
+    PatchModuleIat(mod, nullptr, "RegQueryValueExA", reinterpret_cast<void*>(&HookRegQueryValueExA),
+                   reinterpret_cast<void**>(&g_RealRegQueryValueExA));
+    PatchModuleIat(mod, nullptr, "RegSetValueExA", reinterpret_cast<void*>(&HookRegSetValueExA),
+                   reinterpret_cast<void**>(&g_RealRegSetValueExA));
+    PatchModuleIat(mod, nullptr, "RegDeleteKeyA", reinterpret_cast<void*>(&HookRegDeleteKeyA),
+                   reinterpret_cast<void**>(&g_RealRegDeleteKeyA));
+    PatchModuleIat(mod, nullptr, "RegDeleteValueA", reinterpret_cast<void*>(&HookRegDeleteValueA),
+                   reinterpret_cast<void**>(&g_RealRegDeleteValueA));
+    PatchModuleIat(mod, nullptr, "RegCloseKey", reinterpret_cast<void*>(&HookRegCloseKey),
+                   reinterpret_cast<void**>(&g_RealRegCloseKey));
+}
+
+// Packet trace: the remote DLLs encode each packet into a buffer that starts with its 16-bit
+// id and hand it to DALib.dll: the client through CDPClient::Send (imported by
+// remoteserver.dll), the server through CDPClientProxy::Send (imported by RemoteClient.dll, once
+// per receiving client). Each call becomes a `packet` trace line with the side that sent it,
+// the receiving client's number in order of appearance (server side), the id, the size and an
+// FNV-1a hash of the bytes. DALib combines and compresses the buffers afterwards.
+using FnDpClientSend = bool(__fastcall*)(void* self, void* unused, unsigned char* data, unsigned long size);
+using FnDpProxySend = bool(__fastcall*)(void* self, void* unused, void* data, unsigned long size);
+FnDpClientSend g_RealDpClientSend = nullptr;
+FnDpProxySend g_RealDpProxySend = nullptr;
+SRWLOCK g_PacketLock = SRWLOCK_INIT;
+std::vector<void*> g_PacketReceivers;
+volatile LONG g_PacketCount = 0;
+
+void WriteTraceLine(const std::string& body);
+
+uint32_t Fnv1a(const unsigned char* data, unsigned long size) {
+    uint32_t hash = 2166136261u;
+    for (unsigned long i = 0; i < size; ++i) {
+        hash = (hash ^ data[i]) * 16777619u;
+    }
+    return hash;
+}
+
+void TracePacket(const char* side, int receiver, const void* data, unsigned long size) {
+    InterlockedIncrement(&g_PacketCount);
+    const auto* bytes = static_cast<const unsigned char*>(data);
+    const unsigned int id = (bytes != nullptr && size >= 2) ? static_cast<unsigned int>(bytes[0] | (bytes[1] << 8)) : 0u;
+    char body[160];
+    std::snprintf(body, sizeof(body),
+                  "\"event\":\"packet\",\"side\":\"%s\",\"to\":%d,\"id\":%u,\"size\":%lu,\"hash\":\"%08x\"",
+                  side, receiver, id, size, bytes != nullptr ? Fnv1a(bytes, size) : 0u);
+    WriteTraceLine(body);
+}
+
+bool __fastcall HookDpClientSend(void* self, void* unused, unsigned char* data, unsigned long size) {
+    TracePacket("client", 0, data, size);
+    return g_RealDpClientSend(self, unused, data, size);
+}
+
+bool __fastcall HookDpProxySend(void* self, void* unused, void* data, unsigned long size) {
+    AcquireSRWLockExclusive(&g_PacketLock);
+    auto known = std::find(g_PacketReceivers.begin(), g_PacketReceivers.end(), self);
+    if (known == g_PacketReceivers.end()) {
+        g_PacketReceivers.push_back(self);
+        known = g_PacketReceivers.end() - 1;
+    }
+    const int receiver = static_cast<int>(known - g_PacketReceivers.begin()) + 1;
+    ReleaseSRWLockExclusive(&g_PacketLock);
+    TracePacket("server", receiver, data, size);
+    return g_RealDpProxySend(self, unused, data, size);
+}
+
+// Server tick (server role): FLServer.exe's server thread calls GiveClientRunPermission
+// (Common.dll) once per server frame; the hook counts the frame and runs the trace there.
+using FnGiveClientRunPermission = void(__cdecl*)();
+FnGiveClientRunPermission g_RealGiveClientRunPermission = nullptr;
+void ServerTick();
+
+void __cdecl HookGiveClientRunPermission() {
+    ServerTick();
+    g_RealGiveClientRunPermission();
+}
+
+// The imports of a game module that multiplayer runs replace.
+void PatchMultiplayerImports(HMODULE mod, const std::string& nameLower) {
+    if (!g_UserDirRoot.empty()) {
+        PatchModuleIat(mod, nullptr, "SHGetFolderPathA", reinterpret_cast<void*>(&HookSHGetFolderPathA),
+                       reinterpret_cast<void**>(&g_RealSHGetFolderPathA));
+    }
+    if (g_VirtualRegistry) {
+        PatchRegistryImports(mod);
+    }
+    if (nameLower == "remoteserver.dll") {
+        const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClient@@QAE_NPAEK@Z",
+                                       reinterpret_cast<void*>(&HookDpClientSend),
+                                       reinterpret_cast<void**>(&g_RealDpClientSend));
+        WriteLogLine(std::string("\"event\":\"packet_hook\",\"module\":\"remoteserver.dll\",\"ok\":") +
+                     (ok ? "true" : "false"));
+    } else if (nameLower == "remoteclient.dll") {
+        const bool ok = PatchModuleIat(mod, "DALib.dll", "?Send@CDPClientProxy@@QAE_NPAXK@Z",
+                                       reinterpret_cast<void*>(&HookDpProxySend),
+                                       reinterpret_cast<void**>(&g_RealDpProxySend));
+        WriteLogLine(std::string("\"event\":\"packet_hook\",\"module\":\"remoteclient.dll\",\"ok\":") +
+                     (ok ? "true" : "false"));
+    } else if (nameLower == "flserver.exe" && g_ProbeRole == "server") {
+        PatchModuleIat(mod, "Common.dll", "?GiveClientRunPermission@@YAXXZ",
+                       reinterpret_cast<void*>(&HookGiveClientRunPermission),
+                       reinterpret_cast<void**>(&g_RealGiveClientRunPermission));
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Repeatable runs: virtual clock, fixed seed, rand counter
 // ---------------------------------------------------------------------------
 //
@@ -1170,6 +3010,8 @@ LONGLONG g_VirtualStepTicks = 0;
 volatile LONGLONG g_VirtualTicks = 0;
 DWORD g_GameThreadId = 0;
 ULONGLONG g_ClockStartRealMs = 0;
+// True while a control lookup runs its frames without real-time pacing (control_lookup = fast).
+bool g_LookupUnpaced = false;
 int g_VirtualSleepCalls = 0;
 volatile LONG g_RandCalls = 0;
 
@@ -1269,15 +3111,40 @@ int __cdecl HookRand() {
     return g_OrigRand();
 }
 
-// Every module loaded from the game folder, patched once each.
-std::vector<HMODULE> g_SeenModules;
+// Every module of the process seen so far (handle and lower-case path); the ones from the game
+// folder are patched once each.
+std::vector<std::pair<HMODULE, std::string>> g_SeenModules;
 std::string g_GameDirLower;
+
+std::string ModulePathLower(HMODULE mod) {
+    char path[MAX_PATH] = {};
+    const DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
+    return ToLower(std::string(path, len));
+}
+
+// A module just loaded at the address of one freed earlier (the client frees rpclocal.dll and
+// loads RemoteServer.dll in its place) is forgotten, so PatchGameModules patches it.
+void ForgetReusedModule(HMODULE mod) {
+    if (mod == nullptr) {
+        return;
+    }
+    for (auto it = g_SeenModules.begin(); it != g_SeenModules.end(); ++it) {
+        if (it->first == mod) {
+            if (it->second != ModulePathLower(mod)) {
+                g_SeenModules.erase(it);
+            }
+            return;
+        }
+    }
+}
 
 HMODULE WINAPI HookLoadLibraryA(LPCSTR name);
 HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags);
 void InstallContentHooks();
 
 void PatchGameModule(HMODULE mod, const std::string& nameLower) {
+    WriteLogLine("\"event\":\"game_module\",\"name\":\"" + JsonEscape(nameLower) + "\",\"frame\":" +
+                 std::to_string(g_TotalFrames));
     PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryA", reinterpret_cast<void*>(&HookLoadLibraryA),
                    reinterpret_cast<void**>(&g_OrigLoadLibraryA));
     PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryExA",
@@ -1302,6 +3169,7 @@ void PatchGameModule(HMODULE mod, const std::string& nameLower) {
         PatchModuleIat(mod, nullptr, "rand", reinterpret_cast<void*>(&HookRand),
                        reinterpret_cast<void**>(&g_OrigRand));
     }
+    PatchMultiplayerImports(mod, nameLower);
 }
 
 // Patches the modules of the game folder that are new since the last call.
@@ -1318,13 +3186,13 @@ void PatchGameModules() {
     for (DWORD i = 0; i < count; ++i) {
         const HMODULE mod = mods[i];
         if (mod == g_SelfModule ||
-            std::find(g_SeenModules.begin(), g_SeenModules.end(), mod) != g_SeenModules.end()) {
+            std::find_if(g_SeenModules.begin(), g_SeenModules.end(),
+                         [mod](const std::pair<HMODULE, std::string>& seen) { return seen.first == mod; }) !=
+                g_SeenModules.end()) {
             continue;
         }
-        g_SeenModules.push_back(mod);
-        char path[MAX_PATH] = {};
-        const DWORD len = GetModuleFileNameA(mod, path, MAX_PATH);
-        const std::string full = ToLower(std::string(path, len));
+        const std::string full = ModulePathLower(mod);
+        g_SeenModules.emplace_back(mod, full);
         const size_t slash = full.find_last_of("\\/");
         if (slash == std::string::npos || full.substr(0, slash) != g_GameDirLower) {
             continue;
@@ -1339,6 +3207,7 @@ void PatchGameModules() {
 // modules (and Content.dll's trace imports) before returning.
 HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
     const HMODULE mod = g_OrigLoadLibraryA(name);
+    ForgetReusedModule(mod);
     PatchGameModules();
     InstallContentHooks();
     return mod;
@@ -1346,6 +3215,7 @@ HMODULE WINAPI HookLoadLibraryA(LPCSTR name) {
 
 HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags) {
     const HMODULE mod = g_OrigLoadLibraryExA(name, file, flags);
+    ForgetReusedModule(mod);
     PatchGameModules();
     InstallContentHooks();
     return mod;
@@ -1384,7 +3254,8 @@ void StartVirtualClock() {
 }
 
 // Called once per SwapBuffers on the game thread: one clock step, then (pace = realtime) a wait
-// until real time has caught up with the virtual time.
+// until real time has caught up with the virtual time. Frames of a control lookup are not
+// waited for; the real-time base moves with them, so pacing resumes from the frame after.
 void StepVirtualClock() {
     if (!g_VirtualClock) {
         return;
@@ -1392,6 +3263,10 @@ void StepVirtualClock() {
     g_GameThreadId = GetCurrentThreadId();
     AdvanceVirtualClock(g_VirtualStepTicks);
     if (!g_Config.virtualClockPaced) {
+        return;
+    }
+    if (g_LookupUnpaced) {
+        g_ClockStartRealMs = GetTickCount64() - ProbeClockMs();
         return;
     }
     const ULONGLONG due = g_ClockStartRealMs + ProbeClockMs();
@@ -1968,6 +3843,29 @@ struct Win3DAccess {
     long nameOffset = -1;
     long parentOffset = -1;
     long userDataOffset = -1;
+    // The direct lookup: g_Registry (count, head, tail), the interface camera
+    // g_Win3DSceneCamera, CWin3D::Flags and CWin3D::Placement, and the CSpaceCamera members of
+    // the screen mapping.
+    bool registryOk = false;
+    const uint8_t* registry = nullptr;
+    const uint8_t* camera = nullptr;
+    long flagsOffset = -1;
+    long placementOffset = -1;
+    long camRotationOffset = -1;
+    long camCenterXOffset = -1;
+    long camCenterYOffset = -1;
+    long camXScaleOffset = -1;
+    long camYScaleOffset = -1;
+    // CWinControl::Offset and m_HitOffset: a control's hit box sits at Placement.translation +
+    // Offset + m_HitOffset (CWinControl::HitTest); SetPosition gives children the parent's
+    // translation, so the offset is what places a button on its bar.
+    long controlOffsetOffset = -1;
+    long hitOffsetOffset = -1;
+    // Text windows hit a rectangle hanging from Placement.translation (its top-left corner):
+    // CTextWin::m_Width / m_Height, CBaseRichTextWin::m_WorldRect (left, top, right, bottom).
+    long textWidthOffset = -1;
+    long textHeightOffset = -1;
+    long richRectOffset = -1;
 };
 Win3DAccess g_Win3D;
 
@@ -1997,25 +3895,65 @@ void ResolveWin3DAccess() {
             if (SymGetTypeFromName(symHandle, base, "CWin3D", sym)) {
                 g_Win3D.nameOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Name", 0);
                 g_Win3D.parentOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Parent", 0);
+                g_Win3D.flagsOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Flags", 0);
+                g_Win3D.placementOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Placement", 0);
             }
             sym->SizeOfStruct = sizeof(SYMBOL_INFO);
             sym->MaxNameLen = 255;
             if (SymGetTypeFromName(symHandle, base, "CWinControl", sym)) {
                 g_Win3D.userDataOffset =
                     PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_UserData", 0);
+                g_Win3D.controlOffsetOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Offset", 0);
+                g_Win3D.hitOffsetOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_HitOffset", 0);
             }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CTextWin", sym)) {
+                g_Win3D.textWidthOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Width", 0);
+                g_Win3D.textHeightOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Height", 0);
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CBaseRichTextWin", sym)) {
+                g_Win3D.richRectOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_WorldRect", 0);
+            }
+            sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+            sym->MaxNameLen = 255;
+            if (SymGetTypeFromName(symHandle, base, "CSpaceCamera", sym)) {
+                g_Win3D.camRotationOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"WorldXform", 0);
+                g_Win3D.camCenterXOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"ScreenCenterX", 0);
+                g_Win3D.camCenterYOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"ScreenCenterY", 0);
+                g_Win3D.camXScaleOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"XScale", 0);
+                g_Win3D.camYScaleOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"YScale", 0);
+            }
+            PdbGlobalSearch registry = {"g_Registry", 0};
+            SymEnumSymbols(symHandle, base, "*g_Registry", FindPdbGlobal, &registry);
+            g_Win3D.registry = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(registry.address));
+            PdbGlobalSearch camera = {"g_Win3DSceneCamera", 0};
+            SymEnumSymbols(symHandle, base, "*g_Win3DSceneCamera", FindPdbGlobal, &camera);
+            g_Win3D.camera = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(camera.address));
             SymUnloadModule64(symHandle, base);
         }
         SymCleanup(symHandle);
     }
     g_Win3D.ok = g_Win3D.hover != nullptr && g_Win3D.nameOffset >= 0 && g_Win3D.parentOffset >= 0;
-    char msg[320];
+    g_Win3D.registryOk = g_Win3D.ok && g_Win3D.registry != nullptr && g_Win3D.camera != nullptr &&
+                         g_Win3D.flagsOffset >= 0 && g_Win3D.placementOffset >= 0 &&
+                         g_Win3D.camRotationOffset >= 0 && g_Win3D.camCenterXOffset >= 0 &&
+                         g_Win3D.camCenterYOffset >= 0 && g_Win3D.camXScaleOffset >= 0 &&
+                         g_Win3D.camYScaleOffset >= 0 && g_Win3D.controlOffsetOffset >= 0 &&
+                         g_Win3D.hitOffsetOffset >= 0;
+    char msg[400];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"win3d_access\",\"source\":\"pdb\",\"ok\":%s,\"name\":\"0x%lx\","
-                  "\"parent\":\"0x%lx\",\"user_data\":\"0x%lx\"",
+                  "\"parent\":\"0x%lx\",\"user_data\":\"0x%lx\",\"registry\":%s,\"camera\":%s,"
+                  "\"flags\":\"0x%lx\",\"placement\":\"0x%lx\",\"direct_lookup\":%s",
                   g_Win3D.ok ? "true" : "false", static_cast<unsigned long>(g_Win3D.nameOffset),
                   static_cast<unsigned long>(g_Win3D.parentOffset),
-                  static_cast<unsigned long>(g_Win3D.userDataOffset));
+                  static_cast<unsigned long>(g_Win3D.userDataOffset),
+                  g_Win3D.registry != nullptr ? "true" : "false", g_Win3D.camera != nullptr ? "true" : "false",
+                  static_cast<unsigned long>(g_Win3D.flagsOffset),
+                  static_cast<unsigned long>(g_Win3D.placementOffset), g_Win3D.registryOk ? "true" : "false");
     WriteLogLine(msg);
 }
 
@@ -2058,6 +3996,14 @@ bool ReadRttiClassName(const void* object, char* out, size_t outSize, const char
     }
 }
 
+// True when the object's class is `base` (an RTTI type name such as ".?AVCTextWin@@") or derives
+// from it.
+bool RttiHasBase(const void* object, const char* base) {
+    char className[128];
+    bool hasBase = false;
+    return ReadRttiClassName(object, className, sizeof(className), base, &hasBase) && hasBase;
+}
+
 struct ControlInfo {
     void* object = nullptr;
     std::string name;
@@ -2067,9 +4013,8 @@ struct ControlInfo {
     bool isWinControl = false;
     long long userData = 0;
     int minX = 0, minY = 0, maxX = 0, maxY = 0;
-    long long sumX = 0, sumY = 0;
     int hits = 0;
-    std::vector<std::pair<int, int>> points;
+    bool described = false;
 };
 
 std::string Win3DNameOf(const void* object) {
@@ -2091,42 +4036,99 @@ void* Win3DParentOf(const void* object) {
 void UpdateClientDimensionsFromWindow();
 void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent);
 
-// One sweep of the virtual mouse: the grid points and what the hover was at each.
+// One sweep of the virtual mouse: the points and what the hover was at each. With `stopObject`
+// set the sweep ends at the first point whose hover is that object, with `stopAt` at the first
+// point whose hover matches that step's selector; `found` is that point (the mouse stays there).
 struct HoverSweep {
     std::vector<std::pair<int, int>> points;
     size_t next = 0;
     bool readPending = false;
     std::vector<ControlInfo> controls;
     std::unordered_map<void*, size_t> index;
+    const ProbeStep* stopAt = nullptr;
+    void* stopObject = nullptr;
+    bool found = false;
+    int foundX = 0;
+    int foundY = 0;
+    size_t foundControl = 0;
 };
 HoverSweep g_Sweep;
 
-// Starts a sweep over the step's region (normalized; default the whole client area). False
-// when the hover cannot be read in this build.
-bool StartHoverSweep(const ProbeStep& step) {
+// The step's region in client pixels.
+struct PixelRect {
+    int x0, y0, x1, y1;
+};
+
+PixelRect StepRegionPixels(const ProbeStep& step) {
+    UpdateClientDimensionsFromWindow();
+    const int w = (std::max)(g_ClientWidth, 64);
+    const int h = (std::max)(g_ClientHeight, 64);
+    return {static_cast<int>(step.region[0] * w), static_cast<int>(step.region[1] * h),
+            static_cast<int>(step.region[2] * w), static_cast<int>(step.region[3] * h)};
+}
+
+// Starts a sweep over the points of a grid with the given spacing whose first point lies half a
+// spacing inside the step's region, limited to `area`. False when the hover cannot be read in
+// this build.
+bool StartHoverSweepGrid(const ProbeStep& step, int spacing, const PixelRect& area) {
     ResolveGameCursor();
     ResolveWin3DAccess();
     g_Sweep = HoverSweep();
     if (!g_Win3D.ok) {
         return false;
     }
-    UpdateClientDimensionsFromWindow();
-    const int w = (std::max)(g_ClientWidth, 64);
-    const int h = (std::max)(g_ClientHeight, 64);
-    const int x0 = static_cast<int>(step.region[0] * w);
-    const int y0 = static_cast<int>(step.region[1] * h);
-    const int x1 = static_cast<int>(step.region[2] * w);
-    const int y1 = static_cast<int>(step.region[3] * h);
-    for (int y = y0 + step.grid / 2; y < y1; y += step.grid) {
-        for (int x = x0 + step.grid / 2; x < x1; x += step.grid) {
-            g_Sweep.points.emplace_back(x, y);
+    const PixelRect region = StepRegionPixels(step);
+    const int x0 = (std::max)(area.x0, region.x0);
+    const int y0 = (std::max)(area.y0, region.y0);
+    const int x1 = (std::min)(area.x1, region.x1);
+    const int y1 = (std::min)(area.y1, region.y1);
+    for (int y = region.y0 + spacing / 2; y < y1; y += spacing) {
+        if (y < y0) {
+            continue;
+        }
+        for (int x = region.x0 + spacing / 2; x < x1; x += spacing) {
+            if (x >= x0) {
+                g_Sweep.points.emplace_back(x, y);
+            }
         }
     }
     return true;
 }
 
+// Starts a sweep over the step's region (normalized; default the whole client area) at the
+// step's grid spacing.
+bool StartHoverSweep(const ProbeStep& step) {
+    return StartHoverSweepGrid(step, step.grid, StepRegionPixels(step));
+}
+
+// Fills in name, class, user data, parent and ancestors of a hovered object (once).
+void DescribeControl(ControlInfo& info) {
+    if (info.described) {
+        return;
+    }
+    info.described = true;
+    info.name = Win3DNameOf(info.object);
+    char className[128];
+    bool isWinControl = false;
+    ReadRttiClassName(info.object, className, sizeof(className), ".?AVCWinControl@@", &isWinControl);
+    info.className = className;
+    info.isWinControl = isWinControl;
+    if (isWinControl && g_Win3D.userDataOffset >= 0) {
+        info.userData =
+            *reinterpret_cast<const int*>(static_cast<const char*>(info.object) + g_Win3D.userDataOffset);
+    }
+    void* parent = Win3DParentOf(info.object);
+    info.parentName = Win3DNameOf(parent);
+    for (int depth = 0; parent != nullptr && depth < 16; ++depth) {
+        info.ancestors.push_back(Win3DNameOf(parent));
+        parent = Win3DParentOf(parent);
+    }
+}
+
+bool ControlMatches(const ControlInfo& info, const ProbeStep& step);
+
 // One frame of the sweep: records the hover of the last point and moves to the next one.
-// True when every point has been read.
+// True when every point has been read, or when the sweep has found its object.
 bool AdvanceHoverSweep() {
     if (g_Sweep.readPending) {
         const std::pair<int, int>& p = g_Sweep.points[g_Sweep.next - 1];
@@ -2146,10 +4148,19 @@ bool AdvanceHoverSweep() {
             info.maxX = (std::max)(info.maxX, p.first);
             info.minY = (std::min)(info.minY, p.second);
             info.maxY = (std::max)(info.maxY, p.second);
-            info.sumX += p.first;
-            info.sumY += p.second;
             ++info.hits;
-            info.points.push_back(p);
+            bool found = g_Sweep.stopObject != nullptr && hovered == g_Sweep.stopObject;
+            if (!found && g_Sweep.stopAt != nullptr) {
+                DescribeControl(info);
+                found = ControlMatches(info, *g_Sweep.stopAt);
+            }
+            if (found) {
+                g_Sweep.found = true;
+                g_Sweep.foundX = p.first;
+                g_Sweep.foundY = p.second;
+                g_Sweep.foundControl = it->second;
+                g_Sweep.next = g_Sweep.points.size();
+            }
         }
         g_Sweep.readPending = false;
     }
@@ -2161,23 +4172,7 @@ bool AdvanceHoverSweep() {
     }
     // The names, classes and ancestors, read while the objects still exist.
     for (ControlInfo& info : g_Sweep.controls) {
-        info.name = Win3DNameOf(info.object);
-        char className[128];
-        bool isWinControl = false;
-        ReadRttiClassName(info.object, className, sizeof(className), ".?AVCWinControl@@",
-                          &isWinControl);
-        info.className = className;
-        info.isWinControl = isWinControl;
-        if (isWinControl && g_Win3D.userDataOffset >= 0) {
-            info.userData = *reinterpret_cast<const int*>(static_cast<const char*>(info.object) +
-                                                         g_Win3D.userDataOffset);
-        }
-        void* parent = Win3DParentOf(info.object);
-        info.parentName = Win3DNameOf(parent);
-        for (int depth = 0; parent != nullptr && depth < 16; ++depth) {
-            info.ancestors.push_back(Win3DNameOf(parent));
-            parent = Win3DParentOf(parent);
-        }
+        DescribeControl(info);
     }
     return true;
 }
@@ -2220,64 +4215,486 @@ std::string ControlJson(const ControlInfo& info, int x, int y) {
     return buf;
 }
 
-// The grid point of the control nearest to the centre of its hits.
-void ControlClickPoint(const ControlInfo& info, int& x, int& y) {
-    const double cx = static_cast<double>(info.sumX) / info.hits;
-    const double cy = static_cast<double>(info.sumY) / info.hits;
-    double best = 1e30;
-    x = info.points.front().first;
-    y = info.points.front().second;
-    for (const auto& p : info.points) {
-        const double d = (p.first - cx) * (p.first - cx) + (p.second - cy) * (p.second - cy);
-        if (d < best) {
-            best = d;
-            x = p.first;
-            y = p.second;
-        }
-    }
-}
-
-void DumpControls(int stepOrder) {
+// The objects a dump_controls sweep hit, each with the middle of its hit extent.
+void DumpSweptControls(int stepOrder) {
     const std::vector<ControlInfo>& controls = g_Sweep.controls;
-    char head[160];
-    std::snprintf(head, sizeof(head), "\"event\":\"dump_controls\",\"step\":%d,\"ok\":%s,\"count\":%u,\"frame\":%d",
+    char head[200];
+    std::snprintf(head, sizeof(head),
+                  "\"event\":\"dump_controls\",\"step\":%d,\"source\":\"sweep\",\"ok\":%s,\"count\":%u,\"frame\":%d",
                   stepOrder, g_Win3D.ok ? "true" : "false", static_cast<unsigned>(controls.size()),
                   g_TotalFrames);
     WriteLogLine(head);
     for (const ControlInfo& info : controls) {
-        int x = 0;
-        int y = 0;
-        ControlClickPoint(info, x, y);
         WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(stepOrder) + "," +
-                     ControlJson(info, x, y));
+                     ControlJson(info, (info.minX + info.maxX) / 2, (info.minY + info.maxY) / 2));
     }
 }
 
-// The click point of the step's control selector; false when no picked object matches.
-bool FindSelectedControl(const ProbeStep& step, int& x, int& y) {
-    const std::vector<ControlInfo>& controls = g_Sweep.controls;
-    const ControlInfo* best = nullptr;
-    for (const ControlInfo& info : controls) {
-        if (ControlMatches(info, step) && (best == nullptr || info.hits > best->hits)) {
-            best = &info;
+// ---------------------------------------------------------------------------
+// Direct lookup through the Win3D registry
+// ---------------------------------------------------------------------------
+//
+// Win3D keeps every interface object in a registry list (g_Registry in Win3D.cpp: a count and a
+// chain of nodes {prev +0, next +4, payload +8}, the payload being the CWin3D), which Win3DPick
+// walks. The probe reads that list (data only; the addresses and member offsets come from
+// freelancer.pdb), takes the objects that are active and visible with every ancestor visible
+// (and pickable for a click), and projects each one's position (Placement.translation) to the
+// screen with the interface camera g_Win3DSceneCamera. The cursor ray is the camera rotation
+// times CSpaceCamera::ScreenToNearPlane's point, so a position p in camera axes lies under the
+// screen point (ScreenCenterX + XScale * p.x / -p.z, ScreenCenterY + YScale * p.y / -p.z).
+
+constexpr unsigned char kWin3DActive = 0x01;
+constexpr unsigned char kWin3DVisible = 0x02;
+constexpr unsigned char kWin3DPickable = 0x08;
+constexpr long kTransformTranslation = 0x24;  // Transform: rotation (3 x 3 floats), translation
+constexpr int kRegistryMaxObjects = 4096;
+
+// The registry's objects in list order; false when the list cannot be read.
+bool ReadRegistryObjects(void** out, int& count) {
+    count = 0;
+    __try {
+        const auto* node = *reinterpret_cast<const uint8_t* const*>(g_Win3D.registry + 4);
+        while (node != nullptr && count < kRegistryMaxObjects) {
+            out[count++] = *reinterpret_cast<void* const*>(node + 8);
+            node = *reinterpret_cast<const uint8_t* const*>(node + 4);
+        }
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+struct Win3DCameraView {
+    float rotation[9];
+    float centerX;
+    float centerY;
+    float xScale;
+    float yScale;
+};
+
+bool ReadWin3DCamera(Win3DCameraView& view) {
+    __try {
+        std::memcpy(view.rotation, g_Win3D.camera + g_Win3D.camRotationOffset, sizeof(view.rotation));
+        view.centerX = *reinterpret_cast<const float*>(g_Win3D.camera + g_Win3D.camCenterXOffset);
+        view.centerY = *reinterpret_cast<const float*>(g_Win3D.camera + g_Win3D.camCenterYOffset);
+        view.xScale = *reinterpret_cast<const float*>(g_Win3D.camera + g_Win3D.camXScaleOffset);
+        view.yScale = *reinterpret_cast<const float*>(g_Win3D.camera + g_Win3D.camYScaleOffset);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// The screen point of an interface position; false behind the camera.
+bool ProjectWin3DPoint(const Win3DCameraView& view, const float position[3], int& x, int& y) {
+    double axes[3];
+    for (int i = 0; i < 3; ++i) {
+        axes[i] = static_cast<double>(view.rotation[i]) * position[0] +
+                  static_cast<double>(view.rotation[3 + i]) * position[1] +
+                  static_cast<double>(view.rotation[6 + i]) * position[2];
+    }
+    if (!(axes[2] < -1e-6)) {
+        return false;
+    }
+    x = static_cast<int>(std::lround(view.centerX + view.xScale * axes[0] / -axes[2]));
+    y = static_cast<int>(std::lround(view.centerY + view.yScale * axes[1] / -axes[2]));
+    return true;
+}
+
+// A registry object: flags, shown (active, visible, every ancestor visible), screen point.
+struct RegistryControl {
+    ControlInfo info;
+    unsigned char flags = 0;
+    bool shown = false;
+    bool onScreen = false;
+    int x = 0;
+    int y = 0;
+};
+
+// The registry's objects; false without registry access.
+bool CollectRegistryControls(std::vector<RegistryControl>& out) {
+    out.clear();
+    if (!g_Win3D.registryOk) {
+        return false;
+    }
+    static void* objects[kRegistryMaxObjects];
+    int count = 0;
+    if (!ReadRegistryObjects(objects, count)) {
+        return false;
+    }
+    Win3DCameraView view = {};
+    const bool haveView = ReadWin3DCamera(view);
+    out.reserve(static_cast<size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        if (objects[i] == nullptr) {
+            continue;
+        }
+        RegistryControl rc;
+        rc.info.object = objects[i];
+        const auto* base = static_cast<const uint8_t*>(objects[i]);
+        rc.flags = base[g_Win3D.flagsOffset];
+        bool chainVisible = true;
+        const void* walk = objects[i];
+        for (int depth = 0; walk != nullptr && depth < 32; ++depth) {
+            if ((static_cast<const uint8_t*>(walk)[g_Win3D.flagsOffset] & kWin3DVisible) == 0) {
+                chainVisible = false;
+                break;
+            }
+            walk = Win3DParentOf(walk);
+        }
+        rc.shown = (rc.flags & kWin3DActive) != 0 && chainVisible;
+        if (rc.shown && haveView) {
+            float position[3];
+            std::memcpy(position, base + g_Win3D.placementOffset + kTransformTranslation, sizeof(position));
+            DescribeControl(rc.info);
+            if (g_Win3D.richRectOffset >= 0 && RttiHasBase(objects[i], ".?AVCBaseRichTextWin@@")) {
+                float rect[4];
+                std::memcpy(rect, base + g_Win3D.richRectOffset, sizeof(rect));
+                position[0] += (rect[2] - rect[0]) / 2.0f;
+                position[1] -= (rect[1] - rect[3]) / 2.0f;
+            } else if (g_Win3D.textWidthOffset >= 0 && g_Win3D.textHeightOffset >= 0 &&
+                       RttiHasBase(objects[i], ".?AVCTextWin@@")) {
+                position[0] += *reinterpret_cast<const float*>(base + g_Win3D.textWidthOffset) / 2.0f;
+                position[1] -= *reinterpret_cast<const float*>(base + g_Win3D.textHeightOffset) / 2.0f;
+            } else if (rc.info.isWinControl) {
+                float offset[3];
+                float hitOffset[3];
+                std::memcpy(offset, base + g_Win3D.controlOffsetOffset, sizeof(offset));
+                std::memcpy(hitOffset, base + g_Win3D.hitOffsetOffset, sizeof(hitOffset));
+                for (int axis = 0; axis < 3; ++axis) {
+                    position[axis] += offset[axis] + hitOffset[axis];
+                }
+            }
+            rc.onScreen = ProjectWin3DPoint(view, position, rc.x, rc.y);
+        }
+        out.push_back(rc);
+    }
+    return true;
+}
+
+enum class RegistryFind { Found, Absent, Unavailable };
+
+// The step's control in the registry: shown (and pickable for a click) and matching the selector.
+// Of several, the first in registry order whose screen point lies within the step's region, else
+// the first at most kRegionMargin pixels outside it, else the first one.
+constexpr int kRegionMargin = 64;
+
+RegistryFind FindRegistryControl(const ProbeStep& step, bool pickable, RegistryControl& found) {
+    std::vector<RegistryControl> controls;
+    if (!CollectRegistryControls(controls)) {
+        return RegistryFind::Unavailable;
+    }
+    const PixelRect region = StepRegionPixels(step);
+    auto within = [&region](const RegistryControl& rc, int margin) {
+        return rc.onScreen && rc.x >= region.x0 - margin && rc.x < region.x1 + margin && rc.y >= region.y0 - margin &&
+               rc.y < region.y1 + margin;
+    };
+    const RegistryControl* best = nullptr;
+    int bestRank = 3;
+    for (const RegistryControl& rc : controls) {
+        if (!rc.shown || (pickable && (rc.flags & kWin3DPickable) == 0) || !ControlMatches(rc.info, step)) {
+            continue;
+        }
+        const int rank = within(rc, 0) ? 0 : within(rc, kRegionMargin) ? 1 : 2;
+        if (rank < bestRank) {
+            best = &rc;
+            bestRank = rank;
+            if (rank == 0) {
+                break;
+            }
         }
     }
     if (best == nullptr) {
-        char msg[640];
-        std::snprintf(msg, sizeof(msg),
-                      "\"event\":\"control_not_found\",\"step\":%d,\"control\":\"%s\",\"control_class\":\"%s\","
-                      "\"control_parent\":\"%s\",\"control_data\":%lld,\"scanned\":%u,\"win3d_ok\":%s,\"frame\":%d",
-                      step.order, JsonEscape(step.controlName).c_str(),
-                      JsonEscape(step.controlClass).c_str(), JsonEscape(step.controlParent).c_str(),
-                      step.hasControlData ? step.controlData : -1LL, static_cast<unsigned>(controls.size()), g_Win3D.ok ? "true" : "false",
-                      g_TotalFrames);
-        WriteLogLine(msg);
-        return false;
+        return RegistryFind::Absent;
     }
-    ControlClickPoint(*best, x, y);
+    found = *best;
+    return RegistryFind::Found;
+}
+
+// The point the mouse goes to for a registry object: its screen point, or, when that lies outside
+// the step's region (the middle of a whole table, of which the region picks one row), the
+// region's centre.
+void DirectClickPoint(const ProbeStep& step, const RegistryControl& rc, int& x, int& y) {
+    const PixelRect region = StepRegionPixels(step);
+    x = rc.x;
+    y = rc.y;
+    if (rc.onScreen && x >= region.x0 && x < region.x1 && y >= region.y0 && y < region.y1) {
+        return;
+    }
+    x = (region.x0 + region.x1) / 2;
+    y = (region.y0 + region.y1) / 2;
+}
+
+// dump_controls from the registry: every shown object with its flags and screen point.
+void DumpRegistryControls(int stepOrder, const std::vector<RegistryControl>& controls) {
+    Win3DCameraView view = {};
+    ReadWin3DCamera(view);
+    int shown = 0;
+    for (const RegistryControl& rc : controls) {
+        shown += rc.shown ? 1 : 0;
+    }
+    char head[400];
+    std::snprintf(head, sizeof(head),
+                  "\"event\":\"dump_controls\",\"step\":%d,\"source\":\"registry\",\"ok\":true,\"count\":%d,"
+                  "\"registry_objects\":%u,\"camera\":{\"center\":[%.1f,%.1f],\"scale\":[%.2f,%.2f],"
+                  "\"rotation_diagonal\":[%.3f,%.3f,%.3f]},\"frame\":%d",
+                  stepOrder, shown, static_cast<unsigned>(controls.size()), view.centerX, view.centerY,
+                  view.xScale, view.yScale, view.rotation[0], view.rotation[4], view.rotation[8], g_TotalFrames);
+    WriteLogLine(head);
+    for (const RegistryControl& rc : controls) {
+        ControlInfo info = rc.info;
+        DescribeControl(info);
+        info.minX = info.maxX = rc.x;
+        info.minY = info.maxY = rc.y;
+        info.hits = 0;
+        WriteLogLine("\"event\":\"control\",\"step\":" + std::to_string(stepOrder) + "," +
+                     ControlJson(info, rc.x, rc.y) + ",\"flags\":" + std::to_string(rc.flags) +
+                     ",\"shown\":" + (rc.shown ? "true" : "false") + ",\"on_screen\":" +
+                     (rc.onScreen ? "true" : "false"));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Control lookup of mouse_click and wait_control
+// ---------------------------------------------------------------------------
+//
+// With registry access (control_lookup = fast, the default) the probe takes the step's control
+// from the registry and moves the mouse to its screen point; two frames later the game's hover
+// must be that object (method "direct"). Otherwise a spiral of points around it (rings
+// kSpiralSpacing apart, kSpiralRings rings) ends at the first point whose hover is the object
+// ("spiral"), and after that the region scan runs. A control that is not in the registry (not
+// there yet, or not active) is looked up again every kLookupRetryFrames frames until the step's
+// time limit; after kScanAfterSeconds every kScanEvery-th of these lookups also scans the
+// region, in case registry and hover disagree. Without registry access a point remembered from an earlier click with the same
+// selector is checked first ("remembered"), then the region is scanned. A scan moves the mouse
+// over a grid of the region, first four times the step's grid spacing ("scan"), then the step's
+// spacing ("scan_full"), one point per frame, and ends at the first point whose hover is a
+// control matching the selector: the click goes there. control_lookup = full runs only the scan
+// at the step's spacing, with every frame paced. In fast mode the lookup frames are not held to
+// real time; the virtual clock advances as in every other frame.
+enum class LookupStage { Direct, Spiral, Remembered, Coarse, Full };
+constexpr int kCoarseGridFactor = 4;
+constexpr int kLookupRetryFrames = 2;
+constexpr int kFullSweepEvery = 4;
+constexpr int kScanEvery = 16;
+constexpr double kScanAfterSeconds = 5.0;
+constexpr int kSpiralSpacing = 8;
+constexpr int kSpiralRings = 6;
+constexpr double kDefaultControlTimeout = 30.0;
+
+struct ControlLookup {
+    LookupStage stage = LookupStage::Full;
+    int attempt = 0;  // 1 for the first lookup of the step
+    int startFrame = 0;
+    ULONGLONG startRealMs = 0;
+    int x = 0;
+    int y = 0;
+    void* target = nullptr;      // the registry object (direct, spiral)
+    bool pointChecked = false;   // a sweep has read the hover at the point
+    int directRechecks = 0;      // direct points without any object under them, over the step
+    ControlInfo info;            // the control found
+};
+ControlLookup g_Lookup;
+std::map<std::string, std::pair<int, int>> g_RememberedControlPoints;
+
+const char* LookupStageName(LookupStage stage) {
+    switch (stage) {
+    case LookupStage::Direct: return "direct";
+    case LookupStage::Spiral: return "spiral";
+    case LookupStage::Remembered: return "remembered";
+    case LookupStage::Coarse: return "scan";
+    case LookupStage::Full: return "scan_full";
+    }
+    return "?";
+}
+
+std::string ControlSelectorKey(const ProbeStep& step) {
+    return ToLower(step.controlName) + "|" + ToLower(step.controlClass) + "|" + ToLower(step.controlParent) + "|" +
+           (step.hasControlData ? std::to_string(step.controlData) : std::string("-"));
+}
+
+// A scan of the step's region: coarse (four times the step's spacing) or full (its spacing).
+void StartScan(const ProbeStep& step, bool full) {
+    g_Lookup.stage = full ? LookupStage::Full : LookupStage::Coarse;
+    StartHoverSweepGrid(step, full ? step.grid : step.grid * kCoarseGridFactor, StepRegionPixels(step));
+    g_Sweep.stopAt = &step;
+}
+
+// The spiral around the direct point: square rings kSpiralSpacing pixels apart.
+void StartSpiralSweep() {
+    g_Lookup.stage = LookupStage::Spiral;
+    g_Sweep = HoverSweep();
+    UpdateClientDimensionsFromWindow();
+    const int cx = g_Lookup.x;
+    const int cy = g_Lookup.y;
+    auto add = [](int x, int y) {
+        if (x >= 0 && y >= 0 && x < g_ClientWidth && y < g_ClientHeight) {
+            g_Sweep.points.emplace_back(x, y);
+        }
+    };
+    for (int ring = 1; ring <= kSpiralRings; ++ring) {
+        const int r = ring * kSpiralSpacing;
+        for (int i = -ring; i < ring; ++i) add(cx + i * kSpiralSpacing, cy - r);
+        for (int i = -ring; i < ring; ++i) add(cx + r, cy + i * kSpiralSpacing);
+        for (int i = ring; i > -ring; --i) add(cx + i * kSpiralSpacing, cy + r);
+        for (int i = ring; i > -ring; --i) add(cx - r, cy + i * kSpiralSpacing);
+    }
+    g_Sweep.stopObject = g_Lookup.target;
+}
+
+void LogControlTarget(const ProbeStep& step) {
+    ControlInfo& info = g_Lookup.info;
+    DescribeControl(info);
+    if (g_Lookup.stage != LookupStage::Coarse && g_Lookup.stage != LookupStage::Full) {
+        info.minX = info.maxX = g_Lookup.x;
+        info.minY = info.maxY = g_Lookup.y;
+        info.hits = 1;
+    }
     WriteLogLine("\"event\":\"control_target\",\"step\":" + std::to_string(step.order) + "," +
-                 ControlJson(*best, x, y) + ",\"frame\":" + std::to_string(g_TotalFrames));
-    return true;
+                 ControlJson(info, g_Lookup.x, g_Lookup.y) + ",\"method\":\"" + LookupStageName(g_Lookup.stage) +
+                 "\",\"lookups\":" + std::to_string(g_Lookup.attempt) + ",\"frame\":" +
+                 std::to_string(g_TotalFrames));
+}
+
+// Logs `control_not_found` for a step whose control did not appear within its time limit.
+void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts) {
+    char msg[700];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"control_not_found\",\"step\":%d,\"control\":\"%s\",\"control_class\":\"%s\","
+                  "\"control_parent\":\"%s\",\"control_data\":%lld,\"waited_s\":%.1f,\"attempts\":%d,"
+                  "\"win3d_ok\":%s,\"direct_lookup\":%s,\"frame\":%d",
+                  step.order, JsonEscape(step.controlName).c_str(), JsonEscape(step.controlClass).c_str(),
+                  JsonEscape(step.controlParent).c_str(), step.hasControlData ? step.controlData : -1LL,
+                  waitedSec, attempts, g_Win3D.ok ? "true" : "false", g_Win3D.registryOk ? "true" : "false",
+                  g_TotalFrames);
+    WriteLogLine(msg);
+}
+
+enum class LookupStart { CheckPoint, Sweeping, Absent };
+
+// Starts a lookup of the step's control: the first of the step (`first`) or a repeated one.
+// CheckPoint: the caller moves the mouse to (g_Lookup.x, g_Lookup.y) and checks the hover there
+// two frames later; Sweeping: a sweep has started; Absent: the control is not in the registry.
+LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
+    const ControlLookup previous = g_Lookup;
+    g_Lookup = ControlLookup();
+    g_Lookup.attempt = first ? 1 : previous.attempt + 1;
+    g_Lookup.startFrame = first ? g_TotalFrames : previous.startFrame;
+    g_Lookup.startRealMs = first ? GetTickCount64() : previous.startRealMs;
+    g_Lookup.directRechecks = first ? 0 : previous.directRechecks;
+    g_LookupUnpaced = g_Config.controlLookupFast;
+    ResolveGameCursor();
+    ResolveWin3DAccess();
+    if (!g_Config.controlLookupFast) {
+        StartScan(step, true);
+        return LookupStart::Sweeping;
+    }
+    RegistryControl rc;
+    const RegistryFind registry = FindRegistryControl(step, true, rc);
+    if (registry == RegistryFind::Found) {
+        g_Lookup.stage = LookupStage::Direct;
+        g_Lookup.target = rc.info.object;
+        g_Lookup.info = rc.info;
+        DirectClickPoint(step, rc, g_Lookup.x, g_Lookup.y);
+        return LookupStart::CheckPoint;
+    }
+    if (registry == RegistryFind::Absent) {
+        const double waitedSec = static_cast<double>(ProbeClockMs() - g_StepStartMs) / 1000.0;
+        if (waitedSec < kScanAfterSeconds || g_Lookup.attempt % kScanEvery != 0) {
+            return LookupStart::Absent;
+        }
+        StartScan(step, false);
+        return LookupStart::Sweeping;
+    }
+    const auto known = g_RememberedControlPoints.find(ControlSelectorKey(step));
+    const PixelRect region = StepRegionPixels(step);
+    if (known != g_RememberedControlPoints.end() && known->second.first >= region.x0 &&
+        known->second.first < region.x1 && known->second.second >= region.y0 &&
+        known->second.second < region.y1) {
+        g_Lookup.stage = LookupStage::Remembered;
+        g_Lookup.x = known->second.first;
+        g_Lookup.y = known->second.second;
+        return LookupStart::CheckPoint;
+    }
+    StartScan(step, false);
+    return LookupStart::Sweeping;
+}
+
+enum class LookupResult { Point, Sweeping, NotFound };
+
+// After a finished sweep: the click point (the mouse is there and the hover is the control), the
+// next sweep, or the end of the lookup.
+LookupResult ContinueControlLookup(const ProbeStep& step) {
+    if (g_Sweep.found) {
+        g_Lookup.x = g_Sweep.foundX;
+        g_Lookup.y = g_Sweep.foundY;
+        g_Lookup.info = g_Sweep.controls[g_Sweep.foundControl];
+        g_Lookup.pointChecked = true;
+        LogControlTarget(step);
+        g_RememberedControlPoints[ControlSelectorKey(step)] = {g_Lookup.x, g_Lookup.y};
+        return LookupResult::Point;
+    }
+    if (g_Lookup.stage == LookupStage::Spiral) {
+        StartScan(step, false);
+        return LookupResult::Sweeping;
+    }
+    if (g_Lookup.stage == LookupStage::Coarse) {
+        // Without registry access a repeated lookup runs the full scan only every
+        // kFullSweepEvery-th time; the coarse grid can miss small controls.
+        if (!g_Win3D.registryOk && g_Lookup.attempt > 1 && g_Lookup.attempt % kFullSweepEvery != 0) {
+            return LookupResult::NotFound;
+        }
+        StartScan(step, true);
+        return LookupResult::Sweeping;
+    }
+    return LookupResult::NotFound;
+}
+
+// The hover check before the press: Press (the hover is the object, or a sweep has just read it
+// at this point), Sweeping (the spiral or the scan has started) or Retry (no object under the
+// direct point yet, as while a screen fades in: the lookup is repeated, at most kDirectRechecks
+// times, before the spiral).
+enum class CheckResult { Press, Sweeping, Retry };
+constexpr int kDirectRechecks = 15;
+
+CheckResult ConfirmControlLookup(const ProbeStep& step) {
+    if (g_Lookup.pointChecked) {
+        return CheckResult::Press;
+    }
+    void* const hovered = g_Win3D.ok ? *g_Win3D.hover : nullptr;
+    bool matches = false;
+    if (g_Lookup.stage == LookupStage::Direct) {
+        matches = hovered != nullptr && hovered == g_Lookup.target;
+    } else if (hovered != nullptr) {
+        g_Lookup.info = ControlInfo();
+        g_Lookup.info.object = hovered;
+        DescribeControl(g_Lookup.info);
+        matches = ControlMatches(g_Lookup.info, step);
+    }
+    if (matches) {
+        LogControlTarget(step);
+        g_RememberedControlPoints[ControlSelectorKey(step)] = {g_Lookup.x, g_Lookup.y};
+        return CheckResult::Press;
+    }
+    const bool recheck =
+        g_Lookup.stage == LookupStage::Direct && hovered == nullptr && g_Lookup.directRechecks < kDirectRechecks;
+    if (!recheck || g_Lookup.directRechecks == 0) {
+        WriteLogLine("\"event\":\"control_check_failed\",\"step\":" + std::to_string(step.order) + ",\"method\":\"" +
+                     LookupStageName(g_Lookup.stage) + "\",\"x\":" + std::to_string(g_Lookup.x) + ",\"y\":" +
+                     std::to_string(g_Lookup.y) + ",\"hover\":\"" + JsonEscape(Win3DNameOf(hovered)) +
+                     "\",\"rechecks\":" + std::to_string(g_Lookup.directRechecks) + ",\"lookups\":" +
+                     std::to_string(g_Lookup.attempt) + ",\"frame\":" + std::to_string(g_TotalFrames));
+    }
+    if (recheck) {
+        ++g_Lookup.directRechecks;
+        return CheckResult::Retry;
+    }
+    if (g_Lookup.stage == LookupStage::Direct) {
+        StartSpiralSweep();
+    } else {
+        StartScan(step, false);
+    }
+    return CheckResult::Sweeping;
 }
 
 // ---------------------------------------------------------------------------
@@ -2437,6 +4854,37 @@ std::string FormatTraceObject(unsigned int id) {
     return item;
 }
 
+// Where the player was last seen: in space (a ship, no base) or in a base.
+bool g_PlayerWasInSpace = false;
+bool g_PlayerWasInBase = false;
+
+// Logs and counts the player's moves between space and a base, from two samples of {ship,
+// system, base}: `docked` (into a base after being in space), `launched` (into space after being
+// in a base), `entered_base` and `entered_space` (the first place of the run, as after a save or
+// character load). On a dock the ship id becomes 0 a few frames before the base id is set.
+void NotePlayerChange(const unsigned int before[3], const unsigned int after[3]) {
+    const bool inBase = after[2] != 0;
+    const bool inSpace = after[0] != 0 && after[2] == 0;
+    const char* change = nullptr;
+    if (inBase && before[2] == 0) {
+        change = g_PlayerWasInSpace ? "docked" : "entered_base";
+        g_PlayerWasInBase = true;
+        g_PlayerWasInSpace = false;
+    } else if (inSpace && !(before[0] != 0 && before[2] == 0)) {
+        change = g_PlayerWasInBase ? "launched" : "entered_space";
+        g_PlayerWasInSpace = true;
+        g_PlayerWasInBase = false;
+    }
+    if (change == nullptr) {
+        return;
+    }
+    char msg[200];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"%s\",\"ship\":%u,\"system\":%u,\"base\":%u,\"frame\":%d", change,
+                  after[0], after[1], after[2], g_TotalFrames);
+    WriteLogLine(msg);
+    CountGameEvent(change);
+}
+
 void TraceTickBody() {
     const TraceExports& fns = g_TraceFns;
     const unsigned int playerId = 1;  // the single-player client
@@ -2451,6 +4899,8 @@ void TraceTickBody() {
         player[2] = 0;
     }
     if (!g_TracePlayerKnown || std::memcmp(player, g_TracePlayer, sizeof(player)) != 0) {
+        const unsigned int nowhere[3] = {};
+        NotePlayerChange(g_TracePlayerKnown ? g_TracePlayer : nowhere, player);
         g_TracePlayerKnown = true;
         std::memcpy(g_TracePlayer, player, sizeof(player));
         char msg[160];
@@ -2461,6 +4911,11 @@ void TraceTickBody() {
 
     int cash = 0;
     if (fns.inspectCash(playerId, cash) == 0 && (!g_TraceMoneyKnown || cash != g_TraceMoney)) {
+        if (g_TraceMoneyKnown) {
+            WriteLogLine("\"event\":\"money_changed\",\"value\":" + std::to_string(cash) + ",\"delta\":" +
+                         std::to_string(cash - g_TraceMoney) + ",\"frame\":" + std::to_string(g_TotalFrames));
+            CountGameEvent("money_changed");
+        }
         g_TraceMoneyKnown = true;
         g_TraceMoney = cash;
         WriteTraceLine("\"event\":\"money\",\"value\":" + std::to_string(cash));
@@ -2470,6 +4925,11 @@ void TraceTickBody() {
     if (fns.enumerateCargo(playerId, cargo) == 0) {
         std::sort(cargo.items.begin(), cargo.items.end());
         if (!g_TraceCargoKnown || cargo.items != g_TraceCargo) {
+            if (g_TraceCargoKnown) {
+                WriteLogLine("\"event\":\"cargo_changed\",\"items\":" + std::to_string(cargo.items.size()) +
+                             ",\"frame\":" + std::to_string(g_TotalFrames));
+                CountGameEvent("cargo_changed");
+            }
             g_TraceCargoKnown = true;
             g_TraceCargo = cargo.items;
             std::string body = "\"event\":\"cargo\",\"items\":[";
@@ -2503,6 +4963,8 @@ void TraceTickBody() {
         std::snprintf(msg, sizeof(msg), "\"event\":\"despawn\",\"id\":%u,\"last_hull\":%.2f",
                       it->first, it->second.hull);
         WriteTraceLine(msg);
+        WriteLogLine(std::string(msg) + ",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent("despawn");
         it = g_TraceShips.erase(it);
     }
     for (unsigned int id : ids) {
@@ -2587,8 +5049,9 @@ bool TraceTickGuarded() {
     return true;
 }
 
+// A multiplayer client has no server of its own to read; its trace holds the packets it sends.
 void TraceTick() {
-    if (!g_Config.trace || !ResolveTraceExports()) {
+    if (!g_Config.trace || g_ProbeRole == "client" || !ResolveTraceExports()) {
         return;
     }
     if (!TraceTickGuarded()) {
@@ -3259,6 +5722,27 @@ void InstallModalDialogHooks() {
                    reinterpret_cast<void**>(&g_RealDialogBoxParamA));
 }
 
+// Logs `foreground` when a window of this process becomes or stops being the real foreground
+// window (the probe's own import, not the virtual one the game sees). While it is in front, real
+// keyboard and mouse input reach the game unless virtual input replaces them.
+void NoteForegroundChange() {
+    static int lastState = -1;
+    const HWND foreground = GetForegroundWindow();
+    DWORD processId = 0;
+    if (foreground != nullptr) {
+        GetWindowThreadProcessId(foreground, &processId);
+    }
+    const int state = processId == GetCurrentProcessId() ? 1 : 0;
+    if (state == lastState) {
+        return;
+    }
+    lastState = state;
+    char msg[128];
+    std::snprintf(msg, sizeof(msg), "\"event\":\"foreground\",\"frame\":%d,\"value\":%s",
+                  g_TotalFrames, state != 0 ? "true" : "false");
+    WriteLogLine(msg);
+}
+
 void EnsureWindowSubclassAndFocus(bool pumpFocus) {
     if (!g_VirtualInputActive || !g_Hwnd || !IsWindow(g_Hwnd)) {
         return;
@@ -3339,6 +5823,18 @@ void InjectSingleKey(int vk, bool down) {
         PostMessageA(g_Hwnd, down ? WM_KEYDOWN : WM_KEYUP, static_cast<WPARAM>(vk),
                      BuildKeyLParam(vk, !down));
     }
+}
+
+// Posts the WM_CHAR message TranslateMessage would make for a typed character: repeat count 1
+// and the scan code of the character's key in lParam.
+void PostTypedCharacter(unsigned char ch) {
+    if (!g_Hwnd || !IsWindow(g_Hwnd)) {
+        return;
+    }
+    const SHORT vkAndShift = VkKeyScanA(static_cast<CHAR>(ch));
+    const UINT vk = (vkAndShift == -1) ? 0u : static_cast<UINT>(vkAndShift & 0xFF);
+    const UINT scan = vk != 0 ? (MapVirtualKeyA(vk, MAPVK_VK_TO_VSC) & 0xFF) : 0u;
+    PostMessageA(g_Hwnd, WM_CHAR, static_cast<WPARAM>(ch), static_cast<LPARAM>(1u | (scan << 16)));
 }
 
 void ApplyKeyComboList(const std::vector<KeyCombo>& combos, bool down) {
@@ -3557,6 +6053,20 @@ void EnsureWatchdogStarted() {
     if (!g_WatchdogThread && g_Config.valid && g_Config.maxSeconds > 0.0) {
         g_WatchdogThread = CreateThread(nullptr, 0, WatchdogThreadProc, nullptr, 0, nullptr);
     }
+}
+
+void InstallContentHooks();
+
+// One server frame (server role): the frame count, Content.dll's trace hooks once Server.dll
+// has loaded it, the trace sample, and the watchdog from the first frame on.
+void ServerTick() {
+    ++g_TotalFrames;
+    if (g_TotalFrames == 1) {
+        EnsureWatchdogStarted();
+        WriteLogLine("\"event\":\"server_first_frame\"");
+    }
+    InstallContentHooks();
+    TraceTick();
 }
 
 // ---------------------------------------------------------------------------
@@ -6260,10 +8770,55 @@ const char* StepActionName(StepAction action) {
     case StepAction::MouseMove: return "mouse_move";
     case StepAction::WaitEvent: return "wait_event";
     case StepAction::DumpControls: return "dump_controls";
+    case StepAction::WaitControl: return "wait_control";
+    case StepAction::TypeText: return "type_text";
     case StepAction::Quit: return "quit";
     }
     return "unknown";
 }
+
+// Ends the scenario at a failed step (on_failure = quit): logs `scenario_stopped` with the step
+// and the reason, skips the remaining steps and closes the game.
+void StopScenarioOnFailure(const ProbeStep& step, const char* reason) {
+    char msg[640];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"scenario_stopped\",\"step\":%d,\"action\":\"%s\",\"reason\":\"%s\","
+                  "\"control\":\"%s\",\"control_parent\":\"%s\",\"wait_for\":\"%s\",\"frame\":%d",
+                  step.order, StepActionName(step.action), reason,
+                  JsonEscape(step.controlName).c_str(), JsonEscape(step.controlParent).c_str(),
+                  JsonEscape(step.eventName).c_str(), g_TotalFrames);
+    WriteLogLine(msg);
+    g_LookupUnpaced = false;
+    g_StepIndex = g_Config.steps.size();
+    RequestCleanQuit("scenario_stopped");
+}
+
+// The time limit of a control lookup (mouse_click with a selector, wait_control) in seconds.
+double ControlTimeout(const ProbeStep& step) {
+    return step.hasTimeout ? step.timeout : kDefaultControlTimeout;
+}
+
+// Starts a lookup of the step's control: sub-phase 0 checks the hover at the direct or
+// remembered point (after the move), sub-phase 10 runs the sweeps, sub-phase 12 handles a
+// control that is not there.
+void StartLookupAttempt(const ProbeStep& step, bool first) {
+    const LookupStart start = BeginControlLookup(step, first);
+    if (start == LookupStart::CheckPoint) {
+        // The game picks the hover object on a mouse move only, so a repeated check at the point
+        // the mouse is already at goes one pixel aside.
+        if (g_Lookup.x == g_VirtMouseX && g_Lookup.y == g_VirtMouseY) {
+            g_Lookup.x += g_Lookup.x + 1 < g_ClientWidth ? 1 : -1;
+        }
+        SetVirtualMousePosition(g_Lookup.x, g_Lookup.y, true);
+        g_StepSubPhase = 0;
+    } else {
+        g_StepSubPhase = start == LookupStart::Sweeping ? 10 : 12;
+    }
+    g_StepFrames = 0;
+}
+
+// Times a step of order `order` was entered again through wait_control's retry_from.
+std::map<int, int> g_StepRetryCounts;
 
 // Resets the per-step state and marks the step that starts now in the trace.
 void BeginCurrentStep() {
@@ -6273,6 +8828,7 @@ void BeginCurrentStep() {
     g_StepSceneFrames = 0;
     g_StepPhaseInitialized = false;
     g_StepSubPhase = 0;
+    g_LookupUnpaced = false;
     if (g_StepIndex < g_Config.steps.size()) {
         const ProbeStep& step = g_Config.steps[g_StepIndex];
         WriteTraceLine("\"event\":\"step\",\"step\":" + std::to_string(step.order) +
@@ -6489,6 +9045,38 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
+        // type_text posts one WM_CHAR per character to the game window, as TranslateMessage does
+        // for a key press; the game's message pump hands it to the focused control as a
+        // character event. The sub-phase counts the characters posted, one every char_frames
+        // frames; the step ends two frames after the last one.
+        if (step.action == StepAction::TypeText) {
+            if (!g_StepTimerStarted) {
+                g_StepTimerStarted = true;
+                g_StepStartMs = now;
+                g_StepFrames = 0;
+                g_StepSceneFrames = 0;
+            }
+            const int posted = g_StepSubPhase;
+            if (posted < static_cast<int>(step.text.size())) {
+                if (g_StepFrames >= posted * step.charFrames) {
+                    PostTypedCharacter(static_cast<unsigned char>(step.text[static_cast<size_t>(posted)]));
+                    ++g_StepSubPhase;
+                }
+                return;
+            }
+            if (g_StepFrames < posted * step.charFrames + 2) {
+                return;
+            }
+            char msg[320];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"type_text\",\"step\":%d,\"text\":\"%s\",\"chars\":%d,\"frame\":%d",
+                          step.order, JsonEscape(step.text).c_str(), posted, g_TotalFrames);
+            WriteLogLine(msg);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
         if (step.action == StepAction::MouseDown) {
             if (step.hasTo) {
                 int px = g_VirtMouseX;
@@ -6525,10 +9113,14 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 g_StepTimerStarted = true;
                 g_StepStartMs = now;
                 g_StepFrames = 0;
+                g_Lookup.startFrame = g_TotalFrames;
+                g_Lookup.startRealMs = GetTickCount64();
                 if (step.hasSelector) {
-                    // The control's point comes from a hover sweep (sub-phase 10).
-                    StartHoverSweep(step);
-                    g_StepSubPhase = 10;
+                    // The control's point comes from the registry or a remembered click (hover
+                    // checked in sub-phase 0) or from sweeps (sub-phase 10); a lookup without a
+                    // match is repeated after a pause (sub-phases 12 and 11) until the step's
+                    // time limit.
+                    StartLookupAttempt(step, true);
                 } else if (step.hasTo) {
                     int px = g_VirtMouseX;
                     int py = g_VirtMouseY;
@@ -6541,27 +9133,63 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     g_StepFrames = 0;
                 }
             }
+            // Sub-phase 11: the pause before the next lookup of a control not found.
+            if (g_StepSubPhase == 11) {
+                if (g_StepFrames < kLookupRetryFrames) {
+                    return;
+                }
+                StartLookupAttempt(step, false);
+                if (g_StepSubPhase != 12) {
+                    return;
+                }
+            }
             if (g_StepSubPhase == 10) {
                 if (!AdvanceHoverSweep()) {
                     return;
                 }
-                // Without a match the click is skipped; control_not_found fails the run.
-                int px = 0;
-                int py = 0;
-                if (!FindSelectedControl(step, px, py)) {
-                    ++g_StepIndex;
-                    BeginCurrentStep();
-                    continue;
+                const LookupResult found = ContinueControlLookup(step);
+                if (found == LookupResult::Sweeping) {
+                    return;
                 }
-                SetVirtualMousePosition(px, py, true);
-                g_StepSubPhase = 0;
-                g_StepFrames = 0;
-                return;
+                if (found == LookupResult::Point) {
+                    // A sweep ends with the mouse on the point and the hover read there: the
+                    // press follows at once.
+                    g_StepSubPhase = 0;
+                    g_StepFrames = 2;
+                } else {
+                    g_StepSubPhase = 12;
+                }
+            }
+            // Sub-phase 12: nothing found. The lookup is repeated until the time limit; then
+            // control_not_found fails the run, and with on_failure = quit the scenario ends here,
+            // otherwise the click is skipped.
+            if (g_StepSubPhase == 12) {
+                const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+                if (waitedSec < ControlTimeout(step)) {
+                    g_StepSubPhase = 11;
+                    g_StepFrames = 0;
+                    return;
+                }
+                LogControlNotFound(step, waitedSec, g_Lookup.attempt);
+                if (g_Config.quitOnFailure) {
+                    StopScenarioOnFailure(step, "control_not_found");
+                    return;
+                }
+                ++g_StepIndex;
+                BeginCurrentStep();
+                continue;
             }
             if (g_StepSubPhase == 0) {
                 if (g_StepFrames < 2) {
                     return;
                 }
+                const CheckResult check = step.hasSelector ? ConfirmControlLookup(step) : CheckResult::Press;
+                if (check != CheckResult::Press) {
+                    g_StepSubPhase = check == CheckResult::Sweeping ? 10 : 11;
+                    g_StepFrames = 0;
+                    return;
+                }
+                g_LookupUnpaced = false;
                 SetVirtualMousePosition(g_VirtMouseX, g_VirtMouseY, false);
                 SetVirtualMouseButton(step.mouseButton, true);
                 g_StepSubPhase = 1;
@@ -6573,10 +9201,13 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 return;
             }
             SetVirtualMouseButton(step.mouseButton, false);
-            char msg[256];
+            char msg[320];
             std::snprintf(msg, sizeof(msg),
-                          "\"event\":\"mouse_click\",\"step\":%d,\"button\":%d,\"x\":%d,\"y\":%d,\"frame\":%d",
-                          step.order, step.mouseButton, g_VirtMouseX, g_VirtMouseY, g_TotalFrames);
+                          "\"event\":\"mouse_click\",\"step\":%d,\"button\":%d,\"x\":%d,\"y\":%d,\"frame\":%d,"
+                          "\"step_frames\":%d,\"step_ms\":%llu,\"lookups\":%d",
+                          step.order, step.mouseButton, g_VirtMouseX, g_VirtMouseY, g_TotalFrames,
+                          g_TotalFrames - g_Lookup.startFrame, GetTickCount64() - g_Lookup.startRealMs,
+                          step.hasSelector ? g_Lookup.attempt : 0);
             WriteLogLine(msg);
             ++g_StepIndex;
             BeginCurrentStep();
@@ -6664,8 +9295,8 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             if (!reached && waitedSec < step.timeout) {
                 return;
             }
-            // A timeout is logged and the scenario goes on, so the remaining steps (normally a
-            // screenshot and quit) still run; the runner fails the run on wait_event_timeout.
+            // A timeout fails the run; with on_failure = quit the scenario ends here, otherwise
+            // the remaining steps still run.
             char msg[320];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"%s\",\"step\":%d,\"wait_for\":\"%s\",\"count\":%d,\"seen\":%d,\"waited_s\":%.3f,\"frame\":%d",
@@ -6673,20 +9304,132 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                           JsonEscape(step.eventName).c_str(), step.eventCount, seen, waitedSec,
                           g_TotalFrames);
             WriteLogLine(msg);
+            if (!reached && g_Config.quitOnFailure) {
+                StopScenarioOnFailure(step, "wait_event_timeout");
+                return;
+            }
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
         }
 
+        // wait_control: until the selected control is there (state = present: in the registry,
+        // active and visible with every ancestor visible) or not (absent), the registry read
+        // every frame. Without registry access lookups as mouse_click's (without the press)
+        // decide, one after the other. After the time limit the step goes back to step
+        // retry_from, at most `retries` times; then wait_control_timeout fails the run as
+        // wait_event_timeout does.
+        if (step.action == StepAction::WaitControl) {
+            if (!g_StepPhaseInitialized) {
+                g_StepPhaseInitialized = true;
+                g_StepTimerStarted = true;
+                g_StepStartMs = now;
+                g_Lookup = ControlLookup();
+                ResolveGameCursor();
+                ResolveWin3DAccess();
+                g_StepSubPhase = g_Win3D.registryOk ? 20 : 0;
+                if (!g_Win3D.registryOk) {
+                    StartLookupAttempt(step, true);
+                }
+            }
+            bool present = false;
+            if (g_StepSubPhase == 20) {
+                RegistryControl rc;
+                present = FindRegistryControl(step, false, rc) == RegistryFind::Found;
+                ++g_Lookup.attempt;
+            } else if (g_StepSubPhase == 11) {
+                if (g_StepFrames >= kLookupRetryFrames) {
+                    StartLookupAttempt(step, false);
+                }
+                return;
+            } else if (g_StepSubPhase == 12) {
+                present = false;
+            } else if (g_StepSubPhase == 0) {
+                if (g_StepFrames < 2) {
+                    return;
+                }
+                const CheckResult check = ConfirmControlLookup(step);
+                if (check != CheckResult::Press) {
+                    g_StepSubPhase = check == CheckResult::Sweeping ? 10 : 11;
+                    g_StepFrames = 0;
+                    return;
+                }
+                present = true;
+            } else {
+                if (!AdvanceHoverSweep()) {
+                    return;
+                }
+                const LookupResult found = ContinueControlLookup(step);
+                if (found == LookupResult::Sweeping) {
+                    return;
+                }
+                present = found == LookupResult::Point;
+            }
+            const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+            const bool done = present != step.expectAbsent;
+            if (!done && waitedSec < ControlTimeout(step)) {
+                // The registry is read again on the next frame; a lookup follows after a pause.
+                if (g_StepSubPhase != 20) {
+                    g_StepSubPhase = 11;
+                    g_StepFrames = 0;
+                }
+                return;
+            }
+            g_LookupUnpaced = false;
+            // A miss that goes back to retry_from is logged as wait_control_missed.
+            const bool retrying =
+                !done && step.retryFrom >= 0 && g_StepRetryCounts[step.order] < step.retries;
+            if (retrying) {
+                ++g_StepRetryCounts[step.order];
+            }
+            char msg[480];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"%s\",\"step\":%d,\"state\":\"%s\",\"control\":\"%s\",\"control_parent\":\"%s\","
+                          "\"waited_s\":%.3f,\"lookups\":%d,\"retries\":%d,\"frame\":%d",
+                          done ? "wait_control_done" : (retrying ? "wait_control_missed" : "wait_control_timeout"),
+                          step.order, step.expectAbsent ? "absent" : "present",
+                          JsonEscape(step.controlName).c_str(), JsonEscape(step.controlParent).c_str(), waitedSec,
+                          g_Lookup.attempt, g_StepRetryCounts[step.order], g_TotalFrames);
+            WriteLogLine(msg);
+            if (retrying) {
+                for (size_t i = 0; i < g_Config.steps.size(); ++i) {
+                    if (g_Config.steps[i].order == step.retryFrom) {
+                        g_StepIndex = i;
+                    }
+                }
+                BeginCurrentStep();
+                continue;
+            }
+            if (!done && g_Config.quitOnFailure) {
+                StopScenarioOnFailure(step, "wait_control_timeout");
+                return;
+            }
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
+        // dump_controls: the registry's shown objects; without registry access a sweep.
         if (step.action == StepAction::DumpControls) {
             if (!g_StepPhaseInitialized) {
                 g_StepPhaseInitialized = true;
+                ResolveGameCursor();
+                ResolveWin3DAccess();
+                std::vector<RegistryControl> controls;
+                if (CollectRegistryControls(controls)) {
+                    DumpRegistryControls(step.order, controls);
+                    ++g_StepIndex;
+                    BeginCurrentStep();
+                    continue;
+                }
+                g_LookupUnpaced = g_Config.controlLookupFast;
                 StartHoverSweep(step);
             }
             if (!AdvanceHoverSweep()) {
                 return;
             }
-            DumpControls(step.order);
+            g_LookupUnpaced = false;
+            DumpSweptControls(step.order);
             ++g_StepIndex;
             BeginCurrentStep();
             continue;
@@ -7217,6 +9960,7 @@ Genresult __stdcall HookSwapBuffers(void* self) {
         }
     }
 
+    NoteForegroundChange();
     PatchGameModules();
     InstallContentHooks();
     MaybeTracePositions();
@@ -7466,6 +10210,9 @@ void PatchDeviceVtableFor9Ex(IDirect3DDevice9* dev) {
 HRESULT __stdcall HookD3d9CreateDevice(IDirect3D9* self, UINT adapter, D3DDEVTYPE devType,
                                        HWND focusWnd, DWORD behaviorFlags,
                                        D3DPRESENT_PARAMETERS* pp, IDirect3DDevice9** outDev) {
+    if (pp != nullptr && g_VirtualClock && !g_Config.virtualClockPaced) {
+        pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+    }
     const HRESULT hr =
         g_OrigD3d9CreateDevice(self, adapter, devType, focusWnd, behaviorFlags, pp, outDev);
     if (SUCCEEDED(hr) && outDev && *outDev) {
@@ -7512,6 +10259,60 @@ IDirect3D9* WINAPI HookDirect3DCreate9Null(UINT /*sdkVersion*/) {
     return new nulld3d9::NullDirect3D9();
 }
 
+// virtual_clock_pace = none on a D3D9 display: the device presents at once instead of on the
+// vertical blank, so frames are not held to the display's refresh rate.
+using FnD3d9Reset = HRESULT(__stdcall*)(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* pp);
+constexpr size_t kD3d9CreateDeviceSlot = 16;
+constexpr size_t kD3d9DeviceResetSlot = 16;
+FnDirect3DCreate9 g_PfnDirect3DCreate9 = nullptr;
+FnD3d9CreateDevice g_OrigImmediateCreateDevice = nullptr;
+FnD3d9Reset g_OrigImmediateReset = nullptr;
+
+void ReplaceVtableSlot(void* object, size_t slot, void* replacement, void** original) {
+    void** vtbl = *static_cast<void***>(object);
+    if (vtbl == nullptr || vtbl[slot] == replacement) {
+        return;
+    }
+    DWORD oldProt = 0;
+    if (VirtualProtect(&vtbl[slot], sizeof(void*), PAGE_READWRITE, &oldProt)) {
+        *original = vtbl[slot];
+        vtbl[slot] = replacement;
+        DWORD dummy = 0;
+        VirtualProtect(&vtbl[slot], sizeof(void*), oldProt, &dummy);
+    }
+}
+
+HRESULT __stdcall HookD3d9ResetImmediate(IDirect3DDevice9* self, D3DPRESENT_PARAMETERS* pp) {
+    if (pp != nullptr) {
+        pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+    }
+    return g_OrigImmediateReset(self, pp);
+}
+
+HRESULT __stdcall HookD3d9CreateDeviceImmediate(IDirect3D9* self, UINT adapter, D3DDEVTYPE devType,
+                                                HWND focusWnd, DWORD behaviorFlags,
+                                                D3DPRESENT_PARAMETERS* pp, IDirect3DDevice9** outDev) {
+    if (pp != nullptr) {
+        pp->PresentationInterval = D3DPRESENT_INTERVAL_IMMEDIATE;
+    }
+    const HRESULT hr =
+        g_OrigImmediateCreateDevice(self, adapter, devType, focusWnd, behaviorFlags, pp, outDev);
+    if (SUCCEEDED(hr) && outDev != nullptr && *outDev != nullptr) {
+        ReplaceVtableSlot(*outDev, kD3d9DeviceResetSlot, reinterpret_cast<void*>(&HookD3d9ResetImmediate),
+                          reinterpret_cast<void**>(&g_OrigImmediateReset));
+    }
+    return hr;
+}
+
+IDirect3D9* WINAPI HookDirect3DCreate9Immediate(UINT sdkVersion) {
+    IDirect3D9* d3d = g_PfnDirect3DCreate9(sdkVersion);
+    if (d3d != nullptr) {
+        ReplaceVtableSlot(d3d, kD3d9CreateDeviceSlot, reinterpret_cast<void*>(&HookD3d9CreateDeviceImmediate),
+                          reinterpret_cast<void**>(&g_OrigImmediateCreateDevice));
+    }
+    return d3d;
+}
+
 // Picks what RP9.dll's Direct3DCreate9 returns, before RP9.dll calls it:
 // - "d3d9": legacy Direct3DCreate9 has a HAL adapter (an interactive desktop); left untouched.
 // - "d3d9ex": legacy D3D9 reports no HAL device but Direct3DCreate9Ex has an adapter;
@@ -7551,7 +10352,19 @@ void SelectRenderDevice() {
     HRESULT exHr = E_NOTIMPL;
     UINT exAdapters = 0;
     const char* mode = "d3d9";
-    if (FAILED(capsHr)) {
+    bool presentImmediately = false;
+    if (g_Config.forceNullDevice) {
+        // render_device = null: the null device whatever the session offers.
+        if (PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9", reinterpret_cast<void*>(&HookDirect3DCreate9Null))) {
+            g_NullRenderDevice = true;
+            mode = "null";
+        }
+    } else if (SUCCEEDED(capsHr) && g_VirtualClock && !g_Config.virtualClockPaced) {
+        g_PfnDirect3DCreate9 = pfnCreate9;
+        presentImmediately = PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9",
+                                            reinterpret_cast<void*>(&HookDirect3DCreate9Immediate));
+    }
+    if (FAILED(capsHr) && !g_NullRenderDevice) {
         IDirect3D9Ex* ex = nullptr;
         if (pfnCreate9Ex) {
             exHr = pfnCreate9Ex(D3D_SDK_VERSION, &ex);
@@ -7575,9 +10388,10 @@ void SelectRenderDevice() {
     char msg[320];
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"render_device\",\"mode\":\"%s\",\"legacy_adapters\":%u,"
-                  "\"legacy_caps_hr\":\"0x%08lX\",\"d3d9ex_hr\":\"0x%08lX\",\"d3d9ex_adapters\":%u",
+                  "\"legacy_caps_hr\":\"0x%08lX\",\"d3d9ex_hr\":\"0x%08lX\",\"d3d9ex_adapters\":%u,"
+                  "\"present_immediately\":%s",
                   mode, legacyAdapters, static_cast<unsigned long>(capsHr),
-                  static_cast<unsigned long>(exHr), exAdapters);
+                  static_cast<unsigned long>(exHr), exAdapters, presentImmediately ? "true" : "false");
     WriteLogLine(msg);
 }
 
@@ -7943,6 +10757,28 @@ void InitializeProbe() {
         g_VirtualInputActive ? "true" : "false");
     WriteLogLine(initMsg);
 
+    g_ProbeRole = ToLower(GetEnvString("FL_PROBE_ROLE"));
+    if (g_ProbeRole.empty() && ToLower(ModuleNameOfAddress(GetModuleHandleA(nullptr))) == "flserver.exe") {
+        g_ProbeRole = "server";
+    }
+    if (!InstallNetworkGuard()) {
+        WriteLogLine("\"event\":\"error\",\"detail\":\"network guard incomplete, process ended\"");
+        TerminateProcess(GetCurrentProcess(), kNetGuardFailedExitCode);
+    }
+    if (!g_ProbeRole.empty()) {
+        HMODULE pinned = nullptr;
+        GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+                           reinterpret_cast<LPCSTR>(&InitializeProbe), &pinned);
+    }
+    InstallDirectPlayHostHook();
+    g_UserDirRoot = GetEnvString("FL_PROBE_USER_DIR");
+    if (g_ProbeRole == "client" || g_ProbeRole == "server") {
+        StartVirtualRegistry();
+        if (g_ProbeRole == "server") {
+            PatchRegistryImports(GetModuleHandleA("mfc140.dll"));
+        }
+    }
+
     if (!g_Config.valid) {
         return;
     }
@@ -7950,6 +10786,12 @@ void InitializeProbe() {
     InstallModalDialogHooks();
     if (g_Config.faultLog) {
         InstallFaultHandler();
+    }
+    if (g_ProbeRole == "server") {
+        // The server runs on the real clock, ticks in ServerTick and has no render pipeline.
+        g_Config.virtualClockFps = 0.0;
+        StartVirtualClock();
+        return;
     }
     InstallVirtualInputHooks();
     StartVirtualClock();
@@ -8018,7 +10860,11 @@ void ShutdownProbe(bool processTerminating) {
         }
     }
 
+    LogNetGuardSummary();
     char msg[160];
+    if (!processTerminating) {
+        RemoveNetworkGuard();
+    }
     std::snprintf(msg, sizeof(msg),
                   "\"event\":\"dll_detach\",\"frames\":%d,\"scene_frames\":%d",
                   g_TotalFrames, g_SceneFrames);
