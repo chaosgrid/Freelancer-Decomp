@@ -216,7 +216,7 @@ CSpaceApp g_SpaceApp;
 
 CSpaceApp::CSpaceApp()
 {
-    // FUN_00549300. The Events member is constructed before this body.
+    // FUN_00549300. The CEventHandler base is constructed before this body.
 
     // The eight cameras, in this order.
     m_FirstPerson.Construct();                  // FUN_00517180 on +0x00c
@@ -367,13 +367,9 @@ void CSpaceApp::RestoreViewAfterRear()
     GetHUDStatus()->UpdateSpecialModeCaptions();
 }
 
-bool CSpaceAppEventFace::OnEvent(unsigned msgID)
+bool CSpaceApp::OnEvent(unsigned msgID)
 {
-    // LAB_0054a580 -- thiscall on the face (+4); retail reads every controller field through
-    // face-relative offsets. Handled ids: 0x0f, 0x31, 0x38, 0x39, 0xbf; every other id answers
-    // false.
-    CSpaceApp* const app = reinterpret_cast<CSpaceApp*>(reinterpret_cast<unsigned char*>(this) -
-                                                      offsetof(CSpaceApp, m_Events));
+    // LAB_0054a580. Handled ids: 0x0f, 0x31, 0x38, 0x39, 0xbf; every other id answers false.
     CHUD_Status* status = nullptr;
 
     switch (msgID)
@@ -383,18 +379,18 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         // (FUN_0045a740).
         if (HUDIsMousePickBlocked())
             return false;
-        if (app->m_PlayerPreference == 0)
+        if (m_PlayerPreference == 0)
         {
-            app->m_PlayerPreference = 1;
-            if (app->m_CameraReady != 0)
+            m_PlayerPreference = 1;
+            if (m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("third_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, false); // FUN_004c8120(8, 0)
             return true;
         }
-        if (app->m_PlayerPreference == 1)
+        if (m_PlayerPreference == 1)
         {
-            app->m_PlayerPreference = 0;
-            if (app->m_CameraReady != 0)
+            m_PlayerPreference = 0;
+            if (m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("first_person", nullptr);
             SetGameSessionFlags(SESSION_FIRST_PERSON, true); // FUN_004c8120(8, 1)
             return true;
@@ -415,14 +411,14 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
                 GetBehaviorManager(GetPlayerObjRW());
             if (manager != nullptr)
                 manager->ResetCurrentBehaviorDirection();
-            if (app->m_CameraReady != 0)
+            if (m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("turret", nullptr);
         }
         else
         {
             // FUN_005763b0(0x36, 0), then "player".
             HUDPostCommand(USER_LOOK_ROTATE_CAMERA_RESET, 0);
-            if (app->m_CameraReady != 0)
+            if (m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("player", nullptr);
         }
         GetHUDStatus()->UpdateSpecialModeCaptions(); // FUN_004dca20
@@ -437,30 +433,30 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         GetHUDStatus()->RearView = HUDCommandRecord()->KeyDown != 0 ? 1 : 0;
         if (GetHUDStatus()->RearView != 0)
         {
-            if (app->m_CameraReady != 0)
+            if (m_CameraReady != 0)
                 CSpaceApp::SwitchCameraMode("rearview", nullptr);
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
         // Released -- only when the rear-view camera is the active one
         // does the view go back.
-        if (app->m_ActiveCamera != &app->m_RearView)
+        if (m_ActiveCamera != &m_RearView)
         {
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
-        app->RestoreViewAfterRear();
+        RestoreViewAfterRear();
         return true;
 
     case USER_REARVIEW_CAMERA_MODE_OFF:
         // Rear view off; the same tail as 0x38's release.
         GetHUDStatus()->RearView = 0;
-        if (app->m_ActiveCamera != &app->m_RearView)
+        if (m_ActiveCamera != &m_RearView)
         {
             GetHUDStatus()->UpdateSpecialModeCaptions();
             return true;
         }
-        app->RestoreViewAfterRear();
+        RestoreViewAfterRear();
         return true;
 
     case USER_CANCEL:
@@ -470,7 +466,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
         // slot 91 Dock (no test on the server).
         if (!SinglePlayer())
             return false;
-        if (app->m_DockingPending == 0)
+        if (m_DockingPending == 0)
             return false;
         CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
         if (eqObj == nullptr)
@@ -876,7 +872,7 @@ bool CSpaceApp::Init(int param)
                                       USER_COCKPIT_CAMERA_MODE, USER_REARVIEW_CAMERA_MODE_OFF,
                                       USER_REARVIEW_CAMERA_MODE, USER_AUTO_TURRET};
         for (int index = 0; index < 7; ++index)
-            m_Events.RegisterEvent(eventIDs[index]);
+            RegisterEvent(eventIDs[index]);
     }
 
     // FUN_0045b490 (the system-arrival caption).
@@ -1078,7 +1074,7 @@ void CSpaceApp::Destroy()
     UnregisterAcceleratorGroup("IDR_SPACE");
 
     // FUN_00576190 on the Event::Handler face -- drop every registration of this handler.
-    m_Events.UnregisterAllEvents();
+    UnregisterAllEvents();
 
     // FUN_004348b0 on DAT_00667e50 (the engine-instance table).
     ResetEngineInstanceCache();

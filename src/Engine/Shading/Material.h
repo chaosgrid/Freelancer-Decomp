@@ -576,7 +576,7 @@ private:
 class CBatchedFace final : public IBatchedMaterial
 {
 public:
-    CBatchedFace();
+    explicit CBatchedFace(class CBatchedMaterial* owner);
 
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
@@ -589,16 +589,21 @@ public:
     Genresult DACOM_API Submit(MaterialSubmitContext* context, unsigned long primType, unsigned long start, unsigned long count,
                               unsigned long ibStart, unsigned long indexSpan, unsigned long flags) override;
 
-    class CBatchedMaterial* OwnerFromThis();
+private:
+    class CBatchedMaterial* m_Owner; // the material that holds this face
 };
 
 class CBatchedController final : public IDAComponent
 {
 public:
+    explicit CBatchedController(class CBatchedMaterial* owner) : m_Owner(owner) {}
+
     Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
     unsigned long DACOM_API AddRef() override;
     unsigned long DACOM_API Release() override;
-    class CBatchedMaterial* OwnerFromThis();
+
+private:
+    class CBatchedMaterial* m_Owner; // the material that holds this face
 };
 
 class CBatchedMaterial final : public IMaterial
@@ -649,11 +654,11 @@ private:
     friend class CBatchedFace;
     friend class CBatchedController;
 
-    CBatchedFace m_Batched; // +4  QI 1.11_IBatchedMaterial (vptr only)
-    unsigned long m_BatchBin; // +8  LAB_06eb4480 / FUN_06eb40f0 default -1
-    IDAComponent* m_InnerController; // +C retained nondelegating factory controller
-    IMaterial* m_Inner;     // +10 LAB_06eb4380
-    IMaterialBatcher2* m_Batcher; // +14 Initialize QI IMaterialBatcher
+    CBatchedFace m_Batched; // QI 1.11_IBatchedMaterial
+    unsigned long m_BatchBin; // LAB_06eb4480 / FUN_06eb40f0 default -1
+    IDAComponent* m_InnerController; // retained nondelegating factory controller
+    IMaterial* m_Inner;     // LAB_06eb4380
+    IMaterialBatcher2* m_Batcher; // Initialize QI IMaterialBatcher
     unsigned long m_RefCount;
     IDAComponent* m_Outer;
 

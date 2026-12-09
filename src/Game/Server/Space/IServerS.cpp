@@ -726,7 +726,7 @@ void IServerImpl::RequestGroupPositions(unsigned int sessionID, unsigned char* d
     CPlayerGroup* group = p->Group;
     if (!group) {
         // A bare 4-byte block holding 0, handed over as above.
-        unsigned int* empty = static_cast<unsigned int*>(::operator new(4));
+        unsigned int* empty = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
         *empty = 0;
         g_ClientInterface->SendCommonRequestGroupPositions(
             sessionID, reinterpret_cast<unsigned char*>(empty), 4);
@@ -876,7 +876,7 @@ void IServerImpl::SetInterfaceState(unsigned int sessionID, unsigned char* data,
 void IServerImpl::RequestRankLevel(unsigned int sessionID, unsigned char* data, int dataLen) {
     PlayerSlot* p = PlayerDB_GetPlayer(sessionID);
     if (!p) return;
-    unsigned int* const rankBlock = static_cast<unsigned int*>(::operator new(4));
+    unsigned int* const rankBlock = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
     if (SinglePlayer()) {
         *rankBlock = p->GetRankLevel();
     } else {

@@ -28,31 +28,12 @@
 
 #include <stddef.h>
 
-// The Event::Handler face at +4. Its one slot is LAB_0054a580 with `this` = the face, so retail
-// reads every controller field at face-relative offsets (+0xba0 there is the controller's
-// +0xba4, and so on).
-class CSpaceAppEventFace : public CEventHandler
-{
-public:
-    CSpaceAppEventFace()
-    {
-    }
-
-    // FUN_00576010 on +4 -- the last step of FUN_00548f30.
-    ~CSpaceAppEventFace()
-    {
-    }
-
-    // LAB_0054a580.
-    bool OnEvent(unsigned msgID) override;
-};
-
 // The primary vftable .rdata 0x005e0554 (COL 0x005ef678), fifteen slots:
 //   0 LAB_0054a0e0  1 0x004b50e0 (returns false)  2 LAB_0054a210  3 LAB_0054a2e0
 //   4 LAB_0054a450  5 0x00401e90 (empty)  6 0x0053e4a0 (empty)  7 0x004b5010 (returns 0)
 //   8 0x00401e90  9 FUN_0054ab20  10 0x00401e90  11 LAB_0054a540  12 FUN_0054ab40
 //   13 FUN_0054aec0  14 LAB_0054b000.
-struct CSpaceApp : public IEnvironment  // retail: SpaceApp
+struct CSpaceApp : public IEnvironment, public CEventHandler  // retail: SpaceApp
 {
     // FUN_00549300 / FUN_00548f30.
     CSpaceApp();
@@ -73,6 +54,9 @@ struct CSpaceApp : public IEnvironment  // retail: SpaceApp
     bool Init(int param) override;     // FUN_0054ab40 -- SpaceApp::Init
     void Destroy() override;           // FUN_0054aec0 -- SpaceApp::Destroy
     int Update(float deltaSeconds) override;     // LAB_0054b000 -- SpaceApp::Update
+
+    // CEventHandler: the command ids Init registers. LAB_0054a580.
+    bool OnEvent(unsigned msgID) override;
 
     // The in-flight camera controller. These work on the static instance g_SpaceApp.
 
@@ -159,19 +143,16 @@ struct CSpaceApp : public IEnvironment  // retail: SpaceApp
     static void SetStaticCameraTransform(const Transform* csys);
 
 private:
-    // The event face reaches the controller through its own address (offsetof m_Events) and
-    // reads and writes its fields.
-    friend class CSpaceAppEventFace;
     struct LayoutCheck;
 
-    // The two-way tail of the event face's handler after the rear view closes.
+    // The two-way tail of OnEvent after the rear view closes.
     void RestoreViewAfterRear();
 
     // Each camera is 4 bytes smaller than in retail (CGameCamera leaves out retail's unused
     // +0x0cc), so from m_ThirdPerson on the members sit lower than retail's; retail offsets in
     // brackets.
     //                                      +0x000  vptr .rdata 0x005e0554 (IEnvironment)
-    CSpaceAppEventFace m_Events;              // +0x004  .rdata 0x005e0548
+    //                                      +0x004  vptr .rdata 0x005e0548 (CEventHandler)
     unsigned char      m_CameraReady;        // +0x008  DAT_00678ba0 -- set by Init, cleared by Destroy
     unsigned char      m_PlayerLostHandled;  // +0x009  FUN_00471e80 already run for a lost ship
     unsigned char      m_LeaveRequested;     // +0x00a  the frame returns 6 while set
@@ -210,7 +191,6 @@ private:
 static_assert(sizeof(void*) != 4 || sizeof(CSpaceApp) == 0xb8c, "CSpaceApp is 0xb8c (retail 0xbac)");
 struct CSpaceApp::LayoutCheck
 {
-    static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_Events) == 0x004, "CSpaceApp +0x004");
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_CameraReady) == 0x008, "CSpaceApp +0x008");
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_InitInProgress) == 0x00b, "CSpaceApp +0x00b");
     static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_FirstPerson) == 0x00c, "CSpaceApp +0x00c");

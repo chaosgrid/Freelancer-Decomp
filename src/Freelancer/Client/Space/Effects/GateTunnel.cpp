@@ -335,7 +335,7 @@ void CGateTunnel::EnterJumpOutState()
     m_Brightness.Randomize(m_NumSplineControlPoints, 0.5f, 1.0f, 0, 0);
 
     // A GameLight; the pointer is used below without a test.
-    void* const memory = GameLightHeapAlloc(0x12c);
+    void* const memory = GameLightHeapAlloc(sizeof(CGameLight));
     m_Light = memory != nullptr ? GameLightConstruct(static_cast<CGameLight*>(memory)) : nullptr;
 
     // Directional, at the origin, white, range 500000.

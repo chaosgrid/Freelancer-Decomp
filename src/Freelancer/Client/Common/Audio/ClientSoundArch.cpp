@@ -2459,7 +2459,7 @@ namespace
 
 ISoundSource* CThrusterSoundSource::Create(CClientEquippedObj* ship)
 {
-    void* const block = SoundSourceAlloc(0x50);
+    void* const block = SoundSourceAlloc(sizeof(CThrusterSoundSource));
     if (block == nullptr)
         return nullptr;
 
@@ -2779,7 +2779,7 @@ void UnloadClientSoundArch(IDString const* id)
 ISoundSource* CreateClientSoundSource3D()
 {
     // LAB_00503420: FUN_00428f80(0x64), then FUN_00428790.
-    void* const block = SoundSourceAlloc(0x64);
+    void* const block = SoundSourceAlloc(sizeof(CSpatialSource));
     if (block == nullptr)
         return nullptr;
     return static_cast<ISoundSource*>(new (block) CSpatialSource(BlockFlagByte(block)));
@@ -2788,7 +2788,7 @@ ISoundSource* CreateClientSoundSource3D()
 ISoundSource* CreateClientSoundSource()
 {
     // LAB_00513460: FUN_00428f80(0x30), then FUN_00429040(1).
-    void* const block = SoundSourceAlloc(0x30);
+    void* const block = SoundSourceAlloc(sizeof(CSoundSource));
     if (block == nullptr)
         return nullptr;
     return static_cast<ISoundSource*>(new (block) CSoundSource(1, BlockFlagByte(block)));
@@ -2798,7 +2798,7 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* arch)
 {
     // The caller's FUN_00428f80(0x68) (malloc) with its null test. Every caller passes a found
     // archetype.
-    void* const block = SoundSourceAlloc(0x68);
+    void* const block = SoundSourceAlloc(sizeof(CEquipSoundEmitter));
     if (block == nullptr)
         return nullptr;
     CEquipSoundEmitter* const emitter = new (block)

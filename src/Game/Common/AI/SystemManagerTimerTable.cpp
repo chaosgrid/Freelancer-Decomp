@@ -204,9 +204,9 @@ void SystemManagerTimerTable::Construct()
 
     m_DecayScale = 0.5f;
 
-    // An empty, self-referential circular-list sentinel head (operator new(0x10)).
+    // An empty, self-referential circular-list sentinel head (raw storage, no constructor runs).
     SystemManagerTimerListNode* const node =
-        static_cast<SystemManagerTimerListNode*>(::operator new(0x10));
+        static_cast<SystemManagerTimerListNode*>(::operator new(sizeof(SystemManagerTimerListNode)));
     node->Next = node;
     node->Prev = node;
     m_ListHeadNode = node;

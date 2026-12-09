@@ -163,7 +163,7 @@ void FontAtlasEnsureScratch()
     g_AtlasMaxW = 256;
     g_AtlasMaxH = 256;
 
-    FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(0x20028));
+    FontAtlasScratch* block = static_cast<FontAtlasScratch*>(std::malloc(sizeof(FontAtlasScratch)));
     memset(&block->Header, 0, sizeof(block->Header));
     g_AtlasBmi = reinterpret_cast<BITMAPINFO*>(block);
     g_AtlasBits = block->Bits;

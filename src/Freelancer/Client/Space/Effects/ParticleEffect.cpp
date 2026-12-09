@@ -600,7 +600,7 @@ CParticleEffect::~CParticleEffect()
 CParticleEffect* ParticleEffectCreate()
 {
     // LAB_004f6e70: FUN_004f79a0(0x84) (the Heap pool), then FUN_004f8060(0).
-    void* const mem = EffectAlloc(0x84);
+    void* const mem = EffectAlloc(sizeof(CParticleEffect));
     if (mem == nullptr)
         return nullptr;
     return ::new (mem) CParticleEffect(0);
@@ -623,7 +623,7 @@ CParticleEffect* ParticleEffectCreateCruise()
 CParticleEffect* ParticleEffectCreateJump()
 {
     // LAB_005033a0: FUN_004f79a0(0x84), FUN_004f8060(0x25), vptr PTR_FUN_005daac4.
-    void* const mem = EffectAlloc(0x84);
+    void* const mem = EffectAlloc(sizeof(CJumpParticleEffect));
     if (mem == nullptr)
         return nullptr;
     CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
@@ -634,7 +634,7 @@ CParticleEffect* ParticleEffectCreateJump()
 CParticleEffect* ParticleTunnelCreate()
 {
     // LAB_00513440 / LAB_005134a0: FUN_004f79a0(0x84), FUN_004f8060(0), vptr PTR_FUN_005db770.
-    void* const mem = EffectAlloc(0x84);
+    void* const mem = EffectAlloc(sizeof(CParticleTunnel));
     if (mem == nullptr)
         return nullptr;
     CParticleEffect* const effect = static_cast<CParticleEffect*>(mem);
@@ -751,7 +751,7 @@ namespace
     CGameLight* CreateEffectGameLight()
     {
         // LAB_00513480 (slot 2 of every factory).
-        void* const mem = GameLightHeapAlloc(0x12c);
+        void* const mem = GameLightHeapAlloc(sizeof(CGameLight));
         if (mem == nullptr)
             return nullptr;
         return GameLightConstruct(static_cast<CGameLight*>(mem));

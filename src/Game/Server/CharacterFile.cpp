@@ -1633,7 +1633,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
     SendMissionLog(sessionID);
 
     // A 4-byte block holding +0x39c, IClient +0x188 (slot 98); the packet takes it over.
-    unsigned int* const interfaceBlock = static_cast<unsigned int*>(::operator new(4));
+    unsigned int* const interfaceBlock = static_cast<unsigned int*>(::operator new(sizeof(unsigned int)));
     *interfaceBlock = InterfaceState;
     g_ClientInterface->SendCommonSetInterfaceState(sessionID,
                                                     reinterpret_cast<unsigned char*>(interfaceBlock), 4);

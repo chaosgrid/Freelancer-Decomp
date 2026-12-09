@@ -77,7 +77,7 @@ void IVP_Synapse_OO::hull_manager_is_going_to_be_deleted_event(IVP_Hull_Manager*
 IVP_OO_Watcher::IVP_OO_Watcher(IVP_Collision_Delegator* Delegator, IVP_Real_Object* Object0, IVP_Real_Object* Object1)
     : IVP_Collision(Delegator)
     , IVP_Collision_Delegator()
-    , mindists(static_cast<IVP_Collision**>(std::malloc(0x20)), 8)
+    , mindists(static_cast<IVP_Collision**>(std::malloc(8 * sizeof(IVP_Collision*))), 8)
 {
     synapses[0].init_synapse_oo(this, Object0);
     synapses[1].init_synapse_oo(this, Object1);

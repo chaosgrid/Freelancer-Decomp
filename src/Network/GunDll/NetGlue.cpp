@@ -284,21 +284,6 @@ HRESULT CNetClientGlue::Pump()
     return S_OK;
 }
 
-CNetClientGlue* CNetClientGlue::CCallbacks::Glue()
-{
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_Callbacks));
-}
-
-CNetClientGlue* CNetClientGlue::CQueueHandler::Glue()
-{
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_QueueHandler));
-}
-
-CNetClientGlue* CNetClientGlue::CReplySink::Glue()
-{
-    return reinterpret_cast<CNetClientGlue*>(reinterpret_cast<char*>(this) - offsetof(CNetClientGlue, m_ReplySink));
-}
-
 // 0x10008d10. Only the low 16 bits of the result count for the caller.
 unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned char* data, CGunDP8Client* client,
                                                               GunRecordContext* recordContext, unsigned long length,
@@ -309,7 +294,7 @@ unsigned long __stdcall CNetClientGlue::CCallbacks::OnReceive(const unsigned cha
     (void)context;
     (void)time;
     const unsigned short count = (unsigned short)length;
-    CNetSinkBase* const sink = Glue()->m_Sink;
+    CNetSinkBase* const sink = m_Glue->m_Sink;
     if (sink != nullptr)
         sink->OnReceive(reinterpret_cast<const char*>(data), count);
     return count;
@@ -323,7 +308,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnConnectComplete(unsigned long async
 {
     (void)asyncHandle;
     (void)context;
-    CNetClientGlue* const self = Glue();
+    CNetClientGlue* const self = m_Glue;
     self->m_ConnectHandle = 0;
     if (replyData != nullptr)
         replyData->Dispatch(&self->m_ReplySink, 0);
@@ -430,7 +415,7 @@ void __stdcall CNetClientGlue::CCallbacks::OnTerminateSession(unsigned long reas
     default:
         break;
     }
-    CNetClientGlue* const self = Glue();
+    CNetClientGlue* const self = m_Glue;
     CNetSinkBase* const sink = self->m_Sink;
     if (sink != nullptr)
     {
@@ -461,7 +446,7 @@ HRESULT __stdcall CNetClientGlue::CQueueHandler::OnQueueItem(Gun2::GUNQueueMessa
 {
     if (item->Kind == GUN_TRANSPORT_RECEIVE || item->Kind == GUN_TRANSPORT_MESSAGE)
     {
-        CGunDP8Client* const client = Glue()->m_Client;
+        CGunDP8Client* const client = m_Glue->m_Client;
         if (client != nullptr)
             client->HandleEvent(item, 0);
     }
@@ -477,7 +462,7 @@ unsigned long __stdcall CNetClientGlue::CReplySink::OnRecord(const unsigned char
     (void)context;
     (void)time;
     const unsigned short count = (unsigned short)length;
-    CNetSinkBase* const sink = Glue()->m_Sink;
+    CNetSinkBase* const sink = m_Glue->m_Sink;
     if (sink != nullptr)
         sink->OnReceive(reinterpret_cast<const char*>(record), count);
     return count;

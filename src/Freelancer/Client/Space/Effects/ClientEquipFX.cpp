@@ -614,7 +614,7 @@ namespace
     unsigned char CCliLightEquipFX::Activate()
     {
         // FUN_00531cf0. "The host is the player" is a raw pointer compare.
-        void* const mem = EffectAlloc(0x9c);
+        void* const mem = EffectAlloc(sizeof(CCliEquipLight));
         CCliEquipLight* light = nullptr;
         if (mem != nullptr)
         {

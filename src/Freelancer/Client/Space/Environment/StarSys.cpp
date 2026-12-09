@@ -409,7 +409,7 @@ namespace
             }
             else if (reader.IsHeader("LightSource"))
             {
-                void* const mem = GameLightHeapAlloc(0x12c); // FUN_00537a90
+                void* const mem = GameLightHeapAlloc(sizeof(CGameLight)); // FUN_00537a90
                 CGameLight* light = nullptr;
                 if (mem != nullptr)
                     light = GameLightConstruct(static_cast<CGameLight*>(mem)); // FUN_005374e0

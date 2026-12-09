@@ -399,6 +399,8 @@ namespace
         class CEngineFace final : public IEngineComponent
         {
         public:
+            explicit CEngineFace(CFLAppearanceBase* owner) : m_Owner(owner) {}
+
             Genresult DACOM_API QueryInterface(const char* iid, void** out) override;
             unsigned long DACOM_API AddRef() override;
             unsigned long DACOM_API Release() override;
@@ -424,6 +426,9 @@ namespace
                 return GR_GENERIC;
             }
             int DACOM_API Notify(void* a) override { (void)a; return GR_OK; }
+
+        private:
+            CFLAppearanceBase* m_Owner; // the appearance that holds this face
         };
 
         class CInner final : public IDAComponent
@@ -466,7 +471,6 @@ namespace
         Genresult EngineInitialize();
 
         IDAComponent* GetOuter() const { return m_Outer; }
-        static CFLAppearanceBase* OwnerFromEngineFace(CEngineFace* face);
         Genresult DrawShadowLike(unsigned char fadeAlpha, unsigned char scaleQuad, unsigned char addExtent,
                                  unsigned char useBounds, void* a, void* b, void* c, void* d);
 
@@ -495,14 +499,9 @@ namespace
         unsigned long DACOM_API Release() override { return GetOuter()->Release(); }
     };
 
-    CFLAppearanceBase* CFLAppearanceBase::OwnerFromEngineFace(CEngineFace* face)
-    {
-        return reinterpret_cast<CFLAppearanceBase*>(((char*)face -
-                                                offsetof(CFLAppearanceBase, m_EngineFace)));
-    }
-
     CFLAppearanceBase::CFLAppearanceBase()
-        : m_Engine(nullptr),
+        : m_EngineFace(this),
+          m_Engine(nullptr),
           m_System(nullptr),
           m_Renderer(nullptr),
           m_Pipeline(nullptr),
@@ -523,28 +522,28 @@ namespace
 
     Genresult DACOM_API CFLAppearanceBase::CEngineFace::QueryInterface(const char* iid, void** out)
     {
-        return OwnerFromEngineFace(this)->QueryInterface(iid, out);
+        return m_Owner->QueryInterface(iid, out);
     }
 
     unsigned long DACOM_API CFLAppearanceBase::CEngineFace::AddRef()
     {
-        return OwnerFromEngineFace(this)->AddRef();
+        return m_Owner->AddRef();
     }
 
     unsigned long DACOM_API CFLAppearanceBase::CEngineFace::Release()
     {
-        return OwnerFromEngineFace(this)->Release();
+        return m_Owner->Release();
     }
 
     int DACOM_API CFLAppearanceBase::CEngineFace::Initialize()
     {
-        return OwnerFromEngineFace(this)->EngineInitialize();
+        return m_Owner->EngineInitialize();
     }
 
     int DACOM_API CFLAppearanceBase::CEngineFace::DestroyInstance(InstanceIndex instance)
     {
-        // LAB_066fda20: adjust the receiver and forward to IFLAppearance slot 5.
-        return OwnerFromEngineFace(this)->RemoveInstanceValue(
+        // LAB_066fda20: forward to the appearance's RemoveInstanceValue (IFLAppearance slot 5).
+        return m_Owner->RemoveInstanceValue(
             (int)((unsigned long)(instance)));
     }
 

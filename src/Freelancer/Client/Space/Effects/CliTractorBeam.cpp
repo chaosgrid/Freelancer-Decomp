@@ -264,7 +264,7 @@ CCliTractorBeam::CCliTractorBeam() : CEffectBase(TRACTOR_BEAM_EFFECT_TYPE)
 CCliTractorBeam* CliTractorBeamCreate()
 {
     // Inlined in the tractor's equip FX (0x0052fa2b).
-    CCliTractorBeam* const beam = static_cast<CCliTractorBeam*>(EffectAlloc(0x84));
+    CCliTractorBeam* const beam = static_cast<CCliTractorBeam*>(EffectAlloc(sizeof(CCliTractorBeam)));
     if (beam == nullptr)
         return nullptr;
     ::new (beam) CCliTractorBeam();

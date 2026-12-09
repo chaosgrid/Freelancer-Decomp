@@ -392,7 +392,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
             EffectArch* const effectArch = FindEffectArch(&constEffect->ID);
             if (effectArch->VisBeam != nullptr && effectArch->VisBeam->Nickname[0] != '\0')
             {
-                void* const mem = EffectAlloc(0x84);
+                void* const mem = EffectAlloc(sizeof(CBeamEffect));
                 CBeamEffect* beam = nullptr;
                 if (mem != nullptr)
                     beam = ::new (mem) CBeamEffect(0);

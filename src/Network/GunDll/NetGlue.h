@@ -170,11 +170,11 @@ extern GUID g_GunInstanceGUID;
 class CNetClientGlue
 {
 public:
-    // The transport's callbacks (+0x10).
+    // The transport's callbacks.
     class CCallbacks : public CGunNetCallbacks
     {
     public:
-        CNetClientGlue* Glue();
+        explicit CCallbacks(CNetClientGlue* glue) : m_Glue(glue) {}
         unsigned long __stdcall OnReceive(const unsigned char* data, CGunDP8Client* client,
                                           GunRecordContext* recordContext, unsigned long length,
                                           unsigned long context, unsigned long time) override;
@@ -194,28 +194,40 @@ public:
                                           unsigned long context) override;
         void __stdcall OnClockRecord(unsigned long state, const unsigned char* record, CGunRecordReader* data) override;
         void __stdcall OnLatency(unsigned long value) override;
+
+    private:
+        CNetClientGlue* m_Glue; // the glue that holds this face
     };
 
-    // The transport queue's handler (+0x14, vtable 0x10049540).
+    // The transport queue's handler (vtable 0x10049540).
     class CQueueHandler : public CGunQueueHandler
     {
     public:
-        CNetClientGlue* Glue();
+        explicit CQueueHandler(CNetClientGlue* glue) : m_Glue(glue) {}
         // 0x10008d90: items of kind 50000 / 50001 to the client's HandleEvent (context 0). S_OK.
         HRESULT __stdcall OnQueueItem(Gun2::GUNQueueMessage* item) override;
+
+    private:
+        CNetClientGlue* m_Glue; // the glue that holds this face
     };
 
-    // The receiver of records in reply data (+0x18, vtable 0x1004953c).
+    // The receiver of records in reply data (vtable 0x1004953c).
     class CReplySink : public CGunRecordSink
     {
     public:
-        CNetClientGlue* Glue();
+        explicit CReplySink(CNetClientGlue* glue) : m_Glue(glue) {}
         // 0x10008d50: the record to the sink's OnReceive with the 16-bit length; the length is
         // returned.
         unsigned long __stdcall OnRecord(const unsigned char* record, CGunDP8Client* client,
                                          GunRecordContext* context, unsigned long length,
                                          unsigned long time) override;
+
+    private:
+        CNetClientGlue* m_Glue; // the glue that holds this face
     };
+
+    // The faces point back at this glue; every other member is set by Create.
+    CNetClientGlue() : m_Callbacks(this), m_QueueHandler(this), m_ReplySink(this) {}
 
     // 0x100080d0: a glue, a transport queue and a DirectPlay client connecting to Host:Port for
     // Application, with Sink attached (Sink->Field_0x04 the glue, Sink->Endpoint the server's
@@ -231,14 +243,14 @@ public:
     virtual HRESULT Pump();
 
 private:
-    CNetSinkBase* m_Sink;            // +0x04
-    CGunQueue* m_Queue;              // +0x08 the transport queue
-    bool m_Pumping;                 // +0x0c
-    bool m_CloseRequested;          // +0x0d
-    bool m_Closed;                  // +0x0e
-    CCallbacks m_Callbacks;          // +0x10
-    CQueueHandler m_QueueHandler;    // +0x14
-    CReplySink m_ReplySink;          // +0x18
-    CGunDP8Client* m_Client;         // +0x1c
-    DWORD m_ConnectHandle;           // +0x20 an async connect handle; 0 (the client connects synchronously)
+    CNetSinkBase* m_Sink;
+    CGunQueue* m_Queue;              // the transport queue
+    bool m_Pumping;
+    bool m_CloseRequested;
+    bool m_Closed;
+    CCallbacks m_Callbacks;
+    CQueueHandler m_QueueHandler;
+    CReplySink m_ReplySink;
+    CGunDP8Client* m_Client;
+    DWORD m_ConnectHandle;           // an async connect handle; 0 (the client connects synchronously)
 };

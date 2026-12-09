@@ -81,26 +81,6 @@ namespace
         return (int)((FloatBits >> 0x17) & 0xff) - 0x7f;
     }
 
-    // ------------------------------------------------------------------------
-    // Retail indexes IVP_OV_Tree_Manager's power-of-two table off the manager
-    // base with no bound check (0635c653, 0635cca1, 0635d367). At the extremes
-    // (a radius below 2^-41) the index can step one slot outside the 81-entry
-    // table and read QueryCell.CellX or the dword in front of the object, so
-    // these helpers address through the object base rather than the array.
-    //   ScaleAt   : the raw table slot, as FUN_0635c620 addresses it.
-    //   CellSizeAt: CellSizeTable[Level + 40] == 2^Level, one cell's world size
-    //               at that level, as FUN_0635cbd0/FUN_0635d360 address it.
-    // ------------------------------------------------------------------------
-    inline float ScaleAt(const IVP_OV_Tree_Manager* Self, int32_t Index)
-    {
-        return reinterpret_cast<const float*>(Self)[Index];
-    }
-
-    inline float CellSizeAt(const IVP_OV_Tree_Manager* Self, int32_t Level)
-    {
-        return reinterpret_cast<const float*>(Self)[Level + 40];
-    }
-
     // floor/ceil followed by ftol (truncation, exact on an integral double).
     inline int32_t FloorToInt(double Value) { return static_cast<int32_t>(std::floor(Value)); }
     inline int32_t CeilToInt(double Value)  { return static_cast<int32_t>(std::ceil(Value)); }
@@ -164,7 +144,7 @@ IVP_OV_Element::IVP_OV_Element(IVP_Real_Object* Owner)
     // inline-buffer guard always takes the free path in practice.
     collision_fvector.memsize = 0x10;
     collision_fvector.n_elems = 0;
-    collision_fvector.elems = static_cast<IVP_Collision**>(std::malloc(0x40));
+    collision_fvector.elems = static_cast<IVP_Collision**>(std::malloc(0x10 * sizeof(IVP_Collision*)));
 
     node = nullptr;
     CenterX = 0.0f;
@@ -417,7 +397,8 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
         LevelPlus1 = -0x28;
 
     // The table slot holding 2^-(LevelPlus1-1), the reciprocal of this level's
-    // cell size. Coarsening one level steps one slot down.
+    // cell size. Coarsening one level steps one slot down. The index has no
+    // bound check: a radius below 2^-41 reaches index 81, one past the table.
     int32_t TableIndex = 0x29 - LevelPlus1;
 
     int32_t XMin = 0;
@@ -426,7 +407,7 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
 
     for (;;)
     {
-        const double Inv = (double)(ScaleAt(this, TableIndex));
+        const double Inv = (double)(CellSizeTable[TableIndex]);
 
         // Per axis: floor((c - r) * inv) and ceil((c + r) * inv) at most two
         // cells apart. The reciprocal is a power of two, so the products are exact.
@@ -471,7 +452,7 @@ float IVP_OV_Tree_Manager::compute_query_cell(IVP_OV_Element* Element, float Min
 
     // Exactly one extra level is tried.
     const int32_t WideLevelPlus1 = LevelPlus1 + 1;
-    const double WideInv = (double)(ScaleAt(this, 0x29 - WideLevelPlus1));
+    const double WideInv = (double)(CellSizeTable[0x29 - WideLevelPlus1]);
 
     const int32_t WideXMin = FloorToInt(((double)(Element->CenterX) - MaxRadius) * WideInv);
     if (CeilToInt(((double)(Element->CenterX) + MaxRadius) * WideInv) > WideXMin + 2)
@@ -555,8 +536,8 @@ void IVP_OV_Tree_Manager::grow_root(const IVP_OV_Node* Target)
     NewRoot->Level = OldRoot->Level + 1;
     NewRoot->LevelPlus1 = OldRoot->LevelPlus1 + 1;
 
-    const double NewCell = (double)(CellSizeAt(this, NewRoot->Level));
-    const double TargetCell = (double)(CellSizeAt(this, Target->Level));
+    const double NewCell = (double)(CellSizeTable[NewRoot->Level + 40]);
+    const double TargetCell = (double)(CellSizeTable[Target->Level + 40]);
 
     // Per axis: a negative odd coordinate needs one more step left (the
     // toward-zero halving moved it the wrong way). An even one may be C/2 or
@@ -834,10 +815,10 @@ IVP_OV_Node* IVP_OV_Tree_Manager::collapse_empty_node(IVP_OV_Node* Node)
 // ----------------------------------------------------------------------------
 void IVP_OV_Tree_Manager::node_cell_bounds(const IVP_OV_Node* Node, float* OriginOut3, float* ExtentOut) const
 {
-    OriginOut3[0] = CellSizeAt(this, Node->Level) * (float)(Node->CellX);
-    OriginOut3[1] = CellSizeAt(this, Node->Level) * (float)(Node->CellY);
-    OriginOut3[2] = CellSizeAt(this, Node->Level) * (float)(Node->CellZ);
-    *ExtentOut = CellSizeAt(this, Node->LevelPlus1);
+    OriginOut3[0] = CellSizeTable[Node->Level + 40] * (float)(Node->CellX);
+    OriginOut3[1] = CellSizeTable[Node->Level + 40] * (float)(Node->CellY);
+    OriginOut3[2] = CellSizeTable[Node->Level + 40] * (float)(Node->CellZ);
+    *ExtentOut = CellSizeTable[Node->LevelPlus1 + 40];
 }
 
 // ============================================================================
@@ -1249,10 +1230,7 @@ void IVP_Mindist_Manager::RebuildOvElement(IVP_Real_Object* Object)
 
     Object->ov_element = nullptr;
 
-    void* Raw = ::operator new(0x30);
-    Object->ov_element = (Raw != nullptr)
-                       ? new (Raw) IVP_OV_Element(Object)
-                       : nullptr;
+    Object->ov_element = new IVP_OV_Element(Object);
 
     RecheckOvElement(Object);
 }

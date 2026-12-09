@@ -268,7 +268,7 @@ namespace
     // heap failed -- goes to bucket 2 through FUN_0051f140.
     void PushNebulaZItem(float score, void* nebula)
     {
-        void* const mem = ZItemAlloc(0xc);
+        void* const mem = ZItemAlloc(sizeof(CFZItemNebula));
         CFZItem* node = nullptr;
         if (mem != nullptr)
         {

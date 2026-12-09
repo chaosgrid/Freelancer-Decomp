@@ -19,17 +19,11 @@
 #include <cstring>
 #include <string>
 
-CBatchedFace::CBatchedFace() {}
-
-CBatchedMaterial* CBatchedFace::OwnerFromThis()
-{
-    return reinterpret_cast<CBatchedMaterial*>(((unsigned char*)this -
-                                               offsetof(CBatchedMaterial, m_Batched)));
-}
+CBatchedFace::CBatchedFace(CBatchedMaterial* owner) : m_Owner(owner) {}
 
 Genresult DACOM_API CBatchedFace::QueryInterface(const char* iid, void** out)
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     if (owner == nullptr)
         return GR_INTERFACE_UNSUPPORTED;
     return owner->QueryInterface(iid, out);
@@ -37,20 +31,20 @@ Genresult DACOM_API CBatchedFace::QueryInterface(const char* iid, void** out)
 
 unsigned long DACOM_API CBatchedFace::AddRef()
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     return owner->AddRef();
 }
 
 unsigned long DACOM_API CBatchedFace::Release()
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     return owner->Release();
 }
 
 Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
 {
     // LAB_06eb4380: retained controller and borrowed public material are distinct.
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     if (owner->m_InnerController != nullptr)
     {
         owner->m_InnerController->Release();
@@ -91,21 +85,21 @@ Genresult DACOM_API CBatchedFace::CreateInnerMaterial(void* name)
 
 Genresult DACOM_API CBatchedFace::SetBatchBin(void* value)
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     owner->m_BatchBin = (unsigned long)value;
     return GR_OK;
 }
 
 Genresult DACOM_API CBatchedFace::GetBatchBin(void** out)
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     *out = (void*)(owner->m_BatchBin);
     return GR_OK;
 }
 
 Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
 {
-    IMaterial* inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
+    IMaterial* inner = m_Owner != nullptr ? m_Owner->InnerMaterial() : nullptr;
     if (inner == nullptr)
         return GR_GENERIC;
     return inner->Bind(context);
@@ -113,7 +107,7 @@ Genresult DACOM_API CBatchedFace::Bind(MaterialSubmitContext* context)
 
 Genresult DACOM_API CBatchedFace::Teardown(MaterialSubmitContext* context)
 {
-    IMaterial* inner = OwnerFromThis() != nullptr ? OwnerFromThis()->InnerMaterial() : nullptr;
+    IMaterial* inner = m_Owner != nullptr ? m_Owner->InnerMaterial() : nullptr;
     if (inner == nullptr)
         return GR_GENERIC;
     return inner->Teardown(context);
@@ -123,14 +117,15 @@ Genresult DACOM_API CBatchedFace::Submit(MaterialSubmitContext* context, unsigne
                                         unsigned long count, unsigned long ibStart, unsigned long indexSpan,
                                         unsigned long flags)
 {
-    IMaterial* inner = OwnerFromThis()->InnerMaterial();
+    IMaterial* inner = m_Owner->InnerMaterial();
     if (inner == nullptr)
         return GR_GENERIC;
     return inner->Submit(context, primType, start, count, ibStart, indexSpan, flags);
 }
 
 CBatchedMaterial::CBatchedMaterial()
-    : m_BatchBin(0xFFFFFFFF), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr), m_RefCount(1), m_Outer(nullptr)
+    : m_Batched(this), m_BatchBin(0xFFFFFFFF), m_InnerController(nullptr), m_Inner(nullptr), m_Batcher(nullptr),
+      m_RefCount(1), m_Outer(nullptr), m_Controller(this)
 {
 }
 
@@ -150,16 +145,10 @@ IMaterial* CBatchedMaterial::InnerMaterial() const
     return m_Inner;
 }
 
-CBatchedMaterial* CBatchedController::OwnerFromThis()
-{
-    return reinterpret_cast<CBatchedMaterial*>(((unsigned char*)this -
-                                               offsetof(CBatchedMaterial, m_Controller)));
-}
-
 Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** out)
 {
     // LAB_06eb4640: interface table DAT_06ed1320 (IMaterial +0, IBatchedMaterial +4).
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     IDAComponent* face;
     if (std::strcmp(iid, Iids::g_Material) == 0)
         face = static_cast<IMaterial*>(owner);
@@ -177,12 +166,12 @@ Genresult DACOM_API CBatchedController::QueryInterface(const char* iid, void** o
 
 unsigned long DACOM_API CBatchedController::AddRef()
 {
-    return ++OwnerFromThis()->m_RefCount;
+    return ++m_Owner->m_RefCount;
 }
 
 unsigned long DACOM_API CBatchedController::Release()
 {
-    CBatchedMaterial* owner = OwnerFromThis();
+    CBatchedMaterial* owner = m_Owner;
     if (owner->m_RefCount != 0)
         --owner->m_RefCount;
     const unsigned long remaining = owner->m_RefCount;
