@@ -106,7 +106,9 @@ def build_probe(force: bool = False) -> Path:
     pdb_path = BUILD_DIR / "fl_probe.pdb"
     lib_path = BUILD_DIR / "fl_probe.lib"
 
-    if not force and dll_path.is_file() and dll_path.stat().st_mtime >= cpp_path.stat().st_mtime:
+    sources = [cpp_path, *PACKAGE_DIR.glob("*.h")]
+    newest_source = max(p.stat().st_mtime for p in sources)
+    if not force and dll_path.is_file() and dll_path.stat().st_mtime >= newest_source:
         return dll_path
 
     vcvars = find_vcvars32()
@@ -604,6 +606,68 @@ def verify_frame_dissect_bundle(bundle_dir: Path) -> dict[str, Any]:
     }
 
 
+def describe_process_windows(pid: int) -> list[str]:
+    """Visible top-level windows of a process with their child texts, e.g. a modal dialog that
+    holds the game thread."""
+    user32 = ctypes.windll.user32
+    enum_proc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+
+    def window_text(hwnd: int) -> str:
+        buf = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(ctypes.c_void_p(hwnd), buf, 512)
+        return buf.value
+
+    def class_name(hwnd: int) -> str:
+        buf = ctypes.create_unicode_buffer(256)
+        user32.GetClassNameW(ctypes.c_void_p(hwnd), buf, 256)
+        return buf.value
+
+    found: list[str] = []
+
+    def on_top(hwnd: int, _: int) -> bool:
+        owner = ctypes.c_ulong()
+        user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
+        if owner.value != pid or not user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+            return True
+        texts: list[str] = []
+
+        def on_child(child: int, _: int) -> bool:
+            text = window_text(child)
+            if text:
+                texts.append(text)
+            return True
+
+        user32.EnumChildWindows(ctypes.c_void_p(hwnd), enum_proc(on_child), None)
+        line = f"[{class_name(hwnd)}] {window_text(hwnd)!r}"
+        if texts:
+            line += ": " + " | ".join(texts)
+        found.append(line)
+        return True
+
+    user32.EnumWindows(enum_proc(on_top), None)
+    return found
+
+
+def read_probe_events(log_path: Path) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    if not log_path.is_file():
+        return events
+    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if line:
+            events.append(json.loads(line))
+    return events
+
+
+def message_box_report(log_path: Path) -> str:
+    boxes = [ev for ev in read_probe_events(log_path) if ev.get("event") == "message_box"]
+    if not boxes:
+        return ""
+    return " Message boxes the probe answered: " + "; ".join(
+        f"{ev.get('caption')!r}: {ev.get('text')!r} -> {ev.get('answer')}" for ev in boxes
+    )
+
+
 def run_scenario(
     scenario_path: Path,
     out_dir: Path | None = None,
@@ -703,6 +767,7 @@ def run_scenario(
     t0 = time.monotonic()
     returncode: int | None = None
     timed_out = False
+    windows_at_timeout: list[str] = []
     staged_extra: list[Path] = []
 
     try:
@@ -725,6 +790,10 @@ def run_scenario(
             returncode = proc.wait(timeout=hard_timeout)
         except subprocess.TimeoutExpired:
             timed_out = True
+            try:
+                windows_at_timeout = describe_process_windows(proc.pid)
+            except OSError:
+                windows_at_timeout = []
             proc.kill()
             proc.wait(timeout=5)
     finally:
@@ -746,22 +815,48 @@ def run_scenario(
     elapsed = time.monotonic() - t0
 
     if timed_out:
+        windows_text = (
+            " Windows of the game at the timeout: " + "; ".join(windows_at_timeout)
+            if windows_at_timeout
+            else ""
+        )
         raise RuntimeError(
-            f"freelancer.exe exceeded hard timeout ({hard_timeout:.1f}s) and was killed. Log: {log_path}"
+            f"freelancer.exe exceeded hard timeout ({hard_timeout:.1f}s) and was killed."
+            f"{windows_text}{message_box_report(log_path)} Log: {log_path}"
         )
     if returncode != 0:
         raise RuntimeError(
-            f"freelancer.exe exited with non-zero code {returncode}. Log: {log_path}"
+            f"freelancer.exe exited with non-zero code {returncode}."
+            f"{message_box_report(log_path)} Log: {log_path}"
         )
     if not log_path.is_file():
         raise RuntimeError(f"Probe log was not written: {log_path}")
 
-    events: list[dict[str, Any]] = []
-    for line in log_path.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        events.append(json.loads(line))
+    events = read_probe_events(log_path)
+    render_device = next((ev for ev in events if ev.get("event") == "render_device"), None)
+
+    # Picture steps that could not run because the session has no D3D9 display adapter: a
+    # screenshot step with `optional = true` is skipped, any other such step fails the run.
+    picture_events = {"screenshot", "frame_dissect", "video_start"}
+    unavailable = [
+        ev for ev in events
+        if ev.get("event") in picture_events and ev.get("error") == "no_display_adapter"
+    ]
+    optional_steps = {
+        st.get("_section", "")[len("step_"):]
+        for st in steps
+        if st.get("action", "").lower() == "screenshot" and st.get("optional", "").lower() == "true"
+    }
+    skipped_pictures = [ev for ev in unavailable if str(ev.get("step")) in optional_steps]
+    blocking = [ev for ev in unavailable if str(ev.get("step")) not in optional_steps]
+    if blocking:
+        names = ", ".join(f"{ev['event']} step {ev.get('step')}" for ev in blocking)
+        raise RuntimeError(
+            f"{names} cannot run: {blocking[0].get('detail')}. Run the scenario in a session with "
+            f"a display (an interactive or connected remote session), or mark screenshot steps "
+            f"that only document the run with optional = true. Log: {log_path}"
+        )
+    skipped_steps = {ev.get("step") for ev in skipped_pictures}
 
     event_types = {ev.get("event") for ev in events}
     if "watchdog_timeout" in event_types:
@@ -778,6 +873,8 @@ def run_scenario(
         )
 
     for shot in logged_shots:
+        if shot.get("step") in skipped_steps:
+            continue
         if not shot.get("ok"):
             raise RuntimeError(f"Screenshot failed in probe log: {shot}")
         if int(shot.get("non_black_pixels", 0)) <= 0:
@@ -842,7 +939,13 @@ def run_scenario(
         "content_dll_sha256": file_digest(repo_bin / "Content.dll"),
         "elapsed_s": round(elapsed, 3),
         "exit_code": returncode,
-        "screenshots": logged_shots,
+        "render_device": render_device.get("mode") if render_device else None,
+        "skipped_screenshots": [
+            {"step": ev.get("step"), "path": ev.get("path"), "reason": ev.get("detail")}
+            for ev in skipped_pictures
+        ],
+        "message_boxes": [ev for ev in events if ev.get("event") == "message_box"],
+        "screenshots": [ev for ev in logged_shots if ev.get("step") not in skipped_steps],
         "videos": logged_video_stops,
         "frame_dissects": dissect_summaries,
         "events_count": len(events),

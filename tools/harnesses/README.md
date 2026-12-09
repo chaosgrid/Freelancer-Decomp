@@ -22,7 +22,11 @@
      - `SetPerspective` (slot 37): tracks when 3D scene geometry is being drawn (distinguishing live 3D scenes from 2D splash and loading frames).
      - `BeginScene` / `EndScene` / `ResetRenderStatesToDefaults` / `SetRenderState` (slots 57, 58, 59, 60): enforces `D3DRS_FILLMODE` (`D3DFILL_SOLID = 3` or `D3DFILL_WIREFRAME = 2`) across every draw batch in the frame.
      - `SwapBuffers` (slot 16): drives the scenario step state machine, captures the back buffer via `LockBuffer` (slot 17) + `UnlockBuffer` (slot 18) before presentation, converts pixels with opaque alpha (`0xFF`), encodes PNG files via Windows Imaging Component (`IWICImagingFactory`), and writes pixel statistics to the JSONL event log.
-   - When running on a non-interactive Windows desktop where legacy `Direct3DCreate9` reports `D3DERR_NOTAVAILABLE`, `fl_probe.dll` automatically engages a `Direct3DCreate9Ex` IAT wrapper on `RP9.dll` (translating `D3DPOOL_MANAGED` textures to `D3DUSAGE_DYNAMIC | D3DPOOL_DEFAULT` and normalizing `S_PRESENT_OCCLUDED` to `GR_OK`). On interactive desktops, legacy `Direct3DCreate9` runs unmodified.
+   - Before `RP9.dll` calls `Direct3DCreate9`, the probe picks the render device and logs it as the `render_device` event (`mode`, `legacy_adapters`, `legacy_caps_hr`, `d3d9ex_hr`, `d3d9ex_adapters`). The choice is automatic:
+     - `d3d9`: legacy `Direct3DCreate9` has a HAL adapter (interactive desktop, connected remote session). `RP9.dll` runs unmodified.
+     - `d3d9ex`: legacy D3D9 reports no HAL device but `Direct3DCreate9Ex` has an adapter. An IAT wrapper on `RP9.dll` returns the D3D9Ex object, translates `D3DPOOL_MANAGED` textures to `D3DUSAGE_DYNAMIC | D3DPOOL_DEFAULT`, and logs the `CreateDevice` result (`d3d9ex_create_device`).
+     - `null`: no D3D9 adapter at all. A disconnected remote session has no display output; legacy `Direct3DCreate9` then lists 0 adapters (`GetDeviceCaps` returns `D3DERR_INVALIDCALL`), `Direct3DCreate9Ex` and `Direct3DCreate9On12` (also with a WARP D3D12 device) fail or list 0 adapters, while DXGI still lists the GPUs as render-only adapters. `Direct3DCreate9` then returns the null device of `null_d3d9.h`: one adapter, plausible caps and display modes, resources in system memory, `Present` paced to 60 Hz, nothing drawn. The game, its server and its missions run; `screenshot`, `frame_dissect` and `video_start` steps log `ok: false` with `error: no_display_adapter` instead of capturing.
+   - `SwapBuffers` results other than `GR_OK` are logged as `swap_result` events when they change; a positive result (`S_PRESENT_OCCLUDED`) is passed on as `GR_OK`.
 
 3. **In-Process Virtual Input Injection**:
    - Enabled automatically whenever a scenario contains input steps (or via `[probe] virtual_input = true`), without touching host OS cursor position or physical keyboard state, and working identically on unfocused windows or non-interactive desktops.
@@ -46,7 +50,12 @@
    - `npc_ship_created` also logs `ship_id`. With `[probe] trace_positions` set, a `positions` event lists the player ship and the ships named in `submit_directive` with their positions; with `trace_npc_comm` also set, it adds `npc_comm` with `muted` and `lines_left` of each `CContentNpcShip` announced by `npc_ship_created`.
    - Every traced event increments a counter under its event name; `mission_message` also counts under `mission_message.<type>`. The `wait_event` step waits on these counters.
 
-6. **Clean Exit & Profile Safety**:
+6. **Modal Dialogs**:
+   - A message box blocks the game thread until it is answered. The probe patches `MessageBoxA` / `MessageBoxW` in `freelancer.exe`, `Common.dll` and `dacom.dll` and `DialogBoxParamA` (low-machine warning, template `0x82`) in `freelancer.exe`, answers them itself and logs a `message_box` event with `caption`, `text`, `type` and `answer`.
+   - Answers: Yes for Yes/No boxes (the critical warning "continue without sound?", which DALib raises when DirectSound has no device, as in a disconnected session), Ignore for Abort/Retry/Ignore (asserts), Cancel for Retry/Cancel, OK otherwise; 1 (continue) for the low-machine warning. A fatal error box is answered with OK and the game exits with code 1.
+   - The runner lists the answered boxes when the game exits with a non-zero code or is killed, and on a hard timeout also the game's visible windows with their texts.
+
+7. **Clean Exit & Profile Safety**:
    - On completion (`action = quit`) or `max_seconds` timeout, `fl_probe.dll` clears virtual input state, finalizes any open video writer, and posts `WM_CLOSE` to the game window so `WinMain` tears down cleanly and returns `0`.
    - Any staged `.fl` save file under `<CSIDL_PERSONAL>/My Games/Freelancer/Accts/SinglePlayer/` uses a dedicated `fl_probe_*` filename and is removed in a `finally:` block, alongside restoring `PerfOptions.ini` and `AutoSave.fl`.
 
@@ -98,7 +107,7 @@ Supported `[probe]` settings:
 Supported `[step_N]` actions:
 - `wait`: waits until `min_scene_frames` total 3D frames have rendered, then waits for `seconds`, `frames` (`SwapBuffers` calls), and `scene_frames` within the step.
 - `fill_mode`: switches `mode` between `solid` and `wireframe`.
-- `screenshot`: captures the current back buffer to `path` (resolved relative to `--out-dir` or `[probe] out_dir`).
+- `screenshot`: captures the current back buffer to `path` (resolved relative to `--out-dir` or `[probe] out_dir`). With `optional = true` the step is skipped, not failed, when the session has no D3D9 display adapter (render device `null`); the summary lists it under `skipped_screenshots`. Without it, and for `frame_dissect` and `video_start`, the runner stops with a message that names the step and the missing display adapter.
 - `frame_dissect`: arms single-frame draw-call dissection on the next live 3D scene frame (`BeginScene` to `SwapBuffers`) and writes a complete bundle to `path` (or `--out-dir` / `[probe] out_dir` when omitted or `.`): `frame.json` (`schemaVersion: 1`, `kind: "fl-frame-capture"`), `final.png`, `stages/sNN.jpg` (full-resolution Q88 JPEG), `thumbs/dNNNN.jpg`, `masks/dNNNN.png`, and `assembly.mp4`. Supports optional `thumb_width` (`384`), `thumb_height` (`216`), `thumb_quality` (`60`), `assembly_video` (`true`/`false`), `video_width` (`960`), `video_height` (`540`), `video_fps` (`30`), and `video_bitrate` (`1000000`). Call stacks are captured via `CaptureStackBackTrace`, filtered to drop `RP9.dll` and `fl_probe.dll`, and resolved post-frame via DbgHelp against staged PDBs with repo-relative `src/...` paths.
 - `video_start`: starts MP4 recording to `path` (optional `width`, `height`, `fps`, `bitrate` overrides).
 - `video_stop`: finalizes and closes the active MP4 recording, logging frame count, duration, and file size.
@@ -126,7 +135,7 @@ guide_not_followed.fail_text_id = 0x44160000
 - The key is `<event>.<field>` or `<event>.<type>.<field>`. It selects the first log event with that `event` name and, when given, that `type` value, and compares its `field` with the value.
 - The fields `min_count` and `max_count` compare the number of matching events instead (at least / at most the value).
 - Values that parse as numbers (decimal or `0x` hex) compare as numbers; other values compare as case-insensitive text.
-- A run passes when every check holds and no `wait_event_timeout` was logged. The summary lists each check with the observed value (`expect`), the traced `guide_not_followed`, `mission_message` and `tether_object` events (`game_events`), `passed`, the staged binaries folder (`bin`) and a short SHA-256 of its `Content.dll`. The exit code is `0` for a pass and `1` otherwise.
+- A run passes when every check holds and no `wait_event_timeout` was logged. The summary lists each check with the observed value (`expect`), the traced `guide_not_followed`, `mission_message` and `tether_object` events (`game_events`), `passed`, the staged binaries folder (`bin`) and a short SHA-256 of its `Content.dll`, the render device (`render_device`), the answered message boxes (`message_boxes`) and the skipped optional screenshots (`skipped_screenshots`). The exit code is `0` for a pass and `1` otherwise.
 
 ### S3-02 Test Missions (`scenarios/s302_*.ini`)
 
@@ -140,6 +149,7 @@ guide_not_followed.fail_text_id = 0x44160000
   - The directive mutes King's comm for 10 s (`MuteNpcShip`), and a tether or lead event during the mute is dropped. The speed cap of 30 makes King leave the 600 m range after the mute ends.
 - The save faces west (`rotate = 0, 90, 0`), away from the guide destination. King's tether and lead call-back lines count down from 5 (`m_CommLinesLeft`); at 0 King's controller gets `GUIDE_NOT_FOLLOWED` and the mission fails with `DisplayMissionMessage(..., MISSION_MSG_FAILURE)`.
 - Each lead or tether status change plays a line and queues a 30 s timer that repeats it once. `NpcShipEventList::HandleMessage` sets the event's timer id to 0 after the repeat, which also drops the timer the repeat queued, so a status that does not change is reported twice. A tether or lead entry calls `NpcShipEventList::StartTimer`, which sets the count back to 5.
+- The screenshots of both variants are `optional`, so the event checks also run in a session without a display adapter.
 - Guide steps: screenshot at start, 37.5 s idle (King reports FOLLOW_FLAT twice and switches to following), full throttle west (FOLLOW_NEG, then GOTO_NEG and its 30 s repeat), `wait_event guide_not_followed` (150 s), `wait_event mission_message.failure` (20 s), screenshot of the failure, quit.
 - GotoVec steps: screenshot at start, 17 s idle, full throttle west (TETHER_EXIT_FAR, then its repeat), `wait_event tether_object` count 2 (60 s), 45 s wait, screenshot, quit. The count stops at 3, and no `GUIDE_NOT_FOLLOWED` follows.
 - Expected values: the Guide variant reports the float bits of 600.0 (`0x44160000`) for a build without the S3-02 change (`[expect.before]`) and `1`, shown as text `0x5462`, for a build with it (`[expect.after]`). The GotoVec variant expects exactly two `tether_object` and two `send_comm` events and no `guide_not_followed` or failure message, for any build.

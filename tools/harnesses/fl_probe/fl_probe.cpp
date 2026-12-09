@@ -35,6 +35,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "null_d3d9.h"
+
 #pragma comment(lib, "dbghelp.lib")
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -945,6 +947,13 @@ int g_StepSubPhase = 0;
 int g_StepStartMouseX = 0;
 int g_StepStartMouseY = 0;
 bool g_QuitPosted = false;
+
+// The session has no D3D9 display adapter and RP9.dll renders on nulld3d9 (null_d3d9.h):
+// the game runs, but there is no picture to capture.
+bool g_NullRenderDevice = false;
+constexpr const char* kNoDisplayAdapterDetail =
+    "this session has no D3D9 display adapter (for example a disconnected remote session); the "
+    "game runs on the probe's null render device and produces no picture";
 
 // ---------------------------------------------------------------------------
 // Generic PE IAT patching helper
@@ -1943,6 +1952,118 @@ void InstallVirtualInputHooks() {
         g_InputHooksInstalled = true;
         WriteLogLine("\"event\":\"virtual_input_hooks_installed\"");
     }
+}
+
+// ---------------------------------------------------------------------------
+// Modal dialog answers
+// ---------------------------------------------------------------------------
+//
+// A message box or the low-machine warning dialog blocks the game thread until someone clicks
+// it. In a disconnected session DirectSound has no device, and DALib's sound start-up calls the
+// client's critical warning ("continue without sound?", MB_YESNO). The probe answers every game
+// message box itself and logs a `message_box` event with caption, text and answer.
+
+using FnMessageBoxA = int(WINAPI*)(HWND, LPCSTR, LPCSTR, UINT);
+using FnMessageBoxW = int(WINAPI*)(HWND, LPCWSTR, LPCWSTR, UINT);
+using FnDialogBoxParamA = INT_PTR(WINAPI*)(HINSTANCE, LPCSTR, HWND, DLGPROC, LPARAM);
+
+FnMessageBoxA g_RealMessageBoxA = nullptr;
+FnMessageBoxW g_RealMessageBoxW = nullptr;
+FnDialogBoxParamA g_RealDialogBoxParamA = nullptr;
+
+// Template id of the client's low-machine warning (EngineInit.cpp); 1 continues the start-up.
+constexpr uintptr_t kLowMachineWarningDialog = 0x82;
+
+std::string WideToUtf8(const wchar_t* text) {
+    if (!text) {
+        return std::string();
+    }
+    const int len = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
+    if (len <= 1) {
+        return std::string();
+    }
+    std::string out(static_cast<size_t>(len - 1), '\0');
+    WideCharToMultiByte(CP_UTF8, 0, text, -1, &out[0], len, nullptr, nullptr);
+    return out;
+}
+
+// The button that keeps the game running: Yes, Ignore, OK; Cancel for Retry/Cancel.
+int AutoAnswerMessageBox(UINT type) {
+    switch (type & MB_TYPEMASK) {
+    case MB_YESNO:
+    case MB_YESNOCANCEL:
+        return IDYES;
+    case MB_ABORTRETRYIGNORE:
+        return IDIGNORE;
+    case MB_RETRYCANCEL:
+    case MB_CANCELTRYCONTINUE:
+        return IDCANCEL;
+    default:
+        return IDOK;
+    }
+}
+
+const char* MessageBoxAnswerName(int answer) {
+    switch (answer) {
+    case IDYES:
+        return "yes";
+    case IDIGNORE:
+        return "ignore";
+    case IDCANCEL:
+        return "cancel";
+    default:
+        return "ok";
+    }
+}
+
+int LogAndAnswerMessageBox(const std::string& caption, const std::string& text, UINT type) {
+    const int answer = AutoAnswerMessageBox(type);
+    std::string msg = "\"event\":\"message_box\",\"caption\":\"" + JsonEscape(caption) +
+                      "\",\"text\":\"" + JsonEscape(text) + "\",\"type\":" +
+                      std::to_string(type) + ",\"answer\":\"" + MessageBoxAnswerName(answer) + "\"";
+    WriteLogLine(msg);
+    return answer;
+}
+
+int WINAPI HookMessageBoxA(HWND owner, LPCSTR text, LPCSTR caption, UINT type) {
+    (void)owner;
+    return LogAndAnswerMessageBox(caption ? caption : "", text ? text : "", type);
+}
+
+int WINAPI HookMessageBoxW(HWND owner, LPCWSTR text, LPCWSTR caption, UINT type) {
+    (void)owner;
+    return LogAndAnswerMessageBox(WideToUtf8(caption), WideToUtf8(text), type);
+}
+
+INT_PTR WINAPI HookDialogBoxParamA(HINSTANCE instance, LPCSTR templateName, HWND owner,
+                                   DLGPROC dialogProc, LPARAM initParam) {
+    const uintptr_t templateId = reinterpret_cast<uintptr_t>(templateName);
+    if (IS_INTRESOURCE(templateName) && templateId == kLowMachineWarningDialog) {
+        std::string msg = "\"event\":\"message_box\",\"caption\":\"low machine warning\",\"text\":\"";
+        if (initParam) {
+            msg += JsonEscape(WideToUtf8(*reinterpret_cast<const wchar_t* const*>(initParam)));
+        }
+        msg += "\",\"type\":0,\"answer\":\"yes\"";
+        WriteLogLine(msg);
+        return 1;
+    }
+    return g_RealDialogBoxParamA
+               ? g_RealDialogBoxParamA(instance, templateName, owner, dialogProc, initParam)
+               : -1;
+}
+
+void InstallModalDialogHooks() {
+    const char* const modules[] = {nullptr, "Common.dll", "dacom.dll"};
+    for (const char* name : modules) {
+        HMODULE mod = GetModuleHandleA(name);
+        PatchModuleIat(mod, "USER32.dll", "MessageBoxA", reinterpret_cast<void*>(&HookMessageBoxA),
+                       reinterpret_cast<void**>(&g_RealMessageBoxA));
+        PatchModuleIat(mod, "USER32.dll", "MessageBoxW", reinterpret_cast<void*>(&HookMessageBoxW),
+                       reinterpret_cast<void**>(&g_RealMessageBoxW));
+    }
+    PatchModuleIat(GetModuleHandleA(nullptr), "USER32.dll", "DialogBoxParamA",
+                   reinterpret_cast<void*>(&HookDialogBoxParamA),
+                   reinterpret_cast<void**>(&g_RealDialogBoxParamA));
 }
 
 void EnsureWindowSubclassAndFocus(bool pumpFocus) {
@@ -4961,6 +5082,23 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
+        if (g_NullRenderDevice &&
+            (step.action == StepAction::Screenshot || step.action == StepAction::FrameDissect ||
+             step.action == StepAction::VideoStart)) {
+            const char* eventName = step.action == StepAction::Screenshot     ? "screenshot"
+                                    : step.action == StepAction::FrameDissect ? "frame_dissect"
+                                                                               : "video_start";
+            const std::string msg =
+                std::string("\"event\":\"") + eventName + "\",\"step\":" + std::to_string(step.order) +
+                ",\"path\":\"" + JsonEscape(ResolveOutputPath(step.path)) +
+                "\",\"ok\":false,\"error\":\"no_display_adapter\",\"detail\":\"" +
+                kNoDisplayAdapterDetail + "\",\"frame\":" + std::to_string(g_TotalFrames);
+            WriteLogLine(msg);
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
         if (step.action == StepAction::Screenshot) {
             const std::string resolved = ResolveOutputPath(step.path);
             const CaptureStats stats = CaptureScreenshot(pipeline, resolved);
@@ -5809,6 +5947,16 @@ Genresult __stdcall HookSwapBuffers(void* self) {
 
     const Genresult gr = g_OrigSwapBuffers(self);
     g_DrewPerspectiveThisFrame = false;
+    // Present results other than GR_OK (occluded, device lost) are logged when they change.
+    static Genresult lastSwapResult = kGrOk;
+    if (gr != lastSwapResult) {
+        lastSwapResult = gr;
+        char swapMsg[128];
+        std::snprintf(swapMsg, sizeof(swapMsg),
+                      "\"event\":\"swap_result\",\"frame\":%d,\"gr\":%ld,\"gr_hex\":\"0x%08lX\"",
+                      g_TotalFrames, gr, static_cast<unsigned long>(gr));
+        WriteLogLine(swapMsg);
+    }
     // RenderMgr tests `SwapBuffers() == 0` strictly; S_PRESENT_OCCLUDED (>0) is a
     // success code on non-interactive desktops and must not trigger device-loss reset.
     return (gr > 0) ? kGrOk : gr;
@@ -5974,8 +6122,8 @@ bool InstallPipelineVtableHooks(void* pipelineInstance) {
 }
 
 // ---------------------------------------------------------------------------
-// Optional D3D9Ex fallback for non-interactive desktops where legacy Direct3DCreate9
-// returns D3DERR_NOTAVAILABLE. On interactive desktops legacy D3D9 is untouched.
+// Render device selection: legacy D3D9, the D3D9Ex fallback for desktops where legacy D3D9
+// has no HAL device, or the null device of null_d3d9.h for sessions without a D3D9 adapter.
 // ---------------------------------------------------------------------------
 
 using FnDirect3DCreate9 = IDirect3D9*(WINAPI*)(UINT sdkVersion);
@@ -6044,6 +6192,17 @@ HRESULT __stdcall HookD3d9CreateDevice(IDirect3D9* self, UINT adapter, D3DDEVTYP
     if (SUCCEEDED(hr) && outDev && *outDev) {
         PatchDeviceVtableFor9Ex(*outDev);
     }
+    char msg[320];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"d3d9ex_create_device\",\"hr\":\"0x%08lX\",\"adapter\":%u,\"dev_type\":%d,"
+                  "\"behavior\":\"0x%08lX\",\"windowed\":%d,\"width\":%u,\"height\":%u,\"format\":%d,"
+                  "\"swap_effect\":%d",
+                  static_cast<unsigned long>(hr), adapter, static_cast<int>(devType),
+                  static_cast<unsigned long>(behaviorFlags), pp ? pp->Windowed : -1,
+                  pp ? pp->BackBufferWidth : 0u, pp ? pp->BackBufferHeight : 0u,
+                  pp ? static_cast<int>(pp->BackBufferFormat) : 0,
+                  pp ? static_cast<int>(pp->SwapEffect) : 0);
+    WriteLogLine(msg);
     return hr;
 }
 
@@ -6070,7 +6229,17 @@ IDirect3D9* WINAPI HookDirect3DCreate9(UINT sdkVersion) {
     return base;
 }
 
-void MaybeEnableD3d9ExFallback() {
+IDirect3D9* WINAPI HookDirect3DCreate9Null(UINT /*sdkVersion*/) {
+    return new nulld3d9::NullDirect3D9();
+}
+
+// Picks what RP9.dll's Direct3DCreate9 returns, before RP9.dll calls it:
+// - "d3d9": legacy Direct3DCreate9 has a HAL adapter (an interactive desktop); left untouched.
+// - "d3d9ex": legacy D3D9 reports no HAL device but Direct3DCreate9Ex has an adapter;
+//   Direct3DCreate9 returns the D3D9Ex object (HookDirect3DCreate9).
+// - "null": no D3D9 adapter at all (a disconnected session has no display output, so both
+//   report none); Direct3DCreate9 returns nulld3d9::NullDirect3D9 and nothing is drawn.
+void SelectRenderDevice() {
     static bool checked = false;
     if (checked) {
         return;
@@ -6087,26 +6256,50 @@ void MaybeEnableD3d9ExFallback() {
     auto pfnCreate9 = reinterpret_cast<FnDirect3DCreate9>(GetProcAddress(d3d9, "Direct3DCreate9"));
     auto pfnCreate9Ex =
         reinterpret_cast<FnDirect3DCreate9Ex>(GetProcAddress(d3d9, "Direct3DCreate9Ex"));
-    if (!pfnCreate9 || !pfnCreate9Ex) {
+    if (!pfnCreate9) {
         return;
     }
-    IDirect3D9* probe = pfnCreate9(D3D_SDK_VERSION);
-    bool legacyOk = false;
-    if (probe) {
+    IDirect3D9* legacy = pfnCreate9(D3D_SDK_VERSION);
+    UINT legacyAdapters = 0;
+    HRESULT capsHr = E_FAIL;
+    if (legacy) {
+        legacyAdapters = legacy->GetAdapterCount();
         D3DCAPS9 caps = {};
-        if (SUCCEEDED(probe->GetDeviceCaps(0, D3DDEVTYPE_HAL, &caps))) {
-            legacyOk = true;
+        capsHr = legacy->GetDeviceCaps(0, D3DDEVTYPE_HAL, &caps);
+        legacy->Release();
+    }
+
+    HRESULT exHr = E_NOTIMPL;
+    UINT exAdapters = 0;
+    const char* mode = "d3d9";
+    if (FAILED(capsHr)) {
+        IDirect3D9Ex* ex = nullptr;
+        if (pfnCreate9Ex) {
+            exHr = pfnCreate9Ex(D3D_SDK_VERSION, &ex);
         }
-        probe->Release();
+        if (SUCCEEDED(exHr) && ex) {
+            exAdapters = ex->GetAdapterCount();
+            ex->Release();
+        }
+        if (exAdapters > 0) {
+            g_PfnDirect3DCreate9Ex = pfnCreate9Ex;
+            mode = PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9",
+                                  reinterpret_cast<void*>(&HookDirect3DCreate9))
+                       ? "d3d9ex"
+                       : "d3d9";
+        } else if (PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9",
+                                  reinterpret_cast<void*>(&HookDirect3DCreate9Null))) {
+            g_NullRenderDevice = true;
+            mode = "null";
+        }
     }
-    if (legacyOk) {
-        return;
-    }
-    g_PfnDirect3DCreate9Ex = pfnCreate9Ex;
-    if (PatchModuleIat(rp9, "d3d9.dll", "Direct3DCreate9",
-                       reinterpret_cast<void*>(&HookDirect3DCreate9))) {
-        WriteLogLine("\"event\":\"d3d9ex_fallback_enabled\",\"reason\":\"legacy_d3d9_not_available\"");
-    }
+    char msg[320];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"render_device\",\"mode\":\"%s\",\"legacy_adapters\":%u,"
+                  "\"legacy_caps_hr\":\"0x%08lX\",\"d3d9ex_hr\":\"0x%08lX\",\"d3d9ex_adapters\":%u",
+                  mode, legacyAdapters, static_cast<unsigned long>(capsHr),
+                  static_cast<unsigned long>(exHr), exAdapters);
+    WriteLogLine(msg);
 }
 
 // ---------------------------------------------------------------------------
@@ -6143,7 +6336,7 @@ public:
             }
             return kGrInterfaceUnsupported;
         }
-        MaybeEnableD3d9ExFallback();
+        SelectRenderDevice();
         const Genresult gr = g_OrigDirectX9Factory->CreateInstance(desc, instance);
         if (gr == kGrOk && instance && *instance) {
             InstallPipelineVtableHooks(*instance);
@@ -6208,6 +6401,7 @@ void InitializeProbe() {
         return;
     }
 
+    InstallModalDialogHooks();
     InstallVirtualInputHooks();
     PatchLoaderModules();
 
