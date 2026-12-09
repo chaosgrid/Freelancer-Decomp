@@ -12,11 +12,11 @@ CAreYouSureDlg::CAreYouSureDlg(CWnd* parent)
 {
 }
 
+// Retail: 0x004027c0
 void CAreYouSureDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);
 }
 
-// .rdata:0041c094: no entries.
 BEGIN_MESSAGE_MAP(CAreYouSureDlg, CDialog)
 END_MESSAGE_MAP()

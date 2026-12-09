@@ -19,10 +19,9 @@ unsigned int g_ServerVersion = 0;
 // Helpers local to this file.
 namespace
 {
-    // .data:00425420 -> .data:00425424 "SrvLocal-"
     const char* g_LocalServerPrefix = "SrvLocal-";
 
-    // .data:00425fd8 -- an empty wide string the ctor assigns to ServerName / ServerDescription.
+    // An empty wide string the ctor assigns to ServerName / ServerDescription.
     const wchar_t g_EmptyWide[1] = { 0 };
 } // namespace
 
@@ -127,8 +126,9 @@ bool ServerControl::SetINIPath(const char* path)
 	return true;
 }
 
-// A 0x104-character path passes the length test, so retail's copy writes its
-// terminator into StartupParams.IniPath[0]; the copy goes through the struct base to keep that.
+// A 0x104-character path passes the length test, so the copy writes its terminator into
+// StartupParams.INIPath[0], as in the original; the copy goes through the struct base to keep
+// that.
 // Retail: 0x00401a20
 bool ServerControl::SetClientModulePath(const char* modulePath)
 {
@@ -247,7 +247,7 @@ bool ServerControl::SetConsoleTrimLines(unsigned int value)
 	return false;
 }
 
-// x87 compares: a NaN Rate passes both range tests.
+// x87 compares: a NaN rate passes both range tests.
 // Retail: 0x00401f70
 bool ServerControl::SetUpdateRate(float rate)
 {

@@ -23,8 +23,8 @@ namespace
 	// The banner's text colour.
 	const COLORREF BANNER_TEXT_COLOR = 0xe0c387;
 
-	// Inlined twice in retail (ScrollMarquee and Refresh): puts Text into the banner, then invalidates the banner's rectangle in the form and the banner
-	// itself and updates both.
+	// Puts text into the banner, then invalidates the banner's rectangle in the form and the
+	// banner itself and updates both. ScrollMarquee and Refresh both use it.
 	void ShowBannerText(CWnd* form, CRichEditCtrl& banner, const wchar_t* text)
 	{
 		SetRichEditText(banner.m_hWnd, text);
@@ -38,15 +38,16 @@ namespace
 	}
 } // namespace
 
-// IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because retail's runtime class
-// name is "FLSummaryForm" (no C): CRuntimeClass .rdata:0041d69c, name .data:00425944, schema
-// 0xFFFF, CreateObject .text:0040e8b0, _GetBaseClass .text:0040e910.
+// IMPLEMENT_DYNCREATE(CFLSummaryForm, CFormView) spelled out, because the original runtime
+// class name is "FLSummaryForm" (no C).
+// Retail: 0x0040e8b0
 CObject* PASCAL CFLSummaryForm::CreateObject()
 {
 	return new CFLSummaryForm;
 }
 
 #ifdef _AFXDLL
+// Retail: 0x0040e910
 CRuntimeClass* PASCAL CFLSummaryForm::_GetBaseClass()
 {
 	return RUNTIME_CLASS(CFormView);
@@ -62,15 +63,15 @@ CRuntimeClass* CFLSummaryForm::GetRuntimeClass() const
 }
 #endif
 
-// .rdata:0041d700 (entries .rdata:0041d6b8).
 BEGIN_MESSAGE_MAP(CFLSummaryForm, CFormView)
 	ON_WM_TIMER()
 	ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-// .text:0040e930. Retail leaves m_ShownStats, m_Initialized and the two resource handles
-// unwritten until OnInitialUpdate; the port clears m_Initialized here so the timer and OnUpdate
-// paths never read an indeterminate bool.
+// The original leaves m_ShownStats, m_Initialized and the two resource handles unwritten until
+// OnInitialUpdate; here m_Initialized starts false so the timer and OnUpdate paths never read
+// an indeterminate bool.
+// Retail: 0x0040e930
 CFLSummaryForm::CFLSummaryForm()
 	: CFormView(IDD)
 {

@@ -7,8 +7,6 @@
 
 class CAccount;
 
-// Retail: ctor .text:00415af0, dtor 00415b80, vtable .rdata:0041e4f0, message map 0041e4e8
-// (empty).
 class CSetPasswordDlg : public CDialog
 {
 public:
@@ -22,8 +20,8 @@ public:
 	explicit CSetPasswordDlg(CWnd* parent = nullptr);
 
 private:
-	CRichEditCtrl m_PasswordEdit; // +0x60, control 1038
-	CAccount* m_Account;          // +0xa0, set by the creator before DoModal
+	CRichEditCtrl m_PasswordEdit; // CONTROL_PASSWORD
+	CAccount* m_Account;          // set by the creator before DoModal
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

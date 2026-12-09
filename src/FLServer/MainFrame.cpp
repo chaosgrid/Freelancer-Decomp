@@ -4,7 +4,7 @@
 //
 // The class is declared in MainFrame.h.
 //
-// Retail: FLServer.exe, class CMainFrame. The switch and its reader are port-only.
+// Retail: FLServer.exe, class CMainFrame. The original has no such switch or reader.
 
 #include "StdAfx.h"
 
@@ -13,7 +13,7 @@
 #include "ServerControl.h"
 
 #include "RemoteClient/RemoteClient.h"
-#include "Common/INIReader.h"         // INI_Reader
+#include "Common/INIReader.h"
 #include "DACOM/DACOM.h"
 
 #include <mmsystem.h>
@@ -24,17 +24,17 @@
 // Helpers local to this file.
 namespace
 {
-	// .data:00425978 — the status bar panes: the stretching message pane and the uptime pane
-	// (0xe707, string 59143 "Time: 00:00:00" in ServerResources.dll).
+	// The status bar panes: the stretching message pane and the uptime pane (0xe707, string
+	// 59143 "Time: 00:00:00" in ServerResources.dll).
 	const UINT INDICATOR_UPTIME = 0xe707;
 	const UINT g_StatusIndicators[] = { ID_SEPARATOR, INDICATOR_UPTIME };
 
-	// Port-only: the panes of the five update handlers retail compiles but never connects
-	// (OnUpdateTraffic 004121a0 .. OnUpdatePacketsIn 00412430). Their indicator ids are the ids
-	// of ServerResources.dll's strings beside the uptime pane's, each the placeholder of one
-	// handler's text (MFC sizes a pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00
-	// kbo", 0xe708 "Connects: 00", 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn:
-	// 00000". Retail's code names none of these ids; the panes follow the order of the ids.
+	// The panes of the five update handlers the original compiles but never connects; the
+	// original has no such panes. Their indicator ids are the ids of ServerResources.dll's
+	// strings beside the uptime pane's, each the placeholder of one handler's text (MFC sizes a
+	// pane by its id's string): 0xe706 "0000000.00 kbi, 0000000.00 kbo", 0xe708 "Connects: 00",
+	// 0xe709 "0000  bp/s", 0xe70a "PktOut: 00000", 0xe70b "PktIn: 00000". The original code names
+	// none of these ids; the panes follow the order of the ids.
 	const UINT INDICATOR_TRAFFIC = 0xe706;
 	const UINT INDICATOR_CONNECTS = 0xe708;
 	const UINT INDICATOR_THROUGHPUT = 0xe709;
@@ -43,12 +43,13 @@ namespace
 	const UINT g_TrafficStatusIndicators[] = { ID_SEPARATOR, INDICATOR_TRAFFIC, INDICATOR_UPTIME,
 		INDICATOR_CONNECTS, INDICATOR_THROUGHPUT, INDICATOR_PACKETS_OUT, INDICATOR_PACKETS_IN };
 
-	// Port-only: [Developer] server_traffic_panes of freelancer.ini, read by OnCreate.
+	// [Developer] server_traffic_panes of freelancer.ini, read by OnCreate. The original has no
+	// such switch.
 	bool g_TrafficPanes = false;
 
 	// The freelancer.ini beside the program, the file InitInstance later reads through
 	// ServerControl::SetINIPath; the frame is created before that. Read into memory and
-	// parsed with INI_Reader::open_memory, as Content.dll reads its [Developer] key.
+	// parsed with INIReader::OpenMemory, as Content.dll reads its [Developer] key.
 	bool ReadServerTrafficPanesSwitch()
 	{
 		char modulePath[MAX_PATH];
@@ -75,7 +76,7 @@ namespace
 			bytesRead == bytes;
 		CloseHandle(file);
 
-		// open_memory keeps its own copy of the text.
+		// OpenMemory keeps its own copy of the text.
 		INIReader reader;
 		bool open = read && reader.OpenMemory(buffer, bytes);
 		free(buffer);
@@ -101,14 +102,13 @@ namespace
 		return on;
 	}
 
-	// .data:00427d98 / .data:00428528 — RemoteClient's per-client counters at the last and the
-	// previous 1 s sample (16 records of 0x78 bytes each); OnTimer zeroes both once, guarded by
-	// .data:00428cb0.
+	// RemoteClient's per-client counters at the last and the previous 1 s sample (16 records
+	// each); OnTimer zeroes both once, guarded by g_ClientStatsCleared.
 	ClientStats g_ClientStats[0x10];
 	ClientStats g_PrevClientStats[0x10];
 	bool g_ClientStatsCleared = false;
 
-	// .rdata:0041dea8 (1/1024: bytes to KB) and .rdata:0041deb0 (0.001: bits to kbit).
+	// 1/1024 (bytes to KB) and 0.001 (bits to kbit).
 	const double BYTES_TO_KB = 0.0009765625;
 	const double BITS_TO_KBIT = 0.001;
 
@@ -122,14 +122,14 @@ namespace
 
 IMPLEMENT_DYNCREATE(CMainFrame, CFrameWnd)
 
-// .rdata:0041dda0 (entries .rdata:0041dd28).
 BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_WM_CREATE()
 	ON_WM_TIMER()
 	ON_WM_CLOSE()
 	ON_UPDATE_COMMAND_UI(INDICATOR_UPTIME, &CMainFrame::OnUpdateUptime)
-	// Port-only: the five traffic panes. Only those panes ask for these ids, and they exist
-	// only with server_traffic_panes on, so without it the entries are never reached.
+	// The five traffic panes, which the original does not have. Only those panes ask for these
+	// ids, and they exist only with server_traffic_panes on, so without it the entries are
+	// never reached.
 	ON_UPDATE_COMMAND_UI(INDICATOR_TRAFFIC, &CMainFrame::OnUpdateTraffic)
 	ON_UPDATE_COMMAND_UI(INDICATOR_CONNECTS, &CMainFrame::OnUpdateConnects)
 	ON_UPDATE_COMMAND_UI(INDICATOR_THROUGHPUT, &CMainFrame::OnUpdateThroughput)
@@ -137,7 +137,7 @@ BEGIN_MESSAGE_MAP(CMainFrame, CFrameWnd)
 	ON_UPDATE_COMMAND_UI(INDICATOR_PACKETS_IN, &CMainFrame::OnUpdatePacketsIn)
 END_MESSAGE_MAP()
 
-// .text:00411f40
+// Retail: 0x00411f40
 CMainFrame::CMainFrame()
 {
 	m_TotalBytes = 0;
@@ -184,7 +184,8 @@ int CMainFrame::OnCreate(LPCREATESTRUCT createStruct)
 	{
 		return -1;
 	}
-	// Port-only: with [Developer] server_traffic_panes the five traffic panes as well.
+	// With [Developer] server_traffic_panes the five traffic panes as well; the original has
+	// only the two.
 	g_TrafficPanes = ReadServerTrafficPanesSwitch();
 	const UINT* indicators = g_TrafficPanes ? g_TrafficStatusIndicators : g_StatusIndicators;
 	int indicatorCount = g_TrafficPanes ? (int)(sizeof(g_TrafficStatusIndicators) / sizeof(UINT)) : 2;
@@ -327,7 +328,7 @@ void CMainFrame::OnTimer(UINT_PTR idEvent)
 
 		if (m_BandwidthLog != NULL)
 		{
-			// Retail's _timeb has a 32-bit time field (VC6 MSVCRT ftime).
+			// The time field is 32-bit, as in the original.
 			struct __timeb32 now;
 			_ftime32(&now);
 			fprintf(m_BandwidthLog, "%d.%04d, %d", (int)now.time, (int)now.millitm, m_ClientCount);
@@ -414,7 +415,8 @@ void CMainFrame::CloseBandwidthLog()
 	}
 }
 
-// Port-only: the notice of the [Developer] switch server_traffic_panes. OnCreate reads the
+// The notice of the [Developer] switch server_traffic_panes, which the original does not
+// have. OnCreate reads the
 // switch before the console view can keep text (the new document empties the view), so
 // InitInstance calls this once the frame and its document are set up.
 void WriteServerTrafficPanesNotice()

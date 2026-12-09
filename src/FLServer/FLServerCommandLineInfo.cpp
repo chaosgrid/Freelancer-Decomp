@@ -20,7 +20,7 @@ namespace
 	// ServerLogf code of every message ParseParam writes.
 	const ErrorCode COMMAND_LINE_LOG_CODE = { 0x100052 };
 
-	// Logs string resource Id formatted with one argument (CString destroyed after the log).
+	// Logs string resource id formatted with one argument (CString destroyed after the log).
 	template <typename ArgType>
 	void LogCommandLineError(UINT id, ArgType arg)
 	{
@@ -117,7 +117,7 @@ void CFLServerCommandLineInfo::ParseParam(const TCHAR* param, BOOL flag, BOOL la
 	case 'H':
 	case 'h':
 	{
-		// Rate is left unset when sscanf matches nothing, as in retail.
+		// rate is left unset when sscanf matches nothing, as in the original.
 		float rate;
 		sscanf(param + 1, "%f", &rate);
 		if (!control.SetUpdateRate(rate))

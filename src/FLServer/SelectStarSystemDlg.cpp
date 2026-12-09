@@ -18,7 +18,7 @@ namespace
 	const int SYSTEM_LIST_ID = 1040;
 } // namespace
 
-// .text:004061e0 (static initializer: ctor with a null parent, then atexit(00406200)).
+// Constructed at startup with a null parent.
 CSelectStarSystemDlg g_SelectStarSystemDlg;
 
 // Retail: 0x00406260
@@ -33,13 +33,13 @@ void CSelectStarSystemDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, SYSTEM_LIST_ID, m_SystemList);
 }
 
-// Message map .rdata:0041c4e8.
 BEGIN_MESSAGE_MAP(CSelectStarSystemDlg, CDialog)
 	ON_LBN_DBLCLK(SYSTEM_LIST_ID, &CSelectStarSystemDlg::OnDblClkSystemList)
 	ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
-// .text:00406450 — a double click is the virtual OnOK.
+// A double click is the virtual OnOK.
+// Retail: 0x00406450
 void CSelectStarSystemDlg::OnDblClkSystemList()
 {
 	OnOK();

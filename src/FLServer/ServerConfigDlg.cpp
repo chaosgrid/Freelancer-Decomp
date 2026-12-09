@@ -15,7 +15,7 @@
 #include "FLServerApp.h"
 #include "RichEditText.h"
 #include "Port/MsvcrtCompat.h"
-#include "Server/PlayerDB.h"    // Players
+#include "Server/PlayerDB.h"
 
 // Types and helpers local to this file.
 namespace
@@ -52,11 +52,11 @@ namespace
 CServerConfigDlg::CServerConfigDlg(CWnd* parent)
 	: CDialog(IDD, parent)
 {
-	// Retail's inline ctor (.text:0040bd6c) leaves the control pointers unset; OnInitDialog
-	// assigns them before anything reads them.
+	// As in the original, the control pointers stay unset; OnInitDialog assigns them before
+	// anything reads them.
 }
 
-// Empty (shared, ICF-folded).
+// Binds no controls; the original body is empty.
 // Retail: 0x00407040
 void CServerConfigDlg::DoDataExchange(CDataExchange* dx)
 {
@@ -127,8 +127,8 @@ BOOL CServerConfigDlg::OnInitDialog()
 	}
 
 	// Command-line /C switch: with a saved configuration,
-	// accept it without showing the dialog. Retail tests the (already closed) FILE pointer for
-	// non-null.
+	// accept it without showing the dialog. As in the original, the test is on the (already
+	// closed) FILE pointer.
 	if (g_App->GetServerControl().AutoAcceptConfig && file != nullptr)
 	{
 		OnOK();
@@ -169,10 +169,10 @@ void CServerConfigDlg::OnOK()
 	control.SetMaxPlayers(config.MaxPlayers);
 	control.SetServerDescription(config.Description);
 	control.SetServerName(config.ServerName);
-	control.SetAllowNewPlayers(config.AllowNewPlayers);    // SStartupInfo byte
+	control.SetAllowNewPlayers(config.AllowNewPlayers);    // StartupInfo byte
 	control.ListServerReporting = config.InternetAccessible;
 	control.ServerPassword.assign(config.Password, wcslen(config.Password));
-	control.SetAllowPvp(config.AllowPvp);                  // SStartupInfo byte
+	control.SetAllowPvp(config.AllowPvp);                  // StartupInfo byte
 
 	g_Players.BuildLocalUserDir();
 	char path[0x400] = "";

@@ -10,9 +10,9 @@
 
 #include <sdkddkver.h>
 
-#include <afxwin.h>     // MFC core and standard components
-#include <afxext.h>     // MFC extensions (CStatusBar, CToolBar)
-#include <afxole.h>     // MFC OLE (COleDocument / COleClientItem used by the rich-edit doc/view)
-#include <afxrich.h>    // CRichEditDoc / CRichEditView / CRichEditCntrItem
-#include <afxcmn.h>     // common controls (list controls in the dialogs)
+#include <afxwin.h>
+#include <afxext.h>
+#include <afxole.h>
+#include <afxrich.h>
+#include <afxcmn.h>
 #include <afxdlgs.h>

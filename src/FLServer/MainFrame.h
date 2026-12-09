@@ -2,14 +2,12 @@
 // the [Developer] switch server_traffic_panes), a 1 s timer that samples RemoteClient's
 // per-client traffic counters, and the optional bandwidth CSV log.
 //
-// Retail: FLServer.exe, class CMainFrame. The switch is port-only.
+// Retail: FLServer.exe, class CMainFrame. The original has no such switch.
 
 #pragma once
 
 #include <stdio.h>
 
-// Retail: CreateObject .text:00411ea0, ctor 00411f40, vtable .rdata:0041dda8, CRuntimeClass
-// .rdata:0041dd0c, message map .rdata:0041dda0. The bandwidth log is at +0x20c.
 class CMainFrame : public CFrameWnd
 {
 protected:
@@ -30,7 +28,7 @@ public:
 	void CloseBandwidthLog();
 
 	// CCmdUI handlers with no message-map entry and no caller in retail (strings 0xf028..0xf02c).
-	// The port connects them to its traffic panes when [Developer] server_traffic_panes is on.
+	// Here they drive the traffic panes when [Developer] server_traffic_panes is on.
 	void OnUpdateTraffic(CCmdUI* cmdUI);
 	void OnUpdateConnects(CCmdUI* cmdUI);
 	void OnUpdateThroughput(CCmdUI* cmdUI);
@@ -46,23 +44,23 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CTime m_StartTime;                 // +0xc0: CTime::GetCurrentTime() in the ctor
+	CTime m_StartTime;                 // CTime::GetCurrentTime() in the ctor
 	CStatusBar m_StatusBar;
-	CToolBar m_ToolBar;                // +0x144 (never created)
+	CToolBar m_ToolBar;                // never created
 	// Traffic summed over every client at the last 1 s sample (OnTimer).
-	unsigned int m_TotalBytes;         // +0x1e4 sent + received
+	unsigned int m_TotalBytes;         // sent + received
 	unsigned int m_BytesReceived;
 	unsigned int m_BytesSent;
-	unsigned int m_PrevTotalBytes;     // +0x1f0 m_TotalBytes of the previous sample
-	unsigned int m_ThroughputBits;     // +0x1f4 bits per second between the last two samples
+	unsigned int m_PrevTotalBytes;     // m_TotalBytes of the previous sample
+	unsigned int m_ThroughputBits;     // bits per second between the last two samples
 	unsigned int m_PacketsSent;
 	unsigned int m_PacketsReceived;
-	unsigned int m_PrevSampleTime;     // +0x200 timeGetTime of the previous sample
-	unsigned int m_SampleTime;         // +0x204 timeGetTime of the last sample
-	int m_ClientCount;                 // +0x208 GetNumClients at the last sample
+	unsigned int m_PrevSampleTime;     // timeGetTime of the previous sample
+	unsigned int m_SampleTime;         // timeGetTime of the last sample
+	int m_ClientCount;                 // GetNumClients at the last sample
 	FILE* m_BandwidthLog;
 };
 
-// Port-only: writes the notice of [Developer] server_traffic_panes to the server's log when the
-// frame found the switch on; called by CFLServerApp::InitInstance.
+// Writes the notice of [Developer] server_traffic_panes to the server's log when the frame
+// found the switch on; called by CFLServerApp::InitInstance. The original has no such notice.
 void WriteServerTrafficPanesNotice();

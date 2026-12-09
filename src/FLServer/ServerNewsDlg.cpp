@@ -31,12 +31,10 @@ void CServerNewsDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_NEWS, m_NewsEdit);
 }
 
-// No entries.
-// Retail: 0x0041e078
 BEGIN_MESSAGE_MAP(CServerNewsDlg, CDialog)
 END_MESSAGE_MAP()
 
-// .text:00413730
+// Retail: 0x00413730
 BOOL CServerNewsDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();

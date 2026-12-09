@@ -10,7 +10,7 @@
 #include "ChoosePlayerDlg.h"
 #include "ChatAccountDlg.h"
 #include "FLServerApp.h"
-#include "Server/PlayerDB.h"   // Players, CAccount, CaseInsensitiveWString
+#include "Server/PlayerDB.h"
 
 // Constants local to this file.
 namespace
@@ -19,7 +19,7 @@ namespace
 	const int PLAYER_LIST_ID = 1057;
 } // namespace
 
-// .text:004037d0 (static initializer: ctor with a null parent, then atexit(004037f0)).
+// Constructed at startup with a null parent.
 CChoosePlayerDlg g_ChoosePlayerDlg;
 
 // Retail: 0x00403850
@@ -34,20 +34,20 @@ void CChoosePlayerDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, PLAYER_LIST_ID, m_PlayerList);
 }
 
-// Message map .rdata:0041c1a0.
 BEGIN_MESSAGE_MAP(CChoosePlayerDlg, CDialog)
 	ON_LBN_DBLCLK(PLAYER_LIST_ID, &CChoosePlayerDlg::OnDblClkPlayerList)
 	ON_WM_MEASUREITEM()
 END_MESSAGE_MAP()
 
-// .text:00403930 — a double click is the virtual OnOK.
+// A double click is the virtual OnOK.
+// Retail: 0x00403930
 void CChoosePlayerDlg::OnDblClkPlayerList()
 {
 	OnOK();
 }
 
 // Under the server lock, adds the active character name of every player
-// session 1..maxPlayers (retail reads Players+0x4 on every iteration) to the list.
+// session 1..maxPlayers (the maximum is read again on every iteration) to the list.
 // Retail: 0x00403940
 BOOL CChoosePlayerDlg::OnInitDialog()
 {

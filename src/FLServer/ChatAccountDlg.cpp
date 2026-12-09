@@ -1,5 +1,5 @@
 // Implementation of the "Chat With Account" dialog: sends typed text to one account's client
-// and shows that account's private chat, received through Server.dll's g_pPrivateChatHook.
+// and shows that account's private chat, received through Server.dll's g_PrivateChatHook.
 //
 // The class is declared in ChatAccountDlg.h.
 //
@@ -11,33 +11,31 @@
 #include "RichEditText.h"
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
-#include "Server/IServerImpl.h" // Server, g_pPrivateChatHook
+#include "Server/IServerImpl.h"
 
 #include <map>
 
 // Helpers local to this file.
 namespace
 {
-	// .data:0042957c — the open account chat windows by account name. Built by the CRT
-	// initializer .text:00413eb0, destroyed by its atexit thunk 00413ee0.
+	// The open account chat windows by account name.
 	std::map<CaseInsensitiveWString, CChatAccountDlg*> g_ChatAccountDialogs;
 
-	// .data:00428d70 — the encoded outgoing message (0x800 bytes).
+	// The encoded outgoing message.
 	char g_ChatAccountBuffer[0x800];
 
-	// .data:00428d68 — the shared chat-id header's "console" id: word 0 and byte 2 set to 0 by
-	// the CRT initializer .text:00413e00, byte 3 left at its .data zero. The sender of every
-	// message this dialog submits.
+	// The shared chat-id header's "console" id, all zero: the sender of every message this
+	// dialog submits.
 	const ChatID CHAT_ID_CONSOLE(0x00000000);
 
-	// Style id of the outgoing message's StyleNode (.text:004142e1).
+	// Style id of the outgoing message's CStyleNode.
 	const unsigned short CHAT_ACCOUNT_STYLE_ID = 0x8283;
 	// EM_EXLIMITTEXT limit of the input box and EM_GETTEXTEX byte count of the send path.
 	const int INPUT_LIMIT_CHARS = 0x200;
 	const int INPUT_TEXT_BYTES = 0x800;
 } // namespace
 
-// AccountName empty; three CRichEditCtrl members.
+// m_AccountName starts empty; three CRichEditCtrl members.
 // Retail: 0x00413fd0
 CChatAccountDlg::CChatAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
@@ -59,13 +57,12 @@ void CChatAccountDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_TITLE, m_TitleEdit);
 }
 
-// Message map .rdata:0041e290.
 BEGIN_MESSAGE_MAP(CChatAccountDlg, CDialog)
-	ON_NOTIFY(EN_MSGFILTER, CONTROL_INPUT, &CChatAccountDlg::OnMsgFilterInput) // 00414260
-	ON_BN_CLICKED(CONTROL_CLOSE, &CChatAccountDlg::OnCloseButton)             // 00414690
+	ON_NOTIFY(EN_MSGFILTER, CONTROL_INPUT, &CChatAccountDlg::OnMsgFilterInput)
+	ON_BN_CLICKED(CONTROL_CLOSE, &CChatAccountDlg::OnCloseButton)
 END_MESSAGE_MAP()
 
-// .text:004141e0
+// Retail: 0x004141e0
 CChatAccountDlg* CChatAccountDlg::FindByName(CaseInsensitiveWString& name)
 {
 	std::map<CaseInsensitiveWString, CChatAccountDlg*>::iterator it =
@@ -105,7 +102,7 @@ void CChatAccountDlg::OnCancel()
 	delete this;
 }
 
-// Calls OnCancel through the vtable.
+// Calls the virtual OnCancel.
 // Retail: 0x00414690
 void CChatAccountDlg::OnCloseButton()
 {
@@ -113,10 +110,10 @@ void CChatAccountDlg::OnCloseButton()
 }
 
 // EN_MSGFILTER of the input box. On VK_RETURN (MSGFILTER::wParam; the message
-// itself is not tested) with a non-empty input, the text goes out as StyleNode(0x8283) +
-// TextNode in the binary rich-text format, from the console id to the account's client id
-// (0 when the account is not found), system -1. Either way the input is cleared and the
-// key is eaten (*Result = 1); any other key passes (*Result = 0).
+// itself is not tested) with a non-empty input, the text goes out as a CStyleNode with
+// CHAT_ACCOUNT_STYLE_ID and a CTextNode in the binary rich-text format, from the console id to
+// the account's client id (0 when the account is not found), system -1. Either way the input
+// is cleared and the key is eaten (*result = 1); any other key passes (*result = 0).
 // Retail: 0x00414260
 void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 {
@@ -141,8 +138,8 @@ void CChatAccountDlg::OnMsgFilterInput(NMHDR* header, LRESULT* result)
 			if (writer.WriteBuffer(rdl, g_ChatAccountBuffer, sizeof(g_ChatAccountBuffer), size))
 			{
 				CAccount* account = g_Players.FindAccountFromName(m_AccountName);
-				// Retail builds the target id from the low word of ClientID (+0x34) and
-				// zeroes bytes 2 and 3.
+				// The target id is the low word of the account's ClientID with bytes 2
+				// and 3 zero, as in the original.
 				const ChatID target(account != nullptr ? (unsigned short)account->ClientID : 0u);
 				g_Server.SubmitChat(CHAT_ID_CONSOLE, size, g_ChatAccountBuffer, target, -1);
 			}

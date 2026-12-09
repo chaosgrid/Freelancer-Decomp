@@ -12,11 +12,11 @@ CErrorDlg::CErrorDlg(CWnd* parent)
 {
 }
 
+// Retail: 0x00401330
 void CErrorDlg::DoDataExchange(CDataExchange* dx)
 {
 	CDialog::DoDataExchange(dx);
 }
 
-// .rdata:0041bc68: no entries.
 BEGIN_MESSAGE_MAP(CErrorDlg, CDialog)
 END_MESSAGE_MAP()

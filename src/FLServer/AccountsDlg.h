@@ -12,8 +12,6 @@
 
 class CAccount;
 
-// Retail: ctor .text:00412aa0, dtor 0040d150, vtable .rdata:0041df90, message map 0041df88
-// (entries 0041dec8).
 class CAccountsDlg : public CDialog
 {
 public:
@@ -49,10 +47,10 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CButton m_DeleteAccountButton;   // +0x60,  control 3
-	CButton Field_0xa0;            // +0xa0,  never DDX-bound or read in retail
-	CButton m_DeleteCharacterButton; // +0xe0,  control 2
-	CStatic m_BannedLabel;           // +0x120, control 1045
-	CButton m_EditAccountButton;     // +0x160, control 1029
-	CFLListBox m_AccountList;        // +0x1a0, control 1040
+	CButton m_DeleteAccountButton;   // CONTROL_DELETE_ACCOUNT
+	CButton Field_0xa0;            // never bound to a control or read
+	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
+	CStatic m_BannedLabel;           // CONTROL_BANNED_LABEL
+	CButton m_EditAccountButton;     // CONTROL_EDIT_ACCOUNT
+	CFLListBox m_AccountList;        // CONTROL_ACCOUNT_LIST
 };

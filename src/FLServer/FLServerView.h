@@ -10,8 +10,6 @@
 
 class CFLServerDoc;
 
-// Retail: CreateObject .text:0040dde0, ctor 0040ded0, dtor 0040df40, vtable .rdata:0041d550,
-// CRuntimeClass .rdata:0041d49c, message map .rdata:0041d548. ServerLogf is .text:0040e330.
 class CFLServerView : public CRichEditView
 {
 protected:
@@ -35,7 +33,7 @@ public:
 	void SubtractLineCount(unsigned int lines) { m_LineCount -= lines; }
 
 private:
-	unsigned int m_LineCount;   // +0x184: lines appended by ServerLogf since the last trim
+	unsigned int m_LineCount;   // lines appended by ServerLogf since the last trim
 
 protected:
 	afx_msg void OnDestroy();

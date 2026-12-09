@@ -1,8 +1,8 @@
 // The public ABI of x86math.dll: CI3DMathEngine, the DACOM 3DMathEngine component that does the
 // vector, matrix and quaternion work for everything.
 //
-// The interface is declared here and nowhere else (docs/cross_dll_protocol.md). The vtable
-// order is from x86math.dll. Types are in Math3D.h.
+// The interface is declared here and nowhere else (docs/cross_dll_protocol.md). The method
+// order is the one x86math.dll implements. Types are in Math3D.h.
 //
 // Retail: x86math.dll.
 
@@ -14,20 +14,20 @@
 
 #include "Port/BitCast.h"
 
-// Digital Anvil CI3DMathEngine — vtable order from EXE/Disasm/x86math.dll (PTR_FUN_06f73090).
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
 
 // GR_INVALID_PARMS / GR_INTERFACE_UNSUPPORTED are DACOM-wide result codes (DACOM.h), not part
 // of this interface.
 
-// The 3DMathEngine creation descriptor: size 0xC, "3DMathEngine", and an implementation id the
-// factory compares with its own, or null for any.
+// The 3DMathEngine creation descriptor: the component descriptor with "3DMathEngine", and an
+// implementation id the factory compares with its own, or null for any.
 struct MathDesc : ComponentDesc
 {
     const char* implementation;
 };
 
-// Retail vtable slots 0–25. Overload grouping does not match reconstructed Liberty 3dMath.h.
+// The math engine interface. The method order is fixed by x86math.dll and differs from the
+// overload grouping in Liberty's 3dMath.h.
 struct CI3DMathEngine : IDAComponent
 {
     virtual Genresult DACOM_API Inverse(Matrix& dst, const Matrix& source) = 0;
@@ -70,10 +70,10 @@ struct CI3DMathEngine : IDAComponent
     virtual Genresult DACOM_API Sqrt(float& dst, float x) = 0;
 };
 
-// Port-only call helper, not part of the interface: QuatSlerp (+0x58) with the weight's 32 bits
-// put into the argument slot by an integer move, as retail's callers push it (thorn.dll
-// 06f248dd). A float argument can be passed through an x87 load and store, which turns a
-// signalling NaN into a quiet one. The slot's stack layout is the same for both types.
+// Call helper, not part of the interface: calls QuatSlerp with the weight's 32 bits put into
+// the argument by an integer move, as the original callers push it. A float argument can be
+// passed through an x87 load and store, which turns a signalling NaN into a quiet one. The
+// argument takes the same stack space for both types.
 inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst,
                                            const Quaternion& a, const Quaternion& b,
                                            const float* t)
@@ -87,10 +87,8 @@ inline Genresult I3DMathEngineQuatSlerpRaw(CI3DMathEngine* math, Quaternion& dst
 }
 
 // Creates a 3DMathEngine component through the component manager. Neither the manager nor the
-// result is tested; the out slot starts null. Retail inlines a copy into every module (rendcomp
-// FUN_06c34e60, engbase FUN_06628190, shading FUN_06ed0b10, flmaterials FUN_067006d0, rp8
-// FUN_06d5cd40, Deformable2 FUN_06600de0, alchemy FUN_0623e830, Common FUN_06391cf0, Server
-// FUN_06d5ff70, Content FUN_06fa8fa0, freelancer FUN_005b73e0); the callers keep their own caches.
+// result is tested; the out slot starts null. Every module that uses the engine has its own
+// copy; the callers keep their own caches.
 inline CI3DMathEngine* Create3DMathEngine()
 {
     MathDesc desc;

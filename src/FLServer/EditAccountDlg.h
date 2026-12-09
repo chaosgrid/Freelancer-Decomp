@@ -1,7 +1,7 @@
 // The "Edit Account" dialog (dialog 141): shows one account's name and characters, deletes
 // characters and bans or unbans the account.
 //
-// Opened modally by CAccountsDlg::OnEditAccount, which sets Account before DoModal.
+// Opened modally by CAccountsDlg::OnEditAccount, which calls SetAccount before DoModal.
 //
 // Retail: FLServer.exe, class CEditAccountDlg.
 
@@ -11,9 +11,6 @@
 
 class CAccount;
 
-// Retail: ctor .text:00409200, dtor 00409300, scalar deleting dtor 004092e0, vtable
-// .rdata:0041cc08, message map 0041cc00 (entries 0041cb70). CAccountsDlg::OnEditAccount is
-// .text:00413030.
 class CEditAccountDlg : public CDialog
 {
 public:
@@ -44,13 +41,14 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CButton m_BannedCheck;          // +0x60,  control 1044 "Banned"
-	CFLListBox m_CharacterList;      // +0xa0,  control 1040 (CListBox subobject at +0xa4)
-	CButton m_DeleteCharacterButton; // +0x140, control 1041
-	CButton Field_0x180;           // +0x180, never DDX-bound or read in retail
-	CRichEditCtrl m_AccountNameEdit; // +0x1c0, control 1037
+	CButton m_BannedCheck;          // CONTROL_BANNED, "Banned"
+	CFLListBox m_CharacterList;      // CONTROL_CHARACTER_LIST
+	CButton m_DeleteCharacterButton; // CONTROL_DELETE_CHARACTER
+	CButton Field_0x180;           // never bound to a control or read
+	CRichEditCtrl m_AccountNameEdit; // CONTROL_ACCOUNT_NAME
 
-	// Set by the creator before DoModal; the retail ctor leaves it uninitialised.
+	// Set by the creator before DoModal; the constructor leaves it uninitialised, as in the
+	// original.
 	CAccount* m_Account;
 
 public:

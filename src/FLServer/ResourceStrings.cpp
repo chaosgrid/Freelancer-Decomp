@@ -11,8 +11,8 @@
 std::vector<HMODULE> g_ResourceDlls;
 
 // The returned base is computed before the push_back (size 0 when the vector
-// has no storage yet). Retail's inlined VC6 insert grows to size + max(size, 1); the port lets
-// std::vector choose its capacity, which nothing observes.
+// has no storage yet). The original grows the storage to size + max(size, 1); here
+// std::vector chooses its capacity, which nothing observes.
 // Retail: 0x00417480
 unsigned int AddResourceDll(HMODULE module)
 {

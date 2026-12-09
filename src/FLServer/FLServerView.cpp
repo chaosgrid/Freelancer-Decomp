@@ -18,34 +18,32 @@
 #include <cstdarg>
 #include <cstdio>
 
-// .data:00427900 — guards the console view pointer, the FDUMP swap and the log buffer.
-// Retail creates it from the document TU's static initializer .text:0040ddc0; it is defined
-// here next to its only users.
+// Guards the console view pointer, the FDUMP swap and the log buffer. The original creates it
+// from the document's static initializer; it is defined here next to its only users.
 HANDLE g_LogMutex = CreateMutexA(NULL, FALSE, NULL);
 
 // Helpers local to this file.
 namespace
 {
-    // .data:00427d2c — the view ServerLogf writes to (set by the view ctor, cleared by its dtor).
+    // The view ServerLogf writes to (set by the view ctor, cleared by its dtor).
     CFLServerView* g_LogView = NULL;
-    // .data:00427d28 — DACOM's FDUMP before the view replaced it.
+    // DACOM's FDUMP before the view replaced it.
     void(__cdecl* g_PrevFdump)(int, const char*, ...) = NULL;
-    // .data:00427920 — the formatted line. Retail's buffer is 0x400 bytes and the '\n' append can
-    // store its terminator one byte past it (into .data:00427d20); the extra byte keeps that
-    // store inside this object.
+    // The formatted line. The '\n' append can store its terminator one byte past the 0x400
+    // the formatter fills; the extra byte keeps that store inside the array.
     char g_LogBuffer[0x400 + 1];
-    // .data:004258d4 — running line number of c:\fl-server-errors.log (starts at 1).
+    // Running line number of c:\fl-server-errors.log (starts at 1).
     int g_ErrorLogLine = 1;
 
     // Text colours (COLORREF 0x00bbggrr).
-    const COLORREF COLOR_ERROR = 0x000000ff;     // .data:004258b8 levels 0 and 1
+    const COLORREF COLOR_ERROR = 0x000000ff;     // levels 0 and 1
     const COLORREF COLOR_DEFAULT = 0x0000ff00;
-    const COLORREF COLOR_WARNING = 0x0000ffff;   // .data:004258c0 level 2
-    const COLORREF COLOR_PROMPT = 0x00ffff00;    // .data:004258cc lines with '>' at [5]
-    const COLORREF COLOR_TEXT = 0x00ffffff;      // .data:004258d0 OnInitialUpdate
+    const COLORREF COLOR_WARNING = 0x0000ffff;   // level 2
+    const COLORREF COLOR_PROMPT = 0x00ffff00;    // lines with '>' at [5]
+    const COLORREF COLOR_TEXT = 0x00ffffff;      // OnInitialUpdate
 
     // The CHARFORMAT every call site builds on the stack: zeroed, cbSize = sizeof(CHARFORMATA)
-    // (0x3c), dwMask = CFM_COLOR, crTextColor = Color.
+    // (0x3c), dwMask = CFM_COLOR, crTextColor = color.
     void SetViewTextColor(CRichEditView* view, COLORREF color)
     {
     	CHARFORMAT2 format;
@@ -57,13 +55,8 @@ namespace
     }
 } // namespace
 
-// IMPLEMENT_DYNCREATE(CFLServerView, CRichEditView): CRuntimeClass .rdata:0041d49c
-// {"CFLServerView", 0x188, 0xffff, CreateObject 0040dde0, _GetBaseClass 0040de90};
-// GetRuntimeClass 0040dea0.
 IMPLEMENT_DYNCREATE(CFLServerView, CRichEditView)
 
-// .rdata:0041d548 (GetMessageMap 0040dec0, base CRichEditView::messageMap 0040deb0),
-// entries .rdata:0041d4b8.
 BEGIN_MESSAGE_MAP(CFLServerView, CRichEditView)
 	ON_WM_DESTROY()
 	ON_WM_KEYDOWN()
@@ -72,7 +65,7 @@ BEGIN_MESSAGE_MAP(CFLServerView, CRichEditView)
 	ON_COMMAND(ID_FILE_PRINT_PREVIEW, &CRichEditView::OnFilePrintPreview)
 END_MESSAGE_MAP()
 
-// .text:0040ded0
+// Retail: 0x0040ded0
 CFLServerView::CFLServerView()
 {
 	m_LineCount = 0;
@@ -120,12 +113,12 @@ BOOL CFLServerView::OnPreparePrinting(CPrintInfo* info)
 	return DoPreparePrinting(info);
 }
 
-// Deactivate an in-place item that belongs to this view.
-// Deviation: retail runs the base OnDestroy first, which Release()s m_lpRichEditOle without
-// clearing it, then GetInPlaceActiveItem calls IRichEditOle::GetObject through that pointer.
-// The 2003 riched20 still held the object; the MFC 14 / msftedit control frees it on that
-// Release. One extra reference across the retail-order query keeps it alive (deviations.md:
-// "FLServer: IRichEditOle reference across OnDestroy").
+// Deactivates an in-place item that belongs to this view. As in the original, the base
+// OnDestroy runs first; it Release()s m_lpRichEditOle without clearing it, and
+// GetInPlaceActiveItem then calls IRichEditOle::GetObject through that pointer. The 2003
+// riched20 still held the object; the MFC 14 / msftedit control frees it on that Release, so
+// here one extra reference keeps it alive across the query (deviations.md: "FLServer:
+// IRichEditOle reference across OnDestroy").
 // Retail: 0x0040e170
 void CFLServerView::OnDestroy()
 {
@@ -201,7 +194,8 @@ int __cdecl ServerLogf(ErrorCode code, const char* format, ...)
 	_vsnprintf(g_LogBuffer, 0x400, format, args);
 	va_end(args);
 	size_t length = strlen(g_LogBuffer);
-	// Retail reads g_LogBuffer[-1] (a zero padding byte) for an empty line.
+	// An empty line gets the '\n' too; the original decides that by reading the zero byte
+	// before the buffer.
 	if ((length == 0 || g_LogBuffer[length - 1] != '\n') && length < 0x400)
 	{
 		g_LogBuffer[length] = '\n';

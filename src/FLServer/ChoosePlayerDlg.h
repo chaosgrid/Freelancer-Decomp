@@ -11,9 +11,6 @@
 
 #include "FLListBox.h"
 
-// Retail: ctor .text:00403850, dtor 00403800, scalar deleting dtor 004038b0, vtable
-// .rdata:0041c3f8, message map .rdata:0041c1e8 (entries 0041c1a0). The Chat > Player command is
-// .text:0040d1f0. No RTTI or string names the class.
 class CChoosePlayerDlg : public CDialog
 {
 public:
@@ -32,9 +29,8 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_PlayerList;   // +0x60 (CListBox part at +0x64), control 1057
+	CFLListBox m_PlayerList;   // control 1057
 };
 
-// .data:00426028 — constructed by the static initializer .text:004037d0 (CRT XC table
-// .data:00425098), destroyed through the atexit thunk .text:004037f0.
+// The one instance, constructed at startup.
 extern CChoosePlayerDlg g_ChoosePlayerDlg;

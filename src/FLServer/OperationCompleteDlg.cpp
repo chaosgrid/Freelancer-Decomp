@@ -19,6 +19,5 @@ void COperationCompleteDlg::DoDataExchange(CDataExchange* dx)
 	CDialog::DoDataExchange(dx);
 }
 
-// .rdata:0041e188: no entries.
 BEGIN_MESSAGE_MAP(COperationCompleteDlg, CDialog)
 END_MESSAGE_MAP()

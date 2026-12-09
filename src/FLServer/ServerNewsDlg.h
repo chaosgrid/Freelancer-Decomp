@@ -5,8 +5,6 @@
 
 #pragma once
 
-// Retail: ctor .text:00413560, dtor 0040d390, vtable .rdata:0041e098, message map 0041e090
-// (empty).
 class CServerNewsDlg : public CDialog
 {
 public:
@@ -20,7 +18,7 @@ public:
 	explicit CServerNewsDlg(CWnd* parent = nullptr);
 
 private:
-	CRichEditCtrl m_NewsEdit; // +0x60, control 1058
+	CRichEditCtrl m_NewsEdit; // CONTROL_NEWS
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

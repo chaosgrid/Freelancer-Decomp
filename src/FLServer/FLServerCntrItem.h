@@ -7,7 +7,6 @@
 class CFLServerDoc;
 class CFLServerView;
 
-// Retail: vtable .rdata:0041c620, CRuntimeClass .data:0042543c.
 class CFLServerCntrItem : public CRichEditCntrItem
 {
 	DECLARE_SERIAL(CFLServerCntrItem)

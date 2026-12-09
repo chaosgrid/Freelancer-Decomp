@@ -8,7 +8,7 @@
 #include <string.h>
 #include <wchar.h>
 
-#include "Server/PlayerDB.h"   // PlayerDB, Players
+#include "Server/PlayerDB.h"
 #include "Motd.h"
 
 std::wstring g_Motd;
@@ -23,8 +23,8 @@ void SaveMotd()
 	{
 		return;
 	}
-	// Retail copies the text into a zeroed 0x1400-wchar stack buffer, then writes wcslen(copy)
-	// characters starting at the string's own buffer.
+	// As in the original, the text is copied into a zeroed 0x1400-wchar stack buffer, then
+	// wcslen(copy) characters are written starting at the string's own buffer.
 	wchar_t copy[0x1400] = L"";
 	wcscpy(copy, g_Motd.c_str());
 	fwrite(g_Motd.c_str(), 2, wcslen(copy), file);

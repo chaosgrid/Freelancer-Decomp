@@ -6,9 +6,10 @@
 #include "StdAfx.h"
 #include "ChatRdlNodeHolder.h"
 
-// .text:004149a0 (list insert before the sentinel; value construction 004155e0). A null tail
-// links the cell to itself (VC6 _Buynode); Value's node is not tested for null. Cells are
-// malloc'd because Common's ~RenderDisplayList frees them with free().
+// Inserts the cell before the sentinel. A null tail links the cell to itself (as VC6's
+// _Buynode does); value's node is not tested for null. Cells are malloc'd because Common's
+// ~RenderDisplayList frees them with free().
+// Retail: 0x004149a0
 void AppendChatRdlNode(RenderDisplayList& rdl, const ChatRdlNodeHolder& value)
 {
 	RdlListNode* const sentinel = rdl.GetNodeList();

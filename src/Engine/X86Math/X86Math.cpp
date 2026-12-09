@@ -23,16 +23,16 @@ namespace
     const char* g_ImplementationID = "x86";
     const float MIN_DET = 1e-8f;
     const unsigned int REGISTER_PRIORITY = 0x40000000;
-    // LAB_06f71170 compares exactly 13 bytes (12 chars + NUL), not CRT strcmp.
+    // The factory compares exactly 13 bytes (12 chars + NUL) of the interface name.
     const unsigned int COMPONENT_NAME_BYTES = 13;
     static_assert(sizeof(g_ComponentName) == COMPONENT_NAME_BYTES, "CMPSB ECX=0xD");
 
-    // DAT_06f74030..06f7442f: 0x400 bytes (06f74430 is a separate guard byte). Readers index
-    // with (bits >> 14) & 0x3FF.
+    // Reciprocal square root mantissa bytes. Readers index with (bits >> 14) & 0x3FF.
     unsigned char g_InvSqrtTable[0x400];
 
-    // The table is BSS in retail; FUN_06f71010 (from DllMain) fills all 0x400 entries via
-    // FSQRT + FDIVR qword 1.0, then (bits + 0x2000) >> 15, on x87 as here.
+    // Called from DllMain. Fills all 0x400 entries: the x87 square root, 1.0 in double divided
+    // by it, rounded to float, then (bits + 0x2000) >> 15.
+    // Retail: 0x06f71010
     void BuildInvSqrtTable()
     {
         const double one = 1.0;
@@ -73,8 +73,8 @@ namespace
         return y;
     }
 
-    // Rotate/TransformMatrix literal shared x87 body.
-    // Stores precede the next component source reads, including aliased calls.
+    // Body shared by Rotate and TransformMatrix, on x87. Each component is stored before the
+    // next one reads the source, also when dst aliases source.
     // Retail: 0x06f71830
     void MulVecByMatrix(Vector& dst, const Matrix& mat, const Vector& source)
     {
@@ -187,10 +187,10 @@ namespace
         dst.e[2][2] = (source.e[0][0] * source.e[1][1] - source.e[0][1] * source.e[1][0]) * scale;
     }
 
-    // FastDot (FUN_06f71af0 + LAB_06f71d60…LAB_06f71f90): classify each row coeff
-    // as ==0 / ==1 / other. Retail layout: kernel @ +0xC, saved-ops int @ +0x10.
-    // Callers: FUN_06f719b0 (slot 17) and LAB_06f71fb0 (slot 16) only.
-    // Kernels are thiscall, one argument, result in ST0; slots 16/17 are DACOM stdcall.
+    // Dot product with one matrix row. Each coefficient is classed as zero, one or other, and
+    // the class triple picks one of 27 kernels that skip the needless multiplies and adds.
+    // Only TransformListMatrix and TransformListXform use it. A kernel takes the vector and
+    // leaves its result on the x87 stack.
     struct FastDot
     {
         float a;
@@ -239,8 +239,7 @@ namespace
         return 2;
     }
 
-    // FLD of +0.0; FLDZ is the same value (ZZZ only).
-    // Retail: 0x06f730fc
+    // All three coefficients are zero: the result is +0.0.
     __declspec(naked) float FastDot::FastDotZZZ(const Vector* /*Vec*/)
     {
         __asm
@@ -560,7 +559,7 @@ namespace
 
     static_assert(sizeof(FastDotKernel) == 4, "MSVC simple-class member pointer is a code address");
 
-    // Plain member dispatch; the ST0 result is stored straight to Dst.
+    // The kernel's result is stored straight to dst.
     void StoreKernelPlain(FastDot& dot, const Vector* src, float* dst)
     {
         *dst = (dot.*dot.kernel)(src);
@@ -571,6 +570,7 @@ namespace
         *dst = (dot.*dot.kernel)(src) + *addend;
     }
 
+    // Retail: 0x06f71af0
     void BindFastDot(FastDot& dot, float a, float b, float c)
     {
         dot.a = a;
@@ -723,10 +723,11 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f716f0
     Genresult DACOM_API MulTransform(Transform& dst, const Transform& a, const Transform& b) override
     {
-        // LAB_06f716f0: literal row/translation interleave and x87 sum order.
-        // Input words are read after each output store, including aliased calls.
+        // Rows and translation interleave in the original order, with its x87 sum order.
+        // Input words are read after each output store, also when the arguments alias.
         float* resultTransform = &dst.rotation.e[0][0];
         const float* leftTransform = &a.rotation.e[0][0];
         const float* rightTransform = &b.rotation.e[0][0];
@@ -851,10 +852,11 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f71670
     Genresult DACOM_API MulMatrix(Matrix& dst, const Matrix& a, const Matrix& b) override
     {
-        // LAB_06f71670: literal x87 loop, preserving product/add/store order
-        // and immediate alias visibility between individual result writes.
+        // x87 loop in the original product, add and store order; when the arguments alias,
+        // each result write is visible to the reads after it.
         float* resultMatrix = &dst.e[0][0];
         const float* leftMatrix = &a.e[0][0];
         const float* rightMatrix = &b.e[0][0];
@@ -917,9 +919,10 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f71890
     Genresult DACOM_API TransformXform(Vector& dst, const Transform& xform, const Vector& source) override
     {
-        // LAB_06f71890: translation is added while each dot remains extended,
+        // The translation is added while each dot product is still in extended precision,
         // then that component is stored before the next source read.
         float* resultVector = &dst.x;
         const float* transformValues = &xform.rotation.e[0][0];
@@ -995,6 +998,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f71fb0
     Genresult DACOM_API TransformListXform(Vector* dst, const Transform& xform, const Vector* source,
                                            int count) override
     {
@@ -1005,6 +1009,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f719b0
     Genresult DACOM_API TransformListMatrix(Vector* dst, const Matrix& mat, const Vector* source,
                                             int count) override
     {
@@ -1034,6 +1039,7 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return TransformListXform(dst, inverse, source, count);
     }
 
+    // Retail: 0x06f72290
     Genresult DACOM_API MatrixToQuaternion(Quaternion& dst, const Matrix& source) override
     {
         const Matrix* sourceMatrix = &source;
@@ -1042,10 +1048,10 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         const float one = 1.0f;
         const float half = 0.5f;
         static const int nextAxis[3] = {1, 2, 0};
-        // LAB_06f72290 keeps the trace, root and reciprocal on x87;
-        // only the four destination writes round to float. AND EAX,4100/JNZ
-        // takes the not-greater (including unordered) branch in all three tests.
-        // Keep the branch-specific store/read order for aliased source/output.
+        // The trace, root and reciprocal stay on x87; only the four destination writes round
+        // to float. Each of the three comparisons takes the not-greater branch, which includes
+        // unordered. Each branch keeps its own store and read order for an aliased source and
+        // output.
         __asm
         {
             mov ecx, sourceMatrix
@@ -1143,9 +1149,10 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f723c0
     Genresult DACOM_API QuaternionToMatrix(Matrix& dst, const Quaternion& quat) override
     {
-        // LAB_06f723c0: retain S/Xs and selected products on x87; the
+        // S, Xs and selected products stay on x87; the
         // asymmetric float scratch stores are part of the arithmetic contract.
         float scratch[5];
         float zs;
@@ -1241,12 +1248,13 @@ struct CMathEngine final : CI3DMathEngine, IComponentFactory
         return GR_OK;
     }
 
+    // Retail: 0x06f724d0
     Genresult DACOM_API QuatSlerp(Quaternion& dst, const Quaternion& a, const Quaternion& b, float t) override
     {
-        // LAB_06f724d0: normalized linear interpolation, literal x87 terms,
-        // component store order and NaN hemisphere selection. Inputs may alias Dst.
-        // T is read from its own stack slot at each FMUL, as in retail, so the word the
-        // caller pushed reaches the multiplies unchanged.
+        // Normalized linear interpolation with the original x87 terms, component store order
+        // and NaN hemisphere selection. Inputs may alias dst. t is read from its own stack
+        // slot at each multiply, as in the original, so the word the caller pushed reaches the
+        // multiplies unchanged.
         static const float zero = 0.0f;
         static const float one = 1.0f;
         __asm

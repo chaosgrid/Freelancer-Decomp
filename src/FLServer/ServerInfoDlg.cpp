@@ -27,7 +27,6 @@ void CServerInfoDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_INFO_TREE, m_InfoTree);
 }
 
-// Message map .rdata:0041c8f0.
 BEGIN_MESSAGE_MAP(CServerInfoDlg, CDialog)
 	ON_WM_CLOSE()
 	ON_WM_TIMER()
@@ -35,7 +34,8 @@ BEGIN_MESSAGE_MAP(CServerInfoDlg, CDialog)
 	ON_WM_SIZE()
 END_MESSAGE_MAP()
 
-// .text:004075f0 — closing only hides the window.
+// Closing only hides the window.
+// Retail: 0x004075f0
 void CServerInfoDlg::OnClose()
 {
 	ShowWindow(SW_HIDE);

@@ -12,7 +12,7 @@
 #include "Render/FactoryNames.h"
 #include "Render/Slots.h"
 #include "Render/IRenderPipeline.h"
-#include "Render/PixelFormat.h"   // this module's DAT_06f84150 / DAT_06f841a8, FUN_06f828f0..FUN_06f82920
+#include "Render/PixelFormat.h"
 #include "Shading/Shading.h"
 
 #include <cstddef>
@@ -29,14 +29,13 @@ namespace
     const unsigned int FORMAT_SCRATCH_SIZE = 0x2000; // FormatFdumpText's cap
     const char g_BigImageCpp[] =
         "C:\\work\\builds\\dalibs\\dalibs-build\\build\\Src\\ximage\\bigimage.cpp";
-    const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";                  // 06f84040
-    const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";                    // 06f840d4
+    const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";
+    const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";
     const char g_SetLevelFailed[] = " failed to set texture level data ";
     const char g_AllocateFailed[] = "Failed to allocate %d by %d, %d bpp texture.";
 
     // Every caller turns the bit count into bytes the same way: (bits + 7) >> 3.
-    // The bits come from descriptor +4 (DAT_06f841a8 through FUN_06f82920, a signed compare: CMP 0xE /
-    // JLE).
+    // The bit count is the Bpp of the format's descriptor.
     unsigned long FormatBytes(const unsigned long* format)
     {
         return (PixelFormatGetDesc((int)*format)->Bpp + 7) >> 3;
@@ -49,8 +48,8 @@ namespace
         *dest = *src;
     }
 
-    // FUN_06f81180 allocation-failure FDUMP: the message carries the WHOLE image size and a
-    // literal 0x10 bpp (PUSH 0x10), not the tile that failed.
+    // The allocation-failure warning of CreateTiles: the message carries the whole image size
+    // and a fixed 16 bpp, not the tile that failed.
     void DumpAllocateFail(int line, unsigned long width, unsigned long height)
     {
         char message[FORMAT_SCRATCH_SIZE];
@@ -68,7 +67,7 @@ namespace
         g_Fdump(FDUMP_NOTICE, g_NoticeFormat, g_BigImageCpp, line, g_SetLevelFailed);
     }
 
-    // Round up to a power of two (POT input stays, 0 -> 0). SAR, not SHR.
+    // Rounds up to a power of two; a power of two stays, 0 gives 0. The shifts are signed.
     // Retail: 0x06f81a10
     long RoundUpPot(unsigned long value)
     {
@@ -135,8 +134,8 @@ namespace
     Genresult CreateTexture(IRenderPipeline* pipeline, long width, long height, unsigned long* format,
                             void** outHandle)
     {
-        // OutHandle receives a pointer to RP8's 8-byte wrapper, not IDirect3DTexture8*.
-        // Every retail call passes Levels = 1, Flags = 0.
+        // outHandle receives a pointer to the render pipeline's 8-byte texture wrapper, not an
+        // IDirect3DTexture8. Every call passes one level and no flags.
         return pipeline->CreateTexture((int)(width), (int)(height),
                                                    reinterpret_cast<unsigned int*>(format), 1, 0,
                                                    outHandle);
@@ -151,7 +150,7 @@ namespace
                                   unsigned long srcH, unsigned long pitch, unsigned long* format,
                                   const void* pixels)
     {
-        // Every retail call: level 0, trailing two arguments 0.
+        // Every call uploads level 0 and passes null for the last two arguments.
         return pipeline->SetTextureLevelData(
             handle, 0, (int)(srcW), (int)(srcH),
             (unsigned int)(pitch), reinterpret_cast<unsigned int*>(format), pixels,
@@ -160,11 +159,12 @@ namespace
 
     long FtolLow(double value)
     {
-        // MSVCRT _ftol: truncate toward zero into EDX:EAX; callers use EAX.
+        // Truncates toward zero as the CRT's _ftol does and keeps the low 32 bits.
         return (long)((long long)(value));
     }
 
-    // 0x48-byte object (operator_new(0x48) @06f82445).
+    // One big image: its tile textures with their UV rectangles, the tint and alpha, and the
+    // caller's draw callback.
     class CBigImage : public IBigImage2
     {
     public:
@@ -208,7 +208,8 @@ namespace
             ReleaseInterface(&m_Pipeline);
         }
 
-        // LAB_06f82760: {IID, offset} table 06f830e4 (IBigImage2, CIBigImage, null terminator).
+        // Answers IBigImage2 and IBigImage with this object.
+        // Retail: 0x06f82760
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             static const InterfaceEntry table[] = {
@@ -240,8 +241,8 @@ namespace
             return 0;
         }
 
-        // Empty body, two arguments; retail returns whatever EAX held.
-        // TODO: original purpose unknown.
+        // Does nothing. The original returns an undefined value; here it returns GR_OK. Its
+        // purpose is not known.
         // Retail: 0x06f82640
         Genresult DACOM_API NoOp(void* a, void* b) override
         {
@@ -250,7 +251,7 @@ namespace
             return GR_OK;
         }
 
-        // Returns retail's EAX: 0 for an empty source rect, otherwise TilesX.
+        // Returns 0 for an empty source rect, otherwise m_TilesX, as the original does.
         // Retail: 0x06f82060
         Genresult DACOM_API Draw(const RECT* src, const RECT* dest) override
         {
@@ -330,7 +331,7 @@ namespace
                     const float rowH = (float)((double)(pixH) *
                                                           (double)(scaleY) * vSpan);
 
-                    // Skips only when USpan == 0 (unordered draws).
+                    // Skips only when uSpan == 0; a NaN span still draws.
                     if (!(uSpan == 0.0f))
                     {
                         if (m_DrawTile != nullptr)
@@ -358,7 +359,7 @@ namespace
             return (Genresult)(m_TilesX);
         }
 
-        // Retail returns Height in EAX.
+        // Returns m_Height, as the original does.
         // Retail: 0x06f82650
         Genresult DACOM_API GetSize(unsigned long* width, unsigned long* height) override
         {
@@ -367,7 +368,8 @@ namespace
             return (Genresult)(m_Height);
         }
 
-        // LAB_06f82670 (255.0f = DAT_06f830e0); retail returns the _ftol result.
+        // Returns the converted value, as the original does.
+        // Retail: 0x06f82670
         Genresult DACOM_API SetAlpha(float alpha) override
         {
             const long value = FtolLow((double)(alpha) * 255.0);
@@ -375,7 +377,8 @@ namespace
             return (Genresult)(value);
         }
 
-        // Converted G, R, B order; packs 0xFFRRGGBB. Retail returns this in EAX.
+        // Converts in G, R, B order and packs 0xFFRRGGBB. Returns the interface pointer, as the
+        // original does.
         // Retail: 0x06f82690
         Genresult DACOM_API SetColor(const float* rgb) override
         {
@@ -397,7 +400,8 @@ namespace
             return m_TileCount;
         }
 
-        // Signed range check against TileCount, then handle + SetRect(0,0,W,H).
+        // Signed range check against m_TileCount, then the handle and
+        // SetRect(0, 0, m_Width, m_Height).
         // Retail: 0x06f82700
         Genresult DACOM_API GetTile(int index, void** outHandle, RECT* outRect) override
         {
@@ -408,7 +412,8 @@ namespace
             return GR_OK;
         }
 
-        // LAB_06f81a80: re-upload pixels into the existing tiles (same order as FUN_06f81180).
+        // Re-uploads pixels into the existing tiles, in the same order as CreateTiles.
+        // Retail: 0x06f81a80
         Genresult DACOM_API SetFromBuffer(const void* pixels, unsigned long* format,
                                           unsigned long width, unsigned long height,
                                           unsigned long pitch) override
@@ -487,15 +492,15 @@ namespace
             return GR_OK;
         }
 
-        // Slot 11. TODO: original purpose unknown.
+        // Returns -7. Its purpose is not known.
         Genresult DACOM_API ReturnMinusSeven(void* unused) override
         {
             (void)unused;
             return (Genresult)-7;
         }
 
-        // Body of FUN_06f823f0 after the inline ctor. Returns the
-        // function's fail local: -1 unless the tile upload returned non-zero.
+        // The creation work after the constructor. Returns GR_GENERIC unless the tiles were
+        // created.
         Genresult Initialize(BigImageDesc* desc)
         {
             if (desc->Size <= BIG_IMAGE_DESC_SIZE)
@@ -574,6 +579,7 @@ namespace
             return result;
         }
 
+        // Retail: 0x06f81180
         int CreateTiles(unsigned long* srcFormat, unsigned long* dstFormat, const void* pixels,
                         unsigned long width, unsigned long height, unsigned long pitch)
         {
@@ -699,7 +705,8 @@ namespace
                     const unsigned char* tilePixels = base + tileW * bpp * col + tileH * row * pitch;
                     if (m_AbilitySquareOnly != 0)
                     {
-                        // Square side = max(POT(RemX), POT(RemY)), signed compare.
+                        // The square side is the larger of RoundUpPot(remX) and potY, by
+                        // signed compare.
                         long side = RoundUpPot(remX);
                         if (side <= potY)
                             side = potY;
@@ -828,7 +835,7 @@ namespace
         IRenderPipeline* m_Pipeline;
         ITextureLibrary2* m_TextureLibrary;
         void** m_Handles;
-        float* m_Uvs;                      // +0x10 8 floats per tile
+        float* m_Uvs;                      // 8 floats per tile
         unsigned long m_TileCount;
         unsigned long m_TilesX;
         unsigned long m_TilesY;
@@ -844,14 +851,14 @@ namespace
         unsigned long m_RefCount;
     };
 
-    // 0xC-byte factory (operator_new(0xc) @06f8232c): vptr 06f83070, RefCount, Name
-    // (s_BigImage_06f840f0). QueryInterface LAB_06f82370 (compares 0x17 bytes), AddRef
-    // LAB_06f823b0 and Release FUN_06f823c0 are CDacomComponentFactory's.
+    // Factory of the BigImage component; QueryInterface, AddRef and Release are
+    // CDacomComponentFactory's.
     class CBigImageFactory : public CDacomComponentFactory
     {
     public:
         CBigImageFactory() : CDacomComponentFactory(Render::Factory::g_BigImage) {}
 
+        // Retail: 0x06f823f0
         Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** out) override
         {
             if (desc->Size != BIG_IMAGE_DESC_SIZE || std::strcmp(desc->InterfaceName, Name) != 0)
@@ -880,8 +887,8 @@ namespace
         }
     };
 
-    // DACOM_Acquire, operator_new(0xC) (null passes a null factory on, as
-    // retail does), RegisterComponent(factory, "BigImage", 0x40000000), drop the creation ref.
+    // Registers the factory under "BigImage" and drops the creation reference. A failed
+    // allocation passes a null factory on, as the original does.
     // Retail: 0x06f82320
     void RegisterBigImage()
     {

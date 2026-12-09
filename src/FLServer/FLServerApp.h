@@ -18,17 +18,13 @@ class CGunWrapper;
 class CFLServerDoc;
 class CFLSummaryForm;
 
-// Retail: ctor .text:0040b370, dtor 0040b420, vtable .rdata:0041d038, message map .rdata:0041cff8,
-// the global object g_TheApp at .data:00426c58. Retail keeps a second pointer to it in
-// .data:004278b8 (g_App below), set by the constructor and cleared by the destructor.
 class CFLServerApp : public CWinApp
 {
 public:
 	CFLServerApp();
 	virtual ~CFLServerApp();
 
-	// Overrides (retail vtable slots: InitInstance +0x58 -> 0040b840, OnIdle +0x68 -> 0040d670,
-	// ExitInstance +0x70 -> 0040b6f0).
+	// CWinApp overrides.
 	virtual BOOL InitInstance();
 	virtual BOOL OnIdle(LONG count);
 	virtual int ExitInstance();
@@ -49,8 +45,8 @@ public:
 	CView* GetMainView() const { return m_MainView; }
 	CFLSummaryForm* GetSummaryForm() const { return m_SummaryForm; }
 
-	// The window/document title kept by m_ServerControl (app +0x704, set from "FLServer -" by
-	// InitInstance through .text:00401fc0); CFLServerDoc::SetTitle (0040da80) always uses it.
+	// The window/document title kept by m_ServerControl (set from "FLServer -" by InitInstance
+	// through ServerControl::SetTitle); CFLServerDoc::SetTitle always uses it.
 	LPCTSTR GetServerTitle() const;
 
 	CGunWrapper* GetGunWrapper() const { return m_GunWrapper; }
@@ -73,7 +69,7 @@ public:
 	bool UpdateGunReport();
 
 protected:
-	// Message handlers (message map .rdata:0041cdb8).
+	// Message handlers.
 	afx_msg void OnAppAbout();
 	afx_msg void OnDebugDebug();
 	afx_msg void OnDebugAIDebugger();
@@ -92,30 +88,29 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	// +0xc4 is CWinApp's last field in MFC42; +0xc8 is the first CFLServerApp field.
-	CGunWrapper* m_GunWrapper = nullptr;      // +0xc8: DALib gun (matchmaking) reporter
-	ServerControl m_ServerControl;           // +0xcc (ctor 00401440, dtor 00401730)
+	CGunWrapper* m_GunWrapper = nullptr;      // DALib gun (matchmaking) reporter
+	ServerControl m_ServerControl;
 
-	// Strings owned by the app, freed by the destructor. Their only writer in retail,
-	// .text:0040c8e0 (add a name unless already present, at most 64), is unreferenced in the
-	// image, so the array stays empty; not ported.
+	// Strings owned by the app, freed by the destructor. Their only writer in the original
+	// (add a name unless already present, at most 64) is never called, so the array stays
+	// empty; the writer is not ported.
 	std::string* m_OwnedStrings[64] = {};
 	int m_OwnedStringCount = 0;
 
-	RECT m_ConsoleFrameRect = {};             // +0xb80: frame rect saved when leaving the console
-	CView* m_MainView = nullptr;              // +0xb90: main frame's active view after startup
+	RECT m_ConsoleFrameRect = {};             // frame rect saved when leaving the console
+	CView* m_MainView = nullptr;              // main frame's active view after startup
 	CFLSummaryForm* m_SummaryForm = nullptr;
-	CDocument* m_MainDocument = nullptr;      // +0xb98: main frame's active document
-	HMODULE m_RichEditModule = nullptr;       // +0xb9c: RICHED20.DLL
-	CWinThread* m_StartupThread = nullptr;    // +0xba0: runs IServerImpl::Startup (0040be90)
-	CWinThread* m_ShutdownThread = nullptr;   // +0xba4: runs IServerImpl::Shutdown (0040b710)
+	CDocument* m_MainDocument = nullptr;      // main frame's active document
+	HMODULE m_RichEditModule = nullptr;       // RICHED20.DLL
+	CWinThread* m_StartupThread = nullptr;    // runs IServerImpl::Startup
+	CWinThread* m_ShutdownThread = nullptr;   // runs IServerImpl::Shutdown
 	bool m_StartupPending = false;
 	bool m_ShuttingDown = false;
 	CShutdownDlg m_ShutdownDlg;
 };
 
 extern CFLServerApp g_TheApp;
-// .data:004278b8 — set by the constructor, cleared by the destructor.
+// Set by the constructor, cleared by the destructor.
 extern CFLServerApp* g_App;
 
 extern HANDLE g_AppMutex;

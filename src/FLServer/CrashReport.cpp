@@ -10,7 +10,7 @@
 #include "CrashReport.h"
 
 #include "DALib/Net.h"
-#include "Common/ErrorHandler.h" // ErrorHandler::deactivate
+#include "Common/ErrorHandler.h"
 
 #include <windows.h>
 #include <string.h>
@@ -19,13 +19,11 @@
 // Helpers local to this file.
 namespace
 {
-	// .data:00426300 — the '|'-separated list of files Dr. Watson attaches, 0x410 wchar ending
-	// where g_CrashAppName begins. In FLServer.exe only AppendDxDiagReport writes it, so it holds
-	// at most the dxdiag report.
+	// The '|'-separated list of files Dr. Watson attaches. In FLServer.exe only
+	// AppendDxDiagReport writes it, so it holds at most the dxdiag report.
 	wchar_t g_CrashReportFiles[0x410];
 
-	// .data:00426b20 — the application name handed to Dr. Watson (0x80 wchar, the last one
-	// forced to zero).
+	// The application name handed to Dr. Watson (0x80 wchar, the last one forced to zero).
 	wchar_t g_CrashAppName[0x80];
 
 	// Run "dxdiag.exe <temp>\dxdiag.txt", wait up to 60 s and, unless
@@ -63,8 +61,8 @@ namespace
 			size_t length = wcslen(g_CrashReportFiles);
 			MultiByteToWideChar(CP_UTF8, 0, reportPath, -1, g_CrashReportFiles + length,
 				(int)(0x410 - length));
-			// Retail quirk: the terminator lands 0x104 wchar past the old end, not after the
-			// appended text.
+			// As in the original, the terminator lands 0x104 wchar past the old end, not after
+			// the appended text.
 			g_CrashReportFiles[length + 0x104] = L'\0';
 		}
 		CloseHandle(processInfo.hProcess);

@@ -9,8 +9,6 @@
 
 #pragma once
 
-// Same code as freelancer.exe 005a5390 / 005a54e0 / 005a5910.
-
-// .text:004090f0 — copies AppName to the 0x80-wchar crash name (.data:00426b20), forces its
-// last wchar to zero and installs the filter (.text:00408cc0) with SetUnhandledExceptionFilter.
+// Copies appName to the 0x80-wchar crash name, forces its last wchar to zero and installs the
+// crash filter with SetUnhandledExceptionFilter.
 void InstallCrashHandler(const wchar_t* appName);

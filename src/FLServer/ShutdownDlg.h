@@ -6,14 +6,13 @@
 
 #pragma once
 
-// Retail keeps one by value in CFLServerApp at +0xbac. Ctor .text:00415e40, vtable
-// .rdata:0041e628, message map .rdata:0041e620.
+// CFLServerApp keeps one by value.
 class CShutdownDlg : public CDialog
 {
 public:
 	enum { IDD = 0xa0 };
 
-	// Which app worker thread the timer waits for (the dword at +0x60).
+	// Which app worker thread the timer waits for (m_WaitThread).
 	enum WaitThread
 	{
 		WAIT_STARTUP_THREAD = 0,  // CFLServerApp::PollStartupThread

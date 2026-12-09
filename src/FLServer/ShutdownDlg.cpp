@@ -30,13 +30,13 @@ void CShutdownDlg::DoDataExchange(CDataExchange* dx)
 	CDialog::DoDataExchange(dx);
 }
 
-// Message map .rdata:0041e5d8.
 BEGIN_MESSAGE_MAP(CShutdownDlg, CDialog)
 	ON_WM_TCARD()
 	ON_WM_TIMER()
 END_MESSAGE_MAP()
 
-// .text:00415ee0 — starts the one-second poll timer and centres the box over the main window.
+// Starts the one-second poll timer and centres the box over the main window.
+// Retail: 0x00415ee0
 BOOL CShutdownDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();

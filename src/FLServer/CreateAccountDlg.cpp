@@ -11,7 +11,7 @@
 #include "ErrorDlg.h"
 #include "FLServerApp.h"
 #include "RichEditText.h"
-#include "Server/PlayerDB.h"    // Players, CaseInsensitiveWString
+#include "Server/PlayerDB.h"
 
 // Retail: 0x00406fb0
 CCreateAccountDlg::CCreateAccountDlg(CWnd* parent)
@@ -27,14 +27,13 @@ void CCreateAccountDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
-// No entries.
-// Retail: 0x0041c728
 BEGIN_MESSAGE_MAP(CCreateAccountDlg, CDialog)
 END_MESSAGE_MAP()
 
-// .text:00407140 — an empty name just closes the dialog. Otherwise the name is lower-cased and
-// the account created under the server lock; on success the password is set and the dialog
-// closes (still inside the lock), on failure CErrorDlg is shown and the dialog stays open.
+// An empty name just closes the dialog. Otherwise the name is lower-cased and the account
+// created under the server lock; on success the password is set and the dialog closes (still
+// inside the lock), on failure CErrorDlg is shown and the dialog stays open.
+// Retail: 0x00407140
 void CCreateAccountDlg::OnOK()
 {
 	wchar_t nameText[0x40];

@@ -22,12 +22,10 @@ void CSetPasswordDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_PASSWORD, m_PasswordEdit);
 }
 
-// No entries.
-// Retail: 0x0041e4d0
 BEGIN_MESSAGE_MAP(CSetPasswordDlg, CDialog)
 END_MESSAGE_MAP()
 
-// .text:00415c10
+// Retail: 0x00415c10
 void CSetPasswordDlg::OnOK()
 {
 	wchar_t text[0x400];

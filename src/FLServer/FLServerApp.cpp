@@ -29,10 +29,10 @@
 #include "DALib/Core.h"
 #include "DALib/Net.h"
 #include "DACOM/DACOM.h"
-#include "RemoteClient/RemoteClient.h"       // SetRemoteClient*, GetRemoteClientPort, SetServerLogFunction
-#include "Server/IServerImpl.h" // Server
-#include "Server/PlayerDB.h"    // Players
-#include "Common/INIReader.h"         // INI_Reader, ILoadingScreen, RegisterLoadingScreen
+#include "RemoteClient/RemoteClient.h"
+#include "Server/IServerImpl.h"
+#include "Server/PlayerDB.h"
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Common/Timing.h"
 #include "Resources/StringIDs.h"
@@ -46,19 +46,18 @@
 
 // FLServer.exe application TU.
 
-CFLServerApp g_TheApp;            // .data:00426c58 (constructed by .text:0040af50)
+CFLServerApp g_TheApp;
 CFLServerApp* g_App = NULL;
 
-// .data:00427868 — guards m_GunWrapper and the gun thread's work (static init .text:0040af80).
+// Guards m_GunWrapper and the gun thread's work.
 HANDLE g_AppMutex = CreateMutexA(NULL, FALSE, NULL);
-// .data:0042788c — the named "FreelancerCoopMutex" (static init .text:0040af10). Nothing reads
-// the handle; holding the named mutex for the process lifetime is its only effect.
+// The named "FreelancerCoopMutex". Nothing reads the handle; holding the named mutex for the
+// process lifetime is its only effect.
 HANDLE g_CoopMutex = CreateMutexA(NULL, FALSE, "FreelancerCoopMutex");
-// .data:0042789c — held by the server thread around IServerImpl::Update (static init
-// .text:0040cf70); LockServer / UnlockServer below.
+// Held by the server thread around IServerImpl::Update; LockServer / UnlockServer below.
 HANDLE g_ServerMutex = CreateMutexA(NULL, FALSE, NULL);
 
-int g_ServerRunning = 0;         // .data:004278b4 — server and gun thread loop while set
+int g_ServerRunning = 0;         // server and gun thread loop while set
 HANDLE g_ServerThread = NULL;
 DWORD g_ServerThreadID = 0;
 HANDLE g_GunThread = NULL;
@@ -66,25 +65,24 @@ HANDLE g_GunThread = NULL;
 // Variables local to this file.
 namespace
 {
-    // .data:004278c4 — the CGunWrapper status the gun thread last logged.
+    // The CGunWrapper status the gun thread last logged.
     IGunConnection::ConnectStatus g_LastGunStatus = IGunConnection::STATUS_NONE;
-    // .data:004278c8 — server frames run since startup (incremented by the server thread, no reader).
+    // Server frames run since startup (incremented by the server thread, no reader).
     unsigned int g_ServerFrameCount = 0;
-    // .data:00425548 — the server thread's frame period in seconds (1/30). Retail keeps it in
-    // writable .data but nothing writes it.
+    // The server thread's frame period in seconds (1/30). The original keeps it writable but
+    // nothing writes it.
     float g_ServerFramePeriod = 0.0333333351f;
 } // namespace
 
-// .data:004278a0 (vtable .rdata:0041d030, set by the static initializer .text:0040b340) — the
-// loading screen InitInstance registers with Common: both slots are empty, so Common's
-// progress refreshes do nothing in the server.
+// The loading screen InitInstance registers with Common: both functions are empty, so
+// Common's progress refreshes do nothing in the server.
 class CServerLoadingScreen : public ILoadingScreen
 {
 public:
 	// Retail: 0x0040b350
 	virtual void Refresh() override {}
 	// Retail: 0x0040b360
-	virtual void Start() override {}    // ILoadingScreen +0x04, never called
+	virtual void Start() override {}    // never called
 };
 // Variables local to this file.
 namespace
@@ -133,8 +131,7 @@ void UnlockServer()
 	ReleaseMutex(g_ServerMutex);
 }
 
-// The wizard's About box (ctor inlined at .text:0040ca60, dtor 0040ca80, vtable
-// .rdata:0041d1d0, empty DoDataExchange 0040cab0, empty message map .rdata:0041d018).
+// The wizard's About box, with an empty DoDataExchange and an empty message map.
 class CAboutDlg : public CDialog
 {
 public:
@@ -143,6 +140,7 @@ public:
 	CAboutDlg() : CDialog(IDD, NULL) {}
 
 protected:
+	// Retail: 0x0040cab0
 	virtual void DoDataExchange(CDataExchange* dx) {}
 
 	DECLARE_MESSAGE_MAP()
@@ -167,7 +165,6 @@ enum MenuCommand
 };
 
 // Ids from ServerResources.dll's menu 128.
-// Retail: 0x0041cdb8
 BEGIN_MESSAGE_MAP(CFLServerApp, CWinApp)
 	ON_COMMAND(ID_APP_ABOUT, &CFLServerApp::OnAppAbout)
 	ON_COMMAND(CMD_DEBUG_DEBUG, &CFLServerApp::OnDebugDebug)
@@ -194,7 +191,7 @@ BEGIN_MESSAGE_MAP(CFLServerApp, CWinApp)
 	ON_COMMAND(ID_FILE_PRINT_SETUP, &CWinApp::OnFilePrintSetup)
 END_MESSAGE_MAP()
 
-// .text:0040b370
+// Retail: 0x0040b370
 CFLServerApp::CFLServerApp()
 	: CWinApp(NULL)
 {
@@ -277,8 +274,8 @@ namespace
     }
 
     // The list-server (gun) thread: once a second, under g_AppMutex, creates the
-    // CGunWrapper when there is none, pumps it and logs its status changes. Retail returns with a
-    // plain RET (cdecl) although CreateThread calls it stdcall; the port declares it WINAPI.
+    // CGunWrapper when there is none, pumps it and logs its status changes. The original's
+    // thread function does not match CreateThread's signature; here it is declared WINAPI.
     // Retail: 0x0040afc0
     DWORD WINAPI GunThreadProc(LPVOID)
     {
@@ -358,7 +355,7 @@ namespace
     	return 0;
     }
 
-    // The FPU setup of InitInstance and the server thread (inlined in both in retail):
+    // The FPU setup of InitInstance and the server thread:
     // "unmask FPU exceptions" clears the zero-divide / overflow / invalid masks of the current
     // control word, otherwise every exception is masked with 53-bit precision.
     void SetupServerFpu(bool unmaskExceptions)
@@ -393,7 +390,7 @@ namespace
     		fclose(motdFile);
     		size_t length = wcslen(motdText);
     		g_Motd.assign(motdText, length);
-    		// Retail pushes &g_Motd, which ApplyServerNews ignores.
+    		// The original passes &g_Motd, which ApplyServerNews ignores.
     		ApplyServerNews();
     	}
 
@@ -586,7 +583,8 @@ BOOL CFLServerApp::InitInstance()
 		ServerLogf(ErrorCode{ 0x100004 }, (LPCTSTR)text);
 		m_ServerControl.SetLogLevel(savedLevel);
 	}
-	// Port-only: the notice of [Developer] server_traffic_panes, read by the frame's OnCreate.
+	// The notice of [Developer] server_traffic_panes, read by the frame's OnCreate; the
+	// original has no such notice.
 	WriteServerTrafficPanesNotice();
 
 	UpdateWindow(m_pMainWnd->m_hWnd);
@@ -597,7 +595,6 @@ BOOL CFLServerApp::InitInstance()
 	{
 		return FALSE;
 	}
-	// Retail passes g_TheApp's own buffers (.data:00427133 / 00427237).
 	ReadFreelancerINI(m_ServerControl.INIPath);
 	ReadFreelancerINI(m_ServerControl.LocalServerINIPath);
 
@@ -627,7 +624,7 @@ int CFLServerApp::ExitInstance()
 	return 0;
 }
 
-// PollStartupThread inlined, its result unused.
+// Runs PollStartupThread and ignores its result.
 // Retail: 0x0040d670
 BOOL CFLServerApp::OnIdle(LONG count)
 {
@@ -910,7 +907,6 @@ bool CFLServerApp::UpdateGunReport()
 
 LPCTSTR CFLServerApp::GetServerTitle() const
 {
-	// app +0x704 == m_ServerControl +0x638.
 	return m_ServerControl.Title;
 }
 
@@ -975,14 +971,14 @@ void CFLServerApp::OnDebugAIDebugger()
 {
 }
 
-// .text:0040cf60 / 0040d410
+// Retail: 0x0040cf60
 void CFLServerApp::OnUpdateDisabled(CCmdUI* cmdUI)
 {
 	cmdUI->Enable(FALSE);
 }
 
-// .text:0040d050 / 0040d230 / 0040d290 / 0040d2f0 / 0040d3e0 — enabled once the startup
-// thread has finished.
+// Enabled once the startup thread has finished.
+// Retail: 0x0040d050
 void CFLServerApp::OnUpdateNeedsServer(CCmdUI* cmdUI)
 {
 	cmdUI->Enable(m_StartupThread == NULL);
@@ -1025,8 +1021,8 @@ void CFLServerApp::OnChatStarSystem()
 	g_SelectStarSystemDlg.ShowWindow(SW_SHOW);
 }
 
-// .text:0040d2b0 — the modeless universe chat box (dialog 0x92, .data:0042a6a8), as
-// OnChatPlayer.
+// The modeless universe chat box (dialog 0x92), as OnChatPlayer.
+// Retail: 0x0040d2b0
 void CFLServerApp::OnChatUniverse()
 {
 	if (g_UniverseChatDlg.m_hWnd != NULL)

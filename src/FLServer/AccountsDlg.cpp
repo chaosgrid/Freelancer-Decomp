@@ -36,18 +36,17 @@ void CAccountsDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_ACCOUNT_LIST, m_AccountList);
 }
 
-// Message-map entries .rdata:0041dec8 (the AFX_MSGMAP at 0041df88 points here).
 BEGIN_MESSAGE_MAP(CAccountsDlg, CDialog)
-	ON_WM_MEASUREITEM()                             // 00412c50
-	ON_LBN_SELCHANGE(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnSelChangeList) // 00412f00
-	ON_BN_CLICKED(CONTROL_EDIT_ACCOUNT, &CAccountsDlg::OnEditAccount)      // 00413030
-	ON_LBN_DBLCLK(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnDblClkList)       // 00413180
-	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CAccountsDlg::OnDeleteCharacter)     // 00413190
-	ON_BN_CLICKED(CONTROL_DELETE_ACCOUNT, &CAccountsDlg::OnDeleteAccount)       // 00413380
-	ON_WM_CTLCOLOR()                                // 00413440
+	ON_WM_MEASUREITEM()
+	ON_LBN_SELCHANGE(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnSelChangeList)
+	ON_BN_CLICKED(CONTROL_EDIT_ACCOUNT, &CAccountsDlg::OnEditAccount)
+	ON_LBN_DBLCLK(CONTROL_ACCOUNT_LIST, &CAccountsDlg::OnDblClkList)
+	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CAccountsDlg::OnDeleteCharacter)
+	ON_BN_CLICKED(CONTROL_DELETE_ACCOUNT, &CAccountsDlg::OnDeleteAccount)
+	ON_WM_CTLCOLOR()
 END_MESSAGE_MAP()
 
-// .text:00412c30
+// Retail: 0x00412c30
 BOOL CAccountsDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();
@@ -102,7 +101,7 @@ void CAccountsDlg::RefreshAccountList()
 {
 	const HWND list = m_AccountList.m_hWnd;
 	const LRESULT selection = ::SendMessageA(list, LB_GETCURSEL, 0, 0);
-	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused in retail
+	::SendMessageA(list, LB_GETTOPINDEX, 0, 0); // result unused, as in the original
 	::SendMessageA(list, LB_RESETCONTENT, 0, 0);
 	LockServer();
 	std::map<CaseInsensitiveWString, CAccount*>::const_iterator it = g_Players.GetAccountNameMap().begin();

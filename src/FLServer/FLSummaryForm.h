@@ -13,8 +13,6 @@
 
 #include "Server/IServerTypes.h"
 
-// Retail: CRuntimeClass .rdata:0041d69c ("FLSummaryForm"), object size 0x228, vtable
-// .rdata:0041d710, message map .rdata:0041d700.
 class CFLSummaryForm : public CFormView
 {
 protected:
@@ -60,17 +58,17 @@ protected:
 	DECLARE_MESSAGE_MAP()
 
 private:
-	CRichEditCtrl m_Banner;            // +0x80  control 0x42b
-	CStatic m_Title;                   // +0xc0  control 0x428 ("Agency FB" 48 pt)
-	CListCtrl m_StatsList;             // +0x100 control 0x410
-	CStatic m_LoadText;                // +0x140 control 0x427 ("%d msec")
-	CProgressCtrl m_LoadBar;           // +0x180 control 0x425
-	ServerStats m_ShownStats;          // +0x1c0 the snapshot the list shows (0xffffffff = none)
-	bool m_Initialized;               // +0x1ec set at the end of OnInitialUpdate
-	CBrush m_BackgroundBrush;          // +0x1f0 DIB pattern brush of bitmap 0x9f
+	CRichEditCtrl m_Banner;            // CONTROL_BANNER
+	CStatic m_Title;                   // CONTROL_TITLE ("Agency FB" 48 pt)
+	CListCtrl m_StatsList;             // CONTROL_STATS_LIST
+	CStatic m_LoadText;                // CONTROL_LOAD_TEXT ("%d msec")
+	CProgressCtrl m_LoadBar;           // CONTROL_LOAD_BAR
+	ServerStats m_ShownStats;          // the snapshot the list shows (0xffffffff = none)
+	bool m_Initialized;               // set at the end of OnInitialUpdate
+	CBrush m_BackgroundBrush;          // DIB pattern brush of bitmap 0x9f
 	CFont m_TitleFont;
-	HGLOBAL m_BackgroundResource;      // +0x200 LoadResource of bitmap 0x9f
-	BITMAPINFO* m_BackgroundBits;      // +0x204 LockResource of it: a packed DIB
-	std::wstring m_ShownServerName;    // +0x208 the server name the banner shows
-	std::wstring m_Marquee;            // +0x218 string 0xf01e, rotated by ScrollMarquee
+	HGLOBAL m_BackgroundResource;      // LoadResource of bitmap 0x9f
+	BITMAPINFO* m_BackgroundBits;      // LockResource of it: a packed DIB
+	std::wstring m_ShownServerName;    // the server name the banner shows
+	std::wstring m_Marquee;            // string 0xf01e, rotated by ScrollMarquee
 };

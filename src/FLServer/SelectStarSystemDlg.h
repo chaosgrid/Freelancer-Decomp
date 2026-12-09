@@ -11,9 +11,6 @@
 
 #include "FLListBox.h"
 
-// Retail: ctor .text:00406260, dtor 00406210, scalar deleting dtor 004062c0, vtable
-// .rdata:0041c538, message map .rdata:0041c530 (entries 0041c4e8). The Chat > Star System
-// command is .text:0040d250. No RTTI or string names the class.
 class CSelectStarSystemDlg : public CDialog
 {
 public:
@@ -32,9 +29,8 @@ protected:
 
 	DECLARE_MESSAGE_MAP()
 
-	CFLListBox m_SystemList;   // +0x60 (CListBox part at +0x64), control 1040; item data = system id
+	CFLListBox m_SystemList;   // control 1040; item data = system id
 };
 
-// .data:00426140 — constructed by the static initializer .text:004061e0 (CRT XC table
-// .data:004250c0), destroyed through the atexit thunk .text:00406200.
+// The one instance, constructed at startup.
 extern CSelectStarSystemDlg g_SelectStarSystemDlg;

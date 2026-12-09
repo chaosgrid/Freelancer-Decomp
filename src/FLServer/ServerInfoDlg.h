@@ -7,12 +7,9 @@
 
 #pragma once
 
-// Retail: ctor .text:004074c0, dtor 00407560, scalar deleting dtor 00407540, vtable
-// .rdata:0041c970, message map 0041c968 (entries 0041c8f0). Nothing in the image references the
-// ctor or the vtable. Its tree-refresh routine .text:00407600 (recursive, walks an object
-// through vtable slots +0x0c/+0x14/+0x20 and prunes stale items through a local std::set) has
-// no caller other than itself, so its argument type cannot be recovered; it is not ported.
-// No RTTI or string names the class.
+// The original also has a recursive tree-refresh routine that walks an object through three of
+// its virtual functions and prunes stale items through a local std::set. Nothing but itself
+// calls it, so its argument type is not known; it is not ported.
 class CServerInfoDlg : public CDialog
 {
 public:
@@ -26,7 +23,7 @@ public:
 	explicit CServerInfoDlg(CWnd* parent = nullptr);
 
 private:
-	CTreeCtrl m_InfoTree;   // +0x60, control 1005
+	CTreeCtrl m_InfoTree;   // CONTROL_INFO_TREE
 
 protected:
 	virtual void DoDataExchange(CDataExchange* dx);

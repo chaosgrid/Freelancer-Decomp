@@ -4,7 +4,6 @@
 
 #pragma once
 
-// Retail: ctor .text:00413d50, vtable .rdata:0041e1a8, message map .rdata:0041e1a0 (empty).
 class COperationCompleteDlg : public CDialog
 {
 public:

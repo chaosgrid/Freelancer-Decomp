@@ -1,7 +1,7 @@
 // Star-system name lookup and list filling for the star-system dialogs (declared in
 // StarSystemList.h).
 //
-// Non-MFC translation unit on purpose: SysDB::SysMap needs StarSystem.h, whose closure
+// Non-MFC translation unit on purpose: SysDB::g_SysMap needs StarSystem.h, whose closure
 // declares Freelancer's CObject (clashes with MFC CObject). So no StdAfx.h and no afx headers
 // here.
 //
@@ -11,8 +11,8 @@
 #include "IFLListBox.h"
 #include "ResourceStrings.h"
 #include "Server/StarSystem.h"
-#include "Server/PlayerDB.h"  // Players
-#include "Common/Universe.h"  // Universe::get_system / GetFirstSystem / GetNextSystem
+#include "Server/PlayerDB.h"
+#include "Common/Universe.h"
 
 #include <cwchar>
 
@@ -20,8 +20,8 @@
 void LockServer();
 void UnlockServer();
 
-// .text:00417700 — retail inlines LoadIDsString; L"???" is .rdata:00425a60. get_system's
-// result is used without a null test.
+// As in the original, GetSystem's result is used without a null test.
+// Retail: 0x00417700
 void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 {
 	LockServer();
@@ -37,7 +37,6 @@ void GetSystemName(unsigned int systemID, wchar_t* buf, int bufChars)
 	UnlockServer();
 }
 
-// Retail inlines GetSystemName.
 // Retail: 0x004177d0
 void FillStarSystemList(unsigned int minPlayers, IFLListBox* list)
 {

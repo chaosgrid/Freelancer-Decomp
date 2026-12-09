@@ -3,7 +3,7 @@
 //
 // Item text is stored hex-encoded (Common's WideToHex) so the ANSI list box can carry wide
 // strings; DrawItem decodes it and draws with TextOutW. The accounts, chat and player-pick
-// dialogs use it (as a member at +0x60 or +0x1a0).
+// dialogs use it.
 //
 // Retail: FLServer.exe, class CFLListBox.
 
@@ -11,10 +11,8 @@
 
 #include <map>
 #include "Server/PlayerDB.h"
-#include "IFLListBox.h"      // the 10-slot base at offset 0 (MFC-free, see that header)
+#include "IFLListBox.h"
 
-// Retail: ctor .text:0040fad0, dtor 0040fe50, vtables .rdata:0041dbd8 (IFLListBox part, at
-// offset 0) and 0041db00 (CListBox part, at +4), message map .rdata:0041daf4.
 class CFLListBox : public IFLListBox, public CListBox
 {
 public:
@@ -32,7 +30,7 @@ public:
 	virtual void SetItemBold(DWORD_PTR data, bool bold);
 	virtual bool IsItemBold(DWORD_PTR data);
 
-	// CListBox owner-draw overrides (CListBox vtable slots +0xc0 / +0xcc).
+	// CListBox owner-draw overrides.
 	virtual void DrawItem(LPDRAWITEMSTRUCT drawInfo);
 	virtual void DeleteItem(LPDELETEITEMSTRUCT deleteInfo);
 
@@ -43,12 +41,11 @@ public:
 	CFont& GetRegularFont() { return m_RegularFont; }
 
 private:
-	// Retail offsets are from the start of the object (CListBox subobject at +4).
 	// The dialogs measure their rows with m_RegularFont.
-	CFont m_RegularFont;    // +0x44  weight 400
-	CFont m_ItalicFont;     // +0x4c  weight 400, italic
-	CFont m_BoldFont;       // +0x54  weight 700
-	CFont m_BoldItalicFont; // +0x5c  weight 700, italic
+	CFont m_RegularFont;    // weight 400
+	CFont m_ItalicFont;     // weight 400, italic
+	CFont m_BoldFont;       // weight 700
+	CFont m_BoldItalicFont; // weight 700, italic
 
 	std::map<DWORD_PTR, COLORREF> m_ItemColors;
 	std::map<DWORD_PTR, bool> m_ItalicItems;

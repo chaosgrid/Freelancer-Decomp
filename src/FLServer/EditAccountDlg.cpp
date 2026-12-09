@@ -12,7 +12,7 @@
 #include "FLServerApp.h"
 #include "Server/PlayerDB.h"
 
-// Account is not written.
+// m_Account is not written.
 // Retail: 0x00409200
 CEditAccountDlg::CEditAccountDlg(CWnd* parent)
 	: CDialog(IDD, parent)
@@ -28,16 +28,15 @@ void CEditAccountDlg::DoDataExchange(CDataExchange* dx)
 	DDX_Control(dx, CONTROL_ACCOUNT_NAME, m_AccountNameEdit);
 }
 
-// Message map .rdata:0041cb70.
 BEGIN_MESSAGE_MAP(CEditAccountDlg, CDialog)
-	ON_LBN_SELCHANGE(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelChangeCharacterList) // 00409410
-	ON_LBN_SELCANCEL(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelCancelCharacterList) // 00409420
-	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CEditAccountDlg::OnDeleteCharacter)           // 004094e0
-	ON_WM_MEASUREITEM()                                                // 00409610
-	ON_BN_CLICKED(CONTROL_KICK_ACCOUNT, &CEditAccountDlg::OnKickAccount)               // 00409770
+	ON_LBN_SELCHANGE(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelChangeCharacterList)
+	ON_LBN_SELCANCEL(CONTROL_CHARACTER_LIST, &CEditAccountDlg::OnSelCancelCharacterList)
+	ON_BN_CLICKED(CONTROL_DELETE_CHARACTER, &CEditAccountDlg::OnDeleteCharacter)
+	ON_WM_MEASUREITEM()
+	ON_BN_CLICKED(CONTROL_KICK_ACCOUNT, &CEditAccountDlg::OnKickAccount)
 END_MESSAGE_MAP()
 
-// .text:00409430
+// Retail: 0x00409430
 BOOL CEditAccountDlg::OnInitDialog()
 {
 	CDialog::OnInitDialog();

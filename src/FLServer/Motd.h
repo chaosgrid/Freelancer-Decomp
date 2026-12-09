@@ -6,8 +6,7 @@
 
 #include <string>
 
-// g_Motd is retail .data:0042787c, a std::wstring built empty by the static initializer
-// .text:0040ab90 and destroyed by its atexit thunk .text:0040ac30.
+// The message of the day, empty at startup.
 extern std::wstring g_Motd;
 
 // Writes g_Motd as raw UTF-16 (no BOM, no terminator) to

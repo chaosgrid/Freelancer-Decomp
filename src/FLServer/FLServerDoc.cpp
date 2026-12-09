@@ -11,20 +11,16 @@
 #include "FLServerCntrItem.h"
 #include "FLServerApp.h"
 
-// IMPLEMENT_DYNCREATE(CFLServerDoc, CRichEditDoc): retail CRuntimeClass .rdata:0041d2bc
-// {"CFLServerDoc", 0x234, 0xffff, CreateObject 0040d800, _GetBaseClass 0040d8c0};
-// GetRuntimeClass 0040d8d0.
 IMPLEMENT_DYNCREATE(CFLServerDoc, CRichEditDoc)
 
-// .rdata:0041d338 (GetMessageMap 0040d8f0); the base map is COleServerDoc's because
-// CRichEditDoc declares none of its own.
+// The base map is COleServerDoc's because CRichEditDoc declares none of its own.
 BEGIN_MESSAGE_MAP(CFLServerDoc, CRichEditDoc)
 	ON_UPDATE_COMMAND_UI(ID_OLE_EDIT_LINKS, &CRichEditDoc::OnUpdateEditLinksMenu)
 	ON_COMMAND(ID_OLE_EDIT_LINKS, &CRichEditDoc::OnEditLinks)
 	ON_UPDATE_COMMAND_UI_RANGE(ID_OLE_VERB_FIRST, ID_OLE_VERB_LAST, &CRichEditDoc::OnUpdateObjectVerbMenu)
 END_MESSAGE_MAP()
 
-// .text:0040d900 (inlined into CreateObject 0040d800).
+// Retail: 0x0040d900
 CFLServerDoc::CFLServerDoc()
 {
 	m_Load = 33;
