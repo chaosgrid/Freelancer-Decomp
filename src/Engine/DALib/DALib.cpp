@@ -27,9 +27,10 @@
 // Helpers local to this file.
 namespace
 {
-    // Retail .text:065c15d0 (FUN_065c15d0) -- cdecl debug print: a NULL format does nothing;
-    // otherwise vsprintf into a 0x100-byte stack buffer (unbounded, as retail) and
-    // OutputDebugStringA. Only caller: DALib::Startup's DACOM/INI failure path.
+    // Debug print: a null format does nothing; otherwise vsprintf into a 0x100-byte stack
+    // buffer (unbounded, as in the original) and OutputDebugStringA. Only caller:
+    // DALib::Startup's DACOM/INI failure path.
+    // Retail: 0x065c15d0
     void DebugPrint(const char* format, ...)
     {
         if (format == nullptr)
@@ -45,13 +46,12 @@ namespace
     // Kept across calls for Shutdown's trailing-reference checks.
     unsigned long g_LastReleaseCount = 0;
 
-    // Retail .data:065ca2ac -- DALib's own module handle, stored by DllMain (.text:065c5d4c) and
-    // passed to GetModuleFileNameA by Startup (.text:065c11b0).
+    // DALib's own module handle, stored by DllMain and passed to GetModuleFileNameA by Startup.
     HMODULE g_Module = nullptr;
 } // namespace
 
-// Retail .data:065ca0b0 / 065ca0b4 -- both start NULL; the host installs its handlers before
-// DALib::Startup (freelancer.exe WinMain .text:005b30e8 / 005b30f4).
+// Both start null; the host installs its handlers before DALib::Startup (freelancer.exe does
+// it in WinMain).
 FatalErrorFnType g_FatalErrorFn = nullptr;
 CriticalWarningFnType g_CriticalWarningFn = nullptr;
 
@@ -83,8 +83,7 @@ IVMeshLibrary* DALib::g_VMeshLibrary = nullptr;
 // Helpers local to this file.
 namespace
 {
-    // One release block of DALib's teardown, inlined per global in retail. The count is stored
-    // even when 0.
+    // One release block of DALib's teardown. The count is stored even when 0.
     template <typename T>
     void ReleaseGlobal(T*& global)
     {
@@ -96,7 +95,7 @@ namespace
     }
 } // namespace
 
-// Retail .text:065c1160 DALib::Startup(HWND, const char*).
+// Retail: 0x065c1160
 bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
 {
     g_Dacom = DACOM_Acquire();
@@ -134,7 +133,7 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     }
 
     // The SystemContainer instance is released only once ISystemContainer was obtained from it;
-    // retail leaks it on every earlier failure.
+    // it leaks on every earlier failure, as in the original.
     bool result = true;
     ISystemContainer* container = nullptr;
     {
@@ -246,8 +245,9 @@ bool __cdecl DALib::Startup(HWND hwnd, const char* iniPath)
     return result;
 }
 
-// Retail .text:065c1610 DALib::OpenData -- 0x34-byte "FileSystem"/"DOS" descriptor, result
-// written straight into DALib::g_DataFileSystem; neither g_Dacom nor the result is checked.
+// A "FileSystem" descriptor with the "DOS" implementation; the result is written straight into
+// DALib::g_DataFileSystem; neither g_Dacom nor the result is checked.
+// Retail: 0x065c1610
 void __cdecl DALib::OpenData(const char* dataPath)
 {
     FileSystemDesc desc;
@@ -256,14 +256,15 @@ void __cdecl DALib::OpenData(const char* dataPath)
     g_Dacom->CreateInstance(&desc, (void**)(&g_DataFileSystem));
 }
 
-// Retail .text:065c1690 DALib::CloseData.
+// Retail: 0x065c1690
 void __cdecl DALib::CloseData()
 {
     ReleaseGlobal(g_DataFileSystem);
 }
 
-// Retail .text:065c16b0 DALib::Shutdown. DALib::g_DataFileSystem is not touched (CloseData is the host's
-// job); g_MatAnimLibrary and g_VMeshLibrary are neither released nor cleared.
+// DALib::g_DataFileSystem is not touched (CloseData is the host's job); g_MatAnimLibrary and
+// g_VMeshLibrary are neither released nor cleared.
+// Retail: 0x065c16b0
 void __cdecl DALib::Shutdown(HWND /*hwnd*/)
 {
     OutputDebugStringA("DALib::Shutdown () ENTER\n");
@@ -323,7 +324,8 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
         ReleaseGlobal(g_Pipeline);
     }
 
-    // Retail drains the pipeline pointer saved before teardown until a Release returns 0.
+    // As in the original, the pipeline pointer saved before teardown is released until a
+    // Release returns 0.
     while (g_LastReleaseCount != 0)
     {
         g_Fdump(FDUMP_WARNING, "%s(%d) : WARNING:General:%s", "E:\\FL\\Scratch\\Source\\DALib\\DALib.cpp",
@@ -340,7 +342,7 @@ void __cdecl DALib::Shutdown(HWND /*hwnd*/)
     OutputDebugStringA("DALib::Shutdown () EXIT\n");
 }
 
-// Retail .text:065c5d40 DllMain.
+// Retail: 0x065c5d40
 BOOL WINAPI DllMain(HMODULE module, DWORD reason, LPVOID)
 {
     if (reason == DLL_PROCESS_ATTACH)

@@ -50,7 +50,7 @@ namespace DALib
 {
     // The DirectPlay8 network classes (CDPClient, CDPServer, CDPMsgList, CGunWrapper, ...) are
     // published in Net.h; freelancer.exe calls CDPServer::CrashCleanup() and
-    // CDPClient::SetSourcePort() directly, as retail does.
+    // CDPClient::SetSourcePort() directly.
 
     DALIB_API extern ICOManager* g_Dacom;  // retail: Dacom
     DALIB_API extern IEngine* g_Engine;  // retail: Engine

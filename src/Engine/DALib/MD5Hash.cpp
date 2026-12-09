@@ -52,8 +52,8 @@ CMD5Hash::CMD5Hash()
 
 CMD5Hash::~CMD5Hash() = default;
 
-// Length is a BYTE count. A length that is not a multiple of 4 still writes the
-// whole last word, as retail does.
+// length is a byte count. A length that is not a multiple of 4 still writes the
+// whole last word, as in the original.
 // Retail: 0x065c67d0
 void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long length)
 {
@@ -67,7 +67,7 @@ void CMD5Hash::Encode(unsigned char* output, unsigned long* input, unsigned long
     }
 }
 
-// Length is a BYTE count, same loop shape as Encode.
+// length is a byte count, same loop shape as Encode.
 // Retail: 0x065c6820
 void CMD5Hash::Decode(unsigned long* output, unsigned char* input, unsigned long length)
 {
@@ -170,8 +170,8 @@ void CMD5Hash::Transform(unsigned char* block)
     m_State[3] += d;
 }
 
-// No null/zero-length early-out: retail runs the counter update and a
-// zero-byte copy for length 0, and would fault on a null data.
+// No null/zero-length early-out, as in the original: length 0 runs the counter update and a
+// zero-byte copy, and a null data would fault.
 // Retail: 0x065c6870
 bool CMD5Hash::AddData(void* const data, unsigned long length)
 {
@@ -203,7 +203,7 @@ bool CMD5Hash::AddData(void* const data, unsigned long length)
 // Variables local to this file.
 namespace
 {
-    // DAT_065ca068: initialised .data, 0x80 then zeros (the only reader is CalcValue).
+    // 0x80 then zeros (the only reader is CalcValue).
     unsigned char g_Md5Padding[64] = {0x80};
 } // namespace
 
@@ -220,7 +220,7 @@ bool CMD5Hash::CalcValue()
     return true;
 }
 
-// Retail .text:065c69b0 (m_StringValue at +0x5c, m_State at +4..+0x10).
+// Retail: 0x065c69b0
 const char* CMD5Hash::AsString()
 {
     sprintf(m_StringValue, "%08x-%08x-%08x-%08x", m_State[0], m_State[1], m_State[2], m_State[3]);

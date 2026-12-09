@@ -15,23 +15,21 @@
 // Types and helpers local to this file.
 namespace
 {
-    // gundll.dll's class id and interface ids -- retail .data:065ca034 / 065ca024 / 065ca054 /
-    // 065ca044 (bytes read from EXE\DALib.dll).
+    // gundll.dll's class id and interface ids.
     const GUID g_CLSIDGunConnection = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};
     const GUID g_IIDGunConnection = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
     const GUID g_IIDGunHost = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
     const GUID g_IIDGunBrowser = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-    // Retail .rdata:065c7610 {00000001-0000-0000-C000-000000000046}.
+    // IID_IClassFactory, {00000001-0000-0000-C000-000000000046}.
     const GUID g_IIDClassFactory = {0x00000001, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
-    // Retail .rdata:065c7558 -- the cd-key used when the caller passes none: L"0".
+    // The cd-key used when the caller passes none.
     const wchar_t g_DefaultCDKey[] = L"0";
-    // Retail .rdata:065c7548 -- u"CD-KEY".
     const wchar_t g_CDKeyName[] = L"CD-KEY";
 
     typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
 
-    // The 0x14-byte block the destructor allocates (.text:065c5928) and hands to the worker thread:
+    // The block the destructor allocates and hands to the worker thread:
     // the wrapper's module and its three references, plus an "empty" flag that the allocation sets
     // to 1 and the hand-over clears.
     struct GunReleaseContext
@@ -46,9 +44,9 @@ namespace
     // Worker handles have module lifetime and are joined by Shutdown.
     std::list<HANDLE> g_GunThreads;
 
-    // The release sequence retail inlines twice -- in the destructor's CreateThread-failed path
-    // (.text:065c59a1..065c5a00) and in the worker (.text:065c5ab1..065c5b10). Nothing is released
-    // when the module no longer exports DllGetClassObject; the block is emptied either way.
+    // The release sequence of the destructor's CreateThread-failed path and of the worker
+    // thread. Nothing is released when the module no longer exports DllGetClassObject; the block
+    // is emptied either way.
     void ReleaseGunContext(GunReleaseContext* context)
     {
         if (GetProcAddress(context->Module, "DllGetClassObject") != nullptr)
@@ -122,7 +120,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     IClassFactory* factory = nullptr;
     if (getClassObject(g_CLSIDGunConnection, g_IIDClassFactory, (void**)(&factory)) != S_OK)
         return;
-    // Retail leaves the factory unreleased when CreateInstance fails (.text:065c58cb).
+    // The factory stays unreleased when CreateInstance fails, as in the original.
     if (factory->CreateInstance(nullptr, g_IIDGunConnection, (void**)(&m_Connection)) != S_OK)
         return;
     factory->Release();
@@ -130,7 +128,7 @@ CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverName
     if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)g_DefaultCDKey, 0,
                                g_CDKeyName) != 0)
         return;
-    // .text:065c5907: the caller's server name (not the _strdup copy) and the full 32-bit port.
+    // The caller's server name (not the _strdup copy) and the full 32-bit port.
     m_Connection->Connect(serverNameIn, (unsigned short)portIn);
 }
 
@@ -150,7 +148,7 @@ CGunWrapper::~CGunWrapper()
     context->Host = nullptr;
     context->Browser = nullptr;
     context->Empty = true;
-    // The flag is set just above; retail tests it again (065c5953).
+    // The flag is set just above and tested again, as in the original.
     if (context->Empty)
     {
         context->Empty = false;

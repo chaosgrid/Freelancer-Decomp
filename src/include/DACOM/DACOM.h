@@ -9,15 +9,11 @@
 
 #pragma once
 
-// Digital Anvil DACOM — EXE/Disasm/dacom.dll.c
-// C exports are __cdecl. Interface methods are __stdcall (this on the stack).
-// IID strings look like "1.11_ICOManager", not COM GUIDs.
-
 #include <windows.h>
 
 #include <cstring>
 
-#include "IIDs.h"  // every "1.11_*" interface id, in one place
+#include "IIDs.h"
 #include "FdumpSeverity.h"
 
 typedef long Genresult;
@@ -112,29 +108,29 @@ struct AggregatedComponentDesc : ComponentDesc  // retail: AGGDESC
 };
 static_assert(sizeof(AggregatedComponentDesc) == 0x14, "aggregate descriptor is 0x14 bytes");
 
-// 0x18: an engine component. EngBase's load_engine_components (LAB_0661f930) builds it on the
-// stack for every engine component it creates from a profile line, with the line's value text in
-// `value`; the component factories check size == 0x18 and the name.
+// 0x18: an engine component. CEngineObject::LoadEngineComponents builds it on the stack for every
+// engine component it creates from a profile line, with the line's value text in Value; the
+// component factories check Size == 0x18 and the name.
 struct EngineComponentDesc : AggregatedComponentDesc
 {
     IDAComponent* SystemContainer;  // +0x14
 };
 static_assert(sizeof(EngineComponentDesc) == 0x18, "engine aggregate descriptor is 0x18 bytes");
 
-// ICOManager::EnumerateComponents callback. Retail 065b24e0 calls it cdecl as
-// (factory, registration name, priority, context); a zero return stops the walk.
+// ICOManager::EnumerateComponents callback, called as (factory, registration name, priority,
+// context); a zero return stops the walk.
 typedef int(__cdecl* ComponentEnumCallback)(IDAComponent* factory, const char* name, void* priority,
                                              void* context);
 
-// ICOManager singleton from DACOM_Acquire(), vtable 065b70cc (docs/re/dacom.md).
+// The component manager singleton that DACOM_Acquire returns.
 struct ICOManager : IDAComponent
 {
     virtual Genresult DACOM_API CreateInstance(ComponentDesc* desc, void** instance) = 0;
     virtual Genresult DACOM_API RegisterComponent(IDAComponent* factory, const char* name,
                                                   void* priority) = 0;
-    // 065b23a0, RET 0xC. A null name searches every registration.
+    // A null name searches every registration.
     virtual Genresult DACOM_API UnregisterComponent(IDAComponent* factory, const char* name) = 0;
-    // 065b24e0, RET 0x10. A null name walks every registration.
+    // A null name walks every registration.
     virtual Genresult DACOM_API EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                     void* context) = 0;
     virtual Genresult DACOM_API AddLibrary(const char* dllName) = 0;
@@ -151,36 +147,35 @@ struct IComponentFactory : IDAComponent
 // "g_RegExp" component: the compiled program is owned; pattern and subject are borrowed.
 struct IRegExp : IDAComponent
 {
-    // +0x0C 065b5ac0: frees the previous program, regcomp(pattern); true when it compiled.
+    // Frees the previous program, regcomp(pattern); true when it compiled.
     virtual bool DACOM_API CompilePattern(const char* pattern) = 0;
-    // +0x10 065b5b00: remembers subject, returns regexec(program, subject) (0 when no program).
+    // Remembers subject, returns regexec(program, subject) (0 when no program).
     virtual int DACOM_API Search(const char* subject) = 0;
-    // +0x14: copies to Buffer or object-owned scratch and appends NUL.
+    // Copies to buffer or object-owned scratch and appends NUL.
     virtual char* DACOM_API CopyCapture(int index, char* buffer, int size, int skip, int nullOnFail) = 0;
-    // +0x18 065b5be0: startp[index] - startp[0], or -1.
+    // startp[index] - startp[0], or -1.
     virtual int DACOM_API GetCaptureOffsetFromMatch(int index) = 0;
-    // +0x1C 065b5c10: startp[index] - subject, or -1 (retail reads startp here, not endp).
+    // startp[index] - subject, or -1.
     virtual int DACOM_API GetCaptureOffsetFromSubject(int index) = 0;
 };
 
 namespace DACOM_CRC
 {
-    // Retail dacom.dll — CRC32 over lowercased name; keys FUN_065b21e0 / FUN_065b2100 tree.
+    // CRC-32 over the lower-cased name; the component manager's registry is keyed by it.
     unsigned long __cdecl GetCRC32(const char* str);
-    // Retail FUN_065b60b0 (export ordinal 3, ?GetCRC32@DACOM_CRC@@YAKPBD0@Z). begin == end
-    // returns 0; any other range never terminates (retail has no exit test). No importer.
+    // The same over [begin, end); begin == end returns 0. No module calls it.
     unsigned long __cdecl GetCRC32(const char* begin, const char* end);
-    // Retail FUN_065b6140 — continues a prior GetCRC32/GetContinuedCRC32 result over another
-    // string (null str -> initial_crc unchanged; GetContinuedCRC32(0, s) == GetCRC32(s)).
+    // Continues a prior GetCRC32/GetContinuedCRC32 result over another string (null str ->
+    // initialCRC unchanged; GetContinuedCRC32(0, s) == GetCRC32(s)).
     unsigned long __cdecl GetContinuedCRC32(unsigned long initialCRC, const char* str);
-    // Retail FUN_065b6190 — single-character overload, one CRC table step over ch (case-folded).
+    // Single-character overload, one CRC table step over ch (case-folded).
     unsigned long __cdecl GetContinuedCRC32(unsigned long initialCRC, char ch);
     int __cdecl CompareStringsI(const char* a, const char* b);
 }
 
 // A lookup key by name: the name and its DACOM_CRC::GetCRC32. The engine's archetype and
 // hardpoint lookups, the texture and material libraries (FindTextureByCRC, FindMaterialByCRC) and
-// RendComp's VMesh library take it; most of them read only the CRC at +4.
+// RendComp's VMesh library take it; most of them read only the CRC.
 struct NameKey
 {
     const char* Name;
@@ -189,8 +184,8 @@ struct NameKey
 
 namespace LogStream
 {
-    // ?LogEvent@LogStream@@YAXPBDMK@Z (dacom.dll export, dacom.def). freelancer.exe imports it
-    // through .rdata:005c6d1c (sole caller 0x0052fcc5, "Timing_cu.collide.num_bullets").
+    // A dacom.dll export. freelancer.exe calls it in one place, for
+    // "Timing_cu.collide.num_bullets"; the shipping build's body is empty.
     void __cdecl LogEvent(const char* name, float value, unsigned long flags);
 }
 

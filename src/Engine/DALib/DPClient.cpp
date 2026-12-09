@@ -15,7 +15,7 @@
 #include "DPNetCodec.h"
 #include "Port/TextOrEmpty.h"
 
-// .data:065ca120, seeded with timeGetTime() at DLL load by the static initializer LAB_065c19c0.
+// Seeded with timeGetTime() at DLL load.
 unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();
 unsigned long CDPClient::s_PingSendTime = 0;
 unsigned long CDPClient::s_PingReceiveTime = 0;
@@ -24,11 +24,11 @@ unsigned long CDPClient::s_PingReceiveCount = 0;
 unsigned long CDPClient::s_PingLastTime = 0;
 unsigned long CDPClient::s_RoundTripTime = 0;
 unsigned long CDPClient::s_SourcePort = 0;
-unsigned long CDPClient::s_LinkQuality = 0xFF; // .data:065ca020 initialised to 0xFF
+unsigned long CDPClient::s_LinkQuality = 0xFF;
 // Types and helpers local to this file.
 namespace
 {
-    // Retail message m_Type values used internally by CDPMessage (arbitrary, DALib-internal).
+    // CDPMessage::Type values (arbitrary, DALib-internal).
     enum MsgType : unsigned long
     {
         MSG_RECEIVE = 0,
@@ -37,12 +37,12 @@ namespace
         MSG_ENUM_HOSTS_RESPONSE = 4,
     };
 
-    // Retail DAT_065ca1c8 -- the live CDPClient (set by the ctor, read by GetSendQueueSize).
-    // A module global, not a class member: retail exports no such name.
+    // The live CDPClient (set by the constructor, read by GetSendQueueSize). A module global
+    // rather than a class member, since the original exports no such name.
     CDPClient* g_ActiveClient = nullptr;
 } // namespace
 
-// Retail DALib.dll.c CDPClient::CDPClient(void) @ 0x2090.
+// Retail: 0x065c2090
 CDPClient::CDPClient()
 {
     g_ActiveClient = this;
@@ -60,7 +60,7 @@ CDPClient::CDPClient()
 
     m_Client->Initialize(this, &HandleClientMsg, 0);
 
-    // .text:065c2174..065c21a1: connect timeout 3000 ms, one retry, keep-alive after 5000 ms.
+    // Connect timeout 3000 ms, one retry, keep-alive after 5000 ms.
     DPN_CAPS caps{};
     caps.dwSize = sizeof(caps);
     caps.dwConnectTimeout = 3000;
@@ -69,7 +69,7 @@ CDPClient::CDPClient()
     m_Client->SetCaps(&caps, 0);
 }
 
-// Retail DALib.dll.c CDPClient::~CDPClient(void) @ 0x21c0.
+// Retail: 0x065c21c0
 CDPClient::~CDPClient()
 {
     if (g_ActiveClient == this)
@@ -92,7 +92,7 @@ CDPClient::~CDPClient()
     m_PendingConnectAttempts.clear();
 }
 
-// Copy ctor @ 0x2ec0 / operator= @ 0x3030 are the compiler's memberwise members (implicit).
+// The copy constructor and operator= are the compiler's memberwise ones (implicit).
 
 // Retail: 0x065c22e0
 IDirectPlay8Client* CDPClient::GetClient()
@@ -100,8 +100,9 @@ IDirectPlay8Client* CDPClient::GetClient()
     return m_Client;
 }
 
-// Retail DALib.dll.c CDPClient::Cleanup(void) @ 0x22f0 — same teardown as the dtor minus draining
-// m_PendingConnectAttempts / clearing g_ActiveClient (retail leaves those to ~CDPClient).
+// The destructor's teardown without draining m_PendingConnectAttempts or clearing
+// g_ActiveClient; those are left to ~CDPClient.
+// Retail: 0x065c22f0
 void CDPClient::Cleanup()
 {
     if (m_Client != nullptr)
@@ -118,9 +119,9 @@ void CDPClient::Cleanup()
     }
 }
 
-// Retail DALib.dll.c CDPClient::AddConnectAttempt @ 0x2340. host and password are stored
-// verbatim (DirectPlay consumes wchar_t URLs); a null password is stored as the empty string
-// Retail: 0x065c7470
+// host and password are stored verbatim (DirectPlay consumes wchar_t URLs); a null password is
+// stored as the empty string.
+// Retail: 0x065c2340
 bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
 {
     if (m_Connected)
@@ -129,23 +130,22 @@ bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
     return true;
 }
 
-// Retail DALib.dll.c CDPClient::ProcessConnectAttempt @ 0x2580.
+// Retail: 0x065c2580
 bool CDPClient::ProcessConnectAttempt()
 {
     if (m_PendingConnectAttempts.empty())
         return false;
     const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
-    // The stored password goes on as null when it is empty (0x065c25a5 `test ecx,ecx`). The
-    // attempt is removed after the call (065c25c5, then the unlink at 065c25d0..065c25ec), as
-    // in the message handler.
+    // The stored password goes on as null when it is empty. The attempt is removed after the
+    // call, as in the message handler.
     const bool started = ConnectToServer(attempt.first.c_str(),
                                           attempt.second.empty() ? nullptr : attempt.second.c_str());
     m_PendingConnectAttempts.pop_front();
     return started;
 }
 
-// Retail DALib.dll.c CDPClient::ConnectToServer @ 0x2610. host is a full DirectPlay URL;
-// password is null or the session password (see below).
+// host is a full DirectPlay URL; password is null or the session password (see below).
+// Retail: 0x065c2610
 bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
 {
     s_PingSendTime = timeGetTime();
@@ -170,7 +170,7 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     hostAddr->BuildFromURLW((WCHAR*)(host));
     hostAddr->SetSP(&CLSID_DP8SP_TCPIP);
     deviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
-    // 065c26c4..065c26e1: the "port" component goes on the second (device) address, i.e. the
+    // The "port" component goes on the second (device) address, i.e. the
     // local port the client binds to (command line -p), not on the host address, where it
     // would replace the server's port.
     if (s_SourcePort != 0)
@@ -179,8 +179,7 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     DPN_APPLICATION_DESC appDesc{};
     appDesc.dwSize = sizeof(appDesc);
     appDesc.guidApplication = m_ApplicationGUID;
-    // A given password is sent and marked required (065c2704..065c2727 `or [esp+1Ch],80h;
-    // mov [esp+4Ch],eax`).
+    // A given password is sent and marked required.
     if (password != nullptr)
     {
         appDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
@@ -188,19 +187,19 @@ bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
     }
 
     m_ConnectResult = DPNSUCCESS_PENDING;
-    // The operation handle is a stack local, as in retail (065c2748); the member at +0x78 is
-    // the handle of the host enumeration.
+    // The operation handle is a stack local, as in the original; m_EnumHostsHandle is the
+    // handle of the host enumeration.
     DPNHANDLE connectHandle = 0;
     const HRESULT hr = m_Client->Connect(&appDesc, hostAddr, deviceAddr, nullptr, nullptr, nullptr, 0,
                                         nullptr, &connectHandle, 0);
-    // Retail returns false on a failed connect call without releasing the two addresses
-    // (065c2764); the port releases them on every path.
+    // The original returns false on a failed connect call without releasing the two addresses;
+    // here they are released on every path.
     hostAddr->Release();
     deviceAddr->Release();
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
-// Retail DALib.dll.c CDPClient::Close @ 0x2790.
+// Retail: 0x065c2790
 void CDPClient::Close()
 {
     if (m_Client != nullptr)
@@ -210,14 +209,14 @@ void CDPClient::Close()
     }
 }
 
-// Retail DALib.dll.c CDPClient::CancelEnums @ 0x27c0.
+// Retail: 0x065c27c0
 void CDPClient::CancelEnums()
 {
     if (m_Client != nullptr)
         m_Client->CancelAsyncOperation(0, 2 /*DPNCANCEL_ENUM*/);
 }
 
-// Retail DALib.dll.c CDPClient::Send @ 0x27e0.
+// Retail: 0x065c27e0
 bool CDPClient::Send(unsigned char* data, unsigned long size)
 {
     if (!m_Connected)
@@ -229,7 +228,7 @@ bool CDPClient::Send(unsigned char* data, unsigned long size)
     return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
-// Retail DALib.dll.c CDPClient::SetGUID @ 0x2850.
+// Retail: 0x065c2850
 void CDPClient::SetGUID(GUID& guid)
 {
     m_ApplicationGUID = guid;
@@ -241,8 +240,8 @@ bool CDPClient::EnumerateHosts()
     if (m_Client == nullptr)
         return false;
 
-    // Retail passes CLSCTX 7 = CLSCTX_INPROC_SERVER|CLSCTX_INPROC_HANDLER|CLSCTX_LOCAL_SERVER here
-    // (vs. 1 = CLSCTX_INPROC_SERVER alone in ConnectToServer/EnumerateHost).
+    // The broadcast enumeration creates its addresses with three class contexts;
+    // ConnectToServer and EnumerateHost use CLSCTX_INPROC_SERVER alone.
     constexpr DWORD enumHostsClsCtx = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
 
     IDirectPlay8Address* hostAddr = nullptr;
@@ -275,10 +274,9 @@ bool CDPClient::EnumerateHosts()
     appDesc.dwSize = sizeof(appDesc);
     appDesc.guidApplication = m_ApplicationGUID;
 
-    // The user context of the broadcast enumeration is 0 (retail 065c2972); the directed
-    // EnumerateHost passes the CDPClient (065c2b50). DALib copies the context into the queued
-    // answer (065c1c74) and the client's OnAddHost (Freelancer.exe 005ace50) marks an answer as a
-    // LAN server only when it is 0.
+    // The user context of the broadcast enumeration is 0; the directed EnumerateHost passes the
+    // CDPClient. DALib copies the context into the queued answer, and CLoginMgr::OnAddHost marks
+    // an answer as a LAN server only when it is 0.
     const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, 0xffffffff, 0, 0,
                                           nullptr, &m_EnumHostsHandle, 0);
     deviceAddr->Release();
@@ -293,9 +291,9 @@ bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, un
     if (m_Client == nullptr)
         return false;
 
-    DPN_APPLICATION_DESC appDesc{}; // 0x12 dwords zeroed, .text:065c29ee
+    DPN_APPLICATION_DESC appDesc{};
     appDesc.dwSize = sizeof(appDesc);
-    appDesc.guidApplication = m_ApplicationGUID; // this+0x68
+    appDesc.guidApplication = m_ApplicationGUID;
     DPNHANDLE asyncHandle = 0;
     IDirectPlay8Address* hostAddr = nullptr;
     IDirectPlay8Address* deviceAddr = nullptr;
@@ -351,7 +349,7 @@ unsigned long CDPClient::GetLinkQuality()
     return s_LinkQuality;
 }
 
-// Retail DALib.dll.c CDPClient::GetPingDelay @ 0x2bd0.
+// Retail: 0x065c2bd0
 unsigned long CDPClient::GetPingDelay()
 {
     if (s_PingSendCount == 0)
@@ -368,8 +366,8 @@ unsigned long CDPClient::GetPingDelay()
     return elapsed;
 }
 
-// Retail DALib.dll CDPClient::GetSendQueueSize @ 0x2c10. Returns the GetSendQueueInfo message
-// count.
+// Returns the GetSendQueueInfo message count.
+// Retail: 0x065c2c10
 unsigned long CDPClient::GetSendQueueSize()
 {
     if (g_ActiveClient == nullptr || g_ActiveClient->m_Client == nullptr)
@@ -379,9 +377,9 @@ unsigned long CDPClient::GetSendQueueSize()
     return numMsgs;
 }
 
-// Retail DALib.dll.c CDPClient::HandleClientMsg @ 0x19d0 — DirectPlay8 IO-thread callback. Only
-// queues into m_IncomingMsgs / updates ping globals; all higher-level dispatch happens on the game
-// thread in DispatchMsgs.
+// DirectPlay8 IO-thread callback. Only queues into m_IncomingMsgs and updates the ping globals;
+// all higher-level dispatch happens on the game thread in DispatchMsgs.
+// Retail: 0x065c19d0
 long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messageID, void* msgData)
 {
     CDPClient* self = static_cast<CDPClient*>(userContext);
@@ -434,7 +432,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
                 break;
         }
 
-        // Retail (065c1cd9) runs wcslen on the answer's session name with no null test. Like the
+        // The original runs wcslen on the answer's session name with no null test. Here, like the
         // IPv6 answers above, an answer without a descriptor or session name is not queued.
         {
             const DPNMSG_ENUM_HOSTS_RESPONSE* const answer =
@@ -458,9 +456,9 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         copy->pAddressDevice = nullptr;
         if (msg->pvResponseData != nullptr)
         {
-            // Retail (065c1c41) copies exactly dwResponseDataSize bytes, which CLoginMgr::OnAddHost
-            // parses with strchr and as a wide string. The port adds three zero bytes after the
-            // copy, enough to end both parses inside it at any alignment; the size stays the same.
+            // The original copies exactly dwResponseDataSize bytes, which CLoginMgr::OnAddHost
+            // parses with strchr and as a wide string. Here three zero bytes follow the copy,
+            // enough to end both parses inside it at any alignment; the size stays the same.
             copy->pvResponseData = malloc(msg->dwResponseDataSize + 3);
             copy->dwResponseDataSize = msg->dwResponseDataSize;
             memcpy(copy->pvResponseData, msg->pvResponseData, copy->dwResponseDataSize);
@@ -499,7 +497,7 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
     }
     case DPN_MSGID_RECEIVE:
     {
-        // .text:065c1a11: retail reads self->m_Client without a null check.
+        // self->m_Client is read without a null check, as in the original.
         DPN_CONNECTION_INFO connInfo;
         connInfo.dwSize = sizeof(DPN_CONNECTION_INFO);
         self->m_Client->GetConnectionInfo(&connInfo, 0);
@@ -522,8 +520,8 @@ long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messa
         else
         {
             s_PingReceiveTime = now;
-            // Retail (065c1ab4) reads the first byte for an empty message too; the port keeps
-            // the previous link quality then.
+            // The original reads the first byte for an empty message too; here an empty message
+            // keeps the previous link quality.
             if (msg->dwReceiveDataSize != 0)
                 s_LinkQuality = msg->pReceiveData[0];
             s_PingReceiveCount++;
@@ -558,13 +556,13 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         const DWORD now = timeGetTime();
         if (now - s_PingSendTime > 999)
         {
-            // Retail reads the time again for the stored send time (065c1dc9) and tests the
-            // connected flag a second time (065c1ddd).
+            // As in the original, the time is read again for the stored send time and the
+            // connected flag is tested a second time.
             s_PingSendTime = timeGetTime();
             s_PingSendCount++;
             if (m_Connected)
             {
-                // .text:065c1de2: the ping payload is the single byte 1.
+                // The ping payload is the single byte 1.
                 unsigned char pingByte = 1;
                 DPN_BUFFER_DESC bufferDesc{1, &pingByte};
                 DPNHANDLE asyncHandle = 0;
@@ -581,13 +579,13 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
         {
         case MSG_RECEIVE:
         {
-            // .text:065c1e5a: retail decompresses into a 0x8000 stack buffer (the 0x8010 frame).
+            // Decompresses into a 0x8000-byte stack buffer, as in the original.
             unsigned char decompressBuffer[0x8000];
             if (codec.Decompress(msg->Data, msg->Size, decompressBuffer, 0x7fff))
                 OnReceive(decompressBuffer, codec.GetLastDecompressedSize());
             else
                 OnReceive(msg->Data, msg->Size);
-            // .text:065c1ebf: IDirectPlay8Client::ReturnBuffer (+0x3c), no null check on m_Client.
+            // No null check on m_Client, as in the original.
             if (msg->ReceiveBufferHandle != 0)
                 m_Client->ReturnBuffer(msg->ReceiveBufferHandle, 0);
             break;
@@ -602,7 +600,7 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
             if (!m_PendingConnectAttempts.empty())
             {
                 const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
-                // The same null-for-empty password as ProcessConnectAttempt (065c1f41..065c1f68).
+                // The same null-for-empty password as ProcessConnectAttempt.
                 const bool started = ConnectToServer(
                     attempt.first.c_str(),
                     attempt.second.empty() ? nullptr : attempt.second.c_str());
@@ -642,5 +640,5 @@ void CDPClient::DispatchMsgs(unsigned long timeoutMs)
     }
     m_WorkingMsgs.Unlock();
 
-    (void)timeoutMs; // unused in retail too
+    (void)timeoutMs; // unused, as in the original
 }

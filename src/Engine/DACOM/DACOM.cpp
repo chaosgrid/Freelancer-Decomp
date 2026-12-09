@@ -34,8 +34,8 @@ extern "C" void(__cdecl* g_Fdump)(int flags, const char* fmt, ...) = nullptr;
 // Types and helpers local to this file.
 namespace
 {
-    // Retail dacom.dll DAT_065b8530 (not IEEE 0xEDB88320). VMeshRef+4 / material CRCs
-    // are exporter hashes of this table; IEEE GetCRC32 misses every on-disk key.
+    // DACOM's own CRC-32 table, which is not the IEEE one. The mesh and material CRCs in the
+    // data files are hashes over this table; an IEEE CRC-32 matches none of them.
     static const unsigned int g_CRC32Table[256] = {
         0x00000000u, 0x09073096u, 0x120E612Cu, 0x1B0951BAu, 0xFF6DC419, 0xF66AF48F, 0xED63A535, 0xE46495A3,
         0xFEDB8832, 0xF7DCB8A4, 0xECD5E91E, 0xE5D2D988, 0x01B64C2Bu, 0x08B17CBDu, 0x13B82D07u, 0x1ABF1D91u,
@@ -85,7 +85,7 @@ namespace
         return (unsigned int)index;
     }
 
-    // One CRC step (as in FUN_065b60f0): crc = table[fold(ch) ^ (crc & 0xff)] ^ (crc >> 8).
+    // One CRC step: crc = table[fold(ch) ^ (crc & 0xff)] ^ (crc >> 8).
     unsigned int StepCRC(unsigned int crc, char ch)
     {
         const unsigned int index = FoldCRCChar(ch) ^ (crc & 0xFF);
@@ -93,7 +93,6 @@ namespace
     }
 
     // The fold table of the exported stricmp (unsigned index, ASCII only).
-    // Retail: 0x065b8428
     unsigned char FoldStricmpChar(unsigned char ch)
     {
         if (ch >= 'A' && ch <= 'Z')
@@ -110,11 +109,11 @@ namespace
     const char g_WarningFormat[] = "%s(%d) : WARNING:General:%s";
     const char g_NoticeFormat[] = "%s(%d) : NOTICE:General:%s";
 
-    // Retail DAT_065b8a30: set when the user answers Ignore to a warning dialog.
+    // Set when the user answers Ignore to a warning dialog.
     bool g_IgnoreWarnings = false;
 
-    // Installed into FDUMP by DllMain. Retail returns int (0, or 1 after
-    // Retry); the port's FDUMP pointer type (DACOM.h) returns void, so the value is dropped.
+    // Installed into g_Fdump by DllMain. The original returns int (0, or 1 after Retry); the
+    // g_Fdump pointer type returns void, so the value is dropped.
     // Retail: 0x065b30e0
     void __cdecl DefaultDump(int flags, const char* format, ...)
     {
@@ -125,7 +124,7 @@ namespace
         va_end(args);
         OutputDebugStringA(text);
 
-        // SHL ESI,0x1c; SAR ESI,0x1c -- the low nibble, sign-extended.
+        // The low nibble, sign-extended.
         const int severity = (int)((unsigned int)flags << 28) >> 28;
         if ((unsigned int)severity < 3)
             OutputDebugStringA("\n");
@@ -151,8 +150,8 @@ namespace
     // ---------------------------------------------------------------------------------------
     // COManager
 
-    // Retail registry link, payload of a 0x18-byte list node: {+8 factory, +0xC name,
-    // +0x10 priority, +0x14 name of the library that registered it}.
+    // One registration: the factory, its name, its priority and the name of the library that
+    // was loading when it registered.
     struct FactoryLink
     {
         IComponentFactory* Factory;
@@ -160,8 +159,8 @@ namespace
         unsigned long Priority;
         char* LibraryName;
 
-        // Retail FUN_065b2490 (the destructor; also FUN_065b4320 and the inline copy in
-        // FUN_065b3dc0). Called before the list node is erased.
+        // Releases the factory and frees both names. Called before the list node is erased.
+        // Retail: 0x065b2490
         void Destroy()
         {
             if (Factory != nullptr)
@@ -177,7 +176,7 @@ namespace
         }
     };
 
-    // Retail library record (0x10-byte list node): {+8 HMODULE, +0xC name without extension}.
+    // A loaded library: its module handle and its file name without extension.
     struct FLibraryRecord
     {
         HMODULE Module;
@@ -185,7 +184,7 @@ namespace
     };
 
     typedef std::list<FactoryLink> FactoryLinkList;
-    // Retail std::map keyed by DACOM_CRC::GetCRC32(name), ascending (COManager +0x08).
+    // The registrations by DACOM_CRC::GetCRC32 of the name, in ascending order.
     typedef std::map<unsigned long, FactoryLinkList> ComponentRegistry;
 
     class CFCOManager final : public ICOManager
@@ -213,7 +212,8 @@ namespace
             return GR_INTERFACE_UNSUPPORTED;
         }
 
-        // Retail LAB_065b20f0 (both slots).
+        // The manager is never deleted: AddRef and Release both return 1.
+        // Retail: 0x065b20f0
         unsigned long DACOM_API AddRef() override { return 1; }
         unsigned long DACOM_API Release() override { return 1; }
 
@@ -227,7 +227,7 @@ namespace
         Genresult DACOM_API Shutdown() override;
         Genresult DACOM_API SetINIConfig(const char* iniFile, unsigned int flags) override;
 
-        // Registered with _onexit by DACOM_Acquire.
+        // Runs at exit; DACOM_Acquire registers it.
         void TearDown();
 
     private:
@@ -237,7 +237,7 @@ namespace
 
         bool m_Initialized;
         ComponentRegistry m_Registry;
-        std::list<FLibraryRecord> m_Libraries; // +0x20 (count +0x24)
+        std::list<FLibraryRecord> m_Libraries;
         IProfileParser* m_Parser;
         IDAComponent* m_ParserInner;
         char m_CurrentLibrary[0x104];
@@ -260,8 +260,8 @@ namespace
         factory = new (std::nothrow) CProfileParserFactory("ProfileParser2");
         RegisterComponent(factory, "ProfileParser2", reinterpret_cast<void*>((uintptr_t)0x80000000));
 
-        // {0x14, "ProfileParser2", outer = this, &this+0x2c, 0}: the parser is aggregated, its
-        // IProfileParser* lands in +0x28 and its inner unknown in +0x2c.
+        // The parser is aggregated into the manager: its IProfileParser goes to m_Parser and its
+        // inner unknown to m_ParserInner.
         AggregatedComponentDesc desc = {};
         desc.Size = sizeof(AggregatedComponentDesc);
         desc.InterfaceName = "ProfileParser2";
@@ -271,7 +271,7 @@ namespace
         factory->Release();
     }
 
-    // The lookup name is desc+4; none, or exactly "COManager"
+    // The lookup name is desc->InterfaceName; none, or exactly "COManager"
     // (case-sensitive), answers with the manager itself.
     // Retail: 0x065b2100
     Genresult DACOM_API CFCOManager::CreateInstance(ComponentDesc* desc, void** instance)
@@ -359,9 +359,9 @@ namespace
         return GR_INVALID_PARMS;
     }
 
-    // Callback(factory, name, priority, Context) for every link (of one
-    // bucket when a name is given); a zero return stops the walk. Always 0 unless Callback is
-    // null.
+    // callback(factory, name, priority, context) for every link (of one
+    // bucket when a name is given); a zero return stops the walk. Always GR_OK unless callback
+    // is null.
     // Retail: 0x065b24e0
     Genresult DACOM_API CFCOManager::EnumerateComponents(const char* name, ComponentEnumCallback callback,
                                                         void* context)
@@ -394,7 +394,7 @@ namespace
     }
 
     // SearchPathA over m_DllPath is the only lookup: a name it cannot find
-    // is an ERROR dump and -1, there is no fallback directory.
+    // is an FDUMP_ERROR dump and GR_GENERIC, there is no fallback directory.
     // Retail: 0x065b25b0
     Genresult DACOM_API CFCOManager::AddLibrary(const char* dllName)
     {
@@ -460,7 +460,7 @@ namespace
         return GR_GENERIC;
     }
 
-    // Every link registered while LibraryName was loading.
+    // Every link registered while libraryName was loading.
     // Retail: 0x065b2ff0
     bool CFCOManager::UnregisterLibraryComponents(const char* libraryName)
     {
@@ -488,7 +488,7 @@ namespace
     }
 
     // The parser's inner unknown is released (which deletes the parser)
-    // but +0x28 keeps its stale pointer, as retail.
+    // but m_Parser keeps its stale pointer, as in the original.
     // Retail: 0x065b2940
     Genresult DACOM_API CFCOManager::Shutdown()
     {
@@ -525,8 +525,8 @@ namespace
         return GR_OK;
     }
 
-    // Flag 2: IniFile is the INI text itself; flag 1: refused by the
-    // parser; both: -2. The parser result is returned, LoadConfiguration's is not.
+    // Flag 2: iniFile is the INI text itself; flag 1: refused by the parser; both:
+    // GR_INVALID_PARMS. The parser result is returned, LoadConfiguration's is not.
     // Retail: 0x065b2a30
     Genresult DACOM_API CFCOManager::SetINIConfig(const char* iniFile, unsigned int flags)
     {
@@ -568,7 +568,7 @@ namespace
         return result;
     }
 
-    // [DACOM] m_DllPath / IgnoreDACOMEnv, the DACOM environment variable,
+    // [DACOM] DllPath and IgnoreDACOMEnv, the DACOM environment variable,
     // then [Libraries].
     // Retail: 0x065b2b20
     bool CFCOManager::LoadConfiguration()
@@ -602,7 +602,7 @@ namespace
                 {
                     // Relative to the exe directory: drop its trailing separator, climb one
                     // directory per leading "..\", skip ".\". A value like ".x" never advances
-                    // the cursor and loops forever, as retail does.
+                    // the cursor and loops forever, as in the original.
                     char* tail = basePath + std::strlen(basePath) - 1;
                     if (*tail == '/' || *tail == '\\')
                         *tail = '\0';
@@ -626,8 +626,8 @@ namespace
                                 }
                                 if (tail == nullptr)
                                 {
-                                    // Retail keeps this branch although Tail always
-                                    // points into BasePath.
+                                    // The original keeps this branch although tail
+                                    // always points into basePath.
                                     g_Fdump(FDUMP_ERROR, g_ErrorFormat, g_DacomSourceFile, 0x328,
                                           "DllPath key in ini file specifies invalid path");
                                     std::strcpy(basePath, "\\");
@@ -648,7 +648,7 @@ namespace
                     }
                     std::strcat(basePath, "\\");
                     std::strcat(basePath, cursor);
-                    // Retail does not free the previous m_DllPath here.
+                    // The previous m_DllPath is not freed here, as in the original.
                     m_DllPath = DuplicateString(basePath);
                 }
             }
@@ -724,8 +724,8 @@ namespace
 
             if (ch == '"')
             {
-                // Retail tests for the closing quote before advancing, so it stops on the
-                // opening one and the name becomes the single character '"'.
+                // The closing-quote test comes before the advance, as in the original, so it
+                // stops on the opening one and the name becomes the single character '"'.
                 for (;;)
                 {
                     if (ch == '"')
@@ -771,8 +771,8 @@ namespace
         m_Registry.clear();
     }
 
-    // Retail DAT_065b8a40 (the manager, constructed in place) and its once-bit DAT_065b8a38.
-    // The object is never destroyed; FUN_065b3210 runs at exit instead.
+    // The manager, constructed in place by the first DACOM_Acquire, and its once-flag.
+    // The object is never destroyed; TearDownManager runs at exit instead.
     alignas(CFCOManager) unsigned char g_ManagerStorage[sizeof(CFCOManager)];
     bool g_ManagerConstructed = false;
 
@@ -788,15 +788,15 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID /*Reserved*/)
     {
         DisableThreadLibraryCalls(module);
         g_Fdump = DefaultDump;
-        // FUN_065b5c40. This constructs the COManager (DACOM_Acquire) while dacom.dll attaches.
+        // This constructs the manager (through DACOM_Acquire) while dacom.dll attaches.
         RegisterRegExpComponent();
     }
     return TRUE;
 }
 
+// Retail: 0x065b60f0
 unsigned long __cdecl DACOM_CRC::GetCRC32(const char* str)
 {
-    // Retail FUN_065b60f0 (export thunk 065b4380).
     if (str == nullptr)
         return 0;
     unsigned int crc = 0xFFFFFFFF;
@@ -805,12 +805,12 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* str)
     return ~crc;
 }
 
+// An empty range gives 0. The original loop has no end test, so a non-empty range runs until it
+// faults; here the loop stops at end and returns the complemented CRC like the string overload.
+// No module calls it.
+// Retail: 0x065b60b0
 unsigned long __cdecl DACOM_CRC::GetCRC32(const char* begin, const char* end)
 {
-    // Retail FUN_065b60b0 (export thunk 065b4390) answers 0 for an empty range, but its loop
-    // (065b60c0..065b60e2) has no end test, so a non-empty range runs until it faults. The port
-    // stops at End and returns the complemented CRC like the string overload; the empty range
-    // still gives 0 (~0xFFFFFFFF). No module calls it.
     if (begin == end)
         return 0;
     unsigned int crc = 0xFFFFFFFF;
@@ -819,9 +819,9 @@ unsigned long __cdecl DACOM_CRC::GetCRC32(const char* begin, const char* end)
     return ~crc;
 }
 
+// Retail: 0x065b6140
 unsigned long __cdecl DACOM_CRC::GetContinuedCRC32(unsigned long initialCRC, const char* str)
 {
-    // Retail FUN_065b6140 (export thunk 065b43a0).
     if (str == nullptr)
         return initialCRC;
     unsigned int crc = ~(unsigned int)initialCRC;
@@ -830,19 +830,20 @@ unsigned long __cdecl DACOM_CRC::GetContinuedCRC32(unsigned long initialCRC, con
     return ~crc;
 }
 
+// Retail: 0x065b6190
 unsigned long __cdecl DACOM_CRC::GetContinuedCRC32(unsigned long initialCRC, char ch)
 {
-    // Retail FUN_065b6190 (export thunk 065b43b0).
     return ~StepCRC(~(unsigned int)initialCRC, ch);
 }
 
+// Retail: 0x065b43c0
 int __cdecl DACOM_CRC::CompareStringsI(const char* a, const char* b)
 {
-    // Retail 065b43c0: JMP _stricmp.
     return _stricmp(a, b);
 }
 
-// Retail 065b5e60, exported as "stricmp": fold table DAT_065b8428 (ASCII only), result -1/0/1.
+// Exported as "stricmp": ASCII-only case folding, result -1, 0 or 1.
+// Retail: 0x065b5e60
 extern "C" int __cdecl DacomStricmp(const char* a, const char* b)
 {
     const unsigned char* left = reinterpret_cast<const unsigned char*>(a);
@@ -862,12 +863,14 @@ extern "C" int __cdecl DacomStricmp(const char* a, const char* b)
 
 namespace LogStream
 {
-    // Retail 065b43d0 (XOR AL,AL) and 065b43e0 (RET): empty in the shipping build.
+    // Empty in the shipping build.
+    // Retail: 0x065b43d0
     bool __cdecl Startup(const char* /*Path*/)
     {
         return false;
     }
 
+    // Retail: 0x065b43e0
     void __cdecl FlushToDisk()
     {
     }
@@ -885,8 +888,9 @@ namespace LogStream
     }
 }
 
-// Retail 065b31d0: the once-bit is set before the constructor runs; FUN_065b3210 is
-// registered with _onexit.
+// The once-flag is set before the constructor runs; TearDownManager is registered to run at
+// exit.
+// Retail: 0x065b31d0
 extern "C" ICOManager* DACOM_Acquire()
 {
     if (!g_ManagerConstructed)
@@ -898,8 +902,9 @@ extern "C" ICOManager* DACOM_Acquire()
     return GetManager();
 }
 
-// Retail 065b3320. The outputs are zeroed first; the version reported is the PRODUCT
-// version (VS_FIXEDFILEINFO +0x10/+0x14). A failed VerQueryValueA leaks the block, as retail.
+// The outputs are zeroed first; the version reported is the product version
+// (dwProductVersionMS/LS). A failed VerQueryValueA leaks the block, as in the original.
+// Retail: 0x065b3320
 extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned int* major,
                                                  unsigned int* minor, unsigned int* build)
 {
@@ -940,7 +945,7 @@ extern "C" Genresult __cdecl DACOM_GetDllVersion(const char* module, unsigned in
     return GR_OK;
 }
 
-// Retail 065b3460.
+// Retail: 0x065b3460
 extern "C" Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int* minor,
                                               unsigned int* build)
 {

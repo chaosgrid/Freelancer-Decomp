@@ -57,8 +57,8 @@ namespace
         REG_SP_START = 4,
     };
 
-    // Retail compiled program, malloc'd as 0x60 + code size: startp +0, endp +0x28,
-    // regstart +0x50, reganch +0x51, regmust +0x54, regmlen +0x58, program +0x5c.
+    // A compiled program, malloc'd as the header plus the code size: the capture pointers, the
+    // first-character and anchor hints, the longest literal every match contains, and the code.
     struct RegexpProgram
     {
         const char* StartP[REG_SUB_EXPRESSIONS];
@@ -70,16 +70,16 @@ namespace
         char Program[1];
     };
 
-    // Compiler / matcher globals (not reentrant, as retail).
-    const char* g_RegParse = nullptr; // DAT_065b8b80; borrowed pattern cursor
+    // Compiler / matcher globals (not reentrant, as in the original).
+    const char* g_RegParse = nullptr; // borrowed pattern cursor
     int g_RegNpar = 0;
     char g_RegDummy = 0;
     char* g_RegCode = nullptr;
     long g_RegSize = 0;
-    const char* g_RegInput = nullptr; // DAT_065b8b7c; borrowed subject cursor
-    const char* g_RegBol = nullptr;   // DAT_065b8b98; subject start
-    const char** g_RegStartP = nullptr; // DAT_065b8b90; writable capture pointers
-    const char** g_RegEndP = nullptr;   // DAT_065b8b94; writable capture pointers
+    const char* g_RegInput = nullptr; // borrowed subject cursor
+    const char* g_RegBol = nullptr;   // subject start
+    const char** g_RegStartP = nullptr; // writable capture pointers
+    const char** g_RegEndP = nullptr;   // writable capture pointers
 
     char* RegBranch(int* flagP);
     char* RegPiece(int* flagP);
@@ -127,7 +127,7 @@ namespace
             ++g_RegSize;
     }
 
-    // Inserts a node in front of Operand, moving the code up 3 bytes.
+    // Inserts a node in front of operand, moving the code up 3 bytes.
     // Retail: 0x065b53b0
     void RegInsert(char op, char* operand)
     {
@@ -147,7 +147,7 @@ namespace
         *place++ = '\0';
     }
 
-    // Points the last node of a chain at Value.
+    // Points the last node of a chain at value.
     // Retail: 0x065b5400
     void RegTail(char* node, char* value)
     {
@@ -507,7 +507,7 @@ namespace
 
     // Two passes (size, then emit). Unlike Spencer's original there is
     // no regerror; every failure just returns null (the second-pass failure leaks the block,
-    // as retail).
+    // as in the original).
     // Retail: 0x065b4a10
     RegexpProgram* RegComp(const char* expression)
     {
@@ -571,7 +571,7 @@ namespace
     int RegMatch(char* program);
 
     // How many times the simple node
-    // at Node matches from g_RegInput; g_RegInput is left after the run.
+    // at node matches from g_RegInput; g_RegInput is left after the run.
     // Retail: 0x065b5910
     int RegRepeat(char* node)
     {
@@ -613,8 +613,8 @@ namespace
         return count;
     }
 
-    // Retail calls isalnum with the sign-extended char (MOVSX); the port passes the byte value
-    // so the modern CRT's range assertion cannot fire. Same result for ASCII.
+    // The original passes isalnum the sign-extended char; here it gets the byte value so the
+    // modern CRT's range assertion cannot fire. Same result for ASCII.
     bool RegIsWordChar(char ch) { return isalnum((unsigned char)ch) != 0 || ch == '_'; }
 
     // The matcher proper.
@@ -751,7 +751,7 @@ namespace
         return 0;
     }
 
-    // One attempt at Start.
+    // One attempt at start.
     // Retail: 0x065b5580
     int RegTry(RegexpProgram* program, const char* start)
     {
@@ -820,12 +820,12 @@ namespace
         }
     }
 
-    // Retail g_RegExp object (0x18): +0 vtable 065b71bc, +4 capture buffer (operator new),
-    // +8 program (malloc), +0xC last match result, +0x10 subject, +0x14 reference count.
-    // Construction FUN_065b5a30 (+4, +8, +0x10 zeroed; +0xC is left as allocated, as retail).
+    // The g_RegExp object: the compiled program, the last subject and match result, and a
+    // scratch buffer for CopyCapture.
     class CRegExp final : public IRegExp
     {
     public:
+        // Retail: 0x065b5a30
         CRegExp() : m_CaptureBuffer(nullptr), m_Program(nullptr), m_Subject(nullptr), m_RefCount(1) {}
 
         // Retail: 0x065b5a50
@@ -839,8 +839,9 @@ namespace
         CRegExp(const CRegExp&) = delete;
         CRegExp& operator=(const CRegExp&) = delete;
 
-        // Retail LAB_065b5d60: QI table 065b71dc {"1.11_IRegExp", "1.11_IDAComponent"}, both
-        // at offset 0; *Out is written only on a miss.
+        // "1.11_IRegExp" and "1.11_IDAComponent" both answer with the same face; *out is
+        // cleared only on a miss.
+        // Retail: 0x065b5d60
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             if (std::strcmp(Iids::g_RegExp, iid) == 0 || std::strcmp(Iids::g_DAComponent, iid) == 0)
@@ -960,18 +961,19 @@ namespace
 
         char* m_CaptureBuffer;
         RegexpProgram* m_Program;
-        int m_MatchResult;         // +0x0C, not initialised by retail
+        int m_MatchResult;         // left unset by the constructor, as in the original
         const char* m_Subject;
         unsigned long m_RefCount;
     };
 
-    // "g_RegExp" factory, vtable 065b71ac: 0xC bytes {vtable, RefCount, Name}; QI / AddRef /
-    // Release are the code the parser factories use (065b4700 / 4740 / 5c90).
+    // The "RegExp" factory. QueryInterface, AddRef and Release are the same code as the parser
+    // factories'.
     class CRegExpFactory final : public IComponentFactory
     {
     public:
         explicit CRegExpFactory(const char* nameIn) : m_RefCount(1), m_Name(nameIn) {}
 
+        // Retail: 0x065b4700
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
             *out = nullptr;
@@ -982,8 +984,10 @@ namespace
             return GR_OK;
         }
 
+        // Retail: 0x065b4740
         unsigned long DACOM_API AddRef() override { return ++m_RefCount; }
 
+        // Retail: 0x065b5c90
         unsigned long DACOM_API Release() override
         {
             if (m_RefCount > 0)

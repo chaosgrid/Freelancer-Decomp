@@ -1,7 +1,7 @@
 // CMD5Hash: the MD5 digest class (used by CPlayerAccount, among others).
 //
 // The class is exported by DALib; the macro below keeps per-module exports of the header-defined
-// members, as retail has them.
+// members, as in the original.
 //
 // Retail: DALib.dll, class MD5Hash.
 
@@ -19,15 +19,15 @@ public:
     CMD5Hash();
     virtual ~CMD5Hash();
 
-    // Retail mangling ?AddData@MD5Hash@@QAE_NQAXK@Z = `void* const` (const pointer to mutable
-    // data). The body only reads data; callers holding const data cast it, as retail's did.
+    // `void* const` (const pointer to mutable data) keeps the exported signature of the
+    // original. The body only reads data; callers holding const data cast it.
     bool AddData(void* const data, unsigned long length);
     bool CalcValue();
     const char* AsString();
     void FromString(const char* text);
     bool Compare(CMD5Hash& other);
 
-    // Server .text:06ce14e0: LEA EAX,[this + 0x4]; RET.
+    // The four state words as bytes.
     unsigned char* GetStatePtr()
     {
         return (unsigned char*)m_State;
@@ -44,6 +44,3 @@ protected:
     unsigned char m_Buffer[64];
     char m_StringValue[128];
 };
-
-// Server .text:06ce15da: PUSH 0xdc is the element size its vector deleting
-// destructor hands the array helper.
