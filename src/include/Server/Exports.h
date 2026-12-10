@@ -4,7 +4,7 @@
 // Server.vcxproj defines SERVER_EXPORTS; do not define it in freelancer or other DLLs. It also
 // suppresses the dll-interface warnings for STL members.
 //
-// Port-only: build plumbing for the port's header-based exports.
+// The original has no such header: it is build plumbing for the exports declared in the headers.
 
 #pragma once
 

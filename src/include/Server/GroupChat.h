@@ -6,12 +6,13 @@
 #pragma once
 
 // The first dword of a group-chat control message: an 8-byte record {type, player} sent with
-// FLPACKET_COMMON_CHAT_MSG to or from the group pseudo-id 0x00010004 (GGroupChatSourceId).
+// FLPACKET_COMMON_CHAT_MSG to or from the group pseudo-id 0x00010004 (GROUP_CHAT_SOURCE_ID).
 // The client sends INVITE / LEAVE / JOIN (NNGroupSendWireMessage, the accept and leave buttons);
-// the server answers each with one of the rest (ChatGroup_Invite / _Join / _Leave, FUN_06d19f20
-// / FUN_06d1a2e0 / FUN_06d1a6b0), CPlayerGroup sends 6 / 7 / 8 (FUN_06d190d0) and
-// Server_BroadcastGroupControl 0x14. The client's handler FUN_00463630 (NNGroupControl.cpp)
-// treats 0 / 1 / 2 arriving at a client as an error and prints a chat line for each of the rest.
+// the server answers each with one of the rest (ChatGroup_Invite / _Join / _Leave),
+// CPlayerGroup sends MEMBER_JOINED / MEMBER_REMOVED_FROM_GROUP / MEMBER_LEFT and
+// Server_BroadcastGroupControl PLAYER_DIED. The client's handler (NNGroupControl.cpp) treats
+// INVITE / LEAVE / JOIN arriving at a client as an error and prints a chat line for each of the
+// rest.
 namespace BaseGroupMessage {
     enum Type {
         INVITE = 0,                     // client -> server: invite the player in the second dword

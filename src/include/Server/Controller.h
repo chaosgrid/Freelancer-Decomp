@@ -17,17 +17,17 @@
 namespace pub {
 namespace Controller {
 
-// Values and names from Server.dll's priority table at .data:06d8d080 (five 0x14-byte
-// rows {char[16] name, int value}), read by FUN_06d43840 for the [Initial * DLLs]
-// `DLL` rows; Controller::Create keeps the list ordered by it, lowest value first.
+// Values and names from Server.dll's priority table (five rows {char[16] name, int value}),
+// read for the [Initial * DLLs] `DLL` rows; Controller::Create keeps the list ordered by it,
+// lowest value first.
 // retail: PRIORITY
 enum Priority { HIGHEST = 0, ABOVE_NORMAL = 1, NORMAL = 2, BELOW_NORMAL = 3, LOWEST = 4 };
 
 // The message id of _SendMessage and IDLL::HandleMessage (Content.dll's controllers). Retail
-// has no names for these; names come from the sender (IServer / ContentCallback method), the
-// Cnd_* key Content's mission triggers bind to the id (FUN_06ebb850), or the payload.
-// 0x00..0x41 are sent by Server.dll (through FUN_06d43650 = _SendMessage(&0u, id, data),
-// unless noted), 0x1000..0x1011 by Content.dll. Nothing sends 0x0e, 0x0f or 0x34.
+// has no names for these; names come from the sender (IServer / CContentCallback method), the
+// Cnd_* key Content's mission triggers bind to the id, or the payload.
+// 0x00..0x41 are sent by Server.dll (through _SendMessage(&0u, id, data) unless noted),
+// 0x1000..0x1011 by Content.dll. Nothing sends 0x0e, 0x0f or 0x34.
 // Each line: sender, then the payload.
 enum class Message : int
 {
@@ -61,7 +61,7 @@ enum class Message : int
     GF_GOOD_SELL            = 0x1d, // IServerImpl::GFGoodSell: GoodSellMessage
     GF_GOOD_VAPORIZED       = 0x1e, // IServerImpl::GFGoodVaporized: GoodVaporizedMessage
     HAIL                  = 0x1f, // IServerImpl::Hail: HailMessage
-    HEARTBEAT             = 0x20, // controller heartbeat walk (vtbl[0] direct, not _SendMessage): float elapsed
+    HEARTBEAT             = 0x20, // controller heartbeat walk (HandleMessage called directly, not _SendMessage): float elapsed
     INTERFACE_ITEM_USED     = 0x21, // IServerImpl::InterfaceItemUsed: InterfaceItemUsedMessage
     RTC_DONE               = 0x22, // IServerImpl::RTCDone: RTCDoneMessage (Cnd_RTCDone)
     CARGO_JETTISONED       = 0x23, // Ship jettison request: CargoJettisonedMessage
@@ -70,11 +70,11 @@ enum class Message : int
     // ShipLeftSystemMessage. SpaceSupport destroys the ship when it is one of its system's
     // objects, MissionObject treats it as the ship's jump.
     SHIP_LEFT_SYSTEM        = 0x25,
-    JUMP_IN_COMPLETE        = 0x26, // Ship (vtable slot 0x74): JumpInCompleteMessage (Cnd_JumpInComplete)
+    JUMP_IN_COMPLETE        = 0x26, // Ship: JumpInCompleteMessage (Cnd_JumpInComplete)
     // StarSystem's dock queue served an entry: DockEventMessage (the ship landed, or docked
     // with a target); SpaceSupport ends the ship's docking when Land is set.
     DOCK_EVENT             = 0x27,
-    LAUNCH_COMPLETE        = 0x28, // Ship (vtable slot 0x70): LaunchCompleteMessage (Cnd_LaunchComplete)
+    LAUNCH_COMPLETE        = 0x28, // Ship: LaunchCompleteMessage (Cnd_LaunchComplete)
     LOCATION_ENTER         = 0x29, // IServerImpl::LocationEnter: LocationMessage (Cnd_LocEnter)
     LOCATION_EXIT          = 0x2a, // IServerImpl::LocationExit: LocationMessage (Cnd_LocExit)
     LOOT_SPAWNED           = 0x2b, // StarSystem CreateLoot: LootSpawnedMessage
@@ -100,23 +100,23 @@ enum class Message : int
     LOAD_GAME              = 0x40, // server state load: INI_Reader*
     SAVE_GAME              = 0x41, // server state save: FILE*
     MISSION_START          = 0x1000, // Content Story (to the story mission): no payload
-    COMBAT_STATE           = 0x1001, // Content combat_state_notification: CombatStateMessage
-    COMBAT_DRIFT           = 0x1002, // Content combat_drift_event: NpcShipSystemMessage
+    COMBAT_STATE           = 0x1001, // Content CombatStateNotification: CombatStateMessage
+    COMBAT_DRIFT           = 0x1002, // Content CombatDriftEvent: NpcShipSystemMessage
     NPC_TURNED_HOSTILE      = 0x1003, // Content attitude sweep: ObjectPairMessage
-    FLEE_REQUEST           = 0x1004, // Content request_flee_destination: FleeRequestMessage
+    FLEE_REQUEST           = 0x1004, // Content RequestFleeDestination: FleeRequestMessage
     DAMAGE_REPUTATION      = 0x1005, // Content combat reputation: DamageReputationMessage
     GUIDE_NOT_FOLLOWED      = 0x1006, // Content NPC ship, fifth call-back comm line played: GuideNotFollowedMessage
     JUMPGATE_ACT           = 0x1007, // Content dock terminal apply: &dock target (Cnd_JumpgateAct)
-    LEAD_OBJECT            = 0x1008, // Content lead_object_event: LeadObjectMessage
+    LEAD_OBJECT            = 0x1008, // Content LeadObjectEvent: LeadObjectMessage
     FORMATION_LEADER_CHANGED = 0x1009, // Content SpaceSupport: FormationLeaderChangedMessage
     NPC_SYSTEM_EXIT         = 0x100a, // Content NPC ship system change: NpcShipSystemMessage (Cnd_NPCSystemExit)
     PLAYER_MISSION_CHANGED  = 0x100b, // Content player state: PlayerMissionChangedMessage
     ENCOUNTER_LAUNCHED     = 0x100c, // Content: std::list<uint> of encounter ids (Cnd_EncLaunched)
     RUMOR_HEARD            = 0x100d, // Content BaseSupport: RumorHeardMessage (Cnd_RumorHeard)
-    SHIP_IN_SIGHTS          = 0x100e, // Content ship_in_sights_event: ObjectPairMessage
+    SHIP_IN_SIGHTS          = 0x100e, // Content ShipInSightsEvent: ObjectPairMessage
     NPC_SYSTEM_ENTER        = 0x100f, // never sent: a mission-trigger event made by Content: NpcSystemEnterMessage (Cnd_NPCSystemEnter)
     NPC_SHIP_CREATED        = 0x1010, // Content: &CContentNpcShip*
-    TETHER_OBJECT          = 0x1011, // Content tether_object_event (also a mission-trigger tick): TetherObjectMessage (Cnd_TetherBroke)
+    TETHER_OBJECT          = 0x1011, // Content TetherObjectEvent (also a mission-trigger tick): TetherObjectMessage (Cnd_TetherBroke)
 };
 
 // Content.dll's StoryLauncher passes a polymorphic parameter object whose payload is the
@@ -130,7 +130,7 @@ SERVER_API void __cdecl Destroy(unsigned int flid);
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval);
 SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData);
 
-// What the offer id of IServer::MissionResponse / Message::MissionResponse identifies.
+// What the offer id of IServer::MissionResponse / Message::MISSION_RESPONSE identifies.
 enum MissionOfferKind : unsigned
 {
     MISSION_OFFER_CONTROLLER   = 0, // a mission controller: a story script's offer, or a bar mission just created
@@ -144,8 +144,8 @@ SERVER_API int __cdecl SetTimer(const unsigned int& flid, const Controller::Time
 
 } // namespace pub
 
-// Server.dll-internal: pub::Controller::_SendMessage's dispatch core (Dlls.cpp,
-// 0x06d44080). Retail FUN_06d43650 is only _SendMessage(&0u, MsgId, MsgData), so Server.dll
-// calls Server_ControllerDispatch(0, ...) for it.
+// Server.dll-internal: pub::Controller::_SendMessage's dispatch core (Dlls.cpp). Where the
+// original calls a helper that is only _SendMessage(&0u, msgID, msgData), Server.dll calls
+// Server_ControllerDispatch(0, ...).
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData);

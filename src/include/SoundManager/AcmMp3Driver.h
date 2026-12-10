@@ -1,9 +1,8 @@
 // What SoundManager's WavLib and SoundStreamer share for MP3 sound: the dword chunks of a
 // compressed WAVE file and the search for the MP3 ACM driver by its long name.
 //
-// Retail: one copy in each module: soundmanager.dll's WavLib (the chunk reader FUN_06ee8960, the
-// enumeration callback LAB_06ee8c60, called from FUN_06ee8d00) and soundstreamer.dll (LoadWav
-// FUN_06ef1560, the callback LAB_06ef3f10, called from FUN_06ef3fb0).
+// Retail: one copy in each module: soundmanager.dll's WavLib (the chunk reader and the driver
+// enumeration callback) and soundstreamer.dll (LoadWav and its callback).
 
 #pragma once
 
@@ -29,8 +28,8 @@ static_assert(sizeof(RiffDwordChunk) == 0xC, "dword chunk 0xC");
 // and the id of the driver found (left as it was when none matches).
 struct AcmDriverSearch
 {
-    const char* LongName;  // +0
-    HACMDRIVERID DriverID; // +4
+    const char* LongName;
+    HACMDRIVERID DriverID;
 };
 
 // ACMDRIVERENUMCB over an AcmDriverSearch: the first driver whose long name matches is stored and
@@ -44,8 +43,9 @@ inline BOOL CALLBACK AcmDriverSearchCallback(HACMDRIVERID driverID, DWORD_PTR in
     details.cbStruct = 0x398;
     if (acmDriverDetailsA(driverID, &details, 0) != 0)
         return TRUE;
-    // SOUND-ACM-DECODE-ONLY (docs/deviations.md): deviation, the decode-only codec is accepted
-    // too. Owner-requested; remove only on owner instruction.
+    // SOUND-ACM-DECODE-ONLY (docs/deviations.md): the original accepts only the requested name;
+    // here the decode-only codec is accepted too. Owner-requested; remove only on owner
+    // instruction.
     if (std::strcmp(search->LongName, details.szLongName) != 0 &&
         std::strcmp(details.szLongName, "Fraunhofer IIS MPEG Layer-3 Codec (decode only)") != 0)
         return TRUE;

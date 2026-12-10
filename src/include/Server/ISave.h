@@ -7,17 +7,11 @@
 
 #include <cstdio>
 
-// ---------------------------------------------------------------------------
-// ISave -- retail's abstract writer base (vtable .rdata:06d6b5c0, all purecall).
+// The abstract writer base; every method is pure. As in the original it has no
+// virtual destructor, so the one place that owns a writer owns it by value.
 //
-// No virtual destructor: retail's table has exactly seven slots and none of them
-// is a destructor. Adding one here would insert a slot retail does not have, so
-// the one place that owns a writer owns it by value.
-//
-// A struct, not a class: Server's RTTI names it .?AUISave@@, and Common.dll's
-// export ?Save@Reputation@@YAXPAUISave@@@Z takes `struct ISave *`. This is the
-// only declaration; Common.dll's Reputation::Save includes this header.
-// ---------------------------------------------------------------------------
+// A struct, because Common.dll's export Reputation::Save takes `struct ISave *`.
+// This is the only declaration; Common.dll's Reputation::Save includes this header.
 struct ISave {
 public:
     virtual FILE* GetFile() const = 0;
@@ -29,5 +23,5 @@ public:
     virtual void WriteLine(char const* text) = 0;
 
 protected:
-    ~ISave() {}   // non-virtual and protected: retail has no destructor slot.
+    ~ISave() {}   // non-virtual and protected, as in the original.
 };

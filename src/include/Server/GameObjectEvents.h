@@ -1,7 +1,6 @@
-// The argument records of the GameObject / EqObj extension slots of Server.dll. Retail passes
-// each of them by pointer; the layouts are read off the base bodies that consume them and the
-// call sites that build them (cited per field). Content's mission and space code builds
-// some of them too.
+// The argument records of the CSrvGameObject / CSrvEqObj virtual methods of Server.dll, each
+// passed by pointer, and the payload records of the object events Server.dll sends to the
+// controllers. Content's mission and space code builds some of them too.
 //
 // Retail: Server.dll.
 
@@ -20,37 +19,31 @@
 
 class CSrvGameObject;
 
-// +0x194 SetInvincible's command, 0x0c bytes -- the node value of the
-// GameObject+0x2c list (node 0x14 = 8 + 0x0c). .text:06cef0f0 reads +0 (the key,
-// compared per node at .text:06cef118), +4/+5 (bytes, copied into +0x38/+0x39)
-// and +8 (float, into +0x3c, reduced with a minimum at .text:06cef14e).
-// Ship FUN_06d01110 (.text:06d01143) passes {Type 1, protect 1, fromPlayers 1,
-// MaxHpLoss 0.0f} (.text:06d0112c / 06d01130 / 06d01134 / 06d0113b).
+// SetInvincible's command, the element of CSrvGameObject::m_Invincibilities. SetInvincible
+// keys the list by Type and reduces the commands into m_Invincible, m_InvincibleFlag and
+// m_MaxHPLoss (the smallest MaxHPLoss). CSrvShip::ApplyLaunchInvincibility passes
+// {Type 1, Protect 1, FromPlayers 1, MaxHPLoss 0.0f}.
 struct Invincibility
 {
-    unsigned int Type;          // +0x00  list key, InvincibilityReason
-    unsigned char Protect;     // +0x04  blocks non-player damage   -> GameObject+0x38
-    unsigned char FromPlayers; // +0x05  blocks player damage too    -> GameObject+0x39
-    float MaxHPLoss;            // +0x08  fraction of max hp that may still be lost -> +0x3c
+    unsigned int Type;          // list key, InvincibilityReason
+    unsigned char Protect;     // blocks non-player damage   -> m_Invincible
+    unsigned char FromPlayers; // blocks player damage too    -> m_InvincibleFlag
+    float MaxHPLoss;            // fraction of max hp that may still be lost -> m_MaxHPLoss
 };
 
-// +0x17c DamageSubObj's record. Built by StarSystem FUN_06d0d730
-// (.text:06d0d7ad..06d0d7ca): +0 = the inflictor's id, +4 = the damaged
-// sub-object, +8 = the damage.
-// Read by .text:06ceeb04 (+4) / .text:06ceeb23 (+8) and EqObj .text:06ce926c /
-// .text:06ce92bc.
+// DamageSubObj's record, built by CStarSystem: the inflictor's id, the damaged
+// sub-object and the damage.
 struct SubObjDamage
 {
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     unsigned int InflictorID;
     unsigned short SubObjID;
     float Damage;
-    // The original has a byte here (+0x0c) that the builder sets to the low byte of its
+    // The original has a byte here that the builder sets to the low byte of its
     // record pointer; nothing reads it.
 };
 
-// +0x180 MunitionHit's record. .text:06ceeb44 reads the sub-object at +8 and
-// .text:06ceeb5f/06ceeb66 the munition archetype at +4 (its +0x80 hullDamage).
+// MunitionHit's record. The base body reads the sub-object and the munition
+// archetype's hull damage.
 struct MunitionImpact
 {
     unsigned int ShooterID;
@@ -59,9 +52,9 @@ struct MunitionImpact
     Vector HitPos;
 };
 
-// +0x184 ExplosionHit's record (and +0x1fc..+0x208). .text:06ceeb80 reads the
-// position at +0xc and the Explosion archetype at +0x18 (Radius +4, hullDamage
-// +0xc); EqObj's bodies read the inflictor at +4 and the cause at +8.
+// ExplosionHit's record, also passed to CSrvEqObj's four explosion passes. The base
+// body reads the position and the Explosion archetype (its radius and hull damage);
+// CSrvEqObj's bodies read the inflictor and the cause.
 struct ExplosionDamageEvent
 {
     unsigned int ExplodingObjID;
@@ -69,99 +62,89 @@ struct ExplosionDamageEvent
     DamageCause Cause;
     Vector Position;
     Archetype::Explosion const* ExplosionArch;
-    // +0x1c -- a collision-group name the blast skips. StarSystem's explosion
-    // (FUN_06d0b260) reads it per candidate: .text:06d0b36a `MOV ECX,[ESP+0x188]`
-    // (the record) / .text:06d0b371 `MOV ECX,[ECX+0x1c]`, and when both it and
-    // PhySys::GetCollisionGroup(candidate) are non-null and DACOM stricmp says
-    // equal (.text:06d0b381), the candidate is not collected. The MedMine blast
-    // stores 0 here (.text:06d04eaa `MOV [ESP+0x40],EDI`, record base S+0x24).
+    // A collision-group name the blast skips. CStarSystem's explosion reads it per
+    // candidate, and when both it and PhySys::GetCollisionGroup(candidate) are
+    // non-null and DACOM stricmp says equal, the candidate is not collected. The
+    // CSrvMedMine blast stores 0 here.
     char const* SkipCollisionGroup;
 };
 
-// +0x1a4 OnCollision's record, 0x30 bytes, built twice per PhySys collision by
-// the system collision pass (.text:06ce35a2..06ce3610 for side A,
-// .text:06ce3616..06ce36cc for side B): each side gets its own sub-object, the
-// other side's wrapper and sub-object, the shared contact point, and the two
-// vectors at +0x18/+0x24 NEGATED for side B (FCHS at .text:06ce3618..06ce367b).
+// OnCollision's record, built twice per PhySys collision by the system collision
+// pass: each side gets its own sub-object, the other side's wrapper and
+// sub-object, the shared contact point, and SurfaceNormal and RelativeVelocity
+// negated for side B.
 struct CollisionEvent
 {
     unsigned short SubObjID;
     CSrvGameObject* Other;
     unsigned short OtherSubObjID;
-    Vector Point;                            // +0x0c  same for both sides
-    Vector SurfaceNormal;                    // +0x18  negated for side B
-    Vector RelativeVelocity;                 // +0x24  negated for side B
+    Vector Point;                            // same for both sides
+    Vector SurfaceNormal;                    // negated for side B
+    Vector RelativeVelocity;                 // negated for side B
 };
 
-// One loot object to create, 0x6c bytes -- the element of the std::vector that
-// EqObj::BuildLoot (+0x244, .text:06cebe80) / BuildEquipLoot (+0x248,
-// .text:06cec260) fill and StarSystem FUN_06d08a40 consumes (the callers divide
-// the byte span by 0x6c: `MOV EAX,0x4bda12f7 / IMUL / SAR EDX,5`).
-// Field sources: .text:06cec284..06cec4b7 and .text:06cebeb0..06cec219.
+// One loot object to create: the element of the std::vector that
+// CSrvEqObj::BuildLoot / BuildEquipLoot fill and CStarSystem::CreateLoot consumes.
 struct FLootRecord
 {
-    unsigned int ID;                                 // +0x00  CFLIDMaker id & 0x3fffffff
-    Archetype::CEquipmentArchetype const* Arch;                // +0x04  the loot object's archetype
+    unsigned int ID;                                 // CFLIDMaker id & 0x3fffffff
+    Archetype::CEquipmentArchetype const* Arch;                // the loot object's archetype
     float HitPts;
-    Archetype::CEquipmentArchetype const* ContentsArch;        // +0x0c  what it carries (itself unless a cargo pod)
+    Archetype::CEquipmentArchetype const* ContentsArch;        // what it carries (itself unless a cargo pod)
     float ContentsHitPts;
     int Count;
-    unsigned int MarkForPlayer;                      // +0x18  optional player id to mark loot for (0 = none; 0x06cf85c0 / MarkForPlayer)
-    unsigned int NameID;                         // +0x1c  -> CLoot::CreateParms +0x60 (CLoot+0xe8 IDS override; CreateLoot); LootInfo +0x08, else 0
+    unsigned int MarkForPlayer;                      // optional player id to mark loot for (0 = none)
+    // The loot's name IDS override, which CreateLoot passes to the loot's create
+    // parameters; from the LootInfo, else 0.
+    unsigned int NameID;
     Vector Velocity;
     Vector Position;
-    Matrix Orientation;                              // +0x38  (9 dwords, copied with REP MOVSD ECX=9)
+    Matrix Orientation;
     Vector AngularVelocity;
-    unsigned char CanAITractor;                        // +0x68  BuildLoot stores 1 (.text:06cebecf)
-    unsigned char Mission;                          // +0x69  EquipDesc+0x18 / CEquip vt+0x14
+    unsigned char CanAITractor;                        // BuildLoot stores 1
+    unsigned char Mission;                          // EquipDesc::Mission / the CEquip's mission flag
 };
 
-// OBJECT_DESTROYED (0x39) (FUN_06d43650, the port's Server_ControllerDispatch
-// broadcast): "this object was destroyed". Built on the stack by EqObj::destroy
-// (.text:06ce8291-06ce8339), Loot::destroy (.text:06cf2684-06cf26fc) and
+// OBJECT_DESTROYED (0x39), sent through Server_ControllerDispatch: "this object
+// was destroyed". Built on the stack by CSrvEqObj::Destroy, CSrvLoot::Destroy and
 // Server_DestroyInTransit (only the object id set); the dispatcher only forwards the pointer.
-// SpaceSupport may rewrite the dropped equipment; EqObj::destroy drops the list it is left with.
+// SpaceSupport may rewrite the dropped equipment; CSrvEqObj::Destroy drops the list it is left with.
 struct ObjectDestroyedMessage
 {
-    unsigned int ObjID;                      // +0x00  get_id()
-    unsigned int KillerID;                   // +0x04  destroy()'s second argument
-    unsigned int SystemID;                   // +0x08  FUN_06d06cd0(m_OwnerSystem); 0 in transit
-    unsigned int OwnerPlayer;                // +0x0c  EqObj: CSimple+0xb4; Loot: 0
-    int Kind;                                // +0x10  destroy()'s first argument
-    Vector Position;                         // +0x14  get_position()
-    // +0x20 (VC6 vector: allocator byte, first/last/end). EqObj fills it through
-    // CollectDroppableEquip (+0x1f4) when Kind == 1; Loot leaves it empty.
+    unsigned int ObjID;                      // GetID()
+    unsigned int KillerID;                   // Destroy's objID argument
+    unsigned int SystemID;                   // the id of m_OwnerSystem; 0 in transit
+    unsigned int OwnerPlayer;                // CSrvEqObj: CSimple::m_OwnerPlayer; CSrvLoot: 0
+    int Kind;                                // Destroy's kind argument
+    Vector Position;                         // GetPosition()
+    // CSrvEqObj fills it through CollectDroppableEquip when Kind == DESTROY_FUSE;
+    // CSrvLoot leaves it empty.
     std::vector<EquipDesc> DroppedEquip;
 };
 
-// OBJECT_DAMAGED (0x0d) (FUN_06d43650): "a sub-object's hit points were
-// applied". Built on the stack by EqObj's four apply_*_entry slots
-// (root .text:06ceb576..06ceb603, equip .text:06ceb895..06ceb940, power
-// .text:06cebd66..06cebdf3, group .text:06cebae5..06cebb9b): nine dwords
-// zeroed, then filled per field below. Solar::MunitionHit and ExplosionHitHull send it for an
-// indestructible solar's root with no damage and relative health 1.
-// Retail size 0x24.
+// OBJECT_DAMAGED (0x0d): "a sub-object's hit points were applied". Built on the
+// stack by CSrvEqObj's ApplyRootEntry, ApplyEquipEntry, ApplyPowerEntry and
+// ApplyGroupEntry: zeroed, then filled per member below. CSrvSolar::MunitionHit and
+// ExplosionHitHull send it for an indestructible solar's root with no damage and
+// relative health 1.
 struct ObjectDamagedMessage
 {
-    unsigned int ObjID;                      // +0x00  get_id()
-    unsigned int SystemID;                   // +0x04  FUN_06d06cd0(m_OwnerSystem)
-    unsigned int InflictorID;                // +0x08  DamageList+0x14
-    EquipType DamagedEquipType;                    // +0x0c  CEquip+0x14 (equip), EQUIP_TYPE_POWER (power), EQUIP_TYPE_NONE otherwise
+    unsigned int ObjID;                      // GetID()
+    unsigned int SystemID;                   // the id of m_OwnerSystem
+    unsigned int InflictorID;                // the DamageList's inflictor
+    EquipType DamagedEquipType;                    // the CEquip's type (equip), EQUIP_TYPE_POWER (power), EQUIP_TYPE_NONE otherwise
+    // ArchGroup::GetCollisionGroupType (group), GROUP_TYPE_NONE otherwise.
     Archetype::CollisionGroup::GroupType CollisionGroupType;
-                                             // +0x10  CArchGroup::GetCollisionGroupType (group), GROUP_TYPE_NONE otherwise
-    DamageCause Cause;                       // +0x14  DamageList+0x10
-    float Damage;                            // +0x18  hit points before - Entry.HitPts
-    float RelativeDamage;                    // +0x1c  Damage / max hit points
-    float RelativeHealth;                    // +0x20  Entry.HitPts / max hit points
+    DamageCause Cause;                       // the DamageList's cause
+    float Damage;                            // hit points before - Entry.HitPts
+    float RelativeDamage;                    // Damage / max hit points
+    float RelativeHealth;                    // Entry.HitPts / max hit points
 };
 
-// EQUIP_DROP_LOOT (0x13) (FUN_06d43650): "this equipment is about to be
-// dropped as loot". Built by EqObj::DestroyEquip (.text:06cea0b2..06cea109)
-// and EqObj::DestroyCargo (.text:06ce9d55..06ce9da2) for fate 4 only: the four
-// dwords, then CEquip vt+0x28 GetEquipDesc into Desc. After the dispatch retail
-// copies Desc back out (REP MOVSD, 8 dwords) and loots THAT copy, so a handler
-// may rewrite it.
-// Retail size 0x30.
+// EQUIP_DROP_LOOT (0x13): "this equipment is about to be dropped as loot". Built
+// by CSrvEqObj::DestroyEquip and DestroyCargo for SubObjFate::LOOT only: the four
+// ids, then the CEquip's GetEquipDesc into Desc. After the dispatch the original
+// copies Desc back out and loots that copy, so a handler may rewrite it.
 struct EquipDropLootMessage
 {
     unsigned int SystemID;
@@ -171,29 +154,26 @@ struct EquipDropLootMessage
     EquipDesc Desc;
 };
 
-// DEATH_FUSE_LIT (0x38) (FUN_06d43650), raised the first time a death fuse is
-// lit: by EqObj::LightFuse (.text:06cec62c..06cec66a) and EqObj::destroy
-// (.text:06ce80e4..06ce812a). The handler may write a lifetime into +0x0c; the
-// caller reads it back after the dispatch.
-// Retail size 0x10.
+// DEATH_FUSE_LIT (0x38), raised the first time a death fuse is lit: by
+// CSrvEqObj::LightFuse and CSrvEqObj::Destroy. The handler may write Lifetime;
+// the caller reads it back after the dispatch.
 struct DeathFuseLitMessage
 {
     unsigned int SystemID;
     unsigned int ObjID;
-    unsigned int ObjType;                    // +0x08  IObjInspect slot 34 get_type
-    float Lifetime;                          // +0x0c  zeroed before the dispatch
+    unsigned int ObjType;                    // the object's GetType()
+    float Lifetime;                          // zeroed before the dispatch
 };
 
-// LOOT_ACQUIRED (0x18), built on the stack by StarSystem's TractorLoot after
-// AddCargo (StarSystemEvents.cpp). The word at +0x0a is never written. Content's mission script
-// copies subObjID into its loot record.
-// Retail size 0x14.
+// LOOT_ACQUIRED (0x18), built on the stack by CStarSystem's TractorLoot after
+// AddCargo (StarSystemEvents.cpp). Field_0x0a is never written. Content's mission script
+// copies SubObjID into its loot record.
 struct LootAcquiredMessage
 {
     unsigned int LootID;
     unsigned int ShipID;
-    unsigned short SubObjID;      // +0x08  AddCargo's result
+    unsigned short SubObjID;      // AddCargo's result
     unsigned short Field_0x0a;
     unsigned int GoodID;
-    unsigned int Count;           // +0x10  Take
+    unsigned int Count;           // the amount taken
 };
