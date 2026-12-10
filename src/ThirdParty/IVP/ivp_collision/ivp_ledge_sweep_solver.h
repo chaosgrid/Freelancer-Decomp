@@ -4,55 +4,27 @@
 // Layers, bottom up: nine distance evaluators, the three IVP_Ledge_Sweep_Evaluator solvers, the
 // IVP_Sweep_Estimator_Context drivers and the 16-slot dispatch table. Details below.
 //
-// Retail: Common.dll (Ipion physics), Csys sweep tests (0635d5b0..06360090, 06369280..06369720).
+// Retail: Common.dll (Ipion physics), Csys sweep tests.
 
 #pragma once
 
-// The Csys sweep-test family (Common.dll 0x0635d5b0-0x06360090 and the
-// solvers at 0x06369280-0x06369720): time-of-contact estimates between ledge
-// features (vertex / edge / face) and balls, reached from
-// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist.cpp).
-// The neighbouring range 0x0635cbd0-0x0635d360 is the IVP broadphase (the OV
-// tree), in ivp_physics/ivp_ov_element.cpp, not here.
-//
 // Layers, bottom up:
-//   * evaluators: nine one-slot vtables (.rdata:063a56d8..063a5700), each a
-//     DISTINCT retail class with its own field layout. Evaluate takes the two
-//     candidate frames, pushes the evaluator's local points through them
-//     (vmult4 for positions, vmult for directions) and reduces to one scalar:
-//       point-vs-plane separation       (0635d5b0, 0635d7b0, 0635d6d0, 0635da20)
-//       point-vs-point, clamped to a projection (0635d720, 0635d950)
-//       edge-vs-edge and its parallel guard (0635d830, 0635e080, 0635e160)
+//   * evaluators: nine classes with Evaluate as their only virtual method, each
+//     with its own fields. Evaluate takes the two candidate frames, pushes the
+//     evaluator's local points through them (vmult4 for positions, vmult for
+//     directions) and reduces to one scalar: point-vs-plane separation,
+//     point-vs-point distance clamped to a projection, edge-vs-edge separation
+//     and its parallel guard.
 //   * solvers: IVP_Ledge_Sweep_Evaluator's three methods -- conservative
-//     advancement plus regula falsi. They sit in the LCP solver's address
-//     range but are not part of it.
+//     advancement plus regula falsi.
 //   * drivers: IVP_Sweep_Estimator_Context's eight Estimate* methods.
-//   * dispatch: four __cdecl handlers and the 16-slot table DAT_0658af9c.
+//   * dispatch: four handlers and the 16-slot table.
 //
-// "Csys::Csys" is retail's demangled name for the 0x40-byte frame whose
-// vector-ctor runs over the caches; it matches IVP_U_Matrix and is a retail
-// name collision with this project's own 0x30-byte Csys (Csys.h).
+// retail: Csys is the original's name for the frame type of the caches, which
+// matches IVP_U_Matrix; it is unrelated to this project's own Csys (Csys.h).
 //
-// Shared callees:
-//   FUN_063484e0 == IVP_U_Matrix::vmult4 (rows dot p + vv; NOT vimult4 --
-//                   that is FUN_06348470)
-//   FUN_06348580 == IVP_U_Matrix3::vmult
-//   FUN_06366010 == IVP_U_Matrix3::vimult
-//   FUN_06347df0(x) == 1.0f / sqrtf(x)
-//   FUN_06347ef0 == IVP_U_Point::normize, but retail's returns a bool (0 when
-//                   too small to normalize); every caller here ignores it
-//   FUN_0628bed0 == IVP_U_Point::calc_cross_product (ivp_math.h)
-//   FUN_06347e60 == real_length()
-//   FUN_0634d8d0 / FUN_0634d9d0 / FUN_0634d970 == vmult4 / vmult / vimult on
-//                   the matrix at this+0x1c of an IVP_NarrowPhaseCacheSlot
-//                   (IVP_NarrowPhaseCacheSlot::transform_slot_to_world_space etc.); spelled here as
-//                   Source->WorldTransform.<op>()
-//
-// Edge stepping: the `(uint)ptr & 0xc` -> DAT_063ee4e0 / DAT_063ee4f0 idiom is
-// IVP_Compact_Edge::GetNextEdge / GetPrevEdge (ivp_compact_ledge.h). The
-// tables are indexed in bytes by the edge's offset inside its 16-byte triangle:
-//     .data:063ee4e0  { 0, +4, +4, -8 }   next: 4 -> 8, 8 -> c, c -> 4
-//     .data:063ee4f0  { 0, +8, -4, -4 }   prev: 4 -> c, 8 -> 4, c -> 8
+// IVP_U_Point::normize returns a bool in the original (0 when too small to
+// normalize); every caller here ignores it.
 
 #include <cstddef>
 #include <cstdint>
@@ -70,18 +42,15 @@ class IVP_Ledge_Mindist;
 class IVP_Environment;
 
 // ============================================================================
-// IVP_Sweep_Frame_Cache -- port-local name (retail's is not recovered; it is
-// a 0x5a8-byte stack local in every driver). Layout from its initializer
-// FUN_0635de90 and the solvers' indexing:
-//   +0x00  Object           receiver of the solvers' FUN_06345850 calls
-//                           (IVP_Real_Object::get_m_world_f_object_at_transform)
-//   +0x04  Core             Object->core (+0x98)
-//   +0x08/+0x0c             never touched by the ctor or either solver
-//   +0x10  LastRefreshTick  copied from Source+0x00
-//   +0x14  FrameAtSlot[21]  lazily-filled pointer table; slot 0 is always
-//                           valid on entry (see Init)
-//   +0x68  FrameStorage[21] 21 * sizeof(IVP_U_Matrix); retail runs the vector
-//                           ctor iterator over it just before Init
+// IVP_Sweep_Frame_Cache -- one object's world frames at the 21 grid times of a
+// sweep interval; every driver keeps one per side on its stack. The original
+// name is not known.
+//   Object           whose get_m_world_f_object_at_transform the solvers call
+//   Core             Object->core
+//   LastRefreshTick  copied from the source slot
+//   FrameAtSlot[21]  lazily-filled pointer table; slot 0 is always valid on
+//                    entry (see Init)
+//   FrameStorage[21] the frames FrameAtSlot[] points at once filled
 // ============================================================================
 // IVP_NarrowPhaseCacheSlot: the library's IVP_Cache_Object (ivp_real_object.h).
 struct IVP_NarrowPhaseCacheSlot;
@@ -90,55 +59,51 @@ struct IVP_Sweep_Frame_Cache
 {
     IVP_Real_Object *Object;
     IVP_Core *Core;
-    int Field_0x08;                     // +0x08 -- never written by Init (FUN_0635de90) nor read by the solvers
-    int Field_0x0c;                     // +0x0c -- never written by Init (FUN_0635de90) nor read by the solvers
-    int32_t LastRefreshTick;            // +0x10 -- ctor: `= Source->LastRefreshTick`
+    int Field_0x08;                     // Never written by Init nor read by the solvers.
+    int Field_0x0c;                     // Never written by Init nor read by the solvers.
+    int32_t LastRefreshTick;            // Init: `= Source->LastRefreshTick`.
     IVP_U_Matrix *FrameAtSlot[21];
     IVP_U_Matrix FrameStorage[21];
 
-    // FUN_0635de90, thiscall. Never reads `this`, so the drivers hand it raw
-    // stack memory. Source is non-const because the cache stores
-    // `Source + 0x1c` into FrameAtSlot[] and aliases the source's storage.
+    // Never reads the old contents, so the drivers hand it uninitialized stack
+    // memory. Source is non-const because the cache stores
+    // &Source->WorldTransform into FrameAtSlot[] and aliases the source's storage.
     void Init(IVP_NarrowPhaseCacheSlot *Source);
 };
 
 // ============================================================================
-// IVP_Ledge_Sweep_Evaluator -- port-local name for the abstract base of the
-// one-slot evaluator classes.
-//   +0x00  vfptr
-//   +0x04  MaxRelativeSpeed
-//   +0x08  IMaxRelativeSpeed  1.0f / MaxRelativeSpeed, set by every driver;
-//                             FUN_06369720 divides by +0x04, FUN_063694a0
-//                             multiplies by +0x08, so both take the same step
-//   +0x0c/+0x10               unidentified; derived classes start at +0x14
+// IVP_Ledge_Sweep_Evaluator -- abstract base of the distance evaluators, with
+// the speed bound the solvers step by and the solvers themselves. The original
+// name is not known.
+//   IMaxRelativeSpeed  1.0f / MaxRelativeSpeed, set by every driver;
+//                      SearchContactTimeFromContact divides by MaxRelativeSpeed,
+//                      SearchContactTime multiplies by IMaxRelativeSpeed, so
+//                      both take the same step
 //
 // Evaluate takes (frame of the first cache argument, frame of the second).
 // ============================================================================
 class IVP_Ledge_Sweep_Evaluator
 {
 public:
-    // Deliberately NO virtual destructor: retail's evaluator vtables are one
-    // slot wide and that slot is Evaluate. The evaluators are stack locals and
+    // Deliberately NO virtual destructor: in the original, Evaluate is the
+    // evaluators' only virtual method. The evaluators are stack locals and
     // never deleted through a base pointer.
 
-    // The one vtable slot (thiscall, RET 0x8). Every body leaves its result
-    // unrounded in ST0 and the solvers compare it unrounded, hence double.
+    // Every evaluator returns its result unrounded (x87 extended) and the
+    // solvers compare it unrounded, hence double.
     virtual double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const = 0;
 
-    // FUN_063694a0.
     int SearchContactTime(float Threshold, float CurTimeBase, float CurTimeOffset,
                           float EndTimeBase, float EndTimeOffset, int StartSlot,
                           IVP_Sweep_Frame_Cache *CacheA, IVP_Sweep_Frame_Cache *CacheB,
                           const float *KnownDistance, IVP_Time *OutTime);
 
-    // FUN_06369720.
     int SearchContactTimeFromContact(float Threshold, float InnerThreshold,
                                      float CurTimeBase, float CurTimeOffset,
                                      float EndTimeBase, float EndTimeOffset,
                                      IVP_Sweep_Frame_Cache *CacheA, IVP_Sweep_Frame_Cache *CacheB,
                                      const float *KnownDistance, IVP_Time *OutTime);
 
-    // FUN_06369280.
     void RefineContactTime(IVP_Time *OutTime, float LoTimeBase, float LoTimeOffset,
                            float HiTimeBase, float HiTimeOffset, float Threshold,
                            float LoDistance, float HiDistance,
@@ -146,8 +111,8 @@ public:
 
     float MaxRelativeSpeed;
     float IMaxRelativeSpeed;
-    int Field_0x0c;           // +0x0c -- never written by the drivers nor read by the solvers
-    int Field_0x10;           // +0x10 -- never written by the drivers nor read by the solvers
+    int Field_0x0c;           // Never written by the drivers nor read by the solvers.
+    int Field_0x10;           // Never written by the drivers nor read by the solvers.
 };
 
 // ============================================================================
@@ -155,42 +120,39 @@ public:
 // ============================================================================
 
 // ----------------------------------------------------------------------------
-// FIVP_Sweep_Ledge_Side -- port-local name. The 0x10-byte "resolved side"
-// record a dispatcher builds on its frame and passes to a driver by address.
-//   +0x00 Points -- `Ledge + Ledge->CPointOffset`, already resolved, hence the
-//                   drivers' bare `index*0x10 + Points` vertex fetch
-//   +0x04 Ledge  -- the containing compact ledge (GetCompactLedge of the
-//                   feature edge)
-//   +0x08 Source -- the object's cache slot (FUN_06353510), fed to
-//                   IVP_Sweep_Frame_Cache::Init
-//   +0x0c Object -- the object
+// FIVP_Sweep_Ledge_Side -- one ledge side of a shape pair, resolved by a
+// dispatcher on its stack and passed to a driver. The original name is not
+// known.
+//   Points -- the ledge's point array, already resolved, so the drivers index
+//             it directly
+//   Ledge  -- the containing compact ledge (GetCompactLedge of the feature edge)
+//   Source -- the object's cache slot, fed to IVP_Sweep_Frame_Cache::Init
+//   Object -- the object
 // ----------------------------------------------------------------------------
 struct FIVP_Sweep_Ledge_Side
 {
-    const IVP_U_Float_Point *Points;    // +0x00 -- IVP_U_Float_Point[], 0x10 stride
-    const IVP_Compact_Ledge *Ledge;     // +0x04 -- IVP_Compact_Ledge *
+    const IVP_U_Float_Point *Points;
+    const IVP_Compact_Ledge *Ledge;
     IVP_NarrowPhaseCacheSlot *Source;
     IVP_Real_Object *Object;
 };
 
 // ----------------------------------------------------------------------------
-// IVP_Sweep_Estimator_Context -- the drivers' `this`: retail's 0x34-byte
-// collision-time estimator context, built by FUN_0634f320 and passed through
-// `CALL [idx*4 + DAT_0658af9c]`.
-//     +0x08 ClosingBound  -> evaluators' MaxRelativeSpeed
-//     +0x10 Mindist       -> read at +0x14/+0x50/+0x54/+0x60
-//     +0x18/+0x1c Now     -> interval start
-//     +0x20/+0x24 Next    -> interval end
-//     +0x28 OutCode       -> event code on a hit (0x10..0x42)
-//     +0x2c/+0x30 OutEvent-> the drivers' OutTime
+// IVP_Sweep_Estimator_Context -- the drivers' `this`: the collision-time
+// estimate request IVP_Ledge_Mindist::RescheduleCollisionEvent builds and
+// passes through the dispatch table.
+//     ClosingBound  -> most evaluators' MaxRelativeSpeed
+//     Now*          -> interval start
+//     Next*         -> interval end
+//     OutCode       -> event code on a hit (0x10..0x42)
+//     OutEvent      -> the drivers' OutTime
 // ----------------------------------------------------------------------------
-// Retail size 0x34.
 struct IVP_Sweep_Estimator_Context
 {
-    float SurfaceRotSpeedSum;   // +0x00: both cores' MaxSurfaceRotSpeed
-    float RelativeSpeed;        // +0x04: closing speed along the separating normal
+    float SurfaceRotSpeedSum;   // Both cores' MaxSurfaceRotSpeed.
+    float RelativeSpeed;        // Closing speed along the separating normal.
     float ClosingBound;
-    float MaxSpeedSum;          // +0x0c: SurfaceRotSpeedSum + both CurrentSpeeds + 2e-10f
+    float MaxSpeedSum;          // SurfaceRotSpeedSum + both CurrentSpeeds + 2e-10f.
     IVP_Ledge_Mindist *Mindist;
     IVP_Environment *Env;
     float NowBase;
@@ -200,53 +162,53 @@ struct IVP_Sweep_Estimator_Context
     int32_t OutCode;
     IVP_Time OutEvent;
 
-    // FUN_0635df00, thiscall, RET 0xc. From LAB_0635fd10's ShapeTypeB == 2 arm.
+    // From IVP_SweepEstimate_BallVsLedge's face arm.
     void EstimateBallVsLedgeFaceContact(const IVP_Compact_Edge *FeatureEdge,
                                         IVP_NarrowPhaseCacheSlot *SourceA,
                                         FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635da70, thiscall, RET 0x10. From LAB_0635fef0 (:0636002a).
+    // From IVP_SweepEstimate_LedgeVsLedge's (vertex, face) arm.
     void EstimateLedgeVertexVsLedgeFaceContact(const IVP_Compact_Edge *FeatureEdgeA,
                                                const IVP_Compact_Edge *FeatureEdgeB,
                                                FIVP_Sweep_Ledge_Side *SideA,
                                                FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635e1d0, thiscall, RET 0x10. From LAB_0635fef0 (:0635fff4). The
-    // feature edges are raw tagged compact edges.
+    // From IVP_SweepEstimate_LedgeVsLedge's (edge, edge) arm. The feature
+    // edges are raw tagged compact edges.
     void EstimateLedgeEdgeVsLedgeEdgeContact(const IVP_Compact_Edge *FeatureEdgeA,
                                              const IVP_Compact_Edge *FeatureEdgeB,
                                              FIVP_Sweep_Ledge_Side *SideA,
                                              FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635f180, thiscall, RET 0x10. From LAB_0635fef0 (:06360045). The
-    // only ledge-ledge driver that reads +0x0c (MaxSpeedSum).
+    // From IVP_SweepEstimate_LedgeVsLedge's (vertex, edge) arm. The only
+    // ledge-ledge driver that reads MaxSpeedSum.
     void EstimateLedgeVertexVsLedgeEdgeContact(const IVP_Compact_Edge *FeatureEdgeA,
                                                const IVP_Compact_Edge *FeatureEdgeB,
                                                FIVP_Sweep_Ledge_Side *SideA,
                                                FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635f020, thiscall, RET 0x8. From FUN_0635fe30 (:0635fed5). Takes
-    // both cache sources directly; reads only their translations (+0x4c).
+    // From IVP_SweepEstimate_BallVsBall. Takes both cache sources directly;
+    // reads only their translations.
     void EstimateBallVsBallContact(IVP_NarrowPhaseCacheSlot *SourceA,
                                    IVP_NarrowPhaseCacheSlot *SourceB);
 
-    // FUN_0635e790, thiscall, RET 0x10. From LAB_0635fef0's (0, 0) arm.
+    // From IVP_SweepEstimate_LedgeVsLedge's (vertex, vertex) arm.
     void EstimateLedgeVertexVsLedgeVertexContact(const IVP_Compact_Edge *FeatureEdgeA,
                                                  const IVP_Compact_Edge *FeatureEdgeB,
                                                  FIVP_Sweep_Ledge_Side *SideA,
                                                  FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635ec90, thiscall, RET 0x10. From LAB_0635fd10's ShapeTypeB == 0
-    // arm. ObjectA is read only for ->core; SourceA is the ball's cache slot
+    // From IVP_SweepEstimate_BallVsLedge's vertex arm. ObjectA is read only
+    // for ->core; SourceA is the ball's cache slot
     // passed directly; only SideB is a side record.
     void EstimateBallVsLedgeVertexContact(IVP_Real_Object *ObjectA,
                                           const IVP_Compact_Edge *FeatureEdgeB,
                                           IVP_NarrowPhaseCacheSlot *SourceA,
                                           FIVP_Sweep_Ledge_Side *SideB);
 
-    // FUN_0635f8c0, thiscall, RET 0x10. From LAB_0635fd10's ShapeTypeB == 1
-    // arm. ObjectA is unused; kept because the dispatcher pushes the same
-    // four arguments as for FUN_0635ec90.
+    // From IVP_SweepEstimate_BallVsLedge's edge arm. ObjectA is unused; kept
+    // because the dispatcher passes the same four arguments as to
+    // EstimateBallVsLedgeVertexContact.
     void EstimateBallVsLedgeEdgeContact(IVP_Real_Object *ObjectA,
                                         const IVP_Compact_Edge *FeatureEdgeB,
                                         IVP_NarrowPhaseCacheSlot *SourceA,
@@ -256,25 +218,21 @@ struct IVP_Sweep_Estimator_Context
 // ============================================================================
 // The dispatch layer.
 //
-// IVP_Ledge_Mindist::RescheduleCollisionEvent (FUN_0634f320, ivp_mindist.cpp) builds
-// the 0x34-byte context and calls `[Index*4 + DAT_0658af9c]` with
-// `Index = ShapeType[j] + ShapeType[i] * 4` (:0634f5ea).
+// IVP_Ledge_Mindist::RescheduleCollisionEvent (ivp_mindist.cpp) builds the
+// context and calls IVP_InvokeSweepEstimator with
+// `Index = ShapeType[j] + ShapeType[i] * 4`.
 //
-// All four handlers are __cdecl with one stack argument and a plain `RET`;
-// each loads ECX for its thiscall driver from that argument.
-//
-// THE TABLE (FUN_06360090): REP STOSD of the trap over all sixteen slots,
-// then eleven explicit stores (eight re-storing the trap, kept anyway):
-//     slots 0, 1, 2, 5    -> LAB_0635fef0   (ledge-vs-ledge)
-//     slots 12, 13, 14    -> LAB_0635fd10   (ball-vs-ledge)
-//     slot 15             -> FUN_0635fe30   (ball-vs-ball)
-//     the other eight     -> LAB_06360080   (the trap)
-// With Index = ShapeB + ShapeA*4 that reads: ShapeA in {0,1} (ledge vertex or
-// ledge edge) paired with ShapeB in {0,1,2} goes to the ledge-vs-ledge
-// handler; ShapeA == 3 (ball) with ShapeB in {0,1,2} goes to ball-vs-ledge;
-// (3,3) goes to ball-vs-ball. Slots 3, 7, 11 are "ShapeB == 3 with a non-ball
-// A", which retail never generates because it normalizes the ball onto side A.
-// The table is sixteen dwords, 0658af9c..0658afd8 (the last store is slot 15).
+// THE TABLE (IVP_InitSweepEstimatorTable): the trap in all sixteen slots,
+// then eleven explicit stores (eight storing the trap again, kept anyway):
+//     slots 0, 1, 2, 5    -> IVP_SweepEstimate_LedgeVsLedge
+//     slots 12, 13, 14    -> IVP_SweepEstimate_BallVsLedge
+//     slot 15             -> IVP_SweepEstimate_BallVsBall
+//     the other eight     -> IVP_SweepEstimate_Unreachable (the trap)
+// With Index = ShapeB + ShapeA*4 that reads: ShapeA == 0 (ledge vertex) with
+// ShapeB in {0,1,2}, and (1,1) (edge, edge), go to the ledge-vs-ledge handler;
+// ShapeA == 3 (ball) with ShapeB in {0,1,2} goes to ball-vs-ledge; (3,3) goes
+// to ball-vs-ball. Slots 3, 7, 11 are "ShapeB == 3 with a non-ball A", which
+// never occurs because the ball is always put on side A.
 // ivp_environment.cpp's IVP_InitSimUnitDispatchTable forwards to
 // IVP_InitSweepEstimatorTable.
 // ============================================================================
@@ -294,5 +252,6 @@ void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context *Ctx);
 // Fills the 16-slot table.
 void IVP_InitSweepEstimatorTable();
 
-// `CALL dword ptr [Index*4 + DAT_0658af9c]`, FUN_0634f320 at :0634f5ea.
+// Calls the table entry for TableIndex; used by
+// IVP_Ledge_Mindist::RescheduleCollisionEvent.
 void IVP_InvokeSweepEstimator(int TableIndex, IVP_Sweep_Estimator_Context *Ctx);

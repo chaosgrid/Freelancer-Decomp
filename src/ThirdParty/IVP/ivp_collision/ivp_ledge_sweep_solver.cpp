@@ -1,40 +1,29 @@
 // The generic time-of-contact solvers behind the Csys sweep-test driver family (declared in
 // ivp_ledge_sweep_solver.h): conservative advancement plus regula-falsi refinement.
 //
-// Retail: Common.dll (Ipion physics), IVP_Ledge_Sweep_Evaluator (06369280..06369720).
+// Retail: Common.dll (Ipion physics), IVP_Ledge_Sweep_Evaluator.
 
-// The three solvers, retail function -> port name:
-//   FUN_06369280  ->  IVP_Ledge_Sweep_Evaluator::RefineContactTime
-//   FUN_063694a0  ->  IVP_Ledge_Sweep_Evaluator::SearchContactTime
-//   FUN_06369720  ->  IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact
+// The three solvers: RefineContactTime, SearchContactTime and
+// SearchContactTimeFromContact.
 //
-// Conservative advancement: a distance functor called through a one-slot vtable,
-// a step of (distance / relative speed), two lazily-filled 21-entry transform
-// caches on a 1/200 s grid, and a regula-falsi bracket refinement. (They sit at
-// LCP-adjacent addresses but have nothing to do with the LCP solver.)
+// Conservative advancement: a distance functor called through its one virtual
+// method, a step of (distance / relative speed), two lazily-filled 21-entry
+// transform caches on a 1/200 s grid, and a regula-falsi bracket refinement.
+// They have nothing to do with the LCP solver.
 //
 // TIME REPRESENTATION. Every "time" is a split IVP_Time {time_base, time_offset}
-// passed as two floats, as retail passes it. time_offset is normalized into
-// (-inf, 1.0] with an explicit `while (offset > 1.0f)` loop (:063695df,
-// :06369882, :06369302), kept as a loop rather than fmod because its float
-// rounding is observable.
+// passed as two floats, as in the original. time_offset is normalized into
+// (-inf, 1.0] with an explicit `while (offset > 1.0f)` loop, kept as a loop
+// rather than fmod because its float rounding is observable.
 //
-// .rdata constants (only DAT_063a58b0 is an 8-byte double):
-//   DAT_063a53d0 = 00 00 80 3f              -> 1.0f
-//   DAT_063a53d4 = 00 00 00 00              -> 0.0f
-//   DAT_063a545c = a6 9b 44 3b              -> 0.003f (0x3b449ba6)
-//   DAT_063a5654 = 0a d7 a3 3b              -> 0.005f (0x3ba3d70a)
-//   DAT_063a58a8 = 00 00 c0 3e              -> 0.375f
-//   DAT_063a58ac = 00 00 48 43              -> 200.0f  (== 1.0f / 0.005f)
-//   DAT_063a58b0 = 00 00 00 00 00 00 00 00  -> (double)0.0
+// BRANCH POLARITY. SearchContactTime and SearchContactTimeFromContact test the
+// SAME comparison on entry with OPPOSITE outcomes -- see
+// SearchContactTimeFromContact.
 //
-// x87 BRANCH POLARITY. :063694e5 and :06369764 test the SAME comparison with
-// OPPOSITE jumps -- see SearchContactTimeFromContact.
-//
-// x87 PRECISION. Values retail keeps on the x87 stack are `double` here and are
-// rounded to float only at retail's dword stores; compares on the unrounded ST0
-// compare the double. Every test sends the unordered (NaN) case to the same side
-// as retail.
+// x87 PRECISION. Values the original keeps on the x87 stack are `double` here
+// and are rounded to float only where the original stores them; compares on an
+// unrounded value compare the double. Every test sends the unordered (NaN)
+// case to the same side as the original.
 // ============================================================================
 
 #include "ivp_ledge_sweep_solver.h"
@@ -48,14 +37,15 @@
 #include <cmath>
 
 // ============================================================================
-// FUN_06369280 -- IVP_Ledge_Sweep_Evaluator::RefineContactTime
-// Sole caller: SearchContactTime (:063696d9).
+// IVP_Ledge_Sweep_Evaluator::RefineContactTime
+// Sole caller: SearchContactTime.
 //
 // Regula falsi on the bracket [Lo -> LoDistance, Hi -> HiDistance], solving
 // Evaluate(...) == Threshold, with a pull toward the bracket midpoint on every
 // 4th iteration against false-position stagnation. The receiver is used only
-// for the slot-0 virtual call.
+// for the Evaluate call.
 // ============================================================================
+// Retail: 0x06369280
 void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
                                                   float LoTimeBase, float LoTimeOffset,
                                                   float HiTimeBase, float HiTimeOffset,
@@ -67,8 +57,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
     // Counts only the iterations that did NOT converge.
     int Iteration = 0;
 
-    // Retail keeps the low end of the bracket both in EBX/EBP and in the
-    // param_2/param_3 slots; they never diverge, so one pair models both.
+    // Always equal to (LoTimeBase, LoTimeOffset); the give-up exit reports it.
     float ResultBase = LoTimeBase;
     float ResultOffset = LoTimeOffset;
 
@@ -86,7 +75,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
         float MidOffset = (float)(MidOffsetExt);
 
         // Unordered skips the normalization; each pass compares the
-        // unrounded difference (:06369302).
+        // unrounded difference.
         while (MidOffsetExt > 1.0)
         {
             MidBase += 1.0f;
@@ -107,7 +96,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
             }
 
             // Pull toward the bracket midpoint: ((Hi - Mid) + (Lo - Mid)) *
-            // 0.375f + Mid, on the x87 stack (:06369346).
+            // 0.375f + Mid, on the x87 stack.
             MidOffsetExt =
                 ((((((double)(HiTimeBase) - MidBase) + HiTimeOffset) - MidOffset)
                   + ((((double)(LoTimeBase) - MidBase) + LoTimeOffset) - MidOffset))
@@ -166,7 +155,7 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
 }
 
 // ============================================================================
-// FUN_063694a0 -- IVP_Ledge_Sweep_Evaluator::SearchContactTime
+// IVP_Ledge_Sweep_Evaluator::SearchContactTime
 //
 // Conservative advancement from (CurTimeBase, CurTimeOffset) toward
 // (EndTimeBase, EndTimeOffset): while the evaluator's distance is above
@@ -176,14 +165,14 @@ void IVP_Ledge_Sweep_Evaluator::RefineContactTime(IVP_Time *OutTime,
 // RefineContactTime.
 //
 // Returns 1 and writes *OutTime when a contact time at or before the end of
-// the interval was found, 0 otherwise. The receiver's +0x08 and vtable are
-// both used (:06369523, :0636965e).
+// the interval was found, 0 otherwise.
 //
-// CACHE-SLOT BOUND. Retail's only guard is an exact `== 20` test (:0636967b)
-// made AFTER the slot has been indexed. Safe only because a step never exceeds
-// the remaining interval; a caller passing an interval longer than 21/200 s
-// would walk off FrameAtSlot[] into FrameStorage[]. Kept unclamped.
+// CACHE-SLOT BOUND. The only guard, as in the original, is an exact `== 20`
+// test made AFTER the slot has been indexed. Safe only because a step never
+// exceeds the remaining interval; a caller passing an interval longer than
+// 21/200 s would walk off FrameAtSlot[] into FrameStorage[]. Kept unclamped.
 // ============================================================================
+// Retail: 0x063694a0
 int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
                                                  float CurTimeBase, float CurTimeOffset,
                                                  float EndTimeBase, float EndTimeOffset,
@@ -194,7 +183,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
                                                  IVP_Time *OutTime)
 {
     // KnownDistance is an optional already-computed distance at the interval
-    // start. Slot 0 of both caches is always non-null (IVP_Sweep_Frame_Cache ctor).
+    // start. Slot 0 of both caches is always non-null (IVP_Sweep_Frame_Cache::Init).
     float Distance;
     if (KnownDistance != nullptr)
     {
@@ -219,11 +208,12 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
 
     for (;;)
     {
-        // Multiplies by the reciprocal speed (+0x08), not divides by +0x04.
+        // Multiplies by IMaxRelativeSpeed rather than dividing by
+        // MaxRelativeSpeed.
         const double Step = ((double)(Distance) - Threshold) * IMaxRelativeSpeed;
 
         // Negative while before the end of the interval. The first test uses
-        // the unrounded value, the second the rounded copy (:06369536).
+        // the unrounded value, the second the rounded copy.
         const double RemainingExt =
             (((double)(PrevTimeBase) - EndTimeBase) + PrevTimeOffset) - EndTimeOffset;
         const float Remaining = (float)(RemainingExt);
@@ -248,15 +238,14 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
         {
             Advance = DoubledStep;
 
-            // Compared against the 8-byte DAT_063a58b0 (0.0); negative or
-            // unordered clamps to 0.
+            // Negative or unordered clamps to 0.
             if (!(Advance >= 0.0))
             {
                 Advance = 0.0;
             }
         }
 
-        // Quantize onto the 1/200 s grid, at least one grid step (ftol truncates).
+        // Quantize onto the 1/200 s grid, truncating, at least one grid step.
         int StepCount = static_cast<int>(Advance * (double)(200.0f));
         if (StepCount < 1)
         {
@@ -290,7 +279,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
                                                              &CacheA->FrameStorage[Slot]);
         }
 
-        // Retail latches CacheA's pointer BEFORE possibly creating CacheB's.
+        // CacheA's pointer is read BEFORE CacheB's slot is filled.
         IVP_U_Matrix *FrameA = CacheA->FrameAtSlot[Slot];
 
         if (CacheB->FrameAtSlot[Slot] == nullptr)
@@ -306,8 +295,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
         // NewDistance <= Threshold (or unordered): [Prev, New] straddles the contact.
         if (!(NewDistanceExt > Threshold))
         {
-            // Retail refines into its own param_2 slot, overwriting
-            // (CurTimeBase, CurTimeOffset).
+            // The refined time overwrites (CurTimeBase, CurTimeOffset).
             IVP_Time Refined;
             RefineContactTime(&Refined, PrevTimeBase, PrevTimeOffset,
                               NewTimeBase, NewTimeOffset, Threshold,
@@ -340,15 +328,15 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
 }
 
 // ============================================================================
-// FUN_06369720 -- IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact
+// IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact
 //
-// The entry point the drivers call (8 call sites in 0x0635dc22-0x0635faff).
-// It handles bodies ALREADY within Threshold at the interval start, where
-// SearchContactTime would report an immediate hit at t0.
+// The entry point most driver passes call. It handles bodies ALREADY within
+// Threshold at the interval start, where SearchContactTime would report an
+// immediate hit at t0.
 //
-// The entry test is the mirror of SearchContactTime's (:06369764 vs
-// :063694e5): bodies that start APART are delegated to SearchContactTime;
-// bodies that start TOUCHING run the loop below.
+// The entry test is the mirror of SearchContactTime's: bodies that start
+// APART are delegated to SearchContactTime; bodies that start TOUCHING run
+// the loop below.
 //
 // The loop walks forward while the separation keeps growing inside Threshold
 // and stops once it stops growing (NewDistance <= the distance at t0),
@@ -360,10 +348,11 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTime(float Threshold,
 //   * the step is measured against InnerThreshold, not Threshold;
 //   * the step is NOT doubled, and an overshoot jumps to the end of the
 //     interval rather than returning 0;
-//   * it divides by MaxRelativeSpeed (+0x04) instead of multiplying by
-//     IMaxRelativeSpeed (+0x08); the drivers set +0x08 = 1.0f / +0x04
-//     (:0635db9d), so the two agree.
+//   * it divides by MaxRelativeSpeed instead of multiplying by
+//     IMaxRelativeSpeed; the drivers set IMaxRelativeSpeed =
+//     1.0f / MaxRelativeSpeed, so the two agree.
 // ============================================================================
+// Retail: 0x06369720
 int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, float InnerThreshold,
                                                             float CurTimeBase, float CurTimeOffset,
                                                             float EndTimeBase, float EndTimeOffset,
@@ -402,7 +391,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
     }
 
     // From the second iteration on this is the evaluator's unrounded result
-    // left on the x87 stack (:0636994e), hence double.
+    // left on the x87 stack, hence double.
     double CurDistance = Distance;
 
     for (;;)
@@ -423,8 +412,7 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
         {
             Advance = Step;
 
-            // Compared against the 4-byte DAT_063a53d4 (0.0f), where
-            // SearchContactTime uses the 8-byte DAT_063a58b0; same value.
+            // Negative or unordered clamps to 0, as in SearchContactTime.
             if (!(Advance >= 0.0))
             {
                 Advance = 0.0;
@@ -516,9 +504,9 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
 }
 
 // ============================================================================
-// FUN_0635de90 -- IVP_Sweep_Frame_Cache::Init
+// IVP_Sweep_Frame_Cache::Init
 //
-// Sixteen call sites, all sweep drivers, each seeding one cache per object.
+// Every sweep driver seeds one cache per object.
 //
 //   flags low byte >= 8 (non-moving): all 21 slots point at the SAME prepared
 //        frame, Source->WorldTransform, so the lazy-fill path never fires.
@@ -527,21 +515,17 @@ int IVP_Ledge_Sweep_Evaluator::SearchContactTimeFromContact(float Threshold, flo
 //
 // Either way slot 0 is valid, which is why the solvers read FrameAtSlot[0]
 // with no null check.
-//
-// Not reproduced: retail precedes each call with the MSVC vector ctor
-// iterator FUN_06273bc0(FrameStorage, 0x40, 0x15, Csys::Csys); Csys::Csys is
-// an empty `MOV EAX,ECX; RET`, so it is a no-op. (0x40 = sizeof(IVP_U_Matrix);
-// see the header's note on the retail Csys name collision.)
 // ============================================================================
+// Retail: 0x0635de90
 void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 {
     this->Object = Source->Owner;
     this->Core = this->Object->core;
 
-    // Retail tests `(int32_t)(flags << 24) < 0x08000000`. Written as
-    // IVP_SignedLowByte, not as the shift: MSVC folded the shift form into a
-    // whole-dword compare, so a moving ship (flags 0x101) took the static
-    // branch and the sweep never found the contact (ivp_signed_byte.h).
+    // The test is on the signed low byte of flags. IVP_SignedLowByte keeps
+    // the compiler from folding it into a whole-dword compare, which would
+    // send a moving ship (flags 0x101) down the static branch and the sweep
+    // would never find the contact (ivp_signed_byte.h).
     const int32_t MovementByte = IVP_SignedLowByte(this->Object->flags);
 
     IVP_U_Matrix *const PreparedFrame = &Source->WorldTransform;
@@ -562,7 +546,6 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
         }
     }
 
-    // Retail emits this store separately at the end of both paths.
     this->LastRefreshTick = Source->LastRefreshTick;
 }
 
@@ -571,36 +554,23 @@ void IVP_Sweep_Frame_Cache::Init(IVP_NarrowPhaseCacheSlot *Source)
 // ============================================================================
 //
 // The tolerances come from the global mindist settings block G_IVP_MindistSettings
-// (.data:0658aa10, ivp_mindist_settings.h):
-//   DAT_0658aa10 = +0x000             -- the tolerance base
-//   DAT_0658aa18 = +0x008             -- the ramp's base, hence retail's
-//                                        `FLD [idx*4 + DAT_0658aa18]`
+// (ivp_mindist_settings.h): real_coll_dist is the tolerance base,
+// mindist_change_force_dist the bias, and IVP_MindistSettingsRamp reads the ramp.
 #include "../ivp_physics/ivp_mindist_settings.h"
 
 // Types and helpers local to this file.
 namespace
 {
     float SweepToleranceRamp(uint32_t Index) { return IVP_MindistSettingsRamp(Index); }
-    // Retail: 0x0658aa10
     float SweepToleranceBase() { return G_IVP_MindistSettings.real_coll_dist; }
-    // Retail: 0x0658ab34
     float SweepToleranceBias() { return G_IVP_MindistSettings.mindist_change_force_dist; }
 
-    // FUN_0635b940 (unnormalised face normal) is
-    // IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized.
-
     // ------------------------------------------------------------------------
-    // The evaluator EstimateBallVsLedgeFaceContact (FUN_0635df00) installs:
-    // vfptr PTR_LAB_0635d5b0 (:0635df83), Evaluate = LAB_0635d5b0.
-    //
-    // Field offsets are the driver's own writes (there is no shared base
-    // class beyond IVP_Ledge_Sweep_Evaluator; see the header):
-    //   +0x04 / +0x08  MaxRelativeSpeed, IMaxRelativeSpeed  (:0635dfdb/:0635dff7)
-    //   +0x14 PointA   x, y, z zeroed explicitly; the 4th float at +0x20 is
-    //                  never written and never read.
-    //   +0x24 Normal   face normal, normalized in place (:0635dfc7 / :0635dfd3).
-    //   +0x34 Anchor   the feature edge's own start vertex.
-    // sizeof: 4 (vfptr) + 4*4 (base fields) + 3*0x10 = 0x44.
+    // The evaluator EstimateBallVsLedgeFaceContact installs; there is no
+    // shared base class beyond IVP_Ledge_Sweep_Evaluator (see the header).
+    //   PointA   x, y, z zeroed explicitly.
+    //   Normal   face normal, normalized in place.
+    //   Anchor   the feature edge's own start vertex.
     // ------------------------------------------------------------------------
     class IVP_Sweep_PointPlane_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
@@ -609,15 +579,15 @@ namespace
         IVP_U_Point Normal;
         IVP_U_Point Anchor;
 
-        // LAB_0635d5b0, the largest of the nine and installed by every driver but
-        // FUN_0635e1d0. Signed distance of a point on A from a plane carried by B:
-        //   Position = FrameA->vmult4(P14)              // CALL FUN_063484e0
-        //   Anchor   = FrameB->vmult4(P34)              // inlined
-        //   Normal   = FrameB->vmult (P24)              // inlined
+        // Signed distance of a point on A from a plane carried by B:
+        //   Position = FrameA->vmult4(PointA)
+        //   Anchor   = FrameB->vmult4(Anchor)           // inlined
+        //   Normal   = FrameB->vmult (Normal)           // inlined
         //   return dot(Position - Anchor, Normal)
-        // The inlined transforms do NOT round like FUN_063484e0: Anchor x/y are
-        // spilled as floats after two terms, Anchor.z stays extended to the final
+        // The inlined transforms do NOT round like vmult4: Anchor x/y are
+        // rounded to float after two terms, Anchor.z stays extended to the final
         // subtraction; each Normal component has its own association order.
+        // Retail: 0x0635d5b0
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point Position;
@@ -656,13 +626,10 @@ namespace
     };
 
     // ------------------------------------------------------------------------
-    // The second evaluator EstimateLedgeVertexVsLedgeFaceContact (FUN_0635da70)
-    // installs: vfptr PTR_LAB_0635da20 (:0635dc61), Evaluate = LAB_0635da20. Two
-    // points, and the base fields come from a different speed bound.
-    //   +0x04 / +0x08  :0635dd05 / :0635dd2b
-    //   +0x14 Direction  the unit edge direction
-    //   +0x24 Normal     a 4-dword copy of the first evaluator's normal
-    // sizeof: 4 + 4*4 + 2*0x10 = 0x34.
+    // The second evaluator EstimateLedgeVertexVsLedgeFaceContact installs. Two
+    // vectors, and the speed bound differs from the first evaluator's.
+    //   Direction  the unit edge direction
+    //   Normal     a copy of the first evaluator's normal
     // ------------------------------------------------------------------------
     class IVP_Sweep_EdgeNormal_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
@@ -670,9 +637,9 @@ namespace
         IVP_U_Point Direction;
         IVP_U_Point Normal;
 
-        // P24 rotated by FrameB, re-expressed in FrameA's local
-        // space (vimult), then dotted with the fixed local direction P14.
-        // Retail's association order, returned unrounded.
+        // Normal rotated by FrameB, re-expressed in FrameA's local
+        // space (vimult), then dotted with the fixed local Direction.
+        // The original's association order, returned unrounded.
         // Retail: 0x0635da20
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
@@ -687,26 +654,11 @@ namespace
     };
 
     // ------------------------------------------------------------------------
-    // The three evaluators EstimateLedgeEdgeVsLedgeEdgeContact (FUN_0635e1d0)
-    // installs. Offsets are the driver's own stores; its stack frame (0xc7c
-    // bytes) tiles exactly, which pins the sizes:
-    //
-    //   frame+0x6c .. +0xc4   evaluator 1 (0x58 bytes), vfptr PTR_LAB_0635e080
-    //   frame+0xc4 .. +0xf8   evaluator 3 (0x34 bytes), vfptr PTR_LAB_0635d6d0
-    //   frame+0xf8 .. +0x12c  evaluator 2 (0x34 bytes), vfptr PTR_LAB_0635e160
-    //   frame+0x12c.. +0x6d4  CacheB      (0x5a8 bytes)
-    //   frame+0x6d4.. +0xc7c  CacheA      (0x5a8 bytes)
+    // The three evaluators EstimateLedgeEdgeVsLedgeEdgeContact installs.
     // ------------------------------------------------------------------------
 
-    // Evaluator 1, frame+0x6c, vfptr stored at :0635e263; slot
-    // LAB_0635e080 (skew-line edge-edge separation).
-    //   +0x04 / +0x08  :0635e3b2 / :0635e3d5
-    //   +0x14 PositionA  frame+0x80
-    //   +0x24 DirectionA frame+0x90
-    //   +0x34 PositionB  frame+0xa0
-    //   +0x44 DirectionB frame+0xb0
-    //   +0x54 Scale      frame+0xc0, +-1.0f (:0635e443/:0635e458)
-    // sizeof: 0x14 base + 4*0x10 + 4 = 0x58.
+    // Evaluator 1: skew-line edge-edge separation.
+    //   Scale  +-1.0f, the sign of the side the objects separate towards
     class IVP_Sweep_EdgeEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
@@ -716,13 +668,14 @@ namespace
         IVP_U_Point DirectionB;
         float Scale;
 
-        // LAB_0635e080: the signed distance between two skew lines along their
-        // common perpendicular, times the stored scale at +0x54.
-        //   Axis = cross(WorldDirectionA, WorldDirectionB)      // FUN_0628bed0
+        // The signed distance between two skew lines along their common
+        // perpendicular, times Scale.
+        //   Axis = cross(WorldDirectionA, WorldDirectionB)
         //   return (dot(Axis, WorldPositionA) - dot(Axis, WorldPositionB))
-        //              * (1.0f / sqrtf(Axis.quad_length())) * Float54;
+        //              * (1.0f / sqrtf(Axis.quad_length())) * Scale;
         // Two dots subtracted, not one dot of the difference (they differ in
-        // float). Numerator and Q rounded to float, the result unrounded.
+        // float). Numerator and QuadLength rounded to float, the result unrounded.
+        // Retail: 0x0635e080
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point WorldPositionA;
@@ -751,24 +704,22 @@ namespace
         }
     };
 
-    // Evaluator 2, frame+0xf8, vfptr stored at :0635e576; slot
-    // LAB_0635e160, the parallel-edge guard (the squared cross-product
+    // Evaluator 2, the parallel-edge guard (the squared cross-product
     // length whose reciprocal square root evaluator 1 divides by).
-    //   +0x04 / +0x08  :0635e553 / :0635e581
-    //   +0x14 DirectionA frame+0x10c, copied from evaluator 1's +0x24
-    //   +0x24 DirectionB frame+0x11c, copied from evaluator 1's +0x44
-    // A different retail class from IVP_Sweep_EdgeNormal_Evaluator despite
-    // the same size.
-    // Retail size 0x34.
+    //   DirectionA  copied from evaluator 1's DirectionA
+    //   DirectionB  copied from evaluator 1's DirectionB
+    // A separate class from IVP_Sweep_EdgeNormal_Evaluator in the original,
+    // though the fields match.
     class IVP_Sweep_EdgeParallel_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
         IVP_U_Point DirectionA;
         IVP_U_Point DirectionB;
 
-        // LAB_0635e160: |cross(FrameA->vmult(P14), FrameB->vmult(P24))|^2, the
-        // parallel-edge guard for LAB_0635e080 (the quantity it divides by).
+        // |cross(FrameA->vmult(DirectionA), FrameB->vmult(DirectionB))|^2, the
+        // parallel-edge guard for evaluator 1 (the quantity it divides by).
         // Rotation-only transforms; result unrounded.
+        // Retail: 0x0635e160
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point WorldDirectionA;
@@ -783,21 +734,19 @@ namespace
         }
     };
 
-    // Evaluator 3, frame+0xc4, vfptr stored at :0635e67e; slot
-    // LAB_0635d6d0, `dot(FrameA->vmult(P14), FrameB->vmult(P24))`.
-    //   +0x04 / +0x08  :0635e5c1 / :0635e689
-    //   +0x14 Direction  frame+0xd8, rewritten every loop iteration
-    //   +0x24 Normal     frame+0xe8, face normal, normalized (:0635e714)
-    // Another distinct retail class of the same size.
-    // Retail size 0x34.
+    // Evaluator 3, `dot(FrameA->vmult(Direction), FrameB->vmult(Normal))`.
+    //   Direction  rewritten every loop iteration
+    //   Normal     face normal, normalized
+    // Another separate class in the original with the same fields.
     class IVP_Sweep_EdgeFace_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
         IVP_U_Point Direction;
         IVP_U_Point Normal;
 
-        // LAB_0635d6d0: dot(FrameA->vmult(P14), FrameB->vmult(P24)), both through
-        // FUN_06348580; retail's association order, returned unrounded.
+        // dot(FrameA->vmult(Direction), FrameB->vmult(Normal)); the original's
+        // association order, returned unrounded.
+        // Retail: 0x0635d6d0
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             const IVP_U_Point *P0 = &Direction;
@@ -812,25 +761,20 @@ namespace
 
     // ------------------------------------------------------------------------
     // The two further evaluators EstimateLedgeVertexVsLedgeEdgeContact
-    // (FUN_0635f180) installs; its middle pass reuses
-    // IVP_Sweep_PointPlane_Evaluator unchanged.
+    // installs; its middle pass reuses IVP_Sweep_PointPlane_Evaluator
+    // unchanged.
     //
-    // Retail builds ONE object at frame+0x34 and rebinds its vfptr
-    // per pass (PTR_LAB_0635d950 :0635f26b, PTR_LAB_0635d5b0 :0635f471,
-    // PTR_LAB_0635d830 :0635f6ea). C++ cannot rebind a vptr, so the port uses
-    // three locals; every field a successor reads is freshly written before
-    // use, so nothing survives a rebind.
+    // The original builds ONE object and switches its class per pass. C++
+    // cannot do that, so the port uses three locals; every field a later pass
+    // reads is freshly written before use, so nothing carries over.
     // ------------------------------------------------------------------------
 
-    // Pass 1's evaluator, frame+0x34, vfptr PTR_LAB_0635d950 (Evaluate = LAB_0635d950).
-    // The odd one out: +0x14 is a float bias and the points start at +0x18
-    // (the driver writes a scalar to evaluator +0x14 at :0635f32d).
-    //   +0x14 Bias       (Ramp + CombinedRadius) * 0.5f
-    //   +0x18 PointA     side A's feature vertex, A-local
-    //   +0x28 PointB     side B's feature vertex, B-local
-    //   +0x38 DirectionB side B's unit edge direction, B-local
-    //   +0x48 MeasureB   the moment direction, B-local
-    // sizeof: 0x14 base + 4 (bias) + 4*0x10 = 0x58.
+    // Pass 1's evaluator.
+    //   Bias       (Ramp + CombinedRadius) * 0.5f
+    //   PointA     side A's feature vertex, A-local
+    //   PointB     side B's feature vertex, B-local
+    //   DirectionB side B's unit edge direction, B-local
+    //   MeasureB   the moment direction, B-local
     class IVP_Sweep_VertexEdgeMoment_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
@@ -840,13 +784,12 @@ namespace
         IVP_U_Point DirectionB;
         IVP_U_Point MeasureB;
 
-        // LAB_0635d950.
-        //   Delta  = FrameB->vmult4(P28) - FrameA->vmult4(P18)
-        //   Moment = cross(Delta, WorldDirectionB)       // FUN_0628bed0; WorldDirectionB = vmult(P38)
-        //   Limit  = Moment.real_length()           // FUN_06347e60
-        //   Value  = dot(Moment, WorldMeasureB) + Float14   // WorldMeasureB = vmult(P48)
+        //   Delta  = FrameB->vmult4(PointB) - FrameA->vmult4(PointA)
+        //   Moment = cross(Delta, WorldDirectionB)      // WorldDirectionB = vmult(DirectionB)
+        //   Limit  = Moment.real_length()
+        //   Value  = dot(Moment, WorldMeasureB) + Bias  // WorldMeasureB = vmult(MeasureB)
         //   return (Value < Limit) ? Value : Limit;
-        // The odd one out: +0x14 is a float bias and the points start at +0x18.
+        // Retail: 0x0635d950
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point PositionA;
@@ -879,13 +822,12 @@ namespace
         }
     };
 
-    // Pass 3's evaluator, frame+0x34, vfptr PTR_LAB_0635d830 (Evaluate = LAB_0635d830).
-    //   +0x14 PositionA  side A's feature vertex, A-local
-    //   +0x24 DirectionA the current fan edge's unit direction, A-local
-    //   +0x34 PositionB  side B's feature vertex, B-local
-    //   +0x44 DirectionB side B's unit edge direction, B-local
-    // sizeof: 0x14 base + 4*0x10 = 0x54. Not IVP_Sweep_EdgeEdge_Evaluator:
-    // different vtable, and no +0x54 scale field.
+    // Pass 3's evaluator.
+    //   PositionA  side A's feature vertex, A-local
+    //   DirectionA the current fan edge's unit direction, A-local
+    //   PositionB  side B's feature vertex, B-local
+    //   DirectionB side B's unit edge direction, B-local
+    // Not IVP_Sweep_EdgeEdge_Evaluator: a different distance, and no Scale.
     class IVP_Sweep_EdgeFanEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
     public:
@@ -894,13 +836,13 @@ namespace
         IVP_U_Point PositionB;
         IVP_U_Point DirectionB;
 
-        // LAB_0635d830.
-        //   Delta = FrameA->vmult4(P14) - FrameB->vmult4(P34)
+        //   Delta = FrameA->vmult4(PositionA) - FrameB->vmult4(PositionB)
         //   Perp  = normize(cross(cross(WorldDirectionB, Delta), WorldDirectionB))
-        //   return dot(WorldDirectionA, Perp)      // WorldDirectionA/B = vmult of P24/P44
+        //   return dot(WorldDirectionA, Perp)      // WorldDirectionA/B = vmult of DirectionA/B
         // Perp is the unit direction from B's edge towards A's. Both crosses are
-        // inlined in retail with mixed float/extended intermediates; normize
-        // (FUN_06347ef0, :0635d91b) leaves a below-epsilon Perp unchanged.
+        // inlined with mixed float/extended intermediates; normize leaves a
+        // below-epsilon Perp unchanged.
+        // Retail: 0x0635d830
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point WorldPositionA;
@@ -939,8 +881,8 @@ namespace
     };
 
     // ------------------------------------------------------------------------
-    // Result unrounded in ST0. The (x*x + y*y) + z*z
-    // association order is retail's.
+    // Length of Point, returned unrounded. The (x*x + y*y) + z*z
+    // association order is the original's.
     // ------------------------------------------------------------------------
     // Retail: 0x06347e60
     double SweepPointLength(const IVP_U_Float_Point *Point)
@@ -951,16 +893,13 @@ namespace
     }
 
     // ------------------------------------------------------------------------
-    // The single evaluator EstimateBallVsBallContact (FUN_0635f020) installs:
-    // vfptr PTR_LAB_0635d720 (:0635f09c), Evaluate = LAB_0635d720. Frame tiling:
-    // evaluator at frame+0x10, CacheB at +0x54, CacheA at +0x5fc (0xba4 total).
-    //   +0x04 / +0x08  :0635f0f4 / :0635f10f
-    //   +0x14 PointA   frame+0x24, zeroed
-    //   +0x24 PointB   frame+0x34, zeroed
-    //   +0x34 Axis     frame+0x44, the normalized centre-to-centre direction
-    // sizeof: 0x14 + 3*0x10 = 0x44. Not IVP_Sweep_PointPlane_Evaluator:
-    // LAB_0635d720 reads +0x34 as an UNTRANSFORMED direction, where
-    // LAB_0635d5b0 pushes it through FrameB as a point.
+    // The single evaluator EstimateBallVsBallContact installs.
+    //   PointA   zeroed
+    //   PointB   zeroed
+    //   Axis     the normalized centre-to-centre direction
+    // Not IVP_Sweep_PointPlane_Evaluator: this one reads Axis as an
+    // UNTRANSFORMED direction, where the point-plane evaluator pushes its
+    // Anchor through FrameB as a point.
     // ------------------------------------------------------------------------
     class IVP_Sweep_CenterDistance_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
@@ -969,14 +908,14 @@ namespace
         IVP_U_Point PointB;
         IVP_U_Point Axis;
 
-        // LAB_0635d720.
-        //   Delta     = FrameB->vmult4(P24) - FrameA->vmult4(P14)
-        //   Projected = dot(Delta, P34) * 1.2f        // P34 read RAW, untransformed
+        //   Delta     = FrameB->vmult4(PointB) - FrameA->vmult4(PointA)
+        //   Projected = dot(Delta, Axis) * 1.2f        // Axis read RAW, untransformed
         //   return (fabsf(Projected) * Projected < Delta.quad_length())
         //              ? Projected : sqrtf(Delta.quad_length());
         // i.e. min(Projected, |Delta|) without a branch on the sign: a negative
-        // Projected is always returned. Unordered takes the square root. 1.2f is
-        // DAT_063a5668 (9a 99 99 3f). Q is rounded to float, the rest extended.
+        // Projected is always returned. Unordered takes the square root.
+        // QuadLength is rounded to float, the rest extended.
+        // Retail: 0x0635d720
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point PositionA;
@@ -1001,21 +940,18 @@ namespace
     };
 
     // ------------------------------------------------------------------------
-    // The fan-walk evaluator EstimateLedgeVertexVsLedgeVertexContact
-    // (FUN_0635e790) and EstimateBallVsLedgeVertexContact (FUN_0635ec90)
-    // install for their second pass: vfptr PTR_LAB_0635d7b0 (:0635eac4,
-    // :0635eebd), Evaluate = LAB_0635d7b0. Same size and offsets as PointPlane
-    // and CenterDistance, but its +0x34 goes through FrameB with vmult (a
-    // direction) where PointPlane uses vmult4 and CenterDistance none.
+    // The fan-walk evaluator EstimateLedgeVertexVsLedgeVertexContact and
+    // EstimateBallVsLedgeVertexContact install for their second pass. Same
+    // fields as PointPlane and CenterDistance, but its third vector goes
+    // through FrameB with vmult (a direction) where PointPlane uses vmult4 and
+    // CenterDistance none.
     //
-    //   +0x14 PointOther  the OTHER side's feature vertex, in that side's local
-    //                     frame, transformed by FrameA
-    //   +0x24 PointSelf   this side's own feature vertex, transformed by FrameB
-    //   +0x34 Direction   the current fan edge's unit direction, this side's
-    //                     local frame, rotated by FrameB
+    //   PointOther  the OTHER side's feature vertex, in that side's local
+    //               frame, transformed by FrameA
+    //   PointSelf   this side's own feature vertex, transformed by FrameB
+    //   Direction   the current fan edge's unit direction, this side's
+    //               local frame, rotated by FrameB
     // Evaluate returns dot(PointSelf_world - PointOther_world, Direction_world).
-    // Size 0x44, from FUN_0635e790's frame (evaluator at frame+0x68..0xac,
-    // caches at +0xac and +0x654).
     // ------------------------------------------------------------------------
     class IVP_Sweep_VertexFanEdge_Evaluator : public IVP_Ledge_Sweep_Evaluator
     {
@@ -1024,9 +960,10 @@ namespace
         IVP_U_Point PointSelf;
         IVP_U_Point Direction;
 
-        // LAB_0635d7b0: dot(FrameB->vmult4(P24) - FrameA->vmult4(P14),
-        // FrameB->vmult(P34)) -- LAB_0635d5b0 with the difference reversed.
-        // Delta extended, result unrounded.
+        // dot(FrameB->vmult4(PointSelf) - FrameA->vmult4(PointOther),
+        // FrameB->vmult(Direction)) -- the point-plane distance with the
+        // difference reversed. Delta extended, result unrounded.
+        // Retail: 0x0635d7b0
         double Evaluate(const IVP_U_Matrix *FrameA, const IVP_U_Matrix *FrameB) const override
         {
             IVP_U_Point PositionA;
@@ -1045,9 +982,8 @@ namespace
 } // namespace
 
 // ============================================================================
-// FUN_0635df00 -- IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact
-// Smallest of the drivers; sole caller LAB_0635fd10's ShapeTypeB == 2 arm
-// (:0635fdd9).
+// IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact
+// Sole caller: IVP_SweepEstimate_BallVsLedge's face arm.
 //
 // Contact-time estimate between object A treated as a POINT (its frame
 // origin: the evaluator's local point is literal (0,0,0)) and one triangle
@@ -1056,10 +992,9 @@ namespace
 //
 // FeatureEdge is the RAW tagged edge pointer (the dispatcher masks a separate
 // temporary only to find the ledge). CacheA is seeded from SourceA directly,
-// CacheB from SideB->Source -- the asymmetry is retail's. The vector-ctor
-// iterator over each cache's matrix tail is a no-op and not reproduced (see
-// IVP_Sweep_Frame_Cache::Init).
+// CacheB from SideB->Source -- the asymmetry is the original's.
 // ============================================================================
+// Retail: 0x0635df00
 void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
     const IVP_Compact_Edge *FeatureEdge, IVP_NarrowPhaseCacheSlot *SourceA, FIVP_Sweep_Ledge_Side *SideB)
 {
@@ -1069,8 +1004,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
     IVP_Sweep_Frame_Cache CacheB;
     CacheB.Init(SideB->Source);
 
-    // Retail indexes SideB->Points (the already-resolved point-array base),
-    // not the ledge; equal by construction.
+    // SideB->Points is the ledge's already-resolved point array.
     const IVP_Compact_Edge *const Edge = FeatureEdge;
     const IVP_U_Float_Point *const PointArray =
         SideB->Points;
@@ -1078,7 +1012,6 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
 
     IVP_Sweep_PointPlane_Evaluator Evaluator;
 
-    // +0x20 is left unwritten.
     Evaluator.PointA.set(0.0f, 0.0f, 0.0f);
 
     Evaluator.Anchor.set(Vertex->X, Vertex->Y, Vertex->Z);
@@ -1089,19 +1022,19 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
         Edge, SideB->Ledge, &Evaluator.Normal);
     Evaluator.Normal.normize();
 
-    // A zero ClosingBound yields an unguarded infinity, as in retail.
+    // A zero ClosingBound yields an unguarded infinity, as in the original.
     Evaluator.MaxRelativeSpeed = this->ClosingBound;
     Evaluator.IMaxRelativeSpeed = 1.0f / Evaluator.MaxRelativeSpeed;
 
     const IVP_Ledge_Mindist *const LedgeMindist = this->Mindist;
 
-    const float CombinedRadius = LedgeMindist->CombinedRadius; // +0x50
+    const float CombinedRadius = LedgeMindist->CombinedRadius;
 
-    // Same ramp index as FUN_0634f320 (ivp_mindist.cpp).
+    // Same ramp index as IVP_Ledge_Mindist::RescheduleCollisionEvent
+    // (ivp_mindist.cpp).
     const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
-    // DAT_063a5460 = 0.5f.
     const float InnerThreshold = CombinedRadius * 0.5f + SweepToleranceBase();
 
     // The distance known at the interval start: SeparationGap is |Delta| minus
@@ -1117,7 +1050,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
         &CacheA, &CacheB, &KnownDistance,
         &this->OutEvent);
 
-    // The dispatcher zeroed OutCode before calling (:0635fda8).
+    // The dispatcher zeroed OutCode before calling.
     if (Hit != 0)
     {
         this->OutCode = 0x20;
@@ -1125,13 +1058,14 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
 }
 
 // ============================================================================
-// FUN_0635da70 -- IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact
-// Called from LAB_0635fef0 (:0636002a).
+// IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact
+// Called from IVP_SweepEstimate_LedgeVsLedge.
 //
 // Two sweep tests run back to back:
 //   Pass 1: the point-vs-plane test of EstimateBallVsLedgeFaceContact
-//   (PTR_LAB_0635d5b0), with a real ledge VERTEX of A instead of the origin.
-//   Pass 2: a second evaluator (PTR_LAB_0635da20) over the fan of edges
+//   (IVP_Sweep_PointPlane_Evaluator), with a real ledge VERTEX of A instead of
+//   the origin.
+//   Pass 2: a second evaluator (IVP_Sweep_EdgeNormal_Evaluator) over the fan of edges
 //   around that vertex, testing each edge DIRECTION against the face normal
 //   -- which edge leaving the vertex closes fast enough before pass 1's time.
 //
@@ -1144,13 +1078,8 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeFaceContact(
 // THE FAN WALK is `Cursor = Cursor->GetPrevEdge()->GetOppositeEdge()`,
 // terminated on `Cursor == FeatureEdgeA` AFTER the body, so the hub edge is
 // processed last.
-//
-// .rdata constants:
-//   DAT_063a5460 = 00 00 00 3f              -> 0.5f
-//   DAT_063a5464 = cd cc cc 3d              -> 0.1f
-//   DAT_063a53d8 = ff e6 db 2e              -> 1e-10f
-//   DAT_063a53d0 = 00 00 80 3f              -> 1.0f
 // ============================================================================
+// Retail: 0x0635da70
 void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     const IVP_Compact_Edge *FeatureEdgeA, const IVP_Compact_Edge *FeatureEdgeB,
     FIVP_Sweep_Ledge_Side *SideA, FIVP_Sweep_Ledge_Side *SideB)
@@ -1161,7 +1090,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     IVP_Sweep_Frame_Cache CacheB;
     CacheB.Init(SideB->Source);
 
-    // The summed angular speeds (IVP_Core+0x148); B is loaded first and A is added.
+    // The summed angular speeds; B is loaded first and A is added.
     const float SpeedBound =
         CacheB.Core->AbsOmega + CacheA.Core->AbsOmega;
 
@@ -1213,16 +1142,14 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
     // ---- Pass 2: the edge fan around that same vertex of A -------------------
     IVP_Sweep_EdgeNormal_Evaluator EdgeNormal;
 
-    // Retail copies all four dwords; the 4th has no reader, so copying three
-    // is observably identical.
     EdgeNormal.Normal.set(&VertexFace.Normal);
 
     // min(Gap, Ramp), with Gap winning ties and NaN.
     const float SeparationGap = LedgeMindist->SeparationGap;
     const float GapOrRamp = !(SeparationGap > Ramp) ? SeparationGap : Ramp;
 
-    // Rounded once at the end. The negation (FCHS) applies to the bias term
-    // alone, before the multiply.
+    // Rounded once at the end. The negation applies to the bias term alone,
+    // before the multiply.
     const IVP_Core *const CoreB = SideB->Object->core;
     const double BiasTerm = -((double)(SweepToleranceBias()) * CoreB->DAngularLimitFactor);
     const float ApproachThreshold = (float)(
@@ -1261,7 +1188,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
         const double DeltaZExt = (double)(FarPoint->Z) - VertexA->Z;
         const float DeltaZ = (float)(DeltaZExt);
 
-        // Association order is retail's.
+        // Association order is the original's.
         const float Projection = (float)(
             ((double)(LocalNormalA.k[2]) * DeltaZExt
              + (double)(LocalNormalA.k[1]) * DeltaY)
@@ -1271,7 +1198,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
             ((double)(DeltaX) * DeltaX + (double)(DeltaY) * DeltaY)
             + DeltaZExt * DeltaZExt);
 
-        // FUN_06347df0, result kept unrounded.
+        // Result kept unrounded.
         const double InverseLength = IVP_InvSqrtFloat(QuadLength);
 
         // The rounded copy is the solver's known distance; the compare uses
@@ -1310,32 +1237,26 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeFaceContact(
 }
 
 // ============================================================================
-// FUN_0635e1d0 -- IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact
-// Sole caller dispatcher LAB_0635fef0 (:0635fff4).
+// IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact
+// Sole caller: IVP_SweepEstimate_LedgeVsLedge.
 //
 // The EDGE-versus-EDGE arm: one edge of A against one edge of B, in order
-//   1. skew-line edge-edge separation (PTR_LAB_0635e080), event code 0x40;
-//   2. parallel-edge guard (PTR_LAB_0635e160), measuring |dirA x dirB|^2 --
-//      the quantity test 1 divides by -- event code 0x41;
-//   3. four edge-direction-into-face tests (PTR_LAB_0635d6d0) over
-//      {edge, opposite} on each side, event code 0x42.
+//   1. skew-line edge-edge separation (IVP_Sweep_EdgeEdge_Evaluator), event
+//      code 0x40;
+//   2. parallel-edge guard (IVP_Sweep_EdgeParallel_Evaluator), measuring
+//      |dirA x dirB|^2 -- the quantity test 1 divides by -- event code 0x41;
+//   3. four edge-direction-into-face tests (IVP_Sweep_EdgeFace_Evaluator)
+//      over {edge, opposite} on each side, event code 0x42.
 //
-// Unlike the vertex drivers, this one never reads CombinedRadius (+0x50) or
-// SeparationGap (+0x54): the outer threshold is the RAW ramp entry, the
-// inner the RAW tolerance base, and every solver call passes a NULL known
-// distance. Its only matrix transform is FUN_06348580 (IVP_U_Matrix3::vmult).
+// Unlike the vertex drivers, this one never reads CombinedRadius or
+// SeparationGap: the outer threshold is the RAW ramp entry, the inner the RAW
+// tolerance base, and every solver call passes a NULL known distance. Its
+// only matrix transform is IVP_U_Matrix3::vmult.
 //
 // The out-time is again the interval end (see
 // EstimateLedgeVertexVsLedgeFaceContact): all six solver calls narrow it.
-//
-// .rdata constants:
-//   DAT_063a53d0 = 00 00 80 3f  -> 1.0f
-//   DAT_063a53d4 = 00 00 00 00  -> 0.0f
-//   DAT_063a53d8 = ff e6 db 2e  -> 1e-10f
-//   DAT_063a5498 = 00 00 80 bf  -> -1.0f
-// .data: DAT_0658aa10 == block[0x00], DAT_0658aa18 == &block[2],
-// DAT_0658ab34 == block[0x49] of the tolerance block.
 // ============================================================================
+// Retail: 0x0635e1d0
 void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     const IVP_Compact_Edge *FeatureEdgeA, const IVP_Compact_Edge *FeatureEdgeB,
     FIVP_Sweep_Ledge_Side *SideA, FIVP_Sweep_Ledge_Side *SideB)
@@ -1348,8 +1269,8 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
 
     IVP_Sweep_EdgeEdge_Evaluator EdgeEdge;
 
-    // A's core first, B's added (the reverse of FUN_0635da70's sum). Same
-    // naming caveat on IVP_Core+0x148 as there.
+    // A's core first, B's added (the reverse of
+    // EstimateLedgeVertexVsLedgeFaceContact's sum).
     const float SpeedBound =
         SideA->Object->core->AbsOmega + SideB->Object->core->AbsOmega;
 
@@ -1396,14 +1317,13 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     IVP_U_Point WorldDirectionA;
     SideA->Source->WorldTransform.vmult(&EdgeEdge.DirectionA, &WorldDirectionA);
 
-    // FUN_0628bed0: Axis = WorldDirectionA x WorldDirectionB.
+    // Axis = WorldDirectionA x WorldDirectionB.
     IVP_U_Point Axis;
     Axis.calc_cross_product(&WorldDirectionA, &WorldDirectionB);
 
     const IVP_Ledge_Mindist *const LedgeMindist = this->Mindist;
 
-    // Retail's association order; negated whole and compared unrounded.
-    // Mindist +0x60 is SeparatingNormal.
+    // The original's association order; negated whole and compared unrounded.
     const double NegatedAlignment =
         -(((double)(Axis.k[1]) * LedgeMindist->SeparatingNormal.y
            + (double)(Axis.k[2]) * LedgeMindist->SeparatingNormal.z)
@@ -1449,7 +1369,6 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     Parallel.MaxRelativeSpeed = (SpeedBound + SpeedBound) + 1e-10f;
     Parallel.IMaxRelativeSpeed = 1.0f / Parallel.MaxRelativeSpeed;
 
-    // Threshold pushed as the immediate 0x2edbe6ff (1e-10f).
     if (Parallel.SearchContactTime(
             1e-10f,
             this->NowBase, this->NowOffset,
@@ -1471,11 +1390,10 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     const IVP_Compact_Edge *const OppositeA = EdgeA->GetOppositeEdge();
     const IVP_Compact_Edge *const OppositeB = EdgeB->GetOppositeEdge();
 
-    // Retail builds six four-entry tables on its frame and walks four of them
-    // upward and two downward (:0635e765); they are written here in the order
-    // the loop consumes them. On each iteration the direction (+0x14) belongs
-    // to the FIRST cache's object and the face normal (+0x24) to the SECOND's
-    // ledge, matching LAB_0635d6d0's FrameA / FrameB use.
+    // Six four-entry tables, in the order the loop consumes them. On each
+    // iteration Direction belongs to the FIRST cache's object and Normal to
+    // the SECOND's ledge, matching IVP_Sweep_EdgeFace_Evaluator's
+    // FrameA / FrameB use.
     const int UseRawDirection[4] = { SwapFlag, 1 - SwapFlag, SwapFlag, 1 - SwapFlag };
     const IVP_U_Point *const FanDirection[4] = {
         &EdgeEdge.DirectionB, &EdgeEdge.DirectionB,
@@ -1489,8 +1407,8 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
     {
         const IVP_U_Point *const Direction = FanDirection[FanIndex];
 
-        // The negation is a multiply by DAT_063a5498 (-1.0f), not a sign flip
-        // (they differ on negative zero).
+        // The negation is a multiply by -1.0f rather than a sign flip; they
+        // differ on negative zero.
         if (UseRawDirection[FanIndex] != 0)
         {
             EdgeFace.Direction.set(Direction->k[0], Direction->k[1], Direction->k[2]);
@@ -1509,8 +1427,9 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
             &EdgeFace.Normal);
         EdgeFace.Normal.normize();
 
-        // Core is the FIRST cache's. Unlike FUN_0635da70's similar term,
-        // nothing further is multiplied or divided in.
+        // Core is the FIRST cache's. Unlike the similar term in
+        // EstimateLedgeVertexVsLedgeFaceContact, nothing further is multiplied
+        // or divided in.
         const float Threshold =
             -(SweepToleranceBias() * FanFirstCache[FanIndex]->Core->DAngularLimitFactor);
 
@@ -1528,42 +1447,32 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeEdgeVsLedgeEdgeContact(
 }
 
 // ============================================================================
-// FUN_0635f180 -- IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact
-// The largest driver; sole caller dispatcher LAB_0635fef0 (:06360045).
+// IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact
+// Sole caller: IVP_SweepEstimate_LedgeVsLedge.
 //
 // One VERTEX of side A against one EDGE of side B, in three passes:
-//   Pass 1, PTR_LAB_0635d950: the clamped moment test. Event code 0x30.
-//   Pass 2, PTR_LAB_0635d5b0, run over B's edge and its opposite: the vertex
-//     against the plane standing on that edge, perpendicular to its face.
-//     Code 0x31.
-//   Pass 3, PTR_LAB_0635d830, once per edge of the fan around vertex A:
-//     edge-vs-edge separation against B's edge. Code 0x32.
+//   Pass 1, IVP_Sweep_VertexEdgeMoment_Evaluator: the clamped moment test.
+//     Event code 0x30.
+//   Pass 2, IVP_Sweep_PointPlane_Evaluator, run over B's edge and its
+//     opposite: the vertex against the plane standing on that edge,
+//     perpendicular to its face. Code 0x31.
+//   Pass 3, IVP_Sweep_EdgeFanEdge_Evaluator, once per edge of the fan around
+//     vertex A: edge-vs-edge separation against B's edge. Code 0x32.
 // Each pass's interval end is narrowed by the previous one's result.
 //
 // Notes:
-//   1. FUN_0634d8d0 (vmult4), FUN_0634d9d0 (vmult) and FUN_0634d970 (vimult)
-//      take the enclosing cache object and read the matrix at this+0x1c, so
-//      they are spelled `Source->WorldTransform.vmult4/vmult/vimult`. (This
-//      supports reading IVP_NarrowPhaseCacheSlot as IVP_Cache_Object.)
-//   2. DAT_063a56f8 is -0.3f (9a 99 99 be), not +1.2f (DAT_063a5668,
-//      9a 99 99 3f).
-//   3. Pass 1 passes Next* as the interval end, passes 2 and 3 OutEvent*.
+//   1. Pass 3's threshold scale is -0.3f.
+//   2. Pass 1 passes Next* as the interval end, passes 2 and 3 OutEvent*.
 //      Equal when pass 1 runs; kept as written.
-//   4. The two cores are measured differently in pass 3: A uses the LIVE
-//      length of its feature vertex (FUN_06347e60) times AbsOmega, B the
-//      cached IVP_Core::MaxSurfaceRotSpeed (+0x14c) times AbsOmega again
-//      (0635f6c7 / 0635f6d1, both B's core). Retail: B's term carries AbsOmega
-//      twice. Symmetrizing would change which contact is found first.
-//   5. Context +0x0c (MaxSpeedSum) is read here as pass 2's speed bound and
-//      as the speed that turns pass 3's elapsed time into a distance.
-//
-// .rdata constants:
-//   DAT_063a53d0 = 00 00 80 3f -> 1.0f
-//   DAT_063a53fc = 66 66 66 3f -> 0.9f
-//   DAT_063a545c = a6 9b 44 3b -> 0.003f
-//   DAT_063a5460 = 00 00 00 3f -> 0.5f
-//   DAT_063a56f8 = 9a 99 99 be -> -0.3f
+//   3. The two cores are measured differently in pass 3: A uses the LIVE
+//      length of its feature vertex times AbsOmega, B the cached
+//      IVP_Core::MaxSurfaceRotSpeed times AbsOmega again, so B's term carries
+//      AbsOmega twice, as in the original. Symmetrizing would change which
+//      contact is found first.
+//   4. MaxSpeedSum is read here as pass 2's speed bound and as the speed that
+//      turns pass 3's elapsed time into a distance.
 // ============================================================================
+// Retail: 0x0635f180
 void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     const IVP_Compact_Edge *FeatureEdgeA, const IVP_Compact_Edge *FeatureEdgeB,
     FIVP_Sweep_Ledge_Side *SideA, FIVP_Sweep_Ledge_Side *SideB)
@@ -1574,7 +1483,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     IVP_Sweep_Frame_Cache CacheB;
     CacheB.Init(SideB->Source);
 
-    // Both cores are spilled and read back in pass 3.
+    // Both cores are read again in pass 3.
     const IVP_Core *const CoreA = SideA->Object->core;
     const IVP_Core *const CoreB = SideB->Object->core;
     const float SpeedBound = CoreA->AbsOmega + CoreB->AbsOmega;
@@ -1614,7 +1523,6 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     const uint32_t RampIndex = (LedgeMindist->StateFlags >> 22) & 0xff;
     const float Ramp = SweepToleranceRamp(RampIndex);
 
-    // DAT_063a5460 = 0.5f.
     Moment.Bias = (Ramp + CombinedRadius) * 0.5f;
 
     // The moment of the world-space separation about B's world edge direction.
@@ -1635,12 +1543,11 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     IVP_U_Point WorldMoment;
     WorldMoment.calc_cross_product(&Separation, &WorldDirectionB);
 
-    // Back into B's frame (FUN_0634d970, transposed rotation).
+    // Back into B's frame (transposed rotation).
     SideB->Source->WorldTransform.vimult(&WorldMoment, &Moment.MeasureB);
     Moment.MeasureB.normize();
 
-    // DAT_063a53fc = 0.9f, not the 0.5f the other drivers use. Next*, not
-    // OutEvent* (note 3).
+    // 0.9f, where most drivers use 0.5f. Next*, not OutEvent* (note 2).
     if (Moment.SearchContactTimeFromContact(
             Ramp + CombinedRadius,
             CombinedRadius * 0.9f + SweepToleranceBase(),
@@ -1655,7 +1562,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     // ---- Pass 2: the vertex against B's two edge-side planes -----------------
     IVP_Sweep_PointPlane_Evaluator EdgePlane;
 
-    // The speed bound is the context's +0x0c, not ClosingBound.
+    // The speed bound is MaxSpeedSum, not ClosingBound.
     EdgePlane.MaxRelativeSpeed = this->MaxSpeedSum;
     EdgePlane.IMaxRelativeSpeed = 1.0f / EdgePlane.MaxRelativeSpeed;
 
@@ -1678,8 +1585,9 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
         IVP_U_Point EdgeVector;
         EdgeVector.set(Next->X - Cur->X, Next->Y - Cur->Y, Next->Z - Cur->Z);
 
-        // FUN_0635b940 inlined: retail recomputes Next - Cur unrounded on the
-        // x87 stack rather than reusing EdgeVector; Prev - Cur is rounded.
+        // The unnormalized face normal, computed inline: Next - Cur is
+        // recomputed unrounded rather than reusing EdgeVector; Prev - Cur is
+        // rounded.
         const float PrevX = Prev->X - Cur->X;
         const float PrevY = Prev->Y - Cur->Y;
         const float PrevZ = Prev->Z - Cur->Z;
@@ -1692,7 +1600,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
                        (float)(EdgeZExt * PrevX - EdgeXExt * PrevZ),
                        (float)(EdgeXExt * PrevY - EdgeYExt * PrevX));
 
-        // The in-plane outward normal of this edge (FUN_0628bed0).
+        // The in-plane outward normal of this edge.
         EdgePlane.Normal.calc_cross_product(&EdgeVector, &FaceNormal);
         EdgePlane.Normal.normize();
 
@@ -1728,7 +1636,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
         Span = 0.003f;
     }
 
-    // The asymmetric speed bound (note 4); rounded once.
+    // The asymmetric speed bound (note 3); rounded once.
     const double TermA = SweepPointLength(VertexA) * CoreA->AbsOmega + CoreA->CurrentSpeed;
     const double TermB =
         (double)(CoreB->MaxSurfaceRotSpeed) * CoreB->AbsOmega + CoreB->CurrentSpeed;
@@ -1747,17 +1655,17 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
     FanEdge.IMaxRelativeSpeed = 1.0f / FanSpeedBound;
 
     // min(Gap, Ramp) with RAMP winning ties -- the opposite tie-break from
-    // FUN_0635da70's min (:0635dc69). Both as retail wrote them.
+    // EstimateLedgeVertexVsLedgeFaceContact's min. Both as in the original.
     const float FanRamp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
     const float GapOrRamp = (SeparationGap >= FanRamp) ? FanRamp : SeparationGap;
 
-    // Rounded once; the threshold is NEGATIVE (note 2).
+    // Rounded once; the threshold is NEGATIVE (note 1).
     const float FanThreshold = (float)(
         (((double)(CoreB->DAngularLimitFactor) + CoreB->DAngularLimitFactor)
          * GapOrRamp)
         * (double)(-0.3f));
 
-    // Same post-tested fan walk as FUN_0635da70.
+    // Same post-tested fan walk as EstimateLedgeVertexVsLedgeFaceContact.
     const IVP_Compact_Edge *Cursor = EdgeA->GetPrevEdge()->GetOppositeEdge();
 
     for (;;)
@@ -1791,17 +1699,19 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeEdgeContact(
 }
 
 // ============================================================================
-// FUN_0635f020 -- IVP_Sweep_Estimator_Context::EstimateBallVsBallContact
+// IVP_Sweep_Estimator_Context::EstimateBallVsBallContact
 // The family's base case: no feature geometry, just the two objects' frame
-// origins (the evaluator's two zeroed local points go through vmult4). +0x34
+// origins (the evaluator's two zeroed local points go through vmult4). Axis
 // is read untransformed and holds the unit direction between the two origins
 // at the interval start; the evaluator's clamp (`min(Projected, |Delta|)`)
 // keeps the answer honest once the objects rotate away from it.
 //
 // The shared scalar block (Threshold = Ramp + CombinedRadius, InnerThreshold
-// = CombinedRadius * 0.5f + ToleranceBase), but a NULL known distance
-// (:0635f106); only FUN_0635da70 and FUN_0635df00 pass a real one.
+// = CombinedRadius * 0.5f + ToleranceBase), but a NULL known distance; only
+// EstimateLedgeVertexVsLedgeFaceContact and EstimateBallVsLedgeFaceContact
+// pass a real one.
 // ============================================================================
+// Retail: 0x0635f020
 void IVP_Sweep_Estimator_Context::EstimateBallVsBallContact(
     IVP_NarrowPhaseCacheSlot *SourceA, IVP_NarrowPhaseCacheSlot *SourceB)
 {
@@ -1818,11 +1728,10 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsBallContact(
 
     IVP_Sweep_CenterDistance_Evaluator CenterDistance;
 
-    // The 4th floats (+0x20, +0x30) are never written or read.
     CenterDistance.PointA.set(0.0f, 0.0f, 0.0f);
     CenterDistance.PointB.set(0.0f, 0.0f, 0.0f);
 
-    // B minus A of the world-space origins ([Source+0x4c]); coincident origins
+    // B minus A of the world-space origins; coincident origins
     // leave it unnormalized rather than zeroed.
     CenterDistance.Axis.set(SourceB->WorldTransform.vv.k[0] - SourceA->WorldTransform.vv.k[0],
                             SourceB->WorldTransform.vv.k[1] - SourceA->WorldTransform.vv.k[1],
@@ -1851,33 +1760,25 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsBallContact(
 }
 
 // ============================================================================
-// FUN_0635e790 -- IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact
-// Sole caller LAB_0635fef0's (ShapeTypeA, ShapeTypeB) == (0, 0) arm: both
-// sides a ledge vertex.
-//
-// Frame: evaluator at frame+0x24 (0x44 bytes), 17 scalar dwords at
-// +0x68..0xac, CacheA at +0xac, CacheB at +0x654 (0xbfc total).
+// IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact
+// Sole caller: IVP_SweepEstimate_LedgeVsLedge's (vertex, vertex) arm.
 //
 //   Pass 1: vertex-to-vertex distance along the NEGATED SeparatingNormal,
-//   using EstimateBallVsBallContact's evaluator class (PTR_LAB_0635d720) with
-//   the real vertices in place of the zeroes. Event code 0x10.
+//   using EstimateBallVsBallContact's evaluator class
+//   (IVP_Sweep_CenterDistance_Evaluator) with the real vertices in place of
+//   the zeroes. Event code 0x10.
 //   Pass 2: for each edge of the fan around ONE side's vertex, when that edge
 //   direction stops separating it from the OTHER side's vertex
-//   (PTR_LAB_0635d7b0). Event code 0x11. Run twice, once per side.
+//   (IVP_Sweep_VertexFanEdge_Evaluator). Event code 0x11. Run twice, once per
+//   side.
 //
-// Retail runs pass 2 as one loop over pairs of adjacent frame dwords indexed
-// by a (0, 0) then (-4, +4) cursor pair (:0635ec5f); iteration 0 takes B as
-// "self", iteration 1 takes A. Written here as a plain two-pass loop.
+// Iteration 0 of pass 2 takes B as "self", iteration 1 takes A, as in the
+// original.
 //
 // Pass 2 uses OutEvent* as the interval end; pass 1 reads Next* (equal at
-// that point), as retail writes it.
-//
-// .rdata constants:
-//   DAT_063a5460 = 00 00 00 3f  ->  0.5f
-//   DAT_063a5498 = 00 00 80 bf  -> -1.0f
-//   DAT_063a53d0 = 00 00 80 3f  ->  1.0f
-//   DAT_063a56f0 = 00 00 00 bf  -> -0.5f   (next to -0.3f at 063a56f8)
+// that point), as in the original.
 // ============================================================================
+// Retail: 0x0635e790
 void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
     const IVP_Compact_Edge *FeatureEdgeA, const IVP_Compact_Edge *FeatureEdgeB,
     FIVP_Sweep_Ledge_Side *SideA, FIVP_Sweep_Ledge_Side *SideB)
@@ -1912,7 +1813,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
     VertexVertex.PointA.set(VertexA->X, VertexA->Y, VertexA->Z);
     VertexVertex.PointB.set(VertexB->X, VertexB->Y, VertexB->Z);
 
-    // Multiplied by DAT_063a5498 (-1.0f); no normalize, SeparatingNormal is
+    // Multiplied by -1.0f; no normalize, SeparatingNormal is
     // already unit. Evaluate reads it untransformed, so the sign decides which
     // way "closing" points.
     VertexVertex.Axis.set(LedgeMindist->SeparatingNormal.x * -1.0f,
@@ -1939,7 +1840,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
     }
 
     // ---- The two pass-2 speed bounds ---------------------------------------
-    // MaxSpeedSum (+0x0c) is read here too. Retail's association order; one
+    // MaxSpeedSum is read here too. The original's association order; one
     // rounding.
     const float Span = (float)(
         (((((double)(this->OutEvent.time_base) - this->NowBase) + this->OutEvent.time_offset)
@@ -1947,7 +1848,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
          * this->MaxSpeedSum)
         + LedgeMindist->SeparationGap);
 
-    // FUN_06347e60: each vertex's distance from its own frame origin. TermA is
+    // Each vertex's distance from its own frame origin. TermA is
     // rounded, TermB stays unrounded for both sums below.
     const float TermA = (float)(
         SweepPointLength(VertexA) * CoreA->AbsOmega + CoreA->CurrentSpeed);
@@ -1955,7 +1856,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
         SweepPointLength(VertexB) * CoreB->AbsOmega + CoreB->CurrentSpeed;
 
     // Two bounds, differing only in whose AbsOmega scales the span;
-    // the CoreB-weighted one goes with the B-side pass (frame+0x9c at j == 0).
+    // the CoreB-weighted one goes with the B-side pass.
     const float SpeedForSideB = (float)(
         ((double)(Span) * CoreB->AbsOmega + TermB) + TermA);
     const float SpeedForSideA = (float)(
@@ -1966,7 +1867,8 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
                                    ? CoreB->UpperLimitRadius
                                    : CoreA->UpperLimitRadius;
 
-    // Retail recomputes the ramp index; the square stays unrounded.
+    // The ramp index is recomputed, as in the original; the square stays
+    // unrounded.
     const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
     const double RampSquared = (double)(RampAgain) * RampAgain;
 
@@ -1979,8 +1881,9 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
 
     // NEGATIVE on purpose: SearchContactTime marches while distance > Threshold,
     // so this keeps marching until the fan edge actually crosses.
-    // -0.5f / LargerRadius is -DAngularLimitFactor (+0x48) of the larger core;
-    // EstimateBallVsLedgeVertexContact reads +0x48 directly for the same value.
+    // -0.5f / LargerRadius is -DAngularLimitFactor of the larger core;
+    // EstimateBallVsLedgeVertexContact reads DAngularLimitFactor directly for
+    // the same value.
     const float ThresholdScale =
         (float)((BoundedSquare * (double)(-0.5f)) / LargerRadius);
 
@@ -1996,7 +1899,7 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
         IVP_Sweep_Frame_Cache *const CacheOther = (SideIndex == 0) ? &CacheA : &CacheB;
         const float SpeedBound = (SideIndex == 0) ? SpeedForSideB : SpeedForSideA;
 
-        // Retail rebinds pass 1's evaluator vptr (:0635eac4); a separate local
+        // The original reuses pass 1's evaluator object; a separate local
         // here, every field written before use.
         IVP_Sweep_VertexFanEdge_Evaluator FanEdge;
 
@@ -2020,12 +1923,12 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
             const float DeltaY = (float)(DeltaYExt);
             const float DeltaZ = (float)(DeltaZExt);
 
-            // Retail's (x + z) + y association order.
+            // The original's (x + z) + y association order.
             const float QuadLength = (float)(
                 ((double)(DeltaX) * DeltaX + DeltaZExt * DeltaZExt)
                 + DeltaYExt * DeltaYExt);
 
-            // FUN_06347df0, returned unrounded.
+            // Returned unrounded.
             const double InverseLength = IVP_InvSqrtFloat(QuadLength);
 
             // Rounded deltas times the unrounded InverseLength.
@@ -2033,8 +1936,8 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
                                   (float)(DeltaY * InverseLength),
                                   (float)(DeltaZ * InverseLength));
 
-            // `InverseLength * QuadLength` is retail's sqrt(QuadLength); kept,
-            // the two are not bit-equal.
+            // `InverseLength * QuadLength` stands for sqrt(QuadLength), as in
+            // the original; the two are not bit-equal.
             const float Threshold = (float)((InverseLength * QuadLength) * ThresholdScale);
 
             // The OTHER side's cache goes first (FrameA for PointOther), this
@@ -2061,11 +1964,11 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
 }
 
 // ============================================================================
-// FUN_0635ec90 -- IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact
-// Sole caller LAB_0635fd10's ShapeTypeB == 0 arm (:0635fe07).
+// IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact
+// Sole caller: IVP_SweepEstimate_BallVsLedge's vertex arm.
 //
 // EstimateLedgeVertexVsLedgeVertexContact with side A collapsed to a point
-// (its frame origin): pass 1 is the same with a zeroed +0x14 (code 0x10);
+// (its frame origin): pass 1 is the same with a zeroed PointA (code 0x10);
 // pass 2 runs ONCE, on B only (code 0x11); the speed bound drops A's
 // vertex-length term (|VertexA| = 0), so the two agree exactly.
 //
@@ -2075,10 +1978,8 @@ void IVP_Sweep_Estimator_Context::EstimateLedgeVertexVsLedgeVertexContact(
 // The threshold scale is NOT the vertex-vertex one: here it is
 // -(min(Span^2, Ramp^2) * CoreB->DAngularLimitFactor), with no max and no
 // division. Equal whenever B is the larger side, but a different expression.
-//
-// CacheA is at frame+0x60c, CacheB at frame+0x64 (the reverse of
-// FUN_0635e790's layout); CacheA is still argument seven.
 // ============================================================================
+// Retail: 0x0635ec90
 void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
     IVP_Real_Object *ObjectA, const IVP_Compact_Edge *FeatureEdgeB,
     IVP_NarrowPhaseCacheSlot *SourceA, FIVP_Sweep_Ledge_Side *SideB)
@@ -2143,7 +2044,8 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
          + (double)(Span) * CoreB->AbsOmega)
         + CoreA->CurrentSpeed;
 
-    // Same min(Span^2, Ramp^2) as FUN_0635e790, then scaled by CoreB's
+    // Same min(Span^2, Ramp^2) as EstimateLedgeVertexVsLedgeVertexContact,
+    // then scaled by CoreB's
     // DAngularLimitFactor and negated.
     const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
     const double RampSquared = (double)(RampAgain) * RampAgain;
@@ -2157,7 +2059,8 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
     // ---- Pass 2: the edge fan around B's feature vertex ---------------------
     IVP_Sweep_VertexFanEdge_Evaluator FanEdge;
 
-    // Retail re-zeroes PointOther rather than relying on pass 1's.
+    // PointOther is zeroed again rather than taken from pass 1, as in the
+    // original.
     FanEdge.PointOther.set(0.0f, 0.0f, 0.0f);
     FanEdge.PointSelf.set(VertexB->X, VertexB->Y, VertexB->Z);
 
@@ -2172,7 +2075,8 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
         const IVP_U_Float_Point *const FarPoint =
             PointsB + Cursor->GetNextEdge()->GetStartPointIndex();
 
-        // Same precision shape as FUN_0635e790's fan loop.
+        // Same precision shape as EstimateLedgeVertexVsLedgeVertexContact's
+        // fan loop.
         const float DeltaX = FarPoint->X - VertexB->X;
         const double DeltaYExt = (double)(FarPoint->Y) - VertexB->Y;
         const double DeltaZExt = (double)(FarPoint->Z) - VertexB->Z;
@@ -2212,35 +2116,28 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeVertexContact(
 }
 
 // ============================================================================
-// FUN_0635f8c0 -- IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact
-// Sole caller LAB_0635fd10's ShapeTypeB == 1 arm (:0635fdf0).
-//
-// Frame: evaluator at frame+0x60 (0x58 bytes), 0x10-byte cross-product
-// scratch at +0xb8, CacheB at +0xc8, CacheA at +0x670 (0xc18 total).
+// IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact
+// Sole caller: IVP_SweepEstimate_BallVsLedge's edge arm.
 //
 // Two passes over one ledge edge with a ball on side A:
-//   Pass 1, PTR_LAB_0635d950: the MOMENT test (A's origin, B's edge start,
-//     B's unit edge direction, a measure direction built in world space and
-//     carried back into B's frame). Event code 0x30.
-//   Pass 2, PTR_LAB_0635d5b0, over the edge and its twin: when the ball
-//     crosses each triangle's side plane through that edge, normal
+//   Pass 1, IVP_Sweep_VertexEdgeMoment_Evaluator: the MOMENT test (A's
+//     origin, B's edge start, B's unit edge direction, a measure direction
+//     built in world space and carried back into B's frame). Event code 0x30.
+//   Pass 2, IVP_Sweep_PointPlane_Evaluator, over the edge and its twin: when
+//     the ball crosses each triangle's side plane through that edge, normal
 //     `(PNext - PCur) x FaceNormal`. Event code 0x31.
 //
 // Departures from the family pattern:
 //   * reads no IVP_Core at all; speed bounds are Ctx->ClosingBound (pass 1)
 //     and Ctx->MaxSpeedSum (pass 2);
-//   * inner threshold is CombinedRadius * 0.9f (DAT_063a53fc), as in
-//     FUN_0635f180, not * 0.5f;
-//   * pass 2's threshold is the bare -DAT_0658ab34 (SweepToleranceBias).
+//   * inner threshold is CombinedRadius * 0.9f, as in
+//     EstimateLedgeVertexVsLedgeEdgeContact, not * 0.5f;
+//   * pass 2's threshold is the bare -SweepToleranceBias().
 //
-// ObjectA is unused; kept because the dispatcher pushes the same four
-// arguments as for FUN_0635ec90.
-//
-// FUN_0634d8d0 / FUN_0634d9d0 / FUN_0634d970 (IVP_NarrowPhaseCacheSlot::transform_slot_to_world_space,
-// IVP_NarrowPhaseCacheSlot::rotate_slot_to_world_space, IVP_NarrowPhaseCacheSlot::rotate_world_to_slot_space in
-// ivp_real_object.h) take the cache source and read the matrix at +0x1c;
-// spelled here as Source->WorldTransform.vmult4/vmult/vimult.
+// ObjectA is unused; kept because the dispatcher passes the same four
+// arguments as to EstimateBallVsLedgeVertexContact.
 // ============================================================================
+// Retail: 0x0635f8c0
 void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
     IVP_Real_Object * /*ObjectA*/, const IVP_Compact_Edge *FeatureEdgeB,
     IVP_NarrowPhaseCacheSlot *SourceA, FIVP_Sweep_Ledge_Side *SideB)
@@ -2279,7 +2176,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
     EdgeMoment.MaxRelativeSpeed = this->ClosingBound;
     EdgeMoment.IMaxRelativeSpeed = 1.0f / EdgeMoment.MaxRelativeSpeed;
 
-    // LAB_0635d950 adds the bias to its moment dot product before the min
+    // The moment evaluator adds the bias to its moment dot product before the min
     // against the moment's own length.
     const float CombinedRadius = LedgeMindist->CombinedRadius;
     const float Ramp = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
@@ -2291,20 +2188,20 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
     IVP_U_Point WorldDirectionB;
     SideB->Source->WorldTransform.vmult(&EdgeMoment.DirectionB, &WorldDirectionB);
 
-    // Vertex minus the ball's world origin ([SourceA+0x4c]).
+    // Vertex minus the ball's world origin.
     IVP_U_Point WorldDelta;
     WorldDelta.set(WorldVertexB.k[0] - SourceA->WorldTransform.vv.k[0],
                    WorldVertexB.k[1] - SourceA->WorldTransform.vv.k[1],
                    WorldVertexB.k[2] - SourceA->WorldTransform.vv.k[2]);
 
-    // FUN_0628bed0: cross(WorldDelta, WorldDirectionB), in that order.
+    // cross(WorldDelta, WorldDirectionB), in that order.
     IVP_U_Point WorldMoment;
     WorldMoment.calc_cross_product(&WorldDelta, &WorldDirectionB);
 
     SideB->Source->WorldTransform.vimult(&WorldMoment, &EdgeMoment.MeasureB);
     EdgeMoment.MeasureB.normize();
 
-    // Retail recomputes the ramp index here.
+    // The ramp index is recomputed here, as in the original.
     const float RampAgain = SweepToleranceRamp((LedgeMindist->StateFlags >> 22) & 0xff);
 
     if (EdgeMoment.SearchContactTimeFromContact(
@@ -2329,7 +2226,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
 
         SidePlane.PointA.set(0.0f, 0.0f, 0.0f);
 
-        // Retail sets these once before the loop on the single rebound
+        // The original sets these once before the loop on its single
         // evaluator; written per local here.
         SidePlane.MaxRelativeSpeed = this->MaxSpeedSum;
         SidePlane.IMaxRelativeSpeed = 1.0f / SidePlane.MaxRelativeSpeed;
@@ -2344,7 +2241,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
         const float EdgeY = PointNext->Y - PointCur->Y;
         const float EdgeZ = PointNext->Z - PointCur->Z;
 
-        // FUN_0635b940 inlined, on SideB->Points rather than the ledge:
+        // The unnormalized face normal, computed inline on SideB->Points:
         // Prev - Cur rounded, Next - Cur recomputed unrounded (not EdgeX/Y/Z).
         const float PrevX = PointPrev->X - PointCur->X;
         const float PrevY = PointPrev->Y - PointCur->Y;
@@ -2361,7 +2258,7 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
         IVP_U_Point EdgeDirection;
         EdgeDirection.set(EdgeX, EdgeY, EdgeZ);
 
-        // The in-plane normal of the edge's side plane (FUN_0628bed0).
+        // The in-plane normal of the edge's side plane.
         SidePlane.Normal.calc_cross_product(&EdgeDirection, &FaceNormal);
         SidePlane.Normal.normize();
 
@@ -2384,43 +2281,41 @@ void IVP_Sweep_Estimator_Context::EstimateBallVsLedgeEdgeContact(
 // THE DISPATCH LAYER
 //
 // Four handlers and a table between IVP_Ledge_Mindist::RescheduleCollisionEvent
-// (FUN_0634f320) and the drivers above; see the header for the table layout
-// and why these are __cdecl.
+// and the drivers above; see the header for the table layout.
 //
-// The dispatchers switch on IVP_Ledge_Mindist's ShapeType tags, which is what
-// names the drivers:
-//     LAB_0635fd10, on ShapeTypeB alone (side A is a ball):
-//         0 -> FUN_0635ec90   ball vs ledge VERTEX
-//         1 -> FUN_0635f8c0   ball vs ledge EDGE
-//         2 -> FUN_0635df00   ball vs ledge FACE
-//     LAB_0635fef0, on both tags:
-//         (0,0) -> FUN_0635e790   vertex vs vertex
-//         (0,1) -> FUN_0635f180   vertex vs edge
-//         (0,2) -> FUN_0635da70   vertex vs face
-//         (1,1) -> FUN_0635e1d0   edge   vs edge
-// So tag 0 == vertex, 1 == edge, 2 == face, 3 == ball. (1,0), (1,2) and (2,*)
-// are retail null-store traps: the mindist keeps the lower-dimensional
-// feature on side A.
+// The dispatchers switch on the synapses' status tags, which is what names the
+// drivers:
+//     IVP_SweepEstimate_BallVsLedge, on side B's tag alone (side A is a ball):
+//         IVP_SYNAPSE_POINT -> EstimateBallVsLedgeVertexContact
+//         IVP_SYNAPSE_EDGE  -> EstimateBallVsLedgeEdgeContact
+//         IVP_SYNAPSE_POLY  -> EstimateBallVsLedgeFaceContact
+//     IVP_SweepEstimate_LedgeVsLedge, on both tags:
+//         (POINT, POINT) -> EstimateLedgeVertexVsLedgeVertexContact
+//         (POINT, EDGE)  -> EstimateLedgeVertexVsLedgeEdgeContact
+//         (POINT, POLY)  -> EstimateLedgeVertexVsLedgeFaceContact
+//         (EDGE,  EDGE)  -> EstimateLedgeEdgeVsLedgeEdgeContact
+// (EDGE, POINT), (EDGE, POLY) and (POLY, *) are null-store traps: the mindist
+// keeps the lower-dimensional feature on side A.
 // ============================================================================
 
 // Helpers local to this file.
 namespace
 {
-    // Retail's "cannot happen" null store, reproduced as a real null
+    // The original's "cannot happen" null store, kept as a real null
     // dereference: an assert, not an error path.
     void SweepEstimatorUnreachable()
     {
         *reinterpret_cast<volatile int32_t *>(0) = 0;
     }
 
-    // DAT_0658af9c, the 16-slot table FUN_06360090 fills.
+    // The 16-slot table IVP_InitSweepEstimatorTable fills.
     FIVP_Sweep_Estimator_Handler G_SweepEstimatorTable[16] = {};
 } // namespace
 
 // ============================================================================
 // IVP_SweepEstimate_BallVsLedge
-// __cdecl. Side A is a ball, side B a ledge; the arm is chosen by
-// ShapeTypeB alone.
+// Side A is a ball, side B a ledge; the arm is chosen by side B's status
+// alone.
 // ============================================================================
 // Retail: 0x0635fd10
 void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
@@ -2430,14 +2325,13 @@ void IVP_SweepEstimate_BallVsLedge(IVP_Sweep_Estimator_Context *Ctx)
     IVP_Real_Object *const ObjectB = Mindist->synapse[1].l_obj;
     IVP_Compact_Edge *const FeatureB = Mindist->synapse[1].edge;
 
-    // Retail inlines ResolveNarrowPhaseCacheSlot for A and calls it for B.
     IVP_NarrowPhaseCacheSlot *const SourceA =
         ObjectA->ResolveNarrowPhaseCacheSlot();
 
     IVP_Compact_Ledge *const LedgeB = FeatureB->GetCompactLedge();
 
-    // Points is already resolved to an absolute pointer, which is why the
-    // drivers index it with a bare `index*0x10 + Points`.
+    // Points is resolved to an absolute pointer here, so the drivers index it
+    // directly.
     FIVP_Sweep_Ledge_Side SideB;
     SideB.Points = LedgeB->GetPointArray();
     SideB.Ledge = LedgeB;
@@ -2483,7 +2377,6 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
     IVP_Real_Object *const ObjectA = Mindist->synapse[0].l_obj;
     IVP_Real_Object *const ObjectB = Mindist->synapse[1].l_obj;
 
-    // Both inlined in retail.
     IVP_NarrowPhaseCacheSlot *const SourceA =
         ObjectA->ResolveNarrowPhaseCacheSlot();
     IVP_NarrowPhaseCacheSlot *const SourceB =
@@ -2493,7 +2386,6 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
 
     Ctx->EstimateBallVsBallContact(SourceA, SourceB);
 
-    // Retail inlines these as `DEC [Slot+4]`.
     ObjectA->ReleaseNarrowPhaseCacheSlot(
         SourceA);
     ObjectB->ReleaseNarrowPhaseCacheSlot(
@@ -2504,8 +2396,8 @@ void IVP_SweepEstimate_BallVsBall(IVP_Sweep_Estimator_Context *Ctx)
 // IVP_SweepEstimate_LedgeVsLedge
 // Both sides are ledges; which synapse is "A" is chosen at run time by
 // StateFlags bit 8 (TagB is TagA with bit 0 toggled). The `& 3` is kept
-// rather than `& 1` because it is what retail computes, so a StateFlags with
-// bit 9 set indexes the same place as in retail.
+// rather than `& 1` because it is what the original computes, so a StateFlags
+// with bit 9 set indexes the same place as in the original.
 // ============================================================================
 // Retail: 0x0635fef0
 void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
@@ -2543,8 +2435,9 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 
     Ctx->OutCode = 0;
 
-    // Unhandled combinations are retail null-store traps: tag 1 on side A
-    // accepts only tag 1 on B, tags 2/3 on side A are rejected.
+    // Unhandled combinations are null-store traps: IVP_SYNAPSE_EDGE on side A
+    // accepts only IVP_SYNAPSE_EDGE on B; IVP_SYNAPSE_POLY and
+    // IVP_SYNAPSE_BALL on side A are rejected.
     switch (SynapseA->status)
     {
     case IVP_SYNAPSE_POINT:
@@ -2586,7 +2479,7 @@ void IVP_SweepEstimate_LedgeVsLedge(IVP_Sweep_Estimator_Context *Ctx)
 }
 
 // ============================================================================
-// IVP_SweepEstimate_Unreachable: a null store, then RET.
+// IVP_SweepEstimate_Unreachable: a null store.
 // ============================================================================
 // Retail: 0x06360080
 void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context * /*Ctx*/)
@@ -2600,15 +2493,14 @@ void IVP_SweepEstimate_Unreachable(IVP_Sweep_Estimator_Context * /*Ctx*/)
 // Retail: 0x06360090
 void IVP_InitSweepEstimatorTable()
 {
-    // REP STOSD of the trap over all sixteen slots. The last explicit store
-    // (0658afd8, :063600fb) is slot 15, not a seventeenth.
+    // The trap in all sixteen slots first.
     for (int Index = 0; Index < 16; ++Index)
     {
         G_SweepEstimatorTable[Index] = &IVP_SweepEstimate_Unreachable;
     }
 
-    // Retail's store order. Eight of these eleven re-store the trap; kept to
-    // show that retail writes the array exhaustively.
+    // The original's store order. Eight of these eleven store the trap
+    // again; kept to show that the whole table is written explicitly.
     G_SweepEstimatorTable[3]  = &IVP_SweepEstimate_Unreachable;
     G_SweepEstimatorTable[4]  = &IVP_SweepEstimate_Unreachable;
     G_SweepEstimatorTable[6]  = &IVP_SweepEstimate_Unreachable;
@@ -2631,10 +2523,11 @@ void IVP_InitSweepEstimatorTable()
 }
 
 // ============================================================================
-// `CALL dword ptr [TableIndex*4 + DAT_0658af9c]`, FUN_0634f320 at :0634f5ea.
+// Calls the table entry for TableIndex.
 //
-// Unguarded, as retail: both tags are in 0..3, and the table is filled by
-// FUN_06360090 from the environment ctor (:0634c5c5) before any mindist exists.
+// Unguarded, as in the original: both tags are in 0..3, and the table is
+// filled by IVP_InitSweepEstimatorTable from the environment constructor
+// before any mindist exists.
 // ============================================================================
 void IVP_InvokeSweepEstimator(int TableIndex, IVP_Sweep_Estimator_Context *Ctx)
 {
