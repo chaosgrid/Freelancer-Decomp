@@ -18,24 +18,22 @@
 namespace
 {
     // ===========================================================================
-    // The hardpoint-name dictionary -- FUN_06da2820 (build), FUN_06da2980 (name -> code),
-    // FUN_06da2a80 (code -> name).
+    // The hardpoint-name dictionary.
     //
     // Only the original's CREATESHIP/CREATESOLAR equipment codec uses it, as a name
     // compressor: a known hardpoint ships as one byte instead of a length byte plus the
     // string. Here the dictionary is built and nothing reads it: local packets are never
     // encoded.
     //
-    // The dictionary is a fixed, null-terminated array of char* in rpclocal's .data
-    // (06dbb770..06dbb814, terminator 06dbb818); it is not read from a file and cannot grow.
-    // FUN_06da2820 runs once from the packet factory's construction (06d95f07), filling the
-    // std::map at .data:06dbbf64 and the count at .data:06dbbf78. Codes start at 1:
-    // FUN_06da2a80 indexes DAT_06dbb76c[code], so code 0 means "not in the dictionary".
+    // The dictionary is a fixed, null-terminated array of names; it is not read from a file
+    // and cannot grow. RPCBuildHardpointDictionary runs once from the packet factory's
+    // construction, filling g_RPCHardpointMap and g_RPCHardpointCount. Codes start at 1 (the
+    // code is the index into this array), so code 0 means "not in the dictionary".
     //
-    // The gap is retail's, not a transcription slip: there is no HpRunningLight08 or 09.
+    // The gap is the original's: there is no HpRunningLight08 or 09.
     // ===========================================================================
     const char* const g_RPCHardpointNames[] = {
-        nullptr,               // code 0 -- DAT_06dbb76c itself, never a valid hardpoint
+        nullptr,               // code 0, never a valid hardpoint
         "HpCM01",
         "HpCargo01",
         "HpCargo02",
@@ -78,15 +76,15 @@ namespace
         "HpWeapon02",
         "HpWeapon03",
         "HpWeapon04",
-        nullptr                // 06dbb818, the terminator
+        nullptr                // the terminator
     };
 
-    // .data:06dbbf64, a CRT-initialised global as in retail. Its builder runs from the
-    // packet factory's constructor (FUN_06d95e50 / RPCGetPacketFactory, reached only from
-    // IServerImpl::Startup, IClient slot 10 or DumpPacketStats), long after static initialisation.
+    // A CRT-initialised global, as in the original. Its builder runs from the packet
+    // factory's constructor (RPCGetPacketFactory, reached only from IServerImpl::Startup, the
+    // IClient proxy's Startup or DumpPacketStats), long after static initialisation.
     std::map<std::string, int> g_RPCHardpointMap;
 
-    // .data:06dbbf78, the count FUN_06da2820 leaves: 42.
+    // The count RPCBuildHardpointDictionary leaves: 42.
     unsigned int g_RPCHardpointCount = 0;
 } // namespace
 

@@ -9,11 +9,10 @@
 #include "Containers.h"
 #include "Server/Pub.h"
 #include "Server/IServer.h"
-// EquipDesc and its setters (retail imports .rdata:06db3004, 06db3070..06db308c), used by
-// the two PLAYER_TRADE equipment sub-types.
-// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: retail passes
-// the payload's own list to IServer+0x6c, the port builds a real
-// std::list<CollisionGroupDesc>.
+// EquipDesc and its setters, used by the two PLAYER_TRADE equipment sub-types, and
+// CollisionGroupDesc's complete definition, for ch3 0x36 REQCOLLISIONGROUPS: the original
+// passes the payload's own list to IServer::ReqCollisionGroups, here a real
+// std::list<CollisionGroupDesc> is built.
 #include "Common/Object.h"
 #include "Port/BitCast.h"
 
@@ -21,41 +20,38 @@
 #include <list>
 #include <new>
 
-// FUN_06d86a70 mirrors IServerImpl::HandlePacket: it reads the routing header at
-// CDAPacket+0x0c, switches on the channel, and for channels 1 and 3 calls one vtable slot
-// of the real IServer Server.dll handed back (.data:DAT_06dbbd24, filled by
-// IServerImpl::Startup from DAT_06dbbd5c). Channel 2 never reaches it.
+// RPCDispatchToServer mirrors the original's IServerImpl::HandlePacket: it reads the routing
+// header, switches on the channel, and for channels 1 and 3 calls one method of the real
+// IServer Server.dll handed back (g_RealServer, filled by IServerImpl::Startup). Channel 2
+// never reaches it.
 //
-// Each layout is read from the sender (the IServerImpl slot body, allocating through
-// FUN_06d96300(m_PacketFactory, 3, opcode, &outPacket)), the receiver (the matching case here) and
-// the registry size (payload == operator new() size - 0x20). The 27 channel-1 and 53 channel-3
-// call sites reach 80 distinct IServerImpl slots whose arity and argument types match
-// Pub.h; the 13 untouched slots are lifecycle/connection 9..17, GetServerID (88),
-// GetServerSig (89), DumpPacketStats (90) and PushToServer (92, IServerImpl's own virtual).
+// The 27 channel-1 and 53 channel-3 cases reach 80 distinct IServer methods whose arity and
+// argument types match Pub.h; the 13 no packet reaches are the nine lifecycle and connection
+// methods, GetServerID, GetServerSig, DumpPacketStats and PushToServer (IServerImpl's own
+// virtual).
 //
-// ch3 0x0a GFREQUESTSHIPINFO is registered (size 0x20, payload 0) but has no sender and no
-// case in retail: a dead retail entry (docs/re/rpclocal.md).
+// ch3 0x0a GFREQUESTSHIPINFO is registered (payload 0) but has no sender and no case in the
+// original: a dead entry (docs/re/rpclocal.md).
 //
 // The container types 0x16 REQEQUIPMENT, 0x17 REQCARGO and 0x36 REQCOLLISIONGROUPS use the
-// retail std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
+// original's std::list wire layout from Containers.{h,cpp}; the real EquipDescList /
 // std::list<CollisionGroupDesc> are handed to IServer; rpclocal links Common.lib, so these
 // are the real Common types (docs/re/rpclocal.md), and the RPC*Mirror structures are
 // wire layouts only.
 
 // ---------------------------------------------------------------------------
-// The real interfaces Server.dll handed back. Retail keeps them in .data:0x06dbbd24
-// (IServer, aliased from 0x06dbbd5c) and .data:0x06dbbd20 (IChatServer, from
-// 0x06dbbd60). IServerImpl::Startup publishes both; Shutdown clears them.
+// The real interfaces Server.dll handed back. IServerImpl::Startup publishes both; Shutdown
+// clears them.
 // ---------------------------------------------------------------------------
 IServer* g_RealServer = nullptr;
 IChatServer* g_RealChatServer = nullptr;
 
 // ---------------------------------------------------------------------------
-// Shared helpers. The block writers FUN_06d9a160, FUN_06d9a5f0, FUN_06d9aab0 and the blob
-// writer FUN_06d97b00 (shared with channel 2) all do RPCCopyBlock (Payloads.h) and store
-// block and length in two payload fields. The three block writers add
-// `if (size == 0 || src == 0) return` (their callers carry that test here); FUN_06d97b00
-// has none.
+// Shared helpers. The original's three block writers (REQADDITEM's and REQMODIFYITEM's
+// hardpoint, SAVEGAME's description) and its blob writer (shared with channel 2) all do
+// RPCCopyBlock (Payloads.h) and store block and length in two payload fields. The three
+// block writers add `if (size == 0 || src == 0) return` (their callers carry that test
+// here); the blob writer has none.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
@@ -76,7 +72,7 @@ namespace
     // packet classes is a template on the class.
     // ===========================================================================
 
-    // payload+0x00 = args[index], by value.
+    // The payload's one dword = args[index], by value.
     template<unsigned int index, typename PacketType>
     bool MarshalClientDwordAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadClientDword wire;
@@ -84,7 +80,7 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // payload+0x00 = the bits of args[index], a float argument passed as its bits.
+    // The payload's one float = the bits of args[index], a float argument passed as its bits.
     template<unsigned int index, typename PacketType>
     bool MarshalClientFloatAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
         PayloadClientFloat wire;
@@ -92,7 +88,7 @@ namespace
         return RPCPayloadWrite(packet.Wire, wire);
     }
 
-    // payload+0x00 = *(dword*)args[index], where the method takes `uint const&` (Dock's first
+    // The payload's one dword = *(dword*)args[index], where the method takes `uint const&` (Dock's first
     // argument).
     template<unsigned int index, typename PacketType>
     bool MarshalClientDwordByRefAt(PacketType& packet, const unsigned int* args, unsigned int argCount) {
@@ -132,33 +128,31 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x01 FLPACKET_CLIENT_LOGIN -- sender IServerImpl::Login 0x06d8cc70,
-    // receiver caseD_1. IServer slot 18 (+0x48) Login(SLoginInfo const&, uint).
+    // ch3 0x01 FLPACKET_CLIENT_LOGIN -- sender IServerImpl::Login,
+    // IServer::Login(LoginInfo const&, uint).
     //
-    // The receiver fills a file-static SLoginInfo at .data:0x06dbba38 (not re-entrant in retail
-    // either) and passes its address. The wcsncpy caps (0x28 and 0x10 wide characters) and the
-    // explicit NUL stores at .data:0x06dbba86 / 0x06dbbaf6 pin the second string to +0xa0 and
-    // the flag to +0xc0.
+    // The receiver fills a file-static LoginInfo (not re-entrant in the original either) and
+    // passes its address; it caps the two names at 0x28 and 0x10 wide characters and
+    // terminates both explicitly.
     // ===========================================================================
 
-    LoginInfo g_StaticLoginInfo;   // retail .data:0x06dbba38
+    LoginInfo g_StaticLoginInfo;
 
     bool MarshalLogin(CClientLoginPacket& packet, const unsigned int* args,
                       unsigned int argCount) {
         const LoginInfo* info = reinterpret_cast<const LoginInfo*>(args[0]);
-        // IServerImpl::Login 0x06d8cc70: two unbounded wcscpy calls into a 0x404-byte stack
-        // window (to +0x000 and +0x200), the flag byte to +0x400, then 0x402 bytes copied into
-        // the payload. Window bytes neither wcscpy reaches are uninitialised in retail; zeroed
-        // here.
+        // IServerImpl::Login in the original: two unbounded wcscpy calls into a stack copy of
+        // the payload, the flag byte behind them, then 0x402 bytes copied into the payload.
+        // Bytes neither wcscpy reaches are uninitialised in the original; zeroed here.
         PayloadClientLogin wire;
         for (unsigned int i = 0; i < (unsigned int)sizeof(wire); ++i) {
             reinterpret_cast<unsigned char*>(&wire)[i] = 0;
         }
         wcscpy(wire.AccountName, info->AccountName);
         wcscpy(wire.Password, info->Password);
-        // Retail reads the single byte at +0xc0.
+        // The original reads only the low byte of CreateFlag.
         wire.CreateFlag = *reinterpret_cast<const unsigned char*>(&info->CreateFlag);
-        // Exactly 0x402 bytes; +0x402/+0x403 keep what the constructor left.
+        // Exactly 0x402 bytes; the last two pad bytes keep what the constructor left.
         memcpy(&packet.Wire, &wire, 0x402);
         return true;
     }
@@ -167,13 +161,13 @@ namespace
                       unsigned int sessionID) {
         const PayloadClientLogin* wire =
             &packet.Wire;
-        // wcsncpy pads with NULs up to the count. Retail never clears the static; bytes not
-        // overwritten keep their zero .data image.
+        // wcsncpy pads with NULs up to the count. The original never clears the static; bytes
+        // not overwritten keep their initial zeros.
         wcsncpy(g_StaticLoginInfo.AccountName, wire->AccountName, 0x28);
         wcsncpy(g_StaticLoginInfo.Password, wire->Password, 0x10);
-        // A byte store at +0xc0; the flag's upper three bytes stay as they were.
+        // A byte store into CreateFlag; its upper three bytes stay as they were.
         *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = wire->CreateFlag;
-        // Retail's two explicit terminator stores, +0x4e and +0xbe.
+        // The original's two explicit terminator stores.
         g_StaticLoginInfo.AccountName[0x27] = 0;
         g_StaticLoginInfo.Password[0x0f] = 0;
         server->Login(g_StaticLoginInfo, sessionID);
@@ -181,9 +175,9 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION -- sender 0x06d8d6e0, receiver caseD_3.
-    // IServer slot 53 (+0xd4) SPMunitionCollision(SSPMunitionCollisionInfo const&, uint).
-    // Identity mapping; the only narrow field is the word at +0x0c on both sides.
+    // ch3 0x03 FLPACKET_CLIENT_MUNCOLLISION --
+    // IServer::SPMunitionCollision(SPMunitionCollisionInfo const&, uint).
+    // Identity mapping; the only narrow field is SubObjID, a word on both sides.
     // ===========================================================================
     bool MarshalMunCollision(CClientMunitionCollisionPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -220,7 +214,7 @@ namespace
     // ch3 0x04 REQUESTLAUNCH / 0x07 ENTERBASE / 0x0b SYSTEM_SWITCH_OUT_COMPLETE /
     // 0x0d EXITBASE / 0x0e ENTERLOCATION / 0x0f EXITLOCATION / 0x13 GFSELECTOBJECT /
     // 0x15 REQSHIPARCH -- one dword, the FIRST argument; the session is the second and is
-    // dropped. Receivers push (payload+0x00, sessionID) in that order.
+    // dropped. Receivers pass (the payload dword, sessionID) in that order.
     // ===========================================================================
     bool DeliverPlayerLaunch(const CClientRequestLaunchPacket& packet,
                              IServer* server, unsigned int sessionID) {
@@ -284,8 +278,8 @@ namespace
     }
 
     // ch3 0x35 INTERFACEITEMUSED / 0x41 ABORT_MISSION / 0x45 MISSIONSAVEB / 0x47 RTCDONE --
-    // these four take the session FIRST, so retail serializes the SECOND argument and the
-    // receiver pushes (sessionID, payload+0x00).
+    // these four take the session FIRST, so the original serializes the SECOND argument and
+    // the receiver passes (sessionID, the payload dword).
     bool DeliverInterfaceItemUsed(const CClientInterfaceItemUsedPacket& packet,
                                   IServer* server, unsigned int sessionID) {
         server->InterfaceItemUsed(sessionID, packet.Wire.Field_0x00);
@@ -308,9 +302,9 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x05 REQUESTCHARINFO -- sender IServerImpl::CharacterInfoReq 0x06d8cd00 writes
-    // NOTHING, and the receiver pushes a literal 0 for the bool. So the bool argument is
-    // lost in transit on purpose: retail always asks for the short form over the wire.
+    // ch3 0x05 REQUESTCHARINFO -- sender IServerImpl::CharacterInfoReq writes NOTHING, and
+    // the receiver passes a literal 0 for the bool. So the bool argument is lost in transit
+    // on purpose: the original always asks for the short form over the wire.
     // ch3 0x10 REQUESTCREATESHIP / 0x38 REQUESTNEWCHARINFO / 0x42 SKIP_AUTOSAVE take the
     // session only.
     // ===========================================================================
@@ -336,11 +330,11 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload IS the CHARACTER_ID, and
-    // the receiver hands packet+0x20 straight to the slot.
+    // ch3 0x06 SELECTCHARACTER / 0x3a DESTROYCHAR -- the payload IS the CharacterID, and
+    // the receiver hands the payload straight to the method.
     //
-    // Senders 0x06d8cd60 / 0x06d8ce90 (and 0x06d8db10 for SAVEGAME) call the imported
-    // COMMON.DLL CHARACTER_ID::operator= into packet+0x20, no size test in front.
+    // The senders (and SAVEGAME's) call Common's CharacterID::operator= into the payload, no
+    // size test in front.
     // ===========================================================================
     bool MarshalCharacterID(CRPCCharacterIDPacket& packet, const unsigned int* args,
                             unsigned int argCount) {
@@ -362,8 +356,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x08 REQUESTBASEINFO / 0x09 REQUESTLOCATIONINFO -- sender 0x06d8d500 / 0x06d8d550.
-    // IServer slots 39 (+0x9c) and 40 (+0xa0), both (uint, uint, bool).
+    // ch3 0x08 REQUESTBASEINFO / 0x09 REQUESTLOCATIONINFO -- IServer::BaseInfoRequest and
+    // LocationInfoRequest, both (uint, uint, bool).
     // ===========================================================================
     template<typename PacketType>
     bool MarshalInfoRequest(PacketType& packet, const unsigned int* args, unsigned int argCount) {
@@ -391,8 +385,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x0c OBJCOLLISION -- sender 0x06d8d7b0, receiver caseD_c. The halves of
-    // SSPObjCollisionInfo are swapped on the wire and swapped back on arrival.
+    // ch3 0x0c OBJCOLLISION -- the halves of SPObjCollisionInfo are swapped on the wire and
+    // swapped back on arrival.
     // ===========================================================================
     bool MarshalObjCollision(CClientObjectCollisionPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -424,8 +418,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x3d BADLANDSOBJCOLLISION -- sender 0x06d8d760, receiver caseD_3d. Same idea,
-    // a three-field rotation.
+    // ch3 0x3d BADLANDSOBJCOLLISION -- the same idea, a three-field rotation.
     // ===========================================================================
     bool MarshalBadLandsObjCollision(CClientBadlandsObjectCollisionPacket& packet,
                                      const unsigned int* args, unsigned int argCount) {
@@ -453,9 +446,8 @@ namespace
 
     // ===========================================================================
     // ch3 0x11 GFGOODSELL / 0x12 GFGOODBUY / 0x3c GFGOODVAPORIZED -- straight struct-head
-    // copies of three, four and three dwords. IServer slots 46 (+0xb8), 45 (+0xb4) and
-    // 42 (+0xa8). Retail never shows the total size of SGFGoodSellInfo / SGFGoodVaporizedInfo
-    // (hence no static_assert); only these three dwords travel.
+    // copies of three, four and three dwords. Of GFGoodSellInfo / GFGoodVaporizedInfo only
+    // the first three dwords travel.
     // ===========================================================================
     bool DeliverGFGoodSell(const CClientGFGoodSellPacket& packet, IServer* server,
                            unsigned int sessionID) {
@@ -492,7 +484,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x14 MISSIONRESPONSE -- sender 0x06d8da80, IServer slot 43 (+0xac).
+    // ch3 0x14 MISSIONRESPONSE -- IServer::MissionResponse.
     // ===========================================================================
     bool MarshalMissionResponse(CClientMissionResponsePacket& packet,
                                 const unsigned int* args, unsigned int argCount) {
@@ -514,8 +506,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x18 REQADDITEM / 0x1a REQMODIFYITEM -- senders 0x06d8d230 / 0x06d8d300 plus the
-    // string writers FUN_06d9a160 / FUN_06d9a5f0. IServer slots 30 (+0x78) and 32 (+0x80).
+    // ch3 0x18 REQADDITEM / 0x1a REQMODIFYITEM -- IServer::ReqAddItem and ReqModifyItem.
     // The packet owns the hardpoint copy, so both are self-contained and get a destructor.
     // ===========================================================================
     bool MarshalReqAddItem(CClientRequestAddItemPacket& packet, const unsigned int* args,
@@ -531,7 +522,7 @@ namespace
         wire.Pad_0x11[0] = 0;
         wire.Pad_0x11[1] = 0;
         wire.Pad_0x11[2] = 0;
-        // FUN_06d9a160(hardpoint, strlen + 1), with its own guard.
+        // The block writer (hardpoint, strlen + 1), with its own guard.
         wire.Hardpoint = nullptr;
         if (length != 0 && hardpoint != nullptr) {
             wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, length));
@@ -561,7 +552,7 @@ namespace
         wire.Pad_0x11[0] = 0;
         wire.Pad_0x11[1] = 0;
         wire.Pad_0x11[2] = 0;
-        // FUN_06d9a5f0(hardpoint, strlen + 1), with its own guard.
+        // The block writer (hardpoint, strlen + 1), with its own guard.
         wire.Hardpoint = nullptr;
         if (length != 0 && hardpoint != nullptr) {
             wire.Hardpoint = static_cast<char*>(RPCCopyBlock(hardpoint, length));
@@ -573,14 +564,14 @@ namespace
     bool DeliverReqModifyItem(const CClientRequestModifyItemPacket& packet,
                               IServer* server, unsigned int sessionID) {
         const PayloadClientReqModifyItem& wire = packet.Wire;
-        // Retail reads payload+0x08 as a word, not the dword the sender wrote.
+        // The original reads EquipID back as a word, not the dword the sender wrote.
         server->ReqModifyItem((unsigned short)(wire.EquipID & 0xffff), wire.Hardpoint, wire.Count,
                               wire.Health, wire.Mounted, sessionID);
         return true;
     }
 
     // ===========================================================================
-    // ch3 0x19 REQREMOVEITEM -- sender 0x06d8d2b0, IServer slot 31 (+0x7c).
+    // ch3 0x19 REQREMOVEITEM -- IServer::ReqRemoveItem.
     // The sender zero-extends the ushort into a dword; the receiver reads it back as a word.
     // ===========================================================================
     bool MarshalReqRemoveItem(CClientRequestRemoveItemPacket& packet,
@@ -599,16 +590,15 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x1e SAVEGAME -- sender 0x06d8db10 plus the wide-string writer FUN_06d9aab0.
-    // IServer slot 58 (+0xe8). The packet owns the description copy.
+    // ch3 0x1e SAVEGAME -- IServer::SaveGame. The packet owns the description copy.
     // ===========================================================================
     bool MarshalSaveGame(CClientSaveGamePacket& packet, const unsigned int* args,
                          unsigned int argCount) {
-        // CHARACTER_ID::operator= into packet+0x20, as MarshalCharacterID does.
+        // CharacterID::operator= into the payload, as MarshalCharacterID does.
         CharacterID* dst = reinterpret_cast<CharacterID*>(packet.Wire.CharID);
         *dst = *reinterpret_cast<const CharacterID*>(args[0]);
-        // wcslen with no pointer test, then FUN_06d9aab0(description, wcslen + 1) with its own
-        // guard.
+        // wcslen with no pointer test, then the wide-string writer (description, wcslen + 1)
+        // with its own guard.
         const wchar_t* description = reinterpret_cast<const wchar_t*>(args[1]);
         const unsigned int count = RPCWideLength(description) + 1;
         wchar_t* block = nullptr;
@@ -630,8 +620,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x20 MINEASTEROID -- sender 0x06d8dcf0, IServer slot 62 (+0xf8). The receiver
-    // rebuilds the Vector on its own stack between the first and the last three dwords.
+    // ch3 0x20 MINEASTEROID -- IServer::MineAsteroid. The receiver rebuilds the Vector on its
+    // own stack between the first and the last three dwords.
     // ===========================================================================
     bool MarshalMineAsteroid(CClientMineAsteroidPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -657,9 +647,9 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x24 DOCK -- sender 0x06d8dbb0 dereferences its FIRST argument (uint const&).
-    // IServer slot 91 (+0x16c) Dock(uint const&, uint const&); the receiver passes
-    // packet+0x20 for the first and the ADDRESS of its own session local for the second.
+    // ch3 0x24 DOCK -- the sender dereferences its FIRST argument (uint const&).
+    // IServer::Dock(uint const&, uint const&); the receiver passes the payload dword for the
+    // first and the ADDRESS of its own session local for the second.
     // ===========================================================================
     bool DeliverDock(const CClientDockPacket& packet, IServer* server,
                      unsigned int sessionID) {
@@ -668,14 +658,14 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x27 TRADERESPONSE -- sender 0x06d8dad0 via FUN_06d97b00 (length first, block
-    // second). IServer slot 44 (+0xb0) TradeResponse(uchar const*, int, uint).
+    // ch3 0x27 TRADERESPONSE -- through the blob writer (length first, block second).
+    // IServer::TradeResponse(uchar const*, int, uint).
     // ===========================================================================
     bool MarshalTradeResponse(CClientTradeResponsePacket& packet,
                               const unsigned int* args, unsigned int argCount) {
         PayloadClientBlob wire;
         wire.Size = args[1];
-        // FUN_06d97b00: bare operator new(len) and the copy, no guard at all.
+        // The blob writer: bare operator new(len) and the copy, no guard at all.
         wire.Buffer = RPCCopyBlock(reinterpret_cast<const void*>(args[0]), args[1]);
         return RPCPayloadWrite(packet.Wire, wire);
     }
@@ -688,8 +678,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x2b CARGOSCAN -- sender 0x06d8ebd0 dereferences both `uint const&` arguments.
-    // IServer slot 65 (+0x104); the receiver passes packet+0x20 and packet+0x24 as the two
+    // ch3 0x2b CARGOSCAN -- the sender dereferences both `uint const&` arguments.
+    // IServer::SPScanCargo; the receiver passes the two payload dwords as the two
     // references, so the packet's own storage backs them.
     // ===========================================================================
     bool MarshalSPScanCargo(CClientCargoScanPacket& packet, const unsigned int* args,
@@ -709,8 +699,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x2f SETMANEUVER -- sender 0x06d8e670, IServer slot 66 (+0x108)
-    // SetManeuver(uint Session, XSetManeuver const&): the session comes FIRST.
+    // ch3 0x2f SETMANEUVER -- IServer::SetManeuver(uint session, SetManeuverInfo const&):
+    // the session comes FIRST.
     // ===========================================================================
     bool MarshalSetManeuver(CClientSetManeuverPacket& packet,
                             const unsigned int* args, unsigned int argCount) {
@@ -734,9 +724,9 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x31 REQUEST_EVENT / 0x32 REQUEST_CANCEL -- senders 0x06d8eaf0 / 0x06d8eb60,
-    // IServer slots 60 (+0xf0) and 61 (+0xf4). Retail truncates the int event type and the
-    // trailing ulong to one byte each on the way out and extends them back on the way in.
+    // ch3 0x31 REQUEST_EVENT / 0x32 REQUEST_CANCEL -- IServer::RequestEvent and
+    // RequestCancel. The original truncates the int event type and the trailing ulong to one
+    // byte each on the way out and extends them back on the way in.
     // ===========================================================================
     bool MarshalRequestEvent(CClientRequestEventPacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -788,8 +778,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x37 COMMCOMPLETE -- sender 0x06d8dd70, IServer slot 63 (+0xfc). The slot takes four
-    // payload values and no session id.
+    // ch3 0x37 COMMCOMPLETE -- IServer::CommComplete. The method takes four payload values
+    // and no session id.
     // ===========================================================================
     bool MarshalCommComplete(CClientCommCompletePacket& packet,
                              const unsigned int* args, unsigned int argCount) {
@@ -809,11 +799,10 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x39 CREATENEWCHAR -- sender 0x06d8cdf0, IServer slot 22 (+0x58). As with LOGIN,
-    // retail's receiver fills a file-static SCreateCharacterInfo (.data:0x06dbbb10) and
-    // passes its address.
+    // ch3 0x39 CREATENEWCHAR -- IServer::CreateNewCharacter. As with LOGIN, the receiver
+    // fills a file-static CreateCharacterInfo and passes its address.
     // ===========================================================================
-    CreateCharacterInfo g_StaticCreateCharacterInfo;   // retail .data:0x06dbbb10
+    CreateCharacterInfo g_StaticCreateCharacterInfo;
 
     bool MarshalCreateNewCharacter(CClientCreateNewCharacterPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
@@ -845,8 +834,8 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x3e LAUNCHCOMPLETE / 0x43 JUMPINCOMPLETE -- senders 0x06d8d8e0 / 0x06d8d930,
-    // IServer slots 49 (+0xc4) and 50 (+0xc8). Both arguments travel; no session is appended.
+    // ch3 0x3e LAUNCHCOMPLETE / 0x43 JUMPINCOMPLETE -- IServer::LaunchComplete and
+    // JumpInComplete. Both arguments travel; no session is appended.
     // ===========================================================================
     bool MarshalLaunchComplete(CClientLaunchCompletePacket& packet, const unsigned int* args,
                                unsigned int argCount) {
@@ -879,8 +868,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x3f HAIL -- sender 0x06d8d980, IServer slot 51 (+0xcc). All three arguments
-    // travel; no session is appended.
+    // ch3 0x3f HAIL -- IServer::Hail. All three arguments travel; no session is appended.
     // ===========================================================================
     bool MarshalHail(CClientHailPacket& packet, const unsigned int* args,
                      unsigned int argCount) {
@@ -898,8 +886,7 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x40 REQUEST_USE_ITEM -- sender 0x06d8ec20, IServer slot 56 (+0xe0). Identity
-    // mapping of SSPUseItem.
+    // ch3 0x40 REQUEST_USE_ITEM -- IServer::SPRequestUseItem. Identity mapping of SPUseItem.
     // ===========================================================================
     bool MarshalSPRequestUseItem(CClientRequestUseItemPacket& packet,
                                  const unsigned int* args, unsigned int argCount) {
@@ -923,9 +910,9 @@ namespace
     }
 
     // ===========================================================================
-    // ch3 0x44 REQINVINCIBILITY -- sender 0x06d8ec80, IServer slot 57 (+0xe4). The sender
-    // crosses the two byte arguments (reason at +0x04, bool at +0x05) and the receiver
-    // crosses them back, which is what tells the two bytes apart.
+    // ch3 0x44 REQINVINCIBILITY -- IServer::SPRequestInvincibility. The sender crosses the
+    // two byte arguments (the reason first, then the bool) and the receiver crosses them
+    // back.
     // ===========================================================================
     bool MarshalSPRequestInvincibility(CClientRequestInvincibilityPacket& packet,
                                        const unsigned int* args, unsigned int argCount) {
@@ -953,8 +940,7 @@ namespace
     const char* const g_ServerPacketHandlerFile =
         "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp";
 
-    // DACOM FDUMP via import .rdata:06db311c, severity 0x100001, format .rdata:06db389c (no
-    // trailing newline), file string .rdata:06db38b4.
+    // A DACOM FDUMP at error severity; the format has no trailing newline.
     bool ReportDebugPacket(int line, const char* message) {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_ServerPacketHandlerFile, line, message);
         return false;
@@ -987,22 +973,16 @@ namespace
     // ===========================================================================
     // The three container types, closed by the serializer in Containers.{h,cpp}.
     //
-    // 0x16 REQEQUIPMENT  -- sender IServerImpl::ReqEquipment       (0x06d8cf90)
-    //                       receiver FUN_06d87ec0, IServer slot 28 (+0x70)
-    // 0x17 REQCARGO      -- sender IServerImpl::ReqCargo           (0x06d8d0e0)
-    //                       receiver FUN_06d880a0, IServer slot 29 (+0x74)
-    // 0x36 REQCOLLISIONGROUPS
-    //                    -- sender IServerImpl::ReqCollisionGroups (0x06d8cf50)
-    //                       receiver FUN_06d8f7d0, IServer slot 27 (+0x6c)
+    // 0x16 REQEQUIPMENT        -- IServerImpl::ReqEquipment -> IServer::ReqEquipment
+    // 0x17 REQCARGO            -- IServerImpl::ReqCargo -> IServer::ReqCargo
+    // 0x36 REQCOLLISIONGROUPS  -- IServerImpl::ReqCollisionGroups -> IServer::ReqCollisionGroups
     //
     // The two REQ*EQUIPMENT senders differ only in the opcode they allocate, their receivers
-    // only in the IServer slot they call (+0x70 vs +0x74). Registry sizes: REQEQUIPMENT and
-    // REQCARGO 0x24 (payload = the handle pointer), REQCOLLISIONGROUPS 0x2c (payload 0x0c = the
-    // std::list header itself). Each case pushes one container reference plus the session id.
+    // only in the IServer method they call. Payloads: REQEQUIPMENT and REQCARGO 0x04 (the
+    // handle pointer), REQCOLLISIONGROUPS 0x0c (the std::list header itself). Each case
+    // passes one container reference plus the session id.
     //
-    // Both containers are the real Common types: retail imports the EquipDesc ctor, setters,
-    // make_internal and is_internal by name (.rdata:06db3004, 06db3070..06db308c, 06db30d8)
-    // and std::list<EquipDesc>::_Buynode (06db30ac). See docs/re/rpclocal.md.
+    // Both containers are the real Common types (docs/re/rpclocal.md).
     // ===========================================================================
 
     // args[0] is the caller's EquipDescList, whose node chain is walked directly.
@@ -1010,8 +990,8 @@ namespace
                                    unsigned int argCount) {
         const EquipDescList& source = *reinterpret_cast<const EquipDescList*>(args[0]);
 
-        // The local handle is filled, deep-copied into the packet (FUN_06d8fa90) and destroyed
-        // (FUN_06d91340), also on a throw.
+        // The local handle is filled, deep-copied into the packet and destroyed, also on a
+        // throw.
         RPCEquipWireHandle handle;
         RPCEquipHandleFromList(&handle, source);
         packet.AssignEquipHandle(&handle);
@@ -1020,9 +1000,9 @@ namespace
 
     bool DeliverReqEquipmentCommon(const CRPCEquipListPacket& packet, IServer* server,
                                    unsigned int sessionID, bool cargo) {
-        // Retail FUN_06d87ec0: an empty EquipDescList, then the handle (FUN_06d95d20 fills
-        // it), the list refilled from it, one IServer call, and both destroyed in reverse order
-        // (also on a throw).
+        // As in the original: an empty EquipDescList, then the handle (filled from the
+        // packet), the list refilled from it, one IServer call, and both destroyed in reverse
+        // order (also on a throw).
         EquipDescList list;
         RPCEquipWireHandle handle;
         packet.ExtractEquipHandle(&handle);
@@ -1047,8 +1027,9 @@ namespace
         return DeliverReqEquipmentCommon(packet, server, sessionID, true);
     }
 
-    // 0x36 REQCOLLISIONGROUPS. Retail's sender splices the caller's list into the payload with
-    // Its receiver passes packet+0x20, because the payload is the list object.
+    // 0x36 REQCOLLISIONGROUPS. The original's sender splices the caller's list into the
+    // payload; its receiver passes the payload's address, because the payload is the list
+    // object.
     // Retail: 0x06d8f710
     bool MarshalReqCollisionGroups(CClientRequestCollisionGroupsPacket& packet,
                                    const unsigned int* args, unsigned int argCount) {
@@ -1063,9 +1044,9 @@ namespace
 
     bool DeliverReqCollisionGroups(const CClientRequestCollisionGroupsPacket& packet,
                                    IServer* server, unsigned int sessionID) {
-        // Retail passes the payload's address as the list reference. The port's std::list is
-        // its own toolchain's container, so the node chain is copied into one first (as the
-        // create-object header does, retail's inline copy at 06d8505c).
+        // The original passes the payload's address as the list reference. The port's
+        // std::list is its own toolchain's container, so the node chain is copied into one
+        // first (as the create-object header does).
         std::list<CollisionGroupDesc> groups;
         RPCCollisionGroupListFromWire(groups, &packet.Wire);
         server->ReqCollisionGroups(groups, sessionID);
@@ -1240,33 +1221,34 @@ const RPCServerBoundCodec* RPCFindServerBoundCodec(unsigned int channel, unsigne
 }
 
 // ---------------------------------------------------------------------------
-// AddTradeEquip / DelTradeEquip (IServer slots 83 and 84, +0x14c / +0x150) take
-// `EquipDesc const&`, built with COMMON.DLL's EquipDesc ctor and setters in retail's order.
+// AddTradeEquip / DelTradeEquip take `EquipDesc const&`, built with Common's EquipDesc
+// constructor and setters in the original's order.
 // ---------------------------------------------------------------------------
 
 // Helpers local to this file.
 namespace
 {
     // ===========================================================================
-    // The channel-1 half of FUN_06d86a70: the channel-1 packet types delivered into IServer
-    // instead of IClient. Wire structs are those of PayloadChannel1.cpp; the 27 call sites (19
-    // plain cases plus the eight PLAYER_TRADE sub-types) match Pub.h's arities.
-    // IServerImpl serializes all 81 retail senders (IServerImpl.cpp); five channel-1 types need an
-    // IServer-direction marshaller of their own (see the block comment above IServerImpl).
+    // The channel-1 half of RPCDispatchToServer: the channel-1 packet types delivered into
+    // IServer instead of IClient. Wire structs are those of PayloadChannel1.cpp; the 27 call
+    // sites (19 plain cases plus the eight PLAYER_TRADE sub-types) match Pub.h's arities.
+    // IServerImpl serializes all 81 senders of the original (IServerImpl.cpp); five channel-1
+    // types need an IServer-direction marshaller of their own (see the block comment above
+    // IServerImpl).
     // ===========================================================================
     bool DispatchCommonPacketToServer(const CDAPacket* packet, IServer* server,
                                          IChatServer* chatServer, unsigned int sessionID) {
         switch (packet->GetOpcode()) {
-        case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT): { // UPDATEOBJECT -> slot 52 SPObjUpdate
+        case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT): { // UPDATEOBJECT -> SPObjUpdate
             const PayloadCommonUpdateObject& wire =
                 static_cast<const CCommonUpdateObjectPacket*>(packet)->Wire;
             SPObjUpdateInfo info;
             info.ObjectID = wire.ObjectID;
             info.Orientation = wire.Orientation;
             info.Position = wire.Position;
-            // Retail widens the wire float into the struct's double with FLD/FSTP.
+            // The original widens the wire float into the struct's double through x87.
             info.Timestamp = (double)wire.Timestamp;
-            // Retail copies packet+0x48 as a plain dword into the struct's +0x28.
+            // The original copies Throttle as a plain dword into ThrottleBits.
             info.ThrottleBits = *reinterpret_cast<const unsigned int*>(&wire.Throttle);
             info.State = wire.State;
             info.Pad_0x2d[0] = 0;
@@ -1275,10 +1257,10 @@ namespace
             server->SPObjUpdate(info, sessionID);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON): { // FIREWEAPON -> slot 0
+        case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON): { // FIREWEAPON -> FireWeapon
             const PayloadCommonFireWeapon& wire =
                 static_cast<const CCommonFireWeaponPacket*>(packet)->Wire;
-            // A local XFireWeaponInfo; the hardpoint vector is a copy of the elements (inlined
+            // A local FireWeaponInfo; the hardpoint vector is a copy of the elements (inlined
             // operator=), never the packet's block, freed after the call.
             FireWeaponInfo info;
             info.ObjectID = wire.ObjectID;
@@ -1290,7 +1272,7 @@ namespace
             server->FireWeapon(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_SETTARGET): { // SETTARGET -> slot 4. The wire packs both ids first, XSetTarget interleaves.
+        case FLPacketOpcode(FLPACKET_COMMON_SETTARGET): { // SETTARGET -> SetTarget. The wire packs both ids first, SetTargetInfo interleaves.
             const PayloadCommonSetTarget& wire =
                 static_cast<const CCommonSetTargetPacket*>(packet)->Wire;
             SetTargetInfo info;
@@ -1303,8 +1285,8 @@ namespace
             server->SetTarget(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_CHATMSG): { // CHATMSG -> IChatServer slot 0. Retail: SubmitChat(Session & 0xffff,
-                       // payload+0x08, payload+0x0c, payload+0x00, -1).
+        // CHATMSG -> IChatServer::SubmitChat(session & 0xffff, Size, Buffer, TargetID, -1).
+        case FLPacketOpcode(FLPACKET_COMMON_CHATMSG): {
             if (chatServer == nullptr) {
                 return false;
             }
@@ -1315,7 +1297,7 @@ namespace
             chatServer->SubmitChat(sender, wire.Size, wire.Buffer, target, -1);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP): { // ACTIVATEEQUIP -> slot 1
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP): { // ACTIVATEEQUIP -> ActivateEquip
             const PayloadCommonActivateEquip& wire =
                 static_cast<const CCommonActivateEquipPacket*>(packet)->Wire;
             ActivateEquipInfo info;
@@ -1326,7 +1308,7 @@ namespace
             server->ActivateEquip(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE): { // ACTIVATECRUISE -> slot 2
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE): { // ACTIVATECRUISE -> ActivateCruise
             const PayloadCommonActivateCruise& wire =
                 static_cast<const CCommonActivateCruisePacket*>(packet)->Wire;
             ActivateCruiseInfo info;
@@ -1338,7 +1320,7 @@ namespace
             server->ActivateCruise(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE): { // GOTRADELANE -> slot 6
+        case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE): { // GOTRADELANE -> GoTradelane
             const PayloadCommonGoTradelane& wire =
                 static_cast<const CCommonGoTradeLanePacket*>(packet)->Wire;
             GoTradelaneInfo info;
@@ -1352,20 +1334,21 @@ namespace
             server->GoTradelane(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE): { // STOPTRADELANE -> slot 7: ship, entrance and exit from the
-                       // IServerImpl sender 06d8e770; sessionID comes from this dispatcher.
+        // STOPTRADELANE -> StopTradelane: ship, entrance and exit from the IServerImpl sender;
+        // sessionID comes from this dispatcher.
+        case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE): {
             const PayloadCommonStopTradelane& wire =
                 static_cast<const CCommonStopTradeLanePacket*>(packet)->Wire;
             server->StopTradelane(sessionID, wire.ShipID, wire.TradelaneRing1, wire.TradelaneRing2);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP): { // SET_WEAPON_GROUP -> slot 70
+        case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP): { // SET_WEAPON_GROUP -> SetWeaponGroup
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonSetWeaponGroupPacket*>(packet)->Wire;
             server->SetWeaponGroup(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE): { // PLAYER_TRADE -> the eight trade slots, picked by the bitmask at +0x00
+        case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE): { // PLAYER_TRADE -> the eight trade methods, picked by SubType
             const PayloadCommonPlayerTrade& wire =
                 static_cast<const CCommonPlayerTradePacket*>(packet)->Wire;
             switch (wire.SubType) {
@@ -1384,16 +1367,17 @@ namespace
                 desc.SetCount((int)wire.EquipCount);
                 desc.SetStatus(wire.EquipStatus);
                 desc.SetID(wire.EquipID);                       // zero-extended word
-                server->AddTradeEquip(sessionID, desc);          // IServer+0x14c
+                server->AddTradeEquip(sessionID, desc);
                 return true;
             }
             case PLAYER_TRADE_DEL_TRADE_EQUIP: {
-                // Retail never calls set_status here; health stays at the constructor default.
+                // The original never calls SetStatus here; health stays at the constructor
+                // default.
                 EquipDesc desc;
                 desc.SetArchID(wire.EquipArchID);
                 desc.SetCount((int)wire.EquipCount);
                 desc.SetID(wire.EquipID);
-                server->DelTradeEquip(sessionID, desc);          // IServer+0x150
+                server->DelTradeEquip(sessionID, desc);
                 return true;
             }
             case PLAYER_TRADE_REQUEST_TRADE:
@@ -1404,20 +1388,20 @@ namespace
                 return true;
             case PLAYER_TRADE_STOP_TRADE_REQUEST:
                 // Retail quirk: the one sub-type that does not forward the session id;
-                // StopTradeRequest gets payload+0x08 instead.
+                // StopTradeRequest gets ShipID instead.
                 server->StopTradeRequest(wire.ShipID);
                 return true;
             default:
                 return false;
             }
         }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE): { // SET_VISITED_STATE -> slot 71
+        case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE): { // SET_VISITED_STATE -> SetVisitedState
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonSetVisitedStatePacket*>(packet)->Wire;
             server->SetVisitedState(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO): { // JETTISONCARGO -> slot 8
+        case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO): { // JETTISONCARGO -> JettisonCargo
             const PayloadCommonJettisonCargo& wire =
                 static_cast<const CCommonJettisonCargoPacket*>(packet)->Wire;
             JettisonCargoInfo info;
@@ -1428,7 +1412,7 @@ namespace
             server->JettisonCargo(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS): { // ACTIVATETHRUSTERS -> slot 3
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS): { // ACTIVATETHRUSTERS -> ActivateThrusters
             const PayloadCommonActivateThrusters& wire =
                 static_cast<const CCommonActivateThrustersPacket*>(packet)->Wire;
             ActivateThrustersInfo info;
@@ -1440,50 +1424,51 @@ namespace
             server->ActivateThrusters(sessionID, info);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH): { // REQUEST_BEST_PATH -> slot 72
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH): { // REQUEST_BEST_PATH -> RequestBestPath
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonRequestBestPathPacket*>(packet)->Wire;
             server->RequestBestPath(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS): { // REQUEST_GROUP_POSITIONS -> slot 75
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS): { // REQUEST_GROUP_POSITIONS -> RequestGroupPositions
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonRequestGroupPositionsPacket*>(packet)->Wire;
             server->RequestGroupPositions(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS): { // REQUEST_PLAYER_STATS -> slot 73
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS): { // REQUEST_PLAYER_STATS -> RequestPlayerStats
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonRequestPlayerStatsPacket*>(packet)->Wire;
             server->RequestPlayerStats(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG): { // SET_MISSION_LOG -> slot 76
+        case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG): { // SET_MISSION_LOG -> SetMissionLog
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonSetMissionLogPacket*>(packet)->Wire;
             server->SetMissionLog(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL): { // REQUEST_RANK_LEVEL -> slot 78
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL): { // REQUEST_RANK_LEVEL -> RequestRankLevel
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonRequestRankLevelPacket*>(packet)->Wire;
             server->RequestRankLevel(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG): { // POP_UP_DIALOG -> slot 74. Retail forwards ONLY payload+0x10; the two
-                       // flattened FmtStr blocks are dropped on this side of the wire.
+        // POP_UP_DIALOG -> PopUpDialog. The original forwards ONLY Buttons; the two flattened
+        // FmtStr blocks are dropped on this side of the wire.
+        case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG): {
             const PayloadCommonPopUpDialog& wire =
                 static_cast<const CCommonPopUpDialogPacket*>(packet)->Wire;
             server->PopUpDialog(sessionID, wire.Buttons);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE): { // SET_INTERFACE_STATE -> slot 77
+        case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE): { // SET_INTERFACE_STATE -> SetInterfaceState
             const PayloadCommonBuffer& wire =
                 static_cast<const CCommonSetInterfaceStatePacket*>(packet)->Wire;
             server->SetInterfaceState(sessionID, static_cast<unsigned char*>(wire.Buffer), (int)wire.Size);
             return true;
         }
-        case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS): { // TRACTOROBJECTS -> slot 5
+        case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS): { // TRACTOROBJECTS -> TractorObjects
             const PayloadCommonTractorObjects& wire =
                 static_cast<const CCommonTractorObjectsPacket*>(packet)->Wire;
             TractorObjectsInfo info;
@@ -1505,11 +1490,12 @@ namespace
 } // namespace
 
 // ===========================================================================
-// RPCDispatchToServer -- the entry point, retail FUN_06d86a70(param_1, packet).
+// RPCDispatchToServer -- the entry point.
 //
-// Retail also releases the packet on every path (FUN_06d8f4a0); here the release stays with
-// the caller (the pump in LocalClientProxy.cpp), so this function only routes.
+// The original also releases the packet on every path; here the release stays with the
+// caller (the pump in LocalClientProxy.cpp), so this function only routes.
 // ===========================================================================
+// Retail: 0x06d86a70
 bool RPCDispatchToServer(CDAPacket* packet, unsigned int sessionID) {
     if (packet == nullptr) {
         return false;
