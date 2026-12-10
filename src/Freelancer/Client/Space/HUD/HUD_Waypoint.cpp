@@ -1,7 +1,7 @@
 // The waypoint element: spawns, targets, spins and replaces the waypoint solar the player flies
 // to.
 //
-// The class and its vftables are declared in HUD_Waypoint.h.
+// The class is declared in HUD_Waypoint.h.
 //
 // Retail: freelancer.exe, class HUD_Waypoint.
 
@@ -17,7 +17,7 @@
 #include "Common/Mouse.h"
 #include "NeuroNet/NNMessaging.h"
 #include "Space/PlayerBehavior.h"
-#include "Space/PlayerSpawn.h"           // the player waypoint list, GetPlayerConnectionID
+#include "Space/PlayerSpawn.h"
 #include "Common/Graphics/OpenGL.h"
 
 #include "Common/Archetype.h"
@@ -40,12 +40,9 @@ namespace
 {
     CHUD_Waypoint* g_HUDWaypoint = nullptr;
 
-    // LAB_004f3aa0 (static initializer): DAT_00674bb4 = CreateID("objective_reached").
     unsigned const VOICE_OBJECTIVE_REACHED = CreateID("objective_reached");
 
-    // DAT_005d97b8 15.0f, DAT_005ca230 100.0f, DAT_005c99c8 0.01f, DAT_005d97b4 150.0f,
-    // DAT_005c8a60 16.0f, DAT_005d7e80 300.0f, DAT_005d97b0 250.0f, DAT_005c77f4 pi / 180
-    // (float), DAT_005ca228 2.0 (double).
+    // DEG_TO_RAD is pi / 180 rounded to float; SAME_SPOT_AXIS is a double.
     float const SCALE_ZERO_DISTANCE = 15.0f;
     float const SCALE_FULL_DISTANCE = 100.0f;
     float const SCALE_PER_METER = 0.01f;
@@ -56,21 +53,20 @@ namespace
     float const DEG_TO_RAD = 0.0174532924f;
     double const SAME_SPOT_AXIS = 2.0;
 
-    // FUN_00489e80(Id, 0) -- the NN voice queue (NNMessaging.cpp).
+    // The NN voice queue (NNMessaging.cpp).
     void QueueWaypointVoice(unsigned voiceID)
     {
         NNVoiceEnqueue(voiceID, 0);
     }
 
-    // The client gameobj behind a watched IObjRW (retail calls its extension slots straight
-    // through the IObjRW vftable).
+    // The client gameobj behind a watched IObjRW.
     CClientGameobj* AsGameobj(IObjRW* obj)
     {
         return static_cast<CClientGameobj*>(static_cast<IObjInspectImpl*>(obj));
     }
 
-    // The release sequence retail inlines three times: with a watched waypoint, its slot 87
-    // (MarkForRemoval) with 1, then the watcher dropped.
+    // The release sequence of the waypoint Solar: with a watched waypoint,
+    // MarkForRemoval(true), then the watcher dropped.
     void ReleaseWaypointObject(BaseWatcher& watcher)
     {
         IObjRW* const obj = WatchedObject(watcher);
@@ -80,7 +76,7 @@ namespace
         watcher.Set(nullptr);
     }
 
-    // Retail's summation order: sqrt(dz*dz + dy*dy + dx*dx).
+    // The original's summation order: sqrt(dz*dz + dy*dy + dx*dx).
     double Distance(Vector const& a, Vector const& b)
     {
         double const dx = static_cast<double>(a.x) - static_cast<double>(b.x);
@@ -99,12 +95,12 @@ namespace
     }
 } // namespace
 
-// Retail: 0x00674bc8
 CHUD_Waypoint* CHUD_Waypoint::GetInstance()
 {
     return g_HUDWaypoint;
 }
 
+// Retail: 0x004f3af0
 CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     : m_SpawnCounter(0)
     , m_SpinAngle(0.0f)
@@ -115,9 +111,9 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     , m_ID(-1)
     , m_Active(0)
 {
-    // FUN_004f3af0: Create's body is inlined here (Win3D::Create called directly);
-    // m_SpawnCounter is written twice, as in retail. Index (+0x378) is not written in retail
-    // (operator new memory); the port starts it at 0.
+    // Create's steps run here, with CWin3D::Create called directly; m_SpawnCounter is
+    // written twice, as in the original. The original leaves m_Index unset; here it starts at
+    // 0.
     g_HUDWaypoint = this;
     CHUDItem::m_Name = "Waypoint";
     SetOffset(0.0f, 0.0f, -1.0f);
@@ -131,23 +127,23 @@ CHUD_Waypoint::CHUD_Waypoint(INIReader& /*Reader*/)
     ClassName = "HUD_Waypoint";
 }
 
+// Retail: 0x004f3cd0
 CHUD_Waypoint::~CHUD_Waypoint()
 {
-    // FUN_004f3cd0: then the member and base destructors.
     g_HUDWaypoint = nullptr;
 }
 
+// Retail: 0x004f3d70
 bool CHUD_Waypoint::Create(CWin3D* newParent, void* data)
 {
-    // LAB_004f3d70 (this = the WinControl face).
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Placement.translation);
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004f4c50
 void CHUD_Waypoint::Update()
 {
-    // LAB_004f4c50 (this = the WinControl face).
     if (GetClientMouseCursorDrawFlag() != 0
         && GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0
         && GetGameOption(GAME_OPT_HUD) != 0
@@ -160,9 +156,10 @@ void CHUD_Waypoint::Update()
     SetHiddenWithChildren(true);
 }
 
+// Retail: 0x004d6140
 void CHUD_Waypoint::UpdateInactive()
 {
-    // FUN_004d6140 (this = the WinControl face; the body HUD_CruiseProgress shares).
+    // The same body as CHUD_CruiseProgress::UpdateInactive.
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
@@ -222,8 +219,7 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
                         continue;
                     if (GetPlayerStarSystemID() != recordSystem)
                         continue;
-                    // Float differences (FUN_00422b80), then dy^2 + dz^2 + dx^2 strictly below
-                    // 16.
+                    // Float differences, then dy^2 + dz^2 + dx^2 strictly below 16.
                     float const dx = recordPos.x - waypointPos.x;
                     float const dy = recordPos.y - waypointPos.y;
                     float const dz = recordPos.z - waypointPos.z;
@@ -332,7 +328,6 @@ void CHUD_Waypoint::Render(CSpaceCamera* /*Camera*/, float deltaSeconds)
 // Retail: 0x004f42e0
 void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, int newID)
 {
-    //
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
     IObjRW* const current = WatchedObject(m_Waypoint);
@@ -358,36 +353,35 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     m_Index = newIndex;
     m_ID = newID;
 
-    // The "waypoint" solar archetype, loaded, and its companion's Load(0). Retail tests
-    // neither for null.
+    // The "waypoint" solar archetype, loaded, and its companion's Load(0). Neither is tested
+    // for null, as in the original.
     IDString archName;
     archName.ID = CreateID("waypoint");
     Archetype::CSolarArchetype* const arch = Archetype::GetSolar(Archetype::GetSolarID(archName));
     arch->Load();
     arch->Companion->Load(0);
 
-    // CSolar::CreateParms on the stack: the CEqObj part through FUN_004f4930, then the CSolar
+    // CSolar::CreateParms on the stack: the CEqObj part through SetDefaults, then the CSolar
     // part cleared.
     CSolar::CreateParms parms;
     parms.SetDefaults();
     parms.NicknameSrc.Clear();
     parms.VisitValue = 0;
-    parms.ParentNicknameID = 0;                                     // ID_String::clear
+    parms.ParentNicknameID = 0;                                     // IDString::Clear
     parms.Destructible = 0;
     parms.Dynamic = 0;
     parms.DestSystem = 0;
-    parms.DestGateID = 0;                                           // ID_String::clear
+    parms.DestGateID = 0;                                           // IDString::Clear
     parms.PrevRing = 0;
     parms.NextRing = 0;
     parms.TradelaneSpaceNameID = 0;
     parms.AtmosphereRange = 0.0f;
     parms.DockWithBaseID = 0;
 
-    // Nickname "waypoint_target<old counter>", the counter incremented; the id goes into Id,
+    // Nickname "waypoint_target<old counter>", the counter incremented; the id goes into ID,
     // the nickname and the reputation group, which gets an entry and affiliation -1.
     char nickname[0x80];
     int const suffix = m_SpawnCounter;
-    // PTR_DAT_00613ed0 -> CreateParms+0x04.
     parms.ObjDB = GetClientObjDB();
     m_SpawnCounter = suffix + 1;
     sprintf(nickname, "waypoint_target%d", suffix);
@@ -409,8 +403,8 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
 
     parms.Pos = *pos;
 
-    // A client Solar (FUN_005475b0), created, CSolar::init on its CObject when that is a solar
-    // (retail calls init on whatever that yields, null included), then registered.
+    // A client Solar, created, CSolar::Init on its CObject when that is a solar (called on
+    // whatever that yields, null included, as in the original), then registered.
     CClientSolarGameobj* const solar = new CClientSolarGameobj();
     solar->Create(arch);
     CObject* const solarObject = static_cast<CBase*>(solar)->Cobject();
@@ -451,9 +445,10 @@ bool CHUD_Waypoint::GetWaypointEntry(unsigned char* outUser, int* outIndex)
     return true;
 }
 
+// Retail: 0x004f4b90
 bool CHUD_Waypoint::IsWaypointAt(Vector const* pos)
 {
-    // FUN_004f4b90: SetWaypoint's same-spot test.
+    // SetWaypoint's same-spot test.
     if (WatchedObject(m_Waypoint) == nullptr || m_Active == 0)
         return false;
     Vector const waypointPos = WatchedObject(m_Waypoint)->GetPosition();
@@ -503,9 +498,10 @@ void CHUD_Waypoint::OnPlayerWaypointsCleared()
                                                  (int)GetPlayerConnectionID());
 }
 
+// Retail: 0x004c83c0
 int CHUD_Waypoint::GetObjectCount()
 {
-    // FUN_004c83c0 (no null test of DAT_00674bc8).
+    // No null test of the instance.
     return g_HUDWaypoint->GetWaypointObject() != nullptr ? 1 : 0;
 }
 
@@ -517,9 +513,10 @@ IObjRW* CHUD_Waypoint::GetObjectAt(int objectIndex)
     return g_HUDWaypoint->GetWaypointObject();
 }
 
+// Retail: 0x004f4930
 void CEqObj::CreateParms::SetDefaults()
 {
-    // FUN_004f4930, in retail's store order.
+    // In the original's store order.
     HitPts = -1.0f;
     ID = 0;
     ObjDB = nullptr;
@@ -532,7 +529,7 @@ void CEqObj::CreateParms::SetDefaults()
     Velocity.z = 0.0f;
     AngularVelocity = {0.0f, 0.0f, 0.0f};
     MarkedByPlayerID = 0;
-    Win3DIdentityRotation3X3(&Orient); // FUN_004215b0 on +0x1c
+    Win3DIdentityRotation3X3(&Orient);
     DockingBaseID = 0;
     VibeID = 0xffffffff;
     SpaceCostume.PartIDs[0] = 0;
@@ -541,8 +538,8 @@ void CEqObj::CreateParms::SetDefaults()
     SpaceCostume.PartIDs[3] = 0;
     SpaceCostume.AccessoryCount = 0;
     VoiceID = 0;
-    // Equipment (+0x9c) and archGroupDescs (+0xac) are already empty from their std
-    // constructors. +0x74..+0x90 (accessoryIDs) are not written.
+    // The equipment and arch group lists are already empty from their std constructors.
+    // SpaceCostume's accessory ids are not written.
 }
 
 // Retail: 0x004cef30
@@ -560,8 +557,8 @@ void CHUD_Waypoint::SelectBestPath(int pointIndex)
         return;
     }
 
-    // Otherwise its position becomes the waypoint (the system is not read; DAT_00674bc8 is not
-    // tested).
+    // Otherwise its position becomes the waypoint (the system is not read; the instance is not
+    // tested for null).
     Vector pos;
     unsigned system = 0;
     if (record->ResolvePosition(&pos, &system))
@@ -582,13 +579,12 @@ void CHUD_Waypoint::SelectPlayerWaypoint(int index)
         return;
     }
 
-    // Otherwise its position becomes the waypoint (DAT_00674bc8 is not tested).
+    // Otherwise its position becomes the waypoint (the instance is not tested for null).
     g_HUDWaypoint->SetWaypoint(&record->Pos, true, index, record->AutoID);
 }
 
 // Variables local to this file.
 namespace
 {
-    // DAT_00674b88; see the header for the factory's retail functions.
     CHudfactory<CHUD_Waypoint> g_HUDWaypointFactory("Waypoint");
 } // namespace

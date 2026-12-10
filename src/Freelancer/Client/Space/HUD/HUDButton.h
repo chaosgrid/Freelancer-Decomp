@@ -1,34 +1,12 @@
-// The HUD button: WinButton, a WinObject whose mesh spins while the cursor is over it, and
-// HUD_Button, the HUD element built on it.
+// The HUD button: CWinButton, a CWinObject whose mesh spins while the cursor is over it, and
+// CHUD_Button, the HUD element built on it.
 //
-// Retail: freelancer.exe, WinButton (RTTI .?AUWinButton@@ : WinObject, vftable 0x005d7024, 0xf4
-// bytes) and HUD_Button (RTTI .?AUHUD_Button@@ : WinButton, HUDItem @ +0xf4; vftables 0x005d6fac
-// and 0x005d6f78, 0x154 bytes).
+// Retail: freelancer.exe, classes WinButton and HUD_Button.
 
 #pragma once
 
-// WinButton is a WinObject whose mesh spins about its Y axis while the cursor is over it and
-// eases back to rest afterwards; its hit test is the mesh's projected screen rectangle. It has
-// no constructor or destructor of its own in the PE: HUD_Button's factory FUN_004c8d40 inlines
-// the constructor, and slot 0 is WinObject's FUN_004c9210.
-//
-// WinButton layout (after WinObject's 0xac):
-//   +0xac  Transform rest pose (FUN_004b5150: identity rotation, zero translation). Slot 7
-//          snapshots the live orientation + position into it, slot 5 rebuilds the live
-//          transform from it; +0xd0 is its translation
-//   +0xdc  m_Hover -- slot 14 stores the hit test, slot 16 clears it
-//   +0xe0  spin angle in degrees
-//   +0xe4  spin speed, 180.0f degrees per second
-//   +0xe8  0.85f, +0xec 0.75f -- written by the ctor, read nowhere in the PE
-//   +0xf0  byte, cleared by the ctor, read nowhere in the PE
-//
-// WinButton overrides of WinObject's vftable:
-//   4 FUN_0059f2e0 HitTest, 5 LAB_004c9320 SetPosition, 7 LAB_004c92e0 SetOrientation,
-//   11 FUN_0059f360 Update, 13 FUN_0059f510 Draw, 14 FUN_004c9380 MouseOver,
-//   16 LAB_004c93a0 MouseLeave.
-// HUD_Button overrides on top: 0 FUN_004c9490 (dtor FUN_004c94b0), 11 LAB_004c93d0 Update,
-// 13 LAB_004c93b0 Draw, 19 LAB_004c9430 MouseEvent. Its HUDItem face overrides only slot 0
-// (LAB_004c9680, the this-0xf4 thunk).
+// CWinButton is a CWinObject whose mesh spins about its Y axis while the cursor is over it and
+// eases back to rest afterwards; its hit test is the mesh's projected screen rectangle.
 
 #include "HUD.h"
 #include "Interface/Controls/WinObject.h"
@@ -38,73 +16,64 @@
 
 struct CWinButton : public CWinObject  // retail: WinButton
 {
-    // Inlined into FUN_004c8d40.
     CWinButton();
 
-    // slot 4 FUN_0059f2e0 -- the cursor (DAT_00616840 / DAT_00616844) inside the mesh's
-    // projected screen rectangle, edges included. The ray is not read.
+    // The cursor inside the mesh's projected screen rectangle, edges included. The ray is not
+    // read.
     bool HitTest(Vector const* ray) override;
-    // Position into +0x60 and the rest pose, then the live transform
+    // Position into Placement and the rest pose, then the live transform
     // rebuilt from the rest pose
     void SetPosition(Vector const* newPosition) override;
-    // Orientation into +0x3c, then the live transform becomes the rest
+    // Orientation into Placement, then the live transform becomes the rest
     // pose
     void SetOrientation(Matrix const* newOrientation) override;
     void Update() override;
     void Draw() override;
-    // m_Hover = slot 4 (Ray)
+    // m_Hover = HitTest(ray)
     void MouseOver(Vector const* ray) override;
     // m_Hover = 0
     void MouseLeave(Vector const* ray) override;
 
-    // FUN_004c92b0 -- the twelve dwords into +0x3c, then the holder's
-    // instance matrix (FUN_00421050) and FUN_00421070. The rest pose is left alone.
+    // The transform into Placement, then the holder's instance matrix and update. The rest
+    // pose is left alone.
     void SetTransform(Transform const& newTransform);
 
 protected:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     Transform m_RestPose;
     unsigned char m_Hover;
 
 private:
     float m_SpinAngle;
     float m_SpinSpeed;
-    // The original has a float here (+0xe8) that the constructor sets to 0.85f; nothing reads it.
-    // The original has a float here (+0xec) that the constructor sets to 0.75f; nothing reads it.
-    // The original has a byte here (+0xf0) that the constructor zeroes; nothing reads it.
+    // The original has a float here that the constructor sets to 0.85f; nothing reads it.
+    // The original has a float here that the constructor sets to 0.75f; nothing reads it.
+    // The original has a byte here that the constructor zeroes; nothing reads it.
 };
 
-// FUN_0059f200 -- the instance's projected screen rectangle as four floats
-// (left, top, right, bottom): IEngine::GetInstanceExtent (+0x88) gives the bounding sphere
-// centre and radius, GetInstancePosition (+0x90) moves the centre, and
-// get_projected_bounding_box through the Win3D camera (DAT_0067dbf8) projects it. False without
-// an instance or when the projection fails.
+// The instance's projected screen rectangle as four floats (left, top, right, bottom):
+// IEngine::GetInstanceExtent gives the bounding sphere centre and radius, GetInstancePosition
+// moves the centre, and GetProjectedBoundingBox through the Win3D camera projects it. False
+// without an instance or when the projection fails.
 bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4);
 
 struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
 {
-    // FUN_004c8d40 after operator new(0x154) and WinObject's ctor
     explicit CHUD_Button(INIReader& reader);
     ~CHUD_Button() override;
 
-    // slot 11 LAB_004c93d0
     void Update() override;
-    // slot 13 LAB_004c93b0
     void Draw() override;
-    // slot 19 LAB_004c9430
     bool MouseEvent(Win3DMouseEvent const* event) override;
 
 private:
-    FixedString<32> m_Action;          // +0x12c "action"
-    int m_CommandID;               // +0x150 the command the action maps to
+    FixedString<32> m_Action;          // "action"
+    int m_CommandID;               // the command the action maps to
 };
 
-// FUN_004c8ca0 / FUN_004c8d40 -- UHUD_Button::HUDFACTORY, the static object DAT_006733b0 built
-// by the XC entry LAB_004c8320 ("Button") and torn down by LAB_004c8340.
+// The factory of the [Button] section.
 class CHUD_ButtonFactory : public CHUDItemFactory
 {
 public:
     explicit CHUD_ButtonFactory(char const* sectionName) : CHUDItemFactory(sectionName) {}
-    // FUN_004c8d40
     CHUDItem* Create(INIReader& reader) override;
 };

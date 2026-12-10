@@ -10,7 +10,7 @@
 #include "GameFlow/CharacterInfoDB.h"
 #include "Space/Objects/GameObj.h"
 #include "Space/Objects/ClientObjDB.h"
-#include "Common/Graphics/EngineCharacter.h" // g_EngineCharacterCache (DAT_006735b4), EngineCharacterBody
+#include "Common/Graphics/EngineCharacter.h"
 #include "Common/Graphics/EngineLight.h"
 #include "Common/ClientMath.h"
 #include "Common/Fonts/FontString.h"
@@ -28,7 +28,7 @@
 #include "Core/PerfOptions.h"
 #include "Space/PlayerBehavior.h"
 #include "Common/Audio/SoundConfig.h"     // the [CFG] comm ducking / dialogue pan values
-#include "Space/Cameras/SpaceCamera.h"     // AsCamera, CSpaceCamera::SetHalfFovX, CSpaceCamera::SetViewportEx
+#include "Space/Cameras/SpaceCamera.h"
 #include "Space/SpaceApp.h"
 #include "Space/Letterbox.h"
 #include "Common/Audio/Voice.h"
@@ -40,10 +40,10 @@
 #include "Common/Constants.h"
 #include "Common/FLIDMaker.h"
 #include "Common/IObjInspectImpl.h"
-#include "Common/INIReader.h"       // INI_Reader, Vector
+#include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/Pub.h"
-#include "Server/IServer.h" // IServer (g_Server, CommComplete)
+#include "Server/IServer.h"
 #include "SoundManager/SoundManager.h"
 
 #include "DALib/DALib.h"
@@ -62,19 +62,15 @@
 #include <list>
 #include <string>
 
-// CommVoice / CommChannel / HUD_Receiver carry a std::vector where retail has VC6's
-// four-dword vector plus an iterator (no retail ABI, AGENTS.md), so their sizes are the port's.
-
-CommInbox g_CommInboxPlayer; // DAT_00673f48 (XC LAB_004c9820)
-CommInbox g_CommInboxOther;  // DAT_006735c0 (XC LAB_004c9860)
-CommDuck g_CommDuck = {0.0f, 0.0f, -1.0f, 0}; // DAT_006735a4..DAT_006735b0 (XC LAB_004ca640)
+CommInbox g_CommInboxPlayer;
+CommInbox g_CommInboxOther;
+CommDuck g_CommDuck = {0.0f, 0.0f, -1.0f, 0};
 
 // Helpers local to this file.
 namespace
 {
     CHUD_Receiver* g_HUDCommInstance = nullptr;
 
-    // The static initializer LAB_004cc850: DAT_00673578, UHUD_Receiver::HUDFACTORY ("Receiver").
     CHudfactory<CHUD_Receiver> g_HUDReceiverFactory("Receiver");
 
     char const g_HUDCommCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Space\\HUD_Comm.cpp";
@@ -82,24 +78,24 @@ namespace
 
     unsigned const COMM_INBOX_CAPACITY = 16;
 
-    // Retail keeps the permutation in a 16-int stack array and writes it without a bound; more
-    // than 16 numbers run into the next locals. A 0x100-wchar
-    // resource string holds at most 128 numbers, so the port's array holds that many: every
-    // input retail survives behaves the same, and the overflow has nothing to corrupt.
+    // The original keeps the permutation in a 16-int array and writes it without a bound; more
+    // than 16 numbers overrun it. A 0x100-wchar resource string holds at most 128 numbers, so
+    // this array holds that many: every input the original survives behaves the same, and
+    // nothing can overrun.
     int const COMM_PERMUTATION_SLOTS = 0x80;
 
-    float const LINE_RETRY_SECONDS = 3.0f;  // immediate
+    float const LINE_RETRY_SECONDS = 3.0f;
     float const ADVANCE_STEP = 0.2f;
-    float const APPEARANCE_WARM_UP = 0.1f;  // immediate
+    float const APPEARANCE_WARM_UP = 0.1f;
     float const CORNER_OPEN_RATE = 2.5f;
     float const HALF = 0.5f;
     float const FRAME_INSET = 0.105f;
     float const FRAME_SIZE = 0.207f;
-    float const PORTRAIT_U1 = 1.0f;        // DAT_00612368 (read only)
-    float const PORTRAIT_V1 = 1.0f;        // DAT_0061236c (read only)
-    float const PORTRAIT_Z = -30.0f;       // DAT_00612370 (read only)
-    float const PORTRAIT_HALF = 3.0f;      // immediate (+/-)
-    unsigned char const STATIC_BRIGHTNESS = 0xff; // DAT_00612378 (read only)
+    float const PORTRAIT_U1 = 1.0f;
+    float const PORTRAIT_V1 = 1.0f;
+    float const PORTRAIT_Z = -30.0f;
+    float const PORTRAIT_HALF = 3.0f;      // +/-
+    unsigned char const STATIC_BRIGHTNESS = 0xff;
     float const STATIC_UV_STEP = 0.00390625f;
     float const PAN_PITCH_LIMIT = 0.1745329350233078f;
     double const PAN_MIN_DISTANCE = 0.1;
@@ -107,9 +103,8 @@ namespace
     double const PAN_FLOOR_SCALE = 0.01;
     double const PAN_SCALE = 100.0;
 
-    // FUN_0054baf0 slot 8 (get_id) against an id -- the body of FUN_004ce460 (against the
-    // message's Sender) and FUN_004ce490 (its Receiver). Not PlayerSpawn.h's IsPlayerShipID
-    // (FUN_00548eb0, DAT_00679774): a different test, hence a different name.
+    // The player's IObjRW id against an id (a message's Sender or Receiver). Not
+    // PlayerSpawn.h's IsPlayerShipID: a different test, hence a different name.
     bool IsPlayerObjRwID(unsigned objectID)
     {
         IObjRW* const player = GetPlayerObjRW();
@@ -120,8 +115,8 @@ namespace
         return player->GetID() == objectID;
     }
 
-    // The inlined lookup every speaker site repeats: the gameobj's CObject, kept only when the
-    // class has all of 0x103.
+    // The lookup every speaker site repeats: the gameobj's CObject, kept only when it is a
+    // CLASS_EQ_OBJ.
     CObject* CommObjectOf(unsigned objectID)
     {
         CClientGameobj* const gameobj = ClientObjDB_FindObject(objectID, 0);
@@ -138,7 +133,7 @@ namespace
         return object;
     }
 
-    // The watcher-to-object step (watchable - 0x9c, null-tested).
+    // The watcher-to-object step, null-tested.
     CSimple* SimpleOfWatchable(CWatchable const* watched)
     {
         if (watched == nullptr)
@@ -168,8 +163,8 @@ namespace
         return msg->TextIDs[last];
     }
 
-    // FUN_00428680 on a VoiceMsg archetype: retail passes the VoiceMsg itself (an
-    // Archetype::ISound) as the sound archetype, with the alternate-start byte 0.
+    // PlayClientSoundArch on a voice message: the CVoiceMsg itself (an Archetype::ISound) is
+    // the sound archetype, with the alternate-start byte 0.
     unsigned char PlayVoiceMsgArch(CVoiceMsg* msg, SoundPlayKey const* playKey, ISoundSource** outSource)
     {
         ISoundSource* handle = nullptr;
@@ -178,7 +173,7 @@ namespace
         return ok;
     }
 
-    // The ducking push Play inlines.
+    // Play's ducking push.
     void PushCommDuck()
     {
         PushClientSoundDucking();
@@ -201,6 +196,7 @@ namespace
 // Radio inbox
 // ============================================================================================
 
+// Retail: 0x004cdc30
 CommMessage::CommMessage()
     : Sender(0),
       Receiver(0),
@@ -212,8 +208,8 @@ CommMessage::CommMessage()
       Linger(0.0f),
       Result(CommResult::SUCCESS)
 {
-    // FUN_004cdc30: parts and accessory count 0, TextCount 1, +0x88 / +0x90 zero. The rest is
-    // zeroed by the port (retail leaves whatever was there).
+    // The original sets only the costume parts and accessory count, TextCount, PermutationIDs
+    // and Linger; here every other field starts at zero too.
     memset(&SenderCostume, 0, sizeof(SenderCostume));
     memset(TextIDs, 0, sizeof(TextIDs));
 }
@@ -268,11 +264,12 @@ bool CommInbox::Pop(CommMessage* out)
     return true;
 }
 
+// Retail: 0x0053bfb0
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool unused)
 {
-    // LAB_0053bfb0. The record is built in the frame first.
+    // The record is built locally first.
     (void)playerID;
     (void)unused;
     CommMessage record;
@@ -296,10 +293,10 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
     record.TextCount = textCount;
     record.PermutationIDs = permutationIDs;
     record.Linger = linger;
-    // +0x8c and +0x94 are never written here: retail queues whatever its frame held there. The
-    // port's record carries 0 (attenuation 0 dB, result SUCCESS). Dispatch overwrites +0x8c
-    // before any read; +0x94 reaches the server unchanged when Dispatch cancels the message
-    // (FUN_004cdfc0).
+    // Attenuation and Result are never written here: the original queues whatever its stack
+    // held there; here the record carries 0 dB and SUCCESS. Dispatch overwrites Attenuation
+    // before any read; Result reaches the server unchanged when Dispatch cancels the message
+    // (CommCancelled).
 
     // The player's inbox when the player's ship sends or receives it.
     CommInbox* inbox = &g_CommInboxOther;
@@ -355,7 +352,7 @@ void CommDuck::Release()
 
 CommVoice::CommVoice() : m_Cursor(0)
 {
-    // The voice half of FUN_004ca690. Retail leaves +0x34 (the iterator) unset.
+    // The original leaves the line cursor unset; here it starts at 0.
     m_Speaker.Set(nullptr);
     m_Static = nullptr;
     ResetState();
@@ -376,7 +373,7 @@ void CommVoice::ResetState()
 {
     if (m_Speaker.Target() != nullptr)
     {
-        m_Speaker.Set(nullptr); // BaseWatcher::set_pointer(0)
+        m_Speaker.Set(nullptr);
     }
     m_Static = nullptr;
     m_Timer = 0.0f;
@@ -429,9 +426,10 @@ void CommVoice::DropDucking()
     }
 }
 
+// Retail: 0x004cbb40
 void CommVoice::StopVoice()
 {
-    // FUN_004cbb40. The cursor keeps its value.
+    // The cursor keeps its value.
     StopStatic();
     StopLines();
     DropDucking();
@@ -514,7 +512,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         }
         int const part = permutation[index];
         // Signed: a negative number from the resource string passes and indexes
-        // below TextIds, as in retail.
+        // below TextIDs, as in the original.
         if (part >= msg->TextCount)
         {
             g_Fdump(FDUMP_WARNING,
@@ -555,7 +553,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         CWatchable const* const watch = WatchableOf(CommObjectOf(msg->Sender));
         if (watch != m_Speaker.Target())
         {
-            m_Speaker.Set(watch); // set_pointer
+            m_Speaker.Set(watch);
         }
         m_WatchSpeaker = 1;
     }
@@ -568,7 +566,7 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
         m_WatchSpeaker = 0;
     }
 
-    // The first line (FUN_004cbfc0's body inlined).
+    // The first line.
     m_Timer = 0.0f;
     m_Cursor = 0;
     PlayLine(&m_Lines[0]);
@@ -594,11 +592,12 @@ void CommVoice::Play(CommMessage const* msg, bool staticSound, bool duck, bool p
     }
 }
 
+// Retail: 0x004cbfc0
 bool CommVoice::PlayLine(CommLine* line)
 {
-    // FUN_004cbfc0. The play key: +0 = 0, +4 flags with bits 0/1 cleared and bit 2 from +0x15
-    // (retail keeps whatever its frame held in bits 3..31; the port has 0 there), +8/+0xc/+0x10
-    // = 0, +0x14 = the attenuation.
+    // The play key: flags with bits 0/1 cleared and bit 2 from m_KeyBit2, the attenuation,
+    // everything else 0. The original leaves flag bits 3..31 as its stack held them; here they
+    // are 0.
     SoundPlayKey playKey = {};
     playKey.Flags = (unsigned)((m_KeyBit2 << 2) & 4);
     playKey.AttenuationDB = (float)((double)m_Attenuation + m_DuckDB);
@@ -660,7 +659,6 @@ CommWindow::CommWindow()
       CloseRequest(0),
       StaticFlag(1)
 {
-    // The window half of FUN_004ca690.
     Rect[0] = 0;
     Rect[1] = 0;
     Rect[2] = 1;
@@ -669,10 +667,9 @@ CommWindow::CommWindow()
     BtnPos = {0.0f, 0.0f, -2.0f};
     WinSizeX = 0.2f;
     WinSizeY = 0.2f;
-    // FUN_0048e600 on +0x50 is the holder's own member initialisation.
     for (int index = 0; index < 4; ++index)
     {
-        // FUN_004b5150: identity rotation, zero translation.
+        // Identity rotation, zero translation.
         TransformSetIdentity(CornerXform[index]);
     }
 }
@@ -684,7 +681,7 @@ CommWindow::~CommWindow()
     {
         Corner.ReleaseWithAnim();
     }
-    // Then the holder's own dtor FUN_0059ef20 -- ~CClientMeshHolder.
+    // Then ~CClientMeshHolder.
 }
 
 // Retail: 0x004ccbd0
@@ -693,7 +690,7 @@ bool CommWindow::ReadINI(INIReader& reader)
     if (reader.IsValue("corner"))
     {
         Corner.LoadFromPath(reader.GetValueString(), 0, false);
-        // The palette colour DAT_00679bb0 (FUN_004a1af0's body inlined).
+        // The palette colour g_NNPaletteCyan.
         unsigned long const palette = g_NNPaletteCyan;
         unsigned char colour[4];
         memcpy(colour, &palette, sizeof(colour));
@@ -702,7 +699,7 @@ bool CommWindow::ReadINI(INIReader& reader)
     }
     if (reader.IsValue("btn_pos"))
     {
-        // Retail reads value 1 first, then 0, then 2.
+        // Value 1 is read first, then 0, then 2, as in the original.
         float const y = reader.GetValueFloat(1);
         float const x = reader.GetValueFloat(0);
         float const z = reader.GetValueFloat(2);
@@ -841,6 +838,7 @@ void CommWindow::DrawCorners()
 // CommChannel
 // ============================================================================================
 
+// Retail: 0x004ca690
 CommChannel::CommChannel()
     : m_Body(nullptr),
       m_NoPortrait(0),
@@ -852,16 +850,17 @@ CommChannel::CommChannel()
       m_CompleteReceiver(0),
       m_CompleteMsgID(0)
 {
-    // The channel half of FUN_004ca690. m_SpeakerRotate and the two offsets are left alone by
-    // retail until HUD_Receiver's ctor copies its own in; the port zeroes them.
+    // The original leaves m_SpeakerRotate and the two offsets unset until CHUD_Receiver's
+    // constructor copies its own in; here they start at zero.
     memset(&m_SpeakerRotate, 0, sizeof(m_SpeakerRotate));
     memset(&m_MaleOffset, 0, sizeof(m_MaleOffset));
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
 }
 
+// Retail: 0x004ca940
 CommChannel::~CommChannel()
 {
-    // FUN_004ca940; the window's and the voice's destructors follow.
+    // The window's and the voice's destructors follow.
     if (m_CommText != nullptr)
     {
         CWin3D::DeleteTree(m_CommText);
@@ -879,10 +878,9 @@ CommChannel::~CommChannel()
     m_CompleteMsgID = 0;
 }
 
+// Retail: 0x004cabd0
 void CommChannel::Reset()
 {
-    // FUN_004cabd0. Retail clears the watcher through BaseWatcher::set(0) here and through
-    // `if (watched) set_pointer(0)` in FUN_004ca910; both leave it empty.
     if (m_CommText != nullptr)
     {
         CWin3D::DeleteTree(m_CommText);
@@ -943,7 +941,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     CWatchable const* const watch = WatchableOf(speakerObject);
     if (watch != GetSpeaker().Target())
     {
-        GetSpeaker().Set(watch); // set_pointer
+        GetSpeaker().Set(watch);
     }
     m_NameIDs = inNameIDs;
     m_Window.OpenRequest = 1;
@@ -959,7 +957,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
         {
             int const gender = GetCostumeDescriptions()->GetCostumeGender(speakerCostume);
             Transform pose;
-            Win3DIdentityRotation3X3(&pose.rotation); // FUN_004215b0, then overwritten
+            Win3DIdentityRotation3X3(&pose.rotation); // then overwritten
             pose.translation = {0.0f, 0.0f, 0.0f};
             pose.rotation = m_SpeakerRotate;
             if (gender == GENDER_MALE)
@@ -976,7 +974,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                       "Invalid gender for comm appearance\n");
                 pose.translation = m_MaleOffset;
             }
-            // IDeformable slots 24 (only with an instance), 19 and 20 (always).
+            // SetHeight (only with an instance), SetPosePos and SetPoseOri (always).
             if (m_Body->GetDeformable() != nullptr)
             {
                 DALib::g_Deform->SetHeight(m_Body->GetDeformable(), pose.translation.y);
@@ -990,7 +988,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
             {
                 char const* const scriptName = it->c_str();
                 Transform root;
-                m_Body->GetRootTransform(&root); // inlined: slot 18, IEngine slot 40
+                m_Body->GetRootTransform(&root);
                 m_Body->SetRootTransform(root);
                 if (scriptName[0] == 0)
                     continue;
@@ -1004,14 +1002,13 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
                         break;
                     }
                 }
-                // Retail (FUN_004cb250, the inlined body of FUN_00560ab0) goes on with slot
-                // -1 when all four are in use and writes the name in front of m_AnimNames[0];
-                // the port skips this script then (no name, no Play, no warning).
+                // The original goes on with slot -1 when all four are in use and writes the
+                // name in front of the first animation name; here the script is skipped (no
+                // name, no Play, no warning).
                 if (playbackSlot == -1)
                     continue;
                 m_Body->SetAnimName(playbackSlot, scriptName);
-                // The script from gf\CharacterInfo.cpp's database (FUN_004356c0,
-                // FUN_00434e90 on the stored name).
+                // The script from the character info database, by the stored name.
                 void* const animScript =
                     GetCharacterInfoDB()->AcquireScriptByName(m_Body->GetAnimName(playbackSlot).Data);
                 // IDeformable::Play takes every trailing argument as a dword; a float goes through
@@ -1089,7 +1086,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     if (m_CommText == nullptr)
     {
         // "TextControl" is the WINFACTORY<CNNTextControl> static (NNTextControl.cpp),
-        // registered before WinMain as in retail.
+        // registered before WinMain, as in the original.
         m_CommText = static_cast<CNNTextControl*>(WinFactoryCreate("CommText", "TextControl", parent,
                                                                 nullptr));
     }
@@ -1104,7 +1101,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     font->EnableMultiLine();
     m_CommText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(g_HUDChromeColorRGBA), 1);
 
-    // Pilot name, group name or object name, then NameIds.
+    // Pilot name, group name or object name, then m_NameIDs.
     wchar_t idsText[0x100];
     g_NNTextScratchB[0] = 0;
     int lineCount = 0;
@@ -1199,8 +1196,7 @@ bool CommChannel::TickVoice(float dt)
                 float const deltaX = speakerPos.x - view.translation.x;
                 float const deltaY = speakerPos.y - view.translation.y;
                 float const deltaZ = speakerPos.z - view.translation.z;
-                // FUN_004cbf60 / FUN_004cbf80 / FUN_004cbfa0 take the columns, FUN_004cbf40 is
-                // z*z' + y*y' + x*x'.
+                // Each axis is the dot product with a rotation column, summed z, y, x.
                 float const x = (float)((double)deltaZ * view.rotation.e[2][0] +
                                                    (double)deltaY * view.rotation.e[1][0] +
                                                    (double)deltaX * view.rotation.e[0][0]);
@@ -1349,7 +1345,7 @@ void CommChannel::Cancel()
         g_Server->CommComplete(m_CompleteSender, m_CompleteReceiver, m_CompleteMsgID,
                                CommResult::CANCELLED);
     }
-    StopVoice(); // inlined
+    StopVoice();
 }
 
 // Retail: 0x004cc440
@@ -1381,7 +1377,7 @@ void CommChannel::DrawFrame()
     Win3DBegin(WIN3D_LINES);
     Win3DColor4Ubv(g_HUDChromeColorRGBA);
 
-    // FUN_00422b80: the top-left corner.
+    // The top-left corner.
     float const left = winX - FRAME_INSET;
     float const top = winY + FRAME_INSET;
     float const right = left + FRAME_SIZE;
@@ -1394,7 +1390,7 @@ void CommChannel::DrawFrame()
     Win3DVertex3f(left, bottom, winZ);
     Win3DVertex3f(left, bottom, winZ);
     Win3DVertex3f(left, top, winZ);
-    Win3DEnd(); // tail jump FUN_00421690
+    Win3DEnd();
 }
 
 // Retail: 0x004cc660
@@ -1504,7 +1500,7 @@ void CommDrawStatic(int const* rect)
 }
 
 // ============================================================================================
-// HUD_Receiver
+// CHUD_Receiver
 // ============================================================================================
 
 // Retail: 0x004cd350
@@ -1525,9 +1521,9 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     CWin3D::Reparent(this, nullptr);
     Win3DRegister(this);
     Flags = (unsigned char)((Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    CHUDItem::m_Name = "RadioReceiver"; // FUN_00417c50(+0x84, 0x20, ...)
+    CHUDItem::m_Name = "RadioReceiver";
     m_Light = nullptr;
-    // FUN_0040fb60: the two stores, nothing else.
+    // Only the near and far planes.
     m_Camera.ZNear = 1.4f;
     m_Camera.ZFar = 50.0f;
 
@@ -1617,7 +1613,6 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     if (m_LowEndCommButton == nullptr)
         return;
 
-    // ButtonControl::Init FUN_0055ac30.
     Vector const commButtonOffset = {-0.1617f, 0.0986f, -0.362f};
     Vector const commButtonHalfExtents = {0.0f, 0.0f, 0.0f};
     static_cast<CNNButtonControl*>(m_LowEndCommButton)
@@ -1632,7 +1627,7 @@ CHUD_Receiver::~CHUD_Receiver()
     CWin3D::DeleteTree(m_LowEndCommButton);
     if (m_Backdrop.Texture != nullptr)
     {
-        DALib::g_TextureLib->ReleaseTextureRecord(m_Backdrop.Texture); // slot +0x38
+        DALib::g_TextureLib->ReleaseTextureRecord(m_Backdrop.Texture);
         m_Backdrop.Texture = nullptr;
     }
     if (m_Light != nullptr)
@@ -1643,9 +1638,9 @@ CHUD_Receiver::~CHUD_Receiver()
     g_EngineCharacterCache.DeleteAll();
     SetHUDCommInstance(nullptr);
     m_Camera.ClearWatched();
-    // The members follow: Backdrop (nothing left to release), channel B (FUN_004cabd0,
-    // FUN_004cab70, FUN_004cbb40, the vector, the watcher), channel A, then HUDItem's watcher and
-    // Win3D's destructor.
+    // The members follow: m_Backdrop (nothing left to release), channel B (Reset, the window,
+    // StopVoice, the vector, the watcher), channel A, then CHUDItem's watcher and CWin3D's
+    // destructor.
 }
 
 // Retail: 0x004cdf30
@@ -1656,15 +1651,16 @@ bool CHUD_Receiver::Init()
     return true;
 }
 
+// Retail: 0x00406d10
 void CHUD_Receiver::UpdateInactive()
 {
-    // FUN_00406d10: a tail call of Update.
     Update();
 }
 
+// Retail: 0x004cd9d0
 void CHUD_Receiver::Update()
 {
-    // FUN_004cd9d0. No null test on the button.
+    // No null test on the button.
     if (m_PlayerChannel.m_Window.Open != 0 &&
         (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_PlayerChannel.m_NoPortrait == 1))
     {
@@ -1695,8 +1691,6 @@ void CHUD_Receiver::Update()
     }
 
     float const dt = (float)GetClientFrameTimeCapped();
-    // Slot A is FUN_004ce4c0 inlined, with FUN_004cdf40 called for the
-    // head's priority where the out-of-line copy inlines it; the two bodies are the same.
     UpdateSlot(&m_PlayerSlot, dt);
     UpdateSlot(&m_OtherSlot, dt);
     ClientSoundFadeDB(g_CommDuck.CurrentDB, g_CommDuck.TargetDB, dt, &g_CommDuck.FadeRemaining,
@@ -1749,7 +1743,7 @@ void CHUD_Receiver::Draw()
         Win3DSetViewport(win3DCam, g_HUDCommCpp, 0x6f5);
         Win3DApplyCamera(win3DCam);
     }
-    DrawChildren(); // tail jump FUN_0059e5c0
+    DrawChildren();
 }
 
 // Retail: 0x004cdf40
@@ -1795,11 +1789,11 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
         slot->Active = 0;
     }
     CommMessage head;
-    if (!slot->Inbox->Peek(&head)) // inlined
+    if (!slot->Inbox->Peek(&head))
     {
         return;
     }
-    int const best = MaxVoicePriority(&head); // inlined
+    int const best = MaxVoicePriority(&head);
 
     // A negative-priority head drops itself when something higher is
     // playing.
@@ -1807,15 +1801,15 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     if (best < 0 && slot->Active != 0 && best < slot->Priority)
     {
         CommMessage dropped;
-        slot->Inbox->Pop(&dropped); // inlined
+        slot->Inbox->Pop(&dropped);
         droppedFlag = true;
         dropped.Result = CommResult::CANCELLED;
-        CommCancelled(&dropped); // inlined
+        CommCancelled(&dropped);
     }
     // A negative-priority message playing is cut by anything above it.
     if (slot->Active != 0 && slot->Priority < 0 && best > slot->Priority)
     {
-        slot->Channel->Cancel(); // inlined, FUN_004cbb40 at the end
+        slot->Channel->Cancel();
     }
     if (droppedFlag)
     {
@@ -1823,7 +1817,7 @@ void CHUD_Receiver::UpdateSlot(CommSlot* slot, float dt)
     }
     if (finished)
     {
-        slot->Inbox->Pop(&head); // inlined, into the peek record
+        slot->Inbox->Pop(&head); // into the peek record
         Dispatch(slot, &head);
         slot->Deferred = 0;
     }
@@ -1927,7 +1921,7 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
     }
 
     // The priority of what is about to play.
-    slot->Priority = MaxVoicePriority(msg); // inlined
+    slot->Priority = MaxVoicePriority(msg);
     slot->Active = 1;
 
     if (!IsPlayerObjRwID(msg->Receiver) && !IsPlayerObjRwID(msg->Sender))
@@ -1971,7 +1965,6 @@ void CHUD_Receiver::Dispatch(CommSlot* slot, CommMessage* msg)
 // Free functions
 // ============================================================================================
 
-// Retail: 0x006748f8
 void SetHUDCommInstance(CHUD_Receiver* instance)
 {
     g_HUDCommInstance = instance;
@@ -1986,14 +1979,14 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
         return false;
     }
 
-    // The watcher at +0x284 first.
+    // Channel B's watcher first.
     CSimple const* const first = SimpleOfWatchable(instance->GetOtherChannel().GetSpeaker().Target());
     if (first != nullptr && first->GetID() == objectID)
     {
         return true;
     }
 
-    // Then the watcher at +0xb4.
+    // Then channel A's.
     CSimple const* const second = SimpleOfWatchable(instance->GetPlayerChannel().GetSpeaker().Target());
     if (second != nullptr && second->GetID() == objectID)
     {
@@ -2002,9 +1995,10 @@ bool HUDCommIsWatchedObjectID(unsigned objectID)
     return false;
 }
 
+// Retail: 0x004cc8d0
 bool HUDCommIsWindowOpen()
 {
-    // FUN_004cc8d0: the window byte masked by !FUN_0041a3e0().
+    // The window byte, masked while the letterbox is up.
     CHUD_Receiver const* const instance = g_HUDCommInstance;
     if (instance == nullptr)
     {

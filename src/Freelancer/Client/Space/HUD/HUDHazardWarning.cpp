@@ -1,7 +1,7 @@
-// HUDHazardWarning (DAT_00674bcc): the zone hazard voice warnings the HUD camera updates, and
-// the radiation-zone warning flag. Declared in HUDTargetableObjects.h.
+// HUDHazardWarning: the zone hazard voice warnings the HUD camera updates, and the
+// radiation-zone warning flag. Declared in HUDTargetableObjects.h.
 //
-// Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp (FUN_004f4f50..FUN_004f5340).
+// Retail: freelancer.exe, Client\Space\HUD_Targetable_Objects.cpp.
 
 #include "HUDTargetableObjects.h"
 #include "Common/Geometry.h"
@@ -29,25 +29,23 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674bf4..DAT_00674bd8 -- the voice-line ids the static initialisers LAB_004f4e50 ..
-    // LAB_004f4f30 hash with CreateID.
-    unsigned const VOICE_ANOMALY_DETECTED = CreateID("anomaly_detected");          // DAT_00674bf4
+    // The voice-line ids of the hazard announcements.
+    unsigned const VOICE_ANOMALY_DETECTED = CreateID("anomaly_detected");
 
-    unsigned const VOICE_DANGER = CreateID("danger");                               // DAT_00674bf0
+    unsigned const VOICE_DANGER = CreateID("danger");
 
-    unsigned const VOICE_RADIATION_DAMAGE = CreateID("radiation_damage_detected");  // DAT_00674bec
+    unsigned const VOICE_RADIATION_DAMAGE = CreateID("radiation_damage_detected");
 
-    unsigned const VOICE_MINES_DETECTED = CreateID("mines_detected");               // DAT_00674be8
+    unsigned const VOICE_MINES_DETECTED = CreateID("mines_detected");
 
-    unsigned const VOICE_VOLATILE_GASES = CreateID("volatile_gases_detected");      // DAT_00674be4
+    unsigned const VOICE_VOLATILE_GASES = CreateID("volatile_gases_detected");
 
-    unsigned const VOICE_WARNING = CreateID("warning");                             // DAT_00674be0
+    unsigned const VOICE_WARNING = CreateID("warning");
 
-    unsigned const VOICE_SENSOR_EFFICIENCY = CreateID("sensor_efficiency_reduced"); // DAT_00674bdc
+    unsigned const VOICE_SENSOR_EFFICIENCY = CreateID("sensor_efficiency_reduced");
 
-    unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");      // DAT_00674bd8
+    unsigned const VOICE_INCREASED_DRAG = CreateID("increased_drag_detected");
 
-    // DAT_00674bcc, static initialiser LAB_004f5310: {0, 0, 2.0f (DAT_005d97f0)}.
     HUDHazardWarning g_HUDHazardWarning = {0, 0, 2.0f};
 
     bool g_HUDRadiationZoneWarning = false;
@@ -71,16 +69,16 @@ namespace
 void HUDHazardWarning::Update(float deltaSeconds)
 {
     CClientGameobj* const player = static_cast<CClientGameobj*>(GetPlayerObjRW());
-    // No player, a dead player, or a CSimple at zero relative health (DAT_005c7474) -> reset.
-    // No CSimple counts as a reset too (retail does not test it).
+    // No player, a dead player, or a CSimple at zero relative health -> reset.
+    // No CSimple counts as a reset too (the original does not test it).
     bool reset = (player == nullptr);
     if (!reset && player->IsDead())
         reset = true;
     if (!reset)
     {
         CSimple const* const simple = static_cast<CSimple const*>(HazardObjectOfClass(player, 3));
-        // Retail (FUN_004f4f50) calls through the CSimple untested; the port resets when the
-        // player's object is no CSimple, as for a dead player.
+        // The original calls through the CSimple untested; here a player object that is no
+        // CSimple resets, as for a dead player.
         if (simple == nullptr || simple->GetRelativeHealth() == 0.0f)
             reset = true;
     }
@@ -96,11 +94,11 @@ void HUDHazardWarning::Update(float deltaSeconds)
     Vector const& shipPos = player->GetPosition();
 
     // The ship's scanner, used as the CEScanner it is with no cast check. Any scanned object of
-    // type 0x800 closer than 2000 m (DAT_005d97f8) counts; the first new such id is announced.
+    // type OBJ_JUMP_HOLE closer than 2000 m counts; the first new such id is announced.
     bool mineInRange = false;
     CShip* const shipForScan = static_cast<CShip*>(HazardObjectOfClass(player, CObject::CLASS_SHIP));
-    // Retail uses the ship here and below (is_using_tradelane) untested; the port stops when the
-    // player's object is no ship and keeps the hazard state as it is.
+    // The original uses the ship here and below (IsUsingTradelane) untested; here a player
+    // object that is no ship ends the update with the hazard state unchanged.
     if (shipForScan == nullptr)
         return;
     CEScanner const* const scanner = static_cast<CEScanner const*>(
@@ -145,15 +143,14 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (ship->IsUsingTradelane())
         return;
 
-    // The zone sample runs every 2 seconds (DAT_005d97f0). The rounded sum is stored, the
-    // unrounded one compared; only an ordered >= 2.0 goes on.
+    // The zone sample runs every 2 seconds. The rounded sum is stored, the unrounded one
+    // compared; only an ordered >= 2.0 goes on.
     double const elapsed = (double)deltaSeconds + (double)Timer;
     Timer = (float)elapsed;
     if (!(elapsed >= 2.0))
         return;
 
-    // The zone mask of a 25 m sphere (DAT_005d97f4) about the ship, from the client ObjDB's zone
-    // database (DAT_00678a2c).
+    // The zone mask of a 25 m sphere about the ship, from the client ObjDB's zone database.
     Universe::ISystem const* const zones =
         static_cast<Universe::ISystem const*>(GetClientObjDB()->GetZoneDB());
     Geometry::Sphere query;

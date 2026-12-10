@@ -1,7 +1,7 @@
-// The player-status panel (HUD_Status): weapon list, repair and battery counts, special-mode
+// The player-status panel (CHUD_Status): weapon list, repair and battery counts, special-mode
 // captions, the expand / collapse of the panel and its command handler.
 //
-// The class is declared in HUD_Status.h; the gauge window (HUD_Core) is in HUD_Core.cpp.
+// The class is declared in HUD_Status.h; the gauge window is in HUD_Core.cpp.
 //
 // Retail: freelancer.exe, Client\Space\HUD_Status.cpp.
 
@@ -24,7 +24,7 @@
 #include "DALib/DALib.h"
 #include "Core/GameOptions.h"
 #include "Core/FrameTimer.h"
-#include "Core/Widescreen.h"   // port-only (widescreen)
+#include "Core/Widescreen.h"
 #include "Interface/EventHandler.h"
 #include "HUDTargetableObjects.h"
 #include "WeaponGroups.h"
@@ -38,8 +38,8 @@
 #include "Common/Mouse.h"
 #include "NeuroNet/NNModal.h"
 #include "Interface/Controls/NNStaticControl.h"
-#include "Interface/Controls/NNTextControl.h"     // CNNTextControl::SetNumberText (FUN_0058a580)
-#include "Interface/Controls/TextScratch.h"     // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60), DAT_006119f8
+#include "Interface/Controls/NNTextControl.h"
+#include "Interface/Controls/TextScratch.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Space/PlayerBehavior.h"
 #include "Space/PlayerSpawn.h"
@@ -66,16 +66,15 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_00674a9c -- HUD_Status.cpp's 3DMathEngine (FUN_005b73e0 on first use).
+    // This file's 3D math engine, acquired on first use.
     CI3DMathEngine* g_HUDStatusMath = nullptr;
 
-    // DAT_00674aa0 -- the one HUD_Status, set by its ctor and cleared by its dtor; others read
+    // The one CHUD_Status, set by its constructor and cleared by its destructor; others read
     // it through GetHUDStatus.
     CHUD_Status* g_HUDStatus = nullptr;
 } // namespace
 
 
-// Retail: 0x00674aa0
 CHUD_Status* GetHUDStatus()
 {
     return g_HUDStatus;
@@ -83,7 +82,7 @@ CHUD_Status* GetHUDStatus()
 
 bool HUDStatusIsTurretView()
 {
-    // No null test, as retail.
+    // No null test, as in the original.
     return g_HUDStatus->TurretView != 0;
 }
 
@@ -93,7 +92,7 @@ bool HUDStatusIsRearView()
 }
 
 // ---------------------------------------------------------------------------------------------
-// HUD_Status
+// CHUD_Status
 // ---------------------------------------------------------------------------------------------
 
 // Constants local to this file.
@@ -121,9 +120,7 @@ namespace
         USER_REMAPPABLE_DOWN, USER_COLLECT_LOOT,
     };
 
-    // .rdata 0x005d86b8: the wide placeholder both count texts start with (raw bytes
-    // 31 00 32 00 33 00 00 00). Property 0x1d reads a
-    // wchar_t*.
+    // The wide placeholder both count texts start with. TEXT_PROP_SET_TEXT reads a wchar_t*.
     wchar_t const g_StatusCountPlaceholder[] = L"123";
 } // namespace
 
@@ -144,6 +141,7 @@ HUDStatusCaption::~HUDStatusCaption()
     }
 }
 
+// Retail: 0x004da170
 CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     : m_PendingWeaponGroupInit(1)
     , m_ActiveWeaponGroup(0)
@@ -160,11 +158,11 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     , m_PendingExpandedSync(1)
     , m_DockingOrTradeLaneCaption(0)
 {
-    // FUN_004da170. m_HomePosition, m_ShowWeaponList / m_LastShowWeaponList and the HUDItem name are
+    // m_HomePosition, m_ShowWeaponList / m_LastShowWeaponList and the CHUDItem name are
     // written before the Create call; the rest after it (Create reads none of them).
     g_HUDStatus = this;
 
-    m_HomePosition.x = 0.295f;   // +0x4d4
+    m_HomePosition.x = 0.295f;
     m_HomePosition.y = -0.367f;
     m_HomePosition.z = 0.0f;
 
@@ -173,11 +171,11 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     CWin3D::SetName("HUD_Status");
     ClassName = "HUD_Status";
 
-    m_HitCenter.x = 0.418f;      // +0x4b4
+    m_HitCenter.x = 0.418f;
     m_HitCenter.y = -0.29f;
     m_HitCenter.z = -1.0f;
-    m_HitHalfWidth = 0.11f;      // +0x4c0
-    m_HitHalfHeight = 0.11f;     // +0x4c4
+    m_HitHalfWidth = 0.11f;
+    m_HitHalfHeight = 0.11f;
 
     for (unsigned index = 0; index < 0x3b; ++index)
     {
@@ -185,9 +183,9 @@ CHUD_Status::CHUD_Status(INIReader& /*Reader*/)
     }
 }
 
+// Retail: 0x004da740
 CHUD_Status::~CHUD_Status()
 {
-    // FUN_004da740: then the member and base destructors, in retail's order.
     g_HUDStatus = nullptr;
 }
 
@@ -209,9 +207,10 @@ void CHUD_Status::HideExpandedControls(bool hideFlag)
     m_CloseButton->SetProperty(WIN_PROP_HIDE, hide, 0);
 }
 
+// Retail: 0x004da930
 bool CHUD_Status::Create(CWin3D* newParent, void* data)
 {
-    // FUN_004da930 (this = the WinControl face). No result is tested for null.
+    // No result is tested for null.
     Vector const zero = {0.0f, 0.0f, 0.0f};
 
     Vector const backgroundPos = {0.3387f, -0.243f, -0.91f};
@@ -234,11 +233,11 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
                                        nullptr, &openHalf, 0, 1, 0, 0, IDS_TIP_HUD_PLAYER_STATUS, 0, 0);
     m_ToggleButton->SetProperty(BUTTON_PROP_SPIN, 1, 0);
 
-    // Ten rows. Step = float(Index * 0.018f) (DAT_005d3ee8). The number column is -0.199f
-    // (DAT_005d8768) - Step; the name and ammo columns are -0.199 (the double DAT_005d8750)
-    // - Step, rounded once to float and reused. The double subtraction rounds to the same float
-    // as the x87 extended one for all ten rows.
-    // 0.016999999f is 0x3c8b4395 (the name columns); the ammo column's 0.017f is 0x3c8b4396.
+    // Ten rows. step = float(index * 0.018f). The number column is -0.199f - step; the name
+    // and ammo columns are the double -0.199 - step, rounded once to float and reused. The
+    // double subtraction rounds to the same float as the x87 extended one for all ten rows.
+    // The number and name columns' height 0.016999999f is one float step below the ammo
+    // column's 0.017f.
     char controlName[64];
     for (int index = 0; index < 10; ++index)
     {
@@ -296,7 +295,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     m_BatteryCountText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusCountPlaceholder),
                                   0x10);
 
-    // The scroll bar, then HUDItem slot 13 (virtual) with 1.
+    // The scroll bar, then the expanded controls hidden.
     Vector const scrollPos = {0.49f, -0.234f, -1.0f};
     m_WeaponListScroll = CreateUIScroll("WeaponListScroll", &scrollPos, 0.016f, 0.118f, 0, 5, 10, 0);
     HideExpandedControls(true);
@@ -324,10 +323,11 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x004dd730
 int CHUD_Status::FindHardpointRow(char const* hardpoint)
 {
-    // FUN_004dd730. The cache first, matched case-sensitively. strlen runs on every entry, so a
-    // null name with a non-empty cache faults here, as in retail.
+    // The cache first, matched case-sensitively. strlen runs on every entry, so a null name
+    // with a non-empty cache faults here, as in the original.
     for (std::vector<HUDStatusHPRow>::const_iterator it = m_HPRowCache.begin();
          it != m_HPRowCache.end(); ++it)
     {
@@ -337,8 +337,7 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    // No name, no selected ship archetype (FUN_004c3e10) or no Ship record -> 0, nothing
-    // cached.
+    // No name, no selected ship archetype or no Ship record -> 0, nothing cached.
     if (hardpoint == nullptr)
     {
         return 0;
@@ -375,8 +374,8 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         return 0; // nothing cached either
     }
 
-    // The row of the caption table (FUN_00584710 rows, FUN_00584720 type) holding the largest
-    // matched type; signed compares, the first such row wins.
+    // The row of the ShipView hp-type table holding the largest matched type; signed compares,
+    // the first such row wins.
     int bestRow = 0;
     int bestType = 0;
     int const rowCount = ShipViewHPTypeTableCount();
@@ -393,7 +392,7 @@ int CHUD_Status::FindHardpointRow(char const* hardpoint)
         }
     }
 
-    // Cache {Hardpoint, BestRow} at the end (FUN_004df080).
+    // Cache {hardpoint, bestRow} at the end.
     HUDStatusHPRow entry;
     entry.Hardpoint.assign(hardpoint, std::strlen(hardpoint));
     entry.Row = bestRow;
@@ -421,7 +420,7 @@ void CHUD_Status::RebuildWeaponList()
             CELauncher* launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
             while (launcher != nullptr)
             {
-                Archetype::CEquipmentArchetype* const arch = launcher->GetArch(); // +0x0c, read first
+                Archetype::CEquipmentArchetype* const arch = launcher->GetArch(); // read first
                 EquipDesc desc;
                 // The hardpoint when GetEquipDesc succeeds, else null.
                 char const* hardpointName = nullptr;
@@ -435,7 +434,7 @@ void CHUD_Status::RebuildWeaponList()
                 row.Active = launcher->IsActive() ? 1 : 0;
                 row.IDsName = arch->IDsName;
                 row.AmmoCount = launcher->GetAmmoCount();
-                // strlen on the name, no null test (as retail).
+                // strlen on the name, no null test (as in the original).
                 row.Hardpoint.assign(hardpointName, std::strlen(hardpointName));
                 found.insert(found.end(), row);
                 launcher = CELauncher::Cast(owner->GetEquipManager().Traverse(walk));
@@ -487,8 +486,8 @@ void CHUD_Status::RebuildWeaponList()
         }
     } while (!sorted);
 
-    // Copied into Weapons from the last index down, each inserted at the end, the name re-read
-    // through CStr().
+    // Copied into m_Weapons from the last index down, each inserted at the end, the name
+    // re-read through c_str().
     for (int index = last; index >= 0; --index)
     {
         HUDStatusWeapon const& source = found[order[index]];
@@ -520,14 +519,14 @@ void CHUD_Status::RefreshWeaponRows()
         m_WeaponTopRow = maxTop;
     }
 
-    // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera DAT_0067dbf8,
-    // through a copy of its orientation DAT_0067dbfc, then normalised.
+    // The cursor ray -- the cursor pixel onto the near plane of the Win3D camera, through a
+    // copy of its orientation, then normalised.
     Vector ray;
     Win3DCursorRayThroughEngine(&ray, g_HUDStatusMath);
 
-    // Up to ten rows from m_WeaponTopRow (signed compares against Count). The active launcher's
-    // row is DAT_00679bac, the rest DAT_00679bb0; a hovered row is pulsed unless the mouse pick
-    // is blocked.
+    // Up to ten rows from m_WeaponTopRow (signed compares against count). The active
+    // launcher's row is g_NNPaletteGreen, the rest g_NNPaletteCyan; a hovered row is pulsed
+    // unless the mouse pick is blocked.
     int row = m_WeaponTopRow;
     if (row >= count)
     {
@@ -567,9 +566,9 @@ void CHUD_Status::RefreshWeaponRows()
     }
 }
 
+// Retail: 0x004db2c0
 void CHUD_Status::Draw()
 {
-    // FUN_004db2c0 (this = the WinControl face).
     if (CSpaceApp::IsInitInProgress())
     {
         return;
@@ -579,8 +578,8 @@ void CHUD_Status::Draw()
         return;
     }
 
-    // While either animation runs, the loot button draws itself when it exists and its Flags
-    // bit 1 is set -- the only null test here is retail's.
+    // While either animation runs, the loot button draws itself when it exists and is visible
+    // -- the only null test here, as in the original.
     if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_LootButton != nullptr &&
         m_LootButton->HasFlag(WIN3D_VISIBLE))
     {
@@ -594,23 +593,24 @@ void CHUD_Status::Draw()
         return;
     }
 
-    // HUD_Target_Base's Draw is FUN_004e7890.
     RefreshWeaponRows();
     CHUDTargetBase::Draw();
 }
 
+// Retail: 0x004db0d0
 void CHUD_Status::SetTarget(IObjRW* newTarget)
 {
-    // LAB_004db0d0: HUDItem::SetTarget non-virtually, SetViewObject virtually, then the weapon
-    // groups (DAT_00674c0c) get the view watcher's object.
+    // CHUDItem::SetTarget non-virtually, SetViewObject virtually, then the weapon groups get
+    // the view watcher's object.
     CHUDItem::SetTarget(newTarget);
     SetViewObject(newTarget);
     g_WeaponGroups.SetShip(WatchedObject(m_ViewObject));
 }
 
+// Retail: 0x004dccf0
 void CHUD_Status::ToggleExpanded()
 {
-    // LAB_004dccf0 (this = the HUDItem face). Nothing while either animation runs.
+    // Nothing while either animation runs.
     if (CButtonMover::IsActive())
     {
         return;
@@ -622,8 +622,8 @@ void CHUD_Status::ToggleExpanded()
 
     if (m_Expanded == 0)
     {
-        // Opening, stage 1 -- the minimized controls slide down to -0.4 over 0.3 s
-        // (DAT_005d8488); OnMoveFinished continues.
+        // Opening, stage 1 -- the minimized controls slide down to -0.4 over 0.3 s;
+        // OnMoveFinished continues.
         CButtonMover::Start(0.3f);
         Vector const toggleEnd = {0.371f, -0.27f, 0.0f};
         CButtonMover::AddButton(m_ToggleButton, &m_HomePosition, &toggleEnd);
@@ -660,9 +660,9 @@ void CHUD_Status::ToggleExpanded()
     m_WeaponListScroll->Hide();
 }
 
+// Retail: 0x004dcf80
 void CHUD_Status::OnMoveFinished()
 {
-    // LAB_004dcf80 (this = the ButtonMover face at +0x364).
     m_RefreshTimer = 1.0f;
 
     if (m_Expanded == 0)
@@ -678,19 +678,20 @@ void CHUD_Status::OnMoveFinished()
         return;
     }
 
-    // Closing, done -- collapsed, session flag 2 cleared, and the minimized hit box back.
+    // Closing, done -- collapsed, SESSION_STATUS_PANEL_EXPANDED cleared, and the minimized hit
+    // box back.
     m_Expanded = 0;
     SetGameSessionFlags(SESSION_STATUS_PANEL_EXPANDED, false);
     HalfExtents = {0.105f, 0.02f, 0.0f};
     m_HitOffset = {0.4f, -0.371f, 0.0f};
 }
 
+// Retail: 0x004dd080
 void CHUD_Status::OnScaleFinished()
 {
-    // LAB_004dd080 (this = the ButtonScaler face at +0x4e0).
     if (m_Expanded == 0)
     {
-        // Opening, done -- expanded, session flag 2 set, the repair / battery controls placed
+        // Opening, done -- expanded, SESSION_STATUS_PANEL_EXPANDED set, the repair / battery controls placed
         // on the panel, the weapon rows and the scroll bar shown when m_ShowWeaponList is set,
         // the minimized frame hidden, and the expanded hit box.
         m_Expanded = 1;
@@ -749,9 +750,10 @@ void CHUD_Status::OnScaleFinished()
     m_RefreshTimer = 1.0f;
 }
 
+// Retail: 0x004db930
 void CHUD_Status::ToggleLauncher(unsigned short subID)
 {
-    // FUN_004db930 (this = the HUDItem face). Only a launcher of the target.
+    // Only a launcher of the target.
     CEquip* const equip = FindTargetEquip(subID);
     if (equip == nullptr)
     {
@@ -762,11 +764,11 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
         return;
     }
 
-    // UI sound slot 0x17, then the toggle record (id 0x19) through FUN_0054bcb0.
+    // The weapon-select sound, then the toggle record.
     PlayOrRewindUISoundSlot(UI_SOUND_HUD_WEAPON_SELECT);
     SpaceSendActivateItem(subID, ACTIVATE_SUB_OP_TOGGLE);
 
-    // The ship of the HUDItem target, used without a null test.
+    // The ship of the CHUDItem target, used without a null test.
     CShip* const ship = HUDShipOfObjRw(WatchedObject(m_Target));
 
     // The ship's target object when it is a CSimple.
@@ -790,9 +792,10 @@ void CHUD_Status::ToggleLauncher(unsigned short subID)
     g_WeaponGroups.StoreActive(g_WeaponGroups.GetCurrent());
 }
 
+// Retail: 0x004db8f0
 bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_004db8f0 (this = the WinControl face). Always consumed.
+    // Always consumed.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return true;
 
@@ -805,9 +808,9 @@ bool CHUD_Status::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Retail: 0x004db1c0
 intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_004db1c0 (this = the WinControl face).
     if (msg == WIN_NOTIFY_CLICK)
     {
         // The close button (not forwarded to the base).
@@ -818,9 +821,9 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
 
         // A weapon row's text (name, number, ammo -- in that order) toggles the launcher at
-        // m_WeaponTopRow + row and restarts RefreshTimer. Retail (0x004db26c) tests only the row
+        // m_WeaponTopRow + row and restarts m_RefreshTimer. The original tests only the row
         // against the count, so a top row the scroll bar set since the last clamp can index past
-        // the end; the port tests the index it reads.
+        // the end; here the index that is read is tested.
         int row = 0;
         for (; row < 10; ++row)
         {
@@ -852,23 +855,22 @@ intptr_t CHUD_Status::SetProperty(int msg, uintptr_t a, uintptr_t b)
 // Helpers local to this file.
 namespace
 {
-    // DAT_00674aa5 / DAT_00674aa6 (.bss, 0 at load) -- the last IsMouseFlightUnlocked /
-    // IsMouseFlightHoldThresholdReached Update saw. Only Update reads or writes them.
+    // The last IsMouseFlightUnlocked / IsMouseFlightHoldThresholdReached that Update saw. Only
+    // Update reads or writes them.
     unsigned char g_StatusLastMouseFlightUnlocked = 0;
     unsigned char g_StatusLastMouseFlightHoldReached = 0;
 
-    // Retail's shared scratch buffers (TextScratch.h): the special-mode caption's format
-    // is DAT_0066dc60, its line and the weapon rows' name scratch DAT_0066fc60. Each capacity
-    // passed is DAT_006119f8.
+    // The shared scratch buffers (TextScratch.h): the special-mode caption's format is
+    // g_NNTextScratchA, its line and the weapon rows' name scratch g_NNTextScratchB. Each
+    // capacity passed is g_NNTextScratchCapacity.
     wchar_t* const g_StatusScratchFormat = g_NNTextScratchA;
     wchar_t* const g_StatusScratchLine = g_NNTextScratchB;
 } // namespace
 
+// Retail: 0x004db340
 void CHUD_Status::Update()
 {
-    // LAB_004db340 (this = the WinControl face).
-
-    // Once the view object is live, sync the panel with session flag 2.
+    // Once the view object is live, sync the panel with SESSION_STATUS_PANEL_EXPANDED.
     if (m_PendingExpandedSync != 0 && WatchedObject(m_ViewObject) != nullptr)
     {
         m_PendingExpandedSync = 0;
@@ -901,8 +903,8 @@ void CHUD_Status::Update()
             if (behavior->GetAllowUserSteering() == 0 && !ship->IsUsingTradelane() &&
                 behavior->GetDockingPortStatus() != 0)
             {
-                // Ids 0x63b shown, the cancel caption hidden; with a target whose m_TypeBits has
-                // bit 7, the cancel caption gets the target's caption.
+                // Ids 0x63b shown, the cancel caption hidden; with a target of type
+                // OBJ_TRADELANE_RING, the cancel caption gets the target's caption.
                 m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x63b, 0);
                 m_SpecialModeText->ShowAndActivate();
                 m_SpecialModeTextCancel->HideAndDeactivate();
@@ -916,8 +918,8 @@ void CHUD_Status::Update()
                     {
                         object = nullptr;
                     }
-                    // m_TypeBits is read with no null test (retail faults on a target without a
-                    // CSimple).
+                    // The type is read with no null test (a target without a CSimple faults,
+                    // as in the original).
                     CSimple* const simple = static_cast<CSimple*>(object);
                     if ((simple->GetType() & OBJ_TRADELANE_RING) != 0)
                     {
@@ -998,8 +1000,8 @@ void CHUD_Status::Update()
             }
         }
 
-        // With a live HUDItem target, the rest runs once RefreshTimer plus the frame time (kept
-        // on the FPU) passes 1.0; <= 1.0 and NaN skip. The sum is stored before the test and
+        // With a live CHUDItem target, the rest runs once m_RefreshTimer plus the frame time
+        // (kept in double) passes 1.0; <= 1.0 and NaN skip. The sum is stored before the test and
         // 1.0 taken off after it.
         if (WatchedObject(m_Target) != nullptr)
         {
@@ -1019,7 +1021,7 @@ void CHUD_Status::Update()
                     if (player != nullptr)
                     {
                         // The first mine dropper and the first countermeasure dropper are asked
-                        // for their ammo count; both answers are dropped (as retail).
+                        // for their ammo count; both answers are dropped (as in the original).
                         CObject* const object = const_cast<CObject*>(player->Cobject());
                         if (object != nullptr &&
                             IsObjectClass(object, CObject::CLASS_EQ_OBJ))
@@ -1047,8 +1049,8 @@ void CHUD_Status::Update()
                             }
                         }
 
-                        // The ship-state bytes. When the chain gives no ship retail goes on with
-                        // a null ship and faults; the port does the same.
+                        // The ship-state bytes. When the chain gives no ship the code goes on
+                        // with a null ship and faults, as in the original.
                         CShip* const playerShip = HUDShipOfObjRw(GetPlayerObjRW());
                         if (playerShip != nullptr)
                         {
@@ -1092,10 +1094,11 @@ void CHUD_Status::Update()
     m_ToggleButton->SetProperty(WIN_PROP_HIDE, hideToggle, 0);
 }
 
+// Retail: 0x004dca20
 void CHUD_Status::UpdateSpecialModeCaptions()
 {
-    // FUN_004dca20 (this = the HUDItem face).
-    // The player ship: in a tradelane, and whether the current behaviour is 10.
+    // The player ship: in a tradelane, and whether the current behaviour is
+    // BEHAVIOR_FORMATION.
     bool tradelane = false;
     bool hideText = false;
     CShip* const ship = HUDShipOfObjRw(GetPlayerObjRW());
@@ -1112,9 +1115,9 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         }
     }
 
-    // Outside the turret view, with mouse flight unlocked (or behaviour 10) and no tradelane,
-    // the cancel caption is hidden; the text is hidden as well unless the rear view is up or
-    // the mouse-flight hold has fired without behaviour 10. Otherwise both show.
+    // Outside the turret view, with mouse flight unlocked (or BEHAVIOR_FORMATION) and no
+    // tradelane, the cancel caption is hidden; the text is hidden as well unless the rear view
+    // is up or the mouse-flight hold has fired without BEHAVIOR_FORMATION. Otherwise both show.
     bool hideCancel = false;
     if (TurretView == 0 && (IsMouseFlightUnlocked() || hideText) && !tradelane)
     {
@@ -1171,9 +1174,10 @@ void CHUD_Status::UpdateSpecialModeCaptions()
         m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x62c, 0);
     }
 
-    // The cancel caption -- ids 0x62d as a format around the name of the key bound to the
-    // command that leaves the mode ("???" when none is bound): 0xbf in the turret view, 0xf with
-    // mouse flight unlocked, 0xc8 otherwise.
+    // The cancel caption -- IDS_PRESS_KEY_FOR_FREE_FLIGHT as a format around the name of the
+    // key bound to the command that leaves the mode ("???" when none is bound):
+    // USER_AUTO_TURRET in the turret view, USER_CANCEL with mouse flight unlocked,
+    // USER_TURN_SHIP otherwise.
     GetIDsStringWWithRawFallback(IDS_PRESS_KEY_FOR_FREE_FLIGHT, g_StatusScratchFormat,
                                  g_NNTextScratchCapacity);
     wchar_t keyName[0x100];
@@ -1196,16 +1200,16 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_StatusScratchLine), 0);
 }
 
+// Retail: 0x004de2f0
 void CHUD_Status::UpdateRepairBatteryCounts()
 {
-    // FUN_004de2f0: the count of the first non-mission entry (FUN_004c45d0), 0 without one,
-    // capped at 999 (signed).
+    // The count of the first non-mission entry, 0 without one, capped at 999 (signed).
     wchar_t text[0x20];
     EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
     int repairCount = 0;
     if (repair != nullptr)
     {
-        repairCount = repair->Count; // +0x14
+        repairCount = repair->Count;
         if (repairCount > 999)
         {
             repairCount = 999;
@@ -1259,13 +1263,13 @@ bool CHUD_Status::IsLootInReach()
         return false;
     }
 
-    // Bucket 7 (loot).
+    // The loot list.
     int kind = (int)ClientGameobjKind::LOOT;
     CClientGameobj* loot = ClientObjDB_GetKindHead(&kind);
     while (loot != nullptr)
     {
         // The player's position first, then the loot's; the distance squared is summed x, z, y
-        // on the FPU. >= 1e6 (DAT_005d848c) and NaN skip.
+        // in double. >= 1e6 and NaN skip.
         Vector const& playerPos = player->GetPosition();
         Vector const& lootPos = static_cast<IObjRW*>(loot)->GetPosition();
         double const dx = (double)lootPos.x - (double)playerPos.x;
@@ -1369,17 +1373,17 @@ void CHUD_Status::ShowWeaponRows()
 // Helpers local to this file.
 namespace
 {
-    // DAT_00612700 (.data, 1 at load) / DAT_00674aa4 (.bss, 0) -- the auto-level and
-    // auto-avoidance toggles OnEvent 0x3e / 0x3d flip. Nothing else in the PE touches them.
+    // The auto-level and auto-avoidance toggles that OnEvent USER_TOGGLE_AUTO_LEVEL /
+    // USER_TOGGLE_AUTO_AVOIDANCE flip. Nothing else touches them.
     unsigned char g_StatusAutoLevel = 1;
     unsigned char g_StatusAutoAvoidance = 0;
 
-    // FUN_00544d00 (thiscall on the player's IObjRW; retail Client\space\ship.cpp, only caller
-    // FUN_004de4c0) -- the ship's first tractor pulls in every object of Targets (IObjAffect
-    // slot 15). False without a tractor.
+    // The ship's first tractor pulls in every object of targets (IObjAffect::TractorAll).
+    // False without a tractor. Only TractorInAllLoot calls it.
+    // Retail: 0x00544d00
     bool ShipTractorInTargets(IObjRW* player, std::vector<IObjRW*> const& targets)
     {
-        // A null ship is not tested -- FindFirst faults on it, in retail as here.
+        // A null ship is not tested -- FindFirst faults on it, as in the original.
         CShip* const ship = HUDShipOfObjRw(player);
         CEquip* const tractor = ship->GetEquipManager().FindFirst(EQUIP_TYPE_TRACTOR);
         if (tractor == nullptr)
@@ -1393,10 +1397,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004dd4e0
 void CHUD_Status::FireSeekerGuns(int mode)
 {
-    // FUN_004dd4e0 (this = the HUDItem face). The player ship and its first gun; nothing
-    // without them.
+    // The player ship and its first gun; nothing without them.
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -1413,8 +1417,8 @@ void CHUD_Status::FireSeekerGuns(int mode)
     }
     CShip* const ship = static_cast<CShip*>(object);
 
-    // The ids go to the frame at +0x44 (26 slots up to the frame's end); retail writes them with
-    // no bound test; the port stops at 26.
+    // The ids go to a 26-slot buffer; the original writes them with no bound test, here
+    // collection stops at 26.
     unsigned short ids[26];
     int count = 0;
     EquipTraverser walk(EQUIP_TYPE_GUN);
@@ -1430,15 +1434,15 @@ void CHUD_Status::FireSeekerGuns(int mode)
         {
             bool torpedo = false;
             bool cruiseDisruptor = false;
-            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call, as retail
+            if (gun->MunitionArch()->CruiseDisruptor) // a second MunitionArch call, as in the original
             {
                 cruiseDisruptor = true;
             }
             else
             {
                 // The gun's hardpoint against every name of the ship archetype's legal hp types
-                // (DACOM stricmp); a match under type 0x0a (torpedo), 0x24 or 0x23 (torpedo
-                // specials) marks it.
+                // (DACOM stricmp); a match under HP_TYPE_TORPEDO, HP_TYPE_TORPEDO_SPECIAL1 or
+                // HP_TYPE_TORPEDO_SPECIAL2 marks it.
                 CacheString const hpName = gun->GetParentHPName();
                 Archetype::CShipArchetype const* const shipArch =
                     static_cast<Archetype::CShipArchetype const*>(ship->GetArchetype());
@@ -1476,8 +1480,8 @@ void CHUD_Status::FireSeekerGuns(int mode)
             }
             if (take)
             {
-                // Retail (FUN_004dd4e0) stores with no bound into its 26-slot frame buffer; the
-                // port stops collecting when it is full and fires those 26.
+                // The original stores with no bound into its 26-slot buffer; here collection
+                // stops when it is full and those 26 are fired.
                 if (count >= 26)
                     break;
                 ids[count] = gun->GetID();
@@ -1487,8 +1491,8 @@ void CHUD_Status::FireSeekerGuns(int mode)
         gun = CEGun::Cast(ship->GetEquipManager().Traverse(walk));
     }
 
-    // One IObjAffect slot 13 call at the targetable-objects aim point (DAT_00674b70, no null
-    // test).
+    // One FireWeapons call at the targetable-objects aim point (g_HUDTargetableObjects, no
+    // null test).
     if (count == 0)
     {
         return;
@@ -1499,9 +1503,9 @@ void CHUD_Status::FireSeekerGuns(int mode)
                                               (int)GetPlayerConnectionID());
 }
 
+// Retail: 0x004dcc60
 void CHUD_Status::FireWeaponGroup(int group)
 {
-    // FUN_004dcc60 (this = the HUDItem face).
     IObjRW* const player = GetPlayerObjRW();
     if (player == nullptr)
     {
@@ -1535,10 +1539,9 @@ void CHUD_Status::TractorInAllLoot()
         return;
     }
 
-    // The loot (bucket 7) within 1000 m. The offset is rounded to three floats (FUN_00423b60,
-    // player position asked first); the square is summed y, z, x on the FPU against 1e6
-    // (DAT_005d848c), >= and NaN skipping.
-    std::vector<IObjRW*> loot; // retail vector<IObjInspect*>
+    // The loot within 1000 m. The offset is rounded to three floats (player position asked
+    // first); the square is summed y, z, x in double against 1e6, >= and NaN skipping.
+    std::vector<IObjRW*> loot;
     int kind = (int)ClientGameobjKind::LOOT;
     CClientGameobj* item = ClientObjDB_GetKindHead(&kind);
     while (item != nullptr)
@@ -1628,10 +1631,9 @@ void CHUD_Status::TractorInAllLoot()
     }
 }
 
+// Retail: 0x004dba50
 bool CHUD_Status::OnEvent(unsigned msgID)
 {
-    // LAB_004dba50 (this = the Event::Handler face at +0x384).
-
     // Nothing without a server; while the HUD may not pick only the afterburner key's release
     // is acted on.
     if (g_Server == nullptr)
@@ -1694,8 +1696,9 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 
     case USER_SWITCH_TO_PLAYER_SHIP:
     case USER_SWITCH_TO_WEAPON_LIST:
-        // Open the panel when it is closed, then hide (0x56) or show (0x57) the weapon list --
-        // m_ShowWeaponList and session flag 4.
+        // Open the panel when it is closed, then hide (USER_SWITCH_TO_PLAYER_SHIP) or show
+        // (USER_SWITCH_TO_WEAPON_LIST) the weapon list -- m_ShowWeaponList and
+        // SESSION_WEAPON_LIST.
         if (m_Expanded == 0)
         {
             ToggleExpanded();
@@ -1715,8 +1718,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 
     case USER_REPAIR_HEALTH:
     {
-        // Nanobots -- used (UI sound 0x28) unless there are none or the hull is exactly whole
-        // (NaN uses them); else UI sound 0x2a.
+        // Nanobots -- used (success sound) unless there are none or the hull is exactly whole
+        // (NaN uses them); else the failure sound.
         EquipDesc const* const repair = FindPlayerNonMissionEquip(g_NanobotArchID);
         if (repair != nullptr && !(ship->GetRelativeHealth() == 1.0f))
         {
@@ -1731,8 +1734,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 
     case USER_REPAIR_SHIELD:
     {
-        // Shield batteries -- used (UI sound 0x29) on the first shield whose relative health is
-        // below 1 and whose max hit points are above 0; else UI sound 0x2b.
+        // Shield batteries -- used (success sound) on the first shield whose relative health is
+        // below 1 and whose max hit points are above 0; else the failure sound.
         EquipDesc const* const battery = FindPlayerNonMissionEquip(g_ShieldBatteryArchID);
         if (battery != nullptr)
         {
@@ -1783,7 +1786,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_TOGGLE_WEAPON9:
     case USER_TOGGLE_WEAPON10:
     {
-        // Toggle launcher 0..9 of Weapons (no m_WeaponTopRow offset) and restart RefreshTimer.
+        // Toggle launcher 0..9 of m_Weapons (no m_WeaponTopRow offset) and restart
+        // m_RefreshTimer.
         unsigned const row = msgID - USER_TOGGLE_WEAPON1;
         if (m_Weapons.size() > row)
         {
@@ -1804,7 +1808,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_FIRE_WEAPON9:
     case USER_FIRE_WEAPON10:
     {
-        // Fire launcher 0..9 of Weapons alone at the aim point.
+        // Fire launcher 0..9 of m_Weapons alone at the aim point.
         unsigned const row = msgID - USER_FIRE_WEAPON1;
         if (m_Weapons.size() <= row)
             return true;
@@ -1824,7 +1828,7 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 
     case USER_FIRE_WEAPON_GROUP1:
     {
-        // Fire weapon group 0 -- FireWeaponGroup(0) inlined.
+        // Fire weapon group 0 -- the steps of FireWeaponGroup(0).
         IObjRW* const shooter = GetPlayerObjRW();
         if (shooter == nullptr)
         {
@@ -1903,9 +1907,9 @@ bool CHUD_Status::OnEvent(unsigned msgID)
     case USER_LAUNCH_MINES:
     case USER_LAUNCH_COUNTERMEASURES:
     {
-        // Drop from every mine dropper (0xbd) or every countermeasure dropper (0xbe) of the
-        // player's CEqObj -- the ids into a 24-slot frame buffer (no bound test, as retail),
-        // then IObjAffect slot 13 with no target position.
+        // Drop from every mine dropper (USER_LAUNCH_MINES) or every countermeasure dropper
+        // (USER_LAUNCH_COUNTERMEASURES) of the player's CEqObj -- the ids into a 24-slot
+        // buffer, then FireWeapons with no target position.
         IObjRW* const dropper = GetPlayerObjRW();
         if (dropper == nullptr)
         {
@@ -1929,8 +1933,8 @@ bool CHUD_Status::OnEvent(unsigned msgID)
         }
         unsigned short ids[24];
         int count = 0;
-        // Retail (0x004dbcfe / 0x004dbda0) stores with no bound into its 24-slot frame buffer;
-        // the port stops at 24.
+        // The original stores with no bound into its 24-slot buffer; here collection stops at
+        // 24.
         while (equip != nullptr && count < 24)
         {
             ids[count] = equip->GetID();
@@ -1958,6 +1962,5 @@ bool CHUD_Status::OnEvent(unsigned msgID)
 // Variables local to this file.
 namespace
 {
-    // Create FUN_004de840.
     CHudfactory<CHUD_Status> g_HUDStatusFactory("Status");
 } // namespace

@@ -1,5 +1,5 @@
-// The HUD button: WinButton (spinning mesh with a projected-rectangle hit test) and the
-// HUD_Button element built on it, with its factory.
+// The HUD button: CWinButton (spinning mesh with a projected-rectangle hit test) and the
+// CHUD_Button element built on it, with its factory.
 //
 // The classes are declared in HUDButton.h.
 //
@@ -28,8 +28,7 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_00421050 + FUN_00421070 on the holder: IEngine::SetInstanceMatrix(+0x04, Transform)
-    // then UpdateInstance(+0x04, 0, 0).
+    // IEngine::SetInstanceMatrix on the holder's instance, then the holder's update.
     void HolderSetMatrixAndUpdate(CClientMeshHolder* holder, Transform const* transform)
     {
         DALib::g_Engine->SetInstanceMatrix(holder->EngineInstance, transform);
@@ -38,12 +37,12 @@ namespace
 } // namespace
 
 // ============================================================================================
-// WinButton
+// CWinButton
 // ============================================================================================
 
 CWinButton::CWinButton()
 {
-    // Inlined in FUN_004c8d40; the rest pose starts at identity (FUN_004b5150).
+    // The rest pose starts at identity.
     TransformSetIdentity(m_RestPose);
     m_Hover = 0;
     m_SpinAngle = 0.0f;
@@ -113,9 +112,10 @@ void CWinButton::SetPosition(Vector const* newPosition)
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 }
 
+// Retail: 0x004c92e0
 void CWinButton::SetOrientation(Matrix const* newOrientation)
 {
-    // LAB_004c92e0: the orientation, then the live orientation and position into the rest pose.
+    // The orientation, then the live orientation and position into the rest pose.
     Placement.rotation = *newOrientation;
     m_RestPose.rotation = Placement.rotation;
     m_RestPose.translation = Placement.translation;
@@ -176,7 +176,7 @@ void CWinButton::Update()
     Vector angles;
     angles = {0.0f, m_SpinAngle, 0.0f};
     Matrix const spin = RotateMatrix(angles);
-    // DAT_0067dd10 (g_Win3DObjectMath, shared with FUN_0059efa0), FUN_005b73e0 when null.
+    // g_Win3DObjectMath, acquired while still null.
     if (g_Win3DObjectMath == nullptr)
         g_Win3DObjectMath = Acquire3DMathEngine();
     Transform live;
@@ -187,7 +187,7 @@ void CWinButton::Update()
     Placement.translation = live.translation;
     HolderSetMatrixAndUpdate(&m_MeshHolder, &Placement);
 
-    // The Win3D child walk (FUN_005a17b0 inlined).
+    // The CWin3D child walk.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -200,9 +200,10 @@ void CWinButton::Update()
     }
 }
 
+// Retail: 0x0059f510
 void CWinButton::Draw()
 {
-    // FUN_0059f510: "[INTERFACE]" (option 6) and "NEURONET" (option 9) must both be on.
+    // GAME_OPT_INTERFACE_GROUP and GAME_OPT_NEURONET must both be on.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
@@ -211,7 +212,7 @@ void CWinButton::Draw()
     if (HasFlag(WIN3D_VISIBLE))
     {
         m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
-        // With bit 0 of +0xa4 the tinted pass (FUN_00434630).
+        // With bit 0 of m_DrawFlags the tinted pass.
         if ((m_DrawFlags & 1) != 0)
         {
             SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), m_MeshHolder.EngineInstance, 1,
@@ -237,17 +238,16 @@ void CWinButton::MouseLeave(Vector const* ray)
 }
 
 // ============================================================================================
-// HUD_Button
+// CHUD_Button
 // ============================================================================================
 
 CHUD_Button::CHUD_Button(INIReader& reader)
 {
-    // FUN_004c8d40 after the WinButton part: the HUDItem part at +0xf4 (inlined), the action
-    // string at +0x12c emptied, both vptrs, HUDItem's name "Button" (FUN_00420750), the position
-    // (0, 0, -5) straight into +0x60, +0x150 = 0, then the ini keys.
+    // After the CWinButton part: the action string emptied, CHUDItem's name "Button", the
+    // position (0, 0, -5) straight into Placement, m_CommandID = 0, then the ini keys.
     m_Action.Length = 0;
     m_Action.Data[0] = '\0';
-    CHUDItem::m_Name = "Button";   // HUDItem's TString, not Win3D's +0x18 name
+    CHUDItem::m_Name = "Button";   // CHUDItem's name, not CWin3D's
     Placement.translation = {0.0f, 0.0f, -5.0f};
     m_CommandID = 0;
 
@@ -292,36 +292,41 @@ CHUD_Button::CHUD_Button(INIReader& reader)
     }
 }
 
+// Retail: 0x004c94b0
 CHUD_Button::~CHUD_Button()
 {
-    // FUN_004c94b0: WinObject::Destroy inlined (release a bound instance, clear bits 0 and 1,
-    // slot 10 on every child, FUN_0059dc00); then ~HUDItem, the holder's destructor and ~Win3D
-    // run as the bases unwind.
+    // CWinObject::Destroy (release a bound instance, clear the two low flag bits, tear down
+    // every child); then ~CHUDItem, the holder's destructor and ~CWin3D run as the bases
+    // unwind.
     CWinObject::Destroy();
 }
 
+// Retail: 0x004c93d0
 void CHUD_Button::Update()
 {
-    // LAB_004c93d0: visible only with DAT_00673560 set and options 6 and 0xa on.
+    // Visible only while IsCockpitResourceStringLoading() holds and GAME_OPT_INTERFACE_GROUP
+    // and GAME_OPT_HUD are on.
     bool const visible = IsCockpitResourceStringLoading() &&
                           GetGameOption(GAME_OPT_INTERFACE_GROUP) != 0 &&
                           GetGameOption(GAME_OPT_HUD) != 0;
     Flags = (unsigned char)((Flags & ~WIN3D_VISIBLE) | (visible ? WIN3D_VISIBLE : 0));
     if (m_Hover != 0)
-        CHUDItem::ShowToolTip(); // FUN_004c81d0 on +0xf4
-    CWinButton::Update();        // tail call FUN_0059f360
+        CHUDItem::ShowToolTip();
+    CWinButton::Update();
 }
 
+// Retail: 0x004c93b0
 void CHUD_Button::Draw()
 {
-    // LAB_004c93b0: depth test off, then a tail call of FUN_0059f510.
+    // Depth test off, then CWinButton::Draw.
     Win3DDisable(WIN3D_DEPTH_TEST);
     CWinButton::Draw();
 }
 
+// Retail: 0x004c9430
 bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_004c9430: a click (-1, 2) posts the command record through FUN_0054bcb0.
+    // A press of WIN3D_MOUSE_LEFT posts the command record.
     if (event->Button != WIN3D_MOUSE_LEFT)
         return false;
     if (event->Action != WIN3D_MOUSE_PRESS)
@@ -335,9 +340,9 @@ bool CHUD_Button::MouseEvent(Win3DMouseEvent const* event)
     return SpaceSendCommand(&command);
 }
 
+// Retail: 0x004c8d40
 CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
 {
-    // FUN_004c8d40: operator new(0x154), WinObject's ctor FUN_004c9060, the rest inlined.
     CHUD_Button* const button = new CHUD_Button(reader);
     return button;
 }
@@ -345,6 +350,5 @@ CHUDItem* CHUD_ButtonFactory::Create(INIReader& reader)
 // Variables local to this file.
 namespace
 {
-    // DAT_006733b0 -- XC entry LAB_004c8320: FUN_004c8ca0(this, "Button"); atexit LAB_004c8340.
     CHUD_ButtonFactory g_HUDButtonFactory("Button");
 } // namespace

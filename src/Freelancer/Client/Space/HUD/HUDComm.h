@@ -1,35 +1,20 @@
-// The HUD comm window (HUD_Receiver): the talking head, caption and voice lines of incoming
+// The HUD comm window (CHUD_Receiver): the talking head, caption and voice lines of incoming
 // messages, and the comm inbox that IClient::SendComm fills.
 //
-// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp (FDUMP path .rdata 0x005d7220; its
-// EngineCharacter half is EngineCharacter.cpp) and Client\space\radio.h (the comm inbox, FDUMP
-// path .rdata 0x005decec).
+// Retail: freelancer.exe, Client\Space\HUD_Comm.cpp and Client\space\radio.h (the comm inbox).
 
 #pragma once
 
-// The one element is HUD_Receiver (RTTI .?AUHUD_Receiver@@ : Win3D @0, HUDItem @0x7c; retail
-// 0x5b8 bytes, the port's fewer). Its factory is the static HUDFACTORY<HUD_Receiver>
-// DAT_00673578 ("Receiver"; XC entry LAB_004cc850, ctor FUN_004cd270, atexit LAB_004cc870 ->
-// FUN_004cf010), vftable 0x005d74d0 whose Create FUN_004cd2e0 is operator new(0x5b8) +
-// FUN_004cd350 and the HUDItem face.
-//
-// vftables:
-//   Win3D face 0x005d764c (28 slots) -- overrides 0 FUN_004ce8d0 (scalar deleting dtor around
-//     FUN_004ce8f0), 11 FUN_004cd9d0 Update, 12 FUN_00406d10 (UpdateInactive is Update), 13
-//     FUN_004cd8a0 Draw; every other slot is Win3D's 0x005d5544 entry.
-//   HUDItem face 0x005d761c (11 slots) -- overrides 0 LAB_004cee70 (the this-adjusting thunk
-//     to FUN_004ce8d0) and 3 FUN_004cdf30 Init (both inbox counts zeroed, true).
-//
-// It owns two comm channels. Channel A (+0xb4) is the one with a window: the talking head
-// (EngineCharacter body, a HUD_genericcomm.3db corner frame, the static noise) and the caption
-// TextControl. Channel B (+0x284) only speaks. Slot A (+0x454) feeds channel A from the player's
-// inbox DAT_00673f48 (messages the player's ship sends or receives), slot B (+0x464) feeds
-// channel B from DAT_006735c0 (everything else).
+// The one element is CHUD_Receiver ([Receiver] section). It owns two comm channels. Channel A
+// (m_PlayerChannel) is the one with a window: the talking head (EngineCharacter body, a
+// HUD_genericcomm.3db corner frame, the static noise) and the caption text control. Channel B
+// (m_OtherChannel) only speaks. Slot A (m_PlayerSlot) feeds channel A from the player's inbox
+// g_CommInboxPlayer (messages the player's ship sends or receives), slot B (m_OtherSlot) feeds
+// channel B from g_CommInboxOther (everything else).
 //
 // Voice lines: CVoiceMsg is an Archetype::ISound (ISound.h); PlayLine hands it to
-// FUN_00428680 (PlayClientSoundArch). The talking head: Appearance (FUN_004cb250) resolves each
-// voice script through gf\CharacterInfo.cpp's script database (CharacterInfoDB.h, FUN_004356c0 /
-// FUN_00434e90, filled by FUN_004354e0 / FUN_004355e0) and plays it with IDeformable slot 7.
+// PlayClientSoundArch. The talking head: Appearance resolves each voice script through the
+// character info script database (CharacterInfoDB.h) and plays it with IDeformable::Play.
 
 #include "Common/Graphics/MeshHolder.h"
 #include "Common/Costume.h"
@@ -58,39 +43,37 @@ struct ISoundSource;
 // Radio inbox (radio.h)
 // ============================================================================================
 
-// One comm message (0x98 bytes). Field names follow what reads them (pub::SpaceObj::SendComm's
-// caption_ids / permutation_ids are +0x40 / +0x88).
+// One comm message. Field names follow what reads them.
 struct CommMessage
 {
-    // FUN_004cdc30 -- the four costume parts and the accessory count 0, TextCount 1, +0x88 and
-    // +0x90 zero; nothing else is written (FUN_004cdc10 is the costume-only half). The port
-    // zeroes the rest too: retail leaves it as whatever the stack or .bss held.
+    // The four costume parts and the accessory count 0, TextCount 1, PermutationIDs and Linger
+    // zero. The original leaves the rest unset; here it is zeroed too.
     CommMessage();
 
-    unsigned Sender;          // +0x00 object id
-    unsigned Receiver;        // +0x04 object id
+    unsigned Sender;          // object id
+    unsigned Receiver;        // object id
     Costume SenderCostume;
     unsigned VoiceID;
-    unsigned CaptionIDs;      // +0x40 -- the name line of the caption (Appearance's NameIds)
-    unsigned TextIDs[16];     // +0x44 -- voice message ids, played in permutation order
+    unsigned CaptionIDs;      // the name line of the caption (Appearance's inNameIDs)
+    unsigned TextIDs[16];     // voice message ids, played in permutation order
     int TextCount;
-    unsigned PermutationIDs;  // +0x88 -- ids of a "2, 0, 1" order string; 0 = in order
-    float Attenuation;        // +0x8c dB, set by Dispatch from the distance
-    float Linger;             // +0x90 seconds the channel stays busy after the last line
-    CommResult Result;        // +0x94 -- what CommComplete reports
+    unsigned PermutationIDs;  // ids of a "2, 0, 1" order string; 0 = in order
+    float Attenuation;        // dB, set by Dispatch from the distance
+    float Linger;             // seconds the channel stays busy after the last line
+    CommResult Result;        // what CommComplete reports
 
-    // FUN_004ce810 (on To) -- the record copy every queue move uses: the costume's accessory ids only
-    // up to its count (FUN_0053c250's rule), every other field whole.
+    // The record copy every queue move uses: the costume's accessory ids only up to its count
+    // (Costume::CopyFrom), every other field whole.
     void CopyFrom(CommMessage const* from);
 };
 
-// A fixed 16-record queue (0x984 bytes).
+// A fixed 16-record queue.
 struct CommInbox
 {
-    // LAB_004c9820 / LAB_004c9860 -- FUN_004cdc30 on every record, Count = 0.
+    // Every record default-constructed, Count = 0.
     CommInbox();
 
-    // FUN_004cde50 -- false when empty, else Out = the head (FUN_004ce810's copy, inlined).
+    // False when empty, else out = the head (CommMessage::CopyFrom).
     bool Peek(CommMessage* out) const;
     // False when empty, else Out = the head, every other
     // record moved down one and Count - 1.
@@ -100,85 +83,81 @@ struct CommInbox
     CommMessage Records[16];
 };
 
-// DAT_00673f48 -- the player's inbox; DAT_006735c0 -- everyone else's.
+// The player's inbox; everyone else's.
 extern CommInbox g_CommInboxPlayer;
 extern CommInbox g_CommInboxOther;
 
-// LAB_0053bfb0 -- IClient::SendServerSendComm (slot 68): the server's SendComm. PlayerId (the client id) and bUnused (the trailing byte argument) are not
-// read. SenderCostume is the costume IClient passes by value (13 of the 23 dwords). TextIds /
-// TextCount are copied, the rest go straight into the record. The record is queued in the
-// player's inbox when the player's ship (FUN_0054baf0, slot 8) is the sender or the receiver,
-// else in the other inbox; a full inbox FDUMPs radio.h line 0x7c.
+// IClient::SendServerSendComm: the server's SendComm. playerID (the client id) and unused (the
+// trailing byte argument) are not read. senderCostume is the costume IClient passes by value.
+// textIDs / textCount are copied, the rest go straight into the record. The record is queued
+// in the player's inbox when the player's ship is the sender or the receiver, else in the
+// other inbox; a full inbox logs an FDUMP warning.
 void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsigned voiceID,
                     Costume const& senderCostume, unsigned captionIDs, unsigned const* textIDs,
                     int textCount, unsigned permutationIDs, float linger, bool unused);
 
 // ============================================================================================
-// Spaceflight ducking shared by both channels (DAT_006735a4..DAT_006735b0).
+// Spaceflight ducking shared by both channels.
 // ============================================================================================
 struct CommDuck
 {
     float TargetDB;
-    float CurrentDB;      // +0x04 DAT_006735a8 -- channel B's +0x1c follows it every frame
-    float FadeRemaining;  // +0x08 DAT_006735ac, -1 = no fade (ClientSoundFadeDB)
+    float CurrentDB;      // channel B's m_DuckDB follows it every frame
+    float FadeRemaining;  // -1 = no fade (ClientSoundFadeDB)
     int RefCount;
 
-    // FUN_004ca670 -- --RefCount; at zero the fade back to 0 dB over
-    // DAT_006108f8 (SoundCFG.ini ducking_comm_up_time, 0.25 s) starts. Every caller runs
-    // PopClientSoundDucking first.
+    // --RefCount; at zero the fade back to 0 dB over SoundCFG.ini's ducking_comm_up_time
+    // (0.25 s) starts. Every caller runs PopClientSoundDucking first.
     void Release();
 };
 
 extern CommDuck g_CommDuck;
 
 // ============================================================================================
-// The channel (0x1d0 bytes): a voice part (+0x00..+0x37), a window (+0x38..+0x16f), the rest.
+// The channel: a voice part (CommVoice), a window (CommWindow), the talking head and caption.
 // ============================================================================================
 
-// One queued voice line (0x10 bytes).
+// One queued voice line.
 struct CommLine
 {
     unsigned MsgID;
     CVoiceMsg* Msg;
-    unsigned char Acquired; // +0x08 -- Msg slot 4 (Release) is owed; Play never sets it
+    unsigned char Acquired; // Msg->Release() is owed; Play never sets it
     ISoundSource* Source;
 };
 
 class CommVoice
 {
 public:
-    // The first half of FUN_004ca690: the watcher built and set(0), the line vector, then
-    // FUN_004ca910.
+    // The watcher built and cleared, the line vector, then ResetState.
     CommVoice();
-    // FUN_004ca800 (the unwind form; HUD_Receiver's dtor inlines the same steps): the static
-    // stopped and released, every line's source stopped and released (FUN_00489dc0), the
-    // ducking dropped, FUN_004ca910, the vector freed, the watcher cleared.
+    // The static stopped and released, every line's source stopped and released, the ducking
+    // dropped, ResetState, the vector freed, the watcher cleared.
     ~CommVoice();
 
-    // The watcher cleared (set_pointer(0) when set), +0x0c..+0x1c zero,
-    // +0x08 = 1, +0x20 = 1.
+    // The watcher cleared (when set), m_Static through m_DuckDB zero, m_WatchSpeaker = 1,
+    // m_Positional = 1.
     void ResetState();
-    // Per line: Msg slot 4 when acquired == 1, the source stopped and
+    // Per line: Msg->Release() when Acquired == 1, the source stopped and
     // released; then the vector emptied.
     void StopLines();
-    // The static stopped and released, StopLines, the ducking dropped, then
-    // ResetState's body inline (with the watcher's set_pointer(0) first).
+    // The static stopped and released, StopLines, the ducking dropped, then ResetState.
     void StopVoice();
-    // The static-source release every stop path inlines: Stop, Release, null.
+    // The static-source release every stop path runs: Stop, Release, null.
     void StopStatic();
-    // The ducking-drop every stop path inlines.
+    // The ducking drop every stop path runs.
     void DropDucking();
 
-    // Queue Msg's lines (in the permutation order read
-    // from +0x88's resource string) and start the first. bStaticSound adds "comm_static_1",
-    // bDuck ducks the mix, m_Positional pans by the speaker's position. Out* get the sender,
-    // the receiver and the last queued message id when anything was queued.
+    // Queue msg's lines (in the permutation order read from PermutationIDs' resource string)
+    // and start the first. staticSound adds "comm_static_1", duck ducks the mix, positionalArg
+    // pans by the speaker's position. The out parameters get the sender, the receiver and the
+    // last queued message id when anything was queued.
     void Play(CommMessage const* msg, bool staticSound, bool duck, bool positionalArg,
               unsigned* outSender, unsigned* outReceiver, unsigned* outLastMsgID);
-    // FUN_004cbfc0 -- start Line (FUN_00428680 with the channel's play key); on failure the 3 s
-    // timer runs instead. Returns true.
+    // Start line (PlayClientSoundArch with the channel's play key); on failure the 3 s timer
+    // runs instead. Returns true.
     bool PlayLine(CommLine* line);
-    // FUN_004cc060 (`this` is not read) -- the pan of a listener-space
+    // The pan of a listener-space
     // offset: 0 when the speaker is more than ~10 degrees above/below or within 0.1 of the
     // listener, else F * 100 * -sin(a) / max(cos(a), F * 0.01) with a = atan2(-x, |y|) * R / 180,
     // F / R being SoundCFG.ini's spaceflight_dialogue_pan_factor / _range (20 / 90).
@@ -195,23 +174,22 @@ private:
     // The receiver drives its two channels.
     friend class CHUD_Receiver;
 
-    BaseWatcher m_Speaker;          // +0x00 -- the sender's CSimple::m_SelfWatchable
-    unsigned char m_WatchSpeaker;  // +0x08 -- 1: busy only while Speaker lives
-    ISoundSource* m_Static;         // +0x0c -- "comm_static_1"
+    BaseWatcher m_Speaker;          // the sender's CSimple self-watchable
+    unsigned char m_WatchSpeaker;  // 1: busy only while m_Speaker lives
+    ISoundSource* m_Static;         // "comm_static_1"
 
 protected:
-    float m_Timer;                  // +0x10 -- 3 s stand-in when a line fails to start
+    float m_Timer;                  // 3 s stand-in when a line fails to start
 
 private:
     unsigned char m_Ducking;
-    unsigned char m_KeyBit2;       // +0x15 -- bit 2 of the play key's flags; only Play writes it (0)
-    float m_Attenuation;            // +0x18 -- the message's +0x8c
-    float m_DuckDB;                 // +0x1c -- channel B: g_CommDuck.CurrentDB every frame
+    unsigned char m_KeyBit2;       // bit 2 of the play key's flags; only Play writes it (0)
+    float m_Attenuation;            // the message's Attenuation
+    float m_DuckDB;                 // channel B: g_CommDuck.CurrentDB every frame
     unsigned char m_Positional;
 
 protected:
-    // +0x24 retail VC6 vector<CommLine> (allocator byte, first, last, end) and +0x34 the
-    // iterator of the line playing; the port keeps a std::vector and an index.
+    // The queued lines and the index of the line playing.
     std::vector<CommLine> m_Lines;
     size_t m_Cursor;
 
@@ -223,10 +201,9 @@ private:
 class CommWindow
 {
 public:
-    // The window half of FUN_004ca690.
     CommWindow();
-    // FUN_004cab70 -- FUN_0059eee0 on the corner holder when it has an instance, then its
-    // destructor FUN_0059ef20 (the same release again).
+    // The corner holder released when it has an instance, then its destructor (the same
+    // release again).
     ~CommWindow();
 
     // Corner / btn_pos / win_pos / win_size / fly_time / static; false for any
@@ -238,20 +215,19 @@ public:
     // Ambient white, then the corner mesh drawn at each of the four transforms.
     void DrawCorners();
 
-    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     unsigned char Open;
-    int Rect[4];                  // +0x04 -- screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
-    // The original has 0x10 bytes here (+0x14..+0x23) that nothing writes or reads.
-    Vector WinPos;               // +0x24 "win_pos" (ctor 0.3, 0.3, -1)
-    Vector BtnPos;               // +0x30 "btn_pos" (ctor 0, 0, -2)
-    float WinSizeX;               // +0x3c "win_size" (ctor 0.2)
-    float WinSizeY;               // +0x40 (ctor 0.2)
-    float OpenFraction;           // +0x44 -- 1 open, 0 closed; nothing animates it
-    float FlyTime;                // +0x48 "fly_time" (ctor 0.5); read by nothing
+    int Rect[4];                  // screen rect of corners 0 and 3 (ctor 0, 0, 1, 1)
+    // The original has 0x10 bytes here that nothing writes or reads.
+    Vector WinPos;               // "win_pos" (ctor 0.3, 0.3, -1)
+    Vector BtnPos;               // "btn_pos" (ctor 0, 0, -2)
+    float WinSizeX;               // "win_size" (ctor 0.2)
+    float WinSizeY;               // (ctor 0.2)
+    float OpenFraction;           // 1 open, 0 closed; nothing animates it
+    float FlyTime;                // "fly_time" (ctor 0.5); read by nothing
     unsigned char OpenRequest;
     unsigned char CloseRequest;
-    unsigned char StaticFlag;        // +0x4e "static" (ctor 1)
-    CClientMeshHolder Corner;     // +0x50 "corner" mesh
+    unsigned char StaticFlag;        // "static" (ctor 1)
+    CClientMeshHolder Corner;     // "corner" mesh
     Transform CornerXform[4];
 
 private:
@@ -262,21 +238,19 @@ private:
 class CommChannel : public CommVoice
 {
 public:
-    // FUN_004ca690.
     CommChannel();
-    // FUN_004ca940 (the unwind form; HUD_Receiver's dtor inlines it): Reset's body, then the
-    // window's and the voice's destructors.
+    // Reset's body, then the window's and the voice's destructors.
     ~CommChannel();
 
-    // m_CommText's tree deleted, StopVoice's body, body = 0 and +0x174 / +0x1c0..
-    // +0x1cc zeroed. The window stays as it is.
+    // m_CommText's tree deleted, StopVoice's body, m_Body = null and m_NoPortrait, m_WasBusy
+    // and the CommComplete ids zeroed. The window stays as it is.
     void Reset();
     // Reset without deleting the window state, then
-    // Play(Msg, 0, 0, m_Positional) and the message's linger.
+    // Play(msg, false, false, positionalArg) and the message's linger.
     void PlayNoPortrait(CommMessage const* msg, bool positionalArg);
-    // Open the window on Speaker: the talking head from
-    // SpeakerCostume (perf option slot 5 above 0), the caption text control under Parent with
-    // the pilot name / group name / object name and NameIds.
+    // Open the window on the speaker: the talking head from speakerCostume
+    // (PERF_SLOT_DYNAMIC_COMM_HEAD above 0), the caption text control under parent with the
+    // pilot name / group name / object name and inNameIDs.
     void Appearance(CObject* speakerObject, CObject* receiverUnused, Costume speakerCostume,
                     unsigned inNameIDs, CVoiceProfile* profile, CWin3D* parent);
     // Advance the lines; true while the channel is idle (the
@@ -289,7 +263,7 @@ public:
     void WindowTick(float dt, CGameCamera* cam);
     // Close the window, CommComplete CANCELLED in single player, StopVoice.
     void Cancel();
-    // The window close every path inlines: requests, body = 0 and the caption hidden.
+    // The window close every path runs: requests, m_Body = null and the caption hidden.
     void CloseWindow();
     // The chrome rectangle around winPos (line list, additive).
     void DrawFrame();
@@ -305,14 +279,14 @@ private:
     CommWindow m_Window;
     EngineCharacterBody* m_Body;
     unsigned char m_NoPortrait;
-    Matrix m_SpeakerRotate;            // +0x178 "speaker_rotate"
-    Vector m_MaleOffset;               // +0x19c "male_speaker_offset"
-    Vector m_FemaleOffset;             // +0x1a8 "female_speaker_offset"
+    Matrix m_SpeakerRotate;            // "speaker_rotate"
+    Vector m_MaleOffset;               // "male_speaker_offset"
+    Vector m_FemaleOffset;             // "female_speaker_offset"
     unsigned m_NameIDs;
     float m_Linger;
-    CNNTextControl* m_CommText;          // +0x1bc "m_CommText"
+    CNNTextControl* m_CommText;          // "CommText"
     int m_WasBusy;
-    unsigned m_CompleteSender;          // +0x1c4 -- CommComplete's three ids
+    unsigned m_CompleteSender;          // CommComplete's three ids
     unsigned m_CompleteReceiver;
     unsigned m_CompleteMsgID;
 
@@ -320,49 +294,44 @@ private:
     CommChannel& operator=(CommChannel const&) = delete;
 };
 
-// One inbox feeding one channel (0x10 bytes).
+// One inbox feeding one channel.
 struct CommSlot
 {
     CommInbox* Inbox;
     CommChannel* Channel;
-    int Priority;                 // +0x08 -- of the message playing
+    int Priority;                 // of the message playing
     unsigned char Active;
-    unsigned char Deferred;      // +0x0d -- a conflicting message is waiting
+    unsigned char Deferred;      // a conflicting message is waiting
 };
 
 // The [HUD] static_txm noise over Rect, blended by static_blend.
 void CommDrawStatic(int const* rect);
 
 // ============================================================================================
-// HUD_Receiver
+// CHUD_Receiver
 // ============================================================================================
 class CHUD_Receiver : public CWin3D, public CHUDItem  // retail: HUD_Receiver
 {
 public:
-    // FUN_004cd350.
     explicit CHUD_Receiver(INIReader& reader);
-    // FUN_004ce8f0 (scalar deleting FUN_004ce8d0; HUDItem thunk LAB_004cee70).
     ~CHUD_Receiver() override;
 
-    // Win3D slot 11 FUN_004cd9d0.
     void Update() override;
-    // Win3D slot 12 FUN_00406d10 -- a tail call of Update.
+    // Calls Update.
     void UpdateInactive() override;
-    // Win3D slot 13 FUN_004cd8a0.
     void Draw() override;
-    // HUDItem slot 3 FUN_004cdf30 -- both inbox counts zeroed; true.
+    // Both inbox counts zeroed; true.
     bool Init() override;
 
-    // Start Msg on Slot's channel.
+    // Start msg on slot's channel.
     void Dispatch(CommSlot* slot, CommMessage* msg);
-    // FUN_004ce4c0 -- the per-frame slot logic; channel A's copy is inlined into Update with
-    // FUN_004cdf40 called instead of inlined.
+    // The per-frame slot logic.
     void UpdateSlot(CommSlot* slot, float dt);
-    // FUN_004cdf40 (`this` is not read) -- the highest voice-message priority of Msg's lines,
-    // -100 without one (or without the voice).
+    // The highest voice-message priority of msg's lines, -100 without one (or without the
+    // voice).
     static int MaxVoicePriority(CommMessage const* msg);
-    // FUN_004cdfc0 (`this` is not read) -- in single player,
-    // CommComplete(sender, receiver, last text id, Msg->Result).
+    // In single player,
+    // CommComplete(sender, receiver, last text id, msg->Result).
     static void CommCancelled(CommMessage const* msg);
 
     CommChannel const& GetPlayerChannel() const { return m_PlayerChannel; }
@@ -375,11 +344,11 @@ private:
     CommChannel m_OtherChannel;
     CommSlot m_PlayerSlot;
     CommSlot m_OtherSlot;
-    TextureRef m_Backdrop;             // +0x474 "backdrop"
-    Matrix m_SpeakerRotate;            // +0x47c "speaker_rotate"
+    TextureRef m_Backdrop;             // "backdrop"
+    Matrix m_SpeakerRotate;            // "speaker_rotate"
     Vector m_MaleOffset;
     Vector m_FemaleOffset;
-    CGameCamera m_Camera;               // +0x4b8 -- "video_fovx", near 1.4 / far 50
+    CGameCamera m_Camera;               // "video_fovx", near 1.4 / far 50
     CEngineLight* m_Light;
     CWin3D* m_LowEndCommButton;
 
@@ -388,19 +357,17 @@ private:
     CHUD_Receiver& operator=(CHUD_Receiver const&) = delete;
 };
 
-// The live HUD_Receiver, or null (set by its ctor, cleared by its dtor).
+// The live CHUD_Receiver, or null (set by its constructor, cleared by its destructor).
 void SetHUDCommInstance(CHUD_Receiver* instance);
 
-// FUN_004cc880 -- with a live HUD_Receiver: true when the CSimple channel B watches, else the
-// one channel A watches, has id ObjectId. Callers include HUD_ContactList and
-// HUD_Targetable_Objects (FUN_004ebf70).
+// With a live CHUD_Receiver: true when the CSimple channel B watches, else the one channel A
+// watches, has id objectID. Callers include CHUD_ContactList and CHUDTargetableObjects.
 bool HUDCommIsWatchedObjectID(unsigned objectID);
-// FUN_004cc8d0 -- channel A's window is open and the letterbox is down.
+// Channel A's window is open and the letterbox is down.
 bool HUDCommIsWindowOpen();
-// With a live HUD_Receiver, build (or find) the body of Costume in the
+// With a live CHUD_Receiver, build (or find) the body of the costume in the
 // EngineCharacter cache; an FDUMP warning when it cannot be built.
 void HUDCommPreloadCostume(Costume const* speakerCostume);
 
-// FUN_004a2c50 (retail NavMap.cpp) -- a registered Win3D named "NeuroNetNavMap" exists. Its one
-// traced caller is HUD_Receiver::Draw.
+// A registered CWin3D named "NeuroNetNavMap" exists. Its one caller is CHUD_Receiver::Draw.
 bool IsNNNavMapOpen();
