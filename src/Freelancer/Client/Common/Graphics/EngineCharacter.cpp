@@ -28,8 +28,7 @@ namespace
 {
     char const g_EngineCharacterH[] = "cmn\\EngineCharacter.h";
 
-    // std::string::CStr() of a VC6 string reads its +4 pointer and falls back to the shared
-    // empty string when it is null.
+    // The text of a string; empty when it holds none.
     char const* CStrOrEmpty(std::string const& text)
     {
         return text.c_str();
@@ -145,11 +144,9 @@ void EngineCharacterBodyDesc::AddPart(int typeID, char const* path)
     m_Count = slot + 1;
     if (typeID == 0 && slot != 0)
     {
-        // FUN_004ca2f0's body, inlined in retail.
         ShiftPartsUp();
         slot = 0;
     }
-    // FUN_004ca220's body, inlined in retail.
     SetPart(slot, typeID, path);
 }
 
@@ -169,9 +166,10 @@ void EngineCharacterBodyDesc::SetPart(int index, int typeID, char const* path)
     record.TypeID = typeID;
 }
 
+// Retail: 0x004ca2f0
 void EngineCharacterBodyDesc::ShiftPartsUp()
 {
-    // FUN_004ca2f0: from slot 7 down to slot 1, each takes slot - 1.
+    // From slot 7 down to slot 1, each takes slot - 1.
     for (int index = 7; index >= 1; --index)
     {
         EngineCharacterPartPath& to = m_Part[index];
@@ -234,7 +232,7 @@ EngineCharacterAccessoryLink::EngineCharacterAccessoryLink()
 
 EngineCharacterAccessoryLink::~EngineCharacterAccessoryLink()
 {
-    // FUN_004de730 / FUN_004ca610: free the buffer, zero the three pointers.
+    // Free the buffer, zero the three pointers.
     delete[] MaterialPaths.Begin;
     MaterialPaths.Begin = nullptr;
     MaterialPaths.End = nullptr;
@@ -277,11 +275,11 @@ InstanceIndex EngineCharacterAccessoryLink::Connect(long bone)
 
 EngineCharacterBody::EngineCharacterBody()
 {
-    // The holders are built by their member initialisers (FUN_00420d40: instance -1, both
-    // material slots null). The names are emptied twice, as in retail.
+    // The holders are built by their member initialisers (instance -1, both material slots
+    // null). The names are emptied twice, as in the original.
     for (int index = 0; index < 4; ++index)
         EmptyName(m_AnimNames[index]);
-    // FUN_004215b0 on +0x268, then +0x28c..+0x294 zeroed.
+    // Identity rotation, zero position.
     TransformSetIdentity(m_RootTransform);
     m_Deformable = nullptr;
     for (int index = 0; index < 4; ++index)
@@ -336,9 +334,10 @@ long EngineCharacterBody::GetRootBone() const
     return bone;
 }
 
+// Retail: 0x004cba10
 Transform* EngineCharacterBody::GetRootTransform(Transform* out) const
 {
-    // FUN_004cba10. The bone lookup is inlined (the same body as FUN_004ca480).
+    // GetRootBone's body, inlined.
     int bone = -1;
     if (m_Deformable != nullptr)
         DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
@@ -358,7 +357,7 @@ void EngineCharacterBody::Advance(float dt)
     DALib::g_Deform->GetFirstBone(m_Deformable, &bone);
     DALib::g_Anim->MixerWalk((unsigned long)bone, scaled);
 
-    // The bone read again (the same test as FUN_004ca480), then UpdateInstance with the scaled
+    // The bone read again (the same test as GetRootBone), then UpdateInstance with the scaled
     // time as its third argument.
     int root = -1;
     if (m_Deformable != nullptr)
@@ -378,21 +377,21 @@ void EngineCharacterBody::Advance(float dt)
     }
 }
 
+// UIWin.cpp's own copy of the body build FindOrCreate inlines.
+// Retail: 0x0059b220
 bool EngineCharacterBody::Build(Costume const& key)
 {
-    // FUN_0059b220 (thiscall on UIWinDeform +0x8c, RET 4) -- UIWin.cpp's own copy of the body
-    // build FindOrCreate (FUN_004c9a80) inlines.
     Reset();
 
-    // The part description (FUN_0059b6b0 per bodypart, in FUN_004c9f00's order) and the
-    // deformable (FUN_004ca3c0's body).
+    // The part description (per bodypart, in the EngineCharacterBodyDesc constructor's order)
+    // and the deformable (CreateDeformable's body).
     {
         EngineCharacterBodyDesc desc(key);
         m_Deformable = desc.CreateDeformable();
     }
 
     // The accessories, as FindOrCreate's loop (the same off-by-one bound; the holder pointer
-    // advanced for every index); FUN_004c9e20's body is inlined here.
+    // advanced for every index).
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
     CMeshHolder* holder = &m_Accessories[0];
     for (int index = 0; index < (int)key.AccessoryCount; ++index, ++holder)
@@ -403,13 +402,13 @@ bool EngineCharacterBody::Build(Costume const& key)
         if (found == nullptr)
             continue;
 
-        EngineCharacterAccessoryLink link; // FUN_005a6900 + the three TString clears
+        EngineCharacterAccessoryLink link;
         link.Mesh = CStrOrEmpty(found->Mesh);
         link.CharacterHardpoint = CStrOrEmpty(found->CharacterHardpoint);
         link.AccessoryHardpoint = CStrOrEmpty(found->AccessoryHardpoint);
         holder->EngineInstance = link.Connect(GetRootBone());
 
-        // With a material library, the first one into the holder (FUN_00420f30).
+        // With a material library, the first one into the holder.
         if (found->Materials.empty())
             continue;
 
@@ -418,23 +417,25 @@ bool EngineCharacterBody::Build(Costume const& key)
         material.Clear();
         material.Value = StringAlloc(first, true);
         holder->SetMaterials(material.Value, nullptr);
-    } // Link destroyed (FUN_004de730)
+    }
 
     return m_Deformable != nullptr;
 }
 
+// Retail: 0x00560a80
 bool EngineCharacterBody::IsPlaybackIdle() const
 {
-    // FUN_00560a80. Retail does not test Deformable for null.
+    // As in the original, m_Deformable is not tested for null.
     int running = 0;
     DALib::g_Deform->GetListCount(m_Deformable, &running);
     return running == 0;
 }
 
+// Retail: 0x00560ab0
 bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float blendDuration, float speed,
                                          int flags)
 {
-    // FUN_00560ab0. FUN_004cba10's body first.
+    // GetRootTransform's body first.
     GetRootTransform(&m_RootTransform);
 
     if (name == nullptr || name[0] == '\0')
@@ -451,10 +452,10 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
         }
     }
 
-    // Retail (FUN_00560ab0, 00560b11..00560b36) goes on with slot -1 when all four are in use:
-    // the name is copied 0x84 bytes in front of m_AnimNames[0], over the heap memory before the
-    // body, and Play writes the id into the tail of the fourth name. The port starts nothing then
-    // and returns false, as for an empty name; the four running playbacks are left alone.
+    // The original goes on with slot -1 when all four are in use: the name is copied 0x84
+    // bytes in front of m_AnimNames[0], over the memory before the names, and Play writes the
+    // id into the tail of the fourth name. Here nothing is started and false is returned, as
+    // for an empty name; the four running playbacks are left alone.
     if (slot == -1)
         return false;
     m_AnimNames[slot] = name;
@@ -483,9 +484,10 @@ bool EngineCharacterBody::PlayAnimation(char const* name, unsigned time, float b
 
 EngineCharacterCache g_EngineCharacterCache;
 
+// Retail: 0x004c98c0
 EngineCharacterCache::EngineCharacterCache()
 {
-    // FUN_004c98c0: the sentinel node, size 0.
+    // The sentinel node, size 0.
 }
 
 // Retail: 0x004c9900
@@ -497,7 +499,7 @@ EngineCharacterCache::~EngineCharacterCache()
         EngineCharacterBody* const body = it->Body;
         if (body != nullptr)
         {
-            // FUN_004ca530 + free, inlined in retail.
+            // The body's destructor and the free, inlined in the original.
             delete body;
         }
         it->Body = nullptr;
@@ -537,7 +539,7 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
         body->m_Deformable = desc.CreateDeformable();
     }
 
-    // Retail bug, kept: the bound is `i > 4`, so a costume with five or more accessories
+    // As in the original, the bound is `index > 4`, so a costume with five or more accessories
     // reaches index 4 -- one holder past the four the body has, over m_AnimNames[0]. Shipped
     // costume tables never have that many.
     CostumeDescriptions const* const descs = GetCostumeDescriptions();
@@ -583,12 +585,12 @@ EngineCharacterBody* EngineCharacterCache::FindOrCreate(Costume const& key)
 
 void EngineCharacterCache::DeleteAll()
 {
-    // Inlined in HUD_Receiver's destructor.
+    // Inlined in CHUD_Receiver's destructor.
     std::list<EngineCharacterCacheNode>::iterator it = m_Nodes.begin();
     while (it != m_Nodes.end())
     {
         if (it->Body != nullptr)
-            delete it->Body; // FUN_004ceb30(1): FUN_004ca530 + free
+            delete it->Body;
         it->Body = nullptr;
         it = m_Nodes.erase(it);
     }

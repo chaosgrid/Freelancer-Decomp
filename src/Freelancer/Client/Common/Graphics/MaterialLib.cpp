@@ -3,8 +3,7 @@
 // reference count; and the material-batcher sink a room's opaque pass observes the batcher
 // through.
 //
-// Retail: freelancer.exe, Client\cmn\MaterialLib.cpp (0x0041a610..0x0041b150; static
-// initialisers LAB_0041a610 for the sink, LAB_0041a860 and LAB_0041a890 for the cache).
+// Retail: freelancer.exe, Client\cmn\MaterialLib.cpp.
 
 #include "MaterialLib.h"
 
@@ -13,7 +12,7 @@
 #include "DACOM/IIDs.h"
 #include "DALib/DALib.h"
 #include "GameFlow/RoomControl.h"
-#include "ReadFile/ReadFile.h"          // IFileSystem (the inline "FileSystem" instance in FUN_0041aa50)
+#include "ReadFile/ReadFile.h"
 #include "RendComp/RendComp.h"
 #include "Shading/Shading.h"
 
@@ -52,10 +51,8 @@ namespace Archetype
     // Types and helpers local to this file.
     namespace
     {
-        // DAT_006166ec. LAB_0041a860 (static initializer) runs InitializeCriticalSection at load
-        // and registers LAB_0041a880 (DeleteCriticalSection) through atexit (FUN_005b7e6c); a
-        // namespace-scope object with that ctor/dtor pair is the same lifetime. There is no
-        // lazy "initialised yet?" latch in retail -- every user just enters the lock.
+        // The cache lock: initialised at load, deleted at exit. There is no lazy "initialised
+        // yet?" latch -- every user just enters the lock.
         struct MaterialCacheLock
         {
             CRITICAL_SECTION Cs;
@@ -68,18 +65,15 @@ namespace Archetype
         };
         MaterialCacheLock g_MaterialCacheLock;
 
-        // DAT_006166d8: VC6 std::map<CRC, entry> -- the ENTRY lives in the tree node (value at
-        // node + 0xc, the pointer every caller holds), not in a separate allocation. LAB_0041a890
-        // builds it empty (FUN_0041b310) and registers LAB_0041a8c0, whose FUN_0041ba80 walk only
-        // frees nodes -- nothing is released through the libraries at exit. std::map with the
-        // entry by value has exactly those properties (node addresses are stable, so
-        // &It->second is the retail node + 0xc pointer).
+        // The cache, keyed by path CRC. The ENTRY lives in the tree node, not in a separate
+        // allocation, so the pointer every caller holds stays valid until the node is erased.
+        // At exit the nodes are only freed -- nothing is released through the libraries.
         std::map<unsigned long, CliMaterialEntry> g_MaterialCacheByCRC;
 
-        // FUN_0041a9a0 (cdecl Path, CliMaterialEntry** Out) -> bool inserted. Its one caller is
-        // FUN_0041ade0 (FUN_0041aa50 inlines the same body). FUN_0041b380 is the map's unique
-        // insert. Only when the key was ALREADY there does the existing entry gain a reference
-        // -- after the lock has been released, as retail does it.
+        // Returns whether the entry was inserted. Only when the key was ALREADY there does the
+        // existing entry gain a reference -- after the lock has been released, as in the
+        // original.
+        // Retail: 0x0041a9a0
         bool FindOrInsertMaterialEntry(char const* path, CliMaterialEntry** out)
         {
             EnterCriticalSection(&g_MaterialCacheLock.Cs);
@@ -97,17 +91,17 @@ namespace Archetype
             return result.second;
         }
 
-        // FUN_0041ad30 (thiscall on the entry, RET 8: file system, group arg) -- TextureLib load
-        // into Entry->TextureId (+0x04), with a texture-group override while the perf-option
-        // float slot 1 (FUN_005b3510 = GetPerfOptionSlot, DAT_0067ed14) is below 1.0.
-        // Retail tests none of TextureLib, Filesys or Entry.
+        // The texture library load into entry->TextureID, with a texture-group override while
+        // the PERF_SLOT_HIGH_DETAIL_TEXTURES option is below 1.0. None of
+        // DALib::g_TextureLib, filesys or entry is tested.
+        // Retail: 0x0041ad30
         bool LoadMaterialTextures(IFileSystem* filesys, CliMaterialEntry* entry, unsigned arg)
         {
             unsigned long savedGroup = 0;
             bool restoreGroup = false;
             int groupOverride = (int)arg;
 
-            // DAT_005c75dc = 1.0f; unordered takes the plain load.
+            // Unordered takes the plain load.
             if (GetPerfOptionSlot(PERF_SLOT_HIGH_DETAIL_TEXTURES) < 1.0f)
             {
                 // A zero group arg refuses the load outright.
@@ -160,15 +154,14 @@ namespace Archetype
         }
     } // namespace
 
-    // FUN_0041aa50(path, bForceApply, arg) — cdecl, returns cache entry*.
-    // Callers: this file's companion material walk, and the mesh holder load FUN_00420dd0
+    // Callers: this file's companion material walk, and the mesh holder load
     // (MeshHolder.cpp).
+    // Retail: 0x0041aa50
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg)
     {
         if (path == nullptr || path[0] == '\0')
             return nullptr;
 
-        // FUN_0041a9a0's body, inlined here in retail.
         CliMaterialEntry* entry = nullptr;
         bool const inserted = FindOrInsertMaterialEntry(path, &entry);
 
@@ -183,7 +176,7 @@ namespace Archetype
                 &desc, reinterpret_cast<void**>(&fsOut));
             if (openResult < 0)
             {
-                // Retail quirk: the error and NOTHING else -- the empty entry stays in the
+                // As in the original, the error and NOTHING else -- the empty entry stays in the
                 // cache and is still returned below.
                 g_Fdump(FDUMP_ERROR,
                       "%s(%d) : *** ERROR: DATA: MaterialLib::Load(%s) couldn't load file.",
@@ -201,14 +194,14 @@ namespace Archetype
                     materialResult =
                         DALib::g_MaterialLib->LoadFromFileSystem(filesys, &entry->MaterialID);
 
-                // These library null tests are retail's.
+                // These library null tests are the original's.
                 if (DALib::g_MatAnimLibrary != nullptr)
                     entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(filesys);
                 if (DALib::g_VMeshLibrary != nullptr)
                     entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
-                // Nothing loaded at all -> the entry leaves the cache (FUN_0041ba10 +
-                // FUN_0041b590 under the lock) and the result becomes null.
+                // Nothing loaded at all -> the entry leaves the cache (erased under the lock)
+                // and the result becomes null.
                 if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
                     entry->MatAnimHandle == nullptr)
                 {
@@ -238,10 +231,11 @@ namespace Archetype
         return entry;
     }
 
+    // Retail: 0x0041ade0
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
                                                   bool forceApply, unsigned arg)
     {
-        // FUN_0041ade0: the same steps as FUN_0041aa50 from the caller's file system. Only a new
+        // The same steps as ResolveMaterialEntry from the caller's file system. Only a new
         // entry is loaded.
         CliMaterialEntry* entry = nullptr;
         bool const inserted = FindOrInsertMaterialEntry(path, &entry);
@@ -259,7 +253,7 @@ namespace Archetype
             if (DALib::g_VMeshLibrary != nullptr)
                 entry->MeshHandle = DALib::g_VMeshLibrary->Load(filesys, -1);
 
-            // Erasing the node frees the entry (FUN_0041bd40 / FUN_0041bd10, FUN_0041b590).
+            // Erasing the node frees the entry.
             if (!texOk && materialResult < 0 && entry->MeshHandle == nullptr &&
                 entry->MatAnimHandle == nullptr)
             {
@@ -287,7 +281,7 @@ namespace Archetype
         int count = 0;
         if (paths == nullptr)
             return count;
-        // More pairs than Max is an error, reported once.
+        // More pairs than maximum is an error, reported once.
         if (paths->Begin != nullptr && (unsigned)(paths->End - paths->Begin) >
                                            (unsigned)maximum)
         {
@@ -306,8 +300,7 @@ namespace Archetype
         return count;
     }
 
-    // Force-realize one cache entry (Slot10 walk). Not a release. No library
-    // null test.
+    // Force-realize one cache entry. Not a release. No library null test.
     // Retail: 0x0041afd0
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry)
     {
@@ -339,8 +332,7 @@ namespace Archetype
                 if (entry->RefCount <= 0)
                     DestroyMaterialEntryResources(entry);
                 remaining = entry->RefCount;
-                // Erasing the node frees the entry with it (retail FUN_0041b590 on the
-                // equal_range); Entry is not touched afterwards.
+                // Erasing the node frees the entry with it; entry is not touched afterwards.
                 if (remaining <= 0)
                 {
                     unsigned long const key = entry->PathCRC;   // the node dies with the erase
@@ -353,14 +345,15 @@ namespace Archetype
         return remaining;
     }
 
+    // Retail: 0x0041b150
     int FlushMaterialCache()
     {
-        // FUN_0041b150 (cdecl), called once from the client shutdown. Under the cache lock, and
-        // with no library null tests anywhere.
+        // Called once from the client shutdown. Under the cache lock, and with no library null
+        // tests anywhere.
         EnterCriticalSection(&g_MaterialCacheLock.Cs);
 
-        // Every entry's handles given back (DestroyMaterialEntryResources, the body FUN_0041b030
-        // also inlines). Reference counts are ignored.
+        // Every entry's handles given back (DestroyMaterialEntryResources, the body
+        // ReleaseMaterialEntrySlot also uses). Reference counts are ignored.
         int count = 0;
         std::map<unsigned long, CliMaterialEntry>::iterator it = g_MaterialCacheByCRC.begin();
         for (; it != g_MaterialCacheByCRC.end(); ++it)
@@ -383,13 +376,12 @@ namespace Archetype
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_006166d4 -- raised by FUN_0041a670, dropped by FUN_0041a6b0; nothing reads it.
+    // Raised by RoomBatcherBegin, dropped by RoomBatcherEnd; nothing reads it.
     unsigned char g_RoomBatchActive = 0;
 
-    // DAT_006166bc -- the one IMaterialBatcherEvents the exe implements: vptr 0x005c9230 and a
-    // reference count DAT_006166c0, both stored by the static initializer LAB_0041a610. While a
-    // room's slot-7 pass runs it is the batcher's observer, and every queued record it flushes
-    // relights its object (FUN_0044ae80) from the room and object stored with the record.
+    // The one IMaterialBatcherEvents of the client. While a room's opaque pass runs it is the
+    // batcher's observer, and every queued record it flushes relights its object
+    // (CRoomRuntime::LightObject) from the room and object stored with the record.
     struct CRoomBatcherSink final : public IMaterialBatcherEvents
     {
     private:
@@ -401,9 +393,10 @@ namespace
         {
         }
 
+        // Retail: 0x0041a750
         Genresult DACOM_API QueryInterface(const char* iid, void** out) override
         {
-            // LAB_0041a750: the interface table 0x005c9268 holds this one entry.
+            // One interface: IMaterialBatcherEvents.
             if (strcmp(iid, Iids::g_MaterialBatcherEvents) == 0)
             {
                 AddRef();
@@ -421,11 +414,12 @@ namespace
             return m_RefCount;
         }
 
+        // Retail: 0x0041a800
         unsigned long DACOM_API Release() override
         {
-            // LAB_0041a800 (ICF-shared with FScriptCamSink::Release). Retail runs this body on
-            // the static DAT_006166bc, whose count starts at 1 and only sees the batcher's
-            // balanced AddRef / Release pairs, so the free is never reached; it is kept as retail.
+            // This runs on the static sink, whose count starts at 1 and only sees the batcher's
+            // balanced AddRef / Release pairs, so the free is never reached; it is kept as in
+            // the original.
             if (m_RefCount > 0)
                 --m_RefCount;
             if (m_RefCount != 0)
@@ -455,9 +449,10 @@ namespace
 
     CRoomBatcherSink g_RoomBatcherSink;
 
+    // Retail: 0x0041a640
     void DACOM_API CRoomBatcherSink::BeginRecord(void* /*Material*/, void* object, void* room)
     {
-        // LAB_0041a640. The record's two tags: the object and its room.
+        // The record's two tags: the object and its room.
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
         if (object != nullptr)
             static_cast<CRoomRuntime*>(room)->LightObject(static_cast<CRoomObject*>(object));
@@ -489,7 +484,8 @@ void RoomBatcherEnd()
     batcher->SetBinOrder(1, -1);
 }
 
-// FUN_0041a6f0(room, object) -- tag the records queued from here on.
+// Tag the records queued from here on.
+// Retail: 0x0041a6f0
 void RoomBatcherTagObject(CRoomRuntime* room, CRoomObject* object)
 {
     IMaterialBatcher2* batcher = DALib::g_MaterialBatcher;

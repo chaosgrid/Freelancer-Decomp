@@ -13,37 +13,35 @@ struct CRoomRuntime;
 
 namespace Archetype
 {
-    // A cache entry; its layout is in MaterialLib.cpp.
+    // A cache entry; defined in MaterialLib.cpp.
     struct CliMaterialEntry;
 
-    // MaterialLib path pair (stride 8). First dword is char* path into FUN_0041aa50 /
-    // MaterialLib::Load — not a CreateID hash. Arg is FUN_0041aa50's third
-    // argument (-1 from FUN_00446160).
-    // Retail size 0x8.
+    // A material file path (a path, not a CreateID hash) and the texture-group argument
+    // ResolveMaterialEntry takes with it (-1 from the archetype loader).
     struct CliMaterialPathPair
     {
         char const* Path;
         unsigned LibraryID;
     };
 
-    // FUN_0041aa50 (cdecl) — find-or-load the MaterialLib cache entry for Path, ++RefCount.
-    // bForceApply = retail arg 2, Arg = retail arg 3 (-1 from FUN_00420dd0 / FUN_00420f30).
+    // Find-or-load the cache entry for path, ++RefCount. arg is the texture-group override
+    // (-1 from the mesh holder loads).
     CliMaterialEntry* ResolveMaterialEntry(char const* path, bool forceApply, unsigned arg);
 
-    // FUN_0041ade0 (cdecl) — the same cache lookup for a file system the caller already
-    // opened (FUN_0041c540 passes the .cmp's own): find-or-insert Path, and for a new entry
-    // load its textures, materials, material animations and meshes from Filesys.
+    // The same cache lookup for a file system the caller already opened (the compound mesh
+    // loader passes the .cmp's own): find-or-insert path, and for a new entry load its
+    // textures, materials, material animations and meshes from filesys.
     CliMaterialEntry* ResolveMaterialEntryFromFs(IFileSystem* filesys, char const* path,
                                                   bool forceApply, unsigned arg);
 
-    // FUN_0041af40 (cdecl) — resolve at most Max entries of Paths through FUN_0041aa50 (with
-    // bForceApply) into Out, FDUMP an error first when Paths holds more than Max. Returns the
-    // number written; 0 for a null Paths.
+    // Resolve at most maximum entries of paths through ResolveMaterialEntry (with forceApply)
+    // into out, FDUMP an error first when paths holds more than maximum. Returns the number
+    // written; 0 for a null paths.
     int ResolveMaterialEntryList(CliVc6Vector<CliMaterialPathPair> const* paths,
                                  CliMaterialEntry** out, int maximum);
 
     // Apply and resolve the textures of the entry's material group again, under
-    // the cache lock (CCliObjArchetype's slot-10 walk). Not a release. -1 for a null entry, else 0.
+    // the cache lock (a CCliObjArchetype walk). Not a release. -1 for a null entry, else 0.
     int ForceRealizeMaterialEntry(CliMaterialEntry* entry);
 
     // DecRef a cache entry through its slot; frees libs + erases at 0.

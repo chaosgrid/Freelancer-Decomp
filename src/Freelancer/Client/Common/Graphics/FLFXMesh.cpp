@@ -1,17 +1,17 @@
 // The client's alchemy mesh factory and its mesh objects: creation of the factory and of one
-// FLFxMesh per mesh particle, and the global factory pointer.
+// CFLFXMesh per mesh particle, and the global factory pointer.
 //
-// The classes and their retail layout are described in FLFXMesh.h.
+// The classes are described in FLFXMesh.h.
 //
 // Retail: freelancer.exe, FLFxMeshFactory and FLFxMesh.
 
 #include "FLFXMesh.h"
 
 #include "Common/CliArch.h"
-#include "MeshHolder.h"  // CMeshHolder (retail ObjectHandle) and its FUN_00420xxx helpers
+#include "MeshHolder.h"
 
 #include "Alchemy/Alchemy.h"
-#include "Common/Archetype.h"  // Archetype::Load
+#include "Common/Archetype.h"
 #include "DALib/DALib.h"
 #include "DACOM/DACOM.h"
 #include "EngBase/EngBase.h"
@@ -28,8 +28,8 @@ IFxMeshFactory* g_FLFXMeshFactory = nullptr;
 // Types and helpers local to this file.
 namespace
 {
-    // Retail keeps DAT_00674cdc as a DACOM smart pointer: static initializer LAB_004f6f80 zeroes
-    // it and registers LAB_004f6fa0 through atexit. This guard's destructor is that atexit entry.
+    // The factory pointer is released at exit, as the original's smart pointer does; this
+    // guard's destructor is that release.
     struct FXMeshFactoryAtExit
     {
         ~FXMeshFactoryAtExit()
@@ -43,17 +43,17 @@ namespace
     };
     FXMeshFactoryAtExit g_FXMeshFactoryAtExit;
 
-    // FUN_004f6ac0's destination: a length and 32 characters, 0x24 bytes.
+    // FXMeshPathFormat's destination: a length and 32 characters.
     struct FXMeshPath
     {
         unsigned Length;
         char Text[32];
     };
 
-    // s_fx\misc\%s.3db_005d98d0.
     char const g_FXMeshPathFormat[] = "fx\\misc\\%s.3db";
 
-    // FUN_004f6ac0 (cdecl Out, Format, ...): vsprintf into a 0x20-byte local (unbounded).
+    // vsprintf into a 0x20-byte local (unbounded).
+    // Retail: 0x004f6ac0
     void FXMeshPathFormat(FXMeshPath* out, char const* format, ...)
     {
         char buffer[0x20];
@@ -69,7 +69,8 @@ namespace
         out->Length = (unsigned)length;
     }
 
-    // The two render-state guards FUN_004f6970 keeps on its stack (EH states 0 and 1).
+    // A render state saved on construction and restored on destruction; CFLFXMesh::Render
+    // keeps two.
     struct FXMeshRenderState
     {
         IRenderPipeline* Pipe;
@@ -103,7 +104,7 @@ namespace
     struct CFLFXMeshComponent : CFLFXMesh
     {
     private:
-        unsigned long m_RefCount; // +0x14 DAComponent<FLFxMesh>
+        unsigned long m_RefCount;
 
     public:
         CFLFXMeshComponent() : m_RefCount(1) {}
@@ -113,15 +114,17 @@ namespace
         unsigned long DACOM_API Release() override;
     };
 
+    // Retail: 0x004f6b50
     CFLFXMesh::~CFLFXMesh()
     {
-        // FUN_004f6b50 (entered on the ObjectHandle face): FUN_004f6a70, then FUN_00420d10.
+        // Destroy, then the CMeshHolder destructor.
         Destroy();
     }
 
+    // Retail: 0x004f6c20
     Genresult DACOM_API CFLFXMeshComponent::QueryInterface(const char* iid, void** out)
     {
-        // LAB_004f6c20: the one-entry table at 005d9960 {"1.11_IFxMesh", offset 0}.
+        // One interface: IFxMesh.
         if (strcmp(Iids::g_FXMesh, iid) == 0)
         {
             AddRef();
@@ -139,10 +142,10 @@ namespace
         return m_RefCount;
     }
 
+    // Retail: 0x004f6ce0
     unsigned long DACOM_API CFLFXMeshComponent::Release()
     {
-        // LAB_004f6ce0: at zero the count is set back to 1 before the scalar deleting destructor
-        // (FUN_004f6bc0) runs.
+        // At zero the count is set back to 1 before the object is deleted.
         if (m_RefCount > 0)
             m_RefCount -= 1;
         if (m_RefCount != 0)
@@ -172,9 +175,10 @@ namespace
         return GR_OK;
     }
 
+    // Retail: 0x004f6970
     Genresult DACOM_API CFLFXMesh::Render(void* camera)
     {
-        // FUN_004f6970 (RET 8). D3DRS_ZWRITEENABLE (0xe) off.
+        // D3DRS_ZWRITEENABLE (0xe) off.
         FXMeshRenderState zWrite(0xe);
         zWrite.Pipe->SetRenderState((D3DRENDERSTATETYPE)zWrite.State, 0);
 
@@ -188,9 +192,10 @@ namespace
         return GR_OK;
     }
 
+    // Retail: 0x004f6a70
     Genresult DACOM_API CFLFXMesh::Destroy()
     {
-        // FUN_004f6a70 (RET 4). The auxiliary material entry is left alone.
+        // The auxiliary material entry is left alone.
         Archetype::ReleaseMaterialEntrySlot(&m_MaterialEntry);
         if (EngineInstance != INVALID_INSTANCE_INDEX)
         {
@@ -209,7 +214,7 @@ namespace
     struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
     {
         // Retail: 0x004f6bf0
-        virtual ~CFLFXMeshFactory() {} // Private implementation slot 4.
+        virtual ~CFLFXMeshFactory() {}
 
         Genresult DACOM_API CreateMesh(void* argA, void* argB, Vector const* position,
                                   IFxMesh** out) override;
@@ -218,7 +223,7 @@ namespace
     struct CFLFXMeshFactoryComponent : CFLFXMeshFactory
     {
     private:
-        unsigned long m_RefCount; // +0x04 DAComponent<FLFxMeshFactory>
+        unsigned long m_RefCount;
 
     public:
         CFLFXMeshFactoryComponent() : m_RefCount(1) {}
@@ -228,9 +233,10 @@ namespace
         unsigned long DACOM_API Release() override;
     };
 
+    // Retail: 0x004f6d10
     Genresult DACOM_API CFLFXMeshFactoryComponent::QueryInterface(const char* iid, void** out)
     {
-        // LAB_004f6d10: the one-entry table at 005d9990 {"1.11_IFxMeshFactory", offset 0}.
+        // One interface: IFxMeshFactory.
         if (strcmp(Iids::g_FXMeshFactory, iid) == 0)
         {
             AddRef();
@@ -241,17 +247,17 @@ namespace
         return GR_INTERFACE_UNSUPPORTED;
     }
 
+    // Retail: 0x0051e8e0
     unsigned long DACOM_API CFLFXMeshFactoryComponent::AddRef()
     {
-        // LAB_0051e8e0 (shared with other DAComponent<> instantiations whose count is at +4).
         m_RefCount += 1;
         return m_RefCount;
     }
 
+    // Retail: 0x004f6dc0
     unsigned long DACOM_API CFLFXMeshFactoryComponent::Release()
     {
-        // LAB_004f6dc0: as FLFxMesh::Release, but the destructor is this face's own slot 4
-        // (FUN_004f6b30).
+        // As CFLFXMeshComponent::Release.
         if (m_RefCount > 0)
             m_RefCount -= 1;
         if (m_RefCount != 0)
@@ -261,15 +267,16 @@ namespace
         return 0;
     }
 
+    // Retail: 0x004f6810
     Genresult DACOM_API CFLFXMeshFactory::CreateMesh(void* /*ArgA*/, void* /*ArgB*/,
                                                Vector const* position, IFxMesh** out)
     {
-        // FUN_004f6810 (RET 0x14). ArgA and ArgB (alchemy's appearance +0x60 / +0x74) are never
-        // read. A failed allocation leaves a null mesh that the success path below would
-        // dereference, as in retail.
+        // ArgA and ArgB (two fields of alchemy's appearance) are never read. A failed
+        // allocation leaves a null mesh that the success path below would dereference, as in
+        // the original.
         CFLFXMeshComponent* const mesh = new (std::nothrow) CFLFXMeshComponent;
 
-        // Retail bug kept: "fx\misc\%s.3db" is formatted with the empty path object itself
+        // As in the original, "fx\misc\%s.3db" is formatted with the empty path object itself
         // copied by value as the variadic argument, so %s reads its first dword, 0: the name is
         // always "(null)".
         FXMeshPath path;
@@ -277,7 +284,7 @@ namespace
         path.Text[0] = '\0';
         FXMeshPathFormat(&path, g_FXMeshPathFormat, path);
 
-        // Failure returns 0 with *Out untouched and the new mesh never released.
+        // Failure returns 0 with *out untouched and the new mesh never released.
         long archHandle = 0;
         if (!Archetype::LoadMesh(path.Text, &archHandle, nullptr))
             return GR_OK;
@@ -292,9 +299,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x004f67e0
 bool FLFXMeshFactoryCreate(IFxMeshFactory** out)
 {
-    // FUN_004f67e0 (vtable 005d98bc). True even when the allocation fails.
+    // True even when the allocation fails.
     CFLFXMeshFactoryComponent* const factory = new (std::nothrow) CFLFXMeshFactoryComponent;
     *out = factory;
     return true;

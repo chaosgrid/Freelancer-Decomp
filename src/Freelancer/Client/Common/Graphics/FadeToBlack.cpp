@@ -3,7 +3,7 @@
 //
 // The state and the meaning of each global are described in FadeToBlack.h.
 //
-// Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp (00412010..004122a0, tick 00412360).
+// Retail: freelancer.exe, Client\cmn\FadeToBlack.cpp.
 
 #include "FadeToBlack.h"
 
@@ -14,38 +14,34 @@
 // Helpers local to this file.
 namespace
 {
-    // .data:006105a8 = 1.0f. The client boots with the screen covered.
+    // The client boots with the screen covered.
     float g_FadeLevel = 1.0f;
 
-    // .data:006105ac = 1. With the level at 1.0 and the target at 0 the client boots already
-    // animating, so the first ticks fade the covered screen in on their own. 0x00616510 /
-    // 0x00616514 are zero.
+    // With the level at 1.0 and the target at 0 the client boots already animating, so the
+    // first ticks fade the covered screen in on their own.
     bool  g_FadeAnimating = true;
     float g_FadeTarget = 0.0f;
-    // 0x00616508: static initializer LAB_00411fa0 (right after LAB_00411f90) stores 1.0 /
-    // duration.
+    // 1.0 / duration.
     float g_FadeSpeed = 1.0f;
-    // 0x0061650c: static initializer LAB_00411f90 copies .rdata 0x005c8b64 = 1.0f into it.
     float g_FadeDuration = 1.0f;
     bool  g_FadeSkipStep = false;
 
-    // 0x006164f0 the live colour, 0x006164fc the default. Nothing in the exe ever writes the
-    // default, so it stays the black it is in .data -- but the setters still copy it every time,
-    // which is what clears a colour a previous FadeInColoured left behind.
+    // The live colour and the default. Nothing writes the default, so it stays black -- but
+    // the setters still copy it every time, which is what clears a colour a previous
+    // FadeInColoured left behind.
     ColorRGB g_FadeColour = {0.0f, 0.0f, 0.0f};
     const ColorRGB FADE_DEFAULT_COLOUR = {0.0f, 0.0f, 0.0f};
 
-    // The per-tick clamp is compared as the double 0.1 (.rdata 0x005c7720) and stored as the
-    // float 0.1f.
+    // The per-tick clamp is compared as the double 0.1 and stored as the float 0.1f.
     const double MAX_FADE_STEP_COMPARE = 0.1;
     const float MAX_FADE_STEP_SECONDS = 0.1f;
 
-    // IsFadeOpaque's threshold is the double 0.999 (.rdata 0x005c8b68); DrawFade's blend test
-    // compares against the float 0.999f (0x005c8b70).
+    // IsFadeOpaque's threshold is the double 0.999; DrawFade's blend test compares against
+    // the float 0.999f.
     const double FADE_OPAQUE_COMPARE = 0.999;
     const float FADE_OPAQUE_THRESHOLD = 0.999f;
 
-    // The source file and line retail hands the viewport call.
+    // The source file and line handed to the viewport call.
     const char g_FadeSource[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\FadeToBlack.cpp";
     const int FADE_DRAW_LINE = 0xb4;
 
@@ -65,17 +61,20 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00412010
 bool IsFadeOpaque()
 {
-    // FUN_00412010: unordered answers false.
+    // Unordered answers false.
     return static_cast<double>(g_FadeLevel) >= FADE_OPAQUE_COMPARE;
 }
 
+// Retail: 0x00412030
 float GetFadeLevel()
 {
     return g_FadeLevel;
 }
 
+// Retail: 0x00412040
 float GetFadeTarget()
 {
     return g_FadeTarget;
@@ -91,9 +90,10 @@ const float* GetFadeColour()
     return &g_FadeColour.r;
 }
 
+// Retail: 0x00412050
 void SetFadeTarget(float target, float speed)
 {
-    // FUN_00412050. Note it does NOT touch the level or the colour -- it only redirects a fade
+    // Note it does NOT touch the level or the colour -- it only redirects a fade
     // that is already in whatever state it is in.
     g_FadeTarget = target;
     g_FadeAnimating = true;
@@ -101,9 +101,10 @@ void SetFadeTarget(float target, float speed)
     g_FadeSkipStep = true;
 }
 
+// Retail: 0x00412070
 void SetFadeImmediate(float level)
 {
-    // FUN_00412070. The hard cut: level and target both land on the argument and the animation
+    // The hard cut: level and target both land on the argument and the animation
     // is switched off, so the next tick has nothing to do.
     g_FadeTarget = level;
     g_FadeLevel = level;
@@ -113,9 +114,10 @@ void SetFadeImmediate(float level)
     g_FadeSpeed = 1.0f;
 }
 
+// Retail: 0x004120d0
 void FadeIn(bool startOpaque)
 {
-    // FUN_004120d0. The flag is the only conditional part; everything below it runs either way.
+    // The flag is the only conditional part; everything below it runs either way.
     if (startOpaque)
         g_FadeLevel = 1.0f;
 
@@ -127,9 +129,10 @@ void FadeIn(bool startOpaque)
     g_FadeSpeed = 1.0f;
 }
 
+// Retail: 0x00412170
 void FadeOut()
 {
-    // FUN_00412170. Unlike FadeIn this one always forces the starting level, because fading out
+    // Unlike FadeIn this one always forces the starting level, because fading out
     // from a partly covered screen would shorten the fade.
     g_FadeDuration = 1.0f;
     ResetColourToDefault();
@@ -140,11 +143,12 @@ void FadeOut()
     g_FadeSpeed = 1.0f;
 }
 
+// Retail: 0x004121d0
 void FadeInColoured(const float* colour3, float duration, bool startOpaque)
 {
-    // FUN_004121d0. The duration default is applied INSIDE the flag test, so a call with
-    // bStartOpaque false and a non-positive duration keeps whatever duration was last used --
-    // including a zero one, which then divides by zero below. Retail does not guard it.
+    // The duration default is applied INSIDE the flag test, so a call with startOpaque false
+    // and a non-positive duration keeps whatever duration was last used -- including a zero
+    // one, which then divides by zero below. As in the original, nothing guards it.
     if (startOpaque)
     {
         g_FadeDuration = 1.0f;
@@ -162,9 +166,10 @@ void FadeInColoured(const float* colour3, float duration, bool startOpaque)
     g_FadeSpeed = static_cast<float>(1.0 / static_cast<double>(g_FadeDuration));
 }
 
+// Retail: 0x004122a0
 void FadeOutColoured(const float* colour3, float duration)
 {
-    // FUN_004122a0. This one always seeds the duration, so it has no such hole.
+    // This one always seeds the duration, so it has no such hole.
     g_FadeDuration = 1.0f;
     g_FadeLevel = 0.0f;
 
@@ -182,7 +187,6 @@ void FadeOutColoured(const float* colour3, float duration)
 // Retail: 0x00412360
 void UpdateFade(float deltaSeconds)
 {
-    //
     // The frame a fade is started on advances it by nothing at all, which stops a long load
     // frame from swallowing the whole fade.
     if (g_FadeSkipStep)
@@ -227,9 +231,10 @@ void UpdateFade(float deltaSeconds)
     g_FadeAnimating = false;
 }
 
+// Retail: 0x00412430
 void DrawFade(ICamera* cam)
 {
-    // FUN_00412430. A NaN level draws nothing.
+    // A NaN level draws nothing.
     const float level = g_FadeLevel;
     if (!(level > 0.0f))
         return;
@@ -252,15 +257,15 @@ void DrawFade(ICamera* cam)
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(0);
 
-    // A null camera covers the surface RenderMgr last laid out (DAT_00610850 / DAT_00610854)
-    // -- not the options object's requested mode.
+    // A null camera covers the surface RenderMgr last laid out (g_RenderSurfaceWidth /
+    // g_RenderSurfaceHeight) -- not the options object's requested mode.
     int left = 0;
     int top = 0;
     int right = (int)g_RenderSurfaceWidth;
     int bottom = (int)g_RenderSurfaceHeight;
     if (cam != nullptr)
     {
-        // The space camera from LAB_0054b000, the room camera (FUN_00438c90) from FUN_00558c10.
+        // The space camera from the space frame, the room camera from the room frame.
         const int* const rect = cam->GetViewport();
         left = rect[0];
         top = rect[1];
@@ -278,7 +283,7 @@ void DrawFade(ICamera* cam)
     Win3DVertex3f((float)left - 0.5f, (float)bottom + 0.5f, 0.0f);
     Win3DEnd();
 
-    // Depth test and write go back on; culling and blending are NOT restored, as in retail.
+    // Depth test and write go back on; culling and blending are NOT restored, as in the original.
     Win3DEnable(WIN3D_DEPTH_TEST);
     Win3DSetDepthWrite(1);
 }

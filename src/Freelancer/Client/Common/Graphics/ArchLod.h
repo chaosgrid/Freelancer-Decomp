@@ -11,13 +11,14 @@ class INIReader;
 
 namespace Archetype
 {
-    // freelancer.exe FUN_004023f0 node: 0x34, next at +0x30, CRC at +0x24.
+    // The ranges of one [LOD] section for one part (ObjCRC 0 for any part), linked into the
+    // archetype's list.
     struct FLODNode
     {
         float Ranges[9];        // up to eight ranges, then -1.0f in the slot after the last one
         unsigned ObjCRC;
-        unsigned char Applied;  // 0 at creation (FUN_00402310 / FUN_004023f0); 1 on the head and
-                                // the matched node once applied (.text:00401fbe); no reader found
+        // 0 at creation; 1 on the head and the matched node once applied; nothing reads it.
+        unsigned char Applied;
         int MinSpecLOD;
         FLODNode* Next;
     };
@@ -37,18 +38,17 @@ namespace Archetype
     // One [LOD] section into a new node at the front of *head.
     void ApplyLODSection(FLODNode** head, INIReader* reader);
 
-    // FUN_004022b0 (cdecl) -- store the two ArchLod globals: DAT_00616470 (byte) and
-    // DAT_006101d4 (float, the LOD distance scale). Caller: the level_of_detail apply
-    // LAB_005b4560.
+    // Stores the two level_of_detail globals: the mute byte and the LOD distance scale. The
+    // level_of_detail option calls it.
     void SetArchLODGlobals(unsigned char mute, float scale);
-    // FUN_004022d0 (cdecl) -- *OutScale = DAT_006101d4 when OutScale is not null; returns the
-    // byte DAT_00616470. Caller: the gameobj draw submit FUN_00539980.
+    // *outScale = the LOD distance scale when outScale is not null; returns the mute byte. The
+    // game object draw submit calls it.
     unsigned char GetArchLODGlobals(float* outScale);
 
     // The LOD ranges of the list applied to the engine archetype (blended
     // from blendSource first when it is not null); returns the farthest range, -1 for no archetype.
     float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource, bool solarOrShip);
 
-    // FUN_00402500 -- frees *destSlot's list and leaves the slot empty (see the definition).
+    // Frees *destSlot's list and leaves the slot empty (see the definition).
     void CopyLODChain(FLODNode** destSlot, FLODNode* source);
 }

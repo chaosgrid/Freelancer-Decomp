@@ -8,72 +8,69 @@
 
 #pragma once
 
-// Retail's globals, and what they are here:
+// The globals (in FadeToBlack.cpp):
 //
-//   0x006105a8  Level      the live 0..1 opacity. INITIALISED TO 1.0 in .data, so the client
-//                          starts fully faded out and the first fade-in is what reveals it.
-//   0x006105ac  bAnimating whether the level is still moving toward the target -- .data 01, so
-//                          the boot fade-in (1.0 -> target 0) runs without any setter call
-//   0x00616510  Target     where the level is heading
-//   0x00616508  Speed      level units per second: 1 / Duration
-//   0x0061650c  Duration   the duration the speed was derived from; 1.0f at startup (seeded
-//                          by the static initializer LAB_00411f90, not by the PE image)
-//   0x00616514  bSkipStep  set by every setter; makes the next tick advance by zero seconds
-//   0x006164f0  Colour[3]  the colour faded to, as three floats
-//   0x006164fc  Default[3] the colour the setters reset to -- all zero in .data, and NOTHING in
-//                          the whole exe ever writes it, so "fade to black" is literal
+//   g_FadeLevel          the live 0..1 opacity. It starts at 1.0, so the client starts fully
+//                        faded out and the first fade-in is what reveals it.
+//   g_FadeAnimating      whether the level is still moving toward the target; it starts true,
+//                        so the boot fade-in (1.0 -> target 0) runs without any setter call
+//   g_FadeTarget         where the level is heading
+//   g_FadeSpeed          level units per second: 1 / duration
+//   g_FadeDuration       the duration the speed was derived from; 1.0f at startup
+//   g_FadeSkipStep       set by every setter; makes the next tick advance by zero seconds
+//   g_FadeColour         the colour faded to, as three floats
+//   FADE_DEFAULT_COLOUR  the colour the setters reset to -- all zero, and nothing ever writes
+//                        it, so "fade to black" is literal
 
-// True once the fade is (near enough) fully opaque -- retail's threshold is a
-// literal 0.999, not 1.0, so a fade that has all but finished already counts as covering the
+// True once the fade is (near enough) fully opaque -- the threshold is 0.999, not 1.0, so a fade that has all but finished already counts as covering the
 // screen. This is what lets the letterbox snap instead of animating: nobody can see the change.
 bool IsFadeOpaque();
 
-// FUN_00412030 / FUN_00412040.
 float GetFadeLevel();
 float GetFadeTarget();
 
-// The duration the current speed was derived from (0x0061650c). The docking camera compares
+// The duration the current speed was derived from. The docking camera compares
 // its remaining time against this to decide when to start fading out.
 float GetFadeDuration();
 
 // Aim at a new level at the given speed, leaving the colour alone.
 void SetFadeTarget(float target, float speed);
 
-// Put the level AND the target at Level immediately, stop animating, and reset the
+// Put the level AND the target at level immediately, stop animating, and reset the
 // colour to the default. This is the hard cut every scene change uses -- and every one of its
 // nine call sites passes 1.0f, i.e. "cut to a covered screen".
 void SetFadeImmediate(float level);
 
-// Fade IN (target 0) over one second, resetting the colour. bStartOpaque forces
+// Fade IN (target 0) over one second, resetting the colour. startOpaque forces
 // the level to 1.0 first, so the fade starts from a covered screen rather than wherever it was.
 void FadeIn(bool startOpaque);
 
 // Fade OUT (target 1) over one second from a clear screen, resetting the colour.
 void FadeOut();
 
-// FUN_004121d0 / FUN_004122a0. The same two fades with a colour and a duration. A duration that
-// is not strictly positive is ignored and the previous one kept -- retail's guard is
-// `if (0.0 < Duration)`, so zero and negatives both fall through to the old value.
+// The same two fades with a colour and a duration. A duration that is not strictly positive
+// is ignored and the previous one kept -- the guard is `duration > 0`, so zero and negatives
+// both fall through to the old value.
 void FadeInColoured(const float* colour3, float duration, bool startOpaque);
 void FadeOutColoured(const float* colour3, float duration);
 
 // Advances the level. Two quirks worth knowing, both reproduced:
-//   * the first tick after any setter advances by ZERO seconds (the bSkipStep flag), so a fade
+//   * the first tick after any setter advances by ZERO seconds (g_FadeSkipStep), so a fade
 //     never eats the frame it was started on;
 //   * every other tick is clamped to 0.1 seconds, so a long stall cannot jump the fade.
 void UpdateFade(float deltaSeconds);
 
-// The colour currently being faded to, three floats. Read-only view of 0x006164f0.
+// The colour currently being faded to, three floats. Read-only view of g_FadeColour.
 const float* GetFadeColour();
 
-// FUN_00412430. Draws the fade: one screen-covering quad at the current colour and level,
-// through the Win3D immediate-mode layer. Cam supplies the rectangle through its slot 0x14; a
-// null Cam covers the whole surface.
+// Draws the fade: one screen-covering quad at the current colour and level, through the
+// Win3D immediate-mode layer. cam supplies the rectangle (GetViewport); a null cam covers the
+// whole surface.
 //
 // The quad is pushed out by HALF A PIXEL on every edge (the usual D3D texel-centre correction).
 // Blending is enabled only while the level is UNDER 0.999: a fully covered screen draws opaque.
 //
 // Draws nothing at all when the level is not strictly positive. Callers: the space frame
-// LAB_0054b000 (the active space camera, through AsCamera) and FUN_00558c10 (the room camera).
+// (the active space camera, through AsCamera) and the room frame (the room camera).
 struct ICamera;
 void DrawFade(ICamera* cam);

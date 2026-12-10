@@ -4,7 +4,7 @@
 //
 // The forwarder is a port helper that keeps the float bit-exact under the modern compiler.
 //
-// Retail: freelancer.exe, Client\Gf\ObjectShip.cpp (FUN_00447f50, the engine setter).
+// Retail: freelancer.exe, Client\Gf\ObjectShip.cpp (the engine setter).
 
 #include "AlchemyFloatForward.h"
 #include "GameFlow/ObjectShip.h"
@@ -19,7 +19,7 @@ __declspec(noinline) void ForwardAlchemyEffectFloat(
     (effect->*method)(value);
 }
 
-// Each live engine effect takes the original argument through slot 6.
+// Each live engine effect takes the original argument as its outer time.
 // Retail: 0x00447f50
 __declspec(noinline) void CObjectShip::SetEngineSparam(float sparam)
 {

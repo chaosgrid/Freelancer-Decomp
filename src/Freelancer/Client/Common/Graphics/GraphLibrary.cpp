@@ -23,19 +23,17 @@ namespace
 {
     char const* const g_GraphLibraryCpp = "E:\\FL\\Scratch\\Source\\Client\\cmn\\GraphLibrary.cpp";
 
-    // DAT_005c75f8 (double 0.001): how far below Max a clamped parameter stops.
+    // How far below Max a clamped parameter stops.
     double const GRAPH_CLAMP_MARGIN = 0.001;
 
-    // DAT_0061065c, initialised to 1 and only ever read: non-zero interpolates between the
-    // bracketing keys, zero snaps to the nearer one.
+    // Initialised to 1 and only ever read: non-zero interpolates between the bracketing keys,
+    // zero snaps to the nearer one.
     unsigned char g_GraphInterpolate = 1;
 
-    // DAT_0061669c / DAT_006166a0 / DAT_006166a4. Constructed by LAB_00419050 and destroyed by
-    // LAB_00419090 in retail -- the static constructor/destructor of this object.
     std::list<CGraphData> g_GraphLibrary;
 
-    // The bracketing-key search shared by slots 6 and 7. Every compare's unordered outcome
-    // follows retail: a NaN X searches, and moves Lo up.
+    // The bracketing-key search shared by Evaluate and EvaluateColor. Every compare's
+    // unordered outcome follows the original: a NaN x searches, and moves lo up.
     void FindBracketingKeys(GraphPoint const* keys, unsigned count, double x, int& outLo,
                             int& outHi)
     {
@@ -63,7 +61,7 @@ namespace
 
         if (g_GraphInterpolate == 0)
         {
-            // Not farther from Hi (or unordered) snaps both to Hi.
+            // Not farther from hi (or unordered) snaps both to hi.
             if (!((keys[hi].x - x) > (x - keys[lo].x)))
                 lo = hi;
             else
@@ -101,6 +99,7 @@ double GraphRange::Normalize(float t) const
            ((double)Max - Min);
 }
 
+// Retail: 0x00419d20
 CGraphData::CGraphData()
     : m_Count(0), m_Data(nullptr), m_RefCount(0)
 {
@@ -109,6 +108,7 @@ CGraphData::CGraphData()
     m_Range.Max = 0.0f;
 }
 
+// Retail: 0x00419f50
 CGraphData::CGraphData(CGraphData const& other)
     : m_Name(other.m_Name), m_ElemType(other.m_ElemType), m_Count(other.m_Count), m_Data(other.m_Data),
       m_Range(other.m_Range), m_RefCount(other.m_RefCount)
@@ -169,8 +169,8 @@ void CGraphData::SetData(GraphDesc const* desc)
     {
         if (newCount != 0)
         {
-            // Retail also tests (Data != 0 && NewCount == Count) here; that cannot hold inside
-            // this branch, so the realloc always runs.
+            // The original also tests (m_Data != 0 && newCount == m_Count) here; that cannot
+            // hold inside this branch, so the realloc always runs.
             m_Data = static_cast<GraphPoint*>(realloc(m_Data, newCount * sizeof(GraphPoint)));
             m_Count = newCount;
         }
@@ -185,7 +185,7 @@ void CGraphData::SetData(GraphDesc const* desc)
     if (!sameBuffer)
         memcpy(m_Data, desc->Data, desc->Count * sizeof(GraphPoint));
 
-    // X extent of the keys, reading Count (not Desc->Count) keys; unordered takes X.
+    // X extent of the keys, reading m_Count (not desc->Count) keys; unordered takes x.
     m_Range.Max = m_Data[0].x;
     m_Range.Min = m_Data[0].x;
     for (unsigned index = 1; index < m_Count; ++index)
@@ -202,7 +202,7 @@ double CGraphData::Evaluate(float t, GraphRange const* caller)
     double x;
     if (caller != nullptr)
     {
-        // FUN_00419460 inlined with the result stored as a float, then mapped from the caller's
+        // GraphRange::Wrap with the result stored as a float, then mapped from the caller's
         // range onto this curve's X extent.
         float const wrapped = (float)caller->Wrap(t);
         x = caller->Normalize(wrapped) *
@@ -256,8 +256,8 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
     double weight;
     if (span > 0.0)
     {
-        // Retail bug kept: the weight here is measured from the LOW key, the opposite of slot
-        // 6's, while the blend below still puts (1 - Weight) on the high key. Retail's colour
+        // As in the original, the weight here is measured from the LOW key, the opposite of
+        // Evaluate's, while the blend below still puts (1 - weight) on the high key. Colour
         // curves therefore run backwards between keys.
         weight = (x - loKey.x) / span;
     }
@@ -269,7 +269,7 @@ unsigned CGraphData::EvaluateColor(float t, GraphRange const* caller)
 
     unsigned const hiBits = hiKey.Bits;
     unsigned const loBits = loKey.Bits;
-    // Each channel is read unsigned, weighted, summed, then _ftol.
+    // Each channel is read unsigned, weighted, summed, then truncated.
     int const red = (int)(((hiBits >> 0x10) & 0xff) * hiWeight +
                                      ((loBits >> 0x10) & 0xff) * weight);
     int const alpha = (int)((hiBits >> 0x18) * hiWeight + (loBits >> 0x18) * weight);
@@ -297,7 +297,8 @@ int CGraphData::Release()
     if (newCount != 0)
         return newCount;
 
-    // Walk the library for the node holding `this`; erase runs FUN_00419100 and frees the node.
+    // Walk the library for the node holding `this`; erase runs the destructor and frees the
+    // node.
     for (std::list<CGraphData>::iterator it = g_GraphLibrary.begin(); it != g_GraphLibrary.end();
          ++it)
     {
@@ -316,7 +317,7 @@ bool CGraphData::SetName(char const* newName)
     if (m_RefCount != 0 || m_Data != nullptr)
         return false;
     m_Name.assign(newName);
-    AddRef(); // virtual in retail
+    AddRef();
     return true;
 }
 
@@ -350,8 +351,8 @@ int GraphLibraryLoad(char const* path)
         return created;
     }
 
-    // The {len, char[0x80]} name buffer FUN_00417c50 fills, and the 0x2000-byte key array,
-    // which retail fills without a bound.
+    // The {len, char[0x80]} name buffer CopyBoundedString fills, and the 0x2000-byte key
+    // array, filled without a bound as in the original.
     unsigned nameLen = 0;
     char name[0x80];
     name[0] = '\0';

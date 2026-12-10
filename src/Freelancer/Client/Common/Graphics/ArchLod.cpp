@@ -2,7 +2,7 @@
 // ini (a list of FLODNode, one per part), their copy, and their application to the renderer's
 // LOD levels with the two level_of_detail globals.
 //
-// Retail: freelancer.exe, Client\cmn\ArchLod.cpp (0x00401ed0..0x00402580).
+// Retail: freelancer.exe, Client\cmn\ArchLod.cpp.
 
 #include "ArchLod.h"
 
@@ -30,30 +30,31 @@ namespace Archetype
             return node;
         }
 
-        // ArchLod apply context (stack block built by FUN_004021b0 before FUN_00401ed0).
+        // The state ComputeLODPickThis hands to ApplyArchLODRanges for each mesh.
         struct ArchLODContext
         {
             FLODNode* Head;
-            float MaxDistance;    // +0x04  written by apply; returned as m_LODPick
-            int SolarOrShip;      // +0x08  setnz(bSolarOrShip); the root LOD selection of each level
-            int MinSpecCap;       // +0x0C  MinSpecLOD when global mute set
+            float MaxDistance;    // written by the apply; returned as m_LODPick
+            int SolarOrShip;      // 1 for a solar or ship; the root LOD selection of each level
+            int MinSpecCap;       // the head's MinSpecLOD when the mute global is set
             float DistanceScale;
         };
 
-        // DAT_00616470 / DAT_006101d4 — ArchLod global mute + distance scale.
+        // The level_of_detail globals (mute flag and distance scale) and the latch of the
+        // too-many-levels error.
         unsigned char g_ArchLODMute = 0;
         float g_ArchLODScale = 1.0f;
         unsigned char g_ArchLODWarned = 0;
 
-        // .rdata DAT_005c7478 (float 15000.0) and DAT_005c7410 (double 0.700208).
+        // The range scale is a double constant.
         static float const ARCH_LOD_FAR_CUTOFF = 15000.0f;
         static double const ARCH_LOD_RANGE_SCALE = 0.700208;
 
-        // FUN_00401ed0 (cdecl, returns 1 on every path) -- the LOD ranges of one mesh onto the
-        // renderer. EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
-        // FUN_004021b0 directly with (-1, mesh, 0, context). Nothing is null-tested.
-        // The node's floats are read raw from the node base (Ranges, then whatever follows at
-        // +0x20.. when the renderer reports more than eight levels), as retail indexes them.
+        // The LOD ranges of one mesh onto the renderer; returns 1 on every path.
+        // EnumerateArchetypeChildren calls it with (parent, child, 0, context), and
+        // ComputeLODPickThis directly with (-1, mesh, 0, context). Nothing is null-tested.
+        // When the renderer reports more than eight levels, the reads run past Ranges into the
+        // members that follow it, as in the original.
         int __cdecl ApplyArchLODRanges(ArchetypeIndex parentOrNeg1, ArchetypeIndex meshHandle, int /*Zero*/,
                                        void* contextRaw)
         {
@@ -72,7 +73,7 @@ namespace Archetype
             if (partName == nullptr)
                 partName = "Root";
 
-            // More than eight levels: always formatted, reported once (DAT_00616471 latch).
+            // More than eight levels: always formatted, reported once (g_ArchLODWarned latch).
             if (lodCount > 8)
             {
                 char message[0x2000];
@@ -134,7 +135,7 @@ namespace Archetype
                               "top lod specified more than the number of lods in the file???");
                         break;
                     }
-                    DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, 0.0f, 0.0f);   // +0x3c
+                    DALib::g_Renderer->SetArchetypeLODRange(meshHandle, index, 0.0f, 0.0f);
                 }
                 applied = index;
             }
@@ -172,7 +173,8 @@ namespace Archetype
             return 1;
         }
 
-        // Thiscall on LodHead; blends optional source, then ApplyArchLODRanges.
+        // Blends the optional source into every node, then applies the ranges with
+        // ApplyArchLODRanges.
         // Retail: 0x004021b0
         float ComputeLODPickThis(FLODNode* lodHead, long engineIndex, float const* blendSource,
                                  bool solarOrShip)
@@ -203,7 +205,7 @@ namespace Archetype
             if (engineIndex == -1)
                 return result;
 
-            // With DAT_00616470 set the cap is the head's +0x2c (read without a null test).
+            // With g_ArchLODMute set the cap is the head's MinSpecLOD (read without a null test).
             ArchLODContext ctx;
             ctx.Head = lodHead;
             ctx.MaxDistance = -1.0f;
@@ -213,7 +215,7 @@ namespace Archetype
             if (g_ArchLODMute != 0)
                 ctx.MinSpecCap = lodHead->MinSpecLOD;
 
-            // A compound archetype runs FUN_00401ed0 over its children; otherwise on itself. The
+            // A compound archetype runs ApplyArchLODRanges over its children; otherwise on itself. The
             // answer is the context's maximum.
             const ArchetypeIndex handle = engineIndex;
             if (DALib::g_Engine->IsCompoundArchetype(handle) != 0)
@@ -269,7 +271,7 @@ namespace Archetype
         return false;
     }
 
-    // [LOD] header into linked list at ICliObj+0x04.
+    // The values of one [LOD] section into a new node at the front of *head.
     // Retail: 0x004023f0
     void ApplyLODSection(FLODNode** head, INIReader* reader)
     {
@@ -317,7 +319,7 @@ namespace Archetype
         return g_ArchLODMute;
     }
 
-    // Cdecl thunk: (EngineIndex, LodHead, BlendSource, bSolarOrShip).
+    // Forwards to ComputeLODPickThis.
     // Retail: 0x004022f0
     float ComputeLODPick(long engineIndex, FLODNode* lodHead, float const* blendSource,
                          bool solarOrShip)
@@ -325,24 +327,20 @@ namespace Archetype
         return ComputeLODPickThis(lodHead, engineIndex, blendSource, solarOrShip);
     }
 
-    // FUN_00402580 is BindRendererLods (PartCache.h); this file has no caller of it.
-
-    // FUN_00402500 (cdecl; every Redefine and the base Inherit 00406970). Frees the chain
-    // in *DestSlot, then copies Source node by node -- but retail uses *DestSlot itself as
-    // the walking cursor: each pass stores the new node there, links it after the previous
-    // one, then overwrites *DestSlot with the new node's +0x30 (copied from the source
-    // node, i.e. the source's next). On return *DestSlot therefore holds the source tail's
-    // Next -- null -- and the copied nodes are unreachable (leaked). Every caller then sees
-    // an empty LOD list (m_LODPick -1). The port makes the same empty slot without building
-    // the copies.
+    // Called by every Redefine and by the base Inherit. Frees the list in *destSlot and leaves
+    // the slot empty. The original then copies the source node by node but uses *destSlot
+    // itself as the walking cursor: each pass stores the new node there, links it after the
+    // previous one and overwrites *destSlot with the new node's Next (the source node's
+    // Next). On return *destSlot holds the source tail's Next, null, and the copies are
+    // leaked, so every caller sees an empty LOD list (m_LODPick -1). Here the same empty slot
+    // results without building the copies.
     //
-    // Retail UB, safety fix (deviations.md, "FUN_00402500 aliasing"): the base Inherit
-    // 00406970 calls this after its memberwise copy, so *DestSlot == Source there and retail
-    // frees the donor's chain and then reads the freed nodes. The port does not free a
-    // chain that is also the source; the recipient still ends with an empty slot, as in
-    // retail. Shipped
-    // data never takes that path (only [Light] archetypes use inherit=, and CliEQLight's
-    // Inherit 0040b0a0 does not call this).
+    // The base Inherit calls this after its memberwise copy, so *destSlot equals source
+    // there, and the original frees the donor's list and then reads the freed nodes. Here a
+    // list that is also the source is not freed; the recipient still ends with an empty slot.
+    // Shipped data never takes that path: only [Light] archetypes use inherit=, and
+    // CCliEQLightArchetype::Inherit does not call this.
+    // Retail: 0x00402500
     void CopyLODChain(FLODNode** destSlot, FLODNode* source)
     {
         if (*destSlot != source)

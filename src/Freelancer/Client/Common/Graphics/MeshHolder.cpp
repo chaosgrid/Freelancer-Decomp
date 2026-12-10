@@ -1,4 +1,4 @@
-// Loading of .3db meshes into engine instances for the client: the mesh holder (ObjectHandle),
+// Loading of .3db meshes into engine instances for the client: the mesh holder (CMeshHolder),
 // the material-cache slots it uses and the compound-instance analysis that fills its floats.
 //
 // The holder types are declared in MeshHolder.h.
@@ -16,7 +16,7 @@
 #include "DACOM/DACOM.h"
 #include "ReadFile/ReadFile.h"
 #include "EngBase/EngBase.h"
-#include "RendComp/RendComp.h" // IRenderer2
+#include "RendComp/RendComp.h"
 #include "Render/RenderPipeline.h"
 
 #include <cstdio>
@@ -29,19 +29,18 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_0059ec60 (cdecl Instance, Context) -- the CompoundInstanceAnalyze callback of
-    // FUN_0059ec80.
+    // The CompoundInstanceAnalyze callback of LoadFromPath.
+    // Retail: 0x0059ec60
     void __cdecl MeshAnalyzeSetUserData(long instance, void* context)
     {
         DALib::g_Engine->SetInstanceUserData(instance, context);
     }
 
-    // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
-    // LAB_0059ec10 (FUN_0059ec40), freed at exit by LAB_0059ec30 (FUN_004de730) without
-    // releasing anything; FUN_0059e8d0 is what releases the entries.
+    // The Win3D model cache. Freed at exit without releasing anything; Win3DModelCacheClear is
+    // what releases the entries.
     std::vector<Win3DModelCacheEntry> g_Win3DModelCache;
 
-    // The linear search FUN_0059ec80 and FUN_0059e980 inline.
+    // The linear search of LoadFromPath and Win3DModelCachePreload.
     Win3DModelCacheEntry* FindModelCacheEntry(ArchetypeIndex archHandle)
     {
         size_t const count = g_Win3DModelCache.size();
@@ -53,7 +52,7 @@ namespace
         return nullptr;
     }
 
-    // FUN_0059ebf0 + FUN_0059f5b0 / FUN_00470c90: append {ArchHandle, 0, 0}.
+    // Append {archHandle, 0, 0}.
     void AppendModelCacheEntry(ArchetypeIndex archHandle)
     {
         Win3DModelCacheEntry entry;
@@ -64,9 +63,10 @@ namespace
     }
 } // namespace
 
+// Retail: 0x00420d10
 CMeshHolder::~CMeshHolder()
 {
-    // ObjectHandle only changes its vptr; instance/material ownership is released explicitly.
+    // Nothing to do; instance/material ownership is released explicitly.
 }
 
 void CClientMeshHolder::AnalyzeBoundInstance()
@@ -77,8 +77,8 @@ void CClientMeshHolder::AnalyzeBoundInstance()
 
 void CClientMeshHolder::Construct()
 {
-    // FUN_00420d40 + FUN_00492250 on +0x14 + the Object3D vptr + +0x10 = -1: the inlined
-    // Object3D constructor sequence. None of the retail sites tests the holder for null.
+    // The constructor sequence the original inlines. None of the call sites tests the holder
+    // for null.
     EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
@@ -90,9 +90,10 @@ void CClientMeshHolder::Construct()
     m_UserFloats[4] = 1.0f;
 }
 
+// Retail: 0x00420d40
 void CMeshHolder::Construct()
 {
-    // FUN_00420d40 field stores; the compiler owns the existing object's vptr.
+    // The field stores; the compiler owns the existing object's vptr.
     EngineInstance = INVALID_INSTANCE_INDEX;
     m_MaterialEntry = nullptr;
     m_AuxMaterialEntry = nullptr;
@@ -114,9 +115,10 @@ void CMeshHolder::Release()
     Archetype::ReleaseMaterialEntrySlot(&m_AuxMaterialEntry);
 }
 
+// Retail: 0x0059ef20
 CClientMeshHolder::~CClientMeshHolder()
 {
-    // FUN_0059ef20: FUN_0059eee0's body inlined, then FUN_00420d10, which only resets the vptr.
+    // ReleaseWithAnim's body, then ~CMeshHolder, which does nothing.
     ReleaseWithAnim();
 }
 
@@ -154,7 +156,7 @@ bool CMeshHolder::Load(char const* path, char const* auxPath)
         ok = Archetype::LoadMesh(fsOut, &handle, nullptr);
         if (ok)
         {
-            // Retail quirk: an instance already bound is destroyed and BOTH cache slots
+            // As in the original, an instance already bound is destroyed and BOTH cache slots
             // released -- including the two entries resolved just above.
             if (EngineInstance != INVALID_INSTANCE_INDEX)
             {
@@ -183,9 +185,10 @@ void CMeshHolder::SetMaterials(char const* path, char const* auxPath)
         m_AuxMaterialEntry = Archetype::ResolveMaterialEntry(auxPath, true, 0xffffffff);
 }
 
+// Retail: 0x00420d70
 bool CMeshHolder::BindInstance(ArchetypeIndex archHandle)
 {
-    // FUN_00420d70. A bound instance takes both material entries with it.
+    // A bound instance takes both material entries with it.
     if (EngineInstance != INVALID_INSTANCE_INDEX)
     {
         DALib::g_Engine->DestroyInstance(EngineInstance);
@@ -206,7 +209,7 @@ const Transform* CMeshHolder::GetTransform() const
 // Variables local to this file.
 namespace
 {
-    // DAT_00616870 -- FUN_00421090's lazily acquired math engine (no other reader in the PE).
+    // GetBoundingSphere's lazily acquired math engine (no other reader).
     CI3DMathEngine* g_MeshHolderMathEngine = nullptr;
 } // namespace
 
@@ -269,9 +272,10 @@ void CMeshHolder::Update()
     DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
 }
 
+// Retail: 0x004a1af0
 void CClientMeshHolder::SetColor(unsigned char const* rgba)
 {
-    // FUN_004a1af0: float 1/255 is DAT_005c7f68. m_UserFloats[3] (+0x20) is not written.
+    // The float 1/255, widened to double. m_UserFloats[3] is not written.
     double const inv255 = static_cast<double>(0.003921568859368563f);
     m_UserFloats[0] = static_cast<float>(static_cast<double>(rgba[0]) * inv255);
     m_UserFloats[1] = static_cast<float>(static_cast<double>(rgba[1]) * inv255);
@@ -279,10 +283,10 @@ void CClientMeshHolder::SetColor(unsigned char const* rgba)
     m_UserFloats[4] = static_cast<float>(static_cast<double>(rgba[3]) * inv255);
 }
 
+// Retail: 0x0059ec80
 bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPath,
                                      bool registerCache)
 {
-    // FUN_0059ec80 (thiscall on the holder, RET 0xc).
     NameKey name = {};
     name.Name = relPath;
     name.CRC = DACOM_CRC::GetCRC32(relPath);
@@ -303,17 +307,16 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     if (static_cast<IFileSystem*>(DALib::g_DataFileSystem)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
     {
-        // FUN_00420f30: the mesh's own material entry and the material library's.
+        // The mesh's own material entry and the material library's.
         SetMaterials(relPath, materialPath);
 
-        // Archetype::Load(Fs, &handle, holder +0x10) on both branches; the handle lands in
-        // retail's own RelPath argument slot.
+        // Archetype::LoadMesh(fs, &handle, &m_AnimOrArchIndex) on both branches.
         long loadedHandle = -1;
         int* const animIndex = &m_AnimOrArchIndex;
         if (registerCache)
         {
-            // A loaded handle is kept in the model cache and NOT released here (FUN_0059e8d0
-            // does that).
+            // A loaded handle is kept in the model cache and NOT released here
+            // (Win3DModelCacheClear does that).
             if (Archetype::LoadMesh(fsOut, &loadedHandle, animIndex))
             {
                 const ArchetypeIndex loaded = loadedHandle;
@@ -341,17 +344,16 @@ bool CClientMeshHolder::LoadFromPath(char const* relPath, char const* materialPa
     return result;
 }
 
+// Retail: 0x0059e980
 bool Win3DModelCachePreload(char const* path, char const* auxPath)
 {
-    // FUN_0059e980 (thiscall on DAT_0067dcf4, RET 8).
     NameKey name = {};
     name.Name = path;
     name.CRC = DACOM_CRC::GetCRC32(path);
     const ArchetypeIndex found = DALib::g_Engine->FindArchetype(&name);
     if (found != INVALID_ARCHETYPE_INDEX)
     {
-        // Not cached yet: the FindArchetype handle itself is kept (FUN_00470c90). True either
-        // way.
+        // Not cached yet: the FindArchetype handle itself is kept. True either way.
         if (FindModelCacheEntry(found) == nullptr)
         {
             AppendModelCacheEntry(found);
@@ -369,8 +371,8 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
             ->CreateInstance(&desc, reinterpret_cast<void**>(&fsOut)) == 0)
     {
         IFileSystem* const filesys = fsOut;
-        // FUN_0041ade0 reads the mesh's own materials from the file system already open;
-        // FUN_0041aa50 takes AuxPath as is.
+        // ResolveMaterialEntryFromFs reads the mesh's own materials from the file system
+        // already open; ResolveMaterialEntry takes auxPath as is.
         Archetype::CliMaterialEntry* const material =
             Archetype::ResolveMaterialEntryFromFs(filesys, path, true, 0xffffffff);
         Archetype::CliMaterialEntry* const auxMaterial =
@@ -403,9 +405,10 @@ bool Win3DModelCachePreload(char const* path, char const* auxPath)
     return result;
 }
 
+// Retail: 0x0059e8d0
 void Win3DModelCacheClear()
 {
-    // FUN_0059e8d0 (thiscall on DAT_0067dcf4). FUN_0041b030 releases the material slots.
+    // ReleaseMaterialEntrySlot releases the material slots.
     size_t const count = g_Win3DModelCache.size();
     for (size_t index = 0; index < count; ++index)
     {
@@ -422,15 +425,15 @@ void Win3DModelCacheClear()
     g_Win3DModelCache.clear();
 }
 
+// Retail: 0x0059f0d0
 bool CClientMeshHolder::QueryAABB(ClientMeshAABB* outAABB)
 {
-    // FUN_0059f0d0 (thiscall on the holder, RET 4). The only test is the instance against -1;
-    // OutAabb is not cleared, and the Renderer's answer is not looked at.
+    // The only test is the instance against -1; outAABB is not cleared, and the renderer's
+    // answer is not looked at.
     if (!HasInstance())
         return false;
 
     ArchetypeIndex arch = DALib::g_Engine->GetInstanceArchetype(EngineInstance);
-    // IRenderer2 slot 4 (+0x10).
     DALib::g_Renderer->GetBounds(arch, 1.0f, outAABB->Values);
     DALib::g_Engine->ReleaseHandle(arch);
     return true;
