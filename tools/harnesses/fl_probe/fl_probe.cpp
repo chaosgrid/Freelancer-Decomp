@@ -283,6 +283,7 @@ enum class StepAction {
     DumpControls,
     WaitControl,
     TypeText,
+    WaitState,
     Quit
 };
 
@@ -354,6 +355,23 @@ struct ProbeStep {
     bool expectAbsent = false;
     int retryFrom = -1;
     int retries = 5;
+    // wait_control on a table (CUIFastTable): present only once it holds at least min_rows
+    // selectable rows below its header.
+    int minRows = 0;
+    // mouse_click with a selector: the press waits until the control's screen point is the same
+    // at two lookups in a row and no animation runs (settle = true, default).
+    bool settle = true;
+
+    // wait_state: every given condition must hold. animation = none: no letterboxed script
+    // sequence and no room camera move. The player's ship (single player): speed_below /
+    // speed_above in m/s, near = x, y, z, radius, moved = metres from where the ship was when
+    // the step started.
+    bool waitNoAnimation = false;
+    double speedBelow = -1.0;
+    double speedAbove = -1.0;
+    bool hasNear = false;
+    double nearPoint[4] = {};
+    double moved = -1.0;
 
     // Control selector of mouse_click (and the grid of dump_controls): the target is found by
     // the game's own pick (Win3DPick) on a grid of cursor positions.
@@ -383,17 +401,18 @@ struct ProbeConfig {
     uint32_t npcCommLinesOffset = 0;
     // trace_npc_comm = pdb: both offsets come from the staged Content.pdb.
     bool npcCommOffsetsFromPdb = false;
-    // virtual_clock = <steps per second>: the game's clocks advance 1 / steps per SwapBuffers;
-    // 0 = the real clocks.
+    // virtual_clock = <steps per second>: the game's clocks advance 1 / steps per SwapBuffers
+    // (more for a late frame with realtime pace); 0 = the real clocks.
     double virtualClockFps = 0.0;
-    // virtual_clock_pace = realtime (frames are held to real time) or none (as fast as the game
-    // runs).
+    // virtual_clock_pace = realtime (game time follows real time: no frame shorter than a step,
+    // a late frame advances the clock by the time it took; StepVirtualClock) or none (as fast as
+    // the game runs).
     bool virtualClockPaced = true;
     // render_device = auto (the device the session offers) or null (the null device of
     // null_d3d9.h even on a display: nothing drawn, no compositor holding Present back).
     bool forceNullDevice = false;
-    // control_lookup = fast (registry lookup, spiral, scans, lookup frames unpaced) or full (every
-    // point of the step's grid, paced like the rest of the run).
+    // control_lookup = fast (registry lookup, spiral, scans) or full (every point of the step's
+    // grid).
     bool controlLookupFast = true;
     // on_failure = quit (a failed step ends the scenario) or continue (the step is skipped and
     // the next step runs).
@@ -415,6 +434,17 @@ struct ProbeConfig {
     // heap_check = <frames>: HeapValidate on every heap of the process every that many frames
     // and at the quit step; 0 = off.
     int heapCheckFrames = 0;
+    // input_isolation = true (default): only the probe's input reaches the game (window
+    // messages, key state, cursor and DirectInput mouse are virtual; real input messages are
+    // dropped) and the game window is shown and kept without activation.
+    bool inputIsolation = true;
+    // quit_grace = <seconds>: real time after the quit until the probe ends the process itself
+    // (the logs written), when the game has not ended by then (a prompt's modal loop can take the
+    // WM_QUIT).
+    double quitGraceSec = 5.0;
+    // skip_animations = true: a skippable letterboxed script sequence (launch, landing, room
+    // entry) is skipped with one Escape press as soon as it plays.
+    bool skipAnimations = false;
     std::vector<ProbeStep> steps;
 };
 
@@ -740,6 +770,13 @@ void ApplyProbeSetting(ProbeConfig& cfg, const std::string& key, const std::stri
     } else if (key == "heap_check") {
         const int frames = std::atoi(val.c_str());
         cfg.heapCheckFrames = frames > 0 ? frames : 0;
+    } else if (key == "input_isolation") {
+        cfg.inputIsolation = ParseBool(val, true);
+    } else if (key == "quit_grace") {
+        const double sec = std::atof(val.c_str());
+        if (sec >= 1.0) cfg.quitGraceSec = sec;
+    } else if (key == "skip_animations") {
+        cfg.skipAnimations = ParseBool(val, false);
     } else if (key == "trace_npc_comm" && ToLower(val) == "pdb") {
         cfg.npcCommOffsetsFromPdb = true;
     } else if (key == "trace_npc_comm") {
@@ -809,6 +846,7 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 else if (act == "dump_controls") curStep->action = StepAction::DumpControls;
                 else if (act == "wait_control") curStep->action = StepAction::WaitControl;
                 else if (act == "type_text") curStep->action = StepAction::TypeText;
+                else if (act == "wait_state") curStep->action = StepAction::WaitState;
                 else if (act == "quit") curStep->action = StepAction::Quit;
             } else if (key == "min_scene_frames") {
                 curStep->minSceneFrames = std::atoi(val.c_str());
@@ -893,6 +931,24 @@ ProbeConfig LoadScenario(const std::string& iniPath) {
                 curStep->retryFrom = std::atoi(val.c_str());
             } else if (key == "retries") {
                 curStep->retries = (std::max)(0, std::atoi(val.c_str()));
+            } else if (key == "min_rows") {
+                curStep->minRows = (std::max)(0, std::atoi(val.c_str()));
+            } else if (key == "settle") {
+                curStep->settle = ParseBool(val, true);
+            } else if (key == "animation") {
+                curStep->waitNoAnimation = ToLower(val) == "none";
+            } else if (key == "speed_below") {
+                curStep->speedBelow = std::atof(val.c_str());
+            } else if (key == "speed_above") {
+                curStep->speedAbove = std::atof(val.c_str());
+            } else if (key == "moved") {
+                curStep->moved = std::atof(val.c_str());
+            } else if (key == "near") {
+                double p[4] = {};
+                if (std::sscanf(val.c_str(), "%lf , %lf , %lf , %lf", &p[0], &p[1], &p[2], &p[3]) == 4) {
+                    std::memcpy(curStep->nearPoint, p, sizeof(p));
+                    curStep->hasNear = true;
+                }
             } else if (key == "control") {
                 curStep->controlName = val;
                 curStep->hasSelector = true;
@@ -1099,6 +1155,9 @@ int g_ClientWidth = 1600;
 int g_ClientHeight = 900;
 HANDLE g_WatchdogThread = nullptr;
 volatile LONG g_ShutdownRequested = 0;
+// Virtual input (input steps, virtual_input, or input_isolation): the game reads the probe's
+// key state, cursor and DirectInput mouse.
+bool g_VirtualInputActive = false;
 
 bool g_InScene = false;
 bool g_DrewPerspectiveThisFrame = false;
@@ -1116,6 +1175,12 @@ int g_StepSubPhase = 0;
 int g_StepStartMouseX = 0;
 int g_StepStartMouseY = 0;
 bool g_QuitPosted = false;
+// Real time (GetTickCount64) of the quit and the frame it came in; the watchdog ends a process
+// that has not exited quit_grace seconds later.
+volatile LONGLONG g_QuitRequestedMs = 0;
+int g_QuitFrame = 0;
+// Set when the probe is unloaded: the watchdog thread ends.
+volatile LONG g_ProbeDetaching = 0;
 
 // The session has no D3D9 display adapter and RP9.dll renders on nulld3d9 (null_d3d9.h):
 // the game runs, but there is no picture to capture.
@@ -3009,9 +3074,6 @@ LONGLONG g_VirtualStepTicks = 0;
 // Ticks since the clock started; written by the game thread, read by every thread.
 volatile LONGLONG g_VirtualTicks = 0;
 DWORD g_GameThreadId = 0;
-ULONGLONG g_ClockStartRealMs = 0;
-// True while a control lookup runs its frames without real-time pacing (control_lookup = fast).
-bool g_LookupUnpaced = false;
 int g_VirtualSleepCalls = 0;
 volatile LONG g_RandCalls = 0;
 
@@ -3141,10 +3203,16 @@ void ForgetReusedModule(HMODULE mod) {
 HMODULE WINAPI HookLoadLibraryA(LPCSTR name);
 HMODULE WINAPI HookLoadLibraryExA(LPCSTR name, HANDLE file, DWORD flags);
 void InstallContentHooks();
+void PatchInputIatOnModule(HMODULE mod);
+
 
 void PatchGameModule(HMODULE mod, const std::string& nameLower) {
     WriteLogLine("\"event\":\"game_module\",\"name\":\"" + JsonEscape(nameLower) + "\",\"frame\":" +
                  std::to_string(g_TotalFrames));
+    // The input hooks (virtual input, isolation) in every module of the game folder.
+    if (g_VirtualInputActive) {
+        PatchInputIatOnModule(mod);
+    }
     PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryA", reinterpret_cast<void*>(&HookLoadLibraryA),
                    reinterpret_cast<void**>(&g_OrigLoadLibraryA));
     PatchModuleIat(mod, "KERNEL32.dll", "LoadLibraryExA",
@@ -3233,7 +3301,6 @@ void StartVirtualClock() {
         g_VirtualQpcBase = static_cast<LONGLONG>(kVirtualQpcBaseSeconds) * g_QpcFrequency;
         g_VirtualStepTicks = static_cast<LONGLONG>(
             std::llround(static_cast<double>(g_QpcFrequency) / g_Config.virtualClockFps));
-        g_ClockStartRealMs = GetTickCount64();
         nulld3d9::g_PacePresent = g_Config.virtualClockPaced;
     }
     char msg[256];
@@ -3253,27 +3320,106 @@ void StartVirtualClock() {
     PatchGameModules();
 }
 
-// Called once per SwapBuffers on the game thread: one clock step, then (pace = realtime) a wait
-// until real time has caught up with the virtual time. Frames of a control lookup are not
-// waited for; the real-time base moves with them, so pacing resumes from the frame after.
+// Real time between frames (SwapBuffers to SwapBuffers, after the pace's wait) and the game time
+// they advanced, by whether the game window was the foreground window; logged as `frame_rate` at
+// the quit. Stalls (frames longer than kPaceMaxSteps clock steps, as while a screen loads) are
+// counted apart. Short frames: shorter than 0.95 of a clock step (pace = realtime only).
+struct FrameRateStats {
+    LONGLONG lastQpc = 0;
+    LONGLONG ticks[2] = {};
+    LONGLONG gameTicks[2] = {};
+    int frames[2] = {};
+    LONGLONG stallTicks = 0;
+    int stalls = 0;
+    int shortFrames = 0;
+    int lateFrames = 0;
+};
+FrameRateStats g_FrameRate;
+bool g_GameInForeground = false;
+
+LONGLONG RealQpcNow() {
+    LARGE_INTEGER now = {};
+    QueryPerformanceCounter(&now);
+    return now.QuadPart;
+}
+
+// The pace (virtual_clock_pace = realtime): no frame is shorter than one clock step of real time
+// (the wait before the present), and a frame that took longer advances the game clock by the
+// real time it took, at most kPaceMaxSteps steps (a longer stall, such as a blocked game thread,
+// is not made up). So the game runs at real-time speed whether its frames come at 60 per second
+// or fewer (a window in the background, a slow device), and never faster.
+constexpr LONGLONG kPaceMaxSteps = 6;
+LONGLONG g_PaceLastQpc = 0;
+
+// Called once per SwapBuffers on the game thread: one clock step, the pace's wait, the frame rate.
 void StepVirtualClock() {
     if (!g_VirtualClock) {
         return;
     }
     g_GameThreadId = GetCurrentThreadId();
-    AdvanceVirtualClock(g_VirtualStepTicks);
-    if (!g_Config.virtualClockPaced) {
+    LONGLONG step = g_VirtualStepTicks;
+    LONGLONG now = RealQpcNow();
+    if (g_Config.virtualClockPaced && g_PaceLastQpc != 0) {
+        const LONGLONG due = g_PaceLastQpc + step;
+        if (now > due) {
+            step = (std::min)(now - g_PaceLastQpc, step * kPaceMaxSteps);
+            ++g_FrameRate.lateFrames;
+        } else {
+            const LONGLONG remainingMs = (due - now) * 1000 / g_QpcFrequency;
+            if (remainingMs >= 2) {
+                Sleep(static_cast<DWORD>(remainingMs - 1));
+            }
+            while ((now = RealQpcNow()) < due) {
+                Sleep(0);
+            }
+        }
+    }
+    AdvanceVirtualClock(step);
+    if (g_Config.virtualClockPaced) {
+        g_PaceLastQpc = now;
+    }
+    if (g_FrameRate.lastQpc != 0) {
+        const LONGLONG interval = now - g_FrameRate.lastQpc;
+        const int side = g_GameInForeground ? 1 : 0;
+        if (interval > g_VirtualStepTicks * kPaceMaxSteps) {
+            g_FrameRate.stallTicks += interval;
+            ++g_FrameRate.stalls;
+        } else {
+            g_FrameRate.ticks[side] += interval;
+            g_FrameRate.gameTicks[side] += step;
+            ++g_FrameRate.frames[side];
+        }
+        if (g_Config.virtualClockPaced && interval * 20 < g_VirtualStepTicks * 19) {
+            ++g_FrameRate.shortFrames;
+        }
+    }
+    g_FrameRate.lastQpc = now;
+}
+
+// One side of `frame_rate`: frames, real seconds, frames per real second and game seconds per
+// real second.
+std::string FrameRateSide(int side) {
+    const double seconds = (double)g_FrameRate.ticks[side] / (double)g_QpcFrequency;
+    const double gameSeconds = (double)g_FrameRate.gameTicks[side] / (double)g_QpcFrequency;
+    char text[160];
+    std::snprintf(text, sizeof(text), "{\"frames\":%d,\"seconds\":%.2f,\"fps\":%.1f,\"speed\":%.3f}",
+                  g_FrameRate.frames[side], seconds, seconds > 0.0 ? g_FrameRate.frames[side] / seconds : 0.0,
+                  seconds > 0.0 ? gameSeconds / seconds : 0.0);
+    return text;
+}
+
+void LogFrameRate() {
+    if (!g_VirtualClock || g_FrameRate.lastQpc == 0) {
         return;
     }
-    if (g_LookupUnpaced) {
-        g_ClockStartRealMs = GetTickCount64() - ProbeClockMs();
-        return;
-    }
-    const ULONGLONG due = g_ClockStartRealMs + ProbeClockMs();
-    const ULONGLONG now = GetTickCount64();
-    if (due > now && due - now < 1000) {
-        Sleep(static_cast<DWORD>(due - now));
-    }
+    char tail[200];
+    std::snprintf(tail, sizeof(tail),
+                  ",\"stalls\":{\"frames\":%d,\"seconds\":%.2f},\"short_frames\":%d,\"late_frames\":%d,\"game_s\":%.2f",
+                  g_FrameRate.stalls, (double)g_FrameRate.stallTicks / (double)g_QpcFrequency,
+                  g_FrameRate.shortFrames, g_FrameRate.lateFrames, GameClockSeconds());
+    WriteLogLine(std::string("\"event\":\"frame_rate\",\"paced\":") +
+                 (g_Config.virtualClockPaced ? "true" : "false") + ",\"foreground\":" + FrameRateSide(1) +
+                 ",\"background\":" + FrameRateSide(0) + tail);
 }
 
 // One trace line: {"f":<frame>,"t":<game clock seconds>,<body>}. Written only with trace = true.
@@ -3773,6 +3919,7 @@ bool g_GameCursorResolved = false;
 struct PdbGlobalSearch {
     const char* name;
     DWORD64 address;
+    ULONG typeIndex = 0;  // the type of the global
 };
 
 BOOL CALLBACK FindPdbGlobal(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
@@ -3786,6 +3933,7 @@ BOOL CALLBACK FindPdbGlobal(PSYMBOL_INFO sym, ULONG /*size*/, PVOID context) {
         return TRUE;
     }
     search->address = sym->Address;
+    search->typeIndex = sym->TypeIndex;
     return FALSE;
 }
 
@@ -3955,6 +4103,407 @@ void ResolveWin3DAccess() {
                   static_cast<unsigned long>(g_Win3D.flagsOffset),
                   static_cast<unsigned long>(g_Win3D.placementOffset), g_Win3D.registryOk ? "true" : "false");
     WriteLogLine(msg);
+}
+
+// ---------------------------------------------------------------------------
+// Client state read as data (freelancer.pdb)
+// ---------------------------------------------------------------------------
+//
+// - Script sequences (GameFlow/Thorn/ScriptSequence.cpp): g_GFScriptManager.m_Sequences, a
+//   std::list<GFScriptSequence*>. A letterboxed sequence (m_Letterbox, m_Active) is an animation
+//   the player watches: launch, landing, room entry. The game skips one on Escape (USER_CANCEL)
+//   when it is playing and skippable (m_Playing, m_Skippable); afterwards it leaves the list.
+// - The room camera (RoomControl.cpp): g_LocationCurrentRoomEntry->Runtime->m_CameraMoving, a
+//   camera move between room views (the NavBar ignores clicks while it runs).
+// - The main menu (TypeSelect.cpp): g_TypeSelect.m_Animating, during which it ignores commands.
+// - The player's base on the client (Core/Player.cpp): g_PlayerBaseID, 0 in space.
+// - Table rows (UIFastTable.h): CUIFastTable::m_Rows, a std::vector<UIFastTableRow>; row 0 is the
+//   header, a row below it with Selectable set holds an entry (a server, a character).
+// Offsets come from the types of the globals and members, container layouts from their sizes
+// (the elements' pointers are the last members of std::list and std::vector).
+struct GameStateAccess {
+    bool resolved = false;
+    const uint8_t* scriptManager = nullptr;
+    long sequencesOffset = -1;  // the list's head pointer within CGFScriptManager
+    long seqLetterbox = -1;
+    long seqSkippable = -1;
+    long seqPlaying = -1;
+    long seqActive = -1;
+    void* const* roomEntry = nullptr;
+    long roomRuntimeOffset = -1;
+    long cameraMovingOffset = -1;
+    const uint8_t* typeSelect = nullptr;
+    long typeSelectAnimatingOffset = -1;
+    const unsigned int* playerBase = nullptr;
+    long tableRowsOffset = -1;  // the vector's first-element pointer within CUIFastTable
+    ULONG64 rowSize = 0;
+    long rowSelectableOffset = -1;
+    // The build moves the corner windows on a widescreen surface (WidescreenHUDShiftPixelsFor
+    // in the PDB, Space/HUD/WidescreenHUDShiftScope.cpp); HudShiftPixels follows its rule.
+    bool hudShift = false;
+};
+GameStateAccess g_GameState;
+
+// A data member of a type (base classes included): its offset, its type and the type's size.
+long PdbMemberInfo(HANDLE symHandle, DWORD64 modBase, ULONG typeIndex, const wchar_t* member, ULONG* memberType,
+                   ULONG64* memberSize, int depth) {
+    DWORD count = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_GET_CHILDRENCOUNT, &count) || count == 0) {
+        return -1;
+    }
+    std::vector<char> buffer(sizeof(TI_FINDCHILDREN_PARAMS) + count * sizeof(ULONG));
+    auto* params = reinterpret_cast<TI_FINDCHILDREN_PARAMS*>(buffer.data());
+    params->Count = count;
+    params->Start = 0;
+    if (!SymGetTypeInfo(symHandle, modBase, typeIndex, TI_FINDCHILDREN, params)) {
+        return -1;
+    }
+    for (DWORD i = 0; i < count; ++i) {
+        const ULONG child = params->ChildId[i];
+        DWORD tag = 0;
+        SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMTAG, &tag);
+        if (tag == kSymTagData) {
+            WCHAR* name = nullptr;
+            if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_SYMNAME, &name) || !name) {
+                continue;
+            }
+            const bool match = std::wcscmp(name, member) == 0;
+            LocalFree(name);
+            DWORD offset = 0;
+            if (!match || !SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &offset)) {
+                continue;
+            }
+            ULONG type = 0;
+            ULONG64 size = 0;
+            SymGetTypeInfo(symHandle, modBase, child, TI_GET_TYPEID, &type);
+            SymGetTypeInfo(symHandle, modBase, type, TI_GET_LENGTH, &size);
+            if (memberType != nullptr) *memberType = type;
+            if (memberSize != nullptr) *memberSize = size;
+            return static_cast<long>(offset);
+        }
+        if (tag == kSymTagBaseClass && depth < 8) {
+            ULONG baseType = 0;
+            DWORD baseOffset = 0;
+            if (!SymGetTypeInfo(symHandle, modBase, child, TI_GET_TYPEID, &baseType) ||
+                !SymGetTypeInfo(symHandle, modBase, child, TI_GET_OFFSET, &baseOffset)) {
+                continue;
+            }
+            const long inner = PdbMemberInfo(symHandle, modBase, baseType, member, memberType, memberSize, depth + 1);
+            if (inner >= 0) {
+                return static_cast<long>(baseOffset) + inner;
+            }
+        }
+    }
+    return -1;
+}
+
+// The type a pointer type points to (0 when the type is no pointer).
+ULONG PdbPointee(HANDLE symHandle, DWORD64 modBase, ULONG pointerType) {
+    DWORD tag = 0;
+    ULONG pointee = 0;
+    if (SymGetTypeInfo(symHandle, modBase, pointerType, TI_GET_SYMTAG, &tag) && tag == 14 /* SymTagPointerType */ &&
+        SymGetTypeInfo(symHandle, modBase, pointerType, TI_GET_TYPEID, &pointee)) {
+        return pointee;
+    }
+    return 0;
+}
+
+void ResolveGameState() {
+    if (g_GameState.resolved) {
+        return;
+    }
+    g_GameState.resolved = true;
+    HMODULE exe = GetModuleHandleA(nullptr);
+    HANDLE symHandle = reinterpret_cast<HANDLE>(static_cast<uintptr_t>(0x0F1F1F4F));
+    if (!SymInitialize(symHandle, GetExeDir().c_str(), FALSE)) {
+        return;
+    }
+    char path[MAX_PATH] = {};
+    GetModuleFileNameA(exe, path, MAX_PATH);
+    MODULEINFO info = {};
+    K32GetModuleInformation(GetCurrentProcess(), exe, &info, sizeof(info));
+    const DWORD64 base = SymLoadModuleEx(symHandle, nullptr, path, nullptr,
+                                         static_cast<DWORD64>(reinterpret_cast<uintptr_t>(exe)), info.SizeOfImage,
+                                         nullptr, 0);
+    GameStateAccess& gs = g_GameState;
+    if (base != 0) {
+        PdbGlobalSearch manager = {"g_GFScriptManager", 0};
+        SymEnumSymbols(symHandle, base, "*g_GFScriptManager", FindPdbGlobal, &manager);
+        ULONG listType = 0;
+        ULONG64 listSize = 0;
+        const long listOffset =
+            manager.address != 0
+                ? PdbMemberInfo(symHandle, base, manager.typeIndex, L"m_Sequences", &listType, &listSize, 0)
+                : -1;
+        std::vector<char> symBuffer(sizeof(SYMBOL_INFO) + 256);
+        auto* sym = reinterpret_cast<SYMBOL_INFO*>(symBuffer.data());
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (listOffset >= 0 && listSize >= 8 && SymGetTypeFromName(symHandle, base, "GFScriptSequence", sym)) {
+            gs.scriptManager = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(manager.address));
+            gs.sequencesOffset = listOffset + static_cast<long>(listSize) - 8;  // head, size
+            gs.seqLetterbox = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Letterbox", 0);
+            gs.seqSkippable = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Skippable", 0);
+            gs.seqPlaying = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Playing", 0);
+            gs.seqActive = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"m_Active", 0);
+        }
+        PdbGlobalSearch room = {"g_LocationCurrentRoomEntry", 0};
+        SymEnumSymbols(symHandle, base, "*g_LocationCurrentRoomEntry", FindPdbGlobal, &room);
+        const ULONG entryType = room.address != 0 ? PdbPointee(symHandle, base, room.typeIndex) : 0;
+        ULONG runtimePointer = 0;
+        const long runtimeOffset =
+            entryType != 0 ? PdbMemberInfo(symHandle, base, entryType, L"Runtime", &runtimePointer, nullptr, 0) : -1;
+        const ULONG runtimeType = runtimeOffset >= 0 ? PdbPointee(symHandle, base, runtimePointer) : 0;
+        if (runtimeType != 0) {
+            gs.roomEntry = reinterpret_cast<void* const*>(static_cast<uintptr_t>(room.address));
+            gs.roomRuntimeOffset = runtimeOffset;
+            gs.cameraMovingOffset = PdbMemberOffset(symHandle, base, runtimeType, L"m_CameraMoving", 0);
+        }
+        PdbGlobalSearch typeSelect = {"g_TypeSelect", 0};
+        SymEnumSymbols(symHandle, base, "*g_TypeSelect", FindPdbGlobal, &typeSelect);
+        if (typeSelect.address != 0) {
+            gs.typeSelect = reinterpret_cast<const uint8_t*>(static_cast<uintptr_t>(typeSelect.address));
+            gs.typeSelectAnimatingOffset = PdbMemberOffset(symHandle, base, typeSelect.typeIndex, L"m_Animating", 0);
+        }
+        PdbGlobalSearch playerBase = {"g_PlayerBaseID", 0};
+        SymEnumSymbols(symHandle, base, "*g_PlayerBaseID", FindPdbGlobal, &playerBase);
+        gs.playerBase = reinterpret_cast<const unsigned int*>(static_cast<uintptr_t>(playerBase.address));
+        PdbGlobalSearch shift = {"WidescreenHUDShiftPixelsFor", 0};
+        SymEnumSymbols(symHandle, base, "*WidescreenHUDShiftPixelsFor*", FindPdbGlobal, &shift);
+        gs.hudShift = shift.address != 0;
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "CUIFastTable", sym)) {
+            ULONG64 vectorSize = 0;
+            const long rows = PdbMemberInfo(symHandle, base, sym->TypeIndex, L"m_Rows", nullptr, &vectorSize, 0);
+            if (rows >= 0 && vectorSize >= 12) {
+                gs.tableRowsOffset = rows + static_cast<long>(vectorSize) - 12;  // first, last, end
+            }
+        }
+        sym->SizeOfStruct = sizeof(SYMBOL_INFO);
+        sym->MaxNameLen = 255;
+        if (SymGetTypeFromName(symHandle, base, "UIFastTableRow", sym)) {
+            SymGetTypeInfo(symHandle, base, sym->TypeIndex, TI_GET_LENGTH, &gs.rowSize);
+            gs.rowSelectableOffset = PdbMemberOffset(symHandle, base, sym->TypeIndex, L"Selectable", 0);
+        }
+        SymUnloadModule64(symHandle, base);
+    }
+    SymCleanup(symHandle);
+    const bool scripts = gs.scriptManager != nullptr && gs.seqLetterbox >= 0 && gs.seqSkippable >= 0 &&
+                         gs.seqPlaying >= 0 && gs.seqActive >= 0;
+    if (!scripts) {
+        gs.scriptManager = nullptr;
+    }
+    if (gs.cameraMovingOffset < 0) {
+        gs.roomEntry = nullptr;
+    }
+    if (gs.typeSelectAnimatingOffset < 0) {
+        gs.typeSelect = nullptr;
+    }
+    char msg[400];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"game_state_access\",\"source\":\"pdb\",\"script_sequences\":%s,\"room_camera\":%s,"
+                  "\"main_menu\":%s,\"player_base\":%s,\"table_rows\":%s,\"hud_shift\":%s",
+                  scripts ? "true" : "false", gs.roomEntry != nullptr ? "true" : "false",
+                  gs.typeSelect != nullptr ? "true" : "false", gs.playerBase != nullptr ? "true" : "false",
+                  (gs.tableRowsOffset >= 0 && gs.rowSize > 0 && gs.rowSelectableOffset >= 0) ? "true" : "false",
+                  gs.hudShift ? "true" : "false");
+    WriteLogLine(msg);
+}
+
+// What plays on the client: letterboxed script sequences (and the first of them that Escape
+// skips now), a room camera move, the main menu's animation.
+struct AnimationState {
+    bool known = false;
+    int letterboxed = 0;
+    const void* skippable = nullptr;
+    bool cameraMoving = false;
+    bool menuAnimating = false;
+};
+
+bool ReadAnimationState(AnimationState& out) {
+    const GameStateAccess& gs = g_GameState;
+    out = AnimationState();
+    __try {
+        if (gs.scriptManager != nullptr) {
+            const uint8_t* head = *reinterpret_cast<const uint8_t* const*>(gs.scriptManager + gs.sequencesOffset);
+            const size_t size = *reinterpret_cast<const size_t*>(gs.scriptManager + gs.sequencesOffset + 4);
+            const uint8_t* node = head != nullptr ? *reinterpret_cast<const uint8_t* const*>(head) : nullptr;
+            for (size_t i = 0; i < size && i < 64 && node != nullptr && node != head; ++i) {
+                const uint8_t* sequence = *reinterpret_cast<const uint8_t* const*>(node + 8);
+                if (sequence != nullptr && sequence[gs.seqLetterbox] != 0 && sequence[gs.seqActive] != 0) {
+                    ++out.letterboxed;
+                    if (out.skippable == nullptr && sequence[gs.seqPlaying] != 0 && sequence[gs.seqSkippable] != 0) {
+                        out.skippable = sequence;
+                    }
+                }
+                node = *reinterpret_cast<const uint8_t* const*>(node);
+            }
+        }
+        if (gs.roomEntry != nullptr && *gs.roomEntry != nullptr) {
+            const uint8_t* runtime =
+                *reinterpret_cast<const uint8_t* const*>(static_cast<const uint8_t*>(*gs.roomEntry) + gs.roomRuntimeOffset);
+            out.cameraMoving = runtime != nullptr && runtime[gs.cameraMovingOffset] != 0;
+        }
+        out.menuAnimating = gs.typeSelect != nullptr && gs.typeSelect[gs.typeSelectAnimatingOffset] != 0;
+        out.known = gs.scriptManager != nullptr;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+// The entry rows of a CUIFastTable (rows below the header with Selectable set); -1 when unreadable.
+int ReadTableEntryRows(const void* table) {
+    const GameStateAccess& gs = g_GameState;
+    if (table == nullptr || gs.tableRowsOffset < 0 || gs.rowSize == 0 || gs.rowSelectableOffset < 0) {
+        return -1;
+    }
+    __try {
+        const auto* rows = static_cast<const uint8_t*>(table) + gs.tableRowsOffset;
+        const uint8_t* first = *reinterpret_cast<const uint8_t* const*>(rows);
+        const uint8_t* last = *reinterpret_cast<const uint8_t* const*>(rows + 4);
+        if (first == nullptr || last < first) {
+            return 0;
+        }
+        const size_t count = (std::min)(static_cast<size_t>((last - first) / gs.rowSize), static_cast<size_t>(4096));
+        int entries = 0;
+        for (size_t i = 1; i < count; ++i) {
+            entries += first[i * gs.rowSize + gs.rowSelectableOffset] != 0 ? 1 : 0;
+        }
+        return entries;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return -1;
+    }
+}
+
+bool ReadClientBase(unsigned int& baseId) {
+    if (g_GameState.playerBase == nullptr) {
+        return false;
+    }
+    __try {
+        baseId = *g_GameState.playerBase;
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool RttiHasBase(const void* object, const char* decoratedName);
+std::string Win3DNameOf(const void* object);
+void* Win3DParentOf(const void* object);
+
+// The widescreen shift of a registry object in pixels, the rule of WidescreenHUDShiftPixelsFor
+// (Space/HUD/WidescreenHUDShiftScope.cpp): on a surface wider than 4:3 the corner windows are
+// drawn and picked half the spare width to the side: HUD_Status and the NeuroNet buttons
+// (CNNMainButton) to the right, HUD_Target, HUD_ContactList and the comm window
+// (CHUD_Receiver) to the left, the main menu column (CTypeSelect) to the left with its "Version"
+// caption to the right; the centred children (SpecialModeText, SpecialModeTextCancel,
+// ScaledBackground) keep their place. A NeuroNet button flying to an open panel loses its shift
+// on the way; that is left out.
+int HudShiftPixels(const void* object) {
+    if (!g_GameState.hudShift || object == nullptr || g_ClientHeight <= 0 ||
+        g_ClientWidth * 3 <= g_ClientHeight * 4) {
+        return 0;
+    }
+    const void* root = object;
+    bool version = false;
+    for (const void* walk = object; walk != nullptr; walk = Win3DParentOf(walk)) {
+        const std::string name = Win3DNameOf(walk);
+        if (name == "SpecialModeText" || name == "SpecialModeTextCancel" || name == "ScaledBackground") {
+            return 0;
+        }
+        version = version || name == "Version";
+        root = walk;
+    }
+    const std::string rootName = Win3DNameOf(root);
+    int share = 0;
+    if (rootName == "HUD_Status" || RttiHasBase(root, ".?AVCNNMainButton@@")) {
+        share = 1;
+    } else if (rootName == "HUD_Target" || rootName == "HUD_ContactList" ||
+               RttiHasBase(root, ".?AVCHUD_Receiver@@")) {
+        share = -1;
+    } else if (RttiHasBase(root, ".?AVCTypeSelect@@")) {
+        share = version ? 1 : -1;
+    }
+    const double equivalent = g_ClientHeight * 4.0 / 3.0;
+    const double spare = std::floor((g_ClientWidth - equivalent) * 0.5);
+    return spare >= 1.0 ? share * static_cast<int>(spare) : 0;
+}
+
+// The animation state of the current frame (TickClientState).
+AnimationState g_Animation;
+void InjectSingleKey(int vk, bool down);
+
+// Escape for a skippable sequence (skip_animations): one press, released two frames later; a
+// sequence still playing kSkipRepeatFrames later gets another, at most kSkipMaxPresses.
+constexpr int kSkipRepeatFrames = 30;
+constexpr int kSkipMaxPresses = 3;
+const void* g_SkipTarget = nullptr;
+int g_SkipPresses = 0;
+int g_SkipPressFrame = 0;
+bool g_SkipKeyDown = false;
+bool g_ClientBaseKnown = false;
+unsigned int g_ClientBase = 0;
+bool g_ClientLaunched = false;
+
+// Once per frame on the client: animation events (animation_started / animation_ended when the
+// first letterboxed sequence starts and the last one ends), the skip, and in a multiplayer
+// client the player's moves from g_PlayerBaseID (entered_base, launched, docked).
+void TickClientState() {
+    if (g_ProbeRole == "server") {
+        return;
+    }
+    ResolveGameState();
+    const AnimationState before = g_Animation;
+    AnimationState now;
+    if (ReadAnimationState(now)) {
+        g_Animation = now;
+    }
+    if (g_Animation.known && (before.letterboxed > 0) != (g_Animation.letterboxed > 0)) {
+        const char* name = g_Animation.letterboxed > 0 ? "animation_started" : "animation_ended";
+        WriteGameEvent(std::string("\"event\":\"") + name + "\",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent(name);
+    }
+    if (g_SkipKeyDown && g_TotalFrames - g_SkipPressFrame >= 2) {
+        InjectSingleKey(VK_ESCAPE, false);
+        g_SkipKeyDown = false;
+    }
+    if (g_Config.skipAnimations && g_Animation.skippable != nullptr && !g_SkipKeyDown) {
+        if (g_Animation.skippable != g_SkipTarget) {
+            g_SkipTarget = g_Animation.skippable;
+            g_SkipPresses = 0;
+        }
+        if (g_SkipPresses < kSkipMaxPresses &&
+            (g_SkipPresses == 0 || g_TotalFrames - g_SkipPressFrame >= kSkipRepeatFrames)) {
+            ++g_SkipPresses;
+            g_SkipPressFrame = g_TotalFrames;
+            g_SkipKeyDown = true;
+            InjectSingleKey(VK_ESCAPE, true);
+            WriteGameEvent("\"event\":\"animation_skip\",\"press\":" + std::to_string(g_SkipPresses) +
+                           ",\"frame\":" + std::to_string(g_TotalFrames));
+            CountGameEvent("animation_skip");
+        }
+    }
+    unsigned int base = 0;
+    if (g_ProbeRole != "client" || !ReadClientBase(base) || (g_ClientBaseKnown && base == g_ClientBase)) {
+        return;
+    }
+    const char* change = nullptr;
+    if (base != 0 && (!g_ClientBaseKnown || g_ClientBase == 0)) {
+        change = g_ClientLaunched ? "docked" : "entered_base";
+    } else if (base == 0 && g_ClientBaseKnown && g_ClientBase != 0) {
+        change = "launched";
+        g_ClientLaunched = true;
+    }
+    g_ClientBaseKnown = true;
+    g_ClientBase = base;
+    WriteTraceLine("\"event\":\"client_base\",\"base\":" + std::to_string(base));
+    if (change != nullptr) {
+        WriteLogLine(std::string("\"event\":\"") + change + "\",\"base\":" + std::to_string(base) +
+                     ",\"side\":\"client\",\"frame\":" + std::to_string(g_TotalFrames));
+        CountGameEvent(change);
+    }
 }
 
 // The MSVC x86 RTTI of a polymorphic object: vftable[-1] is the complete object locator
@@ -4366,6 +4915,7 @@ bool CollectRegistryControls(std::vector<RegistryControl>& out) {
                 }
             }
             rc.onScreen = ProjectWin3DPoint(view, position, rc.x, rc.y);
+            rc.x += HudShiftPixels(objects[i]);
         }
         out.push_back(rc);
     }
@@ -4376,7 +4926,8 @@ enum class RegistryFind { Found, Absent, Unavailable };
 
 // The step's control in the registry: shown (and pickable for a click) and matching the selector.
 // Of several, the first in registry order whose screen point lies within the step's region, else
-// the first at most kRegionMargin pixels outside it, else the first one.
+// the first at most kRegionMargin pixels outside it, else the one nearest to the region's centre
+// (a text button's point lies off its text while its width is not yet measured).
 constexpr int kRegionMargin = 64;
 
 RegistryFind FindRegistryControl(const ProbeStep& step, bool pickable, RegistryControl& found) {
@@ -4389,14 +4940,23 @@ RegistryFind FindRegistryControl(const ProbeStep& step, bool pickable, RegistryC
         return rc.onScreen && rc.x >= region.x0 - margin && rc.x < region.x1 + margin && rc.y >= region.y0 - margin &&
                rc.y < region.y1 + margin;
     };
+    auto distance = [&region](const RegistryControl& rc) {
+        const double dx = rc.x - (region.x0 + region.x1) / 2.0;
+        const double dy = rc.y - (region.y0 + region.y1) / 2.0;
+        return dx * dx + dy * dy;
+    };
     const RegistryControl* best = nullptr;
     int bestRank = 3;
     for (const RegistryControl& rc : controls) {
         if (!rc.shown || (pickable && (rc.flags & kWin3DPickable) == 0) || !ControlMatches(rc.info, step)) {
             continue;
         }
+        // A table counts once it holds min_rows entries (a server list filled by the enumeration).
+        if (step.minRows > 0 && ReadTableEntryRows(rc.info.object) < step.minRows) {
+            continue;
+        }
         const int rank = within(rc, 0) ? 0 : within(rc, kRegionMargin) ? 1 : 2;
-        if (rank < bestRank) {
+        if (rank < bestRank || (rank == 2 && bestRank == 2 && distance(rc) < distance(*best))) {
             best = &rc;
             bestRank = rank;
             if (rank == 0) {
@@ -4462,16 +5022,16 @@ void DumpRegistryControls(int stepOrder, const std::vector<RegistryControl>& con
 // from the registry and moves the mouse to its screen point; two frames later the game's hover
 // must be that object (method "direct"). Otherwise a spiral of points around it (rings
 // kSpiralSpacing apart, kSpiralRings rings) ends at the first point whose hover is the object
-// ("spiral"), and after that the region scan runs. A control that is not in the registry (not
-// there yet, or not active) is looked up again every kLookupRetryFrames frames until the step's
-// time limit; after kScanAfterSeconds every kScanEvery-th of these lookups also scans the
-// region, in case registry and hover disagree. Without registry access a point remembered from an earlier click with the same
+// ("spiral"); without it the lookup starts again from the registry (the control not taking
+// clicks yet). A control that is not in the registry (not there yet, or not active) is looked
+// up again every kLookupRetryFrames frames until the step's time limit; after kScanAfterSeconds
+// every kScanEvery-th of these lookups also scans the region, in case registry and hover
+// disagree. Without registry access a point remembered from an earlier click with the same
 // selector is checked first ("remembered"), then the region is scanned. A scan moves the mouse
 // over a grid of the region, first four times the step's grid spacing ("scan"), then the step's
 // spacing ("scan_full"), one point per frame, and ends at the first point whose hover is a
 // control matching the selector: the click goes there. control_lookup = full runs only the scan
-// at the step's spacing, with every frame paced. In fast mode the lookup frames are not held to
-// real time; the virtual clock advances as in every other frame.
+// at the step's spacing.
 enum class LookupStage { Direct, Spiral, Remembered, Coarse, Full };
 constexpr int kCoarseGridFactor = 4;
 constexpr int kLookupRetryFrames = 2;
@@ -4570,7 +5130,35 @@ void LogControlNotFound(const ProbeStep& step, double waitedSec, int attempts) {
     WriteLogLine(msg);
 }
 
-enum class LookupStart { CheckPoint, Sweeping, Absent };
+enum class LookupStart { CheckPoint, Sweeping, Absent, Unsettled };
+
+// settle = true: a control is clicked once it has come to rest: the same object at the same
+// screen point, within the window, as at the lookup before (kLookupRetryFrames frames earlier; a
+// sliding page or bar moves it), and no letterboxed sequence, room camera move or main menu
+// animation running (the game ignores clicks then).
+struct SettleState {
+    const void* object = nullptr;
+    int x = 0;
+    int y = 0;
+    int frame = -1;
+};
+SettleState g_Settle;
+int g_UnsettledLookups = 0;
+
+bool ControlSettled(const RegistryControl& rc) {
+    const bool busy = g_Animation.letterboxed > 0 || g_Animation.cameraMoving || g_Animation.menuAnimating;
+    const bool same = g_Settle.object == rc.info.object && g_Settle.x == rc.x && g_Settle.y == rc.y &&
+                      g_Settle.frame >= 0 && g_TotalFrames - g_Settle.frame <= kLookupRetryFrames + 4;
+    g_Settle.object = rc.info.object;
+    g_Settle.x = rc.x;
+    g_Settle.y = rc.y;
+    g_Settle.frame = g_TotalFrames;
+    if (same && !busy && rc.onScreen) {
+        return true;
+    }
+    ++g_UnsettledLookups;
+    return false;
+}
 
 // Starts a lookup of the step's control: the first of the step (`first`) or a repeated one.
 // CheckPoint: the caller moves the mouse to (g_Lookup.x, g_Lookup.y) and checks the hover there
@@ -4582,7 +5170,6 @@ LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
     g_Lookup.startFrame = first ? g_TotalFrames : previous.startFrame;
     g_Lookup.startRealMs = first ? GetTickCount64() : previous.startRealMs;
     g_Lookup.directRechecks = first ? 0 : previous.directRechecks;
-    g_LookupUnpaced = g_Config.controlLookupFast;
     ResolveGameCursor();
     ResolveWin3DAccess();
     if (!g_Config.controlLookupFast) {
@@ -4591,6 +5178,9 @@ LookupStart BeginControlLookup(const ProbeStep& step, bool first) {
     }
     RegistryControl rc;
     const RegistryFind registry = FindRegistryControl(step, true, rc);
+    if (registry == RegistryFind::Found && step.settle && !ControlSettled(rc)) {
+        return LookupStart::Unsettled;
+    }
     if (registry == RegistryFind::Found) {
         g_Lookup.stage = LookupStage::Direct;
         g_Lookup.target = rc.info.object;
@@ -4635,6 +5225,9 @@ LookupResult ContinueControlLookup(const ProbeStep& step) {
         return LookupResult::Point;
     }
     if (g_Lookup.stage == LookupStage::Spiral) {
+        if (g_Win3D.registryOk) {
+            return LookupResult::NotFound;
+        }
         StartScan(step, false);
         return LookupResult::Sweeping;
     }
@@ -4652,8 +5245,8 @@ LookupResult ContinueControlLookup(const ProbeStep& step) {
 
 // The hover check before the press: Press (the hover is the object, or a sweep has just read it
 // at this point), Sweeping (the spiral or the scan has started) or Retry (no object under the
-// direct point yet, as while a screen fades in: the lookup is repeated, at most kDirectRechecks
-// times, before the spiral).
+// direct point yet, as while a screen fades in, or another one, as while controls slide in: the
+// lookup is repeated from the registry, at most kDirectRechecks times, before the spiral).
 enum class CheckResult { Press, Sweeping, Retry };
 constexpr int kDirectRechecks = 15;
 
@@ -4677,7 +5270,7 @@ CheckResult ConfirmControlLookup(const ProbeStep& step) {
         return CheckResult::Press;
     }
     const bool recheck =
-        g_Lookup.stage == LookupStage::Direct && hovered == nullptr && g_Lookup.directRechecks < kDirectRechecks;
+        g_Lookup.stage == LookupStage::Direct && g_Lookup.directRechecks < kDirectRechecks;
     if (!recheck || g_Lookup.directRechecks == 0) {
         WriteLogLine("\"event\":\"control_check_failed\",\"step\":" + std::to_string(step.order) + ",\"method\":\"" +
                      LookupStageName(g_Lookup.stage) + "\",\"x\":" + std::to_string(g_Lookup.x) + ",\"y\":" +
@@ -5049,6 +5642,37 @@ bool TraceTickGuarded() {
     return true;
 }
 
+// The player's ship in single player (wait_state): position and speed; false without a ship.
+bool ReadPlayerMotionGuarded(float pos[3], double& speed) {
+    __try {
+        const unsigned int playerId = 1;
+        unsigned int ship = 0;
+        if (g_TraceFns.getShip(playerId, ship) != 0 || ship == 0) {
+            return false;
+        }
+        float rot[9] = {};
+        if (g_TraceFns.getLocation(ship, pos, rot) != 0) {
+            return false;
+        }
+        float velocity[3] = {};
+        float angular[3] = {};
+        g_TraceFns.getMotion(ship, velocity, angular);
+        speed = std::sqrt(static_cast<double>(velocity[0]) * velocity[0] +
+                          static_cast<double>(velocity[1]) * velocity[1] +
+                          static_cast<double>(velocity[2]) * velocity[2]);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+
+bool ReadPlayerMotion(float pos[3], double& speed) {
+    if (g_ProbeRole == "client" || !ResolveTraceExports()) {
+        return false;
+    }
+    return ReadPlayerMotionGuarded(pos, speed);
+}
+
 // A multiplayer client has no server of its own to read; its trace holds the packets it sends.
 void TraceTick() {
     if (!g_Config.trace || g_ProbeRole == "client" || !ResolveTraceExports()) {
@@ -5068,7 +5692,7 @@ void TraceTick() {
 CRITICAL_SECTION g_InputLock;
 bool g_InputLockInitialized = false;
 bool g_InputHooksInstalled = false;
-bool g_VirtualInputActive = false;
+
 
 WNDPROC g_OrigWndProc = nullptr;
 bool g_WndProcHooked = false;
@@ -5554,6 +6178,240 @@ HRESULT WINAPI HookDirectInput8Create(HINSTANCE hinst, DWORD dwVersion, REFIID r
                : E_FAIL;
 }
 
+// ---------------------------------------------------------------------------
+// Input isolation (input_isolation = true)
+// ---------------------------------------------------------------------------
+//
+// The game reads the keyboard from window messages (its pump, MessagePump.cpp, peeks with
+// PM_NOREMOVE, takes the message with GetMessage and hands key messages to
+// KeyMapRouteInputMessage before TranslateMessage / DispatchMessage), held keys with GetKeyState,
+// the mouse through DirectInput (Mouse.cpp) and the cursor with GetCursorPos. Key state, cursor
+// and DirectInput are virtual (above). Every message an input message of the probe would be
+// (keys, characters, mouse, raw input, IME, pointer) is posted under kProbeInputMessage with the
+// real message kept in a ring; the GetMessageA / PeekMessageA hooks of the game modules turn it
+// back into that message and drop every other input message (real input, or input posted by
+// another program). Input messages a game module posts itself (imeui.dll) take the probe's
+// channel too. A character a probe key press makes through TranslateMessage is let through in
+// the same frame. Input messages sent to the window from another thread are dropped in the
+// window procedure.
+//
+// The window is shown and placed without activation (ShowWindow, SetWindowPos with
+// SWP_NOACTIVATE, at the bottom of the z-order; SetForegroundWindow, SetActiveWindow, SetFocus
+// and BringWindowToTop do nothing) and refuses activation by a click (WM_MOUSEACTIVATE). The game
+// still counts itself active: it starts active (Window.cpp), WM_ACTIVATEAPP(FALSE) and
+// WM_KILLFOCUS are swallowed, and GetForegroundWindow / GetFocus / GetActiveWindow return its
+// window.
+bool g_InputIsolation = false;
+constexpr UINT kProbeInputMessage = WM_APP + 0x3F21;
+constexpr LPARAM kProbeInputMarker = 0x46504C42;
+struct QueuedInput {
+    UINT message;
+    WPARAM wParam;
+    LPARAM lParam;
+};
+QueuedInput g_ProbeInputRing[256] = {};
+unsigned int g_ProbeInputNext = 0;
+volatile LONG g_TranslatedChars = 0;
+volatile LONG g_ProbeInputsPosted = 0;
+volatile LONG g_RealInputsDropped = 0;
+std::map<UINT, int> g_DroppedByMessage;
+int g_DroppedLogged = 0;
+
+// The hooks below call the real functions through the probe's own imports, which are not
+// patched.
+
+bool IsInputMessage(UINT message) {
+    return (message >= WM_KEYFIRST && message <= WM_KEYLAST) ||
+           (message >= WM_MOUSEFIRST && message <= WM_MOUSELAST) ||
+           (message >= WM_NCMOUSEMOVE && message <= WM_NCXBUTTONDBLCLK) || message == WM_INPUT ||
+           (message >= WM_IME_STARTCOMPOSITION && message <= WM_IME_KEYLAST) ||
+           message == WM_IME_CHAR || message == WM_IME_KEYDOWN || message == WM_IME_KEYUP ||
+           (message >= 0x0240 && message <= 0x0251) ||  // WM_TOUCH, WM_POINTER*
+           (message >= WM_NCMOUSEHOVER && message <= WM_MOUSELEAVE) || message == WM_APPCOMMAND;
+}
+
+bool IsCharacterMessage(UINT message) {
+    return message == WM_CHAR || message == WM_DEADCHAR || message == WM_SYSCHAR ||
+           message == WM_SYSDEADCHAR || message == WM_UNICHAR;
+}
+
+// Posts an input message of the probe (or of a game module) to the game window: under isolation
+// through the probe's channel, which the message hooks turn back into the message.
+void PostGameInput(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (!g_InputIsolation) {
+        PostMessageA(hwnd, message, wParam, lParam);
+        return;
+    }
+    EnterCriticalSection(&g_InputLock);
+    const unsigned int slot = g_ProbeInputNext++ & 255u;
+    g_ProbeInputRing[slot] = {message, wParam, lParam};
+    LeaveCriticalSection(&g_InputLock);
+    InterlockedIncrement(&g_ProbeInputsPosted);
+    PostMessageA(hwnd, kProbeInputMessage, slot, kProbeInputMarker);
+}
+
+void NoteDroppedInput(UINT message) {
+    InterlockedIncrement(&g_RealInputsDropped);
+    EnterCriticalSection(&g_InputLock);
+    ++g_DroppedByMessage[message];
+    const bool log = g_DroppedLogged < 5;
+    g_DroppedLogged += log ? 1 : 0;
+    LeaveCriticalSection(&g_InputLock);
+    if (log) {
+        char msg[128];
+        std::snprintf(msg, sizeof(msg), "\"event\":\"input_dropped\",\"message\":\"0x%04X\",\"frame\":%d", message,
+                      g_TotalFrames);
+        WriteLogLine(msg);
+    }
+}
+
+// A message just taken from the queue: true when it goes on to the game (a probe message turned
+// back into its input message), false when it is a real input message to drop.
+bool AcceptQueuedMessage(MSG* msg, bool removing) {
+    if (msg->message == kProbeInputMessage && msg->lParam == kProbeInputMarker) {
+        EnterCriticalSection(&g_InputLock);
+        const QueuedInput queued = g_ProbeInputRing[msg->wParam & 255u];
+        LeaveCriticalSection(&g_InputLock);
+        msg->message = queued.message;
+        msg->wParam = queued.wParam;
+        msg->lParam = queued.lParam;
+        return true;
+    }
+    if (!g_InputIsolation || !IsInputMessage(msg->message)) {
+        return true;
+    }
+    if (IsCharacterMessage(msg->message) && InterlockedCompareExchange(&g_TranslatedChars, 0, 0) > 0) {
+        if (removing) {
+            InterlockedDecrement(&g_TranslatedChars);
+        }
+        return true;
+    }
+    if (removing) {
+        NoteDroppedInput(msg->message);
+    }
+    return false;
+}
+
+BOOL WINAPI HookGetMessageA(LPMSG msg, HWND hwnd, UINT first, UINT last) {
+    for (;;) {
+        const BOOL result = GetMessageA(msg, hwnd, first, last);
+        if (result == 0 || result == -1 || AcceptQueuedMessage(msg, true)) {
+            return result;
+        }
+    }
+}
+
+BOOL WINAPI HookPeekMessageA(LPMSG msg, HWND hwnd, UINT first, UINT last, UINT flags) {
+    for (;;) {
+        const BOOL result = PeekMessageA(msg, hwnd, first, last, flags);
+        const bool removing = (flags & PM_REMOVE) != 0;
+        if (!result || AcceptQueuedMessage(msg, removing)) {
+            return result;
+        }
+        if (!removing) {
+            // Takes the dropped message itself out of the queue: the first of its kind for its
+            // window.
+            MSG dropped = {};
+            if (PeekMessageA(&dropped, msg->hwnd, msg->message, msg->message, PM_REMOVE | PM_NOYIELD)) {
+                NoteDroppedInput(dropped.message);
+            }
+        }
+    }
+}
+
+// TranslateMessage posts the character of a key press at once; under isolation only probe key
+// messages reach it, so a character that follows in the same frame is let through.
+BOOL WINAPI HookTranslateMessage(const MSG* msg) {
+    const BOOL result = TranslateMessage(msg);
+    if (result && g_InputIsolation && msg != nullptr &&
+        (msg->message == WM_KEYDOWN || msg->message == WM_SYSKEYDOWN)) {
+        InterlockedIncrement(&g_TranslatedChars);
+    }
+    return result;
+}
+
+BOOL WINAPI HookPostMessageA(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+    if (g_InputIsolation && IsInputMessage(message)) {
+        PostGameInput(hwnd, message, wParam, lParam);
+        return TRUE;
+    }
+    return PostMessageA(hwnd, message, wParam, lParam);
+}
+
+int NonActivatingShowCommand(int command) {
+    switch (command) {
+    case SW_SHOWNORMAL:
+    case SW_SHOWDEFAULT:
+    case SW_RESTORE:
+        return SW_SHOWNOACTIVATE;
+    case SW_SHOW:
+        return SW_SHOWNA;
+    case SW_SHOWMINIMIZED:
+    case SW_MINIMIZE:
+        return SW_SHOWMINNOACTIVE;
+    default:
+        return command;
+    }
+}
+
+BOOL WINAPI HookShowWindow(HWND hwnd, int command) {
+    if (!g_InputIsolation) {
+        return ShowWindow(hwnd, command);
+    }
+    const BOOL result = ShowWindow(hwnd, NonActivatingShowCommand(command));
+    if (command != SW_HIDE && GetParent(hwnd) == nullptr) {
+        SetWindowPos(hwnd, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    }
+    return result;
+}
+
+BOOL WINAPI HookSetWindowPos(HWND hwnd, HWND after, int x, int y, int cx, int cy, UINT flags) {
+    if (g_InputIsolation) {
+        flags |= SWP_NOACTIVATE;
+        if (GetParent(hwnd) == nullptr && (flags & SWP_NOZORDER) == 0) {
+            after = HWND_BOTTOM;
+        }
+    }
+    return SetWindowPos(hwnd, after, x, y, cx, cy, flags);
+}
+
+HWND WINAPI HookSetFocus(HWND hwnd) {
+    return g_InputIsolation ? g_Hwnd : SetFocus(hwnd);
+}
+
+HWND WINAPI HookSetActiveWindow(HWND hwnd) {
+    return g_InputIsolation ? g_Hwnd : SetActiveWindow(hwnd);
+}
+
+BOOL WINAPI HookSetForegroundWindow(HWND hwnd) {
+    return g_InputIsolation ? TRUE : SetForegroundWindow(hwnd);
+}
+
+BOOL WINAPI HookBringWindowToTop(HWND hwnd) {
+    return g_InputIsolation ? TRUE : BringWindowToTop(hwnd);
+}
+
+// input_isolation summary: the probe's input messages and the real ones dropped, by message.
+void LogInputIsolationSummary() {
+    if (!g_InputIsolation) {
+        return;
+    }
+    std::string body = "\"event\":\"input_isolation\",\"probe_posted\":" +
+                       std::to_string(InterlockedCompareExchange(&g_ProbeInputsPosted, 0, 0)) +
+                       ",\"dropped\":" + std::to_string(InterlockedCompareExchange(&g_RealInputsDropped, 0, 0)) +
+                       ",\"by_message\":{";
+    EnterCriticalSection(&g_InputLock);
+    bool first = true;
+    for (const auto& entry : g_DroppedByMessage) {
+        char item[48];
+        std::snprintf(item, sizeof(item), "%s\"0x%04X\":%d", first ? "" : ",", entry.first, entry.second);
+        body += item;
+        first = false;
+    }
+    LeaveCriticalSection(&g_InputLock);
+    WriteLogLine(body + "}");
+}
+
 LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) {
     if (g_VirtualInputActive) {
         if (msg == WM_ACTIVATEAPP && wparam == FALSE) {
@@ -5563,14 +6421,40 @@ LRESULT CALLBACK HookWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam) 
             return 0;
         }
     }
+    if (g_InputIsolation) {
+        if (msg == WM_MOUSEACTIVATE) {
+            return MA_NOACTIVATE;
+        }
+        if (IsInputMessage(msg) && InSendMessage()) {
+            NoteDroppedInput(msg);
+            return 0;
+        }
+    }
     return g_OrigWndProc ? CallWindowProcA(g_OrigWndProc, hwnd, msg, wparam, lparam)
                          : DefWindowProcA(hwnd, msg, wparam, lparam);
+}
+
+void PatchIsolationIatOnModule(HMODULE mod) {
+    if (!mod || !g_InputIsolation) {
+        return;
+    }
+    PatchModuleIat(mod, "USER32.dll", "GetMessageA", reinterpret_cast<void*>(&HookGetMessageA));
+    PatchModuleIat(mod, "USER32.dll", "PeekMessageA", reinterpret_cast<void*>(&HookPeekMessageA));
+    PatchModuleIat(mod, "USER32.dll", "TranslateMessage", reinterpret_cast<void*>(&HookTranslateMessage));
+    PatchModuleIat(mod, "USER32.dll", "PostMessageA", reinterpret_cast<void*>(&HookPostMessageA));
+    PatchModuleIat(mod, "USER32.dll", "ShowWindow", reinterpret_cast<void*>(&HookShowWindow));
+    PatchModuleIat(mod, "USER32.dll", "SetWindowPos", reinterpret_cast<void*>(&HookSetWindowPos));
+    PatchModuleIat(mod, "USER32.dll", "SetFocus", reinterpret_cast<void*>(&HookSetFocus));
+    PatchModuleIat(mod, "USER32.dll", "SetActiveWindow", reinterpret_cast<void*>(&HookSetActiveWindow));
+    PatchModuleIat(mod, "USER32.dll", "SetForegroundWindow", reinterpret_cast<void*>(&HookSetForegroundWindow));
+    PatchModuleIat(mod, "USER32.dll", "BringWindowToTop", reinterpret_cast<void*>(&HookBringWindowToTop));
 }
 
 void PatchInputIatOnModule(HMODULE mod) {
     if (!mod) {
         return;
     }
+    PatchIsolationIatOnModule(mod);
     PatchModuleIat(mod, "USER32.dll", "GetForegroundWindow",
                    reinterpret_cast<void*>(&HookGetForegroundWindow),
                    reinterpret_cast<void**>(&g_RealGetForegroundWindow));
@@ -5733,6 +6617,7 @@ void NoteForegroundChange() {
         GetWindowThreadProcessId(foreground, &processId);
     }
     const int state = processId == GetCurrentProcessId() ? 1 : 0;
+    g_GameInForeground = state != 0;
     if (state == lastState) {
         return;
     }
@@ -5820,7 +6705,7 @@ void InjectSingleKey(int vk, bool down) {
     g_VirtKeys[vk] = down;
     LeaveCriticalSection(&g_InputLock);
     if (g_Hwnd && IsWindow(g_Hwnd)) {
-        PostMessageA(g_Hwnd, down ? WM_KEYDOWN : WM_KEYUP, static_cast<WPARAM>(vk),
+        PostGameInput(g_Hwnd, down ? WM_KEYDOWN : WM_KEYUP, static_cast<WPARAM>(vk),
                      BuildKeyLParam(vk, !down));
     }
 }
@@ -5834,7 +6719,7 @@ void PostTypedCharacter(unsigned char ch) {
     const SHORT vkAndShift = VkKeyScanA(static_cast<CHAR>(ch));
     const UINT vk = (vkAndShift == -1) ? 0u : static_cast<UINT>(vkAndShift & 0xFF);
     const UINT scan = vk != 0 ? (MapVirtualKeyA(vk, MAPVK_VK_TO_VSC) & 0xFF) : 0u;
-    PostMessageA(g_Hwnd, WM_CHAR, static_cast<WPARAM>(ch), static_cast<LPARAM>(1u | (scan << 16)));
+    PostGameInput(g_Hwnd, WM_CHAR, static_cast<WPARAM>(ch), static_cast<LPARAM>(1u | (scan << 16)));
 }
 
 void ApplyKeyComboList(const std::vector<KeyCombo>& combos, bool down) {
@@ -5914,7 +6799,7 @@ void SetVirtualMousePosition(int px, int py, bool triggerMoveEvent) {
     }
 
     if (g_Hwnd && IsWindow(g_Hwnd)) {
-        PostMessageA(g_Hwnd, WM_MOUSEMOVE, CurrentMouseMkFlags(), MAKELPARAM(px, py));
+        PostGameInput(g_Hwnd, WM_MOUSEMOVE, CurrentMouseMkFlags(), MAKELPARAM(px, py));
     }
 }
 
@@ -5993,6 +6878,7 @@ HWND ResolveMainWindow() {
 void StopVideoCaptureIfActive(const char* reason, int stepOrder);
 
 bool ValidateProcessHeaps(const char* where);
+void EnsureWatchdogStarted();
 
 void RequestCleanQuit(const char* reason) {
     if (g_QuitPosted) {
@@ -6019,6 +6905,11 @@ void RequestCleanQuit(const char* reason) {
                   reason, static_cast<void*>(target), g_TotalFrames, g_SceneFrames);
     WriteLogLine(msg);
 
+    LogInputIsolationSummary();
+    LogFrameRate();
+    g_QuitFrame = g_TotalFrames;
+    InterlockedExchange64(&g_QuitRequestedMs, static_cast<LONGLONG>(GetTickCount64()));
+    EnsureWatchdogStarted();
     if (target && IsWindow(target)) {
         PostMessageA(target, WM_CLOSE, 0, 0);
     } else {
@@ -6026,26 +6917,76 @@ void RequestCleanQuit(const char* reason) {
     }
 }
 
+void LogNetGuardSummary();
+
+// The end of a run whose game has not exited quit_grace seconds after the quit: a modal loop
+// (NN_Prompt, NN_Error, the connect handshake) takes the WM_QUIT of the closed window and the
+// game goes on without a window. The logs are complete (every line is flushed); the summary
+// lines are written and the process ends with the given exit code.
+void EndProcessAfterQuit(UINT exitCode, const char* reason) {
+    char msg[256];
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"quit_forced\",\"reason\":\"%s\",\"after_ms\":%llu,\"quit_frame\":%d,\"frames\":%d,"
+                  "\"exit_code\":%u",
+                  reason, GetTickCount64() - static_cast<ULONGLONG>(g_QuitRequestedMs), g_QuitFrame,
+                  g_TotalFrames, exitCode);
+    WriteLogLine(msg);
+    LogNetGuardSummary();
+    std::snprintf(msg, sizeof(msg),
+                  "\"event\":\"dll_detach\",\"frames\":%d,\"scene_frames\":%d,\"forced\":true,\"quit_to_exit_ms\":%llu",
+                  g_TotalFrames, g_SceneFrames, GetTickCount64() - static_cast<ULONGLONG>(g_QuitRequestedMs));
+    WriteLogLine(msg);
+    EnterCriticalSection(&g_Lock);
+    if (g_LogFile) {
+        std::fclose(g_LogFile);
+        g_LogFile = nullptr;
+    }
+    if (g_TraceFile) {
+        std::fclose(g_TraceFile);
+        g_TraceFile = nullptr;
+    }
+    TerminateProcess(GetCurrentProcess(), exitCode);
+}
+
+// Watches the run in real time: at max_seconds the quit (watchdog_timeout); after the quit a
+// WM_QUIT for the game thread every kQuitRepostMs from kQuitRepostAfterMs on (a modal loop that
+// took the first one returns and the main loop gets the next), and at quit_grace the end of the
+// process.
+constexpr ULONGLONG kQuitRepostAfterMs = 500;
+constexpr ULONGLONG kQuitRepostMs = 250;
+
 DWORD WINAPI WatchdogThreadProc(LPVOID) {
     const ULONGLONG deadlineMs = g_AttachTickMs + static_cast<ULONGLONG>(g_Config.maxSeconds * 1000.0);
+    const ULONGLONG graceMs = static_cast<ULONGLONG>(g_Config.quitGraceSec * 1000.0);
+    bool timedOut = false;
+    ULONGLONG lastRepost = 0;
     for (;;) {
-        if (InterlockedCompareExchange(&g_ShutdownRequested, 0, 0) != 0) {
+        if (InterlockedCompareExchange(&g_ProbeDetaching, 0, 0) != 0) {
             return 0;
         }
         const ULONGLONG now = GetTickCount64();
-        if (now >= deadlineMs) {
+        const ULONGLONG quitAt = static_cast<ULONGLONG>(
+            InterlockedCompareExchange64(&g_QuitRequestedMs, 0, 0));
+        if (quitAt != 0) {
+            if (now - quitAt >= graceMs) {
+                EndProcessAfterQuit(timedOut ? 2u : 0u, timedOut ? "watchdog_timeout" : "quit_grace");
+                return 0;
+            }
+            if (now - quitAt >= kQuitRepostAfterMs && now - lastRepost >= kQuitRepostMs && g_GameThreadId != 0) {
+                lastRepost = now;
+                PostThreadMessageA(g_GameThreadId, WM_QUIT, 0, 0);
+            }
+        } else if (now >= deadlineMs) {
             char msg[256];
             std::snprintf(msg, sizeof(msg),
                           "\"event\":\"watchdog_timeout\",\"max_seconds\":%.2f,\"frames\":%d,\"scene_frames\":%d,\"step\":%u",
                           g_Config.maxSeconds, g_TotalFrames, g_SceneFrames,
                           static_cast<unsigned int>(g_StepIndex));
             WriteLogLine(msg);
+            timedOut = true;
             RequestCleanQuit("watchdog_timeout");
-            Sleep(4000);
-            TerminateProcess(GetCurrentProcess(), 2);
-            return 0;
         }
-        Sleep(200);
+        Sleep(100);
     }
 }
 
@@ -6066,6 +7007,7 @@ void ServerTick() {
         WriteLogLine("\"event\":\"server_first_frame\"");
     }
     InstallContentHooks();
+    NoteForegroundChange();
     TraceTick();
 }
 
@@ -8772,6 +9714,7 @@ const char* StepActionName(StepAction action) {
     case StepAction::DumpControls: return "dump_controls";
     case StepAction::WaitControl: return "wait_control";
     case StepAction::TypeText: return "type_text";
+    case StepAction::WaitState: return "wait_state";
     case StepAction::Quit: return "quit";
     }
     return "unknown";
@@ -8788,7 +9731,6 @@ void StopScenarioOnFailure(const ProbeStep& step, const char* reason) {
                   JsonEscape(step.controlName).c_str(), JsonEscape(step.controlParent).c_str(),
                   JsonEscape(step.eventName).c_str(), g_TotalFrames);
     WriteLogLine(msg);
-    g_LookupUnpaced = false;
     g_StepIndex = g_Config.steps.size();
     RequestCleanQuit("scenario_stopped");
 }
@@ -8820,6 +9762,10 @@ void StartLookupAttempt(const ProbeStep& step, bool first) {
 // Times a step of order `order` was entered again through wait_control's retry_from.
 std::map<int, int> g_StepRetryCounts;
 
+// wait_state moved: the player's position when the step started.
+bool g_StepHasStartPos = false;
+float g_StepStartPos[3] = {};
+
 // Resets the per-step state and marks the step that starts now in the trace.
 void BeginCurrentStep() {
     g_StepTimerStarted = false;
@@ -8828,7 +9774,6 @@ void BeginCurrentStep() {
     g_StepSceneFrames = 0;
     g_StepPhaseInitialized = false;
     g_StepSubPhase = 0;
-    g_LookupUnpaced = false;
     if (g_StepIndex < g_Config.steps.size()) {
         const ProbeStep& step = g_Config.steps[g_StepIndex];
         WriteTraceLine("\"event\":\"step\",\"step\":" + std::to_string(step.order) +
@@ -9189,7 +10134,6 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     g_StepFrames = 0;
                     return;
                 }
-                g_LookupUnpaced = false;
                 SetVirtualMousePosition(g_VirtMouseX, g_VirtMouseY, false);
                 SetVirtualMouseButton(step.mouseButton, true);
                 g_StepSubPhase = 1;
@@ -9313,6 +10257,70 @@ void AdvanceScenarioPreSwap(void* pipeline) {
             continue;
         }
 
+        // wait_state: until every condition of the step holds (animation = none, the player's
+        // speed, position, distance flown), checked every frame; a timeout fails the run as
+        // wait_event_timeout does.
+        if (step.action == StepAction::WaitState) {
+            float pos[3] = {};
+            double speed = 0.0;
+            const bool needShip = step.speedBelow >= 0.0 || step.speedAbove >= 0.0 || step.hasNear || step.moved >= 0.0;
+            const bool haveShip = needShip && ReadPlayerMotion(pos, speed);
+            if (!g_StepTimerStarted) {
+                g_StepTimerStarted = true;
+                g_StepStartMs = now;
+                g_StepFrames = 0;
+                g_StepHasStartPos = haveShip;
+                std::memcpy(g_StepStartPos, pos, sizeof(pos));
+                WriteLogLine("\"event\":\"wait_state_started\",\"step\":" + std::to_string(step.order) +
+                             ",\"timeout\":" + std::to_string(step.timeout) + ",\"frame\":" + std::to_string(g_TotalFrames));
+            }
+            if (needShip && haveShip && !g_StepHasStartPos) {
+                g_StepHasStartPos = true;
+                std::memcpy(g_StepStartPos, pos, sizeof(pos));
+            }
+            double distance = -1.0;
+            double moved = -1.0;
+            if (haveShip && step.hasNear) {
+                const double dx = pos[0] - step.nearPoint[0];
+                const double dy = pos[1] - step.nearPoint[1];
+                const double dz = pos[2] - step.nearPoint[2];
+                distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            if (haveShip && g_StepHasStartPos) {
+                const double dx = pos[0] - g_StepStartPos[0];
+                const double dy = pos[1] - g_StepStartPos[1];
+                const double dz = pos[2] - g_StepStartPos[2];
+                moved = std::sqrt(dx * dx + dy * dy + dz * dz);
+            }
+            const bool animationOk = !step.waitNoAnimation ||
+                                     (g_Animation.letterboxed == 0 && !g_Animation.cameraMoving);
+            const bool shipOk = !needShip ||
+                                (haveShip && (step.speedBelow < 0.0 || speed < step.speedBelow) &&
+                                 (step.speedAbove < 0.0 || speed > step.speedAbove) &&
+                                 (!step.hasNear || distance <= step.nearPoint[3]) &&
+                                 (step.moved < 0.0 || moved >= step.moved));
+            const bool reached = animationOk && shipOk;
+            const double waitedSec = static_cast<double>(now - g_StepStartMs) / 1000.0;
+            if (!reached && waitedSec < step.timeout) {
+                return;
+            }
+            char msg[400];
+            std::snprintf(msg, sizeof(msg),
+                          "\"event\":\"%s\",\"step\":%d,\"waited_s\":%.3f,\"speed\":%.1f,\"distance\":%.0f,\"moved\":%.0f,"
+                          "\"letterboxed\":%d,\"camera_moving\":%s,\"ship\":%s,\"frame\":%d",
+                          reached ? "wait_state_done" : "wait_state_timeout", step.order, waitedSec, speed, distance,
+                          moved, g_Animation.letterboxed, g_Animation.cameraMoving ? "true" : "false",
+                          haveShip ? "true" : "false", g_TotalFrames);
+            WriteLogLine(msg);
+            if (!reached && g_Config.quitOnFailure) {
+                StopScenarioOnFailure(step, "wait_state_timeout");
+                return;
+            }
+            ++g_StepIndex;
+            BeginCurrentStep();
+            continue;
+        }
+
         // wait_control: until the selected control is there (state = present: in the registry,
         // active and visible with every ancestor visible) or not (absent), the registry read
         // every frame. Without registry access lookups as mouse_click's (without the press)
@@ -9375,7 +10383,6 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                 }
                 return;
             }
-            g_LookupUnpaced = false;
             // A miss that goes back to retry_from is logged as wait_control_missed.
             const bool retrying =
                 !done && step.retryFrom >= 0 && g_StepRetryCounts[step.order] < step.retries;
@@ -9422,13 +10429,11 @@ void AdvanceScenarioPreSwap(void* pipeline) {
                     BeginCurrentStep();
                     continue;
                 }
-                g_LookupUnpaced = g_Config.controlLookupFast;
                 StartHoverSweep(step);
             }
             if (!AdvanceHoverSweep()) {
                 return;
             }
-            g_LookupUnpaced = false;
             DumpSweptControls(step.order);
             ++g_StepIndex;
             BeginCurrentStep();
@@ -9961,10 +10966,13 @@ Genresult __stdcall HookSwapBuffers(void* self) {
     }
 
     NoteForegroundChange();
+    // A character TranslateMessage made of a probe key press is taken within the frame.
+    InterlockedExchange(&g_TranslatedChars, 0);
     PatchGameModules();
     InstallContentHooks();
     MaybeTracePositions();
     TraceTick();
+    TickClientState();
     AdvanceScenarioPreSwap(self);
     MaybeCaptureVideoFrame(self);
 
@@ -10746,26 +11754,31 @@ void InitializeProbe() {
     g_TracePath = GetEnvString("FL_PROBE_TRACE");
 
     g_Config = LoadScenario(g_ScenarioPath);
-    g_VirtualInputActive = g_Config.valid && g_Config.virtualInput;
-
-    char initMsg[1024];
-    std::snprintf(
-        initMsg, sizeof(initMsg),
-        "\"event\":\"dll_attach\",\"scenario\":\"%s\",\"valid\":%s,\"steps\":%u,\"max_seconds\":%.2f,\"virtual_input\":%s",
-        JsonEscape(g_ScenarioRelPath).c_str(), g_Config.valid ? "true" : "false",
-        static_cast<unsigned int>(g_Config.steps.size()), g_Config.maxSeconds,
-        g_VirtualInputActive ? "true" : "false");
-    WriteLogLine(initMsg);
-
     g_ProbeRole = ToLower(GetEnvString("FL_PROBE_ROLE"));
     if (g_ProbeRole.empty() && ToLower(ModuleNameOfAddress(GetModuleHandleA(nullptr))) == "flserver.exe") {
         g_ProbeRole = "server";
     }
+    // Input isolation applies to the game; the server has no game input.
+    g_InputIsolation = g_Config.valid && g_Config.inputIsolation && g_ProbeRole != "server";
+    g_VirtualInputActive = g_Config.valid && (g_Config.virtualInput || g_InputIsolation);
+
+    char initMsg[1024];
+    std::snprintf(
+        initMsg, sizeof(initMsg),
+        "\"event\":\"dll_attach\",\"scenario\":\"%s\",\"valid\":%s,\"steps\":%u,\"max_seconds\":%.2f,\"virtual_input\":%s,"
+        "\"input_isolation\":%s,\"skip_animations\":%s",
+        JsonEscape(g_ScenarioRelPath).c_str(), g_Config.valid ? "true" : "false",
+        static_cast<unsigned int>(g_Config.steps.size()), g_Config.maxSeconds,
+        g_VirtualInputActive ? "true" : "false", g_InputIsolation ? "true" : "false",
+        g_Config.skipAnimations ? "true" : "false");
+    WriteLogLine(initMsg);
     if (!InstallNetworkGuard()) {
         WriteLogLine("\"event\":\"error\",\"detail\":\"network guard incomplete, process ended\"");
         TerminateProcess(GetCurrentProcess(), kNetGuardFailedExitCode);
     }
-    if (!g_ProbeRole.empty()) {
+    // The probe stays loaded until the process ends: the guard lasts as long, and the watchdog
+    // thread, which ends a run whose game does not exit after the quit, runs to the end.
+    {
         HMODULE pinned = nullptr;
         GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
                            reinterpret_cast<LPCSTR>(&InitializeProbe), &pinned);
@@ -10830,6 +11843,7 @@ void InitializeProbe() {
 
 void ShutdownProbe(bool processTerminating) {
     InterlockedExchange(&g_ShutdownRequested, 1);
+    InterlockedExchange(&g_ProbeDetaching, 1);
     if (g_FaultHandler != nullptr) {
         RemoveVectoredExceptionHandler(g_FaultHandler);
         g_FaultHandler = nullptr;
@@ -10865,9 +11879,11 @@ void ShutdownProbe(bool processTerminating) {
     if (!processTerminating) {
         RemoveNetworkGuard();
     }
+    const ULONGLONG quitAt = static_cast<ULONGLONG>(g_QuitRequestedMs);
     std::snprintf(msg, sizeof(msg),
-                  "\"event\":\"dll_detach\",\"frames\":%d,\"scene_frames\":%d",
-                  g_TotalFrames, g_SceneFrames);
+                  "\"event\":\"dll_detach\",\"frames\":%d,\"scene_frames\":%d,\"quit_to_exit_ms\":%lld",
+                  g_TotalFrames, g_SceneFrames,
+                  quitAt != 0 ? static_cast<long long>(GetTickCount64() - quitAt) : -1LL);
     WriteLogLine(msg);
 
     if (!processTerminating && g_OrigDirectX9Factory) {

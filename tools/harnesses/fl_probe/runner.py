@@ -1021,6 +1021,122 @@ def running_processes(names: set[str]) -> list[tuple[str, int]]:
     return found
 
 
+GAME_PROCESS_NAMES = {"freelancer.exe", "flserver.exe"}
+SW_SHOWNOACTIVATE = 4
+SW_SHOWMINNOACTIVE = 7
+
+
+def no_activate_startupinfo(show: int) -> subprocess.STARTUPINFO:
+    """Start information whose first ShowWindow shows the window without activating it."""
+    info = subprocess.STARTUPINFO()
+    info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    info.wShowWindow = show
+    return info
+
+
+def report_other_game_processes() -> list[dict[str, Any]]:
+    """Game processes running before a run (the owner's games, or a run's left over): listed and
+    left alone; the runner only ever ends processes it started."""
+    found = [{"name": name, "pid": pid} for name, pid in running_processes(GAME_PROCESS_NAMES)]
+    if found:
+        listing = ", ".join(f"{p['name']} {p['pid']}" for p in found)
+        print(f"note: game processes running before the run (not touched): {listing}", file=sys.stderr)
+    return found
+
+
+class InputDisturber:
+    """--disturb: real-looking input aimed at the game's window during a run, to show that input
+    isolation keeps it out. Posted messages (mouse moves, clicks, wheel, key presses of W, A, S,
+    D, Space, Escape, Enter, F1, characters) to the game window every 15 ms and sent ones (from
+    this thread, so they arrive as input sent from another thread) every 150 ms. No SendInput:
+    real input goes to whatever window is in front, which may be another program."""
+
+    WM_KEYDOWN, WM_KEYUP, WM_CHAR = 0x0100, 0x0101, 0x0102
+    WM_MOUSEMOVE, WM_LBUTTONDOWN, WM_LBUTTONUP = 0x0200, 0x0201, 0x0202
+    WM_RBUTTONDOWN, WM_RBUTTONUP, WM_MOUSEWHEEL = 0x0204, 0x0205, 0x020A
+    KEYS = [0x57, 0x41, 0x53, 0x44, 0x20, 0x1B, 0x0D, 0x70]
+
+    def __init__(self, pid: int):
+        import threading
+        self.pid = pid
+        self.stop_event = threading.Event()
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.posted = 0
+        self.sent = 0
+        self.foreground_seen = 0
+        self.window_found_s: float | None = None
+
+    def start(self) -> None:
+        self.thread.start()
+
+    def stop(self) -> dict[str, Any]:
+        self.stop_event.set()
+        self.thread.join(timeout=5)
+        return {"posted": self.posted, "sent": self.sent,
+                "game_foreground_samples": self.foreground_seen, "window_found_s": self.window_found_s}
+
+    def _game_window(self) -> int | None:
+        user32 = ctypes.windll.user32
+        enum_proc = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+        best: list[tuple[int, int]] = []
+
+        def on_top(hwnd: int, _: int) -> bool:
+            owner = ctypes.c_ulong()
+            user32.GetWindowThreadProcessId(ctypes.c_void_p(hwnd), ctypes.byref(owner))
+            if owner.value == self.pid and user32.IsWindowVisible(ctypes.c_void_p(hwnd)):
+                rect = (ctypes.c_long * 4)()
+                user32.GetClientRect(ctypes.c_void_p(hwnd), rect)
+                best.append(((rect[2] - rect[0]) * (rect[3] - rect[1]), hwnd))
+            return True
+
+        user32.EnumWindows(enum_proc(on_top), None)
+        return max(best)[1] if best else None
+
+    def _run(self) -> None:
+        import random
+        user32 = ctypes.windll.user32
+        user32.PostMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t]
+        user32.SendMessageTimeoutW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t,
+                                               ctypes.c_ssize_t, ctypes.c_uint, ctypes.c_uint,
+                                               ctypes.c_void_p]
+        user32.GetForegroundWindow.restype = ctypes.c_void_p
+        rng = random.Random(5)
+        t0 = time.monotonic()
+        hwnd: int | None = None
+        tick = 0
+        while not self.stop_event.wait(0.015):
+            if hwnd is None or not user32.IsWindow(ctypes.c_void_p(hwnd)):
+                hwnd = self._game_window()
+                if hwnd is None:
+                    continue
+                if self.window_found_s is None:
+                    self.window_found_s = round(time.monotonic() - t0, 2)
+            tick += 1
+            x, y = rng.randrange(0, 1024), rng.randrange(0, 768)
+            point = (y << 16) | x
+            key = self.KEYS[tick % len(self.KEYS)]
+            batch = [(self.WM_MOUSEMOVE, 0, point)]
+            if tick % 4 == 0:
+                batch += [(self.WM_KEYDOWN, key, 1), (self.WM_CHAR, ord("x"), 1), (self.WM_KEYUP, key, 0xC0000001)]
+            if tick % 6 == 0:
+                batch += [(self.WM_LBUTTONDOWN, 1, point), (self.WM_LBUTTONUP, 0, point)]
+            if tick % 9 == 0:
+                batch += [(self.WM_RBUTTONDOWN, 2, point), (self.WM_RBUTTONUP, 0, point),
+                          (self.WM_MOUSEWHEEL, (120 << 16), point)]
+            for message, wparam, lparam in batch:
+                if user32.PostMessageW(ctypes.c_void_p(hwnd), message, wparam, lparam):
+                    self.posted += 1
+            if tick % 10 == 0:
+                result = ctypes.c_size_t()
+                for message, wparam, lparam in ((self.WM_MOUSEMOVE, 0, point), (self.WM_KEYDOWN, key, 1),
+                                                (self.WM_KEYUP, key, 0xC0000001)):
+                    if user32.SendMessageTimeoutW(ctypes.c_void_p(hwnd), message, wparam, lparam, 0x0002, 200,
+                                                  ctypes.byref(result)):
+                        self.sent += 1
+            if user32.GetForegroundWindow() == hwnd:
+                self.foreground_seen += 1
+
+
 def post_close_to_process(pid: int) -> int:
     """Posts WM_CLOSE to the visible top-level windows of one process; returns their number."""
     user32 = ctypes.windll.user32
@@ -1090,6 +1206,7 @@ class MultiplayerServer:
         self.killed = False
         self.windows_at_kill: list[str] = []
         self.ready_seconds: float | None = None
+        self.close_seconds: float | None = None
 
     def start(self) -> None:
         exe = self.staging_bin / "FLServer.exe"
@@ -1114,7 +1231,8 @@ class MultiplayerServer:
         env["FL_PROBE_SET"] = ";".join(settings)
         # /c: the configuration above without the dialog; /p: the port; /l: the console log.
         self.proc = subprocess.Popen([str(exe), "/c", f"/p{self.port}", f"/l{self.console_path}"],
-                                     cwd=str(self.staging_bin), env=env)
+                                     cwd=str(self.staging_bin), env=env,
+                                     startupinfo=no_activate_startupinfo(SW_SHOWMINNOACTIVE))
 
     def wait_ready(self) -> None:
         """Waits for the probe's dplay_host event (the DirectPlay session is hosted)."""
@@ -1137,7 +1255,7 @@ class MultiplayerServer:
                 self.exit_code = code
                 raise RuntimeError(f"FLServer.exe ended with code {code} before hosting."
                                    f"{message_box_report(self.log_path)} Log: {self.log_path}")
-            time.sleep(0.5)
+            time.sleep(0.1)
         raise RuntimeError(f"FLServer.exe did not host within {MP_SERVER_READY_TIMEOUT:.0f} s. "
                            f"Windows: {describe_process_windows(self.proc.pid)} Log: {self.log_path}")
 
@@ -1149,8 +1267,10 @@ class MultiplayerServer:
                 self.exit_code = self.proc.returncode
             return
         post_close_to_process(self.proc.pid)
+        t0 = time.monotonic()
         try:
             self.exit_code = self.proc.wait(timeout=MP_SERVER_CLOSE_TIMEOUT)
+            self.close_seconds = round(time.monotonic() - t0, 2)
             return
         except subprocess.TimeoutExpired:
             pass
@@ -1212,6 +1332,8 @@ def summarize_mp_server(server: MultiplayerServer, checks: list[tuple[str, str]]
         "trace": trace,
         "port": server.port,
         "ready_s": server.ready_seconds,
+        "close_s": server.close_seconds,
+        "foreground_frames": foreground_frames(events),
         "exit_code": server.exit_code,
         "killed": server.killed,
         "windows_at_kill": server.windows_at_kill,
@@ -1274,8 +1396,10 @@ def run_scenario(
     expect_set: str | None = None,
     run_label: str | None = None,
     probe_overrides: list[str] | None = None,
+    disturb: bool = False,
 ) -> dict[str, Any]:
     scenario_path = scenario_path.resolve()
+    other_processes = report_other_game_processes()
     if not scenario_path.is_file():
         raise FileNotFoundError(f"Scenario file not found: {scenario_path}")
 
@@ -1416,6 +1540,9 @@ def run_scenario(
     windows_at_timeout: list[str] = []
     firewall_prompts: list[str] = []
     staged_extra: list[Path] = []
+    disturber: InputDisturber | None = None
+    disturbance: dict[str, Any] | None = None
+    client_seconds: float | None = None
 
     try:
         for src, dst in stage_files:
@@ -1433,13 +1560,19 @@ def run_scenario(
             server.start()
             server.wait_ready()
 
+        client_t0 = time.monotonic()
         proc = subprocess.Popen(
             client_args,
             cwd=str(staging_bin),
             env=env,
+            startupinfo=no_activate_startupinfo(SW_SHOWNOACTIVATE),
         )
+        disturber = InputDisturber(proc.pid) if disturb else None
+        if disturber is not None:
+            disturber.start()
         try:
             returncode = proc.wait(timeout=hard_timeout)
+            client_seconds = time.monotonic() - client_t0
         except subprocess.TimeoutExpired:
             timed_out = True
             try:
@@ -1449,6 +1582,8 @@ def run_scenario(
             proc.kill()
             proc.wait(timeout=5)
     finally:
+        if disturber is not None:
+            disturbance = disturber.stop()
         remove_staged_files(staged_extra)
 
         if staged_save_path is not None and staged_save_path.exists():
@@ -1592,7 +1727,7 @@ def run_scenario(
         raise RuntimeError(f"Staged file cleanup failed; still exist: {leftover}")
 
     wait_timeouts = [ev for ev in events
-                     if ev.get("event") in ("wait_event_timeout", "wait_control_timeout")]
+                     if ev.get("event") in ("wait_event_timeout", "wait_control_timeout", "wait_state_timeout")]
     expect_results = check_expectations(events, checks)
     controls_missing = [ev for ev in events if ev.get("event") == "control_not_found"]
     stopped = next((ev for ev in events if ev.get("event") == "scenario_stopped"), None)
@@ -1632,6 +1767,15 @@ def run_scenario(
         "bin": bin_display,
         "content_dll_sha256": file_digest(repo_bin / "Content.dll"),
         "elapsed_s": round(elapsed, 3),
+        "client_s": round(client_seconds, 3) if client_seconds is not None else None,
+        "quit_to_exit_ms": next((ev.get("quit_to_exit_ms") for ev in events if ev.get("event") == "dll_detach"), None),
+        "quit_forced": next((ev for ev in events if ev.get("event") == "quit_forced"), None),
+        "frame_rate": next((ev for ev in events if ev.get("event") == "frame_rate"), None),
+        "input_isolation": next((ev for ev in events if ev.get("event") == "input_isolation"), None),
+        "disturbance": disturbance,
+        "animations": {name: sum(1 for ev in events if ev.get("event") == name)
+                       for name in ("animation_started", "animation_skip", "animation_ended")},
+        "other_game_processes": other_processes,
         "exit_code": returncode,
         "render_device": render_device.get("mode") if render_device else None,
         "skipped_screenshots": [
@@ -2155,6 +2299,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     p_run.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                        help="[probe] setting that replaces the scenario's, e.g. virtual_clock=0 (repeatable).")
+    p_run.add_argument("--disturb", action="store_true",
+                       help="Aim posted and sent mouse and keyboard messages at the game window during the "
+                            "run (input isolation test).")
+    p_run.add_argument("--label", default=None, help="Run label in the log file names.")
 
     tolerance_help = (
         "Compare within tolerances instead of exactly, e.g. frames=30,pos=50,vel=5,rot=5,hull=1."
@@ -2299,8 +2447,14 @@ def main(argv: list[str] | None = None) -> int:
             bin_dir=args.bin,
             expect_set=args.expect,
             probe_overrides=args.set,
+            disturb=args.disturb,
+            run_label=args.label,
         )
         print(json.dumps(summary, indent=2))
+        if summary.get("quit_forced"):
+            forced = summary["quit_forced"]
+            print(f"the game did not exit after the quit; the probe ended it after {forced.get('after_ms')} ms "
+                  f"({forced.get('reason')})")
         if summary.get("scenario_stopped"):
             print(describe_stop(summary["scenario_stopped"]))
         print_net_blocked(summary)
