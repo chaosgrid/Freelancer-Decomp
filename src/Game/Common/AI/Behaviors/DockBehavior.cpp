@@ -16,15 +16,11 @@
 #include "X86Math/X86Math.h"
 #include "Common/Object.h"
 #include "Server/Pub.h"
-#include "Port/BitCast.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
-
-// Some float arguments of the MoveIdea/FaceIdea setters below are written as bit patterns
-// through BitCast, the same convention Idea.cpp uses.
 
 // Constructs the ideas, m_DockOp and m_Spline, and zeroes m_DockState, m_TargetWatcher,
 // m_TargetType, m_LaneDisruptedNotified and m_ProxWatcher's watcher and distances. Nothing
@@ -476,15 +472,15 @@ void CDockBehavior::CancelOwnerRequest(int requestType)
 
 // Run as Evaluate; the manager's context argument is not read.
 // Retail: 0x062c35f0
-int CDockBehavior::CheckClearanceProgress()
+EvaluateResult CDockBehavior::CheckClearanceProgress()
 {
     if (m_InTradeLane != 0)
-        return 1;
+        return EVAL_BLOCKED;
 
     IObjRW* candidate = nullptr;
     m_OwnerContext->GetTarget(candidate);
     if (candidate == nullptr)
-        return 2;
+        return EVAL_SKIP;
 
     unsigned int type = 0;   // the original leaves this unset; GetType always writes it
     candidate->GetType(type);
@@ -493,35 +489,35 @@ int CDockBehavior::CheckClearanceProgress()
         if ((type & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING | OBJ_JUMP_HOLE)) == 0)
         {
             if ((type & (OBJ_DOCKING_RING | OBJ_STATION)) == 0)
-                return 2;
+                return EVAL_SKIP;
             if (!candidate->HasDockHardpoints())
-                return 2;
+                return EVAL_SKIP;
         }
     }
     else
     {
         if ((type & (OBJ_MOON | OBJ_PLANET)) == 0)
-            return 2;
+            return EVAL_SKIP;
         unsigned int base = 0;
         candidate->GetBase(base);
         if (base == 0)
-            return 2;
+            return EVAL_SKIP;
         if (m_SysMgr->Timers.FindObjectDockingAtBase(candidate) == nullptr)
-            return 2;
+            return EVAL_SKIP;
     }
 
     // Go on only when strictly > 0 (unordered fails).
     float health = 1.0f;
     candidate->GetStatus(health);
     if (!(health > 0.0f))
-        return 2;
+        return EVAL_SKIP;
 
     // Speed squared on the x87 stack, strictly below 0.3f.
     Vector const velocity = candidate->GetVelocity();
     double const speedSq = (double)velocity.x * velocity.x +
                            (double)velocity.y * velocity.y +
                            (double)velocity.z * velocity.z;
-    return (speedSq < 0.3f) ? 1 : 2;
+    return (speedSq < 0.3f) ? EVAL_BLOCKED : EVAL_SKIP;
 }
 
 // m_GotoDirective.NavPilotPtr is the manager's Goto behavior (EnterState loads it for
@@ -784,7 +780,7 @@ void CDockBehavior::EnterState(DockState newState)
     case DOCK_STATE_OUTER_POINT:
         if ((m_TargetType & (OBJ_JUMP_GATE | OBJ_TRADELANE_RING)) != 0)
         {
-            m_Face.SetFacingTolerance(BitCast<float>(0x3ec90fdbu)); // pi/8
+            m_Face.SetFacingTolerance(0.39269908f); // pi/8
             m_Face.SetPosition(m_DestPoint);
             m_Move.SetPosition(m_DestPoint);
             m_Move.SetArrivalRange(10.0f);
@@ -844,7 +840,7 @@ void CDockBehavior::EnterState(DockState newState)
         {
             m_Move.SetMode(MOVE_MODE_ENGINE);
             m_Move.SetKillEngineOffBearing(0);
-            m_Move.SetMaxThrustBearing(BitCast<float>(0x3eb2b8c3u)); // pi/9, 20 degrees
+            m_Move.SetMaxThrustBearing(0.34906587f); // pi/9, 20 degrees
             m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
             m_Face.SetPosition(m_DockPoint);
             return;
@@ -903,7 +899,7 @@ void CDockBehavior::RefreshApproachState()
     Transform xformA;
     Transform xformB;
     Transform xformC;
-    obj->GetDockHardpoints(m_DockPortIndex, reinterpret_cast<TerminalType*>(&m_TerminalType),
+    obj->GetDockHardpoints(m_DockPortIndex, &m_TerminalType,
                              &xformA, &xformB, &xformC, &m_DockPointRadius);
     m_DockPoint = xformA.translation;
     m_DockOrient = xformA.rotation;

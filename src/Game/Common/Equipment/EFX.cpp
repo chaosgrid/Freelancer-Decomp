@@ -127,8 +127,8 @@ CEInternalFX::CEInternalFX(CEqObj* ownerObj, unsigned short equipID,
         return;
 
     DALib::g_Anim->EvalPlayback(m_Anim.Index, 2, -2.0f, 1.0f, nullptr,
-                              AsOpaqueDword(0x3f800000),
-                              AsOpaqueDword(0x3f800000), nullptr);
+                              AsOpaqueDword(1.0f),
+                              AsOpaqueDword(1.0f), nullptr);
     AnimDB::Add(m_Anim.Index);
 }
 

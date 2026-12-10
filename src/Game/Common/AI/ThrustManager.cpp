@@ -6,7 +6,6 @@
 // Retail: Common.dll, class ThrustManager.
 
 #include "Common/SystemManager.h"
-#include "Port/BitCast.h"
 #include "Common/AISteer.h"
 #include "Behavior.h"
 #include "Common/Csys.h"
@@ -26,6 +25,10 @@
 #include <cstdint>
 #include <new>
 #include "AISteerInternal.h"  // the free AI geometry functions
+
+// The squared per-axis change below which SetAxisThrottle and the nudge commit leave the ship
+// alone; the float just above 1e-6.
+constexpr float THRUST_CHANGE_EPSILON = 1.00000011e-06f;
 
 // The ThrustManager part of SystemManager's setup.
 void ThrustManager::Init(SystemManager* owner)
@@ -152,14 +155,12 @@ void ThrustManager::SetAxisThrottle(Vector const& wanted)
     if (Owner->OwnerObject()->GetAxisThrottle(AxisThrottle) != 0)
         return;
 
-    // About 1e-6f.
-    float const epsilon = BitCast<float>(0x358637BEu);
-
     // The squares stay unrounded; greater or unordered counts as moved.
     double const deltaX = (double)wanted.x - AxisThrottle.x;
     double const deltaY = (double)wanted.y - AxisThrottle.y;
     double const deltaZ = (double)wanted.z - AxisThrottle.z;
-    if (deltaX * deltaX <= epsilon && deltaY * deltaY <= epsilon && deltaZ * deltaZ <= epsilon)
+    if (deltaX * deltaX <= THRUST_CHANGE_EPSILON && deltaY * deltaY <= THRUST_CHANGE_EPSILON &&
+        deltaZ * deltaZ <= THRUST_CHANGE_EPSILON)
         return;
 
     ObjAffectOf(Owner->OwnerObject())->SetAxisThrottle(wanted);
@@ -295,12 +296,12 @@ void ThrustManager::SetNudgeDirection(Vector const& worldDir)
     if (Owner->OwnerObject()->GetNudgeVec(current) != 0)
         return;
 
-    // Commit when any axis differs by more than 1e-6f squared; unordered commits.
+    // Commit when any squared axis difference exceeds THRUST_CHANGE_EPSILON; unordered commits.
     double const deltaX = (double)nudge.x - current.x;
     double const deltaY = (double)nudge.y - current.y;
     double const deltaZ = (double)nudge.z - current.z;
-    float const epsilon = 1.0000001111620804e-06f;
-    if (!(deltaX * deltaX <= epsilon) || !(deltaY * deltaY <= epsilon) || !(deltaZ * deltaZ <= epsilon))
+    if (!(deltaX * deltaX <= THRUST_CHANGE_EPSILON) || !(deltaY * deltaY <= THRUST_CHANGE_EPSILON) ||
+        !(deltaZ * deltaZ <= THRUST_CHANGE_EPSILON))
     {
         ObjAffectOf(Owner->OwnerObject())->SetNudgeVec(nudge);
     }

@@ -120,42 +120,6 @@ namespace
         return &sys->SelfTarget;
     }
 
-    // The cache refresh of AITarget::GetCachedRange without handing the pair back, used by
-    // GetClosestTrailingShipDistance and FindClosestHostileTarget.
-    // GetAttitudeTowardsSymmetrical returns 0 on success; on failure, or when either interface
-    // is null, both cached values are 0.0f.
-    void RefreshCachedAttitude(AITarget* elem)
-    {
-        if (elem->AttitudeValid != 0)
-        {
-            return;
-        }
-
-        IObjInspect* const refIface = elem->AttitudeRefIface;
-        IObjInspect* const other = elem->Iface;
-
-        elem->CachedAttitude = 0.0f;
-        elem->CachedReverseAttitude = 0.0f;
-
-        if (refIface != nullptr && other != nullptr)
-        {
-            int const result = refIface->GetAttitudeTowardsSymmetrical(
-                elem->CachedAttitude, other, elem->CachedReverseAttitude);
-            if (result != 0)
-            {
-                elem->CachedAttitude = 0.0f;
-                elem->CachedReverseAttitude = 0.0f;
-            }
-        }
-        else
-        {
-            elem->CachedAttitude = 0.0f;
-            elem->CachedReverseAttitude = 0.0f;
-        }
-
-        elem->AttitudeValid = 1;
-    }
-
     float const HOSTILE_ATTITUDE_STRICT = -0.6f;
     float const HOSTILE_ATTITUDE_LOOSE = -0.2f;
     // The object-type mask SystemManagerTimerTable::BuildAITargetList scans and filters with
@@ -195,9 +159,9 @@ void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin)
     while (src != end)
     {
         if (dest != nullptr)
-            std::memcpy(dest, src, g_ElemStride);
-        src += g_ElemStride;
-        dest += g_ElemStride; // unconditional in retail, even on the null-Dest iteration
+            std::memcpy(dest, src, sizeof(AITarget));
+        src += sizeof(AITarget);
+        dest += sizeof(AITarget); // unconditional in retail, even on the null-Dest iteration
     }
 }
 
@@ -266,7 +230,7 @@ void AITargetVector::InsertAITargets(AITarget* where, unsigned count, AITarget c
         int const newCapacity = (int)(size + growth);
         int const allocCount = (newCapacity >= 0) ? newCapacity : 0;
         AITarget* const newBuf = static_cast<AITarget*>(
-            ::operator new((std::size_t)allocCount * g_ElemStride));
+            ::operator new((std::size_t)allocCount * sizeof(AITarget)));
 
         // [Begin, where) -> newBuf
         AITarget* dest = newBuf;
@@ -422,7 +386,7 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     {
         int const allocCount = (wanted >= 0) ? wanted : 0;
         AITarget* const newBuf = static_cast<AITarget*>(
-            ::operator new((std::size_t)allocCount * g_ElemStride));
+            ::operator new((std::size_t)allocCount * sizeof(AITarget)));
 
         CopyElemRange(vec->Begin, vec->End, newBuf);
         DestroyAITargetRange(vec, vec->Begin, vec->End);
@@ -513,8 +477,10 @@ float SystemManagerTimerTable::GetClosestTrailingShipDistance()
             continue;
         }
 
-        RefreshCachedAttitude(elem);
-        if (!(elem->CachedAttitude <= HOSTILE_ATTITUDE_LOOSE))
+        float attitude = 0.0f;
+        float reverseAttitude = 0.0f;
+        elem->GetCachedRange(&attitude, &reverseAttitude);
+        if (!(attitude <= HOSTILE_ATTITUDE_LOOSE))
         {
             continue;
         }
@@ -563,8 +529,10 @@ IObjInspect* SystemManagerTimerTable::FindClosestHostileTarget(float maxClearanc
             continue;
         }
 
-        RefreshCachedAttitude(elem);
-        if (!(elem->CachedAttitude <= HOSTILE_ATTITUDE_STRICT))
+        float attitude = 0.0f;
+        float reverseAttitude = 0.0f;
+        elem->GetCachedRange(&attitude, &reverseAttitude);
+        if (!(attitude <= HOSTILE_ATTITUDE_STRICT))
         {
             continue;
         }

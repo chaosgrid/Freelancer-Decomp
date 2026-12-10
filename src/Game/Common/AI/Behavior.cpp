@@ -308,8 +308,8 @@ void CBehavior::SetAvoidanceAllowed(int value, int mask)
 // m_SysMgr is not null-tested, and a null watched object is called through anyway, as in the
 // original.
 //
-// The name SetAfterburner does not match the body, which is a cruise and throttle gate; the
-// original name is not known. Renaming it touches IBehaviorManager and every subclass.
+// The thrusters are the afterburner: IBehaviorManager::UpdateCurrentBehaviorAfterburner (the
+// original's update_current_behavior_afterburner) is the only caller of this slot.
 // Retail: 0x062d2110
 void CBehavior::SetAfterburner(bool on)
 {

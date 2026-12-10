@@ -18,6 +18,11 @@
 #include <cstdint>
 #include "AI/AISteerInternal.h"
 
+// The clearance above which a goto wants cruise (ChooseCruise).
+constexpr float GOTO_CRUISE_MIN_CLEARANCE = 1750.0f;
+// How far ahead of the own ship SteerTowardPoint faces when the steering triple is zero.
+constexpr float GOTO_LOOK_AHEAD_DISTANCE = 1750.0f;
+
 // Retail: 0x062fd620
 CGotoBehavior::CGotoBehavior(int inTypeID)
     : CBehavior(inTypeID)
@@ -29,7 +34,6 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_UserCruise(0)
     , m_UserEngineOn(1)
     , m_SteerAxisSet(0)
-    , m_Flag2eb(0)
     , m_BrakeReverse(0)
     , m_GotoKind(GOTO_KIND_NONE)
     , m_ActiveTargetPos{}    // the original leaves it unset; OnApplyDirective/Update write it first
@@ -43,7 +47,6 @@ CGotoBehavior::CGotoBehavior(int inTypeID)
     , m_CruiseRangePending(1)
     , m_FlyThrough(0)
     , m_Cruising(0)
-    , m_Flag369(0)
     , m_GotoCruise(0)
     , m_GotoNoCruise(0)
     , m_WaitForFace(1)
@@ -85,7 +88,6 @@ bool CGotoBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 void CGotoBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_Flag369 = 0;
     // Retail does not clear m_Cruising before the call.
     int const cruiseResult =
         m_OwnerContext->IsCruiseActive(reinterpret_cast<bool&>(m_Cruising));
@@ -310,8 +312,8 @@ int CGotoBehavior::EndGoto(int result)
     return result;
 }
 
-// Point arm. In user steering the FaceIdea faces the steering triple, or the point 1750 ahead
-// when the triple is zero, and the MoveIdea moves along the own heading; returns true when the
+// Point arm. In user steering the FaceIdea faces the steering triple, or the point
+// GOTO_LOOK_AHEAD_DISTANCE ahead when the triple is zero, and the MoveIdea moves along the own heading; returns true when the
 // clearance is then below the arrival range. Otherwise both ideas head for the destination.
 bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 {
@@ -326,14 +328,14 @@ bool CGotoBehavior::SteerTowardPoint(AITarget* self, float clearance)
 
     self->RefreshPos();
 
-    // Ahead = cachedPos + Dir * 1750.0f. x and y round the product before the add; z adds the
-    // unrounded product.
-    float const scaledX = dir.x * 1750.0f;
-    float const scaledY = dir.y * 1750.0f;
+    // Ahead = cachedPos + Dir * GOTO_LOOK_AHEAD_DISTANCE. x and y round the product before the
+    // add; z adds the unrounded product.
+    float const scaledX = dir.x * GOTO_LOOK_AHEAD_DISTANCE;
+    float const scaledY = dir.y * GOTO_LOOK_AHEAD_DISTANCE;
     Vector const ahead{
         scaledX + self->CachedPos.x,
         scaledY + self->CachedPos.y,
-        static_cast<float>(static_cast<double>(dir.z) * 1750.0f + self->CachedPos.z) };
+        (float)((double)dir.z * GOTO_LOOK_AHEAD_DISTANCE + self->CachedPos.z) };
 
     // A non-zero steering triple makes the FaceIdea face that axis, otherwise it faces the
     // point ahead.
@@ -458,15 +460,15 @@ int CGotoBehavior::FlyWithIdeas(AITarget* self, float throttle, float clearance)
     return BEHAVIOR_UPDATE_FINISHED;
 }
 
-// The cruise wish. Once per goto (m_CruiseRangePending) a clearance above 1750 marks the
-// destination far enough to cruise; unordered gives 0. For the player that counts only while
+// The cruise wish. Once per goto (m_CruiseRangePending) a clearance above
+// GOTO_CRUISE_MIN_CLEARANCE marks the destination far enough to cruise; unordered gives 0. For the player that counts only while
 // m_UserCruise is set; a non-zero wish is then confirmed by the pathfinder when there is one.
 // m_GotoCruise forces it on, m_GotoNoCruise forces it off.
 unsigned char CGotoBehavior::ChooseCruise(AITarget* self, float clearance)
 {
     if (m_CruiseRangePending != 0)
     {
-        m_FarEnoughToCruise = (clearance > 1750.0f) ? 1 : 0;
+        m_FarEnoughToCruise = (clearance > GOTO_CRUISE_MIN_CLEARANCE) ? 1 : 0;
         m_CruiseRangePending = 0;
     }
 
@@ -745,7 +747,6 @@ void CGotoBehavior::SetDirection(Vector const& dir)
 // Retail: 0x062feae0
 void CGotoBehavior::SetThrottle(float throttle)
 {
-    m_Flag2eb = 1;
     m_UserThrottle = throttle;
     m_UserEngineOn = 1;
 }

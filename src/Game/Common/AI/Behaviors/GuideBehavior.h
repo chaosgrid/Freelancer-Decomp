@@ -127,8 +127,8 @@ private:
     // OnApplyDirective: GotoParams.TetherNearRange. Update() compares the intercept clearance
     // with it.
     float m_EscortMaxClearance;
-    // OnApplyDirective: GotoParams.TetherFarRange as raw bits. Nothing reads it.
-    unsigned m_TetherFarRangeBits;
+    // The original has a field here that OnApplyDirective sets to GotoParams.TetherFarRange;
+    // nothing reads it.
     // Zeroed by ctor; written by OnApplyDirective from the follow offset's length. Update()
     // compares the intercept clearance with it.
     float m_EscortMinClearance;

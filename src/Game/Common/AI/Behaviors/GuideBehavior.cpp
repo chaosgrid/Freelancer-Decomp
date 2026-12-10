@@ -25,7 +25,6 @@ CGuideBehavior::CGuideBehavior(int inTypeID)
     , m_GuideRange(0.0f)
     , m_StartFollowing(1)
     , m_EscortMaxClearance(0.0f)
-    , m_TetherFarRangeBits(0)
     , m_EscortMinClearance(0.0f)
     , m_GuideDestination{}
     , m_ArrivalRadius(0.0f)
@@ -64,8 +63,8 @@ bool CGuideBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, System
 void CGuideBehavior::OnEngage()
 {
     CBehavior::OnEngage();
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];       // Goto
-    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];      // Follow
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
+    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FOLLOW];
     (void)m_GotoDelegate->OnApplyDirective(&m_GotoOp);
     m_GotoDelegate->OnEngage();
     (void)m_FollowDelegate->OnApplyDirective(&m_FollowOp);
@@ -132,8 +131,8 @@ int CGuideBehavior::OnEvaluateReadiness(float value)
 bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
 {
     pub::AI::CDirectiveGuideOp const* const op = static_cast<pub::AI::CDirectiveGuideOp const*>(directiveOp);
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
-    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[17];
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
+    m_FollowDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FOLLOW];
     m_GotoOp = op->GotoParams;
     m_FollowOp = op->FollowParams;
     bool result = true;
@@ -152,7 +151,6 @@ bool CGuideBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
         if (WatchedObject(m_EscortWatcher) != nullptr)
         {
             m_EscortMaxClearance = op->GotoParams.TetherNearRange;
-            m_TetherFarRangeBits = *reinterpret_cast<unsigned const*>(&op->GotoParams.TetherFarRange);
             // A positive |follow offset| gives len + 100.0f, rounded once; otherwise the
             // follow distance.
             pub::AI::CDirectiveFollowOp const& follow = op->FollowParams;

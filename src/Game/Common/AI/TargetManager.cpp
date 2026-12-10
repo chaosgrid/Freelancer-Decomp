@@ -12,7 +12,6 @@
 #include "Common/SystemManager.h"
 #include "Common/AISteer.h"
 #include "AISteerInternal.h"
-#include "Port/BitCast.h"
 #include "AITargetList.h"
 #include "Common/PathfindManager.h"
 #include "Common/Object.h"
@@ -445,17 +444,15 @@ pub::AI::ScanResponse CTargetManager::GetScanResponse(Uint type)
 // Helpers local to this file.
 namespace
 {
-    // The job attack-order class-mask table, indexed by an attack-order record's class id;
-    // class 12 is the terminator. The last entry looks like a pointer, not a mask; it is kept
-    // as the original has it, and AttackOrderClassMask never reaches it. Read by
-    // MatchesAttackOrder and SelectAttackCandidate.
-    unsigned const g_AttackOrderClassMasks[14] = {
+    // The job attack-order class-mask table, indexed by an attack-order record's class id
+    // (ATTACK_CLASS_FIGHTER .. ATTACK_CLASS_ANYTHING). Read by MatchesAttackOrder and
+    // SelectAttackCandidate.
+    unsigned const g_AttackOrderClassMasks[pub::AI::Personality::JobStruct::ATTACK_CLASS_END] = {
         OBJ_FIGHTER, OBJ_FREIGHTER, OBJ_TRANSPORT, OBJ_GUNBOAT, OBJ_CRUISER, OBJ_CAPITAL,
         OBJ_TRADELANE_RING, OBJ_JUMP_GATE, OBJ_WEAPONS_PLATFORM, OBJ_DESTROYABLE_DEPOT,
         OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE | OBJ_SATELLITE | OBJ_DOCKING_RING | OBJ_STATION |
             OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE | OBJ_NON_TARGETABLE | OBJ_MISSION_SATELLITE,
         0xffffffff,
-        0x00000000u, 0x063a9df4u,
     };
 
     // The original indexes g_AttackOrderClassMasks with a record's class id and no bounds
@@ -675,13 +672,17 @@ namespace
         static_cast<IObjAffect*>(owner)->SetTarget(nullptr, SUBOBJ_ID_NONE, -1);
     }
 
-    // JobParams.RangeThreshold picks a fraction of 5000.0f: the doubles 2/3 and 1/3 for 1 and
-    // 2, else all of it. The callers compare in double.
+    // The JobParams.RangeThreshold values; any other value means the full range.
+    int const RANGE_THRESHOLD_TWO_THIRDS = 1;
+    int const RANGE_THRESHOLD_ONE_THIRD = 2;
+
+    // JobParams.RangeThreshold picks a fraction of 5000.0f: the doubles 2/3 and 1/3, else all
+    // of it. The callers compare in double.
     double TargetingRangeLimit(int rangeThreshold)
     {
-        if (rangeThreshold == 1)
+        if (rangeThreshold == RANGE_THRESHOLD_TWO_THIRDS)
             return 5000.0 * 0.66666666666666663;
-        if (rangeThreshold == 2)
+        if (rangeThreshold == RANGE_THRESHOLD_ONE_THIRD)
             return 5000.0 * 0.33333333333333331;
         return 5000.0;
     }
@@ -906,17 +907,13 @@ float CTargetManager::CountHostileNeighbours(AITargetVector const* targets, Vect
 // threshold JobParams.SceneToughnessThreshold selects.
 bool CTargetManager::IsAggressionAboveThreshold()
 {
-    // The thresholds 0.15/0.35/0.65/0.85/1.0, default 0.5, as float bit patterns.
-    static unsigned const AGGRESSION_THRESHOLD_BITS[5] = {
-        0x3e19999au, 0x3eb33333u, 0x3f266666u, 0x3f59999au, 0x3f800000u,
-    };
-    static unsigned const AGGRESSION_THRESHOLD_DEFAULT_BITS = 0x3f000000;
+    static float const AGGRESSION_THRESHOLDS[5] = { 0.15f, 0.35f, 0.65f, 0.85f, 1.0f };
+    float const AGGRESSION_THRESHOLD_DEFAULT = 0.5f;
     int const aggressionTierSel = m_Owner->PersonalityData.JobParams.SceneToughnessThreshold;
-    unsigned const aggressionThresholdBits =
+    float const aggressionThreshold =
         (aggressionTierSel >= 0 && aggressionTierSel <= 4)
-            ? AGGRESSION_THRESHOLD_BITS[aggressionTierSel]
-            : AGGRESSION_THRESHOLD_DEFAULT_BITS;
-    float const aggressionThreshold = BitCast<float>(aggressionThresholdBits);
+            ? AGGRESSION_THRESHOLDS[aggressionTierSel]
+            : AGGRESSION_THRESHOLD_DEFAULT;
 
     // The stored copy is rounded; both compares read the unrounded ratio.
     double const aggressionRatio = GetHostilePowerRatio();

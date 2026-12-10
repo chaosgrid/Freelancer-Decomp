@@ -15,6 +15,10 @@
 #include <cwchar>
 #include <list>
 
+// The size of the shared default buffer; the string getters also reject a length of this or
+// more.
+constexpr unsigned MARSHAL_DEFAULT_BUFFER_SIZE = 0x4000;
+
 // ===========================================================================
 // MarshalBuffer
 // ===========================================================================
@@ -57,12 +61,12 @@ void MarshalBuffer::Clear()
 // Retail: 0x06312810
 void MarshalBuffer::UseDefault()
 {
-    // The shared static 0x4000-byte buffer.
-    static unsigned char gDefaultBuffer[0x4000];
+    // The shared static buffer.
+    static unsigned char gDefaultBuffer[MARSHAL_DEFAULT_BUFFER_SIZE];
     m_BufferBase = gDefaultBuffer;
-    m_BufferSize = 0x4000;
+    m_BufferSize = MARSHAL_DEFAULT_BUFFER_SIZE;
     m_Cursor = gDefaultBuffer;
-    m_Remaining = 0x4000;
+    m_Remaining = MARSHAL_DEFAULT_BUFFER_SIZE;
     m_NumWritten = 0;
     m_ReadMode = 0;
 }
@@ -282,7 +286,8 @@ void MarshalBuffer::PutString(const char* str)
 }
 
 // With fewer than 4 bytes left the length is the value of `this`, as in the original; a real
-// object address is >= 0x4000, so that returns NULL. malloc is not tested.
+// object address is at least MARSHAL_DEFAULT_BUFFER_SIZE, so that returns NULL. malloc is not
+// tested.
 // Retail: 0x06312b70
 char* MarshalBuffer::GetString()
 {
@@ -294,7 +299,7 @@ char* MarshalBuffer::GetString()
         m_Remaining -= 4;
     }
 
-    if (len == 0xFFFFFFFF || len >= 0x4000)
+    if (len == 0xFFFFFFFF || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
 
     char* result = static_cast<char*>(malloc(len + 1));
@@ -310,7 +315,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
     unsigned int const cap = (unsigned int)(maxLen - 1);
 
     // With fewer than 4 bytes left the length is the value of buf, as in the original; for a
-    // real pointer (>= 0x4000) that ends in buf[0] = 0.
+    // real pointer (at least MARSHAL_DEFAULT_BUFFER_SIZE) that ends in buf[0] = 0.
     unsigned int len = (unsigned int)(std::uintptr_t)buf;
     if (m_Remaining >= 4)
     {
@@ -319,7 +324,7 @@ void MarshalBuffer::GetStringToBuffer(char* buf, int maxLen)
         m_Remaining -= 4;
     }
 
-    if (len == 0xFFFFFFFF || len >= 0x4000)
+    if (len == 0xFFFFFFFF || len >= MARSHAL_DEFAULT_BUFFER_SIZE)
     {
         buf[0] = '\0';
         return;
@@ -379,7 +384,7 @@ wchar_t* MarshalBuffer::GetWstring()
         m_Remaining -= 4;
     }
 
-    if (charLen == 0xFFFFFFFF || charLen >= 0x4000)
+    if (charLen == 0xFFFFFFFF || charLen >= MARSHAL_DEFAULT_BUFFER_SIZE)
         return nullptr;
 
     wchar_t* result = static_cast<wchar_t*>(malloc(charLen * 2 + 2));

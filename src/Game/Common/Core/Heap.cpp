@@ -20,6 +20,7 @@ Heap::Heap(unsigned int elementSize, int maxFreeCount)
 {
 }
 
+// Retail: 0x0630e580
 void* Heap::Malloc()
 {
     if (m_FreeList != nullptr)
@@ -32,6 +33,7 @@ void* Heap::Malloc()
     return malloc(m_ElementSize);
 }
 
+// Retail: 0x0630e5a0
 void Heap::Free(void* ptr)
 {
     // A negative m_MaxFreeCount means no cap. Pooled blocks get the 0xCD debug fill.
@@ -49,6 +51,7 @@ void Heap::Free(void* ptr)
     m_FreeList = block;
 }
 
+// Retail: 0x0630e600
 void Heap::Shrink()
 {
     FreeBlock* node = m_FreeList;

@@ -127,6 +127,8 @@ bool CFollowBehavior::OnApplyDirective(pub::AI::CBaseOp const* directiveOp)
             return true;
         }
 
+        // Only an op whose leader is not found sets m_EngageRange; an accepted op leaves it
+        // as it was. The original does the same.
         m_EngageRange = op->EngageRange;
     }
 

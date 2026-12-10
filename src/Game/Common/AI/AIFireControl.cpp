@@ -28,6 +28,8 @@
 
 using namespace CmnAiSteer;
 
+typedef pub::AI::Personality::JobStruct JobStruct;
+
 // Both compares need strictly-greater (unordered fails).
 // Retail: 0x062e6a20
 bool SustainedThresholdTimer::Update(float deltaTime, float level)
@@ -74,7 +76,7 @@ bool SystemManagerGunGroupManager::FireAutoTurrets()
         spreadAngle = 0.0f;
 
     // forceAll is the fire-guns damage reaction timer's Active byte.
-    unsigned char const forceAll = sys->Timers.GetTimers()[6].Active;
+    unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
         GunGroupSlot& slot = m_Guns[index];
@@ -423,7 +425,7 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
 {
     SystemManager* const sys = m_Owner;
 
-    if ((sys->Targeting.GetSelectionPriority() & 1) == 0)
+    if ((sys->Targeting.GetSelectionPriority() & JobStruct::ATTACK_WEAPON_GUNS) == 0)
         return 8;
 
     if (!IsWatcherLive(sys->Watcher))
@@ -438,14 +440,14 @@ int SystemManagerGunGroupManager::UpdateGunFireState()
     IObjRW* unusedTarget = nullptr;
     (void)m_Owner->OwnerObject()->GetTarget(unusedTarget);
 
-    if ((m_TargetType & 0x30000000) != 0)
+    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
     {
         override = 1;
         spreadAngle = 0.0f;
     }
 
     // forceAll is the fire-guns damage reaction timer's Active byte.
-    unsigned char const forceAll = sys->Timers.GetTimers()[6].Active;
+    unsigned char const forceAll = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_GUNS_DAMAGE].Active;
     int result = 2;
 
     IObjRW* const target = CurrentTarget();
@@ -537,12 +539,14 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
     if (!IsWatcherLive(sys->Watcher))
         return 0;
 
-    unsigned const shipFlags = (unsigned)sys->Targeting.GetSelectionPriority();
-    if ((m_TargetType & 0x30000000) != 0)
+    // The weapon types the chosen attack preference allows.
+    unsigned const weaponFlags = (unsigned)sys->Targeting.GetSelectionPriority();
+    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
         return 2;
 
     // The fire-missiles damage reaction timer's Active byte.
-    unsigned char const forceFire = sys->Timers.GetTimers()[8].Active != 0 ? 1 : 0;
+    unsigned char const forceFire =
+        sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_FIRE_MISSILES_DAMAGE].Active != 0 ? 1 : 0;
 
     for (unsigned index = 0; index < (unsigned)m_GunCount; ++index)
     {
@@ -559,23 +563,23 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
         unsigned char wide = 0;
         if (kind == GunGroupSlot::KIND_SEEKER)
         {
-            // SeekerMunition set: shipFlags bit 1; clear: bit 2, wide.
+            // SeekerMunition set: a guided missile; clear: an unguided one, wide.
             if (slot.SeekerMunition != 0)
             {
-                if ((shipFlags & 2) == 0)
+                if ((weaponFlags & JobStruct::ATTACK_WEAPON_GUIDED) == 0)
                     continue;
             }
             else
             {
                 wide = 1;
-                if ((shipFlags & 4) == 0)
+                if ((weaponFlags & JobStruct::ATTACK_WEAPON_UNGUIDED) == 0)
                     continue;
             }
         }
         else if (kind == GunGroupSlot::KIND_TORPEDO)
         {
             wide = 1;
-            if ((shipFlags & 8) == 0)
+            if ((weaponFlags & JobStruct::ATTACK_WEAPON_TORPEDO) == 0)
                 continue;
         }
         else if (kind == GunGroupSlot::KIND_CRUISE_DISRUPTOR)
@@ -625,14 +629,6 @@ int SystemManagerGunGroupManager::UpdateMissileFireState()
     return result;
 }
 
-// Variables local to this file.
-namespace
-{
-    // Zero at load and never written; UpdateMineDropState's read is its only use. Kept as
-    // the global it is.
-    unsigned char g_NearFieldAimResetSuppressed = 0;
-} // namespace
-
 // The original takes one argument and never reads it.
 // Retail: 0x062eb390
 unsigned SystemManagerGunGroupManager::UpdateMineDropState()
@@ -645,12 +641,12 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
     if (!IsWatcherLive(sys->Watcher))
         return 0;
 
-    if ((m_TargetType & 0x30000000) != 0)
+    if ((m_TargetType & (OBJ_LOOT | OBJ_ASTEROID)) != 0)
         return 2;
 
     // aggressive is the drop-mines damage reaction timer's Active byte. The own speed must
     // exceed 20.0f.
-    bool const aggressive = sys->Timers.GetTimers()[7].Active != 0;
+    bool const aggressive = sys->Timers.GetTimers()[SystemManagerTimerTable::TIMER_DROP_MINES_DAMAGE].Active != 0;
     Vector const velocity = sys->SelfTarget.Iface->GetVelocity();
     double const speed = std::sqrt(((double)velocity.z * velocity.z + (double)velocity.y * velocity.y) +
                                    (double)velocity.x * velocity.x);
@@ -684,11 +680,9 @@ unsigned SystemManagerGunGroupManager::UpdateMineDropState()
         if ((status.EquipFlags & (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET)) != (LAUNCHER_STATUS_REFIRE_ELAPSED | LAUNCHER_STATUS_POWER_NEEDS_MET))
             continue;
 
-        // The result becomes 1 before the g_NearFieldAimResetSuppressed test.
+        // The original tests a global here that is zero at load and never written, so the drop
+        // is never skipped; the test is left out.
         result = 1;
-        if (g_NearFieldAimResetSuppressed != 0)
-            continue;
-
         m_Owner->OwnerObject()->FireWeapons(&slot.HardpointID, 1, nullptr, -1);
         if (slot.MunitionKind != GunGroupSlot::KIND_PLAIN)
             slot.Phase = -slot.FireInterval;

@@ -8,7 +8,6 @@
 #include "Common/Equip.h"
 #include "Common/ELauncher.h"
 #include "Common/Constants.h"
-#include "Port/BitCast.h"
 #include "X86Math/X86Math.h"
 
 #include "Common/AnimDB.h"
@@ -30,6 +29,7 @@
 #include "ivp_physics/ivp_real_object.h"
 #include "ivp_physics/ivp_controller.h"
 
+#include <cfloat>
 #include <cstdarg>
 #include <cstdint>
 #include <math.h>
@@ -49,7 +49,6 @@ namespace
     const float GUN_PI = 3.1415927f;
     const float GUN_TWO_PI = 6.2831855f;
     const float SEE_TARGET_ANGLE = 0.05235988f;
-    const float TARGET_POINT_HOLD = 2.0f;
     const float SEEKER_LEAD_SPEED = 1.0e9f;
 
     // CEGun's lock watcher watches CSimple::m_SelfWatchable; as in the original, the CSimple is
@@ -70,6 +69,9 @@ namespace
     }
 
 } // namespace
+
+// Exported constant.
+float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 
 double CEGun::CJointChannel::AbsDelta() const
 {
@@ -252,12 +254,11 @@ CEGun::CEGun(CEqObj* ownerObj, unsigned short equipID, Archetype::CGunArchetype 
     , m_LockSubID(SUBOBJ_ID_NONE)
     , m_LockElapsed(0.0f)
 {
-    // m_TargetPointAge starts at FLT_MAX.
     MatrixSetIdentity(m_TurretFrame);
     m_TargetPoint.x = 0.0f;
     m_TargetPoint.y = 0.0f;
     m_TargetPoint.z = 0.0f;
-    m_TargetPointAge = BitCast<float>(0x7f7fffffu);
+    m_TargetPointAge = FLT_MAX;
 }
 
 // Retail: 0x06296d00
@@ -464,7 +465,7 @@ bool CEGun::SetTarget(CSimple* target, unsigned short subID)
     m_LockSubID = subID;
     if (!((m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE ||
          m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE) &&
-        DecodeLockWatchable(m_LockWatcher.Target()) != nullptr && TARGET_POINT_HOLD < m_TargetPointAge))
+        DecodeLockWatchable(m_LockWatcher.Target()) != nullptr && TARGET_POINT_VALID_TIME < m_TargetPointAge))
         return true;
 
     float yawRad = 0.0f;
@@ -515,7 +516,7 @@ bool CEGun::Update(float dt, unsigned flags)
         float yawRad = -0.0f;
         float pitchRad = 0.0f;
         // NaN takes the lead branch.
-        if (newAge < TARGET_POINT_HOLD)
+        if (newAge < TARGET_POINT_VALID_TIME)
         {
             ComputeAimAngles(*this, yawRad, pitchRad, false, m_TargetPoint);
         }
@@ -541,7 +542,7 @@ bool CEGun::Update(float dt, unsigned flags)
     bool increment = false;
     if ((m_Yaw.GetEngineIndex() == INVALID_ENGINE_INSTANCE &&
          m_Pitch.GetEngineIndex() == INVALID_ENGINE_INSTANCE) ||
-        !(TARGET_POINT_HOLD < m_TargetPointAge))
+        !(TARGET_POINT_VALID_TIME < m_TargetPointAge))
     {
         Vector lead;
         if (ComputeTgtLeadPosition(lead) && CanSeeTargetPoint(lead, SEE_TARGET_ANGLE))
@@ -800,7 +801,7 @@ bool CEGun::CanSeeTargetObject(float angle) const
 
     // A turret without a fresh target point answers from its joints alone.
     if ((m_Pitch.GetEngineIndex() != INVALID_ENGINE_INSTANCE || m_Yaw.GetEngineIndex() != INVALID_ENGINE_INSTANCE) &&
-        TARGET_POINT_HOLD < m_TargetPointAge)
+        TARGET_POINT_VALID_TIME < m_TargetPointAge)
     {
         if (!m_Yaw.IsWithin(angle))
             return false;
@@ -979,9 +980,6 @@ bool CEGun::ComputeTgtLeadPosition(Vector& out) const
     out.z = (float)((double)(relVel.z) * time + tgtPos.z);
     return true;
 }
-
-// Exported constant.
-float const CEGun::TARGET_POINT_VALID_TIME = 2.0f;
 
 // Retail: 0x0629fb90
 Archetype::CGunArchetype const* CEGun::GunArch() const

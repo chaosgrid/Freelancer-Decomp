@@ -93,11 +93,9 @@ private:
     unsigned char m_BreakDamageTriggered;
     // Timers[1] (EvadeDodgeMoreDamageTrigger) latch: dodge with 3x cone and shorter interval.
     unsigned char m_DodgeMore;
-    // Ctor 0 and nothing sets it; OnUpdate skips the dodge mode while set.
-    unsigned char m_SkipDodge;
-    // Ctor 0 and nothing sets it; OnUpdate finishes instead of entering the break mode while
-    // set.
-    unsigned char m_SkipBreak;
+    // The original has two more bytes here that only the constructor writes (zero); OnUpdate
+    // tests them to skip the dodge mode or finish instead of the break mode, which never
+    // happens. Both and their tests are left out.
     float m_DodgeConeCos;            // Ctor 0; OnEngage -cos(pi/3) for DODGE_STYLE_SLIDE.
     float m_EvadeConeCos;            // Ctor 0.707f.
 };

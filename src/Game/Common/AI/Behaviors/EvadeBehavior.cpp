@@ -58,8 +58,6 @@ CEvadeBehavior::CEvadeBehavior(int inTypeID)
     , m_Elapsed(0.0f)           // the original leaves it unset; SetContext sets it
     , m_BreakDamageTriggered(0)
     , m_DodgeMore(0)
-    , m_SkipDodge(0)
-    , m_SkipBreak(0)
     , m_DodgeConeCos(0.0f)
     , m_EvadeConeCos(0.707f)         // exactly 0.707f, slightly below cos 45 degrees
 {
@@ -353,17 +351,12 @@ int CEvadeBehavior::OnUpdate()
         m_EvadeMode = EVADE_MODE_BREAK_REVERSE;
     }
     // Strictly less (unordered fails).
-    else if (m_SkipDodge == 0 && m_Elapsed < m_DodgeTime)
+    else if (m_Elapsed < m_DodgeTime)
     {
         m_EvadeMode = EVADE_MODE_DODGE;
     }
     else
     {
-        if (m_SkipBreak != 0)
-        {
-            m_UpdateResult = BEHAVIOR_UPDATE_FINISHED;
-            return BEHAVIOR_UPDATE_FINISHED;
-        }
         // Strictly greater, the sum unrounded.
         if (!((double)m_BreakTime + m_DodgeTime > m_Elapsed))
         {

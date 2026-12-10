@@ -25,7 +25,6 @@
 #include "Math/X87Trig.h"
 
 #include <cmath>
-#include <cstring>
 #include <cstdlib>
 #include <cstdint>
 #include <new>
@@ -74,14 +73,13 @@ IObjRW* SystemManagerTimerTable::FindObjectDockingAtBase(IObjInspect const* base
     if (baseIface == nullptr)
         return nullptr;
 
-    // OBJ_MOON | OBJ_PLANET.
-    if ((GetObjectTypeOrZero(baseIface) & 0x3) == 0)
+    if ((GetObjectTypeOrZero(baseIface) & (OBJ_MOON | OBJ_PLANET)) == 0)
         return nullptr;
 
     unsigned baseID = 0;
     baseIface->GetBase(baseID); // the result is ignored
 
-    ObjDBCursor iterState(0x20u); // OBJ_DOCKING_RING
+    ObjDBCursor iterState(OBJ_DOCKING_RING);
 
     IObjDB* const objDB = m_ObjectDB;
 
@@ -592,7 +590,8 @@ namespace
     float const AI_OBSTACLE_RADIUS_SCALE = 1.0f;
 
     // GetScanlist's type mask and the per-candidate type re-test.
-    unsigned const AVOID_SCAN_TYPE_MASK = 0x207f8010;
+    unsigned const AVOID_SCAN_TYPE_MASK =
+        OBJ_SATELLITE | OBJ_MISSION_SATELLITE | OBJ_SHIP_MASK | OBJ_ASTEROID;
 
     // The owner's own AITarget. Duplicates AITargetList.cpp's
     // OwnerElementOf(), which has internal linkage there.
@@ -702,10 +701,9 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
     IObjInspect* result = nullptr;
     float bestDistance = 1.0e12f;
 
-    // One scratch record, re-Init()ed per candidate and zero-filled once, as
+    // One scratch record, re-Init()ed per candidate and zeroed once, as
     // SystemManagerTimerTable::BuildAITargetList does.
-    AITarget candidate;
-    std::memset(&candidate, 0, sizeof(candidate));
+    AITarget candidate{};
 
     for (unsigned index = 0; index < (unsigned)list->GetCount(); ++index)
     {
@@ -763,8 +761,8 @@ IObjInspect* SystemManagerTimerTable::FindClosestObstacleToAvoid(unsigned exclud
 
         // ---- pick the geometry arm and the horizon ----
         float effectiveTime = lookAheadTime;
-        // Bit 29 of the type flags.
-        bool useBoxTest = ((candidate.GetFlags() >> 29) & 1) != 0;
+        // Asteroids take the box test.
+        bool useBoxTest = (candidate.GetFlags() & OBJ_ASTEROID) != 0;
 
         IObjRW* candidateLeader = nullptr;
         candidate.Iface->GetFormationLeader(candidateLeader);

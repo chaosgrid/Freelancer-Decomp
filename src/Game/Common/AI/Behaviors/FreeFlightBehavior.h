@@ -26,7 +26,6 @@ public:
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
     void EngageEngine(bool on) override;
 
-private:
-    // CFreeFlightBehavior's one own byte. OnEngage clears it; nothing reads it.
-    unsigned char m_Flag3fc;
+    // The original has one own byte here that OnEngage clears and nothing reads; it is left
+    // out.
 };

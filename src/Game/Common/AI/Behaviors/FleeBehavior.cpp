@@ -14,8 +14,6 @@
 #include "Common/SystemManager.h"
 #include "DACOM/DACOM.h"
 
-#include <cstdio>
-
 using pub::AI::CContentCallback;
 
 // Helpers local to this file.
@@ -23,12 +21,6 @@ namespace
 {
 // How far along X the fallback flee point lies from the ship.
 float const FLEE_DESTINATION_OFFSET_X = 10000.0f;
-
-// The format strings of the dead diagnostics (formatted into a stack buffer and never read).
-char const* const g_PerformUninitialized =
-    "FleeBehavior::Perform() running uninitialized flee_type. Quitting behavior. Ship id: %d (decimal)";
-char const* const g_DeactivateUninitialized =
-    "FleeBehavior::deactivate() running uninitialized flee_type. Quitting behavior. Ship id: %d (decimal)";
 
 // OnEvaluateReadiness's hostile-power-ratio thresholds, indexed by
 // JobParams.FleeSceneThreatStyle; 0.5f for any other value.
@@ -79,9 +71,9 @@ bool CFleeBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
 // The three delegate loads OnEngage, OnDisengage, OnEvaluateReadiness and OnEvent begin with.
 void CFleeBehavior::RefreshDelegates()
 {
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
-    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];
-    m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[10];
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_GOTO];
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_DOCK];
+    m_FormationDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[BEHAVIOR_FORMATION];
 }
 
 // ============================================================================
@@ -298,13 +290,9 @@ int CFleeBehavior::Perform()
             return BEHAVIOR_UPDATE_RUNNING;
         }
     }
-    else
-    {
-        // As in the original, the message goes into a stack buffer that is never read; then the
-        // flee finishes.
-        char buffer[0xf4];
-        std::sprintf(buffer, g_PerformUninitialized, sys->SelfTarget.Iface->GetID());
-    }
+    // Any other flee destination type finishes the flee at once. The original formats an
+    // "uninitialized flee_type" message into a stack buffer here that nothing reads; it is left
+    // out.
 
     m_FleeActive = 0;
     m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_FLEE, pub::AI::DIRECTIVE_RESULT_COMPLETED);
@@ -335,11 +323,8 @@ void CFleeBehavior::OnEngage()
         m_DockDelegate->OnEngage();
         return;
     }
-    // As in the original, the "deactivate()" message goes into a stack buffer that is never
-    // read.
-    SystemManager* const sys = m_SysMgr;
-    char buffer[0x100];
-    std::sprintf(buffer, g_DeactivateUninitialized, sys->SelfTarget.Iface->GetID());
+    // The original formats an "uninitialized flee_type" message into a stack buffer here that
+    // nothing reads; it is left out.
 }
 
 // ============================================================================
@@ -383,10 +368,8 @@ void CFleeBehavior::OnDisengage()
         }
         return;
     }
-    // Formatted into a never-read buffer, as in the original.
-    SystemManager* const sys = m_SysMgr;
-    char buffer[0x100];
-    std::sprintf(buffer, g_DeactivateUninitialized, sys->SelfTarget.Iface->GetID());
+    // The original formats an "uninitialized flee_type" message into a stack buffer here that
+    // nothing reads; it is left out.
 }
 
 // ============================================================================

@@ -61,7 +61,7 @@ FormationLeaderState::FormationLeaderState()
 
     m_LeaderDockTargetIDValid = 0;
     m_LeaderDockTargetID = 0;
-    m_OrderLaneParam = 0;
+    m_OrderLaneParam = 0.0f;
     m_OrderObjectID = 0;
     m_OrderSecondObjectID = 0;
     m_LeaderIdleFormation = 0;
@@ -627,7 +627,7 @@ unsigned char FormationLeaderState::TryGetLeaderDockTargetID(unsigned int* out) 
 // Sole call site: IBehaviorManager::OnEvent case 4.
 // Retail: 0x062ec5d0
 void FormationLeaderState::SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID,
-                                                  unsigned char orderCommitDirectly, unsigned int orderLaneParam)
+                                                  unsigned char orderCommitDirectly, float orderLaneParam)
 {
     m_OrderPending = orderPending;
     m_OrderObjectID = orderObjectID;
@@ -645,7 +645,7 @@ void FormationLeaderState::GetDirectiveOrder(FollowerDirectiveOrder* out) const
     out->SecondaryObjectID = m_OrderSecondObjectID;
     out->OrderPending = m_OrderPending;
     out->MidLane = m_OrderCommitDirectly;
-    *reinterpret_cast<unsigned int*>(&out->MaxRange) = m_OrderLaneParam;
+    out->MaxRange = m_OrderLaneParam;
 }
 
 // Callers: IBehaviorManager::OnEvent case 3 and CBaseFollowerBehavior::OnUpdate.

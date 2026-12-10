@@ -42,5 +42,5 @@ public:
     void OnEngage() override { Engage(); }
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
-    EvaluateResult Evaluate(unsigned int) override { return (EvaluateResult)1; }
+    EvaluateResult Evaluate(unsigned int) override { return EVAL_BLOCKED; }
 };

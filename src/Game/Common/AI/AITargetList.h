@@ -21,9 +21,6 @@
 // (m_Targets), which BuildAITargetList fills and returns.
 // ============================================================================
 
-// The byte stride of one AITarget record in the raw copies and allocations of the list.
-inline constexpr std::size_t g_ElemStride = 0x88;
-
 // ----------------------------------------------------------------------------
 // The owner's timer table; its fields (m_Owner, m_ScannerEquipID, m_Targets, m_Built,
 // m_KeepCache) are declared on SystemManagerTimerTable in SystemManager.h.
@@ -37,7 +34,7 @@ AITargetList* GetAITargetList(SystemManager* sys);
 // Vector mechanics
 // ----------------------------------------------------------------------------
 
-// Element-wise copy of [srcBegin, srcEnd) into destBegin at the g_ElemStride stride.
+// Element-wise copy of the AITarget records in [srcBegin, srcEnd) into destBegin.
 void CopyElemRange(void const* srcBegin, void const* srcEnd, void* destBegin);
 
 // The vector's destroy-a-range step; it does nothing for AITarget. Kept so both call sites

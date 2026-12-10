@@ -20,6 +20,9 @@
 #include <cstring>
 #include "AI/AISteerInternal.h"
 
+// Evaluate's candidate range, squared: 5000.
+constexpr double FORMATION_CANDIDATE_RANGE_SQ = 25000000.0;
+
 // The original leaves m_FaceAxis unset; here it starts at zero.
 // Retail: 0x062cbfe0
 CFormationBehavior::CFormationBehavior(int inTypeID)
@@ -163,14 +166,14 @@ EvaluateResult CFormationBehavior::Evaluate(unsigned int context)
     // Own cached position.
     SystemManager* const sys = m_SysMgr;
     sys->SelfTarget.RefreshPos();
-    // Within 5000 (25000000.0f squared), summed in double in (x, z, y) order; unordered
+    // Within FORMATION_CANDIDATE_RANGE_SQ, summed in double in (x, z, y) order; unordered
     // leaves.
     Vector const& targetPos = target->GetPosition();
     double const dx = (double)targetPos.x - sys->SelfTarget.CachedPos.x;
     double const dy = (double)targetPos.y - sys->SelfTarget.CachedPos.y;
     double const dz = (double)targetPos.z - sys->SelfTarget.CachedPos.z;
     double const distSq = (dx * dx + dz * dz) + dy * dy;
-    if (!(distSq <= 25000000.0))
+    if (!(distSq <= FORMATION_CANDIDATE_RANGE_SQ))
         return EVAL_SKIP;
 
     float attitude = 0.0f;

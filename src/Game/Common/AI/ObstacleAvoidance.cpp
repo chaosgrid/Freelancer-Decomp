@@ -932,7 +932,9 @@ int PathfindManager::ClassifyObstaclePhase()
     if (behaviorIndex == BEHAVIOR_FORMATION)
         return 4;
 
-    int const lookaheadBehaviors[6] = { 1, 3, 5, 0xb, 0xd, 0x12 };
+    int const lookaheadBehaviors[6] = { BEHAVIOR_BUZZ, BEHAVIOR_TRAIL, BEHAVIOR_EVADE,
+                                        BEHAVIOR_LARGE_SHIP, BEHAVIOR_STRAFE,
+                                        BEHAVIOR_DRASTIC_EVADE };
     bool flagA = false;
     for (int index = 0; index < 6; ++index)
     {

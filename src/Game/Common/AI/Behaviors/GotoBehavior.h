@@ -29,8 +29,6 @@ public:
     void SetWaitForFace(unsigned char value) { m_WaitForFace = value; }
 
 protected:
-    struct LayoutCheck;
-
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     CSplineMoveIdea m_SplineMove;
@@ -48,8 +46,8 @@ protected:
     unsigned char m_UserEngineOn;
     // SetDirection() set path: Update faces m_SteerAxis and moves along the own heading.
     unsigned char m_SteerAxisSet;
-    // Ctor 0, SetThrottle() and CFreeFlightBehavior's constructor set 1; nothing reads it.
-    unsigned char m_Flag2eb;
+    // The original has a byte here that the constructor zeroes and SetThrottle() and
+    // CFreeFlightBehavior's constructor set to 1; nothing reads it.
     // BrakeReverse() state (CFreeFlightBehavior::OnEngage: owner throttle < 0); a player goto
     // then reverses.
     unsigned char m_BrakeReverse;
@@ -68,9 +66,10 @@ protected:
     float m_ArrivalRange;             // Ctor 200.0f.
     float m_MaxSpeed;               // Ctor -1.0f; OnApplyDirective: m_GotoOp.MaxSpeed.
     float m_MaxThrottle;                // Ctor 1.0f.
-    // Update: (clearance > 1750.0f), taken once per goto; the cruise wish when not forced.
+    // Update: (clearance > GOTO_CRUISE_MIN_CLEARANCE), taken once per goto; the cruise wish
+    // when not forced.
     unsigned char m_FarEnoughToCruise;
-    // Ctor/OnEngage 1: Update takes the 1750.0f cruise-range test once, then clears it.
+    // Ctor/OnEngage 1: Update takes the cruise-range test once, then clears it.
     unsigned char m_CruiseRangePending;
     unsigned char m_FlyThrough;          // Zeroed by ctor. OnApplyDirective: m_GotoOp.FlyThrough.
     // The original has a byte here that SetContext sets to 1 and OnApplyDirective to the
@@ -78,7 +77,7 @@ protected:
     // m_Move runs in cruise mode; Update switches the CMoveIdea mode when the cruise wish
     // differs.
     unsigned char m_Cruising;
-    unsigned char m_Flag369;          // Zeroed by ctor and OnEngage; nothing reads it.
+    // The original has a byte here that the constructor and OnEngage zero; nothing reads it.
     unsigned char m_GotoCruise;     // Zeroed by ctor; m_GotoOp.GotoCruise, forces cruise on.
     unsigned char m_GotoNoCruise;   // Zeroed by ctor; m_GotoOp.GotoNoCruise, forces cruise off.
     // Ctor/OnEngage 1; CDockBehavior clears it on its pilot. While clear the face counts as
@@ -140,10 +139,4 @@ private:
     float CapThrottleForTether(float throttle, bool tetherCruise);
     int RunMoveIdea(AITarget* self, float throttle);
     bool WaitsForTether() const;
-};
-
-struct CGotoBehavior::LayoutCheck
-{
-    static_assert(offsetof(CGotoBehavior, m_Move) == 0x2c, "CGotoBehavior::Move offset");
-    static_assert(offsetof(CGotoBehavior, m_Face) == 0xa4, "CGotoBehavior::Face offset");
 };

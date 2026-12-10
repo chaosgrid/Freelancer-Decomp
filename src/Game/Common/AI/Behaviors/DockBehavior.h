@@ -78,8 +78,7 @@ public:
     void OnEngage() override { RecomputeApproach(); }
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return SetModeFromFlags(); }
-    EvaluateResult Evaluate(unsigned int) override
-    { return (EvaluateResult)CheckClearanceProgress(); }
+    EvaluateResult Evaluate(unsigned int) override { return CheckClearanceProgress(); }
     bool AllowUserSteering() override { return IsClearanceState(); }
     void SetDirection(Vector const& dir) override { SubmitGotoDirective(dir); }
     // Forwarded to the Goto pilot when there is one.
@@ -132,12 +131,12 @@ public:
     //     m_DockState = DOCK_STATE_IDLE.
     void Disengage();
 
-    // Run as Evaluate. Returns 1 or 2 (an EvaluateResult, hence int). 1 while m_InTradeLane;
-    // 2 without a target. Otherwise the target's type bits decide (lane rings, jump gates and
-    // jump holes; docking rings and stations with dock hardpoints; planets and moons with a
-    // base that an object docks at) whether the status and speed checks follow (status above
-    // 0, speed squared below 0.3): 1 if both pass, else 2.
-    int CheckClearanceProgress();
+    // Run as Evaluate. EVAL_BLOCKED while m_InTradeLane; EVAL_SKIP without a target.
+    // Otherwise the target's type bits decide (lane rings, jump gates and jump holes; docking
+    // rings and stations with dock hardpoints; planets and moons with a base that an object
+    // docks at) whether the status and speed checks follow (status above 0, speed squared
+    // below 0.3): EVAL_BLOCKED if both pass, else EVAL_SKIP.
+    EvaluateResult CheckClearanceProgress();
 
     // Run as SetDirection. No-op without a Goto pilot. A non-zero referencePoint (unordered
     // included) goes to the pilot's SetDirection. A zero one builds a
@@ -184,8 +183,6 @@ public:
     int GetDockPortIndex() const { return m_DockPortIndex; }
 
 private:
-    struct LayoutCheck;
-
     CMoveIdea m_Move;
     CFaceIdea m_Face;
     CSplineMoveIdea m_SplineMove;
@@ -266,7 +263,7 @@ private:
     Vector m_HPMountOffset;
     // Set by OnResult() to its dockPortIndex argument; also reset to -1 by RecomputeApproach().
     int m_DockPortIndex;
-    int m_TerminalType;       // Cleared by OnApplyDirective()/Disengage().
+    TerminalType m_TerminalType;   // Cleared by OnApplyDirective()/Disengage().
     // An offset from m_DestPoint. SetContext zeroes it; BuildFinalApproachSpline adds it to
     // m_DestPoint for the spline's P2.
     Vector m_DestPointOffset;
@@ -289,9 +286,4 @@ private:
     // against FormationFollowerEnvelope::Speed and ProximityWatcher::ComputeSpeedCap and feeds
     // it to the MoveIdea/SplineMoveIdea SetThrottleScale.
     float m_MaxApproachSpeed;
-};
-
-struct CDockBehavior::LayoutCheck
-{
-    static_assert(sizeof(CDockBehavior::DockProximityWatcher) == 0x1c, "DockProximityWatcher size (0x450..0x46c)");
 };

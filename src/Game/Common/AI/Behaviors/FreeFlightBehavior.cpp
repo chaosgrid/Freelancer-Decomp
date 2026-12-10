@@ -9,14 +9,10 @@
 #include "FreeFlightBehavior.h"
 #include "Common/SystemManager.h"
 
-// The original leaves m_Flag3fc unset; here it starts at zero, and OnEngage clears it before
-// anything could read it.
 // Retail: 0x062c6d10
 CFreeFlightBehavior::CFreeFlightBehavior(int inTypeID)
     : CGotoBehavior(inTypeID)
-    , m_Flag3fc(0)
 {
-    m_Flag2eb = 1;
 }
 
 // Only the ~CGotoBehavior chain.
@@ -31,7 +27,6 @@ void CFreeFlightBehavior::OnEngage()
     CBehavior::OnEngage();
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
     m_CruiseRangePending = 1;
-    m_Flag3fc = 0;
     m_Move.SetMaxThrustBearing(3.14159274f);
     m_ArrivalRange = 0.0f;
     m_Move.SetArrivalRange(0.0f);

@@ -75,9 +75,8 @@ int CDelayBehavior::Update()
     m_DelayElapsed = (float)sum;
     if (sum > m_DelayDuration)
     {
-        // A fixed reset value, -1e8.
-        unsigned int sentinelBits = 0xccbebc20;
-        m_DelayElapsed = *reinterpret_cast<float*>(&sentinelBits);
+        // A fixed reset value.
+        m_DelayElapsed = -1e8f;
 
         // BEHAVIOR_DELAY is this behavior's own index in the m_BehaviorDispatchTable.
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);

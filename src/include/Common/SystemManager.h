@@ -293,6 +293,7 @@ private:
     // +0x28..+0xD8: 11 SustainedThresholdTimer records, each constructed to {Active=0,
     // TriggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
     // loaded in SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality (SystemManagerTimerTable.cpp).
+public:
     enum TimerChannel : int
     {
         TIMER_EVADE_BREAK_DAMAGE = 0,
@@ -308,6 +309,7 @@ private:
         TIMER_BREAK_APART_FORMATION_DAMAGE = 10,
         TIMER_CHANNEL_COUNT = 11,
     };
+private:
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
     float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_Level's decay
@@ -857,7 +859,7 @@ private:
     unsigned m_LeaderExitGateID;
     // The formation leader's dock target (dock request to a station / docking ring).
     unsigned m_LeaderDockTargetID;
-    unsigned m_OrderLaneParam;              // float bits, GoTradelane's 4th argument
+    float m_OrderLaneParam;                 // the lane event's speed, GoTradelane's 4th argument
     // The original has a byte here that SetFormationLeader and SetFollowLeader clear; nothing reads it.
     unsigned char m_OrderPending;          // Update clears it once the leader leaves the lane
     unsigned char m_LeaderExitGateIDValid;
@@ -904,7 +906,7 @@ public:
     // Stores the five arguments into the matching m_Order* members -- the order block
     // GetDirectiveOrder copies out.
     void SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID, unsigned char orderCommitDirectly,
-                           unsigned int orderLaneParam);
+                           float orderLaneParam);
 
     // Copies m_OrderObjectID / m_OrderSecondObjectID / m_OrderPending /
     // m_OrderCommitDirectly / m_OrderLaneParam into *out.

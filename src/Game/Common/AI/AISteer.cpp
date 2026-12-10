@@ -295,17 +295,14 @@ Matrix* BuildRandomSpreadFrame(Matrix& out, Matrix const& reference,
 
     if (useReferenceUp)
     {
-        // A random-signed roll of bankAngle applied to each row of working in its local X/Y
-        // plane (column 2 untouched).
+        // A roll of bankAngle applied to each row of working in its local X/Y plane (column 2
+        // untouched).
         //
-        // Dead code, kept as in the original: the sign draw is
-        // `if (rand() * (1/32768) < 0.0f) bankAngle = -bankAngle`. rand() is never negative,
-        // so the roll is always positive. Kept literal rather than "fixed" to 0.5f, since
-        // guessing the original's intent would change behaviour.
-        double rollAngle = bankAngle;
-        double const randFrac = (double)(std::rand()) * 3.0517578e-05f;
-        if (randFrac < 0.0)
-            rollAngle = -rollAngle;
+        // The original draws rand() for a random sign but negates the roll only when
+        // rand() / 32768 is below 0, which never happens; the roll is always positive. The
+        // rand() call stays, since it advances the shared generator.
+        double const rollAngle = bankAngle;
+        (void)std::rand();
 
         // cos is rounded to float, sin stays on the FPU.
         float const cosRoll = X87CosF(rollAngle);

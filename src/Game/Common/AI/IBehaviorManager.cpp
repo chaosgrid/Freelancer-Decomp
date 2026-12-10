@@ -867,8 +867,6 @@ void IBehaviorManager::ReleaseNotificationWatchers(NotificationNode* node)
 // Retail: 0x062d4bf0
 void IBehaviorManager::ClearNotificationQueue()
 {
-    // The original has two copies of this full-queue teardown that differ only in how each
-    // releases a node's watchers (both clear them), so they are one body here.
     NotificationNode* sentinel = m_NotificationQueueHead;
     NotificationNode* cur = sentinel->Next;
     while (cur != sentinel)
@@ -1817,7 +1815,7 @@ void IBehaviorManager::OnEvent(BehaviorManagerEvent const* event)
                                        lane->EntranceID,
                                        lane->ExitID,
                                        lane->FastExit,
-                                       *reinterpret_cast<unsigned int const*>(&lane->Speed));
+                                       lane->Speed);
         }
         m_BehaviorDispatchTable[m_CurrentBehaviorIndex]->OnEvent(event);
         return;
