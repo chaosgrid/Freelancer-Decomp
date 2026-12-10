@@ -22,11 +22,11 @@
 #include "Common/AsteroidSystem.h"
 #include "../ServerInternal.h"
 #include <windows.h>
-#include <cstring>     // std::memcpy (SpaceObj::Create EquipIdMaker seed)
+#include <cstring>
 
 // ===========================================================================
-// pub::GF exports (Game Framework) -- gf/pubGF.cpp. Every object the family
-// creates lives in the BaseDB (FUN_06d15650 = GetBaseDB(), src/Game/Server/GF/BaseDB.cpp).
+// pub::GF exports (Game Framework). Every object they create lives in the
+// BaseDB (GetBaseDB(), src/Game/Server/GF/BaseDB.cpp).
 // ===========================================================================
 
 namespace pub {
@@ -34,34 +34,34 @@ namespace GF {
 
 // ---- FindBase / FindLocation / GetSpaceflightLocation ----
 
-// pub::GF::FindBase -- retail 0x37ca0 -> FUN_06d141f0, a bare CreateID. No null test.
+// A bare CreateID. No null test.
+// Retail: 0x06d17ca0
 SERVER_API unsigned int __cdecl FindBase(const char* name) {
     return CreateID(name);
 }
 
-// pub::GF::FindLocation -- retail 0x37cc0 -> FUN_06d14210, a bare MakeLocationID. No null
-// test.
+// A bare MakeLocationID. No null test.
+// Retail: 0x06d17cc0
 SERVER_API unsigned int __cdecl FindLocation(unsigned int baseID, const char* name) {
     return MakeLocationID(baseID, name);
 }
 
-// pub::GF::GetSpaceflightLocation -- retail 0x37ce0: Common's SpaceflightLocationID data
-// export (CreateID("Spaceflight"), CmnMisc.cpp).
+// Common's g_SpaceflightLocationID (CreateID("Spaceflight"), CmnMisc.cpp).
+// Retail: 0x06d17ce0
 SERVER_API unsigned int __cdecl GetSpaceflightLocation() {
     return g_SpaceflightLocationID.ID;
 }
 
 // ---- GetBasePosition ----
 
-// pub::GF::GetBasePosition -- retail .text:06d17d20. Single-entry memo cache DAT_06d8e578
-// (base id) + DAT_06d8e57c/580/584 (the Vector), reset by LAB_06d17cf0.
+// GetBasePosition's single-entry cache: the last base id found and its position.
 static unsigned int g_CachedBasePosID = 0;
 
 static Vector g_CachedBasePos = { 0, 0, 0 };
 
-// Both ids are `unsigned int const&` (?GetBasePosition@GF@pub@@YAHABI0AAVVector@@@Z). The
-// base id is tested before the system id; get_system is not null-tested. Walks the
-// system's objects (ISystem slots 15/16) for one whose dock_with (+0x80) is the base.
+// The base id is tested before the system id; the Universe::GetSystem result is not
+// null-tested. Walks the system's objects for one whose DockWith is the base.
+// Retail: 0x06d17d20
 SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsigned int& baseID, Vector& outPos) {
     if ((baseID & 0x3fffffff) == 0) return -2;
     if ((systemID & 0x3fffffff) == 0) return -2;
@@ -92,13 +92,14 @@ SERVER_API int __cdecl GetBasePosition(const unsigned int& systemID, const unsig
 
 // ---- Costume / BodyPart / Accessory ----
 
-// pub::GF::GetCostumeByID -- retail .text:06d17e70. No null test.
+// No null test.
+// Retail: 0x06d17e70
 SERVER_API void __cdecl GetCostumeByID(int id, Costume& outCostume) {
     GetCostumeDescriptions()->GetCostume(id, outCostume);
 }
 
-// pub::GF::GetBodyPart -- retail .text:06d17e90. A hit returns the record's first dword.
-// No null tests.
+// A hit returns the record's first field. No null tests.
+// Retail: 0x06d17e90
 SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
     Bodypart const* bp = GetCostumeDescriptions()->FindBodypart(typeID, name);
     if (bp) return *(int const*)bp;
@@ -107,7 +108,8 @@ SERVER_API int __cdecl GetBodyPart(const char* name, int typeID) {
     return 0;
 }
 
-// pub::GF::GetAccessory -- retail .text:06d17ee0. As GetBodyPart over find_accessory.
+// As GetBodyPart over FindAccessory.
+// Retail: 0x06d17ee0
 SERVER_API int __cdecl GetAccessory(const char* name) {
     Accessory const* acc = GetCostumeDescriptions()->FindAccessory(name);
     if (acc) return *(int const*)acc;
@@ -118,16 +120,16 @@ SERVER_API int __cdecl GetAccessory(const char* name) {
 
 // ---- Character Create/Destroy/SetBehavior ----
 
-// pub::GF::CharacterCreate -- retail .text:06d17f30. BaseDB::CreateCharacter
-// (FUN_06d14870) with description+0x50 as the session filter.
+// BaseDB::CreateCharacter with description.Filter as the session filter.
+// Retail: 0x06d17f30
 SERVER_API unsigned int __cdecl CharacterCreate(const CharacterDescription& description) {
     CharacterProperties props;
     props.Init(description);
     return (unsigned int)GetBaseDB()->CreateCharacter(props, description.Filter);
 }
 
-// pub::GF::CharacterDestroy -- retail .text:06d17fb0 (DestroyCharacter is FUN_06d149c0).
 // No null test of the pointer.
+// Retail: 0x06d17fb0
 SERVER_API void __cdecl CharacterDestroy(unsigned int* handle) {
     if ((*handle & 0x3fffffff) != 0) {
         GetBaseDB()->DestroyCharacter(*handle);
@@ -135,23 +137,24 @@ SERVER_API void __cdecl CharacterDestroy(unsigned int* handle) {
     }
 }
 
-// pub::GF::CharacterSetBehavior -- retail .text:06d17fe0 (FUN_06d14ac0, unconditional).
+// Forwards unconditionally.
+// Retail: 0x06d17fe0
 SERVER_API void __cdecl CharacterSetBehavior(unsigned int characterID, unsigned long behaviorHandle) {
     GetBaseDB()->SetCharacterBehavior(characterID, behaviorHandle);
 }
 
 // ---- CharacterBehavior Create/Destroy ----
 
-// pub::GF::CharacterBehaviorCreate -- retail .text:06d18000. BaseDB::CreateBehavior
-// (FUN_06d14b70) with description+0x25c as the session filter.
+// BaseDB::CreateBehavior with description.Filter as the session filter.
+// Retail: 0x06d18000
 SERVER_API unsigned long __cdecl CharacterBehaviorCreate(const CharacterBehaviorDescription& description) {
     ScriptBehavior behavior;
     behavior.Init(description);
     return GetBaseDB()->CreateBehavior(behavior, description.Filter);
 }
 
-// pub::GF::CharacterBehaviorDestroy -- retail .text:06d18090 (DestroyBehavior is
-// FUN_06d14cc0); -1 is the empty handle.
+// -1 is the empty handle.
+// Retail: 0x06d18090
 SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle) {
     if (*handle != 0xFFFFFFFF) {
         GetBaseDB()->DestroyBehavior(*handle);
@@ -159,18 +162,19 @@ SERVER_API void __cdecl CharacterBehaviorDestroy(unsigned long* handle) {
     }
 }
 
-// pub::GF::GetCostumeSkeletonGender -- retail .text:06d180c0. No null test.
+// No null test.
+// Retail: 0x06d180c0
 SERVER_API int __cdecl GetCostumeSkeletonGender(Costume const& desc, int& outGender) {
     outGender = GetCostumeDescriptions()->GetCostumeGender(desc);
     return 0;
 }
 
 // ---- Character Placement functions ----
-// All go through BaseDB::FindLocation (FUN_06d14170; a miss FDUMPs 'Location %u is
-// invalid' and returns), then a FUN_06d127xx helper that reads the RoomData [entry+0x8]
-// unchecked. The placement helpers index the vector with no bounds or element null test.
+// All go through BaseDB::FindLocation (a miss FDUMPs 'Location %u is invalid' and
+// returns), then read the room's RoomData unchecked. The placements are indexed with no
+// bounds or element null test.
 
-// pub::GF::GetNumCharacterPlacements -- retail 0x380e0 (FUN_06d12720: RoomData+0x178/0x17C).
+// Retail: 0x06d180e0
 SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
@@ -178,8 +182,8 @@ SERVER_API int __cdecl GetNumCharacterPlacements(unsigned int locationID) {
     return (int)room->CharacterPlacements.size();
 }
 
-// pub::GF::GetCharacterPlacementByName -- retail 0x38100 (FUN_06d12740). Only the record's
-// name pointer is null-tested; `name` goes straight to stricmp.
+// Only the placement's name pointer is null-tested; `name` goes straight to stricmp.
+// Retail: 0x06d18100
 SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, const char* name, int& outIndex) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
@@ -195,8 +199,8 @@ SERVER_API int __cdecl GetCharacterPlacementByName(unsigned int locationID, cons
     return -3;
 }
 
-// pub::GF::GetCharacterPlacementName -- retail 0x38140 (FUN_06d127b0). Returns the name
-// (record +0x00) as-is, null included.
+// Returns the placement's Name as-is, null included.
+// Retail: 0x06d18140
 SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return "";
@@ -204,8 +208,9 @@ SERVER_API const char* __cdecl GetCharacterPlacementName(unsigned int locationID
     return room->CharacterPlacements[index]->Name;
 }
 
-// pub::GF::GetCharacterPlacementOccupancy -- retail 0x38170. CharPlaceInfo+0x34 charType
-// (-1 none, 0 npc, 1 pc, 2 rpc; see RoomData.h and RoomData::read_set_script).
+// The placement's CharType (SETPOINT_CHAR_NONE, SETPOINT_CHAR_NPC, SETPOINT_CHAR_PC or
+// SETPOINT_CHAR_RPC; see RoomData.h and RoomData::ReadSetScript).
+// Retail: 0x06d18170
 SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return 0;
@@ -213,8 +218,9 @@ SERVER_API unsigned long __cdecl GetCharacterPlacementOccupancy(unsigned int loc
     return (unsigned long)room->CharacterPlacements[index]->CharType;
 }
 
-// pub::GF::GetCharacterPlacementPosture -- retail 0x381a0. CharPlaceInfo+0x38 Posture
-// (0 stand, 1 sitlow, 2 sithigh, 3 special, -1 unset).
+// The placement's Posture (SETPOINT_POSTURE_STAND, SETPOINT_POSTURE_SIT_LOW,
+// SETPOINT_POSTURE_SIT_HIGH, SETPOINT_POSTURE_SPECIAL or SETPOINT_POSTURE_UNSET).
+// Retail: 0x06d181a0
 SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int index, unsigned long& outPosture) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return -2;
@@ -223,8 +229,9 @@ SERVER_API int __cdecl GetCharacterPlacementPosture(unsigned int locationID, int
     return 0;
 }
 
-// pub::GF::IsCharacterPlacementNormal -- retail 0x381e0. CharPlaceInfo+0x3C zoneScript
-// (0 = "zg/" zone-group prefix = normal, 1 = "zs/" zone-script prefix = special).
+// The placement's ZoneScript: 0 for a "zg/" zone-group prefix (normal), 1 for a "zs/"
+// zone-script prefix (special).
+// Retail: 0x06d181e0
 SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return true;
@@ -232,7 +239,8 @@ SERVER_API bool __cdecl IsCharacterPlacementNormal(unsigned int locationID, int 
     return room->CharacterPlacements[index]->ZoneScript == 0;
 }
 
-// pub::GF::IsCharacterPlacementSpecial -- retail 0x38210 (zoneScript == 1).
+// ZoneScript == 1.
+// Retail: 0x06d18210
 SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int index) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
@@ -240,9 +248,9 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
     return room->CharacterPlacements[index]->ZoneScript == 1;
 }
 
-// pub::GF::EnumerateCharacterPlacementIni -- retail 0x38250 (FUN_06d12850). The mangled
-// name's trailing `1` repeats PAX, so the context is a void*. No callback null test.
+// No callback null test.
 // retail: EnumerateCharacterPlacementIni
+// Retail: 0x06d18250
 SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     void (__cdecl *callback)(int, INIReader*, void*), void* context) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
@@ -251,15 +259,15 @@ SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     room->EnumerateCharacterPlacementINI(callback, context);
 }
 
-// pub::GF::GetCharacterOnPlacement -- retail .text:06d18280 (FUN_06d127d0).
+// Retail: 0x06d18280
 SERVER_API unsigned int __cdecl GetCharacterOnPlacement(unsigned int locationID, unsigned int filterID, int placementIndex) {
     RoomEntry* room = GetBaseDB()->FindLocation(locationID);
     if (!room) return 0;
     return room->GetCharacterOnPlacement(filterID, placementIndex);
 }
 
-// pub::GF::GetCharacterPlacementProperties -- retail 0x382b0. Only the placement name is
-// null-tested; out_props is not.
+// Only the placement name is null-tested; outProps is not.
+// Retail: 0x06d182b0
 SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID, int index, SetpointProperties* outProps) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
     if (!entry) return false;
@@ -270,23 +278,23 @@ SERVER_API bool __cdecl GetCharacterPlacementProperties(unsigned int locationID,
     return outProps->Valid != 0;
 }
 
-// pub::GF::FormCharacterPlacementName -- retail .text:06d18300, a tail jump to
-// SetpointProperties::combine_to_name; no null test.
+// Forwards to SetpointProperties::CombineToName; no null test.
+// Retail: 0x06d18300
 SERVER_API const char* __cdecl FormCharacterPlacementName(SetpointProperties const* props) {
     return props->CombineToName();
 }
 
 // ---- MissionVendor ----
 
-// pub::GF::MissionVendorOfferCreate -- retail .text:06d18310. BaseDB::CreateMissionVendor
-// (FUN_06d14dc0) with description+0x5c as the session filter.
+// BaseDB::CreateMissionVendor with description.Filter as the session filter.
+// Retail: 0x06d18310
 SERVER_API unsigned long __cdecl MissionVendorOfferCreate(const MissionVendorOfferDescription& description) {
     MissionVendorProperties props;
     props.Init(description);
     return GetBaseDB()->CreateMissionVendor(props, description.Filter);
 }
 
-// pub::GF::MissionVendorOfferDestroy -- retail .text:06d18390 (FUN_06d14f10).
+// Retail: 0x06d18390
 SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle) {
     if (*handle != 0xFFFFFFFF) {
         GetBaseDB()->DestroyMissionVendor(*handle);
@@ -294,19 +302,20 @@ SERVER_API void __cdecl MissionVendorOfferDestroy(unsigned long* handle) {
     }
 }
 
-// pub::GF::GetMissionVendorOfferCount -- retail .text:06d183c0 (FUN_06d15010).
+// Retail: 0x06d183c0
 SERVER_API int __cdecl GetMissionVendorOfferCount(unsigned int baseID, unsigned int vendorType) {
     return GetBaseDB()->CountMissionVendors(baseID, vendorType);
 }
 
-// pub::GF::MissionVendorAcceptance -- retail .text:06d183e0 (FUN_06d150a0, unconditional).
+// Forwards unconditionally.
+// Retail: 0x06d183e0
 SERVER_API void __cdecl MissionVendorAcceptance(unsigned long handle, bool accepted, const FmtStr& reasonFmtstr, unsigned int sessionID) {
     GetBaseDB()->MissionVendorAcceptance(handle, accepted, reasonFmtstr, sessionID);
 }
 
-// pub::GF::ReportWhyMissionVendorEmpty -- retail 0x38410. A real packet send: IClient +0xa8
-// (FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY) to client_id (Content passes the mission
-// state's PlayerId). The client interface is not null-tested.
+// Sends FLPACKET_SERVER_GFMISSIONVENDORWHYEMPTY to clientID (Content passes the mission
+// state's player id). The client interface is not null-tested.
+// Retail: 0x06d18410
 SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmptyReason reason) {
     g_ClientInterface->SendServerGFMissionVendorWhyEmpty(clientID, (unsigned int)reason);
     return 0;
@@ -314,15 +323,15 @@ SERVER_API int __cdecl ReportWhyMissionVendorEmpty(unsigned int clientID, MVEmpt
 
 // ---- NewsBroadcast ----
 
-// pub::GF::NewsBroadcastCreate -- retail .text:06d18430. BaseDB::CreateNewsBroadcast
-// (FUN_06d15140) with description+0x5c as the session filter.
+// BaseDB::CreateNewsBroadcast with description.Filter as the session filter.
+// Retail: 0x06d18430
 SERVER_API unsigned long __cdecl NewsBroadcastCreate(const NewsBroadcastDescription& description) {
     NewsBroadcastProperties props;
     props.Init(description);
     return GetBaseDB()->CreateNewsBroadcast(props, description.Filter);
 }
 
-// pub::GF::NewsBroadcastDestroy -- retail .text:06d184b0 (FUN_06d15290).
+// Retail: 0x06d184b0
 SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle) {
     if (*handle != 0xFFFFFFFF) {
         GetBaseDB()->DestroyNewsBroadcast(*handle);
@@ -332,15 +341,15 @@ SERVER_API void __cdecl NewsBroadcastDestroy(unsigned long* handle) {
 
 // ---- AmbientScript ----
 
-// pub::GF::AmbientScriptCreate -- retail .text:06d184e0. BaseDB::CreateAmbientScript
-// (FUN_06d15390) with description+0x10 as the session filter.
+// BaseDB::CreateAmbientScript with description.Filter as the session filter.
+// Retail: 0x06d184e0
 SERVER_API unsigned long __cdecl AmbientScriptCreate(const AmbientScriptDescription& description) {
     AmbientScriptProperties props;
     props.Init(description);
     return GetBaseDB()->CreateAmbientScript(props, description.Filter);
 }
 
-// pub::GF::AmbientScriptDestroy -- retail .text:06d18560 (FUN_06d15510).
+// Retail: 0x06d18560
 SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle) {
     if (*handle != 0xFFFFFFFF) {
         GetBaseDB()->DestroyAmbientScript(*handle);
@@ -348,10 +357,10 @@ SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle) {
     }
 }
 
-// ---- GetRtcPerformanceSlider ----
+// ---- GetRTCPerformanceSlider ----
 
-// pub::GF::GetRtcPerformanceSlider -- retail 0x38590. Gated on IsMPServer (not
-// SinglePlayer): the slider outside an MP server, else 1.0f.
+// Gated on IsMPServer: the slider outside an MP server, else 1.0f.
+// Retail: 0x06d18590
 SERVER_API float __cdecl GetRTCPerformanceSlider() {  // retail: GetRtcPerformanceSlider
     if (!IsMPServer()) {
         return RtcSlider::GetSlider();

@@ -3,18 +3,18 @@
 // and the sessions that asked for a base's or room's info. Changing a record pushes the change
 // to every session that passes its filter. The pub::GF exports create and destroy the records.
 //
-// See src/Game/Server/GF/BaseDB.h for the object model and the RTTI evidence.
+// See src/Game/Server/GF/BaseDB.h for the object model.
 //
 // Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #include "BaseDB.h"
 #include "Server/Pub.h"
-#include "Server/PlayerDB.h"     // Players, PlayerDB
+#include "Server/PlayerDB.h"
 #include "Server/PlayerData.h"
-#include "Common/Reputation.h"      // Reputation::Vibe::GetName
+#include "Common/Reputation.h"
 #include "Common/CmnMisc.h"
 #include "Common/FLIDMaker.h"
-#include "RPC/IClient.h"            // IClient
+#include "RPC/IClient.h"
 #include "DACOM/DACOM.h"
 #include "../ServerInternal.h"
 #include <cstring>
@@ -25,18 +25,16 @@ namespace
 {
     char const* const g_BaseDBFile = "E:\\FL\\Scratch\\Source\\Server\\gf\\BaseDB.cpp";
 
-    // The five handle pools (see HandlePool). Static storage is zero-filled,
-    // which is all their __xc initializers LAB_06d118a0 / 06d122d0 / 06d12500 /
-    // 06d13050 / 06d13330 do.
+    // The five handle pools (see HandlePool), zero-filled as static storage.
     HandlePool g_CharacterHandles;
     HandlePool g_BehaviorHandles;
     HandlePool g_AmbientScriptHandles;
     HandlePool g_MissionVendorHandles;
     HandlePool g_NewsHandles;
 
-    // FUN_06d15f90: std::bitset<4096>'s _Xran -- builds
-    // std::out_of_range("invalid bitset<N> position") and throws it (ThrowInfo
-    // DAT_06d727ac). It never returns.
+    // Throws std::out_of_range("invalid bitset<N> position"), as std::bitset<4096>
+    // does for a bad position. It never returns.
+    // Retail: 0x06d15f90
     void ThrowBitsetPosition()
     {
         throw std::out_of_range("invalid bitset<N> position");
@@ -48,8 +46,8 @@ namespace
 // SessionList
 // ============================================================================
 
-// See SessionList::free in BaseDB.h (.text:06ce57a0, ICF-folded
-// OwnerList<CargoDesc>::free).
+// See SessionList::Free in BaseDB.h.
+// Retail: 0x06ce57a0
 void SessionList::Free()
 {
     // Every payload is deleted and its slot nulled.
@@ -103,11 +101,11 @@ void SessionList::Remove(unsigned int sessionID)
 }
 
 // ============================================================================
-// Record vtable slots. The IClient pointer is called through with no null test in all
+// Record sends. The client interface is called through with no null test in all
 // ten.
 // ============================================================================
 
-// FUN_06d118c0 (IClient +0x78).
+// Retail: 0x06d118c0
 void CCharacterRecord::SendUpdate(unsigned int sessionID)
 {
     MarshalBuffer buf;
@@ -116,13 +114,13 @@ void CCharacterRecord::SendUpdate(unsigned int sessionID)
     g_ClientInterface->SendServerGFUpdateChar(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// LAB_06d11910 (IClient +0x74).
+// Retail: 0x06d11910
 void CCharacterRecord::SendDestroy(unsigned int sessionID)
 {
     g_ClientInterface->SendServerGFDestroyCharacter(sessionID, m_Props.RoomID, m_Props.GetKey());
 }
 
-// FUN_06d11950 (IClient +0x80).
+// Retail: 0x06d11950
 void CBehaviorRecord::SendUpdate(unsigned int sessionID)
 {
     MarshalBuffer buf;
@@ -131,13 +129,13 @@ void CBehaviorRecord::SendUpdate(unsigned int sessionID)
     g_ClientInterface->SendServerGFScriptBehavior(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// LAB_06d119a0 (IClient +0x84).
+// Retail: 0x06d119a0
 void CBehaviorRecord::SendDestroy(unsigned int sessionID)
 {
     g_ClientInterface->SendServerGFDestroyScriptBehavior(sessionID, m_Props.LocationID, (unsigned int)m_Props.BehaviorID);
 }
 
-// FUN_06d119d0 (IClient +0x8c).
+// Retail: 0x06d119d0
 void CAmbientScriptRecord::SendUpdate(unsigned int sessionID)
 {
     MarshalBuffer buf;
@@ -146,13 +144,13 @@ void CAmbientScriptRecord::SendUpdate(unsigned int sessionID)
     g_ClientInterface->SendServerGFUpdateAmbientScript(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// LAB_06d11a20 (IClient +0x90).
+// Retail: 0x06d11a20
 void CAmbientScriptRecord::SendDestroy(unsigned int sessionID)
 {
     g_ClientInterface->SendServerGFDestroyAmbientScript(sessionID, m_Props.RoomID, (unsigned int)m_Props.GetKey());
 }
 
-// FUN_06d11a50 (IClient +0x9c).
+// Retail: 0x06d11a50
 void CMissionComputerRecord::SendUpdate(unsigned int sessionID)
 {
     MarshalBuffer buf;
@@ -161,13 +159,13 @@ void CMissionComputerRecord::SendUpdate(unsigned int sessionID)
     g_ClientInterface->SendServerGFUpdateMissionComputer(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// LAB_06d11aa0 (IClient +0x98).
+// Retail: 0x06d11aa0
 void CMissionComputerRecord::SendDestroy(unsigned int sessionID)
 {
     g_ClientInterface->SendServerGFDestroyMissionComputer(sessionID, m_Props.BaseID, (unsigned int)m_Props.GetKey());
 }
 
-// FUN_06d11ad0 (IClient +0xb0).
+// Retail: 0x06d11ad0
 void CNewsBroadcastRecord::SendUpdate(unsigned int sessionID)
 {
     MarshalBuffer buf;
@@ -176,7 +174,7 @@ void CNewsBroadcastRecord::SendUpdate(unsigned int sessionID)
     g_ClientInterface->SendServerGFUpdateNewsBroadcast(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// LAB_06d11b20 (IClient +0xac).
+// Retail: 0x06d11b20
 void CNewsBroadcastRecord::SendDestroy(unsigned int sessionID)
 {
     g_ClientInterface->SendServerGFDestroyNewsBroadcast(sessionID, m_Props.BaseID, (unsigned int)m_Props.GetKey());
@@ -241,7 +239,7 @@ int HandlePool::Allocate()
     }
 }
 
-// The copy inlined in FUN_06d122f0 and three siblings: identical scan, but the handle is
+// The scan of Allocate for the four other pools, but the handle is
 // the bit index itself and stays 0xffffffff when the scan gives up. The caller creates
 // its record either way.
 unsigned int HandlePool::AllocateIndex()
@@ -292,8 +290,9 @@ RoomEntry::~RoomEntry()
     Init();
 }
 
-// FUN_06d11ec0. Retail then calls an empty member of the session list (an ICF fold,
-// 06ce1090); nothing is emitted for it.
+// The original then calls an empty member function of the session list; nothing here
+// stands for it.
+// Retail: 0x06d11ec0
 void RoomEntry::Init()
 {
     BaseID = 0;
@@ -309,7 +308,7 @@ void RoomEntry::Init()
 void RoomEntry::Enter(unsigned int sessionID)
 {
     int const handle = g_CharacterHandles.Allocate();
-    CCharacterRecord* record = new CCharacterRecord();     // new(0x70)
+    CCharacterRecord* record = new CCharacterRecord();
     record->GetProps().Key = (unsigned int)handle;
     record->GetProps().SessionID = sessionID;
     record->GetProps().RoomID = RoomID;
@@ -318,8 +317,8 @@ void RoomEntry::Enter(unsigned int sessionID)
     PlayerData& slot = g_Players[sessionID];
     MallocWstrcpy(&record->GetProps().NameWide, slot.GetCharacterName());
 
-    // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
-    // accessory count and the first `count` accessories -- not the whole struct.
+    // A local copy of the player's BaseCostume, then the four part ids, the accessory count
+    // and the first AccessoryCount accessories, not the whole struct.
     Costume const source = slot.BaseCostume;
     record->GetProps().Cost.PartIDs[0] = source.PartIDs[0];
     record->GetProps().Cost.PartIDs[1] = source.PartIDs[1];
@@ -335,7 +334,7 @@ void RoomEntry::Enter(unsigned int sessionID)
     record->GetProps().NameAnsi = nullptr;
     record->GetProps().CharType = SETPOINT_CHAR_PC;
     record->GetProps().Posture = SETPOINT_POSTURE_STAND;
-    // Sent to every session of the room that the filter (FUN_06d11b50, inlined) admits.
+    // Sent to every session of the room that the filter admits.
     Characters.Add(record, 0);
 }
 
@@ -343,14 +342,14 @@ void RoomEntry::Enter(unsigned int sessionID)
 int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
     int const handle = g_CharacterHandles.Allocate();
-    CCharacterRecord* record = new CCharacterRecord();        // new(0x70)
+    CCharacterRecord* record = new CCharacterRecord();
     record->SetProps(props);
     record->GetProps().Key = (unsigned int)handle;
 
-    // The placement the description names (Props+0x18) is looked up by name in the room's
-    // character placements; its posture (+0x38) goes to Props+0x20. A miss leaves the
-    // index at -1 and retail reads placements[-1] regardless; no name at all keeps the
-    // posture at -1.
+    // The placement the properties name (NameAnsi) is looked up by name in the room's
+    // character placements; its Posture goes to the record's Posture. A miss leaves the
+    // index at -1 and placements[-1] is read regardless, as in the original; no name at all
+    // keeps the posture at -1.
     unsigned int posture = 0xffffffff;
     char const* const placementName = props.NameAnsi;
     if (placementName != nullptr)
@@ -400,15 +399,15 @@ int RoomEntry::CreateCharacter(CharacterProperties const& props, unsigned int re
 unsigned int RoomEntry::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
     unsigned int const handle = g_BehaviorHandles.AllocateIndex();
-    CBehaviorRecord* record = new CBehaviorRecord();                 // new(0x26c)
+    CBehaviorRecord* record = new CBehaviorRecord();
     record->SetProps(props);
     record->GetProps().BehaviorID = (int)handle;
     Behaviors.Add(record, recordFilter);
     return handle;
 }
 
-// FUN_06d12520 (thiscall): FUN_06d122f0's twin on the ambient pool, a 0x20-byte
-// AmbientScriptRecord and the list at room+0x40.
+// CreateBehavior's twin on the ambient-script pool and list.
+// Retail: 0x06d12520
 unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter)
 {
     unsigned int const handle = g_AmbientScriptHandles.AllocateIndex();
@@ -420,7 +419,7 @@ unsigned int RoomEntry::CreateAmbientScript(AmbientScriptProperties const& props
 }
 
 // The name of placement `index` (read unchecked), then the
-// first character on that placement whose filter admits `filter` -- its key, else 0.
+// first character on that placement whose filter admits sessionFilter -- its key, else 0.
 // Retail: 0x06d127d0
 unsigned int RoomEntry::GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const
 {
@@ -459,7 +458,8 @@ BaseEntry::~BaseEntry()
     Init();
 }
 
-// FUN_06d12b10, with the same empty ICF-folded call FUN_06d11ec0 has.
+// With the same empty call RoomEntry::Init has.
+// Retail: 0x06d12b10
 void BaseEntry::Init()
 {
     BaseID = 0;
@@ -486,9 +486,8 @@ void BaseEntry::Load(BaseData* source)
     }
 }
 
-// No default start room FDUMPs and carries on. Room by room,
-// the first behaviour record with a non-zero StartRoomLocationId overrides it. IClient
-// +0x70.
+// A base with no default start room FDUMPs and carries on. Room by room,
+// the first behaviour record with a non-zero StartRoomLocationID overrides it.
 // Retail: 0x06d12be0
 void BaseEntry::SendStartRoom(unsigned int sessionID)
 {
@@ -514,8 +513,8 @@ void BaseEntry::SendStartRoom(unsigned int sessionID)
     g_ClientInterface->SendServerSetStartRoom(sessionID, BaseID, startRoom);
 }
 
-// FUN_06d13070 (thiscall): FUN_06d122f0's twin on the mission-vendor pool, a 0x6c-byte
-// MissionComputerRecord and the list at base+0x14.
+// RoomEntry::CreateBehavior's twin on the mission-vendor pool and list.
+// Retail: 0x06d13070
 unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter)
 {
     unsigned int const handle = g_MissionVendorHandles.AllocateIndex();
@@ -526,7 +525,6 @@ unsigned int BaseEntry::CreateMissionVendor(MissionVendorProperties const& props
     return handle;
 }
 
-// IClient +0xa4.
 // Retail: 0x06d13270
 void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                            unsigned int sessionID)
@@ -542,7 +540,7 @@ void BaseEntry::MissionVendorAcceptance(unsigned long handle, bool accepted, Fmt
     g_ClientInterface->SendServerGFMissionVendorAcceptance(sessionID, buf.GetBuffer(), (unsigned int)buf.GetNumWritten());
 }
 
-// The news twin (0x6c-byte NewsBroadcastRecord, list at base+0x2c).
+// The news-broadcast twin of CreateMissionVendor.
 // Retail: 0x06d13350
 unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter)
 {
@@ -561,7 +559,7 @@ unsigned int BaseEntry::CreateNewsBroadcast(NewsBroadcastProperties const& props
 // Variables local to this file.
 namespace
 {
-    // DAT_06d8da70 (__xc initializer FUN_06d15620, atexit thunk FUN_06d15640).
+    // The one BaseDB, built at static initialization and destroyed at exit.
     BaseDB g_BaseDB;
 } // namespace
 
@@ -649,9 +647,10 @@ void BaseDB::Shutdown()
     m_NumBases = 0;
 }
 
-// FUN_06d13ef0 (thiscall). The float is never read. For every base with a subscriber,
-// every room with a subscriber re-broadcasts its dirty records (FUN_06d17120); then, when
-// the base still has a subscriber (re-tested), its dirty mission-vendor and news records.
+// The float is never read. For every base with a subscriber, every room with a
+// subscriber re-broadcasts its dirty records; then, when the base still has a subscriber
+// (re-tested), its dirty mission-vendor and news records.
+// Retail: 0x06d13ef0
 void BaseDB::Update(float deltaTime)
 {
     (void)deltaTime;
@@ -745,8 +744,9 @@ RoomEntry* BaseDB::FindLocation(unsigned int id)
     return nullptr;
 }
 
-// FUN_06d14230 (from IServerImpl::BaseEnter): RoomData::load on every room. SessionId is
-// pushed but never read.
+// Called from IServerImpl::BaseEnter: RoomData::Load on every room. sessionID is never
+// read.
+// Retail: 0x06d14230
 void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
 {
     (void)sessionID;
@@ -761,14 +761,15 @@ void BaseDB::LoadBase(unsigned int sessionID, unsigned int id)
         return;
     for (int index = 0; index < base->NumRooms; ++index)
     {
-        // Retail tests the element address.
+        // The element address is tested, as in the original.
         RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
             room->Data->Load();
     }
 }
 
-// FUN_06d142c0: FUN_06d14230 with RoomData::unload. SessionId unused.
+// LoadBase with RoomData::Unload. sessionID is never read.
+// Retail: 0x06d142c0
 void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
 {
     (void)sessionID;
@@ -783,7 +784,7 @@ void BaseDB::UnloadBase(unsigned int sessionID, unsigned int id)
         return;
     for (int index = 0; index < base->NumRooms; ++index)
     {
-        // Retail tests the element address.
+        // The element address is tested, as in the original.
         RoomEntry* const room = &base->Rooms[index];
         if (room != nullptr)
             room->Data->Unload();
@@ -851,8 +852,8 @@ void BaseDB::ExitLocation(unsigned int sessionID, unsigned int id)
     g_CharacterHandles.Set(handle - 1, false);
 }
 
-// !bFull unsubscribes; a new subscriber gets the start room, the offers
-// (IClient +0xa0 ends the list) and the news (IClient +0xb4).
+// !full unsubscribes; a new subscriber gets the start room, the offers and the news,
+// each list closed by its end-of-list message.
 // Retail: 0x06d14570
 void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
 {
@@ -893,8 +894,8 @@ void BaseDB::BaseInfo(unsigned int sessionID, unsigned int id, bool full)
     g_ClientInterface->SendServerGFCompleteNewsBroadcastList(sessionID, baseID);
 }
 
-// FUN_06d146e0: the room twin of BaseInfo -- characters (IClient +0x7c), behaviours
-// (+0x88), ambient scripts (FUN_06d167a0, +0x94).
+// The room twin of BaseInfo: characters, behaviours and ambient scripts.
+// Retail: 0x06d146e0
 void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
 {
     std::map<unsigned int, RoomEntry*>::iterator it = m_LocationMap.find(id);
@@ -934,8 +935,8 @@ void BaseDB::LocationInfo(unsigned int sessionID, unsigned int id, bool full)
     room->SendAmbientScripts(sessionID);
 }
 
-// A missing room FDUMPs and goes on with a null room, which retail then
-// calls through.
+// A missing room FDUMPs and goes on with a null room, which is then called
+// through, as in the original.
 // Retail: 0x06d14870
 int BaseDB::CreateCharacter(CharacterProperties const& props, unsigned int recordFilter)
 {
@@ -974,7 +975,7 @@ void BaseDB::DestroyCharacter(unsigned int handle)
     m_CharacterMap.erase(it);
 }
 
-// The record lookup may yield null; retail writes through it regardless.
+// The record lookup may yield null; it is written through regardless, as in the original.
 // Retail: 0x06d14ac0
 void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
 {
@@ -1001,7 +1002,8 @@ void BaseDB::SetCharacterBehavior(unsigned int handle, unsigned long behavior)
     record->Dirty = true;
 }
 
-// FUN_06d14b70: FUN_06d14870 for behaviours.
+// CreateCharacter for behaviours.
+// Retail: 0x06d14b70
 unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter)
 {
     RoomEntry* room = nullptr;
@@ -1015,7 +1017,8 @@ unsigned int BaseDB::CreateBehavior(ScriptBehavior const& props, unsigned int re
     return handle;
 }
 
-// FUN_06d14cc0: FUN_06d149c0 for behaviours; the pool bit is the handle itself.
+// DestroyCharacter for behaviours; the pool bit is the handle itself.
+// Retail: 0x06d14cc0
 void BaseDB::DestroyBehavior(unsigned long handle)
 {
     unsigned int const key = (unsigned int)handle;
@@ -1077,8 +1080,8 @@ void BaseDB::DestroyMissionVendor(unsigned long handle)
     m_MissionVendorMap.erase(it);
 }
 
-// A missing base FDUMPs and goes on with a null base, whose list retail
-// then reads.
+// A missing base FDUMPs and goes on with a null base, whose list is then
+// read, as in the original.
 // Retail: 0x06d15010
 int BaseDB::CountMissionVendors(unsigned int id, unsigned int sessionFilter)
 {

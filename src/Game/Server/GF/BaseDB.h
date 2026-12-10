@@ -2,16 +2,17 @@
 // and room and the sessions subscribed to them.
 //
 // One static BaseDB; every live record (NPC characters, their script behaviours, ambient scripts,
-// mission-vendor offers, news broadcasts) is a heap BroadcastRecord in a per-room or per-base
-// list, and a change to a record is pushed to every session in the list. The class names are
-// retail's RTTI names where it has any; BaseEntry, RoomEntry, RecordList, SessionList and
-// HandlePool are the port's. Implemented in src/Game/Server/GF/BaseDB.cpp.
+// mission-vendor offers, news broadcasts) is a heap CBroadcastRecord in a per-room or per-base
+// list, and a change to a record is pushed to every session in the list that passes the
+// record's session filter. The record classes keep the original names (see their `retail:`
+// notes); BaseEntry, RoomEntry, RecordList, SessionList and HandlePool are names given here.
+// Implemented in src/Game/Server/GF/BaseDB.cpp.
 //
 // Retail: Server.dll, Server\gf\BaseDB.cpp.
 
 #pragma once
 
-#include "Common/MetaList.h" // MetaList<T>, OwnerList<T>
+#include "Common/MetaList.h"
 #include "Common/BaseData.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/ScriptBehavior.h"
@@ -21,91 +22,43 @@ class BaseData;
 class RoomData;
 struct FmtStr;
 
-// ============================================================================
-// gf/BaseDB.cpp -- Server.dll's runtime base / room database.
-//
-// Retail keeps one static BaseDB object at .data:DAT_06d8da70 (constructed by
-// the __xc initializer FUN_06d15620 -> FUN_06d13550, destroyed through the
-// atexit thunk FUN_06d15640 -> FUN_06d13960). FUN_06d15650 is the accessor:
-// its whole body is `MOV EAX,0x06d8da70 / RET`.
-//
-// Every live game-framework record (NPC characters, their script behaviours,
-// ambient scripts, mission-vendor offers, news broadcasts) is a heap
-// BroadcastRecord in a per-room or per-base record list, and every session
-// that asked for a base's / room's info is a payload in that base's / room's
-// session list. Creating, changing or destroying a record pushes the change
-// to every session in the list that passes the record's session filter.
-//
-// Class names come from Server.dll's RTTI where it has any (the COL at
-// vtable-4): BroadcastRecord (.rdata:06d68384), CharacterRecord (06d68374),
-// BehaviorRecord (06d68394), AmbientScriptRecord (06d683c0),
-// MissionComputerRecord (06d6843c), NewsBroadcastRecord (06d6844c), and the
-// MetaList<T> instantiations the record lists use (06d68348 CharacterRecord,
-// 06d68340 BehaviorRecord, 06d68338 AmbientScriptRecord, 06d683d8
-// MissionComputerRecord, 06d683d0 NewsBroadcastRecord, 06d68324 unsigned int).
-// The base, room and record-list classes have no vtable and therefore no
-// recoverable name; BaseEntry / RoomEntry / RecordList / SessionList /
-// HandlePool are the port's names for them. Implementation:
-// src/Game/Server/GF/BaseDB.cpp.
-// ============================================================================
-
 // ----------------------------------------------------------------------------
-// SessionList -- the ids of the sessions subscribed to a base or a room
-// (base+0x40, room+0x54), each a heap-allocated unsigned int it owns.
-//
-// Retail's object has the dynamic type MetaList<unsigned int>, not a class of
-// its own: the constructor FUN_06d115c0 stores exactly one vptr, MetaList<
-// unsigned int>'s (.text:06d115c4 -> .rdata:06d68324, whose only slot is the
-// scalar deleting destructor FUN_06d117d0), and Server.dll has no OwnerList<
-// unsigned int> vftable or TypeDescriptor at all. The payload ownership lives
-// OUTSIDE MetaList's virtual destructor: FUN_06d115e0, called directly as the
-// member destructor (.text:06d11d22 room, .text:06d12a22 base, and the unwind
-// funclets 06d61a87 / 06d61ac7 / 06d61b5c / 06d61b8c), deletes every payload
-// and releases the nodes, and only THEN runs MetaList<unsigned int>'s
-// destructor inline (vptr restamp .text:06d1163c, Tail = Head = 0, FreeHeap).
-// A class DERIVED from MetaList would carry its own vftable (its destructor
-// overrides the virtual one), so this is a non-polymorphic class holding the
-// MetaList at +0x00 -- the same shape RecordList<T> has below.
+// SessionList -- the ids of the sessions subscribed to a base or a room, each
+// a heap-allocated unsigned int the list owns. It holds a CMetaList instead of
+// deriving from one, so the payloads are freed outside the list's virtual
+// destructor; RecordList<T> below has the same shape.
 // ----------------------------------------------------------------------------
 class SessionList
 {
 public:
-    // MetaList<unsigned int>(false) on the member -- Head, Tail,
-    // FreeList = 0, m_UseHeap = 0 -- and the only vptr store is MetaList's.
+    // An empty list that deletes its nodes instead of pooling them.
     SessionList()
         : m_List(false)
     {
     }
 
-    // FUN_06d115e0: free() inlined (.text:06d115f0 .. 06d11635), then the
-    // member's ~MetaList<unsigned int> (.text:06d11637 .. 06d11661).
+    // Free(), then the list member's own destructor.
     ~SessionList() { Free(); }
 
-    // The room / base destructors call it before the member destructor runs
-    // (.text:06d11d0f room, .text:06d12a0f base). Retail's target is the
-    // ICF-folded OwnerList<CargoDesc>::free body (.text:06ce57a0): the element
-    // type has a trivial destructor, so the code is the same for any T.
-    // Phase 1: delete every payload and null its slot. Phase 2: every node to
-    // FreeList (m_UseHeap) or deleted, then Tail = Head = 0 (MetaList::free).
+    // The room and base destructors call it before the member destructor runs.
+    // Deletes every payload and nulls its slot, then pools or deletes every node
+    // and empties the list.
     void Free();
 
-    // FUN_06d11670: the first node whose payload equals SessionId; payloads are
-    // dereferenced with no null test (.text:06d1168f).
+    // Whether a node's payload equals sessionID; payloads are dereferenced with
+    // no null test.
     bool Contains(unsigned int sessionID) const;
 
-    // FUN_06d116b0: duplicate scan, operator new(4) payload, FUN_06d11850 node
-    // (MetaList::AllocNode), tail link.
+    // Appends a new heap payload unless the id is already in the list.
     void Add(unsigned int sessionID);
 
     // Find, delete the payload, unlink, pool-or-delete the node.
     void Remove(unsigned int sessionID);
 
-    // Head == 0.
+    // The list has no node.
     bool empty() const { return m_List.GetHead() == nullptr; }
 
-    // MetaList<unsigned int>::traverse on the list itself: the record lists walk
-    // the sessions through their SessionList pointer, which is the MetaList's
-    // own address (it sits at +0x00).
+    // The record lists walk the sessions through their SessionList pointer.
     bool Traverse(MetaNode<unsigned int>*& node, bool forward) const
     {
         return m_List.Traverse(node, forward);
@@ -119,18 +72,15 @@ private:
 };
 
 // ----------------------------------------------------------------------------
-// BroadcastRecord -- the abstract base of every game-framework record.
-// Layout: vptr +0x00, Filter +0x04 (0 = every session, else the one session
-// the record is visible to), bDirty +0x08 (set by the creators and by
-// BaseDB::SetCharacterBehavior, cleared once a broadcast went out), the
-// Common.dll properties object at +0x0c. Its own vtable (.rdata:06d68384) has
-// three _purecall slots:
-//   +0x00 SendUpdate(sid)          marshal the properties, IClient "update"
-//   +0x04 SendDestroy(sid)         IClient "destroy" (sid, owner id, key)
-//   +0x08 matches(unsigned const&)  LAB_06d11930 in every derived vtable,
-//                                   `return this[0xc] == *key` (ICF-shared)
-// The destructors are NOT virtual: the record lists delete through the
-// concrete type (FUN_06d16dc0 / 16e60 / 16f80 / 17020 are called directly).
+// CBroadcastRecord -- the abstract base of every game-framework record.
+// m_Filter is 0 for a record every session sees, else the one session the
+// record is visible to; Dirty is set by the creators and by
+// BaseDB::SetCharacterBehavior and cleared once a broadcast went out. Each
+// derived record holds its Common.dll properties object. SendUpdate marshals
+// the properties to a session, SendDestroy tells a session the record is gone
+// (owner id and key), Matches compares the record's key.
+// The destructors are not virtual: the record lists delete through the
+// concrete type.
 // ----------------------------------------------------------------------------
 class CBroadcastRecord  // retail: BroadcastRecord
 {
@@ -145,8 +95,8 @@ public:
     virtual void SendDestroy(unsigned int sessionID) = 0;
     virtual bool Matches(unsigned int const& key) const = 0;
 
-    // FUN_06d11b50 (called or inlined at every dispatch site):
-    // `return sid == 0 || filter == 0 || filter == sid;`
+    // Whether the record's filter admits the session; a zero session id or a
+    // zero filter admits every pairing.
     static bool SessionPasses(unsigned int sessionID, unsigned int recordFilter)
     {
         return sessionID == 0 || recordFilter == 0 || recordFilter == sessionID;
@@ -164,8 +114,7 @@ public:
     bool Dirty;
 };
 
-// operator new(0x70), vtable .rdata:06d68374. Slots: FUN_06d118c0 (IClient
-// +0x78), LAB_06d11910 (IClient +0x74 with Props.RoomId, Props.Key).
+// A character in a room: an NPC or a player.
 class CCharacterRecord : public CBroadcastRecord  // retail: CharacterRecord
 {
 public:
@@ -181,8 +130,7 @@ private:
     CharacterProperties m_Props;
 };
 
-// operator new(0x26c), vtable .rdata:06d68394. Slots: FUN_06d11950 (IClient
-// +0x80), LAB_06d119a0 (IClient +0x84 with Props.Field04 = room id, key).
+// A character's script behaviour in a room.
 class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 {
 public:
@@ -198,8 +146,7 @@ private:
     ScriptBehavior m_Props;
 };
 
-// operator new(0x20), vtable .rdata:06d683c0. Slots: FUN_06d119d0 (IClient
-// +0x8c), LAB_06d11a20 (IClient +0x90 with Props.RoomId, key).
+// An ambient script in a room.
 class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRecord
 {
 public:
@@ -215,8 +162,7 @@ private:
     AmbientScriptProperties m_Props;
 };
 
-// operator new(0x6c), vtable .rdata:06d6843c. Slots: FUN_06d11a50 (IClient
-// +0x9c), LAB_06d11aa0 (IClient +0x98 with Props.BaseId, key).
+// A mission-vendor offer at a base.
 class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComputerRecord
 {
 public:
@@ -232,8 +178,7 @@ private:
     MissionVendorProperties m_Props;
 };
 
-// operator new(0x6c), vtable .rdata:06d6844c. Slots: FUN_06d11ad0 (IClient
-// +0xb0), LAB_06d11b20 (IClient +0xac with Props.BaseId, key).
+// A news broadcast at a base.
 class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRecord
 {
 public:
@@ -250,9 +195,8 @@ private:
 };
 
 // ----------------------------------------------------------------------------
-// RecordList<T> -- 0x18 bytes: the owning base's / room's session list
-// pointer at +0x00 (set by the owner's init() to its own SessionList) and a
-// MetaList<T> of heap records at +0x04. No vtable of its own.
+// RecordList<T> -- a list of heap records of one kind and a pointer to the
+// owning base's or room's session list, which the owner's Init() sets.
 // ----------------------------------------------------------------------------
 template <typename T>
 class RecordList
@@ -263,14 +207,11 @@ public:
     {
     }
 
-    // The member destructor inlined in FUN_06d11c20 / FUN_06d12900 and the
-    // out-of-line FUN_06d161e0 / 16410 / 16640 / 16940 / 16b70: clear(), then
-    // ~MetaList<T> (FUN_06d17170 + FUN_06d171b0).
+    // Clear(), then the list member's own destructor.
     ~RecordList() { Clear(); }
 
-    // FUN_06d16730 (ambient; inlined for the others in FUN_06d11c20 /
-    // FUN_06d12900): delete every record and null its slot, MetaList::free,
-    // Sessions = 0.
+    // Deletes every record and nulls its slot, frees the nodes and clears
+    // Sessions.
     void Clear()
     {
         MetaNode<T>* node = nullptr;
@@ -283,8 +224,7 @@ public:
         Sessions = nullptr;
     }
 
-    // FUN_06d162d0 / 16500 / 16800 / 16a30 / 16c60: the first record whose
-    // matches(Key) answers true, else return; SendDestroy to every session
+    // The first record whose Matches(key) answers true, else return; SendDestroy to every session
     // the record's filter admits; delete the record; unlink and pool-or-delete
     // the node.
     void Remove(unsigned int const& key)
@@ -321,9 +261,9 @@ public:
         }
     }
 
-    // The common tail of the record creators (FUN_06d120b0, FUN_06d122f0 and its three twins,
-    // the player character of RoomEntry::Enter), with Broadcast inlined there: the record takes
-    // the filter and is appended, dirty while it is sent to every session the filter admits.
+    // The common tail of the record creators (RoomEntry::CreateCharacter, the four creators
+    // that use HandlePool::AllocateIndex, the player character of RoomEntry::Enter): the record
+    // takes the filter and is appended, dirty while it is sent to every session the filter admits.
     void Add(T* record, unsigned int recordFilter)
     {
         record->SetFilter(recordFilter);
@@ -351,19 +291,15 @@ private:
 class AmbientScriptList : public RecordList<CAmbientScriptRecord>
 {
 public:
-    // FUN_06d167a0(sid, room id): SendUpdate of every record the session
-    // passes, then IClient +0x94 (sid, room id).
+    // SendUpdate of every record the session passes, then the end of the
+    // room's ambient-script list.
     void SendAll(unsigned int sessionID, unsigned int roomID);
 };
 
 // ----------------------------------------------------------------------------
-// HandlePool -- std::bitset<4096> (0x200 bytes) + the last-allocated cursor
-// at +0x200. Five in retail, each zeroed by its own __xc initializer:
-//   NPC characters     DAT_06d8e328 / e528  (LAB_06d118a0)
-//   script behaviours  DAT_06d8e120 / e320  (LAB_06d122d0)
-//   ambient scripts    DAT_06d8df18 / e118  (LAB_06d12500)
-//   mission vendors    DAT_06d8dd10 / df10  (LAB_06d13050)
-//   news broadcasts    DAT_06d8db08 / dd08  (LAB_06d13330)
+// HandlePool -- a 4096-bit set of the handles in use and the last allocated
+// position. There are five, one per record kind (NPC characters, script
+// behaviours, ambient scripts, mission vendors, news broadcasts).
 // ----------------------------------------------------------------------------
 class HandlePool
 {
@@ -373,16 +309,15 @@ public:
         return (m_Bits[position >> 5] & (1u << (position & 0x1f))) != 0;
     }
 
-    // FUN_06d15d80: out-of-range throws through FUN_06d15f90.
+    // An out-of-range position throws std::out_of_range.
     void Set(unsigned int position, bool value);
 
-    // FUN_06d15720 (NPC pool): the scan below; returns the bit index + 1, or
-    // -1 when every bit is taken.
+    // The NPC pool's scan: returns the bit index + 1, or -1 when every bit is
+    // taken.
     int Allocate();
 
-    // The copy the four other creators inline (e.g. .text:06d12308 ..
-    // .text:06d123eb): the same scan, returning the bit index itself, or
-    // 0xffffffff when every bit is taken.
+    // The same scan for the four other pools, returning the bit index itself,
+    // or 0xffffffff when every bit is taken.
     unsigned int AllocateIndex();
 
 private:
@@ -391,16 +326,15 @@ private:
 };
 
 // ----------------------------------------------------------------------------
-// RoomEntry -- 0x68 bytes, one per room of a base.
+// RoomEntry -- one per room of a base.
 // ----------------------------------------------------------------------------
 class RoomEntry
 {
 public:
-    // FUN_06d11b70: members, then the init() body.
+    // Members, then Init().
     RoomEntry();
     ~RoomEntry();
 
-    // FUN_06d11ec0.
     void Init();
 
     // The entering player's own character record.
@@ -409,7 +343,6 @@ public:
     // An NPC character; returns its handle.
     int CreateCharacter(CharacterProperties const& props, unsigned int recordFilter);
     unsigned int CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter);
-    // FUN_06d12520.
     unsigned int CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter);
 
     unsigned int GetCharacterOnPlacement(unsigned int sessionFilter, int placementIndex) const;
@@ -424,12 +357,12 @@ public:
     // The ambient-script list sent to the session for this room.
     void SendAmbientScripts(unsigned int sessionID) { AmbientScripts.SendAll(sessionID, RoomID); }
 
-    unsigned int BaseID;                      // +0x00  RoomData+0x00
-    unsigned int RoomID;                       // +0x04  RoomData+0x04
+    unsigned int BaseID;
+    unsigned int RoomID;
     RoomData* Data;
-    RecordList<CCharacterRecord> Characters;   // +0x0c (list +0x10)
-    RecordList<CBehaviorRecord> Behaviors;     // +0x24 (list +0x28)
-    AmbientScriptList AmbientScripts;         // +0x3c (list +0x40)
+    RecordList<CCharacterRecord> Characters;
+    RecordList<CBehaviorRecord> Behaviors;
+    AmbientScriptList AmbientScripts;
     SessionList Sessions;
 
 private:
@@ -438,23 +371,21 @@ private:
 };
 
 // ----------------------------------------------------------------------------
-// BaseEntry -- 0x54 bytes, one per base.
+// BaseEntry -- one per base.
 // ----------------------------------------------------------------------------
 class BaseEntry
 {
 public:
-    // FUN_06d12860: members, then the init() body.
+    // Members, then Init().
     BaseEntry();
     ~BaseEntry();
 
-    // FUN_06d12b10.
     void Init();
     void Load(BaseData* source);
 
-    // IClient +0x70 (sid, base id, start room).
+    // Sends the session the base id and its start room.
     void SendStartRoom(unsigned int sessionID);
 
-    // FUN_06d13070.
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter);
     void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                    unsigned int sessionID);
@@ -462,10 +393,10 @@ public:
 
     unsigned int BaseID;
     BaseData* Data;
-    RoomEntry* Rooms;                                 // +0x08  new[] with a count prefix
+    RoomEntry* Rooms;                                 // new[] array of NumRooms entries
     int NumRooms;
-    RecordList<CMissionComputerRecord> MissionVendors; // +0x10 (list +0x14)
-    RecordList<CNewsBroadcastRecord> NewsBroadcasts;   // +0x28 (list +0x2c)
+    RecordList<CMissionComputerRecord> MissionVendors;
+    RecordList<CNewsBroadcastRecord> NewsBroadcasts;
     SessionList Sessions;
 
 private:
@@ -474,80 +405,71 @@ private:
 };
 
 // ----------------------------------------------------------------------------
-// BaseDB -- DAT_06d8da70.
+// BaseDB -- the one database of every base and room (GetBaseDB()).
 // ----------------------------------------------------------------------------
 class BaseDB
 {
 public:
-    // FUN_06d13550.
     BaseDB();
     ~BaseDB();
 
-    // FUN_06d13cc0 (IServerImpl::Startup through the thunk FUN_06d18840).
+    // From IServerImpl::Startup through Server_SubsystemInit.
     void Init();
-    // FUN_06d13bf0 (IServerImpl::Shutdown through FUN_06d18850).
+    // From IServerImpl::Shutdown through Server_SubsystemShutdown.
     void Shutdown();
-    // FUN_06d13ef0 (IServerImpl::ElapseTime through FUN_06d18860).
+    // From IServerImpl::ElapseTime through Server_SubsystemUpdate.
     void Update(float deltaTime);
 
-    // FUN_06d140f0 / FUN_06d14170: find; a miss FDUMPs and returns 0.
+    // A miss FDUMPs and returns null.
     BaseEntry* FindBase(unsigned int id);
     RoomEntry* FindLocation(unsigned int id);
 
-    // FUN_06d14230 / FUN_06d142c0: RoomData::load / unload of every room.
+    // RoomData::Load / Unload of every room.
     void LoadBase(unsigned int sessionID, unsigned int id);
     void UnloadBase(unsigned int sessionID, unsigned int id);
-    // FUN_06d14350 / FUN_06d143e0.
     void EnterLocation(unsigned int sessionID, unsigned int id);
     void ExitLocation(unsigned int sessionID, unsigned int id);
-    // FUN_06d14570 / FUN_06d146e0.
     void BaseInfo(unsigned int sessionID, unsigned int id, bool full);
     void LocationInfo(unsigned int sessionID, unsigned int id, bool full);
 
-    // FUN_06d14870 / FUN_06d149c0 / FUN_06d14ac0.
     int CreateCharacter(CharacterProperties const& props, unsigned int recordFilter);
     void DestroyCharacter(unsigned int handle);
     void SetCharacterBehavior(unsigned int handle, unsigned long behavior);
-    // FUN_06d14b70 / FUN_06d14cc0.
     unsigned int CreateBehavior(ScriptBehavior const& props, unsigned int recordFilter);
     void DestroyBehavior(unsigned long handle);
-    // FUN_06d14dc0 / FUN_06d14f10 / FUN_06d15010 / FUN_06d150a0.
     unsigned int CreateMissionVendor(MissionVendorProperties const& props, unsigned int recordFilter);
     void DestroyMissionVendor(unsigned long handle);
     int CountMissionVendors(unsigned int id, unsigned int sessionFilter);
     void MissionVendorAcceptance(unsigned long handle, bool accepted, FmtStr const& reason,
                                    unsigned int sessionID);
-    // FUN_06d15140 / FUN_06d15290.
     unsigned int CreateNewsBroadcast(NewsBroadcastProperties const& props, unsigned int recordFilter);
     void DestroyNewsBroadcast(unsigned long handle);
-    // FUN_06d15390 / FUN_06d15510.
     unsigned int CreateAmbientScript(AmbientScriptProperties const& props, unsigned int recordFilter);
     void DestroyAmbientScript(unsigned long handle);
 
 private:
-    BaseEntry* m_Bases;                                    // +0x00  new[] with a count prefix
+    BaseEntry* m_Bases;                                    // new[] array of m_NumBases entries
     int m_NumBases;
-    std::map<unsigned int, BaseEntry*> m_BaseMap;          // +0x08  base id -> base
-    std::map<unsigned int, RoomEntry*> m_LocationMap;      // +0x1c  room id -> room
-    std::map<unsigned int, RoomEntry*> m_CharacterMap;     // +0x30  character handle -> room
-    std::map<unsigned int, RoomEntry*> m_BehaviorMap;      // +0x44  behaviour handle -> room
-    std::map<unsigned int, BaseEntry*> m_MissionVendorMap; // +0x58  offer handle -> base
-    std::map<unsigned int, BaseEntry*> m_NewsMap;          // +0x6c  broadcast handle -> base
-    std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // +0x80  ambient handle -> room
+    std::map<unsigned int, BaseEntry*> m_BaseMap;          // base id -> base
+    std::map<unsigned int, RoomEntry*> m_LocationMap;      // room id -> room
+    std::map<unsigned int, RoomEntry*> m_CharacterMap;     // character handle -> room
+    std::map<unsigned int, RoomEntry*> m_BehaviorMap;      // behaviour handle -> room
+    std::map<unsigned int, BaseEntry*> m_MissionVendorMap; // offer handle -> base
+    std::map<unsigned int, BaseEntry*> m_NewsMap;          // broadcast handle -> base
+    std::map<unsigned int, RoomEntry*> m_AmbientScriptMap; // ambient handle -> room
 
     BaseDB(BaseDB const&) = delete;
     BaseDB& operator=(BaseDB const&) = delete;
 };
 
-// FUN_06d15650: `return &DAT_06d8da70;`
+// The one BaseDB.
 BaseDB* GetBaseDB();
 
-// The three IServerImpl forwarding thunks (each `CALL FUN_06d15650 / MOV ECX,EAX`
-// then the member). Retail has no symbol for them; the names are the port's.
-// FUN_06d18840 -> BaseDB::init (IServerImpl::Startup, .text:06d44c4f).
+// The three IServerImpl forwarders to the BaseDB members. The original has no
+// names for them; these are given here.
+// BaseDB::Init, from IServerImpl::Startup.
 void Server_SubsystemInit();
-// FUN_06d18850 -> BaseDB::shutdown (IServerImpl::Shutdown, .text:06d451d5).
+// BaseDB::Shutdown, from IServerImpl::Shutdown.
 void Server_SubsystemShutdown();
-// FUN_06d18860 -> BaseDB::update(dt) (IServerImpl::ElapseTime, .text:06d4519c;
-// the float is ElapseTime's own argument, pushed from ESI).
+// BaseDB::Update, from IServerImpl::ElapseTime with its own time argument.
 void Server_SubsystemUpdate(float deltaTime);
