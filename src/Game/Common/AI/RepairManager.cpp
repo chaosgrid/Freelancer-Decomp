@@ -1,4 +1,4 @@
-// RepairManager and its PotionHelper, HullHelper and ShieldHelper: the automatic use of repair
+// CRepairManager and its CPotionHelper, CHullHelper and CShieldHelper: the automatic use of repair
 // kits and shield batteries by AI ships.
 //
 // A helper counts the kits in the cargo, waits until hull or shield falls below the personality's
@@ -16,7 +16,7 @@
 #include "Common/Object.h"
 #include "Common/Equip.h"
 #include "Common/IObjDB.h"
-#include "DACOM/DACOM.h"             // DACOM_API
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstring>
@@ -25,8 +25,7 @@
 #include <new>
 
 // ============================================================================
-// RepairManager / PotionHelper / HullHelper / ShieldHelper -- SystemManager+0x14A8.
-// RTTI-attested (see SystemManager.h).
+// CRepairManager and its potion helpers.
 // ============================================================================
 CPotionHelper::CPotionHelper()
     : m_State(POTION_STATE_ARMED)
@@ -46,7 +45,7 @@ void CHullHelper::SetType()
     m_Type = Archetype::A_CLASS_REPAIR_KIT;
 }
 
-// get_status's return code is ignored; 1.0f comes back when it writes nothing.
+// GetStatus's return code is ignored; 1.0f comes back when it writes nothing.
 // Retail: 0x062e6410
 float CHullHelper::GetRatio(IObjRW const* object)
 {
@@ -61,7 +60,7 @@ void CShieldHelper::SetType()
     m_Type = Archetype::A_CLASS_SHIELD_BATTERY;
 }
 
-// get_shield_status is IObjInspect slot 18; its return code is ignored.
+// GetShieldStatus's return code is ignored.
 // Retail: 0x062e6440
 float CShieldHelper::GetRatio(IObjRW const* object)
 {
@@ -71,17 +70,17 @@ float CShieldHelper::GetRatio(IObjRW const* object)
     return health;
 }
 
-// States: 0 waits until GetRatio <= m_UseAtRatio (unordered does not fire),
-// 1 waits m_PreUseDelay then uses the item, 2 waits m_PostUseDelay. Players are skipped with
-// Timer untouched.
+// States: POTION_STATE_ARMED waits until GetRatio <= m_UseAtRatio (unordered does not fire),
+// POTION_STATE_PRE_USE_DELAY waits m_PreUseDelay then uses the item,
+// POTION_STATE_POST_USE_DELAY waits m_PostUseDelay. Players are skipped with m_Timer untouched.
 // Retail: 0x062eceb0
 void CPotionHelper::Update(float dt, IObjRW* object)
 {
     if (static_cast<IObjInspect*>(object)->IsPlayer())
         return;
 
-    // FST keeps the unrounded sum in ST0 for the state-1/2 compares; MSVCRT runs the FPU at
-    // 53-bit precision, so double reproduces it and the float store rounds as FST does.
+    // The delay compares use the unrounded sum (x87 at 53-bit precision, so a double holds
+    // it); only the stored timer is rounded to float.
     double const elapsed = (double)dt + (double)m_Timer;
     m_Timer = (float)elapsed;
 
@@ -99,7 +98,7 @@ void CPotionHelper::Update(float dt, IObjRW* object)
         // Only greater-or-equal falls through (unordered returns).
         if (!(elapsed >= m_PreUseDelay))
             return;
-        static_cast<IObjAffect*>(object)->UseItem(m_EquipID, 1, -1);   // IObjAffect slot 22
+        static_cast<IObjAffect*>(object)->UseItem(m_EquipID, 1, -1);
         m_Timer = 0.0f;
         m_State = POTION_STATE_POST_USE_DELAY;
         return;
@@ -115,15 +114,15 @@ void CPotionHelper::Update(float dt, IObjRW* object)
 }
 
 CRepairManager::CRepairManager()
-    : m_Owner(nullptr)        // not written by retail's ctor (FUN_062e6490 writes it)
+    : m_Owner(nullptr)        // not written by retail's ctor (SystemManager::Init writes it)
     , m_Hull()
     , m_Shield()
-    , m_CheckTimer(0.0f)      // not written by retail's ctor (FUN_062e6490 zeroes it)
+    , m_CheckTimer(0.0f)      // not written by retail's ctor (SystemManager::Init zeroes it)
 {
 }
 
 // Cargo enumerator callback: tallies repair kits and shield batteries; never stops
-// the walk. Arch is the cargo's archetype (enumerate_cargo pushes CEquip+0xc).
+// the walk. arch is the cargo item's archetype.
 // Retail: 0x062ecf60
 bool CRepairManager::Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int inCount)
 {
@@ -158,14 +157,12 @@ void CRepairManager::Update(float dt)
     m_Shield.Update(dt, m_Owner->OwnerObject());
 }
 
-// ============================================================================
-// FUN_062ecfb0. Copies the repair timings from the personality of the formation leader (when
-// leaderMakesMeTougher applies) or else of the owner. Structural twin of
-// RefreshWeaponFireControlConfig (FUN_062eb6c0, AIFireControl.cpp), including the
-// Owner->LeaderParamsBorrowed = 1 latch. Retail does not test ExternalIface or the get_sys() result.
-// The get_sys() call target is an ICF fold shared with CPlayerTradeOffer::GetTargetPlayerID.
-// Returns true on every path.
-// ============================================================================
+// Copies the repair timings from the personality of the formation leader (when
+// FormationParams.LeaderMakesMeTougher applies) or else of the owner. Works like
+// SystemManagerGunGroupManager::RefreshFromPersonality, including setting the owner's
+// LeaderParamsBorrowed latch. As in the original, neither SelfTarget.Iface nor the GetSys()
+// result is tested. Returns true on every path.
+// Retail: 0x062ecfb0
 bool CRepairManager::RefreshFromPersonality()
 {
     SystemManager* const owner = this->m_Owner;
@@ -178,12 +175,13 @@ bool CRepairManager::RefreshFromPersonality()
         && owner->PersonalityData.FormationParams.LeaderMakesMeTougher != 0
         && !owner->FormationLeaders.IsLeaderSuppressed())
     {
-        // +0x1370 watcher; the node is tested against null and the literal 8 (node - 8).
+        // The formation leader's watcher; the node is tested against null and the literal 8
+        // (node - 8).
         CWatchable const* const node = owner->FormationLeaders.GetFormationLeaderWatcher().Target();
         if (IsLiveWatchable(node))
         {
             IObjRW* const handle = ObjRwFromWatchable(node);
-            CObject const* const obj = handle->Cobject();   // IObjInspect slot 84
+            CObject const* const obj = handle->Cobject();
 
             if (obj != nullptr && IsObjectClass(obj, CObject::CLASS_EQ_OBJ))
             {
@@ -192,7 +190,7 @@ bool CRepairManager::RefreshFromPersonality()
                 if (iface != nullptr)
                 {
                     source = iface->GetSys();
-                    owner->LeaderParamsBorrowed = 1;   // on the owner, not on Source
+                    owner->LeaderParamsBorrowed = 1;   // on the owner, not on source
                 }
             }
         }

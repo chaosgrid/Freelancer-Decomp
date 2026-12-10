@@ -7,8 +7,8 @@
 
 #include "Common/Personality.h"
 #include "Common/IObjInspectImpl.h"
-#include <windows.h> // OutputDebugStringA
-#include <cstdio>    // snprintf
+#include <windows.h>
+#include <cstdio>
 
 namespace pub { namespace AI {
 
@@ -16,21 +16,24 @@ namespace pub { namespace AI {
 // GSplinePath
 // ============================================================================
 
+// Retail: 0x06261260
 GSplinePath::GSplinePath()
 {
-    // .text:06261260: nothing is initialised.
+    // Nothing is initialised.
 }
 
-// .text:06274100: 12 dwords, no self-check.
+// Copies all twelve dwords; no self-assignment test.
+// Retail: 0x06274100
 GSplinePath& GSplinePath::operator=(GSplinePath const& other) = default;
 
 // ============================================================================
 // Personality nested structs
 // ============================================================================
 
-// The default values are retail's default ctors (per-struct addresses in PubAI.h);
-// operator= copies member by member (all plain data, no pointers).
+// The default values are the original constructors'; operator= copies member by member (all
+// plain data, no pointers).
 
+// Retail: 0x062da5b0
 Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
     : EvadeActivateRange(500.0f)
     , EvadeDodgeStyleWeightWaggle(0.0f)
@@ -59,6 +62,7 @@ Personality::EvadeDodgeUseStruct::EvadeDodgeUseStruct()
 
 Personality::EvadeDodgeUseStruct& Personality::EvadeDodgeUseStruct::operator=(EvadeDodgeUseStruct const& other) = default;
 
+// Retail: 0x062da620
 Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
     : EvadeBreakTime(3.0f)
     , EvadeBreakIntervalTime(100000.0f)
@@ -80,6 +84,7 @@ Personality::EvadeBreakUseStruct::EvadeBreakUseStruct()
 
 Personality::EvadeBreakUseStruct& Personality::EvadeBreakUseStruct::operator=(EvadeBreakUseStruct const& other) = default;
 
+// Retail: 0x062da670
 Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
     : BuzzMaxTimeToHeadAway(4.0f)
     , BuzzHeadTowardStyleWeightStraightTo(0.0f)
@@ -110,6 +115,7 @@ Personality::BuzzHeadTowardUseStruct::BuzzHeadTowardUseStruct()
 
 Personality::BuzzHeadTowardUseStruct& Personality::BuzzHeadTowardUseStruct::operator=(BuzzHeadTowardUseStruct const& other) = default;
 
+// Retail: 0x062da6e0
 Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
     : BuzzPassByStyleWeightStraightBy(0.0f)
     , BuzzPassByStyleWeightBreakAway(0.0f)
@@ -129,6 +135,7 @@ Personality::BuzzPassByUseStruct::BuzzPassByUseStruct()
 
 Personality::BuzzPassByUseStruct& Personality::BuzzPassByUseStruct::operator=(BuzzPassByUseStruct const& other) = default;
 
+// Retail: 0x062da720
 Personality::TrailUseStruct::TrailUseStruct()
     : TrailLockConeAngle(0.5235987901687622f)
     , TrailBreakTime(2.5f)
@@ -142,6 +149,7 @@ Personality::TrailUseStruct::TrailUseStruct()
 
 Personality::TrailUseStruct& Personality::TrailUseStruct::operator=(TrailUseStruct const& other) = default;
 
+// Retail: 0x062da750
 Personality::StrafeUseStruct::StrafeUseStruct()
     : StrafeRunAwayDistance(150.0f)
     , StrafeAttackThrottle(1.0f)
@@ -151,6 +159,7 @@ Personality::StrafeUseStruct::StrafeUseStruct()
 
 Personality::StrafeUseStruct& Personality::StrafeUseStruct::operator=(StrafeUseStruct const& other) = default;
 
+// Retail: 0x062da770
 Personality::EngineKillUseStruct::EngineKillUseStruct()
     : EngineKillSearchTime(6.0f)
     , EngineKillFaceTime(3.0f)
@@ -162,6 +171,7 @@ Personality::EngineKillUseStruct::EngineKillUseStruct()
 
 Personality::EngineKillUseStruct& Personality::EngineKillUseStruct::operator=(EngineKillUseStruct const& other) = default;
 
+// Retail: 0x062da7a0
 Personality::RepairUseStruct::RepairUseStruct()
     : UseShieldRepairPreDelay(2.0f)
     , UseShieldRepairAtDamagePercent(0.5f)
@@ -172,9 +182,11 @@ Personality::RepairUseStruct::RepairUseStruct()
 {
 }
 
-// FUN_06263b40 (ICF-shared with MarshalBuffer::operator=), no self test.
+// No self-assignment test.
+// Retail: 0x06263b40
 Personality::RepairUseStruct& Personality::RepairUseStruct::operator=(RepairUseStruct const& other) = default;
 
+// Retail: 0x062da7d0
 Personality::GunUseStruct::GunUseStruct()
     : GunFireStyle(FIRE_STYLE_MULTIPLE)
     , GunFireIntervalTime(0.0f)
@@ -197,6 +209,7 @@ Personality::GunUseStruct::GunUseStruct()
 
 Personality::GunUseStruct& Personality::GunUseStruct::operator=(GunUseStruct const& other) = default;
 
+// Retail: 0x062da830
 Personality::MineUseStruct::MineUseStruct()
     : MineLaunchInterval(0.0f)
     , MineLaunchConeAngle(0.39269909262657166f)
@@ -206,6 +219,7 @@ Personality::MineUseStruct::MineUseStruct()
 
 Personality::MineUseStruct& Personality::MineUseStruct::operator=(MineUseStruct const& other) = default;
 
+// Retail: 0x062da850
 Personality::MissileUseStruct::MissileUseStruct()
     : MissileLaunchRange(-1.0f)
     , MissileLaunchAllowOutOfRange(0)
@@ -221,6 +235,7 @@ Personality::MissileUseStruct::MissileUseStruct()
 
 Personality::MissileUseStruct& Personality::MissileUseStruct::operator=(MissileUseStruct const& other) = default;
 
+// Retail: 0x062da890
 Personality::DamageReactionStruct::DamageReactionStruct()
     : EvadeBreakDamageTriggerPercent(1.0f)
     , EvadeDodgeMoreDamageTriggerPercent(0.20000000298023224f)
@@ -242,8 +257,10 @@ Personality::DamageReactionStruct::DamageReactionStruct()
 {
 }
 
+// Retail: 0x062a8850
 Personality::DamageReactionStruct& Personality::DamageReactionStruct::operator=(DamageReactionStruct const& other) = default;
 
+// Retail: 0x062da8e0
 Personality::MissileReactionStruct::MissileReactionStruct()
     : EvadeBreakMissileReactionTime(0.0f)
     , EvadeSlideMissileReactionTime(0.0f)
@@ -254,6 +271,7 @@ Personality::MissileReactionStruct::MissileReactionStruct()
 
 Personality::MissileReactionStruct& Personality::MissileReactionStruct::operator=(MissileReactionStruct const& other) = default;
 
+// Retail: 0x062da900
 Personality::CountermeasureUseStruct::CountermeasureUseStruct()
     : CountermeasureActiveTime(1.0f)
     , CountermeasureUnactiveTime(0.0f)
@@ -262,6 +280,7 @@ Personality::CountermeasureUseStruct::CountermeasureUseStruct()
 
 Personality::CountermeasureUseStruct& Personality::CountermeasureUseStruct::operator=(CountermeasureUseStruct const& other) = default;
 
+// Retail: 0x062da910
 Personality::FormationUseStruct::FormationUseStruct()
     : ForceAttackFormationActiveTime(1.0f)
     , ForceAttackFormationUnactiveTime(0.0f)
@@ -293,9 +312,9 @@ Personality::FormationUseStruct::FormationUseStruct()
 
 Personality::FormationUseStruct& Personality::FormationUseStruct::operator=(FormationUseStruct const& other) = default;
 
-// Retail writes attackPreferences[0], attackPreferences[1].ShipClass and
-// attackSubtargetOrder[0..1] only; the rest of both arrays, waitForLeaderTarget and
-// ScanForCargo are left as they were. The port zeroes them (over-initialisation).
+// The original writes AttackPreferences[0], AttackPreferences[1].ShipClass and
+// AttackSubtargetOrder[0..1] only; the rest of both arrays, WaitForLeaderTarget and
+// ScanForCargo are left as they were. Here they start at zero.
 // Retail: 0x062da980
 Personality::JobStruct::JobStruct()
     : RangeThreshold(0)
@@ -329,17 +348,18 @@ Personality::JobStruct::JobStruct()
     AttackSubtargetOrder[1] = ATTACK_SUBTARGET_END;
 }
 
-// .text:062a8890, no self test.
+// No self-assignment test.
+// Retail: 0x062a8890
 Personality::JobStruct& Personality::JobStruct::operator=(JobStruct const& other) = default;
 
 // ============================================================================
 // Personality
 // ============================================================================
 
-// Export ordinal 1947, retail .rdata 0x063a05a8 = -1.0f. Seed for JobStruct::ScanChance
-// (loaded at 062da9c1 and stored to JobStruct+0x130); see PubAI.h for the write-up.
+// The "not set" seed the JobStruct constructor stores into JobStruct::ScanChance.
 float const Personality::SCAN_CHANCE_DEFAULT = -1.0f;
 
+// Retail: 0x062daa30
 Personality::Personality()
     : EvadeDodgeParams()
     , EvadeBreakParams()
@@ -360,14 +380,15 @@ Personality::Personality()
 {
 }
 
-// No user copy constructor: retail exports none (see PubAI.h); the implicit one is the
-// same bitwise copy.
+// No user copy constructor: the original exports none, and the implicit one is the same
+// bitwise copy.
 
+// Retail: 0x062a88b0
 Personality& Personality::operator=(Personality const& other) = default;
 
+// Retail: 0x062a8780
 float Personality::GetToughnessRatio(ToughnessType type)
 {
-    // RVA 0x48780: a hardcoded switch, not a table lookup.
     switch (type)
     {
     case TOUGHNESS_EASIEST: return 0.15f;
@@ -379,11 +400,12 @@ float Personality::GetToughnessRatio(ToughnessType type)
     }
 }
 
+// Retail: 0x062a87e0
 float Personality::GetRangeThresholdValue()
 {
-    // .text:062a87e0: 5000.0f (DAT_0639e0c8) times the doubles 2/3 (DAT_0639e0f0) / 1/3
-    // (DAT_0639e0e8). Retail leaves the product on the x87 stack without rounding it to float;
-    // the current compiler rounds it to float on return. No module calls this function.
+    // 5000.0f times the double 2/3 or 1/3. The original leaves the product on the x87 stack
+    // without rounding it to float; here it is rounded to float on return. Nothing calls
+    // this function.
     double const base = 5000.0f;
     if (JobParams.RangeThreshold == 1)
         return (float)(base * 0.66666666666666663);

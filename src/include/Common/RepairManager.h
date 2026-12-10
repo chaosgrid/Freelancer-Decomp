@@ -1,7 +1,7 @@
-// RepairManager and its PotionHelper, HullHelper and ShieldHelper: the automatic use of repair
+// CRepairManager and its CPotionHelper, CHullHelper and CShieldHelper: the automatic use of repair
 // kits and shield batteries by AI ships.
 //
-// The manager is embedded in SystemManager at +0x14A8 (SystemManager.h). Implemented in
+// The manager is embedded in SystemManager as Repair (SystemManager.h). Implemented in
 // AI/RepairManager.cpp.
 //
 // Retail: Common.dll, class RepairManager.
@@ -18,30 +18,21 @@ class SystemManager;
 struct IObjRW;
 
 // ---------------------------------------------------------------------------
-// RepairManager / PotionHelper / HullHelper / ShieldHelper -- SystemManager+0x14A8,
-// 0x54 bytes. Retail classes (RTTI):
-//   RepairManager, base IObjInspect::CargoEnumerator: vtable 063a07b8 = { FUN_062ecf60 }
-//   ShieldHelper (base PotionHelper): vtable 063a07c0 = { LAB_062e6430, LAB_062e6440 }
-//   HullHelper   (base PotionHelper): vtable 063a07cc = { LAB_062e6400, FUN_062e6410 }
-//   PotionHelper: vtable 063a07d8 = { _purecall, _purecall }
-// GetRatio calls the argument's IObjInspect get_status (hull) or get_shield_status (shield).
+// CRepairManager is the AI's nanobot / shield-battery user. Every three seconds
+// CRepairManager::Update (run from SystemManager::Update) zeroes both helpers' m_Count and
+// hands the manager to IObjInspect::EnumerateCargo; Enumerate tallies cargo whose archetype
+// class is A_CLASS_REPAIR_KIT into m_Hull and A_CLASS_SHIELD_BATTERY into m_Shield,
+// remembering the equipment id. Each tick the two helpers then run CPotionHelper::Update: when
+// the health ratio GetRatio() returns falls to m_UseAtRatio or below, wait m_PreUseDelay, use
+// the item through IObjAffect::UseItem(m_EquipID, 1, -1), then wait m_PostUseDelay before
+// re-arming. GetRatio calls the object's GetStatus (hull) or GetShieldStatus (shield). The
+// three thresholds of each helper are refreshed from Personality::RepairParams by
+// CRepairManager::RefreshFromPersonality.
 //
-// What the family does: RepairManager is the AI's nanobot / shield-battery user. Every three
-// seconds SystemManager's tick (FUN_062e66c0) zeroes both helpers' Count and hands the manager
-// to IObjInspect::enumerate_cargo; enumerate() tallies cargo whose archetype class is
-// RepairKit (0x1a) into Hull and ShieldBattery (0x1b) into Shield, remembering the equipment
-// id. Each tick the two helpers then run PotionHelper::Update (FUN_062eceb0): when the health
-// ratio GetRatio() returns falls to m_UseAtRatio or below, wait m_PreUseDelay, use the item
-// through IObjAffect slot 0x58 (EquipId, 1, -1), then wait m_PostUseDelay before re-arming.
-// The three thresholds of each helper are refreshed from Personality::repairParams by
-// RepairManager::RefreshFromPersonality (FUN_062ecfb0).
-//
-// Layout from SystemManager's ctor and SystemManager::Init (FUN_062e6490): Owner and
-// m_CheckTimer (SystemManager+0x14F8; advanced by FUN_062e66c0) are written only by
-// SystemManager::Init.
+// m_Owner and m_CheckTimer are written only by SystemManager::Init (through Attach).
 // ---------------------------------------------------------------------------
 
-// The values of PotionHelper::State (PotionHelper::Update, FUN_062eceb0).
+// The values of CPotionHelper::m_State.
 enum PotionState
 {
     POTION_STATE_ARMED = 0,         // waits until the health ratio falls to m_UseAtRatio
@@ -49,19 +40,18 @@ enum PotionState
     POTION_STATE_POST_USE_DELAY = 2,  // waits m_PostUseDelay, then re-arms
 };
 
-// PotionHelper -- abstract base; no virtual destructor (retail's table has two slots).
-// Retail size 0x24.
+// Abstract base of the hull and shield helpers; no virtual destructor, as in the original.
 struct CPotionHelper  // retail: PotionHelper
 {
-    // Retail's ctor: State = 0, EquipId = SUBOBJ_ID_NONE, Count = 0, Timer = 0,
-    // m_PreUseDelay = 2.0f, m_PostUseDelay = 5.0f, m_UseAtRatio = 0.35f. Type is written only by
-    // slot 0; the port zeroes it.
+    // m_State = POTION_STATE_ARMED, m_EquipID = SUBOBJ_ID_NONE, m_Count = 0, m_Timer = 0,
+    // m_PreUseDelay = 2.0f, m_PostUseDelay = 5.0f, m_UseAtRatio = 0.35f. The original leaves
+    // m_Type to SetType; here it starts at zero.
     CPotionHelper();
 
-    // Slot 0: Type = 0x1a (hull) / 0x1b (shield). Nothing in Common.dll dispatches it.
+    // m_Type = A_CLASS_REPAIR_KIT (hull) / A_CLASS_SHIELD_BATTERY (shield). Nothing in
+    // Common.dll calls it.
     virtual void SetType() = 0;
-    // Slot 1: the object's current health ratio for the resource this helper restores
-    // (returned in ST0).
+    // The object's current health ratio for the resource this helper restores.
     virtual float GetRatio(IObjRW const* object) = 0;
 
     // Non-virtual.
@@ -83,43 +73,42 @@ struct CPotionHelper  // retail: PotionHelper
     }
 
 private:
-    int m_State;                  // +0x04  PotionState
+    int m_State;                  // PotionState
 
 protected:
-    int m_Type;                   // +0x08  Archetype class type (0x1a / 0x1b), written by SetType
+    int m_Type;                   // archetype class type, written by SetType
 
 private:
-    unsigned short m_EquipID;     // +0x0C  id of the last matching cargo item enumerate() saw
-    int m_Count;                  // +0x10  matching cargo count, re-tallied every m_CheckTimer period
-    float m_PreUseDelay;          // +0x14  state 1 -> use once Timer >= this
-    float m_PostUseDelay;         // +0x18  state 2 -> 0 once Timer >= this
-    float m_UseAtRatio;           // +0x1C  state 0 -> 1 once GetRatio() <= this
+    unsigned short m_EquipID;     // id of the last matching cargo item Enumerate saw
+    int m_Count;                  // matching cargo count, re-tallied every m_CheckTimer period
+    float m_PreUseDelay;          // PRE_USE_DELAY: use once m_Timer >= this
+    float m_PostUseDelay;         // POST_USE_DELAY: re-arm once m_Timer >= this
+    float m_UseAtRatio;           // ARMED: start the cycle once GetRatio() <= this
     float m_Timer;
 };
 
-// HullHelper, vtable 063a07cc.
+// Uses repair kits on hull damage.
 struct CHullHelper : CPotionHelper  // retail: HullHelper
 {
     void SetType() override;
     float GetRatio(IObjRW const* object) override;
 };
 
-// ShieldHelper, vtable 063a07c0.
+// Uses shield batteries on shield damage.
 struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 {
     void SetType() override;
     float GetRatio(IObjRW const* object) override;
 };
 
-// RepairManager, vtable 063a07b8, base IObjInspect::CargoEnumerator.
-// Retail size 0x54.
+// Tallies the repair items in the cargo and runs the hull and shield helpers.
 struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
 {
-    // Retail's ctor leaves Owner and m_CheckTimer alone (SystemManager::Init writes them); the
-    // port zeroes both.
+    // The original leaves m_Owner and m_CheckTimer to SystemManager::Init; here both start at
+    // zero.
     CRepairManager();
 
-    // The single slot. Returns 1 on every path.
+    // Returns true on every path.
     bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) override;
 
     // SystemManager::Init: binds the owner, restarts the check timer and clears both counts.
@@ -141,12 +130,11 @@ private:
     float m_CheckTimer;
 
 public:
-    // FUN_062ecfb0, thiscall on the RepairManager. Re-seeds both helpers'
-    // m_PreUseDelay / m_PostUseDelay / m_UseAtRatio from a pub::AI::Personality's repairParams --
-    // normally the owning SystemManager's own, but, when the owner is not player-controlled, its
-    // formationParams.leaderMakesMeTougher byte is set, formationLeaders.m_LeaderSuppressed is clear and the
-    // m_FormationLeaderWatcher's object resolves to a CEqObj with a behavior
-    // manager, that object's SystemManager instead (and the owner's leaderParamsBorrowed latch is set).
-    // Always returns true.
+    // Re-seeds both helpers' m_PreUseDelay / m_PostUseDelay / m_UseAtRatio from a
+    // pub::AI::Personality's RepairParams -- normally the owning SystemManager's own, but, when
+    // the owner is not player-controlled, its FormationParams.LeaderMakesMeTougher byte is set,
+    // FormationLeaders.m_LeaderSuppressed is clear and the m_FormationLeaderWatcher's object
+    // resolves to a CEqObj with a behavior manager, that object's SystemManager instead (and
+    // the owner's LeaderParamsBorrowed latch is set). Always returns true.
     bool RefreshFromPersonality();
 };

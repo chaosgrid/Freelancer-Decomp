@@ -9,8 +9,7 @@
 #include "Exports.h"
 
 // ---------------------------------------------------------------------------
-// pub::StateGraph — FUN_062df5d0 / FUN_062df7a0 / DAT_063fca18+DAT_063fca1c.
-// Record stride 0x72c: Id + Type + Name[0x40] + float[21][21].
+// One state graph record: ID, Type, Name and the weight table between the behaviors.
 // ---------------------------------------------------------------------------
 enum
 {
@@ -36,7 +35,7 @@ namespace pub
             ESCORT = 1
         };
 
-        // Not exported by retail (see the FUN_062df5d0 / FUN_062df7a0 note above).
+        // Not exported by the original.
         void __cdecl LoadFromFile(char const* path);
         void __cdecl Free();
         COMMON_API void __cdecl RefreshStateGraph();  // retail: refresh_state_graph

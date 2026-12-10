@@ -1,4 +1,4 @@
-// SystemManager, the per-ship AI system block behind IBehaviorManager::Sys: construction,
+// SystemManager, the per-ship AI system block behind IBehaviorManager::m_Sys: construction,
 // SystemManager::Init, the per-tick SystemManager::Update, and the helpers and personality hook
 // the AI parts use.
 //
@@ -9,16 +9,16 @@
 // Retail: Common.dll, class SystemManager.
 
 #include "Common/SystemManager.h"
-#include "Common/AISteer.h"   // SustainedThresholdTimer, RefreshWeaponFireControlConfig
+#include "Common/AISteer.h"
 #include "Behavior.h"
 #include "Common/CmnMisc.h"
-#include "Common/IObjInspectImpl.h"     // IBehaviorManager::Pathfind, IObjInspect, ObjRwFromWatchable
-#include "Common/PathfindManager.h"  // PathfindManager::IsCruiseUnobstructed (FUN_062de160)
-#include "AITargetList.h" // ClearAITargetVector, SystemManagerTimerTable::BuildAITargetList (ScanGunGroupTargets)
+#include "Common/IObjInspectImpl.h"
+#include "Common/PathfindManager.h"
+#include "AITargetList.h"
 #include "Common/Object.h"
 #include "Common/Equip.h"
-#include "Common/IObjDB.h"     // IObjDB::FindByID (SystemManagerTimerTable::AppendTimerListEntry)
-#include "DACOM/DACOM.h"             // DACOM_API
+#include "Common/IObjDB.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstring>
@@ -30,6 +30,7 @@
 // ============================================================================
 // SystemManager
 // ============================================================================
+// Retail: 0x062e6260
 SystemManager::SystemManager()
     : OwnerObjectID(0)
     , Owner(nullptr)
@@ -42,48 +43,47 @@ SystemManager::SystemManager()
     , Repair()
     , PersonalityData()
 {
-    // FUN_062e6260. Retail order: Watcher zeroed, Thrust.Owner = 0, Timers (FUN_062e6af0),
-    // gunGroups (FUN_062e9330), formationLeaders (FUN_062ebbc0), Targeting
-    // (FUN_062ed570), the +0x1498 tractor record's watcher and id, the RepairManager,
-    // selfTarget's guards and interface pointers, Personality, then Owner/m_ObjectDB/leaderParamsBorrowed
-    // zeroed last. Owner gets its real value from SystemManager::Init (FUN_062e6490), called by
-    // IBehaviorManager's ctor right after this one.
+    // The original's order: Watcher zeroed, Thrust.Owner = 0, Timers, GunGroups,
+    // FormationLeaders, Targeting, the tractor record's watcher and id, the RepairManager,
+    // SelfTarget's guards and interface pointers, Personality, then Owner/ObjectDB/
+    // LeaderParamsBorrowed zeroed last. Owner gets its real value from SystemManager::Init,
+    // called by IBehaviorManager's constructor right after this one.
     //
-    // Deviation (determinism only): ownerObjectID, the rest of the ThrustManager after its
-    // Owner (ThrustManager::Init fills it), tractorOwner, RepairManager::Owner/CheckTimer and
-    // selfTarget's cached slices are not written by retail's ctor; zeroed here.
+    // The original constructor does not write OwnerObjectID, the rest of the ThrustManager
+    // after its Owner (ThrustManager::Init fills it), TractorOwner, the RepairManager's
+    // m_Owner/m_CheckTimer and SelfTarget's cached slices; here they start at zero.
     std::memset(&Thrust, 0, sizeof(Thrust));
 
     Timers.Construct();
     GunGroups.Construct();
-    // formationLeaders (+0x1364) and Targeting (+0x142C) are built as member
+    // FormationLeaders and Targeting are built as member
     // initializers.
 
 
-    // Retail writes only selfTarget's four guards and two interface pointers.
+    // Retail writes only SelfTarget's four guards and two interface pointers.
     std::memset(&SelfTarget, 0, sizeof(SelfTarget));
 }
 
-// Retail has no out-of-line SystemManager destructor: FUN_062d2530 (IBehaviorManager's dtor)
-// inlines it, and then frees the block. Thrust, gunGroups' arrays, TargetManager, the
-// RepairManager and Personality have no destructor work in retail.
+// The original has no out-of-line SystemManager destructor: IBehaviorManager's destructor
+// inlines it and then frees the block. Thrust, GunGroups' arrays, Targeting, the
+// RepairManager and Personality have no destructor work.
 //
-// The sub-objects with destructor work are RAII members (retail's ctor unwind funclets call
-// their out-of-line destructors FUN_062d2700 / FUN_062d27d0), so they unwind in reverse
-// declaration order, which is retail's inlined order: tractorTargetWatcher, the +0x1364 record
-// (+0x14 then +0x0C), gunGroups' target watcher (Sys+0x134), Timers, Watcher.
+// The sub-objects with destructor work are RAII members, so they unwind in reverse
+// declaration order, which is the original's inlined order: TractorTargetWatcher,
+// FormationLeaders (m_FollowLeaderWatcher then m_FormationLeaderWatcher), GunGroups' target
+// watcher, Timers, Watcher.
 SystemManager::~SystemManager()
 {
 }
 
-// FUN_062e6990, thiscall on the SystemManager, RET 4: drops either leader watcher
-// (Sys+0x1370 / +0x1378) that watches TargetId.
+// Drops either leader watcher that watches targetID.
+// Retail: 0x062e6990
 void SystemManager::ClearFormationLeaderWatcherIfTarget(int targetID)
 {
     BaseWatcher* const watchers[2] =
     {
-        &FormationLeaders.GetFormationLeaderWatcher(), // Sys + 0x1370
-        &FormationLeaders.GetFollowLeaderWatcher(), // Sys + 0x1378
+        &FormationLeaders.GetFormationLeaderWatcher(),
+        &FormationLeaders.GetFollowLeaderWatcher(),
     };
 
     for (int index = 0; index < 2; ++index)
@@ -113,13 +113,12 @@ void SystemManager::SetSharedListHead(IObjDB* newHead)
     // inlines a zero-iteration vector::erase(begin, end)).
     Timers.ResetAITargetList();
 
-    // Retail then tail-jumps to a TargetManager member (0x062ed730) whose body is an
-    // ICF-folded `RET 4`; it writes nothing.
+    // The original then calls a CTargetManager member whose body is empty; it writes nothing.
 }
 
 // ============================================================================
 // SystemManager's "personality changed" hook. Sole caller is
-// IBehaviorManager::set_personality.
+// IBehaviorManager::SetPersonality.
 // ============================================================================
 // Retail: 0x062e6950
 void SystemManager::NotifyPersonalityChanged()
@@ -130,7 +129,7 @@ void SystemManager::NotifyPersonalityChanged()
 
     (void)Repair.RefreshFromPersonality();
 
-    // jobParams.bForceAttackFormation (+0x1958) copied to Sys+0x1427; SystemManager::Update
+    // JobParams.ForceAttackFormation copied into FormationLeaders; SystemManager::Update
     // makes the same copy.
     SystemManager* const stateOwner = FormationLeaders.GetOwner();
     if (stateOwner != nullptr)
@@ -148,7 +147,6 @@ void SystemManagerGunGroupManager::Init(SystemManager* owner)
     (void)ResolveHardpoints();
     for (int index = 0; index < m_GunCount; ++index)        // count re-read each pass
         RandomizeSlotTiming(&m_Guns[index]);
-    // 1.0f is DAT_063a07a4.
     float const period = 1.0f;
     m_ScanPeriod = period;
     m_ScanTimer = (float)rand() * (1.0f / 32768.0f) * period;
@@ -202,7 +200,7 @@ bool SystemManager::Init(IObjRW* object, IBehaviorManager* manager)
         (void)OwnerObject()->EnumerateCargo(&Repair);
     }
 
-    // FUN_062eb9d0 on Sys+0x1344.
+    // The countermeasure droppers.
     (void)GunGroups.BindCmDroppers(this);
 
     return true;
@@ -227,7 +225,7 @@ void SystemManager::Update(float dt)
     GunGroups.UpdateTimers(dt);
     GunGroups.UpdateCmDroppers(dt);
 
-    // FUN_062de160 -- the cruise gate engage_cruise reads.
+    // The cruise gate EngageCruise reads.
     Thrust.CruiseUnobstructed = Thrust.Owner->Owner->GetPathfind()->IsCruiseUnobstructed() ? 1 : 0;
 
     // In cruise with the gate closed: disengage. The watched object is dereferenced blind.
@@ -242,14 +240,15 @@ void SystemManager::Update(float dt)
 
     FormationLeaders.Update(dt);
 
-    // The personality-refresh latch. leaderParamsBorrowed is set by
-    // RepairManager::RefreshFromPersonality / RefreshWeaponFireControlConfig when they copied
+    // The personality-refresh latch. LeaderParamsBorrowed is set by
+    // CRepairManager::RefreshFromPersonality / SystemManagerGunGroupManager::RefreshFromPersonality
+    // when they copied
     // another ship's parameters; it is consumed here once that borrowing no longer applies.
     if (LeaderParamsBorrowed == 0)
         return;
     if (SelfTarget.Iface->IsPlayer())
         return;
-    if (PersonalityData.FormationParams.LeaderMakesMeTougher == 0)   // byte +0x1820
+    if (PersonalityData.FormationParams.LeaderMakesMeTougher == 0)
         return;
     if (!FormationLeaders.IsLeaderSuppressed())
     {

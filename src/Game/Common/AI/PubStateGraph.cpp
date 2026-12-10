@@ -31,10 +31,9 @@ namespace
     int g_StateGraphCount = 0;
     IStateGraph* g_StateGraphs = nullptr;
 
-    // LAB_062df410 (static-initializer table, .data:063ea3b8) zeroes the count and the array
-    // pointer and registers LAB_062df430 through atexit: at module teardown the array is
-    // released and the pointer cleared; the count is left. A file-static object with that
-    // destructor is the same registration.
+    // At module teardown the array is released and the pointer cleared; the count is left.
+    // The original registers that step through atexit; a file-static object with this
+    // destructor does the same.
     struct StateGraphStorageTeardown
     {
         ~StateGraphStorageTeardown()
@@ -49,9 +48,10 @@ namespace
     StateGraphStorageTeardown g_StateGraphStorageTeardown;
 } // namespace
 
+// Retail: 0x062df7a0
 void __cdecl pub::StateGraph::Free()
 {
-    // FUN_062df7a0 (inlined at 0x062df430 / 0x062df580). The count is left as it was.
+    // The count is left as it was.
     if (g_StateGraphs != nullptr)
     {
         ::operator delete(g_StateGraphs);
@@ -76,15 +76,15 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     fscanf(file, "%*s%d", &behaviorCount);
     if (behaviorCount != STATE_GRAPH_BEHAVIORS)
     {
-        // Retail leaks the FILE here, and so does the port.
+        // The FILE leaks here, as in the original.
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s", g_StateGraphSource, 0x8d,
               "pub::StateGraph: state graph definitions don't sync with current behavior list, need to re-save state_graph.ini");
         return;
     }
 
-    // FUN_062df740: 32-bit product. The previous array is not freed here (refresh_state_graph
-    // frees it first; DataConfig::init at .text:06309470 does not). VC6 operator new answers
-    // null on failure. Only weights and id are initialised; +0x04..+0x47 are left as
+    // The size is a 32-bit product. The previous array is not freed here (RefreshStateGraph
+    // frees it first; DataConfig::Startup does not). Allocation failure answers null, as VC6
+    // operator new does. Only Weights and ID are initialised; Type and Name are left as
     // allocated.
     g_StateGraphCount = graphCount;
     unsigned const bytes = (unsigned)graphCount * STATE_GRAPH_STRIDE;
@@ -113,7 +113,7 @@ void __cdecl pub::StateGraph::LoadFromFile(char const* path)
     {
         IStateGraph& graph = g_StateGraphs[graphIndex];
 
-        // Deviation: retail scans the name straight into +0x08 and the type into a 0x100-byte
+        // Deviation: retail scans the name straight into Name and the type into a 0x100-byte
         // stack buffer with an unbounded "%s", so a longer token overruns. The port bounds both
         // and truncates the name to the field; identical for names up to 0x3f characters.
         char nameBuf[0x100];
@@ -149,9 +149,10 @@ void __cdecl pub::StateGraph::RefreshStateGraph()
     LoadFromFile(path);
 }
 
+// Retail: 0x062df450
 int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
 {
-    // FUN_062df450; no pointer test. The first match answers its id.
+    // No pointer test. The first match answers its id.
     int index = 0;
     for (; index < g_StateGraphCount; ++index)
     {
@@ -164,11 +165,12 @@ int __cdecl pub::StateGraph::GetStateGraph(char const* name, Type graphType)
     return -1;
 }
 
+// Retail: 0x062df4c0
 int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
 {
-    // FUN_062df4c0: as above with the name of record GraphId. Count <= 0 answers -1 before
-    // the record is touched. Retail quirk kept: GraphId is not range-checked, so an id outside
-    // [0, count) reads past the array.
+    // As above with the name of record graphID. Count <= 0 answers -1 before the record is
+    // touched. As in the original, graphID is not range-checked, so an id outside [0, count)
+    // reads past the array.
     if (g_StateGraphCount <= 0)
         return -1;
 
@@ -185,9 +187,10 @@ int __cdecl pub::StateGraph::GetStateGraph(int graphID, Type graphType)
     return -1;
 }
 
+// Retail: 0x062df540
 IStateGraph const* __cdecl pub::StateGraph::GetStateGraphInternal(int graphID)
 {
-    // FUN_062df540; no pointer test.
+    // No pointer test.
     int index = 0;
     for (; index < g_StateGraphCount; ++index)
     {

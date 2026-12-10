@@ -2,8 +2,8 @@
 // embeds (ThrustManager, the AITarget cache record, the timer table, gun groups, repair and
 // shield helpers).
 //
-// AITarget is the 0x88-byte AI-target cache record; one is embedded in SystemManager at +0x14FC
-// for the ship itself. The steering helpers are in AISteer.h and the ideas in
+// AITarget is the AI-target cache record; one is embedded in SystemManager as SelfTarget for
+// the ship itself. The steering helpers are in AISteer.h and the ideas in
 // src/Game/Common/AI/Ideas/.
 //
 // Retail: Common.dll, class SystemManager.
@@ -12,48 +12,47 @@
 
 #include "Exports.h"
 #include "PubAI.h"
-// TargetManager (SystemManager+0x142C, by value). IObjInspectImpl.h includes this header right
-// after TargetManager's definition, so whichever of the two a translation unit names first,
-// TargetManager is complete before SystemManager is read.
+// CTargetManager (SystemManager::Targeting, by value). IObjInspectImpl.h includes this header
+// right after CTargetManager's definition, so whichever of the two a translation unit names
+// first, CTargetManager is complete before SystemManager is read.
 #include "IObjInspectImpl.h"
 #include "Common/IBehaviorManager.h"
 #include "Common/TargetManager.h"
 
-#include <cstddef>          // offsetof
+#include <cstddef>
 
-class SystemManager;    // forward decl: SystemManagerTimerTable::Owner back-pointer
+class SystemManager;    // forward decl: SystemManagerTimerTable::m_Owner back-pointer
 class IBehaviorManager; // forward decl: SystemManager::Owner back-pointer (pointer-only use here)
-struct IObjDB;          // IObjDB.h -- SystemManager::objectDB (pointer-only use here)
+struct IObjDB;          // IObjDB.h -- SystemManager::ObjectDB (pointer-only use here)
 struct IObjInspect;     // IObjInspectImpl.h -- AITarget's two interface pointers
 
 // ============================================================================
-// AITarget -- the 0x88-byte AI-target cache record. One instance is embedded in
-// SystemManager at +0x14FC (selfTarget, the own ship); the timer table's
-// std::vector<AITarget> (SystemManagerTimerTable::Targets, 0x88 stride, built by
-// SystemManagerTimerTable::BuildAITargetList FUN_062e7580) holds the others. Every cached slice is filled
-// lazily from Iface on first use and guarded by its own byte (+0x7C..+0x7F); the
-// owner clears all four guards once per tick (SystemManager::Init / SystemManager::Update,
-// AITarget::Init for vector elements).
+// AITarget -- the AI-target cache record. One instance is embedded in SystemManager as
+// SelfTarget (the own ship); the timer table's m_Targets (built by
+// SystemManagerTimerTable::BuildAITargetList) holds the others. Every cached slice is filled
+// lazily from Iface on first use and guarded by its own byte; the owner clears all four
+// guards once per tick (SystemManager::Init / SystemManager::Update, AITarget::Init for
+// vector elements).
 // ============================================================================
 struct AITarget
 {
-    // +0x00/+0x04, guarded by attitudeValid: attitudeRefIface->
-    // get_attitude_towards_symmetrical(cachedAttitude, Iface, cachedReverseAttitude)
-    // (AITarget::GetCachedRange, FUN_062e6a80). Both 0.0f when either interface is null or the
-    // call fails. Consumers gate on `<= -0.6f` / `<= -0.2f` (hostile enough).
+    // Guarded by AttitudeValid: AttitudeRefIface->GetAttitudeTowardsSymmetrical(
+    // CachedAttitude, Iface, CachedReverseAttitude) (AITarget::GetCachedRange). Both 0.0f when
+    // either interface is null or the call fails. Consumers gate on `<= -0.6f` / `<= -0.2f`
+    // (hostile enough).
     float CachedAttitude;
     float CachedReverseAttitude;
 
-    // +0x08, guarded by flagsValid: Iface->get_type(cachedFlags) (GetFlags).
+    // Guarded by FlagsValid: Iface->GetType(CachedFlags) (GetFlags).
     unsigned CachedFlags;
 
-    // +0x0C/+0x18, guarded by posValid: one Iface->get_physical_radius(cachedRadius,
-    // cachedPos) call (RefreshPos; the radius out-param is pushed first).
+    // Guarded by PosValid: one Iface->GetPhysicalRadius(CachedRadius, CachedPos) call
+    // (RefreshPos).
     Vector CachedPos;
     float CachedRadius;
 
-    // +0x1C..+0x7B, guarded by cornersValid: world-space bounding-box corners from
-    // TransformBoundingBoxCorners (FUN_062e4910) over Iface's transform and extents.
+    // Guarded by CornersValid: world-space bounding-box corners from
+    // TransformBoundingBoxCorners over Iface's transform and extents.
     Vector CachedCorners[8];
 
     unsigned char AttitudeValid;
@@ -61,8 +60,8 @@ struct AITarget
     unsigned char PosValid;
     unsigned char CornersValid;
 
-    // +0x80: the reference object the attitude pair is measured against (the list
-    // owner's own ship). +0x84: this record's object; every other slice comes from it.
+    // AttitudeRefIface: the reference object the attitude pair is measured against (the list
+    // owner's own ship). Iface: this record's object; every other slice comes from it.
     IObjInspect* AttitudeRefIface;
     IObjInspect* Iface;
 
@@ -79,56 +78,15 @@ struct AITarget
     // Its seven callers are in the IUStateGraph cluster; it lives here beside
     // the other AITarget accessors.
     //
-    // Lazily-caches a {Low, High} float pair (Elem+0x00/+0x04) behind a RangeValid
-    // guard (Elem+0x7C), refreshed through a SECOND, independent vtable pointer
-    // (Elem+0x80, distinct from the Intercept-clearance cluster's Elem+0x84
-    // Iface) at slot 0x6C: `bool __thiscall RangeIface->vt[0x6C](RangeIface,
-    // float* OutLow, void* Iface, float* OutHigh)` -- Iface (Elem+0x84) is passed
-    // through unchanged as the query's own middle argument. If RangeIface or
-    // Iface is null, or the vtable call returns false, CachedLow/CachedHigh are
-    // forced to 0.0f/0.0f instead.
+    // Lazily caches the attitude pair CachedAttitude / CachedReverseAttitude behind
+    // AttitudeValid, refreshed through AttitudeRefIface->GetAttitudeTowardsSymmetrical with
+    // Iface passed through unchanged as the query's middle argument, and answers the pair in
+    // outLow / outHigh. If AttitudeRefIface or Iface is null, or the call fails, both are
+    // forced to 0.0f instead.
     void GetCachedRange(float* outLow, float* outHigh);
 };
 
-// ============================================================================
-// SystemManager — ctor FUN_062e6260. Its sole caller, IBehaviorManager's ctor FUN_062d2220,
-// allocates operator new(0x195C) and stores it at IBehaviorManager+0x08 (Sys). Sub-objects in
-// construction order (sizes from the ctor's LEA sequence):
-//
-//   +0x00           int    ownerObjectID  -- never written by the ctor
-//   +0x04  IBehaviorManager* Owner         -- zeroed at the end of the ctor; set by
-//                     SystemManager::Init (FUN_062e6490). ThrustManager::CheckSteeringGate
-//                     reads it through ThrustManager::Owner.
-//   +0x08  (0x08)   BaseWatcher Watcher    -- zeroed
-//   +0x10           IObjDB* m_ObjectDB       -- zeroed at the end
-//   +0x14           byte   leaderParamsBorrowed (+pad) -- zeroed at the end
-//   +0x18  (0x1C)   ThrustManager Thrust   -- the ctor zeroes only its first dword;
-//                     SystemManager::Init initialises the rest (see ThrustManager below).
-//   +0x34  (0xF8)   SystemManagerTimerTable Timers -- ctor FUN_062e6af0; embeds 11x
-//                     SustainedThresholdTimer.
-//   +0x12C (0x1238) SystemManagerGunGroupManager gunGroups -- ctor FUN_062e9330. Two
-//                     0x40-slot, 0x20-stride gun-group arrays plus LauncherFireCacheSlot[16]
-//                     at gunGroups+0x1098.
-//   +0x1364 (0xC8)  FormationLeaderState formationLeaders -- ctor FUN_062ebbc0.
-//   +0x142C (0x6C)  TargetManager Targeting (IObjInspectImpl.h) -- ctor FUN_062ed570; vftable
-//                     .rdata:063a0888 (base IObjInspect::SubtargetEnumerator).
-//   +0x1498         SystemManager* tractorOwner -- not written by the ctor; the loot tractor
-//                     record's first dword (SystemManager::Init stores the SystemManager into it).
-//   +0x149C (0x08)  BaseWatcher tractorTargetWatcher -- zeroed
-//   +0x14A4         short  TractorEquipId (+pad) -- SUBOBJ_ID_NONE (0)
-//   +0x14A8 (0x54)  RepairManager Repair -- ctor inline in FUN_062e6260; its +0x50
-//                     m_CheckTimer (absolute +0x14F8) is not written by the ctor.
-//   +0x14FC (0x88)  AITarget selfTarget -- the own ship's AI-target record (every
-//                     intercept-clearance helper's "Elem"). The ctor writes only its
-//                     guards and interface pointers; SystemManager::Init and the tick fill
-//                     attitudeRefIface and Iface (the own ship's IObjInspect).
-//   +0x1584 (0x3D8) pub::AI::Personality personalityData -- the last member.
-//
-// Retail has no out-of-line destructor: ~IBehaviorManager (FUN_062d2530) inlines it as
-// the member unwind (see ~SystemManager in SystemManager.cpp).
-// ============================================================================
-
-// The Mode argument of ThrustManager::SetThrottle (FUN_062e89a0); any other value does nothing.
+// The mode argument of ThrustManager::SetThrottle; any other value does nothing.
 enum ThrottleMode
 {
     THROTTLE_MODE_ENGINE = 0,   // the engine throttle, clamped to [-1, 1]; leaves cruise
@@ -136,171 +94,159 @@ enum ThrottleMode
 };
 
 // ---------------------------------------------------------------------------
-// ThrustManager — SystemManager+0x18, 0x1C bytes. A retail class: Common.dll exports
-// ?engage_cruise@ThrustManager@@QAEX_N@Z (ordinal 2476, .text:062e90a0) and nothing else of
-// it. Layout from SystemManager::Init's (FUN_062e6490) initialiser block plus the methods;
-// +0x19..+0x1B are never touched, so the record pads to 0x1C, where Timers begins.
-// SystemManager+0x18 holds the SystemManager itself because it is ThrustManager::Owner.
-// Every method is __thiscall on the ThrustManager in retail (callers form
-// `ECX = Sys + 0x18`). Definitions: ThrustManager.cpp.
+// ThrustManager -- SystemManager::Thrust: the AI's throttle, cruise, engine, thruster and
+// nudge control of the own ship. Of its methods the original exports only EngageCruise.
+// Definitions: ThrustManager.cpp.
 // ---------------------------------------------------------------------------
 struct ThrustManager
 {
-    // +0x00: back-pointer to the owning SystemManager. Every method resolves
-    // Owner->Watcher (+0x08) through the module-wide -8 Watchable->IObjRW downcast.
+    // Back-pointer to the owning SystemManager. Every method resolves Owner->Watcher through
+    // the module-wide Watchable->IObjRW downcast.
     SystemManager* Owner;
 
-    // +0x04: upper clamp applied to SetThrottle's incoming throttle. Initialised to 5.0f.
+    // Upper clamp applied to SetThrottle's incoming throttle. Initialised to 5.0f.
     // Retail's name is unknown.
     float MaxThrottle;
 
-    // +0x08: SetAxisThrottle (FUN_062e8c20) refreshes it from IObjInspect::get_axis_throttle,
-    // compares it against the request with a squared-delta epsilon (DAT_063a07e4) and, on
-    // any differing axis, calls IObjAffect::set_axis_throttle and copies the request in.
-    // Zeroed by the initialiser.
+    // SetAxisThrottle refreshes it from IObjInspect::GetAxisThrottle, compares it against the
+    // request with a squared-delta epsilon and, on any differing axis, calls
+    // IObjAffect::SetAxisThrottle and copies the request in. Zeroed by the initialiser.
     Vector AxisThrottle;
 
-    // +0x14: "cruise is currently commanded on". engage_cruise writes it; SetThrottle
-    // reads and writes it.
+    // "Cruise is currently commanded on". EngageCruise writes it; SetThrottle reads and
+    // writes it.
     unsigned char CruiseEngaged;
 
-    // +0x15: "cruise is unobstructed". 1 from the initialiser, re-armed each tick from
-    // PathfindManager::IsCruiseUnobstructed (FUN_062de160). engage_cruise refuses to engage
-    // while it is 0; SetThrottle downgrades Mode 2 to Mode 0 on it. Name from that writer.
+    // "Cruise is unobstructed". 1 from the initialiser, re-armed each tick from
+    // PathfindManager::IsCruiseUnobstructed. EngageCruise refuses to engage while it is 0;
+    // SetThrottle downgrades THROTTLE_MODE_CRUISE to THROTTLE_MODE_ENGINE on it. Name from
+    // that writer.
     unsigned char CruiseUnobstructed;
 
-    // +0x16: the engine activation last requested through SetEngineActive (FUN_062e91d0).
+    // The engine activation last requested through SetEngineActive.
     // Zeroed by the initialiser; nothing else touches it.
     unsigned char EngineActive;
 
-    // +0x17: the auto-level switch. Only writer after the initialiser is
-    // SetSteeringFallbackFlag, reached solely from the export
-    // IBehaviorManager::update_current_behavior_auto_level(bool). CheckSteeringGate's final
-    // fallback.
+    // The auto-level switch. Only writer after the initialiser is SetSteeringFallbackFlag,
+    // reached solely from the export IBehaviorManager::UpdateCurrentBehaviorAutoLevel(bool).
+    // CheckSteeringGate's final fallback.
     unsigned char AutoLevel;
 
-    // +0x18: the auto-avoidance switch. 1 from the initialiser, cleared when the watched
-    // object is_player() -- a player starts with it off. Written by the export
-    // IBehaviorManager::update_current_behavior_auto_avoidance(bool) (tail jump into
-    // SetAutoAvoidance). Read by the SystemManager tick. Retail's member name is unknown.
+    // The auto-avoidance switch. 1 from the initialiser, cleared when the watched object
+    // IsPlayer() -- a player starts with it off. Written by the export
+    // IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance(bool) through SetAutoAvoidance.
+    // Read by the SystemManager tick. Retail's member name is unknown.
     unsigned char AutoAvoidance;
 
 
-    // SystemManager::Init's (FUN_062e6490) ThrustManager initialiser block. Separate from any
-    // constructor because retail runs it late, once the owner's Watcher has a live target;
-    // SystemManager's ctor leaves this range alone.
+    // SystemManager::Init's ThrustManager initialiser block. Separate from any constructor
+    // because the original runs it late, once the owner's Watcher has a live target;
+    // SystemManager's constructor leaves these members alone.
     void Init(SystemManager* owner);
 
     bool IsCruiseUnobstructed() const { return CruiseUnobstructed != 0; }
 
-    // An ordinary member so the compiler emits retail's __thiscall.
     COMMON_API void EngageCruise(bool engage);  // retail: engage_cruise
 
-    // .text:062e92d0 / .text:062e92e0.
     void SetSteeringFallbackFlag(unsigned char value);
     bool CheckSteeringGate();
 
-    // An ICF-folded `byte [ECX+0x18] = arg; return arg` body (shared with
-    // CNudgeEngine::Activate). Reached on this class only through
-    // update_current_behavior_auto_avoidance with ECX = Sys+0x18.
+    // Stores on into AutoAvoidance and returns it. Reached only through
+    // IBehaviorManager::UpdateCurrentBehaviorAutoAvoidance.
     bool SetAutoAvoidance(bool on);
 
-    // Unless the owner ship is missing: when the ship is the player, or
-    // bActive differs from EngineActive, finds the ship's engine; when it exists, is not
-    // destroyed and its active bit differs from bActive, switches it through
-    // IObjAffect::slot_4c(&Id, bActive, -1). Then EngineActive = bActive.
+    // Unless the owner ship is missing: when the ship is the player, or active differs from
+    // EngineActive, finds the ship's engine; when it exists, is not destroyed and its active
+    // bit differs from active, switches it through IObjAffect::ToggleItem(&id, active, -1).
+    // Then EngineActive = active.
     void SetEngineActive(bool active);
 
-    // Unless the owner ship is missing or get_axis_throttle(AxisThrottle)
-    // fails: when Wanted differs from the refreshed cache on some axis by more than the
-    // epsilon, set_axis_throttle(Wanted) and AxisThrottle = Wanted.
+    // Unless the owner ship is missing or GetAxisThrottle(AxisThrottle) fails: when wanted
+    // differs from the refreshed cache on some axis by more than the epsilon,
+    // SetAxisThrottle(wanted) and AxisThrottle = wanted.
     void SetAxisThrottle(Vector const& wanted);
 
-    // SetEngineActive(true); then, when get_strafe_dir succeeds and answers
-    // something other than Dir, set_strafe_dir(Dir).
+    // SetEngineActive(true); then, when GetStrafeDir succeeds and answers something other
+    // than dir, SetStrafeDir(dir).
     void SetStrafeDir(StrafeDir dir);
 
-    // Nothing while the ship cruises outside a trade lane. Otherwise
-    // SetEngineActive(true) when bActive, and the thrusters (afterburner) are switched
-    // through IObjAffect::slot_54(bActive, -1) unless are_thrusters_active already answers
-    // bActive.
+    // Nothing while the ship cruises outside a trade lane. Otherwise SetEngineActive(true)
+    // when active, and the thrusters (afterburner) are switched through
+    // IObjAffect::ToggleThrusters(active, -1) unless AreThrustersActive already answers
+    // active.
     void SetThrustersActive(bool active);
 
-    // Mode 2 sets the throttle (clamped to MaxThrottle, then [0, 1.2]) and,
-    // for a positive throttle on an unobstructed path, engages cruise; Mode 0 disengages
-    // cruise and sets the throttle clamped to [-1, 1]. Mode 2 falls back to 0 while
-    // !CruiseUnobstructed; any other Mode does nothing. False only when the owner ship is
-    // missing.
+    // THROTTLE_MODE_CRUISE sets the throttle (clamped to MaxThrottle, then [0, 1.2]) and,
+    // for a positive throttle on an unobstructed path, engages cruise; THROTTLE_MODE_ENGINE
+    // disengages cruise and sets the throttle clamped to [-1, 1]. Cruise mode falls back to
+    // engine mode while !CruiseUnobstructed; any other mode does nothing. False only when the
+    // owner ship is missing.
     bool SetThrottle(float throttle, int mode);
 
-    // SetEngineActive(true); turns WorldDir (normalised when longer than 1)
-    // into ship space and hands it to IObjAffect::set_nudge_vec unless the ship's current
-    // nudge already matches it within 1e-6 on every axis.
+    // SetEngineActive(true); turns worldDir (normalised when longer than 1) into ship space
+    // and hands it to IObjAffect::SetNudgeVec unless the ship's current nudge already matches
+    // it within 1e-6 on every axis.
     void SetNudgeDirection(Vector const& worldDir);
 
     // Blends
     // the ship's current nudge (in world space, dropped unless it points within acos(0.99)
-    // of WorldDir) with WorldDir scaled by 1.5 * DeltaTime * |WorldDir| when WorldDir is the
+    // of worldDir) with worldDir scaled by 1.5 * deltaTime * |worldDir| when worldDir is the
     // longer of the two, and hands the result to SetNudgeDirection.
     void BlendNudgeDirection(Vector const& worldDir, float deltaTime);
 };
 
 // ---------------------------------------------------------------------------
-// AITargetVector — retail's `std::vector<AITarget>` layout, embedded at
-// SystemManagerTimerTable+0x0C (absolute SystemManager+0x40). Defined here so the timer
-// table can hold it by value; AITargetList.h's FAiTargetList aliases the table.
+// AITargetVector -- the original's `std::vector<AITarget>` layout, held by the timer table as
+// m_Targets. Defined here so the timer table can hold it by value; AITargetList.h's
+// AITargetList aliases the table.
 // ---------------------------------------------------------------------------
-// Retail size 0x10.
 struct AITargetVector
 {
-    // +0x00: the (empty, padded) allocator member; retail's ctor writes one byte here.
+    // The (empty, padded) allocator member; the original constructor writes one byte here.
     unsigned char AllocatorPad[4];
-    AITarget* Begin;   // +0x04  _First
-    AITarget* End;     // +0x08  _Last  (one past the live range)
-    AITarget* Cap;     // +0x0C  _End   (one past the allocated range)
+    AITarget* Begin;   // _First
+    AITarget* End;     // _Last  (one past the live range)
+    AITarget* Cap;     // _End   (one past the allocated range)
 
-    // FUN_062ed140, __thiscall(this=the
-    // vector) + 3 stack args (RET 0xc): MSVC 7.0's
-    // `std::vector<AITarget>::insert(iterator Where, size_type Count, const
-    // AITarget& Value)` / `_Insert_n`, all three branches. Growth, when needed,
-    // is `NewCapacity = size() + max(size(), Count)`, allocated with a raw
-    // `operator new` and released with `operator delete` (0x06391d5a) -- no
-    // element destructors run because the element type has none. The only live
-    // call site (FUN_062e7580) always uses Where == End and Count == 1, i.e.
-    // push_back; the other two branches are ported too.
+    // MSVC 7.0's `std::vector<AITarget>::insert(iterator where, size_type count, const
+    // AITarget& value)` / `_Insert_n`, all three branches. Growth, when needed, is
+    // `newCapacity = size() + max(size(), count)`, allocated with a raw `operator new` and
+    // released with `operator delete` -- no element destructors run because the element type
+    // has none. The only caller (SystemManagerTimerTable::BuildAITargetList) always uses
+    // where == End and count == 1, i.e. push_back; the other two branches are kept too.
     void InsertAITargets(AITarget* where, unsigned count, AITarget const& value);
 };
 
 // ---------------------------------------------------------------------------
-// SustainedThresholdTimer -- 0x10 bytes; eleven of them sit in SystemManagerTimerTable at
-// +0x28 (retail ctor FUN_062e6af0 writes {0, 100.0f, 1.0f, 0.0f} into each).
+// SustainedThresholdTimer -- a latch that holds for a while once a level passes its
+// threshold. Eleven of them sit in SystemManagerTimerTable::m_Timers (the table's constructor
+// writes {0, 100.0f, 1.0f, 0.0f} into each).
 // ---------------------------------------------------------------------------
 struct SustainedThresholdTimer
 {
-    unsigned char Active;       // +0x00 latched once Level exceeds triggerThreshold
+    unsigned char Active;       // latched once the level exceeds TriggerThreshold
     float TriggerThreshold;
-    float Duration;             // +0x08 how long the latch holds
-    float Accumulator;          // +0x0C time spent latched
+    float Duration;             // how long the latch holds
+    float Accumulator;          // time spent latched
 
-    // Latches when Level > 0 and Level > triggerThreshold; while latched,
-    // accumulates DeltaTime and answers true until the unrounded sum exceeds Duration, which
+    // Latches when level > 0 and level > TriggerThreshold; while latched,
+    // accumulates deltaTime and answers true until the unrounded sum exceeds Duration, which
     // clears the latch and answers false. Definition: AIFireControl.cpp.
     bool Update(float deltaTime, float level);
 };
 
 // ---------------------------------------------------------------------------
-// SystemManagerTimerTable — SystemManager+0x34, ctor FUN_062e6af0. Also the AI "hostile
-// candidate" target list the 0x062e7580-0x062e8400 cluster works on
-// (AITargetList.{h,cpp}; its FAiTargetList is an alias of this struct). The ctor
+// SystemManagerTimerTable -- SystemManager::Timers. Also the AI "hostile candidate" target
+// list (AITargetList.{h,cpp}; its AITargetList is an alias of this struct). The constructor
 // builds an empty vector at +0x0C and clears m_KeepCache.
 // ---------------------------------------------------------------------------
-// Doubly-linked circular list node: {next, prev, embedded BaseWatcher}, 0x10 bytes (the
-// size of both retail operator new calls, sentinel and node).
+// Doubly-linked circular list node: {Next, Prev, embedded BaseWatcher}. The sentinel and
+// the nodes are allocated at this size.
 struct SystemManagerTimerListNode
 {
     SystemManagerTimerListNode* Next;
     SystemManagerTimerListNode* Prev;
-    // +0x08: watches the launched missile. Nodes are allocated raw: AppendTimerListEntry
+    // Watches the launched missile. Nodes are allocated raw: AppendTimerListEntry
     // constructs the watcher in place and the list's teardown destroys it explicitly; the
     // sentinel's watcher is never constructed.
     BaseWatcher Watcher;
@@ -309,9 +255,9 @@ struct SystemManagerTimerListNode
 struct SystemManagerTimerTable
 {
 private:
-    // +0x00: not written by the ctor; SystemManager::SetSharedListHead (FUN_062e68e0) stores
-    // its IObjDB* here as well as in SystemManager::ObjectDB. SystemManagerTimerTable::AppendTimerListEntry
-    // (FUN_062e8720) calls its FindByID.
+    // +0x00: not written by the constructor; SystemManager::SetSharedListHead stores its
+    // IObjDB* here as well as in SystemManager::ObjectDB. AppendTimerListEntry calls its
+    // FindByID.
     IObjDB* m_ObjectDB;
 
     // +0x04: back-pointer to the owning SystemManager, set by SystemManagerTimerTable::Arm
@@ -319,11 +265,11 @@ private:
     SystemManager* m_Owner;
 
     // +0x08: the scanner's equipment id, whose status gates the whole list rebuild.
-    // SystemManagerTimerTable::Arm fills it via find_equipment(&m_ScannerEquipID, 1, 0x80000);
-    // SystemManagerTimerTable::BuildAITargetList passes it to get_equipment_status as `unsigned short const&`.
+    // Arm fills it via FindEquipment(&m_ScannerEquipID, 1, 0x80000); BuildAITargetList passes
+    // it to GetEquipmentStatus.
     unsigned short m_ScannerEquipID;
 
-    // +0x0C (absolute SystemManager+0x40): the target list itself.
+    // +0x0C: the target list itself.
     AITargetVector m_Targets;
 
     // +0x1C: set once the list has been built at least once. Not written by the ctor;
@@ -331,21 +277,21 @@ private:
     unsigned char m_Built;
     // +0x1D: when clear, the list is dropped and rebuilt on every call; when
     // set (together with m_Built) the cached list is returned untouched. Also
-    // forwarded verbatim as get_scanlist's `bFlag` argument, where it means
+    // forwarded verbatim as GetScanlist's flag argument, where it means
     // "do not clear the scanner's cache first".
     unsigned char m_KeepCache;
 
-    // +0x20: per-tick multiplier for Level's passive decay (SystemManagerTimerTable::Update:
-    // `Level -= m_DecayRate * m_DecayScale * DeltaTime`).
+    // +0x20: per-tick multiplier for m_Level's passive decay (SystemManagerTimerTable::Update:
+    // `m_Level -= m_DecayRate * m_DecayScale * deltaTime`).
     float m_DecayRate;
 
     // +0x24: shared "signal level" compared against every SustainedThresholdTimer's
-    // triggerThreshold each tick (SystemManagerTimerTable::Update) and accumulated into by
+    // TriggerThreshold each tick (SystemManagerTimerTable::Update) and accumulated into by
     // SystemManagerTimerTable::AccumulateTimerLevel when a matching, in-range candidate is found.
     float m_Level;
 
     // +0x28..+0xD8: 11 SustainedThresholdTimer records, each constructed to {Active=0,
-    // triggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
+    // TriggerThreshold=100.0f, Duration=1.0f, Accumulator=0.0f}. Thresholds and durations are
     // loaded in SystemManagerTimerTable::RefreshTimerThresholdsFromPersonality (SystemManagerTimerTable.cpp).
     enum TimerChannel : int
     {
@@ -364,10 +310,11 @@ private:
     };
     SustainedThresholdTimer m_Timers[TIMER_CHANNEL_COUNT];
 
-    float m_DecayScale;              // +0xD8 = 0.5f, the second factor of Level's decay
+    float m_DecayScale;              // +0xD8 = 0.5f, the second factor of m_Level's decay
     unsigned char Reserved0xDC;    // +0xDC byte retail leaves uninitialized
-    SystemManagerTimerListNode* m_ListHeadNode; // +0xE0: heap-allocated (operator_new(0x10)) empty
-                                    // self-referential 2-pointer circular-list sentinel
+    // +0xE0: the heap-allocated sentinel of the circular candidate list; it starts out
+    // pointing at itself.
+    SystemManagerTimerListNode* m_ListHeadNode;
     int m_ListCount;                 // +0xE4 = 0
     // +0xE8: the current best missile-reaction candidate (UpdateCandidateScan sets it).
     BaseWatcher m_BestCandidateWatcher;
@@ -392,11 +339,11 @@ public:
 
     // The table's out-of-line destructor (reached from the SystemManager
     // ctor's EH unwind; IBehaviorManager's dtor inlines the same steps). Tears down the
-    // candidate list (nodes, sentinel, +0xE0 / +0xE4), then frees the Targets buffer and
+    // candidate list (nodes, sentinel, +0xE0 / +0xE4), then frees the m_Targets buffer and
     // zeroes its pointers; the best-candidate watcher unlinks itself as a member afterwards.
     ~SystemManagerTimerTable();
 
-    // The Active byte of Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
+    // The Active byte of m_Timers[0..5] (+0x28 + 0x10 * N). SystemManagerTimerTable.cpp.
     bool IsTimer0Active() const;
     bool IsTimer1Active() const;
     bool IsTimer2Active() const;
@@ -404,89 +351,83 @@ public:
     bool IsTimer4Active() const;
     bool IsTimer5Active() const;
 
-    // m_ObjectDB->FindByID(Id), returned only when the found object's get_id()
-    // equals *Id; null when *Id is 0, m_ObjectDB is null or nothing is found.
+    // m_ObjectDB->FindByID(id), returned only when the found object's GetID()
+    // equals *id; null when *id is 0, m_ObjectDB is null or nothing is found.
     IObjRW* FindVerifiedObject(unsigned const* id) const;
 
     // For a moon/planet base (type & 3), walks m_ObjectDB's docking rings (type
-    // mask 0x20) and returns the first whose get_dock_target equals the base's get_base id;
+    // mask 0x20) and returns the first whose GetDockTarget equals the base's GetBase id;
     // null otherwise. Defined in SystemManagerTimerTable.cpp.
     IObjRW* FindObjectDockingAtBase(IObjInspect const* baseIface) const;
 
     // True when some target of SystemManagerTimerTable::BuildAITargetList with a type in 0x7f0000 lies
-    // ahead of the own ship (Owner's +0x14FC record) within MaxRange, moves faster than 10,
+    // ahead of the own ship (m_Owner->SelfTarget) within maxRange, moves faster than 10,
     // heads the same way (forward dot > 0.95f), is hostile (attitude <= -0.6f) and lies within
-    // MaxAngle radians of the own forward axis. Definition: SystemManagerTimerTable.cpp.
+    // maxAngle radians of the own forward axis. Definition: SystemManagerTimerTable.cpp.
     bool HasTargetInForwardArc(float maxAngle, float maxRange);
 
-    // FUN_062e74e0. Unless the own ship (Owner->Watcher) is missing or its scanner
-    // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, OutList = the ship's
-    // get_scanlist(FilterMask, m_KeepCache); true when that answered 0. Callers test OutList.
+    // Unless the own ship (m_Owner->Watcher) is missing or its scanner
+    // (m_ScannerEquipID) reports EQUIP_STATUS_FLAG_DESTROYED, outList = the ship's
+    // GetScanlist(filterMask, m_KeepCache); true when that answered 0. Callers test outList.
     // Definition: SystemManagerTimerTable.cpp.
     bool GetOwnScanList(ScanList const*& outList, unsigned filterMask);
 
     void Construct();
 
-    // Source is an id block {OwnerId, missile id}
-    // (IBehaviorManager::Slot00 event 6, sent by Server StarSystem::CreateGuided).
-    // Looks the missile up with Self->m_ObjectDB->FindByID(&Source[1]) and appends a
+    // source is an id block {owner id, missile id}
+    // (IBehaviorManager::OnEvent event 6, sent by Server StarSystem::CreateGuided).
+    // Looks the missile up with m_ObjectDB->FindByID(&source[1]) and appends a
     // node watching it onto the circular sentinel list at
-    // Self->m_ListHeadNode/Self->ListCount.
+    // m_ListHeadNode / m_ListCount.
     void AppendTimerListEntry(void* source);
 
-    // If Candidate's id (its own +8 field) matches the
-    // owning SystemManager's current ExternalIface id, and Candidate's state
-    // (+0x14) is in the open range (1,8), accumulates Candidate's value (+0x18)
-    // into Self->Level.
+    // If candidate's id (its own +8 field) matches the owning SystemManager's
+    // SelfTarget.Iface id, and candidate's state (+0x14) is in the open range (1,8),
+    // accumulates candidate's value (+0x18) into m_Level.
     void AccumulateTimerLevel(void* candidate);
 
     // True if the current best-candidate distance
-    // (Self->m_BestValueSoFar) falls under any of the owning SystemManager's
-    // pub::AI::Personality::MissileReaction range thresholds.
+    // (m_BestValueSoFar) falls under any of the owning SystemManager's
+    // PersonalityData.MissileReaction range thresholds.
     bool HasMissileReactionTarget() const;
 
-    // Arms the timer table for a newly attached Owner: stores Self->Owner once
-    // Owner->Watcher holds a live object, looks up the object's scanner
-    // (find_equipment(&m_ScannerEquipID, 1, 0x80000)) and on success sets m_DecayRate = MaxHitPts +
-    // MaxShield (the second out-params of get_status and get_shield_status).
+    // Arms the timer table for a newly attached owner: stores m_Owner once
+    // owner->Watcher holds a live object, looks up the object's scanner
+    // (FindEquipment(&m_ScannerEquipID, 1, 0x80000)) and on success sets m_DecayRate = max hit
+    // points + max shield (the second out-params of GetStatus and GetShieldStatus).
     bool Arm(SystemManager* owner);
 
-    // FUN_062e72d0, thiscall on &SystemManager::Timers. Rebuilds all eleven
-    // SustainedThresholdTimer slots' triggerThreshold/Duration pairs from the owning
-    // SystemManager's Personality, scaling every threshold by Timers::m_DecayRate. Returns true.
+    // Rebuilds all eleven m_Timers' TriggerThreshold/Duration pairs from the owning
+    // SystemManager's PersonalityData, scaling every threshold by m_DecayRate. Returns true.
     bool RefreshTimerThresholdsFromPersonality();
 
-    // FUN_062e6d40, thiscall on &Timers. Walks the candidate list
-    // SystemManagerTimerTable::AppendTimerListEntry builds, garbage-collecting dead nodes, and picks the
-    // nearest candidate that is (a) in front of the owner (positive dot of owner-to-candidate
-    // against the candidate's velocity), (b) inside Personality.MissileReaction
-    // .evadeMissileDistance of the owner's cached centre and (c) nearer than anything so far;
-    // leaves it in BestCandidateWatcher and a closing-rate estimate in m_BestValueSoFar
-    // (FLT_MAX when nothing qualified). UnusedArg is retail's unread stack argument; the
-    // caller passes its DeltaTime.
+    // Walks the candidate list AppendTimerListEntry builds, garbage-collecting dead nodes,
+    // and picks the nearest candidate that is (a) in front of the owner (positive dot of
+    // owner-to-candidate against the candidate's velocity), (b) inside
+    // PersonalityData.MissileReaction.EvadeMissileDistance of the owner's cached centre and
+    // (c) nearer than anything so far; leaves it in m_BestCandidateWatcher and a closing-rate
+    // estimate in m_BestValueSoFar (FLT_MAX when nothing qualified). unusedArg is never read;
+    // the caller passes its delta time.
     void UpdateCandidateScan(float unusedArg);
 
-    // FUN_062e7010, thiscall on &Timers. Runs the candidate scan above,
-    // advances all eleven SustainedThresholdTimer slots against Timers::Level, then
-    // decays Level by m_DecayRate * m_DecayScale * DeltaTime, clamped at zero.
+    // Runs the candidate scan above, advances all eleven m_Timers against m_Level, then
+    // decays m_Level by m_DecayRate * m_DecayScale * deltaTime, clamped at zero.
     void Update(float deltaTime);
 
-    // FUN_062e7a30. "Pick the obstacle worth dodging": the owner sweeps its own bounding volume
+    // "Pick the obstacle worth dodging": the owner sweeps its own bounding volume
     // forward along its heading for a look-ahead time T and returns the NEAREST
     // scanner contact that volume would run into. The result feeds straight into
-    // ComputeShapeBiasedAvoidDirection (FUN_062e55b0) as its `Target`.
+    // ComputeShapeBiasedAvoidDirection as its target.
     //
-    // Retail is __thiscall (RET 8) on SystemManagerTimerTable (sole caller .text:062de098
-    // passes EBX+0x34), exposed here as a free function taking the receiver explicitly.
-    // It reads this+0x04 Owner (the SystemManager; +0x14FC its AITarget, +0x08 its
-    // Watcher), +0x08 m_ScannerEquipID and +0x1D m_KeepCache (get_scanlist's bFlag).
+    // It reads +0x04 m_Owner (its SelfTarget and Watcher), +0x08 m_ScannerEquipID and
+    // +0x1D m_KeepCache (GetScanlist's flag).
     //
-    // ExcludeId is compared against each candidate's get_id() and rejects on a
-    // match; TypeMask is ANDed with the candidate's cached get_type() flags.
+    // excludeID is compared against each candidate's GetID() and rejects on a
+    // match; typeMask is ANDed with the candidate's cached GetType() flags.
     // Returns the winning candidate's IObjInspect*, or null.
     //
     // Reject chain keeps candidates with heading dot >= 0 (ahead), LenSq <= Reach*Reach
-    // and cachedRadius <= 1000.0f. Type flag bit 29 set selects TransformedBoxesIntersect,
+    // and CachedRadius <= 1000.0f. Type flag bit 29 set selects TransformedBoxesIntersect,
     // clear selects SweptSphereCollisionTime.
     IObjInspect* FindClosestObstacleToAvoid(unsigned excludeID, unsigned typeMask);
 
@@ -494,81 +435,70 @@ public:
     bool IsMissileWithinEvadeSlideTime() const;
     bool IsMissileWithinEvadeAfterburnTime() const;
 
-    // FUN_062e77e0, __thiscall(this = the list), no
-    // arguments. `m_Built = 0; Targets.End = Targets.Begin` -- the same inlined, never-iterating
-    // erase(begin(), end()) shape, but without ClearAiTargetVector's destroy-range call. Called
-    // by TargetManager::GetScanResponse (FUN_062eeb70, .text:062eeb89) and
-    // SystemManager::SetSharedListHead.
+    // `m_Built = 0; m_Targets.End = m_Targets.Begin` -- the same inlined, never-iterating
+    // erase(begin(), end()) shape, but without ClearAITargetVector's destroy-range call. Called
+    // by CTargetManager::GetScanResponse and SystemManager::SetSharedListHead.
     void ResetAITargetList();
 
     // m_Built = 0, then ClearAITargetVector on the list. Defined in AITargetList.cpp.
     void ClearAITargetList();
 
-    // FUN_062e7580 (194 instructions), __thiscall, no stack args, returns a pointer to
-    // Self->Targets.
+    // Returns a pointer to m_Targets.
     //
     // Rebuilds the list of nearby objects the owner's scanner can see, unless a
     // cached list is still considered good:
-    //   1. If m_KeepCache is clear, ClearAiTargetVector first (0x062e7595; its shift loop is
-    //      seeded from End, `MOV EAX,EDX` at 0x062e75a0, so it never runs).
+    //   1. If m_KeepCache is clear, ClearAITargetVector first (its shift loop starts at
+    //      End, so it never runs).
     //   2. If m_Built AND m_KeepCache are both set, return the cached vector
-    //      untouched (0x062e75d3-0x062e75df).
-    //   3. Set m_Built, then recover the owner's own IObjRW from
-    //      SystemManager::Watcher (+0x08) by the "-8 Watchable adjustment": the
-    //      watcher stores the target's Watchable sub-object, which IObjRW places
-    //      at its own +0x08 (IObjRW : IObjInspect, IObjAffect, Watchable), so
-    //      subtracting 8 recovers the object. Bail out returning the vector
-    //      as-is if nothing is watched.
-    //   4. IObjInspect::get_equipment_status(Status, m_ScannerEquipID) -- bail if
-    //      Status.Flags has EQUIP_STATUS_FLAG_DESTROYED (0x02).
-    //   5. IObjInspect::get_scanlist(List, 0x7FFDFF, m_KeepCache) -- bail unless
+    //      untouched.
+    //   3. Set m_Built, then recover the owner's own IObjRW from SystemManager::Watcher,
+    //      which stores the object's Watchable sub-object (IObjRW : IObjInspect,
+    //      IObjAffect, Watchable). Bail out returning the vector as-is if nothing is
+    //      watched.
+    //   4. IObjInspect::GetEquipmentStatus(status, m_ScannerEquipID) -- bail if
+    //      status.Flags has EQUIP_STATUS_FLAG_DESTROYED.
+    //   5. IObjInspect::GetScanlist(list, 0x7FFDFF, m_KeepCache) -- bail unless
     //      it returns 0. The 0x7FFDFF mask is the object-type set to scan for.
-    //   6. Reserve exactly List->Count elements if the CURRENT CAPACITY (not the
+    //   6. Reserve exactly list->Count elements if the CURRENT CAPACITY (not the
     //      size) is smaller, by hand: operator new, CopyElemRange the live range
-    //      into the new buffer, DestroyAiTargetRange the old range, operator
+    //      into the new buffer, DestroyAITargetRange the old range, operator
     //      delete the old buffer, then Cap/End/Begin.
-    //   7. For each of List->Count entries, take the watched Watchable, apply the
-    //      same -8 adjustment, build a fresh AITarget whose attitudeRefIface is
+    //   7. For each of list->Count entries, take the watched Watchable, recover the
+    //      IObjRW the same way, build a fresh AITarget whose AttitudeRefIface is
     //      the OWNER's object and whose Iface is the candidate, prime
-    //      cachedFlags via get_type, and append it if
-    //      `(cachedFlags & 0x7FFDFF) != 0`.
+    //      CachedFlags via GetType, and append it if
+    //      `(CachedFlags & 0x7FFDFF) != 0`.
     AITargetVector* BuildAITargetList();
 
-    // FUN_062e7820 (163 instructions), __thiscall, no stack args, returns float: the body of
-    // the exported IBehaviorManager::get_closest_trailing_ship.
+    // The body of the exported IBehaviorManager::GetClosestTrailingShip.
     //
-    // Walks SystemManagerTimerTable::BuildAITargetList's result and returns the distance to the nearest
+    // Walks BuildAITargetList's result and returns the distance to the nearest
     // candidate that passes every gate, or FLT_MAX when none does:
-    //   * cachedFlags & 0x7F0000 (a ship-ish object type)
-    //   * !is_player()                                        (slot +0x0BC)
-    //   * get_target(Other) yields a non-null target          (slot +0x074)
-    //   * that target's get_id() equals the owner's get_id()  (slot +0x020)
+    //   * CachedFlags & 0x7F0000 (a ship-ish object type)
+    //   * !IsPlayer()
+    //   * GetTarget(other) yields a non-null target
+    //   * that target's GetID() equals the owner's GetID()
     //     -- i.e. the candidate is currently targeting US
-    //   * IsTargetCoAlignedAndAhead(Candidate, OwnerElem, 0.0f)
-    //   * cachedAttitude <= -0.2f (.rdata:063a0794) -- hostile enough
-    // Distance uses retail's FastInvSqrt idiom (`FastInvSqrt(d2) * d2`), not a
+    //   * IsTargetCoAlignedAndAhead(candidate, ownerElem, 0.0f)
+    //   * CachedAttitude <= -0.2f -- hostile enough
+    // Distance uses the FastInvSqrt idiom (`FastInvSqrt(d2) * d2`) instead of a
     // real sqrt, and both endpoints come from the cached-position idiom. The
-    // "owner element" is `SystemManager + 0x14FC`, the single embedded AITarget
-    // the Intercept-clearance cluster already documents.
+    // "owner element" is SystemManager::SelfTarget.
     float GetClosestTrailingShipDistance();
 
-    // FUN_062e8280 (129 instructions), __thiscall + one float stack arg (RET 0x4), returns
-    // IObjInspect* or null.
-    //
     // Returns the interface of the physically nearest candidate that is hostile
     // and (optionally) close enough, or null:
-    //   * cachedFlags & 0x7F0000
-    //   * cachedAttitude <= -0.6f (.rdata:063a0790)
-    //   * when MaxClearance >= 0.0f, also
-    //     GetInterceptClearance(OwnerElem, Candidate) < MaxClearance. A negative
-    //     MaxClearance skips this gate entirely (retail's own
-    //     `FCOMP 0.0f; JNP` at 0x062e835b), which is how callers ask for
+    //   * CachedFlags & 0x7F0000
+    //   * CachedAttitude <= -0.6f
+    //   * when maxClearance >= 0.0f, also
+    //     GetInterceptClearance(ownerElem, candidate) < maxClearance. A negative
+    //     maxClearance skips this gate entirely, which is how callers ask for
     //     "nearest hostile at any range".
-    //   * among the survivors, minimum Distance3(OwnerPosition, cachedPos),
-    //     seeded at 100000.0f (.rdata:0x47C35000) -- so a candidate farther than
+    //   * among the survivors, minimum Distance3(ownerPosition, CachedPos),
+    //     seeded at 100000.0f -- so a candidate farther than
     //     100km is never returned even if it is the only one.
-    // OwnerPosition comes from GetIfacePositionOrZero on the owner's
-    // own object, resolved through the same -8 Watchable adjustment.
+    // ownerPosition comes from GetIfacePositionOrZero on the owner's
+    // own object, resolved from its Watcher.
     IObjInspect* FindClosestHostileTarget(float maxClearance);
 };
 struct SystemManagerTimerTable::LayoutCheck
@@ -593,88 +523,87 @@ static_assert(offsetof(SystemManagerTimerTable, m_BestValueSoFar) == 0xF4, "Syst
 // SystemManagerTimerTable-scoped free functions (SystemManagerTimerTable.cpp).
 
 // ---------------------------------------------------------------------------
-// SystemManagerGunGroupManager -- SystemManager+0x12C, 0x1238 bytes; ctor FUN_062e9330.
-// No vtable and no RTTI, so retail's class name is unknown. Every method below
-// is thiscall on &SystemManager::GunGroups in retail.
+// SystemManagerGunGroupManager -- SystemManager::GunGroups. The original's class name is
+// unknown.
 //
-// It runs the AI's guns and mine droppers: ResolveHardpoints fills Guns from
-// find_equipment(EQUIP_TYPE_GUN) and m_MineDroppers from find_equipment(EQUIP_TYPE_MINE_DROPPER);
+// It runs the AI's guns and mine droppers: ResolveHardpoints fills m_Guns from
+// FindEquipment(EQUIP_TYPE_GUN) and m_MineDroppers from FindEquipment(EQUIP_TYPE_MINE_DROPPER);
 // RefreshFromPersonality copies the +0x103C..+0x1088 tunables from the Personality's
-// gunParams / mineParams / missileParams (field names below follow the INI keys Content's
+// GunParams / MineParams / MissileParams (field names below follow the INI keys Content's
 // personality loader reads into them); UpdateTimers advances every slot's burst phase; the
 // Update*State methods fire. The countermeasure droppers have their own block at +0x1218.
 // ---------------------------------------------------------------------------
 
-// One gun or mine-dropper record, 0x20 bytes in the original, natural padding. The ctor writes
-// +0x02..+0x04 = 0, burstTime 3.0f, noBurstTime 1.5f, fireInterval 0.5f and Phase 0; the padding
-// (+0x05..+0x07) is never written.
+// One gun or mine-dropper record. The gun groups' constructor writes AutoTurret,
+// SeekerMunition and FireTick = 0, BurstTime 3.0f, NoBurstTime 1.5f, FireInterval 0.5f and
+// Phase 0; the padding after FireTick is never written.
 struct GunGroupSlot
 {
-    // munitionKind: PopulateSlots maps get_equipment_val(EQUIP_VAL_MUNITION_KIND) 0 / 1 / 2 / 3 to
-    // 0 / 1 / 2 / 4 and forces mine droppers to 3; 5 until a slot is classified.
+    // MunitionKind: PopulateSlots maps GetEquipmentVal(EQUIP_VAL_MUNITION_KIND) 0 / 1 / 2 / 3 to
+    // KIND_PLAIN / KIND_SEEKER / KIND_TORPEDO / KIND_CRUISE_DISRUPTOR and forces mine droppers
+    // to KIND_MINE_DROPPER; KIND_UNCLASSIFIED until a slot is classified.
     enum : int
     {
         KIND_PLAIN = 0,              // munition without a seeker
         KIND_SEEKER = 1,             // munition with a seeker
-        KIND_TORPEDO = 2,            // munition of HpType 0xa (HP_TYPE_TORPEDO)
+        KIND_TORPEDO = 2,            // munition of HP_TYPE_TORPEDO
         KIND_MINE_DROPPER = 3,
         KIND_CRUISE_DISRUPTOR = 4,
         KIND_UNCLASSIFIED = 5,
     };
 
-    // Member offsets in the comments are the original's; the port leaves out the unused member noted below.
     unsigned short HardpointID;
-    unsigned char AutoTurret;      // +0x02 EQUIP_VAL_AUTO_TURRET
-    unsigned char SeekerMunition;  // +0x03 EQUIP_VAL_SEEKER
-    unsigned char FireTick;        // +0x04 UpdateTimers: set on the tick Phase crosses a fireInterval boundary
+    unsigned char AutoTurret;      // EQUIP_VAL_AUTO_TURRET
+    unsigned char SeekerMunition;  // EQUIP_VAL_SEEKER
+    unsigned char FireTick;        // UpdateTimers: set on the tick Phase crosses a FireInterval boundary
     int MunitionKind;
-    float BurstTime;                // +0x0C Phase runs up to this ...
-    float NoBurstTime;              // +0x10 ... then restarts at -noBurstTime
+    float BurstTime;                // Phase runs up to this ...
+    float NoBurstTime;              // ... then restarts at -NoBurstTime
     float FireInterval;
-    float Phase;                    // +0x18 >= 0 inside a burst
-    // The original has a byte here (+0x1C, then 3 bytes of padding) that the gun groups'
-    // constructor zeroes; nothing reads it.
+    float Phase;                    // >= 0 inside a burst
+    // The original has a byte here that the gun groups' constructor zeroes; nothing reads it.
 };
 
-// One line-of-fire cache record (gunGroups+0x1098, sixteen of them), 0x18 bytes, natural
-// padding. Keyed by (TargetId, HardpointId); see IsLineOfFireBlocked and UpdateTimers.
+// One line-of-fire cache record (sixteen of them in
+// SystemManagerGunGroupManager::m_LineOfFireCache). Keyed by (TargetID, HardpointID); see
+// IsLineOfFireBlocked and UpdateTimers.
 struct FLauncherFireCacheSlot
 {
     unsigned char InUse;
     unsigned TargetID;
     unsigned short HardpointID;
-    float Age;                      // +0x0C since claimed or last recomputed; evicted past 10 s
-    float RefreshTimer;             // +0x10 while fresh, counts to 1 s, then needsRefresh
-    unsigned char NeedsRefresh;     // +0x14 stale: the next query recomputes
-    unsigned char Blocked;         // +0x15 the cached answer
+    float Age;                      // since claimed or last recomputed; evicted past 10 s
+    float RefreshTimer;             // while fresh, counts to 1 s, then NeedsRefresh
+    unsigned char NeedsRefresh;     // stale: the next query recomputes
+    unsigned char Blocked;         // the cached answer
 };
 
-// SystemManager+0x1344 (gunGroups+0x1218), 0x20 bytes: switches the ship's countermeasure
-// droppers on and off from Personality CMParams. Methods are thiscall on this block.
+// SystemManagerGunGroupManager::m_CmDroppers: switches the ship's countermeasure droppers on
+// and off from the Personality's CMParams.
 struct CmDropperWatcher
 {
     SystemManager* Owner;
     float Timer;
-    unsigned char Active;          // +0x08 the state last applied to every dropper
+    unsigned char Active;          // the state last applied to every dropper
     int Count;
-    unsigned short IDs[8];          // +0x10 (Bind collects at most 8)
+    unsigned short IDs[8];          // Bind collects at most 8
 
     // Rejects
     // a null owner or one whose Watcher holds no object; stores the owner. A player ship
     // answers true there. Otherwise clears the state, collects the ship's countermeasure
-    // dropper ids through find_equipment(Ids, 8, EQUIP_TYPE_CM_DROPPER), counts them up to
+    // dropper ids through FindEquipment(IDs, 8, EQUIP_TYPE_CM_DROPPER), counts them up to
     // the first zero and switches them on (SetActive(1)).
     bool Bind(SystemManager* newOwner);
 
     // Not for a
     // player ship: Timer cycles through CMParams.CountermeasureUnactiveTime, SetActive(1)
-    // below countermeasureActiveTime and, unless the ship is a player, SetActive(0) between
+    // below CountermeasureActiveTime and, unless the ship is a player, SetActive(0) between
     // the two.
     void Update(float dt);
 
     // Unless
-    // bActive already equals NewState, every dropper whose active bit differs is switched
-    // through IObjAffect slot_4c(Id, NewState, -1); then bActive = NewState.
+    // Active already equals newState, every dropper whose active bit differs is switched
+    // through IObjAffect::ToggleItem(id, newState, -1); then Active = newState.
     void SetActive(unsigned char newState);
 };
 
@@ -683,12 +612,13 @@ struct SystemManagerGunGroupManager
 private:
     // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
     int m_LastGunFireResult;              // +0x00 RunFireControlTick stores UpdateGunFireState's result
-    SystemManager* m_Owner;               // +0x04 SystemManager::Init (FUN_062e6490) writes it
+    SystemManager* m_Owner;               // +0x04 SystemManager::Init writes it
     // +0x08: watches the current target. Its destructor clears it when the gun groups are
     // destroyed.
     BaseWatcher m_TargetWatcher;
-    unsigned m_TargetType;                // +0x10 the target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change
-                                        // fire; never written (ctor 0)
+    // +0x10: the target's OBJ_* type bits as read: LOOT/ASTEROID (0x30000000) change fire;
+    // never written (constructor 0).
+    unsigned m_TargetType;
     Vector m_AimOffset;                   // +0x14 the aim point in the target's own frame
     float m_AimRefreshTimer;              // +0x20 aim point recomputed once this is <= 0 (UpdateGunFireState)
     float m_CruiseHeldTime;               // +0x24 how long the target has been cruising (UpdateTimers)
@@ -700,8 +630,8 @@ private:
     GunGroupSlot m_MineDroppers[0x40];   // +0x838
     int m_MineDropperCount;               // +0x1038
 
-    // +0x103C..+0x1088, refreshed by RefreshFromPersonality (ctor defaults in FUN_062e9330).
-    float m_GunFireIntervalTime;              // +0x103C gunParams gun_fire_interval_time
+    // +0x103C..+0x1088, refreshed by RefreshFromPersonality (constructor defaults in Construct).
+    float m_GunFireIntervalTime;              // +0x103C GunParams gun_fire_interval_time
     float m_GunFireIntervalVariance;          // +0x1040 gun_fire_interval_variance_percent
     float m_AutoTurretIntervalTime;           // +0x1044 auto_turret_interval_time
     float m_GunFireBurstIntervalTime;         // +0x1048 gun_fire_burst_interval_time
@@ -710,15 +640,15 @@ private:
     float m_AutoTurretBurstIntervalTime;      // +0x1054 auto_turret_burst_interval_time
     float m_AutoTurretNoBurstIntervalTime;    // +0x1058 auto_turret_no_burst_interval_time
     float m_AutoTurretBurstIntervalVariance;  // +0x105C auto_turret_burst_interval_variance_percent
-    float m_MissileLaunchIntervalTime;        // +0x1060 missileParams missile_launch_interval_time
+    float m_MissileLaunchIntervalTime;        // +0x1060 MissileParams missile_launch_interval_time
     float m_MissileLaunchIntervalVariance;    // +0x1064 missile_launch_interval_variance_percent
     float m_MissileLaunchConeAngle;           // +0x1068 missile_launch_cone_angle
     float m_MissileLaunchRange;               // +0x106C missile_launch_range
     float m_MissileLaunchAllowOutOfRange;     // +0x1070 missile_launch_allow_out_of_range, the bool as a float
-    float m_MineLaunchInterval;               // +0x1074 mineParams mine_launch_interval
+    float m_MineLaunchInterval;               // +0x1074 MineParams mine_launch_interval
     float m_MineLaunchConeAngle;              // +0x1078 mine_launch_cone_angle
     // The original has a float here (+0x107C) that the constructor zeroes; nothing reads it.
-    float m_GunFireAccuracyConeAngle;         // +0x1080 gunParams gun_fire_accuracy_cone_angle
+    float m_GunFireAccuracyConeAngle;         // +0x1080 GunParams gun_fire_accuracy_cone_angle
     float m_GunRange;                         // +0x1084 longest plain-gun range * jittered gun_range_threshold
     int m_FireAllGuns;                       // +0x1088 fire_style MULTIPLE -> 1, SINGLE -> 0
     // The original has a float here (+0x108C) that the constructor sets to pi/32; nothing reads it.
@@ -739,39 +669,39 @@ public:
     void UpdateCmDroppers(float dt) { m_CmDroppers.Update(dt); }
     void SetEnabled(unsigned char value) { m_Enabled = value; }
 
-    // `[this+8] ? -8 : 0` -- the current target, or null.
+    // The current target, or null.
     IObjRW* CurrentTarget() const;
 
-    // Re-rolls Slot's burstTime / noBurstTime / fireInterval from the
-    // tunables for its munitionKind (cruise disruptors take missileParams.AntiCruiseMissileIntervalTime), then
-    // Phase = fireInterval * rand - fireInterval.
+    // Re-rolls slot's BurstTime / NoBurstTime / FireInterval from the tunables for its
+    // MunitionKind (cruise disruptors take MissileParams.AntiCruiseMissileIntervalTime), then
+    // Phase = FireInterval * rand - FireInterval.
     void RandomizeSlotTiming(GunGroupSlot* slot);
 
     // Copies
-    // up to MaxCount ids (stopping at SUBOBJ_ID_NONE) into Slots, then classifies each slot
-    // (munitionKind, bAutoTurret, seekerMunition) and switches inactive ones on for a
+    // up to maxCount ids (stopping at SUBOBJ_ID_NONE) into slots, then classifies each slot
+    // (MunitionKind, AutoTurret, SeekerMunition) and switches inactive ones on for a
     // non-player ship. Returns the count.
     int PopulateSlots(unsigned short const* sourceIDs, int maxCount, GunGroupSlot* slots, bool mineDroppers);
 
-    // Fills Guns
+    // Fills m_Guns
     // and m_MineDroppers from the own ship's equipment; false only without an own ship.
     bool ResolveHardpoints();
 
     // The
-    // own ship's first shield (find_equipment(&Id, 1, EQUIP_TYPE_SHIELD)) is switched on or off
-    // (IObjAffect slot_4c(&Id, Mode != 0, -1)). False only without an own ship.
+    // own ship's first shield (FindEquipment(&id, 1, EQUIP_TYPE_SHIELD)) is switched on or off
+    // (IObjAffect::ToggleItem(&id, mode != 0, -1)). False only without an own ship.
     bool SetShieldActive(int mode);
 
     // Watches
-    // NewTarget, tells the own ship (set_target) and, for a non-player ship, points every gun
-    // at it (slot_44). False for a null NewTarget.
+    // newTarget, tells the own ship (SetTarget) and, for a non-player ship, points every gun
+    // at it (SetGunTarget). False for a null newTarget.
     bool Retarget(IObjRW* newTarget);
 
     // Every gun's
-    // target cleared (slot_44 with null).
+    // target cleared (SetGunTarget with null).
     void ClearGunTargets();
 
-    // FUN_062e9c50. Once per m_ScanPeriod each
+    // Once per m_ScanPeriod each
     // auto-turret is pointed at the nearest pointable hostile in 1.2 * m_GunRange; then
     // Targeting.SetAttackState(0 if a hostile was seen, else 2) unless the own type is in 0x7f0000.
     void ScanAutoTurretTargets(float dt);
@@ -786,51 +716,51 @@ public:
     bool FireAutoTurrets();
 
     // A cached
-    // (per target id and hardpoint) answer to "is a ship between this launcher and Target";
+    // (per target id and hardpoint) answer to "is a ship between this launcher and target";
     // a stale record is recomputed through PhySys::FindRayCollisions.
     bool IsLineOfFireBlocked(IObjRW* target, unsigned short hardpointID);
 
-    // 1 = can fire; 5 = out of RangeThreshold; 7 = line of
+    // 1 = can fire; 5 = out of rangeThreshold; 7 = line of
     // fire blocked; 2 / 0 / 4 / 3 from the launcher's EquipStatus; 2 without target or ship.
     int CanFireLauncherAtTarget(unsigned short hardpointID, IObjRW* target, float rangeThreshold);
 
-    // The lead position on Target (UseDirectAim: the own
-    // ship's lead-fire position for SubtargetId or for the ship), scattered inside a random
-    // cone of SpreadAngle shaped by gun_fire_accuracy_power(_npc). UnusedSubobjSlot is pushed
+    // The lead position on target (useDirectAim: the own
+    // ship's lead-fire position for subtargetID or for the ship), scattered inside a random
+    // cone of spreadAngle shaped by gun_fire_accuracy_power(_npc). unusedSubobjSlot is passed
     // by both callers and never read.
     void ComputeLeadFirePosition(Vector* outPos, IObjRW* target, unsigned short unusedSubobjSlot,
                                  unsigned char useDirectAim, float spreadAngle, unsigned short subtargetID);
 
-    // FUN_062eac70 (its argument is unread). Fires every plain, non-turret gun in its fire tick (or overridden) at the target's
+    // Fires every plain, non-turret gun in its fire tick (or overridden) at the target's
     // refreshed aim point; returns the last CanFireLauncherAtTarget result (8 when
     // Targeting.m_SelectionPriority bit 0 is clear, 0 without ship or target).
     int UpdateGunFireState();
 
-    // FUN_062eb070 (argument unread). Launches seekers, HpType-0xa munitions and cruise disruptors under their gates.
+    // Launches seekers, HP_TYPE_TORPEDO munitions and cruise disruptors under their gates.
     int UpdateMissileFireState();
 
-    // FUN_062eb390 (argument unread). Drops mines while the ship moves faster than 20 and either the drop-mines damage
+    // Drops mines while the ship moves faster than 20 and either the drop-mines damage
     // reaction is on or a hostile follows inside the mine cone and range.
     unsigned UpdateMineDropState();
 
-    // FUN_062eb550. Fires every mine
-    // dropper once (IObjAffect slot_34(Id, 1, null, -1)).
+    // Fires every mine
+    // dropper once (IObjAffect::FireWeapons(id, 1, null, -1)).
     void DropAllMines();
 
     // Average and longest
     // EQUIP_VAL_RANGE over the plain guns; false when there is none.
     bool ComputeGunRangeStats(float* outAverage, float* outMax);
 
-    // FUN_062eb6c0. Copies the
+    // Copies the
     // tunables from the owner's Personality -- or, for a non-player ship following a formation
     // leader that has a behaviour manager, from the leader's -- and re-rolls every slot.
     bool RefreshFromPersonality();
 
-    // True when some gun is a plain, seeker or HpType-0xa launcher
+    // True when some gun is a plain, seeker or HP_TYPE_TORPEDO launcher
     // that is neither destroyed nor disabled.
     bool HasReadyWeaponSlot();
 
-    // FUN_062eb670 (two arguments unread). Retarget(Target), then the gun, missile and mine passes.
+    // Retarget(target), then the gun, missile and mine passes.
     bool RunFireControlTick(IObjRW* target);
 
     // The gun groups' constructor, run by SystemManager's ctor.
@@ -851,111 +781,102 @@ static_assert(offsetof(SystemManagerGunGroupManager, m_Guns) == 0x30, "GunGroups
 #include "RepairManager.h"
 
 // ---------------------------------------------------------------------------
-// SystemManager+0x1364, the 0xC8-byte formation / follow-leader record (its ctor is
-// FUN_062ebbc0). Every function on it is reached with ECX = Sys + 0x1364; definitions in
+// SystemManager::FormationLeaders, the formation / follow-leader record. Definitions in
 // SystemManagerFormationLeader.cpp unless noted.
 //
-// Its destructor is FUN_062d27d0 (reached from the SystemManager ctor's EH unwind;
-// IBehaviorManager's dtor inlines it): the BaseWatcher at +0x14, then the one at +0x0C --
-// the members' reverse declaration order.
+// Its destructor releases m_FollowLeaderWatcher, then m_FormationLeaderWatcher -- the
+// members' reverse declaration order.
 // ---------------------------------------------------------------------------
 
 // ============================================================================
-// The formation-follower envelope, filled by FUN_062ebf50 (RET 4):
-//   `bool __thiscall FUN_062ebf50(This, Envelope* Out)`
-// Out is the one stack argument. Callers .text:062c4839, 062d9d5e, 062fe2eb.
-// `This` is the SystemManager+0x1364 block (FormationLeaderState): +0x08 is the owning
-// SystemManager, +0x1C..+0x9C its 32-entry IObjRW* follower array, +0x9C/+0xA0 the two angle
-// thresholds (0.1f / 0.2f).
+// The formation-follower envelope FormationLeaderState::ComputeFormationFollowerEnvelope
+// fills.
 //
-// The out-struct's fields:
-//   +0x00 Speed            -- get_speed(...) directly on the fallback path
-//   +0x04 Throttle         -- get_projected_throttle(Speed, Type) (slot 0xD4)
-//   +0x08 angularSpeed     -- folded from get_angular_speed_XY (slot 0xF0)
-//   +0x0C angularThrottle  -- get_projected_axis_throttle_XY(...) (slot 0xF8)
-//   +0x10 cruiseAllowed   -- one byte. Retail sets it to 1 up front, and on the
-//                             non-cruise path rewrites it to
-//                             `MaxProjection < 20.0f && MinAlignCos > 0.99`; its
-//                             only reader, GotoBehavior::Update, drops cruise on 0.
-// Callers zero only the first four dwords before the call and let the callee
-// write the byte; GotoBehavior::Update reads +0x04/+0x08/+0x10, FUN_062c47f0
-// reads +0x00/+0x08, SplineMoveIdea::Update (LAB_062d9d00) reads +0x04 twice.
+// The fields:
+//   Speed            -- GetSpeed(...) directly on the fallback path
+//   Throttle         -- GetProjectedThrottle(Speed, Type)
+//   AngularSpeed     -- folded from GetAngularSpeedXY
+//   AngularThrottle  -- GetProjectedAxisThrottleXY(...)
+//   CruiseAllowed    -- set to 1 up front, and on the non-cruise path rewritten to
+//                       `MaxProjection < 20.0f && MinAlignCos > 0.99`; its only reader,
+//                       CGotoBehavior::ApplyFormationEnvelope, drops cruise on 0.
+// Callers zero only the four floats before the call and let the callee write the byte;
+// CGotoBehavior::ApplyFormationEnvelope reads Throttle / AngularSpeed / CruiseAllowed,
+// CDockBehavior's per-tick speed caps read Speed / AngularSpeed, CSplineMoveIdea::Update
+// reads Throttle twice.
 // ============================================================================
-// Retail size 0x14.
 struct FormationFollowerEnvelope
 {
     float Speed;
     float Throttle;
     float AngularSpeed;
     float AngularThrottle;
-    unsigned char CruiseAllowed; // +0x10  FUN_062ebf50 writes it, GotoBehavior::Update reads it
+    unsigned char CruiseAllowed; // ComputeFormationFollowerEnvelope writes it, CGotoBehavior reads it
 };
 
-// The 0x10-byte block FUN_062ec610 (GetDirectiveOrder) copies out of the AI-directive record:
-// record +0xa8 -> +0x00, +0xac -> +0x04, +0xbd -> +0x08, +0xc2 -> +0x09, +0xb8 -> +0x0c.
-// Retail size 0x10.
+// The order block FormationLeaderState::GetDirectiveOrder copies out of m_OrderObjectID,
+// m_OrderSecondObjectID, m_OrderPending, m_OrderCommitDirectly and m_OrderLaneParam.
 struct FollowerDirectiveOrder
 {
-    unsigned int DockObjectID;      // record +0xa8; dock candidate id, -> DirectiveDockOp::DockObjectId
-    unsigned int SecondaryObjectID;      // record +0xac; second object id, -> DirectiveDockOp::NextRingId
-    unsigned char OrderPending;     // record +0xbd
-    unsigned char MidLane;     // record +0xc2; 1 = commit without the range test; go_tradelane's bool
-    float MaxRange;             // record +0xb8; go_tradelane's 4th argument (CShip::go_tradelane float)
+    unsigned int DockObjectID;      // dock candidate id, -> CDirectiveDockOp::DockObjectID
+    unsigned int SecondaryObjectID;      // second object id, -> CDirectiveDockOp::NextRingID
+    unsigned char OrderPending;
+    unsigned char MidLane;     // 1 = commit without the range test; GoTradelane's bool
+    float MaxRange;             // GoTradelane's 4th argument
 };
 
 struct FormationLeaderState
 {
 private:
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // +0x00: += Dt every Update while bForceAttackFormation; zeroed once the unrounded sum
-    // exceeds formationParams.ForceAttackFormationActiveTime + ...UnactiveTime. Gate A
-    // compares it with the active time.
+    // += dt every Update while m_ForceAttackFormation; zeroed once the unrounded sum
+    // exceeds FormationParams.ForceAttackFormationActiveTime + ...UnactiveTime.
+    // FollowerDirectiveGateA compares it with the active time.
     float m_ForceAttackCycleTimer;
-    // +0x04: += Dt every Update while m_BreakingFormation, else 0. Gates A / B compare it
-    // with formationParams.FormationExitMaxTime.
+    // += dt every Update while m_BreakingFormation, else 0. FollowerDirectiveGateA and
+    // IsWithinFormationExitTime compare it with FormationParams.FormationExitMaxTime.
     float m_BreakFormationTimer;
-    // +0x08: the owning SystemManager (set by SystemManager::Init).
+    // The owning SystemManager (set by SystemManager::Init).
     SystemManager* m_Owner;
-    BaseWatcher m_FormationLeaderWatcher;   // +0x0C SetFormationLeader
-    BaseWatcher m_FollowLeaderWatcher;      // +0x14 SetFollowLeader
-    // +0x1C: get_formation_followers' 32-entry out-array (IsIDAmongOwnerFormationFollowers,
+    BaseWatcher m_FormationLeaderWatcher;   // SetFormationLeader
+    BaseWatcher m_FollowLeaderWatcher;      // SetFollowLeader
+    // GetFormationFollowers' 32-entry out-array (IsIDAmongOwnerFormationFollowers,
     // ComputeFormationFollowerEnvelope).
     IObjRW* m_FollowerScratch[0x20];
-    // +0x9C / +0xA0: the two alignment-angle thresholds (radians) of
+    // The two alignment-angle thresholds (radians) of
     // ComputeFormationFollowerEnvelope; ctor 0.1f / 0.2f.
     float m_FormationNarrowAngle;
     float m_FormationWideAngle;
-    // The original has a float here (+0xA4) that the constructor sets to 200.0f; nothing reads it.
-    // +0xA8..+0xB8, +0xBD, +0xC2: the order SetDirectiveOrder stores and GetDirectiveOrder
-    // copies out (BaseFollowerBehavior::Slot7's FollowerDirectiveOrder).
-    unsigned m_OrderObjectID;               // +0xA8 the dock candidate's id
-    unsigned m_OrderSecondObjectID;         // +0xAC a second object's id
-    unsigned m_LeaderExitGateID;            // +0xB0 the gate the formation leader left the system by (0 = none);
-                                          // m_LeaderExitGateIDValid marks it
-    unsigned m_LeaderDockTargetID;          // +0xB4 the formation leader's dock target (dock request to a station /
-                                          // docking ring)
-    unsigned m_OrderLaneParam;              // +0xB8 float bits, go_tradelane's 4th argument
-    // The original has a byte here (+0xBC) that SetFormationLeader and SetFollowLeader clear; nothing reads it.
-    unsigned char m_OrderPending;          // +0xBD; Update clears it once the leader leaves the lane
+    // The original has a float here that the constructor sets to 200.0f; nothing reads it.
+    // m_OrderObjectID, m_OrderSecondObjectID, m_OrderLaneParam, m_OrderPending and
+    // m_OrderCommitDirectly: the order SetDirectiveOrder stores and GetDirectiveOrder copies
+    // out (the FollowerDirectiveOrder of CBaseFollowerBehavior::OnUpdate).
+    unsigned m_OrderObjectID;               // the dock candidate's id
+    unsigned m_OrderSecondObjectID;         // a second object's id
+    // The gate the formation leader left the system by (0 = none); m_LeaderExitGateIDValid
+    // marks it.
+    unsigned m_LeaderExitGateID;
+    // The formation leader's dock target (dock request to a station / docking ring).
+    unsigned m_LeaderDockTargetID;
+    unsigned m_OrderLaneParam;              // float bits, GoTradelane's 4th argument
+    // The original has a byte here that SetFormationLeader and SetFollowLeader clear; nothing reads it.
+    unsigned char m_OrderPending;          // Update clears it once the leader leaves the lane
     unsigned char m_LeaderExitGateIDValid;
     unsigned char m_LeaderDockTargetIDValid;
-    unsigned char m_BreakingFormation;     // +0xC0 drives m_BreakFormationTimer
-    unsigned char m_LeaderIdleFormation;   // +0xC1 SyncFormationLeader: the leader's directive is {1, 0}
+    unsigned char m_BreakingFormation;     // drives m_BreakFormationTimer
+    unsigned char m_LeaderIdleFormation;   // SyncFormationLeader: the leader's directive is {1, 0}
     unsigned char m_OrderCommitDirectly;
-    unsigned char m_ForceAttackFormation;  // +0xC3 SetForceAttackFormation; jobParams.bForceAttackFormation copies
-    unsigned char m_BreakApartNotified;    // +0xC4 Update's one-shot leader notification latch
-    unsigned char m_LeaderSuppressed;      // +0xC5 SuppressCurrentLeader; hides both leaders
-    unsigned char m_ReleaseRequested;      // +0xC6 RequestRelease
+    unsigned char m_ForceAttackFormation;  // SetForceAttackFormation; JobParams.ForceAttackFormation copies
+    unsigned char m_BreakApartNotified;    // Update's one-shot leader notification latch
+    unsigned char m_LeaderSuppressed;      // SuppressCurrentLeader; hides both leaders
+    unsigned char m_ReleaseRequested;      // RequestRelease
 
 public:
-    // FUN_062ebbc0.
     FormationLeaderState();
     ~FormationLeaderState();
 
     // Called from SystemManager::Update.
     void Update(float dt);
 
-    // FUN_062ec870 / FUN_062ec970 / FUN_062ec6b0.
     void SetFormationLeader(IObjRW* target);
     void SetFollowLeader(IObjRW* target);
     void SyncFormationLeader();
@@ -965,62 +886,63 @@ public:
     // the formation leader (Watchable - 8 = the IObjRW; 0 stays null).
     IObjRW* GetCurrentLeader() const;
 
-    // FUN_062ec6a0 (caller IBehaviorManager::Slot00): sets the +0xC5 gate GetCurrentLeader
-    // tests; SetFormationLeader / SetFollowLeader clear it again.
+    // Called from IBehaviorManager::OnEvent: sets the m_LeaderSuppressed gate
+    // GetCurrentLeader tests; SetFormationLeader / SetFollowLeader clear it again.
     void SuppressCurrentLeader();
 
-    // Is WantedId among the owning ship's formation followers
-    // (fetched into this block's 32-entry scratch array at +0x1C).
+    // Is wantedID among the owning ship's formation followers
+    // (fetched into m_FollowerScratch).
     bool IsIDAmongOwnerFormationFollowers(unsigned wantedID);
 
-    // +0xB4 = Value, +0xBF = Flag (stored as given).
+    // m_LeaderDockTargetID = value, m_LeaderDockTargetIDValid = flag (stored as given).
     void SetLeaderDockTargetID(unsigned int value, unsigned char flag);
 
-    // FUN_062ec5b0: when +0xBF is set, *Out = +0xB4; returns +0xBF.
+    // When m_LeaderDockTargetIDValid is set, *out = m_LeaderDockTargetID; returns
+    // m_LeaderDockTargetIDValid.
     unsigned char TryGetLeaderDockTargetID(unsigned int* out) const;
 
-    // +0xBD = orderPending, +0xA8 = orderObjectID, +0xAC = orderSecondObjectID,
-    // +0xC2 = orderCommitDirectly, +0xB8 = orderLaneParam -- the order block GetDirectiveOrder copies out.
+    // Stores the five arguments into the matching m_Order* members -- the order block
+    // GetDirectiveOrder copies out.
     void SetDirectiveOrder(unsigned char orderPending, unsigned int orderObjectID, unsigned int orderSecondObjectID, unsigned char orderCommitDirectly,
                            unsigned int orderLaneParam);
 
-    // FUN_062ec610: copies +0xA8 / +0xAC / +0xBD / +0xC2 / +0xB8 to
-    // Out +0x00 / +0x04 / +0x08 / +0x09 / +0x0C (a 0x10-byte block).
+    // Copies m_OrderObjectID / m_OrderSecondObjectID / m_OrderPending /
+    // m_OrderCommitDirectly / m_OrderLaneParam into *out.
     void GetDirectiveOrder(FollowerDirectiveOrder* out) const;
 
-    // FUN_062ec650: +0xB0 = Value, +0xBE = (Value != 0).
+    // m_LeaderExitGateID = value, m_LeaderExitGateIDValid = (value != 0).
     void SetLeaderExitGateID(unsigned int value);
 
-    // FUN_062ec680: when +0xBE is set, *Out = +0xB0; returns +0xBE.
+    // When m_LeaderExitGateIDValid is set, *out = m_LeaderExitGateID; returns
+    // m_LeaderExitGateIDValid.
     bool TryGetLeaderExitGateID(unsigned int* out) const;
 
-    // Null while +0xC5 is set, else the formation leader.
+    // Null while m_LeaderSuppressed is set, else the formation leader.
     IObjRW* GetFormationLeader() const;
 
-    // Null while +0xC5 is set, else the follow leader.
+    // Null while m_LeaderSuppressed is set, else the follow leader.
     IObjRW* GetFollowLeader() const;
 
-    // FUN_062ecb20 / FUN_062ecc00. Retail meaning unknown; the predicates are written out at
-    // the definitions.
+    // Their purpose in the original is not known; the predicates are written out at the
+    // definitions.
     bool FollowerDirectiveGateA() const;
     bool IsWithinFormationExitTime() const;
 
-    // +0xC3 = Value.
+    // m_ForceAttackFormation = value.
     void SetForceAttackFormation(unsigned char value);
 
-    // FUN_062ecc60 / FUN_062ecce0: the owning ship's formation leader, when there is one, gets
-    // QueueNotification(Leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0) and then (Leader,
-    // FORMATION_NOTIFY_SET_ATTACK, Delay) when Delay > 0 / only (Leader,
+    // The owning ship's formation leader, when there is one, gets
+    // QueueNotification(leader, FORMATION_NOTIFY_CLEAR_ATTACK, 0) and then (leader,
+    // FORMATION_NOTIFY_SET_ATTACK, delay) when delay > 0 / only (leader,
     // FORMATION_NOTIFY_SET_ATTACK, 0) from the owning IBehaviorManager.
     void NotifyLeaderBreakApart(float delay);
     void NotifyLeaderRegroup();
 
-    // +0xC6 = 1, then the owning ship's IObjAffect slot 0x60
-    // (1, &ExternalIface id, -1).
+    // m_ReleaseRequested = 1, then the owning ship's IObjAffect::RequestCancel(1, &own id, -1).
     int RequestRelease();
 
     // Folds every formation follower of the owning ship into
-    // one speed / throttle / angular envelope; false (leaving *Out as written so far) when the
+    // one speed / throttle / angular envelope; false (leaving *out as written so far) when the
     // owner has no watched object or no followers.
     bool ComputeFormationFollowerEnvelope(FormationFollowerEnvelope* out);
 
@@ -1035,99 +957,93 @@ public:
     bool IsLeaderSuppressed() const { return m_LeaderSuppressed != 0; }
 
 private:
-    // Zeroes the per-leader bytes +0xBD..+0xC4 (SetFormationLeader / SetFollowLeader).
+    // Zeroes the per-leader bytes m_OrderPending .. m_BreakApartNotified (SetFormationLeader /
+    // SetFollowLeader).
     void ClearLeaderStateBytes();
 };
 
 // ---------------------------------------------------------------------------
-// SystemManager itself.
+// SystemManager itself: the per-ship AI system block. IBehaviorManager's constructor
+// allocates it, keeps it as m_Sys and calls SystemManager::Init right after the constructor.
+// The original has no out-of-line destructor (see ~SystemManager in SystemManager.cpp).
 // ---------------------------------------------------------------------------
-// Retail size 0x195c.
 class SystemManager
 {
 public:
     SystemManager();
     ~SystemManager();
 
-    // The owner ship: the object of the watcher at +0x08 (`[Sys+8] ? [Sys+8] - 8 : 0`), or null.
-    // Retail re-reads the watcher at every use (e.g. 062ea0f4), so nothing is cached.
+    // The owner ship: the object of Watcher, or null. The original re-reads the watcher at
+    // every use, so nothing is cached.
     IObjRW* OwnerObject() const { return WatchedObject(Watcher); }
 
-    int OwnerObjectID;                                 // +0x00 the owner's get_id, cached by SystemManager::Init
-    // +0x04: back-pointer to the owning IBehaviorManager; zeroed by the ctor, set by
-    // SystemManager::Init (FUN_062e6490).
+    int OwnerObjectID;                                 // the owner's GetID, cached by SystemManager::Init
+    // Back-pointer to the owning IBehaviorManager; zeroed by the constructor, set by
+    // SystemManager::Init.
     IBehaviorManager* Owner;
     BaseWatcher Watcher;
-    // +0x10: the object database the owner is connected to, written only by
-    // SystemManager::SetSharedListHead (FUN_062e68e0). TargetManager::GetScanResponse calls its
-    // FindByID.
+    // The object database the owner is connected to, written only by
+    // SystemManager::SetSharedListHead. CTargetManager::GetScanResponse calls its FindByID.
     IObjDB* ObjectDB;
-    // +0x14: set when RepairManager::RefreshFromPersonality / RefreshWeaponFireControlConfig took
-    // the formation leader's parameters; SystemManager::Update clears it (and re-reads the own
-    // personality) once no live leader is left.
+    // Set when CRepairManager::RefreshFromPersonality /
+    // SystemManagerGunGroupManager::RefreshFromPersonality took the formation leader's
+    // parameters; SystemManager::Update clears it (and re-reads the own personality) once no
+    // live leader is left.
     unsigned char LeaderParamsBorrowed;
-    // +0x18: the embedded ThrustManager. `Thrust.Owner != nullptr` is retail's "has this
+    // The embedded ThrustManager. `Thrust.Owner != nullptr` is retail's "has this
     // ThrustManager been initialised yet" test.
     ThrustManager Thrust;
 
     SystemManagerTimerTable Timers;
     SystemManagerGunGroupManager GunGroups;
-    FormationLeaderState FormationLeaders;            // +0x1364 (ctor FUN_062ebbc0)
-    CTargetManager Targeting;                           // +0x142C (FUN_062ed570, IObjInspectImpl.h)
-    // +0x1498..+0x14A7: the loot tractor record LootBehavior hands to FUN_062ecd90 /
-    // FUN_062ece40 as Sys+0x1498. tractorOwner is a SystemManager back-pointer written only by
-    // SystemManager::Init; tractorTargetWatcher (zeroed by the ctor, cleared first by the owning
-    // IBehaviorManager's dtor) watches the object being tractored; TractorEquipId is
-    // SUBOBJ_ID_NONE from the ctor and filled by SystemManager::Init through
-    // find_equipment(&Id, 1, 0x100000).
-    SystemManager* TractorOwner;                       // +0x1498 not written by the ctor
+    FormationLeaderState FormationLeaders;
+    CTargetManager Targeting;
+    // The loot tractor record the loot behavior works on. TractorOwner is a SystemManager
+    // back-pointer written only by SystemManager::Init; TractorTargetWatcher (zeroed by the
+    // constructor, cleared first by the owning IBehaviorManager's destructor) watches the
+    // object being tractored; TractorEquipID is SUBOBJ_ID_NONE from the constructor and filled
+    // by SystemManager::Init through FindEquipment(&TractorEquipID, 1, EQUIP_TYPE_TRACTOR).
+    SystemManager* TractorOwner;                       // not written by the constructor
     BaseWatcher TractorTargetWatcher;
     unsigned short TractorEquipID;
 
-    // +0x14A8..+0x14FB: RepairManager (see above); its m_CheckTimer is SystemManager+0x14F8.
+    // The CRepairManager (see above).
     CRepairManager Repair;
 
-    // +0x14FC..+0x1583: the own ship's AITarget record, every intercept-clearance helper's
-    // Elem. SystemManager::Init and the tick store the owner's object into attitudeRefIface
-    // and Iface and clear the guards; the ctor zeroes only the guards and the two pointers.
+    // The own ship's AITarget record, every intercept-clearance helper's Elem.
+    // SystemManager::Init and the tick store the owner's object into AttitudeRefIface and
+    // Iface and clear the guards; the constructor zeroes only the guards and the two pointers.
     AITarget SelfTarget;
 
     pub::AI::Personality PersonalityData;
 
-    // Stores NewHead into Self->m_ObjectDB and Timers::m_ObjectDB; its tail jump into
-    // a TargetManager member lands on an ICF-folded `RET 4` and writes nothing. If
-    // Timers::Owner names a live SystemManager whose Watcher has a target and NewHead is
-    // non-null, also empties the cached AI target list (m_Built = 0, End = Begin).
+    // Stores newHead into ObjectDB and Timers' m_ObjectDB. If Timers' m_Owner names a live
+    // SystemManager whose Watcher has a target and newHead is non-null, also empties the
+    // cached AI target list (m_Built = 0, End = Begin).
     void SetSharedListHead(IObjDB* newHead);
 
-    // Clears either of formationLeaders' two BaseWatchers
-    // (SystemManager+0x1370 / +0x1378) if its watched target's id matches TargetId.
+    // Clears either of FormationLeaders' two BaseWatchers if its watched target's id matches
+    // targetID.
     void ClearFormationLeaderWatcherIfTarget(int targetID);
 
-    // FUN_062e6950. The "personality changed" notification
-    // IBehaviorManager::set_personality fires: refresh the weapon fire-control
-    // config, rebuild the timer thresholds above, refresh the RepairManager's
-    // thresholds (RepairManager::RefreshFromPersonality), then mirror one status byte off the formation-leader
-    // state's watched object.
+    // The "personality changed" notification IBehaviorManager::SetPersonality fires: refresh
+    // the gun groups' tunables, rebuild the timer thresholds, refresh the RepairManager's
+    // thresholds (CRepairManager::RefreshFromPersonality), then copy
+    // JobParams.ForceAttackFormation into FormationLeaders.
     void NotifyPersonalityChanged();
 
-    // FUN_062e6490, thiscall on the SystemManager, called once from IBehaviorManager's ctor
-    // right after SystemManager::SystemManager. Binds Watcher to Object, stores Manager in
-    // Owner, caches the object's id in ownerObjectID, arms the timer table and -- only when Watcher
-    // then holds a live object -- initialises the ThrustManager, the gun groups, the
-    // formation-leader state, the +0x1498 tractor record (owner + the first equipment id of type mask
-    // 0x100000) and the RepairManager, and binds the
-    // hardpoint-id watcher at +0x1344. TargetManager::Attach runs unconditionally. Returns
-    // true (the caller ignores it).
+    // Called once from IBehaviorManager's constructor right after
+    // SystemManager::SystemManager. Binds Watcher to object, stores manager in Owner, caches
+    // the object's id in OwnerObjectID, arms the timer table and -- only when Watcher then
+    // holds a live object -- initialises the ThrustManager, the gun groups, the
+    // formation-leader state, the tractor record (owner + the first equipment id of
+    // EQUIP_TYPE_TRACTOR) and the RepairManager, and binds the countermeasure droppers.
+    // CTargetManager::Attach runs unconditionally. Returns true (the caller ignores it).
     bool Init(IObjRW* object, IBehaviorManager* manager);
 
-    // FUN_062e66c0, thiscall on the SystemManager: its per-tick update, called from
-    // IBehaviorManager::UpdateBehaviorTick.
+    // The per-tick update, called from IBehaviorManager::UpdateBehaviorTick.
     void Update(float dt);
 };
 
 // SystemManager-scoped free functions (SystemManager.cpp).
-
-// FUN_062e92d0 / FUN_062e92e0 are ThrustManager::SetSteeringFallbackFlag /
-// CheckSteeringGate (declared on the struct above).
 

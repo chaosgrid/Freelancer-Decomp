@@ -15,16 +15,14 @@ namespace pub { namespace AI {
 // Personality — AI personality configuration
 // ============================================================================
 
-// Personality — Common.dll.c 0x7AA30. Exactly these 16 sub-structs back to back, no gaps
-// and no top-level scalars: operator= (0x488B0) flat-copies 0xF6 dwords = 0x3D8 bytes.
-// Several sub-structs are inlined into the outer ctor; their offsets were matched against
-// their standalone ctors. A class in retail (mangled `V`); its nested *Struct members are
-// structs. No copy ctor is exported (implicit bitwise copy); operator= is.
+// The sixteen use structs back to back, with no scalars of its own; operator= copies the
+// whole record. No copy constructor is exported (the implicit bitwise copy serves);
+// operator= is.
 class COMMON_API Personality
 {
 public:
-    // Nested in retail: get_toughness_ratio takes `W4TOUGHNESS_TYPE@123@`. Named after the
-    // EASIEST..HARDEST tokens Content's [JobBlock] loader maps to 0..4.
+    // The toughness tiers, named after the EASIEST..HARDEST tokens Content's [JobBlock] loader
+    // maps to 0..4.
     enum ToughnessType  // retail: TOUGHNESS_TYPE
     {
         TOUGHNESS_EASIEST = 0,
@@ -35,13 +33,11 @@ public:
     };
 
     // Field names of the *UseStruct / *ReactionStruct members are the [<Name>Block] keys
-    // Content's pilot-personality loaders (FUN_06f3a2d0 .. FUN_06f3bb00) store at each
-    // offset; the second column is the ctor default. Angles are radians (the loader
+    // Content's pilot-personality loaders store into them. Angles are radians (the loader
     // multiplies INI degrees by GDegToRad) unless noted. "*Weight<Dir>" fields are the
     // per-name weights of one "<key>, <NAME>, <weight>" key.
 
-    // EvadeDodgeUseStruct — Common.dll.c 0x7A5B0; [EvadeDodgeBlock] (Content 06f3a2d0)
-    // Retail size 0x58.
+    // The [EvadeDodgeBlock] settings.
     struct COMMON_API EvadeDodgeUseStruct
     {
         float   EvadeActivateRange;
@@ -49,7 +45,7 @@ public:
         float   EvadeDodgeStyleWeightWaggleRandom;
         float   EvadeDodgeStyleWeightSlide;
         float   EvadeDodgeStyleWeightCorkscrew;
-        float   EvadeDodgeConeAngle;                     // +0x14  pi/4
+        float   EvadeDodgeConeAngle;                     // default pi/4
         float   EvadeDodgeConeAngleVariancePercent;
         float   EvadeDodgeWaggleAxisConeAngle;
         float   EvadeDodgeRollAngle;
@@ -62,7 +58,7 @@ public:
         float   EvadeDodgeCorkscrewTurnThrottle;
         float   EvadeDodgeCorkscrewRollThrottle;
         uint8_t EvadeDodgeCorkscrewRollFlipDirection;
-        // +0x45..+0x47 alignment padding: the ctor never writes it.
+        // Three bytes of alignment padding follow; the constructor never writes them.
         float   EvadeDodgeDirectionWeightLeft;
         float   EvadeDodgeDirectionWeightRight;
         float   EvadeDodgeDirectionWeightUp;
@@ -72,9 +68,7 @@ public:
         EvadeDodgeUseStruct& operator=(EvadeDodgeUseStruct const& other);
     };
 
-    // EvadeBreakUseStruct — Common.dll.c 0x7A620; also inlined at Personality +0x58;
-    // [EvadeBreakBlock] (Content 06f3a690)
-    // Retail size 0x3c.
+    // The [EvadeBreakBlock] settings.
     struct COMMON_API EvadeBreakUseStruct
     {
         float EvadeBreakTime;
@@ -97,9 +91,7 @@ public:
         EvadeBreakUseStruct& operator=(EvadeBreakUseStruct const& other);
     };
 
-    // BuzzHeadTowardUseStruct — Common.dll.c 0x7A670; also inlined at Personality +0x94;
-    // [BuzzHeadTowardBlock] (Content 06f3a940)
-    // Retail size 0x60.
+    // The [BuzzHeadTowardBlock] settings.
     struct COMMON_API BuzzHeadTowardUseStruct
     {
         float   BuzzMaxTimeToHeadAway;
@@ -112,13 +104,13 @@ public:
         float   BuzzHeadTowardTurnThrottle;
         float   BuzzHeadTowardRollThrottle;
         uint8_t BuzzHeadTowardRollFlipDirection;
-        // +0x25..+0x27 alignment padding
+        // Three bytes of alignment padding follow.
         float   BuzzDodgeDirectionWeightLeft;
         float   BuzzDodgeDirectionWeightRight;
         float   BuzzDodgeDirectionWeightUp;
         float   BuzzDodgeDirectionWeightDown;
         float   BuzzDodgeTurnThrottle;
-        float   BuzzDodgeConeAngle;                          // +0x3C  pi/4
+        float   BuzzDodgeConeAngle;                          // default pi/4
         float   BuzzDodgeConeAngleVariancePercent;
         float   BuzzDodgeWaggleAxisConeAngle;
         float   BuzzDodgeRollAngle;
@@ -132,9 +124,7 @@ public:
         BuzzHeadTowardUseStruct& operator=(BuzzHeadTowardUseStruct const& other);
     };
 
-    // BuzzPassByUseStruct — Common.dll.c 0x7A6E0; also inlined at Personality +0xF4;
-    // [BuzzPassByBlock] (Content 06f3ad40)
-    // Retail size 0x34.
+    // The [BuzzPassByBlock] settings.
     struct COMMON_API BuzzPassByUseStruct
     {
         float   BuzzPassByStyleWeightStraightBy;
@@ -143,12 +133,12 @@ public:
         float   BuzzDistanceToPassBy;
         float   BuzzPassByTime;
         uint8_t BuzzDropBombOnPassBy;
-        // +0x15..+0x17 alignment padding
+        // Three bytes of alignment padding follow.
         float   BuzzBreakDirectionWeightLeft;
         float   BuzzBreakDirectionWeightRight;
         float   BuzzBreakDirectionWeightUp;
         float   BuzzBreakDirectionWeightDown;
-        float   BuzzBreakDirectionConeAngle;       // +0x28  0.0    INI value as is (no GDegToRad)
+        float   BuzzBreakDirectionConeAngle;       // the INI value as is (no GDegToRad)
         float   BuzzBreakTurnThrottle;
         float   BuzzPassByRollThrottle;
 
@@ -156,17 +146,15 @@ public:
         BuzzPassByUseStruct& operator=(BuzzPassByUseStruct const& other);
     };
 
-    // TrailUseStruct — Common.dll.c 0x7A720; also inlined at Personality +0x128;
-    // [TrailBlock] (Content 06f3b030)
-    // Retail size 0x1c.
+    // The [TrailBlock] settings.
     struct COMMON_API TrailUseStruct
     {
-        float   TrailLockConeAngle;       // +0x00  pi/6
+        float   TrailLockConeAngle;       // default pi/6
         float   TrailBreakTime;
         float   TrailMinNoLockTime;
         float   TrailBreakRollThrottle;
         uint8_t TrailBreakAfterburner;
-        // +0x11..+0x13 alignment padding
+        // Three bytes of alignment padding follow.
         float   TrailMaxTurnThrottle;
         float   TrailDistance;
 
@@ -174,9 +162,7 @@ public:
         TrailUseStruct& operator=(TrailUseStruct const& other);
     };
 
-    // StrafeUseStruct — Common.dll.c 0x7A750; also inlined at Personality +0x144;
-    // [StrafeBlock] (Content 06f3b190)
-    // Retail size 0xc.
+    // The [StrafeBlock] settings.
     struct COMMON_API StrafeUseStruct
     {
         float StrafeRunAwayDistance;
@@ -187,14 +173,12 @@ public:
         StrafeUseStruct& operator=(StrafeUseStruct const& other);
     };
 
-    // EngineKillUseStruct — Common.dll.c 0x7A770; also inlined at Personality +0x150;
-    // [EngineKillBlock] (Content 06f3b240)
-    // Retail size 0x14.
+    // The [EngineKillBlock] settings.
     struct COMMON_API EngineKillUseStruct
     {
         float EngineKillSearchTime;
         float EngineKillFaceTime;
-        float EngineKillUseAfterburner;      // +0x08  0.0    TRUE/FALSE stored as 1.0f/0.0f (FILD)
+        float EngineKillUseAfterburner;      // TRUE/FALSE stored as 1.0f/0.0f
         float EngineKillAfterburnerTime;
         float EngineKillMaxTargetDistance;
 
@@ -202,9 +186,7 @@ public:
         EngineKillUseStruct& operator=(EngineKillUseStruct const& other);
     };
 
-    // RepairUseStruct — Common.dll.c 0x7A7A0; also inlined at Personality +0x164;
-    // [RepairBlock] (Content 06f3b370)
-    // Retail size 0x18.
+    // The [RepairBlock] settings.
     struct COMMON_API RepairUseStruct
     {
         float UseShieldRepairPreDelay;
@@ -218,18 +200,16 @@ public:
         RepairUseStruct& operator=(RepairUseStruct const& other);
     };
 
-    // GunUseStruct — Common.dll.c 0x7A7D0; also inlined at Personality +0x17C;
-    // [GunBlock] (Content 06f3b470)
-    // Retail size 0x40.
+    // The [GunBlock] settings.
     struct COMMON_API GunUseStruct
     {
-        // The values of fireStyle, the "fire_style" keywords.
+        // The values of GunFireStyle, the "fire_style" keywords.
         enum FireStyle
         {
             FIRE_STYLE_MULTIPLE = 0,
             FIRE_STYLE_SINGLE = 1,
         };
-        int32_t GunFireStyle;                                // +0x00  0    "fire_style": 0 MULTIPLE, 1 anything else
+        int32_t GunFireStyle;                                // "fire_style": MULTIPLE, anything else SINGLE
         float   GunFireIntervalTime;
         float   GunFireIntervalVariancePercent;
         float   GunFireBurstIntervalTime;
@@ -250,30 +230,26 @@ public:
         GunUseStruct& operator=(GunUseStruct const& other);
     };
 
-    // MineUseStruct — Common.dll.c 0x7A830; also inlined at Personality +0x1BC;
-    // [MineBlock] (Content 06f3b6c0)
-    // Retail size 0xc.
+    // The [MineBlock] settings.
     struct COMMON_API MineUseStruct
     {
         float MineLaunchInterval;
-        float MineLaunchConeAngle;   // +0x04  pi/8
+        float MineLaunchConeAngle;   // default pi/8
         float MineLaunchRange;
 
         MineUseStruct();
         MineUseStruct& operator=(MineUseStruct const& other);
     };
 
-    // MissileUseStruct — Common.dll.c 0x7A850; also inlined at Personality +0x1C8;
-    // [MissileBlock] (Content 06f3b770)
-    // Retail size 0x24.
+    // The [MissileBlock] settings.
     struct COMMON_API MissileUseStruct
     {
         float   MissileLaunchRange;
         uint8_t MissileLaunchAllowOutOfRange;
-        // +0x05..+0x07 alignment padding
+        // Three bytes of alignment padding follow.
         float   MissileLaunchIntervalTime;
         float   MissileLaunchIntervalVariancePercent;
-        float   MissileLaunchConeAngle;                 // +0x10  pi/8
+        float   MissileLaunchConeAngle;                 // default pi/8
         float   AntiCruiseMissileMinDistance;
         float   AntiCruiseMissileMaxDistance;
         float   AntiCruiseMissilePreFireDelay;
@@ -283,11 +259,10 @@ public:
         MissileUseStruct& operator=(MissileUseStruct const& other);
     };
 
-    // DamageReactionStruct — Common.dll.c 0x7A890; also inlined at Personality +0x1EC;
-    // [DamageReactionBlock] (Content 06f3b900). operator= (0x48850) copies 0x11 dwords but
-    // the retail ctor writes only the first 15, leaving +0x3C/+0x40 uninitialized; the port
-    // zero-initializes them. No loader key writes them (TODO: meaning).
-    // Retail size 0x44.
+    // The [DamageReactionBlock] settings. operator= copies all seventeen floats, but the
+    // original constructor writes only the first fifteen and leaves Field3C and Field40 unset;
+    // here they start at zero. No loader key writes them and nothing reads them; their purpose
+    // is not known.
     struct COMMON_API DamageReactionStruct
     {
         float EvadeBreakDamageTriggerPercent;
@@ -305,16 +280,14 @@ public:
         float FireMissilesDamageTriggerTime;
         float FireGunsDamageTriggerPercent;
         float FireGunsDamageTriggerTime;
-        float Field3C;   // +0x3C  not written by retail ctor; copied by operator=; no loader key, no reader
-        float Field40;   // +0x40  not written by retail ctor; copied by operator=; no loader key, no reader
+        float Field3C;
+        float Field40;
 
         DamageReactionStruct();
         DamageReactionStruct& operator=(DamageReactionStruct const& other);
     };
 
-    // MissileReactionStruct — Common.dll.c 0x7A8E0; also inlined at Personality +0x230;
-    // [MissileReactionBlock] (Content 06f3bb00)
-    // Retail size 0x10.
+    // The [MissileReactionBlock] settings.
     struct COMMON_API MissileReactionStruct
     {
         float EvadeBreakMissileReactionTime;
@@ -326,9 +299,7 @@ public:
         MissileReactionStruct& operator=(MissileReactionStruct const& other);
     };
 
-    // CountermeasureUseStruct — Common.dll.c 0x7A900; also inlined at Personality +0x240;
-    // [CountermeasureBlock] (read inline by Content at 06f3db9e / 06f3dbb9)
-    // Retail size 0x8.
+    // The [CountermeasureBlock] settings (Content reads them inline).
     struct COMMON_API CountermeasureUseStruct
     {
         float CountermeasureActiveTime;
@@ -338,9 +309,7 @@ public:
         CountermeasureUseStruct& operator=(CountermeasureUseStruct const& other);
     };
 
-    // FormationUseStruct — ctor .text:062da910; also constructed at Personality +0x248.
-    // [FormationBlock] (Content FUN_06f3bbd0).
-    // Retail size 0x58.
+    // The [FormationBlock] settings.
     struct COMMON_API FormationUseStruct
     {
         float    ForceAttackFormationActiveTime;
@@ -376,13 +345,11 @@ public:
         FormationUseStruct& operator=(FormationUseStruct const& other);
     };
 
-    // JobStruct — ctor .text:062da980; also constructed at Personality +0x2A0; operator=
-    // .text:062a8890 copies 0x4E dwords. [JobBlock] (Content FUN_06f3c190). The toughness
-    // fields hold 0..4 (EASIEST..HARDEST, unknown text -> 2).
-    // Retail size 0x138.
+    // The [JobBlock] settings. The toughness fields hold a ToughnessType (unknown text gives
+    // TOUGHNESS_EQUAL).
     struct COMMON_API JobStruct
     {
-        // The bits of lootPreference, the "loot_preference" keywords LT_COMMODITIES /
+        // The bits of LootPreferenceMask, the "loot_preference" keywords LT_COMMODITIES /
         // LT_EQUIPMENT / LT_POTIONS (LT_ALL sets all three, LT_NONE none).
         enum LootPreference
         {
@@ -393,7 +360,7 @@ public:
         };
 
         // The values of AttackPreference::ShipClass, named as the [JobBlock] class keywords
-        // (Content's table): 12 ends the record list.
+        // (Content's table): ATTACK_CLASS_END ends the record list.
         enum AttackClass
         {
             ATTACK_CLASS_FIGHTER = 0,
@@ -420,8 +387,8 @@ public:
             ATTACK_WEAPON_TORPEDO = 8,
         };
 
-        // attackSubtargetOrder entries, named as the "attack_subtarget_order" keywords; 7 ends the
-        // list.
+        // AttackSubtargetOrder entries, named as the "attack_subtarget_order" keywords;
+        // ATTACK_SUBTARGET_END ends the list.
         enum AttackSubtarget
         {
             ATTACK_SUBTARGET_GUNS = 0,
@@ -434,8 +401,8 @@ public:
             ATTACK_SUBTARGET_END = 7,
         };
 
-        // fieldTargeting, named as the "field_targeting" keywords (unknown text gives
-        // LOW_DENSITY): the highest zone density tier in which targeting still runs normally.
+        // FieldTargetingMode, named as the "field_targeting" keywords (unknown text gives
+        // FIELD_TARGETING_LOW_DENSITY): the highest zone density tier in which targeting still runs normally.
         enum FieldTargeting
         {
             FIELD_TARGETING_NEVER = 0,
@@ -443,10 +410,8 @@ public:
             FIELD_TARGETING_HIGH_DENSITY = 2,
             FIELD_TARGETING_ALWAYS = 3,
         };
-        // One "attack_preference" / "attack_order" record (Content 06f3c9d8): ship class
-        // (11 = ANYTHING; 12 terminates the list), range and weapon-type mask (1 GUNS,
-        // 2 GUIDED, 4 UNGUIDED, 8 TORPEDO). The type name is the port's.
-        // Retail size 0xc.
+        // One "attack_preference" / "attack_order" record: an AttackClass (ATTACK_CLASS_END
+        // terminates the list), a range and an AttackWeapon mask. The type name is the port's.
         struct AttackPreference
         {
             int32_t  ShipClass;
@@ -454,41 +419,43 @@ public:
             uint32_t WeaponFlags;
         };
 
-        // +0x000  0. The selector get_range_threshold_value (062a87e0) maps to a range: 1 ->
-        // 3333.33, 2 -> 1666.67, else 5000; TargetManager applies the same 5000 x 2/3 / 1/3
-        // tiers to the target proximity limit (Sys+0x1824). No [JobBlock] key writes it.
+        // The selector GetRangeThresholdValue maps to a range: 1 -> 3333.33, 2 -> 1666.67,
+        // else 5000; CTargetManager applies the same 5000 x 2/3 / 1/3 tiers to the target
+        // proximity limit. No [JobBlock] key writes it.
         int32_t  RangeThreshold;
         int32_t  SceneToughnessThreshold;
         int32_t  TargetToughnessPreference;
-        // +0x00C: TargetManager fires combat_drift_event once the owner is this far from its
+        // CTargetManager fires CombatDriftEvent once the owner is this far from its
         // attack anchor. Content recognises "combat_drift_distance" in [JobBlock] but never
         // stores it, so the ctor default always applies.
         float    CombatDriftDistance;
-        // +0x010: 12 records plus the terminator record. The ctor writes record 0 =
-        // {11, 5000.0, 0xF} and record 1's class = 12 only; the port zeroes the rest.
+        // Twelve records plus the terminator record. The original constructor writes record 0 =
+        // {ATTACK_CLASS_ANYTHING, 5000.0, all four AttackWeapon bits} and record 1's class =
+        // ATTACK_CLASS_END only; here the rest starts at zero.
         AttackPreference AttackPreferences[13];
-        // +0x0AC: "attack_subtarget_order" (0 GUNS .. 5 HULL, 6 ANYTHING), terminated by 7.
-        // The ctor writes {6, 7}; the port zeroes the rest.
+        // "attack_subtarget_order" entries (AttackSubtarget), terminated by ATTACK_SUBTARGET_END.
+        // The original constructor writes {ATTACK_SUBTARGET_ANYTHING, ATTACK_SUBTARGET_END};
+        // here the rest starts at zero.
         int32_t  AttackSubtargetOrder[8];
-        uint8_t  WaitForLeaderTarget;      // +0x0CC  never written by the ctor; the port zeroes it
+        uint8_t  WaitForLeaderTarget;      // unset by the original constructor; zero here
         float    MaximumLeaderTargetDistance;
-        int32_t  FieldTargetingMode;            // +0x0D4  FieldTargeting, ctor ALWAYS
-        int32_t  LootPreferenceMask;            // +0x0D8  0   LootPreference mask
+        int32_t  FieldTargetingMode;            // FieldTargeting, default FIELD_TARGETING_ALWAYS
+        int32_t  LootPreferenceMask;            // LootPreference bits
         int32_t  LootFleeThreshold;
-        // +0x0E0 / +0x0E4: the faction's "scan_for_cargo" archetype ids (Content NpcShip
-        // 06f33ae1); LootBehavior matches a commodity's good id against them.
+        // ScanForCargoCount / ScanForCargo: the faction's "scan_for_cargo" archetype ids; the
+        // loot behavior matches a commodity's good id against them.
         int32_t  ScanForCargoCount;
-        uint32_t ScanForCargo[16];          // +0x0E4  never written by the ctor; the port zeroes it
+        uint32_t ScanForCargo[16];          // unset by the original constructor; zero here
         int32_t  FleeSceneThreatStyle;
         float    FleeWhenHullDamagedPercent;
         uint8_t  FleeWhenLeaderFleesStyle;
         uint8_t  FleeNoWeaponsStyle;
         uint8_t  AllowPlayerTargeting;
-        // +0x130: seeded from SCAN_CHANCE_DEFAULT; Content's PatrolGuides compares it
+        // Seeded from SCAN_CHANCE_DEFAULT; Content's PatrolGuides compares it
         // against that sentinel before using it as the scan chance.
         float    ScanChance;
         uint8_t  ForceAttackFormation;
-        uint8_t  ForceAttackFormationSet;  // +0x135  0   set to 1 with the key
+        uint8_t  ForceAttackFormationSet;  // set to 1 with the key
 
         JobStruct();
         JobStruct& operator=(JobStruct const& other);
@@ -514,13 +481,11 @@ public:
     Personality();
     Personality& operator=(Personality const& other);
 
-    // Common.dll.c 0x48780 / 0x487E0; both are hardcoded switches in retail.
     float GetToughnessRatio(ToughnessType type);  // retail: get_toughness_ratio
-    // Exported as ?..@@QAEMXZ (float); no retail module calls it.
+    // Nothing calls it.
     float GetRangeThresholdValue();  // retail: get_range_threshold_value
 
-    // Export ordinal 1947, .rdata 0x063a05a8 = -1.0f: the "not set" sentinel the JobStruct
-    // ctor stores into JobStruct::ScanChance.
+    // -1.0f, the "not set" sentinel the JobStruct constructor stores into JobStruct::ScanChance.
     static float const SCAN_CHANCE_DEFAULT;
 };
 
