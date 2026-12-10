@@ -1,7 +1,7 @@
 // The shared base of the Formation and Follow behaviors: keeps the ship in station relative to
 // a watched leader.
 //
-// Holds the constructor, destructor and per-tick OnUpdate of BaseFollowerBehavior and its slot
+// Holds the constructor, destructor and per-tick OnUpdate of CBaseFollowerBehavior and its
 // overrides; the leader-relative steering itself is left to the subclasses'
 // UpdateFollowerSteering. The class is declared in BaseFollowerBehavior.h.
 //
@@ -10,27 +10,23 @@
 #include "BaseFollowerBehavior.h"
 #include "GotoBehavior.h"
 #include "Common/AISteer.h"
-#include "Common/SystemManager.h" // SystemManager -- BaseFollowerBehavior::m_SysMgr's real type
+#include "Common/SystemManager.h"
 #include "Common/CmnMisc.h" // SinglePlayer() -- OnUpdate's multiplayer group test
 #include "Common/Object.h"
-#include "Common/Csys.h"  // Matrix, Transform
-#include "Common/IObjInspectImpl.h" // IObjInspect / IObjRW / ObjInspectOf / ObjRwFromWatchable
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 #include "X86Math/X86Math.h"
-#include "Common/PathfindManager.h" // PathfindManager
-#include "DockBehavior.h" // DockBehavior::SetDestPointOffset (FUN_062c50c0)
+#include "Common/PathfindManager.h"
+#include "DockBehavior.h"
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// ============================================================================
-// BaseFollowerBehavior
-// ============================================================================
-
-// FUN_062cb2b0. FUN_062d2020(TypeId) is Behavior's ctor; the five Ideas are constructed in
-// declaration order. Retail leaves +0x288, +0x290..+0x29b and +0x29c unwritten; the port
-// zeroes them.
+// The five ideas are constructed in declaration order. The original leaves m_FollowOffset
+// unwritten; here it starts at zero.
+// Retail: 0x062cb2b0
 CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_LeadWatcher()
@@ -52,55 +48,38 @@ CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
 {
 }
 
-// FUN_062cb3b0: only the members' own BaseWatcher destructors (m_BreakAway +0x1f0, Move +0x164,
-// Face +0xa4, m_MatchThrottle +0x48, m_LeadWatcher +0x2c), then FUN_062d2080 (~Behavior).
+// Only the members' own watcher destructors run.
+// Retail: 0x062cb3b0
 CBaseFollowerBehavior::~CBaseFollowerBehavior()
 {
 }
 
-// ============================================================================
-// BaseFollowerBehavior::OnUpdate -- LAB_062cb700.
+// The per-tick body of the whole CBaseFollowerBehavior subtree; no subclass overrides it.
+// IBehaviorManager::UpdateBehaviorTick stores the tick delta in m_DeltaTime first.
 //
-// The per-tick body of the whole BaseFollowerBehavior subtree: slot 7 of .rdata:0639fb00
-// (BaseFollowerBehavior), 0639fb80 (FormationBehavior) and 0639fc00 (FollowBehavior) all hold
-// this address. IBehaviorManager::UpdateBehaviorTick stores the tick delta into +0x1c first.
+// In order:
+//   1. Abort without an owner; return busy while m_LeaderLeftSystem is set.
+//   2. Re-point m_LeadWatcher at the leader the formation-leader state currently names.
+//   3. Skip the whole validation block unless the own ship's interface reports IsPlayer().
+//   4. Validate the watched leader: it must exist; in multiplayer, if both the owner and the
+//      leader are player ships they must share a non-zero group id; its type bits must have
+//      something in OBJ_SHIP_MASK and nothing in OBJ_CAPITAL; its GetBehaviorID() must not be
+//      BEHAVIOR_FOLLOW or BEHAVIOR_LAUNCH; and walking its follow/formation leader chain must
+//      not come back round to the owner. Every failure aborts.
+//   5. If the leader has a pending dock target, commit the match-throttle and face ideas and
+//      return running.
+//   6. Run the Goto delegate while m_PlayerCatchUp is set and the leader is distant and slow,
+//      and the Dock delegate while m_DockDelegateActive is set; either may end the tick with its
+//      own result.
+//   7. Otherwise read the current directive order, and either hand it to the Dock delegate as
+//      a pub::AI::CDirectiveDockOp, or, when already inside the dock candidate's physical
+//      radius, commit it through the owner's GoTradelane.
+//   8. With nothing pending at all, choose between the subclass's UpdateFollowerSteering() and
+//      the formation-exit manoeuvre UpdateTickPayload on the follower directive gate, the
+//      formation exit time and the personality's ForceAttackFormation.
 //
-// In retail's order:
-//   1. Bail out (result 3) with no owner; bail out (result 0) if the "order consumed"
-//      latch at +0x285 is set.
-//   2. Re-point m_LeadWatcher at whatever the SystemManager's AI-directive record
-//      (SystemManager+0x1364) currently names as the override target.
-//   3. Skip the whole validation block when the SystemManager's external interface
-//      reports is_player() false.
-//   4. Validate the watched leader: it must exist; in multiplayer, if both the owner
-//      and the leader are player ships they must share the same group id; the leader's
-//      get_type() bits must have something in 0x7f0000 and nothing in 0x200000; its
-//      get_behavior_id() must not be 0x11 or 8; and walking its follow/formation leader
-//      chain must not come back round to the owner. Every failure yields result 3.
-//   5. If the record has a pending interrupt (its +0xbf latch), reset both idea
-//      sub-objects and yield result 1.
-//   6. Run the child goto delegate (+0x27c) while the +0x283 latch is set and the
-//      leader is close and slow, and the child dock delegate (+0x278) while +0x282 is
-//      set; either may end the tick with its own result.
-//   7. Otherwise read the record's current dock order, and either hand it to the dock
-//      delegate as a pub::AI::DirectiveDockOp, or -- when already inside the dock
-//      candidate's physical radius -- commit it through the owner's IObjAffect slot
-//      0x64.
-//   8. With nothing pending at all, pick between the subclass's own UpdateFollowerSteering() and the
-//      final-leg payload FUN_062cbcf0 on three gate checks.
-//
-// This is the only caller of the two virtuals BaseFollowerBehavior adds to Behavior's 27:
-//   * UpdateFollowerSteering() (+0x6c): no argument pushed, result unused -> void().
-//   * GetRotatedOffset() (+0x70): hidden return buffer handed to FUN_062c50c0 -> Vector().
-// ============================================================================
-
-// FormationLeaderState members used here (SystemManagerFormationLeader.cpp): FUN_062ecaf0
-// GetCurrentLeader, 062ec5b0 TryGetLeaderDockTargetID, 062ec610 GetDirectiveOrder, 062ec650 SetLeaderExitGateID,
-// 062ec680 TryGetLeaderExitGateID, 062ecb20/062ecc00 FollowerDirectiveGateA/B. FUN_062e74a0 is
-// SystemManagerTimerTable::FindVerifiedObject; FUN_062c50c0 is DockBehavior::SetDestPointOffset.
-// m_DockDelegate is m_BehaviorDispatchTable[7] (Dock).
-
-
+// OnUpdate is the only caller of UpdateFollowerSteering() and GetRotatedOffset().
+// Retail: 0x062cb700
 int CBaseFollowerBehavior::OnUpdate()
 {
     IObjRW* const owner = m_OwnerContext;
@@ -116,13 +95,13 @@ int CBaseFollowerBehavior::OnUpdate()
         return BEHAVIOR_UPDATE_BUSY;
     }
 
-    SystemManager* const sys = m_SysMgr;   // not null-tested from here on (as retail)
-    FormationLeaderState* const rec = &sys->FormationLeaders;   // Sys + 0x1364
+    SystemManager* const sys = m_SysMgr;   // not null-tested from here on, as in the original
+    FormationLeaderState* const rec = &sys->FormationLeaders;
 
-    // FUN_062ecaf0 returns an IObjRW* (or 0); retail adds 8 back to get the Watchable
-    // sub-object and re-points only on change, which is BaseWatcher::set()'s own guard.
+    // GetCurrentLeader returns null when there is no leader; Set re-points the watcher only on
+    // a change.
     {
-        IObjRW* const override = sys->FormationLeaders.GetCurrentLeader();   // FUN_062ecaf0(Rec)
+        IObjRW* const override = sys->FormationLeaders.GetCurrentLeader();
         m_LeadWatcher.Set(override);   // null stays null
     }
 
@@ -154,7 +133,7 @@ int CBaseFollowerBehavior::OnUpdate()
             }
         }
 
-        // get_type (IObjInspect +0x88) returns 0 on success.
+        // GetType returns 0 on success.
         unsigned int typeBits = 0;
         if (node->GetType(typeBits) != 0)
         {
@@ -186,7 +165,7 @@ int CBaseFollowerBehavior::OnUpdate()
                 break;
             if (leader != nullptr)
             {
-                // Retail calls the owner's get_id first, then the leader's.
+                // The owner's GetID is called first, then the leader's.
                 unsigned int const ownerID = owner->GetID();
                 if (leader->GetID() == ownerID)
                 {
@@ -200,8 +179,8 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    // FUN_062ec5b0 answers the record's +0xbf latch and, when set, copies +0xb4 out;
-    // retail never reads that copy.
+    // TryGetLeaderDockTargetID reports a pending leader dock target and copies its id out;
+    // nothing reads that copy.
     {
         unsigned int pendingDockTargetID = 0;
         if (rec->TryGetLeaderDockTargetID(&pendingDockTargetID) != 0)
@@ -222,12 +201,12 @@ int CBaseFollowerBehavior::OnUpdate()
 
     if (m_PlayerCatchUp != 0)
     {
-        // Every non-returning path ends at LAB_062cba4a, which clears the latch.
+        // Every path that does not return clears the latch.
         if (!IsWithinInterceptRangeOfIface(&sys->SelfTarget, watched, 200.0f))
         {
-            // Speed-squared against DAT_0639fb58 (100.0f, i.e. speed 10). The JP is taken
-            // on ">=-or-unordered" and clears the latch, so the goto delegate runs only
-            // while the leader is strictly slower. The sum stays on the x87 stack, hence double.
+            // Speed squared against 100 (speed 10). Greater-or-equal and unordered clear the
+            // latch, so the Goto delegate runs only while the leader is strictly slower. The sum
+            // stays on the x87 stack, hence double.
             Vector const vel = watched->GetVelocity();
             double const speedSq = ((double)vel.x * vel.x
                                     + (double)vel.y * vel.y)
@@ -242,11 +221,11 @@ int CBaseFollowerBehavior::OnUpdate()
                     op.ArrivalRange = 100.0f;
                     m_GotoDelegate->OnApplyDirective(&op);
                     m_GotoDelegate->OnEngage();
-                    // Retail then tests the literal 1 it just stored; that branch is dead.
+                    // The original then tests the 1 it just stored; that branch is dead.
                     m_GotoDelegateActive = 1;
                 }
-                // Same hand-down as IBehaviorManager: child +0x1c, then slot 7.
-                // +0x27c is not null-tested.
+                // Same hand-down as IBehaviorManager: the delta time, then OnUpdate.
+                // m_GotoDelegate is not null-tested.
                 m_GotoDelegate->SetDeltaTime(m_DeltaTime);
                 int const childResult = m_GotoDelegate->OnUpdate();
                 if (childResult == 1 || childResult == 0)
@@ -300,8 +279,6 @@ int CBaseFollowerBehavior::OnUpdate()
 
     if (!runPendingLookup)
     {
-        // The vcall's arguments are (&float, &Vector) on locals (retail's LEA is offset by one
-        // pushed dword, not the order block), i.e. IObjInspect::get_physical_radius.
         // The candidate is not null-tested.
         IObjInspect const* const candidate =
             sys->Timers.FindVerifiedObject(&order.DockObjectID);
@@ -312,9 +289,9 @@ int CBaseFollowerBehavior::OnUpdate()
         bool commitDirectly = (order.MidLane == 1);
         if (!commitDirectly)
         {
-            // Refresh the cached physical centre unless the +0x157a latch says this frame did.
+            // Refresh the cached physical centre unless this frame already did.
             sys->SelfTarget.RefreshPos();
-            // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in retail's order.
+            // Kept on the x87 stack, so double; ((dz*dz + dx*dx) + dy*dy) in the original's order.
             double const dx = (double)sys->SelfTarget.CachedPos.x - candidateCenter.x;
             double const dy = (double)sys->SelfTarget.CachedPos.y - candidateCenter.y;
             double const dz = (double)sys->SelfTarget.CachedPos.z - candidateCenter.z;
@@ -325,9 +302,7 @@ int CBaseFollowerBehavior::OnUpdate()
 
         if (commitDirectly)
         {
-            // IObjAffect (IObjRW's second base, +4) slot 25 go_tradelane; named from Server.dll's
-            // Ship forwarder .text:06d028c0. Retail pushes a dword holding midLane plus pad;
-            // the callee reads only the low byte.
+            // GoTradelane on the owner's IObjAffect base.
             IObjRW* const secondary = sys->Timers.FindVerifiedObject(&order.SecondaryObjectID);
             IObjAffect* const affect = owner;
             int const committed =
@@ -343,13 +318,13 @@ int CBaseFollowerBehavior::OnUpdate()
             return BEHAVIOR_UPDATE_BUSY;
         }
 
-        // +0x278 is not null-tested on this path.
+        // m_DockDelegate is not null-tested on this path.
         {
             pub::AI::CDirectiveDockOp op;
             op.DockObjectID = order.DockObjectID;
             op.NextRingID = (int32_t)order.SecondaryObjectID;
             m_DockDelegate->OnApplyDirective(&op);
-            // FUN_062c50c0 copies the offset into the delegate's +0x444.
+            // The offset goes into the delegate's m_DestPointOffset.
             Vector const offset = GetRotatedOffset();
             static_cast<CDockBehavior*>(m_DockDelegate)->SetDestPointOffset(offset);
             m_DockDelegate->OnEngage();
@@ -370,13 +345,13 @@ int CBaseFollowerBehavior::OnUpdate()
         }
     }
 
-    // Retail calls gate B twice on the same path; not folded, since it dispatches a
-    // virtual and is not provably side-effect-free.
+    // IsWithinFormationExitTime is called twice on the same path, as in the original; it
+    // dispatches a virtual call that may have side effects.
     bool reachedPayload = false;
     if (!rec->FollowerDirectiveGateA() || rec->IsWithinFormationExitTime())
     {
         if (rec->IsWithinFormationExitTime() &&
-            sys->PersonalityData.JobParams.ForceAttackFormation != 0)   // Sys+0x1958
+            sys->PersonalityData.JobParams.ForceAttackFormation != 0)
         {
             reachedPayload = true;
         }
@@ -394,7 +369,7 @@ int CBaseFollowerBehavior::OnUpdate()
     return BEHAVIOR_UPDATE_RUNNING;
 }
 
-// Switches on formationParams.formationExitMode (SystemManager+0x1810), unsigned.
+// Switches on the personality's FormationParams.FormationExitMode, unsigned.
 // Retail: 0x062cbcf0
 void CBaseFollowerBehavior::UpdateTickPayload(float delta)
 {
@@ -408,7 +383,7 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     case FORMATION_EXIT_BREAK_AWAY_FROM_CENTER:
     {
         IObjRW* const leader = WatchedObject(m_LeadWatcher);
-        // The cached physical centre (latch +0x157a).
+        // The cached physical centre.
         sys->SelfTarget.RefreshPos();
         Vector leaderPos{ 0.0f, 0.0f, 0.0f };
         GetIfacePositionOrZero(&leaderPos, leader);
@@ -416,7 +391,7 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
                            sys->SelfTarget.CachedPos.y - leaderPos.y,
                            sys->SelfTarget.CachedPos.z - leaderPos.z };
         m_Face.SetDirection(away);
-        m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);                   // FUN_062d9490, +0x1814
+        m_Face.SetTurnThrottle(params.FormationExitTopTurnBreakAwayThrottle);
         (void)m_Face.Update(delta);
         // Move along minus the own forward column.
         Matrix const& ownBasis = sys->SelfTarget.Iface->GetTransform().rotation;
@@ -426,14 +401,13 @@ void CBaseFollowerBehavior::UpdateTickPayload(float delta)
     }
     case FORMATION_EXIT_BRAKE_REVERSE:
     {
-        // FUN_062e8c20 / FUN_062e89a0 on Sys+0x18.
         Vector zero{ 0.0f, 0.0f, 0.0f };
         sys->Thrust.SetAxisThrottle(zero);
         (void)sys->Thrust.SetThrottle(-1.0f, THROTTLE_MODE_ENGINE);
         return;
     }
     case FORMATION_EXIT_OUTRUN:
-        m_BreakAway.SetRollThrottle(params.FormationExitRollOutrunThrottle);           // FUN_062d94a0, +0x1818
+        m_BreakAway.SetRollThrottle(params.FormationExitRollOutrunThrottle);
         m_BreakAway.SetBreakStyle(BREAK_STYLE_OUTRUN);                           // Outrun
         (void)m_BreakAway.Update(delta);
         return;
@@ -450,7 +424,7 @@ bool CBaseFollowerBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager,
         return bound;
 
     m_LeadWatcher.Set(nullptr);
-    // Each Idea gets (this->Owner, this->Sys, Manager); the results are discarded.
+    // Each idea gets (m_OwnerContext, m_SysMgr, manager); the results are discarded.
     (void)m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
     (void)m_MatchThrottle.SetContext(m_OwnerContext, m_SysMgr, manager);
     m_MatchThrottle.SetMatchNudge(true);
@@ -472,11 +446,11 @@ void CBaseFollowerBehavior::OnEngage()
     m_SysMgr->Thrust.SetThrustersActive(false);
     SetAvoidanceAllowed(1, AVOIDANCE_OBSTACLE_NUDGE | AVOIDANCE_POINT);
     m_DockDelegateActive = 0;
-    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];        // Manager+0x190
+    m_DockDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[7];
     m_GotoDelegateActive = 0;
     if (m_SysMgr->SelfTarget.Iface->IsPlayer())
         m_PlayerCatchUp = 1;
-    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];        // Manager+0x17c
+    m_GotoDelegate = m_BehaviorMgr->GetBehaviorDispatchTable()[2];
 }
 
 // Retail: 0x062cb5e0
@@ -519,7 +493,7 @@ void CBaseFollowerBehavior::PostUpdate()
     m_MatchThrottle.SyncCruise(m_DeltaTime);
 }
 
-// The base Behavior body with its argument overwritten by 0.
+// The base CBehavior body with STRAFE_NONE in place of the argument.
 // Retail: 0x062cbfc0
 void CBaseFollowerBehavior::SlideStrafeBurst(StrafeDir dir)
 {
@@ -556,9 +530,8 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         (void)m_OwnerContext->IsUsingTradelane(&inLane);
         if (inLane)
         {
-            // Retail calls request_exit_tradelane unconditionally, on null when the owner is
-            // not a ship (a fault, 062cbf3b); the port calls it only for a ship, as
-            // OnDisengage does (062cb627).
+            // The original calls RequestExitTradelane unconditionally, on null when the owner
+            // is not a ship (a fault); here it is called only for a ship, as OnDisengage does.
             CObject const* const object = m_OwnerContext->Cobject();
             CShip* const ship = ObjectCast<CShip>(const_cast<CObject*>(object), CObject::CLASS_SHIP);
             if (ship != nullptr)
@@ -571,7 +544,7 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
         }
     }
 
-    // The own ship (ExternalIface) left a lane.
+    // The own ship left a lane.
     if (m_SysMgr->SelfTarget.Iface->GetID() != lane->ShipID)
         return;
     if (lane->EnteringLane != 0)
@@ -579,8 +552,8 @@ void CBaseFollowerBehavior::OnEvent(BehaviorManagerEvent const* event)
     m_LeftTradeLane = 1;
     if (m_DockDelegateActive != 0)
         return;
-    unsigned int zero = 0;                                          // retail reuses the argument slot
-    (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_TRADELANE, &zero, 0);          // IObjAffect +0x60
+    unsigned int zero = 0;
+    (void)ObjAffectOf(m_OwnerContext)->RequestCancel(REQUEST_EVENT_TRADELANE, &zero, 0);
 }
 
 void CBaseFollowerBehavior::KeepThrottleAndFlyThrough()

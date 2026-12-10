@@ -5,20 +5,19 @@
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DelayBehavior.
 
 #include "DelayBehavior.h"
-#include "Common/PathfindManager.h" // PathfindManager (IBehaviorManager+0x0C)
+#include "Common/PathfindManager.h"
 
-// DelayBehavior; layout notes are in DelayBehavior.h.
-
-// FUN_062d0a10. FUN_062d2020 (Behavior's ctor), then the IdleIdea member.
+// Retail: 0x062d0a10
 CDelayBehavior::CDelayBehavior(int inTypeID)
     : CBehavior(inTypeID)
-    , m_Idle()   // FUN_062d9b10 (IdleIdea's ctor)
+    , m_Idle()
     , m_DelayDuration(0.0f)
     , m_DelayElapsed(0.0f)
 {
 }
 
-// Slot 0 is FUN_062c7090, the scalar-deleting-dtor thunk shared by 7 vtables; no own cleanup.
+// No cleanup of its own. The original's destructor is shared by seven behavior classes.
+// Retail: 0x062c7090
 CDelayBehavior::~CDelayBehavior()
 {
 }
@@ -43,15 +42,16 @@ void CDelayBehavior::ResetTickState()
     m_DelayElapsed = 0.0f;
 }
 
-// ICF-shared with IdleBehavior::Disengage().
+// The original's body is shared with CIdleBehavior::Disengage().
 // Retail: 0x062cd5e0
 void CDelayBehavior::Disengage()
 {
-    m_Idle.Commit();     // IdleIdea, bare RET
+    m_Idle.Commit();     // does nothing
     CBehavior::OnDisengage();
 }
 
-// Slot 5; ICF-shared with CruiseBehavior/IdleBehavior::SetModeFromFlags().
+// The original's body is shared with CCruiseBehavior/CIdleBehavior::SetModeFromFlags().
+// Retail: 0x062ce3c0
 int CDelayBehavior::SetModeFromFlags()
 {
     BehaviorReadiness const mode = (m_Disabled != 0) ? BEHAVIOR_READINESS_DISABLED : BEHAVIOR_READINESS_WEIGHTED;
@@ -70,16 +70,16 @@ int CDelayBehavior::Update()
 
     m_Idle.Update(m_DeltaTime);   // result discarded
 
-    // Retail compares the unrounded x87 sum; strictly greater.
+    // The unrounded x87 sum is compared; strictly greater.
     double const sum = (double)m_DelayElapsed + m_DeltaTime;
     m_DelayElapsed = (float)sum;
     if (sum > m_DelayDuration)
     {
-        // Fixed sentinel/reset bit-pattern retail writes verbatim (0xccbebc20).
+        // A fixed reset value, -1e8.
         unsigned int sentinelBits = 0xccbebc20;
         m_DelayElapsed = *reinterpret_cast<float*>(&sentinelBits);
 
-        // 0x14 is DelayBehavior's own index in the m_BehaviorDispatchTable (GuideBehavior uses 0xe).
+        // BEHAVIOR_DELAY is this behavior's own index in the m_BehaviorDispatchTable.
         m_BehaviorMgr->SetDirectiveResult(BEHAVIOR_DELAY, pub::AI::DIRECTIVE_RESULT_COMPLETED);
     }
 
@@ -94,7 +94,7 @@ bool CDelayBehavior::ApplyDirective(pub::AI::CDirectiveDelayOp const* op)
 
     m_DelayDuration = value;
     m_StateFlags = (unsigned char)(m_StateFlags | BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED);
-    m_DelayElapsed = value; // retail writes the same value to both fields
+    m_DelayElapsed = value; // the same value goes to both fields, as in the original
 
     return true;
 }

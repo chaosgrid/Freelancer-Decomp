@@ -8,21 +8,16 @@
 
 #include "BuzzBehavior.h"
 #include "Common/CmnMisc.h"
-#include "Common/AISteer.h"  // AITarget + IsTargetCoAlignedAndAhead / GetInterceptClearance /
-                              // IsWithinInterceptRange -- Update()'s three intercept probes.
-#include "Common/Csys.h"   // Matrix / Transform -- FetchNavCandidateBasis's real result type
-#include "Common/IObjInspectImpl.h"  // IObjInspect -- what SysMgr[+0x14fc][+0x84] actually is
+// Update()'s three intercept probes.
+#include "Common/AISteer.h"
+#include "Common/Csys.h"
+#include "Common/IObjInspectImpl.h"
 
-#include <cstdlib>  // rand()
+#include <cstdlib>
 #include "AI/AISteerInternal.h"  // the free AI geometry functions
 
-// BuzzBehavior. Layout and RTTI notes are in BuzzBehavior.h;
-// Update()'s notes are with its declaration there.
-
-// ----------------------------------------------------------------------------
-// FUN_062c5af0. FUN_062d2020 is Behavior's ctor; the five Ideas are constructed in
-// declaration order (FUN_062d4e60 / 062d6750 / 062da500 / 062d77d0 / 062d8970).
-// ----------------------------------------------------------------------------
+// The five ideas are constructed in declaration order.
+// Retail: 0x062c5af0
 CBuzzBehavior::CBuzzBehavior(int inTypeID)
     : CBehavior(inTypeID)
     , m_Move()
@@ -48,50 +43,39 @@ CBuzzBehavior::CBuzzBehavior(int inTypeID)
     , m_HeadTowardEngineThrottle(1.0f)
     , m_HeadTowardTurnThrottle(1.0f)
 {
-    // Retail's explicit zeroing of the state fields is covered by the initializer list;
-    // SetContext()/RecomputeApproach() re-zero most of them at runtime anyway.
+    // SetContext()/RecomputeApproach() re-zero most of the state fields at runtime.
 }
 
-// FUN_062c5c40 (FUN_062c5c00 is the scalar deleting destructor).
+// Retail: 0x062c5c40
 CBuzzBehavior::~CBuzzBehavior()
 {
-    // Retail clears the Ideas' watchers in this order: +0x280 (m_BreakAway picker), +0x1a0
-    // (Dodge picker), +0xb8 (Face), +0x40 (Move). Afterburner (AfterburnerIdea) has
-    // no watcher.
+    // The ideas' watchers are cleared in this order: m_BreakAway, m_Dodge, m_Face, m_Move.
+    // m_Afterburner has no watcher.
     m_BreakAway.ClearWatcher();
     m_Dodge.ClearWatcher();
     m_Face.ClearWatcher();
     m_Move.ClearWatcher();
-
-    // FUN_062d2080 (~Behavior) runs as the base destructor.
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c5cf0
 bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     if (!BindContext(owner, manager, sys))
         return false;
 
-    // MoveIdea::SetContext (LAB_062d4f20).
     m_Move.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    // Four ICF-folded one-store setters on Move; retail calls them by borrowed names:
-    // FUN_062d88b0 (+0x44), TextRenderContext::set_origin_h (.text:063275f0, +0x38),
-    // FUN_062d5980 (MoveIdea::SetMode), DeviceTRC::bind_to_dc (.text:062a66b0, +0x3c).
     m_Move.SetStopStyle(MOVE_STOP_FLY_THROUGH);
 
-    m_Move.SetMaxThrustBearing(3.14159274f);  // 0x40490fdb, MoveIdea's own ctor default
+    m_Move.SetMaxThrustBearing(3.14159274f);  // pi, the MoveIdea's own constructor default
 
     m_Move.SetMode(MOVE_MODE_ENGINE);
 
-    m_Move.SetArrivalRange(0.0f);   // raw dword 0
+    m_Move.SetArrivalRange(0.0f);
 
-    // FaceIdea slot 0 (LAB_062d6820).
     m_Face.SetContext(m_OwnerContext, m_SysMgr, manager);
 
-    // AfterburnerIdea, DodgeIdea and BreakAwayIdea inherit BaseIdea's slot 0 (LAB_062d7920).
+    // CAfterburnerIdea, CDodgeIdea and CBreakAwayIdea use CBaseIdea's SetContext.
     m_Afterburner.SetContext(m_OwnerContext, m_SysMgr, manager);
 
     m_Dodge.SetContext(m_OwnerContext, m_SysMgr, manager);
@@ -100,10 +84,9 @@ bool CBuzzBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     return true;
 }
 
-// ----------------------------------------------------------------------------
-// Slot 3 (OnEngage), LAB_062c5dd0. Restarts the state machine at "head away" (state 0) and
-// rerolls the approach/pass-by styles from the Personality.
-// ----------------------------------------------------------------------------
+// Run as OnEngage. Restarts the state machine at BUZZ_STATE_HEAD_AWAY and re-draws the
+// head-toward and pass-by styles from the personality.
+// Retail: 0x062c5dd0
 void CBuzzBehavior::RecomputeApproach()
 {
     CBehavior::OnEngage();
@@ -120,14 +103,13 @@ void CBuzzBehavior::RecomputeApproach()
     m_PassByElapsed = 0.0f;
     m_HeadAwayElapsed = 0.0f;
 
-    // SysMgr+0x1584 is the SystemManager's pub::AI::Personality: +0x1618..+0x1677 is its
-    // buzzHeadParams (Personality+0x94), +0x1678..+0x16ab its buzzPassParams (+0xF4).
     pub::AI::Personality::BuzzHeadTowardUseStruct const& head = m_SysMgr->PersonalityData.BuzzHeadParams;
     pub::AI::Personality::BuzzPassByUseStruct const& pass = m_SysMgr->PersonalityData.BuzzPassParams;
 
     // Weighted pick of m_HeadTowardStyle. The weight sum is rounded to a float local; the
-    // pick R = rand() * Sum * (1/32768) (DAT_063997d0) stays on the x87 stack. Both tests
-    // are strict less-than (unordered fails): R < Slide -> 1, R < Waggle + Slide -> 2, else 0.
+    // pick R = rand() * Sum * (1/32768) stays on the x87 stack. Both tests are strict
+    // less-than (unordered fails): R < Slide -> BUZZ_HEAD_SLIDE, R < Waggle + Slide ->
+    // BUZZ_HEAD_WAGGLE, else BUZZ_HEAD_STRAIGHT_TO.
     {
         float const sum = (float)((double)head.BuzzHeadTowardStyleWeightSlide +
                                   head.BuzzHeadTowardStyleWeightWaggle +
@@ -141,7 +123,7 @@ void CBuzzBehavior::RecomputeApproach()
             m_HeadTowardStyle = BUZZ_HEAD_STRAIGHT_TO;
     }
 
-    // Same shape for m_PassByStyle over StraightBy / EngineKill / m_BreakAway.
+    // Same shape for m_PassByStyle over StraightBy / EngineKill / BreakAway.
     {
         float const sum = (float)((double)pass.BuzzPassByStyleWeightStraightBy +
                                   pass.BuzzPassByStyleWeightEngineKill +
@@ -169,37 +151,33 @@ void CBuzzBehavior::RecomputeApproach()
     m_HeadTowardEngineThrottle = head.BuzzHeadTowardEngineThrottle;
     m_HeadTowardTurnThrottle = head.BuzzHeadTowardTurnThrottle;
 
-    // Retail configures Dodge/m_BreakAway through direct calls to ICF-folded one-store setters
-    // (some carry borrowed names such as DeviceTRC::bind_to_dc, CAsteroidCube::set_state,
-    // CAsteroidField::set_fill_dist); each is a plain store at the offset noted. Sources are
-    // copied as raw dwords, never through the x87 stack.
-    m_Dodge.SetThrottle(head.BuzzHeadTowardEngineThrottle);               // [0x1630] FUN_062d9490, +0x94
-    m_Dodge.SetConeAngle(head.BuzzDodgeConeAngle);                        // [0x1654] .text:062a66b0, +0x3c
-    m_Dodge.SetConeAngleVariancePercent(head.BuzzDodgeConeAngleVariancePercent);  // [0x1658] .text:062a33e0, +0x40
-    m_Dodge.SetWaggleAxisConeAngle(head.BuzzDodgeWaggleAxisConeAngle);    // [0x165c] FUN_062d88b0,  +0x44
-    m_Dodge.SetRollAngle(head.BuzzDodgeRollAngle);                        // [0x1660] .text:062a33c0, +0x48
-    m_Dodge.SetTurnThrottle(head.BuzzDodgeTurnThrottle);                  // [0x1650] FUN_062d8910, +0x90
-    // FUN_062d76b0 on <Idea>+0x14 writes DirectionPicker::WeightLeft/Right/Up/Down.
+    // The dodge and break-away tunables are copied as plain values, never through the x87
+    // stack.
+    m_Dodge.SetThrottle(head.BuzzHeadTowardEngineThrottle);
+    m_Dodge.SetConeAngle(head.BuzzDodgeConeAngle);
+    m_Dodge.SetConeAngleVariancePercent(head.BuzzDodgeConeAngleVariancePercent);
+    m_Dodge.SetWaggleAxisConeAngle(head.BuzzDodgeWaggleAxisConeAngle);
+    m_Dodge.SetRollAngle(head.BuzzDodgeRollAngle);
+    m_Dodge.SetTurnThrottle(head.BuzzDodgeTurnThrottle);
+    // The DodgeIdea's DirectionPicker weights.
     m_Dodge.SetPickerWeights(head.BuzzDodgeDirectionWeightLeft, head.BuzzDodgeDirectionWeightRight,
                              head.BuzzDodgeDirectionWeightUp, head.BuzzDodgeDirectionWeightDown);
-    // FUN_062d8950 writes +0xd4, which is m_CorkscrewThrottle.z, not a field of its own.
-    m_Dodge.SetCorkscrewRollThrottle(head.BuzzHeadTowardRollThrottle);              // [0x1638] FUN_062d8950, +0xd4
+    // Writes m_CorkscrewThrottle.z.
+    m_Dodge.SetCorkscrewRollThrottle(head.BuzzHeadTowardRollThrottle);
     // The only byte-sized copy in the chain.
-    m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection); // [0x163c] FUN_062d8960, +0xd8
-    m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);                    // [0x166c] FUN_062d8930, +0xc8
-    // The second FUN_062d76b0, on m_BreakAway's picker.
+    m_Dodge.SetRollFlipDirection(head.BuzzHeadTowardRollFlipDirection);
+    m_Dodge.SetSlideThrottle(head.BuzzSlideThrottle);
+    // The same on m_BreakAway's picker.
     m_BreakAway.SetPickerWeights(pass.BuzzBreakDirectionWeightLeft, pass.BuzzBreakDirectionWeightRight,
                                  pass.BuzzBreakDirectionWeightUp, pass.BuzzBreakDirectionWeightDown);
 
     m_PassByRollThrottle = pass.BuzzPassByRollThrottle;
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c60a0
 void CBuzzBehavior::Disengage()
 {
-    // Retail's order: Face, A, C, D, E.
+    // The original's order: the FaceIdea first, then the others in declaration order.
     m_Face.Commit();
     m_Move.Commit();
     m_Afterburner.Commit();
@@ -209,12 +187,10 @@ void CBuzzBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
-// ----------------------------------------------------------------------------
-// ----------------------------------------------------------------------------
 // Retail: 0x062c60f0
 int CBuzzBehavior::EvaluateReadiness()
 {
-    // Retail's JNZ is taken on less-or-unordered, so the reset runs only on a true >=.
+    // Less-than and unordered skip the reset, so it runs only on a true >=.
     BehaviorReadiness mode = BEHAVIOR_READINESS_NOT_READY;
     if (m_HeadAwayElapsed >= m_MaxTimeToHeadAway)
     {
@@ -222,8 +198,6 @@ int CBuzzBehavior::EvaluateReadiness()
     }
     else
     {
-        // FUN_062ecb20 (gate A), then TargetManager::GetTarget (FUN_062ed5a0) and
-        // GetObjectTypeOrZero (FUN_062e6200).
         if (!m_SysMgr->FormationLeaders.FollowerDirectiveGateA())
         {
             IObjRW* const target = m_SysMgr->Targeting.GetTarget();
@@ -241,10 +215,9 @@ int CBuzzBehavior::EvaluateReadiness()
     return mode;
 }
 
-// ----------------------------------------------------------------------------
-// Internal helper, FUN_062c6170. Points the FaceIdea and the MoveIdea at the current target and
-// ticks both; the MoveIdea flies along the own heading.
-// ----------------------------------------------------------------------------
+// Points the FaceIdea and the MoveIdea at the current target and ticks both; the MoveIdea flies
+// along the own heading.
+// Retail: 0x062c6170
 void CBuzzBehavior::AcquireLockEffects()
 {
     SystemManager* const sys = m_SysMgr;
@@ -277,7 +250,8 @@ void CBuzzBehavior::AcquireLockEffects()
     MoveAlongHeading();
 }
 
-// Sets the DodgeIdea's style (0 waggle, 2 slide, 3 corkscrew) and its interval pair.
+// Sets the DodgeIdea's style (DODGE_STYLE_WAGGLE, DODGE_STYLE_SLIDE or DODGE_STYLE_CORKSCREW)
+// and its interval pair.
 void CBuzzBehavior::SetDodgeFate(int fate, float interval, float intervalVariance)
 {
     m_Dodge.SetDodgeStyle(fate);
@@ -329,14 +303,12 @@ void CBuzzBehavior::NotifyFormationLeader(bool breakApart, float breakTime, bool
         leader.NotifyLeaderRegroup();
 }
 
-// ----------------------------------------------------------------------------
-// Slot 7, LAB_062c62a0. FlyFastPath, FlyStages and their steps below are parts of it.
-// m_BuzzState: 0 head away, 1 head toward, 2 pass by.
-// ----------------------------------------------------------------------------
+// FlyFastPath, FlyStages and their steps below are parts of Update.
 
 // Runs one tick of the buzz against the current target and keeps the result in m_UpdateResult.
 // Outside the pass-by stage, a target aligned ahead within m_FastPathRange takes the fast path;
 // otherwise the stages run. An active timer 0 finishes the tick.
+// Retail: 0x062c62a0
 int CBuzzBehavior::Update()
 {
     IObjRW* const handle = m_SysMgr->Targeting.GetTarget();
@@ -712,19 +684,19 @@ void CBuzzBehavior::RunPassByStyle(AITarget& target, IObjRW* handle)
     }
 }
 
-// Handle->vtbl[0xc]() (get_transform) on the stack record's Iface (Record+0x84), no null test.
+// The orientation from the target record's GetTransform(); no null test.
 Matrix const& CBuzzBehavior::FetchHandleBasis(IObjInspect const* handle)
 {
     return handle->GetTransform().rotation;
 }
 
-// SysMgr[+0x14fc][+0x84]->vtbl[0xc](): the own ship's orientation; never null-tested.
+// The own ship's orientation; never null-tested.
 Matrix const& CBuzzBehavior::FetchNavCandidateBasis(SystemManager* sysMgr)
 {
     return sysMgr->SelfTarget.Iface->GetTransform().rotation;
 }
 
-// The three SysMgr+0x34 byte probes (the timer table's getters).
+// The three timer probes (the timer table's getters).
 bool CBuzzBehavior::CheckNavHelperTimeout(SystemManager* sysMgr)
 {
     return sysMgr->Timers.IsTimer0Active();
@@ -740,8 +712,8 @@ bool CBuzzBehavior::IsAfterburnerDamageTimerActive(SystemManager* sysMgr)
     return sysMgr->Timers.IsTimer4Active();
 }
 
-// FUN_062e1e20 = AngleToBasisZColumn3 (VectorOps.h), cdecl. The lead point is the own
-// selfTarget.CachedPos itself (SysMgr+0x1508), not a copy.
+// AngleToBasisZColumn3 (VectorOps.h). The lead point is the own SelfTarget.CachedPos itself,
+// not a copy.
 double CBuzzBehavior::ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos)
 {
     Matrix const* const basis = &FetchNavCandidateBasis(sysMgr);

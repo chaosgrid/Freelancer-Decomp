@@ -1,70 +1,25 @@
-// BuzzBehavior: the AI maneuver that heads away from a target, heads back toward it and passes by
-// (break-away, straight-by or engine-kill pass).
+// CBuzzBehavior: the AI maneuver that heads away from a target, heads back toward it and passes
+// by (break-away, straight-by or engine-kill pass).
 //
-// It embeds five ideas (move, face, afterburner, dodge, break-away); the layout and the vtable
-// notes are below the includes.
+// It embeds five ideas (move, face, afterburner, dodge, break-away).
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class BuzzBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "AI/Ideas/Idea.h"
 #include "AI/Ideas/MoveIdea.h"
 #include "AI/Ideas/FaceIdea.h"
 #include "AI/Ideas/DodgeIdea.h"
 #include "AI/Ideas/BreakAwayIdea.h"
-#include "Common/IObjInspectImpl.h"     // IObjRW, IObjInspect, ObjInspectOf, ObjRwFromWatchable
+#include "Common/IObjInspectImpl.h"
 #include "Common/AISteer.h"   // AITarget + the three intercept probes Update() calls
 
 #include <cstddef>
 
-// ============================================================================
-// BuzzBehavior -- AI "buzz" maneuver state (Behavior family, TractorArm named-
-// mode dispatch table row "Buzz")
-// ============================================================================
-//
-// RTTI: COL .rdata:063a8d10 -> ".?AVBuzzBehavior@@", numBaseClasses = 2 (self +
-// Behavior) -- single inheritance like IdleBehavior, not BaseFollowerBehavior.
-// Vtable .rdata:0639f564 (dtor thunk FUN_062c5c00 at slot 0), ctor FUN_062c5af0.
-//
-// +0x04..+0x29 is Behavior's (Behavior.h); slot 3 opens with
-// FUN_062d20d0 and SetContext calls the binder FUN_062d2090.
-//
-// Five embedded Ideas follow, sizes from the ctor's LEA gaps:
-//   +0x2c  Move   size 0x78   ctor FUN_062d4e60  MoveIdea
-//   +0xa4  Face   size 0xc0   ctor FUN_062d6750  FaceIdea
-//   +0x164 Afterburner   size 0x14   ctor FUN_062da500  AfterburnerIdea
-//   +0x178 Dodge   size 0xe0   ctor FUN_062d77d0  DodgeIdea (vtable 063a04c8)
-//   +0x258 m_BreakAway   size 0x9c   ctor FUN_062d8970  BreakAwayIdea (vtable 063a04f8)
-// Identities come from each ctor's vtable literal and RTTI (Idea.h). FUN_062d5980 is
-// called on Move by address but it is a MoveIdea, not a MatchThrottle2Idea.
-//
-// ----------------------------------------------------------------------------
-// /OPT:ICF folds: several call targets carry symbol names of unrelated classes; each is a
-// one-line field setter whose effect depends on the receiver:
-//
-//   .text:062a33e0  `MOV [ECX+0x40],EAX; RET 4`  "CAsteroidCube::set_state"
-//   .text:062a66b0  `MOV [ECX+0x3c],EAX; RET 4`  "DeviceTRC::bind_to_dc"
-//   .text:063275f0  `MOV [ECX+0x38],EAX; RET 4`  "TextRenderContext::set_origin_h"
-//   .text:063275d0  `MOV [ECX+0x34],EAX; RET 4`  "CAttachedEquip::SetFate"
-//   .text:062d8920  `MOV [ECX+0xb4],EAX; RET 4`  "CSimple::SetOwnerPlayer"
-//   .text:062d88b0  `MOV [ECX+0x44],EAX; RET 4`  FUN_062d88b0
-//   .text:062d9490  `MOV [ECX+0x94],EAX; RET 4`  FUN_062d9490
-//   .text:062d93c0  `MOV [ECX+0x8c],EAX; RET 4`  FUN_062d93c0
-//
-// On Move (MoveIdea) the first three and FUN_062d88b0 are SetThrottle / SetArrivalRange /
-// SetMaxThrustBearing / SetStopStyle; on Face (FaceIdea) FUN_062d9490 / FUN_062d93c0 are
-// ScaleDefault1_94 / AngleWeight8c. On Dodge/m_BreakAway see the setter map below the
-// private helpers. The port reproduces each effect on the correct receiver.
-// ----------------------------------------------------------------------------
-//
-// SysMgr (+0x24) is the SystemManager (SystemManager.h): +0x14fc its own
-// AITarget, +0x1364 the formation-leader block, +0x1584.. its pub::AI::Personality.
-// ============================================================================
-
-// BuzzBehavior::m_BuzzState (+0x318), the buzz stage.
+// CBuzzBehavior::m_BuzzState, the buzz stage.
 enum BuzzState
 {
     BUZZ_STATE_HEAD_AWAY = 0,
@@ -72,7 +27,7 @@ enum BuzzState
     BUZZ_STATE_PASS_BY = 2,
 };
 
-// BuzzBehavior::m_HeadTowardStyle (+0x31c), drawn from the BuzzHeadTowardStyleWeight* keys.
+// CBuzzBehavior::m_HeadTowardStyle, drawn from the BuzzHeadTowardStyleWeight* keys.
 enum BuzzHeadTowardStyle
 {
     BUZZ_HEAD_STRAIGHT_TO = 0,
@@ -80,7 +35,7 @@ enum BuzzHeadTowardStyle
     BUZZ_HEAD_WAGGLE = 2,
 };
 
-// BuzzBehavior::m_PassByStyle (+0x320), drawn from the BuzzPassByStyleWeight* keys.
+// CBuzzBehavior::m_PassByStyle, drawn from the BuzzPassByStyleWeight* keys.
 enum BuzzPassByStyle
 {
     BUZZ_PASS_BREAK_AWAY = 0,   // ticks the BreakAwayIdea
@@ -91,40 +46,27 @@ enum BuzzPassByStyle
 class CBuzzBehavior : public CBehavior  // retail: BuzzBehavior
 {
 public:
-    // Retail's ctor argument is the behavior type id (1, "Buzz"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
+    // The argument is the behavior type id (BEHAVIOR_BUZZ), passed by the factory.
     explicit CBuzzBehavior(int inTypeID);
     ~CBuzzBehavior();
 
-    // ------------------------------------------------------------------
-    // Vtable (.rdata:0x0639f564):
-    //   0  (0x00) FUN_062c5c00   scalar-deleting-dtor thunk (real dtor FUN_062c5c40)
-    //   1  (0x04) LAB_062c5cf0   SetContext()
-    //   3  (0x0c) LAB_062c5dd0   RecomputeApproach()
-    //   4  (0x10) FUN_062c60a0   Disengage()
-    //   5  (0x14) FUN_062c60f0   EvaluateReadiness()
-    //   7  (0x1c) LAB_062c62a0   Update()
-    // ------------------------------------------------------------------
-
-    // The binder, then SetContext on all five Ideas, interleaved with
-    // Move's configuration (SetStopStyle(2) / SetMaxThrustBearing(PI) / SetMode(0) /
-    // SetArrivalRange(0.0f)).
+    // CBehavior::BindContext, then SetContext on all five ideas, interleaved with the MoveIdea's
+    // configuration (fly-through stop, a thrust bearing of pi, engine mode, no arrival range).
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys);
 
-    // Slot 3, LAB_062c5dd0. Resets Behavior's tick state (FUN_062d20d0), re-rolls
-    // Move/B/C/D/E's per-tick tunables from SysMgr's large tunable
-    // block, and re-derives m_HeadTowardStyle/m_PassByStyle/m_MinDistanceToHeadToward/m_FastPathRange via
-    // RandomVector()/rand()-driven weighted picks.
+    // Run as OnEngage. Resets CBehavior's tick state, restarts at the head-away stage, copies
+    // the dodge and break-away tunables from the personality and re-draws m_HeadTowardStyle,
+    // m_PassByStyle and m_MinDistanceToHeadToward with rand()-driven weighted picks.
     void RecomputeApproach();
 
-    // Slot 4, FUN_062c60a0. Commit() on all five Ideas in order Face/A/C/D/E, then the
-    // shared FUN_062d20f0 tail -- see IdleBehavior::Disengage() for why only its
-    // unconditional bDisabled clear is reproduced.
+    // Run as OnDisengage. Commits all five ideas, the FaceIdea first, then
+    // CBehavior::OnDisengage.
     void Disengage();
 
-    // Slot 5, FUN_062c60f0. While m_HeadAwayElapsed < m_MaxTimeToHeadAway, checks the SysMgr's
-    // follower gate / target / type (FUN_062ecb20 / FUN_062ed5a0 / FUN_062e6200) to pick
-    // mode 1 (ready) or 2; otherwise resets the timer. bDisabled forces mode 3.
+    // Run as OnEvaluateReadiness. While m_HeadAwayElapsed is below m_MaxTimeToHeadAway, a
+    // fighter or freighter target with FollowerDirectiveGateA() false gives
+    // BEHAVIOR_READINESS_WEIGHTED, anything else BEHAVIOR_READINESS_NOT_READY; otherwise the
+    // timer resets. m_Disabled forces BEHAVIOR_READINESS_DISABLED.
     int EvaluateReadiness();
 
     // One tick of the buzz against the current target: the fast path while the target is
@@ -132,19 +74,16 @@ public:
     // the result in m_UpdateResult.
     int Update();
 
-    // Slot 7: IBehaviorManager::UpdateBehaviorTick stores the tick delta to +0x1c and
-    // dispatches through vtable +0x1c.
+    // IBehaviorManager::UpdateBehaviorTick stores the tick delta in m_DeltaTime and calls
+    // OnUpdate.
     int OnUpdate() override { return Update(); }
 
-    // Slots 3/4/5 of the vftable (.rdata:0639f564). Slot 5 is `RET 4` (float timer unused).
-    void OnEngage() override { RecomputeApproach(); }             // 3 +0x0c LAB_062c5dd0
+    // OnEvaluateReadiness ignores its float argument.
+    void OnEngage() override { RecomputeApproach(); }
     void OnDisengage() override { Disengage(); }
     int OnEvaluateReadiness(float) override { return EvaluateReadiness(); }
 
 private:
-    // FUN_062d75c0 and FUN_062d93c0 are plain FaceIdea field writes (a 9-dword basis copy
-    // into m_Basis with FieldA0 = 4, and AngleWeight8c = Value), done at the call sites.
-
     // ---- The steps of Update (BuzzBehavior.cpp).
     int FlyFastPath(AITarget& target);
     int FlyStages(AITarget* self, AITarget& target, IObjRW* handle);
@@ -177,115 +116,78 @@ private:
     // field of its own.
     void AcquireLockEffects();
 
-    // The three SysMgr+0x34 byte probes: the timer table's IsTimer0/5/4Active
-    // (FUN_062e8810 / 062e8840 / 062e8850, each `MOV AL,byte ptr [ECX+disp]; RET`).
-    static bool CheckNavHelperTimeout(SystemManager* sysMgr);    // FUN_062e8810(SysMgr+0x34)
-    static bool IsRollDamageTimerActive(SystemManager* sysMgr);      // FUN_062e8840(SysMgr+0x34)
-    static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);      // FUN_062e8850(SysMgr+0x34)
+    // The timer table's IsTimer0Active, IsTimer5Active and IsTimer4Active.
+    static bool CheckNavHelperTimeout(SystemManager* sysMgr);
+    static bool IsRollDamageTimerActive(SystemManager* sysMgr);
+    static bool IsAfterburnerDamageTimerActive(SystemManager* sysMgr);
 
-    // The two "fetch a 3x3 basis" vcalls -- slot 3, get_transform(), whose
-    // Transform begins with its 3x3 Matrix. Retail reads the result at +0x8,
-    // +0x14 and +0x20 (column 2) and also block-copies all nine floats.
-    static Matrix const& FetchHandleBasis(IObjInspect const* handle);           // Record.Iface->vtbl[0xc]()
-    static Matrix const& FetchNavCandidateBasis(SystemManager* sysMgr);      // SysMgr->selfTarget.Iface->vtbl[0xc]()
+    // The orientation from GetTransform() of the target and of the own ship.
+    static Matrix const& FetchHandleBasis(IObjInspect const* handle);
+    static Matrix const& FetchNavCandidateBasis(SystemManager* sysMgr);
 
-    // ---- The fourteen retail setter addresses on Dodge/m_BreakAway, each a bare store
-    // ---- at a fixed offset, written as plain assignments at the call sites:
-    // ----
-    // ----   .text:062a66b0  [+0x3c]  -> DodgeIdea::m_ConeAngle
-    // ----   .text:062a33e0  [+0x40]  -> DodgeIdea::m_ConeAngleVariancePercent
-    // ----   FUN_062d88b0    [+0x44]  -> DodgeIdea::m_WaggleAxisConeAngle
-    // ----   .text:062a33c0  [+0x48]  -> DodgeIdea::m_RollAngle
-    // ----   FUN_062d8910    [+0x90]  -> DodgeIdea::m_TurnThrottle
-    // ----   FUN_062d8950    [+0xd4]  -> DodgeIdea::m_CorkscrewThrottle.z   (0xcc + 8)
-    // ----   FUN_062d8960    [+0xd8]  -> DodgeIdea::m_RollFlipDirection (the byte)
-    // ----   FUN_062d8930    [+0xc8]  -> DodgeIdea::m_SlideThrottle
-    // ----   .text:062d8920  [+0xb4]  -> DodgeIdea::m_DodgeStyle
-    // ----   .text:063275d0  [+0x34]  -> DodgeIdea::m_IntervalTime / BreakAwayIdea::m_BreakStyle
-    // ----   .text:063275f0  [+0x38]  -> DodgeIdea::m_IntervalTimeVariancePercent
-    // ----   FUN_062d76b0    [+0x4/8/c/10 of the passed sub-object, which is
-    // ----                    <Idea>+0x14] -> DirectionPicker::weightLeft/Right/Up/Down
-    // ----                    on Dodge's and on m_BreakAway's own Picker.
-    // ----   FUN_062d9490    [+0x94]  -> DodgeIdea::Throttle / BreakAwayIdea::m_TurnThrottle
-    // ----   FUN_062d88c0    [+0x58]  -> DodgeIdea::SetField58 (Vector + m_Field64 = 1)
-
-    // Candidate-relative angular metric, .text:062c68bf-062c68de and its two
-    // twins: retail's `FUN_062e1e20(Basis, &NavRecord.cachedPos, &CandidatePos)`
-    // is VectorOps.h's AngleToBasisZColumn3; Basis is NavRecord.Iface->
-    // get_transform(), fetched after both pointer pushes. Returns the unrounded
-    // ST0 value the three FCOMP sites compare.
+    // The angle AngleToBasisZColumn3 measures from the own ship's orientation and cached
+    // position to candidatePos. Returned unrounded, as the callers compare it.
     static double ReadCandidateMetric(SystemManager* sysMgr, Vector const& candidatePos);
 
 public:
-    // ------------------------------------------------------------------
-    // Fields, ascending offset. Retail size 0x354.
-    // ------------------------------------------------------------------
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
 
 private:
-    CMoveIdea m_Move;  // +0x2c.  Ctor FUN_062d4e60 (DockBehavior & co.'s SubObjectA).
-    CFaceIdea m_Face;  // +0xa4.  Ctor FUN_062d6750 (their SubObjectB).
-    CAfterburnerIdea m_Afterburner;  // +0x164. Ctor FUN_062da500; sizeof 0x14 == BaseIdea.
-    // +0x178, size 0xe0. Ctor FUN_062d77d0, vtable PTR_LAB_063a04c8 (COL 063a9af4).
-    // Update LAB_062d7950 (DodgeIdea.cpp); DirectionPicker base at +0x14.
+    CMoveIdea m_Move;
+    CFaceIdea m_Face;
+    CAfterburnerIdea m_Afterburner;
     CDodgeIdea m_Dodge;
 
-    // +0x258, size 0x9c. Ctor FUN_062d8970, vtable PTR_LAB_063a04f8 (COL 063a9b40).
-    // The ctor's highest write is +0x98 (.text:062d89e0) and the original's next member (+0x2f4) bounds it above.
     CBreakAwayIdea m_BreakAway;
 
-    // The original has a Vector here (+0x2f4) that RecomputeApproach() sets to RandomVector(1.0f); nothing reads it.
-    // The original has a float here (+0x300) that SetContext() sets to 300.0f; nothing reads it.
-    // The original has a byte here (+0x304) that SetContext() and RecomputeApproach() zero; nothing reads it.
-    float m_FastPathElapsed;              // +0x308. Ctor-uninitialized (first real write is RecomputeApproach()'s
-                                  // reset to 0); per-tick accumulator compared against m_FastPathMaxDuration in Update().
-    float m_FastPathMaxDuration;               // +0x30c. Set to 5.0f by RecomputeApproach(). Threshold for m_FastPathElapsed.
-    float m_AlignedElapsed;                // +0x310. Reset to 0 by RecomputeApproach(); accumulator compared
-                                    // against m_AfterburnerDelay in Update().
+    // The original has a Vector here that RecomputeApproach() sets to RandomVector(1.0f); nothing reads it.
+    // The original has a float here that SetContext() sets to 300.0f; nothing reads it.
+    // The original has a byte here that SetContext() and RecomputeApproach() zero; nothing reads it.
+    // Per-tick accumulator compared against m_FastPathMaxDuration in Update(); the original's
+    // constructor leaves it unset (RecomputeApproach() zeroes it), here it starts at zero.
+    float m_FastPathElapsed;
+    float m_FastPathMaxDuration;  // Set to 5.0f by RecomputeApproach(). Threshold for m_FastPathElapsed.
+    // Reset to 0 by RecomputeApproach(); accumulator compared against m_AfterburnerDelay in Update().
+    float m_AlignedElapsed;
 
-    float m_AfterburnerDelay;             // +0x314. Ctor 1.5f. Threshold for m_AlignedElapsed.
+    float m_AfterburnerDelay;     // Ctor 1.5f. Threshold for m_AlignedElapsed.
 
-    // Names below +0x314 come from the personality keys RecomputeApproach() (.text:062c5dd0)
-    // copies in: SysMgr+0x1584 is the SystemManager's pub::AI::Personality, so +0x1618.. is
-    // its [BuzzHeadTowardBlock] (buzzHeadParams) and +0x1678.. its [BuzzPassByBlock]
-    // (buzzPassParams) -- the key names are Content's loader keys (PubAI.h).
+    // The fields below are set from the personality's [BuzzHeadTowardBlock] (BuzzHeadParams) and
+    // [BuzzPassByBlock] (BuzzPassParams) keys, which RecomputeApproach() copies in.
 
-    // +0x318. The buzz stage, 0/1/2. Ctor 0; RecomputeApproach() and the
-    // pass-by timeout reset it to 0. Proof of the three meanings (Update(), .text:062c62a0):
-    //   0 = head away: its timer (m_HeadAwayElapsed) runs against m_MaxTimeToHeadAway and it is left
-    //       when IsWithinInterceptRange(m_MinDistanceToHeadToward) fails;
-    //   1 = head toward: entered at .text:062c64cd, where the formation notifications are gated
-    //       by breakApartFormationOnBuzzHeadToward / regroupFormationOnBuzzHeadToward;
-    //   2 = pass by: entered at .text:062c679f under the ...OnBuzzPassBy flags and
-    //       buzzDropBombOnPassBy; its timer (m_PassByElapsed) runs against m_PassByTime.
+    // The buzz stage. RecomputeApproach() and the pass-by timeout reset it to BUZZ_STATE_HEAD_AWAY.
+    //   BUZZ_STATE_HEAD_AWAY: its timer (m_HeadAwayElapsed) runs against m_MaxTimeToHeadAway and
+    //       it is left when IsWithinInterceptRange(m_MinDistanceToHeadToward) fails;
+    //   BUZZ_STATE_HEAD_TOWARD: on entry the formation notifications are gated by
+    //       BreakApartFormationOnBuzzHeadToward / RegroupFormationOnBuzzHeadToward;
+    //   BUZZ_STATE_PASS_BY: entered under the ...OnBuzzPassBy flags and BuzzDropBombOnPassBy;
+    //       its timer (m_PassByElapsed) runs against m_PassByTime.
     int m_BuzzState;
-    // +0x31c. Weighted pick (.text:062c5e50-062c5eb6) over the
-    // BuzzHeadTowardStyleWeight* keys: 0 = StraightTo, 1 = Slide, 2 = Waggle. Case 1 uses the
-    // buzzSlideIntervalTime pair, cases 0/2 the buzzDodgeIntervalTime pair.
+    // A BuzzHeadTowardStyle, weighted pick over the BuzzHeadTowardStyleWeight* keys.
+    // BUZZ_HEAD_SLIDE uses the BuzzSlideIntervalTime pair, the others the BuzzDodgeIntervalTime
+    // pair.
     int m_HeadTowardStyle;
-    // +0x320. Weighted pick (.text:062c5ebc-062c5f1b) over the
-    // BuzzPassByStyleWeight* keys: 0 = m_BreakAway (ticks the BreakAwayIdea m_BreakAway),
-    // 1 = StraightBy, 2 = EngineKill (ThrustManager::SetEngineActive(false)).
+    // A BuzzPassByStyle, weighted pick over the BuzzPassByStyleWeight* keys.
     int m_PassByStyle;
-    // +0x324. Ctor 500.0f; RecomputeApproach(): buzzMinDistanceToHeadToward
-    // scaled by (1 + r * buzzMinDistanceToHeadTowardVariancePercent), r in [-1, 1).
+    // Ctor 500.0f; RecomputeApproach(): BuzzMinDistanceToHeadToward scaled by
+    // (1 + r * BuzzMinDistanceToHeadTowardVariancePercent), r in [-1, 1).
     float m_MinDistanceToHeadToward;
-    // The original has a float here (+0x328) that the constructor sets to 1.5f; nothing reads it.
-    float m_DistanceToPassBy;          // +0x32c. Ctor 100.0f; buzzDistanceToPassBy.
-    // The original has a float here (+0x330) that the constructor sets to 5.0f; nothing reads it.
-    float m_PassByTime;                // +0x334. Ctor 3.0f; buzzPassByTime.
-    float m_PassByElapsed;             // +0x338. Ctor 0. m_DeltaTime sum in stage 2,
-                                     // compared against m_PassByTime (.text:062c6b5d-062c6b6c).
-    float m_MaxTimeToHeadAway;         // +0x33c. Ctor 6.0f; buzzMaxTimeToHeadAway.
-    float m_HeadAwayElapsed;           // +0x340. Ctor 0. m_DeltaTime sum in stage 0,
-                                     // compared against m_MaxTimeToHeadAway (.text:062c670d,
-                                     // EvaluateReadiness .text:062c60f3).
-    float m_FastPathRange;                  // +0x344. Set to 300.0f by RecomputeApproach(). The fast path runs
-                                     // only while GetInterceptClearance(...) < m_FastPathRange (.text:062c6340).
-    float m_PassByRollThrottle;        // +0x348. Ctor 0; buzzPassByRollThrottle (the
-                                     // z of FaceIdea::SetAxis in m_PassByStyle 1).
-    float m_HeadTowardEngineThrottle;  // +0x34c. Ctor 1.0f; buzzHeadTowardEngineThrottle
-                                     // (MoveIdea::SetThrottle in AcquireLockEffects()).
-    float m_HeadTowardTurnThrottle;    // +0x350. Ctor 1.0f; buzzHeadTowardTurnThrottle
-                                     // (FaceIdea::SetTurnThrottle in AcquireLockEffects()).
+    // The original has a float here that the constructor sets to 1.5f; nothing reads it.
+    float m_DistanceToPassBy;          // Ctor 100.0f; BuzzDistanceToPassBy.
+    // The original has a float here that the constructor sets to 5.0f; nothing reads it.
+    float m_PassByTime;                // Ctor 3.0f; BuzzPassByTime.
+    // Ctor 0. m_DeltaTime sum in the pass-by stage, compared against m_PassByTime.
+    float m_PassByElapsed;
+    float m_MaxTimeToHeadAway;         // Ctor 6.0f; BuzzMaxTimeToHeadAway.
+    // Ctor 0. m_DeltaTime sum in the head-away stage, compared against m_MaxTimeToHeadAway
+    // (Update() and EvaluateReadiness()).
+    float m_HeadAwayElapsed;
+    // Set to 300.0f by RecomputeApproach(). The fast path runs only while
+    // GetInterceptClearance(...) < m_FastPathRange.
+    float m_FastPathRange;
+    // Ctor 0; BuzzPassByRollThrottle (the z of FaceIdea::SetAxis in BUZZ_PASS_STRAIGHT_BY).
+    float m_PassByRollThrottle;
+    // Ctor 1.0f; BuzzHeadTowardEngineThrottle (MoveIdea::SetThrottle in AcquireLockEffects()).
+    float m_HeadTowardEngineThrottle;
+    // Ctor 1.0f; BuzzHeadTowardTurnThrottle (FaceIdea::SetTurnThrottle in AcquireLockEffects()).
+    float m_HeadTowardTurnThrottle;
 };

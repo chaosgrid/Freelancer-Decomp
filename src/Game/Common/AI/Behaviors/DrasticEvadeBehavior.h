@@ -1,86 +1,67 @@
-// DrasticEvadeBehavior: the AI behavior that carries out a drastic evasive maneuver ordered by a
-// DirectiveDrasticEvadeOp (nudge and the other modes of DrasticEvadeMode).
-//
-// A single-inheritance child of Behavior with a 27-slot vtable. The RTTI and slot notes are below
-// the includes.
+// CDrasticEvadeBehavior: the AI behavior that carries out a drastic evasive maneuver ordered by
+// a CDirectiveDrasticEvadeOp (nudge and the other modes of DrasticEvadeMode).
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class DrasticEvadeBehavior.
 
 #pragma once
 
 #include "Common/Exports.h"
-#include "AI/Behavior.h"  // Behavior
+#include "AI/Behavior.h"
 #include "Common/INIReader.h"
 
 #include <cstddef>
 
-// ============================================================================
-// DrasticEvadeBehavior -- AI "drastic evade" directive/behavior (Behavior family)
-// ============================================================================
-//
-// RTTI: COL .rdata:063a8e4c (offset 0), TypeDescriptor .data:063ebeb4
-// ".?AVDrasticEvadeBehavior@@", ClassHierarchyDescriptor 063a8e3c with two bases
-// (DrasticEvadeBehavior, Behavior) -- a single-inheritance child of Behavior.
-//
-// Constructor FUN_062c8730: FUN_062d2020(TypeId),
-// +0x40 = 0, vptr 0639f8ec, +0x30 = 4.0f, +0x34/+0x38/+0x3c = 0.
-//
-// Vtable .rdata:0639f8ec, 27 slots. Overrides of Behavior's table:
-//    0  FUN_062c7090  scalar-deleting dtor, ICF-shared by 7 behavior vtables
-//    1  LAB_062cf3e0  `JMP FUN_062d2090` -- Behavior::BindContext
-//    3  FUN_062c8790  OnEngage
-//    4  FUN_062c87b0  OnDisengage
-//    5  LAB_062c8760  OnEvaluateReadiness
-//    7  LAB_062c8800  OnUpdate
-//   10  LAB_062c87c0  OnApplyDirective
-// Every other slot is Behavior's own entry.
-// DrasticEvadeBehavior::m_EvadeMode (+0x40), copied from pub::AI::DirectiveDrasticEvadeOp::Mode; any other
-// value ends the behavior at once.
+// CDrasticEvadeBehavior::m_EvadeMode, copied from pub::AI::CDirectiveDrasticEvadeOp::Mode; any
+// other value ends the behavior at once.
 enum DrasticEvadeMode
 {
-    DRASTIC_EVADE_NUDGE = 0,     // set_nudge_vec along m_NudgeOffset for Duration seconds
-    DRASTIC_EVADE_REVERSE = 1,   // full reverse throttle for Duration seconds
+    DRASTIC_EVADE_NUDGE = 0,     // SetNudgeVec along m_NudgeOffset for m_Duration seconds
+    DRASTIC_EVADE_REVERSE = 1,   // full reverse throttle for m_Duration seconds
 };
 
 class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
-    // Retail's ctor argument is the behavior type id (18, "DrasticEvade"), pushed by the factory out of
-    // the descriptor's +0x04 -- see Behavior::TypeId in Behavior.h.
+    // The argument is the behavior type id (BEHAVIOR_DRASTIC_EVADE), passed by the factory.
     explicit CDrasticEvadeBehavior(int inTypeID);
     ~CDrasticEvadeBehavior() override;
 
-    // Slot 1, LAB_062cf3e0: `JMP FUN_062d2090`.
+    // CBehavior::BindContext only.
     bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) override;
 
-    // Slot 3, FUN_062c8790: FUN_062d20d0, then +0x2c = 0.
+    // CBehavior::OnEngage, then m_Elapsed = 0.
     void OnEngage() override;
 
-    // Slot 4, FUN_062c87b0: FUN_062d20f0, then Flags28 |= 0x2.
+    // CBehavior::OnDisengage, then sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED.
     void OnDisengage() override;
 
     // Argument unread.
-    // With Flags28 bit 0x2: 3 when Flag29 is set, else 0. Without it: 3 when Flag29 is
-    // set, else 2. Stored at +0x0c and returned.
+    // BEHAVIOR_READINESS_SELECT with BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED set, else
+    // BEHAVIOR_READINESS_NOT_READY; m_Disabled forces BEHAVIOR_READINESS_DISABLED. Stored in
+    // m_Readiness and returned.
     int OnEvaluateReadiness(float unused) override;
 
     // Switch on m_EvadeMode:
-    //   0 -> timer += delta; owner's IObjAffect::set_nudge_vec({Offset.x, Offset.y, 0})
-    //        while timer < duration (result 1), else set_nudge_vec({0,0,0}) (result 2);
-    //   1 -> timer += delta; Behavior_UpdateCruiseGate(Sys+0x18, -1.0f or 0.0f, 0),
-    //        result 1 / 2 the same way;
-    //   other -> result 3.
+    //   DRASTIC_EVADE_NUDGE -> m_Elapsed += delta; the owner's SetNudgeVec({x, y, 0} of
+    //        m_NudgeOffset) while m_Elapsed < m_Duration (running), else SetNudgeVec({0,0,0})
+    //        (finished);
+    //   DRASTIC_EVADE_REVERSE -> m_Elapsed += delta; engine throttle -1 or 0, running /
+    //        finished the same way;
+    //   other -> aborted.
     int OnUpdate() override;
 
-    // Takes a
-    // pub::AI::DirectiveDrasticEvadeOp: m_EvadeMode = Op.Mode; when it is 0, m_NudgeOffset =
-    // Op.nudge; Flags28 |= 0x2; m_Duration = Op.Duration; returns true.
+    // Takes a pub::AI::CDirectiveDrasticEvadeOp: m_EvadeMode = op->Mode; for
+    // DRASTIC_EVADE_NUDGE, m_NudgeOffset = op->Nudge; sets BEHAVIOR_FLAG_DIRECTIVE_ACCEPTED;
+    // m_Duration = op->Duration; returns true.
     bool OnApplyDirective(pub::AI::CBaseOp const* directiveOp) override;
 
 private:
-    float m_Elapsed;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not
-                               // written by the ctor (retail leaves it to OnEngage).
-    float m_Duration; // +0x30. Ctor 4.0f; OnApplyDirective copies the op's Duration.
-    Vector m_NudgeOffset;       // +0x34. Ctor zero; OnApplyDirective copies the op's nudge when the mode is 0.
-    int m_EvadeMode;          // +0x40. Ctor 0; OnApplyDirective copies the op's Mode; OnUpdate switches on it.
+    // OnUpdate accumulates the delta; OnEngage zeroes it. The original's constructor leaves it
+    // to OnEngage.
+    float m_Elapsed;
+    float m_Duration;        // Ctor 4.0f; OnApplyDirective copies the op's Duration.
+    // Ctor zero; OnApplyDirective copies the op's Nudge for DRASTIC_EVADE_NUDGE.
+    Vector m_NudgeOffset;
+    // Ctor DRASTIC_EVADE_NUDGE; OnApplyDirective copies the op's Mode; OnUpdate switches on it.
+    int m_EvadeMode;
 };

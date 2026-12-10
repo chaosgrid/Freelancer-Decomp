@@ -1,28 +1,28 @@
 // The Cruise behavior: engages the ship's cruise engine on engage and shuts it down on disengage.
 //
 // The class is declared in CruiseBehavior.h; it has no state of its own and calls
-// ThrustManager::engage_cruise.
+// ThrustManager::EngageCruise.
 //
 // Retail: Common.dll, Common\Ai\BehaviorClasses.cpp, class CruiseBehavior.
 
 #include "CruiseBehavior.h"
-#include "Common/SystemManager.h"  // SystemManager::Thrust -- ThrustManager::engage_cruise
+#include "Common/SystemManager.h"
 
-// CruiseBehavior; layout notes are in CruiseBehavior.h.
-
-// ----------------------------------------------------------------------------
-// FUN_062ce360. Only FUN_062d2020 (Behavior's ctor) and the vptr; no own field is written.
+// Retail: 0x062ce360
 CCruiseBehavior::CCruiseBehavior(int inTypeID)
     : CBehavior(inTypeID)
 {
 }
 
-// Slot 0 is FUN_062c7090, the scalar-deleting-dtor thunk shared by 7 vtables; no own cleanup.
+// No cleanup of its own. The original's destructor is shared by seven behavior classes.
+// Retail: 0x062c7090
 CCruiseBehavior::~CCruiseBehavior()
 {
 }
 
-// Slot 1, LAB_062cf3e0: a bare `JMP FUN_062d2090` (Behavior::BindContext).
+// CBehavior::BindContext only; the original's body is shared with CDrasticEvadeBehavior and
+// two other behaviors.
+// Retail: 0x062cf3e0
 bool CCruiseBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys)
 {
     return BindContext(owner, manager, sys);
@@ -42,7 +42,7 @@ void CCruiseBehavior::Disengage()
     CBehavior::OnDisengage();
 }
 
-// ICF-shared with IdleBehavior::SetModeFromFlags.
+// The original's body is shared with CIdleBehavior and CDelayBehavior.
 // Retail: 0x062ce3c0
 int CCruiseBehavior::SetModeFromFlags()
 {
