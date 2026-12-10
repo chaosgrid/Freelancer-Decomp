@@ -11,6 +11,7 @@
 #include <list>
 
 class CContentNpcShip;
+class CContentShipBase;
 
 // ---------------------------------------------------------------------------------------
 // NPC ship event list. One record per NPC ship with a pending timer / lead / tether report;
@@ -51,6 +52,8 @@ public:
     void HandleMessage(pub::Controller::Message msgID, void const* parms);
     void SetCommLine(CContentNpcShip* ship, unsigned int commLineID);
     void ClearTimer(CContentNpcShip* ship);
+    // Stop the repeat of the ship's lead or tether line (its directive has ended).
+    void EndRepeat(CContentShipBase const* ship);
     // Mute the ship (SetCommMuted(true)) for delay seconds.
     void StartTimer(CContentNpcShip* ship, float delay);
     // Report the lead event again in 30 s.

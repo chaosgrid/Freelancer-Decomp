@@ -353,6 +353,8 @@ int CContentNpcShip::GetScanForCargo(unsigned int* out, int maxCount)
 // Retail: 0x06f33f90
 void CContentNpcShip::OnDirectiveComplete(int completedBehavior, int directiveResult)
 {
+    // Also for a directive of the guide, which is not in the directive list.
+    g_NpcShipEvents.EndRepeat(this);
     CContentShipBase::OnDirectiveComplete(completedBehavior, directiveResult);
     if (HasNoDirectives() && m_Guide != nullptr)
         m_Guide->OnDirectivesDone(completedBehavior, directiveResult);

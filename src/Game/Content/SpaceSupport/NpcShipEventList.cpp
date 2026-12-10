@@ -40,7 +40,7 @@ namespace
 {
     // First record whose ship has the same space object id.
     std::list<NpcShipEvent>::iterator FindShipEvent(std::list<NpcShipEvent>& events,
-                                                     CContentNpcShip const* ship)
+                                                     CContentShipBase const* ship)
     {
         std::list<NpcShipEvent>::iterator it = events.begin();
         while (it != events.end() && it->Ship->SpaceObjID != ship->SpaceObjID)
@@ -93,32 +93,36 @@ void NpcShipEventList::HandleMessage(pub::Controller::Message msgID, void const*
         if (it->TimerID != timer->TimerID)
             continue;
         CContentNpcShip* ship = it->Ship;
+        // A lead or tether event function sends its line again and queues the next repeat,
+        // which gives the record a new timer id; while the status does not change the line
+        // comes back every 30 s. A function that queues nothing leaves the repeat ended.
+        it->TimerID = 0;
+        // In combat the AI reports no lead or tether change, so the status may no longer
+        // hold: the repeat ends.
+        if (it->Kind != NPC_SHIP_EVENT_UNMUTE_COMM && ship->IsInCombat())
+            return;
         switch (it->Kind)
         {
         case NPC_SHIP_EVENT_UNMUTE_COMM:
             ship->SetCommMuted(false);
-            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_LEAD:
             m_LastLeadProgress = 0;
             ship->LeadObjectEvent(ship->SpaceObjID, it->ObjectID,
                                     (pub::AI::CContentCallback::LeadProgressType)it->LeadProgress,
                                     it->Value, it->Position);
-            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_FOLLOW:
             m_LastFollowStatus = 0;
             ship->FollowEvent(ship->SpaceObjID, it->ObjectID,
                                (pub::AI::CContentCallback::FollowStatusType)it->FollowStatus,
                                it->Value);
-            it->TimerID = 0;
             break;
         case NPC_SHIP_EVENT_TETHER:
             m_LastTetherStatus = 0;
             ship->TetherObjectEvent(ship->SpaceObjID, it->ObjectID,
                                       (pub::AI::CContentCallback::TetherStatusType)it->TetherStatus,
                                       it->Position);
-            it->TimerID = 0;
             break;
         default:
             break;
@@ -150,6 +154,14 @@ void NpcShipEventList::ClearTimer(CContentNpcShip* ship)
 {
     std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
     if (found != m_Events.end())
+        found->TimerID = 0;
+}
+
+// A pending un-mute stays.
+void NpcShipEventList::EndRepeat(CContentShipBase const* ship)
+{
+    std::list<NpcShipEvent>::iterator found = FindShipEvent(m_Events, ship);
+    if (found != m_Events.end() && found->Kind != NPC_SHIP_EVENT_UNMUTE_COMM)
         found->TimerID = 0;
 }
 

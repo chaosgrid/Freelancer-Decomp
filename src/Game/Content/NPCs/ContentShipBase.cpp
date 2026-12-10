@@ -5,6 +5,7 @@
 
 #include "ContentShipBase.h"
 #include "SpaceSupport/DockQueues.h"
+#include "SpaceSupport/NpcShipEventList.h"
 #include "Missions/MissionObjList.h"
 #include "Missions/ObjListDirective.h"
 #include "Core/ContentRef.h"
@@ -218,6 +219,7 @@ void CContentShipBase::GetTradeLaneRings(unsigned int* entryRing, unsigned int* 
 // Retail: 0x06f57740
 void CContentShipBase::CancelDirectives()
 {
+    g_NpcShipEvents.EndRepeat(this);
     pub::AI::CDirectiveCancelOp op;
     pub::AI::SubmitDirective(SpaceObjID, &op);
     std::list<CObjListDirective*>& items = m_Directives.Items;
@@ -268,6 +270,8 @@ void CContentShipBase::SetDirectives(std::list<CObjListDirective*> const* newLis
 // Retail: 0x06f57b00
 void CContentShipBase::AdvanceDirective()
 {
+    // The call-back line of the directive that ends stops repeating.
+    g_NpcShipEvents.EndRepeat(this);
     RefHandle<CObjListDirective> next;
     std::list<CObjListDirective*>& items = m_Directives.Items;
     if (m_CurrentDirective != items.end())
