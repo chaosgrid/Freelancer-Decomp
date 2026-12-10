@@ -26,7 +26,8 @@ private:
     class CDPServer* m_Host;
     class CDPClientProxy* m_ClientProxies[128];
     int m_NumClients;
-    unsigned int Field_0x214; // +0x214 (Client 06b73d3c): no retail code reads or writes it.
+    // The original has a field here that nothing reads or writes.
+    unsigned int Field_0x214;
     bool m_Started;
 
 public:

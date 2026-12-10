@@ -39,8 +39,7 @@ namespace
                 info.Orientation = wire->Orientation;
                 info.Position = wire->Position;
                 info.State = wire->State;
-                // Retail moves both floats through the x87 stack; the time is widened to double
-                // (exact), the throttle stored as float bits.
+                // The time is widened to double (exact); the throttle is stored as float bits.
                 info.Timestamp = wire->UpdateTime;
                 *reinterpret_cast<float*>(&info.ThrottleBits) = wire->Throttle;
                 server->SPObjUpdate(info, clientID);
@@ -143,14 +142,15 @@ namespace
                     server->RequestTrade(clientID, wire->TargetPlayer);
                     break;
                 case PLAYER_TRADE_ACCEPT_TRADE:
-                    // The native decoder already produces a canonical 0/1 byte.
+                    // The decoder already produces a canonical 0/1 byte.
                     server->AcceptTrade(clientID, wire->Accepted != 0);
                     break;
                 case PLAYER_TRADE_STOP_TRADE_REQUEST:
-                    // Retail passes the packet's player field as the session id; the sending
-                    // client's id is unused (06b332bc). The sender, IServerImpl::StopTradeRequest
-                    // (06bd8990), stores its argument there: freelancer.exe passes its own id when it
-                    // withdraws a request and the other player's id when it declines one.
+                    // As in the original, the packet's player field is passed as the session id
+                    // and the sending client's id is unused. The sender,
+                    // IServerImpl::StopTradeRequest, stores its argument there: freelancer.exe
+                    // passes its own id when it withdraws a request and the other player's id
+                    // when it declines one.
                     server->StopTradeRequest(wire->TargetPlayer);
                     break;
                 default:
@@ -236,7 +236,6 @@ namespace
         } else if (channel == PACKET_CHANNEL_CLIENT) {
             switch (opcode) {
             case FLPacketOpcode(FLPACKET_CLIENT_LOGIN):
-                // Slot 18 - Login
                 {
                     const CClientLoginPacket* wire = static_cast<const CClientLoginPacket*>(packet);
                     wchar_t accountName[256];
@@ -253,7 +252,6 @@ namespace
                 }
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION):
-                // Slot 53 - SPMunitionCollision
                 {
                     const CMunitionCollisionPacket* wire = static_cast<const CMunitionCollisionPacket*>(packet);
                     SPMunitionCollisionInfo info;
@@ -268,32 +266,27 @@ namespace
                 }
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH):
-                // Slot 48 - PlayerLaunch
             {
                 const CRequestLaunchPacket* wire = static_cast<const CRequestLaunchPacket*>(packet);
                 server->PlayerLaunch(wire->Value, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO):
-                // Slot 19 - CharacterInfoReq
                 server->CharacterInfoReq(clientID, false);
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER):
-                // Slot 20 - CharacterSelect
             {
                 const CSelectCharacterPacket* wire = static_cast<const CSelectCharacterPacket*>(packet);
                 server->CharacterSelect(wire->CharID, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE):
-                // Slot 35 - BaseEnter
             {
                 const CEnterBasePacket* wire = static_cast<const CEnterBasePacket*>(packet);
                 server->BaseEnter(wire->Value, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO):
-                // Slot 39 - BaseInfoRequest
             {
                 const CRequestBaseInfoPacket* wire = static_cast<const CRequestBaseInfoPacket*>(packet);
                 // The Server/BaseDB endpoint observes only zero versus nonzero.
@@ -301,7 +294,6 @@ namespace
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO):
-                // Slot 40 - LocationInfoRequest
             {
                 const CRequestLocationInfoPacket* wire = static_cast<const CRequestLocationInfoPacket*>(packet);
                 server->LocationInfoRequest(wire->ID, clientID, wire->Full != 0);
@@ -310,14 +302,12 @@ namespace
             case FLPacketOpcode(FLPACKET_CLIENT_GFREQUESTSHIPINFO):
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE):
-                // Slot 47 - SystemSwitchOutComplete
             {
                 const CSystemSwitchOutCompletePacket* wire = static_cast<const CSystemSwitchOutCompletePacket*>(packet);
                 server->SystemSwitchOutComplete(wire->Value, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION):
-                // Slot 55 - SPObjCollision
                 {
                     const CObjectCollisionPacket* wire = static_cast<const CObjectCollisionPacket*>(packet);
                     SPObjCollisionInfo info;
@@ -331,21 +321,18 @@ namespace
                 }
                 break;
             case FLPacketOpcode(FLPACKET_CLIENT_EXITBASE):
-                // Slot 36 - BaseExit
             {
                 const CExitBasePacket* wire = static_cast<const CExitBasePacket*>(packet);
                 server->BaseExit(wire->Value, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION):
-                // Slot 37 - LocationEnter
             {
                 const CEnterLocationPacket* wire = static_cast<const CEnterLocationPacket*>(packet);
                 server->LocationEnter(wire->Value, clientID);
                 break;
             }
             case FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION):
-                // Slot 38 - LocationExit
             {
                 const CExitLocationPacket* wire = static_cast<const CExitLocationPacket*>(packet);
                 server->LocationExit(wire->Value, clientID);
@@ -414,7 +401,7 @@ namespace
                         desc.SetStatus(record->Health);
                         desc.SetID(record->ID);
                         desc.SetEquipped(record->Equipped);
-                        // Native ignores the record's mission byte here.
+                        // The record's mission byte is ignored, as in the original.
                         if (record->HardpointSize != 0)
                         {
                             CacheString hardpoint;
@@ -450,7 +437,7 @@ namespace
                         desc.SetStatus(record->Health);
                         desc.SetID(record->ID);
                         desc.SetEquipped(record->Equipped);
-                        // Native ignores the record's mission byte here.
+                        // The record's mission byte is ignored, as in the original.
                         if (record->HardpointSize != 0)
                         {
                             CacheString hardpoint;

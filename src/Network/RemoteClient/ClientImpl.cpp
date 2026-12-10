@@ -329,7 +329,7 @@ void CClientImpl::SendCommonChatMsg(ChatID targetID, ChatID senderID, unsigned l
     }
     packet->TargetID = targetID.ID;
     packet->SenderID = senderID.ID;
-    // The client id is the CHAT_ID's low word (.text:06d8c4ed).
+    // The client id is the ChatID's low word.
     PushToClient((unsigned short)targetID.ID, packet);
 }
 

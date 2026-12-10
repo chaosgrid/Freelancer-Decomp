@@ -33,7 +33,8 @@ namespace
 {
     IServer* g_LocalServer = static_cast<IServer*>(&g_Server);
     IChatServer* g_LocalChatServer = static_cast<IChatServer*>(&g_Server);
-    // Byte 0 is the native zero byte preceding the 0x200-byte log buffer.
+    // The 0x200-byte log buffer starts at byte 1; byte 0 stays zero, so the test for a trailing
+    // newline reads a zero byte for an empty message.
     char g_ServerLogStorage[0x201] = {};
 
     int __cdecl DefaultServerLog(ErrorCode code, const char* format, ...)
@@ -55,9 +56,9 @@ namespace
 
     RemoteClientLogFunction g_ServerLog = &DefaultServerLog;
 
-    // Port-only: while one client's message is decoded and handled, the strings it makes Common
-    // put into its pool are counted against that client (StringCacheSetSource), for the line
-    // Common logs when the pool is first found full; afterwards the source is 0 again.
+    // Not in the original: while one client's message is decoded and handled, the strings it
+    // makes Common put into its pool are counted against that client (StringCacheSetSource), for
+    // the line Common logs when the pool is first found full; afterwards the source is 0 again.
     struct StringCacheSourceScope
     {
         explicit StringCacheSourceScope(unsigned int clientID) { StringCacheSetSource(clientID); }
@@ -144,10 +145,11 @@ unsigned int CClientImpl::GetSendQSize(unsigned int clientID)
 }
 
 // When Server.dll disconnects a client, Disconnect calls DestroyClient; DirectPlay then destroys
-// the player and OnDisconnect runs. Retail (06b39a00, 06b393e0) lowers the count and calls
-// DisConnect in both passes, and frees the slot in the first (06b39a48), so its second pass acts
-// on whichever client holds the id by then. Here each client is counted and reported once, and
-// the slot stays taken until the proxy is destroyed (docs/retail_bugs_fixed.md).
+// the player and OnDisconnect runs. The original lowers the count and calls DisConnect in both
+// passes, and frees the slot in the first, so its second pass acts on whichever client holds
+// the id by then. Here each client is counted and reported once, and the slot stays taken until
+// the proxy is destroyed (docs/retail_bugs_fixed.md).
+// Retail: 0x06b39a00
 void CClientImpl::DisconnectClient(unsigned int clientID)
 {
     CRemoteClientProxy* proxy = static_cast<CRemoteClientProxy*>(FindProxy(clientID));
@@ -335,12 +337,12 @@ CDPClientProxy* CRemoteClientHost::CreateClientProxy()
 
 CRemoteClientProxy::~CRemoteClientProxy()
 {
-    // Retail (06b39284) clears the slot whatever it holds; the port only while it is this
-    // proxy's.
+    // The original clears the slot whatever it holds; here only while it is this proxy's.
     if (m_ClientID != 0 && m_ClientID <= 128 && g_Client.GetClientProxy(m_ClientID - 1) == this)
         g_Client.SetClientProxy(m_ClientID - 1, nullptr);
 }
 
+// Retail: 0x06b393e0
 void CRemoteClientProxy::OnDisconnect()
 {
     if (m_DisconnectReported)
@@ -348,11 +350,11 @@ void CRemoteClientProxy::OnDisconnect()
     g_Client.DisconnectClient(m_ClientID);
 }
 
+// Retail: 0x06b39350
 void CRemoteClientProxy::OnConnect(long result)
 {
     // With all 128 slots taken the id stays 0: the count still rises, the connect response is
-    // dropped (FindProxy(0) is null) and Server.dll is told about client 0, as in retail
-    // (06b39350).
+    // dropped (FindProxy(0) is null) and Server.dll is told about client 0, as in the original.
     if (m_ClientID == 0)
     {
         for (unsigned int index = 0; index < 128; ++index)
@@ -375,6 +377,7 @@ void CRemoteClientProxy::OnConnect(long result)
     RemoteClientGetServer()->OnConnect(m_ClientID);
 }
 
+// Retail: 0x06b392c0
 void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
 {
     int remaining = (int)size;
@@ -387,8 +390,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
     unsigned char* cursor = data;
     do
     {
-        // Retail (06b392c0) reads the next header with whatever is left; a single byte left
-        // makes the next decode run with a size of -1. The port disconnects, as for a type
+        // The original reads the next header with whatever is left; a single byte left makes
+        // the next decode run with a size of -1. Here the client is disconnected, as for a type
         // the registry does not know.
         if (remaining < 2)
         {
@@ -402,10 +405,10 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         cursor += 2;
         remaining -= 2;
 
-        // Retail (06b392fb) allocates and decodes every registered type. The port disconnects
-        // a client that sends a type only a server sends (channel 2), a client type no client
-        // sends, or, before its login is accepted, anything but FLPACKET_CLIENT_LOGIN -- before
-        // the packet is allocated.
+        // The original allocates and decodes every registered type. Here, before the packet is
+        // allocated, a client is disconnected that sends a type only a server sends
+        // (PACKET_CHANNEL_SERVER), a client type no client sends, or, before its login is
+        // accepted, anything but FLPACKET_CLIENT_LOGIN.
         if (channel == PACKET_CHANNEL_SERVER ||
             (channel == PACKET_CHANNEL_CLIENT && RemoteClientIsUnsentClientType(opcode)) ||
             (!m_LoginAccepted && (channel != PACKET_CHANNEL_CLIENT ||
@@ -425,8 +428,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         }
         if (packet->Decode(cursor, remaining, &decodedSize) != 0)
         {
-            // Retail (06b39318) leaves the packet and what its decoder allocated; the port
-            // releases it.
+            // The original leaves the packet and what its decoder allocated; here it is
+            // released.
             packet->Release();
             Refuse();
             return;
@@ -436,8 +439,8 @@ void CRemoteClientProxy::OnReceive(unsigned char* data, unsigned long size)
         if (m_Refused)
             return;
         remaining -= (int)decodedSize;
-        // Retail quirk (06b3932d): unlike remoteserver's decoder loop, cursor is not advanced
-        // past the decoded body.
+        // As in the original, and unlike the decoder loop of RemoteServer.dll, cursor is not
+        // advanced past the decoded body.
     } while (remaining > 0);
 }
 
