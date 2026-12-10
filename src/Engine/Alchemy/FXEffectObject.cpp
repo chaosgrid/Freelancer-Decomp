@@ -344,7 +344,6 @@ namespace AlchemyImpl
         return outFlag;
     }
 
-    // Retail: 0x0621fa80
     Genresult CFXEffectObject::WalkNodesFlagged(unsigned long flags)
     {
         const unsigned long count = m_NodeCount;
@@ -407,7 +406,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x0621fb50
     Genresult CFXEffectObject::WalkNodesEnumerate(void* callback, void* context)
     {
         using FnEnumFn = unsigned long(__cdecl*)(const NodeIDPair*, void*);
@@ -425,7 +423,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x0621f880
     Genresult CFXEffectObject::MergeNodeBoundsSphere(void* arg)
     {
         float* sphere = static_cast<float*>(arg);

@@ -102,7 +102,6 @@ namespace AlchemyImpl
         return GR_OK;
     }
 
-    // Retail: 0x06227710
     Genresult NodePrototypeRegistry::CreateByHash(unsigned long hash, IDAComponent** out)
     {
         IDAComponent* prototype = Find(hash);

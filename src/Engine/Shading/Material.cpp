@@ -778,7 +778,7 @@ void InitializeDetail2PassPropertySchema()
     InitializeDetail2PassPropertyRecords(g_Detail2PassPropertySchema);
 }
 
-// Retail: 0x06eb7ce0
+// Retail: 0x06eb83e0
 void DestroyDetailMapPropertySchema()
 {
     DestroyPropertyRecords(g_DetailMapPropertySchema, 13);

@@ -153,7 +153,6 @@ CClientFuseAction::~CClientFuseAction()
 {
 }
 
-// Retail: 0x0052b430
 void CClientFuseAction::UnTriggerAndSettle(unsigned short subObjID)
 {
     std::vector<unsigned short>::iterator it =

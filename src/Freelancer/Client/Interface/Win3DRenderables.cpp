@@ -51,7 +51,6 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    // Retail: 0x005a29b0
     void ResetImmedBatchDirty()
     {
         if (g_ImmedBatchA.IsDirty())

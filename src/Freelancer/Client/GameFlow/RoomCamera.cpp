@@ -556,7 +556,6 @@ void RoomCameraSetHalfFovX(CRoomCamera* camera, float halfFovXDeg)
     camera->SetHalfFovXValue(&halfFovXDeg);
 }
 
-// Retail: 0x00556ce0
 void CRoomCamera::SetHalfFovXValue(const float* halfFovXDeg)
 {
     int const* edges = GetViewport();
@@ -593,7 +592,6 @@ void RoomCameraSetZNear(CRoomCamera* camera, float zNear)
     camera->SetZNearValue(&zNear);
 }
 
-// Retail: 0x00556e00
 void CRoomCamera::SetZNearValue(const float* zNear)
 {
     m_ZNear = *zNear;

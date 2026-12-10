@@ -1179,7 +1179,6 @@ void Win3DDrawAll()
     DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
-// Retail: 0x0059e5c0
 void CWin3D::DrawChildren()
 {
     DrawChildrenSorted(this);

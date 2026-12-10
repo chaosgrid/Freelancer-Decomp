@@ -97,7 +97,6 @@ void GFFogSetColor(int const* rgb3)
     g_GFFog.Color = (((r << 8) | g) << 8) | b;
 }
 
-// Retail: 0x00454530
 void GFFogGetColor(int* rgb3)
 {
     rgb3[0] = (int)((g_GFFog.Color >> 16) & 0xff);
@@ -116,7 +115,6 @@ void GFFogSetRangeValue(const float* start, const float* end, const float* densi
     g_GFFog.Density = newDensity;
 }
 
-// Retail: 0x004545a0
 void GFFogGetRange(float* start, float* end, float* density)
 {
     *start = g_GFFog.Start;

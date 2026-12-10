@@ -630,7 +630,6 @@ namespace
         D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA, 0};
 
     // D3DRS_ZFUNC is restored before D3DRS_ZWRITEENABLE, also when an exception unwinds.
-    // Retail: 0x066f9ea0
     Genresult SubmitPlanetWaterGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                 unsigned long prim, unsigned long start, unsigned long count,
                                 unsigned long ibStart, unsigned long indexSpan, unsigned long flags)
@@ -650,7 +649,6 @@ namespace
 
     // Returns GR_OK before reading context when the animation is off or no buffers are used;
     // otherwise draws through FlmMeshDrawPass.
-    // Retail: 0x06700260
     Genresult SubmitHUDAnimatedGeometry(unsigned long hudAnimFlag, IRPDraw* rpDraw, IRenderPipeline* pipeline,
                             IVertexBufferManager* vbMgr, MaterialSubmitContext* context, unsigned long prim, unsigned long start,
                             unsigned long count, unsigned long ibStart, unsigned long indexSpan,
@@ -726,7 +724,6 @@ namespace
 
     // context is not tested for null; the source vertices, counts and engine are. The interface
     // references and saved states are released in reverse order.
-    // Retail: 0x066fb540
     Genresult SubmitWireGeometry(const unsigned long& wireColor, IRenderPipeline* pipeline, IVertexBufferManager* vertexBufferManager,
                         unsigned long* groupCursor, MaterialSubmitContext* context, unsigned long startArg,
                         unsigned long countArg, unsigned long indexSpanArg)
@@ -757,7 +754,6 @@ namespace
 
     // Forwards to the replaced material, or draws in two passes. The resolved handle is passed
     // by reference so that it is read after the first pass, as in the original.
-    // Retail: 0x066f5dc0
     Genresult SubmitEnvMapGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr,
                               unsigned long envMapFlag, const unsigned long& envMapResolvedHandle,
                               MaterialSubmitContext* context, unsigned long prim, unsigned long start, unsigned long count,
@@ -807,7 +803,6 @@ namespace
     }
 
     // The engine and the user data may be null; context and material are not tested.
-    // Retail: 0x066f6b40
     Genresult SubmitExclusionGeometry(IRenderPipeline* pipeline, IRPDraw* rpDraw, IVertexBufferManager* vbMgr, MaterialSubmitContext* context,
                                  unsigned long primArg, unsigned long startArg, unsigned long countArg,
                                  unsigned long ibStartArg, unsigned long indexSpanArg, unsigned long flagsArg,
