@@ -12,7 +12,7 @@
 // Matches the watched ship's throttle (and optionally its cruise and nudge). Update measures
 // the distance and closing speed to the watched object, turns them through the ship's thrust
 // model (projected throttle, speed, time to accelerate, distance travelled) into a throttle
-// and drives the ThrustManager with it. TrailBehavior, FollowBehavior and FormationBehavior
+// and drives the ThrustManager with it. CTrailBehavior, CFollowBehavior and CFormationBehavior
 // embed one. Its members are not CMoveIdea's, although GetKind returns the same number.
 class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 {
@@ -53,7 +53,7 @@ public:
 
     void SetCatchUpRange(float range) { m_CatchUpRange = range; }
 
-    // TrailBehavior::SetContext passes pi.
+    // CTrailBehavior::SetContext passes pi.
     void SetMaxBearing(float angle) { m_MaxBearing = angle; }
 
 private:

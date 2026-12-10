@@ -144,15 +144,12 @@ void CFaceIdea::SetUpVector(Vector const& up)
     m_UpVector = up;
 }
 
-// The original shares this body with CBreakAwayIdea::SetAfterburnerDelay.
 // Retail: 0x062d93c0
 void CFaceIdea::SetFacingTolerance(float value)
 {
     m_FacingTolerance = value;
 }
 
-// The original shares this body with CDodgeIdea::SetThrottle and
-// CBreakAwayIdea::SetTurnThrottle.
 // Retail: 0x062d9490
 void CFaceIdea::SetTurnThrottle(float value)
 {

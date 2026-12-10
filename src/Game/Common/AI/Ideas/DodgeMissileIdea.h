@@ -1,5 +1,5 @@
 // CDodgeMissileIdea: the idea that dodges one incoming missile, with the DodgeMissileMode values
-// EvadeBehavior selects.
+// CEvadeBehavior selects.
 //
 // Retail: Common.dll, class DodgeMissileIdea.
 
@@ -9,7 +9,7 @@
 
 #include <cstddef>
 
-// CDodgeMissileIdea::m_Mode. EvadeBehavior::OnUpdate sets it from the personality's
+// CDodgeMissileIdea::m_Mode. CEvadeBehavior::OnUpdate sets it from the personality's
 // MissileReaction EvadeBreak / EvadeSlide / EvadeAfterburn reaction time the incoming missile
 // is inside (SystemManagerTimerTable::IsMissileWithinEvade*Time).
 enum DodgeMissileMode
@@ -21,7 +21,7 @@ enum DodgeMissileMode
 
 // Dodges the watched missile. The dodge direction is normalize(dirToMissile x axis), the axis
 // being the ship's up or forward column depending on how head-on the missile comes.
-// EvadeBehavior embeds one.
+// CEvadeBehavior embeds one.
 class CDodgeMissileIdea : public CBaseIdea  // retail: DodgeMissileIdea
 {
 public:
@@ -36,7 +36,7 @@ public:
     // Zeroes the nudge and the axis throttle and switches the thrusters off.
     void Commit() override;
 
-    // Watches the missile, or nothing for null. EvadeBehavior calls it.
+    // Watches the missile, or nothing for null. CEvadeBehavior calls it.
     void SetWatchObject(IObjRW const* object);
 
     void SetMode(DodgeMissileMode value) { m_Mode = value; }

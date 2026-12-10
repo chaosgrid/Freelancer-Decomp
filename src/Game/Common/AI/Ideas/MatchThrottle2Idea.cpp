@@ -1,8 +1,8 @@
 // CMatchThrottle2Idea: matches the throttle of a watched ship, from the distance and closing
 // speed to it, and so holds station behind it.
 //
-// The class is declared in MatchThrottle2Idea.h. Update converts the distance and speed through the
-// ship's thrust model into a throttle for the ThrustManager; TrailBehavior embeds it.
+// The class is declared in MatchThrottle2Idea.h. Update converts the distance and speed through
+// the ship's thrust model into a throttle for the ThrustManager; CTrailBehavior embeds it.
 //
 // Retail: Common.dll, class MatchThrottle2Idea.
 

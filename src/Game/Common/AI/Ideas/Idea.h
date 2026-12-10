@@ -66,11 +66,11 @@ public:
 
 protected:
     IObjRW* m_Object;            // the ship's object, set by SetContext
-    SystemManager* m_Handle;      // the ship's SystemManager, set by SetContext; the ideas
-                                // never test it for null
-    IBehaviorManager* m_Context;    // set by SetContext. The original's constructors leave it
-                                   // uninitialised; here it starts null. The ideas reach its
-                                   // PathfindManager without testing either pointer.
+    // The ship's SystemManager, set by SetContext; the ideas never test it for null.
+    SystemManager* m_Handle;
+    // Set by SetContext. The original's constructors leave it uninitialised; here it starts
+    // null. The ideas reach its PathfindManager without testing either pointer.
+    IBehaviorManager* m_Context;
     unsigned char m_Attached;         // 1 once SetContext has succeeded
 };
 
@@ -106,7 +106,7 @@ public:
     void Commit() override;
 };
 
-// Holds the ship at rest. IdleBehavior and DelayBehavior embed one.
+// Holds the ship at rest. CIdleBehavior and CDelayBehavior embed one.
 class CIdleIdea : public CBaseIdea  // retail: IdleIdea
 {
 public:
@@ -153,6 +153,7 @@ struct DirectionPicker
     float WeightUp;
     float WeightDown;
     BaseWatcher Watcher;        // the object the manoeuvre reacts to
-    unsigned char AlongWatchedHeading; // set: aim along the watched object's forward (CDodgeIdea:
-                                        // also match its speed); clear: the opposite way
+    // Set: aim along the watched object's forward (CDodgeIdea: also match its speed); clear:
+    // the opposite way.
+    unsigned char AlongWatchedHeading;
 };

@@ -1,7 +1,7 @@
 // CDodgeMissileIdea: dodges one incoming missile, steering perpendicular to the line to it.
 //
-// The class is declared in DodgeMissileIdea.h. EvadeBehavior embeds it and feeds it the missile it is
-// watching.
+// The class is declared in DodgeMissileIdea.h. CEvadeBehavior embeds it and feeds it the
+// missile it is watching.
 //
 // Retail: Common.dll, class DodgeMissileIdea.
 

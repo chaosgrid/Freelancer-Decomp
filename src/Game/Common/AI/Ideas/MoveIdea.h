@@ -122,7 +122,8 @@ private:
     // An offset in the ship's frame; Update turns it into world space and adds it to the
     // ship's cached position.
     Vector m_Offset;
-    // The original has a byte here that the constructor zeroes and a setter sets from GotoBehavior and three other behaviors; nothing reads it.
+    // The original has a byte here that the constructor zeroes and a setter sets from
+    // CGotoBehavior and three other behaviors; nothing reads it.
     // When the bearing is not below m_MaxThrustBearing, Update switches the engine off while
     // this is set and on while it is clear; 1 at first.
     unsigned char m_KillEngineOffBearing;

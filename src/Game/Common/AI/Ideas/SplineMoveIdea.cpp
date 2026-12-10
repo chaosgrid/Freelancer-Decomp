@@ -1,7 +1,7 @@
 // CSplineMoveIdea: flies the ship along a Catmull-Rom spline, with an embedded CMoveIdea and
 // CFaceIdea doing the steering.
 //
-// The class is declared in SplineMoveIdea.h; GotoBehavior and DockBehavior embed one for trade
+// The class is declared in SplineMoveIdea.h; CGotoBehavior and CDockBehavior embed one for trade
 // lanes and other spline approaches.
 //
 // Retail: Common.dll, class SplineMoveIdea.
@@ -12,7 +12,7 @@
 #include "AI/Behavior.h"
 #include "Common/Equip.h"
 #include "Common/Csys.h"
-#include "AI/Behaviors/GotoBehavior.h" // FormationFollowerEnvelope (CSplineMoveIdea::Update)
+#include "AI/Behaviors/GotoBehavior.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/PathfindManager.h"
 #include "Common/SystemManager.h"
@@ -87,7 +87,6 @@ void CSplineMoveIdea::Commit()
     m_PersistedT = 0.0f;
 }
 
-// The original shares this body with IBehaviorManager::SetCameraMode.
 // Retail: 0x062da4d0
 void CSplineMoveIdea::SetBankBlendCap(float value)
 {

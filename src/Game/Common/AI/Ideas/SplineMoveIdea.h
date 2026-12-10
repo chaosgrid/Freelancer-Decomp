@@ -13,7 +13,7 @@
 #include <cstddef>
 
 // Flies along one spline segment: m_Move flies to its end point P2 and m_Face turns toward a
-// point further along. GotoBehavior and DockBehavior embed one.
+// point further along. CGotoBehavior and CDockBehavior embed one.
 class CSplineMoveIdea : public CBaseIdea  // retail: SplineMoveIdea
 {
 public:
@@ -30,7 +30,7 @@ public:
 
     short GetKind() const override { return 0x16; }
 
-    // m_Face's remaining angle. DockBehavior reads it on its approach.
+    // m_Face's remaining angle. CDockBehavior reads it on its approach.
     float GetFaceAngle() const { return m_Face.GetRemainingAngle(); }
 
     // Clears the watchers of m_Face, then m_Move.
@@ -44,26 +44,26 @@ public:
     // and m_PersistedT.
     void Commit() override;
 
-    // GotoBehavior calls it.
+    // CGotoBehavior calls it.
     void SetBankBlendCap(float value);
 
     // m_BankBlendCap becomes the ship's projected engine throttle for value; unlike
-    // CMoveIdea::SetThrottleScale there is no choice of thrust equipment. GotoBehavior::Update
-    // and DockBehavior::AdvancePreamble call it.
+    // CMoveIdea::SetThrottleScale there is no choice of thrust equipment.
+    // CGotoBehavior::FlySpline and CDockBehavior::AdvancePreamble call it.
     void SetThrottleScale(float value);
 
     // Stores the byte as given and switches m_Move to MOVE_MODE_CRUISE when it is set, else to
-    // MOVE_MODE_ENGINE. GotoBehavior calls it.
+    // MOVE_MODE_ENGINE. CGotoBehavior calls it.
     void SetWideMode(unsigned char value);
 
     // The MoveStopStyle m_Move gets at the end of the segment; callers pass
-    // MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH. GotoBehavior and DockBehavior call it.
+    // MOVE_STOP_THROTTLE_CUT or MOVE_STOP_FLY_THROUGH. CGotoBehavior and CDockBehavior call it.
     void SetStopStyle(int value);
 
     // Sets the segment to follow. m_Move gets m_ExtrapolateBase as its arrival range,
     // MOVE_STOP_FLY_THROUGH and a clear m_KillEngineOffBearing; m_MaxSpeed, m_CoastDistance
     // (from the rounded m_MaxSpeed) and m_SplineLength are taken from the ship and the spline.
-    // GotoBehavior and DockBehavior call it.
+    // CGotoBehavior and CDockBehavior call it.
     void SetSpline(ICRSplineSegment* newSpline);
 
 private:

@@ -21,7 +21,7 @@ enum FaceTargetKind
     FACE_TARGET_AXIS = 5,        // SetAxis
 };
 
-// Turns the ship toward its target. GotoBehavior, BuzzBehavior and CSplineMoveIdea embed one.
+// Turns the ship toward its target. CGotoBehavior, CBuzzBehavior and CSplineMoveIdea embed one.
 class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 {
 public:

@@ -460,21 +460,18 @@ void CMoveIdea::SetMode(int newMode)
     m_Mode = newMode;
 }
 
-// The original shares this body with setters of other classes.
 // Retail: 0x063275f0
 void CMoveIdea::SetMaxThrustBearing(float value)
 {
     m_MaxThrustBearing = value;
 }
 
-// The original shares this body with setters of other classes.
 // Retail: 0x062a66b0
 void CMoveIdea::SetArrivalRange(float value)
 {
     m_ArrivalRange = value;
 }
 
-// The original shares this body with setters of other classes.
 // Retail: 0x062a33e0
 void CMoveIdea::SetThrottle(float value)
 {
@@ -482,7 +479,7 @@ void CMoveIdea::SetThrottle(float value)
 }
 
 // Another mode passes value's bits as the thrust equipment type, as the original does; m_Mode
-// holds whatever LaunchBehavior passes to SetMode.
+// holds whatever CLaunchBehavior passes to SetMode.
 // Retail: 0x062d5a20
 void CMoveIdea::SetThrottleScale(float value)
 {
@@ -503,8 +500,7 @@ void CMoveIdea::SetThrottleScale(float value)
     m_Throttle = Behavior_GetProjectedThrottle(m_Object, value, type);
 }
 
-// Takes an int because Commit compares the field as a signed number. The original shares this
-// body with setters of other classes.
+// Takes an int because Commit compares the field as a signed number.
 // Retail: 0x062d88b0
 void CMoveIdea::SetStopStyle(int value)
 {

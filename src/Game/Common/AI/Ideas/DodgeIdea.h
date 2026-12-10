@@ -10,7 +10,7 @@
 #include <cstddef>
 
 // CDodgeIdea::m_DodgeStyle, named after the EvadeDodgeStyleWeight* personality keys
-// EvadeBehavior::PickDodgeStyle draws it from.
+// CEvadeBehavior::PickDodgeStyle draws it from.
 enum DodgeStyle
 {
     DODGE_STYLE_WAGGLE = 0,
@@ -20,7 +20,7 @@ enum DodgeStyle
 };
 
 // Jinks the ship: at random intervals it draws a new direction and steers or slides along it in
-// the way m_DodgeStyle says. EvadeBehavior and BuzzBehavior embed one.
+// the way m_DodgeStyle says. CEvadeBehavior and CBuzzBehavior embed one.
 class CDodgeIdea : public CBaseIdea  // retail: DodgeIdea
 {
 public:
@@ -36,7 +36,7 @@ public:
     void Commit() override;
 
     // The forward direction the waggle styles build their frame around, instead of the ship's
-    // own. EvadeBehavior and BuzzBehavior set it.
+    // own. CEvadeBehavior and CBuzzBehavior set it.
     void SetPreferredForward(Vector const& value);
 
     // The setters below take the behavior's personality keys of the same name.
@@ -63,8 +63,8 @@ public:
 private:
     // The direction draw and the watched object; AlongWatchedHeading starts clear.
     DirectionPicker m_Picker;
-    // The members from here on are named after the personality keys EvadeBehavior
-    // ([EvadeDodgeBlock]) and BuzzBehavior ([BuzzHeadTowardBlock]) copy in.
+    // The members from here on are named after the personality keys CEvadeBehavior
+    // ([EvadeDodgeBlock]) and CBuzzBehavior ([BuzzHeadTowardBlock]) copy in.
     float m_IntervalTime;                // seconds between dodges; 5 at first
     // Each interval is m_IntervalTime shortened by up to this fraction, drawn at random.
     float m_IntervalTimeVariancePercent;
@@ -76,7 +76,7 @@ private:
     float m_WaggleAxisConeAngle;
     float m_RollAngle;                   // DODGE_STYLE_WAGGLE_RANDOM: the bank of the spread
     // The distance to the watched object Update aims to keep while following it, times
-    // m_DodgeDistanceScale; 150 at first. EvadeBehavior's SetContext sets 50.
+    // m_DodgeDistanceScale; 150 at first. CEvadeBehavior's SetContext sets 50.
     float m_DodgeDistance;
     // 1 plus a random part of m_DodgeDistanceVariance, drawn each interval; Commit zeroes it.
     float m_DodgeDistanceScale;
@@ -88,15 +88,15 @@ private:
     // The time left until the next dodge; Commit zeroes it.
     float m_IntervalTimeLeft;
     float m_TurnThrottle;                // scales the axis throttle of the waggle styles; 1 at first
-    // The engine throttle Update sets. EvadeBehavior passes the ship's own throttle,
-    // BuzzBehavior its buzzHeadTowardEngineThrottle key.
+    // The engine throttle Update sets. CEvadeBehavior passes the ship's own throttle,
+    // CBuzzBehavior its buzzHeadTowardEngineThrottle key.
     float m_Throttle;
     // Only the constructor writes it. In the original it picks a point that nothing then
     // uses.
     unsigned char m_Field98;
     unsigned char m_Opaque99[0xb4 - 0x99];  // no code touches these bytes
-    // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. EvadeBehavior::PickDodgeStyle draws
-    // it from the EvadeDodgeStyleWeight* keys. BuzzBehavior sets DODGE_STYLE_SLIDE with the
+    // A DodgeStyle; DODGE_STYLE_WAGGLE_RANDOM at first. CEvadeBehavior::PickDodgeStyle draws
+    // it from the EvadeDodgeStyleWeight* keys. CBuzzBehavior sets DODGE_STYLE_SLIDE with the
     // BuzzSlide* keys, DODGE_STYLE_WAGGLE, or DODGE_STYLE_CORKSCREW when
     // buzzHeadTowardRollThrottle is not 0.
     int m_DodgeStyle;

@@ -2,7 +2,7 @@
 // sideways or reversing, in a direction drawn from weighted choices.
 //
 // The class is declared in BreakAwayIdea.h. m_BreakStyle selects the manoeuvre and the
-// DirectionPicker picks the direction; EvadeBehavior and BuzzBehavior embed it.
+// DirectionPicker picks the direction; CEvadeBehavior and CBuzzBehavior embed it.
 //
 // Retail: Common.dll, class BreakAwayIdea.
 
@@ -78,9 +78,11 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
     , m_Reversing(0)
-    , m_BreakFrame(0.0f, 0.0f, 0.0f,          // the original's constructor leaves it unset;
-              0.0f, 0.0f, 0.0f,          // Update's first direction draw fills it before
-              0.0f, 0.0f, 0.0f)          // any read.
+    // The original's constructor leaves it unset; Update's first direction draw fills it
+    // before any read.
+    , m_BreakFrame(0.0f, 0.0f, 0.0f,
+              0.0f, 0.0f, 0.0f,
+              0.0f, 0.0f, 0.0f)
     , m_IntervalElapsed(100000.0f)
     , m_IntervalTime(100000.0f)
     , m_AfterburnerDelay(0.0f)

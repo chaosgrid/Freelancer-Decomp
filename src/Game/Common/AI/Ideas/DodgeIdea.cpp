@@ -2,7 +2,7 @@
 // intervals and distances.
 //
 // The class is declared in DodgeIdea.h. Its DirectionPicker chooses the direction;
-// EvadeBehavior and BuzzBehavior embed it.
+// CEvadeBehavior and CBuzzBehavior embed it.
 //
 // Retail: Common.dll, class DodgeIdea.
 

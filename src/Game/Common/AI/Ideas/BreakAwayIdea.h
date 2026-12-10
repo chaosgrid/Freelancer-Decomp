@@ -10,7 +10,7 @@
 #include <cstddef>
 
 // CBreakAwayIdea::m_BreakStyle, named after the EvadeBreakStyleWeight* personality keys
-// EvadeBehavior::OnEngage draws it from (see m_BreakStyle below).
+// CEvadeBehavior::OnEngage draws it from (see m_BreakStyle below).
 enum BreakStyle
 {
     BREAK_STYLE_OUTRUN = 0,     // drives forward until out of range
@@ -18,8 +18,8 @@ enum BreakStyle
     BREAK_STYLE_REVERSE = 2,    // runs the m_AttemptReverseTime / m_ReverseDistance checks
 };
 
-// Breaks the ship away from the watched object. EvadeBehavior, BuzzBehavior and
-// BaseFollowerBehavior use one.
+// Breaks the ship away from the watched object. CEvadeBehavior, CBuzzBehavior and
+// CBaseFollowerBehavior use one.
 class CBreakAwayIdea : public CBaseIdea  // retail: BreakAwayIdea
 {
 public:
@@ -36,7 +36,7 @@ public:
     int EvaluateBreakAwayClearance();
 
     // Watches the object, or nothing for null, and clears AlongWatchedHeading, unlike the
-    // watch setters of CFaceIdea and CMoveIdea. BuzzBehavior calls it.
+    // watch setters of CFaceIdea and CMoveIdea. CBuzzBehavior calls it.
     void SetWatchObject(IObjRW const* object);
 
     short GetKind() const override { return 0x52; }
@@ -64,18 +64,18 @@ private:
     // The direction draw and the watched object; AlongWatchedHeading starts set.
     DirectionPicker m_Picker;
     // The members from here on are named after the personality keys the behaviors copy in:
-    // EvadeBehavior ([EvadeBreakBlock]), BuzzBehavior ([BuzzPassByBlock]) and
-    // BaseFollowerBehavior (formationExitRollOutrunThrottle).
+    // CEvadeBehavior ([EvadeBreakBlock]), CBuzzBehavior ([BuzzPassByBlock]) and
+    // CBaseFollowerBehavior (formationExitRollOutrunThrottle).
     //
-    // A BreakStyle; BREAK_STYLE_OUTRUN at first. EvadeBehavior draws it from the
-    // EvadeBreakStyleWeight* keys, BuzzBehavior sets BREAK_STYLE_SIDEWAYS, and
-    // BaseFollowerBehavior's formationExitRollOutrunThrottle path BREAK_STYLE_OUTRUN.
+    // A BreakStyle; BREAK_STYLE_OUTRUN at first. CEvadeBehavior draws it from the
+    // EvadeBreakStyleWeight* keys, CBuzzBehavior sets BREAK_STYLE_SIDEWAYS, and
+    // CBaseFollowerBehavior's formationExitRollOutrunThrottle path BREAK_STYLE_OUTRUN.
     int m_BreakStyle;
     // The break-away ends once the watched object is out of this range; 350 at first. No
     // behavior sets it.
     float m_BreakAwayRange;
     unsigned char m_Flag3c;              // 1 at first; nothing reads it
-    // The engine throttle Update sets; 1 at first. EvadeBehavior passes the ship's own
+    // The engine throttle Update sets; 1 at first. CEvadeBehavior passes the ship's own
     // throttle.
     float m_Throttle;
     unsigned char m_Flag44;              // only the constructor writes it
@@ -99,7 +99,7 @@ private:
     // m_IntervalTime. 100000 at first, and Commit restores that, so the first tick draws.
     float m_IntervalElapsed;
     float m_IntervalTime;                // 100000 at first
-    // The time before the thrusters switch on. EvadeBehavior passes
+    // The time before the thrusters switch on. CEvadeBehavior passes
     // evadeBreakAfterburnerDelay less a random share of ...AfterburnerDelayVariancePercent.
     float m_AfterburnerDelay;
     // The time summed toward m_AfterburnerDelay; Commit zeroes it.
