@@ -746,7 +746,7 @@ namespace AlchemyImpl
                         "which the effect does not have; the effect has no transform node\n",
                         g_FxEffectSource, __LINE__, initialArchetype->GetName(), overrideID);
         }
-        FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc);
+        FXEffectNodeRec* const attachedEnd = AttachAlchemyTree(desc, initialArchetype);
         BindRec8Associates(initialArchetype);
 
         // Every record of kind 1 (Kind = rec.a, the "FxNode" groups) gets the max duration
@@ -779,7 +779,8 @@ namespace AlchemyImpl
         return nullptr;
     }
 
-    FXEffectNodeRec* CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc)
+    FXEffectNodeRec* CFXEffectObject::AttachAlchemyTree(const FXEffectCreateDesc* desc,
+                                                        IFxEffectArchetype* archetype)
     {
         FXEffectNodeRec* const end = NodeRecordsEnd();
         FXEffectNodeRec* record = m_Nodes;
@@ -792,7 +793,15 @@ namespace AlchemyImpl
                 parent = FindNodeByID(record->Parent);
                 // A parent id this effect does not have: the node stays out of the tree.
                 if (parent == nullptr)
+                {
+                    if (IsFirstReport(archetype, record->ID, record->Parent))
+                        g_Fdump(FDUMP_ERROR,
+                                "%s(%d) : *** ERROR: Effect %s puts node 0x%08lx under node "
+                                "0x%08lx, which the effect does not have; the node is left out\n",
+                                g_FxEffectSource, __LINE__, archetype->GetName(), record->ID,
+                                record->Parent);
                     continue;
+                }
             }
             else
             {

@@ -101,15 +101,17 @@ void CCliMedAsteroidGameobj::ReportCollisionToServer(ClientCollisionRecord const
             return;
     }
 
-    // No null test of the server interface. The original leaves Pad_0x0a uninitialised; here
-    // it is zero.
+    // With the server connection shut down there is no one to tell. The original leaves
+    // Pad_0x0a uninitialised; here it is zero.
+    IServer* const server = GetLocalServerInterface();
+    if (server == nullptr)
+        return;
     SPBadLandsObjCollisionInfo info;
     info.BadLandsObjID = GetID();
     info.ObjectID = other->GetID();
     info.SubObjID = (unsigned short)reinterpret_cast<uintptr_t>(d);
     info.Pad_0x0a = 0;
-    GetLocalServerInterface()
-        ->SPBadLandsObjCollision(info, GetPlayerConnectionID());
+    server->SPBadLandsObjCollision(info, GetPlayerConnectionID());
 }
 
 // Retail: 0x00525040

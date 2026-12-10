@@ -153,11 +153,13 @@ void CSpaceApp::UpdateSpaceDocking()
                 eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex) ? 1 : 0);
             if (m_DockingPending != 0)
             {
-                // No test on the server.
-                GetLocalServerInterface()
-                    ->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
-                                             INVINCIBILITY_DOCKING,
-                                             GetPlayerConnectionID());
+                // With the server connection shut down there is no one to tell.
+                IServer* const server = GetLocalServerInterface();
+                if (server != nullptr)
+                {
+                    server->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->GetID(), true,
+                                                   INVINCIBILITY_DOCKING, GetPlayerConnectionID());
+                }
                 // The port's type (skipped without a port) tested for a docking ring or station.
                 unsigned portType = 0;
                 if (port != nullptr)
@@ -717,9 +719,11 @@ namespace
             parms.SystemID = g_PendingJumpSystem;
             object->RemakePhysical(parms, 0.0f);
 
-            // The server is told the switch-out is complete.
-            GetLocalServerInterface()
-                ->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
+            // The server is told the switch-out is complete. With the server connection shut down
+            // there is no one to tell.
+            IServer* const server = GetLocalServerInterface();
+            if (server != nullptr)
+                server->SystemSwitchOutComplete(GetPlayerShipID(), GetPlayerConnectionID());
 
             g_PendingJumpFlag = 0;
             g_PendingJumpSystem = 0;

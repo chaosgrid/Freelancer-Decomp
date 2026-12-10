@@ -139,8 +139,10 @@ namespace AlchemyImpl
         IDAComponent* FindNodeByID(unsigned long id) const;
 
         // Root parent comes from the descriptor; the captured end is
-        // reused after the association phase for the duration walk.
-        FXEffectNodeRec* AttachAlchemyTree(const FXEffectCreateDesc* desc);
+        // reused after the association phase for the duration walk. The archetype names the
+        // effect in the log line of a node whose parent the effect does not have.
+        FXEffectNodeRec* AttachAlchemyTree(const FXEffectCreateDesc* desc,
+                                           IFxEffectArchetype* archetype);
 
         // rec8.a / rec8.b are node ids. a as IFxEmitter -> b as IFxAppearance, then the
         // emitter's AssociateAppearance(appearance), releasing both temporary interfaces.

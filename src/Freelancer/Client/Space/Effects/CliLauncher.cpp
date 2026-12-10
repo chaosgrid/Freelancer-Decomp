@@ -239,13 +239,16 @@ unsigned char CCliLauncherFX::FireBarrelAim()
     if (fired == 0)
         return fired;
 
-    // One shot record with this equipment's id to the server.
+    // One shot record with this equipment's id to the server. With the server connection shut
+    // down there is no one to tell.
+    IServer* const server = GetLocalServerInterface();
+    if (server == nullptr)
+        return fired;
     FireWeaponInfo info;
     info.ObjectID = m_Host->GetID();
     info.Hardpoints.insert(info.Hardpoints.end(), 1u, m_Equip->GetID());
     info.TargetPos = aim;
-    GetLocalServerInterface()
-        ->FireWeapon(GetPlayerConnectionID(), info);
+    server->FireWeapon(GetPlayerConnectionID(), info);
     return fired;
 }
 
@@ -396,7 +399,8 @@ void CCliLauncherFX::PlayMuzzleFX()
     if (barrel == nullptr || barrel->EngineIndex == -1)
         return;
 
-    // The arch is not tested; the effect is null when the pool is empty.
+    // Start logs and refuses a null arch. The effect pool falls back to malloc when its free list
+    // is empty.
     EffectArch* const effectArch = FindEffectArch(&companion->FlashParticle.ID);
     CParticleEffect* const effect = ParticleEffectCreate();
     m_MuzzleEffect = effect;

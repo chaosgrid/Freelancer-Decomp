@@ -146,8 +146,9 @@ namespace
         PRELOAD_ARCH_SOLAR = 2,
         PRELOAD_ARCH_ASTEROID = 4
     };
+    // fileName is the system file that names the archetype.
     // Retail: 0x00553100
-    void PreloadObjectArchetype(char const* name, int kind)
+    void PreloadObjectArchetype(char const* name, int kind, char const* fileName)
     {
         // The original goes on with the name pointer as the archetype after a miss on a solar
         // or asteroid lookup (an error is logged) and for an unknown kind, and preloads and
@@ -168,8 +169,10 @@ namespace
             if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
                 arch = Archetype::GetSolar(id);
             else
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown Solar archetype (%s)\n",
-                      g_StarSysFile, 0x8a, name);
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no solar archetype; "
+                        "it is not preloaded\n",
+                        g_StarSysFile, __LINE__, fileName, name);
         }
         else if (kind == PRELOAD_ARCH_ASTEROID)
         {
@@ -179,8 +182,10 @@ namespace
             if ((id & FLIDMaker::ID_VALUE_MASK) != 0)
                 arch = Archetype::GetAsteroid(id);
             else
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: unknown Asteroid archetype (%s)\n",
-                      g_StarSysFile, 0x9b, name);
+                g_Fdump(FDUMP_ERROR,
+                        "%s(%d) : *** ERROR: %s: [Object] archetype = %s names no asteroid "
+                        "archetype; it is not preloaded\n",
+                        g_StarSysFile, __LINE__, fileName, name);
         }
 
         if (arch == nullptr)
@@ -231,7 +236,7 @@ namespace
             while (reader.ReadValue())
             {
                 if (reader.IsValue("archetype"))
-                    PreloadObjectArchetype(reader.GetValueString(), PRELOAD_ARCH_SOLAR);
+                    PreloadObjectArchetype(reader.GetValueString(), PRELOAD_ARCH_SOLAR, path);
             }
         }
     }

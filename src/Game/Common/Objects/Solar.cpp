@@ -387,14 +387,25 @@ void CSolar::InitPhysics(Vector const& velocity, Vector const& angularVelocity)
     phy.Type = PhySys::ANIM_TECHNIQUE_GOLEM;
     phy.SystemID = GetObjectDBSystemID(GetObjectDatabase());
 
-    // A .sph DAArchetype gets a sphere of SolarRadius when that is positive.
+    // A .sph DAArchetype gets a sphere of SolarRadius when that is positive; otherwise the
+    // solar has no physics body.
     char ext[256];
     _splitpath(solarArch->DAArchetype.Value, nullptr, nullptr, nullptr, ext);
     if (_stricmp(ext, ".sph") == 0)
     {
         float const radius = solarArch->SolarRadius;
         if (radius > 0.0f)
+        {
             PhySys::BuildIVPSphere(this, radius, phy);
+        }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Solar archetype 0x%08x has the sphere model %s and no "
+                  "positive solar_radius; the solar has no physics body\n",
+                  "E:\\FL\\Scratch\\Source\\Common\\CSolar.cpp", __LINE__, solarArch->GetID(),
+                  solarArch->DAArchetype.Value);
+        }
     }
     else
     {

@@ -101,7 +101,7 @@ void ArchGroup::FreeDamageObjs()
 // Retail: 0x062a0c10
 void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList const& list) const
 {
-    // As in the original, neither the list head nor GetSimpleByName's result is tested.
+    // As in the original, the list head is not tested.
     std::vector<Archetype::DamageObjInfo>::const_iterator it = list.Items->begin();
     for (; it != list.Items->end(); ++it)
     {
@@ -114,9 +114,20 @@ void ArchGroup::AttachDamageObjs(CObject* target, Archetype::DamageObjInfoList c
             continue;
         if (m_Owner->IsDamagedObjAttached(hpName))
             continue;
-        m_Owner->AttachingDamagedObj(hpName);
 
+        // A dmg_obj that names no [Simple] archetype attaches nothing.
         Archetype::CRootArchetype* simple = Archetype::GetSimpleByName(info.Arch);
+        if (simple == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Collision group %s of archetype 0x%08x names damage object "
+                  "0x%08x for hardpoint %s, which is no simple archetype; it is left out\n",
+                  g_CArchGroupSource, __LINE__, m_Arch->ObjName.Value,
+                  m_Owner->GetArchetype()->GetID(), info.Arch.ID, hpName.Value);
+            continue;
+        }
+
+        m_Owner->AttachingDamagedObj(hpName);
         simple->Load();
         if (simple->Companion != nullptr)
             simple->Companion->Load(0);

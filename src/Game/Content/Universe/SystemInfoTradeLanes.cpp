@@ -16,10 +16,12 @@
 #include "Core/ContentRef.h"
 #include "Core/RandomIndex.h"
 #include "Server/Pub.h"
+#include "DACOM/DACOM.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <set>
 #include <utility>
 
 // Helpers local to this file.
@@ -280,6 +282,23 @@ namespace
                 out->Items.push_back(*it);
         }
     }
+
+    // The source name of the error lines.
+    char const TRADE_LANES_SOURCE[] = "SystemInfoTradeLanes.cpp";
+    // The encounters whose lane attack has been reported.
+    std::set<unsigned int> g_ReportedLaneAttackEncounters;
+
+    // Logs once per encounter why its lane attack is not spawned.
+    void ReportLaneAttackEncounter(int line, unsigned int encounterID, unsigned int ringID,
+                                   char const* problem)
+    {
+        if (!g_ReportedLaneAttackEncounters.insert(encounterID).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: Encounter 0x%08x, picked for a lane attack at ring 0x%08x, "
+                "%s; the attack is not spawned\n",
+                TRADE_LANES_SOURCE, line, encounterID, ringID, problem);
+    }
 } // namespace
 
 // Retail: 0x06f782e0
@@ -368,11 +387,18 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
             indices.push_back(index);
     }
 
-    // One of them uniformly (signed, truncating) and its first formation; neither the index
-    // list nor the formation vector is tested for empty, as retail.
+    // One of them uniformly (signed, truncating) and its first formation. The list is empty
+    // when the zone has dropped the encounters that made the ring a candidate; an encounter
+    // file with no [EncounterFormation] (reported at load) has no formation to send.
+    if (indices.empty())
+        return;
     int const count = (int)indices.size();
     int const picked = indices.data()[RandomIndex(count)];
-    EncounterFormation const* formation = zone->Population.Encounters[picked].GetFormations().data();
+    EncounterParameters const& encounter = zone->Population.Encounters[picked];
+    unsigned int const encounterID = encounter.m_Nickname.ID;
+    if (encounter.GetFormations().empty())
+        return;
+    EncounterFormation const* formation = encounter.GetFormations().data();
 
     WeightedVector<unsigned int> hostileFactions;
     CollectHostileFactions(formation->Factions, affiliation, &hostileFactions);
@@ -389,10 +415,31 @@ void CSystemInfo::SpawnTradeLaneAttack(CContentPlayerShip* playerShip, int const
     attack->Direction = *direction;
     attack->TargetZone = zone;
 
-    // The attackers' faction by weight (End dereferenced when none, as retail).
-    attack->AttackerRep = (int)PickByWeight(
-        hostileFactions.Items.data(), hostileFactions.Items.data() + hostileFactions.Items.size(),
-        [](std::pair<unsigned int, float> const& entry) { return entry.second; })->first;
+    // The attackers' faction by weight: one of the formation's factions that is hostile to the
+    // ring's owner and has a weight.
+    std::pair<unsigned int, float>* const hostileEnd =
+        hostileFactions.Items.data() + hostileFactions.Items.size();
+    std::pair<unsigned int, float> const* const attacker = PickByWeight(
+        hostileFactions.Items.data(), hostileEnd,
+        [](std::pair<unsigned int, float> const& entry) { return entry.second; });
+    if (attacker == hostileEnd)
+    {
+        ReportLaneAttackEncounter(__LINE__, encounterID, ring.ObjectID,
+                                  "has no faction with a weight that can fly its first formation "
+                                  "and is hostile to the ring's owner");
+        return;
+    }
+    attack->AttackerRep = (int)attacker->first;
+
+    // formation_by_class goes through the faction the encounter last picked for the formation;
+    // a formation that has no picked faction has no formation list to look in.
+    if (!formation->FormationByClass.IsEmpty() && GetFactionProps(&formation->Faction) == nullptr)
+    {
+        ReportLaneAttackEncounter(__LINE__, encounterID, ring.ObjectID,
+                                  "has formation_by_class, but its first formation has no picked "
+                                  "faction with [FactionProps]");
+        return;
+    }
 
     attack->System = this;
     attack->FormationsToSpawn = 1;

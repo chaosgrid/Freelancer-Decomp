@@ -342,11 +342,17 @@ namespace
     bool MultiplayerCreateSolar(CClientSolarGameobj* go, CSolarCreateInfo const* info,
                                 EquipDescVector const& equipment)
     {
-        // The original loads the archetype with no null test; here an archetype the client does
-        // not have makes no solar, as the single-player arm makes none for a missing CObject.
+        // An archetype the client does not have makes no solar, as the single-player arm makes
+        // none for a missing CObject.
         Archetype::CSolarArchetype* const arch = Archetype::GetSolar(info->ArchetypeNickname);
         if (arch == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: The server creates solar 0x%08x with solar archetype "
+                    "0x%08x, which this client does not have; the solar is left out\n",
+                    g_IClientSCpp, __LINE__, info->ObjID, info->ArchetypeNickname);
             return false;
+        }
         arch->Load();
         go->Create(arch);
         arch->Release();

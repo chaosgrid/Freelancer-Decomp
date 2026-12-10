@@ -1771,9 +1771,28 @@ namespace
     unsigned int g_RmVignetteShipCounter = 0;
     // The buffer BuildRmShips formats the nickname into.
     char g_RmVignetteShipName[0x20];
+
+    // The source name of the error lines.
+    char const RANDOM_MISSION_GEN_SOURCE[] = "RandomMissionGen.cpp";
+    // The factions whose ship groups BuildRmShips has reported.
+    std::set<unsigned int> g_ReportedShipGroupFactions;
+
+    // Logs once per faction why random missions cannot build its ship groups.
+    void LogShipGroupFaction(int line, unsigned int faction, unsigned int formationID,
+                             char const* problem)
+    {
+        if (!g_ReportedShipGroupFactions.insert(faction).second)
+            return;
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: Faction 0x%08x (formation 0x%08x) %s; random missions with "
+                "its ships are not offered\n",
+                RANDOM_MISSION_GEN_SOURCE, line, faction, formationID, problem);
+    }
 } // namespace
 
-// GetFactionProps (GetFormation, result ignored) and FindFormation are unchecked.
+// The group's formation is the faction's "fighters" formation (GetFormation, result ignored:
+// a faction without one keeps the group's default). A faction with no [FactionProps], or a
+// formation that formations.ini does not define, builds no ships.
 // Retail: 0x06f97580
 bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize size,
                           int firstTargetFlags, int otherTargetFlags, int firstShipKind,
@@ -1784,8 +1803,23 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
         return false;
 
     unsigned int formationType = CreateID("fighters");
-    GetFactionProps(&groupID)->GetFormation(&formationType, &group->Formation.ID);
-    int slotsLeft = (int)FindFormation(&group->Formation.ID)->Slots.size();
+    CFactionProps* const props = GetFactionProps(&groupID);
+    if (props == nullptr)
+    {
+        LogShipGroupFaction(__LINE__, groupID, group->Formation.ID,
+                            "has no [FactionProps] in faction_prop.ini");
+        return false;
+    }
+    props->GetFormation(&formationType, &group->Formation.ID);
+    Formation const* const formation = FindFormation(&group->Formation.ID);
+    if (formation == nullptr)
+    {
+        LogShipGroupFaction(__LINE__, groupID, group->Formation.ID,
+                            "has a fighters formation, or without one the default "
+                            "transport_liberty, that formations.ini does not define");
+        return false;
+    }
+    int slotsLeft = (int)formation->Slots.size();
 
     EncounterShip classes;
     std::vector<unsigned int>& classIDs = classes.ShipClasses;
@@ -1857,8 +1891,6 @@ bool __cdecl BuildRmShips(RmShipGroup* group, unsigned int groupID, RmShipSize s
 // Helpers local to this file.
 namespace
 {
-    // The source name of the error lines.
-    char const RANDOM_MISSION_GEN_SOURCE[] = "RandomMissionGen.cpp";
     // The faction / mode pairs and the factions already reported by the two loot logs.
     std::set<std::pair<unsigned int, int>> g_ReportedCriticalLoot;
     std::set<unsigned int> g_ReportedBonusLoot;

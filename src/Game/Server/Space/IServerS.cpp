@@ -98,13 +98,23 @@ void IServerImpl::SystemSwitchOutComplete(unsigned int shipID, unsigned int sess
     unsigned int const destSystemID = gateSolar->GetDestSystem();
     IDString destGate = gateSolar->GetDestGate();
 
-    // A miss FDUMPs (the gate's nickname is pushed though the format has no slot for
-    // it) and returns.
+    // A gate that leads to a system that does not exist leaves the ship mid-jump with nowhere
+    // to arrive. Single player cannot go on; in multiplayer the player is disconnected (the
+    // character keeps its last save) and the server goes on.
     CStarSystem* const destSys = SysDB_LookupSystem(destSystemID);
     if (destSys == nullptr) {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: FATAL: Couldn't find gate destination system!",
-              ISERVER_S_SOURCE, 0x6b,
-              gateSolar->GetNickname().GetString());
+        char const* const gateName = gateSolar->GetNickname().GetString();
+        if (SinglePlayer()) {
+            DACOM_FatalError(ISERVER_S_SOURCE, __LINE__,
+                             "Gate %s leads to system 0x%08x, which does not exist; the game "
+                             "cannot go on",
+                             gateName, destSystemID);
+        }
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Gate %s leads to system 0x%08x, which does not exist; player %u "
+              "is disconnected\n",
+              ISERVER_S_SOURCE, __LINE__, gateName, destSystemID, sessionID);
+        g_ClientInterface->DisconnectClient(sessionID);
         return;
     }
 

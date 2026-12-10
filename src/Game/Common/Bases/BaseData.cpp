@@ -120,11 +120,21 @@ void BaseData::SetMarketGood(unsigned goodID, int minInventory, int maxInventory
         return;
     }
 
+    // A good that does not exist has no price; the market is left as it is.
+    CGoodInfo const* const good = GoodList::FindByID(goodID);
+    if (good == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Base 0x%08x: market good 0x%08x does not exist; the market "
+              "entry is not set\n",
+              g_BaseDataSource, __LINE__, BaseID, goodID);
+        return;
+    }
+
     MarketGoodInfo entry;
     entry.GoodID = goodID;
-    // No null test of the good. The product is exact in a double, so it truncates as the x87
-    // one does.
-    entry.Price = (float)(int)((double)GoodList::FindByID(goodID)->Price * priceMult);
+    // The product is exact in a double, so it truncates as the x87 one does.
+    entry.Price = (float)(int)((double)good->Price * priceMult);
     entry.MinInventory = minInventory;
     entry.MaxInventory = maxInventory;
     entry.Type = type;

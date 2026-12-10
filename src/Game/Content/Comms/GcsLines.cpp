@@ -1547,6 +1547,14 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
     if (!HasVoiceRoles(VOICE_ROLE_COMBAT_LEV_3))
         return;
     CContentSpaceObj* const ship = System->FindShip(Speaker);
+    // The caller tests no guide type: a leader whose guide is done, or that never had one, has
+    // no place to retreat towards, and the line is not played.
+    CContentGuide* const guide = GetShipGuide(ship);
+    if (guide == nullptr)
+    {
+        System = nullptr;
+        return;
+    }
     if (rand() / 32768 != 0)
         return;
     BeginText(4);
@@ -1559,7 +1567,7 @@ CGcsLineCombatRetreatTowards::CGcsLineCombatRetreatTowards(CSystemInfo* inSystem
     unsigned int targetID2 = 0;
     CContentBase* targetBase1 = nullptr;
     CContentBase* targetBase2 = nullptr;
-    GetShipGuide(ship)->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
+    guide->GetTargets(&targetID1, &targetID2, &targetBase1, &targetBase2);
     PushText(MakeObjectLocationName(targetID1).Data);
     PushText(MakeFleeReasonName(reason, VoiceID).Data);
 }

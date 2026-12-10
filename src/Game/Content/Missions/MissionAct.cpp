@@ -39,6 +39,9 @@ namespace
     // The mission message Act_Save shows before it saves.
     constexpr unsigned int SAVE_MESSAGE_STRID = 0x762;
 
+    // The source name of the error lines.
+    char const MISSION_ACT_SOURCE[] = "MissionAct.cpp";
+
     // The Parse shared by Act_GCSClamp, Act_LockManeuvers, Act_NagClamp, Act_RandomPop,
     // Act_RpopAttClamp and Act_RpopTLAttacksEnabled.
     unsigned char ParseBoolSlot0(INIReader& reader)
@@ -545,7 +548,7 @@ bool CActPobjIdle::Execute()
         g_Fdump(FDUMP_WARNING,
                 "%s(%d) : *** WARNING: Act_PobjIdle: player %u has no ship in space; the act "
                 "does nothing\n",
-                "MissionAct.cpp", __LINE__, m_Mission->PlayerID);
+                MISSION_ACT_SOURCE, __LINE__, m_Mission->PlayerID);
         return true;
     }
     pub::AI::CDirectiveIdleOp op;
@@ -747,14 +750,24 @@ void CActDockRequest::Parse(INIReader& reader)
     m_TargetID = pub::GetNicknameID(reader.GetValueString(0));
 }
 
-// Uses the first player state; the ship is not null-checked.
+// Uses the first player state. A player who has no ship in space (docked, or dead) makes no
+// request.
 // Retail: 0x06ec8570
 bool CActDockRequest::Execute()
 {
     CContentPlayerState* const player = GetFirstContentPlayerState();
     if (player == nullptr)
         return false;
-    unsigned int const shipID = player->GetShipObject()->SpaceObjID;
+    CContentPlayerShip* const ship = player->GetShipObject();
+    if (ship == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: Act_DockRequest: player %u has no ship in space; the act "
+                "does nothing\n",
+                MISSION_ACT_SOURCE, __LINE__, player->GetPlayerID());
+        return true;
+    }
+    unsigned int const shipID = ship->SpaceObjID;
     pub::SpaceObj::DockRequest(shipID, m_TargetID);
     return true;
 }
@@ -2913,15 +2926,27 @@ void CActPlayerForm::Parse(INIReader& reader)
     m_Npc = reader.GetValueString(1);
 }
 
-// Both ships are appended null or not.
+// The player's ship and the named NPC form the formation. A player with no ship in space
+// (docked, or dead), or an NPC the mission has not created or that is gone, forms none.
 // Retail: 0x06eccfc0
 bool CActPlayerForm::Execute()
 {
     if (FindContentPlayerState(m_Mission->PlayerID) == nullptr)
         return true;
+    CContentPlayerShip* const playerShip = m_Mission->PlayerState->GetShipObject();
+    CContentNpcShip* const npc = m_Mission->FindNpcByName(&m_Npc);
+    if (playerShip == nullptr || npc == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING,
+                "%s(%d) : *** WARNING: Act_PlayerForm with %s: %s has no ship in space; the act "
+                "does nothing\n",
+                MISSION_ACT_SOURCE, __LINE__, m_Npc.Data,
+                playerShip == nullptr ? "the player" : "the NPC");
+        return true;
+    }
     std::list<CContentShipBase*> ships;
-    ships.push_back(m_Mission->PlayerState->GetShipObject());
-    ships.push_back(m_Mission->FindNpcByName(&m_Npc));
+    ships.push_back(playerShip);
+    ships.push_back(npc);
     FormFormation(&ships, m_Formation, false);
     return true;
 }

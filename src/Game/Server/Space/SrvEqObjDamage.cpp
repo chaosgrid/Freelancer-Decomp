@@ -25,6 +25,9 @@
 
 namespace
 {
+    // The source file name this file's FDUMP lines carry.
+    char const* const EQ_OBJ_SOURCE = "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp";
+
     // DamageCause values below this are hits from the world (COLLISION up to ZONE_DAMAGE);
     // the ones above are repairs, decay, fuses and bookkeeping. A burning death fuse holds
     // off the world hits.
@@ -1058,7 +1061,7 @@ void CSrvEqObj::DamageLinkedEquipment(ArchGroup* group, DamageList& out)
     if (linkedType == EQUIP_TYPE_SHIELD)
     {
         g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: %s",
-              "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp", 0x91b,
+              EQ_OBJ_SOURCE, 0x91b,
               "Implement me!  Linked shield damage!");
         return;
     }
@@ -1179,7 +1182,7 @@ void CSrvEqObj::ApplyDamageList(DamageList& damage)
     {
         g_Fdump(FDUMP_ERROR,
               "%s(%d) : *** ERROR: ID(0x%X) Arch(%s): Tried to apply damage of type %s within another damage callback.",
-              "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp", 0x9d7,
+              EQ_OBJ_SOURCE, 0x9d7,
               GetID(), m_Object->GetArchetype()->Nickname.GetString(),
               DamageList::DmgCauseToString(damage.Cause));
     }
@@ -1420,7 +1423,6 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
 {
     CEqObj* const ce = Ceqobj();
 
-    // No null test on the group.
     ArchGroup* const group = ce->GetArchGroups().FindByID(entry.SubObjID);
 
     // A group that dies empties the dock queue; a persistent fate is reported.
@@ -1431,9 +1433,22 @@ void CSrvEqObj::ApplyGroupEntry(DamageList const& damage, DamageEntry& entry)
         if (entry.Fate == DamageEntry::SubObjFate::LOOT)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                  "E:\\FL\\Scratch\\Source\\Server\\Space\\EqObj.cpp", 0xaf5,
+                  EQ_OBJ_SOURCE, 0xaf5,
                   "Persistent CArchGroups not supported.");
         }
+    }
+
+    // The group can be gone: a damage list applied from inside this one (an OBJECT_DAMAGED
+    // handler that damages the object again) destroys the dead groups and deletes the live
+    // groups below them. Its entry is skipped.
+    if (group == nullptr)
+    {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Object 0x%08x (archetype %s) no longer has collision group %u "
+              "for its damage entry; the entry is skipped\n",
+              EQ_OBJ_SOURCE, __LINE__, GetID(), ce->GetArchetype()->Nickname.GetString(),
+              (unsigned int)entry.SubObjID);
+        return;
     }
 
     // The controller's OBJECT_DAMAGED event.

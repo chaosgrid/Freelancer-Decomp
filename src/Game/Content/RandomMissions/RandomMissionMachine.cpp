@@ -1770,7 +1770,7 @@ bool CRmRuntimeMachine::SpawnShipGroup(RmShipGroup* group, bool notFirst)
         added->AddRef();
     }
 
-    // FindFormation's result is not tested, as in the original.
+    // BuildRmShips builds a group only when formations.ini defines its formation.
     if (!group->Formation.IsEmpty())
     {
         Transform placement;

@@ -356,12 +356,21 @@ void CEqObj::LinkShields()
 // Retail: 0x062a9420
 void CEqObj::LoadArchGroups(std::list<CollisionGroupDesc> const& descs)
 {
-    // Neither the archetype nor GetGroupByID's result is tested. Only an exact 0.0 health
-    // kills the group.
+    // The archetype is not tested. Only an exact 0.0 health kills the group.
     Archetype::CEqObjArchetype* const eq = Eqobjarch();
     for (std::list<CollisionGroupDesc>::const_iterator it = descs.begin(); it != descs.end(); ++it)
     {
         Archetype::CollisionGroup const* const groupArch = eq->GetGroupByID(it->ID);
+        // A description from another set of data (a server whose ship has other collision
+        // groups) names a group the archetype does not have; it is left out.
+        if (groupArch == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Object 0x%08x: archetype 0x%08x has no collision group %u; "
+                  "the group is left out\n",
+                  g_CEqObjSource, __LINE__, GetID(), eq->GetID(), (unsigned int)it->ID);
+            continue;
+        }
         ArchGroup* const group = new ArchGroup(*groupArch, this);
         group->SetRelativeHealth(it->Health);
         if (it->Health == 0.0f)
@@ -896,31 +905,39 @@ void CEqObj::DisableControllers()
 bool CEqObj::LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const
 {
     // hardpointIndex selects one of the archetype's docking spheres (no null test on the
-    // archetype); an invalid index takes the fallback below.
+    // archetype); an invalid index, or a hardpoint the model does not have, takes the fallback
+    // below.
     Archetype::CEqObjArchetype* arch = Eqobjarch();
     if (hardpointIndex != -1 && (unsigned)hardpointIndex < (unsigned)arch->DockingSpheres.size())
     {
         char const* hpName = arch->DockingSpheres[(unsigned)hardpointIndex].HardpointName.c_str();
-        HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient);
+        if (HardpointPosition(this->m_EngineInstanceID, hpName, &outPos, &outOrient))
+        {
+            // A quaternion about column 1 of the hardpoint orientation by SPREAD_ANGLE (float
+            // pi/2 held in a double). The scale is rounded to float for the Vector * float
+            // product. No zero-length test.
+            double const SPREAD_ANGLE = 1.5707963705062866;
+            Vector const col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
+            float const w = X87CosF(SPREAD_ANGLE);
+            double const len = sqrt(((double)col1.z * col1.z + (double)col1.x * col1.x) + (double)col1.y * col1.y);
+            float const scale = (float)(X87Sin(SPREAD_ANGLE) / len);
+            Quaternion const quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
 
-        // A quaternion about column 1 of the hardpoint orientation by SPREAD_ANGLE (float pi/2
-        // held in a double). The scale is rounded to float for the Vector * float product.
-        // No zero-length test.
-        double const SPREAD_ANGLE = 1.5707963705062866;
-        Vector const col1{ outOrient.e[0][1], outOrient.e[1][1], outOrient.e[2][1] };
-        float const w = X87CosF(SPREAD_ANGLE);
-        double const len = sqrt(((double)col1.z * col1.z + (double)col1.x * col1.x) + (double)col1.y * col1.y);
-        float const scale = (float)(X87Sin(SPREAD_ANGLE) / len);
-        Quaternion const quat{ w, scale * col1.x, scale * col1.y, scale * col1.z };
+            // No null test on the math engine.
+            CI3DMathEngine* math = Acquire3DMathEngine();
+            Matrix spreadMatrix;
+            math->QuaternionToMatrix(spreadMatrix, quat);
+            Matrix product;
+            math->MulMatrix(product, spreadMatrix, outOrient);
+            outOrient = product;
+            return true;
+        }
 
-        // No null test on the math engine.
-        CI3DMathEngine* math = Acquire3DMathEngine();
-        Matrix spreadMatrix;
-        math->QuaternionToMatrix(spreadMatrix, quat);
-        Matrix product;
-        math->MulMatrix(product, spreadMatrix, outOrient);
-        outOrient = product;
-        return true;
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Object 0x%08x: docking_sphere %d of archetype 0x%08x names "
+              "hardpoint %s, which its model does not have; the launch uses the object's own "
+              "position\n",
+              g_CEqObjSource, __LINE__, GetID(), hardpointIndex, arch->GetID(), hpName);
     }
 
     // Fallback: the object's own pose, rows 0 and 2 rotated by FALLBACK_ANGLE (float pi held

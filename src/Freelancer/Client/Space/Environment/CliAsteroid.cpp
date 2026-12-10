@@ -733,19 +733,25 @@ void CliAsteroid::LoadFieldINI(char const* fieldINIRel)
 // Retail: 0x0051ff50
 bool CliAsteroidCreateAndLoad(char const* fieldINIRel, char const* zoneNickname)
 {
-    // Pushed onto the registry before anything can fail -- a field whose zone is missing stays
-    // on the list.
+    // Pushed onto the registry before the zone lookup.
     CliAsteroid* obj = static_cast<CliAsteroid*>(operator new(sizeof(CliAsteroid)));
     if (obj != nullptr)
         new (obj) CliAsteroid;
     Registry().push_back(obj);
 
+    // A field lives in its zone; one whose zone the system does not have is taken off the
+    // registry again and destroyed as CliAsteroidDestroyAll does.
     Universe::IZone* zone = Universe::GetNonConstZone(StarSysGetActiveSystemID(), zoneNickname);
     if (zone == nullptr)
     {
-        g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: AsteroidField (%s) linked to missing Zone (%s)",
-              "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", 0xc8, fieldINIRel,
-              zoneNickname);
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: AsteroidField (%s) linked to missing Zone (%s); the field is "
+                "left out\n",
+                "E:\\FL\\Scratch\\Source\\Client\\Space\\CliAsteroid.cpp", __LINE__, fieldINIRel,
+                zoneNickname);
+        Registry().pop_back();
+        obj->Destruct();
+        operator delete(obj);
         return false;
     }
 

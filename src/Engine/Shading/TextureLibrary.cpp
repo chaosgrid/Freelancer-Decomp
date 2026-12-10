@@ -1198,6 +1198,17 @@ namespace
         return records;
     }
 
+    // Closes every record that holds a mapped view; records whose mapping failed are left to
+    // the atexit teardown.
+    void CloseMappedTGARecords(TextureTGAMap* maps)
+    {
+        for (int index = 0; index < TGA_MIP_RECORD_COUNT; ++index)
+        {
+            if (maps[index].View != nullptr)
+                maps[index].CloseResources();
+        }
+    }
+
     void TextureTGAWarning(int line, const char* format, ...)
     {
         char message[8192];
@@ -1229,7 +1240,11 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         if (findData.cFileName[4] != '\0')
         {
             TextureTGAWarning(0x9d, "load_tga_mips: %s: too many mips; switch file to dxtn", name);
-            return -8; // Retail retains mappings and the find handle on this early return.
+            // The search ends and the mips mapped so far are closed, so no later texture reads
+            // them.
+            fileSystem->FindClose(findHandle);
+            CloseMappedTGARecords(maps);
+            return -8;
         }
         const int index = (signed char)findData.cFileName[3] - '0';
         // Mip files are MIP0 to MIP9, one record each.
@@ -1327,12 +1342,7 @@ Genresult CTextureLibrary::LoadTGATexture(IFileSystem* fileSystem, const char* n
         if (result < 0)
             TextureTGAWarning(0x125, "load_tga_mips: %s: dx couldnt load mip %d !", name, skip);
     }
-    for (int index = 0; index < TGA_MIP_RECORD_COUNT; ++index)
-    {
-        // Normal completion cleans only mapped records; atexit handles failed records.
-        if (maps[index].View != nullptr)
-            maps[index].CloseResources();
-    }
+    CloseMappedTGARecords(maps);
     *outHandle = handle;
     return handle != nullptr ? GR_OK : GR_GENERIC;
 }

@@ -331,12 +331,12 @@ void CDockBehavior::RecomputeApproach()
     {
         // GetLaneStart on the watched object (or null).
         IObjInspect const* const watchedObj = ObjRwFromWatchable(watched);
-        m_OwnerContext->GetLaneStart(
+        int const laneResult = m_OwnerContext->GetLaneStart(
             watchedObj, m_LaneNextRing,
             m_DestPoint, m_ApproachDirection);
-        // A ring with no existing neighbour gives no next ring (GetLaneStart logs it); the dock
-        // fails.
-        if (m_LaneNextRing == nullptr)
+        // A ring with no existing neighbour or without its lane hardpoint gives no lane start
+        // (GetLaneStart logs it); the dock fails.
+        if (laneResult != 0)
         {
             EnterState(DOCK_STATE_FAILED);
             return;

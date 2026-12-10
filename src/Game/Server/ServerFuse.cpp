@@ -13,6 +13,7 @@
 #include "Server/CreateInfo.h"
 #include "Server/IServerTypes.h"
 #include "X86Math/X86Math.h"
+#include "DACOM/DACOM.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -20,6 +21,9 @@
 // Helpers local to this file.
 namespace
 {
+
+// The source file name this file's FDUMP lines carry.
+char const* const SERVER_FUSE_SOURCE = "ServerFuse.cpp";
 
 // The DamageList every damage Trigger builds inline, filled the same way everywhere: cause
 // DamageCause::FUSE, the source as inflictor, and its owner player when the source is a ship
@@ -937,14 +941,27 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                     float const throttle = RandomBetween(rand(), m_ThrottleLow, m_ThrottleHigh);
                     static_cast<IObjAffect*>(GetOwner())->SetThrottle(throttle);
 
-                    // Deactivate the first engine (no null test); its id goes by address from
-                    // a zero-extended dword local.
+                    // Deactivate the first engine; its id goes by address from a zero-extended
+                    // dword local. A ship with no engine has nothing to deactivate.
                     if (m_EngineKill)
                     {
-                        unsigned int engineID = cq->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE)->GetID();
-                        unsigned short const* engineIDPtr =
-                            reinterpret_cast<unsigned short const*>(&engineID);
-                        static_cast<IObjAffect*>(GetOwner())->ToggleItem(engineIDPtr, false, 0);
+                        CEquip* const engine = cq->GetEquipManager().FindFirst(EQUIP_TYPE_ENGINE);
+                        if (engine == nullptr)
+                        {
+                            g_Fdump(FDUMP_ERROR,
+                                  "%s(%d) : *** ERROR: Ship 0x%08x (archetype 0x%08x) has no engine "
+                                  "for the engine_kill of its tumble fuse action; no engine is "
+                                  "deactivated\n",
+                                  SERVER_FUSE_SOURCE, __LINE__, GetOwner()->GetID(),
+                                  cq->GetArchetype()->GetID());
+                        }
+                        else
+                        {
+                            unsigned int engineID = engine->GetID();
+                            unsigned short const* engineIDPtr =
+                                reinterpret_cast<unsigned short const*>(&engineID);
+                            static_cast<IObjAffect*>(GetOwner())->ToggleItem(engineIDPtr, false, 0);
+                        }
                     }
                 }
             }

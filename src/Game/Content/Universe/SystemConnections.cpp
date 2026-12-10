@@ -41,7 +41,7 @@ SystemPathTable* GetSystemPathTable(int type)
 // Empties an enumerator before use (the struct has no constructor).
 void ResetConnectionEnumerator(pub::System::ConnectionEnumerator& enumerator)
 {
-    for (int index = 0; index < 10; ++index)
+    for (unsigned int index = 0; index < pub::System::ConnectionEnumerator::CAPACITY; ++index)
     {
         enumerator.Object[index].Clear();
     }

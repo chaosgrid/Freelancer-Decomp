@@ -194,9 +194,12 @@ void CCliDynamicAsteroidGameobj::OnCollision(ClientCollisionRecord const* a, voi
     // GetPosition runs before StarSysGetActiveSystemID, as in the original.
     Vector const& pos = GetPosition();
     unsigned const systemID = StarSysGetActiveSystemID();
-    GetLocalServerInterface()->MineAsteroid(systemID, pos, loot->DynamicLootContainerID.ID,
-                                loot->DynamicLootCommodityID.ID, quantity,
-                                GetPlayerConnectionID());
+    // With the server connection shut down there is no one to tell.
+    IServer* const server = GetLocalServerInterface();
+    if (server == nullptr)
+        return;
+    server->MineAsteroid(systemID, pos, loot->DynamicLootContainerID.ID,
+                         loot->DynamicLootCommodityID.ID, quantity, GetPlayerConnectionID());
 }
 
 // Retail: 0x005255e0

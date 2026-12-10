@@ -324,6 +324,21 @@ namespace
         return nullptr;
     }
 
+    // The base the player enters. A base with no base ini file (universe.ini [Base] without
+    // file, or a base only the server knows) has no rooms to show, and the game stops.
+    FLocationBaseEntry* FindEnteredBaseEntry(unsigned baseID)
+    {
+        FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+        if (entry == nullptr)
+        {
+            DACOM_FatalError(g_LocationControllerCpp, __LINE__,
+                             "The player enters base 0x%08x, which has no base ini file in "
+                             "universe.ini; the game cannot go on",
+                             baseID);
+        }
+        return entry;
+    }
+
     // The same on the room map.
     // Retail: 0x00439610
     FLocationRoomEntry* FindLocationRoomEntry(unsigned locationID)
@@ -975,7 +990,7 @@ void EnterClientLocationBase(unsigned baseID)
     if (server != nullptr)
         server->BaseEnter(baseID, GetPlayerConnectionID());
 
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    FLocationBaseEntry* const entry = FindEnteredBaseEntry(baseID);
     if (entry->RefCount == 0)
         LoadLocationBase(entry, baseID);
     entry->RefCount += 1;
@@ -1013,7 +1028,7 @@ void SetClientLocationBase(unsigned baseID)
     IServer* const server = GetLocationServer();
     if (server != nullptr)
         server->BaseEnter(baseID, GetPlayerConnectionID());
-    FLocationBaseEntry* const entry = FindLocationBaseEntry(baseID);
+    FLocationBaseEntry* const entry = FindEnteredBaseEntry(baseID);
     if (entry->RefCount == 0)
         LoadLocationBase(entry, baseID);
     entry->RefCount += 1;

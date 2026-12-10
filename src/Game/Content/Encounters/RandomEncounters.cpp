@@ -57,8 +57,13 @@ namespace
     // SYSTEM_ENTER restores tl_attack_chance only while it is at most this percentage.
     constexpr int TL_ATTACK_CHANCE_RESET_LIMIT = 50;
 
+    // The source name of the error lines.
+    char const RANDOM_ENCOUNTERS_SOURCE[] = "RandomEncounters.cpp";
+
     // The formation nicknames HasFormationLayout has reported.
     std::set<unsigned int> g_ReportedFormations;
+    // The lane attack zones SpawnLaneFormation has reported (0 for a lane attack with no zone).
+    std::set<unsigned int> g_ReportedLaneZones;
 
     // Whether the formation line names a formation that formations.ini defines. A line that
     // names none cannot lay its ships out; it is logged once per nickname.
@@ -71,7 +76,7 @@ namespace
             g_Fdump(FDUMP_ERROR,
                     "%s(%d) : *** ERROR: Random encounter formation 0x%08x does not exist; the "
                     "formation is not spawned\n",
-                    "RandomEncounters.cpp", __LINE__, formation.Nickname.ID);
+                    RANDOM_ENCOUNTERS_SOURCE, __LINE__, formation.Nickname.ID);
         }
         return false;
     }
@@ -646,6 +651,27 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
                                           std::list<RandEncShipChoice> const* choices,
                                           std::list<FixedString<0x30>>* names)
 {
+    // The formation starts on a segment of the ring zone's path. With no zone (an attacker
+    // given in the file leaves the zone unset), a zone with no path_label or a path that has
+    // no segment in the zone, no formation is created.
+    PatrolPath* const path = TargetZone != nullptr ? TargetZone->GetPath() : nullptr;
+    std::vector<PatrolPathSegment> segments;
+    if (path != nullptr)
+        path->GetZoneSegments(TargetZone->ZoneID, &segments);
+    if (segments.empty())
+    {
+        unsigned int const zoneID = TargetZone != nullptr ? TargetZone->ZoneID : 0;
+        if (g_ReportedLaneZones.insert(zoneID).second)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: Random encounter lane attack at ring 0x%08x: zone 0x%08x "
+                    "has no path segment to start the formation on (zone 0 when attacker_rep is "
+                    "given); the formation is not spawned\n",
+                    RANDOM_ENCOUNTERS_SOURCE, __LINE__, TargetTradelane, zoneID);
+        }
+        return true;
+    }
+
     // Deviation: with nothing picked retail writes the count into the list head's
     // uninitialised value and spawns from it (undefined); the port creates nothing.
     std::list<RandEncFormation>::iterator const picked =
@@ -754,12 +780,12 @@ bool CRandEncTLParams::SpawnLaneFormation(Transform const* placement, int count,
         blocks.push_back(params);
     }
 
+    // No ship has an arch for the attacker, or the count rolled 0: nothing to create.
+    if (blocks.empty())
+        return true;
+
     // A random segment of the ring zone's path (the GetZoneSegments result is not read) and
-    // the placement plan. Retail indexes the segments and the first
-    // block without an emptiness test.
-    PatrolPath* const path = TargetZone->GetPath();
-    std::vector<PatrolPathSegment> segments;
-    path->GetZoneSegments(TargetZone->ZoneID, &segments);
+    // the placement plan.
     int const segmentCount = (int)segments.size();
     PatrolPathSegment const& segment = segments[RandomIndex(segmentCount)];
     SpawnPlan plan;
@@ -1048,12 +1074,16 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
 
     if (messageID == pub::Controller::Message::HEARTBEAT)
     {
+        // A player with no ship in space (docked, or dead) neither fires the attack nor
+        // becomes its target.
+        CContentPlayerShip* const playerShip = lane->Player->GetShipObject();
+
         // Armed -> fire once the player's ship is within 10000 of the ring: the squared
         // distance (GetObjectDistanceSq, -1.0 when a location fails), truncated to 64 bits and
         // cut to its low 32 bits, against 100000000, signed.
-        if (m_AttackArmed)
+        if (m_AttackArmed && playerShip != nullptr)
         {
-            unsigned int shipID = lane->Player->GetShipObject()->SpaceObjID;
+            unsigned int shipID = playerShip->SpaceObjID;
             double const distanceSq = GetObjectDistanceSq(&lane->TargetTradelane, &shipID);
             int const truncated = (int)(
                 (unsigned int)(long long)distanceSq);
@@ -1065,19 +1095,18 @@ bool CRandEncTLPopulator::Accept(CRandEncParams* params, pub::Controller::Messag
         if ((lane->GotoTargetID & ID_VALUE_MASK) != 0)
             return trigger;
 
-        if (lane->TargetShipName.Length == 0)
-        {
-            lane->GotoTargetID = lane->Player->GetShipObject()->SpaceObjID;
-        }
-        else
+        if (lane->TargetShipName.Length != 0)
         {
             unsigned int const targetID =
                 lane->System->FindObjectIDByName(&lane->TargetShipName, lane->ControllerID);
             if (targetID != 0)
+            {
                 lane->GotoTargetID = targetID;
-            else
-                lane->GotoTargetID = lane->Player->GetShipObject()->SpaceObjID;
+                return trigger;
+            }
         }
+        if (playerShip != nullptr)
+            lane->GotoTargetID = playerShip->SpaceObjID;
         return trigger;
     }
 

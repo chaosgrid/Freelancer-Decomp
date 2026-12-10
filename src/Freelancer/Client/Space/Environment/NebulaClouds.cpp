@@ -62,13 +62,20 @@ namespace
 
     float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // 1/32768
 
+    // The source file name the warnings print.
+    char const g_CloudsSource[] =
+        "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp";
+
 } // namespace
 
 // Only these fields; the rest of the block keeps what operator new left there until the
-// [Clouds] parse.
+// [Clouds] parse. The puff shapes start empty: a [Clouds] section with no puff_shape fills none
+// of them, and DrawClouds then finds no first shape.
 // Retail: 0x00550180
 void NebulaClouds::Construct()
 {
+    for (int i = 0; i < 8; ++i)
+        m_PuffShapes[i] = nullptr;
     m_DetailCountScale = 1.0f;
     m_DetailRadiusScale = 1.0f;
     m_Centre[0] = 0.0f;
@@ -682,7 +689,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
                     g_Fdump(FDUMP_ERROR,
                           "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
                           "file (%s)",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
+                          g_CloudsSource,
                           0x523, reader.GetValueString(), file);
                 }
                 m_PuffShapes[m_PuffShapeCount] = shape;
@@ -766,7 +773,7 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
             if (m_NearFadeEnd < m_NearFadeStart)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
+                      g_CloudsSource,
                       0x555, "near_fade_distances are flipped");
                 float const farValue = m_NearFadeEnd;
                 m_NearFadeEnd = m_NearFadeStart;
@@ -801,6 +808,15 @@ void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
         {
             m_DisableBatcher = (int)reader.GetValueFloat(0);
         }
+    }
+
+    // With no puff shape no puff can be drawn.
+    if (m_PuffShapeCount == 0)
+    {
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: [Clouds] has no puff_shape; its clouds are not drawn\n",
+                g_CloudsSource, __LINE__,
+                reader.GetFileName());
     }
 
     // Weights normalised; the sum stays on the FPU, no zero test.

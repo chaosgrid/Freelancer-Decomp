@@ -14,42 +14,57 @@
 
 using namespace CmnPhySys;
 
+// An object whose body could not be built (BuildIVPReal logs the part and the file, a .sph
+// solar with no radius builds none) has no BodyPtr. The functions below test it: a query then
+// gives zero, a change does nothing.
+
 // ============================================================================
 // Mass / Inertia
 // ============================================================================
 
-// No pointer is tested. change_mass scales the inertia by NewMass / Mass, then
-// the saved pre-scale inertia is written back: only the mass changes.
+// The object is not tested. change_mass scales the inertia by NewMass / Mass, then the saved
+// pre-scale inertia is written back: only the mass changes.
 // Retail: 0x062841c0
 void __cdecl PhySys::SetMass(CObject* object, float mass)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     IVP_Core* const core = object->BodyPtr->core;
     Vector const savedInertia = core->RotInertia;
     object->BodyPtr->change_mass(mass);
     object->BodyPtr->core->set_rotation_inertia(&savedInertia);
 }
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x06284220
 float __cdecl PhySys::GetMass(CObject const* object)
 {
+    if (object->BodyPtr == nullptr)
+        return 0.0f;
     return object->BodyPtr->core->Mass;
 }
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x06284240
 void __cdecl PhySys::SetMomentOfInertia(CObject* object, Vector const& inertia)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     Vector const copy = inertia;
     object->BodyPtr->core->set_rotation_inertia(&copy);
 }
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x06284290
 Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 {
-    IVP_Core const* const core = object->BodyPtr->core;
     Vector result;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
+    if (object->BodyPtr == nullptr)
+        return result;
+    IVP_Core const* const core = object->BodyPtr->core;
     result.x = core->RotInertia.x;
     result.y = core->RotInertia.y;
     result.z = core->RotInertia.z;
@@ -60,10 +75,18 @@ Vector __cdecl PhySys::GetMomentOfInertia(CObject const* object)
 // Damping
 // ============================================================================
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x06285570
 void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector& outAngular)
 {
+    if (object->BodyPtr == nullptr)
+    {
+        outLinear = 0.0f;
+        outAngular.x = 0.0f;
+        outAngular.y = 0.0f;
+        outAngular.z = 0.0f;
+        return;
+    }
     IVP_Core const* const core = object->BodyPtr->core;
     outLinear = core->SpeedDamp;
     outAngular.x = core->RotSpeedDamp.x;
@@ -76,6 +99,8 @@ void __cdecl PhySys::GetDamping(CObject const* object, float& outLinear, Vector&
 // Retail: 0x062855c0
 void __cdecl PhySys::SetDamping(CObject* object, float linear, Vector const& angular)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     IVP_Core* const core = object->BodyPtr->core;
     core->SpeedDamp = linear;
     core->RotSpeedDamp.x = angular.x;
@@ -122,31 +147,41 @@ Vector __cdecl PhySys::GetVelocity(CObject const* object)
 }
 
 // async_add_speed_object_ws; the original leaves the point's fourth float uninitialised.
-// Nothing is tested.
+// The object is not tested.
 // Retail: 0x06285740
 void __cdecl PhySys::AddToVelocity(CObject* object, Vector const& delta)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     IVP_U_Point speedWs;
     speedWs.set(delta.x, delta.y, delta.z);
     object->BodyPtr->async_add_speed_object_ws(&speedWs);
 }
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x062857a0
 Vector __cdecl PhySys::GetAngularVelocityOS(CObject const* object)
 {
-    IVP_Core const* const core = object->BodyPtr->core;
     Vector result;
+    result.x = 0.0f;
+    result.y = 0.0f;
+    result.z = 0.0f;
+    if (object->BodyPtr == nullptr)
+        return result;
+    IVP_Core const* const core = object->BodyPtr->core;
     result.x = core->RotSpeed.x;
     result.y = core->RotSpeed.y;
     result.z = core->RotSpeed.z;
     return result;
 }
 
-// The same shape as AddToVelocity, into async_add_rot_speed_object_cs. Nothing is tested.
+// The same shape as AddToVelocity, into async_add_rot_speed_object_cs. The object is not
+// tested.
 // Retail: 0x06285770
 void __cdecl PhySys::AddToAngularVelocityOS(CObject* object, Vector const& delta)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     IVP_U_Point rotSpeedCs;
     rotSpeedCs.set(delta.x, delta.y, delta.z);
     object->BodyPtr->async_add_rot_speed_object_cs(&rotSpeedCs);
@@ -156,10 +191,12 @@ void __cdecl PhySys::AddToAngularVelocityOS(CObject* object, Vector const& delta
 // Impulses
 // ============================================================================
 
-// The original leaves the fourth float of each point uninitialised. Nothing is tested.
+// The original leaves the fourth float of each point uninitialised. The object is not tested.
 // Retail: 0x06285630
 void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, Vector const& point)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     IVP_U_Point impulseWs;
     impulseWs.set(impulse.x, impulse.y, impulse.z);
     IVP_U_Point pointWs;
@@ -167,10 +204,12 @@ void __cdecl PhySys::AddImpulseAtPoint(CObject* object, Vector const& impulse, V
     object->BodyPtr->async_push_object_ws(&pointWs, &impulseWs);
 }
 
-// Nothing tested.
+// The object is not tested.
 // Retail: 0x06285680
 void __cdecl PhySys::LinearImpulse(CObject* object, Vector const& direction, float magnitude)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     Vector const copy = direction;
     object->BodyPtr->core->push_core_linear(&copy, magnitude);
 }
@@ -178,6 +217,8 @@ void __cdecl PhySys::LinearImpulse(CObject* object, Vector const& direction, flo
 // Retail: 0x062856c0
 void __cdecl PhySys::AngularImpulse(CObject* object, Vector const& axis, float magnitude)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     Vector const copy = axis;
     object->BodyPtr->core->push_core_angular_ws(&copy, magnitude);
 }
@@ -185,6 +226,8 @@ void __cdecl PhySys::AngularImpulse(CObject* object, Vector const& axis, float m
 // Retail: 0x06285700
 void __cdecl PhySys::AngularImpulseOS(CObject* object, Vector const& axis, float magnitude)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     Vector const copy = axis;
     object->BodyPtr->core->push_core_angular_cs(&copy, magnitude);
 }
@@ -193,10 +236,12 @@ void __cdecl PhySys::AngularImpulseOS(CObject* object, Vector const& axis, float
 // Activation
 // ============================================================================
 
-// Neither pointer is tested.
+// The object is not tested.
 // Retail: 0x06285620
 void __cdecl PhySys::Wakeup(CObject* object)
 {
+    if (object->BodyPtr == nullptr)
+        return;
     object->BodyPtr->EnsureInSimulation();
 }
 
@@ -221,18 +266,22 @@ void __cdecl PhySys::SetCollisionState(CObject* object, bool enable)
     object->CollisionStateMgr->EnableCollisions(enable, true);
 }
 
-// Nothing tested.
+// The object is not tested. Without a body the group is the empty name.
 // Retail: 0x06284e10
 char const* __cdecl PhySys::GetCollisionGroup(CObject const* object)
 {
+    if (object->BodyPtr == nullptr)
+        return "";
     return object->BodyPtr->name;
 }
 
-// Then the body rechecks its collision filter. Nothing tested.
+// Then the body rechecks its collision filter. The object is not tested.
 // Retail: 0x06284e20
 void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 {
     IVP_Real_Object* const body = object->BodyPtr;
+    if (body == nullptr)
+        return;
     SafeStrcpy(body->name, 8, group);
     object->BodyPtr->recheck_collision_filter();
 }
@@ -241,10 +290,13 @@ void __cdecl PhySys::SetCollisionGroup(CObject* object, char const* const group)
 // Center of mass / Radius
 // ============================================================================
 
-// No null tests.
+// The object is not tested. Without a body the centre is the object's position.
 // Retail: 0x06284570
 Vector __cdecl PhySys::GetCenterOfMass(CObject const* object)
 {
+    if (object->BodyPtr == nullptr)
+        return object->GetPosition();
+
     IVP_U_Matrix world;
     object->BodyPtr->get_m_world_f_object_AT(&world);
 
@@ -334,6 +386,13 @@ namespace
     // Retail: 0x06284390
     float PhySys_GetRadius(CObject const* object, bool includeChildren, uint32_t useHullSlot, Vector& outCenter)
     {
+        // An object with no body has no radius; its centre is its position.
+        if (object->BodyPtr == nullptr)
+        {
+            outCenter = object->GetPosition();
+            return 0.0f;
+        }
+
         float radius;                                       // useHullSlot's bits
         BitCopy(radius, useHullSlot);
         uint32_t objectSlot = (uint32_t)(uintptr_t)object; // its low byte is the flag
@@ -474,8 +533,9 @@ namespace
         rotation.z = quat.z;
         rotation.w = quat.w;
 
-        // The body is not tested.
-        object->BodyPtr->beam_object_to_new_position(&rotation, &position, optimize ? 1 : 0);
+        // An object with no body only takes the new transform below.
+        if (object->BodyPtr != nullptr)
+            object->BodyPtr->beam_object_to_new_position(&rotation, &position, optimize ? 1 : 0);
 
         // Each attached phantom keeps its offset: local = transpose(old orientation) *
         // (phantom position - old position), new position = newXform * local.
@@ -587,6 +647,10 @@ namespace
     int PhySys_FindRayIntersectObject(CObject* object, IVP_Ray_Solver_Template const* vpRaySolverTemplate,
                                       PhySys::RayHit* hits, int maxHits)
     {
+        // A ray meets no object that has no body.
+        if (object->BodyPtr == nullptr)
+            return 0;
+
         IVP_Ray_Solver_Min_Hash solver(vpRaySolverTemplate);
         solver.check_ray_against_object(object->BodyPtr);
 

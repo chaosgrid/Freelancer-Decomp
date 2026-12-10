@@ -211,23 +211,29 @@ SERVER_API int __cdecl CreateSolar(unsigned int& outID, const SpaceObj::SolarInf
 }
 
 // One FLootRecord, handed to CStarSystem::CreateLoot in mode 4 with the LootInfo's
-// OwnerObjID as the source object.
+// OwnerObjID as the source object. Contents that are no equipment give -1, no id and no loot.
 // Retail: 0x06cf84a0
 SERVER_API int __cdecl CreateLoot(unsigned int& outID, const SpaceObj::LootInfo& lootInfo) {
     CStarSystem* const sys = SysDB_LookupSystem(lootInfo.SystemID);
     if (sys == nullptr) return -4;
 
+    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(lootInfo.EquipArchID);
+    if (contents == nullptr) {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Loot contents 0x%08x are no equipment; the loot is not created\n",
+              PUB_SPACE_SOURCE, __LINE__, lootInfo.EquipArchID);
+        return -1;
+    }
+
     FLootRecord record = {};
     record.CanAITractor = 1;
     record.Mission = 0;
 
-    // outID is written before anything else is read. No null test on the id maker.
+    // outID is written before the record is filled. No null test on the id maker.
     unsigned int const lootID = FLIDMaker::GetInstance()->AllocateObjectID();
     outID = lootID;
     record.ID = lootID;
 
-    // No null test on the contents archetype.
-    Archetype::CEquipmentArchetype* const contents = Archetype::GetEquipment(lootInfo.EquipArchID);
     record.ContentsArch = contents;
     record.ContentsHitPts = contents->HitPts;
     record.Count = (int)lootInfo.Units;
@@ -1287,10 +1293,9 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
     return 0;
 }
 
-// Past the mask checks it always returns -2. The CSrvShip cast is not tested and
-// Server_FindLiveObject's result is ignored. The owning system is not null-tested on
-// either call (null for an in-transit host; the original dereferences it the same way).
-// The docking-sphere index is unchecked; TERM_MOOR_SMALL/MEDIUM/LARGE are moors,
+// Past the mask checks it always returns -2. Server_FindLiveObject's result is ignored. An
+// object that is no ship, a host in transit (no owning system) and a dock port that is no
+// docking sphere of the host refuse the request. TERM_MOOR_SMALL/MEDIUM/LARGE are moors,
 // everything else lands.
 // Retail: 0x06cfa8d0
 SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned int& targetID,
@@ -1300,11 +1305,19 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
     if (obj == nullptr) return -2;
 
     ::CSrvShip* const shipRw = dynamic_cast< ::CSrvShip*>(obj);
+    if (shipRw == nullptr) {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Object 0x%08x asked to dock instantly with 0x%08x is not a ship; "
+              "the request is refused\n",
+              PUB_SPACE_SOURCE, __LINE__, shipID, targetID);
+        return -2;
+    }
     CSrvGameObject* host = nullptr;
     CStarSystem* owner = nullptr;
     Server_FindLiveObject(targetID, host, owner);
     ::CSrvEqObj* const hostEq = dynamic_cast< ::CSrvEqObj*>(host);
     if (hostEq == nullptr) return -2;
+    if (owner == nullptr) return -2;
 
     unsigned int const flags = hostEq->GetTypeBits();
     if (flags == (flags & (OBJ_JUMP_GATE | OBJ_AIRLOCK_GATE | OBJ_JUMP_HOLE))) {
@@ -1315,6 +1328,14 @@ SERVER_API int __cdecl InstantDock(const unsigned int& shipID, const unsigned in
     CEqObj* const hostCeq = hostEq->Ceqobj();
     Archetype::CEqObjArchetype const* const arch =
         static_cast<Archetype::CEqObjArchetype const*>(hostCeq->GetArchetype());
+    if (dockPort < 0 || (unsigned int)dockPort >= (unsigned int)arch->DockingSpheres.size()) {
+        g_Fdump(FDUMP_ERROR,
+              "%s(%d) : *** ERROR: Ship 0x%08x asks to dock instantly at port %d of object 0x%08x, "
+              "which has %u docking spheres; the request is refused\n",
+              PUB_SPACE_SOURCE, __LINE__, shipID, dockPort, targetID,
+              (unsigned int)arch->DockingSpheres.size());
+        return -2;
+    }
     unsigned int const kind = arch->DockingSpheres[dockPort].Type;
     bool const land = !(kind == TERM_MOOR_SMALL || kind == TERM_MOOR_MEDIUM || kind == TERM_MOOR_LARGE);
     owner->QueueDock(shipRw, hostEq, &hostCeq->GetDockTarget(), &land);

@@ -1419,10 +1419,19 @@ namespace
             return -4;
         }
 
+        // A ring whose model lacks the lane hardpoint has no lane start; the request is refused.
+        char const* const laneHardpoint = forward ? "HpRightLane" : "HpLeftLane";
         Vector hardpointPos;
         Matrix hardpointOrient;
-        if (ring->GetHardpoint(forward ? "HpRightLane" : "HpLeftLane", &hardpointPos, &hardpointOrient) != 0)
+        if (ring->GetHardpoint(laneHardpoint, &hardpointPos, &hardpointOrient) != 0)
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: Tradelane ring 0x%08x has no hardpoint %s; docking with it "
+                  "is refused\n",
+                  "E:\\FL\\Scratch\\Source\\Common\\IObjImpl.cpp", __LINE__, ring->GetID(),
+                  laneHardpoint);
             return -5;
+        }
 
         // outDir is VecNormalize3 of the float differences.
         outStart = hardpointPos;

@@ -19,6 +19,7 @@
 #include "Common/PubStateGraph.h"
 #include "Server/Pub.h"
 #include "Server/SpaceObjInfo.h"
+#include "DACOM/DACOM.h"
 
 #include <cmath>
 #include <cstdint>
@@ -65,8 +66,20 @@ void CMissionObject::SpawnMissionShipGroup(MissionShipGroup* group)
         }
         MsnNpc* npc = &npcIt->second;
 
-        // The reputation handle of the block.
-        if (ship->RandomName != 0)
+        // The reputation handle of the block. A random name comes from the name tables of the
+        // [NPC]'s affiliation; an affiliation with no [FactionProps] has none, and the ship
+        // takes the [NPC]'s own name.
+        bool randomName = ship->RandomName != 0;
+        if (randomName && GetFactionProps(&npc->Affiliation) == nullptr)
+        {
+            g_Fdump(FDUMP_ERROR,
+                    "%s(%d) : *** ERROR: [MsnShip] %s has random_name, but the affiliation 0x%08x "
+                    "of its [NPC] 0x%08x has no [FactionProps]; the ship takes the [NPC]'s name\n",
+                    "MissionObjectSpawn.cpp", __LINE__, ship->Nickname.Data, npc->Affiliation,
+                    ship->NpcID.ID);
+            randomName = false;
+        }
+        if (randomName)
         {
             // The gender from the [NPC] voice's roles (1, then 2), else from the faction
             // (PickNpcNameGender).

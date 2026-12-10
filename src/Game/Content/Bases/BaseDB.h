@@ -116,7 +116,7 @@ struct BaseNpc
 };
 
 // Every remaining value of the current [GF_NPC] section into npc. True when a nickname was
-// read and npc->Desc.IsComplete(); CContentBase::Load ignores it.
+// read and npc->Desc.IsComplete(); CContentBase::Load leaves the npc out otherwise.
 bool __cdecl LoadBaseNpc(IDString* outNickname, BaseNpc* npc, INIReader* reader,
                          unsigned int baseID);
 

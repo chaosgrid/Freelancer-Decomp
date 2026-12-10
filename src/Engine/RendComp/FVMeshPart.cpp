@@ -20,6 +20,9 @@
 // Helpers local to this file.
 namespace
 {
+    // The longest file path the claim log prints.
+    constexpr unsigned long PATH_CHARS = 0x104;
+
     // A part whose VMeshRef names mesh data that is not loaded has no vertices, faces or
     // materials. Its face-group, triangle and index queries are refused, and the mesh data
     // id is reported once.
@@ -176,14 +179,35 @@ int CFVMeshPart::Claim(IFileSystem* file)
     const int handle = file->OpenByDesc(&desc);
     if (handle != -1)
     {
+        // A VMeshRef shorter than one record is not read. The buffer is rounded up to whole
+        // records, so it holds every byte the read writes.
         const unsigned long size = file->GetSize((unsigned long)handle, 0);
-        VmeshRef* buffer = reinterpret_cast<VmeshRef*>(new unsigned char[(size / sizeof(VmeshRef)) * sizeof(VmeshRef)]);
-        unsigned long readCount = 0;
-        if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
-            m_Ref = buffer;
-        else
-            delete[] (const unsigned char*)buffer;
+        if (size >= sizeof(VmeshRef))
+        {
+            const unsigned long recordCount = (size + sizeof(VmeshRef) - 1) / sizeof(VmeshRef);
+            VmeshRef* buffer =
+                reinterpret_cast<VmeshRef*>(new unsigned char[recordCount * sizeof(VmeshRef)]);
+            unsigned long readCount = 0;
+            if (file->Read((unsigned long)handle, buffer, size, &readCount, 0) != 0)
+                m_Ref = buffer;
+            else
+                delete[] (const unsigned char*)buffer;
+        }
         file->CloseFile((unsigned long)handle);
+    }
+
+    // A part with no VMeshRef names no mesh data; the plugin does not create it.
+    if (m_Ref == nullptr)
+    {
+        char path[PATH_CHARS];
+        path[0] = '\0';
+        file->GetFileSysPath(path, sizeof(path));
+        path[sizeof(path) - 1] = '\0';
+        g_Fdump(FDUMP_ERROR,
+                "%s(%d) : *** ERROR: %s: a VMeshPart has no readable VMeshRef; the part is left "
+                "out\n",
+                g_FileVMPartArch, __LINE__, path);
+        return -1;
     }
     m_Hook.HookUpMaterials();
     return 0;
