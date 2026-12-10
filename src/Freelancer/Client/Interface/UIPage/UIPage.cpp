@@ -1,4 +1,4 @@
-// UIPage: Page and MasterWin, the objects a PAGE_*.txt layout becomes once instantiated, the
+// UIPage: CPage and CMasterWin, the objects a PAGE_*.txt layout becomes once instantiated, the
 // helpers shared by the UI* widgets' SetTransform overrides, and the layout frame their Draw
 // overrides share. Declared in UIPage.h.
 //
@@ -22,11 +22,10 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067d96c -- Instantiate's own lazily acquired 3DMathEngine.
+    // Instantiate's own lazily acquired 3DMathEngine.
     CI3DMathEngine* g_UIPageMathEngine = nullptr;
 
-    // .data 0x006155ec (-1e-08f), added to the depth of the top-left unproject in
-    // MasterWin::Create.
+    // -1e-08f, added to the depth of the top-left unproject in CMasterWin::Create.
     unsigned const MASTER_WIN_DEPTH_BIAS_BITS = 0xb22bcc77;
 } // namespace
 
@@ -36,7 +35,6 @@ namespace
     CI3DMathEngine* g_UIWidgetMathEngine = nullptr;
 } // namespace
 
-// Retail: 0x0067dbc0
 CI3DMathEngine* UIWidgetMathEngine()
 {
     if (g_UIWidgetMathEngine == nullptr)
@@ -48,14 +46,13 @@ unsigned char g_UIPageLayoutFrames = 0;
 
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1)
 {
-    // Retail inlines this block at each site, e.g. 0x00599d05..0x00599d8c.
-    Win3DBindModelview(AsCamera(Win3DGetCamera()), model); // FUN_00422690(&DAT_0067dbf8, Model)
+    Win3DBindModelview(AsCamera(Win3DGetCamera()), model);
     Win3DDisable(WIN3D_TEXTURE2D);
     Win3DDisable(WIN3D_CULL_FACE);
     Win3DDisable(WIN3D_DEPTH_TEST);
     Win3DDisable(WIN3D_BLEND);
     Win3DColor3Ub(0xff, 0, 0);
-    Win3DBegin(WIN3D_LINE_LOOP);    // 7
+    Win3DBegin(WIN3D_LINE_LOOP);
     Win3DVertex3f(x0, y0, 0.0f);
     Win3DVertex3f(x1, y0, 0.0f);
     Win3DVertex3f(x1, y1, 0.0f);
@@ -91,7 +88,6 @@ namespace UIPage
     CPage::CPage()
         : m_Aspect(1.0f)
     {
-        // Inlined into FUN_00594590.
     }
 
     // Retail: 0x00591510
@@ -222,12 +218,13 @@ namespace UIPage
         return newPage;
     }
 
+    // Retail: 0x00591ae0
     CMasterWin::CMasterWin(UIPageData* data)
         : CWin3D()
         , m_PageData(data)
         , m_PageObject(nullptr)
     {
-        // FUN_00591ae0 (RET 4). Nothing is registered with the Event registry here.
+        // Nothing is registered with the Event registry here.
     }
 
     // Retail: 0x00591ba0
@@ -247,7 +244,7 @@ namespace UIPage
     }
 
     // Retail: 0x00591cd0
-    bool CMasterWin::Create(CWin3D* newParent, void* /*Payload*/)
+    bool CMasterWin::Create(CWin3D* newParent, void* /*payload*/)
     {
         CWin3D::Reparent(this, newParent);
         Win3DRegister(this);
@@ -256,12 +253,12 @@ namespace UIPage
         if (m_PageData == nullptr)
             return false;
 
-        // The Win3D camera (DAT_0067dbf8).
+        // The Win3D camera.
         ICamera* camera = AsCamera(Win3DGetCamera());
         Vector topLeft;
         camera->Unproject(&topLeft, 0.0f, 0.0f);
         Vector bottomRight;
-        // The created surface size (DAT_00610850 / DAT_00610854).
+        // The created surface size.
         camera->Unproject(&bottomRight,
                           (float)(int)g_RenderSurfaceWidth,
                           (float)(int)g_RenderSurfaceHeight);

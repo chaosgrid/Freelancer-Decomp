@@ -1,14 +1,8 @@
-// UIWinObject: the PAGE_*.txt mesh widget, a WinObject. RTTI .?AUUIWinObject@@ : WinObject :
-// Win3D.
+// CUIWinObject: the PAGE_*.txt mesh widget, a CWinObject.
 //
 // Retail: freelancer.exe, class UIWinObject.
 
 #pragma once
-
-// WINFACTORY<UIWinObject> DAT_0067dac0; Create FUN_0059c940 (operator new(0x100)).
-// vftable 0x005e5d34 overrides WinObject's slots 0 (FUN_0059ce20), 5, 8, 9 and 13. Slot 13
-// (0x0059ab50) draws the layout frame while DAT_0067dbc4 is set (never in retail), then
-// WinObject's Draw.
 
 #include "Interface/Controls/WinObject.h"
 
@@ -22,16 +16,17 @@ public:
 
     void SetPosition(Vector const* newPosition) override;
     void SetTransform(Transform const* newXform) override;
-    // slot 9 (+0x24) — FUN_0059a760: false when Payload is null or the mesh load fails.
+    // False when payload is null or the mesh load fails.
     bool Create(CWin3D* newParent, void* payload) override;
-    // slot 13 (+0x34) — 0x0059ab50.
+    // The layout frame while g_UIPageLayoutFrames is set (never in the shipped game), then
+    // CWinObject's Draw.
     void Draw() override;
 
 private:
-    float m_Width;                           // +0xac — payload +0x00
-    float m_Height;                          // +0xb0 — payload +0x04
-    float m_Depth;                           // +0xb4 — payload +0x0c (5th float)
-    Transform m_PageBlock;                   // +0xb8 — SetTransform argument copy (ctor: identity)
-    float m_Origin[3];                       // +0xe8 — Block * (0, 0, 0)
-    float m_Corner[3];                       // +0xf4 — Block * (Width, -Height, 0)
+    float m_Width;                           // the payload's Right
+    float m_Height;                          // the payload's Bottom
+    float m_Depth;                           // the payload's ExtraFloat (5th float)
+    Transform m_PageBlock;                   // SetTransform argument copy (ctor: identity)
+    float m_Origin[3];                       // m_PageBlock * (0, 0, 0)
+    float m_Corner[3];                       // m_PageBlock * (m_Width, -m_Height, 0)
 };

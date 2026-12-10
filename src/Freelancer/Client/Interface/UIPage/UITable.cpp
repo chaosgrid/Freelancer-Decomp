@@ -1,4 +1,4 @@
-// UITable: row and column edges, per-cell rich text windows, selection and drawing of the
+// CUITable: row and column edges, per-cell rich text windows, selection and drawing of the
 // PAGE_*.txt grid widget. Declared in UITable.h.
 //
 // Retail: freelancer.exe, class UITable.
@@ -19,7 +19,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067da38 -- this TU's lazily acquired 3DMathEngine.
+    // This file's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_UITableMath = nullptr;
 
     CI3DMathEngine* UITableMath()
@@ -29,8 +29,8 @@ namespace
         return g_UITableMath;
     }
 
-    // .data DAT_006156a8 / DAT_006156ac / DAT_006156b0, read only by the constructor and never
-    // written. R, G, B, A byte order.
+    // The default frame, selected-row and hovered-row colours, read only by the constructor and
+    // never written. R, G, B, A byte order.
     unsigned char const g_UITableFrameRGBA[4] = {0x00, 0xff, 0x00, 0xff};
     unsigned char const g_UITableSelectedRGBA[4] = {0xa0, 0x00, 0x00, 0xa0};
     unsigned char const g_UITableHoveredRGBA[4] = {0x80, 0x80, 0x80, 0x80};
@@ -48,7 +48,7 @@ namespace
     }
 } // namespace
 
-// Draw's highlight quad for row Row.
+// Draw's highlight quad for the given row.
 void CUITable::DrawRowQuad(unsigned char const* rgba, unsigned row) const
 {
     Win3DColor4Ubv(rgba);
@@ -69,7 +69,7 @@ void CUITable::DrawRowQuad(unsigned char const* rgba, unsigned row) const
 }
 
 // The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into
-// table space through the +0xf4 inverse.
+// table space through m_InverseTransform.
 Vector CUITable::RayToLocal(Vector const* ray) const
 {
     double const scale = (double)Placement.translation.z / ray->z;
@@ -82,7 +82,6 @@ Vector CUITable::RayToLocal(Vector const* ray) const
     return local;
 }
 
-// DAT_0067da00.
 CWinfactory<CUITable> g_UITableFactory("UITable");
 
 // Retail: 0x00597cd0
@@ -157,9 +156,9 @@ bool CUITable::SetRowEdge(unsigned index, float y)
         count = (unsigned)m_RowEdges.size() - prev;
     float const gap2 = m_GrabDistance + m_GrabDistance;
     float const lo = m_RowEdges[prev] - gap2;
-    // x87: the lower limit stays double. Retail bug kept: for the last edge retail adds +Height,
-    // not -Height, so the limit is above every edge, the first test always clamps to it and the
-    // second clamps to Lo; the last row edge only ever lands on Lo.
+    // x87: the lower limit stays double. As in the original, for the last edge the limit adds
+    // +m_Height where -m_Height is meant, so the limit is above every edge, the first test always
+    // clamps to it and the second clamps to lo; the last row edge only ever lands on lo.
     double const hi = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
                       + gap2;
@@ -190,15 +189,15 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
     unsigned const colEnd = colStart + colCount;
     for (unsigned row = rowStart; row < rowEnd; ++row)
     {
-        // Height of the row: to the next edge, the last one to -Height.
+        // Height of the row: to the next edge, the last one to -m_Height.
         float const rowHeight = row < (unsigned)m_RowEdges.size() - 1
                                     ? m_RowEdges[row] - m_RowEdges[row + 1]
                                     : m_RowEdges[row] + m_Height;
         for (unsigned col = colStart; col < colEnd; ++col)
         {
             // The element address, or 0 when either index or the flat index is out of range.
-            // Retail (0059837b `xor esi,esi`, 0059837d `cmp [esi],0`) reads the element through
-            // that null address; the port skips the cell, as it skips an empty one.
+            // The original reads the element through that null address; here the cell is
+            // skipped, as an empty one is.
             CBaseRichTextWin** cell = nullptr;
             if (row < m_RowEdges.size() && col < m_ColumnEdges.size())
             {
@@ -264,9 +263,10 @@ bool CUITable::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x005987e0
 void CUITable::SetTransform(Transform const* newXform)
 {
-    // LAB_005987e0: both setters are virtual calls; then the inverse and a full Layout.
+    // Both setters are virtual calls; then the inverse and a full Layout.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     float w = 0.0f;
@@ -453,10 +453,11 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
     return false;
 }
 
+// Retail: 0x00599160
 bool CUITable::HitTest(Vector const* ray)
 {
-    // LAB_00599160: the given ray on the table plane, in table space, inside
-    // [0, Width) x (-Height, 0].
+    // The given ray on the table plane, in table space, inside
+    // [0, m_Width) x (-m_Height, 0].
     Vector const local = RayToLocal(ray);
     if (!(local.x >= 0.0f))
         return false;

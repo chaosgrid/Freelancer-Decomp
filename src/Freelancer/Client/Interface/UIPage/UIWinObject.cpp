@@ -1,4 +1,4 @@
-// UIWinObject: creation, transform and drawing of the PAGE_*.txt mesh widget. Declared in
+// CUIWinObject: creation, transform and drawing of the PAGE_*.txt mesh widget. Declared in
 // UIWinObject.h.
 //
 // Retail: freelancer.exe, class UIWinObject.
@@ -18,8 +18,8 @@ CUIWinObject::CUIWinObject()
     , m_Height(0.0f)
     , m_Depth(0.0f)
 {
-    // Inlined into FUN_0059c940: +0xb8 an identity transform. Retail leaves +0xac..+0xb4 and
-    // +0xe8..+0xfc unwritten.
+    // m_PageBlock starts as the identity. The original leaves the other members unwritten;
+    // here they start at zero.
     TransformSetIdentity(m_PageBlock);
 
     for (int index = 0; index < 3; ++index)
@@ -46,7 +46,7 @@ void CUIWinObject::SetTransform(Transform const* newXform)
 {
     Transform const& block = *newXform;
 
-    // Keep the page placement at +0xb8.
+    // Keep the page placement in m_PageBlock.
     m_PageBlock = *newXform;
 
     Vector const translation = block.translation;
@@ -86,7 +86,7 @@ void CUIWinObject::SetTransform(Transform const* newXform)
     m_Corner[1] = cornerOut.y;
     m_Corner[2] = cornerOut.z;
 
-    // Both through the vftable, so SetPosition is this class's override.
+    // Both are virtual calls, so SetPosition is this class's override.
     Matrix identity;
     MatrixSetIdentity(identity);
     SetOrientation(&identity);
@@ -116,18 +116,19 @@ bool CUIWinObject::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Retail: 0x0059ab50
 void CUIWinObject::Draw()
 {
-    // 0x0059ab50: while DAT_0067dbc4 is set, the layout frame from the page corners SetTransform
-    // keeps, through a model of identity rotation and translation (0, 0, Origin_[2]); then
-    // WinObject's Draw (0x0059f120). Retail fills the model before its gate test.
+    // While g_UIPageLayoutFrames is set, the layout frame from the page corners SetTransform
+    // keeps, through a model of identity rotation and translation (0, 0, m_Origin[2]); then
+    // CWinObject's Draw.
     if (g_UIPageLayoutFrames != 0)
     {
         Transform model;
         MatrixSetIdentity(model.rotation);
         model.translation = {0.0f, 0.0f, m_Origin[2]};
-        // x87: (Corner.x - Origin.x) + Origin.x and Origin.y - (Origin.y - Corner.y), each
-        // stored once as a float (0x0059abd9..0x0059ac0a).
+        // x87: (m_Corner[0] - m_Origin[0]) + m_Origin[0] and m_Origin[1] - (m_Origin[1] -
+        // m_Corner[1]), each rounded to float once.
         float const right = (float)(
             ((double)m_Corner[0] - (double)m_Origin[0]) +
             (double)m_Origin[0]);
@@ -139,5 +140,4 @@ void CUIWinObject::Draw()
     CWinObject::Draw();
 }
 
-// DAT_0067dac0.
 CWinfactory<CUIWinObject> g_UIWinObjectFactory("UIWinObject");

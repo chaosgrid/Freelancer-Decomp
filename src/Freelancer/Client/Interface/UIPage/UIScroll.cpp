@@ -1,4 +1,4 @@
-// UIScroll and UICycle: drawing, mouse handling and value changes of the PAGE_*.txt scrollbar
+// CUIScroll and CUICycle: drawing, mouse handling and value changes of the PAGE_*.txt scrollbar
 // and cycle widgets. Declared in UIScroll.h.
 //
 // Retail: freelancer.exe, classes UIScroll and UICycle.
@@ -26,8 +26,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067d9fc -- UIScroll's own lazily acquired 3DMathEngine, not the UI_PAGE widgets'
-    // DAT_0067dbc0.
+    // CUIScroll's own lazily acquired 3DMathEngine, separate from UIWidgetMathEngine().
     CI3DMathEngine* g_UIScrollMath = nullptr;
 
     CI3DMathEngine* UIScrollMath()
@@ -37,20 +36,21 @@ namespace
         return g_UIScrollMath;
     }
 
-    // DAT_0067d9e0 — the one-time UITextures.ini load latch in the ctor.
+    // The one-time UITextures.ini load latch in the ctor.
     bool g_ScrollShapesLoaded = false;
     TexShape const* g_ScrollArrowShape = nullptr;
     TexShape const* g_ScrollTopBottomShape = nullptr;
     TexShape const* g_ScrollMidShape = nullptr;
 
-    // FUN_00595730 — ShapeDB::Find on DAT_0067d9c8: the named shape, or a warning and null.
+    // g_UIShapeDB.Find: the named shape, or a warning and null.
+    // Retail: 0x00595730
     TexShape const* ScrollShapeFind(char const* name)
     {
         return g_UIShapeDB.Find(name, g_ShapeDBHeaderLower);
     }
 
-    // The thumb placement Relayout shares between both orientations. x87: Track is a float,
-    // Pos stays double.
+    // The thumb placement Relayout shares between both orientations. x87: track is a float,
+    // pos stays double.
     void ScrollThumbSpan(float track, float rangeMin, float rangeMax, float value, float page,
                          bool stepMode, double* outPos, float* outThumb)
     {
@@ -68,29 +68,29 @@ namespace
             thumb = 0.01f;
         if (stepMode)
             thumb = 0.0f;
-        // Pos is kept when Thumb + Pos <= Track (or unordered).
+        // pos is kept when thumb + pos <= track (or unordered).
         if ((double)thumb + pos > (double)track)
             pos = (double)track - thumb;
         *outPos = pos;
         *outThumb = thumb;
     }
 
-    // DAT_005d3e94 -- the thumb's end-cap length along the track.
+    // The thumb's end-cap length along the track.
     float const SCROLL_THUMB_CAP = 0.002f;
     // The auto-repeat delay both MouseEvents arm after an arrow press.
     float const SCROLL_REPEAT_DELAY = 0.3f;
     // UICycle's auto-repeat interval.
     float const CYCLE_REPEAT_INTERVAL = 0.1f;
-    // DAT_005d3ee0 -- the step-mode track click moves a tenth of the range.
+    // The step-mode track click moves a tenth of the range.
     float const SCROLL_TRACK_STEP_FRACTION = 0.1f;
 
-    // A point inside a part rect: x0 <= X <= x1 and y1 <= Y <= y0, false when unordered.
+    // A point inside a part rect: x0 <= x <= x1 and y1 <= y <= y0, false when unordered.
     bool ScrollRectContains(ScrollHitRect const& rect, float x, float y)
     {
         return x >= rect.x0 && x <= rect.x1 && y <= rect.y0 && y >= rect.y1;
     }
 
-    // The control's own box: 0 <= X < Width and -Height < Y <= 0.
+    // The control's own box: 0 <= x < width and -height < y <= 0.
     bool ScrollInsideBox(float x, float y, float width, float height)
     {
         if (!(x >= 0.0f))
@@ -176,10 +176,11 @@ CUIScroll::~CUIScroll()
 {
 }
 
+// Retail: 0x00595f90
 void CUIScroll::SetPosition(Vector const* newPosition)
 {
-    // LAB_00595f90 (RET 4): NewPosition + (offset + scroll offset), then the inverse into
-    // +0x3dc. x87: the X and Y sums stay double; Z's sum is rounded to float first.
+    // newPosition + (Offset + m_ScrollOffset), then the inverse into m_InverseLayout. x87: the
+    // X and Y sums stay double; Z's sum is rounded to float first.
     double const sumX = (double)Offset.x + m_ScrollOffset.x;
     double const sumY = (double)Offset.y + m_ScrollOffset.y;
     float const sumZ = (float)((double)Offset.z + m_ScrollOffset.z);
@@ -213,16 +214,17 @@ bool CUIScroll::Create(CWin3D* newParent, void* payload)
         m_DefaultPage = desc->Page;
     }
 
-    // Height when Height <= Width (or unordered), else Width; times 0.2 in double.
+    // m_Height when m_Height <= m_Width (or unordered), else m_Width; times 0.2 in double.
     float const shorter = (m_Height > m_Width) ? m_Width : m_Height;
     m_ArrowSize = (float)((double)shorter * 0.2);
     Relayout();
     return result;
 }
 
+// Retail: 0x00595840
 void CUIScroll::Relayout()
 {
-    // FUN_00595840. Step mode shrinks the range by one while the thumb is placed and restores
+    // Step mode shrinks the range by one while the thumb is placed and restores
     // it at the end.
     bool const step = m_StepMode;
     if (m_Horizontal)
@@ -431,10 +433,11 @@ void CUIScroll::SetBarColors(unsigned long const* idle, unsigned long const* hot
     m_BarHotColor = *hot;
 }
 
+// Retail: 0x005972d0
 void CUIScroll::SetScrollOffset(Vector const* offset)
 {
-    // FUN_005972d0: old position - old offset + new offset, handed to WinControl::SetPosition
-    // directly (not through the vftable). x87: Z's difference is rounded to float first; X and
+    // Old position - old offset + new offset, handed to CWinControl::SetPosition directly
+    // (not the virtual call). x87: Z's difference is rounded to float first; X and
     // Y stay double.
     float const oldX = m_ScrollOffset.x;
     float const oldY = m_ScrollOffset.y;
@@ -450,8 +453,8 @@ void CUIScroll::SetScrollOffset(Vector const* offset)
 
 Vector CUIScroll::RayToLocal(Vector const* ray) const
 {
-    // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
-    // +0x3dc inverse.
+    // The ray scaled onto the z = Placement.translation.z plane (the quotient stays double),
+    // then through m_InverseLayout.
     double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
@@ -464,8 +467,8 @@ Vector CUIScroll::RayToLocal(Vector const* ray) const
 
 Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 {
-    // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
-    // (DAT_00674b1c), not DAT_0067d9fc.
+    // As RayToLocal, but the transform goes through the HUD target's math engine
+    // (HUDTransformPoint) rather than this file's.
     double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
@@ -478,7 +481,6 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 
 void CUIScroll::NotifyParent()
 {
-    // Inlined at every site in retail.
     if (m_Parent == nullptr)
         return;
     m_Parent->ProcessMessage(WIN_MSG_SCROLL, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
@@ -504,9 +506,10 @@ bool CUIScroll::HitTest(Vector const* ray)
     return true;
 }
 
+// Retail: 0x00596050
 void CUIScroll::Update()
 {
-    // LAB_00596050. A dragged thumb stays hot.
+    // A dragged thumb stays hot.
     CWin3D::Update();
     Vector ray;
     Win3DGetMouseRay(&ray);
@@ -616,14 +619,14 @@ void CUIScroll::DrawArrowHorizontal(ScrollHitRect const* rect, bool draw, bool l
                                                                      : &m_ArrowIdleColor));
 }
 
+// Retail: 0x00596450
 void CUIScroll::Draw()
 {
-    // LAB_00596450. Nothing with display option 0x16 off.
+    // Nothing with GAME_OPT_DRAW_SCROLL_BAR_CONTROLS off.
     if (GetGameOption(GAME_OPT_DRAW_SCROLL_BAR_CONTROLS) == 0)
         return;
 
-    // The four colours are rewritten every frame: the custom colour, or DAT_00679bb0 (read four
-    // times, as retail does).
+    // The four colours are rewritten every frame: the custom colour, or g_NNPaletteCyan.
     if (m_CustomColorFlag)
     {
         unsigned long custom = 0;
@@ -663,7 +666,7 @@ void CUIScroll::Draw()
         Win3DEnd();
     }
 
-    // The thumb: +0x418 pulsed while hot and active, else +0x410.
+    // The thumb: m_BarHotColor pulsed while hot and active, else m_ArrowHotColor.
     if (m_Thumb.Hot && m_Active)
     {
         unsigned long pulse = m_BarHotColor;
@@ -793,9 +796,10 @@ void CUIScroll::Draw()
                                       GetClientFrameTimeCapped());
 }
 
+// Retail: 0x00596b90
 void CUIScroll::MouseOver(Vector const* ray)
 {
-    // LAB_00596b90 (RET 4): while the thumb is dragged, map the mouse along the track to a
+    // While the thumb is dragged, map the mouse along the track to a
     // value (step mode: no grab offset and a truncated value), and on a change apply and notify.
     if (!m_Dragging || !m_Active)
         return;
@@ -956,7 +960,7 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
     case WIN_PROP_OFFSET:
     {
-        // A -> float[3], the new scroll offset: move by its change (each difference and sum
+        // a -> float[3], the new scroll offset: move by its change (each difference and sum
         // rounded to float), then the inverse.
         float const* const newOffset = reinterpret_cast<float const*>(a);
         Vector old;
@@ -980,8 +984,8 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     case SCROLL_PROP_SET_RANGE:
     {
-        // (A, B) = the integer range. The page goes back to +0x428; a range shorter than the
-        // page hides the bar (flags &= 0xfc), otherwise it is shown and the top grows by one.
+        // (a, b) = the integer range. The page goes back to m_DefaultPage; a range shorter than
+        // the page hides the bar, otherwise it is shown and the top grows by one.
         int const minimum = (int)a;
         int maximum = (int)b;
         m_Page = m_DefaultPage;
@@ -1012,9 +1016,10 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
 }
 
+// Retail: 0x00597560
 void CUICycle::Draw()
 {
-    // LAB_00597560: the two arrows only (no option gate, no colour refresh), then the held-arrow
+    // The two arrows only (no option gate, no colour refresh), then the held-arrow
     // auto-repeat every CYCLE_REPEAT_INTERVAL. Step mode drops the top by one around the clamp.
     BeginDraw();
     if (m_Horizontal)
@@ -1058,10 +1063,11 @@ void CUICycle::Draw()
     m_RepeatTimer = CYCLE_REPEAT_INTERVAL;
 }
 
+// Retail: 0x00597760
 bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_00597760 (RET 4): a press (kind 2) on an arrow steps by +0x3d0 and arms the
-    // auto-repeat; anything else inside is swallowed.
+    // A press on an arrow steps by m_Step and arms the auto-repeat; anything else inside is
+    // swallowed.
     if (!m_Active)
         return false;
     if (event->Button != WIN3D_MOUSE_LEFT)
@@ -1099,8 +1105,6 @@ bool CUICycle::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// DAT_0067d99c.
 CWinfactory<CUIScroll> g_UIScrollFactory("UIScroll");
 
-// DAT_0067d970.
 CWinfactory<CUICycle> g_UICycleFactory("UICycle");

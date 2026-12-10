@@ -1,4 +1,4 @@
-// UIShipViewControl: creation and transform of the PAGE_*.page ship preview widget. Declared
+// CUIShipViewControl: creation and transform of the PAGE_*.page ship preview widget. Declared
 // in UIShipViewControl.h.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
@@ -14,16 +14,15 @@
 // Constants local to this file.
 namespace
 {
-    // .data 0x006156f4 / 0x00615704 -- the rect and wire RGBA Create sets; both tables hold the
-    // same four floats and nothing writes them.
+    // The rect and wire RGBA Create sets; both tables hold the same four floats and nothing
+    // writes them.
     float const g_UIShipViewRectColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
     float const g_UIShipViewWireColor[4] = {0.529411972f, 0.764706016f, 0.874509990f, 0.486274987f};
 } // namespace
 
 CUIShipViewControl::CUIShipViewControl()
 {
-    // Inlined into FUN_0059ccf0. Retail leaves +0x570..+0x578 as heap bytes until Create; the
-    // port starts them at 0.
+    // The original leaves m_HalfExtent unset until Create; here it starts at 0.
     m_HalfExtent = {0.0f, 0.0f, 0.0f};
 }
 
@@ -32,9 +31,10 @@ CUIShipViewControl::~CUIShipViewControl()
 {
 }
 
+// Retail: 0x0059c010
 bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
 {
-    // FUN_0059c010 (RET 8): ShipViewControl's Create with no INI reader.
+    // CShipViewControl's Create with no INI reader.
     bool const created = CShipViewControl::Create(newParent, nullptr);
     if (!created)
         return created;
@@ -61,9 +61,10 @@ bool CUIShipViewControl::Create(CWin3D* newParent, void* payload)
     return created;
 }
 
+// Retail: 0x0059c100
 void CUIShipViewControl::SetTransform(Transform const* newXform)
 {
-    // LAB_0059c100 (RET 4). The half extent turned by the rotation is the view size; that plus
+    // The half extent turned by the rotation is the view size; that plus
     // the translation (each sum rounded to float) is the box's corner, the position.
     Transform const block = *newXform;
     float const translation[3] = {newXform->translation.x, newXform->translation.y,
@@ -85,5 +86,4 @@ void CUIShipViewControl::SetTransform(Transform const* newXform)
     SetViewSize(viewExtent);
 }
 
-// DAT_0067da3c.
 CWinfactory<CUIShipViewControl> g_UIShipViewControlFactory("UIShipViewControl");

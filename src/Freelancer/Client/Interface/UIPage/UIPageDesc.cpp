@@ -1,7 +1,7 @@
 // The PAGE_*.txt loader: parses a page file into a list of widget entries. Declared in
 // UIPageDesc.h.
 //
-// Retail: freelancer.exe, the PAGE_*.txt loader (FUN_00592230).
+// Retail: freelancer.exe, the PAGE_*.txt loader.
 
 #include "UIPageDesc.h"
 
@@ -13,7 +13,6 @@
 #include <new>
 #include <string>
 
-// .data 0x006155f0.
 char g_UIPageDefaultStyle[] = "<default>";
 
 // Helpers local to this file.
@@ -178,11 +177,12 @@ UIWidgetEntry* UIPageDesc::ParseScrollCycleLine(char const* line, char* type, ch
     return entry;
 }
 
+// Retail: 0x00592230
 bool UIPageDesc::LoadFromFile(char const* fullPath)
 {
-    // FUN_00592230. Retail keeps setlocale(LC_NUMERIC, "C")'s return value (the new locale's
-    // name) and "restores" it at the end, so it never restores the previous locale; the port
-    // saves the current locale first. Both are "C" in practice: nothing in the process sets
+    // The original keeps setlocale(LC_NUMERIC, "C")'s return value (the new locale's name) and
+    // "restores" it at the end, so it never restores the previous locale; here the current
+    // locale is saved first. Both are "C" in practice: nothing in the process sets
     // another numeric locale.
     std::string savedLocale(setlocale(LC_NUMERIC, nullptr));
     setlocale(LC_NUMERIC, "C");
@@ -208,8 +208,9 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
         float f3 = 0.0f;
         float f4 = 0.0f;
         float f5 = 0.0f;
-        // UITextMsgButton's float after the caption. Retail does not reset this stack slot per
-        // line, so a 7-field line reuses the previous line's value (first use: stale stack).
+        // UITextMsgButton's float after the caption. As in the original it is not reset per
+        // line, so a 7-field line reuses the previous line's value; the original's first use
+        // reads an unset value, here it starts at zero.
         float msgExtraFloat = 0.0f;
 
         while (fgets(line, 0x100, file) != nullptr)
@@ -260,7 +261,7 @@ bool UIPageDesc::LoadFromFile(char const* fullPath)
                     payload->CaptionUTF16 = TrackedWiden(caption);
                     payload->ExtraInt = Ftol(msgExtraFloat);
                     payload->ExtraID = extraID;
-                    // "<none>" -> null; empty or "<default>" -> the shared .data string;
+                    // "<none>" -> null; empty or "<default>" -> g_UIPageDefaultStyle;
                     // otherwise a tracked copy.
                     if (TypeIs(style, "<none>"))
                         payload->StyleName = nullptr;

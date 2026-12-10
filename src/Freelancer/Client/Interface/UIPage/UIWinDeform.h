@@ -1,20 +1,10 @@
-// UIWinDeform: the PAGE_*.page character preview widget. It shows one EngineCharacter body
+// CUIWinDeform: the PAGE_*.page character preview widget. It shows one EngineCharacterBody
 // (a Costume's deformable plus its accessories) through a camera of its own laid over the
-// widget's screen rectangle. RTTI .?AUUIWinDeform@@ : Win3D.
+// widget's screen rectangle.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
 
 #pragma once
-
-// COL 0x005f0f64.
-//
-// WINFACTORY<UIWinDeform> DAT_0067da94; Create 0x0059cac0 (operator new(0x3f4)).
-// vftable 0x005e5804 overrides Win3D's slots 0 (FUN_0059ae40), 5 (with the body's pose),
-// 8 (with the camera viewport), 9, 11 (the body advanced in 0.2 s steps) and 13. The body build
-// is FUN_0059b220 (EngineCharacterBody::Build, EngineCharacter.cpp).
-//
-// Layout past Win3D: +0x07c an unused std::string (left out by the port); +0x08c the body (0x298); +0x324 the preview camera (0xc0); +0x3e4 / +0x3e8 width / height in
-// world units; +0x3ec the pose Z (ctor -5.0f); +0x3f0 the body's height (ctor -1.0f).
 
 #include "Common/Graphics/EngineCharacter.h"
 #include "Space/Cameras/SpaceCamera.h"
@@ -25,7 +15,6 @@
 class CUIWinDeform : public CWin3D
 {
 public:
-    // FUN_0059aca0.
     CUIWinDeform();
     ~CUIWinDeform() override;
 
@@ -33,15 +22,13 @@ public:
     void SetTransform(Transform const* newXform) override;
     bool Create(CWin3D* newParent, void* payload) override;
     void Update() override;
-    // slot 13 (+0x34) -- LAB_0059bda0.
     void Draw() override;
 
-    // The body rebuilt from the costume called Name, then
+    // The body rebuilt from the costume called name, then
     // posed; a failed build FDUMPs a notice. Caller: CPageCharacterCreate.
     void SetCostume(char const* name);
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // The original has a std::string here (+0x07c) that is constructed and destroyed only.
+    // The original has a std::string here that is constructed and destroyed only.
     EngineCharacterBody Body;
     CSpaceCamera Camera;
     float Width;

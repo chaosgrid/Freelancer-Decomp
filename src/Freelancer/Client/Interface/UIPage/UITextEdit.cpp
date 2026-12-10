@@ -1,4 +1,4 @@
-// UITextEdit: creation of the PAGE_*.txt edit field. Declared in UITextEdit.h.
+// CUITextEdit: creation of the PAGE_*.txt edit field. Declared in UITextEdit.h.
 //
 // Retail: freelancer.exe, class UITextEdit.
 
@@ -11,7 +11,7 @@ CUITextEdit::CUITextEdit()
     : m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
 {
-    // Inlined into FUN_0059c6f0; retail writes no field of its own here.
+    // The original writes no field of its own here; here both start at zero.
 }
 
 // Retail: 0x0059cf50
@@ -19,9 +19,10 @@ CUITextEdit::~CUITextEdit()
 {
 }
 
+// Retail: 0x0059a410
 bool CUITextEdit::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0059a410 (RET 8): RichTextWin's Create called directly.
+    // CRichTextWin's Create called directly.
     bool const result = CRichTextWin::Create(newParent, nullptr);
     ClearText();
     SetText(L"TextEdit", nullptr);
@@ -33,7 +34,7 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
         m_NormWidth = payload->Right;
         m_LocalHeight = payload->Bottom;
         m_NormHeight = payload->Bottom;
-        // Retail does not test the caption pointer.
+        // As in the original, the caption pointer is not tested.
         ClearText();
         SetText(payload->CaptionUTF16, nullptr);
     }
@@ -42,5 +43,4 @@ bool CUITextEdit::Create(CWin3D* newParent, void* data)
     return result;
 }
 
-// DAT_0067db18.
 CWinfactory<CUITextEdit> g_UITextEditFactory("UITextEdit");

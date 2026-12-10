@@ -1,4 +1,4 @@
-// UIWinDeform: building, posing, camera and drawing of the PAGE_*.page character preview.
+// CUIWinDeform: building, posing, camera and drawing of the PAGE_*.page character preview.
 // Declared in UIWinDeform.h.
 //
 // Retail: freelancer.exe, Client\Interface\UIWin.cpp.
@@ -26,7 +26,6 @@
 // Constants local to this file.
 namespace
 {
-// .rdata 0x005e5874.
 char const g_UIWinCpp[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIWin.cpp";
 } // namespace
 
@@ -89,7 +88,7 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     SetOrientation(&local.rotation);
     SetPosition(&local.translation);
 
-    // The top-left and bottom-right corners through the new orientation + position (+0x3c).
+    // The top-left and bottom-right corners through the new orientation + position (Placement).
     Transform const& xform = Placement;
     Vector corner;
     corner.x = Width * -0.5f;
@@ -124,9 +123,9 @@ void CUIWinDeform::SetTransform(Transform const* newXform)
     Camera.SetViewportEx(rect, 1);
 }
 
+// Retail: 0x0059b8a0
 bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
 {
-    // LAB_0059b8a0 (RET 8). Win3D's Create inlined.
     CWin3D::Create(newParent, payload);
 
     if (payload != nullptr)
@@ -138,9 +137,9 @@ bool CUIWinDeform::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Retail: 0x0059bc30
 void CUIWinDeform::Update()
 {
-    // LAB_0059bc30. Win3D's Update inlined.
     CWin3D::Update();
 
     if (Body.GetDeformable() == nullptr)
@@ -154,7 +153,7 @@ void CUIWinDeform::Update()
 
     for (;;)
     {
-        // The step is 0.2f when Remaining >= 0.2f or unordered.
+        // The step is 0.2f when remaining >= 0.2f or unordered.
         float const step = (remaining < 0.2f) ? remaining : 0.2f;
 
         Body.Advance(step);
@@ -167,9 +166,10 @@ void CUIWinDeform::Update()
     }
 }
 
+// Retail: 0x0059bda0
 void CUIWinDeform::Draw()
 {
-    // LAB_0059bda0. While DAT_0067dbc4 is set, the layout frame centred on the placement,
+    // While g_UIPageLayoutFrames is set, the layout frame centred on the placement,
     // (-Width / 2, Height / 2)..(Width / 2, -Height / 2).
     if (g_UIPageLayoutFrames != 0)
         UIPageDrawLayoutFrame(&Placement, Width * -0.5f, Height * 0.5f, Width * 0.5f,
@@ -178,7 +178,7 @@ void CUIWinDeform::Draw()
     if (Body.GetDeformable() != nullptr)
     {
         int zeros[4] = {0, 0, 0, 0};
-        // Retail does not initialize Draw's out-parameter.
+        // The original leaves Draw's out-parameter unset; here it starts at zero.
         int outLOD = 0;
 
         Win3DApplyCamera(AsCamera(&Camera));
@@ -249,5 +249,4 @@ void CUIWinDeform::PoseBody()
     DALib::g_Deform->SetPoseOri(Body.GetDeformable(), &rotation);
 }
 
-// DAT_0067da94.
 CWinfactory<CUIWinDeform> g_UIWinDeformFactory("UIWinDeform");

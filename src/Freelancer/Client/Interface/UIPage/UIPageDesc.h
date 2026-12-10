@@ -1,100 +1,98 @@
 // The PAGE_*.txt layout descriptor: the list of widget entries a page file parses into, kept by
 // every PAGE screen and loaded on demand.
 //
-// Retail: freelancer.exe, the PAGE_*.txt loader (FUN_00592230).
+// Retail: freelancer.exe, the PAGE_*.txt loader.
 
 #pragma once
-
-// Retail layout: +0x00 the entry list in file order, +0x0c UIPageData (what MasterWin keeps at
-// +0x84), +0x14 the set of every operator-new block the loader made (deleted on reload and on
-// destruction). The port keeps the same three members with std containers.
 
 #include <list>
 #include <set>
 
-// One widget line -- retail operator new(0x20).
+// One widget line.
 struct UIWidgetEntry
 {
-    char* TypeName;          // +0x00  "UIStaticText", ... (WINFACTORY class key)
-    void* Payload;           // +0x04  type-specific blob (FUiPayload*)
-    char* InstanceName;      // +0x08  nickname; key of the UIPage::Page name map
-    float Left;              // +0x0C  1st float -- translation X in Page::Instantiate
-    float Top;               // +0x10  2nd float -- translation Y
-    float Right;             // +0x14  3rd float -- also payload +0x00
-    float Bottom;            // +0x18  4th float -- also payload +0x04
-    // +0x1C -- child entry array (null-terminated) walked by Instantiate's recursion. The
-    // loader always writes 0 here.
+    char* TypeName;          // "UIStaticText", ... (the widget factory key)
+    void* Payload;           // type-specific blob (one of the UIPayload* structs below)
+    char* InstanceName;      // nickname; key of the UIPage::CPage name map
+    float Left;              // 1st float -- translation X in CPage::Instantiate
+    float Top;               // 2nd float -- translation Y
+    float Right;             // 3rd float -- also the payload's Right
+    float Bottom;            // 4th float -- also the payload's Bottom
+    // Child entry array (null-terminated) walked by Instantiate's recursion. The loader always
+    // writes 0 here.
     UIWidgetEntry** NestedChildren;
 };
 
-// UIStaticText / UITextEdit payload — operator_new(0x0C)
+// CUIStaticText / CUITextEdit payload
 struct UIPayloadText
 {
-    float Right;             // +0x00 3rd float
-    float Bottom;            // +0x04 4th float
-    wchar_t* CaptionUTF16;   // +0x08 optional "%[^"]" caption, each byte MOVSX-widened
+    float Right;             // 3rd float
+    float Bottom;            // 4th float
+    wchar_t* CaptionUTF16;   // optional "%[^"]" caption, each byte sign-extended
 };
 
-// UITextMsgButton payload — operator_new(0x18)
+// CUITextMsgButton payload
 struct UIPayloadTextMsgButton
 {
     float Right;
     float Bottom;
-    wchar_t* CaptionUTF16;   // +0x08 MOVSX-widened caption
-    int ExtraInt;            // +0x0C ftol of the float after the caption
-    int ExtraID;             // +0x10 trailing %d (0 when absent)
-    char* StyleName;         // +0x14 "<none>" → nullptr; "" / "<default>" → g_UIPageDefaultStyle;
-                             //       anything else → a copy
+    wchar_t* CaptionUTF16;   // caption, each byte sign-extended
+    int ExtraInt;            // the float after the caption, truncated
+    int ExtraID;             // trailing %d (0 when absent)
+    // "<none>" → nullptr; "" / "<default>" → g_UIPageDefaultStyle; anything else → a copy
+    char* StyleName;
 };
 
-// UIListBox / UIWinDeform / UIRichTextWin / UIShipViewControl — operator_new(0x08)
+// CUIListBox / CUIWinDeform / CUIRichTextWin / CUIShipViewControl payload
 struct UIPayloadBounds
 {
     float Right;
     float Bottom;
 };
 
-// UIWinObject payload — operator_new(0x10)
+// CUIWinObject payload
 struct UIPayloadWinObject
 {
     float Right;
     float Bottom;
-    char* ExtraName;         // +0x08 trailing %s (mesh path)
-    float ExtraFloat;        // +0x0C 5th float
+    char* ExtraName;         // trailing %s (mesh path)
+    float ExtraFloat;        // 5th float
 };
 
-// UITable / UIFastTable payload — operator_new(0x10)
+// CUITable / CUIFastTable payload
 struct UIPayloadTable
 {
     float Right;
     float Bottom;
-    int Int5;                // +0x08 ftol(5th float) -- the row count
-    int Int6;                // +0x0C ftol(6th float) -- the column count
+    int Int5;                // the 5th float truncated -- the row count
+    int Int6;                // the 6th float truncated -- the column count
 };
 
-// UIScroll / UICycle payload — operator_new(0x1C)
+// CUIScroll / CUICycle payload
 struct UIPayloadScrollCycle
 {
     float Right;
     float Bottom;
-    float RangeMin;          // +0x08 5th float
-    float RangeMax;          // +0x0C 6th float
-    float Page;              // +0x10 7th float
-    float Step;              // +0x14 8th float
-    unsigned char Horizontal;      // +0x18 trailing %d != 0 (0 when absent)
+    float RangeMin;          // 5th float
+    float RangeMax;          // 6th float
+    float Page;              // 7th float
+    float Step;              // 8th float
+    unsigned char Horizontal;      // trailing %d != 0 (0 when absent)
 };
 
-// What GetPageData returns (&desc+0x0c) and UIPage::MasterWin keeps at +0x84.
+// What GetPageData returns and UIPage::CMasterWin keeps in m_PageData.
 struct UIPageData
 {
-    // +0x00 1.3333f after a successful load, else 0; CreatePage copies it into UIPage::Page+0x18.
+    // 1.3333f after a successful load, else 0; CreatePage copies it into CPage::m_Aspect.
     float Aspect;
-    UIWidgetEntry** Entries;       // +0x04 null-terminated copy of the list, or null
+    UIWidgetEntry** Entries;       // null-terminated copy of the list, or null
 };
 
-// Retail .data s_<default>_006155f0 — the shared styleName for "" and "<default>".
+// The shared StyleName for "" and "<default>".
 extern char g_UIPageDefaultStyle[];
 
+// A parsed PAGE_*.txt file: the entry list in file order, the UIPageData CMasterWin keeps, and
+// the set of every block the loader allocated (deleted on reload and on destruction).
 class UIPageDesc
 {
 public:
@@ -102,7 +100,7 @@ public:
     // Every tracked block is deleted, then the containers go.
     ~UIPageDesc();
 
-    // Returns the retail success byte.
+    // True when the file opened and every line parsed.
     bool LoadFromFile(char const* fullPath);
 
     UIPageData* GetPageData() { return &m_Data; }
@@ -110,14 +108,14 @@ public:
 private:
     // Delete every tracked block and erase it from the set.
     void ClearAllocations();
-    // operator new, recorded in Allocations.
+    // operator new, recorded in m_Allocations.
     void* TrackedNew(unsigned size);
     char* TrackedDup(char const* src);
     wchar_t* TrackedWiden(char const* src);
     UIWidgetEntry* NewEntry(char const* type, char const* name, float left, float top,
                              float right, float bottom);
-    // The repeated per-type branches of FUN_00592230 (same code in retail for each listed
-    // type); null on a field-count miss.
+    // The per-type branches LoadFromFile shares between several types; null on a field-count
+    // miss.
     UIWidgetEntry* ParseBoundsLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseTableLine(char const* line, char* type, char* name);
     UIWidgetEntry* ParseScrollCycleLine(char const* line, char* type, char* name);

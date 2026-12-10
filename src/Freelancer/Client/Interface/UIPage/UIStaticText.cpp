@@ -1,4 +1,4 @@
-// UIStaticText: creation, transform and drawing of the PAGE_*.txt caption widget. Declared in
+// CUIStaticText: creation, transform and drawing of the PAGE_*.txt caption widget. Declared in
 // UIStaticText.h.
 //
 // Retail: freelancer.exe, class UIStaticText.
@@ -13,7 +13,7 @@ CUIStaticText::CUIStaticText()
     : m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
 {
-    // Inlined into FUN_0059c3d0. Retail leaves +0xec / +0xf0 to Create.
+    // The original leaves m_LocalWidth and m_LocalHeight to Create; here they start at zero.
 }
 
 // Retail: 0x0059cda0
@@ -49,24 +49,25 @@ bool CUIStaticText::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Retail: 0x00599b70
 void CUIStaticText::SetTransform(Transform const* newXform)
 {
-    // LAB_00599b70 (RET 4). Unlike the other UI* widgets, the projection's matrix is the
-    // argument block itself, not this+0x3c.
+    // Unlike the other UI* widgets, the projection's matrix is the argument's rotation rather
+    // than Placement's.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     UIWidgetProjectExtent(&newXform->rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight,
                           &m_Width, &m_Height);
 }
 
+// Retail: 0x00599ce0
 void CUIStaticText::Draw()
 {
-    // 0x00599ce0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // DAT_0067dbc4 is set, then TextWin's Draw (a tail jump to 0x005a1d40).
+    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
+    // g_UIPageLayoutFrames is set, then CTextWin's Draw.
     if (g_UIPageLayoutFrames != 0)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CTextWin::Draw();
 }
 
-// DAT_0067db70.
 CWinfactory<CUIStaticText> g_UIStaticTextFactory("UIStaticText");

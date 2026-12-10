@@ -1,18 +1,11 @@
-// UIPage: IUIPage, Page and MasterWin, the objects a PAGE_*.txt layout becomes once
+// UIPage: IUIPage, CPage and CMasterWin, the objects a PAGE_*.txt layout becomes once
 // instantiated, plus the helpers shared by the UI* widgets' SetTransform and Draw overrides.
 //
 // Retail: freelancer.exe, Client\Interface UIPage.
 
 #pragma once
 
-// RTTI (freelancer.exe COL/CHD):
-//   UIPage::IUIPage            vftable 0x005e534c  (slot 0 = 0x005914d0, slots 1..4 _purecall)
-//   UIPage::Page : IUIPage     vftable 0x005e5334  (0x1c bytes, operator_new in FUN_00594590)
-//   UIPage::MasterWin : Win3D, IUIPage (+0x7c), Event::Handler (+0x80)
-//                              vftables 0x005e5384 (main), 0x005e536c (IUIPage),
-//                              0x005e5364 (Event::Handler)
-//
-// MasterWin derives from Win3D (Win3D.h); the UI* widgets from WinControl, TextWin or WinObject.
+// CMasterWin derives from CWin3D; the UI* widgets from CWinControl, CTextWin or CWinObject.
 
 #include "Interface/EventHandler.h"
 #include "UIPageDesc.h"
@@ -28,49 +21,47 @@
 CI3DMathEngine* UIWidgetMathEngine();
 
 // Shared body of the UI* SetTransform overrides after their orientation / position calls: with
-// M = the 3x3 at +0x3c and Z = the new translation Z,
-//   OutWidth  = |(M * (Width, 0, Z)).x - (M * (0, 0, Z)).x|
-//   OutHeight = |(M * (0, Height, Z)).y - (M * (0, 0, Z)).y|
+// M = mat (the placement rotation) and z = the new translation z,
+//   outWidth  = |(M * (width, 0, z)).x - (M * (0, 0, z)).x|
+//   outHeight = |(M * (0, height, z)).y - (M * (0, 0, z)).y|
 // via four TransformMatrix calls in that order.
 void UIWidgetProjectExtent(Matrix const* mat, float z, float width, float height,
                            float* outWidth, float* outHeight);
 
-// DAT_0067dbc4 (.bss) -- while set, the Draw overrides of UIStaticText, UITextMsgButton,
-// UIListBox, UIWinObject and UIWinDeform frame their widget in red. Retail reads it five times
-// (0x00599ce0, 0x0059a310, 0x0059a6a0, 0x0059ab6c, 0x0059bda0) and never writes it; the port
-// sets it from freelancer.ini [Developer] menu_layout_frames.
+// While set, the Draw overrides of CUIStaticText, CUITextMsgButton, CUIListBox, CUIWinObject
+// and CUIWinDeform frame their widget in red. The original never sets it; here freelancer.ini
+// [Developer] menu_layout_frames sets it.
 extern unsigned char g_UIPageLayoutFrames;
 
-// The frame block each of those Draw overrides inlines in retail: the model view from the Win3D
-// scene camera (DAT_0067dbf8) and Model, texture / cull / depth test / blend off, colour
-// (0xff, 0, 0), then a line loop (X0, Y0) (X1, Y0) (X1, Y1) (X0, Y1) at z = 0.
+// The frame block those Draw overrides share: the model view from the Win3D scene camera and
+// model, texture / cull / depth test / blend off, colour (0xff, 0, 0), then a line loop
+// (x0, y0) (x1, y0) (x1, y1) (x0, y1) at z = 0.
 void UIPageDrawLayoutFrame(Transform const* model, float x0, float y0, float x1, float y1);
 
 namespace UIPage
 {
+    // The widget lookup a built page offers: by position in name order or by instance name.
     class IUIPage
     {
     public:
-        // slot 0 — FUN_005914d0 scalar deleting destructor.
         virtual ~IUIPage() {}
-        // slot 1 (+0x04) — widget count.
+        // Widget count.
         virtual unsigned GetCount() = 0;
-        // slot 2 (+0x08) — the Index-th widget name in map order, or null.
+        // The index-th widget name in map order, or null.
         virtual char const* GetWidgetName(unsigned index) = 0;
-        // slot 3 (+0x0c) — the Index-th widget in map order, or null.
+        // The index-th widget in map order, or null.
         virtual CWin3D* GetWidget(unsigned index) = 0;
-        // slot 4 (+0x10) — widget by instance name, or null.
+        // Widget by instance name, or null.
         virtual CWin3D* FindWidget(char const* name) = 0;
     };
 
-    // vftable 0x005e5334. Retail layout: +0x04 std::map<std::string, Win3D*> (VC6 _Tree, size
-    // at +0x14), +0x18 float Aspect (1.0f from FUN_00594590's construction, then the page
-    // descriptor's value).
+    // The widgets one PAGE_*.txt layout built, by instance name, and the page's aspect (1.0f
+    // until CreatePage copies the descriptor's value).
     class CPage : public IUIPage  // retail: Page
     {
     public:
         CPage();
-        // FUN_00591510 (via FUN_005914f0): delete every mapped widget, then the map.
+        // Delete every mapped widget, then the map.
         ~CPage() override;
 
         unsigned GetCount() override;
@@ -94,27 +85,24 @@ namespace UIPage
         friend CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
     };
 
-    // New Page, Aspect = Data->Aspect, Instantiate(Data->Entries, Parent,
-    // Matrix); on failure the page is deleted and null returned.
+    // A new CPage, m_Aspect = data->Aspect, Instantiate(data->Entries, parent,
+    // mat); on failure the page is deleted and null returned.
     CPage* CreatePage(UIPageData* data, Transform const* mat, CWin3D* parent);
 
-    // RTTI .?AVMasterWin@UIPage@@ : Win3D, IUIPage (+0x7c, vftable 0x005e534c), Event::Handler
-    // (+0x80). vftable 0x005e5384 (28 slots). Retail +0x84 = UIPageData*, +0x88 = Page*.
-    // Event::Handler face at +0x80, vftable 0x005e5364: slot 0 = FUN_0053f330 (false) --
-    // MasterWin consumes no command; the PAGE screens that derive from it override the slot.
+    // The root window of a PAGE screen: Create builds the CPage from the screen's UIPageData,
+    // and the IUIPage lookups go through it. OnEvent consumes no command; the PAGE screens that
+    // derive from it override it.
     class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
     {
     public:
-        // FUN_00591ae0 — Data is the owning screen's UIPageDesc::GetPageData().
+        // data is the owning screen's UIPageDesc::GetPageData().
         explicit CMasterWin(UIPageData* data);
-        // FUN_00591ba0 (scalar deleting FUN_00591b80, IUIPage thunk LAB_00595320).
         ~CMasterWin() override;
 
         bool Create(CWin3D* newParent, void* payload) override;
         void Destroy() override;
 
-        // IUIPage face at +0x7c — LAB_00591c60 / 00591c70 / 00591c90 / 00591cb0 forward to
-        // the Page at +0x88 (0 when there is none).
+        // The IUIPage functions forward to m_PageObject (0 when there is none).
         unsigned GetCount() override;
         char const* GetWidgetName(unsigned index) override;
         CWin3D* GetWidget(unsigned index) override;

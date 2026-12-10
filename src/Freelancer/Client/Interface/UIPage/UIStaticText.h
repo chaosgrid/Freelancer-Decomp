@@ -1,20 +1,16 @@
-// UIStaticText: the PAGE_*.txt caption widget, a TextWin.
+// CUIStaticText: the PAGE_*.txt caption widget, a CTextWin.
 //
 // Retail: freelancer.exe, class UIStaticText.
 
 #pragma once
 
-// RTTI .?AUUIStaticText@@ : StaticText : TextWin : Win3D. StaticText has no vftable of its own
-// (nothing but UIStaticText derives from it), so the port hangs CUIStaticText directly on
-// TextWin. vftable 0x005e5a64 overrides TextWin's slots
-// 0 (FUN_0059cda0), 8, 9 and 13; slot 13 (0x00599ce0) draws the layout frame while DAT_0067dbc4
-// is set (never in retail), then TextWin's Draw.
-// Size 0xf4 (WINFACTORY<UIStaticText> Create FUN_0059c3d0). Own fields: +0xec / +0xf0.
-
 #include "Interface/Controls/TextWin.h"
 
 #include <stddef.h>
 
+// The original has a StaticText class between this and TextWin that adds nothing; nothing else
+// derives from it, so CUIStaticText derives from CTextWin directly. Draw frames the layout while
+// g_UIPageLayoutFrames is set (never in the shipped game).
 class CUIStaticText : public CTextWin
 {
 public:
@@ -22,11 +18,11 @@ public:
     ~CUIStaticText() override;
 
     void SetTransform(Transform const* newXform) override;
-    // slot 9 (+0x24) -- FUN_00599ac0; args (Parent, UIPayloadText*). Always returns true.
+    // payload is a UIPayloadText*. Always returns true.
     bool Create(CWin3D* newParent, void* payload) override;
     void Draw() override;
 
 private:
-    float m_LocalWidth;             // +0xec -- payload +0x00
-    float m_LocalHeight;              // +0xf0 -- payload +0x04
+    float m_LocalWidth;             // the payload's Right
+    float m_LocalHeight;              // the payload's Bottom
 };

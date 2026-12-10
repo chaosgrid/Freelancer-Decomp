@@ -1,4 +1,4 @@
-// UIFastTable and UIScrollTable: cell storage, layout into one rich-text surface, row and
+// CUIFastTable and CUIScrollTable: cell storage, layout into one rich-text surface, row and
 // column edge dragging, selection, hover and tool tips. Declared in UIFastTable.h.
 //
 // Retail: freelancer.exe, Client\Interface\UIFastTable.cpp.
@@ -29,7 +29,7 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067d95c -- this TU's lazily acquired 3DMathEngine (FUN_005b73e0).
+    // This file's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_UIFastTableMath = nullptr;
 
     CI3DMathEngine* UIFastTableMath()
@@ -41,7 +41,7 @@ namespace
 
     char const g_UIFastTableSource[] = "E:\\FL\\Scratch\\Source\\Client\\Interface\\UIFastTable.cpp";
 
-    // .data DAT_00615550 / DAT_00615554 / DAT_00615558, read only by the constructor.
+    // The default frame, selected-row and hovered-row colours, read only by the constructor.
     unsigned long const UI_FAST_TABLE_FRAME_RGBA = 0xff00ff00;
     unsigned long const UI_FAST_TABLE_SELECTED_RGBA = 0xa00000a0;
     unsigned long const UI_FAST_TABLE_HOVERED_RGBA = 0x80808080;
@@ -66,7 +66,7 @@ void FontString::CopyFrom(FontString const* other)
     if (other->m_Text != nullptr)
     {
         unsigned const length = (unsigned)wcslen(other->m_Text);
-        // FUN_004142a0(Length + 1): the fresh buffer is empty, so malloc, first char 0.
+        // Grow to length + 1: the fresh buffer is empty, so malloc, first char 0.
         unsigned const need = length + 1;
         if (need > m_Capacity)
         {
@@ -85,7 +85,7 @@ void FontString::CopyFrom(FontString const* other)
         m_Text[length] = L'\0';
     }
     m_MaxLines = other->m_MaxLines;
-    // +0x0c is the child vector's allocator byte; +0x0d..+0x0f are not written by retail.
+    // The child vector's allocator byte.
     m_ChildAlloc = other->m_ChildAlloc;
 
     // A zero count still allocates. Each slot copies the pointer and the kind byte and
@@ -118,14 +118,12 @@ void FontString::CopyFrom(FontString const* other)
 m_MultiLine = other->m_MultiLine;
 }
 
-// DAT_0067d924.
 CWinfactory<CUIFastTable> g_UIFastTableFactory("UIFastTable");
 
-// DAT_0067d8f8.
 CWinfactory<CUIScrollTable> g_UIScrollTableFactory("UIScrollTable");
 
 // ---------------------------------------------------------------------------------------------
-// UIFastTable::RefCounter and its handle
+// CUIFastTableRefCounter and its handle
 // ---------------------------------------------------------------------------------------------
 
 // Retail: 0x00467ee0
@@ -173,9 +171,9 @@ UIFastTableRefPtr& UIFastTableRefPtr::operator=(UIFastTableRefPtr const& other)
     return *this;
 }
 
+// Retail: 0x00575520
 CUIFastTableRefCounter* UIFastTableRefPtr::Assign(CUIFastTableRefCounter* raw)
 {
-    // FUN_00575520 (Release inlined).
     if (Object == raw)
         return Object;
 
@@ -205,7 +203,7 @@ void UIFastTableRefPtr::Reset()
 
 UIFastTableTip::UIFastTableTip()
 {
-    // The caption and the Font::String (FUN_004144b0): ToolTipHoverInfo's own ctor.
+    // The caption and the FontString: ToolTipHoverInfo's own ctor.
     Info.Reset();
     for (int axis = 0; axis < 3; ++axis)
     {
@@ -214,10 +212,11 @@ UIFastTableTip::UIFastTableTip()
     }
 }
 
+// Retail: 0x00590b40
 UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
 {
-    // FUN_00590b40. Info starts empty (ToolTipHoverInfo's ctor: caption null, the
-    // Font::String's fields reset); the copy below overwrites every field retail writes.
+    // Info starts empty (ToolTipHoverInfo's ctor: caption null, the FontString's fields
+    // reset); the copy below overwrites every field the original writes.
     Info.IDs = other.Info.IDs;
     Info.IDsAlt = other.Info.IDsAlt;
     if (other.Info.CaptionW != nullptr)
@@ -253,14 +252,14 @@ UIFastTableTip::UIFastTableTip(UIFastTableTip const& other)
 
 UIFastTableTip::~UIFastTableTip()
 {
-    // FUN_00444ee0: the Font::String at +0x10 (FUN_00444e50 inlined), then the caption --
-    // ~ToolTipHoverInfo on the Info member.
+    // ~ToolTipHoverInfo on the Info member: the FontString, then the caption.
 }
 
 // ---------------------------------------------------------------------------------------------
-// UIFastTable
+// CUIFastTable
 // ---------------------------------------------------------------------------------------------
 
+// Retail: 0x0058c6e0
 CUIFastTable::CUIFastTable()
     : m_Width(0.0f)
     , m_Height(0.0f)
@@ -295,9 +294,7 @@ CUIFastTable::CUIFastTable()
     , m_CellMarginX(2)
     , m_CellMarginY(2)
 {
-    // FUN_0058c6e0 after BaseRichTextWin's ctor (FUN_005793e0): empty vectors, +0x504 identity
-    // with zero translation, the stores above (+0x548 is written as the integer 0), then an
-    // inlined erase of the whole (empty) tip vector -- a no-op -- and +0x570 = +0x574 = 2.
+    // m_InverseTransform starts as the identity with zero translation.
     float* const inverseFloats = &m_InverseTransform.rotation.e[0][0];
     for (int index = 0; index < 12; ++index)
         inverseFloats[index] = 0.0f;
@@ -306,17 +303,16 @@ CUIFastTable::CUIFastTable()
     m_InverseTransform.rotation.e[2][2] = 1.0f;
 }
 
+// Retail: 0x0058ca00
 CUIFastTable::~CUIFastTable()
 {
-    // FUN_0058ca00: every tip (FUN_00444ee0) and the tip storage, every row handle
-    // (FUN_00599a60) and the row storage, the column then the row edges, every cell
-    // (FUN_0058e360) and the cell storage -- the members' own destructors in reverse declaration
-    // order -- then BaseRichTextWin's (FUN_00579620).
+    // The members' own destructors in reverse declaration order, then CBaseRichTextWin's.
 }
 
 Vector CUIFastTable::RayToLocal(Vector const* ray) const
 {
-    // Position.z / Ray.z stays on the x87 stack; the three products are stored as floats.
+    // Placement.translation.z / ray->z stays in double (x87); the three products are rounded
+    // to float.
     double const scale = (double)Placement.translation.z / ray->z;
     Vector scaled;
     scaled.x = (float)(ray->x * scale);
@@ -384,9 +380,10 @@ bool CUIFastTable::GetCell(unsigned row, unsigned column, UIFastTableCell** outC
     return true;
 }
 
+// Retail: 0x0058cdb0
 void CUIFastTable::InvalidateCell(unsigned row, unsigned column)
 {
-    // FUN_0058cdb0 -- no test against the cell count; tail jump into FUN_0057a620(1, 1).
+    // No test against the cell count.
     if (m_RowEdges.empty() || row >= m_RowEdges.size())
         return;
     if (m_ColEdges.empty() || column >= m_ColEdges.size())
@@ -407,9 +404,10 @@ void CUIFastTable::SetCellSpanToEnd(unsigned row, unsigned column, bool span)
     m_Cells[index].SpanToEnd = span ? 1 : 0;
 }
 
+// Retail: 0x0058ceb0
 bool CUIFastTable::SetColumnEdge(unsigned index, float x)
 {
-    // FUN_0058ceb0. Both limits are rounded to float before the tests.
+    // Both limits are rounded to float before the tests.
     if (index == 0 || m_ColEdges.empty() || index >= m_ColEdges.size())
         return false;
     double const gap2 = (double)m_GrabDistance + m_GrabDistance;
@@ -442,9 +440,9 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
     double const gap2 = (double)m_GrabDistance + m_GrabDistance;
     unsigned const prev = index - 1;
     float const lo = (float)(m_RowEdges[prev] - gap2);
-    // The lower limit stays double. Retail bug kept: for the last edge retail adds +Height, not
-    // -Height (the same as UITable's FUN_00598100), so the limit is above every edge, the first
-    // test always clamps to it and the second clamps to Lo.
+    // The lower limit stays double. As in the original, for the last edge the limit adds
+    // +m_Height where -m_Height is meant (as CUITable::SetRowEdge does), so the limit is above
+    // every edge, the first test always clamps to it and the second clamps to lo.
     double const hi = (double)(index + 1 == m_RowEdges.size() ? m_Height
                                                                         : m_RowEdges[index + 1])
                       + gap2;
@@ -464,7 +462,7 @@ bool CUIFastTable::SetRowEdge(unsigned index, float y)
     return true;
 }
 
-// Each vector is copied into an _alloca buffer first.
+// Each vector is copied into a buffer first.
 // Retail: 0x0058c370
 bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 {
@@ -490,8 +488,8 @@ bool UIFastTableEdges::SaveToRegistry(RegKeyStack* stack) const
 // Helpers local to this file.
 namespace
 {
-    // One half of FUN_0058c470 ("Columns", then "Rows"): size query, _alloca((size + 3) & ~3),
-    // the read, and -- only when both queries agree -- the vector emptied, resized to size / 4
+    // One half of LoadFromRegistry ("Columns", then "Rows"): size query, a buffer of
+    // (size + 3) & ~3 bytes, the read, and -- only when both queries agree -- the vector emptied, resized to size / 4
     // (unsigned) and filled. A failed query or a type other than REG_BINARY counts as size -1;
     // -1 leaves the vector unchanged.
     void LoadEdgeVector(RegKeyStack* stack, char const* name, std::vector<float>& edges)
@@ -510,9 +508,9 @@ namespace
                 ERROR_SUCCESS &&
             type == REG_BINARY)
             actual = size;
-        // Retail (0058c514 `cmp eax,esi; jnz`) only compares the two sizes, so a missing value or
-        // one of another type (-1 both times) resizes the vector to 0x3fffffff floats. The port
-        // treats -1 as "not saved" and leaves the vector as it is, as for two sizes that differ.
+        // The original only compares the two sizes, so a missing value or one of another type
+        // (-1 both times) resizes the vector to 0x3fffffff floats. Here -1 counts as "not saved"
+        // and leaves the vector as it is, as for two sizes that differ.
         if (actual != expected || expected == (DWORD)(-1))
             return;
 
@@ -541,10 +539,9 @@ UIFastTableRow* CUIFastTable::GetRow(unsigned row)
     return &m_Rows[row];
 }
 
+// Retail: 0x0058d0f0
 void CUIFastTable::GetEdges(UIFastTableEdges* out)
 {
-    // FUN_0058d0f0: the column vector's assignment inline (skipped for self-assignment), then
-    // FUN_005595c0 for the rows.
     out->Cols = m_ColEdges;
     out->Rows = m_RowEdges;
 }
@@ -558,8 +555,8 @@ void CUIFastTable::SetEdges(UIFastTableEdges const* in)
               "Table state does not match table.\n");
         return;
     }
-    // Retail compares the first column edges twice, the same way (unordered counts as unequal),
-    // and reads both without an emptiness test.
+    // As in the original, the first column edges are compared twice, the same way (unordered
+    // counts as unequal), and both are read without an emptiness test.
     float const* const inCols = in->Cols.data();
     float const* const ownCols = m_ColEdges.data();
     if (inCols[0] != ownCols[0] || inCols[0] != ownCols[0])
@@ -611,9 +608,10 @@ void CUIFastTable::SetFrameColor(unsigned long const* rgba)
     m_FrameRGBA = *rgba;
 }
 
+// Retail: 0x0058d570
 void CUIFastTable::SetGrabDistance(float distance)
 {
-    // FUN_0058d570: the store is skipped while the CURRENT distance is below zero (or unordered).
+    // The store is skipped while the CURRENT distance is below zero (or unordered).
     if (m_GrabDistance >= 0.0f)
         m_GrabDistance = distance;
 }
@@ -708,12 +706,13 @@ ToolTipHoverInfo* CUIFastTable::GetCellTip(unsigned row, unsigned column)
     return &m_Tips[index].Info;
 }
 
+// Retail: 0x0058d9d0
 bool CUIFastTable::Relayout()
 {
-    // FUN_0058d9d0. Called by RebuildLayoutIfDirty right after it emptied m_LayoutList.
+    // Called by RebuildLayoutIfDirty right after it emptied m_LayoutList.
     int const colCount = (int)m_ColEdges.size();
     int const rowCount = (int)m_RowEdges.size();
-    // Two _alloca arrays in retail: rows + 1 then columns + 1 ints.
+    // The pixel position of every row and column edge, plus the far edge.
     std::vector<int> pixRows((unsigned)(rowCount + 1));
     std::vector<int> pixCols((unsigned)(colCount + 1));
 
@@ -789,7 +788,7 @@ bool CUIFastTable::Relayout()
     pixRows[(unsigned)rowCount] = m_PixelHeight;
     pixRows[0] = 0;
 
-    // Every cell: its laid list emptied, a ClipNode for the cell rectangle inside the margins,
+    // Every cell: its laid list emptied, a CClipNode for the cell rectangle inside the margins,
     // the source laid out after it, and a reference to the laid list appended to m_LayoutList.
     // The cell is addressed straight from the vector's storage, without a range test.
     UIFastTableCell* const cellData = m_Cells.data();
@@ -824,9 +823,10 @@ bool CUIFastTable::Relayout()
     return true;
 }
 
+// Retail: 0x0058e000
 bool CUIFastTable::Create(CWin3D* newParent, void* data)
 {
-    // FUN_0058e000 -- BaseRichTextWin's Create with NO payload.
+    // CBaseRichTextWin's Create with no payload.
     bool const result = CBaseRichTextWin::Create(newParent, nullptr);
     if (data != nullptr)
     {
@@ -859,11 +859,11 @@ bool CUIFastTable::Create(CWin3D* newParent, void* data)
     return result;
 }
 
+// Retail: 0x0058e470
 void CUIFastTable::SetTransform(Transform const* newXform)
 {
-    // LAB_0058e470: slot 7 and slot 5 (both virtual), +0x504 = GeneralInverse(+0x3c) (the W
-    // out-parameter lands in the argument slot), then the layout dirtied when the grid is not
-    // empty.
+    // SetOrientation and SetPosition (both virtual), m_InverseTransform = the inverse of
+    // Placement, then the layout dirtied when the grid is not empty.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     float w = 0.0f;
@@ -875,10 +875,10 @@ void CUIFastTable::SetTransform(Transform const* newXform)
         MarkDirty(true, true);
 }
 
+// Retail: 0x0058e510
 void CUIFastTable::SetPosition(Vector const* newPosition)
 {
-    // LAB_0058e510: BaseRichTextWin's SetPosition (FUN_0057b0a0), then the same inverse and dirty
-    // test as SetTransform.
+    // CBaseRichTextWin's SetPosition, then the same inverse and dirty test as SetTransform.
     CBaseRichTextWin::SetPosition(newPosition);
     float w = 0.0f;
     Transform inverse;
@@ -889,9 +889,10 @@ void CUIFastTable::SetPosition(Vector const* newPosition)
         MarkDirty(true, true);
 }
 
+// Retail: 0x0058e5a0
 void CUIFastTable::Update()
 {
-    // FUN_0058e5a0. The cursor-shape calls sit where retail makes them.
+    // The cursor-shape calls sit where the original makes them.
     CBaseRichTextWin::Update();
 
     if (Win3DGetCapture() == this && m_Dragging != 0)
@@ -995,9 +996,8 @@ void CUIFastTable::Update()
             else
                 info = nullptr;
         }
-        // Retail (0058e8fc `cmp [ecx+4],ebx` with ecx = 0) reads through null when the index is
-        // outside the tip list (no row or column under the mouse); the port feeds no tooltip
-        // then, as for a record without text.
+        // The original reads through null when the index is outside the tip list (no row or
+        // column under the mouse); here no tooltip is fed then, as for a record without text.
         if (info != nullptr && info->IDsAlt != 0)
             NNToolTipFeedHover(info);
     }
@@ -1058,8 +1058,8 @@ void CUIFastTable::Update()
             unsigned const count = (unsigned)m_RowEdges.size();
             if (row < count - 2)
             {
-                // The row's bottom edge. Retail bug kept: the offset is y - edge, the opposite
-                // sign of the three other cases, so a drag of this edge starts twice the grab
+                // The row's bottom edge. As in the original, the offset is y - edge, the
+                // opposite sign of the three other cases, so a drag of this edge starts twice the grab
                 // distance away from it.
                 double const distance = (double)local.y - rowNext;
                 if (distance < m_GrabDistance)
@@ -1106,7 +1106,7 @@ void CUIFastTable::DrawRowQuad(unsigned long const* rgba, unsigned row) const
 // Retail: 0x0058eb30
 void CUIFastTable::Draw()
 {
-    Win3DBindModelview(nullptr, &Placement);   // FUN_00422690(0, this + 0x3c)
+    Win3DBindModelview(nullptr, &Placement);
     UIFastTableSetDrawStates();
     if (m_RowHighlights != 0)
     {
@@ -1207,7 +1207,7 @@ void CUIFastTable::Draw()
 }
 
 // Retail: 0x0058f210
-void CUIFastTable::MouseLeave(Vector const* /*Ray*/)
+void CUIFastTable::MouseLeave(Vector const* /*ray*/)
 {
     MouseSetCursor("Arrow", false);
 }
@@ -1220,8 +1220,9 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
 
     if (event->Action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
-        // Double click on a selectable, hoverable hovered row: select it (0x300d to the parent
-        // on a change) and always send 0xf002. Consumed either way.
+        // Double click on a selectable, hoverable hovered row: select it
+        // (WIN_MSG_SELECTION_CHANGED to the parent on a change) and always send
+        // WIN_MSG_DOUBLE_CLICK. Consumed either way.
         if (m_Hovered == 0)
             return true;
 
@@ -1277,10 +1278,11 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
     return CWinControl::MouseEvent(event);
 }
 
+// Retail: 0x0058f3e0
 bool CUIFastTable::HitTest(Vector const* ray)
 {
-    // LAB_0058f3e0: the given ray on the table plane, in table space, inside
-    // [0, Width) x (-Height, 0].
+    // The given ray on the table plane, in table space, inside
+    // [0, m_Width) x (-m_Height, 0].
     Vector const local = RayToLocal(ray);
     if (!(local.x >= 0.0f))
         return false;
@@ -1294,7 +1296,7 @@ bool CUIFastTable::HitTest(Vector const* ray)
 }
 
 // ---------------------------------------------------------------------------------------------
-// UIScrollTable
+// CUIScrollTable
 // ---------------------------------------------------------------------------------------------
 
 CUIScrollTable::CUIScrollTable()
@@ -1379,10 +1381,11 @@ void CUIScrollTable::SetScrollBarGap(float gap)
     m_ScrollBar->SetTransform(&Placement);
 }
 
+// Retail: 0x0058f8b0
 bool CUIScrollTable::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 {
-    // LAB_0058f8b0: the own scrollbar's value change goes to the callback; the base class's
-    // horizontal bar (+0x3f4) is swallowed; anything else is BaseRichTextWin's.
+    // The own scrollbar's value change goes to the callback; the base class's horizontal bar
+    // (m_ScrollBarH) is swallowed; anything else is CBaseRichTextWin's.
     if (msg == WIN_MSG_SCROLL)
     {
         if (a == (unsigned)reinterpret_cast<uintptr_t>(m_ScrollBar))

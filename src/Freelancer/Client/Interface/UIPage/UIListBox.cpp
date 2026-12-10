@@ -1,4 +1,4 @@
-// UIListBox: the PAGE_*.txt list widget's creation, transform and drawing. Declared in
+// CUIListBox: the PAGE_*.txt list widget's creation, transform and drawing. Declared in
 // UIListBox.h.
 //
 // Retail: freelancer.exe, class UIListBox.
@@ -13,7 +13,7 @@ CUIListBox::CUIListBox()
     : m_LocalWidth(0.0f)
     , m_LocalHeight(0.0f)
 {
-    // Inlined into FUN_0059c810. +0x8b0 / +0x8b4 are left unset by retail; the port zeroes them.
+    // The original leaves m_LocalWidth and m_LocalHeight unset; here they start at zero.
 }
 
 // Retail: 0x0059ce00
@@ -21,10 +21,11 @@ CUIListBox::~CUIListBox()
 {
 }
 
+// Retail: 0x0059a490
 bool CUIListBox::Create(CWin3D* newParent, void* payload)
 {
-    // FUN_0059a490 (RET 8): ListBox's Create inlined, then the payload's width / height into
-    // both the unprojected and the projected extent.
+    // CUIListBoxBase's Create steps, then the payload's width / height into both the
+    // unprojected and the projected extent.
     SelectedIndex = -1;
     HoverIndex = -1;
     HighlightIndex = -1;
@@ -49,23 +50,24 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     return true;
 }
 
+// Retail: 0x0059a530
 void CUIListBox::SetTransform(Transform const* newXform)
 {
-    // LAB_0059a530 (RET 4): then the shared extent projection (DAT_0067dbc0) with the new Z.
+    // Then the shared extent projection with the new z.
     SetOrientation(&newXform->rotation);
     SetPosition(&newXform->translation);
     UIWidgetProjectExtent(&Placement.rotation, newXform->translation.z, m_LocalWidth, m_LocalHeight, &Width,
                           &Height);
 }
 
+// Retail: 0x0059a6a0
 void CUIListBox::Draw()
 {
-    // 0x0059a6a0: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // DAT_0067dbc4 is set, then ListBox's Draw (a tail jump to 0x005a2360).
+    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
+    // g_UIPageLayoutFrames is set, then CUIListBoxBase's Draw.
     if (g_UIPageLayoutFrames != 0)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
     CUIListBoxBase::Draw();
 }
 
-// DAT_0067daec.
 CWinfactory<CUIListBox> g_UIListBoxFactory("UIListBox");

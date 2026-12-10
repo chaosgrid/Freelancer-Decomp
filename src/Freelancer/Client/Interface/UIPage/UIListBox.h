@@ -1,34 +1,26 @@
-// UIListBox: the PAGE_*.txt list widget. RTTI .?AUUIListBox@@ : ListBox : Win3D.
+// CUIListBox: the PAGE_*.txt list widget.
 //
 // Retail: freelancer.exe, class UIListBox.
 
 #pragma once
 
-// WINFACTORY<UIListBox> DAT_0067daec (static init LAB_0059c270); Create FUN_0059c810
-// (operator new(0x8b8)). UIListBox has no constructor body of its own. ListBox is 0x8b0 bytes
-// (UIListBoxBase.h), so the two floats at +0x8b0 / +0x8b4 -- written only by Create and read only by
-// SetTransform -- are UIListBox's; retail's ctor leaves them unset.
-//
-// vftable 0x005e5cb4 overrides ListBox's slots 0 (FUN_0059ce00), 8, 9 and 13. Slot 13
-// (0x0059a6a0) draws the layout frame while DAT_0067dbc4 is set (never in retail), then
-// ListBox::Draw.
-
 #include "Interface/Controls/UIListBoxBase.h"
 
+// A CUIListBoxBase that keeps the payload's unprojected extent, projects it on every transform
+// and draws the layout frame while g_UIPageLayoutFrames is set (never in the shipped game).
 class CUIListBox : public CUIListBoxBase
 {
 public:
     CUIListBox();
     ~CUIListBox() override;
 
-    // slot 8 (+0x20) -- LAB_0059a530.
     void SetTransform(Transform const* newXform) override;
     bool Create(CWin3D* newParent, void* payload) override;
     void Draw() override;
 
 private:
-    float m_LocalWidth;                       // +0x8b0 -- unprojected width (slot 9 payload)
-    float m_LocalHeight;                      // +0x8b4 -- unprojected height (slot 9 payload)
+    float m_LocalWidth;                       // unprojected width (Create's payload)
+    float m_LocalHeight;                      // unprojected height (Create's payload)
 
 private:
     CUIListBox(CUIListBox const&) = delete;

@@ -1,4 +1,4 @@
-// UITextMsgButton: creation, caption layout, mouse handling and drawing of the PAGE_*.txt text
+// CUITextMsgButton: creation, caption layout, mouse handling and drawing of the PAGE_*.txt text
 // button. Declared in UITextMsgButton.h.
 //
 // Retail: freelancer.exe, class UITextMsgButton.
@@ -24,14 +24,13 @@
 // Constants local to this file.
 namespace
 {
-    // DAT_0067dbac (static init LAB_00599da0) -- the idle caption attributes (the hover colour
-    // is computed per frame).
+    // The idle caption attributes (the hover colour is computed per frame).
     TextRenderAttributes const UI_TEXT_MSG_BUTTON_IDLE_ATTRS = {0xe0c38708ul};
 
-    // DAT_0067dba4 (LAB_00599dc0) -- the caption of a non-interactive button.
+    // The caption of a non-interactive button.
     TextRenderAttributes const UI_TEXT_MSG_BUTTON_INACTIVE_ATTRS = {0x80808008ul};
 
-    // .rdata 0x005d4f58, the "<default>" style mesh.
+    // The "<default>" style mesh.
     char const g_UITextMsgButtonDefaultStyle[] = "Interface\\NeuroNet\\Inventory\\FRONT_button.cmp";
 
 } // namespace
@@ -42,7 +41,8 @@ CUITextMsgButton::CUITextMsgButton()
     , m_LocalHeight(0.0f)
     , m_MessageArg(0)
 {
-    // Inlined into FUN_0059c580. Retail leaves +0x498..+0x4a4 and +0x4c0 to Create.
+    // The original leaves m_Interactive, m_LocalWidth, m_LocalHeight, m_MessageArg and
+    // m_CaptionAttrs to Create; here they start at zero.
     m_CaptionAttrs.Packed = 0;
 }
 
@@ -51,11 +51,11 @@ CUITextMsgButton::~CUITextMsgButton()
 {
 }
 
+// Retail: 0x00599eb0
 void CUITextMsgButton::SetPosition(Vector const* newPosition)
 {
-    // LAB_00599eb0 (RET 4). The style mesh sits at the button's centre: half the payload size
-    // along the control's axes, scaled onto the z = -1 plane and written straight into the
-    // WinControl offset +0xa8..+0xb0.
+    // The style mesh sits at the button's centre: half the payload size along the control's
+    // axes, scaled onto the z = -1 plane and written straight into CWinControl's Offset.
     CI3DMathEngine* const math = UIWidgetMathEngine();
     Vector half;
     half.x = m_LocalWidth * 0.5f;
@@ -72,9 +72,10 @@ void CUITextMsgButton::SetPosition(Vector const* newPosition)
     CBaseRichTextWin::SetPosition(newPosition);
 }
 
+// Retail: 0x00599e00
 void CUITextMsgButton::SetOrientation(Matrix const* newOrientation)
 {
-    // LAB_00599e00 (RET 4): with a style mesh bound, the instance is reset to the identity
+    // With a style mesh bound, the instance is reset to the identity
     // orientation and updated.
     CWinControl::SetOrientation(newOrientation);
     if (!m_MeshHolder.HasInstance())
@@ -137,9 +138,9 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
 
     SetAlignMode(RICH_ALIGN_MIDDLE);
 
-    // Retail (0x0059a098 `mov eax,[edi+14h]`) reads the style name from the payload even when
-    // it skipped the null payload above (0x00599fa6). The port reads it only with a payload;
-    // without one the button gets no mesh, as for the style "<none>".
+    // The original reads the style name from the payload even when the payload is null. Here
+    // it is read only with a payload; without one the button gets no mesh, as for the style
+    // "<none>".
     char const* const styleName = (payload != nullptr) ? payload->StyleName : nullptr;
     if (styleName != nullptr && strcmp(styleName, "<none>") != 0)
     {
@@ -153,10 +154,11 @@ bool CUITextMsgButton::Create(CWin3D* newParent, void* data)
     return result;
 }
 
+// Retail: 0x0059a260
 void CUITextMsgButton::Draw()
 {
-    // LAB_0059a260. The caption follows three states: hovered (the pulse around the amber),
-    // idle and non-interactive. Only the colour bytes +0x4c1..+0x4c3 are compared; a change
+    // The caption follows three states: hovered (the pulse around the amber), idle and
+    // non-interactive. Only the three colour bytes of m_CaptionAttrs are compared; a change
     // rebuilds the content.
     bool const hovered = Win3DGetHover() == this;
     unsigned long pulseARGB = 0;
@@ -193,8 +195,8 @@ void CUITextMsgButton::Draw()
     if (relayout)
         ApplyCaptionLayout();
 
-    // 0x0059a310: the layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
-    // DAT_0067dbc4 is set.
+    // The layout frame (0, 0)..(m_LocalWidth, -m_LocalHeight) at the placement while
+    // g_UIPageLayoutFrames is set.
     if (g_UIPageLayoutFrames != 0)
         UIPageDrawLayoutFrame(&Placement, 0.0f, 0.0f, m_LocalWidth, -m_LocalHeight);
 
@@ -202,15 +204,16 @@ void CUITextMsgButton::Draw()
 }
 
 // Retail: 0x0059a240
-void CUITextMsgButton::MouseEnter(Vector const* /*Ray*/)
+void CUITextMsgButton::MouseEnter(Vector const* /*ray*/)
 {
     if (m_Interactive != 0)
         PlayUIRolloverSound();
 }
 
+// Retail: 0x0059a3d0
 bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
 {
-    // LAB_0059a3d0 (RET 4): a single left press on an interactive button tells the parent and
+    // A single left press on an interactive button tells the parent and
     // is consumed.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return false;
@@ -223,5 +226,4 @@ bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
-// DAT_0067db44.
 CWinfactory<CUITextMsgButton> g_UITextMsgButtonFactory("UITextMsgButton");
