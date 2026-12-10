@@ -16,7 +16,7 @@
 #include "ivp_mindist.h"
 #include "../ivp_physics/ivp_real_object.h"
 #include "Common/INIReader.h"
-#include "../ivp_utility/ivp_core_trap.h" // IVP_CoreTrap: retail's `MOV dword ptr [0],0`
+#include "../ivp_utility/ivp_core_trap.h"
 
 IVP_MRC_TYPE (*IVP_Mindist_Minimize_Solver::mms_function_table[4][4])(IVP_Mindist_Minimize_Solver* Solver) = {};
 
@@ -30,18 +30,18 @@ namespace
         return Bits;
     }
 
-    // 0x60ad78ec: the "no candidate yet" start of the minimum searches.
+    // The "no candidate yet" start of the minimum searches.
     constexpr float MinimizeSearchStart = 1.0e20f;
 } // namespace
 
 // ---------------------------------------------------------------------------
-// FUN_06353940: REP STOSD fills all 16 slots of
-// DAT_0658ab4c with LAB_06353930, then [status0][status1]:
+// Fills all 16 slots with minimize_illegal, then [status0][status1]:
 //   row 0 (point):    default_poly_poly x3, swapped_B_POLY
 //   row 1 (edge):     swapped_poly_poly, default_poly_poly, illegal, swapped_B_POLY
 //   row 2 (triangle): swapped_poly_poly, illegal, default_poly_poly, swapped_B_POLY
 //   row 3 (ball):     B_POLY x3, BB
 // ---------------------------------------------------------------------------
+// Retail: 0x06353940
 void IVP_Mindist_Minimize_Solver::init_mms_function_table()
 {
     for (int32_t I = 0; I < 4; ++I)
@@ -51,21 +51,21 @@ void IVP_Mindist_Minimize_Solver::init_mms_function_table()
     }
 
     mms_function_table[0][0] = &minimize_default_poly_poly;
-    mms_function_table[0][1] = &minimize_default_poly_poly; // ab50
-    mms_function_table[0][2] = &minimize_default_poly_poly; // ab54
-    mms_function_table[0][3] = &minimize_swapped_B_POLY;    // ab58
-    mms_function_table[1][0] = &minimize_swapped_poly_poly; // ab5c
-    mms_function_table[1][1] = &minimize_default_poly_poly; // ab60
-    mms_function_table[1][2] = &minimize_illegal;           // ab64
-    mms_function_table[1][3] = &minimize_swapped_B_POLY;    // ab68
-    mms_function_table[2][0] = &minimize_swapped_poly_poly; // ab6c
-    mms_function_table[2][1] = &minimize_illegal;           // ab70
-    mms_function_table[2][2] = &minimize_default_poly_poly; // ab74
-    mms_function_table[2][3] = &minimize_swapped_B_POLY;    // ab78
-    mms_function_table[3][0] = &minimize_B_POLY;            // ab7c
-    mms_function_table[3][1] = &minimize_B_POLY;            // ab80
-    mms_function_table[3][2] = &minimize_B_POLY;            // ab84
-    mms_function_table[3][3] = &minimize_BB;                // ab88
+    mms_function_table[0][1] = &minimize_default_poly_poly;
+    mms_function_table[0][2] = &minimize_default_poly_poly;
+    mms_function_table[0][3] = &minimize_swapped_B_POLY;
+    mms_function_table[1][0] = &minimize_swapped_poly_poly;
+    mms_function_table[1][1] = &minimize_default_poly_poly;
+    mms_function_table[1][2] = &minimize_illegal;
+    mms_function_table[1][3] = &minimize_swapped_B_POLY;
+    mms_function_table[2][0] = &minimize_swapped_poly_poly;
+    mms_function_table[2][1] = &minimize_illegal;
+    mms_function_table[2][2] = &minimize_default_poly_poly;
+    mms_function_table[2][3] = &minimize_swapped_B_POLY;
+    mms_function_table[3][0] = &minimize_B_POLY;
+    mms_function_table[3][1] = &minimize_B_POLY;
+    mms_function_table[3][2] = &minimize_B_POLY;
+    mms_function_table[3][3] = &minimize_BB;
 }
 
 // ---------------------------------------------------------------------------
@@ -101,9 +101,11 @@ int32_t IVP_Mindist_Minimize_Solver::check_loop_hash(int32_t Status0, const IVP_
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06352b30, thiscall. Sorted synapse 0 if its status is 5 (backside),
-// else synapse 1: edge = FUN_06353840(edge, &BacksidePosition), status = 2.
+// Sorted synapse 0 if its status is IVP_ST_BACKSIDE, else synapse 1:
+// edge = IVP_WalkPiercingTriangleChain(edge, &BacksidePosition),
+// status = IVP_SYNAPSE_POLY.
 // ---------------------------------------------------------------------------
+// Retail: 0x06352b30
 void IVP_Mindist_Minimize_Solver::proove_polypoly()
 {
     IVP_Ledge_Mindist* const Mindist = mindist;
@@ -115,10 +117,11 @@ void IVP_Mindist_Minimize_Solver::proove_polypoly()
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06353370, cdecl. Caches for the sorted synapses (resolved 0 then 1),
-// then by status1 + status0 * 4: 0 PP 06364890, 1 PK 063651c0, 2 PF 06363350,
-// 5 KK 06363ab0, everything else FF 06352e40; both cache refcounts dropped.
+// Caches for the sorted synapses (resolved 0 then 1), then by
+// status1 + status0 * 4: 0 PP, 1 PK, 2 PF, 5 KK, everything else FF; both
+// cache refcounts dropped.
 // ---------------------------------------------------------------------------
+// Retail: 0x06353370
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_default_poly_poly(IVP_Mindist_Minimize_Solver* Solver)
 {
     IVP_Ledge_Mindist* const Mindist = Solver->mindist;
@@ -156,7 +159,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_default_poly_poly(IVP_Mindist
     case 5:
         Result = Solver->p_minimize_KK(Edge0, Edge1, &Cache0, &Cache1);
         break;
-    default: // 3, 4 and above 5 (switchdataD_063534f0 / JA caseD_3)
+    default: // 3, 4 and above 5
         Result = Solver->p_minimize_FF(Edge0, Edge1, &Cache0, &Cache1);
         break;
     }
@@ -167,10 +170,11 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_default_poly_poly(IVP_Mindist
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06353560, cdecl. The ball is always PHYSICAL synapse 0, the polygon
-// physical synapse 1 (FUN_06353510 inlined for the ball). By the polygon
-// status: 0 BP 063645d0, 1 BK 06364ce0, 2 BF 06363430, else 0 + CORE trap.
+// The ball is always PHYSICAL synapse 0, the polygon physical synapse 1. By
+// the polygon status: IVP_SYNAPSE_POINT BP, IVP_SYNAPSE_EDGE BK,
+// IVP_SYNAPSE_POLY BF, else IVP_MRC_UNINITIALIZED and the CORE trap.
 // ---------------------------------------------------------------------------
+// Retail: 0x06353560
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_B_POLY(IVP_Mindist_Minimize_Solver* Solver)
 {
     IVP_Ledge_Mindist* const Mindist = Solver->mindist;
@@ -229,7 +233,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_swapped_poly_poly(IVP_Mindist
     return minimize_default_poly_poly(Solver);
 }
 
-// CORE, return 5.
+// CORE trap, then IVP_MRC_ILLEGAL.
 // Retail: 0x06353930
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_illegal(IVP_Mindist_Minimize_Solver* /*Solver*/)
 {
@@ -238,11 +242,11 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_illegal(IVP_Mindist_Minimize_
 }
 
 // ---------------------------------------------------------------------------
-// FUN_063536d0, cdecl: ball vs ball. FUN_06353510 inlined twice (physical
-// order). The normal is the rounded centre difference, scaled by
-// 1/sqrt(q) unless |q| <= 1e-10f or unordered (then 1.0f); the gap is
-// k*q - CombinedRadius. Returns OK.
+// Ball vs ball, both cache slots resolved in physical order. The normal is
+// the rounded centre difference, scaled by 1/sqrt(q) unless |q| <= 1e-10f or
+// unordered (then 1.0f); the gap is k*q - CombinedRadius. Returns OK.
 // ---------------------------------------------------------------------------
+// Retail: 0x063536d0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_BB(IVP_Mindist_Minimize_Solver* Solver)
 {
     IVP_Ledge_Mindist* const Mindist = Solver->mindist;
@@ -278,9 +282,10 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::minimize_BB(IVP_Mindist_Minimize_Solve
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06363350, thiscall, RET 0x10. P inside F (no QR sign bit) -> 06363620;
-// else the nearest of F's three edges (less or unordered replaces) -> PK.
+// P inside F (no QR sign bit) -> Leave_PF; else the nearest of F's three
+// edges (less or unordered replaces) -> PK.
 // ---------------------------------------------------------------------------
+// Retail: 0x06363350
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PF(IVP_Compact_Edge* P, IVP_Compact_Edge* F,
                                                         IVP_Cache_Ledge_Point* CacheP, IVP_Cache_Ledge_Point* CacheF)
 {
@@ -310,18 +315,21 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PF(IVP_Compact_Edge* P, IVP
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06363620, thiscall, RET 0x14. P projects inside F.
+// P projects inside F.
 //   Loop guard (P_Finish_Counter / check_loop_hash) -> ENDLESS_LOOP.
-//   Gap / normal from F's normized Hesse vector (world normal into +0x60); a
-//   negative (or unordered) gap flips P's copy of the normal.
+//   Gap / normal from F's normized Hesse vector (world normal into
+//   SeparatingNormal); a negative (or unordered) gap flips P's copy of the
+//   normal.
 //   Walk P's vertex fan for the neighbour that descends most steeply against
 //   the normal (dot < 0, value = dot / |v|, smallest wins; unordered counts).
 //   None: settle on {P, point} / {F, poly}; a negative raw gap (or unordered)
-//   records BacksidePosition, marks F's synapse status 5 and returns BACKSIDE.
+//   records BacksidePosition, marks F's synapse IVP_ST_BACKSIDE and returns
+//   BACKSIDE.
 //   Otherwise move to the best neighbour: still inside F -> recurse; exactly
 //   one negative QR check -> KK against that edge; else KK against the
-//   nearest non-positive edge (FUN_0635bdd0).
+//   nearest non-positive edge (calc_qlen_KK).
 // ---------------------------------------------------------------------------
+// Retail: 0x06363620
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PF(IVP_Compact_Edge* P, const IVP_U_Point* PosPInFSpace,
                                                               IVP_Compact_Edge* F, IVP_Cache_Ledge_Point* CacheP,
                                                               IVP_Cache_Ledge_Point* CacheF)
@@ -481,9 +489,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PK(IVP_Compact_Edge* P, IVP
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06364890, thiscall, RET 0x10.
-//   Loop guard -> ENDLESS_LOOP; a squared distance <= 1e-6f (DAT_063a5610) or
-//   unordered also returns ENDLESS_LOOP.
+//   Loop guard -> ENDLESS_LOOP; a squared distance <= 1e-6f or unordered
+//   also returns ENDLESS_LOOP.
 //   Gap / normal from the world-space difference.
 //   For each side, walk its vertex fan for the neighbour edge the OTHER point
 //   projects onto most positively (value = p / |w|, largest wins).
@@ -492,6 +499,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PK(IVP_Compact_Edge* P, IVP
 //   StateFlags bit 0x100 is flipped so the sorted synapse 0 is the first
 //   argument's side.
 // ---------------------------------------------------------------------------
+// Retail: 0x06364890
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IVP_Compact_Edge* P1,
                                                         IVP_Cache_Ledge_Point* Cache0, IVP_Cache_Ledge_Point* Cache1)
 {
@@ -501,15 +509,15 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
             return IVP_MRC_ENDLESS_LOOP;
     }
 
-    IVP_Compact_Edge* const Edges[2] = { P0, P1 };            // local_5c / local_58
-    IVP_Cache_Ledge_Point* const Caches[2] = { Cache0, Cache1 }; // local_50 / local_4c
+    IVP_Compact_Edge* const Edges[2] = { P0, P1 };
+    IVP_Cache_Ledge_Point* const Caches[2] = { Cache0, Cache1 };
 
-    IVP_U_Point World0; // local_48
+    IVP_U_Point World0;
     IVP_Compact_Ledge_Solver::give_world_coords_AT(P0, Cache0, &World0);
-    IVP_U_Point World1; // local_38
+    IVP_U_Point World1;
     IVP_Compact_Ledge_Solver::give_world_coords_AT(P1, Cache1, &World1);
 
-    // [0]: P1 in cache0's space (local_10), [1]: P0 in cache1's space (local_20); side i
+    // [0]: P1 in cache0's space, [1]: P0 in cache1's space; side i
     // compares the OTHER point against its own vertex fan.
     IVP_U_Point PosOther[2];
     Cache1->cache_object->transform_world_to_slot_space(&World0, &PosOther[1]);
@@ -523,7 +531,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
         return IVP_MRC_ENDLESS_LOOP;
 
     IVP_Ledge_Mindist* const Mindist = mindist;
-    const double InvLength = 1.0 / std::sqrt((double)(QuadLength)); // FSQRT; FDIVR 1.0f
+    const double InvLength = 1.0 / std::sqrt((double)(QuadLength));
     Mindist->SeparationGap = (float)(InvLength * QuadLength - Mindist->CombinedRadius);
     Mindist->SeparatingNormal.z = (float)(Dz * InvLength);
     Mindist->SeparatingNormal.x = (float)(Dx * InvLength);
@@ -539,12 +547,12 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
-    float MaxValue = 0.0f;                              // local_78
-    IVP_Compact_Edge* BestEdge = nullptr;               // local_98
-    IVP_U_Point* BestPos = nullptr;                     // local_94
-    IVP_Compact_Edge* BestOtherEdge = nullptr;          // local_88
-    IVP_Cache_Ledge_Point* BestCache = nullptr;         // local_90
-    IVP_Cache_Ledge_Point* BestOtherCache = nullptr;    // local_8c
+    float MaxValue = 0.0f;
+    IVP_Compact_Edge* BestEdge = nullptr;
+    IVP_U_Point* BestPos = nullptr;
+    IVP_Compact_Edge* BestOtherEdge = nullptr;
+    IVP_Cache_Ledge_Point* BestCache = nullptr;
+    IVP_Cache_Ledge_Point* BestOtherCache = nullptr;
     for (int32_t Side = 0; Side < 2; ++Side)
     {
         IVP_Compact_Edge* const P = Edges[Side];
@@ -552,11 +560,11 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
         IVP_U_Point* const Pos = &PosOther[Side];
         const IVP_U_Float_Point* const V = Cache->compact_poly_points + P->GetStartPointIndex();
 
-        const float Vx = (float)((double)(Pos->k[0]) - V->X); // local_6c
-        const float Vy = (float)((double)(Pos->k[1]) - V->Y); // local_68
-        const float Vz = (float)((double)(Pos->k[2]) - V->Z); // local_64
+        const float Vx = (float)((double)(Pos->k[0]) - V->X);
+        const float Vy = (float)((double)(Pos->k[1]) - V->Y);
+        const float Vz = (float)((double)(Pos->k[2]) - V->Z);
         const float DotV = (float)(((double)(Vx) * V->X + (double)(Vy) * V->Y) +
-                                              (double)(Vz) * V->Z); // local_54
+                                              (double)(Vz) * V->Z);
 
         IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
         IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
@@ -565,7 +573,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
             const IVP_U_Float_Point* const Q = Cache->compact_poly_points + Neighbour->GetStartPointIndex();
             const double ProjectionExtended = (((double)(Vx) * Q->X + (double)(Vy) * Q->Y) +
                                                (double)(Vz) * Q->Z) - DotV;
-            const float Projection = (float)(ProjectionExtended); // local_70
+            const float Projection = (float)(ProjectionExtended);
             if (ProjectionExtended > 0.0)
             {
                 const double Wx = (double)(Q->X) - V->X;
@@ -591,7 +599,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
 
     if (BestEdge != nullptr)
     {
-        IVP_Unscaled_S_Result S; // local_28
+        IVP_Unscaled_S_Result S;
         IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(BestCache->compact_ledge, BestEdge, BestPos, &S);
         if (S.Checks[1] > 0.0f)
         {
@@ -615,22 +623,24 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_PP(IVP_Compact_Edge* P0, IV
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06365280, thiscall, RET 0x10. P projects onto the inside of edge K.
+// P projects onto the inside of edge K.
 //   Loop guard -> ENDLESS_LOOP.
 //   The two triangles sharing K (K's and the opposite edge's): P inside
 //   either (QR check 0 > 0) -> PF, preferring the opposite face when both
 //   qualify and P is above it. Below both faces (or unordered) -> {P, point},
-//   {K, status 5}, BacksidePosition, BACKSIDE.
-//   Gap / normal from c = e x d: when |c|^2 / |e|^2 > 1e-10f (DAT_063a53d8)
+//   {K, IVP_ST_BACKSIDE}, BacksidePosition, BACKSIDE.
+//   Gap / normal from c = e x d: when |c|^2 / |e|^2 > 1e-10f
 //   the normal is e x c rotated to world and scaled by -(i*ie); otherwise the
 //   gap is -CombinedRadius and the normal is a normized perpendicular of e
-//   (FUN_063485e0) LEFT IN K'S OBJECT SPACE, as retail.
+//   (set_arbitrary_perpendicular_to) LEFT IN K'S OBJECT SPACE, as in the
+//   original.
 //   c is then rotated into P's space (in the degenerate case it is the
 //   unrotated e x d) and P's vertex fan searched for a neighbour above
-//   threshold t = q * 1e-6f. A best neighbour goes to KK when t >= 0.003f
-//   (DAT_063a545c), or when the KK values (FUN_0635b570) succeed with
+//   threshold t = q * 1e-6f. A best neighbour goes to KK when t >= 0.003f,
+//   or when the KK values (calc_unscaled_KK_vals) succeed with
 //   checks_L[0] >= 0; otherwise settle on {P, point} / {K, edge}, OK.
 // ---------------------------------------------------------------------------
+// Retail: 0x06365280
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* P, IVP_Compact_Edge* K,
                                                               IVP_Cache_Ledge_Point* CacheP, IVP_Cache_Ledge_Point* CacheK)
 {
@@ -640,7 +650,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
             return IVP_MRC_ENDLESS_LOOP;
     }
 
-    IVP_U_Point PosP; // local_d8
+    IVP_U_Point PosP;
     IVP_Compact_Ledge_Solver::calc_pos_other_space(P, CacheP, CacheK, &PosP);
 
     const IVP_U_Float_Point* const PointsK = CacheK->compact_poly_points;
@@ -650,38 +660,38 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
     const IVP_U_Float_Point* const R = PointsK + K->GetPrevEdge()->GetStartPointIndex();
     const IVP_U_Float_Point* const S = PointsK + OppositeK->GetPrevEdge()->GetStartPointIndex();
 
-    IVP_U_Point EdgeVec; // local_f8
+    IVP_U_Point EdgeVec;
     EdgeVec.k[1] = (float)((double)(K1->Y) - K0->Y);
     EdgeVec.k[2] = (float)((double)(K1->Z) - K0->Z);
     EdgeVec.k[0] = (float)((double)(K1->X) - K0->X);
-    IVP_U_Point Delta; // local_e8
+    IVP_U_Point Delta;
     Delta.k[1] = (float)((double)(PosP.k[1]) - K0->Y);
     Delta.k[2] = (float)((double)(PosP.k[2]) - K0->Z);
     Delta.k[0] = (float)((double)(PosP.k[0]) - K0->X);
-    IVP_U_Point ToThird; // local_a8
+    IVP_U_Point ToThird;
     ToThird.k[1] = (float)((double)(R->Y) - K0->Y);
     ToThird.k[2] = (float)((double)(R->Z) - K0->Z);
     ToThird.k[0] = (float)((double)(R->X) - K0->X);
-    IVP_U_Point ToOpposite; // local_98
+    IVP_U_Point ToOpposite;
     ToOpposite.k[1] = (float)((double)(S->Y) - K0->Y);
     ToOpposite.k[2] = (float)((double)(S->Z) - K0->Z);
     ToOpposite.k[0] = (float)((double)(S->X) - K0->X);
 
-    IVP_U_Point NormalK; // local_c8
+    IVP_U_Point NormalK;
     NormalK.calc_cross_product(&EdgeVec, &ToThird);
-    IVP_U_Point NormalOpposite; // local_b8
+    IVP_U_Point NormalOpposite;
     NormalOpposite.calc_cross_product(&ToOpposite, &EdgeVec);
 
     const float HeightK = (float)(
         ((double)(Delta.k[2]) * NormalK.k[2] + (double)(Delta.k[1]) * NormalK.k[1]) +
-        (double)(Delta.k[0]) * NormalK.k[0]); // local_108
+        (double)(Delta.k[0]) * NormalK.k[0]);
     const float HeightOpposite = (float)(
         ((double)(Delta.k[2]) * NormalOpposite.k[2] + (double)(Delta.k[1]) * NormalOpposite.k[1]) +
-        (double)(NormalOpposite.k[0]) * Delta.k[0]); // local_104
+        (double)(NormalOpposite.k[0]) * Delta.k[0]);
 
-    IVP_Unscaled_QR_Result QRK; // local_78
+    IVP_Unscaled_QR_Result QRK;
     IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(CacheK->compact_ledge, K, &PosP, &QRK);
-    IVP_Unscaled_QR_Result QROpposite; // local_88
+    IVP_Unscaled_QR_Result QROpposite;
     IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(CacheK->compact_ledge, OppositeK, &PosP, &QROpposite);
 
     if (QRK.Checks[0] > 0.0f)
@@ -705,24 +715,24 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
         return IVP_MRC_BACKSIDE;
     }
 
-    IVP_U_Point Perpendicular; // local_118
+    IVP_U_Point Perpendicular;
     Perpendicular.calc_cross_product(&EdgeVec, &Delta);
     const float InvQuadEdge = (float)(
         1.0 / (((double)(EdgeVec.k[0]) * EdgeVec.k[0] + (double)(EdgeVec.k[2]) * EdgeVec.k[2]) +
-               (double)(EdgeVec.k[1]) * EdgeVec.k[1])); // local_128
+               (double)(EdgeVec.k[1]) * EdgeVec.k[1]));
     const double QuadDistExtended =
         (((double)(Perpendicular.k[2]) * Perpendicular.k[2] + (double)(Perpendicular.k[1]) * Perpendicular.k[1]) +
          (double)(Perpendicular.k[0]) * Perpendicular.k[0]) *
         InvQuadEdge;
-    const float QuadDist = (float)(QuadDistExtended); // local_120
+    const float QuadDist = (float)(QuadDistExtended);
 
     IVP_Ledge_Mindist* const Mindist = mindist;
     if (QuadDistExtended > (double)(1.0e-10f))
     {
-        const float InvDist = (float)(IVP_InvSqrtFloat(QuadDist)); // local_11c
+        const float InvDist = (float)(IVP_InvSqrtFloat(QuadDist));
         Mindist->SeparationGap = (float)((double)(InvDist) * QuadDist - Mindist->CombinedRadius);
         Perpendicular.calc_cross_product(&EdgeVec, &Perpendicular);
-        CacheK->cache_object->rotate_slot_to_world_space(&Perpendicular, &Perpendicular); // 0634d9d0, in place
+        CacheK->cache_object->rotate_slot_to_world_space(&Perpendicular, &Perpendicular); // in place
         const double Scale = -((double)(InvDist) * InvQuadEdge);
         Mindist->SeparatingNormal.y = (float)(Perpendicular.k[1] * Scale);
         Mindist->SeparatingNormal.z = (float)(Perpendicular.k[2] * Scale);
@@ -731,7 +741,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
     else
     {
         Mindist->SeparationGap = -Mindist->CombinedRadius;
-        IVP_U_Point Fallback; // local_108
+        IVP_U_Point Fallback;
         Fallback.set_arbitrary_perpendicular_to(&EdgeVec);
         Fallback.normize();
         Mindist->SeparatingNormal.x = Fallback.k[0];
@@ -749,13 +759,13 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
-    CacheP->cache_object->rotate_world_to_slot_space(&Perpendicular, &Perpendicular); // 0634d970, in place
+    CacheP->cache_object->rotate_world_to_slot_space(&Perpendicular, &Perpendicular); // in place
 
-    float MaxValue = (float)((double)(QuadDist) * 1.0e-6f); // DAT_063a5610, local_120
+    float MaxValue = (float)((double)(QuadDist) * 1.0e-6f);
     const IVP_U_Float_Point* const V = CacheP->compact_poly_points + P->GetStartPointIndex();
     IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
     IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
-    IVP_Compact_Edge* BestEdge = nullptr; // local_11c
+    IVP_Compact_Edge* BestEdge = nullptr;
     for (;;)
     {
         const IVP_U_Float_Point* const Q = CacheP->compact_poly_points + Neighbour->GetStartPointIndex();
@@ -763,7 +773,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
         const double Wy = (double)(Q->Y) - V->Y;
         const double Wz = (double)(Q->Z) - V->Z;
         const double DotExtended = (Wz * Perpendicular.k[2] + Wy * Perpendicular.k[1]) + Wx * Perpendicular.k[0];
-        const float Dot = (float)(DotExtended); // local_108
+        const float Dot = (float)(DotExtended);
         if (DotExtended > 0.0)
         {
             const float QuadEdge = (float)((Wy * Wy + Wz * Wz) + Wx * Wx);
@@ -788,8 +798,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
         }
         else
         {
-            const IVP_KK_Input KKInput(K, BestEdge, CacheK, CacheP); // local_68
-            IVP_Unscaled_KK_Result KKResult;                        // local_108
+            const IVP_KK_Input KKInput(K, BestEdge, CacheK, CacheP);
+            IVP_Unscaled_KK_Result KKResult;
             if (IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(&KKInput, &KKResult) != 0 &&
                 KKResult.checks_L[0] >= 0.0f)
                 bTakeEdgeEdge = true;
@@ -806,7 +816,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06363ab0, thiscall, RET 0x10. From the KK values (FUN_0635b570):
+// From the KK values (calc_unscaled_KK_vals):
 //   L inside: K's start/end outside (negative or unordered) -> PK, else Leave_KK.
 //   K inside: PK with L's start or end (sorted synapse 0 made L's side).
 //   Both out: the nearer endpoint of each edge is tested against the other
@@ -814,11 +824,12 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_PK(IVP_Compact_Edge* 
 //   of s0 * r. Whenever L's side becomes the first argument, StateFlags bit
 //   0x100 is flipped so it is the sorted synapse 0.
 // ---------------------------------------------------------------------------
+// Retail: 0x06363ab0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP_Compact_Edge* L,
                                                         IVP_Cache_Ledge_Point* CacheK, IVP_Cache_Ledge_Point* CacheL)
 {
-    const IVP_KK_Input KKInput(K, L, CacheK, CacheL); // local_68
-    IVP_Unscaled_KK_Result Result;                   // local_b4
+    const IVP_KK_Input KKInput(K, L, CacheK, CacheL);
+    IVP_Unscaled_KK_Result Result;
     IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(&KKInput, &Result);
 
     if (((IVP_MinimizeFloatBits(Result.checks_L[0]) | IVP_MinimizeFloatBits(Result.checks_L[1])) & 0x80000000u) == 0)
@@ -840,8 +851,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
         return p_minimize_PK(L->GetNextEdge(), K, CacheL, CacheK);
     }
 
-    IVP_Compact_Edge* PointK;      // local_b8
-    IVP_Compact_Edge* OtherPointK; // local_a0
+    IVP_Compact_Edge* PointK;
+    IVP_Compact_Edge* OtherPointK;
     if (!(Result.checks_K[0] >= Result.checks_K[1]))
     {
         PointK = K;
@@ -852,8 +863,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
         PointK = K->GetNextEdge();
         OtherPointK = K;
     }
-    IVP_Compact_Edge* PointL;      // local_a4
-    IVP_Compact_Edge* OtherPointL; // local_9c
+    IVP_Compact_Edge* PointL;
+    IVP_Compact_Edge* OtherPointL;
     if (!(Result.checks_L[0] >= Result.checks_L[1]))
     {
         PointL = L;
@@ -865,16 +876,16 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
         OtherPointL = L;
     }
 
-    IVP_U_Point PosKInL; // local_88
+    IVP_U_Point PosKInL;
     IVP_Compact_Ledge_Solver::calc_pos_other_space(PointK, CacheK, CacheL, &PosKInL);
-    IVP_Unscaled_S_Result SK; // local_98
+    IVP_Unscaled_S_Result SK;
     IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(CacheL->compact_ledge, L, &PosKInL, &SK);
     if (((IVP_MinimizeFloatBits(SK.Checks[1]) | IVP_MinimizeFloatBits(SK.Checks[0])) & 0x80000000u) == 0)
         return p_minimize_PK(PointK, L, CacheK, CacheL);
 
-    IVP_U_Point PosLInK; // local_78
+    IVP_U_Point PosLInK;
     IVP_Compact_Ledge_Solver::calc_pos_other_space(PointL, CacheL, CacheK, &PosLInK);
-    IVP_Unscaled_S_Result SL; // local_90
+    IVP_Unscaled_S_Result SL;
     IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(CacheK->compact_ledge, K, &PosLInK, &SL);
     if (((IVP_MinimizeFloatBits(SL.Checks[1]) | IVP_MinimizeFloatBits(SL.Checks[0])) & 0x80000000u) == 0)
     {
@@ -895,22 +906,23 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_KK(IVP_Compact_Edge* K, IVP
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06363e00, thiscall, RET 0x18: the closest points lie inside both edges.
+// The closest points lie inside both edges.
 //   Loop guard -> ENDLESS_LOOP. Gap = |dist| / |c| - CombinedRadius with
 //   c = cross_KL_Los; normal = c (L-local -> world) scaled by
 //   2 * (sign - 0.5f) / |c|.
 //   Four candidate records (each edge's two adjacent triangles, with the
 //   other edge's endpoint in that triangle's space); flag_i = which side of
 //   triangle i the normal points to, xor (i >> 1) xor sign.
-//   The steepest descending move (value < -4e-6f, 0xb68637bd) whose moved
+//   The steepest descending move (value < -4e-6f) whose moved
 //   point lands inside the triangle (qr0 > 0) wins.
 //   None: settle on both edges; both flags of one edge set -> that edge goes
-//   status 5 (backside) with BacksidePosition interpolated along the other
+//   IVP_ST_BACKSIDE with BacksidePosition interpolated along the other
 //   edge by the KK values, BACKSIDE; else OK.
 //   Best: sorted synapse 0 := the moving point's side; inside the triangle ->
 //   Leave_PF; else KK against the next or prev edge of the triangle by QR
-//   checks, ties broken by FUN_0635bdd0 distance (unordered -> prev).
+//   checks, ties broken by calc_qlen_KK distance (unordered -> prev).
 // ---------------------------------------------------------------------------
+// Retail: 0x06363e00
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* K, IVP_Compact_Edge* L,
                                                               const IVP_KK_Input* KKInput,
                                                               const IVP_Unscaled_KK_Result* Result,
@@ -924,29 +936,29 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
 
     const IVP_U_Point* const Cross = &KKInput->cross_KL_Los;
     const IVP_U_Float_Point* const L0 = KKInput->L_Los[0];
-    const IVP_U_Point* const KStart = &KKInput->K_Los[0]; // local_140
+    const IVP_U_Point* const KStart = &KKInput->K_Los[0];
     const double Dx = (double)(L0->X) - KStart->k[0];
     const double Dy = (double)(L0->Y) - KStart->k[1];
     const double Dz = (double)(L0->Z) - KStart->k[2];
-    const float Dist = (float)((Dy * Cross->k[1] + Dz * Cross->k[2]) + Dx * Cross->k[0]); // local_160
-    const int32_t DistSign = static_cast<int32_t>(IVP_MinimizeFloatBits(Dist) >> 31);               // EBP
+    const float Dist = (float)((Dy * Cross->k[1] + Dz * Cross->k[2]) + Dx * Cross->k[0]);
+    const int32_t DistSign = static_cast<int32_t>(IVP_MinimizeFloatBits(Dist) >> 31);
     const float InvLength = (float)(
         1.0 / std::sqrt(((double)(Cross->k[0]) * Cross->k[0] + (double)(Cross->k[1]) * Cross->k[1]) +
-                        (double)(Cross->k[2]) * Cross->k[2])); // local_164
+                        (double)(Cross->k[2]) * Cross->k[2]));
 
-    IVP_U_Point CrossCopy; // local_100
+    IVP_U_Point CrossCopy;
     CrossCopy.k[0] = Cross->k[0];
     CrossCopy.k[1] = Cross->k[1];
     CrossCopy.k[2] = Cross->k[2];
-    IVP_U_Point NormalWorld; // local_e0
+    IVP_U_Point NormalWorld;
     CacheL->cache_object->rotate_slot_to_world_space(&CrossCopy, &NormalWorld);
-    IVP_U_Point NormalK; // local_d0
+    IVP_U_Point NormalK;
     CacheK->cache_object->rotate_world_to_slot_space(&NormalWorld, &NormalK);
 
     IVP_Ledge_Mindist* const Mindist = mindist;
     Mindist->SeparationGap = (float)(std::fabs((double)(InvLength) * Dist));
     Mindist->SeparationGap = (float)((double)(Mindist->SeparationGap) - Mindist->CombinedRadius);
-    double Scale = ((double)(DistSign) - 0.5f) * InvLength; // FILD; FSUB DAT_063a5460; FMUL
+    double Scale = ((double)(DistSign) - 0.5f) * InvLength;
     Scale = Scale + Scale;
     Mindist->SeparatingNormal.z = (float)(NormalWorld.k[2] * Scale);
     Mindist->SeparatingNormal.x = (float)(NormalWorld.k[0] * Scale);
@@ -962,21 +974,21 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
                                                          Sx * Mindist->SeparatingNormal.x);
     }
 
-    IVP_U_Point L0InK; // local_c0
+    IVP_U_Point L0InK;
     IVP_Compact_Ledge_Solver::transform_pos_other_space(KKInput->L_Los[0], CacheL, CacheK, &L0InK);
-    IVP_U_Point L1InK; // local_b0
+    IVP_U_Point L1InK;
     IVP_Compact_Ledge_Solver::transform_pos_other_space(KKInput->L_Los[1], CacheL, CacheK, &L1InK);
 
-    // The four stack records (local_a0 + 0x28 * i).
+    // The four candidate records.
     struct FLeaveKKRecord
     {
-        IVP_Compact_Edge* Triangle;            // +0x00
-        IVP_Compact_Edge* PointEdge;           // +0x04
-        const IVP_U_Point* Point;              // +0x08
-        IVP_Cache_Ledge_Point* CachePoint;     // +0x0c
-        IVP_Cache_Ledge_Point* CacheTriangle;  // +0x10
-        const IVP_U_Point* Normal;             // +0x14
-        IVP_U_Point Hesse;                     // +0x18
+        IVP_Compact_Edge* Triangle;
+        IVP_Compact_Edge* PointEdge;
+        const IVP_U_Point* Point;
+        IVP_Cache_Ledge_Point* CachePoint;
+        IVP_Cache_Ledge_Point* CacheTriangle;
+        const IVP_U_Point* Normal;
+        IVP_U_Point Hesse;
     };
     IVP_Compact_Edge* const InK = const_cast<IVP_Compact_Edge*>(KKInput->K);
     IVP_Compact_Edge* const InL = const_cast<IVP_Compact_Edge*>(KKInput->L);
@@ -986,7 +998,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
     Records[2] = { L->GetOppositeEdge(), InK, &KKInput->K_Los[0], CacheK, CacheL, &CrossCopy, {} };
     Records[3] = { L, InK->GetOppositeEdge(), &KKInput->K_Los[1], CacheK, CacheL, &CrossCopy, {} };
 
-    int32_t Flags[4]; // local_110
+    int32_t Flags[4];
     for (int32_t I = 0; I <= 3; ++I)
     {
         FLeaveKKRecord& Record = Records[I];
@@ -999,12 +1011,12 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
         Flags[I] = static_cast<int32_t>(IVP_MinimizeFloatBits(Side) >> 31) ^ (I >> 1) ^ DistSign;
     }
 
-    float MaxValue = -4.0e-6f;                            // 0xb68637bd, local_13c
-    IVP_Compact_Edge* BestPointEdge = nullptr;            // local_164
-    IVP_Cache_Ledge_Point* BestCachePoint = nullptr;      // local_150
-    IVP_Compact_Edge* BestTriangle = nullptr;             // local_158
-    IVP_Cache_Ledge_Point* BestCacheTriangle = nullptr;   // local_15c
-    IVP_Unscaled_QR_Result BestQR = {};                   // local_124
+    float MaxValue = -4.0e-6f;
+    IVP_Compact_Edge* BestPointEdge = nullptr;
+    IVP_Cache_Ledge_Point* BestCachePoint = nullptr;
+    IVP_Compact_Edge* BestTriangle = nullptr;
+    IVP_Cache_Ledge_Point* BestCacheTriangle = nullptr;
+    IVP_Unscaled_QR_Result BestQR = {};
     for (int32_t J = 0; J <= 3; ++J)
     {
         const int32_t Side = J ^ DistSign;
@@ -1013,12 +1025,13 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
         const IVP_U_Point* const B = Records[Side ^ 1].Point;
         const IVP_U_Point& H = Records[J].Hesse;
 
-        const float Vx = (float)((double)(A->k[0]) - B->k[0]); // local_134
-        const float Vy = (float)((double)(A->k[1]) - B->k[1]); // local_130
+        const float Vx = (float)((double)(A->k[0]) - B->k[0]);
+        const float Vy = (float)((double)(A->k[1]) - B->k[1]);
         const double VzExtended = (double)(A->k[2]) - B->k[2];
-        const float Vz = (float)(VzExtended);                             // local_12c (FST)
+        // Rounded to float for storage; the dot below keeps the double.
+        const float Vz = (float)(VzExtended);
         const double DotExtended = (VzExtended * H.k[2] + (double)(Vx) * H.k[0]) + (double)(Vy) * H.k[1];
-        const float Dot = (float)(DotExtended); // local_14c (FST)
+        const float Dot = (float)(DotExtended);
         if (DotExtended >= 0.0)
             continue;
 
@@ -1028,11 +1041,11 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
                                   ((double)(Vx) * Vx + (double)(Vz) * Vz) + (double)(Vy) * Vy)) *
                               Dot) *
                              InvLengthH;
-        const float ValueRounded = (float)(Value); // FST local_14c
+        const float ValueRounded = (float)(Value);
         if (Value >= MaxValue)
             continue;
 
-        IVP_Unscaled_QR_Result QR; // local_f0
+        IVP_Unscaled_QR_Result QR;
         IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(Records[J].CacheTriangle->compact_ledge, Records[J].Triangle,
                                                                Moving.Point, &QR);
         if (!(QR.Checks[0] > 0.0f))
@@ -1083,7 +1096,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
     if (((IVP_MinimizeFloatBits(BestQR.Checks[1]) | IVP_MinimizeFloatBits(BestQR.Checks[2]) |
           IVP_MinimizeFloatBits(BestQR.Checks[0])) & 0x80000000u) == 0)
     {
-        IVP_U_Point PosInF; // local_110
+        IVP_U_Point PosInF;
         IVP_Compact_Ledge_Solver::calc_pos_other_space(BestPointEdge, BestCachePoint, BestCacheTriangle, &PosInF);
         return p_minimize_Leave_PF(BestPointEdge, &PosInF, BestTriangle, BestCachePoint, BestCacheTriangle);
     }
@@ -1102,18 +1115,20 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_KK(IVP_Compact_Edge* 
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06352e40, thiscall, RET 0x10: the exhaustive feature search between two
-// triangles. In order, each candidate replacing the minimum when smaller (or
-// unordered): vertex pairs; points over the other triangle; points over the
-// other triangle's edges; edge pairs. All but the first compare
-// q * 1.000001f (DAT_063a5650), so a later feature type must win by a margin.
+// The exhaustive feature search between two triangles. In order, each
+// candidate replacing the minimum when smaller (or unordered): vertex pairs;
+// points over the other triangle; points over the other triangle's edges;
+// edge pairs. All but the first compare q * 1.000001f, so a later feature
+// type must win by a margin.
 // Then dispatch on the winning feature pair (a point side goes first, sorted
-// synapse 0 made first's): PP / PK / PF / KK, anything else CORE and 0.
+// synapse 0 made first's): PP / PK / PF / KK, anything else CORE and
+// IVP_MRC_UNINITIALIZED.
 // ---------------------------------------------------------------------------
+// Retail: 0x06352e40
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IVP_Compact_Edge* F1,
                                                         IVP_Cache_Ledge_Point* Cache0, IVP_Cache_Ledge_Point* Cache1)
 {
-    float MinQuadDist = MinimizeSearchStart; // local_c8
+    float MinQuadDist = MinimizeSearchStart;
 
     {
         IVP_Compact_Edge* E0 = F0;
@@ -1122,9 +1137,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
         {
             for (int32_t J = 3; J != 0; --J)
             {
-                IVP_U_Point World1; // local_ac
+                IVP_U_Point World1;
                 IVP_Compact_Ledge_Solver::give_world_coords_AT(E1, Cache1, &World1);
-                IVP_U_Point World0; // local_bc
+                IVP_U_Point World0;
                 IVP_Compact_Ledge_Solver::give_world_coords_AT(E0, Cache0, &World0);
                 const double Dx = (double)(World0.k[0]) - World1.k[0];
                 const double Dy = (double)(World0.k[1]) - World1.k[1];
@@ -1144,24 +1159,24 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
         }
     }
 
-    IVP_Cache_Ledge_Point* const TriangleCaches[2] = { Cache1, Cache0 }; // local_90
-    IVP_Cache_Ledge_Point* const PointCaches[2] = { Cache0, Cache1 };    // local_88
-    IVP_Compact_Edge* const PointEdges[2] = { F0, F1 };                  // local_80
-    IVP_Compact_Edge* const TriangleEdges[2] = { F1, F0 };               // local_9c
+    IVP_Cache_Ledge_Point* const TriangleCaches[2] = { Cache1, Cache0 };
+    IVP_Cache_Ledge_Point* const PointCaches[2] = { Cache0, Cache1 };
+    IVP_Compact_Edge* const PointEdges[2] = { F0, F1 };
+    IVP_Compact_Edge* const TriangleEdges[2] = { F1, F0 };
 
     for (int32_t Side = 0; Side < 2; ++Side)
     {
         IVP_Cache_Ledge_Point* const TriangleCache = TriangleCaches[Side];
         IVP_Compact_Edge* const Triangle = TriangleEdges[Side];
-        IVP_U_Point Hesse; // local_bc
+        IVP_U_Point Hesse;
         IVP_Compact_Ledge_Solver::calc_hesse_object(Triangle, TriangleCache->compact_ledge, &Hesse);
         IVP_Compact_Edge* Point = PointEdges[Side];
         IVP_Cache_Ledge_Point* const PointCache = PointCaches[Side];
         for (int32_t I = 3; I != 0; --I)
         {
-            IVP_U_Point Pos; // local_ac
+            IVP_U_Point Pos;
             IVP_Compact_Ledge_Solver::calc_pos_other_space(Point, PointCache, TriangleCache, &Pos);
-            IVP_Unscaled_QR_Result QR; // local_78
+            IVP_Unscaled_QR_Result QR;
             IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(TriangleCache->compact_ledge, Triangle, &Pos, &QR);
             if (((IVP_MinimizeFloatBits(QR.Checks[1]) | IVP_MinimizeFloatBits(QR.Checks[2]) |
                   IVP_MinimizeFloatBits(QR.Checks[0])) & 0x80000000u) == 0)
@@ -1185,18 +1200,18 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
 
     for (int32_t Side = 0; Side < 2; ++Side)
     {
-        IVP_Compact_Edge* Point = TriangleEdges[Side];                   // EDI
-        IVP_Cache_Ledge_Point* const PointCache = TriangleCaches[Side];  // EBP
-        IVP_Cache_Ledge_Point* const EdgeCache = PointCaches[Side];      // EBX
-        IVP_Compact_Edge* const FirstEdge = PointEdges[Side];            // local_94
+        IVP_Compact_Edge* Point = TriangleEdges[Side];
+        IVP_Cache_Ledge_Point* const PointCache = TriangleCaches[Side];
+        IVP_Cache_Ledge_Point* const EdgeCache = PointCaches[Side];
+        IVP_Compact_Edge* const FirstEdge = PointEdges[Side];
         for (int32_t I = 3; I != 0; --I)
         {
-            IVP_U_Point Pos; // local_78
+            IVP_U_Point Pos;
             IVP_Compact_Ledge_Solver::calc_pos_other_space(Point, PointCache, EdgeCache, &Pos);
             IVP_Compact_Edge* Edge = FirstEdge;
             for (int32_t J = 3; J != 0; --J)
             {
-                IVP_Unscaled_S_Result S; // local_ac
+                IVP_Unscaled_S_Result S;
                 IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(EdgeCache->compact_ledge, Edge, &Pos, &S);
                 if (((IVP_MinimizeFloatBits(S.Checks[1]) | IVP_MinimizeFloatBits(S.Checks[0])) & 0x80000000u) == 0)
                 {
@@ -1224,8 +1239,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
             IVP_Compact_Edge* L = F1;
             for (int32_t J = 3; J != 0; --J)
             {
-                const IVP_KK_Input KKInput(K, L, Cache0, Cache1); // local_68
-                IVP_Unscaled_KK_Result Result;                   // local_bc
+                const IVP_KK_Input KKInput(K, L, Cache0, Cache1);
+                IVP_Unscaled_KK_Result Result;
                 IVP_Compact_Ledge_Solver::calc_unscaled_KK_vals(&KKInput, &Result);
                 if (((IVP_MinimizeFloatBits(Result.checks_K[1]) | IVP_MinimizeFloatBits(Result.checks_K[0])) & 0x80000000u) == 0 &&
                     ((IVP_MinimizeFloatBits(Result.checks_L[0]) | IVP_MinimizeFloatBits(Result.checks_L[1])) & 0x80000000u) == 0)
@@ -1286,7 +1301,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_FF(IVP_Compact_Edge* F0, IV
 
 // ---------------------------------------------------------------------------
 // Loop guard -> ENDLESS_LOOP. Gap / normal
-// from the ball centre (cache object +0x4c) to P. Then P's vertex fan for
+// from the ball centre (its cached world position) to P. Then P's vertex fan for
 // the edge the ball centre projects onto most positively: with s1 > 0 on
 // it, s0 < 0 (or unordered) recurses BP on the neighbour, else BK; otherwise
 // settle on {P, point}, OK.
@@ -1300,13 +1315,13 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
             return IVP_MRC_ENDLESS_LOOP;
     }
 
-    IVP_U_Point WorldP; // local_10
+    IVP_U_Point WorldP;
     IVP_Compact_Ledge_Solver::give_world_coords_AT(P, CacheP, &WorldP);
     const IVP_U_Point* const BallCenter = &Ball->cache_object->WorldTransform.vv;
-    IVP_U_Point BallInP; // local_20
+    IVP_U_Point BallInP;
     CacheP->cache_object->transform_world_to_slot_space(BallCenter, &BallInP);
 
-    IVP_U_Point Normal; // local_30
+    IVP_U_Point Normal;
     Normal.k[1] = (float)((double)(BallCenter->k[1]) - WorldP.k[1]);
     Normal.k[2] = (float)((double)(BallCenter->k[2]) - WorldP.k[2]);
     Normal.k[0] = (float)((double)(BallCenter->k[0]) - WorldP.k[0]);
@@ -1329,22 +1344,23 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
     }
 
     const IVP_U_Float_Point* const V = CacheP->compact_poly_points + P->GetStartPointIndex();
-    const float Vx = (float)((double)(BallInP.k[0]) - V->X); // local_40
-    const float Vy = (float)((double)(BallInP.k[1]) - V->Y); // local_3c
+    const float Vx = (float)((double)(BallInP.k[0]) - V->X);
+    const float Vy = (float)((double)(BallInP.k[1]) - V->Y);
     const double VzExtended = (double)(BallInP.k[2]) - V->Z;
-    const float Vz = (float)(VzExtended); // local_38 (FST)
-    const float DotV = (float)((VzExtended * V->Z + (double)(Vx) * V->X) + (double)(Vy) * V->Y); // local_50
+    // Rounded to float for storage; DotV below keeps the double.
+    const float Vz = (float)(VzExtended);
+    const float DotV = (float)((VzExtended * V->Z + (double)(Vx) * V->X) + (double)(Vy) * V->Y);
 
     IVP_Compact_Edge* const StopEdge = P->GetPrevEdge();
     IVP_Compact_Edge* Neighbour = StopEdge->GetOppositeEdge()->GetPrevEdge();
-    float MaxValue = 0.0f;                // local_58
-    IVP_Compact_Edge* BestEdge = nullptr; // param_3 slot
+    float MaxValue = 0.0f;
+    IVP_Compact_Edge* BestEdge = nullptr;
     for (;;)
     {
         const IVP_U_Float_Point* const Q = CacheP->compact_poly_points + Neighbour->GetStartPointIndex();
         const double ProjectionExtended =
             (((double)(Vx) * Q->X + (double)(Vy) * Q->Y) + (double)(Vz) * Q->Z) - DotV;
-        const float Projection = (float)(ProjectionExtended); // local_4c
+        const float Projection = (float)(ProjectionExtended);
         if (ProjectionExtended > 0.0)
         {
             const double Wx = (double)(Q->X) - V->X;
@@ -1365,7 +1381,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
 
     if (BestEdge != nullptr)
     {
-        IVP_Unscaled_S_Result S; // local_48
+        IVP_Unscaled_S_Result S;
         IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(CacheP->compact_ledge, BestEdge, &BallInP, &S);
         if (S.Checks[1] > 0.0f)
         {
@@ -1387,9 +1403,9 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BP(IVP_Cache_Ball* Ball, IV
 // Retail: 0x06364ce0
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BK(IVP_Cache_Ball* Ball, IVP_Compact_Edge* K, IVP_Cache_Ledge_Point* CacheK)
 {
-    IVP_U_Point BallInK; // local_10
+    IVP_U_Point BallInK;
     CacheK->cache_object->transform_world_to_slot_space(&Ball->cache_object->WorldTransform.vv, &BallInK);
-    IVP_Unscaled_S_Result S; // local_18
+    IVP_Unscaled_S_Result S;
     IVP_Compact_Ledge_Solver::calc_unscaled_s_val_K_space(CacheK->compact_ledge, K, &BallInK, &S);
     if (!(S.Checks[0] >= 0.0f))
         return p_minimize_BP(Ball, K, CacheK);
@@ -1399,13 +1415,13 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BK(IVP_Cache_Ball* Ball, IV
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06364d90, thiscall, RET 0xc: the ball centre projects onto the inside of
-// edge K. As Leave_PK: inside either adjacent face -> BF (preferring the
-// opposite face when the ball is above it); below both faces by more than
-// 1e-10f (DAT_063a589c; unordered too) -> {K, status 5}, BacksidePosition,
-// BACKSIDE; otherwise gap / normal from e x (e x d), no degenerate branch,
-// and {K, edge}, OK.
+// The ball centre projects onto the inside of edge K. As Leave_PK: inside
+// either adjacent face -> BF (preferring the opposite face when the ball is
+// above it); below both faces by more than 1e-10f (unordered too) ->
+// {K, IVP_ST_BACKSIDE}, BacksidePosition, BACKSIDE; otherwise gap / normal
+// from e x (e x d), no degenerate branch, and {K, edge}, OK.
 // ---------------------------------------------------------------------------
+// Retail: 0x06364d90
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ball, IVP_Compact_Edge* K,
                                                               IVP_Cache_Ledge_Point* CacheK)
 {
@@ -1415,7 +1431,7 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ba
             return IVP_MRC_ENDLESS_LOOP;
     }
 
-    IVP_U_Point BallInK; // local_70
+    IVP_U_Point BallInK;
     CacheK->cache_object->transform_world_to_slot_space(&Ball->cache_object->WorldTransform.vv, &BallInK);
 
     const IVP_U_Float_Point* const PointsK = CacheK->compact_poly_points;
@@ -1425,38 +1441,38 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ba
     const IVP_U_Float_Point* const R = PointsK + K->GetPrevEdge()->GetStartPointIndex();
     const IVP_U_Float_Point* const S = PointsK + OppositeK->GetPrevEdge()->GetStartPointIndex();
 
-    IVP_U_Point EdgeVec; // local_98
+    IVP_U_Point EdgeVec;
     EdgeVec.k[1] = (float)((double)(K1->Y) - K0->Y);
     EdgeVec.k[2] = (float)((double)(K1->Z) - K0->Z);
     EdgeVec.k[0] = (float)((double)(K1->X) - K0->X);
-    IVP_U_Point Delta; // local_80
+    IVP_U_Point Delta;
     Delta.k[1] = (float)((double)(BallInK.k[1]) - K0->Y);
     Delta.k[2] = (float)((double)(BallInK.k[2]) - K0->Z);
     Delta.k[0] = (float)((double)(BallInK.k[0]) - K0->X);
-    IVP_U_Point ToThird; // local_30
+    IVP_U_Point ToThird;
     ToThird.k[1] = (float)((double)(R->Y) - K0->Y);
     ToThird.k[2] = (float)((double)(R->Z) - K0->Z);
     ToThird.k[0] = (float)((double)(R->X) - K0->X);
-    IVP_U_Point ToOpposite; // local_40
+    IVP_U_Point ToOpposite;
     ToOpposite.k[1] = (float)((double)(S->Y) - K0->Y);
     ToOpposite.k[2] = (float)((double)(S->Z) - K0->Z);
     ToOpposite.k[0] = (float)((double)(S->X) - K0->X);
 
-    IVP_U_Point NormalK; // local_60
+    IVP_U_Point NormalK;
     NormalK.calc_cross_product(&EdgeVec, &ToThird);
-    IVP_U_Point NormalOpposite; // local_50
+    IVP_U_Point NormalOpposite;
     NormalOpposite.calc_cross_product(&ToOpposite, &EdgeVec);
 
     const float HeightK = (float)(
         ((double)(Delta.k[2]) * NormalK.k[2] + (double)(Delta.k[1]) * NormalK.k[1]) +
-        (double)(Delta.k[0]) * NormalK.k[0]); // local_b4
+        (double)(Delta.k[0]) * NormalK.k[0]);
     const float HeightOpposite = (float)(
         ((double)(Delta.k[2]) * NormalOpposite.k[2] + (double)(Delta.k[1]) * NormalOpposite.k[1]) +
-        (double)(NormalOpposite.k[0]) * Delta.k[0]); // local_b0
+        (double)(NormalOpposite.k[0]) * Delta.k[0]);
 
-    IVP_Unscaled_QR_Result QRK; // local_10
+    IVP_Unscaled_QR_Result QRK;
     IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(CacheK->compact_ledge, K, &BallInK, &QRK);
-    IVP_Unscaled_QR_Result QROpposite; // local_20
+    IVP_Unscaled_QR_Result QROpposite;
     IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(CacheK->compact_ledge, OppositeK, &BallInK, &QROpposite);
 
     if (QRK.Checks[0] > 0.0f)
@@ -1478,21 +1494,21 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ba
         return IVP_MRC_BACKSIDE;
     }
 
-    IVP_U_Point Perpendicular; // local_a8
+    IVP_U_Point Perpendicular;
     Perpendicular.calc_cross_product(&EdgeVec, &Delta);
     const float InvQuadEdge = (float)(
         1.0 / (((double)(EdgeVec.k[2]) * EdgeVec.k[2] + (double)(EdgeVec.k[1]) * EdgeVec.k[1]) +
-               (double)(EdgeVec.k[0]) * EdgeVec.k[0])); // local_b4
+               (double)(EdgeVec.k[0]) * EdgeVec.k[0]));
     const float QuadDist = (float)(
         (((double)(Perpendicular.k[2]) * Perpendicular.k[2] + (double)(Perpendicular.k[1]) * Perpendicular.k[1]) +
          (double)(Perpendicular.k[0]) * Perpendicular.k[0]) *
-        InvQuadEdge); // local_84
-    const float InvDist = (float)(IVP_InvSqrtFloat(QuadDist)); // local_88
+        InvQuadEdge);
+    const float InvDist = (float)(IVP_InvSqrtFloat(QuadDist));
 
     IVP_Ledge_Mindist* const Mindist = mindist;
     Mindist->SeparationGap = (float)((double)(InvDist) * QuadDist - Mindist->CombinedRadius);
     Perpendicular.calc_cross_product(&EdgeVec, &Perpendicular);
-    CacheK->cache_object->rotate_slot_to_world_space(&Perpendicular, &Perpendicular); // 0634d9d0, in place
+    CacheK->cache_object->rotate_slot_to_world_space(&Perpendicular, &Perpendicular); // in place
     const double Scale = -((double)(InvDist) * InvQuadEdge);
     Mindist->SeparatingNormal.y = (float)(Perpendicular.k[1] * Scale);
     Mindist->SeparatingNormal.z = (float)(Perpendicular.k[2] * Scale);
@@ -1514,26 +1530,27 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_Leave_BK(IVP_Cache_Ball* Ba
 }
 
 // ---------------------------------------------------------------------------
-// FUN_06363430, thiscall, RET 0xc. Ball centre over F: normal = F's normized
-// Hesse vector in world space, {F, poly}; a negative (or unordered) height ->
-// {F, status 5}, BacksidePosition, BACKSIDE; else gap, OK. Outside F: BK on
-// the nearest of F's edges (FUN_0635bd10; unordered replaces).
+// Ball centre over F: normal = F's normized Hesse vector in world space,
+// {F, poly}; a negative (or unordered) height -> {F, IVP_ST_BACKSIDE},
+// BacksidePosition, BACKSIDE; else gap, OK. Outside F: BK on the nearest of
+// F's edges (calc_qlen_PK_K_space; unordered replaces).
 // ---------------------------------------------------------------------------
+// Retail: 0x06363430
 IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BF(IVP_Cache_Ball* Ball, IVP_Compact_Edge* F, IVP_Cache_Ledge_Point* CacheF)
 {
-    IVP_U_Point BallInF; // local_30
+    IVP_U_Point BallInF;
     CacheF->cache_object->transform_world_to_slot_space(&Ball->cache_object->WorldTransform.vv, &BallInF);
-    IVP_Unscaled_QR_Result QR; // local_20
+    IVP_Unscaled_QR_Result QR;
     IVP_Compact_Ledge_Solver::calc_unscaled_qr_vals_F_space(CacheF->compact_ledge, F, &BallInF, &QR);
 
     if (((IVP_MinimizeFloatBits(QR.Checks[1]) | IVP_MinimizeFloatBits(QR.Checks[2]) | IVP_MinimizeFloatBits(QR.Checks[0])) &
          0x80000000u) == 0)
     {
         const IVP_U_Float_Point* const V = CacheF->compact_poly_points + F->GetStartPointIndex();
-        IVP_U_Point Hesse; // local_40
+        IVP_U_Point Hesse;
         IVP_Compact_Ledge_Solver::calc_hesse_vec_object_not_normized(F, CacheF->compact_ledge, &Hesse);
         Hesse.normize();
-        IVP_U_Point HesseWorld; // local_10
+        IVP_U_Point HesseWorld;
         CacheF->cache_object->rotate_slot_to_world_space(&Hesse, &HesseWorld);
 
         IVP_Ledge_Mindist* const Mindist = mindist;
@@ -1569,8 +1586,8 @@ IVP_MRC_TYPE IVP_Mindist_Minimize_Solver::p_minimize_BF(IVP_Cache_Ball* Ball, IV
         return IVP_MRC_OK;
     }
 
-    float MinQuadDist = MinimizeSearchStart; // param_3 slot
-    IVP_Compact_Edge* BestEdge = nullptr;    // param_2 slot
+    float MinQuadDist = MinimizeSearchStart;
+    IVP_Compact_Edge* BestEdge = nullptr;
     IVP_Compact_Edge* Edge = F;
     for (int32_t I = 3; I != 0; --I)
     {

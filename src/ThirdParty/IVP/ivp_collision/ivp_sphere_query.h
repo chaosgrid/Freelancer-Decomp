@@ -1,20 +1,13 @@
-// The sphere-overlap query behind PhysicalSystem::FindSphereCollisions: collects the real objects
+// The sphere-overlap query behind CPhysicalSystem::FindSphereCollisions: collects the real objects
 // of an IVP environment whose volume overlaps a sphere.
 //
 // The query object lives on the caller's stack: an IVP_U_Vector with a 0x80-entry inline buffer
 // filled by collect_objects, which recurses over the object volume tree. Class and member names
 // are port-local.
 //
-// Retail: Common.dll (Ipion physics), sphere query (06350630..06350a57).
+// Retail: Common.dll (Ipion physics), sphere query.
 
 #pragma once
-
-// The sphere-overlap query PhysicalSystem::FindSphereCollisions (0628d450) runs against an
-// IVP environment: Common.dll 06350630-06350a57 (four functions). Class and member names are
-// port-local.
-//
-// 0628d450 builds the query object on its stack (local_230, 0x224 bytes): an IVP_U_Vector with
-// a 0x80-entry inline buffer right after the header, filled by collect_objects (06350740).
 
 #include <cstdint>
 
@@ -27,28 +20,28 @@ class IVP_Environment;
 class IVP_OV_Node;
 class IVP_OV_Tree_Manager;
 
-// The 6-dword record 0628d450 builds at local_248 and hands to collect_objects.
-// Retail size 0x18.
+// The sphere CPhysicalSystem::FindSphereCollisions builds and hands to collect_objects.
 struct FIVP_Sphere_Query_Record
 {
     Vector Center;
-    float Unwritten_0x0c;       // +0x0c: retail copies an uninitialised stack dword here;
-                                //        06350740 never reads it
+    // The original copies an uninitialised value here; collect_objects never reads it.
+    float Unwritten_0x0c;
     float Radius;
-    int32_t MaxLedgeTreeDepth;  // +0x14 (0628d450 passes 4)
+    int32_t MaxLedgeTreeDepth;  // FindSphereCollisions passes 4
 };
 
+// Collects the real objects whose volume overlaps a sphere.
 class IVP_Sphere_Object_Query
 {
 public:
-    IVP_U_Vector_Fixed<IVP_Real_Object, 0x80> Found; // +0x000: header + 0x80 inline slots
-    IVP_U_Point Center;                    // +0x208 (hesse +0x214 is never written)
+    IVP_U_Vector_Fixed<IVP_Real_Object, 0x80> Found; // header + 0x80 inline slots
+    IVP_U_Point Center;                    // hesse is never written
     float Radius;
     int32_t MaxLedgeTreeDepth;
     IVP_OV_Tree_Manager* TreeManager;
 
     void collect_objects(const FIVP_Sphere_Query_Record* Record, IVP_Environment* Environment);
 
-    // FUN_063507e0, thiscall RET 0xc, recursive over the OV tree.
+    // Recursive over the OV tree.
     void collect_objects_in_node(IVP_OV_Node* Node, const IVP_U_Point* HalfSize, const IVP_U_Point* QueryCenter);
 };

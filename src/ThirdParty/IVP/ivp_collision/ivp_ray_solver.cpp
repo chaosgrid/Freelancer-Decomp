@@ -1,10 +1,10 @@
 // IVP ray casting: IVP_Ray_Solver (against object volume tree nodes, balls and objects),
 // IVP_Ray_Solver_Os (against compact ledges and the ledge tree) and IVP_Ray_Solver_Min_Hash.
 //
-// Retail's x87 rounding points are kept (FPU-stack values are double, every float store is a
-// float), and every compare sends the unordered (NaN) case to retail's side.
+// The original's x87 rounding points are kept (FPU-stack values are double, every float store
+// is a float), and every compare sends the unordered (NaN) case to the original's side.
 //
-// Retail: Common.dll (Ipion physics), IVP_Ray_Solver (06349a60..0634a9a8).
+// Retail: Common.dll (Ipion physics), IVP_Ray_Solver.
 
 #include "ivp_ray_solver.h"
 
@@ -21,8 +21,9 @@
 // Helpers local to this file.
 namespace
 {
-    // FUN_0628bed0 (thiscall Out; A, B): Out = A x B with retail's term order
-    // x = Ay*Bz - Az*By, y = Az*Bx - Ax*Bz, z = Ax*By - Ay*Bx (products on the stack).
+    // Out = A x B with the original's term order
+    // x = Ay*Bz - Az*By, y = Az*Bx - Ax*Bz, z = Ax*By - Ay*Bx (products kept in double).
+    // Retail: 0x0628bed0
     void IVP_RayCrossProduct(const IVP_U_Point* A, const IVP_U_Point* B, IVP_U_Point* Out)
     {
         const double Ax = A->k[0], Ay = A->k[1], Az = A->k[2];
@@ -40,7 +41,8 @@ namespace
                (double)(V->k[2]) * V->k[2];
     }
 
-    // (n.z*p.z + n.y*p.y) + n.x*p.x -- the dot order every plane test in 06349fd0 uses.
+    // (n.z*p.z + n.y*p.y) + n.x*p.x -- the dot order every plane test in
+    // check_ray_against_compact_ledge_os uses.
     double IVP_RayDotZYX(const IVP_U_Point* N, double Px, double Py, double Pz)
     {
         return ((double)(N->k[2]) * Pz + (double)(N->k[1]) * Py) +
@@ -59,8 +61,7 @@ namespace
 // IVP_Ray_Solver
 // ============================================================================
 
-// Copies direction (+0x34), start (+0x04), length (+0x44) and flags (+0x48)
-// from the template, then centre = start + (length * 0.5) * dir and
+// Copies direction, start, length and flags from the template, then centre = start + (length * 0.5) * dir and
 // end = start + length * dir, each component float(h * d + s) with h extended.
 // Retail: 0x06349a60
 IVP_Ray_Solver::IVP_Ray_Solver(const IVP_Ray_Solver_Template* Template)
@@ -107,12 +108,12 @@ int IVP_Ray_Solver::check_ray_against_box_face(float PlaneDist, float Scale, con
     return 1;
 }
 
-// Cohen-Sutherland codes of start (+0x04) and end (+0x14) against [Min, Max]:
+// Cohen-Sutherland codes of start and end against [Min, Max]:
 // per axis bit 1/4/0x10 when p < Min (unordered also sets it), otherwise bit 2/8/0x20 when
 // p > Max. Either code 0 -> 1; common
 // bit -> 0; then one box face per bit set in the start code and clear in the end code, in
-// retail's order 0x10, 0x2, 0x20, 0x1, 0x4, 0x8. Every plane distance / scale is spilled
-// as a float before the call.
+// the original's order 0x10, 0x2, 0x20, 0x1, 0x4, 0x8. Every plane distance / scale is
+// rounded to float before the call.
 // Retail: 0x06349c30
 int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
 {
@@ -154,7 +155,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
     const IVP_U_Point& S = ray_start_point;
     const IVP_U_Point& E = ray_end_point;
 
-    // :06349d62 -- start below Min.z: face z = Min.z, x/y within [Min, (Max.x, Max.y, Min.z)].
+    // Start below Min.z: face z = Min.z, x/y within [Min, (Max.x, Max.y, Min.z)].
     if ((StartCode & IVP_RAY_OUT_BELOW_Z) != 0 && (EndCode & IVP_RAY_OUT_BELOW_Z) == 0)
     {
         const float PlaneDist = (float)((double)(Min[2]) - S.k[2]);
@@ -163,7 +164,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
         if (check_ray_against_box_face(PlaneDist, Scale, Min, Corner, 0, 1) != 0)
             return 1;
     }
-    // :06349dc7 -- start beyond Max.x: face x = Max.x, y/z within [(Max.x, Min.y, Min.z), Max].
+    // Start beyond Max.x: face x = Max.x, y/z within [(Max.x, Min.y, Min.z), Max].
     if ((StartCode & IVP_RAY_OUT_ABOVE_X) != 0 && (EndCode & IVP_RAY_OUT_ABOVE_X) == 0)
     {
         const float PlaneDist = (float)((double)(S.k[0]) - Max[0]);
@@ -172,7 +173,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
         if (check_ray_against_box_face(PlaneDist, Scale, Corner, Max, 1, 2) != 0)
             return 1;
     }
-    // :06349e2c -- start beyond Max.z: face z = Max.z, x/y within [(Min.x, Min.y, Max.z), Max].
+    // Start beyond Max.z: face z = Max.z, x/y within [(Min.x, Min.y, Max.z), Max].
     if ((StartCode & IVP_RAY_OUT_ABOVE_Z) != 0 && (EndCode & IVP_RAY_OUT_ABOVE_Z) == 0)
     {
         const float PlaneDist = (float)((double)(S.k[2]) - Max[2]);
@@ -181,7 +182,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
         if (check_ray_against_box_face(PlaneDist, Scale, Corner, Max, 0, 1) != 0)
             return 1;
     }
-    // :06349e90 -- start below Min.x: face x = Min.x, y/z within [Min, (Min.x, Max.y, Max.z)].
+    // Start below Min.x: face x = Min.x, y/z within [Min, (Min.x, Max.y, Max.z)].
     if ((StartCode & IVP_RAY_OUT_BELOW_X) != 0 && (EndCode & IVP_RAY_OUT_BELOW_X) == 0)
     {
         const float PlaneDist = (float)((double)(Min[0]) - S.k[0]);
@@ -190,7 +191,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
         if (check_ray_against_box_face(PlaneDist, Scale, Min, Corner, 1, 2) != 0)
             return 1;
     }
-    // :06349ef3 -- start below Min.y: face y = Min.y, x/z within [Min, (Max.x, Min.y, Max.z)].
+    // Start below Min.y: face y = Min.y, x/z within [Min, (Max.x, Min.y, Max.z)].
     if ((StartCode & IVP_RAY_OUT_BELOW_Y) != 0 && (EndCode & IVP_RAY_OUT_BELOW_Y) == 0)
     {
         const float PlaneDist = (float)((double)(Min[1]) - S.k[1]);
@@ -199,7 +200,7 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
         if (check_ray_against_box_face(PlaneDist, Scale, Min, Corner, 0, 2) != 0)
             return 1;
     }
-    // :06349f58 -- start beyond Max.y: face y = Max.y, x/z within [(Min.x, Max.y, Min.z), Max].
+    // Start beyond Max.y: face y = Max.y, x/z within [(Min.x, Max.y, Min.z), Max].
     if ((StartCode & IVP_RAY_OUT_ABOVE_Y) != 0 && (EndCode & IVP_RAY_OUT_ABOVE_Y) == 0)
     {
         const float PlaneDist = (float)((double)(S.k[1]) - Max[1]);
@@ -211,8 +212,8 @@ int IVP_Ray_Solver::check_ray_against_box(const float* Min, const float* Max)
     return 0;
 }
 
-// Ray against a sphere of radius Ball+0x94 around the cached world position
-// (cache slot +0x4c).
+// Ray against a sphere of radius extra_radius around the ball's cached world
+// position.
 // Retail: 0x0634a600
 void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
 {
@@ -272,9 +273,10 @@ void IVP_Ray_Solver::check_ray_against_ball(IVP_Real_Object* Ball)
     add_hit_object(Ball, nullptr, nullptr, Dist, &Normal);
 }
 
-// FUN_0634a7d0. Filter by ray_flags, then dispatch on IVP_Object::object_type. Retail skips the
-// filters for a null Object and then reads its object_type (0634a7d7 -> 0634a7fe), a fault; the
-// port returns for a null Object, as for a filtered one (no hit).
+// Filter by ray_flags, then dispatch on IVP_Object::object_type. Port-only: the original skips
+// the filters for a null Object and then reads its object_type, a fault; here a null Object
+// returns, as a filtered one does (no hit).
+// Retail: 0x0634a7d0
 void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
 {
     if (Object == nullptr)
@@ -290,7 +292,7 @@ void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
 
     switch (Object->object_type)
     {
-    case IVP_POLYGON: // polygon: surface manager slot 6 (CALL [ESI+0x18])
+    case IVP_POLYGON: // polygon: through the surface manager
         Object->surface_manager->insert_all_ledges_hitting_ray(this, Object);
         break;
     case IVP_BALL: // ball
@@ -301,10 +303,11 @@ void IVP_Ray_Solver::check_ray_against_object(IVP_Real_Object* Object)
     }
 }
 
-// FUN_0634a830. The node cell is decoded by FUN_0635d360 into an origin and one edge
-// length; box = [origin, origin + size] (floats). On a box hit every element of the cell is
+// The node cell is decoded by node_cell_bounds into an origin and one edge length;
+// box = [origin, origin + size] (floats). On a box hit every element of the cell is
 // tested (last to first) against the ray's bounding sphere and then the ray line, and the
 // children are walked last to first.
+// Retail: 0x0634a830
 void IVP_Ray_Solver::check_ray_against_ov_node(IVP_OV_Node* Node, IVP_OV_Tree_Manager* Manager)
 {
     float Min[3];
@@ -349,7 +352,7 @@ void IVP_Ray_Solver::check_ray_against_ov_node(IVP_OV_Node* Node, IVP_OV_Tree_Ma
         check_ray_against_ov_node(Node->Children.elems[Index], Manager);
 }
 
-// Environment+0x14 is the OV tree manager; +0x178 its current root cell.
+// Walks the OV tree from the tree manager's current root cell.
 // Retail: 0x0634a990
 void IVP_Ray_Solver::check_ray_against_all_objects_in_sim(const IVP_Environment* Environment)
 {
@@ -362,13 +365,14 @@ void IVP_Ray_Solver::check_ray_against_all_objects_in_sim(const IVP_Environment*
 // IVP_Ray_Solver_Os
 // ============================================================================
 
-// FUN_0634a500. Start goes through the object's cached world transform inverse
-// (FUN_0634d860), the direction through its rotation inverse (FUN_0634d970);
+// Start goes through the object's cached world transform inverse, the
+// direction through its rotation inverse;
 // end = start + L * dir, centre = start + (L * 0.5) * dir (float(h * d + s) each).
+// Retail: 0x0634a500
 IVP_Ray_Solver_Os::IVP_Ray_Solver_Os(IVP_Ray_Solver* RaySolver, IVP_Real_Object* Object)
 {
-    object = Object;         // +0x48
-    ray_solver = RaySolver;  // +0x44
+    object = Object;
+    ray_solver = RaySolver;
 
     IVP_NarrowPhaseCacheSlot* Cache = Object->get_cache_object_no_lock();
     Cache->transform_world_to_slot_space(&RaySolver->ray_start_point, &ray_start_point);
@@ -386,10 +390,10 @@ IVP_Ray_Solver_Os::IVP_Ray_Solver_Os(IVP_Ray_Solver* RaySolver, IVP_Real_Object*
     ray_center_point.k[2] = (float)(Half * ray_normized_direction.k[2] + ray_start_point.k[2]);
 }
 
-// FUN_06349fd0 (vtable 063a54b0 slot 0).
+// Retail: 0x06349fd0
 int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledge* Ledge)
 {
-    const int32_t NTriangles = Ledge->GetNTriangles(); // MOVSX [ESI+0xc]
+    const int32_t NTriangles = Ledge->GetNTriangles();
     IVP_U_Point Normal;
     IVP_U_Point HitPoint;
     IVP_Unscaled_QR_Result QR;
@@ -444,7 +448,7 @@ int IVP_Ray_Solver_Os::check_ray_against_compact_ledge_os(const IVP_Compact_Ledg
     if (NTriangles <= 0)
         return 0;
 
-    const IVP_Compact_Edge* Edge = Ledge->GetFirstEdge(); // ledge + 0x14
+    const IVP_Compact_Edge* Edge = Ledge->GetFirstEdge();
     double PlaneDist = 0.0;
     bool bFoundEntry = false;
     for (int32_t Index = 0; Index < NTriangles; ++Index)
@@ -563,7 +567,7 @@ void IVP_Ray_Solver_Os::check_ray_against_compact_surface(const IVP_Compact_Surf
 }
 
 // IVP_Ray_Solver_Min_Hash::add_hit_object. The slot is
-// hits[counter] (this+0x5c); a full table (counter >= 0x100, signed) drops the
+// hits[min_hash.counter]; a full table (counter >= 0x100, signed) drops the
 // hit. The counter is raised by min_hash.add, not here.
 // Retail: 0x06349b40
 void IVP_Ray_Solver_Min_Hash::add_hit_object(IVP_Real_Object* Object, const IVP_Compact_Ledge* Ledge,

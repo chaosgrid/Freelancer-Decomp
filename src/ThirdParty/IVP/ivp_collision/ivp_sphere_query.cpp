@@ -1,8 +1,7 @@
 // Implementation of IVP_Sphere_Object_Query (ivp_sphere_query.h): collects the objects whose
 // volume overlaps a sphere by walking the object volume tree.
 //
-// Retail: Common.dll (Ipion physics), the sphere query of PhysicalSystem::FindSphereCollisions
-// (06350630..06350a57).
+// Retail: Common.dll (Ipion physics), the sphere query of PhysicalSystem::FindSphereCollisions.
 
 #include "ivp_sphere_query.h"
 
@@ -21,9 +20,8 @@
 // Helpers local to this file.
 namespace
 {
-    // DAT_0658ab48: the hit flag the ledge-tree walk sets (0635072b) and collect_objects_in_node
-    // clears before the walk (06350977) and reads back after it (063509ac). Nothing else
-    // references it.
+    // The hit flag the ledge-tree walk sets and collect_objects_in_node clears before the walk
+    // and reads back after it. Nothing else references it.
     int32_t G_bLedgeTreeSphereHit = 0;
 
     const float G_Half = 0.5f;
@@ -79,7 +77,7 @@ namespace
 } // namespace
 
 // Copies the record, then walks the OV tree from the tree manager's
-// CurrentRoot (env+0x14 -> +0x178) with a cubic half-size of Radius.
+// CurrentRoot with a cubic half-size of Radius.
 // Retail: 0x06350740
 void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Record, IVP_Environment* Environment)
 {
@@ -91,12 +89,12 @@ void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Re
     TreeManager = Environment->ov_tree_manager;
     IVP_OV_Node* const Root = TreeManager->CurrentRoot;
 
-    IVP_U_Point HalfSize;     // local_10; its fourth dword is never written
+    IVP_U_Point HalfSize;     // its fourth component is never written
     HalfSize.k[0] = Radius;
     HalfSize.k[1] = Radius;
     HalfSize.k[2] = Radius;
 
-    IVP_U_Point QueryCenter;  // local_20; its fourth dword is never written
+    IVP_U_Point QueryCenter;  // its fourth component is never written
     QueryCenter.k[0] = Center.k[0];
     QueryCenter.k[1] = Center.k[1];
     QueryCenter.k[2] = Center.k[2];
@@ -104,25 +102,25 @@ void IVP_Sphere_Object_Query::collect_objects(const FIVP_Sphere_Query_Record* Re
     collect_objects_in_node(Root, &HalfSize, &QueryCenter);
 }
 
-// FUN_063507e0. Leaves when the cell (node_cell_bounds) misses the query box on any axis (or
-// unordered). For every element whose core's bounding sphere touches the query sphere, the
-// query centre goes into the object's cache-slot space (FUN_06353510 inlined, FUN_0634d860)
-// and: a polygon walks its ledge tree to MaxLedgeTreeDepth; a ball tests FUN_06350630 with
-// Local (SLOT space) against core->MWorldFCore.vv (WORLD space) -- mixed spaces, exactly as
-// retail passes them; other types add nothing. Then every child recurses. No pointer is
-// null-tested.
+// Leaves when the cell (node_cell_bounds) misses the query box on any axis (or unordered). For
+// every element whose core's bounding sphere touches the query sphere, the query centre goes
+// into the object's cache-slot space and: a polygon walks its ledge tree to MaxLedgeTreeDepth;
+// a ball tests IVP_SphereTouchesSphere with Local (SLOT space) against core->MWorldFCore.vv
+// (WORLD space) -- mixed spaces, as in the original; other types add nothing. Then every child
+// recurses. No pointer is null-tested.
+// Retail: 0x063507e0
 void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const IVP_U_Point* HalfSize,
                                                        const IVP_U_Point* QueryCenter)
 {
-    float Origin[3];   // local_10..local_8
-    float Extent;      // local_3c
+    float Origin[3];
+    float Extent;
     TreeManager->node_cell_bounds(Node, Origin, &Extent);
 
     const double Half = (double)(Extent) * G_Half;
-    const float HalfF = (float)(Half);                          // local_20/1c/18
-    const float NodeCenterX = (float)(Half + Origin[0]);        // local_30
-    const float NodeCenterY = (float)(Half + Origin[1]);        // local_2c
-    const float NodeCenterZ = (float)(Half + Origin[2]);        // local_28
+    const float HalfF = (float)(Half);
+    const float NodeCenterX = (float)(Half + Origin[0]);
+    const float NodeCenterY = (float)(Half + Origin[1]);
+    const float NodeCenterZ = (float)(Half + Origin[2]);
 
     if (!((double)(HalfF) + HalfSize->k[0] >= fabs((double)(NodeCenterX) - QueryCenter->k[0])))
     {
@@ -141,10 +139,10 @@ void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const I
     {
         IVP_Real_Object* const Object = Node->Elements.elems[i]->real_object;
         IVP_Core* const Core = Object->core;
-        const float ObjectRadius = Core->UpperLimitRadius;   // local_34
-        const float QueryRadius = Radius;                    // local_38
+        const float ObjectRadius = Core->UpperLimitRadius;
+        const float QueryRadius = Radius;
 
-        IVP_U_Point Delta;                                   // local_20..local_18
+        IVP_U_Point Delta;
         Delta.subtract(&Center, &Core->MWorldFCore.vv);
 
         const double R = (double)(QueryRadius) + ObjectRadius;
@@ -157,7 +155,7 @@ void IVP_Sphere_Object_Query::collect_objects_in_node(IVP_OV_Node* Node, const I
 
         IVP_NarrowPhaseCacheSlot* const Slot = Object->ResolveNarrowPhaseCacheSlot();
 
-        IVP_U_Point Local;                                   // local_30
+        IVP_U_Point Local;
         Slot->transform_world_to_slot_space(&Center, &Local);
 
         G_bLedgeTreeSphereHit = 0;
