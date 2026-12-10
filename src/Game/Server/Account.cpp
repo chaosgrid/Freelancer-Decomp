@@ -10,11 +10,11 @@
 #include "Common/INIReader.h"
 #include "Common/CmnMisc.h"
 #include "Server/StarSystem.h"
-#include "Space/SrvGameObject.h" // GameObject's +0x154..+0x160 slots (StarSystem::RemovePlayer/unload)
+#include "Space/SrvGameObject.h"
 #include "GF/BaseDB.h"
 #include "RPC/IClient.h"
-#include "RPC/IClientArgs.h" // ServerSetReputationInfo / PayloadServerActivateObject (AddPlayer MP walk)
-#include "DALib/MD5Hash.h"      // MD5HASH_API: Server exports its implicit members like retail
+#include "RPC/IClientArgs.h"
+#include "DALib/MD5Hash.h"      // MD5HASH_API: Server.dll exports the class's implicit members
 #include "ServerInternal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -37,7 +37,7 @@ class IClient;
 // CAccount class implementation
 // ===========================================================================
 
-// CAccount::CAccount -- retail .text:06d567d0, ordinal 4.
+// Retail: 0x06d567d0
 CAccount::CAccount()
     : Name()
     , DirectoryPath()
@@ -63,7 +63,7 @@ CAccount::CAccount(const CAccount& other)
 CAccount::~CAccount() {
 }
 
-// No whole-object `this != &Other` test: each member's own
+// No whole-object `this != &other` test: each member's own
 // assignment handles aliasing, then the scalars are copied unconditionally.
 // Retail: 0x06ce1740
 CAccount& CAccount::operator=(const CAccount& other) {
@@ -77,10 +77,10 @@ CAccount& CAccount::operator=(const CAccount& other) {
     return *this;
 }
 
-// CAccount::InitFromFolder -- retail .text:06d56940 (thiscall): the name from the XOR-coded
-// "name" file (constant key), then the "banned" / "admin" marker files; an absent marker
-// leaves the ctor value. Retail does not store the folder: +0x14 is written only at login
-// (FUN_06d48e80).
+// Reads the name from the XOR-coded "name" file (constant key), then the "banned" and
+// "admin" marker files; an absent marker leaves the constructor's value. The folder is not
+// stored: DirectoryPath is written only at login (PlayerData::LoginAccount).
+// Retail: 0x06d56940
 void CAccount::InitFromFolder(const char* folderPath) {
     char path[260];
     _makepath(path, nullptr, folderPath, "name", nullptr);
@@ -89,9 +89,9 @@ void CAccount::InitFromFolder(const char* folderPath) {
         unsigned short raw[0x400];
         wchar_t decoded[0x400 + 1];
         size_t const count = fread(raw, 2, 0x400, file);
-        // Deviation: retail's decoded buffer sits directly below the raw one, so a full
-        // 0x400-char read puts this terminator on raw[0]; the spare slot here avoids that
-        // overrun.
+        // In the original the decoded buffer sits directly below the raw one, so a full
+        // 0x400-character read puts this terminator on raw[0]; the spare slot here avoids
+        // that overrun.
         decoded[count] = L'\0';
         fclose(file);
         unsigned short const xorKey = AccountNameFileXorKey();
@@ -115,8 +115,9 @@ void CAccount::InitFromFolder(const char* folderPath) {
     }
 }
 
-// CAccount::ForceLogout -- retail .text:06d56dd0, ordinal 134: IClient slot 17 with no null
-// test on the interface; the stored id is not cleared.
+// Disconnects the logged-in client, with no null test on the client interface; the stored
+// id is not cleared.
+// Retail: 0x06d56dd0
 void CAccount::ForceLogout() {
     if (ClientID == 0) {
         return;
@@ -125,20 +126,22 @@ void CAccount::ForceLogout() {
     g_ClientInterface->DisconnectClient(ClientID);
 }
 
-// CAccount::AppendCharacterNames -- retail .text:06ce1050, ordinal 60: empty (ICF-folded).
+// Does nothing.
+// Retail: 0x06ce1050
 void CAccount::AppendCharacterNames(std::list<CaseInsensitiveWString>& names) {
     (void)names;
 }
 
-// CAccount::DeleteCharacterFromID -- retail .text:06d56bd0 (thiscall). The first list entry
-// whose "<hash>.fl" matches CharId (ci_char_traits compare) has its save file unlinked
-// and is erased.
+// The first list entry whose "<hash>.fl" matches charID (case-insensitive compare) has its
+// save file unlinked and is erased.
+// Retail: 0x06d56bd0
 void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
     std::list<CaseInsensitiveWString>::iterator it = Characters.begin();
     for (; it != Characters.end(); ++it) {
         char hash[260];
         char fileName[260];
-        // Retail's dir argument is FileName itself with its first byte zeroed, i.e. empty.
+        // The original's dir argument is the output buffer with its first byte zeroed, i.e.
+        // empty.
         Server_AccountDirName(hash, it->c_str());
         _makepath(fileName, nullptr, "", hash, "fl");
         _strlwr(hash);
@@ -153,8 +156,8 @@ void CAccount::DeleteCharacterFromID(CaseInsensitiveString& charID) {
         char accountPath[260];
         _makepath(accountPath, nullptr, Server_GetAccountsRoot(), dirName, nullptr);
         Server_AccountDirName(hash, it->c_str());
-        // Retail writes this into the same buffer it passes as dir; a second buffer gives
-        // the same string without relying on _makepath's overlap behaviour.
+        // The original writes this into the same buffer it passes as dir; a second buffer
+        // gives the same string without relying on _makepath's overlap behaviour.
         char filePath[260];
         _makepath(filePath, nullptr, accountPath, hash, "fl");
         _strlwr(hash);

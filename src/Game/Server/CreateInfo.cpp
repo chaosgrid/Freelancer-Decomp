@@ -2,7 +2,7 @@
 // create records), plus the math-engine helpers of StarSys.cpp (matrix and quaternion
 // conversion), and ServerLootDesc::Init, the loot record's constructor.
 //
-// The create-info constructors, destructor and clear() are inline in CreateInfo.h, which
+// The create-info constructors, destructor and Clear() are inline in CreateInfo.h, which
 // also documents the records.
 //
 // Retail: Server.dll.
@@ -12,7 +12,7 @@
 #include "Common/Archetype.h"
 #include "Common/Equip.h"
 #include "Common/Csys.h"
-#include "DACOM/DACOM.h"             // DACOM_Acquire, ICOManager, ComponentDesc (FUN_06d5ff70)
+#include "DACOM/DACOM.h"
 #include "Common/IObjInspectImpl.h"
 #include "Common/CmnMisc.h"
 #include "Common/Reputation.h"
@@ -21,11 +21,9 @@
 #include "Common/Projectile.h"
 #include "Common/Solar.h"
 
-// FUN_06d07690 keeps the quaternion dwords of the math engine's out-parameter in registers
-// (EBX / ESI).
-// Deviation from retail (docs/deviations.md): retail keeps one lazily filled engine pointer
-// per source file -- twelve in Server.dll, each filled by its own FUN_06d5ff70 call the first
-// time that file needs it -- and every user inlines the fetch. The port keeps one.
+// The module's math engine, created on first use. The original keeps one lazily filled
+// engine pointer per source file (twelve in Server.dll) and every user inlines the fetch;
+// here the module shares one.
 CI3DMathEngine* Server_MathEngine()
 {
     static CI3DMathEngine* engine = nullptr;
@@ -34,26 +32,24 @@ CI3DMathEngine* Server_MathEngine()
     return engine;
 }
 
-// The inlined lazy fetch plus MatrixToQuaternion (CI3DMathEngine +0x50). No null test on
-// the engine.
+// MatrixToQuaternion through the module's engine. No null test on the engine.
 void Server_MatrixToQuat(Quaternion& out, Matrix const& in)
 {
     Server_MathEngine()->MatrixToQuaternion(out, in);
 }
 
-// QuaternionToMatrix (+0x54) through the same engine, as inlined in CreateSolar /
+// QuaternionToMatrix through the same engine, as inlined in CreateSolar /
 // CreateShip. No null test on the engine.
-// Retail: 0x06d8da08
 void Server_QuatToMatrix(Matrix& out, Quaternion const& in)
 {
     Server_MathEngine()->QuaternionToMatrix(out, in);
 }
 
-// CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and clear() are INLINE
-// in CreateInfo.h: retail compiled them from a shared header into both Server.dll
+// CEqObjCreateInfo / CShipCreateInfo / CSolarCreateInfo's ctor, dtor and Clear() are INLINE
+// in CreateInfo.h: the original compiles them from a shared header into both Server.dll
 // and rpclocal.dll.
 
-// CShipCreateInfo fill (cdecl).
+// Fills a CShipCreateInfo from a ship.
 // Retail: 0x06d07690
 void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 {
@@ -64,7 +60,6 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     Archetype::CRootArchetype const* const arch = ship->GetArchetype();
     info->ArchetypeNickname = arch->GetID();
 
-    // Position and orientation read as FIELDS, not through get_position().
     info->Position = ship->GetPosition();
 
     Server_MatrixToQuat(info->Orientation, ship->GetOrientation());
@@ -80,7 +75,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
 
     ship->GetCollisionGroupDescription(info->CollisionGroups);
 
-    // Moved as a dword in retail; the field is a float (rpclocal's encoder quantizes it).
+    // A float; rpclocal's encoder quantizes it.
     info->Throttle = ship->GetThrottle();
 
     // The costume: four part ids, the count, then exactly `count` accessories.
@@ -90,7 +85,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     info->CostumeLeftHand = ship->GetSpaceCostume().PartIDs[2];
     info->CostumeRightHand = ship->GetSpaceCostume().PartIDs[3];
     info->CostumeAccessoryCount = ship->GetSpaceCostume().AccessoryCount;
-    // Unbounded, as retail: a count <= 0 copies nothing, and the bound is re-read each pass.
+    // Unbounded, as in the original: a count <= 0 copies nothing, and the bound is re-read each pass.
     for (int index = 0; index < info->CostumeAccessoryCount; ++index)
         info->CostumeAccessory[index] = ship->GetSpaceCostume().AccessoryIDs[index];
 
@@ -112,11 +107,10 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
         info->ReputationRank = rank;
     }
 
-    // Not a misread: retail builds a COMPLETE DamageList on the STACK, one entry per
-    // equipment item (CEquipTraverser(0x100), a different overload and mask from the
-    // damage-list slot's), and destroys it unread. The record's own DamageList (+0x8c)
-    // stays empty (the list is a stack local). Reproduced because
-    // CEquip::GetHitPoints is virtual and an override could have a side effect.
+    // As in the original: a complete DamageList is built on the stack, one entry per item
+    // the EQUIP_TYPE_SHIELD traverser yields, and destroyed unread. The record's own Damage
+    // stays empty. Kept because CEquip::GetHitPoints is virtual and an override could have
+    // a side effect.
     {
         DamageList discarded;
         EquipTraverser walk(EQUIP_TYPE_SHIELD);
@@ -124,15 +118,13 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
             CEquip* const equip = ship->GetEquipManager().Traverse(walk);
             if (equip == nullptr)
                 break;
-            // Retail passes the id as a word with stale high bits; the callee reads only
-            // the low word.
             discarded.AddDamageEntry(equip->GetID(), equip->GetHitPoints(),
                                        DamageEntry::SubObjFate::NONE);
         }
     }
 }
 
-// CSolarCreateInfo fill (cdecl); only caller StarSystem::AddPlayer's
+// Fills a CSolarCreateInfo from a solar; only caller StarSystem::AddPlayer's
 // multiplayer solar walk. The ship fill minus everything ship-specific, plus two solar
 // bytes. Nothing is null-tested; the caller passes only solars.
 // Retail: 0x06d07950
@@ -184,8 +176,8 @@ void __cdecl CSolarCreateInfoFill(CSolarCreateInfo* info, CSolar* solar)
     }
 }
 
-// The 0x48-byte LootDesc (cdecl). No null test on Desc, Loot, ContentsArch
-// or the archetype.
+// Fills a ServerLootDesc from a loot object. No null test on desc, loot, the
+// contents archetype or the container archetype.
 // Retail: 0x06d07b90
 void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
 {
@@ -203,7 +195,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     // Kept as a FLOAT here, unlike CShipCreateInfo::HitPts, which ftol's it.
     desc->HitPts = loot->GetHitPts();
 
-    // The name travels only as an OVERRIDE of the contents' own ids_name; otherwise the
+    // The name travels only as an OVERRIDE of the contents' own IDsName; otherwise the
     // field keeps what the caller left (zeroed).
     unsigned int const name = loot->GetName();
     if (name != (unsigned int)contents->IDsName)
@@ -215,8 +207,7 @@ void __cdecl ServerLootDescFill(ServerLootDesc* desc, CLoot* loot)
     desc->Temporary = (unsigned char)(loot->IsLootTemporary() ? 1 : 0);
 }
 
-// The shared CREATECOUNTER / CREATEMINE builder (cdecl). Its parameters sit
-// in the opposite registers from the loot builder's. No null tests.
+// The shared CREATECOUNTER / CREATEMINE builder. No null tests.
 // Retail: 0x06d07c80
 void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
                                              CProjectile* projectile)
@@ -235,7 +226,7 @@ void __cdecl ServerCreateProjectileInfoFill(ServerCreateProjectileInfo* info,
     info->Velocity = projectile->GetVelocity();
 }
 
-// CREATEGUIDED (cdecl). No null test on Info, Guided or the archetype.
+// The CREATEGUIDED builder. No null test on info, guided or the archetype.
 // Retail: 0x06d07d40
 void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* guided)
 {
@@ -247,9 +238,9 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     Server_MatrixToQuat(info->Orientation, guided->GetOrientation());
     info->OwnerID = guided->GetOwner();
 
-    // get_target() inlined. Retail re-loads the watcher for the call and has an arm that
-    // dereferences null, reachable only if the field changed between the loads, which it
-    // cannot; the port evaluates get_target() once.
+    // The original re-reads the target watcher for the call and has an arm that
+    // dereferences null, reachable only if the field changed between the reads, which it
+    // cannot; here GetTarget() runs once.
     IObjRW* const target = static_cast<IObjRW*>(guided->GetTarget());
     info->TargetID = (target != nullptr) ? target->GetID() : 0;
 
@@ -257,7 +248,7 @@ void __cdecl ServerCreateGuidedInfoFill(ServerCreateGuidedInfo* info, CGuided* g
     info->SubObjID = SUBOBJ_ID_NONE;
 }
 
-// ServerLootDesc's constructor. Position, orientation, velocity and +0x47
+// ServerLootDesc's constructor. Position, orientation, velocity and Pad47
 // are left alone.
 // Retail: 0x06d08e80
 void ServerLootDesc::Init()

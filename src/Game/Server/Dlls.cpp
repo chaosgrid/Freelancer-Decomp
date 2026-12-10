@@ -1,6 +1,6 @@
 // Loading of the DLLs the server hosts: the client interface DLL (GetClientInterface and
 // GetChatClientInterface), and the controller DLLs (Content.dll) with the controller list, the
-// heartbeat walk and message dispatch behind pub::Controller and pub::DLL_LoadLibrary.
+// heartbeat walk and message dispatch behind pub::Controller and pub::DLLLoadLibrary.
 //
 // Retail: Server.dll, Server\dlls.cpp.
 
@@ -21,8 +21,8 @@
 #include <cmath>
 #include <cstring>
 #include <list>
-#include <cstdlib>     // rand, wcstombs
-#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include <cstdlib>
+#include "Server/IServerImpl.h"
 #include "Common/INIReader.h"
 #include "Server/Controller.h"
 #include "Content/Content.h"   // IDLL, CreateInstance / DestroyInstance (controller DLL entry points)
@@ -35,24 +35,19 @@ namespace
 
     IChatClient* g_LoadedChatClientInterface = nullptr;
 
-    // Retail keeps TWO pairs of client-interface pointers:
-    //   .data:06d8f618  HMODULE of the client DLL (FUN_06d43340 / FUN_06d43390)
-    //   .data:06d8f620  IClient*     as loaded
-    //   .data:06d8f624  IChatClient* as loaded
-    //   .data:06d8fb14  IClient*     live, used by every caller; zeroed by Shutdown
-    //   .data:06d8fb18  IChatClient* live, used by every caller; never zeroed
-    // Startup copies the loaded pair into the live pair through FUN_06d433d0 /
-    // FUN_06d433c0; FreeClientDll clears only the loaded pair.
+    // There are TWO pairs of client-interface pointers: the pair as loaded from the
+    // client DLL (here), and the live pair every caller uses. Startup copies the loaded
+    // pair into the live pair; Server_FreeClientDll clears only the loaded pair. Shutdown
+    // zeroes the live IClient and never the live IChatClient.
     HMODULE g_ClientDll = nullptr;
 } // namespace
 
-    // Retail IServerImpl is twelve bytes and holds no player storage: IServer vptr at +0,
-    // IChatServer vptr at +4, one dword (Field_0x8, IServerImpl.h) at +8 (ctor
-    // .text:06cef560; copy ctor 06cef580 and operator= 06cef5b0 copy that dword; `Server`,
-    // ordinal 524, .data:06d8facc). The player table is the exported global `Players`.
+    // IServerImpl holds no player storage: besides its two interfaces it has one dword
+    // (Field_0x8, IServerImpl.h), which the copy constructor and operator= copy. The player
+    // table is the exported global g_Players.
 
-// Retail keeps the module even when LoadLibraryA fails, and on success calls
-// BOTH GetProcAddress results with no null test. Startup ignores the return value.
+// The module handle is stored even when LoadLibraryA fails, and on success BOTH
+// GetProcAddress results are called with no null test. Startup ignores the return value.
 // Retail: 0x06d43340
 IClient* Server_LoadClientDll(const char* modulePath) {
     g_ClientDll = LoadLibraryA(modulePath);
@@ -67,9 +62,9 @@ IClient* Server_LoadClientDll(const char* modulePath) {
     return g_LoadedClientInterface;
 }
 
-// Only the LOADED pair is cleared; Shutdown zeroes the live IClient, the
-// live IChatClient is never zeroed in retail. Shutdown pushes an argument the body never
-// reads, so the port takes none.
+// Only the LOADED pair is cleared; Shutdown zeroes the live IClient, and the
+// live IChatClient is never zeroed. In the original Shutdown pushes an argument the body
+// never reads; here the function takes none.
 // Retail: 0x06d43390
 void Server_FreeClientDll() {
     if (!g_ClientDll)
@@ -92,9 +87,8 @@ IClient* Server_GetLoadedClientInterface() {
     return g_LoadedClientInterface;
 }
 
-// .data:06d8f650 / 06d8f654 -- a TString<0x104> {length, chars}: the `path` value of the
-// [Initial SP/MP DLLs] section, seeded empty by the static initializer 0x06d43410.
-// pub::DLL_LoadLibrary (below) reads it as the directory for every relative
+// A length and up to 0x104 chars: the `path` value of the [Initial SP/MP DLLs] section,
+// empty until it is read. pub::DLLLoadLibrary (below) reads it as the directory for every relative
 // controller DLL name, so it keeps its value for the rest of the session.
 unsigned int g_DllPathLength = 0;
 
@@ -102,16 +96,16 @@ char g_DllPath[0x104] = {0};
 
 // Controller / timer / physics infrastructure.
 
-// Controller node, 0x20 bytes.
+// One loaded controller instance, linked into the active or the deferred-create list.
 struct ControllerNode {
     ControllerNode* Prev;
     ControllerNode* Next;
-    IDLL* InterfacePtr;           // +0x08  CreateInstance result (Content.dll's IDLL)
+    IDLL* InterfacePtr;           // CreateInstance result (Content.dll's IDLL)
     HMODULE ModuleHandle;
-    float HeartbeatPeriod;        // +0x10  seconds between Heartbeat messages; < 0 = none
-    float HeartbeatAccum;         // +0x14  time accumulated towards the next one
-    unsigned int Flid;            // +0x18  unique controller ID
-    unsigned int Priority;        // +0x1C  sort order
+    float HeartbeatPeriod;        // seconds between Heartbeat messages; < 0 = none
+    float HeartbeatAccum;         // time accumulated towards the next one
+    unsigned int Flid;            // unique controller ID
+    unsigned int Priority;        // sort order
 };
 
 // Helpers local to this file.
@@ -121,9 +115,10 @@ namespace
 
     ControllerNode g_DeferredListSentinel = { &g_DeferredListSentinel, &g_DeferredListSentinel, nullptr, nullptr, 0, 0, 0, 0 };
 
-    // FUN_06d43600: the ACTIVE list (DAT_06d8f644), then the DEFERRED-create list
-    // (DAT_06d8f638), so a controller created during a broadcast is already addressable.
-    // Retail returns &node+8 (the record); the port returns the node.
+    // Searches the ACTIVE list, then the DEFERRED-create list, so a controller created
+    // during a broadcast is already addressable. The original returns the record inside
+    // the node; here the node itself.
+    // Retail: 0x06d43600
     ControllerNode* Server_ControllerFind(unsigned int flid) {
         ControllerNode* node = g_ControllerListSentinel.Next;
         while (node != &g_ControllerListSentinel) {
@@ -150,7 +145,7 @@ namespace
     }
 
     // Deferred-create drain, shared by the heartbeat walk and by the broadcast arm of
-    // Server_ControllerDispatch (retail inlines it in both places).
+    // Server_ControllerDispatch (the original inlines it in both places).
     void Server_ControllerDrainDeferred() {
         ControllerNode* cur = g_DeferredListSentinel.Next;
         while (cur != &g_DeferredListSentinel) {
@@ -171,23 +166,14 @@ namespace
         }
     }
 
-    // Retail DAT_06d8f628/62c/630: a std::list of POINTERS to active-list nodes (0xc-byte
-    // list nodes, ctor 0x06d43560 / dtor 0x06d435a0). pub::Controller::Destroy only queues
-    // here; the heartbeat walk (FUN_06d43680) does the real teardown next tick.
+    // POINTERS to active-list nodes. pub::Controller::Destroy only queues here; the
+    // heartbeat walk (Server_TimerTick) does the real teardown next tick.
     std::list<ControllerNode*> g_DestroyPending;
 
     unsigned int g_ReentrancyGuard = 0;
 } // namespace
 
 typedef decltype(&DestroyInstance) ControllerDestroyInstanceFn;
-
-// pub::Controller::_SendMessage's dispatch core -- retail 0x06d44080. FUN_06d43650
-// (Server_SendMessage) only forwards with Flid 0. A zero (masked) Flid broadcasts to every
-// controller under the re-entrancy guard (DAT_06d8f764), draining the deferred-create
-// queue when it drops back to zero; otherwise the target is looked up (-2 when missing).
-// The interface is Content.dll's IDLL (Content.h); slot 0, IDLL::HandleMessage, is the
-// only entry point Server.dll calls on it. Teardown goes through DestroyInstance, never
-// slot 1 (the destructor).
 
 // Helpers local to this file.
 namespace
@@ -198,7 +184,7 @@ namespace
 // The controller heartbeat walk, called every ElapseTime and once by
 // the cleanup. First the queued Destroys are torn down (GetModuleFileNameA's result
 // unused), then, under the re-entrancy guard, every node with a period >= 0 accumulates dt
-// and gets 0x20 Heartbeat with the whole periods elapsed.
+// and gets a HEARTBEAT message with the whole periods elapsed.
 // Retail: 0x06d43680
 void Server_TimerTick(float dt) {
     for (std::list<ControllerNode*>::iterator it = g_DestroyPending.begin();
@@ -238,14 +224,15 @@ void Server_TimerTick(float dt) {
         Server_ControllerDrainDeferred();
 }
 
-// FUN_06d43820 -- is this Flid a live or pending controller. Sole caller:
-// pub::SpaceObj::Create, passing &ShipInfo, whose first dword is therefore the Flid.
+// Whether this flid is a live or pending controller. Sole caller: pub::SpaceObj::Create,
+// which passes its ship info, whose first member is the flid.
+// Retail: 0x06d43820
 extern "C" bool __cdecl Server_ControllerExists(const unsigned int& flid) {
     return Server_ControllerFind(flid) != nullptr;
 }
 
 // Controller DLL entry points CreateInstance(Flid, Name, Parms) and
-// DestroyInstance(Interface), both cdecl. Retail resolves them with GetProcAddress; the
+// DestroyInstance(Interface). They are resolved with GetProcAddress; the
 // only controller DLL ever named is Content.dll, so the pointer types come from Content.h.
 typedef decltype(&CreateInstance) ControllerCreateInstanceFn;
 
@@ -261,11 +248,12 @@ namespace
     }
 } // namespace
 
-// pub::Controller::Create -- retail 0x06d43ce0 (ordinal 85), cdecl. A failed
-// DLL_LoadLibrary FDUMPs and carries on. During a broadcast the record goes to the
-// DEFERRED list, else into the ACTIVE list before the first node with priority >= this one
-// (signed). GetModuleFileNameA's result is unused. Neither GetProcAddress result is tested
-// before the call; a null instance is destroyed, unloaded and unlinked, returning 0.
+// The body of pub::Controller::Create. A failed DLLLoadLibrary FDUMPs and carries on.
+// During a broadcast the record goes to the DEFERRED list, else into the ACTIVE list before
+// the first node with priority >= this one (signed). GetModuleFileNameA's result is unused.
+// Neither GetProcAddress result is tested before the call; a null instance is destroyed,
+// unloaded and unlinked, returning 0.
+// Retail: 0x06d43ce0
 unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceName,
                                              void* parms, unsigned int priority) {
     unsigned int flid = FLIDMaker::GetInstance()->AllocateObjectID();
@@ -319,18 +307,19 @@ unsigned int Server_ControllerCreate(const char* dllPath, const char* instanceNa
     return 0;
 }
 
-// FUN_06d43840 (cdecl). Startup passes the INI path. The priority word is looked up in
-// the 5-row table at .data:06d8d080 (char[16] name, int value). No match leaves the
-// priority holding whatever it held before: the previous row's priority, or
-// uninitialised stack for the first row; the port starts it at 0 (HIGHEST).
+// Startup passes the INI path. The priority word is looked up in the 5-row name/value
+// table. No match leaves the priority holding whatever it held before: the previous row's
+// priority, or for the first row an uninitialised local in the original; here it starts
+// at 0 (HIGHEST).
+// Retail: 0x06d43840
 void Server_LoadInitialDlls(const char* iniPath) {
     struct PriorityRow { const char* Name; unsigned int Value; };
     static const PriorityRow priorityTable[5] = {
         { "HIGHEST", 0 }, { "ABOVE_NORMAL", 1 }, { "NORMAL", 2 },
         { "BELOW_NORMAL", 3 }, { "LOWEST", 4 },
     };
-    // FUN_06d03cf0: copy min(strlen, Size-1) chars, terminate, return the length. Its
-    // null arm is inlined by every caller here.
+    // Copies min(strlen, size-1) chars, terminates, returns the length. Every caller here
+    // tests for a null source itself.
     struct Bounded {
         static unsigned int Copy(char* dst, unsigned int size, const char* src) {
             unsigned int len = (unsigned int)strlen(src);
@@ -385,7 +374,14 @@ void Server_LoadInitialDlls(const char* iniPath) {
     } while (reader.ReadHeader());
 }
 
-// Neither arm tests the record's interface pointer before calling it.
+// The dispatch core behind pub::Controller::_SendMessage. The original's internal "send
+// message N" helper forwards here with flid 0; in this code its callers call this directly.
+// A zero (masked) flid broadcasts to every controller under the re-entrancy guard, draining
+// the deferred-create queue when it drops back to zero; otherwise the target is looked up
+// (-2 when missing). Neither arm tests the record's interface pointer before calling it.
+// IDLL::HandleMessage is the only entry point Server.dll calls on Content.dll's IDLL;
+// teardown goes through DestroyInstance, never the destructor.
+// Retail: 0x06d44080
 extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Controller::Message msgID,
                                                  const void* msgData) {
     RefreshLoadingProgress();
@@ -407,10 +403,11 @@ extern "C" int __cdecl Server_ControllerDispatch(unsigned int flid, pub::Control
     return 0;
 }
 
-// pub::Controller::Destroy -- retail 0x06d43f70 (ordinal 103), cdecl. Queues every ACTIVE
-// node with that Flid and broadcasts 0x0c. Nothing is unlinked or unloaded here -- that
-// happens at the top of the next heartbeat walk (FUN_06d43680), so a broadcast in progress
-// never sees a freed node. The deferred-create list is not searched.
+// The body of pub::Controller::Destroy. Queues every ACTIVE node with that flid and
+// broadcasts CONTROLLER_DESTROYED. Nothing is unlinked or unloaded here -- that happens at
+// the top of the next heartbeat walk (Server_TimerTick), so a broadcast in progress never
+// sees a freed node. The deferred-create list is not searched.
+// Retail: 0x06d43f70
 void Server_ControllerDestroy(unsigned int flid) {
     for (std::list<ControllerNode*>::iterator it = g_DestroyPending.begin();
          it != g_DestroyPending.end(); ++it) {
@@ -427,12 +424,13 @@ void Server_ControllerDestroy(unsigned int flid) {
     }
 }
 
-// FUN_06d43c00, called by Shutdown: sort the active list by Flid (FUN_06d441c0, unsigned,
-// stable), Destroy every controller from the LAST node back, then one heartbeat walk with
-// 0.0 tears down everything Destroy just queued. The deferred-create list is left alone.
+// Called by Shutdown: sorts the active list by flid (unsigned, stable), destroys every
+// controller from the LAST node back, then one heartbeat walk with 0.0 tears down
+// everything Destroy just queued. The deferred-create list is left alone.
+// Retail: 0x06d43c00
 void Server_ControllerCleanup() {
-    // FUN_06d441c0: stable ascending sort by Flid. A stable insertion into a fresh
-    // chain gives the same order as the retail merge sort.
+    // Stable ascending sort by flid. A stable insertion into a fresh chain gives the
+    // same order as the original's merge sort.
     if (g_ControllerListSentinel.Next != &g_ControllerListSentinel) {
         ControllerNode* pending = g_ControllerListSentinel.Next;
         g_ControllerListSentinel.Prev->Next = nullptr;
@@ -460,8 +458,8 @@ void Server_ControllerCleanup() {
 
 namespace pub {
 
-// pub::DLL_LoadLibrary -- retail 0x06d43c40 (ordinal 93). A relative path is resolved
-// against the [Initial * DLLs] `path` (g_DllPath, DAT_06d8f654).
+// A relative path is resolved against the [Initial * DLLs] `path` (g_DllPath).
+// Retail: 0x06d43c40
 SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath) {
     char fullPath[0x104];
     if (dllPath[0] == '\\' || dllPath[1] == ':') {
@@ -497,10 +495,11 @@ SERVER_API void __cdecl Destroy(unsigned int flid) {
 } // namespace Controller
 } // namespace pub
 
-// pub::Controller::SetHeartbeatInterval's body -- retail 0x06d44030: node+0x10 = Interval
-// (the period, also the gate: the heartbeat walk FUN_06d43680 runs it when >= 0.0), node+0x14
-// = rand() / 32768 * Interval, so freshly configured controllers do not all fire on the
+// The body of pub::Controller::SetHeartbeatInterval: HeartbeatPeriod = interval (also the
+// gate: the heartbeat walk runs the node when it is >= 0.0), HeartbeatAccum =
+// rand() / 32768 * interval, so freshly configured controllers do not all fire on the
 // same frame; -2 when not found.
+// Retail: 0x06d44030
 extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float interval) {
     ControllerNode* node = Server_ControllerFind(flid);
     if (node == nullptr) return -2;
@@ -512,15 +511,13 @@ extern "C" int __cdecl Server_ControllerSetHeartbeat(unsigned int flid, float in
 namespace pub {
 namespace Controller {
 
-// pub::Controller::SetHeartbeatInterval -- retail 0x06d44030. Sets the controller node's
-// interval (+0x10) and a random phase (+0x14) = rand() * 2^-15 * Interval; -2 when the
-// node is not found. No controller message is sent.
+// Sets the controller node's interval and a random phase rand() * 2^-15 * interval; -2
+// when the node is not found. No controller message is sent.
 SERVER_API int __cdecl SetHeartbeatInterval(const unsigned int& flid, float interval) {
     return Server_ControllerSetHeartbeat(flid, interval);
 }
 
-// pub::Controller::_SendMessage -- retail 0x06d44080. Flid 0 is the broadcast arm, the one
-// FUN_06d43650 (every bare "send message N" in Server.dll) uses.
+// Flid 0 is the broadcast arm, the one every bare "send message N" in Server.dll uses.
 SERVER_API int __cdecl _SendMessage(const unsigned int& flid, Message msgID, const void* msgData) {
     return Server_ControllerDispatch(flid, msgID, msgData);
 }

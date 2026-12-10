@@ -4,7 +4,7 @@
 //
 // Reached from exactly one place: IServerImpl::SubmitChat (the IChatServer slot), defined at the
 // bottom of this file, which forwards to Server_SubmitChat. Every FDUMP notice carries the
-// retail source file name as its __FILE__.
+// original source file name as its __FILE__.
 //
 // Retail: Server.dll, Server\FLChatServer.cpp.
 
@@ -23,7 +23,7 @@
 #include <set>
 #include <string>
 #include <vector>
-#include "Server/IServerImpl.h"   // IServerImpl, Server
+#include "Server/IServerImpl.h"
 #include "Space/SrvGameObject.h"
 #include "Server/GroupChat.h"
 #include "GF/BaseDB.h"
@@ -31,38 +31,32 @@
 #include <cstdarg>
 #include <cstdlib>
 
-// What SubmitChat does, in retail order:
-//   1. builds the slash-command table once (flag DAT_06d8f610);
-//   2. group-control messages (Target == 0x00010004) go straight to the
+// What SubmitChat does, in the original's order:
+//   1. builds the slash-command table once;
+//   2. group-control messages (target == GROUP_CHAT_SOURCE_ID) go straight to the
 //      invite / leave / join verbs and nothing else happens;
 //   3. decodes the BinaryRDL text; a leading '/' is matched against the command
 //      table, and a matched command either swallows the message or rewrites the
 //      target/payload and lets it continue;
 //   4. prefixes "<sender name>: " as rich text, appends the original payload (or
 //      a red "<message too big>"), re-encodes;
-//   5. routes on the target CHAT_ID: private, universe, system, local, group.
-// FUN_06d19180: a CHAT_ID from a player/session id, bytes 2 and 3 zero (CHAT_ID{word}).
-// FUN_06d19ef0 is the same with word 0.
+//   5. routes on the target ChatID: private, universe, system, local, group.
+//
+// A ChatID value from a player/session id: the low word, bytes 2 and 3 zero.
+// Retail: 0x06d19180
 unsigned int MakeChatID(unsigned int id) { return id & 0xffff; }
 
-// The exported hook slots g_pPrivateChatHook / g_pSystemChatHook /
-// g_pUniverseChatHook are declared in Pub.h and defined further down this
+// The exported hook slots g_PrivateChatHook / g_SystemChatHook /
+// g_UniverseChatHook are declared in Pub.h and defined further down this
 // file.
 
 // Constants local to this file.
 namespace
 {
     // ---------------------------------------------------------------------------
-    // Chat ids. Each is a CHAT_ID global set by its own CRT initializer, which
-    // writes the word and byte 2 and leaves byte 3 at its .data zero:
-    //   LAB_06d18930  DAT_06d8f5f0  word 0, byte2 0   console / "nobody"
-    //   LAB_06d18940  DAT_06d8f5ec  word 0, byte2 1   universe
-    //   LAB_06d18960  DAT_06d8f5e8  word 1, byte2 1   system
-    //   LAB_06d18980  DAT_06d8f5e4  word 2, byte2 1   local
-    //   LAB_06d189a0  DAT_06d8f5e0  word 3, byte2 1   group
-    //   LAB_06d189c0  DAT_06d8f5dc  word 4, byte2 1   group control
-    // Byte 2 is the "channel" flag: a CHAT_ID whose byte 2 is zero names a player.
-    // Every comparison in SubmitChat is a full-dword CMP against these.
+    // Chat ids: a word and byte 2; byte 3 is zero. Byte 2 is the "channel" flag: a
+    // ChatID whose byte 2 is zero names a player. CHAT_ID_CONSOLE is the console, or
+    // "nobody". Every comparison in SubmitChat compares the full dword against these.
     // ---------------------------------------------------------------------------
     const unsigned int CHAT_ID_CONSOLE  = 0x00000000;
     const unsigned int CHAT_ID_UNIVERSE = 0x00010000;
@@ -98,14 +92,13 @@ namespace
     // ---------------------------------------------------------------------------
     // Buffers and codec objects.
     // ---------------------------------------------------------------------------
-    wchar_t g_ChatText[0x400];        // .data:06d8e9b0, decoded text (0x400 wchar)
-    char g_ChatSendBuffer[0x400];     // .data:06d8e5a8, the encoded outgoing message
-    char g_ChatCommandBuffer[0x400];  // .data:06d8f1b8, echo / channel re-encodes
+    wchar_t g_ChatText[0x400];        // decoded text (0x400 wchar)
+    char g_ChatSendBuffer[0x400];     // the encoded outgoing message
+    char g_ChatCommandBuffer[0x400];  // echo / channel re-encodes
 
-    // Retail keeps the reader (.data:06d8f1b0) and the first writer (.data:06d8e9a8) as
-    // function-local statics of SubmitChat (guard DAT_06d8f1b4); the second writer
-    // (.data:06d8f5b8, CRT initializer LAB_06d18e90) is used only by the command handlers.
-    // All three are plain file-scope objects here; their constructors only store the vptr.
+    // The original keeps the reader and the first writer as function-local statics of
+    // SubmitChat; the second writer is used only by the command handlers. All three are
+    // plain file-scope objects here; their constructors have no side effects.
     CBinaryRDLReader g_ChatReader;
     CBinaryRDLWriter g_ChatWriter;
     CBinaryRDLWriter g_ChatCommandWriter;
@@ -121,12 +114,12 @@ namespace
 
 // ---------------------------------------------------------------------------
 // The group verbs. Every reply goes to the client as an 8-byte control block
-// on the group-control channel: IChatClient::SendCommonChatMsg(recipient, 0x00010004, 8,
-// &{Type, ClientID}).
+// on the group-control channel: IChatClient::SendCommonChatMsg(recipient,
+// GROUP_CHAT_SOURCE_ID, 8, &{Type, ClientID}).
 // ---------------------------------------------------------------------------
 struct ChatGroupControl {
     unsigned int Type;
-    unsigned int ClientID;    // +0x04, a ushort zero-extended
+    unsigned int ClientID;    // a ushort, zero-extended
 };
 
 // Helpers local to this file.
@@ -141,7 +134,7 @@ namespace
                                                   ChatID(GROUP_CHAT_SOURCE_ID), sizeof(payload), &payload);
     }
 
-    // Inviter asks Invitee into his group. Name, when given, must match
+    // The inviter asks the invitee into his group. name, when given, must match
     // the invitee's character name (_wcsicmp).
     // Retail: 0x06d19f20
     void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const wchar_t* name)
@@ -161,7 +154,7 @@ namespace
         // A groupless inviter founds one, joining it first.
         CPlayerGroup* group = inviterSlot.Group;
         if (group == nullptr) {
-            group = new CPlayerGroup();                            // operator new(0x30)
+            group = new CPlayerGroup();
             group->AddMember(inviter);
         }
 
@@ -181,13 +174,14 @@ namespace
             ChatGroup_Send(inviter, BaseGroupMessage::ALREADY_IN_YOUR_GROUP, inviteeSlot.ClientID);  // already a member
             return;
         }
-        // Retail re-reads the inviter's Group here rather than reusing the local.
+        // As in the original, the inviter's Group is re-read here rather than the local
+        // reused.
         inviterSlot.Group->AddInvite(inviteeSlot.ClientID);
         ChatGroup_Send(inviter, BaseGroupMessage::INVITE_SENT, inviteeSlot.ClientID);
         ChatGroup_Send(inviteeSlot.ClientID, BaseGroupMessage::INVITE_RECEIVED, inviter);
     }
 
-    // Joiner accepts Inviter's invitation.
+    // The joiner accepts the inviter's invitation.
     // Retail: 0x06d1a2e0
     void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wchar_t* name)
     {
@@ -232,8 +226,8 @@ namespace
         group->DelInvite(joinerSlot.ClientID);
     }
 
-    // Player leaves his group; a groupless player is told so with type
-    // 0x12.
+    // The player leaves his group; a groupless player is told so with
+    // NOT_IN_GROUP.
     // Retail: 0x06d1a6b0
     void ChatGroup_Leave(unsigned int player)
     {
@@ -255,19 +249,20 @@ namespace
 struct ChatCommandContext {
     ChatID Sender;
     ChatID Target;
-    const char* Data;       // +0x08 the encoded message (RenderDisplayList bytes)
+    const char* Data;       // the encoded message (RenderDisplayList bytes)
     unsigned long Size;
-    bool PassThrough;      // +0x10  set: continue with the rewritten message
+    bool PassThrough;      // set: continue with the rewritten message
 };
 
-// Callbacks are cdecl and return a bool the matcher ignores.
+// Callbacks return a bool the matcher ignores.
 typedef bool (__cdecl* ChatCommandFn)(ChatCommandContext* ctx, std::vector<std::wstring>* args);
 
-// Server.dll's own RDL append (FUN_06d1b1b0). Retail clones the node, inserts it at the
-// tail (the insert clones AGAIN, FUN_06d1b4a0) and deletes the first clone; the net effect
-// is one clone at the tail, which this does with a single Clone. No null or allocation
-// tests, as in retail. Common.dll keeps its own copy, as retail does. Shared with
-// PlayerData::ReportCheat (PlayerDB.cpp).
+// Server.dll's own RDL append. The original clones the node, inserts it at the tail (the
+// insert clones AGAIN) and deletes the first clone; the net effect is one clone at the
+// tail, which this does with a single Clone. No null or allocation tests, as in the
+// original. Common.dll keeps its own copy. Shared with PlayerData::ReportCheat
+// (PlayerDB.cpp).
+// Retail: 0x06d1b1b0
 void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
     CRDLNode* copy = node.Clone();
     RdlListNode* sentinel = rdl.GetNodeList();
@@ -284,22 +279,19 @@ void Server_RdlAppend(RenderDisplayList& rdl, const CRDLNode& node) {
 // Helpers local to this file.
 namespace
 {
-    // One list element, 8 bytes in retail: {rpattern*, callback}.
+    // One list element: {pattern, callback}.
     //
-    // DEVIATION (library substitution; docs/deviations.md, GRETA / std::wregex): retail's
-    // pattern is a statically linked GRETA rpattern (ctor FUN_06d1be80, match FUN_06d1f300,
-    // size 0x68) built with flags 0x8000 (C-string mode, case-sensitive, not multiline).
-    // The std::wregex stand-in reproduces its semantics:
-    // - `.` is spelled `[^\n]`: GRETA's dot (vtable PTR_06d6906c) fails only on NUL or '\n',
-    //   while ECMAScript's also refuses '\r', U+2028 and U+2029.
-    // - `^` is GRETA's beginning-of-STRING node (FUN_06d284c0); MSVC's `^` also matches after
-    //   every '\n', so ChatCommand::match passes match_continuous (every pattern starts with
-    //   `^`).
+    // The original's pattern is a statically linked GRETA rpattern in C-string mode,
+    // case-sensitive, not multiline. The std::wregex stand-in reproduces its semantics:
+    // - `.` is spelled `[^\n]`: GRETA's dot fails only on NUL or '\n', while ECMAScript's
+    //   also refuses '\r', U+2028 and U+2029.
+    // - `^` is GRETA's beginning-of-STRING node; MSVC's `^` also matches after every '\n',
+    //   so ChatCommand::Match passes match_continuous (every pattern starts with `^`).
     // - `\s` is built by ChatCommand_SpaceClass: GRETA classifies code units <= 0xff with
-    //   msvcrt _isctype on the "C" table (0x09-0x0D, 0x20; no retail module sets LC_CTYPE)
-    //   and the rest with iswctype, i.e. GetStringTypeW C1_SPACE. UCRT's ctype<wchar_t> would
-    //   also accept U+0085 and U+00A0, which retail rejects. None of the added characters is
-    //   special inside a bracket expression.
+    //   msvcrt _isctype on the "C" table (0x09-0x0D, 0x20; no module of the game sets
+    //   LC_CTYPE) and the rest with iswctype, i.e. GetStringTypeW C1_SPACE. UCRT's
+    //   ctype<wchar_t> would also accept U+0085 and U+00A0, which the original rejects.
+    //   None of the added characters is special inside a bracket expression.
     std::wstring ChatCommand_SpaceClass()
     {
         std::wstring classObject;
@@ -329,10 +321,10 @@ struct ChatCommand {
 // Helpers local to this file.
 namespace
 {
-    // .data:DAT_06d8f5bc (built by LAB_06d18a20). Its atexit FUN_06d18a60 frees the nodes but
-    // never the patterns -- they are deliberately leaked here too.
+    // At exit the original frees the nodes but never the patterns -- they are deliberately
+    // leaked here too.
     std::list<ChatCommand> g_ChatCommands;
-    bool g_ChatCommandsBuilt = false;   // .data:DAT_06d8f610
+    bool g_ChatCommandsBuilt = false;
 
     // A failed allocation leaves Pattern null (VC6 operator new
     // returns null), hence the nothrow new.
@@ -348,8 +340,9 @@ namespace
     }
 } // namespace
 
-// FUN_06d18be0 (thiscall on the entry): true on any match, whatever the callback returns;
-// the callback gets one string per backref (0 = whole match).
+// True on any match, whatever the callback returns; the callback gets one string per
+// backref (0 = whole match).
+// Retail: 0x06d18be0
 bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
 {
     if (Pattern == nullptr)
@@ -367,10 +360,10 @@ bool ChatCommand::Match(ChatCommandContext* ctx, const wchar_t* text) const
     return true;
 }
 
-// Server_SendStyledChat -- retail FUN_06d18ea0 (cdecl). Only caller: CPlayerGroup::SendChat.
-// The vswprintf is unbounded, as in retail. Sent from the console id only when encoding
-// succeeds; no null test on the interface, no notice on failure. The appends are
-// FUN_06d1b1b0 inlined (Server_RdlAppend).
+// Only caller: CPlayerGroup::SendChat. The vswprintf is unbounded, as in the original.
+// Sent from the console id only when encoding succeeds; no null test on the interface, no
+// notice on failure.
+// Retail: 0x06d18ea0
 void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
                                    const wchar_t* fmt, ...)
 {
@@ -399,8 +392,8 @@ void __cdecl Server_SendStyledChat(unsigned short style, unsigned int target,
 // Helpers local to this file.
 namespace
 {
-    // Rewrite the message for a channel command -- target := Channel,
-    // payload := StyleNode(Style) + TextNode(Message) -- and ask SubmitChat to carry on with it.
+    // Rewrite the message for a channel command -- target := channel,
+    // payload := CStyleNode(style) + CTextNode(message) -- and ask SubmitChat to carry on with it.
     // Retail: 0x06d1aa70
     void ChatCommand_Redirect(ChatCommandContext* ctx, const std::wstring& message,
                               unsigned int channel, unsigned short style)
@@ -462,7 +455,7 @@ namespace
             return false;
         CaseInsensitiveWString name((*args)[2].c_str());
         CAccount* const account = g_Players.FindAccountFromCharacterName(name);
-        if (account != nullptr && account->ClientID != 0)       // CAccount+0x34
+        if (account != nullptr && account->ClientID != 0)
             ChatGroup_Invite(ctx->Sender.GetPlayerID(), account->ClientID, (*args)[2].c_str());
         return true;
     }
@@ -482,7 +475,8 @@ namespace
         return true;
     }
 
-    // LAB_06d1a740: "/leave", "/lv" -- FUN_06d1a6b0 inlined on the sender.
+    // "/leave", "/lv" -- ChatGroup_Leave on the sender.
+    // Retail: 0x06d1a740
     bool __cdecl ChatCommand_Leave(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (((ctx->Sender.ID >> 16) & 0xff) != 0)
@@ -493,8 +487,8 @@ namespace
         return true;
     }
 
-    // LAB_06d1aa30 / LAB_06d1ac50 / LAB_06d1ac90 / LAB_06d1acd0: exactly three backrefs, else
-    // nothing; always true.
+    // The four channel commands: exactly three backrefs, else nothing; always true.
+    // Retail: 0x06d1aa30
     bool __cdecl ChatCommand_Universe(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
@@ -502,6 +496,7 @@ namespace
         return true;
     }
 
+    // Retail: 0x06d1ac50
     bool __cdecl ChatCommand_System(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
@@ -509,6 +504,7 @@ namespace
         return true;
     }
 
+    // Retail: 0x06d1ac90
     bool __cdecl ChatCommand_Local(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
@@ -516,6 +512,7 @@ namespace
         return true;
     }
 
+    // Retail: 0x06d1acd0
     bool __cdecl ChatCommand_Group(ChatCommandContext* ctx, std::vector<std::wstring>* args)
     {
         if (args->size() == 3)
@@ -523,7 +520,7 @@ namespace
         return true;
     }
 
-    // True when Data holds whole binary RDL records (the layout BinaryRDLWriter::write_buffer gives
+    // True when Data holds whole binary RDL records (the layout CBinaryRDLWriter::WriteBuffer gives
     // every chat message): an 8-byte header {type, length}, then length bytes; a text record
     // holds a terminator within its length, a TRA, position or style record at least its 8, 9
     // or 2 bytes of fields.
@@ -579,7 +576,7 @@ namespace
     void SendUniverseChat(ChatID target, PlayerData* senderSlot, unsigned int senderWord, unsigned int encodedSize)
     {
         if (senderSlot != nullptr &&
-            !senderSlot->Account->Admin) {   // CAccount +0x32
+            !senderSlot->Account->Admin) {
             ChatNotice(0x31e, "Universe chat attempted from an account without the proper rights.\n");
             return;
         }
@@ -599,7 +596,7 @@ namespace
             ChatNotice(0x340, "System chat attempted without a player or console system.\n");
             return;
         }
-        // Retail fetches the first active slot before calling the hook.
+        // As in the original, the first active slot is fetched before the hook is called.
         PlayerData* slot = g_Players.TraverseActive(nullptr);
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(g_ChatText, senderSlot != nullptr
@@ -648,12 +645,13 @@ namespace
     }
 } // namespace
 
-// IServerImpl::SubmitChat (0x06d191b0).
+// The body of IServerImpl::SubmitChat.
+// Retail: 0x06d191b0
 void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID)
 {
     // 1. The command table, built once.
     if (!g_ChatCommandsBuilt) {
-        // Retail .rdata strings (06d6898c .. 06d6888c):
+        // The original's patterns:
         // u"^echo\s+(.*)", u"^(invite|i)\s+(.*)", u"^(join|j)\s+(.*)", u"^(leave|lv)",
         // u"^(universe|u)\s+(.*)", u"^(system|s)\s+(.*)", u"^(local|l)\s+(.*)",
         // u"^(group|g)\s+(.*)" -- here with `\s` = ChatCommand_SpaceClass() and
@@ -690,17 +688,16 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         }
     }
 
-    // Retail decodes the payload and relays it to the recipients whatever its records look
-    // like; the port drops a payload that is not whole records.
+    // The original decodes the payload and relays it to the recipients whatever its records
+    // look like; here a payload that is not whole records is dropped.
     if (!Server_IsWholeRdlBuffer(data, size))
         return;
 
     // 3. Decode.
-    // RETAIL READS AN UNINITIALISED LOCAL HERE: the command pass is gated on the size
-    // out-parameter, which extract_text_from_buffer (Common.dll 0x0632a8a0) never writes
-    // and nothing in SubmitChat's frame writes first. Retail tests stale stack, in practice
-    // non-zero. The port seeds it non-zero, so the gate reduces to `Text[0] == '/'`
-    // (safety fix, docs/deviations.md "chat commands on std::wregex").
+    // The original reads an uninitialised local here: the command pass is gated on the size
+    // out-parameter, which ExtractTextFromBuffer never writes and nothing in SubmitChat
+    // writes first, so the test reads stale stack, in practice non-zero. Here it starts
+    // non-zero, so the gate reduces to `g_ChatText[0] == '/'`.
     unsigned int decodedSize = 1;
     g_ChatReader.ExtractTextFromBuffer(g_ChatText, 0x400, decodedSize,
                                          static_cast<const char*>(data), size);
@@ -769,7 +766,6 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         memcpy(g_ChatSendBuffer + encodedSize, data, size);
         encodedSize = encodedSize + size;
     } else {
-        // Retail assembles the attribute dword byte by byte on the stack.
         TextRenderAttributes attrs;
         attrs.Packed = 0x1d1dbf11;
         {
@@ -815,14 +811,13 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     ChatNotice(0x381, "Received message to unknown chat list. Ignoring.\n");
 }
 
-    // IChatServer::SubmitChat -- retail 0x06d191b0. Retail's FLChatServer.cpp lives in
-    // FLChatServer.cpp; the body touches no member of IServerImpl.
+    // IChatServer::SubmitChat; the body touches no member of IServerImpl.
 void IServerImpl::SubmitChat(ChatID sender, unsigned long size, const void* data, ChatID target, int systemID) {
         Server_SubmitChat(sender, size, data, target, systemID);
     }
 
-// Chat hooks -- RVAs 0xAF604, 0xAF608, 0xAF60C. Retail type void (__cdecl*)(unsigned short*,
-// int) (VC6's wchar_t); the text is the decoded chat message (DAT_06d8e9b0).
+// Chat hooks. The text is the decoded chat message (g_ChatText); in the original the text
+// parameter is an unsigned short*, VC6's wchar_t.
 typedef void (__cdecl *ChatHookFn)(wchar_t*, int);
 
 SERVER_API ChatHookFn g_UniverseChatHook = nullptr;
