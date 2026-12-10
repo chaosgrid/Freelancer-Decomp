@@ -1,7 +1,7 @@
-// The WinFactory registry: registering and unregistering factories and creating a widget by
+// The CWinFactory registry: registering and unregistering factories and creating a widget by
 // class name. Declared in WinFactory.h.
 //
-// Retail: freelancer.exe, class WinFactory (FUN_0059db20).
+// Retail: freelancer.exe, class WinFactory.
 
 #include "WinFactory.h"
 
@@ -12,7 +12,7 @@
 // Variables local to this file.
 namespace
 {
-    // DAT_0067dcec. Zero-initialised before any dynamic initializer runs, so WINFACTORY<T>
+    // Zero-initialised before any dynamic initializer runs, so CWinfactory<T>
     // globals may register from their own static constructors in any order.
     CWinFactory* g_WinFactoryHead = nullptr;
 } // namespace
@@ -21,7 +21,6 @@ CWinFactory::CWinFactory(char const* name)
     : Next(nullptr)
     , NameLength(0)
 {
-    // FUN_0059c360-shaped.
     ClassName[0] = '\0';
     unsigned length = 0;
     if (name != nullptr)
@@ -91,7 +90,7 @@ CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* pa
     if (widget == nullptr)
         return nullptr;
 
-    // Win3D::SetName is retail's inline copy.
+    // The new object takes the nickname as its name.
     widget->SetName(nickname);
     return widget;
 }

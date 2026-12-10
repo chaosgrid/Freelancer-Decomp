@@ -1,4 +1,4 @@
-// The KeyMap command ids (UserCmd), the Event::Handler command receiver, the HUD command post
+// The KeyMap command ids (UserCmd), the CEventHandler command receiver, the HUD command post
 // and dispatch functions and the input focus stack.
 //
 // Retail: freelancer.exe, Client\Interface\KeyMap.cpp (HUD / KeyCmd message post and handler
@@ -7,12 +7,12 @@
 #pragma once
 
 
-// Event::Handler is the single canonical command receiver.
+// CEventHandler is the single command receiver.
 class CEventHandler;
 
-// The KeyMap command ids: the index of the nickname in retail's KeyMap table
-// (PTR_s_USER_NONE_00614dd8, 0xcc entries, KeyCmd::NicknameId), which is what the handler
-// tree dispatches as the event id. Names as in the table (KeyMapNicknames.inc).
+// The KeyMap command ids: the index of the nickname in the KeyMap table (0xcc entries), which
+// is what the handler registry dispatches as the event id. Names as in the table
+// (KeyMapNicknames.inc).
 enum UserCmd : unsigned
 {
     USER_NONE                       = 0x00,
@@ -219,74 +219,67 @@ enum UserCmd : unsigned
     USER_GROUP_INVITE               = 0xc9,
     USER_TRADE_REQUEST              = 0xca,
     USER_SCREEN_SHOT                = 0xcb,
-    // Past the table: posted by the player's ship when it takes a target (HUD_Target listens).
+    // Past the table: posted by the player's ship when it takes a target (CHUDTarget listens).
     USER_TARGET_CHANGED             = 0xcc,
 };
 
-// DAT_0067c278 -- the record of the event being dispatched (seven dwords). FUN_00576410 writes
-// the id at +0; the poster fills the rest before posting. Readers reach it through
-// FUN_00576240 (HUDCommandRecord). Field meanings as the Win3D input handler FUN_0059d140 and
-// the key dispatcher FUN_0059dfd0 read them:
-// Retail size 0x1c.
+// The record of the event being dispatched. HUDDispatchCommand writes the id; the poster fills
+// the rest before posting. Readers reach it through HUDCommandRecord. Field meanings as the
+// Win3D input handler and the key dispatcher read them:
 struct HUDCmdRecord
 {
     unsigned MsgID;
-    unsigned Key;            // +0x04 -- key code (event 1)
-    unsigned Modifiers;      // +0x08 -- DAT_0067c280: Shift 1 / Ctrl 4 / Alt 0x10 (FUN_005763b0)
-    unsigned WindowMessage;  // +0x0c -- DAT_0067c284: raw window message (FUN_00577850)
-    unsigned WParam;         // +0x10 -- DAT_0067c288: wParam (event 2 first argument)
-    unsigned LParam;         // +0x14 -- DAT_0067c28c: lParam (event 2 second argument)
-    unsigned char KeyDown;  // +0x18 -- DAT_0067c290: key down (FUN_00577850) / set by FUN_005763b0
-    unsigned char Repeat;   // +0x19 -- DAT_0067c291: auto-repeat key event (FUN_00577850)
-    unsigned char DoubleClick; // +0x1a -- mouse events: double click (FUN_0059d140 0059d184)
-    unsigned char Byte1B;    // +0x1b -- never read or written
+    unsigned Key;            // key code (event 1)
+    unsigned Modifiers;      // Shift 1 / Ctrl 4 / Alt 0x10 (HUDPostCommand)
+    unsigned WindowMessage;  // raw window message
+    unsigned WParam;         // wParam (event 2 first argument)
+    unsigned LParam;         // lParam (event 2 second argument)
+    unsigned char KeyDown;  // key down; also set by HUDPostCommand
+    unsigned char Repeat;   // auto-repeat key event
+    unsigned char DoubleClick; // mouse events: double click
+    unsigned char Byte1B;    // never read or written
 };
 
-// FUN_00576240 -- &DAT_0067c278.
+// The record of the event being dispatched.
 HUDCmdRecord* HUDCommandRecord();
 
-// FUN_005763b0(msgId, bSkipMods): if bSkipMods==0 capture Shift/Ctrl/Alt into
-// DAT_0067c280 and set DAT_0067c290=1; then FUN_00576410(msgId, 0), a tail call, so the result
-// is FUN_00576410's (HUD_Target's SetProperty returns its low byte).
+// If skipMods is 0, capture Shift/Ctrl/Alt into Modifiers and set KeyDown; then
+// HUDDispatchCommand(msgID, 0), so the result is HUDDispatchCommand's (CHUDTarget's
+// SetProperty returns its low byte).
 int HUDPostCommand(unsigned msgID, int skipMods);
 
-// FUN_00576410(msgId, mode): walk DAT_0067c3a4 handler tree; call handler vt[0].
+// Walk the handler registry and call each matching handler's OnEvent.
 int HUDDispatchCommand(unsigned msgID, int mode);
 
-// FUN_00577b40 — make Handler the Mode-1 filter (DAT_0067c3ac); a filter already in place is
-// pushed onto DAT_0067c3a8. Modal NeuroNet dialogs call it when they open.
+// Make handler the mode-1 filter; a filter already in place is pushed onto the focus stack.
+// Modal NeuroNet dialogs call it when they open.
 void HUDPushInputFocus(CEventHandler* handler);
 
-// Drop Handler: if it is the active filter the last pushed one comes back,
+// Drop handler: if it is the active filter the last pushed one comes back,
 // otherwise it is unlinked from the stack. An emptied stack is freed.
 void HUDPopInputFocus(CEventHandler* handler);
 
-// FUN_00577d50 — the active Mode-1 filter (DAT_0067c3ac).
+// The active mode-1 filter.
 CEventHandler* HUDGetInputFocus();
 
 // CEventHandler (retail Event::Handler), the base a class inherits to receive KeyMap command ids
 // through the command registry above.
 //
-// The base has a single pure virtual, the event callback OnEvent(MsgId); the registry calls it
-// and stops at the first handler that returns true. The destructor is not virtual. The face
-// sits wherever the derived class puts it (TypeSelect +0x7c, MasterWin +0x80); the registry
-// stores the face's address, the derived object's `this` converted to the base.
-
-// The registry is DAT_0067c3a4. The base vftable 0x005cbed8 has a single slot (_purecall): the
-// event callback, thiscall RET 4, which FUN_00576410 calls as vt[0](MsgId) and stops at the
-// first true. FUN_00576010 (the destructor) is called directly by every derived dtor (e.g.
-// TypeSelect, UIPage::MasterWin, the main command handler's atexit).
+// The base has a single pure virtual, the event callback OnEvent(msgID); the registry calls it
+// and stops at the first handler that returns true. The destructor is not virtual. The base
+// sits wherever the derived class puts it; the registry stores the base's address, the derived
+// object's `this` converted to the base.
 
 class CEventHandler
 {
 public:
-    // slot 0 -- handle MsgId; true consumes it.
+    // Handle msgID; true consumes it.
     virtual bool OnEvent(unsigned msgID) = 0;
 
-    // FUN_005760d0 (thiscall, RET 4) -- add (MsgId, this) to the registry.
+    // Add (msgID, this) to the registry.
     void RegisterEvent(unsigned msgID);
 
-    // Drop this handler's entries for MsgId.
+    // Drop this handler's entries for msgID.
     void UnregisterEvent(unsigned msgID);
 
     // Drop every entry of this handler.
@@ -297,8 +290,8 @@ protected:
     {
     }
 
-    // FUN_00576010 -- vftable back to 0x005cbed8, FUN_00577c30(this), erase every registration
-    // (freeing an emptied tree), FUN_005762f0(this, 0).
+    // HUDPopInputFocus(this), erase every registration (freeing an emptied registry),
+    // RemoveCancelHandler(0).
     ~CEventHandler();
 
 private:
@@ -306,11 +299,11 @@ private:
     CEventHandler& operator=(CEventHandler const&) = delete;
 
 public:
-    // FUN_005762f0 — cancel stack DAT_0067c270: skip the first Skip entries holding Handler and
-    // unlink every later one.
+    // Cancel stack: skip the first skip entries holding this handler and unlink every later
+    // one.
     void RemoveCancelHandler(int skip);
 
-    // FUN_00576360 — CEventHandler::RemoveCancelHandler(Handler, Skip), then push Handler on the cancel stack;
-    // USER_CANCEL (0xf) in mode 1 pops it and calls its slot 0 with 0x10 (FUN_00576410 tail).
+    // RemoveCancelHandler(skip), then push this handler on the cancel stack; USER_CANCEL in
+    // mode 1 pops it and calls its OnEvent with USER_STACKABLE_CANCEL (HUDDispatchCommand).
     void PushCancelHandler(int skip);
 };

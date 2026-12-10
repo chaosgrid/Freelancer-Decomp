@@ -48,22 +48,21 @@ struct KeyBinding
     unsigned Modifiers;
 };
 
-// One [KeyCmd]: the 0x20-byte payload of a DAT_0067c258 list node. New entries are copies of
-// the lazily built template DAT_0067c230, whose only non-zero field is stateMask = 1.
+// One [KeyCmd]: an entry of the KeyCmd list. New entries are copies of a template whose only
+// non-zero field is StateMask = KEY_CMD_STATE_KEY_DOWN.
 struct KeyCmd
 {
-    unsigned NicknameID;               // +0x00 index into PTR_s_USER_NONE_00614dd8
-    unsigned IDsName;                  // +0x04 ids_name
-    unsigned IDsInfo;                  // +0x08 ids_info
-    unsigned StateMask;                // +0x0c KeyCmdState bits
+    unsigned NicknameID;               // index into the KeyMap nickname table (UserCmd)
+    unsigned IDsName;                  // ids_name
+    unsigned IDsInfo;                  // ids_info
+    unsigned StateMask;                // KeyCmdState bits
     std::vector<KeyBinding> Bindings;
 
-    // FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the
-    // event being routed (DAT_0067c278).
+    // The state / modifier gate for one binding against the event being routed.
     bool BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const;
 };
 
-// One [KeyMap] group: the 0x1c-byte payload of a DAT_0067c228 list node.
+// One [KeyMap] group: an entry of the group list.
 struct KeyMapGroup
 {
     std::string Nickname;
@@ -76,20 +75,20 @@ int LoadKeyMapINI(char const* relPath, bool fatal);
 // Load the UserKeyMap.ini override (clears existing bindings, re-applies).
 int LoadUserKeyMapINI(char const* fullPath);
 
-// FUN_005772d0 -- write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
+// Write the live bindings to UserKeyMap.ini (options Controls OK/Apply).
 int SaveUserKeyMapINI(char const* fullPath);
 
 // "interface/KeyMap.ini".
 char const* GetKeyMapINIRelPath();
 
-// FUN_00575d70 -- ensure DAT_0067c2a0 holds "<user data>/UserKeyMap.ini"; return that buffer.
+// Ensure the path buffer holds "<user data>/UserKeyMap.ini"; return that buffer.
 char const* EnsureUserKeyMapPath();
 
 // USER_* nickname -> KeyCmd (nullptr if unknown / unloaded).
 KeyCmd* FindKeyCmdByNickname(char const* nickname);
 
-// Update / erase / insert one binding on the KeyCmd with NicknameId.
-// NewVirtualKey == 0 erases the (OldVirtualKey, OldModifiers) pair; otherwise replaces or
+// Update / erase / insert one binding on the KeyCmd with nicknameID.
+// newVirtualKey == 0 erases the (oldVirtualKey, oldModifiers) pair; otherwise replaces or
 // appends.
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers);
@@ -103,18 +102,17 @@ bool RegisterAcceleratorGroup(char const* groupNickname);
 // Remove the named group from the active list.
 void UnregisterAcceleratorGroup(char const* groupNickname);
 
-// FUN_00577850 -- route one pumped message: WM_KEYDOWN/KEYUP/SYSKEY*/CHAR fill the event record
-// DAT_0067c278, go to the handler tree as kind 1 (key) or 2 (char), then through the held-key
-// list and the active accelerator groups. True = consumed (skip TranslateMessage /
-// DispatchMessage).
+// Route one pumped message: WM_KEYDOWN/KEYUP/SYSKEY*/CHAR fill the event record, go to the
+// handler registry as USER_KEY or USER_CHAR, then through the held-key list and the active
+// accelerator groups. True = consumed (skip TranslateMessage / DispatchMessage).
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
-// FUN_00577680 (cdecl) -- route one queued mouse event: the event kind (key -1..-8 -> 6..0xd,
-// -9 wheel -> 4, else 0) in mode 2, then the active accelerator groups' bindings on that key.
-// True = consumed.
+// Route one queued mouse event: the event kind (MOUSE_KEY_BUTTON0..7 -> USER_BUTTON0..7,
+// MOUSE_KEY_WHEEL -> USER_WHEEL, else USER_NONE) in mode 2, then the active accelerator
+// groups' bindings on that key. True = consumed.
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event);
 
-// Out-blob filled by FUN_00577dd0 / FUN_00577d60 (NicknameId + first binding).
+// Filled by the binding lookups below (NicknameID + one binding).
 struct KeyBindingLookup
 {
     unsigned NicknameID;
@@ -122,23 +120,23 @@ struct KeyBindingLookup
     unsigned Modifiers;
 };
 
-// Over every KeyCmd with NicknameId: the first whose binding list has
-// BindingIndex fills VK / modifiers (true).
+// Over every KeyCmd with nicknameID: the first whose binding list has
+// bindingIndex fills VirtualKey / Modifiers (true).
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex);
-// FUN_00577e80 / FUN_00577ea0 -- BindingIndex 0 / 1. Callers: NN_Preferences::AddKeyRow.
+// bindingIndex 0 / 1. Callers: CNNPreferences::AddKeyRow.
 bool KeyMapFindPrimaryBinding(unsigned nicknameID, KeyBindingLookup* out);
 bool KeyMapFindAltBinding(unsigned nicknameID, KeyBindingLookup* out);
-// FUN_00577ec0 (cdecl) -- the first KeyCmd with NicknameId, or null.
+// The first KeyCmd with nicknameID, or null.
 struct KeyCmd* FindKeyCmdByID(unsigned nicknameID);
 // GetKeyState: Shift 1 | Ctrl 4 | Alt 0x10.
 unsigned KeyMapGetModifierState();
 
-// FUN_00577dd0 -- walk the active accelerator groups; the first binding of NicknameId.
+// Walk the active accelerator groups; the first binding of nicknameID.
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out);
 
-// FUN_005784a0 -- is any binding of NicknameId held right now: its modifiers all down and its
-// key down, or for a mouse key -1/-2/-3 the matching bit of DAT_00616850.
+// Is any binding of nicknameID held right now: its modifiers all down and its key down, or for
+// MOUSE_KEY_BUTTON0..2 the matching mouse button bit.
 bool KeyMapIsCommandHeld(unsigned nicknameID);
 
-// Format virtualKey + Modifiers into Dest (GetKeyNameText / IDS fallbacks).
+// Format VirtualKey + Modifiers into dest (GetKeyNameText / IDS fallbacks).
 void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars);

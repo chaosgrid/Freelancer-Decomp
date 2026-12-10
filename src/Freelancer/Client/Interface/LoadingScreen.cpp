@@ -1,4 +1,4 @@
-// LoadingScreen and LoadingProgressBar: the loading screen and its progress bar (refresh,
+// CLoadingScreen and CLoadingProgressBar: the loading screen and its progress bar (refresh,
 // update, draw, registration with Common.dll). Declared in LoadingScreen.h.
 //
 // Retail: freelancer.exe, classes LoadingScreen and LoadingProgressBar.
@@ -6,7 +6,7 @@
 #include "LoadingScreen.h"
 
 #include "Core/FrameTick.h"
-#include "Core/RenderMgr.h"   // RenderMgrFrameReadyToDraw, the frame bracket
+#include "Core/RenderMgr.h"
 #include "Common/Fonts/IDsStrings.h"
 #include "Interface/Pages/Image.h"
 #include "Interface/Controls/NNStaticControl.h"
@@ -35,7 +35,7 @@ namespace
 } // namespace
 
 // ---------------------------------------------------------------------------------------
-// LoadingProgressBar
+// CLoadingProgressBar
 // ---------------------------------------------------------------------------------------
 
 CLoadingProgressBar::CLoadingProgressBar()
@@ -76,9 +76,10 @@ bool CLoadingProgressBar::Create(CWin3D* newParent, void* data)
     return CWin3D::Create(newParent, data);
 }
 
+// Retail: 0x00578cd0
 void CLoadingProgressBar::Update()
 {
-    // LAB_00578cd0: shown (and active) only while the bar runs.
+    // Shown (and active) only while the bar runs.
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
@@ -92,9 +93,10 @@ void CLoadingProgressBar::Update()
     CWin3D::Update();
 }
 
+// Retail: 0x00578d10
 void CLoadingProgressBar::UpdateInactive()
 {
-    // LAB_00578d10: re-activate once the bar runs, then Win3D's (inlined in retail).
+    // Re-activate once the bar runs, then CWin3D's.
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
@@ -109,7 +111,7 @@ void CLoadingProgressBar::Draw()
 }
 
 // ---------------------------------------------------------------------------------------
-// LoadingScreen
+// CLoadingScreen
 // ---------------------------------------------------------------------------------------
 
 // Retail: 0x00579110
@@ -124,9 +126,10 @@ CLoadingScreen::CLoadingScreen()
     m_ProgressBar = nullptr;
 }
 
+// Retail: 0x00579150
 CLoadingScreen::~CLoadingScreen()
 {
-    // LAB_00579150: the pointer is not cleared.
+    // The pointer is not cleared.
     if (m_Screen != nullptr)
         delete m_Screen;
 }
@@ -148,7 +151,7 @@ void CLoadingScreen::Refresh()
     }
 
     // The time since the last update is rounded to float for Update but compared unrounded
-    // against 0.05f (DAT_00615108); an unordered dt counts as skipped.
+    // against 0.05f; a NaN dt counts as skipped.
     long long const sinceUpdate = now - m_LastUpdateTicks;
     double const seconds = Timing::Seconds(sinceUpdate);
     float const deltaSeconds = (float)seconds;
@@ -176,7 +179,7 @@ void CLoadingScreen::Update(float deltaSeconds)
     if (m_Disabled != 0)
         return;
     m_LastUpdateTicks = Timing::ReadTicks();
-    // Retail tests FUN_00424cb0 (RenderMgrFrameReady); the port's variant also draws while an
+    // The original tests RenderMgrFrameReady; RenderMgrFrameReadyToDraw also draws while an
     // inactive windowed single-player game has [Developer] run_when_inactive on.
     if (!RenderMgrFrameReadyToDraw())
         return;
@@ -197,7 +200,7 @@ void CLoadingScreen::Update(float deltaSeconds)
     {
         Win3DBeginDraw();
         CLoadingProgressBar* const bar = m_ProgressBar;
-        // A negative dt resets; zero, positive and unordered advance.
+        // A negative dt resets; zero, positive and NaN advance.
         if (deltaSeconds < 0.0f)
         {
             bar->Phase = 0.0f;
@@ -218,7 +221,7 @@ void CLoadingScreen::Update(float deltaSeconds)
                 } while (phase > period);
                 bar->Phase = (float)phase;
             }
-            // Unordered gives 1.0.
+            // NaN gives 1.0.
             bar->Fraction = (deltaSeconds < 1.0f) ? deltaSeconds : 1.0f;
         }
 
@@ -229,7 +232,7 @@ void CLoadingScreen::Update(float deltaSeconds)
         }
         if (bar->Text != nullptr)
         {
-            // Property 0x33 takes a copy of the idle colour DAT_00679bb0.
+            // WIN_PROP_COLOUR takes a copy of the idle colour.
             unsigned long color = NNUIPulseIdleARGB();
             bar->Text->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&color), 1);
             bar->Text->Draw();
@@ -245,9 +248,10 @@ void CLoadingScreen::Update(float deltaSeconds)
     }
 }
 
+// Retail: 0x00578d50
 void CLoadingScreen::CreateProgressBar()
 {
-    // FUN_00578d50: only once. Retail has no failure path for the allocation.
+    // Only once. As in the original, the allocation has no failure path.
     if (m_ProgressBar != nullptr)
         return;
     CLoadingProgressBar* const bar = new CLoadingProgressBar();
@@ -288,7 +292,7 @@ void CLoadingScreen::Shutdown()
     CLoadingProgressBar* const bar = g_LoadingScreen.m_ProgressBar;
     if (bar != nullptr)
     {
-        // m_ProgressBar keeps the dead pointer (not cleared), as retail.
+        // m_ProgressBar keeps the dead pointer (not cleared), as in the original.
         CWin3D::DeleteTree(bar);
     }
     g_LoadingScreen.m_Disabled = 1;
@@ -324,9 +328,10 @@ void CLoadingScreen::SetClear(unsigned char value)
     g_LoadingScreen.m_Clear = value;
 }
 
+// Retail: 0x00579290
 void LoadingScreenStart()
 {
-    // FUN_00579290: Update called directly, not through the virtual Start.
+    // Update called directly, not through the virtual Start.
     g_LoadingScreenStarted = 1;
     g_LoadingScreen.Update(-1.0f);
 }

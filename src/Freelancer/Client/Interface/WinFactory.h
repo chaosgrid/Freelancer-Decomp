@@ -1,28 +1,28 @@
-// WinFactory and WINFACTORY<T>: the registry of widget factories, one per PAGE_*.txt widget
-// type. RTTI .?AUWinFactory@@, .?AU?$WINFACTORY@U<T>@@@@.
+// CWinFactory and CWinfactory<T>: the registry of widget factories, one per PAGE_*.txt widget
+// type.
 //
 // Retail: freelancer.exe, class WinFactory.
 
 #pragma once
 
-// Every WINFACTORY<T> is a .data global built by a static initializer and unlinked by an
-// atexit dtor. The base vftable 0x005cb554 has one slot, Create: new T, widget+0x10 =
-// &factory+0xc, Win3D::Create(Parent, Payload); false deletes the widget and returns 0.
-// The class name (<= 31 chars) is the PAGE_*.txt type token and the lookup key.
+// Every CWinfactory<T> is a global built at static initialization and unlinked by its
+// destructor at exit. Create allocates a T, points its class name at the factory's name and
+// calls CWin3D::Create(parent, payload); on failure it deletes the widget and returns null.
+// The class name (at most 31 characters) is the PAGE_*.txt type token and the lookup key.
 
 #include "Win3D.h"
 
 class CWinFactory  // retail: WinFactory
 {
 public:
-    // Inline head of every WINFACTORY<T> ctor (e.g. FUN_0059c360).
+    // Shared head of every CWinfactory<T> constructor: copies the name and registers.
     explicit CWinFactory(char const* name);
-    // Not virtual: retail's WinFactory vftable has the single Create slot.
+    // Not virtual: in the original, Create is the only virtual function.
     ~CWinFactory();
 
     virtual CWin3D* Create(CWin3D* parent, void* payload) = 0;
 
-    CWinFactory* Next;        // +0x04 -- list head DAT_0067dcec
+    CWinFactory* Next;        // next factory in the registry list
     unsigned NameLength;
     char ClassName[32];
 
@@ -58,8 +58,8 @@ void WinFactoryRegister(CWinFactory* factory);
 
 void WinFactoryUnregister(CWinFactory* factory);
 
-// The first factory whose name equals ClassName creates the widget,
-// which then takes Nickname as its name (clamped to 31 chars; null -> empty). Null when
-// ClassName is null, no factory matches or Create fails.
+// The first factory whose name equals className creates the widget,
+// which then takes nickname as its name (clamped to 31 chars; null -> empty). Null when
+// className is null, no factory matches or Create fails.
 CWin3D* WinFactoryCreate(char const* nickname, char const* className, CWin3D* parent,
                         void* payload);

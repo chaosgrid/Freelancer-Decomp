@@ -34,8 +34,8 @@ namespace
     constexpr D3DRENDERSTATETYPE RS_Z_WRITE_ENABLE = D3DRS_ZWRITEENABLE;
     constexpr D3DRENDERSTATETYPE RS_DEPTH_FUNCTION = D3DRS_ZFUNC;
 
-    // LAB_0059d020. Retail's atexit dtor only puts the camera vtables back -- nothing for the
-    // port's plain CSpaceCamera to undo.
+    // The original's exit-time destructor undoes nothing that CSpaceCamera needs undone, so
+    // there is none here.
     struct Win3DSceneCameraStaticInit
     {
         Win3DSceneCameraStaticInit()
@@ -45,7 +45,7 @@ namespace
     };
     Win3DSceneCameraStaticInit g_Win3DSceneCameraStaticInit;
 
-    // DAT_0067dd4c -- the ray-box test's lazily acquired 3DMathEngine.
+    // The ray-box test's lazily acquired 3DMathEngine.
     CI3DMathEngine* g_RayBoxMathEngine = nullptr;
 
     IRenderPipeline* GetPipe()
@@ -53,7 +53,7 @@ namespace
         return DALib::g_Pipeline;
     }
 
-    // DAT_00667e38 -- the material and tinted submits' lazily acquired 3DMathEngine; nothing
+    // The material and tinted submits' lazily acquired 3DMathEngine; nothing
     // releases it.
     CI3DMathEngine* g_Win3DSubmitMath = nullptr;
 
@@ -68,7 +68,7 @@ namespace
 
     void ApplyDepthStates(IRenderPipeline* pipe, unsigned char depthTested)
     {
-        // Non-zero: D3DCMP_LESSEQUAL (4), no z write; else D3DCMP_ALWAYS (8), z write on.
+        // Non-zero: D3DCMP_LESSEQUAL, no z write; else D3DCMP_ALWAYS, z write on.
         if (depthTested != 0)
         {
             pipe->SetRenderState(RS_DEPTH_FUNCTION, D3DCMP_LESSEQUAL);
@@ -98,14 +98,16 @@ namespace
     }
 } // namespace
 
+// Retail: 0x0059efa0
 void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned char depthTested,
                                                   float scale, unsigned long flags)
 {
-    // FUN_0059efa0 (thiscall on the holder, RET 0x10). No test of the holder, its instance, the
-    // renderer or the pipeline; the depth states are not restored.
+    // As in the original, nothing tests the holder, its instance, the renderer or the pipeline;
+    // the depth states are not restored.
     ApplyDepthStates(GetPipe(), depthTested);
 
-    // Scale != 1 passes a scaled identity with Flags | 0x30; else no matrix.
+    // A scale other than 1 passes a scaled identity with DRAW_ROTATE_OFFSET | DRAW_CONJUGATE;
+    // else no matrix.
     Transform const* xform = nullptr;
     unsigned long slotFlags = flags;
     Transform scaleMtx;
@@ -120,12 +122,12 @@ void CClientMeshHolder::SubmitWin3DEngineInstance(void* archAnchor, unsigned cha
     DALib::g_Renderer->RenderInstance(archAnchor, EngineInstance, 1.0f, slotFlags, xform, nullptr);
 }
 
+// Retail: 0x00434310
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      unsigned char const colorRGBA[4],
                                      unsigned char depthTested, float scale)
 {
-    // FUN_00434310 (cdecl, 7 args).
     if (GetGameOption(GAME_OPT_SHIP_WIRES) == 0)
         return;
     if (engineInstance == INVALID_INSTANCE_INDEX)
@@ -139,7 +141,7 @@ void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInsta
     pipe->GetRenderState(RS_Z_WRITE_ENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
-    // Neither GetOverrideMaterial's result nor the material is tested, as retail.
+    // Neither GetOverrideMaterial's result nor the material is tested, as in the original.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
     if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
@@ -191,7 +193,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engi
     unsigned long orFlags = flags | 0x8200;
     if (frontCull == 0)
         orFlags |= DRAW_NO_CHILDREN;
-    // The material selector is the constant 1, not the depth byte.
+    // The material selector is the constant 1.
     SubmitWin3DTintedEngineInstance(archAnchor, engineInstance, 1, orFlags, colorRGBA,
                                     depthTested, scale);
 }
@@ -212,7 +214,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
     pipe->GetRenderState(RS_Z_WRITE_ENABLE, &savedZWrite);
     ApplyDepthStates(pipe, depthTested);
 
-    // Retail does not test the material before using it.
+    // As in the original, the material is not tested before use.
     IMaterial* material = nullptr;
     IFLAppearance* ifl = nullptr;
     if (DALib::g_Engine->QueryInterface(Iids::g_FLAppearance, reinterpret_cast<void**>(&ifl)) >= 0)
@@ -227,7 +229,7 @@ int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance
         ifl->Release();
     }
 
-    // Parameter 0 = the colour (type 4), parameter 0xa = bParam10 (type 1).
+    // Parameter 0 = the colour (type 4), parameter 0xa = param10 (type 1).
     alignas(4) unsigned char colourValue[4 + 16];
     *reinterpret_cast<unsigned long*>(colourValue) = 4;
     float* const colour = reinterpret_cast<float*>(colourValue + 4);
@@ -277,11 +279,12 @@ void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstanc
     SubmitWin3DTintedEngineInstance(camera, engineInstance, 1, orFlags, colorRGBA, 1, scale);
 }
 
+// Retail: 0x005a1130
 bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
                                  Vector const* rayDir)
 {
-    // FUN_005a1130 (thiscall on HalfExtents, RET 8). The ray direction is inverse-transformed
-    // as a point: LocalDir = Out + Translation, LocalOrigin = -Translation. Then the plane
+    // The ray direction is inverse-transformed as a point: localDir = out + translation,
+    // localOrigin = -translation. Then the plane
     // crossing on each axis whose direction is non-zero: t > 0 and both other coordinates
     // strictly inside their halves.
     if (halfExtents->x == 0.0f && halfExtents->y == 0.0f && halfExtents->z == 0.0f)

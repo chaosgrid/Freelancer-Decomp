@@ -1,12 +1,11 @@
 // The UI sound table of the post-DataConfig bootstrap: the slot enumeration and the functions
 // that start, rewind and stop a slot's sound.
 //
-// Retail: freelancer.exe, UI sound table (DAT_0067a4a8, FUN_00564520 and neighbours).
+// Retail: freelancer.exe, UI sound table.
 
 #pragma once
 
-// The slots of the UI sound table (DAT_006149e8, FUN_00564520 ..): the sound nickname each slot
-// resolves to is in the comment.
+// The slots of the UI sound table: the sound nickname each slot resolves to is in the comment.
 enum UISoundSlot
 {
     UI_SOUND_SELECT_ITEM = 0,                   // "ui_select_item"
@@ -60,19 +59,19 @@ void InitUISoundTable();
 int FindUISoundSlot(const char* name);
 // Start only if no live source plays this slot.
 void PlayUISoundSlot(unsigned int slot);
-// FUN_00564650 -- as PlayUISoundSlot, with a play key whose +4 flag byte has bit 0 set.
-// Callers: NN_Preferences::SetSliderOption and one more site (0x0058b147).
+// As PlayUISoundSlot, with a play key whose Flags has bit 0 set.
+// Callers: CNNPreferences::SetSliderOption and one more site.
 void PlayUISoundSlotLooped(unsigned int slot);
 // Rewind a live source of this slot, else start one.
 void PlayOrRewindUISoundSlot(unsigned int slot);
 // Stop every live source of the cached archetype (an empty slot is passed
-// through as null, like retail).
+// through as null, as in the original).
 void StopUISoundSlot(unsigned int slot);
-// "ui_rollover" (slot 0x1d), only while the intro menu is the current state or
+// "ui_rollover" (UI_SOUND_ROLLOVER), only while the intro menu is the current state or
 // the local server tick is held.
 void PlayUIRolloverSound();
 // True when a live source plays any cached UI archetype. Caller: the
-// MissionBriefing state's update.
+// CMissionBriefing state's Update.
 bool IsAnyUISoundPlaying();
 // Release every cached archetype reference and null the table.
 void ShutdownUISoundTable();

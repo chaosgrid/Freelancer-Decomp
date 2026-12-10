@@ -15,10 +15,11 @@
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
 
-// Retail WinControl's child-construction helpers (0x005a0c90..0x005a0ee5, 0x005a10e0,
-// 0x005a1950). Each is FUN_0059db20(Name, <class name>, this, 0), then on a non-null result a
-// direct call to that class's Init with the remaining arguments in order.
+// CWinControl's child-construction helpers. Each asks the factory for name with the class
+// name and this as the parent, then on a non-null result calls that class's Init with the
+// remaining arguments in order.
 
+// Retail: 0x005a0c90
 CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const* meshPath,
                                                  char const* mesh2, char const* soundName,
                                                  char const* keyCommandName, Vector const* position,
@@ -27,7 +28,7 @@ CNNButtonControl* CWinControl::CreateButtonControl(char const* name, char const*
                                                  unsigned char noColorChange, unsigned char noZEnable,
                                                  int toolTipIDs, int toolTip2IDs, int commandID)
 {
-    // FUN_005a0c90 (ButtonControl::Init FUN_0055ac30).
+    // CNNButtonControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "ButtonControl", this, nullptr);
     if (created == nullptr)
         return static_cast<CNNButtonControl*>(created);
@@ -71,6 +72,7 @@ CWireStaticControl* CWinControl::CreateWireStaticControl(char const* name, Vecto
     return static_cast<CWireStaticControl*>(created);
 }
 
+// Retail: 0x005a0db0
 CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const* meshPath,
                                                  Vector const* position, char const* hardpoint,
                                                  Vector const* halfExtents, unsigned char noZEnable,
@@ -80,7 +82,7 @@ CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const*
                                                  int forceRadius, int rotationSpeed, unsigned char enableRotation,
                                                  Vector const* startYpr)
 {
-    // FUN_005a0db0 (StaticControl::Init FUN_00588540).
+    // CNNStaticControl::Init on success.
     CNNStaticControl* const nnStaticControl =
         static_cast<CNNStaticControl*>(WinFactoryCreate(name, "StaticControl", this, nullptr));
     if (nnStaticControl != nullptr)
@@ -91,12 +93,13 @@ CNNStaticControl* CWinControl::CreateStaticControl(char const* name, char const*
     return nnStaticControl;
 }
 
+// Retail: 0x005a0e30
 CNNTextControl* CWinControl::CreateTextControl(char const* name, char const* styleName,
                                              Vector const* position, char const* hardpoint,
                                              float width, float height, float fontScale, unsigned ids,
                                              int justification, int textToolTipIDs, unsigned char topLeftAnchor)
 {
-    // FUN_005a0e30 (TextControl::Init FUN_0058a110).
+    // CNNTextControl::Init on success.
     CNNTextControl* const text =
         static_cast<CNNTextControl*>(WinFactoryCreate(name, "TextControl", this, nullptr));
     if (text != nullptr)
@@ -131,11 +134,12 @@ CUIScroll* CWinControl::CreateUIScroll(char const* name, Vector const* position,
     return scroll;
 }
 
+// Retail: 0x005a1870
 CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, float width,
                                     float height, int minimum, int maximum, int page,
                                     unsigned char horizontal)
 {
-    // FUN_005a1870: FUN_005a17e0 with the factory name "UICycle".
+    // CreateUIScroll with the factory name "UICycle".
     UIPayloadScrollCycle payload;
     payload.Right = width;
     payload.Bottom = height;
@@ -155,10 +159,11 @@ CUIScroll* CWinControl::CreateUICycle(char const* name, Vector const* position, 
     return cycle;
 }
 
+// Retail: 0x005a10e0
 CRichTextWin* CWinControl::CreateRichTextWin(char const* name, float width, float height,
                                            Vector const* attachOffset, bool autoScrollbar)
 {
-    // FUN_005a10e0: retail does not test the factory's result for null.
+    // As in the original, the factory's result is not tested for null.
     CRichTextWin* const text =
         static_cast<CRichTextWin*>(WinFactoryCreate(name, "RichTextWin", this, nullptr));
     text->SetNormSize(width, height);
@@ -201,12 +206,13 @@ CRichTextWireButtonControl* CWinControl::CreateRichTextWireButtonControl(char co
     return static_cast<CRichTextWireButtonControl*>(created);
 }
 
+// Retail: 0x005a0e90
 CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* styleName,
                                              Vector const* position, char const* hardpoint,
                                              float width, float height, float fontScale, unsigned ids,
                                              int justification, int textToolTipIDs)
 {
-    // FUN_005a0e90 (factory DAT_0067d860; TextControl::Init with a trailing 0).
+    // CNNTextControl::Init with a trailing 0 on success.
     CWin3D* const created = WinFactoryCreate(name, "EditControl", this, nullptr);
     if (created != nullptr)
     {
@@ -217,6 +223,7 @@ CNNEditControl* CWinControl::CreateEditControl(char const* name, char const* sty
     return static_cast<CNNEditControl*>(created);
 }
 
+// Retail: 0x005a0fb0
 CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name, char const* meshPath,
                                                              char const* altMeshPath, char const* soundName,
                                                              char const* keyCommandName,
@@ -228,7 +235,7 @@ CNNToggleButtonControl* CWinControl::CreateToggleButtonControl(char const* name,
                                                              unsigned char noZEnable, int toolTipIDs,
                                                              int toolTip2IDs)
 {
-    // FUN_005a0fb0 (factory DAT_00679a80; ToggleButtonControl::Init FUN_0055c1c0).
+    // CNNToggleButtonControl::Init on success.
     CWin3D* const created = WinFactoryCreate(name, "ToggleButtonControl", this, nullptr);
     if (created != nullptr)
     {

@@ -1,7 +1,7 @@
-// ServerFilter::Match: whether a server passes every enabled filter criterion. Declared in
+// CServerFilter::Match: whether a server passes every enabled filter criterion. Declared in
 // ServerFilter.h.
 //
-// Retail: freelancer.exe, class ServerFilter (FUN_00562990).
+// Retail: freelancer.exe, class ServerFilter.
 
 #include "ServerFilter.h"
 

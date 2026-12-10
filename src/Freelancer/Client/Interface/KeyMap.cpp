@@ -25,37 +25,33 @@
 // Types and helpers local to this file.
 namespace
 {
-    // Retail PTR_s_USER_NONE_00614dd8 -- 0xcc entries.
+    // The KeyMap nickname table, 0xcc entries.
     unsigned const KEY_CMD_NICKNAME_COUNT = 0xCC;
 
     char const* const g_KeyCmdNicknames[KEY_CMD_NICKNAME_COUNT] = {
 #include "KeyMapNicknames.inc"
     };
 
-    // DAT_0067c254..DAT_0067c25c: every KeyCmd, by value in 0x28-byte list nodes (static init
-    // LAB_00576950, atexit LAB_00576990).
+    // Every KeyCmd, by value.
     std::list<KeyCmd> g_KeyCmds;
-    // DAT_0067c224..DAT_0067c22c: every [KeyMap] group, by value in 0x24-byte nodes (static init
-    // LAB_00576a10, atexit LAB_00576a50).
+    // Every [KeyMap] group, by value.
     std::list<KeyMapGroup> g_KeyMapGroups;
-    // DAT_0067c218..DAT_0067c220: the active groups, newest first (static init LAB_005773f0,
-    // atexit LAB_00577430). The walkers read a node's next pointer after its body, as a list
-    // iterator does.
+    // The active groups, newest first. The walkers read a node's next pointer after its body,
+    // as a list iterator does.
     std::list<KeyMapGroup*> g_ActiveGroups;
     bool g_KeyMapLoaded = false;
     char g_UserKeyMapPath[0x104] = {};
 
-    // DAT_0067c260..DAT_0067c268 -- the keys held down, each with the modifier mask captured at
-    // its key-down (0x10-byte nodes; static init LAB_005768b0, atexit LAB_005768f0).
+    // The keys held down, each with the modifier mask captured at its key-down.
     struct KeyMapHeldKey
     {
-        unsigned Key;       // node+0x08
-        unsigned Modifiers; // node+0x0c
+        unsigned Key;
+        unsigned Modifiers;
     };
     std::list<KeyMapHeldKey> g_HeldKeys;
 
-    // The nickname lookup retail inlines in three places: stricmp against the 0xcc names in
-    // order, the first match wins, no match gives 0 (USER_NONE).
+    // The nickname lookup: stricmp against the 0xcc names in order, the first match wins, no
+    // match gives 0 (USER_NONE).
     unsigned ResolveNicknameID(char const* name)
     {
         unsigned index = 0;
@@ -78,7 +74,7 @@ namespace
         return nullptr;
     }
 
-    // Parse one "key" value into virtualKey + Modifiers.
+    // Parse one "key" value into VirtualKey + Modifiers.
     // Retail: 0x005765b0
     bool ParseKeyValue(INIReader& reader, KeyBinding* outBinding)
     {
@@ -133,8 +129,9 @@ namespace
         return true;
     }
 
-    // FUN_005766e0 (thiscall on the KeyCmd, RET 4). Only the nickname id is reset; the other
-    // fields keep whatever the caller's template put there. True when the nickname resolved.
+    // Only the nickname id is reset; the other fields keep whatever the caller's template put
+    // there. True when the nickname resolved.
+    // Retail: 0x005766e0
     bool ParseKeyCmdSection(INIReader& reader, KeyCmd* cmd)
     {
         cmd->NicknameID = 0;
@@ -150,7 +147,7 @@ namespace
             }
             else if (reader.IsValue("ids_name"))
             {
-                // Read as a float, as retail.
+                // Read as a float, as in the original.
                 cmd->IDsName = (unsigned)(int)reader.GetValueFloat(0);
             }
             else if (reader.IsValue("ids_info"))
@@ -197,25 +194,24 @@ namespace
         return cmd->NicknameID != 0;
     }
 
-    // The body is in EventHandler.cpp (KeyMap handler tree).
-    // Retail: 0x00576410
+    // The body is in EventHandler.cpp (KeyMap handler registry).
     bool DispatchKeyCommand(unsigned nicknameID, int eventKind)
     {
         return HUDDispatchCommand(nicknameID, eventKind) != 0;
     }
 } // namespace
 
-// FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the event
-// being routed (DAT_0067c278).
+// The state / modifier gate for one binding against the event being routed.
+// Retail: 0x00576550
 bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const
 {
-    // record+0x18 (key down) selects the keydown bit, else keyup.
+    // KeyDown selects the keydown bit, else keyup.
     unsigned const needBit =
         record->KeyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
     if ((StateMask & needBit) == 0)
         return false;
 
-    // An auto-repeat key-down (record+0x19) needs the `repeat` bit.
+    // An auto-repeat key-down (Repeat) needs the `repeat` bit.
     if (record->Repeat != 0 && (StateMask & KEY_CMD_STATE_REPEAT) == 0)
         return false;
 
@@ -225,9 +221,10 @@ bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* 
     return binding->Modifiers == record->Modifiers;
 }
 
+// Retail: 0x00576bb0
 int LoadKeyMapINI(char const* relPath, bool fatal)
 {
-    // FUN_00576bb0 (cdecl: path, bFatal). Appends every [KeyCmd] and [KeyMap] of the file to
+    // Appends every [KeyCmd] and [KeyMap] of the file to
     // the two lists (nothing is cleared first) and returns the number of [KeyMap] sections
     // seen; a failed open returns 0.
     char fullPath[MAX_PATH];
@@ -244,8 +241,7 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
               "E:\\FL\\Scratch\\Source\\Client\\Interface\\KeyMap.cpp", 0x2ea, fullPath);
     }
 
-    // DAT_0067c230, the template every new KeyCmd is copied from (built on first use behind the
-    // DAT_0067c250 bit).
+    // The template every new KeyCmd is copied from (built on first use).
     static KeyCmd const defaultKeyCmd = {0u, 0u, 0u, KEY_CMD_STATE_KEY_DOWN,
                                           std::vector<KeyBinding>()};
 
@@ -283,9 +279,10 @@ int LoadKeyMapINI(char const* relPath, bool fatal)
     return groupCount;
 }
 
+// Retail: 0x00576f40
 int LoadUserKeyMapINI(char const* path)
 {
-    // FUN_00576f40 (cdecl, 1 arg). The path goes through GetFileSysPath like the base map.
+    // The path goes through GetFileSysPath like the base map.
     char fullPath[MAX_PATH];
     GetFileSysPath(fullPath, path, nullptr);
 
@@ -331,10 +328,11 @@ int LoadUserKeyMapINI(char const* path)
     return sectionCount;
 }
 
+// Retail: 0x005772d0
 int SaveUserKeyMapINI(char const* fullPath)
 {
-    // FUN_005772d0 (its tail is LAB_005773ad). Writes only KeyCmds that still
-    // have at least one binding; nickname 0 (USER_NONE) is skipped.
+    // Writes only KeyCmds that still have at least one binding; nickname 0 (USER_NONE) is
+    // skipped.
     FILE* file = fopen(fullPath, "w");
     if (file == nullptr)
         return 0;
@@ -382,13 +380,14 @@ char const* GetKeyMapINIRelPath()
     return "interface/KeyMap.ini";
 }
 
+// Retail: 0x00575d70
 char const* EnsureUserKeyMapPath()
 {
-    // FUN_00575d70 -- built once.
+    // Built once.
     if (g_UserKeyMapPath[0] == '\0')
     {
         GetUserDataPath(g_UserKeyMapPath);
-        // An unconditional strcat (no length check), as retail.
+        // An unconditional strcat (no length check), as in the original.
         size_t len = strlen(g_UserKeyMapPath);
         memcpy(g_UserKeyMapPath + len, "/UserKeyMap.ini", sizeof("/UserKeyMap.ini"));
     }
@@ -401,9 +400,10 @@ KeyCmd* FindKeyCmdByNickname(char const* nickname)
     return FindKeyCmdByNicknameID(ResolveNicknameID(nickname));
 }
 
+// Retail: 0x00577e10
 bool KeyMapFindCommandBinding(unsigned nicknameID, KeyBindingLookup* out, unsigned bindingIndex)
 {
-    // FUN_00577e10: every command with this id writes Out->NicknameId.
+    // Every command with this id writes out->NicknameID.
     for (std::list<KeyCmd>::iterator it = g_KeyCmds.begin(); it != g_KeyCmds.end(); ++it)
     {
         KeyCmd* const cmd = &*it;
@@ -451,11 +451,10 @@ unsigned KeyMapGetModifierState()
     return mods;
 }
 
+// Retail: 0x00578220
 bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newModifiers,
                          int oldVirtualKey, unsigned oldModifiers)
 {
-    // FUN_00578220. Retail's inlined vector growth (including a COMDAT-folded
-    // IDPMsgHandler::OnReceive call on reallocation) is std::vector here.
     KeyCmd* cmd = FindKeyCmdByNicknameID(nicknameID);
     if (cmd == nullptr)
         return false;
@@ -478,7 +477,7 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
         return true;
     }
 
-    // Not found: insert only when NewVirtualKey != 0 and fewer than two bindings exist.
+    // Not found: insert only when newVirtualKey != 0 and fewer than two bindings exist.
     if (newVirtualKey == 0)
         return false;
     if (cmd->Bindings.size() >= 2)
@@ -488,12 +487,13 @@ bool UpdateKeyCmdBinding(unsigned nicknameID, int newVirtualKey, unsigned newMod
     added.VirtualKey = newVirtualKey;
     added.Modifiers = newModifiers;
     cmd->Bindings.push_back(added);
-    return false; // retail returns false after an insert too
+    return false; // false after an insert too, as in the original
 }
 
+// Retail: 0x00576b60
 KeyMapGroup* FindKeyMapGroup(char const* groupNickname)
 {
-    // FUN_00576b60 (cdecl). An unset nickname reads as "".
+    // An unset nickname reads as "".
     for (std::list<KeyMapGroup>::iterator it = g_KeyMapGroups.begin(); it != g_KeyMapGroups.end();
          ++it)
     {
@@ -508,13 +508,13 @@ namespace
 {
     void EnsureKeyMapLoaded()
     {
-        // Inlined at the head of Register / UnregisterAcceleratorGroup. The flag is set only
-        // after a successful load, so a failed load is retried on the next call.
+        // The head of Register / UnregisterAcceleratorGroup. The flag is set only after a
+        // successful load, so a failed load is retried on the next call.
         if (g_KeyMapLoaded)
             return;
         int loaded = LoadKeyMapINI("interface/KeyMap.ini", true);
         if (loaded == 0)
-            return; // retail still resolves the group after a failed load
+            return; // the caller still resolves the group after a failed load
         g_KeyMapLoaded = true;
         LoadUserKeyMapINI(EnsureUserKeyMapPath());
     }
@@ -544,9 +544,10 @@ bool RegisterAcceleratorGroup(char const* groupNickname)
     return true;
 }
 
+// Retail: 0x00577590
 void UnregisterAcceleratorGroup(char const* groupNickname)
 {
-    // FUN_00577590. An empty active list returns before any load, lookup or error box.
+    // An empty active list returns before any load, lookup or error box.
     if (g_ActiveGroups.empty())
         return;
     EnsureKeyMapLoaded();
@@ -569,17 +570,18 @@ void UnregisterAcceleratorGroup(char const* groupNickname)
     }
 }
 
+// Retail: 0x00577850
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
 {
-    // FUN_00577850 (cdecl). Every message the pump reads comes through here.
+    // Every message the pump reads comes through here.
     HUDCmdRecord* const record = HUDCommandRecord();
 
-    // Every message clears the auto-repeat flag (record+0x19), including the ones that fall
-    // out below.
+    // Every message clears the auto-repeat flag (Repeat), including the ones that fall out
+    // below.
     int mode = 1;
     record->Repeat = 0;
 
-    // Only 0x100..0x105; WM_DEADCHAR shares the "false" arm.
+    // Only WM_KEYDOWN through WM_SYSKEYUP; WM_DEADCHAR shares the "false" arm.
     unsigned kind = USER_NONE;
     switch (message)
     {
@@ -620,13 +622,14 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
         modifiers = modifiers | KEY_MOD_ALT;
     record->Modifiers = modifiers;
 
-    // Kind 0 cannot reach here; kinds 1..2 dispatch in mode 1, anything else in mode 2.
+    // USER_NONE cannot reach here; USER_KEY and USER_CHAR dispatch in mode 1, anything else in
+    // mode 2.
     if (kind == USER_NONE)
         return false;
     if (kind > USER_CHAR)
         mode = 2;
 
-    // The raw kind (1 = key, 2 = char) goes to the handler tree first.
+    // The raw kind (USER_KEY or USER_CHAR) goes to the handler registry first.
     if (HUDDispatchCommand(kind, mode) != 0)
         return true;
 
@@ -689,7 +692,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
                         if (!cmd->BindingMatchesState(binding, record))
                             continue;
                         // Consumed returns at once: the lent modifiers are NOT restored on
-                        // this path, as retail.
+                        // this path, as in the original.
                         if (DispatchKeyCommand(cmd->NicknameID, mode))
                         {
                             return true;
@@ -709,10 +712,10 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
     return false;
 }
 
+// Retail: 0x00577680
 bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
 {
-    // FUN_00577680 (cdecl). Called only by MouseDispatchEvents (FUN_0041ef20) for button and
-    // wheel events.
+    // Called only by MouseDispatchEvents for button and wheel events.
     HUDCmdRecord* const record = HUDCommandRecord();
 
     unsigned kind = USER_NONE;
@@ -795,10 +798,11 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
     return false;
 }
 
+// Retail: 0x00577dd0
 bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
 {
-    // FUN_00577dd0 (cdecl), with FUN_00577d60's per-group walk (index 0) inlined. A command with
-    // the id writes Out->NicknameId even when it has no binding. Nothing is null-tested.
+    // A command with the id writes out->NicknameID even when it has no binding. Nothing is
+    // null-tested.
     for (std::list<KeyMapGroup*>::iterator groupIt = g_ActiveGroups.begin();
          groupIt != g_ActiveGroups.end(); ++groupIt)
     {
@@ -822,9 +826,10 @@ bool KeyMapFindActiveBinding(unsigned nicknameID, KeyBindingLookup* out)
     return false;
 }
 
+// Retail: 0x005784a0
 bool KeyMapIsCommandHeld(unsigned nicknameID)
 {
-    // FUN_005784a0. Only the first command with this id is looked at.
+    // Only the first command with this id is looked at.
     KeyCmd* const cmd = FindKeyCmdByNicknameID(nicknameID);
     if (cmd == nullptr)
         return false;
@@ -852,8 +857,8 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
             continue;
         }
 
-        // Mouse buttons 0/1/2 -> bits 1/2/4 of DAT_00616850; any other negative key tests
-        // mask 0 and never matches.
+        // Mouse buttons 0/1/2 -> bits 1/2/4 of GetClientMouseButtons; any other negative key
+        // tests mask 0 and never matches.
         unsigned mask = 0;
         if (binding.VirtualKey == MOUSE_KEY_BUTTON2)
             mask = 4;
@@ -867,9 +872,10 @@ bool KeyMapIsCommandHeld(unsigned nicknameID)
     return false;
 }
 
+// Retail: 0x00577f50
 void KeyMapFormatBindingName(KeyBindingLookup const* binding, wchar_t* dest, unsigned destChars)
 {
-    // FUN_00577f50 -- GetKeyNameTextW with IDS fallbacks, behind a modifier prefix.
+    // GetKeyNameTextW with IDS fallbacks, behind a modifier prefix.
     if (binding == nullptr || dest == nullptr || destChars == 0)
         return;
     dest[0] = L'\0';

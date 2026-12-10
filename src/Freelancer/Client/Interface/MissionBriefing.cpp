@@ -1,4 +1,4 @@
-// The MissionBriefing client state: shows the briefing window with the CNNNavMap in
+// The CMissionBriefing client state: shows the briefing window with the CNNNavMap in
 // briefing mode and returns to space once the player continues. Declared in
 // MissionBriefing.h.
 //
@@ -8,22 +8,22 @@
 
 #include "NeuroNet/Missions/BestPath.h"
 #include "Core/Player.h"
-#include "Core/ClientState.h"    // CLIENT_STATE_*
+#include "Core/ClientState.h"
 #include "NeuroNet/Chat/ChatInit.h"
-#include "Core/RenderMgr.h"   // the frame bracket
+#include "Core/RenderMgr.h"
 #include "GameFlow/GF.h"
 #include "Common/Mouse.h"
 #include "LoadingScreen.h"
 #include "Common/Audio/ClientSoundArch.h"
 #include "UISounds.h"
 #include "NeuroNet/NNModal.h"
-#include "Interface/Controls/NNStaticControl.h"      // StaticControl::Init
+#include "Interface/Controls/NNStaticControl.h"
 #include "NeuroNet/Missions/NNStoryStar.h"
 #include "Win3D.h"
 #include "Common/Graphics/OpenGL.h"
 #include "WinFactory.h"
 
-#include "Common/Universe.h"        // Universe::get_system
+#include "Common/Universe.h"
 #include "DACOM/DACOM.h"
 
 #include <windows.h>
@@ -31,10 +31,9 @@
 // Types and helpers local to this file.
 namespace
 {
-    // .rdata 0x005cb0d0.
     char const g_BriefingWindowMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
-    // RTTI .?AUMissionBriefing@@; the slot map is in MissionBriefing.h.
+    // The mission briefing client state; GetMissionBriefingState returns the singleton.
     struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
         bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
@@ -54,19 +53,18 @@ namespace
         int Update(float deltaSeconds) override;
 
     private:
-        // The exit both Destroy and Update take (inlined in retail).
+        // The exit both Destroy and Update take.
         void LeaveBriefing();
 
-        // Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss zero until
-        // slot 8 runs.
+        // Zero until PreInit runs.
         unsigned char m_FirstFramePending = 0;
-        CWin3D* m_ParentWindow = nullptr;        // +0x08 "BriefingParentWindow"
-        // +0x0c / +0x0d / +0x10: g_MissionBriefingNavMapUp, g_MissionBriefingContinue and
-        // DAT_00668784 (GF.cpp).
+        CWin3D* m_ParentWindow = nullptr;        // the "BriefingParentWindow" CNNStaticControl
+        // The nav-map flags g_MissionBriefingNavMapUp and g_MissionBriefingContinue and the
+        // stored base are in GF.cpp.
         unsigned char m_Idle = 0;
     };
 
-    // The frame both halves of Update draw (inlined twice in retail).
+    // The frame both halves of Update draw.
     void DrawBriefingFrame(float deltaSeconds)
     {
         TickClientSoundMixer(nullptr, deltaSeconds);
@@ -79,7 +77,7 @@ namespace
         PresentClientRenderFrame();
     }
 
-    // The exit both Destroy and Update take (inlined in retail).
+    // The exit both Destroy and Update take.
     void CMissionBriefing::LeaveBriefing()
     {
         m_Idle = 1;
@@ -90,8 +88,9 @@ namespace
         NNSystemShutdown();
     }
 
-    // Slot 0 (LAB_0043d130). Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and
-    // GetKeyState(VK_CONTROL) with their results dropped; true either way.
+    // Unless the chat input "CTID" is up, GetKeyState(VK_SHIFT) and GetKeyState(VK_CONTROL)
+    // with their results dropped; true either way.
+    // Retail: 0x0043d130
     bool CMissionBriefing::OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c)
     {
         (void)a;
@@ -106,7 +105,8 @@ namespace
         return true;
     }
 
-    // Slots 1, 2 and 4 (LAB_0043d160).
+    // Slot01, OnMouseMove and Slot04 share one body in the original.
+    // Retail: 0x0043d160
     bool CMissionBriefing::Slot01(unsigned a, unsigned b, unsigned c)
     {
         (void)a;
@@ -141,7 +141,8 @@ namespace
         return true;
     }
 
-    // Slots 5 and 10 (0x00401e90).
+    // Slot05 and Slot10 share one empty body in the original.
+    // Retail: 0x00401e90
     void CMissionBriefing::Slot05()
     {
     }
@@ -156,7 +157,8 @@ namespace
         (void)a;
     }
 
-    // Slot 7 (LAB_0043d2e0) -- GF answers 1, IntroFocus 2.
+    // CGF answers ENVIRONMENT_GAMEFLOW, CIntroFocus ENVIRONMENT_INTRO.
+    // Retail: 0x0043d2e0
     int CMissionBriefing::GetEnvironmentType()
     {
         return ENVIRONMENT_MISSION_BRIEFING;
@@ -188,7 +190,7 @@ namespace
         state->m_ParentWindow->HideAndDeactivate();
     }
 
-    // Slot 9 (LAB_0043d260) -- CWin3D::DeleteTree's body inlined.
+    // Retail: 0x0043d260
     void CMissionBriefing::Shutdown()
     {
         if (m_ParentWindow == nullptr)
@@ -204,7 +206,8 @@ namespace
         (void)height;
     }
 
-    // Slot 12 (LAB_0043d2f0). The argument is not read.
+    // The argument is not read.
+    // Retail: 0x0043d2f0
     bool CMissionBriefing::Init(int param)
     {
         (void)param;
@@ -221,7 +224,7 @@ namespace
             return;
         state->LeaveBriefing();
         StoryStarReset();
-        // The window's first child, the CNNNavMap, gets the close message 0xef02.
+        // The window's first child, the CNNNavMap, gets WIN_MSG_HIDE.
         CWin3D* const navMap = state->m_ParentWindow->GetChildHead();
         if (navMap != nullptr)
             navMap->ProcessMessage(WIN_MSG_HIDE, 0, 0);
@@ -232,7 +235,7 @@ namespace
     {
         CMissionBriefing* const state = this;
 
-        // An unordered DeltaSeconds does not count as 0, as retail's x87 test.
+        // As in the original, a NaN deltaSeconds does not count as 0.
         if (deltaSeconds == 0.0f || g_MissionBriefingContinue != 0)
         {
             DrawBriefingFrame(deltaSeconds);
@@ -246,7 +249,7 @@ namespace
 
         if (state->m_FirstFramePending != 0)
         {
-            // No route, an empty route list, or a route whose Text MadLibId is 1 or 2: no
+            // No route, an empty route list, or a route whose Text mad-lib ID is 1 or 2: no
             // briefing, back to space.
             if (BestPathGetWaypointCount() == 0)
             {
@@ -301,8 +304,7 @@ namespace
         return CLIENT_STATE_SPACE;
     }
 
-    // DAT_00668774. Its static initializer LAB_0043d120 only stamps the vptr; the rest is .bss
-    // zero until slot 8 runs.
+    // Zero until PreInit runs.
     CMissionBriefing g_MissionBriefing;
 } // namespace
 

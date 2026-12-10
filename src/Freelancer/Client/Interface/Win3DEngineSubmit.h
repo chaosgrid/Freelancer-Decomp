@@ -1,58 +1,57 @@
-// Engine-instance submit for UI widgets (ButtonControl and StaticControl mesh branch), the
-// cursor unproject and the WinControl ray-versus-box hit test, all through the Win3D scene
-// camera.
+// Engine-instance submit for UI widgets (CNNButtonControl and CNNStaticControl mesh branch),
+// the cursor unproject and the CWinControl ray-versus-box hit test, all through the Win3D
+// scene camera.
 //
 // Retail: freelancer.exe, Win3D engine submit helpers.
 
 #pragma once
 
-#include "EngBase/IEngineInstance.h" // InstanceIndex / ArchetypeIndex
+#include "EngBase/IEngineInstance.h"
 #include "Common/Graphics/MeshHolder.h"
 #include "Space/Cameras/SpaceCamera.h"
 
-// DAT_0067dbf8 — the Win3D scene camera: the submit's arch anchor and the UI unproject camera
+// The Win3D scene camera: the submit's arch anchor and the UI unproject camera
 // (Win3DGetCamera).
 extern CSpaceCamera g_Win3DSceneCamera;
 
-// DAT_0067dd10 -- the lazily acquired 3DMathEngine of the plain submit and WinButton::Update.
+// The lazily acquired 3DMathEngine of the plain submit and CWinButton::Update.
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_Win3DObjectMath;
 
-// FUN_00434310 (cdecl, 7 args) — tinted submit (RGBA bytes). MaterialSelector goes to
-// IFLAppearance::GetOverrideMaterial; bDepthTested picks the depth func / z-write states as
-// above, restored afterwards. Both callers pass 1 for the selector.
-// Nothing unless game option 0xb is on.
+// Tinted submit (RGBA bytes). materialSelector goes to IFLAppearance::GetOverrideMaterial;
+// depthTested picks the depth function and z-write states, restored afterwards. Both callers
+// pass 1 for the selector. Nothing unless GAME_OPT_SHIP_WIRES is on.
 void SubmitWin3DTintedEngineInstance(void* archAnchor, InstanceIndex engineInstance,
                                      unsigned char materialSelector, unsigned long flags,
                                      unsigned char const colorRGBA[4],
                                      unsigned char depthTested, float scale);
 
-// Wraps tinted submit: Flags |= 0x8200; if !bFrontCull Flags |= 0x2000.
+// Tinted submit with flags | 0x8200, plus DRAW_NO_CHILDREN when frontCull is 0.
 void SubmitWin3DTintedEngineInstanceWrapped(void* archAnchor, InstanceIndex engineInstance,
                                             unsigned char frontCull,
                                             unsigned char const colorRGBA[4],
                                             unsigned char depthTested, float scale,
                                             unsigned long flags);
 
-// FUN_00433f40 (cdecl, 8 args) -- the material-parameter submit: nothing for instance -1
-// (returns 1); else the depth states from bDepthTested, material 0
-// given parameter 0 = ColorRgba / 255 and parameter 0xa = bParam10, then the render with
-// Flags | 0x100 (| 0x2000 without bFrontCull, | 0x30 with a scaled identity when Scale != 1).
-// Returns the renderer's answer. Callers: SubmitWin3DOutlinedEngineInstance and 0x00548411
-// (not ported).
+// The material-parameter submit: nothing for INVALID_INSTANCE_INDEX (returns 1); else the
+// depth states from depthTested, material 0 given parameter 0 = colorRGBA / 255 and parameter
+// 0xa = param10, then the render with flags | DRAW_NO_CULL (| DRAW_NO_CHILDREN when frontCull
+// is 0, | DRAW_ROTATE_OFFSET | DRAW_CONJUGATE with a scaled identity when scale != 1).
+// Returns the renderer's answer. Callers: SubmitWin3DOutlinedEngineInstance and one caller
+// that is not ported.
 int SubmitWin3DMaterialEngineInstance(void* camera, InstanceIndex engineInstance, unsigned char frontCull,
                                       unsigned char const colorRGBA[4],
                                       unsigned char depthTested, float scale,
                                       unsigned char param10, unsigned long flags);
 
-// FUN_00434670 (cdecl, 6 args) -- the outlined wire: the material submit in black with
-// bDepthTested 0 and parameter 0xa off, then the tinted submit with ColorRgba and
-// Flags | 0x8100 (| 0x2000 without bFrontCull). Caller: StaticControl::Draw.
+// The outlined wire: the material submit in black with depthTested 0 and parameter 0xa off,
+// then the tinted submit with colorRGBA and flags | 0x8100 (| DRAW_NO_CHILDREN when frontCull
+// is 0). Caller: CNNStaticControl::Draw.
 void SubmitWin3DOutlinedEngineInstance(void* camera, InstanceIndex engineInstance,
                                        unsigned char frontCull, unsigned char const colorRGBA[4],
                                        float scale, unsigned long flags);
 
-// FUN_005a1130 (thiscall on the half extents, RET 8) — three slab tests, strict < half.
+// Three slab tests, strict < half.
 bool Win3DRayHitsAABBHalfExtents(Vector const* halfExtents, Transform const* xform,
                                  Vector const* rayDir);
 

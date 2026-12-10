@@ -1,7 +1,7 @@
 // The client's IMEFocus: the DrawRect and DrawTextW overrides that draw the IME composition and
 // candidate UI, and creation and release of the singleton. Declared in ClientIMEFocus.h.
 //
-// Retail: freelancer.exe, the client's IMEFocus vftable.
+// Retail: freelancer.exe, the client's IMEFocus.
 
 #include "ClientIMEFocus.h"
 #include "FLIMEInputBox.h"
@@ -26,11 +26,11 @@ namespace
 {
     IFont* g_ConfirmPlayerFont = nullptr;
     CClientIMEFocus* g_ClientIMEFocus = nullptr;
-    // DAT_0067a480 / DAT_0067a484 -- set by static initializers LAB_00563ad0 / LAB_00563ab0.
+    // Set at static initialization.
     unsigned long g_IMEBackgroundKey = DACOM_CRC::GetCRC32("IMEbkground");
     unsigned long g_IMETextKey = DACOM_CRC::GetCRC32("IMEtext");
 
-    // FUN_00417790 (cdecl) -- swaps DAT_00616670; no null test on OutPrev.
+    // Swaps the font atlas material key; as in the original, outPrev is not tested for null.
     void SwapFontAtlasMaterialKey(unsigned* outPrev, unsigned newKey)
     {
         unsigned const prev = FontAtlasMaterialKey();
@@ -79,16 +79,17 @@ void ClientIMESwapFontMaterialKey(unsigned* outPrev, unsigned newKey)
     SwapFontAtlasMaterialKey(outPrev, newKey);
 }
 
+// Retail: 0x00563af0
 void IMEFocusDrawPass()
 {
-    // FUN_00563af0 (cdecl). Sole caller: the tail of Win3D's draw-all.
+    // Sole caller: the tail of Win3D's draw-all.
     IMEFocus* const focus = IMEFocus::GetSingleton();
     if (focus == nullptr)
         return;
     if (focus->NumInputBoxes() == 0)
         return;
 
-    // Retail's glMatrixMode(0x1701) here is an empty stub.
+    // The original's glMatrixMode(GL_PROJECTION) here is an empty stub and is left out.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
@@ -114,7 +115,8 @@ void IMEFocusDrawPass()
 
     Win3DEnable(WIN3D_CULL_FACE);
 
-    // The savers restore 0xe, then 0x17, after the projection pop.
+    // The savers restore the depth write state, then the depth function, after the projection
+    // pop.
     Win3DPopProjection();
 }
 
@@ -122,7 +124,7 @@ CClientIMEFocus::CClientIMEFocus(HWND hwnd)
     : IMEFocus(hwnd)
     , m_ConfirmText(nullptr)
 {
-    // Inlined into FUN_00564060. Retail tests neither the new object nor the font.
+    // As in the original, neither the new object nor the font is tested for null.
     m_ConfirmText = new CFontStringChild();
     m_ConfirmText->BindFont(ClientConfirmPlayerFont());
     m_ConfirmText->SetShadow(0);
@@ -138,10 +140,11 @@ CClientIMEFocus::~CClientIMEFocus()
     }
 }
 
+// Retail: 0x00563e70
 void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
 {
-    // LAB_00563e70 (RET 0x14; `this` is not read). The focused box is an FLImeInputBox; the x
-    // extents move left by the width of its composition string (+0x9c).
+    // The focused box is a CFLIMEInputBox; the x extents move left by the width of its
+    // composition string.
     IMEInputBox* box = GetFocus();
     CFontStringChild* sizeProbe = static_cast<CFLIMEInputBox*>(box)->GetCompositionString();
     int sizeWH[2];
@@ -188,11 +191,11 @@ void CClientIMEFocus::DrawRect(int x1, int y1, int x2, int y2, DWORD color)
     ScreenQuadAppendRecord(record);
 }
 
+// Retail: 0x00563cf0
 void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarVertex* layout,
                                unsigned count)
 {
-    // LAB_00563cf0 -- a triangle fan over the layout entries, then the text centred on the
-    // first entry.
+    // A triangle fan over the layout entries, then the text centred on the first entry.
     Win3DBegin(WIN3D_TRIANGLE_FAN);
     Win3DVertex3f(layout[0].x, layout[0].y, 0.0f);
 
@@ -226,8 +229,8 @@ void CClientIMEFocus::DrawTextW(const wchar_t* text, unsigned color, IMEToolbarV
     int sizeWH[2];
     m_ConfirmText->GetSize(sizeWH);
 
-    // Retail converts the origin as unsigned, so a negative result becomes a large positive
-    // float. Paint reads only x and y.
+    // As in the original, the origin converts as unsigned, so a negative result becomes a large
+    // positive float. Paint reads only x and y.
     unsigned const originXBits =
         (unsigned)posX - ((unsigned)sizeWH[0] >> 1);
     unsigned const originYBits =
@@ -254,7 +257,6 @@ IMEFocus* EnsureClientIMEFocus()
     // Stored before the check.
     g_ClientIMEFocus = focus;
 
-    // IMEFocus byte +0x17.
     if (!focus->IsIMEAvailable())
     {
         delete focus;

@@ -1,22 +1,22 @@
-// FLImeInputBox: resizing, text write-back and composition drawing. Declared in
+// CFLIMEInputBox: resizing, text write-back and composition drawing. Declared in
 // FLIMEInputBox.h.
 //
 // Retail: freelancer.exe, class FLImeInputBox.
 
 #include "FLIMEInputBox.h"
 
-#include "ClientIMEFocus.h"   // ClientConfirmPlayerFont, ClientIme*Key, ClientIMESwapFontMaterialKey
-#include "Common/Fonts/IFont.h"               // IFont::GetLogFont
+#include "ClientIMEFocus.h"
+#include "Common/Fonts/IFont.h"
 #include "Common/Fonts/FontAtlas.h"
 #include "Common/Fonts/FontString.h"
-#include "Interface/Controls/RichDisplay.h"      // RichTextEditWin::SetText
+#include "Interface/Controls/RichDisplay.h"
 #include "Common/Graphics/ScreenQuadState.h"
 
 #include "DALib/DALib.h"
 #include "Render/IRenderPipeline.h"
 
+// Retail: 0x00564280
 CFLIMEInputBox::CFLIMEInputBox(CRichTextEditWin* inOwner)
-    // FUN_00564280.
     : IMEInputBox(ClientConfirmPlayerFont()->GetLogFont())
     , m_Owner(inOwner)
     , m_TextString(nullptr)
@@ -89,8 +89,8 @@ void CFLIMEInputBox::DrawString(int x, int y, unsigned color, const wchar_t* tex
 
     m_TextString->SetText(text);
 
-    // The sums convert as unsigned 32-bit values. Retail's origin record tail is stack residue;
-    // the port's Paint reads X and Y only, so the rest is zero.
+    // The sums convert as unsigned 32-bit values. The original leaves the rest of the origin
+    // record unset; Paint reads only x and y, and here the rest is zero.
     unsigned const sumX = (unsigned)GetMarginX() + (unsigned)left;
     unsigned const sumY = (unsigned)GetMarginY() + (unsigned)y;
     FontStringDrawOrigin origin;

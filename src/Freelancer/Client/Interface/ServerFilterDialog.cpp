@@ -1,4 +1,4 @@
-// ServerFilterDialog: building, drawing and message handling of the server filter box. Declared
+// CServerFilterDialog: building, drawing and message handling of the server filter box. Declared
 // in ServerFilterDialog.h.
 //
 // Retail: freelancer.exe, class ServerFilterDialog.
@@ -8,10 +8,10 @@
 
 #include "Core/ClientState.h"
 #include "Core/FrameTimer.h"
-#include "Common/Fonts/IDsRdl.h"          // LoadIDsIntoRdl, RdlAppendNode
+#include "Common/Fonts/IDsRdl.h"
 #include "Interface/Controls/UIPulse.h"
 #include "Interface/Controls/RichDisplay.h"
-#include "Interface/Controls/ToolTipHoverInfo.h"    // ToolTipHoverInfo
+#include "Interface/Controls/ToolTipHoverInfo.h"
 #include "Win3D.h"
 #include "WinFactory.h"
 #include "Interface/Controls/WireControls.h"
@@ -24,25 +24,22 @@
 #include <stdlib.h>
 #include <wchar.h>
 
-// DAT_0067a444 (static init LAB_005626e0, atexit LAB_00562700).
 CWinfactory<CServerFilterDialog> g_ServerFilterDialogFactory("ServerFilterDialog");
 
 // Helpers local to this file.
 namespace
 {
-    // DAT_0067a440 (static init LAB_00562710): -0.2f + 0.03f, the exact sum rounded once, as
-    // the x87 does.
+    // -0.2f + 0.03f, the exact sum rounded once, as the x87 does.
     float const FILTER_LABEL_X =
         (float)((double)(-0.200000003f) + (double)0.0299999993f);
 
-    // DAT_0067a43c (static init LAB_00562730). Both sums are exact in double, so the one
-    // rounding to float matches the x87's.
+    // Both sums are exact in double, so the one rounding to float matches the x87's.
     float const FILTER_DATA_X = (float)((double)0.280000001f +
                                                    (double)FILTER_LABEL_X +
                                                    (double)0.0299999993f);
 
-    // DAT_00614828. Row 0's Y and dataX (0.12f) are linked data; every other field is a store
-    // of the static initializer LAB_00562750.
+    // In the original, row 0's y and DataX (0.12f) are constant data and every other field is
+    // set by a static initializer.
     ServerFilterRowDesc const g_ServerFilterRows[5] = {
         {0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, 0.119999997f, 1, 0x60078, 0x1b58},
         {0.0599999987f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60074, 0x1b59},
@@ -51,11 +48,10 @@ namespace
         {-0.119999997f, 0.0f, -0.200000003f, FILTER_LABEL_X, FILTER_DATA_X, 0, 0x60075, 0x1b5d},
     };
 
-    // DAT_006148c8 -- the number in the rows' names ("FilterCheck%d" ...), linked as 1 and
-    // raised by every BuildRow; nothing resets it, so each dialog gets fresh names.
+    // The number in the rows' names ("FilterCheck%d" ...), starts at 1 and is raised by every
+    // Build; nothing resets it, so each dialog gets fresh names.
     int g_ServerFilterRowCounter = 1;
 
-    // PTR_s_ServerFilterDialog_006148cc.
     char const* const g_ServerFilterDialogClass = "ServerFilterDialog";
 
     char const g_CheckMesh[] = "Interface\\NeuroNet\\Inventory\\check.3db";
@@ -73,21 +69,22 @@ CServerFilterDialog::CServerFilterDialog()
     , m_Title(nullptr)
     , m_Target(nullptr)
 {
-    // Inlined into FUN_00563900.
 }
 
+// Retail: 0x00562f60
 CServerFilterDialog::~CServerFilterDialog()
 {
-    // FUN_00562f60. The ServerFilter at +0x378 has no destructor.
+    // m_Backup has no destructor.
 }
 
+// Retail: 0x00562a60
 void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const& desc)
 {
-    // FUN_00562a60. The names go through a 0x2000-byte _vsnprintf buffer.
+    // The names go through a 0x2000-byte buffer.
     char name[0x2000];
-    Vector const* const dialogOffset = &dialog->Offset; // +0xa8
+    Vector const* const dialogOffset = &dialog->Offset;
 
-    // The row's tool tip twice, then property 0x35 = 1.
+    // The row's tool tip twice, then BUTTON_PROP_GLOW = 1.
     Vector const checkOffset = {desc.x, desc.y, desc.z};
     Vector const checkHalfExtents = {0.0120000001f, 0.0120000001f, 0.0f};
     _snprintf(name, 0x2000, "FilterCheck%d", g_ServerFilterRowCounter);
@@ -131,7 +128,7 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     }
     else
     {
-        // The edit box: fixed style 0x9ca4, no IME, a centred one-space prefix, four characters.
+        // The edit box: fixed style TEXT_STYLE_BODY, no IME, a centred one-space prefix, four characters.
         _snprintf(name, 0x2000, "FilterData%d", g_ServerFilterRowCounter);
         Edit = static_cast<CRichTextEditWin*>(
             WinFactoryCreate(name, "RichTextEditWin", dialog, nullptr));
@@ -168,11 +165,12 @@ void ServerFilterDialogRow::Build(CWinControl* dialog, ServerFilterRowDesc const
     g_ServerFilterRowCounter = g_ServerFilterRowCounter + 1;
 }
 
+// Retail: 0x00562fd0
 void CServerFilterDialog::ReadControls()
 {
-    // FUN_00562fd0. Toggle state 0 is "on" (property 0x2f reads it; SETZ). Retail: the five rows
-    // write +0x04 / +0x05 / +0x06 / +0x08 / +0x09; FilterAllowNewPlayers (+0x07) is never
-    // edited by the dialog (nor shown by WriteControls).
+    // Toggle state 0 is "on" (BUTTON_TOGGLE_PROP_GET_STATE reads it). The five rows write
+    // FilterPing, FilterKnown, FilterVersion, FilterPassword and FilterLan;
+    // FilterAllowNewPlayers is never edited by the dialog (nor shown by WriteControls).
     if (m_Target == nullptr)
         return;
     int state = 0;
@@ -194,9 +192,10 @@ void CServerFilterDialog::ReadControls()
     m_Target->PingMin = 0;
 }
 
+// Retail: 0x005630f0
 void CServerFilterDialog::WriteControls()
 {
-    // FUN_005630f0. Property 0x30 with the enable byte (the toggle turns a zero into state 1).
+    // BUTTON_TOGGLE_PROP_SET_STATE with the enable flag (the toggle turns a zero into state 1).
     if (m_Target == nullptr)
         return;
     m_Rows[0].Check->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, m_Target->FilterPing, 0);
@@ -275,9 +274,10 @@ bool CServerFilterDialog::Create(CWin3D* newParent, void* data)
     return true;
 }
 
+// Retail: 0x005635a0
 bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_005635a0. On a button-down the edit boxes are dropped one by one until the mouse is
+    // On a button-down the edit boxes are dropped one by one until the mouse is
     // over one of them or its label, which then takes the focus. Every mouse event is taken.
     if (event->Action != WIN3D_MOUSE_PRESS)
         return true;
@@ -302,9 +302,10 @@ bool CServerFilterDialog::MouseEvent(Win3DMouseEvent const* event)
     return true;
 }
 
+// Retail: 0x00563530
 bool CServerFilterDialog::KeyEvent(unsigned key, unsigned char* modifiers)
 {
-    // FUN_00563530. Escape (on its release, not the press) cancels: the copy back, then the close.
+    // Escape (on its release, not the press) cancels: the copy back, then the close.
     if ((*modifiers & WIN3D_KEY_PRESSED) != 0 || key != VK_ESCAPE)
         return false;
     *m_Target = m_Backup;

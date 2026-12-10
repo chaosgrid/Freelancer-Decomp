@@ -1,36 +1,12 @@
-// WinControl: the mesh-backed Win3D every NeuroNet control, UIScroll, BaseRichTextWin /
-// RichTextWin and most HUD panels derive from. RTTI .?AUWinControl@@ : Win3D, IDataViewOwner.
+// CWinControl: the mesh-backed CWin3D every NeuroNet control, CUIScroll, CBaseRichTextWin /
+// CRichTextWin and most HUD panels derive from.
 //
 // Retail: freelancer.exe, class WinControl.
 
 #pragma once
 
-// Constructed by FUN_0059f860, destroyed by FUN_0059fa50 (scalar deleting FUN_0059fa30), built
-// by WINFACTORY<WinControl>::Create FUN_005a1a20 (operator_new(0x32c)).
-//
-// vftable 0x005e5e44 (45 slots): slots 0..27 are Win3D's (Win3D.h), 28..44 WinControl's own.
-// The IDataViewOwner face sits at +0x7c (vftable 0x005e5e38).
-//
-// Layout (FUN_0059f860):
-//   +0x000 Win3D (0x7c)
-//   +0x07c IDataViewOwner vptr
-//   +0x080 CClientMeshHolder (0x28): holder ctor FUN_00420d40, +0x90 anim = -1,
-//          +0x94..+0xa4 = 1.0f; the holder's own vftable 0x005d2efc is not modelled
-//   +0x0a8 offset[3]            ("offset" in the BaseFrame ini; added to +0x60 for the mesh)
-//   +0x0b4 half extents[3]      ("mouse_size"; the box FUN_005a1130 tests the ray against)
-//   +0x0c0 hit offset[3]        (added to the hit box position by FUN_005a0340)
-//   +0x0cc tooltip id           ("tooltip"; slot 34 / FUN_005a0340)
-//   +0x0d0 char[0x100] mesh path (slot 38)
-//   +0x1d0 char[0x100] hardpoint name (slot 35 attaches to the parent's hardpoint of this name)
-//   +0x2d0 m_Captured, +0x2d1 no_z_enable, +0x2d2 (property 9), +0x2d3 identity hit orientation
-//   +0x2e0 requested position {0, 0, 10000.0f}; +0x2ec 0, +0x2f0 0 -- written by the ctor,
-//          read by subclasses
-//   +0x2f4 flag byte: bit0 = add +0xa8 to the instance position (ctor sets it)
-//   +0x2f8 attach orientation[9], +0x31c attach position[3], +0x328 m_Attached
-//   size 0x32c
-
 #include "Common/Graphics/MeshHolder.h"
-#include "Common/Fonts/IFont.h" // FontAlign, the justification of text controls
+#include "Common/Fonts/IFont.h"
 #include "Win3D.h"
 
 #include <stddef.h>
@@ -53,13 +29,13 @@ class CShipViewControl;
 class CWireButtonControl;
 class CWireStaticControl;
 
-// The property ids WinControl's own SetProperty (slot 42, FUN_005a13c0) handles. Subclasses add
-// their own ids above 11 and pass these down.
+// The property ids CWinControl's own SetProperty handles. Subclasses add their own ids above 11
+// and pass these down.
 enum WinControlProperty
 {
     WIN_PROP_HIDE = 1,            // A == 1 clears Flags bits 0..1, anything else sets them
     WIN_PROP_DISABLE = 2,         // Flags bit 0 = (A == 0)
-    WIN_PROP_TOOL_TIP = 3,         // ToolTipIds = A
+    WIN_PROP_TOOL_TIP = 3,         // m_ToolTipIDs = A
     WIN_PROP_MESH = 4,            // SetMesh(A, B)
     WIN_PROP_POSITION = 5,        // SetPosition(A)
     WIN_PROP_OFFSET = 6,          // Offset = *A, the instance re-placed
@@ -67,11 +43,11 @@ enum WinControlProperty
     WIN_PROP_ORIENTATION = 8,     // the instance's rotation from A (9 floats)
     WIN_PROP_FLAG2D2 = 9,         // A != 0: the original keeps it in a byte nothing reads
     WIN_PROP_GET_INSTANCE = 10,    // returns the mesh instance
-    WIN_PROP_GET_MESH_PATH = 11,    // strncpy(A, MeshPath, B)
+    WIN_PROP_GET_MESH_PATH = 11,    // strncpy(A, m_MeshPath, B)
 };
 
-// The text property ids only CNNTextControl's SetProperty (FUN_0058b360, NNTextControl.cpp) and
-// CNNEditControl's handle; every other control passes them to WinControl, which ignores them.
+// The text property ids only CNNTextControl's SetProperty (NNTextControl.cpp) and
+// CNNEditControl's handle; every other control passes them to CWinControl, which ignores them.
 enum WinTextProperty
 {
     TEXT_PROP_SET_TEXT = 0x1d,      // A = the wide text
@@ -85,15 +61,16 @@ enum WinTextProperty
     TEXT_PROP_TYPEWRITER = 0x50,   // A == 1: on, B milliseconds per character; else off
 };
 
-// CNNEditControl's own ids (LAB_0058c030); both answer 1.
+// CNNEditControl's own ids; both answer 1.
 enum WinEditProperty
 {
-    EDIT_PROP_EDITABLE = 0x43,     // A != 0: editable, a non-zero B is the new maximum length;
-                                  // A == 0: read-only, the cursor removed
+    // A != 0: editable, a non-zero B is the new maximum length; A == 0: read-only, the cursor
+    // removed.
+    EDIT_PROP_EDITABLE = 0x43,
     EDIT_PROP_DIGITS_ONLY = 0x44,   // A bit 0
 };
 
-// CNNStaticControl's own ids (LAB_00589050).
+// CNNStaticControl's own ids.
 enum WinStaticProperty
 {
     STATIC_PROP_SET_ROLL = 0x0d,        // A = the float's bits; also the start roll
@@ -108,20 +85,19 @@ enum WinStaticProperty
     STATIC_PROP_FORCE_RADIUS = 0x4d,    // A, converted as unsigned
 };
 
-// The button ids: CNNButtonControl (FUN_0055bc30), WireButtonControl (LAB_005a4690) and
-// CNNToggleButtonControl.
+// The button ids: CNNButtonControl, CWireButtonControl and CNNToggleButtonControl.
 enum WinButtonProperty
 {
     BUTTON_PROP_GET_COMMAND = 0x2e,     // *A = the button's command id
     BUTTON_TOGGLE_PROP_GET_STATE = 0x2f,       // *A = the toggle state
     BUTTON_TOGGLE_PROP_SET_STATE = 0x30,       // state = (A == 0) ? 1 : 0
     BUTTON_TOGGLE_PROP_SOUNDS = 0x31,         // A, B = the sound names of the two states (null keeps)
-    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // A != 0 sets, 0 clears ButtonOptionBits kButtonNoMeshRender
+    BUTTON_PROP_NO_MESH_RENDER = 0x32,   // A != 0 sets, 0 clears BUTTON_NO_MESH_RENDER
     BUTTON_PROP_GLOW = 0x35,           // A != 0
     BUTTON_PROP_SPIN = 0x36,           // A == 1
 };
 
-// CargoBarControl's own ids.
+// CCargoBarControl's own ids.
 enum WinCargoBarProperty
 {
     BAR_PROP_COLOUR = 0x3f,            // A = the colour dword itself
@@ -129,23 +105,22 @@ enum WinCargoBarProperty
     BAR_PROP_SEGMENTS = 0x41,          // A = tail segment, B = head segment
 };
 
-// ShipViewControl's own id (LAB_005864c0).
+// CShipViewControl's own id.
 enum WinShipViewProperty
 {
     SHIP_VIEW_PROP_MODE = 0x4c,         // A = the view mode
 };
 
-// The scroll bar property ids (ScrollControl FUN_005831b0 and CUIScroll LAB_00597350, the only
-// handlers).
+// The scroll bar property ids (CScrollControl and CUIScroll, the only handlers).
 enum WinScrollProperty
 {
     SCROLL_PROP_SET_RANGE = 0x37,   // A = minimum, B = maximum
     SCROLL_PROP_SET_VALUE = 0x38,   // A
-    SCROLL_PROP_GET_MAX = 0x39,     // ScrollControl only
-    SCROLL_PROP_GET_MIN = 0x3a,     // ScrollControl only
+    SCROLL_PROP_GET_MAX = 0x39,     // CScrollControl only
+    SCROLL_PROP_GET_MIN = 0x3a,     // CScrollControl only
     SCROLL_PROP_GET_VALUE = 0x3b,
-    SCROLL_PROP_SET_PAGE = 0x3c,    // A = page size, B = button step (0 = 1); ScrollControl only
-    SCROLL_PROP_GET_PAGE = 0x3d,    // ScrollControl only
+    SCROLL_PROP_SET_PAGE = 0x3c,    // A = page size, B = button step (0 = 1); CScrollControl only
+    SCROLL_PROP_GET_PAGE = 0x3d,    // CScrollControl only
 };
 
 // The words of the A / B arguments of WIN_PROP_RENDER_FLAGS: a flag is set by any non-zero value
@@ -158,83 +133,84 @@ enum WinRenderFlagsArg
     RENDER_ARG_NO_COLORING = 0x10000,     // B, high word
 };
 
-// Property ids CNNTextControl, CNNButtonControl and WireStaticControl handle alike.
+// Property ids CNNTextControl, CNNButtonControl and CWireStaticControl handle alike.
 enum WinSharedProperty
 {
-    // A != 0 shows the control in its lit (selected) state: CNNStaticControl +0x347,
-    // CNNButtonControl ButtonBits 0x40, WireStaticControl WIRE_LIT, CNNTextControl bHighlighted.
+    // A != 0 shows the control in its lit (selected) state: CNNStaticControl's lit flag,
+    // CNNButtonControl m_ButtonBits 0x40, CWireStaticControl WIRE_LIT, CNNTextControl
+    // m_Highlighted.
     WIN_PROP_LIT = 0x0c,
     // Two flags per word, low word first: A = (no_mesh_render, no_wire_render), B =
-    // (no_z_enable, no_coloring). CNNStaticControl takes all four; CargoBarControl draws its
-    // border unless A's high word is set; ShipViewControl keeps A's low word as m_ViewFlags 8.
+    // (no_z_enable, no_coloring). CNNStaticControl takes all four; CCargoBarControl draws its
+    // border unless A's high word is set; CShipViewControl keeps A's low word as m_ViewFlags 8.
     WIN_PROP_RENDER_FLAGS = 0x19,
     WIN_PROP_COLOUR = 0x33,        // A -> the colour dword; B == 1 turns the colour override on
-    WIN_PROP_DRAW_INACTIVE = 0x34,  // A != 0: CNNButtonControl ButtonOptionBits 0x10, WireStaticControl
-                                  // WIRE_DRAW_INACTIVE
-    // The NeuroNet panels (NN_News, NN_Repair, NN_MissionVendor, NN_ShipTrader): closed from
-    // outside (the NavBar, FUN_0043e600), so without their close callback.
+    // A != 0: CNNButtonControl m_ButtonOptionBits 0x10, CWireStaticControl WIRE_DRAW_INACTIVE.
+    WIN_PROP_DRAW_INACTIVE = 0x34,
+    // The NeuroNet panels (CNNNews, CNNRepair, CNNMissionVendor, CNNShipTrader): closed from
+    // outside (CNavBar), so without their close callback.
     WIN_PROP_CLOSE_FROM_OUTSIDE = 0x4e,
     WIN_PROP_BLINK = 0x51,         // A != 0 blinks
-    // The NeuroNet dialogs (NN_Confirm, NN_Error, NN_Exit, NN_LoadSave, NN_Pause, NN_Prompt,
-    // NN_News, NN_Repair, ...): SetOffset(*A) and SetPosition(Position).
+    // The NeuroNet dialogs (CNNConfirm, CNNError, CNNExit, CNNLoadSave, CNNPause, CNNPrompt,
+    // CNNNews, CNNRepair, ...): SetOffset(*A) and SetPosition at their current position.
     WIN_PROP_PLACE_AT_OFFSET = 0x42,
 };
 
 // The ids a control sends to its parent's SetProperty about itself (A = the sending control).
 enum WinControlNotify
 {
-    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // ShipViewControl: A = the engine instance picked
-    WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,   // ShipViewControl: an item dropped on hardpoint A (its name)
+    WIN_NOTIFY_SHIP_VIEW_PICK = 0x15,   // CShipViewControl: A = the engine instance picked
+    WIN_NOTIFY_SHIP_VIEW_DROP = 0x16,   // CShipViewControl: an item dropped on hardpoint A (its name)
     WIN_NOTIFY_STATIC_CLICK = 0x1a,     // CNNStaticControl: a left-button event other than a double click
     WIN_NOTIFY_STATIC_DOUBLE_CLICK = 0x1b, // CNNStaticControl: a left double click
-    WIN_NOTIFY_HOVER = 0x25,          // WinControl::HitTest (FUN_005a0340) / CUIScroll: a hit
+    WIN_NOTIFY_HOVER = 0x25,          // CWinControl::HitTest / CUIScroll: a hit
     WIN_NOTIFY_CLICK = 0x26,          // a button's Activate, CNNTextControl's release on it
-    WIN_NOTIFY_DOUBLE_CLICK = 0x27,    // a double click (WireButtonControl: non-zero answer
-                                     // suppresses the 0x26 that follows)
+    // A double click (CWireButtonControl: a non-zero answer suppresses the WIN_NOTIFY_CLICK that
+    // follows).
+    WIN_NOTIFY_DOUBLE_CLICK = 0x27,
     WIN_NOTIFY_PRESS = 0x28,          // a left press on a button
-    WIN_NOTIFY_RELEASE = 0x29,        // a release that is no click (CNNButtonControl: off the
-                                     // button; CUIScroll: every release)
+    // A release that is no click (CNNButtonControl: off the button; CUIScroll: every release).
+    WIN_NOTIFY_RELEASE = 0x29,
     WIN_NOTIFY_CAPTURED_LEAVE = 0x2a,  // a pressed button: the cursor moved off it
     WIN_NOTIFY_CAPTURED_ENTER = 0x2b,  // a pressed button: the cursor came back
     WIN_NOTIFY_HIGHLIGHT = 0x2c,      // MouseEnter, a press, the captured cursor back on
     WIN_NOTIFY_UNHIGHLIGHT = 0x2d,    // MouseLeave, the captured cursor off
-    WIN_NOTIFY_TOGGLED = 0x30,        // CNNToggleButtonControl: B = its new state (the number
-                                     // is also the toggle's own BUTTON_TOGGLE_PROP_SET_STATE)
-    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // ScrollControl / CUIScroll: B = the new value
+    // CNNToggleButtonControl: B = its new state (the number is also the toggle's own
+    // BUTTON_TOGGLE_PROP_SET_STATE).
+    WIN_NOTIFY_TOGGLED = 0x30,
+    WIN_NOTIFY_SCROLL_VALUE = 0x3e,    // CScrollControl / CUIScroll: B = the new value
     WIN_NOTIFY_EDIT_CHANGED = 0x45,    // CNNEditControl: A = the text (null when emptied)
     WIN_NOTIFY_TEXT_HOVER = 0x46,      // CNNTextControl's hit: handled like WIN_NOTIFY_HOVER
-    WIN_NOTIFY_TOOL_TIP = 0x4f,        // HitTest asks before the child's tooltip; non-zero
-                                     // suppresses it
+    // HitTest asks before the child's tooltip; non-zero suppresses it.
+    WIN_NOTIFY_TOOL_TIP = 0x4f,
 };
 
-// RTTI .?AUIDataViewOwner@@. The base vftable 0x005e5efc holds two _purecall entries; every
-// derived face (WinControl 0x005e5e38 and its subclasses) fills them with LAB_0053aaa0 (RET 8)
-// and FUN_0053e4a0 (RET 4), and nothing in the exe registers the face: names unknown.
+// Two pure virtuals; CWinControl and its subclasses fill them with no-ops, and nothing
+// registers the interface, so their names are not known.
 struct IDataViewOwner
 {
     virtual void DataViewSlot0(unsigned a, unsigned b) = 0;
     virtual void DataViewSlot1(unsigned a) = 0;
 };
 
-// FUN_005a1340 (thiscall on HalfExtents, RET 4; WinControlChildren.cpp) -- the mesh's box via
-// FUN_0059f0d0; on success HalfExtents = {box[0], box[2], 0}. Callers pass a control's +0xb4
-// and its +0x80 holder (NN_Inventory 0x004782b1 and nine other windows).
+// The mesh's box (WinControlChildren.cpp); on success halfExtents = {box[0], box[2], 0}.
+// Callers pass a control's HalfExtents and its mesh holder (CNNInventory and nine other
+// windows).
 bool WinControlHalfExtentsFromMesh(Vector* halfExtents, CClientMeshHolder* holder);
 
-// The bits of WinControl::m_PositionFlags.
+// The bits of CWinControl::m_PositionFlags.
 enum WinPositionFlag
 {
-    WIN_POSITION_ADD_OFFSET = 0x1,   // the instance is placed at Position + Offset (the ctor sets it)
+    WIN_POSITION_ADD_OFFSET = 0x1,   // the instance is placed at position + Offset (the ctor sets it)
 };
 
 class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
 {
 public:
-    // FUN_0059f860
     CWinControl();
     ~CWinControl() override;
 
-    // --- Win3D overrides ---
+    // --- CWin3D overrides ---
     // Returns this
     CWinControl* AsWinControl() override;
     bool HitTest(Vector const* ray) override;
@@ -243,46 +219,44 @@ public:
     void Destroy() override;
     void Draw() override;
     bool MouseEvent(Win3DMouseEvent const* event) override;
-    // 0xef01 show / 0xef02 hide
+    // WIN_MSG_SHOW / WIN_MSG_HIDE
     bool ProcessMessage(unsigned msg, unsigned a, unsigned b) override;
 
-    // --- IDataViewOwner (vftable 0x005e5e38) ---
-    // LAB_0053aaa0 -- no-op
+    // --- IDataViewOwner ---
+    // No-op
     void DataViewSlot0(unsigned a, unsigned b) override;
     // No-op
     void DataViewSlot1(unsigned a) override;
 
-    // --- WinControl slots 28..44 ---
-    // slot 28 (+0x70) LAB_0059fd10 -- read the [BaseFrame] ini at Path, then build every other
-    // section's class_name through the factory with this as the parent
+    // --- CWinControl's own virtuals ---
+    // Read the [BaseFrame] ini at path, then build every other section's class_name through
+    // the factory with this as the parent.
     virtual void LoadINI(char const* path);
-    // slots 29 / 30 (+0x74 / +0x78) FUN_0053e4a0 -- no-op. Slot 29's argument is a FILE*: the
-    // one override seen, NavBar's FUN_0043efd0, fprintf's its [NavBar] section into it (the
-    // counterpart of slot 28 LoadINI). Slot 30 is the no-op in every WinControl vftable and no
-    // caller is known: its purpose is unknown.
+    // No-ops. SaveINI's argument is a FILE*: the one override seen, CNavBar's, fprintf's its
+    // [NavBar] section into it (the counterpart of LoadINI). Slot30 is a no-op in every
+    // CWinControl and no caller is known: its purpose is not known.
     virtual void SaveINI(FILE* file);
     virtual void Slot30(unsigned a);
     virtual void SetOffset(float x, float y, float z);
     virtual void CaptureMouse();
     virtual void ReleaseMouse();
-    // slot 34 (+0x88) FUN_005a0530 -- feed the ToolTip with this control's tooltip id
+    // Feed the tooltip with this control's tooltip id.
     virtual void ShowToolTip();
     virtual void RefreshAttachment();
     virtual bool GetHardpointTransform(char const* name, Transform* outXform);
     virtual CWinControl* FindChild(char const* name);
-    // slot 38 (+0x98) FUN_0059fbd0 -- MaterialPath is FUN_0059ec80's second argument.
+    // materialPath goes on to the mesh holder's load.
     virtual void SetMesh(char const* path, char const* materialPath);
-    // slot 39 (+0x9c) FUN_00401e90 -- no-op in every WinControl vftable; every Draw ends by
-    // calling it
+    // No-op in every CWinControl; every Draw ends by calling it.
     virtual void PostDraw();
     virtual void GetAttachOrientation(Matrix* outOrientation);
     virtual void GetAttachPosition(Vector* outPosition);
-    // slot 42 (+0xa8) FUN_005a13c0 -- property switch 1..11 (see WinControl.cpp). A and B
-    // are dwords that are an int, a flag or a pointer depending on Msg.
+    // Property switch 1..11 (see WinControl.cpp). a and b are an int, a flag or a pointer
+    // depending on msg.
     virtual intptr_t SetProperty(int msg, uintptr_t a, uintptr_t b);
 
-    // WIN_PROP_HIDE / WIN_PROP_DISABLE with A = 1 or 0 and B = 0, through slot 42 as above; the
-    // result is not used. A caller that passes a variable for A keeps SetProperty: WinControl's
+    // WIN_PROP_HIDE / WIN_PROP_DISABLE with A = 1 or 0 and B = 0, through SetProperty; the
+    // result is not used. A caller that passes a variable for A keeps SetProperty: CWinControl's
     // own case shows the control for any A other than 1, not only for 0.
     void Hide() { SetProperty(WIN_PROP_HIDE, 1, 0); }
     void Show() { SetProperty(WIN_PROP_HIDE, 0, 0); }
@@ -292,26 +266,21 @@ public:
     virtual void AddAttachOffset(Vector const* delta);
     virtual bool NameEquals(char const* otherName);
 
-    // FUN_005a06a0 (thiscall) -- with "DRAW STATIC CONTROLS" on and an instance bound, submit
-    // the +0x80 instance with depth test off, tinted by DAT_00679bb4. The head of Draw
-    // (FUN_005a0760 inlines it); BaseRichTextWin::Draw (0x0057ae1f) and two HUD draws
-    // (0x00492a2c, 0x004d573e) call it directly.
+    // With "DRAW STATIC CONTROLS" on and an instance bound, submit the mesh instance with depth
+    // test off, tinted by the HUD chrome colour. The head of Draw; CBaseRichTextWin::Draw and
+    // two HUD draws call it directly.
     void DrawStaticMesh();
 
-    // FUN_005a0c30 (thiscall, RET 4) -- every child that answers AsWinControl (slot 2) gets
-    // SetProperty(1, bHide, 0); then this control's own Flags: bHide clears bits 0..1, otherwise
-    // sets them. Callers: HUD_Target 0x004e2062 / 0x004e3621.
+    // Every child that answers AsWinControl gets SetProperty(WIN_PROP_HIDE, hide, 0); then this
+    // control's own Flags: hide clears bits 0..1, otherwise sets them. Caller: CHUDTarget.
     void SetHiddenWithChildren(bool hide);
 
     // --- Child construction (WinControlChildren.cpp) ---
-    // Each is thiscall on the parent: FUN_0059db20(Name, <class>, this, 0), then -- when the
-    // factory returned an object -- that control's Init with the remaining arguments in order.
-    // The return value is FUN_0059db20's result (null when the factory failed).
+    // Each asks the factory for name with its class name and this as the parent, then -- when
+    // the factory returned an object -- calls that control's Init with the remaining arguments
+    // in order. The return value is the factory's result (null when the factory failed).
     //
-    // FUN_005a0c90 (RET 0x3c) -- "ButtonControl" + ButtonControl::Init FUN_0055ac30. The Init
-    // arguments land at +0xd0 (mesh), +0x350 (string), +0x360 (sound, slot at +0x374), the
-    // FUN_0055a490 key lookup (+0x34c / +0xcc), +0xa8 (position), +0x1d0 (hardpoint), +0xb4
-    // (half extents), +0x331 bit 0, +0x330 bits 3 and 5, +0x2d1, +0xcc, +0x32c and +0x34c.
+    // "ButtonControl" + CNNButtonControl::Init.
     CNNButtonControl* CreateButtonControl(char const* name, char const* meshPath, char const* mesh2,
                                          char const* soundName, char const* keyCommandName,
                                          Vector const* position, char const* hardpoint,
@@ -319,42 +288,39 @@ public:
                                          unsigned char actionButton, unsigned char noColorChange,
                                          unsigned char noZEnable, int toolTipIDs, int toolTip2IDs,
                                          int commandID);
-    // FUN_005a0d00 (RET 0x24) -- "WireButtonControl" + WireButtonControl::Init FUN_005a3ee0.
+    // "WireButtonControl" + CWireButtonControl::Init.
     CWireButtonControl* CreateWireButtonControl(char const* name, char const* soundName,
                                                Vector const* position, Vector const* halfExtents,
                                                unsigned char alwaysWhite, unsigned char noZEnable,
                                                int toolTipIDs, int commandID, int edgeMask);
-    // FUN_005a0d60 (RET 0x1c) -- "WireStaticControl" + WireStaticControl::Init FUN_005a3360.
+    // "WireStaticControl" + CWireStaticControl::Init.
     CWireStaticControl* CreateWireStaticControl(char const* name, Vector const* position,
                                                Vector const* halfExtents, unsigned char alwaysWhite,
                                                unsigned char noZEnable, int toolTipIDs, int edgeMask);
-    // FUN_005a17e0 (RET 0x20) -- "UIScroll" with the UIPayloadScrollCycle {Width, Height,
-    // float(Min), float(Max), float(Page), 1.0f, bHorizontal}; on a non-null result
-    // SetScrollOffset(Position) FUN_005972d0, SetValue(0) FUN_00595db0 and SetHorizontal
-    // FUN_00597550. Caller: HUD_Status::Create 0x004daf10 ("WeaponListScroll").
+    // "UIScroll" with the UIPayloadScrollCycle {width, height, float(minimum), float(maximum),
+    // float(page), 1.0f, horizontal}; on a non-null result SetScrollOffset(position), SetValue(0)
+    // and SetHorizontal. Caller: CHUD_Status's Create ("WeaponListScroll").
     CUIScroll* CreateUIScroll(char const* name, Vector const* position, float width, float height,
                              int minimum, int maximum, int page, unsigned char horizontal);
-    // FUN_005a1870 (RET 0x20) -- FUN_005a17e0 with the class name "UICycle" (0x005e53f4).
-    // Caller: NN_Preferences::Create 0x004aa7ab ("video_mode_cycle").
+    // CreateUIScroll with the class name "UICycle". Caller: CNNPreferences's Create
+    // ("video_mode_cycle").
     CUIScroll* CreateUICycle(char const* name, Vector const* position, float width, float height,
                             int minimum, int maximum, int page, unsigned char horizontal);
-    // FUN_005a10e0 (RET 0x14) -- "RichTextWin", then SetNormSize (FUN_00579cc0), SetAttachOffset
-    // (FUN_00579c40) and SetAutoScrollbar (FUN_005799f0). Unlike the others it does not test
-    // the factory's result before configuring it.
+    // "RichTextWin", then SetNormSize, SetAttachOffset and SetAutoScrollbar. Unlike the others it
+    // does not test the factory's result before configuring it.
     CRichTextWin* CreateRichTextWin(char const* name, float width, float height,
                                    Vector const* attachOffset, bool autoScrollbar);
-    // FUN_005a1900 (RET 0x14) -- "UITextEdit" with the UIPayloadText {Width, Height, Caption};
-    // on a non-null result SetAttachOffset (FUN_00579c40). Caller: NN_LoadSave::Create
-    // 0x00486739 ("LoadSave_Edit2").
+    // "UITextEdit" with the UIPayloadText {width, height, caption}; on a non-null result
+    // SetAttachOffset. Caller: CNNLoadSave's Create ("LoadSave_Edit2").
     CRichTextEditWin* CreateUITextEdit(char const* name, Vector const* attachOffset, float width,
                                       float height, wchar_t* caption);
-    // FUN_005a1950 (RET 0x28) -- "RichTextWireButtonControl" + FUN_005a4810.
+    // "RichTextWireButtonControl" + CRichTextWireButtonControl::Init.
     CRichTextWireButtonControl* CreateRichTextWireButtonControl(char const* name, char const* soundName,
                                                                Vector const* position, Vector const* halfExtents,
                                                                unsigned char alwaysWhite, unsigned char noZEnable,
                                                                int toolTipIDs, unsigned captionIDs,
                                                                int commandID, int edgeMask);
-    // FUN_005a0db0 (RET 0x40) -- "StaticControl" + StaticControl::Init FUN_00588540.
+    // "StaticControl" + CNNStaticControl::Init.
     CNNStaticControl* CreateStaticControl(char const* name, char const* meshPath, Vector const* position,
                                          char const* hardpoint, Vector const* halfExtents,
                                          unsigned char noZEnable, unsigned char zClear,
@@ -363,38 +329,38 @@ public:
                                          unsigned char noClearRender, int forceRadius,
                                          int rotationSpeed, unsigned char enableRotation,
                                          Vector const* startYpr);
-    // FUN_005a0e30 (RET 0x2c) -- "TextControl" + TextControl::Init FUN_0058a110. The arguments
-    // follow TextControl's ini keys (font, offset, hardpoint, width, height, font_scale,
-    // stringID, justification, tooltip); FontScale is never read. bTopLeftAnchor (+0x378) set:
-    // Position is the text rectangle's upper-left corner; clear: its centre.
+    // "TextControl" + CNNTextControl::Init. The arguments follow the text control's ini keys
+    // (font, offset, hardpoint, width, height, font_scale, stringID, justification, tooltip);
+    // fontScale is never read. topLeftAnchor set: position is the text rectangle's upper-left
+    // corner; clear: its centre.
     CNNTextControl* CreateTextControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs, unsigned char topLeftAnchor);
-    // FUN_005a1080 (RET 0x24) -- "CargoBarControl" + CargoBarControl::Init FUN_0055ee80
-    // (CargoBarControl.cpp). Color / HighlightColor are RGBA byte quads in a dword.
+    // "CargoBarControl" + CCargoBarControl::Init (CargoBarControl.cpp). color / highlightColor
+    // are RGBA byte quads in a dword.
     CCargoBarControl* CreateCargoBarControl(char const* name, char const* meshPath,
                                            Vector const* newOffset, char const* hardpoint,
                                            Vector const* newHalfExtents, unsigned char horizontal,
                                            int toolTip2IDs, unsigned color, unsigned highlightColor);
-    // FUN_005a1020 (RET 0x28) -- "ShipViewControl" + ShipViewControl::Init FUN_005842a0
-    // (ShipViewControl.cpp). RectColor / WireColor point at RGBA byte quads.
+    // "ShipViewControl" + CShipViewControl::Init (ShipViewControl.cpp). rectColor / wireColor
+    // point at RGBA byte quads.
     CShipViewControl* CreateShipViewControl(char const* name, Vector const* rotSpeed,
                                            Vector const* newOffset, Vector const* ypr,
                                            Vector const* newViewSize, char const* hardpoint,
                                            bool showRect, bool showWire, unsigned const* rectColor,
                                            unsigned const* wireColor);
-    // FUN_005a0e90 (RET 0x28) -- "EditControl" + FUN_0058a110 (TextControl::Init) with the
-    // helper's arguments 2..10 and a trailing 0 for Init's last (byte +0x378) argument.
+    // "EditControl" + CNNTextControl::Init with the helper's arguments 2..10 and a trailing 0
+    // for Init's last (topLeftAnchor) argument.
     CNNEditControl* CreateEditControl(char const* name, char const* styleName, Vector const* position,
                                      char const* hardpoint, float width, float height,
                                      float fontScale, unsigned ids, int justification,
                                      int textToolTipIDs);
-    // FUN_005a0fb0 (RET 0x38) -- "ToggleButtonControl" + ToggleButtonControl::Init FUN_0055c1c0
-    // with arguments 2..14. That Init sets byte +0x335 = 1, runs ButtonControl::Init
-    // FUN_0055ac30(MeshPath, AltMeshPath, SoundName, KeyCommandName, Position, Hardpoint,
-    // HalfExtents, bNoMeshRender, bActionButton, bNoColorChange, bNoZEnable, ToolTipIds,
-    // ToolTip2Ids, 0) and loads AltMeshPath into a second mesh holder at +0x378.
+    // "ToggleButtonControl" + CNNToggleButtonControl::Init with arguments 2..14. That Init marks
+    // the button as a toggle, runs CNNButtonControl::Init(meshPath, altMeshPath, soundName,
+    // keyCommandName, position, hardpoint, halfExtents, noMeshRender, actionButton,
+    // noColorChange, noZEnable, toolTipIDs, toolTip2IDs, 0) and loads altMeshPath into a
+    // second mesh holder.
     CNNToggleButtonControl* CreateToggleButtonControl(char const* name, char const* meshPath,
                                                      char const* altMeshPath, char const* soundName,
                                                      char const* keyCommandName, Vector const* position,
@@ -402,8 +368,7 @@ public:
                                                      unsigned char noMeshRender, unsigned char actionButton,
                                                      unsigned char noColorChange, unsigned char noZEnable,
                                                      int toolTipIDs, int toolTip2IDs);
-    // FUN_005a0ef0 (RET 0x70) -- "ScrollControl" + ScrollControl::Init FUN_00582120
-    // (ScrollControl.cpp) with the other 27 arguments. Callers: 0x004bf4ec, 0x004c1093.
+    // "ScrollControl" + CScrollControl::Init (ScrollControl.cpp) with the other 27 arguments.
     CScrollControl* CreateScrollControl(
         char const* name, char const* backMesh, Vector const* backOffset, char const* backHP,
         Vector const* backMouse, bool backNoMeshRender, char const* nextMesh,
@@ -433,7 +398,8 @@ public:
     void SetUserData(int value) { m_UserData = value; }
     void* GetOwnerData() const { return m_OwnerData; }
     void SetOwnerData(void* value) { m_OwnerData = value; }
-    // The stored hardpoint position itself (the virtual GetAttachPosition is slot 41).
+    // The stored hardpoint position itself (the virtual GetAttachPosition answers zero when
+    // not attached).
     Vector const& GetStoredAttachPosition() const { return m_AttachXform.translation; }
 
 protected:
@@ -449,20 +415,21 @@ protected:
     char m_HardpointName[0x100];      // +0x1d0
     unsigned char m_Captured;        // +0x2d0
     unsigned char m_NoZEnable;       // +0x2d1
-    // The original has a byte here (+0x2d2) that the constructor zeroes and property 9 and several
-    // subclasses set; nothing reads it.
+    // The original has a byte here (+0x2d2) that the constructor zeroes and WIN_PROP_FLAG2D2 and
+    // several subclasses set; nothing reads it.
     unsigned char m_IdentityHitOrientation; // +0x2d3
-    // +0x2d4 -- not written by the ctor and never read by WinControl itself: the HUD panels park
-    // a child's rest Offset here (HUD_Target 0x004e0ee0.., HUD_ContactList 0x004d38e7) and hand
-    // it to ButtonMover as the slide start (0x0045ce55, 0x004e4188).
+    // +0x2d4 -- not written by the ctor and never read by CWinControl itself: the HUD panels
+    // park a child's rest Offset here (CHUDTarget, CHUD_ContactList) and hand it to
+    // CButtonMover as the slide start.
     Vector m_HomeOffset;
 
-    // +0x2e0 -- ctor {0, 0, 10000.0f}; the ButtonControl, StaticControl, TextControl and
-    // WireStaticControl SetPosition overrides store their NewPosition here. No reader found.
+    // +0x2e0 -- ctor {0, 0, 10000.0f}; the CNNButtonControl, CNNStaticControl, CNNTextControl
+    // and CWireStaticControl SetPosition overrides store their newPosition here. Nothing reads
+    // it.
     Vector m_RequestedPosition;
     int m_UserData;                   // +0x2ec -- ctor 0
     void* m_OwnerData;                 // +0x2f0 -- ctor 0
-    unsigned char m_PositionFlags;   // +0x2f4 -- bit0: instance position includes +0xa8
+    unsigned char m_PositionFlags;   // +0x2f4 -- WinPositionFlag bits
     // +0x2f8: the orientation and position of the hardpoint this control is attached to, as
     // GetHardpointTransform fills them.
     Transform m_AttachXform;

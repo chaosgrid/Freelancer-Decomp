@@ -5,7 +5,7 @@
 // Retail: freelancer.exe, class WinControl.
 
 #include "WinControl.h"
-#include "Space/HUD/WidescreenHUDShiftScope.h"   // port-only (widescreen)
+#include "Space/HUD/WidescreenHUDShiftScope.h"
 
 #include "Common/INIReader.h"
 #include "Core/GameOptions.h"
@@ -31,8 +31,8 @@ namespace
         MatrixSetIdentity(*m);
     }
 
-    // DALib::g_Engine vt+0x8c SetInstancePosition then vt+0x6c UpdateInstance(inst, 0, 0), the
-    // pair every WinControl slot below issues after moving its instance.
+    // SetInstancePosition then UpdateInstance(instance, 0, null), the pair every CWinControl
+    // method below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex instance, Vector* position)
     {
         DALib::g_Engine->SetInstancePosition(instance, position);
@@ -41,16 +41,16 @@ namespace
 
     bool HasInstance(CWinControl const* control)
     {
-        // Several slots inline this test instead of calling FUN_00420d60.
+        // The same test as the mesh holder's HasInstance.
         return control->GetMeshHolder().EngineInstance !=
                INVALID_INSTANCE_INDEX;
     }
 } // namespace
 
+// Retail: 0x0059f860
 CWinControl::CWinControl()
 {
-    // FUN_0059f860 (Win3D base ctor FUN_004b6790; holder ctor FUN_00420d40). Retail interleaves
-    // the field stores.
+    // The holder's colour floats start at 1.0 and it has no animation.
     m_MeshHolder.Construct();
     m_MeshHolder.SetUserFloat(3, 1.0f);
     m_MeshHolder.SetUserFloat(2, 1.0f);
@@ -93,7 +93,7 @@ CWinControl::~CWinControl()
     }
     m_MeshHolder.ReleaseWithAnim();
 
-    // Retail also dynamic_casts each child to WinControl here and discards the result.
+    // Destroy and delete every child.
     CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
@@ -107,7 +107,7 @@ CWinControl::~CWinControl()
         rest->Destroy();
     CWin3D::Unregister(this);
 
-    // Then ~CClientMeshHolder (FUN_0059ef20) and the Win3D dtor FUN_004b4fd0.
+    // The mesh holder's and CWin3D's destructors run after this.
 }
 
 // Retail: 0x0043d950
@@ -142,8 +142,8 @@ bool CWinControl::HitTest(Vector const* ray)
     if (!hit)
         return hit;
 
-    // The parent hears property 0x25, then 0x4f when a tooltip id is set; a non-zero answer to
-    // 0x4f suppresses this control's own tooltip.
+    // The parent hears WIN_NOTIFY_HOVER, then WIN_NOTIFY_TOOL_TIP when a tooltip id is set; a
+    // non-zero answer to WIN_NOTIFY_TOOL_TIP suppresses this control's own tooltip.
     if (m_Parent != nullptr)
     {
         CWinControl* const parentControl = m_Parent->AsWinControl();
@@ -221,7 +221,7 @@ void CWinControl::Destroy()
 // Retail: 0x005a0760
 void CWinControl::Draw()
 {
-    // Port-only: owners that walk their children themselves (CHUDTargetBase, NN_MainButton)
+    // Port-only: owners that walk their children themselves (CHUDTargetBase, CNNMainButton)
     // reach this without the Win3D draw walk, so the control sets its own HUD shift.
     WidescreenHUDShiftScope const widescreenScope(WidescreenHUDShiftPixelsFor(this), true);
     DrawStaticMesh();
@@ -229,9 +229,10 @@ void CWinControl::Draw()
     PostDraw();
 }
 
+// Retail: 0x005a06a0
 void CWinControl::DrawStaticMesh()
 {
-    // FUN_005a06a0. The tint is the HUD chrome colour DAT_00679bb4.
+    // The tint is the HUD chrome colour.
     if (GetGameOption(GAME_OPT_DRAW_STATIC_CONTROLS) == 0 || !m_MeshHolder.HasInstance())
         return;
 
@@ -265,10 +266,11 @@ void CWinControl::SetHiddenWithChildren(bool hide)
         ShowAndActivate();
 }
 
+// Retail: 0x005a0650
 bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
 {
-    // FUN_005a0650: a capturing control takes every left-button event; otherwise the event
-    // is taken when the cached mouse ray hits this control.
+    // A capturing control takes every left-button event; otherwise the event is taken when the
+    // cached mouse ray hits this control.
     if (m_Captured != 0 && event->Button == WIN3D_MOUSE_LEFT)
         return true;
     Vector ray;
@@ -423,22 +425,23 @@ void CWinControl::ReleaseMouse()
     CWin3D::RemoveCapture(this);
 }
 
+// Retail: 0x005a0530
 void CWinControl::ShowToolTip()
 {
-    // FUN_005a0530: the hover record's key (+0x00, compared by FUN_004bdea0 against the
-    // ToolTip's +0xf4) is this control. Retail leaves the world position / half extents
-    // (+0x48..+0x5f) as stack garbage; the port zeroes them.
+    // The hover record's key, which the tooltip compares against the one it shows, is this
+    // control. The world position and half extents stay zero.
     ToolTipHoverInfo info;
-    info.AuxField = 0;                // +0x44
-    info.Live = 0;                   // +0x60
-    info.IDs = (int)reinterpret_cast<intptr_t>(this); // +0x00
-    info.IDsAlt = m_ToolTipIDs;         // +0x04 <- +0xcc
+    info.AuxField = 0;
+    info.Live = 0;
+    info.IDs = (int)reinterpret_cast<intptr_t>(this);
+    info.IDsAlt = m_ToolTipIDs;
     NNToolTipFeedHover(&info);
 }
 
+// Retail: 0x005a09d0
 void CWinControl::RefreshAttachment()
 {
-    // FUN_005a09d0: last, the PARENT (not this) is re-placed at its own position, which moves
+    // Last, the parent rather than this control is re-placed at its own position, which moves
     // this control along with its siblings.
     for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
@@ -462,10 +465,11 @@ void CWinControl::RefreshAttachment()
         m_Parent->SetPosition(&m_Parent->Placement.translation);
 }
 
+// Retail: 0x005a0a70
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 {
-    // FUN_005a0a70 (RET 8). *OutXform is 3x3 orientation then position; the position always has
-    // +0xa8 added.
+    // *outXform is the 3x3 orientation then the position; the position always has Offset
+    // added.
     if (m_MeshHolder.HasInstance())
     {
         const ArchetypeIndex archetype = DALib::g_Engine->GetInstanceArchetype(m_MeshHolder.EngineInstance);
@@ -507,9 +511,10 @@ CWinControl* CWinControl::FindChild(char const* childName)
     return nullptr;
 }
 
+// Retail: 0x0059fbd0
 void CWinControl::SetMesh(char const* path, char const* materialPath)
 {
-    // FUN_0059fbd0 (RET 8). A bound instance of the same path (stricmp) is left alone.
+    // A bound instance of the same path (case-insensitive) is left alone.
     if (HasInstance(this) && _stricmp(m_MeshPath, path) == 0)
         return;
     strcpy(m_MeshPath, path);
@@ -558,9 +563,10 @@ void CWinControl::GetAttachPosition(Vector* outPosition)
     *outPosition = {0.0f, 0.0f, 0.0f};
 }
 
+// Retail: 0x005a13c0
 intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
 {
-    // FUN_005a13c0 (RET 0xc), jump table 0x005a1638 over Msg - 1.
+    // The WinControlProperty ids 1..11; any other id answers 0.
     switch (msg)
     {
     case WIN_PROP_HIDE:
@@ -648,6 +654,5 @@ bool CWinControl::NameEquals(char const* otherName)
     return strcmp(GetName(), otherName) == 0;
 }
 
-// Retail DAT_0067dd14 -- WINFACTORY<WinControl> static (initializer LAB_0059f830, atexit
-// LAB_0059f850; Create FUN_005a1a20).
+// The factory that builds a CWinControl for the class name "WinControl".
 CWinfactory<CWinControl> g_WinControlFactory("WinControl");

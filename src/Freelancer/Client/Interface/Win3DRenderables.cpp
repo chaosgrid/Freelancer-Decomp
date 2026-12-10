@@ -1,7 +1,7 @@
 // The helpers Win3DDrawAll calls around its draw loop: the batched immediate lines and the UI
 // overlay pipeline state. Declared in Win3DRenderables.h.
 //
-// Retail: freelancer.exe, Win3D draw helpers (FUN_0059e300 and neighbours).
+// Retail: freelancer.exe, Win3D draw helpers.
 
 #include "Win3DRenderables.h"
 #include "Win3D.h"
@@ -25,7 +25,6 @@ int g_DrawCallCount = 0;
 
 static_assert(sizeof(ImmedVertex) == 0x10, "FImmedVertex is 0x10 bytes");
 
-// Static initializers LAB_005a28c0 / LAB_005a2900.
 ImmedBatcher g_ImmedBatchA;
 ImmedBatcher g_ImmedBatchB;
 
@@ -41,7 +40,8 @@ void ImmedBatcher::Rewind()
 // Types and helpers local to this file.
 namespace
 {
-    // DAT_006105b5 — default 1; forces texture stage states 0x10 / 0x11 on in the overlay prep.
+    // Default 1; forces point filtering (D3DTSS_MAGFILTER / D3DTSS_MINFILTER) in the overlay
+    // prep.
     unsigned char g_UIOverlayForceTss = 1;
 
     IRenderPipeline* GetPipe()
@@ -62,9 +62,8 @@ namespace
         g_ImmedBatchB.Rewind();
     }
 
-    // {state, value} tables the flush walks until a zero state: DAT_005e6014 (render states
-    // on), DAT_005e602c (render states off), DAT_005e603c (texture stage states, applied to
-    // stage 0 and then stage 1).
+    // {state, value} tables the flush walks until a zero state: render states on, render
+    // states off, and texture stage states (applied to stage 0 and then stage 1).
     struct ImmedStatePair
     {
         int State;
@@ -77,8 +76,7 @@ namespace
     // The handle the flush passes for "the pipeline's current buffer".
     void* const g_ImmedCurrentBuffer = reinterpret_cast<void*>((intptr_t)(-1));
 
-    // Retail's EH-guarded stack object: the state is read into it and set to 0, and written
-    // back when it goes out of scope.
+    // Reads a render state and sets it to 0; writes it back when it goes out of scope.
     struct ImmedStateSaver
     {
         IRenderPipeline* Pipe;
@@ -176,7 +174,7 @@ void ImmedBatcher::Flush()
                                          (unsigned int)m_IndexCount);
         }
 
-        // The perspective again after an ortho flush; the saver restores RS 0x89 last.
+        // The perspective again after an ortho flush; the saver restores D3DRS_LIGHTING last.
         for (ImmedStatePair const* pair = g_ImmedRsOff; pair->State != 0; ++pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->State, pair->Value);
         if (m_Ortho != 0)
@@ -245,10 +243,11 @@ void Win3DImmedBatchFlushAll()
     FlushImmedBatchers();
 }
 
+// Retail: 0x005a2a40
 void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color,
                             unsigned long edgeColor, float width)
 {
-    // FUN_005a2a40. Signed compares; the reset is inlined.
+    // Signed compares.
     if (m_IndexCount + 12 >= 0x1800 || m_VertCount + 8 >= 0xc00)
     {
         g_ImmedBatchA.Flush();
@@ -268,8 +267,8 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     }
     m_VertCount += 8;
 
-    // atan2(dx, dy) -- the arguments in that order -- plus DAT_005d3e88. x87: the cosine is
-    // rounded to float before the multiply; the sine * Width stays double.
+    // atan2(dx, dy) -- the arguments in that order -- plus pi/2. x87: the cosine is rounded to
+    // float before the multiply; the sine * width stays double.
     double const dx = (double)b->x - (double)a->x;
     double const dy = (double)b->y - (double)a->y;
     double const angle = atan2(dx, dy) + 1.57079632675;
@@ -277,7 +276,7 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     double const sinW = sin(angle) * (double)width;
     double const cosW = (double)cosAngle * (double)width;
 
-    // A, A + off, B, B + off, A, A - off, B, B - off with off = (SinW, CosW, 0).
+    // A, A + off, B, B + off, A, A - off, B, B - off with off = (sinW, cosW, 0).
     ImmedVertex vertices[8];
     vertices[0] = {a->x, a->y, a->z, color};
     vertices[1] = {(float)((double)a->x + sinW),
@@ -320,9 +319,10 @@ void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,
     g_ImmedBatchB.AddLine(a, b, color, edgeColor, width);
 }
 
+// Retail: 0x00417f10
 void UIOverlayPrepPipeline()
 {
-    // FUN_00417f10. Retail first calls an empty function (0x00401e90) with 0x1701.
+    // The original first calls an empty glMatrixMode(GL_PROJECTION) stub; it is left out.
     Win3DPushProjection();
     Win3DSetOrtho2D();
 
@@ -346,7 +346,7 @@ void UIOverlayPrepPipeline()
         pipe->GetRenderState(D3DRS_ZWRITEENABLE, &saved0E);
         pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
 
-        // The font atlas list (DAT_00616670), found by its key with no material-key call
+        // The font atlas list, found by its key with no material-key call
         // before it.
         ScreenQuadFlush(pipe, FontAtlasMaterialKey());
 
@@ -362,9 +362,10 @@ void UIOverlayPrepPipeline()
     }
 }
 
+// Retail: 0x0045a9f0
 void Win3DFlushBeforeOverlayDraw()
 {
-    // FUN_0045a9f0, in retail's call order.
+    // In the original's call order.
     FlushImmedBatchers();
     ResetImmedBatchDirty();
     NNMontageFlushButtons();

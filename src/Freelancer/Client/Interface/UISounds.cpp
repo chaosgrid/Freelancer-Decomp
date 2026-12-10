@@ -1,7 +1,7 @@
 // The UI sound table: loads the sound archetype of each UI slot, plays, rewinds and stops
 // them, and releases them at shutdown. Declared in UISounds.h.
 //
-// Retail: freelancer.exe, UI sound table (FUN_00564520 and neighbours).
+// Retail: freelancer.exe, UI sound table.
 
 #include "UISounds.h"
 
@@ -75,7 +75,7 @@ namespace
         "hud_comm_window",                   // 44
     };
 
-    // DAT_0067a4a8 -- cached SoundArch pointers.
+    // Cached SoundArch pointers.
     Archetype::ISound* g_UISoundTable[UI_SOUND_TABLE_COUNT] = {};
 
 } // namespace
@@ -87,9 +87,10 @@ void InitUISoundTable()
         g_UISoundTable[index] = nullptr;
 }
 
+// Retail: 0x00564610
 int FindUISoundSlot(const char* name)
 {
-    // FUN_00564610 (cdecl). No test of Name.
+    // As in the original, name is not tested for null.
     for (int index = 0; index < UI_SOUND_TABLE_COUNT; ++index)
     {
         if (_stricmp(g_UISoundNames[index], name) == 0)
@@ -98,9 +99,10 @@ int FindUISoundSlot(const char* name)
     return -1;
 }
 
+// Retail: 0x00564570
 void PlayUISoundSlot(unsigned int slot)
 {
-    // FUN_00564570: no range check and no init latch. An empty cache slot is filled lazily, with
+    // No range check and no init latch. An empty cache slot is filled lazily, with
     // no null test on the lookup.
     if (g_UISoundTable[slot] == nullptr)
     {
@@ -113,11 +115,11 @@ void PlayUISoundSlot(unsigned int slot)
     PlayClientSoundArchIfIdle(g_UISoundTable[slot], nullptr, nullptr);
 }
 
+// Retail: 0x00564650
 void PlayUISoundSlotLooped(unsigned int slot)
 {
-    // FUN_00564650: a 0x18-byte play key, the +0x04 byte (flags & 0xf8) | 1. Deviation: retail
-    // keeps bits 3..7 of that byte and the dword's upper three bytes from stack garbage; the port
-    // zeroes them.
+    // The play key's Flags has bit 0 set. The original leaves the other bits of Flags and the
+    // bytes after it unset; here they are zero.
     if (g_UISoundTable[slot] == nullptr)
     {
         char const* const name = g_UISoundNames[slot];
@@ -131,9 +133,10 @@ void PlayUISoundSlotLooped(unsigned int slot)
     PlayClientSoundArchIfIdle(g_UISoundTable[slot], &key, nullptr);
 }
 
+// Retail: 0x005645c0
 void PlayOrRewindUISoundSlot(unsigned int slot)
 {
-    // FUN_005645c0. No range check, no init latch.
+    // No range check, no init latch.
     if (g_UISoundTable[slot] == nullptr)
     {
         char const* const name = g_UISoundNames[slot];
@@ -146,15 +149,17 @@ void PlayOrRewindUISoundSlot(unsigned int slot)
     PlayOrRewindClientSoundArch(g_UISoundTable[slot], nullptr, nullptr);
 }
 
+// Retail: 0x005646e0
 void StopUISoundSlot(unsigned int slot)
 {
-    // FUN_005646e0: no lazy fill, no range check.
+    // No lazy fill, no range check.
     StopClientSoundArch(g_UISoundTable[slot]);
 }
 
+// Retail: 0x00564700
 void PlayUIRolloverSound()
 {
-    // FUN_00564700: a plain start, not the if-idle variant.
+    // A plain start, not the if-idle variant.
     if (!IsClientIntroEnvironment() && !IsClientServerTickPaused())
         return;
     unsigned int const slot = UI_SOUND_ROLLOVER;

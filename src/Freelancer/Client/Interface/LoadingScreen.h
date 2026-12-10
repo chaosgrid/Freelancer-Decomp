@@ -1,6 +1,6 @@
-// LoadingScreen and LoadingProgressBar: the loading screen. One static instance, which
+// CLoadingScreen and CLoadingProgressBar: the loading screen. One static instance, which
 // InitializeEngine registers with Common.dll so that every RefreshLoadingProgress lands in its
-// slot 0. RTTI .?AVLoadingScreen@@ / .?AVLoadingProgressBar@@.
+// Refresh.
 //
 // Retail: freelancer.exe, classes LoadingScreen and LoadingProgressBar.
 
@@ -11,32 +11,29 @@
 
 struct CUIImage;
 
-// LoadingProgressBar vftable 0x005e44a4.
-// 0x384 bytes: a WinControl with a "LoadingProgressText" TextControl and the
-// FRONT_loadingbar.cmp StaticControl whose material animation the phase drives.
+// A CWinControl with a "LoadingProgressText" text control and the FRONT_loadingbar.cmp static
+// control whose material animation the phase drives.
 class CLoadingProgressBar : public CWinControl  // retail: LoadingProgressBar
 {
 public:
-    // Inlined in FUN_00578d50. Also clears DAT_0067c3e0; +0x330 is not written.
+    // Also clears g_LoadingScreenStarted; Phase is not written.
     CLoadingProgressBar();
-    // FUN_00578e70 (deleting FUN_00578e50).
     ~CLoadingProgressBar() override;
 
     bool Create(CWin3D* newParent, void* data) override;
     void Update() override;
     void UpdateInactive() override;
-    // slot 13 FUN_00401e90 (empty): the bar never draws through the Win3D tree; the loading
-    // screen's Update draws its two children itself.
+    // Empty: the bar never draws through the Win3D tree; the loading screen's Update draws its
+    // two children itself.
     void Draw() override;
 
-    // Member offsets in the comments are the original's; the port leaves out the unused members noted below.
-    // The original has a byte here (+0x32c) that the constructor zeroes; nothing reads it.
-    float Phase;             // +0x330 -- advanced by dt modulo Period
-    float Fraction;           // +0x334 -- min(dt, 1.0), the material animation tick
-    float Period;             // +0x338 -- ctor 3.0f
-    CWinControl* Text;         // +0x33c -- "LoadingProgressText"
-    wchar_t Caption[0x20];    // +0x340 -- ids 0x7c
-    CWinControl* Bar;          // +0x380 -- "LoadingProgressBar" StaticControl
+    // The original has a byte here that the constructor zeroes; nothing reads it.
+    float Phase;             // advanced by dt modulo Period
+    float Fraction;           // min(dt, 1.0), the material animation tick
+    float Period;             // ctor 3.0f
+    CWinControl* Text;         // "LoadingProgressText"
+    wchar_t Caption[0x20];    // IDS_LOADING
+    CWinControl* Bar;          // "LoadingProgressBar" static control
 
 private:
     CLoadingProgressBar(CLoadingProgressBar const&) = delete;
@@ -46,15 +43,13 @@ private:
 class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
 {
 public:
-    // LAB_00579110 (static init).
     CLoadingScreen();
-    // LAB_00579150 (atexit). Not virtual: the vftable 0x005e448c has only the two slots below.
+    // Not virtual: in the original, Refresh and Start are the only virtual functions.
     ~CLoadingScreen();
 
     // RefreshLoadingProgress's entry.
     void Refresh() override;
-    // slot 1 LAB_00578f50 (retail name unknown) -- the body LoadingScreenStart runs
-    // non-virtually.
+    // The original's name is not known. LoadingScreenStart runs the same body non-virtually.
     void Start() override;
 
     void Update(float deltaSeconds);
@@ -65,37 +60,36 @@ public:
     static void Reset();
     // Delete the screen and the bar's tree, then disable. Caller: WinMain shutdown.
     static void Shutdown();
-    // Replace the screen with a new Image and Load(Path) it; false when the
-    // Image could not be allocated. Caller: InitializeEngine.
+    // Replace the screen with a new image and Load(path) it; false when the
+    // image could not be allocated. Caller: InitializeEngine.
     static bool SetImage(char const* path);
-    // Caller: IntroFocus.
+    // Caller: CIntroFocus.
     static void ReleaseImage();
     static void SetClear(unsigned char value);
 
 private:
-    // The vptr is +0x00.
     CUIImage* m_Screen;
     CLoadingProgressBar* m_ProgressBar;
     long long m_ResetTicks;
     long long m_LastUpdateTicks;
-    unsigned char m_BeginEnd;         // +0x20 DAT_0067c3d8 -- Update brackets its own scene
-    unsigned char m_Clear;            // +0x21 DAT_0067c3d9 -- clear when there is no Screen
+    unsigned char m_BeginEnd;         // Update brackets its own scene
+    unsigned char m_Clear;            // clear when there is no m_Screen
     unsigned char m_ShowBar;
-    unsigned char m_Disabled;         // +0x23 DAT_0067c3db -- set at shutdown
+    unsigned char m_Disabled;         // set at shutdown
 
 private:
     CLoadingScreen(CLoadingScreen const&) = delete;
     CLoadingScreen& operator=(CLoadingScreen const&) = delete;
 };
 
-// DAT_0067c3e0 -- the bar is running (Start sets it, Reset and the bar's ctor clear it). A
-// separate .data byte, not a field of DAT_0067c3b8.
+// The bar is running (Start sets it, Reset and the bar's ctor clear it). Kept outside
+// CLoadingScreen, as in the original.
 extern unsigned char g_LoadingScreenStarted;
-// DAT_0067c3f4 / DAT_0067c3f8 -- Refresh's counts of updates run / skipped as too soon.
+// Refresh's counts of updates run / skipped as too soon.
 extern int g_LoadingScreenUpdateCount;
 extern int g_LoadingScreenSkipCount;
 
-// Caller: IntroFocus.
+// Caller: CIntroFocus.
 void LoadingScreenCreateProgressBar();
 // Caller: InitializeEngine.
 void LoadingScreenRegister();
